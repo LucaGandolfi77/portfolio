@@ -49,6 +49,9 @@ export function hoursLabel(m: Mission, lang: Lang): string {
 
 // Meeting points are on the pavement; destinations sit on drivable roads (checked by a test).
 const GARAGE: Pt = { x: 171, z: -88 }, PIAZZA: Pt = { x: -4, z: 34 }, PIAZZA_ROAD: Pt = { x: -38, z: 43 }, TEATRO: Pt = { x: -79, z: 55 };
+// The east side: the Coduro bus stop, the Dolce Vita car park, Via Coduro and the ring-road level crossing.
+const CODURO_STOP: Pt = { x: 1752.8, z: 722 }, DOLCE_VITA: Pt = { x: 2008.7, z: 783.6 }, CASELLA: Pt = { x: 2229.9, z: 1900 },
+  CODURO_NORTH: Pt = { x: 2162.7, z: 1341.5 }, CODURO_SOUTH: Pt = { x: 2198.4, z: 2320 }, TANGENZIALE: Pt = { x: 2086.9, z: 568 };
 export const STREET_MISSIONS: Mission[] = [
   {
     id: 'chiavi', title: { it: 'Le chiavi di Gigi', en: "Gigi's keys" }, giver: 'gigi', meet: GARAGE,
@@ -139,6 +142,57 @@ export const STREET_MISSIONS: Mission[] = [
     outro: [
       { who: 'rita', text: { it: 'Arrivata, e il treno era pure in ritardo per la nebbia. Come sempre.', en: 'She made it, and the train was late for the fog anyway. As always.' } },
       { who: 'gigi', text: { it: 'Guidare nella nebbia della Bassa: adesso sì che sei di qui.', en: 'Driving in the fog of the plain: now you really are from here.' } }
+    ]
+  },
+  /* Chapter two: the east side, Coduro and Via Coduro. */
+  {
+    id: 'giornali', title: { it: 'I giornali dell’alba', en: 'Papers at dawn' }, giver: 'gigi', meet: GARAGE, hours: [5, 9],
+    intro: [
+      { who: 'gigi', text: { it: 'Il furgone dei giornali ha bucato e sta da me. Le Gazzette sono già caricate.', en: 'The newspaper van has a puncture and it is in my garage. The Gazzette are already loaded.' } },
+      { who: 'gigi', text: { it: 'Prima una pila alla fermata di Coduro, poi il resto al Dolce Vita, che apre alle sei.', en: 'First a bundle at the Coduro bus stop, then the rest to the Dolce Vita, which opens at six.' } },
+      { who: 'rita', text: { it: 'Gioia senza giornale non serve il caffè. Sbrigati.', en: 'Without the paper Gioia won’t serve coffee. Hurry.' } }
+    ],
+    steps: [
+      { kind: 'board', label: { it: 'Sali su un’auto', en: 'Get into a car' } },
+      { kind: 'reach', at: CODURO_STOP, radius: 10, inCar: true, limit: 300, label: { it: 'Prima pila alla fermata di Coduro', en: 'First bundle at the Coduro stop' } },
+      { kind: 'reach', at: DOLCE_VITA, radius: 10, inCar: true, limit: 60, label: { it: 'Giornali al Dolce Vita', en: 'Papers to the Dolce Vita' } }
+    ],
+    outro: [
+      { who: 'rita', text: { it: 'Gioia dice che il pensionato delle sette ha già la sua Gazzetta. Missione compiuta.', en: 'Gioia says the seven o’clock pensioner already has his Gazzetta. Job done.' } },
+      { who: 'gigi', text: { it: 'Il furgone lo riporti tu domani? Scherzo. Forse.', en: 'Will you bring the van back tomorrow? Joking. Maybe.' } }
+    ]
+  },
+  {
+    id: 'coduro-sera', title: { it: 'Via Coduro al tramonto', en: 'Via Coduro at sunset' }, giver: 'gigi', meet: CODURO_NORTH, hours: [18, 21],
+    intro: [
+      { who: 'gigi', text: { it: 'Quelli di Casella dicono che Via Coduro è la strada più dritta della Bassa. Vediamo.', en: 'The Casella lot say Via Coduro is the straightest road on the plain. Let’s see.' } },
+      { who: 'gigi', text: { it: 'Giù fino a Casella Vecchia, in fondo alla strada e di nuovo qui. Col sole basso, occhio ai trattori.', en: 'Down to Casella Vecchia, to the end of the road and back here. With the sun low, mind the tractors.' } }
+    ],
+    steps: [
+      { kind: 'board', label: { it: 'Sali su un’auto', en: 'Get into a car' } },
+      { kind: 'reach', at: CASELLA, radius: 11, inCar: true, limit: 82, label: { it: 'Tappa · Casella Vecchia', en: 'Checkpoint · Casella Vecchia' } },
+      { kind: 'reach', at: CODURO_SOUTH, radius: 11, inCar: true, limit: 66, label: { it: 'Tappa · in fondo a Via Coduro', en: 'Checkpoint · end of Via Coduro' } },
+      { kind: 'reach', at: CODURO_NORTH, radius: 11, inCar: true, limit: 135, label: { it: 'Traguardo · ritorno da Gigi', en: 'Finish · back to Gigi' } }
+    ],
+    outro: [
+      { who: 'gigi', text: { it: 'Dritta è dritta. Ma tu l’hai fatta ancora più dritta.', en: 'Straight it is. But you made it even straighter.' } },
+      { who: 'nadia', text: { it: 'Ho una foto di te controsole. Sembri un manifesto. A proposito, domani ho un lavoro per te.', en: 'I got a shot of you against the sun. You look like a poster. By the way, I have a job for you tomorrow.' } }
+    ]
+  },
+  {
+    id: 'alta-velocita', title: { it: 'Lo scatto dell’Alta Velocità', en: 'The high-speed shot' }, giver: 'nadia', meet: DOLCE_VITA,
+    intro: [
+      { who: 'nadia', text: { it: 'Il giornale vuole l’Alta Velocità al passaggio a livello della Tangenziale. Di corsa, non ferma.', en: 'The paper wants the high-speed train at the ring-road crossing. At full speed, it doesn’t stop.' } },
+      { who: 'nadia', text: { it: 'Portami alle sbarre della Tangenziale, scendi e aspetta dietro le sbarre: quando arriva, è un attimo.', en: 'Take me to the ring-road barriers, get out and wait behind them: when it comes, it is over in a flash.' } }
+    ],
+    steps: [
+      { kind: 'board', label: { it: 'Sali su un’auto', en: 'Get into a car' } },
+      { kind: 'reach', at: TANGENZIALE, radius: 12, inCar: true, label: { it: 'Guida fino al passaggio a livello della Tangenziale', en: 'Drive to the ring-road level crossing' } },
+      { kind: 'photo', at: TANGENZIALE, radius: 16, label: { it: 'Scendi e aspetta il treno AV dietro le sbarre', en: 'Get out and wait for the high-speed train behind the barriers' } }
+    ],
+    outro: [
+      { who: 'nadia', text: { it: 'Eccolo! Mosso al punto giusto. Domani è in prima pagina.', en: 'There it is! Blurred just right. Front page tomorrow.' } },
+      { who: 'rita', text: { it: 'Prima pagina? Allora il Dolce Vita ne compra dieci copie.', en: 'Front page? Then the Dolce Vita will buy ten copies.' } }
     ]
   }
 ];
