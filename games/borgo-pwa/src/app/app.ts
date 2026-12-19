@@ -86,7 +86,7 @@ import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
 import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
 import { MainlineTrains } from '../world/MainlineTrains';
-import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, boardDepartures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
+import { BEYOND, CROSSINGS, mainlineStates, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, boardDepartures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
 import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
@@ -181,6 +181,8 @@ import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/statio
 import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
 import { DolceVitaLife } from '../world/DolceVitaLife';
 import { fromRoman, toRoman } from '../game/viaEmilia';
+import { loadBoard, photoTags, postToBoard, recordPost } from '../game/borgoApp';
+import { boardThumbnail, openBorgoApp } from '../ui/borgoApp';
 import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
@@ -2744,6 +2746,7 @@ export class BorgoApp {
           (this.lang==='it'?' · Spazio foto non disponibile':' · Photo storage unavailable');
       }
       const image = createPostcard(this.renderer.domElement, photoTitle, this.lang, Date.now(), false, this.photoFilter());
+      if(!this.original) atlasNote+=this.postPhoto(photoTitle);
       if(this.photoJob){
         this.photoJob=false;document.getElementById('job-photo-hint')?.remove();
         const pay=completeShift(this.state.life.jobs,'fotografo',0);
@@ -2775,6 +2778,24 @@ export class BorgoApp {
       this.player.group.visible = playerVisible;
       this.player.shadow.visible = shadowVisible;
     }
+  }
+
+  /** Posts the shot on the «Borgo» board and checks the weekly challenge. Returns a note for the preview. */
+  private postPhoto(title:string):string {
+    const it=this.lang==='it';
+    if(this.state.life.epoch!=='present') return '';
+    const c=localTime(this.state), p=this.player.position;
+    const train=mainlineStates(this.state.elapsed).some(st=>onLine(st) &&
+      [0,2].some(i=>{const car=carPose(st,i);return Math.hypot(car.x-p.x,car.z-p.z)<140;}));
+    const tags=photoTags({zone:this.currentZone,hour:c.hour,mist:c.mist,rain:c.rain,snow:c.snow,train});
+    const image=boardThumbnail(this.renderer.domElement,this.photoFilter());
+    if(!image) return '';
+    const won=recordPost(this.state.life.board,c.day,tags);
+    const posted=postToBoard({id:'p'+Date.now().toString(36),image,title,day:c.day,tags,challenge:won?.id ?? null});
+    this.persist();
+    if(!posted) return it?' · Bacheca Borgo piena':' · Borgo board full';
+    if(won){this.audio.applause();return it?' · 🏆 Sfida della settimana vinta: '+won.title.it:' · 🏆 Weekly challenge won: '+won.title.en;}
+    return it?' · Pubblicata sull’app Borgo':' · Posted on the Borgo app';
   }
 
   private capturePhoto(spot: PhotoSpot): void {
@@ -4184,6 +4205,7 @@ export class BorgoApp {
     const p=this.state.campaign;
     const active=episodes.find(e=>e.id===p.active);
     const options:ServiceChoice[]=[
+      {id:'borgo',label:this.lang==='it'?'App Borgo · bacheca e sfida della settimana':'Borgo app · board and weekly challenge'},
       {id:'story',label:active ? 'Missione · '+active.title : 'Campagna · scegli episodio'},
       {id:'radio',label:'Radio e trascrizioni'},
       {id:'news',label:'Notizie e messaggi'},
@@ -4197,7 +4219,8 @@ export class BorgoApp {
       L(active ? active.id+' · '+active.steps[p.step].text : 'Radio Borgo ha ricevuto una cassetta del 1986. Il primo invito parte dallo Scarlet.'),
       L('Episodi completati · '+p.done.length+' / '+episodes.length+' · '+clamorLevel(p.clamor.score))
     ],options);
-    if(selected==='story') await this.openCampaignStory();
+    if(selected==='borgo') await openBorgoApp(this.lang,loadBoard(),this.state.life.board,localTime(this.state).day);
+    else if(selected==='story') await this.openCampaignStory();
     else if(selected==='radio') await this.openFuoriRadio();
     else if(selected==='news') {
       await this.openTownService('Notizie · Radio Borgo',news(p).map(L),[]);
