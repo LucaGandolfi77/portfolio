@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-/* Cena della Ditta 2026 — Red Curtain Edition: 3D theatre, hub, five minigames and PWA assets. */
+/* Cena della Ditta 2026 — Red Curtain Edition 3.0: 3D theatre, registry hub, nine minigames, how-to, settings and PWA assets. */
 const APP = '/games/cdd/';
 test.use({ video: 'off', viewport: { width: 390, height: 844 } });
 test.setTimeout(150_000);
@@ -22,6 +22,15 @@ async function open(page, stage = '3d') {
   await expect(page.locator('#hub')).toBeVisible();
   await expect(page.locator('#hubTitle')).toContainText('CENA DELLA DITTA');
   await expect(page.locator('html')).toHaveAttribute('data-cdd-stage', stage, { timeout: 30_000 });
+}
+
+/* Hub cards open a "how to play" card the first time; PLAY starts the game. */
+async function playFromCard(page, id) {
+  await page.locator(`[data-game="${id}"]`).click();
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'howto');
+  await expect(page.locator('#overlayPanel .howto-steps li')).toHaveCount(3);
+  await page.locator('[data-action="howto-play"]').click();
+  await expect(page.locator('#gameHud')).toBeVisible();
 }
 
 async function finishAndBack(page, score = 700) {
@@ -80,7 +89,7 @@ test('missing GLB falls back to the 2D curtain backdrop without breaking the hub
   await open(page, '2d');
 
   await expect(page.locator('#stage3d')).toBeHidden();
-  await expect(page.locator('[data-game]')).toHaveCount(5);
+  await expect(page.locator('[data-game]')).toHaveCount(9);
   await expect(page.locator('#ruleText')).toContainText('NON SALTARE SUI TAVOLI');
   await expect(page.locator('#hubTitle')).toContainText('CENA DELLA DITTA');
 
@@ -91,8 +100,7 @@ test('missing GLB falls back to the 2D curtain backdrop without breaking the hub
     return d[3];
   }), { timeout: 15_000 }).toBeGreaterThan(0);
 
-  await page.locator('[data-game="runner"]').click();
-  await expect(page.locator('#gameHud')).toBeVisible();
+  await playFromCard(page, 'runner');
   await expect(page.locator('#ghTitle')).toContainText('NON SALTARE SUI TAVOLI');
   expect(errors).toEqual([]);
 });
@@ -116,8 +124,7 @@ test('dialogs manage focus, announce live results and localize controls', async 
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('infoBtn');
 
   /* Starting a game moves focus to the canvas and announces it; pause/results are live. */
-  await page.locator('[data-game="runner"]').click();
-  await expect(page.locator('#gameHud')).toBeVisible();
+  await playFromCard(page, 'runner');
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('game');
   await expect(page.locator('#srLive')).toContainText('In gioco');
   await expect(page.locator('#srLive')).toContainText('NON SALTARE SUI TAVOLI');
@@ -256,15 +263,17 @@ test('results and pagella export shareable PNG cards', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('hub shows five games, the rule, info and language toggle', async ({ page }) => {
+test('hub shows nine games in two sections, the rule, info and language toggle', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
 
   await expect(page.locator('#ruleText')).toContainText('NON SALTARE SUI TAVOLI');
-  await expect(page.locator('[data-game]')).toHaveCount(5);
+  await expect(page.locator('[data-game]')).toHaveCount(9);
+  await expect(page.locator('.menu-section')).toHaveCount(2);
+  await expect(page.locator('[data-new]:visible')).toHaveCount(4);
   await expect(page.locator('[data-game="dj"]')).toHaveClass(/locked/);
   await expect(page.locator('[data-game="dj"] [data-lock]')).toContainText('0/4');
-  await expect(page.locator('#hubSummary')).toContainText('0/5');
+  await expect(page.locator('#hubSummary')).toContainText('0/9');
   await expect(page.locator('#outfitLabel')).toContainText('CLASSICO');
 
   await page.locator('#infoBtn').click();
@@ -297,8 +306,7 @@ test('outfit picker changes the selected look', async ({ page }) => {
 test('runner starts, pauses, resumes and records a result', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
-  await page.locator('[data-game="runner"]').click();
-  await expect(page.locator('#gameHud')).toBeVisible();
+  await playFromCard(page, 'runner');
   await expect(page.locator('#ghTitle')).toContainText('NON SALTARE SUI TAVOLI');
   await expect(page.locator('#ghExtra')).toContainText('🍞');
 
@@ -350,7 +358,7 @@ test('DJ is locked until the other four are played, then runs', async ({ page })
   const errors = collectErrors(page);
   await open(page);
   await page.locator('[data-game="dj"]').click();
-  await expect(page.locator('#toast')).toContainText('Prima gioca gli altri 4 minigiochi');
+  await expect(page.locator('#toast')).toContainText('Prima gioca le prime 4 portate');
   await expect(page.locator('#gameHud')).toBeHidden();
 
   await page.evaluate(() => window.__cdd.unlockAll());
@@ -374,5 +382,183 @@ test('pagella unlocks when all five have been played', async ({ page }) => {
   await expect(page.locator('#overlayPanel')).toContainText('19 DICEMBRE 2026');
   await expect(page.locator('.pagella-rank')).toBeVisible();
   await page.locator('[data-action="close"]').click();
+  expect(errors).toEqual([]);
+});
+
+test('BRINDISI pours while held and judges against the gold line', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await playFromCard(page, 'toast');
+  await expect(page.locator('#ghTitle')).toContainText('BRINDISI');
+  await expect(page.locator('#actionBtn')).toContainText('TIENI PER VERSARE');
+  await page.evaluate(() => window.__cdd.autoPause(false));
+  await page.evaluate(() => window.__cdd.step(0.4));
+  /* Pour with the hold button: compute how long to hold for the target. */
+  const plan = await page.evaluate(() => {
+    const s = window.__cdd.state();
+    return { target: s.target, rate: s.rate };
+  });
+  const btn = await page.locator('#actionBtn').boundingBox();
+  await page.mouse.move(btn.x + btn.width / 2, btn.y + btn.height / 2);
+  await page.mouse.down();
+  /* Hold well past the 260 ms keyboard auto-release: a real press must stay held. */
+  await page.waitForTimeout(400);
+  await page.evaluate((t) => window.__cdd.step(t), (plan.target - plan.rate * 0.16) / plan.rate);
+  const pouring = await page.evaluate(() => window.__cdd.state().phase);
+  expect(pouring).toBe('pour');
+  await page.mouse.up();
+  await page.evaluate(() => window.__cdd.step(0.7));
+  const judged = await page.evaluate(() => window.__cdd.state().results);
+  expect(judged).toHaveLength(1);
+  expect(['perfect', 'good', 'ok', 'miss']).toContain(judged[0]);
+
+  /* Holding to the brim spills: zero points for that flute. */
+  await page.evaluate(() => {
+    for (let i = 0; i < 40; i++) {
+      const s = window.__cdd.state();
+      if (s.phase === 'ready' && s.slide <= 0.05) break;
+      window.__cdd.step(0.1);
+    }
+  });
+  await page.locator('#game').focus();
+  await page.keyboard.down('Space');
+  await page.evaluate(() => window.__cdd.step(6));
+  await page.keyboard.up('Space');
+  await page.evaluate(() => window.__cdd.step(0.2));
+  expect(await page.evaluate(() => window.__cdd.state().spills)).toBe(1);
+  await finishAndBack(page, 1200);
+  expect(errors).toEqual([]);
+});
+
+test('SCAMBIO DI REGALI matches pairs with taps and keyboard', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await playFromCard(page, 'gifts');
+  await page.evaluate(() => { window.__cdd.autoPause(false); window.__cdd.step(1); });
+  /* Find a pair from the dealt deck and tap both cards on the canvas. */
+  const hits = await page.evaluate(() => {
+    const s = window.__cdd.state();
+    const a = 0;
+    const b = s.cards.findIndex((c, i) => i !== a && c.key === s.cards[a].key);
+    return { a, b, n: s.cards.length };
+  });
+  expect(hits.n).toBe(12);
+  await page.keyboard.press('Space'); // cursor 0
+  await page.evaluate((b) => { window.__cdd.state().cursor = b; }, hits.b);
+  await page.keyboard.press('Space');
+  await page.evaluate(() => window.__cdd.step(0.3));
+  const st = await page.evaluate(() => { const s = window.__cdd.state(); return { pairs: s.pairs, score: s.score }; });
+  expect(st.pairs).toBe(1);
+  expect(st.score).toBe(100);
+  /* Arrow keys move the cursor. */
+  await page.keyboard.press('ArrowRight');
+  expect(await page.evaluate(() => window.__cdd.state().cursor)).toBe((hits.b + 1) % 12);
+  await finishAndBack(page, 900);
+  expect(errors).toEqual([]);
+});
+
+test('FOTO DI GRUPPO snaps with the button and shows the polaroid', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await playFromCard(page, 'photo');
+  await expect(page.locator('#actionBtn')).toContainText('SCATTA');
+  await page.evaluate(() => { window.__cdd.autoPause(false); window.__cdd.step(1.5); });
+  /* Freeze the moods so the count cannot change between reading and snapping. */
+  const ready = await page.evaluate(() => {
+    const s = window.__cdd.state();
+    s.people.forEach((p) => { p.t = 99; });
+    return s.people.filter((p) => p.mood === 'ready').length;
+  });
+  await page.locator('#actionBtn').click();
+  const after = await page.evaluate(() => { const s = window.__cdd.state(); return { phase: s.phase, last: s.lastPoints }; });
+  expect(after.phase).toBe('review');
+  expect(after.last).toBe(ready * 100 + (ready === 5 ? 500 : 0));
+  /* Six shots (forced snaps after the timer) finish the game. */
+  await page.evaluate(() => window.__cdd.step(60));
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'results');
+  await expect(page.locator('#overlayPanel')).toContainText('FOTO PERFETTE');
+  await page.locator('[data-action="hub"]').click();
+  expect(errors).toEqual([]);
+});
+
+test('TORTELLI AL VOLO follows the pointer and ends the shift', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await playFromCard(page, 'tortelli');
+  await page.evaluate(() => window.__cdd.autoPause(false));
+  const box = await page.locator('#game').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.7);
+  await page.evaluate(() => window.__cdd.step(0.5));
+  expect(await page.evaluate(() => window.__cdd.state().trayX)).toBeLessThan(0.3);
+  await page.keyboard.down('ArrowRight');
+  await page.evaluate(() => window.__cdd.step(0.6));
+  await page.keyboard.up('ArrowRight');
+  expect(await page.evaluate(() => window.__cdd.state().targetX)).toBeGreaterThan(0.6);
+  await page.evaluate(() => window.__cdd.step(60));
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'results');
+  await expect(page.locator('#overlayPanel')).toContainText('PRESI AL VOLO');
+  await page.locator('[data-action="hub"]').click();
+  expect(errors).toEqual([]);
+});
+
+test('how-to shows only once, settings persist and pausing holds the game-over beat', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await playFromCard(page, 'raffle');
+  await page.evaluate(() => window.__cdd.hub());
+  await page.locator('[data-game="raffle"]').click();
+  await expect(page.locator('#gameHud')).toBeVisible();
+  await expect(page.locator('#overlay')).toBeHidden();
+
+  /* Pause -> How to play -> resume. */
+  await page.keyboard.press('KeyP');
+  await page.locator('[data-action="howto-pause"]').click();
+  await expect(page.locator('#overlayPanel .howto-steps li')).toHaveCount(3);
+  await page.locator('[data-action="resume"]').click();
+  await expect(page.locator('#overlay')).toBeHidden();
+  await page.evaluate(() => window.__cdd.hub());
+
+  /* Settings: volumes, motion and tutorial reset are saved. */
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#panelTitle')).toContainText('IMPOSTAZIONI');
+  await page.locator('[data-setting="music"]').fill('20');
+  await page.locator('[data-setting="motion"]').selectOption('reduce');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+  await page.locator('[data-action="howto-reset"]').click();
+  await expect(page.locator('#toast')).toContainText('I tutorial riappariranno');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cdd.settings.v1')));
+  expect(saved.music).toBeCloseTo(0.2);
+  expect(saved.motion).toBe('reduce');
+  await page.locator('[data-action="close"]').click();
+
+  /* A pause during the game-over beat keeps the results back until resume. */
+  await page.evaluate(() => { window.__cdd.autoPause(false); window.__cdd.open('photo'); });
+  await page.evaluate(() => {
+    const s = window.__cdd.state();
+    s.shot = 5; s.phase = 'live';
+  });
+  await page.locator('#actionBtn').click();
+  /* Step past the polaroid and pause in the same task, before the real loop runs. */
+  await page.evaluate(() => { window.__cdd.step(1.4); window.__cdd.pause(); });
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'pause');
+  await page.evaluate(() => window.__cdd.step(3));
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'pause');
+  await page.locator('[data-action="resume"]').click();
+  await page.evaluate(() => window.__cdd.step(1));
+  await expect(page.locator('#overlay')).toHaveAttribute('data-kind', 'results');
+  expect(errors).toEqual([]);
+});
+
+test('phone landscape keeps cards above the fold and controls at the sides', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page);
+  const card = await page.locator('[data-game="runner"]').boundingBox();
+  expect(card.y + card.height).toBeLessThan(390);
+  await page.evaluate(() => window.__cdd.open('runner'));
+  const left = await page.locator('#ctrlLeft').boundingBox();
+  const jump = await page.locator('#ctrlJump').boundingBox();
+  expect(left.x).toBeLessThan(120);
+  expect(jump.x + jump.width).toBeGreaterThan(844 - 140);
   expect(errors).toEqual([]);
 });

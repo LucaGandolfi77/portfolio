@@ -331,7 +331,8 @@ function bindUi() {
     active.action('primary');
     if (actionBar.dataset.kind === 'hold') {
       btn.classList.add('is-held');
-      if (event && event.detail === 0) setTimeout(release, 260);
+      // Keyboard "clicks" (Enter/Space on the focused button) have no lift: auto-release.
+      if (event && event.type === 'click') setTimeout(release, 260);
     }
   });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
