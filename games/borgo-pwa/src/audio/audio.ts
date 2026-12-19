@@ -8,6 +8,8 @@ export class AudioEngine {
   acoustics?: Acoustics;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private muffle: BiquadFilterNode | null = null;
+  private fogged = false;
   private noise: AudioBuffer | null = null;
   private windGain: GainNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
@@ -60,7 +62,11 @@ export class AudioEngine {
       this.started = true;
       this.master = this.context.createGain();
       this.master.gain.value = this.volume * 0.9;
-      this.master.connect(this.context.destination);
+      // A low-pass at the end of the chain: open, except in the thick fog that muffles the town.
+      this.muffle = this.context.createBiquadFilter();
+      this.muffle.type = 'lowpass';
+      this.muffle.frequency.value = 20000;
+      this.master.connect(this.muffle).connect(this.context.destination);
       this.acoustics=new Acoustics(this.context,this.master);
       this.radioBus=this.context.createGain();this.radioBus.connect(this.master);
 
@@ -210,6 +216,16 @@ export class AudioEngine {
       this.tone(524.5,2.1,'sine',level*.52,.06,this.acoustics?.tower.input);
       this.tone(261.6,3.2,'sine',level*.6,1.5,this.acoustics?.tower.input);
     }
+  }
+
+  /** Thick fog: sounds lose their edge and carry less (the Bassa mornings). */
+  setFog(thick: boolean): void {
+    if (thick === this.fogged) return;
+    this.fogged = thick;
+    if (!this.context || !this.muffle) return;
+    const now = this.context.currentTime;
+    this.muffle.frequency.setTargetAtTime(thick ? 1500 : 20000, now, 0.8);
+    this.muffle.Q.setTargetAtTime(thick ? 0.4 : 0.7, now, 0.8);
   }
 
   setWater(level: number): void {

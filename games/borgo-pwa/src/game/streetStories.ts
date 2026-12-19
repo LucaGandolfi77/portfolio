@@ -17,7 +17,9 @@ export type StoryStep =
   | { kind: 'board'; label: L }
   | { kind: 'reach'; at: Pt; radius: number; label: L; limit?: number; inCar?: boolean }
   | { kind: 'careful'; at: Pt; radius: number; label: L; maxBumps: number }
-  | { kind: 'follow'; path: Pt[]; speed: number; label: L; far: number; lose: number };
+  | { kind: 'follow'; path: Pt[]; speed: number; label: L; far: number; lose: number }
+  /** On foot at the spot while the subject (the high-speed train) is in shot. */
+  | { kind: 'photo'; at: Pt; radius: number; label: L };
 export interface Mission {
   id: string;
   title: L;
@@ -27,6 +29,22 @@ export interface Mission {
   intro: Line[];
   steps: StoryStep[];
   outro: Line[];
+  /** The run takes place in the thick fog of the Bassa, whatever the forecast. */
+  weather?: 'fog';
+  /** The giver only waits between these hours (from ≤ hour < to). */
+  hours?: readonly [number, number];
+}
+
+/** Whether the giver of `m` is out at this hour of the day. */
+export function missionReady(m: Mission, hour: number): boolean {
+  return !m.hours || (hour >= m.hours[0] && hour < m.hours[1]);
+}
+/** «all'alba (5–8)», for the toast that says who is waiting next. */
+export function hoursLabel(m: Mission, lang: Lang): string {
+  if (!m.hours) return '';
+  const [a, b] = m.hours, it = lang === 'it';
+  const when = a < 9 ? (it ? 'all’alba' : 'at dawn') : a >= 17 ? (it ? 'al tramonto' : 'at sunset') : (it ? 'di giorno' : 'by day');
+  return `${when} (${a}:00–${b}:00)`;
 }
 
 // Meeting points are on the pavement; destinations sit on drivable roads (checked by a test).
@@ -105,6 +123,23 @@ export const STREET_MISSIONS: Mission[] = [
       { who: 'rita', text: { it: 'Il borgo è tuo, stanotte.', en: 'The borgo is yours tonight.' } },
       { who: 'gigi', text: { it: '…e la macchina è ancora intera. Quasi.', en: '…and the car is still in one piece. Almost.' } }
     ]
+  },
+  {
+    id: 'nebbia', title: { it: 'La nebbia della Bassa', en: 'Fog on the plain' }, giver: 'rita', meet: PIAZZA, weather: 'fog',
+    intro: [
+      { who: 'rita', text: { it: 'Stamattina non si vede a un palmo dal naso. Il nebbione, quello vero della Bassa.', en: "This morning you can't see your hand in front of you. Real fog, the kind the plain is famous for." } },
+      { who: 'rita', text: { it: 'Ho una signora al Teatro con il regionale delle otto. I miei autisti non escono, con questa.', en: 'There is a lady at the theatre for the eight o’clock regional. My drivers won’t go out in this.' } },
+      { who: 'rita', text: { it: 'Tu guida piano e segui la minimappa: la strada la conosce lei, non i tuoi occhi.', en: 'Drive slowly and follow the minimap: it knows the road, your eyes do not.' } }
+    ],
+    steps: [
+      { kind: 'board', label: { it: 'Sali su un’auto', en: 'Get into a car' } },
+      { kind: 'reach', at: TEATRO, radius: 9, inCar: true, label: { it: 'Nella nebbia, passa dal Teatro', en: 'Through the fog, stop at the theatre' } },
+      { kind: 'reach', at: { x: 184, z: -86 }, radius: 12, inCar: true, limit: 210, label: { it: 'Segui la minimappa fino alla stazione', en: 'Follow the minimap to the station' } }
+    ],
+    outro: [
+      { who: 'rita', text: { it: 'Arrivata, e il treno era pure in ritardo per la nebbia. Come sempre.', en: 'She made it, and the train was late for the fog anyway. As always.' } },
+      { who: 'gigi', text: { it: 'Guidare nella nebbia della Bassa: adesso sì che sei di qui.', en: 'Driving in the fog of the plain: now you really are from here.' } }
+    ]
   }
 ];
 
@@ -119,7 +154,7 @@ export function nextMission(p: StreetsProgress): Mission | null {
 }
 
 export interface Run { mission: Mission; step: number; elapsed: number; lostFor: number; bumps: number }
-export interface Frame { pos: Pt; inCar: boolean; bumped: boolean; target?: Pt; targetDone?: boolean }
+export interface Frame { pos: Pt; inCar: boolean; bumped: boolean; target?: Pt; targetDone?: boolean; subject?: boolean }
 export type Outcome = 'none' | 'step' | 'complete' | 'fail';
 
 export function startRun(mission: Mission): Run { return { mission, step: 0, elapsed: 0, lostFor: 0, bumps: 0 }; }
@@ -156,6 +191,9 @@ export function advance(run: Run, f: Frame, dt: number): Outcome {
       if (run.bumps > s.maxBumps) return fail(run);
       done = near(f.pos, s.at, s.radius) && f.inCar;
       break;
+    case 'photo':
+      done = near(f.pos, s.at, s.radius) && !f.inCar && !!f.subject;
+      break;
     case 'follow': {
       if (!f.target) break;
       const gap = Math.hypot(f.pos.x - f.target.x, f.pos.z - f.target.z);
@@ -178,7 +216,7 @@ function fail(run: Run): Outcome {
 export function stepTarget(run: Run): Pt | null {
   const s = currentStep(run);
   if (!s) return null;
-  return s.kind === 'reach' || s.kind === 'careful' ? s.at : null;
+  return s.kind === 'reach' || s.kind === 'careful' || s.kind === 'photo' ? s.at : null;
 }
 /** A point along a polyline, with its heading; `done` once past the end. */
 export function pathPoint(path: Pt[], distance: number): { p: Pt; heading: number; done: boolean } {

@@ -1,4 +1,4 @@
-import { weatherAt, type Weather } from './WeatherSystem';
+import { fogDensity, weatherAt, type Weather } from './WeatherSystem';
 // One game minute per second of active play. Begin in golden light.
 export function calendar(elapsed: number, offset = 0, override?: Weather) {
   const total = Math.floor(17 * 60 + elapsed + offset);
@@ -18,6 +18,8 @@ export function calendar(elapsed: number, offset = 0, override?: Weather) {
     rain: weather === 'rain',
     snow: weather === 'snow',
     fog: weather === 'fog',
+    /** 1 in the thick fog of the Bassa (60–80 m), 0.45 in a light fog, 0 otherwise. */
+    mist: fogDensity(weather, day, minute, season),
     time: String(Math.floor(hour)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
   };
 }

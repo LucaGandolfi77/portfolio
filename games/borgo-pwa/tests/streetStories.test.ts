@@ -5,8 +5,8 @@ import { makeStreetRoute } from '../src/simulation/StreetMobility';
 
 describe('Storie di strada',()=>{
   it('is a bilingual chain of five missions with three recurring characters',()=>{
-    expect(STREET_MISSIONS).toHaveLength(5);
-    expect(new Set(STREET_MISSIONS.map(m=>m.id)).size).toBe(5);
+    expect(STREET_MISSIONS.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(STREET_MISSIONS.map(m=>m.id)).size).toBe(STREET_MISSIONS.length);
     const voices=new Set(STREET_MISSIONS.flatMap(m=>[...m.intro,...m.outro].map(l=>l.who)));
     expect([...voices].sort()).toEqual(Object.keys(CHARACTERS).sort());
     for(const m of STREET_MISSIONS){

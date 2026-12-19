@@ -558,3 +558,21 @@ export function closedCrossings(t: number): Crossing[] {
   const states = mainlineStates(t);
   return CROSSINGS.filter(c => crossingClosed(t, c.at, states));
 }
+
+/** Minutes of delay the board shows in the thick Bassa fog (the timetable itself is kept). */
+export const FOG_DELAY = 10;
+export function fogDelayNote(lang: 'it' | 'en'): string {
+  return lang === 'it' ? `ritardo ${FOG_DELAY}' per nebbia` : `${FOG_DELAY}' late · fog`;
+}
+
+/** Whether a high-speed train is running past `p`, with one of its cars within `radius` metres. */
+export function highspeedNear(t: number, p: RailPoint, radius: number, states = mainlineStates(t)): boolean {
+  for (const state of states) {
+    if (state.service.kind !== 'highspeed' || !onLine(state)) continue;
+    for (let i = 0; i < CONSISTS.highspeed.cars; i++) {
+      const car = carPose(state, i);
+      if (Math.hypot(car.x - p.x, car.z - p.z) < radius) return true;
+    }
+  }
+  return false;
+}

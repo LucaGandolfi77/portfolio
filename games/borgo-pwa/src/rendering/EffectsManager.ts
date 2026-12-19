@@ -2,6 +2,7 @@ import { cafeLife } from './CafeLife';
 import { villageAnimal } from '../world/village';
 import { updateVisibility } from '../world/WorldStreaming';
 import { renderProfile } from './RenderProfiles';
+import { fogReach } from '../simulation/WeatherSystem';
 import type { CatWalk } from '../entities/Animal';
 import * as THREE from 'three';
 import { NPCS, TILES } from '../data/town';
@@ -126,11 +127,12 @@ export function streetLife(scene: THREE.Scene, world: World) {
       c = calendar(state.elapsed, l.offset, l.weather);
     const eco = world.renderQuality === 'eco';
     if (scene.fog instanceof THREE.Fog) {
-      scene.fog.near = outdoors && c.fog ? 12 : 115;
+      const thick = outdoors && c.mist >= 1;
+      scene.fog.near = thick ? 0 : outdoors && c.fog ? 12 : 115;
       scene.fog.far = !outdoors
         ? 760
         : c.fog
-          ? 215
+          ? fogReach(c.mist)
           : c.rain
             ? 395
             : eco

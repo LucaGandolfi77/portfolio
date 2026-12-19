@@ -174,7 +174,7 @@ export function weatherLabel(l: Life, elapsed: number, i: number, weather=l.weat
       : c.rain
         ? [' · Pioggia', ' · Rain'][i]
         : c.fog
-          ? [' · Foschia', ' · Mist'][i]
+          ? c.mist >= 1 ? [' · Nebbia fitta', ' · Thick fog'][i] : [' · Foschia', ' · Mist'][i]
           : '')
   );
 }

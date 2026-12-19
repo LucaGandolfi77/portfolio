@@ -86,7 +86,7 @@ import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
 import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
 import { MainlineTrains } from '../world/MainlineTrains';
-import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
+import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
 import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
@@ -176,6 +176,7 @@ import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
 import { withKey } from '../ui/keyHints';
+const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
 import { loadBlenderModels, type LoadedModels } from '../world/models';
@@ -959,6 +960,7 @@ export class BorgoApp {
       ...(this.state.life.epoch==='present' ? closedCrossings(this.state.elapsed).map(c=>({...c.at,radius:c.radius,hold:true})) : [])
     ];
     this.roadClosures=roadClosures;
+    this.traffic.setFog(motionWeather.mist>=1 && this.state.life.epoch==='present');
     this.traffic.update(this.mode==='playing' ? dt : 0,1020+this.state.elapsed+this.state.life.offset,
       this.player.position,!this.currentInterior && this.mode!=='title' && this.state.life.epoch!=='eighties',
       this.state.life.quality==='eco',roadClosures,this.trafficThreat());
@@ -1935,7 +1937,8 @@ export class BorgoApp {
     const track = `${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}`;
     const when = d.status === 'boarding' ? (it ? `parte tra ${clock(d.departsIn)}` : `leaves in ${clock(d.departsIn)}`)
       : (it ? `in arrivo tra ${clock(d.arrivesIn)}` : `arriving in ${clock(d.arrivesIn)}`);
-    return `${track} · ${name} · ${when}`;
+    const fog = d.status !== 'boarding' && localTime(this.state).mist >= 1 ? ` · ${fogDelayNote(this.lang)}` : '';
+    return `${track} · ${name} · ${when}${fog}`;
   }
 
   private updateMainline(dt: number): void {
@@ -4775,6 +4778,8 @@ export class BorgoApp {
       progress:this.state.life.streets, lang:this.lang, pos:{x:p.x,z:p.z},
       inCar:v?.kind==='car', speed:v?Math.abs(v.motion.speed):this.player.speed, bumped:this.storyBump,
       reduced:this.state.settings.reducedMotion,
+      hour:localTime(this.state).hour,
+      subject:this.storySubject(),
       available:this.mode==='playing' && !this.currentInterior && !this.historyWorld && this.state.life.epoch==='present' &&
         !this.race.active && !this.state.campaign.active && this.travel!=='fly' && !this.boarding,
       nearestCar:()=>{
@@ -4787,6 +4792,12 @@ export class BorgoApp {
         return best;
       }
     };
+  }
+
+  /** For a photo step: the high-speed train passing close to the spot. */
+  private storySubject(): boolean {
+    const run=this.streets?.run, step=run ? run.mission.steps[run.step] : null;
+    return step?.kind==='photo' ? highspeedNear(this.state.elapsed, step.at, 75) : false;
   }
 
   private updateStreetStory(dt: number): void {
@@ -5199,6 +5210,15 @@ export class BorgoApp {
       this.applyDusk(this.dusk);
     }
     this.world.lighting.setDusk(this.dusk,outside?night:0,cloud);
+    // The Bassa fog: a pale wall at 60–80 m instead of the sky, lamps lit, sounds muffled.
+    const thick = outside && sky.mist >= 1 && this.state.life.epoch === 'present';
+    this.world.setFogLamps(thick);
+    this.world.sky.mesh.visible = !thick;
+    if (thick && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.lerp(night > .5 ? BASSA_NIGHT : BASSA_DAY, .8);
+      if (this.scene.background instanceof THREE.Color) this.scene.background.copy(this.scene.fog.color);
+    }
+    this.audio.setFog(thick);
   }
 
   private applyDusk(value: number, immediate = false): void {
