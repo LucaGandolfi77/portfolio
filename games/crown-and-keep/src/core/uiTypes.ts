@@ -37,6 +37,9 @@ export interface HudGame {
   setVolume(value: number): void;
   cycleIdleVillager(): void;
   selectAllMilitary(): void;
+  assignGroup(slot: number, add?: boolean): void;
+  recallGroup(slot: number): void;
+  groupSize(slot: number): number;
   toggleAttackMove(): void;
   toggleMarquee(): void;
   stopSelected(): void;

@@ -2793,7 +2793,7 @@ svg {
     display: none;
   }
   .panel-title .subtitle {
-    max-width: 190px;
+    max-width: 240px;
   }
   .stance-select button {
     padding: 0 7px;
@@ -2861,5 +2861,73 @@ svg {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ── control groups ────────────────────────────────────────────────────── */
+
+.quick-cluster {
+  flex-wrap: wrap;
+  max-width: 240px;
+}
+
+.group-bar {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.group-chip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 7px;
+  color: var(--ink-dim);
+  background: linear-gradient(165deg, rgba(36, 44, 35, 0.92), rgba(16, 21, 17, 0.92));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.group-chip b {
+  font-size: 13px;
+}
+
+.group-chip span {
+  font-size: 10px;
+  min-height: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-chip.filled {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+/* Very short landscape screens: keep the chips beside the quick buttons, clear of the minimap. */
+@media (max-height: 340px) {
+  .quick-cluster {
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+  .group-bar {
+    width: auto;
+    gap: 3px;
+  }
+  .group-chip {
+    flex: 0 0 44px;
+    min-height: 52px;
+  }
+  .group-chip[data-group="4"],
+  .group-chip[data-group="5"] {
+    display: none;
   }
 }

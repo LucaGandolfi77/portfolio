@@ -29,6 +29,7 @@ import {
 import { AssetLibrary } from '../render/assets';
 import { sceneToTile } from '../render/CameraRig';
 import { SceneRenderer } from '../render/SceneRenderer';
+import { ControlGroups } from '../core/controlGroups';
 import { World, type WorldSave } from '../sim/World';
 import { HUD } from '../ui/HUD';
 import { TouchControls, type TouchGame } from '../ui/TouchControls';
@@ -48,6 +49,7 @@ export class Game implements HudGame, TouchGame {
   private readonly sceneRoot: HTMLElement;
   private readonly uiRoot: HTMLElement;
   private readonly fxRoot: HTMLElement;
+  readonly groups = new ControlGroups();
   private readonly audio = new AudioManager();
   private readonly pathing: PathClient;
   private assets: AssetLibrary;
@@ -104,6 +106,7 @@ export class Game implements HudGame, TouchGame {
       if (save) {
         try {
           this.world.restore(save);
+          this.groups.load(save.controlGroups);
         } catch {
           this.savedGame = null;
           this.hasSave = false;
@@ -336,6 +339,7 @@ export class Game implements HudGame, TouchGame {
     this.world = new World(seed, this.pathing);
     this.selection.units.clear();
     this.selection.buildings.clear();
+    this.groups.clear();
     this.summary = null;
     this.hasSave = false;
     this.saveInfo = null;
@@ -441,7 +445,7 @@ export class Game implements HudGame, TouchGame {
 
   private async persist(): Promise<void> {
     if (this.world.gameOver) return;
-    const ok = await saveGame(this.world.serialize());
+    const ok = await saveGame({ ...this.world.serialize(), controlGroups: this.groups.toJSON() });
     if (ok) {
       this.hasSave = true;
       this.saveInfo = { time: this.world.time, age: this.world.getBank(0).age, savedAt: Date.now() };
@@ -511,6 +515,47 @@ export class Game implements HudGame, TouchGame {
     this.selectUnits([unit.id]);
     this.renderer.cameraRig.focusTile(unit.x, unit.z);
     this.haptic(8);
+  }
+
+  /** Store the current unit selection in a control group (add = append). */
+  assignGroup(slot: number, add = false): void {
+    if (this.state !== 'playing') return;
+    const ids = this.selectedUnitIds();
+    if (ids.length === 0) {
+      this.hud.showToast('Select units first, then assign them to a group.', 'info');
+      return;
+    }
+    const size = this.groups.assign(slot, ids, add);
+    this.audio.play('click', { volume: 0.3 });
+    this.haptic(14);
+    this.hud.showToast(`Group ${slot}: ${size} unit${size === 1 ? '' : 's'}.`, 'good');
+  }
+
+  /** Select a control group; a quick second recall centres the camera on it. */
+  recallGroup(slot: number): void {
+    if (this.state !== 'playing') return;
+    const ids = this.groups.members(slot, (id) => {
+      const unit = this.world.getUnit(id);
+      return !!unit && unit.owner === 0 && unit.phase !== 'dead';
+    });
+    const usable = ids.filter((id) => !this.world.getUnit(id)?.garrisonedIn);
+    if (usable.length === 0) {
+      this.hud.showToast(`Group ${slot} is empty.`, 'info');
+      return;
+    }
+    const repeat = this.groups.noteRecall(slot, performance.now());
+    this.selectUnits(usable);
+    if (repeat) {
+      const units = usable.map((id) => this.world.getUnit(id)!);
+      const x = units.reduce((s, u) => s + u.x, 0) / units.length;
+      const z = units.reduce((s, u) => s + u.z, 0) / units.length;
+      this.renderer.cameraRig.focusTile(x, z);
+    }
+    this.haptic(8);
+  }
+
+  groupSize(slot: number): number {
+    return this.groups.size(slot);
   }
 
   selectAllMilitary(): void {

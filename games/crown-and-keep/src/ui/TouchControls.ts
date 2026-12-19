@@ -1,3 +1,4 @@
+import { slotFromKeyCode } from '../core/controlGroups';
 import type { GameState } from '../core/uiTypes';
 import type { CameraRig } from '../render/CameraRig';
 
@@ -11,6 +12,8 @@ export interface TouchGame {
   togglePause(): void;
   cycleIdleVillager(): void;
   selectAllMilitary(): void;
+  assignGroup(slot: number, add?: boolean): void;
+  recallGroup(slot: number): void;
   toggleAttackMove(): void;
   toggleMarquee(): void;
   stopSelected(): void;
@@ -227,8 +230,27 @@ export class TouchControls {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
     if (event.repeat) return;
+    const slot = slotFromKeyCode(event.code);
+    if (slot > 0 && this.inputAllowed) {
+      // Digits recall a group. Shift/Ctrl/Cmd+digit assigns it, Alt+digit adds to it.
+      event.preventDefault();
+      if (event.ctrlKey || event.metaKey || event.shiftKey) this.game.assignGroup(slot, false);
+      else if (event.altKey) this.game.assignGroup(slot, true);
+      else this.game.recallGroup(slot);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      if (event.code === 'KeyA' && this.inputAllowed) {
+        event.preventDefault();
+        this.game.selectAllMilitary();
+      }
+      return;
+    }
     this.keys.add(event.code);
     switch (event.code) {
+      case 'KeyE':
+        if (this.inputAllowed) this.game.selectAllMilitary();
+        break;
       case 'Space':
         event.preventDefault();
         this.game.togglePause();

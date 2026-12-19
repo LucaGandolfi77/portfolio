@@ -107,6 +107,9 @@ export class HUD {
             <span class="quick-badge" data-army-count>0</span>
             <small>Army</small>
           </button>
+          <div class="group-bar" role="group" aria-label="Control groups. Tap to recall, press and hold to assign the current selection.">
+            ${[1, 2, 3, 4, 5].map((n) => `<button class="group-chip" data-group="${n}" aria-label="Control group ${n}" title="Group ${n}: tap to select, hold to assign (key ${n}; Shift+${n} assigns)"><b>${n}</b><span data-group-size="${n}"></span></button>`).join('')}
+          </div>
         </div>
 
         <aside class="minimap-panel hud-panel">
@@ -253,6 +256,7 @@ export class HUD {
       event.stopPropagation();
       this.handleAction(action, button);
     });
+    this.bindGroupChips();
     this.uiRoot.addEventListener('pointerdown', (event) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest('.hud-panel, .action-rail, .quick-cluster, .mode-banner, .placement-bar, .overlay')) {
@@ -263,6 +267,35 @@ export class HUD {
       const value = Number((event.target as HTMLInputElement).value);
       this.game.setVolume(value);
       this.renderPauseSettings();
+    });
+  }
+
+  /** Tap = recall, long press = assign. Handled on pointer events so touch and mouse behave alike. */
+  private bindGroupChips(): void {
+    const LONG_MS = 480;
+    let timer = 0;
+    let longFired = false;
+    this.uiRoot.addEventListener('pointerdown', (event) => {
+      const chip = (event.target as HTMLElement | null)?.closest<HTMLElement>('.group-chip');
+      if (!chip) return;
+      const slot = Number(chip.dataset.group);
+      longFired = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        longFired = true;
+        this.game.assignGroup(slot, false);
+      }, LONG_MS);
+    });
+    const finish = (event: PointerEvent, cancelled: boolean): void => {
+      window.clearTimeout(timer);
+      const chip = (event.target as HTMLElement | null)?.closest<HTMLElement>('.group-chip');
+      if (!chip || cancelled || longFired) return;
+      this.game.recallGroup(Number(chip.dataset.group));
+    };
+    this.uiRoot.addEventListener('pointerup', (event) => finish(event, false));
+    this.uiRoot.addEventListener('pointercancel', (event) => finish(event, true));
+    this.uiRoot.addEventListener('contextmenu', (event) => {
+      if ((event.target as HTMLElement | null)?.closest('.group-chip')) event.preventDefault();
     });
   }
 
@@ -495,6 +528,12 @@ export class HUD {
     const army = world.getMilitary(0).length;
     const idleEl = this.uiRoot.querySelector<HTMLElement>('[data-idle-count]');
     const armyEl = this.uiRoot.querySelector<HTMLElement>('[data-army-count]');
+    for (let slot = 1; slot <= 5; slot++) {
+      const sizeEl = this.uiRoot.querySelector<HTMLElement>(`[data-group-size="${slot}"]`);
+      const size = this.game.groupSize(slot);
+      if (sizeEl) sizeEl.textContent = size > 0 ? size.toString() : '';
+      sizeEl?.closest('.group-chip')?.classList.toggle('filled', size > 0);
+    }
     if (idleEl) idleEl.textContent = idle.toString();
     if (armyEl) armyEl.textContent = army.toString();
     const idleButton = this.uiRoot.querySelector<HTMLButtonElement>('[data-action="idle"]');

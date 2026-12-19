@@ -120,6 +120,8 @@ export interface WorldSave {
   }>;
   nodes: Array<{ id: number; amount: number; depleted: boolean }>;
   explored?: number[];
+  /** Player control groups (slot 1 = index 0). Optional: older saves lack it. */
+  controlGroups?: number[][];
 }
 
 function cloneCost(cost: Cost): Cost {
