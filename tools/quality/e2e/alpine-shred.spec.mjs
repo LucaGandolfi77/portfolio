@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
@@ -337,6 +337,8 @@ test('Daily Descent: seeded 1,500m course, theme lighting, pause map and daily r
   /* Select Daily: the button advertises the theme and the map shows the 1.5 km course */
   await page.locator('#mode-daily-btn').click();
   await expect(page.locator('#mode-daily-btn')).toHaveClass(/active/);
+  await expect(page.locator('#mode-daily-btn')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-mode="slopestyle"]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#mode-daily-btn')).toHaveAttribute('aria-label', /Daily Descent — .+, 1,500 m/);
   await page.locator('#btn-map').click();
   await expect(page.locator('#map-overlay')).toBeVisible();
@@ -476,6 +478,32 @@ test('Mountain Map layout, PWA shortcuts and full IT/EN switch with persistence'
   expect(shortcuts.map((s) => s.url)).toEqual(['./?mode=slopestyle', './?mode=daily', './?mode=endless']);
   expect(shortcuts[1].name).toBe('Daily Descent');
 
+  /* PWA screenshots are listed in the manifest and served from the build */
+  const screenshots = manifest.screenshots || [];
+  expect(screenshots).toHaveLength(2);
+  for (const shot of screenshots) {
+    expect(shot.sizes).toBe('1280x720');
+    expect(shot.type).toBe('image/png');
+    expect(shot.form_factor).toBe('wide');
+    const res = await page.request.get(`/games/alpine-shred-pwa/dist/${shot.src}`);
+    expect(res.ok()).toBe(true);
+    expect((await res.body()).length).toBeGreaterThan(50000);
+  }
+
+  /* Service worker registers an offline navigation fallback for shortcuts (?mode=...) */
+  const swRes = await page.request.get('/games/alpine-shred-pwa/dist/sw.js');
+  expect(swRes.ok()).toBe(true);
+  const swText = await swRes.text();
+  expect(swText).toContain('NavigationRoute');
+  expect(swText).toContain('alpine-shred-pwa-2.0.0');
+
+  /* Menu dialog opens focused on the primary action and segmented groups expose aria-pressed */
+  await expect(page.locator('#btn-start-run')).toBeFocused();
+  await expect(page.locator('#mode-select')).toHaveAttribute('aria-labelledby', 'lbl-mode');
+  await expect(page.locator('[data-mode="slopestyle"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-mode="endless"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#btn-reset-save')).toHaveText('RESET PROGRESS');
+
   /* Mountain Map from the menu: fits 844×390 and is generated from the deterministic terrain */
   await page.locator('#btn-map').click();
   await expect(page.locator('#map-overlay')).toBeVisible();
@@ -558,6 +586,69 @@ test('Mountain Map layout, PWA shortcuts and full IT/EN switch with persistence'
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#btn-start-run')).toHaveText('DROP IN');
   expect((await readSave(page)).language).toBe('en');
+
+  expect(errors).toEqual([]);
+});
+
+test('result share card exports a 1080×1350 PNG and pause keeps it hidden', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMenu(page, {
+    bestScoreSlopestyle: 0,
+    bestScoreEndless: 0,
+    bestCombo: 0,
+    bestMedal: 'NONE',
+    unlockedSkins: ['alpine-pro'],
+    selectedSkin: 'alpine-pro',
+    selectedGear: 'snowboard',
+    selectedMode: 'slopestyle',
+    lighting: 'sunset',
+    graphics: 'high',
+    muted: true,
+    tutorialSeen: true,
+    language: 'en'
+  });
+
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#hud')).toBeVisible();
+
+  /* Pausing focuses Resume and never offers the share action */
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await expect(page.locator('#btn-share')).toBeHidden();
+  await expect(page.locator('#btn-resume')).toBeFocused();
+  await page.locator('#btn-resume').click();
+  await expect(page.locator('#result-overlay')).toBeHidden();
+
+  /* Finish a slopestyle run with a silver-medal score */
+  await page.evaluate(() => {
+    const a = window.__alpineShred;
+    a.tricks.bankedScore = 21500;
+    a.tricks.bestCombo = 5400;
+    a.physics.pos.z = -2502;
+  });
+  await expect(page.locator('#result-overlay')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#result-title')).toHaveText('SILVER MEDAL!');
+  await expect(page.locator('#btn-share')).toBeVisible();
+  await expect(page.locator('#btn-retry')).toBeFocused();
+
+  /* Force the download path (no native share sheet in headless browsers) */
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  const downloadPromise = page.waitForEvent('download', { timeout: 30_000 });
+  await page.locator('#btn-share').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('alpine-shred-slopestyle-21500.png');
+  await expect(page.locator('#btn-share')).toHaveText('SAVED!');
+  await expect(page.locator('#btn-share')).toHaveAttribute('data-done', '1');
+  await expect(page.locator('#sr-live')).toContainText('SAVED!');
+  const cardPath = await download.path();
+  expect(statSync(cardPath).size).toBeGreaterThan(20_000);
+  const png = readFileSync(cardPath);
+  expect(png.subarray(1, 4).toString('ascii')).toBe('PNG');
+  expect(png.readUInt32BE(16)).toBe(1080);
+  expect(png.readUInt32BE(20)).toBe(1350);
 
   expect(errors).toEqual([]);
 });

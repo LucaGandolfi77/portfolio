@@ -1,8 +1,8 @@
 {
   "name": "alpine-shred-pwa",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Mobile-first 60 FPS 3D downhill skiing and snowboarding trick PWA built with Three.js, TypeScript, and Vite PWA — Alpenglow Edition with Daily Descent, Mountain Map, curated lines and IT/EN.",
+  "description": "Mobile-first 60 FPS 3D downhill skiing and snowboarding trick PWA built with Three.js, TypeScript, and Vite PWA — Alpenglow Edition with Daily Descent, Mountain Map, curated lines, IT/EN, shareable PNG result cards and full PWA polish.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -34,7 +34,7 @@
   "versioning": {
     "id": "alpine-shred-pwa",
     "type": "game",
-    "status": "beta",
+    "status": "stable",
     "releaseDate": "2026-12-19"
   }
 }

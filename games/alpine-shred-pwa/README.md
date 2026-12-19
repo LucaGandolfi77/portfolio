@@ -1,17 +1,17 @@
 # ALPINE SHRED — Alpenglow Edition
 
 <!-- versioning:start -->
-**Versione:** `1.2.0`<br>
-**Stato:** Beta<br>
+**Versione:** `2.0.0`<br>
+**Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-19
 
 ## Stato del progetto
 
-Alpenglow Edition: discesa libera 3D su neve con skyline alpino all'ora d'oro, **Discesa del Giorno** con seed e tema giornaliero, **Carta della Montagna** in SVG, linee curate per zona, interfaccia completa **IT/EN**, tutorial interattivo, audio procedurale a strati, salvataggi per modalità e 37 test unitari. PWA offline installabile, pronta per il catalogo del portfolio.
+Release stabile **Vetta 2.0.0**: discesa libera 3D su neve con skyline alpino all'ora d'oro, **Discesa del Giorno** con seed e tema giornaliero, **Carta della Montagna** in SVG, linee curate per zona, interfaccia completa **IT/EN**, tutorial interattivo, audio procedurale a strati, **card risultato condivisibili in PNG** (1080×1350), pausa automatica in background, 40 test unitari e 7 test e2e. PWA offline installabile con screenshot nel manifest e scorciatoie offline.
 
 ## Versione corrente
 
-`1.2.0` — Alpenglow Edition
+`2.0.0` — Alpenglow Edition · Vetta
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -19,6 +19,14 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 Discesa libera 3D su neve — snowboard o sci twin-tip — tra snowpark, rail, salti, cancelli slalom e pendii aperti. Carving, spin, flip, grab, boost e combo fino a ×12, con tre modalità: **Slopestyle** (2.500 m, medaglie), **Endless** (Freeride Peak) e **Daily** (Discesa del Giorno, 1.500 m con percorso e tema del giorno).
 
 Stack: **TypeScript strict**, **Three.js r170**, **Vite**, **Vite PWA** (Workbox) e modelli/texture PBR generati con **Blender**. Nessun motore fisico esterno.
+
+## Vetta 2.0.0 — rifinitura e release stabile
+
+- **Card risultato condivisibili (PNG 1080×1350)**: dal risultato di Slopestyle o Daily il pulsante **SHARE** disegna su canvas un poster Alpenglow (sole, montagne, rider, punteggio, combo, velocità, distanza, medaglia/streak e kit sbloccati) e lo condivide col foglio nativo (`navigator.share`) oppure lo scarica come PNG (`alpine-shred-slopestyle-<score>.png` / `alpine-shred-daily-<data>.png`). Localizzato IT/EN.
+- **Pausa automatica**: se la scheda va in background durante la run, il gioco mette in pausa da solo (niente wipeout o record regalati).
+- **Accessibilità**: menu e risultati portano il focus sull'azione primaria, i gruppi segmentati e i kit espongono `aria-pressed`/`role="group"`, i kit bloccati sono `disabled`, il pulsante di condivisione ha `aria-label` e stato annunciato via `aria-live`.
+- **PWA**: manifest con due screenshot reali 1280×720 (`screenshots/daily-descent.png`, `screenshots/mountain-map.png`), `navigateFallback: 'index.html'` nel service worker così anche le scorciatoie `?mode=...` funzionano offline, cache versionata `alpine-shred-pwa-2.0.0`.
+- **Test**: 40 test unitari (nuovi `shareCard.test.ts` su nomi file, titoli e testi condivisi IT/EN) e 7 test e2e (nuovo test su export PNG 1080×1350, focus pausa/risultati, manifest, screenshot e service worker).
 
 ## Fase 2 — Daily, Mappa e IT/EN (1.2.0)
 
@@ -64,7 +72,7 @@ npm install
 npm run dev          # server locale
 npm run build        # typecheck + build PWA in dist/
 npm run preview      # anteprima build
-npm test             # 37 unit test (storage, daily, i18n, trick engine, terreno/fisica)
+npm test             # 40 unit test (storage, daily, i18n, share card, trick engine, terreno/fisica)
 ```
 
 Per i test end-to-end del portfolio:

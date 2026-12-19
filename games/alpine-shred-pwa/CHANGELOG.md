@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [2.0.0] - 2026-12-19
+
+### Added
+
+- **Card risultato condivisibili in PNG (1080×1350)**: nuovo modulo `src/shareCard.ts` con poster Alpenglow disegnato su canvas 2D (paesaggio alpino, rider, punteggio, combo, velocità, distanza, medaglia o streak Daily, kit sbloccati) e condivisione via `navigator.share` con fallback al download (`alpine-shred-slopestyle-<score>.png`, `alpine-shred-daily-<data>.png`). Pulsante **SHARE** nel riepilogo risultati (nascosto in pausa), stato "SAVED!/SALVATA!" annunciato via live region, card e testi localizzati IT/EN.
+- **Pausa automatica** quando la scheda va in background (`visibilitychange`), per non perdere la run.
+- **Screenshot PWA reali** (`public/screenshots/daily-descent.png`, `public/screenshots/mountain-map.png`, 1280×720) dichiarati nel manifest e precacheati.
+- **Service worker**: `navigateFallback: 'index.html'` per aprire offline anche le scorciatoie `?mode=slopestyle|daily|endless`; `cacheId` aggiornato a `alpine-shred-pwa-2.0.0`.
+- Test unitari `test/shareCard.test.ts` (nome file, titoli, kicker e testi condivisi EN/IT) e nuovo test e2e su export PNG (header PNG, dimensioni 1080×1350, download, stato pulsante, focus).
+
+### Changed
+
+- **Accessibilità**: focus iniziale su **DROP IN** nel menu, su **RESUME** in pausa e su **RIDE AGAIN** a fine run; gruppi segmentati con `role="group"`/`aria-labelledby` e `aria-pressed` aggiornato; chip kit con `aria-pressed` e kit bloccati `disabled`; pulsante di condivisione con `aria-label` dedicato.
+- Layout risultati con 4 azioni su una riga (Share, Map, Retry, Menu) e card risultati allargata a 500px; chip versione `v2.0.0`.
+- Promozione a release **stable** 2.0.0 nel catalogo e nel versioning.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

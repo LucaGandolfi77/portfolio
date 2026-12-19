@@ -5,7 +5,9 @@ import { RiderPhysics } from './engine/physics';
 import { loadSaveData, persistSaveData, recordDailyResult, recordRunResults, resetSaveData } from './engine/storage';
 import { CHUNK_LENGTH, MountainTerrain } from './engine/terrain';
 import { TrickEngine } from './engine/tricks';
-import { applyStaticTranslations, setLanguage } from './i18n';
+import { applyStaticTranslations, setLanguage, t } from './i18n';
+import type { ShareCardPayload } from './shareCard';
+import { ShareCard } from './shareCard';
 import { AssetManager } from './render/assetManager';
 import { ChunkStreamer } from './render/chunkStreamer';
 import { ParticlePool } from './render/particlePool';
@@ -68,6 +70,7 @@ async function bootstrap(): Promise<void> {
   let phase: AppPhase = 'menu';
   let runRecorded = false;
   let activeDaily: DailyConfig | null = null;
+  let lastSharePayload: ShareCardPayload | null = null;
   let currentLineId: CuratedLineId | null = null;
   let prevTime = performance.now();
   let menuOrbitAngle = 0;
@@ -120,6 +123,20 @@ async function bootstrap(): Promise<void> {
           tricks.bestCombo
         );
         runRecorded = true;
+        lastSharePayload = {
+          mode: 'daily',
+          medal: 'NONE',
+          score: tricks.bankedScore,
+          bestCombo: tricks.bestCombo,
+          topSpeedKmh: tricks.topSpeedKmh,
+          distance: snap.distanceTraveled,
+          gear: save.selectedGear,
+          dateKey: activeDaily.dateKey,
+          dailyNewBest: outcome.isNewBest,
+          dailyStreak: outcome.streak,
+          lighting: activeDaily.lighting,
+          newlyUnlocked: outcome.newlyUnlocked
+        };
         hud.syncMenuWithSave(save, dailyFor());
         hud.showRunComplete(
           tricks.bankedScore,
@@ -144,6 +161,18 @@ async function bootstrap(): Promise<void> {
         'slopestyle'
       );
       runRecorded = true;
+      lastSharePayload = {
+        mode: 'slopestyle',
+        medal,
+        score: tricks.bankedScore,
+        bestCombo: tricks.bestCombo,
+        topSpeedKmh: tricks.topSpeedKmh,
+        distance: snap.distanceTraveled,
+        gear: save.selectedGear,
+        dateKey: localDateKey(),
+        lighting: save.lighting,
+        newlyUnlocked
+      };
       hud.syncMenuWithSave(save, dailyFor());
       hud.showRunComplete(
         tricks.bankedScore,
@@ -159,6 +188,7 @@ async function bootstrap(): Promise<void> {
   const startNewRun = (): void => {
     audio.unlock();
     runRecorded = false;
+    lastSharePayload = null;
     const mode = save.selectedMode;
     activeDaily = mode === 'daily' ? dailyFor() : null;
     const seed = activeDaily?.seed ?? 0;
@@ -234,6 +264,7 @@ async function bootstrap(): Promise<void> {
       recordRunResults(save, tricks.bankedScore, tricks.bestCombo, 'endless');
     }
     runRecorded = false;
+    lastSharePayload = null;
     phase = 'menu';
     menuOrbitAngle = 0;
     // Restore the player's own lighting and a clean summit preview.
@@ -264,6 +295,19 @@ async function bootstrap(): Promise<void> {
       tutorial.open({ firstRun: false, onDone: () => {} });
     },
     onOpenMap: openMap,
+    onShareResult: () => {
+      if (!lastSharePayload) return;
+      const payload = lastSharePayload;
+      hud.setShareBusy(true);
+      void ShareCard.exportResult(payload)
+        .then((outcome) => {
+          hud.markShareDone(outcome);
+        })
+        .catch(() => {
+          hud.markShareDone('cancelled');
+          hud.announce(t('share.failed'));
+        });
+    },
     onResetProgress: () => {
       resetSaveData(save);
       sceneMgr.setLighting(save.lighting);
@@ -358,6 +402,11 @@ async function bootstrap(): Promise<void> {
     if (phase === 'playing') pauseRun();
     else if (phase === 'paused') resumeRun();
   };
+
+  // Coming back to a backgrounded tab should never cost a run: auto-pause.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && phase === 'playing') pauseRun();
+  });
 
   // Initialize scenic lodge preview
   resetMenuPreview();

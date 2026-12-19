@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0d1628" />
-    <meta name="description" content="ALPINE SHRED — Alpenglow Edition: discesa libera 3D su neve tra snowpark, rail, salti e medaglie, con Discesa del Giorno, Carta della Montagna e interfaccia IT/EN. PWA offline con controlli touch e tastiera." />
+    <meta name="description" content="ALPINE SHRED — Alpenglow Edition: discesa libera 3D su neve tra snowpark, rail, salti e medaglie, con Discesa del Giorno, Carta della Montagna, card risultato condivisibili e interfaccia IT/EN. PWA offline con controlli touch e tastiera." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Alpine Shred" />
@@ -165,17 +165,17 @@
 
           <div class="menu-grid">
             <div class="menu-section">
-              <label class="section-title" data-i18n="menu.mode">MODE</label>
-              <div class="segmented segmented-3" id="mode-select">
-                <button class="seg-btn active" data-mode="slopestyle" type="button">
+              <span class="section-title" id="lbl-mode" data-i18n="menu.mode">MODE</span>
+              <div class="segmented segmented-3" id="mode-select" role="group" aria-labelledby="lbl-mode">
+                <button class="seg-btn active" data-mode="slopestyle" type="button" aria-pressed="true">
                   <strong data-i18n="mode.slopestyle">Slopestyle</strong>
                   <small data-i18n="mode.slopestyleSub">2,500m Medals</small>
                 </button>
-                <button class="seg-btn" data-mode="endless" type="button">
+                <button class="seg-btn" data-mode="endless" type="button" aria-pressed="false">
                   <strong data-i18n="mode.endless">Endless</strong>
                   <small data-i18n="mode.endlessSub">Freeride Peak</small>
                 </button>
-                <button class="seg-btn" id="mode-daily-btn" data-mode="daily" type="button">
+                <button class="seg-btn" id="mode-daily-btn" data-mode="daily" type="button" aria-pressed="false">
                   <strong data-i18n="mode.daily">Daily</strong>
                   <small id="daily-mode-sub">Alpenglow Sunset</small>
                 </button>
@@ -183,13 +183,13 @@
             </div>
 
             <div class="menu-section">
-              <label class="section-title" data-i18n="menu.gear">GEAR</label>
-              <div class="segmented" id="gear-select">
-                <button class="seg-btn active" data-gear="snowboard" type="button">
+              <span class="section-title" id="lbl-gear" data-i18n="menu.gear">GEAR</span>
+              <div class="segmented" id="gear-select" role="group" aria-labelledby="lbl-gear">
+                <button class="seg-btn active" data-gear="snowboard" type="button" aria-pressed="true">
                   <strong data-i18n="gear.snowboard">Snowboard</strong>
                   <small data-i18n="gear.snowboardSub">+Spin / Wide Carve</small>
                 </button>
-                <button class="seg-btn" data-gear="skis" type="button">
+                <button class="seg-btn" data-gear="skis" type="button" aria-pressed="false">
                   <strong data-i18n="gear.skis">Twin-Tip Skis</strong>
                   <small data-i18n="gear.skisSub">+Top Speed / Slalom</small>
                 </button>
@@ -197,26 +197,26 @@
             </div>
 
             <div class="menu-section">
-              <label class="section-title" data-i18n="menu.lighting">LIGHTING</label>
-              <div class="segmented segmented-3" id="lighting-select">
-                <button class="seg-btn active" data-lighting="noon" type="button" data-i18n="lighting.noon">Noon</button>
-                <button class="seg-btn" data-lighting="sunset" type="button" data-i18n="lighting.sunset">Sunset</button>
-                <button class="seg-btn" data-lighting="night" type="button" data-i18n="lighting.night">Night Park</button>
+              <span class="section-title" id="lbl-lighting" data-i18n="menu.lighting">LIGHTING</span>
+              <div class="segmented segmented-3" id="lighting-select" role="group" aria-labelledby="lbl-lighting">
+                <button class="seg-btn active" data-lighting="noon" type="button" aria-pressed="true" data-i18n="lighting.noon">Noon</button>
+                <button class="seg-btn" data-lighting="sunset" type="button" aria-pressed="false" data-i18n="lighting.sunset">Sunset</button>
+                <button class="seg-btn" data-lighting="night" type="button" aria-pressed="false" data-i18n="lighting.night">Night Park</button>
               </div>
             </div>
 
             <div class="menu-section">
-              <label class="section-title" data-i18n="menu.graphics">GRAPHICS</label>
-              <div class="segmented segmented-3" id="quality-select">
-                <button class="seg-btn" data-quality="low" type="button" data-i18n="graphics.low">Low</button>
-                <button class="seg-btn active" data-quality="medium" type="button" data-i18n="graphics.medium">Medium</button>
-                <button class="seg-btn" data-quality="high" type="button" data-i18n="graphics.high">High</button>
+              <span class="section-title" id="lbl-graphics" data-i18n="menu.graphics">GRAPHICS</span>
+              <div class="segmented segmented-3" id="quality-select" role="group" aria-labelledby="lbl-graphics">
+                <button class="seg-btn" data-quality="low" type="button" aria-pressed="false" data-i18n="graphics.low">Low</button>
+                <button class="seg-btn active" data-quality="medium" type="button" aria-pressed="true" data-i18n="graphics.medium">Medium</button>
+                <button class="seg-btn" data-quality="high" type="button" aria-pressed="false" data-i18n="graphics.high">High</button>
               </div>
             </div>
 
             <div class="menu-section menu-section-wide">
-              <label class="section-title" data-i18n="menu.riderKit">RIDER KIT (UNLOCK BY SCORING)</label>
-              <div class="skin-row" id="skin-select"></div>
+              <span class="section-title" id="lbl-kit" data-i18n="menu.riderKit">RIDER KIT (UNLOCK BY SCORING)</span>
+              <div class="skin-row" id="skin-select" role="group" aria-labelledby="lbl-kit"></div>
             </div>
           </div>
 
@@ -238,7 +238,7 @@
               <button class="lang-btn active" data-lang="en" type="button" aria-pressed="true">EN</button>
               <button class="lang-btn" data-lang="it" type="button" aria-pressed="false">IT</button>
             </div>
-            <span class="version-chip">v1.2.0 · ALPENGLOW</span>
+            <span class="version-chip">v2.0.0 · ALPENGLOW</span>
           </div>
           <div class="controls-hint" data-i18n="menu.controlsHint">
             Mobile: left thumb carve / spin / balance · right thumb OLLIE, GRABS, BOOST | Desktop: WASD / Arrows + Space + J/K/L + Shift
@@ -302,6 +302,7 @@
           <div id="res-unlock-note" class="unlock-note hidden"></div>
           <div class="result-actions">
             <button id="btn-resume" class="btn-secondary hidden" type="button" data-i18n="result.resume">RESUME</button>
+            <button id="btn-share" class="btn-secondary hidden" type="button" data-i18n="result.share" data-i18n-aria-label="result.shareAria" aria-label="Share this run as a PNG card">SHARE</button>
             <button id="btn-map-result" class="btn-ghost" type="button" data-i18n="result.map">MAP</button>
             <button id="btn-retry" class="btn-primary" type="button" data-i18n="result.retry">RIDE AGAIN</button>
             <button id="btn-menu" class="btn-ghost" type="button" data-i18n="result.menu">LODGE MENU</button>

@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const useHttps = process.env.VITE_HTTPS === 'true';
-const APP_VERSION = process.env.npm_package_version || '1.2.0';
+const APP_VERSION = process.env.npm_package_version || '2.0.0';
 
 export default defineConfig({
   base: './',
@@ -27,7 +27,7 @@ export default defineConfig({
         name: 'ALPINE SHRED — Alpenglow Edition',
         short_name: 'Alpine Shred',
         description:
-          'Downhill 3D skiing and snowboarding PWA: carve powder, launch big air kickers, lock into rails, ride the Daily Descent and stomp combos under the alpenglow.',
+          'Downhill 3D skiing and snowboarding PWA: carve powder, launch big air kickers, lock into rails, ride the Daily Descent, share result cards and stomp combos under the alpenglow.',
         lang: 'en',
         theme_color: '#0d1628',
         background_color: '#0c1322',
@@ -36,6 +36,22 @@ export default defineConfig({
         scope: './',
         start_url: './',
         categories: ['games', 'sports', 'entertainment'],
+        screenshots: [
+          {
+            src: 'screenshots/daily-descent.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Daily Descent gameplay'
+          },
+          {
+            src: 'screenshots/mountain-map.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Mountain Map'
+          }
+        ],
         shortcuts: [
           {
             name: 'Play Slopestyle',
@@ -82,6 +98,7 @@ export default defineConfig({
       },
       workbox: {
         cacheId: `alpine-shred-pwa-${APP_VERSION}`,
+        navigateFallback: 'index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ktx2,glb,wasm}'],
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         runtimeCaching: [

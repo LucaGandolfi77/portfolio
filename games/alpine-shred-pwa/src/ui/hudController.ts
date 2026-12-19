@@ -11,6 +11,7 @@ import {
   t,
   zoneLabel
 } from '../i18n';
+import type { ShareOutcome } from '../shareCard';
 import {
   CuratedLineId,
   GameMode,
@@ -59,6 +60,7 @@ export interface HudActions {
   onOpenMap: () => void;
   onResetProgress: () => void;
   onLanguageChange: (language: Language) => void;
+  onShareResult: () => void;
 }
 
 const POPUP_POOL_SIZE = 10;
@@ -102,8 +104,10 @@ export class HudController {
   private readonly dailyStatLabelEl = document.getElementById('daily-stat-label')!;
   private readonly dailyBestEl = document.getElementById('stat-daily-best')!;
   private readonly resDailyNoteEl = document.getElementById('res-daily-note')!;
+  private readonly shareBtn = document.getElementById('btn-share') as HTMLButtonElement;
   private readonly liveRegionEl = document.getElementById('sr-live')!;
   private resetConfirmTimer: number | undefined;
+  private shareStatusTimer: number | undefined;
 
   private readonly popupPool: PooledPopup[] = [];
   private popupCursor = 0;
@@ -147,6 +151,7 @@ export class HudController {
     document.getElementById('btn-help')?.addEventListener('click', () => this.actions.onOpenHelp());
     document.getElementById('btn-map')?.addEventListener('click', () => this.actions.onOpenMap());
     document.getElementById('btn-map-result')?.addEventListener('click', () => this.actions.onOpenMap());
+    this.shareBtn.addEventListener('click', () => this.actions.onShareResult());
 
     document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -187,8 +192,11 @@ export class HudController {
       if (!btn) return;
       const val = btn.dataset[dataKey];
       if (!val) return;
-      wrap.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+      wrap.querySelectorAll<HTMLElement>('.seg-btn').forEach((b) => {
+        const selected = b === btn;
+        b.classList.toggle('active', selected);
+        b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
       onChange(val);
     });
   }
@@ -226,21 +234,28 @@ export class HudController {
     this.updateAudioIcon(save.muted);
     this.updateLightingIcon(save.lighting);
 
-    // Render unlockable skin chips
+    // Render unlockable skin chips (locked kits are announced as disabled)
     const skinWrap = document.getElementById('skin-select')!;
     skinWrap.innerHTML = '';
     for (const skin of RIDER_SKINS) {
       const unlocked = save.unlockedSkins.includes(skin.id);
+      const selected = save.selectedSkin === skin.id;
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = `skin-chip${save.selectedSkin === skin.id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      chip.className = `skin-chip${selected ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      chip.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      chip.disabled = !unlocked;
       chip.innerHTML = `<span class="skin-swatch" style="background:${skin.swatchCss}"></span><span>${
         unlocked ? skin.name : `${formatNumber(skin.unlockScore)} ${t('menu.pts')}`
       }</span>`;
       if (unlocked) {
         chip.addEventListener('click', () => {
-          skinWrap.querySelectorAll('.skin-chip').forEach((c) => c.classList.remove('active'));
+          skinWrap.querySelectorAll<HTMLButtonElement>('.skin-chip').forEach((c) => {
+            c.classList.remove('active');
+            c.setAttribute('aria-pressed', 'false');
+          });
           chip.classList.add('active');
+          chip.setAttribute('aria-pressed', 'true');
           this.actions.onSkinChange(skin.id);
         });
       }
@@ -252,7 +267,9 @@ export class HudController {
     const wrap = document.getElementById(containerId);
     if (!wrap) return;
     wrap.querySelectorAll<HTMLElement>('.seg-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset[dataKey] === value);
+      const active = b.dataset[dataKey] === value;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
 
@@ -276,7 +293,9 @@ export class HudController {
   public showMenu(): void {
     this.hudEl.classList.add('hidden');
     this.resultOverlay.classList.add('hidden');
+    this.clearShareStatus();
     this.menuOverlay.classList.remove('hidden');
+    document.getElementById('btn-start-run')?.focus({ preventScroll: true });
   }
 
   public showGameplay(mode: GameMode): void {
@@ -297,7 +316,54 @@ export class HudController {
     this.liveRegionEl.textContent = text;
   }
 
+  private resetShareButton(): void {
+    window.clearTimeout(this.shareStatusTimer);
+    this.shareBtn.disabled = false;
+    this.shareBtn.textContent = t('result.share');
+    delete this.shareBtn.dataset.done;
+  }
+
+  private clearShareStatus(): void {
+    window.clearTimeout(this.shareStatusTimer);
+    this.resetShareButton();
+  }
+
+  public setShareBusy(busy: boolean): void {
+    this.shareBtn.disabled = busy;
+    if (busy) {
+      window.clearTimeout(this.shareStatusTimer);
+      this.shareStatusTimer = undefined;
+      this.shareBtn.textContent = '…';
+      delete this.shareBtn.dataset.done;
+    } else {
+      this.shareBtn.textContent = t('result.share');
+    }
+  }
+
+  public markShareDone(outcome: ShareOutcome): void {
+    window.clearTimeout(this.shareStatusTimer);
+    this.shareBtn.disabled = false;
+    if (outcome === 'cancelled') {
+      this.shareBtn.textContent = t('result.share');
+      delete this.shareBtn.dataset.done;
+      return;
+    }
+    const message = outcome === 'shared' ? t('share.shared') : t('share.saved');
+    this.shareBtn.textContent = message;
+    this.shareBtn.dataset.done = '1';
+    this.announce(message);
+    this.shareStatusTimer = window.setTimeout(() => {
+      this.shareStatusTimer = undefined;
+      if (!this.resultOverlay.classList.contains('hidden')) {
+        this.shareBtn.textContent = t('result.share');
+        delete this.shareBtn.dataset.done;
+      }
+    }, 3000);
+  }
+
   public showPause(score: number, bestCombo: number, topSpeed: number, distance: number): void {
+    this.clearShareStatus();
+    this.shareBtn.classList.add('hidden');
     document.getElementById('result-kicker')!.textContent = t('result.pausedKicker');
     document.getElementById('result-title')!.textContent = t('result.pausedTitle');
     document.getElementById('result-medal-badge')!.textContent = '⛷️';
@@ -309,6 +375,7 @@ export class HudController {
     this.resDailyNoteEl.classList.add('hidden');
     document.getElementById('btn-resume')!.classList.remove('hidden');
     this.resultOverlay.classList.remove('hidden');
+    document.getElementById('btn-resume')?.focus({ preventScroll: true });
     this.announce(`${t('result.pausedTitle')} — ${formatNumber(score)}`);
   }
 
@@ -359,7 +426,10 @@ export class HudController {
       unlockEl.classList.add('hidden');
     }
     document.getElementById('btn-resume')!.classList.add('hidden');
+    this.resetShareButton();
+    this.shareBtn.classList.remove('hidden');
     this.resultOverlay.classList.remove('hidden');
+    document.getElementById('btn-retry')?.focus({ preventScroll: true });
     this.announce(`${titleEl.textContent} — ${formatNumber(score)}`);
   }
 

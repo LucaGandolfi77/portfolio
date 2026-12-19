@@ -1470,4 +1470,43 @@ body {
   .map-route { font-size: 9.5px; flex-basis: 240px; }
   .map-footer .btn-secondary { min-height: 32px; padding: 4px 14px; font-size: 11px; }
   .daily-note { padding: 5px 9px; font-size: 10.5px; margin-bottom: 6px; }
+  .result-card { max-width: 520px; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   VETTA 2.0.0 — share card result actions, locked kit buttons
+   ───────────────────────────────────────────────────────────── */
+.result-card { max-width: 500px; }
+.result-actions {
+  gap: 7px;
+}
+.result-actions .btn-primary,
+.result-actions .btn-secondary,
+.result-actions .btn-ghost {
+  padding-left: 11px;
+  padding-right: 11px;
+}
+#btn-share:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.skin-chip.locked:disabled {
+  cursor: not-allowed;
+}
+.skin-chip:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+#btn-share[data-done='1'] {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .result-card { max-width: 520px; }
+  .result-actions { gap: 6px; }
+  .result-actions .btn-primary,
+  .result-actions .btn-secondary,
+  .result-actions .btn-ghost { padding: 7px 11px; }
+  .result-card .medal-badge { font-size: 28px; }
 }
