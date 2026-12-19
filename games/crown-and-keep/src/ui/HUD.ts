@@ -7,6 +7,7 @@ import {
   UNIT_DEFS,
 } from '../core/config';
 import { AGE_NAMES } from '../core/types';
+import { AI_PROFILES, DIFFICULTIES } from '../core/difficulty';
 import { canAfford, costToText, formatTime } from '../core/math';
 import type {
   Age,
@@ -164,6 +165,13 @@ export class HUD {
               Raise a settlement from the wilds. Fell timber, mine the hills, advance through three Ages,
               and break the Iron Banner before its warbands break you.
             </p>
+            <div class="difficulty-pick" role="group" aria-label="Rival difficulty">
+              <span class="difficulty-label">Rival · applies to new skirmishes</span>
+              <div class="segmented difficulty-select">
+                ${DIFFICULTIES.map((d) => `<button data-action="difficulty" data-difficulty="${d}" title="${AI_PROFILES[d].blurb}">${AI_PROFILES[d].label}</button>`).join('')}
+              </div>
+              <small class="difficulty-blurb" data-difficulty-blurb></small>
+            </div>
             <div class="menu-actions">
               <button class="primary menu-main-button" data-action="new-game">
                 ${icon('sword')} Begin New Skirmish
@@ -403,6 +411,14 @@ export class HUD {
       case 'deselect':
         this.game.clearSelection();
         break;
+      case 'difficulty': {
+        const level = button.dataset.difficulty;
+        if (level === 'easy' || level === 'normal' || level === 'hard') {
+          this.game.setDifficulty(level);
+          this.renderPauseSettings();
+        }
+        break;
+      }
       case 'quality': {
         const quality = button.dataset.quality;
         if (quality === 'low' || quality === 'medium' || quality === 'high') {
@@ -1077,6 +1093,11 @@ export class HUD {
     for (const button of this.uiRoot.querySelectorAll<HTMLButtonElement>('[data-action="quality"]')) {
       button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
     }
+    for (const button of this.uiRoot.querySelectorAll<HTMLButtonElement>('[data-action="difficulty"]')) {
+      button.classList.toggle('active', button.dataset.difficulty === this.game.settings.difficulty);
+    }
+    const blurb = this.uiRoot.querySelector<HTMLElement>('[data-difficulty-blurb]');
+    if (blurb) blurb.textContent = AI_PROFILES[this.game.settings.difficulty].blurb;
     const slider = this.uiRoot.querySelector<HTMLInputElement>('.volume-slider');
     if (slider && Number(slider.value) !== this.game.settings.volume) slider.value = String(this.game.settings.volume);
     const surrenderButton = this.uiRoot.querySelector<HTMLButtonElement>('[data-action="surrender"]');

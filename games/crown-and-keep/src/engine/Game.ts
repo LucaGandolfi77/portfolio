@@ -30,6 +30,7 @@ import { AssetLibrary } from '../render/assets';
 import { sceneToTile } from '../render/CameraRig';
 import { SceneRenderer } from '../render/SceneRenderer';
 import { ControlGroups } from '../core/controlGroups';
+import type { AIDifficulty } from '../core/difficulty';
 import { World, type WorldSave } from '../sim/World';
 import { HUD } from '../ui/HUD';
 import { TouchControls, type TouchGame } from '../ui/TouchControls';
@@ -336,7 +337,7 @@ export class Game implements HudGame, TouchGame {
 
   private buildFreshWorld(): void {
     const seed = randomSeed();
-    this.world = new World(seed, this.pathing);
+    this.world = new World(seed, this.pathing, { difficulty: this.settings.difficulty });
     this.selection.units.clear();
     this.selection.buildings.clear();
     this.groups.clear();
@@ -418,6 +419,11 @@ export class Game implements HudGame, TouchGame {
     this.settings.quality = quality;
     saveSettings(this.settings);
     this.renderer?.setQuality(quality);
+  }
+
+  setDifficulty(difficulty: AIDifficulty): void {
+    this.settings.difficulty = difficulty;
+    saveSettings(this.settings);
   }
 
   toggleAudio(): void {

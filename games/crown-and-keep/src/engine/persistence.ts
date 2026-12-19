@@ -1,6 +1,7 @@
 import { SETTINGS_KEY, SAVE_KEY } from '../core/config';
 import type { MatchSummary } from '../core/types';
 import type { WorldSave } from '../sim/World';
+import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -9,6 +10,7 @@ export interface Settings {
   audio: boolean;
   haptics: boolean;
   volume: number;
+  difficulty: AIDifficulty;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -16,6 +18,7 @@ const DEFAULT_SETTINGS: Settings = {
   audio: true,
   haptics: true,
   volume: 0.75,
+  difficulty: 'normal',
 };
 
 const DB_NAME = 'crown-and-keep';
@@ -146,6 +149,7 @@ export function loadSettings(): Settings {
       audio: parsed.audio !== false,
       haptics: parsed.haptics !== false,
       volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 0.75,
+      difficulty: parseDifficulty(parsed.difficulty),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

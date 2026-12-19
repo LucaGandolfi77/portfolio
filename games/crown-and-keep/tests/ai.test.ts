@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { makeWorld, run } from './helpers';
+import { AI_PROFILES, parseDifficulty } from '../src/core/difficulty';
+import { World } from '../src/sim/World';
+import { TestPathing, makeWorld, run } from './helpers';
 
 describe('skirmish AI', () => {
   it('builds an economy and infrastructure within five minutes', async () => {
@@ -35,5 +37,50 @@ describe('skirmish AI', () => {
     const w = makeWorld(4);
     await run(w, 420);
     expect(w.aiController.describe()).toMatch(/wave [2-9]/);
+  });
+});
+
+describe('AI difficulty', () => {
+  it('defaults to normal and round-trips through the save', async () => {
+    const w = makeWorld(6);
+    expect(w.difficulty).toBe('normal');
+    const hard = new World(6, new TestPathing(), { difficulty: 'hard' });
+    expect(hard.serialize().difficulty).toBe('hard');
+    const restored = makeWorld(6);
+    restored.restore(hard.serialize());
+    expect(restored.difficulty).toBe('hard');
+    // An old save without the field plays on normal.
+    const legacy = hard.serialize();
+    delete legacy.difficulty;
+    restored.restore(legacy);
+    expect(restored.difficulty).toBe('normal');
+  });
+
+  it('rejects unknown difficulty values', () => {
+    expect(parseDifficulty('nightmare')).toBe('normal');
+    expect(parseDifficulty('easy')).toBe('easy');
+  });
+
+  it('profiles are monotonic: hard is sharper and more aggressive than easy', () => {
+    const { easy, normal, hard } = AI_PROFILES;
+    expect(hard.thinkInterval).toBeLessThan(normal.thinkInterval);
+    expect(normal.thinkInterval).toBeLessThan(easy.thinkInterval);
+    expect(hard.waveDelay).toBeLessThan(easy.waveDelay);
+    expect(hard.armyCap).toBeGreaterThan(easy.armyCap);
+  });
+
+  it('harder levels train more units and launch more waves (summed over six seeds, 5 min)', async () => {
+    const totals = { easy: { trained: 0, waves: 0 }, normal: { trained: 0, waves: 0 }, hard: { trained: 0, waves: 0 } };
+    for (const level of ['easy', 'normal', 'hard'] as const) {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const w = new World(seed, new TestPathing(), { difficulty: level });
+        await run(w, 300);
+        totals[level].trained += w.stats[1].unitsTrained;
+        totals[level].waves += w.aiController.wavesSent;
+      }
+    }
+    expect(totals.easy.trained).toBeLessThan(totals.normal.trained);
+    expect(totals.normal.trained).toBeLessThan(totals.hard.trained);
+    expect(totals.easy.waves).toBeLessThan(totals.hard.waves);
   });
 });

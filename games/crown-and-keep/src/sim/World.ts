@@ -53,6 +53,7 @@ import type {
 } from '../core/types';
 import { emptyStats, AGE_NAMES } from '../core/types';
 import { AIController } from '../ai/AIController';
+import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
 import type { FlowFieldData, PathingService } from './pathing';
 import { decodeDirection } from '../worker/pathfinder';
 
@@ -122,6 +123,8 @@ export interface WorldSave {
   explored?: number[];
   /** Player control groups (slot 1 = index 0). Optional: older saves lack it. */
   controlGroups?: number[][];
+  /** AI difficulty. Optional: older saves play on 'normal'. */
+  difficulty?: AIDifficulty;
 }
 
 function cloneCost(cost: Cost): Cost {
@@ -181,8 +184,11 @@ export class World {
   private readonly lastBuilderFx = new Map<number, number>();
   private restored = false;
 
-  constructor(seed: number, pathing: PathingService) {
+  difficulty: AIDifficulty;
+
+  constructor(seed: number, pathing: PathingService, options: { difficulty?: AIDifficulty } = {}) {
     this.pathing = pathing;
+    this.difficulty = parseDifficulty(options.difficulty);
     this.map = generateMap(seed);
     this.rng = new Rng(seed ^ 0x51ed270b);
     this.fogState = new Uint8Array(GRID_SIZE * GRID_SIZE);
@@ -2423,6 +2429,7 @@ export class World {
       nextBuilding: this.nextBuilding,
       nextProjectile: this.nextProjectile,
       nextRubble: this.nextRubble,
+      difficulty: this.difficulty,
       economies: this.economies.map((economy) => ({
         food: economy.food,
         wood: economy.wood,
@@ -2495,6 +2502,7 @@ export class World {
     this.rubble.length = 0;
     this.nodes.clear();
     this.flowFields.clear();
+    this.difficulty = parseDifficulty(save.difficulty);
     this.time = save.time;
     this.nextUnit = save.nextUnit;
     this.nextBuilding = save.nextBuilding;

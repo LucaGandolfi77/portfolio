@@ -32,6 +32,7 @@ export interface HudGame {
   togglePause(): void;
   resume(): void;
   setQuality(quality: 'low' | 'medium' | 'high'): void;
+  setDifficulty(difficulty: import('./difficulty').AIDifficulty): void;
   toggleAudio(): void;
   toggleHaptics(): void;
   setVolume(value: number): void;

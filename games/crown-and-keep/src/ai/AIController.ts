@@ -16,6 +16,7 @@ import type {
 } from '../core/types';
 import type { World } from '../sim/World';
 import { AGE_NAMES } from '../core/types';
+import { AI_PROFILES, type AIProfile } from '../core/difficulty';
 
 const RESOURCE_MIX: Record<number, Record<ResourceType, number>> = {
   1: { food: 0.5, wood: 0.32, gold: 0.14, stone: 0.04 },
@@ -45,10 +46,17 @@ export class AIController {
   private lastGarrisonCheck = -99;
   private researchClock = 0;
   readonly team = 1;
+  private readonly profile: AIProfile;
 
   constructor(world: World) {
     this.world = world;
+    this.profile = AI_PROFILES[world.difficulty];
     this.rng = new Rng((world.seed ^ 0xa17e5eed) >>> 0);
+  }
+
+  /** Number of attack waves launched so far. */
+  get wavesSent(): number {
+    return this.waveSent;
   }
 
   get baseX(): number {
@@ -66,7 +74,7 @@ export class AIController {
     this.trainCooldown = Math.max(0, this.trainCooldown - dt);
     this.researchClock += dt;
     this.rebalanceClock += dt;
-    if (this.thinkClock < 0.65) return;
+    if (this.thinkClock < this.profile.thinkInterval) return;
     const elapsed = this.thinkClock;
     this.thinkClock = 0;
 
@@ -365,12 +373,12 @@ export class AIController {
     const emergency = !!attack && this.world.time - attack.at < 15;
     const savingForAge = structuralAgeReady && !tc?.ageResearch && armyCount >= (age === 1 ? 3 : 6) && !emergency;
     const nextAgeCost = AGE_COST[nextAge];
-    const villagerTarget = age === 1 ? 12 : age === 2 ? 19 : 24;
+    const villagerTarget = Math.round((age === 1 ? 12 : age === 2 ? 19 : 24) * this.profile.villagers);
     if (!savingForAge && tc && villagerCount + this.queuedAt(tc, 'villager') < villagerTarget) {
       const reserve = savingForAge ? nextAgeCost.food + 40 : 70;
       if (this.world.getBank(1).food >= reserve && this.world.canTrain(tc.id, 'villager').ok) {
         this.world.queueUnit(tc.id, 'villager');
-        this.trainCooldown = 1.5;
+        this.trainCooldown = 1.5 * this.profile.trainDelay;
         return;
       }
     }
@@ -388,7 +396,7 @@ export class AIController {
     const barracks = this.world.getCompletedBuildings(1, 'barracks')[0];
     const archery = this.world.getCompletedBuildings(1, 'archery')[0];
     const stable = this.world.getCompletedBuildings(1, 'stable')[0];
-    const maxArmy = villagerCount >= 18 ? 32 : villagerCount >= 12 ? 22 : 12;
+    const maxArmy = Math.round((villagerCount >= 18 ? 32 : villagerCount >= 12 ? 22 : 12) * this.profile.armyCap);
     if (armyCount >= maxArmy) return;
     const foodReserve = savingForAge ? nextAgeCost.food + 40 : 20;
     const goldReserve = savingForAge ? nextAgeCost.gold + 20 : 0;
@@ -406,25 +414,25 @@ export class AIController {
     if (barracks && this.rng.next() < 0.72) {
       const kind: UnitKind = this.rng.next() < 0.5 ? 'militia' : 'spearman';
       if (tryTrain(barracks, kind)) {
-        this.trainCooldown = 1.1;
+        this.trainCooldown = 1.1 * this.profile.trainDelay;
         return;
       }
     }
     if (archery && this.rng.next() < 0.75) {
       if (tryTrain(archery, 'archer')) {
-        this.trainCooldown = 1.1;
+        this.trainCooldown = 1.1 * this.profile.trainDelay;
         return;
       }
     }
     if (stable && age >= 2 && this.rng.next() < 0.4) {
       if (tryTrain(stable, 'scout')) {
-        this.trainCooldown = 1.1;
+        this.trainCooldown = 1.1 * this.profile.trainDelay;
         return;
       }
     }
     if (barracks) {
       const kind: UnitKind = age >= 2 && this.rng.next() < 0.45 ? 'spearman' : 'militia';
-      if (tryTrain(barracks, kind)) this.trainCooldown = 1.3;
+      if (tryTrain(barracks, kind)) this.trainCooldown = 1.3 * this.profile.trainDelay;
     }
   }
 
@@ -479,10 +487,10 @@ export class AIController {
     if (this.defendUntil > this.world.time) return;
     const age = this.world.getBank(1).age;
     const waveSizes = [4, 6, 9, 12, 16, 20, 24];
-    const threshold = waveSizes[Math.min(this.wave, waveSizes.length - 1)]!;
-    const earliest = 135 + this.wave * 35;
+    const threshold = Math.max(2, Math.round(waveSizes[Math.min(this.wave, waveSizes.length - 1)]! * this.profile.waveSize));
+    const earliest = (135 + this.wave * 35) * this.profile.waveDelay;
     if (this.world.time < earliest) return;
-    if (this.world.time - this.lastWaveAt < Math.max(50, 92 - this.wave * 7)) return;
+    if (this.world.time - this.lastWaveAt < Math.max(50, 92 - this.wave * 7) * this.profile.waveDelay) return;
     const available = army.filter((unit) => {
       if (unit.kind === 'scout') return true;
       return true;
