@@ -292,7 +292,7 @@ export function createPhoto(api) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - state.phaseT / 4);
         const hint = api.lang === 'en' ? 'SNAP WHEN EVERYONE HAS A ★' : 'SCATTA QUANDO TUTTI HANNO LA ★';
-        Renderer.outlinedText(hint, w / 2, h - Math.max(160, h * 0.2), Math.min(16, w * 0.038), THEME.cream);
+        Renderer.outlinedText(hint, w / 2, h - Math.max(190, h * 0.25), Math.min(16, w * 0.038), THEME.cream);
         ctx.restore();
       }
     }
