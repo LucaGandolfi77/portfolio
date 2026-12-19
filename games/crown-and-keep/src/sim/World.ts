@@ -2772,7 +2772,10 @@ export class World {
   placeStartingBuilding(owner: Owner, kind: BuildingKind): Building | null {
     const tc = this.buildings.find((b) => b.owner === owner && b.kind === TOWN_CENTER);
     if (!tc) return null;
-    const spot = this.findBuildSpot(owner, kind, tc.x, tc.z, 14);
+    // Keep the front (towards the enemy) clear: start buildings go behind the Town Center.
+    const behind = owner === 0 ? -1 : 1;
+    const spot =
+      this.findBuildSpot(owner, kind, tc.x + behind * 6, tc.z, 10) ?? this.findBuildSpot(owner, kind, tc.x, tc.z, 16);
     if (!spot) return null;
     const building = this.createBuilding(owner, kind, spot.tx, spot.tz, true);
     this.syncGrid();

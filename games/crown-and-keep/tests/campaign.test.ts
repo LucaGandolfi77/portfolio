@@ -210,3 +210,54 @@ describe('mission persistence', () => {
     expect(b.evaluate(w, ctx()).objectives[0]!.done).toBe(true);
   });
 });
+
+describe('mission playability', () => {
+  it('Border Watch: the AI really attacks a passive player, who survives the first minutes', async () => {
+    const watch = CAMPAIGN.find((s) => s.id === 'border-watch')!;
+    const w = createScenarioWorld(watch, new TestPathing());
+    await run(w, 330);
+    expect(w.aiController.wavesSent).toBeGreaterThanOrEqual(1);
+    expect(w.gameOver).toBe(false);
+    expect(w.getMilitary(0).length + w.getVillagers(0).length).toBeGreaterThan(0);
+  });
+
+  it('Banner Raid: a player who keeps reinforcing the attack can take the enemy Town Center in time', async () => {
+    const raid = CAMPAIGN.find((s) => s.id === 'banner-raid')!;
+    const w = createScenarioWorld(raid, new TestPathing());
+    const runner = new ScenarioRunner(raid);
+    const enemyTc = w.buildings.find((b) => b.owner === 1 && b.kind === 'towncenter')!;
+    const sent = new Set<number>();
+    const attack = () => {
+      const fresh = w.getMilitary(0).filter((u) => !sent.has(u.id)).map((u) => u.id);
+      fresh.forEach((id) => sent.add(id));
+      if (fresh.length) w.orderMove(fresh, enemyTc.x - 3, enemyTc.z, true);
+    };
+    attack();
+    let status = runner.evaluate(w, ctx());
+    for (let t = 0; t < raid.timeLimit! && !status.complete && !w.gameOver; t += 10) {
+      await run(w, 10);
+      for (const [kind, unit] of [['barracks', 'militia'], ['barracks', 'spearman'], ['archery', 'archer']] as const) {
+        const b = w.getCompletedBuildings(0, kind)[0];
+        if (b && b.queue.length < 2) w.queueUnit(b.id, unit);
+      }
+      attack();
+      status = runner.evaluate(w, ctx());
+    }
+    expect(w.gameOver && w.winner === 1, 'player was wiped out').toBe(false);
+    expect(status.complete, `TC alive at ${Math.floor(w.time)}s`).toBe(true);
+  });
+});
+
+describe('mission start layout', () => {
+  it('no starting unit is boxed in by the starting buildings', async () => {
+    const { findPath } = await import('../src/worker/pathfinder');
+    for (const s of ALL_SCENARIOS) {
+      const w = createScenarioWorld(s, new TestPathing());
+      const blocked = (w as unknown as { walkBlocked: Uint8Array }).walkBlocked;
+      for (const u of w.getUnits(0)) {
+        const path = findPath(blocked, 64, u.x, u.z, 32, 32, { maxNodes: 64 * 64 * 2 });
+        expect(path.length, `${s.id} ${u.kind} at ${u.x.toFixed(1)},${u.z.toFixed(1)}`).toBeGreaterThan(0);
+      }
+    }
+  });
+});

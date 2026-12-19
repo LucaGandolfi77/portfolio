@@ -107,7 +107,7 @@ export const CAMPAIGN: Scenario[] = [
     tagline: 'Hold the keep while the first warbands crash against it.',
     brief: [
       'Scouts report torches on the eastern ridge. A small garrison has been left to you.',
-      'Survive seven minutes. Keep your Town Center standing; fallen foes are a bonus.',
+      'Survive seven minutes. Fallen raiders are a bonus; losing every soldier and the keep ends it early.',
     ],
     seed: 77213,
     difficulty: 'normal',
@@ -133,7 +133,7 @@ export const CAMPAIGN: Scenario[] = [
     tagline: 'Strike the Iron Banner’s keep before it can arm.',
     brief: [
       'Your host is mustered in the Feudal Age. The enemy is caught half-built and the hour is short.',
-      'Break their Town Center within fifteen minutes. Archers behind spears, scouts to hunt villagers.',
+      'Break their Town Center within fifteen minutes. Their keep fires arrows: send reinforcements in waves rather than all at once.',
     ],
     seed: 40507,
     difficulty: 'easy',
@@ -142,12 +142,12 @@ export const CAMPAIGN: Scenario[] = [
     start: {
       age: 2,
       resources: { food: 500, wood: 450, gold: 250, stone: 100 },
-      buildings: ['house', 'house', 'house', 'barracks', 'archery', 'stable'],
+      buildings: ['house', 'house', 'house', 'house', 'house', 'barracks', 'archery', 'stable'],
       units: [
-        { kind: 'militia', count: 5 },
-        { kind: 'spearman', count: 4 },
-        { kind: 'archer', count: 4 },
-        { kind: 'scout', count: 2 },
+        { kind: 'militia', count: 7 },
+        { kind: 'spearman', count: 5 },
+        { kind: 'archer', count: 6 },
+        { kind: 'scout', count: 3 },
       ],
     },
     objectives: [
@@ -202,11 +202,15 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     const bank = world.getBank(1);
     bank[resource as keyof typeof bank & 'food'] = amount as number;
   }
-  for (const kind of start.buildings ?? []) world.placeStartingBuilding(0, kind);
   const tc = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter')!;
+  // Units first, on the open ground in front of the keep; buildings then go behind it.
+  let slot = 0;
   for (const group of start.units ?? []) {
-    for (let i = 0; i < group.count; i++) world.placeStartingUnit(0, group.kind, tc.x + 3 + (i % 4) * 0.9, tc.z + 2.5 + Math.floor(i / 4) * 0.9);
+    for (let i = 0; i < group.count; i++, slot++) {
+      world.placeStartingUnit(0, group.kind, tc.x + 5 + (slot % 5) * 1.0, tc.z - 3 + Math.floor(slot / 5) * 1.0);
+    }
   }
+  for (const kind of start.buildings ?? []) world.placeStartingBuilding(0, kind);
   const enemyTc = world.buildings.find((b) => b.owner === 1 && b.kind === 'towncenter')!;
   for (const group of start.enemyUnits ?? []) {
     for (let i = 0; i < group.count; i++) world.placeStartingUnit(1, group.kind, enemyTc.x - 3 - (i % 4) * 0.9, enemyTc.z + 2.5 + Math.floor(i / 4) * 0.9);
