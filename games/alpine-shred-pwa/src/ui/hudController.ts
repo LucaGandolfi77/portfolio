@@ -35,6 +35,8 @@ export interface HudActions {
   onSkinChange: (skinId: string) => void;
   onToggleCamera: () => void;
   onToggleAudio: () => void;
+  onOpenHelp: () => void;
+  onResetProgress: () => void;
 }
 
 const POPUP_POOL_SIZE = 10;
@@ -72,6 +74,7 @@ export class HudController {
 
   private readonly audioBtnEl = document.getElementById('btn-audio')!;
   private readonly lightingBtnEl = document.getElementById('btn-lighting')!;
+  private resetConfirmTimer: number | undefined;
 
   private readonly popupPool: PooledPopup[] = [];
   private popupCursor = 0;
@@ -111,6 +114,25 @@ export class HudController {
     document.getElementById('btn-lighting')?.addEventListener('click', () => this.actions.onCycleLighting());
     document.getElementById('btn-camera')?.addEventListener('click', () => this.actions.onToggleCamera());
     document.getElementById('btn-audio')?.addEventListener('click', () => this.actions.onToggleAudio());
+    document.getElementById('btn-help')?.addEventListener('click', () => this.actions.onOpenHelp());
+
+    const resetBtn = document.getElementById('btn-reset-save') as HTMLButtonElement | null;
+    resetBtn?.addEventListener('click', () => {
+      if (resetBtn.dataset.armed !== '1') {
+        resetBtn.dataset.armed = '1';
+        resetBtn.textContent = 'CONFIRM RESET?';
+        resetBtn.classList.add('armed');
+        window.clearTimeout(this.resetConfirmTimer);
+        this.resetConfirmTimer = window.setTimeout(() => this.disarmResetButton(resetBtn), 8000);
+        return;
+      }
+      this.disarmResetButton(resetBtn);
+      this.actions.onResetProgress();
+      resetBtn.textContent = 'PROGRESS CLEARED';
+      window.setTimeout(() => {
+        if (resetBtn.dataset.armed !== '1') resetBtn.textContent = 'RESET PROGRESS';
+      }, 1600);
+    });
 
     this.bindSegmented('mode-select', 'mode', (v) => this.actions.onModeChange(v as GameMode));
     this.bindSegmented('gear-select', 'gear', (v) => this.actions.onGearChange(v as GearType));
@@ -176,12 +198,21 @@ export class HudController {
     });
   }
 
+  private disarmResetButton(btn: HTMLButtonElement): void {
+    window.clearTimeout(this.resetConfirmTimer);
+    btn.dataset.armed = '0';
+    btn.classList.remove('armed');
+    btn.textContent = 'RESET PROGRESS';
+  }
+
   public updateAudioIcon(muted: boolean): void {
     this.audioBtnEl.textContent = muted ? '🔇' : '🔊';
+    this.audioBtnEl.setAttribute('aria-label', muted ? 'Enable audio' : 'Mute audio');
   }
 
   public updateLightingIcon(preset: LightingPreset): void {
     this.lightingBtnEl.textContent = preset === 'noon' ? '☀️' : preset === 'sunset' ? '🌅' : '🌙';
+    this.lightingBtnEl.setAttribute('aria-label', `Lighting preset: ${preset}`);
   }
 
   public showMenu(): void {

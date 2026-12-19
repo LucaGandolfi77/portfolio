@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const useHttps = process.env.VITE_HTTPS === 'true';
-const APP_VERSION = process.env.npm_package_version || '0.1.0';
+const APP_VERSION = process.env.npm_package_version || '1.1.0';
 
 export default defineConfig({
   base: './',
@@ -14,35 +14,46 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: [
         'icons/icon-192.svg',
+        'icons/icon-192.png',
         'icons/icon-512.svg',
+        'icons/icon-512.png',
+        'icons/icon-maskable.png',
         'models/**/*.glb',
         'textures/**/*.{webp,ktx2,png}',
         'draco/**/*'
       ],
       manifest: {
-        name: 'ALPINE SHRED: Slopestyle & Freeride',
-        short_name: 'ALPINE SHRED',
+        id: './',
+        name: 'ALPINE SHRED — Alpenglow Edition',
+        short_name: 'Alpine Shred',
         description:
-          'Mobile-first 60 FPS 3D downhill skiing and snowboarding trick PWA with dynamic snow carving, big air, and rail grinds.',
-        theme_color: '#0c2340',
-        background_color: '#0c2340',
-        display: 'fullscreen',
+          'Downhill 3D skiing and snowboarding PWA: carve powder, launch big air kickers, lock into rails and stomp combos under the alpenglow.',
+        lang: 'en',
+        theme_color: '#0d1628',
+        background_color: '#0c1322',
+        display: 'standalone',
         orientation: 'landscape',
         scope: './',
         start_url: './',
         categories: ['games', 'sports', 'entertainment'],
         icons: [
           {
-            src: 'icons/icon-192.svg',
+            src: 'icons/icon-192.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
-            src: 'icons/icon-512.svg',
+            src: 'icons/icon-512.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: 'icons/icon-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       },

@@ -1,7 +1,7 @@
 import './styles.css';
 import { AlpineAudioEngine } from './audio/soundEngine';
 import { RiderPhysics } from './engine/physics';
-import { loadSaveData, persistSaveData, recordRunResults } from './engine/storage';
+import { loadSaveData, persistSaveData, recordRunResults, resetSaveData } from './engine/storage';
 import { MountainTerrain } from './engine/terrain';
 import { TrickEngine } from './engine/tricks';
 import { AssetManager } from './render/assetManager';
@@ -11,6 +11,7 @@ import { SceneManager } from './render/sceneManager';
 import { SnowTrailSystem } from './render/trailRibbon';
 import { HudController } from './ui/hudController';
 import { InputController } from './ui/inputController';
+import { TutorialController } from './ui/tutorialController';
 import { LightingPreset, RIDER_SKINS } from './types';
 
 type AppPhase = 'menu' | 'playing' | 'paused' | 'finished';
@@ -52,6 +53,7 @@ async function bootstrap(): Promise<void> {
   sceneMgr.scene.add(particles.mesh);
 
   let phase: AppPhase = 'menu';
+  let runRecorded = false;
 
   const physics = new RiderPhysics(terrain, tricks, {
     onOlliePop: (power, isKicker) => {
@@ -88,12 +90,15 @@ async function bootstrap(): Promise<void> {
     onRunFinish: () => {
       phase = 'finished';
       const snap = physics.getSnapshot();
+      /* Slopestyle is the only mode with a finish line: only a completed run
+       * counts for its record and medals. Endless banks on pause / exit. */
       const { newlyUnlocked, medal } = recordRunResults(
         save,
         tricks.bankedScore,
         tricks.bestCombo,
-        save.selectedMode === 'slopestyle'
+        'slopestyle'
       );
+      runRecorded = true;
       hud.syncMenuWithSave(save);
       hud.showRunComplete(
         tricks.bankedScore,
@@ -108,6 +113,7 @@ async function bootstrap(): Promise<void> {
 
   const startNewRun = (): void => {
     audio.unlock();
+    runRecorded = false;
     tricks.resetRun();
     physics.reset(save.selectedMode, save.selectedGear);
     chunks.reset(save.selectedMode, physics.pos.z);
@@ -121,11 +127,31 @@ async function bootstrap(): Promise<void> {
     hud.showGameplay(save.selectedMode);
   };
 
+  const tutorial = new TutorialController();
+
+  const requestStartRun = (): void => {
+    audio.unlock();
+    if (!save.tutorialSeen) {
+      tutorial.open({
+        firstRun: true,
+        onDone: () => {
+          save.tutorialSeen = true;
+          persistSaveData(save);
+          startNewRun();
+        }
+      });
+      return;
+    }
+    startNewRun();
+  };
+
   const pauseRun = (): void => {
     if (phase !== 'playing') return;
     phase = 'paused';
     const snap = physics.getSnapshot();
-    recordRunResults(save, tricks.bankedScore, tricks.bestCombo, false);
+    if (physics.mode === 'endless' && tricks.bankedScore > 0) {
+      recordRunResults(save, tricks.bankedScore, tricks.bestCombo, 'endless');
+    }
     hud.showPause(tricks.bankedScore, tricks.bestCombo, tricks.topSpeedKmh, snap.distanceTraveled);
   };
 
@@ -136,20 +162,44 @@ async function bootstrap(): Promise<void> {
   };
 
   const returnToMenu = (): void => {
-    if (tricks.bankedScore > 0) {
-      recordRunResults(save, tricks.bankedScore, tricks.bestCombo, false);
+    if (!runRecorded && physics.mode === 'endless' && tricks.bankedScore > 0) {
+      recordRunResults(save, tricks.bankedScore, tricks.bestCombo, 'endless');
     }
+    runRecorded = false;
     phase = 'menu';
     hud.syncMenuWithSave(save);
     hud.showMenu();
   };
 
   const hud = new HudController({
-    onStartRun: startNewRun,
+    onStartRun: requestStartRun,
     onRetryRun: startNewRun,
     onResume: resumeRun,
     onPause: pauseRun,
     onReturnToMenu: returnToMenu,
+    onOpenHelp: () => {
+      tutorial.open({ firstRun: false, onDone: () => {} });
+    },
+    onResetProgress: () => {
+      resetSaveData(save);
+      sceneMgr.setLighting(save.lighting);
+      sceneMgr.setGraphicsPreset(save.graphics);
+      chunks.setGraphicsPreset(save.graphics);
+      chunks.setLightingPreset(save.lighting);
+      chunks.reset(save.selectedMode, physics.pos.z);
+      audio.setMuted(save.muted);
+      riderRig.setGear(save.selectedGear);
+      trail.setGear(save.selectedGear);
+      const skin = RIDER_SKINS.find((s) => s.id === save.selectedSkin) ?? RIDER_SKINS[0]!;
+      riderRig.applySkin(skin);
+      physics.reset(save.selectedMode, save.selectedGear);
+      const snap = physics.getSnapshot();
+      riderRig.updatePose(snap, 1);
+      sceneMgr.snapCameraToRider(snap);
+      hud.updateAudioIcon(save.muted);
+      hud.updateLightingIcon(save.lighting);
+      hud.syncMenuWithSave(save);
+    },
     onModeChange: (mode) => {
       save.selectedMode = mode;
       persistSaveData(save);
@@ -221,6 +271,20 @@ async function bootstrap(): Promise<void> {
   hud.syncMenuWithSave(save);
   hud.showMenu();
 
+  // Small inspection hook for automated browser tests and debugging.
+  (window as unknown as { __alpineShred: unknown }).__alpineShred = {
+    sceneMgr,
+    chunks,
+    physics,
+    tricks,
+    save,
+    getPhase: () => phase,
+    start: () => startNewRun(),
+    pause: () => pauseRun(),
+    resume: () => resumeRun(),
+    menu: () => returnToMenu()
+  };
+
   let prevTime = performance.now();
   let menuOrbitAngle = 0;
 
@@ -228,6 +292,10 @@ async function bootstrap(): Promise<void> {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
     prevTime = now;
+
+    // Paused / finished overlays cover the scene: skip simulation and drawing
+    // to save battery until the rider drops back in or returns to the lodge.
+    if (phase === 'paused' || phase === 'finished') return;
 
     if (phase === 'playing') {
       const inp = input.sample();
@@ -272,13 +340,9 @@ async function bootstrap(): Promise<void> {
       );
       sceneMgr.camera.lookAt(snap.x, snap.y + 1.0, snap.z - 2.0);
       audio.updateContinuous(snap, false);
-    } else {
-      const snap = physics.getSnapshot();
-      audio.updateContinuous(snap, false);
-      particles.update(dt * 0.4);
     }
 
-    sceneMgr.render();
+    sceneMgr.render(dt);
   };
 
   requestAnimationFrame(frame);

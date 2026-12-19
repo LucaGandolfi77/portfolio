@@ -262,6 +262,23 @@
       }
     },
     {
+      "id": "alpine-shred-pwa",
+      "type": "game",
+      "title": "ALPINE SHRED — Alpenglow Edition",
+      "version": "1.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-19",
+      "url": "games/alpine-shred-pwa/index.html",
+      "dir": "games/alpine-shred-pwa",
+      "source": "games/alpine-shred-pwa/package.json",
+      "readme": "games/alpine-shred-pwa/README.md",
+      "changelog": "games/alpine-shred-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/alpine-shred-pwa/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
+    },
+    {
       "id": "animal-crossing",
       "type": "game",
       "title": "Animal Crossing Experiment",

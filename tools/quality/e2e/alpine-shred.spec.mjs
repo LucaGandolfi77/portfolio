@@ -1,0 +1,306 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+
+/* ALPINE SHRED — Alpenglow Edition is a Vite app: tests run on its build
+   (games/alpine-shred-pwa/dist, produced by `npm run build` or CI). */
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const DIST = join(ROOT, 'games', 'alpine-shred-pwa', 'dist', 'index.html');
+const APP = '/games/alpine-shred-pwa/dist/';
+const SAVE_KEY = 'alpine_shred_pwa_save_v1';
+
+test.skip(!existsSync(DIST), 'build the game first: cd games/alpine-shred-pwa && npm run build');
+test.use({
+  video: 'off',
+  viewport: { width: 640, height: 360 },
+  deviceScaleFactor: 1,
+  launchOptions: {
+    args: ['--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
+  }
+});
+test.setTimeout(240_000);
+
+function collectErrors(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`JS: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    /* Headless/CI machines have no audio device: Chromium logs this benign
+       error when the WebAudio engine opens, even though every node works. */
+    if (/AudioContext encountered an error from the audio device or the WebAudio renderer/.test(m.text())) return;
+    errors.push(`console: ${m.text()}`);
+  });
+  page.on('response', (r) => {
+    if (r.url().includes('/games/alpine-shred-pwa/') && r.status() >= 400) {
+      errors.push(`${r.status()} ${r.url()}`);
+    }
+  });
+  return errors;
+}
+
+async function openMenu(page, save = null) {
+  if (save) {
+    await page.addInitScript(([key, data]) => {
+      window.localStorage.setItem(key, JSON.stringify(data));
+    }, [SAVE_KEY, save]);
+  }
+  await page.goto(APP);
+  await expect(page.locator('#menu-overlay')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.brand-header h1')).toHaveText('ALPINE SHRED');
+}
+
+function readSave(page) {
+  return page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) || 'null'), SAVE_KEY);
+}
+
+test('first drop-in shows the three-step tutorial, then pause and resume work', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMenu(page);
+
+  await expect(page.locator('.brand-edition')).toHaveText('ALPENGLOW EDITION');
+  await expect(page.locator('#btn-start-run')).toBeVisible();
+  await expect(page.locator('#btn-help')).toBeVisible();
+  await expect(page.locator('#skin-select .skin-chip')).toHaveCount(4);
+  await expect(page.locator('#stat-best-score')).toHaveText('0');
+
+  /* Manifest now ships PNG icons and standalone display */
+  const manifestRes = await page.request.get('/games/alpine-shred-pwa/dist/manifest.webmanifest');
+  expect(manifestRes.ok()).toBe(true);
+  const manifest = await manifestRes.json();
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.name).toContain('Alpenglow Edition');
+  expect(manifest.icons.some((i) => i.type === 'image/png' && i.sizes === '512x512')).toBe(true);
+  expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
+
+  /* First run: tutorial opens instead of dropping straight in */
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#tutorial-overlay')).toBeVisible();
+  await expect(page.locator('#tut-title')).toHaveText('CARVE THE MOUNTAIN');
+  await expect(page.locator('#btn-tut-prev')).toBeDisabled();
+  await page.locator('#btn-tut-next').click();
+  await expect(page.locator('#tut-title')).toHaveText('OLLIE, SPIN & LAND CLEAN');
+  await page.locator('#btn-tut-next').click();
+  await expect(page.locator('#tut-title')).toHaveText('GRABS, RAILS & BOOST');
+  await expect(page.locator('#btn-tut-next')).toHaveText('DROP IN');
+  await page.locator('#btn-tut-next').click();
+
+  await expect(page.locator('#tutorial-overlay')).toBeHidden();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#menu-overlay')).toBeHidden();
+  expect((await readSave(page)).tutorialSeen).toBe(true);
+
+  /* The run is live: speed climbs while tucking */
+  await page.waitForTimeout(400);
+  const speedBefore = parseInt(await page.locator('#hud-speed').innerText(), 10);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('KeyW');
+  const speedAfter = parseInt(await page.locator('#hud-speed').innerText(), 10);
+  expect(speedAfter).toBeGreaterThan(speedBefore);
+  await expect(page.locator('#hud-distance')).toContainText('LEFT');
+
+  /* Lighting and audio quick actions expose localized ARIA labels */
+  await page.locator('#btn-lighting').click();
+  await expect(page.locator('#btn-lighting')).toHaveAttribute('aria-label', 'Lighting preset: sunset');
+  await page.locator('#btn-lighting').click();
+  await expect(page.locator('#btn-lighting')).toHaveAttribute('aria-label', 'Lighting preset: night');
+  await page.locator('#btn-audio').click();
+  await expect(page.locator('#btn-audio')).toHaveAttribute('aria-label', 'Enable audio');
+  await page.locator('#btn-audio').click();
+  await expect(page.locator('#btn-audio')).toHaveAttribute('aria-label', 'Mute audio');
+
+  /* Pause and resume */
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await expect(page.locator('#result-title')).toHaveText('LODGE BREAK');
+  await expect(page.locator('#btn-resume')).toBeVisible();
+  await page.locator('#btn-resume').click();
+  await expect(page.locator('#result-overlay')).toBeHidden();
+  await expect(page.locator('#hud')).toBeVisible();
+
+  /* Back to the lodge: second DROP IN skips the tutorial */
+  await page.keyboard.press('KeyP');
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#tutorial-overlay')).toBeHidden();
+  await expect(page.locator('#hud')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('help dialog, focus return and two-step reset progress', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMenu(page, {
+    bestScoreSlopestyle: 12345,
+    bestScoreEndless: 4400,
+    bestCombo: 5600,
+    bestMedal: 'SILVER',
+    unlockedSkins: ['alpine-pro', 'glacier-mint'],
+    selectedSkin: 'glacier-mint',
+    selectedGear: 'skis',
+    selectedMode: 'slopestyle',
+    lighting: 'sunset',
+    graphics: 'high',
+    muted: true,
+    tutorialSeen: true
+  });
+
+  await expect(page.locator('#stat-best-score')).toHaveText('12,345');
+  await expect(page.locator('#stat-best-medal')).toHaveText('SILVER');
+  await expect(page.locator('#skin-select .skin-chip:not(.locked)')).toHaveCount(2);
+  await expect(page.locator('[data-gear="skis"]')).toHaveClass(/active/);
+
+  /* Help opens the tutorial in read-only mode and returns focus */
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#tutorial-overlay')).toBeVisible();
+  await expect(page.locator('#btn-tut-skip')).toHaveText('CLOSE');
+  await page.locator('#btn-tut-next').click();
+  await page.locator('#btn-tut-next').click();
+  await expect(page.locator('#btn-tut-next')).toHaveText('GOT IT');
+  await page.locator('#btn-tut-skip').click();
+  await expect(page.locator('#tutorial-overlay')).toBeHidden();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('btn-help');
+
+  /* Reset needs a confirmation click, clears records but keeps preferences */
+  await page.locator('#btn-reset-save').click();
+  await expect(page.locator('#btn-reset-save')).toHaveText('CONFIRM RESET?');
+  await page.locator('#btn-reset-save').click();
+  await expect(page.locator('#stat-best-score')).toHaveText('0');
+  await expect(page.locator('#stat-best-combo')).toHaveText('0');
+  await expect(page.locator('#stat-best-medal')).toHaveText('NONE');
+  await expect(page.locator('#skin-select .skin-chip:not(.locked)')).toHaveCount(1);
+  const save = await readSave(page);
+  expect(save.bestScoreSlopestyle).toBe(0);
+  expect(save.bestMedal).toBe('NONE');
+  expect(save.selectedSkin).toBe('alpine-pro');
+  expect(save.selectedGear).toBe('skis');
+  expect(save.lighting).toBe('sunset');
+  expect(save.graphics).toBe('high');
+  expect(save.muted).toBe(true);
+  expect(save.tutorialSeen).toBe(true);
+
+  expect(errors).toEqual([]);
+});
+
+test('mobile landscape keeps DROP IN in view and portrait shows the rotate guard', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openMenu(page);
+
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector('.menu-card');
+    const cta = document.getElementById('btn-start-run').getBoundingClientRect();
+    if (!card) return null;
+    return {
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      ctaTop: Math.round(cta.top),
+      ctaBottom: Math.round(cta.bottom),
+      scrollH: card.scrollHeight,
+      clientH: card.clientHeight
+    };
+  });
+  expect(layout.vw).toBe(844);
+  expect(layout.vh).toBe(390);
+  expect(layout.ctaTop).toBeGreaterThanOrEqual(0);
+  expect(layout.ctaBottom).toBeLessThanOrEqual(layout.vh);
+  expect(layout.scrollH).toBeLessThanOrEqual(layout.clientH + 2);
+
+  /* Portrait phone: rotate overlay blocks until "Play Anyway" */
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#rotate-overlay')).toBeVisible();
+  await page.locator('#btn-force-play').click();
+  await expect(page.locator('#rotate-overlay')).toBeHidden();
+  await expect(page.locator('#btn-start-run')).toBeVisible();
+
+  /* Back to landscape: the tutorial still fits and can be skipped */
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#tutorial-overlay')).toBeVisible();
+  const tut = await page.evaluate(() => {
+    const card = document.querySelector('.tutorial-card');
+    const next = document.getElementById('btn-tut-next').getBoundingClientRect();
+    if (!card) return null;
+    return { nextBottom: Math.round(next.bottom), vh: window.innerHeight, scrollH: card.scrollHeight, clientH: card.clientHeight };
+  });
+  expect(tut.nextBottom).toBeLessThanOrEqual(tut.vh);
+  expect(tut.scrollH).toBeLessThanOrEqual(tut.clientH + 2);
+  await page.locator('#btn-tut-skip').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#left-zone')).toBeVisible();
+  await expect(page.locator('#btn-jump')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('slopestyle finish banks medals, endless pauses bank separately and abandoned runs do not count', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMenu(page, {
+    bestScoreSlopestyle: 0,
+    bestScoreEndless: 0,
+    bestCombo: 0,
+    bestMedal: 'NONE',
+    unlockedSkins: ['alpine-pro'],
+    selectedSkin: 'alpine-pro',
+    selectedGear: 'snowboard',
+    selectedMode: 'slopestyle',
+    lighting: 'noon',
+    graphics: 'high',
+    muted: true,
+    tutorialSeen: true
+  });
+
+  /* Finish a slopestyle run at 9,000 points via the finish line */
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => {
+    const a = window.__alpineShred;
+    a.tricks.bankedScore = 9000;
+    a.tricks.bestCombo = 3100;
+    a.physics.pos.z = -2502;
+  });
+  await expect(page.locator('#result-overlay')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#result-title')).toHaveText('BRONZE MEDAL!');
+  await expect(page.locator('#res-score')).toHaveText('9,000');
+  await expect(page.locator('#res-unlock-note')).toContainText('Glacier Mint');
+  let save = await readSave(page);
+  expect(save.bestScoreSlopestyle).toBe(9000);
+  expect(save.bestScoreEndless).toBe(0);
+  expect(save.bestMedal).toBe('BRONZE');
+  expect(save.unlockedSkins).toContain('glacier-mint');
+
+  /* Retry, score high, pause and leave: an unfinished slopestyle is NOT banked */
+  await page.locator('#btn-retry').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => { window.__alpineShred.tricks.bankedScore = 99999; });
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  save = await readSave(page);
+  expect(save.bestScoreSlopestyle).toBe(9000);
+  expect(save.bestScoreEndless).toBe(0);
+  expect(save.unlockedSkins).not.toContain('summit-gold');
+
+  /* Endless run: pausing banks the endless record without promoting the slopestyle medal */
+  await page.locator('[data-mode="endless"]').click();
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => { window.__alpineShred.tricks.bankedScore = 19000; });
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  save = await readSave(page);
+  expect(save.bestScoreEndless).toBe(19000);
+  expect(save.bestScoreSlopestyle).toBe(9000);
+  expect(save.bestMedal).toBe('BRONZE');
+  expect(save.unlockedSkins).toContain('neon-park');
+  await expect(page.locator('#stat-best-score')).toHaveText('19,000');
+  await expect(page.locator('#stat-best-medal')).toHaveText('BRONZE');
+
+  expect(errors).toEqual([]);
+});

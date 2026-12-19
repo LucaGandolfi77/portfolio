@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CHUNK_LENGTH, CHUNK_WIDTH, MountainTerrain } from '../engine/terrain';
 import { ChunkFeatures, GameMode, GraphicsPreset, LightingPreset } from '../types';
 import { AssetManager } from './assetManager';
@@ -8,11 +9,14 @@ const MAX_TREES = 260;
 const MAX_BOULDERS = 100;
 const MAX_GATES = 48;
 const MAX_FENCES = 120;
+const MAX_MARKERS = 64;
 
 interface TerrainSlot {
   chunkIndex: number;
   mesh: THREE.Mesh;
   geometry: THREE.BufferGeometry;
+  borderGeometry: THREE.BufferGeometry;
+  borderMesh: THREE.Mesh;
   features: ChunkFeatures | null;
   parkGroup: THREE.Group;
 }
@@ -34,6 +38,9 @@ export class ChunkStreamer {
   private readonly boulderInstanced: THREE.InstancedMesh;
   private readonly gateInstanced: THREE.InstancedMesh;
   private readonly fenceInstanced: THREE.InstancedMesh;
+  private readonly markerInstanced: THREE.InstancedMesh;
+  private readonly borderMaterial: THREE.MeshBasicMaterial;
+  private readonly parkPools = new Map<string, THREE.Object3D[]>();
 
   private mode: GameMode = 'slopestyle';
   private segsX = 28;
@@ -75,6 +82,26 @@ export class ChunkStreamer {
       assets.fenceTemplate.material,
       MAX_FENCES
     );
+    this.markerInstanced = new THREE.InstancedMesh(
+      this.createFeatureMarkerGeometry(),
+      new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }),
+      MAX_MARKERS
+    );
+    this.markerInstanced.frustumCulled = false;
+    this.markerInstanced.count = 0;
+    this.root.add(this.markerInstanced);
+
+    this.borderMaterial = new THREE.MeshBasicMaterial({
+      color: 0xff7a2e,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3
+    });
 
     for (const im of [this.treeInstanced, this.boulderInstanced, this.gateInstanced, this.fenceInstanced]) {
       im.frustumCulled = false;
@@ -85,18 +112,93 @@ export class ChunkStreamer {
     this.initTerrainPool();
   }
 
+  /** Alpenglow piste-edge dye lines: strong lane readability on every preset. */
+  private createBorderGeometry(): THREE.BufferGeometry {
+    const rows = this.segsZ + 1;
+    const vertexCount = 2 * rows * 2;
+    const positions = new Float32Array(vertexCount * 3);
+    const indices: number[] = [];
+    for (let side = 0; side < 2; side++) {
+      const base = side * rows * 2;
+      for (let iz = 0; iz < this.segsZ; iz++) {
+        const a = base + iz * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  private createFeatureMarkerGeometry(): THREE.BufferGeometry {
+    const paint = (geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      // Only position + color so both merged parts share the exact same attributes.
+      g.deleteAttribute('uv');
+      g.deleteAttribute('normal');
+      const count = g.attributes.position!.count;
+      const col = new THREE.Color(hex);
+      const arr = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        arr[i * 3] = col.r;
+        arr[i * 3 + 1] = col.g;
+        arr[i * 3 + 2] = col.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      return g;
+    };
+    const pole = new THREE.CylinderGeometry(0.055, 0.075, 2.9, 5);
+    pole.translate(0, 1.45, 0);
+    const flag = new THREE.BufferGeometry();
+    flag.setAttribute('position', new THREE.Float32BufferAttribute([0.04, 2.82, 0, 0.04, 2.12, 0, 1.15, 2.47, 0], 3));
+    flag.setIndex([0, 1, 2]);
+    return mergeGeometries([paint(pole, 0x1a2438), paint(flag, 0xff7a2e)], false)!;
+  }
+
+  private acquireProp(template: THREE.Object3D, poolKey: string): THREE.Object3D {
+    const pool = this.parkPools.get(poolKey);
+    const obj = pool && pool.length > 0 ? pool.pop()! : template.clone(true);
+    obj.userData.poolKey = poolKey;
+    obj.visible = true;
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    obj.scale.set(1, 1, 1);
+    return obj;
+  }
+
+  private releaseGroup(group: THREE.Group): void {
+    for (const child of [...group.children]) {
+      group.remove(child);
+      const key = child.userData.poolKey as string | undefined;
+      if (!key) continue;
+      child.position.set(0, 0, 0);
+      child.rotation.set(0, 0, 0);
+      child.scale.set(1, 1, 1);
+      const pool = this.parkPools.get(key) ?? [];
+      pool.push(child);
+      this.parkPools.set(key, pool);
+    }
+  }
+
   private initTerrainPool(): void {
     for (let i = 0; i < ACTIVE_CHUNKS; i++) {
       const geo = this.createTerrainGeometry();
       const mesh = new THREE.Mesh(geo, this.snowMaterial);
       mesh.frustumCulled = false;
       mesh.receiveShadow = false;
+      const borderGeometry = this.createBorderGeometry();
+      const borderMesh = new THREE.Mesh(borderGeometry, this.borderMaterial);
+      borderMesh.frustumCulled = false;
+      borderMesh.renderOrder = 1;
       const parkGroup = new THREE.Group();
-      this.root.add(mesh, parkGroup);
+      this.root.add(mesh, borderMesh, parkGroup);
       this.slots.push({
         chunkIndex: -999,
         mesh,
         geometry: geo,
+        borderGeometry,
+        borderMesh,
         features: null,
         parkGroup
       });
@@ -116,7 +218,7 @@ export class ChunkStreamer {
         const b = a + 1;
         const c = a + (this.segsX + 1);
         const d = c + 1;
-        indices.push(a, c, b, b, c, d);
+        indices.push(a, b, c, b, d, c);
       }
     }
 
@@ -138,6 +240,9 @@ export class ChunkStreamer {
       slot.geometry.dispose();
       slot.geometry = this.createTerrainGeometry();
       slot.mesh.geometry = slot.geometry;
+      slot.borderGeometry.dispose();
+      slot.borderGeometry = this.createBorderGeometry();
+      slot.borderMesh.geometry = slot.borderGeometry;
       slot.chunkIndex = -999;
     }
     this.lastCenterChunk = -999;
@@ -145,6 +250,8 @@ export class ChunkStreamer {
 
   public setLightingPreset(preset: LightingPreset): void {
     this.nightParkGlow = preset === 'night';
+    // Alpenglow piste dye shifts from warm orange to glowing glacier cyan at night
+    this.borderMaterial.color.setHex(preset === 'noon' ? 0xff7a2e : preset === 'sunset' ? 0xffb24a : 0x5fe4ff);
     for (const slot of this.slots) {
       this.applyParkGlow(slot.parkGroup);
     }
@@ -154,9 +261,9 @@ export class ChunkStreamer {
     this.mode = mode;
     this.lastCenterChunk = -999;
     for (const slot of this.slots) {
+      this.releaseGroup(slot.parkGroup);
       slot.chunkIndex = -999;
       slot.features = null;
-      slot.parkGroup.clear();
     }
     this.update(riderZ);
   }
@@ -265,15 +372,35 @@ export class ChunkStreamer {
     colAttr.needsUpdate = true;
     slot.geometry.computeBoundingSphere();
 
+    // Alpenglow piste-edge dye lines
+    const borderAttr = slot.borderGeometry.attributes.position as THREE.BufferAttribute;
+    const borderArr = borderAttr.array as Float32Array;
+    let bptr = 0;
+    for (const side of [-1, 1]) {
+      for (let iz = 0; iz <= this.segsZ; iz++) {
+        const z = zStart - (iz / this.segsZ) * CHUNK_LENGTH;
+        const centerX = this.terrain.getPisteCenterX(z);
+        for (const offset of [19.0, 19.65]) {
+          const bx = centerX + side * offset;
+          borderArr[bptr++] = bx;
+          borderArr[bptr++] = this.terrain.getHeight(bx, z) + 0.07;
+          borderArr[bptr++] = z;
+        }
+      }
+    }
+    borderAttr.needsUpdate = true;
+    slot.borderGeometry.computeBoundingSphere();
+
     // Generate deterministic chunk features and build park geometry
     const features = this.terrain.generateChunkFeatures(chunkIndex, this.mode);
     slot.features = features;
-    slot.parkGroup.clear();
+    this.releaseGroup(slot.parkGroup);
 
     // Kickers, Tabletops & Quarterpipes
     for (const k of features.kickers) {
+      const poolKey = k.kind === 'tabletop' ? 'tabletop' : 'kicker';
       const tpl = k.kind === 'tabletop' ? this.assets.tabletopTemplate : this.assets.kickerTemplate;
-      const obj = tpl.clone(true);
+      const obj = this.acquireProp(tpl, poolKey);
       const y = this.terrain.getHeight(k.x, k.z);
       obj.position.set(k.x, y - 0.28, k.z);
       obj.rotation.y = -k.yaw;
@@ -299,7 +426,7 @@ export class ChunkStreamer {
       const pitch = Math.atan2(dy, Math.max(0.01, horiz));
 
       const tpl = r.kind === 'funbox' ? this.assets.funboxTemplate : this.assets.railTemplate;
-      const obj = tpl.clone(true);
+      const obj = this.acquireProp(tpl, r.kind === 'funbox' ? 'funbox' : 'rail');
       obj.position.set(midX, midGroundY - 0.04, midZ);
       obj.rotation.order = 'YXZ';
       obj.rotation.y = -yaw;
@@ -311,7 +438,7 @@ export class ChunkStreamer {
 
     // Finish Arch in Slopestyle Run
     if (features.hasFinishArch) {
-      const arch = this.assets.finishArchTemplate.clone(true);
+      const arch = this.acquireProp(this.assets.finishArchTemplate, 'finishArch');
       const y = this.terrain.getHeight(features.finishArchX, features.finishArchZ);
       arch.position.set(features.finishArchX, y - 0.2, features.finishArchZ);
       arch.rotation.y = -this.terrain.getPisteYaw(features.finishArchZ);
@@ -337,6 +464,16 @@ export class ChunkStreamer {
     let bCount = 0;
     let gCount = 0;
     let fCount = 0;
+    let mCount = 0;
+
+    const placeMarker = (x: number, z: number, rotY: number): void => {
+      if (mCount >= MAX_MARKERS) return;
+      this.dummyObj.position.set(x, this.terrain.getHeight(x, z), z);
+      this.dummyObj.rotation.set(0, rotY, 0);
+      this.dummyObj.scale.setScalar(1);
+      this.dummyObj.updateMatrix();
+      this.markerInstanced.setMatrixAt(mCount++, this.dummyObj.matrix);
+    };
 
     for (const slot of this.slots) {
       const f = slot.features;
@@ -380,17 +517,41 @@ export class ChunkStreamer {
         this.dummyObj.updateMatrix();
         this.fenceInstanced.setMatrixAt(fCount++, this.dummyObj.matrix);
       }
+
+      // Bright orange flags marking every kicker and rail entry
+      for (const k of f.kickers) {
+        const yaw = k.yaw;
+        const rx = Math.cos(yaw);
+        const rz = Math.sin(yaw);
+        const entryZ = k.z + k.length * 0.54;
+        const halfW = k.width * 0.56;
+        placeMarker(k.x - rx * halfW, entryZ - rz * halfW, -yaw);
+        placeMarker(k.x + rx * halfW, entryZ + rz * halfW, -yaw);
+      }
+      for (const r of f.rails) {
+        const dx = r.endX - r.startX;
+        const dz = r.endZ - r.startZ;
+        const len = Math.max(0.1, Math.hypot(dx, dz));
+        const yaw = Math.atan2(dx, -dz) + Math.PI;
+        const rx = Math.cos(yaw);
+        const rz = Math.sin(yaw);
+        const side = r.kind === 'funbox' ? 2.2 : 1.7;
+        placeMarker(r.startX + rx * side + (dx / len) * 1.5, r.startZ + rz * side + (dz / len) * 1.5, -yaw);
+        placeMarker(r.startX - rx * side + (dx / len) * 1.5, r.startZ - rz * side + (dz / len) * 1.5, -yaw);
+      }
     }
 
     this.treeInstanced.count = tCount;
     this.boulderInstanced.count = bCount;
     this.gateInstanced.count = gCount;
     this.fenceInstanced.count = fCount;
+    this.markerInstanced.count = mCount;
 
     this.treeInstanced.instanceMatrix.needsUpdate = true;
     this.boulderInstanced.instanceMatrix.needsUpdate = true;
     this.gateInstanced.instanceMatrix.needsUpdate = true;
     if (this.gateInstanced.instanceColor) this.gateInstanced.instanceColor.needsUpdate = true;
     this.fenceInstanced.instanceMatrix.needsUpdate = true;
+    this.markerInstanced.instanceMatrix.needsUpdate = true;
   }
 }

@@ -73,6 +73,7 @@ export interface SaveData {
   lighting: LightingPreset;
   graphics: GraphicsPreset;
   muted: boolean;
+  tutorialSeen: boolean;
 }
 
 export interface InputState {

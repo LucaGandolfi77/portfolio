@@ -4,15 +4,16 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0c2340" />
+    <meta name="theme-color" content="#0d1628" />
+    <meta name="description" content="ALPINE SHRED — Alpenglow Edition: discesa libera 3D su neve tra snowpark, rail, salti e medaglie. PWA offline con controlli touch e tastiera." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="ALPINE SHRED" />
-    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
-    <title>ALPINE SHRED — Slopestyle &amp; Freeride 3D</title>
+    <meta name="apple-mobile-web-app-title" content="Alpine Shred" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>ALPINE SHRED — Alpenglow Freeride 3D</title>
   </head>
   <body>
     <div id="app">
@@ -86,10 +87,10 @@
             </div>
           </div>
           <div class="quick-actions">
-            <button id="btn-lighting" class="icon-btn" type="button" title="Cycle Lighting">☀️</button>
-            <button id="btn-camera" class="icon-btn" type="button" title="Toggle Camera">🎥</button>
-            <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
-            <button id="btn-pause" class="icon-btn" type="button" title="Pause">⏸</button>
+            <button id="btn-lighting" class="icon-btn" type="button" title="Cycle Lighting" aria-label="Cycle lighting preset">☀️</button>
+            <button id="btn-camera" class="icon-btn" type="button" title="Toggle Camera" aria-label="Toggle camera mode">🎥</button>
+            <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle audio">🔊</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause" aria-label="Pause run">II</button>
           </div>
         </div>
 
@@ -155,9 +156,10 @@
       <div id="menu-overlay" class="modal-overlay">
         <div class="modal-card menu-card">
           <div class="brand-header">
-            <div class="brand-kicker">WEBGL 60 FPS ALPINE PARK</div>
+            <div class="brand-kicker">ALPENGLOW FREERIDE · 3D PWA</div>
             <h1>ALPINE SHRED</h1>
-            <p class="brand-sub">Carve powder, launch big air kickers, lock into spline rails &amp; stomp massive combos.</p>
+            <div class="brand-edition">ALPENGLOW EDITION</div>
+            <p class="brand-sub">Carve powder, launch big air kickers, lock into rails &amp; stomp massive combos under the alpenglow.</p>
           </div>
 
           <div class="menu-grid">
@@ -221,9 +223,34 @@
 
           <div class="menu-actions">
             <button id="btn-start-run" class="btn-primary" type="button">DROP IN</button>
+            <button id="btn-help" class="btn-secondary" type="button">HOW TO PLAY</button>
+          </div>
+          <div class="menu-meta">
+            <button id="btn-reset-save" class="btn-link" type="button">RESET PROGRESS</button>
+            <span class="version-chip">v1.1.0 · ALPENGLOW</span>
           </div>
           <div class="controls-hint">
-            Mobile: Left thumb carve/spin/balance • Right thumb hold OLLIE &amp; GRABS | Desktop: WASD/Arrows + Space + J/K/L + Shift
+            Mobile: left thumb carve / spin / balance · right thumb OLLIE, GRABS, BOOST | Desktop: WASD / Arrows + Space + J/K/L + Shift
+          </div>
+        </div>
+      </div>
+
+      <!-- First-Run / Help Tutorial -->
+      <div id="tutorial-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+        <div class="modal-card tutorial-card">
+          <div class="tut-progress" aria-hidden="true">
+            <span class="tut-dot active"></span>
+            <span class="tut-dot"></span>
+            <span class="tut-dot"></span>
+          </div>
+          <div class="tut-kicker" id="tut-kicker">STEP 1 · CARVE</div>
+          <h2 id="tut-title">CARVE THE MOUNTAIN</h2>
+          <p id="tut-body" class="tut-body"></p>
+          <p id="tut-hint" class="tut-hint"></p>
+          <div class="tutorial-actions">
+            <button id="btn-tut-skip" class="btn-ghost" type="button">SKIP</button>
+            <button id="btn-tut-prev" class="btn-secondary" type="button">BACK</button>
+            <button id="btn-tut-next" class="btn-primary" type="button">NEXT</button>
           </div>
         </div>
       </div>

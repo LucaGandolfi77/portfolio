@@ -78,10 +78,10 @@ export class MountainTerrain {
     const pisteHalf = 19.5;
     if (absDx > pisteHalf) {
       const excess = absDx - pisteHalf;
-      // Smooth snow banks rising into dramatic rocky valley walls
-      y += Math.min(48.0, excess * excess * 0.036 + excess * 0.42);
-      // Craggy side-wall ridge modulation outside piste
-      y += Math.sin(x * 0.14 + z * 0.09) * Math.min(3.5, excess * 0.14);
+      // Rolling snowfields rising into open alpine slopes (mountains stay visible)
+      y += Math.min(30.0, excess * excess * 0.016 + excess * 0.26);
+      // Soft natural ridges outside the piste
+      y += Math.sin(x * 0.14 + z * 0.09) * Math.min(2.8, excess * 0.1);
     } else {
       // Subtle groomed half-pipe banking inside piste
       const u = dx / pisteHalf;
