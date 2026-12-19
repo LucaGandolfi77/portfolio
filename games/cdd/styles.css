@@ -435,6 +435,12 @@ html[data-cdd-stage="loading"] .hub {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 .hub-dot { opacity: 0.5; }
+#hubDaily { white-space: nowrap; }
+#hubDaily.daily-done {
+  color: var(--yellow);
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(255, 220, 61, 0.45), 0 1px 6px rgba(0, 0, 0, 0.9);
+}
 
 /* Ticket cards */
 .menu-grid {
@@ -880,6 +886,8 @@ html[data-cdd-stage="loading"] .hub {
   border-color: rgba(255, 243, 220, 0.28);
 }
 .btn-ghost:hover { border-color: var(--yellow); color: var(--yellow); }
+.btn-share { color: var(--gold-light); border-color: rgba(244, 207, 122, 0.42); }
+.btn-share:hover { border-color: var(--yellow); color: var(--yellow); }
 
 /* ─── Overlay / panels ─── */
 .overlay {
@@ -942,6 +950,9 @@ html[data-cdd-stage="loading"] .hub {
 }
 .panel h3 { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-light); margin: 16px 0 8px; }
 .panel-copy { font-size: 0.8rem; line-height: 1.55; color: var(--cream-dim); }
+.panel-venue { margin-top: 9px; font-size: 0.68rem; letter-spacing: 0.04em; line-height: 1.5; color: var(--gold-light); }
+.panel-venue a { color: var(--yellow); text-decoration: underline; text-underline-offset: 2px; }
+.panel-venue a:hover { color: var(--cream); }
 .panel-note { font-size: 0.6rem; letter-spacing: 0.1em; color: rgba(255, 243, 220, 0.52); margin-top: 16px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
 .rules-list { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
@@ -1024,6 +1035,7 @@ html[data-cdd-stage="loading"] .hub {
   font-weight: 800;
   letter-spacing: 0.06em;
 }
+.unlock.daily-unlock { background: rgba(224, 38, 58, 0.2); border-color: rgba(255, 220, 61, 0.55); }
 
 .pagella-rank {
   display: inline-block;

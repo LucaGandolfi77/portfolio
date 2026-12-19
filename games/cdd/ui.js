@@ -20,6 +20,13 @@ const DICT = {
     'hub.pagella': 'PAGELLA DELLA CENA',
     'hub.info': 'INFO',
     'hub.close': 'CHIUDI',
+    'btn.share': 'CONDIVIDI',
+    'share.done': 'Immagine pronta!',
+    'share.fail': 'Impossibile creare l\'immagine.',
+    'info.venue': 'Via Michele Leoni 12 · Fidenza',
+    'results.dailyDone': 'SFIDA DELLA SERATA COMPLETATA',
+    'pagella.streak': 'SERIE DI SERATE',
+    'pagella.bestStreak': 'RECORD SERIE',
     'aria.loading': 'Caricamento',
     'aria.gameArea': 'Area di gioco',
     'aria.settings': 'Impostazioni',
@@ -124,6 +131,13 @@ const DICT = {
     'hub.pagella': 'DINNER REPORT CARD',
     'hub.info': 'INFO',
     'hub.close': 'CLOSE',
+    'btn.share': 'SHARE',
+    'share.done': 'Image ready!',
+    'share.fail': 'Could not create the image.',
+    'info.venue': 'Via Michele Leoni 12 · Fidenza',
+    'results.dailyDone': 'DAILY CHALLENGE COMPLETE',
+    'pagella.streak': 'NIGHT STREAK',
+    'pagella.bestStreak': 'BEST STREAK',
     'aria.loading': 'Loading',
     'aria.gameArea': 'Game area',
     'aria.settings': 'Settings',
@@ -249,7 +263,7 @@ export const UI = {
       'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'ctrlJump', 'ctrlThrow', 'djControls',
       'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'srLive', 'langBtn', 'muteBtn', 'infoBtn',
       'outfitBtn', 'outfitLabel', 'outfitAvatar', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle',
-      'hubSub', 'hubKicker', 'hubTagline', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
+      'hubSub', 'hubKicker', 'hubTagline', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus', 'hubDaily'];
     for (const id of ids) this.el[id] = document.getElementById(id);
     this.lang = Save.data.lang;
     this.applyLang(this.lang);
@@ -368,6 +382,17 @@ export const UI = {
       this.el.hubDjStatus.textContent = Save.isDjUnlocked()
         ? (this.lang === 'en' ? 'DJ SET READY ★' : 'DJ SET PRONTO ★')
         : `DJ SET ${basePlayed}/4`;
+    }
+    if (this.el.hubDaily) {
+      const daily = Save.dailyProgress();
+      const streak = daily.streak > 0 ? ` 🔥${daily.streak}` : '';
+      if (daily.done) {
+        this.el.hubDaily.textContent = `${this.lang === 'en' ? '★ FULL NIGHT' : '★ SERATA COMPLETA'}${streak}`;
+        this.el.hubDaily.classList.add('daily-done');
+      } else {
+        this.el.hubDaily.textContent = `${this.lang === 'en' ? 'DAILY' : 'SFIDA'} ${daily.played}/${daily.total}${streak}`;
+        this.el.hubDaily.classList.remove('daily-done');
+      }
     }
     if (this.el.pagellaBtn) {
       this.el.pagellaBtn.classList.toggle('hidden', !Save.allPlayed());
@@ -548,9 +573,11 @@ export const UI = {
       ${result.message ? `<p class="result-message">${esc(result.message)}</p>` : ''}
       <div class="result-lines">${lines.join('')}</div>
       ${result.unlocked ? `<div class="unlock">★ ${this.t('results.unlock')} ★</div>` : ''}
+      ${result.daily ? `<div class="unlock daily-unlock">★ ${this.t('results.dailyDone')}${result.daily.streak > 0 ? ` · 🔥 ×${result.daily.streak}` : ''} ★</div>` : ''}
       <div class="panel-actions">
         <button class="btn btn-red" data-action="retry">${this.t('btn.restart')}</button>
         <button class="btn btn-cream" data-action="hub">${this.t('btn.hub')}</button>
+        <button class="btn btn-ghost btn-share" data-action="share-result">📸 ${this.t('btn.share')}</button>
       </div>`;
   },
   infoHtml(confirmReset = false) {
@@ -558,6 +585,7 @@ export const UI = {
       <div class="panel-kicker">${this.t('info.date')} · ${this.t('info.place')}</div>
       <h2>${this.t('info.title')}</h2>
       <p class="panel-copy">${this.t('info.about')}</p>
+      <p class="panel-venue"><span aria-hidden="true">📍</span> ${this.t('info.venue')} · <a href="https://www.instagram.com/cena_della_ditta/" target="_blank" rel="noopener noreferrer">@cena_della_ditta</a></p>
       <h3>${this.t('info.rules')}</h3>
       <ul class="rules-list">
         <li>${this.t('info.rule1')}</li>
@@ -586,11 +614,71 @@ export const UI = {
       <div class="result-score">${Save.total()}<small>${this.t('pagella.total')}</small></div>
       <h3>${this.t('pagella.medals')}</h3>
       <div class="pagella-table">${rows}</div>
+      <div class="result-line"><span>${this.t('pagella.streak')}</span><b>🔥 ${Save.data.streak || 0}</b></div>
+      <div class="result-line"><span>${this.t('pagella.bestStreak')}</span><b>🔥 ${Save.data.bestStreak || 0}</b></div>
       <div class="result-line"><span>${this.t('pagella.tables')}</span><b>${Save.data.tableViolations}</b></div>
       <div class="result-line"><span>${this.t('pagella.panettone')}</span><b>${Save.data.panettone}</b></div>
       <div class="result-line"><span>${this.t('pagella.tickets')}</span><b>${Save.data.tickets}</b></div>
       <p class="panel-note">${this.t('pagella.seeYou')}</p>
-      <div class="panel-actions"><button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button></div>`;
+      <div class="panel-actions">
+        <button class="btn btn-ghost btn-share" data-action="share-pagella">📸 ${this.t('btn.share')}</button>
+        <button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button>
+      </div>`;
+  },
+  shareResultPayload(result) {
+    const lines = [];
+    if (result.best !== undefined) lines.push({ label: this.t('results.best'), value: `${Save.medalLabel(result.bestMedal || result.medal)} ${result.best}` });
+    if (result.tableViolations) lines.push({ label: this.t('results.tables'), value: String(result.tableViolations) });
+    if (result.panettone) lines.push({ label: this.t('results.panettone'), value: String(result.panettone) });
+    if (result.tickets) lines.push({ label: this.t('results.tickets'), value: String(result.tickets) });
+    if (result.hits !== undefined && result.thrown !== undefined) lines.push({ label: this.t('results.hits'), value: `${result.hits}/${result.thrown}` });
+    if (result.accuracy !== undefined) lines.push({ label: this.t('results.accuracy'), value: `${result.accuracy}%` });
+    if (result.tris !== undefined) lines.push({ label: this.t('results.tris'), value: String(result.tris) });
+    if (result.perfects !== undefined && result.id === 'outfit') lines.push({ label: this.t('results.perfects'), value: `${result.perfects}/8` });
+    if (result.maxCombo) lines.push({ label: this.t('results.maxCombo'), value: `×${result.maxCombo}` });
+    const next = result.nextMedal
+      ? `${this.t('results.nextMedal')}: ${result.nextMedal.medal} ${result.nextMedal.target}`
+      : `🥇 ${this.t('results.goldEarned')}`;
+    return {
+      kind: 'result',
+      lang: this.lang,
+      slug: result.id || 'result',
+      title: result.title || this.t('results.title'),
+      score: result.score,
+      scoreLabel: this.t('results.score'),
+      medal: Save.medalLabel(result.medal),
+      record: !!result.record,
+      recordLabel: this.t('results.newRecord'),
+      next,
+      message: result.message || '',
+      lines,
+      unlockText: result.unlocked ? this.t('results.unlock') : '',
+      dailyText: result.daily
+        ? `${this.t('results.dailyDone')}${result.daily.streak > 0 ? ` · 🔥 ×${result.daily.streak}` : ''}`
+        : ''
+    };
+  },
+  sharePagellaPayload() {
+    const rows = GAMES.map((game) => ({
+      name: game.title[this.lang],
+      score: Save.data.scores[game.id] || 0,
+      medal: Save.medalLabel(Save.data.medals[game.id] || 0)
+    }));
+    return {
+      kind: 'pagella',
+      lang: this.lang,
+      kicker: `${this.t('info.date')} · ${this.t('info.place')}`,
+      title: this.t('pagella.title'),
+      rank: Save.dinnerRank(this.lang),
+      total: Save.total(),
+      totalLabel: this.t('pagella.total'),
+      rows,
+      streak: Save.data.streak || 0,
+      bestStreak: Save.data.bestStreak || 0,
+      streakLabel: this.t('pagella.streak'),
+      bestLabel: this.t('pagella.bestStreak'),
+      seeYou: this.t('pagella.seeYou')
+    };
   },
   pauseHtml() {
     return `

@@ -7,6 +7,7 @@ import { Audio } from './audio.js';
 import { Save, GAMES } from './state.js';
 import { UI } from './ui.js';
 import { Stage3D } from './stage3d.js';
+import { ShareCard } from './share.js';
 import { createRunner } from './games/runner.js';
 import { createThrow } from './games/throw.js';
 import { createRaffle } from './games/raffle.js';
@@ -32,6 +33,7 @@ const MUSIC_FOR_GAME = {
 let active = null;
 let currentId = null;
 let lastResult = null;
+let lastSummary = null;
 let paused = false;
 let gameOver = false;
 let last = performance.now();
@@ -84,6 +86,7 @@ function openGame(id) {
   paused = false;
   gameOver = false;
   lastResult = null;
+  lastSummary = null;
   currentId = id;
   active = FACTORY[id](apiFor(id));
   active.start();
@@ -114,8 +117,7 @@ function endGame(id, result) {
   const nextMedal = Save.nextThreshold(id, cleanScore);
   const gameTitle = GAMES.find((g) => g.id === id).title[UI.lang];
   lastResult = { id, result };
-  UI.hideGameHud();
-  UI.showOverlay(UI.resultsHtml({
+  const summary = {
     ...result,
     id,
     title: gameTitle,
@@ -125,14 +127,30 @@ function endGame(id, result) {
     best: record.best,
     record: record.record,
     nextMedal,
-    unlocked
-  }), { kind: 'results' });
+    unlocked,
+    daily: record.dailyCompleted ? { streak: record.streak } : null
+  };
+  lastSummary = summary;
+  UI.hideGameHud();
+  UI.showOverlay(UI.resultsHtml(summary), { kind: 'results' });
   UI.announce(
     `${t('live.results')} ${gameTitle}: ${cleanScore} ${t('results.score').toLowerCase()}` +
     `${record.record ? '. ' + t('results.newRecord') : ''}` +
-    `${unlocked ? '. ' + t('results.unlock') : ''}`
+    `${unlocked ? '. ' + t('results.unlock') : ''}` +
+    `${record.dailyCompleted ? '. ' + t('results.dailyDone') : ''}`
   );
   UI.updateHub();
+}
+
+function handleShare(kind) {
+  const job = kind === 'pagella'
+    ? ShareCard.exportPagella(UI.sharePagellaPayload())
+    : (lastSummary ? ShareCard.exportResult(UI.shareResultPayload(lastSummary)) : Promise.resolve('cancelled'));
+  job.then((mode) => {
+    if (mode === 'download') UI.toast(t('share.done'));
+  }).catch(() => {
+    UI.toast(t('share.fail'));
+  });
 }
 
 function quitToHub() {
@@ -148,6 +166,7 @@ function quitToHub() {
   gameOver = false;
   currentId = null;
   lastResult = null;
+  lastSummary = null;
   resetConfirm = false;
   Audio.sfx('click');
 }
@@ -290,7 +309,11 @@ function bindUi() {
     }
     if (!actionBtn) return;
     const action = actionBtn.getAttribute('data-action');
-    if (action === 'close') {
+    if (action === 'share-result') {
+      handleShare('result');
+    } else if (action === 'share-pagella') {
+      handleShare('pagella');
+    } else if (action === 'close') {
       resetConfirm = false;
       UI.hideOverlay();
       if (!active) { Stage3D.setActive(true); Stage3D.pulse(0.45); }

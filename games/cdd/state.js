@@ -74,6 +74,13 @@ export const OUTFITS = {
 const MEDALS = ['—', '🥉', '🥈', '🥇'];
 const BASE_GAME_IDS = ['runner', 'throw', 'raffle', 'outfit'];
 
+export function todayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function defaults() {
   return {
     lang: 'it',
@@ -83,7 +90,11 @@ function defaults() {
     plays: { runner: 0, throw: 0, raffle: 0, outfit: 0, dj: 0 },
     tableViolations: 0,
     panettone: 0,
-    tickets: 0
+    tickets: 0,
+    daily: { date: '', played: [], done: false },
+    streak: 0,
+    bestStreak: 0,
+    lastComplete: ''
   };
 }
 
@@ -108,6 +119,18 @@ function normalise(data) {
   base.tableViolations = Math.max(0, Number(data.tableViolations) || 0);
   base.panettone = Math.max(0, Number(data.panettone) || 0);
   base.tickets = Math.max(0, Number(data.tickets) || 0);
+  const daily = data.daily && typeof data.daily === 'object' ? data.daily : {};
+  const played = Array.isArray(daily.played)
+    ? daily.played.filter((id) => GAMES.some((g) => g.id === id))
+    : [];
+  base.daily = {
+    date: typeof daily.date === 'string' ? daily.date : '',
+    played: [...new Set(played)],
+    done: !!daily.done
+  };
+  base.streak = Math.max(0, Math.floor(Number(data.streak) || 0));
+  base.bestStreak = Math.max(base.streak, Math.max(0, Math.floor(Number(data.bestStreak) || 0)));
+  base.lastComplete = typeof data.lastComplete === 'string' ? data.lastComplete : '';
   return base;
 }
 
@@ -140,9 +163,9 @@ export const Save = {
     return null;
   },
   medalLabel(medal) { return MEDALS[medal] || MEDALS[0]; },
-  record(id, score, extra = {}) {
+  record(id, score, extra = {}, now = new Date()) {
     const game = GAMES.find((g) => g.id === id);
-    if (!game) return { best: 0, medal: 0, runMedal: 0, record: false };
+    if (!game) return { best: 0, medal: 0, runMedal: 0, record: false, dailyCompleted: false, streak: this.data.streak || 0 };
     const clean = Math.max(0, Math.floor(score));
     const best = Math.max(this.data.scores[id] || 0, clean);
     const isRecord = clean > (this.data.scores[id] || 0);
@@ -154,8 +177,51 @@ export const Save = {
     const runMedal = this.medalFor(id, clean);
     const medal = Math.max(this.data.medals[id] || 0, this.medalFor(id, best));
     this.data.medals[id] = medal;
+    const dailyCompleted = this.touchDaily(id, now);
     this.save();
-    return { best, medal, runMedal, record: isRecord };
+    return {
+      best, medal, runMedal, record: isRecord,
+      dailyCompleted,
+      streak: this.data.streak || 0
+    };
+  },
+  /* "Sfida della serata": play all five minigames today. Completing it on
+   * consecutive days grows the streak (a skipped day resets it to 1). */
+  touchDaily(id, now = new Date()) {
+    const key = todayKey(now);
+    if (!this.data.daily || this.data.daily.date !== key) {
+      this.data.daily = { date: key, played: [], done: false };
+    }
+    const daily = this.data.daily;
+    if (!daily.played.includes(id)) daily.played.push(id);
+    if (daily.done || !GAMES.every((g) => daily.played.includes(g.id))) return false;
+    daily.done = true;
+    const yesterday = todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    if (this.data.lastComplete === key) {
+      /* already counted today */
+    } else if (this.data.lastComplete === yesterday) {
+      this.data.streak = (this.data.streak || 0) + 1;
+    } else {
+      this.data.streak = 1;
+    }
+    this.data.bestStreak = Math.max(this.data.bestStreak || 0, this.data.streak || 0);
+    this.data.lastComplete = key;
+    return true;
+  },
+  dailyProgress(now = new Date()) {
+    const key = todayKey(now);
+    const raw = this.data.daily && this.data.daily.date === key ? this.data.daily : null;
+    const played = raw ? raw.played.filter((id) => GAMES.some((g) => g.id === id)) : [];
+    const done = !!(raw && raw.done) && played.length === GAMES.length;
+    return {
+      date: key,
+      played: played.length,
+      total: GAMES.length,
+      remaining: Math.max(0, GAMES.length - played.length),
+      done,
+      streak: this.data.streak || 0,
+      bestStreak: this.data.bestStreak || 0
+    };
   },
   outfit() { return OUTFITS[this.data.outfit] || OUTFITS.classic; },
   setOutfit(id) {

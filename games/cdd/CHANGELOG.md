@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [2.2.0] - 2026-12-19
+
+### Added
+
+- Biglietti condivisibili: risultati e Pagella esportano una card PNG 4:5 (1080×1350) in stile Red Curtain con punteggio, medaglia, statistiche, serie e `@cena_della_ditta`; condivisione nativa via Web Share quando disponibile, altrimenti download (`share.js`, pulsante `📸 CONDIVIDI`).
+- Sfida della serata: obiettivo giornaliero «gioca tutti e 5 i minigiochi» con avanzamento nell'hub (`SFIDA n/5`), badge nella schermata risultati, serie di giorni consecutivi (🔥) e record serie nella Pagella; salvataggio retrocompatibile in `cdd.save.v2`.
+- Info della cena arricchite con Via Michele Leoni 12 · Fidenza e link a `@cena_della_ditta`.
+- Test unitari `games/cdd/test/state.test.mjs` (9 test) per punteggi, medaglie, soglie, sblocco DJ SET, ranghi, outfit, sfida giornaliera, serie, reset e persistenza.
+- Test e2e per sfida della serata ed esportazione PNG di risultati e Pagella (12 test per progetto, 24 totali tra chromium e mobile-chromium).
+
+### Changed
+
+- `Save.record()` accetta una data opzionale per testare la serie giornaliera; la Pagella mostra serie corrente e record serie.
+- Card risultati: punteggio più arioso, badge sfida e pulsante di condivisione; il service worker precachea anche `share.js`.
+- README aggiornato con sfida della serata, condivisione e test unitari.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added

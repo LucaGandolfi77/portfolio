@@ -1,17 +1,17 @@
 # Cena della Ditta 2026 — Red Curtain Edition
 
 <!-- versioning:start -->
-**Versione:** `2.1.0`<br>
+**Versione:** `2.2.0`<br>
 **Stato:** Stable<br>
-**Ultimo aggiornamento:** 2026-12-18
+**Ultimo aggiornamento:** 2026-12-19
 
 ## Stato del progetto
 
-Red Curtain Edition 2.1: teatro 3D in tempo reale (GLB leggero + Three.js) con fallback 2D, canvas dei minigiochi in palette scuro/oro, dialoghi accessibili con gestione del focus e annunci live, PWA offline con precache differito.
+Red Curtain Edition 2.2: teatro 3D leggero con fallback 2D, minigiochi in palette scuro/oro, dialoghi accessibili, sfida della serata con serie giornaliera, card PNG condivisibili per risultati e Pagella, PWA offline con precache differito.
 
 ## Versione corrente
 
-`2.1.0` — Red Curtain Edition
+`2.2.0` — Sfida della serata & card condivisibili
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -36,6 +36,12 @@ Nessuna build e nessun bundler: HTML, CSS, Canvas 2D, Web Audio e Three.js r160 
 5. **DJ SET** — finale a ritmo, sbloccato dopo gli altri quattro.
 
 Anche l'interfaccia disegnata su canvas segue la palette Red Curtain: biglietti scuro/oro, testi crema e giallo zolfo, pannelli coerenti con hub, HUD e controlli DOM.
+
+## Sfida della serata e condivisione
+
+- **Sfida della serata** — gioca tutti e cinque i minigiochi nella stessa giornata: l'hub mostra `SFIDA n/5` e, al completamento, `★ SERATA COMPLETA 🔥n`; la schermata risultati aggiunge il badge «SFIDA DELLA SERATA COMPLETATA». La serie cresce completando la sfida in giorni consecutivi (un giorno saltato la azzera) e il record serie compare nella Pagella. Tutto è salvato in `cdd.save.v2` con compatibilità retroattiva.
+- **Biglietti condivisibili** — dai risultati e dalla Pagella il pulsante `📸 CONDIVIDI` genera una card PNG 1080×1350 (formato Instagram 4:5) in stile Red Curtain con titolo marquee, punteggio, medaglia, statistiche e `@cena_della_ditta`. Sui dispositivi supportati apre il foglio di condivisione nativo (Web Share con file), altrimenti scarica `cena-della-ditta-26-<gioco>.png` o `cena-della-ditta-26-pagella.png`. Nessuna libreria esterna: solo Canvas 2D in `share.js`.
+- **Info della cena** — il pannello INFO indica Via Michele Leoni 12 · Fidenza e collega il profilo Instagram `@cena_della_ditta`.
 
 ## Accessibilità
 
@@ -70,4 +76,12 @@ node tools/quality/serve.mjs
 # aprire http://127.0.0.1:4173/games/cdd/
 ```
 
-Test e2e in `tools/quality/e2e/cdd.spec.mjs`: boot 3D e livelli marquee, fallback senza GLB, focus/annunci ARIA ed etichette localizzate, riapertura offline via service worker, hub, outfit, cinque minigiochi, DJ SET e pagella. Chiavi di cache e service worker sono gestiti dallo script `versions:generate`.
+Test e2e in `tools/quality/e2e/cdd.spec.mjs` (12 test × chromium e mobile-chromium): boot 3D e livelli marquee, fallback senza GLB, focus/annunci ARIA ed etichette localizzate, riapertura offline via service worker, sfida della serata, esportazione PNG di risultati e Pagella, hub, outfit, cinque minigiochi, DJ SET e pagella.
+
+Test unitari della logica di salvataggio in `games/cdd/test/state.test.mjs` (scoperti da `node scripts/run-tests.mjs games/cdd`):
+
+```bash
+node --test games/cdd/test/state.test.mjs
+```
+
+Chiavi di cache e service worker sono gestiti dallo script `versions:generate`.

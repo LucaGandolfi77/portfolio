@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 /* Cena della Ditta 2026 — Red Curtain Edition: 3D theatre, hub, five minigames and PWA assets. */
@@ -188,6 +189,73 @@ test('service worker keeps the 3D theatre available offline', async ({ page, con
   expect(errors).toEqual([]);
 });
 
+test('daily challenge tracks the five games, completes the night and grows the streak', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await expect(page.locator('#hubDaily')).toContainText('SFIDA 0/5');
+
+  await page.evaluate(() => { window.__cdd.open('runner'); window.__cdd.finish(700); });
+  await expect(page.locator('#overlayPanel')).toContainText('700');
+  await page.locator('[data-action="hub"]').click();
+  await expect(page.locator('#hub')).toBeVisible();
+  await expect(page.locator('#hubDaily')).toContainText('SFIDA 1/5');
+
+  for (const [id, score] of [['throw', 500], ['raffle', 500], ['outfit', 500], ['dj', 500]]) {
+    await page.evaluate(({ gameId, value }) => {
+      if (gameId === 'dj') window.__cdd.unlockAll();
+      window.__cdd.open(gameId);
+      window.__cdd.finish(value);
+    }, { gameId: id, value: score });
+    await expect(page.locator('#overlayPanel')).toContainText(String(score));
+    if (id === 'dj') await expect(page.locator('#overlayPanel')).toContainText('SFIDA DELLA SERATA COMPLETATA');
+    await page.locator('[data-action="hub"]').click();
+    await expect(page.locator('#hub')).toBeVisible();
+  }
+  await expect(page.locator('#hubDaily')).toContainText('SERATA COMPLETA');
+  await expect(page.locator('#hubDaily')).toContainText('🔥1');
+  await page.locator('#pagellaBtn').click();
+  await expect(page.locator('#overlayPanel')).toContainText('SERIE DI SERATE');
+  await page.locator('[data-action="close"]').click();
+
+  await page.locator('#langBtn').click();
+  await expect(page.locator('#hubDaily')).toContainText('FULL NIGHT');
+  await page.locator('#langBtn').click();
+  await expect(page.locator('#hubDaily')).toContainText('SERATA COMPLETA');
+  expect(errors).toEqual([]);
+});
+
+test('results and pagella export shareable PNG cards', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await page.evaluate(() => { window.__cdd.open('runner'); window.__cdd.finish(1300); });
+  await expect(page.locator('#overlayPanel')).toContainText('1300');
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20_000 }),
+    page.locator('[data-action="share-result"]').click()
+  ]);
+  expect(download.suggestedFilename()).toBe('cena-della-ditta-26-runner.png');
+  const resultPng = readFileSync(await download.path());
+  expect(resultPng.length).toBeGreaterThan(10_000);
+  expect([...resultPng.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  await expect(page.locator('#toast')).toContainText('Immagine pronta');
+
+  await page.locator('[data-action="hub"]').click();
+  await expect(page.locator('#hub')).toBeVisible();
+  await page.evaluate(() => window.__cdd.unlockAll());
+  await page.locator('#pagellaBtn').click();
+  await expect(page.locator('#overlayPanel')).toContainText('PAGELLA DELLA CENA');
+  const [download2] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20_000 }),
+    page.locator('[data-action="share-pagella"]').click()
+  ]);
+  expect(download2.suggestedFilename()).toBe('cena-della-ditta-26-pagella.png');
+  const pagellaPng = readFileSync(await download2.path());
+  expect(pagellaPng.length).toBeGreaterThan(10_000);
+  expect([...pagellaPng.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  await page.locator('[data-action="close"]').click();
+  expect(errors).toEqual([]);
+});
+
 test('hub shows five games, the rule, info and language toggle', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
@@ -203,6 +271,8 @@ test('hub shows five games, the rule, info and language toggle', async ({ page }
   await expect(page.locator('#overlayPanel')).toContainText('19 DICEMBRE 2026');
   await expect(page.locator('#overlayPanel')).toContainText('Non saltare sui tavoli');
   await expect(page.locator('#overlayPanel')).toContainText('COMANDI');
+  await expect(page.locator('#overlayPanel')).toContainText('Via Michele Leoni 12');
+  await expect(page.locator('#overlayPanel')).toContainText('@cena_della_ditta');
   await page.locator('[data-action="close"]').click();
 
   await page.locator('#langBtn').click();
