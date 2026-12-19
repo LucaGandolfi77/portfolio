@@ -381,7 +381,8 @@ export class AudioEngine {
 
   townMotif(notes: readonly number[]): void {
     const scale = [261.63, 329.63, 392, 523.25, 440];
-    notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
+    // A note past the scale (the time mirror's [5,3,0]) used to throw on a non-finite frequency mid-warp.
+    notes.forEach((note, index) => { const f = scale[note]; if (f) this.tone(f, 0.42, 'triangle', 0.032, index * 0.24); });
   }
 
   setStation(station: RadioStation): void {
