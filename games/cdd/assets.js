@@ -9,7 +9,11 @@ export const MANIFEST = {
     throw: ROOT + 'bg/throw.webp',
     raffle: ROOT + 'bg/raffle.webp',
     runway: ROOT + 'bg/runway.webp',
-    dj: ROOT + 'bg/dj.webp'
+    dj: ROOT + 'bg/dj.webp',
+    bar: ROOT + 'bg/bar.webp',
+    gifts: ROOT + 'bg/gifts.webp',
+    photo: ROOT + 'bg/photo.webp',
+    kitchen: ROOT + 'bg/kitchen.webp'
   },
   chars: {
     classic_front: ROOT + 'chars/player_classic_front.webp',
@@ -32,13 +36,20 @@ export const MANIFEST = {
     bottle: ROOT + 'props/bottle.webp',
     panettone_box: ROOT + 'props/panettone_box.webp',
     speaker: ROOT + 'props/speaker.webp',
-    tree: ROOT + 'props/tree.webp'
+    tree: ROOT + 'props/tree.webp',
+    tray: ROOT + 'props/tray.webp',
+    camera: ROOT + 'props/camera.webp'
   },
   items: {
     panettone: ROOT + 'items/panettone.webp',
     ticket: ROOT + 'items/ticket.webp',
     tortelli: ROOT + 'items/tortelli.webp',
-    gift: ROOT + 'items/gift.webp'
+    gift: ROOT + 'items/gift.webp',
+    gift_green: ROOT + 'items/gift_green.webp',
+    gift_gold: ROOT + 'items/gift_gold.webp',
+    gift_blue: ROOT + 'items/gift_blue.webp',
+    gift_cream: ROOT + 'items/gift_cream.webp',
+    flute: ROOT + 'items/flute.webp'
   },
   powerups: {
     plate: ROOT + 'powerups/plate.webp',

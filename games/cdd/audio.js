@@ -1,7 +1,13 @@
-/* Cena della Ditta 2026 — WebAudio jukebox, beat clock and SFX */
+/* Cena della Ditta 2026 — WebAudio jukebox, beat clock and SFX.
+ * Two buses (music, sfx) under one master so the player can mix them. */
+
+import { Settings, HAPTIC_FOR_SFX } from './settings.js';
 
 let ctx = null;
 let master = null;
+let musicBus = null;
+let sfxBus = null;
+let routing = 'sfx';
 let enabled = true;
 let paused = false;
 let musicTimer = null;
@@ -20,10 +26,31 @@ function ensure() {
       master = ctx.createGain();
       master.gain.value = 0.55;
       master.connect(ctx.destination);
+      musicBus = ctx.createGain();
+      sfxBus = ctx.createGain();
+      musicBus.connect(master);
+      sfxBus.connect(master);
+      applyVolumes();
     } catch (e) { return null; }
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
+}
+
+function applyVolumes() {
+  if (!ctx || !musicBus || !sfxBus) return;
+  const t = ctx.currentTime;
+  // Perceptual curve: slider 0..1 -> gain 0..1 (squared).
+  const m = Settings.data.music;
+  const f = Settings.data.sfx;
+  musicBus.gain.setTargetAtTime(m * m, t, 0.03);
+  sfxBus.gain.setTargetAtTime(f * f, t, 0.03);
+}
+
+Settings.onChange(applyVolumes);
+
+function out() {
+  return (routing === 'music' ? musicBus : sfxBus) || master;
 }
 
 function tone(freq, dur, type = 'sine', gain = 0.06, slide = null, delay = 0) {
@@ -40,7 +67,7 @@ function tone(freq, dur, type = 'sine', gain = 0.06, slide = null, delay = 0) {
     amp.gain.exponentialRampToValueAtTime(gain, t + 0.01);
     amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(amp);
-    amp.connect(master);
+    amp.connect(out());
     osc.start(t);
     osc.stop(t + dur + 0.03);
   } catch (e) { /* noop */ }
@@ -63,7 +90,7 @@ function noise(dur = 0.08, gain = 0.03, cutoff = 6000) {
     src.buffer = buffer;
     src.connect(filter);
     filter.connect(amp);
-    amp.connect(master);
+    amp.connect(out());
     src.start();
   } catch (e) { /* noop */ }
 }
@@ -98,6 +125,7 @@ export const Audio = {
     return elapsed / beatIntervalMs;
   },
   sfx(name) {
+    if (HAPTIC_FOR_SFX[name] && !paused) Settings.vibrate(HAPTIC_FOR_SFX[name]);
     if (!enabled || paused) return;
     switch (name) {
       case 'click':
@@ -171,6 +199,20 @@ export const Audio = {
         noise(0.035, 0.05, 3200);
         tone(1200, 0.04, 'sine', 0.025, 780, 0.02);
         break;
+      case 'pour':
+        noise(0.05, 0.012, 3800);
+        break;
+      case 'clink':
+        tone(2093, 0.16, 'sine', 0.04, 2140);
+        tone(2637, 0.22, 'sine', 0.03, null, 0.02);
+        break;
+      case 'flip':
+        noise(0.03, 0.02, 3000);
+        tone(420, 0.05, 'triangle', 0.03, 620);
+        break;
+      case 'catch':
+        tone(392, 0.06, 'triangle', 0.045, 587.33);
+        break;
       case 'whoosh':
         noise(0.11, 0.028, 2200);
         tone(220, 0.09, 'sine', 0.02, 420);
@@ -194,6 +236,13 @@ export const Audio = {
 
     musicTimer = setInterval(() => {
       if (!enabled || paused) return;
+      routing = 'music';
+      try { this._tick(mode); } finally { routing = 'sfx'; }
+      step++;
+    }, stepMs);
+  },
+  _tick(mode) {
+    {
       if (mode === 'dj') {
         const s = step % 16;
         if (s % 4 === 0) {
@@ -228,8 +277,7 @@ export const Audio = {
         if (s % 2 === 0) tone(bass[(s >> 1) % bass.length], 0.28, 'triangle', 0.026);
         if (s % 4 === 0) noise(0.03, 0.008, 8000);
       }
-      step++;
-    }, stepMs);
+    }
   },
   stopMusic() {
     if (musicTimer) clearInterval(musicTimer);

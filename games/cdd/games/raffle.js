@@ -163,13 +163,13 @@ export function createRaffle(api) {
     if (state.draws <= 0) {
       state.over = true;
       Audio.sfx(state.tris ? 'jackpot' : 'win');
-      setTimeout(() => api.end({
+      api.finish({
         score: Math.floor(state.score),
         tris: state.tris,
         message: api.lang === 'en'
           ? `THREE OF A KIND: ${state.tris}/${DRAWS}`
           : `TRIS OTTENUTI: ${state.tris}/${DRAWS}`
-      }), 480);
+      }, 0.48);
       return;
     }
     startDraw();

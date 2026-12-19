@@ -9,7 +9,7 @@ globalThis.localStorage = {
   clear: () => { store.clear(); }
 };
 
-const { Save, GAMES, OUTFITS, todayKey } = await import('../state.js');
+const { Save, GAMES, OUTFITS, todayKey, CORE_IDS, DAILY_TARGET, normalise } = await import('../state.js');
 
 const DAY1 = new Date(2026, 11, 19, 20, 30);
 const DAY2 = new Date(2026, 11, 20, 21, 0);
@@ -34,7 +34,9 @@ test('todayKey formats local calendar dates', () => {
 
 test('fresh save starts empty with classic outfit', () => {
   fresh();
-  assert.equal(GAMES.length, 5);
+  assert.equal(GAMES.length, 9);
+  assert.equal(CORE_IDS.length, 5);
+  assert.equal(DAILY_TARGET, 5);
   assert.equal(Save.total(), 0);
   assert.equal(Save.basePlayedCount(), 0);
   assert.equal(Save.earnedMedalsCount(), 0);
@@ -113,7 +115,7 @@ test('dinnerRank reacts to violations, totals and gold medals', () => {
   assert.equal(Save.dinnerRank('en'), 'CHRONIC TABLE ACROBAT');
 
   fresh('it');
-  for (const game of GAMES) Save.record(game.id, 1500, {}, DAY1);
+  for (const id of CORE_IDS) Save.record(id, 1500, {}, DAY1);
   assert.equal(Save.total(), 7500);
   assert.equal(Save.dinnerRank('it'), "IMPIEGATO DELL'ANNO");
   assert.equal(Save.dinnerRank('en'), 'EMPLOYEE OF THE YEAR');
@@ -148,7 +150,7 @@ test('outfits are validated and persisted', () => {
   assert.equal(raw.outfit, 'elegant');
 });
 
-test('daily challenge completes with all five games and grows the streak', () => {
+test('daily challenge completes with five different games and grows the streak', () => {
   fresh('it');
   for (const id of ['runner', 'throw', 'raffle', 'outfit']) {
     const res = Save.record(id, 100, {}, DAY1);
@@ -181,8 +183,9 @@ test('daily challenge completes with all five games and grows the streak', () =>
   assert.equal(daily.done, false);
   assert.equal(daily.streak, 1);
   const day2 = playAll(DAY2, 300);
-  assert.equal(day2[day2.length - 1].dailyCompleted, true);
-  assert.equal(day2[day2.length - 1].streak, 2);
+  assert.equal(day2.filter((r) => r.dailyCompleted).length, 1);
+  assert.equal(day2[4].dailyCompleted, true);
+  assert.equal(day2[4].streak, 2);
   daily = Save.dailyProgress(DAY2);
   assert.equal(daily.done, true);
   assert.equal(daily.streak, 2);
@@ -193,8 +196,8 @@ test('daily challenge completes with all five games and grows the streak', () =>
   assert.equal(daily.played, 0);
   assert.equal(daily.streak, 2);
   const day4 = playAll(DAY4, 300);
-  assert.equal(day4[day4.length - 1].dailyCompleted, true);
-  assert.equal(day4[day4.length - 1].streak, 1);
+  assert.equal(day4[4].dailyCompleted, true);
+  assert.equal(day4[4].streak, 1);
   daily = Save.dailyProgress(DAY4);
   assert.equal(daily.streak, 1);
   assert.equal(daily.bestStreak, 2);
@@ -205,7 +208,7 @@ test('reset clears progress and the daily streak but keeps the language', () => 
   playAll(DAY1, 700);
   const raw = JSON.parse(store.get('cdd.save.v2'));
   assert.equal(raw.daily.date, '2026-12-19');
-  assert.equal(raw.daily.played.length, 5);
+  assert.equal(raw.daily.played.length, GAMES.length);
   assert.equal(raw.streak, 1);
   assert.equal(raw.scores.runner, 700);
 
@@ -216,4 +219,52 @@ test('reset clears progress and the daily streak but keeps the language', () => 
   assert.equal(Save.data.bestStreak, 0);
   assert.equal(Save.dailyProgress(DAY1).played, 0);
   assert.equal(Save.outfit().id, 'classic');
+});
+
+test('after-dinner games count toward the daily challenge and never gate the Pagella', () => {
+  fresh('it');
+  for (const id of ['toast', 'gifts', 'photo', 'tortelli']) {
+    assert.equal(Save.record(id, 100, {}, DAY1).dailyCompleted, false);
+  }
+  assert.equal(Save.dailyProgress(DAY1).played, 4);
+  assert.equal(Save.record('runner', 100, {}, DAY1).dailyCompleted, true);
+  assert.equal(Save.dailyProgress(DAY1).done, true);
+  assert.equal(Save.isDjUnlocked(), false);
+  assert.equal(Save.allPlayed(), false);
+  assert.equal(Save.playedCount(), 5);
+  /* Extra games add to the grand total but not to the dinner rank. */
+  Save.record('photo', 9000, {}, DAY1);
+  assert.equal(Save.coreTotal(), 100);
+  assert.equal(Save.dinnerRank('it'), 'OSPITE ONORARIO');
+});
+
+test('locks, first-play tutorials and old saves', () => {
+  fresh('it');
+  assert.equal(Save.isLocked('dj'), true);
+  assert.equal(Save.isLocked('toast'), false);
+  for (const id of ['runner', 'throw', 'raffle', 'outfit']) Save.record(id, 10, {}, DAY1);
+  assert.equal(Save.isLocked('dj'), false);
+
+  assert.equal(Save.seenHowto('gifts'), false);
+  Save.markHowto('gifts');
+  Save.markHowto('nope');
+  assert.equal(Save.seenHowto('gifts'), true);
+  assert.deepEqual(Object.keys(JSON.parse(store.get('cdd.save.v2')).howto), ['gifts']);
+  Save.resetHowto();
+  assert.equal(Save.seenHowto('gifts'), false);
+
+  /* A 2.2 save (five games only) loads with the new games at zero. */
+  const old = normalise({
+    lang: 'en', outfit: 'sweater',
+    scores: { runner: 900, throw: 0, raffle: 0, outfit: 0, dj: 0 },
+    medals: { runner: 1 }, plays: { runner: 3 },
+    daily: { date: '2026-12-18', played: ['runner', 'bogus'], done: false }
+  });
+  assert.equal(old.lang, 'en');
+  assert.equal(old.outfit, 'sweater');
+  assert.equal(old.scores.runner, 900);
+  assert.equal(old.scores.tortelli, 0);
+  assert.equal(old.plays.toast, 0);
+  assert.deepEqual(old.howto, {});
+  assert.deepEqual(old.daily.played, ['runner']);
 });

@@ -4,31 +4,17 @@ import { Assets } from './assets.js';
 import { Renderer } from './render.js';
 import { FX } from './effects.js';
 import { Audio } from './audio.js';
-import { Save, GAMES } from './state.js';
+import { Save, GAMES, gameById } from './state.js';
+import { Settings } from './settings.js';
 import { UI } from './ui.js';
 import { Stage3D } from './stage3d.js';
 import { ShareCard } from './share.js';
-import { createRunner } from './games/runner.js';
-import { createThrow } from './games/throw.js';
-import { createRaffle } from './games/raffle.js';
-import { createOutfit } from './games/outfit.js';
-import { createDj } from './games/dj.js';
+import { FACTORIES } from './games/index.js';
 
-const FACTORY = {
-  runner: createRunner,
-  throw: createThrow,
-  raffle: createRaffle,
-  outfit: createOutfit,
-  dj: createDj
-};
-
-const MUSIC_FOR_GAME = {
-  runner: 'runner',
-  throw: 'runner',
-  raffle: 'hub',
-  outfit: 'hub',
-  dj: 'dj'
-};
+function musicFor(id) {
+  const game = gameById(id);
+  return (game && game.music) || 'hub';
+}
 
 let active = null;
 let currentId = null;
@@ -42,6 +28,9 @@ let snow = [];
 let snowW = 0;
 let muted = false;
 let resetConfirm = false;
+/* Delayed game end that only counts down while the game is running, so a
+ * pause during the "game over" beat never lets the results skip ahead. */
+let pendingEnd = null;
 
 function readMuted() {
   try { return localStorage.getItem('cddMuted') === '1'; } catch (e) { return false; }
@@ -56,16 +45,33 @@ function apiFor(id) {
     hud(patch) { UI.setHud(patch); },
     setRunnerPlates(count) { UI.setRunnerPlates(count); },
     end(result) { endGame(id, result); },
+    finish(result, delay = 0.5) {
+      if (id !== currentId || gameOver || pendingEnd) return;
+      pendingEnd = { id, result, left: Math.max(0, Number(delay) || 0) };
+    },
+    haptic(pattern) { Settings.vibrate(pattern); },
     toast(text) { UI.toast(text); }
   };
 }
 
-function openGame(id) {
-  const game = GAMES.find((g) => g.id === id);
-  if (!game) return;
-  if (id === 'dj' && !Save.isDjUnlocked()) {
+function showHowto(id) {
+  pauseStage();
+  UI.showOverlay(UI.howtoHtml(id, false), { kind: 'howto' });
+  UI.announce(`${t('btn.howto')}: ${gameById(id).title[UI.lang]}`);
+}
+
+function openGame(id, opts = {}) {
+  const game = gameById(id);
+  if (!game || !FACTORIES[id]) return;
+  if (Save.isLocked(id)) {
     UI.toast(t('toast.locked'));
     Audio.sfx('fail');
+    return;
+  }
+  if (!opts.skipHowto && !Save.seenHowto(id)) {
+    Audio.unlock();
+    showHowto(id);
+    Audio.sfx('click');
     return;
   }
   Audio.unlock();
@@ -87,8 +93,9 @@ function openGame(id) {
   gameOver = false;
   lastResult = null;
   lastSummary = null;
+  pendingEnd = null;
   currentId = id;
-  active = FACTORY[id](apiFor(id));
+  active = FACTORIES[id](apiFor(id));
   active.start();
   UI.focusGame();
   UI.announce(`${t('live.playing')} ${game.title[UI.lang]}. ${game.desc[UI.lang]}`);
@@ -99,6 +106,7 @@ function stopGame() {
   if (active && active.destroy) active.destroy();
   active = null;
   currentId = null;
+  pendingEnd = null;
   FX.clear();
   UI.hideGameHud();
 }
@@ -106,6 +114,7 @@ function stopGame() {
 function endGame(id, result) {
   if (id !== currentId || gameOver) return;
   gameOver = true;
+  pendingEnd = null;
   const beforeLocked = !Save.isDjUnlocked();
   const cleanScore = Math.max(0, Math.floor(result.score || 0));
   const record = Save.record(id, cleanScore, {
@@ -114,8 +123,9 @@ function endGame(id, result) {
     tickets: result.tickets
   });
   const unlocked = beforeLocked && Save.isDjUnlocked() && id !== 'dj';
+  if (record.record) Settings.vibrate([25, 40, 25]);
   const nextMedal = Save.nextThreshold(id, cleanScore);
-  const gameTitle = GAMES.find((g) => g.id === id).title[UI.lang];
+  const gameTitle = gameById(id).title[UI.lang];
   lastResult = { id, result };
   const summary = {
     ...result,
@@ -171,8 +181,12 @@ function quitToHub() {
   Audio.sfx('click');
 }
 
+let autoPause = true;
+
 function pauseGame() {
   if (!active || paused || gameOver) return;
+  // Drop any held input (pour, tray direction) so nothing stays "pressed".
+  if (active.blur) active.blur();
   paused = true;
   Audio.suspend();
   UI.showOverlay(UI.pauseHtml(), { kind: 'pause' });
@@ -197,7 +211,7 @@ function toggleLanguage() {
   const next = UI.lang === 'it' ? 'en' : 'it';
   UI.applyLang(next);
   if (currentId && active) {
-    const game = GAMES.find((g) => g.id === currentId);
+    const game = gameById(currentId);
     if (game) {
       UI.setHud({
         label: t('hud.score'),
@@ -218,7 +232,7 @@ function toggleMute() {
   UI.setMuted(muted);
   if (!muted) {
     Audio.unlock();
-    Audio.startMusic(currentId ? (MUSIC_FOR_GAME[currentId] || 'hub') : 'hub');
+    Audio.startMusic(currentId ? musicFor(currentId) : 'hub');
     Audio.sfx('click');
   }
 }
@@ -241,6 +255,33 @@ function showPagella() {
   Audio.sfx('click');
 }
 
+function showSettings() {
+  resetConfirm = false;
+  pauseStage();
+  UI.showOverlay(UI.settingsHtml(), { kind: 'settings' });
+  Audio.sfx('click');
+}
+
+function onSettingInput(event) {
+  const input = event.target.closest('[data-setting]');
+  if (!input) return;
+  const key = input.getAttribute('data-setting');
+  let value;
+  if (input.type === 'checkbox') value = input.checked;
+  else if (input.type === 'range') value = Number(input.value) / 100;
+  else value = input.value;
+  Settings.set({ [key]: value });
+  const out = input.parentElement && input.parentElement.querySelector('output');
+  if (out) {
+    out.textContent = input.type === 'checkbox'
+      ? t(value ? 'settings.on' : 'settings.off')
+      : `${Math.round(value * 100)}%`;
+  }
+  if (input.type === 'range') input.setAttribute('aria-valuetext', `${Math.round(value * 100)}%`);
+  if (key === 'sfx' && event.type === 'change') Audio.sfx('coin');
+  if (key === 'vibrate' && value) Settings.vibrate(30);
+}
+
 function showOutfit() {
   pauseStage();
   UI.showOverlay(UI.outfitHtml(), { kind: 'outfit' });
@@ -254,14 +295,14 @@ function bindInstantButton(container, handler) {
     if (!btn) return;
     event.preventDefault();
     Audio.unlock();
-    handler(btn);
+    handler(btn, event);
   });
   container.addEventListener('click', (event) => {
     if (event.detail !== 0) return; // Already handled by pointerdown
     const btn = event.target.closest('button');
     if (!btn) return;
     Audio.unlock();
-    handler(btn);
+    handler(btn, event);
   });
 }
 
@@ -270,13 +311,32 @@ function bindUi() {
   document.getElementById('muteBtn').addEventListener('click', toggleMute);
   document.getElementById('outfitTool').addEventListener('click', showOutfit);
   document.getElementById('infoBtn').addEventListener('click', showInfo);
+  document.getElementById('settingsBtn').addEventListener('click', showSettings);
+  document.getElementById('overlay').addEventListener('input', onSettingInput);
+  document.getElementById('overlay').addEventListener('change', onSettingInput);
   document.getElementById('outfitBtn').addEventListener('click', showOutfit);
   document.getElementById('pagellaBtn').addEventListener('click', showPagella);
   document.getElementById('ghPause').addEventListener('click', pauseGame);
 
-  bindInstantButton(document.getElementById('actionBar'), () => {
-    if (active && !paused && !gameOver) active.action('stop');
+  /* Action bar: tap games get 'primary' on press; hold games also get
+   * 'release' when the finger lifts or slides off. */
+  const actionBar = document.getElementById('actionBar');
+  const release = () => {
+    const btn = document.getElementById('actionBtn');
+    if (btn) btn.classList.remove('is-held');
+    if (active && !paused && !gameOver) active.action('release');
+  };
+  bindInstantButton(actionBar, (btn, event) => {
+    if (!active || paused || gameOver) return;
+    active.action('primary');
+    if (actionBar.dataset.kind === 'hold') {
+      btn.classList.add('is-held');
+      if (event && event.detail === 0) setTimeout(release, 260);
+    }
   });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+    actionBar.addEventListener(type, () => { if (actionBar.dataset.kind === 'hold') release(); });
+  }
 
   document.getElementById('hub').addEventListener('click', (event) => {
     const card = event.target.closest('[data-game]');
@@ -309,7 +369,17 @@ function bindUi() {
     }
     if (!actionBtn) return;
     const action = actionBtn.getAttribute('data-action');
-    if (action === 'share-result') {
+    if (action === 'howto-play') {
+      const id = actionBtn.getAttribute('data-id');
+      Save.markHowto(id);
+      openGame(id, { skipHowto: true });
+      return;
+    } else if (action === 'howto-pause') {
+      if (currentId) UI.showOverlay(UI.howtoHtml(currentId, true), { kind: 'pause' });
+    } else if (action === 'howto-reset') {
+      Save.resetHowto();
+      UI.toast(t('settings.howtoDone'));
+    } else if (action === 'share-result') {
       handleShare('result');
     } else if (action === 'share-pagella') {
       handleShare('pagella');
@@ -393,11 +463,17 @@ function bindUi() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code)) {
       event.preventDefault();
     }
+    if (event.repeat) return;
     active.key && active.key(event.code);
   });
 
+  document.addEventListener('keyup', (event) => {
+    if (!active || paused || gameOver) return;
+    if (active.keyUp) active.keyUp(event.code);
+  });
+
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && active && !paused && !gameOver) {
+    if (autoPause && document.hidden && active && !paused && !gameOver) {
       pauseGame();
     }
   });
@@ -476,14 +552,26 @@ function draw(dt) {
   if (!active) FX.draw(ctx);
 }
 
+function tick(dt) {
+  if (!paused) {
+    if (active && !gameOver) active.update(dt);
+    if (pendingEnd) {
+      pendingEnd.left -= dt;
+      if (pendingEnd.left <= 0) {
+        const job = pendingEnd;
+        pendingEnd = null;
+        endGame(job.id, job.result);
+      }
+    }
+    FX.update(dt);
+  }
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!paused) {
-    if (active && !gameOver) active.update(dt);
-    FX.update(dt);
-  }
+  tick(dt);
   // 3D theatre runs only while the hub/overlays are on screen: in-game the
   // opaque 2D canvas covers it, so rendering it would just burn battery.
   if (!active) Stage3D.update(dt);
@@ -513,6 +601,8 @@ function warmStageCache() {
 }
 
 function boot() {
+  Settings.apply();
+  Settings.onChange(() => { Stage3D.reduced = Settings.reducedMotion(); });
   Renderer.init(document.getElementById('game'));
   UI.init();
   muted = readMuted();
@@ -544,7 +634,18 @@ function boot() {
       window.__cdd = {
         ready: true,
         stage: () => Stage3D.status,
-        open: openGame,
+        open: (id) => openGame(id, { skipHowto: true }),
+        openWithHowto: (id) => openGame(id),
+        settings: Settings,
+        /* Deterministic test hooks: advance the game loop by fixed steps. */
+        step(seconds = 1) {
+          const n = Math.max(1, Math.round(seconds * 60));
+          for (let i = 0; i < n; i++) tick(1 / 60);
+          draw(0);
+        },
+        state: () => (active && active._state) || null,
+        current: () => currentId,
+        autoPause(on) { autoPause = !!on; },
         hub: quitToHub,
         pause: pauseGame,
         resume: resumeGame,

@@ -118,14 +118,14 @@ export function createThrow(api) {
       : `COLPI ${state.hits}/${state.thrown} (${accuracy}%)`;
     Audio.sfx(state.hits ? 'win' : 'fail');
     if (state.hits >= 5) FX.confetti(Renderer.w / 2, Renderer.h * 0.4, 28);
-    setTimeout(() => api.end({
+    api.finish({
       score: Math.floor(state.score),
       hits: state.hits,
       thrown: state.thrown,
       accuracy,
       maxCombo: state.maxCombo,
       message: state.message
-    }), 520);
+    }, 0.52);
   }
 
   function start() {

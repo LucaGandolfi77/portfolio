@@ -4,16 +4,14 @@
  * the app falls back to the 2D curtain backdrop (html[data-cdd-stage="2d"]).
  */
 
+import { Settings } from './settings.js';
+
 const MODEL_URL = './assets/models/cdd-theatre.glb';
 const THREE_URL = '../_vendor/three.module.js';
 const GLTF_URL = '../_vendor/three-addons/GLTFLoader.js';
 
 function prefersReducedMotion() {
-  try {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  } catch (e) {
-    return false;
-  }
+  return Settings.reducedMotion();
 }
 
 /* Visible stage width (world units) by viewport aspect: portrait crops the

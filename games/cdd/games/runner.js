@@ -136,8 +136,7 @@ export function createRunner(api) {
       FX.shake(0.7);
       state.message = api.lang === 'en' ? 'AN OBSTACLE GOT YOU.' : 'UN OSTACOLO TI HA PRESO.';
     }
-    setTimeout(() => {
-      api.end({
+    api.finish({
         score,
         medalScore: score,
         panettone: state.panettone,
@@ -145,8 +144,7 @@ export function createRunner(api) {
         tableViolations: state.violations,
         survived,
         message: state.message
-      });
-    }, violation ? 900 : 680);
+      }, violation ? 0.9 : 0.68);
   }
 
   function throwPlate() {
