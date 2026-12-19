@@ -649,6 +649,21 @@ export class BorgoApp {
       this.world.shopLights.register(models.landmarksGroup);
       this.renderer.shadowMap.needsUpdate = true;
     });
+    // Development probe for the performance walk in PERFORMANCE.md (not in the production build).
+    if (import.meta.env.DEV) (window as unknown as { __borgo: unknown }).__borgo = {
+      go: (x: number, z: number, facing = 0) => {
+        const safe = resolveCircle({ x, z }, this.player.radius + 0.05, this.world.colliders);
+        this.player.teleport(safe.x, safe.z, facing);
+        this.cameraRig.snapTo(this.player.position);
+        this.currentZone = '';
+        this.updateZone(true);
+      },
+      render: () => ({ ...this.renderer.info.render, geometries: this.renderer.info.memory.geometries,
+        dpr: this.renderer.getPixelRatio(), quality: this.state.life.quality }),
+      state: () => this.state,
+      scene: () => this.scene,
+      camera: () => this.camera
+    };
     requestAnimationFrame(this.frame);
   }
 

@@ -1,6 +1,7 @@
 import { cafeLife } from './CafeLife';
 import { villageAnimal } from '../world/village';
 import { updateVisibility } from '../world/WorldStreaming';
+import { renderProfile } from './RenderProfiles';
 import type { CatWalk } from '../entities/Animal';
 import * as THREE from 'three';
 import { NPCS, TILES } from '../data/town';
@@ -141,6 +142,7 @@ export function streetLife(scene: THREE.Scene, world: World) {
     landmarks ??= scene.getObjectByName('BlenderLandmarks');
     const range = scene.fog instanceof THREE.Fog ? scene.fog.far : 760;
     updateVisibility(landmarks, world.cityMeshes, p, range, outdoors);
+    world.treeCells.update(p, renderProfile(world.renderQuality, false).detailRadius + 50, range, outdoors);
     if (!outdoors) return;
     cafes(p, time, c.hour, eco, state.settings.reducedMotion, c.snow);
     bouquet.visible = state.quests.flowers === 'done';
