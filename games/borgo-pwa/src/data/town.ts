@@ -826,6 +826,28 @@ export const DISCOVERIES: DiscoverySpec[] = [
     radius: 70
   },
   {
+    id: 'coduro',
+    name: { it: 'Coduro', en: 'Coduro' },
+    description: {
+      it: 'La frazione a est, lungo la Via Emilia verso Parma: le fermate dell’autobus «Coduro», le case di Via Kennedy e Via Giovanni XXIII e il fronte dei negozi di Via Galileo Ferraris.',
+      en: 'The eastern hamlet on the Via Emilia towards Parma: the «Coduro» bus stops, the houses of Via Kennedy and Via Giovanni XXIII and the shop front of Via Galileo Ferraris.'
+    },
+    x: 1752,
+    z: 724,
+    radius: 60
+  },
+  {
+    id: 'casella',
+    name: { it: 'Casella Vecchia', en: 'Casella Vecchia' },
+    description: {
+      it: 'In fondo a Via Coduro, tra i campi: le case coloniche di Casella Vecchia e, più a est, Casella Nuova.',
+      en: 'At the end of Via Coduro, among the fields: the farmhouses of Casella Vecchia and, further east, Casella Nuova.'
+    },
+    x: 2226,
+    z: 1900,
+    radius: 60
+  },
+  {
     id: 'museo-interno',
     name: { it: 'Sale del Museo Musini', en: 'Musini Museum Galleries' },
     description: {
@@ -1290,6 +1312,20 @@ export const ZONES: ZoneSpec[] = [
     x: -451,
     z: 947,
     r: 82
+  },
+  {
+    id: 'coduro',
+    name: { it: 'Coduro', en: 'Coduro' },
+    x: 1850,
+    z: 820,
+    r: 240
+  },
+  {
+    id: 'casella',
+    name: { it: 'Casella', en: 'Casella' },
+    x: 2260,
+    z: 1930,
+    r: 190
   }
 ];
 

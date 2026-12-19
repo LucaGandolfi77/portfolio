@@ -44,7 +44,10 @@ export const motifs: Record<string, string> = {
   'santa-maria': 'M16 27V10M16 19Q4 19 6 8Q12 8 16 19Q20 8 26 8Q28 19 16 19M16 10L13 6L16 3L19 6Z',
   'san-michele': 'M16 6V27M16 21Q5 20 4 7Q13 8 16 15Q19 8 28 7Q27 20 16 21M9 13L13 16M23 13L19 16',
   'parco-degasperi': 'M5 26L26 6Q29 25 10 22Q6 5 26 6M15 15V10M16 15H22',
-  parcobaleno: 'M4 22A12 12 0 0 1 28 22M8 22A8 8 0 0 1 24 22M12 22A4 4 0 0 1 20 22'
+  parcobaleno: 'M4 22A12 12 0 0 1 28 22M8 22A8 8 0 0 1 24 22M12 22A4 4 0 0 1 20 22',
+  // A milestone on the Via Emilia, and a farmhouse with its barn among the fields.
+  coduro: 'M10 27V11Q16 3 22 11V27ZM6 27H26M13 16H19M13 20H19',
+  casella: 'M4 27V15L11 9L18 15V27ZM18 27V19H28V27M3 27H29M9 27V21H13V27'
 };
 
 export function tileSites(world: CollisionWorld) {
