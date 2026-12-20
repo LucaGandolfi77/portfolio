@@ -179,10 +179,10 @@ test('undercroft: the mites chase, the UV burst scatters them, being caught retr
   await expect(page.locator('#hint')).toHaveText('The floodgate is shut. Cross the rust pit and climb the steps to the ladder.');
   // the valve is remembered after a reload
   await page.waitForTimeout(1200); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
-  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.boxes.some((b) => b.door === 'gate1'), null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.boxes.some((b) => b.door === 'gate1'), null, { timeout: 20000 * SLOW });
   // the pit: chase 2 starts at its trigger; the platform ends the chapter
   await place(page, 0, 0, -18, 0); await page.waitForFunction(() => window.__neonPaws.story.chase === 'chase2' && window.__neonPaws.swarm?.mites.length === 24);
-  await place(page, 0, 2.1, -32.4, 0); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'tower' && !window.__neonPaws.busy && window.__neonPaws.level.fans.length === 3, null, { timeout: 20000 });
+  await place(page, 0, 2.1, -32.4, 0); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'tower' && !window.__neonPaws.busy && window.__neonPaws.level.fans.length === 3, null, { timeout: 20000 * SLOW });
   expect(await page.evaluate(() => window.__neonPaws.swarm)).toBeNull(); expect(errors).toEqual([]);
 });
 
@@ -257,9 +257,14 @@ test('reduce motion: the finale is shorter and the whole story can be walked thr
   }
   await page.evaluate(() => { window.__neonPaws.settings.reduce = true; window.__neonPaws.story.flags.breaker = true; window.__neonPaws.story.flags.roof = true; });
   await place(page, -6.5, 16, 2.2, 0); await waitHit(page, 'hatch'); await press(page, 'KeyE');
-  await page.waitForFunction(() => window.__neonPaws.fin, null, { timeout: 8000 });
-  const t0 = Date.now(); await expect(page.locator('#credits')).toBeVisible({ timeout: 25000 });   // not skipped: plays through at 0.6x (about 16 s instead of 26 s)
-  expect(Date.now() - t0).toBeLessThan(21000);
+  await page.waitForFunction(() => window.__neonPaws.fin, null, { timeout: 8000 * SLOW });
+  await page.evaluate(() => { window.__npFinCut = window.__neonPaws.fin.cut; });
+  await expect(page.locator('#credits')).toBeVisible({ timeout: 25000 * SLOW });
+  // not skipped, and played at 0.6x: the credits come about 15 s into the cutscene instead of
+  // about 25 s. Measured on the cutscene clock, not the wall clock, which runs several times
+  // slower on a CI runner.
+  const cut = await page.evaluate(() => ({ t: window.__npFinCut.t, skipped: window.__npFinCut.skipped }));
+  expect(cut.skipped).toBe(false); expect(cut.t).toBeGreaterThan(12); expect(cut.t).toBeLessThan(17);
 });
 
 test('every new game opens My cat first, and the cat can also be changed from the pause menu', async ({ page }) => {
@@ -438,9 +443,9 @@ test('animal friends: sparrows and frogs in the garden, a grey kitten that joins
   expect(n.birds).toBeGreaterThan(0); expect(n.frogs).toBe(3); expect(n.kitten).toBe(true);
   const k = await page.evaluate(() => { const c = window.__neonPaws.cr.kitten; return { x: c.x, y: c.y, z: c.z }; });
   await place(page, k.x + 1.2, k.y, k.z, Math.PI / 2); await page.keyboard.down('KeyR');
-  await page.waitForFunction(() => window.__neonPaws.story.flags.kitten === true, null, { timeout: 15000 }); await page.keyboard.up('KeyR');
-  await place(page, k.x + 5, k.y, k.z, 0); await page.waitForTimeout(2500);
-  expect(await page.evaluate(() => { const n = window.__neonPaws; return Math.hypot(n.cr.kitten.x - n.cat.x, n.cr.kitten.z - n.cat.z); })).toBeLessThan(4);
+  await page.waitForFunction(() => window.__neonPaws.story.flags.kitten === true, null, { timeout: 15000 * SLOW }); await page.keyboard.up('KeyR');
+  await place(page, k.x + 5, k.y, k.z, 0);
+  await expect.poll(() => page.evaluate(() => { const n = window.__neonPaws; return Math.hypot(n.cr.kitten.x - n.cat.x, n.cr.kitten.z - n.cat.z); }), { timeout: 2500 * SLOW }).toBeLessThan(4);
 });
 
 /* ---- v1.7: the nook hub (no gameplay needed: the pages are seeded through local storage) ---- */
