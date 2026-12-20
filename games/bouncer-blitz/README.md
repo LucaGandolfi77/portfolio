@@ -1,13 +1,13 @@
 # Bouncer Blitz
 
 <!-- versioning:start -->
-**Versione:** `6.0.0`<br>
+**Versione:** `7.0.0`<br>
 **Stato:** Stable<br>
-**Ultimo aggiornamento:** 2026-12-17
+**Ultimo aggiornamento:** 2026-12-20
 
 ## Versione corrente
 
-`6.0.0`
+`7.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
