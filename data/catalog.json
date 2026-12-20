@@ -42,6 +42,24 @@
   },
   "items": [
     {
+      "id": "l-inventario-della-luna",
+      "type": "film",
+      "title": "L'INVENTARIO DELLA LUNA",
+      "version": "1.3.0",
+      "status": "final-cut",
+      "statusLabel": "Final cut",
+      "updated": "2026-12-15",
+      "url": "projects/l-inventario-della-luna/",
+      "dir": "projects/l-inventario-della-luna",
+      "source": "projects/l-inventario-della-luna/package.json",
+      "readme": "projects/l-inventario-della-luna/README.md",
+      "changelog": "projects/l-inventario-della-luna/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/l-inventario-della-luna/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null,
+      "metadata": "projects/l-inventario-della-luna/metadata.json"
+    },
+    {
       "id": "la-corona-e-la-testa",
       "type": "film",
       "title": "La Corona e la Testa",
