@@ -98,6 +98,58 @@ export class SoundEngine {
     click.stop(now + 0.03);
   }
 
+  /** Per-gun voice: rifle and smg reuse the AK crack, the rest get their own synth. */
+  playGunShot(kind = 'rifle', overdrive = false, piercing = false) {
+    if (kind === 'rifle') return this.playAKShot(overdrive, piercing);
+    if (!this._canPlay()) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const minGap = kind === 'flame' ? 0.09 : (kind === 'smg' ? 0.045 : 0.03);
+    if (now - this.lastShotAt < minGap) return;
+    this.lastShotAt = now;
+    const noiseBurst = (freq, q, vol, dur, type = 'bandpass') => {
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.setValueAtTime(freq, now);
+      f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      n.connect(f).connect(g).connect(ctx.destination);
+      n.start(now, Math.random() * 0.3, dur + 0.02);
+    };
+    const thump = (f0, f1, vol, dur, type = 'triangle') => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, now);
+      o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    };
+    if (kind === 'smg') {
+      thump(240 + Math.random() * 30, 70, 0.14, 0.05);
+      noiseBurst(2600, 1.1, 0.16, 0.05);
+    } else if (kind === 'shotgun') {
+      thump(120, 32, 0.34, 0.2);
+      noiseBurst(900, 0.6, 0.4, 0.22, 'lowpass');
+      noiseBurst(2400, 0.8, 0.18, 0.08);
+    } else if (kind === 'cannon') {
+      thump(95, 28, 0.38, 0.28, 'sawtooth');
+      noiseBurst(1300, 0.7, 0.32, 0.16);
+    } else if (kind === 'launcher') {
+      thump(180, 60, 0.26, 0.14, 'sine');
+      noiseBurst(500, 0.8, 0.2, 0.12, 'lowpass');
+    } else if (kind === 'flame') {
+      noiseBurst(700 + Math.random() * 300, 0.5, 0.12, 0.12, 'lowpass');
+    }
+  }
+
   playReloadStart() {
     if (!this._canPlay()) return;
     const now = this.ctx.currentTime;

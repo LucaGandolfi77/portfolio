@@ -70,6 +70,98 @@ function cloneRigInstance(template, cloneMaterials = false) {
   return { root, parts, mats };
 }
 
+/** Colour-wash a cloned enemy rig (its materials are already per-instance clones). */
+function tintRig(rig, hex) {
+  const tint = new THREE.Color(hex);
+  for (const entry of rig.mats) {
+    const m = entry.mat;
+    if (m.color) m.color.lerp(tint, 0.45);
+    if (m.emissive) {
+      m.emissive.copy(tint).multiplyScalar(0.18);
+      entry.origEmissive = m.emissive.clone();
+      entry.origIntensity = 1;
+      m.emissiveIntensity = 1;
+    }
+  }
+  if (!rig.mats.length) {
+    rig.root.traverse((o) => {
+      if (o.isMesh && o.material && o.material.color) {
+        o.material = o.material.clone();
+        o.material.color.lerp(tint, 0.45);
+      }
+    });
+  }
+}
+
+const GEAR_MATS = {};
+function gearMat(key, opts) {
+  if (!GEAR_MATS[key]) GEAR_MATS[key] = new THREE.MeshStandardMaterial(opts);
+  return GEAR_MATS[key];
+}
+
+/** Small procedural props that make each new crew readable in 3D: riot shield, fuse, medic cross, bottle. */
+function attachGear(rig, e) {
+  const b = e.cfg.behavior;
+  const gear = {};
+  if (b === 'shield') {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 1.25, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4, roughness: 0.35, transparent: true, opacity: 0.85 })
+    );
+    m.position.set(0, 1.1, 0.55);
+    rig.root.add(m);
+    gear.shield = m;
+  } else if (b === 'bomber') {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    m.position.set(0, 2.35, 0);
+    rig.root.add(m);
+    gear.fuse = m;
+  } else if (b === 'healer') {
+    const g = new THREE.Group();
+    const mat = gearMat('cross', { color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.8 });
+    const a = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 0.13), mat);
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), mat);
+    g.add(a, c);
+    g.position.set(0, 2.55, 0);
+    rig.root.add(g);
+    gear.cross = g;
+  } else if (b === 'ranged') {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.32, 8), gearMat('bottle', { color: 0x16a34a, roughness: 0.15 }));
+    m.position.set(0.42, 1.25, 0.2);
+    rig.root.add(m);
+    gear.bottle = m;
+  }
+  rig.gear = gear;
+}
+
+/** Fallback 3D pickups for items without a Blender model: ammo can, gun case, glowing power-up gem. */
+function buildProceduralPickupMesh(pk) {
+  const g = new THREE.Group();
+  if (pk.type === 'ammo') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.34), gearMat('ammoBox', { color: 0x4d5a26, roughness: 0.7 }));
+    g.add(box);
+    const brass = gearMat('brass', { color: 0xfacc15, metalness: 0.85, roughness: 0.25, emissive: 0x854d0e, emissiveIntensity: 0.4 });
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), brass);
+      r.position.set(-0.2 + i * 0.13, 0.28, 0);
+      g.add(r);
+    }
+  } else if (pk.type === 'weapon') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.42), gearMat('gunCase', { color: 0x334155, metalness: 0.5, roughness: 0.4 }));
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.44), gearMat('gunStripe', { color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.8 }));
+    stripe.position.y = 0.16;
+    g.add(box, stripe);
+  } else {
+    const col = new THREE.Color(pk.cfg.color);
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.32, 0),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 })
+    );
+    g.add(gem);
+  }
+  return g;
+}
+
 function setFlash(mats, active) {
   for (let i = 0; i < mats.length; i++) {
     const entry = mats[i];
@@ -303,6 +395,8 @@ export class Renderer3D {
 
     // 1. Tiled urban asphalt floor using the shared procedural tile
     const tex = new THREE.CanvasTexture(this.world.groundPatternCanvas);
+    this.floorTexture = tex;
+    this.floorVersion = this.world.groundVersion;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(WORLD.WIDTH / 512, WORLD.HEIGHT / 512);
@@ -580,7 +674,26 @@ export class Renderer3D {
     const bMatGold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
     const bMatCyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
     const bMatOrange = new THREE.MeshBasicMaterial({ color: 0xff8c1a });
-    this._bulletMats = { gold: bMatGold, cyan: bMatCyan, orange: bMatOrange };
+    this._bulletMats = {
+      gold: bMatGold,
+      cyan: bMatCyan,
+      orange: bMatOrange,
+      white: new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }),
+      flame: new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.75, depthWrite: false }),
+      grenade: new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.6 }),
+    };
+    this._roundGeo = new THREE.SphereGeometry(0.16, 10, 8);
+    // Thrown bottles from the Bottle Throwers
+    this.enemyShotMeshes = [];
+    const bottleGeo = new THREE.CylinderGeometry(0.07, 0.1, 0.36, 8);
+    bottleGeo.rotateX(Math.PI * 0.5);
+    const bottleMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.15, metalness: 0.1, emissive: 0x052e16, emissiveIntensity: 0.6 });
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(bottleGeo, bottleMat);
+      m.visible = false;
+      this.scene.add(m);
+      this.enemyShotMeshes.push(m);
+    }
     for (let i = 0; i < 120; i++) {
       const m = new THREE.Mesh(bGeo, bMatGold);
       m.visible = false;
@@ -668,9 +781,11 @@ export class Renderer3D {
     const bob = moving ? Math.abs(Math.cos(phase)) * 0.075 : Math.sin(time * 2.5) * 0.015;
 
     // Toggle active 3D Blender weapon mesh (Bat -> Katana -> AK-47)
-    if (parts.Weapon_Bat) parts.Weapon_Bat.visible = (p.weaponId === 'bat');
-    if (parts.Weapon_Katana) parts.Weapon_Katana.visible = (p.weaponId === 'katana');
-    if (parts.Weapon_AK47) parts.Weapon_AK47.visible = (p.weaponId === 'ak47');
+    // Every gun uses the rifle mesh; melee weapons map onto the bat / katana meshes.
+    const mesh = p.weapon ? p.weapon.mesh : 'bat';
+    if (parts.Weapon_Bat) parts.Weapon_Bat.visible = (mesh === 'bat');
+    if (parts.Weapon_Katana) parts.Weapon_Katana.visible = (mesh === 'katana');
+    if (parts.Weapon_AK47) parts.Weapon_AK47.visible = (mesh === 'rifle');
 
     if (parts.Pelvis) parts.Pelvis.position.y = 0.76 + bob;
     if (parts.LegL) parts.LegL.rotation.x = stride * 0.70;
@@ -707,7 +822,7 @@ export class Renderer3D {
 
       if (parts.GunMount) {
         if (p.reloading) {
-          const prog = 1 - Math.max(0, p.reloadTimer / PLAYER_CFG.RELOAD_TIME);
+          const prog = 1 - Math.max(0, p.reloadTimer / Math.max(0.01, p.reloadDuration));
           const tilt = Math.sin(prog * Math.PI);
           parts.GunMount.rotation.set(0.25 * tilt, 0.32 * tilt, -0.55 * tilt);
           parts.GunMount.position.set(-0.10, 0.36, 0.20);
@@ -789,8 +904,10 @@ export class Renderer3D {
         if (!tpl) continue;
         const rig = cloneRigInstance(tpl, true);
         // Models are already sculpted taller & broader in Blender; amplify slightly for towering presence over Vitto
-        const s = e.cfg.isBoss ? 1.18 : (e.type === 'titan' ? 1.14 : 1.10);
+        const s = (e.cfg.isBoss ? 1.18 : (e.type === 'titan' ? 1.14 : 1.10)) * e.drawScale * (e.cfg.tint && !e.elite ? 0.94 : 1);
         rig.root.scale.setScalar(s);
+        if (e.cfg.tint) tintRig(rig, e.cfg.tint);
+        attachGear(rig, e);
         if (this.quality && this.quality.shadows3d) {
           rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
         }
@@ -804,13 +921,13 @@ export class Renderer3D {
         shadow.position.y = 0.042;
         this.scene.add(shadow);
 
-        // Boss Snorlax teal aura OR Titan purple-gold aura
+        // Aura rings: boss teal, titan purple, elite gold, tinted crews in their colour
         let aura = null;
-        if (e.cfg.isBoss || e.type === 'titan') {
+        if (e.cfg.isBoss || e.type === 'titan' || e.elite || e.cfg.tint) {
           aura = new THREE.Mesh(
             new THREE.RingGeometry(e.radius * SCALE * 1.18, e.radius * SCALE * 1.38, 32),
             new THREE.MeshBasicMaterial({
-              color: e.cfg.isBoss ? 0x2dd4bf : 0xc084fc,
+              color: e.elite ? 0xfacc15 : (e.cfg.isBoss ? 0x2dd4bf : (e.type === 'titan' ? 0xc084fc : new THREE.Color(e.cfg.tint))),
               transparent: true,
               opacity: 0.72,
               side: THREE.DoubleSide,
@@ -837,6 +954,16 @@ export class Renderer3D {
         rec.aura.position.set(ex, 0.05, ez);
         const pulse = 1 + Math.sin(time * 6) * 0.06;
         rec.aura.scale.setScalar(pulse);
+      }
+
+      if (rec.rig.gear) {
+        const g = rec.rig.gear;
+        if (g.fuse) {
+          const armed = e.fuseTimer > 0;
+          g.fuse.scale.setScalar(armed ? 1.4 + Math.random() * 0.8 : 1);
+        }
+        if (g.shield) g.shield.material.color.setHex(e.blockFlash > 0 ? 0xffffff : 0x94a3b8);
+        if (g.cross) g.cross.rotation.y = time * 2.4;
       }
 
       // Hit-flash white emissive pulse
@@ -930,7 +1057,8 @@ export class Renderer3D {
       if (!rec) {
         const tpl = this.templates[b.sheet];
         if (!tpl) continue;
-        const rig = cloneRigInstance(tpl, false);
+        const rig = cloneRigInstance(tpl, Boolean(b.tint));
+        if (b.tint) tintRig(rig, b.tint);
         const s = b.sheet === 'bouncer_boss' ? 1.22 : 1.02;
         rig.root.scale.setScalar(s);
         if (this.quality && this.quality.shadows3d) {
@@ -964,9 +1092,8 @@ export class Renderer3D {
       if (!rec) {
         const key = `pickup_${pk.type}`;
         const tpl = this.templates[key];
-        if (!tpl) continue;
-        const mesh = tpl.clone(true);
-        mesh.scale.setScalar(1.3);
+        const mesh = tpl ? tpl.clone(true) : buildProceduralPickupMesh(pk);
+        mesh.scale.setScalar(tpl ? 1.3 : 1);
         this.scene.add(mesh);
 
         const glow = new THREE.Mesh(
@@ -1017,12 +1144,34 @@ export class Renderer3D {
       m.visible = true;
       m.position.set(wx(b.x), 1.08, wz(b.y));
       m.rotation.y = angleToYaw3D(b.angle);
-      m.material = b.pierce > 0
-        ? this._bulletMats.cyan
-        : (b.overdrive ? this._bulletMats.orange : this._bulletMats.gold);
-      m.scale.set(b.pierce > 0 ? 1.4 : 1.0, b.pierce > 0 ? 1.4 : 1.0, b.pierce > 0 ? 1.45 : 1.0);
+      if (b.tracer === 'flame' || b.tracer === 'grenade') {
+        if (m.geometry !== this._roundGeo) { m.userData.boxGeo = m.geometry; m.geometry = this._roundGeo; }
+        m.material = this._bulletMats[b.tracer];
+        const age = b.tracer === 'flame' ? 1 - Math.max(0, b.life / 0.3) : 0;
+        m.scale.setScalar(b.tracer === 'flame' ? 1 + age * 2.2 : 0.9);
+        if (b.tracer === 'flame') m.position.y = 0.95 + age * 0.4;
+      } else {
+        if (m.userData.boxGeo) { m.geometry = m.userData.boxGeo; m.userData.boxGeo = null; }
+        m.material = this._bulletMats[b.tracer] || (b.pierce > 0
+          ? this._bulletMats.cyan
+          : (b.overdrive ? this._bulletMats.orange : this._bulletMats.gold));
+        const big = b.tracer === 'cyan';
+        m.scale.set(big ? 1.4 : 1.0, big ? 1.4 : 1.0, big ? 1.45 : 1.0);
+      }
     }
     for (; bi < this.bulletMeshes.length; bi++) this.bulletMeshes[bi].visible = false;
+
+    let ei = 0;
+    if (state.enemyShots) {
+      for (const b of state.enemyShots.items) {
+        if (!b.active || ei >= this.enemyShotMeshes.length) continue;
+        const m = this.enemyShotMeshes[ei++];
+        m.visible = true;
+        m.position.set(wx(b.x), 1.25, wz(b.y));
+        m.rotation.set(b.spin, angleToYaw3D(b.angle), 0);
+      }
+    }
+    for (; ei < this.enemyShotMeshes.length; ei++) this.enemyShotMeshes[ei].visible = false;
 
     // 2. Ejected brass shell casings
     let si = 0;
@@ -1254,6 +1403,7 @@ export class Renderer3D {
 
       // 4. Radar / Off-screen threat arrows (especially when bouncers flank from behind in 3D!)
       this._drawThreatArrows(ctx, state);
+      if (state.ammoTarget) this._drawAmmoCompass(ctx, state);
 
       // 5. Damage vignette
       if (state.player.hitFlashTimer > 0) {
@@ -1276,7 +1426,7 @@ export class Renderer3D {
   _drawCrosshair(ctx, p) {
     const cx = this.width * 0.5;
     const cy = this.height * 0.48;
-    const gap = 8 + (p.spread - PLAYER_CFG.BASE_SPREAD) * 110;
+    const gap = 8 + (p.spread - ((p.weapon && p.weapon.baseSpread) || 0.045)) * 110;
     const color = p.reloading ? '#38bdf8' : (p.buffs.piercing > 0 ? '#22d3ee' : (p.buffs.overdrive > 0 ? '#ff9f1c' : '#ffffff'));
 
     ctx.save();
@@ -1295,7 +1445,7 @@ export class Renderer3D {
 
     // Reload progress ring around crosshair
     if (p.reloading) {
-      const prog = 1 - Math.max(0, p.reloadTimer / PLAYER_CFG.RELOAD_TIME);
+      const prog = 1 - Math.max(0, p.reloadTimer / Math.max(0.01, p.reloadDuration));
       ctx.beginPath();
       ctx.arc(cx, cy, 22, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
       ctx.strokeStyle = '#38bdf8';
@@ -1312,6 +1462,47 @@ export class Renderer3D {
     ctx.moveTo(cx, cy - gap - len); ctx.lineTo(cx, cy - gap);
     ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
     ctx.stroke();
+  }
+
+  /** Arrow around the crosshair pointing at the nearest ammo box or gun case. */
+  _drawAmmoCompass(ctx, state) {
+    const p = state.player;
+    const pk = state.ammoTarget;
+    const dx = pk.x - p.x;
+    const dy = pk.y - p.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist < 140) return;
+    const fx = Math.cos(p.aimAngle);
+    const fz = Math.sin(p.aimAngle);
+    const fwdDot = (dx * fx + dy * fz) / dist;
+    const rightDot = (dx * -fz + dy * fx) / dist;
+    const screenAng = Math.atan2(-fwdDot, rightDot);
+    const ringR = Math.min(this.width, this.height) * 0.34;
+    const cx = this.width * 0.5 + Math.cos(screenAng) * ringR;
+    const cy = this.height * 0.48 + Math.sin(screenAng) * ringR;
+    const col = pk.type === 'weapon' ? '#38bdf8' : '#facc15';
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(10, 14, 24, 0.75)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.font = '900 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${Math.round(dist / 40)}m`, 0, 0);
+    ctx.rotate(screenAng);
+    ctx.beginPath();
+    ctx.moveTo(27, 0);
+    ctx.lineTo(19, -6);
+    ctx.lineTo(19, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   _drawThreatArrows(ctx, state) {
@@ -1384,6 +1575,10 @@ export class Renderer3D {
 
   draw(state, camera2d, input, time, dt) {
     if (!this.loaded) return;
+    if (this.floorTexture && this.floorVersion !== this.world.groundVersion) {
+      this.floorTexture.needsUpdate = true;
+      this.floorVersion = this.world.groundVersion;
+    }
     this._syncObstacles();
     this._animatePlayerRig(state.player, time);
     this._syncEnemies(state.enemies, time);

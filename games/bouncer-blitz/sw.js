@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   './css/style.css',
   './js/main.js',
   './js/config.js',
+  './js/balance.js',
   './js/quality.js',
   './js/assets.js',
   './js/audio.js',
