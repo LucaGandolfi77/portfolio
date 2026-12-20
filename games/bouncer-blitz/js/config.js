@@ -265,9 +265,9 @@ export const ENEMY_TYPES = {
     lungeSpeed: 540,
     lungeCooldown: 3.8,
     shockwaveRadius: 122,
-    shockwaveColor: '#c084fc',
+    shockwaveColor: '#ea7c3c',
     minWave: 2,
-    accent: '#c084fc',
+    accent: '#ea7c3c',
   },
   boss: {
     id: 'boss',
@@ -289,10 +289,10 @@ export const ENEMY_TYPES = {
     lungeSpeed: 690,
     lungeCooldown: 3.5,
     shockwaveRadius: 178,
-    shockwaveColor: '#2dd4bf',
+    shockwaveColor: '#dc2626',
     isBoss: true,
     minWave: 5,
-    accent: '#2dd4bf',
+    accent: '#dc2626',
   },
   // --- New Lucone crews: they reuse a Blender outfit with a colour tint, but each has its own behaviour ---
   sprinter: {

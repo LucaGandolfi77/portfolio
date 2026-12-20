@@ -10,8 +10,8 @@ across all 10 Blender outfits:
   6. chef      — Starred Chef Lucone (double-breasted coat, neckerchief, bistro apron, ladle, fluted toque!)
   7. biker     — Leather Biker Lucone (studded moto jacket, diagonal chrome zip, chain, buckled belt)
   8. samurai   — Shogun Samurai Lucone (curved O-Yoroi armor, tiered sode, Kabuto with curved crescent horns!)
-  9. titan     — Armored Titan Lucone (Thanos-inspired purple skin, imperial armor & 6-gem Golden Gauntlet!)
- 10. boss      — FINAL BOSS: Colossal Lucone in Snorlax Plush Costume (continuous plush pear body, hood & Lucone's face/glasses!)
+  9. titan     — Iron Lucone (gunmetal plate armour with copper trim, riveted iron work glove, welder-amber lenses)
+ 10. boss      — FINAL BOSS: Lucone Colossus, the giant doorman (burgundy greatcoat, brass buttons, knitted scarf, peaked cap)
 """
 import math
 import os
@@ -40,9 +40,9 @@ def add_lucone_eyeglasses(parent, head_radius, scale_body, tint="clear", frame_c
     if tint == "clear":
         lens_mat = make_mat("LuconeLensClear", (0.76, 0.86, 0.95), roughness=0.05, metallic=0.16,
                             specular=0.95, emission=(0.16, 0.28, 0.40), emission_strength=0.18, coat=1.0)
-    elif tint == "titan":
-        lens_mat = make_mat("LuconeLensTitan", (0.34, 0.08, 0.48), roughness=0.05, metallic=0.65,
-                            specular=1.0, emission=(0.72, 0.24, 0.96), emission_strength=0.72, coat=1.0)
+    elif tint == "amber":
+        lens_mat = make_mat("LuconeLensAmber", (0.42, 0.22, 0.04), roughness=0.05, metallic=0.55,
+                            specular=1.0, emission=(1.0, 0.52, 0.10), emission_strength=0.60, coat=1.0)
     elif tint == "gold":
         lens_mat = make_mat("LuconeLensGold", (0.08, 0.14, 0.22), roughness=0.05, metallic=0.65,
                             specular=1.0, emission=(0.18, 0.56, 0.72), emission_strength=0.55, coat=1.0)
@@ -154,98 +154,117 @@ def build_lucone_head(parent, scale_body, skin_mat, hair_mat, glasses_tint="clea
     return hr
 
 
-def build_snorlax_boss():
+def build_colossus_boss():
     """
-    FINAL BOSS: Colossal Lucone in a seamless plush Snorlax costume!
-    Continuous pear-shaped plush body loft, smooth inlaid cream belly, continuous curved clawed arms & legs,
-    sculpted plush hood with pointed ears framing Lucone's seamless smiling face + gold-rimmed glasses!
+    FINAL BOSS: Lucone Colossus, the giant doorman of the last club.
+    Long burgundy greatcoat with a double row of brass buttons, gold epaulettes and a black belt,
+    a thick mustard knitted scarf, big leather gloves, heavy boots and a peaked doorman cap
+    over Lucone's own face and dark-framed glasses.
     """
     root = make_empty("Bouncer_boss", (0, 0, 0))
     sb = 1.62
     pelvis = make_empty("Pelvis", (0, 0, 0.72 * sb), parent=root)
     torso = make_empty("Torso", (0, 0, 0.04), parent=pelvis)
 
-    teal_fur = make_mat("SnorlaxTeal", (0.11, 0.29, 0.34), kind='fur')
-    teal_dark = make_mat("SnorlaxTealDark", (0.07, 0.19, 0.24), kind='fur')
-    cream_fur = make_mat("SnorlaxCream", (0.88, 0.83, 0.69), kind='fur')
-    claw_mat = make_mat("SnorlaxClaw", (0.90, 0.88, 0.82), kind='leather')
-    pad_mat = make_mat("SnorlaxPad", (0.58, 0.44, 0.30), kind='fabric')
+    coat = make_mat("ColossusCoat", (0.36, 0.06, 0.10), kind='fabric')
+    coat_dark = make_mat("ColossusCoatDark", (0.22, 0.04, 0.07), kind='fabric')
+    trousers = make_mat("ColossusTrousers", (0.08, 0.09, 0.14), kind='fabric')
+    brass = make_mat("ColossusBrass", (0.86, 0.64, 0.22), kind='gold')
+    leather = make_mat("ColossusLeather", (0.07, 0.07, 0.08), kind='leather')
+    sole = make_mat("ColossusSole", (0.15, 0.15, 0.17), kind='fabric')
+    scarf = make_mat("ColossusScarf", (0.86, 0.62, 0.16), kind='fabric')
+    scarf_stripe = make_mat("ColossusScarfStripe", (0.16, 0.20, 0.30), kind='fabric')
     skin_mat = make_mat("LuconeSkinBoss", (0.82, 0.62, 0.50), kind='skin')
     hair_mat = make_mat("LuconeHairBoss", (0.14, 0.09, 0.07), kind='fur')
 
-    # Heavy continuous Snorlax legs & clawed cream paws
-    leg_l = make_empty("LegL", (0.34 * sb, 0, -0.06), parent=pelvis)
-    leg_r = make_empty("LegR", (-0.34 * sb, 0, -0.06), parent=pelvis)
+    # Heavy trouser legs and big laced boots
+    leg_l = make_empty("LegL", (0.27 * sb, 0, -0.06), parent=pelvis)
+    leg_r = make_empty("LegR", (-0.27 * sb, 0, -0.06), parent=pelvis)
     for leg, tag in ((leg_l, "L"), (leg_r, "R")):
-        add_tube_path(f"SnLeg_{tag}", [
-            (0, 0, 0.06 * sb, 0.25 * sb, 0.25 * sb),
-            (0, -0.01 * sb, -0.18 * sb, 0.22 * sb, 0.22 * sb),
-            (0, -0.02 * sb, -0.38 * sb, 0.19 * sb, 0.19 * sb),
-        ], segs=20, substeps=2, mat=teal_fur, parent=leg)
-        add_loft(f"SnFoot_{tag}", [
-            (0, -0.08 * sb, -0.54 * sb, 0.21 * sb, 0.28 * sb, 0.02 * sb, 0.22),
-            (0, -0.07 * sb, -0.45 * sb, 0.23 * sb, 0.29 * sb, 0.02 * sb, 0.20),
-            (0, -0.04 * sb, -0.35 * sb, 0.18 * sb, 0.22 * sb, 0.0, 0.14),
-        ], segs=20, substeps=2, mat=cream_fur, parent=leg)
-        add_sphere(f"FootPad_{tag}", 0.14 * sb, (0.95, 1.05, 0.32), (0, -0.06 * sb, -0.53 * sb), mat=pad_mat, parent=leg, segs=16, rings=10)
-        for ci, cx in enumerate((-0.09, 0.0, 0.09)):
-            add_tube_path(f"ToeClaw_{tag}_{ci}", [
-                (cx * sb, -0.30 * sb, -0.47 * sb, 0.032 * sb),
-                (cx * sb, -0.40 * sb, -0.49 * sb, 0.008 * sb),
-            ], segs=10, substeps=2, mat=claw_mat, parent=leg)
+        add_tube_path(f"ColLeg_{tag}", [
+            (0, 0, 0.06 * sb, 0.20 * sb, 0.20 * sb),
+            (0, -0.01 * sb, -0.24 * sb, 0.18 * sb, 0.18 * sb),
+            (0, 0.0, -0.46 * sb, 0.155 * sb, 0.16 * sb),
+            (0, 0.01 * sb, -0.62 * sb, 0.14 * sb, 0.145 * sb),
+        ], segs=20, substeps=2, mat=trousers, parent=leg)
+        add_sculpted_shoe(
+            f"ColBoot_{tag}", leg,
+            loc=(0, -0.02 * sb, -0.64 * sb),
+            scale=(1.55 * sb, 1.40 * sb, 1.30 * sb),
+            upper_mat=leather, sole_mat=sole, accent_mat=coat_dark, lace_mat=brass, is_boot=True)
 
-    # ONE continuous pear-shaped plush Snorlax body loft + smooth flush cream belly + back zipper seam
-    add_loft("SnorlaxBody", [
-        (0, 0.02 * sb, -0.12 * sb, 0.56 * sb, 0.48 * sb, 0.04 * sb, 0.08),
-        (0, 0.01 * sb, 0.18 * sb, 0.74 * sb, 0.62 * sb, 0.10 * sb, 0.06),
-        (0, 0.00 * sb, 0.48 * sb, 0.68 * sb, 0.58 * sb, 0.08 * sb, 0.06),
-        (0, 0.01 * sb, 0.76 * sb, 0.52 * sb, 0.46 * sb, 0.04 * sb, 0.08),
-        (0, 0.01 * sb, 0.96 * sb, 0.34 * sb, 0.32 * sb, 0.0, 0.05),
-    ], segs=28, substeps=2, mat=teal_fur, parent=torso)
+    # One long greatcoat: broad shoulders, solid barrel chest, skirt flaring over the thighs
+    add_loft("ColossusCoatBody", [
+        (0, 0.02 * sb, -0.44 * sb, 0.64 * sb, 0.50 * sb, 0.02 * sb, 0.22),
+        (0, 0.01 * sb, -0.12 * sb, 0.59 * sb, 0.47 * sb, 0.03 * sb, 0.24),
+        (0, 0.00 * sb, 0.20 * sb, 0.61 * sb, 0.48 * sb, 0.04 * sb, 0.26),
+        (0, 0.00 * sb, 0.50 * sb, 0.69 * sb, 0.50 * sb, 0.05 * sb, 0.30),
+        (0, 0.01 * sb, 0.78 * sb, 0.68 * sb, 0.45 * sb, 0.02 * sb, 0.34),
+        (0, 0.01 * sb, 0.92 * sb, 0.40 * sb, 0.33 * sb, 0.0, 0.18),
+        (0, 0.01 * sb, 0.99 * sb, 0.22 * sb, 0.22 * sb, 0.0, 0.06),
+    ], segs=28, substeps=2, mat=coat, parent=torso)
 
-    add_loft("SnorlaxBelly", [
-        (0, -0.28 * sb, -0.02 * sb, 0.42 * sb, 0.28 * sb, 0.06 * sb, 0.08),
-        (0, -0.38 * sb, 0.24 * sb, 0.56 * sb, 0.34 * sb, 0.08 * sb, 0.06),
-        (0, -0.34 * sb, 0.52 * sb, 0.48 * sb, 0.30 * sb, 0.06 * sb, 0.06),
-        (0, -0.22 * sb, 0.74 * sb, 0.30 * sb, 0.20 * sb, 0.02 * sb, 0.06),
-    ], segs=24, substeps=2, mat=cream_fur, parent=torso)
-    add_box("SuitZip", (0.036 * sb, 0.04 * sb, 0.92 * sb), (0, 0.59 * sb, 0.38 * sb), mat=teal_dark, parent=torso, bevel=0.01)
+    # Darker front placket, double row of brass buttons, back vent
+    add_box("CoatPlacket", (0.07 * sb, 0.03 * sb, 1.18 * sb), (0, -0.505 * sb, 0.18 * sb), mat=coat_dark, parent=torso, bevel=0.01)
+    for bi, bz in enumerate((-0.02, 0.18, 0.38, 0.58)):
+        for bx in (-0.17, 0.17):
+            add_sphere(f"CoatButton_{bi}_{bx}", 0.038 * sb, (1, 0.55, 1), (bx * sb, -0.51 * sb, bz * sb), mat=brass, parent=torso, segs=12, rings=8)
+    add_box("CoatBackVent", (0.035 * sb, 0.03 * sb, 0.40 * sb), (0, 0.515 * sb, -0.24 * sb), mat=coat_dark, parent=torso, bevel=0.008)
 
-    # Continuous curved clawed plush Snorlax arms
-    arm_l = make_empty("ArmL", (0.62 * sb, -0.02, 0.60 * sb), parent=torso)
-    arm_r = make_empty("ArmR", (-0.62 * sb, -0.02, 0.60 * sb), parent=torso)
+    # Wide black belt with a square brass buckle
+    add_loft("CoatBelt", [
+        (0, 0.01 * sb, 0.02 * sb, 0.605 * sb, 0.485 * sb, 0.035 * sb, 0.26),
+        (0, 0.01 * sb, 0.11 * sb, 0.607 * sb, 0.487 * sb, 0.037 * sb, 0.26),
+    ], segs=28, substeps=1, mat=leather, parent=torso)
+    add_box("BeltBuckle", (0.16 * sb, 0.04 * sb, 0.12 * sb), (0, -0.53 * sb, 0.065 * sb), mat=brass, parent=torso, bevel=0.012)
+
+    # Gold epaulettes with a short fringe
+    for side in (-1, 1):
+        add_box(f"Epaulette_{side}", (0.26 * sb, 0.30 * sb, 0.05 * sb), (side * 0.52 * sb, 0.0, 0.84 * sb),
+                (0, side * math.radians(-14), 0), mat=brass, parent=torso, bevel=0.02)
+        for fi, fy in enumerate((-0.11, -0.04, 0.04, 0.11)):
+            add_cylinder(f"EpFringe_{side}_{fi}", 0.016 * sb, 0.012 * sb, 0.10 * sb,
+                         (side * 0.65 * sb, fy * sb, 0.77 * sb), mat=brass, parent=torso, segs=8)
+
+    # Thick knitted scarf wrapped around the neck, one striped tail hanging down the chest
+    add_loft("ScarfWrap", [
+        (0, 0.0, 0.86 * sb, 0.37 * sb, 0.33 * sb, 0.02 * sb, 0.10),
+        (0, 0.0, 0.94 * sb, 0.36 * sb, 0.32 * sb, 0.02 * sb, 0.10),
+        (0, 0.0, 1.01 * sb, 0.30 * sb, 0.28 * sb, 0.01 * sb, 0.08),
+    ], segs=24, substeps=2, flute_amp=0.012, flute_freq=14, mat=scarf, parent=torso)
+    add_box("ScarfTail", (0.17 * sb, 0.05 * sb, 0.46 * sb), (0.20 * sb, -0.53 * sb, 0.66 * sb),
+            (math.radians(-6), math.radians(6), 0), mat=scarf, parent=torso, bevel=0.02)
+    for si, sz in enumerate((0.52, 0.60)):
+        add_box(f"ScarfStripe_{si}", (0.175 * sb, 0.055 * sb, 0.03 * sb), (0.205 * sb, -0.535 * sb, sz * sb),
+                (math.radians(-6), math.radians(6), 0), mat=scarf_stripe, parent=torso, bevel=0.006)
+
+    # Coat sleeves with brass-trimmed cuffs and big leather gloves
+    arm_l = make_empty("ArmL", (0.62 * sb, -0.02, 0.66 * sb), parent=torso)
+    arm_r = make_empty("ArmR", (-0.62 * sb, -0.02, 0.66 * sb), parent=torso)
     for arm, tag in ((arm_l, "L"), (arm_r, "R")):
         side_s = 1 if tag == "L" else -1
-        add_tube_path(f"SnArm_{tag}", [
-            (-side_s * 0.14 * sb, 0.02 * sb, 0.04 * sb, 0.22 * sb, 0.20 * sb),
-            (side_s * 0.04 * sb, -0.06 * sb, -0.08 * sb, 0.21 * sb, 0.19 * sb),
-            (side_s * 0.10 * sb, -0.22 * sb, -0.26 * sb, 0.19 * sb, 0.18 * sb),
-            (side_s * 0.08 * sb, -0.38 * sb, -0.36 * sb, 0.17 * sb, 0.16 * sb),
-        ], segs=18, substeps=3, mat=teal_fur, parent=arm)
-        for ci, cx in enumerate((-0.07, 0.0, 0.07)):
-            add_tube_path(f"HandClaw_{tag}_{ci}", [
-                (side_s * 0.08 * sb + cx * sb, -0.45 * sb, -0.38 * sb, 0.026 * sb),
-                (side_s * 0.08 * sb + cx * sb, -0.55 * sb, -0.41 * sb, 0.007 * sb),
-            ], segs=10, substeps=2, mat=claw_mat, parent=arm)
+        add_tube_path(f"ColSleeve_{tag}", [
+            (-side_s * 0.14 * sb, 0.02 * sb, 0.06 * sb, 0.20 * sb, 0.19 * sb),
+            (side_s * 0.04 * sb, -0.04 * sb, -0.10 * sb, 0.19 * sb, 0.18 * sb),
+            (side_s * 0.09 * sb, -0.18 * sb, -0.30 * sb, 0.17 * sb, 0.165 * sb),
+            (side_s * 0.08 * sb, -0.34 * sb, -0.40 * sb, 0.16 * sb, 0.155 * sb),
+        ], segs=18, substeps=3, mat=coat, parent=arm)
+        add_cylinder(f"ColCuff_{tag}", 0.168 * sb, 0.168 * sb, 0.07 * sb,
+                     (side_s * 0.08 * sb, -0.33 * sb, -0.40 * sb), (math.radians(80), 0, 0), mat=coat_dark, parent=arm, segs=20)
+        add_cylinder(f"ColCuffTrim_{tag}", 0.172 * sb, 0.172 * sb, 0.02 * sb,
+                     (side_s * 0.08 * sb, -0.30 * sb, -0.395 * sb), (math.radians(80), 0, 0), mat=brass, parent=arm, segs=20)
+        add_sculpted_hand(f"ColGlove_{tag}", arm, loc=(side_s * 0.08 * sb, -0.44 * sb, -0.42 * sb),
+                          rot=(math.radians(18), 0, side_s * math.radians(-8)), scale=1.85 * sb, mat=leather, is_fist=True)
 
-    # Smooth plush Snorlax hood + pointed ears framing Lucone's real face, beard & gold glasses!
-    head = make_empty("Head", (0, -0.05, 1.02 * sb), parent=torso)
-    add_loft("SnHoodOuter", [
-        (0, 0.03 * sb, -0.18 * sb, 0.34 * sb, 0.32 * sb, -0.02 * sb, 0.06),
-        (0, 0.04 * sb, 0.04 * sb, 0.38 * sb, 0.35 * sb, -0.02 * sb, 0.06),
-        (0, 0.04 * sb, 0.22 * sb, 0.32 * sb, 0.30 * sb, 0.0, 0.05),
-        (0, 0.03 * sb, 0.32 * sb, 0.20 * sb, 0.20 * sb, 0.0, 0.04),
-    ], segs=24, substeps=2, mat=teal_fur, parent=head)
-    add_cylinder("SnHoodRim", 0.28 * sb, 0.28 * sb, 0.065 * sb, (0, -0.16 * sb, 0.04 * sb), (math.pi / 2, 0, 0), mat=cream_fur, parent=head, segs=24)
-    for side in (-1, 1):
-        add_tube_path(f"SnEar_{side}", [
-            (side * 0.20 * sb, 0.04 * sb, 0.22 * sb, 0.12 * sb),
-            (side * 0.27 * sb, 0.03 * sb, 0.35 * sb, 0.075 * sb),
-            (side * 0.32 * sb, 0.02 * sb, 0.48 * sb, 0.018 * sb),
-        ], segs=14, substeps=2, mat=teal_fur, parent=head)
-
-    face_anchor = make_empty("LuconeFaceInsideHood", (0, -0.12 * sb, 0.01 * sb), parent=head)
-    build_lucone_head(face_anchor, sb * 0.92, skin_mat, hair_mat, glasses_tint="gold", frame_color=(0.88, 0.68, 0.18), add_hair=True)
+    # Lucone's own face and glasses under a peaked doorman cap
+    head = make_empty("Head", (0, -0.04, 1.06 * sb), parent=torso)
+    hr = build_lucone_head(head, sb * 0.92, skin_mat, hair_mat, glasses_tint="clear", add_hair=True)
+    add_cylinder("CapCrown", hr * 1.04, hr * 1.20, 0.15 * sb, (0, 0.02 * sb, hr * 0.80), mat=coat, parent=head, segs=28)
+    add_cylinder("CapTop", hr * 1.20, hr * 1.18, 0.025 * sb, (0, 0.02 * sb, hr * 0.80 + 0.085 * sb), mat=coat_dark, parent=head, segs=28)
+    add_cylinder("CapBand", hr * 1.06, hr * 1.06, 0.045 * sb, (0, 0.02 * sb, hr * 0.62), mat=leather, parent=head, segs=28)
+    add_cylinder("CapCord", hr * 1.075, hr * 1.075, 0.014 * sb, (0, 0.02 * sb, hr * 0.66), mat=brass, parent=head, segs=28)
+    add_sphere("CapVisor", hr * 0.62, (1.25, 0.85, 0.12), (0, -hr * 0.92, hr * 0.56), (math.radians(-14), 0, 0), mat=leather, parent=head, segs=20, rings=10)
+    add_sphere("CapBadge", 0.045 * sb, (1, 0.5, 1), (0, -hr * 1.10, hr * 0.84), mat=brass, parent=head, segs=12, rings=8)
 
     return {
         "variant": "boss",
@@ -267,7 +286,7 @@ def build_bouncer(variant):
     (zero sphere-joint segmentation!) across all 10 richly detailed Blender outfits.
     """
     if variant == "boss":
-        return build_snorlax_boss()
+        return build_colossus_boss()
 
     root = make_empty(f"Bouncer_{variant}", (0, 0, 0))
 
@@ -288,7 +307,7 @@ def build_bouncer(variant):
     pelvis = make_empty("Pelvis", (0, 0, 0.78 * sb), parent=root)
     torso = make_empty("Torso", (0, 0, 0.04), parent=pelvis)
 
-    skin_col = (0.44, 0.28, 0.54) if variant == "titan" else (0.82, 0.62, 0.50)
+    skin_col = (0.82, 0.62, 0.50)
     skin_mat = make_mat(f"LuconeSkin_{variant}", skin_col, kind='skin')
     hair_mat = make_mat("LuconeHair", (0.14, 0.09, 0.07), kind='fur')
 
@@ -304,8 +323,12 @@ def build_bouncer(variant):
     sole_dark = make_mat("BShoeSole", (0.16, 0.17, 0.20), kind='fabric')
     yellow_badge = make_mat("BYellowBadge", (0.92, 0.74, 0.12), kind='fabric', emission=(0.70, 0.52, 0.05), emission_strength=0.18)
 
-    titan_blue = make_mat("TitanArmorBlue", (0.10, 0.14, 0.28), kind='metal', roughness=0.32, metallic=0.82)
-    titan_gold = make_mat("TitanArmorGold", (0.88, 0.68, 0.18), kind='gold', roughness=0.22, metallic=0.95)
+    # Iron Lucone: dark gunmetal plates, weathered copper trim, bare steel work glove
+    titan_blue = make_mat("IronPlate", (0.13, 0.14, 0.16), kind='metal', roughness=0.42, metallic=0.85)
+    titan_gold = make_mat("IronCopperTrim", (0.62, 0.32, 0.18), kind='metal', roughness=0.36, metallic=0.88)
+    iron_glove = make_mat("IronGlove", (0.46, 0.48, 0.52), kind='metal', roughness=0.30, metallic=0.92)
+    rivet_mat = make_mat("IronRivet", (0.10, 0.10, 0.11), kind='metal', roughness=0.40, metallic=0.80)
+    strap_mat = make_mat("IronStrap", (0.30, 0.18, 0.10), kind='leather')
     samurai_red = make_mat("SamuraiLacquer", (0.58, 0.08, 0.10), kind='leather', roughness=0.38, metallic=0.18)
     samurai_blk = make_mat("SamuraiIron", (0.09, 0.09, 0.12), kind='metal', roughness=0.36, metallic=0.78)
 
@@ -352,9 +375,9 @@ def build_bouncer(variant):
         sleeve_mat = samurai_blk
         forearm_mat = samurai_red
     else:  # titan
-        pants_mat = make_mat("TitanPants", (0.14, 0.11, 0.18), kind='leather')
+        pants_mat = make_mat("IronPants", (0.16, 0.15, 0.13), kind='leather')
         chest_mat = titan_blue
-        sleeve_mat = skin_mat
+        sleeve_mat = make_mat("IronUnderShirt", (0.20, 0.19, 0.17), kind='fabric')
         forearm_mat = skin_mat
 
     # --- Seamless Pelvis / Hip Basin (bridges torso & legs with zero gaps!) ---
@@ -409,7 +432,7 @@ def build_bouncer(variant):
                 (0.128 * sb, 0.070 * sb, -0.04 * sb, 0.012 * sb),
             ], segs=8, substeps=3, mat=silver_mat, parent=leg)
 
-        shoe_upper = white_fab if variant == "tracksuit" else (titan_gold if variant == "titan" else leather_blk)
+        shoe_upper = white_fab if variant == "tracksuit" else (titan_blue if variant == "titan" else leather_blk)
         shoe_acc = charcoal_fab if variant != "tracksuit" else silver_mat
         add_sculpted_shoe(
             f"Boot_{tag}", leg,
@@ -600,21 +623,25 @@ def build_bouncer(variant):
                     (sx * sb, -0.255 * sb, -0.03 * sb), (math.radians(-10), 0, 0), mat=samurai_red, parent=torso, bevel=0.012)
 
     elif variant == "titan":
-        # Sculpted imperial gold/blue armor plates hugging the broad Titan torso!
+        # Riveted gunmetal plates with copper trim hugging the broad torso
         add_loft("TitanBreastplate", [
             (0, -0.004 * sb, 0.16 * sb, 0.34 * sb, 0.248 * sb, 0.026 * sb, 0.34),
             (0, -0.006 * sb, 0.48 * sb, torso_w * 1.09, 0.272 * sb, 0.045 * sb, 0.36),
             (0, 0.000 * sb, 0.65 * sb, torso_w * 0.94, 0.232 * sb, 0.022 * sb, 0.30),
-        ], segs=24, substeps=2, mat=titan_gold, parent=torso)
-        add_box("TitanCoreInset", (torso_w * 1.12, 0.06 * sb, 0.32 * sb), (0, -0.292 * sb, 0.44 * sb), mat=titan_blue, parent=torso, bevel=0.024)
-        add_box("TitanCenterRib", (0.095 * sb, 0.08 * sb, 0.44 * sb), (0, -0.298 * sb, 0.44 * sb), mat=titan_gold, parent=torso, bevel=0.018)
+        ], segs=24, substeps=2, mat=titan_blue, parent=torso)
+        for ri, rz in enumerate((0.30, 0.42, 0.54)):
+            add_box(f"IronBand_{ri}", (torso_w * 1.10, 0.05 * sb, 0.030 * sb), (0, -0.292 * sb, rz * sb), mat=titan_gold, parent=torso, bevel=0.010)
+            for rx in (-0.22, 0.22):
+                add_sphere(f"IronChestRivet_{ri}_{rx}", 0.020 * sb, (1, 0.6, 1), (rx * sb, -0.322 * sb, rz * sb), mat=rivet_mat, parent=torso, segs=10, rings=6)
         add_loft("TitanCollar", [
             (0, 0.004 * sb, 0.65 * sb, 0.25 * sb, 0.21 * sb, 0.01 * sb, 0.16),
             (0, 0.004 * sb, 0.74 * sb, 0.28 * sb, 0.23 * sb, 0.01 * sb, 0.16),
         ], segs=22, substeps=1, cap_top=False, mat=titan_gold, parent=torso)
         for side in (-1, 1):
             add_box(f"TitanPauldron_{side}", (0.26 * sb, 0.36 * sb, 0.16 * sb),
-                    (side * 0.46 * sb, 0, 0.64 * sb), (0, side * math.radians(-20), 0), mat=titan_gold, parent=torso, bevel=0.042)
+                    (side * 0.46 * sb, 0, 0.64 * sb), (0, side * math.radians(-20), 0), mat=titan_blue, parent=torso, bevel=0.042)
+            add_box(f"IronPauldronEdge_{side}", (0.27 * sb, 0.37 * sb, 0.035 * sb),
+                    (side * 0.47 * sb, 0, 0.58 * sb), (0, side * math.radians(-20), 0), mat=titan_gold, parent=torso, bevel=0.012)
         add_loft("TitanBelt", [
             (0, 0.002 * sb, 0.07 * sb, 0.325 * sb, 0.228 * sb, 0.016 * sb, 0.28),
             (0, 0.002 * sb, 0.16 * sb, 0.325 * sb, 0.228 * sb, 0.016 * sb, 0.28),
@@ -642,14 +669,14 @@ def build_bouncer(variant):
                 (side_s * 0.03 * sb, -0.32 * sb, -0.43 * sb, 0.088 * sb, 0.086 * sb),  # wrist
             ], segs=18, substeps=3, mat=sleeve_mat, parent=arm)
         else:
-            # Upper sleeve transitioning cleanly into continuous bare forearm (or Golden Gauntlet!)
+            # Upper sleeve transitioning cleanly into continuous bare forearm (or the iron work glove)
             add_tube_path(f"UpperSleeve_{tag}", [
                 (-side_s * 0.10 * sb, 0.01 * sb, 0.02 * sb, 0.148 * sb, 0.140 * sb),
                 (side_s * 0.01 * sb, -0.01 * sb, -0.04 * sb, 0.142 * sb, 0.136 * sb),
                 (side_s * 0.04 * sb, -0.06 * sb, -0.21 * sb, 0.124 * sb, 0.120 * sb),
             ], segs=18, substeps=3, mat=sleeve_mat, parent=arm)
 
-            fa_mat = titan_gold if is_gauntlet_arm else forearm_mat
+            fa_mat = iron_glove if is_gauntlet_arm else forearm_mat
             fa_r1 = (0.148 if is_gauntlet_arm else 0.112) * sb
             fa_r2 = (0.132 if is_gauntlet_arm else 0.088) * sb
             add_tube_path(f"LowerArm_{tag}", [
@@ -658,26 +685,19 @@ def build_bouncer(variant):
                 (side_s * 0.03 * sb, -0.32 * sb, -0.43 * sb, fa_r2, fa_r2 * 0.95),
             ], segs=18, substeps=3, mat=fa_mat, parent=arm)
 
-        # Sculpted Hand / Fist / Gauntlet
-        fist_m = titan_gold if is_gauntlet_arm else (leather_blk if variant == "biker" else (wrap_mat if variant == "master" else skin_mat))
+        # Sculpted Hand / Fist / iron glove
+        fist_m = iron_glove if is_gauntlet_arm else (leather_blk if variant == "biker" else (wrap_mat if variant == "master" else skin_mat))
         fist_scale = (1.65 if is_gauntlet_arm else 1.18) * sb
         add_sculpted_hand(f"Fist_{tag}", arm, loc=(side_s * 0.025 * sb, -0.37 * sb, -0.45 * sb),
                           rot=(math.radians(18), 0, side_s * math.radians(-8)), scale=fist_scale, mat=fist_m, is_fist=True)
 
         if is_gauntlet_arm:
-            add_cylinder("GauntletCuff", 0.162 * sb, 0.150 * sb, 0.10 * sb,
-                         (0.04 * sb, -0.15 * sb, -0.33 * sb), (math.radians(66), 0, 0), mat=titan_gold, parent=arm, segs=20)
-            gem_specs = [
-                ("GemMind", (0.98, 0.88, 0.12), (0.025 * sb, -0.37 * sb, -0.36 * sb), 0.044),
-                ("GemPower", (0.72, 0.14, 0.98), (0.11 * sb, -0.42 * sb, -0.39 * sb), 0.034),
-                ("GemSpace", (0.12, 0.56, 1.0), (0.045 * sb, -0.44 * sb, -0.39 * sb), 0.034),
-                ("GemReality", (0.98, 0.14, 0.18), (-0.02 * sb, -0.44 * sb, -0.39 * sb), 0.034),
-                ("GemSoul", (1.0, 0.48, 0.08), (-0.085 * sb, -0.42 * sb, -0.39 * sb), 0.034),
-                ("GemTime", (0.14, 0.94, 0.34), (-0.095 * sb, -0.34 * sb, -0.44 * sb), 0.036),
-            ]
-            for gname, gcol, gloc, grad in gem_specs:
-                gmat = make_mat(gname, gcol, roughness=0.08, metallic=0.1, emission=gcol, emission_strength=3.2)
-                add_sphere(gname, grad * sb, (1, 1, 1), gloc, mat=gmat, parent=arm, segs=12, rings=8)
+            # Plain riveted iron work glove: leather strap cuff and dark knuckle rivets, no ornaments
+            add_cylinder("IronGloveStrap", 0.160 * sb, 0.150 * sb, 0.075 * sb,
+                         (0.04 * sb, -0.15 * sb, -0.33 * sb), (math.radians(66), 0, 0), mat=strap_mat, parent=arm, segs=20)
+            add_box("IronGloveBuckle", (0.06 * sb, 0.03 * sb, 0.05 * sb), (0.04 * sb, -0.12 * sb, -0.27 * sb), mat=rivet_mat, parent=arm, bevel=0.006)
+            for ki, kx in enumerate((-0.075, -0.025, 0.025, 0.075)):
+                add_sphere(f"IronKnuckle_{ki}", 0.024 * sb, (1, 1, 0.8), (kx * sb + 0.02 * sb, -0.45 * sb, -0.40 * sb), mat=rivet_mat, parent=arm, segs=10, rings=6)
 
         if variant == "enforcer":
             add_cylinder(f"TatBand1_{tag}", 0.124 * sb, 0.122 * sb, 0.068 * sb, (side_s * 0.04 * sb, -0.06 * sb, -0.21 * sb), (math.radians(22), 0, 0), mat=ink_mat, parent=arm, segs=18)
@@ -702,8 +722,8 @@ def build_bouncer(variant):
         (0, 0.008 * sb, -0.040 * sb, 0.136 * sb, 0.132 * sb),
     ], segs=22, substeps=2, mat=skin_mat, parent=head)
 
-    glasses_tint = "titan" if variant == "titan" else "clear"
-    frame_col = (0.92, 0.72, 0.18) if variant == "titan" else (0.05, 0.05, 0.07)
+    glasses_tint = "amber" if variant == "titan" else "clear"
+    frame_col = (0.10, 0.10, 0.11) if variant == "titan" else (0.05, 0.05, 0.07)
     hr = build_lucone_head(head, sb, skin_mat, hair_mat, glasses_tint=glasses_tint, frame_color=frame_col, add_hair=True)
 
     # Variant-specific headgear
@@ -750,12 +770,16 @@ def build_bouncer(variant):
                 (side * 0.19 * sb, -hr * 1.00, 0.52 * sb, 0.008 * sb, 0.006 * sb),
             ], segs=10, substeps=3, mat=gold_mat, parent=head)
     elif variant == "titan":
-        add_loft("TitanHelm", [
-            (0, 0.015 * sb, 0.115 * sb, hr * 1.08, hr * 1.12, 0.0, 0.08),
-            (0, 0.015 * sb, 0.200 * sb, hr * 1.04, hr * 1.08, 0.0, 0.06),
-            (0, 0.012 * sb, 0.275 * sb, hr * 0.72, hr * 0.78, 0.0, 0.04),
-        ], segs=24, substeps=2, mat=titan_gold, parent=head)
-        add_box("TitanHelmCrest", (0.075 * sb, 0.34 * sb, 0.082 * sb), (0, 0.01, 0.29 * sb), mat=titan_gold, parent=head, bevel=0.018)
+        # Low riveted iron skull-cap with a short front brim (no crest)
+        add_loft("IronCap", [
+            (0, 0.015 * sb, 0.150 * sb, hr * 1.04, hr * 1.08, 0.0, 0.10),
+            (0, 0.015 * sb, 0.205 * sb, hr * 0.98, hr * 1.02, 0.0, 0.08),
+            (0, 0.014 * sb, 0.250 * sb, hr * 0.62, hr * 0.66, 0.0, 0.04),
+        ], segs=24, substeps=2, mat=titan_blue, parent=head)
+        add_cylinder("IronCapBand", hr * 1.07, hr * 1.07, 0.034 * sb, (0, 0.015 * sb, 0.155 * sb), mat=titan_gold, parent=head, segs=24)
+        add_box("IronCapBrim", (hr * 1.30, hr * 0.42, 0.018 * sb), (0, -hr * 0.98, 0.150 * sb), (math.radians(-8), 0, 0), mat=titan_blue, parent=head, bevel=0.008)
+        for side in (-1, 1):
+            add_sphere(f"IronCapRivet_{side}", 0.020 * sb, (1, 1, 1), (side * hr * 1.05, 0.0, 0.17 * sb), mat=rivet_mat, parent=head, segs=10, rings=6)
 
     return {
         "variant": variant,
@@ -836,7 +860,7 @@ def apply_bouncer_pose(parts, frame_idx):
         parts["arm_r"].rotation_euler = (math.radians(102), math.radians(50), 0)
 
 
-def render_all():
+def render_all(only=None):
     os.makedirs(ASSETS_DIR, exist_ok=True)
     specs = [
         ("classic", 176, 3.85, 1.22),
@@ -851,6 +875,8 @@ def render_all():
         ("boss", 240, 5.55, 1.54),
     ]
     for variant, cell, ortho_scale, cam_z in specs:
+        if only and variant not in only:
+            continue
         clear_scene()
         scene, _ = setup_cycles_scene(res_x=cell, res_y=cell, samples=16, ortho_scale=ortho_scale, cam_z_center=cam_z)
         parts = build_bouncer(variant)
@@ -869,4 +895,5 @@ def render_all():
 
 
 if __name__ == "__main__":
-    render_all()
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    render_all(set(argv) or None)

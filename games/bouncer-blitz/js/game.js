@@ -1049,14 +1049,14 @@ export class Game {
 
     if (e.cfg.isBoss) {
       this.hitStopTimer = 0.045;
-      this.particles.spawnRing(e.x, e.y, 195, '#2dd4bf', 0.50);
+      this.particles.spawnRing(e.x, e.y, 195, '#dc2626', 0.50);
       this.comics.spawn({
         x: e.x,
         y: e.y - 42,
         kind: 'ko',
         word: 'MEGA K.O.!!',
         subText: `${e.cfg.name} +${gained}`,
-        fill: '#2dd4bf',
+        fill: '#dc2626',
         inner: '#ccfbf1',
         accent: '#0d9488',
         spikes: 15,
@@ -1065,7 +1065,7 @@ export class Game {
       });
     } else if (e.type === 'titan') {
       this.hitStopTimer = 0.025;
-      this.particles.spawnRing(e.x, e.y, 130, '#c084fc', 0.40);
+      this.particles.spawnRing(e.x, e.y, 130, '#ea7c3c', 0.40);
       this.comics.spawn({
         x: e.x,
         y: e.y - 34,

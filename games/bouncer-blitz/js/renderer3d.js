@@ -921,13 +921,13 @@ export class Renderer3D {
         shadow.position.y = 0.042;
         this.scene.add(shadow);
 
-        // Aura rings: boss teal, titan purple, elite gold, tinted crews in their colour
+        // Aura rings: boss crimson, titan copper, elite gold, tinted crews in their colour
         let aura = null;
         if (e.cfg.isBoss || e.type === 'titan' || e.elite || e.cfg.tint) {
           aura = new THREE.Mesh(
             new THREE.RingGeometry(e.radius * SCALE * 1.18, e.radius * SCALE * 1.38, 32),
             new THREE.MeshBasicMaterial({
-              color: e.elite ? 0xfacc15 : (e.cfg.isBoss ? 0x2dd4bf : (e.type === 'titan' ? 0xc084fc : new THREE.Color(e.cfg.tint))),
+              color: e.elite ? 0xfacc15 : (e.cfg.isBoss ? 0xdc2626 : (e.type === 'titan' ? 0xea7c3c : new THREE.Color(e.cfg.tint))),
               transparent: true,
               opacity: 0.72,
               side: THREE.DoubleSide,
@@ -1243,7 +1243,7 @@ export class Renderer3D {
       tm.position.set(cx, 0.07, cz);
       tm.rotation.set(-Math.PI * 0.5, 0, -Math.atan2(e.lungeDirY, e.lungeDirX) + Math.PI * 0.5);
       tm.scale.set(width, len, 1);
-      tm.material.color.setHex(e.cfg.isBoss ? 0x2dd4bf : (e.type === 'titan' ? 0xc084fc : 0xf43f5e));
+      tm.material.color.setHex(e.cfg.isBoss ? 0xdc2626 : (e.type === 'titan' ? 0xea7c3c : 0xf43f5e));
       tm.material.opacity = 0.28 + progress * 0.55;
     }
     for (; ti < this.telegraphMeshes.length; ti++) this.telegraphMeshes[ti].visible = false;

@@ -308,7 +308,7 @@ export class Renderer {
 
       ctx.save();
       // Glowing danger lane
-      const dangerRgb = e.cfg.isBoss ? '45, 212, 191' : (e.type === 'titan' ? '192, 132, 252' : '244, 63, 94');
+      const dangerRgb = e.cfg.isBoss ? '220, 38, 38' : (e.type === 'titan' ? '234, 124, 60' : '244, 63, 94');
       ctx.strokeStyle = `rgba(${dangerRgb}, ${0.32 + progress * 0.55})`;
       ctx.lineWidth = e.cfg.isBoss ? 40 : (e.type === 'titan' ? 28 : 20);
       ctx.lineCap = 'round';
@@ -492,10 +492,10 @@ export class Renderer {
     ctx.ellipse(e.x, e.y + e.radius * 0.45, e.radius * 1.15, e.radius * 0.56, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Aura rings: boss teal, titan purple, elites gold, crew colour for tinted crews.
+    // Aura rings: boss crimson, titan copper, elites gold, crew colour for tinted crews.
     if (e.cfg.isBoss || e.type === 'titan' || e.elite || e.cfg.tint) {
       ctx.strokeStyle = e.elite ? 'rgba(250, 204, 21, 0.85)'
-        : (e.cfg.isBoss ? 'rgba(45, 212, 191, 0.65)' : (e.type === 'titan' ? 'rgba(192, 132, 252, 0.55)' : e.cfg.tint));
+        : (e.cfg.isBoss ? 'rgba(220, 38, 38, 0.65)' : (e.type === 'titan' ? 'rgba(234, 124, 60, 0.55)' : e.cfg.tint));
       ctx.globalAlpha = e.cfg.tint && !e.elite ? 0.6 : 1;
       ctx.lineWidth = e.cfg.isBoss || e.elite ? 3.5 : 2.5;
       ctx.beginPath();
