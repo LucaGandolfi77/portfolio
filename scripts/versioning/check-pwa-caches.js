@@ -54,7 +54,17 @@ for (const item of items) {
     const file = path.relative(ROOT, absolute);
     const source = fs.readFileSync(absolute, 'utf8');
     if (isGeneratedServiceWorker(source)) {
-      warnings.push(`${item.id}: generated service worker skipped (${file})`);
+      // A Workbox worker built by vite-plugin-pwa cannot carry the versioned
+      // block, but its cache namespace can still be checked: vite.config sets
+      // workbox.cacheId to `${id}-${APP_VERSION}` (enforced below), and the
+      // committed build must match the current version, or it is stale.
+      const expected = `${item.id}-${item.version}`;
+      const m = /setCacheNameDetails\(\{\s*prefix:\s*["'`]([^"'`]+)["'`]/.exec(source);
+      if (!m) {
+        addError(item.id, file, `generated service worker has no Workbox cache prefix; expected ${JSON.stringify(expected)} (set workbox.cacheId and rebuild)`);
+      } else if (m[1] !== expected) {
+        addError(item.id, file, `generated service worker is stale: cache prefix ${JSON.stringify(m[1])}, expected ${JSON.stringify(expected)} (rebuild the app)`);
+      }
       checked.push({ id: item.id, file, generated: true });
       continue;
     }
@@ -122,7 +132,7 @@ if (JSON_OUT) {
 } else {
   for (const item of errors) console.error(`ERROR ${item.id}:\n${item.file}: ${item.message}\n`);
   for (const message of warnings.slice(0, 20)) console.warn(`WARN ${message}`);
-  if (warnings.length > 20) console.warn(`WARN ... and ${warnings.length - 20} more generated service workers`);
+  if (warnings.length > 20) console.warn(`WARN ... and ${warnings.length - 20} more warnings`);
   console.log(`${checked.length} PWA source(s) checked, ${errors.length} error(s), ${warnings.length} warning(s)`);
 }
 process.exit(errors.length ? 1 : 0);
