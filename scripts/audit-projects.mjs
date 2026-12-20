@@ -171,6 +171,14 @@ function registersFromSources(app) {
   return fs.existsSync(entry) && /serviceWorker\.register/.test(fs.readFileSync(entry, 'utf8'));
 }
 
+/** vite-plugin-pwa writes the manifest and injects its <link rel="manifest"> at build. */
+function injectsManifest(app) {
+  const config = fs.readdirSync(app).find((name) => /^vite\.config\.[cm]?[jt]s$/.test(name));
+  if (!config) return false;
+  const source = fs.readFileSync(path.join(app, config), 'utf8');
+  return /VitePWA\s*\(/.test(source) && /\bmanifest\s*:\s*\{/.test(source);
+}
+
 function analyse(file) {
   const source = fs.readFileSync(file, 'utf8');
   const rel = path.relative(REPO_ROOT, file).split(path.sep).join('/');
@@ -183,8 +191,9 @@ function analyse(file) {
     || getAttr(source, /<meta\b[^>]*content\s*=\s*["']([^"']*)["'][^>]*name\s*=\s*["']description["']/i);
   const h1Count = (source.match(/<h1\b/gi) || []).length;
   const canonical = /<link\b[^>]*rel\s*=\s*["']canonical["']/i.test(source);
-  const manifest = /<link\b[^>]*rel\s*=\s*["']manifest["']/i.test(source) || /rel=["']manifest["']/i.test(source);
   const app = viteRoot(file);
+  const manifest = /<link\b[^>]*rel\s*=\s*["']manifest["']/i.test(source) || /rel=["']manifest["']/i.test(source)
+    || (!!app && injectsManifest(app));
   const serviceWorker = /serviceWorker/.test(source) || (!!app && registersFromSources(app));
   const topButtons = /top_buttons\.js/.test(source);
   const projectShell = /data-project-shell/.test(source);
