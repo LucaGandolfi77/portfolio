@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "darkorbit-reborn";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.1.1";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -23,9 +23,6 @@ const ASSETS = [
   './icons/icon-512.png',
   '../../top_buttons.js',
   '../_kit/a11y.css',
-  '../_kit/storage.js',
-  '../_kit/progression.js',
-  '../_kit/meta-layer.js',
   '../_vendor/three.module.js',
   '../_vendor/three-addons/GLTFLoader.js',
   '../_vendor/three-addons/SkeletonUtils.js',
