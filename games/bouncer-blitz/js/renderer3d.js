@@ -998,7 +998,7 @@ export class Renderer3D {
           if (parts.ArmL) parts.ArmL.rotation.x = 0.9;
           if (parts.ArmR) parts.ArmR.rotation.x = -0.4;
         } else if (e.type === 'boss') {
-          // Colossal Snorlax leaping Body Slam!
+          // Colossus leaping body slam
           if (parts.Pelvis) {
             parts.Pelvis.position.y = basePelvisY + 0.36;
             parts.Pelvis.rotation.set(0.55, 0, 0);
@@ -1006,7 +1006,7 @@ export class Renderer3D {
           if (parts.ArmL) parts.ArmL.rotation.x = 1.3;
           if (parts.ArmR) parts.ArmR.rotation.x = 1.3;
         } else if (e.type === 'titan') {
-          // Armored Titan Golden Gauntlet smash (left arm)!
+          // Armored Titan iron gauntlet smash (left arm)
           if (parts.Pelvis) {
             parts.Pelvis.position.y = basePelvisY;
             parts.Pelvis.rotation.set(0, 0, 0);
