@@ -198,7 +198,9 @@ test('rebinding: the tap key can be changed, is used in a match and survives a r
   await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-settings'); await page.click('#btn-keys'); await expect(page.locator('#binds .row').first()).toContainText('J');
   await page.click('#btn-keys-back'); await page.click('#btn-back'); await page.click('#btn-play'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
-  await expect(page.locator('#hint')).toContainText('J: tap');
+  // the key hint is only written for a fine pointer (main.js: no key hint under pointer:coarse, i.e. on a phone)
+  if (!(await page.evaluate(() => matchMedia('(pointer:coarse)').matches))) await expect(page.locator('#hint')).toContainText('J: tap');
+  else await expect(page.locator('#hint')).not.toContainText('J: tap');
   await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
   let hit = false;
   for (let i = 0; i < 80 && !hit; i++) { await page.waitForTimeout(250); if (await page.locator('#ring:not(.hidden)').count()) { await page.keyboard.press('KeyJ'); hit = true; } }
