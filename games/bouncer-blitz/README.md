@@ -1,13 +1,13 @@
 # Bouncer Blitz
 
 <!-- versioning:start -->
-**Versione:** `7.0.0`<br>
+**Versione:** `7.0.1`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-20
 
 ## Versione corrente
 
-`7.0.0`
+`7.0.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -21,7 +21,7 @@ Fast-paced **Top-Down 2.5D** and **Third-Person 3D** arcade brawler-shooter PWA 
 - **9 power-ups:** medkit, overdrive, power rounds, speed, shield, magnet, double damage, slow-mo and area bomb.
 - **Run upgrades:** after every wave pick 1 of 3 from 14 ranked upgrades (max HP, speed, melee/gun damage, reload, magazine, ammo pouch, scavenger, dash, second wind, lucky hits, kevlar, sticky fingers, long haul).
 - **6 difficulties:** Rookie, Normal, Hard, Brutal, Nightmare, Inferno: enemies get more health (x0.7 to x3.2) and hit harder (x0.6 to x2.7), ammo gets scarcer; best score and wave saved per difficulty.
-- **Detailed Blender Lucone outfits:** Casual, Enforcer, Karate, VIP Security, Tracksuit, Starred Chef, Leather Biker, Shogun Samurai, Armored Titan and the Colossus boss.
+- **Detailed Blender Lucone outfits:** Casual, Enforcer, Karate, VIP Security, Tracksuit, Starred Chef, Leather Biker, Shogun Samurai, Iron Lucone and the Colossus doorman boss.
 - **Seamless Realistic Blender Characters:** Continuous Catmull-Rom lofted torsos, single-piece curved limbs, sculpted heads/hair/hands/sneakers, and finely detailed garments.
 - **3-Tier Adaptive Graphics (LOW / MEDIUM / HIGH + AUTO):** Automatically detects device CPU/RAM/GPU performance and monitors runtime FPS to pick or adjust graphics quality (DPR scaling, real-time soft 3D shadow maps & neon accent lights on High, balanced lighting on Medium, battery-friendly max-FPS Low), with instant manual override in Start & Pause menus.
 - **Destructible Arena Props (2D & 3D):** Smash wooden supply crates, VIP cocktail tables, terracotta planters, and chain-reaction explosive red barrels for debris physics, bonus points, and pickup drops.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.0.1] - 2026-12-20
+
+- **New original look for the two big bosses**, re-rendered in Blender (2D sprites and 3D models):
+  - Iron Lucone (titan): gunmetal plate armour with copper trim, a plain riveted iron work glove, an iron skull-cap and welder-amber lenses.
+  - Lucone Colossus (final boss): a giant doorman in a burgundy greatcoat with brass buttons, gold epaulettes, a knitted scarf, leather gloves and a peaked cap.
+- Boss auras, shockwaves and danger rings now use the new colours: copper for the titan, crimson for the Colossus.
+- The Blender scripts can render or export only some outfits (`-- titan boss`).
+
 ## [7.0.0] - 2026-12-20
 
 - **AK-47 ammo is now limited:** magazine plus a reserve that only grows from ammo found in the level (enemy drops, broken props, ammo caches on the ground with a compass to the nearest). An empty gun falls back to melee and switches back when ammo is picked up; overdrive reloads from the reserve instead of creating rounds.
