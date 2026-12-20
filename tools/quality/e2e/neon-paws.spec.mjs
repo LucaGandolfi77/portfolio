@@ -3,8 +3,16 @@ import { expect, test } from '@playwright/test';
 const APP = '/games/neon-paws/';
 test.use({ video: 'off', viewport: { width: 780, height: 390 } });
 
+/* These are story walk-throughs on a WebGL scene. The game moves on its own clock,
+   capped at 50 ms a frame, while every wait here is wall time: on a CI runner with
+   software WebGL and a second worker, frames are slow and a chapter takes several
+   times longer than on a laptop. The walk-throughs passed on CI on 12-04 (suite
+   35 min) and timed out from 12-06 with no change to the game, once the shared
+   runner got busier (suite 1.4 h). On CI they get triple time; nothing else changes. */
+const SLOW = process.env.CI ? 3 : 1;
 let errors;
 test.beforeEach(async ({ page }) => {
+  test.slow(SLOW > 1, 'WebGL story walk-through on a CI runner without a GPU');
   errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -307,7 +315,7 @@ test('purr: hold R (or the heart button) beside a Tinker, Pip sits and purrs, he
   await page.keyboard.down('KeyR');
   await expect(page.locator('#btn-purr')).toHaveClass(/on/, { timeout: 4000 });
   expect(await page.evaluate(() => window.__neonPaws.cat.anim)).toBeTruthy();
-  await page.waitForFunction(() => (window.__neonPaws.story.friends.luma || 0) > 4.2, null, { timeout: 9000 });
+  await page.waitForFunction(() => (window.__neonPaws.story.friends.luma || 0) > 4.2, null, { timeout: 9000 * SLOW });   // hearts grow with game time
   await expect(page.locator('#toast')).toContainText('Luma');
   await page.keyboard.up('KeyR');
   await expect(page.locator('#btn-purr')).not.toHaveClass(/on/);
