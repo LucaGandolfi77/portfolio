@@ -8,12 +8,67 @@
       name="description"
       content="L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo sulla Luna in sei atti. Cortometraggio animato 3D con modelli Blender, effetti speciali e sottotitoli."
     />
+    <meta name="author" content="Luca Gandolfi" />
     <title>L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo in sei atti</title>
     <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Inventario Luna" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link
       rel="icon"
+      type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305060f'/%3E%3Cpath d='M40 12a21 21 0 1 0 12 36A17 17 0 1 1 40 12z' fill='%23f4c87a'/%3E%3Ccircle cx='46' cy='20' r='2.4' fill='%238fb8ff'/%3E%3Ccircle cx='52' cy='30' r='1.6' fill='%23f4ead6'/%3E%3C/svg%3E"
     />
+    <meta property="og:type" content="video.other" />
+    <meta property="og:site_name" content="Luca Gandolfi — Portfolio" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo in sei atti" />
+    <meta
+      property="og:description"
+      content="Cortometraggio animato 3D di 13 minuti: sei atti, 32 modelli Blender, colonna sonora procedurale. Guardalo nel browser, anche offline."
+    />
+    <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/" />
+    <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/og-poster.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Poster de L'INVENTARIO DELLA LUNA: Astolfo e la Luna tra montagne e luci alpenglow" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo in sei atti" />
+    <meta
+      name="twitter:description"
+      content="Cortometraggio animato 3D di 13 minuti: sei atti, 32 modelli Blender, colonna sonora procedurale. Guardalo nel browser, anche offline."
+    />
+    <meta name="twitter:image" content="https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/og-poster.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Movie",
+        "name": "L'INVENTARIO DELLA LUNA",
+        "alternateName": "The Inventory of the Moon",
+        "description": "Cortometraggio animato 3D originale: Astolfo sale sulla Luna per recuperare il senno di Orlando, in sei atti tra diorami Blender, effetti speciali in tempo reale e una colonna sonora procedurale.",
+        "inLanguage": "it",
+        "genre": ["Animazione", "Fantastico", "Cortometraggio"],
+        "duration": "PT13M37S",
+        "datePublished": "2026-12-21",
+        "url": "https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/",
+        "image": "https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/og-poster.jpg",
+        "director": { "@type": "Person", "name": "Luca Gandolfi" },
+        "creator": { "@type": "Person", "name": "Luca Gandolfi" },
+        "isFamilyFriendly": true,
+        "video": {
+          "@type": "VideoObject",
+          "name": "L'INVENTARIO DELLA LUNA",
+          "description": "Cortometraggio animato 3D in sei atti, riprodotto in tempo reale con Three.js.",
+          "duration": "PT13M37S",
+          "uploadDate": "2026-12-21",
+          "thumbnailUrl": "https://lucagandolfi77.github.io/portfolio/projects/l-inventario-della-luna/og-poster.jpg"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app">
@@ -37,6 +92,7 @@
         role="region"
         aria-live="polite"
         aria-label="Sottotitoli"
+        data-i18n-aria-label="hud.subtitlesRegion"
       >
         <div class="subtitles__inner">
           <span class="subtitles__speaker"></span>
@@ -50,49 +106,83 @@
         <div class="menu__veil" aria-hidden="true"></div>
         <div class="menu__grain" aria-hidden="true"></div>
         <div class="menu__content">
-          <p class="menu__over">Cortometraggio animato 3D · Sei atti</p>
+          <p class="menu__over" data-i18n="menu.over">Cortometraggio animato 3D · Sei atti</p>
           <h1 class="menu__title">
             <span class="menu__title-line">L'INVENTARIO</span>
             <span class="menu__title-line menu__title-line--big">DELLA LUNA</span>
           </h1>
-          <p class="menu__subtitle">Il viaggio di Astolfo in sei atti (e un ritorno).</p>
+          <p class="menu__subtitle" data-i18n="menu.subtitle">
+            Il viaggio di Astolfo in sei atti (e un ritorno).
+          </p>
           <div class="menu__rule" aria-hidden="true"></div>
-          <p class="menu__meta">Un cortometraggio · Italia · 13 minuti circa</p>
+          <p class="menu__meta" data-i18n="menu.meta">Un cortometraggio · Italia · 13 minuti circa</p>
           <div class="menu__actions">
             <button id="btn-watch" class="btn btn--primary" type="button">
-              <span>Guarda il film</span>
+              <span data-i18n="menu.watch">Guarda il film</span>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 4.5v15l13-7.5z" fill="currentColor" />
               </svg>
             </button>
-            <button id="btn-resume" class="btn btn--ghost" type="button" hidden>
+            <button id="btn-resume" class="btn btn--ghost" type="button" data-i18n="menu.resume" hidden>
               Riprendi
             </button>
           </div>
           <div class="menu__secondary">
-            <button id="btn-menu-settings" class="linkbtn" type="button">
+            <button id="btn-menu-settings" class="linkbtn" type="button" data-i18n="menu.settings">
               Impostazioni
             </button>
             <span class="menu__dot" aria-hidden="true"></span>
-            <span id="menu-progress" class="menu__progress"></span>
+            <button id="btn-menu-acts" class="linkbtn" type="button" data-i18n="menu.acts">
+              Atti
+            </button>
+            <span class="menu__dot" aria-hidden="true"></span>
+            <button id="btn-menu-extras" class="linkbtn" type="button" data-i18n="menu.extras">
+              Dietro le quinte
+            </button>
+            <span class="menu__dot" aria-hidden="true"></span>
+            <button id="btn-menu-share" class="linkbtn" type="button" data-i18n="menu.share">
+              Condividi
+            </button>
+            <span class="menu__dot" aria-hidden="true"></span>
+            <button
+              id="btn-menu-language"
+              class="linkbtn linkbtn--lang"
+              type="button"
+              data-i18n="menu.language"
+              data-i18n-aria-label="menu.languageAria"
+              aria-label="Passa all’interfaccia in inglese"
+            >
+              English
+            </button>
           </div>
+          <p id="menu-progress" class="menu__progress"></p>
+          <p class="menu__notice" data-i18n="menu.photosensitivity">
+            Avviso: luci intense, lampi e variazioni di luminosità. In Impostazioni puoi attivare
+            «Riduci effetti visivi».
+          </p>
         </div>
         <footer class="menu__footer">
-          <p>Scritto, animato e sonorizzato proceduralmente · Modelli 3D creati in Blender</p>
-          <p class="menu__footer-note">Audio consigliato · voci sintetiche del browser · sottotitoli sempre disponibili</p>
+          <p data-i18n="menu.footer1">
+            Scritto, animato e sonorizzato proceduralmente · Modelli 3D creati in Blender
+          </p>
+          <p class="menu__footer-note" data-i18n="menu.footer2">
+            Audio consigliato · voci sintetiche del browser · sottotitoli sempre disponibili
+          </p>
         </footer>
       </section>
 
       <div id="loading" class="loading" role="status" aria-live="polite">
         <div class="loading__inner">
           <p class="loading__kicker">L'INVENTARIO DELLA LUNA</p>
-          <p class="loading__label">Preparazione della scena</p>
+          <p class="loading__label" data-i18n="loading.label">Preparazione della scena</p>
           <div class="loading__bar"><span id="loading-fill"></span></div>
-          <p id="loading-status" class="loading__status">Costruzione del diorama…</p>
+          <p id="loading-status" class="loading__status" data-i18n="loading.status">
+            Costruzione del diorama…
+          </p>
         </div>
       </div>
 
-      <section id="hud" class="hud" aria-label="Controlli del film">
+      <section id="hud" class="hud" aria-label="Controlli del film" data-i18n-aria-label="hud.controls">
         <div class="hud__vignette" aria-hidden="true"></div>
         <header class="hud__top">
           <div class="hud__brand">
@@ -100,10 +190,10 @@
             <span>L'INVENTARIO DELLA LUNA</span>
           </div>
           <div class="hud__top-actions">
-            <button class="hud__textbtn" data-action="cinema" type="button">
+            <button class="hud__textbtn" data-action="cinema" type="button" data-i18n="hud.cinema">
               Cinema
             </button>
-            <button class="hud__textbtn" data-action="menu" type="button">
+            <button class="hud__textbtn" data-action="menu" type="button" data-i18n="hud.menu">
               Menu
             </button>
           </div>
@@ -121,6 +211,7 @@
               step="1"
               value="0"
               aria-label="Posizione nel film"
+              data-i18n-aria-label="hud.timeline"
             />
           </div>
 
@@ -132,6 +223,8 @@
                 type="button"
                 aria-label="Atto precedente"
                 title="Atto precedente"
+                data-i18n-aria-label="hud.prevAct"
+                data-i18n-title="hud.prevAct"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 5h2v14H6zM19 5v14L9 12z" fill="currentColor" />
@@ -158,6 +251,8 @@
                 type="button"
                 aria-label="Atto successivo"
                 title="Atto successivo"
+                data-i18n-aria-label="hud.nextAct"
+                data-i18n-title="hud.nextAct"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M16 5h2v14h-2zM5 5v14l10-7z" fill="currentColor" />
@@ -169,6 +264,8 @@
                 type="button"
                 aria-label="Ricomincia"
                 title="Ricomincia"
+                data-i18n-aria-label="hud.restart"
+                data-i18n-title="hud.restart"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -179,7 +276,7 @@
               </button>
             </div>
 
-            <div class="hud__time" aria-label="Tempo">
+            <div class="hud__time" aria-label="Tempo" data-i18n-aria-label="hud.time">
               <span id="time-current">00:00</span>
               <span class="hud__time-sep">/</span>
               <span id="time-total">00:00</span>
@@ -194,6 +291,8 @@
                 aria-label="Sottotitoli"
                 aria-pressed="true"
                 title="Sottotitoli (C)"
+                data-i18n-aria-label="hud.subtitles"
+                data-i18n-title="hud.subtitlesTitle"
               >
                 CC
               </button>
@@ -205,8 +304,10 @@
                 aria-label="Voci"
                 aria-pressed="true"
                 title="Voci sintetiche (V)"
+                data-i18n-aria-label="hud.voices"
+                data-i18n-title="hud.voicesTitle"
               >
-                Voci
+                <span data-i18n="hud.voices">Voci</span>
               </button>
               <div class="volume">
                 <button
@@ -237,11 +338,16 @@
                   step="1"
                   value="80"
                   aria-label="Volume"
+                  data-i18n-aria-label="hud.volume"
                 />
               </div>
               <label class="speed">
-                <span class="sr-only">Velocità</span>
-                <select id="speed-select" aria-label="Velocità di riproduzione">
+                <span class="sr-only" data-i18n="hud.speed">Velocità</span>
+                <select
+                  id="speed-select"
+                  aria-label="Velocità di riproduzione"
+                  data-i18n-aria-label="hud.speedAria"
+                >
                   <option value="0.75">0.75×</option>
                   <option value="1" selected>1×</option>
                   <option value="1.25">1.25×</option>
@@ -254,6 +360,8 @@
                 type="button"
                 aria-label="Impostazioni"
                 title="Impostazioni"
+                data-i18n-aria-label="hud.settings"
+                data-i18n-title="hud.settings"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -273,6 +381,8 @@
                 type="button"
                 aria-label="Schermo intero"
                 title="Schermo intero (F)"
+                data-i18n-aria-label="hud.fullscreen"
+                data-i18n-title="hud.fullscreenTitle"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -290,10 +400,23 @@
         </div>
       </section>
 
-      <aside id="settings-panel" class="panel" aria-label="Impostazioni" hidden>
+      <aside
+        id="settings-panel"
+        class="panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        hidden
+      >
         <div class="panel__head">
-          <h2>Impostazioni</h2>
-          <button id="btn-close-settings" class="iconbtn iconbtn--small" type="button" aria-label="Chiudi impostazioni">
+          <h2 id="settings-title" data-i18n="settings.title">Impostazioni</h2>
+          <button
+            id="btn-close-settings"
+            class="iconbtn iconbtn--small"
+            type="button"
+            aria-label="Chiudi impostazioni"
+            data-i18n-aria-label="settings.close"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
@@ -301,41 +424,56 @@
         </div>
         <div class="panel__body">
           <label class="field">
-            <span class="field__label">Qualità grafica</span>
-            <select id="quality-select">
-              <option value="auto" selected>Automatica</option>
-              <option value="high">Alta</option>
-              <option value="low">Bassa</option>
+            <span class="field__label" data-i18n="settings.language">Lingua</span>
+            <select id="language-select">
+              <option value="it" data-i18n="settings.langIt">Italiano</option>
+              <option value="en" data-i18n="settings.langEn">English</option>
             </select>
           </label>
           <label class="field">
-            <span class="field__label">Dimensione sottotitoli</span>
+            <span class="field__label" data-i18n="settings.quality">Qualità grafica</span>
+            <select id="quality-select">
+              <option value="auto" selected data-i18n="settings.qualityAuto">Automatica</option>
+              <option value="high" data-i18n="settings.qualityHigh">Alta</option>
+              <option value="low" data-i18n="settings.qualityLow">Bassa</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label" data-i18n="settings.subtitleSize">Dimensione sottotitoli</span>
             <select id="subtitle-size">
-              <option value="small">Piccola</option>
-              <option value="medium" selected>Media</option>
-              <option value="large">Grande</option>
+              <option value="small" data-i18n="settings.sizeSmall">Piccola</option>
+              <option value="medium" selected data-i18n="settings.sizeMedium">Media</option>
+              <option value="large" data-i18n="settings.sizeLarge">Grande</option>
             </select>
           </label>
           <label class="switch">
-            <span>Sottotitoli</span>
+            <span data-i18n="settings.subtitles">Sottotitoli</span>
             <input id="toggle-subtitles" type="checkbox" checked />
             <span class="switch__track" aria-hidden="true"></span>
           </label>
           <label class="switch">
-            <span>Voci sintetiche</span>
+            <span data-i18n="settings.voices">Voci sintetiche</span>
             <input id="toggle-voices" type="checkbox" checked />
             <span class="switch__track" aria-hidden="true"></span>
           </label>
           <label class="switch">
-            <span>Modalità cinema</span>
+            <span data-i18n="settings.cinema">Modalità cinema</span>
             <input id="toggle-cinema" type="checkbox" />
             <span class="switch__track" aria-hidden="true"></span>
           </label>
+          <label class="switch">
+            <span data-i18n="settings.reducedEffects">Riduci effetti visivi</span>
+            <input id="toggle-reduced" type="checkbox" />
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
           <div class="panel__actions">
-            <button id="btn-download-srt" class="btn btn--small btn--ghost" type="button">
+            <button id="btn-transcript" class="btn btn--small btn--ghost" type="button" data-i18n="settings.transcript">
+              Leggi il copione
+            </button>
+            <button id="btn-download-srt" class="btn btn--small btn--ghost" type="button" data-i18n="settings.downloadSrt">
               Scarica sottotitoli .srt
             </button>
-            <button id="btn-panel-menu" class="btn btn--small btn--ghost" type="button">
+            <button id="btn-panel-menu" class="btn btn--small btn--ghost" type="button" data-i18n="settings.backToMenu">
               Torna al menu
             </button>
           </div>
@@ -343,22 +481,128 @@
         </div>
       </aside>
 
-      <section id="end-card" class="end-card" hidden aria-label="Fine del film">
+      <section id="end-card" class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
         <div class="end-card__inner">
-          <p class="end-card__over">Fine</p>
-          <h2 class="end-card__title">L'INVENTARIO DELLA LUNA</h2>
-          <p class="end-card__sub">Il viaggio di Astolfo in sei atti (e un ritorno).</p>
-          <p class="end-card__quote">«Il senno non si ritrova, amici miei. Si dona.»</p>
+          <p class="end-card__over" data-i18n="end.over">Fine</p>
+          <h2 id="end-title" class="end-card__title">L'INVENTARIO DELLA LUNA</h2>
+          <p class="end-card__sub" data-i18n="end.sub">Il viaggio di Astolfo in sei atti (e un ritorno).</p>
+          <p class="end-card__quote" data-i18n="end.quote">«Il senno non si ritrova, amici miei. Si dona.»</p>
           <div class="end-card__actions">
-            <button id="btn-replay" class="btn btn--primary" type="button">Rivedi il film</button>
-            <button id="btn-end-menu" class="btn btn--ghost" type="button">Torna al menu</button>
+            <button id="btn-replay" class="btn btn--primary" type="button" data-i18n="end.replay">Rivedi il film</button>
+            <button id="btn-end-share" class="btn btn--ghost" type="button" data-i18n="end.share">Condividi</button>
+            <button id="btn-end-extras" class="btn btn--ghost" type="button" data-i18n="end.extras">Dietro le quinte</button>
+            <button id="btn-end-transcript" class="btn btn--ghost" type="button" data-i18n="end.transcript">Leggi il copione</button>
+            <a class="btn btn--ghost" href="./og-poster.jpg" download="L-inventario-della-luna-poster.jpg" data-i18n="end.poster">Scarica il poster</a>
+            <button id="btn-end-menu" class="btn btn--ghost" type="button" data-i18n="end.menu">Torna al menu</button>
           </div>
-          <p class="end-card__credit">Scritto, animato e sonorizzato proceduralmente · Modelli 3D in Blender · Three.js</p>
+          <nav class="end-card__more" aria-labelledby="end-more-title">
+            <h3 id="end-more-title" data-i18n="end.more">Altri film del portfolio</h3>
+            <ul>
+              <li><a href="../la-corona-e-la-testa-v2/" data-i18n="end.filmCorona">La Corona e la Testa 3D</a></li>
+              <li><a href="../les-miserables-film/" data-i18n="end.filmLesmis">Les Misérables — Le Fil d'Or</a></li>
+              <li><a href="../anna-karenina-film/" data-i18n="end.filmNeve">NEVE E FERRO</a></li>
+            </ul>
+          </nav>
+          <p class="end-card__credit" data-i18n="end.credit">
+            Scritto, animato e sonorizzato proceduralmente · Modelli 3D in Blender · Three.js
+          </p>
         </div>
       </section>
 
+      <!-- Pannello Atti -->
+      <div id="acts-panel" class="sheet" role="dialog" aria-modal="true" aria-labelledby="acts-title" hidden>
+        <div class="sheet__card sheet__card--narrow">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__kicker" data-i18n="menu.acts">Atti</p>
+              <h2 id="acts-title" data-i18n="acts.title">Atti</h2>
+            </div>
+            <button id="btn-close-acts" class="iconbtn iconbtn--small" type="button" aria-label="Chiudi atti" data-i18n-aria-label="acts.close">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <p class="sheet__note" data-i18n="acts.note">Scegli un atto per iniziare la proiezione da lì.</p>
+          <ol id="acts-list" class="acts-list"></ol>
+        </div>
+      </div>
+
+      <!-- Pannello Copione -->
+      <div id="transcript-panel" class="sheet" role="dialog" aria-modal="true" aria-labelledby="transcript-title" hidden>
+        <div class="sheet__card sheet__card--wide">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__kicker" data-i18n="transcript.title">Copione</p>
+              <h2 id="transcript-title" data-i18n="transcript.title">Copione</h2>
+            </div>
+            <button id="btn-close-transcript" class="iconbtn iconbtn--small" type="button" aria-label="Chiudi il copione" data-i18n-aria-label="transcript.close">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <p class="sheet__note" data-i18n="transcript.note">Testo completo del film, diviso per atti.</p>
+          <div id="transcript-body" class="transcript" tabindex="0"></div>
+        </div>
+      </div>
+
+      <!-- Pannello Dietro le quinte -->
+      <div id="extras-panel" class="sheet" role="dialog" aria-modal="true" aria-labelledby="extras-title" hidden>
+        <div class="sheet__card sheet__card--wide">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__kicker" data-i18n="menu.extras">Dietro le quinte</p>
+              <h2 id="extras-title" data-i18n="extras.title">Dietro le quinte</h2>
+            </div>
+            <button id="btn-close-extras" class="iconbtn iconbtn--small" type="button" aria-label="Chiudi dietro le quinte" data-i18n-aria-label="extras.close">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="extras-tabs" role="tablist" aria-label="Dietro le quinte">
+            <button id="tab-gallery" class="extras-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="extras-tab-gallery" data-extras-tab="gallery" data-i18n="extras.tabGallery">Galleria</button>
+            <button id="tab-models" class="extras-tab" type="button" role="tab" aria-selected="false" aria-controls="extras-tab-models" data-extras-tab="models" tabindex="-1" data-i18n="extras.tabModels">Modelli 3D</button>
+            <button id="tab-music" class="extras-tab" type="button" role="tab" aria-selected="false" aria-controls="extras-tab-music" data-extras-tab="music" tabindex="-1" data-i18n="extras.tabMusic">Colonna sonora</button>
+          </div>
+          <div id="extras-tab-gallery" class="extras-panel" role="tabpanel" aria-labelledby="tab-gallery">
+            <p class="sheet__note" data-i18n="extras.galleryNote">
+              Immagini dal film: sei atti tra diorami Blender, cieli e specchi di Luna.
+            </p>
+            <div id="extras-gallery" class="extras-gallery"></div>
+          </div>
+          <div id="extras-tab-models" class="extras-panel" role="tabpanel" aria-labelledby="tab-models" hidden>
+            <p class="sheet__note" data-i18n="extras.modelsNote">
+              32 modelli GLB creati in Blender 5.3: personaggi, creature, props e diorami. Trascina per
+              ruotare, scorri per lo zoom.
+            </p>
+            <div class="model-viewer">
+              <div class="model-viewer__bar">
+                <label class="model-viewer__label" for="model-select" data-i18n="extras.modelSelect">Modello</label>
+                <select id="model-select"></select>
+                <span id="model-status" class="model-viewer__status" role="status" aria-live="polite"></span>
+              </div>
+              <canvas id="model-viewer-canvas" class="model-viewer__canvas" aria-label="Anteprima 3D del modello selezionato" data-i18n-aria-label="extras.modelsCanvasAria"></canvas>
+            </div>
+          </div>
+          <div id="extras-tab-music" class="extras-panel" role="tabpanel" aria-labelledby="tab-music" hidden>
+            <p class="sheet__note" data-i18n="extras.musicNote">
+              Temi originali sintetizzati in tempo reale con Web Audio: un estratto di 22 secondi per ogni atto.
+            </p>
+            <ol id="soundtrack-list" class="soundtrack-list"></ol>
+          </div>
+        </div>
+      </div>
+
+      <div id="rotate-hint" class="rotate-hint" role="note">
+        <p class="rotate-hint__title" data-i18n="rotate.title">Ruota il dispositivo</p>
+        <p class="rotate-hint__body" data-i18n="rotate.body">Il film è pensato per lo schermo orizzontale.</p>
+        <button id="btn-rotate-dismiss" class="btn btn--small btn--ghost" type="button" data-i18n="rotate.continue">Continua così</button>
+      </div>
+
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
-      <div id="cinema-hint" class="cinema-hint" aria-hidden="true">
+      <div id="cinema-hint" class="cinema-hint" aria-hidden="true" data-i18n="hud.cinemaHint">
         Muovi il mouse per i controlli · Esc per uscire
       </div>
     </div>

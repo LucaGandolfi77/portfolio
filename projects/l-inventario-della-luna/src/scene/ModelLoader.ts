@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { EnvironmentKind } from '../data/types';
 
 export type BlenderModelName =
   // Characters & creatures
@@ -73,8 +75,134 @@ export const MODEL_NAMES: BlenderModelName[] = [
   'scene_dawn',
 ];
 
+/**
+ * Modelli GLB richiesti da ciascun ambiente: caricati in modo progressivo
+ * per atto (il menu carica l'Archivio, poi ogni atto porta solo i suoi modelli).
+ */
+export const ENVIRONMENT_MODELS: Record<EnvironmentKind, BlenderModelName[]> = {
+  valley: [
+    'scene_valley',
+    'lanterna',
+    'carro_elio',
+    'cavallo_cometa',
+    'orlando',
+    'pastore',
+    'astolfo',
+    'giovanni',
+    'ippogrifo',
+  ],
+  ascent: ['scene_ascent', 'carro_elio', 'cavallo_cometa', 'astolfo', 'giovanni', 'ippogrifo'],
+  archive: [
+    'scene_archive',
+    'scaffale_a',
+    'scaffale_b',
+    'scaffale_c',
+    'barattolo',
+    'libro',
+    'lettera',
+    'chiave',
+    'falena',
+    'astolfo',
+    'giovanni',
+    'indice',
+  ],
+  shore: ['scene_shore', 'barca', 'pesce_luna', 'falena', 'astolfo', 'giovanni', 'indice'],
+  sea: [
+    'scene_shore',
+    'scaffale_a',
+    'scaffale_b',
+    'scaffale_c',
+    'barca',
+    'ampolla',
+    'falena',
+    'pesce_luna',
+    'astolfo',
+    'dimenticatore',
+  ],
+  carnival: [
+    'scene_carnival',
+    'giostra',
+    'libro',
+    'chiave',
+    'lettera',
+    'orologio',
+    'bottiglia',
+    'lanterna',
+    'falena',
+    'astolfo',
+    'indice',
+    'giovanni',
+  ],
+  dawn: ['scene_dawn', 'ampolla', 'rondine', 'orlando', 'astolfo', 'ippogrifo'],
+};
+
 const cache = new Map<BlenderModelName, THREE.Group>();
-let loadPromise: Promise<void> | null = null;
+const pending = new Map<BlenderModelName, Promise<void>>();
+
+function createLoader(): GLTFLoader {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  return loader;
+}
+
+/** Carica (una sola volta) un singolo modello GLB con decodifica meshopt. */
+export function ensureModel(name: BlenderModelName): Promise<void> {
+  if (cache.has(name)) return Promise.resolve();
+  const existing = pending.get(name);
+  if (existing) return existing;
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+    return Promise.resolve();
+  }
+
+  const loader = createLoader();
+  const promise = loader
+    .loadAsync(`./assets/models/${name}.glb`)
+    .then((gltf) => {
+      cache.set(name, prepareScene(gltf.scene, name));
+    })
+    .catch((err) => {
+      console.warn(`[ModelLoader] Modello non caricato: ${name}`, err);
+    })
+    .finally(() => {
+      pending.delete(name);
+    });
+
+  pending.set(name, promise);
+  return promise;
+}
+
+/** Carica in parallelo un sottoinsieme di modelli, riportando l'avanzamento. */
+export async function preloadModels(
+  names: readonly BlenderModelName[],
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<void> {
+  const unique = [...new Set(names)];
+  const total = unique.length;
+  if (total === 0) return;
+  let loaded = 0;
+  await Promise.all(
+    unique.map(async (name) => {
+      await ensureModel(name);
+      loaded += 1;
+      onProgress?.(loaded, total);
+    }),
+  );
+}
+
+/** Precarica tutti i modelli (usato da galleria/strumenti offline). */
+export async function preloadBlenderModels(
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<void> {
+  await preloadModels(MODEL_NAMES, onProgress);
+}
+
+export function hasBlenderModel(name: BlenderModelName): boolean {
+  return cache.has(name);
+}
+
+export function isModelLoaded(name: BlenderModelName): boolean {
+  return cache.has(name);
+}
 
 function prepareScene(root: THREE.Group, name: BlenderModelName): THREE.Group {
   const seen = new Set<THREE.Material>();
@@ -104,39 +232,6 @@ function prepareScene(root: THREE.Group, name: BlenderModelName): THREE.Group {
     }
   });
   return root;
-}
-
-export async function preloadBlenderModels(
-  onProgress?: (loaded: number, total: number) => void,
-): Promise<void> {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
-    return;
-  }
-  if (loadPromise) return loadPromise;
-
-  const loader = new GLTFLoader();
-  let loaded = 0;
-  const total = MODEL_NAMES.length;
-
-  loadPromise = Promise.all(
-    MODEL_NAMES.map(async (name) => {
-      try {
-        const gltf = await loader.loadAsync(`./assets/models/${name}.glb`);
-        cache.set(name, prepareScene(gltf.scene, name));
-      } catch (err) {
-        console.warn(`[ModelLoader] Modello non caricato: ${name}`, err);
-      } finally {
-        loaded += 1;
-        onProgress?.(loaded, total);
-      }
-    }),
-  ).then(() => undefined);
-
-  return loadPromise;
-}
-
-export function hasBlenderModel(name: BlenderModelName): boolean {
-  return cache.has(name);
 }
 
 export interface CloneOptions {

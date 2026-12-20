@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileScreenplay } from '../src/data/compileScreenplay';
@@ -31,6 +31,41 @@ writeFileSync(captionsPath, `${JSON.stringify(captionsPayload, null, 2)}\n`, 'ut
 const srtPath = path.join(root, 'public/assets/captions.it.srt');
 mkdirSync(path.dirname(srtPath), { recursive: true });
 writeFileSync(srtPath, captionsToSrt(film.captions), 'utf8');
+
+/* Traduzione inglese: i testi vivono in captions.en.json e vengono riallineati
+   ai nuovi tempi della sceneggiatura, mantenendo le traduzioni esistenti. */
+const enPath = path.join(root, 'src/subtitles/captions.en.json');
+if (existsSync(enPath)) {
+  const previous = readJson<{
+    subtitle?: string;
+    captions?: Array<{ speaker?: string; text?: string }>;
+  }>('src/subtitles/captions.en.json');
+  const prev = previous.captions ?? [];
+  if (prev.length !== film.captions.length) {
+    throw new Error(
+      `captions.en.json ha ${prev.length} sottotitoli ma il film ne ha ${film.captions.length}: aggiorna le traduzioni inglesi.`,
+    );
+  }
+  const enCaptions = film.captions.map((caption, index) => {
+    const old = prev[index];
+    if (!old || typeof old.text !== 'string' || old.text.trim().length === 0) {
+      throw new Error(`Traduzione inglese mancante per il sottotitolo ${index}.`);
+    }
+    return { ...caption, text: old.text };
+  });
+  const enPayload = {
+    language: 'en',
+    title: film.title,
+    subtitle: previous.subtitle ?? "Astolfo's journey in six acts (and a return)",
+    generatedFrom: 'src/subtitles/captions.en.json',
+    duration: film.duration,
+    captions: enCaptions,
+  };
+  writeFileSync(enPath, `${JSON.stringify(enPayload, null, 2)}\n`, 'utf8');
+  const enSrtPath = path.join(root, 'public/assets/captions.en.srt');
+  writeFileSync(enSrtPath, captionsToSrt(enCaptions), 'utf8');
+  console.log(`EN — ${enCaptions.length} sottotitoli → captions.en.json + captions.en.srt`);
+}
 
 const minutes = Math.floor(film.duration / 60);
 const seconds = Math.round(film.duration % 60);

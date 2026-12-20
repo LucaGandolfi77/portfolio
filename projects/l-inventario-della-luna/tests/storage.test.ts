@@ -61,9 +61,31 @@ describe('impostazioni e progresso', () => {
       muted: true,
       speed: 1.25,
       cinema: true,
+      language: 'en',
+      reducedEffects: true,
     };
     saveSettings(settings);
     expect(loadSettings()).toEqual(settings);
+  });
+
+  it('normalizza lingua ed effetti ridotti anche da dati parziali o corrotti', () => {
+    localStorage.setItem(
+      'linventariodellaluna.v1.settings',
+      JSON.stringify({ volume: 0.5, language: 'fr', reducedEffects: 'yes' }),
+    );
+    const loaded = loadSettings();
+    expect(loaded.language).toBe('it');
+    expect(loaded.reducedEffects).toBe(true);
+    expect(loaded.quality).toBe('auto');
+
+    localStorage.setItem(
+      'linventariodellaluna.v1.settings',
+      JSON.stringify({ language: 'en' }),
+    );
+    const partial = loadSettings();
+    expect(partial.language).toBe('en');
+    expect(partial.reducedEffects).toBe(false);
+    expect(partial.subtitles).toBe(true);
   });
 
   it('salva, ricarica e cancella il progresso', () => {
