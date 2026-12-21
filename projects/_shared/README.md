@@ -111,3 +111,56 @@ cd tools/quality && npm test                      # Playwright desktop + mobile
 Il workflow `.github/workflows/quality.yml` esegue gli stessi comandi e viene
 richiamato dal deploy: un test rosso blocca la pubblicazione. L’audit statico
 usa `tools/quality/audit-baseline.json` per fallire solo sui problemi nuovi.
+
+## Narrative library (`narrative/`)
+
+I giochi narrativi con build Vite (`seta-e-silicio`, `aurora-ultima-pellicola`,
+`carta-e-sale`) condividono il nucleo di codice in `projects/_shared/narrative/`.
+Non è un pacchetto npm né un runtime comune: sono sorgenti TypeScript e Python
+importati direttamente dai progetti e compilati dentro ogni `dist/`. Nessuna
+richiesta cross-cartella a runtime, ogni PWA resta autonoma e offline.
+
+| File | Cosa contiene |
+|---|---|
+| `quality.ts` | Profili Alta/Media/Bassa, rilevamento hardware/WebGL software, scelta Auto. |
+| `environment.ts` | Environment map per capitolo con `PMREMGenerator` e riduzione mobile. |
+| `post.ts` | `CinematicPost`: GTAO + bloom morbido + `OutputPass`. |
+| `save.ts` | Accesso sicuro a `localStorage` e `createSaveStore({ prefix, finalChoices })`: validazione dello stato, lingua, audio, finali, dimensione testo, grafica; helper `readSetting`/`writeSetting`/`removeSetting`. |
+| `engine.ts` | `createNarrativeEngine({ chapters, journal, chapterById, chapterByNumber, mapChoiceEnding, endingFor })`: stato, fotogrammi, flag, giunte, dialoghi, scelte, varianti, segnali, diario, finali bonus/persone, hotspot. |
+| `kit.ts` | `createKitLoader({ id, model, retint, enhance })`: caricamento GLB meshopt, fallback procedurale, cloni, rintinta, più `applyVelvetSheen` e `applyRoughnessMaps`. |
+| `blender/kitlib.py` | Materiali, texture PBR procedurali tileabili, primitive in coordinate di gioco, `Prop`, UV box in metri, bake AO Cycles. |
+
+### Come si usa
+
+- **TypeScript**: ogni progetto importa con percorso relativo
+  (`../../../_shared/narrative/engine`) e ri-esporta dal proprio modulo
+  (`src/game/engine.ts`, `src/game/save.ts`, `src/world/quality.ts`, …), così il
+  resto del codice, gli import dei test e le chiavi di salvataggio non cambiano.
+  I moduli condivisi che importano `three` richiedono in ogni progetto:
+  - `vite.config.ts`: alias `three` → `<progetto>/node_modules/three/...`,
+    `three/addons/*` → `examples/jsm/*`, e `server.fs.allow: [".", "../.."]`
+    per il dev server (i file fuori dalla root sono serviti via `/@fs/`);
+  - `tsconfig.json`: `paths` per `three` e `three/addons/*` verso
+    `./node_modules/@types/three/...`.
+  Senza alias il bare import verrebbe risolto dalla cartella condivisa, che non
+  ha `node_modules`.
+- **Blender**: `blender/build_kit.py` aggiunge `projects/_shared/narrative/blender`
+  a `sys.path`, importa i nomi storici da `kitlib` e chiama
+  `kitlib.configure(TEX_DIR, TEX_SIZE)` prima di `build_texture_library()`.
+  Dati del gioco (famiglie di texture, materiali, prop, personaggi, palette) e
+  `main()` restano nel progetto.
+- **Dati e stile restano locali**: storia, testi, tipi, personaggi, mondi,
+  palette, CSS, composizione musicale, service worker e asset non entrano nella
+  libreria.
+
+### Garanzie e verifica
+
+- I test Vitest di ciascun gioco (motore, salvataggi, qualità, kit) sono i test
+  di contratto della libreria: una modifica condivisa deve farli passare tutti.
+- `npm run build` in ogni progetto compila i moduli condivisi nel bundle; i file
+  `.ts`, `.py` e `.md` di `_shared` sono esclusi da `_site`.
+- La libreria Blender è verificata ricostruendo il kit (`npm run kit`): con il
+  codice condiviso `kit.raw.glb` di Aurora risulta identico byte per byte.
+- La fase successiva potrà condividere anche componenti UI (dialogo, diario,
+  modali, joystick, modalità lettura), sempre come sorgenti importati e non come
+  runtime comune.

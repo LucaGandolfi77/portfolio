@@ -151,7 +151,10 @@ può essere servita da qualsiasi server HTTP.
 
 ## Il motore narrativo
 
-`src/game/engine.ts` è puro e deterministico. Lo stato contiene:
+`src/game/engine.ts` è puro e deterministico.
+Il nucleo (motore, salvataggi, qualità, environment, post, caricatore del kit) e la libreria Blender (`kitlib.py`) sono condivisi in `projects/_shared/narrative/` e compilati dentro ogni build.
+
+Lo stato contiene:
 
 - `facts` — i **fotogrammi**: ciò che Ada ha visto e ricorda, **preservato**
   attraverso il riavvolgimento;

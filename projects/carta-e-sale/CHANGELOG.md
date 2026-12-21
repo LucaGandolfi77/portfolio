@@ -31,6 +31,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Test: 34 test unitari (storia, motore, salvataggi, kit, qualità, i18n) ed e2e Playwright desktop+mobile (kit/fallback, qualità, reduced motion, recupero contesto WebGL).
 - Integrazione portfolio: blocco `portfolio`/`versioning` in `package.json`, voce in `assets/js/catalog-data.js`, `data/catalog.json`, step di build in `.github/workflows/quality.yml`, icone PWA e `og:image` dedicate.
 
+### Changed
+
+- **Nucleo condiviso** (`projects/_shared/narrative/`): motore narrativo,
+  salvataggi, profili qualità, environment map, post-processing, caricatore del
+  kit e libreria Blender (`blender/kitlib.py`) ora vivono una volta sola nella
+  libreria condivisa e vengono importati dai wrapper del progetto. Chiavi di
+  salvataggio e comportamento invariati; la validazione dello stato è più
+  rigorosa (capitolo intero, liste di stringhe, giunte non negative).
+
 ## [0.1.0] - 2026-12-21
 
 - Prima pubblicazione.

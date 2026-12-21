@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [Unreleased]
+
+### Changed
+
+- **Nucleo condiviso** (`projects/_shared/narrative/`): motore narrativo,
+  salvataggi, profili qualità, environment map, post-processing, caricatore del
+  kit e libreria Blender (`blender/kitlib.py`) ora vivono una volta sola nella
+  libreria condivisa e vengono importati dai wrapper del progetto. Chiavi di
+  salvataggio e comportamento invariati; la validazione dello stato è più
+  rigorosa (capitolo intero, liste di stringhe, giunte non negative).
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

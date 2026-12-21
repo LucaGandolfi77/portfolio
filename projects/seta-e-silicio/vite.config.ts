@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 /**
@@ -12,9 +13,26 @@ function resolveBase(): string {
   return `/${raw.replace(/^\/+|\/+$/g, "")}/`;
 }
 
+// I moduli condivisi in projects/_shared/narrative importano "three": il
+// bare import va risolto dal node_modules del progetto, non dalla cartella
+// condivisa (che non ne ha uno).
+const threeRoot = fileURLToPath(new URL("./node_modules/three", import.meta.url));
+
 export default defineConfig({
   base: resolveBase(),
-  server: { host: true, port: 5176 },
+  resolve: {
+    alias: [
+      { find: /^three$/, replacement: `${threeRoot}/build/three.module.js` },
+      { find: /^three\/addons\/(.*)$/, replacement: `${threeRoot}/examples/jsm/$1` }
+    ]
+  },
+  server: {
+    host: true,
+    port: 5176,
+    // I moduli condivisi vivono fuori dalla root del progetto (projects/_shared):
+    // il dev server deve poterli servire via /@fs/.
+    fs: { allow: [".", "../.."] }
+  },
   preview: { host: true, port: 4176 },
   build: {
     target: "es2022",

@@ -69,7 +69,10 @@ Profili qualità automatici (`src/world/quality.ts`): **Alta** su desktop, **Med
 
 ## Il motore narrativo
 
-`src/game/engine.ts` è puro e deterministico: `facts` (Parole) sopravvivono al Riflesso, `flags` (promesse del momento) vengono ripristinati, `completed` traccia i dialoghi. `rewindDialogue` riporta all'inizio della conversazione mantenendo ciò che hai imparato. I tre finali — **Tenere la luce**, **Lasciare andare la luce**, **Riflettere la luce** — dipendono da ciò che hai ascoltato; il finale condiviso richiede la tavola di luce, la lingua dei lampi e la pazienza di ascoltare.
+`src/game/engine.ts` è puro e deterministico.
+Il nucleo (motore, salvataggi, qualità, environment, post, caricatore del kit) e la libreria Blender (`kitlib.py`) sono condivisi in `projects/_shared/narrative/` e compilati dentro ogni build.
+
+Nello stato, `facts` (Parole) sopravvivono al Riflesso, `flags` (promesse del momento) vengono ripristinati, `completed` traccia i dialoghi. `rewindDialogue` riporta all'inizio della conversazione mantenendo ciò che hai imparato. I tre finali — **Tenere la luce**, **Lasciare andare la luce**, **Riflettere la luce** — dipendono da ciò che hai ascoltato; il finale condiviso richiede la tavola di luce, la lingua dei lampi e la pazienza di ascoltare.
 
 ## Contenuti
 
