@@ -27,6 +27,11 @@ const pick = (id: string, it: string, en: string, extra: Partial<StoryChoice> = 
   ...extra
 });
 
+const REWIND_HINT = L(
+  "Puoi riavvolgere la scena: i fotogrammi restano, e questa volta puoi scegliere l'altra risposta.",
+  "You can rewind the scene: frames stay, and this time you can choose the other reply."
+);
+
 const talk = (
   id: string,
   chapter: Chapter["id"],
@@ -126,7 +131,18 @@ const D1_ETTORE: Dialogue = {
       "ettore",
       "Bobina tre, etichetta blu. Passamela, Ada. E controlla che il fotogramma sia dritto: stasera non possiamo permetterci un fuori quadro.",
       "Reel three, blue label. Pass it to me, Ada. And check that the frame is straight: tonight we can't afford a single slipped frame.",
-      { next: "ette3" }
+      {
+        next: "ette3",
+        variants: [
+          {
+            requires: { facts: ["etichettaRossa"] },
+            text: L(
+              "Bobina tre, etichetta blu. — Si ferma, la mano a mezz'aria. — Perché hai la faccia di chi ha già frugato nell'armadio, Ada?",
+              "Reel three, blue label. — He stops, hand in mid-air. — Why do you have the face of someone who's already been rummaging in the cabinet, Ada?"
+            )
+          }
+        ]
+      }
     ),
     line(
       "ette3",
@@ -155,6 +171,7 @@ const D1_ETTORE: Dialogue = {
       "Il respiro di Ettore si fa corto. Sul ripiano ci sono le gocce che usa quando crede che nessuno lo veda.",
       "Ettore's breath shortens. On the shelf sits the bottle of drops he uses when he thinks no one is looking.",
       {
+        rewindHint: REWIND_HINT,
         choices: [
           pick("chiedi", "«Papà, che cosa ti sta succedendo?»", "“Dad, what's happening to you?”", {
             tone: "gentle",
@@ -367,9 +384,15 @@ const D2_NINO: Dialogue = {
       "Nino guarda le sue mani, poi la facciata del cinema. Sotto il neon spento, il velluto rosso sembra più vivo che mai.",
       "Nino looks at his hands, then at the cinema front. Beneath the dead neon, the red velvet looks more alive than ever.",
       {
+        rewindHint: REWIND_HINT,
         choices: [
           pick("chiedi", "«Perché l'hai fatto?»", "“Why did you do it?”", { tone: "gentle", next: "nino6a" }),
-          pick("ringrazia", "«Grazie, Nino. Davvero.»", "“Thank you, Nino. Really.”", { tone: "gentle", next: "nino6b" })
+          pick("ringrazia", "«Grazie, Nino. Davvero.»", "“Thank you, Nino. Really.”", { tone: "gentle", next: "nino6b" }),
+          pick("padre", "«Tuo padre sarebbe fiero di queste sedie.»", "“Your father would be proud of these seats.”", {
+            tone: "memory",
+            requires: { facts: ["padreNino"] },
+            next: "nino6b"
+          })
         ]
       }
     ),
@@ -531,6 +554,7 @@ const D3_PIA: Dialogue = {
       "La lampada di servizio accende una luce ambrata sui suoi occhiali. La mano di Pia trema appena, stringendo i due biglietti.",
       "The house light catches her glasses in amber. Pia's hand trembles slightly around the two tickets.",
       {
+        rewindHint: REWIND_HINT,
         choices: [
           pick("chiedi", "«Per chi è l'altro biglietto?»", "“Who is the other ticket for?”", { tone: "gentle", next: "pia6a" }),
           pick("seduta", "«Se vuole, stasera mi siedo io accanto a lei.»", "“If you like, I'll sit next to you tonight.”", {
@@ -606,6 +630,7 @@ const D3_MIMO: Dialogue = {
       "Guarda verso il sipario chiuso. Per un momento sembra vedere qualcosa oltre il velluto.",
       "He looks toward the closed curtain. For a moment he seems to see something beyond the velvet.",
       {
+        rewindHint: REWIND_HINT,
         choices: [
           pick("chiedi", "«Che cosa suonava quando conobbe mio padre?»", "“What did you play when you first met my father?”", {
             tone: "memory",
@@ -710,7 +735,18 @@ const D4_REEL: Dialogue = {
       "ettore",
       "Spegni quel ventilatore, Ada. Non serve. — Ha in mano una bobina avvolta in nastro rosso. — È questa, la pellicola che brucia.",
       "Turn that fan off, Ada. It's no use. — He holds a reel wrapped in red tape in his hands. — This is the film that burns.",
-      { next: "reel3" }
+      {
+        next: "reel3",
+        variants: [
+          {
+            requires: { facts: ["etichettaRossa"] },
+            text: L(
+              "Spegni quel ventilatore, Ada. Non serve. — Alza la bobina avvolta nel nastro rosso. — L'avevi già riconosciuta nell'armadio, vero? È questa, la pellicola che brucia.",
+              "Turn that fan off, Ada. It's no use. — He lifts the reel wrapped in red tape. — You'd already recognised it in the cabinet, hadn't you? This is the film that burns."
+            )
+          }
+        ]
+      }
     ),
     line("reel3", "ada", "«AURORA — NON PROIETTARE.» L'hai scritto tu. Perché la tieni qui, papà?", "“AURORA — DO NOT PROJECT.” You wrote that yourself. Why do you have it here, Dad?", {
       next: "reel4"
@@ -743,9 +779,25 @@ const D4_REEL: Dialogue = {
       "Ada! Il condotto è crepato. Se vogliamo proiettare qualcosa stasera, dobbiamo aprire il raffreddamento e bypassare il reostato. Adesso.",
       "Ada! The duct is cracked. If we want to project anything tonight, we have to open the cooling and bypass the rheostat. Now.",
       {
+        rewindHint: REWIND_HINT,
+        next: "reel10",
+        variants: [
+          {
+            requires: { facts: ["lampadaCalda"] },
+            text: L(
+              "Ada! Il condotto è crepato, come quando lo guardavi in cabina. Se vogliamo proiettare qualcosa stasera, dobbiamo aprire il raffreddamento e bypassare il reostato. Adesso.",
+              "Ada! The duct is cracked, just like when you were looking at it in the booth. If we want to project anything tonight, we have to open the cooling and bypass the rheostat. Now."
+            )
+          }
+        ],
         choices: [
           pick("ripara", "«Reggimi la lampada, Nino. Lo sistemiamo insieme.»", "“Hold the lamp for me, Nino. We'll fix it together.”", {
             tone: "bold",
+            next: "reel9a"
+          }),
+          pick("condotto", "«Il condotto è crepato da mesi. Stringi il reostato e aprimi il passaggio.»", "“The duct has been cracked for months. Tighten the rheostat and open the passage for me.”", {
+            tone: "bold",
+            requires: { facts: ["lampadaCalda"] },
             next: "reel9a"
           }),
           pick("lascia", "«Spegniamo tutto. Non voglio rischiare la pellicola.»", "“Shut it all down. I won't risk the film.”", {
@@ -887,7 +939,18 @@ const D5_FINALE: Dialogue = {
       "narrator",
       "La sala è piena come non succedeva da anni. Signora Pia è in fila sei, con il secondo biglietto sul velluto accanto. Mimo è al pianoforte. Nino è in fondo al corridoio, la mano sulla leva della luce. Ettore è accanto al proiettore, immobile.",
       "The hall is fuller than it has been in years. Signora Pia is in row six, the second ticket on the velvet beside her. Mimo is at the piano. Nino is at the end of the aisle, hand on the light switch. Ettore stands by the projector, motionless.",
-      { next: "fin2" }
+      {
+        next: "fin2",
+        variants: [
+          {
+            requires: { flags: ["ninoFiducia", "piaFiducia", "mimoFiducia"] },
+            text: L(
+              "La sala è piena come non succedeva da anni. Signora Pia è in fila sei e tiene il secondo biglietto in mano, pronta a regalarlo. Mimo è al pianoforte e sta già suonando. Nino è in fondo al corridoio, la mano sulla leva della luce. Ettore è accanto al proiettore, immobile.",
+              "The hall is fuller than it has been in years. Signora Pia is in row six, the second ticket in her hand, ready to give it away. Mimo is at the piano and already playing. Nino is at the end of the aisle, hand on the light switch. Ettore stands by the projector, motionless."
+            )
+          }
+        ]
+      }
     ),
     line(
       "fin2",
@@ -902,6 +965,26 @@ const D5_FINALE: Dialogue = {
       "Vignale trattiene il fiato. Fuori, l'estate del 1968 aspetta l'alba. Dentro, una luce da proiettore aspetta di sapere dove andare. Una pellicola regge qualche giunta, se non ne abusi.",
       "Vignale holds its breath. Outside, the summer of 1968 waits for dawn. Inside, a projector light waits to know where to go. A reel can bear a few splices, if you don't overdo it.",
       {
+        variants: [
+          {
+            requires: {
+              facts: ["vistaEttore", "madreLiliana", "sedieNino", "bigliettoPia", "pianoMimo", "reelSegreta", "lampadaPronta"],
+              flags: ["ninoFiducia", "piaFiducia", "mimoFiducia"],
+              maxRewinds: 4
+            },
+            text: L(
+              "La lampada raffreddata ronza piano. La pellicola rossa è integra: ogni giunta tiene. Vignale trattiene il fiato. Fuori, l'estate del 1968 aspetta l'alba. Dentro, una luce da proiettore aspetta di sapere dove andare.",
+              "The cooled lamp hums softly. The red reel is intact: every splice holds. Vignale holds its breath. Outside, the summer of 1968 waits for dawn. Inside, a projector light waits to know where to go."
+            )
+          },
+          {
+            requires: { minRewinds: 5 },
+            text: L(
+              "Vignale trattiene il fiato. Fuori, l'estate del 1968 aspetta l'alba. Dentro, una luce da proiettore aspetta di sapere dove andare. La pellicola rossa scricchiola a ogni giunta: ha perso troppa forza.",
+              "Vignale holds its breath. Outside, the summer of 1968 waits for dawn. Inside, a projector light waits to know where to go. The red reel creaks at every splice: it has lost too much strength."
+            )
+          }
+        ],
         choices: [
           pick("ultimo", "«Fai partire il film, papà.» — L'ultimo spettacolo.", "“Start the film, Dad.” — The last show.", {
             tone: "gentle",
@@ -933,7 +1016,19 @@ const D5_ETTORE: Dialogue = {
       "ettore",
       "Sai qual è la cosa strana? La luce non è mia. È passata attraverso di me per trent'anni e ora se ne va dove vuole. — volta il viso verso il fascio del proiettore — Tu non devi restare per farmi da occhi. Devi scegliere dove far passare la tua.",
       "You know what's strange? The light isn't mine. It passed through me for thirty years and now it goes where it wants. — he turns his face toward the projector beam — You don't have to stay to be my eyes. You have to choose where to let yours pass.",
-      { effects: { facts: ["consiglioEttore"] }, next: "e5_2" }
+      {
+        effects: { facts: ["consiglioEttore"] },
+        next: "e5_2",
+        variants: [
+          {
+            requires: { facts: ["madreLiliana"] },
+            text: L(
+              "Sai qual è la cosa strana? La luce non è mia. È passata attraverso di me per trent'anni, come passò attraverso Liliana, e ora se ne va dove vuole. — volta il viso verso il fascio del proiettore — Tu non devi restare per farmi da occhi. Devi scegliere dove far passare la tua.",
+              "You know what's strange? The light isn't mine. It passed through me for thirty years, as it passed through Liliana, and now it goes where it wants. — he turns his face toward the projector beam — You don't have to stay to be my eyes. You have to choose where to let yours pass."
+            )
+          }
+        ]
+      }
     ),
     line("e5_2", "ada", "E se sbaglio?", "And if I get it wrong?", { next: "e5_3" }),
     line(
@@ -957,7 +1052,18 @@ const D5_NINO: Dialogue = {
       "nino",
       "Ho lasciato la bicicletta fuori. Se il proiettore fa i capricci, pedalo fino a Parma a prendere un'altra lampada. — sorride — Scherzo. Forse.",
       "I left the bicycle outside. If the projector plays up, I'll pedal to Parma for another lamp. — he smiles — Joking. Maybe.",
-      { next: "n5_2" }
+      {
+        next: "n5_2",
+        variants: [
+          {
+            requires: { flags: ["ninoFiducia"] },
+            text: L(
+              "Ho lasciato la bicicletta fuori e ho portato le mani pulite. — sorride — Se il proiettore fa i capricci, pedalo fino a Parma a prendere un'altra lampada. Scherzo. Forse. Ma se serve, vado davvero.",
+              "I left the bicycle outside and brought my hands clean. — he smiles — If the projector plays up, I'll pedal to Parma for another lamp. Joking. Maybe. But if you need me to, I'll really go."
+            )
+          }
+        ]
+      }
     ),
     line(
       "n5_2",
@@ -982,7 +1088,19 @@ const D5_PIA: Dialogue = {
       "pia",
       "Sono venuta con due biglietti, come sempre. Ma stasera, per la prima volta, non mi importa se il posto accanto resta vuoto. — sorride — Fulvio diceva che il buio della sala serve a vedere meglio le persone. A volte anche quelle che non ci sono più.",
       "I came with two tickets, as always. But tonight, for the first time, I don't mind if the seat beside me stays empty. — she smiles — Fulvio used to say the dark of the hall helps you see people better. Sometimes even the ones who aren't here any more.",
-      { effects: { facts: ["postoFulvio"] }, next: "p5_2" }
+      {
+        effects: { facts: ["postoFulvio"] },
+        next: "p5_2",
+        variants: [
+          {
+            requires: { flags: ["piaFiducia"] },
+            text: L(
+              "Sono venuta con due biglietti, come sempre. Ma stasera il secondo è per chi non può pagarlo. — sorride — Io resto seduta fino alla fine, qualunque cosa proiettiate. Parola di Pia.",
+              "I came with two tickets, as always. But tonight the second is for whoever can't pay. — she smiles — I'm staying seated to the very end, whatever you screen. Pia's word."
+            )
+          }
+        ]
+      }
     ),
     line("p5_2", "ada", "La sala resterà accesa, signora Pia. In un modo o nell'altro.", "The hall will stay lit, Signora Pia. One way or another.")
   ]
@@ -1000,7 +1118,19 @@ const D5_MIMO: Dialogue = {
       "mimo",
       "Ho trovato il motivo. Non il nome, il motivo. È una ninna nanna che si cantava qui in paese, ai tempi della guerra. — preme un tasto — Tua madre la fischiava in cabina, quando eri piccola.",
       "I found the tune. Not the name, the tune. It's a lullaby they used to sing here in the village, back during the war. — he presses one key — Your mother used to whistle it in the booth when you were small.",
-      { effects: { facts: ["melodiaAurora"] }, next: "m5_2" }
+      {
+        effects: { facts: ["melodiaAurora"] },
+        next: "m5_2",
+        variants: [
+          {
+            requires: { flags: ["mimoFiducia"] },
+            text: L(
+              "Ho trovato il motivo. Non il nome, il motivo. È una ninna nanna che si cantava qui in paese, ai tempi della guerra. — preme un tasto — Tua madre la fischiava in cabina, quando eri piccola. E stasera la suono tutta, dalla prima all'ultima nota.",
+              "I found the tune. Not the name, the tune. It's a lullaby they used to sing here in the village, back during the war. — he presses one key — Your mother used to whistle it in the booth when you were small. And tonight I'll play every note, first to last."
+            )
+          }
+        ]
+      }
     ),
     line("m5_2", "ada", "Allora non l'ha inventata mio padre.", "Then my father didn't make it up.", { next: "m5_3" }),
     line("m5_3", "mimo", "No. L'ha solo tenuta al sicuro per te.", "No. He just kept it safe for you.")

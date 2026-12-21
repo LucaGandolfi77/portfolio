@@ -1,7 +1,7 @@
 # AURORA — L'ultima pellicola
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-21
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0` — Prima release: cinque rulli al Cinema Aurora di Vignale di Sotto (giugno 1968), tre finali più un finale segreto, riavvolgimento della pellicola con giunte, kit Blender, fondali Cycles, audio procedurale e PWA offline IT/EN.
+`0.2.0` — La pellicola rossa prende vita: sequenza finale animata su canvas (quattro fotogrammi per *Aurora*, tre per *Il quadro bruciato*), battute e scelte reattive a fotogrammi e alleanze, striscia di pellicola in HUD con fotogrammi e giunte, rulli rigiocabili dopo il primo finale e pubblico in sala nel rullo V.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -30,6 +30,17 @@ com'era, e le persone che Ada sta per lasciare.
   brucia, La luce del proiettore.
 - **4 finali** deterministici: *L'ultimo spettacolo*, *La copia restaurata*,
   *Il quadro bruciato* e il finale segreto *Aurora*.
+- **La pellicola rossa si vede**: prima del finale, una sequenza cinematografica
+  disegnata su canvas proietta i fotogrammi di Vignale (Pia e Fulvio, il padre
+  di Nino in bicicletta, Liliana in cabina, il paese del 1968) con grana,
+  graffi, sfarfallio e ninnananna; nel finale bruciato la pellicola prende
+  fuoco e lascia un solo fotogramma. Saltabile, navigabile da tastiera e
+  rispettosa di `prefers-reduced-motion`.
+- **Storia reattiva**: battute alternative in base a fotogrammi, alleanze e
+  giunte (`variants`), scelte bonus che compaiono solo se Ada ha visto qualcosa
+  (il padre di Nino, la lampada calda) e suggerimenti di riavvolgimento sui
+  bivi duali. Dopo il primo finale, il menu **Rulli** permette di rigiocare
+  qualsiasi rullo da zero.
 - **Riavvolgi la pellicola**: i fotogrammi (fatti) restano, le scelte tornano
   al punto di partenza; ogni riavvolgimento aggiunge una **giunta** visibile
   sulla pellicola. Una pellicola regge qualche giunta, se non ne abusi: il
@@ -37,7 +48,10 @@ com'era, e le persone che Ada sta per lasciare.
 - **Esplorazione 3D in terza persona** con WASD/frecce, joystick touch, camera
   cinematografica, hotspot e diario. Ambienti diorama: cabina di proiezione,
   piazza con la facciata del cinema, sala con schermo, sipario e poltrone di
-  velluto.
+  velluto; nel rullo finale la sala è piena di sagome di pubblico.
+- **Striscia di pellicola in HUD**: sette fotogrammi chiave e le giunte sempre
+  in vista, con il diario che mostra alleanze, fotogrammi e l'avviso quando la
+  pellicola ha troppe giunte.
 - **Low-poly ibrida**: 21 prop, 6 lettere del neon e 5 personaggi (20 parti)
   modellati in Blender, kit GLB compresso con meshopt e AO baked in Cycles
   (`npm run kit`); fallback procedurale completo in Three.js se il GLB manca.
@@ -64,7 +78,7 @@ com'era, e le persone che Ada sta per lasciare.
 cd projects/aurora-ultima-pellicola
 npm install
 npm run dev        # http://localhost:5177
-npm test           # 40 test Vitest (motore, storia, salvataggi, i18n, kit, qualità)
+npm test           # 49 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
 npm run test:e2e   # Playwright: localizzazione, kit, profili grafici, WebGL, reduced motion
 npm run build      # typecheck + build statica in dist/
 npm run preview    # http://localhost:4177
@@ -125,9 +139,20 @@ sette fotogrammi chiave, ha stretto le tre alleanze e la pellicola ha al
 massimo quattro giunte, la proiezione regge e si apre il finale segreto
 **Aurora**; altrimenti la lampada cede e si ottiene **Il quadro bruciato**. I
 finali `ultimo` (L'ultimo spettacolo) e `copia` (La copia restaurata) sono
-sempre disponibili. I test in `tests/engine.test.ts` coprono il percorso
-completo verso il finale segreto con tre giunte, il fallimento per troppe
-giunte, i finali diretti e il ripristino delle alleanze.
+sempre disponibili. Prima della schermata di finale, `src/ui/finalReel.ts`
+proietta la pellicola rossa: quattro fotogrammi per *Aurora*, tre per *Il
+quadro bruciato* (con bruciatura e fotogramma superstite).
+
+Le battute possono avere `variants` con `requires` (fotogrammi, flag,
+`minRewinds`, `maxRewinds`): `resolveNode` sceglie la prima variante
+soddisfatta, così Ettore ricorda se Ada ha frugato nell'armadio, Nino cita il
+condotto crepato, Pia/Mimo/Nino cambiano tono se l'alleanza è stata stretta e
+il testo della scelta finale avverte se la pellicola è integra o troppo
+giuntata. Le scelte possono avere `requires` senza `lockedHint`: diventano
+opzioni bonus nascoste finché il fotogramma richiesto non è stato trovato. I
+test in `tests/engine.test.ts` coprono il percorso completo verso il finale
+segreto con tre giunte, il fallimento per troppe giunte, le varianti
+condizionate, le scelte bonus e il ripristino delle alleanze.
 
 ### Struttura
 
@@ -139,7 +164,7 @@ projects/aurora-ultima-pellicola/
 │   ├── styles.css
 │   ├── data/      types.ts · story.ts · strings.ts
 │   ├── game/      engine.ts · save.ts
-│   ├── ui/        app.ts
+│   ├── ui/        app.ts · finalReel.ts
 │   └── world/     world.ts · props.ts · characters.ts · kit.ts · audio.ts
 │                  environment.ts · post.ts · quality.ts
 ├── public/
@@ -148,7 +173,7 @@ projects/aurora-ultima-pellicola/
 │   └── art/backdrop-*.webp · env-*.webp · ground-*.webp
 ├── blender/       build_kit.py · render_backdrops.py · render_env.py
 ├── scripts/pack-kit.mjs
-├── tests/         content · engine · i18n · save · kit · quality
+├── tests/         content · engine · i18n · save · kit · quality · reel
 ├── README.md · CHANGELOG.md · QA.md
 ```
 
@@ -192,12 +217,13 @@ deve avere UV e `COLOR_0`.
 
 ## Qualità e verifiche
 
-- `npm test` — 40 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
+- `npm test` — 49 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
 - `npm run build` — typecheck TypeScript + build Vite.
-- `npm run test:e2e` — Playwright su Chromium desktop e mobile: localizzazione
-  titolo e documento, focus trap, kit Blender caricato, fallback procedurale
-  senza kit, profili grafici, ripristino dopo perdita del contesto WebGL,
-  `prefers-reduced-motion`.
+- `npm run test:e2e` — 10 test Playwright su Chromium desktop e mobile:
+  localizzazione titolo e documento, focus trap, kit Blender caricato, fallback
+  procedurale senza kit, profili grafici, ripristino dopo perdita del contesto
+  WebGL, `prefers-reduced-motion`, pellicola rossa → finale *Aurora* → rulli
+  rigiocabili da salvataggio.
 - `tools/quality/generate-aurora-icons.mjs` rigenera icone PWA e `og:image`.
 
 La storia, i personaggi e Vignale di Sotto sono di fantasia; il 1968, la

@@ -149,6 +149,7 @@ export class World {
   private screenBase = 0.4;
   private glowMaterials: THREE.MeshStandardMaterial[] = [];
   private extraLights: THREE.Light[] = [];
+  private audience: Array<{ head: THREE.Object3D; phase: number }> = [];
   private obstacles: Obstacle[] = [];
   private keys = new Set<string>();
   private joystick = { x: 0, z: 0 };
@@ -395,6 +396,7 @@ export class World {
     this.screenMaterial = null;
     this.glowMaterials = [];
     this.extraLights = [];
+    this.audience = [];
     this.lightningLight = null;
     this.stormy = false;
     this.lightningPower = 0;
@@ -1189,6 +1191,9 @@ export class World {
     exitSign.position.set(9.9, 4.2, 5.0);
     g.add(exitSign);
 
+    // Sagome del pubblico per la sala piena del rullo V.
+    if (finale) this.addAudience();
+
     // Fasci di luce e polvere per il finale.
     if (finale) {
       const beam = createProjectorBeam(0xffd08a, 16.6, 4.9, 0.17);
@@ -1217,6 +1222,68 @@ export class World {
       dust.points.position.set(-1.5, 1.2, -1.5);
       g.add(dust.points);
       this.dust = dust;
+    }
+  }
+
+  /** Pubblico in sala per il rullo finale: sagome low-poly sedute sulle poltrone. */
+  private addAudience(): void {
+    const g = this.worldGroup;
+    const headGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    const bodyGeo = new THREE.BoxGeometry(0.44, 0.64, 0.28);
+    const hatGeo = new THREE.CylinderGeometry(0.15, 0.17, 0.12, 8);
+    const brimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.03, 10);
+    const fabrics = [0x2a2238, 0x3a2c2a, 0x243044, 0x4a2c36, 0x2e3038].map(
+      (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96, flatShading: true })
+    );
+    const skin = new THREE.MeshStandardMaterial({ color: 0x7a5a48, roughness: 0.9, flatShading: true });
+    let seed = 43;
+    const rand = (): number => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const seatsX = [-6.3, -5.5, -4.7, -3.9, -3.1, -2.3, 2.3, 3.1, 3.9, 4.7, 5.5, 6.3];
+    const rowsZ = [-2.3, -1.0, 0.3, 1.6, 2.9];
+    const empty = new Set(["2.3:0.3", "5.5:-2.3"]); // il posto accanto a Pia resta vuoto
+    for (const z of rowsZ) {
+      for (const x of seatsX) {
+        const key = `${x}:${z}`;
+        if (empty.has(key)) continue;
+        // Più gente nelle file centrali e in fondo, qualche posto vuoto ai lati.
+        const keep = Math.abs(x) < 5 || rand() > 0.45;
+        if (!keep) continue;
+        const fabric = fabrics[Math.floor(rand() * fabrics.length)];
+        const person = new THREE.Group();
+        const baseScale = 0.9 + rand() * 0.14;
+        person.position.set(x + (rand() - 0.5) * 0.06, 0, z + 0.06 + rand() * 0.05);
+        person.rotation.y = (rand() - 0.5) * 0.25;
+        person.scale.setScalar(baseScale);
+        const torso = new THREE.Mesh(bodyGeo, fabric);
+        torso.position.y = 0.96;
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        person.add(torso);
+        const head = new THREE.Group();
+        head.position.y = 1.46;
+        const skull = new THREE.Mesh(headGeo, skin);
+        skull.castShadow = true;
+        head.add(skull);
+        const hairMat = fabrics[Math.floor(rand() * fabrics.length)];
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.145, 8, 6), hairMat);
+        hair.position.set(0, 0.05, -0.03);
+        hair.scale.set(1, 0.82, 1);
+        head.add(hair);
+        if (rand() > 0.62) {
+          const hat = new THREE.Mesh(hatGeo, fabric);
+          hat.position.y = 0.16;
+          head.add(hat);
+          const brim = new THREE.Mesh(brimGeo, fabric);
+          brim.position.y = 0.1;
+          head.add(brim);
+        }
+        person.add(head);
+        g.add(person);
+        this.audience.push({ head, phase: rand() * Math.PI * 2 });
+      }
     }
   }
 
@@ -1519,6 +1586,10 @@ export class World {
     }
 
     this.actors.forEach((rig) => rig.update(dt, false, this.time));
+    for (const member of this.audience) {
+      member.head.rotation.y = Math.sin(this.time * 0.55 + member.phase) * 0.16;
+      member.head.rotation.x = Math.sin(this.time * 0.4 + member.phase * 1.7) * 0.04;
+    }
     let moving = false;
     if (this.inputEnabled && !this.cameraFocus) {
       let inputX = this.joystick.x;

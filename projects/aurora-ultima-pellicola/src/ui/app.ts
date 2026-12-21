@@ -1,4 +1,4 @@
-import { CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
+import { CHAPTERS, CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
 import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
 import {
   AURORA_FLAGS,
@@ -46,12 +46,13 @@ import {
   type QualityChoice
 } from "../world/quality";
 import type { World } from "../world/world";
+import { createFinalReel, type FinalReelOutcome } from "./finalReel";
 
 // World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
 // non scarica il chunk 3D finché il giocatore non entra in partita.
 
 type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
-type Overlay = "journal" | "menu" | "help" | "endings" | "chapter" | "chapterComplete" | null;
+type Overlay = "journal" | "menu" | "help" | "endings" | "chapters" | "chapter" | "chapterComplete" | null;
 
 function esc(value: string): string {
   return value
@@ -182,6 +183,8 @@ export class App {
   private contextLost = false;
   private contextOverlay: HTMLDivElement;
   private contextOverlayTimer = 0;
+  private reelActive = false;
+  private reelElement: HTMLElement | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -303,6 +306,7 @@ export class App {
         <span class="seal">A</span>
         <span class="seal seal-two">35</span>
         <div class="title-actions">
+          ${this.endings.length ? `<button class="chip-button" type="button" data-action="chapters" title="${esc(this.tt("reelsTitle"))}" aria-label="${esc(this.tt("reelsTitle"))}">▤ ${esc(this.tt("reelsGallery"))}</button>` : ""}
           ${this.endings.length ? `<button class="chip-button" type="button" data-action="endings" title="${esc(this.tt("endingsGallery"))}" aria-label="${esc(this.tt("endingsGallery"))}">◉ ${this.endings.length}/4</button>` : ""}
           <button class="chip-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
           <button class="chip-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
@@ -324,9 +328,9 @@ export class App {
         <span>${esc(this.tt("creditsFoot"))}</span>
         <span>${esc(this.tt("offline"))} · ${esc(this.tt("install"))}</span>
       </div>
-      ${this.overlay === "help" || this.overlay === "endings" ? this.overlayHtml() : ""}
+      ${this.overlay === "help" || this.overlay === "endings" || this.overlay === "chapters" ? this.overlayHtml() : ""}
     </div>`;
-    if (this.overlay === "help" || this.overlay === "endings") this.focusOverlay();
+    if (this.overlay === "help" || this.overlay === "endings" || this.overlay === "chapters") this.focusOverlay();
   }
 
   private renderIntro(): void {
@@ -604,6 +608,29 @@ export class App {
     image.src = url;
   }
 
+  private factsLabel(count: number): string {
+    return interpolate(this.tt(count === 1 ? "factsCountOne" : "factsCount"), { n: count });
+  }
+
+  /** Striscia di pellicola in HUD: fotogrammi chiave e giunte sempre visibili. */
+  private filmHudHtml(): string {
+    if (!this.state) return "";
+    const keyFrames = AURORA_FACTS.filter((fact) => this.state!.facts.includes(fact)).length;
+    const alliances = AURORA_FLAGS.filter((flag) => this.state!.flags.includes(flag)).length;
+    const splices = this.state.rewinds;
+    const torn = splices > AURORA_MAX_GIUNTE;
+    const cells = AURORA_FACTS.map((_, index) => {
+      const filled = index < keyFrames;
+      const spliced = index < Math.min(splices, AURORA_FACTS.length);
+      return `<span class="film-cell${filled ? " is-filled" : ""}${spliced ? " is-spliced" : ""}"></span>`;
+    }).join("");
+    const label = interpolate(this.tt("filmStripLabel"), { frames: keyFrames, alliances, splices });
+    return `<div class="film-hud${torn ? " is-torn" : ""}" role="img" aria-label="${esc(label)}" title="${esc(`${this.tt("filmStripTitle")} · ${label}`)}">
+      <span class="film-hud-tag">${esc(this.tt("filmStripTitle"))}</span>
+      <div class="film-cells" aria-hidden="true">${cells}</div>
+    </div>`;
+  }
+
   private renderGame(): void {
     if (!this.state) return;
     this.setScreen("game");
@@ -640,6 +667,7 @@ export class App {
           <button class="icon-button" type="button" data-action="menu" title="${esc(this.tt("settings"))}" aria-label="${esc(this.tt("settings"))}">☰</button>
         </div>
       </div>
+      ${this.filmHudHtml()}
       <div class="objective"><span>${esc(this.tt("objective"))}</span><p>${esc(chapter.objective[this.lang])}</p></div>
       <div class="hud-bottom">
         <div class="joystick" id="joystick" aria-label="${esc(this.tt("controls"))}"><div class="joystick-knob" id="joystick-knob"></div></div>
@@ -681,13 +709,13 @@ export class App {
         <div class="dialogue-head">
           <span class="speaker">${esc(speakerName)}</span>
           ${role ? `<span class="speaker-role">${esc(role)}</span>` : ""}
-          <span class="dialogue-progress">${esc(this.tt("factsCount").replace("{n}", String(this.state.facts.length)))}${this.state.rewinds > 0 ? ` · ${esc(this.tt("giunte"))} ${this.state.rewinds}` : ""}</span>
+          <span class="dialogue-progress">${esc(this.factsLabel(this.state.facts.length))}${this.state.rewinds > 0 ? ` · ${esc(this.tt("giunte"))} ${this.state.rewinds}` : ""}</span>
         </div>
         <p class="dialogue-text">${esc(node.text[this.lang])}</p>
         ${node.rewindHint ? `<p class="rewind-hint">${esc(node.rewindHint[this.lang])}</p>` : ""}
         ${choicesHtml}
         <div class="dialogue-footer">
-          <button class="rewind-button" data-action="rewind" type="button">↺ ${esc(this.tt("rewind"))} <kbd>R</kbd></button>
+          <button class="rewind-button" data-action="rewind" type="button">↺ ${esc(this.tt("rewind"))} <small>+1 ${esc(this.tt("giunte"))}</small> <kbd>R</kbd></button>
           ${choices.length ? "" : `<button class="button button-small" data-action="advance" type="button">${esc(this.tt("continueDialogue"))} <span>→</span></button>`}
         </div>
         ${this.state.rewinds > 0 ? `<p class="rewind-count">${esc(this.tt("rewindUsed").replace("{n}", String(this.state.rewinds)))}</p>` : ""}
@@ -701,7 +729,32 @@ export class App {
     if (this.overlay === "menu") return this.menuHtml();
     if (this.overlay === "help") return this.helpHtml();
     if (this.overlay === "endings") return this.endingsHtml();
+    if (this.overlay === "chapters") return this.chaptersHtml();
     return "";
+  }
+
+  /** Selezione dei rulli, sbloccata dopo il primo finale. */
+  private chaptersHtml(): string {
+    const cards = CHAPTERS.map(
+      (chapter) => `<article class="reel-card">
+        <div class="reel-card-number">${String(chapter.number).padStart(2, "0")}</div>
+        <div class="reel-card-body">
+          <h3>${esc(chapter.title[this.lang])}</h3>
+          <p>${esc(chapter.subtitle[this.lang])}</p>
+          <small>${esc(chapter.location[this.lang])}</small>
+        </div>
+        <button class="button button-ghost button-small" type="button" data-action="start-chapter" data-chapter="${chapter.number}">${esc(interpolate(this.tt("reelPlay"), { n: chapter.number }))}</button>
+      </article>`
+    ).join("");
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="reels-title" tabindex="-1">
+      <div class="modal chapters-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("chapter"))}</p><h2 id="reels-title">${esc(this.tt("reelsTitle"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <p class="modal-lead">${esc(this.tt("reelsIntro"))}</p>
+        <div class="reel-cards">${cards}</div>
+        <p class="modal-note">${esc(this.tt("reelsNote"))}</p>
+        <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+      </div>
+    </div>`;
   }
 
   /** Galleria dei finali: fotogrammi sbloccati in locale, gli altri restano segreti. */
@@ -780,6 +833,7 @@ export class App {
       )
       .join("");
     const ready = auroraReady(this.state);
+    const torn = this.state.rewinds > AURORA_MAX_GIUNTE;
     const keyFrames = AURORA_FACTS.filter((fact) => this.state!.facts.includes(fact)).length;
     const alliances = AURORA_FLAGS.filter((flag) => this.state!.flags.includes(flag)).length;
     return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="journal-title" tabindex="-1">
@@ -794,13 +848,14 @@ export class App {
           <span><b>${this.state.rewinds}</b>${esc(this.tt("rewindsUsed"))}</span>
           <span><b>${this.state.chapter}</b>${esc(this.tt("chaptersSeen"))}</span>
         </div>
-        <div class="reel-meter ${ready ? "is-ready" : ""}">
+        <div class="reel-meter ${ready ? "is-ready" : ""}${torn ? " is-torn" : ""}">
           <div class="reel-meter-row">
             <span>${esc(this.tt("factsTitle"))} <b>${keyFrames}/${AURORA_FACTS.length}</b></span>
-            <span>${esc(this.tt("characters"))} <b>${alliances}/${AURORA_FLAGS.length}</b></span>
+            <span>${esc(this.tt("alliances"))} <b>${alliances}/${AURORA_FLAGS.length}</b></span>
             <span>${esc(this.tt("rewindsUsed"))} <b>${this.state.rewinds}/${AURORA_MAX_GIUNTE}</b></span>
           </div>
           <div class="reel-meter-track"><span style="width:${Math.min(100, Math.round((keyFrames / AURORA_FACTS.length + alliances / AURORA_FLAGS.length + Math.max(0, 1 - this.state.rewinds / (AURORA_MAX_GIUNTE + 1))) / 3 * 100))}%"></span></div>
+          ${torn ? `<p class="reel-meter-warn">${esc(this.tt("reelMeterTorn"))}</p>` : ""}
         </div>
         <div class="journal-columns">
           <section><h3 class="section-label">${esc(this.tt("facts"))}</h3>${factsHtml}</section>
@@ -876,11 +931,45 @@ export class App {
           <button class="button button-primary" data-action="share">${esc(this.tt("share"))} <span>↗</span></button>
           <button class="button button-ghost" data-action="download">${esc(this.tt("download"))}</button>
           <button class="button button-ghost" data-action="copy">${esc(this.tt("copy"))}</button>
+          <button class="button button-ghost" data-action="chapters">${esc(this.tt("reelsGallery"))}</button>
           <button class="button button-ghost" data-action="replay">${esc(this.tt("playAgain"))}</button>
         </div>
         <p class="ending-note">${esc(this.tt("restartHint"))} · ${esc(this.tt("disclaimer"))}</p>
       </div>
     </div>`;
+  }
+
+  /** Proietta la pellicola rossa prima del finale (Aurora o Quadro bruciato). */
+  private playFinalReel(outcome: FinalReelOutcome): void {
+    if (this.reelActive) return;
+    this.reelActive = true;
+    this.hideToast();
+    const el = createFinalReel({
+      outcome,
+      lang: this.lang,
+      reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+      onCue: (cue, index) => {
+        if (cue === "start") {
+          this.audio.lullaby(0.045);
+        } else if (cue === "frame") {
+          if (outcome === "aurora" && index === 2) this.audio.lullaby(0.05);
+          if (outcome === "bruciato" && index === 1) this.audio.lullaby(0.032);
+        } else if (cue === "burn") {
+          this.audio.burn();
+        } else if (cue === "end") {
+          this.audio.chapter();
+        }
+      },
+      onFinish: () => {
+        this.reelActive = false;
+        this.reelElement?.remove();
+        this.reelElement = null;
+        this.renderEnding();
+      }
+    });
+    this.reelElement = el;
+    this.root.appendChild(el);
+    el.focus({ preventScroll: true });
   }
 
   /* --------------------------------------------------------- dialogue */
@@ -961,6 +1050,7 @@ export class App {
       const node = activeNode(this.state);
       this.world?.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
       this.renderGame();
+      this.toast(interpolate(this.tt("spliceAdded"), { n: this.state.rewinds }));
     } catch (error) {
       console.error(error);
       this.toast(this.tt("errorGeneric"));
@@ -975,7 +1065,12 @@ export class App {
     if (this.state.finalChoice) {
       this.world?.setInputEnabled(false);
       this.audio.chapter();
-      this.renderEnding();
+      const ending = endingFor(this.state);
+      if (ending && (ending.id === "aurora" || ending.id === "bruciato")) {
+        this.playFinalReel(ending.id);
+      } else {
+        this.renderEnding();
+      }
       return;
     }
     if (isChapterComplete(this.state, chapter)) {
@@ -1154,6 +1249,27 @@ export class App {
           this.overlay = "endings";
           this.renderTitle();
           break;
+        case "chapters":
+          this.hideToast();
+          this.overlay = "chapters";
+          if (this.screen === "game" || this.screen === "ending") {
+            if (this.screen === "game") this.save();
+            this.world?.setInputEnabled(false);
+            this.setScreen("title");
+          }
+          this.renderTitle();
+          break;
+        case "start-chapter": {
+          const chapterNumber = Number(target.dataset.chapter);
+          if (Number.isInteger(chapterNumber) && chapterNumber >= 1 && chapterNumber <= CHAPTERS.length) {
+            clearState();
+            this.state = { ...initialState(), chapter: chapterNumber };
+            this.overlay = null;
+            this.save();
+            void this.enterGame(true);
+          }
+          break;
+        }
         case "text-size":
           this.textSize = this.textSize === "large" ? "normal" : "large";
           saveTextSize(this.textSize);
@@ -1177,6 +1293,7 @@ export class App {
 
   private onKeyDown(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
+    if (this.reelActive) return;
     if (event.key === "Tab" && this.overlay) {
       const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
       if (layer) {
@@ -1199,7 +1316,7 @@ export class App {
         }
       }
     }
-    if (this.screen === "title" && key === "enter") {
+    if (this.screen === "title" && key === "enter" && !this.overlay) {
       const button = this.ui.querySelector<HTMLButtonElement>('[data-action="continue"]') ?? this.ui.querySelector<HTMLButtonElement>('[data-action="new-game"]');
       button?.click();
       return;

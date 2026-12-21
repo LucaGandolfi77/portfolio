@@ -2,6 +2,51 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- **Pellicola rossa**: sequenza finale animata su canvas (`src/ui/finalReel.ts`)
+  prima della schermata di finale. Quattro fotogrammi per il finale segreto
+  *Aurora* (Pia e Fulvio davanti al Cinema Aurora, il padre di Nino in
+  bicicletta, Liliana con Ada in cabina, il paese che porta le sue bobine nel
+  1968) e tre per *Il quadro bruciato* (la memoria che brucia e lascia un solo
+  fotogramma). Grana, graffi, sfarfallio, polvere, salto di fotogramma,
+  didascalie bilingui, controlli Salta/Successivo, navigazione da tastiera,
+  versione statica con `prefers-reduced-motion`, cue audio (ninnananna,
+  crepitio, motivo di chiusura).
+- **Motore reattivo**: `NodeVariant` con `requires` su fotogrammi, flag,
+  `minRewinds` e `maxRewinds`; `resolveNode`/`activeNode` scelgono la prima
+  variante soddisfatta. Battute alternative in tutti i rulli (Ettore, Nino,
+  il condotto, Pia, Mimo, Ettore nel finale, descrizione della sala piena,
+  avviso «pellicola integra» / «troppe giunte» prima della scelta finale).
+- **Scelte bonus condizionate**: «Tuo padre sarebbe fiero di queste sedie» in
+  `d2_nino` (richiede `padreNino`) e «Il condotto è crepato da mesi» in
+  `d4_reel` (richiede `lampadaCalda`), nascoste finché il fotogramma manca.
+- **Suggerimenti di riavvolgimento** (`rewindHint`) sui cinque bivi duali.
+- **Striscia di pellicola in HUD** (`film-hud`): sette fotogrammi chiave e
+  giunte con nastro adesivo, stato «troppe giunte», etichetta accessibile
+  localizzata.
+- **Rulli rigiocabili**: dopo il primo finale, il menu «Rulli» (titolo e
+  schermata finale) permette di ricominciare da qualsiasi rullo con stato
+  pulito.
+- **Pubblico in sala** nel rullo V: sagome low-poly sedute sulle poltrone con
+  micro-movimenti della testa; il posto accanto a Pia resta vuoto.
+- Nuove stringhe IT/EN (235 chiavi), `tests/reel.test.ts`, test per varianti,
+  `minRewinds`, scelte bonus e suggerimenti; nuovo test E2E sul flusso
+  pellicola rossa → finale *Aurora* → selezione rullo.
+
+### Changed
+
+- Animazione di riavvolgimento arricchita (`is-rewinding::before`): striscia
+  di pellicola che scorre all'indietro; toast con il numero della giunta
+  appena aggiunta.
+- Etichette del diario: «Alleanze» al posto di «Persone in sala», contatore
+  «1 fotogramma» singolare, avviso quando le giunte superano il limite.
+- Pulsanti di riavvolgimento con «+1 giunte» sempre visibile.
+- Palette dei modali e dei dialoghi allineata al blu notte/ambra di AURORA.
+- Versione portata a `0.2.0` (package, service worker, README, catalogo).
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

@@ -139,6 +139,54 @@ test.describe("AURORA — L'ULTIMA PELLICOLA", () => {
     expect(errors).toEqual([]);
   });
 
+  test('red reel, hidden ending and reel replay work from a saved state', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const facts = ['vistaEttore', 'madreLiliana', 'sedieNino', 'bigliettoPia', 'pianoMimo', 'reelSegreta', 'lampadaPronta'];
+    const flags = ['ninoFiducia', 'piaFiducia', 'mimoFiducia'];
+    await page.addInitScript(({ facts: seedFacts, flags: seedFlags }) => {
+      try {
+        localStorage.setItem('aurora.lang.v1', 'it');
+        localStorage.setItem('aurora.sound.v1', 'off');
+        localStorage.setItem('aurora.save.v1', JSON.stringify({
+          version: 1,
+          chapter: 5,
+          facts: seedFacts,
+          flags: seedFlags,
+          completed: [],
+          rewinds: 3,
+          dialogue: { dialogueId: 'd5_finale', nodeId: 'fin3', baseFlags: seedFlags, baseCompleted: [], rewound: false },
+          lastDialogue: null,
+          finalChoice: null
+        }));
+      } catch {
+        /* ignore */
+      }
+    }, { facts, flags });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(APP);
+    await expect(page.locator('[data-action="continue"]')).toBeVisible({ timeout: 30_000 });
+    await page.locator('[data-action="continue"]').click();
+    await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+    await expect(page.locator('.dialogue-box')).toBeVisible({ timeout: 30_000 });
+    /* Variante condizionata: la pellicola è integra. */
+    await expect(page.locator('.dialogue-text')).toContainText('La pellicola rossa è integra');
+    await expect(page.locator('.film-hud')).toHaveAttribute('aria-label', /7 fotogrammi chiave, 3 alleanze, 3 giunte/);
+    await page.locator('[data-action="choice"][data-id="proietta"]').dispatchEvent('click');
+    await expect(page.locator('.reel-sequence')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.reel-caption')).toContainText('Pia e Fulvio');
+    await page.locator('[data-reel-action="skip"]').click();
+    await expect(page.locator('.ending-screen')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.ending-card h1')).toHaveText('Aurora');
+    /* Dopo il primo finale si può rivedere un rullo dal titolo. */
+    await page.locator('.ending-actions [data-action="chapters"]').dispatchEvent('click');
+    await expect(page.locator('#reels-title')).toBeVisible({ timeout: 10_000 });
+    await page.locator('[data-action="start-chapter"][data-chapter="2"]').dispatchEvent('click');
+    await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+    await expect(page.locator('#chapter-card-title')).toHaveText('Il paese', { timeout: 30_000 });
+    expect(errors).toEqual([]);
+  });
+
   test('honours prefers-reduced-motion on the title screen', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(APP);

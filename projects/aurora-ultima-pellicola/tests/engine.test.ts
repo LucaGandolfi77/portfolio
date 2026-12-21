@@ -104,6 +104,11 @@ describe("Aurora story data", () => {
             const choiceIds = new Set(node.choices.map((choice) => choice.id));
             expect(choiceIds.size).toBe(node.choices.length);
           }
+          for (const variant of node.variants ?? []) {
+            expect(variant.text.it.trim().length).toBeGreaterThan(0);
+            expect(variant.text.en.trim().length).toBeGreaterThan(0);
+            expect(Object.keys(variant.requires).length).toBeGreaterThan(0);
+          }
           for (const choice of node.choices ?? []) {
             expect(choice.text.it.trim().length).toBeGreaterThan(0);
             expect(choice.text.en.trim().length).toBeGreaterThan(0);
@@ -121,6 +126,7 @@ describe("Aurora story data", () => {
   it("keeps every journal requirement backed by a fact or flag used in the story", () => {
     const facts = new Set<string>();
     const flags = new Set<string>();
+    const requirements: Array<{ facts?: string[]; flags?: string[]; maxRewinds?: number; minRewinds?: number }> = [];
     const collect = (effects?: { facts?: string[]; flags?: string[] }) => {
       (effects?.facts ?? []).forEach((fact) => facts.add(fact));
       (effects?.flags ?? []).forEach((flag) => flags.add(flag));
@@ -129,9 +135,20 @@ describe("Aurora story data", () => {
       for (const dialogue of chapter.dialogues) {
         for (const node of dialogue.nodes) {
           collect(node.effects);
-          for (const choice of node.choices ?? []) collect(choice.effects);
+          for (const variant of node.variants ?? []) requirements.push(variant.requires);
+          for (const choice of node.choices ?? []) {
+            collect(choice.effects);
+            if (choice.requires) requirements.push(choice.requires);
+          }
         }
         collect(dialogue.onEnd);
+      }
+    }
+    for (const requirement of requirements) {
+      for (const fact of requirement.facts ?? []) expect(facts.has(fact), `variant fact ${fact}`).toBe(true);
+      for (const flag of requirement.flags ?? []) expect(flags.has(flag), `variant flag ${flag}`).toBe(true);
+      for (const key of ["maxRewinds", "minRewinds"] as const) {
+        if (requirement[key] !== undefined) expect(requirement[key]).toBeGreaterThanOrEqual(0);
       }
     }
     for (const entry of JOURNAL) {
@@ -208,6 +225,96 @@ describe("engine: start, facts and choices", () => {
     expect(visibleChoices(run).every((view) => !view.locked)).toBe(true);
     expect(requirementsMet(state, { maxRewinds: AURORA_MAX_GIUNTE })).toBe(true);
     expect(requirementsMet({ ...state, rewinds: AURORA_MAX_GIUNTE + 1 }, { maxRewinds: AURORA_MAX_GIUNTE })).toBe(false);
+  });
+});
+
+describe("engine: reactive lines and conditional choices", () => {
+  it("replaces a node's text with the first matching variant", () => {
+    const plain = advanceDialogue(startDialogue(initialState(), "d1_ettore"));
+    expect(activeNode(plain)?.text.it).toContain("Bobina tre, etichetta blu. Passamela");
+    const informed: StoryState = {
+      ...initialState(),
+      facts: ["etichettaRossa"],
+      dialogue: { dialogueId: "d1_ettore", nodeId: "ette2", baseFlags: [], baseCompleted: [], rewound: false }
+    };
+    expect(activeNode(informed)?.text.it).toContain("frugato nell'armadio");
+    expect(activeNode(informed)?.text.en).toContain("rummaging in the cabinet");
+    // Il nodo grezzo resta quello di base.
+    expect(findDialogue("d1_ettore")?.nodes.find((node) => node.id === "ette2")?.text.it).toContain("Passamela");
+  });
+
+  it("reacts to alliances and facts in the closing reel's optional scenes", () => {
+    const base: StoryState = { ...initialState(), chapter: 5 };
+    const withAlliance: StoryState = {
+      ...base,
+      flags: ["piaFiducia"],
+      dialogue: { dialogueId: "d5_pia", nodeId: "p5_1", baseFlags: ["piaFiducia"], baseCompleted: [], rewound: false }
+    };
+    expect(activeNode(startDialogue(base, "d5_pia"))?.text.it).toContain("non mi importa se il posto accanto resta vuoto");
+    expect(activeNode(withAlliance)?.text.it).toContain("il secondo è per chi non può pagarlo");
+
+    const withMother: StoryState = {
+      ...base,
+      facts: ["madreLiliana"],
+      dialogue: { dialogueId: "d5_ettore", nodeId: "e5_1", baseFlags: [], baseCompleted: [], rewound: false }
+    };
+    expect(activeNode(withMother)?.text.it).toContain("come passò attraverso Liliana");
+    expect(activeNode(startDialogue(base, "d5_ettore"))?.text.it).not.toContain("Liliana");
+  });
+
+  it("uses facts, flags, min/max rewinds and variants to warn or encourage at the final choice", () => {
+    const ready: StoryState = {
+      ...initialState(),
+      chapter: 5,
+      facts: [...AURORA_FACTS],
+      flags: [...AURORA_FLAGS],
+      rewinds: 3,
+      dialogue: { dialogueId: "d5_finale", nodeId: "fin3", baseFlags: [...AURORA_FLAGS], baseCompleted: [], rewound: false }
+    };
+    expect(activeNode(ready)?.text.it).toContain("La pellicola rossa è integra");
+    expect(activeNode({ ...ready, rewinds: AURORA_MAX_GIUNTE + 1 })?.text.it).toContain("ha perso troppa forza");
+    const fresh: StoryState = { ...initialState(), chapter: 5 };
+    const start = startDialogue(fresh, "d5_finale");
+    expect(activeNode(start)?.text.it).toContain("La sala è piena");
+    const withAlliances: StoryState = { ...fresh, flags: [...AURORA_FLAGS] };
+    expect(activeNode(startDialogue(withAlliances, "d5_finale"))?.text.it).toContain("pronta a regalarlo");
+    const hinted: StoryState = {
+      ...fresh,
+      dialogue: { dialogueId: "d5_finale", nodeId: "fin3", baseFlags: [], baseCompleted: [], rewound: false }
+    };
+    expect(activeNode(hinted)?.text.it).toContain("qualche giunta");
+    expect(requirementsMet({ ...fresh, rewinds: 2 }, { minRewinds: 2 })).toBe(true);
+    expect(requirementsMet({ ...fresh, rewinds: 1 }, { minRewinds: 2 })).toBe(false);
+  });
+
+  it("shows bonus choices only when their fact has been found", () => {
+    const base: StoryState = {
+      ...initialState(),
+      chapter: 2,
+      dialogue: { dialogueId: "d2_nino", nodeId: "nino5", baseFlags: [], baseCompleted: [], rewound: false }
+    };
+    expect(visibleChoices(base).map((view) => view.choice.id)).toEqual(["chiedi", "ringrazia"]);
+    const withFather: StoryState = { ...base, facts: ["padreNino"] };
+    expect(visibleChoices(withFather).map((view) => view.choice.id)).toEqual(["chiedi", "ringrazia", "padre"]);
+    expect(chooseOption(withFather, "padre").flags).toContain("ninoFiducia");
+
+    const reelBase: StoryState = {
+      ...initialState(),
+      chapter: 4,
+      dialogue: { dialogueId: "d4_reel", nodeId: "reel8", baseFlags: [], baseCompleted: [], rewound: false }
+    };
+    expect(visibleChoices(reelBase).map((view) => view.choice.id)).toEqual(["ripara", "lascia"]);
+    const withLamp: StoryState = { ...reelBase, facts: ["lampadaCalda"] };
+    expect(visibleChoices(withLamp).map((view) => view.choice.id)).toEqual(["ripara", "condotto", "lascia"]);
+    expect(activeNode(withLamp)?.text.it).toContain("come quando lo guardavi in cabina");
+    expect(chooseOption(withLamp, "condotto").facts).toContain("lampadaPronta");
+  });
+
+  it("shows a rewind hint on the dual-branch scenes", () => {
+    for (const id of ["d1_ettore", "d2_nino", "d3_pia", "d3_mimo", "d4_reel"]) {
+      const dialogue = findDialogue(id);
+      expect(dialogue?.nodes.some((node) => node.rewindHint && node.choices?.length), `${id} rewind hint`).toBe(true);
+    }
   });
 });
 

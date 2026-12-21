@@ -30,6 +30,8 @@ export interface Requirements {
   flags?: string[];
   /** Numero massimo di giunte (riavvolgimenti) ammesso. */
   maxRewinds?: number;
+  /** Numero minimo di giunte (riavvolgimenti) richiesto. */
+  minRewinds?: number;
 }
 
 export interface StoryChoice {
@@ -43,6 +45,12 @@ export interface StoryChoice {
   tone?: "gentle" | "bold" | "memory" | "final";
 }
 
+/** Variante di battuta condizionata da fotogrammi, flag o giunte. */
+export interface NodeVariant {
+  requires: Requirements;
+  text: Localized;
+}
+
 export interface StoryNode {
   id: string;
   speaker: CharacterId;
@@ -51,6 +59,8 @@ export interface StoryNode {
   next?: string;
   choices?: StoryChoice[];
   rewindHint?: Localized;
+  /** La prima variante i cui requisiti sono soddisfatti sostituisce il testo. */
+  variants?: NodeVariant[];
 }
 
 export interface Dialogue {

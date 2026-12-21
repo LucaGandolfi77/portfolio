@@ -409,20 +409,43 @@ export class AudioEngine {
   }
 
   /** La ninnananna della pellicola rossa, suonata come un carillon. */
+  lullaby(volume = 0.04): void {
+    if (!this.ctx || !this.music || !this.enabled) return;
+    const dest = this.music;
+    LULLABY.forEach((frequency, index) => {
+      window.setTimeout(() => {
+        if (this.ctx && this.music && this.enabled) this.pluck(frequency, volume, dest, "sine");
+      }, index * 340);
+    });
+    const bass = LULLABY_BASS[Math.floor(Math.random() * LULLABY_BASS.length)];
+    this.pluck(bass, volume * 0.9, dest, "triangle");
+  }
+
   private scheduleLullaby(delay: number): void {
     this.lullabyTimer = window.setTimeout(() => {
-      if (!this.ctx || !this.music) return;
-      if (this.enabled) {
-        LULLABY.forEach((frequency, index) => {
-          window.setTimeout(() => {
-            if (this.ctx && this.music && this.enabled) this.pluck(frequency, 0.032, this.music, "sine");
-          }, index * 340);
-        });
-        const bass = LULLABY_BASS[Math.floor(Math.random() * LULLABY_BASS.length)];
-        this.pluck(bass, 0.036, this.music, "triangle");
-      }
+      this.lullaby(0.032);
       this.scheduleLullaby(18 + Math.random() * 10);
     }, delay * 1000);
+  }
+
+  /** La pellicola prende fuoco: crepitio, fruscio e motore che si ferma. */
+  burn(): void {
+    if (!this.ctx || !this.sfx || !this.enabled) return;
+    this.noise(this.sfx, "highpass", 2400, 0.6, 0.04, 1.6, 0.06);
+    this.noise(this.sfx, "bandpass", 720, 0.7, 0.25, 2.2, 0.055);
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 1.8);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+    osc.connect(gain);
+    gain.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 2.1);
   }
 
   private pluck(frequency: number, volume: number, destination: AudioNode, type: OscillatorType = "triangle"): void {

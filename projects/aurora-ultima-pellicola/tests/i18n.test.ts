@@ -20,6 +20,9 @@ describe("localization contract", () => {
     expect(STRINGS.en.titleEyebrow).toContain("Five reels");
     expect(STRINGS.it.giunte).toBe("Giunte");
     expect(STRINGS.en.facts).toBe("Frames");
+    expect(STRINGS.it.alliances).toBe("Alleanze");
+    expect(STRINGS.en.alliances).toBe("Alliances");
+    expect(STRINGS.it.finalReelLabel.length).toBeGreaterThan(0);
     for (const key of itKeys as Array<keyof typeof STRINGS.it>) {
       expect(STRINGS.it[key].trim().length, `IT ${key}`).toBeGreaterThan(0);
       expect(STRINGS.en[key].trim().length, `EN ${key}`).toBeGreaterThan(0);
@@ -51,6 +54,9 @@ describe("localization contract", () => {
             }
           }
           if (node.rewindHint) expectLocalized(node.rewindHint, `${dialogue.id}/${node.id}.rewindHint`);
+          for (const [variantIndex, variant] of (node.variants ?? []).entries()) {
+            expectLocalized(variant.text, `${dialogue.id}/${node.id}.variants[${variantIndex}]`);
+          }
         }
       }
     }

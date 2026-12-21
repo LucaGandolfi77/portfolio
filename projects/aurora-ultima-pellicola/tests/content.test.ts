@@ -61,7 +61,41 @@ describe("Aurora narrative checks", () => {
         for (const node of dialogue.nodes) {
           expect(node.text.it, node.id).not.toMatch(suspicious);
           expect(node.text.en, node.id).not.toMatch(suspicious);
+          for (const variant of node.variants ?? []) {
+            expect(variant.text.it, node.id).not.toMatch(suspicious);
+            expect(variant.text.en, node.id).not.toMatch(suspicious);
+          }
         }
+      }
+    }
+  });
+
+  it("backs every conditional line and bonus choice with facts or flags produced by the story", () => {
+    const facts = new Set<string>();
+    const flags = new Set<string>();
+    const requirements: Array<{ facts?: string[]; flags?: string[]; maxRewinds?: number; minRewinds?: number }> = [];
+    for (const chapter of CHAPTERS) {
+      for (const dialogue of chapter.dialogues) {
+        for (const node of dialogue.nodes) {
+          (node.effects?.facts ?? []).forEach((fact) => facts.add(fact));
+          (node.effects?.flags ?? []).forEach((flag) => flags.add(flag));
+          for (const variant of node.variants ?? []) requirements.push(variant.requires);
+          for (const choice of node.choices ?? []) {
+            (choice.effects?.facts ?? []).forEach((fact) => facts.add(fact));
+            (choice.effects?.flags ?? []).forEach((flag) => flags.add(flag));
+            if (choice.requires) requirements.push(choice.requires);
+          }
+        }
+        (dialogue.onEnd?.facts ?? []).forEach((fact) => facts.add(fact));
+        (dialogue.onEnd?.flags ?? []).forEach((flag) => flags.add(flag));
+      }
+    }
+    expect(requirements.length).toBeGreaterThanOrEqual(8);
+    for (const requirement of requirements) {
+      for (const fact of requirement.facts ?? []) expect(facts.has(fact), `conditional fact ${fact}`).toBe(true);
+      for (const flag of requirement.flags ?? []) expect(flags.has(flag), `conditional flag ${flag}`).toBe(true);
+      for (const key of ["maxRewinds", "minRewinds"] as const) {
+        if (requirement[key] !== undefined) expect(requirement[key]).toBeGreaterThanOrEqual(0);
       }
     }
   });

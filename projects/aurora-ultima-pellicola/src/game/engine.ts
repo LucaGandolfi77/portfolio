@@ -76,6 +76,9 @@ export function requirementsMet(state: StoryState, requirements?: Requirements):
   if (typeof requirements.maxRewinds === "number" && state.rewinds > requirements.maxRewinds) {
     return false;
   }
+  if (typeof requirements.minRewinds === "number" && state.rewinds < requirements.minRewinds) {
+    return false;
+  }
   return facts.every((fact) => state.facts.includes(fact)) && flags.every((flag) => state.flags.includes(flag));
 }
 
@@ -138,10 +141,18 @@ export function activeDialogue(state: StoryState): Dialogue | null {
   return findDialogue(state.dialogue.dialogueId) ?? null;
 }
 
+/** Risolve la variante di testo del nodo in base a fotogrammi, flag e giunte. */
+export function resolveNode(node: StoryNode, state: StoryState): StoryNode {
+  if (!node.variants?.length) return node;
+  const variant = node.variants.find((entry) => requirementsMet(state, entry.requires));
+  return variant ? { ...node, text: variant.text } : node;
+}
+
 export function activeNode(state: StoryState): StoryNode | null {
   const dialogue = activeDialogue(state);
   if (!dialogue || !state.dialogue) return null;
-  return findNode(dialogue, state.dialogue.nodeId) ?? null;
+  const node = findNode(dialogue, state.dialogue.nodeId);
+  return node ? resolveNode(node, state) : null;
 }
 
 export function choicesView(state: StoryState): ChoiceView[] {

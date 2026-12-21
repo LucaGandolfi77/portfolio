@@ -36,34 +36,52 @@ WebP, environment map, icone e sorgenti.
 | Interfaccia dialogo | Il narratore aveva `name` vuoto in `CHARACTERS`, quindi l'intestazione della battuta restava senza etichetta. | `dialogueHtml` usa `tt("narrator")` ("Voce" / "Voice") per il narratore. |
 | Leggibilità sala | I rulli III–IV risultavano troppo scuri in software WebGL. | Alzate esposizione, luce ambiente e key direction (`addHall`/`buildLighting`), senza cambiare le palette; verificato con screenshot di tutti i cinque rulli. |
 
+## Iterazione 0.2.0 — pellicola rossa, reattività, HUD
+
+| Ambito | Intervento | Esito |
+|---|---|---|
+| Finale segreto | Sequenza canvas `finalReel.ts`: 4 fotogrammi per *Aurora* (Pia e Fulvio, il padre di Nino, Liliana, il paese del 1968) e 3 per *Il quadro bruciato* (bruciatura con fotogramma superstite). Controlli Salta/Successivo, clic per avanzare, tasti Invio/Spazio/←→/Esc, `prefers-reduced-motion` con disegno statico e nessun flicker. | Verificata con screenshot di tutti i fotogrammi e di entrambi i finali; cue audio ninnananna/crepitio; test E2E dedicato |
+| Reattività | `NodeVariant` + `resolveNode`: 10 varianti condizionate (armadio, condotto, alleanze, sala piena, stato pellicola integra/troppe giunte); 2 scelte bonus nascoste (`padreNino`, `lampadaCalda`); `rewindHint` sui 5 bivi duali; `minRewinds` nei requisiti | 5 nuovi test motore + controlli su requisiti e localizzazione delle varianti |
+| HUD e diario | Striscia di pellicola con 7 fotogrammi e giunte; etichetta «Alleanze»; singolare «1 fotogramma»; avviso «troppe giunte»; toast della giunta appena aggiunta; striscia di riavvolgimento animata | Screenshot HUD e diario; controlli E2E su `aria-label` della striscia |
+| Rigiocabilità | Overlay «Rulli» da titolo e schermata finale dopo il primo finale; avvio rullo con stato pulito | Test E2E: finale *Aurora* → Rulli → rullo II |
+| Sala piena | circa 50 sagome di pubblico sedute nel rullo V (posto accanto a Pia vuoto), micro-movimento della testa | Screenshot rullo V; nessun conflitto con hotspot o attori |
+| Difetti QA | 1) Il primo test della variante partiva da `ette1` invece di `ette2`. 2) Sfondo della sequenza finale troppo trasparente lasciava intravedere l'HUD. 3) Su mobile la striscia in HUD poteva sovrapporsi all'obiettivo. 4) Le catture QA in `reducedMotion` avanzavano da sole durante gli screenshot. | 1) Test corretto su `advanceDialogue`; 2) gradiente portato a 0.975/0.996; 3) striscia in alto a destra e obiettivo spostato a 96px sotto i 720px; 4) timer dilatati solo nello script di cattura, non nel gioco |
+
 ## Verifiche finali
 
 - **Typecheck + build**: `npm run build` — TypeScript pulito, build Vite in
   `dist/` con chunk separati (Three.js, world, kit, GLTFLoader, meshopt).
-- **Unit test**: `npm test` — 6 file, 40 test verdi:
-  - `content`: 5 rulli, 27 scene, hotspot coerenti, link e scelte validi,
-    ogni requisito del diario coperto, ogni fotogramma con voce di diario,
-    finali `aurora`/`bruciato`/`copia`/`ultimo`, nessun segnaposto.
-  - `engine`: avvio e fatti, blocchi e `retryable`, fotogrammi preservati e
-    flag ripristinati al riavvolgimento, alleanza persa/selezionata nei bivi
-    duali, completamento rulli, percorso completo al finale segreto con 3
-    giunte, degradazione a «Il quadro bruciato» senza requisiti o con 5
-    giunte, finali diretti, hotspot disponibili.
-  - `i18n`: chiavi IT/EN allineate (218 chiavi), segnaposto coerenti, ogni
-    campo localizzato di rulli, hotspot, scene, personaggi, diario e finali.
+- **Unit test**: `npm test` — 7 file, 49 test verdi:
+  - `content`: 5 test — 5 rulli, 27 scene, hotspot coerenti, ogni requisito
+    del diario e delle varianti coperto, ogni fotogramma con voce di diario,
+    finali `aurora`/`bruciato`/`copia`/`ultimo`, nessun segnaposto anche nelle
+    varianti.
+  - `engine`: 23 test — avvio e fatti, blocchi e `retryable`, fotogrammi
+    preservati e flag ripristinati al riavvolgimento, alleanza persa/selezionata
+    nei bivi duali, completamento rulli, percorso completo al finale segreto
+    con 3 giunte, degradazione a «Il quadro bruciato» senza requisiti o con 5
+    giunte, finali diretti, hotspot disponibili, varianti condizionate
+    (armadio, Liliana, alleanze, sala piena, pellicola integra/troppe giunte),
+    `minRewinds`, scelte bonus nascoste, `rewindHint` sui bivi duali.
+  - `i18n`: 2 test — chiavi IT/EN allineate (235 chiavi), segnaposto coerenti,
+    ogni campo localizzato di rulli, hotspot, scene, personaggi, diario,
+    finali e varianti.
+  - `reel`: 3 test — 4 fotogrammi *Aurora* / 3 *bruciato*, didascalie distinte
+    e localizzate, tag e controlli presenti in entrambe le lingue.
   - `save`: validazione stretta dello stato (`chapter` 1–5, `rewinds >= 0`,
     `finalChoice` tra `ultimo`/`copia`/`proietta`), round-trip JSON,
     interpolazione stringhe.
-  - `quality`: rilevamento iPhone/iPadOS/Android, tier alti/medi/bassi,
+  - `quality`: 7 test — rilevamento iPhone/iPadOS/Android, tier alti/medi/bassi,
     override manuale, forzatura low su WebGL software, budget pixel ratio.
+  - `save`: 4 test — validazione stretta, round-trip, chiavi e interpolazione.
   - `kit`: 47 nodi esatti (21 prop + 20 parti personaggi + 6 lettere),
     materiali ritintabili, `COLOR_0` e `TEXCOORD_0` su ogni primitiva,
     12 texture PBR (6 famiglie × dettaglio + normal), baseColorFactor +
     baseColorTexture + normalTexture sui materiali ritintabili.
-- **E2E Playwright** (`npm run test:e2e`): 8 test verdi (4 su `chromium` desktop, 4 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL. Tempi: ~1,7 min desktop, ~1,1 min mobile.
+- **E2E Playwright** (`npm run test:e2e`): 10 test verdi (5 su `chromium` desktop, 5 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra». Tempi: ~1,1 min desktop, ~45 s mobile.
 - **Versioning portfolio**: `node scripts/versioning/validate-versions.js` —
   0 errori; `data/catalog.json` e `assets/js/catalog-data.js` aggiornati con
-  la voce `aurora-ultima-pellicola` (alpha, 0.1.0, 2026-12-21).
+  la voce `aurora-ultima-pellicola` (alpha, 0.2.0, 2026-12-21).
 
 ## Scelte visive e compromessi
 
