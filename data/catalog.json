@@ -3833,6 +3833,26 @@
       }
     },
     {
+      "id": "domus-studio",
+      "type": "project",
+      "title": "Domus Studio — Crea e Arreda Case",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-19",
+      "url": "projects/domus-studio/index.html",
+      "dir": "projects/domus-studio",
+      "source": "projects/domus-studio/version.json",
+      "readme": "projects/domus-studio/README.md",
+      "changelog": "projects/domus-studio/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/domus-studio/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/domus-studio/manifest.webmanifest",
+        "serviceWorker": "projects/domus-studio/sw.js"
+      }
+    },
+    {
       "id": "due-lumi",
       "type": "project",
       "title": "I Due Lumi App",

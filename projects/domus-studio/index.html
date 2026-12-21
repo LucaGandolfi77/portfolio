@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="it" data-skin="play">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17120e">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Domus Studio — PWA offline per creare planimetrie 2D in scala reale e arredare case in 3D con mobili parametrici, luce solare, controllo ergonomia e preventivo.">
+  <title>Domus Studio — Crea e Arreda Case · Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/domus-studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Domus Studio — Crea e Arreda Case">
+  <meta property="og:description" content="Progetta planimetrie 2D in scala reale, arreda in 3D con materiali PBR procedurali, luce solare, auto-arredo e computo metrature. 100% offline.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/domus-studio/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/assets/og-cover.jpg">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Domus Studio">
+
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
+
+  <header
+    data-project-shell
+    data-title="Domus Studio"
+    data-id="domus-studio"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"
+    data-heading="div"></header>
+
+  <main id="app" class="ds-app" data-app="domus-studio">
+    <noscript>
+      <div class="pf-card pf-card--pad-lg">
+        <h2>JavaScript richiesto</h2>
+        <p>Domus Studio elabora planimetrie 2D e scene 3D interamente sul dispositivo. Abilita JavaScript per utilizzare l'app.</p>
+      </div>
+    </noscript>
+
+    <!-- Top Studio Bar -->
+    <div class="ds-topbar" role="toolbar" aria-label="Studio toolbar">
+      <div class="ds-brand">
+        <h1 id="ds-project-title" class="ds-brand__h1">Domus Studio</h1>
+        <span id="ds-save-pill" class="ds-pill" data-i18n="saved">Salvato</span>
+        <span id="ds-offline-pill" class="ds-pill ds-pill--ok" data-i18n="offlineReady" hidden>Offline pronto</span>
+      </div>
+
+      <div class="ds-seg" role="group" aria-label="View mode">
+        <button type="button" class="ds-seg__btn" data-view-mode="2d" data-i18n="view2d">2D</button>
+        <button type="button" class="ds-seg__btn is-active" data-view-mode="split" data-i18n="viewSplit">Split</button>
+        <button type="button" class="ds-seg__btn" data-view-mode="3d" data-i18n="view3d">3D</button>
+      </div>
+
+      <div class="ds-topbar__group">
+        <button type="button" id="btn-undo" class="ds-tbtn" title="Ctrl+Z" data-i18n="undo">Annulla</button>
+        <button type="button" id="btn-redo" class="ds-tbtn" title="Ctrl+Shift+Z" data-i18n="redo">Ripristina</button>
+      </div>
+
+      <div class="ds-topbar__spacer"></div>
+
+      <div class="ds-topbar__group">
+        <button type="button" id="btn-projects" class="ds-tbtn" data-i18n="projects">Progetti</button>
+        <button type="button" id="btn-blueprint" class="ds-tbtn" data-i18n="blueprint">Ricalca</button>
+        <button type="button" id="btn-ergonomics" class="ds-tbtn">
+          <span data-i18n="ergonomics">Ergonomia</span>
+          <span id="ds-ergo-badge" class="ds-ergo-dot is-ok">100</span>
+        </button>
+        <button type="button" id="btn-audio" class="ds-tbtn" data-i18n="audioOff">Audio OFF</button>
+        <button type="button" id="btn-compare" class="ds-tbtn" data-i18n="compareBtn">Prima/Dopo</button>
+        <button type="button" id="btn-bom" class="ds-tbtn" data-i18n="bom">Preventivo</button>
+        <button type="button" id="btn-export" class="ds-tbtn" data-i18n="exportBtn">Esporta</button>
+      </div>
+    </div>
+
+    <!-- Main 3-column Studio Workspace -->
+    <div id="ds-workspace" class="ds-workspace" data-view="split">
+      <!-- Left Catalog Drawer -->
+      <aside id="ds-panel-catalog" class="ds-panel" aria-label="Catalogo arredi">
+        <div class="ds-panel__head">
+          <span data-i18n="catalog">Catalogo</span>
+          <button type="button" class="ds-drawer-close" data-close-drawer aria-label="Chiudi">✕</button>
+        </div>
+        <div class="ds-catalog-controls">
+          <input
+            type="search"
+            id="ds-catalog-search"
+            class="pf-input"
+            data-i18n-placeholder="searchCatalog"
+            placeholder="Cerca mobili, porte, luci…"
+            aria-label="Cerca nel catalogo">
+          <div id="ds-catalog-cats" class="ds-catalog-cats"></div>
+        </div>
+        <div class="ds-panel__body">
+          <div id="ds-catalog-list" class="ds-catalog-list"></div>
+        </div>
+      </aside>
+
+      <!-- Center Dual Viewport Stage -->
+      <section class="ds-stage" aria-label="Area di progettazione">
+        <!-- 2D Floorplan Pane -->
+        <div class="ds-pane ds-pane--2d">
+          <canvas id="ds-canvas-2d" class="ds-canvas-2d" aria-label="Editor planimetria 2D"></canvas>
+
+          <div class="ds-float-top">
+            <div id="ds-level-tabs" class="ds-level-tabs"></div>
+            <button type="button" id="btn-snap" class="ds-tbtn is-active" data-i18n="snapOn">Snap ON</button>
+          </div>
+
+          <div class="ds-tool-dock" role="toolbar" aria-label="Strumenti 2D">
+            <button type="button" class="ds-tool-btn is-active" data-tool="select" data-i18n="toolSelect">Seleziona</button>
+            <button type="button" class="ds-tool-btn" data-tool="wall" data-i18n="toolWall">Muro</button>
+            <button type="button" class="ds-tool-btn" data-tool="room" data-i18n="toolRoom">Stanza</button>
+            <button type="button" class="ds-tool-btn" data-tool="door" data-i18n="toolDoor">Porta</button>
+            <button type="button" class="ds-tool-btn" data-tool="window" data-i18n="toolWindow">Finestra</button>
+            <button type="button" class="ds-tool-btn" data-tool="measure" data-i18n="toolMeasure">Misura</button>
+            <button type="button" class="ds-tool-btn" data-tool="pan" data-i18n="toolPan">Sposta</button>
+          </div>
+
+          <div class="ds-float-bottom">
+            <span></span>
+            <div class="ds-zoom-group">
+              <button type="button" id="btn-zoom-out" class="ds-tbtn" aria-label="Zoom out">−</button>
+              <button type="button" id="btn-fit-2d" class="ds-tbtn" data-i18n="fitView">Centra</button>
+              <button type="button" id="btn-zoom-in" class="ds-tbtn" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Three.js Pane -->
+        <div class="ds-pane ds-pane--3d">
+          <div id="ds-canvas-3d-host" class="ds-canvas-3d-host" aria-label="Visualizzatore 3D"></div>
+
+          <div class="ds-float-top">
+            <div class="ds-topbar__group">
+              <button type="button" id="btn-cam-mode" class="ds-tbtn" data-i18n="orbitCam">Orbita</button>
+              <button type="button" id="btn-cutaway" class="ds-tbtn" data-i18n="cutAuto">Muri Auto</button>
+              <button type="button" id="btn-lights" class="ds-tbtn is-active" data-i18n="lightsOn">Luci ON</button>
+            </div>
+            <div class="ds-topbar__group">
+              <button type="button" id="btn-fit-3d" class="ds-tbtn" data-i18n="fitView">Centra</button>
+              <button type="button" id="btn-snap-3d" class="ds-tbtn" data-i18n="snapshot">Scatto 3D</button>
+            </div>
+          </div>
+
+          <div id="ds-walk-hud" class="ds-walk-hud" hidden>
+            <div id="ds-joystick" class="ds-joystick" aria-label="Joystick movimento prima persona">
+              <div id="ds-joystick-knob" class="ds-joystick__knob"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ds-hint-bar" class="ds-hint-bar" hidden></div>
+      </section>
+
+      <!-- Right Contextual Inspector -->
+      <aside id="ds-panel-inspector" class="ds-panel ds-panel--right" aria-label="Proprietà">
+        <div class="ds-panel__head">
+          <span data-i18n="inspector">Proprietà</span>
+          <button type="button" class="ds-drawer-close" data-close-drawer aria-label="Chiudi">✕</button>
+        </div>
+        <div id="ds-inspector-body" class="ds-panel__body"></div>
+      </aside>
+    </div>
+
+    <!-- Mobile Bottom Drawer Switcher -->
+    <nav class="ds-mobile-bar" aria-label="Pannelli mobili">
+      <button type="button" id="btn-toggle-catalog" class="ds-tbtn" data-i18n="catalog">Catalogo</button>
+      <button type="button" id="btn-toggle-inspector" class="ds-tbtn" data-i18n="inspector">Proprietà</button>
+    </nav>
+  </main>
+
+  <dialog id="ds-modal" class="ds-modal"></dialog>
+  <div id="ds-toast" class="ds-toast" role="status" aria-live="polite"></div>
+
+  <script src="../_shared/shell.js" defer></script>
+  <script type="module" src="src/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker
+          .register('sw.js', { scope: './' })
+          .then(function (reg) {
+            if (reg.active) {
+              window.dispatchEvent(new CustomEvent('domus:sw-ready'));
+            } else if (reg.installing) {
+              reg.installing.addEventListener('statechange', function (e) {
+                if (e.target.state === 'activated') {
+                  window.dispatchEvent(new CustomEvent('domus:sw-ready'));
+                }
+              });
+            }
+          })
+          .catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
