@@ -25,6 +25,7 @@ import * as RH from './rhythm.js';
 import * as DAILY from './daily.js';
 import { EVENT_REPLY, GIG_REPLY, BOSS_SAY, REMIX_LINE, CRANE_REPLY, CLUE_LINES } from './data/story-extra.js';
 import { nextDig, clueFlag } from './data/clues.js';
+import { openTutorial } from './tutorial.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -55,7 +56,15 @@ async function title() {
     onPlus: () => { AUDIO.init(); AUDIO.sfx('pick'); S = SIM.newGamePlus(legacy); S.settings = settings; applyDifficulty(); run(); },
     onContinue: () => { AUDIO.init(); AUDIO.sfx('pick'); slotSheet('load', (i) => { S = SAVE.read(i); S.settings = settings; run(); }, () => title()); },
     onSettings: () => settingsPanel(() => title()),
+    onHelp: () => { AUDIO.init(); AUDIO.sfx('tap'); howToPlay(() => title()); },
   }), { instant: true });
+}
+/** The tutorial. `again` re-renders the screen underneath when the language was switched inside it. */
+async function howToPlay(again) {
+  let langChanged = false;
+  await openTutorial({ onLang: () => { langChanged = true; } });
+  if (!settings.tutorialSeen) { settings.tutorialSeen = true; SAVE.saveSettings(settings); }
+  if (langChanged) again?.();
 }
 const applyDifficulty = () => setDifficulty(settings.difficulty, S?.plus || 0);
 const slotName = (i) => (i === 0 ? t('svslot.auto') : t('svslot.n', { n: i }));
@@ -85,6 +94,7 @@ function optionsBody(rerender) {
   const wrap = h('div', { class: 'stack' });
   const tog = (label, get, set) => { const b = h('button', { class: 'btn' + (get() ? '' : ' pale') }, `${label}: ${get() ? 'ON' : 'OFF'}`); b.onclick = () => { set(!get()); SAVE.saveSettings(settings); b.className = 'btn' + (get() ? '' : ' pale'); b.textContent = `${label}: ${get() ? 'ON' : 'OFF'}`; AUDIO.sfx('tap'); }; return b; };
   wrap.append(h('button', { class: 'btn', onclick: () => { i18n.setLang(i18n.getLang() === 'en' ? 'it' : 'en'); rerender(); } }, `${t('language')}: ${i18n.getLang() === 'en' ? 'English' : 'Italiano'}`));
+  wrap.append(h('button', { class: 'btn alt', onclick: () => { AUDIO.sfx('tap'); howToPlay(rerender); } }, '❓ ' + t('tut.open')));
   wrap.append(tog(t('settings_.sound'), () => settings.sound !== false, (v) => { settings.sound = v; AUDIO.setOn(v); }));
   wrap.append(tog(t('settings_.text'), () => !!settings.fast, (v) => { settings.fast = v; if (S) S.settings = settings; }));
   const modes = ['easy', 'normal', 'hard'];
@@ -97,7 +107,7 @@ function optionsBody(rerender) {
 
 /* ---------- new game ---------- */
 async function newGame() {
-  await UI.screen(UI.nameScreen(async (name) => { S = SIM.newGame(name); S.settings = settings; applyDifficulty(); AUDIO.sfx('bell'); run(); }));
+  await UI.screen(UI.nameScreen(async (name) => { if (!settings.tutorialSeen) await howToPlay(); S = SIM.newGame(name); S.settings = settings; applyDifficulty(); AUDIO.sfx('bell'); run(); }));
 }
 
 /* ---------- the main loop ---------- */

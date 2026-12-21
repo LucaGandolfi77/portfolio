@@ -229,3 +229,19 @@ h1,h2,h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spa
 .rh-pad:active{transform:translateY(4px);box-shadow:0 1px 0 #0e1424}
 .rh-hint{padding:2px 8px 8px;text-align:center;font-size:12px}
 @media (min-width:900px){.rh-pad{height:56px}}
+/* ---------- how to play ---------- */
+.tut{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(14,20,36,.72);touch-action:pan-y;animation:hmIn .2s both}
+.tut-card{width:min(100%,560px);max-height:100%;overflow:auto;background:var(--cream);border:5px solid var(--navy);box-shadow:8px 8px 0 var(--bus);padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;color:var(--ink);user-select:text;-webkit-user-select:text}
+.tut-top{display:flex;align-items:center;gap:8px}
+.tut-count{flex:1;font-family:var(--display);color:var(--navy);opacity:.7}
+.tut-lang,.tut-skip{min-height:44px;min-width:44px;padding:0 12px;font-family:var(--display);text-transform:uppercase;background:var(--navy);color:var(--cream);clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
+.tut-lang{background:var(--cream2);color:var(--navy)}
+.tut-skip:hover,.tut-lang:hover,.tut-skip:focus-visible,.tut-lang:focus-visible{background:var(--bus);color:var(--navy)}
+.tut-icon{font-size:clamp(40px,11vw,60px);line-height:1}
+.tut-card h2{font-size:clamp(24px,6.4vw,36px);color:var(--navy)}
+.tut-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;font-size:clamp(14px,3.8vw,17px);line-height:1.38}
+.tut-list li::marker{color:var(--brick)}
+.tut-bar{height:8px;background:var(--cream2);border:2px solid var(--navy)}
+.tut-bar i{display:block;height:100%;background:var(--brick);transition:width .25s}
+.tut .btn{text-align:center}
+@media (prefers-reduced-motion:reduce){.tut{animation:none}.tut-bar i{transition:none}}
