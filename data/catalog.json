@@ -1574,6 +1574,23 @@
       }
     },
     {
+      "id": "les-miserables-aube-des-ombres",
+      "type": "game",
+      "title": "Les Misérables — L'Aube des Ombres",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "games/les-miserables-aube-des-ombres/index.html",
+      "dir": "games/les-miserables-aube-des-ombres",
+      "source": "games/les-miserables-aube-des-ombres/package.json",
+      "readme": "games/les-miserables-aube-des-ombres/README.md",
+      "changelog": "games/les-miserables-aube-des-ombres/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/les-miserables-aube-des-ombres/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "mani-doliva",
       "type": "game",
       "title": "Mani d'Oliva",

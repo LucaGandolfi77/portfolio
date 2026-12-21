@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0%" stop-color="#2a1b2e"/>
+      <stop offset="55%" stop-color="#130d19"/>
+      <stop offset="100%" stop-color="#07050b"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe6a6" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#f0b85c" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f0b85c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff0c2"/>
+      <stop offset="45%" stop-color="#e7b563"/>
+      <stop offset="100%" stop-color="#9b6630"/>
+    </linearGradient>
+    <linearGradient id="wax" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f4e6c8"/>
+      <stop offset="100%" stop-color="#c9b38d"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="url(#bg)"/>
+  <circle cx="64" cy="54.2" r="59.0" fill="url(#halo)"/>
+  <!-- arched gothic window frame -->
+  <path d="M32.9 101.7 L32.9 55.8 Q64.0 13.2 95.1 55.8 L95.1 101.7 Z" fill="none" stroke="#8f6b3e" stroke-width="3.6" opacity="0.75"/>
+  <!-- golden thread -->
+  <path d="M26.3 80.4 C49.3 57.4 78.7 91.9 103.3 39.4" fill="none" stroke="#f2c879" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- candle body -->
+  <rect x="55.0" y="62.4" width="18.0" height="37.7" rx="3.3" fill="url(#wax)" stroke="#8a7554" stroke-width="1.2"/>
+  <!-- candlestick holder -->
+  <rect x="44.3" y="98.4" width="39.3" height="7.4" rx="3.3" fill="url(#gold)"/>
+  <rect x="59.9" y="105.0" width="8.2" height="6.6" fill="#9b6630"/>
+  <!-- flame -->
+  <path d="M64.0 28.0 C75.5 43.5 72.2 58.3 64.0 60.7 C55.8 58.3 52.5 43.5 64.0 28.0 Z" fill="#ffd67d"/>
+  <path d="M64.0 41.1 C68.9 48.4 67.3 55.8 64.0 57.4 C60.7 55.8 59.1 48.4 64.0 41.1 Z" fill="#fff5d6"/>
+</svg>

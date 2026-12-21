@@ -111,6 +111,10 @@ jobs:
         working-directory: games/punto-linea
         run: npm ci && npm run build
 
+      - name: Build LES MISÉRABLES — L'AUBE DES OMBRES tested end-to-end
+        working-directory: games/les-miserables-aube-des-ombres
+        run: npm ci && npm run build
+
       - name: Run E2E
         working-directory: tools/quality
         env:
