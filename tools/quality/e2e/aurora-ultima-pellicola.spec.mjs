@@ -317,4 +317,98 @@ test.describe("AURORA — L'ULTIMA PELLICOLA", () => {
     await page.keyboard.up('d');
     expect(errors).toEqual([]);
   });
+
+  test('audio mix, sound captions and auto-advance work in reading mode', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (typeof type === 'string' && type.toLowerCase().startsWith('webgl')) return null;
+        return orig.call(this, type, ...args);
+      };
+      try {
+        localStorage.setItem('aurora.lang.v1', 'it');
+        localStorage.setItem('aurora.sound.v1', 'off');
+      } catch {
+        /* ignore */
+      }
+    });
+    await page.goto(APP);
+    await page.waitForSelector('[data-action="new-game"]', { timeout: 30_000 });
+    await page.locator('[data-action="new-game"]').click();
+    await page.locator('[data-action="intro-next"]').click();
+    await page.locator('[data-action="begin-story"]').click();
+    await expect(page.locator('.book-screen')).toBeVisible({ timeout: 15_000 });
+    await page.locator('[data-action="begin-chapter"]').dispatchEvent('click');
+    await expect(page.locator('.book-places .place-card').first()).toBeVisible({ timeout: 10_000 });
+
+    /* Menu: quattro slider di volume, didascalie e avanzamento automatico. */
+    await page.locator('.book-top [data-action="menu"]').dispatchEvent('click');
+    await expect(page.locator('.audio-mix input[type="range"]')).toHaveCount(4);
+    await page.locator('input[data-volume="master"]').evaluate((el) => {
+      el.value = '50';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const volumes = await page.evaluate(() => JSON.parse(localStorage.getItem('aurora.audio.v1') || '{}'));
+    expect(volumes.master).toBe(0.5);
+    await page.locator('[data-action="captions"]').dispatchEvent('click');
+    await expect(page.locator('[data-action="captions"]')).toContainText(/Sì|On/i);
+    expect(await page.evaluate(() => localStorage.getItem('aurora.captions.v1'))).toBe('on');
+    await page.locator('[data-action="auto-advance"]').dispatchEvent('click');
+    expect(await page.evaluate(() => localStorage.getItem('aurora.auto.v1'))).toBe('on');
+    await page.locator('.menu-modal [data-action="close-overlay"]').first().dispatchEvent('click');
+    await expect(page.locator('.menu-modal')).toHaveCount(0);
+
+    /* Riavvolgere mostra la didascalia del suono. */
+    await page.locator('.place-card[data-dialogue="d1_borsa"]').click();
+    await expect(page.locator('.dialogue-box')).toBeVisible();
+    await page.locator('.dialogue-box [data-action="rewind"]').dispatchEvent('click');
+    await expect(page.locator('#caption')).toHaveClass(/show/);
+    await expect(page.locator('#caption')).toContainText(/riavvolge/i);
+    /* Con l'avanzamento automatico le battute senza scelta scorrono da sole. */
+    await expect(page.locator('.dialogue-text')).toContainText('Ammissione confermata', { timeout: 12_000 });
+    await expect(page.locator('.dialogue-box')).toHaveCount(0, { timeout: 12_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('serves the shell and cached heavy assets offline through the service worker', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(APP);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    const cached = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      (navigator.serviceWorker.controller ?? registration.active)?.postMessage({ type: 'warm-heavy' });
+      const urls = [
+        './models/kit-aurora.glb',
+        './art/floor-wood-detail.webp',
+        './art/decal-clock-face.webp',
+        './art/orm-metal.webp'
+      ].map((asset) => new URL(asset, location.href).href);
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        const keys = (await caches.keys()).filter((key) => key.startsWith('aurora-ultima-pellicola--'));
+        for (const key of keys) {
+          const cache = await caches.open(key);
+          const found = await Promise.all(urls.map((url) => cache.match(url, { ignoreVary: true })));
+          if (found.every(Boolean)) return true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return false;
+    });
+    expect(cached).toBe(true);
+
+    await page.context().setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    const asset = await page.evaluate(async () => {
+      const response = await fetch(new URL('./models/kit-aurora.glb', location.href).href);
+      return { ok: response.ok, size: (await response.arrayBuffer()).byteLength };
+    });
+    expect(asset.ok).toBe(true);
+    expect(asset.size).toBeGreaterThan(100_000);
+    expect(errors).toEqual([]);
+  });
 });

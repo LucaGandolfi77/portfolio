@@ -1,5 +1,5 @@
 import { CHAPTERS, CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
-import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
+import type { Chapter, Ending, Hotspot, Lang, StoryState } from "../data/types";
 import {
   AURORA_FLAGS,
   AURORA_FACTS,
@@ -11,6 +11,7 @@ import {
   advanceDialogue,
   auroraReady,
   availableHotspots,
+  canAdvance,
   canRewind,
   chooseOption,
   currentChapter,
@@ -25,6 +26,9 @@ import {
 } from "../game/engine";
 import {
   clearState,
+  loadAudioVolumes,
+  loadAutoAdvance,
+  loadCaptions,
   loadEndings,
   loadFlickerReduced,
   loadGraphics,
@@ -33,6 +37,9 @@ import {
   loadSound,
   loadState,
   loadTextSize,
+  saveAudioVolumes,
+  saveAutoAdvance,
+  saveCaptions,
   saveEndings,
   saveFlickerReduced,
   saveGraphics,
@@ -43,7 +50,8 @@ import {
   saveTextSize
 } from "../game/save";
 import { interpolate, t } from "../data/strings";
-import { AudioEngine } from "../world/audio";
+import { chapterClock } from "../data/timeline";
+import { AudioEngine, type AudioVolumes, type SoundEvent } from "../world/audio";
 import {
   collectHardwareInfo,
   nextQualityChoice,
@@ -66,6 +74,7 @@ import {
   trapTabKey
 } from "../../../_shared/narrative/ui";
 import { createFinalReel, type FinalReelOutcome } from "./finalReel";
+import { GamepadController, type GamepadInput } from "../game/gamepad";
 
 // World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
 // non scarica il chunk 3D finché il giocatore non entra in partita.
@@ -207,14 +216,26 @@ export class App {
   private flickerReduced = loadFlickerReduced();
   private firstHint = false;
   private previousFocus: HTMLElement | null = null;
+  private volumes: AudioVolumes = loadAudioVolumes();
+  private captions = loadCaptions();
+  private autoAdvance = loadAutoAdvance();
+  private autoTimer = 0;
+  private captionTimer = 0;
+  private captionEl: HTMLDivElement;
+  private readonly gamepad = new GamepadController();
+  private gamepadStickActive = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
-    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Vignale di Sotto, 1968"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="sr-status" class="sr-only" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
+    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Vignale di Sotto, 1968"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="sr-status" class="sr-only" role="status" aria-live="polite"></div><div id="caption" class="caption" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
     this.canvas = this.root.querySelector<HTMLCanvasElement>("#scene")!;
     this.ui = this.root.querySelector<HTMLElement>("#ui")!;
+    this.captionEl = this.root.querySelector<HTMLDivElement>("#caption")!;
     this.contextOverlay = this.root.querySelector<HTMLDivElement>("#gpu-overlay")!;
+    this.audio.setVolumes(this.volumes);
+    this.audio.setSoundListener((event) => this.onSoundEvent(event));
     this.ui.addEventListener("click", (event) => void this.onClick(event));
+    this.ui.addEventListener("input", (event) => this.onInput(event));
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
     // Audio iOS: ogni gesto (non solo il primo) prova a riprendere il contesto
     // sospeso da background o da una chiamata.
@@ -244,6 +265,7 @@ export class App {
     this.audio.suspend();
     this.world?.clearInput();
     this.world?.setInputEnabled(false);
+    this.clearAutoAdvance();
   };
 
   private onPageShow = (): void => {
@@ -252,10 +274,12 @@ export class App {
     if (this.screen === "game" && this.state && this.world && !this.contextLost) {
       this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
     }
+    this.scheduleAutoAdvance();
   };
 
   private onWindowBlur = (): void => {
     this.world?.clearInput();
+    this.releaseGamepadStick();
   };
 
   start(): void {
@@ -268,6 +292,69 @@ export class App {
       datasetKey: "auroraLang",
       title: `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`
     });
+  }
+
+  /** Slider del mixaggio audio nel menu: aggiorna volumi salvati e AudioEngine. */
+  private onInput(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.dataset.volume) return;
+    const key = input.dataset.volume as keyof AudioVolumes;
+    if (!(key in this.volumes)) return;
+    const raw = Number(input.value) / 100;
+    if (!Number.isFinite(raw)) return;
+    const value = Math.min(1, Math.max(0, raw));
+    this.volumes = { ...this.volumes, [key]: value };
+    saveAudioVolumes(this.volumes);
+    this.audio.setVolumes(this.volumes);
+    const label = `${Math.round(value * 100)}%`;
+    input.setAttribute("aria-valuetext", label);
+    const output = input.parentElement?.querySelector<HTMLOutputElement>("output");
+    if (output) output.textContent = label;
+    if (!this.audio.isStarted) void this.ensureAudio();
+  }
+
+  private volumeRow(key: keyof AudioVolumes, label: string): string {
+    const value = Math.round(this.volumes[key] * 100);
+    return `<label class="volume-row"><span>${esc(label)}</span><input type="range" min="0" max="100" step="5" value="${value}" data-volume="${key}" aria-label="${esc(label)}" aria-valuetext="${value}%"><output>${value}%</output></label>`;
+  }
+
+  /** Didascalie dei suoni: testo a schermo per tuoni, campana e ingressi nei rulli. */
+  private caption(text: string, durationMs = 3800): void {
+    if (!this.captions || !text) return;
+    this.captionEl.textContent = text;
+    this.captionEl.classList.add("show");
+    window.clearTimeout(this.captionTimer);
+    this.captionTimer = window.setTimeout(() => {
+      this.captionEl.classList.remove("show");
+      this.captionTimer = 0;
+    }, durationMs);
+  }
+
+  private clearCaption(): void {
+    window.clearTimeout(this.captionTimer);
+    this.captionTimer = 0;
+    this.captionEl.classList.remove("show");
+    this.captionEl.textContent = "";
+  }
+
+  private chapterCaption(chapter: Chapter): string {
+    switch (chapter.id) {
+      case "cabina":
+        return this.tt("captionChapterCabina");
+      case "paese":
+        return this.tt("captionChapterPaese");
+      case "biglietto":
+        return this.tt("captionChapterBiglietto");
+      case "brucia":
+        return this.tt("captionChapterBrucia");
+      default:
+        return this.tt("captionChapterLuce");
+    }
+  }
+
+  private onSoundEvent(event: SoundEvent): void {
+    if (event === "thunder") this.caption(this.tt("captionThunder"));
+    else if (event === "bell") this.caption(this.tt("captionBell"));
   }
 
   /** Annuncia un cambio di scena o di finale agli screen reader. */
@@ -334,6 +421,8 @@ export class App {
   /* ------------------------------------------------------------ title */
 
   private renderTitle(): void {
+    this.clearAutoAdvance();
+    this.clearCaption();
     this.setScreen("title");
     this.stopLoop();
     const saved = loadState();
@@ -374,6 +463,7 @@ export class App {
   }
 
   private renderIntro(): void {
+    this.clearAutoAdvance();
     this.setScreen("intro");
     this.stopLoop();
     this.ui.innerHTML = `<div class="screen title-screen">
@@ -389,6 +479,7 @@ export class App {
   }
 
   private renderTutorial(): void {
+    this.clearAutoAdvance();
     this.setScreen("tutorial");
     this.stopLoop();
     this.ui.innerHTML = `<div class="screen title-screen">
@@ -592,6 +683,7 @@ export class App {
       const chapter = currentChapter(this.state);
       this.audio.enterChapter(chapter.id, chapter.weather);
       this.announce(`${interpolate(this.tt("chapterOf"), { n: chapter.number })}: ${chapter.title[this.lang]}`);
+      this.caption(this.chapterCaption(chapter));
     }
     this.renderGame();
     void this.ensureAudio();
@@ -603,6 +695,7 @@ export class App {
     if (this.overlay === "chapterComplete") return;
     const chapter = currentChapter(this.state);
     this.announce(`${interpolate(this.tt("chapterOf"), { n: chapter.number })}: ${chapter.title[this.lang]}`);
+    this.caption(this.chapterCaption(chapter));
     if (this.bookMode || !this.world) {
       this.audio.enterChapter(chapter.id, chapter.weather);
       return;
@@ -750,7 +843,7 @@ export class App {
       <div class="book-bg" aria-hidden="true"><div class="title-backdrop" style="background-image:url('${import.meta.env.BASE_URL}art/backdrop-${chapter.id}.webp')"></div><div class="title-shade"></div></div>
       <header class="book-top">
         <div class="chapter-badge">
-          <small>${esc(interpolate(this.tt("chapterOf"), { n: chapter.number }))}</small>
+          <small>${esc(`${interpolate(this.tt("chapterOf"), { n: chapter.number })} · ${chapterClock(chapter.id)}`)}</small>
           <b>${esc(chapter.title[this.lang])}</b>
           <span>${esc(chapter.location[this.lang])}</span>
         </div>
@@ -780,6 +873,7 @@ export class App {
       ${this.overlay ? this.overlayHtml() : ""}
     </div>`;
     if (this.overlay) this.focusOverlay();
+    this.scheduleAutoAdvance();
   }
 
   private renderGame(): void {
@@ -790,6 +884,7 @@ export class App {
     }
     this.setScreen("game");
     if (this.photoMode) {
+      this.clearAutoAdvance();
       this.ui.innerHTML = `<div class="photo-bar" role="toolbar" aria-label="${esc(this.tt("photo"))}">
         <button class="button button-primary" data-action="photo-shot" type="button">${esc(this.tt("photoShot"))}</button>
         <button class="button button-ghost" data-action="photo-exit" type="button">${esc(this.tt("photoExit"))}</button>
@@ -810,7 +905,7 @@ export class App {
     this.ui.innerHTML = `<div class="${hudClass}">
       <div class="hud-top">
         <div class="chapter-badge">
-          <small>${esc(interpolate(this.tt("chapterOf"), { n: chapter.number }))}</small>
+          <small>${esc(`${interpolate(this.tt("chapterOf"), { n: chapter.number })} · ${chapterClock(chapter.id)}`)}</small>
           <b>${esc(chapter.title[this.lang])}</b>
           <span>${esc(chapter.location[this.lang])}</span>
         </div>
@@ -840,6 +935,7 @@ export class App {
     this.bindJoystick();
     this.updatePrompt();
     if (this.overlay) this.focusOverlay();
+    this.scheduleAutoAdvance();
   }
 
   private dialogueHtml(): string | null {
@@ -1050,10 +1146,19 @@ export class App {
           ${modeItem}
           <button class="menu-item" data-action="text-size"><b>Aa ${esc(this.tt("textSize"))}</b><small>${this.textSize === "large" ? esc(this.tt("textLarge")) : esc(this.tt("textNormal"))}</small></button>
           <button class="menu-item" data-action="flicker"><b>${esc(this.tt("flickerReduce"))}: ${this.flickerReduced ? esc(this.tt("on")) : esc(this.tt("off"))}</b><small>${esc(this.tt("flickerHint"))}</small></button>
+          <button class="menu-item" data-action="captions"><b>${esc(this.tt("captions"))}: ${this.captions ? esc(this.tt("on")) : esc(this.tt("off"))}</b><small>${esc(this.tt("captionsHint"))}</small></button>
+          <button class="menu-item" data-action="auto-advance"><b>${esc(this.tt("autoAdvance"))}: ${this.autoAdvance ? esc(this.tt("on")) : esc(this.tt("off"))}</b><small>${esc(this.tt("autoAdvanceHint"))}</small></button>
           <button class="menu-item" data-action="graphics"><b>${esc(this.tt("graphics"))}: ${esc(this.graphicsLabel())}</b><small>${esc(this.tt("graphicsHint"))}</small></button>
           <button class="menu-item" data-action="help"><b>${esc(this.tt("help"))}</b><small>${esc(this.tt("controls"))}</small></button>
           <button class="menu-item" data-action="restart"><b>${esc(this.tt("restart"))}</b><small>${esc(this.tt("restartConfirm"))}</small></button>
           <button class="menu-item danger" data-action="to-title"><b>${esc(this.tt("toTitle"))}</b><small>${esc(this.tt("quitConfirm"))}</small></button>
+        </div>
+        <div class="audio-mix" role="group" aria-label="${esc(this.tt("audioMix"))}">
+          <p class="audio-mix-title">${esc(this.tt("audioMix"))}</p>
+          ${this.volumeRow("master", this.tt("volumeMaster"))}
+          ${this.volumeRow("music", this.tt("volumeMusic"))}
+          ${this.volumeRow("ambience", this.tt("volumeAmbience"))}
+          ${this.volumeRow("sfx", this.tt("volumeSfx"))}
         </div>
         <p class="modal-note">${esc(this.tt("credits"))}<br>${esc(this.tt("creditsBody"))}</p>
       </div>
@@ -1069,12 +1174,15 @@ export class App {
         <div class="help-row"><kbd>E</kbd><span>${esc(this.tt("interact"))}</span></div>
         <div class="help-row"><kbd>R</kbd><span>${esc(this.tt("rewindTutorialBody"))}</span></div>
         <div class="help-row"><kbd>J</kbd><span>${esc(this.tt("journal"))}</span></div>
+        <div class="help-row"><kbd>Pad</kbd><span>${esc(this.tt("controlsGamepad"))}</span></div>
         <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
       </div>
     </div>`;
   }
 
   private renderEnding(): void {
+    this.clearAutoAdvance();
+    this.clearCaption();
     if (!this.state) return;
     const ending = endingFor(this.state);
     if (!ending) {
@@ -1118,6 +1226,7 @@ export class App {
   /** Proietta la pellicola rossa prima del finale (Aurora o Quadro bruciato). */
   private playFinalReel(outcome: FinalReelOutcome): void {
     if (this.reelActive) return;
+    this.clearAutoAdvance();
     this.reelActive = true;
     this.hideToast();
     const el = createFinalReel({
@@ -1218,6 +1327,7 @@ export class App {
       this.overlay = null;
       this.save();
       this.audio.rewind();
+      this.caption(this.tt("captionRewind"));
       this.world?.punchRewind();
       this.root.classList.remove("is-rewinding");
       void this.root.offsetWidth;
@@ -1276,6 +1386,29 @@ export class App {
     if (!added.length) return;
     const entry = JOURNAL.find((item) => item.requires?.facts?.some((fact) => added.includes(fact)));
     this.toast(interpolate(this.tt("factAdded"), { name: entry ? entry.title[this.lang] : this.tt("facts") }));
+  }
+
+  /* ----------------------------------------------------------- auto-advance */
+
+  private clearAutoAdvance(): void {
+    if (this.autoTimer) window.clearTimeout(this.autoTimer);
+    this.autoTimer = 0;
+  }
+
+  /** Avanzamento automatico: solo nodi senza scelte/segnali, mai con overlay o photo mode. */
+  private scheduleAutoAdvance(): void {
+    this.clearAutoAdvance();
+    if (!this.autoAdvance || !this.state?.dialogue || this.overlay || this.photoMode || this.reelActive) return;
+    const node = activeNode(this.state);
+    if (!node || !canAdvance(this.state)) return;
+    const text = node.text[this.lang] ?? "";
+    const delay = Math.min(4500, 900 + text.length * 18);
+    this.autoTimer = window.setTimeout(() => {
+      this.autoTimer = 0;
+      if (!this.autoAdvance || !this.state?.dialogue || this.overlay || this.photoMode || this.reelActive) return;
+      if (!canAdvance(this.state)) return;
+      this.advance();
+    }, delay);
   }
 
   /* ----------------------------------------------------------- actions */
@@ -1511,6 +1644,20 @@ export class App {
           document.documentElement.dataset.auroraQualityChoice = this.qualityChoice;
           void this.applyQualityChange();
           break;
+        case "captions":
+          this.captions = !this.captions;
+          saveCaptions(this.captions);
+          if (!this.captions) this.clearCaption();
+          this.renderCurrent();
+          this.toast(`${this.tt("captions")}: ${this.captions ? this.tt("on") : this.tt("off")}`);
+          break;
+        case "auto-advance":
+          this.autoAdvance = !this.autoAdvance;
+          saveAutoAdvance(this.autoAdvance);
+          this.renderCurrent();
+          this.scheduleAutoAdvance();
+          this.toast(`${this.tt("autoAdvance")}: ${this.autoAdvance ? this.tt("on") : this.tt("off")}`);
+          break;
         default:
           break;
       }
@@ -1628,6 +1775,7 @@ export class App {
         this.world.update(this.overlay ? 0 : dt);
         this.audio.tick(dt, !this.overlay && this.world.isMoving());
       }
+      this.pollGamepad();
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -1636,6 +1784,106 @@ export class App {
   private stopLoop(): void {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+  }
+
+  /* ------------------------------------------------------------ gamepad */
+
+  private pollGamepad(): void {
+    if (this.screen !== "game") {
+      this.releaseGamepadStick();
+      return;
+    }
+    const input = this.gamepad.poll();
+    if (!input) {
+      this.releaseGamepadStick();
+      return;
+    }
+    this.applyGamepadInput(input);
+  }
+
+  private releaseGamepadStick(): void {
+    if (!this.gamepadStickActive) return;
+    this.gamepadStickActive = false;
+    this.world?.setJoystick(0, 0);
+  }
+
+  private applyGamepadInput(input: GamepadInput): void {
+    const canMove =
+      Boolean(this.world) && !this.overlay && !this.state?.dialogue && !this.photoMode && !this.reelActive;
+    const moving = Math.hypot(input.moveX, input.moveZ) > 0;
+    if (canMove && moving) {
+      this.world?.setJoystick(input.moveX, input.moveZ);
+      this.gamepadStickActive = true;
+    } else if (this.gamepadStickActive) {
+      this.releaseGamepadStick();
+    }
+    if (this.reelActive) return;
+
+    if (input.menu) {
+      if (this.overlay === "menu") {
+        this.overlay = null;
+        this.world?.setInputEnabled(!this.state?.dialogue);
+        this.renderGame();
+        this.restoreFocus();
+      } else if (!this.overlay && !this.state?.dialogue) {
+        this.captureFocus();
+        this.hideToast();
+        this.overlay = "menu";
+        this.world?.setInputEnabled(false);
+        this.renderGame();
+      }
+    }
+    if (input.confirm) this.gamepadConfirm();
+    if (input.back) this.gamepadBack();
+    if (input.rewind) {
+      const canRewindNow =
+        this.state !== null && canRewind(this.state) && (!this.overlay || this.overlay === "chapterComplete");
+      if (canRewindNow) this.rewind();
+    }
+  }
+
+  private gamepadConfirm(): void {
+    if (this.overlay) {
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && active.closest(".modal-layer, .chapter-overlay")) {
+        active.click();
+        return;
+      }
+      const primary = this.ui.querySelector<HTMLButtonElement>(
+        ".modal-layer .button-primary, .chapter-overlay .button-primary"
+      );
+      primary?.click();
+      return;
+    }
+    if (this.state?.dialogue) {
+      const choices = this.ui.querySelectorAll<HTMLButtonElement>(
+        ".dialogue-choices .choice-button:not([disabled])"
+      );
+      if (choices.length > 0) {
+        const active = document.activeElement;
+        if (active instanceof HTMLButtonElement && active.matches(".dialogue-choices .choice-button")) {
+          active.click();
+        } else {
+          choices[0].focus();
+        }
+        return;
+      }
+      if (canAdvance(this.state)) this.advance();
+      return;
+    }
+    const interact = this.ui.querySelector<HTMLButtonElement>("#interact-button");
+    if (interact && !interact.disabled) interact.click();
+  }
+
+  private gamepadBack(): void {
+    if (this.overlay && this.overlay !== "chapter" && this.overlay !== "chapterComplete") {
+      this.overlay = null;
+      this.world?.setInputEnabled(!this.state?.dialogue);
+      this.renderGame();
+      this.restoreFocus();
+      return;
+    }
+    if (this.state?.dialogue && canRewind(this.state)) this.rewind();
   }
 
   /* ----------------------------------------------------------- ending */

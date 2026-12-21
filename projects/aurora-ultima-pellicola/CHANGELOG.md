@@ -2,7 +2,30 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-21
+
+### Added
+
+- **Il tempo della notte**: orologio di sala e della facciata con lancette
+  animate su canvas (`src/world/clockTexture.ts`, base `decal-clock-face.webp`),
+  ora per rullo (23:40, 00:20, 01:05, 03:10, 05:50) mostrata nel badge del
+  rullo e avanzamento fino alle 06:20 con alba graduale (luci, cielo, nebbia,
+  esposizione) nel rullo finale (`src/data/timeline.ts`).
+- **Mixaggio audio**: quattro canali indipendenti (Generale, Musica, Ambiente,
+  Effetti) nel menu, salvati in `aurora.audio.v1` e applicati in tempo reale
+  dall'`AudioEngine`; lo stato disattivato resta rispettato.
+- **Didascalie dei suoni** (`aurora.captions.v1`, attivabili dal menu): testo
+  a schermo per l'ingresso in ogni rullo, tuoni, campana del paese e
+  riavvolgimento, in un elemento `aria-live` dedicato.
+- **Avanzamento automatico delle battute** (`aurora.auto.v1`): i nodi senza
+  scelta avanzano dopo un tempo proporzionale al testo; si ferma con overlay,
+  photo mode, pellicola finale o scheda in background.
+- **Supporto gamepad** (`src/game/gamepad.ts`): stick sinistro/d-pad con zona
+  morta, A conferma/interagisci, B indietro, X riavvolgi, Start menu; pulsanti
+  a fronte di salita, riga dedicata nel pannello Aiuto.
+- **Test**: 8 nuovi test unitari (`timeline`, `settings`, `gamepad`) per un
+  totale di 60; due nuovi test E2E (mixer/didascalie/avanzamento automatico in
+  modalità lettura e ricarica offline dal service worker) per un totale di 16.
 
 ### Changed
 
@@ -17,6 +40,10 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   toast, joystick virtuale touch, overlay di contesto WebGL e lingua/titolo del
   documento ora vivono nella libreria condivisa; markup, CSS e flussi restano
   nel progetto.
+
+- Versione portata a `0.5.0` (package, service worker, README, QA, catalogo).
+- Il pannello Impostazioni passa a tre colonne su desktop con mixer audio su
+  due colonne; il focus trap condiviso include ora anche gli slider.
 
 ## [0.4.0] - 2026-12-21
 

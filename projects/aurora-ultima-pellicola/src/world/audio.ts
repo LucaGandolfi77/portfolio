@@ -33,6 +33,17 @@ const CHAPTER_MOOD: Record<string, ChapterMood> = {
   luce: { motif: 1.0, rate: 2.9, ambient: "finale", projector: 0.8 }
 };
 
+export interface AudioVolumes {
+  master: number;
+  music: number;
+  ambience: number;
+  sfx: number;
+}
+
+export type SoundEvent = "thunder" | "bell";
+
+const clampVolume = (value: number): number => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -57,6 +68,8 @@ export class AudioEngine {
   private motifRate = 3.2;
   private projectorLevel = 0.8;
   private stepTimer = 0;
+  private volumes: AudioVolumes = { master: 1, music: 1, ambience: 1, sfx: 1 };
+  private soundListener: ((event: SoundEvent) => void) | null = null;
 
   get isStarted(): boolean {
     return this.started;
@@ -96,16 +109,16 @@ export class AudioEngine {
       this.ctx = new Ctor();
       await this.ctx.resume();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.enabled ? 0.62 : 0;
+      this.master.gain.value = this.enabled ? 0.62 * this.volumes.master : 0;
       this.master.connect(this.ctx.destination);
       this.music = this.ctx.createGain();
-      this.music.gain.value = 0.4;
+      this.music.gain.value = 0.4 * this.volumes.music;
       this.music.connect(this.master);
       this.ambience = this.ctx.createGain();
-      this.ambience.gain.value = 0.3;
+      this.ambience.gain.value = 0.3 * this.volumes.ambience;
       this.ambience.connect(this.master);
       this.sfx = this.ctx.createGain();
-      this.sfx.gain.value = 0.55;
+      this.sfx.gain.value = 0.55 * this.volumes.sfx;
       this.sfx.connect(this.master);
       this.projectorGain = this.ctx.createGain();
       this.projectorGain.gain.value = this.projectorLevel * 0.5;
@@ -304,6 +317,7 @@ export class AudioEngine {
   /** Campana di paese: due parziali in decadimento. */
   bell(base = 392, volume = 0.04): void {
     if (!this.ctx || !this.ambience || !this.enabled) return;
+    this.soundListener?.("bell");
     const ctx = this.ctx;
     const dest = this.ambience;
     const now = ctx.currentTime;
@@ -324,6 +338,7 @@ export class AudioEngine {
 
   thunder(): void {
     if (!this.ctx || !this.ambience || !this.enabled) return;
+    this.soundListener?.("thunder");
     const dest = this.ambience;
     this.noise(dest, "lowpass", 120, 0.4, 0.06, 1.8, 0.09);
     const now = this.ctx.currentTime;
@@ -481,7 +496,37 @@ export class AudioEngine {
     this.enabled = enabled;
     if (!this.ctx || !this.master) return;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.master.gain.linearRampToValueAtTime(enabled ? 0.62 : 0, this.ctx.currentTime + 0.35);
+    this.master.gain.linearRampToValueAtTime(enabled ? 0.62 * this.volumes.master : 0, this.ctx.currentTime + 0.35);
+  }
+
+  /** Volume separato per generale, musica, ambiente ed effetti (0..1). */
+  setVolumes(volumes: Partial<AudioVolumes>): void {
+    this.volumes = {
+      master: clampVolume(volumes.master ?? this.volumes.master),
+      music: clampVolume(volumes.music ?? this.volumes.music),
+      ambience: clampVolume(volumes.ambience ?? this.volumes.ambience),
+      sfx: clampVolume(volumes.sfx ?? this.volumes.sfx)
+    };
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const ramp = (node: GainNode | null, value: number, time = 0.2): void => {
+      if (!node) return;
+      node.gain.cancelScheduledValues(now);
+      node.gain.linearRampToValueAtTime(value, now + time);
+    };
+    ramp(this.master, this.enabled ? 0.62 * this.volumes.master : 0, 0.25);
+    ramp(this.music, 0.4 * this.volumes.music);
+    ramp(this.ambience, 0.3 * this.volumes.ambience);
+    ramp(this.sfx, 0.55 * this.volumes.sfx);
+  }
+
+  getVolumes(): AudioVolumes {
+    return { ...this.volumes };
+  }
+
+  /** Ascoltatore per le didascalie dei suoni (tuoni, campana). */
+  setSoundListener(listener: ((event: SoundEvent) => void) | null): void {
+    this.soundListener = listener;
   }
 
   /** Interazione: clic del proiettore e due note. */

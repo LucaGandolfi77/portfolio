@@ -61,7 +61,8 @@ export async function shareText(payload: ShareData): Promise<ShareOutcome> {
 /* ------------------------------------------------------------ focus e overlay */
 
 export const OVERLAY_SELECTOR = ".modal-layer, .chapter-overlay";
-const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Porta il focus sul dialogo/overlay aperto, così tastiera e screen reader restano nel contesto. */
 export function focusOverlayLayer(root: ParentNode): void {

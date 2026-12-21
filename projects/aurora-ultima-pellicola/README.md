@@ -1,7 +1,7 @@
 # AURORA — L'ultima pellicola
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-21
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0` — Passata su texture e materiali 3D: pavimenti dedicati per cabina (assi di legno), sala (moquette) e piazza (ciottoli) con normal e roughness map; nuove famiglie PBR per metallo, pelle, pelle umana, capelli e velluto; mappe di rugosità runtime per ottone, legni, velluto e cuoio; velluto con sheen; decal procedurali (poster, locandine, biglietti, etichette, orologio, spartito, macchie); schermo e spioncino con grana di pellicola animata.
+`0.5.0` — Tempo che scorre e accessibilità: orologio di sala e piazza con lancette animate (ora per rullo, alba nel rullo finale), mixer audio a quattro canali, didascalie dei suoni, avanzamento automatico delle battute, supporto gamepad e test E2E offline del service worker.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -57,6 +57,17 @@ com'era, e le persone che Ada sta per lasciare.
   per il pinch-zoom in photo mode, oltre a joystick, azioni e safe-area.
 - **Opzione «Riduci lampeggii»** nel menu (`aurora.flicker.v1`): attenua
   flicker di lampade, neon, schermo e lampi; la pellicola rossa diventa statica.
+- **Il tempo della notte**: l'orologio di sala e quello della facciata hanno
+  lancette animate su canvas (`src/world/clockTexture.ts`); ogni rullo segna
+  la sua ora (23:40, 00:20, 01:05, 03:10, 05:50), mostrata anche nel badge del
+  rullo. Nel rullo finale l'alba avanza fino a 06:20 mentre la sala si scalda
+  e l'esposizione sale.
+- **Audio e accessibilità**: mixer nel menu con quattro canali (Generale,
+  Musica, Ambiente, Effetti) salvati in `aurora.audio.v1`; didascalie dei suoni
+  (`aurora.captions.v1`) per ingresso nei rulli, tuoni, campana e riavvolgimento;
+  avanzamento automatico delle battute senza scelta (`aurora.auto.v1`);
+  supporto gamepad (stick sinistro/d-pad per muoversi, A conferma/interagisci,
+  B indietro, X riavvolgi, Start menu) con riga dedicata nel pannello Aiuto.
 - **Diario completo**: tracker «Fotogrammi del diario N/18» con l'elenco delle
   voci ancora da vedere. La pellicola rossa disegna a 24 fps, la cartolina
   finale adatta automaticamente il corpo del testo ai finali più lunghi.
@@ -101,7 +112,8 @@ com'era, e le persone che Ada sta per lasciare.
   carillon della ninnananna, motivetti per rullo, voci-blip e riavvolgimento
   con motore rovesciato.
 - **PWA offline**, bilingue IT/EN, nessun tracker, nessun dato personale,
-  salvataggi solo in `localStorage` (`aurora.*.v1`).
+  salvataggi solo in `localStorage` (`aurora.*.v1`); test E2E dedicato che
+  scalda la cache del service worker e ricarica l'app senza rete.
 - **Accessibilità**: focus trap nei dialoghi e nei menu, `aria-modal`,
   `aria-live`, navigazione da tastiera (Enter/Spazio/R/J/Esc), testi grandi,
   `prefers-reduced-motion` rispettato, target touch ≥ 44 px, safe-area iOS.
@@ -114,7 +126,7 @@ com'era, e le persone che Ada sta per lasciare.
 cd projects/aurora-ultima-pellicola
 npm install
 npm run dev        # http://localhost:5177
-npm test           # 52 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
+npm test           # 60 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola, tempo, gamepad, impostazioni)
 npm run test:e2e   # Playwright: localizzazione, kit, profili grafici, WebGL, reduced motion
 npm run build      # typecheck + build statica in dist/
 npm run preview    # http://localhost:4177
@@ -146,6 +158,8 @@ può essere servita da qualsiasi server HTTP.
   schermata di fine rullo per cambiare le battute conservando i fotogrammi).
 - **J** apre il diario; **Esc** apre/chiude il menu; **F** attiva la photo mode
   (camera libera e cartolina PNG).
+- **Gamepad**: stick sinistro o d-pad per muoverti, **A** interagisci/continua,
+  **B** indietro, **X** riavvolgi, **Start** apre/chiude il menu.
 - Su mobile: joystick a sinistra, pulsante **Interagisci**, **Riavvolgi** nel
   dialogo.
 
@@ -204,11 +218,12 @@ projects/aurora-ultima-pellicola/
 ├── src/
 │   ├── main.ts
 │   ├── styles.css
-│   ├── data/      types.ts · story.ts · strings.ts
-│   ├── game/      engine.ts · save.ts
+│   ├── data/      types.ts · story.ts · strings.ts · timeline.ts
+│   ├── game/      engine.ts · save.ts · gamepad.ts
 │   ├── ui/        app.ts · finalReel.ts
 │   └── world/     world.ts · props.ts · characters.ts · kit.ts · audio.ts
 │                  environment.ts · post.ts · quality.ts · filmTexture.ts
+│                  clockTexture.ts
 ├── public/
 │   ├── icon.svg · manifest.webmanifest · sw.js · icons/
 │   ├── models/kit-aurora.glb
@@ -216,6 +231,7 @@ projects/aurora-ultima-pellicola/
 ├── blender/       build_kit.py · render_backdrops.py · render_env.py
 ├── scripts/       pack-kit.mjs · generate-decals.py
 ├── tests/         content · engine · i18n · save · kit · quality · reel
+│                  timeline · settings · gamepad
 ├── README.md · CHANGELOG.md · QA.md
 ```
 
@@ -264,14 +280,15 @@ rugosità e decal runtime siano presenti in `public/art`.
 
 ## Qualità e verifiche
 
-- `npm test` — 52 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
+- `npm test` — 60 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
 - `npm run build` — typecheck TypeScript + build Vite.
-- `npm run test:e2e` — 12 test Playwright su Chromium desktop e mobile:
+- `npm run test:e2e` — 16 test Playwright su Chromium desktop e mobile:
   localizzazione titolo e documento, focus trap, kit Blender caricato, fallback
   procedurale senza kit, profili grafici, ripristino dopo perdita del contesto
   WebGL, `prefers-reduced-motion`, pellicola rossa → finale *Aurora* → rulli
   rigiocabili da salvataggio, modalità lettura senza WebGL (luoghi, dialogo,
-  diario, suggerimento iniziale).
+  diario, suggerimento iniziale), mixer/didascalie/avanzamento automatico e
+  ricarica offline dal service worker.
 - `tools/quality/generate-aurora-icons.mjs` rigenera icone PWA e `og:image`.
 
 La storia, i personaggi e Vignale di Sotto sono di fantasia; il 1968, la

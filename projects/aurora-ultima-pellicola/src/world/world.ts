@@ -39,6 +39,8 @@ import {
 } from "./props";
 import { kitProp } from "./kit";
 import { createFilmGrainTexture, type FilmGrainTexture, type FilmMode } from "./filmTexture";
+import { ClockTexture } from "./clockTexture";
+import { DAWN_DURATION_SECONDS, reelMinutes } from "../data/timeline";
 
 export interface WorldCallbacks {
   onNearby?: (hotspot: Hotspot | null) => void;
@@ -67,6 +69,12 @@ type Obstacle = ObstacleCircle | ObstacleRect;
 const PLAYER_SPEED = 3.8;
 const CAMERA_DISTANCE = 7.0;
 const CAMERA_HEIGHT = 4.1;
+/* Alba del rullo finale: la luce fredda della sala lascia spazio al mattino. */
+const DAWN_SKY = new THREE.Color(0x5c3d58);
+const DAWN_FOG = new THREE.Color(0x4a2e3e);
+const DAWN_HEMI = new THREE.Color(0xffd2a0);
+const DAWN_AMBIENT = new THREE.Color(0xffc890);
+const DAWN_KEY = new THREE.Color(0xffc98a);
 
 function disposeGroup(group: THREE.Object3D): void {
   group.traverse((child) => {
@@ -194,6 +202,19 @@ export class World {
   private decalTextures = new Map<string, THREE.Texture>();
   private filmTexture: FilmGrainTexture | null = null;
   private filmMode: FilmMode = "warm";
+  /* Tempo della notte: orologio animato e alba del rullo finale. */
+  private clockTexture: ClockTexture | null = null;
+  private chapterTime = 0;
+  private hemiLight: THREE.HemisphereLight | null = null;
+  private ambientLight: THREE.AmbientLight | null = null;
+  private baseHemiIntensity = 0.72;
+  private baseAmbientIntensity = 0.34;
+  private dawnKey: THREE.DirectionalLight | null = null;
+  private baseSky = new THREE.Color();
+  private baseFog = new THREE.Color();
+  private baseHemi = new THREE.Color();
+  private baseAmbient = new THREE.Color();
+  private lastDawn = -1;
   /* Photo mode: camera libera, nessun movimento del personaggio. */
   private photoMode = false;
   private cameraDistance = CAMERA_DISTANCE;
@@ -488,6 +509,13 @@ export class World {
     this.stormy = false;
     this.lightningPower = 0;
     this.obstacles = [];
+    this.chapterTime = 0;
+    this.lastDawn = -1;
+    this.hemiLight = null;
+    this.ambientLight = null;
+    this.dawnKey = null;
+    if (!this.clockTexture) this.clockTexture = new ClockTexture();
+    this.clockTexture.setMinutes(reelMinutes(chapter.id, 0));
 
     this.scene.background = new THREE.Color(chapter.palette.sky);
     const interior = chapter.scene.kind !== "piazza";
@@ -497,6 +525,10 @@ export class World {
       this.worldGroup.add(createSkyDomeScene(chapter.palette.sky, chapter.palette.fog));
     }
     this.buildLighting(chapter);
+    this.baseSky.setHex(chapter.palette.sky);
+    this.baseFog.setHex(chapter.palette.fog);
+    this.baseHemi.setHex(chapter.palette.sky);
+    this.baseAmbient.setHex(chapter.palette.ambient);
     // Environment map secondo il profilo (assente nel livello Bassa).
     if (this.profile.environment) {
       applyEnvironment(this.renderer, this.scene, chapter.id, this.profile.envResolution);
@@ -532,8 +564,13 @@ export class World {
       chapter.palette.ground,
       interior ? 0.72 : 0.92
     );
+    this.hemiLight = hemi;
+    this.baseHemiIntensity = interior ? 0.72 : 0.92;
     this.lightGroup.add(hemi);
-    this.lightGroup.add(new THREE.AmbientLight(chapter.palette.ambient, interior ? 0.34 : 0.3));
+    const ambient = new THREE.AmbientLight(chapter.palette.ambient, interior ? 0.34 : 0.3);
+    this.ambientLight = ambient;
+    this.baseAmbientIntensity = interior ? 0.34 : 0.3;
+    this.lightGroup.add(ambient);
 
     if (chapter.id === "cabina") {
       const key = new THREE.DirectionalLight(0xffc27a, 1.15);
@@ -611,6 +648,7 @@ export class World {
     } else {
       // luce: sala al buio, fascio del proiettore e lampada calda in fondo.
       const cool = new THREE.DirectionalLight(0x8fa8e0, 0.42);
+      this.dawnKey = cool;
       cool.position.set(-6, 10, 6);
       cool.castShadow = this.profile.shadows !== "none";
       cool.shadow.mapSize.setScalar(this.profile.shadowMapSize);
@@ -781,6 +819,27 @@ export class World {
       polygonOffsetUnits: -2
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    return mesh;
+  }
+
+  /** Quadrante dell'orologio con lancette animate (condivide la ClockTexture). */
+  private clockFacePlane(emissiveIntensity: number): THREE.Mesh {
+    const texture = this.clockTexture?.texture ?? null;
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.84,
+      metalness: 0,
+      alphaTest: 0.35,
+      emissive: 0xffe2b0,
+      emissiveMap: texture,
+      emissiveIntensity,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.76), material);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     return mesh;
@@ -1023,6 +1082,9 @@ export class World {
     const clock = createWallClock();
     clock.position.set(3.9, 3.85, -5.58);
     clock.scale.setScalar(0.72);
+    const clockFace = this.clockFacePlane(0.1);
+    clockFace.position.set(0, 0, 0.082);
+    clock.add(clockFace);
     g.add(clock);
     // Lampadina fioca d'atmosfera.
     const ambientWarm = new THREE.PointLight(0xff9c5a, 10, 14, 2);
@@ -1380,8 +1442,8 @@ export class World {
     clock.position.set(9.93, 5.0, 6.1);
     clock.rotation.y = -Math.PI / 2;
     clock.scale.setScalar(1.05);
-    const clockFace = this.decalPlane("decal-clock-face", 0.76, 0.76, { cutout: true, emissive: 0.18 });
-    clockFace.position.set(0, 0, 0.064);
+    const clockFace = this.clockFacePlane(0.18);
+    clockFace.position.set(0, 0, 0.082);
     clock.add(clockFace);
     g.add(clock);
     // Macchia di umidità sul fondo della sala e grande orologio.
@@ -1827,10 +1889,43 @@ export class World {
     }
   }
 
+  /** Alba lenta nel rullo finale: la sala si scalda mentre l'orologio avanza. */
+  private updateDawn(): void {
+    if (!this.chapter || this.chapter.id !== "luce") return;
+    const blend = Math.min(1, Math.max(0, this.chapterTime / DAWN_DURATION_SECONDS));
+    if (Math.abs(blend - this.lastDawn) < 0.002 && blend !== 0 && blend !== 1) return;
+    this.lastDawn = blend;
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.copy(this.baseSky).lerp(DAWN_SKY, blend);
+    }
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.copy(this.baseFog).lerp(DAWN_FOG, blend);
+    }
+    if (this.hemiLight) {
+      this.hemiLight.color.copy(this.baseHemi).lerp(DAWN_HEMI, blend);
+      this.hemiLight.intensity = this.baseHemiIntensity * (1 + 0.18 * blend);
+    }
+    if (this.ambientLight) {
+      this.ambientLight.color.copy(this.baseAmbient).lerp(DAWN_AMBIENT, blend);
+      this.ambientLight.intensity = this.baseAmbientIntensity * (1 + 0.25 * blend);
+    }
+    if (this.dawnKey) {
+      this.dawnKey.color.setHex(0x8fa8e0).lerp(DAWN_KEY, blend);
+      this.dawnKey.intensity = 0.42 + 0.62 * blend;
+    }
+    this.renderer.toneMappingExposure = 1.1 + 0.08 * blend;
+  }
+
   update(dt: number): void {
     if (this.disposed || !this.chapter || this.contextLost) return;
     this.adaptQuality(dt);
     this.time += dt;
+    this.chapterTime += dt;
+    if (this.clockTexture) {
+      this.clockTexture.setMinutes(reelMinutes(this.chapter.id, this.chapterTime));
+      this.clockTexture.update(dt);
+    }
+    this.updateDawn();
     this.rain?.update(dt);
     this.rainOutside?.update(dt);
     this.dust?.update(this.time);
@@ -1980,6 +2075,8 @@ export class World {
     this.decalTextures.clear();
     this.filmTexture?.dispose();
     this.filmTexture = null;
+    this.clockTexture?.dispose();
+    this.clockTexture = null;
     this.player.dispose();
     try {
       this.renderer.forceContextLoss();

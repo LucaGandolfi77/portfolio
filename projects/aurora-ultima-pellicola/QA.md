@@ -72,11 +72,23 @@ WebP, environment map, icone e sorgenti.
 | Rifiniture | Pozzanghere in piazza; tinte pavimento; service worker con nuovi asset; test guardia asset runtime | `npm test` 52/52, build pulita, 12 test E2E verdi |
 | Difetti QA | 1) Scala ciottoli/assi/moquette da ricalibrare dopo il primo screenshot. 2) Tinta ciottoli troppo violacea e moquette troppo satura. 3) Etichetta su armadio troppo piccola per leggersi a distanza di gioco (resta leggibile da vicino e nel diario/finale). 4) Il commento «Pozzanghelle» refuso. | 1) Repeat 36×27 / 12×10 / 18×13.5; 2) tinte 0x8f98ac e 0xa44340; 3) accettato: è un dettaglio immersivo; 4) corretto |
 
+## Iterazione 0.5.0 — tempo, audio, accessibilità e offline
+
+| Ambito | Intervento | Esito |
+|---|---|---|
+| Tempo e luce | `timeline.ts` (ore per rullo, alba 05:50→06:20 in 90 s), `clockTexture.ts` (quadrante decal + lancette canvas, fallback), lancette su orologio sala/piazza, alba graduale nel rullo V, ora nel badge | Screenshot rullo II («Rullo 2 di 5 · 00:20») e rullo V; nessun errore runtime; test `timeline` |
+| Mixaggio audio | Quattro slider (Generale, Musica, Ambiente, Effetti) in Impostazioni, persistenza `aurora.audio.v1`, rampe sui bus dell'`AudioEngine` | Test E2E in modalità lettura: slider → `localStorage` `{master:0.5}`; test unitari `settings` |
+| Didascalie e auto-avanzamento | Elemento `#caption` `aria-live` con testi IT/EN; toggle menu persistenti (`aurora.captions.v1`, `aurora.auto.v1`); timer proporzionale al testo con pausa su overlay/photo mode/pagina nascosta | Test E2E: riavvolgimento mostra la didascalia; dialogo `d1_borsa` avanza da solo fino alla chiusura |
+| Gamepad | `GamepadController` puro (stick/d-pad, zona morta 0.22, fronti di salita A/B/X/Start), integrazione nel loop, help aggiornato | Test unitari `gamepad`; verifica Playwright con pad finto: Start apre il menu |
+| Pannello Impostazioni | Nuove voci e mixer; layout desktop a 3 colonne con slider su 2 colonne per restare entro l'altezza del modale | Screenshot 1280×720: mixer visibile senza scroll; il focus trap condiviso include gli `input` |
+| Offline PWA | Nuovo test E2E: attende `serviceWorker.ready`, invia `warm-heavy`, verifica in `CacheStorage` kit + `floor-wood-detail` + `decal-clock-face` + `orm-metal`, va offline, ricarica e legge il GLB dalla cache | Test E2E verde, 1.2 s |
+| Difetti QA | 1) Il mixer audio finiva sotto il bordo del modale a 720p. 2) Il selettore E2E del pulsante chiudi menu trovava due elementi. | 1) griglia menu a 3 colonne e mixer a 2 colonne; 2) `.first()` nel test |
+
 ## Verifiche finali
 
 - **Typecheck + build**: `npm run build` — TypeScript pulito, build Vite in
   `dist/` con chunk separati (Three.js, world, kit, GLTFLoader, meshopt).
-- **Unit test**: `npm test` — 7 file, 52 test verdi:
+- **Unit test**: `npm test` — 10 file, 60 test verdi:
   - `content`: 5 test — 5 rulli, 27 scene, hotspot coerenti, ogni requisito
     del diario, delle varianti, delle scelte e degli epiloghi bonus coperto,
     ogni fotogramma con voce di diario, finali `aurora`/`bruciato`/`copia`/
@@ -90,7 +102,7 @@ WebP, environment map, icone e sorgenti.
     `minRewinds`, scelte bonus nascoste, `rewindHint` sui bivi duali,
     `endingEpilogue` con righe bonus e `missingJournal` (18 voci, esclusa
     `j-final`).
-  - `i18n`: 2 test — chiavi IT/EN allineate (250 chiavi), segnaposto coerenti,
+  - `i18n`: 2 test — chiavi IT/EN allineate (280 chiavi), segnaposto coerenti,
     ogni campo localizzato di rulli, hotspot, scene, personaggi, diario,
     finali, epiloghi bonus e varianti.
   - `reel`: 3 test — 4 fotogrammi *Aurora* / 3 *bruciato*, didascalie distinte
@@ -101,15 +113,21 @@ WebP, environment map, icone e sorgenti.
   - `quality`: 7 test — rilevamento iPhone/iPadOS/Android, tier alti/medi/bassi,
     override manuale, forzatura low su WebGL software, budget pixel ratio.
   - `save`: 4 test — validazione stretta, round-trip, chiavi e interpolazione.
+  - `settings`: 2 test — normalizzazione volumi 0..1, round-trip di volumi,
+    didascalie e avanzamento automatico su `localStorage`.
+  - `timeline`: 3 test — ore per rullo, formattazione/normalizzazione intorno
+    alla mezzanotte, avanzamento dell'alba solo nel rullo finale.
+  - `gamepad`: 3 test — stick/d-pad con zona morta, fronti di salita dei
+    pulsanti, gamepad disconnessi ignorati.
   - `kit`: 6 test — 47 nodi esatti (21 prop + 20 parti personaggi + 6 lettere),
     materiali ritintabili, `COLOR_0` e `TEXCOORD_0` su ogni primitiva,
     texture PBR (11 famiglie × dettaglio + normal), baseColorFactor +
     baseColorTexture + normalTexture sui materiali ritintabili, presenza dei
     24 file runtime `floor-*`, `orm-*` e `decal-*`.
-- **E2E Playwright** (`npm run test:e2e`): 12 test verdi (6 su `chromium` desktop, 6 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra», modalità lettura senza WebGL (luoghi, dialogo, diario 1/18, hint). Tempi: ~1,3 min desktop, ~1,8 min mobile.
+- **E2E Playwright** (`npm run test:e2e`): 16 test (8 su `chromium` desktop, 8 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra», modalità lettura senza WebGL (luoghi, dialogo, diario 1/18, hint), mixer audio/didascalie/avanzamento automatico in modalità lettura, ricarica offline dal service worker con kit, pavimenti, decal e ORM in cache.
 - **Versioning portfolio**: `node scripts/versioning/validate-versions.js` —
   0 errori; `data/catalog.json` e `assets/js/catalog-data.js` aggiornati con
-  la voce `aurora-ultima-pellicola` (alpha, 0.4.0, 2026-12-21).
+  la voce `aurora-ultima-pellicola` (alpha, 0.5.0, 2026-12-21).
 
 ## Scelte visive e compromessi
 
