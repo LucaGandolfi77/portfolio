@@ -1,0 +1,34 @@
+{
+  "edition": "manga-ink",
+  "paper": "#f4f0e4",
+  "ink": "#121213",
+  "plates": {
+    "plate-title": "manga/plate-title.webp",
+    "plate-bassaMarea": "manga/plate-bassaMarea.webp",
+    "plate-paese": "manga/plate-paese.webp",
+    "plate-temporale": "manga/plate-temporale.webp",
+    "plate-tavola": "manga/plate-tavola.webp",
+    "plate-ultimaGuardia": "manga/plate-ultimaGuardia.webp",
+    "plate-insert-barattoli": "manga/plate-insert-barattoli.webp",
+    "plate-insert-lente": "manga/plate-insert-lente.webp",
+    "plate-insert-fortuna": "manga/plate-insert-fortuna.webp",
+    "plate-insert-lanterna": "manga/plate-insert-lanterna.webp",
+    "plate-ending-archive": "manga/plate-ending-archive.webp",
+    "plate-ending-release": "manga/plate-ending-release.webp",
+    "plate-ending-community": "manga/plate-ending-community.webp"
+  },
+  "sprites": {
+    "sprite-vittoria-neutral": "manga/sprites/sprite-vittoria-neutral.webp",
+    "sprite-vittoria-warm": "manga/sprites/sprite-vittoria-warm.webp",
+    "sprite-ada-neutral": "manga/sprites/sprite-ada-neutral.webp",
+    "sprite-ada-warm": "manga/sprites/sprite-ada-warm.webp",
+    "sprite-rina-neutral": "manga/sprites/sprite-rina-neutral.webp",
+    "sprite-rina-warm": "manga/sprites/sprite-rina-warm.webp",
+    "sprite-elia-neutral": "manga/sprites/sprite-elia-neutral.webp",
+    "sprite-elia-warm": "manga/sprites/sprite-elia-warm.webp",
+    "sprite-nino-neutral": "manga/sprites/sprite-nino-neutral.webp",
+    "sprite-nino-warm": "manga/sprites/sprite-nino-warm.webp",
+    "sprite-lia-neutral": "manga/sprites/sprite-lia-neutral.webp",
+    "sprite-lia-warm": "manga/sprites/sprite-lia-warm.webp"
+  }
+}
