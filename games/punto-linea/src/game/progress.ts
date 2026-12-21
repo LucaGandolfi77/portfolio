@@ -8,6 +8,7 @@ import {
 } from "../data/story";
 import type { EndingVariant } from "../data/story";
 import type { Night, SaveData, StoryBlock } from "../data/types";
+import { POLAROIDS } from "../data/extras";
 import { recordAttempt } from "./review";
 
 export type AdvanceResult = "continue" | "night-end" | "story-end";
@@ -84,9 +85,15 @@ export function unlockNotes(save: SaveData): string[] {
 }
 
 /** Advances after the night outro is dismissed. */
-export function finishNight(save: SaveData, now: number = Date.now()): { finishedNight: number; storyDone: boolean; newNotes: string[] } {
+export function finishNight(save: SaveData, now: number = Date.now()): { finishedNight: number; storyDone: boolean; newNotes: string[]; polaroid: string | null } {
   const finishedNight = save.progress.night;
   const wasDone = save.progress.flags.storyDone;
+  let polaroid: string | null = null;
+  const pol = POLAROIDS.find((item) => item.night === finishedNight);
+  if (pol && !save.progress.polaroids.includes(pol.id)) {
+    save.progress.polaroids.push(pol.id);
+    polaroid = pol.id;
+  }
   if (save.progress.night < NIGHTS.length) {
     save.progress.night += 1;
     save.progress.blockIndex = 0;
@@ -107,7 +114,7 @@ export function finishNight(save: SaveData, now: number = Date.now()): { finishe
       fresh.push(note.title.it);
     }
   }
-  return { finishedNight, storyDone: save.progress.flags.storyDone, newNotes: fresh };
+  return { finishedNight, storyDone: save.progress.flags.storyDone, newNotes: fresh, polaroid };
 }
 
 export interface EndingEvaluation {

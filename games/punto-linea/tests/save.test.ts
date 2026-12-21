@@ -42,6 +42,16 @@ describe("save persistence", () => {
     expect(clean.mastery.E).toMatchObject({ level: 5, attempts: 0, streak: 3, due: 4 });
     expect(clean.mastery.BAD).toBeUndefined();
     expect(clean.bestSpeedWpm).toBe(99);
+    expect(clean.progress.polaroids).toEqual([]);
+    expect(clean.progress.activity).toEqual({});
+    const withExtras = sanitizeSave({
+      progress: {
+        polaroids: ["p1", "bad", "p1", "p3"],
+        activity: { "2026-12-21": 125000, "bad-day": 20, "2026-12-20": -5, "2026-12-19": 999999999 }
+      }
+    }, 1000);
+    expect(withExtras.progress.polaroids).toEqual(["p1", "p3"]);
+    expect(withExtras.progress.activity).toEqual({ "2026-12-21": 125000, "2026-12-19": 86400000 });
   });
 
   it("round-trips save, settings and practice through storage", () => {
@@ -59,6 +69,8 @@ describe("save persistence", () => {
     expect(loadPractice(storage)).toEqual(practice);
     clearSave(storage);
     expect(loadSave(storage).progress.night).toBe(1);
+    expect(loadSave(storage).progress.polaroids).toEqual([]);
+    expect(loadSave(storage).progress.activity).toEqual({});
     expect(storage.getItem(PRACTICE_KEY)).toBeNull();
     expect(loadSettings(storage)).toEqual(defaultSettings());
     storage.setItem(SAVE_KEY, "{not json");
@@ -95,6 +107,10 @@ describe("story progression and endings", () => {
         if (block.kind === "scene") {
           const res = advanceBlock(save);
           if (res === "night-end" || res === "story-end") break;
+        } else if (block.kind === "finale") {
+          const res = advanceBlock(save);
+          expect(["continue", "night-end", "story-end"]).toContain(res);
+          if (res === "night-end" || res === "story-end") break;
         } else {
           const comp = completeLesson(save, block.id, 90);
           expect(save.progress.completedLessons).toContain(block.id);
@@ -106,6 +122,8 @@ describe("story progression and endings", () => {
       const finished = finishNight(save);
       expect(finished.finishedNight).toBe(night);
       expect(finished.storyDone).toBe(night === 5);
+      expect(finished.polaroid).toBe(`p${night}`);
+      expect(save.progress.polaroids).toContain(`p${night}`);
       expect(save.progress.night).toBe(night === 5 ? 5 : night + 1);
     }
     expect(steps).toBe(NIGHTS.reduce((sum, n) => sum + n.blocks.length, 0));

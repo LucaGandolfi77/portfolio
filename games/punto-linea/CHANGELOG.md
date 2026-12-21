@@ -1,5 +1,29 @@
 # Changelog — PUNTO · LINEA
 
+## [0.2.0] — 2026-12-21
+
+### Dettato: Nastri in arrivo
+- 12 nastri sbloccabili completando le lezioni (dal nastro 1 dopo la lezione 4 al nastro 12 dopo la lezione 24), ognuno con 2–3 gruppi da trascrivere all'ascolto.
+- Confronto carattere per carattere con feedback visivo, riascolto a velocità normale o ridotta, «Mostra risposta» e nessuna penalità.
+- Dettato adattivo: cinque gruppi di lunghezza crescente (3→6 caratteri) con velocità che sale o scende di mezzo WPM in base al risultato.
+
+### Finale giocabile
+- Nuovo blocco interattivo dopo la lezione 24: il giocatore trasmette `ARIA SERENA` e `73` al tasto (o con `·`/`—`), con codice mostrabile e feedback morbido.
+- La radio risponde con `I4RON DE MICHELE. ARIA SERENA. 73, VIOLA. K.`, poi la storia prosegue verso il finale «Aria Serena».
+
+### Diorama vivo e polaroid
+- Hotspot nella scena: Briciola (fusa udibili e respiro), radio (crepitio e valvole), stufa (vapore e brace), finestra (neve e luce); la camera si sposta sul punto toccato.
+- 5 polaroid collezionabili, una per notte, sbloccate alla fine di ogni notte e consultabili nel nuovo tab del taccuino con illustrazione, didascalia e timbro.
+- Nuovi suoni procedurali: fusa di Briciola e burst di statica della radio.
+
+### Progressi e coaching
+- Nuova schermata Progressi (da titolo, Stazione aperta e menu): giorni di fila, minuti di oggi, mappa di calore di 28 giorni, padronanza per gruppo, segnali più deboli con «Allenamento da 3 minuti», velocità WPM consigliata applicabile con un tocco, obiettivi morbidi e conteggio di nastri/polaroid/diario.
+- Registro attività giornaliero locale (`activity`) e conteggio dei dettati completati.
+
+### Qualità e PWA
+- Versione `0.2.0`, service worker aggiornato, README e CHANGELOG rivisti.
+- 45 test Vitest in 10 file e 12 test Playwright (6 desktop + 6 mobile); verifiche su dettato, finale giocabile, polaroid, diorama e progressi.
+
 ## [0.1.0] — 2026-12-21
 
 Prima uscita della PWA narrativa didattica dedicata al codice Morse.

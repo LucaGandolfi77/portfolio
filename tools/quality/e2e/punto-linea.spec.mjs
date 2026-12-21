@@ -104,10 +104,20 @@ test.describe('PUNTO · LINEA — L\'ultima voce', () => {
     await expect(page.locator('.night-ribbon')).toContainText('21 dicembre 1987');
     await expect(page.locator('.story-panel')).toHaveAttribute('data-speaker', 'narrator');
 
+    /* Touch the living diorama: Briciola purrs and a caption appears. */
+    await expect(page.locator('.diorama-dock')).toBeVisible();
+    await expect(page.locator('[data-action="diorama-interact"]')).toHaveCount(4);
+    await tap(page, '[data-action="diorama-interact"][data-target="cat"]');
+    await expect(page.locator('.toast-root')).toContainText('Briciola');
+    await expect(page.locator('.toast')).toContainText('fusa');
+
     await tap(page, '[data-action="open-notebook"]');
     await expect(page.locator('.modal-card')).toBeVisible();
     await expect(page.locator('.modal-card')).toHaveAttribute('aria-modal', 'true');
     await expect(page.locator('.note-entry').first()).toContainText('La stazione');
+    await tap(page, '.tab[data-tab="polaroids"]');
+    await expect(page.locator('.polaroid-card')).toHaveCount(5);
+    await expect(page.locator('.polaroid-card.locked')).toHaveCount(5);
     await tap(page, '.tab[data-tab="alphabet"]');
     expect(await page.locator('.mastery-cell').count()).toBeGreaterThanOrEqual(38);
     await expect(page.locator('.mastery-cell').first()).toContainText('A');
@@ -292,10 +302,17 @@ test.describe('PUNTO · LINEA — L\'ultima voce', () => {
     for (const sym of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']) {
       mastery[sym] = { level: 4, attempts: 6, correct: 6, streak: 5, lastSeen: 10, due: 0 };
     }
+    const today = new Date();
+    const dayStr = (offset) => {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
     await seedSave(page, {
       progress: {
         introSeen: true, night: 5, blockIndex: 0, completedLessons, solvedContexts,
         notes: ['n-station', 'n-briciola', 'n-notebook', 'n-bianca', 'n-clear-air', 'n-school'],
+        polaroids: ['p1', 'p2', 'p3', 'p4'],
+        activity: { [dayStr(0)]: 360000, [dayStr(-1)]: 240000, [dayStr(-2)]: 60000 },
         flags: { introSeen: true, storyDone: true, endingSeen: true },
         stats: { signalsHeard: 120, signalsSent: 40, correct: 90, mistakes: 12, keyPresses: 260, listeningMs: 420000 }
       },
@@ -320,10 +337,29 @@ test.describe('PUNTO · LINEA — L\'ultima voce', () => {
     await tap(page, '[data-action="play-end-code"]');
     await tap(page, '[data-action="open-practice"]');
     await expect(page.locator('#app')).toHaveAttribute('data-screen', 'practice');
-    await expect(page.locator('.practice-card')).toHaveCount(5);
+    await expect(page.locator('.practice-card')).toHaveCount(6);
     await expect(page.locator('.practice-grid')).toContainText('Ascolto rapido');
+    await expect(page.locator('.practice-grid')).toContainText('Dettato');
     await expect(page.locator('.practice-grid')).toContainText('QSO guidato');
     await expect(page.locator('.stat-grid')).toContainText('20');
+
+    /* Progress notebook: heatmap, weakest signals, suggested WPM, goals. */
+    await tap(page, '[data-action="open-progress"]');
+    await expect(page.locator('#app')).toHaveAttribute('data-screen', 'progress');
+    await expect(page.locator('.progress-screen')).toBeVisible();
+    await expect(page.locator('.heat-cell')).toHaveCount(28);
+    await expect(page.locator('.progress-kpi')).toHaveCount(4);
+    await expect(page.locator('.progress-kpis')).toContainText('4/5');
+    await expect(page.locator('.progress-kpis')).toContainText('8 WPM');
+    await expect(page.locator('.weakest-cell').first()).toBeVisible();
+    await expect(page.locator('.goal-row')).toHaveCount(3);
+    await expect(page.locator('.goal-row.done')).toHaveCount(1);
+    await expect(page.locator('.progress-wpm')).toContainText('8.5 WPM');
+    await tap(page, '[data-action="apply-wpm"]');
+    const applied = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}'), SETTINGS_KEY);
+    expect(applied.wpm).toBe(8.5);
+    await tap(page, '.progress-actions [data-action="open-practice"]');
+    await expect(page.locator('.practice-card')).toHaveCount(6);
 
     /* Free key: tap a dot, wait for the letter boundary and read E. */
     await tap(page, '[data-action="start-mode"][data-mode="free"]');
@@ -333,7 +369,7 @@ test.describe('PUNTO · LINEA — L\'ultima voce', () => {
     await page.waitForTimeout(1350);
     await expect(page.locator('[data-free-text]')).toHaveText('E');
     await tap(page, '[data-action="mode-quit"]');
-    await expect(page.locator('.practice-card')).toHaveCount(5);
+    await expect(page.locator('.practice-card')).toHaveCount(6);
 
     /* Guided QSO: first reply is I4RON, entered with dot/dash buttons. */
     await tap(page, '[data-action="start-mode"][data-mode="qso"]');
@@ -368,7 +404,128 @@ test.describe('PUNTO · LINEA — L\'ultima voce', () => {
     await expect(page.locator('.practice-results')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.practice-results')).toContainText('Risultato');
     await tap(page, '[data-action="mode-quit"]');
-    await expect(page.locator('.practice-card')).toHaveCount(5);
+    await expect(page.locator('.practice-card')).toHaveCount(6);
+    expect(errors).toEqual([]);
+  });
+
+  test('dictation tapes and adaptive dictation in the open station', async ({ page }) => {
+    const completedLessons = Array.from({ length: 24 }, (_, i) => `l${String(i + 1).padStart(2, '0')}`);
+    await seedSave(page, {
+      progress: { introSeen: true, night: 5, blockIndex: 0, completedLessons, notes: ['n-station'], flags: { introSeen: true, storyDone: true, endingSeen: true }, stats: { signalsHeard: 100, signalsSent: 20, correct: 80, mistakes: 5, keyPresses: 120, listeningMs: 300000 } },
+      bestSpeedWpm: 8
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(APP, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-action="continue-game"]')).toBeVisible({ timeout: 30_000 });
+    await tap(page, '[data-action="continue-game"]');
+    await expect(page.locator('.ending-screen')).toBeVisible({ timeout: 30_000 });
+    await tap(page, '[data-action="open-practice"]');
+    await expect(page.locator('.practice-card')).toHaveCount(6);
+
+    await tap(page, '[data-action="start-mode"][data-mode="dictation"]');
+    await expect(page.locator('[data-practice-kind="dictation-menu"]')).toBeVisible();
+    await expect(page.locator('.tape-card[data-action="start-tape"]')).toHaveCount(12);
+    await expect(page.locator('.tape-card.locked')).toHaveCount(0);
+    await expect(page.locator('[data-action="start-adaptive"]')).toBeVisible();
+
+    /* First tape: three groups, typed and checked one by one. */
+    await tap(page, '.tape-card[data-action="start-tape"][data-tape="t01"]');
+    await expect(page.locator('.dictation-panel[data-adaptive="false"]')).toBeVisible();
+    for (const [i, group] of ['SERA', 'MARE', 'DORA'].entries()) {
+      await expect(page.locator('.quiz-meta')).toContainText(`${i + 1}/3`);
+      await expect(page.locator('[data-dictation-input]')).toBeVisible();
+      await page.locator('[data-dictation-input]').fill(group.toLowerCase());
+      await tap(page, '[data-action="dictation-check"]');
+      await expect(page.locator('[data-dictation-result]')).toBeVisible();
+      await expect(page.locator('.dictation-result.correct')).toBeVisible();
+      await expect(page.locator('.dictation-chars .char.ok')).toHaveCount(group.length);
+      await tap(page, '[data-action="dictation-next"]');
+    }
+    await expect(page.locator('.practice-results')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.practice-results')).toContainText('Nastro completato');
+    await expect(page.locator('.practice-results')).toContainText('3/3');
+    const history = await page.evaluate(() => JSON.parse(localStorage.getItem('puntoLinea.practice.v1') || '{}'));
+    expect(history.history.at(-1).mode).toBe('dictation');
+    await tap(page, '[data-action="mode-quit"]');
+    await expect(page.locator('.practice-card')).toHaveCount(6);
+
+    /* Adaptive dictation: a wrong transcription makes the speed ease down gently. */
+    await tap(page, '[data-action="start-mode"][data-mode="dictation"]');
+    await tap(page, '[data-action="start-adaptive"]');
+    await expect(page.locator('.dictation-panel[data-adaptive="true"]')).toBeVisible();
+    await expect(page.locator('.dictation-speed')).toContainText('8 WPM');
+    await page.waitForTimeout(350);
+    await page.locator('[data-dictation-input]').fill('ZZZZZZ');
+    await tap(page, '[data-action="dictation-check"]');
+    await expect(page.locator('[data-dictation-result]')).toBeVisible();
+    await expect(page.locator('.dictation-adaptive-note')).toContainText('7.5 WPM');
+    await expect(page.locator('.dictation-speed')).toContainText('7.5 WPM');
+    await tap(page, '[data-action="mode-quit"]');
+    await expect(page.locator('.practice-card')).toHaveCount(6);
+    expect(errors).toEqual([]);
+  });
+
+  test('transmits the final message on the key and reaches the ending', async ({ page }) => {
+    const completedLessons = Array.from({ length: 24 }, (_, i) => `l${String(i + 1).padStart(2, '0')}`);
+    await seedSave(page, {
+      progress: {
+        introSeen: true, night: 5, blockIndex: 6, completedLessons, solvedContexts: completedLessons.slice(0, 8),
+        notes: ['n-station'], flags: { introSeen: true },
+        stats: { signalsHeard: 80, signalsSent: 20, correct: 60, mistakes: 6, keyPresses: 90, listeningMs: 240000 }
+      },
+      mastery: { "73": { level: 4, attempts: 6, correct: 6, streak: 5, lastSeen: 5, due: 40 }, A: { level: 4, attempts: 6, correct: 6, streak: 5, lastSeen: 5, due: 40 } },
+      bestSpeedWpm: 8
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(APP, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-action="continue-game"]')).toBeVisible({ timeout: 30_000 });
+    await tap(page, '[data-action="continue-game"]');
+    await expect(page.locator('.finale-panel')).toHaveAttribute('data-finale-stage', '0', { timeout: 30_000 });
+    await expect(page.locator('.finale-panel')).toContainText("L'ultima voce");
+    await expect(page.locator('.finale-panel')).toContainText('ARIA SERENA');
+
+    /* Empty send gives gentle feedback, then show the code. */
+    await tap(page, '[data-action="finale-send"]');
+    await expect(page.locator('.feedback.wrong')).toBeVisible();
+    await tap(page, '[data-action="finale-hint"]');
+    await expect(page.locator('[data-finale-code]')).toContainText('·');
+
+    const MORSE = { A: '.-', R: '.-.', I: '..', S: '...', E: '.', N: '-.', '7': '--...', '3': '...--' };
+    const rhythm = (text) => text.replace(/ /g, '').split('').map((ch) => MORSE[ch]).join('');
+    const keyIn = async (text) => {
+      for (const el of rhythm(text)) {
+        await tap(page, `[data-action="finale-element"][data-element="${el}"]`);
+      }
+    };
+
+    /* Message 1: ARIA SERENA, then message 2: 73. */
+    await keyIn('ARIA SERENA');
+    await expect(page.locator('.write-display')).toHaveAttribute('data-finale-input', rhythm('ARIA SERENA'));
+    await tap(page, '[data-action="finale-send"]');
+    await expect(page.locator('.finale-panel')).toHaveAttribute('data-finale-stage', '1');
+    await expect(page.locator('.write-prompt')).toContainText('73');
+    await keyIn('73');
+    await tap(page, '[data-action="finale-send"]');
+    await expect(page.locator('.finale-panel')).toHaveAttribute('data-finale-stage', '2');
+    await expect(page.locator('.finale-answer-text')).toContainText('I4RON DE MICHELE. ARIA SERENA. 73, VIOLA. K.');
+    await expect(page.locator('.finale-incoming code')).toContainText('·');
+    await tap(page, '[data-action="finale-replay"]');
+    await tap(page, '[data-action="finale-continue"]');
+
+    /* The last scene closes the fifth night and opens the ending. */
+    await expect(page.locator('.story-panel')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.night-pill')).toContainText('Notte 5 di 5');
+    for (let i = 0; i < 4; i += 1) {
+      if (await page.locator('.story-panel').count()) await tap(page, '[data-action="next-line"]');
+    }
+    await expect(page.locator('.chapter-overlay')).toBeVisible({ timeout: 15_000 });
+    await tap(page, '[data-action="finish-night"]');
+    await expect(page.locator('.ending-title')).toHaveText('ARIA SERENA', { timeout: 15_000 });
+    const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}'), SAVE_KEY);
+    expect(saved.progress.flags.storyDone).toBe(true);
+    expect(saved.progress.polaroids).toContain('p5');
     expect(errors).toEqual([]);
   });
 });

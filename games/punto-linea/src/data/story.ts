@@ -4,6 +4,7 @@ const L = (it: string, en: string): Loc => ({ it, en });
 
 const scene = (id: string, lines: StoryLine[]) => ({ kind: "scene" as const, id, lines });
 const lesson = (id: string) => ({ kind: "lesson" as const, id });
+const finale = (id: string) => ({ kind: "finale" as const, id });
 
 export const LESSONS: Lesson[] = [
   // ------------------------------------------------------------ Notte 1
@@ -426,6 +427,7 @@ export const NIGHTS: Night[] = [
         { who: "narrator", text: L("Sulla mensola, accanto alla foto di Michele, c'è un quaderno nuovo, ancora con le pagine bianche. Briciola lo annusa e poi ci si siede sopra.", "On the shelf, beside Michele's photo, is a new notebook, pages still blank. Briciola sniffs it and sits on it.") }
       ]),
       lesson("l24"),
+      finale("finale-key"),
       scene("n5-d", [
         { who: "narrator", text: L("Prima di sera, accendi la radio per l'ultimo messaggio di questa storia. Non è un SOS. È una chiamata a tutti, lenta e chiara. Sulla frequenza risponde subito una voce che conosci.", "Before evening, you switch on the radio for the last message of this story. It is not an SOS. It is a call to everyone, slow and clear. On the frequency, a voice you know answers at once.") },
         { who: "michele", text: L("I4RON DE MICHELE. ARIA SERENA. 73, VIOLA. K.", "I4RON DE MICHELE. ARIA SERENA. 73, VIOLA. K.") },

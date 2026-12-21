@@ -126,6 +126,10 @@ export class World {
   private signalBoost = 0;
   private flash = 0;
   private nextLightning = 4;
+  private catPulse = 0;
+  private steamPulse = 0;
+  private radioPulse = 0;
+  private windowPulse = 0;
   private elapsed = 0;
   private basePositions = new WeakMap<THREE.Object3D, THREE.Vector3>();
   private textureLoader = new THREE.TextureLoader();
@@ -642,6 +646,27 @@ export class World {
   tapKeyFlash(): void {
     this.signalBoost = 0.7;
   }
+  /**
+   * Friendly diorama touches: pet Briciola, tune the radio, stoke the stove
+   * or brush snow against the window. Each triggers a short visual pulse and
+   * moves the camera to that corner of the room.
+   */
+  interact(target: "cat" | "radio" | "stove" | "window"): void {
+    if (target === "cat") {
+      this.catPulse = 1;
+      this.setFocus("cat");
+    } else if (target === "radio") {
+      this.radioPulse = 1;
+      this.setFocus("radio");
+    } else if (target === "stove") {
+      this.steamPulse = 1;
+      this.setFocus("stove");
+    } else {
+      this.windowPulse = 1;
+      this.setFocus("window");
+    }
+  }
+
 
   // ---------------------------------------------------------------- loop
 
@@ -661,6 +686,10 @@ export class World {
     const t = this.elapsed;
     const m = this.moodConfig;
     const motion = !this.reducedMotion;
+    this.catPulse *= Math.exp(-dt * 2.6);
+    this.steamPulse *= Math.exp(-dt * 1.6);
+    this.radioPulse *= Math.exp(-dt * 2.2);
+    this.windowPulse *= Math.exp(-dt * 1.8);
 
     // Camera follows focus preset + gentle pointer parallax / attract drift.
     const preset = FOCUS[this.focus];
@@ -707,12 +736,12 @@ export class World {
       this.refs.lamp.scale.setScalar(1 + lampLevel * 0.07);
     }
     for (const mat of this.refs.valveMats) {
-      mat.emissiveIntensity = 1.25 + (this.signalActive ? 1.7 + Math.sin(t * 30) * 0.25 : 0.55 + Math.sin(t * 2.1) * 0.22) + this.signalBoost;
+      mat.emissiveIntensity = 1.25 + (this.signalActive ? 1.7 + Math.sin(t * 30) * 0.25 : 0.55 + Math.sin(t * 2.1) * 0.22) + this.signalBoost + this.radioPulse * 1.8;
     }
     this.refs.valves.forEach((v, i) => {
       const base = this.basePositions.get(v);
       if (!base) return;
-      const s = 1 + (this.signalActive ? 0.06 + Math.sin(t * 28 + i) * 0.03 : Math.sin(t * 1.9 + i * 1.7) * 0.02);
+      const s = (1 + (this.signalActive ? 0.06 + Math.sin(t * 28 + i) * 0.03 : Math.sin(t * 1.9 + i * 1.7) * 0.02)) * (1 + this.radioPulse * 0.08);
       v.scale.setScalar(s);
     });
 
@@ -723,31 +752,39 @@ export class World {
 
     // Stove fire.
     const chatter = Math.sin(t * 5.2) * 0.12 + Math.sin(t * 9.7) * 0.06;
-    if (this.refs.fireMat) this.refs.fireMat.emissiveIntensity = 1.8 + chatter + (m.storm ? 0.25 : 0);
-    this.stoveLight.intensity = m.stoveIntensity * (0.86 + chatter * 0.35);
+    if (this.refs.fireMat) this.refs.fireMat.emissiveIntensity = 1.8 + chatter + (m.storm ? 0.25 : 0) + this.steamPulse * 1.2;
+    this.stoveLight.intensity = m.stoveIntensity * (0.86 + chatter * 0.35 + this.steamPulse * 0.25);
 
     // Steam rises and curls lazily.
     if (this.refs.steam) {
       const base = this.basePositions.get(this.refs.steam)!;
-      const rise = this.reducedMotion ? 0 : Math.sin(t * 0.9) * 0.035;
+      const rise = (this.reducedMotion ? 0 : Math.sin(t * 0.9) * 0.035) + this.steamPulse * 0.22;
       this.refs.steam.position.set(base.x + (this.reducedMotion ? 0 : Math.sin(t * 0.6) * 0.025), base.y + rise, base.z);
       this.refs.steam.rotation.y = t * 0.35;
-      const s = 1 + Math.sin(t * 0.8) * 0.05;
-      this.refs.steam.scale.set(s, 1 + Math.sin(t * 1.1) * 0.08, s);
+      const s = (1 + Math.sin(t * 0.8) * 0.05) * (1 + this.steamPulse * 0.65);
+      this.refs.steam.scale.set(s, (1 + Math.sin(t * 1.1) * 0.08) * (1 + this.steamPulse * 0.5), s);
     }
 
     // Briciola breathes and Viola sways slightly.
     if (this.refs.cat) {
       const base = this.basePositions.get(this.refs.cat)!;
-      const breath = this.reducedMotion ? 1 : 1 + Math.sin(t * 1.7) * 0.024;
-      this.refs.cat.scale.set(1, breath, 1);
-      this.refs.cat.rotation.z = this.reducedMotion ? 0 : Math.sin(t * 0.6) * 0.015;
-      this.refs.cat.position.y = base.y;
+      const breath = (this.reducedMotion ? 1 : 1 + Math.sin(t * 1.7) * 0.024) * (1 + this.catPulse * 0.16);
+      this.refs.cat.scale.set(1 + this.catPulse * 0.08, breath, 1 + this.catPulse * 0.08);
+      this.refs.cat.rotation.z = (this.reducedMotion ? 0 : Math.sin(t * 0.6) * 0.015) + this.catPulse * 0.08;
+      this.refs.cat.position.y = base.y + this.catPulse * 0.05;
     }
     if (this.refs.viola) {
       const base = this.basePositions.get(this.refs.viola)!;
       this.refs.viola.position.y = base.y + (this.reducedMotion ? 0 : Math.sin(t * 1.4) * 0.012);
       this.refs.viola.rotation.y = this.reducedMotion ? 0 : Math.sin(t * 0.45) * 0.025;
+    }
+
+    // Friendly window touch: snow glints and a cold breath lights the pane.
+    const snowMat = this.snow.material as THREE.PointsMaterial;
+    snowMat.opacity = Math.min(1, 0.88 + this.windowPulse * 0.12);
+    if (this.windowPulse > 0.01) {
+      this.windowLight.intensity += this.windowPulse * 9;
+      this.snow.rotation.z = Math.sin(t * 2) * this.windowPulse * 0.02;
     }
 
     // Storm lightning flashes.

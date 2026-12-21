@@ -1,7 +1,7 @@
 {
   "name": "punto-linea",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "PUNTO · LINEA — L'ultima voce: an interactive Morse code PWA set in a snowbound radio station, with a Blender cartoon diorama and a melancholic story.",
   "scripts": {

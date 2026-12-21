@@ -253,6 +253,64 @@ export class StationAudio {
     });
   }
 
+  /** Soft purr for petting Briciola in the diorama. */
+  purr(): void {
+    if (this.settings.lightsOnly) return;
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || ctx.state !== "running" || !master) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(52, now);
+    osc.frequency.linearRampToValueAtTime(42, now + 0.95);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 210;
+    lp.Q.value = 0.7;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.12);
+    gain.gain.setValueAtTime(0.2, now + 0.65);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+    // Tremolo around 24 Hz gives the purr its soft rattle.
+    const lfo = ctx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 24;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.07;
+    lfo.connect(lfoGain).connect(gain.gain);
+    osc.connect(lp).connect(gain).connect(master);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 1.05);
+    lfo.stop(now + 1.05);
+  }
+
+  /** Short burst of valve-radio static when tuning the radio. */
+  staticBurst(): void {
+    if (this.settings.lightsOnly) return;
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || ctx.state !== "running" || !master || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.playbackRate.value = 1.6;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1400, now);
+    bp.frequency.exponentialRampToValueAtTime(2400, now + 0.38);
+    bp.Q.value = 0.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    src.connect(bp).connect(gain).connect(master);
+    src.start(now);
+    src.stop(now + 0.45);
+  }
+
   /** Starts looping wind, stove crackle and the melancholic radar-static bed. */
   async startAmbience(): Promise<void> {
     if (this.ambienceStarted || !this.available) return;

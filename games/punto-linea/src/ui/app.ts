@@ -2,6 +2,7 @@ import { stationAudio, type PlayHandle } from "../audio/audio";
 import { classifyPress, decodeMorse, encodeMorse, matchesSymbol, morseEvents, prettyMorse, symbolCode, timingFor, totalDuration } from "../data/morse";
 import { DIGITS, LETTERS } from "../data/morse";
 import { ENDING_PARAGRAPHS, INTRO, NIGHTS, NOTES, LESSON_BY_ID } from "../data/story";
+import { DICTATION_TAPES, FINALE_MESSAGE, POLAROIDS, POLAROID_BY_ID, TAPE_BY_ID } from "../data/extras";
 import { localize, translate, type StringKey } from "../data/strings";
 import type { Lesson, PracticeState, SaveData, Settings, StoryLine } from "../data/types";
 import {
@@ -16,6 +17,17 @@ import {
   signalClock,
   lessonNumber
 } from "../game/progress";
+import {
+  logActivity,
+  streakDays,
+  dayMs,
+  heatmapDays,
+  groupMastery,
+  weakestSymbols,
+  suggestedWpm,
+  unlockedTapes,
+  softGoals
+} from "../game/progress-stats";
 import {
   ALL_SYMBOLS,
   dailyChallenge,
@@ -38,9 +50,9 @@ import {
 } from "../game/save";
 import { World, type WorldMood } from "../world/world";
 
-type Screen = "title" | "intro" | "game" | "ending" | "practice";
+type Screen = "title" | "intro" | "game" | "ending" | "practice" | "progress";
 type ModalKind = "notebook" | "settings" | "menu" | "confirm-new" | "confirm-reset" | null;
-type HoldKind = "write" | "free" | "qso";
+type HoldKind = "write" | "free" | "qso" | "finale";
 
 interface LessonSession {
   id: string;
@@ -114,8 +126,29 @@ interface QsoMode {
   showHint: boolean;
 }
 
-type ModeState = QuizMode | FreeMode | QsoMode;
-type PracticeModeId = "speed" | "free" | "qso" | "daily" | "review";
+interface DictationMenuMode {
+  kind: "dictation-menu";
+}
+
+interface DictationMode {
+  kind: "dictation";
+  adaptive: boolean;
+  tapeId?: string;
+  groups: string[];
+  index: number;
+  input: string;
+  phase: "listen" | "checked";
+  playing: boolean;
+  score: number;
+  checked?: { correct: boolean; chars: Array<{ ch: string; ok: boolean }>; target: string };
+  wpm: number;
+  revealed: boolean;
+  finished: boolean;
+  note?: "up" | "down" | "keep";
+}
+
+type ModeState = QuizMode | FreeMode | QsoMode | DictationMenuMode | DictationMode;
+type PracticeModeId = "speed" | "free" | "qso" | "daily" | "review" | "dictation";
 
 const QSO_TURNS: Array<{ heard: string; reply: string; meaning: { it: string; en: string }; hint: string }> = [
   { heard: "CQ CQ DE I4RON K", reply: "I4RON", meaning: { it: "«A tutti, a tutti, da I4RON, passo.» Rispondi con il tuo nominativo.", en: "“To all, to all, from I4RON, go ahead.” Answer with your callsign." }, hint: "Il tuo nominativo" },
@@ -166,7 +199,7 @@ export class App {
   private world: World | null = null;
   private screen: Screen = "title";
   private modal: ModalKind = null;
-  private notebookTab: "notes" | "alphabet" | "lessons" = "notes";
+  private notebookTab: "notes" | "polaroids" | "alphabet" | "lessons" = "notes";
   private save: SaveData;
   private settings: Settings;
   private practice: PracticeState;
@@ -177,7 +210,7 @@ export class App {
   private outro = false;
   private mode: ModeState | null = null;
   private modeId: PracticeModeId | null = null;
-  private modeResult: { score: number; total: number; mode: PracticeModeId } | null = null;
+  private modeResult: { score: number; total: number; mode: PracticeModeId; adaptive?: boolean } | null = null;
   private playHandle: PlayHandle | null = null;
   private playTimer: number | null = null;
   private toastTimer: number | null = null;
@@ -187,6 +220,12 @@ export class App {
   private holdPointerId: number | null = null;
   private keyHeld = false;
   private audioUnlocked = false;
+  private finaleInput = "";
+  private finaleStage: 0 | 1 | 2 = 0;
+  private finaleHint = false;
+  private finaleMistakes = 0;
+  private finalePlaying = false;
+  private finaleWrong = false;
   private dom: { screen: HTMLElement; modal: HTMLElement; toast: HTMLElement; canvas: HTMLCanvasElement } | null = null;
   private mediaReduced = false;
 
@@ -416,7 +455,7 @@ export class App {
         this.closeModal();
         break;
       case "notebook-tab":
-        this.notebookTab = actionArg("tab") as "notes" | "alphabet" | "lessons";
+        this.notebookTab = actionArg("tab") as "notes" | "polaroids" | "alphabet" | "lessons";
         this.renderModal();
         break;
       case "toggle-audio":
@@ -496,6 +535,59 @@ export class App {
       case "qso-next":
         this.nextQsoTurn();
         break;
+      case "open-progress":
+        this.showProgress();
+        break;
+      case "apply-wpm":
+        this.applySuggestedWpm(Number(actionArg("wpm")));
+        break;
+      case "coach-drill":
+        this.startCoachDrill();
+        break;
+      case "start-tape":
+        this.startTape(actionArg("tape"));
+        break;
+      case "start-adaptive":
+        this.startAdaptiveDictation();
+        break;
+      case "dictation-play":
+        this.playDictationCurrent();
+        break;
+      case "dictation-slower":
+        this.playDictationCurrent(true);
+        break;
+      case "dictation-check":
+        this.checkDictation();
+        break;
+      case "dictation-reveal":
+        this.revealDictation();
+        break;
+      case "dictation-next":
+        this.nextDictation();
+        break;
+      case "diorama-interact":
+        this.interactDiorama(actionArg("target") as "cat" | "radio" | "stove" | "window");
+        break;
+      case "finale-element":
+        this.appendElement(actionArg("element") as "." | "-", "finale");
+        break;
+      case "finale-clear":
+        this.finaleInput = "";
+        this.renderGame();
+        break;
+      case "finale-send":
+        this.sendFinale();
+        break;
+      case "finale-hint":
+        this.finaleHint = !this.finaleHint;
+        this.renderGame();
+        break;
+      case "finale-replay":
+        this.playFinaleAnswer();
+        break;
+      case "finale-continue":
+        this.continueAfterFinale();
+        break;
       case "play-end-code": {
         const code = actionArg("code");
         if (!code) break;
@@ -511,6 +603,10 @@ export class App {
   private onInput(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    if (target instanceof HTMLInputElement && target.dataset.dictationInput !== undefined) {
+      if (this.mode?.kind === "dictation") this.mode.input = target.value;
+      return;
+    }
     const key = target.dataset.setting as keyof Settings | undefined;
     if (!key) return;
     if (target instanceof HTMLInputElement && target.type === "checkbox") {
@@ -530,17 +626,29 @@ export class App {
     this.renderModal();
   }
 
+  private refreshView(): void {
+    if (this.screen === "game") {
+      if (this.summary) this.renderGame();
+      else if (this.outro || !currentBlock(this.save)) this.renderOutro(currentNight(this.save));
+      else this.renderGame();
+    } else if (this.screen === "practice" && (this.mode || this.modeResult)) {
+      this.renderPracticeMode();
+    } else {
+      this.renderScreen();
+    }
+  }
+
   private toggleAudio(): void {
     this.settings.lightsOnly = !this.settings.lightsOnly;
     this.applySettings();
     if (!this.settings.lightsOnly) void this.ensureAudio();
-    this.renderScreen();
+    this.refreshView();
   }
 
   private setLanguage(lang: "it" | "en"): void {
     this.settings.lang = lang;
     this.applySettings();
-    this.renderScreen();
+    this.refreshView();
     if (this.modal) this.renderModal();
   }
 
@@ -554,6 +662,8 @@ export class App {
     this.modeResult = null;
     this.outro = false;
     this.modal = null;
+    this.resetFinale();
+    this.notebookTab = "notes";
     this.persistPractice();
     this.toast(this.t("saved"));
     this.showTitle();
@@ -562,6 +672,9 @@ export class App {
   private holdTargetKind(): HoldKind | null {
     if (this.screen !== "game" && this.screen !== "practice") return null;
     if (this.modal) return null;
+    if (this.screen === "game" && currentBlock(this.save)?.kind === "finale") {
+      return this.finaleStage < 2 ? "finale" : null;
+    }
     if (this.screen === "game" && this.lesson) {
       if (this.lesson.phase === 2 && !this.lesson.writeSolved) return "write";
       return null;
@@ -630,7 +743,7 @@ export class App {
     void this.ensureAudio();
 
     // Dialogues: Space / Enter advances.
-    if (this.screen === "game" && !this.lesson && !this.outro && !this.summary) {
+    if (this.screen === "game" && currentBlock(this.save)?.kind === "scene" && !this.outro && !this.summary) {
       if ((event.key === " " || event.key === "Enter") && !event.repeat) {
         const btn = this.findVisibleAction("next-line");
         if (btn) {
@@ -713,20 +826,24 @@ export class App {
 
   private playMorseToken(
     code: string,
-    callbacks: { onToken?: (index: number) => void; onDone?: () => void; trackHeard?: boolean; speech?: boolean } = {}
+    callbacks: { onToken?: (index: number) => void; onDone?: () => void; trackHeard?: boolean; wpm?: number; farnsworth?: number } = {}
   ): void {
     this.stopPlayback();
-    const events = morseEvents(code, timingFor(this.settings.wpm, this.settings.farnsworth));
+    const wpm = callbacks.wpm ?? this.settings.wpm;
+    const farnsworth = callbacks.farnsworth ?? Math.min(this.settings.farnsworth, wpm);
+    const events = morseEvents(code, timingFor(wpm, farnsworth));
     const isHeard = callbacks.trackHeard !== false;
     const seconds = totalDuration(events);
     if (isHeard) {
+      const ms = Math.round(seconds * 1000);
       this.save.progress.stats.signalsHeard += 1;
-      this.save.progress.stats.listeningMs += Math.round(seconds * 1000);
+      this.save.progress.stats.listeningMs += ms;
+      logActivity(this.save, ms, dayKey());
       this.saveGame();
     }
     const handle = stationAudio.playEvents(events, {
-      wpm: this.settings.wpm,
-      farnsworth: this.settings.farnsworth,
+      wpm,
+      farnsworth,
       tone: this.settings.tone,
       volume: this.settings.volume,
       lightsOnly: this.settings.lightsOnly || this.audioUnavailable(),
@@ -752,6 +869,7 @@ export class App {
     this.outro = false;
     this.mode = null;
     this.modal = null;
+    this.resetFinale();
     this.setScreen("title");
     this.root.dataset.practiceMode = "";
     this.applySettings(false);
@@ -807,9 +925,19 @@ export class App {
     this.lesson = null;
     this.summary = null;
     this.outro = false;
+    this.resetFinale();
     this.applySettings(false);
     this.world?.setAttract(false);
     this.renderGame();
+  }
+
+  private resetFinale(): void {
+    this.finaleInput = "";
+    this.finaleStage = 0;
+    this.finaleHint = false;
+    this.finaleMistakes = 0;
+    this.finalePlaying = false;
+    this.finaleWrong = false;
   }
 
   private topUtils(): string {
@@ -850,6 +978,7 @@ export class App {
             <div class="title-actions">
               <button class="btn primary" data-action="new-game">${esc(this.t(hasProgress ? "restartGame" : "newGame"))}</button>
               ${hasProgress ? `<button class="btn ghost" data-action="continue-game">${esc(this.t(done ? "toStation" : "continueGame"))}</button>` : ""}
+              ${hasProgress ? `<button class="btn ghost" data-action="open-progress">${esc(this.t("openProgress"))}</button>` : ""}
             </div>
             <ul class="title-facts">
               <li><strong>5</strong><span>${this.settings.lang === "it" ? "notti" : "nights"}</span></li>
@@ -923,11 +1052,14 @@ export class App {
       this.blockKey = key;
       if (block.kind === "scene") this.sceneLine = 0;
       if (block.kind === "lesson" && this.lesson?.id !== block.id) this.lesson = null;
+      if (block.kind === "finale") this.resetFinale();
     }
 
     let content = "";
     if (block.kind === "scene") {
       content = this.renderScene(block.lines);
+    } else if (block.kind === "finale") {
+      content = this.renderFinale();
     } else if (this.lesson && this.lesson.id === block.id) {
       content = this.renderLesson();
     } else {
@@ -982,7 +1114,24 @@ export class App {
           </div>
         </div>
       </section>
+      <div class="diorama-dock" role="group" aria-label="${esc(this.t("dioramaHint"))}">
+        <span class="diorama-dock-label">${esc(this.t("dioramaHint"))}</span>
+        <button class="hotspot-btn" data-action="diorama-interact" data-target="cat" aria-label="${esc(this.t("hotspotCat"))}" title="${esc(this.t("hotspotCat"))}"><span aria-hidden="true">🐈</span><span class="hotspot-text">${esc(this.t("hotspotCat"))}</span></button>
+        <button class="hotspot-btn" data-action="diorama-interact" data-target="radio" aria-label="${esc(this.t("hotspotRadio"))}" title="${esc(this.t("hotspotRadio"))}"><span aria-hidden="true">📻</span><span class="hotspot-text">${esc(this.t("hotspotRadio"))}</span></button>
+        <button class="hotspot-btn" data-action="diorama-interact" data-target="stove" aria-label="${esc(this.t("hotspotStove"))}" title="${esc(this.t("hotspotStove"))}"><span aria-hidden="true">🔥</span><span class="hotspot-text">${esc(this.t("hotspotStove"))}</span></button>
+        <button class="hotspot-btn" data-action="diorama-interact" data-target="window" aria-label="${esc(this.t("hotspotWindow"))}" title="${esc(this.t("hotspotWindow"))}"><span aria-hidden="true">❄</span><span class="hotspot-text">${esc(this.t("hotspotWindow"))}</span></button>
+      </div>
     `;
+  }
+
+  private interactDiorama(target: "cat" | "radio" | "stove" | "window"): void {
+    this.world?.interact(target);
+    if (target === "cat") stationAudio.purr();
+    else if (target === "radio") stationAudio.staticBurst();
+    else if (target === "stove") stationAudio.click(1);
+    else stationAudio.chime("ui");
+    const key: StringKey = target === "cat" ? "hotspotCatText" : target === "radio" ? "hotspotRadioText" : target === "stove" ? "hotspotStoveText" : "hotspotWindowText";
+    this.toast(this.t(key));
   }
 
   private attachSceneFocus(line: StoryLine | undefined): void {
@@ -1054,7 +1203,12 @@ export class App {
     this.sceneLine = 0;
     this.lesson = null;
     this.summary = null;
-    if (result.newNotes.length) this.toast(this.t("noteUnlocked", { title: result.newNotes[0] }));
+    if (result.polaroid) {
+      const pol = POLAROID_BY_ID[result.polaroid];
+      if (pol) this.toast(this.t("polaroidUnlocked", { title: this.loc(pol.title) }));
+    } else if (result.newNotes.length) {
+      this.toast(this.t("noteUnlocked", { title: result.newNotes[0] }));
+    }
     if (result.storyDone) {
       this.showEnding();
     } else {
@@ -1341,7 +1495,7 @@ export class App {
   }
 
   private keyPadHtml(kind: HoldKind, input: string): string {
-    const prefix = kind === "write" ? "write" : kind === "free" ? "free" : "qso";
+    const action = kind === "write" ? "key-element" : `${kind}-element`;
     return `
       <div class="key-area">
         <button class="telegraph-key" data-hold-key="${kind}" aria-label="${esc(this.t("pressKey"))}" type="button">
@@ -1350,8 +1504,8 @@ export class App {
           <span class="key-knob" aria-hidden="true"></span>
         </button>
         <div class="key-element-buttons">
-          <button class="key-element dot" data-action="${kind === "write" ? "key-element" : prefix + "-element"}" data-element="." type="button"><b>·</b><span>${esc(this.t("keyDot"))}</span></button>
-          <button class="key-element dash" data-action="${kind === "write" ? "key-element" : prefix + "-element"}" data-element="-" type="button"><b>—</b><span>${esc(this.t("keyDash"))}</span></button>
+          <button class="key-element dot" data-action="${action}" data-element="." type="button"><b>·</b><span>${esc(this.t("keyDot"))}</span></button>
+          <button class="key-element dash" data-action="${action}" data-element="-" type="button"><b>—</b><span>${esc(this.t("keyDash"))}</span></button>
         </div>
         <span class="sr-only" aria-live="polite">${esc(prettyMorse(input))}</span>
       </div>
@@ -1538,6 +1692,7 @@ export class App {
     if (kind === "write") return this.lesson?.writeInput ?? "";
     if (kind === "free" && this.mode?.kind === "free") return this.mode.input;
     if (kind === "qso" && this.mode?.kind === "qso") return this.mode.input;
+    if (kind === "finale") return this.finaleInput;
     return "";
   }
 
@@ -1557,6 +1712,11 @@ export class App {
       this.mode.input = value;
       this.mode.tried = false;
       this.renderPracticeMode();
+      return;
+    }
+    if (kind === "finale") {
+      this.finaleInput = value;
+      this.renderGame();
     }
   }
 
@@ -1567,7 +1727,9 @@ export class App {
     if (kind === "write" && (!ctx || ctx.phase !== 2 || ctx.writeSolved)) return;
     if (kind === "free" && this.mode?.kind !== "free") return;
     if (kind === "qso" && (this.mode?.kind !== "qso" || this.mode.solved || this.mode.done)) return;
+    if (kind === "finale" && (currentBlock(this.save)?.kind !== "finale" || this.finaleStage >= 2)) return;
     const next = this.currentInputFor(kind) + element;
+    if (kind === "finale") this.finaleWrong = false;
     this.save.progress.stats.keyPresses += 1;
     this.world?.tapKeyFlash();
     stationAudio.click(0.55);
@@ -1654,6 +1816,129 @@ export class App {
     this.renderPracticeMode();
   }
 
+  // ---------------------------------------------------------------- finale (interactive key)
+
+  private renderFinale(): string {
+    if (this.finaleStage >= 2) {
+      return `
+        <section class="finale-stage">
+          <article class="lesson-panel finale-panel paper-card" data-finale-stage="2">
+            <div class="lesson-head">
+              <div class="lesson-head-top">
+                <span class="phase-pill">${esc(this.t("finaleTitle"))}</span>
+                <div class="phase-dots" aria-hidden="true"><i class="done"></i><i class="done"></i></div>
+              </div>
+              <h2>${esc(this.t("finaleAnswerTitle"))}</h2>
+            </div>
+            <div class="radio-message finale-incoming">
+              <code>${esc(prettyMorse(codeFor(FINALE_MESSAGE)))}</code>
+            </div>
+            <div class="finale-answer" data-finale-answer>
+              <p class="finale-answer-voice"><span class="speaker-dot" aria-hidden="true"></span>${esc(this.t("speakerMichele"))}</p>
+              <p class="finale-answer-text">${esc(FINALE_MESSAGE)}</p>
+              <p class="lesson-body">${esc(this.t("finaleAnswerBody"))}</p>
+            </div>
+            <div class="lesson-controls">
+              <button class="btn ghost" data-action="finale-replay"><span class="lamp-orb ${this.finalePlaying ? "lit" : ""}" aria-hidden="true"></span>${esc(this.t("finaleReplay"))}</button>
+              <button class="btn primary" data-action="finale-continue">${esc(this.t("finaleContinue"))} →</button>
+            </div>
+          </article>
+        </section>
+      `;
+    }
+    const target = this.finaleStage === 0 ? "ARIA SERENA" : "73";
+    const code = codeFor(target);
+    return `
+      <section class="finale-stage">
+        <article class="lesson-panel finale-panel paper-card" data-finale-stage="${this.finaleStage}">
+          <div class="lesson-head">
+            <div class="lesson-head-top">
+              <span class="phase-pill">${esc(this.t("finaleTitle"))}</span>
+              <div class="phase-dots" aria-hidden="true">${[0, 1].map((i) => `<i class="${i === this.finaleStage ? "active" : i < this.finaleStage ? "done" : ""}"></i>`).join("")}</div>
+            </div>
+            <h2>${esc(this.t("finaleTitle"))}</h2>
+          </div>
+          <p class="lesson-body">${esc(this.t("finaleIntro"))}</p>
+          <div class="quiz-meta">${esc(this.t("finaleStage", { n: this.finaleStage + 1 }))}</div>
+          <p class="write-prompt">${esc(this.t("writePrompt", { symbol: target }))}</p>
+          ${this.finaleHint ? `<div class="target-code finale-code" data-finale-code>${esc(prettyMorse(code))}</div>` : ""}
+          <div class="write-display" data-finale-input="${esc(this.finaleInput)}">
+            <span class="morse-typed">${esc(prettyMorse(this.finaleInput) || "…")}</span>
+            <small>${esc(this.t("wroteSignal"))}</small>
+          </div>
+          ${this.keyPadHtml("finale", this.finaleInput)}
+          ${this.finaleWrong ? `<div class="feedback wrong"><strong>${esc(this.t("finaleWrong"))}</strong></div>` : ""}
+          <div class="lesson-controls">
+            <button class="btn ghost small" data-action="finale-hint">${esc(this.t(this.finaleHint ? "finaleHideHint" : "finaleShowHint"))}</button>
+            <button class="btn ghost" data-action="finale-clear">${esc(this.t("finaleClear"))}</button>
+            <button class="btn primary" data-action="finale-send">${esc(this.t("finaleTransmit"))}</button>
+          </div>
+          <p class="micro-hint">${esc(this.t("finaleHelp"))}</p>
+        </article>
+      </section>
+    `;
+  }
+
+  private sendFinale(): void {
+    if (currentBlock(this.save)?.kind !== "finale" || this.finaleStage >= 2) return;
+    const target = this.finaleStage === 0 ? "ARIA SERENA" : "73";
+    if (!this.finaleInput) {
+      this.finaleWrong = true;
+      this.renderGame();
+      return;
+    }
+    if (matchesSymbol(this.finaleInput, target)) {
+      this.save.progress.stats.correct += 1;
+      this.save.progress.stats.signalsSent += 1;
+      this.finaleStage = (this.finaleStage + 1) as 0 | 1 | 2;
+      this.finaleInput = "";
+      this.finaleWrong = false;
+      this.finaleHint = false;
+      this.saveGame();
+      stationAudio.chime("correct");
+      this.renderGame();
+      if (this.finaleStage >= 2) {
+        window.setTimeout(() => this.playFinaleAnswer(), 220);
+      }
+    } else {
+      this.save.progress.stats.mistakes += 1;
+      this.finaleMistakes += 1;
+      this.finaleWrong = true;
+      this.saveGame();
+      stationAudio.chime("wrong");
+      this.renderGame();
+    }
+  }
+
+  private playFinaleAnswer(): void {
+    if (currentBlock(this.save)?.kind !== "finale" || this.finaleStage < 2) return;
+    this.finalePlaying = true;
+    this.world?.setFocus("radio");
+    this.playMorseToken(codeFor(FINALE_MESSAGE), {
+      trackHeard: false,
+      wpm: this.settings.wpm,
+      onDone: () => {
+        this.finalePlaying = false;
+      }
+    });
+  }
+
+  private continueAfterFinale(): void {
+    if (currentBlock(this.save)?.kind !== "finale") return;
+    this.stopPlayback();
+    this.finalePlaying = false;
+    const result = advanceBlock(this.save);
+    this.saveGame();
+    this.blockKey = "";
+    this.sceneLine = 0;
+    this.resetFinale();
+    if (result === "night-end" || result === "story-end") {
+      this.renderGame();
+    } else {
+      this.renderGame();
+    }
+  }
+
   // ---------------------------------------------------------------- ending
 
   private showEnding(): void {
@@ -1667,6 +1952,7 @@ export class App {
     this.world?.setFocus("window");
     this.save.progress.flags.storyDone = true;
     this.save.progress.flags.endingSeen = true;
+    this.saveGame();
     this.renderScreen();
     stationAudio.chime("complete");
   }
@@ -1717,6 +2003,150 @@ export class App {
     `;
   }
 
+  // ---------------------------------------------------------------- progress notebook
+
+  private showProgress(): void {
+    this.closeModal();
+    this.stopPlayback();
+    this.setScreen("progress");
+    this.world?.setAttract(false);
+    this.world?.setMood("dawn");
+    this.world?.setFocus("overview");
+    this.applySettings(false);
+    this.renderScreen();
+  }
+
+  private applySuggestedWpm(wpm: number): void {
+    if (!Number.isFinite(wpm)) return;
+    this.settings.wpm = Math.max(5, Math.min(12, Math.round(wpm * 2) / 2));
+    if (this.settings.farnsworth > this.settings.wpm) this.settings.farnsworth = this.settings.wpm;
+    this.applySettings();
+    this.toast(this.t("saved"));
+    this.renderScreen();
+  }
+
+  private startCoachDrill(): void {
+    this.stopPlayback();
+    const weak = weakestSymbols(this.save.mastery, 8);
+    const targets = weak.length ? weak : this.practicePool().slice(0, 8);
+    const optionPool = unique([...targets, ...PRACTICE_POOL]);
+    const rng = Math.random;
+    this.modeId = "review";
+    this.modeResult = null;
+    this.root.dataset.practiceMode = "review";
+    this.setScreen("practice");
+    this.applySettings(false);
+    this.world?.setAttract(false);
+    this.world?.setFocus("radio");
+    this.mode = {
+      kind: "quiz", mode: "review", titleKey: "coachTitle", queue: targets,
+      optionSets: targets.map((item) => optionsFor(item, optionPool, rng).slice(0, 4)),
+      index: 0, score: 0, answered: false, correct: false, wrong: [], tried: false, playing: false, finished: false
+    };
+    this.renderPracticeMode();
+    this.playQuizSignal();
+  }
+
+  private renderProgress(): string {
+    const today = dayKey();
+    const activity = this.save.progress.activity;
+    const streak = streakDays(activity, today);
+    const minutesToday = Math.floor(dayMs(this.save, today) / 60_000);
+    const cells = heatmapDays(activity, 28, today);
+    const groups = groupMastery(this.save.mastery);
+    const groupKeys: Record<string, StringKey> = { letters: "groupLetters", digits: "groupDigits", punctuation: "groupPunctuation", prosigns: "groupProsigns" };
+    const weakest = weakestSymbols(this.save.mastery, 6);
+    const suggestion = suggestedWpm(this.save, this.settings);
+    const reasonKey: StringKey = suggestion.reason === "up" ? "progressWpmUp" : suggestion.reason === "down" ? "progressWpmDown" : "progressWpmKeep";
+    const goals = softGoals(this.save, this.practice, today);
+    const tapesCount = unlockedTapes(this.save).length;
+    const polCount = this.save.progress.polaroids.length;
+    const best = this.save.bestSpeedWpm ? `${this.save.bestSpeedWpm} WPM` : "—";
+    const goalKeys: Record<string, StringKey> = { daily: "goalDaily", dictation: "goalDictation", polaroids: "goalPolaroids" };
+    const activityTotal = cells.reduce((acc, c) => acc + c.minutes, 0);
+    return `
+      <section class="progress-screen screen">
+        <header class="title-top">
+          <div class="brand-lockup"><span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-word">${esc(this.t("progressTitle"))}</span></div>
+          ${this.topUtils()}
+        </header>
+        <div class="progress-wrap">
+          <div class="progress-head paper-card">
+            <p class="eyebrow">${esc(this.t("appTitle"))} · ${esc(this.t("openProgress"))}</p>
+            <h1>${esc(this.t("progressTitle"))}</h1>
+            <p>${esc(this.t("progressSub"))}</p>
+            <div class="progress-kpis">
+              <div class="progress-kpi"><b>${streak}</b><span>${esc(this.t("progressStreak"))}</span></div>
+              <div class="progress-kpi"><b>${minutesToday}</b><span>${esc(this.t("progressToday"))}</span></div>
+              <div class="progress-kpi"><b>${best}</b><span>${esc(this.t("statBest"))}</span></div>
+              <div class="progress-kpi"><b>${polCount}/5</b><span>${esc(this.t("tabPolaroids"))}</span></div>
+            </div>
+          </div>
+          <div class="progress-grid">
+            <section class="paper-card progress-card progress-heat">
+              <h2>${esc(this.t("progressHeatmap"))}</h2>
+              <div class="heat-grid" role="img" aria-label="${esc(this.t("progressHeatmap"))}: ${activityTotal} minuti">
+                ${cells.map((c) => `<span class="heat-cell level-${c.level} ${c.isToday ? "today" : ""}" data-date="${c.date}" title="${c.date} · ${c.minutes} min"></span>`).join("")}
+              </div>
+              <p class="micro-hint">${esc(this.t("progressHeatmapHint"))}</p>
+            </section>
+            <section class="paper-card progress-card progress-wpm">
+              <h2>${esc(this.t("progressWpm"))}</h2>
+              <p class="wpm-big">${suggestion.wpm} <small>WPM</small></p>
+              <p class="lesson-body">${esc(this.t(reasonKey, { wpm: suggestion.wpm }))}</p>
+              ${suggestion.wpm !== this.settings.wpm ? `<button class="btn small primary" data-action="apply-wpm" data-wpm="${suggestion.wpm}">${esc(this.t("progressApplyWpm", { wpm: suggestion.wpm }))}</button>` : ""}
+            </section>
+            <section class="paper-card progress-card progress-mastery">
+              <h2>${esc(this.t("progressMastery"))}</h2>
+              ${groups.map((g) => `<div class="group-row">
+                <span class="group-label">${esc(this.t(groupKeys[g.id]))}</span>
+                <div class="group-bar"><i style="width:${g.percent}%"></i></div>
+                <span class="group-pct">${g.percent}%</span>
+              </div>`).join("")}
+            </section>
+            <section class="paper-card progress-card progress-weakest">
+              <h2>${esc(this.t("progressWeakest"))}</h2>
+              ${weakest.length ? `
+                <div class="weakest-grid">
+                  ${weakest.map((sym) => {
+                    const e = masteryOf(this.save.mastery, sym);
+                    return `<div class="weakest-cell">
+                      <span class="mastery-symbol">${esc(symbolLabel(sym))}</span>
+                      <code>${esc(prettyCode(sym))}</code>
+                      <span class="mastery-dots" aria-label="${esc(this.t("masteryLevel", { n: e.level }))}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < e.level ? "on" : ""}"></i>`).join("")}</span>
+                    </div>`;
+                  }).join("")}
+                </div>
+                <div class="lesson-controls">
+                  <button class="btn small primary" data-action="coach-drill">${esc(this.t("progressCoach"))} →</button>
+                </div>
+                <p class="micro-hint">${esc(this.t("progressCoachDesc"))}</p>
+              ` : `<p class="modal-body">${esc(this.t("progressWeakestEmpty"))}</p>`}
+            </section>
+            <section class="paper-card progress-card progress-goals">
+              <h2>${esc(this.t("progressGoals"))}</h2>
+              ${goals.map((g) => `<div class="goal-row ${g.done ? "done" : ""}">
+                <span class="goal-check" aria-hidden="true">${g.done ? "✓" : "○"}</span>
+                <span class="goal-label">${esc(this.t(goalKeys[g.id]))}</span>
+                <span class="goal-value">${g.value}/${g.target}</span>
+              </div>`).join("")}
+            </section>
+            <section class="paper-card progress-card progress-collection">
+              <h2>${esc(this.t("noteAndPolaroid"))}</h2>
+              <p class="collection-line">${esc(this.t("progressTapesValue", { done: tapesCount, total: DICTATION_TAPES.length }))}</p>
+              <p class="collection-line">${esc(this.t("progressPolaroidsValue", { done: polCount, total: POLAROIDS.length }))}</p>
+              <p class="collection-line">${esc(this.t("tabNotes"))}: ${this.save.progress.notes.length}/${NOTES.length}</p>
+            </section>
+          </div>
+          <div class="row gap wrap progress-actions">
+            <button class="btn primary" data-action="open-practice">${esc(this.t("progressBack"))} →</button>
+            <button class="btn ghost" data-action="back-title">${esc(this.t("backToTitle"))}</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   // ---------------------------------------------------------------- practice hub & modes
 
   private showPracticeHub(): void {
@@ -1744,6 +2174,7 @@ export class App {
       { id: "free", key: "practiceFree", desc: "practiceFreeDesc", glyph: "✍" },
       { id: "qso", key: "practiceQso", desc: "practiceQsoDesc", glyph: "⇄" },
       { id: "daily", key: "practiceDaily", desc: "practiceDailyDesc", glyph: "☀" },
+      { id: "dictation", key: "practiceDictation", desc: "practiceDictationDesc", glyph: "⎙" },
       { id: "review", key: "practiceReview", desc: "practiceReviewDesc", glyph: "↻" }
     ];
     const s = this.save.progress.stats;
@@ -1753,6 +2184,7 @@ export class App {
         <header class="title-top">
           <div class="brand-lockup"><span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-word">${esc(this.t("practiceHub"))}</span></div>
           <div class="top-utils">
+            <button class="btn small ghost" data-action="open-progress">${esc(this.t("openProgress"))}</button>
             <button class="btn small ghost" data-action="back-title">${esc(this.t("backToTitle"))}</button>
             <button class="icon-btn" data-action="toggle-audio"><span class="audio-glyph ${!this.settings.lightsOnly && !this.audioUnavailable() ? "on" : "off"}">${!this.settings.lightsOnly && !this.audioUnavailable() ? "◖" : "○"}</span></button>
           </div>
@@ -1780,6 +2212,9 @@ export class App {
               <span><b>${Math.round(s.listeningMs / 60000)}</b>${esc(this.t("statListening"))}</span>
               <span><b>${mastered}</b>${esc(this.t("statMastered"))}</span>
             </div>
+            <div class="row gap wrap practice-stats-actions">
+              <button class="btn small primary" data-action="open-progress">${esc(this.t("openProgress"))} →</button>
+            </div>
           </aside>
         </div>
       </section>
@@ -1794,6 +2229,12 @@ export class App {
     this.setScreen("practice");
     this.world?.setAttract(false);
     const pool = this.practicePool();
+    if (id === "dictation") {
+      this.mode = { kind: "dictation-menu" };
+      this.world?.setFocus("radio");
+      this.renderPracticeMode();
+      return;
+    }
     if (id === "free") {
       this.mode = { kind: "free", input: "", text: "", rawWords: [], finished: false };
     } else if (id === "qso") {
@@ -1859,6 +2300,8 @@ export class App {
     let body = "";
     if (m.kind === "quiz") body = this.renderQuizMode(m);
     else if (m.kind === "free") body = this.renderFreeMode(m);
+    else if (m.kind === "dictation-menu") body = this.renderDictationMenu();
+    else if (m.kind === "dictation") body = this.renderDictation(m);
     else body = this.renderQsoMode(m);
     this.dom.screen.innerHTML = `
       <section class="practice-mode screen">
@@ -1924,6 +2367,224 @@ export class App {
         </article>
       </section>
     `;
+  }
+
+  // ---------------------------------------------------------------- dictation ("Nastri in arrivo")
+
+  private renderDictationMenu(): string {
+    const unlocked = new Set(unlockedTapes(this.save));
+    return `
+      <section class="lesson-stage">
+        <article class="lesson-panel paper-card dictation-menu" data-practice-kind="dictation-menu">
+          <div class="lesson-head">
+            <div class="lesson-head-top"><span class="phase-pill">${esc(this.t("practiceDictation"))}</span><span class="quiz-meta">${esc(this.t("progressTapesValue", { done: String(unlocked.size), total: String(DICTATION_TAPES.length) }))}</span></div>
+            <h2>${esc(this.t("dictationTitle"))}</h2>
+          </div>
+          <p class="lesson-body">${esc(this.t("dictationIntro"))}</p>
+          <button class="tape-card tape-adaptive" data-action="start-adaptive">
+            <span class="tape-glyph" aria-hidden="true">◈</span>
+            <span class="tape-body"><strong>${esc(this.t("dictationAdaptiveTitle"))}</strong><span>${esc(this.t("dictationAdaptiveDesc"))}</span></span>
+            <span class="tape-meta">${esc(this.t("startAdaptive"))}</span>
+          </button>
+          <div class="tape-list">
+            ${DICTATION_TAPES.map((tape, i) => {
+              const open = unlocked.has(tape.id);
+              const title = esc(this.loc(tape.title));
+              const meta = open ? esc(this.t("tapeGroups", { n: tape.groups.length })) : esc(this.t("tapeLocked", { n: lessonNumber(tape.unlockLesson) }));
+              return open
+                ? `<button class="tape-card" data-action="start-tape" data-tape="${tape.id}">
+                    <span class="tape-glyph" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+                    <span class="tape-body"><strong>${title}</strong><span>${esc(this.loc(tape.intro))}</span></span>
+                    <span class="tape-meta">${meta}</span>
+                  </button>`
+                : `<div class="tape-card locked" aria-disabled="true">
+                    <span class="tape-glyph" aria-hidden="true">🔒</span>
+                    <span class="tape-body"><strong>${title}</strong><span>${meta}</span></span>
+                    <span class="tape-meta">${esc(this.t("tapeLocked", { n: lessonNumber(tape.unlockLesson) }))}</span>
+                  </div>`;
+            }).join("")}
+          </div>
+        </article>
+      </section>
+    `;
+  }
+
+  private startTape(id: string): void {
+    const tape = TAPE_BY_ID[id];
+    if (!tape || !this.save.progress.completedLessons.includes(tape.unlockLesson)) return;
+    this.stopPlayback();
+    this.mode = {
+      kind: "dictation", adaptive: false, tapeId: id, groups: [...tape.groups], index: 0, input: "",
+      phase: "listen", playing: false, score: 0, wpm: this.settings.wpm, revealed: false, finished: false
+    };
+    this.world?.setFocus("radio");
+    this.renderPracticeMode();
+    window.setTimeout(() => this.playDictationCurrent(), 200);
+  }
+
+  private startAdaptiveDictation(): void {
+    this.stopPlayback();
+    const pool = [...LETTERS, ...DIGITS];
+    const lengths = [3, 4, 5, 5, 6];
+    const groups = lengths.map((len) => Array.from({ length: len }, () => pool[Math.floor(Math.random() * pool.length)]).join(""));
+    this.mode = {
+      kind: "dictation", adaptive: true, groups, index: 0, input: "", phase: "listen", playing: false,
+      score: 0, wpm: Math.max(5, Math.min(12, this.settings.wpm)), revealed: false, finished: false
+    };
+    this.world?.setFocus("radio");
+    this.renderPracticeMode();
+    window.setTimeout(() => this.playDictationCurrent(), 200);
+  }
+
+  private renderDictation(m: DictationMode): string {
+    if (m.finished) return this.renderModeResults();
+    const target = m.groups[m.index] ?? "";
+    const total = m.groups.length;
+    const tape = m.tapeId ? TAPE_BY_ID[m.tapeId] : undefined;
+    const title = tape ? this.loc(tape.title) : this.t("dictationAdaptiveTitle");
+    const intro = tape ? this.loc(tape.intro) : this.t("dictationAdaptiveDesc");
+    const checked = m.phase === "checked" ? m.checked : undefined;
+    return `
+      <section class="lesson-stage">
+        <article class="lesson-panel paper-card dictation-panel" data-practice-kind="dictation" data-adaptive="${m.adaptive}">
+          <div class="lesson-head">
+            <div class="lesson-head-top">
+              <span class="phase-pill">${esc(this.t("practiceDictation"))}</span>
+              <span class="quiz-meta">${esc(this.t("dictationGroupProgress", { done: m.index + 1, total }))}</span>
+            </div>
+            <h2>${esc(title)}</h2>
+          </div>
+          <p class="lesson-body">${esc(intro)}</p>
+          <div class="dictation-toolbar">
+            <span class="dictation-speed">${esc(this.t("dictationSpeed", { wpm: m.wpm }))}</span>
+            ${m.phase === "listen" ? `
+              <button class="btn lamp-btn small" data-action="dictation-play"><span class="lamp-orb ${m.playing ? "lit" : ""}" aria-hidden="true"></span>${esc(this.t("dictationReplay"))}</button>
+              <button class="btn ghost small" data-action="dictation-slower">${esc(this.t("dictationSlower"))}</button>` : ""}
+          </div>
+          <label class="dictation-field">
+            <span>${esc(this.t("dictationInputLabel"))}</span>
+            <input class="dictation-input" type="text" data-dictation-input value="${esc(m.input)}" placeholder="${esc(this.t("dictationInputPlaceholder"))}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${checked ? "readonly" : ""} />
+          </label>
+          ${m.revealed && !checked ? `<div class="dictation-answer"><span>${esc(this.t("dictationAnswer"))}</span><code>${esc(target)}</code><small>${esc(prettyMorse(codeFor(target)))}</small></div>` : ""}
+          ${checked ? `
+            <div class="dictation-result ${checked.correct ? "correct" : "wrong"}" data-dictation-result>
+              <div class="dictation-chars" aria-label="${esc(this.t("dictationAnswer"))}: ${esc(checked.target)}">
+                ${checked.chars.map((c) => `<span class="char ${c.ok ? "ok" : "bad"}">${esc(c.ch === " " ? "␣" : c.ch)}</span>`).join("")}
+              </div>
+              <strong>${esc(this.t(checked.correct ? "dictationCorrect" : "dictationWrong"))}</strong>
+              ${!checked.correct ? `<span class="dictation-answer-line">${esc(this.t("dictationAnswerLabel"))}: <b>${esc(checked.target)}</b> · <code>${esc(prettyMorse(codeFor(checked.target)))}</code></span>` : ""}
+              ${m.adaptive && m.note ? `<span class="dictation-adaptive-note">${esc(this.t(m.note === "up" ? "dictationAdaptiveUp" : m.note === "down" ? "dictationAdaptiveDown" : "dictationAdaptiveKeep", { wpm: m.wpm }))}</span>` : ""}
+            </div>
+            <div class="lesson-controls">
+              <button class="btn primary" data-action="dictation-next">${esc(m.index >= total - 1 ? this.t("results") : this.t("dictationNext"))} →</button>
+            </div>
+          ` : `
+            <div class="lesson-controls">
+              <button class="btn ghost small" data-action="dictation-reveal">${esc(this.t("dictationReveal"))}</button>
+              <button class="btn primary" data-action="dictation-check">${esc(this.t("dictationCheck"))}</button>
+            </div>
+          `}
+          <p class="micro-hint">${esc(this.t("dictationHelp"))}</p>
+        </article>
+      </section>
+    `;
+  }
+
+  private playDictationCurrent(slower = false): void {
+    if (this.mode?.kind !== "dictation" || this.mode.phase !== "listen") return;
+    const m = this.mode;
+    const target = m.groups[m.index];
+    if (!target) return;
+    const base = m.adaptive ? m.wpm : this.settings.wpm;
+    const wpm = slower ? Math.max(5, base - 2) : base;
+    m.playing = true;
+    this.renderPracticeMode();
+    this.playMorseToken(encodeMorse(target), {
+      wpm,
+      farnsworth: Math.min(this.settings.farnsworth, wpm),
+      onDone: () => {
+        if (this.mode?.kind === "dictation") {
+          this.mode.playing = false;
+          this.renderPracticeMode();
+        }
+      }
+    });
+  }
+
+  private normalizeDictation(input: string): string {
+    return input.toUpperCase().trim().replace(/\s+/g, " ");
+  }
+
+  private checkDictation(): void {
+    if (this.mode?.kind !== "dictation" || this.mode.phase !== "listen") return;
+    const m = this.mode;
+    const target = this.normalizeDictation(m.groups[m.index] ?? "");
+    const typed = this.normalizeDictation(m.input);
+    if (!typed) {
+      this.toast(this.t("dictationEmpty"));
+      return;
+    }
+    this.stopPlayback();
+    const chars: Array<{ ch: string; ok: boolean }> = [];
+    const length = Math.max(target.length, typed.length);
+    for (let i = 0; i < length; i += 1) {
+      const t = target[i] ?? "";
+      const u = typed[i] ?? "";
+      if (i >= target.length) chars.push({ ch: u, ok: false });
+      else chars.push({ ch: t, ok: t === u });
+    }
+    const correct = typed === target;
+    m.checked = { correct, chars, target };
+    m.phase = "checked";
+    m.playing = false;
+    if (correct) {
+      m.score += 1;
+      this.save.progress.stats.correct += 1;
+    } else {
+      this.save.progress.stats.mistakes += 1;
+    }
+    if (m.adaptive) {
+      const prev = m.wpm;
+      if (correct && prev < 12) { m.wpm = Math.min(12, Math.round((prev + 0.5) * 2) / 2); m.note = "up"; }
+      else if (!correct && prev > 5) { m.wpm = Math.max(5, Math.round((prev - 0.5) * 2) / 2); m.note = "down"; }
+      else m.note = "keep";
+    }
+    this.saveGame();
+    stationAudio.chime(correct ? "correct" : "wrong");
+    this.renderPracticeMode();
+  }
+
+  private revealDictation(): void {
+    if (this.mode?.kind !== "dictation" || this.mode.phase !== "listen") return;
+    this.mode.revealed = true;
+    this.renderPracticeMode();
+  }
+
+  private nextDictation(): void {
+    if (this.mode?.kind !== "dictation") return;
+    const m = this.mode;
+    this.stopPlayback();
+    if (m.index >= m.groups.length - 1) {
+      m.finished = true;
+      this.modeResult = { score: m.score, total: m.groups.length, mode: "dictation", adaptive: m.adaptive };
+      if (m.adaptive) this.save.bestSpeedWpm = Math.max(this.save.bestSpeedWpm, m.wpm);
+      this.practice.history.push({ id: `dictation-${Date.now()}`, date: Date.now(), mode: "dictation", score: m.score, total: m.groups.length, wpm: m.wpm });
+      this.practice.history = this.practice.history.slice(-60);
+      this.persistPractice();
+      this.saveGame();
+      stationAudio.chime("complete");
+      this.renderPracticeMode();
+      return;
+    }
+    m.index += 1;
+    m.input = "";
+    m.phase = "listen";
+    m.checked = undefined;
+    m.revealed = false;
+    m.playing = false;
+    m.note = undefined;
+    this.renderPracticeMode();
+    window.setTimeout(() => this.playDictationCurrent(), 180);
   }
 
   private playQuizSignal(): void {
@@ -2072,6 +2733,14 @@ export class App {
     const r = this.modeResult!;
     const dailyDone = r.mode === "daily";
     const review = r.mode === "review";
+    const dictation = r.mode === "dictation";
+    const eyebrowKey: StringKey = dictation ? "practiceDictation" : r.mode === "speed" ? "practiceSpeed" : r.mode === "daily" ? "practiceDaily" : "reviewTitle";
+    const heading = dictation ? this.t(r.adaptive ? "dictationAdaptiveDone" : "dictationTapeDone") : this.t("results");
+    const body = dictation
+      ? this.t("dictationResultsBody", { score: r.score, total: r.total })
+      : dailyDone ? this.t("dailyDone", { score: r.score, total: r.total })
+      : review ? (this.settings.lang === "it" ? "I segnali che hai sbagliato torneranno prima; quelli giusti torneranno più tardi." : "Signals you missed will come back sooner; ones you got right will come back later.")
+      : this.t("resultsBody", { score: r.score, total: r.total });
     return `
       <section class="practice-mode screen">
         <header class="game-hud">
@@ -2081,10 +2750,10 @@ export class App {
         <section class="lesson-stage">
           <article class="lesson-complete paper-card practice-results">
             <div class="stamp-badge" aria-hidden="true">${r.score === r.total ? "★" : "✓"}</div>
-            <p class="eyebrow">${esc(this.t(r.mode === "speed" ? "practiceSpeed" : r.mode === "daily" ? "practiceDaily" : "reviewTitle"))}</p>
-            <h2>${esc(this.t("results"))}</h2>
+            <p class="eyebrow">${esc(this.t(eyebrowKey))}</p>
+            <h2>${esc(heading)}</h2>
             <p class="score-big"><b>${r.score}</b><span>/${r.total}</span></p>
-            <p class="lesson-body">${dailyDone ? esc(this.t("dailyDone", { score: r.score, total: r.total })) : review ? esc(this.settings.lang === "it" ? "I segnali che hai sbagliato torneranno prima; quelli giusti torneranno più tardi." : "Signals you missed will come back sooner; ones you got right will come back later.") : esc(this.t("resultsBody", { score: r.score, total: r.total }))}</p>
+            <p class="lesson-body">${esc(body)}</p>
             <div class="lesson-controls">
               <button class="btn primary" data-action="mode-quit">${esc(this.t("practiceBack"))}</button>
               <button class="btn ghost" data-action="try-again">${esc(dailyDone ? this.t("dailyAgain") : this.t("tryAgain"))}</button>
@@ -2155,6 +2824,7 @@ export class App {
       </div>
       <div class="modal-actions">
         <button class="btn primary" data-action="close-modal">${esc(this.t("resume"))}</button>
+        <button class="btn ghost" data-action="open-progress">${esc(this.t("openProgress"))}</button>
         <button class="btn ghost" data-action="open-settings">${esc(this.t("settings"))}</button>
         <button class="btn ghost" data-action="back-title">${esc(this.t("backToTitle"))}</button>
       </div>
@@ -2169,6 +2839,25 @@ export class App {
       content = notes.length
         ? `<div class="notes-list">${notes.map((n) => `<article class="note-entry"><h3>${esc(this.loc(n.title))}</h3><p>${esc(this.loc(n.text))}</p></article>`).join("")}</div>`
         : `<p class="modal-body">${esc(this.t("noNotes"))}</p>`;
+    } else if (tab === "polaroids") {
+      content = `<h3 class="mastery-title">${esc(this.t("polaroidTitle"))}</h3>
+        ${this.save.progress.polaroids.length === 0 ? `<p class="modal-body">${esc(this.t("polaroidEmpty"))}</p>` : ""}
+        <div class="polaroid-grid">
+          ${POLAROIDS.map((pol) => {
+            const owned = this.save.progress.polaroids.includes(pol.id);
+            if (!owned) {
+              return `<div class="polaroid-card locked"><div class="polaroid-photo placeholder" aria-hidden="true">?</div><div class="polaroid-caption"><strong>${esc(this.t("polaroidLocked", { n: pol.night }))}</strong></div></div>`;
+            }
+            return `<figure class="polaroid-card">
+              <div class="polaroid-photo"><img src="${import.meta.env.BASE_URL}${esc(pol.image)}" alt="" width="640" height="360" loading="lazy" /></div>
+              <figcaption class="polaroid-caption">
+                <strong>${esc(this.loc(pol.title))}</strong>
+                <p>${esc(this.loc(pol.caption))}</p>
+                <small>${esc(this.t("polaroidStamp"))}</small>
+              </figcaption>
+            </figure>`;
+          }).join("")}
+        </div>`;
     } else if (tab === "alphabet") {
       const groups: Array<{ label: string; symbols: string[] }> = [
         { label: this.settings.lang === "it" ? "Lettere" : "Letters", symbols: LETTERS },
@@ -2206,6 +2895,7 @@ export class App {
       ${this.modalHeader(this.t("notebookTitle"))}
       <div class="tabs" role="tablist">
         <button class="tab ${tab === "notes" ? "active" : ""}" data-action="notebook-tab" data-tab="notes">${esc(this.t("tabNotes"))} <small>${this.save.progress.notes.length}/${NOTES.length}</small></button>
+        <button class="tab ${tab === "polaroids" ? "active" : ""}" data-action="notebook-tab" data-tab="polaroids">${esc(this.t("tabPolaroids"))} <small>${this.save.progress.polaroids.length}/${POLAROIDS.length}</small></button>
         <button class="tab ${tab === "alphabet" ? "active" : ""}" data-action="notebook-tab" data-tab="alphabet">${esc(this.t("tabAlphabet"))}</button>
         <button class="tab ${tab === "lessons" ? "active" : ""}" data-action="notebook-tab" data-tab="lessons">${esc(this.t("tabLessons"))} <small>${this.save.progress.completedLessons.length}/24</small></button>
       </div>
@@ -2273,6 +2963,7 @@ export class App {
     else if (this.screen === "intro") html = this.renderIntro();
     else if (this.screen === "ending") html = this.renderEnding();
     else if (this.screen === "practice") html = this.renderPracticeHub();
+    else if (this.screen === "progress") html = this.renderProgress();
     else html = "";
     this.dom.screen.innerHTML = html;
   }

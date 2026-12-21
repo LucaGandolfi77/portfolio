@@ -214,9 +214,24 @@ export function prettyMorse(code: string): string {
     .join(" ");
 }
 
-/** Validates a keyed attempt (dots and dashes) against a symbol's code. */
+/** Full Morse code for a token, prosign, word or phrase (spaces preserved). */
+export function codeForText(text: string): string {
+  const up = text.toUpperCase().trim();
+  if (!up) return "";
+  if (PROSIGNS[up]) return PROSIGNS[up];
+  if (up.length === 1 && MORSE_CODES[up]) return MORSE_CODES[up];
+  return encodeMorse(up);
+}
+
+/**
+ * Validates a keyed attempt (dots and dashes) against a symbol, prosign,
+ * word or phrase. Word/letter gaps are ignored because the telegraph key
+ * only sends the rhythm of dots and dashes.
+ */
 export function matchesSymbol(input: string, symbol: string): boolean {
-  return input.replace(/\s+/g, "").split("").filter((c) => c === "." || c === "-").join("") === symbolCode(symbol);
+  const typed = [...input].filter((c) => c === "." || c === "-").join("");
+  const target = codeElements(codeForText(symbol)).join("");
+  return target.length > 0 && typed === target;
 }
 
 export function isProsign(value: string): boolean {

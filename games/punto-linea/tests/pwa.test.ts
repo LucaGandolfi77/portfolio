@@ -17,7 +17,7 @@ describe("PWA contract", () => {
 
   it("declares package, versioning and portfolio metadata", () => {
     expect(pkg.name).toBe("punto-linea");
-    expect(pkg.version).toBe("0.1.0");
+    expect(pkg.version).toBe("0.2.0");
     expect(pkg.versioning).toMatchObject({ id: "punto-linea", type: "game", status: "alpha", releaseDate: "2026-12-21" });
     expect(pkg.portfolio).toMatchObject({ build: "build", test: "test", out: "dist", publishAt: "games/punto-linea" });
     expect(pkg.scripts.kit).toContain("build_kit.py");
@@ -40,7 +40,7 @@ describe("PWA contract", () => {
 
   it("versions the offline service worker for punto-linea", () => {
     expect(sw).toContain('const __VERSIONED_APP_ID = "punto-linea";');
-    expect(sw).toContain('const __VERSIONED_APP_VERSION = "0.1.0";');
+    expect(sw).toContain('const __VERSIONED_APP_VERSION = "0.2.0";');
     expect(sw).toContain("__VERSIONED_BUILD_ID");
     expect(sw).toContain('const __VERSIONED_LEGACY_NAMES = ["punto-linea-v1"];');
     expect(sw).toContain("versioning:start");

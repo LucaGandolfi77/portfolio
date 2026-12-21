@@ -38,7 +38,8 @@ export type FocusTarget = "overview" | "radio" | "key" | "window" | "stove" | "c
 
 export type StoryBlock =
   | { kind: "scene"; id: string; lines: StoryLine[] }
-  | { kind: "lesson"; id: string };
+  | { kind: "lesson"; id: string }
+  | { kind: "finale"; id: string };
 
 export type SpeakerId = "narrator" | "viola" | "bianca" | "sandro" | "michele" | "briciola";
 
@@ -75,6 +76,10 @@ export interface SaveProgress {
   lessonScores: Record<string, number>;
   solvedContexts: string[];
   notes: string[];
+  /** Collected Ronciglio polaroids (one per finished night). */
+  polaroids: string[];
+  /** Listening/practice milliseconds per local YYYY-MM-DD day. */
+  activity: Record<string, number>;
   flags: {
     introSeen: boolean;
     endingSeen: boolean;
@@ -126,7 +131,7 @@ export interface Settings {
 export interface PracticeResult {
   id: string;
   date: number;
-  mode: "speed" | "free" | "qso" | "daily" | "review";
+  mode: "speed" | "free" | "qso" | "daily" | "review" | "dictation";
   score: number;
   total: number;
   wpm: number;

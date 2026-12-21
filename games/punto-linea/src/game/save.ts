@@ -1,5 +1,6 @@
 import type { PracticeState, SaveData, SaveProgress, Settings } from "../data/types";
 import { LESSONS } from "../data/story";
+import { POLAROIDS } from "../data/extras";
 
 export const SAVE_KEY = "puntoLinea.save.v1";
 export const SETTINGS_KEY = "puntoLinea.settings.v1";
@@ -31,6 +32,8 @@ export function emptyProgress(now: number = Date.now()): SaveProgress {
     lessonScores: {},
     solvedContexts: [],
     notes: [],
+    polaroids: [],
+    activity: {},
     flags: { introSeen: false, endingSeen: false, storyDone: false },
     stats: { signalsHeard: 0, signalsSent: 0, correct: 0, mistakes: 0, keyPresses: 0, listeningMs: 0 }
   };
@@ -97,6 +100,10 @@ export function sanitizeSave(raw: unknown, now: number = Date.now()): SaveData {
     lessonScores: p.lessonScores && typeof p.lessonScores === "object" ? { ...p.lessonScores } : {},
     solvedContexts: Array.isArray(p.solvedContexts) ? [...new Set(p.solvedContexts.filter((x): x is string => typeof x === "string"))] : [],
     notes: Array.isArray(p.notes) ? [...new Set(p.notes.filter((x): x is string => typeof x === "string"))] : [],
+    polaroids: Array.isArray(p.polaroids)
+      ? [...new Set(p.polaroids.filter((x): x is string => typeof x === "string" && POLAROIDS.some((pol) => pol.id === x)))]
+      : [],
+    activity: {},
     flags: {
       introSeen: Boolean(p.flags?.introSeen),
       endingSeen: Boolean(p.flags?.endingSeen),
@@ -112,6 +119,13 @@ export function sanitizeSave(raw: unknown, now: number = Date.now()): SaveData {
       listeningMs: Math.max(0, Math.round(Number(p.stats?.listeningMs) || 0))
     }
   };
+  if (p.activity && typeof p.activity === "object") {
+    for (const [day, ms] of Object.entries(p.activity)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Number(ms)) && Number(ms) > 0) {
+        progress.activity[day] = Math.min(86_400_000, Math.round(Number(ms)));
+      }
+    }
+  }
   const mastery: SaveData["mastery"] = {};
   if (data.mastery && typeof data.mastery === "object") {
     for (const [sym, entry] of Object.entries(data.mastery)) {
