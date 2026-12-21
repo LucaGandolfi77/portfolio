@@ -94,7 +94,7 @@ function optionsBody(rerender) {
   const wrap = h('div', { class: 'stack' });
   const tog = (label, get, set) => { const b = h('button', { class: 'btn' + (get() ? '' : ' pale') }, `${label}: ${get() ? 'ON' : 'OFF'}`); b.onclick = () => { set(!get()); SAVE.saveSettings(settings); b.className = 'btn' + (get() ? '' : ' pale'); b.textContent = `${label}: ${get() ? 'ON' : 'OFF'}`; AUDIO.sfx('tap'); }; return b; };
   wrap.append(h('button', { class: 'btn', onclick: () => { i18n.setLang(i18n.getLang() === 'en' ? 'it' : 'en'); rerender(); } }, `${t('language')}: ${i18n.getLang() === 'en' ? 'English' : 'Italiano'}`));
-  wrap.append(h('button', { class: 'btn alt', onclick: () => { AUDIO.sfx('tap'); howToPlay(rerender); } }, '❓ ' + t('tut.open')));
+  wrap.append(h('button', { class: 'btn alt', onclick: () => { AUDIO.sfx('tap'); howToPlay(rerender); } }, t('tut.open')));
   wrap.append(tog(t('settings_.sound'), () => settings.sound !== false, (v) => { settings.sound = v; AUDIO.setOn(v); }));
   wrap.append(tog(t('settings_.text'), () => !!settings.fast, (v) => { settings.fast = v; if (S) S.settings = settings; }));
   const modes = ['easy', 'normal', 'hard'];
