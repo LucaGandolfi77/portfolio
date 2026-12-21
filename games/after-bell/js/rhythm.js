@@ -25,6 +25,8 @@ export function playSong({ song, seed = 1, title = '' }) {
       h('div', { class: 'rh-prog' }, hud.bar), h('div', { class: 'rh-wrap' }, canvas, hud.judge), h('div', { class: 'rh-pads' }, ...pads),
       h('div', { class: 'muted rh-hint' }, t('rh.hint')));
     UI.screen(sc, { instant: true });
+    // on a touch screen the whole lane is a pad, not only the button under it
+    canvas.addEventListener('pointerdown', (e) => { const r = canvas.getBoundingClientRect(); e.preventDefault(); hit(Math.max(0, Math.min(3, Math.floor((e.clientX - r.left) / r.width * 4)))); });
     let score = 0, combo = 0, done = false, raf = 0, flashes = [], lastJ = '';
     const total = chart.notes.length;
     const judge = (txt, color) => { hud.judge.textContent = txt; hud.judge.style.color = color; hud.judge.classList.remove('pop'); void hud.judge.offsetWidth; hud.judge.classList.add('pop'); lastJ = txt; };
@@ -46,10 +48,18 @@ export function playSong({ song, seed = 1, title = '' }) {
       if (early) for (const n of chart.notes) if (!n.hit) n.hit = 'miss';
       AUDIO.music(null); resolve({ ...R.tally(chart), score, song });
     }
-    function quit() { if (done) return; if (confirm(t('rh.quit'))) finish(true); }
-    const W = 520, HH = 640, HIT = HH * 0.82, LW = W / 4, X0 = 0;
+    let asking = false;
+    async function quit() { if (done || asking) return; asking = true; const yes = await UI.ask(t('rh.quit')); asking = false; if (yes) finish(true); }
+    // the canvas fills its box (tall on a phone held upright, wide on one held sideways) at up to 2x pixels
+    let W = 520, HH = 640, HIT = HH * 0.82, LW = W / 4; const X0 = 0;
+    const fit = () => {
+      const r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width), hh = Math.round(r.height);
+      if (!w || !hh || (w === W && hh === HH && canvas.width === Math.round(w * d))) return;
+      W = w; HH = hh; HIT = HH * 0.82; LW = W / 4; canvas.width = Math.round(w * d); canvas.height = Math.round(hh * d); g.setTransform(d, 0, 0, d, 0, 0);
+    };
     function draw() {
       if (done) return;
+      fit();
       const now = clock();
       if (window.__rhAuto) for (const n of chart.notes) if (!n.hit && Math.abs(n.t - now) < 0.02) hit(n.lane);
       if (R.sweep(chart, now)) { combo = 0; judge(t('rh.miss'), '#c4412b'); AUDIO.pad(0, 'miss'); }

@@ -202,7 +202,12 @@ export function actDetail(a) {
   if (a.kind === 'link') bits.push(a.ready ? '⭐ ' + t('link.ready') : `${t('link.rank')} ${a.rank}`);
   return bits.join('  ·  ');
 }
-export function sheet(titleText, actions, onClose) {
+/** A yes/no question in the game's own style (instead of the browser's native dialog). Resolves true or false. */
+export function ask(question, yesLabel = t('yes'), noLabel = t('no')) {
+  return new Promise((res) => { let done = false; const end = (v) => { if (!done) { done = true; res(v); } };
+    const close = sheet(question, [{ label: yesLabel, alt: true, run: () => end(true) }, { label: noLabel, run: () => end(false) }], () => end(false), { back: false }); void close; });
+}
+export function sheet(titleText, actions, onClose, { back = true } = {}) {
   const host = root().firstChild;
   const veil = h('div', { class: 'veil', onclick: () => { close(); onClose?.(); } });
   const box = h('div', { class: 'sheet', role: 'dialog', 'aria-label': titleText }, h('h2', { class: 'display' }, titleText));
@@ -211,7 +216,7 @@ export function sheet(titleText, actions, onClose) {
     box.append(h('button', { class: 'btn' + (a.ok === false ? ' off' : '') + (a.alt ? ' alt' : ''), disabled: a.ok === false, onclick: () => { close(); a.run(); } },
       a.label, a.tag ? h('span', { class: 'tag' + (a.red ? ' red' : '') }, a.tag) : null, a.detail ? h('small', null, a.detail) : null));
   }
-  box.append(h('button', { class: 'btn pale', onclick: () => { close(); onClose?.(); } }, t('back')));
+  if (back) box.append(h('button', { class: 'btn pale', onclick: () => { close(); onClose?.(); } }, t('back')));
   host.append(veil, box);
   return close;
 }

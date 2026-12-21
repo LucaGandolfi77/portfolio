@@ -87,7 +87,7 @@ function importSave() {
   inp.click();
 }
 function settingsPanel(back) {
-  const body = optionsBody(() => back());
+  const body = optionsBody(() => settingsPanel(back));   // a language switch re-renders Settings, not the title
   UI.screen(h('section', { class: 'screen' }, h('div', { class: 'panelhead' }, h('h2', null, t('settings')), h('button', { class: 'x', onclick: back }, '✕')), h('div', { class: 'panelbody' }, body)));
 }
 function optionsBody(rerender) {
@@ -96,12 +96,13 @@ function optionsBody(rerender) {
   wrap.append(h('button', { class: 'btn', onclick: () => { i18n.setLang(i18n.getLang() === 'en' ? 'it' : 'en'); rerender(); } }, `${t('language')}: ${i18n.getLang() === 'en' ? 'English' : 'Italiano'}`));
   wrap.append(h('button', { class: 'btn alt', onclick: () => { AUDIO.sfx('tap'); howToPlay(rerender); } }, t('tut.open')));
   wrap.append(tog(t('settings_.sound'), () => settings.sound !== false, (v) => { settings.sound = v; AUDIO.setOn(v); }));
-  wrap.append(tog(t('settings_.text'), () => !!settings.fast, (v) => { settings.fast = v; if (S) S.settings = settings; }));
+  const speed = h('button', { class: 'btn' }, ''); const showSpeed = () => { speed.textContent = `${t('settings_.text')}: ${t(settings.fast ? 'settings_.fast' : 'settings_.slow')}`; };
+  speed.onclick = () => { settings.fast = !settings.fast; if (S) S.settings = settings; SAVE.saveSettings(settings); showSpeed(); AUDIO.sfx('tap'); }; showSpeed(); wrap.append(speed);
   const modes = ['easy', 'normal', 'hard'];
   const diff = h('button', { class: 'btn' }, ''); const showDiff = () => { diff.textContent = `${t('settings_.difficulty')}: ${t('diff.' + (settings.difficulty || 'normal'))}`; };
   diff.onclick = () => { settings.difficulty = modes[(modes.indexOf(settings.difficulty || 'normal') + 1) % 3]; SAVE.saveSettings(settings); applyDifficulty(); showDiff(); AUDIO.sfx('tap'); }; showDiff(); wrap.append(diff);
   wrap.append(h('button', { class: 'btn', onclick: exportSave }, t('save.export')), h('button', { class: 'btn', onclick: importSave }, t('save.import')));
-  wrap.append(h('button', { class: 'btn alt', onclick: () => { if (confirm(t('settings_.confirm'))) { SAVE.wipeAll(); location.reload(); } } }, t('settings_.reset')));
+  wrap.append(h('button', { class: 'btn alt', onclick: async () => { if (await UI.ask(t('settings_.confirm'))) { SAVE.wipeAll(); location.reload(); } } }, t('settings_.reset')));
   return wrap;
 }
 
@@ -299,6 +300,7 @@ async function goDungeon(id, forced = false) {
     const F = DG.genFloor(id, floor, daily ? daily.seed : S.seed), E = DG.createExplore(F, D[id][floor] || {}, makeRng(S.seed + floor * 17 + (S.day || 0)));
     window.__E = E; await V.loadFloor(F, E);
     const ctx = {
+      coach: !S.flags.coach_seen && !daily ? () => { S.flags.coach_seen = true; } : null,
       save: () => { D[id][floor] = DG.progOf(E); },
       pause: (F2) => new Promise((res) => UI.sheet(t('fl.pause'), [{ label: t('fl.resume'), run: () => res(null) }, { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } }], () => res(null))),
       fight: async (mob, adv) => {

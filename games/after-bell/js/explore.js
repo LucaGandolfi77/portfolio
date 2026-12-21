@@ -22,6 +22,14 @@ export function runFloor({ V, F, E, ctx }) {
       alertWrap, h('div', { class: 'xp-hint' }, h('span', { id: 'hint' }, '')), stickEl, crouchBtn, prompt);
     $('#ui').replaceChildren(hud); V.start('explore'); V.mode = 'explore';
     const hint = $('#hint', hud);
+    // first visit: a short card with the controls; it leaves once the player has walked a bit (or taps it)
+    let coach = null, coachT = 0;
+    if (ctx.coach) {
+      const touch = matchMedia('(pointer:coarse)').matches;
+      const bye = () => { if (!coach) return; coach.classList.add('gone'); const c = coach; coach = null; setTimeout(() => c.remove(), 400); ctx.coach(); };
+      coach = h('button', { class: 'xp-coach', onclick: bye }, h('b', null, t('xp.coach_t')), h('span', null, t(touch ? 'xp.coach_touch' : 'xp.coach_keys')), h('small', null, t('xp.coach_ok')));
+      coach.bye = bye; hud.append(coach);
+    }
 
     // ---- input ----
     const kd = (e) => { if (e.repeat && ['e', ' ', 'Enter'].includes(e.key)) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); keys.add(k); if (k === 'e' || k === ' ' || k === 'enter') actQueued = true; if (k === 'c') { crouchToggle = !crouchToggle; crouchBtn.classList.toggle('on', crouchToggle); } if (k === 'escape' || k === 'tab' || k === 'm') { e.preventDefault(); pause(); } AUDIO.init(); };
@@ -80,6 +88,7 @@ export function runFloor({ V, F, E, ctx }) {
       const inp = readInput(); inp.act = actQueued; actQueued = false;
       if (document.querySelector('.veil')) { inp.mx = inp.mz = 0; inp.act = false; }
       const evs = stepExplore(E, dt, inp); V.syncExplore(E, dt);
+      if (coach && E.moving && (coachT += dt) > 3) coach.bye();
       if (E.moving) { stepT -= dt; if (stepT <= 0) { AUDIO.sfx('step'); stepT = inp.run ? 0.25 : E.crouch ? 0.6 : 0.36; } }
       const n = nearbyInteractable(E); const label = !n ? '' : n.type === 'attack' ? t('xp.ambush') : t('xp.' + n.type);
       prompt.classList.toggle('show', !!n); if (n) prompt.textContent = label; hint.textContent = E.hidden ? t('xp.hidden') : E.alertMax > 0.2 ? t('xp.careful') : '';

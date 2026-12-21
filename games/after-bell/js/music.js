@@ -8,6 +8,7 @@ export function init() {
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master); return true;
   } catch (e) { return false; }
 }
+document.addEventListener?.('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); });
 export function setOn(v) { on = !!v; if (master) master.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.03); }
 export const isOn = () => on;
 export const getCtx = () => ctx; export const getMaster = () => master;

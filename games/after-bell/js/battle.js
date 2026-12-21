@@ -208,12 +208,21 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
   else await banner(boss ? t('b.boss') : t('b.fight'), boss ? '' : 'gold', 600);
   onFlag?.(B);
   await play(C.advance(B));
+  // keyboard: 1-9 press the n-th command (or target), Esc goes back
+  const onKey = (e) => {
+    if (e.repeat || document.querySelector('.tut')) return;
+    const layer = targetLayer.classList.contains('on') ? targetLayer : cmd;
+    if (/^[1-9]$/.test(e.key)) { const b = [...layer.querySelectorAll('button:not([disabled]):not(.tback)')][Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); } }
+    else if (e.key === 'Escape' || e.key === 'Backspace') { const b = targetLayer.querySelector('.tback') || [...cmd.querySelectorAll('.cbtn.pale')].pop(); if (b) { e.preventDefault(); b.click(); } }
+  };
+  document.addEventListener('keydown', onKey);
   let guard = 0;
   while (!B.done && guard++ < 1500) {
     if (!B.waiting) { await play(C.advance(B)); continue; }
     const a = B.waiting, act = await command(a);
     clear(); await play(C.perform(B, act));
   }
+  document.removeEventListener('keydown', onKey);
   clear(); turnTag.textContent = '';
   const result = B.done;
   const out = [];
