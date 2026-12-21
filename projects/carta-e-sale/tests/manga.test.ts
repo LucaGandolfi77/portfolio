@@ -80,7 +80,7 @@ describe("manga edition — plates and hotspots", () => {
       }
       expect(anchors.length).toBe(chapter.hotspots.length);
     }
-    expect(mapped).toBe(20);
+    expect(mapped).toBe(23);
     expect(plateAnchor("bassaMarea", "non-esiste")).toBeNull();
   });
 

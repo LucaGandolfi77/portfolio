@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTERS, ENDINGS } from "../src/data/story";
 import type { StoryState } from "../src/data/types";
-import { activeNode, advanceDialogue, chooseOption, initialState, startDialogue, visibleChoices } from "../src/game/engine";
+import { activeNode, advanceDialogue, chooseOption, initialState, resolveSignal, startDialogue, visibleChoices } from "../src/game/engine";
 
 function allFactsAndFlags(): { facts: string[]; flags: string[] } {
   const facts = new Set<string>();
@@ -29,7 +29,9 @@ function playDialogue(state: StoryState, id: string): StoryState {
     guard += 1;
     const node = activeNode(run);
     if (!node) throw new Error(`missing node in ${id}`);
-    if (node.choices?.length) {
+    if (node.signal) {
+      run = resolveSignal(run, node.signal.expect).state;
+    } else if (node.choices?.length) {
       const choice = visibleChoices(run).find((view) => !view.locked);
       if (!choice) throw new Error(`dead end in ${id} at ${node.id}`);
       run = chooseOption(run, choice.choice.id);

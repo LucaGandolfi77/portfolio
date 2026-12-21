@@ -219,4 +219,57 @@ test.describe('CARTA E SALE', () => {
     await page.keyboard.up('d');
     expect(errors).toEqual([]);
   });
+
+  test('enters the lamp room for the storm chapter and answers the language of flashes', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(APP);
+    await page.evaluate(() => {
+      localStorage.setItem('carta.mode.v1', '3d');
+      const flags = ['lampadaAccesa', 'chapterComplete:paese'];
+      const completed = ['c3_ada', 'c3_lia', 'c3_nino'];
+      localStorage.setItem(
+        'carta.save.v1',
+        JSON.stringify({
+          version: 1,
+          chapter: 3,
+          facts: ['diarioFaro', 'lucePerVittoria', 'lettera3'],
+          flags,
+          completed,
+          rewinds: 0,
+          dialogue: { dialogueId: 'c3_lanterna', nodeId: 't_lamp', baseFlags: flags, baseCompleted: completed, rewound: false },
+          lastDialogue: null,
+          finalChoice: null
+        })
+      );
+    });
+    await page.goto(APP);
+    await expect(page.locator('[data-action="continue"]')).toBeVisible({ timeout: 30_000 });
+    await page.locator('[data-action="continue"]').dispatchEvent('click');
+    await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-carta-kit', 'loaded', { timeout: 60_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-carta-scene', 'lampRoom');
+    await expect(page.locator('#scene')).toBeVisible();
+    await expect(page.locator('.chapter-badge')).toContainText(/La notte del temporale/i);
+    await expect(page.locator('.flash-game')).toBeVisible();
+    await expect(page.locator('.flash-button')).toHaveCount(3);
+    await expect(page.locator('.flash-hint')).toContainText(/Due lampi/i);
+
+    /* Wrong signal (one long flash) stays in the lamp room with a gentle hint. */
+    await page.locator('.flash-button[data-flash="one"]').dispatchEvent('click');
+    await expect(page.locator('.flash-feedback')).toContainText(/muto/i);
+    await expect(page.locator('.flash-game')).toBeVisible();
+
+    /* Right signal via keyboard: two flashes from the lighthouse. */
+    await page.keyboard.press('2');
+    await expect(page.locator('.flash-game')).toHaveCount(0);
+    await expect(page.locator('.dialogue-text')).toContainText(/Due lampi dal faro/i);
+    await page.locator('[data-action="advance"]').dispatchEvent('click');
+    await expect(page.locator('.chapter-overlay')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-carta-scene', 'exterior');
+    const facts = await page.evaluate(() => JSON.parse(localStorage.getItem('carta.save.v1') || '{}').facts);
+    expect(facts).toContain('segnaleSonoQui');
+    expect(facts).toContain('diarioFaro');
+    expect(errors).toEqual([]);
+  });
 });

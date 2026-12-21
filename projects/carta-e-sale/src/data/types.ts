@@ -8,6 +8,10 @@ export interface Localized {
 export type ChapterId = "bassaMarea" | "paese" | "temporale" | "tavola" | "ultimaGuardia";
 export type CharacterId = "vittoria" | "ada" | "rina" | "elia" | "nino" | "lia" | "narrator";
 export type EndingId = "archive" | "release" | "community";
+/** Scena in cui si svolge un dialogo: isola all'aperto o sala della luce. */
+export type StoryScene = "exterior" | "lampRoom";
+/** Lingua dei lampi: uno lungo, due lampi, tre lampi. */
+export type SignalCode = "one" | "two" | "three";
 
 export interface Character {
   id: CharacterId;
@@ -40,6 +44,13 @@ export interface StoryChoice {
   tone?: "gentle" | "bold" | "memory" | "final";
 }
 
+export interface SignalChallenge {
+  /** Sequenza giusta: one = lampo lungo, two/three = lampi brevi. */
+  expect: SignalCode;
+  hint: Localized;
+  successEffects?: Effects;
+}
+
 export interface StoryNode {
   id: string;
   speaker: CharacterId;
@@ -48,6 +59,8 @@ export interface StoryNode {
   next?: string;
   choices?: StoryChoice[];
   rewindHint?: Localized;
+  /** Nodo della lingua dei lampi: si prosegue solo col segnale giusto. */
+  signal?: SignalChallenge;
 }
 
 export interface Dialogue {
@@ -58,6 +71,8 @@ export interface Dialogue {
   nodes: StoryNode[];
   onEnd?: Effects;
   retryable?: boolean;
+  /** Ambiente in cui si apre il dialogo (default: exterior). */
+  scene?: StoryScene;
 }
 
 export interface Hotspot {
@@ -110,12 +125,27 @@ export interface JournalEntry {
   requires?: Requirements;
 }
 
+export interface BonusEpilogue {
+  requires: Requirements;
+  lines: Localized[];
+}
+
+export interface PeopleEpilogue {
+  character: CharacterId;
+  requires: Requirements;
+  text: Localized;
+}
+
 export interface Ending {
   id: EndingId;
   title: Localized;
   kicker: Localized;
   body: Localized;
   epilogue: Localized[];
+  /** Righe extra se il giocatore ha aperto tutti e nove i barattoli. */
+  bonusEpilogue?: BonusEpilogue[];
+  /** Che fine hanno fatto le persone dell'isola, in base a chi hai ascoltato. */
+  peopleEpilogue?: PeopleEpilogue[];
 }
 
 export interface DialogueRuntime {

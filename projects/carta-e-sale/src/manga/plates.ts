@@ -51,6 +51,7 @@ export const CHAPTER_PLATES: Record<ChapterId, PlateDef> = {
     file: "manga/plate-paese.webp",
     anchors: {
       rina: { x: 16, y: 56 },
+      barattoli: { x: 10, y: 72 },
       nino: { x: 68, y: 56 },
       elia: { x: 50, y: 73 },
       lia: { x: 40, y: 66 }
@@ -67,7 +68,8 @@ export const CHAPTER_PLATES: Record<ChapterId, PlateDef> = {
       ada: { x: 30, y: 65 },
       lia: { x: 45, y: 68 },
       nino: { x: 66, y: 68 },
-      lanterna: { x: 46, y: 20 }
+      lanterna: { x: 46, y: 20 },
+      giornale: { x: 18, y: 82 }
     },
     sfx: [
       { text: "SSSSS…", x: 18, y: 24, rotate: -12 },
@@ -81,7 +83,8 @@ export const CHAPTER_PLATES: Record<ChapterId, PlateDef> = {
       tavola: { x: 56, y: 60 },
       ada: { x: 32, y: 68 },
       lia: { x: 44, y: 65 },
-      elia: { x: 72, y: 68 }
+      elia: { x: 72, y: 68 },
+      mensola: { x: 14, y: 72 }
     },
     sfx: [
       { text: "FLAASH", x: 59, y: 36, rotate: -8 },

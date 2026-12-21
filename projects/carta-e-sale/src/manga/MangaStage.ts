@@ -1,6 +1,7 @@
-import type { Chapter, CharacterId, Hotspot, Lang } from "../data/types";
+import type { Chapter, CharacterId, Hotspot, Lang, SignalCode, StoryScene } from "../data/types";
+import { t } from "../data/strings";
 import type { GameStage, StageCallbacks } from "../game/stage";
-import { plateAnchor, plateForChapter } from "./plates";
+import { INSERT_PLATES, plateAnchor, plateForChapter } from "./plates";
 import { mangaAsset } from "./sprites";
 
 function esc(value: string): string {
@@ -57,9 +58,11 @@ export class MangaStage implements GameStage {
   private hotspots: Hotspot[] = [];
   private inputEnabled = true;
   private photoMode = false;
+  private scene: StoryScene = "exterior";
   private plateImg: HTMLImageElement | null = null;
   private hotspotsEl: HTMLElement | null = null;
   private rewindTimer = 0;
+  private flashTimers: number[] = [];
 
   constructor(container: HTMLElement, callbacks: StageCallbacks = {}) {
     this.container = container;
@@ -80,24 +83,37 @@ export class MangaStage implements GameStage {
   loadChapter(chapter: Chapter, hotspots: Hotspot[]): void {
     this.chapter = chapter;
     this.hotspots = hotspots;
-    this.container.classList.remove("is-rewinding", "is-dialogue", "is-fallback", "is-loaded");
+    this.scene = "exterior";
+    this.clearFlash();
+    this.container.classList.remove("is-rewinding", "is-dialogue", "is-fallback", "is-loaded", "is-lamp-room");
     this.render();
+  }
+
+  private captionText(): string {
+    if (!this.chapter) return "";
+    const lang = pageLang();
+    return this.scene === "lampRoom" ? t(lang, "lampRoomCaption") : this.chapter.location[lang];
   }
 
   private render(): void {
     if (!this.chapter) return;
     const chapter = this.chapter;
-    const lang = pageLang();
-    const plate = plateForChapter(chapter.id);
-    const src = mangaAsset(plate.file);
+    const lampRoom = this.scene === "lampRoom";
+    const plate = lampRoom ? null : plateForChapter(chapter.id);
+    const file = lampRoom ? INSERT_PLATES.lens : plate!.file;
+    const src = mangaAsset(file);
     this.container.dataset.chapter = chapter.id;
     this.container.dataset.weather = chapter.weather;
-    const sfx = (plate.sfx ?? [])
-      .map(
-        (item) =>
-          `<span class="manga-sfx" style="left:${item.x}%;top:${item.y}%;transform:translate(-50%,-50%) rotate(${item.rotate}deg)">${esc(item.text)}</span>`
-      )
-      .join("");
+    this.container.dataset.scene = this.scene;
+    this.container.classList.toggle("is-lamp-room", lampRoom);
+    const sfx = lampRoom
+      ? ""
+      : (plate!.sfx ?? [])
+          .map(
+            (item) =>
+              `<span class="manga-sfx" style="left:${item.x}%;top:${item.y}%;transform:translate(-50%,-50%) rotate(${item.rotate}deg)">${esc(item.text)}</span>`
+          )
+          .join("");
     this.container.innerHTML = `<div class="manga-plate">
         <img class="manga-plate-img" src="${esc(src)}" alt="" decoding="async" draggable="false">
         <div class="manga-plate-fallback" aria-hidden="true">${FALLBACK_SVG}</div>
@@ -105,8 +121,8 @@ export class MangaStage implements GameStage {
       <div class="manga-screen" aria-hidden="true"></div>
       <div class="manga-sfx-layer" aria-hidden="true">${sfx}</div>
       <div class="manga-caption" aria-hidden="true">
-        <span class="manga-caption-no">${String(chapter.number).padStart(2, "0")}</span>
-        <b>${esc(chapter.location[lang])}</b>
+        <span class="manga-caption-no">${lampRoom ? "✦" : String(chapter.number).padStart(2, "0")}</span>
+        <b>${esc(this.captionText())}</b>
       </div>
       <div class="manga-hotspots" data-manga-hotspots></div>`;
     this.plateImg = this.container.querySelector<HTMLImageElement>(".manga-plate-img");
@@ -126,6 +142,10 @@ export class MangaStage implements GameStage {
 
   private renderHotspots(): void {
     if (!this.hotspotsEl || !this.chapter) return;
+    if (this.scene === "lampRoom") {
+      this.hotspotsEl.innerHTML = "";
+      return;
+    }
     const chapter = this.chapter;
     const lang = pageLang();
     const anchored: string[] = [];
@@ -172,9 +192,60 @@ export class MangaStage implements GameStage {
   refreshLanguage(): void {
     if (!this.chapter) return;
     const caption = this.container.querySelector<HTMLElement>(".manga-caption b");
-    if (caption) caption.textContent = this.chapter.location[pageLang()];
+    if (caption) caption.textContent = this.captionText();
     this.renderHotspots();
     this.applyState();
+  }
+
+  /** Sala della luce: la tavola diventa la lente di Fresnel, senza cartigli. */
+  setScene(scene: StoryScene): void {
+    const next = scene === "lampRoom" ? "lampRoom" : "exterior";
+    if (next === this.scene) return;
+    this.scene = next;
+    if (!this.chapter) return;
+    this.container.classList.remove("is-rewinding");
+    this.render();
+    this.applyState();
+  }
+
+  private clearFlash(): void {
+    for (const timer of this.flashTimers) window.clearTimeout(timer);
+    this.flashTimers = [];
+    this.container.classList.remove("is-firing");
+    this.container.querySelector(".manga-flash-layer")?.remove();
+  }
+
+  /**
+   * Lingua dei lampi: 1 lampo lungo, 2 o 3 lampi brevi. Con reduced motion
+   * i lampi restano accesi senza lampeggiare (niente strobo).
+   */
+  playFlashSignal(code: SignalCode, correct = true): void {
+    this.clearFlash();
+    const count = code === "one" ? 1 : code === "two" ? 2 : 3;
+    const long = code === "one";
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const layer = document.createElement("div");
+    layer.className = `manga-flash-layer${long ? " is-long" : ""}${reduced ? " is-static" : ""}${
+      correct ? "" : " is-wrong"
+    }`;
+    layer.dataset.flash = code;
+    layer.setAttribute("aria-hidden", "true");
+    let lamps = "";
+    for (let index = 0; index < count; index += 1) {
+      lamps += `<span class="manga-flash-lamp" style="--i:${index}"></span>`;
+    }
+    layer.innerHTML = `<div class="manga-flash-bulbs">${lamps}</div><span class="manga-flash-word">${esc(
+      t(pageLang(), "flashSent")
+    )}</span>`;
+    this.container.appendChild(layer);
+    this.container.classList.add("is-firing");
+    const duration = reduced ? 1300 : long ? 1100 : count * 330 + 300;
+    this.flashTimers.push(
+      window.setTimeout(() => {
+        layer.remove();
+        this.container.classList.remove("is-firing");
+      }, duration)
+    );
   }
 
   setInputEnabled(enabled: boolean): void {
@@ -272,6 +343,7 @@ export class MangaStage implements GameStage {
   dispose(): void {
     if (this.rewindTimer) window.clearTimeout(this.rewindTimer);
     this.rewindTimer = 0;
+    this.clearFlash();
     this.container.removeEventListener("click", this.onClick);
     this.container.innerHTML = "";
     this.container.classList.remove(
@@ -280,11 +352,13 @@ export class MangaStage implements GameStage {
       "is-fallback",
       "is-loaded",
       "is-locked",
-      "is-photo"
+      "is-photo",
+      "is-lamp-room"
     );
     delete this.container.dataset.chapter;
     delete this.container.dataset.weather;
     delete this.container.dataset.speaker;
+    delete this.container.dataset.scene;
     this.plateImg = null;
     this.hotspotsEl = null;
     this.chapter = null;

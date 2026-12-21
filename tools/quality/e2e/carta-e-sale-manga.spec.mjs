@@ -54,6 +54,40 @@ async function finishDialogue(page) {
   await expect(page.locator('.manga-dialogue')).toHaveCount(0);
 }
 
+function savedState(overrides = {}) {
+  return {
+    version: 1,
+    chapter: 1,
+    facts: [],
+    flags: [],
+    completed: [],
+    rewinds: 0,
+    dialogue: null,
+    lastDialogue: null,
+    finalChoice: null,
+    ...overrides
+  };
+}
+
+/* Apre l'app, semina un salvataggio (e la modalità) e ricarica. */
+async function openWithSave(page, state, mode = 'manga') {
+  await page.goto(APP);
+  await page.evaluate(
+    ({ state, mode }) => {
+      localStorage.setItem('carta.mode.v1', mode);
+      localStorage.setItem('carta.save.v1', JSON.stringify(state));
+    },
+    { state, mode }
+  );
+  await page.goto(APP);
+}
+
+async function continueSave(page) {
+  await expect(page.locator('[data-action="continue"]')).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-action="continue"]').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 30_000 });
+}
+
 test.describe('CARTA E SALE — manga edition', () => {
   test('reads chapter one in ink with no WebGL, plate hotspots, balloons and the torn plate', async ({ page }) => {
     const errors = [];
@@ -249,6 +283,163 @@ test.describe('CARTA E SALE — manga edition', () => {
     await expect(page.locator('.manga-dialogue .speaker')).toContainText(/Diario di bordo|Vittoria|Tu/i);
     await finishDialogue(page);
     await expect(page.locator('.manga-hotspot')).toHaveCount(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('plays the language of flashes: a wrong signal stays silent, the right one advances', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await enterMangaChapter(page);
+
+    await page.locator('.manga-hotspot[data-manga-hotspot="lia"]').click();
+    for (let step = 0; step < 12 && (await page.locator('.flash-game').count()) === 0; step += 1) {
+      const choice = page.locator('.manga-dialogue [data-action="choice"]:not(.is-locked)').first();
+      if ((await choice.count()) > 0) {
+        await choice.click();
+        continue;
+      }
+      const advance = page.locator('.manga-dialogue [data-action="advance"]').first();
+      if ((await advance.count()) > 0) {
+        await advance.click();
+        continue;
+      }
+      break;
+    }
+    await expect(page.locator('.flash-game')).toBeVisible();
+    await expect(page.locator('.flash-button')).toHaveCount(3);
+    await expect(page.locator('.flash-hint')).toContainText(/Tre lampi/i);
+    await expect(page.locator('.manga-dialogue [data-action="advance"]')).toHaveCount(0);
+
+    /* Wrong code (two flashes): the dialogue stays put and explains the silence. */
+    await page.locator('.flash-button[data-flash="two"]').click();
+    await expect(page.locator('.flash-feedback')).toContainText(/muto|silent/i);
+    await expect(page.locator('.flash-game')).toBeVisible();
+    await expect(page.locator('.manga-flash-layer')).toHaveAttribute('data-flash', 'two');
+    await expect(page.locator('.manga-stage')).toHaveClass(/is-firing/);
+
+    /* Right code from the keyboard (3 flashes = goodnight). */
+    await expect(page.locator('.flash-game')).toBeVisible();
+    await page.keyboard.press('3');
+    await expect(page.locator('.manga-flash-layer')).toHaveAttribute('data-flash', 'three');
+    await expect(page.locator('.flash-game')).toHaveCount(0);
+    await expect(page.locator('.manga-dialogue .dialogue-text')).toContainText(/Tre lampi brevi/i);
+    await finishDialogue(page);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('carta.save.v1') || '{}'));
+    expect(saved.facts).toContain('primoLampo');
+    expect(saved.completed).toContain('c1_lia');
+    expect(errors).toEqual([]);
+  });
+
+  test('opens the lamp-room plate for chapter 3 and answers with two flashes', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const flags = ['lampadaAccesa', 'chapterComplete:paese'];
+    const completed = ['c3_ada', 'c3_lia', 'c3_nino'];
+    await openWithSave(
+      page,
+      savedState({
+        chapter: 3,
+        facts: ['diarioFaro', 'lucePerVittoria', 'lettera3'],
+        flags,
+        completed,
+        dialogue: { dialogueId: 'c3_lanterna', nodeId: 't_lamp', baseFlags: flags, baseCompleted: completed, rewound: false }
+      })
+    );
+    await continueSave(page);
+    await expect(page.locator('.manga-stage')).toBeVisible();
+    await expect(page.locator('.manga-stage')).toHaveAttribute('data-scene', 'lampRoom');
+    await expect(page.locator('.manga-stage')).toHaveClass(/is-lamp-room/);
+    await expect(page.locator('.manga-caption')).toContainText('Sala della luce');
+    await expect(page.locator('.manga-plate-img')).toHaveAttribute('src', /manga\/plate-insert-lente\.webp/);
+    await expect.poll(() => page.locator('.manga-plate-img').evaluate((img) => img.naturalWidth), { timeout: 10_000 }).toBe(1280);
+    await expect(page.locator('.manga-hotspot')).toHaveCount(0);
+    await expect(page.locator('.manga-sfx')).toHaveCount(0);
+    await expect(page.locator('.flash-game')).toBeVisible();
+
+    await page.locator('.flash-button[data-flash="two"]').click();
+    await expect(page.locator('.manga-flash-layer')).toHaveAttribute('data-flash', 'two');
+    await expect(page.locator('.manga-dialogue .dialogue-text')).toContainText(/Due lampi dal faro/i);
+    await finishDialogue(page);
+
+    /* Chapter 3 ends on the lamp-room dialogue: the completion card appears. */
+    const overlay = page.locator('.chapter-overlay');
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toContainText(/Episodio completato/i);
+    const facts = await page.evaluate(() => JSON.parse(localStorage.getItem('carta.save.v1') || '{}').facts);
+    expect(facts).toContain('segnaleSonoQui');
+
+    /* Next chapter leaves the lamp room and restores the exterior plate + hotspots. */
+    await overlay.locator('[data-action="next-chapter"]').click();
+    await expect(page.locator('.chapter-badge')).toContainText(/La tavola di luce/i);
+    await expect(page.locator('.manga-stage')).toHaveAttribute('data-scene', 'exterior');
+    await expect(overlay).toBeVisible();
+    await overlay.locator('[data-action="begin-chapter"]').click();
+    await expect(page.locator('.manga-plate-img')).toHaveAttribute('src', /manga\/plate-tavola\.webp/);
+    await expect(page.locator('.manga-hotspot')).toHaveCount(5);
+    await expect(page.locator('.manga-hotspot[data-manga-hotspot="mensola"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('opens the 2021-2020 jars and shows bonus epilogue and people with a complete journal', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await openWithSave(
+      page,
+      savedState({
+        chapter: 2,
+        facts: ['lettera1', 'lettera2'],
+        flags: ['chapterComplete:bassaMarea', 'rinaFiducia'],
+        completed: ['c1_ada', 'c1_casa']
+      })
+    );
+    await continueSave(page);
+    await expect(page.locator('.manga-plate-img')).toHaveAttribute('src', /manga\/plate-paese\.webp/);
+    await expect(page.locator('.manga-hotspot')).toHaveCount(5);
+    await page.locator('.manga-hotspot[data-manga-hotspot="barattoli"]').click();
+    await expect(page.locator('.manga-dialogue .dialogue-text')).toContainText(/2021 e 2020/i);
+    await finishDialogue(page);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('carta.save.v1') || '{}'));
+    expect(saved.facts).toEqual(expect.arrayContaining(['lettera5', 'lettera6']));
+    await expect(page.locator('.manga-hotspot[data-manga-hotspot="barattoli"]')).toHaveCount(0);
+
+    await page.locator('[data-action="journal"]').click();
+    const modal = page.locator('.modal-layer[role="dialog"]');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('.journal-entry')).toHaveCount(3);
+    await expect(modal).toContainText('Barattolo 2021');
+    await expect(modal).toContainText('Barattolo 2020');
+    await modal.locator('[data-action="close-overlay"]').first().click();
+
+    /* Complete journal + community ending: bonus epilogue, people and jar count. */
+    const allLetters = ['lettera1', 'lettera2', 'lettera3', 'lettera4', 'lettera5', 'lettera6', 'lettera7', 'lettera8', 'lettera9'];
+    await page.evaluate(
+      ({ state }) => {
+        localStorage.setItem('carta.mode.v1', 'manga');
+        localStorage.setItem('carta.save.v1', JSON.stringify(state));
+      },
+      {
+        state: savedState({
+          chapter: 5,
+          facts: [...allLetters, 'tavolaLuce', 'primaConversazione', 'linguaLuce', 'postoElia', 'nottePadre', 'finaleScelto'],
+          flags: ['chapterComplete:ultimaGuardia', 'ascolto', 'liaLuce'],
+          completed: ['c5_finale'],
+          finalChoice: 'community'
+        })
+      }
+    );
+    await page.reload();
+    await expect(page.locator('[data-action="continue"]')).toBeVisible({ timeout: 30_000 });
+    await page.locator('[data-action="continue"]').click();
+    await expect(page.locator('#app')).toHaveAttribute('data-screen', 'ending', { timeout: 30_000 });
+    await expect(page.locator('.ending-card h1')).toContainText(/Riflettere la luce/i);
+    await expect(page.locator('.bonus-epilogue')).toBeVisible();
+    await expect(page.locator('.bonus-epilogue p')).toHaveCount(2);
+    await expect(page.locator('.bonus-epilogue')).toContainText(/nove lettere di Ada/i);
+    await expect(page.locator('.people-card')).toHaveCount(4);
+    for (const name of ['Elia', 'Lia', 'Rina', 'Nino']) {
+      await expect(page.locator('.people-epilogue')).toContainText(name);
+    }
+    await expect(page.locator('.ending-jars')).toContainText(/9 barattoli su 9 aperti/i);
     expect(errors).toEqual([]);
   });
 });

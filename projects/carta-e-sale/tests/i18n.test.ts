@@ -66,6 +66,14 @@ describe("localization contract", () => {
       for (const line of ending.epilogue) {
         expectLocalized(line, `${ending.id}.epilogue`);
       }
+      expect(ending.bonusEpilogue?.length, `${ending.id}.bonusEpilogue`).toBeGreaterThan(0);
+      for (const bonus of ending.bonusEpilogue ?? []) {
+        for (const line of bonus.lines) expectLocalized(line, `${ending.id}.bonusEpilogue`);
+      }
+      expect(ending.peopleEpilogue?.length, `${ending.id}.peopleEpilogue`).toBe(4);
+      for (const person of ending.peopleEpilogue ?? []) {
+        expectLocalized(person.text, `${ending.id}.people.${person.character}`);
+      }
     }
   });
 });

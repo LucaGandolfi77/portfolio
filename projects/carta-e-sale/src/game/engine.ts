@@ -6,8 +6,12 @@ import type {
   Effects,
   Ending,
   JournalEntry,
+  Localized,
+  PeopleEpilogue,
   Requirements,
+  SignalCode,
   StoryNode,
+  StoryScene,
   StoryState
 } from "../data/types";
 
@@ -139,7 +143,7 @@ export function visibleChoices(state: StoryState): ChoiceView[] {
 export function canAdvance(state: StoryState): boolean {
   const node = activeNode(state);
   if (!node) return false;
-  return !node.choices?.length;
+  return !node.choices?.length && !node.signal;
 }
 
 export function canRewind(state: StoryState): boolean {
@@ -151,8 +155,36 @@ export function advanceDialogue(state: StoryState): StoryState {
   const node = activeNode(state);
   if (!dialogue || !node || !state.dialogue) throw new Error("No active dialogue");
   if (node.choices?.length) throw new Error("This node requires a choice");
+  if (node.signal) throw new Error("This node requires a signal answer");
   if (!node.next) return endDialogue(state, dialogue);
   return enterNode(state, dialogue, node.next);
+}
+
+export interface SignalResult {
+  state: StoryState;
+  correct: boolean;
+}
+
+/**
+ * Lingua dei lampi: "one" = un lampo lungo, "two"/"three" = lampi brevi.
+ * Solo la sequenza giusta prosegue; quella sbagliata lascia il nodo aperto
+ * così il giocatore può riprovare (o proiettare il Riflesso).
+ */
+export function resolveSignal(state: StoryState, code: SignalCode): SignalResult {
+  const dialogue = activeDialogue(state);
+  const node = activeNode(state);
+  if (!dialogue || !node || !state.dialogue) throw new Error("No active dialogue");
+  const signal = node.signal;
+  if (!signal) throw new Error("This node has no signal");
+  if (code !== signal.expect) return { state, correct: false };
+  const withEffects = applyEffects(state, signal.successEffects);
+  if (!node.next) return { state: endDialogue(withEffects, dialogue), correct: true };
+  return { state: enterNode(withEffects, dialogue, node.next), correct: true };
+}
+
+/** Scena del dialogo attivo (o exterior se nessun dialogo è aperto). */
+export function activeScene(state: StoryState): StoryScene {
+  return activeDialogue(state)?.scene ?? "exterior";
 }
 
 export function chooseOption(state: StoryState, choiceId: string): StoryState {
@@ -242,6 +274,19 @@ export function endingFor(state: StoryState): Ending | null {
     : state.finalChoice === "release"
       ? ENDING_RELEASE
       : ENDING_COMMUNITY;
+}
+
+/** Righe extra del finale (es. tutti e nove i barattoli aperti). */
+export function endingBonusLines(state: StoryState, ending: Ending): Localized[] {
+  if (!ending.bonusEpilogue) return [];
+  return ending.bonusEpilogue
+    .filter((entry) => requirementsMet(state, entry.requires))
+    .flatMap((entry) => entry.lines);
+}
+
+/** Che fine hanno fatto le persone dell'isola, in base a chi hai ascoltato. */
+export function endingPeople(state: StoryState, ending: Ending): PeopleEpilogue[] {
+  return (ending.peopleEpilogue ?? []).filter((entry) => requirementsMet(state, entry.requires));
 }
 
 const ENDING_ARCHIVE = ENDINGS.archive;

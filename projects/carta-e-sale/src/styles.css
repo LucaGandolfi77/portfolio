@@ -2111,6 +2111,10 @@ html.manga-mode button:focus-visible {
   display: none;
 }
 
+.manga-stage.is-firing .manga-hotspots {
+  opacity: 0;
+}
+
 .manga-overflow {
   position: absolute;
   left: 50%;
@@ -3023,5 +3027,359 @@ html.manga-mode .is-rewinding::after {
 
   .manga-portrait {
     width: 68px;
+  }
+}
+
+/* ==========================================================================
+   LINGUA DEI LAMPI — compositore 1/2/3 lampi, lampi manga, epiloghi extra
+   ========================================================================== */
+
+.flash-game {
+  margin-top: 16px;
+  padding: 13px 14px;
+  border: 1px solid rgba(242, 193, 94, 0.32);
+  background: rgba(7, 22, 27, 0.55);
+}
+
+.flash-hint {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgba(233, 223, 199, 0.78);
+}
+
+.flash-hint span {
+  margin-right: 8px;
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.flash-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 11px;
+}
+
+.flash-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 10px 8px;
+  border: 1px solid var(--gold);
+  background: rgba(242, 193, 94, 0.06);
+  color: var(--silk);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.flash-button:hover,
+.flash-button:focus-visible {
+  background: var(--gold);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.flash-dots {
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.flash-button:hover .flash-dots,
+.flash-button:focus-visible .flash-dots {
+  color: var(--ink);
+}
+
+.flash-button b {
+  font-family: var(--display);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.flash-button kbd {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 9px;
+}
+
+.flash-feedback {
+  min-height: 1.25em;
+  margin-top: 8px;
+  color: var(--rust);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+html.manga-mode .flash-game {
+  border: 2.5px solid #131213;
+  background: #f4f0e4;
+  box-shadow: 3px 3px 0 rgba(19, 18, 19, 0.22);
+}
+
+html.manga-mode .flash-hint {
+  color: #3b3936;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.84rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.manga-mode .flash-hint span {
+  color: #131213;
+  font-style: normal;
+  font-weight: 800;
+}
+
+html.manga-mode .flash-button {
+  border: 2.5px solid #131213;
+  background: #f8f4e8;
+  color: #131213;
+  box-shadow: 2px 2px 0 rgba(19, 18, 19, 0.22);
+}
+
+html.manga-mode .flash-button:hover,
+html.manga-mode .flash-button:focus-visible {
+  background: #131213;
+  color: #f4f0e4;
+  transform: translateY(-1px);
+}
+
+html.manga-mode .flash-dots {
+  color: #131213;
+}
+
+html.manga-mode .flash-button:hover .flash-dots,
+html.manga-mode .flash-button:focus-visible .flash-dots {
+  color: #f4f0e4;
+}
+
+html.manga-mode .flash-feedback {
+  color: #131213;
+  font-family: var(--display);
+  font-style: italic;
+}
+
+/* Lampi a piena pagina nella tavola manga (nessuno strobo con reduced motion). */
+.manga-flash-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 12, 14, 0.34), rgba(12, 12, 14, 0.64));
+}
+
+.manga-flash-bulbs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 4vw, 42px);
+}
+
+.manga-flash-lamp {
+  width: clamp(44px, 7vw, 88px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3.5px solid #131213;
+  background: #f8f1de;
+  box-shadow: 0 0 0 6px rgba(244, 240, 228, 0.18), 0 0 44px 16px rgba(255, 222, 150, 0.85);
+  animation: manga-lamp-flash 0.3s steps(1, end) both;
+  animation-delay: calc(var(--i) * 0.32s);
+}
+
+.manga-flash-layer.is-long .manga-flash-lamp {
+  width: clamp(78px, 11vw, 132px);
+  height: clamp(44px, 6vw, 68px);
+  aspect-ratio: auto;
+  border-radius: 999px;
+  animation: manga-lamp-long 1.04s ease-in-out both;
+}
+
+.manga-flash-word {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(0.85rem, 2vw, 1.1rem);
+  letter-spacing: 0.06em;
+  color: #f4f0e4;
+  text-shadow: 0 1px 0 #131213;
+  opacity: 0.92;
+  animation: fade 0.25s ease both;
+}
+
+.manga-flash-layer.is-wrong {
+  background: radial-gradient(circle at 50% 45%, rgba(12, 12, 14, 0.22), rgba(12, 12, 14, 0.42));
+}
+
+.manga-flash-layer.is-wrong .manga-flash-lamp {
+  box-shadow: 0 0 0 6px rgba(244, 240, 228, 0.1), 0 0 24px 6px rgba(255, 222, 150, 0.4);
+}
+
+.manga-flash-layer.is-static .manga-flash-lamp {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes manga-lamp-flash {
+  0% { opacity: 0; transform: scale(0.82); }
+  8%, 72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+
+@keyframes manga-lamp-long {
+  0% { opacity: 0; transform: scaleX(0.7); }
+  15%, 80% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manga-flash-lamp {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
+/* Finali: barattoli bonus, persone dell'isola, conteggio barattoli. */
+.bonus-epilogue {
+  margin-top: 18px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.ending-jars {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jade);
+}
+
+.people-epilogue {
+  margin-top: 26px;
+}
+
+.people-epilogue h3 {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.people-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.people-card {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  background: rgba(233, 223, 199, 0.04);
+}
+
+.people-card b {
+  display: block;
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.people-card small {
+  display: block;
+  margin-top: 2px;
+  color: var(--jade);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.people-card p {
+  margin-top: 7px;
+  color: rgba(233, 223, 199, 0.72);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+html.manga-mode .bonus-epilogue {
+  border-top: 2px dashed #131213;
+}
+
+html.manga-mode .ending-jars {
+  color: #47453f;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.manga-mode .people-epilogue h3 {
+  color: #131213;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.manga-mode .people-card {
+  border: 2px solid #131213;
+  background: #f8f4e8;
+  box-shadow: 2px 2px 0 rgba(19, 18, 19, 0.18);
+}
+
+html.manga-mode .people-card small {
+  color: #55534f;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.manga-mode .people-card p {
+  color: #34322e;
+}
+
+@media (max-width: 720px) {
+  .flash-buttons {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .flash-button {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 8px 11px;
+  }
+
+  .flash-button kbd {
+    display: none;
+  }
+
+  .people-list {
+    grid-template-columns: 1fr;
   }
 }

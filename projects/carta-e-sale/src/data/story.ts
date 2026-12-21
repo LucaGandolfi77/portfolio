@@ -275,6 +275,26 @@ const c1Lia: Dialogue = {
       text: L(
         "Lia ti mette la torcia in mano. Il freddo della plastica ti ricorda una lingua che credevi di aver dimenticato.",
         "Lia puts the torch in your hand. The cold plastic reminds you of a language you thought you had forgotten."
+      ),
+      next: "l_lamp"
+    },
+    {
+      id: "l_lamp",
+      speaker: "vittoria",
+      text: L("Lia aspetta. La torcia è leggera nel palmo.", "Lia waits. The torch is light in your palm."),
+      signal: {
+        expect: "three",
+        hint: L("Tre lampi: buonanotte.", "Three flashes: goodnight."),
+        successEffects: { facts: ["primoLampo"] }
+      },
+      next: "l_fine"
+    },
+    {
+      id: "l_fine",
+      speaker: "narrator",
+      text: L(
+        "Tre lampi brevi, uno dopo l'altro. Lia batte le mani: «Visto? Adesso parli anche tu.»",
+        "Three short flashes, one after another. Lia claps: “See? Now you speak too.”"
       )
     }
   ]
@@ -722,6 +742,7 @@ const c3Lanterna: Dialogue = {
   chapter: "temporale",
   title: L("Nove anni di luce", "Nine years of light"),
   start: "t1",
+  scene: "lampRoom",
   nodes: [
     {
       id: "t1",
@@ -773,6 +794,29 @@ const c3Lanterna: Dialogue = {
       text: L(
         "Sul diario, con la matita, Ada scrive: «Perché tu potessi sempre trovarmi.»",
         "In the logbook, in pencil, Ada writes: “So that you could always find me.”"
+      ),
+      next: "t_lamp"
+    },
+    {
+      id: "t_lamp",
+      speaker: "narrator",
+      text: L(
+        "Dal molo, la torcia di Lia manda tre lampi esitanti. Rispondile con il faro.",
+        "From the pier, Lia's torch sends three hesitant flashes. Answer her with the lighthouse."
+      ),
+      signal: {
+        expect: "two",
+        hint: L("Due lampi: sono qui.", "Two flashes: I'm here."),
+        successEffects: { facts: ["segnaleSonoQui"] }
+      },
+      next: "t_fine"
+    },
+    {
+      id: "t_fine",
+      speaker: "narrator",
+      text: L(
+        "Due lampi dal faro, lunghi come un respiro. Dal molo la torcia disegna un cerchio: ha capito.",
+        "Two flashes from the lighthouse, long as a breath. From the pier the torch draws a circle: she understood."
       )
     }
   ],
@@ -967,6 +1011,20 @@ const c4Tavola: Dialogue = {
       id: "v4",
       speaker: "vittoria",
       text: L("Ciao, mamma.", "Hello, Mum."),
+      next: "v_lamp"
+    },
+    {
+      id: "v_lamp",
+      speaker: "vittoria",
+      text: L(
+        "La tavola di luce aspetta. Rispondi ad Ada: «Ti voglio bene».",
+        "The light table waits. Answer Ada: “I love you.”"
+      ),
+      signal: {
+        expect: "one",
+        hint: L("Un lampo lungo: ti voglio bene.", "One long flash: I love you."),
+        successEffects: { facts: ["segnaleTiVoglioBene"] }
+      },
       next: "v5"
     },
     {
@@ -1135,6 +1193,7 @@ const c5Finale: Dialogue = {
   chapter: "ultimaGuardia",
   title: L("L'ultima guardia", "The last watch"),
   start: "f1",
+  scene: "lampRoom",
   nodes: [
     {
       id: "f1",
@@ -1143,6 +1202,20 @@ const c5Finale: Dialogue = {
         "La piazza del faro è piena di lanterne. Rina ha portato il caffè, Nino la corda della Fortuna, Lia la torcia. Ada è sulla soglia della sala della luce. La lanterna aspetta.",
         "The lighthouse square is full of lanterns. Rina brought coffee, Nino the rope from the Fortuna, Lia her torch. Ada stands at the threshold of the lamp room. The lantern waits."
       ),
+      next: "f_lamp"
+    },
+    {
+      id: "f_lamp",
+      speaker: "narrator",
+      text: L(
+        "Ada stringe la mano a Vittoria e conta tre colpi. La lanterna aspetta. Rispondi con il faro.",
+        "Ada squeezes Vittoria's hand and taps three times. The lantern waits. Answer with the lighthouse."
+      ),
+      signal: {
+        expect: "three",
+        hint: L("Tre lampi: buonanotte.", "Three flashes: goodnight."),
+        successEffects: { facts: ["segnaleBuonanotte"] }
+      },
       next: "f2"
     },
     {
@@ -1203,6 +1276,109 @@ const c5Finale: Dialogue = {
   onEnd: { facts: ["finaleScelto"], flags: ["chapterComplete:ultimaGuardia"] }
 };
 
+/* ------------------------------------------------- barattoli ritrovati */
+
+const c2Barattoli: Dialogue = {
+  id: "c2_barattoli",
+  chapter: "paese",
+  title: L("I barattoli del 2021 e del 2020", "The 2021 and 2020 jars"),
+  start: "b1",
+  nodes: [
+    {
+      id: "b1",
+      speaker: "vittoria",
+      text: L(
+        "Sullo scaffale dell'emporio restano due barattoli senza nome. Le etichette dicono 2021 e 2020.",
+        "On the shop shelf two nameless jars remain. The labels say 2021 and 2020."
+      ),
+      next: "b2"
+    },
+    {
+      id: "b2",
+      speaker: "narrator",
+      text: L(
+        "Dentro il sale del 2021: «Cara Vittoria, oggi ho riparato la lanterna da sola. Le mani sanno ancora quello che la voce dimentica. Se torni, te la mostro.»",
+        "Inside the 2021 salt: “Dear Vittoria, today I repaired the lantern on my own. Hands still know what voice forgets. If you come back, I'll show you.”"
+      ),
+      effects: { facts: ["lettera5"] },
+      next: "b3"
+    },
+    {
+      id: "b3",
+      speaker: "narrator",
+      text: L(
+        "Dentro il sale del 2020: «Cara Vittoria, l'isola è chiusa e il mare pure. Ho messo un barattolo di sale sulla finestra. Anche il sale aspetta.»",
+        "Inside the 2020 salt: “Dear Vittoria, the island is closed and so is the sea. I put a jar of salt on the windowsill. Salt waits too.”"
+      ),
+      effects: { facts: ["lettera6"] }
+    }
+  ]
+};
+
+const c3Giornale: Dialogue = {
+  id: "c3_giornale",
+  chapter: "temporale",
+  title: L("Il barattolo del 2019", "The 2019 jar"),
+  start: "g1",
+  nodes: [
+    {
+      id: "g1",
+      speaker: "narrator",
+      text: L(
+        "Sotto la lanterna, sul leggio, il giornale di bordo. Tra le pagine strette c'è un barattolo del 2019, con un foglietto piegato in quattro.",
+        "Beneath the lantern, on the lectern, the logbook. Between the tight pages sits a 2019 jar with a note folded in four."
+      ),
+      next: "g2"
+    },
+    {
+      id: "g2",
+      speaker: "narrator",
+      text: L(
+        "«Cara Vittoria, quest'anno ho imparato a scrivere con la sinistra. La calligrafia è peggio, ma le parole arrivano lo stesso. Anche le tue, quando torni.»",
+        "“Dear Vittoria, this year I learned to write with my left hand. The handwriting is worse, but the words arrive all the same. Yours too, when you come back.”"
+      ),
+      effects: { facts: ["lettera7"] }
+    }
+  ]
+};
+
+const c4Barattoli: Dialogue = {
+  id: "c4_barattoli",
+  chapter: "tavola",
+  title: L("I barattoli del 2018 e del 2017", "The 2018 and 2017 jars"),
+  start: "b1",
+  nodes: [
+    {
+      id: "b1",
+      speaker: "narrator",
+      text: L(
+        "Sulla mensola della casa del guardiano restano gli ultimi due barattoli: 2018 e 2017. La polvere sul coperchio è solo sale.",
+        "On the keeper's shelf the last two jars remain: 2018 and 2017. The dust on the lid is only salt."
+      ),
+      next: "b2"
+    },
+    {
+      id: "b2",
+      speaker: "narrator",
+      text: L(
+        "Dentro il sale del 2018: «Cara Vittoria, il faro ha una crepa nel vetro. L'ho aggiustata con la cera e un po' di ostinazione. Funziona, come tutte le cose aggiustate.»",
+        "Inside the 2018 salt: “Dear Vittoria, the lighthouse has a crack in its glass. I mended it with wax and a little stubbornness. It works, like all mended things.”"
+      ),
+      effects: { facts: ["lettera8"] },
+      next: "b3"
+    },
+    {
+      id: "b3",
+      speaker: "narrator",
+      text: L(
+        "Dentro il sale del 2017: «Cara Vittoria, oggi ho comprato un barattolo di sale e ho deciso di scriverti. Non so se lo leggerai. Io intanto accendo la luce.»",
+        "Inside the 2017 salt: “Dear Vittoria, today I bought a jar of salt and decided to write to you. I don't know if you will read it. Meanwhile, I light the lamp.”"
+      ),
+      effects: { facts: ["lettera9"] }
+    }
+  ]
+};
+
 /* ------------------------------------------------------------ capitoli */
 
 const bassaMarea: Chapter = {
@@ -1252,11 +1428,12 @@ const paese: Chapter = {
   ],
   hotspots: [
     { id: "rina", chapter: "paese", label: L("Rina", "Rina"), hint: L("Entra nell'emporio", "Step into the shop"), position: [-5.6, 0, 3.0], radius: 2.3, dialogueId: "c2_rina", kind: "talk" },
+    { id: "barattoli", chapter: "paese", label: L("Scaffale dei barattoli", "Jar shelf"), hint: L("Apri il 2021 e il 2020", "Open the 2021 and 2020 jars"), position: [-7.8, 0, 4.8], radius: 1.9, dialogueId: "c2_barattoli", kind: "look" },
     { id: "nino", chapter: "paese", label: L("Nino", "Nino"), hint: L("Parla col vecchio pescatore", "Talk to the old fisherman"), position: [6.6, 0, 2.2], radius: 2.2, dialogueId: "c2_nino", kind: "talk" },
     { id: "elia", chapter: "paese", label: L("Elia", "Elia"), hint: L("Parla col traghettatore", "Talk to the ferryman"), position: [4.7, 0, 8.0], radius: 2.2, dialogueId: "c2_elia", kind: "talk" },
     { id: "lia", chapter: "paese", label: L("Lia", "Lia"), hint: L("Segui la luce", "Follow the light"), position: [2.6, 0, 4.4], radius: 2.1, dialogueId: "c2_lia", kind: "talk" }
   ],
-  dialogues: [c2Rina, c2Nino, c2Elia, c2Lia]
+  dialogues: [c2Rina, c2Nino, c2Elia, c2Lia, c2Barattoli]
 };
 
 const temporale: Chapter = {
@@ -1280,9 +1457,10 @@ const temporale: Chapter = {
     { id: "ada", chapter: "temporale", label: L("Ada", "Ada"), hint: L("Calma il respiro di Ada", "Calm Ada's breath"), position: [-2.2, 0, 1.9], radius: 2.2, dialogueId: "c3_ada", kind: "talk" },
     { id: "lia", chapter: "temporale", label: L("Lia", "Lia"), hint: L("Rassicura Lia", "Reassure Lia"), position: [2.6, 0, 4.4], radius: 2.1, dialogueId: "c3_lia", kind: "talk" },
     { id: "nino", chapter: "temporale", label: L("Nino", "Nino"), hint: L("Ascolta il vecchio pescatore", "Listen to the old fisherman"), position: [6.6, 0, 2.2], radius: 2.2, dialogueId: "c3_nino", kind: "talk" },
-    { id: "lanterna", chapter: "temporale", label: L("Lanterna del faro", "Lighthouse lantern"), hint: L("Sali nella sala della luce", "Climb to the lamp room"), position: [1.1, 0, -2.3], radius: 2.2, dialogueId: "c3_lanterna", kind: "talk" }
+    { id: "lanterna", chapter: "temporale", label: L("Lanterna del faro", "Lighthouse lantern"), hint: L("Sali nella sala della luce", "Climb to the lamp room"), position: [1.1, 0, -2.3], radius: 2.2, dialogueId: "c3_lanterna", kind: "talk" },
+    { id: "giornale", chapter: "temporale", label: L("Giornale di bordo", "Logbook"), hint: L("Sfoglia il giornale di bordo", "Leaf through the logbook"), position: [0.0, 0, 0.4], radius: 1.7, dialogueId: "c3_giornale", kind: "look" }
   ],
-  dialogues: [c3Ada, c3Lia, c3Nino, c3Lanterna]
+  dialogues: [c3Ada, c3Lia, c3Nino, c3Lanterna, c3Giornale]
 };
 
 const tavola: Chapter = {
@@ -1307,9 +1485,10 @@ const tavola: Chapter = {
     { id: "tavola", chapter: "tavola", label: L("Tavola di luce", "Light table"), hint: L("Costruisci la tavola di luce", "Build the light table"), position: [4.5, 0, 1.2], radius: 2.3, dialogueId: "c4_tavola", kind: "look" },
     { id: "ada", chapter: "tavola", label: L("Ada", "Ada"), hint: L("Parla con tua madre", "Talk to your mother"), position: [1.2, 0, -2.1], radius: 2.1, dialogueId: "c4_ada", kind: "talk" },
     { id: "lia", chapter: "tavola", label: L("Lia", "Lia"), hint: L("Parla con Lia", "Talk to Lia"), position: [2.6, 0, 4.4], radius: 2.1, dialogueId: "c4_lia", kind: "talk" },
-    { id: "elia", chapter: "tavola", label: L("Elia", "Elia"), hint: L("La lettera di Elia", "Elia's letter"), position: [4.7, 0, 8.0], radius: 2.2, dialogueId: "c4_elia", kind: "talk" }
+    { id: "elia", chapter: "tavola", label: L("Elia", "Elia"), hint: L("La lettera di Elia", "Elia's letter"), position: [4.7, 0, 8.0], radius: 2.2, dialogueId: "c4_elia", kind: "talk" },
+    { id: "mensola", chapter: "tavola", label: L("Mensola di casa", "Shelf at home"), hint: L("Cerca il 2018 e il 2017", "Look for the 2018 and 2017 jars"), position: [-2.8, 0, 1.6], radius: 1.9, dialogueId: "c4_barattoli", kind: "look" }
   ],
-  dialogues: [c4Tavola, c4Ada, c4Lia, c4Elia]
+  dialogues: [c4Tavola, c4Ada, c4Lia, c4Elia, c4Barattoli]
 };
 
 const ultimaGuardia: Chapter = {
@@ -1343,6 +1522,10 @@ export const CHAPTERS: Chapter[] = [bassaMarea, paese, temporale, tavola, ultima
 
 /* ------------------------------------------------------------ finali */
 
+const EVERY_JAR = {
+  facts: ["lettera1", "lettera2", "lettera3", "lettera4", "lettera5", "lettera6", "lettera7", "lettera8", "lettera9"]
+};
+
 export const ENDINGS: Record<string, Ending> = {
   archive: {
     id: "archive",
@@ -1356,6 +1539,37 @@ export const ENDINGS: Record<string, Ending> = {
       L("La clinica smette di chiamare. In primavera, un'infermiera sale al faro con un paziente che ha perso le parole: resta un'ora, poi chiede di tornare.", "The clinic stops calling. In spring, a nurse climbs to the lighthouse with a patient who has lost his words: he stays an hour, then asks to come back."),
       L("Lia si siede in prima fila. Sa già tutto, ma aspetta lo stesso: dice che il silenzio di Ada è la cosa più gentile che conosca.", "Lia sits in the front row. She already knows everything, but she waits anyway: she says Ada's silence is the gentlest thing she knows."),
       L("Ada non ricorda tuo nome ogni mattina. Ma quando entri nella sala della luce e accendi la lampada, la sua mano trova la tua e batte tre volte.", "Ada doesn't remember your name every morning. But when you enter the lamp room and light the lamp, her hand finds yours and taps three times.")
+    ],
+    bonusEpilogue: [
+      {
+        requires: EVERY_JAR,
+        lines: [
+          L("Con tutti e nove i barattoli aperti, Ada e Vittoria riscrivono insieme la prima pagina del giornale di bordo: una riga per ogni anno ritrovato.", "With all nine jars opened, Ada and Vittoria rewrite the first page of the logbook together: one line for every year found again."),
+          L("Sulla mensola restano nove barattoli vuoti. Brillano come lanterne, e questa volta non aspettano nessuno.", "On the shelf nine empty jars remain. They shine like lanterns, and this time they wait for no one.")
+        ]
+      }
+    ],
+    peopleEpilogue: [
+      {
+        character: "elia",
+        requires: { facts: ["postoElia"] },
+        text: L("Elia finisce la stagione sul traghetto e parte a novembre. A primavera torna con una cassa di vetri per la scuola di luce: dice che glieli ha ordinati il faro.", "Elia finishes the season on the ferry and leaves in November. In spring he returns with a crate of glass for the school of light: he says the lighthouse ordered them.")
+      },
+      {
+        character: "lia",
+        requires: { facts: ["linguaLuce"] },
+        text: L("Lia siede in prima fila alla scuola di luce e corregge i più piccoli quando sbagliano ritmo. Conosce già tutte le risposte, ma alza la mano lo stesso.", "Lia sits in the front row of the school of light and corrects the little ones when they miss the rhythm. She already knows every answer, but she raises her hand anyway.")
+      },
+      {
+        character: "rina",
+        requires: { facts: ["lettera2"] },
+        text: L("Rina porta il caffè alla scuola ogni mattina e tiene un barattolo nuovo sulla mensola: etichetta 2026, per il primo bambino che dirà buongiorno con tre colpi.", "Rina brings coffee to the school every morning and keeps a new jar on the shelf: label 2026, for the first child who says good morning with three taps.")
+      },
+      {
+        character: "nino",
+        requires: { facts: ["nottePadre"] },
+        text: L("Nino racconta la notte della Fortuna ai bambini, seduto sulla panchina del faro. Ogni volta, alla fine, accende la sua lanterna e aspetta che qualcuno risponda.", "Nino tells the children about the night of the Fortuna, sitting on the lighthouse bench. Every time, at the end, he lights his lantern and waits for someone to answer.")
+      }
     ]
   },
   release: {
@@ -1370,6 +1584,37 @@ export const ENDINGS: Record<string, Ending> = {
       L("La prima notte senza il faro, l'isola sembra più grande. Rina tiene accesa una lanterna alla finestra dell'emporio: dice che una luce basta e avanza.", "On the first night without the lighthouse, the island feels bigger. Rina keeps a lantern lit in the shop window: she says one light is enough."),
       L("Elia porta il gozzo al continente ogni due settimane. Porta lettere, pane e qualche volta Vittoria. Non è un lavoro: è un filo.", "Elia takes the gozzo to the mainland every two weeks. He brings letters, bread and sometimes Vittoria. It is not a job: it is a thread."),
       L("In clinica, Ada non ha imparato un'altra lingua. Ma quando Vittoria arriva e si siede dalla parte sbagliata del letto, le mani di sua madre le dicono comunque: sei qui.", "At the clinic, Ada has not learned another language. But when Vittoria arrives and sits on the wrong side of the bed, her mother's hands tell her anyway: you are here.")
+    ],
+    bonusEpilogue: [
+      {
+        requires: EVERY_JAR,
+        lines: [
+          L("Prima di partire, Vittoria svuota gli ultimi barattoli nella valigia. Ada le prende il polso e batte tre volte: non è un addio, è una luce accesa.", "Before leaving, Vittoria empties the last jars into her suitcase. Ada takes her wrist and taps three times: it is not a goodbye, it is a light left on."),
+          L("Sul traghetto, nove etichette volano via nel vento. Nessuna finisce in mare: Vittoria le tiene in tasca, una per ogni anno.", "On the ferry, nine labels fly away in the wind. None falls into the sea: Vittoria keeps them in her pocket, one for every year.")
+        ]
+      }
+    ],
+    peopleEpilogue: [
+      {
+        character: "elia",
+        requires: { facts: ["postoElia"] },
+        text: L("Elia porta il gozzo al continente ogni due settimane. Porta pane, lettere e piccoli barattoli di sale che Ada gli affida per la clinica.", "Elia takes the gozzo to the mainland every two weeks. He brings bread, letters and little jars of salt that Ada entrusts to him for the clinic.")
+      },
+      {
+        character: "lia",
+        requires: { facts: ["linguaLuce"] },
+        text: L("Lia sale al faro ogni sera anche se la luce è spenta. Manda tre lampi al mare, e dal finestrino della corriera arriva sempre una risposta.", "Lia climbs to the lighthouse every evening even though the light is off. She sends three flashes to the sea, and from the coach window an answer always comes.")
+      },
+      {
+        character: "rina",
+        requires: { facts: ["lettera2"] },
+        text: L("Rina tiene aperto l'emporio anche d'inverno. Sulla mensola, al posto dei nove barattoli, c'è una lanterna accesa e un cartello: «Qui si aspetta chi torna».", "Rina keeps the shop open through winter too. On the shelf, in place of the nine jars, there is a lit lantern and a sign: “Here we wait for those who return.”")
+      },
+      {
+        character: "nino",
+        requires: { facts: ["nottePadre"] },
+        text: L("Nino ha smesso di contare i lampi del faro. Ora conta quelli di Lia, e dice che sono più precisi.", "Nino has stopped counting the lighthouse flashes. Now he counts Lia's, and he says they are more precise.")
+      }
     ]
   },
   community: {
@@ -1384,6 +1629,37 @@ export const ENDINGS: Record<string, Ending> = {
       L("La prima allieva della scuola di luce è una ragazza di Livorno che non aveva mai visto un faro. La seconda è un robot di assistenza che impara a dire tre lampi invece di parlare al posto di qualcuno.", "The first student of the school of light is a girl from Livorno who had never seen a lighthouse. The second is a care robot learning to say three flashes instead of talking in someone's place."),
       L("Elia parte a novembre. Sulla banchina, Rina gli porge un barattolo di sale: etichetta 2026. Lui la mette in bagagliaio, e per la prima volta sorride del sale.", "Elia leaves in November. On the quay, Rina hands him a jar of salt: label 2026. He puts it in the baggage hold, and for the first time he smiles at salt."),
       L("Ada continua a non trovare le parole. Ma ora, quando le mancano, non abbassa gli occhi: guarda la costa e aspetta che qualcuno risponda.", "Ada still cannot find the words. But now, when words fail her, she does not lower her eyes: she looks at the coast and waits for someone to answer.")
+    ],
+    bonusEpilogue: [
+      {
+        requires: EVERY_JAR,
+        lines: [
+          L("Le nove lettere di Ada diventano il primo libro della scuola di luce: ogni barattolo una pagina, ogni anno un esercizio di tre lampi.", "Ada's nine letters become the first book of the school of light: each jar a page, each year an exercise in three flashes."),
+          L("Da venti porti rispondono tutti insieme. Vittoria guarda Ada: per la prima volta il silenzio non ha bisogno di essere tradotto.", "From twenty ports they all answer together. Vittoria looks at Ada: for the first time silence needs no translating.")
+        ]
+      }
+    ],
+    peopleEpilogue: [
+      {
+        character: "elia",
+        requires: { facts: ["postoElia"] },
+        text: L("Elia porta le prime lanterne della rete da un porto all'altro. A novembre parte come aveva promesso, ma il traghetto ormai è un filo e lui non lo lascia mai del tutto.", "Elia carries the network's first lanterns from port to port. In November he leaves as promised, but the ferry is now a thread and he never quite lets go of it.")
+      },
+      {
+        character: "lia",
+        requires: { facts: ["linguaLuce"] },
+        text: L("Lia diventa la più giovane guardiana della rete: conosce a memoria venti porti e i loro lampi. La sera studia da guardiana, e la domenica insegna ai bambini.", "Lia becomes the network's youngest keeper: she knows twenty ports and their flashes by heart. On weeknights she studies to be a keeper, and on Sundays she teaches the children.")
+      },
+      {
+        character: "rina",
+        requires: { facts: ["lettera2"] },
+        text: L("Rina apre un secondo emporio al porto e vende barattoli di sale vuoti con un foglietto dentro: «Scrivi a qualcuno. Poi accendi.»", "Rina opens a second shop at the harbour and sells empty salt jars with a slip of paper inside: “Write to someone. Then light up.”")
+      },
+      {
+        character: "nino",
+        requires: { facts: ["nottePadre"] },
+        text: L("Nino siede sulla panchina del faro con la corda della Fortuna in mano. Quando i lampi attraversano la baia, alza la mano come si saluta una barca che torna.", "Nino sits on the lighthouse bench with the Fortuna's rope in his hand. When the flashes cross the bay, he raises a hand the way one greets a boat coming home.")
+      }
     ]
   }
 };
@@ -1432,6 +1708,42 @@ export const JOURNAL: JournalEntry[] = [
     title: L("La tavola di luce", "The light table"),
     body: L("Prismi, lenti e un sensore sotto il palmo. La prima frase che Ada scrive nell'aria è «Ciao, Vitto».", "Prisms, lenses and a sensor under the palm. The first sentence Ada writes in the air is “Hello, Vitto.”"),
     requires: { facts: ["tavolaLuce"] }
+  },
+  {
+    id: "j-2021",
+    title: L("Barattolo 2021", "Jar 2021"),
+    body: L("Dentro il sale: «Cara Vittoria, oggi ho riparato la lanterna da sola. Le mani sanno ancora quello che la voce dimentica. Se torni, te la mostro.»", "Inside the salt: “Dear Vittoria, today I repaired the lantern on my own. Hands still know what voice forgets. If you come back, I'll show you.”"),
+    requires: { facts: ["lettera5"] }
+  },
+  {
+    id: "j-2020",
+    title: L("Barattolo 2020", "Jar 2020"),
+    body: L("Dentro il sale: «Cara Vittoria, l'isola è chiusa e il mare pure. Ho messo un barattolo di sale sulla finestra. Anche il sale aspetta.»", "Inside the salt: “Dear Vittoria, the island is closed and so is the sea. I put a jar of salt on the windowsill. Salt waits too.”"),
+    requires: { facts: ["lettera6"] }
+  },
+  {
+    id: "j-2019",
+    title: L("Barattolo 2019", "Jar 2019"),
+    body: L("Dentro il sale: «Cara Vittoria, quest'anno ho imparato a scrivere con la sinistra. La calligrafia è peggio, ma le parole arrivano lo stesso. Anche le tue, quando torni.»", "Inside the salt: “Dear Vittoria, this year I learned to write with my left hand. The handwriting is worse, but the words arrive all the same. Yours too, when you come back.”"),
+    requires: { facts: ["lettera7"] }
+  },
+  {
+    id: "j-2018",
+    title: L("Barattolo 2018", "Jar 2018"),
+    body: L("Dentro il sale: «Cara Vittoria, il faro ha una crepa nel vetro. L'ho aggiustata con la cera e un po' di ostinazione. Funziona, come tutte le cose aggiustate.»", "Inside the salt: “Dear Vittoria, the lighthouse has a crack in its glass. I mended it with wax and a little stubbornness. It works, like all mended things.”"),
+    requires: { facts: ["lettera8"] }
+  },
+  {
+    id: "j-2017",
+    title: L("Barattolo 2017", "Jar 2017"),
+    body: L("Dentro il sale: «Cara Vittoria, oggi ho comprato un barattolo di sale e ho deciso di scriverti. Non so se lo leggerai. Io intanto accendo la luce.»", "Inside the salt: “Dear Vittoria, today I bought a jar of salt and decided to write to you. I don't know if you will read it. Meanwhile, I light the lamp.”"),
+    requires: { facts: ["lettera9"] }
+  },
+  {
+    id: "j-tutti",
+    title: L("Nove barattoli, nove anni", "Nine jars, nine years"),
+    body: L("Hai aperto tutti i barattoli di sale. Le lettere di Ada coprono nove anni, una per ogni anno in cui hai creduto che non ci fosse nulla da dire. Il sale le ha tenute al sicuro.", "You have opened every salt jar. Ada's letters span nine years, one for each year you believed there was nothing left to say. The salt kept them safe."),
+    requires: EVERY_JAR
   },
   {
     id: "j-final",

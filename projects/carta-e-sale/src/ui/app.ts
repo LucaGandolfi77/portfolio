@@ -1,18 +1,22 @@
 import { CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
-import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
+import type { Ending, Hotspot, Lang, SignalChallenge, SignalCode, StoryState } from "../data/types";
 import {
   activeDialogue,
   activeJournal,
   activeNode,
+  activeScene,
   advanceChapter,
   advanceDialogue,
   availableHotspots,
   canRewind,
   chooseOption,
   currentChapter,
+  endingBonusLines,
   endingFor,
+  endingPeople,
   initialState,
   isChapterComplete,
+  resolveSignal,
   rewindDialogue,
   startDialogue,
   visibleChoices
@@ -192,6 +196,7 @@ export class App {
   private endings = loadEndings();
   private textSize = loadTextSize();
   private photoMode = false;
+  private signalFeedback = "";
   private qualityChoice: QualityChoice = loadGraphics();
   private graphicsApplying = false;
   private contextLost = false;
@@ -661,6 +666,7 @@ export class App {
     if (!this.state || !this.world) return;
     const chapter = currentChapter(this.state);
     this.world.loadChapter(chapter, availableHotspots(this.state, chapter));
+    this.world.setScene(activeScene(this.state));
     this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
     if (this.state.dialogue) {
       const node = activeNode(this.state);
@@ -814,7 +820,8 @@ export class App {
     const character = CHARACTERS[node.speaker] ?? CHARACTERS.narrator;
     const speakerName = node.speaker === "vittoria" ? this.tt("speakerYou") : character.name[this.lang];
     const role = node.speaker === "narrator" ? "" : character.role[this.lang];
-    const choices = visibleChoices(this.state);
+    const signal = node.signal ?? null;
+    const choices = signal ? [] : visibleChoices(this.state);
     const choicesHtml = choices.length
       ? `<div class="dialogue-choices">${choices
           .map(({ choice, locked }) => {
@@ -841,13 +848,32 @@ export class App {
         </div>
         <p class="dialogue-text">${esc(node.text[this.lang])}</p>
         ${node.rewindHint ? `<p class="rewind-hint">${esc(node.rewindHint[this.lang])}</p>` : ""}
-        ${choicesHtml}
+        ${signal ? this.signalHtml(signal) : choicesHtml}
         <div class="dialogue-footer">
           <button class="rewind-button" data-action="rewind" type="button">↺ ${esc(this.tt("rewind"))} <kbd>R</kbd></button>
-          ${choices.length ? "" : `<button class="button button-small" data-action="advance" type="button">${esc(this.tt("continueDialogue"))} <span>→</span></button>`}
+          ${choices.length || signal ? "" : `<button class="button button-small" data-action="advance" type="button">${esc(this.tt("continueDialogue"))} <span>→</span></button>`}
         </div>
         ${this.state.rewinds > 0 ? `<p class="rewind-count">${esc(this.tt("rewindUsed").replace("{n}", String(this.state.rewinds)))}</p>` : ""}
       </div>
+    </div>`;
+  }
+
+  /** Compositore della lingua dei lampi: 1 lungo, 2 o 3 lampi brevi. */
+  private signalHtml(signal: SignalChallenge): string {
+    const buttons: Array<[SignalCode, string, string]> = [
+      ["one", "━", this.tt("flashOne")],
+      ["two", "● ●", this.tt("flashTwo")],
+      ["three", "● ● ●", this.tt("flashThree")]
+    ];
+    return `<div class="flash-game" role="group" aria-label="${esc(this.tt("flashChoose"))}">
+      <p class="flash-hint"><span>${esc(this.tt("flashCode"))}</span> ${esc(signal.hint[this.lang])}</p>
+      <div class="flash-buttons">${buttons
+        .map(
+          ([code, dots, label], index) =>
+            `<button class="flash-button" type="button" data-action="flash" data-flash="${code}"><span class="flash-dots" aria-hidden="true">${dots}</span><b>${esc(label)}</b><kbd>${index + 1}</kbd></button>`
+        )
+        .join("")}</div>
+      <p class="flash-feedback" role="status" aria-live="polite">${esc(this.signalFeedback)}</p>
     </div>`;
   }
 
@@ -994,10 +1020,12 @@ export class App {
     const rows = manga
       ? `<div class="help-row"><kbd>Tap</kbd><span>${esc(this.tt("mangaHelpTap"))}</span></div>
         <div class="help-row"><kbd>R</kbd><span>${esc(this.tt("rewindTutorialBody"))}</span></div>
+        <div class="help-row"><kbd>1–3</kbd><span>${esc(this.tt("helpFlashBody"))}</span></div>
         <div class="help-row"><kbd>J</kbd><span>${esc(this.tt("mangaHelpMode"))}</span></div>`
       : `<div class="help-row"><kbd>WASD</kbd><span>${esc(this.tt("controlsDesktop"))}</span></div>
         <div class="help-row"><kbd>E</kbd><span>${esc(this.tt("interact"))}</span></div>
         <div class="help-row"><kbd>R</kbd><span>${esc(this.tt("rewindTutorialBody"))}</span></div>
+        <div class="help-row"><kbd>1–3</kbd><span>${esc(this.tt("helpFlashBody"))}</span></div>
         <div class="help-row"><kbd>J</kbd><span>${esc(this.tt("journal"))}</span></div>`;
     return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
       <div class="modal help-modal">
@@ -1021,6 +1049,22 @@ export class App {
       this.endings = [...this.endings, ending.id];
       saveEndings(this.endings);
     }
+    const bonusLines = endingBonusLines(this.state, ending);
+    const people = endingPeople(this.state, ending);
+    const jarCount = ["lettera1", "lettera2", "lettera3", "lettera4", "lettera5", "lettera6", "lettera7", "lettera8", "lettera9"].filter(
+      (fact) => this.state!.facts.includes(fact)
+    ).length;
+    const peopleHtml = people.length
+      ? `<div class="people-epilogue">
+          <h3>${esc(this.tt("peopleEpilogueTitle"))}</h3>
+          <div class="people-list">${people
+            .map((entry) => {
+              const who = CHARACTERS[entry.character];
+              return `<article class="people-card"><b>${esc(who.name[this.lang])}</b><small>${esc(who.role[this.lang])}</small><p>${esc(entry.text[this.lang])}</p></article>`;
+            })
+            .join("")}</div>
+        </div>`
+      : "";
     this.setScreen("ending");
     this.ui.innerHTML = `<div class="ending-screen">
       ${titleArt()}${titleBackdrop(this.mode === "manga" ? `ending-${ending.id}` : "ultimaGuardia", this.mode === "manga")}<div class="title-shade"></div>
@@ -1033,7 +1077,17 @@ export class App {
           <h3>${esc(this.tt("epilogue"))}</h3>
           ${ending.epilogue.map((line) => `<p>${esc(line[this.lang])}</p>`).join("")}
         </div>
+        ${
+          bonusLines.length
+            ? `<div class="epilogue bonus-epilogue">
+          <h3>${esc(this.tt("bonusEpilogueTitle"))}</h3>
+          ${bonusLines.map((line) => `<p>${esc(line[this.lang])}</p>`).join("")}
+        </div>`
+            : ""
+        }
+        ${peopleHtml}
         <p class="ending-stats">${esc(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }))}</p>
+        <p class="ending-jars">${esc(interpolate(this.tt("endingJars"), { n: jarCount }))}</p>
         <div class="ending-actions">
           <button class="button button-primary" data-action="share">${esc(this.tt("share"))} <span>↗</span></button>
           <button class="button button-ghost" data-action="download">${esc(this.tt(this.mode === "manga" ? "mangaDownload" : "download"))}</button>
@@ -1056,6 +1110,8 @@ export class App {
       this.state = startDialogue(this.state, id);
       this.save();
       this.notifyFacts(before);
+      this.signalFeedback = "";
+      this.world.setScene(activeScene(this.state));
       this.world.setInputEnabled(false);
       const node = activeNode(this.state);
       this.world.focusDialogue(node && node.speaker !== "vittoria" && node.speaker !== "narrator" ? node.speaker : null);
@@ -1069,11 +1125,14 @@ export class App {
 
   private advance(): void {
     if (!this.state) return;
+    if (activeNode(this.state)?.signal) return;
     try {
       const before = [...this.state.facts];
       this.state = advanceDialogue(this.state);
       this.save();
       this.notifyFacts(before);
+      this.signalFeedback = "";
+      this.world?.setScene(activeScene(this.state));
       if (this.state.dialogue) {
         const node = activeNode(this.state);
         this.world?.focusDialogue(node && node.speaker !== "vittoria" && node.speaker !== "narrator" ? node.speaker : null);
@@ -1093,9 +1152,48 @@ export class App {
       this.state = chooseOption(this.state, id);
       this.save();
       this.notifyFacts(before);
+      this.signalFeedback = "";
+      this.world?.setScene(activeScene(this.state));
       if (this.state.dialogue) {
         const node = activeNode(this.state);
         this.world?.focusDialogue(node && node.speaker !== "vittoria" && node.speaker !== "narrator" ? node.speaker : null);
+        this.renderGame();
+      } else {
+        this.afterDialogue();
+      }
+    } catch (error) {
+      console.error(error);
+      this.toast(this.tt("errorGeneric"));
+    }
+  }
+
+  /**
+   * Lingua dei lampi: il segnale giusto prosegue (con animazione nel mondo o
+   * nella tavola manga), quello sbagliato lascia il nodo aperto per riprovare.
+   */
+  private answerSignal(code: SignalCode): void {
+    if (!this.state) return;
+    const node = activeNode(this.state);
+    if (!node?.signal) return;
+    try {
+      const before = [...this.state.facts];
+      const result = resolveSignal(this.state, code);
+      this.world?.playFlashSignal(code, result.correct);
+      if (!result.correct) {
+        this.signalFeedback = this.tt("flashWrong");
+        this.renderGame();
+        return;
+      }
+      this.signalFeedback = "";
+      this.state = result.state;
+      this.save();
+      this.notifyFacts(before);
+      if (this.state.dialogue) {
+        const current = activeNode(this.state);
+        this.world?.focusDialogue(
+          current && current.speaker !== "vittoria" && current.speaker !== "narrator" ? current.speaker : null
+        );
+        this.world?.setScene(activeScene(this.state));
         this.renderGame();
       } else {
         this.afterDialogue();
@@ -1112,6 +1210,8 @@ export class App {
     try {
       this.state = rewindDialogue(this.state);
       this.save();
+      this.signalFeedback = "";
+      this.world?.setScene(activeScene(this.state));
       this.audio.rewind();
       this.world?.punchRewind();
       this.root.classList.remove("is-rewinding");
@@ -1129,6 +1229,8 @@ export class App {
 
   private afterDialogue(): void {
     if (!this.state) return;
+    this.signalFeedback = "";
+    this.world?.setScene(activeScene(this.state));
     this.world?.clearDialogueFocus();
     this.world?.setInputEnabled(true);
     const chapter = currentChapter(this.state);
@@ -1242,6 +1344,11 @@ export class App {
         case "choice": {
           const id = target.dataset.id;
           if (id) this.choose(id);
+          break;
+        }
+        case "flash": {
+          const code = target.dataset.flash;
+          if (code === "one" || code === "two" || code === "three") this.answerSignal(code);
           break;
         }
         case "journal":
@@ -1390,7 +1497,14 @@ export class App {
     }
     if (this.state.dialogue) {
       if (key === "r") this.rewind();
-      if ((key === " " || key === "enter") && !activeNode(this.state)?.choices?.length) this.advance();
+      const active = activeNode(this.state);
+      if (active?.signal) {
+        if (key === "1") this.answerSignal("one");
+        else if (key === "2") this.answerSignal("two");
+        else if (key === "3") this.answerSignal("three");
+        return;
+      }
+      if ((key === " " || key === "enter") && !active?.choices?.length) this.advance();
       return;
     }
     if (key === "f" && !this.overlay) {

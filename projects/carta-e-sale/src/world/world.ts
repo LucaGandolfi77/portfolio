@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import type { Chapter, CharacterId, Hotspot } from "../data/types";
+import type { Chapter, CharacterId, Hotspot, SignalCode, StoryScene } from "../data/types";
 import type { GameStage } from "../game/stage";
 import { createCharacter, type CharacterRig } from "./characters";
+import { createLampRoom, type LampRoom } from "./lampRoom";
 import { applyEnvironment, disposeEnvironment } from "./environment";
 import { applyKitTextureTier } from "./kit";
 import { CinematicPost } from "./post";
@@ -125,6 +126,15 @@ export class World implements GameStage {
   private puddles: Puddles | null = null;
   private gozzo: THREE.Group | null = null;
   private lighthouseBeam: THREE.Group | null = null;
+  private beamBaseOpacity = 0;
+  private beamMaterials: THREE.MeshBasicMaterial[] = [];
+  private lampRoom: LampRoom | null = null;
+  private stageScene: StoryScene = "exterior";
+  private interiorFocus: CharacterId | null = null;
+  private signalLight: THREE.PointLight | null = null;
+  private flashTimeline: Array<{ start: number; end: number; strength: number }> = [];
+  private flashClock = 0;
+  private flashStrength = 0;
   private glowMaterials: THREE.MeshStandardMaterial[] = [];
   private obstacles: Obstacle[] = [];
   private keys = new Set<string>();
@@ -200,6 +210,11 @@ export class World implements GameStage {
     this.player.setPosition(0, 1);
     this.scene.add(this.player.group);
     this.scene.add(this.worldGroup, this.lightGroup, this.markerGroup);
+    // Lampo della lingua dei lampi (fuori dalla sala della luce): il faro
+    // risponde con un impulso caldo dal lanternino.
+    this.signalLight = new THREE.PointLight(0xffd27a, 0, 26, 1.5);
+    this.signalLight.position.set(0, 10.5, -5.2);
+    this.scene.add(this.signalLight);
     this.bindInput();
     this.resize();
     window.addEventListener("resize", this.resize);
@@ -365,6 +380,23 @@ export class World implements GameStage {
     this.puddles = null;
     this.gozzo = null;
     this.lighthouseBeam = null;
+    this.beamMaterials = [];
+    this.beamBaseOpacity = 0;
+    if (this.lampRoom) {
+      disposeGroup(this.lampRoom.group);
+      this.scene.remove(this.lampRoom.group);
+      this.lampRoom = null;
+    }
+    this.stageScene = "exterior";
+    this.interiorFocus = null;
+    this.flashTimeline = [];
+    this.flashClock = 0;
+    this.flashStrength = 0;
+    if (this.signalLight) {
+      this.signalLight.intensity = 0;
+      this.signalLight.visible = true;
+    }
+    if (typeof document !== "undefined") document.documentElement.dataset.cartaScene = "exterior";
     this.glowMaterials = [];
     this.obstacles = [];
 
@@ -394,6 +426,49 @@ export class World implements GameStage {
     disposeGroup(this.markerGroup);
     this.markers.clear();
     hotspots.forEach((hotspot) => this.markers.set(hotspot.id, this.createMarker(hotspot)));
+  }
+
+  /** Sala della luce (c3_lanterna, c5_finale) o ritorno all'isola. */
+  setScene(scene: StoryScene): void {
+    const next: StoryScene = scene === "lampRoom" && this.lampRoom ? "lampRoom" : "exterior";
+    if (next === this.stageScene) return;
+    this.stageScene = next;
+    if (typeof document !== "undefined") document.documentElement.dataset.cartaScene = next;
+    if (next === "lampRoom" && this.lampRoom) {
+      this.worldGroup.visible = false;
+      this.player.group.visible = false;
+      this.markerGroup.visible = false;
+      this.lampRoom.group.visible = true;
+      this.clearInput();
+      this.nearby = null;
+      this.callbacks.onNearby?.(null);
+      this.interiorFocus = null;
+      this.cameraPosition.set(0, 1.9, 3.0);
+      this.cameraLook.set(0, 1.36, -0.25);
+    } else {
+      this.worldGroup.visible = true;
+      this.player.group.visible = true;
+      this.markerGroup.visible = this.inputEnabled && !this.cameraFocus;
+      if (this.lampRoom) this.lampRoom.group.visible = false;
+      this.interiorFocus = null;
+    }
+    if (this.signalLight) this.signalLight.visible = next === "exterior";
+    this.updateCamera(0.2, true);
+  }
+
+  /** Lingua dei lampi: 1 lampo lungo (one), 2 o 3 lampi brevi. */
+  playFlashSignal(code: SignalCode, correct = true): void {
+    const count = code === "one" ? 1 : code === "two" ? 2 : 3;
+    const long = code === "one";
+    const pulse = long ? 0.95 : 0.3;
+    const gap = 0.24;
+    const start = this.flashClock + 0.08;
+    const timeline: Array<{ start: number; end: number; strength: number }> = [];
+    for (let index = 0; index < count; index += 1) {
+      const begin = start + index * (pulse + gap);
+      timeline.push({ start: begin, end: begin + pulse, strength: correct ? 1 : 0.45 });
+    }
+    this.flashTimeline = timeline;
   }
 
   private buildLighting(chapter: Chapter): void {
@@ -601,6 +676,8 @@ export class World implements GameStage {
     }
     this.worldGroup.add(beamGroup);
     this.lighthouseBeam = beamGroup;
+    this.beamBaseOpacity = beamOpacity;
+    this.beamMaterials = [beamMat];
 
     const house = createKeeperHouse();
     house.position.set(-4.6, 0.02, -0.6);
@@ -837,6 +914,11 @@ export class World implements GameStage {
       );
       this.worldGroup.add(this.rain.points);
     }
+    if (chapter.id === "temporale" || chapter.id === "ultimaGuardia") {
+      this.lampRoom = createLampRoom(chapter);
+      this.lampRoom.group.visible = false;
+      this.scene.add(this.lampRoom.group);
+    }
   }
 
   private buildActors(chapter: Chapter): void {
@@ -898,7 +980,7 @@ export class World implements GameStage {
 
   setInputEnabled(enabled: boolean): void {
     this.inputEnabled = enabled;
-    this.markerGroup.visible = enabled && !this.cameraFocus;
+    this.markerGroup.visible = enabled && !this.cameraFocus && this.stageScene === "exterior";
     if (!enabled) {
       this.keys.clear();
       this.joystick.x = 0;
@@ -907,6 +989,10 @@ export class World implements GameStage {
   }
 
   focusDialogue(character: CharacterId | null): void {
+    if (this.stageScene === "lampRoom") {
+      this.interiorFocus = character === "ada" || character === "vittoria" || character === "lia" ? character : null;
+      return;
+    }
     const actor = character ? this.actors.get(character) : null;
     const player = this.player.group.position;
     const target = actor ? actor.group.position : player;
@@ -942,8 +1028,12 @@ export class World implements GameStage {
   }
 
   clearDialogueFocus(): void {
+    if (this.stageScene === "lampRoom") {
+      this.interiorFocus = null;
+      return;
+    }
     this.cameraFocus = null;
-    this.markerGroup.visible = this.inputEnabled;
+    this.markerGroup.visible = this.inputEnabled && this.stageScene === "exterior";
   }
 
   getNearby(): Hotspot | null {
@@ -994,6 +1084,50 @@ export class World implements GameStage {
   }
 
   private updateCamera(dt: number, snap = false): void {
+    if (this.stageScene === "lampRoom") {
+      const portrait = this.camera.aspect < 0.85;
+      let px = 0;
+      let py = 1.92;
+      let pz = portrait ? 3.85 : 3.0;
+      let lx = 0;
+      let ly = 1.38;
+      let lz = -0.25;
+      if (this.interiorFocus === "ada") {
+        px = -0.82;
+        py = 1.7;
+        pz = portrait ? 3.1 : 2.5;
+        lx = -1.18;
+        ly = 1.3;
+        lz = 0.45;
+      } else if (this.interiorFocus === "vittoria") {
+        px = 0.82;
+        py = 1.7;
+        pz = portrait ? 3.1 : 2.5;
+        lx = 1.18;
+        ly = 1.3;
+        lz = 0.45;
+      } else if (this.interiorFocus === "lia") {
+        px = -0.5;
+        py = 1.72;
+        pz = portrait ? 3.2 : 2.55;
+        lx = -2.05;
+        ly = 1.22;
+        lz = -0.95;
+      }
+      const targetPos = new THREE.Vector3(px, py, pz);
+      const targetLook = new THREE.Vector3(lx, ly, lz);
+      const lerp = snap ? 1 : Math.min(1, dt * 3.2);
+      this.cameraPosition.lerp(targetPos, lerp);
+      this.cameraLook.lerp(targetLook, lerp);
+      this.camera.position.copy(this.cameraPosition);
+      this.camera.lookAt(this.cameraLook);
+      const targetFov = portrait ? 78 : 46;
+      if (this.camera.fov !== targetFov) {
+        this.camera.fov = targetFov;
+        this.camera.updateProjectionMatrix();
+      }
+      return;
+    }
     const focus = this.cameraFocus;
     if (focus) {
       const lerp = snap ? 1 : Math.min(1, dt * 3.4);
@@ -1035,10 +1169,34 @@ export class World implements GameStage {
     }
   }
 
+  private updateFlashSignal(): void {
+    let flash = 0;
+    for (const pulse of this.flashTimeline) {
+      if (this.flashClock >= pulse.start && this.flashClock <= pulse.end) {
+        const span = Math.max(0.001, pulse.end - pulse.start);
+        const t = Math.min(1, Math.max(0, (this.flashClock - pulse.start) / span));
+        flash = Math.max(flash, pulse.strength * Math.sin(Math.PI * t));
+      }
+    }
+    this.flashStrength = flash;
+    if (this.signalLight) {
+      this.signalLight.intensity = this.stageScene === "exterior" ? flash * 160 : 0;
+    }
+    for (const material of this.beamMaterials) {
+      material.opacity = this.beamBaseOpacity + flash * 0.55;
+    }
+    if (this.lampRoom) {
+      this.lampRoom.lensCore.emissiveIntensity = 1.8 + flash * 6.5;
+      this.lampRoom.lensLight.intensity = 26 + flash * 120;
+    }
+  }
+
   update(dt: number): void {
     if (this.disposed || !this.chapter || this.contextLost) return;
     this.adaptQuality(dt);
     this.time += dt;
+    this.flashClock += dt;
+    this.updateFlashSignal();
     this.water?.update(this.time);
     this.rain?.update(dt);
     this.seaLanterns?.update(this.time);
@@ -1055,6 +1213,14 @@ export class World implements GameStage {
       const { base, phase } = material.userData as { base: number; phase: number };
       material.emissiveIntensity =
         base * (0.86 + 0.1 * Math.sin(this.time * 3.1 + phase) + 0.04 * Math.sin(this.time * 11 + phase * 2));
+    }
+    if (this.stageScene === "lampRoom" && this.lampRoom) {
+      this.moving = false;
+      this.lampRoom.actors.forEach((rig) => rig.update(dt, false, this.time));
+      this.lampRoom.lensGlass.emissiveIntensity = 0.16 + Math.sin(this.time * 2.2) * 0.02 + this.flashStrength * 0.65;
+      this.updateCamera(dt);
+      this.renderFrame();
+      return;
     }
     this.actors.forEach((rig) => rig.update(dt, false, this.time));
     let moving = false;
@@ -1134,6 +1300,16 @@ export class World implements GameStage {
     disposeEnvironment(this.scene);
     this.post?.dispose();
     this.post = null;
+    if (this.lampRoom) {
+      disposeGroup(this.lampRoom.group);
+      this.scene.remove(this.lampRoom.group);
+      this.lampRoom = null;
+    }
+    if (this.signalLight) {
+      this.scene.remove(this.signalLight);
+      this.signalLight.dispose();
+      this.signalLight = null;
+    }
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
     disposeGroup(this.markerGroup);

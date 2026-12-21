@@ -1,4 +1,4 @@
-import type { Chapter, CharacterId, Hotspot } from "../data/types";
+import type { Chapter, CharacterId, Hotspot, SignalCode, StoryScene } from "../data/types";
 
 /**
  * Interfaccia comune fra il mondo 3D (src/world/world.ts) e la modalità
@@ -30,6 +30,10 @@ export interface GameStage {
   isMoving(): boolean;
   dispose(): void;
   setJoystick(x: number, z: number): void;
+  /** Cambia ambiente: isola all'aperto o sala della luce (lente di Fresnel). */
+  setScene(scene: StoryScene): void;
+  /** Riproduce il segnale della lingua dei lampi (1 lungo / 2 / 3 lampi). */
+  playFlashSignal(code: SignalCode, correct?: boolean): void;
   /** Aggiorna le etichette localizzate senza ricaricare la scena (manga). */
   refreshLanguage?(): void;
 }
