@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- First visit to the Afterhours shows a short controls card (touch or keyboard version); it leaves after a few steps or a tap.
+- Battle: keys 1-9 pick a command or a target, Esc goes back.
+- Rhythm: on a touch screen the whole lane is a pad, not only the button under it.
+
+### Changed
+
+- Phones held sideways: the battle menu moves to the right side so enemies stay visible, the date bar on the town map is compact, the rhythm lanes are wide.
+- Desktop: the battle menu sits on the right instead of across the whole screen.
+- Small phones: compact enemy name plates; the action button sits above SNEAK so it no longer covers the stick.
+- Erasing a save and quitting a song ask with the game's own yes/no sheet instead of the browser dialog.
+- Performance on phones: the 3D view renders at most 1.5x pixels on touch screens, and audio pauses while the app is in the background.
+
+### Fixed
+
+- Notifications covered the slot title on the town map and the menu button in the Afterhours.
+- The HYPE label and value were clipped at both ends of the bar.
+- Text speed showed ON/OFF instead of Fast/Normal.
+- Switching language from Settings on the title screen jumped back to the title.
+- The speaker name tag in dialogue was clipped at the top.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added
