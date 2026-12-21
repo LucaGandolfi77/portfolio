@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.10.0] - 2026-12-21
+
+### Added
+
+- Autosave when the app goes to the background (a phone may close it there), progress on the current Afterhours floor included.
+- Battle: a one-time card on how weaknesses work, a fast-battle toggle (⏩, remembered), an Again button that repeats your last attack or skill on the same enemy (or the next one standing).
+- Deadline warnings a week, three days and one day before a deadline and on the day itself; for main deadlines (which end the game) the last three are a card you must acknowledge.
+- Gamepad in menus, dialogue, battle and the tutorial: D-pad or stick moves, A selects, B goes back, Start pauses.
+- Settings: Large text and Vibration (on phones that support it: hits, criticals, team attacks, perfect notes).
+- Rhythm: every lane has its own shape (▲ ■ ● ◆) on notes and pads, not only a colour.
+- Tutorial: a small drawing on every page.
+
+### Changed
+
+- Weaknesses already in the Yearbook (enemy beaten or scanned before) show on the enemy from the first turn.
+- Quitting a song pauses it while you decide.
+- Overlapping enemy name plates are staggered; the duplicate whose-turn name is hidden while the command menu is open.
+
+### Fixed
+
+- On phones held sideways the first letter of the time-of-day title was cut by the diagonal.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added
