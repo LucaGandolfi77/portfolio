@@ -128,6 +128,7 @@ richiesta cross-cartella a runtime, ogni PWA resta autonoma e offline.
 | `save.ts` | Accesso sicuro a `localStorage` e `createSaveStore({ prefix, finalChoices })`: validazione dello stato, lingua, audio, finali, dimensione testo, grafica; helper `readSetting`/`writeSetting`/`removeSetting`. |
 | `engine.ts` | `createNarrativeEngine({ chapters, journal, chapterById, chapterByNumber, mapChoiceEnding, endingFor })`: stato, fotogrammi, flag, giunte, dialoghi, scelte, varianti, segnali, diario, finali bonus/persone, hotspot. |
 | `kit.ts` | `createKitLoader({ id, model, retint, enhance })`: caricamento GLB meshopt, fallback procedurale, cloni, rintinta, più `applyVelvetSheen` e `applyRoughnessMaps`. |
+| `ui.ts` | Helper DOM: `esc`, copia negli appunti e condivisione con fallback, focus negli overlay e focus trap `Tab`, toast `#toast`, joystick virtuale touch, overlay di contesto WebGL, lingua/titolo del documento. |
 | `blender/kitlib.py` | Materiali, texture PBR procedurali tileabili, primitive in coordinate di gioco, `Prop`, UV box in metri, bake AO Cycles. |
 
 ### Come si usa
@@ -161,6 +162,8 @@ richiesta cross-cartella a runtime, ogni PWA resta autonoma e offline.
   `.ts`, `.py` e `.md` di `_shared` sono esclusi da `_site`.
 - La libreria Blender è verificata ricostruendo il kit (`npm run kit`): con il
   codice condiviso `kit.raw.glb` di Aurora risulta identico byte per byte.
-- La fase successiva potrà condividere anche componenti UI (dialogo, diario,
-  modali, joystick, modalità lettura), sempre come sorgenti importati e non come
-  runtime comune.
+- La UI condivide già gli helper di `ui.ts` (focus, toast, joystick, appunti,
+  condivisione, overlay WebGL); markup delle schermate, classi CSS, testi e
+  flussi specifici restano nei progetti. Eventuali componenti più grandi
+  (dialogo, diario, modali, modalità lettura) seguiranno lo stesso schema:
+  sorgenti importati, non un runtime comune.

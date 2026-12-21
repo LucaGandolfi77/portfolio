@@ -12,6 +12,11 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   libreria condivisa e vengono importati dai wrapper del progetto. Chiavi di
   salvataggio e comportamento invariati; la validazione dello stato è più
   rigorosa (capitolo intero, liste di stringhe, giunte non negative).
+- **Helper UI condivisi** (`projects/_shared/narrative/ui.ts`): escape HTML,
+  appunti/condivisione con fallback, focus sugli overlay e focus trap `Tab`,
+  toast, joystick virtuale touch, overlay di contesto WebGL e lingua/titolo del
+  documento ora vivono nella libreria condivisa; markup, CSS e flussi restano
+  nel progetto.
 
 ## [0.2.0] - 2026-12-18
 
