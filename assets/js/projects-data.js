@@ -589,6 +589,15 @@ const PROJECTS_DATA = [
     "badgeColor": "#ff9f43"
   },
   {
+    "id": "ombra-fidenza",
+    "title": "Ombra di Fidenza — alberi e calore estivo",
+    "description": "Alberi e calore estivo a Fidenza solo con dati pubblici: temperatura del suolo da 13 passaggi Landsat (2023–2025), chioma dalla mappa delle altezze a 1 m, alberi OpenStreetMap. Mappa a livelli, grafico chioma–calore, strade calde senza ombra, scuole, metodo e limiti dichiarati, Diario di bottega. PWA offline.",
+    "href": "projects/ombra-fidenza/index.html",
+    "emoji": "🌳",
+    "badge": "Data",
+    "badgeColor": "#2f9e5a"
+  },
+  {
     "id": "cabriolo-5am",
     "title": "Cabriolo, 5:00",
     "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle 5 di mattina per vedere l'alba, ascoltare musica e sentirsi immortali. 5 capitoli, 5 minigiochi, 4 finali multipli. PWA offline.",
