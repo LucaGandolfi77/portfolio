@@ -2,6 +2,49 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.4.0] - 2026-12-21
+
+### Added
+
+- **Pavimenti dedicati per ambiente** (`floor-*.webp`, 512×512): assi di legno
+  per la cabina, moquette per la sala (con palco in legno), ciottoli per la
+  piazza. Ogni pavimento ha dettaglio, normal e roughness map proprie, tinta
+  per rullo e ripetizione calibrata (assi 12×10, moquette 18×13.5, ciottoli
+  36×27).
+- **Nuove famiglie PBR nel kit**: `metal` (spazzolatura e graffi) per ottone,
+  oro, stagno, ferro, cromo, bronzo; `leather` per cuoio e scarpe; `skin` e
+  `hair` per i personaggi; `velvet` (pelo fitto) per velluto e sipario. Il GLB
+  passa da 1,12 a ~1,56 MB (22 texture 256×256 + geometria).
+- **Mappe di rugosità runtime** (`orm-metal`, `orm-wood`, `orm-velvet`,
+  `orm-leather`): applicate in `kit.ts` ai materiali del kit (canale G) per
+  ottone, metalli, legni, velluto e cuoio.
+- **Velluto con sheen**: `MeshPhysicalMaterial` con `sheen` sugli elementi in
+  velluto del kit e sui materiali procedurali di poltrone e sipario.
+- **Decal e carte stampate** (`npm run decals`, `scripts/generate-decals.py`):
+  poster *L'ultimo spettacolo*, *La pellicola che brucia*, *Aurora*; bacheca
+  del Comune con l'avviso del deposito; insegna «BIGLIETTI»; etichetta
+  «AURORA — NON PROIETTARE» su armadio e bobina segreta; biglietto di fila sei
+  sul velluto accanto a Pia; spartito «Ninna nanna» sul pianoforte; quadrante
+  dell'orologio; targhetta Impero 35; macchie di umidità su facciata, cabina e
+  sala. Tutto applicato come piani testurizzati su kit e fallback.
+- **Schermo e spioncino vivi**: `src/world/filmTexture.ts` genera una grana di
+  pellicola animata su canvas (192×96, ~12 fps) con tre modalità: calda, in
+  fiamme (rullo IV), luminosa (finale). Si ferma con `prefers-reduced-motion`
+  o «Riduci lampeggii».
+- **Pozzanghere riflettenti** in piazza (quattro specchi d'acqua ellittici a
+  bassa rugosità).
+- Nuovo test di guardia sugli asset runtime (`floor-*`, `orm-*`, `decal-*`):
+  52 test unitari totali; service worker aggiornato con i nuovi asset
+  (pavimenti tra i leggeri, ORM e decal tra i pesanti).
+
+### Changed
+
+- Tinta del pavimento per rullo: legno caldo in cabina, moquette cremisi in
+  sala, ciottoli grigio-blu in piazza; palette hall leggermente desaturata.
+- `kit.ts` carica i materiali fisici e le mappe di rugosità prima di
+  dichiarare il kit pronto (fallback silenzioso se un file manca).
+- Versione portata a `0.4.0` (package, service worker, README, catalogo).
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

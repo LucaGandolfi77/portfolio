@@ -59,6 +59,114 @@ export function lockKitFallback(): void {
   kitDisabled = true;
 }
 
+/** Velluto: sostituisce i materiali velvet con MeshPhysicalMaterial dotati di sheen. */
+function makePhysicalVelvet(source: THREE.MeshStandardMaterial): THREE.MeshPhysicalMaterial {
+  const physical = new THREE.MeshPhysicalMaterial({
+    name: source.name,
+    color: source.color.clone(),
+    roughness: source.roughness,
+    metalness: source.metalness,
+    map: source.map,
+    normalMap: source.normalMap,
+    normalScale: source.normalScale.clone(),
+    roughnessMap: source.roughnessMap,
+    emissive: source.emissive.clone(),
+    emissiveIntensity: source.emissiveIntensity,
+    flatShading: source.flatShading,
+    transparent: source.transparent,
+    opacity: source.opacity,
+    vertexColors: source.vertexColors,
+    sheen: 1,
+    sheenRoughness: 0.62,
+    sheenColor: new THREE.Color(0xffc9a3)
+  });
+  physical.userData = { ...source.userData };
+  return physical;
+}
+
+function upgradeVelvetMaterials(root: THREE.Object3D): void {
+  const replacements = new Map<THREE.Material, THREE.Material>();
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const swap = (material: THREE.Material): THREE.Material => {
+      if (!(material instanceof THREE.MeshStandardMaterial) || material instanceof THREE.MeshPhysicalMaterial) return material;
+      if (material.name !== "velvet" && material.name !== "velvet_dark") return material;
+      let replacement = replacements.get(material);
+      if (!replacement) {
+        replacement = makePhysicalVelvet(material);
+        replacements.set(material, replacement);
+      }
+      return replacement;
+    };
+    child.material = Array.isArray(child.material) ? child.material.map(swap) : swap(child.material);
+  });
+}
+
+/** Mappe di rugosità (canale G) per metalli, legni, velluto e pelle del kit. */
+const ORM_FOR: Record<string, string> = {
+  brass: "orm-metal",
+  brass_glow: "orm-metal",
+  gold: "orm-metal",
+  gold_glow: "orm-metal",
+  tin: "orm-metal",
+  iron: "orm-metal",
+  chrome: "orm-metal",
+  bronze: "orm-metal",
+  dark: "orm-metal",
+  wood: "orm-wood",
+  wood_dark: "orm-wood",
+  wood_light: "orm-wood",
+  ink_wood: "orm-wood",
+  trunk: "orm-wood",
+  velvet: "orm-velvet",
+  velvet_dark: "orm-velvet",
+  leather: "orm-leather",
+  shoe_dark: "orm-leather"
+};
+
+async function applyRoughnessMaps(root: THREE.Object3D): Promise<void> {
+  const loader = new THREE.TextureLoader();
+  const base = import.meta.env.BASE_URL;
+  const files = [...new Set(Object.values(ORM_FOR))];
+  const loaded = new Map<string, THREE.Texture>();
+  await Promise.all(
+    files.map(async (file) => {
+      try {
+        const tex = await loader.loadAsync(`${base}art/${file}.webp`);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = 2;
+        loaded.set(file, tex);
+      } catch {
+        /* mappa opzionale: si resta sulla rugosità del materiale */
+      }
+    })
+  );
+  if (!loaded.size) return;
+  const done = new Set<THREE.Material>();
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const applyOne = (material: THREE.Material): void => {
+      if (!(material instanceof THREE.MeshStandardMaterial) || done.has(material)) return;
+      const file = ORM_FOR[material.name];
+      const tex = file ? loaded.get(file) : undefined;
+      if (!tex) return;
+      material.roughnessMap = tex;
+      material.roughness = 1;
+      material.needsUpdate = true;
+      done.add(material);
+    };
+    if (Array.isArray(child.material)) child.material.forEach(applyOne);
+    else applyOne(child.material);
+  });
+}
+
+async function enhanceMaterials(root: THREE.Object3D): Promise<void> {
+  upgradeVelvetMaterials(root);
+  await applyRoughnessMaps(root);
+}
+
 /** Abilita i colori per-vertice (AO baked) sui materiali del template, una volta sola. */
 function enableVertexColors(root: THREE.Object3D): void {
   root.traverse((child) => {
@@ -90,6 +198,7 @@ export function preloadKit(timeoutMs = 8000): Promise<boolean> {
         const url = `${import.meta.env.BASE_URL}models/kit-aurora.glb`;
         const gltf = await loader.loadAsync(url);
         template = gltf.scene;
+        await enhanceMaterials(template);
         enableVertexColors(template);
         setKitDataset("loaded");
         return true;

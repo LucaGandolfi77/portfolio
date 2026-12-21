@@ -1,7 +1,7 @@
 {
   "name": "aurora-ultima-pellicola",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "AURORA — L'ultima pellicola: a five-reel low-poly narrative adventure set in the Cinema Aurora of Vignale di Sotto, June 1968, about memory, film, light and letting go.",
   "scripts": {
@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
     "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py",
+    "decals": "python3 scripts/generate-decals.py",
     "env": "${BLENDER:-blender} -b --factory-startup --python blender/render_env.py"
   },
   "dependencies": {

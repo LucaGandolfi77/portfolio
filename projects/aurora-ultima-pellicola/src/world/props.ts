@@ -23,6 +23,17 @@ const GLOW = (color: number, intensity = 1.6, base = color) =>
     flatShading: true
   });
 
+const VELVET = (color: number) =>
+  new THREE.MeshPhysicalMaterial({
+    color,
+    roughness: 0.95,
+    metalness: 0,
+    flatShading: true,
+    sheen: 1,
+    sheenRoughness: 0.62,
+    sheenColor: new THREE.Color(0xffc9a3)
+  });
+
 function add(
   group: THREE.Group,
   geometry: THREE.BufferGeometry,
@@ -694,8 +705,8 @@ export function createScreenFrame(accent = 0xb83a34, screenColor = 0xf4ead2): TH
 
   const group = tagged(new THREE.Group(), "screenFrame");
   const frame = M(0x2a1c1c, 0.85);
-  const velvet = M(accent, 0.95);
-  const velvetDark = M(0x6e1f28, 0.95);
+  const velvet = VELVET(accent);
+  const velvetDark = VELVET(0x6e1f28);
   const gold = M(0xc9964a, 0.45, 0.5);
   const screen = GLOW(screenColor, 0.45, screenColor);
   // Schermo.
@@ -774,8 +785,8 @@ export function createSeatRow(velvetColor = 0xb83a34): THREE.Group {
   if (kit) return kit;
 
   const group = tagged(new THREE.Group(), "seatRow");
-  const velvet = M(velvetColor, 0.96);
-  const velvetDark = M(0x8f2a2c, 0.96);
+  const velvet = VELVET(velvetColor);
+  const velvetDark = VELVET(0x8f2a2c);
   const frame = M(0x3a241c, 0.85);
   const brass = M(0xc9964a, 0.45, 0.5);
   for (const x of [-0.8, 0, 0.8]) {

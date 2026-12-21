@@ -176,7 +176,142 @@ def _family_patterns(size=256):
     detail = 0.74 + (0.12 + 0.14 * gtone) * gface + 0.05 * gnoise
     height = 0.2 + 0.8 * gface + 0.05 * gnoise * gface
     out["ground"] = (detail, height, 4.5)
+
+    # metallo: spazzolatura orizzontale e micro-graffi
+    brush = 0.6 * _periodic_noise(size, 2, 64, 71) + 0.4 * _periodic_noise(size, 4, 120, 72)
+    scratches = np.clip((_periodic_noise(size, 40, 2, 73) - 0.86) * 6.0, 0.0, 1.0)
+    detail = 0.84 + 0.14 * brush - 0.10 * scratches
+    out["metal"] = (detail, 0.35 * brush + 0.25 * scratches, 1.4)
+
+    # pelle: pori e rughe sottili
+    pores = _periodic_noise(size, 48, 48, 74)
+    creases = 0.6 * _periodic_noise(size, 6, 5, 75) + 0.4 * _periodic_noise(size, 14, 12, 76)
+    detail = 0.82 + 0.13 * pores + 0.08 * creases
+    out["leather"] = (detail, 0.65 * creases + 0.35 * pores, 2.2)
+
+    # pelle umana: variazioni minime
+    soft = 0.6 * _periodic_noise(size, 5, 5, 77) + 0.4 * _periodic_noise(size, 16, 16, 78)
+    detail = 0.92 + 0.07 * soft + 0.02 * _periodic_noise(size, 64, 64, 79)
+    out["skin"] = (detail, 0.4 * soft, 0.7)
+
+    # capelli: ciocche verticali con flusso morbido
+    flow = _periodic_noise(size, 3, 2, 80)
+    strands = 0.5 + 0.5 * np.cos(TAU * (X * 26 + 0.9 * flow))
+    fine_hair = _periodic_noise(size, 96, 8, 81)
+    detail = 0.8 + 0.16 * strands + 0.05 * fine_hair
+    out["hair"] = (detail, 0.7 * strands + 0.3 * fine_hair, 2.0)
+
+    # velluto: pelo fitto con riflesso morbido
+    nap = 0.6 * _periodic_noise(size, 96, 96, 82) + 0.4 * _periodic_noise(size, 32, 32, 83)
+    sheen = 0.5 + 0.5 * np.cos(TAU * (X * 5 + 0.35 * flow))
+    detail = 0.86 + 0.09 * nap + 0.04 * sheen
+    out["velvet"] = (detail, 0.8 * nap + 0.2 * sheen, 1.2)
     return out
+
+
+def _floor_patterns(size=512):
+    """Pavimenti dedicati (dettaglio, height, normal strength, roughness)."""
+    u = np.linspace(0.0, 1.0, size, endpoint=False, dtype=np.float32)
+    X, Y = np.meshgrid(u, u, indexing="xy")
+    out = {}
+
+    # assi di legno: sei file, giunti di testa sfalsati, venature e usura
+    rows = 6
+    row_f = np.floor(Y * rows)
+    fy = Y * rows - row_f
+    grain = np.zeros_like(X)
+    tone = np.zeros_like(X)
+    for r in range(rows):
+        mask = row_f == r
+        rng = np.random.default_rng(90 + r)
+        warp = _periodic_noise(size, 3, 2, 95 + r)
+        g = 0.5 + 0.5 * np.sin(TAU * (X * (7 + r % 3) + 0.55 * warp + 0.08 * np.sin(TAU * (fy + r))))
+        fine = _periodic_noise(size, 2, 48, 100 + r)
+        grain = np.where(mask, 0.62 * g + 0.38 * fine, grain)
+        tone = np.where(mask, 0.82 + 0.18 * rng.random(), tone)
+        for jx in ((0.12 + 0.31 * r) % 0.92, (0.6 + 0.17 * r) % 0.88):
+            dx = np.abs(X - jx)
+            dx = np.minimum(dx, 1.0 - dx)
+            joint = np.clip(1.0 - dx / 0.006, 0.0, 1.0)
+            grain = np.where(mask, np.minimum(grain, 1.0 - 0.55 * joint), grain)
+    edge_y = np.minimum(fy, 1.0 - fy)
+    seam_y = np.clip(edge_y / 0.035, 0.0, 1.0)
+    seam_y = seam_y * seam_y * (3 - 2 * seam_y)
+    wear = _periodic_noise(size, 3, 3, 105)
+    detail = 0.62 + 0.30 * grain * (0.7 + 0.3 * seam_y) + 0.06 * wear - 0.22 * (1 - seam_y)
+    detail *= (0.9 + 0.12 * tone)
+    height = 0.35 * seam_y + 0.65 * grain * seam_y
+    rough = 0.5 + 0.28 * (1 - grain) + 0.2 * (1 - seam_y) + 0.06 * (wear - 0.5)
+    out["wood"] = (np.clip(detail, 0, 1), np.clip(height, 0, 1), 3.6, np.clip(rough, 0.2, 1.0))
+
+    # moquette: trama fitta, pelo e percorsi consumati
+    threads = 72.0
+    wx = 0.5 + 0.5 * np.cos(TAU * X * threads)
+    wy = 0.5 + 0.5 * np.cos(TAU * Y * threads)
+    weave = np.where((np.floor(X * threads) + np.floor(Y * threads)) % 2 == 0, wx, wy)
+    tuft = _periodic_noise(size, 110, 110, 111)
+    wear = _periodic_noise(size, 3, 2, 112)
+    detail = 0.72 + 0.14 * weave + 0.1 * tuft + 0.06 * wear
+    height = 0.5 * weave + 0.5 * tuft
+    rough = 0.86 + 0.1 * tuft
+    out["carpet"] = (np.clip(detail, 0, 1), np.clip(height, 0, 1), 1.4, np.clip(rough, 0.7, 1.0))
+
+    # ciottoli: sassi arrotondati con giunti di malta (griglia periodica)
+    cols = 5
+    rows_c = 5
+    rng = np.random.default_rng(121)
+    sites = []
+    for cy in range(rows_c):
+        for cx in range(cols):
+            sites.append(((cx + 0.5 + (rng.random() - 0.5) * 0.45) / cols,
+                          (cy + 0.5 + (rng.random() - 0.5) * 0.45) / rows_c,
+                          rng.random()))
+    f1 = np.full_like(X, 9.0)
+    f2 = np.full_like(X, 9.0)
+    tone = np.zeros_like(X)
+    for sx, sy, st in sites:
+        dx = np.abs(X - sx)
+        dx = np.minimum(dx, 1.0 - dx)
+        dy = np.abs(Y - sy)
+        dy = np.minimum(dy, 1.0 - dy)
+        d = np.sqrt((dx * cols) ** 2 + (dy * rows_c) ** 2)
+        closer = d < f1
+        f2 = np.where(closer, f1, np.minimum(f2, d))
+        tone = np.where(closer, st, tone)
+        f1 = np.where(closer, d, f1)
+    edge = np.clip((f2 - f1 - 0.08) / 0.22, 0.0, 1.0)
+    edge = edge * edge * (3 - 2 * edge)
+    grout_noise = _periodic_noise(size, 40, 40, 122)
+    stone_round = np.clip(1.0 - f1 / 0.85, 0.0, 1.0) ** 0.6
+    detail = 0.42 + edge * (0.34 + 0.22 * tone) + 0.05 * grout_noise
+    height = edge * (0.55 + 0.35 * stone_round) + 0.1 * grout_noise * edge
+    rough = 0.9 - edge * (0.18 + 0.14 * tone) + 0.05 * grout_noise
+    out["cobble"] = (np.clip(detail, 0, 1), np.clip(height, 0, 1), 5.5, np.clip(rough, 0.35, 1.0))
+    return out
+
+
+def _save_art(name, data, root, non_color=False):
+    """Salva un array numpy come WebP (fallback PNG) in public/art."""
+    h, w = data.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=False)
+    img.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    if data.ndim == 2:
+        data = np.repeat(data[..., None], 3, axis=2)
+    rgba[..., :3] = np.clip(data, 0.0, 1.0)
+    img.pixels.foreach_set(rgba.ravel())
+    path = os.path.join(root, name + ".webp")
+    img.filepath_raw = path
+    img.file_format = 'WEBP'
+    try:
+        img.save()
+    except Exception:
+        path = os.path.join(root, name + ".png")
+        img.filepath_raw = path
+        img.file_format = 'PNG'
+        img.save()
+    bpy.data.images.remove(img)
+    return path
 
 
 TEX_DETAIL = {}
@@ -214,6 +349,19 @@ def build_texture_library():
             except Exception:
                 continue
         bpy.data.images.remove(img)
+    # Pavimenti dedicati e mappe di rugosità runtime (fuori dal GLB).
+    for key, (detail, height, k, rough) in _floor_patterns(512).items():
+        _save_art(f"floor-{key}-detail", detail, root, non_color=False)
+        _save_art(f"floor-{key}-normal", _normal_from_height(height, k), root, non_color=True)
+        _save_art(f"floor-{key}-rough", rough, root, non_color=True)
+    orm = {
+        "orm-metal": 0.30 + 0.34 * _periodic_noise(256, 2, 64, 131) + 0.1 * _periodic_noise(256, 10, 10, 132),
+        "orm-wood": 0.48 + 0.30 * _periodic_noise(256, 3, 40, 133) + 0.08 * _periodic_noise(256, 12, 12, 134),
+        "orm-velvet": 0.86 + 0.10 * _periodic_noise(256, 40, 40, 135),
+        "orm-leather": 0.55 + 0.28 * _periodic_noise(256, 24, 24, 136),
+    }
+    for name, data in orm.items():
+        _save_art(name, np.clip(data, 0.05, 0.99), root, non_color=True)
 
 
 build_texture_library()
@@ -328,10 +476,15 @@ SURFACE_FAMILY = (
     ("wall", "plaster", 0.45), ("wall_dark", "plaster", 0.42),
     ("roof", "roof", 0.85), ("stone", "stone", 0.8), ("stone_dark", "stone", 0.8),
     ("wood", "wood", 0.55), ("wood_dark", "wood", 0.55), ("wood_light", "wood", 0.5),
-    ("ink_wood", "wood", 0.5), ("leather", "wood", 0.35),
+    ("ink_wood", "wood", 0.5), ("leather", "leather", 0.5),
     ("paper", "paper", 0.28), ("paper_warm", "paper", 0.22), ("screen_glow", "paper", 0.2),
-    ("accent", "fabric", 0.2), ("velvet", "fabric", 0.26), ("velvet_dark", "fabric", 0.26),
+    ("accent", "fabric", 0.2), ("velvet", "velvet", 0.4), ("velvet_dark", "velvet", 0.4),
     ("cloth", "fabric", 0.24), ("cloth2", "fabric", 0.24), ("pants", "fabric", 0.2),
+    ("skin", "skin", 0.25), ("hair", "hair", 0.75),
+    ("brass", "metal", 0.35), ("brass_glow", "metal", 0.3), ("gold", "metal", 0.3),
+    ("gold_glow", "metal", 0.3), ("tin", "metal", 0.4), ("iron", "metal", 0.45),
+    ("chrome", "metal", 0.25), ("bronze", "metal", 0.35), ("dark", "metal", 0.35),
+    ("shoe_dark", "leather", 0.45),
 )
 for _name, _family, _strength in SURFACE_FAMILY:
     add_surface_detail(_name, _family, _strength)

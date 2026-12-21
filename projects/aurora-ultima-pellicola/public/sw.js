@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "aurora-ultima-pellicola";
-const __VERSIONED_APP_VERSION = "0.3.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["aurora-ultima-pellicola-v1"];
@@ -21,8 +21,15 @@ const LIGHT_ASSETS = [
   "./art/env-biglietto.webp",
   "./art/env-brucia.webp",
   "./art/env-luce.webp",
-  "./art/ground-detail.webp",
-  "./art/ground-normal.webp"
+  "./art/floor-wood-detail.webp",
+  "./art/floor-wood-normal.webp",
+  "./art/floor-wood-rough.webp",
+  "./art/floor-carpet-detail.webp",
+  "./art/floor-carpet-normal.webp",
+  "./art/floor-carpet-rough.webp",
+  "./art/floor-cobble-detail.webp",
+  "./art/floor-cobble-normal.webp",
+  "./art/floor-cobble-rough.webp"
 ];
 const HEAVY_ASSETS = [
   "./models/kit-aurora.glb",
@@ -30,7 +37,22 @@ const HEAVY_ASSETS = [
   "./art/backdrop-paese.webp",
   "./art/backdrop-biglietto.webp",
   "./art/backdrop-brucia.webp",
-  "./art/backdrop-luce.webp"
+  "./art/backdrop-luce.webp",
+  "./art/orm-metal.webp",
+  "./art/orm-wood.webp",
+  "./art/orm-velvet.webp",
+  "./art/orm-leather.webp",
+  "./art/decal-poster-aurora.webp",
+  "./art/decal-poster-ultimo.webp",
+  "./art/decal-poster-pellicola.webp",
+  "./art/decal-board-bacheca.webp",
+  "./art/decal-sign-biglietti.webp",
+  "./art/decal-label-aurora.webp",
+  "./art/decal-ticket.webp",
+  "./art/decal-sheet-music.webp",
+  "./art/decal-clock-face.webp",
+  "./art/decal-projector-plate.webp",
+  "./art/decal-grime.webp"
 ];
 
 async function warmHeavy() {

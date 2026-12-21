@@ -16,7 +16,8 @@ WebP, environment map, icone e sorgenti.
 
 | Asset | Comando | Esito |
 |---|---|---|
-| Kit prop + personaggi | `npm run kit` | 47 oggetti (21 prop, 6 lettere neon, 20 parti di 5 personaggi), ~27k poligoni, AO baked in `COLOR_0`, `public/models/kit-aurora.glb` 1.12 MB (~1.1 MB meshopt) |
+| Kit prop + personaggi | `npm run kit` | 47 oggetti (21 prop, 6 lettere neon, 20 parti di 5 personaggi), ~27k poligoni, AO baked in `COLOR_0`, 11 famiglie PBR (22 immagini 256×256), `public/models/kit-aurora.glb` 1.52 MB (meshopt) + pavimenti 512×512 e ORM in `public/art` |
+| Decal e stampati | `npm run decals` | 11 WebP (225 kB): poster, bacheca, insegna, etichetta, biglietto, spartito, orologio, targhetta, macchie |
 | Fondali | `npm run backdrops` | 5 still Cycles 1280×720 WebP (Adaptive Sampling + OpenImageDenoise, AgX Medium High Contrast): `backdrop-cabina.webp` 29.8 kB, `backdrop-paese.webp` 64.0 kB, `backdrop-biglietto.webp` 43.3 kB, `backdrop-brucia.webp` 38.3 kB, `backdrop-luce.webp` 48.0 kB |
 | Environment map | `npm run env` | 5 equirettangolari 1024×512 WebP (3.4–4.1 kB ciascuna) |
 | Terreno | incluso in `npm run kit` | `ground-detail.webp` 2.1 kB, `ground-normal.webp` 4.0 kB |
@@ -59,11 +60,23 @@ WebP, environment map, icone e sorgenti.
 | Rifiniture 0.2.0 | Pellicola a 24 fps; cartolina con auto-fit; cornice interna a 1136 px e statistiche/crediti a 1248/1274 | Postcard *Aurora* con 6 paragrafi verificata via download Playwright |
 | Difetti QA | 1) Test E2E pellicola fragile: in `reducedMotion` la prima didascalia poteva già essere avanzata. 2) Prima stesura cartolina: crediti sovrapposti al bordo inferiore. 3) Hint e toast si sovrapponevano nella modalità lettura. 4) Backdrop lettura troppo scuro. | 1) Asserzione su `/Pia e Fulvio\|Pasqua 1941/`; 2) cornice e baseline riviste; 3) hint a 88 px dal basso; 4) opacità backdrop 0.48 → 0.68 |
 
+## Iterazione 0.4.0 — texture e materiali 3D
+
+| Ambito | Intervento | Esito |
+|---|---|---|
+| Pavimenti | `floor-wood/carpet/cobble` 512×512 in dettaglio + normal + roughness; tinte e ripetizioni per ambiente | Screenshot dei cinque rulli: assi in cabina, moquette in sala, ciottoli in piazza; primo passaggio con ciottoli enormi (repeat 9×6) corretto a 36×27, assi 24×20 troppo fini → 12×10 |
+| Kit PBR | Nuove famiglie `metal`, `leather`, `skin`, `hair`, `velvet`; 22 immagini 256×256 nel GLB (1,52 MB compresso, +0,4 MB) | `tests/kit.test.ts` verde; screenshot personaggi/oggetti invariati nella forma, più ricchi in luce |
+| Rugosità e sheen | `orm-*.webp` applicati in `kit.ts` a ottone/metalli/legni/velluto/cuoio; velluto `MeshPhysicalMaterial` con sheen (kit e procedurale) | Verifica runtime senza errori; fallback silenzioso se un ORM manca |
+| Decal | 11 immagini WebP (225 kB) generate con PIL: 3 poster, bacheca, insegna, etichetta, biglietto, spartito, orologio, targhetta, macchie | Applicate su facciata, biglietteria, bacheca, armadio, proiettore, pianoforte, orologio, parete locandine, poltrona di Pia e bobina segreta; screenshot |
+| Schermo vivo | `filmTexture.ts`: canvas 192×96 con grana/graffi/sfarfallio a ~12 fps, modalità `warm`/`flicker`/`final`, statica con riduzione flicker | Screenshot rulli I, III, IV, V; spioncino cabina e schermo sala |
+| Rifiniture | Pozzanghere in piazza; tinte pavimento; service worker con nuovi asset; test guardia asset runtime | `npm test` 52/52, build pulita, 12 test E2E verdi |
+| Difetti QA | 1) Scala ciottoli/assi/moquette da ricalibrare dopo il primo screenshot. 2) Tinta ciottoli troppo violacea e moquette troppo satura. 3) Etichetta su armadio troppo piccola per leggersi a distanza di gioco (resta leggibile da vicino e nel diario/finale). 4) Il commento «Pozzanghelle» refuso. | 1) Repeat 36×27 / 12×10 / 18×13.5; 2) tinte 0x8f98ac e 0xa44340; 3) accettato: è un dettaglio immersivo; 4) corretto |
+
 ## Verifiche finali
 
 - **Typecheck + build**: `npm run build` — TypeScript pulito, build Vite in
   `dist/` con chunk separati (Three.js, world, kit, GLTFLoader, meshopt).
-- **Unit test**: `npm test` — 7 file, 51 test verdi:
+- **Unit test**: `npm test` — 7 file, 52 test verdi:
   - `content`: 5 test — 5 rulli, 27 scene, hotspot coerenti, ogni requisito
     del diario, delle varianti, delle scelte e degli epiloghi bonus coperto,
     ogni fotogramma con voce di diario, finali `aurora`/`bruciato`/`copia`/
@@ -88,14 +101,15 @@ WebP, environment map, icone e sorgenti.
   - `quality`: 7 test — rilevamento iPhone/iPadOS/Android, tier alti/medi/bassi,
     override manuale, forzatura low su WebGL software, budget pixel ratio.
   - `save`: 4 test — validazione stretta, round-trip, chiavi e interpolazione.
-  - `kit`: 47 nodi esatti (21 prop + 20 parti personaggi + 6 lettere),
+  - `kit`: 6 test — 47 nodi esatti (21 prop + 20 parti personaggi + 6 lettere),
     materiali ritintabili, `COLOR_0` e `TEXCOORD_0` su ogni primitiva,
-    12 texture PBR (6 famiglie × dettaglio + normal), baseColorFactor +
-    baseColorTexture + normalTexture sui materiali ritintabili.
+    texture PBR (11 famiglie × dettaglio + normal), baseColorFactor +
+    baseColorTexture + normalTexture sui materiali ritintabili, presenza dei
+    24 file runtime `floor-*`, `orm-*` e `decal-*`.
 - **E2E Playwright** (`npm run test:e2e`): 12 test verdi (6 su `chromium` desktop, 6 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra», modalità lettura senza WebGL (luoghi, dialogo, diario 1/18, hint). Tempi: ~1,3 min desktop, ~1,8 min mobile.
 - **Versioning portfolio**: `node scripts/versioning/validate-versions.js` —
   0 errori; `data/catalog.json` e `assets/js/catalog-data.js` aggiornati con
-  la voce `aurora-ultima-pellicola` (alpha, 0.3.0, 2026-12-21).
+  la voce `aurora-ultima-pellicola` (alpha, 0.4.0, 2026-12-21).
 
 ## Scelte visive e compromessi
 

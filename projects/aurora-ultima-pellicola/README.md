@@ -1,7 +1,7 @@
 # AURORA — L'ultima pellicola
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-21
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0` — Accessibilità e mobile: modalità lettura 2D con la stessa storia quando WebGL non c'è (o per scelta), elenco Luoghi per giocare senza camminare, camera touch con trascinamento e pinch-zoom, opzione «Riduci lampeggii», primo suggerimento in-game, tracker dei 18 fotogrammi nel diario, epiloghi condizionati, pellicola rossa a 24 fps e cartolina finale con auto-fit.
+`0.4.0` — Passata su texture e materiali 3D: pavimenti dedicati per cabina (assi di legno), sala (moquette) e piazza (ciottoli) con normal e roughness map; nuove famiglie PBR per metallo, pelle, pelle umana, capelli e velluto; mappe di rugosità runtime per ottone, legni, velluto e cuoio; velluto con sheen; decal procedurali (poster, locandine, biglietti, etichette, orologio, spartito, macchie); schermo e spioncino con grana di pellicola animata.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -75,7 +75,24 @@ com'era, e le persone che Ada sta per lasciare.
   modellati in Blender, kit GLB compresso con meshopt e AO baked in Cycles
   (`npm run kit`); fallback procedurale completo in Three.js se il GLB manca.
   Nessuna texture esterna: le mappe PBR (intonaco, pietra, coppi, legno,
-  tessuto, carta, lastre) sono generate proceduralmente in Blender.
+  tessuto, carta, metallo, pelle, pelle umana, capelli, velluto) sono generate
+  proceduralmente in Blender e impacchettate nel GLB (~1,56 MB).
+- **Pavimenti e materiali dedicati**: assi di legno nella cabina, moquette
+  rossa in sala (con palco in legno), ciottoli in piazza, ciascuno con
+  dettaglio, normal e roughness map 512×512 (`floor-*.webp`) e tinta per rullo;
+  pozzanghere riflettenti in piazza; velluto con `sheen` (MeshPhysicalMaterial
+  nel runtime, Sheen in Cycles); mappe di rugosità (`orm-*.webp`) applicate a
+  ottone, metalli, legni, velluto e cuoio del kit.
+- **Carta stampata e decal**: poster originali (L'ultimo spettacolo, La
+  pellicola che brucia, Aurora), bacheca del Comune con avviso, insegna
+  «BIGLIETTI», etichetta «AURORA — NON PROIETTARE», biglietto di fila sei,
+  spartito della ninna nanna, quadrante dell'orologio, targhetta Impero 35 e
+  macchie di umidità, tutti generati con PIL (`npm run decals`) e applicati
+  come piani testurizzati su facciata, biglietteria, bacheca, armadio,
+  proiettore, pianoforte, orologio, parete locandine e poltrona di Pia.
+- **Schermo vivo**: schermo della sala e spioncino della cabina mostrano una
+  grana di pellicola animata su canvas (calda, in fiamme nel rullo IV, luminosa
+  nel finale) a ~12 fps, ferma con `prefers-reduced-motion` o «Riduci lampeggii».
 - **Fondali e environment map Cycles**: cinque still 1280×720 per titolo,
   schede rullo e finali, e cinque mappe equirettangolari per i riflettori
   (`npm run backdrops`, `npm run env`).
@@ -97,7 +114,7 @@ com'era, e le persone che Ada sta per lasciare.
 cd projects/aurora-ultima-pellicola
 npm install
 npm run dev        # http://localhost:5177
-npm test           # 51 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
+npm test           # 52 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
 npm run test:e2e   # Playwright: localizzazione, kit, profili grafici, WebGL, reduced motion
 npm run build      # typecheck + build statica in dist/
 npm run preview    # http://localhost:4177
@@ -119,6 +136,7 @@ può essere servita da qualsiasi server HTTP.
 | `npm run kit` | rigenera il kit Blender (`public/models/kit-aurora.glb`) e le texture del terreno |
 | `npm run backdrops` | rigenera i 5 fondali Cycles in `public/art/backdrop-*.webp` |
 | `npm run env` | rigenera le environment map in `public/art/env-*.webp` |
+| `npm run decals` | rigenera poster, biglietti, etichette e macchie in `public/art/decal-*.webp` |
 
 ### In gioco
 
@@ -187,13 +205,13 @@ projects/aurora-ultima-pellicola/
 │   ├── game/      engine.ts · save.ts
 │   ├── ui/        app.ts · finalReel.ts
 │   └── world/     world.ts · props.ts · characters.ts · kit.ts · audio.ts
-│                  environment.ts · post.ts · quality.ts
+│                  environment.ts · post.ts · quality.ts · filmTexture.ts
 ├── public/
 │   ├── icon.svg · manifest.webmanifest · sw.js · icons/
 │   ├── models/kit-aurora.glb
 │   └── art/backdrop-*.webp · env-*.webp · ground-*.webp
 ├── blender/       build_kit.py · render_backdrops.py · render_env.py
-├── scripts/pack-kit.mjs
+├── scripts/       pack-kit.mjs · generate-decals.py
 ├── tests/         content · engine · i18n · save · kit · quality · reel
 ├── README.md · CHANGELOG.md · QA.md
 ```
@@ -221,10 +239,14 @@ primo idle (`warm-heavy`).
 
 - `blender/build_kit.py` — costruisce 47 oggetti (21 prop + 6 lettere neon +
   20 parti dei 5 personaggi) in coordinate di gioco, applica texture PBR
-  procedurali per famiglia (plaster, stone, roof, wood, fabric, paper),
-  esegue il bake AO in Cycles nei colori dei vertici (`COLOR_0`) ed esporta
-  `blender/kit.raw.glb`; `scripts/pack-kit.mjs` lo comprime con `gltfpack -cc
-  -kn -kv -vtf` in `public/models/kit-aurora.glb` (~1,1 MB).
+  procedurali per famiglia (plaster, stone, roof, wood, fabric, paper, metal,
+  leather, skin, hair, velvet), esporta i pavimenti 512×512 (`floor-*`) e le
+  mappe di rugosità (`orm-*`) in `public/art`, esegue il bake AO in Cycles nei
+  colori dei vertici (`COLOR_0`) ed esporta `blender/kit.raw.glb`;
+  `scripts/pack-kit.mjs` lo comprime con `gltfpack -cc -kn -kv -vtf` in
+  `public/models/kit-aurora.glb` (~1,56 MB).
+- `scripts/generate-decals.py` — con PIL e i font DejaVu disegna poster,
+  bacheca, biglietti, etichette, orologio, spartito, targhetta e macchie.
 - `blender/render_backdrops.py` — cinque still Cycles 1280×720 con Adaptive
   Sampling + OpenImageDenoise: cabina, piazza, sala, temporale, finale con
   fascio di luce volumetrico.
@@ -234,11 +256,12 @@ primo idle (`warm-heavy`).
 `tests/kit.test.ts` è una guardia anti-drift: i nomi dei nodi del GLB devono
 coincidere con le factory di `props.ts`/`characters.ts`, i materiali
 ritintabili e le famiglie di texture devono essere presenti, ogni primitiva
-deve avere UV e `COLOR_0`.
+deve avere UV e `COLOR_0`; un test dedicato verifica che pavimenti, mappe di
+rugosità e decal runtime siano presenti in `public/art`.
 
 ## Qualità e verifiche
 
-- `npm test` — 51 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
+- `npm test` — 52 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
 - `npm run build` — typecheck TypeScript + build Vite.
 - `npm run test:e2e` — 12 test Playwright su Chromium desktop e mobile:
   localizzazione titolo e documento, focus trap, kit Blender caricato, fallback

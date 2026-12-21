@@ -38,6 +38,7 @@ import {
   createWallClock
 } from "./props";
 import { kitProp } from "./kit";
+import { createFilmGrainTexture, type FilmGrainTexture, type FilmMode } from "./filmTexture";
 
 export interface WorldCallbacks {
   onNearby?: (hotspot: Hotspot | null) => void;
@@ -180,9 +181,19 @@ export class World {
   private resizeObserver: ResizeObserver | null = null;
   private groundMaterial: THREE.MeshStandardMaterial | null = null;
   private groundTint = 0x6b6d72;
+  private groundKind: "wood" | "carpet" | "cobble" = "cobble";
   private groundDetail: THREE.Texture | null = null;
   private groundNormal: THREE.Texture | null = null;
-  private groundRequested = false;
+  private groundRough: THREE.Texture | null = null;
+  private groundRequestedKind: string | null = null;
+  private floorTextures = new Map<string, THREE.Texture>();
+  private stageMaterial: THREE.MeshStandardMaterial | null = null;
+  private stageTextureMap: THREE.Texture | null = null;
+  private stageTextureNormal: THREE.Texture | null = null;
+  private stageRequested = false;
+  private decalTextures = new Map<string, THREE.Texture>();
+  private filmTexture: FilmGrainTexture | null = null;
+  private filmMode: FilmMode = "warm";
   /* Photo mode: camera libera, nessun movimento del personaggio. */
   private photoMode = false;
   private cameraDistance = CAMERA_DISTANCE;
@@ -467,6 +478,9 @@ export class World {
     this.smoke.forEach((entry) => entry.dispose());
     this.smoke = [];
     this.screenMaterial = null;
+    this.filmTexture?.dispose();
+    this.filmTexture = createFilmGrainTexture();
+    this.filmMode = chapter.id === "brucia" ? "flicker" : chapter.id === "luce" ? "final" : "warm";
     this.glowMaterials = [];
     this.extraLights = [];
     this.audience = [];
@@ -619,61 +633,171 @@ export class World {
     }
   }
 
+  private floorTint(chapter: Chapter): number {
+    switch (chapter.id) {
+      case "cabina":
+        return 0xc79a70;
+      case "paese":
+        return 0x8f98ac;
+      case "biglietto":
+        return 0xa44340;
+      case "brucia":
+        return 0x843632;
+      default:
+        return 0x9c423e;
+    }
+  }
+
   private applyGroundMapsNow(): void {
     const material = this.groundMaterial;
     if (!material) return;
     material.color.setHex(this.groundTint);
     material.map = this.groundDetail;
     material.normalMap = this.groundNormal;
-    if (this.groundNormal) material.normalScale.set(0.65, 0.65);
+    material.roughnessMap = this.groundRough;
+    material.roughness = this.groundRough ? 1 : 0.9;
+    if (this.groundNormal) material.normalScale.set(0.85, 0.85);
     material.needsUpdate = true;
   }
 
-  private ensureGroundMaps(): void {
-    if (this.groundRequested) return;
-    this.groundRequested = true;
+  /** Pavimenti dedicati: assi di legno (cabina), moquette (sala), ciottoli (piazza). */
+  private ensureFloorTextures(kind: "wood" | "carpet" | "cobble"): void {
+    if (this.groundRequestedKind === kind) return;
+    this.groundRequestedKind = kind;
+    this.groundKind = kind;
+    this.groundDetail = null;
+    this.groundNormal = null;
+    this.groundRough = null;
+    const repeat: [number, number] = kind === "wood" ? [12, 10] : kind === "carpet" ? [18, 13.5] : [36, 27];
+    const loader = new THREE.TextureLoader();
+    const base = import.meta.env.BASE_URL;
+    const load = (suffix: "detail" | "normal" | "rough", srgb: boolean, apply: (texture: THREE.Texture) => void): void => {
+      const key = `${kind}-${suffix}`;
+      const cached = this.floorTextures.get(key);
+      const finish = (texture: THREE.Texture): void => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat[0], repeat[1]);
+        if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = this.profile.groundAnisotropy;
+        this.floorTextures.set(key, texture);
+        if (this.groundKind === kind) {
+          apply(texture);
+          this.applyGroundMapsNow();
+        }
+      };
+      if (cached) {
+        if (this.groundKind === kind) {
+          apply(cached);
+          this.applyGroundMapsNow();
+        }
+        return;
+      }
+      loader.load(`${base}art/floor-${kind}-${suffix}.webp`, finish, undefined, () => {});
+    };
+    load("detail", true, (texture) => {
+      this.groundDetail = texture;
+    });
+    load("normal", false, (texture) => {
+      this.groundNormal = texture;
+    });
+    load("rough", false, (texture) => {
+      this.groundRough = texture;
+    });
+  }
+
+  private ensureStageTextures(): void {
+    if (this.stageRequested) return;
+    this.stageRequested = true;
     const loader = new THREE.TextureLoader();
     const base = import.meta.env.BASE_URL;
     loader.load(
-      `${base}art/ground-detail.webp`,
+      `${base}art/floor-wood-detail.webp`,
       (texture) => {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(26, 16);
+        texture.repeat.set(4, 1.2);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = this.profile.groundAnisotropy;
-        this.groundDetail = texture;
-        this.applyGroundMapsNow();
+        this.stageTextureMap = texture;
+        if (this.stageMaterial) {
+          this.stageMaterial.map = texture;
+          this.stageMaterial.needsUpdate = true;
+        }
       },
       undefined,
       () => {}
     );
     loader.load(
-      `${base}art/ground-normal.webp`,
+      `${base}art/floor-wood-normal.webp`,
       (texture) => {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(26, 16);
+        texture.repeat.set(4, 1.2);
         texture.anisotropy = this.profile.groundAnisotropy;
-        this.groundNormal = texture;
-        this.applyGroundMapsNow();
+        this.stageTextureNormal = texture;
+        if (this.stageMaterial) {
+          this.stageMaterial.normalMap = texture;
+          this.stageMaterial.normalScale.set(0.7, 0.7);
+          this.stageMaterial.needsUpdate = true;
+        }
       },
       undefined,
       () => {}
     );
   }
 
+  private decalTexture(name: string): THREE.Texture {
+    let texture = this.decalTextures.get(name);
+    if (!texture) {
+      texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}art/${name}.webp`);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = this.profile.groundAnisotropy;
+      this.decalTextures.set(name, texture);
+    }
+    return texture;
+  }
+
+  /** Decal piano: poster, etichette, carte. `cutout` ritaglia l'alpha, `soft` è trasparente morbido. */
+  private decalPlane(
+    name: string,
+    width: number,
+    height: number,
+    options: { cutout?: boolean; soft?: boolean; opacity?: number; emissive?: number; roughness?: number } = {}
+  ): THREE.Mesh {
+    const material = new THREE.MeshStandardMaterial({
+      map: this.decalTexture(name),
+      roughness: options.roughness ?? 0.84,
+      metalness: 0,
+      transparent: Boolean(options.soft),
+      opacity: options.opacity ?? 1,
+      alphaTest: options.cutout ? 0.35 : 0,
+      depthWrite: !options.soft,
+      emissive: options.emissive ? 0xffe2b0 : 0x000000,
+      emissiveMap: options.emissive ? this.decalTexture(name) : null,
+      emissiveIntensity: options.emissive ?? 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    return mesh;
+  }
+
   private buildBase(chapter: Chapter): void {
-    const wet = chapter.weather === "rain";
+    const kind: "wood" | "carpet" | "cobble" =
+      chapter.scene.kind === "booth" ? "wood" : chapter.scene.kind === "piazza" ? "cobble" : "carpet";
     const groundMaterial = new THREE.MeshStandardMaterial({
-      color: chapter.palette.ground,
-      roughness: wet ? 0.34 : chapter.scene.kind === "piazza" ? 0.6 : 0.78,
+      color: 0xffffff,
+      roughness: 1,
       metalness: 0.0
     });
-    groundMaterial.envMapIntensity = wet ? 1.25 : 0.6;
+    groundMaterial.envMapIntensity = chapter.weather === "rain" ? 1.2 : 0.55;
     this.groundMaterial = groundMaterial;
-    this.groundTint = chapter.palette.ground;
-    this.ensureGroundMaps();
+    this.groundTint = this.floorTint(chapter);
+    this.ensureFloorTextures(kind);
     this.applyGroundMapsNow();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60, 1, 1), groundMaterial);
     ground.rotation.x = -Math.PI / 2;
@@ -783,9 +907,23 @@ export class World {
     const porthole = createBoothWindow(accent);
     porthole.position.set(0.2, 2.35, -5.57);
     g.add(porthole);
+    if (this.filmTexture) {
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.34, 1.14),
+        new THREE.MeshBasicMaterial({ map: this.filmTexture.texture, toneMapped: false })
+      );
+      glass.position.set(0.2, 2.35, -5.5);
+      g.add(glass);
+    }
+    const boothGrime = this.decalPlane("decal-grime", 4.2, 3.0, { soft: true, opacity: 0.48 });
+    boothGrime.position.set(-3.6, 3.35, -5.61);
+    g.add(boothGrime);
     const projector = createProjector(accent);
     projector.position.set(-0.6, 0, -2.5);
     projector.rotation.y = Math.PI;
+    const projectorPlate = this.decalPlane("decal-projector-plate", 0.46, 0.15, { cutout: true, emissive: 0.12 });
+    projectorPlate.position.set(0, 0.36, 0.495);
+    projector.add(projectorPlate);
     g.add(projector);
     this.obstacles.push({ kind: "rect", x: -0.6, z: -2.5, w: 2.0, d: 1.7 });
     const projectorLight = new THREE.PointLight(0xffb45e, 22, 11, 2);
@@ -820,6 +958,9 @@ export class World {
     const cabinet = createReelCabinet(accent);
     cabinet.position.set(6.7, 0, -1.4);
     cabinet.rotation.y = -Math.PI / 2;
+    const cabinetLabel = this.decalPlane("decal-label-aurora", 0.62, 0.31, { cutout: true });
+    cabinetLabel.position.set(0, 2.38, 0.478);
+    cabinet.add(cabinetLabel);
     g.add(cabinet);
     this.obstacles.push({ kind: "rect", x: 6.62, z: -1.4, w: 1.2, d: 3.3 });
 
@@ -899,6 +1040,15 @@ export class World {
     // Facciata del Cinema Aurora e insegna.
     const facade = createCinemaFacade(accent);
     facade.position.set(0, 0, -8.0);
+    const posterLeft = this.decalPlane("decal-poster-ultimo", 1.2, 1.72);
+    posterLeft.position.set(4.6, 2.4, 1.368);
+    facade.add(posterLeft);
+    const posterRight = this.decalPlane("decal-poster-pellicola", 1.2, 1.72);
+    posterRight.position.set(-4.6, 2.4, 1.368);
+    facade.add(posterRight);
+    const facadeGrime = this.decalPlane("decal-grime", 5.2, 2.6, { soft: true, opacity: 0.42 });
+    facadeGrime.position.set(-2.4, 5.6, 1.215);
+    facade.add(facadeGrime);
     g.add(facade);
     this.obstacles.push({ kind: "rect", x: 0, z: -8.0, w: 30, d: 3.8 });
     const marquee = createMarqueeSign(accent);
@@ -912,6 +1062,9 @@ export class World {
     const booth = createTicketBooth(accent);
     booth.position.set(-4.6, 0, -5.0);
     booth.rotation.y = 0.08;
+    const boothSign = this.decalPlane("decal-sign-biglietti", 1.46, 0.4, { emissive: 0.35 });
+    boothSign.position.set(0, 2.86, 1.048);
+    booth.add(boothSign);
     g.add(booth);
     this.obstacles.push({ kind: "rect", x: -4.6, z: -5.0, w: 2.5, d: 2.2 });
     const boothLight = new THREE.PointLight(0xffc878, 8, 7, 2);
@@ -923,6 +1076,9 @@ export class World {
     const board = createPosterBoard(accent);
     board.position.set(5.2, 0, -5.3);
     board.rotation.y = -0.12;
+    const boardSheet = this.decalPlane("decal-board-bacheca", 2.44, 1.84);
+    boardSheet.position.set(0, 1.72, 0.228);
+    board.add(boardSheet);
     g.add(board);
     this.obstacles.push({ kind: "rect", x: 5.2, z: -5.3, w: 2.8, d: 0.7 });
 
@@ -984,6 +1140,23 @@ export class World {
       this.extraLights.push(light);
     }
 
+    // Pozzanghere che riflettono il cielo blu della sera.
+    const puddleMat = new THREE.MeshStandardMaterial({ color: 0x33496b, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.55 });
+    puddleMat.envMapIntensity = 1.5;
+    for (const [px, pz, rx, rz, rot] of [
+      [-2.6, 3.6, 1.0, 0.55, 0.4],
+      [6.9, 3.2, 0.8, 0.45, -0.3],
+      [-6.1, -1.3, 0.9, 0.5, 0.9],
+      [2.2, 5.7, 0.7, 0.4, 0.1]
+    ] as const) {
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 18), puddleMat);
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.rotation.z = rot;
+      puddle.scale.set(rx, rz, 1);
+      puddle.position.set(px, 0.012, pz);
+      g.add(puddle);
+    }
+
     // Sfondo: case del paese e campanile.
     const houses = createDistantHouses();
     houses.position.set(0, 0, -14.6);
@@ -1039,10 +1212,10 @@ export class World {
       edge.position.set(sx * 1.38, 0.013, 2.2);
       g.add(edge);
     }
-    const stage = new THREE.Mesh(
-      new THREE.BoxGeometry(16.4, 0.16, 3.0),
-      new THREE.MeshStandardMaterial({ color: 0x3a2228, roughness: 0.9, flatShading: true })
-    );
+    const stageMaterial = new THREE.MeshStandardMaterial({ color: 0xa87650, roughness: 0.72, metalness: 0 });
+    this.stageMaterial = stageMaterial;
+    this.ensureStageTextures();
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.16, 3.0), stageMaterial);
     stage.position.set(0, 0.08, -6.2);
     stage.receiveShadow = true;
     g.add(stage);
@@ -1142,6 +1315,12 @@ export class World {
     }
     this.screenMaterial.emissiveIntensity = this.screenBase;
     this.screenMaterial.emissive.setHex(finale ? 0xffe2a8 : chapter.id === "brucia" ? 0xff9a6a : 0xffe4b6);
+    if (this.filmTexture) {
+      this.screenMaterial.map = this.filmTexture.texture;
+      this.screenMaterial.emissiveMap = this.filmTexture.texture;
+      this.screenMaterial.color.setHex(0xffffff);
+      this.screenMaterial.needsUpdate = true;
+    }
 
     // File di poltrone: due blocchi da 2 file di 3 posti per lato.
     const seatRowsZ = [-2.3, -1.0, 0.3, 1.6, 2.9];
@@ -1158,6 +1337,10 @@ export class World {
     // Pianoforte e Mimo.
     const piano = createPiano();
     piano.position.set(-5.0, 0, -5.9);
+    const sheet = this.decalPlane("decal-sheet-music", 0.6, 0.28, { roughness: 0.9 });
+    sheet.position.set(0, 1.345, 0.066);
+    sheet.rotation.x = -0.22;
+    piano.add(sheet);
     g.add(piano);
     this.obstacles.push({ kind: "rect", x: -5.0, z: -5.7, w: 2.1, d: 1.7 });
     const candle = new THREE.PointLight(0xffcf86, 12, 9, 2);
@@ -1178,6 +1361,14 @@ export class World {
       );
       poster.position.set(-9.87, 2.8, z);
       g.add(poster);
+      const posterDecal = this.decalPlane(
+        ["decal-poster-ultimo", "decal-poster-pellicola", "decal-poster-aurora", "decal-poster-pellicola"][index] ?? "decal-poster-ultimo",
+        0.54,
+        1.36
+      );
+      posterDecal.position.set(-9.845, 2.8, z);
+      posterDecal.rotation.y = Math.PI / 2;
+      g.add(posterDecal);
     });
     const posterGlow = new THREE.PointLight(0xffc98a, 7, 8, 2);
     posterGlow.position.set(-8.8, 3.6, 1.2);
@@ -1189,7 +1380,22 @@ export class World {
     clock.position.set(9.93, 5.0, 6.1);
     clock.rotation.y = -Math.PI / 2;
     clock.scale.setScalar(1.05);
+    const clockFace = this.decalPlane("decal-clock-face", 0.76, 0.76, { cutout: true, emissive: 0.18 });
+    clockFace.position.set(0, 0, 0.064);
+    clock.add(clockFace);
     g.add(clock);
+    // Macchia di umidità sul fondo della sala e grande orologio.
+    const hallGrime = this.decalPlane("decal-grime", 4.6, 3.2, { soft: true, opacity: 0.4 });
+    hallGrime.position.set(-8.2, 5.2, -8.07);
+    g.add(hallGrime);
+    if (chapter.id === "biglietto") {
+      // Il secondo biglietto di Signora Pia, sul velluto del posto accanto.
+      const ticket = this.decalPlane("decal-ticket", 0.34, 0.16, { cutout: true, roughness: 0.8 });
+      ticket.position.set(2.28, 0.667, 0.34);
+      ticket.rotation.x = -Math.PI / 2;
+      ticket.rotation.z = 0.32;
+      g.add(ticket);
+    }
 
     // Presa annerita con fumo (rullo IV) e segretissima bobina appoggiata in corridoio.
     const socketMat = new THREE.MeshStandardMaterial({ color: 0x18141a, roughness: 0.9, flatShading: true });
@@ -1209,6 +1415,10 @@ export class World {
     hiddenReel.scale.setScalar(0.9);
     hiddenReel.position.set(-1.95, 0.68, 0.3);
     hiddenReel.rotation.y = 0.4;
+    const reelLabel = this.decalPlane("decal-label-aurora", 0.4, 0.2, { cutout: true });
+    reelLabel.position.set(0, 0.176, 0);
+    reelLabel.rotation.x = -Math.PI / 2;
+    hiddenReel.add(reelLabel);
     g.add(hiddenReel);
 
     // Lampada del proiettore su un carrello (rullo IV) vicino a Nino.
@@ -1625,6 +1835,7 @@ export class World {
     this.rainOutside?.update(dt);
     this.dust?.update(this.time);
     for (const smoke of this.smoke) smoke.update(dt, this.time);
+    this.filmTexture?.update(this.time, this.filmMode, !(this.calmLights || this.reducedMotion));
     for (const material of this.glowMaterials) {
       const { base, phase } = material.userData as { base: number; phase: number };
       material.emissiveIntensity = this.calmLights
@@ -1757,11 +1968,18 @@ export class World {
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
     disposeGroup(this.markerGroup);
-    this.groundDetail?.dispose();
-    this.groundNormal?.dispose();
-    this.groundDetail = null;
-    this.groundNormal = null;
     this.groundMaterial = null;
+    this.floorTextures.forEach((texture) => texture.dispose());
+    this.floorTextures.clear();
+    this.stageTextureMap?.dispose();
+    this.stageTextureNormal?.dispose();
+    this.stageTextureMap = null;
+    this.stageTextureNormal = null;
+    this.stageMaterial = null;
+    this.decalTextures.forEach((texture) => texture.dispose());
+    this.decalTextures.clear();
+    this.filmTexture?.dispose();
+    this.filmTexture = null;
     this.player.dispose();
     try {
       this.renderer.forceContextLoss();

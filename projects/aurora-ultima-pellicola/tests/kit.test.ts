@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -74,6 +74,42 @@ const CHAR_NAMES = CHAR_IDS.flatMap((id) =>
   CHAR_PARTS.map((part) => `char-${id}-${part}`)
 );
 const LETTER_NAMES = [..."AURORA"].map((char, index) => `letter-${index}-${char}`);
+
+const ART = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "art");
+const RUNTIME_ART = [
+  "floor-wood-detail.webp",
+  "floor-wood-normal.webp",
+  "floor-wood-rough.webp",
+  "floor-carpet-detail.webp",
+  "floor-carpet-normal.webp",
+  "floor-carpet-rough.webp",
+  "floor-cobble-detail.webp",
+  "floor-cobble-normal.webp",
+  "floor-cobble-rough.webp",
+  "orm-metal.webp",
+  "orm-wood.webp",
+  "orm-velvet.webp",
+  "orm-leather.webp",
+  "decal-poster-aurora.webp",
+  "decal-poster-ultimo.webp",
+  "decal-poster-pellicola.webp",
+  "decal-board-bacheca.webp",
+  "decal-sign-biglietti.webp",
+  "decal-label-aurora.webp",
+  "decal-ticket.webp",
+  "decal-sheet-music.webp",
+  "decal-clock-face.webp",
+  "decal-projector-plate.webp",
+  "decal-grime.webp"
+];
+
+describe("runtime art guard", () => {
+  it("ships dedicated floors, roughness maps and printed decals", () => {
+    for (const file of RUNTIME_ART) {
+      expect(existsSync(join(ART, file)), file).toBe(true);
+    }
+  });
+});
 
 describe("Blender kit (kit-aurora.glb)", () => {
   const glb = readGlb();
