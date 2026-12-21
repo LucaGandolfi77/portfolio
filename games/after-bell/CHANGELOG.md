@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- How to play: a seven-page tutorial (goal and deadlines, the school day, stats and friends, exploring, battles, music, saving) in English and Italian. It opens once before the first new game and can be reopened from the title screen, Settings and Menu → Options. Works with touch (tap or swipe), mouse and keyboard (arrows, Enter, Esc to skip).
+
+### Fixed
+
+- Removed the dot-grid texture that covered every screen, the 3D dungeon view included.
+
 ## [0.7.1] - 2026-12-13
 
 - Fix: the battle menu (Attack, Skill, Item...) could not be clicked or tapped, only used from the keyboard. A full-screen target layer was swallowing every click.

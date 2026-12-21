@@ -1,9 +1,9 @@
 # After Bell
 
 <!-- versioning:start -->
-**Versione:** `0.7.1`<br>
+**Versione:** `0.8.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-13
+**Ultimo aggiornamento:** 2026-12-21
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.7.1`
+`0.8.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -38,6 +38,9 @@ Un gioco di ruolo scolastico (PWA, offline) ambientato in un liceo americano di 
 - **Remix Booth** (caldaia del custode, Mr. Abernathy): fonde due Echi in uno nuovo ereditando abilità.
 
 ## Comandi
+
+Il tutorial **Come si gioca** (7 pagine, inglese e italiano) si apre da solo prima della prima nuova partita e si riapre dalla schermata iniziale, dalle Impostazioni o da Menu → Opzioni.
+
 
 Tastiera: WASD/frecce per muoversi, Shift corri, C accovacciati, E/Spazio azione, Esc/M pausa. Touch: stick a sinistra, pulsanti ACT e SNEAK. Gamepad: stick, A azione, B corri, X accovacciati. Salvataggio automatico in `localStorage` (slot 0) e tre slot manuali (1-3).
 
