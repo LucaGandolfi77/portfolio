@@ -1,0 +1,1519 @@
+import { CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
+import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
+import {
+  AURORA_FLAGS,
+  AURORA_FACTS,
+  AURORA_MAX_GIUNTE,
+  activeDialogue,
+  activeJournal,
+  activeNode,
+  advanceChapter,
+  advanceDialogue,
+  auroraReady,
+  availableHotspots,
+  canRewind,
+  chooseOption,
+  currentChapter,
+  endingFor,
+  initialState,
+  isChapterComplete,
+  rewindDialogue,
+  startDialogue,
+  visibleChoices
+} from "../game/engine";
+import {
+  clearState,
+  loadEndings,
+  loadGraphics,
+  loadLang,
+  loadSound,
+  loadState,
+  loadTextSize,
+  saveEndings,
+  saveGraphics,
+  saveLang,
+  saveSound,
+  saveState,
+  saveTextSize
+} from "../game/save";
+import { interpolate, t } from "../data/strings";
+import { AudioEngine } from "../world/audio";
+import {
+  collectHardwareInfo,
+  nextQualityChoice,
+  resolveProfile,
+  supportsWebGL2,
+  type QualityChoice
+} from "../world/quality";
+import type { World } from "../world/world";
+
+// World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
+// non scarica il chunk 3D finché il giocatore non entra in partita.
+
+type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
+type Overlay = "journal" | "menu" | "help" | "endings" | "chapter" | "chapterComplete" | null;
+
+function esc(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+/**
+ * Fondale cinematografico renderizzato in Blender (public/art/backdrop-*.webp,
+ * blender/render_backdrops.py). Se il file manca, il div è trasparente e resta
+ * visibile ciò che sta sotto: nessuna immagine rotta.
+ */
+function titleBackdrop(kind: string): string {
+  return `<div class="title-backdrop" style="background-image:url('${import.meta.env.BASE_URL}art/backdrop-${kind}.webp')" aria-hidden="true"></div>`;
+}
+
+/** Arte vettoriale di riserva (e atmosfera): fascio di luce, facciata, velluto. */
+function titleArt(): string {
+  return `<svg class="title-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="au-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#070d1b"/><stop offset=".55" stop-color="#152442"/><stop offset="1" stop-color="#2c2030"/>
+      </linearGradient>
+      <linearGradient id="au-beam" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffd58a" stop-opacity=".65"/><stop offset=".6" stop-color="#f2a94e" stop-opacity=".18"/><stop offset="1" stop-color="#f2a94e" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="au-wall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a2a30"/><stop offset="1" stop-color="#1b1520"/>
+      </linearGradient>
+      <radialGradient id="au-glow"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffb45e" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#au-sky)"/>
+    <g fill="#f4d9a0" opacity=".7">
+      <circle cx="180" cy="120" r="2"/><circle cx="320" cy="210" r="1.5"/><circle cx="520" cy="90" r="2"/><circle cx="660" cy="180" r="1.4"/>
+      <circle cx="90" cy="300" r="1.6"/><circle cx="440" cy="330" r="1.3"/><circle cx="760" cy="70" r="1.6"/>
+    </g>
+    <polygon points="1000,300 60,60 60,640" fill="url(#au-beam)"/>
+    <g fill="#ffd58a" opacity=".55">
+      <circle cx="860" cy="330" r="2"/><circle cx="720" cy="300" r="1.6"/><circle cx="560" cy="260" r="2"/><circle cx="610" cy="400" r="1.5"/>
+      <circle cx="420" cy="230" r="1.7"/><circle cx="300" cy="360" r="1.4"/><circle cx="480" cy="470" r="1.5"/><circle cx="760" cy="420" r="1.3"/>
+    </g>
+    <g fill="#11101c" opacity=".85">
+      <rect x="0" y="700" width="1440" height="200"/>
+      <path d="M0 700 L0 660 L70 660 L70 620 L120 620 L120 670 L190 670 L190 650 L260 650 L260 690 L640 690 L640 630 L700 600 L760 630 L760 700 Z"/>
+      <path d="M60 660 L60 600 L100 575 L140 600 L140 660 Z"/>
+    </g>
+    <g>
+      <rect x="860" y="330" width="500" height="330" fill="url(#au-wall)" stroke="#5a3e3a" stroke-width="3"/>
+      <rect x="860" y="300" width="500" height="52" fill="#241820" stroke="#c98f4a" stroke-width="2"/>
+      <g fill="#ffd58a">
+        <circle cx="880" cy="326" r="5"/><circle cx="940" cy="326" r="5"/><circle cx="1000" cy="326" r="5"/><circle cx="1060" cy="326" r="5"/>
+        <circle cx="1120" cy="326" r="5"/><circle cx="1180" cy="326" r="5"/><circle cx="1240" cy="326" r="5"/><circle cx="1300" cy="326" r="5"/><circle cx="1340" cy="326" r="5"/>
+      </g>
+      <text x="1112" y="338" text-anchor="middle" font-family="Georgia, serif" font-size="36" letter-spacing="16" fill="#f6c979">AURORA</text>
+      <rect x="960" y="352" width="44" height="44" fill="#1b1420" stroke="#c98f4a" stroke-width="2"/>
+      <circle cx="982" cy="374" r="16" fill="url(#au-glow)"/>
+      <circle cx="982" cy="374" r="5" fill="#ffe7b8"/>
+      <polygon points="982,374 864,300 880,282" fill="#ffd58a" opacity=".28"/>
+      <rect x="1060" y="470" width="150" height="190" fill="#1d1622" stroke="#6b4a3c" stroke-width="4"/>
+      <rect x="1076" y="482" width="54" height="150" fill="#2a1f2c"/><rect x="1140" y="482" width="54" height="150" fill="#2a1f2c"/>
+      <circle cx="1160" cy="560" r="4" fill="#e8b06a"/><circle cx="1110" cy="560" r="4" fill="#e8b06a"/>
+      <rect x="1290" y="390" width="60" height="270" fill="#15101b"/>
+      <text x="1320" y="520" font-family="Georgia, serif" font-size="20" fill="#d9a05a" transform="rotate(90 1320 520)" letter-spacing="4">CINEMA</text>
+    </g>
+    <g>
+      <rect x="680" y="560" width="760" height="34" fill="#3a1620"/>
+      <rect x="680" y="594" width="760" height="52" fill="#4a1a24"/>
+      <rect x="680" y="646" width="760" height="52" fill="#3a141d"/>
+      <rect x="680" y="698" width="760" height="52" fill="#2c1018"/>
+      <g fill="#6a2632">
+        <rect x="760" y="560" width="22" height="190" rx="8"/><rect x="860" y="560" width="22" height="190" rx="8"/>
+        <rect x="960" y="560" width="22" height="190" rx="8"/><rect x="1060" y="560" width="22" height="190" rx="8"/>
+        <rect x="1160" y="560" width="22" height="190" rx="8"/><rect x="1260" y="560" width="22" height="190" rx="8"/>
+        <rect x="1360" y="560" width="22" height="190" rx="8"/>
+      </g>
+    </g>
+    <g stroke="#f2b45e" stroke-width="2" fill="none" opacity=".4">
+      <path d="M120 780 C 280 740 420 800 580 760"/>
+      <path d="M40 830 C 220 790 380 850 560 810"/>
+    </g>
+    <g transform="rotate(-8 200 90)">
+      <rect x="20" y="30" width="320" height="54" rx="4" fill="#2a1c18" opacity=".85"/>
+      <g fill="#f2b45e" opacity=".55">
+        <rect x="36" y="38" width="10" height="8"/><rect x="36" y="52" width="10" height="8"/><rect x="36" y="66" width="10" height="8"/>
+        <rect x="56" y="38" width="10" height="8"/><rect x="56" y="52" width="10" height="8"/><rect x="56" y="66" width="10" height="8"/>
+        <rect x="76" y="38" width="10" height="8"/><rect x="76" y="52" width="10" height="8"/><rect x="76" y="66" width="10" height="8"/>
+        <rect x="96" y="38" width="10" height="8"/><rect x="96" y="52" width="10" height="8"/><rect x="96" y="66" width="10" height="8"/>
+        <rect x="116" y="38" width="10" height="8"/><rect x="116" y="52" width="10" height="8"/><rect x="116" y="66" width="10" height="8"/>
+        <rect x="136" y="38" width="10" height="8"/><rect x="136" y="52" width="10" height="8"/><rect x="136" y="66" width="10" height="8"/>
+        <rect x="156" y="38" width="10" height="8"/><rect x="156" y="52" width="10" height="8"/><rect x="156" y="66" width="10" height="8"/>
+        <rect x="176" y="38" width="10" height="8"/><rect x="176" y="52" width="10" height="8"/><rect x="176" y="66" width="10" height="8"/>
+        <rect x="196" y="38" width="10" height="8"/><rect x="196" y="52" width="10" height="8"/><rect x="196" y="66" width="10" height="8"/>
+        <rect x="216" y="38" width="10" height="8"/><rect x="216" y="52" width="10" height="8"/><rect x="216" y="66" width="10" height="8"/>
+        <rect x="236" y="38" width="10" height="8"/><rect x="236" y="52" width="10" height="8"/><rect x="236" y="66" width="10" height="8"/>
+        <rect x="256" y="38" width="10" height="8"/><rect x="256" y="52" width="10" height="8"/><rect x="256" y="66" width="10" height="8"/>
+        <rect x="276" y="38" width="10" height="8"/><rect x="276" y="52" width="10" height="8"/><rect x="276" y="66" width="10" height="8"/>
+        <rect x="296" y="38" width="10" height="8"/><rect x="296" y="52" width="10" height="8"/><rect x="296" y="66" width="10" height="8"/>
+      </g>
+    </g>
+  </svg>`;
+}
+
+export class App {
+  private readonly root: HTMLElement;
+  private canvas: HTMLCanvasElement;
+  private readonly ui: HTMLElement;
+  private readonly audio = new AudioEngine();
+  private world: World | null = null;
+  private state: StoryState | null = null;
+  private lang: Lang = loadLang();
+  private screen: Screen = "title";
+  private overlay: Overlay = null;
+  private nearby: Hotspot | null = null;
+  private worldError = false;
+  private lastTime = 0;
+  private raf = 0;
+  private toastTimer = 0;
+  private soundOn = loadSound();
+  private joystickPointer: number | null = null;
+  private lastVoiceNode = "";
+  private endings = loadEndings();
+  private textSize = loadTextSize();
+  private photoMode = false;
+  private qualityChoice: QualityChoice = loadGraphics();
+  private graphicsApplying = false;
+  private contextLost = false;
+  private contextOverlay: HTMLDivElement;
+  private contextOverlayTimer = 0;
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Vignale di Sotto, 1968"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
+    this.canvas = this.root.querySelector<HTMLCanvasElement>("#scene")!;
+    this.ui = this.root.querySelector<HTMLElement>("#ui")!;
+    this.contextOverlay = this.root.querySelector<HTMLDivElement>("#gpu-overlay")!;
+    this.ui.addEventListener("click", (event) => void this.onClick(event));
+    window.addEventListener("keydown", (event) => this.onKeyDown(event));
+    // Audio iOS: ogni gesto (non solo il primo) prova a riprendere il contesto
+    // sospeso da background o da una chiamata.
+    this.root.addEventListener("pointerdown", () => {
+      this.audio.resume();
+      void this.ensureAudio();
+    });
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    window.addEventListener("pagehide", this.onPageHide);
+    window.addEventListener("pageshow", this.onPageShow);
+    window.addEventListener("blur", this.onWindowBlur);
+    document.documentElement.classList.toggle("text-large", this.textSize === "large");
+    document.documentElement.dataset.auroraQualityChoice = this.qualityChoice;
+    document.documentElement.dataset.auroraMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ? "reduced"
+      : "full";
+    this.applyDocumentLanguage();
+  }
+
+  private onVisibilityChange = (): void => {
+    if (document.hidden) this.onPageHide();
+    else this.onPageShow();
+  };
+
+  private onPageHide = (): void => {
+    this.audio.suspend();
+    this.world?.clearInput();
+    this.world?.setInputEnabled(false);
+  };
+
+  private onPageShow = (): void => {
+    if (document.hidden) return;
+    this.audio.resume();
+    if (this.screen === "game" && this.state && this.world && !this.contextLost) {
+      this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
+    }
+  };
+
+  private onWindowBlur = (): void => {
+    this.world?.clearInput();
+  };
+
+  start(): void {
+    this.renderTitle();
+  }
+
+  /** Tiene allineati lang del documento, dataset diagnostico e titolo localizzato. */
+  private applyDocumentLanguage(): void {
+    document.documentElement.lang = this.lang;
+    document.documentElement.dataset.auroraLang = this.lang;
+    document.title = `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`;
+  }
+
+  /** Porta il focus sul dialogo aperto, così tastiera e screen reader restano nel contesto. */
+  private focusOverlay(): void {
+    const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
+    if (!layer) return;
+    if (layer.tabIndex < 0) layer.tabIndex = -1;
+    layer.focus({ preventScroll: true });
+  }
+
+  private async ensureAudio(): Promise<void> {
+    if (!this.soundOn) return;
+    await this.audio.start();
+  }
+
+  private async toggleSound(): Promise<void> {
+    this.soundOn = !this.soundOn;
+    saveSound(this.soundOn);
+    if (this.soundOn) {
+      await this.audio.start();
+      this.audio.setEnabled(true);
+    } else {
+      this.audio.setEnabled(false);
+    }
+    this.renderCurrent();
+  }
+
+  private save(): void {
+    if (this.state) saveState(this.state);
+  }
+
+  private setScreen(screen: Screen): void {
+    this.screen = screen;
+    this.root.dataset.screen = screen;
+    this.root.classList.toggle("is-title", screen === "title" || screen === "intro" || screen === "tutorial");
+    this.root.classList.toggle("is-ending", screen === "ending");
+    this.canvas.classList.toggle("is-hidden", screen === "title" || screen === "intro" || screen === "tutorial");
+  }
+
+  private renderCurrent(): void {
+    if (this.screen === "title") this.renderTitle();
+    else if (this.screen === "intro") this.renderIntro();
+    else if (this.screen === "tutorial") this.renderTutorial();
+    else if (this.screen === "ending") this.renderEnding();
+    else this.renderGame();
+  }
+
+  /* ------------------------------------------------------------ title */
+
+  private renderTitle(): void {
+    this.setScreen("title");
+    this.stopLoop();
+    const saved = loadState();
+    const continueLabel = saved?.finalChoice ? this.tt("ending") : this.tt("continueStory");
+    this.ui.innerHTML = `<div class="screen title-screen">
+      ${titleArt()}
+      ${titleBackdrop("paese")}
+      <div class="title-shade"></div>
+      <header class="title-top">
+        <span class="seal">A</span>
+        <span class="seal seal-two">35</span>
+        <div class="title-actions">
+          ${this.endings.length ? `<button class="chip-button" type="button" data-action="endings" title="${esc(this.tt("endingsGallery"))}" aria-label="${esc(this.tt("endingsGallery"))}">◉ ${this.endings.length}/4</button>` : ""}
+          <button class="chip-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
+          <button class="chip-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
+          <button class="chip-button" type="button" data-action="about" title="${esc(this.tt("about"))}" aria-label="${esc(this.tt("about"))}">?</button>
+        </div>
+      </header>
+      <div class="title-copy">
+        <p class="eyebrow">${esc(this.tt("titleEyebrow"))}</p>
+        <h1>${esc(this.tt("appName"))}</h1>
+        <h2>${esc(this.tt("appSubtitle"))}</h2>
+        <p class="title-lead">${esc(this.tt("introBody"))}</p>
+        <div class="title-button-row">
+          <button class="button button-primary" type="button" data-action="new-game">${esc(this.tt("newGame"))} <span>→</span></button>
+          ${saved ? `<button class="button button-ghost" type="button" data-action="continue">${esc(continueLabel)}</button>` : ""}
+        </div>
+        <p class="title-meta">${esc(this.tt("controlsDesktop"))}</p>
+      </div>
+      <div class="title-foot">
+        <span>${esc(this.tt("creditsFoot"))}</span>
+        <span>${esc(this.tt("offline"))} · ${esc(this.tt("install"))}</span>
+      </div>
+      ${this.overlay === "help" || this.overlay === "endings" ? this.overlayHtml() : ""}
+    </div>`;
+    if (this.overlay === "help" || this.overlay === "endings") this.focusOverlay();
+  }
+
+  private renderIntro(): void {
+    this.setScreen("intro");
+    this.stopLoop();
+    this.ui.innerHTML = `<div class="screen title-screen">
+      ${titleArt()}${titleBackdrop("cabina")}<div class="title-shade"></div>
+      <div class="intro-card">
+        <p class="eyebrow">${esc(this.tt("prologue"))}</p>
+        <h1>${esc(this.tt("introTitle"))}</h1>
+        <p>${esc(this.tt("introBody"))}</p>
+        <p class="intro-prologue">${esc(this.tt("prologueBody"))}</p>
+        <button class="button button-primary" data-action="intro-next">${esc(this.tt("introCta"))} <span>→</span></button>
+      </div>
+    </div>`;
+  }
+
+  private renderTutorial(): void {
+    this.setScreen("tutorial");
+    this.stopLoop();
+    this.ui.innerHTML = `<div class="screen title-screen">
+      ${titleArt()}${titleBackdrop("brucia")}<div class="title-shade"></div>
+      <div class="intro-card tutorial-card">
+        <p class="eyebrow">${esc(this.tt("rewindTutorialTitle"))}</p>
+        <h1>${esc(this.tt("rewind"))}</h1>
+        <p>${esc(this.tt("rewindTutorialBody"))}</p>
+        <div class="tutorial-key"><span>R</span><small>${esc(this.tt("rewind"))}</small></div>
+        <button class="button button-primary" data-action="begin-story">${esc(this.tt("startStory"))} <span>→</span></button>
+      </div>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------- game */
+
+  private showGpuOverlay(kind: "lost" | "reload" | "unsupported"): void {
+    const title = kind === "unsupported" ? this.tt("webglMissingTitle") : this.tt("gpuBusyTitle");
+    const body =
+      kind === "unsupported"
+        ? this.tt("webglMissing")
+        : kind === "reload"
+          ? this.tt("gpuReloadHint")
+          : this.tt("gpuBusyBody");
+    this.contextOverlay.hidden = false;
+    this.contextOverlay.innerHTML = `<div class="context-card" role="alertdialog" aria-modal="true" aria-labelledby="gpu-overlay-title" tabindex="-1"><h2 id="gpu-overlay-title">${esc(title)}</h2><p>${esc(body)}</p>${
+      kind === "reload"
+        ? `<button class="button button-primary" type="button" data-gpu-reload>${esc(this.tt("reload"))}</button>`
+        : ""
+    }</div>`;
+    const button = this.contextOverlay.querySelector<HTMLButtonElement>("[data-gpu-reload]");
+    button?.addEventListener("click", () => window.location.reload());
+    (button ?? this.contextOverlay.querySelector<HTMLElement>(".context-card"))?.focus();
+  }
+
+  private hideGpuOverlay(): void {
+    this.contextOverlay.hidden = true;
+    this.contextOverlay.innerHTML = "";
+  }
+
+  private handleContextLost(): void {
+    if (this.contextLost) return;
+    this.contextLost = true;
+    this.audio.suspend();
+    this.world?.clearInput();
+    this.world?.setInputEnabled(false);
+    this.showGpuOverlay("lost");
+    if (this.contextOverlayTimer) window.clearTimeout(this.contextOverlayTimer);
+    // Se il contesto non torna entro pochi secondi (iOS sotto pressione),
+    // un solo reload automatico per sessione; poi si offre il pulsante.
+    this.contextOverlayTimer = window.setTimeout(() => {
+      this.contextOverlayTimer = 0;
+      let alreadyReloaded = false;
+      try {
+        alreadyReloaded = sessionStorage.getItem("aurora.ctx.reload") === "1";
+        if (!alreadyReloaded) sessionStorage.setItem("aurora.ctx.reload", "1");
+      } catch {
+        /* ignore */
+      }
+      if (!alreadyReloaded) {
+        window.location.reload();
+        return;
+      }
+      this.showGpuOverlay("reload");
+    }, 6000);
+  }
+
+  private handleContextRestored(): void {
+    this.contextLost = false;
+    if (this.contextOverlayTimer) window.clearTimeout(this.contextOverlayTimer);
+    this.contextOverlayTimer = 0;
+    try {
+      sessionStorage.removeItem("aurora.ctx.reload");
+    } catch {
+      /* ignore */
+    }
+    this.hideGpuOverlay();
+    this.audio.resume();
+    if (this.screen === "game" && this.state) {
+      this.world?.setInputEnabled(!this.overlay && !this.state.dialogue);
+    }
+  }
+
+  private graphicsLabel(): string {
+    const names: Record<QualityChoice, string> = {
+      auto: this.tt("gfxAuto"),
+      high: this.tt("gfxHigh"),
+      medium: this.tt("gfxMedium"),
+      low: this.tt("gfxLow")
+    };
+    if (this.qualityChoice !== "auto") return names[this.qualityChoice];
+    const detected = document.documentElement.dataset.auroraQuality;
+    const tier =
+      detected === "high"
+        ? this.tt("gfxHigh")
+        : detected === "medium"
+          ? this.tt("gfxMedium")
+          : detected === "low"
+            ? this.tt("gfxLow")
+            : "";
+    return tier ? `${names.auto} · ${tier}` : names.auto;
+  }
+
+  /** Cambio grafica a partita in corso: nuovo contesto WebGL sul rullo
+   *  corrente, stato narrativo e overlay invariati. */
+  private async applyQualityChange(): Promise<void> {
+    if (this.graphicsApplying) return;
+    this.graphicsApplying = true;
+    try {
+      if (this.world) {
+        this.world.dispose();
+        this.world = null;
+        // Nuovo canvas: il contesto WebGL nasce con i nuovi attributi (es. MSAA).
+        const fresh = document.createElement("canvas");
+        fresh.id = "scene";
+        fresh.className = this.canvas.className;
+        fresh.setAttribute("aria-label", "Vignale di Sotto, 1968");
+        this.canvas.replaceWith(fresh);
+        this.canvas = fresh;
+      }
+      if (this.state && this.screen === "game") {
+        if (!(await this.ensureWorld())) return;
+        this.loadWorld();
+        (this.world as World | null)?.setInputEnabled(!this.overlay && !this.state.dialogue);
+      }
+      this.renderCurrent();
+      this.toast(`${this.tt("graphics")}: ${this.graphicsLabel()}`);
+    } finally {
+      this.graphicsApplying = false;
+    }
+  }
+
+  private async ensureWorld(): Promise<boolean> {
+    if (this.world) return true;
+    if (this.worldError) return false;
+    if (!supportsWebGL2()) {
+      this.hideToast();
+      this.showGpuOverlay("unsupported");
+      return false;
+    }
+    try {
+      const { World } = await import("../world/world");
+      const profile = resolveProfile(this.qualityChoice, collectHardwareInfo());
+      document.documentElement.dataset.auroraQualityChoice = this.qualityChoice;
+      this.world = new World(
+        this.canvas,
+        {
+          onNearby: (hotspot) => {
+            this.nearby = hotspot;
+            this.updatePrompt();
+          },
+          onContextLost: () => this.handleContextLost(),
+          onContextRestored: () => this.handleContextRestored()
+        },
+        profile
+      );
+      return true;
+    } catch (error) {
+      console.error(error);
+      this.worldError = true;
+      this.toast(this.tt("errorWebgl"));
+      return false;
+    }
+  }
+
+  private async enterGame(showChapterCard: boolean): Promise<void> {
+    if (!this.state) this.state = initialState();
+    // Stato di caricamento visibile finché chunk 3D e kit non sono pronti;
+    // se il kit non arriva in tempo si entra col procedurale e la scelta
+    // resta fissata per la sessione (niente pop-in a metà partita).
+    const toastEl = this.root.querySelector<HTMLElement>("#toast");
+    if (toastEl) {
+      window.clearTimeout(this.toastTimer);
+      toastEl.textContent = this.tt("loadingWorld");
+      toastEl.classList.add("show");
+    }
+    const kit = await import("../world/kit");
+    const kitOk = await kit.preloadKit(12000);
+    if (!kitOk) kit.lockKitFallback();
+    this.hideToast();
+    if (!(await this.ensureWorld())) {
+      this.toast(this.tt("errorWebgl"));
+      return;
+    }
+    this.setScreen("game");
+    this.overlay = showChapterCard ? "chapter" : null;
+    this.loadWorld();
+    this.renderGame();
+    this.startLoop();
+    void this.ensureAudio();
+  }
+
+  private loadWorld(): void {
+    if (!this.state || !this.world) return;
+    if (this.overlay === "chapterComplete") return;
+    const chapter = currentChapter(this.state);
+    this.world.loadChapter(chapter, availableHotspots(this.state, chapter));
+    this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
+    if (this.state.dialogue) {
+      const node = activeNode(this.state);
+      this.world.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+    } else {
+      this.world.clearDialogueFocus();
+    }
+    this.audio.enterChapter(chapter.id, chapter.weather);
+  }
+
+  /** Photo mode: UI nascosta, camera libera, cartolina scaricabile. */
+  private togglePhotoMode(enabled: boolean): void {
+    this.photoMode = enabled;
+    this.world?.setPhotoMode(enabled);
+    this.renderGame();
+  }
+
+  private capturePhoto(): void {
+    const url = this.world?.captureFrame();
+    if (!url) return;
+    const chapter = this.state ? currentChapter(this.state) : null;
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
+      const w = image.width * scale;
+      const h = image.height * scale;
+      ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      ctx.strokeStyle = "rgba(244,230,200,0.9)";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+      ctx.fillStyle = "rgba(8,12,22,0.6)";
+      ctx.fillRect(18, canvas.height - 120, canvas.width - 36, 102);
+      ctx.fillStyle = "#f4e6c8";
+      ctx.font = "italic 34px Georgia, serif";
+      ctx.fillText(
+        `${this.tt("appName")} · ${chapter ? chapter.title[this.lang] : ""} · Vignale di Sotto 1968`,
+        48,
+        canvas.height - 60
+      );
+      ctx.fillStyle = "#b83a34";
+      ctx.beginPath();
+      ctx.arc(canvas.width - 90, canvas.height - 70, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f4e6c8";
+      ctx.font = "bold 40px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("A", canvas.width - 90, canvas.height - 72);
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = `aurora-${chapter?.id ?? "vignale"}-${Date.now()}.png`;
+      link.click();
+      this.toast(this.tt("photoSaved"));
+    };
+    image.src = url;
+  }
+
+  private renderGame(): void {
+    if (!this.state) return;
+    this.setScreen("game");
+    if (this.photoMode) {
+      this.ui.innerHTML = `<div class="photo-bar" role="toolbar" aria-label="${esc(this.tt("photo"))}">
+        <button class="button button-primary" data-action="photo-shot" type="button">${esc(this.tt("photoShot"))}</button>
+        <button class="button button-ghost" data-action="photo-exit" type="button">${esc(this.tt("photoExit"))}</button>
+        <span class="photo-hint">${esc(this.tt("photoHint"))}</span>
+      </div>`;
+      return;
+    }
+    const chapter = currentChapter(this.state);
+    const dialogue = activeDialogue(this.state);
+    const node = activeNode(this.state);
+    const hasDialogue = Boolean(this.state.dialogue && dialogue && node);
+    if (hasDialogue && node && node.id !== this.lastVoiceNode) {
+      this.lastVoiceNode = node.id;
+      this.audio.voice(node.speaker);
+    }
+    const canInteract = this.nearby && !hasDialogue && !this.overlay;
+    const hudClass = hasDialogue ? "hud is-dialogue" : "hud";
+    this.ui.innerHTML = `<div class="${hudClass}">
+      <div class="hud-top">
+        <div class="chapter-badge">
+          <small>${esc(interpolate(this.tt("chapterOf"), { n: chapter.number }))}</small>
+          <b>${esc(chapter.title[this.lang])}</b>
+          <span>${esc(chapter.location[this.lang])}</span>
+        </div>
+        <div class="hud-actions">
+          <button class="icon-button" type="button" data-action="photo" title="${esc(this.tt("photo"))}" aria-label="${esc(this.tt("photo"))}">📷</button>
+          <button class="icon-button" type="button" data-action="journal" title="${esc(this.tt("journal"))}" aria-label="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
+          <button class="icon-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
+          <button class="icon-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
+          <button class="icon-button" type="button" data-action="menu" title="${esc(this.tt("settings"))}" aria-label="${esc(this.tt("settings"))}">☰</button>
+        </div>
+      </div>
+      <div class="objective"><span>${esc(this.tt("objective"))}</span><p>${esc(chapter.objective[this.lang])}</p></div>
+      <div class="hud-bottom">
+        <div class="joystick" id="joystick" aria-label="${esc(this.tt("controls"))}"><div class="joystick-knob" id="joystick-knob"></div></div>
+        <div class="action-cluster">
+          <div class="prompt" id="prompt"></div>
+          <button class="action-button" id="interact-button" type="button" data-action="interact" ${canInteract ? "" : "disabled"}>E · ${esc(this.tt("interact"))}</button>
+          ${this.state.lastDialogue && !hasDialogue && !this.overlay ? `<button class="rewind-button" type="button" data-action="rewind-last">↺ ${esc(this.tt("rewind"))} <small>+1 ${esc(this.tt("giunte"))}</small></button>` : ""}
+        </div>
+      </div>
+      ${hasDialogue ? this.dialogueHtml() : ""}
+      ${this.overlay ? this.overlayHtml() : ""}
+    </div>`;
+    this.bindJoystick();
+    this.updatePrompt();
+    if (this.overlay) this.focusOverlay();
+  }
+
+  private dialogueHtml(): string | null {
+    if (!this.state?.dialogue) return null;
+    const node = activeNode(this.state);
+    const dialogue = activeDialogue(this.state);
+    if (!node || !dialogue) return null;
+    const character = CHARACTERS[node.speaker] ?? CHARACTERS.narrator;
+    const speakerName = node.speaker === "ada" ? this.tt("speakerYou") : node.speaker === "narrator" ? this.tt("narrator") : character.name[this.lang];
+    const role = node.speaker === "narrator" || node.speaker === "ada" ? "" : character.role[this.lang];
+    const choices = visibleChoices(this.state);
+    const choicesHtml = choices.length
+      ? `<div class="dialogue-choices">${choices
+          .map(({ choice, locked }) => {
+            if (locked) {
+              return `<button class="choice-button is-locked" type="button" disabled>${esc(choice.text[this.lang])}<small>${esc(choice.lockedHint?.[this.lang] ?? this.tt("lockedHint"))}</small></button>`;
+            }
+            return `<button class="choice-button ${choice.tone ? `tone-${choice.tone}` : ""}" data-action="choice" data-id="${esc(choice.id)}" type="button">${esc(choice.text[this.lang])}</button>`;
+          })
+          .join("")}</div>`
+      : "";
+    return `<div class="dialogue-layer">
+      <div class="dialogue-box" role="group" aria-live="polite">
+        <div class="dialogue-head">
+          <span class="speaker">${esc(speakerName)}</span>
+          ${role ? `<span class="speaker-role">${esc(role)}</span>` : ""}
+          <span class="dialogue-progress">${esc(this.tt("factsCount").replace("{n}", String(this.state.facts.length)))}${this.state.rewinds > 0 ? ` · ${esc(this.tt("giunte"))} ${this.state.rewinds}` : ""}</span>
+        </div>
+        <p class="dialogue-text">${esc(node.text[this.lang])}</p>
+        ${node.rewindHint ? `<p class="rewind-hint">${esc(node.rewindHint[this.lang])}</p>` : ""}
+        ${choicesHtml}
+        <div class="dialogue-footer">
+          <button class="rewind-button" data-action="rewind" type="button">↺ ${esc(this.tt("rewind"))} <kbd>R</kbd></button>
+          ${choices.length ? "" : `<button class="button button-small" data-action="advance" type="button">${esc(this.tt("continueDialogue"))} <span>→</span></button>`}
+        </div>
+        ${this.state.rewinds > 0 ? `<p class="rewind-count">${esc(this.tt("rewindUsed").replace("{n}", String(this.state.rewinds)))}</p>` : ""}
+      </div>
+    </div>`;
+  }
+
+  private overlayHtml(): string {
+    if (this.overlay === "chapter" || this.overlay === "chapterComplete") return this.chapterOverlayHtml();
+    if (this.overlay === "journal") return this.journalHtml();
+    if (this.overlay === "menu") return this.menuHtml();
+    if (this.overlay === "help") return this.helpHtml();
+    if (this.overlay === "endings") return this.endingsHtml();
+    return "";
+  }
+
+  /** Galleria dei finali: fotogrammi sbloccati in locale, gli altri restano segreti. */
+  private endingsHtml(): string {
+    const cards = Object.values(ENDINGS)
+      .map((ending) => {
+        const unlocked = this.endings.includes(ending.id);
+        return unlocked
+          ? `<article class="ending-stamp is-unlocked"><span class="stamp-seal">A</span><h3>${esc(ending.title[this.lang])}</h3><p class="stamp-kicker">${esc(ending.kicker[this.lang])}</p></article>`
+          : `<article class="ending-stamp"><span class="stamp-seal">?</span><h3>${esc(this.tt("endingLocked"))}</h3><p class="stamp-kicker">${esc(this.tt("endingLockedHint"))}</p></article>`;
+      })
+      .join("");
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="endings-title" tabindex="-1">
+      <div class="modal endings-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("ending"))}</p><h2 id="endings-title">${esc(this.tt("endingsGallery"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <div class="ending-stamps">${cards}</div>
+        <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+      </div>
+    </div>`;
+  }
+
+  private chapterOverlayHtml(): string {
+    if (!this.state) return "";
+    const chapter = currentChapter(this.state);
+    const complete = this.overlay === "chapterComplete";
+    const rewindHtml =
+      complete && canRewind(this.state)
+        ? `<button class="button button-ghost rewind-overlay" type="button" data-action="rewind-overlay">${esc(interpolate(this.tt("rewindOverlay"), { n: this.state.rewinds + 1 }))}</button>
+           <p class="chapter-rewind-hint">${esc(this.tt("rewindOverlayHint"))}</p>`
+        : "";
+    return `<div class="chapter-overlay" role="dialog" aria-modal="true" aria-labelledby="chapter-card-title" tabindex="-1">
+      ${titleBackdrop(chapter.id)}
+      <div class="title-shade"></div>
+      <div class="chapter-card">
+        <p class="eyebrow">${complete ? esc(this.tt("chapterComplete")) : esc(this.tt("newChapter"))}</p>
+        <div class="chapter-number">${String(chapter.number).padStart(2, "0")}</div>
+        <h2 id="chapter-card-title">${esc(chapter.title[this.lang])}</h2>
+        <h3>${esc(chapter.subtitle[this.lang])}</h3>
+        <p>${esc(complete ? this.tt("chapterCompleteBody") : chapter.objective[this.lang])}</p>
+        <p class="chapter-location">${esc(chapter.location[this.lang])}</p>
+        <div class="chapter-actions">
+          <button class="button button-primary" type="button" data-action="${complete ? "next-chapter" : "begin-chapter"}">${esc(complete ? this.tt("chapterCompleteCta") : this.tt("start"))} <span>→</span></button>
+          ${rewindHtml}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  private journalHtml(): string {
+    if (!this.state) return "";
+    const entries = activeJournal(this.state);
+    // La pellicola dei fotogrammi: ogni ricordo è un fotogramma con le sue perforazioni.
+    const factsHtml = entries.length
+      ? `<div class="film-strip">
+          ${entries
+            .map(
+              (entry, index) => `<article class="film-frame">
+                <span class="frame-number">${String(index + 1).padStart(2, "0")}</span>
+                <div class="frame-body">
+                  <h3>${esc(entry.title[this.lang])}</h3>
+                  <p>${esc(entry.body[this.lang])}</p>
+                </div>
+              </article>`
+            )
+            .join("")}
+        </div>`
+      : `<p class="empty-note">${esc(this.tt("journalEmpty"))}</p>`;
+    const cast = Object.values(CHARACTERS)
+      .filter((character) => character.id !== "narrator")
+      .map(
+        (character) => `<article class="cast-card" style="--cast:${character.accent.toString(16).padStart(6, "0")}">
+          <span class="cast-dot"></span>
+          <div><b>${esc(character.name[this.lang])}</b><small>${esc(character.role[this.lang])}</small></div>
+          <p>${esc(character.bio[this.lang])}</p>
+        </article>`
+      )
+      .join("");
+    const ready = auroraReady(this.state);
+    const keyFrames = AURORA_FACTS.filter((fact) => this.state!.facts.includes(fact)).length;
+    const alliances = AURORA_FLAGS.filter((flag) => this.state!.flags.includes(flag)).length;
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="journal-title" tabindex="-1">
+      <div class="modal journal-modal">
+        <header class="modal-head">
+          <div><p class="eyebrow">${esc(this.tt("journalSubtitle"))}</p><h2 id="journal-title">${esc(this.tt("journalIntro"))}</h2></div>
+          <button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button>
+        </header>
+        <p class="modal-lead">${esc(this.tt("journalIntroBody"))}</p>
+        <div class="journal-stats">
+          <span><b>${this.state.facts.length}</b>${esc(this.tt("facts"))}</span>
+          <span><b>${this.state.rewinds}</b>${esc(this.tt("rewindsUsed"))}</span>
+          <span><b>${this.state.chapter}</b>${esc(this.tt("chaptersSeen"))}</span>
+        </div>
+        <div class="reel-meter ${ready ? "is-ready" : ""}">
+          <div class="reel-meter-row">
+            <span>${esc(this.tt("factsTitle"))} <b>${keyFrames}/${AURORA_FACTS.length}</b></span>
+            <span>${esc(this.tt("characters"))} <b>${alliances}/${AURORA_FLAGS.length}</b></span>
+            <span>${esc(this.tt("rewindsUsed"))} <b>${this.state.rewinds}/${AURORA_MAX_GIUNTE}</b></span>
+          </div>
+          <div class="reel-meter-track"><span style="width:${Math.min(100, Math.round((keyFrames / AURORA_FACTS.length + alliances / AURORA_FLAGS.length + Math.max(0, 1 - this.state.rewinds / (AURORA_MAX_GIUNTE + 1))) / 3 * 100))}%"></span></div>
+        </div>
+        <div class="journal-columns">
+          <section><h3 class="section-label">${esc(this.tt("facts"))}</h3>${factsHtml}</section>
+          <section><h3 class="section-label">${esc(this.tt("characters"))}</h3><div class="cast-list">${cast}</div></section>
+        </div>
+        <p class="modal-note">${esc(this.tt("factsHint"))}</p>
+      </div>
+    </div>`;
+  }
+
+  private menuHtml(): string {
+    if (!this.state) return "";
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
+      <div class="modal menu-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("settings"))}</p><h2 id="menu-title">${esc(this.tt("appName"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <div class="menu-grid">
+          <button class="menu-item" data-action="close-overlay"><b>${esc(this.tt("continue"))}</b><small>${esc(this.tt("objective"))}</small></button>
+          <button class="menu-item" data-action="journal"><b>${esc(this.tt("journal"))}</b><small>${esc(this.tt("facts"))}: ${this.state.facts.length} · ${esc(this.tt("giunte"))}: ${this.state.rewinds}</small></button>
+          <button class="menu-item" data-action="sound"><b>${this.soundOn ? esc(this.tt("soundOn")) : esc(this.tt("soundOff"))}</b><small>${esc(this.tt("audioHint"))}</small></button>
+          <button class="menu-item" data-action="lang"><b>${this.lang === "it" ? "English" : "Italiano"}</b><small>${esc(this.tt("language"))}</small></button>
+          <button class="menu-item" data-action="text-size"><b>Aa ${esc(this.tt("textSize"))}</b><small>${this.textSize === "large" ? esc(this.tt("textLarge")) : esc(this.tt("textNormal"))}</small></button>
+          <button class="menu-item" data-action="graphics"><b>${esc(this.tt("graphics"))}: ${esc(this.graphicsLabel())}</b><small>${esc(this.tt("graphicsHint"))}</small></button>
+          <button class="menu-item" data-action="help"><b>${esc(this.tt("help"))}</b><small>${esc(this.tt("controls"))}</small></button>
+          <button class="menu-item" data-action="restart"><b>${esc(this.tt("restart"))}</b><small>${esc(this.tt("restartConfirm"))}</small></button>
+          <button class="menu-item danger" data-action="to-title"><b>${esc(this.tt("toTitle"))}</b><small>${esc(this.tt("quitConfirm"))}</small></button>
+        </div>
+        <p class="modal-note">${esc(this.tt("credits"))}<br>${esc(this.tt("creditsBody"))}</p>
+      </div>
+    </div>`;
+  }
+
+  private helpHtml(): string {
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
+      <div class="modal help-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("help"))}</p><h2 id="help-title">${esc(this.tt("controls"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <p>${esc(this.tt("helpBody"))}</p>
+        <div class="help-row"><kbd>WASD</kbd><span>${esc(this.tt("controlsDesktop"))}</span></div>
+        <div class="help-row"><kbd>E</kbd><span>${esc(this.tt("interact"))}</span></div>
+        <div class="help-row"><kbd>R</kbd><span>${esc(this.tt("rewindTutorialBody"))}</span></div>
+        <div class="help-row"><kbd>J</kbd><span>${esc(this.tt("journal"))}</span></div>
+        <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+      </div>
+    </div>`;
+  }
+
+  private renderEnding(): void {
+    if (!this.state) return;
+    const ending = endingFor(this.state);
+    if (!ending) {
+      this.screen = "game";
+      this.renderGame();
+      return;
+    }
+    if (!this.endings.includes(ending.id)) {
+      this.endings = [...this.endings, ending.id];
+      saveEndings(this.endings);
+    }
+    const backdrop = ending.id === "aurora" ? "luce" : ending.id === "bruciato" ? "brucia" : ending.id === "copia" ? "paese" : "cabina";
+    this.setScreen("ending");
+    this.ui.innerHTML = `<div class="ending-screen ending-${ending.id}">
+      ${titleArt()}${titleBackdrop(backdrop)}<div class="title-shade"></div>
+      <div class="ending-card">
+        <p class="eyebrow">${esc(this.tt("ending"))} · ${esc(this.tt("finalEnding"))}</p>
+        <h1>${esc(ending.title[this.lang])}</h1>
+        <h2>${esc(ending.kicker[this.lang])}</h2>
+        <p class="ending-body">${esc(ending.body[this.lang])}</p>
+        <div class="epilogue">
+          <h3>${esc(this.tt("epilogue"))}</h3>
+          ${ending.epilogue.map((line) => `<p>${esc(line[this.lang])}</p>`).join("")}
+        </div>
+        <p class="ending-stats">${esc(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }))}</p>
+        <div class="ending-actions">
+          <button class="button button-primary" data-action="share">${esc(this.tt("share"))} <span>↗</span></button>
+          <button class="button button-ghost" data-action="download">${esc(this.tt("download"))}</button>
+          <button class="button button-ghost" data-action="copy">${esc(this.tt("copy"))}</button>
+          <button class="button button-ghost" data-action="replay">${esc(this.tt("playAgain"))}</button>
+        </div>
+        <p class="ending-note">${esc(this.tt("restartHint"))} · ${esc(this.tt("disclaimer"))}</p>
+      </div>
+    </div>`;
+  }
+
+  /* --------------------------------------------------------- dialogue */
+
+  private openDialogue(id: string): void {
+    if (!this.state || !this.world) return;
+    if (this.state.dialogue) return;
+    this.hideToast();
+    try {
+      const before = [...this.state.facts];
+      this.state = startDialogue(this.state, id);
+      this.save();
+      this.notifyFacts(before);
+      this.world.setInputEnabled(false);
+      const node = activeNode(this.state);
+      this.world.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+      this.audio.interact();
+      this.renderGame();
+    } catch (error) {
+      console.error(error);
+      this.toast(this.tt("errorGeneric"));
+    }
+  }
+
+  private advance(): void {
+    if (!this.state) return;
+    try {
+      const before = [...this.state.facts];
+      this.state = advanceDialogue(this.state);
+      this.save();
+      this.notifyFacts(before);
+      if (this.state.dialogue) {
+        const node = activeNode(this.state);
+        this.world?.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+        this.renderGame();
+      } else {
+        this.afterDialogue();
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  private choose(id: string): void {
+    if (!this.state) return;
+    try {
+      const before = [...this.state.facts];
+      this.state = chooseOption(this.state, id);
+      this.save();
+      this.notifyFacts(before);
+      if (this.state.dialogue) {
+        const node = activeNode(this.state);
+        this.world?.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+        this.renderGame();
+      } else {
+        this.afterDialogue();
+      }
+    } catch (error) {
+      console.error(error);
+      this.toast(this.tt("errorGeneric"));
+    }
+  }
+
+  private rewind(): void {
+    if (!this.state) return;
+    this.hideToast();
+    try {
+      this.state = rewindDialogue(this.state);
+      this.overlay = null;
+      this.save();
+      this.audio.rewind();
+      this.world?.punchRewind();
+      this.root.classList.remove("is-rewinding");
+      void this.root.offsetWidth;
+      this.root.classList.add("is-rewinding");
+      window.setTimeout(() => this.root.classList.remove("is-rewinding"), 900);
+      this.world?.setInputEnabled(false);
+      const node = activeNode(this.state);
+      this.world?.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+      this.renderGame();
+    } catch (error) {
+      console.error(error);
+      this.toast(this.tt("errorGeneric"));
+    }
+  }
+
+  private afterDialogue(): void {
+    if (!this.state) return;
+    this.world?.clearDialogueFocus();
+    this.world?.setInputEnabled(true);
+    const chapter = currentChapter(this.state);
+    if (this.state.finalChoice) {
+      this.world?.setInputEnabled(false);
+      this.audio.chapter();
+      this.renderEnding();
+      return;
+    }
+    if (isChapterComplete(this.state, chapter)) {
+      this.overlay = "chapterComplete";
+      this.world?.setInputEnabled(false);
+      this.renderGame();
+      return;
+    }
+    this.refreshHotspots();
+    this.renderGame();
+    if (canRewind(this.state)) {
+      this.toast(this.tt("rewindPrompt"));
+    }
+  }
+
+  private refreshHotspots(): void {
+    if (!this.state || !this.world) return;
+    const chapter = currentChapter(this.state);
+    this.world.setHotspots(availableHotspots(this.state, chapter));
+    this.nearby = null;
+  }
+
+  private notifyFacts(before: string[]): void {
+    if (!this.state) return;
+    const added = this.state.facts.filter((fact) => !before.includes(fact));
+    if (!added.length) return;
+    const entry = JOURNAL.find((item) => item.requires?.facts?.some((fact) => added.includes(fact)));
+    this.toast(interpolate(this.tt("factAdded"), { name: entry ? entry.title[this.lang] : this.tt("facts") }));
+  }
+
+  /* ----------------------------------------------------------- actions */
+
+  private async onClick(event: Event): Promise<void> {
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+    try {
+      switch (action) {
+        case "lang":
+          this.lang = this.lang === "it" ? "en" : "it";
+          saveLang(this.lang);
+          this.applyDocumentLanguage();
+          this.renderCurrent();
+          break;
+        case "sound":
+          await this.toggleSound();
+          break;
+        case "new-game":
+          clearState();
+          this.state = initialState();
+          this.overlay = null;
+          this.renderIntro();
+          void this.ensureAudio();
+          break;
+        case "continue": {
+          const loaded = loadState();
+          if (!loaded) {
+            this.toast(this.tt("noSave"));
+            break;
+          }
+          this.state = loaded;
+          if (loaded.finalChoice) {
+            this.setScreen("ending");
+            this.renderEnding();
+            break;
+          }
+          void this.enterGame(false);
+          break;
+        }
+        case "intro-next":
+          this.renderTutorial();
+          break;
+        case "begin-story":
+          if (!this.state) this.state = initialState();
+          void this.enterGame(true);
+          break;
+        case "begin-chapter":
+          this.overlay = null;
+          this.world?.setInputEnabled(true);
+          this.world?.clearDialogueFocus();
+          this.renderGame();
+          break;
+        case "next-chapter":
+          if (!this.state) break;
+          this.state = advanceChapter(this.state);
+          this.save();
+          this.overlay = "chapter";
+          this.loadWorld();
+          this.renderGame();
+          break;
+        case "interact":
+          if (this.nearby?.dialogueId) this.openDialogue(this.nearby.dialogueId);
+          break;
+        case "rewind":
+        case "rewind-last":
+        case "rewind-overlay":
+          this.rewind();
+          break;
+        case "advance":
+          this.advance();
+          break;
+        case "choice": {
+          const id = target.dataset.id;
+          if (id) this.choose(id);
+          break;
+        }
+        case "journal":
+          this.hideToast();
+          this.overlay = "journal";
+          this.world?.setInputEnabled(false);
+          this.renderGame();
+          break;
+        case "menu":
+          this.hideToast();
+          this.overlay = "menu";
+          this.world?.setInputEnabled(false);
+          this.renderGame();
+          break;
+        case "help":
+          this.hideToast();
+          this.overlay = "help";
+          this.world?.setInputEnabled(false);
+          this.renderGame();
+          break;
+        case "close-overlay":
+          this.overlay = null;
+          this.world?.setInputEnabled(!this.state?.dialogue);
+          this.renderCurrent();
+          break;
+        case "photo":
+          this.togglePhotoMode(true);
+          break;
+        case "photo-shot":
+          this.capturePhoto();
+          break;
+        case "photo-exit":
+          this.togglePhotoMode(false);
+          break;
+        case "restart":
+          if (window.confirm(this.tt("restartConfirm"))) {
+            clearState();
+            this.state = initialState();
+            this.overlay = null;
+            this.screen = "intro";
+            this.world?.clearDialogueFocus();
+            this.renderIntro();
+          }
+          break;
+        case "to-title":
+          this.save();
+          this.overlay = null;
+          this.world?.setInputEnabled(false);
+          this.world?.clearDialogueFocus();
+          this.renderTitle();
+          break;
+        case "replay":
+          clearState();
+          this.state = initialState();
+          this.overlay = null;
+          this.renderIntro();
+          break;
+        case "share":
+          await this.shareEnding();
+          break;
+        case "copy":
+          await this.copyEnding();
+          break;
+        case "download":
+          await this.downloadEnding();
+          break;
+        case "about":
+          this.overlay = "help";
+          this.renderTitle();
+          break;
+        case "endings":
+          this.overlay = "endings";
+          this.renderTitle();
+          break;
+        case "text-size":
+          this.textSize = this.textSize === "large" ? "normal" : "large";
+          saveTextSize(this.textSize);
+          document.documentElement.classList.toggle("text-large", this.textSize === "large");
+          this.renderCurrent();
+          break;
+        case "graphics":
+          this.qualityChoice = nextQualityChoice(this.qualityChoice);
+          saveGraphics(this.qualityChoice);
+          document.documentElement.dataset.auroraQualityChoice = this.qualityChoice;
+          void this.applyQualityChange();
+          break;
+        default:
+          break;
+      }
+    } catch (error) {
+      console.error(error);
+      this.toast(this.tt("errorGeneric"));
+    }
+  }
+
+  private onKeyDown(event: KeyboardEvent): void {
+    const key = event.key.toLowerCase();
+    if (event.key === "Tab" && this.overlay) {
+      const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
+      if (layer) {
+        const focusables = Array.from(
+          layer.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.getClientRects().length > 0);
+        if (focusables.length > 0) {
+          event.preventDefault();
+          const active = document.activeElement as HTMLElement | null;
+          const index = active ? focusables.indexOf(active) : -1;
+          const next = event.shiftKey
+            ? index <= 0
+              ? focusables.length - 1
+              : index - 1
+            : index === -1 || index >= focusables.length - 1
+              ? 0
+              : index + 1;
+          focusables[next].focus();
+          return;
+        }
+      }
+    }
+    if (this.screen === "title" && key === "enter") {
+      const button = this.ui.querySelector<HTMLButtonElement>('[data-action="continue"]') ?? this.ui.querySelector<HTMLButtonElement>('[data-action="new-game"]');
+      button?.click();
+      return;
+    }
+    if (this.screen === "title" && key === "escape" && this.overlay) {
+      this.overlay = null;
+      this.renderTitle();
+      return;
+    }
+    if (this.screen !== "game" || !this.state) return;
+    if (this.overlay === "chapterComplete" && key === "r" && canRewind(this.state)) {
+      this.rewind();
+      return;
+    }
+    if (key === "escape") {
+      if (this.state.dialogue) return;
+      if (this.overlay && this.overlay !== "chapter" && this.overlay !== "chapterComplete") {
+        this.overlay = null;
+        this.world?.setInputEnabled(!this.state.dialogue);
+        this.renderGame();
+      } else if (!this.overlay) {
+        this.overlay = "menu";
+        this.world?.setInputEnabled(false);
+        this.renderGame();
+      }
+      return;
+    }
+    if (this.state.dialogue) {
+      if (key === "r") this.rewind();
+      if ((key === " " || key === "enter") && !activeNode(this.state)?.choices?.length) this.advance();
+      return;
+    }
+    if (this.overlay) return;
+    if (key === "f") {
+      this.togglePhotoMode(!this.photoMode);
+      return;
+    }
+    if (this.photoMode) return;
+    if (key === "j") {
+      if (this.overlay === "journal") {
+        this.overlay = null;
+        this.world?.setInputEnabled(!this.state.dialogue);
+        this.renderGame();
+      } else {
+        this.overlay = "journal";
+        this.world?.setInputEnabled(false);
+        this.renderGame();
+      }
+      return;
+    }
+    if (key === "e" && this.nearby?.dialogueId) this.openDialogue(this.nearby.dialogueId);
+    if (key === "r" && canRewind(this.state)) this.rewind();
+  }
+
+  private updatePrompt(): void {
+    const prompt = this.ui.querySelector<HTMLElement>("#prompt");
+    if (!prompt) return;
+    const button = this.ui.querySelector<HTMLButtonElement>("#interact-button");
+    if (button) button.disabled = !this.nearby || Boolean(this.overlay) || Boolean(this.state?.dialogue);
+    if (!this.nearby || this.overlay || this.state?.dialogue) {
+      prompt.innerHTML = "";
+      prompt.classList.remove("is-visible");
+      return;
+    }
+    const label = this.nearby.label[this.lang];
+    const verb =
+      this.nearby.kind === "sit"
+        ? this.tt("sitWith")
+        : this.nearby.kind === "look"
+          ? this.tt("lookAt")
+          : this.tt("interactWith");
+    prompt.innerHTML = `<kbd>E</kbd><span>${esc(interpolate(verb, { name: label }))}</span>`;
+    prompt.classList.add("is-visible");
+  }
+
+  private bindJoystick(): void {
+    const joystick = this.ui.querySelector<HTMLElement>("#joystick");
+    const knob = this.ui.querySelector<HTMLElement>("#joystick-knob");
+    if (!joystick || !knob) return;
+    const move = (event: PointerEvent): void => {
+      if (this.joystickPointer !== event.pointerId) return;
+      const rect = joystick.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = event.clientX - cx;
+      const dy = event.clientY - cy;
+      const radius = rect.width * 0.38;
+      const distance = Math.hypot(dx, dy);
+      const scale = distance > radius ? radius / distance : 1;
+      const x = (dx * scale) / radius;
+      const y = (-dy * scale) / radius;
+      knob.style.transform = `translate(${x * radius}px, ${-y * radius}px)`;
+      this.world?.setJoystick(x, y);
+    };
+    const stop = (event?: PointerEvent): void => {
+      if (event && event.pointerId !== this.joystickPointer) return;
+      this.joystickPointer = null;
+      knob.style.transform = "translate(0, 0)";
+      this.world?.setJoystick(0, 0);
+    };
+    joystick.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      this.joystickPointer = event.pointerId;
+      joystick.setPointerCapture(event.pointerId);
+      move(event);
+    });
+    joystick.addEventListener("pointermove", move);
+    joystick.addEventListener("pointerup", stop);
+    joystick.addEventListener("pointercancel", stop);
+  }
+
+  /* ------------------------------------------------------------ loop */
+
+  private startLoop(): void {
+    if (this.raf) return;
+    this.lastTime = performance.now();
+    const loop = (now: number): void => {
+      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      this.lastTime = now;
+      if (this.screen === "game" && this.world) {
+        this.world.update(this.overlay ? 0 : dt);
+        this.audio.tick(dt, !this.overlay && this.world.isMoving());
+      }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  private stopLoop(): void {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  /* ----------------------------------------------------------- ending */
+
+  private endingText(ending: Ending): string {
+    return `${this.tt("shareText")
+      .replace("{title}", ending.title[this.lang])
+      .replace("{body}", ending.body[this.lang])}\n${this.tt("shareCta")} ${window.location.origin}${window.location.pathname}`;
+  }
+
+  private async shareEnding(): Promise<void> {
+    if (!this.state) return;
+    const ending = endingFor(this.state);
+    if (!ending) return;
+    const text = this.endingText(ending);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: ending.title[this.lang], text, url: window.location.href });
+        return;
+      } catch {
+        /* fall through to clipboard */
+      }
+    }
+    const ok = await this.copyText(text);
+    this.toast(ok ? this.tt("shareCopied") : this.tt("shareUnsupported"));
+  }
+
+  private async copyEnding(): Promise<void> {
+    if (!this.state) return;
+    const ending = endingFor(this.state);
+    if (!ending) return;
+    const ok = await this.copyText(this.endingText(ending));
+    this.toast(ok ? this.tt("copied") : this.tt("shareUnsupported"));
+  }
+
+  private async copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  private async downloadEnding(): Promise<void> {
+    if (!this.state) return;
+    const ending = endingFor(this.state);
+    if (!ending) return;
+    const width = 1080;
+    const height = 1350;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#0a1222";
+    ctx.fillRect(0, 0, width, height);
+    // Fascio di luce e perforazioni: la cartolina è un fotogramma di pellicola.
+    const beam = ctx.createLinearGradient(0, 0, width, height);
+    beam.addColorStop(0, "rgba(242,180,94,0.18)");
+    beam.addColorStop(0.6, "rgba(242,180,94,0.03)");
+    beam.addColorStop(1, "rgba(242,180,94,0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#070c17";
+    ctx.fillRect(0, 0, width, 34);
+    ctx.fillRect(0, height - 34, width, 34);
+    ctx.fillStyle = "rgba(242,180,94,.65)";
+    for (let x = 26; x < width; x += 46) {
+      ctx.fillRect(x, 10, 20, 14);
+      ctx.fillRect(x, height - 24, 20, 14);
+    }
+    ctx.strokeStyle = "#e8b06a";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 64, width - 84, height - 128);
+    ctx.strokeStyle = "rgba(242,180,94,.25)";
+    ctx.strokeRect(58, 80, width - 116, height - 160);
+    ctx.fillStyle = "#f2b45e";
+    ctx.font = "600 22px Georgia, serif";
+    ctx.fillText(`${this.tt("appName")} — ${this.tt("appSubtitle")}`, 92, 134);
+    ctx.fillStyle = "#f4e7cf";
+    ctx.font = "700 70px Georgia, serif";
+    const titleWords = ending.title[this.lang].split(" ");
+    let line = "";
+    let y = 248;
+    for (const word of titleWords) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > 880 && line) {
+        ctx.fillText(line, 92, y);
+        line = word;
+        y += 76;
+      } else line = test;
+    }
+    if (line) ctx.fillText(line, 92, y);
+    ctx.fillStyle = "#f2b45e";
+    ctx.font = "italic 26px Georgia, serif";
+    ctx.fillText(ending.kicker[this.lang], 94, y + 54);
+    ctx.fillStyle = "#e2d5bf";
+    ctx.font = "500 23px system-ui, sans-serif";
+    let textY = y + 108;
+    const words = ending.body[this.lang].split(" ");
+    line = "";
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > 880 && line) {
+        ctx.fillText(line, 94, textY);
+        line = word;
+        textY += 33;
+      } else line = test;
+    }
+    if (line) {
+      ctx.fillText(line, 94, textY);
+      textY += 33;
+    }
+    textY += 34;
+    ctx.fillStyle = "#f2b45e";
+    ctx.font = "600 20px system-ui, sans-serif";
+    ctx.fillText(this.tt("epilogue").toUpperCase(), 94, textY);
+    textY += 34;
+    ctx.fillStyle = "#cfc4b2";
+    ctx.font = "500 20px system-ui, sans-serif";
+    for (const epilogue of ending.epilogue) {
+      const epWords = epilogue[this.lang].split(" ");
+      line = "";
+      for (const word of epWords) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > 880 && line) {
+          if (textY < 1238) ctx.fillText(line, 94, textY);
+          line = word;
+          textY += 29;
+        } else line = test;
+      }
+      if (line) {
+        if (textY < 1238) ctx.fillText(line, 94, textY);
+        textY += 36;
+      }
+    }
+    ctx.fillStyle = "#d9a05a";
+    ctx.font = "600 18px system-ui, sans-serif";
+    ctx.fillText(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }), 94, 1266);
+    ctx.fillText(this.tt("creditsFoot"), 94, 1294);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = interpolate(this.tt("downloadName"), { ending: ending.id });
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    this.toast(this.tt("downloadDone"));
+  }
+
+  /* ----------------------------------------------------------- helpers */
+
+  private tt(key: Parameters<typeof t>[1]): string {
+    return t(this.lang, key);
+  }
+
+  private toast(message: string): void {
+    const element = this.root.querySelector<HTMLElement>("#toast");
+    if (!element) return;
+    element.textContent = message;
+    element.classList.add("show");
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => element.classList.remove("show"), 3200);
+  }
+
+  private hideToast(): void {
+    this.root.querySelector<HTMLElement>("#toast")?.classList.remove("show");
+    window.clearTimeout(this.toastTimer);
+  }
+}

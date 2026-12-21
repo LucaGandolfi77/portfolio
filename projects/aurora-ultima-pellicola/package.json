@@ -1,0 +1,42 @@
+{
+  "name": "aurora-ultima-pellicola",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AURORA — L'ultima pellicola: a five-reel low-poly narrative adventure set in the Cinema Aurora of Vignale di Sotto, June 1968, about memory, film, light and letting go.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:e2e": "npm --prefix ../../tools/quality test -- e2e/aurora-ultima-pellicola.spec.mjs",
+    "typecheck": "tsc --noEmit",
+    "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
+    "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py",
+    "env": "${BLENDER:-blender} -b --factory-startup --python blender/render_env.py"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/three": "^0.180.0",
+    "gltfpack": "^0.25.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "projects/aurora-ultima-pellicola",
+    "basePath": true
+  },
+  "versioning": {
+    "id": "aurora-ultima-pellicola",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-21"
+  }
+}

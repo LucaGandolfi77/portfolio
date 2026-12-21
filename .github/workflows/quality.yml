@@ -95,6 +95,10 @@ jobs:
         working-directory: projects/seta-e-silicio
         run: npm ci && npm run build
 
+      - name: Build AURORA tested end-to-end
+        working-directory: projects/aurora-ultima-pellicola
+        run: npm ci && npm run build
+
       - name: Run E2E
         working-directory: tools/quality
         env:
