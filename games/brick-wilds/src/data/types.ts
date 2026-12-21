@@ -64,6 +64,10 @@ export type GameMode = 'title' | 'hub' | 'expedition' | 'cutscene' | 'roguelite'
 
 export type QualityLevel = 'low' | 'medium' | 'high';
 
+export type TouchControlsMode = 'auto' | 'on' | 'off';
+
+export type HudScaleValue = 0.85 | 1 | 1.15;
+
 export interface GameSettings {
   quality: QualityLevel;
   sfxEnabled: boolean;
@@ -71,6 +75,10 @@ export interface GameSettings {
   screenShake: boolean;
   damageNumbers: boolean;
   autoFire: boolean;
+  touchControls: TouchControlsMode;
+  floatingJoysticks: boolean;
+  leftHanded: boolean;
+  hudScale: HudScaleValue;
 }
 
 export type Lang = 'en' | 'it';

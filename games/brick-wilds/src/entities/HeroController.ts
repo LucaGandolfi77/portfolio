@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BRICK_PALETTE } from '../data/brickPalette';
 import { HEROES, WEAPON_MODES, WEAPON_MODE_LIST } from '../data/heroes';
 import type { ElementType, HeroDef, HeroId, OutfitId, WeaponModeId } from '../data/types';
 import type { PlayerInputState } from '../input/InputManager';
@@ -46,6 +47,12 @@ export class HeroController {
 
   private readonly scene: THREE.Scene;
   private readonly blueprints: BrickBlueprints;
+  private aimArcGroup: THREE.Group;
+  private aimArcMainMat!: THREE.MeshBasicMaterial;
+  private aimArcBeamMat!: THREE.MeshBasicMaterial;
+  private aimArcTipMesh!: THREE.Mesh;
+  private aimArcBeamMesh!: THREE.Mesh;
+  private aimArcPulseTime = 0;
 
   constructor(
     playerIndex: 0 | 1,
@@ -69,6 +76,69 @@ export class HeroController {
     this.rig = blueprints.buildHero(this.def, outfit, playerIndex, bigHead);
     this.rig.root.position.copy(this.pos);
     scene.add(this.rig.root);
+
+    this.aimArcGroup = this.buildAimArcIndicator();
+    this.aimArcGroup.visible = false;
+    scene.add(this.aimArcGroup);
+  }
+
+  private getAimArcColor(mode: WeaponModeId): number {
+    return mode === 'standard' ? BRICK_PALETTE.visorCyan : WEAPON_MODES[mode].color;
+  }
+
+  private buildAimArcIndicator(): THREE.Group {
+    const group = new THREE.Group();
+    const color = this.getAimArcColor(this.weaponMode);
+
+    this.aimArcMainMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.aimArcBeamMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    // Primary curved ground arc centered on local +Z (±33°)
+    const arcGeo = new THREE.RingGeometry(1.3, 1.66, 22, 1, -Math.PI / 2 - 0.58, 1.16);
+    arcGeo.rotateX(-Math.PI / 2);
+    const arcMesh = new THREE.Mesh(arcGeo, this.aimArcMainMat);
+    group.add(arcMesh);
+
+    // Subtle outer halo arc
+    const outerGeo = new THREE.RingGeometry(1.74, 1.84, 22, 1, -Math.PI / 2 - 0.42, 0.84);
+    outerGeo.rotateX(-Math.PI / 2);
+    const outerMesh = new THREE.Mesh(outerGeo, this.aimArcBeamMat);
+    group.add(outerMesh);
+
+    // Forward chevron arrow tip pointing along +Z
+    const tipGeo = new THREE.ConeGeometry(0.32, 0.56, 3);
+    tipGeo.rotateX(Math.PI / 2);
+    tipGeo.scale(1, 0.14, 1);
+    this.aimArcTipMesh = new THREE.Mesh(tipGeo, this.aimArcMainMat);
+    this.aimArcTipMesh.position.set(0, 0.02, 2.08);
+    group.add(this.aimArcTipMesh);
+
+    // Tapered ground trajectory line extending forward along +Z
+    const beamGeo = new THREE.PlaneGeometry(0.22, 1);
+    beamGeo.rotateX(-Math.PI / 2);
+    this.aimArcBeamMesh = new THREE.Mesh(beamGeo, this.aimArcBeamMat);
+    this.syncAimBeamLength();
+    group.add(this.aimArcBeamMesh);
+
+    return group;
+  }
+
+  private syncAimBeamLength(): void {
+    const beamLen = Math.min(7.2, Math.max(2.2, this.def.range * 0.46));
+    this.aimArcBeamMesh.scale.set(1, 1, beamLen);
+    this.aimArcBeamMesh.position.set(0, 0.01, 2.15 + beamLen * 0.5);
   }
 
   get activeElement(): ElementType {
@@ -83,6 +153,9 @@ export class HeroController {
     this.weaponMode = mode;
     const ringMat = this.rig.playerRing.material as THREE.MeshBasicMaterial;
     ringMat.color.setHex(WEAPON_MODES[mode].color);
+    const arcColor = this.getAimArcColor(mode);
+    this.aimArcMainMat.color.setHex(arcColor);
+    this.aimArcBeamMat.color.setHex(arcColor);
   }
 
   cycleWeaponMode(): WeaponModeId {
@@ -101,6 +174,7 @@ export class HeroController {
     this.rig = this.blueprints.buildHero(this.def, outfit, this.playerIndex, bigHead);
     this.rig.root.position.copy(this.pos);
     this.setWeaponMode(this.weaponMode);
+    this.syncAimBeamLength();
     this.scene.add(this.rig.root);
   }
 
@@ -150,6 +224,7 @@ export class HeroController {
     }
 
     if (this.downed) {
+      this.aimArcGroup.visible = false;
       this.rig.root.rotation.x = Math.PI / 2;
       this.rig.root.position.set(this.pos.x, 0.35, this.pos.z);
       return;
@@ -268,9 +343,33 @@ export class HeroController {
     this.rig.rightArm.rotation.x = this.isSwimming
       ? -1.4 - swing
       : THREE.MathUtils.lerp(this.rig.rightArm.rotation.x, swing * 0.5, Math.min(1, dt * 12));
+
+    // 3D Ground Aim Arc around the hero while dragging the aim joystick
+    if (input.aimArcActive) {
+      this.aimArcPulseTime += dt;
+      this.aimArcGroup.visible = true;
+      const groundLevel = this.isSwimming ? 0.08 : Math.max(this.groundY, this.pos.y) + 0.09;
+      this.aimArcGroup.position.set(this.pos.x, groundLevel, this.pos.z);
+      this.aimArcGroup.rotation.y = Math.atan2(input.aimX, input.aimZ);
+
+      const pulse = 1 + Math.sin(this.aimArcPulseTime * (input.aimArcFiring ? 18 : 8)) * (input.aimArcFiring ? 0.11 : 0.05);
+      this.aimArcTipMesh.scale.setScalar(pulse);
+      this.aimArcMainMat.opacity = input.aimArcFiring ? 0.92 : 0.62;
+      this.aimArcBeamMat.opacity = input.aimArcFiring ? 0.46 : 0.24;
+    } else {
+      this.aimArcGroup.visible = false;
+    }
   }
 
   dispose(): void {
     this.scene.remove(this.rig.root);
+    this.scene.remove(this.aimArcGroup);
+    this.aimArcGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+      }
+    });
+    this.aimArcMainMat.dispose();
+    this.aimArcBeamMat.dispose();
   }
 }
