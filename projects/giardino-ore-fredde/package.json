@@ -1,0 +1,44 @@
+{
+  "name": "giardino-ore-fredde",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "IL GIARDINO DELLE ORE FREDDE — Dove finisce il calore, comincia la cura: a five-episode, low-poly narrative adventure on the Hill of Cold Hours, about a night gardener, a greenhouse, five seeds, melancholy and care. 3D world and manga ink edition, PWA offline IT/EN.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:e2e": "npm --prefix ../../tools/quality test -- e2e/giardino-ore-fredde.spec.mjs",
+    "typecheck": "tsc --noEmit",
+    "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
+    "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py",
+    "env": "${BLENDER:-blender} -b --factory-startup --python blender/render_env.py",
+    "manga": "${BLENDER:-blender} -b --factory-startup --python blender/render_manga.py -- --samples 3 && python3 blender/manga_ink.py",
+    "manga:ink": "python3 blender/manga_ink.py"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/three": "^0.180.0",
+    "gltfpack": "^0.25.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "projects/giardino-ore-fredde",
+    "basePath": true
+  },
+  "versioning": {
+    "id": "giardino-ore-fredde",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-21"
+  }
+}

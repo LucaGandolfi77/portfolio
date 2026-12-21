@@ -4144,6 +4144,26 @@
       "pwa": null
     },
     {
+      "id": "giardino-ore-fredde",
+      "type": "project",
+      "title": "Il Giardino delle Ore Fredde",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "projects/giardino-ore-fredde/index.html",
+      "dir": "projects/giardino-ore-fredde",
+      "source": "projects/giardino-ore-fredde/package.json",
+      "readme": "projects/giardino-ore-fredde/README.md",
+      "changelog": "projects/giardino-ore-fredde/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/giardino-ore-fredde/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/giardino-ore-fredde/public/manifest.webmanifest",
+        "serviceWorker": "projects/giardino-ore-fredde/public/sw.js"
+      }
+    },
+    {
       "id": "hand-tracker",
       "type": "project",
       "title": "Hand Tracker",

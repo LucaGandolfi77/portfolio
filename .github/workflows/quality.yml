@@ -103,6 +103,10 @@ jobs:
         working-directory: projects/carta-e-sale
         run: npm ci && npm run build
 
+      - name: Build IL GIARDINO DELLE ORE FREDDE tested end-to-end
+        working-directory: projects/giardino-ore-fredde
+        run: npm ci && npm run build
+
       - name: Run E2E
         working-directory: tools/quality
         env:
