@@ -47,25 +47,39 @@ WebP, environment map, icone e sorgenti.
 | Sala piena | circa 50 sagome di pubblico sedute nel rullo V (posto accanto a Pia vuoto), micro-movimento della testa | Screenshot rullo V; nessun conflitto con hotspot o attori |
 | Difetti QA | 1) Il primo test della variante partiva da `ette1` invece di `ette2`. 2) Sfondo della sequenza finale troppo trasparente lasciava intravedere l'HUD. 3) Su mobile la striscia in HUD poteva sovrapporsi all'obiettivo. 4) Le catture QA in `reducedMotion` avanzavano da sole durante gli screenshot. | 1) Test corretto su `advanceDialogue`; 2) gradiente portato a 0.975/0.996; 3) striscia in alto a destra e obiettivo spostato a 96px sotto i 720px; 4) timer dilatati solo nello script di cattura, non nel gioco |
 
+## Iterazione 0.3.0 — mobile, modalità lettura, accessibilità
+
+| Ambito | Intervento | Esito |
+|---|---|---|
+| Mobile | Camera touch a un dito + pinch-zoom in photo mode; hint iniziale mobile; verifica layout diario/HUD/lettura su viewport 390×844 | Test E2E mobile (6 test) e screenshot modalità lettura mobile |
+| Modalità lettura | Fallback automatico senza WebGL 2 e voce di menu per passare da 3D a lettura (e ritorno); riuso completo di motore, salvataggi, diario, finale e pellicola rossa | Test E2E con `getContext` WebGL forzato a `null`: elenco luoghi, dialogo `d1_borsa`, tracker 1/18, hint; screenshot |
+| Luoghi e focus | Pulsante Luoghi in HUD (6 icon button), overlay con elenco hotspot, `hotspot-go`, focus restituito alla chiusura, `aria-live` per rulli/finali | Test E2E primo test aggiornato a 6 pulsanti; screenshot `places` e dialogo da luoghi |
+| Anti-flicker | Voce menu «Riduci lampeggii» persistita (`aurora.flicker.v1`), `World.setCalmLights`, pellicola statica | Verifica salvataggio opzione in script QA (`flicker on`) |
+| Contenuti | Epiloghi bonus in tutti i 4 finali (7 righe), tracker diario su 18 voci | Nuovi test motore (25) e controlli su requisiti/localizzazione |
+| Rifiniture 0.2.0 | Pellicola a 24 fps; cartolina con auto-fit; cornice interna a 1136 px e statistiche/crediti a 1248/1274 | Postcard *Aurora* con 6 paragrafi verificata via download Playwright |
+| Difetti QA | 1) Test E2E pellicola fragile: in `reducedMotion` la prima didascalia poteva già essere avanzata. 2) Prima stesura cartolina: crediti sovrapposti al bordo inferiore. 3) Hint e toast si sovrapponevano nella modalità lettura. 4) Backdrop lettura troppo scuro. | 1) Asserzione su `/Pia e Fulvio\|Pasqua 1941/`; 2) cornice e baseline riviste; 3) hint a 88 px dal basso; 4) opacità backdrop 0.48 → 0.68 |
+
 ## Verifiche finali
 
 - **Typecheck + build**: `npm run build` — TypeScript pulito, build Vite in
   `dist/` con chunk separati (Three.js, world, kit, GLTFLoader, meshopt).
-- **Unit test**: `npm test` — 7 file, 49 test verdi:
+- **Unit test**: `npm test` — 7 file, 51 test verdi:
   - `content`: 5 test — 5 rulli, 27 scene, hotspot coerenti, ogni requisito
-    del diario e delle varianti coperto, ogni fotogramma con voce di diario,
-    finali `aurora`/`bruciato`/`copia`/`ultimo`, nessun segnaposto anche nelle
-    varianti.
-  - `engine`: 23 test — avvio e fatti, blocchi e `retryable`, fotogrammi
+    del diario, delle varianti, delle scelte e degli epiloghi bonus coperto,
+    ogni fotogramma con voce di diario, finali `aurora`/`bruciato`/`copia`/
+    `ultimo`, 7 righe bonus, nessun segnaposto anche nelle varianti.
+  - `engine`: 25 test — avvio e fatti, blocchi e `retryable`, fotogrammi
     preservati e flag ripristinati al riavvolgimento, alleanza persa/selezionata
     nei bivi duali, completamento rulli, percorso completo al finale segreto
     con 3 giunte, degradazione a «Il quadro bruciato» senza requisiti o con 5
     giunte, finali diretti, hotspot disponibili, varianti condizionate
     (armadio, Liliana, alleanze, sala piena, pellicola integra/troppe giunte),
-    `minRewinds`, scelte bonus nascoste, `rewindHint` sui bivi duali.
-  - `i18n`: 2 test — chiavi IT/EN allineate (235 chiavi), segnaposto coerenti,
+    `minRewinds`, scelte bonus nascoste, `rewindHint` sui bivi duali,
+    `endingEpilogue` con righe bonus e `missingJournal` (18 voci, esclusa
+    `j-final`).
+  - `i18n`: 2 test — chiavi IT/EN allineate (250 chiavi), segnaposto coerenti,
     ogni campo localizzato di rulli, hotspot, scene, personaggi, diario,
-    finali e varianti.
+    finali, epiloghi bonus e varianti.
   - `reel`: 3 test — 4 fotogrammi *Aurora* / 3 *bruciato*, didascalie distinte
     e localizzate, tag e controlli presenti in entrambe le lingue.
   - `save`: validazione stretta dello stato (`chapter` 1–5, `rewinds >= 0`,
@@ -78,10 +92,10 @@ WebP, environment map, icone e sorgenti.
     materiali ritintabili, `COLOR_0` e `TEXCOORD_0` su ogni primitiva,
     12 texture PBR (6 famiglie × dettaglio + normal), baseColorFactor +
     baseColorTexture + normalTexture sui materiali ritintabili.
-- **E2E Playwright** (`npm run test:e2e`): 10 test verdi (5 su `chromium` desktop, 5 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra». Tempi: ~1,1 min desktop, ~45 s mobile.
+- **E2E Playwright** (`npm run test:e2e`): 12 test verdi (6 su `chromium` desktop, 6 su `mobile-chromium` con emulazione iPhone 13), eseguiti con `--workers=1`: localizzazione titolo/documento e focus trap, kit Blender caricato, fallback procedurale senza kit, cicli del profilo grafico con persistenza `aurora.graphics.v1`, `prefers-reduced-motion`, recupero del mondo 3D dopo perdita del contesto WebGL, flusso pellicola rossa → finale *Aurora* → Rulli → rullo II, striscia HUD e variante «pellicola integra», modalità lettura senza WebGL (luoghi, dialogo, diario 1/18, hint). Tempi: ~1,3 min desktop, ~1,8 min mobile.
 - **Versioning portfolio**: `node scripts/versioning/validate-versions.js` —
   0 errori; `data/catalog.json` e `assets/js/catalog-data.js` aggiornati con
-  la voce `aurora-ultima-pellicola` (alpha, 0.2.0, 2026-12-21).
+  la voce `aurora-ultima-pellicola` (alpha, 0.3.0, 2026-12-21).
 
 ## Scelte visive e compromessi
 

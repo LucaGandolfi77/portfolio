@@ -160,6 +160,11 @@ export class World {
   private inputEnabled = true;
   private dragging = false;
   private lastDragX = 0;
+  private lastDragY = 0;
+  private touchPoints = new Map<number, { x: number; y: number }>();
+  private primaryTouch: number | null = null;
+  private pinchDistance: number | null = null;
+  private calmLights = false;
   private time = 0;
   private disposed = false;
   private moving = false;
@@ -313,13 +318,59 @@ export class World {
     this.keys.delete(event.key.toLowerCase());
   };
 
+  private touchSpread(): number {
+    const points = [...this.touchPoints.values()];
+    if (points.length < 2) return 0;
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
-    if (!this.inputEnabled || event.pointerType === "touch") return;
+    if (!this.inputEnabled) return;
+    if (event.pointerType === "touch") {
+      // Trascinamento touch sulla scena: un dito orbita la camera, due dita
+      // fanno pinch-zoom in photo mode. Il joystick è un elemento DOM sopra
+      // il canvas e non fa arrivare qui i suoi eventi.
+      this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (this.primaryTouch === null) {
+        this.primaryTouch = event.pointerId;
+        this.dragging = true;
+        this.lastDragX = event.clientX;
+        this.lastDragY = event.clientY;
+      } else if (this.photoMode && this.touchPoints.size >= 2) {
+        this.pinchDistance = this.touchSpread();
+      }
+      return;
+    }
     this.dragging = true;
     this.lastDragX = event.clientX;
+    this.lastDragY = event.clientY;
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === "touch") {
+      const point = this.touchPoints.get(event.pointerId);
+      if (!point) return;
+      point.x = event.clientX;
+      point.y = event.clientY;
+      if (this.photoMode && this.touchPoints.size >= 2) {
+        const spread = this.touchSpread();
+        if (this.pinchDistance && spread > 0) {
+          this.cameraDistance = Math.max(2, Math.min(18, this.cameraDistance * (this.pinchDistance / spread)));
+        }
+        this.pinchDistance = spread;
+        return;
+      }
+      if (event.pointerId !== this.primaryTouch || !this.dragging) return;
+      const dx = event.clientX - this.lastDragX;
+      const dy = event.clientY - this.lastDragY;
+      this.lastDragX = event.clientX;
+      this.lastDragY = event.clientY;
+      this.yaw -= dx * 0.007;
+      if (this.photoMode) {
+        this.cameraPitch = Math.max(-0.5, Math.min(0.6, this.cameraPitch + dy * 0.004));
+      }
+      return;
+    }
     if (!this.dragging) return;
     const dx = event.clientX - this.lastDragX;
     this.lastDragX = event.clientX;
@@ -329,7 +380,16 @@ export class World {
     }
   };
 
-  private onPointerUp = (): void => {
+  private onPointerUp = (event?: PointerEvent): void => {
+    if (event?.pointerType === "touch") {
+      this.touchPoints.delete(event.pointerId);
+      if (this.primaryTouch === event.pointerId) {
+        this.primaryTouch = null;
+        this.dragging = false;
+      }
+      if (this.touchPoints.size < 2) this.pinchDistance = null;
+      return;
+    }
     this.dragging = false;
   };
 
@@ -353,8 +413,21 @@ export class World {
   clearInput(): void {
     this.keys.clear();
     this.dragging = false;
+    this.touchPoints.clear();
+    this.primaryTouch = null;
+    this.pinchDistance = null;
     this.joystick.x = 0;
     this.joystick.z = 0;
+  }
+
+  /** Attenua flicker di neon, lampade, schermo e lampi (opzione accessibilità). */
+  setCalmLights(enabled: boolean): void {
+    this.calmLights = enabled;
+    this.stormy = !this.reducedMotion && !enabled && this.chapter?.id === "brucia";
+    if (enabled && this.lightningLight) {
+      this.lightningPower = 0;
+      this.lightningLight.intensity = 0;
+    }
   }
 
   loadChapter(chapter: Chapter, hotspots: Hotspot[]): void {
@@ -520,7 +593,7 @@ export class World {
       lightning.position.set(15, 8, 5);
       this.lightGroup.add(lightning);
       this.lightningLight = lightning;
-      this.stormy = !this.reducedMotion;
+      this.stormy = !this.reducedMotion && !this.calmLights;
     } else {
       // luce: sala al buio, fascio del proiettore e lampada calda in fondo.
       const cool = new THREE.DirectionalLight(0x8fa8e0, 0.42);
@@ -1476,6 +1549,7 @@ export class World {
       this.cameraDistance = CAMERA_DISTANCE;
       this.cameraHeight = CAMERA_HEIGHT;
       this.cameraPitch = 0;
+      this.pinchDistance = null;
     }
   }
 
@@ -1553,28 +1627,39 @@ export class World {
     for (const smoke of this.smoke) smoke.update(dt, this.time);
     for (const material of this.glowMaterials) {
       const { base, phase } = material.userData as { base: number; phase: number };
-      material.emissiveIntensity =
-        base * (0.86 + 0.1 * Math.sin(this.time * 3.1 + phase) + 0.04 * Math.sin(this.time * 11 + phase * 2));
+      material.emissiveIntensity = this.calmLights
+        ? base
+        : base * (0.86 + 0.1 * Math.sin(this.time * 3.1 + phase) + 0.04 * Math.sin(this.time * 11 + phase * 2));
     }
     // Schermo: respiro caldo nel finale, sfarfallio nel temporale.
     if (this.screenMaterial) {
-      const flick = this.chapter.id === "brucia" ? 0.55 + 0.35 * Math.abs(Math.sin(this.time * 7.3)) : 0.92 + 0.08 * Math.sin(this.time * 2.1);
+      const flick = this.calmLights
+        ? this.chapter.id === "brucia"
+          ? 0.72
+          : 0.95
+        : this.chapter.id === "brucia"
+          ? 0.55 + 0.35 * Math.abs(Math.sin(this.time * 7.3))
+          : 0.92 + 0.08 * Math.sin(this.time * 2.1);
       this.screenMaterial.emissiveIntensity = this.screenBase * flick;
     }
     // Temporale del rullo IV: lampi e vibrazione rossa della lampada.
     if (this.chapter.id === "brucia") {
-      this.lightningTimer -= dt;
-      if (this.lightningTimer <= 0) {
-        this.lightningTimer = 3.4 + Math.random() * 5.2;
-        if (this.stormy) this.lightningPower = 1;
-      }
-      if (this.lightningPower > 0) {
-        this.lightningPower = Math.max(0, this.lightningPower - dt * 3.2);
-        if (this.lightningLight) this.lightningLight.intensity = this.lightningPower * 140;
+      if (this.stormy) {
+        this.lightningTimer -= dt;
+        if (this.lightningTimer <= 0) {
+          this.lightningTimer = 3.4 + Math.random() * 5.2;
+          this.lightningPower = 1;
+        }
+        if (this.lightningPower > 0) {
+          this.lightningPower = Math.max(0, this.lightningPower - dt * 3.2);
+          if (this.lightningLight) this.lightningLight.intensity = this.lightningPower * 140;
+        }
       }
       for (const light of this.extraLights) {
         if (light instanceof THREE.PointLight && light.color.getHex() === 0xff5a3c) {
-          light.intensity = 26 * (0.78 + 0.22 * Math.sin(this.time * 9.3) + 0.08 * Math.sin(this.time * 23));
+          light.intensity = this.calmLights
+            ? 24
+            : 26 * (0.78 + 0.22 * Math.sin(this.time * 9.3) + 0.08 * Math.sin(this.time * 23));
         }
       }
     }

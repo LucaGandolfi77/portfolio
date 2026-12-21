@@ -52,6 +52,8 @@ describe("Aurora narrative checks", () => {
     }
     expect(JOURNAL.length).toBeGreaterThanOrEqual(15);
     expect(Object.keys(ENDINGS)).toHaveLength(4);
+    const bonusCount = Object.values(ENDINGS).reduce((sum, ending) => sum + (ending.bonusEpilogue?.length ?? 0), 0);
+    expect(bonusCount).toBeGreaterThanOrEqual(6);
   });
 
   it("does not leave placeholder text in either language", () => {
@@ -90,7 +92,10 @@ describe("Aurora narrative checks", () => {
         (dialogue.onEnd?.flags ?? []).forEach((flag) => flags.add(flag));
       }
     }
-    expect(requirements.length).toBeGreaterThanOrEqual(8);
+    for (const ending of Object.values(ENDINGS)) {
+      for (const bonus of ending.bonusEpilogue ?? []) requirements.push(bonus.requires);
+    }
+    expect(requirements.length).toBeGreaterThanOrEqual(12);
     for (const requirement of requirements) {
       for (const fact of requirement.facts ?? []) expect(facts.has(fact), `conditional fact ${fact}`).toBe(true);
       for (const flag of requirement.flags ?? []) expect(flags.has(flag), `conditional flag ${flag}`).toBe(true);

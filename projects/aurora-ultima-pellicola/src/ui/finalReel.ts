@@ -910,7 +910,8 @@ export function createFinalReel(options: FinalReelOptions): HTMLElement {
   let finished = false;
   let raf = 0;
   let timeout = 0;
-  let drawnFrames = 0;
+  let lastDraw = 0;
+  const frameInterval = 1000 / 24;
 
   const burnFor = (frameIndex: number, progress: number): number => {
     if (options.outcome !== "bruciato") return 0;
@@ -922,6 +923,7 @@ export function createFinalReel(options: FinalReelOptions): HTMLElement {
   const showFrame = (nextIndex: number): void => {
     index = nextIndex;
     frameStarted = performance.now();
+    lastDraw = 0;
     const frame = frames[index];
     caption.textContent = t(options.lang, frame.captionKey);
     next.textContent = t(options.lang, index === frames.length - 1 ? "finalReelDone" : "finalReelNext");
@@ -945,8 +947,10 @@ export function createFinalReel(options: FinalReelOptions): HTMLElement {
     const frame = frames[index];
     const elapsed = now - frameStarted;
     const progress = Math.min(1, elapsed / frame.durationMs);
-    if (ctx) {
-      drawnFrames += 1;
+    // Cadenza cinematografica a 24 fps: su mobile e software rendering evita
+    // di ridisegnare l'intera scena a ogni frame del display.
+    if (ctx && now - lastDraw >= frameInterval - 1) {
+      lastDraw = now;
       drawFrame(ctx, frame.scene, elapsed / 1000, false, burnFor(index, progress));
     }
     if (elapsed >= frame.durationMs + 250) {
@@ -1010,7 +1014,5 @@ export function createFinalReel(options: FinalReelOptions): HTMLElement {
       raf = requestAnimationFrame(tick);
     });
   }
-  // Riferimento usato solo per evitare warning in ambienti senza rAF reale.
-  void drawnFrames;
   return root;
 }

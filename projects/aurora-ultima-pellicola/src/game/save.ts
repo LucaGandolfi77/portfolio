@@ -7,6 +7,8 @@ const SOUND_KEY = "aurora.sound.v1";
 const ENDINGS_KEY = "aurora.endings.v1";
 const TEXT_SIZE_KEY = "aurora.textsize.v1";
 const GRAPHICS_KEY = "aurora.graphics.v1";
+const FLICKER_KEY = "aurora.flicker.v1";
+const HINT_KEY = "aurora.hint.v1";
 
 const FINAL_CHOICES: FinalChoice[] = ["ultimo", "copia", "proietta"];
 
@@ -171,6 +173,47 @@ export function saveGraphics(choice: QualityChoice): void {
   if (!store) return;
   try {
     store.setItem(GRAPHICS_KEY, choice);
+  } catch {
+    /* ignore */
+  }
+}
+
+
+export function loadFlickerReduced(): boolean {
+  const store = storage();
+  if (!store) return false;
+  try {
+    return store.getItem(FLICKER_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+export function saveFlickerReduced(on: boolean): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(FLICKER_KEY, on ? "on" : "off");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadHintSeen(): boolean {
+  const store = storage();
+  if (!store) return false;
+  try {
+    return store.getItem(HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveHintSeen(): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(HINT_KEY, "1");
   } catch {
     /* ignore */
   }

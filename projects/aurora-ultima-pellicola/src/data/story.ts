@@ -1504,6 +1504,22 @@ export const ENDINGS: Record<Ending["id"], Ending> = {
         "Ogni domenica scrive a casa. Ettore dettava le risposte a Nino; poi, quando non ce la fa più, ascolta le lettere di Ada leggere ad alta voce qualcuno che gli vuole bene.",
         "Every Sunday she writes home. Ettore dictated his replies to Nino; then, when he can no longer read, someone who loves him reads Ada's letters aloud."
       )
+    ],
+    bonusEpilogue: [
+      {
+        requires: { facts: ["padreNino"] },
+        line: L(
+          "Prima di chiudere, Nino lascia una bobina di ricambio sul bancone del cinema: non si sa mai.",
+          "Before closing up, Nino leaves a spare reel on the cinema counter: just in case."
+        )
+      },
+      {
+        requires: { facts: ["melodiaAurora"] },
+        line: L(
+          "Mimo suona la ninna nanna anche l'ultima sera, quando le luci si spengono e la sala si svuota.",
+          "Mimo plays the lullaby on the last night too, when the lights go down and the hall empties."
+        )
+      }
     ]
   },
   copia: {
@@ -1527,6 +1543,15 @@ export const ENDINGS: Record<Ending["id"], Ending> = {
         "Ada pensa ancora a Roma. Ma ha scoperto che restaurare una copia è un modo di partire restando.",
         "Ada still thinks about Rome. But she has discovered that restoring a print is a way of leaving while staying."
       )
+    ],
+    bonusEpilogue: [
+      {
+        requires: { facts: ["neonRotto"] },
+        line: L(
+          "Il primo lavoro dell'archivio è il neon: la U e la R si riaccendono a maggio, e la piazza se ne accorge.",
+          "The archive's first job is the neon sign: the U and the R come back on in May, and the square notices."
+        )
+      }
     ]
   },
   bruciato: {
@@ -1550,6 +1575,15 @@ export const ENDINGS: Record<Ending["id"], Ending> = {
         "Ettore non chiede mai che cosa si vedeva. Dice che gli basta ricordarselo: la luce c'era, per un istante, e l'ha vista anche lui.",
         "Ettore never asks what was on it. He says remembering is enough: the light was there, for an instant, and he saw it too."
       )
+    ],
+    bonusEpilogue: [
+      {
+        requires: { facts: ["madreLiliana"] },
+        line: L(
+          "Nel fotogramma superstite Liliana guarda verso la lampada. Ada lo sa perché lo guarda ogni sera, prima di dormire.",
+          "In the surviving frame Liliana looks toward the lamp. Ada knows because she looks at it every night before sleeping."
+        )
+      }
     ]
   },
   aurora: {
@@ -1577,6 +1611,22 @@ export const ENDINGS: Record<Ending["id"], Ending> = {
         "Sullo schermo, la sera, la luce arriva ancora da lontano. Qualcuno in sala dice che sembra l'alba. Per questo la chiamano Aurora.",
         "On the screen at night, the light still arrives from far away. Someone in the hall says it looks like dawn. That is why they call it Aurora."
       )
+    ],
+    bonusEpilogue: [
+      {
+        requires: { facts: ["padreNino"] },
+        line: L(
+          "Nino rimette anche il neon dell'insegna: la U e la R tornano ad accendersi, e Vignale torna a leggere AURORA per intero.",
+          "Nino also fixes the neon sign: the U and the R light up again, and Vignale can read AURORA in full once more."
+        )
+      },
+      {
+        requires: { facts: ["melodiaAurora"] },
+        line: L(
+          "Mimo e Ada suonano la ninna nanna ogni sabato, prima del film: nessuno la chiama più «quella canzone», ora ha il nome di Liliana.",
+          "Mimo and Ada play the lullaby every Saturday before the film: nobody calls it “that tune” any more, it now has Liliana's name."
+        )
+      }
     ]
   }
 };

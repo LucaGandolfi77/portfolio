@@ -88,7 +88,7 @@ test.describe("AURORA — L'ULTIMA PELLICOLA", () => {
     const labels = await page.locator('.hud-actions .icon-button').evaluateAll((els) =>
       els.map((el) => el.getAttribute('aria-label') || '')
     );
-    expect(labels).toHaveLength(5);
+    expect(labels).toHaveLength(6);
     expect(labels.every((label) => label.trim().length > 0)).toBe(true);
 
     /* Ada walks: no errors while the world renders in software WebGL. */
@@ -174,7 +174,7 @@ test.describe("AURORA — L'ULTIMA PELLICOLA", () => {
     await expect(page.locator('.film-hud')).toHaveAttribute('aria-label', /7 fotogrammi chiave, 3 alleanze, 3 giunte/);
     await page.locator('[data-action="choice"][data-id="proietta"]').dispatchEvent('click');
     await expect(page.locator('.reel-sequence')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('.reel-caption')).toContainText('Pia e Fulvio');
+    await expect(page.locator('.reel-caption')).toContainText(/Pia e Fulvio|Pasqua 1941/);
     await page.locator('[data-reel-action="skip"]').click();
     await expect(page.locator('.ending-screen')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.ending-card h1')).toHaveText('Aurora');
@@ -184,6 +184,54 @@ test.describe("AURORA — L'ULTIMA PELLICOLA", () => {
     await page.locator('[data-action="start-chapter"][data-chapter="2"]').dispatchEvent('click');
     await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
     await expect(page.locator('#chapter-card-title')).toHaveText('Il paese', { timeout: 30_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('reading mode takes over without WebGL: places, dialogue, journal and first hint', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (typeof type === 'string' && type.toLowerCase().startsWith('webgl')) return null;
+        return orig.call(this, type, ...args);
+      };
+      try {
+        localStorage.setItem('aurora.lang.v1', 'it');
+        localStorage.setItem('aurora.sound.v1', 'off');
+      } catch {
+        /* ignore */
+      }
+    });
+    await page.goto(APP);
+    await page.waitForSelector('[data-action="new-game"]', { timeout: 30_000 });
+    await page.locator('[data-action="new-game"]').click();
+    await expect(page.locator('[data-action="intro-next"]')).toBeVisible({ timeout: 15_000 });
+    await page.locator('[data-action="intro-next"]').click();
+    await expect(page.locator('[data-action="begin-story"]')).toBeVisible({ timeout: 15_000 });
+    await page.locator('[data-action="begin-story"]').click();
+    /* Senza WebGL 2 si entra nel libro 2D, senza schermate di errore. */
+    await expect(page.locator('.book-screen')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#chapter-card-title')).toHaveText('La cabina', { timeout: 10_000 });
+    await page.locator('[data-action="begin-chapter"]').dispatchEvent('click');
+    await expect(page.locator('.book-places .place-card').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.first-hint')).toBeVisible();
+    await page.locator('[data-action="dismiss-hint"]').dispatchEvent('click');
+    await expect(page.locator('.first-hint')).toHaveCount(0);
+    /* Dialogo di lettura: due passi, un fotogramma. */
+    await page.locator('.place-card[data-dialogue="d1_borsa"]').click();
+    await expect(page.locator('.dialogue-box')).toBeVisible();
+    await expect(page.locator('.dialogue-text')).toContainText('Scuola di Cinematografia');
+    await page.locator('[data-action="advance"]').dispatchEvent('click');
+    await expect(page.locator('.dialogue-text')).toContainText('Ammissione confermata');
+    await page.locator('[data-action="advance"]').dispatchEvent('click');
+    await expect(page.locator('.dialogue-box')).toHaveCount(0);
+    /* Diario: tracker 1/18 e voce sbloccata. */
+    await page.locator('.book-top [data-action="journal"]').dispatchEvent('click');
+    await expect(page.locator('.journal-progress')).toContainText('1/18');
+    await expect(page.locator('.film-frame')).toHaveCount(1);
+    await page.locator('.journal-modal [data-action="close-overlay"]').first().dispatchEvent('click');
+    await expect(page.locator('.journal-modal')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

@@ -133,12 +133,19 @@ export interface JournalEntry {
   requires?: Requirements;
 }
 
+export interface BonusEpilogue {
+  requires: Requirements;
+  line: Localized;
+}
+
 export interface Ending {
   id: EndingId;
   title: Localized;
   kicker: Localized;
   body: Localized;
   epilogue: Localized[];
+  /** Righe extra che compaiono se Ada ha visto certi fotogrammi o stretto alleanze. */
+  bonusEpilogue?: BonusEpilogue[];
 }
 
 export interface DialogueRuntime {

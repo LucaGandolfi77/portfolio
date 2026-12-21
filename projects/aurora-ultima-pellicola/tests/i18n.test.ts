@@ -23,6 +23,9 @@ describe("localization contract", () => {
     expect(STRINGS.it.alliances).toBe("Alleanze");
     expect(STRINGS.en.alliances).toBe("Alliances");
     expect(STRINGS.it.finalReelLabel.length).toBeGreaterThan(0);
+    expect(STRINGS.it.bookMode).toBe("Modalità lettura");
+    expect(STRINGS.en.bookMode).toBe("Reading mode");
+    expect(STRINGS.it.journalCollected.length).toBeGreaterThan(0);
     for (const key of itKeys as Array<keyof typeof STRINGS.it>) {
       expect(STRINGS.it[key].trim().length, `IT ${key}`).toBeGreaterThan(0);
       expect(STRINGS.en[key].trim().length, `EN ${key}`).toBeGreaterThan(0);
@@ -77,6 +80,9 @@ describe("localization contract", () => {
       expect(ending.epilogue.length, `${ending.id}.epilogue`).toBeGreaterThan(0);
       for (const line of ending.epilogue) {
         expectLocalized(line, `${ending.id}.epilogue`);
+      }
+      for (const [bonusIndex, bonus] of (ending.bonusEpilogue ?? []).entries()) {
+        expectLocalized(bonus.line, `${ending.id}.bonusEpilogue[${bonusIndex}]`);
       }
     }
   });

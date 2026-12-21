@@ -2,6 +2,46 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+
+- **Modalità lettura 2D** (`bookMode`): se WebGL 2 non è disponibile — o per
+  scelta dal menu — il gioco entra in un libro illustrato con gli stessi
+  fondali, la stessa storia, salvataggi, finali e pellicola rossa. Elenco di
+  luoghi/persone cliccabili, dialoghi e scelte, diario, menu, `Rulli`,
+  riavvolgimento. Dal menu si può tornare alla Modalità 3D.
+- **Luoghi** in HUD (`places`) e overlay dedicato: elenco degli hotspot
+  disponibili per rullo, accessibile da tastiera e screen reader, per parlare
+  o esaminare senza camminare; il clic apre direttamente la scena.
+- **Camera touch**: trascinamento a un dito sul canvas per orbitare la camera
+  (`yaw`), due dita per il pinch-zoom in photo mode; reset in `clearInput`.
+- **Opzione «Riduci lampeggii»** (`aurora.flicker.v1`): attenua flicker di
+  neon, lampade, schermo e lampi nel mondo 3D e rende statica la pellicola
+  finale.
+- **Primo suggerimento in-game** (`aurora.hint.v1`): banner una tantum con i
+  comandi adatti a desktop, touch o modalità lettura, dismissibile.
+- **Epiloghi condizionati**: `bonusEpilogue` nei finali e `endingEpilogue()`
+  nel motore (righe extra per neon, padre di Nino, ninna nanna, Liliana).
+- **Tracker del diario**: `missingJournal()` e pannello «Fotogrammi del diario
+  N/18» con l'elenco delle voci ancora da vedere.
+- **Accessibilità**: regione `aria-live` per rulli e finali, focus restituito
+  al controllo di apertura alla chiusura di modali, journal e luoghi, etichette
+  e controlli aggiornati (6 pulsanti HUD).
+- Nuove stringhe IT/EN (250 chiavi), test per epiloghi bonus e diario
+  mancante, test E2E sulla modalità lettura senza WebGL (12 test E2E totali).
+
+### Changed
+
+- **Pellicola rossa a 24 fps**: il canvas ridisegna la scena alla cadenza del
+  cinema invece che a ogni frame del display.
+- **Cartolina finale con auto-fit**: cornice interna più alta e riduzione
+  progressiva del corpo per i finali con epilogo lungo (Aurora, 6 paragrafi);
+  statistiche e crediti restano dentro la cornice.
+- Sfondo della modalità lettura più leggibile (backdrop 0.68), suggerimento
+  iniziale sollevato rispetto al toast.
+- Versione portata a `0.3.0` (package, service worker, README, catalogo).
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

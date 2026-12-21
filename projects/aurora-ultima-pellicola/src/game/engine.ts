@@ -7,6 +7,7 @@ import type {
   Ending,
   FinalChoice,
   JournalEntry,
+  Localized,
   Requirements,
   StoryNode,
   StoryState
@@ -283,6 +284,20 @@ export function auroraReady(state: StoryState): boolean {
     AURORA_FACTS.every((fact) => state.facts.includes(fact)) &&
     AURORA_FLAGS.every((flag) => state.flags.includes(flag))
   );
+}
+
+/** Epilogo del finale: righe base più quelle sbloccate da fotogrammi e alleanze. */
+export function endingEpilogue(state: StoryState, ending: Ending): Localized[] {
+  const bonus = (ending.bonusEpilogue ?? [])
+    .filter((entry) => requirementsMet(state, entry.requires))
+    .map((entry) => entry.line);
+  return [...ending.epilogue, ...bonus];
+}
+
+/** Voci del diario (escluso il finale) non ancora sbloccate. */
+export function missingJournal(state: StoryState): JournalEntry[] {
+  const seen = new Set(activeJournal(state).map((entry) => entry.id));
+  return JOURNAL.filter((entry) => entry.id !== "j-final" && !seen.has(entry.id));
 }
 
 export function endingFor(state: StoryState): Ending | null {

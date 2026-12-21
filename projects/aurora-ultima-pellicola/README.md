@@ -1,7 +1,7 @@
 # AURORA — L'ultima pellicola
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-21
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0` — La pellicola rossa prende vita: sequenza finale animata su canvas (quattro fotogrammi per *Aurora*, tre per *Il quadro bruciato*), battute e scelte reattive a fotogrammi e alleanze, striscia di pellicola in HUD con fotogrammi e giunte, rulli rigiocabili dopo il primo finale e pubblico in sala nel rullo V.
+`0.3.0` — Accessibilità e mobile: modalità lettura 2D con la stessa storia quando WebGL non c'è (o per scelta), elenco Luoghi per giocare senza camminare, camera touch con trascinamento e pinch-zoom, opzione «Riduci lampeggii», primo suggerimento in-game, tracker dei 18 fotogrammi nel diario, epiloghi condizionati, pellicola rossa a 24 fps e cartolina finale con auto-fit.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -40,7 +40,26 @@ com'era, e le persone che Ada sta per lasciare.
   giunte (`variants`), scelte bonus che compaiono solo se Ada ha visto qualcosa
   (il padre di Nino, la lampada calda) e suggerimenti di riavvolgimento sui
   bivi duali. Dopo il primo finale, il menu **Rulli** permette di rigiocare
-  qualsiasi rullo da zero.
+  qualsiasi rullo da zero. I finali hanno **epiloghi condizionati**: righe
+  extra compaiono se Ada ha trovato fotogrammi opzionali (il neon, il padre di
+  Nino, la ninna nanna, Liliana).
+- **Modalità lettura 2D**: se WebGL 2 manca (o per scelta dal menu) AURORA
+  diventa un libro illustrato con gli stessi fondali, la stessa storia, gli
+  stessi salvataggi e finali: elenco di luoghi e persone, dialoghi, scelte,
+  riavvolgimento, diario e pellicola rossa. Dal menu si può passare da 3D a
+  lettura e viceversa.
+- **Luoghi e accessibilità**: il pulsante **Luoghi** (o tastiera: si apre con
+  un clic) elenca gli hotspot disponibili del rullo e permette di parlarci
+  senza camminare; focus restituito alla chiusura dei modali, annunci
+  `aria-live` per rulli e finali, suggerimento iniziale una tantum (disattivabile
+  con «Capito»), testo grande e `prefers-reduced-motion`.
+- **Mobile**: trascina il mondo con un dito per orbitare la camera, due dita
+  per il pinch-zoom in photo mode, oltre a joystick, azioni e safe-area.
+- **Opzione «Riduci lampeggii»** nel menu (`aurora.flicker.v1`): attenua
+  flicker di lampade, neon, schermo e lampi; la pellicola rossa diventa statica.
+- **Diario completo**: tracker «Fotogrammi del diario N/18» con l'elenco delle
+  voci ancora da vedere. La pellicola rossa disegna a 24 fps, la cartolina
+  finale adatta automaticamente il corpo del testo ai finali più lunghi.
 - **Riavvolgi la pellicola**: i fotogrammi (fatti) restano, le scelte tornano
   al punto di partenza; ogni riavvolgimento aggiunge una **giunta** visibile
   sulla pellicola. Una pellicola regge qualche giunta, se non ne abusi: il
@@ -78,7 +97,7 @@ com'era, e le persone che Ada sta per lasciare.
 cd projects/aurora-ultima-pellicola
 npm install
 npm run dev        # http://localhost:5177
-npm test           # 49 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
+npm test           # 51 test Vitest (motore, storia, salvataggi, i18n, kit, qualità, pellicola)
 npm run test:e2e   # Playwright: localizzazione, kit, profili grafici, WebGL, reduced motion
 npm run build      # typecheck + build statica in dist/
 npm run preview    # http://localhost:4177
@@ -139,7 +158,9 @@ sette fotogrammi chiave, ha stretto le tre alleanze e la pellicola ha al
 massimo quattro giunte, la proiezione regge e si apre il finale segreto
 **Aurora**; altrimenti la lampada cede e si ottiene **Il quadro bruciato**. I
 finali `ultimo` (L'ultimo spettacolo) e `copia` (La copia restaurata) sono
-sempre disponibili. Prima della schermata di finale, `src/ui/finalReel.ts`
+sempre disponibili. `endingEpilogue(state, ending)` aggiunge le righe bonus
+sbloccate dai fotogrammi opzionali; `missingJournal(state)` calcola le voci del
+diario ancora da vedere per il tracker 1/18. Prima della schermata di finale, `src/ui/finalReel.ts`
 proietta la pellicola rossa: quattro fotogrammi per *Aurora*, tre per *Il
 quadro bruciato* (con bruciatura e fotogramma superstite).
 
@@ -217,13 +238,14 @@ deve avere UV e `COLOR_0`.
 
 ## Qualità e verifiche
 
-- `npm test` — 49 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
+- `npm test` — 51 test (vedi `QA.md` per l'esito dell'ultima esecuzione).
 - `npm run build` — typecheck TypeScript + build Vite.
-- `npm run test:e2e` — 10 test Playwright su Chromium desktop e mobile:
+- `npm run test:e2e` — 12 test Playwright su Chromium desktop e mobile:
   localizzazione titolo e documento, focus trap, kit Blender caricato, fallback
   procedurale senza kit, profili grafici, ripristino dopo perdita del contesto
   WebGL, `prefers-reduced-motion`, pellicola rossa → finale *Aurora* → rulli
-  rigiocabili da salvataggio.
+  rigiocabili da salvataggio, modalità lettura senza WebGL (luoghi, dialogo,
+  diario, suggerimento iniziale).
 - `tools/quality/generate-aurora-icons.mjs` rigenera icone PWA e `og:image`.
 
 La storia, i personaggi e Vignale di Sotto sono di fantasia; il 1968, la

@@ -14,9 +14,11 @@ import {
   canRewind,
   chooseOption,
   currentChapter,
+  endingEpilogue,
   endingFor,
   initialState,
   isChapterComplete,
+  missingJournal,
   rewindDialogue,
   startDialogue,
   visibleChoices
@@ -24,13 +26,17 @@ import {
 import {
   clearState,
   loadEndings,
+  loadFlickerReduced,
   loadGraphics,
+  loadHintSeen,
   loadLang,
   loadSound,
   loadState,
   loadTextSize,
   saveEndings,
+  saveFlickerReduced,
   saveGraphics,
+  saveHintSeen,
   saveLang,
   saveSound,
   saveState,
@@ -52,7 +58,16 @@ import { createFinalReel, type FinalReelOutcome } from "./finalReel";
 // non scarica il chunk 3D finché il giocatore non entra in partita.
 
 type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
-type Overlay = "journal" | "menu" | "help" | "endings" | "chapters" | "chapter" | "chapterComplete" | null;
+type Overlay =
+  | "journal"
+  | "menu"
+  | "help"
+  | "endings"
+  | "chapters"
+  | "places"
+  | "chapter"
+  | "chapterComplete"
+  | null;
 
 function esc(value: string): string {
   return value
@@ -185,10 +200,14 @@ export class App {
   private contextOverlayTimer = 0;
   private reelActive = false;
   private reelElement: HTMLElement | null = null;
+  private bookMode = false;
+  private flickerReduced = loadFlickerReduced();
+  private firstHint = false;
+  private previousFocus: HTMLElement | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
-    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Vignale di Sotto, 1968"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
+    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Vignale di Sotto, 1968"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="sr-status" class="sr-only" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
     this.canvas = this.root.querySelector<HTMLCanvasElement>("#scene")!;
     this.ui = this.root.querySelector<HTMLElement>("#ui")!;
     this.contextOverlay = this.root.querySelector<HTMLDivElement>("#gpu-overlay")!;
@@ -209,6 +228,7 @@ export class App {
     document.documentElement.dataset.auroraMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
       ? "reduced"
       : "full";
+    document.documentElement.dataset.auroraFlicker = this.flickerReduced ? "reduced" : "full";
     this.applyDocumentLanguage();
   }
 
@@ -244,6 +264,25 @@ export class App {
     document.documentElement.lang = this.lang;
     document.documentElement.dataset.auroraLang = this.lang;
     document.title = `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`;
+  }
+
+  /** Annuncia un cambio di scena o di finale agli screen reader. */
+  private announce(message: string): void {
+    const region = this.root.querySelector<HTMLElement>("#sr-status");
+    if (region) region.textContent = message;
+  }
+
+  /** Ricorda il controllo che ha aperto un overlay per restituirgli il focus. */
+  private captureFocus(): void {
+    if (this.overlay) return;
+    const active = document.activeElement;
+    this.previousFocus = active instanceof HTMLElement && active !== document.body ? active : null;
+  }
+
+  private restoreFocus(): void {
+    const target = this.previousFocus;
+    this.previousFocus = null;
+    if (target && target.isConnected) target.focus({ preventScroll: true });
   }
 
   /** Porta il focus sul dialogo aperto, così tastiera e screen reader restano nel contesto. */
@@ -505,17 +544,23 @@ export class App {
         },
         profile
       );
+      this.world.setCalmLights(this.flickerReduced);
       return true;
     } catch (error) {
       console.error(error);
       this.worldError = true;
-      this.toast(this.tt("errorWebgl"));
       return false;
     }
   }
 
   private async enterGame(showChapterCard: boolean): Promise<void> {
     if (!this.state) this.state = initialState();
+    // Senza WebGL 2 (o se il giocatore ha scelto la modalità lettura) si entra
+    // nel libro 2D: stessa storia, stessi salvataggi, nessun canvas 3D.
+    if (this.bookMode || !supportsWebGL2()) {
+      this.enterBookMode(showChapterCard);
+      return;
+    }
     // Stato di caricamento visibile finché chunk 3D e kit non sono pronti;
     // se il kit non arriva in tempo si entra col procedurale e la scelta
     // resta fissata per la sessione (niente pop-in a metà partita).
@@ -530,7 +575,7 @@ export class App {
     if (!kitOk) kit.lockKitFallback();
     this.hideToast();
     if (!(await this.ensureWorld())) {
-      this.toast(this.tt("errorWebgl"));
+      this.enterBookMode(showChapterCard);
       return;
     }
     this.setScreen("game");
@@ -541,10 +586,35 @@ export class App {
     void this.ensureAudio();
   }
 
+  /** Modalità lettura 2D: luoghi, dialoghi, scelte e riavvolgimento senza 3D. */
+  private enterBookMode(showChapterCard: boolean, announceMode = true): void {
+    this.bookMode = true;
+    this.photoMode = false;
+    this.root.dataset.book = "on";
+    this.hideGpuOverlay();
+    this.stopLoop();
+    this.world?.setInputEnabled(false);
+    this.setScreen("game");
+    this.overlay = showChapterCard ? "chapter" : null;
+    if (this.state) {
+      const chapter = currentChapter(this.state);
+      this.audio.enterChapter(chapter.id, chapter.weather);
+      this.announce(`${interpolate(this.tt("chapterOf"), { n: chapter.number })}: ${chapter.title[this.lang]}`);
+    }
+    this.renderGame();
+    void this.ensureAudio();
+    if (announceMode) this.toast(this.tt("bookModeToast"));
+  }
+
   private loadWorld(): void {
-    if (!this.state || !this.world) return;
+    if (!this.state) return;
     if (this.overlay === "chapterComplete") return;
     const chapter = currentChapter(this.state);
+    this.announce(`${interpolate(this.tt("chapterOf"), { n: chapter.number })}: ${chapter.title[this.lang]}`);
+    if (this.bookMode || !this.world) {
+      this.audio.enterChapter(chapter.id, chapter.weather);
+      return;
+    }
     this.world.loadChapter(chapter, availableHotspots(this.state, chapter));
     this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
     if (this.state.dialogue) {
@@ -558,6 +628,7 @@ export class App {
 
   /** Photo mode: UI nascosta, camera libera, cartolina scaricabile. */
   private togglePhotoMode(enabled: boolean): void {
+    if (this.bookMode) return;
     this.photoMode = enabled;
     this.world?.setPhotoMode(enabled);
     this.renderGame();
@@ -613,7 +684,7 @@ export class App {
   }
 
   /** Striscia di pellicola in HUD: fotogrammi chiave e giunte sempre visibili. */
-  private filmHudHtml(): string {
+  private filmHudHtml(staticLayout = false): string {
     if (!this.state) return "";
     const keyFrames = AURORA_FACTS.filter((fact) => this.state!.facts.includes(fact)).length;
     const alliances = AURORA_FLAGS.filter((flag) => this.state!.flags.includes(flag)).length;
@@ -625,14 +696,106 @@ export class App {
       return `<span class="film-cell${filled ? " is-filled" : ""}${spliced ? " is-spliced" : ""}"></span>`;
     }).join("");
     const label = interpolate(this.tt("filmStripLabel"), { frames: keyFrames, alliances, splices });
-    return `<div class="film-hud${torn ? " is-torn" : ""}" role="img" aria-label="${esc(label)}" title="${esc(`${this.tt("filmStripTitle")} · ${label}`)}">
+    return `<div class="film-hud${torn ? " is-torn" : ""}${staticLayout ? " is-static" : ""}" role="img" aria-label="${esc(label)}" title="${esc(`${this.tt("filmStripTitle")} · ${label}`)}">
       <span class="film-hud-tag">${esc(this.tt("filmStripTitle"))}</span>
       <div class="film-cells" aria-hidden="true">${cells}</div>
     </div>`;
   }
 
+  private firstHintHtml(book: boolean): string {
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const text = book
+      ? this.tt("firstTimeHintBook")
+      : coarse
+        ? this.tt("firstTimeHintMobile")
+        : this.tt("firstTimeHint");
+    return `<div class="first-hint" role="note"><p>${esc(text)}</p><button class="button button-ghost button-small" type="button" data-action="dismiss-hint">${esc(this.tt("gotIt"))}</button></div>`;
+  }
+
+  private placeCardHtml(hotspot: Hotspot): string {
+    const kind = hotspot.kind === "sit" ? this.tt("sit") : hotspot.kind === "look" ? this.tt("inspect") : this.tt("interact");
+    const icon = hotspot.kind === "sit" ? "◌" : hotspot.kind === "look" ? "◎" : "✦";
+    const action = hotspot.dialogueId ? `data-action="hotspot-go" data-dialogue="${esc(hotspot.dialogueId)}"` : "disabled";
+    return `<button class="place-card" type="button" ${action}>
+      <span class="place-icon" aria-hidden="true">${icon}</span>
+      <span class="place-body"><small>${esc(kind)}</small><b>${esc(hotspot.label[this.lang])}</b><span>${esc(hotspot.hint[this.lang])}</span></span>
+    </button>`;
+  }
+
+  private placesGridHtml(): string {
+    if (!this.state) return "";
+    const chapter = currentChapter(this.state);
+    return availableHotspots(this.state, chapter)
+      .map((hotspot) => this.placeCardHtml(hotspot))
+      .join("");
+  }
+
+  private placesHtml(): string {
+    if (!this.state) return "";
+    const chapter = currentChapter(this.state);
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="places-title" tabindex="-1">
+      <div class="modal places-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(chapter.title[this.lang])}</p><h2 id="places-title">${esc(this.tt("placesTitle"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <p class="modal-lead">${esc(this.tt("placesIntro"))}</p>
+        <div class="place-grid">${this.placesGridHtml()}</div>
+      </div>
+    </div>`;
+  }
+
+  /** Modalità lettura: la stessa storia senza mondo 3D, con elenco di luoghi. */
+  private renderBook(): void {
+    if (!this.state) return;
+    this.setScreen("game");
+    const chapter = currentChapter(this.state);
+    const dialogue = activeDialogue(this.state);
+    const node = activeNode(this.state);
+    const hasDialogue = Boolean(this.state.dialogue && dialogue && node);
+    if (hasDialogue && node && node.id !== this.lastVoiceNode) {
+      this.lastVoiceNode = node.id;
+      this.audio.voice(node.speaker);
+    }
+    this.ui.innerHTML = `<div class="book-screen${hasDialogue ? " is-dialogue" : ""}">
+      <div class="book-bg" aria-hidden="true"><div class="title-backdrop" style="background-image:url('${import.meta.env.BASE_URL}art/backdrop-${chapter.id}.webp')"></div><div class="title-shade"></div></div>
+      <header class="book-top">
+        <div class="chapter-badge">
+          <small>${esc(interpolate(this.tt("chapterOf"), { n: chapter.number }))}</small>
+          <b>${esc(chapter.title[this.lang])}</b>
+          <span>${esc(chapter.location[this.lang])}</span>
+        </div>
+        <div class="hud-actions">
+          <button class="icon-button" type="button" data-action="journal" title="${esc(this.tt("journal"))}" aria-label="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
+          <button class="icon-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
+          <button class="icon-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
+          <button class="icon-button" type="button" data-action="menu" title="${esc(this.tt("settings"))}" aria-label="${esc(this.tt("settings"))}">☰</button>
+        </div>
+      </header>
+      <main class="book-main">
+        <section class="book-hero">
+          <p class="eyebrow">${esc(this.tt("bookMode"))} · ${esc(interpolate(this.tt("chapterOf"), { n: chapter.number }))}</p>
+          <h1>${esc(chapter.title[this.lang])}</h1>
+          <h2>${esc(chapter.subtitle[this.lang])}</h2>
+          <p class="book-objective"><b>${esc(this.tt("objective"))}</b> ${esc(chapter.objective[this.lang])}</p>
+          ${this.filmHudHtml(true)}
+        </section>
+        <section class="book-places" aria-label="${esc(this.tt("placesTitle"))}">
+          <h3 class="section-label">${esc(this.tt("placesTitle"))}</h3>
+          <div class="place-grid">${this.placesGridHtml()}</div>
+          <p class="book-hint">${esc(this.tt("bookHint"))}</p>
+        </section>
+      </main>
+      ${this.firstHint && !hasDialogue ? this.firstHintHtml(true) : ""}
+      ${hasDialogue ? this.dialogueHtml() : ""}
+      ${this.overlay ? this.overlayHtml() : ""}
+    </div>`;
+    if (this.overlay) this.focusOverlay();
+  }
+
   private renderGame(): void {
     if (!this.state) return;
+    if (this.bookMode) {
+      this.renderBook();
+      return;
+    }
     this.setScreen("game");
     if (this.photoMode) {
       this.ui.innerHTML = `<div class="photo-bar" role="toolbar" aria-label="${esc(this.tt("photo"))}">
@@ -661,6 +824,7 @@ export class App {
         </div>
         <div class="hud-actions">
           <button class="icon-button" type="button" data-action="photo" title="${esc(this.tt("photo"))}" aria-label="${esc(this.tt("photo"))}">📷</button>
+          <button class="icon-button" type="button" data-action="places" title="${esc(this.tt("places"))}" aria-label="${esc(this.tt("places"))}">✦</button>
           <button class="icon-button" type="button" data-action="journal" title="${esc(this.tt("journal"))}" aria-label="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
           <button class="icon-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
           <button class="icon-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
@@ -677,6 +841,7 @@ export class App {
           ${this.state.lastDialogue && !hasDialogue && !this.overlay ? `<button class="rewind-button" type="button" data-action="rewind-last">↺ ${esc(this.tt("rewind"))} <small>+1 ${esc(this.tt("giunte"))}</small></button>` : ""}
         </div>
       </div>
+      ${this.firstHint && !hasDialogue && !this.overlay ? this.firstHintHtml(false) : ""}
       ${hasDialogue ? this.dialogueHtml() : ""}
       ${this.overlay ? this.overlayHtml() : ""}
     </div>`;
@@ -730,6 +895,7 @@ export class App {
     if (this.overlay === "help") return this.helpHtml();
     if (this.overlay === "endings") return this.endingsHtml();
     if (this.overlay === "chapters") return this.chaptersHtml();
+    if (this.overlay === "places") return this.placesHtml();
     return "";
   }
 
@@ -806,6 +972,9 @@ export class App {
   private journalHtml(): string {
     if (!this.state) return "";
     const entries = activeJournal(this.state);
+    const factEntries = JOURNAL.filter((entry) => entry.id !== "j-final");
+    const missing = missingJournal(this.state);
+    const collected = factEntries.length - missing.length;
     // La pellicola dei fotogrammi: ogni ricordo è un fotogramma con le sue perforazioni.
     const factsHtml = entries.length
       ? `<div class="film-strip">
@@ -857,6 +1026,11 @@ export class App {
           <div class="reel-meter-track"><span style="width:${Math.min(100, Math.round((keyFrames / AURORA_FACTS.length + alliances / AURORA_FLAGS.length + Math.max(0, 1 - this.state.rewinds / (AURORA_MAX_GIUNTE + 1))) / 3 * 100))}%"></span></div>
           ${torn ? `<p class="reel-meter-warn">${esc(this.tt("reelMeterTorn"))}</p>` : ""}
         </div>
+        <div class="journal-progress">
+          <div class="journal-progress-head"><span>${esc(this.tt("journalCollected"))} <b>${collected}/${factEntries.length}</b></span></div>
+          <div class="journal-progress-track"><span style="width:${Math.round((collected / factEntries.length) * 100)}%"></span></div>
+          <p class="journal-missing">${missing.length ? `${esc(this.tt("journalMissing"))}: ${missing.map((entry) => esc(entry.title[this.lang])).join(" · ")}` : esc(this.tt("journalComplete"))}</p>
+        </div>
         <div class="journal-columns">
           <section><h3 class="section-label">${esc(this.tt("facts"))}</h3>${factsHtml}</section>
           <section><h3 class="section-label">${esc(this.tt("characters"))}</h3><div class="cast-list">${cast}</div></section>
@@ -868,6 +1042,11 @@ export class App {
 
   private menuHtml(): string {
     if (!this.state) return "";
+    const modeItem = this.bookMode
+      ? supportsWebGL2()
+        ? `<button class="menu-item" data-action="world-mode"><b>${esc(this.tt("worldMode"))}</b><small>${esc(this.tt("worldModeHint"))}</small></button>`
+        : ""
+      : `<button class="menu-item" data-action="book-mode"><b>${esc(this.tt("bookMode"))}</b><small>${esc(this.tt("bookModeHint"))}</small></button>`;
     return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
       <div class="modal menu-modal">
         <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("settings"))}</p><h2 id="menu-title">${esc(this.tt("appName"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
@@ -876,7 +1055,9 @@ export class App {
           <button class="menu-item" data-action="journal"><b>${esc(this.tt("journal"))}</b><small>${esc(this.tt("facts"))}: ${this.state.facts.length} · ${esc(this.tt("giunte"))}: ${this.state.rewinds}</small></button>
           <button class="menu-item" data-action="sound"><b>${this.soundOn ? esc(this.tt("soundOn")) : esc(this.tt("soundOff"))}</b><small>${esc(this.tt("audioHint"))}</small></button>
           <button class="menu-item" data-action="lang"><b>${this.lang === "it" ? "English" : "Italiano"}</b><small>${esc(this.tt("language"))}</small></button>
+          ${modeItem}
           <button class="menu-item" data-action="text-size"><b>Aa ${esc(this.tt("textSize"))}</b><small>${this.textSize === "large" ? esc(this.tt("textLarge")) : esc(this.tt("textNormal"))}</small></button>
+          <button class="menu-item" data-action="flicker"><b>${esc(this.tt("flickerReduce"))}: ${this.flickerReduced ? esc(this.tt("on")) : esc(this.tt("off"))}</b><small>${esc(this.tt("flickerHint"))}</small></button>
           <button class="menu-item" data-action="graphics"><b>${esc(this.tt("graphics"))}: ${esc(this.graphicsLabel())}</b><small>${esc(this.tt("graphicsHint"))}</small></button>
           <button class="menu-item" data-action="help"><b>${esc(this.tt("help"))}</b><small>${esc(this.tt("controls"))}</small></button>
           <button class="menu-item" data-action="restart"><b>${esc(this.tt("restart"))}</b><small>${esc(this.tt("restartConfirm"))}</small></button>
@@ -914,6 +1095,9 @@ export class App {
       saveEndings(this.endings);
     }
     const backdrop = ending.id === "aurora" ? "luce" : ending.id === "bruciato" ? "brucia" : ending.id === "copia" ? "paese" : "cabina";
+    const epilogue = endingEpilogue(this.state, ending);
+    this.announce(`${this.tt("ending")}: ${ending.title[this.lang]}`);
+    this.previousFocus = null;
     this.setScreen("ending");
     this.ui.innerHTML = `<div class="ending-screen ending-${ending.id}">
       ${titleArt()}${titleBackdrop(backdrop)}<div class="title-shade"></div>
@@ -924,7 +1108,7 @@ export class App {
         <p class="ending-body">${esc(ending.body[this.lang])}</p>
         <div class="epilogue">
           <h3>${esc(this.tt("epilogue"))}</h3>
-          ${ending.epilogue.map((line) => `<p>${esc(line[this.lang])}</p>`).join("")}
+          ${epilogue.map((line) => `<p>${esc(line[this.lang])}</p>`).join("")}
         </div>
         <p class="ending-stats">${esc(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }))}</p>
         <div class="ending-actions">
@@ -947,7 +1131,8 @@ export class App {
     const el = createFinalReel({
       outcome,
       lang: this.lang,
-      reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+      reducedMotion:
+        (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) || this.flickerReduced,
       onCue: (cue, index) => {
         if (cue === "start") {
           this.audio.lullaby(0.045);
@@ -975,17 +1160,17 @@ export class App {
   /* --------------------------------------------------------- dialogue */
 
   private openDialogue(id: string): void {
-    if (!this.state || !this.world) return;
-    if (this.state.dialogue) return;
+    if (!this.state || this.state.dialogue) return;
     this.hideToast();
+    this.overlay = null;
     try {
       const before = [...this.state.facts];
       this.state = startDialogue(this.state, id);
       this.save();
       this.notifyFacts(before);
-      this.world.setInputEnabled(false);
+      this.world?.setInputEnabled(false);
       const node = activeNode(this.state);
-      this.world.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
+      this.world?.focusDialogue(node && node.speaker !== "ada" && node.speaker !== "narrator" ? node.speaker : null);
       this.audio.interact();
       this.renderGame();
     } catch (error) {
@@ -1149,10 +1334,23 @@ export class App {
           break;
         case "begin-chapter":
           this.overlay = null;
+          if (!loadHintSeen() && this.state && this.state.chapter === 1) {
+            this.firstHint = true;
+            saveHintSeen();
+          }
           this.world?.setInputEnabled(true);
           this.world?.clearDialogueFocus();
           this.renderGame();
           break;
+        case "dismiss-hint":
+          this.firstHint = false;
+          this.renderGame();
+          break;
+        case "hotspot-go": {
+          const dialogueId = target.dataset.dialogue;
+          if (dialogueId) this.openDialogue(dialogueId);
+          break;
+        }
         case "next-chapter":
           if (!this.state) break;
           this.state = advanceChapter(this.state);
@@ -1178,18 +1376,28 @@ export class App {
           break;
         }
         case "journal":
+          this.captureFocus();
           this.hideToast();
           this.overlay = "journal";
           this.world?.setInputEnabled(false);
           this.renderGame();
           break;
+        case "places":
+          this.captureFocus();
+          this.hideToast();
+          this.overlay = "places";
+          this.world?.setInputEnabled(false);
+          this.renderGame();
+          break;
         case "menu":
+          this.captureFocus();
           this.hideToast();
           this.overlay = "menu";
           this.world?.setInputEnabled(false);
           this.renderGame();
           break;
         case "help":
+          this.captureFocus();
           this.hideToast();
           this.overlay = "help";
           this.world?.setInputEnabled(false);
@@ -1199,6 +1407,32 @@ export class App {
           this.overlay = null;
           this.world?.setInputEnabled(!this.state?.dialogue);
           this.renderCurrent();
+          this.restoreFocus();
+          break;
+        case "book-mode":
+          if (!this.state) break;
+          this.hideToast();
+          this.overlay = null;
+          this.enterBookMode(false);
+          break;
+        case "world-mode":
+          if (!supportsWebGL2()) {
+            this.toast(this.tt("webglMissing"));
+            break;
+          }
+          this.hideToast();
+          this.overlay = null;
+          this.bookMode = false;
+          delete this.root.dataset.book;
+          void this.enterGame(false);
+          break;
+        case "flicker":
+          this.flickerReduced = !this.flickerReduced;
+          saveFlickerReduced(this.flickerReduced);
+          document.documentElement.dataset.auroraFlicker = this.flickerReduced ? "reduced" : "full";
+          this.world?.setCalmLights(this.flickerReduced);
+          this.renderCurrent();
+          this.toast(`${this.tt("flickerReduce")}: ${this.flickerReduced ? this.tt("on") : this.tt("off")}`);
           break;
         case "photo":
           this.togglePhotoMode(true);
@@ -1242,14 +1476,17 @@ export class App {
           await this.downloadEnding();
           break;
         case "about":
+          this.captureFocus();
           this.overlay = "help";
           this.renderTitle();
           break;
         case "endings":
+          this.captureFocus();
           this.overlay = "endings";
           this.renderTitle();
           break;
         case "chapters":
+          this.captureFocus();
           this.hideToast();
           this.overlay = "chapters";
           if (this.screen === "game" || this.screen === "ending") {
@@ -1324,6 +1561,7 @@ export class App {
     if (this.screen === "title" && key === "escape" && this.overlay) {
       this.overlay = null;
       this.renderTitle();
+      this.restoreFocus();
       return;
     }
     if (this.screen !== "game" || !this.state) return;
@@ -1337,7 +1575,9 @@ export class App {
         this.overlay = null;
         this.world?.setInputEnabled(!this.state.dialogue);
         this.renderGame();
+        this.restoreFocus();
       } else if (!this.overlay) {
+        this.captureFocus();
         this.overlay = "menu";
         this.world?.setInputEnabled(false);
         this.renderGame();
@@ -1350,7 +1590,7 @@ export class App {
       return;
     }
     if (this.overlay) return;
-    if (key === "f") {
+    if (key === "f" && !this.bookMode) {
       this.togglePhotoMode(!this.photoMode);
       return;
     }
@@ -1360,7 +1600,9 @@ export class App {
         this.overlay = null;
         this.world?.setInputEnabled(!this.state.dialogue);
         this.renderGame();
+        this.restoreFocus();
       } else {
+        this.captureFocus();
         this.overlay = "journal";
         this.world?.setInputEnabled(false);
         this.renderGame();
@@ -1508,6 +1750,7 @@ export class App {
     if (!this.state) return;
     const ending = endingFor(this.state);
     if (!ending) return;
+    const epilogue = endingEpilogue(this.state, ending);
     const width = 1080;
     const height = 1350;
     const canvas = document.createElement("canvas");
@@ -1536,16 +1779,15 @@ export class App {
     ctx.lineWidth = 3;
     ctx.strokeRect(42, 64, width - 84, height - 128);
     ctx.strokeStyle = "rgba(242,180,94,.25)";
-    ctx.strokeRect(58, 80, width - 116, height - 160);
+    ctx.strokeRect(58, 80, width - 116, 1136);
     ctx.fillStyle = "#f2b45e";
     ctx.font = "600 22px Georgia, serif";
     ctx.fillText(`${this.tt("appName")} — ${this.tt("appSubtitle")}`, 92, 134);
     ctx.fillStyle = "#f4e7cf";
     ctx.font = "700 70px Georgia, serif";
-    const titleWords = ending.title[this.lang].split(" ");
     let line = "";
     let y = 248;
-    for (const word of titleWords) {
+    for (const word of ending.title[this.lang].split(" ")) {
       const test = line ? `${line} ${word}` : word;
       if (ctx.measureText(test).width > 880 && line) {
         ctx.fillText(line, 92, y);
@@ -1557,50 +1799,76 @@ export class App {
     ctx.fillStyle = "#f2b45e";
     ctx.font = "italic 26px Georgia, serif";
     ctx.fillText(ending.kicker[this.lang], 94, y + 54);
+
+    const wrap = (text: string, maxWidth: number): string[] => {
+      const out: string[] = [];
+      let current = "";
+      for (const word of text.split(" ")) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          out.push(current);
+          current = word;
+        } else current = test;
+      }
+      if (current) out.push(current);
+      return out;
+    };
+
+    // Auto-fit: i finali con epilogo lungo (Aurora) rimpiccioliscono il corpo
+    // quanto basta per non sovrapporsi a statistiche e crediti.
+    const bodyTop = y + 108;
+    const limit = 1186;
+    let scale = 1;
+    let bodyLines: string[] = [];
+    let bodyLine = 33;
+    let epiLine = 29;
+    let epiGap = 36;
+    let epiFont = 20;
+    let bodyFont = 23;
+    for (const candidate of [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.64]) {
+      bodyFont = Math.round(23 * candidate);
+      bodyLine = Math.round(33 * candidate);
+      epiFont = Math.round(20 * candidate);
+      epiLine = Math.round(29 * candidate);
+      epiGap = Math.round(36 * candidate);
+      ctx.font = `500 ${bodyFont}px system-ui, sans-serif`;
+      bodyLines = wrap(ending.body[this.lang], 880);
+      ctx.font = `500 ${epiFont}px system-ui, sans-serif`;
+      let epiCount = 0;
+      for (const paragraph of epilogue) epiCount += wrap(paragraph[this.lang], 880).length;
+      const total = bodyLines.length * bodyLine + 26 + 34 + epiCount * epiLine + epilogue.length * (epiGap - epiLine);
+      scale = candidate;
+      if (bodyTop + total <= limit) break;
+    }
+    void scale;
     ctx.fillStyle = "#e2d5bf";
-    ctx.font = "500 23px system-ui, sans-serif";
-    let textY = y + 108;
-    const words = ending.body[this.lang].split(" ");
-    line = "";
-    for (const word of words) {
-      const test = line ? `${line} ${word}` : word;
-      if (ctx.measureText(test).width > 880 && line) {
-        ctx.fillText(line, 94, textY);
-        line = word;
-        textY += 33;
-      } else line = test;
+    ctx.font = `500 ${bodyFont}px system-ui, sans-serif`;
+    let textY = bodyTop;
+    for (const bodyLineText of bodyLines) {
+      ctx.fillText(bodyLineText, 94, textY);
+      textY += bodyLine;
     }
-    if (line) {
-      ctx.fillText(line, 94, textY);
-      textY += 33;
-    }
-    textY += 34;
+    textY += 26;
     ctx.fillStyle = "#f2b45e";
-    ctx.font = "600 20px system-ui, sans-serif";
+    ctx.font = "600 19px system-ui, sans-serif";
     ctx.fillText(this.tt("epilogue").toUpperCase(), 94, textY);
     textY += 34;
     ctx.fillStyle = "#cfc4b2";
-    ctx.font = "500 20px system-ui, sans-serif";
-    for (const epilogue of ending.epilogue) {
-      const epWords = epilogue[this.lang].split(" ");
-      line = "";
-      for (const word of epWords) {
-        const test = line ? `${line} ${word}` : word;
-        if (ctx.measureText(test).width > 880 && line) {
-          if (textY < 1238) ctx.fillText(line, 94, textY);
-          line = word;
-          textY += 29;
-        } else line = test;
+    ctx.font = `500 ${epiFont}px system-ui, sans-serif`;
+    for (const paragraph of epilogue) {
+      ctx.font = `500 ${epiFont}px system-ui, sans-serif`;
+      for (const epiLineText of wrap(paragraph[this.lang], 880)) {
+        ctx.fillText(epiLineText, 94, textY);
+        textY += epiLine;
       }
-      if (line) {
-        if (textY < 1238) ctx.fillText(line, 94, textY);
-        textY += 36;
-      }
+      textY += epiGap - epiLine;
     }
     ctx.fillStyle = "#d9a05a";
-    ctx.font = "600 18px system-ui, sans-serif";
-    ctx.fillText(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }), 94, 1266);
-    ctx.fillText(this.tt("creditsFoot"), 94, 1294);
+    ctx.font = "600 17px system-ui, sans-serif";
+    ctx.fillText(interpolate(this.tt("endingStats"), { facts: this.state.facts.length, rewinds: this.state.rewinds }), 94, 1248);
+    ctx.fillStyle = "#8fa4a4";
+    ctx.font = "500 16px system-ui, sans-serif";
+    ctx.fillText(this.tt("creditsFoot"), 94, 1274);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
     if (!blob) return;
     const url = URL.createObjectURL(blob);

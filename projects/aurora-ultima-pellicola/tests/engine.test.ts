@@ -12,10 +12,12 @@ import {
   canRewind,
   chooseOption,
   currentChapter,
+  endingEpilogue,
   endingFor,
   findDialogue,
   initialState,
   isChapterComplete,
+  missingJournal,
   requirementsMet,
   rewindDialogue,
   startDialogue,
@@ -469,6 +471,27 @@ describe("engine: chapter progress and endings", () => {
       expect(state.finalChoice).toBe(choice);
       expect(endingFor(state)?.id).toBe(choice);
     }
+  });
+
+  it("adds bonus epilogue lines when optional frames were found", () => {
+    const base: StoryState = { ...initialState(), chapter: 5, finalChoice: "ultimo" };
+    expect(endingEpilogue(base, ENDINGS.ultimo)).toHaveLength(ENDINGS.ultimo.epilogue.length);
+    const rich = endingEpilogue({ ...base, facts: ["padreNino", "melodiaAurora"] }, ENDINGS.ultimo);
+    expect(rich).toHaveLength(ENDINGS.ultimo.epilogue.length + 2);
+    expect(rich[rich.length - 1].it).toContain("Mimo suona la ninna nanna");
+    expect(endingEpilogue({ ...base, facts: ["padreNino"] }, ENDINGS.aurora).some((line) => line.en.includes("neon sign"))).toBe(true);
+    expect(endingEpilogue({ ...base, facts: ["neonRotto"] }, ENDINGS.copia).some((line) => line.it.includes("neon"))).toBe(true);
+    expect(endingEpilogue({ ...base, facts: ["madreLiliana"] }, ENDINGS.bruciato).some((line) => line.it.includes("fotogramma superstite"))).toBe(true);
+  });
+
+  it("tracks the diary frames still missing without counting the final entry", () => {
+    const fresh = initialState();
+    expect(missingJournal(fresh)).toHaveLength(18);
+    const seen: StoryState = { ...fresh, facts: ["vistaEttore", "madreLiliana"] };
+    const missing = missingJournal(seen);
+    expect(missing).toHaveLength(16);
+    expect(missing.some((entry) => entry.id === "j-vista")).toBe(false);
+    expect(missing.some((entry) => entry.id === "j-final")).toBe(false);
   });
 
   it("exposes only available hotspots, keeping retryable looks and sitting spots", () => {

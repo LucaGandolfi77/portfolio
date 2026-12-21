@@ -1,7 +1,7 @@
 {
   "name": "aurora-ultima-pellicola",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "AURORA — L'ultima pellicola: a five-reel low-poly narrative adventure set in the Cinema Aurora of Vignale di Sotto, June 1968, about memory, film, light and letting go.",
   "scripts": {
