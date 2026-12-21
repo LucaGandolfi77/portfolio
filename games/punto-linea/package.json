@@ -1,0 +1,42 @@
+{
+  "name": "punto-linea",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PUNTO · LINEA — L'ultima voce: an interactive Morse code PWA set in a snowbound radio station, with a Blender cartoon diorama and a melancholic story.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
+    "plates": "${BLENDER:-blender} -b --factory-startup --python blender/render_plates.py",
+    "test:e2e": "npm --prefix ../../tools/quality test -- e2e/punto-linea.spec.mjs",
+    "env": "${BLENDER:-blender} -b --factory-startup --python blender/render_env.py",
+    "icons": "node ../../tools/quality/generate-punto-linea-icons.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/three": "^0.180.0",
+    "gltfpack": "^0.25.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "games/punto-linea"
+  },
+  "versioning": {
+    "id": "punto-linea",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-21"
+  }
+}
