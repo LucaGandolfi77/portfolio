@@ -52,7 +52,7 @@ h1,h2,h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spa
 .dateplate{background:var(--bus);color:var(--navy);padding:6px 22px 6px 14px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:baseline;gap:8px}
 .dateplate .m{font-family:var(--display);font-size:clamp(20px,5vw,28px)} .dateplate .d{font-family:var(--display);font-size:clamp(40px,11vw,64px);line-height:.85;transform:skewX(-8deg)}
 .dateplate .w{font-family:var(--display);font-size:clamp(12px,3vw,16px);writing-mode:vertical-rl;transform:rotate(180deg);opacity:.75}
-.slotplate{background:var(--navy);color:var(--cream);flex:1;padding:6px 16px 6px 26px;margin-left:-14px;clip-path:polygon(7% 0,100% 0,100% 100%,0 100%);display:flex;flex-direction:column;justify-content:center;min-width:0}
+.slotplate{background:var(--navy);color:var(--cream);flex:1;padding:6px 16px 6px 34px;margin-left:-14px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%);display:flex;flex-direction:column;justify-content:center;min-width:0}
 .slotplate b{font-family:var(--display);font-size:clamp(16px,4.4vw,24px);text-transform:uppercase;line-height:1}
 .slotplate span{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips{display:flex;gap:8px;padding:8px 14px 0;flex:none;flex-wrap:wrap}
@@ -237,7 +237,7 @@ h1,h2,h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spa
 .tut-lang,.tut-skip{min-height:44px;min-width:44px;padding:0 12px;font-family:var(--display);text-transform:uppercase;background:var(--navy);color:var(--cream);clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
 .tut-lang{background:var(--cream2);color:var(--navy)}
 .tut-skip:hover,.tut-lang:hover,.tut-skip:focus-visible,.tut-lang:focus-visible{background:var(--bus);color:var(--navy)}
-.tut-icon{font-size:clamp(40px,11vw,60px);line-height:1}
+.tut-art{background:var(--paper);border:3px solid var(--navy);padding:6px;line-height:0}.tut-art svg{width:100%;height:auto;max-height:24vh;display:block}
 .tut-card h2{font-size:clamp(24px,6.4vw,36px);color:var(--navy)}
 .tut-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;font-size:clamp(14px,3.8vw,17px);line-height:1.38}
 .tut-list li::marker{color:var(--brick)}
@@ -273,3 +273,25 @@ h1,h2,h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spa
   .bottombar .btn{min-height:40px;padding:.4em .8em}
 }
 @media (orientation:landscape) and (max-height:520px){.rhythm .rh-top{padding:4px 10px}.rh-wrap,.rh-pads,.rh-prog{width:min(640px,94vw)}.rh-pad{height:52px;font-size:20px}.rh-hint{display:none}}
+/* the whose-turn tag repeats the name shown above the command menu: hide it while the menu is open */
+.battle:has(.b-cmd .cwho) .b-turn{display:none}
+.b-fast{flex:none;min-width:44px;min-height:36px;padding:0 10px;background:var(--navy);color:var(--cream);border:2px solid var(--cream);font-size:16px;transform:skewX(-8deg)} .b-fast.on{background:var(--bus);color:var(--navy);border-color:var(--navy)}
+.cbtn.again{grid-column:1/-1;background:#1f3a66;border-left-color:var(--teal)}
+.b-hint{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);width:min(92%,460px);display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--cream);color:var(--navy);border:4px solid var(--navy);box-shadow:6px 6px 0 var(--brick);padding:10px 14px;font-size:clamp(13px,3.6vw,15px);line-height:1.35;z-index:6;transition:opacity .3s}
+.b-hint b{font-family:var(--display);text-transform:uppercase;color:var(--brick)} .b-hint small{align-self:flex-end;font-family:var(--display);text-transform:uppercase;background:var(--navy);color:var(--cream);padding:4px 12px} .b-hint.gone{opacity:0;pointer-events:none}
+/* gamepad: a clear focus ring on whatever the pad selected */
+body.pad-nav :focus{outline:4px solid var(--bus)!important;outline-offset:2px}
+body.pad-nav .say:focus{outline-color:var(--teal)!important}
+.rh-pad .rh-sym{display:block;font-size:.75em;line-height:1.1}
+/* large text (Settings): the small labels grow, nothing below ~13px */
+body.big-text .say .tx{font-size:clamp(18px,4.8vw,22px)}
+body.big-text .choices .btn,body.big-text .tut-list{font-size:clamp(16px,4.4vw,19px)}
+body.big-text .btn small,body.big-text .muted,body.big-text .slotplate span{font-size:14px}
+body.big-text .plate b{font-size:13px} body.big-text .plate small{font-size:12px}
+body.big-text .pinfo b{font-size:13px} body.big-text .pinfo .n{font-size:12px}
+body.big-text .toast,body.big-text .chip{font-size:16px}
+body.big-text .pin{font-size:clamp(12px,3.2vw,15px)}
+body.big-text .cbtn{font-size:clamp(15px,4.2vw,19px)} body.big-text .cbtn small{font-size:.8em}
+body.big-text .xp-hint,body.big-text .rh-hint{font-size:15px}
+body.big-text .xp-coach,body.big-text .b-hint{font-size:16px}
+body.big-text .card{font-size:16px}

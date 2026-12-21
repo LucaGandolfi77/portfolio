@@ -10,8 +10,12 @@ import { ITEMS } from './data/items.js';
 import { SPECIES } from './data/echoes.js';
 import { CAST } from './data/cast.js';
 import * as AUDIO from './music.js';
+import { saveSettings } from './save.js';
+import { pageState } from './book.js';
 
-const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 80) : ms));
+let SPEED = 1;      // 0.5 with the fast-battle toggle
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 80) : ms * SPEED));
+const FOE_KIND = new Set(['dmg', 'ail', 'scan', 'debuff']);
 const AILN = { dizzy: '💫', scared: '😨', mute: '🤐' };
 const dispName = (S, c) => c.side === 'p' ? (c.id === 'you' ? S.name : CAST[c.id]?.short || c.id) : spName(c.spc);
 
@@ -25,7 +29,11 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
   const bars = h('div', { class: 'b-top' }), plates = h('div', { class: 'b-plates' }), floats = h('div', { class: 'b-floats' }), party = h('div', { class: 'b-party' }), cmd = h('div', { class: 'b-cmd' }), say = h('div', { class: 'b-say' }), turnTag = h('div', { class: 'b-turn' });
   const hype = h('div', { class: 'hype' }, h('b', null, t('b.hype')), h('div', { class: 'hbar' }, h('i'), h('s'), h('s', { style: { left: '100%' } })), h('span', null, '0'));
   const roundChip = h('div', { class: 'chip gold' }, 'R1');
-  bars.append(roundChip, hype);
+  // fast battles: halves every pause between animations; the choice is kept in the settings
+  const st = S.settings || (S.settings = {}); SPEED = st.fastBattle ? 0.5 : 1;
+  const fast = h('button', { class: 'b-fast' + (st.fastBattle ? ' on' : ''), 'aria-pressed': String(!!st.fastBattle), 'aria-label': t('b.fast'), title: t('b.fast') }, '⏩');
+  fast.onclick = () => { st.fastBattle = !st.fastBattle; SPEED = st.fastBattle ? 0.5 : 1; fast.classList.toggle('on', st.fastBattle); fast.setAttribute('aria-pressed', String(st.fastBattle)); saveSettings(st); AUDIO.sfx('tap'); };
+  bars.append(roundChip, hype, fast);
   ui.append(bars, plates, floats, say, turnTag, cmd, party);
   $('#ui').replaceChildren(ui); await V.stageBuild({ allies, foes, dg }); V.mode = 'battle'; V.start('battle'); V.setLoop(() => placePlates());
   document.body.classList.add('in3d');
@@ -38,9 +46,13 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
     cards.set(a.id, { card, hp, sp, num }); party.append(card);
   });
   const plateEls = new Map();
-  foes.forEach((f) => { const el = h('div', { class: 'plate' }, h('b', null, `${spName(f.spc)} `, h('small', null, 'Lv' + f.lv)), h('div', { class: 'bar hp' }, h('i')), h('div', { class: 'weak' })); plates.append(el); plateEls.set(f.id, el); known[f.id] = new Set(); });
+  // weaknesses the Yearbook already knows (beaten or scanned before) show from the first turn
+  foes.forEach((f) => { const el = h('div', { class: 'plate' }, h('b', null, `${spName(f.spc)} `, h('small', null, 'Lv' + f.lv)), h('div', { class: 'bar hp' }, h('i')), h('div', { class: 'weak' })); plates.append(el); plateEls.set(f.id, el); known[f.id] = new Set(f.spc && f.aff?.w && pageState(S, f.spc).weak ? f.aff.w : []); });
   function placePlates() {
-    for (const f of foes) { const el = plateEls.get(f.id); const p = V.screenOf(f.id, f.tier === 'boss' ? 4.2 : 2.4); el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; el.classList.toggle('gone', !f.alive); el.classList.toggle('down', f.down); }
+    const pos = foes.filter((f) => f.alive).map((f) => ({ f, ...V.screenOf(f.id, f.tier === 'boss' ? 4.2 : 2.4), w: plateEls.get(f.id).offsetWidth, h: plateEls.get(f.id).offsetHeight })).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < pos.length; i++) { const a = pos[i - 1], b = pos[i]; if (b.x - b.w / 2 < a.x + a.w / 2 + 4 && Math.abs(b.y - a.y) < a.h + 4) { b.y = a.y - a.h - 6; if (b.y - b.h < 56) b.y = a.y + b.h + 6; } }   // stagger overlapping plates
+    const at = new Map(pos.map((q) => [q.f.id, q]));
+    for (const f of foes) { const el = plateEls.get(f.id); const p = at.get(f.id) || V.screenOf(f.id, f.tier === 'boss' ? 4.2 : 2.4); el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; el.classList.toggle('gone', !f.alive); el.classList.toggle('down', f.down); }
   }
   function refresh() {
     for (const a of allies) { const c = cards.get(a.id); c.hp.style.width = (100 * a.hp / a.hpMax) + '%'; c.sp.style.width = (100 * a.sp / a.spMax) + '%'; c.num.textContent = `${a.hp}/${a.hpMax}  ·  ${a.sp} SP`; c.card.classList.toggle('dead', !a.alive); c.card.classList.toggle('down', a.down && a.alive); c.card.querySelector('.ail').textContent = a.ail ? AILN[a.ail] : ''; }
@@ -143,12 +155,20 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
       const act = await mainMenu(a); if (act) return act;
     }
   }
+  const lastAct = {};   // ally id -> last attack or foe skill, for the "again" button
+  function againOf(a) {
+    const l = lastAct[a.id]; if (!l) return null;
+    const sk = SKILLS[l.skill]; if (l.skill !== 'strike' && (!sk || !C.canUse(B, a, l.skill))) return null;
+    const wide = sk && (sk.target === 'all' || sk.target === 'self' || sk.target === 'allies');
+    let ti = l.target; if (!wide && !foes[ti]?.alive) ti = foes.findIndex((f) => f.alive); if (ti < 0) return null;
+    return { type: 'skill', skill: l.skill, target: wide ? 0 : ti };
+  }
   function mainMenu(a) {
     return new Promise((res) => {
       clear(); refresh();
       const canPass = B.encore === a && allies.some((x) => x.alive && x !== a);
       const g = h('div', { class: 'cgrid' });
-      const up = (act) => { clear(); res(act); };
+      const up = (act) => { if (act.type === 'skill') { const sk = SKILLS[act.skill]; if (act.skill === 'strike' || (sk && (FOE_KIND.has(sk.kind) || sk.target === 'all'))) lastAct[a.id] = { skill: act.skill, target: act.target }; } ui.querySelector('.b-hint')?.remove(); clear(); res(act); };
       if (C.canAllOut(B)) g.append(btn('⚡ ' + t('b.hailmary'), () => up({ type: 'allout' }), 'big'));
       g.append(btn('👊 ' + t('b.attack'), async () => { const ti = await pickTarget('foe'); if (ti >= 0) up({ type: 'skill', skill: 'strike', target: ti }); else mainMenu(a).then(res); }));
       g.append(btn('✦ ' + t('b.skill'), async () => { const r = await skillMenu(a); if (r) up(r); else mainMenu(a).then(res); }));
@@ -157,6 +177,7 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
       g.append(btn('🛡 ' + t('b.guard'), () => up({ type: 'guard' })));
       if (canPass) g.append(btn('🏈 ' + t('b.pass'), async () => { const ti = await pickTarget('ally'); if (ti >= 0) up({ type: 'pass', to: ti }); }, 'big'));
       if (B.canRun) g.append(btn('🏃 ' + t('b.run'), () => up({ type: 'run' })));
+      const again = againOf(a); if (again) g.append(btn('↻ ' + (again.skill === 'strike' ? t('b.attack') : skillName(again.skill)), () => up(again), 'again', again.skill === 'strike' || SKILLS[again.skill].target !== 'all' ? spName(foes[again.target].spc) : t('b.all')));
       cmd.replaceChildren(h('div', { class: 'cwho' }, h('b', null, dispName(S, a)), a.ail ? ' ' + AILN[a.ail] : '', B.encore === a ? h('em', null, ' ' + t('b.encore')) : ''), g);
       if (C.holdUp(B)) { cmd.prepend(h('div', { class: 'holdup' }, t('b.holdup'))); }
       g.querySelector('button')?.focus();
@@ -207,6 +228,10 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
   else if (advantage === 'enemy') await banner(t('b.ambush_e'), '', 800);
   else await banner(boss ? t('b.boss') : t('b.fight'), boss ? '' : 'gold', 600);
   onFlag?.(B);
+  if (!S.flags?.battle_hint && !boss) {      // first battle: how weaknesses work, once
+    const card = h('button', { class: 'b-hint' }, h('b', null, t('b.hint_t')), h('span', null, t('b.hint')), h('small', null, t('xp.coach_ok')));
+    card.onclick = () => { card.classList.add('gone'); setTimeout(() => card.remove(), 350); }; ui.append(card); if (S.flags) S.flags.battle_hint = true;
+  }
   await play(C.advance(B));
   // keyboard: 1-9 press the n-th command (or target), Esc goes back
   const onKey = (e) => {

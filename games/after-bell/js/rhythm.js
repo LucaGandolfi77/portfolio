@@ -7,6 +7,7 @@ import * as R from './rhythm-core.js';
 
 const { h } = UI;
 const LANE_COLOR = ['#f7b500', '#e0553a', '#2ea89b', '#f4ead2'];
+const LANE_SYM = ['▲', '■', '●', '◆'];      // a shape per lane as well as a colour, for colour-blind players
 const KEYS = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, KeyA: 0, KeyS: 1, KeyL: 3 };
 const TRAVEL = 1.45;      // seconds a note takes to fall to the line
 
@@ -19,7 +20,7 @@ export function playSong({ song, seed = 1, title = '' }) {
     const clock = () => (info ? info.now() - info.t0 - info.latency * 0.5 : performance.now() / 1000 - fallbackT0);
     const canvas = h('canvas', { class: 'rh-canvas', width: 520, height: 640 }), g = canvas.getContext('2d');
     const hud = { score: h('b', null, '0'), combo: h('b', null, '0'), acc: h('b', null, '100%'), judge: h('div', { class: 'rh-judge' }), bar: h('i') };
-    const pads = [0, 1, 2, 3].map((l) => h('button', { class: 'rh-pad', style: { '--c': LANE_COLOR[l] }, 'aria-label': 'D F J K'[l * 2], onpointerdown: (e) => { e.preventDefault(); hit(l); } }, 'DFJK'[l]));
+    const pads = [0, 1, 2, 3].map((l) => h('button', { class: 'rh-pad', style: { '--c': LANE_COLOR[l] }, 'aria-label': 'D F J K'[l * 2], onpointerdown: (e) => { e.preventDefault(); hit(l); } }, 'DFJK'[l], h('small', { class: 'rh-sym', 'aria-hidden': 'true' }, LANE_SYM[l])));
     const sc = h('section', { class: 'screen rhythm' }, h('div', { class: 'stripe' }),
       h('div', { class: 'rh-top' }, h('span', { class: 'chip gold' }, title || t('rh.title')), h('span', { class: 'rh-stat' }, t('rh.score'), ' ', hud.score), h('span', { class: 'rh-stat' }, t('rh.combo'), ' ', hud.combo), h('span', { class: 'rh-stat' }, hud.acc), h('button', { class: 'btn pale rh-quit', onclick: () => quit() }, '✕')),
       h('div', { class: 'rh-prog' }, hud.bar), h('div', { class: 'rh-wrap' }, canvas, hud.judge), h('div', { class: 'rh-pads' }, ...pads),
@@ -49,13 +50,22 @@ export function playSong({ song, seed = 1, title = '' }) {
       AUDIO.music(null); resolve({ ...R.tally(chart), score, song });
     }
     let asking = false;
-    async function quit() { if (done || asking) return; asking = true; const yes = await UI.ask(t('rh.quit')); asking = false; if (yes) finish(true); }
+    async function quit() { if (done || asking) return; asking = true; AUDIO.pauseAll(); const yes = await UI.ask(t('rh.quit')); asking = false; AUDIO.resumeAll(); if (yes) finish(true); }   // the song (and its clock) waits while you decide
     // the canvas fills its box (tall on a phone held upright, wide on one held sideways) at up to 2x pixels
     let W = 520, HH = 640, HIT = HH * 0.82, LW = W / 4; const X0 = 0;
     const fit = () => {
       const r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width), hh = Math.round(r.height);
       if (!w || !hh || (w === W && hh === HH && canvas.width === Math.round(w * d))) return;
       W = w; HH = hh; HIT = HH * 0.82; LW = W / 4; canvas.width = Math.round(w * d); canvas.height = Math.round(hh * d); g.setTransform(d, 0, 0, d, 0, 0);
+    };
+    // ▲ ■ ● ◆ drawn as paths (font glyphs come out tiny or missing on some phones)
+    const shape = (lane, x, y, r) => {
+      g.fillStyle = '#0e1424'; g.beginPath();
+      if (lane === 0) { g.moveTo(x, y - r); g.lineTo(x + r, y + r * 0.8); g.lineTo(x - r, y + r * 0.8); }
+      else if (lane === 1) g.rect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
+      else if (lane === 2) g.arc(x, y, r * 0.9, 0, Math.PI * 2);
+      else { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); }
+      g.closePath(); g.fill();
     };
     function draw() {
       if (done) return;
@@ -79,7 +89,8 @@ export function playSong({ song, seed = 1, title = '' }) {
         const y = HIT - (dt / TRAVEL) * HIT, x = X0 + n.lane * LW + LW / 2;
         if (n.hit && n.hit !== 'miss') continue;
         g.globalAlpha = n.hit === 'miss' ? 0.3 : 1; g.fillStyle = LANE_COLOR[n.lane]; g.strokeStyle = '#0e1424'; g.lineWidth = 4;
-        g.beginPath(); g.roundRect(x - LW * 0.38, y - 16, LW * 0.76, 32, 10); g.fill(); g.stroke(); g.globalAlpha = 1;
+        g.beginPath(); g.roundRect(x - LW * 0.38, y - 16, LW * 0.76, 32, 10); g.fill(); g.stroke();
+        shape(n.lane, x, y, 8); g.globalAlpha = 1;
       }
       const tl = R.tally(chart), seen = tl.total - tl.left;
       hud.score.textContent = String(score); hud.combo.textContent = String(combo); hud.acc.textContent = seen ? Math.round(tl.acc * total / seen * 100) + '%' : '100%';
