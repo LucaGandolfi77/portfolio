@@ -59,6 +59,8 @@ export class Renderer {
   private enemyEmotes = new Map<number, Emote>();
   private lastBattlePhase = '';
   private lastBattleTime = 0;
+  /** Battle camera lean (logical px) for the 2.5D parallax. */
+  private camX = 0;
   private victoryTime = 0;
   private defeatTime = 0;
   private confettiClock = 0;
@@ -866,9 +868,15 @@ export class Renderer {
     }
     g.save();
     g.translate(this.shakeX, this.shakeY);
+    // 2.5D parallax: the camera leans toward whoever acts; the painted backdrop
+    // moves at a third of the speed of the fighters, foreground motes faster.
+    const lean = this.reducedMotion ? 0 : view.phase === 'timing' ? -7 : view.phase === 'enemy' || view.phase === 'defend' ? 7 : 0;
+    this.camX += (lean - this.camX) * Math.min(1, dt * 3);
+    const camX = Math.round(this.camX * 2) / 2;
     const backdrop = areaBackdrop(view.areaId);
     if (backdrop) {
-      g.drawImage(backdrop, 0, 0, VIEW_W, VIEW_H);
+      const bw = VIEW_W * 1.05, bh = VIEW_H * 1.05;
+      g.drawImage(backdrop, (VIEW_W - bw) / 2 + camX * 0.35, (VIEW_H - bh) * 0.8, bw, bh);
       const vignette = g.createLinearGradient(0, VIEW_H - 78, 0, VIEW_H);
       vignette.addColorStop(0, 'rgba(10,14,26,0)');
       vignette.addColorStop(1, 'rgba(10,14,26,.4)');
@@ -893,6 +901,8 @@ export class Renderer {
       g.fillStyle = 'rgba(255,255,255,.07)';
       for (let i = 0; i < 40; i++) g.fillRect((i * 53) % VIEW_W, 200 + ((i * 29) % 60), 12, 2);
     }
+
+    g.translate(camX, 0);
 
     const enemies = view.enemies;
     const enemySlots = enemyPositions(enemies.length);
@@ -1243,9 +1253,24 @@ export class Renderer {
 
     this.drawLinkArcs(g, time, dt);
     this.drawEffects(g);
+    if (!this.reducedMotion) this.drawForegroundMotes(g, view.areaId, time, camX * 0.6);
     if (view.phase === 'victory') this.drawVictoryOverlay(g, view, heroSlots, time);
     else if (view.phase === 'defeat') this.drawDefeatOverlay(g, time);
     g.restore();
+  }
+
+  /** Nearest parallax layer: a few drifting motes in the area's accent colour (no allocation). */
+  private drawForegroundMotes(g: CanvasRenderingContext2D, areaId: string, time: number, offset: number) {
+    g.fillStyle = AREA_BY_ID[areaId]?.accent ?? '#ffffff';
+    g.globalAlpha = 0.32;
+    for (let i = 0; i < 12; i++) {
+      const sp = 6 + (i % 4) * 3;
+      const x = ((i * 89 + time * sp) % (VIEW_W + 40)) - 20 + offset;
+      const y = 150 + ((i * 37) % 110) + Math.sin(time * 0.9 + i) * 4;
+      const r = 1 + (i % 3) * 0.6;
+      g.fillRect(x, y, r * 2, r * 2);
+    }
+    g.globalAlpha = 1;
   }
 
   /** Burst of sparkles, rings, confetti and a flash when a battle is won. */

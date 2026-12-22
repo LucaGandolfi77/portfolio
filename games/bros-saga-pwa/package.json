@@ -1,9 +1,9 @@
 {
   "name": "bros-saga-pwa",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
-  "description": "TWINSPARK SAGA - a mobile-first timed-action RPG starring Nib and Tock, with jump and hammer cues, hold-release Twin Arts, up to three enemies and offline PWA support",
+  "description": "TWINSPARK SAGA - a phone-first timed-action RPG starring Nib and Tock: kick, pull and chain LINK combos and Twin Arts, three difficulty levels, Italian and English, an adaptive original score and offline PWA support",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
@@ -27,6 +27,6 @@
     "id": "bros-saga-pwa",
     "type": "game",
     "status": "alpha",
-    "releaseDate": "2026-12-17"
+    "releaseDate": "2026-12-22"
   }
 }

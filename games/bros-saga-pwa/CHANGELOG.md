@@ -4,6 +4,34 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Added
+
+- **Twin Link** central mechanic: per-twin basic verbs (Nib SPRING KICK marks STAGGERED, Tock MAGNET PULL marks CHARGED); the other twin's solo hit on a marked enemy is a LINK (×1.5 damage, +2 LINK, +8 Spark, link arcs, sound). The BP meter is now the LINK meter.
+- **Difficulty** Relaxed / Normal / Hard (timing window ×1.35/×1/×0.8, enemy damage ×0.7/×1/×1.25) in Settings.
+- **Mobile**: one-zone 8-way D-pad with dead zone and nub, pointer-captured buttons (released on up/cancel/lost capture), adjustable button size, left-handed layout, real portrait layout (scene on top, control deck below), larger landscape-phone targets; pause + audio suspend on `visibilitychange`/`pagehide`; iOS audio unlock on touchend/click/keydown.
+- **Engine**: fixed 60 Hz simulation with render interpolation, automatic quality governor (backing store 960×540 ↔ 480×270), cached static tile layer, pooled particles, allocation-free input frames, change-only HUD writes, idle-time backdrop warm-up of the next area.
+- **2.5D art**: Blender sprite atlas re-rendered at 3× with studio lighting (WebP, ~106 KB), new Nib/Tock silhouettes and enemy designs (Boltbug, Visecrab, Lumoss, Mimicap), horseshoe-magnet visuals, battle parallax (backdrop / fighters / foreground motes), reduced-motion setting. Bake-off real-time three.js vs pre-rendered sprites documented in `docs/DESIGN.md`.
+- **Original score**: `src/audio/composer.ts` turns compact themes into 8-bar A/B loops (pad, bass, lead, arpeggio, fills); 19 themes (menu, 13 areas, battle, boss, final boss, minigame, ending); adaptive layers, low-HP heartbeat, beat-aligned theme switches, master limiter; new LINK sound.
+- **Italian / English**: browser-detected language, switchable in Settings; DOM observer + `L()` for canvas text; pattern-based dynamic messages.
+- **Ending**: illustrated epilogue with run stats, credits, New Game+ shortcut and its own theme.
+- **Tests**: automated campaign run (bot clears every boss on each difficulty), composer, i18n coverage, Twin Link, engine, save migration; smoke tests extended with the story ending and forced to English.
+- Docs: `docs/AUDIT.md`, `docs/ORIGINALITY.md`, `docs/DESIGN.md`.
+
+### Changed
+
+- Originality pass: moves, items, powers and enemies renamed to original designs (SPRING KICK, MAGNET PULL, EMBER KICK, STATIC PULL, SPRING HOP, MAGNET TOSS, SPRING ROPE; Ember Bun, Spark Root, Second Wind; Boltbug, Visecrab, Lumoss). Save **v5** with tested v4 migration of item and move ids.
+- Removed the HUD `backdrop-filter` (largest frame-time cost on phones).
+
+### Fixed
+
+- Beating Starling or Sky Tyrant mid-campaign showed the ending; only the Night Emperor ends the story now.
+- The service worker precached a missing `atlas.png`, so the game never became available offline.
+- Taps shorter than one frame were lost (input is now latched until read).
+- Hold buttons could stick when a finger slid off (`pointerleave` release replaced by pointer capture).
+- Music scheduling stalled on long frames (now a 25 ms timer with lookahead).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added
