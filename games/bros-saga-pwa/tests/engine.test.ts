@@ -44,3 +44,20 @@ describe('QualityGovernor', () => {
     expect(q.level).toBe(2);
   });
 });
+
+describe('InputManager', () => {
+  it('a tap released before the next frame still counts for one frame', async () => {
+    const listeners: Record<string, (e: unknown) => void> = {};
+    (globalThis as unknown as { window: unknown }).window = { addEventListener: (n: string, f: (e: unknown) => void) => { listeners[n] = f; } };
+    const { InputManager } = await import('../src/input/InputManager');
+    const input = new InputManager();
+    input.setTouch('a', true);
+    input.setTouch('a', false);
+    expect(input.frame().a).toBe(true);
+    expect(input.frame().a).toBe(false);
+    listeners.keydown({ code: 'KeyK', preventDefault() {} });
+    listeners.keyup({ code: 'KeyK' });
+    expect(input.frame().b).toBe(true);
+    expect(input.frame().b).toBe(false);
+  });
+});

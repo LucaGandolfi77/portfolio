@@ -11,7 +11,7 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './art/ui/title.webp', './art/ui/icon-192.png', './art/ui/icon-512.png',
-  './art/sprites/atlas.png', './art/sprites/atlas.json',
+  './art/sprites/atlas.webp', './art/sprites/atlas.json',
   './art/tiles/atlas.png', './art/tiles/atlas.json',
   './art/areas/plains.webp', './art/areas/forest.webp', './art/areas/town.webp',
   './art/areas/cavern.webp', './art/areas/harbour.webp', './art/areas/keep.webp',

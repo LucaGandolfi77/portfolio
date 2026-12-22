@@ -26,7 +26,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const profile = await mkdtemp(join(tmpdir(), 'bros-chrome-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader',
+  '--headless=new', '--no-sandbox', '--lang=en-US', '--enable-unsafe-swiftshader',
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--window-size=900,520', TARGET
 ], { stdio: 'ignore' });
@@ -102,6 +102,8 @@ const finishCues = () => evaluate(`(() => {
 
 await send('Runtime.enable');
 await send('Page.enable');
+// The game follows the browser language; these checks read the English text.
+await evaluate(`localStorage.setItem('bros-saga:settings', JSON.stringify({ language: 'en' }))`);
 await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 520, deviceScaleFactor: 1, mobile: true });
 await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await send('Page.reload', { ignoreCache: true });
@@ -170,9 +172,9 @@ await shot('02d-tutorial-defend');
 await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; b.pressButton(b.view.cue.button); })()`);
 await sleep(140);
 check('successful defence plays the dodge/parry resolve animation', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.phase === 'resolve' && (v.defendResult === 'dodge' || v.defendResult === 'parry') && v.resolveProgress > 0; })()`));
-check('tutorial reaches the HAMMER step', await waitFor(`window.__BROS_GAME__.battle.phase === 'command' && document.querySelector('#ui-tutorial').textContent.includes('HAMMER')`, 6000));
+check('tutorial reaches the MAGNET PULL step', await waitFor(`window.__BROS_GAME__.battle.phase === 'command' && document.querySelector('#ui-tutorial').textContent.includes('MAGNET PULL')`, 6000));
 await sleep(200);
-check('tutorial gates commands to HAMMER', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).map(b => b.dataset.cmd).join(',') === 'pull'`));
+check('tutorial gates commands to MAGNET PULL', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).map(b => b.dataset.cmd).join(',') === 'pull'`));
 await evaluate(`document.querySelector('[data-cmd="pull"]').click()`);
 await waitFor(`window.__BROS_GAME__.battle.phase === 'timing'`);
 await sleep(230);
@@ -223,7 +225,7 @@ await shot('03-battle');
 await evaluate(`document.querySelector('[data-enemy="1"]').click()`);
 await sleep(100);
 check('clicking an enemy card targets it', await evaluate(`window.__BROS_GAME__.battle.targetIndex === 1`));
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.setTarget(0);g.battle.select('kick');})()`);
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.setTarget(0);if(g.battle.view.activeBro!=='nib')g.battle.swapActive();g.battle.select('kick');})()`);
 // cancel the queued jump and restore command mode, then raise Grubbo's HP for the status test
 await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;b.phase='command';b.cues=[];b.holding=false;b.targetIndex=0;b.enemies[0].hp=150;b.enemies[0].maxHp=150;g.ui.updateBattle(b.view);})()`);
 await sleep(100);
@@ -237,6 +239,9 @@ check('power attack applies burn status', await evaluate(`window.__BROS_GAME__.b
 await shot('03b-power');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;b.phase='command';b.cues=[];b.message='Choose an action.';g.ui.updateBattle(b.view);})()`);
 await sleep(150);
+// MAGNET PULL is Tock's verb: hand the turn to Tock first
+await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;if(b.view.activeBro!=='tock'){b.swapActive();g.ui.updateBattle(b.view);}})()`);
+await sleep(100);
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp`);
 await evaluate(`document.querySelector('[data-cmd="pull"]').click()`);
 await waitFor(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`);
@@ -273,7 +278,7 @@ await shot('05-victory');
 await evaluate(`document.querySelector('[data-continue]').click()`);
 await sleep(300);
 check('back in overworld', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
-check('save written (v4)', await evaluate(`JSON.parse(localStorage.getItem('bros-saga:save')).version === 4 && JSON.parse(localStorage.getItem('bros-saga:save')).bros.map(b=>b.id).join(',') === 'nib,tock'`));
+check('save written (v5)', await evaluate(`JSON.parse(localStorage.getItem('bros-saga:save')).version === 5 && JSON.parse(localStorage.getItem('bros-saga:save')).bros.map(b=>b.id).join(',') === 'nib,tock'`));
 
 console.log('4b. Badges');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.coins=50;g.mode='menu';g.ui.badges(g.badges,g.coins);})()`);
@@ -299,7 +304,7 @@ await sleep(200);
 check('quest log populated', await evaluate(`document.body.innerText.includes('Quest Log')`));
 await evaluate(`window.__BROS_GAME__.ui.bestiary(window.__BROS_GAME__.meta)`);
 await sleep(220);
-check('bestiary lists encountered enemies with weaknesses', await evaluate(`document.body.innerText.includes('Bestiary') && document.body.innerText.includes('WEAK') && document.body.innerText.includes('GRUBBO') && document.body.innerText.includes('???')`));
+check('bestiary lists encountered enemies with weaknesses', await evaluate(`document.body.innerText.includes('Bestiary') && document.body.innerText.includes('WEAK') && document.body.innerText.includes('BOLTBUG') && document.body.innerText.includes('???')`));
 await shot('05c-bestiary');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideScreen();g.mode='world';g.startBattle('vapor', false);})()`);
 await sleep(350);
@@ -307,7 +312,7 @@ check('boss enters with its escort (multi-enemy)', await evaluate(`window.__BROS
 check('boss intro quote shown', await evaluate(`!document.querySelector('#ui-tutorial').classList.contains('hidden') && document.querySelector('#ui-tutorial').textContent.includes('VAPOR KING') && document.querySelector('#ui-tutorial').textContent.includes('cloud with a grudge')`));
 await shot('05d-boss-escort');
 await waitFor(`window.__BROS_GAME__.battle.phase === 'command'`, 4000);
-await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.enemies[0].hp = Math.ceil(b.enemies[0].maxHp * 0.5) + 1; b.select('kick'); b.cursor = 0.5; b.pressButton('a'); b.cursor = 0.5; b.pressButton('a'); })()`);
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.enemies[0].hp = Math.ceil(b.enemies[0].maxHp * 0.5) + 1; if(b.view.activeBro!=='nib')b.swapActive();b.select('kick'); b.cursor = 0.5; b.pressButton('a'); b.cursor = 0.5; b.pressButton('a'); })()`);
 await sleep(220);
 check('boss enrages below half HP', await evaluate(`window.__BROS_GAME__.battle.view.enemies[0].enraged === true && window.__BROS_GAME__.battle.message.includes('ENRAGED')`));
 check('enraged boss card is highlighted', await evaluate(`document.querySelector('[data-enemy="0"]').classList.contains('enraged')`));
@@ -357,7 +362,7 @@ await shot('07b-winding-key');
 
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.debugStartBattle('emberling',[]);})()`);
 check('emberling dual attack battle starts', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command'`, 5000));
-await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;if(b.view.activeBro!=='nib')b.swapActive();b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
 check('dual attack defend phase opens', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
 await sleep(180);
 check('dual attack shows the active cue first', await evaluate(`window.__BROS_GAME__.battle.view.cue && window.__BROS_GAME__.battle.view.cue.target === 'active' && window.__BROS_GAME__.battle.view.attackPartnerButton === 'b'`));
@@ -375,7 +380,7 @@ await shot('08c-dual-resolve');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={cog_combo:2};g.debugStartBattle('grubbo',[]);})()`);
 check('Twin rank battle starts', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="cog_combo"]')`, 5000));
 await sleep(180);
-check('RANK II label and 4 BP cost shown in menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="cog_combo"]');return btn.innerText.includes('RANK II') && btn.innerText.includes('4 BP') && btn.disabled;})()`));
+check('RANK II label and 4 LINK cost shown in menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="cog_combo"]');return btn.innerText.includes('RANK II') && btn.innerText.includes('4 LINK') && btn.disabled;})()`));
 await shot('09-twin-rank-menu');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.bp=6;g.ui.updateBattle(g.battle.view);})()`);
 await sleep(120);

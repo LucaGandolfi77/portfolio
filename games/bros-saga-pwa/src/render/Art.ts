@@ -37,7 +37,13 @@ export function preloadArt(areaIds: string[]): void {
  * player is in menus, then draw each once off-screen so the first battle in a
  * new area never stalls on image decode or GPU upload.
  */
-export async function warmUpArt(areaIds: string[], idle: (cb: () => void) => void): Promise<void> {
+const whenIdle = (cb: () => void) => {
+  const ric = (globalThis as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(cb, { timeout: 800 }); else setTimeout(cb, 120);
+};
+
+/** Fetch and decode area backdrops in idle time, so entering an area never stalls a frame. */
+export async function warmUpArt(areaIds: string[], idle: (cb: () => void) => void = whenIdle): Promise<void> {
   const scratch = document.createElement('canvas');
   scratch.width = 8; scratch.height = 8;
   const g = scratch.getContext('2d');

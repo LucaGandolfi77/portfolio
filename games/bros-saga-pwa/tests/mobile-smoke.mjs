@@ -36,7 +36,7 @@ const check = (label, ok) => {
 
 const profile = await mkdtemp(join(tmpdir(), 'bros-mobile-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader',
+  '--headless=new', '--no-sandbox', '--lang=en-US', '--enable-unsafe-swiftshader',
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--window-size=900,520', TARGET
 ], { stdio: 'ignore' });
@@ -102,6 +102,8 @@ async function setViewport(width, height) {
 
 await send('Runtime.enable');
 await send('Page.enable');
+// The game follows the browser language; these checks read the English text.
+await evaluate(`localStorage.setItem('bros-saga:settings', JSON.stringify({ language: 'en' }))`);
 
 console.log('1. Manifest and initial payload');
 await setViewport(844, 390);
@@ -135,9 +137,10 @@ await waitFor(`!!document.querySelector('[data-a="go"]')`);
 await evaluate(`document.querySelector('[data-a="go"]').click()`);
 await waitFor(`!document.querySelector('.hud').classList.contains('hidden')`);
 const beforeX = await evaluate(`window.__BROS_GAME__.world.x`);
-await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}))`);
+// One-zone D-pad: press near its right edge.
+await evaluate(`(()=>{const d=document.querySelector('.dpad');const r=d.getBoundingClientRect();d.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1,clientX:r.right-10,clientY:r.top+r.height/2}));})()`);
 await sleep(450);
-await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
+await evaluate(`document.querySelector('.dpad').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
 const afterX = await evaluate(`window.__BROS_GAME__.world.x`);
 check('touch d-pad moves the leader', afterX > beforeX);
 
@@ -218,7 +221,7 @@ check('resume restores the battle', await evaluate(`!document.querySelector('.ba
 console.log('4c. Dual-target cue and Twin rank on mobile');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();g.debugStartBattle('emberling',[]);})()`);
 check('dual-target battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command'`, 5000));
-await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;if(b.view.activeBro!=='nib')b.swapActive();b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
 check('dual-target defend opens on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
 await sleep(160);
 await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;b.pressButton('a');})()`);

@@ -6,7 +6,7 @@ import { MOVE_BY_ID, RANK_LABEL, twinRankForUses } from '../data/moves';
 import { InputManager } from '../input/InputManager';
 import { TouchControls } from '../input/TouchControls';
 import { Renderer } from '../render/Renderer';
-import { areaBackdrop } from '../render/Art';
+import { areaBackdrop, warmUpArt } from '../render/Art';
 import { enemyPositions, heroPositions } from '../render/battleLayout';
 import { AudioSystem } from '../systems/AudioSystem';
 import { MetaSystem, type MetaData } from '../systems/MetaSystem';
@@ -450,6 +450,7 @@ export class Game {
     this.encounterCount = 0;
     this.syncPowers();
     this.world.load('plains');
+    this.warmAround('plains');
     areaBackdrop('plains');
     this.input.clear();
     this.ui.intro();
@@ -485,6 +486,7 @@ export class Game {
       this.battle = null;
       this.encounterCount = 0;
       this.world.load(this.areaId);
+      this.warmAround(this.areaId);
       areaBackdrop(this.areaId);
       this.syncPowers();
       this.mode = 'world';
@@ -527,6 +529,7 @@ export class Game {
       this.battle = null;
       this.clearTutorial();
       this.world.load('plains');
+      this.warmAround('plains');
       areaBackdrop('plains');
       this.syncPowers();
       this.mode = 'world';
@@ -731,11 +734,18 @@ export class Game {
     }
   }
 
+  /** Decode the next area's backdrop in idle time so walking into it never hitches. */
+  private warmAround(id: string) {
+    const next = AREAS[AREAS.findIndex((a) => a.id === id) + 1];
+    if (next) void warmUpArt([next.id]);
+  }
+
   private changeArea(to: string, dir: 'left' | 'right') {
     if (!AREA_BY_ID[to]) return;
     this.areaId = to;
     this.world.load(to, dir);
     areaBackdrop(to);
+    this.warmAround(to);
     this.audio.setTheme(to);
     this.ui.dialogue(`${AREA_BY_ID[to].name} — ${AREA_BY_ID[to].subtitle}`, 4);
     this.audio.play('select');
@@ -1108,6 +1118,7 @@ export class Game {
     if (!this.battleWon) {
       this.bros.forEach((b) => { b.hp = b.fainted ? Math.max(1, Math.floor(b.maxHp / 2)) : b.maxHp; b.fainted = false; });
       this.world.load(this.areaId);
+      this.warmAround(this.areaId);
       this.world.startGrace(1.2);
     } else {
       this.world.clearDefeatedEnemy();
