@@ -3,6 +3,11 @@
  * `rig_<id>` per character, all sharing one material and one 64x64 texture;
  * models/animazioni.glb holds the clips once, for every rig (same bone names).
  * Built by blender/build_kenney.py and scripts/pack.mjs.
+ *
+ * models/mimo.glb is the protagonist's own model (blender/build_mimo.py): an
+ * original bud spirit with the same 7 bone names and its own six clips. It is
+ * optional: if it fails to load, or the page has ?mimo=kenney, the Kenney
+ * figure is used as before.
  */
 import * as THREE from '../../vendor/three.js';
 
@@ -12,12 +17,17 @@ export const HEIGHT = 0.95;   // Mimo, in tiles; the others are scaled the same
 /** Loads both files; resolves to a factory of animated characters. */
 export async function loadCharacters() {
   const loader = new THREE.GLTFLoader().setMeshoptDecoder(THREE.MeshoptDecoder);
-  const [people, anims] = await Promise.all([
+  const wantOwn = !(typeof location !== 'undefined' && /[?&]mimo=kenney\b/.test(location.search));
+  const [people, anims, own] = await Promise.all([
     loader.loadAsync(BASE + 'personaggi.glb'),
-    loader.loadAsync(BASE + 'animazioni.glb')
+    loader.loadAsync(BASE + 'animazioni.glb'),
+    wantOwn
+      ? loader.loadAsync(BASE + 'mimo.glb').catch((err) => { console.warn('Morfalia: mimo.glb not loaded, Kenney Mimo kept', err); return null; })
+      : Promise.resolve(null)
   ]);
   const clips = {};
   for (const c of anims.animations) clips[c.name] = c;
+  const sharedClips = clips;
 
   const rigs = {};
   people.scene.traverse((o) => {
@@ -39,24 +49,53 @@ export async function loadCharacters() {
   const box = new THREE.Box3().setFromObject(rigs.mimo);
   const scale = HEIGHT / (box.max.y - box.min.y);
 
+  // the protagonist's own model, when present: own rig, own clips, own scale
+  let ownMimo = null;
+  if (own) {
+    let rig = null;
+    own.scene.traverse((o) => { if (o.name === 'rig_mimo') rig = o; });
+    if (rig) {
+      const ownBox = new THREE.Box3().setFromObject(rig);
+      const h = ownBox.max.y - ownBox.min.y;
+      rig.traverse((o) => {
+        if (o.isSkinnedMesh) {
+          o.castShadow = true;
+          o.receiveShadow = false;
+          o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, h / 2, 0), h * 0.75);
+        }
+      });
+      const ownClips = {};
+      for (const c of own.animations) ownClips[c.name] = c;
+      // its leaves and tendril stand above the head: a little taller than HEIGHT keeps the body as big as the others
+      ownMimo = { rig, clips: ownClips, scale: (HEIGHT * 1.15) / h };
+    }
+  }
+
   return {
     ids: Object.keys(rigs),
     clips,
+    ownMimo: !!ownMimo,
     /** A new animated character: a Group at the feet, facing +Z. */
     make(id, size = 1) {
       const root = new THREE.Group();
-      const body = THREE.cloneSkinned(rigs[id]);
+      const custom = id === 'mimo' && ownMimo;
+      const clips = custom ? ownMimo.clips : sharedClips;
+      const body = THREE.cloneSkinned(custom ? ownMimo.rig : rigs[id]);
       body.position.set(0, 0, 0);
-      body.scale.multiplyScalar(scale * size);
+      body.scale.multiplyScalar((custom ? ownMimo.scale : scale) * size);
       root.add(body);
       let mesh = null;
+      let core = null;
       const bones = {};
       body.traverse((o) => {
-        if (o.isSkinnedMesh) mesh = o;
+        if (o.isSkinnedMesh) {
+          if (o.material && o.material.name === 'nucleo') core = o;
+          else mesh = o;
+        }
         if (o.isBone) bones[o.name] = o;
       });
       const mixer = new THREE.AnimationMixer(body);
-      const actor = { root, body, mesh, bones, mixer, current: null, currentName: '', once: null };
+      const actor = { root, body, mesh, core, custom: !!custom, bones, mixer, current: null, currentName: '', once: null };
       actor.play = (name, fade = 0.2, speed = 1) => {
         if (actor.once || !clips[name]) return;
         const a = mixer.clipAction(clips[name]);

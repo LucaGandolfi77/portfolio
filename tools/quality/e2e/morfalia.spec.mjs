@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('Mimo and the Professor are animated Kenney characters, light on triangles', async ({ page }) => {
+test('Mimo is its own Blender model; the Professor and the Custodi are Kenney characters', async ({ page }) => {
   const info = await page.evaluate(() => {
     const R = window.__morfalia.renderer;
     let meshes = 0, bones = 0, tris = 0;
@@ -27,14 +27,30 @@ test('Mimo and the Professor are animated Kenney characters, light on triangles'
       if (o.isSkinnedMesh) { meshes++; tris += o.geometry.index.count / 3; }
       if (o.isBone) bones++;
     });
-    return { meshes, bones, tris, clips: Object.keys(R.cast.clips), prof: !!R.prof, cast: R.cast.ids };
+    return { meshes, bones, tris, custom: R.mimo.custom, core: !!R.mimo.core, clips: Object.keys(R.cast.clips), prof: !!R.prof, cast: R.cast.ids };
   });
-  expect(info.meshes).toBe(1);
+  expect(info.custom).toBe(true);
+  expect(info.core).toBe(true);
+  expect(info.meshes).toBe(2);          // the body and the glowing core
   expect(info.bones).toBe(7);
-  expect(info.tris).toBeLessThan(1200);
+  expect(info.tris).toBeLessThan(2600);
   for (const c of ['idle', 'walk', 'sprint', 'interact-right', 'emote-yes']) expect(info.clips).toContain(c);
   expect(info.prof).toBe(true);
   for (const id of ['marco', 'chiara', 'nives', 'leo', 'silvia', 'elena', 'tobia']) expect(info.cast).toContain(id);
+});
+
+test('?mimo=kenney keeps the Kenney Mimo as a fallback', async ({ page }) => {
+  await page.goto(APP + '?mimo=kenney');
+  await page.waitForFunction(() => window.__morfalia?.renderer, null, { timeout: 150_000 });
+  await page.evaluate(() => document.querySelector('#btn-new-game').click());
+  await page.waitForFunction(() => window.__morfalia?.renderer?.mimo, null, { timeout: 150_000 });
+  const info = await page.evaluate(() => {
+    const m = window.__morfalia.renderer.mimo;
+    let meshes = 0;
+    m.root.traverse((o) => { if (o.isSkinnedMesh) meshes++; });
+    return { custom: m.custom, meshes };
+  });
+  expect(info).toEqual({ custom: false, meshes: 1 });
 });
 
 test('walking plays the run, a tap on a tile plays a gesture', async ({ page }) => {
@@ -43,8 +59,21 @@ test('walking plays the run, a tap on a tile plays a gesture', async ({ page }) 
     const { hud } = window.__morfalia;
     for (let i = 0; i < 40 && hud.isModalOpen(); i++) { hud.advanceDialog(); hud.closePanel(); }
   });
-  await page.evaluate(() => { const { sim } = window.__morfalia; const p = sim.state.player; sim.setTapTarget(p.x, p.y + 4); });
-  await expect.poll(() => page.evaluate(() => window.__morfalia.renderer.mimo.currentName), { timeout: 20_000 }).toMatch(/walk|sprint/);
+  // sample the clip on every frame: with a GPU the 4-tile walk is over before a slow poll looks
+  const seen = await page.evaluate(() => new Promise((ok) => {
+    const { sim, renderer } = window.__morfalia;
+    const p = sim.state.player;
+    sim.setTapTarget(p.x, p.y + 4);
+    const names = new Set();
+    const t0 = performance.now();
+    const look = () => {
+      names.add(renderer.mimo.currentName);
+      if (performance.now() - t0 < 15_000 && sim.walkTarget) requestAnimationFrame(look);
+      else ok([...names].join(','));
+    };
+    requestAnimationFrame(look);
+  }));
+  expect(seen).toMatch(/walk|sprint/);
   const gesture = await page.evaluate(() => {
     const { sim, renderer } = window.__morfalia;
     const p = sim.state.player;

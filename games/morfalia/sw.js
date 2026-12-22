@@ -21,6 +21,7 @@ const ASSETS = [
   './vendor/three.js',
   './models/personaggi.glb',
   './models/animazioni.glb',
+  './models/mimo.glb',
   './src/main.js',
   './src/data/config.js',
   './src/data/items.js',

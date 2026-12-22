@@ -680,6 +680,12 @@ export class WorldRenderer3D {
     const mimo = cast.make('mimo');
     mimo.mesh.material = mimo.mesh.material.clone();   // tinted by the powers, alone
     mimo.baseColor = mimo.mesh.material.color.clone();
+    if (mimo.core) {
+      // the own model: the powers light up the chest core, the body keeps its colours
+      mimo.core.material = mimo.core.material.clone();
+      mimo.coreEmissive = mimo.core.material.emissive.clone();
+      mimo.coreIntensity = mimo.core.material.emissiveIntensity;
+    }
     const sprout = new THREE.Group();
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.12, 6), getMat(0x459c52, { roughness: 0.5 }));
     stem.position.y = 0.06;
@@ -692,7 +698,7 @@ export class WorldRenderer3D {
       leaf.scale.set(1.25, 0.42, 0.7);
       sprout.add(leaf);
     }
-    mimo.attach('head', sprout, 0, 0.96, 0);
+    if (!mimo.custom) mimo.attach('head', sprout, 0, 0.96, 0);   // the own model has its leaves
     const auraMat = new THREE.MeshBasicMaterial({ color: 0x79e087, transparent: true, opacity: 0.3, depthWrite: false });
     const aura = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), auraMat);
     aura.position.y = 0.48;
@@ -749,7 +755,17 @@ export class WorldRenderer3D {
     if (g && g.mimo.seq !== this.seenGesture.mimo) { this.seenGesture.mimo = g.mimo.seq; m.gesture(g.mimo.name); }
     if (g && g.prof.seq !== this.seenGesture.prof) { this.seenGesture.prof = g.prof.seq; this.prof.gesture(g.prof.name); }
     const pMeta = player.morphPower ? POWERS.find((p) => p.id === player.morphPower) : null;
-    if (pMeta) {
+    if (pMeta && m.core) {
+      m.core.material.emissive.set(pMeta.color);
+      m.core.material.emissiveIntensity = 1.1 + Math.sin(this.time * 16) * 0.35;
+      m.aura.visible = true;
+      m.auraMat.color.set(pMeta.color);
+      m.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
+    } else if (m.core) {
+      m.core.material.emissive.copy(m.coreEmissive);
+      m.core.material.emissiveIntensity = m.coreIntensity * (0.85 + Math.sin(this.time * 2.2) * 0.15);
+      m.aura.visible = false;
+    } else if (pMeta) {
       m.mesh.material.color.copy(m.baseColor).lerp(new THREE.Color(pMeta.color), 0.45);
       m.aura.visible = true;
       m.auraMat.color.set(pMeta.color);
