@@ -168,7 +168,7 @@ export class World {
   /* ---------------- caricamento caso ---------------- */
   async loadCase(cd, onProgress) {
     this.clearCase();
-    const files = [`scene_${cd.scene}.glb`, 'people_team.glb', `people_${cd.id}.glb`];
+    const files = [`scene_${cd.scene}.glb`, 'people_team.glb', ...(cd.cast || [cd.id]).map((g) => `people_${g}.glb`)];
     let done = 0;
     const [sceneG, ...peopleG] = await Promise.all(files.map((f) => loadGLB(f).then((g) => { onProgress?.(++done / files.length); return g; })));
     this.root = new THREE.Group();

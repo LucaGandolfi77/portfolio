@@ -210,7 +210,10 @@ export function validateCase(cd, opts = {}) {
   if (errors.length) return { ok: false, errors, warnings, stats };
 
   // tutto ciò che è scritto deve essere raggiungibile
-  const all = closure(cd, newRun(cd, { difficulty: 'easy' }));
+  // (chi torna da un caso precedente conta come ben disposto: alcune scorciatoie dipendono dalla memoria del paese)
+  const warm = {};
+  for (const p of Object.keys(cd.people)) if (cd.people[p].recurring) warm[p] = { trust: 3 };
+  const all = closure(cd, newRun(cd, { difficulty: 'easy', town: warm }));
   const everDone = new Set(Object.keys(all.done));
   for (const k of KINDS) for (const id of Object.keys(cd[k])) if (!all[k][id]) {
     (cd.facts[id] && SLOTS.some((sl) => cd.solution[sl].includes(id)) ? errors : warnings).push(`${k} ${id} is never obtainable`);
@@ -229,6 +232,16 @@ export function validateCase(cd, opts = {}) {
   worst.buzz = 99;
   for (const k of KINDS) for (const [id, def] of Object.entries(cd[k])) if (typeof def.fragile === 'number') worst.lost[id] = true;
   if (!solve(cd, worst, { unlimited: true })) errors.push('not solvable once fragile evidence is lost');
+
+  // memoria del paese: chi torna da un caso precedente può arrivare già offeso
+  const recurring = Object.keys(cd.people).filter((p) => cd.people[p].recurring);
+  if (recurring.length) {
+    const cold = {};
+    for (const p of recurring) cold[p] = { trust: 0, scarred: true };
+    for (const d of DIFFICULTIES) {
+      if (!solve(cd, newRun(cd, { difficulty: d, town: cold }))) errors.push(`not solvable within ${d} budget when returning people start at trust 0`);
+    }
+  }
 
   // vicoli ciechi: passeggiate casuali con scelte anche pessime
   const walks = opts.walks ?? 400;

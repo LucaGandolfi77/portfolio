@@ -35,6 +35,25 @@ export function drawTread(x, key, w, hgt, cast) {
       const off = (Math.floor(y / 18) % 2) * 6;
       x.fillRect(w * 0.08 + c * (w * 0.84 / cols) + off, y, w * 0.84 / cols - 8, 12);
     }
+  } else if (base === 'quad') {
+    // quad: grosse V aperte, poche e distanziate
+    x.lineWidth = 9; x.lineCap = 'round';
+    for (let y = 0; y < hgt + 30; y += 30) { x.beginPath(); x.moveTo(w * 0.12, y); x.lineTo(w * 0.5, y + 16); x.lineTo(w * 0.88, y); x.stroke(); }
+  } else if (base === 'galosh') {
+    // soprascarpa di gomma: costole orizzontali fitte, tacco liscio
+    for (let y = 8; y < hgt * 0.62; y += 9) x.fillRect(w * 0.18, y, w * 0.64, 4);
+    x.fillRect(w * 0.22, hgt * 0.72, w * 0.56, hgt * 0.22);
+  } else if (base === 'clog') {
+    // zoccolo da laboratorio: puntini regolari
+    for (let y = 12; y < hgt - 6; y += 16) for (let c = 0; c < 4; c++) { x.beginPath(); x.arc(w * (0.26 + c * 0.16), y, 4.5, 0, Math.PI * 2); x.fill(); }
+  } else if (base === 'boot') {
+    // stivaletto da neve: chevron profondi
+    x.lineWidth = 6;
+    for (let y = 6; y < hgt; y += 20) { x.beginPath(); x.moveTo(w * 0.18, y + 10); x.lineTo(w * 0.5, y); x.lineTo(w * 0.82, y + 10); x.stroke(); }
+  } else if (base === 'sneaker') {
+    // scarpa da ginnastica: onde
+    x.lineWidth = 3;
+    for (let y = 6; y < hgt; y += 12) { x.beginPath(); for (let xx = w * 0.15; xx <= w * 0.85; xx += 4) x.lineTo(xx, y + Math.sin(xx / 7) * 3); x.stroke(); }
   } else if (base === 'scooter' || base === 'bike') {
     x.lineWidth = base === 'bike' ? 2 : 4;
     for (let k = 0; k < 3; k++) {
@@ -78,7 +97,7 @@ function drawMicro(x, key, w, hgt) {
   } else if (base === 'paint') {
     // sezione trasversale: strati di vernice
     const layers = key.split('-').slice(1);
-    const cols = { grey: '#8d9296', red: '#9a2f2a', white: '#efeee9', primer: '#b9a77a', black: '#2a2a2c', blue: '#33507a', green: '#4a6a4a' };
+    const cols = { orange: '#d9692a', grey: '#8d9296', red: '#9a2f2a', white: '#efeee9', primer: '#b9a77a', black: '#2a2a2c', blue: '#33507a', green: '#4a6a4a' };
     let y = hgt * 0.2;
     for (const L of layers) { const th = hgt * 0.6 / layers.length; x.fillStyle = cols[L] || '#888'; x.fillRect(0, y, w, th); y += th; }
     for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.08})`; x.fillRect(r() * w, r() * hgt, 2, 2); }
@@ -88,6 +107,11 @@ function drawMicro(x, key, w, hgt) {
     x.beginPath(); x.moveTo(w * 0.15, hgt * 0.6); x.bezierCurveTo(w * 0.3, hgt * 0.2, w * 0.6, hgt * 0.9, w * 0.85, hgt * 0.4); x.stroke();
     x.strokeStyle = 'rgba(160,150,130,.4)'; x.lineWidth = 1;
     for (let i = 0; i < 30; i++) { x.beginPath(); x.moveTo(r() * w, r() * hgt); x.lineTo(r() * w, r() * hgt); x.stroke(); }
+    if (key.includes('wet')) {
+      // carta fradicia: aloni d'acqua e muffa
+      for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(120,100,60,${0.12 + r() * 0.15})`; x.beginPath(); x.arc(r() * w, r() * hgt, 12 + r() * 26, 0, Math.PI * 2); x.fill(); }
+      for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(60,90,50,.55)'; x.beginPath(); x.arc(r() * w, r() * hgt, 1 + r() * 2.5, 0, Math.PI * 2); x.fill(); }
+    }
   } else if (base === 'glass') {
     x.strokeStyle = 'rgba(60,90,110,.7)'; x.lineWidth = 2;
     for (let i = 0; i < 12; i++) { x.beginPath(); const px = r() * w, py = r() * hgt; x.moveTo(px, py); x.lineTo(px + 30 * r(), py + 30 * r()); x.lineTo(px - 20 * r(), py + 25 * r()); x.closePath(); x.stroke(); }
@@ -151,10 +175,11 @@ export function runLab(root, test, ctx) {
       drawTread(x, p.sample, 150, 220, true);
       const msg = h('p', { class: 'lab-msg', role: 'status' });
       const refs = h('div', { class: 'lab-refs' });
-      for (const ref of p.refs) {
+      for (const ref0 of p.refs) {
+        const ref = ref0.id || ref0;
         const [rc, rx] = canvas(110, 160, 'lab-canvas tread');
         drawTread(rx, ref, 110, 160, false);
-        const b = h('button', { class: 'lab-ref', type: 'button' }, [rc, h('span', {}, t('refs.' + ref))]);
+        const b = h('button', { class: 'lab-ref', type: 'button' }, [rc, h('span', {}, ref0.label ? L(ref0.label) : t('refs.' + ref))]);
         b.onclick = () => { if (ref === p.answer) { b.classList.add('ok'); setTimeout(done, 450); } else { b.classList.add('no'); wrong(msg); } };
         refs.append(b);
       }
