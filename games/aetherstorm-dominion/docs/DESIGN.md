@@ -33,7 +33,7 @@ o spendo la Carica adesso?
 Un dito. Trascina un parafulmine per spostarlo; tocca il vuoto per il Colpo;
 tieni premuto un parafulmine e rilascia per Sovraccaricarlo (un movimento
 oltre 10 px è sempre un trascinamento, anche dopo una pausa). Desktop: mouse uguale,
-`1–6` seleziona, `Spazio` pausa. Funziona in verticale e orizzontale.
+`Spazio` o `Esc` pausa, `Invio` anticipa l’ondata. Funziona in verticale e orizzontale.
 
 ## Nemici (comportamenti diversi)
 

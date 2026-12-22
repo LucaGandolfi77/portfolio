@@ -55,6 +55,7 @@ function show(screen) {
   sound.setMusic(true, screen === 'game' ? 0.3 : 0);
   render[screen]?.();
   i18n.apply(document);
+  $('#langBtn').textContent = i18n.getLang() === 'it' ? 'EN' : 'IT';
 }
 
 const render = {};
@@ -144,7 +145,7 @@ render.settings = () => {
   const row = (label, control) => { const r = el('label', 'set'); r.appendChild(el('span', '', label)); r.appendChild(control); box.appendChild(r); };
   const choice = (opts, cur, fn) => {
     const g = el('div', 'chips');
-    for (const [v, l] of opts) { const c = el('button', 'chip' + (cur === v ? ' on' : ''), l); c.type = 'button'; c.onclick = () => { fn(v); save(); render.settings(); }; g.appendChild(c); }
+    for (const [v, l] of opts) { const c = el('button', 'chip' + (cur === v ? ' on' : ''), l); c.type = 'button'; c.onclick = () => { fn(v); save(); sound.play('ui'); show('settings'); }; g.appendChild(c); }
     return g;
   };
   row(T('set.language'), choice([['it', 'Italiano'], ['en', 'English']], i18n.getLang(), (v) => { i18n.setLang(v); profile.lang = v; }));

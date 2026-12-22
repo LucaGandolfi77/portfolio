@@ -38,7 +38,7 @@ body:has(#hud:not([hidden])) .corner { display: none; }
 
 /* panels */
 .panel { overflow-y: auto; background: rgba(12, 10, 30, 0.72); backdrop-filter: blur(3px); }
-.bar { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto 12px; }
+.bar { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto 12px; padding-right: 64px; }
 .bar h2 { font-family: var(--serif); margin: 0; flex: 1; font-weight: 600; }
 .sparks { margin-left: auto; color: var(--gold); font-weight: 700; font-size: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
