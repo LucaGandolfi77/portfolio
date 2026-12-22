@@ -6,7 +6,6 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
-- Voce italiana Piper `it_IT-paola-medium` accanto a Riccardo.
 - Normalizzazione del testo italiano: date, orari, importi in euro, abbreviazioni, numeri romani.
 - Riconoscimento della lingua al caricamento: un libro italiano passa da Kokoro (solo inglese nel browser) a una voce italiana.
 - Avviso sui diritti d'uso dei libri e sul DRM; il testo resta sul dispositivo.

@@ -25,8 +25,7 @@ export const KOKORO_VOICES: VoiceOption[] = [
 ];
 
 export const PIPER_VOICES: VoiceOption[] = [
-  { id: 'it_IT-riccardo-x_low', engine: 'piper', name: 'Riccardo (IT)', lang: 'it-IT', gender: 'M', note: 'Fast Italian VITS, lower quality (~28 MB)' },
-  { id: 'it_IT-paola-medium', engine: 'piper', name: 'Paola (IT)', lang: 'it-IT', gender: 'F', note: 'Italian VITS, higher quality (~63 MB)' },
+  { id: 'it_IT-riccardo-x_low', engine: 'piper', name: 'Riccardo (IT)', lang: 'it-IT', gender: 'M', note: 'Italian VITS, 16 kHz (~28 MB + 18 MB phonemizer)' },
   { id: 'en_US-lessac-medium', engine: 'piper', name: 'Lessac (US)', lang: 'en-US', gender: 'F', note: 'High-clarity US English VITS' },
   { id: 'en_US-ryan-medium', engine: 'piper', name: 'Ryan (US)', lang: 'en-US', gender: 'M', note: 'Natural US Male VITS' },
   { id: 'en_GB-alba-medium', engine: 'piper', name: 'Alba (UK)', lang: 'en-GB', gender: 'F', note: 'Scottish/British VITS' },
