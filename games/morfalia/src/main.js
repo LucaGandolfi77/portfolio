@@ -150,6 +150,11 @@ function init() {
     if (renderer) renderer.resize();
   });
 
+  // on a phone the app is closed by swiping it away: save then, not only every 12 s
+  const saveNow = () => { if (running && sim) saveGame(sim.state); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+  window.addEventListener('pagehide', saveNow);
+
   document.getElementById('btn-cam-rotate').addEventListener('click', () => {
     if (renderer) {
       renderer.rotateCamera();
