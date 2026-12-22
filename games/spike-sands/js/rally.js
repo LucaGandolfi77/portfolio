@@ -13,6 +13,8 @@ import { rng } from './drill.js';
 const BLOCK_LAG = 0.07;           // the spike crosses the net about this long after the hitter's contact
 const FAULTS = new Set(['net', 'antenna', 'under', 'outside']);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** The Jump stat widens a blocker's reach: 4 adds 0.15 m, 5 adds 0.30 m. Jump 3 (the old value) adds nothing. */
+const jumpReach = (p) => 0.15 * ((p.stats.jump || 3) - 3);
 
 export function createRally({ contacts, teams, seed = 1 }) {
   const rand = rng(seed), C = contacts;
@@ -94,7 +96,7 @@ export function createRally({ contacts, teams, seed = 1 }) {
   function planBlock(bt, atk) {
     r.block = null; const T = teams[bt], L = levelOf(T.level), side = T.side, c = C.block;
     const bx = Math.max(-3, Math.min(3, atk.p[0])), spot = spotFor([bx, c.y, 0], c, -side), tc = atk.tc + BLOCK_LAG;
-    let pi = r.blk[bt]; const gap = (i) => gapAt(P(bt, i).pos, spot, tc - c.t - r.clock, speedFor(P(bt, i)), fx(bt).react);
+    let pi = r.blk[bt]; const gap = (i) => gapAt(P(bt, i).pos, spot, tc - c.t - r.clock, speedFor(P(bt, i)), fx(bt).react) - jumpReach(P(bt, i));
     if (gap(1 - pi) < gap(pi)) pi = 1 - pi;
     if (gap(pi) > 0.6) return;
     const bk = { team: bt, player: pi, kind: 'block', clip: 'block', spot, p: [bx, c.y, 0], tc, done: false, started: false, downAt: null, human: isHuman(bt), scale: touchScale(P(bt, pi).stats.touch) * (T.assist || 1) };
@@ -105,7 +107,7 @@ export function createRally({ contacts, teams, seed = 1 }) {
     bk.done = true; const p = P(bk.team, bk.player), side = teams[bk.team].side, ev = r.ev, b = r.ball;
     const band = bk.human ? (bk.downAt === null ? 'miss' : judge(bk.downAt, bk.tc, { scale: bk.scale }) || 'miss') : bk.band;
     if (!b || r.stage === 'point' || (bk.human ? false : !bk.jump)) return;
-    const near = Math.abs(b.p[2]) < 0.75 && b.p[1] > COURT.net - 0.35 && b.p[1] < C.block.y + 0.45 && Math.abs(b.p[0] - p.pos[0]) < 0.85 && dist(p.pos, bk.spot) < 0.6 && b.v[2] * side > 8;     // only a hard ball is blocked, not a tip
+    const near = Math.abs(b.p[2]) < 0.75 && b.p[1] > COURT.net - 0.35 && b.p[1] < C.block.y + 0.45 && Math.abs(b.p[0] - p.pos[0]) < 0.85 + jumpReach(p) && dist(p.pos, bk.spot) < 0.6 + jumpReach(p) && b.v[2] * side > 8;     // only a hard ball is blocked, not a tip
     if (!near) return;
     if (band === 'miss') { ev.push({ type: 'blockMiss', team: bk.team }); return; }
     const x = b.p[0], from = [...b.p];
