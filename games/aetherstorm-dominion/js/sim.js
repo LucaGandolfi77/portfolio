@@ -166,7 +166,7 @@ export function act(w, a) {
     }
     case 'overcharge': {
       const p = w.pylons[a.id];
-      if (!p || p.stolen || p.over > 0 || w.charge < RULES.overchargeCost || w.phase === 'draft') return false;
+      if (!p || p.stolen || p.docked || p.over > 0 || w.charge < RULES.overchargeCost || w.phase === 'draft') return false;
       w.charge -= RULES.overchargeCost;
       p.over = RULES.overchargeTime * (has(w, 'overload') ? 2 : 1);
       w.stats.overcharges++;
@@ -313,6 +313,7 @@ export function step(w) {
       p.x = p.fx + (p.tx - p.fx) * k; p.z = p.fz + (p.tz - p.fz) * k;
       if (k >= 1) {
         p.flying = false;
+        p.disabled = 0; // landing shakes off the Bell's silence
         p.cooldown = RULES.pylonCooldown * (has(w, 'quickstep') ? 0.4 : 1);
         thunder(w, p.x, p.z);
         emit(w, { k: 'land', id: p.id });
@@ -394,6 +395,23 @@ export function step(w) {
     if (def.phases && e.stage < def.phases.length && e.hp / e.max < def.phases[e.stage]) {
       e.stage++;
       stealPylon(w, e);
+    }
+    // great ones stop at the edge of the calm and lay siege to the beacon
+    if (def.siege) {
+      const d0 = Math.hypot(e.x, e.z);
+      const edge = RULES.calmR + def.r * 0.6;
+      if (d0 < edge) { e.x *= edge / d0; e.z *= edge / d0; }
+      if (d0 <= edge + 0.05) {
+        e.siegeT = (e.siegeT || 0) + dt;
+        if (e.siegeT >= 1.5) {
+          e.siegeT = 0;
+          w.beacon.hp -= def.siege;
+          w.beacon.flash = 0.4;
+          w.stats.hits++;
+          emit(w, { k: 'hit', dmg: def.siege, type: e.type, siege: true });
+        }
+      }
+      continue;
     }
     // beacon contact
     if (Math.hypot(e.x, e.z) < RULES.beaconR + e.r) {
@@ -493,8 +511,8 @@ function stealPylon(w, boss) {
   if (best.leech) shakeLeech(w, best);
   best.stolen = true; best.flying = false;
   emit(w, { k: 'steal', id: best.id, x: boss.x, z: boss.z });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
     spawn(w, 'veil', boss.x + Math.cos(a) * 1.6, boss.z + Math.sin(a) * 1.6);
   }
 }

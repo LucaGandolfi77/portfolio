@@ -67,7 +67,7 @@ export const STRINGS = {
       calm: 'Vicino al Faro c’è la Calma: lì il fulmine non nasce.',
       move: 'Arrivano! Sposta un parafulmine: quando atterra fa un Tuono.',
       strike: 'Tocca un punto vuoto per un Colpo (costa {c} Carica).',
-      hold: 'Tieni premuto un parafulmine per Sovraccaricarlo (2 Carica).',
+      hold: 'Tieni premuto un parafulmine e rilascia per Sovraccaricarlo (2 Carica).',
       done: 'Bene. Il resto lo insegna la notte.',
     },
     hints: {
@@ -81,6 +81,8 @@ export const STRINGS = {
       silencer: 'Il Silenziatore ruba parafulmini. Colpiscilo in Gabbia.',
       calm: 'Troppo vicino al Faro: nella Calma il fulmine non nasce.',
       nocharge: 'Carica insufficiente.',
+      docked: 'Prima pianta il parafulmine sull’isola.',
+      tapPylon: 'Trascina per spostarlo, tieni premuto e rilascia per Sovraccaricarlo.',
     },
     set: {
       language: 'Lingua', quality: 'Qualità grafica', motion: 'Movimento ridotto', master: 'Volume', music: 'Musica', sfx: 'Effetti',
@@ -186,7 +188,7 @@ export const STRINGS = {
       calm: 'Near the beacon lies the Calm: lightning can’t form there.',
       move: 'Here they come! Move a pylon: it thunders when it lands.',
       strike: 'Tap empty ground for a Strike (costs {c} Charge).',
-      hold: 'Hold a pylon to Overcharge it (2 Charge).',
+      hold: 'Hold a pylon, then release, to Overcharge it (2 Charge).',
       done: 'Good. The night will teach you the rest.',
     },
     hints: {
@@ -200,6 +202,8 @@ export const STRINGS = {
       silencer: 'The Silencer steals pylons. Strike it while caged.',
       calm: 'Too close to the beacon: lightning can’t form in the Calm.',
       nocharge: 'Not enough Charge.',
+      docked: 'Plant the pylon on the island first.',
+      tapPylon: 'Drag to move it; hold and release to Overcharge it.',
     },
     set: {
       language: 'Language', quality: 'Graphics quality', motion: 'Reduced motion', master: 'Volume', music: 'Music', sfx: 'Effects',

@@ -333,7 +333,7 @@ function tutorial(dt) {
   else if (name === 'third' && w.cages.length >= 1) adv();
   else if (name === 'calm' && tut.t > 3.5) { adv(); w.holdPrep = false; }
   else if (name === 'move' && (w.stats.moves >= 4 || tut.t > 10) && w.phase === 'wave') adv();
-  else if (name === 'strike') { if (w.charge < strikeCost(w) && tut.t < 1) w.charge = strikeCost(w); if (w.stats.strikes > 0) adv(); }
+  else if (name === 'strike') { if (w.charge < strikeCost(w) && tut.t < 1) w.charge = strikeCost(w); if (w.stats.strikes > 0 || tut.t > 16) adv(); }
   else if (name === 'hold') { if (w.charge < RULES.overchargeCost && tut.t < 1) w.charge = RULES.overchargeCost; if (w.stats.overcharges > 0 || tut.t > 14) adv(); }
   else if (name === 'done' && tut.t > 4) { game.tut = null; }
   const box = $('#coach');
@@ -379,7 +379,7 @@ function react(events, w) {
 
 function hint(key, always = false) {
   if (!profile.settings.hints && !always) return;
-  if (game.tut) return;
+  if (game.tut && !always) return;
   toast(T('hints.' + key));
 }
 
@@ -389,8 +389,13 @@ const inputState = bindInput(view.canvas, {
   view,
   getWorld: () => (game.screen === 'game' && !game.paused ? game.world : null),
   act: (a) => act(game.world, a),
-  onAction: (ok, kind) => { if (!ok && kind === 'move') sound.play('deny'); },
+  onAction: (ok, kind) => {
+    if (!ok && kind === 'move') sound.play('deny');
+    if (!ok && kind === 'overcharge') { sound.play('deny'); hint(game.world.charge < RULES.overchargeCost ? 'nocharge' : 'docked', true); }
+    if (kind === 'tapPylon') hint('tapPylon', true);
+  },
   enabled: () => game.screen === 'game' && !game.paused,
+  canOvercharge: (id) => { const w = game.world, p = w?.pylons[id]; return !!p && !p.docked && !p.stolen && p.over <= 0 && w.charge >= RULES.overchargeCost; },
 });
 
 function frame(now) {

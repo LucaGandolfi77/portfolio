@@ -38,6 +38,16 @@ export function formation(n, ang, near = 3.3, far = 6.4, step = 2.4) {
   return pts;
 }
 
+// Three pylons around a boss that has reached the calm, the rest as a strip.
+function bossCage(n, b, ang) {
+  const a = Math.atan2(b.z, b.x);
+  const pts = [-1.1, 1.1, 0].map((da, i) => {
+    const r = i < 2 ? Math.max(RULES.calmR + 0.3, Math.hypot(b.x, b.z) - 0.4) : Math.hypot(b.x, b.z) + 2.6;
+    return { x: Math.cos(a + da * (i < 2 ? 0.75 : 0)) * r, z: Math.sin(a + da * (i < 2 ? 0.75 : 0)) * r };
+  });
+  return pts.concat(formation(Math.max(0, n - 3), ang)).slice(0, n);
+}
+
 function nudge(w, id, x, z) {
   for (let k = 0; k < 10; k++) {
     const a = k * 2.4, r = k * 0.35;
@@ -74,13 +84,14 @@ export function makeBot(kind = 'adaptive') {
       return;
     }
     // adaptive
-    for (const p of pyl) if (p.leech && p.cooldown <= 0 && !p.flying) {
+    for (const p of pyl) if ((p.leech || p.disabled > 0.5) && !p.docked && p.cooldown <= 0 && !p.flying) {
       const s = nudge(w, p.id, p.x * 0.85, p.z * 0.85);
       if (s) { act(w, { type: 'move', id: p.id, ...s }); return; }
     }
     const ang = threatAngle(w);
+    const boss = w.enemies.find((e) => ENEMIES[e.type].siege && Math.hypot(e.x, e.z) < 7.5);
     if (ang !== null) {
-      const pts = formation(pyl.length, ang);
+      const pts = boss ? bossCage(pyl.length, boss, ang) : formation(pyl.length, ang);
       const free = pyl.slice();
       let moved = false;
       for (const t of pts) {

@@ -41,9 +41,9 @@ export const ENEMIES = {
   spore:    { hp: 7, speed: 1.6, dmg: 1, charge: 0.3, r: 0.25, tags: [] },
   mist:     { hp: 26, speed: 0.7, dmg: 2, charge: 1.4, r: 0.5, tags: ['mist', 'insulated'], mistR: 1.7 },
   // Bosses
-  bell:     { hp: 420, speed: 0.42, dmg: 8, charge: 6, r: 1.2, tags: ['boss', 'armored'], armor: 0.25, pulseEvery: 6.5, pulseR: 3.6, pulseTime: 3 },
-  serpent:  { hp: 46, speed: 1.0, dmg: 2, charge: 0.8, r: 0.5, tags: ['boss', 'segment'], segments: 9, gap: 0.75 },
-  silencer: { hp: 760, speed: 0.36, dmg: 12, charge: 10, r: 1.3, tags: ['boss', 'armored', 'thief'], armor: 0.4, phases: [0.66, 0.33] },
+  bell:     { hp: 300, speed: 0.42, dmg: 8, siege: 2, charge: 6, r: 1.2, tags: ['boss', 'armored'], armor: 0.25, pulseEvery: 7.5, pulseR: 3.6, pulseTime: 3 },
+  serpent:  { hp: 80, speed: 1.15, dmg: 2, charge: 0.8, r: 0.5, tags: ['boss', 'segment'], segments: 9, gap: 0.75 },
+  silencer: { hp: 480, speed: 0.3, dmg: 12, siege: 2.5, charge: 10, r: 1.3, tags: ['boss', 'armored', 'thief'], armor: 0.4, phases: [0.66, 0.33] },
 };
 
 // Glyphs: drafted between waves; they last until the end of the night.
@@ -110,7 +110,7 @@ export const NIGHTS = [
   ] },
   { island: 1, boss: 'bell', waves: [
     [g('veil', 10, 90, 0.6), g('leech', 3, 270, 2, 3)],
-    [g('bell', 1, 90, 1), g('veil', 8, 270, 1.2, 6), g('leaper', 6, 0, 1.6, 12)],
+    [g('bell', 1, 90, 1), g('veil', 8, 270, 1.4, 8), g('leaper', 4, 0, 2.2, 20)],
   ] },
   { island: 2, waves: [
     [g('gemmule', 4, 180, 1.8)],
@@ -138,7 +138,7 @@ export const NIGHTS = [
   ] },
   { island: 3, boss: 'silencer', finale: true, waves: [
     [g('veil', 14, 90, 0.5), g('mist', 3, 270, 2.5, 3), g('leech', 4, 0, 2, 6)],
-    [g('silencer', 1, 270, 1), g('veil', 10, 90, 1.2, 8), g('leaper', 6, 0, 1.6, 16), g('insulated', 4, 180, 3, 22)],
+    [g('silencer', 1, 270, 1), g('veil', 8, 90, 1.4, 10), g('leaper', 4, 0, 2, 20), g('insulated', 3, 180, 3, 28)],
   ] },
 ];
 

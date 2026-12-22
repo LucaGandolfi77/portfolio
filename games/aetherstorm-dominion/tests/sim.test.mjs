@@ -126,9 +126,20 @@ test('draft offers three unique glyphs of the unlocked tier', () => {
 
 test('input classifier thresholds', () => {
   assert.equal(classify({ onPylon: true, movedPx: DRAG_PX + 1, heldMs: 50, released: false }), 'drag');
-  assert.equal(classify({ onPylon: true, movedPx: 2, heldMs: HOLD_MS + 1, released: false }), 'hold');
+  assert.equal(classify({ onPylon: true, movedPx: 2, heldMs: HOLD_MS + 1, released: true }), 'hold');
   assert.equal(classify({ onPylon: false, movedPx: 3, heldMs: 120, released: true }), 'tap');
-  assert.equal(classify({ onPylon: false, movedPx: 40, heldMs: 120, released: true }), 'pending');
+  assert.equal(classify({ onPylon: false, movedPx: 40, heldMs: 120, released: true }), 'none');
+  // press, rest 500 ms, then move: still a drag, never an overcharge
+  assert.equal(classify({ onPylon: true, movedPx: 40, heldMs: 500, released: false }), 'drag');
+  assert.equal(classify({ onPylon: true, movedPx: 2, heldMs: 500, released: false }), 'pending');
+  assert.equal(classify({ onPylon: true, movedPx: 2, heldMs: 500, released: true }), 'hold');
+  assert.equal(classify({ onPylon: true, movedPx: 2, heldMs: 100, released: true }), 'tapPylon');
+});
+
+test('overcharge is refused on a docked pylon', () => {
+  const w = createWorld({ seed: 1, startCharge: 10 });
+  assert.equal(act(w, { type: 'overcharge', id: 0 }), false);
+  assert.equal(w.charge, 10);
 });
 
 test('endless waves escalate and include bosses', () => {
