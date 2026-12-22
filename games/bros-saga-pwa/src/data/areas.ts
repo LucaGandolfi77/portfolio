@@ -57,6 +57,10 @@ export const AREAS: AreaDef[] = [
 
 export const AREA_BY_ID = Object.fromEntries(AREAS.map((a) => [a.id, a])) as Record<string, AreaDef>;
 
+/** The story ends only when the last area's boss falls (earlier bosses are milestones). */
+export const FINAL_BOSS = AREAS[AREAS.length - 1].boss!;
+export const isFinalVictory = (enemyIds: string[]) => enemyIds.includes(FINAL_BOSS);
+
 export interface AreaData {
   tiles: string[][];
   width: number;

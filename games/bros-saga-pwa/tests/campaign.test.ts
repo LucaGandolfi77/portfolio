@@ -121,3 +121,13 @@ describe('automated campaign run', () => {
     expect(losses(hard.log) + (hard.ok ? 0 : 5)).toBeGreaterThan(losses(relaxed.log));
   }, 60_000);
 });
+
+describe('story ending', () => {
+  it('only the last area boss ends the story (mid-campaign bosses do not)', async () => {
+    const { isFinalVictory, FINAL_BOSS } = await import('../src/data/areas');
+    expect(FINAL_BOSS).toBe('nightemperor');
+    expect(isFinalVictory(['nightemperor'])).toBe(true);
+    expect(isFinalVictory(['starling'])).toBe(false);
+    expect(isFinalVictory(['skytyrant', 'skyfin'])).toBe(false);
+  });
+});

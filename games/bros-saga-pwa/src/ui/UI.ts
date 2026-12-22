@@ -29,6 +29,8 @@ const MUSIC_TRACKS = [
   { id: 'ending', label: 'Ending', group: 'STORY' }
 ];
 
+export interface EndingStats { level: number; wins: number; bosses: number; links: number; cogs: number; difficulty: 'relaxed' | 'normal' | 'hard' }
+
 export interface UISettings {
   difficulty: 'relaxed' | 'normal' | 'hard';
   timingAssist: boolean;
@@ -718,17 +720,61 @@ export class UI {
     (this.miniHud.querySelector('#mini-progress') as HTMLElement).style.width = `${Math.max(0, Math.min(100, (view.score / view.target) * 100))}%`;
   }
 
-  showEnding() {
+  showEnding(stats: EndingStats = { level: 1, wins: 0, bosses: 0, links: 0, cogs: 0, difficulty: 'normal' }) {
     this.hud.classList.add('hidden');
     this.hideBattle();
+    const diff = stats.difficulty === 'relaxed' ? 'Relaxed' : stats.difficulty === 'hard' ? 'Hard' : 'Normal';
     this.show('ending', `
       <div class="subtitle">THE END</div>
-      <h1 class="title">CLOCKSTAR<br>RESTORED</h1>
-      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final kick-and-pull LINK as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.<br><br>
-      Tock adjusted his monocle. "So... second breakfast?"<br>
-      Nib bounced on his tail. "Only if you get the timing right."</p>
-      <div class="btn-row"><button class="btn primary" data-a="menu">Main menu</button></div>`);
-    this.wire({ menu: () => this.cb.onMenu() });
+      <h1 class="title">CLOCKSTAR RESTORED</h1>
+      <canvas class="ending-art" width="480" height="200" aria-label="Nib and Tock under the Clockstar"></canvas>
+      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final kick-and-pull LINK as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.</p>
+      <p class="lead">The Night Emperor was only a lonely old clock that had forgotten how to chime. The twins wound it up, and it rang midnight for the first time in a hundred years.</p>
+      <p class="lead">Back at the workshop, Tock filed the letter under "solved". Nib had already found another one in the gearbox.</p>
+      <div class="ending-stats">
+        <div><b>${stats.level}</b><span>Level</span></div>
+        <div><b>${stats.wins}</b><span>Battles won</span></div>
+        <div><b>${stats.bosses}</b><span>Bosses</span></div>
+        <div><b>${stats.links}</b><span>LINK hits</span></div>
+        <div><b>${stats.cogs}/39</b><span>Clockstar cogs</span></div>
+        <div><b>${diff}</b><span>Difficulty</span></div>
+      </div>
+      <div class="ending-credits small muted">TWINSPARK SAGA · design, code, Blender models and original score made for this game · thank you for playing</div>
+      <div class="btn-row"><button class="btn primary" data-a="ngplus">New Game+</button><button class="btn" data-a="menu">Main menu</button></div>`);
+    this.drawEndingArt(this.root.querySelector<HTMLCanvasElement>('.ending-art'));
+    this.wire({ menu: () => this.cb.onMenu(), ngplus: () => this.cb.onNgPlus() });
+  }
+
+  /** Small illustrated epilogue: the twins cheering on a gear under the relit Clockstar. */
+  private drawEndingArt(c: HTMLCanvasElement | null) {
+    const g = c?.getContext('2d');
+    if (!c || !g) return;
+    const sky = g.createLinearGradient(0, 0, 0, 200);
+    sky.addColorStop(0, '#141a3a'); sky.addColorStop(1, '#3a2c52');
+    g.fillStyle = sky; g.fillRect(0, 0, 480, 200);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + (i % 5) * 0.12})`; g.fillRect((i * 97) % 480, (i * 53) % 120, 1.5, 1.5); }
+    const glow = g.createRadialGradient(240, 58, 4, 240, 58, 90);
+    glow.addColorStop(0, 'rgba(255,233,160,.95)'); glow.addColorStop(0.25, 'rgba(244,197,66,.5)'); glow.addColorStop(1, 'rgba(244,197,66,0)');
+    g.fillStyle = glow; g.fillRect(140, 0, 200, 160);
+    g.save(); g.translate(240, 58); g.fillStyle = '#ffe9a0';
+    for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(0, -30); g.lineTo(5, -10); g.lineTo(-5, -10); g.fill(); }
+    g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill(); g.restore();
+    // the last gear
+    g.save(); g.translate(240, 230); g.fillStyle = '#6a5a3a'; g.strokeStyle = '#2a2014'; g.lineWidth = 3;
+    g.beginPath();
+    const teeth = 14;
+    for (let k = 0; k < teeth; k++) {
+      const a = (k / teeth) * Math.PI * 2; const t = Math.PI / teeth;
+      for (const [da, r] of [[-t, 90], [-t * 0.55, 104], [t * 0.55, 104], [t, 90]] as const) g.lineTo(Math.cos(a + da) * r, Math.sin(a + da) * r);
+    }
+    g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.imageSmoothingEnabled = true;
+    const draw = (id: 'nib' | 'tock', x: number) => {
+      const spr = broSprite(BRO_BY_ID[id], 0, false, 'cheer');
+      const h = 78; const w = (spr.width / spr.height) * h;
+      g.drawImage(spr, x - w / 2, 136 - h, w, h);
+    };
+    draw('nib', 200); draw('tock', 282);
   }
 
   pause() {

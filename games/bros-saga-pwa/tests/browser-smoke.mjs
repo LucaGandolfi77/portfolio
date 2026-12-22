@@ -436,6 +436,24 @@ await sleep(220);
 check('bestiary shows trait tags, trait notes and dual partner cues', await evaluate(`(()=>{const t=document.body.innerText;return t.includes('TRAITS:') && t.includes('SHIELDED') && t.includes('DUAL') && t.includes('EMBERLING');})()`));
 await shot('12-bestiary-traits');
 
+console.log('4z. Story ending');
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideScreen();g.mode='world';g.ui.showWorld();g.areaId='keep';g.world.load('keep');g.debugStartBattle('starling');})()`);
+await sleep(1500);
+await evaluate(`(() => { const g = window.__BROS_GAME__; const b = g.battle; g.debugWinBattle(); b.enemyQueue = []; b.phase = 'resolve'; b.timer = 0.02; b.resolveNext = 'enemyStart'; b.update(0.1); })()`);
+await waitFor(`!!document.querySelector('[data-continue]')`, 4000);
+await evaluate(`document.querySelector('[data-continue]').click()`);
+await sleep(400);
+check('a mid-campaign boss does not end the story', await evaluate(`window.__BROS_GAME__.ui.current !== 'ending' && window.__BROS_GAME__.mode === 'world'`));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.areaId='nightgate';g.world.load('nightgate');g.debugStartBattle('nightemperor');})()`);
+await sleep(1500);
+await evaluate(`(() => { const g = window.__BROS_GAME__; const b = g.battle; g.debugWinBattle(); b.enemyQueue = []; b.phase = 'resolve'; b.timer = 0.02; b.resolveNext = 'enemyStart'; b.update(0.1); })()`);
+await waitFor(`!!document.querySelector('[data-continue]')`, 4000);
+await evaluate(`document.querySelector('[data-continue]').click()`);
+check('beating the NIGHT EMPEROR shows the illustrated ending with stats', await waitFor(`window.__BROS_GAME__.ui.current === 'ending' && !!document.querySelector('.ending-art') && document.querySelectorAll('.ending-stats div').length === 6 && window.__BROS_GAME__.audio.currentTheme === 'ending'`, 4000));
+await shot('13-ending');
+await evaluate(`document.querySelector('[data-a="menu"]').click()`);
+await waitFor(`!!document.querySelector('[data-a="new"]')`);
+
 console.log('5. Offline PWA');
 await sleep(400);
 await send('Network.enable');

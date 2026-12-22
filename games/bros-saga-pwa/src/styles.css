@@ -265,3 +265,9 @@ body.lefty .bro-panels{left:auto;right:3%}
   .dialogue-box{bottom:auto;top:calc(var(--deck-top) + 8px)}
 }
 @media(prefers-reduced-motion:reduce){.press-hint.hold.active{animation:none}}
+/* Ending: illustrated epilogue and run stats */
+.ending-art{display:block;width:100%;max-width:560px;margin:10px auto;border-radius:10px;border:1px solid var(--line);image-rendering:auto}
+.ending-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.ending-stats div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
+.ending-stats b{display:block;font-size:16px;color:var(--gold)}.ending-stats span{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.ending-credits{margin:6px 0 10px;text-align:center}

@@ -1,4 +1,4 @@
-import { AREAS, AREA_BY_ID } from '../data/areas';
+import { AREAS, AREA_BY_ID, isFinalVictory } from '../data/areas';
 import { initialBro, normalizeBros } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { ITEM_BY_ID, SHOP_PRICE } from '../data/items';
@@ -1106,10 +1106,19 @@ export class Game {
     const areaBoss = AREA_BY_ID[this.areaId]?.boss;
     const brokeSeal = this.battleWon && !!areaBoss && this.lastEnemyIds.includes(areaBoss);
     if (brokeSeal && areaBoss) this.world.enemies = this.world.enemies.filter((e) => e.kind !== areaBoss);
-    if (this.battleWon && this.lastEnemyIds.some((id) => id === 'nightemperor' || id === 'skytyrant' || id === 'starling')) {
+    if (this.battleWon && isFinalVictory(this.lastEnemyIds)) {
+      const stats = this.meta.data.stats;
+      const ending = {
+        level: Math.max(...this.bros.map((b) => b.level)),
+        wins: stats.wins ?? 0,
+        bosses: stats.bosses ?? 0,
+        links: stats.links ?? 0,
+        cogs: this.meta.data.collected.cogs?.length ?? 0,
+        difficulty: this.settings.difficulty
+      };
       this.battle = null;
       this.mode = 'menu';
-      this.ui.showEnding();
+      this.ui.showEnding(ending);
       this.touch.hide();
       this.audio.setTheme('ending');
       this.audio.music(true);

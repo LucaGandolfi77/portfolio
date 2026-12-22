@@ -247,6 +247,14 @@ const P: Record<string, string> = {
   'Tock: "Guard up — I mean it." · Nib: "I am guarding!"': 'Tock: «In guardia, dico sul serio.» · Nib: «Sono in guardia!»',
   'Tock: "Observe the enemy pattern." · Nib: "Observe my kick!"': 'Tock: «Osserva lo schema del nemico.» · Nib: «Osserva il mio calcio!»',
   'Tock: "Textbook cadence." · Nib: "Did you see that?!"': 'Tock: «Cadenza da manuale.» · Nib: «Hai visto?!»',
+  'PAUSED': 'IN PAUSA', 'Take a breath': 'Prendi fiato', 'Resume': 'Riprendi', 'CLOCKSTAR RESTORED': 'LA CLOCKSTAR SPLENDE', 'Level': 'Livello', 'Battles won': 'Battaglie vinte',
+  'Bosses': 'Boss', 'LINK hits': 'Colpi LINK', 'Clockstar cogs': 'Ingranaggi Clockstar', 'Nib and Tock under the Clockstar': 'Nib e Tock sotto la Clockstar',
+  'The Night Emperor was only a lonely old clock that had forgotten how to chime. The twins wound it up, and it rang midnight for the first time in a hundred years.':
+    'Il Night Emperor era solo un vecchio orologio solitario che aveva dimenticato come suonare. I gemelli lo ricaricarono, e batté la mezzanotte per la prima volta in cent\'anni.',
+  'Back at the workshop, Tock filed the letter under "solved". Nib had already found another one in the gearbox.':
+    'Tornati in bottega, Tock archiviò la lettera sotto «risolto». Nib ne aveva già trovata un\'altra tra gli ingranaggi.',
+  'TWINSPARK SAGA · design, code, Blender models and original score made for this game · thank you for playing':
+    'TWINSPARK SAGA · progetto, codice, modelli Blender e musica originale creati per questo gioco · grazie per aver giocato',
   'Ending': 'Finale', 'STORY': 'STORIA', 'hop or kick': 'salto o calcio', 'pull': 'tiro', 'PERFECT GUARD!': 'GUARDIA PERFETTA!',
   'QUEST COMPLETE - ONE MORE LETTER': 'MISSIONE COMPLETATA - UN\'ALTRA LETTERA'
 };
