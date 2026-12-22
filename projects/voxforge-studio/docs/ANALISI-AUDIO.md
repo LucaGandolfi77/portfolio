@@ -8,7 +8,7 @@ Data: 22-23 dicembre 2026 · Versione analizzata: 1.0.0 (pubblicata) → corrett
 - **Prima delle correzioni l'italiano non funzionava affatto.** L'unica voce italiana (Piper *Riccardo*) falliva sempre con `no available backend found` (404 su cdnjs), sia in locale sia sul sito pubblicato. Il motore predefinito, Kokoro, nel browser ha solo voci inglesi.
 - **Dopo le correzioni funziona**: TXT, EPUB, PDF e Markdown italiani diventano audio sul dispositivo, anche offline dopo il primo utilizzo. La voce Riccardo è comprensibile, ma è di qualità bassa (16 kHz, timbro metallico). Sbaglia ancora alcune parole straniere e qualche accento.
 - **Il testo dei libri non lascia mai il dispositivo.** In rete passano solo download di file statici: il modello vocale da Hugging Face, il fonemizzatore da jsDelivr e, per Kokoro, il runtime da jsDelivr.
-- **Il limite principale è la memoria.** Tutto il libro resta in RAM fino all'export. Un libro di 15.000 parole (1 h 34 min) ha raggiunto 769 MB di memoria JS: su telefono è un rischio concreto.
+- **Il limite principale è la memoria.** Tutto il libro resta in RAM fino all'export. Un libro di 15.000 parole (1 h 34 min) ha raggiunto **769 MB** di memoria JS (misurato). Il conto torna: a 16 kHz in float32, 1 h 34 min sono circa 360 MB di PCM, e l'unione dei segmenti li raddoppia. Il picco arriva alla fine, quando i segmenti vengono uniti e codificati. **Stima, non misurata:** un romanzo tipico di circa 90.000 parole (circa 10 ore) significa circa 2,3 GB di PCM, raddoppiati all'unione, che una scheda del browser probabilmente non regge. Oggi quindi: capitoli e libri brevi sì, un romanzo intero in una volta probabilmente no.
 - **Raccomandazione**: come voce predefinita privata, gratuita e nel browser, Piper italiano (oggi Riccardo, poi *Paola* o *Serena* se il test va bene). Come modalità di qualità superiore, locale sul Mac, **Qwen3-TTS 0.6B** (Apache 2.0) oppure **Kyutai Pocket TTS** (CC BY 4.0, su CPU). Da valutare con lo stesso brano di prova prima di scegliere.
 
 ## 2. Come ho provato
@@ -24,17 +24,18 @@ Data: 22-23 dicembre 2026 · Versione analizzata: 1.0.0 (pubblicata) → corrett
 
 | Funzione | Esito | Note |
 |---|---|---|
-| Caricamento TXT / MD | ✅ | Un TXT è sempre **una sola sezione**: i titoli "Capitolo N" non dividono i capitoli. |
+| Caricamento TXT / MD | ✅ | MD: 2 capitoli dai titoli `#`/`##`, 1:03 di audio. |
+| TXT con capitoli | ⚠️ | Un TXT è sempre **una sola sezione**: i titoli "Capitolo N" non dividono i capitoli. |
 | Caricamento EPUB | ✅ dopo la correzione | Prima l'indice veniva letto come primo capitolo ("Indice dei capitoli..."). |
 | Caricamento PDF | ✅ dopo la correzione | Prima l'intestazione ripetuta veniva letta a ogni pagina. Le sezioni sono **pagine**, non capitoli. |
 | Scelta voce italiana | ❌ → ✅ | Prima: 404 per tutte le voci Piper. Ora: un testo italiano seleziona da solo Piper Riccardo. |
 | Cambio voce Piper | ❌ → ✅ | Prima, cambiando voce si continuava a usare il primo modello caricato (singleton di `piper-tts-web`). |
 | Generazione | ✅ | 158 parole → 1:05 di audio in 22-30 s, download del modello incluso. |
-| Riproduzione, pausa e ripresa, ricerca | ✅ | Usa il lettore `<audio>` nativo; cliccando sulla forma d'onda si salta al punto. |
+| Riproduzione, pausa e ripresa, ricerca | ⚠️ non provato a mano | Usa il controllo `<audio>` nativo del browser e il clic sulla forma d'onda per saltare. Non ho eseguito play, pausa e ripresa in automatico. |
 | Export MP3 / WAV / ZIP | ✅ | Nomi dei file con lettere accentate ora leggibili ("citta", non "citt-"). |
 | Vault offline (IndexedDB) | ✅ (codice) | Salvataggio e rilettura presenti; non ho ripetuto la prova dopo un riavvio del browser. |
 | Ricarica pagina | ⚠️ | Il documento caricato e l'audio non salvato nel Vault **si perdono**. Non c'è ripresa di una generazione interrotta. |
-| Offline | ✅ dopo la correzione | Generare una volta online, poi passare offline e ricaricare: la generazione funziona (18,8 s). |
+| Offline | ✅ dopo un primo uso online | Generare una volta online, poi passare offline e ricaricare: la generazione funziona (18,8 s). Non ho verificato se a servire i file sia la nuova cache del service worker o la normale cache HTTP del browser. |
 | Telefono (375 px) | ✅ layout | Interfaccia leggibile, avviso sui diritti visibile. **L'interfaccia è in inglese.** La generazione su un telefono vero non è stata provata. |
 | Kokoro (predefinito) su testo italiano | ❌ | WER 63 %, vedi §4.4. Ora un testo italiano passa da solo a Piper. |
 
@@ -49,7 +50,7 @@ Data: 22-23 dicembre 2026 · Versione analizzata: 1.0.0 (pubblicata) → corrett
 | Memoria JS, testo breve | 60-110 MB |
 | MP3 del libro lungo a 96 kbps | 64,4 MB |
 | Download per l'italiano | modello Riccardo 28,1 MB + fonemizzatore espeak-ng 18,1 MB + runtime ONNX wasm 14,8 MB (dal sito) |
-| Download Kokoro q8 (motore predefinito) | 92,4 MB + voce; con WebGPU passa a fp32 (circa 326 MB) |
+| Download Kokoro q8 (motore predefinito) | 92,4 MB + voce (misurato); con WebGPU il codice passa a fp32, più pesante (non misurato) |
 
 ## 4. Italiano nel dettaglio
 
@@ -72,7 +73,7 @@ Sorgente: *«Il papà – scusate, il nonno – sorrise.»*, *«Il treno parte i
 | Riccardo dopo | 16,6 % |
 | Apple Alice | 10,7 % |
 
-Il campione è di 169 parole e il WER è calcolato sul testo **scritto**. Una parte dell'errore viene da come il riconoscitore scrive numeri e simboli, ed è presente anche per Alice. Ripetendo la trascrizione dello stesso file, il risultato cambia di qualche punto. Il dato serve a confrontare le voci, non come misura assoluta.
+Il campione è di 169 parole e il WER è calcolato sul testo **scritto**. Una parte dell'errore viene da come il riconoscitore scrive numeri e simboli, ed è presente anche per Alice. Trascrivendo tre volte lo stesso file ho ottenuto lo stesso risultato, ma con un solo brano la differenza 18,3 → 16,6 % è piccola. Il miglioramento si vede meglio negli errori specifici spariti ("barra", "to", "dot", "dei") che nel numero.
 
 ### 4.3 Cosa resta difficile per Riccardo
 
@@ -128,7 +129,7 @@ Legenda: **dichiarato** = affermato dagli autori; **misurato** = misurato da me 
 | **Piper** – it_IT *paola* medium | sì, F | dati CC0 (OHF voice-datasets); fine-tuning dall'inglese | 63 MB, 22 kHz | browser se compatibile; la scheda dice "richiede Piper 1.5+" | come sopra, qualità più alta dichiarata | **da provare**: la libreria web usa un fonemizzatore più vecchio |
 | **Piper** – it_IT *serena* medium | sì, F | dati CC-BY-4.0, ma **sintetici** (27 h generate da un altro TTS) | 63 MB, 22 kHz | come sopra | non verificato | non presente in `piper-tts-web` |
 | **Kokoro-82M** v1.0 | Python sì (if_sara, im_nicola, **voto C**); `kokoro-js` no | Apache-2.0 / Apache-2.0 | 82M (92 MB q8) | browser solo in inglese; Mac via Python o MLX | buona prosodia in inglese, italiano debole per ammissione degli autori | **dichiarato** C dagli autori |
-| **Kyutai Pocket TTS** | sì (voce "giovanni", variante `italian_24l`) | pesi CC BY 4.0 (attribuzione, uso commerciale ammesso); accesso con accettazione dei termini | 100M | **CPU**: "~6× tempo reale su MacBook Air M4, 2 core" (**dichiarato**); browser solo con port non ufficiali | streaming, ~200 ms al primo audio (**dichiarato**); clonazione vocale disponibile ma da non usare su persone reali | candidato forte per la modalità locale |
+| **Kyutai Pocket TTS** | sì (modello `italian` e variante `italian_24l`) | codice MIT / pesi CC BY 4.0 (attribuzione, uso commerciale ammesso); accesso con accettazione dei termini su Hugging Face | 100M (`italian` 219 MB, `italian_24l` 672 MB) | **CPU**: "~6× tempo reale su MacBook Air M4, 2 core" (**dichiarato**); browser solo con port non ufficiali | streaming, ~200 ms al primo audio (**dichiarato**); clonazione vocale disponibile ma da non usare su persone reali | candidato forte per la modalità locale |
 | **Qwen3-TTS** 12Hz 0.6B / 1.7B | sì (10 lingue) | Apache-2.0 / Apache-2.0 | 0.6B (circa 0.9B parametri reali), 1.7B | Mac via MLX (`mlx-audio`) o PyTorch; non nel browser | streaming "97 ms" (**dichiarato**); 9 voci preimpostate, nessuna madrelingua italiana; variante VoiceDesign (1.7B) per creare voci da descrizione | alta qualità dichiarata, da verificare in italiano |
 | **Supertonic 3** | sì (31 lingue, WER italiano 1,75 nella loro tabella) | codice MIT / pesi OpenRAIL-M | 99M, 44,1 kHz | **browser WebGPU/WASM** | voci preimpostate | **repository archiviato il 9 settembre 2026**: nessun aggiornamento futuro |
 | **Chatterbox Multilingual** V3 | sì (23 lingue) | MIT / MIT | 0.5B | Mac (PyTorch/MPS), server; port ONNX della comunità | espressivo, controllo dell'enfasi | **filigrana PerTh** in ogni file; nessun fine-tuning italiano dedicato |
@@ -142,11 +143,12 @@ Runtime utili: **sherpa-onnx** (WASM, supporta tutte le voci Piper), **onnxrunti
 1. **Estrazione**: EPUB rispettando spine, `linear` e nav (fatto). PDF togliendo intestazioni, piè di pagina, numeri e sillabazione (fatto); manca il riconoscimento dei capitoli dai titoli. TXT e MD con divisione per "Capitolo/Parte".
 2. **Pulizia e normalizzazione**: quella per lingua è fatta per l'italiano. Mancano: sigle (lettera per lettera oppure parola), numeri grandi e decimali, unità di misura, un piccolo dizionario di pronunce modificabile dall'utente per nomi, parole straniere e omografi (pèsca/pésca).
 3. **Suddivisione**: per frasi, rispettando le abbreviazioni (risolto in parte dalla normalizzazione), con segmenti di 150-250 caratteri per Piper; per i modelli autoregressivi servono segmenti più corti per evitare allucinazioni.
-4. **Voce coerente tra segmenti**: stessa voce, seme fisso e stessi parametri. Per i modelli a token conviene passare l'audio del segmento precedente come contesto, se supportato.
-5. **Streaming**: riprodurre il capitolo 1 mentre si genera il 2 (Web Audio o MediaSource).
-6. **Loudness**: normalizzare per capitolo verso -20 dB RMS con picco a -3 dB (ACX), oppure -16/-19 LUFS per podcast e mobile.
-7. **Marcatori di capitolo**: export M4B/MP4 con i capitoli, oppure un MP3 per capitolo più una playlist.
-8. **Cache e ripresa**: salvare ogni capitolo finito su OPFS con una chiave (hash del testo, voce, parametri), così una generazione interrotta riparte dal capitolo successivo.
+4. **Dialoghi con più voci**: riconoscere « » e i trattini di dialogo e dare alle battute una seconda voce, da scegliere tra quelle italiane. Oggi in Piper web c'è una sola voce italiana usabile (Riccardo), quindi servirebbero Paola o Serena.
+5. **Voce coerente tra segmenti**: stessa voce, seme fisso e stessi parametri. Per i modelli a token conviene passare l'audio del segmento precedente come contesto, se supportato.
+6. **Streaming**: riprodurre il capitolo 1 mentre si genera il 2 (Web Audio o MediaSource).
+7. **Loudness**: normalizzare per capitolo verso -20 dB RMS con picco a -3 dB (ACX), oppure -16/-19 LUFS per podcast e mobile.
+8. **Marcatori di capitolo**: export M4B/MP4 con i capitoli, oppure un MP3 per capitolo più una playlist.
+9. **Cache e ripresa**: salvare ogni capitolo finito su OPFS con una chiave (hash del testo, voce, parametri), così una generazione interrotta riparte dal capitolo successivo.
 
 ## 10. Architettura consigliata
 
@@ -165,14 +167,14 @@ Runtime utili: **sherpa-onnx** (WASM, supporta tutte le voci Piper), **onnxrunti
 
 ## 11. Da scaricare per le prove (serve il tuo OK)
 
-Proposta: provare queste due opzioni con lo stesso brano italiano (`italiano.txt`), poi trascrivere e ascoltare.
+Proposta: provare queste due opzioni con lo stesso brano italiano (`italiano.txt`), poi trascrivere e ascoltare. Spazio libero sul disco al momento: circa 3,9 GB.
 
-| Cosa | Fonte | Dimensione | Licenza |
-|---|---|---|---|
-| Piper `it_IT-paola-medium` | huggingface.co/rhasspy/piper-voices | 63,2 MB (+ config) | repo MIT, dati CC0 |
-| Kyutai Pocket TTS (variante italiana) + pacchetto `pocket-tts` | huggingface.co/kyutai/pocket-tts, PyPI | circa 100M parametri (alcune centinaia di MB) + dipendenze Python | pesi CC BY 4.0 |
+| Cosa | Fonte | Dimensione | Licenza | Come |
+|---|---|---|---|---|
+| 1. Piper `it_IT-paola-medium` | huggingface.co/rhasspy/piper-voices | 63,2 MB | repo MIT, dati CC0 | prima nel browser con la libreria attuale; se non parte (la scheda chiede Piper 1.5+), con `piper-tts` (piper1-gpl, GPL-3.0) da PyPI in un ambiente Python separato, circa 50-100 MB di dipendenze |
+| 2. Kyutai Pocket TTS, modello `italian` | huggingface.co/kyutai/pocket-tts + pacchetto `pocket-tts` da PyPI | 219 MB di modello + una voce (circa 7 MB) + PyTorch per CPU (diverse centinaia di MB) | codice MIT, pesi CC BY 4.0 | **il repository è ad accesso controllato**: devi accettare tu i termini su Hugging Face con il tuo account (io non posso farlo) |
 
-In alternativa a Pocket TTS: Qwen3-TTS-12Hz-0.6B-CustomVoice in 8 bit tramite `mlx-audio` (Apache-2.0, circa 1 GB). Spazio libero sul disco al momento della prova: circa 2,7 GB.
+Alternativa senza accesso controllato: Qwen3-TTS-12Hz-0.6B-CustomVoice in 8 bit con `mlx-audio` (Apache-2.0). Però sono **1,97 GB** di file, più della metà dello spazio libero attuale.
 
 ## 12. Controlli eseguiti
 
