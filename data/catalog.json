@@ -2189,7 +2189,7 @@
       "status": "alpha",
       "statusLabel": "Alpha",
       "updated": "2026-12-21",
-      "url": "games/punto-linea/dist/index.html",
+      "url": "games/punto-linea/",
       "dir": "games/punto-linea",
       "source": "games/punto-linea/package.json",
       "readme": "games/punto-linea/README.md",

@@ -251,7 +251,6 @@
     ['life-comic', 'My life in comics', 'pages/main/life_comic.html', '🖍️', 'A playful timeline in images.'],
     ['timeline', 'Timeline', 'pages/main/timeline.html', '🗓️', 'The chronology of a life.'],
     ['blog', 'Blog', 'pages/main/blog.html', '📝', 'Notes, essays and experiments.'],
-    ['shop', 'Shop', 'pages/main/shop.html', '🛒', 'Things you can take home.'],
     ['places', 'Places', 'pages/main/places.html', '📍', 'Places that matter.'],
     ['memes', 'Memes', 'pages/content/memes.html', '😂', 'Serious research material.'],
     ['archive', 'Archive', 'pages/main/archive.html', '🗃️', 'Everything, sorted by time.']
