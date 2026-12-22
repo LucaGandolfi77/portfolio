@@ -1,6 +1,6 @@
 :root{--bg:#0f4c6e;--deep:#08283d;--fg:#fffaf0;--sun:#ffc83d;--coral:#ff5a3c;--sea:#3ec6e0;--panel:rgba(8,40,61,.82)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--deep);color:var(--fg);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--deep);color:var(--fg);overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 #game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
 .hidden{display:none!important}
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#3f8ee0 0%,#7cc8f0 45%,#f0d9a4 46%,#e2c588 100%);overflow:auto;z-index:5}
