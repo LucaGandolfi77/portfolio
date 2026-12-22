@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- Modalità **Re della spiaggia** (set a 5 contro coppie sempre più forti) e **Sfida del giorno** (uguale per tutti, con punteggio da condividere).
+- **Slancio** e schiacciata di fuoco; alzata larga con lo swipe; lato del muro da indovinare; uno stile di gioco per ogni atleta della CPU.
+- Segni sulla sabbia per la mira e per il punto di caduta, scia, impronte, coriandoli, primo piano dopo il punto, spiaggia viva dietro i menu, ritratti degli atleti, indicazione «presto» o «tardi».
+
+### Changed
+- Atleti, pallone e tre spiagge rimodellati; mare, cielo, sabbia, rete, luci e pubblico animato nuovi.
+- Qualità iniziale media sui telefoni (prima bassa su molti iPhone); qualità bassa più leggera.
+
+### Fixed
+- Un tocco in ritardo ma valido poteva perdersi perché la palla cadeva prima della fine della finestra: ora la palla rallenta e il tocco conta. Le partite sono più facili di prima.
+- Colori dei modelli convertiti due volte, quindi troppo scuri.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

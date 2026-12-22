@@ -20,7 +20,7 @@
 
 <div id="hud" class="hidden">
   <div id="court-touch"></div>
-  <div id="score" class="hidden" aria-live="off"><span class="t"><i id="d0" class="srv"></i><small data-i18n="match.you">You</small><b id="s0">0</b></span><span class="mid"><small id="s-set"></small><span id="s-sets"></span></span><span class="t"><b id="s1">0</b><small data-i18n="match.cpu">CPU</small><i id="d1" class="srv"></i></span></div>
+  <div id="score" class="hidden" aria-live="off"><span class="t"><i id="d0" class="srv"></i><small data-i18n="match.you">You</small><b id="s0">0</b><i id="h0" class="heat"></i></span><span class="mid"><small id="s-set"></small><span id="s-sets"></span></span><span class="t"><b id="s1">0</b><small data-i18n="match.cpu">CPU</small><i id="h1" class="heat"></i><i id="d1" class="srv"></i></span></div>
   <div id="bar"><span><small data-i18n="hud.ball">Ball</small><b id="h-ball">1/10</b></span><span><small data-i18n="hud.score">Score</small><b id="h-score">0</b></span><span><small data-i18n="hud.streak">Streak</small><b id="h-streak">0</b></span></div>
   <button id="btn-pause" class="round" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
   <div id="ring" class="hidden" aria-hidden="true"><i id="ring-target"></i></div>
@@ -38,6 +38,7 @@
     <p class="sub" data-i18n="subtitle"></p>
     <button id="btn-tour" class="btn primary" data-i18n="tour">Beach Tour</button>
     <button id="btn-play" class="btn" data-i18n="match.quick">Quick match</button>
+    <div class="grid2"><button id="btn-king" class="btn mode"><span data-i18n="king.title">King of the Beach</span><small id="king-best"></small></button><button id="btn-daily" class="btn mode"><span data-i18n="daily.title">Daily Challenge</span><small id="daily-best"></small></button></div>
     <div class="grid2"><button id="btn-tut" class="btn" data-i18n="tutorial">Tutorial</button><button id="btn-drill" class="btn" data-i18n="training">Dig drill</button></div>
     <div class="grid2"><button id="btn-trophies" class="btn" data-i18n="trophies">Trophies</button><button id="btn-settings" class="btn" data-i18n="settings">Settings</button></div>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
@@ -94,6 +95,7 @@
     <p id="result-text"></p>
     <p id="result-best" class="sub"></p>
     <p id="result-stats" class="note"></p>
+    <button id="btn-share" class="btn hidden" data-i18n="daily.shareBtn">Share</button>
     <button id="btn-again" class="btn primary" data-i18n="drill.again">Again</button>
     <button id="btn-result-back" class="btn" data-i18n="back">Back</button>
   </div>

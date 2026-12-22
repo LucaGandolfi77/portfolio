@@ -43,4 +43,8 @@ export function ambience(on) {
 /** The crowd: k 0..1 makes the swell longer and louder (a point, an ace, a stuff block). */
 export function crowd(k = 0.5) { if (k > 0.5) cue('crowd'); hiss(0.9 + k * 1.1, 0.07 + k * 0.1, 900 + k * 500, 0.5); if (k > 0.7) setTimeout(() => hiss(0.7, 0.07, 1500, 0.8), 260); }
 export const block = () => { cue('block'); burst(110, 0.16, 0.3, 'sine', -50); hiss(0.07, 0.18, 1800, 1); };
+/** A fire spike: a rising roar and a deep thud. */
+export const fire = () => { cue('fire'); hiss(0.45, 0.26, 520, 0.5); burst(70, 0.35, 0.35, 'sine', -30); burst(300, 0.25, 0.1, 'sawtooth', 500); };
+/** A short original flourish for a win. */
+export const fanfare = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => { burst(f, i === 5 ? 0.6 : 0.16, 0.12, 'triangle'); burst(f / 2, i === 5 ? 0.6 : 0.16, 0.06, 'square'); }, i * 120));
 export const whoosh = () => { cue('whoosh'); hiss(0.22, 0.12, 1100, 0.7); };
