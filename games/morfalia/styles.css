@@ -809,6 +809,11 @@ html, body, #app {
   color: var(--ink-muted);
 }
 
+.sheet-header,
+.sheet-tabs {
+  flex-shrink: 0;   /* the scrolling content must not squash them */
+}
+
 .sheet-tabs {
   display: flex;
   gap: 6px;
