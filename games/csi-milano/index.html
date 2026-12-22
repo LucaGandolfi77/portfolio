@@ -88,6 +88,6 @@ window.__depth = { meta: createMetaLayer({ key: "csi-milano.meta.v1",
   achievements: [] }) };
 </script>
 <script type="module" src="js/main.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
 </body>
 </html>

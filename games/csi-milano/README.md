@@ -57,7 +57,7 @@ Luoghi, persone e attività sono inventati; sono reali solo vie e quartieri.
 
 ```bash
 for t in games/csi-milano/test/*.test.mjs; do node --test "$t"; done
-games/csi-milano/blender/build_all.sh      # rigenera modelli, ritratti, key art e icone (Blender 4.2+)
+games/csi-milano/blender/build_all.sh      # rigenera modelli, ritratti, key art e icone (provato con Blender 5.3)
 node games/csi-milano/tools/sw-assets.mjs  # aggiorna la lista dei file offline del service worker
 PLAYWRIGHT=…/node_modules/playwright node games/csi-milano/tools/playthrough.mjs --shots /tmp/shots
 ```
