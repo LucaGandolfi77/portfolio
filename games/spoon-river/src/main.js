@@ -2,6 +2,7 @@
 import { registerSW } from '../../_kit/pwa.js';
 import { DISTRICT_BY_ID, MONUMENT_BY_ID } from './data/anthology.js';
 import { createAudio } from './audio/sound.js';
+import { resolveQuality } from './render/atmosphere.js';
 import { createCemeteryScene } from './render/scene.js';
 import { createInput } from './ui/input.js';
 import { createJournal } from './ui/journal.js';
@@ -96,10 +97,11 @@ function syncHud() {
   atmoBtn.textContent = ATMO_LABELS[state.atmosphere] || '🌆 Dusk';
   soundBtn.textContent = state.sound ? '🔊 Sound' : '🔇 Muted';
   soundBtn.setAttribute('aria-pressed', String(state.sound));
-  const tierNote = state.quality === 'auto' && sceneCtrl ? ` (${QUALITY_LABELS[sceneCtrl.qualityTier]})` : '';
+  const tierNote = state.quality === 'auto' ? ` (${QUALITY_LABELS[resolveQuality('auto')]})` : '';
   qualityBtn.textContent = `✦ ${QUALITY_LABELS[state.quality] || 'Auto'}`;
   qualityBtn.title = `Graphics quality: ${QUALITY_LABELS[state.quality]}${tierNote}. Click to change.`;
   document.body.dataset.atmo = state.atmosphere;
+  document.body.dataset.tier = resolveQuality(state.quality);
 
   if (state.guidedId && MONUMENT_BY_ID[state.guidedId]) {
     guideBanner.hidden = false;
@@ -312,7 +314,7 @@ qualityBtn.addEventListener('click', () => {
   const next = QUALITY_CYCLE[(idx + 1) % QUALITY_CYCLE.length];
   state.setQuality(next);
   setTimeout(() => {
-    const tier = sceneCtrl?.qualityTier;
+    const tier = resolveQuality('auto');
     showToast(next === 'auto'
       ? `Graphics: Auto (${QUALITY_LABELS[tier] || 'adaptive'}), resolution adapts to keep motion smooth.`
       : `Graphics: ${QUALITY_LABELS[next]}.`);

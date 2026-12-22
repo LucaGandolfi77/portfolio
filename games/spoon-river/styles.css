@@ -73,6 +73,8 @@ body[data-atmo="dawn"] { --vignette-edge: rgba(58, 36, 52, 0.46); }
 @media (prefers-reduced-motion: reduce) {
   #grain { animation: none; }
 }
+/* Grain is a full-screen composited layer: only on the High tier */
+body:not([data-tier="high"]) #grain { display: none; }
 
 /* --- Buttons & Pills --- */
 .btn {
