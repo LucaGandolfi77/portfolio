@@ -173,6 +173,8 @@ Valgono per tutti: partite contro bot in 3 livelli di difficoltà (Apprendista, 
 
 Alternativa: se scegli di **rinominare e rifare** `brawl-stars` (§2), il suo motore ha già squadre, bot con ruoli, sistema di abilità e test, e la Fase 1 si accorcerebbe; in quel caso Vetralia potrebbe sostituire del tutto quel contenuto. Senza il tuo via libera su quel punto, resto su `arena-royale-2`.
 
+> **Stato, 22 dicembre 2026:** scelto il concetto 1. La Fase 1 è in `games/vetralia` (0.1.0), in una cartella nuova: `arena-royale-2` non è stato toccato e il redirect non serve più. I modelli Blender dei primi tre eroi, previsti in Fase 2, sono già dentro.
+
 ### Fasi
 
 1. **Fase 1 — prima versione giocabile** (1–2 sessioni): una mappa ("La Fornace"), 3 eroi (Ottavia, Soffiotto, Silfo), modalità *Il Carillon* 3v3 contro bot, meccanica della molla, stick fluttuanti e mancini, 3 difficoltà. Da scrivere ex novo: **IA di squadra** (ruoli, ritirata, presa e furto degli ingranaggi), perché nessuna base candidata la ha nella forma giusta. Test di logica, prova in Playwright su viewport telefono.

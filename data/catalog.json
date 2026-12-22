@@ -3062,6 +3062,26 @@
       }
     },
     {
+      "id": "vetralia",
+      "type": "game",
+      "title": "Vetralia — Automi a Carica",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-22",
+      "url": "games/vetralia/index.html",
+      "dir": "games/vetralia",
+      "source": "games/vetralia/version.json",
+      "readme": "games/vetralia/README.md",
+      "changelog": "games/vetralia/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/vetralia/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/vetralia/manifest.webmanifest",
+        "serviceWorker": "games/vetralia/sw.js"
+      }
+    },
+    {
       "id": "visual-novels",
       "type": "game",
       "title": "Visual Novels",
