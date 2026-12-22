@@ -150,7 +150,7 @@ async function startMatch(tut = false, stopIdx = null) {
   for (let ti = 0; ti < 2; ti++) for (const id of ids[ti]) { const actor = await createAthlete(id, kits[ti]); world.actors.add(actor.root); actors.push(actor); }
   const sets = stop ? STOP_RULES.sets : !tut && settings.len === '3' ? 3 : 1, to = stop ? STOP_RULES.to : tut ? 25 : settings.len === '11' ? 11 : 21, level = stop ? stop.level : tut ? 'rookie' : settings.level, seed = (Date.now() & 0xffff) || 1;
   const game = createGame({ contacts, athletes: ids.map((l) => l.map((i) => pairStats(byId(i)))), sets, to, seed, bot: bot.band, human: [true, false], level, assist: tut ? 1.4 : settings.easy ? 1.25 : 1, first: tut ? 1 : 0 });
-  M = { game, actors, level, stop: stopIdx, run: { aces: 0, stuffs: 0, perfects: 0 }, flip: 1, over: false, shown: [0, 0], sets, to, tut: tut ? createTutorial() : null, endAt: null, zoom: 1 };
+  M = { game, actors, level, stop: stopIdx, run: { aces: 0, stuffs: 0, perfects: 0, errors: 0 }, flip: 1, over: false, shown: [0, 0], sets, to, tut: tut ? createTutorial() : null, endAt: null, zoom: 1 };
   sound.ambience(true);
   clock = 0; prevClock = 0; running = true; paused = false;
   world.setBall([0, 2, 0], 0, false);
@@ -193,6 +193,7 @@ function matchEvents(evs) {
     else if (e.type === 'land') { sound.sand(); world.puff(e.p[0], e.p[2], 12); }
     else if (e.type === 'point') {
       if (e.reason === 'ace' && e.winner === 0) M.run.aces++;
+      if (e.winner === 1 && ['net', 'antenna', 'out'].includes(e.reason)) M.run.errors++;      // our faults: the net, an antenna, out
       sound.whistle(); sound.crowd(e.reason === 'ace' ? 0.9 : e.winner === 0 ? 0.6 : 0.3); const mine = e.winner === 0;
       say(t('point.' + (e.reason === 'in' || e.reason === 'ace' ? e.reason : e.reason)), 1700);
       M.actors.forEach((a, i) => { const win = Math.floor(i / 2) === e.winner; a.play(win ? 'celebrate' : 'dejected', { fade: 0.2, restart: true }); });
@@ -220,7 +221,7 @@ function checkTrophies() {
 }
 function endTutorial() {
   M.over = true; running = false; settings.tutorialDone = true; saveSettings(); checkTrophies(); sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = '';
-  $('result-title').textContent = t('tut.title'); $('stars').textContent = '★★★'; $('stars').removeAttribute('aria-label'); $('result-text').textContent = t('tut.result'); $('result-best').textContent = '';
+  $('result-title').textContent = t('tut.title'); $('stars').textContent = '★★★'; $('stars').removeAttribute('aria-label'); $('result-text').textContent = t('tut.result'); $('result-best').textContent = ''; $('result-stats').textContent = '';
   $('ring').classList.add('hidden'); $('swipe').classList.add('hidden'); show('result');
 }
 function endMatch(e) {
@@ -242,6 +243,7 @@ function endMatch(e) {
   const sc = M.game.m; $('stars').textContent = M.sets > 1 ? t('match.sets', { a: e.won[0], b: e.won[1] }) : ''; $('stars').removeAttribute('aria-label');
   $('result-text').textContent = t('match.score', { a: e.score[0], b: e.score[1] });
   $('result-best').textContent = extra || t('match.record', { w: settings.won, n: settings.played });
+  $('result-stats').textContent = t('stats.line', { a: M.run.aces, s: M.run.stuffs, p: M.run.perfects, e: M.run.errors });
   $('ring').classList.add('hidden'); $('swipe').classList.add('hidden'); show('result');
 }
 function updateMatch(dt) {
@@ -318,7 +320,7 @@ function endDrill() {
   if (isBest) { settings.best = drill.score; saveSettings(); }
   $('stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s); $('stars').setAttribute('aria-label', `${s}/3`);
   $('result-text').textContent = t('drill.result', { score: drill.score, streak: drill.best });
-  $('result-best').textContent = isBest ? t('drill.newBest') : `${t('drill.best')}: ${settings.best}`;
+  $('result-best').textContent = isBest ? t('drill.newBest') : `${t('drill.best')}: ${settings.best}`; $('result-stats').textContent = '';
   $('ring').classList.add('hidden'); show('result');
 }
 
