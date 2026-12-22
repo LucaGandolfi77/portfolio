@@ -2,6 +2,24 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.0.1] - 2026-12-22
+
+### Added
+- Test e2e con tocchi veri (`tools/quality/e2e/spike-sands-touch.spec.mjs`): il campo riceve i tocchi, e un tocco durante l'allenamento viene registrato.
+
+### Changed
+- Su telefono i pulsanti Inizia e Indietro restano sempre visibili in fondo alla scelta dell'atleta e al Tour; i pulsanti sono alti almeno 44 px (40 px in orizzontale basso).
+- Il suggerimento si alza sopra le frecce dello swipe; i margini tengono conto del notch in orizzontale.
+
+### Fixed
+- Il campo non riceveva nessun tocco su telefono e iPhone (né clic col mouse): il livello dei tocchi aveva `aria-hidden`, e la regola condivisa di accessibilità lo rendeva insensibile. Ora ogni tocco arriva al gioco.
+- Menu in verticale: la scelta dell'atleta non è più tagliata in alto (titolo e primi atleti raggiungibili).
+- Il riquadro centrale del punteggio non compare più vuoto nelle partite a un set.
+- In rotazione il campo si adatta subito e il messaggio «gira il telefono» sparisce.
+- L'audio riparte dopo un'interruzione di iOS e alla ripresa dalla pausa.
+- Perdita del contesto grafico: il gioco non resta più nero dopo il ripristino.
+- Su iOS la pressione lunga non apre più la lente né il menu.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added
