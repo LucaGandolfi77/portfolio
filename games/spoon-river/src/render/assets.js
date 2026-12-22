@@ -16,21 +16,23 @@ export function loadGlb(name) {
 const MATERIALS = {
   stone: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.02 }),
   cloth: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 }),
+  leather: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.02 }),
   metal: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.78 }),
   glow: () => new T.MeshBasicMaterial({ vertexColors: true }),
 };
 
 const sharedMats = {};
-function getMat(name) {
-  const key = MATERIALS[name] ? name : 'stone';
+function getMat(name, rim = 0) {
+  const base = MATERIALS[name] ? name : 'stone';
+  const key = rim ? `${base}-rim` : base;
   if (!sharedMats[key]) {
-    sharedMats[key] = MATERIALS[key]();
-    if (key !== 'glow') weatherize(sharedMats[key], { snow: key === 'stone' ? 1 : 0.7 });
+    sharedMats[key] = MATERIALS[base]();
+    if (base !== 'glow') weatherize(sharedMats[key], { snow: base === 'stone' ? 1 : 0.7, rim });
   }
   return sharedMats[key];
 }
 
-export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null } = {}) {
+export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null, rim = 0 } = {}) {
   root.traverse(obj => {
     if (!obj.isMesh) return;
     const matName = obj.material?.name || 'stone';
@@ -43,7 +45,7 @@ export function dressMaterials(root, { castShadow = true, receiveShadow = true, 
         blending: T.AdditiveBlending,
       });
     } else {
-      obj.material = getMat(matName);
+      obj.material = getMat(matName, rim);
     }
     const isGlow = matName === 'glow';
     obj.castShadow = castShadow && !isGlow;

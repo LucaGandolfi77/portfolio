@@ -3,7 +3,7 @@
  */
 export const surface = { uWet: { value: 0 }, uCover: { value: 0 } };
 
-export function weatherize(material, { snow = 1 } = {}) {
+export function weatherize(material, { snow = 1, rim = 0 } = {}) {
   material.onBeforeCompile = shader => {
     shader.uniforms.uWet = surface.uWet;
     shader.uniforms.uCover = surface.uCover;
@@ -15,8 +15,11 @@ export function weatherize(material, { snow = 1 } = {}) {
         roughnessFactor *= 1.0 - uWet * 0.5 * smoothstep(-0.2, 0.7, skyFacing);
         float snowLayer = uCover * smoothstep(0.35, 0.8, skyFacing) * ${snow.toFixed(2)};
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.83, 0.92), snowLayer);
-        roughnessFactor = mix(roughnessFactor, 0.85, snowLayer);`);
+        roughnessFactor = mix(roughnessFactor, 0.85, snowLayer);
+        ${rim ? `// cool edge light, stronger from above: keeps a dark coat readable against the night
+        float edge = pow(1.0 - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.0);
+        totalEmissiveRadiance += (diffuseColor.rgb * 0.8 + vec3(0.05, 0.07, 0.11)) * edge * (0.5 + 0.5 * skyFacing) * ${rim.toFixed(2)};` : ''}`);
   };
-  material.customProgramCacheKey = () => `spoon-weather-${snow}`;
+  material.customProgramCacheKey = () => `spoon-weather-${snow}-${rim}`;
   return material;
 }

@@ -18,6 +18,7 @@ MAT_INDEX = {
     "cloth": 1,
     "metal": 2,
     "glow": 3,
+    "leather": 4,
 }
 
 
@@ -58,9 +59,10 @@ def ensure_materials():
         "cloth": dict(roughness=0.82, metallic=0.02, emit=0.0),
         "metal": dict(roughness=0.38, metallic=0.78, emit=0.0),
         "glow": dict(roughness=0.25, metallic=0.0, emit=1.6),
+        "leather": dict(roughness=0.5, metallic=0.0, emit=0.0),
     }
     mats = []
-    for name in ("stone", "cloth", "metal", "glow"):
+    for name in ("stone", "cloth", "metal", "glow", "leather"):
         m = bpy.data.materials.get(name)
         if not m:
             m = bpy.data.materials.new(name)
@@ -348,3 +350,65 @@ def export(name, animations=False):
             export_optimize_animation_size=True,
         )
     bpy.ops.export_scene.gltf(**kw)
+
+
+def compact(path):
+    """Shrinks a GLB in place: byte normals, colours and bone weights instead of floats and shorts.
+    Normals need KHR_mesh_quantization, which three.js reads natively."""
+    import json
+    import struct
+
+    import numpy as np
+    raw = open(path, "rb").read()
+    n = struct.unpack_from("<I", raw, 12)[0]
+    doc, data = json.loads(raw[20:20 + n]), raw[28 + n:]
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+    dtype = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+    role = {}
+    for mesh in doc["meshes"]:
+        for prim in mesh["primitives"]:
+            for k, a in prim["attributes"].items():
+                role[a] = k
+    out, views = bytearray(), []
+    for i, acc in enumerate(doc["accessors"]):
+        view = doc["bufferViews"][acc["bufferView"]]
+        w = width[acc["type"]]
+        kind = np.dtype(dtype[acc["componentType"]])
+        assert view.get("byteStride", w * kind.itemsize) == w * kind.itemsize
+        start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        arr = np.frombuffer(data, kind, acc["count"] * w, start).reshape(-1, w)
+        stride = None
+        name = role.get(i, "")
+        if name == "NORMAL":
+            arr = np.pad(np.rint(np.clip(arr, -1, 1) * 127).astype("i1"), ((0, 0), (0, 1)))
+            acc.update(componentType=5120, normalized=True)
+            acc.pop("min", None), acc.pop("max", None)
+            stride = 4
+        elif name.startswith("COLOR") or name.startswith("WEIGHTS"):
+            f = arr.astype("f8") if kind.kind == "f" else arr / np.iinfo(kind).max
+            q = np.rint(f * 255).astype("i4")
+            if name.startswith("WEIGHTS"):     # every row must still add up to one
+                q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1)
+            arr = np.pad(q.astype("u1"), ((0, 0), (0, 4 - w)), constant_values=255 if w == 3 else 0)
+            acc.update(componentType=5121, normalized=True, type="VEC4")
+            acc.pop("min", None), acc.pop("max", None)
+        out += b"\0" * (-len(out) % 4)
+        nv = {"buffer": 0, "byteOffset": len(out), "byteLength": arr.nbytes}
+        if "target" in view:
+            nv["target"] = view["target"]
+        if stride:
+            nv["byteStride"] = stride
+        acc["bufferView"] = len(views)
+        acc.pop("byteOffset", None)
+        views.append(nv)
+        out += arr.tobytes()
+    out += b"\0" * (-len(out) % 4)
+    doc["bufferViews"] = views
+    doc["buffers"] = [{"byteLength": len(out)}]
+    for key in ("extensionsUsed", "extensionsRequired"):
+        doc[key] = sorted({*doc.get(key, []), "KHR_mesh_quantization"})
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as fh:
+        fh.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(out)))
+        fh.write(struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(out), b"BIN\0") + out)

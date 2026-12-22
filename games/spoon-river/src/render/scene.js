@@ -200,7 +200,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   const [tombsLib, propsLib, walker, ...villagerRigs] = await Promise.all([
     loadLibrary('tombs'),
     loadLibrary('props'),
-    loadAnimatedCharacter('walker'),
+    loadAnimatedCharacter('walker', { rim: 0.8 }),
     ...VILLAGERS.map(v => loadAnimatedCharacter(v.model)),
   ]);
 

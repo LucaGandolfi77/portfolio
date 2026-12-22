@@ -4,6 +4,17 @@ All notable changes to **Spoon River: Voices on the Hill** are documented in thi
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Changed
+- **The Chronicler, resculpted in Blender.** Continuous rounded surfaces replace the stacked cones and spheres: a sculpted face with real eyes, combed hair under a pinched felt fedora with a jay's feather, a tailored double-breasted overcoat with lapels, folds and a rust lining, a wrapped scarf, fingerless gloves, laced boots, a buckled satchel, a pocket notebook and a detailed brass lantern.
+- **Knees, ankles and cloth.** Five new bones, blended weights and five re-made animations. The coat follows the stride and the long end of the scarf trails behind.
+- A soft edge light keeps the dark coat readable at night.
+- Leather has its own, slightly glossy material.
+
+### Fixed
+- On a bench the Chronicler now sits with bent knees. Before, both legs stuck straight out.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

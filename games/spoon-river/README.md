@@ -1,7 +1,7 @@
 # Spoon River: Voices on the Hill
 
 <!-- versioning:start -->
-**Versione:** `1.3.0`<br>
+**Versione:** `1.4.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-22
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.3.0`
+`1.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -33,7 +33,7 @@ All 3D models and skeletal animations are generated reproducibly using headless 
 node games/spoon-river/scripts/build-models.mjs
 ```
 
-- `models/walker.glb` — 11-bone rigged 1915 lantern-bearer with `idle`, `walk`, `read`, and `bow` skeletal animations (with a dynamic Three.js point light tracked to the `lantern` bone).
+- `models/walker.glb` — 16-bone 1915 lantern-bearer, sculpted from continuous lofted surfaces in `blender/build_walker.py`, with `idle`, `walk`, `read`, `bow` and `sit` animations (with a dynamic Three.js point light tracked to the `lantern` bone).
 - `models/sexton.glb`, `models/widow.glb`, `models/boy.glb` — the three townspeople.
 - `models/spirit.glb` — 3-bone rigged spectral wisp with `hover` and `rise` animations.
 - `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw` animations.
