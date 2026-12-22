@@ -47,7 +47,10 @@ export function drawTread(x, key, w, hgt, cast) {
   }
   if (key.endsWith('-nick')) {
     x.fillStyle = cast ? '#e9e4da' : '#3a3633';
-    x.beginPath(); x.arc(w * 0.12, hgt * 0.55, 9, -Math.PI / 2, Math.PI / 2); x.fill();
+    // il taglio sulla spalla: un cuneo netto, ben leggibile anche su telefono
+    const nx = w * 0.06, ny = hgt * 0.52, nl = Math.max(16, w * 0.22), nh = Math.max(10, hgt * 0.08);
+    x.beginPath(); x.moveTo(nx, ny - nh); x.lineTo(nx + nl, ny); x.lineTo(nx, ny + nh); x.closePath(); x.fill();
+    x.strokeStyle = cast ? '#8a3b2a' : '#c8b8a0'; x.lineWidth = 2; x.stroke();
   }
   // grana del calco
   for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(0,0,0,${r() * 0.06})`; x.fillRect(r() * w, r() * hgt, 2, 2); }

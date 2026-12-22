@@ -125,10 +125,15 @@ function coach(key) {
   s.tutorial[key] = true;
   const el = $('coach');
   clear(el);
-  el.append(h('img', { src: portrait(step.who), alt: '' }), h('div', {}, [h('b', {}, personName(step.who)), h('p', {}, L(step.t))]), h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('close'), onclick: () => { el.hidden = true; } }, '×'));
+  el.append(h('img', { src: portrait(step.who), alt: '' }), h('div', {}, [h('b', {}, personName(step.who)), h('p', {}, L(step.t))]), h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('close'), onclick: hideCoach }, '×'));
   el.hidden = false;
+  document.body.style.setProperty('--coach-h', `${el.offsetHeight + 8}px`);
   clearTimeout(coach.tm);
-  coach.tm = setTimeout(() => { el.hidden = true; }, 11000);
+  coach.tm = setTimeout(hideCoach, 11000);
+}
+function hideCoach() {
+  $('coach').hidden = true;
+  document.body.style.setProperty('--coach-h', '0px');
 }
 
 /* ======================== schermate ======================== */
@@ -273,7 +278,7 @@ function applySettings() {
 function setPlaying(on) {
   document.body.classList.toggle('playing', on);
   $('hud').hidden = !on; $('tabs').hidden = !on;
-  if (!on) { closeSheet(); $('talk').hidden = true; $('coach').hidden = true; }
+  if (!on) { closeSheet(); $('talk').hidden = true; hideCoach(); }
 }
 
 async function ensureWorld() {

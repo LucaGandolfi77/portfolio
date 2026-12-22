@@ -231,6 +231,7 @@ def scene_latteria():
     npc('michele', (9.6, -4.0), 250)
     npc('loris', (-9.5, -2.5), 120)
     npc('corrado', (-1.0, -6.5), 170)
+    npc('agnese', (-2.0, -6.1), 160)
     npc('tecla', (0.2, -6.9), 190)
     npc('zelinda', (-11.0, 0.5), 150)
     cam((0, -24, 12), (0, 1, 0))
