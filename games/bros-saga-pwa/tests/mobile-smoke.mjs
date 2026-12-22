@@ -105,6 +105,7 @@ async function setViewport(width, height) {
 await send('Runtime.enable');
 await send('Page.enable');
 // The game follows the browser language; these checks read the English text.
+await waitFor(`location.protocol.startsWith('http')`, 20000);
 await evaluate(`localStorage.setItem('bros-saga:settings', JSON.stringify({ language: 'en' }))`);
 
 console.log('1. Manifest and initial payload');

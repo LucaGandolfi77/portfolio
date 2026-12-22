@@ -105,6 +105,7 @@ const finishCues = () => evaluate(`(() => {
 await send('Runtime.enable');
 await send('Page.enable');
 // The game follows the browser language; these checks read the English text.
+await waitFor(`location.protocol.startsWith('http')`, 20000);
 await evaluate(`localStorage.setItem('bros-saga:settings', JSON.stringify({ language: 'en' }))`);
 await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 520, deviceScaleFactor: 1, mobile: true });
 await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
