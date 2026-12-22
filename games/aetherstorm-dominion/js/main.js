@@ -32,7 +32,12 @@ const game = {
   world: null, run: null, paused: false, screen: 'title', attract: null, attractBot: makeBot('adaptive'),
   tut: null, seenTypes: new Set(), hintTimer: 0, lastWave: -1,
 };
-window.__aether = { game, profile, view, get world() { return game.world || game.attract; } };
+// Test hooks: ?speed=N fast-forwards the simulation; autoplay() lets a bot play.
+const SPEED = Math.max(1, Math.min(16, Number(new URLSearchParams(location.search).get('speed')) || 1));
+window.__aether = {
+  game, profile, view, get world() { return game.world || game.attract; },
+  start: (run) => startRun(run), autoplay: (kind = 'adaptive') => { game.autoBot = kind ? makeBot(kind) : null; },
+};
 
 // ---------- attract world behind menus ----------
 function newAttract() {
@@ -175,6 +180,7 @@ function story(lines, done) {
 // ---------- runs ----------
 function startRun(run) {
   sound.unlock();
+  if (game.autoBot) game.autoBot = makeBot('adaptive');
   const perks = run.kind === 'daily' ? ['pylon4'] : profile.perks;
   const bonus = perkBonuses(perks);
   const opts = {
@@ -263,6 +269,7 @@ function updateHudStatic() {
 function hud() {
   const w = game.world;
   if (!w) return;
+  if (w.phase !== 'draft' && !$('#draft').hidden) $('#draft').hidden = true;
   $('#beaconFill').style.width = `${(w.beacon.hp / w.beacon.max) * 100}%`;
   $('#beaconTxt').textContent = `${Math.ceil(w.beacon.hp)}`;
   $('#hudWave').textContent = `${T('wave')} ${Math.min(w.waveIndex + 1, w.waveCount === Infinity ? w.waveIndex + 1 : w.waveCount)}${w.waveCount === Infinity ? '' : ' / ' + w.waveCount}`;
@@ -395,10 +402,11 @@ function frame(now) {
   const w = inGame ? game.world : game.attract;
   if (!w) return;
   if (!(inGame && game.paused)) {
-    acc += dt;
+    acc += dt * SPEED;
     let n = 0;
     const events = [];
-    while (acc >= TICK && n < 8) {
+    while (acc >= TICK && n < 8 * SPEED) {
+      if (inGame && game.autoBot) game.autoBot(w);
       if (!inGame) { game.attractBot(w); if (w.phase === 'lost' || w.phase === 'won') { newAttract(); break; } }
       step(w);
       events.push(...w.events);

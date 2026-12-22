@@ -195,7 +195,13 @@ export class View {
     const loader = new GLTFLoader();
     await Promise.all(MODEL_NAMES.map((n) => new Promise((res) => {
       loader.load(base + n + '.glb', (g) => {
-        g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = n !== 'island'; o.receiveShadow = n === 'island'; } });
+        g.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = n !== 'island'; o.receiveShadow = n === 'island';
+          // no environment map here: keep metals readable instead of black
+          const m = o.material;
+          if (m && m.metalness !== undefined) { m.metalness = Math.min(m.metalness, 0.3); m.roughness = Math.max(m.roughness, 0.45); }
+        });
         this.models[n] = g.scene; res();
       }, undefined, () => res());
     })));
@@ -305,7 +311,7 @@ export class View {
 
   installModels() {
     for (const p of this.pylonObjs || []) this.world.remove(p.obj);
-    for (const o of this.enemyObjs.values()) this.world.remove(o.obj);
+    for (const o of this.enemyObjs.values()) { this.world.remove(o.obj); this.world.remove(o.halo); }
     this.enemyObjs.clear();
     if (this.islandObj) this.world.remove(this.islandObj);
     this.islandObj = this.model('island', 0x5a7a66, 10);
@@ -347,6 +353,7 @@ export class View {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? 2 : this.quality === 'medium' ? 1.5 : 1));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.enemyScale = w / h < 0.8 ? 1.45 : 1.2;
     // fit the island ring in view; on portrait screens, fit the width
     const R = this.camera.aspect < 0.8 ? 11.2 : 12.8;
     const vfov = (this.camera.fov * Math.PI) / 180;
@@ -372,7 +379,7 @@ export class View {
       r.position.set(x, 0, z); r.rotation.y = i * 1.7; r.scale.setScalar(1 + (i % 2) * 0.25);
       this.rockGroup.add(r);
     });
-    for (const o of this.enemyObjs.values()) this.world.remove(o.obj);
+    for (const o of this.enemyObjs.values()) { this.world.remove(o.obj); this.world.remove(o.halo); }
     this.enemyObjs.clear();
     for (const p of this.pylonObjs || []) this.world.remove(p.obj);
     this.pylonObjs = [];
@@ -586,7 +593,7 @@ export class View {
       [c.a, c.b, c.c].forEach((id, i) => { const o = this.pylonObjs[id]; pa[i * 3] = o.x; pa[i * 3 + 1] = 0.06; pa[i * 3 + 2] = o.z; });
       m.geometry.attributes.position.needsUpdate = true;
       m.visible = true;
-      m.material.opacity = (c.n > 0 ? 0.3 : 0.14) + Math.sin(t * 4 + ci) * 0.04;
+      m.material.opacity = (c.n > 0 ? 0.38 : 0.2) + Math.sin(t * 4 + ci) * 0.05;
       m.material.color.set(c.n > 0 ? 0xa080ff : 0x6a7cff);
     }
     for (; ci < this.cageMeshes.length; ci++) this.cageMeshes[ci].visible = false;
@@ -605,8 +612,11 @@ export class View {
           cloud.scale.set(ENEMIES.mist.mistR * 2.4, ENEMIES.mist.mistR * 2.4, 1); cloud.position.y = 0.6;
           obj.add(cloud);
         }
+        const halo = new THREE.Mesh(new THREE.CircleGeometry(ENEMIES[e.type].r * 1.5, 20), new THREE.MeshBasicMaterial({ color: ENEMY_TINT[e.type], transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+        halo.rotation.x = -Math.PI / 2;
+        this.world.add(halo);
         this.world.add(obj);
-        o = { obj, x: e.x, z: e.z, spawn: 0, head: !e.leader };
+        o = { obj, halo, x: e.x, z: e.z, spawn: 0, head: !e.leader };
         this.enemyObjs.set(e.id, o);
       }
       o.x += (e.x - o.x) * lerpK; o.z += (e.z - o.z) * lerpK;
@@ -621,7 +631,10 @@ export class View {
       const heading = Math.atan2(-o.x, -o.z);
       o.obj.rotation.y = e.type === 'bell' ? t * 0.3 : heading + Math.PI;
       const squash = 1 + Math.sin(t * 9 + e.phase) * 0.05;
-      const s = o.spawn * (e.hurt > 0 ? 1.12 : 1);
+      const s = o.spawn * (e.hurt > 0 ? 1.12 : 1) * (def.tags.includes('boss') ? 1 : this.enemyScale);
+      o.halo.position.set(o.x, 0.05, o.z);
+      o.halo.scale.setScalar(o.spawn * (def.tags.includes('boss') ? 1 : this.enemyScale) * (e.caged ? 1.3 : 1));
+      o.halo.material.color.set(e.caged ? 0xb090ff : ENEMY_TINT[e.type]);
       o.obj.scale.set(s / squash, s * squash, s / squash);
       const hurt = e.hurt > 0, caged = e.caged;
       o.obj.traverse((m) => {
@@ -633,7 +646,7 @@ export class View {
       if (caged && Math.random() < dt * 6) this.particles.emit(o.x, 0.5, o.z, 1, 0xb090ff, 1, 0.4, 0.25, 1);
     }
     for (const [id, o] of this.enemyObjs) {
-      if (!seen.has(id)) { this.enemyObjs.delete(id); this.dying.push({ obj: o.obj, age: 0 }); }
+      if (!seen.has(id)) { this.enemyObjs.delete(id); this.world.remove(o.halo); this.dying.push({ obj: o.obj, age: 0 }); }
     }
     this.dying = this.dying.filter((d) => {
       d.age += dt;
