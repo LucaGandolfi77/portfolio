@@ -12,7 +12,7 @@ export default {
   scene: 'emilia',
   season: 'autumn',
   start: 7 * 60,
-  fog: 1,
+  fog: 0.8,
   hours: { easy: 16, normal: 12, hard: 9 },
   extension: 3,
   cast: ['nebbia', 'forma'],
