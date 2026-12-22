@@ -1,4 +1,4 @@
-/* ===== MORFALIA · 24 Original Biomini Creatures ===== */
+/* ===== MORFALIA · 56 Biomini Creatures ===== */
 
 export const BIOMINI = [
   {
