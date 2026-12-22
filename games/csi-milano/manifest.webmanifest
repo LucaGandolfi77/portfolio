@@ -1,13 +1,13 @@
 {
-  "name": "CSI: Milano",
-  "short_name": "CSI: Milano",
-  "description": "Orazio Caino, il detective dai capelli rossi, risolve i casi più assurdi di Milano. Dal gatto di Brera all'arancia-killer. Touch-only.",
+  "name": "Nebbia e Reperti",
+  "short_name": "Nebbia e Reperti",
+  "description": "Indagine scientifica a Milano: quattro casi inventati, laboratorio, colloqui e accuse da reggere su tre pilastri. Italiano e inglese.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b3d4d",
-  "theme_color": "#0b3d4d",
+  "background_color": "#10181d",
+  "theme_color": "#10181d",
   "lang": "it",
   "categories": [
     "games"
