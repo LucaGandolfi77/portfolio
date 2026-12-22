@@ -14,7 +14,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
-- **Gioco completamente nuovo e originale** ("Dunk Deck", titolo provvisorio): basket a carte in tempo reale, partite da 2 minuti in verticale, mazzo da 8 carte con 4 in mano, Carica che si riempie da sola e capitano sempre in campo.
+- **Gioco completamente nuovo e originale** ("Dunk Deck"): basket a carte in tempo reale, partite da 2 minuti in verticale, mazzo da 8 carte con 4 in mano, Carica che si riempie da sola e capitano sempre in campo.
 - **Carte**: 18 giocatori inventati divisi in 6 ruoli, più 5 carte Giocata (Contropiede, Blocco, Pressing, Time-out, Alzata).
 - **Regole originali**:
   - Fiamma: 3 canestri di fila fanno valere il successivo +1;

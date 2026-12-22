@@ -1,4 +1,4 @@
-# Dunk Deck (titolo provvisorio)
+# Dunk Deck
 
 > Cartella: `games/court-clash/` (resta così finché non scegli il titolo definitivo; il nome mostrato è in `js/i18n.js` → `TITLE`).
 

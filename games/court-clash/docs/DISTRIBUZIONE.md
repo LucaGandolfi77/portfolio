@@ -1,4 +1,4 @@
-# Distribuzione di Dunk Deck (titolo provvisorio)
+# Distribuzione di Dunk Deck
 
 Stato al 22 dicembre 2026. Questo non è un parere legale. Le regole degli store cambiano spesso: ricontrolla i link prima di pubblicare.
 

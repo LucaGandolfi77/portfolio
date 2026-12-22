@@ -1,4 +1,4 @@
-# Design in una pagina — "Dunk Deck" (titolo provvisorio)
+# Design in una pagina — "Dunk Deck"
 
 > **Nota:** questo è il piano iniziale inviato prima dello sviluppo. Alcuni numeri sono cambiati con la taratura, ad esempio coppe, difficoltà, Carica nel finale e supplementare. I valori attuali sono nel [README](../README.md).
 
@@ -139,12 +139,14 @@ Si possono **disattivare** dalle Impostazioni: con il pronostico spento la progr
   - Le vecchie carte NBA diventano scelte al draft.
 - **Online (passo facoltativo futuro)**: richiederebbe un server autoritativo, account e anti-cheat, non realizzabili con l'hosting statico.
 
-## Titoli proposti (scegli tu)
+## Titolo scelto: Dunk Deck
 
-1. **Dunk Deck** — "mazzo da schiacciata". È quello consigliato e usato come provvisorio.
+Alternative valutate:
+
+1. **Dunk Deck** — "mazzo da schiacciata". Scelto: una ricerca web veloce non ha trovato giochi con questo nome.
 2. **Rimbalzo!**
 3. **Tabellone**
 4. **Gesso & Canestro**
-5. **Hoop Tactics**
+5. **Hoop Tactics** — scartato: troppo simile a "Hoop League Tactics", già sugli store.
 
-Prima di pubblicare sugli store serve una ricerca sui marchi registrati: non l'ho fatta.
+Prima di pubblicare sugli store serve comunque una ricerca sui marchi registrati: non è stata fatta.
