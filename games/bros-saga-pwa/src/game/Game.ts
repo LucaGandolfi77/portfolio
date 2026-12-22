@@ -656,7 +656,7 @@ export class Game {
       this.meta.submitScore('daily', score, this.meta.data.dailyDate);
       this.runKind = 'none';
       this.ui.dialogue(`DAILY COMPLETE · score ${score}`, 5);
-    } else this.ui.dialogue(r.won ? `Minigame cleared! +${r.coins} coins, +${r.bp} BP` : `Practice round: +${r.coins} coins`, 4);
+    } else this.ui.dialogue(r.won ? `Minigame cleared! +${r.coins} coins, +${r.bp} LINK` : `Practice round: +${r.coins} coins`, 4);
     this.checkAchievements();
     this.save();
   }

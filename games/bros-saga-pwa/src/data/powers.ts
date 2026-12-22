@@ -1,7 +1,7 @@
 import type { PowerDef } from '../game/types';
 
 export const POWERS: PowerDef[] = [
-  { id: 'spring_hop', name: 'SPRING JUMP', description: 'Nib bounces again in mid-air to reach higher ledges.', unlockLevel: 1, bp: 0 },
+  { id: 'spring_hop', name: 'SPRING HOP', description: 'Nib bounces again in mid-air to reach higher ledges.', unlockLevel: 1, bp: 0 },
   { id: 'anvil_slam', name: 'ANVIL DROP', description: 'Slam down onto switches and enemies from above.', unlockLevel: 2, bp: 2, moveId: 'anvil_drop' },
   { id: 'fire_dash', name: 'FORGE DASH', description: 'Nib dashes forward in a trail of forge sparks.', unlockLevel: 3, bp: 3, moveId: 'forge_rush' },
   { id: 'thunder_dash', name: 'VOLT DASH', description: 'Tock dashes with a crackling arc of static.', unlockLevel: 3, bp: 3, moveId: 'arc_tether' },

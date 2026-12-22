@@ -166,7 +166,7 @@ export class UI {
           <button class="press-hint hidden" id="ui-press" type="button">A</button>
           <button class="press-hint press-hint--b hidden" id="ui-press-b" type="button">B</button>
         </div>
-        <div class="bp-line"><span id="ui-bp">BP 3/10</span><span id="ui-spark">SPARK 0/100</span></div>
+        <div class="bp-line"><span id="ui-bp">LINK 3/10</span><span id="ui-spark">SPARK 0/100</span></div>
         <div class="spark-track"><i id="ui-spark-fill"></i></div>
       </div>`;
     container.appendChild(this.battle);
@@ -474,7 +474,7 @@ export class UI {
       <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join(''));
     setText(this.battleMsg, view.message || view.telegraph);
     setText(this.battleLine, view.message || view.telegraph);
-    setText(this.bpLine, `BP ${view.bp}/10`);
+    setText(this.bpLine, `LINK ${view.bp}/10`);
     setText(this.sparkLine, `SPARK ${view.spark}/100`);
     setWidth(this.sparkFill, `${Math.min(100, Math.max(0, view.spark))}%`);
     setText(this.targetBtn, `TARGET: ${targetEnemy?.name ?? '-'}`);
@@ -621,7 +621,7 @@ export class UI {
   minigames() {
     this.show('minigames', `
       <div class="subtitle">FIVE CHALLENGES</div><h2>Minigames</h2>
-      <p class="lead">Win a challenge to earn coins, BP, items or a badge. The timing bar works just like in battle.</p>
+      <p class="lead">Win a challenge to earn coins, LINK, items or a badge. The timing bar works just like in battle.</p>
       <div class="menu-actions">${MINIGAMES.map((m) => `<button class="btn" data-mg="${m.id}">${m.name}<span>${m.description}</span></button>`).join('')}</div>
       <div class="btn-row"><button class="btn" data-a="back">Back</button></div>`);
     this.root.querySelectorAll<HTMLElement>('[data-mg]').forEach((el) => el.addEventListener('click', () => this.cb.onMinigame(el.dataset.mg!)));

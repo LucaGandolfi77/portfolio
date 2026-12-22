@@ -26,6 +26,8 @@ export interface BattleCallbacks {
   onSteal?: (amount: number) => void;
   /** Called when a defeated thief's stolen coins are recovered. */
   onRecover?: (amount: number) => void;
+  /** Called when a twin cashes in the other twin's mark (LINK!). */
+  onLink?: (enemyIndex: number, by: BroId) => void;
   /** Called after a successful Twin Art use, with the new total and unlocked rank. */
   onTwinUse?: (moveId: string, uses: number, rank: 1 | 2 | 3) => void;
 }
@@ -44,7 +46,23 @@ interface BattleEnemy {
   stolen: number;
   /** Bomber trait already detonated. */
   exploded: boolean;
+  /** Twin Link mark: left by one twin, cashed in by the other for a LINK hit. */
+  mark: LinkMark | null;
 }
+
+export type LinkMark = 'staggered' | 'charged';
+export type Difficulty = 'relaxed' | 'normal' | 'hard';
+/** Timing-window and enemy-damage multipliers per difficulty. */
+export const DIFFICULTY: Record<Difficulty, { window: number; enemyDamage: number }> = {
+  relaxed: { window: 1.35, enemyDamage: 0.7 },
+  normal: { window: 1, enemyDamage: 1 },
+  hard: { window: 0.8, enemyDamage: 1.25 }
+};
+/** Damage multiplier and Link meter gain of a LINK hit. */
+export const LINK_MULT = 1.5;
+export const LINK_GAIN = 2;
+/** Which mark each twin leaves behind. */
+export const MARK_BY: Record<BroId, LinkMark> = { nib: 'staggered', tock: 'charged' };
 
 export interface BattleEnemyView {
   id: string;
@@ -66,6 +84,7 @@ export interface BattleEnemyView {
   traits: EnemyTrait[];
   shield: number;
   stolen: number;
+  mark: LinkMark | null;
 }
 
 export interface BattleCueView {
@@ -185,6 +204,9 @@ export class BattleSystem {
   cueIndex = 0;
   holding = false;
   timingAssist: boolean;
+  difficulty: Difficulty = 'normal';
+  /** Number of LINK hits this battle (for achievements and tests). */
+  links = 0;
   /** Which cogmouse missed the current defence cue chain ('' when none). */
   missTarget: 'active' | 'partner' | '' = '';
   readonly areaId: string;
@@ -233,6 +255,7 @@ export class BattleSystem {
       powers?: string[];
       areaId?: string;
       timingAssist?: boolean;
+      difficulty?: Difficulty;
       preemptive?: 'none' | 'kick' | 'pull';
       twinUses?: Record<string, number>;
     } = {}
@@ -250,7 +273,8 @@ export class BattleSystem {
         phase: 1 as const,
         shield: traits.includes('shielded') ? Math.round(def.hp * 0.3) : 0,
         stolen: 0,
-        exploded: false
+        exploded: false,
+        mark: null
       };
     });
     this.bonus = options.badgeBonus ?? {};
@@ -258,6 +282,7 @@ export class BattleSystem {
     this.twinUses = { ...(options.twinUses ?? {}) };
     this.powers = options.powers ?? [];
     this.timingAssist = options.timingAssist ?? false;
+    this.difficulty = options.difficulty ?? 'normal';
     this.bros = bros.map((b) => ({
       ...b,
       maxHp: b.maxHp + (this.bonus.maxHp ?? 0),
@@ -343,7 +368,8 @@ export class BattleSystem {
         alive: e.hp > 0,
         traits: [...(e.def.traits ?? [])],
         shield: e.shield,
-        stolen: e.stolen
+        stolen: e.stolen,
+        mark: e.hp > 0 ? e.mark : null
       })),
       enemyName: target?.def.name ?? '',
       enemyId: target?.def.id ?? '',
@@ -409,12 +435,14 @@ export class BattleSystem {
 
   private menu(): { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] {
     const bro = this.activeBro;
-    const list: { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] = [
-      { id: 'kick', label: 'JUMP', detail: 'A ×2 — timed double bounce' },
-      { id: 'pull', label: 'HAMMER', detail: 'B — timed swing · cracks armour' }
-    ];
+    // Each twin has a verb of their own: Nib kicks, Tock pulls. Hitting a target
+    // the other twin marked triggers a LINK.
+    const basic = bro.id === 'nib' ? 'kick' : 'pull';
     const hand = bro.id === 'nib' ? 'ember_kick' : 'static_pull';
-    list.push({ id: hand, label: MOVE_BY_ID[hand].name, detail: `A — ${bro.id === 'nib' ? 'forge' : 'storm'} palm` });
+    const list: { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] = [
+      { id: basic, label: MOVE_BY_ID[basic].name, detail: MOVE_BY_ID[basic].description },
+      { id: hand, label: MOVE_BY_ID[hand].name, detail: MOVE_BY_ID[hand].description }
+    ];
     const level = Math.max(
       this.bros[0].level,
       this.bros[1].level,
@@ -431,8 +459,8 @@ export class BattleSystem {
       if (m.kind === 'twin' || affordable) {
         const rankText = rank > 1 ? ` · RANK ${RANK_LABEL[rank]}` : '';
         const detail = rank > 1
-          ? `${cost} BP · RANK ${RANK_LABEL[rank]} — ${eff.description}`
-          : `${cost} BP — ${eff.description}`;
+          ? `${cost} LINK · RANK ${RANK_LABEL[rank]} — ${eff.description}`
+          : `${cost} LINK — ${eff.description}`;
         list.push({
           id: m.id,
           label: `${eff.name}${rankText}`,
@@ -458,7 +486,7 @@ export class BattleSystem {
   private configureCueWindow() {
     const cue = this.currentCue();
     if (!cue) return;
-    const assist = this.timingAssist ? 1.35 : 1;
+    const assist = (this.timingAssist ? 1.35 : 1) * DIFFICULTY[this.difficulty].window;
     const baseWindow = this.phase === 'defend' ? DEFEND_WINDOW : TIMING_WINDOW;
     const cueWindow = cue.window ?? 1;
     const goodHalf = Math.min(0.48, (baseWindow * cueWindow * assist + (this.bonus.timing ?? 0)) / 2);
@@ -582,7 +610,7 @@ export class BattleSystem {
           this.active = down.id;
         }
       }
-      this.message = item.kind === 'bp' ? `${item.name} used! +${item.value} BP` : `${item.name} used!`;
+      this.message = item.kind === 'bp' ? `${item.name} used! +${item.value} LINK` : `${item.name} used!`;
       this.moveId = id;
       this.move = null;
       this.cueAnim = 0;
@@ -957,10 +985,21 @@ export class BattleSystem {
     const results: { idx: number; dmg: number; hpLoss: number; absorbed: number; weak: boolean; killed: boolean; spiky: boolean }[] = [];
     let statusApplied: StatusKind | null = null;
     let anySpiky = false;
+    let linked = 0;
+    // Solo moves (not Twin Arts or Spark Burst) leave or cash in a Link mark.
+    const solo = def.kind !== 'twin' && def.kind !== 'spark';
     for (const idx of targets) {
       const enemy = this.enemies[idx];
       const base = def.power + bro.power * 1.2 + this.boost - enemy.defense * 0.6;
       let m = mult;
+      if (solo && good > 0 && enemy.mark && enemy.mark !== MARK_BY[bro.id]) {
+        m *= LINK_MULT;
+        enemy.mark = null;
+        linked++;
+        this.cb.onLink?.(idx, bro.id);
+      } else if (solo && good > 0) {
+        enemy.mark = MARK_BY[bro.id];
+      }
       const weak = Boolean(enemy.def.weak && (def.kind === enemy.def.weak || element === enemy.def.weak));
       const resist = Boolean(enemy.def.resist && (def.kind === enemy.def.resist || element === enemy.def.resist));
       if (weak) m *= 1.6;
@@ -1009,6 +1048,11 @@ export class BattleSystem {
       if (this.enemies.some((e) => e.hp <= 0)) this.message += ' Some are down!';
       if (statusApplied) this.message += ` ${statusApplied.toUpperCase()}!`;
     }
+    if (linked > 0) {
+      this.links += linked;
+      this.message = `LINK! ${this.message}`;
+      this.spark = Math.min(100, this.spark + 8);
+    }
     if (deathNotes.length) this.message += ` ${deathNotes.join(' ')}`;
     if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
     if (good > 0 && perfect === total) this.spark = Math.min(100, this.spark + 5);
@@ -1018,7 +1062,7 @@ export class BattleSystem {
       this.cb.onTwinUse?.(def.id, uses, twinRankForUses(uses));
     }
     this.cb.onSound(def.kind === 'pull' || def.kind === 'twin' || def.kind === 'spark' ? 'heavy' : 'hit');
-    this.bp = Math.min(BP_MAX, this.bp + (grade === 'perfect' ? 2 : 1));
+    this.bp = Math.min(BP_MAX, this.bp + (grade === 'perfect' ? 2 : 1) + (linked > 0 ? LINK_GAIN : 0));
     this.resolveTotal = 0.85;
     this.phase = 'resolve';
     this.timer = 0.85;
@@ -1094,7 +1138,8 @@ export class BattleSystem {
 
     const stunFactor = enemy.status?.kind === 'stun' ? 0.6 : 1;
     const rageFactor = enemy.phase === 2 ? 1.2 : 1;
-    const hitDamage = (bro: BroState) => Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor));
+    const diffFactor = DIFFICULTY[this.difficulty].enemyDamage;
+    const hitDamage = (bro: BroState) => Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor * diffFactor));
     let activeDmg = 0;
     let partnerDmg = 0;
     if (activeFailed) {

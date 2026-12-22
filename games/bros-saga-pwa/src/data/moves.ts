@@ -2,36 +2,36 @@ import type { BattleMove } from '../game/types';
 
 export const MOVES: BattleMove[] = [
   {
-    id: 'kick', name: 'JUMP', kind: 'kick', power: 9, targets: 'one',
-    description: 'Two timed bounces (A). A perfect double bounce packs a punch.',
+    id: 'kick', name: 'SPRING KICK', kind: 'kick', power: 9, targets: 'one',
+    description: 'Nib: two timed spring bounces (A, A). Leaves the target STAGGERED for a Tock LINK.',
     cues: [
       { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.05 },
       { button: 'a', label: 'BOUNCE!', kind: 'tap', speed: 0.92, window: 0.88 }
     ]
   },
   {
-    id: 'pull', name: 'HAMMER', kind: 'pull', power: 14,
-    description: 'Heavy timed swing (B). Perfect hits crack armour and stun.',
+    id: 'pull', name: 'MAGNET PULL', kind: 'pull', power: 14,
+    description: 'Tock: timed magnetic yank (B). Tears shields, stuns, leaves the target CHARGED for a Nib LINK.',
     cues: [{ button: 'b', label: 'HAMMER!', kind: 'tap', speed: 0.9, window: 0.94 }],
     status: 'stun',
     targets: 'one'
   },
   {
-    id: 'ember_kick', name: 'CINDER HAND', kind: 'hand', power: 15, owner: 'nib',
-    description: 'Nib\'s forge-palm (A). Strong against cold enemies.',
+    id: 'ember_kick', name: 'EMBER KICK', kind: 'hand', power: 15, owner: 'nib',
+    description: 'Nib: heated spring kick (A). Strong against cold enemies.',
     cues: [{ button: 'a', label: 'CINDER!', kind: 'tap', speed: 1.0 }],
     targets: 'one'
   },
   {
-    id: 'static_pull', name: 'ARC HAND', kind: 'hand', power: 15, owner: 'tock',
-    description: 'Tock\'s spark-palm (A). Strong against flying enemies.',
+    id: 'static_pull', name: 'STATIC PULL', kind: 'hand', power: 15, owner: 'tock',
+    description: 'Tock: charged magnet snap (A). Shocks; strong against flying enemies.',
     cues: [{ button: 'a', label: 'ZAP!', kind: 'tap', speed: 1.0 }],
     status: 'shock',
     targets: 'one'
   },
   {
     id: 'cog_combo', name: 'COG COMBO', kind: 'twin', power: 28, bp: 3,
-    description: 'Twin Art: Nib springs (A), Tock swings (B). 3 BP.',
+    description: 'Twin Art: Nib kicks (A), Tock pulls (B). 3 LINK.',
     targets: 'one',
     cues: [
       { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.05 },
@@ -59,7 +59,7 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'gearstorm', name: 'GEARSTORM', kind: 'twin', power: 36, bp: 5,
-    description: 'Twin Art: three-beat gear spin (A, B, A) that hits every enemy. 5 BP.',
+    description: 'Twin Art: three-beat gear spin (A, B, A) that hits every enemy. 5 LINK.',
     targets: 'all',
     cues: [
       { button: 'a', label: 'WIND UP!', kind: 'tap', speed: 1.0 },
@@ -90,7 +90,7 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'clockstar_rush', name: 'CLOCKSTAR RUSH', kind: 'twin', power: 50, bp: 8,
-    description: 'Final Twin Art: chain A, B, B then hold-release A to drop the clockstar on all foes. 8 BP.',
+    description: 'Final Twin Art: chain A, B, B then hold-release A to drop the clockstar on all foes. 8 LINK.',
     targets: 'all',
     cues: [
       { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.05 },
@@ -124,7 +124,7 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'spring_storm', name: 'SPRING STORM', kind: 'power', power: 20, bp: 3, unlockLevel: 5,
-    description: 'Three springy bounces (A, A, A). 3 BP.',
+    description: 'Three springy bounces (A, A, A). 3 LINK.',
     cues: [
       { button: 'a', label: 'BOING!', kind: 'tap', speed: 1.05 },
       { button: 'a', label: 'BOING!', kind: 'tap', speed: 0.97 },
@@ -135,7 +135,7 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'anvil_drop', name: 'ANVIL DROP', kind: 'power', power: 26, bp: 2, unlockLevel: 2,
-    description: 'Leap (A) then hold-release the hammer (B) to quake every enemy and stun them. 2 BP.',
+    description: 'Leap (A) then hold-release a magnet slam (B) to quake every enemy and stun them. 2 LINK.',
     targets: 'all',
     cues: [
       { button: 'a', label: 'LEAP!', kind: 'tap', speed: 1.1 },
@@ -145,7 +145,7 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'forge_rush', name: 'FORGE RUSH', kind: 'power', power: 26, bp: 3, unlockLevel: 3, owner: 'nib',
-    description: 'Nib\'s three-gate forge dash (A, A, A) that burns the target. 3 BP.',
+    description: 'Nib\'s three-gate forge dash (A, A, A) that burns the target. 3 LINK.',
     cues: [
       { button: 'a', label: 'DASH!', kind: 'tap', speed: 1.08 },
       { button: 'a', label: 'STOKE!', kind: 'tap', speed: 0.98 },
@@ -156,14 +156,14 @@ export const MOVES: BattleMove[] = [
   },
   {
     id: 'arc_tether', name: 'ARC TETHER', kind: 'power', power: 26, bp: 3, unlockLevel: 3, owner: 'tock',
-    description: 'Tock charges (hold B), then releases an arc that shocks every enemy. 3 BP.',
+    description: 'Tock charges (hold B), then releases an arc that shocks every enemy. 3 LINK.',
     targets: 'all',
     cues: [{ button: 'b', label: 'CHARGE!', kind: 'hold', speed: 0.9, window: 1.15 }],
     status: 'shock'
   },
   {
     id: 'link_guard', name: 'LINK GUARD', kind: 'power', power: 0, bp: 4, unlockLevel: 4,
-    description: 'Timed guard (B): perfect timing counters the next enemy attack for free. 4 BP.',
+    description: 'Timed guard (B): perfect timing counters the next enemy attack for free. 4 LINK.',
     cues: [{ button: 'b', label: 'GUARD!', kind: 'tap', speed: 0.9 }],
     targets: 'one'
   },
