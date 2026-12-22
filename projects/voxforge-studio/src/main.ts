@@ -14,7 +14,9 @@ import {
 } from './parsers/chunker';
 import { parsePlainText, parseUploadedFile } from './parsers/documentParser';
 import { TtsManager, type SynthesisResult } from './tts/ttsManager';
+import { guessLanguage } from './parsers/italianNormalizer';
 import {
+  PIPER_VOICES,
   getVoicesForEngine,
   type KokoroDevice,
   type KokoroDtype,
@@ -89,8 +91,15 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+function currentVoiceLang(): string {
+  return getVoicesForEngine(engine).find((v) => v.id === voiceId)?.lang ?? '';
+}
+
 function sanitizeFileBase(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'voxforge-audio';
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // città -> citta, not citt-
+    .toLowerCase().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'voxforge-audio';
 }
 
 function drawWaveform(canvas: HTMLCanvasElement, peaks: number[], playRatio = 0): void {
@@ -125,6 +134,12 @@ async function handleFileLoad(file: File): Promise<void> {
     currentDoc = await parseUploadedFile(file);
     directText = currentDoc.sections.map((s) => s.text).join('\n\n');
     statusMessage = `Loaded "${currentDoc.title}" (${currentDoc.sections.length} sections · ${currentDoc.totalWords} words)`;
+    if (guessLanguage(directText) === 'it' && !currentVoiceLang().startsWith('it')) {
+      // Kokoro in the browser has no Italian voice: an Italian book read by an English voice is unintelligible.
+      engine = 'piper';
+      voiceId = PIPER_VOICES.find((v) => v.lang.startsWith('it'))!.id;
+      statusMessage += ' · Testo italiano: voce italiana Piper selezionata';
+    }
     statusProgress = 0;
   } catch (err) {
     statusMessage = `Parse error: ${err instanceof Error ? err.message : String(err)}`;
@@ -135,7 +150,7 @@ async function handleFileLoad(file: File): Promise<void> {
 }
 
 async function runSynthesizeAndEncode(): Promise<void> {
-  const chunks = splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs);
+  const chunks = splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs, currentVoiceLang());
   if (chunks.length === 0) {
     statusMessage = 'Please enter text or select at least one chapter/page.';
     render();
@@ -285,6 +300,7 @@ function renderStudioView(words: number, estDur: number, chunksCount: number, vo
         <div class="dropzone" id="dropzone">
           <strong>📄 Drop PDF, EPUB, Markdown (.md), or Text (.txt) here</strong>
           <small>or click to browse from your phone / computer</small>
+          <small class="rights-note">Carica solo libri che hai il diritto di usare (tuoi, di pubblico dominio o con licenza). I file protetti da DRM non sono supportati. Il testo resta sul tuo dispositivo.</small>
           <input type="file" id="file-input" accept=".pdf,.epub,.md,.markdown,.txt,application/pdf,application/epub+zip,text/plain,text/markdown" hidden />
         </div>
 

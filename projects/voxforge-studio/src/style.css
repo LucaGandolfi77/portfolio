@@ -399,3 +399,11 @@ audio {
   font-size: 13px;
   cursor: pointer;
 }
+
+.rights-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}

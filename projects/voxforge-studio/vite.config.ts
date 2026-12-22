@@ -50,6 +50,22 @@ export default defineConfig({
         skipWaiting: true,
         runtimeCaching: [
           {
+            // onnxruntime wasm (14-21 MB) is above the precache limit: cache it on first use for offline.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.wasm'),
+            handler: 'CacheFirst',
+            options: { cacheName: `voxforge-wasm-${APP_VERSION}`, expiration: { maxEntries: 6 } },
+          },
+          {
+            // Piper espeak-ng phonemizer and the transformers.js runtime are served by jsDelivr.
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/(@diffusionstudio\/piper-wasm|@huggingface\/transformers)@/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: `voxforge-cdn-runtime-${APP_VERSION}`,
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: /^https:\/\/huggingface\.co\/.*\.(onnx|json|bin)$/i,
             handler: 'CacheFirst',
             options: {
