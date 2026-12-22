@@ -7,11 +7,22 @@ import { R } from './ball.js';
 
 export const QUALITY = {
   low: { pr: 0.75, shadow: false, puffs: 8, lights: false },
-  medium: { pr: 1, shadow: false, puffs: 16, lights: true },
+  medium: { pr: 1.5, shadow: false, puffs: 16, lights: true },
   high: { pr: 2, shadow: true, puffs: 24, lights: true },
 };
 const LOOPS = new Set(['idle_ready', 'run', 'shuffle_l', 'shuffle_r', 'celebrate', 'dejected', 'wave']);
 const loader = new GLTFLoader(), cache = new Map();
+/* A soft blob under each athlete: cheap, so it stays on in medium and low quality (high has the real shadow). Shared geometry and texture. */
+const blobs = new Set(); let blobGeo = null, blobMat = null, blobHidden = false;
+function blobShadow() {
+  if (!blobMat) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    blobGeo = new THREE.PlaneGeometry(0.9, 0.9); blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  }
+  const m = new THREE.Mesh(blobGeo, blobMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.renderOrder = -1; m.name = 'Blob'; m.visible = !blobHidden;
+  blobs.add(m); return m;
+}
 export function loadModel(url) { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); }
 
 /** Contact points measured in Blender, per clip: {t (s into the clip), y, f, x}. */
@@ -36,6 +47,7 @@ export async function createAthlete(id, kit, url = 'models/players.glb') {
     if (o.geometry.attributes.color) { o.material = o.material.clone(); o.material.vertexColors = true; }
     if (o.material.name === 'Kit') { o.material = o.material.clone(); o.material.color.set(kit); }
   });
+  root.add(blobShadow());
   let current = null;
   function play(name, { fade = 0.15, speed = 1, at = 0, restart = false } = {}) {
     const next = actions[name]; if (!next) return false;
@@ -70,7 +82,7 @@ export function createWorld(canvas, quality = 'medium') {
   let q = quality, size = { w: 1, h: 1 };
   function setQuality(name) {
     q = QUALITY[name] ? name : 'medium'; const Q = QUALITY[q];
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow; lamps.forEach((l) => { l.visible = !!Q.lights; });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow; blobHidden = !!Q.shadow; for (const b of blobs) b.visible = !blobHidden; lamps.forEach((l) => { l.visible = !!Q.lights; });
     resize(size.w, size.h);
   }
   function resize(w = innerWidth, h = innerHeight) { size = { w, h }; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }

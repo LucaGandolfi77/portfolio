@@ -302,6 +302,8 @@ function popup(band, at = null) {
   const el = $('pop'), p = world.project(at || (ball ? ball.p : [0, 1, 4])); el.className = band; el.textContent = t('band.' + band);
   if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
   void el.offsetWidth; el.classList.remove('hidden');
+  // hide it by timer too: with reduced motion there is no animation, so 'animationend' never comes
+  clearTimeout(popup.t); popup.t = setTimeout(() => el.classList.add('hidden'), 900);
 }
 function endDrill() {
   running = false; const s = stars(drill), isBest = drill.score > (settings.best || 0);
