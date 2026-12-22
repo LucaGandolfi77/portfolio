@@ -38,6 +38,12 @@ for (const rel of swMatches) {
   assert.ok(fs.existsSync(path.join(rootDir, rel)), `SW missing asset: ${rel}`);
 }
 
+for (const sub of ['src', 'src/data', 'src/engine', 'src/ui', 'models']) {
+  for (const f of fs.readdirSync(path.join(rootDir, sub))) {
+    if (/\.(js|glb)$/.test(f)) assert.ok(swMatches.includes(`${sub}/${f}`), `Not precached by the SW: ${sub}/${f}`);
+  }
+}
+
 // 2. Verify IP cleanliness (zero copyrighted terms in games/morfalia)
 const forbidden = ['pokemon', 'pokémon', 'pokopia', 'ditto', 'tangrowth', 'bulbasaur', 'squirtle', 'pikachu', 'pokeball', 'nintendo', 'game freak'];
 function walkFiles(dir) {

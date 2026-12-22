@@ -32,7 +32,7 @@ function addPart(group, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, c
 function addEyes(group, y, z, spacing = 0.11, size = 0.042, eyeColor = 0x1f152e) {
   const eyeMat = getMat(eyeColor, { roughness: 0.15 });
   const hiMat = getMat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.1 });
-  const cheekMat = getMat(0xff9ac2, { roughness: 0.5, opacity: 0.85 });
+  const cheekMat = getMat(0xff9ac2, { roughness: 0.5 });
   const eyeGeo = new THREE.SphereGeometry(size, 10, 8);
   const hiGeo = new THREE.SphereGeometry(size * 0.36, 6, 6);
   const cheekGeo = new THREE.SphereGeometry(size * 0.85, 8, 6);

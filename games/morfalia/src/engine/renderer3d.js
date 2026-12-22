@@ -2,15 +2,11 @@
 import * as THREE from '../../vendor/three.js';
 import { MAP_W, MAP_H, TILES, POWERS, getTimePeriod, getHarmonyLevel } from '../data/config.js';
 import { BIOMINI_BY_ID } from '../data/biomini.js';
-import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh, getMat } from './models3d.js';
+import { createMimoMesh, createProfessorMesh, createBiominoMesh, getMat } from './models3d.js';
+import { flatten, bakeParts, windTime, swayMaterial, glassMaterial } from './bake.js';
+import { ObjectBatches } from './objectbatches.js';
 import { loadCharacters } from './characters.js';
 import { VISITORS_BY_ID } from '../data/visitors.js';
-
-/** Frees the GPU buffers of a removed mesh tree (materials are shared through getMat: kept). */
-function disposeTree(root) {
-  if (!root) return;
-  root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-}
 
 /** Name tags above the tall Biomini. */
 const TAG_HEIGHT = { lantern_moth: 1.35, cairn: 1.02, cricket: 1.02, snail: 1.02 };
@@ -148,7 +144,12 @@ export class WorldRenderer3D {
     // Core actors
     this.mimoMesh = createMimoMesh();
     this.scene.add(this.mimoMesh);
-    this.profMesh = createProfessorMesh();
+    {
+      const src = createProfessorMesh();
+      const { root, parts } = flatten(src, [src.userData.beacon]);
+      root.userData = { beacon: parts[0] };
+      this.profMesh = root;
+    }
     this.scene.add(this.profMesh);
     // Kenney Mini Characters replace the sculpted Gemma and Professor once loaded
     this.cast = null;
@@ -191,14 +192,17 @@ export class WorldRenderer3D {
       this.terrainGroup.add(im);
       this.tileInstanced[id] = im;
     }
-    this.tileStateGrid = [];
-    this.tilesDirty = false;
+    this.tileCopy = new Array(MAP_W * MAP_H).fill('');
     this._dummy = new THREE.Object3D();
-    this.tileDecoMap = new Map();
-    this.objMeshes = new Map(); // key -> { sig, mesh }
-    this.resMeshes = new Map(); // resId -> mesh
+    this._color = new THREE.Color();
+    this.batches = new ObjectBatches(this.objectGroup);
+    this.worldRev = -1;
+    this.nextScan = 0;
+    this.bioCache = new Map(); // Biomino id -> its baked figure, reused in every region
+    this.resMeshes = new Map(); // resId -> figure on screen
+    this.initDeco();
+    this.initParticles();
     this.ringMeshes = new Map();
-    this.particlePool = [];
     this.weatherGroup = new THREE.Group();
     this.scene.add(this.weatherGroup);
     this.weatherDrops = [];
@@ -223,13 +227,73 @@ export class WorldRenderer3D {
   }
 
   initWeather3D() {
-    const geo = new THREE.SphereGeometry(0.055, 6, 6);
+    this.weatherMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
+    this.weatherMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 6, 6), this.weatherMat, 48);
+    this.weatherMesh.frustumCulled = false;
+    this.weatherGroup.add(this.weatherMesh);
     for (let i = 0; i < 48; i++) {
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
-      m.position.set(Math.random() * MAP_W, 1 + Math.random() * 8, Math.random() * MAP_H);
-      this.weatherGroup.add(m);
-      this.weatherDrops.push({ mesh: m, spd: 1.5 + Math.random() * 2.5, phase: Math.random() * Math.PI * 2 });
+      this.weatherDrops.push({
+        x: Math.random() * MAP_W, y: 1 + Math.random() * 8, z: Math.random() * MAP_H,
+        spd: 1.5 + Math.random() * 2.5, phase: Math.random() * Math.PI * 2
+      });
     }
+  }
+
+  /** Grass tufts, wildflowers and spores: one instanced mesh each, one instance per tile. */
+  initDeco() {
+    const tile = (build) => {
+      const g = new THREE.Group();
+      build(g);
+      const b = bakeParts(g);
+      g.traverse((o) => o.geometry && o.geometry.dispose());
+      return b;
+    };
+    const add = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+    const grass = tile((g) => {
+      const greens = [0x3b8c47, 0x4a9c50, 0x317a40];
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4;
+        const r = 0.12 + (i % 3) * 0.13;
+        const h = 0.3 + (i % 4) * 0.05;
+        const m = add(g, new THREE.ConeGeometry(0.045, h, 4), getMat(greens[i % 3], { roughness: 0.75 }), Math.cos(a) * r, h / 2, Math.sin(a) * r);
+        m.rotation.set(Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22);
+      }
+    });
+    const flowers = tile((g) => {
+      const cols = [0xffe46b, 0xff9ec4, 0x8ce8ff, 0xfff6e0];
+      for (let i = 0; i < 4; i++) {
+        const x = -0.26 + (i % 2) * 0.48;
+        const z = -0.26 + Math.floor(i / 2) * 0.48;
+        const h = 0.13 + (i % 3) * 0.04;
+        add(g, new THREE.CylinderGeometry(0.01, 0.014, h, 4), getMat(0x3b8c47), x, h / 2, z);
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          add(g, new THREE.OctahedronGeometry(0.045, 0), getMat(cols[i]), x + Math.cos(a) * 0.045, h, z + Math.sin(a) * 0.045).scale.y = 0.55;
+        }
+        add(g, new THREE.OctahedronGeometry(0.03, 0), getMat(0xf5b731), x, h + 0.018, z);
+      }
+    });
+    const mist = tile((g) => {
+      const mm = getMat(0x9a70c9, { opacity: 0.55, roughness: 0.8 });
+      add(g, new THREE.SphereGeometry(0.28, 8, 6), mm, -0.12, 0.28, -0.08);
+      add(g, new THREE.SphereGeometry(0.22, 8, 6), mm, 0.18, 0.34, 0.12);
+    });
+    const inst = (geo, mat) => {
+      const m = new THREE.InstancedMesh(geo, mat, MAP_W * MAP_H);
+      m.count = 0;
+      m.frustumCulled = false;
+      m.receiveShadow = mat !== glassMaterial;
+      this.decoGroup.add(m);
+      return m;
+    };
+    this.deco = { tall_grass: inst(grass.solid, swayMaterial), flowers: inst(flowers.solid, swayMaterial), mist: inst(mist.glass, glassMaterial) };
+  }
+
+  initParticles() {
+    this.particleMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 256);
+    this.particleMesh.count = 0;
+    this.particleMesh.frustumCulled = false;
+    this.fxGroup.add(this.particleMesh);
   }
 
   rotateCamera() {
@@ -278,25 +342,14 @@ export class WorldRenderer3D {
    * first makes touch interaction match what the player sees.
    */
   pickObjectAt(sx, sy) {
-    if (!this.objectGroup || !this.objMeshes.size) return null;
+    if (!this.batches.objs.length) return null;
     const ndc = new THREE.Vector2(
       (sx / this.width) * 2 - 1,
       -(sy / this.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects(this.objectGroup.children, true);
-    for (const hit of hits) {
-      let node = hit.object;
-      while (node) {
-        for (const entry of this.objMeshes.values()) {
-          if (entry.mesh === node) {
-            return { x: entry.obj.x + 0.5, y: entry.obj.y + 0.5, obj: entry.obj };
-          }
-        }
-        node = node.parent;
-      }
-    }
-    return null;
+    const obj = this.batches.pick(this.raycaster);
+    return obj ? { x: obj.x + 0.5, y: obj.y + 0.5, obj } : null;
   }
 
   projectToScreen(wx, wy, wz) {
@@ -311,12 +364,7 @@ export class WorldRenderer3D {
 
   rebuildRegionScene(region) {
     this.currentRegionId = region.id;
-    for (const g of [this.decoGroup, this.objectGroup, this.residentGroup]) {
-      while (g.children.length) { disposeTree(g.children[0]); g.remove(g.children[0]); }
-    }
-    this.tileStateGrid = [];
-    this.tileDecoMap.clear();
-    this.objMeshes.clear();
+    for (const mesh of this.resMeshes.values()) this.residentGroup.remove(mesh);
     this.resMeshes.clear();
 
     // Update water color for Floating Islands (cloud sea!) vs ocean/pond
@@ -328,23 +376,29 @@ export class WorldRenderer3D {
       this.waterMat.opacity = 0.84;
     }
 
-    for (let y = 0; y < MAP_H; y++) {
-      this.tileStateGrid[y] = [];
-      for (let x = 0; x < MAP_W; x++) {
-        this.tileStateGrid[y][x] = '';
-        this.applyTileVisual(x, y, region.tiles[y][x]);
-      }
-    }
     this.syncTerrainInstances(region);
+    this.batches.sync(region);
+  }
+
+  /** Any tile changed since the last sync? Compared with a flat copy: no strings built. */
+  tilesChanged(region) {
+    let i = 0;
+    for (let y = 0; y < MAP_H; y++) {
+      const row = region.tiles[y];
+      for (let x = 0; x < MAP_W; x++) if (this.tileCopy[i++] !== row[x]) return true;
+    }
+    return false;
   }
 
   syncTerrainInstances(region) {
     const counts = {};
+    const deco = { tall_grass: 0, flowers: 0, mist: 0 };
     for (const id of Object.keys(this.tileInstanced)) counts[id] = 0;
 
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
         const tid = region.tiles[y][x];
+        this.tileCopy[y * MAP_W + x] = tid;
         const im = this.tileInstanced[tid] || this.tileInstanced.withered;
         const key = this.tileInstanced[tid] ? tid : 'withered';
         const idx = counts[key]++;
@@ -355,87 +409,36 @@ export class WorldRenderer3D {
         this._dummy.position.set(x + 0.5, ty, y + 0.5);
         this._dummy.updateMatrix();
         im.setMatrixAt(idx, this._dummy.matrix);
+        if (tid in deco) {
+          this._dummy.position.y = 0;
+          this._dummy.rotation.y = ((x * 7 + y * 13) % 8) * (Math.PI / 4);
+          this._dummy.updateMatrix();
+          this.deco[tid].setMatrixAt(deco[tid]++, this._dummy.matrix);
+          this._dummy.rotation.y = 0;
+        }
       }
     }
     for (const [id, im] of Object.entries(this.tileInstanced)) {
       im.count = counts[id];
       im.instanceMatrix.needsUpdate = true;
     }
-    this.tilesDirty = false;
-  }
-
-  applyTileVisual(x, y, tid) {
-    if (this.tileStateGrid[y][x] === tid) return;
-    this.tileStateGrid[y][x] = tid;
-    this.tilesDirty = true;
-
-    // Remove old tile deco if any
-    const dk = `${x},${y}`;
-    if (this.tileDecoMap.has(dk)) {
-      disposeTree(this.tileDecoMap.get(dk));
-      this.decoGroup.remove(this.tileDecoMap.get(dk));
-      this.tileDecoMap.delete(dk);
-    }
-
-    // Add 3D swaying grass tufts, wildflowers, or spore mist puffs
-    if (tid === 'tall_grass') {
-      const g = new THREE.Group();
-      const bm = getMat(0x3b8c47, { roughness: 0.7 });
-      const bladeGeo = new THREE.ConeGeometry(0.06, 0.34, 4);
-      for (let i = 0; i < 4; i++) {
-        const b = new THREE.Mesh(bladeGeo, bm);
-        b.position.set(x + 0.22 + (i % 2) * 0.52, 0.16, y + 0.22 + Math.floor(i / 2) * 0.52);
-        g.add(b);
-      }
-      this.decoGroup.add(g);
-      this.tileDecoMap.set(dk, g);
-    } else if (tid === 'flowers') {
-      const g = new THREE.Group();
-      const cols = [0xffe46b, 0xff9ec4, 0x8ce8ff, 0xfff6e0];
-      const fGeo = new THREE.SphereGeometry(0.075, 6, 6);
-      for (let i = 0; i < 4; i++) {
-        const f = new THREE.Mesh(fGeo, getMat(cols[(x + y + i) % cols.length]));
-        f.position.set(x + 0.24 + (i % 2) * 0.48, 0.08, y + 0.24 + Math.floor(i / 2) * 0.48);
-        g.add(f);
-      }
-      this.decoGroup.add(g);
-      this.tileDecoMap.set(dk, g);
-    } else if (tid === 'mist') {
-      const g = new THREE.Group();
-      const mm = getMat(0x9a70c9, { opacity: 0.55, roughness: 0.8 });
-      const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mm);
-      s1.position.set(x + 0.38, 0.28, y + 0.42);
-      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mm);
-      s2.position.set(x + 0.68, 0.34, y + 0.62);
-      g.add(s1, s2);
-      this.decoGroup.add(g);
-      this.tileDecoMap.set(dk, g);
+    for (const [id, n] of Object.entries(deco)) {
+      this.deco[id].count = n;
+      this.deco[id].instanceMatrix.needsUpdate = true;
     }
   }
 
-  syncObjects(region) {
-    const activeKeys = new Set();
-    for (const [k, obj] of Object.entries(region.objects)) {
-      activeKeys.add(k);
-      const sig = `${obj.type}|${!!obj.repaired}|${!!obj.read}|${!!obj.lit}|${!!obj.powered}|${obj.stage ?? ''}|${obj.cropId ?? ''}`;
-      const existing = this.objMeshes.get(k);
-      if (!existing || existing.sig !== sig) {
-        if (existing) { disposeTree(existing.mesh); this.objectGroup.remove(existing.mesh); }
-        const mesh = createObjectMesh(obj);
-        mesh.position.set(obj.x + 0.5, 0, obj.y + 0.5);
-        this.objectGroup.add(mesh);
-        this.objMeshes.set(k, { sig, mesh, obj });
-      } else {
-        existing.obj = obj;
-      }
+  /** A Biomino's figure, sculpted and baked once. */
+  biominoFigure(bio) {
+    if (!this.bioCache.has(bio.id)) {
+      const src = createBiominoMesh(bio);
+      const { body, giftBox } = src.userData;
+      const wings = body.userData.wings || [];
+      const { root, parts } = flatten(src, [...wings, giftBox]);
+      root.userData = { giftBox: parts[parts.length - 1], wings: wings.length ? parts.slice(0, 2) : null, wingAxis: body.userData.wingAxis };
+      this.bioCache.set(bio.id, root);
     }
-    for (const [k, entry] of this.objMeshes.entries()) {
-      if (!activeKeys.has(k)) {
-        disposeTree(entry.mesh);
-        this.objectGroup.remove(entry.mesh);
-        this.objMeshes.delete(k);
-      }
-    }
+    return this.bioCache.get(bio.id);
   }
 
   syncResidents(region) {
@@ -445,7 +448,7 @@ export class WorldRenderer3D {
       if (!this.resMeshes.has(res.id)) {
         const bio = BIOMINI_BY_ID[res.id];
         if (!bio) continue;
-        const mesh = createBiominoMesh(bio);
+        const mesh = this.biominoFigure(bio);
         this.residentGroup.add(mesh);
         this.resMeshes.set(res.id, mesh);
       }
@@ -461,10 +464,10 @@ export class WorldRenderer3D {
         mesh.userData.giftBox.visible = !!res.hasGift;
         mesh.userData.giftBox.rotation.y = this.time * 2.2;
       }
-      if (mesh.userData.body?.userData?.wings) {
+      if (mesh.userData.wings) {
         const flap = Math.sin(this.time * 12) * 0.35;
-        const [lw, rw] = mesh.userData.body.userData.wings;
-        if (mesh.userData.body.userData.wingAxis === 'y') {
+        const [lw, rw] = mesh.userData.wings;
+        if (mesh.userData.wingAxis === 'y') {
           const slow = Math.sin(this.time * 3) * 0.5;      // big glass wings fold like doors
           lw.rotation.y = -0.35 - slow * 0.6;
           rw.rotation.y = 0.35 + slow * 0.6;
@@ -476,7 +479,6 @@ export class WorldRenderer3D {
     }
     for (const [id, mesh] of this.resMeshes.entries()) {
       if (!activeIds.has(id)) {
-        disposeTree(mesh);
         this.residentGroup.remove(mesh);
         this.resMeshes.delete(id);
       }
@@ -521,8 +523,7 @@ export class WorldRenderer3D {
     if (showLights) {
       const p = state.player;
       const emitters = [];
-      for (const entry of this.objMeshes.values()) {
-        const o = entry.obj;
+      for (const o of this.batches.objs) {
         if (o.lit || o.powered || o.type === 'mushroom_lamp' || o.type === 'crystal_pillar' || (o.type === 'sanctuary' && o.repaired) || o.type === 'prof_greenhouse') {
           emitters.push({ o, dist: Math.hypot(o.x - p.x, o.y - p.y) });
         }
@@ -546,59 +547,59 @@ export class WorldRenderer3D {
     this.weatherGroup.visible = active;
     if (!active) return;
 
-    for (const d of this.weatherDrops) {
-      const m = d.mesh;
+    const q = this._dummy;
+    this.weatherMat.color.setHex(weather === 'rain' ? 0xa8dbff : weather === 'breeze' ? 0xffeeb5 : 0xa8ffbe);
+    this.weatherDrops.forEach((d, i) => {
       if (weather === 'rain') {
-        m.material.color.setHex(0xa8dbff);
-        m.scale.set(0.5, 3.2, 0.5);
-        m.position.y -= d.spd * dt * 4.5;
-        if (m.position.y < 0) m.position.y = 8;
+        q.scale.set(0.5, 3.2, 0.5);
+        d.y -= d.spd * dt * 4.5;
+        if (d.y < 0) d.y = 8;
       } else if (weather === 'breeze') {
-        m.material.color.setHex(0xffeeb5);
-        m.scale.set(1.2, 0.4, 0.9);
-        m.position.x += d.spd * dt * 0.9;
-        m.position.y = 1.6 + Math.sin(this.time * 2 + d.phase) * 0.6;
-        if (m.position.x > MAP_W) m.position.x = 0;
+        q.scale.set(1.2, 0.4, 0.9);
+        d.x += d.spd * dt * 0.9;
+        d.y = 1.6 + Math.sin(this.time * 2 + d.phase) * 0.6;
+        if (d.x > MAP_W) d.x = 0;
       } else {
         // Fireflies / Aurora
-        m.material.color.setHex(0xa8ffbe);
-        m.scale.set(0.85, 0.85, 0.85);
-        m.position.y += dt * 0.35;
-        m.position.x += Math.sin(this.time * 1.5 + d.phase) * dt * 0.3;
-        if (m.position.y > 5.5) m.position.y = 0.4;
+        q.scale.set(0.85, 0.85, 0.85);
+        d.y += dt * 0.35;
+        d.x += Math.sin(this.time * 1.5 + d.phase) * dt * 0.3;
+        if (d.y > 5.5) d.y = 0.4;
       }
-    }
+      q.position.set(d.x, d.y, d.z);
+      q.updateMatrix();
+      this.weatherMesh.setMatrixAt(i, q.matrix);
+    });
+    q.scale.set(1, 1, 1);
+    this.weatherMesh.instanceMatrix.needsUpdate = true;
   }
 
   syncFx3D(sim) {
-    // Sync 3D particle bursts from simulation
-    while (this.particlePool.length < sim.particles.length) {
-      const pm = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })
-      );
-      this.fxGroup.add(pm);
-      this.particlePool.push(pm);
+    // Particle bursts: they shrink as they fade
+    const n = Math.min(sim.particles.length, 256);
+    const q = this._dummy;
+    for (let i = 0; i < n; i++) {
+      const pt = sim.particles[i];
+      const left = Math.max(0, pt.life / pt.maxLife);
+      q.position.set(pt.x, Math.max(0.15, left * 1.15), pt.y);
+      q.scale.setScalar((0.5 + pt.size / 7) * Math.min(1, left * 1.6));
+      q.updateMatrix();
+      this.particleMesh.setMatrixAt(i, q.matrix);
+      this.particleMesh.setColorAt(i, this._color.set(pt.color));
     }
-    for (let i = 0; i < this.particlePool.length; i++) {
-      const pm = this.particlePool[i];
-      if (i < sim.particles.length) {
-        const pt = sim.particles[i];
-        pm.visible = true;
-        pm.position.set(pt.x, Math.max(0.15, (pt.life / pt.maxLife) * 1.15), pt.y);
-        pm.material.color.set(pt.color);
-        pm.material.opacity = Math.max(0, pt.life / pt.maxLife);
-        const sc = 0.5 + (pt.size / 7);
-        pm.scale.setScalar(sc);
-      } else {
-        pm.visible = false;
-      }
+    q.scale.set(1, 1, 1);
+    this.particleMesh.count = n;
+    if (n) {
+      this.particleMesh.instanceMatrix.needsUpdate = true;
+      this.particleMesh.instanceColor.needsUpdate = true;
     }
 
     // Sync expanding Habitat golden rings
     for (const [hr, mesh] of this.ringMeshes.entries()) {
       if (!sim.habitatRings.includes(hr)) {
         this.fxGroup.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.material.dispose();
         this.ringMeshes.delete(hr);
       }
     }
@@ -839,19 +840,18 @@ export class WorldRenderer3D {
     const player = state.player;
 
     // 1. Rebuild terrain on region change, otherwise incremental tile sync
+    windTime.value = this.time;
     if (this.currentRegionId !== region.id) {
       this.rebuildRegionScene(region);
-    } else {
-      for (let y = 0; y < MAP_H; y++) {
-        for (let x = 0; x < MAP_W; x++) {
-          this.applyTileVisual(x, y, region.tiles[y][x]);
-        }
-      }
-      if (this.tilesDirty) this.syncTerrainInstances(region);
+    } else if (sim.worldRev !== this.worldRev || this.time >= this.nextScan) {
+      // the simulation bumps worldRev on every change it makes; the slow scan catches the rest
+      this.nextScan = this.time + 0.4;
+      if (this.tilesChanged(region)) this.syncTerrainInstances(region);
+      this.batches.sync(region);
     }
+    this.worldRev = sim.worldRev;
 
-    // 2. Sync objects, residents & 3D FX
-    this.syncObjects(region);
+    // 2. Residents & 3D FX
     this.syncResidents(region);
     this.syncFx3D(sim);
 
@@ -889,20 +889,7 @@ export class WorldRenderer3D {
 
     // 5. Animate dynamic objects (windmills, campfires, floating crystals, water)
     this.waterPlane.position.y = -0.14 + Math.sin(this.time * 2.2) * 0.025;
-    for (const entry of this.objMeshes.values()) {
-      const m = entry.mesh;
-      if (m.userData.bell) m.userData.bell.rotation.z = Math.sin(this.time * 1.7) * 0.2;
-      if (m.userData.rotor) m.userData.rotor.rotation.z -= dt * 2.2;
-      if (m.userData.floatPart) {
-        m.userData.floatPart.rotation.y += dt * 1.5;
-        m.userData.floatPart.position.y += Math.sin(this.time * 3 + entry.obj.x) * 0.0018;
-      }
-      if (m.userData.flames) {
-        const s = 0.88 + Math.sin(this.time * 14 + entry.obj.x) * 0.16;
-        m.userData.flames[0].scale.set(1, s, 1);
-        m.userData.flames[1].scale.set(1, 1.85 - s, 1);
-      }
-    }
+    this.batches.animate(this.time);
 
     // 6. Reticle & Walk Ring
     const len = Math.hypot(player.facingX, player.facingY) || 1;

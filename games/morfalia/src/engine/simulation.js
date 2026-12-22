@@ -85,6 +85,7 @@ export class GameSimulation {
     this.floatingTexts = [];
     this.habitatRings = [];
     this.walkTarget = null; // { x, y, onArrive }
+    this.worldRev = 0;      // bumped when tiles or objects change: the renderer redraws them
     this.saveCooldown = 8;
     this.stepSoundTimer = 0;
     this.energyRegenTimer = 0;
@@ -118,6 +119,7 @@ export class GameSimulation {
   }
 
   notifyDirty() {
+    this.worldRev++;
     this.cb.onHudDirty && this.cb.onHudDirty();
   }
 

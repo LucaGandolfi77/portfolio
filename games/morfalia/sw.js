@@ -34,6 +34,8 @@ const ASSETS = [
   './src/engine/worldgen.js',
   './src/engine/simulation.js',
   './src/engine/models3d.js',
+  './src/engine/bake.js',
+  './src/engine/objectbatches.js',
   './src/engine/characters.js',
   './src/engine/renderer3d.js',
   './src/ui/input.js',
