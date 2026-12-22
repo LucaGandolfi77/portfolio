@@ -6,10 +6,10 @@ Ogni giocatore simulato fa sempre il potenziamento più economico disponibile pe
 
 | Profilo | Monete a 50 | a 100 | a 200 | a 400 | 10°–90° perc. a 400 | Minimo visto | Partite sotto 50 (mediana) | Coppe a 400 | Livello mazzo a 100 / 400 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Pronostici spenti | 171 | 273 | 324 | 630 | 164–1168 | 0 | 25 | 2624 | 4.4 / 7.0 |
-| Prudente (10% del tetto, solo favoriti) | 170 | 272 | 388 | 585 | 186–1042 | 0 | 24 | 2672 | 4.4 / 7.0 |
-| Sempre al tetto | 173 | 250 | 295 | 467 | 171–999 | 0 | 13 | 2600 | 4.4 / 7.0 |
-| Sempre al tetto sugli sfavoriti | 148 | 230 | 286 | 444 | 172–826 | 0 | 13 | 2604 | 4.3 / 7.0 |
+| Pronostici spenti | 171 | 273 | 324 | 598 | 231–987 | 0 | 26 | 2738 | 4.4 / 7.1 |
+| Prudente (10% del tetto, solo favoriti) | 171 | 294 | 341 | 612 | 155–1039 | 0 | 24 | 2810 | 4.4 / 7.1 |
+| Sempre al tetto | 167 | 256 | 345 | 382 | 167–800 | 0 | 13 | 2766 | 4.4 / 7.0 |
+| Sempre al tetto sugli sfavoriti | 181 | 229 | 279 | 419 | 186–792 | 0 | 13 | 2702 | 4.3 / 7.0 |
 
 ## Come leggerla
 

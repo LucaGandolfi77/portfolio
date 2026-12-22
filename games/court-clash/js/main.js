@@ -5,7 +5,7 @@ import { load, save, wipe } from './meta/save.js';
 import { CARDS, CARD_BY_ID, ROLES, MAX_LEVEL } from './data/cards.js';
 import { ARENAS, ROAD } from './data/arenas.js';
 import { COACH_BY_ID, LEAGUE_TEAMS } from './data/bots.js';
-import { arenaIndex, applyMatch, ensureSeason, nextOpponent, draftOffer, chooseDraft, seasonGoalsStatus, claimSeasonGoals, grant } from './meta/progression.js';
+import { resolvePending, arenaIndex, applyMatch, ensureSeason, nextOpponent, draftOffer, chooseDraft, seasonGoalsStatus, claimSeasonGoals, grant } from './meta/progression.js';
 import { maxStake, clampStake, oddsFor, ownMatchProbability, canUpgrade, doUpgrade, upgradeCost, xpNeeded, levelCap, deckLevel, STAKE_MIN } from './meta/economy.js';
 import { ensureLeague, pick, unpick, advance, standings, roundStakeTotal, teamSide, ROUND_EVERY } from './meta/league.js';
 import { startMatch } from './ui/match-view.js';
@@ -31,7 +31,8 @@ let stake = 0;
 const persist = () => save(S, localStorage);
 
 if (!FEATURES.STAKING) S.settings.staking = false;
-const seasonReport = ensureSeason(S); ensureLeague(S); persist();
+const seasonReport = ensureSeason(S); ensureLeague(S);
+const pendingReport = resolvePending(S); persist();
 
 document.addEventListener('pointerdown', () => audio.init(), { once: false, passive: true });
 
@@ -243,6 +244,8 @@ function launch(training, tutorial = false) {
   const usedStake = !training && !tutorial && S.settings.staking ? clampStake(stake, S.coins) : 0;
   const odds = usedStake ? oddsFor(ownMatchProbability(S, opp.level, opp.difficulty)) : 0;
   if (usedStake) S.coins -= usedStake; // reserved during the match
+  // Record the match before it starts: if the app is closed mid-match it is resolved as a forfeit on next launch.
+  if (!training && !tutorial) S.pendingMatch = { coachId: opp.coach.id, difficulty: opp.difficulty, stake: usedStake, odds, at: Date.now() };
   persist();
   const layer = $('#matchLayer'); layer.classList.remove('hidden'); document.body.classList.add('in-match');
   const levels = Object.fromEntries(S.deck.map(id => [id, S.owned[id]?.level || 1]));
@@ -253,6 +256,7 @@ function launch(training, tutorial = false) {
     onEnd: res => {
       layer.classList.add('hidden'); layer.innerHTML = ''; document.body.classList.remove('in-match'); window.__match = null;
       if (usedStake) S.coins += usedStake;
+      S.pendingMatch = null;
       const out = applyMatch(S, { ...res, difficulty: opp.difficulty, coachId: opp.coach.id, training: training || tutorial, stake: usedStake, odds });
       let league = null; if (!training && !tutorial) league = advance(S);
       let tut = false;
@@ -355,7 +359,8 @@ if (S.migratedFrom && !S.migratedNoticeSeen) {
   modal(`<h2>${TITLE}</h2><p>${esc(t('migrated', { d: S.drafts }))}</p><button class="btn primary" data-ok>${t('tut.ok')}</button>`);
   $('#modalPanel [data-ok]').addEventListener('click', () => { closeModal(); if (!S.tutorial.done) launch(true, true); });
 }
-else if (seasonReport) toastMsg(t('seasonEnd', { s: seasonReport.season, n: seasonReport.reward, a: seasonReport.trophiesBefore, b: seasonReport.trophiesAfter }));
+else if (pendingReport) toastMsg(t('pending'));
+else if (seasonReport && seasonReport.plays) toastMsg(t('seasonEnd', { s: seasonReport.season, n: seasonReport.reward, p: seasonReport.plays }));
 if (!S.tutorial.done && !S.migratedFrom) setTimeout(() => launch(true, true), 200);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});

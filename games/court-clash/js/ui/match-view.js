@@ -58,6 +58,8 @@ export function startMatch(root, opts) {
 
   const onResize = () => r.resize();
   window.addEventListener('resize', onResize);
+  const onVis = () => { if (document.hidden && !ended && !spectate && !paused && !(tut && tut.wait)) togglePause(); if (document.hidden) audio?.stopMusic(); else if (!ended) audio?.startMusic(m.ot || m.t > m.duration - 30); };
+  document.addEventListener('visibilitychange', onVis);
 
   /* ---- input ---- */
   function select(i) {
@@ -198,7 +200,7 @@ export function startMatch(root, opts) {
         case 'violation': toast(t('hud.violation'), e.team === 1 ? 'good' : 'bad'); audio?.buzzer(); break;
         case 'deploy': audio?.deploy(); break;
         case 'tactic': audio?.tactic(); r.addFx('text', e.x ?? 7.5, e.y ?? COURT.h / 2, CARD_BY_ID[e.card]?.name || '', e.team === 0 ? '#21d4c2' : '#ff7a3d'); break;
-        case 'overtime': toast(t('hud.ot'), 'fire'); audio?.buzzer(); break;
+        case 'overtime': toast(t('hud.otToast'), 'fire'); audio?.buzzer(); break;
         case 'end': audio?.buzzer(); break;
       }
     }
@@ -237,7 +239,7 @@ export function startMatch(root, opts) {
   }
   function cleanup() {
     cancelAnimationFrame(raf); audio?.stopMusic();
-    window.removeEventListener('resize', onResize); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', onResize); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis);
   }
   return { match: m, stop: () => { ended = true; cleanup(); } , _debug: { ui, select, tryPlayAt, renderer: r, setPaused: v => { paused = v; } } };
 }

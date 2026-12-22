@@ -28,12 +28,12 @@ Basket tattico a carte, **originale**, giocabile su telefono in verticale con un
 | | |
 |---|---|
 | Campo | Verticale: difendi il canestro in basso e attacchi quello in alto. |
-| Carica | Va da 0 a 10 e sale di +1 ogni 2,6 s. Negli ultimi 30 s ("Finale caldo") sale al doppio della velocità. |
+| Carica | Parte da 4, va da 0 a 10 e sale di +1 ogni 2,6 s. Negli ultimi 30 s ("Finale caldo") sale 1,5 volte più veloce. Ogni stop in difesa (rubata, stoppata, rimbalzo difensivo) dà **+1 Carica**. |
 | Mazzo | 8 carte, 4 in mano, con l'anteprima della prossima. La carta giocata torna in fondo al mazzo. |
-| Giocatori | Entrano nella tua metà campo e restano per un turno (12-20 s, anello bianco). Al massimo 3 per squadra più il capitano ★. |
+| Giocatori | Entrano nella tua metà campo e restano per un turno (10-20 s, anello bianco). Al massimo 3 per squadra più il capitano ★. **Gambe fresche**: per 2,6 s chi entra ruba palla 4 volte più facilmente, quindi conta dove e quando lo fai entrare. |
 | Giocate | Contropiede, Blocco, Pressing (ad area), Time-out, Alzata (solo con la palla). |
 | Punti | 2, oppure 3 da lontano. Con 3 canestri di fila si accende la **Fiamma**: il canestro successivo vale +1. |
-| Pareggio | Supplementare: vince il primo canestro (al massimo 60 s). |
+| Pareggio | Supplementare: vince chi segna per primo 2 punti (al massimo 60 s, poi pareggio). |
 | Controlli | Tocca la carta e poi il campo, oppure trascina la carta sul campo. Da tastiera: 1-4 per scegliere, clic per giocare, Esc per annullare o mettere in pausa. |
 
 **Ruoli:**
@@ -62,29 +62,43 @@ Basket tattico a carte, **originale**, giocabile su telefono in verticale con un
 
   Le coppe per partita dipendono dalla difficoltà:
 
-  | Difficoltà | Vittoria | Sconfitta |
-  |---|---:|---:|
-  | Facile | +20 | -12 |
-  | Normale | +30 | -18 |
-  | Difficile | +38 | -18 |
+  | Difficoltà | Vittoria | Sconfitta | Coppe attese per partita |
+  |---|---:|---:|---:|
+  | Facile | +14 | -14 | circa 5,6 |
+  | Normale | +30 | -18 | circa 8,4 |
+  | Difficile | +44 | -14 | circa 12 |
+
+  Una difficoltà più alta rende di più in coppe (verificato da un test).
 
   Non si scende mai sotto il campo già raggiunto.
-- **Percorso coppe**: premi fissi e visibili (monete, carte precise, scelte al draft).
+- **Sentiero delle coppe**: premi fissi e visibili (monete, carte precise, scelte al draft).
 - **Draft**: scegli 1 tra 3 giocatori mostrati. Non ci sono scatole casuali.
 - **Potenziamenti**:
   - servono esperienza della carta (si ottiene schierandola) e monete (`40 × livello^1,7`);
   - ogni livello dà +6% alle abilità.
 - **Stagioni** (mese di calendario):
   - 4 obiettivi visibili;
-  - a fine stagione le coppe oltre 1200 si dimezzano verso 1200 e ricevi un premio per il campo migliore.
+  - le coppe restano tue;
+  - a fine stagione ricevi un premio per il campo migliore, proporzionale alle partite giocate (pieno da 10 in su, zero se non hai giocato).
 - **Avversari**: 9 allenatori con stili diversi (muro, corsa, tiro da tre, pivot, gemelle veloci, equilibrato, pressing, tattiche, finale).
-- **Difficoltà** (misurata con 100 partite simulate, giocatore "sensato" contro bot):
+- **Difficoltà**: misurata con 100 partite simulate per riga; il "giocatore" è il bot equilibrato, con mazzo e livelli pari.
 
   | Difficoltà | Vittorie del giocatore |
   |---|---:|
-  | Facile | circa 70% |
-  | Normale | circa 55% |
-  | Difficile | circa 40% |
+  | Facile | circa 78% |
+  | Normale | circa 50% |
+  | Difficile | circa 42% |
+
+  Sul Difficile l'avversario ha anche un livello in più, quindi la quota reale è più bassa.
+- **Quanto contano le scelte** (200 partite simulate a Normale contro Nonna Ines):
+
+  | Strategia | Vittorie |
+  |---|---:|
+  | Non schierare nessuno | 5,5% |
+  | Carte e posizioni casuali | 48,5% |
+  | Strategia mirata | 58% |
+
+  La strategia mirata mette i difensori davanti a chi porta palla, il Pressing sul portatore e i tiratori negli angoli. Il margine tra caso e strategia è di circa 10 punti: le scelte contano, ma la partita resta veloce e con una buona dose di imprevisto.
 
 ## Pronostici (monete di gioco)
 

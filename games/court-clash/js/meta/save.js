@@ -22,7 +22,8 @@ export function defaults(lang = 'it') {
     opponentIndex: 0,
     settings: { lang, sfx: 0.8, music: 0.5, staking: true, difficulty: 'normale', reduceMotion: false, stakeIntroSeen: false },
     tutorial: { done: false },
-    migratedFrom: null
+    migratedFrom: null,
+    pendingMatch: null
   };
 }
 
@@ -40,7 +41,7 @@ export function migrateLegacy(old, lang) {
   const st = old.stats || {};
   s.stats.matches = Number(st.matches) || 0; s.stats.wins = Number(st.wins) || 0; s.stats.losses = Number(st.losses) || 0;
   s.stats.bestStreak = Number(st.bestStreak) || 0;
-  // road rewards below the carried trophies are considered claimed (no double-dipping), except drafts we already granted
+  // Road rewards below the carried trophies are NOT pre-claimed: they are granted on the first match, as compensation for the old cards.
   s.migratedFrom = { version: Number(old.version) || 1, coins: oldCoins, trophies: oldTrophies, cards };
   if (old.settings) { s.settings.sfx = old.settings.sound === false ? 0 : 0.8; }
   s.tutorial.done = false; // the game is new: show the tutorial once

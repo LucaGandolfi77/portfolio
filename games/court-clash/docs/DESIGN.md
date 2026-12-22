@@ -1,5 +1,7 @@
 # Design in una pagina — "Dunk Deck" (titolo provvisorio)
 
+> **Nota:** questo è il piano iniziale inviato prima dello sviluppo. Alcuni numeri sono cambiati con la taratura, ad esempio coppe, difficoltà, Carica nel finale e supplementare. I valori attuali sono nel [README](../README.md).
+
 > Cartella e URL restano `games/court-clash/` finché non scegli il titolo definitivo.
 
 ## Audit della versione 0.1.0 (prima)
@@ -64,7 +66,7 @@ Si possono **disattivare** dalle Impostazioni: con il pronostico spento la progr
   - non si comprano mai e non si convertono in nulla;
   - nessun premio reale, nessuna pubblicità.
 - **Sulla tua partita**: prima del fischio puoi puntare su te stesso.
-  - Le quote vengono da simulazioni reali del motore e si vedono come "probabilità 58% → quota 1,63".
+  - Le quote si vedono come "probabilità 58% → quota 1,63". Per la tua partita la probabilità è stimata da un modello di livello unito ai tuoi risultati recenti, non da simulazioni del motore. Per la Lega Ombra vengono invece da 60 simulazioni del motore per ogni coppia.
   - Il margine è dichiarato (5%).
 - **Lega Ombra**: 8 squadre inventate giocano partite simulate dallo stesso motore. Puoi pronosticare il risultato e rivedere la partita sul campo.
 - **Tetto alla puntata**: il 20% del saldo, al massimo 200.

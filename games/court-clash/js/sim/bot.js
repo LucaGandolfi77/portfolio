@@ -7,7 +7,7 @@ import { play, canPlay, unitById, ownHoop, MAX_ON_COURT, COURT } from './match.j
 export const DIFFICULTY = {
   facile: { think: 0.8, charge: 0.6, mistake: 0.3 },
   normale: { think: 0.45, charge: 1.0, mistake: 0.1 },
-  difficile: { think: 0.28, charge: 1.3, mistake: 0.03 }
+  difficile: { think: 0.28, charge: 1.45, mistake: 0.03 }
 };
 
 /** style: { save, roles:{role:weight}, tactics:0..1, deep:0..1 (0 = deploy near midline, 1 = near own hoop), lob:bool } */

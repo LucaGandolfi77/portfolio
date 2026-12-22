@@ -47,4 +47,3 @@ export const SEASON_GOALS = [
   { id: 'win20', stat: 'wins', target: 20, reward: { type: 'draft' } }
 ];
 
-export const SEASON_SOFT_RESET = 1200;

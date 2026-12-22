@@ -1,6 +1,6 @@
 /* Trophies, road, seasons, drafts, opponents, and applying a match result to the save. */
 
-import { ARENAS, ROAD, SEASON_GOALS, SEASON_SOFT_RESET, arenaIndex } from '../data/arenas.js';
+import { ARENAS, ROAD, SEASON_GOALS, arenaIndex } from '../data/arenas.js';
 import { CARDS, CARD_BY_ID, MAX_LEVEL } from '../data/cards.js';
 import { COACHES } from '../data/bots.js';
 import { makeRng, monthKey } from '../core/rng.js';
@@ -33,12 +33,12 @@ export function ensureSeason(state, now = new Date()) {
   if (state.seasonKey === key) return null;
   let report = null;
   if (state.seasonKey) {
+    // Season reward is earned by playing: it scales with matches played that season (full at 10), zero if none.
     const best = arenaIndex(state.bestSeasonTrophies ?? state.trophies);
-    const reward = 100 + 120 * best;
-    const before = state.trophies;
-    if (state.trophies > SEASON_SOFT_RESET) state.trophies = SEASON_SOFT_RESET + Math.floor((state.trophies - SEASON_SOFT_RESET) / 2);
+    const plays = state.season?.plays || 0;
+    const reward = Math.round((100 + 120 * best) * Math.min(1, plays / 10));
     state.coins += reward; state.stats.coinsEarned += reward;
-    report = { season: state.seasonKey, arena: best, reward, trophiesBefore: before, trophiesAfter: state.trophies };
+    report = { season: state.seasonKey, arena: best, reward, plays };
     state.seasonHistory.unshift(report); state.seasonHistory = state.seasonHistory.slice(0, 12);
   }
   state.seasonKey = key; state.season = { plays: 0, wins: 0, fires: 0, claimed: [] }; state.bestSeasonTrophies = state.trophies;
@@ -128,5 +128,15 @@ export function applyMatch(state, r, now = new Date()) {
   }
   state.history.unshift({ result: r.result, score: r.score, coach: r.coachId, difficulty: r.difficulty, training: !!r.training, stake: r.stake || 0, net: out.stake, at: now.toISOString().slice(0, 10) });
   state.history = state.history.slice(0, 30);
+  return out;
+}
+
+/** A match left unfinished (app closed, crash, tab evicted) counts as a forfeit loss. The reserved stake is not refunded,
+ * otherwise closing the app would be a free way to cancel a losing prediction. */
+export function resolvePending(state, now = new Date()) {
+  const p = state.pendingMatch; if (!p) return null;
+  state.pendingMatch = null;
+  const out = applyMatch(state, { result: 'loss', score: [0, 0], stats: { cardUse: {} }, difficulty: p.difficulty, coachId: p.coachId, stake: 0, forfeit: true }, now);
+  if (p.stake) { state.stats.stakeNet -= p.stake; state.stats.staked += p.stake; state.stats.stakeCount++; }
   return out;
 }

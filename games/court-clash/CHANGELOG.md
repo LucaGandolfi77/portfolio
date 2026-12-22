@@ -16,19 +16,26 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - **Gioco completamente nuovo e originale** ("Dunk Deck", titolo provvisorio): basket a carte in tempo reale, partite da 2 minuti in verticale, mazzo da 8 carte con 4 in mano, Carica che si riempie da sola e capitano sempre in campo.
 - **Carte**: 18 giocatori inventati divisi in 6 ruoli, più 5 carte Giocata (Contropiede, Blocco, Pressing, Time-out, Alzata).
-- **Regole originali**: Fiamma (3 canestri di fila fanno valere il successivo +1), Finale caldo (Carica doppia negli ultimi 30 s), supplementare a canestro d'oro, turni in campo a tempo.
+- **Regole originali**:
+  - Fiamma: 3 canestri di fila fanno valere il successivo +1;
+  - +1 Carica per ogni stop difensivo;
+  - "Gambe fresche": chi entra ruba meglio per 2,6 s;
+  - Finale caldo: Carica ×1,5 negli ultimi 30 s;
+  - supplementare "primo a 2 punti";
+  - turni in campo a tempo.
 - **Avversari**: 9 allenatori bot con stili diversi, tre difficoltà tarate su 100 partite simulate ciascuna, più un manichino per il tutorial.
 - **Progressione**:
   - 6 campi (Cortile → Arena Aurora) e un percorso coppe con premi visibili;
   - draft "scegli 1 su 3" con i giocatori mostrati;
   - potenziamenti con monete ed esperienza della carta, con tetto di livello per campo;
-  - stagioni mensili con obiettivi e reset morbido.
+  - stagioni mensili con obiettivi e premio legato alle partite giocate; le coppe non vengono azzerate.
 - **Pronostici con monete di gioco**:
   - sulla propria partita e sulla Lega Ombra (8 squadre inventate simulate dal motore);
   - probabilità e quote sempre visibili, margine dichiarato del 5% e tetto alla puntata;
   - "Rimbalzo" gratuito quando il saldo è basso;
   - interruttore per spegnere i pronostici;
   - replay delle partite della Lega.
+- Una partita interrotta (app chiusa) conta come sconfitta per abbandono e la puntata non viene restituita. Il gioco va in pausa quando l'app passa in background.
 - **Tutorial guidato**, aiuto in gioco, interfaccia in italiano e inglese, controlli touch, trascinamento e tastiera (1-4, Esc).
 - **Audio originale** sintetizzato in WebAudio: effetti, pubblico e un groove che accelera nel finale.
 - **Effetti di gioco**: scossa dello schermo, coriandoli, numeri sui canestri, scritte per rubate e stoppate. Possono essere ridotti dalle impostazioni.

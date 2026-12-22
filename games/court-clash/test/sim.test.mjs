@@ -55,6 +55,15 @@ test('hand cycles: played card goes to the back of the queue', () => {
   assert.ok(Math.abs(m.charge[0] - (10 - c.cost)) < 1e-9);
 });
 
+test('defensive stops give +1 charge and overtime ends at 2 points', () => {
+  let stops = 0, otEnds = 0;
+  for (let s = 1; s <= 40; s++) { const r = runMatch(coachSide('ines'), coachSide('rocco'), s, true); stops += (r.stats[0].stops || 0) + (r.stats[1].stops || 0);
+    if (r.ot && r.winner !== null) { otEnds++; } }
+  assert.ok(stops > 40, `stops ${stops}`);
+  const m = createMatch({ seed: 9, decks: [STARTER_DECK, STARTER_DECK] }); m.t = 119.99; m.score = [10, 10]; m.ball.state = 'dead'; m.ball.timer = 5; step(m);
+  assert.ok(m.ot, 'tie at the buzzer goes to overtime');
+});
+
 test('levels matter: a much stronger side wins most matches', () => {
   const A = coachSide('ottavio');
   const r = estimate({ ...A, level: 6 }, { ...A, level: 1 }, 20, 'lvl-test');

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults, migrateLegacy, load, save, sanitize, KEY } from '../js/meta/save.js';
-import { maxStake, clampStake, oddsFor, settleStake, MARGIN, doUpgrade, canUpgrade, xpNeeded } from '../js/meta/economy.js';
-import { applyMatch, ensureSeason, draftOffer, chooseDraft, claimRoad, nextOpponent } from '../js/meta/progression.js';
+import { maxStake, clampStake, oddsFor, settleStake, MARGIN, doUpgrade, canUpgrade, xpNeeded, DIFF_TROPHIES } from '../js/meta/economy.js';
+import { applyMatch, ensureSeason, draftOffer, chooseDraft, claimRoad, nextOpponent, resolvePending } from '../js/meta/progression.js';
 import { ensureLeague, pick, advance, fixturesFor, probability, ROUND_EVERY, unpick } from '../js/meta/league.js';
 import { LEAGUE_TEAMS } from '../js/data/bots.js';
 import { LEAGUE_P, LEAGUE_N } from '../js/data/league-odds.js';
@@ -77,10 +77,26 @@ test('upgrades need card xp + coins and respect the court cap', () => {
   assert.equal(canUpgrade(s, 'zeno', 0).why, 'cap');
 });
 
-test('season change soft-resets high trophies and pays a court reward', () => {
+test('season reward is earned by playing only; trophies are kept', () => {
   const s = defaults('it'); ensureSeason(s, new Date('2026-11-05')); s.trophies = 2000; s.bestSeasonTrophies = 2000;
-  const r = ensureSeason(s, new Date('2026-12-01'));
-  assert.equal(s.trophies, 1600); assert.ok(r.reward > 0);
+  const coins = s.coins; const r = ensureSeason(s, new Date('2026-12-01'));
+  assert.equal(r.reward, 0, 'no matches played → no coins'); assert.equal(s.coins, coins); assert.equal(s.trophies, 2000);
+  s.season.plays = 10; const r2 = ensureSeason(s, new Date('2027-01-02'));
+  assert.ok(r2.reward > 0);
+});
+
+test('an interrupted match resolves as a forfeit loss and keeps the stake', () => {
+  const s = defaults('it'); ensureSeason(s, new Date('2026-12-10')); s.trophies = 100; s.bestTrophies = 100; s.roadClaimed = [50];
+  s.coins -= 50; s.pendingMatch = { coachId: 'ines', difficulty: 'normale', stake: 50, odds: 2 };
+  const before = s.coins; const out = resolvePending(s, new Date('2026-12-10'));
+  assert.ok(out); assert.equal(s.pendingMatch, null); assert.equal(s.trophies, 82); assert.equal(s.stats.losses, 1);
+  assert.ok(s.coins < before + 50, 'stake not refunded'); assert.equal(resolvePending(s), null);
+});
+
+test('expected trophies per match rise with difficulty', () => {
+  const ev = (d, p) => p * DIFF_TROPHIES[d].win - (1 - p) * DIFF_TROPHIES[d].loss;
+  const e = [ev('facile', 0.72), ev('normale', 0.55), ev('difficile', 0.45)];
+  assert.ok(e[0] < e[1] && e[1] < e[2], e.join(' '));
 });
 
 test('league: round robin covers every pair once per season', () => {

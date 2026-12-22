@@ -12,6 +12,9 @@ export const HOOPS = [{ x: 7.5, y: 1.6 }, { x: 7.5, y: COURT.h - 1.6 }]; // inde
 export const THREE_R = 6.6;
 export const MAX_CHARGE = 10;
 export const CHARGE_TIME = 2.6;      // seconds per charge point
+export const STOP_BONUS = 1;         // +charge for a defensive stop (steal, block, defensive rebound)
+export const HOT_MULT = 1.5;         // refill speed in the hot finish
+export const OT_TARGET = 2;          // overtime: first to 2 points
 export const SHOT_CLOCK = 10;
 export const MAX_ON_COURT = 3;       // plus the captain
 export const REG_TIME = 120;
@@ -32,7 +35,7 @@ export function createMatch(opts = {}) {
   const rng = makeRng(opts.seed ?? 1);
   const m = {
     t: 0, tick: 0, duration: opts.duration ?? REG_TIME, ot: false, over: false, winner: null,
-    score: [0, 0], charge: [5, 5], chargeMult: opts.chargeMult ?? [1, 1],
+    score: [0, 0], charge: [4, 4], otBase: null, lastShotTeam: null, chargeMult: opts.chargeMult ?? [1, 1],
     units: [], nextId: 1,
     ball: { x: 7.5, y: MID, z: 0, holder: null, state: 'dead', timer: 1.0, flight: null, lastTeam: null },
     poss: null, shotClock: SHOT_CLOCK, streak: { team: null, n: 0 }, fire: [false, false],
@@ -62,7 +65,7 @@ function spawn(m, team, card, level, x, y) {
     spd: card.spd * 1.15 * (1 + (k - 1) * 0.27),
     sho: clamp(card.sho * k, 0, .95), thr: clamp(card.thr * k, 0, .9), ins: clamp(card.ins * k, 0, .98),
     pas: clamp(card.pas * k, 0, 1), def: clamp(card.def * k, 0, 1), stl: clamp(card.stl * k, 0, 1), reb: clamp(card.reb * k, 0, 1),
-    shift: card.shift, shiftMax: card.shift, enter: 0.6, decide: 0, captain: false, tall: !!card.look?.tall,
+    shift: card.shift, shiftMax: card.shift, enter: 0.6, fresh: 2.6, decide: 0, captain: false, tall: !!card.look?.tall,
     level, anim: 0, pts: 0
   };
   m.units.push(u);
@@ -70,6 +73,7 @@ function spawn(m, team, card, level, x, y) {
 }
 
 function emit(m, type, data = {}) { m.events.push({ type, t: m.t, ...data }); }
+function stopBonus(m, team) { m.charge[team] = Math.min(MAX_CHARGE, m.charge[team] + STOP_BONUS); m.stats[team].stops = (m.stats[team].stops || 0) + 1; }
 
 /* ---------- commands ---------- */
 
@@ -245,6 +249,7 @@ function shoot(m, u, forced = null) {
   m.ball.holder = null; m.ball.state = 'air';
   m.ball.flight = { kind: 'shot', from: { x: u.x, y: u.y }, tx: hoop.x, ty: hoop.y, t: 0, dur: blocked ? 0.25 : clamp(0.45 + sc.d * 0.04, 0.45, 0.9), team: u.team, make, pts: sc.pts, shooter: u.id, blocked: blocked ? blocked.id : null, dunk: sc.d < 1.4 };
   if (m.effects.some(e => e.kind === 'screen' && e.team === u.team)) m.effects = m.effects.filter(e => !(e.kind === 'screen' && e.team === u.team));
+  m.lastShotTeam = u.team;
   emit(m, 'shot', { team: u.team, pts: sc.pts, p: +p.toFixed(2), dunk: sc.d < 1.4 });
 }
 
@@ -264,7 +269,7 @@ function scoreBasket(m, f) {
   m.ball.state = 'dead'; m.ball.timer = 0.5; m.ball.inbound = 1 - team; m.ball.holder = null;
   const h = ownHoop(1 - team); m.ball.x = h.x; m.ball.y = h.y;
   m.poss = null;
-  if (m.ot) endMatch(m);
+  if (m.ot && m.score[team] - m.otBase[team] >= OT_TARGET) endMatch(m);
 }
 
 function endMatch(m) {
@@ -362,9 +367,9 @@ function defense(m, team) {
     const gap = a === holder ? 0.85 : 1.4;
     moveToward(m, u, a.x + dx / dd * gap, a.y + dy / dd * gap, 1.02);
     if (a === holder && dist(u, a) < 1.15 && m.ball.state === 'held') {
-      let rate = 0.008 + 0.05 * u.stl;
+      let rate = (0.008 + 0.05 * u.stl) * (u.fresh > 0 && !u.captain ? 4 : 1); // fresh legs: a well-timed drop on the carrier
       for (const e of m.effects) if (e.kind === 'press' && e.team === team && Math.hypot(a.x - e.x, a.y - e.y) < e.r) rate += 0.12;
-      if (m.rng() < rate * DT) { m.stats[team].steals++; emit(m, 'steal', { team, unit: u.id }); giveBall(m, u); return; }
+      if (m.rng() < rate * DT) { m.stats[team].steals++; stopBonus(m, team); emit(m, 'steal', { team, unit: u.id }); giveBall(m, u); return; }
     }
   }
 }
@@ -379,7 +384,7 @@ function chaseLoose(m) {
     const r = 0.55 + 0.45 * u.reb + (u.tall ? 0.2 : 0);
     if (d < r) { const s = u.reb + m.rng() * 0.6; if (s > best) { best = s; grab = u; } }
   }
-  if (grab) { m.stats[grab.team].rebounds++; emit(m, 'rebound', { team: grab.team, unit: grab.id }); giveBall(m, grab); }
+  if (grab) { if (m.lastShotTeam != null && grab.team !== m.lastShotTeam) stopBonus(m, grab.team); m.lastShotTeam = null; m.stats[grab.team].rebounds++; emit(m, 'rebound', { team: grab.team, unit: grab.id }); giveBall(m, grab); }
 }
 
 /* ---------- step ---------- */
@@ -388,13 +393,14 @@ export function step(m) {
   if (m.over) return;
   m.tick++; m.t += DT;
   const hot = m.ot || m.t > m.duration - 30;
-  for (const team of [0, 1]) m.charge[team] = Math.min(MAX_CHARGE, m.charge[team] + DT / CHARGE_TIME * (hot ? 2 : 1) * (m.chargeMult[team] ?? 1));
+  for (const team of [0, 1]) m.charge[team] = Math.min(MAX_CHARGE, m.charge[team] + DT / CHARGE_TIME * (hot ? HOT_MULT : 1) * (m.chargeMult[team] ?? 1));
   for (const e of m.effects) e.t -= DT;
   m.effects = m.effects.filter(e => e.t > 0 || e.kind === 'screen' && e.t > 0);
   // shifts and entering
   for (const u of m.units) {
     u.anim += DT;
     if (u.enter > 0) { u.enter -= DT; continue; }
+    if (u.fresh > 0) u.fresh -= DT;
     if (!u.captain) u.shift -= DT;
   }
   m.units = m.units.filter(u => {
@@ -447,7 +453,7 @@ export function step(m) {
       offenseNoBall(m, team); defense(m, 1 - team);
       if (f.intercept && k >= 0.5) {
         const o = unitById(m, f.intercept);
-        if (o) { m.stats[o.team].steals++; emit(m, 'steal', { team: o.team, unit: o.id, intercept: true }); giveBall(m, o); return finish(m); }
+        if (o) { m.stats[o.team].steals++; stopBonus(m, o.team); emit(m, 'steal', { team: o.team, unit: o.id, intercept: true }); giveBall(m, o); return finish(m); }
         f.intercept = null;
       }
       if (k >= 1) {
@@ -460,7 +466,7 @@ export function step(m) {
       b.x = f.from.x + (f.tx - f.from.x) * k; b.y = f.from.y + (f.ty - f.from.y) * k; b.z = 1.2 + Math.sin(k * Math.PI) * (f.dunk ? 0.6 : 2.2 + k);
       offenseNoBall(m, f.team, true); defense(m, 1 - f.team);
       if (k >= 1) {
-        if (f.blocked) { b.state = 'loose'; b.x = clamp(f.from.x + (m.rng() - .5) * 3, 1, 14); b.y = f.from.y + (f.team === 0 ? -1.5 : 1.5); m.stats[1 - f.team].blocks++; emit(m, 'block', { team: 1 - f.team }); m.poss = null; }
+        if (f.blocked) { b.state = 'loose'; b.x = clamp(f.from.x + (m.rng() - .5) * 3, 1, 14); b.y = f.from.y + (f.team === 0 ? -1.5 : 1.5); m.stats[1 - f.team].blocks++; stopBonus(m, 1 - f.team); emit(m, 'block', { team: 1 - f.team }); m.poss = null; }
         else if (f.make) { scoreBasket(m, f); }
         else {
           const ang = m.rng() * Math.PI; const r = 1.2 + m.rng() * 2.2; const hoop = attackHoop(f.team);
@@ -489,7 +495,7 @@ function finish(m) {
   if (m.over) return;
   if (!m.ot && m.t >= m.duration && m.ball.state !== 'air') {
     if (m.score[0] !== m.score[1]) endMatch(m);
-    else { m.ot = true; m.otStart = m.t; emit(m, 'overtime'); }
+    else { m.ot = true; m.otStart = m.t; m.otBase = m.score.slice(); emit(m, 'overtime'); }
   } else if (m.ot && m.t >= m.otStart + OT_TIME && m.ball.state !== 'air') endMatch(m);
 }
 

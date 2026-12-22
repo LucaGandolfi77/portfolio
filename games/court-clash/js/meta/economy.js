@@ -12,7 +12,9 @@ export const STAKE_MIN = 10;
 export const FLOOR = 50;             // below this, matches pay a "rebound" top-up
 export const FLOOR_PAY = 60;
 
-export const DIFF_TROPHIES = { facile: { win: 20, loss: 12 }, normale: { win: 30, loss: 18 }, difficile: { win: 38, loss: 18 } };
+/* Expected trophies per match rise with difficulty (measured win rates ~70/55/45%):
+ * facile 0.7*14-0.3*14 = 5.6 · normale 0.55*30-0.45*18 = 8.4 · difficile 0.45*44-0.55*14 = 12.1 */
+export const DIFF_TROPHIES = { facile: { win: 14, loss: 14 }, normale: { win: 30, loss: 18 }, difficile: { win: 44, loss: 14 } };
 
 export function matchReward(result, arena, difficulty = 'normale') {
   const d = difficulty === 'difficile' ? 1.25 : difficulty === 'facile' ? 0.8 : 1;
