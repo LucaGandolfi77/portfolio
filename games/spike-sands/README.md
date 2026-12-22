@@ -1,7 +1,7 @@
 # Spike Sands
 
 <!-- versioning:start -->
-**Versione:** `1.0.1`<br>
+**Versione:** `1.1.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-22
 
@@ -11,7 +11,7 @@ Prima versione stabile: i salvataggi del browser (`spike-sands:v1`) restano comp
 
 ## Versione corrente
 
-`1.0.1`
+`1.1.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

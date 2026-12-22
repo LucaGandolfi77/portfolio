@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- Scelta del compagno: una riga «Compagno» nella schermata di scelta elenca gli atleti sbloccati diversi da te. Vale per partita rapida, Tour e allenamento; se il compagno salvato non è più valido, si usa il primo sbloccato, come prima.
+- Statistiche di fine partita: ace, muri, tocchi perfetti ed errori (rete, antenna, fuori) della partita appena giocata.
+
+### Changed
+- La statistica Salto ora conta: ogni punto di Salto sopra 3 allunga di 0,15 m la portata del muro (Salto 4 e 5). Salto 3 non cambia nulla.
+- Ombra a macchia sotto ogni atleta nelle qualità media e bassa; in alta resta l'ombra reale.
+- Qualità media a 1,5x invece di 1x. Non misurata su un telefono reale: il regolatore automatico continua a scendere se gli fps calano.
+
+### Fixed
+- Il giudizio del tocco restava sullo schermo con l'animazione disattivata (per «Riduci movimento» o per l'impostazione del sistema).
+
 ## [1.0.1] - 2026-12-22
 
 ### Added
