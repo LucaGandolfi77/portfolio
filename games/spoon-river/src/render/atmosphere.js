@@ -46,11 +46,26 @@ export const ATMOSPHERES = {
     lanternInt: 2.8, exposure: 1.0, mist: 0.4, envInt: 0.58, windows: 0.2,
     riverCol: 0x8b7f98, silhouette: 0x56485c, ground: 0x4a3f4c,
   },
+  // A hushed, overcast October day: only reached through the living hours
+  day: {
+    zenith: 0x5f7f9e, horizon: 0xc3c1b4, fog: 0xa9adaa, fogDensity: 0.0098,
+    glowCol: 0xffe6bc, glowStr: 0.3, glowDir: [0.2, 0.6, -0.7],
+    discCol: 0xfffaf0, discDir: [0.2, 0.75, -0.62], discSize: 1.3, discGlow: 0.8,
+    stars: 0,
+    hemiSky: 0xc9d6e2, hemiGround: 0x5a5244, hemiInt: 1.15,
+    keyCol: 0xfff0d6, keyInt: 1.7, keyPos: [26, 58, -34],
+    fillCol: 0xc6d2de, fillInt: 0.3,
+    lanternInt: 1.4, exposure: 0.98, mist: 0.06, envInt: 0.6, windows: 0,
+    riverCol: 0x7f929c, silhouette: 0x65716e, ground: 0x59594e,
+  },
 };
 
 const COLOR_KEYS = ['zenith', 'horizon', 'fog', 'glowCol', 'discCol', 'hemiSky', 'hemiGround', 'keyCol', 'fillCol', 'riverCol', 'silhouette', 'ground'];
 const SCALAR_KEYS = ['fogDensity', 'glowStr', 'discSize', 'discGlow', 'stars', 'hemiInt', 'keyInt', 'fillInt', 'lanternInt', 'exposure', 'mist', 'envInt', 'windows'];
 const VECTOR_KEYS = ['glowDir', 'discDir', 'keyPos'];
+
+const tmpColor = new T.Color();
+const tmpVector = new T.Vector3();
 
 /** A live, smoothly interpolated copy of one atmosphere. */
 export function createLiveAtmosphere(initialKey) {
@@ -70,6 +85,20 @@ export function createLiveAtmosphere(initialKey) {
       for (const k of SCALAR_KEYS) target[k] = a[k];
       for (const k of VECTOR_KEYS) target[k].set(...a[k]);
     },
+    /** Living hours: aim between two atmospheres, with the disc and the town windows set by the clock. */
+    setBlend({ from, to, t, key }, disc, windows) {
+      const a = ATMOSPHERES[from], b = ATMOSPHERES[to];
+      target.key = live.key = key;
+      for (const k of COLOR_KEYS) target[k].setHex(a[k]).lerp(tmpColor.setHex(b[k]), t);
+      for (const k of SCALAR_KEYS) target[k] = a[k] + (b[k] - a[k]) * t;
+      for (const k of VECTOR_KEYS) target[k].set(...a[k]).lerp(tmpVector.set(...b[k]), t);
+      target.discDir.set(...disc.dir);
+      target.discSize *= 0.35 + disc.fade * 0.65;
+      target.discGlow *= disc.fade;
+      target.windows = windows;
+      // While the disc is out of sight, move it at once instead of dragging it across the sky
+      if (disc.fade < 0.02) { live.discDir.copy(target.discDir); live.discGlow = 0; }
+    },
     step(alpha) {
       for (const k of COLOR_KEYS) live[k].lerp(target[k], alpha);
       for (const k of SCALAR_KEYS) live[k] += (target[k] - live[k]) * alpha;
@@ -82,9 +111,9 @@ export function createLiveAtmosphere(initialKey) {
  * Quality tiers & motion preferences
  * ------------------------------------------------------------------------------------------ */
 export const QUALITY_PRESETS = {
-  high: { pixelCap: 2, shadows: true, shadowSize: 2048, shadowBound: 30, grass: 2400, mist: 14, leaves: 110, motes: 120, lights: 6, env: true, sky: true },
-  medium: { pixelCap: 1.5, shadows: true, shadowSize: 1024, shadowBound: 26, grass: 1100, mist: 8, leaves: 70, motes: 80, lights: 4, env: true, sky: true },
-  low: { pixelCap: 1, shadows: false, shadowSize: 512, shadowBound: 24, grass: 0, mist: 4, leaves: 36, motes: 46, lights: 3, env: false, sky: false },
+  high: { pixelCap: 2, shadows: true, shadowSize: 2048, shadowBound: 30, grass: 2400, mist: 14, leaves: 110, motes: 120, lights: 6, env: true, sky: true, drops: 2600, puddles: 60, epitaphs: 12 },
+  medium: { pixelCap: 1.5, shadows: true, shadowSize: 1024, shadowBound: 26, grass: 1100, mist: 8, leaves: 70, motes: 80, lights: 4, env: true, sky: true, drops: 1400, puddles: 36, epitaphs: 8 },
+  low: { pixelCap: 1, shadows: false, shadowSize: 512, shadowBound: 24, grass: 0, mist: 4, leaves: 36, motes: 46, lights: 3, env: false, sky: false, drops: 600, puddles: 14, epitaphs: 5 },
 };
 
 export function detectQualityTier() {
@@ -155,7 +184,7 @@ export function makeGroundDetailTexture() {
   }, { repeat: true });
 }
 
-function makeMistTexture() {
+export function makeMistTexture() {
   return canvasTex(128, (ctx, n) => {
     const rnd = seeded(7);
     ctx.clearRect(0, 0, n, n);
@@ -301,13 +330,15 @@ export function createSky(scene, glowTex, live) {
 
   const tmp = new T.Vector3();
 
-  function update(camera, dt, { reducedMotion = false } = {}) {
+  function update(camera, dt, { reducedMotion = false, cloud = 0 } = {}) {
+    const veil = 1 - cloud * 0.9;
     group.position.copy(camera.position);
     uniforms.uZenith.value.copy(live.zenith);
     uniforms.uHorizon.value.copy(live.horizon);
     uniforms.uGlowCol.value.copy(live.glowCol);
     uniforms.uGlowDir.value.copy(live.glowDir);
-    uniforms.uGlowStr.value = live.glowStr;
+    uniforms.uGlowStr.value = live.glowStr * (1 - cloud * 0.55);
+    uniforms.uZenith.value.lerp(live.horizon, cloud * 0.55);
 
     tmp.copy(live.discDir).normalize();
     disc.position.copy(tmp).multiplyScalar(400);
@@ -316,14 +347,16 @@ export function createSky(scene, glowTex, live) {
     discMat.color.copy(live.discCol);
     discGlow.position.copy(tmp).multiplyScalar(395);
     discGlow.scale.setScalar(110 * live.discSize);
-    discGlowMat.opacity = live.discGlow;
+    discGlowMat.opacity = live.discGlow * (1 - cloud * 0.6);
+    disc.visible = live.discGlow > 0.03 && cloud < 0.8;
     discGlowMat.color.copy(live.discCol).lerp(live.glowCol, 0.35);
 
-    starMat.opacity = live.stars;
-    stars.visible = live.stars > 0.03;
+    const starlight = live.stars * veil;
+    starMat.opacity = starlight;
+    stars.visible = starlight > 0.03;
 
     // shooting star
-    if (reducedMotion || live.stars < 0.35) {
+    if (reducedMotion || starlight < 0.35) {
       meteorMat.opacity = 0;
       return;
     }
@@ -716,6 +749,8 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
         transformed.z += sway * 0.05 * uAmp * position.y * 2.4;`);
   };
   mat.customProgramCacheKey = () => 'spoon-grass-v1';
+  let windPhase = 0;
+  let lastElapsed = 0;
   const mesh = new T.InstancedMesh(geo, mat, max);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.frustumCulled = false;
@@ -766,9 +801,13 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
 
   return {
     mesh,
-    update(elapsed, px, pz, { reducedMotion = false } = {}) {
-      windUniform.value = elapsed;
-      ampUniform.value = reducedMotion ? 0.25 : 1;
+    update(elapsed, px, pz, { reducedMotion = false, wind = 1, cover = 0 } = {}) {
+      // integrate the phase, so a rising wind speeds the grass up without making it jump
+      windPhase += (elapsed - lastElapsed) * (0.6 + wind * 0.4);
+      lastElapsed = elapsed;
+      windUniform.value = windPhase;
+      ampUniform.value = reducedMotion ? 0.25 : Math.min(2.6, wind);
+      mat.color.setHex(0xffffff).multiplyScalar(1 + cover * 5);
       if (budget > 0) rebuild(px, pz);
     },
     setBudget(n) {
@@ -800,7 +839,7 @@ export function createFlock(scene, live, count = 14) {
   const dummy = new T.Object3D();
 
   function update(dt, elapsed, camPos, { reducedMotion = false } = {}) {
-    const wanted = live.windows > 0.15 && live.stars < 0.75 && !reducedMotion;
+    const wanted = live.stars < 0.75 && !reducedMotion;
     if (state.t < 0) {
       birds.visible = false;
       if (!wanted) return;

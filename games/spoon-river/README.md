@@ -1,7 +1,7 @@
 # Spoon River: Voices on the Hill
 
 <!-- versioning:start -->
-**Versione:** `1.2.0`<br>
+**Versione:** `1.3.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-22
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.2.0`
+`1.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -34,6 +34,7 @@ node games/spoon-river/scripts/build-models.mjs
 ```
 
 - `models/walker.glb` — 11-bone rigged 1915 lantern-bearer with `idle`, `walk`, `read`, and `bow` skeletal animations (with a dynamic Three.js point light tracked to the `lantern` bone).
+- `models/sexton.glb`, `models/widow.glb`, `models/boy.glb` — the three townspeople.
 - `models/spirit.glb` — 3-bone rigged spectral wisp with `hover` and `rise` animations.
 - `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw` animations.
 - `models/tombs.glb` — 10 bespoke monument meshes.
@@ -45,9 +46,16 @@ All of this is procedural in `src/render/atmosphere.js`, with no extra downloads
 - Layered distance with its own aerial perspective: far ridges, a treeline ring, and an original prairie town across the river with lit windows.
 - Low ground mist, wind-swayed grass tufts, turf grain, glow halos on lamps and candles, a camera-side fill light, bird flocks.
 - Static meshes are merged per material and chunk at load to cut draw calls.
-- **Quality**: the HUD `✦` button cycles Auto / High / Medium / Low. Auto picks a tier from the device and adapts the resolution to the frame rate.
+- **Quality**: the settings panel offers Auto / High / Medium / Low. Auto picks a tier from the device and adapts the resolution to the frame rate.
 - `prefers-reduced-motion` calms flicker, wind, mist, camera easing and sky events.
 - Append `?debug` to the URL to expose `window.__spoonRiver.getRenderInfo()` (draw calls, triangles, tier) for testing.
+
+## The Living Hill (1.3.0)
+- `src/world/clock.js`, `weather.js` and `vigil.js` hold the rules for hours, weather and candles, free of rendering and covered by `test/world.test.mjs`.
+- `src/render/river.js`, `weather-fx.js`, `epitaphs.js` and `lights.js` draw the river, the rain and snow, the engraved plates and the candles and story threads. Each scales with the quality tier.
+- `src/audio/soundscape.js` synthesizes the ambience. No audio files are shipped.
+- `src/data/villagers.js` holds the three original townspeople. Their models come from `blender/build_villagers.py`.
+- `src/ui/i18n.js` holds the English and Italian interface. The poems are only ever shown in the 1915/1916 English text.
 
 ## Controls
 - **Walk**: `W A S D`, Arrow keys, click/tap ground or tombstone, or left-thumb virtual joystick on touch screens.
@@ -55,4 +63,6 @@ All of this is procedural in `src/render/atmosphere.js`, with no extra downloads
 - **Read Epitaph**: `E`, `Enter`, `Space`, or tap the prompt / monument.
 - **Map & Journal**: `M` or HUD button.
 - **Atmosphere**: Cycle between **Autumn Dusk**, **Moonlit Night**, and **Misty Dawn**.
-- **Graphics quality**: `✦` HUD button (Auto, High, Medium, Low).
+- **Talk or sit**: `E` near a townsperson or a bench.
+- **Photo mode**: `P` or HUD button.
+- **Settings**: `⚙` HUD button (time, weather, graphics, sound, whispers, threads, language).

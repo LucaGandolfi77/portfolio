@@ -3,7 +3,9 @@
  * pooled dynamic lighting, pooled animated spirit wisps, perched ravens, and Spoon River valley.
  */
 import * as T from '../../vendor/three.js';
-import { BENCH_BY_ID, BENCHES, DISTRICTS, LANDMARKS, MONUMENTS, MONUMENT_BY_ID } from '../data/anthology.js';
+import { BENCH_BY_ID, BENCHES, LANDMARKS, MONUMENTS, MONUMENT_BY_ID, PATHS, THREADS } from '../data/anthology.js';
+import { VILLAGERS } from '../data/villagers.js';
+import { atmosphereAt, bellStrokes, discAt, PRESET_HOURS, SECONDS_PER_HOUR, windowsAt } from '../world/clock.js';
 import {
   buildColliders,
   buildFencePlacements,
@@ -14,6 +16,7 @@ import {
   SPAWN_POS,
   terrainHeight,
 } from '../world/layout.js';
+import { createWeather } from '../world/weather.js';
 import { loadAnimatedCharacter, loadLibrary } from './assets.js';
 import {
   ATMOSPHERES,
@@ -29,6 +32,11 @@ import {
   QUALITY_PRESETS,
   resolveQuality,
 } from './atmosphere.js';
+import { createEpitaphs } from './epitaphs.js';
+import { createStoryThreads, createVigil } from './lights.js';
+import { createRiver } from './river.js';
+import { weatherize } from './surface.js';
+import { createWeatherFx } from './weather-fx.js';
 
 export async function createCemeteryScene(canvas, state, callbacks = {}) {
   // --- Quality tier (auto-detected or chosen in the HUD) & motion preference ---
@@ -49,9 +57,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   renderer.toneMappingExposure = 1.12;
 
   const scene = new T.Scene();
-  const atmoCtl = createLiveAtmosphere(state.atmosphere);
+  const cycling = () => state.atmosphere === 'cycle';
+  const bootKey = cycling() ? atmosphereAt(state.hour).key : state.atmosphere;
+  const atmoCtl = createLiveAtmosphere(bootKey);
   const live = atmoCtl.live;
-  const initialAtmo = ATMOSPHERES[state.atmosphere] || ATMOSPHERES.dusk;
+  const initialAtmo = ATMOSPHERES[bootKey] || ATMOSPHERES.dusk;
+  const weather = createWeather(state.weather);
+  if (cycling()) {
+    atmoCtl.setBlend(atmosphereAt(state.hour), discAt(state.hour), windowsAt(state.hour));
+    atmoCtl.step(1);
+  }
   scene.background = new T.Color(initialAtmo.fog);
   scene.fog = new T.FogExp2(initialAtmo.fog, initialAtmo.fogDensity);
 
@@ -170,33 +185,23 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   const groundDetail = makeGroundDetailTexture();
   groundDetail.repeat.set(46, 46);
   groundDetail.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const terrain = new T.Mesh(terrainGeo, new T.MeshStandardMaterial({ vertexColors: true, map: groundDetail, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.4 }));
+  const terrain = new T.Mesh(terrainGeo, weatherize(new T.MeshStandardMaterial({ vertexColors: true, map: groundDetail, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.4 }), { snow: 0.92 }));
   terrain.receiveShadow = true;
   scene.add(terrain);
 
   // --- The Spoon River Shimmering in the Valley Below ---
-  const riverMat = new T.MeshStandardMaterial({
-    color: initialAtmo.riverCol,
-    roughness: 0.22,
-    metalness: 0.55,
-    emissive: 0x162238,
-    emissiveIntensity: 0.45,
-    envMapIntensity: 1.4,
-  });
-  const river = new T.Mesh(new T.PlaneGeometry(240, 34), riverMat);
-  river.rotation.x = -Math.PI * 0.5;
-  river.position.set(0, -4.6, -78);
-  scene.add(river);
+  const river = createRiver(scene, glowTex, live);
 
   // --- Layered distance: valley treeline, an original prairie town across the river, far ridges ---
   const distant = createDistantScenery(scene, glowTex, live);
   const flock = createFlock(scene, live);
 
   // --- Load All Blender GLB Libraries & Rigged Animated Characters ---
-  const [tombsLib, propsLib, walker] = await Promise.all([
+  const [tombsLib, propsLib, walker, ...villagerRigs] = await Promise.all([
     loadLibrary('tombs'),
     loadLibrary('props'),
     loadAnimatedCharacter('walker'),
+    ...VILLAGERS.map(v => loadAnimatedCharacter(v.model)),
   ]);
 
   // --- Place All 246 Monuments ---
@@ -208,10 +213,15 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
   const staticRoots = [];
   const offeringTemplate = propsLib.clone('candle_offering');
-  offeringTemplate?.traverse(o => { o.userData.keepDynamic = true; });
-  const candleHaloMat = new T.SpriteMaterial({
-    map: glowTex, color: 0xffb54a, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+  const vigil = createVigil(scene, glowTex, offeringTemplate, MONUMENT_BY_ID, terrainHeight, MONUMENTS.length);
+  const storyThreads = createStoryThreads(scene, THREADS, MONUMENT_BY_ID, terrainHeight);
+  const epitaphs = createEpitaphs(scene, MONUMENTS, terrainHeight, {
+    max: QUALITY_PRESETS.high.epitaphs,
+    anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   });
+  epitaphs.setBudget(tier.epitaphs);
+  const weatherFx = createWeatherFx(scene, { terrainHeight, paths: PATHS, max: QUALITY_PRESETS.high.drops });
+  weatherFx.setBudget(tier.drops, tier.puddles);
 
   // Shared active highlight ring moved dynamically to nearest/guided monument or bench
   const ringGeo = new T.RingGeometry(0.92, 1.10, 32).rotateX(-Math.PI * 0.5);
@@ -240,29 +250,19 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     hitMeshes.push(hit);
 
     scene.add(group);
-    monumentEntries.set(m.id, { data: m, group, offering: null, candleHalo: null });
+    monumentEntries.set(m.id, { data: m, group });
   }
 
-  function ensureCandleVisual(id) {
-    const entry = monumentEntries.get(id);
-    if (!entry) return;
-    const lit = state.hasCandle(id);
-    if (lit && !entry.offering) {
-      const off = offeringTemplate.clone(true);
-      off.position.set(id === 'the-hill' ? 0.65 : 0.42, 0.02, id === 'the-hill' ? 0.65 : 0.48);
-      entry.group.add(off);
-      const halo = new T.Sprite(candleHaloMat);
-      halo.scale.setScalar(0.9);
-      halo.position.set(off.position.x, 0.36, off.position.z);
-      entry.group.add(halo);
-      entry.offering = off;
-      entry.candleHalo = halo;
-    } else if (entry.offering) {
-      entry.offering.visible = lit;
-      entry.candleHalo.visible = lit;
-    }
+  // Flames of the vigil: they also feed the pool of real point lights
+  let candleLights = [];
+  let vigilGlow = 0;
+  function syncStoryLights() {
+    const lights = state.vigil();
+    vigilGlow = lights.glow;
+    candleLights = vigil.sync(lights).map((f, i) => ({ x: f.x, y: f.y, z: f.z, color: 0xffa850, base: 1.0, dist: 6, phase: i * 1.3, candle: true }));
+    storyThreads.sync(state.isRead, state.threadsShown);
   }
-  for (const m of MONUMENTS) ensureCandleVisual(m.id);
+  syncStoryLights();
 
   // --- Place All 8 Interactive Sittable Stone Benches ---
   const benchHitGeo = new T.BoxGeometry(2.1, 1.3, 1.2);
@@ -371,6 +371,24 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     ravens.push({ rig: r, x: rp.x, z: rp.z, cooldown: 0 });
   }
 
+  // --- The living: three original townspeople, each at their own spot ---
+  const villagers = VILLAGERS.map((v, i) => {
+    const rig = villagerRigs[i];
+    rig.root.position.set(v.x, terrainHeight(v.x, v.z), v.z);
+    rig.root.scale.setScalar(v.scale);
+    rig.play('idle', { timeScale: 0.85 + i * 0.1 });
+    scene.add(rig.root);
+    const hit = new T.Mesh(hitCylGeo, hitMat);
+    hit.position.set(v.x, terrainHeight(v.x, v.z) + 1.0, v.z);
+    hit.scale.set(0.7, 0.9, 0.7);
+    hit.userData.villagerId = v.id;
+    scene.add(hit);
+    hitMeshes.push(hit);
+    const home = Math.atan2(-v.x, 14 - v.z); // at rest they look towards the heart of the cemetery
+    rig.root.rotation.y = home;
+    return { data: v, rig, home };
+  });
+
   // --- Playable Chronicler (Walker) + Dynamic Brass Lantern Light ---
   const player = {
     x: SPAWN_POS.x,
@@ -381,6 +399,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     walkTarget: null,
     readingId: null,
     sittingBenchId: null,
+    talkingId: null,
     stepTimer: 0,
   };
   walker.root.position.set(player.x, player.y, player.z);
@@ -458,7 +477,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     new T.PointsMaterial({ color: 0xffe094, size: 0.36, map: glowTex, transparent: true, opacity: 0.88, depthWrite: false, blending: T.AdditiveBlending }),
   );
   motes.frustumCulled = false;
-  moteGeo.setDrawRange(0, tier.motes);
+  moteGeo.setDrawRange(0, Math.round(tier.motes * (0.5 + vigilGlow * 0.5)));
   scene.add(motes);
 
   // --- Spirit Guide Firefly Ribbon (only shown when explicitly guiding to a tomb) ---
@@ -491,24 +510,52 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   };
 
   const colliders = buildColliders();
+  for (const v of VILLAGERS) colliders.push({ x: v.x, z: v.z, r: 0.42 });
+
+  // Bench framings (0 = free orbit) and photo mode
+  const shot = { view: 0, idle: 0, blend: 0, pos: new T.Vector3(), look: new T.Vector3(), fov: 48 };
+  const photo = { active: false, figure: true };
   const raycaster = new T.Raycaster();
   const pointerNdc = new T.Vector2();
   const tmpVec = new T.Vector3();
 
   state.subscribe(() => {
-    for (const m of MONUMENTS) ensureCandleVisual(m.id);
+    syncStoryLights();
     reassignPools(true);
+    moteGeo.setDrawRange(0, moteBudget());
   });
 
   // Atmosphere target transition (all colours, lights, sky and haze glide together)
   let currentAtmoKey = state.atmosphere;
-  let envKey = state.atmosphere;
+  let phaseKey = bootKey;
+  let envKey = bootKey;
   let envSwapTimer = 0;
   function applyAtmosphereTarget(mode) {
+    if (mode === 'cycle') state.setHour(PRESET_HOURS[currentAtmoKey] ?? state.hour, true);
+    else atmoCtl.setTarget(mode);
     currentAtmoKey = mode;
-    atmoCtl.setTarget(mode);
-    envSwapTimer = 0.7; // swap the baked environment halfway through the cross-fade
   }
+
+  // The living hours: the clock moves, the sky follows, the church counts
+  let hourSaveTimer = 0;
+  function stepClock(dt) {
+    if (cycling()) {
+      const before = state.hour;
+      hourSaveTimer += dt;
+      state.setHour(before + dt / SECONDS_PER_HOUR, hourSaveTimer > 15);
+      if (hourSaveTimer > 15) hourSaveTimer = 0;
+      const strokes = bellStrokes(before, state.hour);
+      if (strokes) callbacks.onBell?.(strokes);
+      atmoCtl.setBlend(atmosphereAt(state.hour), discAt(state.hour), windowsAt(state.hour));
+    }
+    if (live.key !== phaseKey) {
+      phaseKey = live.key;
+      envSwapTimer = 0.7; // swap the baked environment halfway through the cross-fade
+      callbacks.onPhase?.(phaseKey);
+    }
+  }
+  const darkness = () => Math.max(0, Math.min(1, (live.lanternInt - 1.4) / 3.8));
+  const moteBudget = () => Math.round(tier.motes * (0.5 + vigilGlow * 0.5));
 
   // Camera occluders: only tall things (landmarks, trees, the gate pillars) pull the camera in
   const camOccluders = [
@@ -590,7 +637,9 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     grass.setBudget(tier.grass);
     mist.setCount(tier.mist);
     leafMesh.count = tier.leaves;
-    moteGeo.setDrawRange(0, tier.motes);
+    moteGeo.setDrawRange(0, moteBudget());
+    weatherFx.setBudget(tier.drops, tier.puddles);
+    epitaphs.setBudget(tier.epitaphs);
     applyEnvironment();
   }
   let appliedQualityMode = state.quality;
@@ -599,11 +648,12 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   let activeDistrictId = 'gate';
   let elapsed = 0;
   let poolTimer = 0;
+  let carveTimer = 0;
 
   function reassignPools(force = false) {
-    // 1. Bind 6 pooled lights to 6 nearest lamp/landmark light sources
-    const sortedLights = lightSources
-      .map(s => ({ s, d: (s.x - player.x) ** 2 + (s.z - player.z) ** 2 }))
+    // 1. Bind the pooled lights to the nearest lamps, letting a close candle compete with a far lamp
+    const sortedLights = [...lightSources, ...candleLights]
+      .map(s => ({ s, d: (s.x - player.x) ** 2 + (s.z - player.z) ** 2 + (s.candle ? 40 : 0) }))
       .sort((a, b) => a.d - b.d);
     for (let i = 0; i < pooledLights.length; i++) {
       const item = i < tier.lights ? sortedLights[i]?.s : null;
@@ -665,6 +715,13 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         bestDist = d - 0.35;
       }
     }
+    for (const v of VILLAGERS) {
+      const d = Math.hypot(player.x - v.x, player.z - v.z);
+      if (d < 2.8 && d - 0.6 < bestDist) {
+        best = { kind: 'villager', data: v };
+        bestDist = d - 0.6;
+      }
+    }
     return best;
   }
 
@@ -706,6 +763,8 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     player.y = terrainHeight(b.x, b.z) + 0.02;
     player.rotY = b.rotY;
     walker.play('sit', { fade: 0.3 });
+    shot.view = 0;
+    shot.idle = 0;
     callbacks.onSitChange?.(b);
   }
 
@@ -713,6 +772,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     if (!player.sittingBenchId) return;
     const b = BENCH_BY_ID[player.sittingBenchId];
     player.sittingBenchId = null;
+    shot.view = 0;
     if (b) {
       // Step cleanly in front of the bench
       const sx = b.x + Math.sin(b.rotY) * 1.15;
@@ -726,12 +786,59 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     callbacks.onSitChange?.(null);
   }
 
+  /** Cinematic framings for whoever rests on a bench; after a moment of stillness the first one opens by itself. */
+  const tmpLook = new T.Vector3();
+  function frameBench(dt) {
+    const b = player.sittingBenchId ? BENCH_BY_ID[player.sittingBenchId] : null;
+    if (b && !photo.active) {
+      shot.idle += dt;
+      if (shot.idle > 4 && shot.idle - dt <= 4 && shot.view === 0 && !reducedMotion) {
+        shot.view = 1;
+        callbacks.onBenchView?.(1);
+      }
+    }
+    const on = Boolean(b) && shot.view > 0 && !photo.active;
+    const goal = on ? 1 : 0;
+    shot.blend = reducedMotion ? goal : shot.blend + (goal - shot.blend) * Math.min(1, dt * 1.6);
+    if (on) {
+      const fx = Math.sin(b.rotY), fz = Math.cos(b.rotY);
+      const y = terrainHeight(b.x, b.z);
+      const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.13) * 0.45;
+      // [back, side, up] of the camera, then [ahead, up] of the point it looks at, then the lens
+      const [back, side, up, ahead, lookUp, fov] = {
+        1: [5.4, 1.6 + drift, 2.7, 16, -0.4, 44],
+        2: [-1.5, 3.3 + drift * 0.4, 1.25, 0.5, 1.0, 38],
+        3: [1.7, 0.75 + drift * 0.3, 1.75, 14, 0.7, 46],
+      }[shot.view];
+      const px = b.x - fx * back + fz * side, pz = b.z - fz * back - fx * side;
+      const ease = shot.blend < 0.05 || reducedMotion ? 1 : Math.min(1, dt * 1.4);
+      shot.pos.lerp(tmpVec.set(px, Math.max(terrainHeight(px, pz) + 0.5, y + up), pz), ease);
+      shot.look.lerp(tmpVec.set(b.x + fx * ahead, y + lookUp, b.z + fz * ahead), ease);
+      shot.fov += (fov - shot.fov) * ease;
+    }
+    if (shot.blend > 0.001) {
+      camera.position.lerp(shot.pos, shot.blend);
+      tmpLook.lerp(shot.look, shot.blend);
+    }
+    const lens = baseFov();
+    const fov = lens + (Math.min(lens, shot.fov * (camera.aspect < 1 ? 1.4 : 1)) - lens) * shot.blend;
+    if (Math.abs(fov - camera.fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   function update(dt, moveInput) {
     const clampedDt = Math.min(dt, 0.10);
     elapsed += clampedDt;
     poolTimer += clampedDt;
 
     if (state.atmosphere !== currentAtmoKey) applyAtmosphereTarget(state.atmosphere);
+    stepClock(clampedDt);
+    weather.setMode(state.weather);
+    weather.step(clampedDt);
+    const w = weather.now;
+    const dark = darkness();
     if (state.quality !== appliedQualityMode) {
       appliedQualityMode = state.quality;
       applyQuality(state.quality);
@@ -739,20 +846,19 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     atmoCtl.step(Math.min(1, clampedDt * 1.8));
     if (envSwapTimer > 0) {
       envSwapTimer -= clampedDt;
-      if (envSwapTimer <= 0 && envKey !== currentAtmoKey) { envKey = currentAtmoKey; applyEnvironment(); }
+      if (envSwapTimer <= 0 && envKey !== phaseKey) { envKey = phaseKey; applyEnvironment(); }
     }
     scene.background.copy(live.fog);
     scene.fog.color.copy(live.fog);
-    scene.fog.density = live.fogDensity;
+    scene.fog.density = live.fogDensity * (1 + w.rain * 0.4 + w.snow * 0.55);
     hemi.color.copy(live.hemiSky);
     hemi.groundColor.copy(live.hemiGround);
-    hemi.intensity = live.hemiInt * (tier.env ? 0.82 : 1.0);
+    hemi.intensity = live.hemiInt * (tier.env ? 0.82 : 1.0) * (1 + vigilGlow * 0.3 * dark);
     scene.environmentIntensity = live.envInt;
     moonLight.color.copy(live.keyCol);
-    moonLight.intensity = live.keyInt;
+    moonLight.intensity = live.keyInt * (1 - w.cloud * 0.55);
     fillLight.color.copy(live.fillCol);
     fillLight.intensity = live.fillInt;
-    riverMat.color.copy(live.riverCol);
     renderer.toneMappingExposure = live.exposure;
 
     // Keep shadow frustum centred near the player across the expanded hilltop
@@ -762,7 +868,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
     const mx = moveInput.x;
     const mz = moveInput.z;
-    const hasManualInput = Math.hypot(mx, mz) > 0.08;
+    const hasManualInput = !photo.active && Math.hypot(mx, mz) > 0.08;
 
     // Pressing movement keys while seated smoothly stands up from the stone bench!
     if (player.sittingBenchId && hasManualInput) {
@@ -778,7 +884,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     let vz = 0;
     const walkSpeed = 5.1; // brisk, comfortable stroll across the expanded cemetery
 
-    if (!player.readingId && !player.sittingBenchId && !walker.busy) {
+    if (!player.readingId && !player.talkingId && !player.sittingBenchId && !photo.active && !walker.busy) {
       if (hasManualInput) {
         const len = Math.min(1, Math.hypot(mx, mz));
         const nx = mx / (Math.hypot(mx, mz) || 1);
@@ -791,14 +897,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         const dx = player.walkTarget.x - player.x;
         const dz = player.walkTarget.z - player.z;
         const dist = Math.hypot(dx, dz);
-        const stopDist = player.walkTarget.monumentId ? 2.1 : (player.walkTarget.benchId ? 1.85 : 0.35);
+        const stopDist = player.walkTarget.monumentId ? 2.1 : (player.walkTarget.benchId ? 1.85 : (player.walkTarget.villagerId ? 1.7 : 0.35));
         if (dist <= stopDist) {
           const monId = player.walkTarget.monumentId;
           const benchId = player.walkTarget.benchId;
+          const villagerId = player.walkTarget.villagerId;
           player.walkTarget = null;
           destRing.visible = false;
           if (monId && callbacks.onArriveMonument) callbacks.onArriveMonument(monId);
           else if (benchId) sitOnBench(benchId);
+          else if (villagerId) callbacks.onArriveVillager?.(villagerId);
         } else {
           vx = (dx / dist) * walkSpeed;
           vz = (dz / dist) * walkSpeed;
@@ -859,6 +967,24 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       reassignPools(false);
       detectDistrictAndLandmark();
     }
+    carveTimer += clampedDt;
+    if (carveTimer > 0.12) {
+      carveTimer = 0;
+      epitaphs.update(player.x, player.z);
+    }
+
+    // Townspeople turn to whoever comes near, and go back to their thoughts afterwards
+    for (const v of villagers) {
+      const dx = player.x - v.data.x, dz = player.z - v.data.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 45) continue;
+      const talking = player.talkingId === v.data.id;
+      const want = d < 5 || talking ? Math.atan2(dx, dz) : v.home;
+      const diff = Math.atan2(Math.sin(want - v.rig.root.rotation.y), Math.cos(want - v.rig.root.rotation.y));
+      v.rig.root.rotation.y += diff * Math.min(1, clampedDt * 3);
+      v.rig.play(talking ? 'talk' : 'idle');
+      v.rig.update(clampedDt);
+    }
 
     const lampFlick = reducedMotion ? 0 : 0.06;
     for (const p of pooledLights) {
@@ -890,11 +1016,12 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     }
 
     // Drifting autumn leaves recycling gently around the player
+    const leafPace = reducedMotion ? 0.35 : 1;
     for (let i = 0; i < leafCount; i++) {
       const l = leaves[i];
-      l.x += (l.vx + Math.sin(elapsed * 0.9 + l.phase) * 0.25) * clampedDt;
-      l.y += l.vy * clampedDt;
-      l.z += (l.vz + Math.cos(elapsed * 0.7 + l.phase) * 0.18) * clampedDt;
+      l.x += (l.vx * w.wind * w.wind + Math.sin(elapsed * 0.9 + l.phase) * 0.25) * clampedDt * leafPace;
+      l.y += l.vy * clampedDt * leafPace;
+      l.z += (l.vz + Math.cos(elapsed * 0.7 + l.phase) * 0.18) * clampedDt * leafPace;
       const ground = terrainHeight(l.x, l.z);
       if (l.y < ground + 0.05 || Math.abs(l.x - player.x) > 32 || Math.abs(l.z - player.z) > 32) {
         l.x = player.x + (Math.random() - 0.5) * 48;
@@ -921,6 +1048,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       mArr[i * 3 + 2] = mzp;
     }
     moteGeo.attributes.position.needsUpdate = true;
+    motes.material.opacity = (0.15 + dark * 0.73) * (1 - w.rain * 0.6);
 
     // Optional Spirit Guide Firefly Ribbon (only active if user explicitly asked to guide lantern)
     if (state.guidedId && MONUMENT_BY_ID[state.guidedId]) {
@@ -947,7 +1075,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
     // Nearest tomb or bench detection
     const prevKey = nearestInteract ? `${nearestInteract.kind}:${nearestInteract.data.id}` : null;
-    nearestInteract = player.sittingBenchId ? null : findNearestInteractable();
+    nearestInteract = player.sittingBenchId || photo.active ? null : findNearestInteractable();
     const nextKey = nearestInteract ? `${nearestInteract.kind}:${nearestInteract.data.id}` : null;
     if (prevKey !== nextKey) {
       callbacks.onNearInteractable?.(nearestInteract);
@@ -957,7 +1085,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       const d = nearestInteract.data;
       nearRing.position.set(d.x, terrainHeight(d.x, d.z) + 0.08, d.z);
       nearRing.scale.setScalar(d.id === 'the-hill' ? 1.9 : 1.0);
-      nearRingMat.color.setHex(nearestInteract.kind === 'bench' ? 0x9cd8b8 : 0xe9c46a);
+      nearRingMat.color.setHex(nearestInteract.kind === 'monument' ? 0xe9c46a : 0x9cd8b8);
       nearRingMat.opacity = 0.65 + Math.sin(elapsed * 4) * 0.15;
     } else {
       nearRingMat.opacity += (0 - nearRingMat.opacity) * Math.min(1, clampedDt * 8);
@@ -970,7 +1098,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     // Smooth third-person orbit camera (pulls slightly closer when reading, serene wider view when seated on a bench)
     const portrait = camera.aspect < 1;
     const userDist = camState.dist * (portrait ? 1.12 : 1);
-    let desiredDist = player.readingId ? 4.3 : (player.sittingBenchId ? 5.8 : userDist);
+    let desiredDist = photo.active ? camState.dist : (player.readingId ? 4.3 : (player.talkingId ? 4.4 : (player.sittingBenchId ? 5.8 : userDist)));
     const desiredLookY = player.y + (player.sittingBenchId ? 1.15 : (player.readingId ? 1.35 : 1.4));
     const follow = Math.min(1, clampedDt * (reducedMotion ? 9 : 6.5));
     camState.lookAt.x += (player.x - camState.lookAt.x) * follow;
@@ -992,19 +1120,26 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     const cz = camState.lookAt.z + dirZ * hDist;
     const minGroundY = terrainHeight(cx, cz) + 0.65;
     const cy = Math.max(minGroundY, camState.lookAt.y + vDist);
-
     camera.position.set(cx, cy, cz);
-    camera.lookAt(camState.lookAt);
+    tmpLook.copy(camState.lookAt);
+    frameBench(clampedDt);
+    camera.lookAt(tmpLook);
 
     // Fill light rides with the camera so faces turned toward the viewer are softly lit
     fillLight.position.set(cx, cy + 3, cz);
     fillLight.target.position.copy(camState.lookAt);
 
     // Sky, distant layers, mist, grass and birds
-    sky.update(camera, clampedDt, { reducedMotion });
+    walker.root.visible = !photo.active || photo.figure;
+    lanternHalo.visible = walker.root.visible;
+    sky.update(camera, clampedDt, { reducedMotion, cloud: w.cloud });
+    river.update(clampedDt, elapsed, { reducedMotion, wind: w.wind, cloud: w.cloud });
+    weatherFx.update(clampedDt, elapsed, camera, live, w, { reducedMotion, viewHeight: canvas.height });
+    vigil.update(elapsed, dark, reducedMotion);
+    storyThreads.update(clampedDt, dark, canvas.height, reducedMotion);
     distant.update(clampedDt, { reducedMotion });
     mist.update(clampedDt, player.x, player.z, { reducedMotion });
-    grass.update(elapsed, player.x, player.z, { reducedMotion });
+    grass.update(elapsed, player.x, player.z, { reducedMotion, wind: w.wind, cover: w.cover });
     flock.update(clampedDt, elapsed, camera.position, { reducedMotion });
 
     adaptResolution(dt);
@@ -1027,12 +1162,15 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     resize,
     orbit(dx, dy) {
       camState.yaw -= dx * 0.0055;
-      camState.pitch = Math.max(0.14, Math.min(0.95, camState.pitch + dy * 0.0045));
+      camState.pitch = Math.max(photo.active ? -0.12 : 0.14, Math.min(photo.active ? 1.25 : 0.95, camState.pitch + dy * 0.0045));
+      shot.idle = 10; // the player took the camera: no automatic framing
+      if (shot.view) { shot.view = 0; callbacks.onBenchView?.(0); }
     },
     zoom(delta) {
-      camState.dist = Math.max(3.6, Math.min(12.5, camState.dist + delta * 0.004));
+      camState.dist = Math.max(photo.active ? 1.8 : 3.6, Math.min(photo.active ? 18 : 12.5, camState.dist + delta * 0.004));
     },
     handleTap(clientX, clientY) {
+      if (photo.active || player.talkingId) return false;
       if (player.sittingBenchId) standUp();
       const rect = canvas.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -1055,6 +1193,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
             }
             return true;
           }
+        }
+        if (ud.villagerId) {
+          const v = VILLAGERS.find(o => o.id === ud.villagerId);
+          if (Math.hypot(player.x - v.x, player.z - v.z) <= 2.8) callbacks.onArriveVillager?.(v.id);
+          else {
+            player.walkTarget = { x: v.x, z: v.z, monumentId: null, benchId: null, villagerId: v.id };
+            destRing.position.set(v.x, terrainHeight(v.x, v.z) + 0.08, v.z);
+            destRing.visible = true;
+          }
+          return true;
         }
         if (ud.benchId) {
           const b = BENCH_BY_ID[ud.benchId];
@@ -1099,6 +1247,47 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       player.readingId = null;
       walker.play('idle');
     },
+    startTalking(villagerId) {
+      const v = VILLAGERS.find(o => o.id === villagerId);
+      if (!v) return;
+      if (player.sittingBenchId) standUp();
+      player.talkingId = villagerId;
+      player.walkTarget = null;
+      destRing.visible = false;
+      faceTarget(v.x, v.z);
+    },
+    stopTalking() { player.talkingId = null; },
+    /** Bench framing: 0 = free camera, 1..3 = composed views. Returns the view now shown. */
+    nextBenchView() {
+      if (!player.sittingBenchId) return 0;
+      shot.view = (shot.view + 1) % 4;
+      shot.idle = 10;
+      return shot.view;
+    },
+    setPhotoMode(on) {
+      photo.active = Boolean(on);
+      photo.figure = true;
+      if (!on) {
+        camState.pitch = Math.max(0.14, Math.min(0.95, camState.pitch));
+        camState.dist = Math.max(3.6, Math.min(12.5, camState.dist));
+      } else player.walkTarget = null;
+    },
+    setPhotoFigure(v) { photo.figure = Boolean(v); },
+    get photoFigure() { return photo.figure; },
+    /** Renders one frame and copies it to a 2D canvas at once (the GL buffer is not preserved). */
+    capture() {
+      renderer.render(scene, camera);
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+      return out;
+    },
+    /** What the ears need to know: place, heading, hour, light and weather. */
+    getAmbience() {
+      const n = weather.now;
+      return { x: player.x, z: player.z, yaw: camState.yaw, phase: phaseKey, hour: cycling() ? state.hour : PRESET_HOURS[state.atmosphere], cycling: cycling(), rain: n.rain, snow: n.snow, wind: n.wind, cover: n.cover, kind: n.kind };
+    },
     playBow() {
       walker.play('bow', { once: true });
     },
@@ -1139,15 +1328,18 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         pixelRatio,
         batchedMeshes: batched.sourceCount,
         batches: batched.meshes.length,
+        epitaphs: epitaphs.shown,
+        candles: candleLights.length,
+        threadLinks: storyThreads.links,
+        view: shot.view,
+        weather: { ...weather.now },
+        phase: phaseKey,
       };
     },
     /** Debug/QA: the Three.js scene graph (only exposed through ?debug). */
     get debugScene() {
-      return { scene, camera, mist, grass, lampGlows };
+      return { scene, camera, camState, player, live };
     },
     get qualityTier() { return tierKey; },
-    getDistrictName() {
-      return DISTRICTS.find(d => d.id === activeDistrictId)?.name || 'Oak Hill Cemetery';
-    },
   };
 }

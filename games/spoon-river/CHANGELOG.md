@@ -4,6 +4,27 @@ All notable changes to **Spoon River: Voices on the Hill** are documented in thi
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- **Voices on the hill**: near a stone you have not read, its opening line drifts by with a soft whisper. No name is shown.
+- **Epitaphs carved in 3D**: name and inscription are engraved on every nearby stone, legible by lantern light.
+- **Living hours**: a continuous day of 24 hours (45 seconds each) beside the fixed dusk, night and dawn. Town windows go dark around midnight and the chapel bell strikes the hour.
+- **Living river**: moonlight on moving water, river mist, a lamp-lit barge and a distant rowboat.
+- **Weather**: changing, clear, windy, rain with puddles, or snow that settles on stone and grass.
+- **Story threads**: a relationship map in the journal, and strands of light between the graves of linked souls.
+- **Townspeople**: Tobias Crane the sexton, Mrs. Adela Wren and Pip, three original characters (new Blender models, new text) with short talks that guide the walk.
+- **Bench views and photo mode**: cinematic views while seated, and a camera with sepia, silver plate, autochrome and cyanotype films that saves a PNG.
+- **Spatial soundscape**: crickets, wind, river, rain and bell, placed and mixed from where you stand. All synthesized.
+- **English and Italian interface**. The poems stay in Masters' original English.
+- **Shared vigil**: candles you leave stay lit, and others join them as you read, so the hill brightens.
+- **Settings panel** for time, weather, graphics, sound, whispers, light threads, reading aloud and language.
+- End-to-end tests for reading a grave, changing settings and language, talking, and taking a photograph.
+
+### Changed
+- Sound and graphics moved from the HUD into the settings panel.
+- The Celtic cross has a name tablet.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

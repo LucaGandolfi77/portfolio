@@ -1,5 +1,6 @@
 /* Loads Blender-exported GLB assets and sets up PBR vertex-color materials & AnimationMixers. */
 import * as T from '../../vendor/three.js';
+import { weatherize } from './surface.js';
 
 const BASE = new URL('../../models/', import.meta.url).href;
 const loader = new T.GLTFLoader();
@@ -22,7 +23,10 @@ const MATERIALS = {
 const sharedMats = {};
 function getMat(name) {
   const key = MATERIALS[name] ? name : 'stone';
-  if (!sharedMats[key]) sharedMats[key] = MATERIALS[key]();
+  if (!sharedMats[key]) {
+    sharedMats[key] = MATERIALS[key]();
+    if (key !== 'glow') weatherize(sharedMats[key], { snow: key === 'stone' ? 1 : 0.7 });
+  }
   return sharedMats[key];
 }
 
