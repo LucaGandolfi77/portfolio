@@ -253,9 +253,11 @@ body.lefty .bro-panels{left:auto;right:3%}
   .bro-panel{min-width:0}
   .battle-panel{left:2%;right:2%;width:auto;bottom:calc(8px + var(--safe-b));padding:10px}
   body.lefty .battle-panel{left:2%;right:2%}
-  .cmd-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;gap:6px}
-  .cmd{min-height:46px;font-size:12px}
-  .press-hint{min-height:52px;font-size:13px}
+  /* never grow up into the enemy cards: scroll once Twin Arts fill the list */
+  .cmd-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - var(--deck-top) - 205px - var(--safe-b));gap:6px}
+  /* tall phones: spend the spare height on bigger thumb targets */
+  .cmd{min-height:clamp(46px,7.2vh,66px);font-size:clamp(12px,1.75vh,14px)}
+  .press-hint{min-height:clamp(52px,9vh,84px);font-size:13px}
   .tutorial-tip{top:calc(var(--safe-t) + 56px);font-size:11px}
   .dpad{width:150px;height:150px;bottom:calc(24px + var(--safe-b))}
   .dbtn{width:50px;height:50px;font-size:18px}.dbtn.up,.dbtn.down{left:50px}.dbtn.left,.dbtn.right{top:50px}
