@@ -1,63 +1,26 @@
 {
   "id": "./",
-  "name": "Court Clash — NBA Chest Collector",
-  "short_name": "Court Clash",
-  "description": "Bet virtual coins on quick NBA matches, earn XP and levels, build a 5-card lineup, win chests, collect 300 cards, climb arenas and complete missions. Offline PWA, no real money.",
+  "name": "Dunk Deck — basket tattico a carte",
+  "short_name": "Dunk Deck",
+  "description": "Basket tattico a carte con partite da 2 minuti: schiera giocatori inventati, sali di campo e pronostica la Lega Ombra con monete di gioco. Offline, senza acquisti né pubblicità.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "lang": "en",
-  "categories": ["games", "sports", "entertainment"],
-  "background_color": "#071120",
-  "theme_color": "#081426",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["games", "sports"],
+  "background_color": "#f6eedd",
+  "theme_color": "#f6eedd",
   "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "./icons/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    {
-      "name": "Play",
-      "short_name": "Play",
-      "url": "./index.html#play"
-    },
-    {
-      "name": "Chests",
-      "short_name": "Chests",
-      "url": "./index.html#chests"
-    },
-    {
-      "name": "Cards",
-      "short_name": "Cards",
-      "url": "./index.html#cards"
-    },
-    {
-      "name": "Progress",
-      "short_name": "Progress",
-      "url": "./index.html#progress"
-    }
+    { "name": "Gioca", "short_name": "Gioca", "url": "./index.html#play", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Lega Ombra", "short_name": "Lega", "url": "./index.html#league", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

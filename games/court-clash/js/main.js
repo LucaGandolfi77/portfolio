@@ -12,6 +12,7 @@ import { startMatch } from './ui/match-view.js';
 import { portrait } from './render/portrait.js';
 import { Audio } from './audio.js';
 import { hashSeed } from './core/rng.js';
+import { FEATURES } from './config.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,6 +30,7 @@ if (!['play', 'deck', 'league', 'road'].includes(tab)) tab = 'play';
 let stake = 0;
 const persist = () => save(S, localStorage);
 
+if (!FEATURES.STAKING) S.settings.staking = false;
 const seasonReport = ensureSeason(S); ensureLeague(S); persist();
 
 document.addEventListener('pointerdown', () => audio.init(), { once: false, passive: true });
@@ -80,7 +82,7 @@ function playScreen() {
   <div class="seg" role="radiogroup" aria-label="${t('difficulty')}">
     ${['facile', 'normale', 'difficile'].map(d => `<button type="button" data-diff="${d}" class="${S.settings.difficulty === d ? 'on' : ''}">${t(d)}</button>`).join('')}
   </div>
-  ${S.settings.staking ? `
+  ${!FEATURES.STAKING ? '' : S.settings.staking ? `
   <section class="stake-card">
     <h3>${t('stakeTitle')}</h3>
     <div class="stake-odds"><div><small>${t('stakeProb')}</small><b>${pct(p)}</b></div><div><small>${t('stakeOdds')}</small><b>${odd(o)}</b></div><div><small>${t('stakeWin')}</small><b data-payout>${stake ? nf(Math.round(stake * o)) + ' 🪙' : '—'}</b></div></div>
@@ -168,7 +170,7 @@ function leagueScreen() {
   <p class="fine">${t('leagueHint', { n: ROUND_EVERY, p: L.progress })}</p>
   ${L.champion ? `<p class="fine">🏆 ${t('champion', { team: esc(teamName(L.champion).name) })}</p>` : ''}
   <h3 class="h">${t('round', { r: L.round + 1, s: L.season })}</h3>
-  ${S.settings.staking ? `<p class="fine">${t('roundBudget', { left: nf(Math.max(0, budgetMax - roundStakeTotal(L))), max: nf(budgetMax) })} · ${t('stakeCap', { max: nf(budgetMax) })}</p>` : `<p class="fine">${t('stakeOff')}</p>`}
+  ${!FEATURES.STAKING ? '' : S.settings.staking ? `<p class="fine">${t('roundBudget', { left: nf(Math.max(0, budgetMax - roundStakeTotal(L))), max: nf(budgetMax) })} · ${t('stakeCap', { max: nf(budgetMax) })}</p>` : `<p class="fine">${t('stakeOff')}</p>`}
   <div class="fixtures">${rows}</div>
   ${last ? `<h3 class="h">${t('lastRound')}</h3><div class="results">${last.games.map((g, i) => `<div class="res"><span>${teamName(g.a).short} <b>${g.score[0]}–${g.score[1]}</b> ${teamName(g.b).short}</span>${g.pick ? `<span class="${g.net > 0 ? 'good' : g.net < 0 ? 'bad' : ''}">${g.net > 0 ? '+' : ''}${nf(g.net)} 🪙</span>` : '<span></span>'}<button class="link" data-replay="${i}">▶ ${t('replay')}</button></div>`).join('')}</div>` : ''}
   <h3 class="h">${t('standings')}</h3>
@@ -319,7 +321,7 @@ function settingsModal() {
    <label class="row"><span>${t('language')}</span><select data-set="lang"><option value="it" ${s.lang === 'it' ? 'selected' : ''}>Italiano</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label>
    <label class="row"><span>${t('sfx')}</span><input type="range" min="0" max="1" step="0.1" value="${s.sfx}" data-set="sfx"></label>
    <label class="row"><span>${t('music')}</span><input type="range" min="0" max="1" step="0.1" value="${s.music}" data-set="music"></label>
-   <label class="row"><span>${t('staking')}</span><input type="checkbox" ${s.staking ? 'checked' : ''} data-set="staking"></label><p class="fine">${t('stakingHint')}</p>
+   ${FEATURES.STAKING ? `<label class="row"><span>${t('staking')}</span><input type="checkbox" ${s.staking ? 'checked' : ''} data-set="staking"></label><p class="fine">${t('stakingHint')}</p>` : ''}
    <label class="row"><span>${t('reduceMotion')}</span><input type="checkbox" ${s.reduceMotion ? 'checked' : ''} data-set="reduceMotion"></label>
    <button class="btn" data-tut>${t('replayTutorial')}</button>
    <p class="fine">${t('privacy')}</p>
@@ -348,7 +350,11 @@ function helpModal() {
 
 /* ---------- boot ---------- */
 render();
-if (S.migratedFrom && !S.migratedNoticeSeen) { S.migratedNoticeSeen = true; persist(); toastMsg(t('migrated', { d: S.drafts })); }
+if (S.migratedFrom && !S.migratedNoticeSeen) {
+  S.migratedNoticeSeen = true; persist();
+  modal(`<h2>${TITLE}</h2><p>${esc(t('migrated', { d: S.drafts }))}</p><button class="btn primary" data-ok>${t('tut.ok')}</button>`);
+  $('#modalPanel [data-ok]').addEventListener('click', () => { closeModal(); if (!S.tutorial.done) launch(true, true); });
+}
 else if (seasonReport) toastMsg(t('seasonEnd', { s: seasonReport.season, n: seasonReport.reward, a: seasonReport.trophiesBefore, b: seasonReport.trophiesAfter }));
 if (!S.tutorial.done && !S.migratedFrom) setTimeout(() => launch(true, true), 200);
 

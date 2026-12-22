@@ -16,8 +16,7 @@ export function portrait(card, size = 96) {
   g.fillStyle = 'rgba(255,255,255,.12)';
   for (let i = -size; i < size * 2; i += 14 * s) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + size, size); g.lineTo(i + size + 6 * s, size); g.lineTo(i + 6 * s, 0); g.fill(); }
   if (card.kind === 'tactic') {
-    g.font = `${Math.round(54 * s)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText({ speed: '💨', screen: '🧱', press: '🌀', timeout: '⏸️', lob: '🪃' }[card.effect] || '★', size / 2, size / 2 + 4 * s);
+    tacticIcon(g, card.effect, s);
   } else {
     const L = card.look || {};
     g.lineWidth = 3 * s; g.strokeStyle = '#141414';
@@ -43,4 +42,26 @@ export function portrait(card, size = 96) {
   const url = c.toDataURL('image/png');
   cache.set(key, url);
   return url;
+}
+
+/* Vector icons for tactic cards (no emoji fonts needed). */
+function tacticIcon(g, effect, s) {
+  const Y = '#ffd23f', W = '#f6eedd', K = '#141414';
+  g.lineWidth = 5 * s; g.strokeStyle = K; g.lineJoin = 'round'; g.lineCap = 'round';
+  const disc = c => { g.fillStyle = c; g.beginPath(); g.arc(48 * s, 48 * s, 34 * s, 0, Math.PI * 2); g.fill(); g.stroke(); };
+  if (effect === 'speed') {
+    disc('#21d4c2');
+    g.fillStyle = Y; g.beginPath(); g.moveTo(54 * s, 22 * s); g.lineTo(34 * s, 52 * s); g.lineTo(48 * s, 52 * s); g.lineTo(42 * s, 76 * s); g.lineTo(64 * s, 42 * s); g.lineTo(50 * s, 42 * s); g.closePath(); g.fill(); g.stroke();
+  } else if (effect === 'screen') {
+    disc('#ff7a3d'); g.fillStyle = W;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const x = (26 + c * 15 + (r % 2) * 7) * s, y = (32 + r * 12) * s; g.fillRect(x, y, 13 * s, 10 * s); g.strokeRect(x, y, 13 * s, 10 * s); }
+  } else if (effect === 'press') {
+    disc('#ff4fa3'); g.strokeStyle = W;
+    g.beginPath(); for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 5, r = (4 + i * 0.45) * s; const x = 48 * s + Math.cos(a) * r, y = 48 * s + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  } else if (effect === 'timeout') {
+    disc('#7d5bd6'); g.fillStyle = W; g.fillRect(34 * s, 30 * s, 10 * s, 36 * s); g.strokeRect(34 * s, 30 * s, 10 * s, 36 * s); g.fillRect(52 * s, 30 * s, 10 * s, 36 * s); g.strokeRect(52 * s, 30 * s, 10 * s, 36 * s);
+  } else {
+    disc('#3a86d6'); g.strokeStyle = W; g.beginPath(); g.arc(48 * s, 64 * s, 24 * s, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.fillStyle = '#ff7a3d'; g.strokeStyle = K; g.beginPath(); g.arc(70 * s, 58 * s, 8 * s, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
 }
