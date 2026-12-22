@@ -37,31 +37,36 @@ const L = {
 const hhmm = (m) => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
 /* ---- drawing helpers ---- */
-function drawPrint(ctx, w, h, pattern, minutiae, { marks = true, seed = 1 } = {}) {
+function drawPrint(ctx, w, h, pattern, minutiae, { marks = true } = {}) {
   ctx.save(); ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#2b2622'; ctx.lineWidth = Math.max(1.2, w / 90); ctx.lineCap = 'round';
-  const cx = w / 2, cy = h * 0.55;
-  ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.42, h * 0.47, 0, 0, Math.PI * 2); ctx.clip();
-  for (let i = 1; i < 26; i++) {
-    const r = i * (w / 52);
-    ctx.beginPath();
-    for (let a = 0; a <= 200; a++) {
-      const t = (a / 200) * Math.PI * 2;
-      let x, y;
-      if (pattern === 'whorl') { x = cx + Math.cos(t) * r * 1.0; y = cy + Math.sin(t) * r * 1.15 + Math.sin(t * 3 + seed) * 1.2; }
-      else if (pattern === 'arch') { x = (a / 200) * w; y = cy + r * 1.5 - h * 0.45 - Math.sin((a / 200) * Math.PI) * (h * 0.18 - i * 0.6); }
-      else { const u = t - Math.PI; x = cx + Math.sin(u) * r * 0.85 + (i * 0.6); y = cy - Math.cos(u) * r * 1.2 + (u > 0 ? r * 0.25 : 0); }
-      if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  ctx.strokeStyle = '#2b2622'; ctx.lineWidth = Math.max(1.3, w / 80); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w * 0.4, h * 0.47, 0, 0, Math.PI * 2); ctx.clip();
+  const cx = w / 2, cy = h * 0.52, g = w / 26;
+  // outer ridges: gentle arches across the whole pad (every pattern has them)
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath(); const y0 = h * 0.98 - i * g * 0.75;
+    ctx.moveTo(0, y0); ctx.quadraticCurveTo(cx, y0 - h * 0.25 - i * 0.6, w, y0); ctx.stroke();
+  }
+  ctx.fillStyle = '#efe6d2';
+  if (pattern === 'whorl') {
+    ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.3, h * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.ellipse(cx, cy, i * g * 0.95, i * g * 1.15, 0.2, 0.3, Math.PI * 2 + 0.1); ctx.stroke(); }
+  } else if (pattern === 'loop') {
+    ctx.beginPath(); ctx.ellipse(cx - g, cy + g, w * 0.3, h * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 1; i < 8; i++) {
+      const r = i * g * 0.95; ctx.beginPath();
+      ctx.moveTo(cx - r - g * 1.5, cy + h * 0.3); ctx.lineTo(cx - r, cy); ctx.arc(cx, cy, r, Math.PI, 0); ctx.lineTo(cx + r - g * 2.5, cy + h * 0.32); ctx.stroke();
     }
-    ctx.stroke();
+  } else {
+    for (let i = 0; i < 9; i++) { ctx.beginPath(); const y0 = cy + h * 0.16 - i * g; ctx.moveTo(0, y0 + g * 2); ctx.quadraticCurveTo(cx, y0 - g * 3, w, y0 + g * 2); ctx.stroke(); }
   }
   ctx.restore();
   if (marks) for (const [mx, my, kind] of minutiae) {
-    const x = mx * w, y = my * h; ctx.strokeStyle = { ending: '#d7263d', fork: '#1b6ca8', dot: '#2a9d4b' }[kind]; ctx.lineWidth = 2.5;
+    const x = mx * w, y = my * h; ctx.strokeStyle = { ending: '#d7263d', fork: '#1b6ca8', dot: '#2a9d4b' }[kind]; ctx.lineWidth = 3;
     ctx.beginPath();
-    if (kind === 'ending') ctx.arc(x, y, w * 0.05, 0, Math.PI * 2);
-    else if (kind === 'fork') { ctx.rect(x - w * 0.045, y - w * 0.045, w * 0.09, w * 0.09); }
-    else { ctx.moveTo(x, y - w * 0.055); ctx.lineTo(x + w * 0.05, y + w * 0.04); ctx.lineTo(x - w * 0.05, y + w * 0.04); ctx.closePath(); }
+    if (kind === 'ending') ctx.arc(x, y, w * 0.055, 0, Math.PI * 2);
+    else if (kind === 'fork') ctx.rect(x - w * 0.05, y - w * 0.05, w * 0.1, w * 0.1);
+    else { ctx.moveTo(x, y - w * 0.06); ctx.lineTo(x + w * 0.055, y + w * 0.045); ctx.lineTo(x - w * 0.055, y + w * 0.045); ctx.closePath(); }
     ctx.stroke();
   }
 }
@@ -134,7 +139,7 @@ const UI = {
       after.classList.remove('hidden');
       after.append(el('p', { class: 'lab-read' }, `${T[2]}: ${T[3][p.latent.pattern]}`), legend(ctx.lang),
         choiceList(p.cards, (c) => {
-          const cc = el('canvas', { width: 110, height: 110, class: 'lab-mini' }); drawPrint(cc.getContext('2d'), 110, 110, c.pattern, c.minutiae, { marks: true, seed: c.id.length });
+          const cc = el('canvas', { width: 110, height: 110, class: 'lab-mini' }); drawPrint(cc.getContext('2d'), 110, 110, c.pattern, c.minutiae, { marks: true });
           return [cc, el('span', {}, ctx.tr(c.label)), el('small', {}, T[3][c.pattern])];
         }, (c, b) => ctx.submit(c.id, b)));
     }

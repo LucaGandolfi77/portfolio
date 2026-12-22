@@ -3,16 +3,19 @@
 
    Claims: 'at'    = continuously at a place over [from,to] (an alibi),
            'seen'  = at a place at some moment within [from,to],
-           'never' = never at that place.
+           'never' = never at that place,
+           'is'    = a property of something (who = the thing, what = the property, value).
    Two claims about the same person conflict when they cannot both be true:
      at/at     with different places and overlapping intervals;
      at/seen   with different places and the seen-window inside the alibi;
-     never/*   with a presence at that place. */
+     never/*   with a presence at that place;
+     is/is     with the same thing and property but different values. */
 import { createState, exhaust, theoryFrom, accuse, PILLARS, nextActions, apply } from './engine.js';
 import { LAB_TYPES, solveLab } from './labs.js';
 
 export function claimsConflict(a, b) {
   if (!a || !b || a.who !== b.who) return false;
+  if (a.kind === 'is' || b.kind === 'is') return a.kind === 'is' && b.kind === 'is' && a.what === b.what && a.value !== b.value;
   if (a.kind === 'never' || b.kind === 'never') {
     const [n, o] = a.kind === 'never' ? [a, b] : [b, a];
     return o.kind !== 'never' && o.where === n.where;

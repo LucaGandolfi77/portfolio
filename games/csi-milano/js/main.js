@@ -147,7 +147,7 @@ function tutorialCheck() {
   if (!C?.tutorial) return;
   if (G.evidence.length && !D.tutorialSeen.bag) return coach('bag');
   if (G.labs.length && !D.tutorialSeen.lab) return coach('lab', 'sangalli');
-  if (G.labs.length && !D.tutorialSeen.talk) return coach('talk', 'brivio');
+  if ((G.labs.length >= 2 || G.heard.length) && !D.tutorialSeen.talk) return coach('talk', 'brivio');
   if ((G.broken.length || G.heard.length >= 4) && !D.tutorialSeen.board) return coach('board', 'colombo');
   const th = E.theoryFrom(C, G); if (E.PILLARS.every((p) => th[p]) && !D.tutorialSeen.accuse) return coach('accuse', 'brivio');
 }
