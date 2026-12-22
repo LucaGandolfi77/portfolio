@@ -1062,7 +1062,20 @@ html, body, #app {
   font-size: 13px;
 }
 
+@media (max-width: 480px) {
+  /* the right-hand pills keep their size, the region pill shortens instead of sliding under them */
+  .hud-top-right { flex-shrink: 0; gap: 4px; }
+  .hud-top-left { flex: 1 1 0; }
+  .region-pill { max-width: 100%; min-width: 0; padding: 6px 9px; }
+  .region-pill-text { min-width: 0; overflow: hidden; }
+  .region-pill-text strong,
+  .region-pill-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .harmony-mini-bar { width: auto; max-width: 132px; }
+  .icon-btn { width: 32px; height: 32px; }
+}
+
 @media (max-width: 400px) {
+  .energy-pill .energy-bar { display: none; }
   .time-pill { font-size: 11px; padding: 5px 7px; }
   .energy-bar { width: 24px; }
   .dock-label { font-size: 9px; }
