@@ -25,6 +25,7 @@ const ASSETS = [
   './js/ui/dom.js',
   './js/ui/lab.js',
   './js/render/world.js',
+  './vendor/meshopt_decoder.module.js',
   './js/engine/run.js',
   './js/engine/campaign.js',
   './js/engine/save.js',

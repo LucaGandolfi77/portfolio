@@ -68,7 +68,9 @@ semplificate e ogni semplificazione è dichiarata nel gioco.
 - `js/cases/` — i casi come dati.
 - `js/render/world.js` — scene three.js; `js/ui/lab.js` — attività di laboratorio.
 - `blender/` — script Blender headless che generano scene e personaggi
-  (`blender -b --factory-startup -P blender/scenes.py -- assets/models`).
+  (`blender -b --factory-startup -P blender/scenes.py -- /tmp/grezzi`, poi lo stesso con `people.py`).
+- `tools/pack-models.mjs` — comprime i GLB grezzi in `assets/models/` con gltfpack
+  (da 2,35 a 0,76 MB). Nel gioco li legge `vendor/meshopt_decoder.module.js` (meshoptimizer, MIT, 25 KB).
 - `tools/validate-cases.mjs` e `test/engine.test.mjs` — validazione e test
   (`node games/csi-fidenza/tools/validate-cases.mjs`).
 - Musica ed effetti sono generati nel browser (WebAudio).

@@ -21,6 +21,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Tutorial dentro il primo caso, tre difficoltà con suggerimenti opzionali, italiano e inglese, impostazioni e salvataggio automatico.
 - Validatore dei casi (risolvibilità, vicoli ciechi, contraddizioni, soluzione unica) e test automatici che risolvono ogni caso.
 - Musica e suoni originali generati nel browser.
+- Modelli 3D compressi con meshopt: da 2,35 a 0,76 MB, con un decoder da 25 KB incluso nel gioco.
 
 ### Changed
 

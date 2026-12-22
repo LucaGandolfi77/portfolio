@@ -4,9 +4,11 @@
    Nessuna logica di gioco: riceve ordini dall'interfaccia. */
 import * as THREE from '../../../_vendor/three.module.js';
 import { GLTFLoader } from '../../../_vendor/three-addons/GLTFLoader.js';
+import { MeshoptDecoder } from '../../vendor/meshopt_decoder.module.js';
 
 const MODELS = './assets/models/';
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 
 function loadGLB(name) {
