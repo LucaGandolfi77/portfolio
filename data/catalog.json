@@ -148,21 +148,21 @@
     {
       "id": "aetherstorm-dominion",
       "type": "game",
-      "title": "Aetherstorm: Dominion",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "games/aetherstorm-dominion/site/index.html",
+      "title": "Aetherstorm: The Stormweaver",
+      "version": "1.0.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-22",
+      "url": "games/aetherstorm-dominion/index.html",
       "dir": "games/aetherstorm-dominion",
-      "source": "games/aetherstorm-dominion/package.json",
+      "source": "games/aetherstorm-dominion/version.json",
       "readme": "games/aetherstorm-dominion/README.md",
       "changelog": "games/aetherstorm-dominion/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/aetherstorm-dominion/CHANGELOG.md",
-      "preRelease": true,
+      "preRelease": false,
       "pwa": {
-        "manifest": "games/aetherstorm-dominion/site/manifest.webmanifest",
-        "serviceWorker": "games/aetherstorm-dominion/site/sw.js"
+        "manifest": "games/aetherstorm-dominion/manifest.webmanifest",
+        "serviceWorker": "games/aetherstorm-dominion/sw.js"
       }
     },
     {

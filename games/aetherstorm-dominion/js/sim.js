@@ -24,7 +24,7 @@ export function createWorld(opts = {}) {
     charge: startCharge,
     pylons: [], links: [], cages: [], enemies: [], strikes: [], queue: [],
     glyphs: [], glyphTier, offer: [], rerolls,
-    events: [], nextId: 1, waveT: 0, nextGates: [],
+    events: [], nextId: 1, holdPrep: false, waveT: 0, nextGates: [],
     stats: { kills: 0, strikes: 0, moves: 0, thunders: 0, cagedKills: 0, hits: 0, waves: 0, overcharges: 0 },
     timers: { lantern: 0 },
   };
@@ -117,6 +117,7 @@ function spawnFromQueue(w, item) {
     return;
   }
   const e = spawn(w, item.type, x, z, { scale: item.scale });
+  emit(w, { k: 'spawn', type: item.type });
   if (ENEMIES[item.type].tags.includes('boss')) emit(w, { k: 'boss', type: item.type, id: e.id });
 }
 
@@ -293,7 +294,7 @@ export function step(w) {
   w.beacon.flash = Math.max(0, w.beacon.flash - dt);
 
   if (w.phase === 'prep') {
-    w.prepLeft -= dt;
+    if (!w.holdPrep) w.prepLeft -= dt;
     if (w.prepLeft <= 0) { w.phase = 'wave'; w.waveT = 0; emit(w, { k: 'wave', n: w.waveIndex }); }
   } else if (w.phase === 'wave') {
     w.waveT += dt;
