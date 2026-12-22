@@ -4,7 +4,7 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'coinrush', name: 'COIN RUSH', description: 'Grab as many coins as you can before the clock runs out.',
     instruction: 'Move with the D-pad, press A to grab a coin when the cursor is on it.',
-    seconds: 25, reward: { coins: 8, bp: 1, item: 'mushroom' }
+    seconds: 25, reward: { coins: 8, bp: 1, item: 'bun' }
   },
   {
     id: 'hammertoss', name: 'HAMMER TOSS', description: 'Hit moving targets with perfectly timed swings.',
@@ -14,12 +14,12 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'jumprope', name: 'JUMP ROPE', description: 'Keep the rhythm with both cogmice.',
     instruction: 'Alternate A and B each time the rope reaches Nib and Tock.',
-    seconds: 30, reward: { coins: 9, bp: 2, item: 'pepper' }
+    seconds: 30, reward: { coins: 9, bp: 2, item: 'root' }
   },
   {
     id: 'recipedash', name: 'RECIPE DASH', description: 'Collect ingredients before the dish burns.',
     instruction: 'Press A on each ingredient in order. Finish three recipes.',
-    seconds: 35, reward: { coins: 12, bp: 1, item: 'oneup' }
+    seconds: 35, reward: { coins: 12, bp: 1, item: 'rewind' }
   },
   {
     id: 'cardmatch', name: 'CARD MATCH', description: 'Find matching power cards.',

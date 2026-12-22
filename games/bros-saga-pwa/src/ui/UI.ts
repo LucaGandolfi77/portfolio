@@ -446,7 +446,7 @@ export class UI {
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
       : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`);
     setHtml(this.enemyList, view.enemies.map((e, i) => {
-      const wr = [e.weak ? `WK ${e.weak === 'bros' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'bros' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+      const wr = [e.weak ? `WK ${e.weak === 'twin' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'twin' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
       const traitNames = e.traits.map((t) => TRAIT_INFO[t].name).join(', ');
       const title = `${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${traitNames ? ` · ${traitNames}` : ''}${e.shield > 0 ? ` · SHIELD ${e.shield}` : ''}${wr ? ` — ${wr}` : ''}`;
       const traitsTag = e.alive && e.traits.length ? `<small class="enemy-chip__traits">${e.traits.map((t) => TRAIT_INFO[t].name).join(' · ')}</small>` : '';
@@ -519,7 +519,7 @@ export class UI {
       if (this.pressHint.dataset.html !== htmlA) { this.pressHint.innerHTML = htmlA; this.pressHint.dataset.html = htmlA; }
       if (this.pressB.dataset.html !== htmlB) { this.pressB.innerHTML = htmlB; this.pressB.dataset.html = htmlB; }
       this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'jump or spring'}`);
-      this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'hammer'}`);
+      this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'pull'}`);
     }
 
     if (view.pendingLevel && view.phase !== 'victory' && view.phase !== 'defeat') {
@@ -558,7 +558,7 @@ export class UI {
   bestiary(meta: MetaSystem) {
     const seen = meta.data.collected.enemies ?? [];
     const foundCount = ENEMIES.filter((e) => seen.includes(e.id)).length;
-    const wr = (v: string | null) => (v ? (v === 'bros' ? 'TWIN ARTS' : v.toUpperCase()) : '');
+    const wr = (v: string | null) => (v ? (v === 'twin' ? 'TWIN ARTS' : v.toUpperCase()) : '');
     const rows = ENEMIES.map((e) => {
       const found = seen.includes(e.id);
       const weakResist = [e.weak ? `WEAK ${wr(e.weak)}` : '', e.resist ? `RESIST ${wr(e.resist)}` : ''].filter(Boolean).join(' · ');

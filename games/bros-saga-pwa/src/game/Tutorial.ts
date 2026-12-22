@@ -29,9 +29,9 @@ export class TutorialDirector {
   get active(): boolean { return this.step !== 'none'; }
 
   /** Command id the player must pick right now, or null when commands are free. */
-  get gate(): 'jump' | 'hammer' | null {
-    if (this.step === 'choose-jump') return 'jump';
-    if (this.step === 'choose-hammer') return 'hammer';
+  get gate(): 'kick' | 'pull' | null {
+    if (this.step === 'choose-jump') return 'kick';
+    if (this.step === 'choose-hammer') return 'pull';
     return null;
   }
 
@@ -42,12 +42,12 @@ export class TutorialDirector {
   /** Returns true when the command is allowed in the current step. */
   onCommand(id: string): boolean {
     if (this.step === 'choose-jump') {
-      if (id !== 'jump') return false;
+      if (id !== 'kick') return false;
       this.step = 'jump-cue';
       return true;
     }
     if (this.step === 'choose-hammer') {
-      if (id !== 'hammer') return false;
+      if (id !== 'pull') return false;
       this.step = 'hammer-cue';
       return true;
     }

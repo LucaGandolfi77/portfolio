@@ -112,7 +112,7 @@ export interface BattleView {
   canSwap: boolean;
   timingAssist: boolean;
   moveName: string;
-  /** Current player move id while timing or resolving (e.g. `jump`, `hammer`, `item_mushroom`). */
+  /** Current player move id while timing or resolving (e.g. `jump`, `hammer`, `item_bun`). */
   moveId: string;
   /** 0..1 progress of the protagonists' left-to-right attack animation. */
   moveProgress: number;
@@ -146,8 +146,8 @@ type MoveSource = BattleMove;
 export type MissKind = 'early' | 'late' | 'wrong' | 'slow' | 'miss';
 
 const DEFAULT_DEFENSE_CUES: Record<EnemyDef['telegraph'], CueSpec[]> = {
-  jump: [{ button: 'a', label: 'JUMP!', kind: 'tap' }],
-  hammer: [{ button: 'b', label: 'PARRY!', kind: 'tap' }],
+  kick: [{ button: 'a', label: 'HOP!', kind: 'tap' }],
+  pull: [{ button: 'b', label: 'PARRY!', kind: 'tap' }],
   blast: [{ button: 'a', label: 'DODGE!', kind: 'tap', window: 0.84 }]
 };
 
@@ -233,7 +233,7 @@ export class BattleSystem {
       powers?: string[];
       areaId?: string;
       timingAssist?: boolean;
-      preemptive?: 'none' | 'jump' | 'hammer';
+      preemptive?: 'none' | 'kick' | 'pull';
       twinUses?: Record<string, number>;
     } = {}
   ) {
@@ -267,7 +267,7 @@ export class BattleSystem {
       speed: b.speed + (this.bonus.speed ?? 0)
     }));
     this.items = { ...items };
-    if (options.preemptive === 'hammer') {
+    if (options.preemptive === 'pull') {
       for (const e of this.enemies) e.defense = Math.max(0, e.defense - 3);
     }
     this.active = this.bros.find((b) => !b.fainted && b.hp > 0)?.id ?? 'nib';
@@ -275,7 +275,7 @@ export class BattleSystem {
     this.message = names.length > 1
       ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} block the way!`
       : `${names[0]} blocks the way!`;
-    if (options.preemptive === 'hammer') this.message += ' Hammer opening: armour cracked!';
+    if (options.preemptive === 'pull') this.message += ' Hammer opening: armour cracked!';
   }
 
   /* ------------------------------------------------------------ compatibility helpers */
@@ -410,10 +410,10 @@ export class BattleSystem {
   private menu(): { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] {
     const bro = this.activeBro;
     const list: { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] = [
-      { id: 'jump', label: 'JUMP', detail: 'A ×2 — timed double bounce' },
-      { id: 'hammer', label: 'HAMMER', detail: 'B — timed swing · cracks armour' }
+      { id: 'kick', label: 'JUMP', detail: 'A ×2 — timed double bounce' },
+      { id: 'pull', label: 'HAMMER', detail: 'B — timed swing · cracks armour' }
     ];
-    const hand = bro.id === 'nib' ? 'hand_fire' : 'hand_thunder';
+    const hand = bro.id === 'nib' ? 'ember_kick' : 'static_pull';
     list.push({ id: hand, label: MOVE_BY_ID[hand].name, detail: `A — ${bro.id === 'nib' ? 'forge' : 'storm'} palm` });
     const level = Math.max(
       this.bros[0].level,
@@ -423,12 +423,12 @@ export class BattleSystem {
     const powerMoves = powerMovesForLevel(level).filter((m) =>
       this.powers.length === 0 || this.powers.some((p) => POWER_BY_ID[p]?.moveId === m.id));
     for (const m of [...unlockedBros(level), ...powerMoves]) {
-      const rank = m.kind === 'bros' ? this.twinRank(m.id) : 1;
-      const eff = m.kind === 'bros' ? moveAtRank(m, rank) : m;
+      const rank = m.kind === 'twin' ? this.twinRank(m.id) : 1;
+      const eff = m.kind === 'twin' ? moveAtRank(m, rank) : m;
       const cost = eff.bp ?? 0;
       const affordable = this.bp >= cost;
       // Twin Arts are always listed (greyed when unaffordable) so their rank/cost stays visible.
-      if (m.kind === 'bros' || affordable) {
+      if (m.kind === 'twin' || affordable) {
         const rankText = rank > 1 ? ` · RANK ${RANK_LABEL[rank]}` : '';
         const detail = rank > 1
           ? `${cost} BP · RANK ${RANK_LABEL[rank]} — ${eff.description}`
@@ -438,7 +438,7 @@ export class BattleSystem {
           label: `${eff.name}${rankText}`,
           detail,
           rank,
-          ...(m.kind === 'bros' && !affordable ? { disabled: true } : {})
+          ...(m.kind === 'twin' && !affordable ? { disabled: true } : {})
         });
       }
     }
@@ -504,11 +504,11 @@ export class BattleSystem {
       if (attack?.enragedCues?.length) base = attack.enragedCues;
       else if (attack?.cues?.length) {
         base = attack.cues.map((c) => ({ ...c, speed: (c.speed ?? 1) * 0.88, window: (c.window ?? 1) * 0.92 }));
-      } else base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump;
+      } else base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.kick;
     } else if (attack?.cues?.length) {
       base = attack.cues;
     } else {
-      base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump;
+      base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.kick;
     }
     const cues = base.map((c) => ({ ...c, target: c.target ?? 'active' as const }));
     if (attack?.partnerCues?.length) {
@@ -597,11 +597,11 @@ export class BattleSystem {
 
     const baseDef = MOVE_BY_ID[id];
     if (!baseDef) return false;
-    const def = baseDef.kind === 'bros' ? moveAtRank(baseDef, this.twinRank(baseDef.id)) : baseDef;
+    const def = baseDef.kind === 'twin' ? moveAtRank(baseDef, this.twinRank(baseDef.id)) : baseDef;
     if (def.kind === 'spark') {
       if (this.spark < (def.sparkCost ?? 100)) return false;
       this.spark -= def.sparkCost ?? 100;
-    } else if (def.kind === 'bros' || def.kind === 'power') {
+    } else if (def.kind === 'twin' || def.kind === 'power') {
       if (this.bp < (def.bp ?? 0)) return false;
       this.bp -= def.bp ?? 0;
     }
@@ -824,7 +824,7 @@ export class BattleSystem {
     let dmg = raw;
     let absorbed = 0;
     if (enemy.shield > 0) {
-      const factor = kind === 'hammer' ? 2 : 1;
+      const factor = kind === 'pull' ? 2 : 1;
       const shieldDmg = dmg * factor;
       if (shieldDmg <= enemy.shield) {
         enemy.shield -= shieldDmg;
@@ -906,7 +906,7 @@ export class BattleSystem {
       this.resolveNext = 'enemyStart';
       return;
     }
-    if (def.kind === 'power' && def.id === 'bro_shield') {
+    if (def.kind === 'power' && def.id === 'link_guard') {
       if (this.hitCount > 0) {
         const allPerfect = this.perfectHits === this.neededHits;
         this.hitGrade = allPerfect ? 'perfect' : this.okHits > 0 && !allPerfect ? 'ok' : 'good';
@@ -965,7 +965,7 @@ export class BattleSystem {
       const resist = Boolean(enemy.def.resist && (def.kind === enemy.def.resist || element === enemy.def.resist));
       if (weak) m *= 1.6;
       if (resist) m *= 0.5;
-      const spiky = Boolean(enemy.def.traits?.includes('spiky') && (def.kind === 'jump' || def.id === 'spin_jump'));
+      const spiky = Boolean(enemy.def.traits?.includes('spiky') && (def.kind === 'kick' || def.id === 'spring_storm'));
       if (spiky) { m *= 0.25; anySpiky = true; }
       const dmg = Math.max(1, Math.round(base * m));
       const { hpLoss, absorbed } = this.damageEnemy(enemy, dmg, def.kind);
@@ -981,7 +981,7 @@ export class BattleSystem {
         }
       }
       results.push({ idx, dmg, hpLoss, absorbed, weak, killed: enemy.hp <= 0, spiky });
-      this.cb.onHit?.(idx, hpLoss > 0 ? hpLoss : dmg, def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
+      this.cb.onHit?.(idx, hpLoss > 0 ? hpLoss : dmg, def.kind === 'pull' || def.kind === 'twin' || def.kind === 'spark' ? 'heavy' : 'hit');
     }
     const deathNotes: string[] = [];
     this.resolveEnemyDeaths(deathNotes);
@@ -1012,12 +1012,12 @@ export class BattleSystem {
     if (deathNotes.length) this.message += ` ${deathNotes.join(' ')}`;
     if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
     if (good > 0 && perfect === total) this.spark = Math.min(100, this.spark + 5);
-    if (def.kind === 'bros' && good > 0) {
+    if (def.kind === 'twin' && good > 0) {
       const uses = (this.twinUses[def.id] ?? 0) + 1;
       this.twinUses[def.id] = uses;
       this.cb.onTwinUse?.(def.id, uses, twinRankForUses(uses));
     }
-    this.cb.onSound(def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
+    this.cb.onSound(def.kind === 'pull' || def.kind === 'twin' || def.kind === 'spark' ? 'heavy' : 'hit');
     this.bp = Math.min(BP_MAX, this.bp + (grade === 'perfect' ? 2 : 1));
     this.resolveTotal = 0.85;
     this.phase = 'resolve';

@@ -186,13 +186,13 @@ check('two enemy cards visible', await evaluate(`document.querySelectorAll('[dat
 await shot('mobile-02-battle');
 
 console.log('4. Touch A/B cues, pause and resume');
-await evaluate(`document.querySelector('[data-cmd="jump"]').click()`);
+await evaluate(`document.querySelector('[data-cmd="kick"]').click()`);
 await waitFor(`!document.querySelector('#ui-press').classList.contains('hidden')`);
 check('timing bar is visible', await evaluate(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`));
 check('A and B cue buttons are visible', await evaluate(`!document.querySelector('#ui-press').classList.contains('hidden') && !document.querySelector('#ui-press-b').classList.contains('hidden')`));
 check('A cue is active for jump', await evaluate(`document.querySelector('#ui-press').classList.contains('active')`));
 await sleep(240);
-check('Nib jumps toward the enemies during the cue', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'jump' && v.moveProgress > 0.15; })()`));
+check('Nib jumps toward the enemies during the cue', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'kick' && v.moveProgress > 0.15; })()`));
 await shot('mobile-03-timing');
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
 await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; document.querySelector('#ui-press').click(); b.cursor = 0.5; document.querySelector('#ui-press').click(); })()`);
@@ -218,7 +218,7 @@ check('resume restores the battle', await evaluate(`!document.querySelector('.ba
 console.log('4c. Dual-target cue and Twin rank on mobile');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();g.debugStartBattle('emberling',[]);})()`);
 check('dual-target battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command'`, 5000));
-await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('jump');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
 check('dual-target defend opens on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
 await sleep(160);
 await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;b.pressButton('a');})()`);
@@ -230,10 +230,10 @@ await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.
 await sleep(160);
 check('partner cue resolves both mobile defenders', await evaluate(`(()=>{const v=window.__BROS_GAME__.battle.view;return v.phase==='resolve' && v.defendResult==='dodge' && v.defendPartnerResult==='parry';})()`));
 
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={bros_blitz:2};g.debugStartBattle('grubbo',[]);})()`);
-check('Twin rank battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="bros_blitz"]')`, 5000));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={cog_combo:2};g.debugStartBattle('grubbo',[]);})()`);
+check('Twin rank battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="cog_combo"]')`, 5000));
 await sleep(160);
-check('RANK II Twin Art label fits mobile menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="bros_blitz"]');const r=btn.getBoundingClientRect();const p=document.querySelector('.battle-panel').getBoundingClientRect();return btn.innerText.includes('RANK II') && r.x >= p.x - 1 && r.right <= p.right + 1;})()`));
+check('RANK II Twin Art label fits mobile menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="cog_combo"]');const r=btn.getBoundingClientRect();const p=document.querySelector('.battle-panel').getBoundingClientRect();return btn.innerText.includes('RANK II') && r.x >= p.x - 1 && r.right <= p.right + 1;})()`));
 await shot('mobile-03d-twin-rank');
 
 console.log('5. Portrait settings');

@@ -14,7 +14,7 @@ const NOOP = () => {};
 export interface RoamingEnemy { kind: string; x: number; y: number; homeX: number; homeY: number; phase: number }
 
 export interface WorldCallbacks {
-  onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'jump' | 'hammer') => void;
+  onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'kick' | 'pull') => void;
   onExit: (to: string, dir: 'left' | 'right') => void;
   onChest: (item: string, key: string) => void;
   onCache: (coins: number, key: string) => void;
@@ -37,7 +37,7 @@ export interface WorldCallbacks {
   };
 }
 
-const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup', 'winding'];
+const CHEST_ITEMS = ['bun', 'root', 'rewind', 'winding'];
 export const COG_COIN_REWARD = 5;
 export const COG_AREA_BONUS = 25;
 export const COOP_LOCK_REWARD = 15;
@@ -69,7 +69,7 @@ export class Overworld {
   private prevSwap = false;
   private prevPower = false;
   private actionWindow = 0;
-  private lastActionKind: 'jump' | 'hammer' = 'jump';
+  private lastActionKind: 'kick' | 'pull' = 'kick';
   private sealMessageCooldown = 0;
   private encounterGrace = 0;
   private encounterTarget: RoamingEnemy | null = null;
@@ -273,9 +273,9 @@ export class Overworld {
     if (aPress || bPress) {
       this.actionFlash = 1;
       this.actionWindow = 0.25;
-      this.lastActionKind = bPress ? 'hammer' : 'jump';
+      this.lastActionKind = bPress ? 'pull' : 'kick';
       if (aPress) { this.airTimer = 0.42; this.doubleUsed = false; }
-      this.cb.onSound(aPress ? 'jump' : 'hammer');
+      this.cb.onSound(aPress ? 'kick' : 'pull');
       const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
       const chest = this.data.chests.find((c) => !c.opened && Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1);
       if (chest && aPress) {
@@ -353,7 +353,7 @@ export class Overworld {
       if (this.encounterGrace > 0) continue;
       if (Math.hypot(e.x - this.x, e.y - this.y) < 13) {
         const preemptive = this.actionWindow > 0 || this.shieldTimer > 0;
-        const preemptiveKind = this.shieldTimer > 0 ? 'hammer' : this.lastActionKind;
+        const preemptiveKind = this.shieldTimer > 0 ? 'pull' : this.lastActionKind;
         this.encounterTarget = e;
         this.cb.onEncounter(e.kind, preemptive, preemptive ? preemptiveKind : 'none');
         return;
@@ -377,26 +377,26 @@ export class Overworld {
 
   private usePower(input: WorldInput) {
     const has = (id: string) => this.powers.includes(id);
-    if (this.airTimer > 0 && !this.doubleUsed && has('double_jump')) {
+    if (this.airTimer > 0 && !this.doubleUsed && has('spring_hop')) {
       this.airTimer += 0.5;
       this.doubleUsed = true;
       this.cb.onDialogue(`${this.leaderName()}'s Spring Jump!`);
-    } else if (this.airTimer > 0 && input.down && has('ground_pound')) {
+    } else if (this.airTimer > 0 && input.down && has('anvil_slam')) {
       this.airTimer = 0;
       this.actionWindow = 0.35;
       this.cb.onDialogue('Anvil Drop!');
-    } else if (this.airTimer > 0 && has('hover_spin')) {
+    } else if (this.airTimer > 0 && has('coil_glide')) {
       this.airTimer = 1.2;
       this.cb.onDialogue('Coil Glide!');
     } else if (this.airTimer <= 0 && (has('fire_dash') || has('thunder_dash'))) {
       this.dashTimer = 0.22;
       const fire = has('fire_dash') && (this.leader === 'nib' || !has('thunder_dash'));
       this.cb.onDialogue(fire ? 'Forge Dash!' : 'Volt Dash!');
-    } else if (has('bro_shield')) {
+    } else if (has('link_guard')) {
       this.shieldTimer = 3;
       this.cb.onDialogue('Link Guard ready!');
     }
-    this.cb.onSound('jump');
+    this.cb.onSound('kick');
   }
 
   isOpen(tile: string): boolean { return tile !== '#'; }

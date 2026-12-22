@@ -223,8 +223,8 @@ export class AudioSystem {
     if (!this.ctx) return;
     switch (name) {
       case 'select': this.tone(660, 0.06, 'square', 0.1); break;
-      case 'jump': this.tone(440, 0.12, 'sine', 0.12); this.tone(660, 0.12, 'sine', 0.08, undefined, 0.06); break;
-      case 'hammer': this.tone(180, 0.14, 'square', 0.12); break;
+      case 'kick': this.tone(440, 0.12, 'sine', 0.12); this.tone(660, 0.12, 'sine', 0.08, undefined, 0.06); break;
+      case 'pull': this.tone(180, 0.14, 'square', 0.12); break;
       case 'hit': this.tone(260, 0.1, 'square', 0.14); break;
       case 'heavy': this.tone(120, 0.2, 'sawtooth', 0.18); break;
       case 'timing': this.tone(880, 0.08, 'square', 0.14); break;

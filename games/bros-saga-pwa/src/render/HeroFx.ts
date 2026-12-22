@@ -198,9 +198,9 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
   const backTo = (r: number, span: number) => ease(clamp01(r / span));
 
   switch (ctx.moveId) {
-    case 'jump':
-    case 'spin_jump': {
-      const hops = ctx.moveId === 'spin_jump' ? 3 : 2;
+    case 'kick':
+    case 'spring_storm': {
+      const hops = ctx.moveId === 'spring_storm' ? 3 : 2;
       const hopH = hops === 3 ? 18 : 24;
       const finalX = lerp(activeSlot.x, imp.x, p);
       const finalY = activeSlot.y - Math.abs(Math.sin(p * Math.PI * hops)) * hopH;
@@ -212,19 +212,19 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
         action: true
       });
     }
-    case 'hammer': {
+    case 'pull': {
       if (!resolving) return withActive({ x: activeSlot.x + ease(p) * 14, y: activeSlot.y, action: true });
       const back = backTo(ctx.resolveProgress, 0.5);
       return withActive({ x: activeSlot.x + 14 * (1 - back), y: activeSlot.y, action: true });
     }
-    case 'hand_fire': {
+    case 'ember_kick': {
       const recoil = Math.min(1, p * 3) * 2;
       const x = resolving ? activeSlot.x - recoil * (1 - backTo(ctx.resolveProgress, 0.4)) : activeSlot.x - recoil;
       return withActive({ x, y: activeSlot.y, action: true });
     }
-    case 'hand_thunder':
+    case 'static_pull':
       return withActive({ x: activeSlot.x, y: activeSlot.y, action: true });
-    case 'bros_blitz': {
+    case 'cog_combo': {
       const pn = clamp01(p * 2);
       const pt = clamp01(p * 2 - 1);
       const fNib = { x: lerp(nib0.x, imp.x, ease(pn)), y: nib0.y - Math.sin(pn * Math.PI) * 24 };
@@ -236,16 +236,16 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
         tock: { x: lerp(fTock.x, tock0.x, back), y: lerp(fTock.y, tock0.y, back) - Math.sin(back * Math.PI) * 8, action: true }
       };
     }
-    case 'twin_cyclone':
-    case 'star_combo':
+    case 'gearstorm':
+    case 'clockstar_rush':
     case 'spark_burst': {
       const midNib = 190, midTock = 248;
-      const adv = ctx.moveId === 'twin_cyclone'
+      const adv = ctx.moveId === 'gearstorm'
         ? ease(clamp01(p / 0.5))
-        : ctx.moveId === 'star_combo'
+        : ctx.moveId === 'clockstar_rush'
           ? ease(clamp01(p / 0.4))
           : ease(clamp01((p - 0.2) / 0.45));
-      const hop = ctx.moveId === 'twin_cyclone' ? Math.abs(Math.sin(p * Math.PI * 6)) * 3 : 0;
+      const hop = ctx.moveId === 'gearstorm' ? Math.abs(Math.sin(p * Math.PI * 6)) * 3 : 0;
       const fNib = { x: lerp(nib0.x, midNib, adv), y: nib0.y - hop };
       const fTock = { x: lerp(tock0.x, midTock, adv), y: tock0.y - hop };
       if (!resolving) return { nib: { ...fNib, action: true }, tock: { ...fTock, action: true } };
@@ -255,7 +255,7 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
         tock: { x: lerp(fTock.x, tock0.x, back), y: lerp(fTock.y, tock0.y, back) - Math.sin(back * Math.PI) * 10, action: true }
       };
     }
-    case 'ultra_hammer': {
+    case 'anvil_drop': {
       const mid = 186;
       let finalX: number, finalY: number;
       if (p <= 0.5) {
@@ -271,7 +271,7 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
       const back = backTo(ctx.resolveProgress, 0.68);
       return withActive({ x: lerp(finalX, activeSlot.x, back), y: lerp(finalY, activeSlot.y, back) - Math.sin(back * Math.PI) * 12, action: true });
     }
-    case 'firestorm': {
+    case 'forge_rush': {
       const reach = imp.x;
       const finalX = lerp(activeSlot.x, reach, ease(p));
       const finalY = activeSlot.y - Math.abs(Math.sin(p * Math.PI * 3)) * 9;
@@ -279,9 +279,9 @@ export function heroAttackPoses(ctx: HeroAttackCtx): { nib: HeroPose; tock: Hero
       const back = backTo(ctx.resolveProgress, 0.65);
       return withActive({ x: lerp(finalX, activeSlot.x, back), y: lerp(finalY, activeSlot.y, back) - Math.sin(back * Math.PI) * 12, action: true });
     }
-    case 'thunderbolt':
-    case 'bro_shield':
-      return withActive({ x: activeSlot.x, y: activeSlot.y, action: true }, ctx.moveId === 'bro_shield');
+    case 'arc_tether':
+    case 'link_guard':
+      return withActive({ x: activeSlot.x, y: activeSlot.y, action: true }, ctx.moveId === 'link_guard');
     default:
       if (ctx.moveId.startsWith('item_')) return withActive({ x: activeSlot.x, y: activeSlot.y, action: true });
       return { nib: idleNib, tock: idleTock };
@@ -304,7 +304,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
   const backEase = (span: number) => ease(clamp01(r / span));
 
   switch (ctx.moveId) {
-    case 'jump': {
+    case 'kick': {
       const sx = ctx.heroes[ctx.activeId].x, sy = ctx.heroes[ctx.activeId].y;
       g.save();
       g.strokeStyle = withAlpha(activeColors.accent, 0.6);
@@ -342,7 +342,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'spin_jump': {
+    case 'spring_storm': {
       g.save();
       g.strokeStyle = withAlpha(activeColors.accent, 0.85);
       g.lineWidth = 2;
@@ -366,7 +366,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'hammer': {
+    case 'pull': {
       const swing = resolving ? 1 - backEase(0.45) * 0.9 : ease(clamp01((p - 0.2) / 0.8));
       drawHammer(g, active.x + 6, active.y - 3, lerp(-1.9, 0.75, swing), 1, '#e8b455', '#6b3d1e');
       const slash = resolving ? clamp01(1 - r / 0.35) : ease(clamp01((p - 0.55) / 0.45));
@@ -396,7 +396,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'hand_fire': {
+    case 'ember_kick': {
       const origin = { x: active.x + 9, y: active.y - 5 };
       const travel = resolving ? 1 : ease(clamp01((p - 0.18) / 0.82));
       const posAt = (t: number) => ({
@@ -428,7 +428,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'hand_thunder': {
+    case 'static_pull': {
       const origin = { x: active.x + 8, y: active.y - 5 };
       const pulse = 0.5 + 0.5 * Math.sin(time * 14);
       glowOrb(g, origin.x, origin.y, 3 + pulse * 2 + (resolving ? 0 : p * 5), '#bff4ff', '#5fc8e8', 0.9);
@@ -457,7 +457,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'bros_blitz': {
+    case 'cog_combo': {
       const springP = clamp01(p * 2);
       const hammerP = clamp01(p * 2 - 1);
       if (springP > 0.03) {
@@ -511,7 +511,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'twin_cyclone': {
+    case 'gearstorm': {
       const pAdvance = clamp01(p / 0.5);
       if (pAdvance > 0.1) {
         g.save();
@@ -539,7 +539,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'star_combo': {
+    case 'clockstar_rush': {
       const charge = clamp01((p - 0.25) / 0.4);
       const release = resolving ? 1 : clamp01((p - 0.65) / 0.35);
       const mid = { x: 220, y: 132 };
@@ -593,7 +593,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'ultra_hammer': {
+    case 'anvil_drop': {
       const leap = clamp01(p * 2);
       if (p <= 0.5) {
         g.save();
@@ -645,7 +645,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'firestorm': {
+    case 'forge_rush': {
       const startX = ctx.heroes[ctx.activeId].x;
       const reach = imp.x;
       const dist = reach - startX;
@@ -688,7 +688,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'thunderbolt': {
+    case 'arc_tether': {
       const origin = { x: active.x + 8, y: active.y - 5 };
       const pulse = 0.5 + 0.5 * Math.sin(time * 16);
       glowOrb(g, origin.x, origin.y, 4 + pulse * 2 + p * 6, '#bff4ff', '#5fc8e8', 0.95);
@@ -723,7 +723,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       }
       break;
     }
-    case 'bro_shield': {
+    case 'link_guard': {
       const ok = p >= 0.5;
       const grow = resolving ? 1 : ease(clamp01(p / 0.6));
       const fade = resolving ? 1 - ease(clamp01((r - 0.55) / 0.45)) : 1;
@@ -804,7 +804,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       const bob = Math.sin(Math.min(1, f * 1.4) * Math.PI) * 6;
       const hx = active.x;
       const hy = active.y - 30 - bob;
-      if (ctx.moveId === 'item_mushroom') {
+      if (ctx.moveId === 'item_bun') {
         glowOrb(g, hx, hy, 7, '#ffd479', '#f28a3a', 0.9);
         g.save();
         g.fillStyle = '#f4c542';
@@ -829,7 +829,7 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
           g.fillRect(Math.round(px - 2), Math.round(py), 4, 1);
           g.fillRect(Math.round(px), Math.round(py - 2), 1, 4);
         }
-      } else if (ctx.moveId === 'item_pepper') {
+      } else if (ctx.moveId === 'item_root') {
         glowOrb(g, hx, hy, 7, '#ff9a4a', '#f4c542', 0.9);
         g.save();
         g.fillStyle = '#e8823a';

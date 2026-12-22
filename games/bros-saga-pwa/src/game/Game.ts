@@ -25,6 +25,7 @@ import { COG_AREA_BONUS, COG_COIN_REWARD, COOP_LOCK_REWARD, Overworld } from '..
 import { UI } from '../ui/UI';
 import type { BroState, EnemyDef } from './types';
 import { TutorialDirector } from './Tutorial';
+import { SAVE_VERSION, migrateSave } from './save';
 import { FixedStepper, QualityGovernor } from './FixedStep';
 
 const SAVE_KEY = 'bros-saga:save';
@@ -81,7 +82,7 @@ type RunKind = 'none' | 'endless' | 'bossrush' | 'daily';
 export class Game {
   mode: Mode = 'menu';
   bros: BroState[] = [initialBro('nib'), initialBro('tock')];
-  items: Record<string, number> = { mushroom: 2, pepper: 1, oneup: 1, winding: 1 };
+  items: Record<string, number> = { bun: 2, root: 1, rewind: 1, winding: 1 };
   settings: GameSettings = { timingAssist: false, haptics: true, musicVolume: 0.7, sfxVolume: 0.8 };
   private openedChests: Record<string, string[]> = {};
   private openedCaches: Record<string, string[]> = {};
@@ -387,13 +388,13 @@ export class Game {
   }
 
   private moveSfx(id: string): string | null {
-    if (id === 'jump' || id === 'spin_jump') return 'jump';
-    if (id === 'hammer' || id === 'ultra_hammer' || id === 'bros_blitz') return 'hammer';
-    if (id === 'hand_fire' || id === 'firestorm') return 'fire';
-    if (id === 'hand_thunder' || id === 'thunderbolt') return 'thunder';
-    if (id === 'twin_cyclone') return 'cogs';
-    if (id === 'star_combo' || id === 'spark_burst') return 'spark';
-    if (id === 'bro_shield') return 'shield';
+    if (id === 'kick' || id === 'spring_storm') return 'kick';
+    if (id === 'pull' || id === 'anvil_drop' || id === 'cog_combo') return 'pull';
+    if (id === 'ember_kick' || id === 'forge_rush') return 'fire';
+    if (id === 'static_pull' || id === 'arc_tether') return 'thunder';
+    if (id === 'gearstorm') return 'cogs';
+    if (id === 'clockstar_rush' || id === 'spark_burst') return 'spark';
+    if (id === 'link_guard') return 'shield';
     if (id.startsWith('item_')) return 'heal';
     return null;
   }
@@ -405,7 +406,7 @@ export class Game {
     this.meta.reset();
     this.runKind = 'none';
     this.bros = [initialBro('nib'), initialBro('tock')];
-    this.items = { mushroom: 2, pepper: 1, oneup: 1, winding: 1 };
+    this.items = { bun: 2, root: 1, rewind: 1, winding: 1 };
     this.bp = 3;
     this.coins = 0;
     this.badges = new BadgeSystem();
@@ -434,8 +435,8 @@ export class Game {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
-      const data = JSON.parse(raw) as SaveData;
-      if (![1, 2, 3, 4].includes(data.version)) return;
+      const data = migrateSave<SaveData>(JSON.parse(raw));
+      if (!data) return;
       this.bros = normalizeBros(data.bros);
       this.items = { winding: 0, ...data.items };
       this.defeated = data.defeated ?? [];
@@ -477,7 +478,8 @@ export class Game {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     try {
-      const data = JSON.parse(raw) as SaveData;
+      const data = migrateSave<SaveData>(JSON.parse(raw));
+      if (!data) return;
       this.bros = normalizeBros(data.bros).map((b) => ({ ...b, hp: b.maxHp, fainted: false }));
       this.items = { ...(data.items ?? {}) };
       this.twinUses = { ...(data.twinUses ?? {}) };
@@ -673,7 +675,7 @@ export class Game {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 4, bros: this.bros, items: this.items, areaId: this.areaId,
+        version: SAVE_VERSION, bros: this.bros, items: this.items, areaId: this.areaId,
         defeated: this.defeated, coins: this.coins, badges: this.badges.owned,
         equipped: this.badges.equipped, meta: this.meta.data, ngPlus: this.ngPlus,
         challenge: this.challenge, openedChests: this.openedChests, openedCaches: this.openedCaches,
@@ -715,7 +717,7 @@ export class Game {
     kind: string,
     preemptive: boolean,
     forcedKind?: string,
-    preemptiveKind: 'none' | 'jump' | 'hammer' = preemptive ? 'jump' : 'none',
+    preemptiveKind: 'none' | 'kick' | 'pull' = preemptive ? 'kick' : 'none',
     groupOverride?: string[]
   ) {
     if (this.mode !== 'world' && !forcedKind) return;
