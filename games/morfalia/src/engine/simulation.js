@@ -1413,7 +1413,17 @@ export class GameSimulation {
         const wt = this.walkTarget;
         if (wt.best === undefined || dist < wt.best - 0.02) { wt.best = dist; wt.stuck = 0; }
         else wt.stuck += dt;
-        if (moved && wt.stuck > 0.5) {
+        const stuck = (moved && wt.stuck > 0.5) || !moved;
+        if (stuck && wt.interactType !== 'tile' && dist <= 1.7) {
+          // a character behind something, but within the reach of the action button: talk from here
+          this.walkTarget = null;
+          if (wt.interactType === 'prof') this.talkToProfessor();
+          else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
+          else {
+            const r = this.region.residents.find((x) => x.id === wt.residentId);
+            if (r) this.interactWithResident(r);
+          }
+        } else if (moved && wt.stuck > 0.5) {
           this.walkTarget = null;
           if (wt.interactType === 'tile' && dist <= 1.85) {
             p.facingX = wt.tx + 0.5 - p.x;

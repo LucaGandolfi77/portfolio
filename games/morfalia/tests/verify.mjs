@@ -236,6 +236,20 @@ for (const v of VISITORS) {
   for (let i = 0; i < 120 && sim.walkTarget; i++) sim.update(1 / 60);
   assert.equal(sim.walkTarget, null, 'walk against an obstacle must end');
   assert.equal(sim.region.objects['13,20']?.type, 'log_bench', 'the tile behind the obstacle is used from within reach');
+
+  // the same for a Biomino standing just behind an obstacle: Mimo talks to it from there
+  sim.setBuildItem(null);
+  st.player.x = 9.5; st.player.y = 20.5;
+  sim.region.objects['10,20'] = { type: 'boulder', x: 10, y: 20, solid: true };
+  const fog = sim.region.residents.find((r) => r.id === 'fogliolo');
+  fog.x = 11.0; fog.y = 20.5;
+  let talked = false;
+  const orig = sim.interactWithResident.bind(sim);
+  sim.interactWithResident = (r) => { talked = r.id === 'fogliolo'; orig(r); };
+  sim.setTapTarget(11.0, 20.5);
+  for (let i = 0; i < 120 && sim.walkTarget; i++) { fog.x = 11.0; fog.y = 20.5; sim.update(1 / 60); }
+  assert.equal(sim.walkTarget, null, 'walk to a Biomino behind an obstacle must end');
+  assert.ok(talked, 'Mimo talks to a Biomino within reach behind an obstacle');
 }
 
 // 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)

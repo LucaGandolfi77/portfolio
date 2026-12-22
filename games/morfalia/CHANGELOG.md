@@ -29,7 +29,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Sul telefono la pillola della regione non finisce più sotto l'orologio.
 - "Accarezza" dà Armonia una volta al giorno per Biomino, non all'infinito.
 - Il gioco salva anche quando l'app viene chiusa o messa in background.
-- Il tocco per camminare non resta più bloccato contro un ostacolo (per esempio piazzando una Panchina subito dietro un Falò).
+- Il tocco per camminare non resta più bloccato contro un ostacolo (per esempio piazzando una Panchina subito dietro un Falò); se dietro l'ostacolo c'è un Biomino o il Professore a portata, Mimo ci parla da lì.
 - La descrizione della pagina indica 50 Habitat, come il gioco.
 
 ## [0.1.0] - 2026-12-03
