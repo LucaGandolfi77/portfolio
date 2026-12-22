@@ -18,7 +18,7 @@ export class Audio {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
     }
-    const AC = window.AudioContext || window.webkitAudioContext;
+    const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
@@ -209,5 +209,37 @@ export class Audio {
     src.connect(hp).connect(g).connect(this.master);
     src.start(t);
     src.stop(t + 0.5);
+  }
+
+  /** Potenziamento raccolto: arpeggio luminoso. */
+  power() {
+    if (!this.ready) return;
+    [0, 4, 7, 12].forEach((s, i) =>
+      setTimeout(() => this.blip(523.25 * Math.pow(2, s / 12), 0.18, 'triangle', 0.18), i * 45)
+    );
+  }
+
+  /** Gelo: cristalli discendenti. */
+  freeze() {
+    if (!this.ready) return;
+    [12, 9, 5, 0].forEach((s, i) =>
+      setTimeout(() => this.blip(880 * Math.pow(2, s / 12), 0.22, 'sine', 0.14), i * 55)
+    );
+  }
+
+  /** Sfida giornaliera completata. */
+  mission() {
+    if (!this.ready) return;
+    [0, 7, 12, 19].forEach((s, i) =>
+      setTimeout(() => this.blip(659.25 * Math.pow(2, s / 12), 0.26, 'triangle', 0.18), i * 85)
+    );
+  }
+
+  /** Nuovo livello: fanfara breve. */
+  levelUp() {
+    if (!this.ready) return;
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) =>
+      setTimeout(() => this.blip(392 * Math.pow(2, s / 12), 0.3, 'triangle', 0.2), i * 95)
+    );
   }
 }

@@ -335,12 +335,21 @@ class Prop:
         src.free()
         return self
 
-    def build(self, smooth_angle=38):
-        me = bpy.data.meshes.new(self.name)
+    def build(self, smooth_angle=38, name=None, pivot=None):
+        """Crea l'oggetto Blender. Con `pivot` (coordinate gioco) la geometria
+        viene centrata sul perno e l'origine dell'oggetto va sul perno: è così
+        che il gioco fa ruotare pale, ruote e lancette attorno al punto giusto."""
+        if pivot is not None:
+            pb = Vector((pivot[0], -pivot[2], pivot[1]))
+            for v in self.bm.verts:
+                v.co -= pb
+        me = bpy.data.meshes.new(name or self.name)
         self.bm.normal_update()
         self.bm.to_mesh(me)
         self.bm.free()
-        ob = bpy.data.objects.new(self.name, me)
+        ob = bpy.data.objects.new(name or self.name, me)
+        if pivot is not None:
+            ob.location = (pivot[0], -pivot[2], pivot[1])
         bpy.context.scene.collection.objects.link(ob)
         for p in me.polygons:
             p.use_smooth = True
@@ -348,6 +357,19 @@ class Prop:
         ob['ground'] = self.ground
         ob['ao'] = self.ao or 0.0
         return ob
+
+
+class Rig:
+    """Un prop fatto di più oggetti: base + parti animate (`<id>__<parte>`)."""
+
+    def __init__(self, name):
+        self.name = name
+        self.items = []
+
+    def add(self, prop, part=None, pivot=None):
+        export_name = self.name if part is None else f'{self.name}__{part}'
+        self.items.append((prop, export_name, pivot))
+        return prop
 
 
 def stripes(n, a, b, axis='angle', offset=0.0):
@@ -1232,16 +1254,22 @@ def main():
                 continue
             prop = fn()
             prop.name = pid
-            ob = prop.build()
-            bake_ao(ob, prop.ao, prop.ground)
-            obs.append(ob)
-        print(theme, 'baked', len(obs), 'missing', missing, flush=True)
-        export(theme, obs)
+            if isinstance(prop, Rig):
+                for sub, export_name, pivot in prop.items:
+                    ob = sub.build(name=export_name, pivot=pivot)
+                    bake_ao(ob, sub.ao or 0.0, sub.ground)
+                    obs.append(ob)
+            else:
+                ob = prop.build()
+                bake_ao(ob, prop.ao, prop.ground)
+                obs.append(ob)
+        print(theme, 'baked', len(obs), 'objects, missing', missing, flush=True)
+        export('powers' if theme == '__powers' else theme, obs)
 
     bpy.data.objects.remove(ground)
 
 
-for extra in ('props_themes.py', 'props_new.py'):
+for extra in ('props_themes.py', 'props_new.py', 'props_show.py'):
     path = os.path.join(HERE, extra)
     if os.path.exists(path):
         exec(compile(open(path).read(), path, 'exec'), globals())

@@ -39,8 +39,8 @@ export class Minimap {
     }
   }
 
-  /** world.golds: [{ active, mesh }]; holes: i buchi in partita. */
-  update(dt, holes, golds, t) {
+  /** world.golds: [{ active, mesh }]; holes: i buchi; powers: slot dei potenziamenti. */
+  update(dt, holes, golds, t, powers = []) {
     this._acc += dt;
     if (this._acc < 1 / 12) return;
     this._acc = 0;
@@ -75,6 +75,22 @@ export class Minimap {
       ctx.lineTo(x - s, z);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+    }
+
+    // i potenziamenti: pallini del colore della gemma, pulsano
+    for (const a of powers) {
+      if (!a.visible) continue;
+      const u = a.userData;
+      const x = px(u.x);
+      const z = px(u.z);
+      const s = (3.1 + Math.sin(t * 7 + u.x) * 1.0) * dpr;
+      ctx.beginPath();
+      ctx.arc(x, z, s, 0, Math.PI * 2);
+      ctx.fillStyle = `#${u.def.color.toString(16).padStart(6, '0')}`;
+      ctx.fill();
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.stroke();
     }
 

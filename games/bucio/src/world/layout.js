@@ -68,13 +68,13 @@ export function groundY(x, z) {
       y = smoothstep(t) * -1.35;
     }
   }
-  if (theme.relief) y += theme.relief(x, z);
+  if (theme.relief) y += /** @type {any} */ (theme.relief)(x, z);
   return y;
 }
 
 /** C'è terreno solido qui? false = nel vuoto (isole sospese). */
 export function isSolid(x, z) {
-  if (theme.solid && !theme.solid(x, z)) return false;
+  if (theme.solid && !/** @type {any} */ (theme.solid)(x, z)) return false;
   return true;
 }
 

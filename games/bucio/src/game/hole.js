@@ -10,13 +10,14 @@ const BASE_SPEED = 17.5;
 const ACCEL = 46;
 const DRAG = 4.6;
 
-/** Le quattro fasi della crescita: ognuna sblocca qualcosa. */
+/** Le fasi della crescita: ognuna sblocca qualcosa. */
 export const TIERS = [
   { r: 0, name: 'Ossetto', perk: 'Sei appena caduto dal cielo.' },
   { r: 2.3, name: 'Fame', perk: '+20% punti su tutto.' },
   { r: 4.2, name: 'Attrazione', perk: 'Risucchi roba quasi troppo grande.' },
   { r: 6.6, name: 'Boccone', perk: 'Divori i rivali: 3× il loro punteggio.' },
   { r: 9.6, name: 'Ondata', perk: 'SPAZIO: onda di gravità.' },
+  { r: 12.6, name: 'Singolarità', perk: '+50% punti e ondata devastante.' },
 ];
 
 export const tierOf = (r) => {
@@ -33,8 +34,11 @@ const RIVALS = [
   { name: 'Tunnel', color: 0xc07be0 },
 ];
 
+const lighten = (hex, k = 0.4) => c(hex).lerp(c(0xffffff), k).getHex();
+
 /**
- * Un buco: disco nero, imbuto a vortice, rim identifying.
+ * Un buco: disco nero, imbuto a vortice, bordo colorato, disco di
+ * accrescimento che gira, bolla di scudo, ghiaccio quando è congelato.
  * Vale sia per il giocatore sia per i rivali IA.
  */
 export class Hole {
@@ -54,6 +58,7 @@ export class Hole {
     this.tier = 0;
     this.invuln = 0;
     this.stun = 0;
+    this.frozen = 0;
     this.eaten = 0;
     this.kills = 0;
     this.bestR = R0;
@@ -66,6 +71,11 @@ export class Hole {
     this.out = false; // divorato in modo definitivo: non torna più in partita
     this.knockout = false; // regola della modalità corrente (la imposta il regista)
     this._spin = 0;
+    this._chomp = 0;
+    this._tierPop = 0;
+    this.skin = null;
+    this._accent = this.isPlayer ? 0xffc93c : lighten(this.color, 0.45);
+    this._accent2 = this.isPlayer ? 0xef7d6b : this.color;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, 0, this.z);
@@ -152,6 +162,91 @@ export class Hole {
     this.rim.receiveShadow = true;
     g.add(this.rim);
 
+    // Disco di accrescimento: due archi luminosi che girano in senso opposto.
+    const diskGeoA = new THREE.RingGeometry(1.13, 1.38, 36, 1, 0, Math.PI * 1.45).rotateX(-Math.PI / 2);
+    const diskGeoB = new THREE.RingGeometry(1.36, 1.62, 36, 1, Math.PI * 0.7, Math.PI * 1.15).rotateX(-Math.PI / 2);
+    this.diskA = new THREE.Mesh(
+      diskGeoA,
+      new THREE.MeshBasicMaterial({
+        color: this._accent,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.diskA.position.y = 0.05;
+    this.diskA.renderOrder = 4;
+    this.diskB = new THREE.Mesh(
+      diskGeoB,
+      new THREE.MeshBasicMaterial({
+        color: this._accent2,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.diskB.position.y = 0.06;
+    this.diskB.renderOrder = 4;
+    g.add(this.diskA, this.diskB);
+
+    // Alone del livello: compare da Attrazione in su e pulsa.
+    this.aura = new THREE.Mesh(
+      new THREE.RingGeometry(1.02, 1.12, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color: this._accent,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.aura.position.y = 0.08;
+    this.aura.renderOrder = 4;
+    this.aura.visible = false;
+    g.add(this.aura);
+
+    // Ghiaccio: anello azzurro quando il buco è congelato dal potenziamento.
+    this.freezeRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.12, 0.07, 4, 24),
+      new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.9 })
+    );
+    this.freezeRing.rotation.x = -Math.PI / 2;
+    this.freezeRing.position.y = 0.12;
+    this.freezeRing.visible = false;
+    g.add(this.freezeRing);
+
+    // Bolla dello scudo: sfera trasparente + reticolo, solo quando shielded.
+    this.bubble = new THREE.Group();
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(1.08, 16, 10),
+      new THREE.MeshBasicMaterial({
+        color: 0x8fd8ff,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const lattice = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.1, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0xc8f0ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+      })
+    );
+    shell.position.y = 0.08;
+    lattice.position.y = 0.08;
+    this.bubble.add(shell, lattice);
+    this.shell = shell;
+    this.lattice = lattice;
+    this.bubble.visible = false;
+    g.add(this.bubble);
+
     // Ombra di contatto: anello scuro attorno alla buca.
     const shade = new THREE.Mesh(
       new THREE.RingGeometry(1.0, 1.2, 24),
@@ -166,6 +261,24 @@ export class Hole {
     shade.position.y = 0.075;
     g.add(shade);
     this.shade = shade;
+  }
+
+  /**
+   * Applica una skin (colori di bordo, vortice e dischi). Il giocatore usa le
+   * skin sbloccate nella progressione; i rivali restano del loro colore.
+   */
+  setSkin(skin) {
+    this.skin = skin ?? null;
+    const rim = skin?.rim ?? (this.isPlayer ? 0x4a3b30 : this.color);
+    this._accent = skin?.accent ?? (this.isPlayer ? 0xffc93c : lighten(this.color, 0.45));
+    this._accent2 = skin?.accent2 ?? (this.isPlayer ? 0xef7d6b : this.color);
+    this.rim.material.color.set(rim);
+    this.diskA.material.color.set(this._accent);
+    this.diskB.material.color.set(this._accent2);
+    this.aura.material.color.set(this._accent);
+    this.shell.material.color.set(this._accent2);
+    this.lattice.material.color.set(this._accent);
+    return this;
   }
 
   get speed() {
@@ -186,7 +299,8 @@ export class Hole {
    */
   get eatReach() {
     const magnet = this.powers.magnetismo > 0 ? 1.7 : 1;
-    return this.r * 0.95 * (this.tier >= 2 ? 1.16 : 1) * magnet;
+    const sing = this.tier >= 5 ? 1.1 : 1;
+    return this.r * 0.95 * (this.tier >= 2 ? 1.16 : 1) * magnet * sing;
   }
 
   /** Un buco saturo non si allarga più: è un tetto, non un bug. */
@@ -199,18 +313,32 @@ export class Hole {
   }
 
   /**
-   * Moltiplicatore punti: +20% dal livello 2, ma metà punti quando il buco è
-   * già saturo — a quel punto la partita si decide tra rivali, non a spazzare.
+   * Moltiplicatore punti: +20% dal livello 2, +50% da Singolarità, ma metà
+   * punti quando il buco è già saturo — a quel punto la partita si decide tra
+   * rivali, non a spazzare.
    */
   get scoreMul() {
     const fame = this.tier >= 1 ? 1.2 : 1;
+    const sing = this.tier >= 5 ? 1.5 : 1;
     const golden = this.powers.punti > 0 ? 2 : 1;
-    return (this.saturated ? fame * 0.55 : fame) * golden;
+    return (this.saturated ? fame * sing * 0.55 : fame * sing) * golden;
   }
 
   /** Lo scudo rende intoccabile: nessun buco più grosso può divorarti. */
   get shielded() {
     return this.powers.scudo > 0;
+  }
+
+  /** Un morso con bocca piena: anima il bordo e il disco. */
+  chomp(strength = 1) {
+    this._chomp = Math.max(this._chomp, Math.min(0.24, 0.16 * strength));
+  }
+
+  /** Congela il buco (potenziamento Gelo): non si muove per `sec` secondi. */
+  freeze(sec = 4) {
+    this.stun = Math.max(this.stun, sec);
+    this.frozen = Math.max(this.frozen, sec);
+    return this;
   }
 
   /** È ancora in partita? */
@@ -270,7 +398,14 @@ export class Hole {
 
   firePulse() {
     if (!this.pulseReady || this.pulse) return false;
-    this.pulse = { t: 0, dur: 0.85, r: this.r, x: this.x, z: this.z };
+    this.pulse = {
+      t: 0,
+      dur: 0.85,
+      r: this.r,
+      x: this.x,
+      z: this.z,
+      boost: this.tier >= 5 ? 1.35 : 1,
+    };
     this.justPulsed = true;
     return true;
   }
@@ -309,6 +444,8 @@ export class Hole {
 
     if (this.invuln > 0) this.invuln -= dt;
     if (this.stun > 0) this.stun -= dt;
+    if (this.frozen > 0) this.frozen -= dt;
+    if (this._chomp > 0) this._chomp = Math.max(0, this._chomp - dt);
     if (this.comboT > 0) {
       this.comboT -= dt;
       if (this.comboT <= 0) this.combo = 0;
@@ -321,16 +458,65 @@ export class Hole {
     const prevTier = this.tier;
     this.tier = tierOf(this.r);
     this.newTier = this.tier > prevTier ? this.tier : 0;
+    if (this.newTier) this._tierPop = 1;
 
     // Animazione
-    this._spin += dt * 1.25;
+    const moving = Math.min(1.4, sp / 16);
+    this._spin += dt * (1.25 + (this.powers.turbo > 0 ? 1.6 : 0) + moving * 0.8);
+    if (this._tierPop > 0) this._tierPop = Math.max(0, this._tierPop - dt * 1.6);
     const s = this.r;
+    // "boccone": il buco si allarga di scatto quando inghiotte qualcosa
+    const chompK = this._chomp > 0 ? Math.sin((1 - this._chomp / 0.24) * Math.PI) * 0.06 : 0;
+    const pop = 1 + Math.sin(this._tierPop * Math.PI) * 0.1;
     this.group.position.set(this.x, groundY(this.x, this.z) + 0.01, this.z);
-    this.group.scale.setScalar(s);
+    this.group.scale.setScalar(s * (1 + chompK) * pop);
     this.funnel.rotation.y = this._spin * 1.4;
     const wob = 1 + Math.sin(this._spin * 5) * 0.015 + (this.stun > 0 ? Math.sin(this._spin * 26) * 0.05 : 0);
     this.rim.scale.set(wob, wob, 1);
-    this.pit.scale.setScalar(1 + Math.sin(this._spin * 3) * 0.012);
+    this.pit.scale.setScalar(1 + Math.sin(this._spin * 3) * 0.012 + chompK * 0.3);
+
+    // dischi di accrescimento: girano in senso opposto e si accendono col turbo
+    const powered = this.powers.turbo > 0 || this.tier >= 4 ? 1 : 0.75;
+    const flick = 0.82 + 0.18 * Math.sin(this._spin * 6.3);
+    this.diskA.rotation.y = -this._spin * 1.15;
+    this.diskB.rotation.y = this._spin * 0.85;
+    this.diskA.material.opacity = 0.62 * powered * flick;
+    this.diskB.material.opacity = 0.5 * powered * (0.9 + 0.1 * Math.sin(this._spin * 4.1));
+    this.diskA.scale.setScalar(1 + Math.sin(this._spin * 2.4) * 0.035);
+    this.diskB.scale.setScalar(1 + Math.sin(this._spin * 2.4 + 1.2) * 0.035);
+
+    // alone del livello
+    const auraOn = this.tier >= 2;
+    this.aura.visible = auraOn;
+    if (auraOn) {
+      const tierK = 0.2 + (this.tier - 2) * 0.07;
+      this.aura.material.opacity = tierK * (0.7 + 0.3 * Math.sin(this._spin * 4.2)) + this._tierPop * 0.5;
+      this.aura.rotation.y = -this._spin * 0.6;
+      const auraS = 1 + Math.sin(this._spin * 3.1) * 0.03 + this._tierPop * 0.4;
+      this.aura.scale.setScalar(auraS);
+    }
+
+    // ghiaccio
+    const frozenOn = this.frozen > 0;
+    this.freezeRing.visible = frozenOn;
+    if (frozenOn) {
+      this.freezeRing.rotation.z = this._spin * 2.2;
+      this.freezeRing.material.opacity = 0.65 + 0.25 * Math.sin(this._spin * 9);
+      this.rim.material.emissive.setHex(0x1c4f6e);
+    } else if (this.rim.material.emissive.getHex() !== 0) {
+      this.rim.material.emissive.setHex(0x000000);
+    }
+
+    // scudo
+    const shielded = this.shielded;
+    this.bubble.visible = shielded;
+    if (shielded) {
+      this.bubble.rotation.y += dt * 0.9;
+      this.shell.material.opacity = 0.14 + 0.06 * Math.sin(this._spin * 5);
+      this.lattice.material.opacity = 0.28 + 0.12 * Math.sin(this._spin * 5 + 1);
+      const pulse = 1 + Math.sin(this._spin * 4.5) * 0.03;
+      this.bubble.scale.setScalar(pulse);
+    }
 
     if (this.invuln > 0) {
       const f = 0.55 + 0.45 * Math.sin(this._spin * 22);

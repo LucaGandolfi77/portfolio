@@ -68,10 +68,15 @@ Browser/PWA (Vite + three.js)  ──HTTPS──▶  Supabase
 - [ ] Conflitti: per i record vince il massimo (non serve merge complicato)
 
 ### Fase 3 — Livelli e sblocchi (1–2 weekend)
-- [ ] XP guadagnati a fine run (formula sotto), livello salvato nel profilo
-- [ ] Barra XP in menu e schermata risultati
-- [ ] Sblocco contenuti: skin del buco, temi, modalità, perk da equipaggiare
-- [ ] Sfide giornaliere (3 al giorno, generate da seed data + modalità)
+- [x] XP guadagnati a fine run (formula sotto), livello salvato nel profilo
+- [x] Barra XP in menu e schermata risultati
+- [x] Sblocco contenuti: skin del buco (6 skin dai livelli 1–12), sfide giornaliere; temi/modalità/perk extra restano per il cloud
+- [x] Sfide giornaliere (3 al giorno, generate da seed data + modalità, con progressi e XP una tantum)
+
+> Nota (v0.2.0): la Fase 3 lato client è implementata in `src/game/progression.js`
+> con salvataggio locale (`bucio.profile.v1`, `bucio.daily.v1`) e testata in
+> `scripts/smoke-modes.mjs`. Account, sync cloud e classifiche restano le fasi
+> successive di questo piano.
 
 ### Fase 4 — Classifiche (1 weekend)
 - [ ] Classifica globale per modalità (vista SQL, paginata)

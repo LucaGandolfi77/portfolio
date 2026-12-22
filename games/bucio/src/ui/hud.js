@@ -2,7 +2,7 @@ import { formatInt, clamp } from '../core/utils.js';
 import { TIERS } from '../game/hole.js';
 import { POWERS } from '../game/powerups.js';
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const ARC = 2 * Math.PI * 44;
 
 /** HUD: tutto quello che legg mentre gioco. Niente logica di gioco qui. */
@@ -20,6 +20,11 @@ export class Hud {
     this.board = $('hud-board');
     this.combo = $('hud-combo');
     this.comboX = $('hud-combo-x');
+    this.comboMul = $('hud-combo-mul');
+    this.comboBar = $('hud-combo-bar');
+    this.bannerEl = $('hud-banner');
+    this.bannerMain = $('hud-banner-main');
+    this.bannerSub = $('hud-banner-sub');
     this.feed = $('hud-feed');
     this.toastEl = $('hud-toast');
     this.pulseHint = $('hud-pulse');
@@ -27,7 +32,10 @@ export class Hud {
     this._powerNodes = new Map();
     this.lines = [];
     this._toastT = null;
+    this._bannerT = null;
     this._lastBoard = '';
+    this._lastScore = -1;
+    this._lastCombo = -1;
 
     this.arc.style.strokeDasharray = ARC;
     this.pips.innerHTML = TIERS.slice(1)
@@ -40,7 +48,15 @@ export class Hud {
   }
 
   setScore(v) {
+    if (v === this._lastScore) return;
+    const gained = this._lastScore >= 0 && v > this._lastScore;
+    this._lastScore = v;
     this.score.textContent = formatInt(v);
+    if (gained) {
+      this.score.classList.remove('pop');
+      void this.score.offsetWidth;
+      this.score.classList.add('pop');
+    }
   }
 
   setTimer(sec, total) {
@@ -81,16 +97,37 @@ export class Hud {
       .join('');
   }
 
-  setCombo(n) {
-    if (n < 3) {
+  setCombo(n, frac = 0) {
+    if (n < 2) {
       this.combo.hidden = true;
       return;
     }
     this.combo.hidden = false;
     this.comboX.textContent = `x${Math.min(n, 99)}`;
-    this.combo.style.animation = 'none';
-    void this.combo.offsetWidth;
-    this.combo.style.animation = '';
+    const bonus = n >= 4 ? Math.round(Math.min(n - 3, 26) * 2) : 0;
+    this.comboMul.textContent = bonus ? `+${bonus}%` : '';
+    this.comboBar.style.width = `${clamp(frac, 0, 1) * 100}%`;
+    if (n !== this._lastCombo) {
+      this._lastCombo = n;
+      this.combo.style.animation = 'none';
+      void this.combo.offsetWidth;
+      this.combo.style.animation = '';
+    }
+  }
+
+  /** Grande avviso al centro (livelli, eliminazioni, missioni). */
+  banner(main, sub = '', accent = '') {
+    this.bannerMain.textContent = main;
+    this.bannerSub.textContent = sub;
+    this.bannerEl.style.setProperty('--banner-accent', accent || 'var(--lemon)');
+    this.bannerEl.hidden = false;
+    this.bannerEl.style.animation = 'none';
+    void this.bannerEl.offsetWidth;
+    this.bannerEl.style.animation = '';
+    clearTimeout(this._bannerT);
+    this._bannerT = setTimeout(() => {
+      this.bannerEl.hidden = true;
+    }, 1900);
   }
 
   setPulseReady(on) {
@@ -167,6 +204,9 @@ export class Hud {
     this.lines.length = 0;
     this.toastEl.hidden = true;
     this.combo.hidden = true;
+    this.bannerEl.hidden = true;
     this._lastBoard = '';
+    this._lastScore = -1;
+    this._lastCombo = -1;
   }
 }

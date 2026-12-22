@@ -17,6 +17,16 @@ for (const id of THEME_IDS) {
     props: PropWorld.defsFor(id).map((d) => d.id),
   };
 }
+// Kit speciale dei potenziamenti (public/models/kit-powers.glb): colori base,
+// una gemma per ogni potenziamento in src/game/powerups.js.
+out.__powers = {
+  palette: { ...base },
+  props: ['turbo', 'magnetismo', 'punti', 'gigante', 'scudo', 'ruba', 'gelo', 'tempo'].map(
+    (id) => `power-${id}`,
+  ),
+};
 const file = new URL('../blender/manifest.json', import.meta.url);
 writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
-console.log(`manifest: ${THEME_IDS.length} ambientazioni, ${Object.values(out).reduce((n, t) => n + t.props.length, 0)} oggetti`);
+console.log(
+  `manifest: ${THEME_IDS.length} ambientazioni + kit potenziamenti, ${Object.values(out).reduce((n, t) => n + t.props.length, 0)} oggetti`,
+);
