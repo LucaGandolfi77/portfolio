@@ -17,7 +17,22 @@ export function clearApex(from, to, apex) {
   }
   return apex;
 }
-const lateral = (dir) => (dir && /left/.test(dir) ? -1 : dir && /right/.test(dir) ? 1 : 0);
+export const lateral = (dir) => (dir && /left/.test(dir) ? -1 : dir && /right/.test(dir) ? 1 : 0);
+
+/** The depth (m from the net) in [lo, hi] at width x that is farthest from the defenders. far: -1 / +1, the half the ball goes to. */
+export function openDepth(foes, x, far, lo, hi) {
+  let best = lo, bd = -1;
+  for (let k = 0; k < 8; k++) { const z = lo + ((hi - lo) * k) / 7, d = Math.min(...foes.map((f) => Math.hypot(f[0] - x, f[1] - far * z))); if (d > bd) { bd = d; best = z; } }
+  return best;
+}
+/** The fire spike: the straightest, fastest flight from `from` to `to` that still clears the net. Returns the velocity. */
+export function fireVelocity(from, to) {
+  for (let T = 0.46; T < 1; T += 0.03) {
+    const v = [(to[0] - from[0]) / T * 1.09, (to[1] - from[1]) / T + 4.905 * T, (to[2] - from[2]) / T * 1.09], pr = predict(createBall(from, v), to[1]);
+    if (pr && !pr.events.some((e) => BAD.has(e.type) || e.type === 'cord')) return v;
+  }
+  return aim(from, to, clearApex(from, to, from[1] + 0.1)).v;
+}
 
 /** kind: serve | dig | set | spike | shot. dir: left | right | up | ... in WORLD x. side: +1 / -1 of the team that hits.
  *  aimAt: the spot a dig or a set is meant for. Returns {to, apex}; the caller turns it into a velocity with aim(). */
@@ -27,9 +42,7 @@ export function shotFor({ kind, band, dir = null, from, side, stats = {}, rand, 
   /** The depth (m from the net) in [lo, hi] that is farthest from the defenders: the athlete reads the open court. */
   const depth = (x, lo, hi) => {
     if (!foes) return far * (lo + rand() * (hi - lo));
-    let best = lo, bd = -1;
-    for (let k = 0; k < 8; k++) { const z = lo + ((hi - lo) * k) / 7, d = Math.min(...foes.map((f) => Math.hypot(f[0] - x, f[1] - far * z))); if (d > bd) { bd = d; best = z; } }
-    return far * (best + (rand() - 0.5) * 0.4);
+    return far * (openDepth(foes, x, far, lo, hi) + (rand() - 0.5) * 0.4);
   };
   if (kind === 'serve') { to = [lat * 2.3 + (rand() - 0.5) * 1.2, 0.3, far * (3.2 + rand() * 4.2)]; apex = 4.9 - 0.2 * power; }
   else if (kind === 'serve_jump') { to = [lat * 2.6 + (rand() - 0.5) * 1.6, 0.3, far * (3.5 + rand() * 4.4)]; apex = 3.9 - 0.15 * power; }

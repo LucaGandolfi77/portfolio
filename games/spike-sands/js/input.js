@@ -12,6 +12,12 @@ export function createInput(area) {
     downs.set(e.pointerId, { x: e.clientX, y: e.clientY, at: performance.now() }); area.setPointerCapture?.(e.pointerId);
     push({ type: 'down', at: performance.now(), x: e.clientX, y: e.clientY }); e.preventDefault();
   });
+  /* while the finger drags, say where it is aiming (only when that changes), so the game can show it on the sand */
+  area.addEventListener('pointermove', (e) => {
+    const d = downs.get(e.pointerId); if (!d) return;
+    const g = classify({ dx: e.clientX - d.x, dy: e.clientY - d.y }), key = g.kind === 'swipe' ? g.dir + (g.short ? 's' : '') : ''; if (key === (d.aim || '')) return;
+    d.aim = key; push({ type: 'aim', dir: g.dir, short: g.short, at: performance.now() });
+  });
   const up = (e) => {
     const d = downs.get(e.pointerId); if (!d) return; downs.delete(e.pointerId);
     const g = classify({ dx: e.clientX - d.x, dy: e.clientY - d.y, dt: (performance.now() - d.at) / 1000 });
@@ -27,7 +33,7 @@ export function createInput(area) {
     if (d) { held.add(d); e.preventDefault(); return; }
     if (a === 'tap' && !e.repeat) {
       e.preventDefault(); const at = performance.now(), dir = [...held].pop() || null;
-      push({ type: 'down', at, key: true });
+      push({ type: 'down', at, key: true }); if (dir) push({ type: 'aim', dir, short: e.shiftKey, at });
       push({ type: 'gesture', kind: dir ? 'swipe' : 'tap', dir, short: e.shiftKey, at, end: at, key: true });
     }
     if (a === 'pause') push({ type: 'pause' });
