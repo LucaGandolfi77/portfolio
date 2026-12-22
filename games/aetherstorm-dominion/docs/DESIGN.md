@@ -21,13 +21,18 @@ tempesta.**
 - La Carica si spende per il **Colpo** (tocco su un punto: fulmine diretto) o
   per **Sovraccaricare** un parafulmine (fili più spessi per qualche secondo).
 
+- **La Calma del Faro**: vicino alla torre il fulmine non nasce (niente
+  parafulmini né fili). Aggiunta dopo il primo test: senza, un anello fisso
+  attorno al Faro vinceva quasi tutto e spostare la rete era inutile.
+
 Ogni 3–5 secondi la domanda è: tengo la rete com'è, la sposto verso la falla,
 o spendo la Carica adesso?
 
 ## Controlli
 
 Un dito. Trascina un parafulmine per spostarlo; tocca il vuoto per il Colpo;
-tieni premuto un parafulmine per Sovraccaricarlo. Desktop: mouse uguale,
+tieni premuto un parafulmine e rilascia per Sovraccaricarlo (un movimento
+oltre 10 px è sempre un trascinamento, anche dopo una pausa). Desktop: mouse uguale,
 `1–6` seleziona, `Spazio` pausa. Funziona in verticale e orizzontale.
 
 ## Nemici (comportamenti diversi)
@@ -43,11 +48,23 @@ tieni premuto un parafulmine per Sovraccaricarlo. Desktop: mouse uguale,
 
 ## Boss
 
+I boss non si schiantano sul Faro: si fermano al bordo della Calma e lo
+assediano finché non vengono abbattuti; lì attorno si possono ancora chiudere
+Gabbie. Atterrare con un parafulmine scuote via il silenzio della Campana.
+
 1. **La Campana Muta** — impulsi che spengono i parafulmini vicini; la crepa
    si apre solo quando è in Gabbia.
 2. **Il Serpe di Marea** — corpo a segmenti che attraversa la rete; ogni
    segmento va colpito.
 3. **Il Silenziatore** — ruba un parafulmine a ogni fase; finale.
+
+## Verifica del divertimento
+
+Prima di aggiungere contenuti, quattro bot hanno giocato la fetta: *inattivo*,
+*statico* (pianta una volta e non si muove), *tartaruga* (anello attorno al
+Faro) e *adattivo* (sposta la rete verso la minaccia, usa la Carica). Obiettivo:
+solo l'adattivo vince. Risultato finale su Vento: adattivo 12/12, gli altri
+perdono dalla notte 2 (test in `tests/campaign.test.mjs`).
 
 ## Progressione
 

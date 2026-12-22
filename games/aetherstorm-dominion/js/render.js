@@ -34,6 +34,15 @@ function glowTexture() {
   return t;
 }
 
+const _tmp = new THREE.Vector3(), _side = new THREE.Vector3(), _view = new THREE.Vector3();
+const _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+const C = {
+  calm: new THREE.Color(0xffb070), mist: new THREE.Color(0x8890a8), over: new THREE.Color(0xffd27a),
+  wire: new THREE.Color(0x7fe8ff), dart: new THREE.Color(0xd0a0ff), sky: new THREE.Color(0xfff2c0),
+};
+// show a fraction of a RingGeometry(…, 32 segments) without rebuilding it
+function setArc(mesh, f) { mesh.geometry.setDrawRange(0, 6 * Math.max(1, Math.ceil(32 * Math.min(1, f)))); }
+
 class Bolt {
   // A jagged camera-facing ribbon from a to b, two layers: core and glow.
   constructor(scene, segs = 12) {
@@ -72,7 +81,7 @@ class Bolt {
   }
   fill(mesh, width, camPos) {
     const pos = mesh.geometry.attributes.position.array;
-    const tmp = new THREE.Vector3(), side = new THREE.Vector3(), view = new THREE.Vector3();
+    const tmp = _tmp, side = _side, view = _view;
     for (let i = 0; i <= this.segs; i++) {
       const p = this.pts[i];
       const q = this.pts[Math.min(this.segs, i + 1)], o = this.pts[Math.max(0, i - 1)];
@@ -304,7 +313,7 @@ export class View {
     this.aimRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.7, depthWrite: false }));
     this.aimRing.rotation.x = -Math.PI / 2; this.aimRing.position.y = 0.07; this.aimRing.visible = false;
     this.world.add(this.aimRing);
-    this.holdRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 40, 1, 0, Math.PI * 2), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.9, depthWrite: false }));
+    this.holdRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 32, 1), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.9, depthWrite: false }));
     this.holdRing.rotation.x = -Math.PI / 2; this.holdRing.position.y = 0.08; this.holdRing.visible = false;
     this.world.add(this.holdRing);
   }
@@ -394,7 +403,7 @@ export class View {
       const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x8ff0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       orb.scale.set(1.3, 1.3, 1); orb.position.y = 1.72;
       obj.add(orb);
-      const cd = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.58, 32, 1, 0, Math.PI * 2), new THREE.MeshBasicMaterial({ color: 0x9ff, transparent: true, opacity: 0.6, depthWrite: false }));
+      const cd = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.58, 32, 1), new THREE.MeshBasicMaterial({ color: 0x9ff, transparent: true, opacity: 0.6, depthWrite: false }));
       cd.rotation.x = -Math.PI / 2; cd.position.y = 0.05;
       obj.add(cd);
       this.world.add(obj);
@@ -513,7 +522,7 @@ export class View {
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
     const sh = this.trauma * this.trauma * 0.6;
     base.x += (Math.random() - 0.5) * sh; base.y += (Math.random() - 0.5) * sh;
-    this.camera.position.copy(base).add(new THREE.Vector3(0, 0, 0.8));
+    this.camera.position.copy(base); this.camera.position.z += 0.8;
     this.camera.lookAt(this.camTarget);
 
     // flash
@@ -547,11 +556,7 @@ export class View {
       o.orb.material.color.set(p.over > 0 ? 0xffd060 : dead ? 0x404858 : 0x8ff0ff);
       o.orb.scale.setScalar((p.over > 0 ? 1.9 : 1.2) + Math.sin(t * 7 + p.id) * 0.08);
       o.cd.visible = p.cooldown > 0 && !p.docked;
-      if (o.cd.visible) {
-        const f = p.cooldown / RULES.pylonCooldown;
-        o.cd.geometry.dispose();
-        o.cd.geometry = new THREE.RingGeometry(0.48, 0.58, 24, 1, 0, Math.PI * 2 * Math.min(1, f));
-      }
+      if (o.cd.visible) setArc(o.cd, p.cooldown / RULES.pylonCooldown);
     }
 
     // links
@@ -563,15 +568,13 @@ export class View {
       if (!this.bolts[bi]) this.bolts[bi] = new Bolt(this.scene, this.quality === 'low' ? 8 : 12);
       const bolt = this.bolts[bi++];
       const oa = this.pylonObjs[l.a], ob = this.pylonObjs[l.b];
-      const a = new THREE.Vector3(oa.x, 1.72, oa.z), b = new THREE.Vector3(ob.x, 1.72, ob.z);
+      const a = _va.set(oa.x, 1.72, oa.z), b = _vb.set(ob.x, 1.72, ob.z);
       if (l.blocked) {
-        const c = new THREE.Color(l.calm ? 0xffb070 : 0x8890a8);
-        bolt.set(a, b, 0.25, cam, 0.02, 0.1, c, R);
+        bolt.set(a, b, 0.25, cam, 0.02, 0.1, l.calm ? C.calm : C.mist, R);
         bolt.setOpacity(0.15 + Math.random() * 0.2);
       } else {
-        const c = new THREE.Color(l.over ? 0xffd27a : 0x7fe8ff);
         const jit = this.reduced ? 0.25 : 0.55;
-        bolt.set(a, b, jit, cam, l.over ? 0.11 : 0.07, l.over ? 0.7 : 0.45, c, R);
+        bolt.set(a, b, jit, cam, l.over ? 0.11 : 0.07, l.over ? 0.7 : 0.45, l.over ? C.over : C.wire, R);
         bolt.setOpacity(0.85 + Math.random() * 0.15);
       }
     }
@@ -697,7 +700,7 @@ export class View {
       s.age += dt;
       const k = 1 - s.age / s.life;
       if (k <= 0) { this.scene.remove(s.b.core); this.scene.remove(s.b.glow); s.b.core.geometry.dispose(); s.b.glow.geometry.dispose(); return false; }
-      s.b.set(s.a, s.to, s.thin ? 0.4 : 2.4, cam, s.thin ? 0.05 : 0.18, s.thin ? 0.35 : 1.4, new THREE.Color(s.thin ? 0xd0a0ff : 0xfff2c0), R);
+      s.b.set(s.a, s.to, s.thin ? 0.4 : 2.4, cam, s.thin ? 0.05 : 0.18, s.thin ? 0.35 : 1.4, s.thin ? C.dart : C.sky, R);
       s.b.setOpacity(k);
       return true;
     });
@@ -725,8 +728,8 @@ export class View {
     if (h) {
       const o = this.pylonObjs[h.id];
       this.holdRing.position.set(o.x, 0.08, o.z);
-      this.holdRing.geometry.dispose();
-      this.holdRing.geometry = new THREE.RingGeometry(0.62, 0.78, 32, 1, 0, Math.PI * 2 * Math.min(1, h.k));
+      setArc(this.holdRing, h.k);
+      this.holdRing.material.color.set(h.k >= 1 ? 0xfff0a0 : 0xffd060);
     }
 
     this.particles.update(dt);

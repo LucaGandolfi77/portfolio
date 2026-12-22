@@ -32,7 +32,8 @@ italiano e inglese.
 | Spazio / Esc | Pausa (desktop) |
 
 La **Calma** del Faro mette a terra il fulmine: niente parafulmini né fili vicino
-alla torre, quindi la difesa va portata verso la minaccia.
+alla torre, quindi la difesa va portata verso la minaccia. I boss si fermano al
+bordo della Calma e assediano il Faro finché non li abbatti.
 
 ## Contenuti
 
