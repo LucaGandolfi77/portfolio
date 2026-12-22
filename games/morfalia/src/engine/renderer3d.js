@@ -12,6 +12,9 @@ function disposeTree(root) {
   root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
 }
 
+/** Name tags above the tall Biomini. */
+const TAG_HEIGHT = { lantern_moth: 1.35, cairn: 1.02, cricket: 1.02, snail: 1.02 };
+
 function makeGrainTexture(hexA, hexB, pattern = 'speckle') {
   const cv = document.createElement('canvas');
   cv.width = 64;
@@ -147,7 +150,7 @@ export class WorldRenderer3D {
     this.scene.add(this.mimoMesh);
     this.profMesh = createProfessorMesh();
     this.scene.add(this.profMesh);
-    // Kenney Mini Characters replace the sculpted Mimo and Professor once loaded
+    // Kenney Mini Characters replace the sculpted Gemma and Professor once loaded
     this.cast = null;
     this.mimo = null;
     this.prof = null;
@@ -460,8 +463,15 @@ export class WorldRenderer3D {
       }
       if (mesh.userData.body?.userData?.wings) {
         const flap = Math.sin(this.time * 12) * 0.35;
-        mesh.userData.body.userData.wings[0].rotation.z = 0.35 + flap;
-        mesh.userData.body.userData.wings[1].rotation.z = -0.35 - flap;
+        const [lw, rw] = mesh.userData.body.userData.wings;
+        if (mesh.userData.body.userData.wingAxis === 'y') {
+          const slow = Math.sin(this.time * 3) * 0.5;      // big glass wings fold like doors
+          lw.rotation.y = -0.35 - slow * 0.6;
+          rw.rotation.y = 0.35 + slow * 0.6;
+        } else {
+          lw.rotation.z = 0.35 + flap;
+          rw.rotation.z = -0.35 - flap;
+        }
       }
     }
     for (const [id, mesh] of this.resMeshes.entries()) {
@@ -614,7 +624,7 @@ export class WorldRenderer3D {
     const ctx = this.octx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // Subtle crisp floating nameplates for Prof. Intreccio & Biomini
+    // Subtle crisp floating nameplates for Orsola & Biomini
     ctx.font = 'bold 11px -apple-system, sans-serif';
     ctx.textAlign = 'center';
 
@@ -630,7 +640,7 @@ export class WorldRenderer3D {
       ctx.fillText(text, p.x, p.y + 1);
     };
 
-    drawTag(sim.profPos.x, 1.05, sim.profPos.y, 'Prof. Intreccio', '#ffe89c');
+    drawTag(sim.profPos.x, 1.05, sim.profPos.y, 'Orsola', '#ffe89c');
     for (const v of sim.visitorsHere || []) {
       const meta = VISITORS_BY_ID[v.id];
       const st = sim.visitorStatus(v.id);
@@ -638,7 +648,7 @@ export class WorldRenderer3D {
     }
     for (const res of sim.region.residents) {
       const bio = BIOMINI_BY_ID[res.id];
-      if (bio) drawTag(res.x, 0.85, res.y, res.hasGift ? `🎁 ${bio.name}` : bio.name, '#eef7e6');
+      if (bio) drawTag(res.x, TAG_HEIGHT[bio.shape] || 0.85, res.y, res.hasGift ? `🎁 ${bio.name}` : bio.name, '#eef7e6');
     }
 
     // Floating combat/gather texts
@@ -707,7 +717,7 @@ export class WorldRenderer3D {
     mimo.aura = aura;
     mimo.auraMat = auraMat;
     mimo.play('idle');
-    // Prof. Intreccio: glasses and lab coat, a crown of leaves, the quest beacon
+    // Orsola: glasses and lab coat, a crown of leaves, the quest beacon
     const prof = cast.make('prof', 1.12);
     const crown = new THREE.Group();
     const tuft = new THREE.SphereGeometry(0.09, 8, 6);
@@ -845,10 +855,10 @@ export class WorldRenderer3D {
     this.syncResidents(region);
     this.syncFx3D(sim);
 
-    // 3-4. Mimo and Prof. Intreccio: Kenney characters, or the sculpted ones while loading
+    // 3-4. Gemma and Orsola: Kenney characters, or the sculpted ones while loading
     if (this.mimo) this.animateCast(sim, dt, joystick);
     else {
-      // 3. Animate Mimo (squash-stretch hop, facing yaw, morph aura)
+      // 3. Animate Gemma (squash-stretch hop, facing yaw, morph aura)
       const moving = Math.hypot(player.facingX, player.facingY) > 0.01 && (sim.walkTarget || (joystick && joystick.active));
       const hop = Math.abs(Math.sin(this.time * 9)) * (moving ? 0.14 : 0.025);
       this.mimoMesh.position.set(player.x, hop, player.y);
@@ -867,7 +877,7 @@ export class WorldRenderer3D {
         ud.aura.visible = false;
       }
 
-      // 4. Animate Prof. Intreccio
+      // 4. Animate Orsola
       this.profMesh.position.set(sim.profPos.x, Math.sin(this.time * 2.5) * 0.04, sim.profPos.y);
       this.profMesh.rotation.y = Math.atan2(player.x - sim.profPos.x, player.y - sim.profPos.y);
       if (this.profMesh.userData.beacon) {
@@ -881,6 +891,7 @@ export class WorldRenderer3D {
     this.waterPlane.position.y = -0.14 + Math.sin(this.time * 2.2) * 0.025;
     for (const entry of this.objMeshes.values()) {
       const m = entry.mesh;
+      if (m.userData.bell) m.userData.bell.rotation.z = Math.sin(this.time * 1.7) * 0.2;
       if (m.userData.rotor) m.userData.rotor.rotation.z -= dt * 2.2;
       if (m.userData.floatPart) {
         m.userData.floatPart.rotation.y += dt * 1.5;

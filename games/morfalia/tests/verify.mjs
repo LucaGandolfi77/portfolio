@@ -65,9 +65,9 @@ assert.equal(CHAPTERS.length, 6, 'Should have 6 chapters');
 assert.equal(LORE_LOGS.length, 10, 'Should have 10 lore logs');
 
 for (const bio of BIOMINI) {
-  assert.ok(bio.num >= 1 && bio.num <= 56, `Invalid Biopedex num for ${bio.id}`);
+  assert.ok(bio.num >= 1 && bio.num <= 56, `Invalid Quaderno num for ${bio.id}`);
   assert.ok(RARITIES[bio.rarity], `Missing rarity for ${bio.id}`);
-  assert.ok(bio.trait && bio.curiosity, `Missing Biopedex lore for ${bio.id}`);
+  assert.ok(bio.trait && bio.curiosity, `Missing Quaderno lore for ${bio.id}`);
 }
 
 for (const rec of RECIPES) {
@@ -75,6 +75,13 @@ for (const rec of RECIPES) {
   for (const k of Object.keys(rec.cost)) {
     assert.ok(ITEMS[k], `Recipe cost missing item: ${k}`);
   }
+}
+
+// ids are save keys and never change; the shown names must not go back to the old cast
+{
+  const shown = JSON.stringify([BIOMINI, HABITATS, CHAPTERS, QUESTS, LORE_LOGS, VISITORS, ITEMS, POWERS, REGIONS], (k, v) => (['id', 'attracts', 'taughtBy', 'objType'].includes(k) ? undefined : v));
+  for (const old of ['Mimo', 'Intreccio', 'Professore', 'Voltacchio', 'Scintillino', 'Fornacino', 'Ciotolino', 'Astralio', 'Nubolino', 'Morfomimosi', 'Santuario']) assert.ok(!shown.includes(old), `Old name still shown: ${old}`);
+  assert.equal(new Set(BIOMINI.map((b) => b.name)).size, 56, 'Biomini names must be unique');
 }
 
 for (const hab of HABITATS) {
@@ -155,7 +162,7 @@ const reloaded = loadGame();
 assert.equal(reloaded.currentRegion, 'costa');
 assert.equal(reloaded.chapter, 2);
 
-// Fast-forward verify remaining chapters through Finale (Serra del Professore -> Astralio!)
+// Fast-forward verify remaining chapters through Finale (Serra delle Campane -> Lanterna Madre!)
 for (const regId of ['costa', 'creste', 'foresta', 'isole']) {
   if (!sim.state.unlockedRegions.includes(regId)) sim.state.unlockedRegions.push(regId);
   sim.travelToRegion(regId);
@@ -275,7 +282,7 @@ for (const v of VISITORS) {
   assert.ok(st.player.x < x0 - 0.2, 'a stuck Mimo can step out');
 }
 
-// 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)
+// 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 56 Biomini, all object types)
 assert.ok(createMimoMesh().children.length > 0);
 assert.ok(createProfessorMesh().children.length > 0);
 for (const bio of BIOMINI) {

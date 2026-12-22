@@ -62,21 +62,21 @@ export const POWERS = [
   },
   {
     id: 'cut',
-    name: 'Taglio',
+    name: 'Ronzio',
     icon: '🌿',
     color: '#a3df6d',
     energy: 4,
     taughtBy: 'ramosauro',
-    desc: 'Taglia tronchi secchi, siepi spinose e alberi per ottenere legname.'
+    desc: 'Una nota bassa che fa cadere tronchi secchi e rovi in legname ordinato.'
   },
   {
     id: 'smash',
-    name: 'Spacca',
-    icon: '🪨',
+    name: 'Rintocco',
+    icon: '🔔',
     color: '#d4b483',
     energy: 5,
     taughtBy: 'ciotolino',
-    desc: 'Frantuma massi e vene minerali per estrarre pietra, ferro e cristalli.'
+    desc: 'Un colpo solo, nel punto giusto: apre massi e vene di pietra, ferro e cristalli.'
   },
   {
     id: 'spark',
@@ -115,8 +115,8 @@ export const REGIONS = [
     icon: '🌱',
     chapter: 1,
     unlockHint: 'Regione iniziale',
-    desc: 'Una conca silenziosa attorno al vecchio Santuario del Seme, dove Mimo si è risvegliato.',
-    sanctuaryName: 'Santuario del Seme',
+    desc: 'Una conca silenziosa attorno al vecchio Campanile del Seme, dove Gemma si è risvegliata.',
+    sanctuaryName: 'Campanile del Seme',
     sanctuaryPos: { x: 30, y: 12 },
     spawnPos: { x: 30, y: 26 },
     skyWithered: '#6e6a60',
@@ -171,7 +171,7 @@ export const REGIONS = [
   {
     id: 'isole',
     name: 'Isole Sospese',
-    restoredName: 'Santuario Celeste',
+    restoredName: 'Arcipelago Cantante',
     icon: '☁️',
     chapter: 5,
     unlockHint: 'Completa il Capitolo 4 nella Foresta di Nebbia',

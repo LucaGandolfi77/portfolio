@@ -55,7 +55,7 @@ function addPaws(group, mat, rx = 0.14, rz = 0.12, y = 0.06, r = 0.065) {
   }
 }
 
-/* ===== MIMO (Shapeshifter Protagonist) ===== */
+/* ===== GEMMA (the protagonist, shown while her model loads) ===== */
 export function createMimoMesh() {
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
@@ -115,40 +115,34 @@ export function createMimoMesh() {
   return root;
 }
 
-/* ===== PROF. INTRECCIO (Botanical Vine Mentor) ===== */
+/** A turned profile [radius, height]...: bells, teapots, lids. */
+function lathe(profile, seg = 18) {
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+}
+const BELL = [[0.02, 1], [0.3, 0.97], [0.46, 0.84], [0.52, 0.62], [0.58, 0.34], [0.72, 0.12], [0.86, 0], [0.8, 0], [0.62, 0.16], [0.48, 0.4]];
+
+/* ===== ORSOLA (the bell-keeper, shown while her Blender model loads) ===== */
 export function createProfessorMesh() {
   const root = new THREE.Group();
-  const vineDark = getMat(0x2f6b43, { roughness: 0.7 });
-  const vineMid = getMat(0x4a945f, { roughness: 0.65 });
-  const vineBright = getMat(0x74c27c, { roughness: 0.55 });
-  const scarfMat = getMat(0xe0a54a, { roughness: 0.6 });
-  const goldMat = getMat(0xffe680, { roughness: 0.25, metalness: 0.5 });
+  const brass = getMat(0xc9973f, { roughness: 0.35, metalness: 0.55 });
+  const dark = getMat(0x7a5526, { roughness: 0.5, metalness: 0.4 });
+  const moss = getMat(0x5f9a56, { roughness: 0.9 });
 
-  addPart(root, new THREE.SphereGeometry(0.4, 16, 14), vineDark, 0, 0.44, 0);
-  const tufts = [
-    [-0.28, 0.62, 0.08, 0.19, vineMid],
-    [0.28, 0.62, 0.08, 0.19, vineMid],
-    [0, 0.78, -0.05, 0.22, vineBright],
-    [-0.24, 0.32, -0.22, 0.18, vineMid],
-    [0.24, 0.32, -0.22, 0.18, vineMid],
-    [0, 0.52, -0.3, 0.2, vineDark]
-  ];
-  for (const [x, y, z, r, m] of tufts) {
-    addPart(root, new THREE.SphereGeometry(r, 10, 8), m, x, y, z);
+  const bell = addPart(root, lathe(BELL, 20), brass, 0, 0.12, 0);
+  bell.scale.set(0.44, 0.95, 0.44);
+  const band = addPart(root, new THREE.TorusGeometry(0.29, 0.022, 6, 22), dark, 0, 0.32, 0, Math.PI / 2, 0, 0);
+  band.scale.set(1.05, 1.05, 1);
+  addPart(root, new THREE.TorusGeometry(0.09, 0.028, 6, 14), dark, 0, 1.12, 0);
+  addPart(root, new THREE.SphereGeometry(0.09, 10, 8), dark, 0, 0.1, 0);                       // the clapper, her only foot
+  for (const [x, y, z, r] of [[-0.13, 1.03, 0.05, 0.09], [0.1, 1.04, -0.07, 0.1], [-0.2, 0.86, -0.08, 0.08], [0.2, 0.42, -0.14, 0.1], [0.02, 1.06, 0.1, 0.06]]) {
+    addPart(root, new THREE.SphereGeometry(r, 8, 6), moss, x, y, z).scale.set(1.2, 0.55, 1);
   }
-
-  const scarf = addPart(root, new THREE.TorusGeometry(0.34, 0.075, 8, 18), scarfMat, 0, 0.28, 0, Math.PI / 2, 0, 0);
-  scarf.scale.set(1.05, 1.05, 0.9);
-
-  const glassGeo = new THREE.TorusGeometry(0.095, 0.016, 8, 16);
-  addPart(root, glassGeo, goldMat, -0.115, 0.5, 0.36, 0, 0, 0, false);
-  addPart(root, glassGeo, goldMat, 0.115, 0.5, 0.36, 0, 0, 0, false);
-  addPart(root, new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), goldMat, 0, 0.5, 0.36, 0, 0, Math.PI / 2, false);
-  addEyes(root, 0.5, 0.35, 0.115, 0.036);
+  for (const s of [-1, 1]) addPart(root, new THREE.CapsuleGeometry(0.035, 0.26, 3, 8), dark, s * 0.31, 0.52, 0.06, 0, 0, s * 0.35);
+  addEyes(root, 0.74, 0.225, 0.085, 0.036);
 
   const beacon = new THREE.Group();
   const beaconMat = getMat(0xffe066, { emissive: 0xffc833, emissiveIntensity: 0.7, roughness: 0.2 });
-  addPart(beacon, new THREE.OctahedronGeometry(0.14, 0), beaconMat, 0, 1.25, 0, 0, 0, 0, false);
+  addPart(beacon, new THREE.OctahedronGeometry(0.14, 0), beaconMat, 0, 1.5, 0, 0, 0, 0, false);
   root.add(beacon);
 
   root.userData = { beacon };
@@ -167,8 +161,131 @@ export function createBiominoMesh(bio) {
   const creamMat = getMat(0xf7efe0, { roughness: 0.55 });
   const darkMat = getMat(0x282130, { roughness: 0.4 });
 
-  // --- 1. GRACEFUL STAGS & DEER (Astralio, Cerbiatto, Capriolo) ---
-  if (id === 'astralio' || id === 'cerbiatto' || id === 'capriolo') {
+  // --- 0. SIX ONE-OFF SCULPTURES ---
+  if (bio.shape === 'cricket') {
+    // Grillotto: a wind-up brass cricket, all legs and a key on the back
+    const brass = getMat(bio.bodyColor, { roughness: 0.3, metalness: 0.55 });
+    const wire = getMat(0x6d4d1c, { roughness: 0.4, metalness: 0.5 });
+    addPart(body, new THREE.CapsuleGeometry(0.13, 0.3, 5, 12), brass, 0, 0.34, -0.06, Math.PI / 2 - 0.22, 0, 0);
+    for (let i = 0; i < 3; i++) addPart(body, new THREE.TorusGeometry(0.128, 0.014, 6, 16), wire, 0, 0.3 + i * 0.022, -0.22 + i * 0.1, -0.22, 0, 0);
+    addPart(body, new THREE.SphereGeometry(0.15, 14, 12), brass, 0, 0.42, 0.2);
+    for (const s of [-1, 1]) {
+      addPart(body, new THREE.CylinderGeometry(0.03, 0.045, 0.34, 6), brass, s * 0.17, 0.42, -0.14, -0.55, 0, s * 0.18);   // thigh, up
+      addPart(body, new THREE.CylinderGeometry(0.012, 0.02, 0.5, 5), wire, s * 0.2, 0.28, -0.3, 0.35, 0, 0);               // shin, down
+      addPart(body, new THREE.CylinderGeometry(0.012, 0.018, 0.3, 5), wire, s * 0.14, 0.14, 0.12, -0.2, 0, s * 0.35);
+      addPart(body, new THREE.CylinderGeometry(0.007, 0.01, 0.4, 5), wire, s * 0.1, 0.68, 0.3, 0.5, 0, -s * 0.35);
+      addPart(body, new THREE.SphereGeometry(0.024, 6, 6), getMat(bio.accentColor, { emissive: bio.accentColor, emissiveIntensity: 0.8 }), s * 0.17, 0.85, 0.4, 0, 0, 0, false);
+    }
+    addPart(body, new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), wire, 0, 0.53, -0.1);
+    for (const s of [-1, 1]) addPart(body, new THREE.TorusGeometry(0.055, 0.018, 6, 12), accMat, s * 0.06, 0.62, -0.1);
+    addEyes(body, 0.44, 0.33, 0.075, 0.034);
+  }
+  else if (bio.shape === 'caterpillar') {
+    // Bobina: five spools of copper wire that arch while walking
+    const copper = getMat(bio.bodyColor, { roughness: 0.32, metalness: 0.55 });
+    for (let i = 0; i < 5; i++) {
+      const z = 0.2 - i * 0.16;
+      const y = 0.13 + Math.sin((i / 4) * Math.PI) * 0.17;
+      const r = 0.125 - i * 0.008;
+      addPart(body, new THREE.SphereGeometry(r * 0.92, 10, 8), accMat, 0, y, z);
+      for (const o of [-0.045, 0, 0.045]) addPart(body, new THREE.TorusGeometry(r, 0.022, 6, 16), copper, 0, y, z + o);
+      for (const s of [-1, 1]) addPart(body, new THREE.SphereGeometry(0.03, 6, 6), darkMat, s * 0.09, y - r * 0.85, z);
+    }
+    addPart(body, new THREE.SphereGeometry(0.16, 14, 12), accMat, 0, 0.27, 0.34);
+    for (const s of [-1, 1]) {
+      addPart(body, new THREE.CylinderGeometry(0.01, 0.012, 0.16, 5), copper, s * 0.07, 0.46, 0.34, 0, 0, -s * 0.4);
+      addPart(body, new THREE.SphereGeometry(0.03, 8, 6), getMat(0xffe27a, { emissive: 0xffc83d, emissiveIntensity: 0.8 }), s * 0.105, 0.54, 0.34, 0, 0, 0, false);
+    }
+    addEyes(body, 0.29, 0.475, 0.07, 0.032);
+  }
+  else if (bio.shape === 'snail') {
+    // Mattonella: a snail carrying a small brick oven, chimney included
+    const brick = getMat(bio.bodyColor, { roughness: 0.85 });
+    const mortar = getMat(0xe5d3bd, { roughness: 0.9 });
+    const foot = addPart(body, new THREE.CapsuleGeometry(0.13, 0.46, 4, 12), accMat, 0, 0.09, 0, Math.PI / 2, 0, 0);
+    foot.scale.set(1.15, 1, 0.62);
+    addPart(body, new THREE.CylinderGeometry(0.07, 0.1, 0.24, 10), accMat, 0, 0.25, 0.28, 0.25, 0, 0);
+    addPart(body, new THREE.SphereGeometry(0.115, 12, 10), accMat, 0, 0.38, 0.32);
+    addPart(body, new THREE.CylinderGeometry(0.25, 0.25, 0.3, 14, 1), brick, 0, 0.36, -0.08, 0, 0, Math.PI / 2);
+    for (const s of [-1, 1]) {
+      addPart(body, new THREE.TorusGeometry(0.17, 0.016, 5, 18), mortar, s * 0.152, 0.36, -0.08, 0, Math.PI / 2, 0);
+      addPart(body, new THREE.TorusGeometry(0.08, 0.014, 5, 14), mortar, s * 0.152, 0.36, -0.08, 0, Math.PI / 2, 0);
+      addPart(body, new THREE.CylinderGeometry(0.014, 0.018, 0.16, 5), accMat, s * 0.055, 0.52, 0.34, 0.15, 0, -s * 0.2);
+      addPart(body, new THREE.SphereGeometry(0.03, 8, 6), darkMat, s * 0.072, 0.61, 0.352, 0, 0, 0, false);
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 1.35 - 0.35;
+      addPart(body, new THREE.BoxGeometry(0.31, 0.02, 0.03), mortar, 0, 0.36 + Math.sin(a) * 0.25, -0.08 - Math.cos(a) * 0.25, a, 0, 0);
+    }
+    addPart(body, new THREE.SphereGeometry(0.085, 10, 8), getMat(0xffa04a, { emissive: 0xff7a22, emissiveIntensity: 0.95 }), 0, 0.33, 0.135, 0, 0, 0, false);
+    addPart(body, new THREE.BoxGeometry(0.1, 0.16, 0.1), brick, 0, 0.66, -0.14);
+    addPart(body, new THREE.BoxGeometry(0.13, 0.035, 0.13), mortar, 0, 0.75, -0.14);
+    addPart(body, new THREE.SphereGeometry(0.05, 8, 6), getMat(0xffffff, { opacity: 0.6 }), 0.02, 0.86, -0.14, 0, 0, 0, false);
+    addEyes(body, 0.39, 0.425, 0.05, 0.022);
+  }
+  else if (bio.shape === 'cairn') {
+    // Ciottolaia: river stones in balance, no arms at all
+    const stones = [[0.27, 0.13, 0x9b978f, 0, 0], [0.215, 0.36, 0xb7b0a2, 0.03, 0.02], [0.18, 0.57, 0x8a9791, -0.03, -0.01], [0.1, 0.755, 0xc9bfa9, 0.02, 0]];
+    for (const [r, y, col, x, z] of stones) {
+      const st = addPart(body, new THREE.SphereGeometry(r, 14, 10), getMat(col, { roughness: 0.75 }), x, y, z, 0, r * 7, x * 2);
+      st.scale.set(1.12, 0.56, 1);
+    }
+    addPart(body, new THREE.SphereGeometry(0.035, 7, 6), getMat(0xe8e0cf), 0.03, 0.835, 0);
+    const moss = getMat(0x6f9f5a, { roughness: 0.95 });
+    for (const [x, y, z, r] of [[-0.17, 0.22, 0.06, 0.08], [0.16, 0.45, -0.06, 0.07], [-0.05, 0.66, -0.08, 0.06]]) addPart(body, new THREE.SphereGeometry(r, 8, 6), moss, x, y, z).scale.set(1.3, 0.45, 1.1);
+    addPart(body, new THREE.CylinderGeometry(0.006, 0.008, 0.12, 5), moss, 0.17, 0.52, -0.04, 0, 0, -0.2);
+    addPart(body, new THREE.SphereGeometry(0.03, 7, 6), getMat(0xf6e8a0), 0.183, 0.585, -0.04);
+    addEyes(body, 0.38, 0.225, 0.085, 0.032);
+  }
+  else if (bio.shape === 'lantern_moth') {
+    // Lanterna Madre: leaded-glass wings, each pane a lit window
+    const lead = getMat(0x2c3140, { roughness: 0.45, metalness: 0.4 });
+    const pane = (c) => getMat(c, { emissive: c, emissiveIntensity: 0.55, roughness: 0.15 });
+    addPart(body, new THREE.CapsuleGeometry(0.1, 0.34, 5, 12), lead, 0, 0.62, 0);
+    addPart(body, new THREE.SphereGeometry(0.105, 12, 10), pane(0xffd98a), 0, 0.56, 0.05, 0, 0, 0, false);
+    addPart(body, new THREE.SphereGeometry(0.14, 14, 12), getMat(0xf4ead6, { roughness: 0.6 }), 0, 0.93, 0.04);
+    addPart(body, new THREE.TorusGeometry(0.13, 0.045, 7, 16), getMat(0xffffff, { roughness: 0.95 }), 0, 0.81, 0.02, Math.PI / 2, 0, 0);
+    const wing = (side) => {
+      const w = new THREE.Group();
+      w.position.set(side * 0.08, 0.68, -0.05);
+      const frame = (x, y, rx, ry) => addPart(w, new THREE.CylinderGeometry(1, 1, 0.022, 18), lead, side * x, y, 0, Math.PI / 2, 0, 0).scale.set(rx, 1, ry);
+      const glass = (x, y, rx, ry, c) => addPart(w, new THREE.CylinderGeometry(1, 1, 0.034, 14), pane(c), side * x, y, 0, Math.PI / 2, 0, 0, false).scale.set(rx, 1, ry);
+      frame(0.34, 0.17, 0.33, 0.27);
+      frame(0.27, -0.21, 0.24, 0.2);
+      glass(0.22, 0.24, 0.13, 0.12, 0xffc65c); glass(0.45, 0.24, 0.13, 0.12, 0x6fc3ee);
+      glass(0.24, 0.05, 0.13, 0.08, 0xf08a7a); glass(0.47, 0.06, 0.11, 0.08, 0x9fe0b4);
+      glass(0.19, -0.18, 0.1, 0.1, 0x8fb0ff); glass(0.36, -0.23, 0.09, 0.1, 0xffb36b);
+      body.add(w);
+      return w;
+    };
+    const lw = wing(-1);
+    const rw = wing(1);
+    for (const s of [-1, 1]) {
+      const an = addPart(body, new THREE.TorusGeometry(0.1, 0.011, 5, 12, Math.PI * 0.8), lead, s * 0.13, 1.06, 0.06, 0, 0, s > 0 ? 0.9 : -0.35);
+      an.scale.set(0.9, 1.1, 1);
+    }
+    addEyes(body, 0.95, 0.155, 0.058, 0.028);
+    body.userData.wings = [lw, rw];
+    body.userData.wingAxis = 'y';
+  }
+  else if (bio.shape === 'teapot') {
+    // Sbuffo: a porcelain teapot that blows its own clouds
+    const china = getMat(bio.bodyColor, { roughness: 0.18, metalness: 0.02 });
+    const cobalt = getMat(bio.accentColor, { roughness: 0.25 });
+    addPart(body, lathe([[0.001, 0.0], [0.15, 0.0], [0.17, 0.03], [0.27, 0.14], [0.295, 0.25], [0.25, 0.37], [0.15, 0.44], [0.001, 0.45]], 20), china, 0, 0.14, 0);
+    addPart(body, new THREE.TorusGeometry(0.288, 0.013, 6, 26), cobalt, 0, 0.33, 0, Math.PI / 2, 0, 0);
+    addPart(body, new THREE.TorusGeometry(0.2, 0.012, 6, 22), cobalt, 0, 0.2, 0, Math.PI / 2, 0, 0).scale.set(1.12, 1.12, 1);
+    addPart(body, new THREE.SphereGeometry(0.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), cobalt, 0, 0.57, 0).scale.set(1, 0.5, 1);
+    addPart(body, new THREE.SphereGeometry(0.038, 8, 8), china, 0, 0.67, 0);
+    addPart(body, new THREE.CylinderGeometry(0.035, 0.07, 0.26, 10), china, 0.34, 0.41, 0, 0, 0, -0.75);
+    addPart(body, new THREE.TorusGeometry(0.12, 0.026, 7, 16, Math.PI * 1.15), china, -0.27, 0.37, 0, 0, 0, Math.PI * 0.42);
+    const puff = getMat(0xffffff, { opacity: 0.75, roughness: 1 });
+    for (const [x, y, r] of [[0.47, 0.58, 0.06], [0.54, 0.67, 0.085], [0.47, 0.75, 0.06]]) addPart(body, new THREE.SphereGeometry(r, 9, 7), puff, x, y, 0, 0, 0, 0, false);
+    for (const [x, z, r] of [[-0.14, 0.05, 0.12], [0.13, 0.08, 0.11], [0, -0.12, 0.13]]) addPart(body, new THREE.SphereGeometry(r, 10, 8), puff, x, 0.1, z, 0, 0, 0, false).scale.y = 0.6;
+    addEyes(body, 0.39, 0.265, 0.09, 0.034);
+  }
+  // --- 1. GRACEFUL DEER (Cerbiatto, Capriolo) ---
+  else if (id === 'cerbiatto' || id === 'capriolo') {
     const torso = addPart(body, new THREE.SphereGeometry(0.24, 14, 12), mainMat, 0, 0.34, -0.04);
     torso.scale.set(0.85, 0.88, 1.38);
     addPaws(body, accMat, 0.13, 0.18, 0.12, 0.055);
@@ -180,21 +297,18 @@ export function createBiominoMesh(bio) {
     addPart(body, new THREE.ConeGeometry(0.05, 0.15, 6), accMat, -0.14, 0.74, 0.19, 0, 0, 0.65);
     addPart(body, new THREE.ConeGeometry(0.05, 0.15, 6), accMat, 0.14, 0.74, 0.19, 0, 0, -0.65);
     // Antlers / Horns
-    const hornMat = id === 'astralio' ? getMat(bio.accentColor, { emissive: bio.accentColor, emissiveIntensity: 0.45 }) : accMat;
+    const hornMat = accMat;
     for (const s of [-1, 1]) {
       addPart(body, new THREE.CylinderGeometry(0.022, 0.032, 0.3, 6), hornMat, s * 0.09, 0.86, 0.22, -0.2, 0, -s * 0.3);
       if (id !== 'capriolo') {
         addPart(body, new THREE.CylinderGeometry(0.016, 0.022, 0.18, 6), hornMat, s * 0.17, 0.94, 0.2, 0, 0, -s * 0.75);
       }
     }
-    if (id === 'astralio') {
-      addPart(body, new THREE.OctahedronGeometry(0.08, 0), hornMat, 0, 0.42, 0.22, 0, 0, 0, false);
-    }
     addPart(body, new THREE.SphereGeometry(0.075, 8, 6), creamMat, 0, 0.38, -0.35);
     addEyes(body, 0.66, 0.39, 0.075, 0.03);
   }
-  // --- 2. FOXES, SQUIRRELS & ELECTRIC PUPS (Cristallino, Volpombra, Voltacchio, Scintillino, Ghirino) ---
-  else if (id === 'cristallino' || id === 'volpombra' || id === 'voltacchio' || id === 'scintillino' || id === 'ghirino') {
+  // --- 2. FOXES & DORMOUSE (Cristallino, Volpombra, Ghirino) ---
+  else if (id === 'cristallino' || id === 'volpombra' || id === 'ghirino') {
     const torso = addPart(body, new THREE.SphereGeometry(0.24, 14, 12), mainMat, 0, 0.28, -0.02);
     torso.scale.set(0.95, 0.9, 1.25);
     addPaws(body, accMat, 0.14, 0.14, 0.07, 0.06);
@@ -213,15 +327,15 @@ export function createBiominoMesh(bio) {
     addPart(body, new THREE.SphereGeometry(0.11, 10, 8), accMat, 0, 0.54, -0.36);
     addEyes(body, 0.52, 0.31, 0.09, 0.032);
   }
-  // --- 3. TURTLES & BEAVER (Tartamar, Fornacino, Castorino) ---
-  else if (id === 'tartamar' || id === 'fornacino' || id === 'castorino') {
+  // --- 3. TURTLES & BEAVER (Tartamar, Castorino) ---
+  else if (id === 'tartamar' || id === 'castorino') {
     const shell = addPart(body, new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), mainMat, 0, 0.14, -0.02);
     shell.scale.set(1.05, 0.92, 1.2);
     addPart(body, new THREE.TorusGeometry(0.31, 0.05, 8, 18), accMat, 0, 0.15, -0.02, Math.PI / 2, 0, 0);
     addPaws(body, accMat, 0.22, 0.18, 0.07, 0.075);
     // Head
     addPart(body, new THREE.SphereGeometry(0.16, 12, 10), id === 'castorino' ? mainMat : accMat, 0, 0.28, 0.34);
-    // Tail (flat paddle for castorino, fiery tip for fornacino)
+    // Tail (flat paddle for castorino)
     const tail = addPart(body, new THREE.BoxGeometry(0.18, 0.05, 0.28), darkMat, 0, 0.12, -0.44);
     if (id !== 'castorino') tail.scale.set(0.45, 1.2, 0.7);
     addEyes(body, 0.32, 0.47, 0.07, 0.028);
@@ -345,7 +459,7 @@ export function createBiominoMesh(bio) {
     }
     addEyes(body, 0.2, 0.18, 0.075, 0.03);
   }
-  // --- 10. GOLEMS & ROCK SPIRITS (Ciotolino, Gemmoro, Quarzo, Lingottino, Siderio) ---
+  // --- 10. GOLEMS & ROCK SPIRITS (Gemmoro, Quarzo, Lingottino, Siderio) ---
   else if (bio.shape === 'golem') {
     const torso = addPart(body, new THREE.DodecahedronGeometry(0.3, 0), mainMat, 0, 0.34, 0);
     torso.scale.set(1.08, 0.96, 0.9);
@@ -398,19 +512,11 @@ export function createBiominoMesh(bio) {
     }
     addEyes(body, 0.38, 0.22, 0.08, 0.032);
   }
-  // --- 14. HEDGEHOGS, MOLES, CLOUD SHEEP, FROGS & PEARL (Muschietto, Talpino, Tuonino, Riccioforo, Nubolino, Nebulina, Rugiadina, Perletta) ---
+  // --- 14. HEDGEHOGS, MOLES, CLOUD SHEEP, FROGS & PEARL (Muschietto, Talpino, Tuonino, Riccioforo, Nebulina, Rugiadina, Perletta) ---
   else {
     addPart(body, new THREE.SphereGeometry(0.28, 16, 12), mainMat, 0, 0.3, 0);
     addPaws(body, accMat, 0.14, 0.08, 0.06, 0.06);
-    if (id === 'nubolino') {
-      // Fluffy wool puffs around body
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        addPart(body, new THREE.SphereGeometry(0.15, 10, 8), mainMat, Math.cos(a) * 0.2, 0.34, Math.sin(a) * 0.2);
-      }
-      addPart(body, new THREE.SphereGeometry(0.16, 12, 10), darkMat, 0, 0.32, 0.22);
-      addEyes(body, 0.35, 0.35, 0.075, 0.03, 0xffffff);
-    } else if (id === 'rugiadina') {
+    if (id === 'rugiadina') {
       // Frog with lilypad hat
       addPart(body, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 14), getMat(0x52bd60), 0, 0.56, 0);
       addPart(body, new THREE.SphereGeometry(0.085, 8, 8), mainMat, -0.12, 0.52, 0.14);
@@ -446,24 +552,35 @@ export function createObjectMesh(obj) {
   const type = obj.type;
 
   if (type === 'sanctuary') {
+    // a small open bell tower: grey and mossy, then pale stone with a lit brass bell
     const rep = !!obj.repaired;
-    const stone = getMat(rep ? 0xf2ebd9 : 0x7b7870, { roughness: 0.6 });
-    const roof = getMat(rep ? 0x56c77d : 0x5c5953, { roughness: 0.45 });
-    const crys = getMat(rep ? 0xffe46b : 0x999287, {
-      emissive: rep ? 0xffd24d : 0x000000,
-      emissiveIntensity: rep ? 0.75 : 0,
-      roughness: 0.2
-    });
-    addPart(g, new THREE.BoxGeometry(1.4, 0.22, 1.4), stone, 0, 0.11, 0);
-    for (const sx of [-0.5, 0.5]) {
-      for (const sz of [-0.5, 0.5]) {
-        addPart(g, new THREE.CylinderGeometry(0.11, 0.13, 0.95, 8), stone, sx, 0.65, sz);
+    const stone = getMat(rep ? 0xf2ebd9 : 0x7b7870, { roughness: 0.7 });
+    const trim = getMat(rep ? 0xd8c7a0 : 0x68655e, { roughness: 0.75 });
+    const roof = getMat(rep ? 0x3f9e8c : 0x5c5953, { roughness: 0.5 });
+    const brass = getMat(rep ? 0xf0b94a : 0x77705f, { emissive: rep ? 0xffb52e : 0x000000, emissiveIntensity: rep ? 0.35 : 0, roughness: 0.3, metalness: 0.45 });
+    addPart(g, new THREE.BoxGeometry(1.4, 0.2, 1.4), stone, 0, 0.1, 0);
+    addPart(g, new THREE.BoxGeometry(1.14, 0.16, 1.14), trim, 0, 0.28, 0);
+    for (const sx of [-0.4, 0.4]) {
+      for (const sz of [-0.4, 0.4]) {
+        addPart(g, new THREE.CylinderGeometry(0.085, 0.11, 1.3, 8), stone, sx, 0.98, sz);
+        addPart(g, new THREE.BoxGeometry(0.25, 0.09, 0.25), trim, sx, 1.62, sz);
       }
     }
-    const dome = addPart(g, new THREE.SphereGeometry(0.76, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), roof, 0, 1.05, 0);
-    dome.scale.set(1.05, 0.72, 1.05);
-    const orb = addPart(g, new THREE.OctahedronGeometry(0.24, 0), crys, 0, 0.72, 0);
-    g.userData.floatPart = orb;
+    addPart(g, new THREE.BoxGeometry(1.16, 0.12, 1.16), stone, 0, 1.71, 0);
+    addPart(g, new THREE.ConeGeometry(0.92, 0.8, 4), roof, 0, 2.17, 0, 0, Math.PI / 4, 0);
+    addPart(g, new THREE.SphereGeometry(0.075, 8, 8), brass, 0, 2.6, 0);
+    addPart(g, new THREE.CylinderGeometry(0.03, 0.03, 0.95, 6), trim, 0, 1.52, 0, 0, 0, Math.PI / 2);
+    if (!rep) {
+      const moss = getMat(0x6d7f55, { roughness: 0.95 });
+      for (const [x, y, z, r] of [[-0.5, 0.24, 0.52, 0.15], [0.45, 1.78, 0.42, 0.16], [0.5, 0.22, -0.4, 0.13]]) addPart(g, new THREE.SphereGeometry(r, 8, 6), moss, x, y, z).scale.y = 0.5;
+    }
+    const bell = new THREE.Group();
+    bell.position.set(0, 1.5, 0);
+    addPart(bell, lathe(BELL, 18), brass, 0, -0.56, 0).scale.set(0.36, 0.54, 0.36);
+    addPart(bell, new THREE.SphereGeometry(0.06, 8, 6), trim, 0, -0.58, 0);
+    g.add(bell);
+    if (rep) g.userData.bell = bell;
+    else bell.rotation.z = 0.16;          // stuck, and crooked
     return g;
   }
 

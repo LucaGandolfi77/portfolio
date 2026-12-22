@@ -199,7 +199,7 @@ export class GameSimulation {
       const p = POWERS.find((x) => x.id === powerId);
       if (p) {
         sound.playQuest();
-        this.toast(`✨ Nuovo Potere Mimetico: ${p.icon} ${p.name}!`, true);
+        this.toast(`🌱 Nuovo innesto: ${p.icon} ${p.name}!`, true);
       }
       this.notifyDirty();
     }
@@ -258,14 +258,14 @@ export class GameSimulation {
     }
   }
 
-  /** True if Mimo's footprint (the same square canStandAt tests) overlaps tile tx,ty. */
+  /** True if Gemma's footprint (the same square canStandAt tests) overlaps tile tx,ty. */
   touchesPlayer(tx, ty) {
     const p = this.state.player;
     const r = 0.28;
     return Math.floor(p.x - r) <= tx && tx <= Math.floor(p.x + r) && Math.floor(p.y - r) <= ty && ty <= Math.floor(p.y + r);
   }
 
-  /** A step is allowed onto free ground, or out of any spot Mimo is already stuck in (an old save, a pond dug next to him). */
+  /** A step is allowed onto free ground, or out of any spot Gemma is already stuck in (an old save, a pond dug next to him). */
   canStepTo(wx, wy) {
     const p = this.state.player;
     return this.canStandAt(wx, wy) || !this.canStandAt(p.x, p.y);
@@ -290,7 +290,7 @@ export class GameSimulation {
     const ty = Math.floor(worldY);
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return;
 
-    // Check if tapped Prof. Intreccio
+    // Check if tapped Orsola
     if (Math.hypot(worldX - this.profPos.x, worldY - this.profPos.y) < 0.95) {
       this.walkTarget = { x: this.profPos.x, y: this.profPos.y + 0.9, interactType: 'prof' };
       return;
@@ -376,7 +376,7 @@ export class GameSimulation {
     }
     if (obj && obj.type === 'terrarium') {
       this.openDialog([
-        { speaker: 'Teca del Risveglio', role: 'Ricordo', portrait: '🫧', text: 'La teca di vetro in cui Mimo ha dormito per secoli. Una targhetta incisa recita: "Per quando la valle sarà pronta a fiorire di nuovo".' }
+        { speaker: 'Teca del Risveglio', role: 'Ricordo', portrait: '🫧', text: 'La teca di vetro in cui Gemma ha dormito per secoli. Una targhetta incisa recita: "Per quando la valle sarà pronta a fiorire di nuovo".' }
       ]);
       return;
     }
@@ -471,15 +471,15 @@ export class GameSimulation {
 
     // Obstacles hints
     if (obj.type === 'dead_tree') {
-      this.toast('🪓 Usa il potere Taglio (da Ramosauro) o Fiammata per abbattere questo tronco.');
+      this.toast('🪓 Usa il Ronzio (da Ramosauro) o Fiammata per abbattere questo tronco.');
       return;
     }
     if (obj.type === 'bramble') {
-      this.toast('🔥 Usa Fiammata (da Bracino) o Taglio per liberare i rovi!');
+      this.toast('🔥 Usa Fiammata (da Bracino) o Ronzio per liberare i rovi!');
       return;
     }
     if (obj.type === 'boulder') {
-      this.toast('🪨 Usa Spacca (da Ciotolino) per frantumare questo masso!');
+      this.toast('🪨 Usa il Rintocco (da Ciottolaia) per aprire questo masso!');
       return;
     }
 
@@ -488,7 +488,7 @@ export class GameSimulation {
       this.openDialog([
         {
           speaker: 'Falò Accogliente', role: 'Riposo', portrait: '🔥',
-          text: 'Il crepitio del falò rilassa Mimo. Vuoi riposare fino al prossimo momento del giorno per ricaricare l\'energia?',
+          text: 'Il crepitio del falò rilassa Gemma. Vuoi riposare fino al prossimo momento del giorno per ricaricare l\'energia?',
           choices: [
             { label: '😴 Riposa (+100⚡, +6 ore)', action: () => this.restAtCamp() },
             { label: '📦 Raccogli Falò nello Zaino', action: () => this.pickupPlacedObject(tx, ty) },
@@ -637,7 +637,7 @@ export class GameSimulation {
       this.addHarmony(3);
       return;
     }
-    this.toast('🌿 Usa Taglio su tronchi secchi o rovi spinosi!');
+    this.toast('🌿 Usa Ronzio su tronchi secchi o rovi spinosi!');
   }
 
   useSmash(tx, ty, obj, cost) {
@@ -659,7 +659,7 @@ export class GameSimulation {
       this.addHarmony(3);
       return;
     }
-    this.toast('🪨 Usa Spacca su massi di basalto o vene minerali!');
+    this.toast('🔔 Usa Rintocco su massi di basalto o vene minerali!');
   }
 
   useSpark(tx, ty, obj, cost) {
@@ -895,7 +895,7 @@ export class GameSimulation {
     if (this.region.sanctuaryRepaired) {
       this.openDialog([
         {
-          speaker: meta.sanctuaryName, role: 'Santuario Riparato', portrait: '🏛️',
+          speaker: meta.sanctuaryName, role: 'La campana suona', portrait: '🔔',
           text: `${meta.sanctuaryName} risplende d'armonia! Vuoi riposare qui per ricaricare l'energia e avanzare il giorno?`,
           choices: [
             { label: '✨ Riposa (+100⚡, Mattino)', action: () => this.restAtCamp(true) },
@@ -914,10 +914,10 @@ export class GameSimulation {
     this.openDialog([
       {
         speaker: meta.sanctuaryName, role: 'Rovina Antica', portrait: '🏚️',
-        text: `Questo santuario attende di essere restaurato.\nOccorrente: ${costText}`,
+        text: `La campana è muta: aspetta chi la ripari.\nOccorrente: ${costText}`,
         choices: canRepair
           ? [
-              { label: '🔨 Ripara il Santuario!', action: () => this.repairSanctuary(obj) },
+              { label: '🔨 Ripara la campana!', action: () => this.repairSanctuary(obj) },
               { label: 'Più tardi', action: () => {} }
             ]
           : [{ label: 'Cercherò i materiali', action: () => {} }]
@@ -934,7 +934,7 @@ export class GameSimulation {
     this.spawnParticles(obj.x + 0.5, obj.y + 0.5, '#ffe57f', 30, 3.5);
     this.habitatRings.push({ x: obj.x + 0.5, y: obj.y + 0.5, r: 0.4, maxR: 4.5, life: 1.8, color: '#9bf7b5' });
     this.addHarmony(55);
-    this.toast(`🏛️ ${meta.sanctuaryName} restaurato! (+55 Armonia)`, true);
+    this.toast(`🔔 ${meta.sanctuaryName}: la campana suona di nuovo! (+55 Armonia)`, true);
     this.checkQuests();
     saveGame(this.state);
   }
@@ -1041,7 +1041,7 @@ export class GameSimulation {
         speaker: `${bio.name} ${'♥'.repeat(res.hearts || 1)}`,
         role: `Biomino ${bio.element}`,
         portrait: bio.icon,
-        text: quote + (firstMeet && bio.teaches ? `\n\n✨ ${bio.name} ti ha insegnato una nuova Morfomimosi!` : ''),
+        text: quote + (firstMeet && bio.teaches ? `\n\n✨ ${bio.name} ti ha lasciato un innesto: ${POWERS.find((p) => p.id === bio.teaches)?.name}!` : ''),
         choices
       }
     ]);
@@ -1057,7 +1057,7 @@ export class GameSimulation {
       if (s.visitors[v.id] || !s.regions[v.region]?.sanctuaryRepaired) continue;
       s.visitors[v.id] = { step: 0, seen: 0, done: false, day: s.day };
       const reg = REGIONS.find((r) => r.id === v.region);
-      this.toast(`⛵ Una chiatta solare è tornata: ${v.name} è arrivato/a in ${reg.icon} ${reg.name}!`, true);
+      this.toast(`⛵ Una chiatta solare è tornata! ${v.name} ti aspetta: ${reg.icon} ${reg.name}`, true);
       if (v.region === s.currentRegion) {
         this.syncVisitors();
         lines.push({ speaker: 'Chiatta Solare', role: `Ritorno a Morfalia · ${v.name}`, portrait: '⛵', text: v.arrival });
@@ -1068,7 +1068,7 @@ export class GameSimulation {
     if (lines.length) this.openDialog(lines);
   }
 
-  /** The Custodi of the current region, standing near the Professor. */
+  /** The Custodi of the current region, standing near Orsola. */
   syncVisitors() {
     const s = this.state;
     const here = VISITORS.filter((v) => v.region === s.currentRegion && s.visitors?.[v.id]);
@@ -1094,7 +1094,7 @@ export class GameSimulation {
   updateVisitors(dt) {
     const p = this.state.player;
     for (const v of this.visitorsHere) {
-      // they stop to greet Mimo when close
+      // they stop to greet Gemma when close
       if (Math.hypot(p.x - v.x, p.y - v.y) < 1.4) { v.target = null; v.wait = Math.max(v.wait, 1.5); continue; }
       if (v.target) {
         const dx = v.target.x - v.x, dy = v.target.y - v.y, d = Math.hypot(dx, dy);
@@ -1176,7 +1176,7 @@ export class GameSimulation {
         lines.push({ speaker: '📖 ' + v.book.title, role: v.book.author, portrait: '🎯', text: `Nuovo obiettivo: ${next.goal}` });
       }
     } else {
-      lines.push(...visitorLines(v, [`Ti aspetto, Mimo. ${step.goal}` + (status.progress ? `\n(${status.progress})` : '')]));
+      lines.push(...visitorLines(v, [`Ti aspetto, Gemma. ${step.goal}` + (status.progress ? `\n(${status.progress})` : '')]));
     }
     this.openDialog(lines);
     this.notifyDirty();
@@ -1185,7 +1185,7 @@ export class GameSimulation {
 
   libraryFinale() {
     return [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Una biblioteca... Mimo, i Custodi non hanno solo riportato le vele: hanno riportato le storie. Un mondo senza racconti è un giardino senza semi.' },
+      { speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔', text: 'Una biblioteca... Gemma, i Custodi non hanno solo riportato le vele: hanno riportato le storie. Un mondo senza racconti è un giardino senza semi.' },
       { speaker: 'Biblioteca delle Vele', role: 'Sottotrame completate', portrait: '📚', text: 'Hai aiutato tutti e 7 i Custodi a tornare a casa e raccolto le loro Pagine. Le trovi nel Diario della Storia, scheda Custodi.' }
     ];
   }
@@ -1196,22 +1196,22 @@ export class GameSimulation {
     const lines = [];
     if (activeQuest) {
       lines.push({
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
+        speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
         text: `Obiettivo attuale — ${activeQuest.title}:\n${activeQuest.desc}\n(${activeQuest.progress(this.state)})`
       });
     } else {
       lines.push({
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Morfalia risplende come nei giorni migliori, Mimo! Divertiti a completare tutti i 30 Habitat, i 24 Biomini e i 10 Diari dei Custodi.'
+        speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
+        text: 'La Valle canta come nei giorni migliori, Gemma! Restano Habitat, Biomini e Diari da scoprire: non c\'è fretta, io non mi scarico.'
       });
     }
     lines.push({
-      speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-      text: 'Vuoi riposare un momento sotto i miei rami o dare un\'occhiata ai consigli sugli Habitat?',
+      speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
+      text: 'Vuoi riposare un momento alla mia ombra, o sfogliare gli Habitat?',
       choices: [
         { label: '😴 Riposa (+100⚡)', action: () => this.restAtCamp() },
         { label: '🏡 Apri Diario Habitat', action: () => this.cb.onOpenPanel && this.cb.onOpenPanel('habitats') },
-        { label: 'Grazie Professore!', action: () => {} }
+        { label: 'Grazie, Orsola!', action: () => {} }
       ]
     });
     this.openDialog(lines);
@@ -1260,7 +1260,7 @@ export class GameSimulation {
       }
     }
     sound.playPet();
-    this.toast(`🌅 Riposato! Energia al massimo (Giorno ${this.state.day}).`);
+    this.toast(`🌅 Che bella dormita! Energia al massimo (Giorno ${this.state.day}).`);
     this.notifyDirty();
     saveGame(this.state);
   }
@@ -1300,7 +1300,7 @@ export class GameSimulation {
     this.floatingTexts = [];
     sound.setHarmonyLevel(getHarmonyLevel(this.region.harmony).level);
     sound.playPower('breeze');
-    this.toast(`🧭 Benvenuto in: ${meta.icon} ${meta.name}!`);
+    this.toast(`🧭 ${meta.icon} ${meta.name}!`);
     this.checkQuests();
     this.notifyDirty();
     saveGame(this.state);
