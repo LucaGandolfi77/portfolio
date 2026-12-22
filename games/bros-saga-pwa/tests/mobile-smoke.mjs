@@ -40,9 +40,11 @@ const chrome = spawn(CHROME, [
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--window-size=900,520', TARGET
 ], { stdio: 'ignore' });
+// Never leave a headless Chrome behind, even when a step throws.
+process.on('exit', () => { try { chrome.kill(); } catch { /* already gone */ } });
 
 let target;
-for (let i = 0; i < 60 && !target; i++) {
+for (let i = 0; i < 150 && !target; i++) {
   await sleep(200);
   try {
     const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
