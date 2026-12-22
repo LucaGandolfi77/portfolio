@@ -370,6 +370,16 @@ export class Game {
   }
 
   /** Shows low-HP banter once when a living cogmouse is at 30% HP or less during the command phase. */
+  /** Adaptive score: calmer while choosing a command, full layers during action; heartbeat when both mice are low. */
+  private adaptMusic() {
+    const view = this.battle?.view;
+    if (!view) return;
+    const boss = this.audio.currentTheme !== 'battle';
+    this.audio.setLayer(view.phase === 'command' && !boss ? 1 : 2);
+    const alive = view.bros.filter((b) => !b.fainted && b.hp > 0);
+    this.audio.setDanger(alive.length > 0 && alive.every((b) => b.hp / b.maxHp <= 0.3));
+  }
+
   private maybeLowHpBanter() {
     if (!this.battle || this.lowHpBanterShown || this.tutorial.active) return;
     const view = this.battle.view;
@@ -1091,7 +1101,7 @@ export class Game {
       this.mode = 'menu';
       this.ui.showEnding();
       this.touch.hide();
-      this.audio.setTheme('menu');
+      this.audio.setTheme('ending');
       this.audio.music(true);
       return;
     }
@@ -1201,6 +1211,7 @@ export class Game {
       this.syncTutorial(dt);
       this.maybeLowHpBanter();
       this.updateBattleTip(dt);
+      if (first) this.adaptMusic();
     } else if (this.mode === 'minigame') {
       if (this.ui.tutorialGate !== null || this.tutorial.active) this.clearTutorial();
       if (first) {

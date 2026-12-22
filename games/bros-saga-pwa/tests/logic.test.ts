@@ -111,14 +111,14 @@ describe('cogmice and progression data', () => {
     expect(unlockedBros(5).map((m) => m.id)).toContain('clockstar_rush');
   });
 
-  it('has a complete theme for every area, menu and battle', () => {
-    const names = ['menu', ...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame'];
+  it('has a complete theme for every area, menu, battle, boss and ending', () => {
+    const names = ['menu', ...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame', 'ending'];
     for (const name of names) {
       const theme = THEMES[name];
-      if (!theme) { expect(theme).toBeDefined(); continue; }
-      expect([16, 32]).toContain(theme.lead.length);
-      expect([16, 32]).toContain(theme.bass.length);
-      expect([16, 32]).toContain(theme.drums.length);
+      if (!theme) { expect(theme, name).toBeDefined(); continue; }
+      expect(theme.steps).toBe(128);
+      expect(theme.lead.length).toBe(128);
+      expect(theme.drums.length).toBe(128);
       expect(theme.lead.some((n) => n !== null)).toBe(true);
       expect(theme.bass.some((n) => n !== null)).toBe(true);
     }

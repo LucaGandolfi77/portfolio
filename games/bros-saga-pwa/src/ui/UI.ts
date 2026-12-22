@@ -25,7 +25,8 @@ const MUSIC_TRACKS = [
   { id: 'battle', label: 'Battle', group: 'BATTLE' },
   { id: 'boss', label: 'Boss', group: 'BATTLE' },
   { id: 'final', label: 'Final Boss', group: 'BATTLE' },
-  { id: 'minigame', label: 'Minigame', group: 'ARCADE' }
+  { id: 'minigame', label: 'Minigame', group: 'ARCADE' },
+  { id: 'ending', label: 'Ending', group: 'STORY' }
 ];
 
 export interface UISettings {

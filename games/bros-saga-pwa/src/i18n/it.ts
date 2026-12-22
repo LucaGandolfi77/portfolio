@@ -247,7 +247,7 @@ const P: Record<string, string> = {
   'Tock: "Guard up — I mean it." · Nib: "I am guarding!"': 'Tock: «In guardia, dico sul serio.» · Nib: «Sono in guardia!»',
   'Tock: "Observe the enemy pattern." · Nib: "Observe my kick!"': 'Tock: «Osserva lo schema del nemico.» · Nib: «Osserva il mio calcio!»',
   'Tock: "Textbook cadence." · Nib: "Did you see that?!"': 'Tock: «Cadenza da manuale.» · Nib: «Hai visto?!»',
-  'hop or kick': 'salto o calcio', 'pull': 'tiro', 'PERFECT GUARD!': 'GUARDIA PERFETTA!',
+  'Ending': 'Finale', 'STORY': 'STORIA', 'hop or kick': 'salto o calcio', 'pull': 'tiro', 'PERFECT GUARD!': 'GUARDIA PERFETTA!',
   'QUEST COMPLETE - ONE MORE LETTER': 'MISSIONE COMPLETATA - UN\'ALTRA LETTERA'
 };
 for (const k of KEEP) if (!(k in P)) P[k] = k;
