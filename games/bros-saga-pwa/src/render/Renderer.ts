@@ -569,9 +569,9 @@ export class Renderer {
     const f = world.follower;
     const fId = world.leader === 'nib' ? 'tock' : 'nib';
     const fDef = BRO_BY_ID[fId];
-    this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false, world.moving);
+    this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false, world.moving, world.facing < 0);
     const lDef = BRO_BY_ID[world.leader];
-    this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0, world.moving);
+    this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0, world.moving, world.facing < 0);
     const fEmote = this.broEmotes[fId];
     if (fEmote) this.drawEmoteBubble(g, f.x - cam.x, f.y - cam.y - 19, fEmote);
     const lEmote = this.broEmotes[world.leader];
@@ -581,11 +581,32 @@ export class Renderer {
     g.restore();
   }
 
-  private drawBro(g: CanvasRenderingContext2D, def: (typeof BRO_BY_ID)[string], x: number, y: number, time: number, action: boolean, moving = false) {
+  private drawBro(g: CanvasRenderingContext2D, def: (typeof BRO_BY_ID)[string], x: number, y: number, time: number, action: boolean, moving = false, flip = false, pose?: 'hurt' | 'cheer', scale = 1) {
     g.fillStyle = 'rgba(10,12,22,.32)';
-    g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 10), 9, 3, 0, 0, Math.PI * 2); g.fill();
-    const frame = moving ? Math.floor(time * 6) : 0;
-    g.drawImage(broSprite(def, frame, action), Math.round(x - 10), Math.round(y - 13), 20, 28);
+    g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 14), 9 * scale, 3 * Math.min(scale, 1.3), 0, 0, Math.PI * 2); g.fill();
+    if (scale !== 1) {
+      // Keep the feet on the same ground line (y + 15) while enlarging the sprite.
+      g.save();
+      g.translate(x, y + 15);
+      g.scale(scale, scale);
+      g.translate(-x, -(y + 15));
+      this.drawBro(g, def, x, y, time, action, moving, flip, pose, 1);
+      g.restore();
+      return;
+    }
+    // Idle breathing alternates two frames; walking cycles four.
+    const idle = !moving && !action && !pose && Math.floor(time * 1.6) % 2 === 1 ? 'idle' : undefined;
+    const frame = moving ? Math.floor(time * 8) : 0;
+    const sprite = broSprite(def, frame, action, pose ?? idle);
+    if (flip) {
+      g.save();
+      g.translate(Math.round(x), 0);
+      g.scale(-1, 1);
+      g.drawImage(sprite, -10, Math.round(y - 13), 20, 28);
+      g.restore();
+    } else {
+      g.drawImage(sprite, Math.round(x - 10), Math.round(y - 13), 20, 28);
+    }
   }
 
   private drawAmbient(g: CanvasRenderingContext2D, areaId: string, cam: { x: number; y: number }, time: number) {
@@ -890,11 +911,11 @@ export class Renderer {
       }
       const drawScale = (e.target ? scale * 1.08 : scale) * (flash > 0 ? 1.04 : 1) * (poof > 0 ? 1 + poof * 0.3 : 1);
       g.scale(drawScale, drawScale);
-      g.drawImage(sprite, -16, -14);
+      g.drawImage(sprite, -16, -14, 32, 28);
       if (flash > 0) {
         g.globalCompositeOperation = 'lighter';
         g.globalAlpha *= 0.7;
-        g.drawImage(sprite, -16, -14);
+        g.drawImage(sprite, -16, -14, 32, 28);
         g.globalCompositeOperation = 'source-over';
       }
       g.restore();
@@ -1065,7 +1086,9 @@ export class Renderer {
       const action = pose.action || (timing && active);
       g.save();
       g.globalAlpha = b.fainted ? 0.35 : 1;
-      this.drawBro(g, def, x, y, time, action, false);
+      const heroPose = view.phase === 'victory' && pose.action ? 'cheer'
+        : (view.phase === 'defeat' || b.fainted) ? 'hurt' : undefined;
+      this.drawBro(g, def, x, y, time, action && !heroPose, false, false, heroPose, heroSlots[0]?.scale ?? 1);
       if (active && view.phase !== 'victory' && view.phase !== 'defeat') {
         g.fillStyle = '#f4c542';
         g.beginPath();

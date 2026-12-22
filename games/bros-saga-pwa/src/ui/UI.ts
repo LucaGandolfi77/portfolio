@@ -433,10 +433,12 @@ export class UI {
     const portraitKey = `${view.activeBro}:${broSprite(BRO_BY_ID[view.activeBro], 0, true).width}`;
     if (this.portraitBro !== portraitKey) {
       this.portraitBro = portraitKey;
+      const spr = broSprite(BRO_BY_ID[view.activeBro], 0, true);
+      if (this.portrait.width !== spr.width) { this.portrait.width = spr.width; this.portrait.height = spr.height; }
       const ctx = this.portrait.getContext('2d')!;
       ctx.clearRect(0, 0, this.portrait.width, this.portrait.height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(broSprite(BRO_BY_ID[view.activeBro], 0, true), 0, 0);
+      ctx.imageSmoothingEnabled = spr.width > 20;
+      ctx.drawImage(spr, 0, 0);
     }
     const aliveCount = view.enemies.filter((e) => e.alive).length;
     const targetEnemy = view.enemies.find((e) => e.target) ?? view.enemies.find((e) => e.alive) ?? view.enemies[0];
