@@ -1,5 +1,6 @@
 import './styles.css';
 import { Game } from './game/Game';
+import { missing, observe } from './i18n';
 import { preloadArt, warmUpArt } from './render/Art';
 import { AREAS } from './data/areas';
 import { preloadSprites } from './render/Sprites';
@@ -10,6 +11,8 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 
 try {
   const game = new Game(app, canvas);
+  observe(app);
+  (window as unknown as { __TS_I18N_MISSING__?: Set<string> }).__TS_I18N_MISSING__ = missing;
   (window as unknown as { __BROS_GAME__?: Game }).__BROS_GAME__ = game;
   preloadArt(['plains']);
   preloadSprites();

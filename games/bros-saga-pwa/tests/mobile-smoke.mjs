@@ -146,7 +146,7 @@ await evaluate(`window.__BROS_GAME__.startBattle('grubbo', false)`);
 await waitFor(`!document.querySelector('#ui-tutorial').classList.contains('hidden')`);
 await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
 await sleep(250);
-check('tutorial tip visible on mobile', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('JUMP')`));
+check('tutorial tip visible on mobile', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('SPRING KICK')`));
 check('tutorial locks other commands on mobile', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).length === 1`));
 const tutLayout = await layout();
 const tip = tutLayout.tip;

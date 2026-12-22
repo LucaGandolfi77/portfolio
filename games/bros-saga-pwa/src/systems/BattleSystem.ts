@@ -300,7 +300,7 @@ export class BattleSystem {
     this.message = names.length > 1
       ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} block the way!`
       : `${names[0]} blocks the way!`;
-    if (options.preemptive === 'pull') this.message += ' Hammer opening: armour cracked!';
+    if (options.preemptive === 'pull') this.message += ' Magnet opening: armour cracked!';
   }
 
   /* ------------------------------------------------------------ compatibility helpers */

@@ -297,7 +297,7 @@ export class Overworld {
         this.coopPrimed = true;
         this.coopTimer = COOP_LOCK_WINDOW;
         this.cb.onSound('select');
-        this.cb.onDialogue('Spring socket latched! Swing the hammer socket with B within 5 seconds!');
+        this.cb.onDialogue('Spring socket latched! Tock: pull the magnet socket with B within 5 seconds!');
         return;
       }
       if (nearLock && bPress) {
@@ -309,7 +309,7 @@ export class Overworld {
           this.cb.onCoop?.(`${lock.x},${lock.y}`);
         } else {
           this.cb.onSound('miss');
-          this.cb.onDialogue('The hammer socket needs the spring socket first — press A, then B!');
+          this.cb.onDialogue('The magnet socket needs the spring socket first — press A, then B!');
         }
         return;
       }
@@ -380,7 +380,7 @@ export class Overworld {
     if (this.airTimer > 0 && !this.doubleUsed && has('spring_hop')) {
       this.airTimer += 0.5;
       this.doubleUsed = true;
-      this.cb.onDialogue(`${this.leaderName()}'s Spring Jump!`);
+      this.cb.onDialogue(`${this.leaderName()}'s Spring Hop!`);
     } else if (this.airTimer > 0 && input.down && has('anvil_slam')) {
       this.airTimer = 0;
       this.actionWindow = 0.35;

@@ -22,10 +22,11 @@ import { powersForLevel } from '../data/powers';
 import type { MinigameId } from './types';
 import { BattleSystem } from '../systems/BattleSystem';
 import { COG_AREA_BONUS, COG_COIN_REWARD, COOP_LOCK_REWARD, Overworld } from '../systems/Overworld';
-import { UI } from '../ui/UI';
+import { UI, type UISettings } from '../ui/UI';
 import type { BroState, EnemyDef } from './types';
 import { TutorialDirector } from './Tutorial';
 import { SAVE_VERSION, migrateSave } from './save';
+import { detectLanguage, setLanguage } from '../i18n';
 import { FixedStepper, QualityGovernor } from './FixedStep';
 
 const SAVE_KEY = 'bros-saga:save';
@@ -35,7 +36,7 @@ const TUTORIAL_KEY = 'bros-saga:tutorial';
 const BANTER = {
   start: [
     'Nib: "Fresh gears, Tock!" · Tock: "Do try to time it."',
-    'Tock: "Observe the enemy pattern." · Nib: "Observe my hammer!"',
+    'Tock: "Observe the enemy pattern." · Nib: "Observe my kick!"',
     'Nib: "Bet I get the first PERFECT!" · Tock: "Bet you miss the second cue."'
   ],
   perfect: [
@@ -69,12 +70,7 @@ interface SaveData {
   coopLocks?: Record<string, string[]>;
 }
 
-interface GameSettings {
-  timingAssist: boolean;
-  haptics: boolean;
-  musicVolume: number;
-  sfxVolume: number;
-}
+type GameSettings = UISettings;
 
 type Mode = 'menu' | 'world' | 'battle' | 'minigame' | 'paused';
 type RunKind = 'none' | 'endless' | 'bossrush' | 'daily';
@@ -83,7 +79,11 @@ export class Game {
   mode: Mode = 'menu';
   bros: BroState[] = [initialBro('nib'), initialBro('tock')];
   items: Record<string, number> = { bun: 2, root: 1, rewind: 1, winding: 1 };
-  settings: GameSettings = { timingAssist: false, haptics: true, musicVolume: 0.7, sfxVolume: 0.8 };
+  settings: GameSettings = {
+    difficulty: 'normal', timingAssist: false, haptics: true, musicVolume: 0.7, sfxVolume: 0.8,
+    language: detectLanguage(), buttonScale: 1, leftHanded: false, quality: 'auto',
+    reducedMotion: typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  };
   private openedChests: Record<string, string[]> = {};
   private openedCaches: Record<string, string[]> = {};
   private collectedCogs: Record<string, string[]> = {};
@@ -154,6 +154,7 @@ export class Game {
       onLevelStat: (stat) => this.battle?.chooseLevelStat(stat),
       onHaptics: (on) => this.updateSettings({ haptics: on }),
       onTimingAssist: (on) => this.updateSettings({ timingAssist: on }),
+      onSetting: (key, value) => this.updateSettings({ [key]: value } as Partial<GameSettings>),
       onMinigame: (id) => this.startMinigame(id as MinigameId),
       onMinigamePress: (useA) => this.minigame.press(useA),
       onBadges: () => this.ui.badges(this.badges, this.coins),
@@ -232,8 +233,7 @@ export class Game {
       })
     });
     this.loadSettings();
-    this.audio.setMusicVolume(this.settings.musicVolume);
-    this.audio.setSfxVolume(this.settings.sfxVolume);
+    this.applySettings();
     try { this.tutorialDone = localStorage.getItem(TUTORIAL_KEY) === 'done'; } catch { /* storage unavailable */ }
     this.input.onMenu = () => this.togglePause();
     window.addEventListener('keydown', (e) => this.onKey(e));
@@ -266,11 +266,19 @@ export class Game {
         const n = Number(v);
         return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
       };
+      const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? v as T : fallback);
+      const scale = Number(data.buttonScale);
       this.settings = {
+        difficulty: pick(data.difficulty, ['relaxed', 'normal', 'hard'] as const, 'normal'),
         timingAssist: data.timingAssist === true,
         haptics: data.haptics !== false,
         musicVolume: clamp(data.musicVolume ?? data.volume, 0.7),
-        sfxVolume: clamp(data.sfxVolume ?? data.volume, 0.8)
+        sfxVolume: clamp(data.sfxVolume ?? data.volume, 0.8),
+        language: pick(data.language, ['it', 'en'] as const, this.settings.language),
+        buttonScale: Number.isFinite(scale) ? Math.max(0.8, Math.min(1.4, scale)) : 1,
+        leftHanded: data.leftHanded === true,
+        quality: pick(data.quality, ['auto', 'high', 'low'] as const, 'auto'),
+        reducedMotion: typeof data.reducedMotion === 'boolean' ? data.reducedMotion : this.settings.reducedMotion
       };
     } catch { /* defaults */ }
   }
@@ -290,9 +298,20 @@ export class Game {
   private updateSettings(patch: Partial<GameSettings>) {
     this.settings = { ...this.settings, ...patch };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* storage unavailable */ }
+    this.applySettings();
+    if (this.battle) this.battle.difficulty = this.settings.difficulty;
+    this.ui.settings(this.mode === 'paused', this.settings);
+  }
+
+  /** Pushes settings into audio, renderer, touch layout and language. */
+  private applySettings() {
     this.audio.setMusicVolume(this.settings.musicVolume);
     this.audio.setSfxVolume(this.settings.sfxVolume);
-    this.ui.settings(this.mode === 'paused', this.settings);
+    this.quality.mode = this.settings.quality;
+    if (this.settings.quality !== 'auto') this.renderer.setScale(this.settings.quality === 'high' ? 2 : 1);
+    this.renderer.reducedMotion = this.settings.reducedMotion;
+    this.touch.configure(this.settings.buttonScale, this.settings.leftHanded);
+    setLanguage(this.settings.language);
   }
 
   private markOpened(kind: 'chests' | 'caches' | 'cogs' | 'coopLocks', areaId: string, key: string) {
@@ -954,6 +973,17 @@ export class Game {
         const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
         this.renderer.popup(`+${amount} coins`, slot.x, slot.y - 30, '#f4c542', true);
       },
+      onLink: (enemyIndex, by) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = enemyPositions(view.enemies.length);
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
+        const heroes = heroPositions();
+        this.renderer.linkFx(heroes.map((h) => [h.x, h.y - 6] as [number, number]), slot.x, slot.y);
+        this.renderer.emoteBro(by, '★');
+        this.audio.play('link');
+        this.meta.bump('links');
+      },
       onTwinUse: (moveId, uses, _rank) => {
         const prevUses = this.twinUses[moveId] ?? 0;
         const prevRank = twinRankForUses(prevUses);
@@ -1010,6 +1040,7 @@ export class Game {
       powers: this.world.powers,
       areaId: battleArea,
       timingAssist: this.settings.timingAssist,
+      difficulty: this.settings.difficulty,
       preemptive: preemptiveKind,
       twinUses: this.twinUses
     });

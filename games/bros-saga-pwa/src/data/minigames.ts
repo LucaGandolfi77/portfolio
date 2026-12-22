@@ -7,12 +7,12 @@ export const MINIGAMES: MinigameDef[] = [
     seconds: 25, reward: { coins: 8, bp: 1, item: 'bun' }
   },
   {
-    id: 'hammertoss', name: 'HAMMER TOSS', description: 'Hit moving targets with perfectly timed swings.',
+    id: 'hammertoss', name: 'MAGNET TOSS', description: 'Snap moving targets with perfectly timed pulls.',
     instruction: 'Press A inside the yellow window. Every hit scores; misses cost time.',
     seconds: 25, reward: { coins: 10, bp: 1, badge: 'timing_core' }
   },
   {
-    id: 'jumprope', name: 'JUMP ROPE', description: 'Keep the rhythm with both cogmice.',
+    id: 'jumprope', name: 'SPRING ROPE', description: 'Keep the rhythm with both cogmice.',
     instruction: 'Alternate A and B each time the rope reaches Nib and Tock.',
     seconds: 30, reward: { coins: 9, bp: 2, item: 'root' }
   },

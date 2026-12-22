@@ -1,4 +1,5 @@
 import { AREA_BY_ID } from '../data/areas';
+import { L } from '../i18n';
 import { BRO_BY_ID } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { TILE, VIEW_H, VIEW_W } from '../game/constants';
@@ -64,7 +65,7 @@ export class Renderer {
   private shake = 0;
   private shakeX = 0;
   private shakeY = 0;
-  private reducedMotion = typeof window !== 'undefined'
+  reducedMotion = typeof window !== 'undefined'
     && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -140,14 +141,54 @@ export class Renderer {
 
   /** Brief full-screen flash for PERFECT hits and battle transitions. */
   flash(color = '#ffffff', duration = 0.18, strength = 0.3) {
+    if (this.reducedMotion) strength *= 0.25;
     this.screenFlash = { color, life: duration, max: duration, strength };
   }
 
   popup(text: string, x: number, y: number, color = '#f4c542', big = false) {
-    this.popups.push({ x, y, text, life: big ? 1.35 : 1.15, max: big ? 1.35 : 1.15, color, size: big ? 19 : 13 });
+    this.popups.push({ x, y, text: L(text), life: big ? 1.35 : 1.15, max: big ? 1.35 : 1.15, color, size: big ? 19 : 13 });
   }
 
-  kick(amount = 4) { this.shake = Math.max(this.shake, amount); }
+  kick(amount = 4) { if (!this.reducedMotion) this.shake = Math.max(this.shake, amount); }
+
+  /** LINK! burst: a spark arc from both twins to the target, rings and a big popup. */
+  private linkArcs: { from: [number, number][]; to: [number, number]; life: number }[] = [];
+  linkFx(heroes: [number, number][], tx: number, ty: number, label = 'LINK!') {
+    this.linkArcs.push({ from: heroes, to: [tx, ty], life: 0.55 });
+    this.ring(tx, ty, '#5fe0f0', 34, 0.45, 3);
+    this.ring(tx, ty, '#ff9a3a', 24, 0.35, 2);
+    this.sparkBurst(tx, ty, '#fff2b0', 12);
+    this.popup(label, tx, ty - 34, '#7fe8f4', true);
+    this.flash('#bff6ff', 0.14, 0.22);
+    this.kick(5);
+  }
+
+  private drawLinkArcs(g: CanvasRenderingContext2D, time: number, dt: number) {
+    let live = 0;
+    for (const a of this.linkArcs) {
+      a.life -= dt;
+      if (a.life <= 0) continue;
+      this.linkArcs[live++] = a;
+      const k = a.life / 0.55;
+      g.save();
+      g.globalAlpha = Math.min(1, k * 1.6);
+      for (const [fx, fy] of a.from) {
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(fx, fy);
+        const n = 7;
+        for (let s = 1; s <= n; s++) {
+          const t = s / n;
+          const jitter = s === n ? 0 : Math.sin(time * 60 + s * 3.1 + fx) * 6;
+          g.lineTo(fx + (a.to[0] - fx) * t, fy + (a.to[1] - fy) * t - Math.sin(t * Math.PI) * 18 + jitter);
+        }
+        g.stroke();
+        g.strokeStyle = '#5fe0f0'; g.lineWidth = 1;
+        g.stroke();
+      }
+      g.restore();
+    }
+    this.linkArcs.length = live;
+  }
 
   /** Briefly flashes and nudges the enemy at the given formation slot when hit. */
   flashEnemy(index: number, duration = 0.24) { this.enemyFlash.set(index, Math.max(this.enemyFlash.get(index) ?? 0, duration)); }
@@ -321,7 +362,7 @@ export class Renderer {
     g.beginPath(); g.moveTo(-3.5, 0); g.lineTo(3.5, 0); g.stroke();
     const t = emote.text;
     g.fillStyle = /[!★]/.test(t) ? '#b87808' : t.includes('>') ? '#b02a2a' : t.includes('?') ? '#1e6a9a' : '#1b2a48';
-    g.fillText(t, 0, by + h / 2 + 0.5);
+    g.fillText(L(t), 0, by + h / 2 + 0.5);
     g.restore();
   }
 
@@ -510,14 +551,14 @@ export class Renderer {
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
       const label = 'SHOP';
-      const sw = g.measureText(label).width + 8;
+      const sw = g.measureText(L(label)).width + 8;
       g.fillStyle = 'rgba(8,13,26,.85)';
       g.fillRect(sx - sw / 2, sy - 37, sw, 11);
       g.strokeStyle = '#f4c542';
       g.lineWidth = 1;
       g.strokeRect(sx - sw / 2 + 0.5, sy - 36.5, sw - 1, 10);
       g.fillStyle = '#f4c542';
-      g.fillText(label, sx, sy - 29);
+      g.fillText(L(label), sx, sy - 29);
     }
     for (const e of world.enemies) {
       const ed = ENEMY_BY_ID[e.kind];
@@ -929,15 +970,34 @@ export class Renderer {
         g.closePath();
         g.fill();
       }
+      if (e.mark && e.alive) {
+        // Twin Link mark: orange spring = STAGGERED (by Nib), cyan bolt = CHARGED (by Tock).
+        const my = y - scale * 14 - 12 + Math.sin(time * 5 + i) * 1.5;
+        const mx = x + scale * 12;
+        const col = e.mark === 'staggered' ? '#ff9a3a' : '#5fe0f0';
+        g.save();
+        g.fillStyle = 'rgba(10,14,26,.85)';
+        g.beginPath(); g.arc(mx, my, 6.5, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = col; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(mx, my, 6.5, 0, Math.PI * 2); g.stroke();
+        g.beginPath();
+        if (e.mark === 'staggered') {
+          for (let k = 0; k <= 6; k++) { const px = mx - 3.5 + k * 1.2, py = my + (k % 2 ? -2.5 : 2.5); if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+        } else {
+          g.moveTo(mx + 1, my - 4); g.lineTo(mx - 2, my + 0.5); g.lineTo(mx + 1, my + 0.5); g.lineTo(mx - 1, my + 4);
+        }
+        g.stroke();
+        g.restore();
+      }
       if (e.enraged && e.alive) {
         const ey = y - scale * 14 - 22;
         g.font = 'bold 7px monospace';
         g.textAlign = 'center';
         g.fillStyle = 'rgba(64,10,14,.88)';
-        const ew = g.measureText('ENRAGED').width + 6;
+        const ew = g.measureText(L('ENRAGED')).width + 6;
         g.fillRect(x - ew / 2, ey, ew, 9);
         g.fillStyle = '#ff9a8a';
-        g.fillText('ENRAGED', x, ey + 7);
+        g.fillText(L('ENRAGED'), x, ey + 7);
       }
       let pillY = y + scale * 14 + 2;
       if (e.shield > 0 && e.alive) {
@@ -955,10 +1015,10 @@ export class Renderer {
         g.font = 'bold 7px monospace';
         g.textAlign = 'center';
         g.fillStyle = 'rgba(8,13,26,.78)';
-        const tw = g.measureText(e.status).width + 6;
+        const tw = g.measureText(L(e.status)).width + 6;
         g.fillRect(x - tw / 2, pillY, tw, 9);
         g.fillStyle = e.status.startsWith('BURN') ? '#ff9a4a' : e.status.startsWith('SHOCK') ? '#8fd8ff' : e.status.startsWith('STUN') ? '#ffe08a' : '#c8f0a0';
-        g.fillText(e.status, x, pillY + 7);
+        g.fillText(L(e.status), x, pillY + 7);
       }
     });
 
@@ -1128,11 +1188,11 @@ export class Renderer {
       g.textBaseline = 'alphabetic';
       let cueLabel = view.cue.target === 'partner' ? `${BRO_BY_ID[partnerId].name}: ${view.cue.label}` : view.cue.label;
       const label = cueLabel.length > 18 ? cueLabel.slice(0, 17) + '…' : cueLabel;
-      const tw = g.measureText(label).width + 8;
+      const tw = g.measureText(L(label)).width + 8;
       g.fillStyle = 'rgba(8,13,26,.78)';
       g.fillRect(bx - tw / 2, by - r - 15, tw, 11);
       g.fillStyle = color;
-      g.fillText(label, bx, by - r - 6);
+      g.fillText(L(label), bx, by - r - 6);
       g.restore();
     }
 
@@ -1181,6 +1241,7 @@ export class Renderer {
       this.drawEmoteBubble(g, slot.x, top - (enemy?.enraged ? 27 : 8), em);
     }
 
+    this.drawLinkArcs(g, time, dt);
     this.drawEffects(g);
     if (view.phase === 'victory') this.drawVictoryOverlay(g, view, heroSlots, time);
     else if (view.phase === 'defeat') this.drawDefeatOverlay(g, time);
@@ -1228,11 +1289,11 @@ export class Renderer {
     g.lineJoin = 'round';
     g.lineWidth = 6;
     g.strokeStyle = '#10182b';
-    g.strokeText('VICTORY!', 0, 0);
+    g.strokeText(L('VICTORY!'), 0, 0);
     g.fillStyle = '#f4c542';
-    g.fillText('VICTORY!', 0, 0);
+    g.fillText(L('VICTORY!'), 0, 0);
     g.fillStyle = '#fff2b0';
-    g.fillText('VICTORY!', -1, -1);
+    g.fillText(L('VICTORY!'), -1, -1);
     const tw = 0.5 + 0.5 * Math.sin(time * 9);
     for (const sx of [-102, 102]) {
       g.save();
@@ -1272,9 +1333,9 @@ export class Renderer {
     g.lineJoin = 'round';
     g.lineWidth = 6;
     g.strokeStyle = '#10182b';
-    g.strokeText('DEFEATED...', 0, 0);
+    g.strokeText(L('DEFEATED...'), 0, 0);
     g.fillStyle = '#ff7a7a';
-    g.fillText('DEFEATED...', 0, 0);
+    g.fillText(L('DEFEATED...'), 0, 0);
     g.restore();
     const heroSlots = heroPositions();
     heroSlots.forEach((h, i) => {

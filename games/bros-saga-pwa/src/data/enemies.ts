@@ -7,25 +7,25 @@ import type { EnemyDef } from '../game/types';
  */
 export const ENEMIES: EnemyDef[] = [
   {
-    id: 'grubbo', name: 'GRUBBO', hp: 22, attack: 8, defense: 3, speed: 5, xp: 12,
+    id: 'grubbo', name: 'BOLTBUG', hp: 22, attack: 8, defense: 3, speed: 5, xp: 12,
     weak: 'kick', resist: 'pull', boss: false,
     colors: { body: '#8b6b4a', accent: '#e0c090', eye: '#20202a' }, telegraph: 'kick',
-    attackMove: { name: 'BELLY BOUNCE', kind: 'bounce', cues: [{ button: 'a', label: 'HOP!', kind: 'tap', speed: 1.0 }] },
-    dialogue: 'A round little fellow. It bounces when you poke it.'
+    attackMove: { name: 'KEY SPIN', kind: 'bounce', cues: [{ button: 'a', label: 'HOP!', kind: 'tap', speed: 1.0 }] },
+    dialogue: 'A wind-up beetle. Its key never stops turning.'
   },
   {
-    id: 'snapper', name: 'SNAPPER', hp: 30, attack: 11, defense: 5, speed: 7, xp: 16,
+    id: 'snapper', name: 'VISECRAB', hp: 30, attack: 11, defense: 5, speed: 7, xp: 16,
     weak: 'pull', resist: 'fire', boss: false,
     colors: { body: '#c85a4a', accent: '#f0d0a0', eye: '#20202a' }, telegraph: 'pull',
-    attackMove: { name: 'JAW SNAP', kind: 'bite', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }] },
-    dialogue: 'Its jaw is a perfectly timed trap. Hammer timing matters.'
+    attackMove: { name: 'VISE CLAMP', kind: 'bite', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }] },
+    dialogue: 'A bench vise on legs. Parry the clamp at the last moment.'
   },
   {
     id: 'flitta', name: 'FLITTA', hp: 26, attack: 9, defense: 2, speed: 11, xp: 15,
     weak: 'thunder', resist: 'kick', boss: false, traits: ['thief'],
     colors: { body: '#7fc8e8', accent: '#e0f8ff', eye: '#20202a' }, telegraph: 'blast',
     attackMove: { name: 'DIVE PECK', kind: 'dive', cues: [{ button: 'a', label: 'DUCK!', kind: 'tap', window: 0.84 }] },
-    dialogue: 'It hovers just out of jumping range. Try an elemental hand.'
+    dialogue: 'It hovers just out of kicking range. Try Static Pull.'
   },
   {
     id: 'emberling', name: 'EMBERLING', hp: 34, attack: 12, defense: 6, speed: 6, xp: 20,
@@ -39,11 +39,11 @@ export const ENEMIES: EnemyDef[] = [
     dialogue: 'Warm to the touch. Extremely warm.'
   },
   {
-    id: 'shroom', name: 'SHROOM', hp: 40, attack: 10, defense: 8, speed: 4, xp: 22,
+    id: 'shroom', name: 'LUMOSS', hp: 40, attack: 10, defense: 8, speed: 4, xp: 22,
     weak: 'fire', resist: 'thunder', boss: false, traits: ['spiky', 'healer'],
     colors: { body: '#b05ac8', accent: '#f0d8f8', eye: '#20202a' }, telegraph: 'kick',
-    attackMove: { name: 'SPORE PUFF', kind: 'spore', cues: [{ button: 'a', label: 'LEAP!', kind: 'tap', speed: 1.05 }] },
-    dialogue: 'It looks friendly. It is not.'
+    attackMove: { name: 'GLOW PUFF', kind: 'spore', cues: [{ button: 'a', label: 'LEAP!', kind: 'tap', speed: 1.05 }] },
+    dialogue: 'A mossy lantern that mends its friends. It looks friendly. It is not.'
   },
   {
     id: 'pebble', name: 'PEBBLE', hp: 46, attack: 13, defense: 11, speed: 3, xp: 25,
@@ -324,9 +324,9 @@ export const ENEMIES: EnemyDef[] = [
 export const ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e])) as Record<string, EnemyDef>;
 
 export const TRAIT_INFO: Record<import('../game/types').EnemyTrait, { name: string; short: string; description: string }> = {
-  spiky: { name: 'SPIKY', short: 'SPK', description: 'Jump attacks bounce off for 25% damage.' },
+  spiky: { name: 'SPIKY', short: 'SPK', description: 'Kicks bounce off for 25% damage.' },
   healer: { name: 'HEALER', short: 'HEAL', description: 'Mends the most wounded ally below 70% HP instead of attacking.' },
   bomber: { name: 'BOMBER', short: 'BOOM', description: 'Explodes when defeated, hurting every other living enemy for 25% of its max HP.' },
-  shielded: { name: 'SHIELDED', short: 'SHLD', description: 'Starts with a shield worth 30% of its max HP. Hammers deal double damage to the shield.' },
+  shielded: { name: 'SHIELDED', short: 'SHLD', description: 'Starts with a shield worth 30% of its max HP. Magnet Pull tears the shield twice as fast.' },
   thief: { name: 'THIEF', short: 'LOOT', description: 'Steals 6 coins whenever it lands a hit. Defeat it to recover them.' }
 };

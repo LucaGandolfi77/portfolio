@@ -145,25 +145,43 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
   g.closePath();
 }
 
-function drawHammer(g: G, px: number, py: number, angle: number, scale: number, head: string, handle: string) {
+/** Tock's horseshoe magnet held out on a short arm (red body, steel poles facing the target). */
+function drawHammer(g: G, px: number, py: number, angle: number, scale: number, _head: string, _handle: string) {
   g.save();
   g.translate(px, py);
-  g.rotate(angle);
+  g.rotate(angle * 0.35);
   g.scale(scale, scale);
-  g.fillStyle = handle;
-  g.fillRect(0, -2.5, 26, 5);
-  g.fillStyle = 'rgba(0,0,0,.25)';
-  g.fillRect(0, 1.5, 26, 1.5);
-  g.fillStyle = '#1a1a2a';
-  roundRect(g, 18, -10, 19, 20, 4);
-  g.fill();
-  g.fillStyle = head;
-  roundRect(g, 20, -8, 15, 16, 3);
-  g.fill();
-  g.fillStyle = 'rgba(255,255,255,.4)';
-  g.fillRect(21, -7, 13, 3);
-  g.fillStyle = 'rgba(0,0,0,.25)';
-  g.fillRect(29, -8, 3, 16);
+  g.lineCap = 'butt';
+  g.strokeStyle = '#1a1a2a';
+  g.lineWidth = 8;
+  g.beginPath(); g.arc(8, 0, 7, Math.PI * 0.5, Math.PI * 1.5); g.lineTo(18, -7); g.moveTo(8, 7); g.lineTo(18, 7); g.stroke();
+  g.strokeStyle = '#d8443c';
+  g.lineWidth = 5.5;
+  g.beginPath(); g.arc(8, 0, 7, Math.PI * 0.5, Math.PI * 1.5); g.lineTo(15, -7); g.moveTo(8, 7); g.lineTo(15, 7); g.stroke();
+  g.strokeStyle = '#d9dde6';
+  g.beginPath(); g.moveTo(15, -7); g.lineTo(19, -7); g.moveTo(15, 7); g.lineTo(19, 7); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.45)';
+  g.lineWidth = 1.2;
+  g.beginPath(); g.arc(8, 0, 8, Math.PI * 0.65, Math.PI * 1.1); g.stroke();
+  g.restore();
+}
+
+/** Magnetic field arcs travelling from the magnet poles toward the target. */
+function magnetWaves(g: G, sx: number, sy: number, ex: number, ey: number, amount: number, time: number, color = '#7fe8f4') {
+  const dx = ex - sx, dy = ey - sy;
+  const ang = Math.atan2(dy, dx);
+  const len = Math.hypot(dx, dy);
+  g.save();
+  g.translate(sx, sy);
+  g.rotate(ang);
+  for (let k = 0; k < 4; k++) {
+    const t = ((time * 1.8 + k / 4) % 1);
+    const d = t * len * amount;
+    const rr = 5 + t * 10;
+    g.strokeStyle = withAlpha(color, (1 - t) * 0.85 * amount);
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(d, 0, rr, -0.9, 0.9); g.stroke();
+  }
   g.restore();
 }
 
@@ -367,31 +385,22 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
       break;
     }
     case 'pull': {
-      const swing = resolving ? 1 - backEase(0.45) * 0.9 : ease(clamp01((p - 0.2) / 0.8));
-      drawHammer(g, active.x + 6, active.y - 3, lerp(-1.9, 0.75, swing), 1, '#e8b455', '#6b3d1e');
-      const slash = resolving ? clamp01(1 - r / 0.35) : ease(clamp01((p - 0.55) / 0.45));
-      if (slash > 0.03) {
-        const sx = active.x + 14, sy = active.y - 14;
-        const ex = lerp(sx + 20, imp.x + 8, slash);
-        const ey = lerp(sy, imp.y - 4, slash);
-        g.save();
-        g.strokeStyle = withAlpha('#fff2b0', 0.9 * Math.min(1, slash * 1.5));
-        g.lineWidth = 4;
-        g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo((sx + ex) / 2, Math.min(sy, ey) - 16, ex, ey); g.stroke();
-        g.strokeStyle = withAlpha('#f4c542', 0.7 * slash);
-        g.lineWidth = 2;
-        g.beginPath(); g.moveTo(sx, sy + 7); g.quadraticCurveTo((sx + ex) / 2, Math.min(sy, ey) - 4, ex - 4, ey + 4); g.stroke();
-        g.restore();
-      }
-      if (slash >= 0.98 || resolving) {
+      // Magnet Pull: aim the magnet, send field waves, then yank the target in.
+      const aim = resolving ? 1 - backEase(0.45) * 0.9 : ease(clamp01(p / 0.4));
+      drawHammer(g, active.x + 8, active.y - 2, lerp(-0.6, 0, aim), 1.1, '', '');
+      const reach = resolving ? clamp01(1 - r / 0.35) : ease(clamp01((p - 0.3) / 0.7));
+      if (reach > 0.03) magnetWaves(g, active.x + 28, active.y - 2, imp.x, imp.y - 4, reach, time);
+      if (reach >= 0.98 || resolving) {
         const f = resolving ? clamp01(r / 0.4) : 0;
         g.save();
-        g.fillStyle = withAlpha('#fff2b0', 1 - f);
-        starShape(g, imp.x, imp.y - 2, 10 * (1 - f * 0.5), 5, 0.45, time * 2);
-        g.fill();
-        g.strokeStyle = withAlpha('#f4c542', 1 - f);
+        g.strokeStyle = withAlpha('#7fe8f4', 1 - f);
         g.lineWidth = 2;
-        g.beginPath(); g.arc(imp.x, imp.y, 8 + f * 16, 0, TAU); g.stroke();
+        for (let k = 0; k < 3; k++) {
+          g.beginPath(); g.arc(imp.x, imp.y - 2, 6 + k * 5 + f * 12, 0, TAU); g.stroke();
+        }
+        g.fillStyle = withAlpha('#ffffff', 0.8 * (1 - f));
+        starShape(g, imp.x, imp.y - 2, 7 * (1 - f * 0.5), 4, 0.45, time * 3);
+        g.fill();
         g.restore();
       }
       break;

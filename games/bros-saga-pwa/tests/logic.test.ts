@@ -507,7 +507,7 @@ describe('items, status and powers', () => {
       }
     }
     expect(ENEMY_BY_ID.snapper.attackMove.cues[0].button).toBe('b');
-    expect(ENEMY_BY_ID.grubbo.attackMove.name).toBe('BELLY BOUNCE');
+    expect(ENEMY_BY_ID.grubbo.attackMove.name).toBe('KEY SPIN');
     expect(ENEMY_BY_ID.nightemperor.attackMove.cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
   });
 
@@ -636,11 +636,11 @@ describe('items, status and powers', () => {
     b.update(0.9);
     expect(b.phase).toBe('enemy');
     expect(b.view.enemyActing).toBe(0);
-    expect(b.view.attackName).toBe('BELLY BOUNCE');
+    expect(b.view.attackName).toBe('KEY SPIN');
     expect(b.view.attackKind).toBe('bounce');
     expect(b.view.attackButton).toBe('a');
     expect(b.view.attackProgress).toBe(0);
-    expect(b.message).toContain('BELLY BOUNCE');
+    expect(b.message).toContain('KEY SPIN');
     b.update(1.0);
     expect(b.phase).toBe('defend');
     expect(b.view.cue?.label).toBe('HOP!');
@@ -894,7 +894,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(t.active).toBe(true);
     expect(t.step).toBe('choose-jump');
     expect(t.gate).toBe('kick');
-    expect(t.tipText).toContain('JUMP');
+    expect(t.tipText).toContain('SPRING KICK');
     expect(t.onCommand('pull')).toBe(false);
     expect(t.step).toBe('choose-jump');
     expect(t.onCommand('kick')).toBe(true);
@@ -912,7 +912,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     t.sync({ phase: 'command' });
     expect(t.step).toBe('choose-hammer');
     expect(t.gate).toBe('pull');
-    expect(t.tipText).toContain('HAMMER');
+    expect(t.tipText).toContain('MAGNET PULL');
     expect(t.onCommand('kick')).toBe(false);
     expect(t.onCommand('pull')).toBe(true);
     expect(t.step).toBe('hammer-cue');
@@ -1277,7 +1277,7 @@ describe('enemy traits', () => {
     b.update(0.9); // begins enemy turn: Gusto heals instead of attacking
     expect(heals).toEqual([{ target: 1, amount: 18, healer: 0 }]);
     expect(b.enemies[1].hp).toBe(28);
-    expect(b.message).toContain('mends SNAPPER for +18 HP!');
+    expect(b.message).toContain('mends VISECRAB for +18 HP!');
     expect(b.phase).toBe('resolve');
     expect(b.view.attackName).toBe('');
 

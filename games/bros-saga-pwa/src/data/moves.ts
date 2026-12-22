@@ -12,7 +12,7 @@ export const MOVES: BattleMove[] = [
   {
     id: 'pull', name: 'MAGNET PULL', kind: 'pull', power: 14,
     description: 'Tock: timed magnetic yank (B). Tears shields, stuns, leaves the target CHARGED for a Nib LINK.',
-    cues: [{ button: 'b', label: 'HAMMER!', kind: 'tap', speed: 0.9, window: 0.94 }],
+    cues: [{ button: 'b', label: 'PULL!', kind: 'tap', speed: 0.9, window: 0.94 }],
     status: 'stun',
     targets: 'one'
   },

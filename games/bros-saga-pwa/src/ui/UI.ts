@@ -28,6 +28,19 @@ const MUSIC_TRACKS = [
   { id: 'minigame', label: 'Minigame', group: 'ARCADE' }
 ];
 
+export interface UISettings {
+  difficulty: 'relaxed' | 'normal' | 'hard';
+  timingAssist: boolean;
+  haptics: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+  language: 'it' | 'en';
+  buttonScale: number;
+  leftHanded: boolean;
+  quality: 'auto' | 'high' | 'low';
+  reducedMotion: boolean;
+}
+
 export interface UICallbacks {
   onNew: () => void;
   onContinue: () => void;
@@ -49,7 +62,8 @@ export interface UICallbacks {
   onSwapActive: () => void;
   onHaptics: (on: boolean) => void;
   onTimingAssist: (on: boolean) => void;
-  getSettings: () => { timingAssist: boolean; haptics: boolean; musicVolume: number; sfxVolume: number };
+  getSettings: () => UISettings;
+  onSetting: (key: keyof UISettings, value: string | number | boolean) => void;
   onLevelStat: (stat: 'power' | 'defense' | 'speed') => void;
   onMinigame: (id: string) => void;
   onMinigamePress: (useA: boolean) => void;
@@ -261,7 +275,7 @@ export class UI {
             <h1 class="title">TWINSPARK SAGA</h1>
           </div>
           <div class="key-art" style="background-image:url('${titleArt()}')"></div>
-          <p class="lead">Nib and Tock, two cogmice of the Clockwork Wards, set out when the Clockstar goes dark. Leap, hammer and chain timed Twin Arts together — one leads, the other follows, and every press counts.</p>
+          <p class="lead">Nib and Tock, two cogmice of the Clockwork Wards, set out when the Clockstar goes dark. Kick, pull and chain timed LINK hits and Twin Arts together — one leads, the other follows, and every press counts.</p>
         </div>
         <div class="menu-actions">
           <button class="btn primary" data-a="new">New Adventure <span>CHOOSE MODE</span></button>
@@ -280,7 +294,7 @@ export class UI {
           <button class="btn" data-a="settings">Settings <span>VOLUME · TIMING</span></button>
         </div>
       </div>
-      <div class="footer-note">Mobile: D-pad to move, A for Nib (jump), B for Tock (hammer), SWAP to change leader.<br>
+      <div class="footer-note">Mobile: D-pad to move, A for Nib (spring), B for Tock (magnet), SWAP to change leader.<br>
       In battle: choose a move, then press A or B as the cue asks. Hold and release for charged cues — up to three enemies can share the field.</div>`);
     this.wire({
       new: () => this.cb.onNew(),
@@ -304,14 +318,14 @@ export class UI {
     this.show('howto', `
       <div class="subtitle">FIELD GUIDE</div><h2>How to Play</h2>
       <div class="lead"><b>Overworld</b> — move with the D-pad; the other mouse follows. SWAP changes the leader.
-      A makes Nib jump, open chests and start a fight with a jump opening; B swings Tock's hammer to parry enemies first or smash spark caches.<br><br>
-      <b>Battle</b> — Nib and Tock take turns. Pick JUMP (two A bounces), HAMMER (a timed B swing that can stun), an elemental hand, a Twin Art or a Spark ability. Spend BP on arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
+      A makes Nib spring, open chests and start a fight with a kick opening; B fires Tock's magnet to strike enemies first or crack spark caches.<br><br>
+      <b>Battle</b> — Nib and Tock take turns, each with a verb of their own. Nib's SPRING KICK (A, A) leaves the target STAGGERED; Tock's MAGNET PULL (B) leaves it CHARGED. When the other twin hits a marked enemy it is a <b>LINK</b>: ×1.5 damage and +2 LINK. Spend LINK on Twin Arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
       <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
-      <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to hammer-parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
+      <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
       <b>Bosses &amp; seals</b> — each boss guards the road ahead: the exit stays sealed (🔒) until you defeat it. Below half HP a boss turns <b>ENRAGED</b>: its attack hits harder and its cue chain gets longer and faster.<br><br>
-      <b>Traits &amp; dual attacks</b> — watch enemy tags: SPIKY bounces jumps, HEALER mends allies, BOMBER explodes on defeat, SHIELDED starts with a shield that hammers break twice as fast, and THIEF steals coins you recover on defeat. Dual-target attacks chain an extra cue for the partner cogmouse after the main cue.<br><br>
-      <b>Twin Arts ranks, shop &amp; secrets</b> — repeated Twin Art uses unlock RANK II and RANK III with longer, stronger cues. In Cobble Town the cog shop sells Winding Keys (restore 3 BP) and supplies. Walk over three hidden Clockstar cogs per area, and release each area's twin lock with A at the spring socket then B at the hammer socket within 5 seconds.<br><br>
-      Ember Buns heal, Spark Roots boost power, Second Wind revives, Winding Keys restore BP. Timing Assist in Settings widens every cue window.</div>
+      <b>Traits &amp; dual attacks</b> — watch enemy tags: SPIKY bounces kicks, HEALER mends allies, BOMBER explodes on defeat, SHIELDED starts with a shield that Magnet Pull tears twice as fast, and THIEF steals coins you recover on defeat. Dual-target attacks chain an extra cue for the partner cogmouse after the main cue.<br><br>
+      <b>Twin Arts ranks, shop &amp; secrets</b> — repeated Twin Art uses unlock RANK II and RANK III with longer, stronger cues. In Cobble Town the cog shop sells Winding Keys (restore 3 LINK) and supplies. Walk over three hidden Clockstar cogs per area, and release each area's twin lock with A at the spring socket then B at the magnet socket within 5 seconds.<br><br>
+      Ember Buns heal, Spark Roots boost power, Second Wind revives, Winding Keys restore LINK. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
   }
@@ -319,10 +333,16 @@ export class UI {
   settings(fromPause = false, current = this.cb.getSettings()) {
     this.show('settings', `
       <div class="subtitle">SETTINGS</div><h2>Options</h2>
+      <div class="settings-row"><label>Language</label><select data-opt="language"><option value="it" ${current.language === 'it' ? 'selected' : ''}>Italiano</option><option value="en" ${current.language === 'en' ? 'selected' : ''}>English</option></select></div>
+      <div class="settings-row"><label>Difficulty<small class="setting-note">Relaxed: wider windows, softer hits · Hard: tighter windows, harder hits</small></label><select data-opt="difficulty"><option value="relaxed" ${current.difficulty === 'relaxed' ? 'selected' : ''}>Relaxed</option><option value="normal" ${current.difficulty === 'normal' ? 'selected' : ''}>Normal</option><option value="hard" ${current.difficulty === 'hard' ? 'selected' : ''}>Hard</option></select></div>
       <div class="settings-row"><label>Music</label><input type="range" min="0" max="1" step="0.05" value="${current.musicVolume}" data-vol="music"></div>
       <div class="settings-row"><label>Sound effects</label><input type="range" min="0" max="1" step="0.05" value="${current.sfxVolume}" data-vol="sfx"></div>
       <div class="settings-row"><label>Timing Assist<small class="setting-note">Wider windows for every cue</small></label><input type="checkbox" data-set="timing" ${current.timingAssist ? 'checked' : ''}></div>
       <div class="settings-row"><label>Haptics<small class="setting-note">Vibration on cues (if supported)</small></label><input type="checkbox" data-set="haptics" ${current.haptics ? 'checked' : ''}></div>
+      <div class="settings-row"><label>Button size</label><input type="range" min="0.8" max="1.4" step="0.05" value="${current.buttonScale}" data-num="buttonScale"></div>
+      <div class="settings-row"><label>Left-handed<small class="setting-note">A/B on the left, D-pad on the right</small></label><input type="checkbox" data-flag="leftHanded" ${current.leftHanded ? 'checked' : ''}></div>
+      <div class="settings-row"><label>Graphics<small class="setting-note">Auto lowers resolution if the phone slows down</small></label><select data-opt="quality"><option value="auto" ${current.quality === 'auto' ? 'selected' : ''}>Auto</option><option value="high" ${current.quality === 'high' ? 'selected' : ''}>High</option><option value="low" ${current.quality === 'low' ? 'selected' : ''}>Low</option></select></div>
+      <div class="settings-row"><label>Reduced motion<small class="setting-note">No screen shake, flashes or drifting particles</small></label><input type="checkbox" data-flag="reducedMotion" ${current.reducedMotion ? 'checked' : ''}></div>
       <div class="subtitle sound-room-title">SOUND ROOM</div>
       <p class="small muted sound-room-help">Preview the score. The menu theme resumes when you go back.</p>
       <div class="sound-room">
@@ -340,6 +360,15 @@ export class UI {
     });
     this.root.querySelector<HTMLInputElement>('[data-set="haptics"]')!.addEventListener('change', (e) => {
       this.cb.onHaptics((e.target as HTMLInputElement).checked);
+    });
+    this.root.querySelectorAll<HTMLSelectElement>('[data-opt]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.opt as keyof UISettings, el.value));
+    });
+    this.root.querySelectorAll<HTMLInputElement>('[data-num]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.num as keyof UISettings, Number(el.value)));
+    });
+    this.root.querySelectorAll<HTMLInputElement>('[data-flag]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.flag as keyof UISettings, el.checked));
     });
     this.root.querySelectorAll<HTMLElement>('[data-track]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -514,11 +543,11 @@ export class UI {
       this.pressHint.classList.toggle('partner', cueOnPartner);
       this.pressB.classList.toggle('partner', cueOnPartner);
       const cueLabel = cueOnPartner ? `${BRO_BY_ID[partnerId].name}: ${view.cue.label}` : view.cue.label;
-      const htmlA = `A<span>${activeA ? cueLabel : (view.phase === 'defend' ? 'JUMP' : 'SPRING')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
-      const htmlB = `B<span>${!activeA ? cueLabel : 'HAMMER'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
+      const htmlA = `A<span>${activeA ? cueLabel : (view.phase === 'defend' ? 'HOP' : 'KICK')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
+      const htmlB = `B<span>${!activeA ? cueLabel : 'PULL'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
       if (this.pressHint.dataset.html !== htmlA) { this.pressHint.innerHTML = htmlA; this.pressHint.dataset.html = htmlA; }
       if (this.pressB.dataset.html !== htmlB) { this.pressB.innerHTML = htmlB; this.pressB.dataset.html = htmlB; }
-      this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'jump or spring'}`);
+      this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'hop or kick'}`);
       this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'pull'}`);
     }
 
@@ -694,7 +723,7 @@ export class UI {
     this.show('ending', `
       <div class="subtitle">THE END</div>
       <h1 class="title">CLOCKSTAR<br>RESTORED</h1>
-      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final spring-and-hammer combo as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.<br><br>
+      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final kick-and-pull LINK as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.<br><br>
       Tock adjusted his monocle. "So... second breakfast?"<br>
       Nib bounced on his tail. "Only if you get the timing right."</p>
       <div class="btn-row"><button class="btn primary" data-a="menu">Main menu</button></div>`);
