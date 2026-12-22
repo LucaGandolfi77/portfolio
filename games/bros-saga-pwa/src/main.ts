@@ -1,6 +1,7 @@
 import './styles.css';
 import { Game } from './game/Game';
-import { preloadArt } from './render/Art';
+import { preloadArt, warmUpArt } from './render/Art';
+import { AREAS } from './data/areas';
 import { preloadSprites } from './render/Sprites';
 import { preloadTiles } from './render/Tiles';
 
@@ -13,6 +14,11 @@ try {
   preloadArt(['plains']);
   preloadSprites();
   preloadTiles();
+  const idle = (cb: () => void) => {
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    if (ric) ric(cb, { timeout: 800 }); else setTimeout(cb, 120);
+  };
+  void warmUpArt(AREAS.map((a) => a.id), idle);
 } catch (error) {
   console.error('[TWINSPARK SAGA] failed to start', error);
   app.innerHTML = `<div class="screen"><div class="panel"><h1>UNABLE TO START</h1>

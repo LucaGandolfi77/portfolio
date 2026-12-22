@@ -9,6 +9,8 @@ export interface WorldInput {
   a: boolean; b: boolean; swap: boolean; menu: boolean; power: boolean;
 }
 
+const NOOP = () => {};
+
 export interface RoamingEnemy { kind: string; x: number; y: number; homeX: number; homeY: number; phase: number }
 
 export interface WorldCallbacks {
@@ -191,6 +193,45 @@ export class Overworld {
       || this.solid(Math.floor((x - r) / TILE), Math.floor((y + r) / TILE))
       || this.solid(Math.floor((x + r) / TILE), Math.floor((y + r) / TILE));
   }
+
+  private prevX = 0;
+  private prevY = 0;
+  private prevEnemies: number[] = [];
+  /** Remember the state before a fixed step, for render interpolation. */
+  snapshot() {
+    this.prevX = this.x; this.prevY = this.y;
+    const pe = this.prevEnemies;
+    pe.length = this.enemies.length * 2;
+    for (let i = 0; i < this.enemies.length; i++) { pe[i * 2] = this.enemies[i].x; pe[i * 2 + 1] = this.enemies[i].y; }
+  }
+  /**
+   * Temporarily moves the leader and roaming enemies to the interpolated
+   * position between the last two steps; call the returned function after
+   * drawing to restore the exact simulation state.
+   */
+  interpolate(alpha: number): () => void {
+    const big = Math.abs(this.x - this.prevX) + Math.abs(this.y - this.prevY) > 24;
+    if (alpha >= 1 || big || this.prevEnemies.length !== this.enemies.length * 2) return NOOP;
+    const sx = this.x, sy = this.y;
+    this.x = this.prevX + (sx - this.prevX) * alpha;
+    this.y = this.prevY + (sy - this.prevY) * alpha;
+    const saved = this.savedEnemies; saved.length = this.enemies.length * 2;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      saved[i * 2] = e.x; saved[i * 2 + 1] = e.y;
+      e.x = this.prevEnemies[i * 2] + (e.x - this.prevEnemies[i * 2]) * alpha;
+      e.y = this.prevEnemies[i * 2 + 1] + (e.y - this.prevEnemies[i * 2 + 1]) * alpha;
+    }
+    this.restoreX = sx; this.restoreY = sy;
+    return this.restoreFn;
+  }
+  private savedEnemies: number[] = [];
+  private restoreX = 0;
+  private restoreY = 0;
+  private readonly restoreFn = () => {
+    this.x = this.restoreX; this.y = this.restoreY;
+    for (let i = 0; i < this.enemies.length; i++) { this.enemies[i].x = this.savedEnemies[i * 2]; this.enemies[i].y = this.savedEnemies[i * 2 + 1]; }
+  };
 
   update(dt: number, input: WorldInput) {
     this.time += dt;

@@ -28,15 +28,16 @@ export class InputManager {
     if (on) this.touch.add(action); else this.touch.delete(action);
   }
 
-  frame(): WorldInput {
-    const out: WorldInput = {
+  /** Current input state. Pass the previous object to reuse it (no per-frame allocation). */
+  frame(out?: WorldInput): WorldInput {
+    const o: WorldInput = out ?? {
       left: false, right: false, up: false, down: false,
       a: false, b: false, swap: false, menu: false, power: false
     };
-    for (const key of Object.keys(out) as (keyof WorldInput)[]) {
-      out[key] = this.touch.has(key) || [...this.held].some((code) => KEY_MAP[code] === key);
-    }
-    return out;
+    o.left = o.right = o.up = o.down = o.a = o.b = o.swap = o.menu = o.power = false;
+    for (const code of this.held) { const k = KEY_MAP[code]; if (k) o[k] = true; }
+    for (const k of this.touch) o[k as keyof WorldInput] = true;
+    return o;
   }
 
   clear() { this.held.clear(); this.touch.clear(); }

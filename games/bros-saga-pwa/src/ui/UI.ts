@@ -67,6 +67,15 @@ export interface UICallbacks {
   onSettingsBack: (fromPause: boolean) => void;
 }
 
+/** DOM writes only when the value changed: avoids style/layout work every frame. */
+const lastValues = new WeakMap<object, string>();
+function setText(el: Element, v: string) { if (lastValues.get(el) !== v) { lastValues.set(el, v); el.textContent = v; } }
+function setHtml(el: Element, v: string): boolean {
+  if (lastValues.get(el) === '<' + v) return false;
+  lastValues.set(el, '<' + v); el.innerHTML = v; return true;
+}
+function setWidth(el: HTMLElement, v: string) { if (lastValues.get(el) !== v) { lastValues.set(el, v); el.style.width = v; } }
+
 export class UI {
   readonly root: HTMLElement;
   readonly hud: HTMLElement;
@@ -366,21 +375,28 @@ export class UI {
   hideWorld() { this.hud.classList.add('hidden'); this.dialogueBox.classList.add('hidden'); }
 
   updateWorld(world: Overworld, bros: BroState[], items: Record<string, number>, timer = 0) {
-    this.areaName.textContent = AREA_BY_ID[world.areaId]?.name ?? world.areaId;
-    this.leaderName.textContent = `Leader: ${BRO_BY_ID[world.leader].name}`;
-    const count = Object.values(items).reduce((a, b) => a + b, 0);
-    this.itemsLine.textContent = timer > 0
+    setText(this.areaName, AREA_BY_ID[world.areaId]?.name ?? world.areaId);
+    setText(this.leaderName, `Leader: ${BRO_BY_ID[world.leader].name}`);
+    let count = 0;
+    for (const k in items) count += items[k];
+    setText(this.itemsLine, timer > 0
       ? `Items: ${count} · Time ${Math.floor(timer / 60)}:${String(Math.floor(timer % 60)).padStart(2, '0')}`
-      : `Items: ${count} · Coins: ${this.coinCount ?? 0}`;
+      : `Items: ${count} · Coins: ${this.coinCount ?? 0}`);
     const nib = bros.find((b) => b.id === 'nib')!;
     const tock = bros.find((b) => b.id === 'tock')!;
-    this.hpNib.textContent = `NIB ${nib.hp}/${nib.maxHp}`;
-    this.hpTock.textContent = `TOCK ${tock.hp}/${tock.maxHp}`;
-    (this.hud.querySelector('#ui-fill-nib') as HTMLElement).style.width = `${(nib.hp / nib.maxHp) * 100}%`;
-    (this.hud.querySelector('#ui-fill-tock') as HTMLElement).style.width = `${(tock.hp / tock.maxHp) * 100}%`;
+    setText(this.hpNib, `NIB ${nib.hp}/${nib.maxHp}`);
+    setText(this.hpTock, `TOCK ${tock.hp}/${tock.maxHp}`);
+    this.fillNib ??= this.hud.querySelector('#ui-fill-nib') as HTMLElement;
+    this.fillTock ??= this.hud.querySelector('#ui-fill-tock') as HTMLElement;
+    setWidth(this.fillNib, `${(nib.hp / nib.maxHp) * 100}%`);
+    setWidth(this.fillTock, `${(tock.hp / tock.maxHp) * 100}%`);
   }
 
   private coinCount: number | null = null;
+  private fillNib: HTMLElement | null = null;
+  private fillTock: HTMLElement | null = null;
+  private portraitBro = '';
+  private enemyListBound = false;
   setCoins(n: number) { this.coinCount = n; }
 
   dialogue(text: string, seconds = 4) {
@@ -414,16 +430,20 @@ export class UI {
   }
 
   updateBattle(view: BattleView) {
-    const ctx = this.portrait.getContext('2d')!;
-    ctx.clearRect(0, 0, 20, 28);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(broSprite(BRO_BY_ID[view.activeBro], 0, true), 0, 0);
+    const portraitKey = `${view.activeBro}:${broSprite(BRO_BY_ID[view.activeBro], 0, true).width}`;
+    if (this.portraitBro !== portraitKey) {
+      this.portraitBro = portraitKey;
+      const ctx = this.portrait.getContext('2d')!;
+      ctx.clearRect(0, 0, this.portrait.width, this.portrait.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(broSprite(BRO_BY_ID[view.activeBro], 0, true), 0, 0);
+    }
     const aliveCount = view.enemies.filter((e) => e.alive).length;
     const targetEnemy = view.enemies.find((e) => e.target) ?? view.enemies.find((e) => e.alive) ?? view.enemies[0];
-    this.enemyName.textContent = view.enemies.length > 1
+    setText(this.enemyName, view.enemies.length > 1
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
-      : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
-    this.enemyList.innerHTML = view.enemies.map((e, i) => {
+      : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`);
+    setHtml(this.enemyList, view.enemies.map((e, i) => {
       const wr = [e.weak ? `WK ${e.weak === 'bros' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'bros' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
       const traitNames = e.traits.map((t) => TRAIT_INFO[t].name).join(', ');
       const title = `${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${traitNames ? ` · ${traitNames}` : ''}${e.shield > 0 ? ` · SHIELD ${e.shield}` : ''}${wr ? ` — ${wr}` : ''}`;
@@ -439,18 +459,23 @@ export class UI {
         ${e.alive && wr ? `<small class="enemy-chip__wr">${wr}</small>` : ''}
         ${e.status ? `<small class="enemy-chip__status">${e.status}</small>` : ''}
       </button>`;
-    }).join('');
-    this.enemyList.querySelectorAll<HTMLElement>('[data-enemy]').forEach((el) => {
-      el.addEventListener('click', () => this.cb.onTargetSelect(Number(el.dataset.enemy)));
-    });
-    this.broPanels.innerHTML = view.bros.map((b) => `
-      <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join('');
-    this.battleMsg.textContent = view.message || view.telegraph;
-    this.battleLine.textContent = view.message || view.telegraph;
-    this.bpLine.textContent = `BP ${view.bp}/10`;
-    this.sparkLine.textContent = `SPARK ${view.spark}/100`;
-    this.sparkFill.style.width = `${Math.min(100, Math.max(0, view.spark))}%`;
-    this.targetBtn.textContent = `TARGET: ${targetEnemy?.name ?? '-'}`;
+    }).join(''));
+    if (!this.enemyListBound) {
+      this.enemyListBound = true;
+      // One delegated listener: cards can be re-rendered without losing a tap.
+      this.enemyList.addEventListener('click', (ev) => {
+        const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-enemy]');
+        if (el && !(el as HTMLButtonElement).disabled) this.cb.onTargetSelect(Number(el.dataset.enemy));
+      });
+    }
+    setHtml(this.broPanels, view.bros.map((b) => `
+      <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join(''));
+    setText(this.battleMsg, view.message || view.telegraph);
+    setText(this.battleLine, view.message || view.telegraph);
+    setText(this.bpLine, `BP ${view.bp}/10`);
+    setText(this.sparkLine, `SPARK ${view.spark}/100`);
+    setWidth(this.sparkFill, `${Math.min(100, Math.max(0, view.spark))}%`);
+    setText(this.targetBtn, `TARGET: ${targetEnemy?.name ?? '-'}`);
     this.targetBtn.disabled = view.phase !== 'command' || aliveCount <= 1;
     this.swapBtn.disabled = !view.canSwap;
 

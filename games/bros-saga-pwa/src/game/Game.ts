@@ -25,6 +25,7 @@ import { COG_AREA_BONUS, COG_COIN_REWARD, COOP_LOCK_REWARD, Overworld } from '..
 import { UI } from '../ui/UI';
 import type { BroState, EnemyDef } from './types';
 import { TutorialDirector } from './Tutorial';
+import { FixedStepper, QualityGovernor } from './FixedStep';
 
 const SAVE_KEY = 'bros-saga:save';
 const SETTINGS_KEY = 'bros-saga:settings';
@@ -235,6 +236,8 @@ export class Game {
     try { this.tutorialDone = localStorage.getItem(TUTORIAL_KEY) === 'done'; } catch { /* storage unavailable */ }
     this.input.onMenu = () => this.togglePause();
     window.addEventListener('keydown', (e) => this.onKey(e));
+    document.addEventListener('visibilitychange', () => this.onVisibility());
+    window.addEventListener('pagehide', () => { this.save(); this.audio.suspend(); });
     this.ui.main(this.hasSave());
     const startMenuTheme = () => {
       window.removeEventListener('pointerdown', startMenuTheme);
@@ -249,6 +252,7 @@ export class Game {
     window.addEventListener('pointerdown', startMenuTheme);
     window.addEventListener('keydown', startMenuTheme);
     window.addEventListener('click', startMenuTheme);
+    this.audio.installUnlock();
     requestAnimationFrame(() => this.loop());
   }
 
@@ -1124,39 +1128,53 @@ export class Game {
     this.ui.main(this.hasSave());
   }
 
+  readonly stepper = new FixedStepper(1 / 60);
+  readonly quality = new QualityGovernor('auto');
+  /** Interpolation factor between the last two simulation states. */
+  alpha = 1;
+  private frameInput = this.input.frame();
+
   private loop() {
     requestAnimationFrame(() => this.loop());
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const frameMs = now - this.last;
     this.last = now;
-    this.time += dt;
-    const input = this.input.frame();
+    if (this.quality.sample(frameMs, frameMs / 1000)) this.renderer.setScale(this.quality.level);
+    this.frameInput = this.input.frame(this.frameInput);
+    this.alpha = this.stepper.advance(frameMs / 1000, (dt, first) => this.step(dt, first));
+    this.render(frameMs / 1000);
+  }
 
+  /** One fixed simulation step. Button edges are only read on the first step of a frame. */
+  step(dt: number, first = true) {
+    const input = this.frameInput;
+    this.time += dt;
     if (this.runTimer > 0 && this.mode !== 'menu' && this.mode !== 'paused') {
       this.runTimer = Math.max(0, this.runTimer - dt);
       if (this.runTimer <= 0) { this.ui.dialogue('TIME UP!', 4); this.finishRun(false); }
     }
 
     if (this.mode === 'world') {
+      this.world.snapshot();
       this.world.update(dt, input);
-      this.ui.setCoins(this.coins);
-      this.ui.updateWorld(this.world, this.bros, this.items, this.runTimer);
     } else if (this.mode === 'battle' && this.battle) {
-      if (input.a && !this.prevA) this.battle.pressButton('a');
-      if (!input.a && this.prevA) this.battle.releaseButton('a');
-      if (input.b && !this.prevB) this.battle.pressButton('b');
-      if (!input.b && this.prevB) this.battle.releaseButton('b');
+      if (first) {
+        if (input.a && !this.prevA) this.battle.pressButton('a');
+        if (!input.a && this.prevA) this.battle.releaseButton('a');
+        if (input.b && !this.prevB) this.battle.pressButton('b');
+        if (!input.b && this.prevB) this.battle.releaseButton('b');
+      }
       this.battle.update(dt);
       this.syncTutorial(dt);
       this.maybeLowHpBanter();
       this.updateBattleTip(dt);
-      this.ui.updateBattle(this.battle.view);
     } else if (this.mode === 'minigame') {
       if (this.ui.tutorialGate !== null || this.tutorial.active) this.clearTutorial();
-      if (input.a && !this.prevA) this.minigame.press(true);
-      else if (input.b && !this.prevB) this.minigame.press(false);
+      if (first) {
+        if (input.a && !this.prevA) this.minigame.press(true);
+        else if (input.b && !this.prevB) this.minigame.press(false);
+      }
       this.minigame.update(dt);
-      this.ui.updateMinigame(this.minigame.view);
       if (this.minigame.phase === 'result') {
         this.miniResultTimer += dt;
         if (this.miniResultTimer > 2.4) {
@@ -1169,16 +1187,39 @@ export class Game {
         }
       }
     }
-    this.prevA = input.a;
-    this.prevB = input.b;
-
+    if (first) { this.prevA = input.a; this.prevB = input.b; }
     this.ui.update(dt);
-    this.audio.update(dt);
     this.renderer.update(dt);
-    if (this.mode === 'world') this.renderer.renderWorld(this.world, this.time);
-    else if (this.mode === 'battle' && this.battle) this.renderer.renderBattle(this.battle.view, this.time);
-    else if (this.mode === 'minigame') this.renderer.renderMinigame(this.minigame.view, this.time);
-    else this.renderer.renderWorld(this.world, this.time);
+  }
+
+  private render(frameDt: number) {
+    this.audio.update(frameDt);
+    if (this.mode === 'world') {
+      this.ui.setCoins(this.coins);
+      this.ui.updateWorld(this.world, this.bros, this.items, this.runTimer);
+      const restore = this.world.interpolate(this.alpha);
+      this.renderer.renderWorld(this.world, this.time);
+      restore();
+    } else if (this.mode === 'battle' && this.battle) {
+      this.ui.updateBattle(this.battle.view);
+      this.renderer.renderBattle(this.battle.view, this.time);
+    } else if (this.mode === 'minigame') {
+      this.ui.updateMinigame(this.minigame.view);
+      this.renderer.renderMinigame(this.minigame.view, this.time);
+    } else this.renderer.renderWorld(this.world, this.time);
+  }
+
+  /** Pause and silence everything when the app goes to the background. */
+  private onVisibility() {
+    if (document.hidden) {
+      if (this.mode === 'world' || this.mode === 'battle' || this.mode === 'minigame') this.togglePause();
+      this.input.clear();
+      this.audio.suspend();
+    } else {
+      this.last = performance.now();
+      this.stepper.reset();
+      this.audio.resumeContext();
+    }
   }
 
   /** Debug helpers for the automated smoke test. */

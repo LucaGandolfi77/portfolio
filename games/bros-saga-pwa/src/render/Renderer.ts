@@ -49,9 +49,9 @@ const withAlphaHex = (hex: string, alpha: number) => {
 
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
-  private particles: Particle[] = [];
-  private popups: Popup[] = [];
-  private rings: Ring[] = [];
+  private readonly particles: Particle[] = [];
+  private readonly popups: Popup[] = [];
+  private readonly rings: Ring[] = [];
   private screenFlash: ScreenFlash | null = null;
   private enemyFlash = new Map<number, number>();
   private broEmotes: Partial<Record<'nib' | 'tock', Emote>> = {};
@@ -69,16 +69,39 @@ export class Renderer {
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.setScale(2);
+  }
+
+  /** Backing-store scale: 2 = 960x540 (crisp hi-res sprites), 1 = 480x270 (low quality). */
+  scale = 1;
+  setScale(scale: 1 | 2) {
+    if (this.scale === scale && this.canvas.width === VIEW_W * scale) return;
+    this.scale = scale;
+    this.canvas.width = VIEW_W * scale;
+    this.canvas.height = VIEW_H * scale;
+    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
+    this.particleScale = scale === 2 ? 1 : 0.5;
+  }
+
+  /** Quality multiplier for particle counts (1 = full, 0.5 = low quality). */
+  particleScale = 1;
+  private particlePool: Particle[] = [];
+  private spawnParticle(): Particle | null {
+    if (this.particles.length >= Math.round(260 * this.particleScale)) return null;
+    const p = this.particlePool.pop() ?? { x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, color: '#fff', size: 1 };
+    p.shape = undefined; p.rot = 0; p.vr = 0; p.grav = undefined;
+    this.particles.push(p);
+    return p;
   }
 
   burst(x: number, y: number, color: string, count = 10) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = 30 + Math.random() * 90;
-      this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: 0.3 + Math.random() * 0.35, max: 0.65, color, size: 1 + Math.random() * 2 });
+      const p = this.spawnParticle(); if (!p) break;
+      p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s - 30; p.life = 0.3 + Math.random() * 0.35; p.max = 0.65; p.color = color; p.size = 1 + Math.random() * 2;
     }
-    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
   }
 
   /** Burst of 4-point sparkle particles (critical hits, victory). */
@@ -86,13 +109,11 @@ export class Renderer {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
       const s = 40 + Math.random() * 75;
-      this.particles.push({
-        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20,
-        life: 0.45 + Math.random() * 0.3, max: 0.75, color, size: 3 + Math.random() * 2,
-        shape: 'spark', rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 8, grav: 90
-      });
+      const p = this.spawnParticle(); if (!p) break;
+      p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s - 20;
+      p.life = 0.45 + Math.random() * 0.3; p.max = 0.75; p.color = color; p.size = 3 + Math.random() * 2;
+      p.shape = 'spark'; p.rot = Math.random() * Math.PI; p.vr = (Math.random() - 0.5) * 8; p.grav = 90;
     }
-    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
   }
 
   /** Colourful confetti fountain used for the victory celebration. */
@@ -101,17 +122,15 @@ export class Renderer {
     for (let i = 0; i < count; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
       const s = 60 + Math.random() * 110;
-      this.particles.push({
-        x: x + (Math.random() - 0.5) * 24, y,
-        vx: Math.cos(a) * s * 0.6 + (Math.random() - 0.5) * 40,
-        vy: Math.sin(a) * s * 0.55,
-        life: 1.2 + Math.random() * 0.8, max: 2,
-        color: palette[Math.floor(Math.random() * palette.length)],
-        size: 1.5 + Math.random() * 2, shape: 'confetti',
-        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 10, grav: 110
-      });
+      const p = this.spawnParticle(); if (!p) break;
+      p.x = x + (Math.random() - 0.5) * 24; p.y = y;
+      p.vx = Math.cos(a) * s * 0.6 + (Math.random() - 0.5) * 40;
+      p.vy = Math.sin(a) * s * 0.55;
+      p.life = 1.2 + Math.random() * 0.8; p.max = 2;
+      p.color = palette[Math.floor(Math.random() * palette.length)];
+      p.size = 1.5 + Math.random() * 2; p.shape = 'confetti';
+      p.rot = Math.random() * Math.PI; p.vr = (Math.random() - 0.5) * 10; p.grav = 110;
     }
-    if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
   }
 
   /** Expanding shockwave ring. */
@@ -147,8 +166,8 @@ export class Renderer {
     this.shake = Math.max(0, this.shake - dt * 24);
     this.shakeX = (Math.random() - 0.5) * this.shake;
     this.shakeY = (Math.random() - 0.5) * this.shake * 0.6;
-    for (const k of [...this.enemyFlash.keys()]) {
-      const next = this.enemyFlash.get(k)! - dt;
+    for (const [k, v] of this.enemyFlash) {
+      const next = v - dt;
       if (next <= 0) this.enemyFlash.delete(k); else this.enemyFlash.set(k, next);
     }
     for (const id of ['nib', 'tock'] as const) {
@@ -157,21 +176,36 @@ export class Renderer {
       e.life -= dt;
       if (e.life <= 0) delete this.broEmotes[id];
     }
-    for (const [k, v] of [...this.enemyEmotes]) {
+    for (const [k, v] of this.enemyEmotes) {
       const next = v.life - dt;
       if (next <= 0) this.enemyEmotes.delete(k); else v.life = next;
     }
-    for (const p of this.particles) {
+    // In-place compaction: dead particles go back to the pool, no new arrays per frame.
+    const parts = this.particles;
+    let live = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.vy += (p.grav ?? 180) * dt;
       p.life -= dt;
       if (p.vr) p.rot = (p.rot ?? 0) + p.vr * dt;
+      if (p.life > 0) parts[live++] = p; else this.particlePool.push(p);
     }
-    this.particles = this.particles.filter((p) => p.life > 0);
-    for (const p of this.popups) { p.y -= (p.size > 15 ? 15 : 24) * dt; p.life -= dt; }
-    this.popups = this.popups.filter((p) => p.life > 0);
-    for (const r of this.rings) r.life -= dt;
-    this.rings = this.rings.filter((r) => r.life > 0);
+    parts.length = live;
+    live = 0;
+    for (let i = 0; i < this.popups.length; i++) {
+      const p = this.popups[i];
+      p.y -= (p.size > 15 ? 15 : 24) * dt; p.life -= dt;
+      if (p.life > 0) this.popups[live++] = p;
+    }
+    this.popups.length = live;
+    live = 0;
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.rings[i];
+      r.life -= dt;
+      if (r.life > 0) this.rings[live++] = r;
+    }
+    this.rings.length = live;
     if (this.screenFlash) {
       this.screenFlash.life -= dt;
       if (this.screenFlash.life <= 0) this.screenFlash = null;
@@ -322,90 +356,13 @@ export class Renderer {
     g.fillStyle = def.sky;
     g.fillRect(-8, -8, VIEW_W + 16, VIEW_H + 16);
 
-    // parallax layers: far hills, mid structures
-    this.parallax(g, cam, def.sky, def.wall, def.accent, 0.12, 58, 0.35);
-    this.parallax(g, cam, def.ground, def.wall, def.accent, 0.3, 32, 0.45);
-
-    const startX = Math.floor(cam.x / TILE);
-    const startY = Math.floor(cam.y / TILE);
-    const cols = Math.ceil(VIEW_W / TILE) + 1;
-    const rows = Math.ceil(VIEW_H / TILE) + 1;
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const tx = startX + x, ty = startY + y;
-        if (tx < 0 || ty < 0 || tx >= world.data.width || ty >= world.data.height) continue;
-        const t = world.data.tiles[ty][tx];
-        const px = Math.round(tx * TILE - cam.x), py = Math.round(ty * TILE - cam.y);
-        const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
-        if (t === '#') {
-          const wt = wallTile(world.areaId, (h >>> 4) % 2);
-          if (wt) {
-            g.drawImage(wt, px, py, TILE, TILE);
-          } else {
-            g.fillStyle = def.wall;
-            g.fillRect(px, py, TILE, TILE);
-            g.fillStyle = this.shade(def.wall, 26);
-            g.fillRect(px, py, TILE, 3);
-            g.fillStyle = this.shade(def.wall, -26);
-            g.fillRect(px, py + TILE - 3, TILE, 3);
-            // brick joints
-            g.fillStyle = 'rgba(0,0,0,.12)';
-            g.fillRect(px + ((tx % 2) * 7), py + 7, TILE, 1);
-          }
-        } else {
-          const gt = groundTile(world.areaId, h % 4);
-          if (gt) {
-            g.drawImage(gt, px, py, TILE, TILE);
-          } else {
-            g.fillStyle = (tx + ty) % 2 ? def.ground : this.shade(def.ground, -8);
-            g.fillRect(px, py, TILE, TILE);
-            // small deterministic decorations
-            if (h % 11 === 0) {
-              g.fillStyle = this.shade(def.ground, 24);
-              g.fillRect(px + 4, py + 9, 2, 3);
-              g.fillRect(px + 10, py + 6, 2, 4);
-            } else if (h % 13 === 0) {
-              g.fillStyle = def.accent;
-              g.fillRect(px + 7, py + 7, 2, 2);
-            }
-          }
-          if (t === 'D') {
-            const dt = doorTile(world.areaId);
-            if (dt) {
-              g.drawImage(dt, px, py - 6, 16, 22);
-              g.globalAlpha = 0.3 + 0.25 * Math.sin(time * 3 + tx);
-              g.fillStyle = def.accent;
-              g.fillRect(px + 7, py - 3, 2, 2);
-              g.globalAlpha = 1;
-            } else {
-              g.fillStyle = def.accent;
-              g.fillRect(px + 3, py + 1, 10, 15);
-              g.fillStyle = '#1a1a24';
-              g.fillRect(px + 6, py + 5, 4, 11);
-              g.fillStyle = this.shade(def.accent, 40);
-              g.fillRect(px + 7, py + 7, 2, 2);
-            }
-            const exit = world.data.exits.find((ex) => ex.x === tx && ex.y === ty);
-            if (exit && world.exitLocked(exit)) {
-              const glow = 0.55 + 0.35 * Math.sin(time * 5 + tx);
-              g.fillStyle = 'rgba(8,10,20,.35)';
-              g.fillRect(px + 1, py - 4, 14, 18);
-              g.globalAlpha = glow;
-              g.strokeStyle = '#f4c542';
-              g.lineWidth = 1.5;
-              g.strokeRect(px + 1.5, py - 3.5, 13, 17);
-              g.globalAlpha = 1;
-              g.fillStyle = '#f4c542';
-              g.fillRect(px + 4, py + 2, 8, 7);
-              g.strokeStyle = '#f4c542';
-              g.lineWidth = 1.5;
-              g.beginPath(); g.arc(px + 8, py + 2, 3, Math.PI, 0); g.stroke();
-              g.fillStyle = '#4a2c12';
-              g.fillRect(px + 7, py + 4, 2, 3);
-            }
-          }
-        }
-      }
+    const layer = this.tileLayer(world);
+    if (layer) {
+      const sc = this.layerScale;
+      g.drawImage(layer, cam.x * sc, cam.y * sc, VIEW_W * sc, VIEW_H * sc, 0, 0, VIEW_W, VIEW_H);
+      this.drawDynamicTiles(g, world, cam, time);
+    } else {
+      this.drawTiles(g, world, cam, time, true);
     }
 
     this.drawAmbient(g, world.areaId, cam, time);
@@ -684,22 +641,143 @@ export class Renderer {
     g.globalAlpha = 1;
   }
 
-  private parallax(g: CanvasRenderingContext2D, cam: { x: number; y: number }, sky: string, wall: string, accent: string, factor: number, height: number, alpha: number) {
-    g.save();
-    g.globalAlpha = alpha;
-    const off = (cam.x * factor) % 96;
-    for (let i = -1; i < VIEW_W / 96 + 2; i++) {
-      const x = i * 96 - off;
-      const h = height + ((i * 37) % 22);
-      g.fillStyle = i % 2 ? wall : this.shade(wall, 16);
-      g.fillRect(x, VIEW_H - h - 30, 86, h);
-      g.fillStyle = accent;
-      g.globalAlpha = alpha * 0.4;
-      g.fillRect(x + 18, VIEW_H - h - 34, 8, 8);
-      g.globalAlpha = alpha;
+  /** Pre-rendered static tile layer for the current area (one drawImage per frame instead of ~560). */
+  private layerCanvas: HTMLCanvasElement | null = null;
+  private layerKey = '';
+  private layerScale = 1;
+  private layerData: unknown = null;
+  private tileLayer(world: Overworld): HTMLCanvasElement | null {
+    if (typeof document === 'undefined' || !world.data) return null;
+    const ready = !!groundTile(world.areaId, 0);
+    const key = `${world.areaId}:${ready}:${this.scale}`;
+    if (key === this.layerKey && this.layerData === world.data && this.layerCanvas) return this.layerCanvas;
+    const w = world.data.width * TILE, h = world.data.height * TILE;
+    if (w < VIEW_W || h < VIEW_H) return null;
+    const c = this.layerCanvas ?? document.createElement('canvas');
+    c.width = w * this.scale; c.height = h * this.scale;
+    const lg = c.getContext('2d', { alpha: false });
+    if (!lg) return null;
+    lg.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    lg.imageSmoothingEnabled = false;
+    this.drawTiles(lg, world, { x: 0, y: 0 }, 0, false, true);
+    this.layerCanvas = c; this.layerKey = key; this.layerData = world.data; this.layerScale = this.scale;
+    return c;
+  }
+
+  /** Animated door glints and boss seals drawn over the cached layer. */
+  private drawDynamicTiles(g: CanvasRenderingContext2D, world: Overworld, cam: { x: number; y: number }, time: number) {
+    const def = AREA_BY_ID[world.areaId];
+    for (const exit of world.data.exits) {
+      const px = Math.round(exit.x * TILE - cam.x), py = Math.round(exit.y * TILE - cam.y);
+      if (px < -TILE || py < -TILE * 2 || px > VIEW_W || py > VIEW_H + TILE) continue;
+      if (doorTile(world.areaId)) {
+        g.globalAlpha = 0.3 + 0.25 * Math.sin(time * 3 + exit.x);
+        g.fillStyle = def.accent;
+        g.fillRect(px + 7, py - 3, 2, 2);
+        g.globalAlpha = 1;
+      }
+      if (world.exitLocked(exit)) {
+        const glow = 0.55 + 0.35 * Math.sin(time * 5 + exit.x);
+        g.fillStyle = 'rgba(8,10,20,.35)';
+        g.fillRect(px + 1, py - 4, 14, 18);
+        g.globalAlpha = glow;
+        g.strokeStyle = '#f4c542';
+        g.lineWidth = 1.5;
+        g.strokeRect(px + 1.5, py - 3.5, 13, 17);
+        g.globalAlpha = 1;
+        g.fillStyle = '#f4c542';
+        g.fillRect(px + 4, py + 2, 8, 7);
+        g.beginPath(); g.arc(px + 8, py + 2, 3, Math.PI, 0); g.stroke();
+        g.fillStyle = '#4a2c12';
+        g.fillRect(px + 7, py + 4, 2, 3);
+      }
     }
-    g.restore();
-    void sky;
+  }
+
+  private drawTiles(g: CanvasRenderingContext2D, world: Overworld, cam: { x: number; y: number }, time: number, dynamic: boolean, all = false) {
+    const def = AREA_BY_ID[world.areaId];
+    const startX = all ? 0 : Math.floor(cam.x / TILE);
+    const startY = all ? 0 : Math.floor(cam.y / TILE);
+    const cols = all ? world.data.width : Math.ceil(VIEW_W / TILE) + 1;
+    const rows = all ? world.data.height : Math.ceil(VIEW_H / TILE) + 1;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const tx = startX + x, ty = startY + y;
+        if (tx < 0 || ty < 0 || tx >= world.data.width || ty >= world.data.height) continue;
+        const t = world.data.tiles[ty][tx];
+        const px = Math.round(tx * TILE - cam.x), py = Math.round(ty * TILE - cam.y);
+        const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
+        if (t === '#') {
+          const wt = wallTile(world.areaId, (h >>> 4) % 2);
+          if (wt) {
+            g.drawImage(wt, px, py, TILE, TILE);
+          } else {
+            g.fillStyle = def.wall;
+            g.fillRect(px, py, TILE, TILE);
+            g.fillStyle = this.shade(def.wall, 26);
+            g.fillRect(px, py, TILE, 3);
+            g.fillStyle = this.shade(def.wall, -26);
+            g.fillRect(px, py + TILE - 3, TILE, 3);
+            // brick joints
+            g.fillStyle = 'rgba(0,0,0,.12)';
+            g.fillRect(px + ((tx % 2) * 7), py + 7, TILE, 1);
+          }
+        } else {
+          const gt = groundTile(world.areaId, h % 4);
+          if (gt) {
+            g.drawImage(gt, px, py, TILE, TILE);
+          } else {
+            g.fillStyle = (tx + ty) % 2 ? def.ground : this.shade(def.ground, -8);
+            g.fillRect(px, py, TILE, TILE);
+            // small deterministic decorations
+            if (h % 11 === 0) {
+              g.fillStyle = this.shade(def.ground, 24);
+              g.fillRect(px + 4, py + 9, 2, 3);
+              g.fillRect(px + 10, py + 6, 2, 4);
+            } else if (h % 13 === 0) {
+              g.fillStyle = def.accent;
+              g.fillRect(px + 7, py + 7, 2, 2);
+            }
+          }
+          if (t === 'D') {
+            const dt = doorTile(world.areaId);
+            if (dt) {
+              g.drawImage(dt, px, py - 6, 16, 22);
+              g.globalAlpha = dynamic ? 0.3 + 0.25 * Math.sin(time * 3 + tx) : 0;
+              g.fillStyle = def.accent;
+              g.fillRect(px + 7, py - 3, 2, 2);
+              g.globalAlpha = 1;
+            } else {
+              g.fillStyle = def.accent;
+              g.fillRect(px + 3, py + 1, 10, 15);
+              g.fillStyle = '#1a1a24';
+              g.fillRect(px + 6, py + 5, 4, 11);
+              g.fillStyle = this.shade(def.accent, 40);
+              g.fillRect(px + 7, py + 7, 2, 2);
+            }
+            const exit = dynamic ? world.data.exits.find((ex) => ex.x === tx && ex.y === ty) : undefined;
+            if (exit && world.exitLocked(exit)) {
+              const glow = 0.55 + 0.35 * Math.sin(time * 5 + tx);
+              g.fillStyle = 'rgba(8,10,20,.35)';
+              g.fillRect(px + 1, py - 4, 14, 18);
+              g.globalAlpha = glow;
+              g.strokeStyle = '#f4c542';
+              g.lineWidth = 1.5;
+              g.strokeRect(px + 1.5, py - 3.5, 13, 17);
+              g.globalAlpha = 1;
+              g.fillStyle = '#f4c542';
+              g.fillRect(px + 4, py + 2, 8, 7);
+              g.strokeStyle = '#f4c542';
+              g.lineWidth = 1.5;
+              g.beginPath(); g.arc(px + 8, py + 2, 3, Math.PI, 0); g.stroke();
+              g.fillStyle = '#4a2c12';
+              g.fillRect(px + 7, py + 4, 2, 3);
+            }
+          }
+        }
+      }
+    }
+
   }
 
   renderBattle(view: BattleView, time: number) {

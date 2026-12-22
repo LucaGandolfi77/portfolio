@@ -31,3 +31,21 @@ export function preloadArt(areaIds: string[]): void {
   for (const id of areaIds) areaBackdrop(id);
   void load('ui/title.webp');
 }
+
+/**
+ * Progressive warm-up: decode the remaining backdrops one at a time while the
+ * player is in menus, then draw each once off-screen so the first battle in a
+ * new area never stalls on image decode or GPU upload.
+ */
+export async function warmUpArt(areaIds: string[], idle: (cb: () => void) => void): Promise<void> {
+  const scratch = document.createElement('canvas');
+  scratch.width = 8; scratch.height = 8;
+  const g = scratch.getContext('2d');
+  for (const id of areaIds) {
+    await new Promise<void>((r) => idle(r));
+    areaBackdrop(id);
+    const img = images.get(`areas/${id}.webp`);
+    if (!img) continue;
+    try { await img.decode(); g?.drawImage(img, 0, 0, 8, 8); } catch { /* missing art: procedural fallback */ }
+  }
+}

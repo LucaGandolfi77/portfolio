@@ -14,10 +14,49 @@ export class AudioSystem {
   sfxVolume = 0.8;
   enraged = false;
 
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private hidden = false;
+
+  /** Unlock audio on the first real gesture (iOS needs touchend/click, not pointerdown). */
+  installUnlock(target: EventTarget = window) {
+    const unlock = () => {
+      this.ensure();
+      if (!this.ctx) return;
+      // A silent one-sample buffer started inside the gesture unlocks iOS Safari.
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.ctx.createBuffer(1, 1, 22050);
+      src.connect(this.ctx.destination);
+      src.start(0);
+      if (this.ctx.state === 'running') {
+        for (const ev of ['touchend', 'click', 'keydown']) target.removeEventListener(ev, unlock);
+      }
+    };
+    for (const ev of ['touchend', 'click', 'keydown']) target.addEventListener(ev, unlock, { passive: true });
+  }
+
+  /** Background: stop all sound. */
+  suspend() {
+    this.hidden = true;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+  }
+
+  /** Foreground again. */
+  resumeContext() {
+    this.hidden = false;
+    if (this.ctx && !this.timer) this.timer = setInterval(() => this.pump(), 25);
+    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+    this.nextTime = 0;
+  }
+
   ensure() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.hidden) void this.ctx.resume(); return; }
     try {
-      this.ctx = new AudioContext();
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      this.ctx = new Ctor({ latencyHint: 'interactive' });
+      // Music is scheduled from a timer with lookahead, so long frames never starve it.
+      this.timer = setInterval(() => this.pump(), 25);
       const master = this.ctx.createGain();
       master.gain.value = 1;
       this.musicBus = this.ctx.createGain();
@@ -210,13 +249,15 @@ export class AudioSystem {
     }
   }
 
-  update(_dt: number) {
-    if (!this.ctx || !this.musicOn) return;
+  update(_dt: number) { this.pump(); }
+
+  private pump() {
+    if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     if (this.nextTime < now) this.nextTime = now + 0.03;
     const tempo = this.enraged ? 1.14 : 1;
     const stepDur = 60 / (this.theme.bpm * tempo) / 4;
-    while (this.nextTime < now + 0.12) {
+    while (this.nextTime < now + 0.2) {
       this.scheduleStep(this.step, this.nextTime, stepDur);
       this.step = (this.step + 1) % this.theme.lead.length;
       this.nextTime += stepDur;
