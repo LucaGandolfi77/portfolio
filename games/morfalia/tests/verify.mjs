@@ -252,6 +252,29 @@ for (const v of VISITORS) {
   assert.ok(talked, 'Mimo talks to a Biomino within reach behind an obstacle');
 }
 
+// 4d. Mimo must never be walled in: no solid object or pond on a tile his body overlaps,
+// and if he is stuck anyway (an old save) he can still step out.
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (let x = 8; x <= 14; x++) for (let y = 18; y <= 22; y++) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; }
+  st.player.x = 10.85; st.player.y = 20.5;          // the body reaches into tile 11
+  st.inventory.campfire = 1;
+  sim.setBuildItem('campfire');
+  sim.placeSelectedItem(11, 20);
+  assert.equal(sim.region.objects['11,20'], undefined, 'no solid object on a tile Mimo overlaps');
+  sim.setBuildItem(null);
+  st.unlockedPowers.push('splash');
+  sim.setActivePower('splash');
+  sim.interactAtTile(11, 20);
+  assert.equal(sim.region.tiles[20][11], 'withered', 'no pond dug under Mimo\'s feet');
+  // already stuck (an object placed before this fix): he can walk out
+  sim.region.objects['11,20'] = { type: 'boulder', x: 11, y: 20, solid: true };
+  const x0 = st.player.x;
+  for (let i = 0; i < 20; i++) sim.movePlayerBy(-1, 0, 1 / 60);
+  assert.ok(st.player.x < x0 - 0.2, 'a stuck Mimo can step out');
+}
+
 // 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)
 assert.ok(createMimoMesh().children.length > 0);
 assert.ok(createProfessorMesh().children.length > 0);

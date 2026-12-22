@@ -248,14 +248,27 @@ export class GameSimulation {
 
     const tryX = p.x + nx * speed * dt;
     const tryY = p.y + ny * speed * dt;
-    if (this.canStandAt(tryX, p.y)) p.x = tryX;
-    if (this.canStandAt(p.x, tryY)) p.y = tryY;
+    if (this.canStepTo(tryX, p.y)) p.x = tryX;
+    if (this.canStepTo(p.x, tryY)) p.y = tryY;
 
     this.stepSoundTimer -= dt;
     if (this.stepSoundTimer <= 0) {
       sound.playStep();
       this.stepSoundTimer = 0.28;
     }
+  }
+
+  /** True if Mimo's footprint (the same square canStandAt tests) overlaps tile tx,ty. */
+  touchesPlayer(tx, ty) {
+    const p = this.state.player;
+    const r = 0.28;
+    return Math.floor(p.x - r) <= tx && tx <= Math.floor(p.x + r) && Math.floor(p.y - r) <= ty && ty <= Math.floor(p.y + r);
+  }
+
+  /** A step is allowed onto free ground, or out of any spot Mimo is already stuck in (an old save, a pond dug next to him). */
+  canStepTo(wx, wy) {
+    const p = this.state.player;
+    return this.canStandAt(wx, wy) || !this.canStandAt(p.x, p.y);
   }
 
   canStandAt(wx, wy) {
@@ -564,8 +577,7 @@ export class GameSimulation {
     }
     // Dig a small pond on empty ground (not directly under player)
     if (!obj && (tile === 'withered' || tile === 'grass' || tile === 'sand')) {
-      const p = this.state.player;
-      if (Math.floor(p.x) === tx && Math.floor(p.y) === ty) {
+      if (this.touchesPlayer(tx, ty)) {
         this.toast('Fai un passo indietro per scavare uno stagno qui!');
         return;
       }
@@ -783,7 +795,7 @@ export class GameSimulation {
         return;
       }
       const p = this.state.player;
-      if (item.solid && Math.floor(p.x) === tx && Math.floor(p.y) === ty) {
+      if (item.solid && this.touchesPlayer(tx, ty)) {
         this.toast('Spostati di un passo per costruire qui!');
         return;
       }
@@ -1405,8 +1417,8 @@ export class GameSimulation {
         const nextX = p.x + nx * speed * dt;
         const nextY = p.y + ny * speed * dt;
         let moved = false;
-        if (this.canStandAt(nextX, p.y)) { p.x = nextX; moved = true; }
-        if (this.canStandAt(p.x, nextY)) { p.y = nextY; moved = true; }
+        if (this.canStepTo(nextX, p.y)) { p.x = nextX; moved = true; }
+        if (this.canStepTo(p.x, nextY)) { p.y = nextY; moved = true; }
         // Pressed against an obstacle (a zero-length step on the free axis still counts as
         // "moved"): if the distance stops shrinking for half a second, act from here when the
         // tile is within reach, as a near tap does, or else give up the walk.
