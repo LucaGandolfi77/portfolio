@@ -5,7 +5,7 @@ export const onCue = (fn) => { cue = fn || (() => {}); };
 let ctx = null, master = null, volume = 0.8;
 function ensure() {
   if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 export function unlock() { ensure(); }

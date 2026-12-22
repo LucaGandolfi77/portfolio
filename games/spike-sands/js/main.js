@@ -97,7 +97,9 @@ async function ensureWorld() {
   if (world) return;
   show('loading');
   world = createWorld($('game'), settings.quality === 'auto' ? pickQuality() : settings.quality); curQ = world.quality;
-  world.resize(innerWidth, innerHeight); addEventListener('resize', () => world.resize(innerWidth, innerHeight));
+  // on iOS the size is still the old one right after a rotation: measure again on the next frame too
+  const fit = () => { world.resize(innerWidth, innerHeight); requestAnimationFrame(() => world.resize(innerWidth, innerHeight)); if (running && innerWidth > innerHeight) $('rotate').classList.add('hidden'); };
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit); window.visualViewport?.addEventListener('resize', fit);
   [contacts] = await Promise.all([loadContacts(), world.setCourt('day'), world.makeBall()]);
   input = createInput($('court-touch')); input.setMap(keymap);
 }
@@ -159,6 +161,7 @@ function applyServe(e) { M.flip = e.sides[0]; M.serving = e.team; M.server = e.s
 function paintScore() {
   const m = M.game.m; $('s0').textContent = m.score[0]; $('s1').textContent = m.score[1];
   $('d0').classList.toggle('on', M.serving === 0); $('d1').classList.toggle('on', M.serving === 1);
+  document.querySelector('#score .mid').classList.toggle('hidden', M.sets <= 1);
   $('s-set').textContent = M.sets > 1 ? t('match.set', { n: m.set }) : '';
   $('s-sets').textContent = M.sets > 1 ? `${m.won[0]}–${m.won[1]}` : '';
 }
@@ -256,8 +259,9 @@ function updateMatch(dt) {
     const r = ring(clock, rg.tc, { scale: rg.scale }), p = r.visible ? world.project(rg.p) : null;
     if (p) { el.classList.remove('hidden'); el.classList.toggle('hot', r.k < 0.08); el.style.transform = `translate(${p.x}px,${p.y}px) scale(${1 + 1.8 * r.k})`; $('ring-target').style.transform = `scale(${1 / (1 + 1.8 * r.k)})`; } else el.classList.add('hidden');
     $('swipe').textContent = rg.kind === 'block' ? t('hud.block') : '← ↑ →'; $('swipe').classList.toggle('hidden', !['attack', 'serve', 'block'].includes(rg.kind) || !r.visible);
+    $('hint').classList.toggle('lift', !$('swipe').classList.contains('hidden'));
     M.zoom = rg.kind === 'attack' ? 1.07 : 1;
-  } else { el.classList.add('hidden'); $('swipe').classList.add('hidden'); M.zoom = 1; }
+  } else { el.classList.add('hidden'); $('swipe').classList.add('hidden'); $('hint').classList.remove('lift'); M.zoom = 1; }
   M.serveFrame = rally.stage === 'prep' && !rally.ball && M.serving === 0 ? 1.38 : 1;     // the server stands behind the bottom edge of the normal shot: pull back to keep them in view
 }
 
@@ -394,7 +398,7 @@ function frame(now) {
   if (dev) { fpsAcc += raw; fpsN++; if (fpsAcc > 0.5) { $('dev').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${curQ} · calls ${world.renderer.info.render.calls} · tris ${world.renderer.info.render.triangles}`; fpsAcc = fpsN = 0; } }
 }
 function pause() { if (!running) return; paused = true; sound.ambience(false); show('pause'); $('hud').classList.remove('hidden'); }
-function resume() { paused = false; sound.ambience(true); show(null); $('hud').classList.remove('hidden'); last = performance.now(); prevWall = last; input?.drain(); }
+function resume() { sound.unlock(); paused = false; sound.ambience(true); show(null); $('hud').classList.remove('hidden'); last = performance.now(); prevWall = last; input?.drain(); }
 function quit() { running = false; paused = true; sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = ''; $('hud').classList.add('hidden'); $('ring').classList.add('hidden'); if (mode === 'tour') { paintTour(); show('tour'); } else show('title'); }
 
 /* ------------------------------------------------------------------ keys, captions */

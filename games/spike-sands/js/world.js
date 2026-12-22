@@ -56,6 +56,10 @@ export async function createAthlete(id, kit, url = 'models/players.glb') {
 export function createWorld(canvas, quality = 'medium') {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // iOS can take the GPU away after a long background: stop drawing meanwhile, carry on when it comes back
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }, false);
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; setQuality(q); }, false);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   scene.background = new THREE.Color(0xbfe6ff); scene.fog = new THREE.Fog(0xcfeaff, 60, 220);
   const hemi = new THREE.HemisphereLight(0xbcdcff, 0xd8b884, 1.5); scene.add(hemi);
@@ -152,6 +156,6 @@ export function createWorld(canvas, quality = 'medium') {
     return { x: (tmp.x * 0.5 + 0.5) * size.w, y: (-tmp.y * 0.5 + 0.5) * size.h };
   }
   const actors = new THREE.Group(); scene.add(actors);
-  function render(dt) { stepPuffs(dt); renderer.render(scene, camera); }
-  return { renderer, scene, camera, setQuality, resize, setCourt, makeBall, setBall, puff, follow, punch, project, render, actors, get info() { return info; }, get quality() { return q; }, R };
+  function render(dt) { if (lost) return; stepPuffs(dt); renderer.render(scene, camera); }
+  return { renderer, scene, camera, setQuality, get lost() { return lost; }, resize, setCourt, makeBall, setBall, puff, follow, punch, project, render, actors, get info() { return info; }, get quality() { return q; }, R };
 }
