@@ -46,6 +46,7 @@ const bookBtn = document.getElementById('btn-book');
 const mapBtn = document.getElementById('btn-map');
 const atmoBtn = document.getElementById('btn-atmo');
 const soundBtn = document.getElementById('btn-sound');
+const qualityBtn = document.getElementById('btn-quality');
 const loadingEl = document.getElementById('loading');
 
 const state = createState();
@@ -65,6 +66,8 @@ function showToast(msg) {
 
 const ATMO_CYCLE = ['dusk', 'night', 'dawn'];
 const ATMO_LABELS = { dusk: '🌆 Dusk', night: '🌙 Night', dawn: '🌅 Dawn' };
+const QUALITY_CYCLE = ['auto', 'high', 'medium', 'low'];
+const QUALITY_LABELS = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' };
 
 let sceneCtrl = null;
 let inputCtrl = null;
@@ -93,6 +96,10 @@ function syncHud() {
   atmoBtn.textContent = ATMO_LABELS[state.atmosphere] || '🌆 Dusk';
   soundBtn.textContent = state.sound ? '🔊 Sound' : '🔇 Muted';
   soundBtn.setAttribute('aria-pressed', String(state.sound));
+  const tierNote = state.quality === 'auto' && sceneCtrl ? ` (${QUALITY_LABELS[sceneCtrl.qualityTier]})` : '';
+  qualityBtn.textContent = `✦ ${QUALITY_LABELS[state.quality] || 'Auto'}`;
+  qualityBtn.title = `Graphics quality: ${QUALITY_LABELS[state.quality]}${tierNote}. Click to change.`;
+  document.body.dataset.atmo = state.atmosphere;
 
   if (state.guidedId && MONUMENT_BY_ID[state.guidedId]) {
     guideBanner.hidden = false;
@@ -300,7 +307,27 @@ soundBtn.addEventListener('click', () => {
   state.setSound(!state.sound);
 });
 
+qualityBtn.addEventListener('click', () => {
+  const idx = QUALITY_CYCLE.indexOf(state.quality);
+  const next = QUALITY_CYCLE[(idx + 1) % QUALITY_CYCLE.length];
+  state.setQuality(next);
+  setTimeout(() => {
+    const tier = sceneCtrl?.qualityTier;
+    showToast(next === 'auto'
+      ? `Graphics: Auto (${QUALITY_LABELS[tier] || 'adaptive'}), resolution adapts to keep motion smooth.`
+      : `Graphics: ${QUALITY_LABELS[next]}.`);
+  }, 0);
+});
+
 guideClearBtn.addEventListener('click', () => state.setGuided(null));
+
+// Narrow phone screens: keep the clue card folded so the hill stays visible
+if (window.matchMedia('(max-width: 720px)').matches) {
+  missionCollapsed = true;
+  missionBody.hidden = true;
+  missionToggleBtn.textContent = '▸';
+  missionToggleBtn.setAttribute('aria-expanded', 'false');
+}
 
 state.subscribe(syncHud);
 syncHud();
@@ -378,6 +405,9 @@ startBtn.addEventListener('click', () => {
     });
 
     syncModalBlock();
+    syncHud();
+    // QA hook: ?debug exposes render stats (draw calls, tier) for testing only
+    if (new URLSearchParams(location.search).has('debug')) window.__spoonRiver = sceneCtrl;
     if (loadingEl) loadingEl.hidden = true;
     startBtn.disabled = false;
     startBtn.textContent = state.readCount > 0

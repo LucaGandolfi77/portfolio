@@ -17,7 +17,10 @@ const DEFAULTS = {
   sound: true,
   voice: false,
   started: false,
+  quality: 'auto',       // 'auto' | 'high' | 'medium' | 'low'
 };
+
+const QUALITY_MODES = ['auto', 'high', 'medium', 'low'];
 
 export function createState() {
   const data = load(KEY, DEFAULTS);
@@ -31,6 +34,7 @@ export function createState() {
   let sound = data.sound !== false;
   let voice = Boolean(data.voice);
   let started = Boolean(data.started);
+  let quality = QUALITY_MODES.includes(data.quality) ? data.quality : 'auto';
   let guidedId = null;
 
   const listeners = new Set();
@@ -49,6 +53,7 @@ export function createState() {
       sound,
       voice,
       started,
+      quality,
     });
   };
 
@@ -71,6 +76,7 @@ export function createState() {
     get sound() { return sound; },
     get voice() { return voice; },
     get started() { return started; },
+    get quality() { return quality; },
     get guidedId() { return guidedId; },
 
     markStarted() {
@@ -129,6 +135,12 @@ export function createState() {
     setAtmosphere(mode) {
       if (!['dusk', 'night', 'dawn'].includes(mode)) return;
       atmosphere = mode;
+      persist();
+      emit();
+    },
+    setQuality(mode) {
+      if (!QUALITY_MODES.includes(mode)) return;
+      quality = mode;
       persist();
       emit();
     },

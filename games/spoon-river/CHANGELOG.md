@@ -4,6 +4,34 @@ All notable changes to **Spoon River: Voices on the Hill** are documented in thi
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- **Gradient sky dome** that follows the camera, with an afterglow band, a moon (dusk, night) or a low rising sun (dawn), 520 seeded stars and rare shooting stars.
+- **Layered distance**: far ridges, a treeline ring, woods and riverbank willows, and an original 1910s prairie town across the river (frame houses, church steeple, grain elevator, water tower) whose windows light up and go dark through the evening. Each layer has its own aerial perspective and valley haze.
+- **Ground mist** sheets drifting low around the player, thickest at dawn.
+- **Wind-swayed grass tufts** rebuilt in cells around the player, kept off the gravel avenues, the fountain plaza and the graves.
+- **Turf and gravel grain** texture over the terrain's vertex colours.
+- **Glow halos** on every lamp head, the chapel, the fountain, the lantern and vigil candles (cheap fake bloom).
+- **Baked sky environment light** per atmosphere, so brass, marble and the river pick up the sky.
+- Camera-side **fill light** so the lantern-bearer and stone faces no longer read as flat black.
+- Distant **bird flocks** at dusk and dawn.
+- **Graphics quality** button in the HUD (Auto, High, Medium, Low). Auto picks a tier from the device and adapts the render resolution to keep motion smooth. The setting is saved with your progress.
+- Fine **film grain** and a vignette tinted by the time of day.
+
+### Changed
+- The three atmospheres are now clearly different: amber-violet dusk, deep blue moonlit night, pink misty dawn with long raking shadows from the rising sun.
+- **Phone portrait camera** keeps a usable horizontal field of view (it was a 24° keyhole showing mostly ground), and the camera sits a little lower so the horizon and sky are in frame.
+- The camera pulls in before passing through the gate pillars, the chapel, the mausoleum and big trees.
+- The Pilgrimage clue card starts folded on narrow screens and the HUD is more compact there.
+- Static monuments and props are merged per material and 24 m chunk at load: about 470 meshes become under 90 batches, so far fewer draw calls on phones.
+- `prefers-reduced-motion` calms the lantern and lamp flicker, grass wind, mist drift and camera easing, and turns off shooting stars, birds and grain animation.
+
+### Fixed
+- The moon, stars, river valley and far hills were cut off by the camera's 118 m far plane and fully hidden by fog. They are now visible.
+- The r186 warning about `PCFSoftShadowMap` (now `PCFShadowMap` with normal bias).
+- The lantern and candle halos were grey spheres; they are now soft glow sprites.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

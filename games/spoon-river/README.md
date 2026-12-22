@@ -1,15 +1,19 @@
 # Spoon River: Voices on the Hill
 
 <!-- versioning:start -->
-**Versione:** `1.1.0`<br>
+**Versione:** `1.2.0`<br>
 **Stato:** Stable<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-22
 
-## Current Version
+## Stato del progetto
 
-`1.1.0`
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
 
-See [CHANGELOG.md](./CHANGELOG.md) for the release history.
+## Versione corrente
+
+`1.2.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 An atmospheric 3D Progressive Web App (PWA) inspired by and faithful to **Edgar Lee Masters' *Spoon River Anthology* (1915)** (public domain).
@@ -35,9 +39,20 @@ node games/spoon-river/scripts/build-models.mjs
 - `models/tombs.glb` — 10 bespoke monument meshes.
 - `models/props.glb` — Autumn oaks, whispering pines, weeping willows, cypresses, vintage lamp posts, wrought-iron fences, benches, stonecutter's workbench, wild weeds, and vigil candle offerings.
 
+## Graphics & Depth (1.2.0)
+All of this is procedural in `src/render/atmosphere.js`, with no extra downloads:
+- Gradient sky dome with afterglow, moon or rising sun, stars and shooting stars; a baked sky environment light per atmosphere.
+- Layered distance with its own aerial perspective: far ridges, a treeline ring, and an original prairie town across the river with lit windows.
+- Low ground mist, wind-swayed grass tufts, turf grain, glow halos on lamps and candles, a camera-side fill light, bird flocks.
+- Static meshes are merged per material and chunk at load to cut draw calls.
+- **Quality**: the HUD `✦` button cycles Auto / High / Medium / Low. Auto picks a tier from the device and adapts the resolution to the frame rate.
+- `prefers-reduced-motion` calms flicker, wind, mist, camera easing and sky events.
+- Append `?debug` to the URL to expose `window.__spoonRiver.getRenderInfo()` (draw calls, triangles, tier) for testing.
+
 ## Controls
 - **Walk**: `W A S D`, Arrow keys, click/tap ground or tombstone, or left-thumb virtual joystick on touch screens.
 - **Orbit & Zoom**: Click/touch-drag and scroll wheel.
 - **Read Epitaph**: `E`, `Enter`, `Space`, or tap the prompt / monument.
 - **Map & Journal**: `M` or HUD button.
 - **Atmosphere**: Cycle between **Autumn Dusk**, **Moonlit Night**, and **Misty Dawn**.
+- **Graphics quality**: `✦` HUD button (Auto, High, Medium, Low).
