@@ -221,6 +221,23 @@ for (const v of VISITORS) {
   assert.equal(sim2.visitorStatus('nives').ready, false, 'Nives must wait for Marco');
 }
 
+// 4c. A tap on the tile right behind a solid object, in the same row, must not leave Mimo
+// pressing against it forever: the walk ends and the tile is used from within reach.
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (let x = 8; x <= 16; x++) { sim.region.tiles[20][x] = 'withered'; delete sim.region.objects[`${x},20`]; }
+  for (let x = 8; x <= 16; x++) for (const y of [19, 21]) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; }
+  sim.region.objects['12,20'] = { type: 'boulder', x: 12, y: 20, solid: true };
+  st.player.x = 9.5; st.player.y = 20.5;
+  st.inventory.log_bench = 1;
+  sim.setBuildItem('log_bench');
+  sim.setTapTarget(13.5, 20.5);
+  for (let i = 0; i < 120 && sim.walkTarget; i++) sim.update(1 / 60);
+  assert.equal(sim.walkTarget, null, 'walk against an obstacle must end');
+  assert.equal(sim.region.objects['13,20']?.type, 'log_bench', 'the tile behind the obstacle is used from within reach');
+}
+
 // 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)
 assert.ok(createMimoMesh().children.length > 0);
 assert.ok(createProfessorMesh().children.length > 0);

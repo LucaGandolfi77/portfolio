@@ -1407,7 +1407,20 @@ export class GameSimulation {
         let moved = false;
         if (this.canStandAt(nextX, p.y)) { p.x = nextX; moved = true; }
         if (this.canStandAt(p.x, nextY)) { p.y = nextY; moved = true; }
-        if (!moved) {
+        // Pressed against an obstacle (a zero-length step on the free axis still counts as
+        // "moved"): if the distance stops shrinking for half a second, act from here when the
+        // tile is within reach, as a near tap does, or else give up the walk.
+        const wt = this.walkTarget;
+        if (wt.best === undefined || dist < wt.best - 0.02) { wt.best = dist; wt.stuck = 0; }
+        else wt.stuck += dt;
+        if (moved && wt.stuck > 0.5) {
+          this.walkTarget = null;
+          if (wt.interactType === 'tile' && dist <= 1.85) {
+            p.facingX = wt.tx + 0.5 - p.x;
+            p.facingY = wt.ty + 0.5 - p.y;
+            this.interactAtTile(wt.tx, wt.ty);
+          }
+        } else if (!moved) {
           // Blocked by obstacle -> stop walk target cleanly
           this.walkTarget = null;
         } else {
