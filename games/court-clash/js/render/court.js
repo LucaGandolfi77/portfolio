@@ -3,9 +3,10 @@
 
 import { COURT, HOOPS, THREE_R, unitById, inOwnHalf } from '../sim/match.js';
 
+const CH = COURT.h, MID = CH / 2;
 export const TEAM_COLORS = [
-  { ring: '#21d4c2', dark: '#0d6e65', name: 'teal' },
-  { ring: '#ff7a3d', dark: '#9c3b12', name: 'orange' }
+  { ring: '#21d4c2', dark: '#0d6e65', shirt: '#7ff0e4', name: 'teal' },
+  { ring: '#ff7a3d', dark: '#9c3b12', shirt: '#ffb38a', name: 'orange' }
 ];
 
 export class CourtRenderer {
@@ -97,18 +98,18 @@ export class CourtRenderer {
   drawCourt(g, m, ui) {
     const P = (x, y) => this.project(x, y);
     // deck border
-    g.fillStyle = '#3a2d2a'; this.quad(g, [P(-0.8, -0.8), P(15.8, -0.8), P(15.8, 28.8), P(-0.8, 28.8)]); g.fill();
+    g.fillStyle = '#3a2d2a'; this.quad(g, [P(-0.8, -0.8), P(15.8, -0.8), P(15.8, CH + 0.8), P(-0.8, CH + 0.8)]); g.fill();
     // court surface with two halves tint
     const surf = g.createLinearGradient(0, this.box.y, 0, this.box.y + this.box.h);
     surf.addColorStop(0, '#2c4a5a'); surf.addColorStop(1, '#22394a');
-    g.fillStyle = surf; this.quad(g, [P(0, 0), P(15, 0), P(15, 28), P(0, 28)]); g.fill();
+    g.fillStyle = surf; this.quad(g, [P(0, 0), P(15, 0), P(15, CH), P(0, CH)]); g.fill();
     // painted keys
-    for (const [y0, y1, col] of [[0, 5.8, 'rgba(33,212,194,.22)'], [22.2, 28, 'rgba(255,122,61,.22)']]) { g.fillStyle = col; this.quad(g, [P(5.05, y0), P(9.95, y0), P(9.95, y1), P(5.05, y1)]); g.fill(); }
+    for (const [y0, y1, col] of [[0, 5.8, 'rgba(33,212,194,.22)'], [CH - 5.8, CH, 'rgba(255,122,61,.22)']]) { g.fillStyle = col; this.quad(g, [P(5.05, y0), P(9.95, y0), P(9.95, y1), P(5.05, y1)]); g.fill(); }
     // deploy zone highlight
     if (ui.deploying) {
       g.fillStyle = ui.valid === false ? 'rgba(255,80,80,.16)' : 'rgba(33,212,194,.18)';
-      this.quad(g, [P(0, 0), P(15, 0), P(15, 13.5), P(0, 13.5)]); g.fill();
-      g.save(); g.strokeStyle = 'rgba(33,212,194,.6)'; g.setLineDash([6, 6]); g.lineWidth = 2; this.line(g, 0, 13.5, 15, 13.5); g.restore();
+      this.quad(g, [P(0, 0), P(15, 0), P(15, MID - 0.5), P(0, MID - 0.5)]); g.fill();
+      g.save(); g.strokeStyle = 'rgba(33,212,194,.6)'; g.setLineDash([6, 6]); g.lineWidth = 2; this.line(g, 0, MID - 0.5, 15, MID - 0.5); g.restore();
       if (ui.hover) {
         const h = ui.hover; const p = P(h.x, h.y);
         g.strokeStyle = ui.valid ? '#fff' : '#ff6b6b'; g.lineWidth = 2;
@@ -123,11 +124,11 @@ export class CourtRenderer {
     }
     // chalk lines
     g.strokeStyle = 'rgba(245,240,225,.85)'; g.lineWidth = 2; g.lineCap = 'round';
-    this.quad(g, [P(0, 0), P(15, 0), P(15, 28), P(0, 28)]); g.stroke();
-    this.line(g, 0, 14, 15, 14);
-    this.arc(g, 7.5, 14, 1.8, 0, Math.PI * 2, 36);
+    this.quad(g, [P(0, 0), P(15, 0), P(15, CH), P(0, CH)]); g.stroke();
+    this.line(g, 0, MID, 15, MID);
+    this.arc(g, 7.5, MID, 1.8, 0, Math.PI * 2, 36);
     for (const [hy, dir] of [[HOOPS[0].y, 1], [HOOPS[1].y, -1]]) {
-      const by = dir === 1 ? 0 : 28;
+      const by = dir === 1 ? 0 : CH;
       g.beginPath(); const a = P(5.05, by), b = P(5.05, by + dir * 5.8), c = P(9.95, by + dir * 5.8), d = P(9.95, by); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.stroke();
       this.arc(g, 7.5, by + dir * 5.8, 1.8, 0, Math.PI * 2, 30);
       // three-point arc + corners
@@ -139,7 +140,7 @@ export class CourtRenderer {
     }
     // neon edge
     g.save(); g.shadowColor = '#ff4fa3'; g.shadowBlur = 12; g.strokeStyle = 'rgba(255,79,163,.7)'; g.lineWidth = 2;
-    this.line(g, -0.8, 28.8, 15.8, 28.8); g.shadowColor = '#21d4c2'; g.strokeStyle = 'rgba(33,212,194,.7)'; this.line(g, -0.8, -0.8, 15.8, -0.8); g.restore();
+    this.line(g, -0.8, CH + 0.8, 15.8, CH + 0.8); g.shadowColor = '#21d4c2'; g.strokeStyle = 'rgba(33,212,194,.7)'; this.line(g, -0.8, -0.8, 15.8, -0.8); g.restore();
     // hoops (far first)
     this.drawHoop(g, HOOPS[1], -1, m.fire[0]);
     this.near = () => this.drawHoop(g, HOOPS[0], 1, m.fire[1]);
@@ -191,10 +192,10 @@ export class CourtRenderer {
     g.fillStyle = tc.dark; g.fillRect(p.x - s * 0.3 + step, p.y - s * 0.1, s * 0.24, s * 0.12); g.fillRect(p.x + s * 0.06 - step, p.y - s * 0.1, s * 0.24, s * 0.12);
     // body / jersey
     const bw = s * 0.72, bh = H * 0.42, by = p.y - H * 0.42 - bh - bob;
-    g.fillStyle = L.shirt || '#ddd'; g.strokeStyle = '#121212'; g.lineWidth = Math.max(1.5, s * 0.06);
+    g.fillStyle = tc.shirt; g.strokeStyle = '#121212'; g.lineWidth = Math.max(1.5, s * 0.06);
     roundRect(g, p.x - bw / 2, by, bw, bh, s * 0.18); g.fill(); g.stroke();
-    // team stripe
-    g.fillStyle = tc.ring; g.fillRect(p.x - bw / 2 + 1, by + bh * 0.72, bw - 2, bh * 0.14);
+    // card accent stripe (each character keeps a personal colour)
+    g.fillStyle = L.shirt || tc.ring; g.fillRect(p.x - bw / 2 + 1, by + bh * 0.72, bw - 2, bh * 0.14);
     // number
     if (s > 9) { g.fillStyle = '#121212'; g.font = `800 ${Math.round(s * 0.42)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(L.num ?? ''), p.x, by + bh * 0.42); }
     // arms

@@ -5,9 +5,9 @@ import { CARD_BY_ID } from '../data/cards.js';
 import { play, canPlay, unitById, ownHoop, MAX_ON_COURT, COURT } from './match.js';
 
 export const DIFFICULTY = {
-  facile: { think: 0.75, charge: 0.82, mistake: 0.25 },
+  facile: { think: 0.8, charge: 0.6, mistake: 0.3 },
   normale: { think: 0.45, charge: 1.0, mistake: 0.1 },
-  difficile: { think: 0.28, charge: 1.15, mistake: 0.03 }
+  difficile: { think: 0.28, charge: 1.3, mistake: 0.03 }
 };
 
 /** style: { save, roles:{role:weight}, tactics:0..1, deep:0..1 (0 = deploy near midline, 1 = near own hoop), lob:bool } */
@@ -62,7 +62,7 @@ function placeFor(bot, m, c) {
   const holder = unitById(m, m.ball.holder);
   if (c.kind === 'tactic') {
     if (c.effect === 'press' && holder) return { x: holder.x, y: holder.y };
-    return { x: 7.5, y: 14 };
+    return { x: 7.5, y: COURT.h / 2 };
   }
   const deep = bot.style.deep ?? 0.5;
   let x = 2 + rng() * 11;

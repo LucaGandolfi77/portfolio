@@ -21,7 +21,7 @@ export function startMatch(root, opts) {
   const m = createMatch({
     seed: opts.seed, decks, levels,
     captainLevel: spectate ? [opts.spectate.a.level, opts.spectate.b.level] : [opts.captainLevel || 1, opts.opp.level],
-    chargeMult: spectate ? [1, 1] : [1, opts.tutorial ? 0.55 : oppDiff.charge]
+    chargeMult: spectate ? [1, 1] : [1, opts.tutorial ? 0.35 : oppDiff.charge]
   });
   const bots = spectate
     ? [createBot(0, opts.spectate.a.style, 'normale', opts.seed + 11), createBot(1, opts.spectate.b.style, 'normale', opts.seed + 23)]
@@ -184,7 +184,7 @@ export function startMatch(root, opts) {
     for (const e of ev) {
       switch (e.type) {
         case 'score': {
-          const h = e.team === 0 ? { x: 7.5, y: 26.4 } : { x: 7.5, y: 1.6 };
+          const h = e.team === 0 ? { x: 7.5, y: COURT.h - 1.6 } : { x: 7.5, y: 1.6 };
           r.addFx('text', h.x, h.y, `+${e.pts}${e.fire ? ' 🔥' : ''}`, e.team === 0 ? '#21d4c2' : '#ff7a3d');
           if (!opts.reduceMotion) { r.addFx('confetti', h.x, h.y); r.shake = e.dunk || e.pts >= 3 ? 0.6 : 0.3; r.flash = e.fire ? 0.8 : 0.3; }
           audio?.score(e.pts, e.fire);
@@ -197,7 +197,7 @@ export function startMatch(root, opts) {
         case 'miss': audio?.rim(); break;
         case 'violation': toast(t('hud.violation'), e.team === 1 ? 'good' : 'bad'); audio?.buzzer(); break;
         case 'deploy': audio?.deploy(); break;
-        case 'tactic': audio?.tactic(); r.addFx('text', e.x ?? 7.5, e.y ?? 14, CARD_BY_ID[e.card]?.name || '', e.team === 0 ? '#21d4c2' : '#ff7a3d'); break;
+        case 'tactic': audio?.tactic(); r.addFx('text', e.x ?? 7.5, e.y ?? COURT.h / 2, CARD_BY_ID[e.card]?.name || '', e.team === 0 ? '#21d4c2' : '#ff7a3d'); break;
         case 'overtime': toast(t('hud.ot'), 'fire'); audio?.buzzer(); break;
         case 'end': audio?.buzzer(); break;
       }

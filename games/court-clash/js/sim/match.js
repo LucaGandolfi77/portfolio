@@ -6,12 +6,13 @@ import { makeRng, shuffle } from '../core/rng.js';
 import { CARD_BY_ID, CAPTAIN, levelScale } from '../data/cards.js';
 
 export const DT = 0.05;
-export const COURT = { w: 15, h: 28 };
-export const HOOPS = [{ x: 7.5, y: 1.6 }, { x: 7.5, y: 26.4 }]; // index = team that DEFENDS it
+export const COURT = { w: 15, h: 24 };
+const MID = COURT.h / 2;
+export const HOOPS = [{ x: 7.5, y: 1.6 }, { x: 7.5, y: COURT.h - 1.6 }]; // index = team that DEFENDS it
 export const THREE_R = 6.6;
 export const MAX_CHARGE = 10;
 export const CHARGE_TIME = 2.6;      // seconds per charge point
-export const SHOT_CLOCK = 12;
+export const SHOT_CLOCK = 10;
 export const MAX_ON_COURT = 3;       // plus the captain
 export const REG_TIME = 120;
 export const OT_TIME = 60;
@@ -33,7 +34,7 @@ export function createMatch(opts = {}) {
     t: 0, tick: 0, duration: opts.duration ?? REG_TIME, ot: false, over: false, winner: null,
     score: [0, 0], charge: [5, 5], chargeMult: opts.chargeMult ?? [1, 1],
     units: [], nextId: 1,
-    ball: { x: 7.5, y: 14, z: 0, holder: null, state: 'dead', timer: 1.0, flight: null, lastTeam: null },
+    ball: { x: 7.5, y: MID, z: 0, holder: null, state: 'dead', timer: 1.0, flight: null, lastTeam: null },
     poss: null, shotClock: SHOT_CLOCK, streak: { team: null, n: 0 }, fire: [false, false],
     effects: [], hands: [], rng, events: [], log: [],
     levels: opts.levels ?? [{}, {}],
@@ -44,7 +45,7 @@ export function createMatch(opts = {}) {
     const order = shuffle(deck, rng);
     m.hands.push({ hand: order.slice(0, 4), queue: order.slice(4) });
     const capLvl = opts.captainLevel?.[team] ?? 1;
-    const cap = spawn(m, team, CAPTAIN, capLvl, 7.5, team === 0 ? 8 : 20);
+    const cap = spawn(m, team, CAPTAIN, capLvl, 7.5, team === 0 ? MID - 5 : MID + 5);
     cap.captain = true; cap.enter = 0;
   }
   m.ball.timer = 1.2; // jump ball after a short pause
@@ -58,7 +59,7 @@ function spawn(m, team, card, level, x, y) {
   const u = {
     id: m.nextId++, team, card: card.id, role: card.role, name: card.name, look: card.look,
     x, y, vx: 0, vy: 0, face: team === 0 ? 1 : -1,
-    spd: card.spd * (1 + (k - 1) * 0.27),
+    spd: card.spd * 1.15 * (1 + (k - 1) * 0.27),
     sho: clamp(card.sho * k, 0, .95), thr: clamp(card.thr * k, 0, .9), ins: clamp(card.ins * k, 0, .98),
     pas: clamp(card.pas * k, 0, 1), def: clamp(card.def * k, 0, 1), stl: clamp(card.stl * k, 0, 1), reb: clamp(card.reb * k, 0, 1),
     shift: card.shift, shiftMax: card.shift, enter: 0.6, decide: 0, captain: false, tall: !!card.look?.tall,
@@ -86,7 +87,7 @@ export function canPlay(m, team, handIndex, x, y) {
   return { ok: true, card };
 }
 
-export function play(m, team, handIndex, x = 7.5, y = 14) {
+export function play(m, team, handIndex, x = 7.5, y = MID) {
   const chk = canPlay(m, team, handIndex, x, y);
   if (!chk.ok) return chk;
   const card = chk.card;
@@ -178,15 +179,15 @@ export function shotChance(m, u, at = u) {
   const hoop = attackHoop(u.team);
   const d = dist(at, hoop);
   let p;
-  if (d <= 1.9) p = 0.5 + 0.45 * u.ins;
-  else if (d <= THREE_R) p = 0.32 + 0.4 * (u.sho * 0.7 + u.ins * 0.3) - (d - 2) * 0.012;
-  else p = 0.17 + 0.4 * u.thr - Math.max(0, d - 8) * 0.06;
+  if (d <= 1.9) p = 0.42 + 0.6 * u.ins;
+  else if (d <= THREE_R) p = 0.25 + 0.6 * (u.sho * 0.7 + u.ins * 0.3) - (d - 2) * 0.012;
+  else p = 0.1 + 0.62 * u.thr - Math.max(0, d - 8) * 0.06;
   // contest
   let c = 9, cdef = 0;
   for (const o of m.units) if (o.team !== u.team && o.enter <= 0) { const dd = dist(o, at); if (dd < c) { c = dd; cdef = o.def; } }
-  let open = clamp(c / 2.4, 0, 1);
+  let open = clamp(c / 2.2, 0, 1);
   if (effect(m, 'screen', u.team)) open = clamp(open + effect(m, 'screen', u.team).power, 0, 1);
-  p *= 0.74 + 0.36 * open - (c < 1.2 ? 0.12 * cdef : 0);
+  p *= 0.5 + 0.55 * open - (c < 1.2 ? 0.18 * cdef : 0);
   if (m.units.some(o => o.team === u.team && o.role === 'regista' && o.id !== u.id && o.enter <= 0)) p += 0.03;
   return { p: clamp(p, 0.03, 0.95), pts: d > THREE_R ? 3 : 2, d, open };
 }
@@ -242,7 +243,7 @@ function shoot(m, u, forced = null) {
   const st = m.stats[u.team];
   if (sc.pts === 3) { st.fg3a++; if (make) st.fg3++; } else { st.fg2a++; if (make) st.fg2++; }
   m.ball.holder = null; m.ball.state = 'air';
-  m.ball.flight = { kind: 'shot', from: { x: u.x, y: u.y }, tx: hoop.x, ty: hoop.y, t: 0, dur: blocked ? 0.25 : clamp(0.55 + sc.d * 0.05, 0.55, 1.1), team: u.team, make, pts: sc.pts, shooter: u.id, blocked: blocked ? blocked.id : null, dunk: sc.d < 1.4 };
+  m.ball.flight = { kind: 'shot', from: { x: u.x, y: u.y }, tx: hoop.x, ty: hoop.y, t: 0, dur: blocked ? 0.25 : clamp(0.45 + sc.d * 0.04, 0.45, 0.9), team: u.team, make, pts: sc.pts, shooter: u.id, blocked: blocked ? blocked.id : null, dunk: sc.d < 1.4 };
   if (m.effects.some(e => e.kind === 'screen' && e.team === u.team)) m.effects = m.effects.filter(e => !(e.kind === 'screen' && e.team === u.team));
   emit(m, 'shot', { team: u.team, pts: sc.pts, p: +p.toFixed(2), dunk: sc.d < 1.4 });
 }
@@ -260,7 +261,7 @@ function scoreBasket(m, f) {
   if (m.streak.n >= 3 && !m.fire[team]) { m.fire[team] = true; m.streak.n = 0; m.stats[team].fires++; lit = true; }
   emit(m, 'score', { team, pts, fire: onFire, lit, dunk: f.dunk, shooter: f.shooter });
   // inbound to the other team
-  m.ball.state = 'dead'; m.ball.timer = 0.8; m.ball.inbound = 1 - team; m.ball.holder = null;
+  m.ball.state = 'dead'; m.ball.timer = 0.5; m.ball.inbound = 1 - team; m.ball.holder = null;
   const h = ownHoop(1 - team); m.ball.x = h.x; m.ball.y = h.y;
   m.poss = null;
   if (m.ot) endMatch(m);
@@ -322,7 +323,7 @@ function offense(m, team) {
   holder.decide = 0.35;
   const urgency = clamp(1 - m.shotClock / SHOT_CLOCK, 0, 1);
   const ev = sc.p * sc.pts;
-  const want = 0.9 - urgency * 0.5 - (d <= pref + 0.4 ? 0.12 : 0);
+  const want = 0.8 - urgency * 0.45 - (d <= pref + 0.4 ? 0.12 : 0);
   // pass option
   let bestMate = null, bestEv = 0;
   for (const o of mine) {
@@ -409,12 +410,12 @@ export function step(m) {
   const b = m.ball;
   if (b.state === 'dead') {
     b.timer -= DT;
-    for (const u of m.units) { const h = u.team === (b.inbound ?? 0) ? ownHoop(u.team) : attackHoop(u.team); if (b.inbound == null) moveToward(m, u, 7.5 + (u.id % 3 - 1) * 2, u.team === 0 ? 12.5 : 15.5); else moveToward(m, u, h.x + (u.id % 3 - 1) * 2.5, h.y + (u.team === 0 ? 4 : -4) * (u.team === b.inbound ? 1 : 1)); }
+    for (const u of m.units) { const h = u.team === (b.inbound ?? 0) ? ownHoop(u.team) : attackHoop(u.team); if (b.inbound == null) moveToward(m, u, 7.5 + (u.id % 3 - 1) * 2, u.team === 0 ? MID - 1.5 : MID + 1.5); else moveToward(m, u, h.x + (u.id % 3 - 1) * 2.5, h.y + (u.team === 0 ? 4 : -4) * (u.team === b.inbound ? 1 : 1)); }
     if (b.timer <= 0) {
       if (b.inbound == null) { // jump ball
         const caps = m.units.filter(u => u.captain);
         const w = caps[m.rng() < 0.5 ? 0 : 1];
-        b.state = 'loose'; b.x = 7.5; b.y = w.team === 0 ? 13.2 : 14.8; b.z = 0;
+        b.state = 'loose'; b.x = 7.5; b.y = w.team === 0 ? MID - 0.8 : MID + 0.8; b.z = 0;
       } else {
         const mates = m.units.filter(u => u.team === b.inbound && u.enter <= 0).sort((a, c) => dist(a, b) - dist(c, b));
         const u = mates[0];
