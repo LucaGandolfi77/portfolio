@@ -26,7 +26,7 @@ test('scelta di automa e livello, ricordata dopo il ricaricamento; lingua', asyn
   await boot(page);
   await expect(page.locator('h1')).toHaveText('Vetralia');
   await page.click('#btn-play');
-  await expect(page.locator('.hero')).toHaveCount(3);
+  await expect(page.locator('.hero')).toHaveCount(6);
   await page.click('.hero[data-id="silfo"]'); await page.click('#levels [data-id="legend"]');
   await page.click('#btn-back'); await page.click('#btn-options'); await page.click('[data-k="lang"]');
   await expect(page.locator('#btn-close')).toHaveText('Back');
@@ -99,9 +99,22 @@ test('verticale: nessun comando fuori schermo o sovrapposto', async ({ page }) =
   await page.setViewportSize({ width: 375, height: 667 });
   await boot(page); await page.click('#btn-play');
   const sheet = await page.locator('#choose').evaluate((e) => ({ w: e.scrollWidth - e.clientWidth })); expect(sheet.w).toBeLessThanOrEqual(1);
+  const go = await page.locator('#btn-start').boundingBox(); expect(go.y + go.height).toBeLessThanOrEqual(667);
   await page.click('#btn-start');
   const boxes = [];
   for (const id of ['#btn-key', '#btn-full', '#btn-pause', '#score']) boxes.push(await page.locator(id).boundingBox());
   for (const b of boxes) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(375); expect(b.y + b.height).toBeLessThanOrEqual(667); }
   expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(boxes[2].x); expect(boxes[1].y + boxes[1].height).toBeLessThanOrEqual(boxes[0].y);
+});
+
+for (const hero of ['ottavia', 'soffiotto', 'silfo', 'ghisa', 'cardano', 'pinna']) test(`${hero}: colpo, Mossa e rientro senza errori`, async ({ page }) => {
+  await boot(page, { hero }); await start(page);
+  await page.mouse.move(600, 200); await page.keyboard.down('KeyJ');
+  await page.waitForFunction(() => window.__vetralia.player.spring < 90);
+  await page.keyboard.up('KeyJ');
+  await page.evaluate(() => { window.__vetralia.player.charge = 1; }); await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.__vetralia.player.charge < 0.9);
+  await page.evaluate(() => { const p = window.__vetralia.player; p.safe = 0; p.alive = false; p.hp = 0; p.respawn = 0.5; });
+  await page.waitForFunction(() => window.__vetralia.player.alive);
+  await page.waitForTimeout(600);
 });

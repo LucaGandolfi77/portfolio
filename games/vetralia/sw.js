@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "vetralia";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -23,7 +23,10 @@ const ASSETS = [
   './js/render.js',
   './js/sim.js',
   './js/store.js',
+  './models/cardano.glb',
+  './models/ghisa.glb',
   './models/ottavia.glb',
+  './models/pinna.glb',
   './models/props.glb',
   './models/silfo.glb',
   './models/soffiotto.glb',

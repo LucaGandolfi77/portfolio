@@ -20,7 +20,7 @@ PALETTE = {
     "team": "#3f7fd0", "brass": "#d9a441", "copper": "#c8693a", "iron": "#3d4350",
     "cream": "#f3e3c3", "teal": "#2f9c95", "plum": "#7a3f63", "glass": "#a9e4e0",
     "glow_fire": "#ffb347", "glow_eye": "#fff3c4", "glow_cool": "#9ff5e6",
-    "wood": "#8a5a3a", "dark": "#2a2430", "stone": "#c9b79c",
+    "wood": "#8a5a3a", "dark": "#2a2430", "stone": "#c9b79c", "coral": "#d9472f",
 }
 
 
@@ -198,6 +198,98 @@ def silfo():
     wind_key(0.86, 0.2, 0.95)
 
 
+def ghisa():
+    """Madre Ghisa: stufa di ghisa con lo sportello acceso e un manometro per volto."""
+    body = [
+        box("iron", (0, 0, 0.68), (0.74, 0.62, 0.66), bevel=0.12),
+        box("team", (0, 0, 1.0), (0.84, 0.72, 0.1), bevel=0.035), box("team", (0, 0, 0.36), (0.82, 0.7, 0.1), bevel=0.035),
+        box("copper", (0, -0.315, 0.66), (0.42, 0.05, 0.34), bevel=0.02), box("glow_fire", (0, -0.335, 0.66), (0.32, 0.04, 0.24), bevel=0.01),
+        cyl("iron", (0.27, 0.22, 1.32), 0.085, 0.62, seg=14), cyl("copper", (0.27, 0.22, 1.64), 0.14, 0.09, 0.1, seg=14),
+    ]
+    for i in range(4):                                    # griglia dello sportello
+        body.append(box("iron", (-0.12 + i * 0.08, -0.362, 0.66), (0.022, 0.02, 0.26), bevel=0.0))
+    for i in range(7):                                    # frangia dello scialle
+        a = (i - 3) * 0.42
+        body.append(ball("cream", (math.sin(a) * 0.36, -math.cos(a) * 0.3, 1.05), 0.075, seg=10))
+    part("body", (0, 0, 0.3), body)
+    face = (PI / 2, 0, 0)
+    head = [
+        cyl("brass", (0, 0, 1.31), 0.25, 0.24, rot=face, seg=26, bevel=0.02), cyl("cream", (0, -0.125, 1.31), 0.205, 0.02, rot=face, seg=26),
+        ring("brass", (0, -0.13, 1.31), 0.215, 0.028, rot=face, seg=28), box("coral", (0.045, -0.145, 1.355), (0.15, 0.015, 0.032), rot=(0, -0.75, 0), bevel=0.0), ball("dark", (0, -0.145, 1.31), 0.035, seg=10),
+        ball("dark", (-0.085, -0.14, 1.335), 0.028, seg=8), ball("dark", (0.1, -0.14, 1.27), 0.02, seg=8),
+        cyl("team", (-0.02, 0.05, 1.56), 0.17, 0.07, 0.13, seg=18), ball("cream", (-0.02, 0.05, 1.62), 0.075, seg=12),
+    ]
+    for i in range(7):                                    # tacche del quadrante
+        a = (i - 3) * 0.55
+        head.append(box("dark", (math.sin(a) * 0.165, -0.14, 1.31 + math.cos(a) * 0.165), (0.016, 0.01, 0.045), rot=(0, a, 0), bevel=0.0))
+    part("head", (0, 0, 1.08), head)
+    for side, name in ((-1, "R"), (1, "L")):
+        x = 0.23 * side
+        part("leg" + name, (x, 0, 0.36), [cyl("brass", (x, 0, 0.23), 0.1, 0.26, 0.06, seg=12), ball("brass", (x, -0.07, 0.08), 0.13, (1, 1.2, 0.62), 12)])
+    part("armL", (0.42, 0, 0.88), [ball("brass", (0.44, 0, 0.88), 0.12, seg=12), cyl("iron", (0.5, -0.09, 0.74), 0.065, 0.32, rot=(-0.5, -0.2, 0)), ball("cream", (0.53, -0.19, 0.6), 0.11, seg=12)])
+    arm = [ball("brass", (-0.44, 0, 0.88), 0.13, seg=12)]
+    for i in range(4):                                    # tubo snodato fino all'ugello
+        arm.append(ring("copper", (-0.48, -0.1 - i * 0.075, 0.84), 0.07, 0.036, rot=face, seg=14))
+    arm += [cyl("iron", (-0.48, -0.42, 0.84), 0.07, 0.16, rot=face), cyl("brass", (-0.48, -0.56, 0.84), 0.15, 0.17, 0.07, rot=face, seg=18), cyl("glow_cool", (-0.48, -0.647, 0.84), 0.105, 0.012, rot=face, seg=16)]
+    part("armR", (-0.42, 0, 0.88), arm)
+    wind_key(0.72, 0.3, 1.1)
+
+
+def cardano():
+    """Cardano: strumento da astronomo, con giunto cardanico per testa e un lungo cannocchiale."""
+    face = (PI / 2, 0, 0)
+    body = [
+        cyl("team", (0, 0, 0.78), 0.3, 0.62, 0.15, seg=8, bevel=0.015), ring("brass", (0, 0, 0.5), 0.285, 0.03, seg=24),
+        cyl("plum", (0, 0, 1.06), 0.24, 0.1, 0.3, seg=8), ring("brass", (0, 0, 1.12), 0.2, 0.03),
+        cyl("cream", (0, -0.21, 0.82), 0.1, 0.05, rot=(PI / 2 - 0.2, 0, 0), seg=18), cyl("dark", (0, -0.24, 0.825), 0.012, 0.03, rot=face, seg=6),
+    ]
+    part("body", (0, 0, 0.45), body)
+    head = [
+        cyl("brass", (0, 0, 1.17), 0.045, 0.12, seg=10), ball("glass", (0, 0, 1.42), 0.145, seg=18), cyl("glow_eye", (0, -0.125, 1.42), 0.07, 0.05, rot=face, seg=16),
+        ring("brass", (0, 0, 1.42), 0.25, 0.024, rot=(0.35, 0, 0), seg=30), ring("copper", (0, 0, 1.42), 0.215, 0.022, rot=(PI / 2, 0.5, 0), seg=28), ring("iron", (0, 0, 1.42), 0.185, 0.018, rot=(PI / 2, 0, PI / 2), seg=26),
+        ball("copper", (0.25, 0, 1.42), 0.045, seg=10), ball("copper", (-0.25, 0, 1.42), 0.045, seg=10), cyl("brass", (0, 0, 1.72), 0.03, 0.1, 0.0, seg=8),
+    ]
+    part("head", (0, 0, 1.12), head)
+    for side, name in ((-1, "R"), (1, "L")):
+        x = 0.13 * side
+        part("leg" + name, (x, 0, 0.48), [cyl("wood", (x, 0, 0.27), 0.03, 0.46, 0.055, seg=8), ring("brass", (x, 0, 0.3), 0.05, 0.016, seg=12), ball("iron", (x, -0.04, 0.05), 0.09, (0.85, 1.5, 0.6), 10)])
+    part("armL", (0.27, 0, 1.0), [ball("brass", (0.28, 0, 1.0), 0.08, seg=12), cyl("wood", (0.22, -0.17, 0.94), 0.035, 0.36, rot=(PI / 2 - 0.3, 0, 0.35), seg=8), ball("cream", (0.13, -0.33, 0.93), 0.07, seg=10)])
+    part("armR", (-0.27, 0, 1.0), [                        # il cannocchiale a tre canne
+        ball("brass", (-0.28, 0, 1.0), 0.09, seg=12), cyl("plum", (-0.28, -0.12, 1.0), 0.085, 0.34, rot=face, seg=14), cyl("brass", (-0.28, -0.4, 1.0), 0.065, 0.3, rot=face, seg=14), cyl("copper", (-0.28, -0.66, 1.0), 0.048, 0.28, rot=face, seg=14),
+        ring("brass", (-0.28, -0.29, 1.0), 0.082, 0.02, rot=face), ring("brass", (-0.28, -0.8, 1.0), 0.06, 0.022, rot=face), cyl("glow_cool", (-0.28, -0.81, 1.0), 0.045, 0.02, rot=face, seg=12), cyl("glass", (-0.28, 0.08, 1.0), 0.06, 0.08, rot=face, seg=12),
+    ])
+    wind_key(0.86, 0.2, 0.95)
+
+
+def pinna():
+    """Pinna: pompa di canale con un acquario per pancia, cresta di pesce e tromba da bolle."""
+    face = (PI / 2, 0, 0)
+    body = [
+        ball("glow_cool", (0, 0, 0.72), 0.31, (1, 1, 0.98), 20), cyl("team", (0, 0, 0.44), 0.27, 0.12, 0.33, seg=22, bevel=0.015), cyl("team", (0, 0, 1.0), 0.29, 0.1, 0.2, seg=22),
+        ring("brass", (0, 0, 0.72), 0.32, 0.026, seg=28), ring("brass", (0, 0, 0.5), 0.31, 0.03, seg=26),
+    ]
+    for i in range(4):                                    # montanti della vasca
+        a = i * PI / 2 + PI / 4
+        body.append(ring("brass", (0, 0, 0.72), 0.32, 0.018, rot=(PI / 2, 0, a), seg=26) if i < 2 else ball("cream", (math.cos(a) * 0.16, -0.27, 0.62 + (i - 2) * 0.17), 0.035, seg=8))
+    body += [ball("copper", (0.05, -0.3, 0.72), 0.075, (1.3, 0.5, 0.8), 12), box("copper", (0.16, -0.29, 0.72), (0.06, 0.02, 0.11), rot=(0, 0.3, 0), bevel=0.008)]   # il pesciolino di rame
+    part("body", (0, 0, 0.4), body)
+    head = [ball("plum", (0, 0.01, 1.24), 0.22, (1, 1.1, 0.88), 20), cyl("brass", (-0.1, -0.19, 1.27), 0.085, 0.09, rot=face), cyl("brass", (0.1, -0.19, 1.27), 0.085, 0.09, rot=face),
+            cyl("glow_eye", (-0.1, -0.24, 1.27), 0.062, 0.02, rot=face), cyl("glow_eye", (0.1, -0.24, 1.27), 0.062, 0.02, rot=face), ring("brass", (0, 0, 1.1), 0.17, 0.03)]
+    for i in range(5):                                    # cresta di raggi
+        k = i / 4
+        head.append(box("teal" if i % 2 else "team", (0, -0.13 + k * 0.33, 1.47 - abs(k - 0.45) * 0.16), (0.035, 0.09, 0.27 - abs(k - 0.4) * 0.22), rot=(-0.5 * (k - 0.2), 0, 0), bevel=0.012))
+    part("head", (0, 0, 1.08), head)
+    for side, name in ((-1, "R"), (1, "L")):
+        x = 0.15 * side
+        part("leg" + name, (x, 0, 0.4), [cyl("brass", (x, 0, 0.23), 0.05, 0.34, seg=10), box("teal", (x, -0.09, 0.05), (0.2, 0.38, 0.06), rot=(0, 0, -0.18 * side), bevel=0.025)])
+    part("armL", (0.33, 0, 0.94), [ball("brass", (0.34, 0, 0.94), 0.09, seg=12), cyl("copper", (0.39, -0.06, 0.8), 0.05, 0.28, rot=(-0.4, -0.2, 0), seg=10), box("teal", (0.43, -0.13, 0.63), (0.05, 0.2, 0.17), rot=(0.4, 0, 0), bevel=0.02)])
+    part("armR", (-0.33, 0, 0.94), [                       # la tromba da bolle
+        ball("brass", (-0.34, 0, 0.94), 0.09, seg=12), cyl("copper", (-0.36, -0.14, 0.9), 0.05, 0.28, rot=face, seg=10), ring("brass", (-0.36, -0.28, 0.9), 0.07, 0.024, rot=face),
+        cyl("brass", (-0.36, -0.42, 0.9), 0.19, 0.28, 0.055, rot=face, seg=22, smooth=True), ring("copper", (-0.36, -0.56, 0.9), 0.19, 0.022, rot=face, seg=24), cyl("glow_cool", (-0.36, -0.555, 0.9), 0.165, 0.01, rot=face, seg=20),
+    ])
+    wind_key(0.76, 0.28, 1.0)
+
+
 def gear_mesh(m, z, r, teeth=10, depth=0.13, hub="iron"):
     out = [cyl(m, (0, 0, z), r * 0.8, depth, seg=24), cyl(hub, (0, 0, z), r * 0.3, depth * 1.35, seg=14)]
     for i in range(teeth):
@@ -207,7 +299,7 @@ def gear_mesh(m, z, r, teeth=10, depth=0.13, hub="iron"):
 
 
 def props():
-    """Ingranaggio, carillon e fornace; ogni nome è un nodo del GLB."""
+    """Ingranaggio, carillon, specchio e fornace; ogni nome è un nodo del GLB."""
     part("gear", (0, 0, 0), gear_mesh("brass", 0, 0.34))
     base = [cyl("wood", (0, 0, 0.12), 1.15, 0.24, 1.08, seg=32, bevel=0.03), ring("brass", (0, 0, 0.25), 1.05, 0.04, seg=36), cyl("team", (0, 0, 0.27), 0.98, 0.05, seg=32), cyl("brass", (0, 0, 0.5), 0.1, 0.5, seg=12)]
     for i in range(4):
@@ -219,6 +311,11 @@ def props():
         a, z = i * 2.4, 0.58 + (i * 7 % 9) / 9 * 0.42
         drum.append(ball("cream", (math.cos(a) * 0.41, math.sin(a) * 0.41, z), 0.032, seg=6))
     part("drum", (0, 0, 0), drum)
+    m = [cyl("brass", (0, 0, 0.09), 0.3, 0.18, 0.16, seg=20), cyl("iron", (0, 0, 0.4), 0.045, 0.5, seg=10)]
+    for i in range(3):                                    # specchio di Cardano: tre lastre su un perno
+        a = i * 2 * PI / 3
+        m += [box("glass", (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.92), (0.5, 0.05, 0.86), rot=(0, 0, a), bevel=0.01), box("brass", (math.cos(a) * 0.3, math.sin(a) * 0.3, 1.38), (0.56, 0.09, 0.07), rot=(0, 0, a), bevel=0.01), box("brass", (math.cos(a) * 0.56, math.sin(a) * 0.56, 0.92), (0.05, 0.09, 0.96), rot=(0, 0, a), bevel=0.01)]
+    part("mirror", (0, 0, 0), m)
     f = [cyl("stone", (0, 0, 0.45), 1.62, 0.9, 1.45, seg=24, bevel=0.05), cyl("copper", (0, 0, 1.25), 1.3, 0.75, 0.75, seg=24, smooth=True), ring("brass", (0, 0, 0.92), 1.38, 0.07, seg=36), cyl("iron", (0, 0, 1.95), 0.5, 0.75, 0.42, seg=20), ring("brass", (0, 0, 2.3), 0.45, 0.06), cyl("glow_fire", (0, 0, 2.31), 0.38, 0.05, seg=20)]
     for i in range(4):
         a = i * PI / 2
@@ -226,7 +323,7 @@ def props():
     part("furnace", (0, 0, 0), f)
 
 
-for name, build in (("ottavia", ottavia), ("soffiotto", soffiotto), ("silfo", silfo), ("props", props)):
+for name, build in (("ottavia", ottavia), ("soffiotto", soffiotto), ("silfo", silfo), ("ghisa", ghisa), ("cardano", cardano), ("pinna", pinna), ("props", props)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build()
     tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)

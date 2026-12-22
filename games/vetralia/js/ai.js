@@ -3,14 +3,19 @@
 
 import { RULES, SPRING } from './config.js';
 import { BASES, findPath, clearLine, blocksWalk } from './map.js';
-import { foes, nearestFoe } from './sim.js';
+import { foes, nearestFoe, supportTarget } from './sim.js';
 
 /* Quanto ogni ruolo tiene a ciascun compito. */
 const TASTE = {
   defender: { collect: 0.9, deliver: 1.1, steal: 0.8, defend: 1.35, hunt: 0.95 },
   thrower: { collect: 1, deliver: 1, steal: 0.85, defend: 1.1, hunt: 1.1 },
-  scout: { collect: 1.15, deliver: 1, steal: 1.75, defend: 0.7, hunt: 0.8 }
+  scout: { collect: 1.15, deliver: 1, steal: 1.75, defend: 0.7, hunt: 0.8 },
+  healer: { collect: 0.95, deliver: 1.05, steal: 0.7, defend: 1.2, hunt: 0.8 },
+  marksman: { collect: 1, deliver: 1, steal: 0.95, defend: 1.1, hunt: 1.1 },
+  disruptor: { collect: 1.05, deliver: 1, steal: 1, defend: 1.15, hunt: 1 }
 };
+/* Distanza preferita in combattimento, come parte della gittata. */
+const STANCE = { defender: 0.45, healer: 0.6, marksman: 0.75 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -54,6 +59,11 @@ export function decide(m, u) {
     add('defend', taste.defend * (0.8 + mine * 0.1) - helpers * 0.4 - dist(u, own) / 40, raider);
   }
 
+  if (u.def.attack.heal) {
+    const hurt = mates.filter((o) => o.hp / o.maxHp < 0.7).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (hurt) add('mend', 0.9 + (1 - hurt.hp / hurt.maxHp) - dist(u, hurt) / 25, hurt, { unit: hurt.id });
+  }
+
   const carrier = enemies.filter((o) => o.gears).sort((a, b) => dist(a, u) - dist(b, u))[0];
   const prey = carrier || enemies.sort((a, b) => dist(a, u) - dist(b, u))[0];
   if (prey) add('hunt', taste.hunt * (0.55 + (prey.gears || 0) * 0.25 - dist(prey, u) / 50), prey, { unit: prey.id });
@@ -94,7 +104,7 @@ export function think(m, u, dt) {
   }
   const goal = b.goal;
   // il bersaglio mobile va inseguito dov'è adesso
-  if (goal.kind === 'hunt') { const o = m.units[goal.unit]; if (o.alive) { goal.x = o.x; goal.z = o.z; } else b.think = 0; }
+  if (goal.kind === 'hunt' || goal.kind === 'mend') { const o = m.units[goal.unit]; if (o.alive) { goal.x = o.x; goal.z = o.z; } else b.think = 0; }
   if (goal.kind === 'collect' && !m.gears.some((g) => g.id === goal.gear)) b.think = 0;
 
   const foe = nearestFoe(m, u, atk.range * 1.05, !lob);
@@ -103,7 +113,8 @@ export function think(m, u, dt) {
 
   // la molla: si carica al riparo, o comunque quando è quasi scarica
   const cautious = L.think < 0.3 ? 55 : 35;
-  if (b.wind) { if (u.spring > (danger ? 55 : 92)) b.wind = false; }
+  if (u.flooded) b.wind = false;   // nella marea la chiave non gira: prima si esce
+  else if (b.wind) { if (u.spring > (danger ? 55 : 92)) b.wind = false; }
   else if (u.spring < atk.cost || (u.spring < cautious && !danger)) b.wind = true;
   const cornered = danger && dist(u, danger) < 3.2 && u.spring >= atk.cost;
   if (b.wind && !cornered && !(goal.kind === 'deliver' && dist(u, goal) < 3)) {
@@ -115,21 +126,32 @@ export function think(m, u, dt) {
     if (engaged) {
       b.weaveT -= dt;
       if (b.weaveT <= 0) { b.weaveT = 0.5 + m.rand() * 0.8; b.weave = m.rand() < 0.5 ? -1 : 1; }
-      const ideal = atk.range * (u.def.role === 'defender' ? 0.45 : 0.72);
+      const ideal = atk.range * (STANCE[u.def.role] || 0.72);
       const nx = (foe.x - u.x) / (d || 1), nz = (foe.z - u.z) / (d || 1), push = Math.max(-1, Math.min(1, (d - ideal) * 0.8));
       input.mx = nx * push - nz * b.weave * 0.7; input.mz = nz * push + nx * b.weave * 0.7;
     } else {
-      const stop = goal.kind === 'deliver' || goal.kind === 'steal' ? 1.2 : goal.kind === 'collect' ? 0.1 : 0.6;
+      const stop = goal.kind === 'deliver' || goal.kind === 'steal' ? 1.2 : goal.kind === 'collect' ? 0.1 : goal.kind === 'mend' ? 2.5 : 0.6;
       [input.mx, input.mz] = steer(u, b, goal, dt, stop);
     }
   }
+
+  const patient = supportTarget(m, u);
+  if (patient && u.cool <= 0 && u.spring >= atk.cost + 10 && b.fireOk) {
+    const d0 = dist(u, patient) || 1;
+    input.ax = (patient.x - u.x) / d0; input.az = (patient.z - u.z) / d0; input.fire = true;
+  }
+  if (u.def.full.kind === 'rewind' && u.charge >= 1 && L.full > 0.3) {
+    const team = m.units.filter((o) => o.team === u.team && o.alive);
+    if (team.some((o) => o.hp / o.maxHp < 0.45) || team.reduce((n, o) => n + o.spring, 0) < team.length * 45) input.full = true;
+  }
+  if (patient) return input;
 
   if (!foe) { b.seen = 0; b.target = -1; return input; }
   if (b.target !== foe.id) { b.target = foe.id; b.seen = 0; }
   b.seen += dt;
   if (b.seen < L.react) return input;
 
-  const flight = lob ? d / atk.speed : d / atk.speed;
+  const flight = atk.speed ? d / atk.speed : 0;
   const px = foe.x + foe.vx * flight * L.lead, pz = foe.z + foe.vz * flight * L.lead;
   const a = Math.atan2(px - u.x, pz - u.z) + b.err;
   const reach = Math.hypot(px - u.x, pz - u.z);
@@ -141,8 +163,8 @@ export function think(m, u, dt) {
 
   if (u.charge >= 1 && m.rand() < L.full * dt * 2.5) {
     const kind = u.def.full.kind;
-    const use = kind === 'shield' ? d < 5 : kind === 'rain' ? true : d < 5.5 && foe.hp < 60 && u.hp > 30;
-    if (use) { input.full = true; input.ax = Math.sin(a); input.az = Math.cos(a); if (kind === 'rain') input.point = reach; }
+    const use = kind === 'shield' ? d < 5 : kind === 'rain' || kind === 'rewind' ? kind === 'rain' : kind === 'tide' ? d < 7 : kind === 'mirror' ? d > 2.5 && foe.def.attack.speed && foe.def.attack.kind !== 'lob' : d < 5.5 && foe.hp < 60 && u.hp > 30;
+    if (use) { input.full = true; input.ax = Math.sin(a); input.az = Math.cos(a); if (kind === 'rain' || kind === 'tide') input.point = reach; }
   }
   // chi fugge con la Mossa pronta la usa per staccarsi
   if (u.def.full.kind === 'shift' && u.charge >= 1 && (goal.kind === 'retreat' || (goal.kind === 'deliver' && u.gears)) && danger && L.think < 0.5) {

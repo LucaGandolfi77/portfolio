@@ -56,10 +56,10 @@ function radio(box, ids, current, html, onPick) {
 }
 function drawChoices() {
   const name = (id) => id[0].toUpperCase() + id.slice(1);
-  radio($('#heroes'), HERO_IDS, prefs.hero, (id) => {
-    const h = HEROES[id], wins = LEVEL_IDS.reduce((n, l) => n + (prefs.wins[`${id}.${l}`] || 0), 0);
-    return `<img alt="" src="${portraits[id] || ''}"><span><strong>${name(id)}</strong><em>${T(h.role)}</em><small>${T('life')} ${h.hp} · ${T('speed')} ${Math.round(h.speed * 10)}</small><small>${T('wins', { n: wins })}</small></span><p><b>${T('hit')}:</b> ${T(id + 'Hit')}</p><p><b>${T('full')}:</b> ${T(id + 'Full')}</p>`;
-  }, (id) => { prefs.hero = id; save(prefs); drawChoices(); });
+  const h = HEROES[prefs.hero], wins = LEVEL_IDS.reduce((n, l) => n + (prefs.wins[`${h.id}.${l}`] || 0), 0);
+  const gauge = (k, v) => `<span class="gauge">${T(k)}<i style="--v:${v}"></i></span>`;
+  $('#card').innerHTML = `<div><strong>${name(h.id)}</strong> <em>${T(h.role)}</em><small>${T('wins', { n: wins })}</small>${gauge('life', h.hp / 170)}${gauge('speed', (h.speed - 3) / 1.7)}${gauge('range', h.attack.range / 11)}</div><div><p><b>${T('hit')}:</b> ${T(h.id + 'Hit')}</p><p><b>${T('full')}:</b> ${T(h.id + 'Full')}</p></div>`;
+  radio($('#heroes'), HERO_IDS, prefs.hero, (id) => `<img alt="" src="${portraits[id] || ''}"><strong>${name(id)}</strong><em>${T(HEROES[id].role)}</em>`, (id) => { prefs.hero = id; save(prefs); drawChoices(); });
   for (const b of $('#heroes').children) b.className = 'hero';
   $('#heroes').setAttribute('aria-label', T('pick'));
   radio($('#levels'), LEVEL_IDS, prefs.level, (id) => T(id), (id) => { prefs.level = id; save(prefs); drawChoices(); });
@@ -145,17 +145,17 @@ function updateLesson(dt, events) {
 }
 
 function number(e) {
-  if (e.amount < 1 || (e.by !== 0 && e.unit !== 0)) return;
+  if (!e.heal && (e.amount < 1) || (e.by !== 0 && e.unit !== 0)) return;
   const box = $('#numbers'), p = R.project(e.x, 1.7, e.z);
   if (p.off || box.children.length > 14) return;
   const el = document.createElement('div');
-  el.className = 'num ' + (e.unit === 0 ? 'ouch' : 'mine'); el.textContent = e.amount;
+  el.className = 'num ' + (e.heal ? 'heal' : e.unit === 0 ? 'ouch' : 'mine'); el.textContent = e.amount;
   box.append(el);
   const x = p.x + (Math.random() - 0.5) * 26;
   el.animate([{ transform: `translate(${x}px, ${p.y}px)`, opacity: 1 }, { transform: `translate(${x}px, ${p.y - 34}px)`, opacity: 0 }], { duration: 650, easing: 'ease-out' }).onfinish = () => el.remove();
 }
 
-const SPARKS = ['#ffd27a', '#ff9a4a', '#fff3c4'], GLASS = ['#a9e4e0', '#ffd27a', '#ffffff'];
+const SPARKS = ['#ffd27a', '#ff9a4a', '#fff3c4'], GLASS = ['#a9e4e0', '#ffd27a', '#ffffff', '#58c4b6', '#d5608a'];
 function react(events) {
   const quiet = !player;
   for (const e of events) {
@@ -163,7 +163,7 @@ function react(events) {
     const me = e.unit === 0 && !quiet, tint = e.unit !== undefined ? TEAM[match.units[e.unit].team] : '#fff';
     const buzz = (ms) => prefs.haptics && !quiet && audio.buzz(ms);
     switch (e.type) {
-      case 'shoot': audio.play(e.kind, near * (me ? 1 : 0.55)); R.view.units[e.unit].kick = 1; break;
+      case 'shoot': audio.play(e.kind, near * (me ? 1 : 0.55)); R.view.units[e.unit].kick = 1; if (e.kind === 'steam') { const a = match.units[e.unit].def.attack; R.fx.jet(e.x, e.z, e.face, a.arc, a.range); } break;
       case 'hit':
         R.view.units[e.unit].flash = 1; R.fx.burst(e.x, e.z, SPARKS, 4, 3); audio.play(me ? 'hurt' : 'hit', near);
         if (!quiet) number(e);
@@ -171,11 +171,15 @@ function react(events) {
         break;
       case 'spark': R.fx.burst(e.x, e.z, SPARKS, 2, 2); break;
       case 'clang': R.fx.burst(e.x, e.z, '#ffe9a8', 3, 3); audio.play('clang', near); break;
-      case 'glass': R.fx.burst(e.x, e.z, GLASS, 10, 4, 0.2); R.fx.wave(e.x, e.z, e.r, '#ffd27a'); audio.play('glass', near); break;
-      case 'ko': R.fx.burst(e.x, e.z, ['#d9a441', '#c8693a', '#f3e3c3', tint], 22, 6); R.fx.wave(e.x, e.z, 2, tint); audio.play('ko', near); if (me) { R.shake(0.8); buzz(90); } else if (e.by === 0 && !quiet) { R.shake(0.35); buzz(30); } break;
+      case 'glass': R.fx.shatter(e.x, e.z, GLASS, 12, 5); for (let i = 0; i < 3; i++) R.fx.puff(e.x + Math.random() - 0.5, 0.4, e.z + Math.random() - 0.5, { size: 0.24, vy: 1.1, tint: '#ffe3bd' }); R.fx.wave(e.x, e.z, e.r, '#ffd27a'); audio.play('glass', near); break;
+      case 'pop': R.fx.wave(e.x, e.z, 0.8, '#c4ecff'); R.fx.burst(e.x, e.z, ['#c4ecff', '#ffffff'], 5, 3); audio.play('pop', near); break;
+      case 'ricochet': R.fx.burst(e.x, e.z, '#ffffff', 4, 3); if (e.mirror) R.fx.shatter(e.x, e.z, GLASS, 4, 3, 1); audio.play('ricochet', near); break;
+      case 'heal': if (Math.random() < 0.6) R.fx.burst(e.x, e.z, ['#8ff0a4', '#e7ffe9'], 2, 1.2, 1.2); audio.play('heal', near * 0.7); if (!quiet && (me || e.by === 0) && e.amount >= 2) number({ ...e, amount: `+${Math.round(e.amount)}`, heal: true }); break;
+      case 'rewound': R.fx.wave(e.x, e.z, 1.8, '#ffe28a'); R.fx.burst(e.x, e.z, ['#ffe28a', '#8ff0a4'], 10, 3); for (let i = 0; i < 4; i++) R.fx.puff(e.x, 0.5 + i * 0.4, e.z, { size: 0.28, vy: 1.3 }); if (me) { notice(T('rewound')); buzz(50); } break;
+      case 'ko': for (let i = 0; i < 6; i++) R.fx.puff(e.x + Math.random() - 0.5, 0.6, e.z + Math.random() - 0.5, { size: 0.32, vy: 1.5, life: 0.9 }); R.fx.burst(e.x, e.z, ['#d9a441', '#c8693a', '#f3e3c3', tint], 22, 6); R.fx.wave(e.x, e.z, 2, tint); audio.play('ko', near); if (me) { R.shake(0.8); buzz(90); } else if (e.by === 0 && !quiet) { R.shake(0.35); buzz(30); } break;
       case 'spawn': R.fx.wave(e.x, e.z, 1.5, tint); break;
       case 'shift': for (let i = 0; i <= 5; i++) R.fx.burst(e.x + ((e.x2 - e.x) * i) / 5, e.z + ((e.z2 - e.z) * i) / 5, ['#2f9c95', '#9ff5e6', '#d9a441'], 5, 2); break;
-      case 'full': R.fx.wave(e.x, e.z, 2.6, '#ffe28a'); audio.play('full', near); break;
+      case 'full': R.fx.wave(e.x, e.z, 2.6, '#ffe28a'); audio.play(e.kind === 'tide' ? 'tide' : 'full', near); break;
       case 'eject': R.fx.burst(0, 0, SPARKS, 16, 4, 2.3); audio.play('eject', near); break;
       case 'pick': R.fx.burst(e.x, e.z, '#ffd76a', 5, 2.5); audio.play('pick', me ? 1 : near * 0.4); if (me) buzz(12); break;
       case 'empty': audio.play('empty'); if (!lesson) notice(T('empty'), true, 1.2); break;
@@ -210,6 +214,8 @@ const set = (el, k, v) => { if (el[`_${k}`] !== v) { el[`_${k}`] = v; el.style.s
 function hud(dt) {
   const key = $('#btn-key'), full = $('#btn-full'), low = player.spring < SPRING.low;
   set(key, '--p', (player.spring / SPRING.max).toFixed(3)); key.classList.toggle('low', low && player.alive && !player.winding);
+  key.classList.toggle('flooded', player.flooded > 0);
+  if (player.flooded > 0 && hold.wind) notice(T('flooded'), true, 0.4);
   set(full, '--p', player.charge.toFixed(3));
   const ready = player.charge >= 1; full.classList.toggle('ready', ready); full.setAttribute('aria-disabled', !ready);
   if (ready && !wasReady) audio.play('ready');

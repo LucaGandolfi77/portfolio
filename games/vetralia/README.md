@@ -1,7 +1,7 @@
 # Vetralia — Automi a Carica
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-22
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -29,6 +29,11 @@ Raccogli gli ingranaggi e montali sul tuo carillon: con 8 la melodia è completa
 | Ottavia | Difensore | Ventaglio di bulloni | Scudo a lamelle frontale |
 | Soffiotto | Lanciatore | Ampolla ad arco che lascia una pozza | Pioggia di vetro |
 | Silfo | Esploratore | Doppio dardo | Si smonta e riappare 6 m più avanti |
+| Ghisa | Curatrice | Getto di vapore che cura i compagni e scotta i nemici | Ricarica la molla di tutta la squadra e la cura |
+| Cardano | Tiratore | Colpo lungo che rimbalza una volta | Specchio rotante che rimanda i colpi |
+| Pinna | Disturbatrice | Bolle che rallentano | Marea: chi c'è dentro non può girare la chiave |
+
+Ogni squadra schiera un automa per linea: davanti (Ottavia o Ghisa), in mezzo (Soffiotto o Pinna), a distanza (Silfo o Cardano).
 
 ## Comandi
 

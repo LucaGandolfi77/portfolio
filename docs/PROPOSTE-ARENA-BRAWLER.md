@@ -173,7 +173,7 @@ Valgono per tutti: partite contro bot in 3 livelli di difficoltà (Apprendista, 
 
 Alternativa: se scegli di **rinominare e rifare** `brawl-stars` (§2), il suo motore ha già squadre, bot con ruoli, sistema di abilità e test, e la Fase 1 si accorcerebbe; in quel caso Vetralia potrebbe sostituire del tutto quel contenuto. Senza il tuo via libera su quel punto, resto su `arena-royale-2`.
 
-> **Stato, 22 dicembre 2026:** scelto il concetto 1. La Fase 1 è in `games/vetralia` (0.1.0), in una cartella nuova: `arena-royale-2` non è stato toccato e il redirect non serve più. I modelli Blender dei primi tre eroi, previsti in Fase 2, sono già dentro.
+> **Stato, 22 dicembre 2026:** scelto il concetto 1. La Fase 1 è in `games/vetralia` (0.1.0), in una cartella nuova: `arena-royale-2` non è stato toccato e il redirect non serve più. I modelli Blender dei primi tre eroi, previsti in Fase 2, sono già dentro. La Fase 2 (Madre Ghisa, Cardano, Pinna, animazioni, vetro e vapore) è nella 0.2.0.
 
 ### Fasi
 

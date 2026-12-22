@@ -51,6 +51,13 @@ export function play(name, near = 1, arg = 0) {
     case 'fan': noise(t, 0.12, { vol: 0.28 * v, freq: 900 }); tone(210, t, 0.12, { type: 'square', vol: 0.08 * v, to: 90 }); break;
     case 'twin': tone(980, t, 0.09, { type: 'triangle', vol: 0.15 * v, to: 420 }); break;
     case 'lob': tone(180, t, 0.25, { vol: 0.2 * v, to: 520 }); break;
+    case 'steam': noise(t, 0.28, { vol: 0.16 * v, freq: 3600, type: 'highpass', q: 0.5 }); break;
+    case 'bounce': tone(1500, t, 0.16, { type: 'triangle', vol: 0.15 * v, to: 300 }); noise(t, 0.05, { vol: 0.2 * v, freq: 3000 }); break;
+    case 'bubble': tone(300, t, 0.13, { vol: 0.22 * v, to: 720 }); break;
+    case 'pop': tone(900, t, 0.06, { vol: 0.16 * v, to: 1700 }); break;
+    case 'ricochet': tone(2100, t, 0.22, { vol: 0.12 * v, to: 1300 }); tone(3150, t, 0.12, { vol: 0.05 * v }); break;
+    case 'heal': chime(83, t, 0.07 * v); break;
+    case 'tide': noise(t, 0.9, { vol: 0.22 * v, freq: 500, type: 'lowpass' }); break;
     case 'glass': noise(t, 0.3, { vol: 0.3 * v, freq: 4200, q: 0.7 }); tone(2300, t, 0.2, { vol: 0.05 * v, to: 1500 }); break;
     case 'hit': noise(t, 0.07, { vol: 0.2 * v, freq: 2200 }); break;
     case 'hurt': tone(150, t, 0.16, { type: 'sawtooth', vol: 0.14, to: 70 }); break;

@@ -5,6 +5,7 @@ import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { mergeGeometries } from '../../_vendor/three-addons/BufferGeometryUtils.js';
 import { HEROES, HERO_IDS, RULES, SPRING } from './config.js';
 import { W, H, cell, toWorld, BASES } from './map.js';
+import { tracePath } from './sim.js';
 
 export const TEAM = ['#3f86dd', '#e4573d'];
 const TAU = Math.PI * 2;
@@ -24,7 +25,7 @@ export async function createRenderer(canvas) {
 
   const models = await loadModels();
   const field = buildField(scene, models);
-  const fx = buildEffects(scene);
+  const fx = buildEffects(scene, models);
   const view = { units: [], dpr: 1, shake: 0, focus: new THREE.Vector3(), zoom: 1, time: 0 };
 
   function resize() {
@@ -66,7 +67,7 @@ export async function createRenderer(canvas) {
 
   function draw(m, dt, { player = null, aim = null, wide = false, reduce = false } = {}) {
     view.time += dt;
-    for (const a of view.units) poseAutomaton(a, m, dt, view.time, player);
+    for (const a of view.units) poseAutomaton(a, m, dt, view.time, player, fx, reduce);
     field.update(m, dt, view.time);
     fx.update(m, dt, view.time, player, aim);
 
@@ -190,7 +191,7 @@ function makeAutomaton(model, team, u) {
     shield.visible = false;
     rig.add(shield);
   }
-  return { root: holder, rig, parts, mat, u, cargo, shield, ring, walk: 0, flash: 0, kick: 0, fall: 0, spin: 0 };
+  return { root: holder, rig, parts, mat, u, cargo, shield, ring, walk: 0, flash: 0, kick: 0, fall: 0, spin: 0, join: 1, act: 0, puff: 0, was: true };
 }
 
 let sharedGear = null;
@@ -199,7 +200,10 @@ const gearGeo = () => sharedGear;
 
 const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
-function poseAutomaton(a, m, dt, time, player) {
+/* Posa del braccio per ogni tipo di colpo: rinculo, soffio, getto… */
+const ACT = { fan: [0.5, 0], twin: [-0.5, 0.12], lob: [-0.9, -0.1], steam: [0.12, 0.1], bounce: [0.22, 0], bubble: [-0.3, 0.12] };
+
+function poseAutomaton(a, m, dt, time, player, fx, reduce) {
   const { u, parts: p } = a, k = 1 - Math.exp(-26 * dt);
   const jump = Math.hypot(u.x - a.root.position.x, u.z - a.root.position.z) > 2.5;
   a.root.position.x += (u.x - a.root.position.x) * (jump ? 1 : k);
@@ -209,28 +213,50 @@ function poseAutomaton(a, m, dt, time, player) {
   // chi cade si sfascia: le parti si aprono e affondano
   a.fall = u.alive ? 0 : Math.min(1, a.fall + dt * 1.6);
   a.root.visible = u.alive || a.fall < 1;
+  // al rientro le parti cadono dall'alto e si rimontano
+  if (u.alive && !a.was) a.join = 0;
+  a.was = u.alive;
+  a.join = Math.min(1, a.join + dt * 1.7);
+  const won = m.over && m.over.winner === u.team && u.alive, lost = m.over && m.over.winner === 1 - u.team;
   const speed = Math.hypot(u.vx, u.vz) / u.def.speed, slow = u.spring <= 0;
   a.walk += dt * (6 + speed * 8);
   a.kick = Math.max(0, a.kick - dt * 5); a.flash = Math.max(0, a.flash - dt * 6);
   const s = Math.sin(a.walk) * Math.min(1, speed) * 0.75;
   // la carica rimasta si vede: con la molla scarica l'automa si affloscia
-  const droop = u.spring < SPRING.low ? 1 - u.spring / SPRING.low : 0;
+  const droop = lost ? 1 : u.spring < SPRING.low ? 1 - u.spring / SPRING.low : 0;
+  const cheer = won && !reduce ? Math.abs(Math.sin(time * 5.5 + u.id)) : 0;
+  const [lift, lean] = ACT[u.def.attack.kind], casting = u.aimHold > 0.36 ? 1 : 0;
+  a.act += (casting - a.act) * (1 - Math.exp(-12 * dt));
+  const breath = Math.sin(time * 2.2 + u.id * 1.7) * 0.018;
   const tick = u.winding > 0 ? Math.sin(time * 42) * 0.03 : 0;
   if (p.legL) { p.legL.rotation.x = s; p.legR.rotation.x = -s; }
-  if (p.armL) { p.armL.rotation.x = -s * 0.6 + droop * 0.5; p.armR.rotation.x = s * 0.25 + a.kick * 0.5 + droop * 0.5; }
+  if (p.armL) { p.armL.rotation.x = -s * 0.6 + droop * 0.5 - cheer * 2.6 - a.act * 1.3; p.armR.rotation.x = s * 0.25 + a.kick * lift + droop * 0.5 - cheer * 2.2 - a.act * 0.9; }
   p.head.rotation.set(droop * 0.45, Math.sin(time * 1.3 + u.id) * 0.08, tick);
-  p.body.rotation.set(speed * 0.1 - a.kick * 0.12, 0, Math.sin(a.walk) * 0.045 * speed + tick);
+  p.body.scale.setScalar(1);
+  p.body.rotation.set(speed * 0.1 - a.kick * 0.12 + a.kick * lean, won ? Math.sin(time * 5.5) * 0.25 : 0, Math.sin(a.walk) * 0.045 * speed + tick);
   a.spin += dt * (u.winding > 0.05 ? 13 : slow ? 0 : -1.6 - speed * 1.5);
   if (p.key) p.key.rotation.z = a.spin;
-  a.rig.position.y = Math.abs(Math.sin(a.walk)) * 0.07 * Math.min(1, speed) - droop * 0.05;
+  a.rig.position.y = cheer * 0.45 + Math.abs(Math.sin(a.walk)) * 0.07 * Math.min(1, speed) - droop * 0.05;
   for (const [name, part] of Object.entries(p)) {
     const b = part.userData.base, f = a.fall, i = name.length + name.charCodeAt(name.length - 1);
-    part.position.set(b.x * (1 + f * 2.4) + Math.sin(i * 7) * f * 0.8, Math.max(0.05, b.y * (1 - f) + Math.sin(f * Math.PI) * 0.7), b.z + Math.cos(i * 5) * f * 0.8);
+    const order = (i * 7 % 5) / 5 * 0.45, j = Math.max(0, Math.min(1, (a.join - order) / 0.55)), up = (1 - j) * (1 - j);
+    part.position.set(b.x * (1 + f * 2.4) + Math.sin(i * 7) * f * 0.8, Math.max(0.05, b.y * (1 - f) + Math.sin(f * Math.PI) * 0.7) + up * 3.2, b.z + Math.cos(i * 5) * f * 0.8);
     if (f) part.rotation.x += f * 3;
-    part.scale.setScalar(1 - f * f * 0.9);
+    part.scale.setScalar((1 - f * f * 0.9) * (j > 0 ? 1 : 0.001));
+    if (!f) part.scale.y *= 1 + (name === 'body' ? breath - a.kick * 0.07 : 0);
   }
-  a.mat.emissive.set(u.safe > 0 ? '#5c7f8f' : '#ffffff');
-  a.mat.emissiveIntensity = u.safe > 0 ? 0.35 + Math.sin(time * 12) * 0.2 : a.flash * 0.6;
+  const wet = u.slowT > 0 || u.flooded > 0;
+  a.mat.emissive.set(u.safe > 0 ? '#5c7f8f' : a.flash > 0.1 ? '#ffffff' : wet ? '#1f9fc4' : '#ffffff');
+  a.mat.emissiveIntensity = u.safe > 0 ? 0.35 + Math.sin(time * 12) * 0.2 : a.flash > 0.1 ? a.flash * 0.6 : wet ? 0.45 : 0;
+  // sbuffi: dalla schiena mentre si carica, dalla testa quando la molla è agli sgoccioli
+  a.puff -= dt;
+  if (u.alive && a.puff <= 0 && !reduce) {
+    a.puff = 0.16;
+    const bx = u.x - Math.sin(u.face) * 0.55, bz = u.z - Math.cos(u.face) * 0.55;
+    if (u.winding > SPRING.windDelay) fx.puff(bx, 1, bz, { vy: 1.2, size: 0.13, life: 0.5 });
+    else if (u.hero === 'ghisa') fx.puff(u.x + Math.cos(u.face) * 0.32, 2, u.z - Math.sin(u.face) * 0.32, { vy: 1.1, size: 0.13, life: 0.8 });
+    else if (droop > 0.3) fx.puff(u.x, 1.8, u.z, { vy: 0.8, size: 0.1, life: 0.6, tint: '#c9c2cc' });
+  }
   a.cargo.forEach((g, i) => { g.visible = u.alive && u.gears > i; g.position.x = u.gears > 1 ? (i - 0.5) * 0.46 : 0; g.rotation.y = time * 2 + i; });
   if (a.shield) { a.shield.visible = u.alive && u.shieldT > 0; a.shield.material.opacity = 0.35 + 0.55 * Math.max(0, u.shield / u.def.full.absorb); }
   a.ring.scale.setScalar(u === player ? 1.08 : 1);
@@ -346,7 +372,7 @@ function buildField(scene, models) {
 
 /* ---------- Colpi, particelle, mira ---------- */
 
-function buildEffects(scene) {
+function buildEffects(scene, models) {
   const MAX = 220, o = new THREE.Object3D(), col = new THREE.Color();
   const many = (geo, mat, n) => { const x = new THREE.InstancedMesh(geo, mat, n); x.frustumCulled = false; x.setColorAt(0, col.set('#fff')); x.count = 0; scene.add(x); return x; };
   const flat = (geo) => { geo.rotateX(-Math.PI / 2); return geo; };
@@ -357,7 +383,15 @@ function buildEffects(scene) {
   const marks = many(flat(new THREE.RingGeometry(0.9, 1, 32)), basic({ opacity: 0.8 }), 40);
   const pools = many(flat(new THREE.CircleGeometry(1, 28)), basic({ opacity: 0.55 }), 24);
   const waves = many(flat(new THREE.RingGeometry(0.82, 1, 36)), basic({ opacity: 0.75 }), 24);
-  let particles = [], rings = [];
+  const shards = many(new THREE.TetrahedronGeometry(0.17), new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.85, emissive: '#6fd6cf', emissiveIntensity: 0.25 }), 90);
+  const steam = many(new THREE.SphereGeometry(1, 9, 7), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#9aa6b5', transparent: true, opacity: 0.42, depthWrite: false }), 160);
+  const bubbles = many(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ roughness: 0.05, transparent: true, opacity: 0.62, emissive: '#4fb7d6', emissiveIntensity: 0.35, depthWrite: false }), 30);
+  const tides = many(flat(new THREE.CircleGeometry(1, 40)), basic({ opacity: 0.5 }), 8);
+  const node = models.props.children.find((c) => c.name === 'mirror');
+  const mirrors = Array.from({ length: 4 }, () => { const { lit } = bake(node, '#fff'), g = new THREE.Mesh(lit, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.3, emissive: '#3b7f86', emissiveIntensity: 0.3 })); g.visible = false; scene.add(g); return g; });
+  // tratti della mira che rimbalza
+  const legs = [0, 1].map(() => { const g = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), null); g.visible = false; g.renderOrder = 3; scene.add(g); return g; });
+  let particles = [], rings = [], puffs = [], glassy = [];
 
   // anello della molla attorno ai piedi del giocatore
   const SEG = 60;
@@ -370,17 +404,31 @@ function buildEffects(scene) {
   const aimMat = basic({ color: '#fff3c4', opacity: 0.32, side: THREE.DoubleSide });
   for (const h of Object.values(HEROES)) {
     const a = h.attack;
-    const g = a.kind === 'fan' ? flat(new THREE.RingGeometry(0.7, a.range, 24, 1, -Math.PI / 2 - a.spread / 2 - 0.05, a.spread + 0.1))
-      : a.kind === 'twin' ? new THREE.PlaneGeometry(0.62, a.range - 0.6).rotateX(-Math.PI / 2).translate(0, 0, a.range / 2 + 0.3)
+    if (a.kind === 'bounce') continue;
+    const g = a.kind === 'fan' || a.kind === 'steam' ? flat(new THREE.RingGeometry(0.7, a.range, 24, 1, -Math.PI / 2 - (a.arc || a.spread / 2 + 0.05), 2 * (a.arc || a.spread / 2 + 0.05)))
+      : a.kind !== 'lob' ? new THREE.PlaneGeometry(a.kind === 'bubble' ? 0.8 : 0.62, a.range - 0.6).rotateX(-Math.PI / 2).translate(0, 0, a.range / 2 + 0.3)
       : flat(new THREE.CircleGeometry(a.blast, 32));
     aims[h.id] = new THREE.Mesh(g, aimMat); aims[h.id].visible = false; aims[h.id].renderOrder = 3; scene.add(aims[h.id]);
   }
+
+  for (const l of legs) l.material = aimMat;
 
   const put = (mesh, i, tint) => { o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.setColorAt(i, col.set(tint)); };
   const seal = (mesh, n) => { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; };
 
   return {
-    clear() { particles = []; rings = []; },
+    clear() { particles = []; rings = []; puffs = []; glassy = []; },
+    puff(x, y, z, { vx = 0, vy = 0.8, vz = 0, size = 0.2, life = 0.7, tint = '#ffffff' } = {}) { if (puffs.length < 160) puffs.push({ x, y, z, vx, vy, vz, size, life, tint, t: 0 }); },
+    /** Cono di vapore di Ghisa. */
+    jet(x, z, face, arc, range) {
+      for (let i = 0; i < 9; i++) {
+        const a = face + (Math.random() * 2 - 1) * arc, v = range * (2.2 + Math.random() * 1.6);
+        this.puff(x + Math.sin(face) * 0.8, 1, z + Math.cos(face) * 0.8, { vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 0.3, size: 0.2 + Math.random() * 0.2, life: 0.42, tint: i % 3 ? '#ffffff' : '#cfe9f2' });
+      }
+    },
+    shatter(x, z, tints, n = 12, speed = 5, y = 0.4) {
+      for (let i = 0; i < n && glassy.length < 90; i++) { const a = Math.random() * TAU, v = speed * (0.3 + Math.random() * 0.7); glassy.push({ x, y, z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 4, vz: Math.sin(a) * v, t: 0, life: 0.6 + Math.random() * 0.5, tint: tints[i % tints.length], s: 0.5 + Math.random(), r: Math.random() * 9 }); }
+    },
     burst(x, z, tint, n = 10, speed = 4, y = 0.7) {
       for (let i = 0; i < n && particles.length < MAX; i++) {
         const a = Math.random() * TAU, v = speed * (0.4 + Math.random() * 0.6);
@@ -398,11 +446,47 @@ function buildEffects(scene) {
       seal(bits, n);
 
       n = 0;
+      glassy = glassy.filter((p) => (p.t += dt) < p.life);
+      for (const p of glassy) {
+        p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.y < 0.08) { p.y = 0.08; p.vy *= -0.35; p.vx *= 0.6; p.vz *= 0.6; }
+        o.position.set(p.x, p.y, p.z); o.rotation.set(p.r + p.t * 8, p.r * 2 + p.t * 6, 0); o.scale.setScalar(p.s * Math.min(1, (p.life - p.t) * 4)); put(shards, n++, p.tint);
+      }
+      seal(shards, n);
+
+      n = 0;
+      puffs = puffs.filter((p) => (p.t += dt) < p.life);
+      for (const p of puffs) {
+        const k = p.t / p.life, drag = Math.exp(-3.2 * dt);
+        p.vx *= drag; p.vz *= drag; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        o.position.set(p.x, p.y, p.z); o.rotation.set(0, 0, 0); o.scale.setScalar(p.size * (0.7 + k * 1.6) * (1 - k * k)); put(steam, n++, p.tint);
+      }
+      seal(steam, n);
+
+      n = 0; let w = 0;
       for (const s of m.shots.slice(0, 80)) {
-        o.position.set(s.x, 0.8, s.z); o.rotation.set(0, Math.atan2(s.dx, s.dz), 0); o.scale.setScalar(s.kind === 'fan' ? 0.9 : 1.15);
+        if (s.kind === 'bubble') {
+          if (w >= 30) continue;
+          const q = 1 + Math.sin(time * 16 + s.id) * 0.09;
+          o.position.set(s.x, 0.85, s.z); o.rotation.set(0, 0, 0); o.scale.set(s.r * q, s.r / q, s.r * q); put(bubbles, w++, s.by.team ? '#ffc0ae' : '#c4ecff');
+          continue;
+        }
+        o.position.set(s.x, 0.8, s.z); o.rotation.set(0, Math.atan2(s.dx, s.dz), 0); o.scale.set(1, 1, 1).multiplyScalar(s.kind === 'fan' ? 0.9 : 1.15); if (s.kind === 'bounce') o.scale.z = 2.6;
         put(bolts, n++, s.by.team ? '#ffb09a' : '#bfe0ff');
       }
-      seal(bolts, n);
+      seal(bolts, n); seal(bubbles, w);
+
+      n = 0;
+      for (const k of m.tides.slice(0, 8)) {
+        const grow = Math.min(1, (k.dur - k.left) * 3, k.left * 2);
+        o.position.set(k.x, 0.05 + n * 0.002, k.z); o.rotation.set(0, 0, 0); o.scale.setScalar(k.r * grow); put(tides, n++, k.by.team ? '#b0503f' : '#2f8fc0');
+        if (Math.random() < dt * 9) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * k.r; rings.length < 24 && rings.push({ x: k.x + Math.cos(a) * d, z: k.z + Math.sin(a) * d, r: 0.8, tint: k.by.team ? '#ffb5a3' : '#bfeaff', t: 0 }); }
+      }
+      seal(tides, n);
+      mirrors.forEach((g, i) => {
+        const k = m.mirrors[i]; g.visible = !!k;
+        if (k) { g.position.set(k.x, 0, k.z); g.rotation.y = time * 2.6; g.scale.setScalar(Math.min(1.25, k.left * 5)); }
+      });
 
       n = 0; let k = 0;
       for (const l of m.lobs.slice(0, 40)) {
@@ -429,6 +513,7 @@ function buildEffects(scene) {
       const on = !!player && player.alive;
       arc.visible = arcBack.visible = on;
       for (const id in aims) aims[id].visible = false;
+      for (const l of legs) l.visible = false;
       if (!on) return;
       const f = player.spring / SPRING.max;
       arc.position.x = arcBack.position.x = player.x; arc.position.z = arcBack.position.z = player.z;
@@ -436,9 +521,19 @@ function buildEffects(scene) {
       arc.material.color.set(player.winding > 0 ? '#fffbe0' : f * SPRING.max < SPRING.low ? (Math.sin(time * 14) > 0 ? '#ff5a3c' : '#ffb39a') : '#ffd76a');
       if (aim && aim.on) {
         const g = aims[player.hero], a = player.def.attack;
+        aimMat.color.set(player.spring < a.cost ? '#ff7a5c' : '#fff3c4'); aimMat.opacity = aim.fire ? 0.42 : 0.26;
+        if (a.kind === 'bounce') {
+          const path = tracePath(player.x, player.z, aim.ax, aim.az, a.range, a.bounces);
+          legs.forEach((l, i) => {
+            const p = path[i], q = path[i + 1];
+            if (!q) return;
+            const len = Math.hypot(q.x - p.x, q.z - p.z);
+            l.visible = len > 0.1; l.position.set(p.x, 0.07, p.z); l.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); l.scale.set(1, 1, Math.max(0.01, len));
+          });
+          return;
+        }
         g.visible = true; g.position.set(player.x, 0.07, player.z); g.rotation.y = Math.atan2(aim.ax, aim.az);
         if (a.kind === 'lob') { const d = a.range * Math.max(0.35, aim.reach); g.position.x += aim.ax * d; g.position.z += aim.az * d; }
-        aimMat.color.set(player.spring < a.cost ? '#ff7a5c' : '#fff3c4'); aimMat.opacity = aim.fire ? 0.42 : 0.26;
       }
     }
   };
