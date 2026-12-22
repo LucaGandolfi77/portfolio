@@ -6,6 +6,12 @@ import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMes
 import { loadCharacters } from './characters.js';
 import { VISITORS_BY_ID } from '../data/visitors.js';
 
+/** Frees the GPU buffers of a removed mesh tree (materials are shared through getMat: kept). */
+function disposeTree(root) {
+  if (!root) return;
+  root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+}
+
 function makeGrainTexture(hexA, hexB, pattern = 'speckle') {
   const cv = document.createElement('canvas');
   cv.width = 64;
@@ -302,9 +308,9 @@ export class WorldRenderer3D {
 
   rebuildRegionScene(region) {
     this.currentRegionId = region.id;
-    while (this.decoGroup.children.length) this.decoGroup.remove(this.decoGroup.children[0]);
-    while (this.objectGroup.children.length) this.objectGroup.remove(this.objectGroup.children[0]);
-    while (this.residentGroup.children.length) this.residentGroup.remove(this.residentGroup.children[0]);
+    for (const g of [this.decoGroup, this.objectGroup, this.residentGroup]) {
+      while (g.children.length) { disposeTree(g.children[0]); g.remove(g.children[0]); }
+    }
     this.tileStateGrid = [];
     this.tileDecoMap.clear();
     this.objMeshes.clear();
@@ -363,6 +369,7 @@ export class WorldRenderer3D {
     // Remove old tile deco if any
     const dk = `${x},${y}`;
     if (this.tileDecoMap.has(dk)) {
+      disposeTree(this.tileDecoMap.get(dk));
       this.decoGroup.remove(this.tileDecoMap.get(dk));
       this.tileDecoMap.delete(dk);
     }
@@ -410,7 +417,7 @@ export class WorldRenderer3D {
       const sig = `${obj.type}|${!!obj.repaired}|${!!obj.read}|${!!obj.lit}|${!!obj.powered}|${obj.stage ?? ''}|${obj.cropId ?? ''}`;
       const existing = this.objMeshes.get(k);
       if (!existing || existing.sig !== sig) {
-        if (existing) this.objectGroup.remove(existing.mesh);
+        if (existing) { disposeTree(existing.mesh); this.objectGroup.remove(existing.mesh); }
         const mesh = createObjectMesh(obj);
         mesh.position.set(obj.x + 0.5, 0, obj.y + 0.5);
         this.objectGroup.add(mesh);
@@ -421,6 +428,7 @@ export class WorldRenderer3D {
     }
     for (const [k, entry] of this.objMeshes.entries()) {
       if (!activeKeys.has(k)) {
+        disposeTree(entry.mesh);
         this.objectGroup.remove(entry.mesh);
         this.objMeshes.delete(k);
       }
@@ -458,6 +466,7 @@ export class WorldRenderer3D {
     }
     for (const [id, mesh] of this.resMeshes.entries()) {
       if (!activeIds.has(id)) {
+        disposeTree(mesh);
         this.residentGroup.remove(mesh);
         this.resMeshes.delete(id);
       }
