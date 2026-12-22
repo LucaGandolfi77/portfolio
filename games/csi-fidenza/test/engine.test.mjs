@@ -216,3 +216,16 @@ test('validator catches missing translations and unsolvable budgets', () => {
   const r2 = validateCase(cd2, { walks: 10 });
   assert.ok(r2.errors.some((e) => e.includes('hard budget')));
 });
+
+test('town memory: kindness in earlier cases opens shortcuts later, coldness never blocks', async () => {
+  const { CASES } = await import('../js/cases/index.js');
+  const { newRun, available } = await import('../js/engine/run.js');
+  const { solve } = await import('../js/engine/validate.js');
+  const fin = CASES.find((c) => c.id === 'nebbia');
+  const warm = newRun(fin, { difficulty: 'normal', town: { michele: { trust: 3 }, zelinda: { trust: 3 } } });
+  const cold = newRun(fin, { difficulty: 'hard', town: { michele: { trust: 0 }, zelinda: { trust: 0 }, loris: { trust: 0, scarred: true } } });
+  const ids = (s) => available(fin, s).map((a) => a.id);
+  assert.ok(ids(warm).includes('a_mic_call'));
+  assert.ok(!ids(cold).includes('a_mic_call'));
+  assert.ok(solve(fin, cold), 'finale stays solvable with a hostile town');
+});

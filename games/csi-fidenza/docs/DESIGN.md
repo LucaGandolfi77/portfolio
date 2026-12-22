@@ -28,7 +28,7 @@ A Fidenza tutti sanno tutto, prima di te. Ogni caso arriva già **con un colpevo
 1. **Sopralluogo** in una scena 3D esplorabile: ruoti, zoomi, tocchi i punti d'interesse, prendi il campione con lo strumento giusto (tampone, nastro, calco, foto). Gli oggetti si esaminano da vicino, in mano.
 2. **Laboratorio** (il furgone-laboratorio dietro la stazione): quattro attività brevi, sempre le stesse ma con dati diversi — confronto al microscopio, cromatografia, luce radente e polveri, confronto di calchi e battistrada. Ogni risultato conferma o smentisce una voce.
 3. **Interrogatori**: volti leggibili, gesti, risposte che cambiano con la fiducia e con ciò che hai provato.
-4. **Bacheca**: fatti confermati collegati con il filo rosso a **Chi, Come, Quando, Perché**.
+4. **Bacheca**: fatti confermati collegati con il filo rosso al colpevole e a tre domande: **Come, Occasione, Perché**.
 5. **Accusa**: scegli il colpevole e un fatto per ognuna delle quattro domande. Se sbagli, l'innocente resta segnato in paese, la squadra perde credibilità (3 punti in tutto il gioco) e il caso si riapre con meno ore. A zero credibilità la storia arriva comunque alla fine, ma con l'epilogo amaro.
 
 **Regola anti-vicolo cieco**: le prove necessarie restano sempre raggiungibili finché hai ore; chi si è chiuso riparla davanti a un fatto confermato. Se le ore finiscono, la PM chiede le conclusioni e accusi con quello che hai. Un validatore automatico lo dimostra per ogni caso.
