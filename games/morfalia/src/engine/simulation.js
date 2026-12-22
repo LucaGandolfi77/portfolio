@@ -986,7 +986,11 @@ export class GameSimulation {
           sound.playPet();
           this.spawnParticles(res.x, res.y, '#ff9ec4', 12);
           this.spawnText(res.x, res.y - 0.5, '💛 Felice!', '#ffb8d6');
-          this.addHarmony(4);
+          // Harmony from petting once a day per resident: repeated taps were an endless source
+          if (res.petDay !== this.state.day) {
+            res.petDay = this.state.day;
+            this.addHarmony(4);
+          }
         }
       }
     ];
