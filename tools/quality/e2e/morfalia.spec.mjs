@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/* MORFALIA: the Kenney Mini Characters as Mimo, the Professor and the visitors. */
+/* MORFALIA: Mimo is its own Blender model (Kenney fallback); the Professor and the visitors are Kenney Mini Characters. */
 const APP = '/games/morfalia/';
 test.setTimeout(240_000);
 test.use({ video: 'off', trace: 'off' });

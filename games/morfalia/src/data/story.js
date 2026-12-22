@@ -12,7 +12,7 @@ export const CHAPTERS = [
       },
       {
         speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Hai assunto una silhouette così tenera e somigliante agli antichi Custodi umani. Io sono il Professor Intreccio: da quando la Valle si è addormentata, aspetto qualcuno con il dono di ricreare la vita.'
+        text: 'Sei un piccolo germoglio di porcellana, con due foglie e un nucleo che brilla: proprio come i semi che i Custodi conservavano nelle teche. Io sono il Professor Intreccio: da quando la Valle si è addormentata, aspetto qualcuno con il dono di ricreare la vita.'
       },
       {
         speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',

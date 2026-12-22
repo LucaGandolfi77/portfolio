@@ -1,6 +1,20 @@
-# Morfalia: personaggi Kenney
+# Morfalia: personaggi
 
-I personaggi (Mimo, Prof. Intreccio e i visitatori) sono i
+## Mimo (modello originale)
+
+`build_mimo.py` costruisce in Blender, senza interfaccia e da una scena vuota, il
+protagonista: uno spirito-germoglio di porcellana (testa avorio, due foglie e un
+viticcio, fascia intrecciata verde acqua, nucleo ambra che i poteri illuminano,
+mani a foglia). Stesse 7 ossa dei personaggi Kenney, sei animazioni proprie.
+
+    blender -b --factory-startup --python games/morfalia/blender/build_mimo.py
+
+Scrive `models/mimo.glb` (2272 triangoli, 114 kB senza compressione). Il gioco lo
+carica se c'è; se manca, o con `?mimo=kenney`, usa il Mimo Kenney.
+
+## Personaggi Kenney
+
+Il Prof. Intreccio e i visitatori (e il Mimo di riserva) sono i
 [Mini Characters di Kenney](https://kenney.nl/assets/mini-characters), licenza CC0.
 
 Il pacchetto sorgente non è in git. Per rigenerare i modelli:
