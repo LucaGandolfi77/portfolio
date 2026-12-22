@@ -469,6 +469,7 @@ async function startCase(id, { resume = false } = {}) {
     if (!resume || !G.log.length) {
       await say(C.intro);
       if (carry.length && C.carryIntro) await say(C.carryIntro);
+      scene?.overview?.();
       coach('orbit');
     }
     toast(t('sceneHelp'));
