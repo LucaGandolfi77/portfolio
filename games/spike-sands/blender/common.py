@@ -116,7 +116,8 @@ def plane(name, w, d, center, material, extras=None, nx=1, ny=1, parent=None):
     return make(name, bm, material, G(*center), extras, parent)
 
 def color_layer(bm):
-    return bm.loops.layers.color.get('Col') or bm.loops.layers.color.new('Col')
+    # float colours are stored as they are (linear). Byte colours would be read as sRGB and converted a second time: everything came out too dark
+    return bm.loops.layers.float_color.get('Col') or bm.loops.layers.float_color.new('Col')
 
 def paint_height(bm, bottom, top, lo=None, hi=None):
     """Baked light: a vertical gradient (darker at the bottom, like ambient occlusion) written into the 'Col' attribute."""

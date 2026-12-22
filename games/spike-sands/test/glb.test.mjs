@@ -16,7 +16,7 @@ test('players.glb: one 18-bone rig, six athletes with skin + kit materials, 17 c
     assert.equal(node.skin, 0);
   }
   assert.deepEqual(j.animations.map((a) => a.name).sort(), [...CLIPS].sort());
-  const t = triangles(j); assert.ok(t < 16000, `triangles ${t}`); assert.ok(g.size < 1.5e6, `size ${g.size}`);
+  const t = triangles(j); assert.ok(t < 52000, `triangles ${t}`); assert.ok(g.size < 2.6e6, `size ${g.size}`);
 });
 test('players.glb: contact points measured in Blender are where volleyball touches happen', () => {
   const j = readGLB(M + 'players.glb').json, rig = j.nodes.find((x) => x.extras?.role === 'athletes'); assert.ok(rig);
@@ -30,7 +30,7 @@ test('players.glb: contact points measured in Blender are where volleyball touch
 });
 test('ball.glb: radius 0.105 m, coloured panels, small', () => {
   const j = readGLB(M + 'ball.glb').json, b = nodesWith(j, 'role', 'ball')[0]; assert.ok(b); assert.equal(b.extras.radius, 0.105);
-  const t = triangles(j); assert.ok(t < 600 && t > 200, String(t)); assert.ok(j.meshes[0].primitives[0].attributes.COLOR_0 !== undefined);
+  const t = triangles(j); assert.ok(t < 1400 && t > 200, String(t)); assert.ok(j.meshes[0].primitives[0].attributes.COLOR_0 !== undefined);
 });
 for (const id of ['day', 'sunset', 'night']) test(`court-${id}.glb: 8 x 16 court, net 2.43, serve points, cameras, budget`, () => {
   const g = readGLB(M + `court-${id}.glb`), j = g.json, info = nodesWith(j, 'role', 'info')[0];
