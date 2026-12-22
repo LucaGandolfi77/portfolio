@@ -122,7 +122,7 @@ export default {
     },
     f_quote: {
       icon: 'paper', slots: ['motive'], points: ['fausto'], thread: true, confirms: ['r_strip'],
-      t: { it: 'Nel furgone di Fausto, un preventivo: «Movimento terra, area logistica Via Emilia Ovest», indirizzato a uno studio immobiliare. Si fa solo se la corte vende.', en: 'In Fausto\'s van, an estimate: "Earthworks, logistics site, Via Emilia Ovest", addressed to an estate agency. It only happens if the farm sells.' },
+      t: { it: 'Nel furgone di Fausto, un preventivo: «Movimento terra, area logistica lungo la Via Emilia», indirizzato a uno studio immobiliare col motto «La tua terra, il nostro futuro». Si fa solo se la corte vende.', en: 'In Fausto\'s van, an estimate: "Earthworks, logistics site along the Via Emilia", addressed to an estate agency whose motto reads "La tua terra, il nostro futuro" ("Your land, our future"). It only happens if the farm sells.' },
     },
     f_letter3: {
       icon: 'light', slots: [], thread: true,
@@ -360,7 +360,7 @@ export default {
     { who: 'fausto', g: 'down', t: { it: 'Non per me. Per il lavoro. Uno di città, uno con la cravatta anche ad agosto, mi ha detto: «Se il vecchio vende, lo scavo è tuo. Basta un\'altra estate storta.» Io ho solo… aiutato l\'estate.', en: 'Not for me. For the job. A man from town, wears a tie even in August, told me: "If the old man sells, the digging is yours. One more bad summer is all it takes." I only… helped the summer along.' } },
     { who: 'corrado', g: 'chin', t: { it: 'E la lettera sul ragazzo?', en: 'And the letter about the boy?' } },
     { who: 'fausto', g: 'shrug', t: { it: 'Quale lettera? Io scrivo come una gallina. Chieda a lui, a quello con la cravatta. Il nome non lo dico: ho già perso abbastanza.', en: 'What letter? I write like a hen. Ask him, the one with the tie. I won\'t give you his name: I\'ve lost enough already.' } },
-    { who: 'tecla', g: 'point', t: { it: 'Non serve il nome. «STUDIO IMMOBILIARE», «…EMILIA OVEST», e un preventivo per un\'area logistica che si fa solo se la campagna vende. In questo paese gli studi immobiliari sulla Via Emilia Ovest li contiamo su una mano.', en: 'We don\'t need the name. "STUDIO IMMOBILIARE", "…EMILIA OVEST", and an estimate for a logistics site that only happens if the countryside sells. In this town, you can count the estate agencies on the Via Emilia Ovest on one hand.' } },
+    { who: 'tecla', g: 'point', t: { it: 'Non serve il nome. «STUDIO IMMOBILIARE», «…IL NOSTRO FUTURO», e un preventivo per un\'area logistica che si fa solo se la campagna vende. E quel motto l\'abbiamo già visto, Agnese: sul biglietto del panettone che le Violette hanno ricevuto a Natale.', en: 'We don\'t need the name. "STUDIO IMMOBILIARE", "…IL NOSTRO FUTURO", and an estimate for a logistics site that only happens if the countryside sells. And we\'ve seen that motto before, Agnese: on the card with the panettone the Violets got at Christmas.' } },
   ],
   epilogue: { it: 'A settembre mezzo paese viene alla corte con le forche e i rastrelli: il fienile nuovo lo tirano su in tre domeniche. Tommaso fotografa tutto. La volpe, anche.', en: 'In September half the town turns up at the farm with forks and rakes: the new barn goes up in three Sundays. Tommaso photographs everything. The fox too.' },
 };

@@ -121,7 +121,7 @@ export default {
     },
     f_letter2: {
       icon: 'light', slots: [], thread: true, confirms: ['r_writer'],
-      t: { it: 'A luce radente la lettera mostra i solchi di un indirizzo stampato sul foglio sopra: «…EMILIA OVEST». Carta intestata, di nuovo.', en: 'Under raking light the letter shows the dents of an address printed on the sheet above: "…EMILIA OVEST". Letterhead paper, again.' },
+      t: { it: 'A luce radente la lettera mostra i solchi di un motto stampato sul foglio sopra: «…IL NOSTRO FUTURO». Carta intestata, di nuovo.', en: 'Under raking light the letter shows the dents of a motto printed on the sheet above: "…IL NOSTRO FUTURO" ("…our future"). Letterhead paper, again.' },
     },
   },
 
@@ -240,16 +240,16 @@ export default {
       id: 't_letter2', type: 'test', kind: 'light', cost: 60,
       needs: { samples: ['smp_letter2'] },
       label: { it: 'Luce radente sulla lettera', en: 'Raking light on the letter' },
-      params: { reveal: '…EMILIA OVEST', text: { it: 'CHIEDETE ALLA PASTICCERA', en: 'CHIEDETE ALLA PASTICCERA' } },
+      params: { reveal: '…IL NOSTRO FUTURO', text: { it: 'CHIEDETE ALLA PASTICCERA', en: 'CHIEDETE ALLA PASTICCERA' } },
       gives: { facts: ['f_letter2'] },
-      t: { it: 'Sotto la scritta, i solchi di una riga stampata: «…EMILIA OVEST». Come il primo bigliettino: un blocco di carta intestata, e qualcuno che ci scrive sopra.', en: 'Beneath the writing, the dents of a printed line: "…EMILIA OVEST". Like the first note: a letterhead pad, and someone writing on top of it.' },
+      t: { it: 'Sotto la scritta, i solchi di una riga stampata: «…IL NOSTRO FUTURO». Come il primo bigliettino: un blocco di carta intestata, e qualcuno che ci scrive sopra.', en: 'Beneath the writing, the dents of a printed line: "…IL NOSTRO FUTURO". Like the first note: a letterhead pad, and someone writing on top of it.' },
       how: { it: 'Davvero: oltre alla luce radente si usa l\'ESDA, che rende visibili i solchi con una polvere elettrostatica. Il risultato dice da che blocco viene il foglio, non chi ha scritto.', en: 'For real: besides raking light, ESDA makes dents visible with electrostatic toner. It tells you which pad the sheet came from, not who wrote it.' },
     },
 
     /* --- persone --- */
     { id: 'a_zel_news2', type: 'ask', who: 'zelinda', style: 'gentle', cost: 30,
       q: { it: 'Zelinda, buongiorno. Cosa si dice?', en: 'Morning, Zelinda. What are people saying?' },
-      a: { it: 'Cosa si dice? Che stanotte la torinese era sotto i portici, come sempre, col forno acceso. E che la Rita, coi soldi delle Violette, ci fa le cene, ma questo l\'ho sentito, non l\'ho detto. Ah, e l\'agente immobiliare, il Nestore, ha mandato un panettone a tutte le associazioni. Si sta comprando mezza campagna, quello.', en: 'What are they saying? That the Turin girl was under the arcades last night, as always, with her oven on. And that Rita spends the Violets\' money on dinners, but I heard that, I didn\'t say it. Oh, and the estate agent, Nestore, sent a panettone to every club in town. He\'s buying up half the countryside, that one.' },
+      a: { it: 'Cosa si dice? Che stanotte la torinese era sotto i portici, come sempre, col forno acceso. E che la Rita, coi soldi delle Violette, ci fa le cene, ma questo l\'ho sentito, non l\'ho detto. Ah, e l\'agente immobiliare, il Nestore, ha mandato un panettone a tutte le associazioni, col biglietto stampato e il motto. Si sta comprando mezza campagna, quello.', en: 'What are they saying? That the Turin girl was under the arcades last night, as always, with her oven on. And that Rita spends the Violets\' money on dinners, but I heard that, I didn\'t say it. Oh, and the estate agent, Nestore, sent a panettone to every club in town, with a printed card and a motto. He\'s buying up half the countryside, that one.' },
       mood: 'eager', g: 'lean',
       gives: { rumours: ['r_gemma_night', 'r_rita_parties'] } },
 
@@ -361,7 +361,7 @@ export default {
     { who: 'agnese', t: { it: 'Arturo. Il vetro è caduto fuori, le sue soprascarpe erano sulla scala durante la neve, e il registro mancava da ottobre. Non c\'è stato nessun furto stanotte: c\'è stata una messinscena.', en: 'Arturo. The glass fell outwards, your galoshes were on the stairs while it was snowing, and the ledger has been short since October. There was no theft last night. There was a stage set.' } },
     { who: 'arturo', g: 'down', t: { it: 'Li ho prestati a mio fratello. Volevo rimetterli a gennaio. Il vetro l\'ho rotto con l\'attizzatoio, per far sembrare… Ma la lettera no, dottoressa. Io la ragazza non l\'avrei mai accusata. Le sue brioche le compro tutte le mattine.', en: 'I lent it to my brother. I meant to put it back in January. I broke the glass with the poker, to make it look… But not the letter, doctor. I\'d never have blamed the girl. I buy her croissants every morning.' } },
     { who: 'corrado', g: 'chin', t: { it: 'Di nuovo. Una lettera scritta da qualcuno che non c\'entra col furto, ma che ci tiene a dare la colpa a chi viene da fuori.', en: 'Again. A letter from someone who has nothing to do with the theft, but who\'s keen to blame someone from outside.' } },
-    { who: 'tecla', g: 'point', t: { it: '«…LIARE» il primo, «…EMILIA OVEST» il secondo. Lo stesso blocco, Agnese, o lo stesso ufficio. Da qualche parte sulla Via Emilia c\'è una scrivania con un blocco di carta intestata e una penna che si annoia.', en: '"…LIARE" the first, "…EMILIA OVEST" the second. The same pad, Agnese, or the same office. Somewhere on the Via Emilia there\'s a desk with a letterhead pad and a bored pen.' } },
+    { who: 'tecla', g: 'point', t: { it: '«…LIARE» il primo, «…IL NOSTRO FUTURO» il secondo. Lo stesso blocco, Agnese, o lo stesso ufficio. Da qualche parte in paese c\'è una scrivania con un blocco di carta intestata e una penna che si annoia.', en: '"…LIARE" the first, "…IL NOSTRO FUTURO" the second. The same pad, Agnese, or the same office. Somewhere in town there\'s a desk with a letterhead pad and a bored pen.' } },
   ],
   epilogue: { it: 'Il fratello di Arturo vende il furgone e restituisce tutto entro Capodanno. Il doposcuola ha i suoi termosifoni. Il giorno dopo, al banco di Natale, le brioche di Gemma finiscono alle nove.', en: 'Arturo\'s brother sells his van and pays it all back by New Year. The after-school club gets its radiators. The next day, at the Christmas stall, Gemma\'s croissants are gone by nine.' },
 };

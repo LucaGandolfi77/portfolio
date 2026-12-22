@@ -2,7 +2,7 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
-## [0.2.0] - 2026-12-22
+## [Unreleased]
 
 ### Added
 
@@ -10,7 +10,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
 
 ### Added
 
@@ -29,6 +29,9 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Le partite della versione 0.1.0 non sono compatibili: si conserva solo l'impostazione dell'audio.
 
 ### Fixed
+
+- Toccare una scheda mentre è aperto un dettaglio riporta all'elenco invece di non fare nulla.
+- Il filo delle lettere anonime usa un motto inventato invece di un indirizzo reale.
 
 ## [0.1.0] - 2026-12-03
 

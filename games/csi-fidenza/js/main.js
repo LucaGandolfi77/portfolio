@@ -440,9 +440,10 @@ function openTab(tab) {
   if (!camp?.current) return;
   if (tab === 'hint') return showHint();
   if (tab === 'menu') return pauseMenu();
-  if (view.tab === tab && !view.person) { closeSheet(); return; }
-  if (view.person && world) world.overview();
-  view.tab = tab; view.person = null; view.test = null;
+  // stessa scheda: chiude solo se si è già sull'elenco; da un dettaglio torna all'elenco
+  if (view.tab === tab && !view.person && !view.search && !$('sheet').hidden) { closeSheet(); return; }
+  if ((view.person || view.search) && world) world.overview();
+  view.tab = tab; view.person = null; view.search = null; view.test = null;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   AU.music(tab === 'lab' ? 'lab' : tab === 'board' ? 'board' : 'town');
   renderTab();

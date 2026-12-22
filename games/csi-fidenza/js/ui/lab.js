@@ -234,7 +234,8 @@ export function runLab(root, test, ctx) {
         x.fillStyle = INK; x.font = '600 20px "Courier New", monospace';
         x.fillText(L(p.text) || '', 22, 60);
         // solchi: ombra e luce che compaiono con la luce radente
-        x.font = '700 30px Georgia, serif';
+        let fs = 30;
+        do { x.font = `700 ${fs}px Georgia, serif`; fs -= 1; } while (fs > 12 && x.measureText(p.reveal).width > 300 - 44);
         x.fillStyle = `rgba(80,70,60,${0.05 + vis * 0.55})`; x.fillText(p.reveal, 34, 148);
         x.fillStyle = `rgba(255,255,255,${vis * 0.7})`; x.fillText(p.reveal, 33, 146);
         const g = x.createLinearGradient(0, 0, 300, 0);

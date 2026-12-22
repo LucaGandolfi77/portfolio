@@ -31,7 +31,7 @@ export default {
     nestore: {
       suspect: true, trust: 2, look: 'nestore',
       name: { it: 'Nestore', en: 'Nestore' },
-      role: { it: 'Agente immobiliare, Via Emilia Ovest', en: 'Estate agent, Via Emilia Ovest' },
+      role: { it: 'Agente immobiliare', en: 'Estate agent' },
       bio: { it: 'Cravatta anche ad agosto. Manda un panettone a ogni associazione e dice «carissima» a tutte.', en: 'Wears a tie even in August. Sends a panettone to every club in town and calls every woman "my dear".' },
     },
     dario: {
@@ -125,7 +125,7 @@ export default {
     },
     f_pad: {
       icon: 'light', slots: ['motive'], points: ['nestore'], thread: true,
-      t: { it: 'Sulla scrivania di Nestore, un blocco «STUDIO IMMOBILIARE — Via Emilia Ovest». A luce radente il primo foglio porta i solchi di tutte e tre le lettere: il calabrese, la pasticcera, il ragazzo.', en: 'On Nestore\'s desk, a pad headed "STUDIO IMMOBILIARE — Via Emilia Ovest". Under raking light its top sheet carries the dents of all three letters: the Calabrian, the pastry chef, the boy.' },
+      t: { it: 'Sulla scrivania di Nestore, un blocco «STUDIO IMMOBILIARE — La tua terra, il nostro futuro». A luce radente il primo foglio porta i solchi di tutte e tre le lettere: il calabrese, la pasticcera, il ragazzo.', en: 'On Nestore\'s desk, a pad headed "STUDIO IMMOBILIARE — La tua terra, il nostro futuro". Under raking light its top sheet carries the dents of all three letters: the Calabrian, the pastry chef, the boy.' },
     },
     f_gps: {
       icon: 'chart', slots: [], clears: ['dario'], confirms: ['r_dario_out'],
