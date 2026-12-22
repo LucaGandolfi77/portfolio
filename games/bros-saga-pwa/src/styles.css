@@ -229,7 +229,10 @@ body.lefty .bro-panels{left:auto;right:3%}
   .dbtn{width:40px;height:40px;font-size:14px}.dbtn.up,.dbtn.down{left:40px}.dbtn.left,.dbtn.right{top:40px}
   .tbtn{width:54px;height:54px}.touch-actions{grid-template-columns:repeat(3,54px)}
   .tbtn.small-btn{width:44px;height:44px}
-  .cmd-grid{max-height:70px;gap:4px}
+  .cmd-grid{max-height:76px;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* longer (Italian) move names wrap onto two lines instead of being cut */
+  .cmd{white-space:normal;text-overflow:clip;font-size:9px;line-height:1.1;min-height:34px;display:flex;align-items:center;justify-content:center}
+  .enemy-panel{width:min(500px,calc(100% - 2 * (64px + var(--safe-r))))}
   .cmd{min-height:32px;font-size:9.5px}
   .press-hint{min-height:40px;font-size:11px}
   .battle-menu{width:52px;height:40px}
@@ -245,7 +248,8 @@ body.lefty .bro-panels{left:auto;right:3%}
   .battle-menu{top:calc(6px + var(--safe-t));width:56px;height:40px}
   .enemy-panel{top:calc(var(--deck-top) + 6px);width:94%}
   .enemy-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px}
-  .bro-panels{top:auto;bottom:calc(var(--safe-b) + 250px);left:3%;right:3%;display:grid;grid-template-columns:1fr 1fr}
+  /* hero HP sits on the empty ground strip at the bottom of the scene, clear of the command deck */
+  .bro-panels{top:calc(var(--deck-top) - 30px);bottom:auto;left:3%;right:3%;display:grid;grid-template-columns:1fr 1fr}
   .bro-panel{min-width:0}
   .battle-panel{left:2%;right:2%;width:auto;bottom:calc(8px + var(--safe-b));padding:10px}
   body.lefty .battle-panel{left:2%;right:2%}

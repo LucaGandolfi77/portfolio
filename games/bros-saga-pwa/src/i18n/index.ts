@@ -42,7 +42,7 @@ function lookup(text: string): string | null {
   if (direct !== undefined) return direct;
   for (const [re, out] of compiled) {
     const m = re.exec(text);
-    if (m) return out.replace(/\$(\d)/g, (_, i) => { const part = m[Number(i)] ?? ''; return lookup(part) ?? part; });
+    if (m) return out.replace(/\$(\d)/g, (_, i) => { const part = m[Number(i)] ?? ''; const core = part.trim(); if (!core) return part; const t = lookup(core); return t === null ? part : part.replace(core, t); });
   }
   return null;
 }

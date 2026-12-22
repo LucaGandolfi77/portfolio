@@ -1003,7 +1003,7 @@ export class Renderer {
       if (e.shield > 0 && e.alive) {
         g.font = 'bold 7px monospace';
         g.textAlign = 'center';
-        const shieldText = `SHIELD ${e.shield}`;
+        const shieldText = L(`SHIELD ${e.shield}`);
         const sw = g.measureText(shieldText).width + 6;
         g.fillStyle = 'rgba(8,20,38,.85)';
         g.fillRect(x - sw / 2, pillY, sw, 9);
