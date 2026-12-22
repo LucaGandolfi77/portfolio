@@ -37,19 +37,23 @@ export function setLanguage(next: Lang) {
 
 const compiled = IT_PATTERNS.map(([re, out]) => [new RegExp(`^${re}$`), out] as const);
 
-function lookup(text: string): string | null {
+const HAS_WORD = /[A-Za-z]{2}/;
+
+function lookup(text: string, depth = 0): string | null {
   const direct = IT_PHRASES[text];
   if (direct !== undefined) return direct;
+  // Numbers, HP values and symbols need no translation; deep recursion means an unknown sentence.
+  if (depth > 4 || !HAS_WORD.test(text)) return null;
   for (const [re, out] of compiled) {
     const m = re.exec(text);
-    if (m) return out.replace(/\$(\d)/g, (_, i) => { const part = m[Number(i)] ?? ''; const core = part.trim(); if (!core) return part; const t = lookup(core); return t === null ? part : part.replace(core, t); });
+    if (m) return out.replace(/\$(\d)/g, (_, i) => { const part = m[Number(i)] ?? ''; const core = part.trim(); if (!core) return part; const t = lookup(core, depth + 1); return t === null ? part : part.replace(core, t); });
   }
   return null;
 }
 
 /** Translate one string for the current language (English passes through). */
 export function L(text: string): string {
-  if (lang === 'en' || !text) return text;
+  if (lang === 'en' || !text || !HAS_WORD.test(text)) return text;
   const hit = cache.get(text);
   if (hit !== undefined) return hit;
   const lead = text.match(/^\s*/)![0];

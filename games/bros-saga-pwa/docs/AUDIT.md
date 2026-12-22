@@ -1,4 +1,4 @@
-# Twin Spark Saga — audit (v0.7.0, 2026-12-22)
+# Twin Spark Saga — audit (v0.7.0 → v0.8.0, 2026-12-22)
 
 Folder `games/bros-saga-pwa/` (catalog id kept for links and saves). TypeScript + Vite, Canvas 2D at 480×270 scaled by CSS, Web Audio synthesised score, localStorage save v4, service worker.
 
@@ -43,3 +43,45 @@ Good base: data in `src/data`, systems (`BattleSystem`, `Overworld`, `AudioSyste
 
 ## Tests
 71 Vitest unit tests (pass), two Chrome-CDP smoke scripts (desktop and mobile). No test that plays the campaign to the end.
+
+---
+
+# After (v0.8.0, 2026-12-22)
+
+## Bugs 1–8
+1. **Fixed** — fixed 60 Hz simulation with interpolation (`src/game/FixedStep.ts`); timing no longer depends on frame rate.
+2. **Fixed** — `visibilitychange`/`pagehide` pause the game, clear held input, suspend audio and save; the clock resets on return.
+3. **Fixed** — music is scheduled from a 25 ms timer with 0.2 s lookahead, independent of frames.
+4. **Fixed** — audio unlock on `touchend`/`click`/`keydown` with a silent buffer (iOS).
+5. **Fixed** — real portrait layout: scene on top, control deck below, rotate hint removed; deck scrolls instead of covering the enemy cards.
+6. **Fixed** — one-zone D-pad with dead zone, pointer capture on every button, adjustable size, left-handed layout.
+7. **Fixed** — particle pool with in-place compaction; input frames reuse one object.
+8. **Fixed** — sprites re-rendered at 3× and drawn 1.55× larger in battle; distinct silhouettes (round Nib with spring boots, tall Tock with horseshoe magnet).
+
+## Bugs found while working (all with tests)
+- Beating **Starling** or **Sky Tyrant** mid-campaign showed the ending (game over at one third). Only the last area's boss ends the story now (`isFinalVictory`, unit + smoke test).
+- The service worker precached `atlas.png`, which no longer existed, so installation failed and the game never worked **offline** (smoke test "menu loads offline").
+- **Taps shorter than one frame were lost** (press and release between two frames). Input is latched until read (unit test).
+- The HUD `backdrop-filter: blur()` cost more than the whole game logic per frame on phones; removed.
+- Smoke tests left headless Chrome processes running when a step failed; they now always close Chrome.
+
+## Frame times (after)
+Same hardware (Apple M1, headless Chromium with SwiftShader software rendering, phone views throttled 4×). **The machine was heavily loaded by other programs during the final runs (load average 20–210 on 8 cores)**, so wall-clock frame times from those runs are not usable. Two measurements are reported instead:
+
+**1. CPU time per frame (main thread), old 0.7.0 vs new 0.8.0, interleaved, two rounds each** — CDP `Performance.getMetrics`, 3 s samples; much less sensitive to load than wall time. Italian and English cost the same.
+
+| View | Scene | JS ms/frame 0.7.0 | JS ms/frame 0.8.0 (EN / IT) | main-thread task ms/frame 0.7.0 → 0.8.0 |
+| --- | --- | --- | --- | --- |
+| phone 390×844 (4×) | world | 3.4–3.8 | 1.2–1.3 / 1.2 | 7.1–8.0 → 5.6–6.2 |
+| phone 390×844 (4×) | battle | 3.3–4.0 | 1.9–2.1 / 2.0 | 12.1–14.1 → 11.3–12.6 |
+| desktop 1280×720 | world | 1.2–1.3 | 0.4–0.6 / 0.4 | 2.3–2.6 → 1.7–2.6 |
+| desktop 1280×720 | battle | 1.1–1.4 | 0.6–0.7 / 0.6 | 3.8–5.0 → 3.0–3.9 |
+
+Game logic and HUD now take about a third of the JS time; the rest of a phone frame is software rasterisation, which a real phone GPU does far faster.
+
+**2. Wall clock on a quiet machine (mid-session, after the engine work, same probe):** world 16.6 ms average / 16.8 ms p95 in all three views; battle 16.6–17.8 ms (desktop), 16.6–21 ms (phone landscape), 16.6–21.9 ms (phone portrait), against 19–50 ms averages before. Some frames over 33 ms remain at battle start and scene changes (first draw of a new scene); a steady 60 fps on a real phone is **not verified**.
+
+Load: 955 KB first load (was 770 KB): +58 KB for the 3× sprite atlas, +25 KB gzip of JS (Italian dictionary, composer, Twin Link). The next area's backdrop is fetched in idle time instead of all at once.
+
+## Tests (after)
+96 Vitest tests (engine, input latch, save v5 migration from a real v4 save, Twin Link, composer, Italian coverage, campaign run per difficulty, story ending) and the two Chrome smoke scripts (desktop 100 checks, phone 47 checks, both green), plus the repo gates.
