@@ -21,7 +21,7 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'spike-sands:v1';
-const DEFAULTS = { lang: null, quality: 'auto', volume: 0.8, reduce: defaultReduce(), athlete: 'kai', best: 0, beach: 'day', len: '21', level: 'pro', tutorialDone: false, played: 0, won: 0, kit: 'coral', keys: null, contrast: defaultContrast(), easy: false, captions: false, lefty: false, tour: emptyTour(), stats: emptyStats(), ach: [] };
+const DEFAULTS = { lang: null, quality: 'auto', volume: 0.8, reduce: defaultReduce(), athlete: 'kai', mate: null, best: 0, beach: 'day', len: '21', level: 'pro', tutorialDone: false, played: 0, won: 0, kit: 'coral', keys: null, contrast: defaultContrast(), easy: false, captions: false, lefty: false, tour: emptyTour(), stats: emptyStats(), ach: [] };
 function defaultContrast() { try { return !!matchMedia('(prefers-contrast: more)').matches; } catch { return false; } }
 const settings = load(KEY, DEFAULTS);
 let keymap = sanitize(settings.keys);
@@ -30,6 +30,8 @@ if (!Array.isArray(settings.ach)) settings.ach = [];
 settings.stats = { ...emptyStats(), ...(settings.stats || {}) };
 const openIds = () => openAthletes(settings.tour), kitColor = () => (KIT_OPTIONS.find((k) => k.id === settings.kit && openKits(settings.tour).includes(k.id)) || KIT_OPTIONS[0]).color;
 if (!openIds().includes(settings.athlete)) settings.athlete = 'kai';
+/** The partner: the one the player picked if it is unlocked and is not the player; else the first other unlocked athlete. */
+const partnerFor = (me = settings.athlete) => { const ok = openIds().filter((i) => i !== me); return ok.includes(settings.mate) ? settings.mate : (ok[0] || 'noa'); };
 const params = new URLSearchParams(location.search), dev = params.has('dev');
 setLang(settings.lang || detectLang());
 document.body.classList.toggle('reduce', !!settings.reduce); document.body.classList.toggle('hc', !!settings.contrast); document.body.classList.toggle('lefty', !!settings.lefty);
@@ -74,7 +76,7 @@ function paintRoster() {
     const n = document.createElement('b'); n.textContent = (openIds().includes(a.id) ? '' : '🔒 ') + a.name; b.append(n);
     const st = document.createElement('span'); st.className = 'st';
     for (const k of ['power', 'touch', 'jump', 'speed']) { const l = document.createElement('span'); l.textContent = t('stat.' + k); const bar = document.createElement('i'); bar.style.setProperty('--v', a[k]); bar.setAttribute('aria-label', `${t('stat.' + k)} ${a[k]}/5`); st.append(l, bar); }
-    b.append(st); b.addEventListener('click', () => { settings.athlete = a.id; saveSettings(); paintRoster(); box.querySelector('[aria-checked="true"]')?.focus(); });
+    b.append(st); b.addEventListener('click', () => { settings.athlete = a.id; saveSettings(); paintRoster(); paintOpts(); box.querySelector('[aria-checked="true"]')?.focus(); });
     box.append(b);
   }
 }
@@ -87,6 +89,12 @@ function paintOpts() {
   fill('o-beach', BEACHES, 'beach', 'beach.'); fill('o-level', LEVEL_IDS, 'level', 'level.'); fill('o-len', LENS, 'len', 'len.');
   $('btn-go').classList.toggle('hidden', mode === 'pick');
   $('opts-match').classList.toggle('hidden', mode !== 'match'); $('opts').classList.toggle('hidden', mode === 'drill');
+  const mb = $('o-mate'); mb.textContent = '';
+  for (const id of openIds()) {
+    if (id === settings.athlete) continue;
+    const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(partnerFor() === id)); b.textContent = byId(id).name;
+    b.addEventListener('click', () => { settings.mate = id; saveSettings(); paintOpts(); }); mb.append(b);
+  }
   const kb = $('o-kit'); kb.textContent = '';
   for (const k of KIT_OPTIONS) { const ok = openKits(settings.tour).includes(k.id), b = document.createElement('button'); b.className = 'chip kit'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(settings.kit === k.id)); b.disabled = !ok; b.style.setProperty('--c', k.color); const i = document.createElement('i'); b.append(i, (ok ? '' : '🔒 ') + t('kit.' + k.id)); b.addEventListener('click', () => { settings.kit = k.id; saveSettings(); paintOpts(); }); kb.append(b); }
   $('btn-tut').textContent = t('tutorial') + (settings.tutorialDone ? ' ✓' : '');
@@ -106,7 +114,7 @@ async function ensureWorld() {
 function pickQuality() { const small = Math.min(screen.width, screen.height) < 500, cores = navigator.hardwareConcurrency || 4; return small && cores <= 4 ? 'low' : small ? 'medium' : 'high'; }
 
 async function spawnTeam() {
-  const ids = ATHLETES.map((a) => a.id), mateId = ids.find((i) => i !== stats.id && openIds().includes(i)) || 'noa';
+  const mateId = partnerFor(stats.id);
   for (const a of [me, mate, coach]) if (a) world.actors.remove(a.actor.root);
   const mk = async (id, kit, pos, face) => { const actor = await createAthlete(id, kit); world.actors.add(actor.root); const a = { actor, pos: [...pos], busy: 0 }; place(a); actor.face(face[0], face[1]); actor.play('idle_ready'); return a; };
   [me, mate, coach] = await Promise.all([mk(stats.id, kitColor(), HOME, NET_FACE), mk(mateId, kitColor(), MATE, NET_FACE), mk('marlo', KITS.coach, COACH, [0, 1])]);
@@ -135,7 +143,7 @@ async function startMatch(tut = false, stopIdx = null) {
   mode = tut ? 'tutorial' : stopIdx !== null ? 'tour' : 'match'; lastStop = stopIdx; const stop = stopIdx !== null ? STOPS[stopIdx] : null;
   sound.unlock(); stats = byId(settings.athlete);
   await ensureWorld(); await world.setCourt(stop ? stop.beach : settings.beach);
-  const mateId = ATHLETES.find((a) => openIds().includes(a.id) && a.id !== stats.id).id, foes = stop ? foesFor(stop, [stats.id, mateId]) : OPPONENTS.filter((i) => i !== stats.id && i !== mateId).slice(0, 2);
+  const mateId = partnerFor(stats.id), foes = stop ? foesFor(stop, [stats.id, mateId]) : OPPONENTS.filter((i) => i !== stats.id && i !== mateId).slice(0, 2);
   for (const a of [me, mate, coach]) if (a) world.actors.remove(a.actor.root);
   me = mate = coach = null; if (M) for (const a of M.actors) world.actors.remove(a.root);
   const ids = [[stats.id, mateId], foes], kits = [kitColor(), KITS.away], actors = [];
