@@ -78,12 +78,12 @@ float flag = 1.0;
 #ifdef USE_COLOR_ALPHA
   diffuseColor.rgb *= vColor.rgb; flag = vColor.a;
 #elif defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
-  diffuseColor.rgb *= vColor;
+  diffuseColor.rgb *= vColor.rgb;
 #endif
 diffuseColor.rgb *= uTint;
 #ifdef TERRAIN
-{ float g1 = texture2D(uGrain, vWP.xz * 0.11).r, g2 = texture2D(uGrain, vWP.xz * 0.021 + 0.3).r;
-  diffuseColor.rgb *= 0.66 + 0.4 * g1 + 0.32 * g2; }
+float g1 = texture2D(uGrain, vWP.xz * 0.11).r, g2 = texture2D(uGrain, vWP.xz * 0.021 + 0.3).r;
+diffuseColor.rgb *= 0.52 + 0.56 * g1 + 0.4 * g2;
 #endif
 #ifdef SEETHROUGH
 { // leaves between the camera and the player are dithered away
@@ -116,6 +116,12 @@ const FRAG_OUT = `
   float lum = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
   vec3 sketch = mix(vec3(0.27, 0.27, 0.36), vec3(0.93, 0.925, 0.9), smoothstep(0.0, 0.62, lum)) * mix(1.0, 0.42, uNight);
   sketch = mix(sketch, base * 0.9, ink * 0.8);
+#ifdef TERRAIN
+  { // pencil: strokes in the shade and contour lines that give the hills their shape
+    float cy = vWP.y * 0.8 + 0.35 * g2, cw = fwidth(cy), cl = 1.0 - smoothstep(0.6, 1.6, abs(fract(cy + 0.5) - 0.5) / max(cw, 0.001));
+    sketch = vec3(0.905, 0.895, 0.86) * mix(1.0, 0.42, uNight) * (0.72 + 0.28 * smoothstep(0.1, 0.55, lum)) * (0.8 + 0.4 * g1);
+    sketch *= 1.0 - 0.3 * cl * smoothstep(0.5, 0.1, cw) * step(0.3, vWP.y); }
+#endif
   outgoingLight = mix(sketch, outgoingLight, c);
   if (uStain > 0.0) {
     float n = n3(vOP * 4.2 + 3.1) * 0.62 + n3(vOP * 9.0) * 0.38;
@@ -162,7 +168,7 @@ export class ColourMap {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * W - HALF, z = (j + 0.5) * W - HALF;
       let v = 0, t = 0; // soft edges between regions
-      for (const [a, b] of [[0, 0], [7, 3], [-7, -3], [-3, 7], [3, -7]]) { const r = world.regionAt(x + a, z + b); v += lit[r] ? 1 : r === 5 ? 0.02 : r === 0 ? 0.5 : 0.3; t++; }
+      for (const [a, b] of [[0, 0], [7, 3], [-7, -3], [-3, 7], [3, -7]]) { const r = world.regionAt(x + a, z + b); v += lit[r] ? 1 : r === 5 ? 0.02 : r === 0 ? 0.3 : 0.22; t++; }
       v /= t;
       const d = Math.hypot(x - home.x, z - home.z);
       if (lampR) v = Math.max(v, Math.min(1, Math.max(0, (lampR - d) / 16 + 0.35)));

@@ -315,8 +315,8 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.sun.target.position.set(this.hx, this.hy, this.hz);
     this.tc.set('#fff2d8').lerp(this.tg.set('#8fa6ff'), night).lerp(this.tg.set('#ffb27a'), Math.min(0.6, dusk * 0.6));
     this.sun.color.copy(this.tc);
-    this.sun.intensity = lerp(2.7, 0.95, night);
-    this.hemi.intensity = lerp(1.75, 0.85, night);
+    this.sun.intensity = lerp(2.25, 0.9, night);
+    this.hemi.intensity = lerp(1.3, 0.8, night);
     this.hemi.color.set('#e6f1ff').lerp(this.tg.set('#7f8fe0'), night);
     this.dome.position.copy(this.cam.position);
     // nearest lamps to the player
@@ -382,6 +382,35 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.gmat.color.set(ok ? '#8ff0a8' : '#ff7d8f');
   }
 
+  /** Ground point under a screen position. */
+  pick(px, py) {
+    const o = this.cam.position, d = this.v.set(px / this.w * 2 - 1, 1 - py / this.h * 2, 0.5).unproject(this.cam).sub(o).normalize();
+    for (let t = 1; t < 90; t += 0.25) { const x = o.x + d.x * t, z = o.z + d.z * t; if (o.y + d.y * t <= this.world.sample(x, z)) return { x, z }; }
+    return null;
+  }
+
+  /** Renders a model on its own to a small image (used to build the icon atlas). */
+  icon(name, S = 128, o = {}) {
+    const sc = new THREE.Scene(), hemi = new THREE.HemisphereLight('#ffffff', '#d8cbb8', 2.1), sun = new THREE.DirectionalLight('#fff5e0', 2.4), cam = new THREE.PerspectiveCamera(20, 1, 0.05, 100);
+    sun.position.set(-2, 4, 5); sc.add(hemi, sun);
+    let ob, box = new THREE.Box3();
+    if (this.lib.rigs[name]) { const a = new Actor(this.lib.rigs[name], { own: 1 }); a.play('idle'); a.mixer.update(0.4); ob = a.root; box.copy(this.lib.rigs[name].box); } else { ob = new THREE.Mesh(this.lib.geo[name], this.ownMat); box.copy(this.lib.geo[name].boundingBox); }
+    if (o.bust) box.min.y = box.max.y - (box.max.y - box.min.y) * o.bust;
+    ob.rotation.y = o.yaw ?? 0.6; sc.add(ob);
+    const c = box.getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), ob.rotation.y), r = Math.max(box.max.y - box.min.y, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.78) / 2, dist = r / Math.tan(10 * Math.PI / 180) * 1.07;
+    cam.position.set(c.x, c.y + dist * 0.28, c.z + dist * 0.96); cam.lookAt(c);
+    const rt = new THREE.WebGLRenderTarget(S * 2, S * 2), px = new Uint8Array(S * S * 16), see = U.uSee.value.w, ni = U.uNight.value;
+    U.uSee.value.w = 0; U.uNight.value = 0;
+    this.r.setRenderTarget(rt); this.r.setClearColor(0, 0); this.r.clear(); this.r.render(sc, cam); this.r.readRenderTargetPixels(rt, 0, 0, S * 2, S * 2, px); this.r.setRenderTarget(null);
+    U.uSee.value.w = see; U.uNight.value = ni;
+    rt.dispose();
+    const cv = document.createElement('canvas'); cv.width = cv.height = S * 2; const g = cv.getContext('2d'), im = g.createImageData(S * 2, S * 2);
+    for (let j = 0; j < S * 2; j++) for (let i = 0; i < S * 2; i++) { const a = ((S * 2 - 1 - j) * S * 2 + i) * 4, b = (j * S * 2 + i) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = 255 * Math.pow(px[a + k] / 255, 1 / 2.2); im.data[b + 3] = px[a + 3]; }
+    g.putImageData(im, 0, 0);
+    const out = document.createElement('canvas'); out.width = out.height = S; const h = out.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(cv, 0, 0, S, S);
+    return out;
+  }
+
   resize(w, h) {
     this.w = w; this.h = h;
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.px) * this.scale);
@@ -399,6 +428,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.syncPlayer(sim, dt);
     this.syncActors(sim, dt, alpha);
     this.syncThings(sim, dt);
+    this.stepFalls(dt);
     for (const z of sim.zones) this.fx.zone(z);
     this.fx.update(dt);
     this.land.update(this.build ? this.build.x : this.hx, this.build ? this.build.z : this.hz);
@@ -409,6 +439,20 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     U.uSee.value.set(q.x * pr, (this.h - q.y) * pr, this.h * 0.2 * pr, sim.draw ? 0 : (this.v.z * 0.5 + 0.5) - 0.0006);
     this.r.render(this.scene, this.cam);
   }
+
+  /** A felled tree tips over before it disappears. */
+  fall(e) {
+    const g = this.lib.geo[e.model];
+    if (!g) return;
+    const m = new THREE.Mesh(g, this.land.stoneMat), n = this.world.byId.get(e.id), p = new THREE.Group();
+    p.position.set(e.x, e.y, e.z); p.rotation.y = e.yaw; m.rotation.y = n.rot - e.yaw; m.scale.setScalar(n.s); m.castShadow = true;
+    p.add(m); this.scene.add(p);
+    (this.falling ||= []).push({ p, m, t: 0 });
+  }
+  stepFalls(dt) { if (this.falling) this.falling = this.falling.filter((f) => { f.t += dt; f.p.rotation.x = Math.min(1.5, 1.5 * f.t * f.t * 2.4); f.p.rotation.order = 'YXZ'; if (f.t > 0.9) f.p.scale.setScalar(Math.max(0.01, 1 - (f.t - 0.9) * 4)); if (f.t > 1.14) { this.scene.remove(f.p); return false; } return true; }); }
+
+  /** Last resort on a struggling device: shadows off, less grass. */
+  lighten() { this.sun.castShadow = false; if (this.land.grass) { this.land.group.remove(this.land.grass); this.land.grass.dispose(); this.land.grass = null; } this.land.flowers?.forEach((f) => { f.visible = false; }); }
 
   startWave(x, z, max, v = 26) { this.wave = { x, z, r: 0.1, max, v }; }
 }

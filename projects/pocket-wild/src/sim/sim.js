@@ -115,7 +115,7 @@ export class Sim {
 
   // ------------------------------------------------------------ mobs
   mob(o) {
-    const d = o.blot ? BLOTS[o.sp] : o.sp === 'silenzio' ? SILENZIO : SP[o.sp];
+    const d = o.npc ? NPC : o.blot ? BLOTS[o.sp] : o.sp === 'silenzio' ? SILENZIO : SP[o.sp];
     const lvl = o.lvl || 1;
     const s = o.blot ? { hp: d.hp * (1 + 0.13 * (lvl - 1)), atk: d.atk * (1 + 0.085 * (lvl - 1)), def: d.def } : statsFor(d, lvl);
     const m = {
@@ -152,7 +152,7 @@ export class Sim {
   spawnWild() {
     const p = this.P, w = this.world;
     const wild = this.mobs.filter((m) => m.side === 'wild' && !m.boss);
-    for (const m of wild) if (Math.hypot(m.x - p.x, m.z - p.z) > 105 && m.st !== 'chase') this.kill(m);
+    for (const m of wild) if (!m.first && Math.hypot(m.x - p.x, m.z - p.z) > 105 && m.st !== 'chase') this.kill(m);
     if (wild.length >= 13) return;
     const a = this.rng.range(0, 6.283), d = this.rng.range(48, 82), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
     if (Math.hypot(x - HOME.x, z - HOME.z) < 40) return;
@@ -176,6 +176,18 @@ export class Sim {
       const stained = this.rng.chance(lit ? (this.night ? 0.3 : 0.08) : s.temper === 'bold' ? 0.75 : 0.4);
       this.mob({ sp: s.id, lvl: lvl(), stained, x: x + this.rng.range(-3, 3), z: z + this.rng.range(-3, 3) });
     }
+  }
+
+  /** Characters that must be there: the first friend, and Mira once the lamp is strong. */
+  cast() {
+    const S = this.S;
+    if (S.base.lamp && !this.n('friends') && !this.mobs.some((m) => m.first)) {
+      const x = HOME.x + 9, z = HOME.z + 15, m = this.mob({ sp: 'truciolo', lvl: 1, x, z, first: true });
+      m.d = { ...m.d, temper: 'calm' };
+      if (!S.inv.foglio) this.give('foglio', 1);
+      if (!S.inv.bacca) this.give('bacca', 3);
+    }
+    if (S.base.lamp >= 2 && !this.mobs.some((m) => m.side === 'npc')) this.mob({ sp: 'mira', npc: 'mira', side: 'npc', x: HOME.x + 1.9, z: HOME.z + 1.9, yaw: 0.8 });
   }
 
   kill(m) { const i = this.mobs.indexOf(m); if (i >= 0) this.mobs.splice(i, 1); }
@@ -226,7 +238,7 @@ export class Sim {
       this.kill(m);
       return;
     }
-    if (m.sp === 'silenzio') { m.stained = false; m.st = 'dazed'; m.t = 1e9; m.anim = 'dazed'; this.emit('washed', { x: m.x, y: m.y, z: m.z, id: m.id, boss: true }); return; }
+    if (m.sp === 'silenzio') { m.stained = false; m.st = 'dazed'; m.t = 1e9; m.anim = 'dazed'; this.emit('washed', { x: m.x, y: m.y, z: m.z, id: m.id, boss: true }); this.emit('scene', { id: 'silenzio' }); return; }
     m.stained = false;
     m.st = 'dazed';
     m.anim = 'dazed';
@@ -274,7 +286,7 @@ export class Sim {
     const p = this.P;
     this.dismount();
     if (this.draw) this.endDraw('lost', true);
-    p.hp = 0; p.st = 'faint'; p.t = 2.6; p.anim = 'faint';
+    p.hp = 0; p.st = 'faint'; p.t = 2.6; p.dur = 0; p.anim = 'faint';
     this.count('faints');
     this.emit('faint', {});
   }
@@ -371,7 +383,7 @@ export class Sim {
     this.stepZones(wdt);
     this.stepLoot(wdt);
     this.spawnT -= wdt;
-    if (this.spawnT <= 0) { this.spawnT = 0.7; this.spawnWild(); this.enterRegion(); this.checkBoss(); this.regrow(); }
+    if (this.spawnT <= 0) { this.spawnT = 0.7; this.cast(); this.spawnWild(); this.enterRegion(); this.checkBoss(); this.regrow(); }
     this.needs(wdt);
     this.stepQuest(wdt);
     if (this.draw) return;
@@ -676,6 +688,26 @@ export class Sim {
     if (a) { a.x = p.x + 1.6; a.z = p.z; a.y = this.groundFor(a); }
     this.emit('travel', { id });
     this.enterRegion();
+    return true;
+  }
+
+  /** The first lighting costs a little wood. */
+  lightUp() { return this.S.base.lamp ? false : this.pay({ legno: 6 }) && this.base.upgrade(); }
+
+  /** Rest by the lamp until dawn: the base sleeps too, crops grow, everyone wakes up better. */
+  sleep() {
+    const p = this.P;
+    if (!(this.dayT > 0.7 || this.dayT < 0.03) || this.raid || !this.S.base.lamp || this.nearestFoe(p.x, p.z, 20)) return false;
+    if (this.S.base.lamp >= 2 && this.S.base.nextRaid && this.day >= this.S.base.nextRaid && this.dayT > 0.7 && this.dayT < 0.86) return false; // tonight you are needed
+    const t = this.dayT, skip = (t > 0.5 ? 1 - t : -t) * DAY + DAY * 0.05;
+    this.S.time += skip;
+    for (const b of this.base.blds) if (b.type === 'orto' && b.s.st === 'grow') b.s.g += skip * 0.6;
+    for (const c of this.S.crew) { c.rest = 100; c.mood = Math.min(100, c.mood + 6); c.food = Math.max(20, c.food - 12); if (c.at !== 'base') c.hp = this.crewStats(c).hp; }
+    if (this.ally) this.ally.hp = this.ally.max;
+    p.hp = this.maxHp; p.food = Math.max(15, p.food - 15);
+    for (const m of [...this.mobs]) if (m.side === 'wild' && !m.first) this.kill(m);
+    this.count('slept');
+    this.emit('morning', {});
     return true;
   }
 
@@ -1123,6 +1155,7 @@ export class Sim {
   }
 }
 
+const NPC = { hp: 100, atk: 0, def: 0, h: 1.6, r: 0.35, walk: 1, run: 2, jobs: {} };
 const S_coat = (s) => Math.min(2, s.S.gear.cappotto || 0);
 const CIRCLE = Array.from({ length: 40 }, (_, i) => [0.5 + 0.36 * Math.cos(i / 40 * 6.283), 0.5 + 0.36 * Math.sin(i / 40 * 6.283)]);
 export const SILENZIO = {

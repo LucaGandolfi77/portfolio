@@ -316,6 +316,7 @@ class Model:
         bm.to_mesh(me)
         bm.free()
         me.color_attributes.active_color_index = 0
+        me.color_attributes.render_color_index = 0
         mat = bpy.data.materials.get('paint') or bpy.data.materials.new('paint')
         mat.use_backface_culling = True
         me.materials.append(mat)
