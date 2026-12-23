@@ -5,10 +5,11 @@ Strumenti locali: Playwright in `tools/quality/node_modules` (checkout principal
 
 ## Fatto
 - [x] Analisi 0.1.0 su viewport iPhone, `docs/DESIGN.md`
+- [x] Simulazione (`js/sim/`), CPU, `tools/balance.mjs` (tutti gli accoppiamenti 40–60%), `tests/sim-test.mjs`
+- [x] Prototipo visivo three.js + gallo procedurale (fallback) + Stage2D (senza WebGL)
+- [x] Blender: `blender/build_all.sh` → 8 galli, `anims.glb` (19 clip), 3 arene, ritratti, icone, locandina, storia
+      Rigenerare: `bash blender/build_all.sh` (raw su SSD, poi `tools/optimize-models.mjs` → `models/`)
 
 ## Da fare
-- [ ] Simulazione di combattimento + test + bilanciamento
-- [ ] Prototipo visivo con gallo procedurale
-- [ ] Pipeline Blender (scheletro condiviso, 8 galli, arena, ritratti)
 - [ ] Campionato, minigiochi, equipaggiamento, tutorial, daily, opzioni
 - [ ] PWA, budget, playthrough automatici, gate, docs

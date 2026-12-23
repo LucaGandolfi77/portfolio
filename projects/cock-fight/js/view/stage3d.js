@@ -146,6 +146,17 @@ export class Stage3D {
     cam.updateProjectionMatrix();
   }
 
+  /** Automatic quality: 'high' | 'medium' | 'low'. Lower levels drop resolution and shadows. */
+  setQuality(level) {
+    if (this.quality === level) return; this.quality = level;
+    const dpr = window.devicePixelRatio || 1;
+    this.pixelRatio = level === 'low' ? 1 : level === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 2);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.shadowMap.enabled = level !== 'low';
+    this.sun.castShadow = level !== 'low';
+    const c = this.renderer.domElement; this.resize(c.clientWidth || 1, c.clientHeight || 1);
+  }
+
   shake(amount) { if (!this.reducedMotion) this.trauma = Math.min(1, this.trauma + amount); }
 
   burst(x, y, color, { stars = 4, feathers = 6 } = {}) {
