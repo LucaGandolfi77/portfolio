@@ -10,6 +10,33 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- Un'identità propria: Gemma, Orsola la Campanaia della Valle, i Campanili muti da far risuonare, gli innesti e il Quaderno dei Canti. Sei Biomini ridisegnati: Grillotto, Bobina, Mattonella, Ciottolaia, Lanterna Madre, Sbuffo. I salvataggi esistenti restano validi.
+- Orsola e i 7 Custodi modellati in Blender (`blender/build_cast.py`): nove figure originali in 185 kB, compresa Gemma. Orsola rintocca quando saluta; su Gemma sboccia un fiore per ogni innesto.
+- La guida di Orsola: una campanella dorata sopra la prossima cosa da fare, una freccia sul bordo se è lontana, il pulsante giusto illuminato e un suggerimento nel riquadro della missione.
+- Una musica per ogni regione (scala, ritmo e strumento propri) che guadagna voci con l'Armonia, il rumore del vento o del mare, la grande campana quando si ripara un Campanile.
+- Cielo, foschia, pulviscolo e dettagli del terreno diversi in ogni regione; bordi d'erba e schiuma sulle rive.
+- Pulsante "Posa" subito dopo "Crea".
+
+### Changed
+
+- Gemma gira attorno agli ostacoli con un solo tocco, segue chi si sposta e dice quando la strada è chiusa. Non attraversa più Orsola, i Custodi e i Biomini.
+- Il tocco su terreno libero è solo una camminata, fino al punto toccato.
+- L'interfaccia cresce col gioco: i pulsanti e gli innesti compaiono quando servono. Gli avvisi passano due alla volta.
+- Oggetti, caselle e decori disegnati a gruppi: da 600-760 a circa 45-55 draw call per frame.
+- L'audio si ferma quando l'app va in secondo piano e ricorda se era spento.
+
+### Removed
+
+- I personaggi di terzi (Kenney) e l'opzione `?mimo=kenney`. Se un modello non si carica restano le figure scolpite nel codice.
+
+### Fixed
+
+- I colori di Gemma non sono più scuriti da una doppia conversione: la porcellana è avorio.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

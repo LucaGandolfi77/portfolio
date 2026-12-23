@@ -2,6 +2,38 @@
 
 *Revisione del 22–23 dicembre 2026, versione analizzata 0.1.0, consegnata con la 0.2.0.*
 
+## Aggiornamento: cosa è stato fatto nella 0.3.0 (23 dicembre 2026)
+
+Le cinque proposte consigliate al §9 sono state costruite. Il resto del documento descrive il gioco **prima** di questo lavoro (0.1.0 e 0.2.0) e resta come storia delle scelte.
+
+| Proposta | Stato |
+|---|---|
+| D1 identità | Fatta: Gemma, Orsola, Campanili, innesti, Quaderno dei Canti, 6 Biomini ridisegnati. Gli id interni non cambiano, quindi i salvataggi non vanno migrati. |
+| A1, A2, A10 prestazioni | Fatte: oggetti e caselle a gruppi, aggiornati solo quando cambiano. |
+| D3 guida nel mondo, D8 movimento | Fatte: campanella e freccia, percorso A*, separazione dai personaggi. |
+| D9 interfaccia più leggera | In parte: pulsanti e innesti compaiono quando servono; il dock ha ancora 7 voci a gioco avanzato. |
+| D5 arte delle regioni, D10 musica, A9 audio | Fatte, tranne i dislivelli del terreno. L'audio nasce ancora all'avvio della partita. |
+| D6 cast in Blender, A5 compressione | Fatte per Gemma, Orsola e i 7 Custodi. I Biomini restano sculture nel codice. |
+| D2 Accordi, D4 ritmo, D7 Biomini vivi, D11 storia corale, D12 accessibilità, A3, A4, A6, A7 | Da fare. La regola "ricetta dell'Habitat = creatura" è ancora quella: è la somiglianza più grande che resta. |
+
+![Orsola e i Custodi](img/cast-030.jpg)
+
+![Le cinque regioni, stato arido](img/regioni-030.jpg)
+
+![Telefono: guida e interfaccia che cresce](img/telefono-030.jpg)
+
+| Misura (viewport da telefono sul Mac, non un telefono vero) | Prima | 0.3.0 |
+|---|---|---|
+| Draw call per frame | 600-635 | 44-55 |
+| Triangoli per frame | 69-73 mila | 139-206 mila (più decori e bordi) |
+| CPU di `render()`, p50 | 2,0-2,5 ms | 0,4-0,5 ms |
+| Modelli dei personaggi | 247 kB (0.2.0) | 185 kB |
+| Capitolo 1 | 49 tocchi (giocatore esperto) | 35 tocchi (seguendo solo la guida) |
+
+Musica controllata con un'esportazione fuori linea (picchi e volume medio di ogni regione), non ascoltata.
+
+---
+
 ## In breve
 
 Morfalia ha una base tecnica sana e già giocabile. Il ciclo "raccogli, costruisci un Habitat, arriva un Biomino" funziona con il tocco (una risorsa si raccoglie con un solo tocco), i dati sono separati dal codice e c'è un test che simula l'intera campagna.
@@ -12,7 +44,7 @@ I problemi principali sono tre:
 2. **Ritmo e profondità.** Con input reali il primo Habitat si ottiene in meno di 30 secondi di gioco. Ogni capitolo ha 3 o 4 missioni, quindi la storia si consuma in fretta, mentre la lunga coda (50 Habitat, 56 Biomini) non ha obiettivi intermedi.
 3. **Aspetto.** Per gran parte del gioco il terreno "arido" è una distesa piatta marrone o grigia. Il protagonista era una figura Kenney generica che, dalla telecamera alle spalle, si legge come un cubo scuro.
 
-In questo ramo ho corretto 10 bug piccoli e chiari, ognuno con il suo commit (tra questi uno che poteva murare Mimo per sempre), e ho creato in Blender un nuovo protagonista originale, protetto da un fallback sicuro. Le proposte più grandi restano da scegliere.
+In questo ramo ho corretto 10 bug piccoli e chiari (tra questi uno che poteva murare Mimo per sempre), e ho creato in Blender un nuovo protagonista originale, protetto da un fallback sicuro. Le proposte più grandi restano da scegliere.
 
 ---
 
@@ -44,7 +76,7 @@ Script e risultati grezzi (`play.mjs`, `ch1.mjs`, `ab.mjs`, `stall3.mjs`, `befor
 | Draw call per frame, Landa | **740–760** | **600–635** |
 | Triangoli per frame | 77–82 mila | 69–73 mila |
 | Tempo CPU di `render()` nel gioco (p50 / p95) | 2,3–3,2 / 3,8–6,4 ms | 2,0–2,5 / 2,9–5,2 ms |
-| 60 render di fila sincronizzati (p50 / p95) | 4,5 / 8,4 ms | **24,6 / 49,1 ms** |
+| 60 render di fila, senza pause (p50 / p95) | 4,5 / 8,4 ms | **24,6 / 49,1 ms** |
 | Intervallo tra frame (p50) | 16,7 ms | 16,7 ms |
 | Geometrie in memoria dopo il giro delle 5 regioni (v0.1.0) | 943 → **2.529** | 924 → 2.472 |
 | Le stesse, dopo la correzione | **584** | 580 |
@@ -55,7 +87,7 @@ Scatti lunghi, spiegati:
 - **2,4–3,1 s subito dopo "Inizia Nuova Avventura".** Il profilo CPU li attribuisce a `new AudioContext()` dentro `sound.unlock()` (`src/engine/audio.js:11`). In Chromium headless senza scheda audio l'avvio è lentissimo; su un telefono vero di solito è molto più breve. **Non l'ho verificato su un dispositivo.** Conviene comunque creare l'audio al primo tocco sulla schermata del titolo, non dentro l'avvio della partita (vedi A9).
 - **300–1.500 ms durante le prime raccolte.** Sono legati alla prima apparizione di effetti e oggetti nuovi, probabilmente la compilazione degli shader. Non li ho isolati con certezza.
 
-Attenzione al dato "telefono": il tempo di `render()` nel gioco misura solo l'invio dei comandi dal JavaScript, sul M1. Facendo 60 render di fila e aspettando la GPU, a 390×844 con densità 3 si sale a 24,6 ms (p50) e 49 ms (p95), contro 4,5 ms su desktop: il costo vero sta nei pixel. `resize()` limita la densità a 2 (`renderer3d.js`, `Math.min(devicePixelRatio, 2)`); abbassarla a 1,5 sugli schermi piccoli è un guadagno rapido da provare su un telefono vero.
+Attenzione al dato "telefono": il tempo di `render()` nel gioco misura solo l'invio dei comandi dal JavaScript, sul M1. Con 60 render di fila senza pause, a 390×844 con densità 3 si sale a 24,6 ms (p50) e 49 ms (p95), contro 4,5 ms su desktop. Non è un tempo GPU misurato: è l'attesa che si crea quando la coda dei comandi si riempie, un indizio che il costo stia nei pixel. `resize()` limita la densità a 2 (`renderer3d.js`, `Math.min(devicePixelRatio, 2)`); abbassarla a 1,5 sugli schermi piccoli è un guadagno rapido da provare su un telefono vero.
 
 Il problema di prestazioni più concreto sono le **draw call**: 600–760 per frame sono troppe per un telefono medio. In pratica sono una per ogni ciuffo d'erba, sasso, albero e oggetto (vedi A1).
 
@@ -114,7 +146,7 @@ Il problema di prestazioni più concreto sono le **draw call**: 600–760 per fr
 
 ## 5. Bug
 
-### Corretti in questo ramo (un commit ciascuno)
+### Corretti in questo ramo (un commit ciascuno, tranne il n. 8)
 
 | # | Bug | Come riprodurlo (v0.1.0) | Commit |
 |---|---|---|---|
