@@ -65,8 +65,8 @@ def build_rooster(R, rig):
     chunky = {'bruno': 1.15, 'kiki': 0.95, 'corona': 1.06}.get(R['id'], 1.0)
     slim = {'duchessa': 0.9, 'nebbia': 0.92}.get(R['id'], 1.0)
     # torso: egg shape plus belly and a chest tuft
-    P.append(sphere('torso', (0.0, 0, 0.66), (0.27 * chunky * slim, 0.24 * chunky, 0.29), body, 'body'))
-    P.append(sphere('belly', (0.1, 0, 0.62), (0.18 * chunky, 0.19 * chunky, 0.22), belly, 'body'))
+    P.append(sphere('torso', (0.0, 0, 0.66), (0.27 * chunky * slim, 0.24 * chunky, 0.29), body, 'body', seg=22, rings=14))
+    P.append(sphere('belly', (0.12 * chunky * slim, 0, 0.62), (0.17 * chunky, 0.18 * chunky, 0.22), belly, 'body', seg=20, rings=12))
     P.append(sphere('chest', (0.17, 0, 0.74), (0.08, 0.12, 0.1), shade(belly, 0.15), 'body'))
     P.append(sphere('rump', (-0.17, 0, 0.62), (0.13, 0.17, 0.14), shade(body, -0.1), 'hips'))
     # neck and head
