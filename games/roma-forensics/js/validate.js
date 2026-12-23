@@ -30,7 +30,7 @@ export function validate(c, { walks = 25, labTypes = null } = {}) {
   for (const [id, f] of Object.entries(F)) { if (!two(f)) err(`fact ${id} text`); words(`fact ${id}`, f.words); for (const x of f.excludes || []) if (!c.suspects.includes(x)) err(`fact ${id} excludes ${x}`); }
   for (const [id, w] of Object.entries(W)) { if (!two(w)) err(`word ${id} text`); if (!w.kind) err(`word ${id} kind`); }
   for (const [id, t] of Object.entries(T)) {
-    if (!c.people[t.who]) err(`line ${id}: unknown speaker ${t.who}`); if (!two(t)) err(`line ${id} text`); facts(`line ${id}`, [...(t.gives || []), ...(t.needs || []), ...(t.unless || []), ...(t.contradictedBy || []), ...(t.breakGives || [])]); words(`line ${id}`, t.words);
+    if (!c.people[t.who]) err(`line ${id}: unknown speaker ${t.who}`); if (!two(t)) err(`line ${id} text`); if (!two(t.q)) err(`line ${id} topic`); facts(`line ${id}`, [...(t.gives || []), ...(t.needs || []), ...(t.unless || []), ...(t.contradictedBy || []), ...(t.breakGives || [])]); words(`line ${id}`, t.words);
     for (const r of t.reveals || []) if (!T[r]?.hidden) err(`line ${id} reveals ${r}, which must be hidden`);
     if (t.lie) { if (!(t.contradictedBy || []).length) err(`lie ${id} cannot be stopped`); if (!two(t.broken)) err(`lie ${id} has no reaction`); if (!t.claim) err(`lie ${id} needs a claim`); for (const f of t.contradictedBy || []) if (F[f] && !clash(t.claim, F[f].claim)) err(`lie ${id} and fact ${f} do not actually clash`); }
     else if (t.contradictedBy) err(`line ${id} can be stopped but is not a lie`);

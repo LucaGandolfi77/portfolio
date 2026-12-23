@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="description" content="Fuori Campo: indagini scientifiche originali sui set della Roma del 1964. Reperti 3D, moviola, colloqui e un copione da scrivere. In italiano e inglese, anche offline.">
+<title>Fuori Campo — Indagini sui set, Roma 1964</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fuori Campo">
+<link rel="stylesheet" href="../_kit/a11y.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" class="stage" hidden></div>
+<main id="app"></main>
+<div id="layer"></div>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;color:#f3e7cc">Questo gioco ha bisogno di JavaScript. · This game needs JavaScript.</p></noscript>
+<script src="../miraggio-pass/js/bridge.js"></script>
+<script type="module">
+import { createMetaLayer } from "../_kit/meta-layer.js";
+window.__depth = { meta: createMetaLayer({ key: "fuori-campo.meta.v1",
+  missions: [{ id: "visits3", event: "visit", goal: 3, label: "3 visits", reward: 60 }, { id: "solve1", event: "case_solved", goal: 1, label: "First true version", reward: 80 }, { id: "solve4", event: "case_solved", goal: 4, label: "Four true versions", reward: 200 }],
+  achievements: [] }) };
+</script>
+<script type="module" src="js/main.js"></script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+</body>
+</html>

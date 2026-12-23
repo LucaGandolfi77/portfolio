@@ -114,7 +114,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
 
   /* ---- hotspots ---- */
   function hotspots() {
-    const show = !S.talk && !S.prop && !S.replay && !tw;
+    const show = !S.talk && !S.prop && !S.replay && !tw && !S.quiet;
     for (const [, p] of S.pois) {
       if (!p.btn) continue; let on = show && p.on && p.shots.includes(S.shot + 1) && (!p.light || p.light === S.mode);
       if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > 20 && x < w - 20 && y > 84 && y < h - 150; if (on) p.btn.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
@@ -130,7 +130,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   }
   function tick(now, dt) {
     renderer.info.reset();
-    if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } p.obj.scale.setScalar(p.zoom * (w / h > .8 ? .85 : .92)); bcam.aspect = w / h; bcam.setViewOffset(w, h, 0, h * .09, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
+    if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } const wide = w / h > .8; p.obj.scale.setScalar(p.zoom * (wide ? .8 : Math.min(.92, w / h * 1.74))); bcam.aspect = w / h; bcam.setViewOffset(w, h, wide ? w * .18 : 0, wide ? 0 : h * .24, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
     else { const m = S.mode === 'servizio' ? 1 : 0; if (Math.abs(U.mixv.value - m) > .002) { U.mixv.value += (m - U.mixv.value) * (S.still ? 1 : Math.min(1, dt * 7)); relight(); } if (S.replay) S.replay(now, dt); placeCam(now); for (const P of S.people.values()) if (P.hold.parent && P.hold.visible) animate(P, dt, now); renderer.render(scene, cam); hotspots(); }
     stats.calls = Math.max(renderer.info.render.calls, 0); stats.tris = renderer.info.render.triangles;
   }
@@ -166,7 +166,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     resume: start,
     onPick(f) { S.pick = f; }, onShot(f) { S.shotCb = f; },
     goShot: (i, ms = 900) => goShot(clamp(i, 0, S.shots.length - 1), ms), nextShot(d) { const k = (S.shot + d + S.shots.length) % S.shots.length; goShot(k, 900); },
-    setMode(m) { S.mode = m; }, setStill(v) { S.still = v; },
+    setMode(m) { S.mode = m; }, quiet(v) { S.quiet = v; }, setStill(v) { S.still = v; },
     mark(id, { on = true, done = false, label = '', hl = true } = {}) { const p = S.pois.get(id); if (!p?.btn) return; p.on = on; p.btn.classList.toggle('done', done); p.btn.classList.toggle('faint', !hl); p.btn.setAttribute('aria-label', label); },
     focus(id) { const p = S.pois.get(id); if (!p) return; const s = S.shots[S.shot]; v1.subVectors(s.pos, p.pos); const d = v1.length(); v1.normalize().multiplyScalar(clamp(d * .34, .55, 1.5)); if (v1.y < .25) v1.y = .25; insetT = h * .2; fly(v2.copy(p.pos).add(v1).clone(), p.pos, 44, 800); },
     back() { S.talk = null; insetT = 0; goShot(S.shot, 800); },
