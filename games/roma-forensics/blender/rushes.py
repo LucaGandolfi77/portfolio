@@ -101,7 +101,7 @@ def lumini(only):
     stage('teatro3', 'scena', amb=('#6f7f98', .55)); 
     m = bpy.data.materials.get('lumdead')
     if m: b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, .25, .1, 1); b.inputs['Emission Strength'].default_value = 5
-    C = (-1.5, .85, 1.5); cam(C, (.35, 3.6, 1.12), 40); area((-1.6, 2.2, 2.6), (-.3, 2.7, 1.3), 46, .4, '#fff0e0'); area((1.8, 3.0, .7), (-.2, 2.7, 1.3), 30, .6, '#ffb48a'); area((2.4, 1.6, 2.6), (1.55, 3.0, 1.4), 26, .4)
+    C = (-1.5, .85, 1.5); cam(C, (.35, 3.6, 1.12), 40); area((-1.6, 2.2, 2.6), (-.3, 2.7, 1.3), 46, .4, '#fff0e0'); area((1.8, 3.0, .7), (-.2, 2.7, 1.3), 30, .6, '#ffb48a'); area((2.2, 1.4, 2.4), (1.4, 3.1, 1.4), 80, .4)
     l = who('livia', (-.42, 2.45, 0), (.5, 4.4, 0)); r = who('rovere', (1.72, 3.15, 0), (4, 3.4, 0), hair=('slick', '#3a3430'), haird='#241f1c', top=('suit', '#4a4640'), bottom=('trousers', '#4a4640'))
     held(r[0], 'handL', lambda g: (g.tube([(0, 0, -.12), (0, 0, .08), (0, 0, .13), (0, 0, .2)], [.05, .05, .02, .02], '#4a2a14', seg=12), g.box((0, -.05, -.02), (.06, .01, .09), '#efe6d0')), (0, -.02, .05), (90, 0, 0), 1.1)
     for reel in ('k2', 'k3'):
@@ -111,6 +111,6 @@ def lumini(only):
             pose(l, 'listen', f * .25, blink=.6 if f % 4 == 1 else .15, sad=.2, smile=.9 if (reel, f) == ('k3', 5) else 0)
             on = reel == 'k3' and f > 1
             for o in [r[0], *r[0].children_recursive]: o.hide_render = not on
-            r[0].location.x = 1.62 + .035 * f; pose(r, 'sneak' if f % 2 else 'idle', .1 + f * .2); snap('lumini', n, f + (100 if reel == 'k2' else 120))
+            r[0].location.x = 1.36 + .03 * f; pose(r, 'idle', .1 + f * .2); snap('lumini', n, f + (100 if reel == 'k2' else 120))
 CASES = {'cuma': cuma, 'collana': collana, 'rosa': rosa, 'lumini': lumini}
 if __name__ == '__main__': a = args(); CASES[a[0]](a[1:])

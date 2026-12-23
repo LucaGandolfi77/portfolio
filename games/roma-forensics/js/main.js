@@ -78,7 +78,7 @@ async function flat() { world?.dispose(); stage.replaceChildren(); world = (awai
 async function play(c, difficulty = cfg.difficulty) {
   const g = ++gen; K = c; S = save.states[c.id]; if (!S || S.status !== 'open') { S = E.createState(c, { difficulty, past: save.cases }); save.states[c.id] = S; } persist();
   show('play', h('div', { class: 'loading', role: 'status' }, h('i', { class: 'spool' }), h('p', {}, t('loading')))); audio.music(c.music);
-  const opts = { finds: c.finds, people: c.people, spots: c.spots, cast: [...Object.keys(c.people), ...(c.extras || [])].filter((p) => !c.absent?.includes(p)), light: 'scena' };
+  const opts = { finds: c.finds, people: c.people, spots: c.spots, dress: c.dress, cast: [...Object.keys(c.people), ...(c.extras || [])].filter((p) => !c.absent?.includes(p)), light: 'scena' };
   try { await makeWorld(); try { await world.load(c.set, opts); } catch (e) { if (world.kind !== '3d' || !navigator.onLine) throw e; console.warn('3D set failed', e); await flat(); await world.load(c.set, opts); } } catch (e) { if (g !== gen) return; console.warn(e); show('play', h('div', { class: 'loading' }, h('p', {}, t('loadErr')), btn('btn main', t('retry'), () => play(c)), btn('btn ghost', t('back'), films))); return; }
   if (g !== gen) return; world.onPick(openFind); world.onShot(() => { labels(); }); world.setStill(still()); hud(); marks();
   if (!S.intro) { app.classList.add('hush'); await lines(c.intro, { skip: true }); if (g !== gen) return; app.classList.remove('hush'); S.intro = true; persist(); world.back(); }

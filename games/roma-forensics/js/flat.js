@@ -1,13 +1,18 @@
 /* The set without WebGL: photographs of every shot in both lights, the same hotspots, the same rules.
    Same surface as world.js, so the screens never need to know. Images come from tools/stills.mjs. */
 const art = (p) => new URL(`../art/${p}`, import.meta.url).href, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+/** Moves a hotspot off its neighbours, so each one can be tapped (up to a few rounds: a push may land it on another). */
+export function apart(put, X, Y, W, H, gap = 50) {
+  for (let n = 0; n < 6; n++) { let hit = false; for (const [a, b] of put) { const dx = X - a, dy = Y - b, d = Math.hypot(dx, dy); if (d < gap - .5) { hit = true; const g = gap + n * 6; X = clamp(a + (d < 1 ? g : dx / d * g), 30, W - 30); Y = clamp(b + (d < 1 ? n * 14 : dy / d * g), 92, H - 154); } } if (!hit) break; }
+  return [X, Y];
+}
 export function createFlat(box) {
   const el = (t, c) => { const e = document.createElement(t); e.className = c; return e; };
   const wrap = el('div', 'flat'), img = el('img', 'flat-img'), who = el('img', 'flat-who'), prop = el('img', 'flat-prop'), layer = el('div', 'hotspots'); for (const i of [img, who, prop]) { i.alt = ''; i.draggable = false; } who.hidden = prop.hidden = true; wrap.append(img, who); box.append(wrap, layer, prop);
   let map = null, set = '', shot = 0, mode = 'scena', shots = 0, quiet = false, talk = false, open = false, pick = () => {}, shotCb = () => {}, propCb = () => {}, sx = null, turned = false, replaying = false; const pts = new Map();
   const place = () => {
     const W = box.clientWidth, H = box.clientHeight, a = map ? map.w / map.h : .5, k = Math.max(H / 1, W / a > H * 1.5 ? H : W / a), w = k * a, x0 = (W - w) / 2, y0 = (H - k) / 2; Object.assign(img.style, { width: `${w}px`, height: `${k}px`, left: `${x0}px`, top: `${y0}px` });
-    for (const [, p] of pts) { const at = p.pos?.[shot], on = !!at && !quiet && !talk && !open && !replaying && p.on && p.shots.includes(shot + 1) && (!p.light || p.light === mode); if (at) p.btn.style.transform = `translate3d(${clamp(x0 + at[0] * w, 30, W - 30)}px,${clamp(y0 + at[1] * k, 92, H - 154)}px,0)`; p.btn.classList.toggle('on', on); p.btn.tabIndex = on ? 0 : -1; p.btn.setAttribute('aria-hidden', String(!on)); }
+    const put = []; for (const [, p] of pts) { const at = p.pos?.[shot], on = !!at && !quiet && !talk && !open && !replaying && p.on && p.shots.includes(shot + 1) && (!p.light || p.light === mode); if (at) { const [X, Y] = apart(put, clamp(x0 + at[0] * w, 30, W - 30), clamp(y0 + at[1] * k, 92, H - 154), W, H); if (on) put.push([X, Y]); p.btn.style.transform = `translate3d(${X}px,${Y}px,0)`; } p.btn.classList.toggle('on', on); p.btn.tabIndex = on ? 0 : -1; p.btn.setAttribute('aria-hidden', String(!on)); }
   };
   const draw = () => { if (set) img.src = art(`stills/${set}_${shot + 1}_${mode}.webp`); place(); };
   wrap.addEventListener('pointerdown', (e) => { sx = e.clientX; }); wrap.addEventListener('pointerup', (e) => { if (sx != null && !talk && !open && Math.abs(e.clientX - sx) > 60) api.nextShot(e.clientX < sx ? 1 : -1); sx = null; });

@@ -1,5 +1,6 @@
 /* The stage: baked sets with two lightings, skinned cast sharing one set of acting clips, camera set-ups
    composed for a phone held upright, an inspection bench for props, and the 3D replay of the true script. */
+import { apart } from './flat.js';
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
@@ -112,12 +113,17 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   }
   function put(P, at, ry) { P.hold.position.copy(at); P.hold.rotation.set(0, ry, 0); if (!P.hold.parent) scene.add(P.hold); P.hold.visible = true; }
 
+  /* the one thing on the sets that is not baked: a chipped enamel bowl with some milk */
+  function bowl([x, , z]) {
+    const g = new THREE.Group(), pts = [[0, 0], [.09, 0], [.15, .075], [.165, .08], [.15, .06], [.1, .02]].map((q) => new THREE.Vector2(...q)); g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 24), new THREE.MeshLambertMaterial({ color: '#d9d2bd', side: THREE.DoubleSide })));
+    const milk = new THREE.Mesh(new THREE.CircleGeometry(.135, 24), new THREE.MeshLambertMaterial({ color: '#f6f1e2' })); milk.rotation.x = -Math.PI / 2; milk.position.y = .045; const shade = new THREE.Mesh(new THREE.CircleGeometry(.21, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .4, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.position.y = .004; g.add(milk, shade); g.position.set(x, .012, z); return g;
+  }
   /* ---- hotspots ---- */
   function hotspots() {
     const show = !S.talk && !S.prop && !S.replay && !tw && !S.quiet, put2 = [];
     for (const [, p] of S.pois) {
       if (!p.btn) continue; let on = show && p.on && p.shots.includes(S.shot + 1) && (!p.light || p.light === S.mode);
-      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > -w * .22 && x < w * 1.22 && y > -h * .2 && y < h * 1.25; if (on) { let X = clamp(x, 30, w - 30), Y = clamp(y, 92, h - 154); for (const [a, b] of put2) { const dx = X - a, dy = Y - b, d = Math.hypot(dx, dy); if (d < 50) { X = clamp(a + (d < 1 ? 50 : dx / d * 50), 30, w - 30); Y = clamp(b + (d < 1 ? 0 : dy / d * 50), 92, h - 154); } } put2.push([X, Y]); p.btn.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`; } }   // always within the thumb's reach
+      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > -w * .22 && x < w * 1.22 && y > -h * .2 && y < h * 1.9; if (on) { const [X, Y] = apart(put2, clamp(x, 30, w - 30), clamp(y, 92, h - 154), w, h); put2.push([X, Y]); p.btn.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`; } }   // always within the thumb's reach
       if (p.vis !== on) { p.vis = on; p.btn.classList.toggle('on', on); p.btn.tabIndex = on ? 0 : -1; p.btn.setAttribute('aria-hidden', String(!on)); }
     }
   }
@@ -152,7 +158,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
 
   const api = {
     kind: '3d', canvas, stats, get shot() { return S.shot; }, get shots() { return S.shots.length; }, get mode() { return S.mode; }, get pixelRatio() { return pr; },
-    async load(set, { finds = [], cast = [], people = {}, spots = {}, light = 'scena' } = {}) {
+    async load(set, { finds = [], cast = [], people = {}, spots = {}, dress = null, light = 'scena' } = {}) {
       api.clear(); const [g, a, b] = await Promise.all([load(`set_${set}`), loadTex(`set_${set}_scena`), loadTex(`set_${set}_servizio`)]);
       S.name = set; S.root = g.scene; S.mode = light; U.a.value = a; U.b.value = b; U.mixv.value = light === 'servizio' ? 1 : 0; relight();
       g.scene.updateMatrixWorld(true); S.shots = []; S.spots.clear();
@@ -161,10 +167,11 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
         const m = /^(shot|spot|poi)_(.+)$/.exec(o.name); if (!m) return; const p = o.getWorldPosition(new THREE.Vector3());
         if (m[1] === 'shot') S.shots[+m[2] - 1] = { pos: p, tgt: new THREE.Vector3(...o.userData.target), fov: o.userData.fov };
         if (m[1] === 'spot') S.spots.set(m[2], { pos: p, ry: o.userData.ry });
-        if (m[1] === 'poi') { const f = finds.filter((x) => (x.poi || x.id) === m[2]); for (const x of f) S.pois.set(x.id, { pos: p, shots: [].concat(x.shot), light: x.light, on: true }); }
+        if (m[1] === 'poi') { const f = finds.filter((x) => (x.poi || x.id) === m[2]); for (const x of f) S.pois.set(x.id, { pos: x.at ? new THREE.Vector3(...x.at) : p, shots: [].concat(x.shot), light: x.light, on: true }); }
       });
       for (const [id, [x, z, ry]] of Object.entries(spots)) S.spots.set(id, { pos: new THREE.Vector3(x, 0, z), ry });
       for (const f of finds) { const p = S.pois.get(f.id); if (!p) continue; const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'hot'; b2.dataset.find = f.id; b2.innerHTML = '<i></i>'; b2.addEventListener('click', () => S.pick(f.id)); layer.append(b2); p.btn = b2; }
+      if (S.dress) scene.remove(S.dress); S.dress = null; if (dress === 'bowl') scene.add(S.dress = bowl(finds.find((f) => f.at)?.at || [0, 0, 0]));
       scene.add(g.scene); size();
       await Promise.all(cast.map(async (id) => { try { const P = await person(id, people[id]?.model); const s = S.spots.get(id); if (s) put(P, s.pos, s.ry); } catch (e) { console.warn('cast', id, e); } }));
       goShot(0, 0); placeCam(performance.now()); renderer.compile(scene, cam); tick(performance.now(), .016); start();

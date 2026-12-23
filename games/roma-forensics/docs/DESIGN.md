@@ -58,6 +58,6 @@ Locandine italiane dipinte degli anni Sessanta: zafferano, ottanio, rosso rosset
 
 Tre difficoltà, aiuti facoltativi in tre gradi (dove guardare → che cosa confrontare → la risposta), testo grande, movimento ridotto, italiano e inglese, salvataggio continuo, offline. Senza WebGL il gioco resta completo su immagini fisse. Violenza mai mostrata.
 
-**Budget per telefono:** primo avvio ≤ 6 MB; per scena ≤ 60 draw call e ≤ 90 000 triangoli; densità pixel ≤ 2 con riduzione automatica; obiettivo 60 fps.
+**Budget per telefono:** quanto serve per il primo caso ≤ 6 MB, gioco intero offline ≤ 10 MB; per scena ≤ 60 draw call e ≤ 90 000 triangoli; densità pixel ≤ 2 con riduzione automatica; obiettivo 60 fps.
 
 **Realismo.** I metodi sono plausibili per il 1964 e semplificati; una scheda dopo ogni prova dice dove. Le note storiche su Cinecittà nel *Taccuino di Primo* sono fatti generali; tutto il resto è finzione.

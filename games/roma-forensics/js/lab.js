@@ -105,18 +105,19 @@ export const LABS = {
   compare: {
     valid: (p) => p.samples?.filter((s) => s.id === p.match).length === 1 && p.samples.length > 2 ? null : 'needs three samples and one match',
     mount(el, p, ctx) {
-      const { t, tr } = ctx; let cur = 0; const off = p.samples.map((_, i) => ((i * 37 + 23) % 60) / 100 + .12); el.append(h('p', { class: 'lab-ask' }, tr(p.ask)));
+      const { t, tr } = ctx; let cur = 0; const home = p.samples.map((_, i) => .3 + ((i * 17 + p.seed) % 41) / 100), off = p.samples.map((_, i) => (home[i] + .28 + i * .11) % 1);  // where each case lines up is never at the end of the slider
+      el.append(h('p', { class: 'lab-ask' }, tr(p.ask)));
       const pat = (seed) => { const r = rng(seed), o = []; let q = 0; while (q < 1) { const w = .006 + r() * .035; o.push([q, w, r()]); q += w + .004 + r() * .03; } return o; }, A = pat(p.seed), B = p.samples.map((s, i) => s.id === p.match ? A : pat(p.seed * 7 + i * 1013 + 5));
       const cv = canvas(el, .86, (x, W, H) => {
         x.fillStyle = '#0e1110'; x.fillRect(0, 0, W, H); const R = H * .46, cx = W / 2, cy = H / 2; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip();
-        for (const [side, P, o] of [[0, A, 0], [1, B[cur], off[cur]]]) { x.save(); x.beginPath(); x.rect(side ? cx : cx - R, cy - R, R, 2 * R); x.clip(); const g = x.createLinearGradient(cx - R, 0, cx + R, 0); g.addColorStop(0, '#6a5a36'); g.addColorStop(.5, '#d8b56a'); g.addColorStop(1, '#6a5a36'); x.fillStyle = g; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); for (const [q, w, v] of P) { const y = cy - R + (((q + o) % 1) * 2 * R); x.fillStyle = v > .5 ? `rgba(38,24,8,${.35 + v * .5})` : `rgba(255,240,196,${.2 + v * .5})`; x.fillRect(cx - R, y, 2 * R, w * 2 * R); } x.restore(); }
+        for (const [side, P, o] of [[0, A, 0], [1, B[cur], (off[cur] - home[cur] + 1) % 1]]) { x.save(); x.beginPath(); x.rect(side ? cx : cx - R, cy - R, R, 2 * R); x.clip(); const g = x.createLinearGradient(cx - R, 0, cx + R, 0); g.addColorStop(0, '#6a5a36'); g.addColorStop(.5, '#d8b56a'); g.addColorStop(1, '#6a5a36'); x.fillStyle = g; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); for (const [q, w, v] of P) { const y = cy - R + (((q + o) % 1) * 2 * R); x.fillStyle = v > .5 ? `rgba(38,24,8,${.35 + v * .5})` : `rgba(255,240,196,${.2 + v * .5})`; x.fillRect(cx - R, y, 2 * R, w * 2 * R); } x.restore(); }
         x.strokeStyle = '#14110f'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke(); const v = x.createRadialGradient(cx, cy, R * .6, cx, cy, R); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000b'); x.fillStyle = v; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
       });
-      let y0 = 0; drag(cv.c, cv.pos, (x, y, first) => { if (!first) { off[cur] = (off[cur] + (y - y0) + 1) % 1; cv.redraw(); } y0 = y; });
+      let y0 = 0; drag(cv.c, cv.pos, (x, y, first) => { if (!first) { off[cur] = (off[cur] + (y - y0) + 1) % 1; sl.value = off[cur] * 200; cv.redraw(); } y0 = y; });
       const row = h('div', { class: 'row wrap' }), sl = h('input', { type: 'range', min: 0, max: 200, class: 'scrub', 'aria-label': t('slide') }); sl.addEventListener('input', () => { off[cur] = sl.value / 200 % 1; cv.redraw(); });
       const sel = (i) => { cur = i; sl.value = off[i] * 200; row.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i)); cv.redraw(); }; row.append(...p.samples.map((s, i) => h('button', { type: 'button', class: 'btn', onclick: () => sel(i) }, tr(s.label)))); 
-      el.append(row, sl, h('p', { class: 'lab-note' }, t('cmpHow')), h('button', { type: 'button', class: 'btn main', onclick: () => { const d = Math.min(off[cur], 1 - off[cur]); if (p.samples[cur].id !== p.match) ctx.fail(t('cmpWrong')); else if (d > .02) ctx.fail(t('cmpClose')); else ctx.done(); } }, t('cmpGo'))); sel(0);
-      return { solve() { sel(p.samples.findIndex((s) => s.id === p.match)); off[cur] = 0; cv.redraw(); el.querySelector('.main').click(); } };
+      el.append(row, sl, h('p', { class: 'lab-note' }, t('cmpHow')), h('button', { type: 'button', class: 'btn main', onclick: () => { const d = Math.abs(off[cur] - home[cur]); if (p.samples[cur].id !== p.match) ctx.fail(t('cmpWrong')); else if (d > .02) ctx.fail(t('cmpClose')); else ctx.done(); } }, t('cmpGo'))); sel(0);
+      return { at: () => [home[cur], off[cur]], solve() { sel(p.samples.findIndex((s) => s.id === p.match)); off[cur] = home[cur]; cv.redraw(); el.querySelector('.main').click(); } };
     }
   },
 
@@ -134,7 +135,7 @@ export const LABS = {
       cv.c.addEventListener('click', (e) => { const x = cv.pos(e)[0]; let b = 0; at.forEach((a, i) => { if (Math.abs(a + .02 - x) < Math.abs(at[b] + .02 - x)) b = i; }); sel(b); }); const out = h('p', { class: 'lab-note', role: 'status' }, t('sndHow'));
       let playing = false; const play = () => { if (playing) return; playing = true; const t0 = performance.now(), D = 7000; let n = 0; (function f() { const k = (performance.now() - t0) / D; if (!el.isConnected || k > 1.02) { head = -1; playing = false; cv.redraw(); return; } head = k; while (n < at.length && at[n] <= k) { ctx.sfx(n === p.odd ? 'live' : 'blank'); n++; } cv.redraw(); requestAnimationFrame(f); })(); };
       el.append(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn round', 'aria-label': '−1', onclick: () => sel(pick - 1) }, '◀'), h('button', { type: 'button', class: 'btn', onclick: play }, t('sndPlay')), h('button', { type: 'button', class: 'btn round', 'aria-label': '+1', onclick: () => sel(pick + 1) }, '▶')), out, go);
-      return { solve() { sel(p.odd); go.click(); } };
+      return { at, solve() { sel(p.odd); go.click(); } };
     }
   },
 
@@ -148,7 +149,7 @@ export const LABS = {
       const edge = (i) => { const r = rng(i * 77 + 9), pts = []; for (let k = 0; k <= 8; k++) pts.push(`${k * 12.5}% ${r() * 3}%`); for (let k = 1; k <= 8; k++) pts.push(`${100 - r() * 3}% ${k * 12.5}%`); for (let k = 7; k >= 0; k--) pts.push(`${k * 12.5}% ${100 - r() * 3}%`); for (let k = 7; k > 0; k--) pts.push(`${r() * 3}% ${k * 12.5}%`); return `polygon(${pts.join(',')})`; };
       const url = sheet.toDataURL('image/jpeg', .85); const draw = () => { grid.replaceChildren(...ord.map((q, i) => h('button', { type: 'button', class: i === sel ? 'sel' : '', 'aria-label': `${t('piece')} ${i + 1}`, style: `background-image:url(${url});background-position:${(q % cols) * 100}% ${Math.floor(q / cols) * 50}%;clip-path:${edge(q)}`, onclick: () => tap(i) }))); if (ord.every((q, i) => q === i)) ctx.done(); };
       const tap = (i) => { if (sel < 0) sel = i; else { [ord[sel], ord[i]] = [ord[i], ord[sel]]; sel = -1; ctx.sfx('paper'); } draw(); }; draw();
-      return { solve() { ord.sort((a, b) => a - b); draw(); } };
+      return { order: () => ord.slice(), solve() { ord.sort((a, b) => a - b); draw(); } };
     }
   },
 
