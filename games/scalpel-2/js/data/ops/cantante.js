@@ -10,7 +10,7 @@ export default {
   breath: { period: 6.6, inn: .13, out: .11, canHold: false }, song: [62, 65, 69, 67, 65, 64, 62, 60, 65, 69, 72, 69], motion: { dy: .12, dx: .02, dz: .06 },
   nerve: line(N, 40),
   sheets: [
-    { id: 'skin', tex: 'skin_d', z: 0, thick: .12, slit: { half: .58, rot: -.05, bow: -.07, max: .50, cx: .02, cy: 0 } },
+    { id: 'skin', tex: 'skin_c', z: 0, thick: .12, slit: { half: .58, rot: -.05, bow: -.07, max: .50, cx: .02, cy: 0 } },
     { id: 'floor', tex: 'neck', z: -.40 },
   ],
   workZ: -.26, poolZ: -.36, models: ['gola'],

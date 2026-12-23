@@ -32,6 +32,7 @@
     </header>
     <div id="goalbox"><p id="goal" aria-live="polite"></p><i id="prog"></i></div>
     <div id="line" hidden><img id="lineface" alt=""><p><b id="linename"></b><span id="linetext" aria-live="polite"></span></p></div>
+    <button id="bed" type="button" hidden><img id="bedface" alt=""><i><u id="bedlife"></u></i></button>
     <div id="toast" role="status"></div>
     <button id="hold" type="button" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle id="o2ring" cx="50" cy="50" r="44"/><circle id="lung" cx="50" cy="50" r="38"/></svg><span id="holdlabel">Fermo</span></button>
     <nav id="tray" aria-label="Strumenti"></nav>
@@ -39,8 +40,8 @@
     <div id="crisis" hidden><p id="crisistext"></p><div class="heart"><i id="crisisring"></i><i class="core"></i></div><p id="crisisdots" aria-hidden="true"></p></div>
   </section>
 
-  <section id="screen"></section>
-  <div id="boot"><p>Scalpel 2</p><i></i></div>
+  <section id="screen" hidden></section>
+  <div id="boot"><p>Scalpel 2</p><i></i><small id="bootmsg"></small></div>
 </main>
 <script type="module" src="js/main.js"></script>
 </body>

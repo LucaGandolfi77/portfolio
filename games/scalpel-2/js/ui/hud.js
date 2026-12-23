@@ -8,9 +8,10 @@ export class Hud {
   constructor(on) { this.on = on; this.el = $('#hud'); this.ecg = $('#ecg'); this.eg = this.ecg.getContext('2d'); this.trace = new Float32Array(120); this.ti = 0; this.q = []; this.lineT = 0; this.last = {};
     $('#hold').addEventListener('pointerdown', (e) => { e.preventDefault(); on.hold(); }); $('#pause').addEventListener('click', () => on.pause());
     $('#hold').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on.hold(); } });
+    $('#bed').addEventListener('click', () => on.bed());
     $('#line').addEventListener('click', () => { this.lineT = 0; }); }
-  open(op, { left }) {
-    this.op = op; this.el.hidden = false; document.body.classList.toggle('left', left); document.body.classList.add('playing'); this.q = []; this.lineT = 0; $('#line').hidden = true; $('#choice').hidden = true; $('#crisis').hidden = true; this.last = {};
+  open(op, { left, keep }) {
+    this.op = op; this.el.hidden = false; document.body.classList.toggle('left', left); document.body.classList.add('playing'); if (!keep) { this.q = []; this.lineT = 0; $('#line').hidden = true; } $('#bed').hidden = true; $('#choice').hidden = true; $('#crisis').hidden = true; this.last = {};
     const tr = $('#tray'); tr.innerHTML = ''; this.btn = {};
     for (const id of op.def.tools) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tool'; b.dataset.tool = id; b.setAttribute('aria-label', t(id)); b.innerHTML = `<img src="${ART}tool_${id}.webp" alt="" draggable="false"><span>${t(id)}</span>`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.on.tool(id); }); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.on.tool(id); } }); tr.append(b); this.btn[id] = b; }
     tr.style.setProperty('--n', op.def.tools.length); $('#hold').hidden = !op.breath.canHold && !op.def.song; $('#hold').classList.toggle('mute', !op.breath.canHold); this.tool(op.tool);
@@ -25,7 +26,8 @@ export class Hud {
     const e = $('#choice'); e.hidden = false; $('#choiceask').textContent = L(c.ask); $('#choiceface').src = `${ART}face_${CREW[c.who]?.face || c.who}.webp`; const o = $('#choiceopts'); o.innerHTML = '';
     c.options.forEach((q, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = L(q.label); b.lastChild.textContent = L(q.detail); b.addEventListener('click', () => { e.hidden = true; pick(i); }); o.append(b); });
   }
-  update(op, dt) {
+  update(op, dt, duo) {
+    if (duo) { const o = duo.other, e = $('#bed'); if (this.last.bed !== o) { this.last.bed = o; $('#bedface').src = `${ART}face_${o.def.patient.face}.webp`; e.setAttribute('aria-label', `${t('goBed')} ${o.def.patient.name}`); } e.hidden = !!o.over; $('#bedlife').style.transform = `scaleX(${clamp(o.st / 100)})`; e.classList.toggle('low', o.st < 45); }
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this.nextLine(); } else if (this.q.length) this.nextLine();
     const b = op.breath, put = (k, v, f) => { if (this.last[k] !== v) { this.last[k] = v; f(v); } };
     put('hr', Math.round(op.hr), (v) => { $('#hr').textContent = v || '--'; }); put('o2', Math.round(b.o2), (v) => { $('#o2').textContent = v; $('#mon').classList.toggle('lowo2', v < 90); $('#hold').classList.toggle('low', v < 89); });

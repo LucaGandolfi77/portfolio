@@ -7,7 +7,7 @@ export default {
   breath: { period: 4.0 }, motion: { dy: .085, dx: .02, dz: .085 },
   spots: { leak: [[.18, .16], [-.22, .10], [.05, -.20], [-.10, .24], [.26, -.06]], leak2: [[-.30, -.24], [.34, .30], [-.02, .38], [.30, -.30]] },
   sheets: [
-    { id: 'skin', tex: 'skin_a', tint: 0xffe3d6, z: 0, thick: .14, slit: { half: .66, rot: -.28, bow: .05, max: .46, cx: 0, cy: 0 } },
+    { id: 'skin', tex: 'skin_b', z: 0, thick: .14, slit: { half: .66, rot: -.28, bow: .05, max: .46, cx: 0, cy: 0 } },
     { id: 'lung', tex: 'lung', z: -.36, thick: .06, breathK: 1.7, lips: ['#f3b7ac', '#eda598', '#e4897e', '#cf6a63', '#b04a48', '#8a3234'], slit: { half: .15, rot: .5, bow: 0, max: .10, cx: 0, cy: 0, cut: true, scar: false } },
     { id: 'floor', tex: 'lung', tint: 0xb08080, z: -.60 },
   ],

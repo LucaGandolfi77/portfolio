@@ -11,7 +11,7 @@ const GAUZE_LIFE = 16;
 
 export class Operation {
   constructor(def, { level = 'mosso', seed = 1, flags = {} } = {}) {
-    this.def = def; this.level = level; this.lv = LEVELS[level]; this.seed = seed;
+    this.def = def; this.level = level; this.lv = { ...LEVELS[level] }; if (def.bleedK) this.lv.bleed *= def.bleedK; if (def.fog) this.lv.hint = 0; this.fog = !!def.fog; this.seed = seed;
     this.rng = makeRng(seed); this.t = 0; this.events = []; this.flags = { ...flags };
     this.breath = new Breath({ ...def.breath, drop: this.lv.drop * (def.breath?.drop || 1) }, this.rng);
     this.fluid = new Fluid();
@@ -31,6 +31,7 @@ export class Operation {
     this.stuck = 0; this.qs = []; this.order = 100; this.lost = 0; this.hidden = {}; this.dark = !!def.dark; this.swayK = 1; this.reactT = 0;
     this.phases = def.phases.map((p) => ({ ...p })); this.pi = -1; this.goal = null; this.waitT = 0; this.idle = 0; this.surface = true;
     this.m = { x: 0, y: 0, z: 0 }; this.song = def.song ? { midi: def.song[0], on: false, i: 0 } : null;
+    if (def.dark0) this.dark = true;
     if (def.start) this.fx(def.start);
     this.nextPhase();
   }
@@ -138,7 +139,7 @@ export class Operation {
     if (e.open) for (const [id, v] of Object.entries(e.open)) this.slits[id].open = v;
     if (e.cut) for (const id of [].concat(e.cut)) this.slits[id].depth.fill(1);
     if (e.surface != null) this.surface = e.surface;
-    if (e.dark != null) { this.dark = e.dark; this.emit(e.dark ? 'blackout' : 'lights'); }
+    if (e.dark != null) { this.dark = e.dark || this.def.dark0; this.emit(e.dark ? 'blackout' : 'lights'); }
     if (e.sway) this.swayK = e.sway;
     if (e.breath) Object.assign(this.breath, e.breath);
     if (e.heartOff != null) { this.heartOff = e.heartOff; this.emit(e.heartOff ? 'flat' : 'beatBack'); }
@@ -300,9 +301,22 @@ export class Operation {
     const total = Math.round(precision * .50 + calm * .20 + order * .12 + pace * .08 + life * .10);
     const rank = total >= 93 ? 3 : total >= 82 ? 2 : total >= 68 ? 1 : 0;
     const scar = Object.values(this.slits).find((s) => s.scar !== false && s.z === 0);
-    return { total, rank, precision, calm, order, pace, life, time: Math.round(time), held: Math.round(this.breath.total), err, count: { ...this.count }, crises: this.crises, lost: Math.round(this.lost * 10), gauze: [this.placedGauze, this.removedGauze], choices: this.choices || [],
+    return { total, rank, precision, calm, order, pace, life, time: Math.round(time), held: Math.round(this.breath.total), err, count: { ...this.count }, qs: this.qs.map((q) => ({ id: q.id, q: +q.q.toFixed(2) })), crises: this.crises, lost: Math.round(this.lost * 10), gauze: [this.placedGauze, this.removedGauze], choices: this.choices || [],
       scar: scar && { half: scar.half, bow: scar.bow, rot: scar.rot, st: scar.stitches.map((s) => [+(s.u / scar.half).toFixed(2), +s.e.toFixed(3), +(s.slant || 0).toFixed(3)]), rough: +(1 - precision / 100).toFixed(2) } };
   }
 }
 Operation.prototype.tick = 0;
 export { slitToLocal, slitToField };
+
+/** Deep copy of a running simulation, so a failed operation can resume from its last phase.
+    Data files, difficulty and the random generator are shared, everything else is copied. */
+export function snapshot(sim) {
+  const seen = new Map(), share = new Set(['def', 'lv', 'rng', 'phases', 'choice']);
+  const cp = (v) => {
+    if (typeof v !== 'object' || v === null) return v; if (seen.has(v)) return seen.get(v);
+    if (ArrayBuffer.isView(v)) { const t = v.slice(); seen.set(v, t); return t; }
+    if (v instanceof Set) { const t = new Set(v); seen.set(v, t); return t; }
+    const o = Array.isArray(v) ? [] : Object.create(Object.getPrototypeOf(v)); seen.set(v, o); for (const k of Object.keys(v)) o[k] = share.has(k) ? v[k] : cp(v[k]); return o;
+  };
+  return cp(sim);
+}

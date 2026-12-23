@@ -17,9 +17,9 @@ export class Overlay {
   float(x, y, text, col) { this.floats.push({ x, y, text, col, t: 0 }); if (this.floats.length > 3) this.floats.shift(); }
 
   draw(op, field, dt, ui) {
-    const g = this.g; this.t += dt; this.m = op.m; this.z = field.workZ; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, this.st.w, this.st.h);
+    const g = this.g; this.t += dt; this.m = op.m; this.fog = op.fog; this.z = field.workZ; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, this.st.w, this.st.h);
     if (op.mode === 'work' && op.goal && !op.crisis) this.marks(op, ui);
-    this.tipGauge(op, ui); this.particles(dt); this.vignette(op, dt);
+    this.tipGauge(op, ui); this.finger(); this.particles(dt); this.vignette(op, dt);
   }
   marks(op, ui) {
     const G = op.goal, g = this.g, hint = op.lv.hint, pulse = .5 + .5 * Math.sin(this.t * 4), px = 1 / this.st.upp, a = hint ? 1 : .55; const lit = op.dark ? (x, y) => clamp(1.25 - Math.hypot(x + op.m.x - op.tip.x, y + op.m.y - op.tip.y) / .42) : () => 1;
@@ -38,6 +38,12 @@ export class Overlay {
       case 'massage': { const A = this.p(G.x || 0, G.y || 0), ph = ((op.t - G.t0) / G.beat) % 1; this.ring(A.x, A.y, 30, C.mark, 3); this.ring(A.x, A.y, 30 + (1 - ph) * 46, C.cool, 2.5, null, ph); break; }
     }
     for (const q of op.gauzes) if (G.type === 'count') { const A = this.p(q.x, q.y); this.ring(A.x, A.y, 20 + pulse * 5, C.warm, 2.4); }
+  }
+  /** Ghost fingertip: where to put the finger, and where the instrument will be. */
+  finger() {
+    const q = this.ghost; if (!q || q.a <= 0) return; const g = this.g; g.save(); g.globalAlpha = q.a * .9; g.strokeStyle = 'rgba(253,243,220,.65)'; g.lineWidth = 2; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.fx, q.fy - 20); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(253,243,220,.9)'; g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fill(); const r = g.createRadialGradient(q.fx - 5, q.fy - 7, 3, q.fx, q.fy, 24); r.addColorStop(0, 'rgba(255,246,232,.92)'); r.addColorStop(1, 'rgba(238,196,168,.62)'); g.fillStyle = r; g.strokeStyle = 'rgba(8,20,26,.45)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.fx, q.fy, 19, 22, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,250,242,.85)'; g.beginPath(); g.ellipse(q.fx, q.fy - 9, 10, 9, 0, 0, 7); g.fill(); g.restore();
   }
   axis(op, G) { // how far off the axis the pull is drifting
     const o = G.o, tol = (o.tol || .075) * op.lv.tol, A = this.p(G.start.x, G.start.y), q = o.len * 1.05, e = this.p(G.start.x + Math.cos(o.ang) * q, G.start.y + Math.sin(o.ang) * q), an = Math.atan2(e.y - A.y, e.x - A.x), w = tol / this.st.upp, L = Math.hypot(e.x - A.x, e.y - A.y), g = this.g, bad = Math.abs(G.side) > tol;
@@ -61,7 +67,7 @@ export class Overlay {
     if (G.type === 'clamp' && G.c) { for (let i = 0; i < 5; i++) { const g = this.g; g.fillStyle = i < G.c.clicks ? (i < 3 ? C.good : i < 4 ? C.warm : C.bad) : 'rgba(253,243,220,.35)'; g.strokeStyle = 'rgba(8,20,26,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(A.x - 26 + i * 13, A.y - 30, 5, 0, 7); g.fill(); g.stroke(); } }
   }
   particles(dt) {
-    const g = this.g; for (const p of this.parts) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt; if (p.l > 0) { g.fillStyle = `rgba(${p.c},${p.a * Math.min(1, p.l)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); } } this.parts = this.parts.filter((p) => p.l > 0);
+    const g = this.g; for (const p of this.parts) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt; if (p.l > 0 && p.ring) { g.strokeStyle = `rgba(${p.c},${p.a * Math.min(1, p.l * 1.6)})`; g.lineWidth = 1.6; g.fillStyle = `rgba(${p.c},.18)`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.stroke(); } else if (p.l > 0) { g.fillStyle = `rgba(${p.c},${p.a * Math.min(1, p.l)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); } } this.parts = this.parts.filter((p) => p.l > 0);
     g.textAlign = 'center'; g.font = '600 14px ui-rounded,system-ui,sans-serif'; for (const f of this.floats) { f.t += dt; const a = clamp(2.2 - f.t * 1.3), y = f.y - 34 - Math.min(1, f.t * 3) * 16, w = g.measureText(f.text).width / 2 + 11, x = clamp(f.x, w + 6, this.st.w - w - 6); g.globalAlpha = a; g.fillStyle = 'rgba(9,24,30,.86)'; g.beginPath(); g.roundRect(x - w, y - 15, w * 2, 26, 13); g.fill(); g.fillStyle = f.col; g.fillText(f.text, x, y + 3); g.globalAlpha = 1; } this.floats = this.floats.filter((f) => f.t < 1.7);
   }
   vignette(op, dt) {

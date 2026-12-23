@@ -6,7 +6,7 @@ export default {
   tools: ['scalpel', 'retractor', 'suction', 'forceps', 'needle', 'fingers', 'cautery', 'gauze'],
   breath: { period: 4.6, clumsy: .75, drop: 1.15 }, motion: { dy: .07, dx: .016, dz: .055 },
   sheets: [
-    { id: 'skin', tex: 'skin_d', tint: 0xf3dccf, z: 0, thick: .15, slit: { half: .74, rot: 1.42, bow: 0, max: .50, cx: 0, cy: 0 } },
+    { id: 'skin', tex: 'skin_c', tint: 0xf6e6dc, z: 0, thick: .15, slit: { half: .74, rot: 1.42, bow: 0, max: .50, cx: 0, cy: 0 } },
     { id: 'sac', tex: 'veil', z: -.24, thick: .03, lips: ['#f6e3c8', '#f0d6b8', '#eac8a6', '#e0b08f', '#d19a7c', '#c08468'], slit: { half: .52, rot: 1.05, bow: .04, max: .42, cx: 0, cy: 0, blood: .05, scar: false } },
     { id: 'heart', tex: 'heart', z: -.42, thick: .09, lips: ['#e8a08c', '#d9705f', '#c44b41', '#a8322f', '#8a2426', '#6a181c'], slit: { half: .19, rot: .75, bow: 0, max: .09, cx: .04, cy: -.02, cut: true, open: .22, scar: false } },
     { id: 'floor', tex: 'muscle', tint: 0x7a3a34, z: -.70 },

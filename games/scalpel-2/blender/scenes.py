@@ -183,10 +183,12 @@ def sea(kind):
             k = rnd.uniform(.25, 1.6) * (1 if not dawn else 1.5)
             q = np.sin((X * math.cos(a) + Y * math.sin(a)) * k + rnd.uniform(0, 7))
             z = z + (np.exp(q) - 1.2) * .20 / k ** .8
+        if storm:  # keep the big swell behind and beside the ship, not between it and the camera
+            z = z * (.42 + .58 / (1 + np.exp(-(np.hypot(X, Y + 3) - 11) * .7)))
         return z * amp
     grid('water', 46, 520, H, w)
     root = ship()
-    root.location = (0, 0, -.15 if not storm else .25)
+    root.location = (0, 0, -.15 if not storm else .55)
     root.rotation_euler = {'dusk': (.03, -.03, .62), 'storm': (.16, -.17, .55), 'dawn': (0, 0, .70)}[kind]
     rock = pmat('rock', (.16, .22, .25) if not dawn else (.46, .52, .52), 1)
     rnd = random.Random(8)
@@ -207,7 +209,7 @@ def sea(kind):
         light('SUN', (9, 12, 6), 3.4, (1, .80, .60), .05)
         light('AREA', (-8, -10, 8), 1100, (.80, .90, 1), 8)
     light('POINT', (1.0, -.3, 4.6), 70, (1, .8, .5), .2)
-    cam((-4.6, -13.2, 2.5 if not storm else 1.9), (.1, 0, 2.55), 34)
+    cam((-4.6, -13.2, 2.5 if not storm else 3.0), (.1, 0, 2.55), 34)
     s.render.filepath = f'{OUT}/art_bg_sea_{kind}.png'
 
 

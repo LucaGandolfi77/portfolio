@@ -67,6 +67,8 @@ export class Field {
     this.clamps = {}; this.ties = {}; this.gauze = new Map(); this.bl = new Map(); this.holders = {};
     this.addPool(); this.time = 0; this.toolId = null;
   }
+  /** The wound moved before being cut: rebuild that layer around its new line. */
+  resheet(id) { const o = this.sheets[id], s = o.def, sh = new Sheet(s, this.op.slits[id], o.h, o.mat, o.wall.material); sh.mat = o.mat; sh.marks = o.marks; sh.st = o.st; sh.g.userData.sheet = id; this.root.remove(o.g); o.geo.dispose(); o.wgeo.dispose(); this.root.add(sh.g); this.sheets[id] = sh; }
   addObj(o) { const g = this.inst(o.model); g.rotation.z = o.rot || 0; g.scale.setScalar(o.scale || 1); this.objs[o.id] = g; }
   addPool() {
     const g = new T.PlaneGeometry(2.5, 2.5, FN - 1, FN - 1);
