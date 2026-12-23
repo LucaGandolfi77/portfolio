@@ -2382,6 +2382,26 @@
       }
     },
     {
+      "id": "roma-forensics",
+      "type": "game",
+      "title": "Fuori Campo",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-23",
+      "url": "games/roma-forensics/",
+      "dir": "games/roma-forensics",
+      "source": "games/roma-forensics/version.json",
+      "readme": "games/roma-forensics/README.md",
+      "changelog": "games/roma-forensics/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/roma-forensics/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/roma-forensics/manifest.webmanifest",
+        "serviceWorker": "games/roma-forensics/sw.js"
+      }
+    },
+    {
       "id": "rpg",
       "type": "game",
       "title": "RPG Adventure",
