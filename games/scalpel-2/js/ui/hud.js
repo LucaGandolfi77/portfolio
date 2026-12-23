@@ -1,6 +1,7 @@
 /* Monitor, instrument tray, breath button, crew lines. DOM only. */
 import { t, L } from './i18n.js';
 import { ART, CREW } from '../data/crew.js';
+import { FACES } from '../data/story.js';
 import { clamp } from '../sim/geom.js';
 
 const $ = (s) => document.querySelector(s);
@@ -19,8 +20,8 @@ export class Hud {
   close() { this.el.hidden = true; document.body.classList.remove('playing'); }
   tool(id) { for (const [k, b] of Object.entries(this.btn)) { b.classList.toggle('on', k === id); b.setAttribute('aria-pressed', k === id); } }
   phase(p) { $('#goal').textContent = L(p.goal || p.ask); $('#goal').classList.remove('in'); void $('#goal').offsetWidth; $('#goal').classList.add('in'); for (const [k, b] of Object.entries(this.btn)) b.classList.toggle('want', this.op.lv.hint > 0 && k === p.tool); if (p.say) this.say(p.say[0], [p.say[1], p.say[2]]); }
-  say(who, text) { this.q.push({ who, text }); if (this.q.length > 2) this.q.splice(0, this.q.length - 2); }
-  nextLine() { const n = this.q.shift(), e = $('#line'); if (!n) { e.hidden = true; return; } const c = CREW[n.who], s = L(n.text); e.hidden = false; e.className = ''; void e.offsetWidth; e.className = 'in'; $('#lineface').src = `${ART}face_${c?.face || n.who}.webp`; $('#linename').textContent = c ? L(c.short) : ''; $('#linetext').textContent = s; this.lineT = 2.2 + s.length * .052; }
+  say(who, text) { this.q = [{ who, text }]; this.lineT = Math.min(this.lineT, this.lineS > 2.4 ? .01 : 1.5); }
+  nextLine() { const n = this.q.shift(), e = $('#line'); if (!n) { e.hidden = true; return; } const c = CREW[n.who], s = L(n.text); e.hidden = false; e.className = ''; void e.offsetWidth; e.className = 'in'; $('#lineface').src = `${ART}face_${c?.face || n.who}.webp`; $('#linename').textContent = L(c?.short || FACES[n.who]); $('#linetext').textContent = s; this.lineT = 2.2 + s.length * .052; this.lineS = 0; }
   toast(text, bad) { const e = $('#toast'); e.textContent = text; e.className = bad ? 'bad in' : 'in'; clearTimeout(this.tt); this.tt = setTimeout(() => { e.className = ''; }, 2300); }
   choice(c, pick) {
     const e = $('#choice'); e.hidden = false; $('#choiceask').textContent = L(c.ask); $('#choiceface').src = `${ART}face_${CREW[c.who]?.face || c.who}.webp`; const o = $('#choiceopts'); o.innerHTML = '';
@@ -28,7 +29,7 @@ export class Hud {
   }
   update(op, dt, duo) {
     if (duo) { const o = duo.other, e = $('#bed'); if (this.last.bed !== o) { this.last.bed = o; $('#bedface').src = `${ART}face_${o.def.patient.face}.webp`; e.setAttribute('aria-label', `${t('goBed')} ${o.def.patient.name}`); } e.hidden = !!o.over; $('#bedlife').style.transform = `scaleX(${clamp(o.st / 100)})`; e.classList.toggle('low', o.st < 45); }
-    if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this.nextLine(); } else if (this.q.length) this.nextLine();
+    if (this.lineT > 0) { this.lineT -= dt; this.lineS += dt; if (this.lineT <= 0) this.nextLine(); } else if (this.q.length) this.nextLine();
     const b = op.breath, put = (k, v, f) => { if (this.last[k] !== v) { this.last[k] = v; f(v); } };
     put('hr', Math.round(op.hr), (v) => { $('#hr').textContent = v || '--'; }); put('o2', Math.round(b.o2), (v) => { $('#o2').textContent = v; $('#mon').classList.toggle('lowo2', v < 90); $('#hold').classList.toggle('low', v < 89); });
     put('st', Math.round(op.st), (v) => { $('#life').style.transform = `scaleX(${clamp(v / 100)})`; $('#life').className = v > 60 ? '' : v > 32 ? 'mid' : 'low'; $('#cap').style.left = `${clamp(op.cap, 0, 100)}%`; });

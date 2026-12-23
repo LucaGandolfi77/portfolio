@@ -245,6 +245,7 @@ export const goals = {
     init(op, g) { g.to = g.to ?? .05; g.top = Math.max(op.fluid.total, .1); g.q0 = op.stuck; },
     progress(op, g) { g.top = Math.max(g.top, op.fluid.total); return clamp(1 - (op.fluid.total - g.to) / (g.top - g.to)); },
     done(op, g) { return op.fluid.total <= g.to; },
+    end(op) { op.fluid.wash(.25); },
     quality(op, g) { return clamp(1 - (op.stuck - g.q0) * .2); },
   },
 

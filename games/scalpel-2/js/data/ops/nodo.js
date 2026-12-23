@@ -10,7 +10,7 @@ export default {
     { id: 'wall', tex: 'muscle', z: -.16, thick: .10, texRot: .42, slit: { half: .54, rot: .10, bow: 0, max: .36, cx: .06, cy: .02, blood: .1 } },
     { id: 'floor', tex: 'bowel', z: -.66 },
   ],
-  workZ: -.30, poolZ: -.44, models: ['nodo'],
+  workZ: -.30, poolZ: -.44, models: ['nodo'], organTex: 'bowel',
   parts: [
     { model: 'cecum', x: 0, y: -.05, z: -.50 },
     { model: 'meso', x: 0, y: -.05, z: -.46, until: 'cutoff' },
@@ -46,7 +46,7 @@ export default {
       goal: ['Due nodi: un giro attorno, poi tira finché stringe', 'Two knots: once around, then pull until it bites'], say: ['oria', 'Qui ponte. Onda lunga fra poco. Non ho modo di evitarla.', 'Bridge here. Long swell coming. I can’t steer round it.'] },
     { id: 'sever', type: 'sever', a: { x: -.065, y: .10 }, b: { x: .15, y: .0 }, on: 'floor', tool: 'scalpel', par: 5, zoom: 1.4, fx: { sway: 1.7 },
       goal: ['Taglia tra i due nodi', 'Cut between the two knots'], end: { flag: 'cutoff', sway: 1 } },
-    { id: 'out', type: 'extract', ids: ['app'], on: 'floor', tool: 'forceps', par: 7, zoom: 1.2, goal: ['Portala fuori senza toccare i bordi', 'Bring it out without touching the edges'] },
+    { id: 'out', type: 'extract', fx: { release: ['k1'] }, ids: ['app'], on: 'floor', tool: 'forceps', par: 7, zoom: 1.2, goal: ['Portala fuori senza toccare i bordi', 'Bring it out without touching the edges'] },
     { id: 'wash', type: 'drain', if: 'dirty', on: 'floor', tool: 'suction', par: 12, zoom: 1.1, to: .10, fx: { flood: { x: 0, y: 0, a: 420 } },
       goal: ['Aspira il lavaggio, fino all’ultima goccia', 'Suction the wash, to the last drop'], say: ['teo', 'Acqua dentro. Se resta qualcosa qui sotto, tra tre giorni siamo da capo.', 'Water’s in. Leave anything down there and we start over in three days.'] },
     { id: 'count', type: 'count', on: 'floor', tool: 'forceps', par: 5, goal: ['Conta delle garze: togli quelle rimaste', 'Gauze count: take out what is left'] },

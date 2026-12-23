@@ -428,8 +428,8 @@ def g_schegge():
     join('splinter', [o])
     s = steel()
     join('sewneedle', [path('n', [(-.24, 0, 0), (.0, 0, .004), (.20, 0, 0), (.24, 0, 0)], [.002, .012, .012, .008], s, 12)])
-    ir = mat('iron', (.35, .35, .38), .9, .45)
-    o = plate('i', [(-.22, .01), (-.05, -.045), (.10, -.03), (.22, -.055), (.25, .01), (.12, .05), (-.04, .035)], .06, ir, .010)
+    ir = mat('oldwood', (.36, .24, .16), 0, .85)
+    o = plate('i', [(-.22, .01), (-.05, -.045), (.10, -.03), (.22, -.055), (.25, .01), (.12, .05), (-.04, .035)], .085, ir, .018)
     join('relic', [o])
     bpy.ops.mesh.primitive_torus_add(major_radius=.115, minor_radius=.026, major_segments=48, minor_segments=14, rotation=(1.15, 0, .3))
     r = bpy.context.object

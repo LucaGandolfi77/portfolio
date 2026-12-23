@@ -6,14 +6,14 @@ export default {
   tools: ['syringe', 'scalpel', 'retractor', 'forceps', 'suction', 'cautery', 'needle', 'gauze'],
   breath: { period: 2.5, drop: 1.25 }, motion: { dy: .045, dx: .01, dz: .045 }, heartAmp: .006,
   sheets: [
-    { id: 'skin', tex: 'skin_cat', z: 0, thick: .10, slit: { half: .50, rot: 1.45, bow: .02, max: .36, cx: 0, cy: 0 } },
-    { id: 'wall', tex: 'stomach', z: -.26, thick: .07, hk: .8, lips: ['#f3b5a4', '#ee9d8c', '#e58878', '#d8705f', '#c4574c', '#a23f3a'], slit: { half: .34, rot: .25, bow: .03, max: .27, cx: .02, cy: .02, blood: .12 } },
+    { id: 'skin', tex: 'skin_cat', z: 0, thick: .10, slit: { half: .58, rot: .42, bow: .03, max: .36, cx: 0, cy: 0 } },
+    { id: 'wall', tex: 'stomach', z: -.26, thick: .07, hk: .8, lips: ['#f3b5a4', '#ee9d8c', '#e58878', '#d8705f', '#c4574c', '#a23f3a'], slit: { half: .36, rot: .50, bow: .03, max: .26, cx: -.03, cy: .0, blood: .12 } },
     { id: 'floor', tex: 'stomach', tint: 0xd98a80, z: -.62 },
   ],
   workZ: -.30, poolZ: -.40, models: ['schegge'], focus: { zoom: 1.12 },
   objects: [
     { id: 'line', kind: 'thread', model: 'line', x: -.02, y: .0, z: -.31, ang: 3.0, rot: -.1, len: .62, gx: .0, gy: .0, drag: 3.4, give: .12, tol: .085, rise: .1, fragile: true, onYank: { st: -3 } },
-    { id: 'ring', kind: 'ring', model: 'ring', x: .06, y: .02, z: -.31, ang: .8, len: .30, gx: .07, gy: .07, tol: .065, give: .16, rise: .2 },
+    { id: 'ring', kind: 'ring', model: 'ring', x: .08, y: .03, z: -.31, ang: .8, len: .30, gx: .07, gy: .07, tol: .065, give: .16, rise: .2 },
   ],
   phases: [
     { id: 'dose', type: 'inject', x: .0, y: .30, want: .5, on: 'skin', tool: 'syringe', par: 6, fy0: .1,

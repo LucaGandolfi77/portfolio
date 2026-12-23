@@ -10,7 +10,7 @@ export default {
     { id: 'floor', tex: 'spleen', z: -.36 },
   ],
   workZ: -.26, poolZ: -.31, models: ['vasi'],
-  parts: [{ model: 'stalk', x: .04, y: .06, z: -.17, scale: .85, rot: .15, pulse: .7 }],
+  parts: [{ model: 'stalk', x: .02, y: .06, z: -.18, scale: 1.12, rot: .15, pulse: .7 }],
   clamps: [{ id: 'k1', vessel: 'root', x: -.24, y: .11, z: -.16, rot: .5 }, { id: 'k2', vessel: 'root2', x: .10, y: -.08, z: -.15, rot: .8 }],
   ties: [{ id: 't1', x: -.10, y: .03, z: -.14, r: .085 }],
   phases: [

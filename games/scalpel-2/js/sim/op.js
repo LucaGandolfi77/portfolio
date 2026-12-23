@@ -14,7 +14,7 @@ export class Operation {
     this.def = def; this.level = level; this.lv = { ...LEVELS[level] }; if (def.bleedK) this.lv.bleed *= def.bleedK; if (def.fog) this.lv.hint = 0; this.fog = !!def.fog; this.seed = seed;
     this.rng = makeRng(seed); this.t = 0; this.events = []; this.flags = { ...flags };
     this.breath = new Breath({ ...def.breath, drop: this.lv.drop * (def.breath?.drop || 1) }, this.rng);
-    this.fluid = new Fluid();
+    this.fluid = new Fluid(def.rim);
     this.st = 100; this.cap = 100; this.stress = 0; this.hr = def.hr || 74; this.beatPh = 0; this.beatT = 0;
     this.crises = 0; this.crisis = null; this.choice = null; this.over = null; this.mode = 'work';
     this.slits = {}; for (const s of def.sheets) if (s.slit) this.slits[s.id] = this.makeSlit(s.slit, s);
@@ -111,7 +111,7 @@ export class Operation {
   seal(b) { this.heatN = (this.heatN || 0) + 1; this.heatS = (this.heatS || 0) + Math.abs(b.heat - .92); b.sealed = true; b.heat = 1; this.emit('sealed', { x: b.x, y: b.y }); }
   occlude(vessel) { for (const b of this.bleeders) if (b.vessel === vessel) { b.dry = true; } this.flags[`occ_${vessel}`] = true; }
   ooze(x, y, a) { this.fluid.add(x, y, a * this.lv.bleed, .035); }
-  flood(x, y, a) { this.fluid.clear = Math.min(1, this.fluid.clear + a * .08); this.fluid.add(x, y, a, .22); }
+  flood(x, y, a) { this.fluid.clear = Math.min(1, this.fluid.clear + a * .5); this.fluid.add(x, y, a, .22); }
   hurt(kind, x, y, dmg, bleed) {
     this.count[kind] = (this.count[kind] || 0) + 1; this.st -= dmg * this.lv.hurt; this.cap -= dmg * .35 * this.lv.hurt;
     this.stress = Math.min(1, this.stress + dmg * .05); this.reactT = .5;
@@ -188,7 +188,7 @@ export class Operation {
 
   /** At the other table: Teo presses on the wound, and nobody minds the breath. */
   stepAway() {
-    const dt = DT; this.t += dt; if (this.over || this.crisis) return; let flow = 0; for (const b of this.bleeders) if (!b.sealed && !b.dry) flow += b.rate * this.lv.bleed * .32;
+    const dt = DT; this.t += dt; if (this.over || this.crisis) return; let flow = 0; for (const b of this.bleeders) if (!b.sealed && !b.dry) flow += b.rate * this.lv.bleed * .55;
     this.breath.held = false; this.breath.o2 = Math.max(84, this.breath.o2 - dt * .42 * this.lv.drop); this.st = Math.max(14, this.st - (flow * 1.15 + this.lv.hurt * .10) * dt); this.awayT = (this.awayT || 0) + dt;
     if (this.st < 40 && !this.called) { this.called = true; this.emit('calls'); } if (this.st > 55) this.called = false;
     this.beatPh = (this.beatPh + dt * this.hr / 60) % 1;
@@ -217,6 +217,7 @@ export class Operation {
       if (gz) { const s = gz.wet / GAUZE_LIFE; k *= s < 1 ? .12 : .75; gz.wet += d * b.rate * 1.6; if (gz.wet >= GAUZE_LIFE && !gz.full) { gz.full = true; this.emit('soaked'); this.note('soaked'); } }
       b.now = k; flow += k; this.fluid.add(b.x, b.y, k * d * 1.9, .05);
     }
+    if (this.fluid.total < .03) this.fluid.clear = 0; else this.fluid.clear = Math.max(0, this.fluid.clear - flow * d * .06);
     this.flow = flow; this.lost += flow * d;
     this.st -= flow * d * 1.15;
     if (this.breath.o2 < 86) this.st -= (86 - this.breath.o2) * d * .35;

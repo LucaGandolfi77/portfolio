@@ -24,7 +24,7 @@ const frisia = {
     { id: 'clamp', type: 'clamp', ids: ['k1'], on: 'floor', tool: 'clamp', par: 7, zoom: 1.3, fx: { damp: { v2: .2 } }, goal: ['Frisia: chiudi il vaso a monte', 'Frisia: close the vessel upstream'], say: ['frisia', 'Metta a verbale… che sono cosciente.', 'Let the record show… I am conscious.'] },
     { id: 'wood', type: 'extract', ids: ['wood'], on: 'floor', tool: 'forceps', par: 9, zoom: 1.3, goal: ['Fuori la scheggia, dritta', 'The splinter out, straight'], end: { bleed: [{ id: 'm', x: .05, y: -.07, rate: 2.2, vessel: 'v2' }, { x: -.18, y: .16, rate: .5 }] } },
     { id: 'tie', type: 'tie', ids: ['t1'], on: 'floor', tool: 'needle', par: 8, zoom: 1.35, end: { occlude: ['v2'] }, goal: ['Lega il vaso', 'Tie the vessel'] },
-    { id: 'dry', type: 'seal', on: 'floor', tool: 'cautery', par: 8, zoom: 1.2, goal: ['Asciuga il resto', 'Dry the rest'] },
+    { id: 'dry', type: 'seal', on: 'floor', tool: 'cautery', par: 8, zoom: 1.2, fx: { release: ['k1'] }, goal: ['Asciuga il resto', 'Dry the rest'] },
     { id: 'count', type: 'count', on: 'floor', tool: 'forceps', par: 4, goal: ['Conta delle garze', 'Gauze count'] },
     { id: 'close', type: 'suture', slit: 'skin', on: 'skin', tool: 'needle', n: 5, par: 14, gape: .24, dry: true, goal: ['Chiudi Frisia', 'Close Frisia'] },
   ],

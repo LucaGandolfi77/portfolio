@@ -28,7 +28,7 @@ export class Field {
       steel: S({ color: 0xc9d2d8, metalness: .82, roughness: .28, envMapIntensity: 1.7 }), dark: S({ color: 0x1a222b, roughness: .5 }), grip: S({ color: 0x12707c, roughness: .42 }), brass: S({ color: 0xd9a24a, metalness: .7, roughness: .34, envMapIntensity: 1.7 }),
       ivory: S({ color: 0xe9e4d4, roughness: .4 }), body: S({ color: 0xefe8d8, roughness: .35 }), amber: S({ color: 0xf0932a, roughness: .35 }), glass: new T.MeshStandardMaterial({ color: 0xcfeaf0, roughness: .05, transparent: true, opacity: .34, envMapIntensity: 2 }), liquid: S({ color: 0x58c3da, roughness: .1 }),
       lens: S({ color: 0x1d3346, roughness: .2 }), glove: S({ color: 0x79b6c9, roughness: .4 }), gown: S({ color: 0x17626b, roughness: .85 }), gauze: S({ color: 0xf2efe6, roughness: .95 }), drape: S({ color: 0x1b7480, roughness: .9, side: T.DoubleSide }), thread: new T.MeshStandardMaterial({ color: 0x23356b, roughness: .5 }),
-      shard: new T.MeshStandardMaterial({ color: 0xa9dccb, roughness: .04, transparent: true, opacity: .62, envMapIntensity: 3, side: T.DoubleSide }), gold: S({ color: 0xf0b84a, metalness: 1, roughness: .18, envMapIntensity: 1.7 }), bone: S({ color: 0xe9dcc0, roughness: .5 }), fur: S({ color: 0x5d5148, roughness: .95 }), wood: S({ color: 0x8a5a33, roughness: .8 }), iron: S({ color: 0x6b6f76, metalness: .9, roughness: .4 }), coral: S({ color: 0xd9765a, roughness: .6 }),
+      shard: new T.MeshStandardMaterial({ color: 0xa9dccb, roughness: .04, transparent: true, opacity: .5, envMapIntensity: 3.4, side: T.DoubleSide }), gold: S({ color: 0xf0b84a, metalness: 1, roughness: .18, envMapIntensity: 1.7 }), bone: S({ color: 0xe9dcc0, roughness: .5 }), fur: S({ color: 0x5d5148, roughness: .95 }), oldwood: S({ color: 0x5b3d28, roughness: .72, envMapIntensity: .5 }), wood: S({ color: 0x8a5a33, roughness: .8 }), iron: S({ color: 0x6b6f76, metalness: .9, roughness: .4 }), coral: S({ color: 0xd9765a, roughness: .6 }),
     };
   }
   dress(g) { g.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = this.soft?.[n] || this.mats[n] || o.material; } }); return g; }
@@ -43,15 +43,16 @@ export class Field {
     this.bd = new Uint16Array(FN * FN); this.bt = new T.DataTexture(this.bd, FN, FN, T.RedFormat, T.HalfFloatType); this.bt.minFilter = this.bt.magFilter = T.LinearFilter; this.bt.needsUpdate = true;
     const tm = async (name, o = {}) => { const [map, normalMap] = await Promise.all([texture(name, 'c'), texture(name, 'n')]); return tissueMaterial({ map, normalMap, blood: this.bt, ...o }); };
     this.blood = new T.Color(pale ? 0x31506e : 0x7a0710);
-    const need = [def.organTex || 'bowel', 'fat'];
+    const need = [def.organTex || 'stomach', 'fat'];
     const [org, fat] = await Promise.all(need.map((n) => tm(n, { planar: true, vertexColors: true, rough: .32, wet: .5 })));
     const sick = org.clone(); // clones lose the shader hook: rebuild instead
     const [gm, gn] = await Promise.all([texture(need[0], 'c'), texture(need[0], 'n')]); sick.dispose();
     const mk = (tint, o = {}) => tissueMaterial({ map: gm, normalMap: gn, blood: this.bt, planar: true, vertexColors: true, tint, rough: .3, wet: .5, ...o });
-    this.soft = { gut: org, fat, sick: mk(0xff9480), pale: mk(0xffd9c8), artery: new T.MeshStandardMaterial({ color: 0xb3151d, roughness: .22 }), vein: new T.MeshStandardMaterial({ color: 0x4a4a86, roughness: .25 }), nerve: new T.MeshStandardMaterial({ color: 0xf4e3a1, roughness: .35 }), mass: mk(0xc9a0c0), lungm: mk(0xffb8b0), liver: mk(0xa04438), heartm: mk(0xe0584a) };
+    const [vm, vn] = await Promise.all([texture('stomach', 'c'), texture('stomach', 'n')]), ves = (tint, rough) => tissueMaterial({ map: vm, normalMap: vn, blood: this.bt, planar: true, vertexColors: true, tint, rough, wet: .5 });
+    this.soft = { gut: org, fat, sick: mk(0xff9480), pale: mk(0xffd9c8), artery: ves(0xe0352c, .24), vein: ves(0x7a6cb8, .26), nerve: new T.MeshStandardMaterial({ color: 0xf4e3a1, roughness: .35 }), mass: ves(0xc9a0c0), lungm: ves(0xffb8b0), liver: ves(0xa04438), heartm: ves(0xe0584a) };
     this.all = Object.values(this.soft).filter((m) => m.userData.u);
     // layers
-    this.sheets = {}; const wallMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, side: T.DoubleSide });
+    this.sheets = {}; const wallMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, side: T.DoubleSide, envMapIntensity: .25 });
     for (const s of def.sheets) {
       const [mat, h] = await Promise.all([tm(s.tex, { rough: s.rough ?? (s.id === 'skin' ? .52 : .3), wet: s.id === 'skin' ? .1 : .5, scale: s.nk ?? 1, tint: s.tint ?? 0xffffff }), s.flat ? FLAT : heightmap(s.tex)]);
       this.all.push(mat); const sh = new Sheet(s, op.slits[s.id], h, mat, wallMat); sh.mat = mat; this.sheets[s.id] = sh; this.root.add(sh.g); sh.g.userData.sheet = s.id;
@@ -79,8 +80,8 @@ export class Field {
         vec2 g=vec2(texture2D(b,v+vec2(e,0.)).r-texture2D(b,v-vec2(e,0.)).r,texture2D(b,v+vec2(0.,e)).r-texture2D(b,v-vec2(0.,e)).r);
         g+=.05*vec2(sin(w.x*31.+t*2.)+sin(w.y*23.-t*1.6),cos(w.y*29.+t*1.8));vec3 n=normalize(vec3(-g*.9,1.));
         vec3 V=normalize(cameraPosition-w);vec3 H=normalize(L+V);float s=pow(max(dot(n,H),0.),90.)*1.6+pow(max(dot(n,H),0.),18.)*.16;float f=pow(1.-max(dot(n,V),0.),3.);
-        vec3 base=mix(c,vec3(.62,.80,.80),clear*.8);vec3 col=base*(.55+.6*max(dot(n,L),0.))*mix(1.25,.72,clamp(h*.5,0.,1.))+f*vec3(.10,.2,.24);
-        gl_FragColor=vec4((col+s*vec3(1.,.93,.85))*dim,a*mix(.93,.42,clear));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+        vec3 base=mix(c,vec3(.62,.80,.80),clear*.96);vec3 col=base*(.55+.6*max(dot(n,L),0.))*mix(1.25,.72,clamp(h*.5,0.,1.))+f*vec3(.10,.2,.24);
+        gl_FragColor=vec4((col+s*vec3(1.,.93,.85))*dim,a*mix(.93,.5,clear));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     this.pool = new T.Mesh(g, m); this.pool.userData.own = true; this.pool.frustumCulled = false; this.pool.renderOrder = 3; this.root.add(this.pool);
   }
   /** Height of the plane the finger works on. */
@@ -95,7 +96,7 @@ export class Field {
     // tissue
     const tip = op.tip, sheetOn = this.sheets[on];
     for (const [id, s] of Object.entries(this.sheets)) {
-      s.mat.userData.u.uBK.value = id === on ? 1 : id === 'floor' ? .3 : 0;
+      s.mat.userData.u.uBK.value = (id === on ? 1 : id === 'floor' ? .3 : 0) * (1 - op.fluid.clear * .92);
       s.dimples.length = 0;
       if (id === on && tip.down && op.mode === 'work') s.dimples.push({ x: tip.x - m.x, y: tip.y - m.y, k: { fingers: .05, probe: .06, gauze: .035, scalpel: .022, needle: .012 }[op.tool] || .014, r: { probe: .03, fingers: .012, gauze: .02 }[op.tool] || .003 });
       const under = def.sheets.findIndex((q) => q.id === id), top = def.sheets.findIndex((q) => q.id === on);
@@ -103,10 +104,10 @@ export class Field {
       s.update(m, m.z);
       if (s.marks) this.marks(s, id === on); if (s.st) this.stitches(s, id);
     }
-    for (const q of this.all) if (!Object.values(this.sheets).some((s) => s.mat === q)) q.userData.u.uBK.value = on === 'floor' ? .55 : 0;
+    for (const q of this.all) if (!Object.values(this.sheets).some((s) => s.mat === q)) q.userData.u.uBK.value = on === 'floor' ? .55 * (1 - op.fluid.clear * .92) : 0;
     this.drape.position.set(m.x * .5, m.y * .5, m.z * .45);
     // anatomy
-    const lz = m.z * .55, deep = this.def.sheets.filter((s) => s.slit).every((s) => op.slits[s.id].open > .02 || op.slits[s.id].stitches.length) || def.shallow;
+    const lz = m.z * .55, deep = this.def.sheets.filter((s) => s.slit && !s.slit.late).every((s) => op.slits[s.id].open > .02 || op.slits[s.id].stitches.length) || def.shallow;
     for (const { p, g } of this.parts) { g.visible = !!deep && !(p.until && op.flags[p.until]) && !(p.from && !op.flags[p.from]); const k = p.pulse ? 1 + p.pulse * .06 * Math.exp(-op.beatPh * 5) : 1; g.position.set(p.x + m.x, p.y + m.y, p.z + lz); if (p.pulse) g.scale.setScalar((p.scale || 1) * k); if (p.spin) g.rotation.z += dt * p.spin; if (p.breathe) g.scale.setScalar((p.scale || 1) * (1 + p.breathe * op.breath.v)); }
     for (const o of Object.values(op.objs)) {
       let g = this.objs[o.id]; if (!g) { this.addObj(o); g = this.objs[o.id]; }
@@ -167,9 +168,9 @@ export class Field {
     this.hover = tip.down ? 1 : Math.max(0, (this.hover || 0) - dt * 3.2); if (!g?.visible) return;
     const side = ui?.left ? -1 : 1, lx = tip.x - op.m.x, ly = tip.y - op.m.y; let z = this.onZ(lx, ly) + (op.on === 'floor' ? .02 : 0), dx = .46 * side, dy = -1, rise = .95, roll = 0;
     const lift = (1 - this.hover) * .35; const gl = op.goal;
-    if (id === 'retractor') { const s = gl?.type === 'retract' ? gl.s : null; if (s && gl.start) { const q = slitToLocal(s, lx, ly), sd = q.d >= 0 ? 1 : -1; dx = lx - gl.start.x + -Math.sin(s.rot) * sd * .2; dy = ly - gl.start.y + Math.cos(s.rot) * sd * .2; rise = .35; } z += .03; }
+    if (id === 'retractor') { const s = gl?.type === 'retract' ? gl.s : null; if (s && gl.start) { const q = slitToLocal(s, lx, ly), sd = q.d >= 0 ? 1 : -1; dx = lx - gl.start.x + -Math.sin(s.rot) * sd * .2; dy = ly - gl.start.y + Math.cos(s.rot) * sd * .2; rise = .35; const u = clamp(q.u, -s.half * .7, s.half * .7), e = slitToField(s, u, sd * (.02 + slitGape(s, u))); g.userData.at = { x: e.x + op.m.x, y: e.y + op.m.y }; } else g.userData.at = null; z += .03; }
     else if (id === 'probe') { rise = 1.7; z += .02; } else if (id === 'fingers') { rise = .42; z += .02; dx = .25 * side; } else if (id === 'scalpel') { rise = .8; roll = -.5 * side; } else if (id === 'gauze') { g.position.set(tip.x, tip.y, z + .02 + lift); g.rotation.set(0, 0, .3); return; } else if (id === 'syringe') rise = 1.15;
-    const press = gl?.press ? gl.press * .06 : 0; this.pose(g, tip.x, tip.y, z + lift - press, dx, dy, rise, roll);
+    const press = gl?.press ? gl.press * .06 : 0; const at = id === 'retractor' && g.userData.at || (id === 'clamp' && gl?.c ? { x: gl.c.x + op.m.x, y: gl.c.y + op.m.y } : tip); if (id === 'clamp' && gl?.c) { dx = Math.sin(gl.c.rot || .6); dy = -Math.cos(gl.c.rot || .6); rise = .5; } this.pose(g, at.x, at.y, z + lift - press, dx, dy, rise, roll);
     if (id === 'forceps') this.jaw(g, id, gl?.o ? -.026 : tip.down ? .0 : .022); if (id === 'clamp') this.jaw(g, id, gl?.c ? lerp(.22, .0, Math.min(1, gl.c.clicks / 4)) : .26); if (id === 'needle') this.jaw(g, id, .03);
     if (id === 'syringe') { const d = clamp((gl?.dose || 0) / (gl?.want || 1), 0, 1.15); const p = g.getObjectByName('syringe_p'), q = g.getObjectByName('syringe_q'); if (p) p.position.y = .02 - d * .29; if (q) q.scale.y = Math.max(.05, 1 - d * .8); }
   }

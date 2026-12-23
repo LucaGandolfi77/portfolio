@@ -77,7 +77,7 @@ export class Session {
         case 'rescued': H.crisis(false); H.toast(t('back')); break;
         case 'over': { H.crisis(false); const all = this.duo ? this.duo.over : op.over; if (!all) { H.toast(t('bedDone')); break; } if (this.ended) break; this.ended = true; setTimeout(() => this.op === op && this.onOver(all), e.ok ? 1700 : 1100); break; }
         case 'aim': this.field.resheet?.(e.slit); break;
-        case 'bubble': { const p = this.at(e); this.overlay.puff(p.x, p.y, { c: '225,250,255', a: .75, r: 2.5, gr: 7, vy: -34, vx: (Math.random() - .5) * 14, l: .9, ring: true }); break; }
+        case 'bubble': { const p = this.at(e); this.overlay.puff(p.x, p.y, { c: '16,78,94', a: .9, r: 3 + Math.random() * 2.5, gr: 5, vy: -26 - Math.random() * 26, vx: (Math.random() - .5) * 46, l: 1.1, ring: true }); break; }
       }
       this.onEvent?.(e, op);
     }

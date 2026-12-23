@@ -3,7 +3,10 @@ export const FN = 48, FH = 1.25; // cells per side, half size in field units
 const CELL = 2 * FH / FN;
 
 export class Fluid {
-  constructor() { this.a = new Float32Array(FN * FN); this.b = new Float32Array(FN * FN); this.total = 0; this.clear = 0; }
+  /** rim: half axes of the open wound; what runs past it soaks into the drapes. */
+  constructor([rx, ry] = [.8, .72]) {
+    this.out = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = (i + .5) * CELL - FH, y = (j + .5) * CELL - FH; this.out[j * FN + i] = (x / rx) ** 2 + (y / ry) ** 2 > 1 ? 1 : 0; }
+    this.a = new Float32Array(FN * FN); this.b = new Float32Array(FN * FN); this.total = 0; this.clear = 0; }
   idx(x, y) {
     const i = Math.floor((x + FH) / CELL), j = Math.floor((y + FH) / CELL);
     return i < 1 || j < 1 || i > FN - 2 || j > FN - 2 ? -1 : j * FN + i;
@@ -43,6 +46,7 @@ export class Fluid {
       }
       let v = h + q * k;
       if (h > .02) v += ((a[c - 1] - a[c + 1]) * gx + (a[c - FN] - a[c + FN]) * gy) * k * .5;
+      if (this.out[c]) v *= 1 - Math.min(.5, dt * 6);
       b[c] = v < .0006 ? 0 : v; t += b[c];
     }
     this.a = b; this.b = a; this.total = t * CELL * CELL;

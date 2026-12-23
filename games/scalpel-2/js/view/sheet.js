@@ -53,7 +53,7 @@ export class Sheet {
   }
   buildWalls(mat) {
     const NW = this.nw = 44, L = this.nl = 6, idx = [], col = []; const c = new T.Color();
-    const pal = this.def.lips || ['#f0bfa6', '#f6cf8e', '#f0b873', '#dd8258', '#b63a33', '#7c1a1c'];
+    const pal = this.def.lips || ['#f2bda4', '#f5bf96', '#f0a884', '#dc7458', '#b63a33', '#7c1a1c'];
     for (let sd = 0; sd < 2; sd++) for (let l = 0; l < L; l++) for (let i = 0; i < NW; i++) { c.set(pal[l]); const j = .9 + .2 * (Math.sin(i * 12.9 + l * 78.2) * 43758.5 % 1); col.push(c.r * j, c.g * j, c.b * j); }
     for (let sd = 0; sd < 2; sd++) for (let l = 0; l < L - 1; l++) for (let i = 0; i < NW - 1; i++) { const a = (sd * L + l) * NW + i, b = a + 1, d = a + NW, e = d + 1; sd ? idx.push(a, b, e, a, e, d) : idx.push(a, e, b, a, d, e); }
     const g = this.wgeo = new T.BufferGeometry(); this.wp = new Float32Array(NW * L * 2 * 3);

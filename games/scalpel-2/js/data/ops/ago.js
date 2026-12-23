@@ -7,7 +7,7 @@ export default {
   breath: { period: 4.6 }, motion: { dy: .08, dx: .02, dz: .06 },
   sheets: [
     { id: 'skin', tex: 'skin_c', z: 0, thick: .13, slit: { half: .40, rot: .15, bow: .0, max: .34, cx: 0, cy: 0 } },
-    { id: 'wall', tex: 'muscle', texRot: 1.2, z: -.14, thick: .13, slit: { half: .32, rot: 1.1, bow: 0, max: .28, cx: 0, cy: 0, blood: .12 } },
+    { id: 'wall', tex: 'muscle', texRot: 1.2, z: -.17, hk: .6, thick: .12, slit: { half: .32, rot: 1.1, bow: 0, max: .28, cx: 0, cy: 0, blood: .12 } },
     { id: 'floor', tex: 'lung', tint: 0xe8b8ae, z: -.46, hk: .6 },
   ],
   workZ: -.27, poolZ: -.36, models: ['schegge'],

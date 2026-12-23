@@ -24,7 +24,7 @@ export class Stage {
     this.key.position.set(-1.7, 2.1, 5.2); this.key.target.position.set(0, 0, 0); this.key.castShadow = true;
     this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.camera.near = 3; this.key.shadow.camera.far = 9; this.key.shadow.bias = -.0012; this.key.shadow.normalBias = .012; this.key.shadow.radius = 3;
     this.fill = new T.HemisphereLight(0xbfe6ee, 0x9a5a44, 1.15); this.fill.position.set(0, 0, 1);
-    this.rim = new T.DirectionalLight(0x7fd4e6, .75); this.rim.position.set(2.5, -1.5, 2.2);
+    this.rim = new T.DirectionalLight(0xe6dccb, .8); this.rim.position.set(2.5, -1.5, 2.2);
     this.lamp = new T.SpotLight(0xffe2b8, 0, 9, .17, .75, 1.4); this.lamp.position.set(0, -.6, 4.2);
     s.add(this.key, this.key.target, this.fill, this.rim, this.lamp, this.lamp.target);
     this.base = { key: 95, fill: 1.05, rim: .75, env: .55 };
