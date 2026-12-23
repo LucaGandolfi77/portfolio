@@ -862,7 +862,7 @@ export class HudController {
         <p class="card-desc">
           • <strong>Tocca un punto o un oggetto</strong> per far camminare Gemma, che gira da sola attorno agli ostacoli e agisce all'arrivo.<br>
           • La <strong>campanella dorata</strong> indica la prossima cosa da fare; se è lontana, la freccia sul bordo ti dice dove.<br>
-          • <strong>Trascina col dito</strong> ovunque sullo schermo per usare lo stick virtuale.<br>
+          • <strong>Trascina col dito</strong> ovunque sullo schermo per usare lo stick virtuale: poco per andare piano, di più per correre.<br>
           • Su computer: <strong>WASD / Frecce</strong> per muoverti, <strong>Spazio/E</strong> per agire, <strong>1–9</strong> per i poteri.
         </p>
       </div>

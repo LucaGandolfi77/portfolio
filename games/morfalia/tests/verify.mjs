@@ -19,7 +19,7 @@ import { BIOMINI, BIOMINI_BY_ID, RARITIES } from '../src/data/biomini.js';
 import { HABITATS } from '../src/data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../src/data/story.js';
 import { VISITORS } from '../src/data/visitors.js';
-import { createInitialState, GameSimulation } from '../src/engine/simulation.js';
+import { createInitialState, GameSimulation, WALK_SPEED } from '../src/engine/simulation.js';
 import { guideFor, dockFor } from '../src/engine/guide.js';
 import { saveGame, loadGame } from '../src/engine/storage.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh } from '../src/engine/models3d.js';
@@ -287,6 +287,33 @@ for (const v of VISITORS) {
   const x0 = st.player.x;
   for (let i = 0; i < 20; i++) sim.movePlayerBy(-1, 0, 1 / 60);
   assert.ok(st.player.x < x0 - 0.2, 'a stuck Mimo can step out');
+}
+
+// 4d-bis. Stopping where you mean: a light tilt is slow, a short press is a short step, letting go stops at once
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (let x = 5; x <= 25; x++) for (let y = 12; y <= 28; y++) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; }
+  sim.region.residents = [];
+  const run = (tilt, frames) => {
+    st.player.x = 10.5; st.player.y = 20.5;
+    sim.update(1 / 60);                              // a frame without input: the pace starts again
+    for (let i = 0; i < frames; i++) { sim.movePlayerBy(tilt, 0, 1 / 60); sim.update(1 / 60); }
+    return st.player.x - 10.5;
+  };
+  const full = run(1, 60), light = run(0.35, 60), tap = run(1, 6);
+  assert.ok(full > WALK_SPEED * 0.85 && full <= WALK_SPEED, `full tilt runs at walking speed (${full})`);
+  assert.ok(light < full * 0.45 && light > 0.5, `a light tilt is slow (${light})`);
+  assert.ok(tap < 0.3, `a tenth of a second moves less than a third of a tile (${tap})`);
+  const x = st.player.x;
+  for (let i = 0; i < 30; i++) sim.update(1 / 60);
+  assert.equal(st.player.x, x, 'letting go stops at once');
+  // a tap on the free tile next to her is one step, to its centre
+  st.player.x = 10.5;
+  sim.setTapTarget(11.4, 20.6);
+  for (let i = 0; i < 120 && sim.walkTarget; i++) sim.update(1 / 60);
+  assert.ok(Math.hypot(st.player.x - 11.5, st.player.y - 20.5) < 0.11, 'a tap next to her is one small step');
+  console.log('pace: full', full.toFixed(2), 'light', light.toFixed(2), 'short press', tap.toFixed(2));
 }
 
 // 4e. Walks go around obstacles, stop next to what cannot be stood on, and say so when the way is closed

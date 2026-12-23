@@ -78,6 +78,12 @@ export function createInitialState() {
   };
 }
 
+/** Tiles per second. Slow enough to stop on the tile you mean, on a phone too. */
+export const WALK_SPEED = 3.8;
+const STROLL_SPEED = 0.9;    // Biomini and Custodi
+const STRIDE = 1.5;          // tiles between two step sounds
+const PACE_TIME = 0.2;       // seconds to reach full pace: a short press is a short step
+
 export class GameSimulation {
   constructor(state, callbacks = {}) {
     this.state = state;
@@ -244,7 +250,11 @@ export class GameSimulation {
     const len = Math.hypot(dx, dy);
     const nx = dx / len;
     const ny = dy / len;
-    const speed = 5.4;
+    // the stick sets the pace: a light tilt is a slow, precise step; letting go stops at once
+    const tilt = Math.max(0, (Math.min(1, len) - 0.25) / 0.75);
+    this.pace = Math.min(1, (this.pace || 0) + dt / PACE_TIME);
+    this.steered = true;
+    const speed = WALK_SPEED * (0.25 + 0.75 * tilt) * (0.35 + 0.65 * this.pace);
     const p = this.state.player;
     p.facingX = nx;
     p.facingY = ny;
@@ -259,7 +269,7 @@ export class GameSimulation {
     this.stepSoundTimer -= dt;
     if (this.stepSoundTimer <= 0) {
       sound.playStep();
-      this.stepSoundTimer = 0.28;
+      this.stepSoundTimer = Math.min(0.6, STRIDE / speed);
     }
   }
 
@@ -366,14 +376,16 @@ export class GameSimulation {
 
     // Otherwise walk near tile and trigger action on arrival
     const dist = Math.hypot(worldX - this.state.player.x, worldY - this.state.player.y);
-    if (dist <= 1.85) {
+    // a tap on open ground with the bare hand is just a walk, right up to that point: next to her it is one small step
+    const open = this.state.activePower === 'hand' && !this.state.buildItemId && !this.region.objects[`${tx},${ty}`] && this.isWalkable(tx, ty);
+    const near = (o) => Math.hypot(tx + 0.5 - o.x, ty + 0.5 - o.y) < 1.2;   // the hand reaches them from there
+    const step = open && !near(this.profPos) && !this.region.residents.some(near);
+    if (dist <= 1.85 && !step) {
       this.state.player.facingX = worldX - this.state.player.x;
       this.state.player.facingY = worldY - this.state.player.y;
       this.interactAtTile(tx, ty);
       return;
     }
-    // a tap on open ground with the bare hand is just a walk, right up to that point
-    const open = this.state.activePower === 'hand' && !this.state.buildItemId && !this.region.objects[`${tx},${ty}`] && this.isWalkable(tx, ty);
     this.walkTo({ x: tx + 0.5, y: ty + 0.5, interactType: open ? 'walk' : 'tile', tx, ty });
   }
 
@@ -1154,7 +1166,7 @@ export class GameSimulation {
       if (v.target) {
         const dx = v.target.x - v.x, dy = v.target.y - v.y, d = Math.hypot(dx, dy);
         if (d < 0.08) { v.target = null; v.wait = 2 + ((v.seed = (v.seed * 7 + 3) % 11) / 11) * 4; continue; }
-        const step = Math.min(d, 1.15 * dt);
+        const step = Math.min(d, STROLL_SPEED * dt);
         const nx = v.x + (dx / d) * step, ny = v.y + (dy / d) * step;
         if (this.isWalkable(Math.floor(nx), Math.floor(ny))) { v.x = nx; v.y = ny; } else v.target = null;
       } else {
@@ -1452,7 +1464,7 @@ export class GameSimulation {
     }
     const to = wt.path[0];
     const dx = to.x - p.x, dy = to.y - p.y, d = Math.hypot(dx, dy);
-    const step = Math.min(d, 5.4 * dt);
+    const step = Math.min(d, WALK_SPEED * dt);
     p.facingX = dx / d;
     p.facingY = dy / d;
     const nextX = p.x + (dx / d) * step, nextY = p.y + (dy / d) * step;
@@ -1471,7 +1483,7 @@ export class GameSimulation {
     this.stepSoundTimer -= dt;
     if (this.stepSoundTimer <= 0) {
       sound.playStep();
-      this.stepSoundTimer = 0.28;
+      this.stepSoundTimer = STRIDE / WALK_SPEED;
     }
   }
 
@@ -1508,6 +1520,8 @@ export class GameSimulation {
     }
 
     // 2. Tap-to-walk steering
+    if (!this.steered) this.pace = 0;
+    this.steered = false;
     if (this.walkTarget) this.updateWalk(dt);
 
     // 3. Crops growth
@@ -1533,7 +1547,7 @@ export class GameSimulation {
       const dy = res.targetY - res.y;
       const d = Math.hypot(dx, dy);
       if (d > 0.12) {
-        const sp = 1.15;
+        const sp = STROLL_SPEED;
         const nx = res.x + (dx / d) * sp * dt;
         const ny = res.y + (dy / d) * sp * dt;
         if (this.isWalkable(Math.floor(nx), Math.floor(ny))) {
