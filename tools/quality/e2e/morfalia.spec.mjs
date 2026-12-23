@@ -156,3 +156,10 @@ test('a repaired Sanctuary calls the Custodi back: Mastro Marco tells his story'
   await expect(page.locator('#sheet, body')).toContainText('Biblioteca delle Vele');
   await expect(page.locator('body')).toContainText('Le avventure di Pinocchio');
 });
+
+test('no element lets a double tap or a pinch zoom the page', async ({ page }) => {
+  const zoomable = await page.evaluate(() => [...document.body.querySelectorAll('*')]
+    .filter((el) => /auto|manipulation|pinch-zoom/.test(getComputedStyle(el).touchAction))
+    .map((el) => el.id || el.className || el.tagName));
+  expect(zoomable).toEqual([]);
+});

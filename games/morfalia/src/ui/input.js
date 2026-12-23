@@ -85,6 +85,11 @@ export class InputController {
     this.canvas.addEventListener('pointerup', endPointer);
     this.canvas.addEventListener('pointercancel', endPointer);
 
+    // Safari on iPhone: its own double-tap and pinch zoom, wherever the fingers land
+    for (const type of ['dblclick', 'gesturestart']) {
+      document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    }
+
     // Keyboard controls for desktop
     window.addEventListener('keydown', (e) => {
       if (this.isBlocked()) return;
