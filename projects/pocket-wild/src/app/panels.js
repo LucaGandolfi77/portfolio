@@ -147,7 +147,7 @@ export class Panels {
     const who = (job) => { const l = S.crew.filter((c) => c.at === 'base' && SP[c.sp].jobs[job]); return `<small>${T('who', l.length ? [...new Set(l.map((c) => L(SP[c.sp].name)))].join(', ') : T('nobody'))}</small>`; };
     let h = `<h2>${L(d.name)}</h2><p class="dim">${L(d.what)}</p>`;
     if (out.length) h += `<div class="row">${out.map(([k, n]) => `${IC(k)} ${n}`).join(' ')}<button class="go" data-a="collect">${T('takeout')}</button></div>`;
-    if (b.type === 'orto') h += `<h3>${T('pick')}</h3><div class="chips">${Object.entries(CROPS).filter(([, c]) => this.sim.tech(c.tech)).map(([k]) => `<button data-a="crop" data-id="${k}" class="${b.s.crop === k ? 'on' : ''}">${IC(k)} ${L(ITEMS[k].name)}</button>`).join('')}</div>${who('sow')}<br>${who('water')}`;
+    if (b.type === 'orto') h += `<h3>${T('pick')}</h3><div class="chips">${Object.entries(CROPS).filter(([, c]) => this.sim.tech(c.tech)).map(([k]) => `<button data-a="crop" data-id="${k}" class="${b.s.crop === k ? 'on' : ''}">${IC(k)} ${L(ITEMS[k].name)}</button>`).join('')}</div>${who('sow')}<br>${who('water')}${b.s.st === 'empty' || b.s.st === 'sown' ? `<div class="acts"><button class="go" data-a="tend">${T(b.s.st === 'empty' ? 'sowhand' : 'waterhand')}</button></div>` : b.s.st === 'grow' ? `<div class="mini"><i style="transform:scaleX(${clamp((b.s.g || 0) / CROPS[b.s.crop].grow, 0, 1)})"></i></div>` : ''}`;
     if (d.yields) h += `<p>${T('producing', L(ITEMS[Object.keys(d.yields)[0]].name))}</p>${who(d.job)}`;
     const rs = Object.entries(RECIPES).filter(([, r]) => r.station === b.type);
     if (rs.length) {
@@ -196,6 +196,7 @@ export class Panels {
       case 'totitle': app.quit(true); return;
       case 'reset': if (!this.sure) { this.sure = 1; break; } sim.save(); app.store(); Save.retire(); app.quit(); return;
       case 'collect': sim.base.collect(sim.base.byId(this.id)); break;
+      case 'tend': if (sim.base.tend(this.id)) { this.hide(); return; } no(); break;
       case 'crop': sim.base.setCrop(this.id, id); break;
       case 'stop': sim.base.cancel(this.id); break;
       case 'hand': if (!sim.has(RECIPES[id].in) && !(sim.base.byId(this.id).s.rec === id && sim.base.byId(this.id).s.in)) { no('nomats'); break; } sim.base.order(this.id, id, 1); sim.base.help(this.id); this.hide(); return;

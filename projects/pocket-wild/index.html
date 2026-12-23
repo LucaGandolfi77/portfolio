@@ -45,7 +45,10 @@
     b.id = 'again'; b.textContent = it ? 'Riprova' : 'Try again'; b.onclick = function () { location.reload(); };
     document.getElementById('boot').appendChild(b);
   };
-  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') fail(); }, true);
+  addEventListener('error', function (e) { if (!e.target || e.target.tagName !== 'SCRIPT') return;
+    var n = 0; try { n = +sessionStorage.pw_retry || 0; sessionStorage.pw_retry = n + 1; } catch (x) { n = 9; }
+    if (n < 2) setTimeout(function () { location.reload(); }, 700); else fail();
+  }, true);
   addEventListener('unhandledrejection', fail);
   setTimeout(fail, 45000);
 })();

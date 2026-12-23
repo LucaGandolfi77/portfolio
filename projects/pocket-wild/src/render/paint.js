@@ -181,7 +181,7 @@ export class ColourMap {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * W - HALF, z = (j + 0.5) * W - HALF;
       let v = 0, t = 0; // soft edges between regions
-      for (const [a, b] of [[0, 0], [7, 3], [-7, -3], [-3, 7], [3, -7]]) { const r = world.regionAt(x + a, z + b); v += lit[r] ? 1 : r === 5 ? 0.02 : r === 0 ? 0.3 : 0.22; t++; }
+      for (const [a, b] of [[0, 0], [7, 3], [-7, -3], [-3, 7], [3, -7]]) { const r = world.regionAt(x + a, z + b); v += lit[r] ? 1 : r === 5 ? 0.02 : r === 0 ? 0.42 : 0.24; t++; }
       v /= t;
       const d = Math.hypot(x - home.x, z - home.z);
       if (lampR) v = Math.max(v, Math.min(1, Math.max(0, (lampR - d) / 16 + 0.35)));

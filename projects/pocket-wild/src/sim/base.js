@@ -537,6 +537,16 @@ export class Base {
     if (!quiet) this.sim.emit('collect', w);
     return true;
   }
+  /** Sowing and watering with your own hands: slower than a creature, but no field ever waits for one. */
+  tend(id) {
+    const b = this.byId(id), P = this.sim.P;
+    if (!b || b.type !== 'orto' || P.st !== 'free' || (b.s.st !== 'empty' && b.s.st !== 'sown')) return false;
+    const w = this.world(b), k = b.s.st === 'empty' ? 'sow' : 'water';
+    P.st = 'gather'; P.t = P.dur = 0.9; P.anim = 'gather'; P.node = null; P.yaw = Math.atan2(w.x - P.x, w.z - P.z);
+    b.s.w = 0; b.s.g = 0; b.s.st = k === 'sow' ? 'sown' : 'grow';
+    this.sim.emit('tend', { k, ...w });
+    return true;
+  }
   harvestBy(b) { const [id, n] = Object.entries(CROPS[b.s.crop].yields)[0], w = this.world(b); b.s.st = 'empty'; b.s.w = 0; this.sim.give(id, n, w.x, this.sim.P.y + 1, w.z); this.sim.count('reaped'); this.sim.emit('collect', w); }
   repair(b) { b.hp = BUILDINGS[b.type].hp; this.rebuild(); }
 
@@ -544,7 +554,7 @@ export class Base {
     const u = x - HOME.x, v = z - HOME.z;
     if (Math.abs(u) > R || Math.abs(v) > R) return null;
     let best = null, bd = 1.5;
-    if (Math.hypot(u, v) < 2.9) { best = { kind: 'lamp', d: 0.9 }; }
+    if (Math.hypot(u, v) < (this.S.lamp ? 3 : 4.6)) { best = { kind: 'lamp', d: 0.9 }; }
     for (const b of this.blds) {
       const d = BUILDINGS[b.type];
       if (d.edge || d.floor || d.roof) continue;
@@ -567,7 +577,7 @@ export class Base {
     this.S.hp = this.lampHp;
     this.sim.xp(25 * this.S.lamp);
     this.sim.emit('lamp', { lvl: this.S.lamp });
-    if (this.S.lamp === 2) this.S.nextRaid = this.sim.day + 1;
+    if (this.S.lamp === 2) this.S.nextRaid = this.sim.day + (this.sim.dayT < 0.45 ? 0 : 1); // enough daylight left to get ready
     return true;
   }
   get lampHp() { return 300 + 100 * this.S.lamp; }

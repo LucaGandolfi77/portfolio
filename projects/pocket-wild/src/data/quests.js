@@ -1,5 +1,6 @@
 // The guiding thread: one small goal at a time. `at` gives the compass something to point to.
 import { PLACES, LUMI } from './regions.js';
+import { SP } from './species.js';
 
 const near = (s, p, r) => Math.hypot(s.P.x - p.x, s.P.z - p.z) < r;
 const L = Object.fromEntries(LUMI.map((l) => [l.id, l]));
@@ -17,16 +18,17 @@ export const QUESTS = [
   { id: 'due', text: ['Fai amicizia con 3 creature', 'Befriend 3 creatures'], n: (s) => [Math.min(3, s.n('friends')), 3], test: (s) => s.n('friends') >= 3, reward: { foglio: 3 } },
   { id: 'cassa', text: ['Costruisci una Cassa e una Ciotola', 'Build a Chest and a Food bowl'], at: () => HOME, test: (s) => built('cassa')(s) && built('ciotola')(s) },
   { id: 'ceppaia', text: ['Impara e costruisci la Ceppaia', 'Learn and build the Logging yard'], at: () => HOME, test: built('ceppaia') },
-  { id: 'lavoro', text: ['Manda una creatura alla base e guardala lavorare', 'Send a creature to the base and watch it work'], at: () => HOME, test: (s) => s.n('jobs') >= 3, after: 'base' },
-  { id: 'orto', text: ['Semina, acqua, raccolto: completa un Orto', 'Sow, water, harvest: complete a Field'], at: () => HOME, test: (s) => s.n('reaped') >= 1, reward: { barattolo: 3 } },
+  { id: 'forbice', text: ['Disegna un Forbicervo: sa tagliare la legna', 'Draw a Shearstag: it can chop wood'], at: (s) => s.mobs.find((m) => m.side === 'wild' && m.sp === 'forbicervo' && !m.boss) || L.pastello, test: (s) => s.S.crew.some((c) => SP[c.sp].jobs.chop) },
+  { id: 'lavoro', text: ['Manda il Forbicervo alla base: Creature › Alla base', 'Send the Shearstag to the base: Creatures › To base'], at: () => HOME, test: (s) => s.n('jobs') >= 3 && s.S.crew.some((c) => c.at === 'base' && SP[c.sp].jobs.chop), after: 'base' },
+  { id: 'orto', text: ['Orto: semina, innaffia e raccogli (anche a mano)', 'Field: sow, water and harvest (by hand too)'], at: () => HOME, test: (s) => s.n('reaped') >= 1, reward: { barattolo: 3 } },
   { id: 'sella', text: ['Crea la Sella e cavalca un Forbicervo', 'Make the Saddle and ride a Shearstag'], test: (s) => s.n('rides') >= 1 },
   { id: 'boss1', text: ['Affronta il Gran Forbicervo nella Radura delle Forbici', 'Face the Great Shearstag in Scissor Glade'], at: () => PLACES.arena_pastello, test: (s) => s.S.bosses.pastello },
   { id: 'lume1', text: ['Riaccendi il Lume del Prato', 'Relight the Meadow\'s Light'], at: () => L.pastello, test: (s) => s.S.lumi.pastello, after: 'lume1' },
   { id: 'lampada2', text: ['Porta la lampada al livello 2', 'Raise the lamp to level 2'], at: () => HOME, test: (s) => s.S.base.lamp >= 2, after: 'mira1', reward: { foglio: 4, barattolo: 4 } },
   { id: 'lume2', text: ['Bosco di Carta: libera il Gran Trapuntorso e riaccendi il Lume', 'Paper Wood: free the Great Quiltbear and relight the Light'], at: (s) => (s.S.bosses.carta ? L.carta : PLACES.arena_carta), test: (s) => s.S.lumi.carta, after: 'lume2' },
-  { id: 'notte', text: ['Difendi la base in una Notte Bianca', 'Defend the base on a White Night'], at: () => HOME, test: (s) => s.n('raids') >= 1, reward: { colore: 6 } },
   { id: 'lume3', text: ['Laguna: libera il Gran Lampadipo e riaccendi il Lume', 'Lagoon: free the Great Chandelopus and relight the Light'], at: (s) => (s.S.bosses.acquerello ? L.acquerello : PLACES.arena_acquerello), test: (s) => s.S.lumi.acquerello, after: 'lume3' },
-  { id: 'catena', text: ['Fondi 6 lingotti alla base', 'Smelt 6 ingots at the base'], n: (s) => [Math.min(6, s.n('made_lingotto')), 6], at: () => HOME, test: (s) => s.n('made_lingotto') >= 6 },
+  { id: 'notte', text: ['Difendi la base in una Notte Bianca', 'Defend the base on a White Night'], at: () => HOME, test: (s) => s.S.base.raids >= 1, reward: { colore: 6 } },
+  { id: 'catena', text: ['Fondi 6 lingotti alla Fornace: rame e argilla sono nelle Cave di Terracotta', 'Smelt 6 ingots at the Kiln: copper and clay are in the Terracotta Quarries'], n: (s) => [Math.min(6, s.n('made_lingotto')), 6], at: (s) => ((s.S.inv.rame || 0) >= 2 ? HOME : L.terracotta), test: (s) => s.n('made_lingotto') >= 6 },
   { id: 'lume4', text: ['Terracotta: libera il Gran Dondolo e riaccendi il Lume', 'Terracotta: free the Great Rockinghoof and relight the Light'], at: (s) => (s.S.bosses.terracotta ? L.terracotta : PLACES.arena_terracotta), test: (s) => s.S.lumi.terracotta, after: 'lume4' },
   { id: 'lume5', text: ['Carboncino: libera l\'Organodrago e riaccendi il Lume', 'Charcoal: free the Pipewyrm and relight the Light'], at: (s) => (s.S.bosses.carboncino ? L.carboncino : PLACES.arena_carboncino), test: (s) => s.S.lumi.carboncino, after: 'lume5' },
   { id: 'freddo', text: ['Nel Bianco si gela: serve il Cappotto di livello 2', 'The White is freezing: you need the level 2 Coat'], at: () => HOME, test: (s) => (s.S.gear.cappotto || 0) >= 2 || near(s, PLACES.arena_bianco, 60) },

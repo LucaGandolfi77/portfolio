@@ -54,6 +54,7 @@ class App {
     $('#panel').addEventListener('change', (e) => { if (e.target.id === 'imp') this.importFile(e.target.files[0]); });
     requestAnimationFrame((t) => this.loop(t));
     document.body.classList.add('ready');
+    try { sessionStorage.removeItem('pw_retry'); } catch { /* private mode */ }
   }
 
   // ------------------------------------------------------------ title
@@ -273,6 +274,7 @@ const EV = {
     if (e.kind === 'tree') { a.view.fall(e); } fx.burst(e.x, e.y + 0.4, e.z, 14, { cols: e.kind === 'tree' ? ['#8ccb6a', '#c68b59', '#6fae58'] : ['#d5cddd', '#8d85a0', '#fff'], sp: 3, up: 3.4, g: 8, sh: e.kind === 'tree' ? 'leaf' : 'shard', s0: 0.26, life: 0.8 });
   },
   grow: (a, e) => { a.view.land.gone.delete(e.id); a.view.land.lastX = 1e9; },
+  tend: (a, e, fx) => { a.sound(e.k); const w = e.k === 'water'; fx.burst(e.x, a.world.sample(e.x, e.z) + 0.8, e.z, 18, { cols: w ? ['#7fd8f0', '#fff', '#4aa8e0'] : ['#f3cc5a', '#8fcf74'], sp: 2.4, up: 2, g: 8, s0: 0.12 }); a.baseKey = null; },
   rustle: (a, e) => a.sound('rustle', e.x, e.z),
   need: (a, e, fx, h) => { h.toast(T('need_' + e.what), '', 4200); a.sound('no'); },
   washed: (a, e, fx, h) => { a.sound('washed'); a.stop = 0.12; h.toast(T('washed')); fx.burst(e.x, e.y, e.z, 22, { cols: ['#fff', '#ffe27a', '#9fe0ff', '#ffb0c4'], sp: 4, up: 4, g: 6, sh: 'star', s0: 0.36, life: 0.9 }); },
