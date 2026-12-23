@@ -9,8 +9,10 @@ let shakePower = 0;
 
 const CONFETTI_COLORS = ['#f4cf7a', '#e0263a', '#39a96b', '#fff3dc', '#ffdc3d'];
 
+import { Settings } from './settings.js';
+
 function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return Settings.reducedMotion();
 }
 
 export const FX = {

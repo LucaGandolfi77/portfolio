@@ -5,6 +5,7 @@ import type {
   CompiledSfx,
 } from '../data/types';
 import type { Settings } from '../utils/storage';
+import type { Lang } from '../i18n';
 import { generateScore } from './Music';
 import type { MusicEvent } from './Music';
 import { SfxPlayer } from './Sfx';
@@ -64,6 +65,8 @@ export class AudioManager {
   private initialized = false;
   private activeMusic = new Set<AudioScheduledSourceNode>();
   private speed = 1;
+  private duckTimer = 0;
+  private ducked = false;
 
   constructor(film: CompiledFilm, settings: Settings) {
     this.film = film;
@@ -74,6 +77,7 @@ export class AudioManager {
     this.voices.setVolume(settings.volume);
     this.voices.setEnabled(settings.voices);
     this.voices.setMuted(settings.muted);
+    this.voices.setLanguage(settings.language);
   }
 
   init(): boolean {
@@ -117,6 +121,7 @@ export class AudioManager {
   pause(): void {
     this.playing = false;
     this.voices.cancel();
+    this.releaseDuck();
     this.stopActiveSources();
     if (this.context && this.context.state === 'running') {
       void this.context.suspend();
@@ -125,6 +130,7 @@ export class AudioManager {
 
   seek(time: number): void {
     this.filmTime = Math.max(0, time);
+    this.releaseDuck();
     this.stopActiveSources();
     this.voices.cancel();
     this.musicIndex = this.firstIndexAtOrAfter(this.score, this.filmTime);
@@ -195,11 +201,43 @@ export class AudioManager {
 
   speak(line: CompiledDialogue): void {
     if (!this.playing) return;
-    this.voices.speak(line.text, line.speaker);
+    const spoke = this.voices.speak(line.text, line.speaker);
+    if (spoke) {
+      const durationMs = Math.max(900, ((line.end - line.start) * 1000) / Math.max(0.75, this.speed) + 280);
+      this.duckFor(durationMs);
+    }
   }
 
   cancelVoice(): void {
     this.voices.cancel();
+    this.releaseDuck();
+  }
+
+  setLanguage(lang: Lang): void {
+    this.voices.setLanguage(lang);
+  }
+
+  /** Abbassa musica e ambiente mentre parla la voce sintetica (ducking). */
+  private duckFor(durationMs: number): void {
+    this.ducked = true;
+    this.applyDuck(0.42, 0.08);
+    window.clearTimeout(this.duckTimer);
+    this.duckTimer = window.setTimeout(() => this.releaseDuck(), durationMs);
+  }
+
+  private releaseDuck(): void {
+    window.clearTimeout(this.duckTimer);
+    this.duckTimer = 0;
+    if (!this.ducked) return;
+    this.ducked = false;
+    this.applyDuck(1, 0.35);
+  }
+
+  private applyDuck(factor: number, timeConstant: number): void {
+    if (!this.context || !this.architecture) return;
+    const now = this.context.currentTime;
+    this.architecture.music.gain.setTargetAtTime(0.34 * factor, now, timeConstant);
+    this.architecture.ambience.gain.setTargetAtTime(0.5 * factor, now, timeConstant);
   }
 
   setVolume(volume: number): void {
@@ -233,6 +271,7 @@ export class AudioManager {
     ambience: string | null;
     voiceStatus: string;
     voiceAvailable: boolean;
+    ducked: boolean;
   } {
     return {
       initialized: this.initialized,
@@ -240,12 +279,14 @@ export class AudioManager {
       ambience: this.currentAmbience,
       voiceStatus: this.voices.status,
       voiceAvailable: this.voices.isAvailable,
+      ducked: this.ducked,
     };
   }
 
   finish(): void {
     this.playing = false;
     this.voices.cancel();
+    this.releaseDuck();
     this.stopActiveSources();
     if (this.context && this.currentAmbience) this.setAmbience('silence', false);
   }

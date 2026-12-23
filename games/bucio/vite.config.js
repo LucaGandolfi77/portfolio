@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const APP_VERSION = process.env.npm_package_version || '0.1.0';
+const APP_VERSION = process.env.npm_package_version || '0.2.0';
 
 export default defineConfig({
   base: './',
@@ -31,7 +31,7 @@ export default defineConfig({
         name: 'BUCIO — Divora Tutto',
         short_name: 'BUCIO',
         description:
-          'Sei un buco nero low-poly caduto dal cielo su una cittadina italiana. Mangia gelati, vespette, ombrelloni e rivali. 120 secondi.',
+          'Sei un buco nero low-poly caduto dal cielo su una cittadina italiana. Divora gelati, vespette, ombrelloni, palazzi e rivali tra 7 ambientazioni con attrazioni animate in Blender, 3 modalità, skin, livelli e sfide giornaliere. Offline.',
         lang: 'it',
         dir: 'ltr',
         start_url: './',

@@ -131,7 +131,23 @@ async function main(): Promise<void> {
       await page.evaluate((value) => {
         (window as unknown as { __INVENTARIO_LUNA__: DebugApi }).__INVENTARIO_LUNA__.seek(value);
       }, time);
-      await page.waitForTimeout(500);
+      try {
+        await page.waitForFunction(
+          (target) => {
+            const api = (window as unknown as { __INVENTARIO_LUNA__?: DebugApi }).__INVENTARIO_LUNA__;
+            const s = api?.getState();
+            if (!s) return false;
+            if (s.mode === 'ended') return true;
+            const expected = Math.min(Number(target), Number(s.duration) - 0.01);
+            return Boolean(s.stage) && Math.abs(Number(s.time) - expected) < 1.6;
+          },
+          time,
+          { timeout: 60_000 },
+        );
+      } catch {
+        // Le verifiche successive riportano l'eventuale fallimento.
+      }
+      await page.waitForTimeout(250);
     };
 
     check('Il menu è visibile', (await page.locator('#menu').getAttribute('aria-hidden')) !== 'true');
@@ -145,7 +161,17 @@ async function main(): Promise<void> {
     check('Il pannello impostazioni si chiude', !(await page.locator('#settings-panel').isVisible()));
 
     await page.click('#btn-watch');
-    await page.waitForTimeout(1600);
+    await page.waitForFunction(
+      () => {
+        const api = (window as unknown as { __INVENTARIO_LUNA__?: DebugApi }).__INVENTARIO_LUNA__;
+        const s = api?.getState();
+        if (!s) return false;
+        return s.mode === 'film' && s.playing === true;
+      },
+      null,
+      { timeout: 60_000 },
+    );
+    await page.waitForTimeout(600);
     let current = await state();
     check('Il film parte dal menu', current.mode === 'film' && current.playing === true);
     check('Il menu viene nascosto', (await page.locator('#menu').getAttribute('aria-hidden')) === 'true');
@@ -200,11 +226,29 @@ async function main(): Promise<void> {
     check('La riproduzione riprende', resumed.playing === true && Number(resumed.time) >= Number(pausedB.time));
 
     await page.click('[data-action="next-act"]');
-    await page.waitForTimeout(450);
+    try {
+      await page.waitForFunction(
+        () => (window as unknown as { __INVENTARIO_LUNA__: DebugApi }).__INVENTARIO_LUNA__.getState().act !== 'atto1',
+        null,
+        { timeout: 45_000 },
+      );
+    } catch {
+      // the check below reports the failure
+    }
+    await page.waitForTimeout(300);
     const nextAct = await state();
     check('Il salto all’atto successivo funziona', nextAct.act !== 'atto1');
     await page.click('[data-action="prev-act"]');
-    await page.waitForTimeout(450);
+    try {
+      await page.waitForFunction(
+        () => (window as unknown as { __INVENTARIO_LUNA__: DebugApi }).__INVENTARIO_LUNA__.getState().act === 'atto1',
+        null,
+        { timeout: 45_000 },
+      );
+    } catch {
+      // the check below reports the failure
+    }
+    await page.waitForTimeout(300);
     const previousAct = await state();
     check('Il salto all’atto precedente funziona', previousAct.act === 'atto1');
 
@@ -258,7 +302,21 @@ async function main(): Promise<void> {
     await waitLoaded();
     check('Il progresso sopravvive al reload', await page.locator('#btn-resume').isVisible());
     await page.click('#btn-resume');
-    await page.waitForTimeout(1100);
+    try {
+      await page.waitForFunction(
+        () => {
+          const api = (window as unknown as { __INVENTARIO_LUNA__?: DebugApi }).__INVENTARIO_LUNA__;
+          const s = api?.getState();
+          if (!s) return false;
+          return s.mode === 'film' && Number(s.time) >= 290;
+        },
+        null,
+        { timeout: 60_000 },
+      );
+    } catch {
+      // the check below reports the failure
+    }
+    await page.waitForTimeout(400);
     current = await state();
     check(
       'La ripresa riparte dal punto salvato',
@@ -289,7 +347,21 @@ async function main(): Promise<void> {
     await page.screenshot({ path: path.join(artifacts, '18-fine.png') });
 
     await page.click('#btn-replay');
-    await page.waitForTimeout(1000);
+    try {
+      await page.waitForFunction(
+        () => {
+          const api = (window as unknown as { __INVENTARIO_LUNA__?: DebugApi }).__INVENTARIO_LUNA__;
+          const s = api?.getState();
+          if (!s) return false;
+          return s.mode === 'film' && Number(s.time) < 8;
+        },
+        null,
+        { timeout: 60_000 },
+      );
+    } catch {
+      // the check below reports the failure
+    }
+    await page.waitForTimeout(400);
     current = await state();
     check('Il replay riparte dall’inizio', current.mode === 'film' && Number(current.time) < 8);
 
@@ -306,7 +378,21 @@ async function main(): Promise<void> {
     await page.click('#btn-close-settings');
 
     await page.click('#btn-watch');
-    await page.waitForTimeout(800);
+    try {
+      await page.waitForFunction(
+        () => {
+          const api = (window as unknown as { __INVENTARIO_LUNA__?: DebugApi }).__INVENTARIO_LUNA__;
+          const s = api?.getState();
+          if (!s) return false;
+          return s.mode === 'film' && s.playing === true;
+        },
+        null,
+        { timeout: 60_000 },
+      );
+    } catch {
+      // the check below reports the failure
+    }
+    await page.waitForTimeout(600);
     await page.click('[data-action="cinema"]');
     await page.waitForTimeout(450);
     check('La modalità cinema si attiva', (await page.locator('#app').getAttribute('data-cinema')) === 'on');

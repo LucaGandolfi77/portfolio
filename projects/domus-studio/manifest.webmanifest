@@ -1,0 +1,50 @@
+{
+  "name": "Domus Studio — Crea e Arreda Case",
+  "short_name": "Domus Studio",
+  "description": "Progetta planimetrie 2D in scala reale, arreda in 3D con mobili parametrici, luce solare, controllo ergonomia e computo metrature. PWA 100% offline.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#17120e",
+  "theme_color": "#17120e",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["design", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "application/json": [".casa.json", ".domus.json"]
+      }
+    }
+  ]
+}

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bouncer Blitz" />
-  <meta name="description" content="Fast-paced Top-Down 2.5D & Third-Person 3D arcade shooter PWA — survive relentless hordes of shades-wearing martial arts bouncers with your AK-47!" />
+  <meta name="description" content="Top-Down 2.5D &amp; Third-Person 3D arcade brawler-shooter PWA: 8 levels, 15 Lucone crews, 8 weapons with ammo you find in the level, upgrades and 6 difficulties." />
 
   <title>BOUNCER BLITZ — Top-Down &amp; 3D Third-Person Arcade</title>
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -40,12 +40,13 @@
             <div id="weapon-fill" class="weapon-fill"></div>
           </div>
         </div>
+        <div id="arsenal" class="arsenal" role="group" aria-label="Weapons"></div>
         <div id="buff-bar" class="buff-bar"></div>
       </div>
 
       <div class="hud-center">
         <div class="score-pill">
-          <span id="hud-wave" class="wave-tag">W1</span>
+          <span id="hud-wave" class="wave-tag">L1 W1</span>
           <span id="hud-score" class="score-val">0</span>
           <span id="hud-combo" class="combo-tag hidden">x2</span>
         </div>
@@ -60,7 +61,7 @@
 
     <!-- Boss Health Bar (every 5 waves) -->
     <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
-      <div id="boss-name" class="boss-name">LUCONE SNORLAX</div>
+      <div id="boss-name" class="boss-name">LUCONE COLOSSUS</div>
       <div class="boss-track">
         <div id="boss-hp-fill" class="boss-fill"></div>
       </div>
@@ -74,6 +75,12 @@
 
     <!-- Thumb-Friendly Bottom-Right Action Cluster (Dash + AK-47 Reload/Ammo) -->
     <div class="action-cluster">
+      <button id="btn-swap" class="action-ring-btn swap-btn" type="button" aria-label="Switch weapon">
+        <span class="action-inner">
+          <span class="action-title">SWAP</span>
+          <span id="swap-next" class="action-sub">⇄</span>
+        </span>
+      </button>
       <button id="btn-reload" class="action-ring-btn reload-btn" type="button" aria-label="Reload AK-47">
         <svg class="ring-svg" viewBox="0 0 60 60">
           <circle class="ring-bg" cx="30" cy="30" r="26" />
@@ -103,7 +110,7 @@
     <div class="card start-card">
       <div class="badge-pill">BLENDER 2.5D &amp; 3D PWA</div>
       <h1 class="game-title">BOUNCER<span>BLITZ</span></h1>
-      <p class="subtitle">Play as <strong>Vitto</strong> (Bat → Katana → AK-47) vs towering hordes of <strong>Lucone</strong> in 10 detailed outfits — from Chef &amp; Samurai to Thanos &amp; Boss Snorlax.</p>
+      <p class="subtitle">Play as <strong>Vitto</strong> through <strong>8 districts</strong> of <strong>Lucone</strong> crews. Bat &amp; katana never run out — guns need the <strong>ammo you find</strong> in the level.</p>
 
       <!-- Camera Mode Picker: Top-Down 2.5D vs Third-Person 3D -->
       <div class="mode-picker" role="group" aria-label="Choose Camera View Mode">
@@ -117,6 +124,15 @@
           <span class="mode-label">3D ACTION</span>
           <span class="mode-sub">Third-Person</span>
         </button>
+      </div>
+
+      <!-- Difficulty: enemies get more health and hit harder -->
+      <div class="quality-wrap diff-wrap">
+        <div class="quality-header">
+          <span class="quality-title">DIFFICULTY</span>
+          <span id="diff-desc" class="quality-status">ENEMY HP x1.0 • ATTACK x1.0</span>
+        </div>
+        <div id="diff-picker" class="diff-picker" role="group" aria-label="Difficulty"></div>
       </div>
 
       <!-- Adaptive Graphics Quality Selector (Auto / Low / Medium / High) -->
@@ -134,8 +150,9 @@
       </div>
 
       <div class="best-row">
-        <span class="best-label">BEST SCORE</span>
+        <span class="best-label">BEST</span>
         <span id="start-high-score" class="best-value">0</span>
+        <span id="start-best-wave" class="best-label">—</span>
       </div>
 
       <div id="loading-wrap" class="loading-wrap">
@@ -159,8 +176,19 @@
           <span>WASD / Arrows: Move</span>
           <span>Mouse + Click: Aim &amp; Shoot</span>
           <span>Space/Shift: Dash • R: Reload</span>
+          <span>1-8 / Wheel / Tab: Weapons</span>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Between-wave upgrade pick -->
+  <section id="upgrade-screen" class="overlay hidden">
+    <div class="card upgrade-card">
+      <div id="upgrade-badge" class="badge-pill">WAVE CLEARED</div>
+      <h2 id="upgrade-heading" class="overlay-heading">PICK AN UPGRADE</h2>
+      <p id="upgrade-sub" class="subtitle">Upgrades last for the whole run.</p>
+      <div id="upgrade-choices" class="upgrade-choices"></div>
     </div>
   </section>
 
@@ -207,8 +235,12 @@
           <span id="go-kills" class="stat-val">0</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">WAVE REACHED</span>
+          <span class="stat-label">REACHED</span>
           <span id="go-wave" class="stat-val">Wave 1</span>
+        </div>
+        <div class="stat-box wide">
+          <span class="stat-label">DIFFICULTY</span>
+          <span id="go-diff" class="stat-val">NORMAL</span>
         </div>
       </div>
       <div class="btn-stack">

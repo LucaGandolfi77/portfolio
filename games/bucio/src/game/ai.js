@@ -152,6 +152,7 @@ export function updateAI(hole, brain, dt, world, holes, now) {
       } else {
         // fame: seguo il prop più vicino, anche se ancora troppo grande
         brain.item = null;
+        /** @type {any} */
         let near = null;
         let nd = Infinity;
         world.scan(hole.x, hole.z, 46, Infinity, (item, dist) => {

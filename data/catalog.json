@@ -42,6 +42,27 @@
   },
   "items": [
     {
+      "id": "l-inventario-della-luna",
+      "type": "film",
+      "title": "L'INVENTARIO DELLA LUNA",
+      "version": "1.4.0",
+      "status": "final-cut",
+      "statusLabel": "Final cut",
+      "updated": "2026-12-21",
+      "url": "projects/l-inventario-della-luna/",
+      "dir": "projects/l-inventario-della-luna",
+      "source": "projects/l-inventario-della-luna/package.json",
+      "readme": "projects/l-inventario-della-luna/README.md",
+      "changelog": "projects/l-inventario-della-luna/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/l-inventario-della-luna/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/l-inventario-della-luna/public/manifest.webmanifest",
+        "serviceWorker": null
+      },
+      "metadata": "projects/l-inventario-della-luna/metadata.json"
+    },
+    {
       "id": "la-corona-e-la-testa",
       "type": "film",
       "title": "La Corona e la Testa",
@@ -260,6 +281,23 @@
         "manifest": "games/alien-invasion/manifest.webmanifest",
         "serviceWorker": "games/alien-invasion/sw.js"
       }
+    },
+    {
+      "id": "alpine-shred-pwa",
+      "type": "game",
+      "title": "ALPINE SHRED — Alpenglow Edition",
+      "version": "2.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-19",
+      "url": "games/alpine-shred-pwa/index.html",
+      "dir": "games/alpine-shred-pwa",
+      "source": "games/alpine-shred-pwa/package.json",
+      "readme": "games/alpine-shred-pwa/README.md",
+      "changelog": "games/alpine-shred-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/alpine-shred-pwa/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
     },
     {
       "id": "animal-crossing",
@@ -565,10 +603,10 @@
       "id": "bouncer-blitz",
       "type": "game",
       "title": "Bouncer Blitz",
-      "version": "6.0.0",
+      "version": "7.0.1",
       "status": "stable",
       "statusLabel": "Stable",
-      "updated": "2026-12-17",
+      "updated": "2026-12-20",
       "url": "games/bouncer-blitz/",
       "dir": "games/bouncer-blitz",
       "source": "games/bouncer-blitz/version.json",
@@ -665,10 +703,10 @@
       "id": "bucio",
       "type": "game",
       "title": "BUCIO",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-22",
       "url": "games/bucio/",
       "dir": "games/bucio",
       "source": "games/bucio/package.json",
@@ -762,7 +800,7 @@
       "id": "cdd",
       "type": "game",
       "title": "Cena della Ditta 2026",
-      "version": "2.2.0",
+      "version": "3.0.0",
       "status": "stable",
       "statusLabel": "Stable",
       "updated": "2026-12-19",
@@ -1021,11 +1059,11 @@
     {
       "id": "csi-milano",
       "type": "game",
-      "title": "CSI: Milano",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "title": "Nebbia e Reperti",
+      "version": "0.2.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-22",
       "url": "games/csi-milano/",
       "dir": "games/csi-milano",
       "source": "games/csi-milano/version.json",
@@ -1536,6 +1574,23 @@
       }
     },
     {
+      "id": "les-miserables-aube-des-ombres",
+      "type": "game",
+      "title": "Les Misérables — L'Aube des Ombres",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "games/les-miserables-aube-des-ombres/index.html",
+      "dir": "games/les-miserables-aube-des-ombres",
+      "source": "games/les-miserables-aube-des-ombres/package.json",
+      "readme": "games/les-miserables-aube-des-ombres/README.md",
+      "changelog": "games/les-miserables-aube-des-ombres/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/les-miserables-aube-des-ombres/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "mani-doliva",
       "type": "game",
       "title": "Mani d'Oliva",
@@ -1676,10 +1731,10 @@
       "id": "morfalia",
       "type": "game",
       "title": "MORFALIA — Cronache della Valle Silente",
-      "version": "0.1.0",
+      "version": "0.3.1",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-23",
       "url": "games/morfalia/index.html",
       "dir": "games/morfalia",
       "source": "games/morfalia/version.json",
@@ -2124,6 +2179,26 @@
       "pwa": {
         "manifest": "games/precision-skating-game/manifest.webmanifest",
         "serviceWorker": "games/precision-skating-game/sw.js"
+      }
+    },
+    {
+      "id": "punto-linea",
+      "type": "game",
+      "title": "Punto · Linea — L'ultima voce",
+      "version": "0.2.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "games/punto-linea/",
+      "dir": "games/punto-linea",
+      "source": "games/punto-linea/package.json",
+      "readme": "games/punto-linea/README.md",
+      "changelog": "games/punto-linea/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/punto-linea/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/punto-linea/public/manifest.webmanifest",
+        "serviceWorker": "games/punto-linea/public/sw.js"
       }
     },
     {
@@ -2650,10 +2725,10 @@
       "id": "spike-sands",
       "type": "game",
       "title": "Spike Sands",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "status": "stable",
       "statusLabel": "Stable",
-      "updated": "2026-12-04",
+      "updated": "2026-12-22",
       "url": "games/spike-sands/",
       "dir": "games/spike-sands",
       "source": "games/spike-sands/version.json",
@@ -3541,6 +3616,26 @@
       }
     },
     {
+      "id": "aurora-ultima-pellicola",
+      "type": "project",
+      "title": "Aurora — L'ultima pellicola",
+      "version": "0.5.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "projects/aurora-ultima-pellicola/index.html",
+      "dir": "projects/aurora-ultima-pellicola",
+      "source": "projects/aurora-ultima-pellicola/package.json",
+      "readme": "projects/aurora-ultima-pellicola/README.md",
+      "changelog": "projects/aurora-ultima-pellicola/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/aurora-ultima-pellicola/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/aurora-ultima-pellicola/public/manifest.webmanifest",
+        "serviceWorker": "projects/aurora-ultima-pellicola/public/sw.js"
+      }
+    },
+    {
       "id": "bar-slot",
       "type": "project",
       "title": "Giro dei Bar Slot",
@@ -3675,6 +3770,26 @@
       }
     },
     {
+      "id": "carta-e-sale",
+      "type": "project",
+      "title": "Carta e Sale",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "projects/carta-e-sale/index.html",
+      "dir": "projects/carta-e-sale",
+      "source": "projects/carta-e-sale/package.json",
+      "readme": "projects/carta-e-sale/README.md",
+      "changelog": "projects/carta-e-sale/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/carta-e-sale/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/carta-e-sale/public/manifest.webmanifest",
+        "serviceWorker": "projects/carta-e-sale/public/sw.js"
+      }
+    },
+    {
       "id": "cello-browser",
       "type": "project",
       "title": "CelloOS — desktop 1994",
@@ -3792,6 +3907,26 @@
       "pwa": {
         "manifest": "projects/daisy-field/manifest.json",
         "serviceWorker": "projects/daisy-field/service-worker.js"
+      }
+    },
+    {
+      "id": "domus-studio",
+      "type": "project",
+      "title": "Domus Studio — Crea e Arreda Case",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-19",
+      "url": "projects/domus-studio/index.html",
+      "dir": "projects/domus-studio",
+      "source": "projects/domus-studio/version.json",
+      "readme": "projects/domus-studio/README.md",
+      "changelog": "projects/domus-studio/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/domus-studio/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/domus-studio/manifest.webmanifest",
+        "serviceWorker": "projects/domus-studio/sw.js"
       }
     },
     {
@@ -4044,6 +4179,26 @@
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/genetic-art/CHANGELOG.md",
       "preRelease": true,
       "pwa": null
+    },
+    {
+      "id": "giardino-ore-fredde",
+      "type": "project",
+      "title": "Il Giardino delle Ore Fredde",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "projects/giardino-ore-fredde/index.html",
+      "dir": "projects/giardino-ore-fredde",
+      "source": "projects/giardino-ore-fredde/package.json",
+      "readme": "projects/giardino-ore-fredde/README.md",
+      "changelog": "projects/giardino-ore-fredde/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/giardino-ore-fredde/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/giardino-ore-fredde/public/manifest.webmanifest",
+        "serviceWorker": "projects/giardino-ore-fredde/public/sw.js"
+      }
     },
     {
       "id": "hand-tracker",

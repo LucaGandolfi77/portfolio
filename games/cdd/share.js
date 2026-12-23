@@ -387,30 +387,42 @@ function drawPagella(ctx, p) {
   ctx.fillStyle = '#f4cf7a';
   ctx.fillText(String(p.totalLabel || '').toUpperCase(), cx, y + 330);
 
-  /* Per-game rows */
-  const rows = (p.rows || []).slice(0, 5);
-  let rowY = y + 360;
+  /* Per-game rows: one column for the five courses, two columns
+   * (courses | after dinner) once extra games are on the card. */
+  const all = p.rows || [];
+  const twoCols = all.length > 5;
+  const columns = twoCols ? [all.slice(0, 5), all.slice(5, 10)] : [all.slice(0, 5)];
   const rowH = 48;
-  for (const row of rows) {
-    const yy = rowY + rowH / 2;
-    ctx.textAlign = 'left';
-    ctx.font = `600 25px ${SANS}`;
-    ctx.fillStyle = '#fff3dc';
-    ctx.fillText(clip(ctx, row.name, w - 330), x + 66, yy);
-    ctx.textAlign = 'right';
-    ctx.font = `italic 900 30px ${DISPLAY}`;
-    ctx.fillStyle = '#ffdc3d';
-    ctx.fillText(clip(ctx, `${row.medal} ${row.score}`, 240), x + w - 66, yy + 1);
-    ctx.strokeStyle = 'rgba(244, 207, 122, 0.2)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 8]);
-    ctx.beginPath();
-    ctx.moveTo(x + 66, rowY + rowH - 2);
-    ctx.lineTo(x + w - 66, rowY + rowH - 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    rowY += rowH;
-  }
+  const gap = 28;
+  const colW = twoCols ? (w - 132 - gap) / 2 : w - 132;
+  let rowY = y + 360;
+  let maxY = rowY;
+  columns.forEach((rows, c) => {
+    const left = x + 66 + c * (colW + gap);
+    let yRow = rowY;
+    for (const row of rows) {
+      const yy = yRow + rowH / 2;
+      ctx.textAlign = 'left';
+      ctx.font = `600 ${twoCols ? 19 : 25}px ${SANS}`;
+      ctx.fillStyle = '#fff3dc';
+      ctx.fillText(clip(ctx, row.name, colW - (twoCols ? 118 : 264)), left, yy);
+      ctx.textAlign = 'right';
+      ctx.font = `italic 900 ${twoCols ? 24 : 30}px ${DISPLAY}`;
+      ctx.fillStyle = '#ffdc3d';
+      ctx.fillText(clip(ctx, `${row.medal} ${row.score}`, twoCols ? 112 : 240), left + colW, yy + 1);
+      ctx.strokeStyle = 'rgba(244, 207, 122, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 8]);
+      ctx.beginPath();
+      ctx.moveTo(left, yRow + rowH - 2);
+      ctx.lineTo(left + colW, yRow + rowH - 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      yRow += rowH;
+    }
+    maxY = Math.max(maxY, yRow);
+  });
+  rowY = maxY;
 
   ctx.textAlign = 'center';
   const streakText = `${p.streakLabel || ''}: 🔥 ${p.streak || 0} · ${p.bestLabel || ''}: ${p.bestStreak || 0}`.toUpperCase();

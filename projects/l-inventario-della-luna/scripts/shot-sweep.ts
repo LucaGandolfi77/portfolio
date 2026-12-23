@@ -120,7 +120,24 @@ async function main(): Promise<void> {
         const w = window as unknown as { __INVENTARIO_LUNA__: { seek: (t: number) => void } };
         w.__INVENTARIO_LUNA__.seek(value);
       }, target.time);
-      await page.waitForTimeout(650);
+      try {
+        await page.waitForFunction(
+          (time) => {
+            const w = window as unknown as {
+              __INVENTARIO_LUNA__?: { getState: () => { time: unknown; stage: unknown; duration: unknown } };
+            };
+            const s = w.__INVENTARIO_LUNA__?.getState();
+            if (!s) return false;
+            const expected = Math.min(Number(time), Number(s.duration) - 0.01);
+            return Boolean(s.stage) && Math.abs(Number(s.time) - expected) < 1.6;
+          },
+          target.time,
+          { timeout: 60_000 },
+        );
+      } catch {
+        // screenshot comunque
+      }
+      await page.waitForTimeout(250);
       const filename = `${String(index).padStart(2, '0')}_${target.label}.png`;
       await page.screenshot({ path: path.join(outDir, filename) });
       console.log(`shot ${filename}`);

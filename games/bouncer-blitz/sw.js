@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bouncer-blitz";
-const __VERSIONED_APP_VERSION = "6.0.0";
+const __VERSIONED_APP_VERSION = "7.0.1";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   './css/style.css',
   './js/main.js',
   './js/config.js',
+  './js/balance.js',
   './js/quality.js',
   './js/assets.js',
   './js/audio.js',

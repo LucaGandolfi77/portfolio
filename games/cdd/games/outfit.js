@@ -197,14 +197,14 @@ export function createOutfit(api) {
     if (state.round >= SCENARIOS.length) {
       state.over = true;
       Audio.sfx(state.perfects >= 4 ? 'jackpot' : 'win');
-      setTimeout(() => api.end({
+      api.finish({
         score: Math.floor(state.score),
         bestLook: mostUsed(),
         perfects: state.perfects,
         message: api.lang === 'en'
           ? `PERFECT LOOKS: ${state.perfects}/${SCENARIOS.length}`
           : `LOOK PERFETTI: ${state.perfects}/${SCENARIOS.length}`
-      }), 500);
+      }, 0.5);
       return;
     }
     state.phase = 'choose';

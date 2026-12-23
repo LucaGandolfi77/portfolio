@@ -1,6 +1,6 @@
-/* ===== MORFALIA · 30 Buildable Habitat Blueprints ===== */
+/* ===== MORFALIA · 50 Buildable Habitat Blueprints ===== */
 /*
-  Each habitat is detected automatically in any 5×5 neighborhood around newly placed
+  Each habitat is detected automatically in any 7×7 neighborhood around newly placed
   tiles or objects!
   - tiles: { tileType: minCount }
   - objs: { objType: minCount }
@@ -118,7 +118,7 @@ export const HABITATS = [
     hint: '1 Fornace di Argilla vicino a 1 Banco da Lavoro.'
   },
   {
-    id: 'hab_bistrot_forno', name: 'Locanda della Fornace', icon: '🐢',
+    id: 'hab_bistrot_forno', name: 'Locanda della Fornace', icon: '🐌',
     region: null, attracts: 'fornacino', harmony: 40,
     reqs: { objs: { furnace: 1, kitchen: 1, log_bench: 1 } },
     hint: '1 Fornace + 1 Cucina da Campo + 1 Panchina di Tronco.'
@@ -150,7 +150,7 @@ export const HABITATS = [
     hint: '2 Lampade Fungo vicino a 2 caselle di Erba Alta.'
   },
   {
-    id: 'hab_sentiero_notturno', name: 'Santuario del Gufo', icon: '🦉',
+    id: 'hab_sentiero_notturno', name: 'Radura del Gufo', icon: '🦉',
     region: null, attracts: 'ombraluce', harmony: 44,
     reqs: { objs: { lantern: 1, moss_statue: 1, mushroom_lamp: 1 } },
     hint: '1 Lanterna + 1 Statua di Muschio + 1 Lampada Fungo.'
@@ -194,10 +194,10 @@ export const HABITATS = [
     hint: '1 Pilastro di Cristallo + 1 Fontana di Rugiada + 1 Vaso di Fiori.'
   },
   {
-    id: 'hab_serra_professore', name: 'Serra dei Tesori del Professore', icon: '🏛️',
+    id: 'hab_serra_professore', name: 'Serra delle Campane', icon: '🏛️',
     region: null, attracts: 'astralio', harmony: 85,
     reqs: { objs: { prof_greenhouse: 1, botanic_shelf: 1, fountain: 1, flower_bed: 1 } },
-    hint: 'La grande opera finale: Serra del Professore + Scaffale Botanico + Fontana + Vaso di Fiori!'
+    hint: 'La grande opera finale: Serra di Orsola + Scaffale Botanico + Fontana + Vaso di Fiori!'
   },
   // --- 10 NUOVI HABITAT (Totale 40) ---
   {

@@ -2,6 +2,37 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [3.0.0] - 2026-12-19
+
+### Added
+
+- Quattro minigiochi originali del «dopocena», con logica di punteggio pura e testata in `games/scoring.js`:
+  - **BRINDISI**: versa tenendo premuto e fermati sulla linea dorata. Otto flûte; la schiuma sale ancora dopo il rilascio; serie di perfetti con moltiplicatore.
+  - **SCAMBIO DI REGALI**: memory con due round, 80 s, serie, bonus tempo e controllo da tastiera.
+  - **FOTO DI GRUPPO**: sei scatti a cinque commensali con stati d'animo che cambiano, polaroid dello scatto congelato e bonus per la foto perfetta.
+  - **TORTELLI AL VOLO**: prendi i piatti col vassoio, servi un tavolo ogni 8 piatti, il caffè rallenta il tempo, 3 vite.
+- Script Blender `tools/blender/cdd_extras.py`: sfondi Red Curtain `bar/gifts/photo/kitchen` e sprite `flute/tray/camera/gift_*`, resi in modalità headless come WebP RGBA.
+- Schede «come si gioca» al primo avvio di ogni gioco: obiettivo, comandi, punteggio e illustrazione. Si riaprono dalla pausa.
+- Pannello impostazioni (⚙): volume di musica ed effetti separati, vibrazione e movimento (auto/ridotto/pieno). Salvato in `cdd.settings.v1`.
+- Effetti sonori nuovi: versata, tintinnio, carta girata, presa al volo. La vibrazione accompagna gli effetti.
+- Audit del progetto e piano 3.0 in `docs/AUDIT.md`.
+- Test unitari `scoring.test.mjs` e test di stato per giochi del dopocena, sblocchi, how-to e migrazione del salvataggio.
+- Test e2e per i nuovi giochi, le impostazioni, l'how-to, la pausa durante il fine partita e il layout orizzontale (18 test per progetto).
+
+### Changed
+
+- Registro unico dei giochi (`GAMES` in `state.js` + `games/index.js`). Hub, controlli, Pagella, conteggi e sblocchi ne derivano invece di elenchi duplicati.
+- Hub costruito dal registro, diviso in «LA CENA» e «DOPOCENA», con badge NUOVO.
+- La sfida della serata vale per 5 giochi diversi qualsiasi. Pagella e rango della serata restano sulle cinque portate. La card PNG della Pagella usa due colonne.
+- Telefono in orizzontale: hero compatto, griglia a due colonne, controlli del runner ai lati e pulsante d'azione a destra.
+
+### Fixed
+
+- Le fini partita usavano `setTimeout` e scattavano anche in pausa. Ora passano da `api.finish()` nel loop di gioco.
+- Un input tenuto premuto (versata, direzione del vassoio) viene rilasciato quando il gioco va in pausa.
+- Un pulsante tenuto premuto non viene più scambiato per un clic da tastiera, che lo rilasciava dopo 260 ms.
+- Telefono in orizzontale: il vassoio di TORTELLI AL VOLO è limitato dall'altezza dello schermo; i rulli della RIFFA salgono sotto l'HUD, così suggerimento e fumetto non li coprono più.
+
 ## [2.2.0] - 2026-12-19
 
 ### Added

@@ -36,7 +36,7 @@ portfolio/
 ├── i18n/                                   # homepage translations (11 languages)
 ├── pages/                                  # content pages (blog, books, music, …)
 ├── projects/<slug>/                        # one self-contained app per folder
-│   └── _shared/                            # project kit: tokens, base, shell
+│   └── _shared/                            # project kit (CSS/shell) + narrative library (TS/Blender)
 ├── games/<slug>/                           # one self-contained game per folder
 │   ├── _kit/                               # game kit: loop, storage, i18n, PWA, tests
 │   └── _vendor/                            # shared libraries (three, pixi, …)

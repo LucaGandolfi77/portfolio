@@ -18,7 +18,7 @@ const POWER_FIRST = 9;
  * dalla partita, e la partita finisce quando rimane un buco solo.
  */
 export class Director {
-  constructor({ world, holes, brains, effects, audio, cam, powers, mode = MODES[DEFAULT_MODE], hooks = {} }) {
+  constructor({ world, holes, brains, effects, audio, cam, powers, mode = MODES[DEFAULT_MODE], hooks = /** @type {any} */ ({}) }) {
     this.world = world;
     this.holes = holes;
     this.brains = brains;
@@ -37,10 +37,12 @@ export class Director {
     this.elapsed = 0;
     this.ended = false;
     this.reason = null;
-    this.nextGold = GOLD_FIRST;
+    this.nextGold = this.mode.goldFirst ?? GOLD_FIRST;
     this.nextPower = POWER_FIRST;
     this.golds = 0;
     this.powersTaken = 0;
+    this.playerGold = 0;
+    this.playerBites = 0;
     this._buf = [];
     this._tickAt = -1;
     this._lastGlurp = 0;
@@ -132,9 +134,13 @@ export class Director {
       const rec = item.rec;
       this.world.consume(item, h);
       h.addMass(item.def.mass);
-      h.addScore(rec.points);
+      // combo lunga = punti in più (fino a +52%): mangiare di fila conviene
+      const comboBonus = h.combo >= 4 ? 1 + Math.min(h.combo - 3, 26) * 0.02 : 1;
+      const pts = Math.round(rec.points * comboBonus);
+      h.addScore(pts);
       h.eaten++;
       h.idleT = 0;
+      if (item.def.r >= 1.0 || h.combo % 5 === 0) h.chomp(item.def.r >= 1.6 ? 1.4 : 0.8);
 
       const nearCam = Math.hypot(h.x - this.player.x, h.z - this.player.z) < 55;
       if (nearCam) {
@@ -163,11 +169,11 @@ export class Director {
             h.x + Math.cos(ang) * rr,
             h.r * 0.45 + 1.4,
             h.z + Math.sin(ang) * rr,
-            `+${rec.points}`,
-            item.def.gold ? '#ffd15c' : '#fff',
+            `+${pts}`,
+            item.def.gold ? '#ffd15c' : h.combo >= 8 ? '#ffd98a' : '#fff',
             item.def.r >= 1.6 ? 1.6 : 1
           );
-          this.hooks.onFeed?.(`${item.def.label}  +${rec.points}`, 'nominal');
+          this.hooks.onFeed?.(`${item.def.label}  +${pts}`, 'nominal');
         }
       }
       h.update(0, 0); // radius coerente al massimo entro lo stesso frame
@@ -176,19 +182,22 @@ export class Director {
     // l'Oro
     const g = this.world.queryGold(h);
     if (g) {
+      const goldValue = this.mode.goldValue ?? 500;
       this.world.consumeGold(g, h);
       h.addMass(g.def.mass);
-      h.addScore(500);
+      h.addScore(goldValue);
       h.eaten++;
       h.idleT = 0;
+      h.chomp(1.6);
       h.bumpCombo();
       this.fx.ring(g.x, g.z, 0.5, g.def.r * 4, 0.7, P.gold);
       this.fx.pop(g.x, 1, g.z, P.gold, 26, 1.8);
-      this.fx.text(g.x, g.def.r + 2.2, g.z, `ORO! +500`, '#ffd15c', 2.2);
+      this.fx.text(g.x, g.def.r + 2.2, g.z, `ORO! +${goldValue}`, '#ffd15c', 2.2);
       if (h.isPlayer) {
+        this.playerGold++;
         this.audio.gold();
         this.cam.shake(0.6);
-        this.hooks.onFeed?.(`Hai preso l'ORO: ${g.def.label}! +500`, 'gold');
+        this.hooks.onFeed?.(`Hai preso l'ORO: ${g.def.label}! +${goldValue}`, 'gold');
         this.hooks.onGold?.(g);
       } else {
         this.hooks.onFeed?.(`${h.name} ha preso l'ORO!`, 'gold');
@@ -271,9 +280,10 @@ export class Director {
       this.hooks.onFeed?.(`Hai divorato ${lose.name}! +${steal}`, 'kill');
       this.hooks.onBite?.(win);
     } else if (lose.isPlayer) {
+      this.playerBites++;
       this.audio.bite();
       this.fx.text(lose.x, 2.2, lose.z, 'AHIA!', '#ff8080', 2);
-      this.hooks.onFeed?.(`${win.name} ti ha morso: −${Math.round(ratio * 100)}% di massa`, 'hurt');
+      this.hooks.onFeed?.(`${win.name} ti ha morso: -${Math.round(ratio * 100)}% di massa`, 'hurt');
       this.hooks.onBite?.(lose);
     } else {
       this.hooks.onFeed?.(`${win.name} ha divorato ${lose.name}`, 'kill');
@@ -337,7 +347,7 @@ export class Director {
     if (!p) return;
     const k = clamp(p.t / p.dur, 0, 1);
     const prev = p.prevR ?? p.r;
-    const wave = p.r * (1 + 3.4 * (1 - Math.pow(1 - k, 2.2)));
+    const wave = p.r * (1 + 3.4 * (p.boost ?? 1) * (1 - Math.pow(1 - k, 2.2)));
     p.prevR = wave;
     p.radius = wave;
 
@@ -377,12 +387,16 @@ export class Director {
   _gold(now) {
     if (this.elapsed < this.nextGold) return;
     this.nextGold += this.mode.goldEvery;
-    const g = this.world.spawnGold(now);
-    if (g) {
+    const burst = Math.max(1, this.mode.goldBurst ?? 1);
+    const life = this.mode.goldLife ?? 16;
+    for (let i = 0; i < burst; i++) {
+      const g = this.world.spawnGold(now, life);
+      if (!g) break;
       this.golds++;
       this.fx.ring(g.x, g.z, 0.5, 7, 0.8, P.gold);
+      this.fx.pop(g.x, 1.2, g.z, P.gold, 14, 1.5);
       this.hooks.onGoldSpawn?.(g);
-      this.hooks.onFeed?.(`È uscito l'ORO: ${g.def.label}! +500`, 'gold');
+      this.hooks.onFeed?.(`È uscito l'ORO: ${g.def.label}! +${this.mode.goldValue ?? 500}`, 'gold');
     }
   }
 
@@ -402,6 +416,11 @@ export class Director {
     const info = applyPower(hole, def.id, { rivals: this.holes });
     if (!info) return;
     this.powersTaken++;
+    if (def.id === 'tempo' && info.amount) {
+      // tempo extra: il timer effettivo della partita si allunga
+      this.timeTotal = Math.min(360, this.timeTotal + info.amount);
+      this.time = Math.max(0, this.timeTotal - this.elapsed);
+    }
     hole.addScore(15);
     this.fx.ring(pos.x, pos.z, 0.4, hole.r * 2.6, 0.55, def.color);
     this.fx.pop(pos.x, pos.y + 1.1, pos.z, def.color, 20, 1.5);
@@ -433,6 +452,7 @@ export class Director {
     this.hooks.onEnd?.({
       reason,
       mode: this.mode.id,
+      duration: this.elapsed,
       ranking: ranking.map((h, i) => ({
         place: i + 1,
         name: h.isPlayer ? 'Tu' : h.name,
@@ -451,6 +471,8 @@ export class Director {
         kills: p.kills,
         maxR: p.bestR,
         bestCombo: this.playerBestCombo,
+        gold: this.playerGold,
+        bites: this.playerBites,
         tier: tierOf(p.bestR),
         survived: this.elapsed,
       },

@@ -13,11 +13,17 @@ export class BulletPool {
       knockback: 0,
       pierce: 0,
       overdrive: false,
+      tracer: 'gold',
+      splash: null,
+      burn: null,
+      crit: false,
+      spin: 0,
       hitIds: new Set(),
     }));
   }
 
-  spawn(x, y, angle, speed, damage, knockback, pierce = 0, overdrive = false) {
+  /** opts: { life, tracer, splash: {radius, damage, knockback}, burn: {time, dps}, crit } */
+  spawn(x, y, angle, speed, damage, knockback, pierce = 0, overdrive = false, opts = null) {
     for (let i = 0; i < this.items.length; i++) {
       const b = this.items[i];
       if (!b.active) {
@@ -29,11 +35,16 @@ export class BulletPool {
         b.vx = Math.cos(angle) * speed;
         b.vy = Math.sin(angle) * speed;
         b.angle = angle;
-        b.life = 0.85;
+        b.life = opts && opts.life ? opts.life : 0.85;
         b.damage = damage;
         b.knockback = knockback;
         b.pierce = pierce;
         b.overdrive = overdrive;
+        b.tracer = (opts && opts.tracer) || (pierce > 0 ? 'cyan' : (overdrive ? 'orange' : 'gold'));
+        b.splash = (opts && opts.splash) || null;
+        b.burn = (opts && opts.burn) || null;
+        b.crit = Boolean(opts && opts.crit);
+        b.spin = Math.random() * Math.PI * 2;
         b.hitIds.clear();
         return b;
       }

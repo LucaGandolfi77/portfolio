@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatTime } from '../utils/storage';
 import { SettingsPanel } from './SettingsPanel';
 import type { PlayerSnapshot } from './types';
@@ -39,6 +40,7 @@ export class PlayerControls {
   private scrubbing = false;
   private hideTimer = 0;
   private toastTimer = 0;
+  public isOverlayOpen?: () => boolean;
 
   constructor(callbacks: PlayerCallbacks, settingsPanel: SettingsPanel) {
     this.app = document.querySelector('#app') as HTMLElement;
@@ -62,6 +64,7 @@ export class PlayerControls {
     this.bindButtons(hud);
     this.bindTimeline();
     this.bindKeyboard();
+    this.bindGestures();
     this.app.addEventListener('pointermove', () => this.showUi());
     this.app.addEventListener('pointerdown', () => this.showUi());
     window.addEventListener('keydown', () => this.showUi(), true);
@@ -81,12 +84,12 @@ export class PlayerControls {
     this.total.textContent = formatTime(snapshot.duration);
 
     this.playButton.classList.toggle('is-playing', snapshot.playing);
-    this.playButton.setAttribute('aria-label', snapshot.playing ? 'Metti in pausa' : 'Riproduci');
-    this.playButton.title = snapshot.playing ? 'Pausa (Spazio)' : 'Riproduci (Spazio)';
+    this.playButton.setAttribute('aria-label', t(snapshot.playing ? 'hud.pause' : 'hud.play'));
+    this.playButton.title = t(snapshot.playing ? 'hud.pauseTitle' : 'hud.playTitle');
 
     this.volume.value = String(Math.round(snapshot.volume * 100));
-    this.muteButton.setAttribute('aria-label', snapshot.muted ? 'Attiva audio' : 'Disattiva audio');
-    this.muteButton.title = snapshot.muted ? 'Audio disattivato (M)' : 'Muto (M)';
+    this.muteButton.setAttribute('aria-label', t(snapshot.muted ? 'hud.muteOn' : 'hud.muteOff'));
+    this.muteButton.title = t(snapshot.muted ? 'hud.muteTitleOn' : 'hud.muteTitleOff');
     this.ccButton.setAttribute('aria-pressed', String(snapshot.subtitles));
     this.voicesButton.setAttribute('aria-pressed', String(snapshot.voices));
     this.speedSelect.value = String(snapshot.speed);
@@ -183,6 +186,8 @@ export class PlayerControls {
         return;
       }
 
+      if (this.isOverlayOpen?.()) return;
+
       if (typing) return;
       if ((tag === 'button' || tag === 'a') && (event.key === ' ' || event.key === 'Enter')) {
         return;
@@ -246,6 +251,38 @@ export class PlayerControls {
     });
   }
 
+  private bindGestures(): void {
+    let lastTap = { time: 0, x: 0, y: 0 };
+    this.app.addEventListener('pointerup', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'button, a, input, select, textarea, label, [role="dialog"], .panel, .menu, .end-card, .sheet, .rotate-hint',
+        )
+      ) {
+        return;
+      }
+      const now = performance.now();
+      if (
+        now - lastTap.time < 320 &&
+        Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 28
+      ) {
+        lastTap = { time: 0, x: 0, y: 0 };
+        const snapshot = this.snapshot;
+        if (!snapshot || snapshot.mode !== 'film' || snapshot.duration <= 0) return;
+        const forward = event.clientX >= this.app.clientWidth * 0.5;
+        const targetTime = Math.max(
+          0,
+          Math.min(snapshot.duration - 0.05, snapshot.time + (forward ? 5 : -5)),
+        );
+        this.callbacks.onSeek(targetTime);
+        this.toast(t(forward ? 'toast.seekForward' : 'toast.seekBack'), 1200);
+        return;
+      }
+      lastTap = { time: now, x: event.clientX, y: event.clientY };
+    });
+  }
+
   private buildChapters(snapshot: PlayerSnapshot): void {
     const key = snapshot.acts.map((act) => `${act.id}:${act.start}`).join('|');
     if (key === this.chaptersKey) return;
@@ -270,7 +307,12 @@ export class PlayerControls {
       return;
     }
 
-    if (!snapshot.cinema || !snapshot.playing || this.settingsPanel.isOpen) {
+    if (
+      !snapshot.cinema ||
+      !snapshot.playing ||
+      this.settingsPanel.isOpen ||
+      this.isOverlayOpen?.()
+    ) {
       this.clearHideTimer();
       this.app.dataset.ui = 'visible';
       return;

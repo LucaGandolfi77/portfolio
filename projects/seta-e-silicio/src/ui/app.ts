@@ -42,20 +42,25 @@ import {
   type QualityChoice
 } from "../world/quality";
 import type { World } from "../world/world";
+import {
+  applyDocumentLanguage,
+  bindVirtualJoystick,
+  copyToClipboard,
+  esc,
+  focusOverlayLayer,
+  hideContextOverlay,
+  hideToast as clearToast,
+  shareText,
+  showContextOverlay,
+  showToast,
+  trapTabKey
+} from "../../../_shared/narrative/ui";
 
 // World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
 // non scarica il chunk 3D finché il giocatore non entra in partita.
 
 type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
 type Overlay = "journal" | "menu" | "help" | "endings" | "chapter" | "chapterComplete" | null;
-
-function esc(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 /**
  * Fondale cinematografico renderizzato in Blender (public/art/backdrop-*.webp,
@@ -140,9 +145,7 @@ export class App {
   private worldError = false;
   private lastTime = 0;
   private raf = 0;
-  private toastTimer = 0;
   private soundOn = loadSound();
-  private joystickPointer: number | null = null;
   private lastVoiceNode = "";
   private endings = loadEndings();
   private textSize = loadTextSize();
@@ -208,17 +211,15 @@ export class App {
 
   /** Tiene allineati lang del documento, dataset diagnostico e titolo localizzato. */
   private applyDocumentLanguage(): void {
-    document.documentElement.lang = this.lang;
-    document.documentElement.dataset.setaLang = this.lang;
-    document.title = `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`;
+    applyDocumentLanguage(this.lang, {
+      datasetKey: "setaLang",
+      title: `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`
+    });
   }
 
   /** Porta il focus sul dialogo aperto, così tastiera e screen reader restano nel contesto. */
   private focusOverlay(): void {
-    const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
-    if (!layer) return;
-    if (layer.tabIndex < 0) layer.tabIndex = -1;
-    layer.focus({ preventScroll: true });
+    focusOverlayLayer(this.ui);
   }
 
   private async ensureAudio(): Promise<void> {
@@ -332,27 +333,18 @@ export class App {
   /* ------------------------------------------------------------- game */
 
   private showGpuOverlay(kind: "lost" | "reload" | "unsupported"): void {
-    const title = kind === "unsupported" ? this.tt("webglMissingTitle") : this.tt("gpuBusyTitle");
-    const body =
-      kind === "unsupported"
-        ? this.tt("webglMissing")
-        : kind === "reload"
-          ? this.tt("gpuReloadHint")
-          : this.tt("gpuBusyBody");
-    this.contextOverlay.hidden = false;
-    this.contextOverlay.innerHTML = `<div class="context-card" role="alertdialog" aria-modal="true" aria-labelledby="gpu-overlay-title" tabindex="-1"><h2 id="gpu-overlay-title">${esc(title)}</h2><p>${esc(body)}</p>${
-      kind === "reload"
-        ? `<button class="button button-primary" type="button" data-gpu-reload>${esc(this.tt("reload"))}</button>`
-        : ""
-    }</div>`;
-    const button = this.contextOverlay.querySelector<HTMLButtonElement>("[data-gpu-reload]");
-    button?.addEventListener("click", () => window.location.reload());
-    (button ?? this.contextOverlay.querySelector<HTMLElement>(".context-card"))?.focus();
+    showContextOverlay(this.contextOverlay, kind, {
+      busyTitle: this.tt("gpuBusyTitle"),
+      busyBody: this.tt("gpuBusyBody"),
+      missingTitle: this.tt("webglMissingTitle"),
+      missing: this.tt("webglMissing"),
+      reloadHint: this.tt("gpuReloadHint"),
+      reload: this.tt("reload")
+    });
   }
 
   private hideGpuOverlay(): void {
-    this.contextOverlay.hidden = true;
-    this.contextOverlay.innerHTML = "";
+    hideContextOverlay(this.contextOverlay);
   }
 
   private handleContextLost(): void {
@@ -487,7 +479,7 @@ export class App {
     // resta fissata per la sessione (niente pop-in a metà partita).
     const toastEl = this.root.querySelector<HTMLElement>("#toast");
     if (toastEl) {
-      window.clearTimeout(this.toastTimer);
+      clearToast(this.root);
       toastEl.textContent = this.tt("loadingWorld");
       toastEl.classList.add("show");
     }
@@ -1128,28 +1120,7 @@ export class App {
 
   private onKeyDown(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
-    if (event.key === "Tab" && this.overlay) {
-      const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
-      if (layer) {
-        const focusables = Array.from(
-          layer.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
-        ).filter((el) => el.getClientRects().length > 0);
-        if (focusables.length > 0) {
-          event.preventDefault();
-          const active = document.activeElement as HTMLElement | null;
-          const index = active ? focusables.indexOf(active) : -1;
-          const next = event.shiftKey
-            ? index <= 0
-              ? focusables.length - 1
-              : index - 1
-            : index === -1 || index >= focusables.length - 1
-              ? 0
-              : index + 1;
-          focusables[next].focus();
-          return;
-        }
-      }
-    }
+    if (this.overlay && trapTabKey(event, this.ui)) return;
     if (this.screen === "title" && key === "enter") {
       const button = this.ui.querySelector<HTMLButtonElement>('[data-action="continue"]') ?? this.ui.querySelector<HTMLButtonElement>('[data-action="new-game"]');
       button?.click();
@@ -1225,36 +1196,11 @@ export class App {
     const joystick = this.ui.querySelector<HTMLElement>("#joystick");
     const knob = this.ui.querySelector<HTMLElement>("#joystick-knob");
     if (!joystick || !knob) return;
-    const move = (event: PointerEvent): void => {
-      if (this.joystickPointer !== event.pointerId) return;
-      const rect = joystick.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = event.clientX - cx;
-      const dy = event.clientY - cy;
-      const radius = rect.width * 0.38;
-      const distance = Math.hypot(dx, dy);
-      const scale = distance > radius ? radius / distance : 1;
-      const x = (dx * scale) / radius;
-      const y = (-dy * scale) / radius;
-      knob.style.transform = `translate(${x * radius}px, ${-y * radius}px)`;
-      this.world?.setJoystick(x, y);
-    };
-    const stop = (event?: PointerEvent): void => {
-      if (event && event.pointerId !== this.joystickPointer) return;
-      this.joystickPointer = null;
-      knob.style.transform = "translate(0, 0)";
-      this.world?.setJoystick(0, 0);
-    };
-    joystick.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      this.joystickPointer = event.pointerId;
-      joystick.setPointerCapture(event.pointerId);
-      move(event);
+    bindVirtualJoystick({
+      root: joystick,
+      knob,
+      onChange: (x, y) => this.world?.setJoystick(x, y)
     });
-    joystick.addEventListener("pointermove", move);
-    joystick.addEventListener("pointerup", stop);
-    joystick.addEventListener("pointercancel", stop);
   }
 
   /* ------------------------------------------------------------ loop */
@@ -1291,46 +1237,21 @@ export class App {
     if (!this.state) return;
     const ending = endingFor(this.state);
     if (!ending) return;
-    const text = this.endingText(ending);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: ending.title[this.lang], text, url: window.location.href });
-        return;
-      } catch {
-        /* fall through to clipboard */
-      }
-    }
-    const ok = await this.copyText(text);
-    this.toast(ok ? this.tt("shareCopied") : this.tt("shareUnsupported"));
+    const outcome = await shareText({
+      title: ending.title[this.lang],
+      text: this.endingText(ending),
+      url: window.location.href
+    });
+    if (outcome === "shared") return;
+    this.toast(outcome === "copied" ? this.tt("shareCopied") : this.tt("shareUnsupported"));
   }
 
   private async copyEnding(): Promise<void> {
     if (!this.state) return;
     const ending = endingFor(this.state);
     if (!ending) return;
-    const ok = await this.copyText(this.endingText(ending));
+    const ok = await copyToClipboard(this.endingText(ending));
     this.toast(ok ? this.tt("copied") : this.tt("shareUnsupported"));
-  }
-
-  private async copyText(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      try {
-        const area = document.createElement("textarea");
-        area.value = text;
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        const ok = document.execCommand("copy");
-        area.remove();
-        return ok;
-      } catch {
-        return false;
-      }
-    }
   }
 
   private async downloadEnding(): Promise<void> {
@@ -1432,17 +1353,11 @@ export class App {
   }
 
   private toast(message: string): void {
-    const element = this.root.querySelector<HTMLElement>("#toast");
-    if (!element) return;
-    element.textContent = message;
-    element.classList.add("show");
-    window.clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => element.classList.remove("show"), 3200);
+    showToast(this.root, message);
   }
 
   private hideToast(): void {
-    this.root.querySelector<HTMLElement>("#toast")?.classList.remove("show");
-    window.clearTimeout(this.toastTimer);
+    clearToast(this.root);
   }
 
 }

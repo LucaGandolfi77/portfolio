@@ -517,7 +517,7 @@ export class AssetManager {
       pos.setXYZ(i, x * 1.2 * n, Math.max(-0.2, y * 0.78 * n + 0.65), z * 1.05 * n);
     }
     rock.computeVertexNormals();
-    const nonIdx = rock.toNonIndexed();
+    const nonIdx = rock.index ? rock.toNonIndexed() : rock.clone();
     const nAttr = nonIdx.attributes.normal!;
     const pAttr = nonIdx.attributes.position!;
     const colors = new Float32Array(pAttr.count * 3);

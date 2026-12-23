@@ -1,0 +1,1971 @@
+{
+  "language": "en",
+  "title": "L'INVENTARIO DELLA LUNA",
+  "subtitle": "Astolfo's journey in six acts (and a return)",
+  "generatedFrom": "src/subtitles/captions.en.json",
+  "duration": 817.39,
+  "captions": [
+    {
+      "start": 6.2,
+      "end": 7.2,
+      "speaker": "ORLANDO",
+      "text": "Angelica! Angelica!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 7.6,
+      "end": 9.69,
+      "speaker": "ORLANDO",
+      "text": "Even the stones call me traitor!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 10.09,
+      "end": 15.29,
+      "speaker": "ORLANDO",
+      "text": "I wrote your name on everything. Now nothing has its own name anymore.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 20.2,
+      "end": 24.8,
+      "speaker": "PASTORE",
+      "text": "For three nights Orlando hasn't slept. He searches for Angelica's name inside things.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 25.12,
+      "end": 29.34,
+      "speaker": "PASTORE",
+      "text": "He wrote it on the trees, on the rocks, on the sheep. The sheep ran away.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 29.66,
+      "end": 35.46,
+      "speaker": "PASTORE",
+      "text": "The doctors say he lost his wits. I say his head fell into the river.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 36.8,
+      "end": 38.21,
+      "speaker": "ASTOLFO",
+      "text": "Careful! Careful! Careful!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_04_crash"
+    },
+    {
+      "start": 38.46,
+      "end": 40.28,
+      "speaker": "ASTOLFO",
+      "text": "...It all went fine.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_04_crash"
+    },
+    {
+      "start": 43.1,
+      "end": 49.42,
+      "speaker": "ASTOLFO",
+      "text": "My name is Astolfo. From Scotland, so to speak: I'm from every place where you can fall well.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_05_astolfo_monologo_1"
+    },
+    {
+      "start": 49.74,
+      "end": 55.16,
+      "speaker": "ASTOLFO",
+      "text": "I'm not wise, I'm not strong, I'm not even handsome. But that I'll save for later.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_05_astolfo_monologo_1"
+    },
+    {
+      "start": 56.24,
+      "end": 61.74,
+      "speaker": "ASTOLFO",
+      "text": "At nine I lost my wits in a bet. I gave them to a child who was crying.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 62.06,
+      "end": 67.07,
+      "speaker": "ASTOLFO",
+      "text": "Since then I fly. If that's a flaw, I hold it tight like a blanket.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 67.47,
+      "end": 69.26,
+      "speaker": "PASTORE",
+      "text": "And that's supposed to be a paladin?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 69.58,
+      "end": 72.57,
+      "speaker": "ASTOLFO",
+      "text": "I'm the one who comes through when others don't.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 73.83,
+      "end": 75.32,
+      "speaker": "ASTOLFO",
+      "text": "And what's wrong with him?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 75.57,
+      "end": 78.67,
+      "speaker": "PASTORE",
+      "text": "Love. He loved a woman who never came back.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 78.99,
+      "end": 82.99,
+      "speaker": "ASTOLFO",
+      "text": "Then he's as mad as I am. Except I laugh and he writes.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 83.31,
+      "end": 86.11,
+      "speaker": "PASTORE",
+      "text": "Orlando doesn't laugh anymore. He doesn't even recognize me.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 86.43,
+      "end": 88.22,
+      "speaker": "ASTOLFO",
+      "text": "Let's see if he recognizes a friend.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 89.3,
+      "end": 92.81,
+      "speaker": "ASTOLFO",
+      "text": "Orlando! It's me, Astolfo! The one from the parties and the crooked ideas!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 93.21,
+      "end": 94.13,
+      "speaker": "ORLANDO",
+      "text": "Astolfo...?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 94.53,
+      "end": 95.83,
+      "speaker": "ASTOLFO",
+      "text": "Yes! It's me!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 96.08,
+      "end": 99.48,
+      "speaker": "ORLANDO",
+      "text": "I know no Astolfo. I only know the name that burns.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 99.96,
+      "end": 102.46,
+      "speaker": "ASTOLFO",
+      "text": "Doesn't matter. I'll introduce myself to the Moon.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 103.8,
+      "end": 109.9,
+      "speaker": "ASTOLFO",
+      "text": "If his wits are no longer on earth, I'll fetch them where everything lost ends up.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_09_giuramento"
+    },
+    {
+      "start": 110.38,
+      "end": 115.88,
+      "speaker": "ASTOLFO",
+      "text": "They say everything the Earth throws away ends up on the Moon. Let's hope it's open at night.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_09_giuramento"
+    },
+    {
+      "start": 117.4,
+      "end": 118.59,
+      "speaker": "PASTORE",
+      "text": "What is that?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 118.84,
+      "end": 122.54,
+      "speaker": "ASTOLFO",
+      "text": "A chariot of fire. Driven by a gentleman with a lantern.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 122.86,
+      "end": 124.05,
+      "speaker": "PASTORE",
+      "text": "It's coming down here!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 124.3,
+      "end": 126.61,
+      "speaker": "ASTOLFO",
+      "text": "Sorry, Shepherd. I'm leaving you the sheep.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 128,
+      "end": 132.03,
+      "speaker": "GIOVANNI",
+      "text": "Astolfo of Scotland. Knight errant, wandering and, apparently, roasted.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 132.35,
+      "end": 135.15,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni! You're older than I remembered.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 135.47,
+      "end": 138.27,
+      "speaker": "GIOVANNI",
+      "text": "And you're dirtier than you deserved. Shall we go up?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 138.59,
+      "end": 139.44,
+      "speaker": "ASTOLFO",
+      "text": "Where to?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 139.69,
+      "end": 143.09,
+      "speaker": "GIOVANNI",
+      "text": "To the Moon. To take back what can't be found anymore.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 144.35,
+      "end": 145.84,
+      "speaker": "ASTOLFO",
+      "text": "And my Hippogriff?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 146.09,
+      "end": 151.1,
+      "speaker": "GIOVANNI",
+      "text": "Horses of fire don't care for winged passengers. Go home, beast.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 151.42,
+      "end": 154.22,
+      "speaker": "ASTOLFO",
+      "text": "Do your homework! And don't eat the sheep!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 154.62,
+      "end": 156.52,
+      "speaker": "PASTORE",
+      "text": "The sheep! My sheep!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 165.35,
+      "end": 168.86,
+      "speaker": "GIOVANNI",
+      "text": "The Moon isn't a place, Astolfo. It's a warehouse.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 169.26,
+      "end": 171.05,
+      "speaker": "ASTOLFO",
+      "text": "A warehouse of what?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 171.3,
+      "end": 175.11,
+      "speaker": "GIOVANNI",
+      "text": "Of everything you lose. Down here everything falls. Up there everything arrives.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 175.51,
+      "end": 177,
+      "speaker": "ASTOLFO",
+      "text": "Even small things?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 177.25,
+      "end": 180.05,
+      "speaker": "GIOVANNI",
+      "text": "Especially the small ones. Nobody ever comes to take them back.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 181.31,
+      "end": 183.73,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni... what is that river?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 184.13,
+      "end": 188.16,
+      "speaker": "GIOVANNI",
+      "text": "The River of Lost Things. Umbrellas, keys, letters never sent, promises.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 188.56,
+      "end": 191.06,
+      "speaker": "ASTOLFO",
+      "text": "There's my tooth! The left one!",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 191.31,
+      "end": 193.51,
+      "speaker": "GIOVANNI",
+      "text": "Don't touch. Everything lost weighs something.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 193.91,
+      "end": 195.1,
+      "speaker": "ASTOLFO",
+      "text": "Even a promise?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 195.35,
+      "end": 197.74,
+      "speaker": "GIOVANNI",
+      "text": "A promise weighs more than a wardrobe.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 199.08,
+      "end": 201.58,
+      "speaker": "ASTOLFO",
+      "text": "And Orlando's wits? Are they up there?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 201.9,
+      "end": 204.62,
+      "speaker": "GIOVANNI",
+      "text": "They are. But labels, up there, often lie.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 205.02,
+      "end": 206.51,
+      "speaker": "ASTOLFO",
+      "text": "And how do you recognize them?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 206.76,
+      "end": 212.18,
+      "speaker": "GIOVANNI",
+      "text": "You don't recognize them. You ask. The right person, who is never the one with the keys.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 214.78,
+      "end": 216.9,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni... the Hippogriff is following us.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 217.22,
+      "end": 219.42,
+      "speaker": "GIOVANNI",
+      "text": "Of course. Your flaws follow you.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 219.82,
+      "end": 222.32,
+      "speaker": "ASTOLFO",
+      "text": "He's not a flaw! He's an animal!",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 222.64,
+      "end": 223.49,
+      "speaker": "GIOVANNI",
+      "text": "Exactly.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 225.08,
+      "end": 230.88,
+      "speaker": "GIOVANNI",
+      "text": "Men think they've lost their wits. Usually they've only lost the habit of looking up.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 231.36,
+      "end": 236.67,
+      "speaker": "GIOVANNI",
+      "text": "The Moon is the mirror of the Earth: what you refuse to see is bigger here.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 237.23,
+      "end": 240.14,
+      "speaker": "ASTOLFO",
+      "text": "And you, Messer Giovanni, what have you lost?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 240.54,
+      "end": 243.04,
+      "speaker": "GIOVANNI",
+      "text": "Patience. But it's not in the catalogue.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 245.78,
+      "end": 247.6,
+      "speaker": "ASTOLFO",
+      "text": "Is... is it all here?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 247.92,
+      "end": 250.72,
+      "speaker": "GIOVANNI",
+      "text": "All here. Welcome to the biggest warehouse in the universe.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 251.12,
+      "end": 253.32,
+      "speaker": "ASTOLFO",
+      "text": "There's a sign: “Closed for inventory”.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 253.72,
+      "end": 255.21,
+      "speaker": "GIOVANNI",
+      "text": "Inventory never closes.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 264.38,
+      "end": 269.31,
+      "speaker": "INDICE",
+      "text": "Welcome. Don't touch. Don't move anything. And don't breathe too much: air isn't in the catalogue.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 269.71,
+      "end": 270.9,
+      "speaker": "ASTOLFO",
+      "text": "Who are you?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 271.15,
+      "end": 275.26,
+      "speaker": "INDICE",
+      "text": "Madama Index. Curator, cataloguer and owner of everything you've lost.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 275.66,
+      "end": 277.97,
+      "speaker": "GIOVANNI",
+      "text": "Good evening, Index. I've brought a guest.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 278.29,
+      "end": 280.08,
+      "speaker": "INDICE",
+      "text": "A guest or a complaint?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 281.42,
+      "end": 286.05,
+      "speaker": "INDICE",
+      "text": "Everything arrives here. Clipped nails, first words, New Year's promises, the smell of grandmothers.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 286.45,
+      "end": 288.05,
+      "speaker": "CORO",
+      "text": "Everything arrives! Everything stays!",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 288.37,
+      "end": 291.99,
+      "speaker": "INDICE",
+      "text": "Order, number, shelf. It's the only thing we have left.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 292.39,
+      "end": 293.88,
+      "speaker": "ASTOLFO",
+      "text": "And who pays the rent?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 294.13,
+      "end": 296.33,
+      "speaker": "INDICE",
+      "text": "You do. Every time you forget something.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 297.67,
+      "end": 302.27,
+      "speaker": "ASTOLFO",
+      "text": "I'm looking for Orlando's wits. The paladin who lost his head for Angelica.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 302.67,
+      "end": 304.71,
+      "speaker": "INDICE",
+      "text": "Orlando's wits... Orlando...",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 305.11,
+      "end": 307.42,
+      "speaker": "INDICE",
+      "text": "Shelf thirty-four, canto thirty-four, bottle seven.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 307.82,
+      "end": 308.71,
+      "speaker": "ASTOLFO",
+      "text": "Canto thirty-four?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 308.96,
+      "end": 311.87,
+      "speaker": "INDICE",
+      "text": "We're tidy here. One department for every canto.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 312.27,
+      "end": 314.06,
+      "speaker": "GIOVANNI",
+      "text": "And where would that shelf be?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 314.31,
+      "end": 316.51,
+      "speaker": "INDICE",
+      "text": "In the Sea Department. Which is sinking.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 317.85,
+      "end": 320.24,
+      "speaker": "INDICE",
+      "text": "Nothing leaves here without an equivalent.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 320.64,
+      "end": 323.25,
+      "speaker": "ASTOLFO",
+      "text": "I have a sword. Steel. With a point.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 323.57,
+      "end": 326.07,
+      "speaker": "INDICE",
+      "text": "I have seven thousand. All with a point.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 326.39,
+      "end": 330.42,
+      "speaker": "ASTOLFO",
+      "text": "I have a horse. Well, a Hippogriff. Well, he stayed on the ground.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 330.74,
+      "end": 335.45,
+      "speaker": "INDICE",
+      "text": "I have eleven thousand. They stayed on the ground too, one way or another.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 335.85,
+      "end": 337.04,
+      "speaker": "ASTOLFO",
+      "text": "I have a name.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 337.36,
+      "end": 339.56,
+      "speaker": "INDICE",
+      "text": "Keep that one. You'll need it to come back.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 340.9,
+      "end": 345.42,
+      "speaker": "INDICE",
+      "text": "But we have something of yours, Mr Astolfo. Lucky children's aisle, bottle zero.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 345.82,
+      "end": 348.43,
+      "speaker": "INDICE",
+      "text": "“Astolfo of Scotland. Wits intact. Never opened.”",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 348.91,
+      "end": 349.8,
+      "speaker": "ASTOLFO",
+      "text": "Never opened?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 350.05,
+      "end": 353.26,
+      "speaker": "INDICE",
+      "text": "You never needed them. If you drink them, you become wise.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 353.66,
+      "end": 355.45,
+      "speaker": "ASTOLFO",
+      "text": "And what would I lose?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 355.77,
+      "end": 356.96,
+      "speaker": "INDICE",
+      "text": "Everything else.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 358.38,
+      "end": 359.87,
+      "speaker": "ASTOLFO",
+      "text": "Does it taste like cold soup?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 360.19,
+      "end": 362.39,
+      "speaker": "INDICE",
+      "text": "I don't know. I never opened it.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 362.71,
+      "end": 367.61,
+      "speaker": "ASTOLFO",
+      "text": "Then leave it where it is. One day someone will come who needs it more than I do.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 368.01,
+      "end": 371.6,
+      "speaker": "INDICE",
+      "text": "Nobody had ever said no to a set of intact wits before.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 372,
+      "end": 375.89,
+      "speaker": "ASTOLFO",
+      "text": "That's because they'd never met a madman with clear ideas.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 377.23,
+      "end": 381.56,
+      "speaker": "INDICE",
+      "text": "I catalogue everything. Nails, dreams, omissions, the sound of names when they were new.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 381.96,
+      "end": 385.96,
+      "speaker": "INDICE",
+      "text": "Don't ask me what I have lost. It isn't in the catalogue.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 386.36,
+      "end": 390.77,
+      "speaker": "INDICE",
+      "text": "If I found it, I'd have to put it in order. And I wouldn't know where to look anymore.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 392.21,
+      "end": 394.6,
+      "speaker": "ASTOLFO",
+      "text": "And how do I get to that Sea Department?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 394.85,
+      "end": 398.06,
+      "speaker": "INDICE",
+      "text": "From the harbour. Take a boat, row and don't stop.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 398.46,
+      "end": 400.25,
+      "speaker": "ASTOLFO",
+      "text": "And if I forget to row?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 400.57,
+      "end": 401.46,
+      "speaker": "INDICE",
+      "text": "You become water.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 402.02,
+      "end": 403.51,
+      "speaker": "ASTOLFO",
+      "text": "And if I become water?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 403.76,
+      "end": 406.26,
+      "speaker": "INDICE",
+      "text": "Then you've arrived. But you can't drink.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 407.88,
+      "end": 410.68,
+      "speaker": "GIOVANNI",
+      "text": "The Harbour of Oblivion. It's not a cheerful place.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 411.08,
+      "end": 412.87,
+      "speaker": "ASTOLFO",
+      "text": "Still, it has a lovely light.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 413.27,
+      "end": 417.27,
+      "speaker": "GIOVANNI",
+      "text": "It's the lighthouse. It brings back those who aren't lost.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 418.71,
+      "end": 419.9,
+      "speaker": "ASTOLFO",
+      "text": "Aren't you coming?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 420.15,
+      "end": 423.25,
+      "speaker": "GIOVANNI",
+      "text": "I'll wait for you here. Someone has to believe you'll come back.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 423.73,
+      "end": 425.22,
+      "speaker": "ASTOLFO",
+      "text": "And if I don't come back?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 425.47,
+      "end": 428.27,
+      "speaker": "GIOVANNI",
+      "text": "Then I'll have believed well anyway. But come back.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 430.71,
+      "end": 434.22,
+      "speaker": "INDICE",
+      "text": "Take the lantern. It helps you see, not remember.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 434.62,
+      "end": 437.01,
+      "speaker": "ASTOLFO",
+      "text": "And what does it take to remember?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 437.26,
+      "end": 439.87,
+      "speaker": "INDICE",
+      "text": "Rowing. And a silly song. Do you know one?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 440.19,
+      "end": 441.68,
+      "speaker": "ASTOLFO",
+      "text": "I'll make one up right now.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 442,
+      "end": 442.85,
+      "speaker": "INDICE",
+      "text": "Worse.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 444.29,
+      "end": 450.97,
+      "speaker": "ASTOLFO",
+      "text": "I row, I row, into the dark, whoever forgets is already mine. I row, I row, through wind and stone, whoever doesn't row...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 451.29,
+      "end": 452.81,
+      "speaker": "ASTOLFO",
+      "text": "...whoever doesn't row?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 453.29,
+      "end": 454.29,
+      "speaker": "ASTOLFO",
+      "text": "Wait. How did it go?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 454.77,
+      "end": 456.21,
+      "speaker": "DIMENTICATORE",
+      "text": "...doesn't row...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 456.85,
+      "end": 458.04,
+      "speaker": "ASTOLFO",
+      "text": "Who spoke?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 459.48,
+      "end": 461.38,
+      "speaker": "ASTOLFO",
+      "text": "The labels are flying. Like moths.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 461.78,
+      "end": 466,
+      "speaker": "ASTOLFO",
+      "text": "Excuse me, sir. Could you lend me a name? I already gave mine away.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 466.4,
+      "end": 468.3,
+      "speaker": "ASTOLFO",
+      "text": "Nothing. They're hungry too.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 469.74,
+      "end": 471.15,
+      "speaker": "ASTOLFO",
+      "text": "Oh. Oh! OH!",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 471.47,
+      "end": 474.11,
+      "speaker": "ASTOLFO",
+      "text": "Good evening. I'm Astolfo. You are... big.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 474.51,
+      "end": 477.42,
+      "speaker": "ASTOLFO",
+      "text": "Very big. With one eye, but big.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 478.78,
+      "end": 480.93,
+      "speaker": "DIMENTICATORE",
+      "text": "I'm... hungry... for names.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 481.41,
+      "end": 483.61,
+      "speaker": "ASTOLFO",
+      "text": "For names? Have you eaten many?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 483.93,
+      "end": 485.86,
+      "speaker": "DIMENTICATORE",
+      "text": "All of them. I don't remember... anyone.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 486.34,
+      "end": 487.23,
+      "speaker": "ASTOLFO",
+      "text": "Nobody at all?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 487.48,
+      "end": 488.33,
+      "speaker": "DIMENTICATORE",
+      "text": "Nobody.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 489.77,
+      "end": 493.2,
+      "speaker": "ASTOLFO",
+      "text": "Then I'll give you a new name. I'll call you... Forgetful One.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 493.6,
+      "end": 494.45,
+      "speaker": "DIMENTICATORE",
+      "text": "Forgetful One...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 494.85,
+      "end": 495.74,
+      "speaker": "ASTOLFO",
+      "text": "With affection.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 496.06,
+      "end": 497.69,
+      "speaker": "DIMENTICATORE",
+      "text": "Forgetful One. With... affection.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 498.25,
+      "end": 500.86,
+      "speaker": "ASTOLFO",
+      "text": "There. Now you have a name. Don't eat it.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 502.87,
+      "end": 507.88,
+      "speaker": "ASTOLFO",
+      "text": "“Orlando's wits”. Here you are. I searched for you in the middle of a sea of lost things.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 508.28,
+      "end": 510.21,
+      "speaker": "ASTOLFO",
+      "text": "It weighs little. It weighs... nothing.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 510.69,
+      "end": 511.54,
+      "speaker": "ASTOLFO",
+      "text": "“Sold out”.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 512.18,
+      "end": 517.3,
+      "speaker": "ASTOLFO",
+      "text": "Sold out. Like good wine. Like courage. Like words when you're in love.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 518.82,
+      "end": 523.04,
+      "speaker": "ASTOLFO",
+      "text": "Orlando didn't lose his wits. He spent them. All of them. To the last drop.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 523.52,
+      "end": 528.12,
+      "speaker": "ASTOLFO",
+      "text": "And I wanted to bring him back the old ones. Like bringing back yesterday's bread.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 528.6,
+      "end": 530.99,
+      "speaker": "ASTOLFO",
+      "text": "Then I'll bring him some of mine.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 531.31,
+      "end": 532.5,
+      "speaker": "DIMENTICATORE",
+      "text": "You have none.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 532.82,
+      "end": 534.01,
+      "speaker": "ASTOLFO",
+      "text": "I'll make some up.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 535.81,
+      "end": 537.41,
+      "speaker": "CORO",
+      "text": "Carnival! Carnival of the lost!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 537.81,
+      "end": 541.02,
+      "speaker": "CORO",
+      "text": "Umbrellas without rain! Socks without feet! Promises from January!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 541.42,
+      "end": 543.02,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni, what's happening?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 543.27,
+      "end": 548.47,
+      "speaker": "GIOVANNI",
+      "text": "It's the Moon's Shrove Tuesday. Everything lost has the right to a night of celebration.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 549.83,
+      "end": 554.65,
+      "speaker": "INDICE",
+      "text": "Mr Astolfo. You crossed the Sea. You have the empty bottle. What do you offer in exchange?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 555.05,
+      "end": 555.94,
+      "speaker": "ASTOLFO",
+      "text": "A song.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 556.26,
+      "end": 557.45,
+      "speaker": "INDICE",
+      "text": "It's worth nothing.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 557.77,
+      "end": 558.62,
+      "speaker": "ASTOLFO",
+      "text": "Exactly.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 560.33,
+      "end": 565.53,
+      "speaker": "ASTOLFO",
+      "text": "I lost my umbrella in the middle of the sea, I lost my courage at the bottom of a glass,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 565.78,
+      "end": 570.49,
+      "speaker": "ASTOLFO",
+      "text": "I lost your name, my dear, but the Moon put it away for me!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 570.81,
+      "end": 572.9,
+      "speaker": "CORO",
+      "text": "The Moon put it away for me!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 573.22,
+      "end": 578.15,
+      "speaker": "ASTOLFO",
+      "text": "I lost my wits in a bet, the road, my voice, my haste, my address,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 578.4,
+      "end": 583,
+      "speaker": "ASTOLFO",
+      "text": "I lost the keys to my house, but the Moon put them away!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 583.32,
+      "end": 585.41,
+      "speaker": "CORO",
+      "text": "The Moon put them away!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 586.59,
+      "end": 591.71,
+      "speaker": "ASTOLFO",
+      "text": "And if tomorrow I lose the rest too, if I lose bread, the moon, the sky,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 591.96,
+      "end": 596.29,
+      "speaker": "ASTOLFO",
+      "text": "I'll come up here hat in hand: “Madam Index, hold on to a bit of me for a moment...",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 596.61,
+      "end": 601.87,
+      "speaker": "ASTOLFO",
+      "text": "...a bit of me, I don't want to throw it away. The rest, you know, I already gave away!”",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 602.27,
+      "end": 603.87,
+      "speaker": "CORO",
+      "text": "Carnival! Carnival of the lost!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 605.31,
+      "end": 610.49,
+      "speaker": "INDICE",
+      "text": "Ha! Ha! ...Excuse me. It's the first time I've laughed in... I don't remember.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 610.89,
+      "end": 615.3,
+      "speaker": "INDICE",
+      "text": "I catalogue everything because I don't know how to lose anything. If I lost something, what would I be?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 615.78,
+      "end": 616.97,
+      "speaker": "ASTOLFO",
+      "text": "One of us.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 618.41,
+      "end": 621.43,
+      "speaker": "ASTOLFO",
+      "text": "Here. It's mine. “Wits intact, never opened”.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 621.83,
+      "end": 623.02,
+      "speaker": "INDICE",
+      "text": "But it's yours!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 623.27,
+      "end": 627.57,
+      "speaker": "ASTOLFO",
+      "text": "I don't need it. I have crooked ideas and I'm happy that way.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 627.97,
+      "end": 633.88,
+      "speaker": "ASTOLFO",
+      "text": "Use it to close the ledger. And to sleep. And to dream of something that isn't in the catalogue.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 634.44,
+      "end": 637.08,
+      "speaker": "INDICE",
+      "text": "Thank you, Astolfo. I'll put it... out of order.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 638.6,
+      "end": 642.74,
+      "speaker": "GIOVANNI",
+      "text": "You know, Astolfo... in a thousand years, everyone comes up here to take something back.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 643.14,
+      "end": 646.43,
+      "speaker": "GIOVANNI",
+      "text": "You're the first who came up to bring something.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 646.99,
+      "end": 651.29,
+      "speaker": "ASTOLFO",
+      "text": "It's just that I didn't find what I was looking for. I found what was missing.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 652.73,
+      "end": 657.25,
+      "speaker": "ASTOLFO",
+      "text": "So. A tear from the Forgetful One. Moon dust. A laugh stolen from the carnival.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 657.65,
+      "end": 659.44,
+      "speaker": "INDICE",
+      "text": "And what is that one?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 659.69,
+      "end": 663.99,
+      "speaker": "ASTOLFO",
+      "text": "A bit of mad breath. My mother gave it to me along with my head.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 664.39,
+      "end": 667,
+      "speaker": "ASTOLFO",
+      "text": "There we go. “New wits. Serve chilled”.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 668.52,
+      "end": 673.04,
+      "speaker": "INDICE",
+      "text": "Safe travels, paladin. And come back to visit: lost things get lonely.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 673.44,
+      "end": 674.93,
+      "speaker": "ASTOLFO",
+      "text": "I'll be back when I lose something!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 675.25,
+      "end": 676.14,
+      "speaker": "INDICE",
+      "text": "Then soon!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 676.62,
+      "end": 678.22,
+      "speaker": "CORO",
+      "text": "Carnival! Carnival of the lost!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 686.76,
+      "end": 687.76,
+      "speaker": "ASTOLFO",
+      "text": "Earth. Good morning.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 688.16,
+      "end": 692.38,
+      "speaker": "ASTOLFO",
+      "text": "Orlando. I'm back. You won't believe it: I saw the Moon up close.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 692.78,
+      "end": 696.78,
+      "speaker": "ASTOLFO",
+      "text": "It smells of dust and cotton candy. More sugar than I thought.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 698.14,
+      "end": 703.94,
+      "speaker": "ASTOLFO",
+      "text": "There's a gentleman who drives a chariot of fire. And a lady with six arms who catalogues everything.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 704.34,
+      "end": 705.26,
+      "speaker": "ORLANDO",
+      "text": "...Angelica?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 705.74,
+      "end": 711.46,
+      "speaker": "ASTOLFO",
+      "text": "No. Angelica isn't up there. Up there go the things we lose, not the people who leave us.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 711.94,
+      "end": 715.86,
+      "speaker": "ASTOLFO",
+      "text": "But promises are there. And your wits. Well, they were.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 717.3,
+      "end": 720.92,
+      "speaker": "ASTOLFO",
+      "text": "Your wits had run out. Spent. All of them. To the last drop.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 721.32,
+      "end": 727.15,
+      "speaker": "ASTOLFO",
+      "text": "So I brought you some of mine. Well, not mine: new. Homemade.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 727.55,
+      "end": 728.44,
+      "speaker": "ORLANDO",
+      "text": "What is it?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 728.69,
+      "end": 733.1,
+      "speaker": "ASTOLFO",
+      "text": "New wits. Serve chilled. I even added a whale's tear.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 734.54,
+      "end": 737.15,
+      "speaker": "ASTOLFO",
+      "text": "Here. Easy. Not all at once.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 739.07,
+      "end": 741.19,
+      "speaker": "ORLANDO",
+      "text": "Astolfo... what's that smell?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 741.75,
+      "end": 743.65,
+      "speaker": "ASTOLFO",
+      "text": "Warm bread. And a laugh.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 744.13,
+      "end": 745.32,
+      "speaker": "ORLANDO",
+      "text": "Are you still mad?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 745.64,
+      "end": 746.49,
+      "speaker": "ASTOLFO",
+      "text": "Always.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 746.81,
+      "end": 747.7,
+      "speaker": "ORLANDO",
+      "text": "Thank goodness.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 749.66,
+      "end": 754.56,
+      "speaker": "ORLANDO",
+      "text": "I had a dream. There was a paper moon and you were rowing with a broom.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 754.96,
+      "end": 757.16,
+      "speaker": "ASTOLFO",
+      "text": "It wasn't a dream. It was Tuesday.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 757.56,
+      "end": 759.05,
+      "speaker": "ORLANDO",
+      "text": "Did I miss a lot?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 759.37,
+      "end": 762.28,
+      "speaker": "ASTOLFO",
+      "text": "A bit. I didn't: I had fun.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 763.88,
+      "end": 771.1,
+      "speaker": "ASTOLFO",
+      "text": "Orlando hadn't lost his wits. He had spent them. Like you spend bread, like you spend time when you're happy.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_07_monologo_finale_1"
+    },
+    {
+      "start": 771.58,
+      "end": 776.18,
+      "speaker": "ASTOLFO",
+      "text": "Wits aren't a bottle. They're the sea you throw yourself into.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_07_monologo_finale_1"
+    },
+    {
+      "start": 777.62,
+      "end": 783.83,
+      "speaker": "ASTOLFO",
+      "text": "If tonight you feel a little mad, don't go to the Moon to look for your bottle. It isn't there.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 784.23,
+      "end": 788.75,
+      "speaker": "ASTOLFO",
+      "text": "It's here, in your hands, in goodbyes, in the things you've given away.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 789.15,
+      "end": 794.68,
+      "speaker": "ASTOLFO",
+      "text": "Wits aren't found again, my friends. They're given. And the more you give them, the more you have.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 796.38,
+      "end": 801.31,
+      "speaker": "ASTOLFO",
+      "text": "I'll plant the empty bottle here. So that if someone passes by and feels lost...",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_09_vaso"
+    },
+    {
+      "start": 801.71,
+      "end": 803.23,
+      "speaker": "ASTOLFO",
+      "text": "...they know where to knock.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_09_vaso"
+    },
+    {
+      "start": 805.19,
+      "end": 807.72,
+      "speaker": "ASTOLFO",
+      "text": "Good morning, Earth. Good morning, Moon. See you tomorrow.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_10_addio"
+    }
+  ]
+}

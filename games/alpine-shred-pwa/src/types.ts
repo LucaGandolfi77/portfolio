@@ -1,4 +1,5 @@
-export type GameMode = 'slopestyle' | 'endless';
+export type GameMode = 'slopestyle' | 'endless' | 'daily';
+export type Language = 'en' | 'it';
 export type GearType = 'snowboard' | 'skis';
 export type LightingPreset = 'noon' | 'sunset' | 'night';
 export type GraphicsPreset = 'low' | 'medium' | 'high';
@@ -6,6 +7,15 @@ export type GrabType = 'none' | 'indy' | 'method' | 'tail' | 'mute' | 'japan';
 export type ZoneType = 'SLALOM CURVES' | 'PINE GLADES' | 'CLIFF DROPS' | 'SNOW PARK';
 export type MedalTier = 'NONE' | 'BRONZE' | 'SILVER' | 'GOLD';
 export type CameraMode = 'chase' | 'close';
+export type CuratedLineId =
+  | 'spawn'
+  | 'open-piste'
+  | 'park-kicker-rail'
+  | 'park-tabletop-line'
+  | 'park-quarterpipe-rail'
+  | 'slalom-gates'
+  | 'glade-corridor'
+  | 'cliff-drop';
 
 export interface RiderSkin {
   id: string;
@@ -73,6 +83,13 @@ export interface SaveData {
   lighting: LightingPreset;
   graphics: GraphicsPreset;
   muted: boolean;
+  tutorialSeen: boolean;
+  language: Language;
+  /** YYYY-MM-DD of the last completed Daily Descent ('' if never). */
+  dailyDate: string;
+  dailyBestScore: number;
+  dailyBestCombo: number;
+  dailyStreak: number;
 }
 
 export interface InputState {
@@ -138,6 +155,7 @@ export interface ChunkFeatures {
   zStart: number;
   zEnd: number;
   zone: ZoneType;
+  lineId: CuratedLineId;
   kickers: KickerData[];
   rails: RailSplineData[];
   gates: SlalomGateData[];

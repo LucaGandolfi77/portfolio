@@ -5,6 +5,7 @@ import { BIOMINI, BIOMINI_BY_ID, RARITIES } from '../data/biomini.js';
 import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
 import { VISITORS } from '../data/visitors.js';
+import { guideFor, dockFor } from '../engine/guide.js';
 import { sound } from '../engine/audio.js';
 import { saveGame, clearSave, exportSaveString, importSaveString } from '../engine/storage.js';
 
@@ -13,6 +14,7 @@ export class HudController {
     this.sim = sim;
     this.onResetGame = onResetGame;
     this.dialogQueue = [];
+    this.toastQueue = [];
     this.dialogOnDone = null;
     this.activePanel = null;
     this.activeTab = null;
@@ -32,6 +34,8 @@ export class HudController {
       energyText: document.getElementById('hud-energy-text'),
       questBanner: document.getElementById('quest-banner'),
       questBadge: document.getElementById('quest-chapter-badge'),
+      questHint: document.getElementById('quest-hint'),
+      dockBtns: [...document.querySelectorAll('.dock-btn')],
       questText: document.getElementById('quest-objective-text'),
       buildBanner: document.getElementById('build-banner'),
       buildBannerText: document.getElementById('build-banner-text'),
@@ -56,6 +60,7 @@ export class HudController {
       audioBtn: document.getElementById('btn-audio')
     };
 
+    this.els.audioBtn.textContent = sound.muted ? '🔇' : '🔊';
     this.bindUi();
   }
 
@@ -82,11 +87,11 @@ export class HudController {
       this.openDialog([
         {
           speaker: 'Orologio della Valle', role: 'Riposo Rapido', portrait: '🕰️',
-          text: 'Vuoi riposare un momento per ricaricare l\'energia di Mimo e far avanzare il tempo (+6 ore)?',
+          text: 'Vuoi riposare un momento per ricaricare l\'energia di Gemma e far avanzare il tempo (+6 ore)?',
           choices: [
             { label: '😴 Riposa (+100⚡, +6 ore)', action: () => this.sim.restAtCamp(false) },
             { label: '🌅 Dormi fino all\'alba', action: () => this.sim.restAtCamp(true) },
-            { label: 'Resta sveglio', action: () => {} }
+            { label: 'Resto in piedi', action: () => {} }
           ]
         }
       ]);
@@ -122,12 +127,23 @@ export class HudController {
     });
   }
 
+  /** Two notices at a time: the others wait their turn, and go by faster when many are waiting. */
   toast(msg, gold = false) {
-    const el = document.createElement('div');
-    el.className = `toast${gold ? ' gold' : ''}`;
-    el.textContent = msg;
-    this.els.toastStack.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    const last = this.toastQueue[this.toastQueue.length - 1];
+    if (last && last.msg === msg) return;
+    this.toastQueue.push({ msg, gold });
+    this.showToasts();
+  }
+
+  showToasts() {
+    while (this.toastQueue.length && this.els.toastStack.childElementCount < 2) {
+      const { msg, gold } = this.toastQueue.shift();
+      const el = document.createElement('div');
+      el.className = `toast${gold ? ' gold' : ''}`;
+      el.textContent = msg;
+      this.els.toastStack.appendChild(el);
+      setTimeout(() => { el.remove(); this.showToasts(); }, this.toastQueue.length > 1 ? 1700 : 3000);
+    }
   }
 
   openDialog(entries, onDone = null) {
@@ -148,7 +164,7 @@ export class HudController {
       return;
     }
     sound.playDialog();
-    this.els.dialogPortrait.textContent = cur.portrait || '🌿';
+    this.els.dialogPortrait.textContent = cur.portrait || '🔔';
     this.els.dialogSpeaker.textContent = cur.speaker || 'Morfalia';
     this.els.dialogRole.textContent = cur.role || '';
     this.els.dialogText.textContent = cur.text || '';
@@ -200,17 +216,26 @@ export class HudController {
     const q = this.sim.getCurrentQuest();
     if (q) {
       this.els.questBadge.textContent = `Cap. ${q.chapter}`;
-      this.els.questText.textContent = `${q.title} · ${q.progress(s)}`;
+      this.els.questText.textContent = q.progress(s);
     } else {
       this.els.questBadge.textContent = 'Epilogo';
       this.els.questText.textContent = `Habitat ${s.discoveredHabitats.length}/${HABITATS.length} · Biomini ${s.befriended.length}/${BIOMINI.length}`;
+    }
+
+    // Orsola's guide: the hint under the quest, the lit dock button, the buttons that make sense yet
+    const guide = guideFor(this.sim);
+    this.els.questHint.textContent = guide ? guide.hint : '';
+    const dock = dockFor(this.sim);
+    for (const btn of this.els.dockBtns) {
+      btn.classList.toggle('asleep', !dock[btn.dataset.panel]);
+      btn.classList.toggle('lit', !!guide && guide.dock === btn.dataset.panel);
     }
 
     // Build banner
     if (s.buildItemId && ITEMS[s.buildItemId]) {
       const it = ITEMS[s.buildItemId];
       this.els.buildBanner.classList.remove('hidden');
-      this.els.buildBannerText.textContent = `Posiziona: ${it.icon} ${it.name} (×${s.inventory[s.buildItemId] || 0}) — tocca la mappa`;
+      this.els.buildBannerText.textContent = `Posiziona: ${it.icon} ${it.name} (×${s.inventory[s.buildItemId] || 0}) `;
       this.els.fabIcon.textContent = it.icon;
       this.els.fabLabel.textContent = 'Posa';
     } else {
@@ -225,12 +250,14 @@ export class HudController {
     if (powerSig !== this._lastPowerSig) {
       this._lastPowerSig = powerSig;
       this.els.powerBar.innerHTML = '';
+      this.els.powerBar.classList.toggle('hidden', s.unlockedPowers.length < 2);
       for (const p of POWERS) {
         const unlocked = s.unlockedPowers.includes(p.id);
+        if (!unlocked) continue;            // the bar grows one innesto at a time; the Quaderno lists the rest
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `power-btn${s.activePower === p.id && !s.buildItemId ? ' active' : ''}${unlocked ? '' : ' locked'}`;
-        btn.innerHTML = `<span class="p-icon">${unlocked ? p.icon : '🔒'}</span><span class="p-name">${p.name}</span>`;
+        btn.className = `power-btn${s.activePower === p.id && !s.buildItemId ? ' active' : ''}`;
+        btn.innerHTML = `<span class="p-icon">${p.icon}</span><span class="p-name">${p.name}</span>`;
         btn.addEventListener('click', () => {
           sound.unlock();
           this.sim.setActivePower(p.id);
@@ -306,7 +333,7 @@ export class HudController {
       c.insertAdjacentHTML('beforeend', `
         <div class="card highlight">
           <p class="card-title">📚 Biblioteca delle Vele · Pagine ${(s.library || []).length}/${VISITORS.length}</p>
-          <p class="card-desc">Ogni Santuario riparato richiama una chiatta solare: i Custodi che scrissero i Diari tornano a casa, ognuno con un libro e una storia da finire.</p>
+          <p class="card-desc">Ogni campana riaccesa richiama una chiatta solare: i Custodi che scrissero i Diari tornano a casa, ognuno con un libro e una storia da finire.</p>
         </div>
       `);
       for (const v of VISITORS) {
@@ -353,7 +380,7 @@ export class HudController {
         c.insertAdjacentHTML('beforeend', `
           <div class="card completed">
             <p class="card-title">✨ Storia Principale Completata!</p>
-            <p class="card-desc">Sei nell'Epilogo libero: scopri tutti i 30 Habitat, fai amicizia con i 24 Biomini e porta le 5 Regioni al Livello Armonia 5.</p>
+            <p class="card-desc">Sei nell'Epilogo libero: scopri tutti i ${HABITATS.length} Habitat, fai amicizia con i ${BIOMINI.length} Biomini e porta le 5 Regioni al Livello Armonia 5.</p>
           </div>
         `);
       }
@@ -397,7 +424,7 @@ export class HudController {
   renderCraftSheet(c) {
     const s = this.sim.state;
     this.els.sheetIcon.textContent = '🔨';
-    this.els.sheetTitle.textContent = 'Laboratorio di Mimo';
+    this.els.sheetTitle.textContent = 'Laboratorio di Gemma';
     this.els.sheetSubtitle.textContent = 'Crea arredi per Habitat, materiali, semi e cucina piatti';
     this.renderTabs([
       { id: 'build', label: '🏡 Arredi & Strutture' },
@@ -406,7 +433,10 @@ export class HudController {
       { id: 'cook', label: '🍲 Cucina' }
     ]);
 
-    const list = RECIPES.filter((r) => r.tab === this.activeTab);
+    // what can be made now comes first
+    const list = RECIPES.filter((r) => r.tab === this.activeTab)
+      .map((r, i) => ({ r, i, can: this.sim.hasItems(r.cost) }))
+      .sort((a, b) => b.can - a.can || a.i - b.i).map((x) => x.r);
     for (const rec of list) {
       const out = ITEMS[rec.out];
       const can = this.sim.hasItems(rec.cost);
@@ -428,15 +458,23 @@ export class HudController {
               <p class="card-desc">${out.desc}</p>
             </div>
           </div>
-          <button class="btn-small" ${can ? '' : 'disabled'}>Crea</button>
+          <div class="card-actions">
+            <button class="btn-small" data-do="craft" ${can ? '' : 'disabled'}>Crea</button>
+            ${owned > 0 && (out.cat === 'placeable' || out.cat === 'seed') ? '<button class="btn-small secondary" data-do="place">Posa</button>' : ''}
+          </div>
         </div>
         <div class="pill-list">${costPills}</div>
       `;
-      card.querySelector('button').addEventListener('click', () => {
+      card.querySelector('[data-do="craft"]').addEventListener('click', () => {
         if (this.sim.craftRecipe(rec.id)) {
-          // If it's a placeable and user crafted it, offer quick placement via bag or stay here
+          const top = c.scrollTop;
           this.renderSheetBody();
+          c.scrollTop = top;
         }
+      });
+      card.querySelector('[data-do="place"]')?.addEventListener('click', () => {
+        this.sim.setBuildItem(rec.out);
+        this.closePanel();
       });
       c.appendChild(card);
     }
@@ -445,7 +483,7 @@ export class HudController {
   renderBagSheet(c) {
     const s = this.sim.state;
     this.els.sheetIcon.textContent = '🎒';
-    this.els.sheetTitle.textContent = 'Zaino di Mimo';
+    this.els.sheetTitle.textContent = 'Zaino di Gemma';
     this.els.sheetSubtitle.textContent = 'Tocca "Posiziona" per arredare o piantare, oppure "Mangia" per ricaricare Energia';
     this.renderTabs([
       { id: 'placeable', label: '🏡 Costruzioni & Semi' },
@@ -508,7 +546,7 @@ export class HudController {
   renderDexSheet(c) {
     const s = this.sim.state;
     this.els.sheetIcon.textContent = '🐾';
-    this.els.sheetTitle.textContent = 'Biopedex di Morfalia';
+    this.els.sheetTitle.textContent = 'Quaderno dei Canti';
     const pct = Math.round((s.befriended.length / BIOMINI.length) * 100);
     this.els.sheetSubtitle.textContent = `Biomini scoperti: ${s.befriended.length} / ${BIOMINI.length} (${pct}%)`;
 
@@ -534,14 +572,14 @@ export class HudController {
       backBtn.type = 'button';
       backBtn.className = 'btn-small secondary';
       backBtn.style.alignSelf = 'flex-start';
-      backBtn.textContent = '← Torna al Biopedex';
+      backBtn.textContent = '← Torna al Quaderno';
       backBtn.addEventListener('click', () => {
         this.selectedDexId = null;
         this.renderSheetBody();
       });
       c.appendChild(backBtn);
 
-      const numStr = `#${String(bio.num).padStart(3, '0')}`;
+      const numStr = `Canto ${bio.num}`;
       c.insertAdjacentHTML('beforeend', `
         <div class="dex-hero">
           <div class="dex-hero-icon">${met ? bio.icon : '❓'}</div>
@@ -556,14 +594,14 @@ export class HudController {
         </div>
 
         <div class="card">
-          <p class="card-title">📖 Scheda Naturalistica</p>
+          <p class="card-title">📖 Annotazioni</p>
           <p class="card-desc">${met ? bio.bio : 'Incontra questo Biomino esplorando la regione o costruendo il suo Habitat preferito per sbloccare tutte le sue informazioni!'}</p>
           ${met ? `<p class="lore-quote">${bio.curiosity}</p>` : ''}
         </div>
 
         <div class="dex-stat-grid">
           <div class="dex-stat-box">
-            <small>Elemento</small>
+            <small>Timbro</small>
             <strong>${bio.element}</strong>
           </div>
           <div class="dex-stat-box">
@@ -583,8 +621,8 @@ export class HudController {
             <strong>${met && gift ? `${gift.icon} ${gift.name}` : '❓ ???'}</strong>
           </div>
           <div class="dex-stat-box">
-            <small>Morfomimosi</small>
-            <strong>${power ? `${power.icon} ${power.name}` : 'Nessuna'}</strong>
+            <small>Innesto</small>
+            <strong>${power ? `${power.icon} ${power.name}` : 'Nessuno'}</strong>
           </div>
         </div>
 
@@ -603,7 +641,7 @@ export class HudController {
       { id: 'all', label: `Tutti (${BIOMINI.length})` },
       { id: 'found', label: `Scoperti (${s.befriended.length})` },
       { id: 'missing', label: 'Da Scoprire' },
-      { id: 'rare', label: 'Rari+' }
+      { id: 'rare', label: 'Coro e oltre' }
     ]);
 
     // Progress & Rarity Counter Summary Card
@@ -642,7 +680,7 @@ export class HudController {
       const reg = REGIONS.find((r) => r.id === bio.region);
       const rar = RARITIES[bio.rarity] || RARITIES.comune;
       const power = bio.teaches ? POWERS.find((p) => p.id === bio.teaches) : null;
-      const numStr = `#${String(bio.num).padStart(3, '0')}`;
+      const numStr = `Canto ${bio.num}`;
 
       const card = document.createElement('div');
       card.className = `card dex-card${met ? ' completed' : ''}`;
@@ -661,7 +699,7 @@ export class HudController {
           <span class="rarity-pill" style="color:${rar.color};background:${rar.bg}">${rar.stars} ${rar.label}</span>
           <span class="mini-pill">${bio.element}</span>
           <span class="mini-pill">${reg ? reg.icon + ' ' + reg.name : ''}</span>
-          ${power ? `<span class="mini-pill gold">Insegna: ${power.icon} ${power.name}</span>` : ''}
+          ${power ? `<span class="mini-pill gold">Innesto: ${power.icon} ${power.name}</span>` : ''}
         </div>
       `;
       card.addEventListener('click', () => {
@@ -743,7 +781,7 @@ export class HudController {
         ${unlocked ? `
           <div class="pill-list">
             <span class="mini-pill ok">Armonia Lv.${harm.level} (${Math.floor(regState.harmony)})</span>
-            <span class="mini-pill">${regState.sanctuaryRepaired ? '🏛️ Santuario OK' : '🏚️ Santuario in rovina'}</span>
+            <span class="mini-pill">${regState.sanctuaryRepaired ? '🔔 Campana riaccesa' : '🔕 Campana muta'}</span>
             <span class="mini-pill">🏡 Habitat ${regState.habitatsFound.length}</span>
             <span class="mini-pill">🐾 Vicini ${regState.residents.length}</span>
           </div>
@@ -822,8 +860,9 @@ export class HudController {
       <div class="card">
         <p class="card-title">👆 Controlli Mobile & Desktop</p>
         <p class="card-desc">
-          • <strong>Tocca un punto o un oggetto</strong> per far camminare Mimo e interagire automaticamente.<br>
-          • <strong>Trascina col dito</strong> ovunque sullo schermo per usare lo stick virtuale.<br>
+          • <strong>Tocca un punto o un oggetto</strong> per far camminare Gemma, che gira da sola attorno agli ostacoli e agisce all'arrivo.<br>
+          • La <strong>campanella dorata</strong> indica la prossima cosa da fare; se è lontana, la freccia sul bordo ti dice dove.<br>
+          • <strong>Trascina col dito</strong> ovunque sullo schermo per usare lo stick virtuale: poco per andare piano, di più per correre.<br>
           • Su computer: <strong>WASD / Frecce</strong> per muoverti, <strong>Spazio/E</strong> per agire, <strong>1–9</strong> per i poteri.
         </p>
       </div>
@@ -834,15 +873,15 @@ export class HudController {
         </p>
       </div>
       <div class="card">
-        <p class="card-title">✨ Morfomimosi (Poteri di Mimo)</p>
+        <p class="card-title">🌱 Innesti (i poteri di Gemma)</p>
         <p class="card-desc">
-          Parla con i Biomini amici (come <strong>Fogliolo</strong> vicino al Terrario all'inizio!) per imparare i loro poteri: <strong>Germoglio, Zampillo, Fiammata, Taglio, Spacca, Scintilla, Brezza ed Eco</strong>. Selezionali dalla barra sopra il dock in basso!
+          Parla con i Biomini amici (come <strong>Fogliolo</strong> vicino al Terrario all'inizio!) per ricevere un innesto: <strong>Germoglio, Zampillo, Fiammata, Ronzio, Rintocco, Scintilla, Brezza ed Eco</strong>. Selezionali dalla barra sopra il dock in basso!
         </p>
       </div>
       <div class="card">
-        <p class="card-title">🏛️ Storia, Santuari e Diari</p>
+        <p class="card-title">🔔 Storia, campane e Diari</p>
         <p class="card-desc">
-          Segui il banner <strong>Cap. 1–6</strong> in alto, ripara il <strong>Santuario</strong> di ogni regione e aumenta l'Armonia per sbloccare tutte e 5 le regioni, scoprire i 10 Diari dei Custodi e costruire la <strong>Serra del Prof. Intreccio</strong>! Ogni Santuario riparato richiama uno dei <strong>Custodi</strong> sulle chiatte solari: aiutali nelle loro storie per raccogliere le Pagine della <strong>Biblioteca delle Vele</strong>.
+          Segui il banner <strong>Cap. 1–6</strong> in alto, ripara la <strong>campana</strong> di ogni regione e aumenta l'Armonia per sbloccare tutte e 5 le regioni, scoprire i 10 Diari dei Custodi e costruire la <strong>Serra delle Campane</strong>! Ogni campana riaccesa richiama uno dei <strong>Custodi</strong> sulle chiatte solari: aiutali nelle loro storie per raccogliere le Pagine della <strong>Biblioteca delle Vele</strong>.
         </p>
       </div>
     `;

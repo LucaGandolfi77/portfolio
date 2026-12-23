@@ -1,30 +1,61 @@
-import captionsPayload from './captions.it.json';
+import captionsIt from './captions.it.json';
+import captionsEn from './captions.en.json';
 import type { Caption } from '../data/types';
 import type { SubtitleSize } from '../utils/storage';
+import type { Lang } from '../i18n';
 import { captionsToSrt } from './srt';
 
-interface CaptionsFile {
+export interface CaptionsFile {
   language: string;
   title: string;
+  subtitle?: string;
   duration: number;
   captions: Caption[];
 }
 
-const FILE = captionsPayload as unknown as CaptionsFile;
+const FILES: Record<Lang, CaptionsFile> = {
+  it: captionsIt as unknown as CaptionsFile,
+  en: captionsEn as unknown as CaptionsFile,
+};
+
+const SRT_FILENAMES: Record<Lang, string> = {
+  it: 'L-inventario-della-luna.sottotitoli.it.srt',
+  en: 'L-inventario-della-luna.subtitles.en.srt',
+};
 
 export class SubtitleManager {
   private readonly root: HTMLElement;
   private readonly speakerEl: HTMLElement;
   private readonly textEl: HTMLElement;
-  private readonly captions: Caption[];
+  private captions: Caption[];
   private currentIndex = -1;
   private enabled = true;
+  private lang: Lang = 'it';
+  private lastTime = 0;
 
   constructor(root: HTMLElement) {
     this.root = root;
     this.speakerEl = root.querySelector('.subtitles__speaker') as HTMLElement;
     this.textEl = root.querySelector('.subtitles__text') as HTMLElement;
-    this.captions = FILE.captions;
+    this.captions = FILES.it.captions;
+  }
+
+  get language(): Lang {
+    return this.lang;
+  }
+
+  get count(): number {
+    return this.captions.length;
+  }
+
+  /** Cambia la lingua dei sottotitoli (it/en) e ridisegna la battuta corrente. */
+  setLanguage(lang: Lang): void {
+    if (this.lang === lang) return;
+    this.lang = lang;
+    this.captions = FILES[lang].captions;
+    this.currentIndex = -1;
+    this.root.classList.remove('is-visible');
+    if (this.enabled) this.setTime(this.lastTime);
   }
 
   setEnabled(enabled: boolean): void {
@@ -35,6 +66,8 @@ export class SubtitleManager {
       this.currentIndex = -1;
     } else {
       this.root.classList.remove('is-hidden');
+      this.currentIndex = -1;
+      this.setTime(this.lastTime);
     }
   }
 
@@ -49,6 +82,7 @@ export class SubtitleManager {
   }
 
   setTime(time: number): void {
+    this.lastTime = time;
     if (!this.enabled) return;
 
     const index = this.findCaption(time);
@@ -76,8 +110,8 @@ export class SubtitleManager {
     this.root.classList.remove('is-visible');
   }
 
-  get count(): number {
-    return this.captions.length;
+  getCaptions(lang: Lang = this.lang): Caption[] {
+    return FILES[lang].captions;
   }
 
   downloadSrt(): void {
@@ -86,7 +120,7 @@ export class SubtitleManager {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'L-inventario-della-luna.sottotitoli.it.srt';
+    link.download = SRT_FILENAMES[this.lang];
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   }

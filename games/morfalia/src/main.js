@@ -5,7 +5,7 @@ import { InputController } from './ui/input.js';
 import { HudController } from './ui/hud.js';
 import { hasSave, getSaveSummary, loadGame, clearSave, saveGame } from './engine/storage.js';
 import { sound } from './engine/audio.js';
-import { REGIONS } from './data/config.js';
+import { REGIONS, getHarmonyLevel, getTimePeriod } from './data/config.js';
 
 let sim = null;
 let renderer = null;
@@ -77,6 +77,8 @@ function startSession(loadedState = null) {
 
   document.getElementById('title-screen').classList.add('hidden');
   hud.showHud();
+  sound.setRegion(state.currentRegion);
+  sound.setHarmonyLevel(getHarmonyLevel(sim.region.harmony).level);
   sound.unlock();
 
   if (!state.seenChapters.includes(1)) {
@@ -104,6 +106,7 @@ function loop(ts) {
     hudTickTimer += dt;
     if (hudTickTimer >= 0.45) {
       hudTickTimer = 0;
+      sound.setNight(getTimePeriod(sim.state.timeOfDay).id === 'notte');
       hud.refreshHud();
     }
   } else if (renderer && previewSim) {
@@ -149,6 +152,15 @@ function init() {
   window.addEventListener('resize', () => {
     if (renderer) renderer.resize();
   });
+
+  // on a phone the app is closed by swiping it away: save then, not only every 12 s
+  const saveNow = () => { if (running && sim) saveGame(sim.state); };
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    if (hidden) saveNow();
+    sound.setHidden(hidden);
+  });
+  window.addEventListener('pagehide', saveNow);
 
   document.getElementById('btn-cam-rotate').addEventListener('click', () => {
     if (renderer) {

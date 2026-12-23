@@ -104,7 +104,10 @@ Per provare su iPhone reale: Safari → Condividi → Aggiungi alla schermata Ho
 
 ## Il motore narrativo
 
-`src/game/engine.ts` è puro e deterministico. Lo stato contiene:
+`src/game/engine.ts` è puro e deterministico.
+Il nucleo (motore, salvataggi, qualità, environment, post, caricatore del kit) e la libreria Blender (`kitlib.py`) sono condivisi in `projects/_shared/narrative/` e compilati dentro ogni build.
+
+Lo stato contiene:
 
 - `facts`: ricordi appresi, **preservati** attraverso il riavvolgimento;
 - `flags`: scelte e conseguenze, **ripristinati** al punto precedente al dialogo;

@@ -1,3 +1,5 @@
+import type { Lang } from '../i18n';
+
 export type QualitySetting = 'auto' | 'high' | 'low';
 export type SubtitleSize = 'small' | 'medium' | 'large';
 
@@ -10,6 +12,8 @@ export interface Settings {
   muted: boolean;
   speed: number;
   cinema: boolean;
+  language: Lang;
+  reducedEffects: boolean;
 }
 
 export interface Progress {
@@ -31,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   muted: false,
   speed: 1,
   cinema: false,
+  language: 'it',
+  reducedEffects: false,
 };
 
 function readStore(key: string): string | null {
@@ -61,6 +67,8 @@ export function loadSettings(): Settings {
     if (!['auto', 'high', 'low'].includes(merged.quality)) merged.quality = 'auto';
     if (!['small', 'medium', 'large'].includes(merged.subtitleSize)) merged.subtitleSize = 'medium';
     if (!['0.75', '1', '1.25', '1.5'].includes(String(merged.speed))) merged.speed = 1;
+    if (merged.language !== 'it' && merged.language !== 'en') merged.language = 'it';
+    merged.reducedEffects = Boolean(merged.reducedEffects);
     merged.volume = Math.min(1, Math.max(0, Number(merged.volume) || 0));
     return merged;
   } catch {

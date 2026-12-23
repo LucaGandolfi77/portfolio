@@ -32,6 +32,23 @@ export const MODES = {
     powerEvery: 26,
     rivals: 4,
   },
+  oro: {
+    id: 'oro',
+    name: 'Corsa all’Oro',
+    emoji: '🪙',
+    pitch: '2 minuti di caccia al tesoro: l’oro esce ogni 10 secondi, vale 750 punti e i potenziamenti fioccano.',
+    scale: 1,
+    time: 100,
+    knockout: false,
+    density: 1.15,
+    goldFirst: 6,
+    goldEvery: 10,
+    goldLife: 12,
+    goldValue: 750,
+    goldBurst: 2,
+    powerEvery: 11,
+    rivals: 4,
+  },
 };
 
 export const MODE_IDS = Object.keys(MODES);

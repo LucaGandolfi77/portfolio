@@ -669,6 +669,19 @@ const luna = {
   },
 };
 
+/* ================================================================= METEO */
+
+/** Meteo leggero per ambientazione (src/world/weather.js). */
+export const WEATHER = {
+  portomarina: { type: 'motes', colors: [0xffe0b0, 0xff9d7a, 0xffd15c], count: 110, size: 0.9, opacity: 0.7 },
+  polvererosa: { type: 'dust', colors: [0xf0c890, 0xd9a878, 0xc98a54], count: 150, size: 0.85, opacity: 0.55 },
+  nevegal: { type: 'snow', colors: [0xffffff, 0xe8f4ff, 0xcfe4f0], count: 230, size: 1.15, opacity: 0.9 },
+  giardino: { type: 'petals', colors: [0xffc2d1, 0xffe3ea, 0xffffff], count: 130, size: 1.1, opacity: 0.9 },
+  notteneon: { type: 'sparks', colors: [0x6fd8ff, 0xff6fa8, 0xffe98a], count: 150, size: 1.0, opacity: 0.85 },
+  vigneto: { type: 'fireflies', colors: [0xffe27a, 0xb6e86f, 0xffc93c], count: 95, size: 1.25, opacity: 0.95 },
+  luna: { type: 'stardust', colors: [0xffffff, 0xbfe8ff, 0xd8c8ff], count: 130, size: 0.95, opacity: 0.75 },
+};
+
 /* =============================================================== REGISTRO */
 
 export const THEMES = {

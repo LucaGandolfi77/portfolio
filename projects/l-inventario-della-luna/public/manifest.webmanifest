@@ -1,0 +1,66 @@
+{
+  "id": "./",
+  "name": "L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo in sei atti",
+  "short_name": "Inventario Luna",
+  "description": "Cortometraggio animato 3D di 13 minuti in sei atti: 32 modelli Blender, colonna sonora procedurale, sottotitoli IT/EN. Guardalo nel browser, anche offline.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "categories": ["entertainment", "arts", "video"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/screenshot-01.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Il paese dove si perde il senno — Atto I"
+    },
+    {
+      "src": "screenshots/screenshot-02.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Il carnevale dei perduti — Atto V"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Guarda il film",
+      "short_name": "Guarda",
+      "description": "Apri il lettore e inizia la proiezione",
+      "url": "./",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

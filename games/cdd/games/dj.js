@@ -108,7 +108,7 @@ export function createDj(api) {
     Audio.sfx(state.score > 0 ? 'jackpot' : 'fail');
     FX.flash('#f4cf7a', 0.32);
     if (state.score > 0) FX.confetti(Renderer.w / 2, Renderer.h * 0.38, 42);
-    setTimeout(() => api.end({
+    api.finish({
       score: Math.floor(state.score),
       maxCombo: state.maxCombo,
       hits: state.hits,
@@ -118,7 +118,7 @@ export function createDj(api) {
       message: api.lang === 'en'
         ? `ACCURACY ${accuracy}% · MAX COMBO ${state.maxCombo}`
         : `PRECISIONE ${accuracy}% · COMBO MAX ${state.maxCombo}`
-    }), 550);
+    }, 0.55);
   }
 
   function update(dt) {

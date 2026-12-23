@@ -43,7 +43,7 @@ describe('esportazione SRT', () => {
     expect(srt.trim().endsWith('È un magazzino.')).toBe(true);
   });
 
-  it('il file statico pubblico esiste ed è coerente col film', () => {
+  it('il file statico pubblico italiano esiste ed è coerente col film', () => {
     const srt = readFileSync(path.join(root, 'public/assets/captions.it.srt'), 'utf8');
     expect(srt.startsWith('1\n00:00:')).toBe(true);
     expect(srt).toContain('ASTOLFO: Mi chiamo Astolfo.');
@@ -53,5 +53,16 @@ describe('esportazione SRT', () => {
     expect(srt).toContain('ASTOLFO: Sempre.');
     expect(srt).toContain('ORLANDO: Meno male.');
     expect(srt).toContain('ASTOLFO: Buongiorno, Terra. Buongiorno, Luna. A domani.');
+  });
+
+  it('il file statico pubblico inglese esiste ed è coerente col film', () => {
+    const srt = readFileSync(path.join(root, 'public/assets/captions.en.srt'), 'utf8');
+    expect(srt.startsWith('1\n00:00:')).toBe(true);
+    expect(srt).toContain('ASTOLFO: My name is Astolfo.');
+    expect(srt).toContain('ORLANDO: Are you still mad?');
+    expect(srt).toContain('ASTOLFO: Always.');
+    expect(srt).toContain('ORLANDO: Thank goodness.');
+    expect(srt).toContain('ASTOLFO: Good morning, Earth. Good morning, Moon. See you tomorrow.');
+    expect(srt.split('\n\n').filter((block) => block.trim()).length).toBe(218);
   });
 });
