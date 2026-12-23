@@ -298,9 +298,7 @@
     'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'snake', 'memory', 'math-duel', 'tokyo',
     'farkle', 'goose', 'visual-novels', 'wikipedia', 'card-games', 'coloring-book',
     'friends-tycoon', 'voidbound', 'arcade-lab', 'neon-kart',
-    'city-sim', 'tamagotchi', 'precision-skating',
-    /* medieval RTS: Crown & Keep is the maintained one */
-    'medieval-skirmish', 'oak-and-iron'
+    'city-sim', 'tamagotchi', 'precision-skating'
   ];
   /* Extra episodes, linked under the card of their game. */
   const addOns = {
