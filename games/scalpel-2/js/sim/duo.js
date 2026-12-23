@@ -6,7 +6,7 @@ export class Duo {
   get other() { return this.ops[1 - this.cur]; }
   get canSwitch() { return !this.other.over && this.cool <= 0 && this.op.mode !== 'choice' && !this.op.crisis; }
   swap(force) { if (!force && !this.canSwitch) return false; const a = this.op; if (a.tip.down) a.up(); a.breath.release(); this.cur = 1 - this.cur; this.switches++; this.cool = 1.2; const b = this.op; b.breath.ph = .1; if (b.st <= 15) b.st = Math.max(b.st, 16); return true; }
-  step() { this.cool = Math.max(0, this.cool - 1 / 60); this.op.step(); if (!this.other.over) this.other.stepAway(); if (this.op.over?.ok && !this.other.over && (this.after = (this.after || 0) + 1) > 100) { this.after = 0; this.swap(true); } }
+  step() { this.cool = Math.max(0, this.cool - 1 / 60); this.op.step(); if (this.op.wantSwap) { this.op.wantSwap = false; this.swap(true); return; } if (!this.other.over) this.other.stepAway(); if (this.op.over?.ok && !this.other.over && (this.after = (this.after || 0) + 1) > 100) { this.after = 0; this.swap(true); } }
   get over() { const [a, b] = this.ops; if (a.over && !a.over.ok) return a.over; if (b.over && !b.over.ok) return b.over; if (!a.over || !b.over) return null; return { ok: true, report: this.report() }; }
   report() {
     const [a, b] = this.ops.map((o) => o.over.report), r = { ...a }; for (const k of ['total', 'precision', 'calm', 'order', 'pace', 'life']) r[k] = Math.round((a[k] + b[k]) / 2);

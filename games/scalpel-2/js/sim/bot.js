@@ -16,7 +16,7 @@ export class Bot {
     if (op.crisis) { const k = op.crisis, ph = (k.t / k.beat) % 1; const on = ph < .12; c.down = on && !this.was; this.was = on; return c; }
     if (this.gi !== op.pi || this.goal !== op.goal) { this.gi = op.pi; this.goal = op.goal; this.s = null; this.wait = .25 + (1 - this.skill) * .5; c.down = false; return c; }
     if (this.wait > 0) { this.wait -= dt; c.down = false; return c; }
-    if (!this.s) { this.s = this.plan(); if (!this.s) { this.wait = .3; return c; } this.k = 0; }
+    if (!this.s) { this.s = this.plan(); if (!this.s) { this.wait = op.goal?.heart ? .02 : .3; return c; } this.k = 0; }
     const s = this.s; c.tool = s.tool;
     if (op.tool !== s.tool) { c.down = false; return c; }
     if (s.still && !s.go) { // wait for the quiet part of the breath, or ask for it
@@ -68,6 +68,7 @@ export class Bot {
       case 'suture': {
         const i = g.us.findIndex((u) => !g.s.stitches.some((s) => s.u === u)); if (i < 0) return null;
         const p = stitchDot(g.s, g.us[i], -1), q = stitchDot(g.s, g.us[i], 1); if (op.fluid.at(p.x, p.y) > .8) return this.sweep();
+        if (g.heart && (op.beatPh < .28 || op.beatPh > .5)) { this.wait = .01; return null; }
         return this.line('needle', [p, q], .8, { still: this.skill > .4 ? .3 : 0, dwell: .06 });
       }
       case 'inject': { const p = { x: g.x, y: g.y }, L = .04 + .55 * (g.want * (1 + (1 - this.skill) * .2) - g.dose); return this.line('syringe', [p, { x: p.x, y: p.y - L }], .26, { dwell: .5, j: .5 }); }
@@ -96,4 +97,16 @@ export function autoplay(op, opts = {}, limit = 420) {
     op.events.length = 0;
   }
   return log;
+}
+/** Two beds: a bot at each table, crossing over when the other one calls. */
+export function autoplayDuo(duo, opts = {}, limit = 420) {
+  const st = duo.ops.map((op) => ({ bot: new Bot(op, opts), was: false })); let n = 0;
+  while (!duo.over && n++ < limit * 60) {
+    const i = duo.cur, op = duo.op, s = st[i], c = s.bot.step(1 / 60);
+    if (!opts.stay && duo.other.st < 48 && op.st > 60 && op.mode === 'work' && !op.tip.down && duo.swap()) { s.was = false; continue; }
+    if (c.choose != null) op.choose(c.choose); if (c.tool !== op.tool) op.setTool(c.tool); if (c.hold != null) op.hold(c.hold);
+    if (c.down && !s.was) op.pointer('down', c.x, c.y); else if (c.down) op.pointer('move', c.x, c.y); else if (s.was) op.pointer('up', c.x, c.y);
+    s.was = c.down; duo.step(); if (duo.cur !== i) s.was = false; duo.ops.forEach((o) => { o.events.length = 0; });
+  }
+  return duo.over;
 }

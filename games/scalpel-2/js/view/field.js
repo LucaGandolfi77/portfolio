@@ -28,7 +28,7 @@ export class Field {
       steel: S({ color: 0xc9d2d8, metalness: .82, roughness: .28, envMapIntensity: 1.7 }), dark: S({ color: 0x1a222b, roughness: .5 }), grip: S({ color: 0x12707c, roughness: .42 }), brass: S({ color: 0xd9a24a, metalness: .7, roughness: .34, envMapIntensity: 1.7 }),
       ivory: S({ color: 0xe9e4d4, roughness: .4 }), body: S({ color: 0xefe8d8, roughness: .35 }), amber: S({ color: 0xf0932a, roughness: .35 }), glass: new T.MeshStandardMaterial({ color: 0xcfeaf0, roughness: .05, transparent: true, opacity: .34, envMapIntensity: 2 }), liquid: S({ color: 0x58c3da, roughness: .1 }),
       lens: S({ color: 0x1d3346, roughness: .2 }), glove: S({ color: 0x79b6c9, roughness: .4 }), gown: S({ color: 0x17626b, roughness: .85 }), gauze: S({ color: 0xf2efe6, roughness: .95 }), drape: S({ color: 0x1b7480, roughness: .9, side: T.DoubleSide }), thread: new T.MeshStandardMaterial({ color: 0x23356b, roughness: .5 }),
-      shard: new T.MeshStandardMaterial({ color: 0xa9dccb, roughness: .04, transparent: true, opacity: .62, envMapIntensity: 3, side: T.DoubleSide }), gold: S({ color: 0xf0b84a, metalness: 1, roughness: .18, envMapIntensity: 1.7 }), bone: S({ color: 0xe9dcc0, roughness: .5 }), fur: S({ color: 0x5d5148, roughness: .95 }), iron: S({ color: 0x6b6f76, metalness: .9, roughness: .4 }), coral: S({ color: 0xd9765a, roughness: .6 }),
+      shard: new T.MeshStandardMaterial({ color: 0xa9dccb, roughness: .04, transparent: true, opacity: .62, envMapIntensity: 3, side: T.DoubleSide }), gold: S({ color: 0xf0b84a, metalness: 1, roughness: .18, envMapIntensity: 1.7 }), bone: S({ color: 0xe9dcc0, roughness: .5 }), fur: S({ color: 0x5d5148, roughness: .95 }), wood: S({ color: 0x8a5a33, roughness: .8 }), iron: S({ color: 0x6b6f76, metalness: .9, roughness: .4 }), coral: S({ color: 0xd9765a, roughness: .6 }),
     };
   }
   dress(g) { g.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = this.soft?.[n] || this.mats[n] || o.material; } }); return g; }
@@ -115,7 +115,7 @@ export class Field {
       if (o.pulse) g.scale.setScalar((o.scale || 1) * (1 + .04 * Math.exp(-op.beatPh * 5)));
     }
     this.syncClamps(op, m, lz); this.syncTies(op, m, lz); this.syncGauze(op, m); this.syncBleeders(op, m, lz); this.syncHolders(op, m);
-    const pu = this.pool.material.uniforms; this.pool.visible = on === 'floor' && op.fluid.total > .001; this.pool.position.set(0, 0, (def.poolZ ?? this.workZ - .09) + lz + Math.min(.07, op.fluid.total * .05)); pu.clear.value = op.fluid.clear; pu.t.value = t; pu.dim.value = 1 - this.dark * .8;
+    const pu = this.pool.material.uniforms; this.pool.visible = on === (def.poolOn || 'floor') && op.fluid.total > .001; this.pool.position.set(0, 0, (def.poolZ ?? this.workZ - .09) + lz + Math.min(.07, op.fluid.total * .05)); pu.clear.value = op.fluid.clear; pu.t.value = t; pu.dim.value = 1 - this.dark * .8;
     this.syncTool(op, dt, ui);
   }
   anyOpen() { return Object.values(this.op.slits).some((s) => s.open > .02); }

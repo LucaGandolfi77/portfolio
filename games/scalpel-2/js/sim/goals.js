@@ -194,7 +194,7 @@ export const goals = {
   suture: {
     tools: ['needle'],
     init(op, g) {
-      g.s = op.slits[g.slit]; g.n = g.n || 5; g.s.need = g.n; g.s.stitches = []; g.s.open = g.gape ?? .3; g.err = 0; g.bad = 0; g.times = []; g.cur = null; g.beats = [];
+      g.s = op.slits[g.slit]; g.n = g.n || 5; g.s.need = g.n; g.s.stitches = []; g.s.open = g.gape ?? .3; g.err = 0; g.bad = 0; g.times = []; g.cur = null;
       g.us = Array.from({ length: g.n }, (_, i) => ((i + .5) / g.n * 2 - 1) * g.s.half * .9);
     },
     next(g) { return g.us.findIndex((u) => !g.s.stitches.some((s) => s.u === u)); },
@@ -202,6 +202,7 @@ export const goals = {
       g.cur = null; let bd = .11 * op.lv.tol;
       g.us.forEach((u, i) => { if (g.s.stitches.some((s) => s.u === u)) return; for (const side of [-1, 1]) { const q = stitchDot(g.s, u, side), d = dist(p.x, p.y, q.x, q.y); if (d < bd) { bd = d; g.cur = { i, side, e: d, t: op.t, q }; } } });
       if (g.cur && op.fluid.at(p.x, p.y) > .9) { g.cur = null; op.note('wet'); }
+      if (g.cur && g.heart && op.beatPh < .24) { op.emit('slip'); op.note('onBeat'); g.bad++; g.cur = null; return; }
       if (g.cur) op.emit('pierce', {}); else { g.bad++; op.emit('miss'); }
     },
     hold(op, g, p) { if (g.cur) { g.cur.x = p.x; g.cur.y = p.y; } },
@@ -210,7 +211,6 @@ export const goals = {
       const u = g.us[c.i], q = stitchDot(g.s, u, -c.side), d = dist(p.x, p.y, q.x, q.y), tol = .105 * op.lv.tol;
       if (d > tol) { g.bad++; op.emit('slip'); if (d > tol * 2.2) op.hurt('prick', p.x, p.y, 1.2, { rate: .25 }); return; }
       g.err += (c.e + d) / (tol * 2);
-      if (g.heart) g.beats.push(op.beatGap(c.t));
       const last = g.times[g.times.length - 1]; g.times.push(op.t);
       let steady = false;
       if (g.times.length > 2) { const a = last - g.times[g.times.length - 3], b = op.t - last; steady = Math.abs(a - b) < .35 * Math.max(a, b); if (steady) g.steady = (g.steady || 0) + 1; }

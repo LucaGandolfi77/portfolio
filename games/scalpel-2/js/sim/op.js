@@ -21,6 +21,7 @@ export class Operation {
     this.objs = {}; for (const o of def.objects || []) this.addObj(o);
     this.clamps = {}; for (const c of def.clamps || []) this.clamps[c.id] = { ...c, clicks: 0, on: false, set: false };
     this.ties = {}; for (const c of def.ties || []) this.ties[c.id] = { ...c, loop: 0, ten: 0, done: false };
+    this.spots = {}; for (const [k, l] of Object.entries(def.spots || {})) { const q = l[Math.floor(this.rng() * l.length)]; this.spots[k] = { x: q[0], y: q[1] }; }
     this.nerve = def.nerve ? def.nerve.map((p) => ({ ...p })) : null;
     this.bleeders = []; this.gauzes = []; this.bid = 0; this.removedGauze = 0; this.placedGauze = 0;
     for (const b of def.bleeders || []) this.addBleeder(b);
@@ -144,7 +145,8 @@ export class Operation {
     if (e.sound) this.emit(e.sound);
     if (e.move) for (const [id, q] of Object.entries(e.move)) Object.assign(this.objs[id], q);
     // the wound opens where the target really is, not where the chart says
-    if (e.aim) { const s = this.slits[e.aim.slit], o = this.objs[e.aim.obj]; s.cx = clamp(o.x + (e.aim.dx || 0), -.35, .35); s.cy = clamp(o.y + (e.aim.dy || 0), -.4, .4); this.emit('aim', { slit: e.aim.slit }); }
+    if (e.aim) { const s = this.slits[e.aim.slit], o = this.objs[e.aim.obj] || this.spots[e.aim.at]; s.cx = clamp(o.x + (e.aim.dx || 0), -.35, .35); s.cy = clamp(o.y + (e.aim.dy || 0), -.4, .4); this.emit('aim', { slit: e.aim.slit }); }
+    if (e.swap) this.wantSwap = true;
     if (e.tool) this.setTool(e.tool);
     if (e.clearGauze) this.gauzes.length = 0;
     if (e.release) for (const c of Object.values(this.clamps)) if (e.release.includes(c.id)) { c.set = c.on = false; c.gone = true; }
@@ -160,7 +162,7 @@ export class Operation {
     if (p.fx) this.fx(p.fx);
     this.phaseT = 0; this.phaseHurt = Object.values(this.count).reduce((a, b) => a + b, 0);
     if (p.type === 'choice') { this.goal = null; this.choice = p; this.mode = 'choice'; this.breath.release(); this.emit('choice', { p }); this.emit('phase', { p, i: this.pi }); return; }
-    this.goal = { ...p, ids: p.ids && [...p.ids] }; goals[p.type].init(this, this.goal);
+    this.goal = { ...p, ids: p.ids && [...p.ids], ...(p.at ? this.spots[p.at] : {}) }; goals[p.type].init(this, this.goal);
     this.mode = 'work'; this.emit('phase', { p, i: this.pi });
     this.checkpoint = this.pi;
   }
@@ -203,7 +205,7 @@ export class Operation {
       const target = (this.def.hr || 74) + (100 - this.st) * .6 + this.stress * 26 + Math.max(0, 94 - this.breath.o2) * 1.6;
       this.hr += (target - this.hr) * Math.min(1, d * 1.2); this.beatPh += d * this.hr / 60;
       if (this.beatPh >= 1) { this.beatPh %= 1; this.beatT = this.t; this.emit('beat', { hr: this.hr }); }
-    } else { this.hr = 0; }
+    } else { this.hr = 0; this.st -= d * 1.15 * this.lv.hurt; }
     this.stress = Math.max(0, this.stress - d * .09);
     // bleeding
     let flow = 0;
@@ -218,7 +220,7 @@ export class Operation {
     this.st -= flow * d * 1.15;
     if (this.breath.o2 < 86) this.st -= (86 - this.breath.o2) * d * .35;
     this.cap = clamp(this.cap, 45, 100);
-    if (flow < .05 && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
+    if (flow < .05 && !this.heartOff && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
     this.motion();
     if (++this.tick % 2 === 0 || !this.tick) { this.tick = this.tick || 0; this.fluid.step(d * 2, this.lv.sway * Math.sin(this.t * .83) * .25, -.05); }
     // tip follows the finger with a little inertia: a hand, not a cursor
@@ -279,9 +281,6 @@ export class Operation {
       if (hit.heat >= 1.45) { this.seal(hit); hit.heating = false; this.hurt('burn', p.x, p.y, 2, null); }
     } else { this.still += dt; this.emit('sizzle', { v: .15 }); if (this.still > .55) { this.still = -.5; this.hurt('burn', p.x, p.y, 2, null); } }
   }
-  /** Seconds between a moment and the nearest heartbeat pause (for stitches on a beating heart). */
-  beatGap() { return this.beatPh; }
-
   progress() { return this.goal ? goals[this.goal.type].progress(this, this.goal) : 0; }
 
   finish(ok) {

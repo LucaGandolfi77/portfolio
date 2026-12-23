@@ -1,0 +1,38 @@
+/* 6 · Le bolle — the only place where stillness hides the answer: he must breathe for you to find the leak. */
+export default {
+  id: 'bolle', n: 6, hr: 92, mood: 'sea', poolOn: 'lung',
+  title: ['Le bolle', 'Bubbles'],
+  patient: { name: 'Elio Sant’Orso', age: 24, job: ['prima tromba della banda di Porto Alto', 'first trumpet, Porto Alto band'], face: 'elio' },
+  tools: ['scalpel', 'retractor', 'syringe', 'fingers', 'suction', 'needle', 'gauze', 'cautery'],
+  breath: { period: 4.0 }, motion: { dy: .085, dx: .02, dz: .085 },
+  spots: { leak: [[.18, .16], [-.22, .10], [.05, -.20], [-.10, .24], [.26, -.06]], leak2: [[-.30, -.24], [.34, .30], [-.02, .38], [.30, -.30]] },
+  sheets: [
+    { id: 'skin', tex: 'skin_a', tint: 0xffe3d6, z: 0, thick: .14, slit: { half: .66, rot: -.28, bow: .05, max: .46, cx: 0, cy: 0 } },
+    { id: 'lung', tex: 'lung', z: -.36, thick: .06, breathK: 1.7, lips: ['#f3b7ac', '#eda598', '#e4897e', '#cf6a63', '#b04a48', '#8a3234'], slit: { half: .15, rot: .5, bow: 0, max: .10, cx: 0, cy: 0, cut: true, scar: false } },
+    { id: 'floor', tex: 'lung', tint: 0xb08080, z: -.60 },
+  ],
+  workZ: -.30, poolZ: -.31, models: ['costole'],
+  parts: [{ model: 'rib_0', x: 0, y: .52, z: -.13 }, { model: 'rib_1', x: 0, y: -.52, z: -.13 }],
+  phases: [
+    { id: 'skin', type: 'cut', slit: 'skin', on: 'skin', tool: 'scalpel', par: 7, goal: ['Incidi tra le due costole', 'Cut between the two ribs'], say: ['nives', 'Ha tenuto un do per scommessa. Il polmone ha ceduto prima del pubblico.', 'He held a high C on a bet. The lung gave out before the audience did.'] },
+    { id: 'open', type: 'retract', slit: 'skin', on: 'skin', tool: 'retractor', to: .85, par: 6, goal: ['Allarga lo spazio', 'Widen the gap'] },
+    { id: 'pour', type: 'inject', x: .0, y: .05, want: 1, floods: 520, on: 'lung', tool: 'syringe', par: 7, zoom: 1.15, fx: { surface: false }, goal: ['Versa l’acqua salata: riempi il campo', 'Pour the saline: fill the field'], say: ['teo', 'Come con le camere d’aria della bicicletta! …Posso dirlo o è irrispettoso?', 'Like a bicycle tube! …Can I say that or is it rude?'] },
+    { id: 'find', type: 'spot', at: 'leak', bubble: true, on: 'lung', tool: 'fingers', par: 9, zoom: 1.15, teach: 'bubbles', goal: ['Tocca dove salgono le bolle. Solo se respira', 'Touch where bubbles rise. Only while he breathes'], say: ['nives', 'Stavolta non chiedermi di fermarlo. Se non respira, il buco non parla.', 'Don’t ask me to hold him this time. If he doesn’t breathe, the hole won’t talk.'], end: { aim: { slit: 'lung', at: 'leak' }, open: { lung: .55 } } },
+    { id: 'how', type: 'choice', on: 'lung', zoom: 1.3, who: 'nives',
+      ask: ['Trovato. Con i punti tiene per sempre ma il tessuto è sottile; con una toppa è un attimo, però cede più facilmente.', 'Found it. Stitches hold for life, but the tissue is thin. A patch is quick, but gives more easily.'],
+      options: [
+        { id: 'sew', label: ['Cuciamo', 'We sew'], detail: ['Tre punti su un tessuto che non sta mai fermo.', 'Three stitches in tissue that never rests.'], fx: { flag: 'sew' } },
+        { id: 'patch', label: ['Mettiamo la toppa', 'We patch it'], detail: ['Premi e resta fermo. Forse dovremo ricontrollare due volte.', 'Press and keep still. We may have to check twice.'], fx: { flag: 'patch', order: -6 } },
+      ] },
+    { id: 'dry', type: 'drain', on: 'lung', tool: 'suction', par: 9, to: .12, zoom: 1.2, goal: ['Aspira l’acqua', 'Suction the water out'] },
+    { id: 'sew', type: 'suture', if: 'sew', slit: 'lung', on: 'lung', tool: 'needle', n: 3, par: 10, gape: .5, zoom: 1.5, goal: ['Tre punti leggeri. Ora sì: Fermo', 'Three light stitches. Now, yes: Hold'] },
+    { id: 'patch', type: 'press', if: 'patch', at: 'leak', on: 'lung', tool: 'gauze', par: 6, time: 3.5, zoom: 1.4, goal: ['Premi la toppa e segui il respiro', 'Press the patch and follow his breath'], end: { open: { lung: 0 } } },
+    { id: 'again', type: 'inject', x: 0, y: .05, want: 1, floods: 520, on: 'lung', tool: 'syringe', par: 7, zoom: 1.15, fx: { surface: false }, goal: ['Acqua di nuovo: controlliamo', 'Water again: let’s check'], say: ['teo', 'Per favore niente bolle, per favore niente bolle…', 'Please no bubbles, please no bubbles…'] },
+    { id: 'find2', type: 'spot', at: 'leak2', bubble: true, on: 'lung', tool: 'fingers', par: 9, zoom: 1.15, goal: ['Ce n’è un’altra, più piccola', 'There is another one, smaller'], say: ['teo', '…Bolle.', '…Bubbles.'] },
+    { id: 'dry2', type: 'drain', on: 'lung', tool: 'suction', par: 9, to: .12, zoom: 1.2, goal: ['Aspira ancora', 'Suction again'] },
+    { id: 'glue', type: 'press', at: 'leak2', on: 'lung', tool: 'fingers', par: 6, time: 3, zoom: 1.4, goal: ['Questa è minuscola: tienila chiusa con un dito', 'This one is tiny: hold it shut with a finger'] },
+    { id: 'edge', type: 'seal', on: 'lung', tool: 'cautery', par: 7, zoom: 1.2, fx: { bleed: [{ x: .34, y: .05, rate: .6 }, { x: -.28, y: -.05, rate: .5 }] }, goal: ['Asciuga i bordi', 'Dry the edges'] },
+    { id: 'count', type: 'count', on: 'lung', tool: 'gauze', par: 4, goal: ['Conta delle garze', 'Gauze count'] },
+    { id: 'close', type: 'suture', slit: 'skin', on: 'skin', tool: 'needle', n: 6, par: 17, gape: .24, dry: true, goal: ['Chiudi. Niente tromba per due mesi', 'Close. No trumpet for two months'] },
+  ],
+};
