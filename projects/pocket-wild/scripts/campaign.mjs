@@ -117,7 +117,7 @@ const hunt = (reason) => {
   const open = REGIONS.findIndex((r) => !s.S.lumi[r.id]), f = W.finds.filter((q) => !s.S.finds[q.id] && !q.lock && !q.buried && !/isola/.test(q.id) && q.region <= open && (q.region < 5 || s.S.flags.bianco) && !hunt.bad.has(q.id)).sort((a, b) => a.region - b.region || dist(a) - dist(b))[0];
   if (f) { if (go(f, 1.6, 200)) { const t = clock; while (!s.S.finds[f.id] && clock - t < 3) tick({ act: 1 }); } if (!s.S.finds[f.id]) hunt.bad.add(f.id); return; }
   const c = REGIONS[Math.max(0, open)].c, a = s.rng.range(0, 6.28), t0 = clock; go({ x: c[0] + Math.cos(a) * 60, z: c[1] + Math.sin(a) * 60 }, 6, 80);
-  while (clock - t0 < 60) { const f2 = fight(); if (f2) tick(f2); else if (!drawNear()) { const m = s.mobs.filter((q) => q.side === 'wild' && q.stained && !q.boss && q.st !== 'dazed').sort((p, q) => dist(p) - dist(q))[0]; if (m) walk(m, 6, 15); else tick(); } }
+  while (clock - t0 < 60) { const f2 = fight(); if (f2) tick(f2); else if (!drawNear()) { const m = s.mobs.filter((q) => q.side === 'wild' && q.stained && !q.boss && q.st !== 'dazed').sort((p, q) => dist(p) - dist(q))[0]; if (m && dist(m) > m.r + 1.4) walk(m, m.r + 1.4, 15); tick(m ? { attack: 1 } : {}); } }
 };
 hunt.bad = new Set();
 const level = (l) => { while (s.P.lvl < l) hunt('esperienza, livello ' + l); };

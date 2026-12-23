@@ -13,6 +13,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Costruzione, albero delle idee, catene di produzione, Notti Bianche, sei guardiani, storia con finale e titoli di coda.
 - Schivata perfetta, tre difficoltà, disegno facilitato, comandi per mancini, italiano e inglese.
 - Musica e suoni sintetizzati, una banda per regione.
+- Una voce diversa per ogni creatura, ricavata dall'oggetto che è.
+- Semina e irrigazione a mano: nessun obiettivo dipende dalla fortuna.
 - Prove delle regole in Node e prove nel browser per il percorso principale, il ricaricamento e l'uso senza rete.
 
 ### Changed
