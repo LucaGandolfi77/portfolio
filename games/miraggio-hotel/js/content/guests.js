@@ -2,6 +2,7 @@
    Gli id restano quelli della 0.1.0 (guest1 = Ugo, guest2 = Bibi) per la storia e i salvataggi.
 
    day: dove sta e cosa fa in ogni fase [mattina, pomeriggio, sera, notte] -> [stanza, posto]
+   closedSpot: dove va quando la sua stanza è ancora chiusa
    likes: regali (love = +3, like = +1, nope = 0 e una battuta)
    emote: emote che lo rallegrano
 */
@@ -22,19 +23,19 @@ export const GUESTS = {
   },
   leo: {
     name: 'Leo', role: 'game master', look: { skin: '#ffd9b3', hair: '#2c3e50', hairStyle: 'short', top: '#3ddc97', pants: '#2c3e50', acc: 'headphones' },
-    day: [['bar', 'stool'], ['sala_giochi', 'cabinet'], ['sala_giochi', 'table'], ['sala_giochi', 'cabinet']],
+    day: [['piazzale', 'bench'], ['sala_giochi', 'cabinet'], ['sala_giochi', 'table'], ['sala_giochi', 'cabinet']],
     likes: { love: ['patatine', 'spremuta'], like: ['vinile', 'caffe'], nope: ['fiore'] },
     emote: ['jump', 'clap'], voice: 'gg'
   },
   guest2: {
     name: 'Bibi', role: 'attrice senza pubblico', look: { skin: '#ffe0bd', hair: '#d9a441', hairStyle: 'puff', top: '#ff8f3c', pants: '#c2185b', acc: 'crown' },
-    day: [['piscina', 'chair'], ['sala_giochi', 'corner'], ['discoteca', 'floor2'], ['bar', 'lounge']],
+    day: [['piscina', 'deck'], ['sala_giochi', 'corner'], ['discoteca', 'floor2'], ['bar', 'lounge']],
     likes: { love: ['fiore', 'bolle'], like: ['spremuta', 'vinile'], nope: ['quaderno'] },
     emote: ['clap', 'dance'], voice: 'sipario'
   },
   rigo: {
     name: 'Rigo', role: 'bagnino', look: { skin: '#c68b59', hair: '#2b1b0e', hairStyle: 'short', top: '#ff5d5d', pants: '#1f3b73', acc: 'cap' },
-    day: [['piscina', 'water'], ['piscina', 'edge'], ['piscina', 'lounger'], ['bar', 'stool2']],
+    day: [['piscina', 'water'], ['spiaggia', 'tower'], ['piscina', 'lounger'], ['bar', 'stool2']],
     likes: { love: ['spremuta', 'cornetto'], like: ['patatine', 'bolle'], nope: ['cuscino'] },
     emote: ['wave', 'jump'], voice: 'fischio'
   },
@@ -46,7 +47,7 @@ export const GUESTS = {
   },
   nina: {
     name: 'Nina', role: 'giardiniera', look: { skin: '#ffe0bd', hair: '#ecf0f1', hairStyle: 'curly', top: '#7ed957', pants: '#0b7285', acc: 'none' },
-    day: [['giardino', 'beds'], ['giardino', 'fountain'], ['giardino', 'beds'], ['terrazza', 'bench']],
+    day: [['giardino', 'beds'], ['giardino', 'fountain'], ['giardino', 'beds'], ['terrazza', 'bench']], closedSpot: ['piazzale', 'bench'],
     likes: { love: ['fiore', 'quaderno'], like: ['spremuta', 'cornetto'], nope: ['patatine'] },
     emote: ['heart'], voice: 'shh'
   },
@@ -64,13 +65,13 @@ export const GUESTS = {
   },
   stella: {
     name: 'Stella', role: 'astronoma', look: { skin: '#ffe0bd', hair: '#ecf0f1', hairStyle: 'curly', top: '#4a3f9e', pants: '#2a2a5e', acc: 'glasses' },
-    day: [['bar', 'table'], ['giardino', 'fountain'], ['terrazza', 'scope'], ['terrazza', 'scope']],
+    day: [['bar', 'table2'], ['faro', 'rocks'], ['terrazza', 'scope'], ['terrazza', 'scope']], closedSpot: ['faro', 'bench'],
     likes: { love: ['quaderno', 'caffe'], like: ['cornetto', 'bolle'], nope: ['patatine'] },
     emote: ['wave'], voice: 'fascinante'
   },
   tino: {
     name: 'Tino', role: 'gabbiano capo', gull: true,
-    day: [['terrazza', 'rail'], ['piscina', 'edge'], ['terrazza', 'rail'], ['terrazza', 'rail']],
+    day: [['terrazza', 'rail'], ['spiaggia', 'shore'], ['terrazza', 'rail'], ['terrazza', 'rail']], closedSpot: ['spiaggia', 'shore'],
     likes: { love: ['patatine', 'pasta'], like: ['cornetto', 'caffe'], nope: ['fiore'] },
     emote: ['jump'], voice: 'squaw'
   },

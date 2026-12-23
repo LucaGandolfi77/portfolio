@@ -76,7 +76,7 @@ export class Game {
     let [room, spot] = table[ph];
     if (id === 'guest2' && s.changes.debutto && ph === 3) [room, spot] = ['discoteca', 'floor'];
     if (id === 'sergio' && s.changes.tavolata && ph === 2) [room, spot] = ['giardino', 'path'];
-    if (ROOMS[room].unlock && !this.roomOpen(room)) [room, spot] = ['bar', 'lounge'];
+    if (ROOMS[room].unlock && !this.roomOpen(room)) [room, spot] = g.closedSpot || ['bar', 'lounge2'];
     const sp = ROOMS[room].spots[spot] || { c: 2, r: 2, act: 'idle', dir: 'f' };
     let act = sp.act;
     if (id === 'guest1') act = 'sleep';

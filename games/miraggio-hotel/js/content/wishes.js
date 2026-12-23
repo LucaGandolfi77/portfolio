@@ -40,7 +40,7 @@ export const WISHES = [
   {
     id: 'lola_penna', who: 'lola', title: 'La penna blu', ch: 2,
     unlock: ['chapter>=2'],
-    steps: [{ kind: 'collect', items: [{ id: 'penna', room: 'bar', c: 5, r: 2, name: 'la penna blu di Lola' }], text: 'Cerca la penna blu: Lola l\'ha lasciata dove si brinda' }],
+    steps: [{ kind: 'collect', items: [{ id: 'penna', room: 'bar', c: 10, r: 7, name: 'la penna blu di Lola' }], text: 'Cerca la penna blu: Lola l\'ha lasciata dove si brinda' }],
     reward: { coins: 15, aff: 3 }, change: 'registro_luce', done: 'w_lola_penna'
   },
   {
@@ -85,7 +85,7 @@ export const WISHES = [
   {
     id: 'stella_telescopio', who: 'stella', title: 'La lente appannata', ch: 5,
     unlock: ['flag.c5_a'], auto: true,
-    steps: [{ kind: 'collect', items: [{ id: 'lente', room: 'sala_giochi', c: 5, r: 4, name: 'la lente del telescopio' }], text: 'Ritrova la lente: Tino l\'ha portata in Sala Giochi' }],
+    steps: [{ kind: 'collect', items: [{ id: 'lente', room: 'sala_giochi', c: 10, r: 6, name: 'la lente del telescopio' }], text: 'Ritrova la lente: Tino l\'ha portata in Sala Giochi' }],
     reward: { coins: 20, aff: 3 }, change: 'telescopio', done: 'w_stella_telescopio'
   },
   {
@@ -94,9 +94,9 @@ export const WISHES = [
     steps: [{
       kind: 'collect', text: 'Trova i tre bigliettini del Professore',
       items: [
-        { id: 'bigl_acqua', room: 'piscina', c: 7, r: 5, tod: ['sera', 'notte'], name: 'un bigliettino a bordo vasca' },
+        { id: 'bigl_acqua', room: 'piscina', c: 12, r: 8, tod: ['sera', 'notte'], name: 'un bigliettino a bordo vasca' },
         { id: 'bigl_cucina', room: 'cucina', c: 4, r: 1, name: 'un bigliettino sotto il mestolo' },
-        { id: 'bigl_stelle', room: 'terrazza', c: 6, r: 5, name: 'un bigliettino legato al parapetto' }
+        { id: 'bigl_stelle', room: 'terrazza', c: 12, r: 9, name: 'un bigliettino legato al parapetto' }
       ]
     }],
     reward: { coins: 15, aff: 2 }, change: 'valigia_aperta', silent: true
@@ -106,6 +106,44 @@ export const WISHES = [
     unlock: ['flag.c7_max'], auto: true,
     steps: [{ kind: 'game', game: 'ritmo', score: 60, text: 'Fai almeno 60 punti a Ritmo' }],
     reward: { coins: 25, aff: 3 }, change: 'palla_specchi', done: 'w_max_palla'
+  },
+  /* fuori dall'hotel */
+  {
+    id: 'lola_insegna', who: 'lola', title: 'L\'insegna storta', ch: 3,
+    unlock: ['chapter>=3', 'wish.lola_penna'],
+    steps: [{
+      kind: 'collect', text: 'Ritrova le tre lettere dell\'insegna: Piazzale, Giardino e Spiaggia',
+      items: [
+        { id: 'lettera_m', room: 'piazzale', c: 3, r: 13, name: 'la M dell\'insegna' },
+        { id: 'lettera_g', room: 'giardino', c: 14, r: 13, name: 'la G dell\'insegna' },
+        { id: 'lettera_o', room: 'spiaggia', c: 17, r: 3, name: 'la O dell\'insegna' }
+      ]
+    }],
+    reward: { coins: 25, aff: 3 }, change: 'insegna', done: 'w_lola_insegna'
+  },
+  {
+    id: 'rigo_conchiglie', who: 'rigo', title: 'Cinque conchiglie', ch: 4,
+    unlock: ['chapter>=4', 'wish.rigo_luci'],
+    steps: [{
+      kind: 'collect', text: 'Raccogli cinque conchiglie in Spiaggia',
+      items: [
+        { id: 'conchiglia_1', room: 'spiaggia', c: 2, r: 9, name: 'una conchiglia a ventaglio' },
+        { id: 'conchiglia_2', room: 'spiaggia', c: 7, r: 3, name: 'una conchiglia rosa' },
+        { id: 'conchiglia_3', room: 'spiaggia', c: 12, r: 10, name: 'una conchiglia che fischia' },
+        { id: 'conchiglia_4', room: 'spiaggia', c: 16, r: 2, name: 'una conchiglia minuscola' },
+        { id: 'conchiglia_5', room: 'spiaggia', c: 17, r: 9, name: 'una conchiglia grande come una mano' }
+      ]
+    }],
+    reward: { coins: 25, aff: 3 }, change: 'spiaggia_falo', done: 'w_rigo_conchiglie'
+  },
+  {
+    id: 'stella_faro', who: 'stella', title: 'Il faro spento', ch: 6,
+    unlock: ['chapter>=6', 'wish.stella_telescopio'],
+    steps: [
+      { kind: 'collect', items: [{ id: 'lampada_faro', room: 'piazzale', c: 15, r: 4, name: 'la lampada del faro, avvolta in un giornale' }], text: 'Recupera la lampada del faro: è arrivata per posta, in Piazzale' },
+      { kind: 'tap', room: 'faro', prop: 'faro', n: 1, text: 'Monta la lampada nel faro, sulla Scogliera' }
+    ],
+    reward: { coins: 30, aff: 3 }, change: 'faro_acceso', done: 'w_stella_faro'
   },
   /* dopo il finale: gioco libero */
   {
@@ -162,6 +200,9 @@ export const CHANGES = {
   continua: 'Il cabinato di Leo mostra la scritta CONTINUA',
   debutto: 'Bibi ha un palco vero in Discoteca',
   cometa: 'Una cometa passa sopra la terrazza',
+  insegna: 'L\'insegna MIRAGGIO si accende sul Piazzale',
+  spiaggia_falo: 'La sera, in Spiaggia, si accende il falò',
+  faro_acceso: 'Di notte il faro torna a girare',
   foto_gruppo: 'Nell\'Atrio è appesa una foto di gruppo'
 };
 
@@ -192,6 +233,22 @@ scene('ask_tino_nido', [
   ['tino', "Squaw. Te lo dico perché ormai sei di casa: sopra la cucina ho un nido. Vuoto. Da anni. Il gabbiano capo è un capo solo."],
   ['tino', "Se mi dimostri che il gioco dei Gabbiani si può vincere davvero, diciotto punti almeno, magari qualcuno capisce che questo è un posto sicuro per covare.", { fx: { wish: 'tino_nido' } }]
 ]);
+scene('ask_lola_insegna', [
+  ['lola', "*ding* Oggetto: insegna. Il vento di stanotte si è portato via tre lettere. Adesso sul Piazzale c'è scritto «IRA IO». Un hotel non può chiamarsi così, {nick}."],
+  ['?', [
+    ["Sembra un nome da cattivo", { r: [['lola', "Esatto. E noi siamo un tre stelle. Con riserva."]] }],
+    ["Dove saranno finite?", { r: [['lola', "Una è rimasta in Piazzale, pesava troppo. Una brilla in Giardino. L'ultima voleva vedere il mare: succede anche alle lettere."]] }]
+  ]],
+  ['lola', "Le annoto come «ospiti in ritardo»: una M, una G e una O.", { fx: { wish: 'lola_insegna' } }]
+]);
+scene('ask_rigo_conchiglie', [
+  ['rigo', "Fischio. Lo sai che dalla Spiaggia, la sera, non passa mai nessuno? È buia. La gente ha paura dei posti bui, non dell'acqua."],
+  ['rigo', "Da ragazzo facevamo un cerchio di conchiglie e in mezzo il falò. Me ne servono cinque, belle. Io intanto cerco la legna asciutta.", { fx: { wish: 'rigo_conchiglie' } }]
+]);
+scene('ask_stella_faro', [
+  ['stella', "Fascinante. Dalla Scogliera ho contato le navi che non ci vedono: tutte. Il faro è spento da prima che arrivassi."],
+  ['stella', "Ho ordinato una lampada nuova sette anni fa. Lola dice che è arrivata stamattina, in Piazzale. La montiamo? Ipotesi: qualcuno, da qualche parte, la sta aspettando.", { fx: { wish: 'stella_faro' } }]
+]);
 scene('ask_sergio_tavolata', [
   ['sergio', "Mamma mia, adesso che il Registro è chiuso mi è venuta un'idea enorme. Una tavolata. In giardino. Tutti insieme."],
   ['sergio', "Ma la gente si siede vicina solo se si vuole bene. Fai amicizia vera con almeno sei ospiti, e io apparecchio.", { fx: { wish: 'sergio_tavolata' } }]
@@ -213,6 +270,21 @@ scene('ask_pino_ultimo', [
   ['pino', "Non c'è fretta. Io aspetto. Sono bravo.", { fx: { wish: 'pino_ultimo' } }]
 ]);
 
+scene('w_lola_insegna', [
+  ['_', "Lola sale sulla scala con la M sotto braccio. La O entra per ultima, un po' storta."],
+  ['lola', "*ding* La raddrizzo? …No. Nel disegno era storta. Annoto: «insegna corretta così»."],
+  ['_', "Quando cala la sera, sul Piazzale si accende una scritta rosa: MIRAGGIO."]
+]);
+scene('w_rigo_conchiglie', [
+  ['rigo', "Fischio! Questa la conosco: la senti? Fischia pure lei. Apprendista bagnina."],
+  ['_', "Rigo sistema le conchiglie in cerchio, una alla volta, come se contasse qualcuno."],
+  ['rigo', "Da stasera il falò resta acceso. Chi arriva dal mare, così, sa da che parte è la riva. Anche chi arriva dall'hotel."]
+]);
+scene('w_stella_faro', [
+  ['stella', "La lampada è montata. Ho controllato tre volte. La quarta per emozione, non per metodo."],
+  ['_', "Lassù qualcosa scatta. Un braccio di luce si stende sul mare, gira, torna."],
+  ['stella', "Fascinante. Adesso ci sono due cose che indicano la strada: Caffè per chi guarda in alto, e questo per chi guarda avanti."]
+]);
 scene('w_pino_lampada', [
   ['_', "Ti siedi accanto a Pino. Per un po' nessuno dei due dice niente."],
   ['_', "La lampada tremola un'ultima volta, poi si accende piena e calda. Una luce d'ambra si allarga sul tappeto dell'Atrio."],

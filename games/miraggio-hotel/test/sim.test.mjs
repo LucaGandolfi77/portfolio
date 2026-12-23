@@ -171,3 +171,10 @@ test('pacing: chapters 1-2 on the first day, then one chapter per day you come b
   assert.equal(H.state.story.chapter, 4);
   assert.equal(H.takePending().scene, 'c4_intro');
 });
+
+test('the outdoor wishes can be asked, done and leave their mark', () => {
+  const G = mkGame(freshState());
+  playToEnd(G, { post: true });
+  for (const id of ['lola_insegna', 'rigo_conchiglie', 'stella_faro']) assert.equal(G.state.wishes[id] && G.state.wishes[id].state, 'done', id);
+  for (const c of ['insegna', 'spiaggia_falo', 'faro_acceso']) assert.ok(G.state.changes[c], c);
+});

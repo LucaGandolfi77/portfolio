@@ -12,7 +12,7 @@ export const CHAPTERS = [
     goals: [
       { id: 'pino', kind: 'flag', flag: 'c1_pino', text: 'Siediti a parlare con Pino, sul divano dell\'Atrio' },
       { id: 'lampada', kind: 'wish', wish: 'pino_lampada', text: 'Calma la lampada di Pino' },
-      { id: 'giro', kind: 'rooms', n: 3, list: ['sala_giochi', 'piscina', 'discoteca', 'giardino', 'bar'], text: 'Fai un giro: visita 3 stanze oltre all\'Atrio' },
+      { id: 'giro', kind: 'rooms', n: 3, list: ['sala_giochi', 'piscina', 'discoteca', 'giardino', 'bar', 'piazzale', 'spiaggia', 'faro'], text: 'Fai un giro: visita 3 stanze oltre all\'Atrio' },
       { id: 'lola', kind: 'flag', flag: 'c1_lola', text: 'Torna da Lola alla reception' }
     ],
     beats: [
@@ -40,7 +40,7 @@ export const CHAPTERS = [
   {
     id: 'c3', title: 'La Chiave delle Radici', intro: 'c3_intro', key: 'Chiave delle Radici',
     goals: [
-      { id: 'tuffo', kind: 'swim', near: 'rigo', text: 'Fai un tuffo in Piscina, vicino a Rigo' },
+      { id: 'tuffo', kind: 'swim', near: 'rigo', text: 'Fai un tuffo vicino a Rigo (mattina in Piscina, pomeriggio in Spiaggia)' },
       { id: 'rigo', kind: 'flag', flag: 'c3_rigo', text: 'Ascolta Rigo' },
       { id: 'ugo', kind: 'flag', flag: 'c3_ugo', text: 'Parla a Ugo, in Giardino (piano!)' },
       { id: 'aiuole', kind: 'wish', wish: 'nina_aiuole', text: 'Sveglia le aiuole di Nina' },
