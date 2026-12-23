@@ -364,7 +364,7 @@ export class Game implements TouchGame {
     this.speed = 1;
     this.view.setWorld(world);
     const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
-    this.cameraRig.setZoom(window.innerHeight > window.innerWidth ? 0.72 : 1, true);
+    this.cameraRig.setZoom(this.cameraRig.homeZoom, true);
     this.cameraRig.focusTile(hall.x + 1.5, hall.z - 0.5, true);
     this.menus.close();
     this.hud.reset();
@@ -699,10 +699,11 @@ export class Game implements TouchGame {
     if (!this.world.canAfford(0, def.cost)) return this.refuse('no.resources');
     this.cancelModes();
     // Start from the middle of the picture, on the nearest place where it fits.
-    const { x, z } = this.cameraRig.centre;
+    const { x, z } = this.cameraRig.clearCentre;
     const spot = this.world.findBuildSpot(0, kind, x, z, 10) ?? { tx: Math.floor(x), tz: Math.floor(z) };
     this.placement = { kind, tiles: [spot], valid: true, traced: false };
     this.refreshPlacement();
+    this.cameraRig.reveal(spot.tx + def.size / 2, spot.tz + def.size / 2);
     this.hud.toast(kind === 'wall' ? 'g.placeWall' : 'g.place', 'info');
     this.audio.play('click');
   }

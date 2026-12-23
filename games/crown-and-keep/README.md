@@ -1,7 +1,7 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.3.1`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-23
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.3.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,7 +20,7 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 
 ![A battle at the edge of the village](public/icons/screenshot-wide.jpg)
 
-- **Platform:** PWA for iPhone and other phones, tablets and desktop. Landscape first, portrait works too.
+- **Platform:** PWA for iPhone and other phones, tablets and desktop. Made for both landscape and portrait: turn it whenever you like.
 - **Stack:** TypeScript (strict), Vite, three.js, `vite-plugin-pwa`, Blender 5.3 for every model and animation.
 - **Everything is original:** models, clips, icons, sounds and music are made by the code in this folder.
 

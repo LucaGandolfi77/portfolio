@@ -70,6 +70,9 @@ export class HUD {
     parent.append(this.root);
     for (const element of this.root.querySelectorAll<HTMLElement>('[data-p]')) this.parts[element.dataset.p!] = element;
     this.minimap = new Minimap(this.parts.map as HTMLCanvasElement, game);
+    const measure = new ResizeObserver(() => this.measure());
+    for (const part of ['goals', 'mapbox', 'panel']) measure.observe(this.parts[part]!);
+    measure.observe(this.root);
     this.root.addEventListener('click', this.click);
     this.root.addEventListener('pointerdown', this.press);
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.root.addEventListener(type, () => window.clearTimeout(this.tipTimer));
@@ -78,6 +81,16 @@ export class HUD {
     });
     this.root.addEventListener('contextmenu', (event) => event.preventDefault());
     this.reset();
+  }
+
+  /** Held upright, the map stands on the panel, and the camera looks at the middle of what is left free. */
+  private measure(): void {
+    const { goals, panel, mapbox } = this.parts;
+    const upright = matchMedia('(orientation: portrait) and (max-width: 720px)').matches;
+    this.root.style.setProperty('--panel', `${panel!.offsetHeight}px`);
+    this.game.cameraRig.covered = upright
+      ? { top: goals!.offsetTop + goals!.offsetHeight, bottom: this.root.offsetHeight - mapbox!.offsetTop }
+      : { top: 0, bottom: 0 };
   }
 
   /** New match or new language: rebuild every text. */

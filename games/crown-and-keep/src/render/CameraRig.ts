@@ -6,6 +6,8 @@ import type { Vec2 } from '../core/types';
 const FOV = 26;
 /** Looking from the south-west: the fronts of the houses face the player and the enemy lies up the screen. */
 const YAW = -Math.PI / 4;
+/** Zoom of an upright phone that matches 1 on its side. */
+const UPRIGHT = 0.72;
 const HALF = Math.tan(MathUtils.degToRad(FOV / 2));
 
 /** Long-lens camera that follows the ground: pan, pinch about a point, inertia, picking. World units are half tiles. */
@@ -31,10 +33,21 @@ export class CameraRig {
   /** Height of the land in metres at a point in world units. */
   ground: (x: number, z: number) => number = () => 0;
 
+  /** Points above and below that lie under the interface: what we look at goes to the middle of the rest. */
+  covered = { top: 0, bottom: 0 };
+
+  /** Closeness that suits the shape of the screen: held upright, the picture is narrower. */
+  get homeZoom(): number {
+    return this.height > this.width ? UPRIGHT : 1;
+  }
+
   setViewport(width: number, height: number): void {
+    const before = this.width > 1 ? this.homeZoom : 0;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.camera.aspect = this.width / this.height;
+    // Turning the phone keeps the place and shows about as much land across.
+    if (before) this.setZoom((this.desiredZoom * this.homeZoom) / before, true);
     this.camera.updateProjectionMatrix();
     this.apply();
   }
@@ -134,13 +147,26 @@ export class CameraRig {
   }
 
   focusTile(x: number, z: number, immediate = false): void {
-    this.desired.set(x * TILE_SIZE, 0, z * TILE_SIZE);
+    const clear = this.pickPlane(this.width / 2, (this.height + this.covered.top - this.covered.bottom) / 2);
+    this.desired.set(x * TILE_SIZE + this.target.x - clear.x, 0, z * TILE_SIZE + this.target.z - clear.z);
     this.startPan();
     this.keepInside();
     if (!immediate) return;
     this.target.set(this.desired.x, Math.max(0, this.ground(this.desired.x, this.desired.z)), this.desired.z);
     this.zoom = this.desiredZoom;
     this.apply();
+  }
+
+  /** Moves only if the place is off the picture, at its edge or under the interface. */
+  reveal(x: number, z: number, margin = 64): void {
+    const p = this.tileToScreen(x, z);
+    const { top, bottom } = this.covered;
+    if (p.x < margin || p.x > this.width - margin || p.y < top + margin / 2 || p.y > this.height - bottom - margin / 2) this.focusTile(x, z);
+  }
+
+  /** Tile in the middle of what the interface leaves free. */
+  get clearCentre(): Vec2 {
+    return this.screenToGround(this.width / 2, (this.height + this.covered.top - this.covered.bottom) / 2);
   }
 
   /** Tile at the centre of the picture. */

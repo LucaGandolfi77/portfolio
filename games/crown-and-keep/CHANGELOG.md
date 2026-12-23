@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1] - 2026-12-23
+
+### Changed
+
+- Upright phones have a layout of their own: stores across the top, map on one side and buttons on the other at the bottom, standing on the panel; left-handed mirrors it. On the smallest screens the goals fold while something is selected.
+- The camera puts what it is asked to show in the part of the screen the interface leaves free, and a new building always starts in sight.
+- Turning the phone keeps the place and adjusts the zoom.
+
+### Fixed
+
+- Upright: the Age no longer hides behind the goals, large stores fit, and the pause button stays on the screen at 320 points.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

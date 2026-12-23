@@ -1,5 +1,5 @@
 # Progress note (for whoever resumes)
-Version 0.3.0 is finished on branch `claude/crown-and-keep-complete`: not pushed, no pull request, no tag.
+Version 0.3.0 is on main and online; 0.3.1 (upright layout) is on branch `claude/crown-and-keep-complete`.
 
 - Sources, models and `site/` match. Rebuild with `npm run build` after any change in `src/` or `public/`.
 - Checked by script on phone (844x390) and desktop views: the eight missions and an easy skirmish won, an ignored Fierce skirmish lost, no console errors; offline start; save and reload; context loss.
