@@ -34,3 +34,6 @@ Pino, poi UI completa, gabbiano Tino, audio, PWA, e2e, rimozione vecchi js e tes
   codici stanza ostili, minigiochi, ricarica offline, console pulita) tutti verdi.
 - Gate del repo (check-syntax, validate-versions, check-pwa-caches, audit-pages, audit-projects) senza errori.
 Non verificato: iPhone reale, ascolto della musica da parte di una persona.
+- Aggiunti all'e2e: Memoria completata che dà monete, «Compra» vero nella borsa, visita a un amico seguita da ricarica
+  (partita e camera intatte), opzione `--webkit`. 40 controlli verdi in Chromium e in WebKit, telefono e desktop.
+- `touch-action: manipulation` contro lo zoom da doppio tocco; dock nascosto sotto il dialogo; zoom della stanza su schermi grandi.

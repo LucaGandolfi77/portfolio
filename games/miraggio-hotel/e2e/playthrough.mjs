@@ -17,7 +17,8 @@ fs.mkdirSync(OUT, { recursive: true });
 let pw;
 for (const p of [path.join(REPO, 'tools/quality/node_modules/playwright/index.mjs'), path.resolve(REPO, '../../../tools/quality/node_modules/playwright/index.mjs')]) if (fs.existsSync(p)) { pw = await import(p); break; }
 if (!pw) pw = await import('playwright');
-const { chromium } = pw;
+const ENGINE = process.argv.includes('--webkit') ? 'webkit' : 'chromium';
+const engine = pw[ENGINE];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, res) => {
@@ -57,8 +58,10 @@ async function closeDialogs(p, max = 200) {
 }
 
 async function run(vpName, vp) {
+  if (ENGINE === 'webkit') delete vp.isMobile;
+  vpName = ENGINE + '-' + vpName;
   console.log('\n== ' + vpName);
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   // 1. nuova partita: benvenuto, introduzione, il desiderio di Pino con i tocchi veri
   let p = await page(browser, vp, vpName);
   await p.goto(BASE + 'index.html?dev');
@@ -99,6 +102,12 @@ async function run(vpName, vp) {
     await p.shot('panel-' + what);
     await closeDialogs(p);
   }
+  const before = await p.evaluate(() => window.__MH.S.coins);
+  await p.evaluate(() => window.__MH.panels.open('borsa'));
+  await p.locator('#panelBody button.mini', { hasText: 'Compra' }).first().click();
+  const afterBuy = await p.evaluate(() => window.__MH.S.coins);
+  check(afterBuy < before, vpName + ': «Compra» nella borsa toglie monete (' + before + ' → ' + afterBuy + ')');
+  await closeDialogs(p);
   const bought = await p.evaluate(() => { const G = window.__MH.G; return [G.buy('furniture', 'pianta').ok, G.buy('acc', 'glasses').ok, G.buy('hair', 'long').ok, G.buy('gift', 'caffe').ok]; });
   check(bought.every(Boolean), vpName + ': acquisti di mobile, accessorio, taglio e regalo');
   await p.evaluate(() => { const M = window.__MH; M.G.enterRoom('camera'); return M.showRoom('camera', null); });
@@ -113,12 +122,41 @@ async function run(vpName, vp) {
     await p.shot('friend-' + k);
     check(!(await p.evaluate(() => !!document.querySelector('#panelBody img, #hud img'))), vpName + ': il codice ' + k + ' non inserisce HTML');
   }
+  // dopo una visita: si esce, si salva, si ricarica e la propria camera è intatta
+  const mine = await p.evaluate(() => JSON.stringify(window.__MH.S.camera || window.__MH.S.room_items || null));
+  await p.evaluate(() => { window.__MH.save(); });
+  await p.reload();
+  await p.waitForFunction(() => window.__MH, null, { timeout: 15000 });
+  await closeDialogs(p);
+  const back = await p.evaluate(() => ({ cam: JSON.stringify(window.__MH.S.camera || window.__MH.S.room_items || null), name: document.querySelector('#roomName').textContent, ending: window.__MH.S.story.ending }));
+  check(back.cam === mine && back.ending === 'stay' && !/img|Pino/.test(back.name), vpName + ': dopo la visita e una ricarica la partita e la camera sono intatte (' + back.name + ')');
   // 6. minigiochi: si aprono, si giocano un attimo e restituiscono monete
   for (const game of ['memoria', 'gabbiani', 'ritmo']) {
     await p.evaluate((g) => { window.__MH.playGame(g); }, game);
     await p.click('#game .wide.primary');
     await p.waitForTimeout(game === 'memoria' ? 200 : 1500);
-    if (game === 'memoria') for (let i = 0; i < 4; i++) await p.click('.mcard >> nth=' + i);
+    if (game === 'memoria') {
+      const c0 = await p.evaluate(() => window.__MH.S.coins);
+      const val = async (i) => { await p.click('.mcard >> nth=' + i); return p.locator('.mcard').nth(i).textContent(); };
+      // prima giro le carte a coppie e mi segno i simboli, poi chiudo le coppie rimaste
+      const at = [], done = new Set();
+      for (let i = 0; i < 16; i += 2) {
+        at[i] = await val(i); at[i + 1] = await val(i + 1);
+        if (at[i] === at[i + 1]) { done.add(i); done.add(i + 1); } else await p.waitForTimeout(800);
+      }
+      for (let i = 0; i < 16; i++) {
+        if (done.has(i)) continue;
+        const j = at.findIndex((v, k) => k !== i && v === at[i] && !done.has(k));
+        await val(i); await val(j); done.add(i); done.add(j);
+        await p.waitForTimeout(60);
+      }
+      await p.click('#game .wide.primary', { timeout: 5000 });
+      await idle(p);
+      const c1 = await p.evaluate(() => window.__MH.S.coins);
+      check(c1 > c0, vpName + ': Memoria completata dà monete (' + c0 + ' → ' + c1 + ')');
+      await p.shot('game-memoria');
+      continue;
+    }
     if (game === 'gabbiani') await p.mouse.click(vp.viewport.width / 2, vp.viewport.height / 3);
     if (game === 'ritmo') await p.click('.pad1');
     await p.shot('game-' + game);
