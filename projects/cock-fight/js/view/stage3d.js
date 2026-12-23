@@ -38,13 +38,14 @@ export class Stage3D {
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
     this.camBase = new THREE.Vector3(0, 1.25, 4.6);
     this.lookAt = new THREE.Vector3(0, 0.55, 0);
-    scene.add(new THREE.HemisphereLight(0xfff1dd, 0x7a4a3a, 1.4));
-    const sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
+    this.hemi = new THREE.HemisphereLight(0xfff1dd, 0x7a4a3a, 1.4); scene.add(this.hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
     sun.position.set(2.5, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 15 });
     scene.add(sun);
     this.arena = new THREE.Group(); scene.add(this.arena);
     this.buildProcArena();
+    this.buildCrowd();
     this.fighters = [null, null];
     this.trauma = 0; this.time = 0; this.zoom = 0;
     this.starTex = starTex(); this.featherTex = featherTex();
@@ -77,6 +78,11 @@ export class Stage3D {
       g.fillText('★ COPPA DELL’ALBA ★', w / 2, h / 2 + 4);
     }, 512, 86) }));
     banner.position.set(0, 2.6, -4.4); A.add(banner);
+    for (let r = 0; r < 3; r++) { const b = new THREE.Mesh(new THREE.BoxGeometry(12, 0.12, 0.4), mat('#6a4a2a')); b.position.set(0, 0.17 + r * 0.42, -3.0 - r * 0.45); A.add(b); }
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat('#c9a35a')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.28; A.add(ground);
+  }
+
+  buildCrowd() {
     // crowd of chicks on bleachers
     const chickGeo = new THREE.SphereGeometry(0.16, 8, 6);
     const crowd = new THREE.InstancedMesh(chickGeo, new THREE.MeshToonMaterial({ color: '#ffe066' }), 60);
@@ -86,15 +92,18 @@ export class Stage3D {
       this.crowdBase.push([x, y, z, Math.random() * 6]); m.setPosition(x, y, z); crowd.setMatrixAt(i, m);
       crowd.setColorAt(i, new THREE.Color().setHSL(0.12 + Math.random() * 0.05, 0.9, 0.55 + Math.random() * 0.15));
     }
-    this.crowd = crowd; A.add(crowd);
-    for (let r = 0; r < 3; r++) { const b = new THREE.Mesh(new THREE.BoxGeometry(12, 0.12, 0.4), mat('#6a4a2a')); b.position.set(0, 0.17 + r * 0.42, -3.0 - r * 0.45); A.add(b); }
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat('#c9a35a')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.28; A.add(ground);
+    this.crowd = crowd; this.scene.add(crowd);
   }
 
-  /** Replace the procedural arena with a loaded one (Blender GLB). */
-  setArena(obj) {
-    this.scene.remove(this.arena); this.arena = obj; this.scene.add(obj); this.crowd = null;
+  /** Replace the procedural arena with a loaded one (Blender GLB) and set the venue's light. */
+  setArena(obj, theme = {}) {
+    this.scene.remove(this.arena); this.arena = obj; this.scene.add(obj);
     obj.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+    this.setTheme(theme);
+  }
+  setTheme({ sky = '#ffb38a', hemi = 1.4, sun = 2.2, sunColor = 0xfff0d0 } = {}) {
+    this.scene.background.set(sky); this.scene.fog.color.set(sky);
+    this.hemi.intensity = hemi; this.sun.intensity = sun; this.sun.color.set(sunColor);
   }
 
   makeRing() {

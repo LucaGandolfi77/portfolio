@@ -72,3 +72,12 @@ export async function loadRooster(def, { base = 'models/', outline = true } = {}
     },
   };
 }
+
+/** Load a venue (static vertex-coloured mesh). */
+export async function loadArena(name, { base = 'models/' } = {}) {
+  const g = await load(`${base}a_${name}.glb`);
+  const obj = g.scene.clone();
+  const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient });
+  obj.traverse((o) => { if (o.isMesh) { o.material = mat; o.receiveShadow = true; } });
+  return obj;
+}

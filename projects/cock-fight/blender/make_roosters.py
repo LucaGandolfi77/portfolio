@@ -319,4 +319,5 @@ def main():
     print('clips', [x.name for x in acts])
 
 
-main()
+if __name__ == "__main__":
+    main()

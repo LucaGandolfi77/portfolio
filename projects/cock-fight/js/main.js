@@ -5,6 +5,7 @@ import { byId } from './content/roosters.js';
 import { Stage3D } from './view/stage3d.js';
 import { Stage2D } from './view/stage2d.js';
 import { setLang } from './content/strings.js';
+import { loadRooster, loadArena } from './view/rooster-glb.js';
 
 const q = new URLSearchParams(location.search);
 setLang(window.ProjectShell?.getLang?.() || 'it');
@@ -19,7 +20,11 @@ const ctl = fightScreen({
   speed: Number(q.get('speed') || 1),
   makeStage: (c) => {
     if (q.has('2d')) return new Stage2D(c);
-    const s = new Stage3D(c, {}); s.setFighter(0, s.procFighter(byId(a))); s.setFighter(1, s.procFighter(byId(b))); return s;
+    const s = new Stage3D(c, {}); s.setFighter(0, s.procFighter(byId(a))); s.setFighter(1, s.procFighter(byId(b)));
+    if (!q.has('proc')) [a, b].forEach((id, i) => loadRooster(byId(id)).then((v) => s.setFighter(i, v)).catch((e) => console.warn('model', e)));
+    const venue = q.get('v') || 'barn'; const TH = { barn: {}, square: { sky: '#4a3a6a', hemi: 1.0, sun: 1.4, sunColor: 0xffc890 }, hill: { sky: '#ffd6a0', hemi: 1.6, sun: 2.6 } };
+    loadArena(venue).then((o) => s.setArena(o, TH[venue]));
+    return s;
   },
   onEnd: (r) => { window.__result = r; },
 });
