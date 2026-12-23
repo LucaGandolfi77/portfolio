@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /* MORFALIA: Gemma (internal id `mimo`), Orsola (`prof`) and the seven Custodi are the game's own Blender models. */
 const APP = '/games/morfalia/';
 test.setTimeout(240_000);
-test.use({ video: 'off', trace: 'off' });
+test.use({ video: 'off', trace: 'off', serviceWorkers: 'block' });   // the worker would answer for a missing file
 
 let errors;
 test.beforeEach(async ({ page }) => {
@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('Gemma, Orsola and the Custodi are the game's own Blender models', async ({ page }) => {
+test('Gemma, Orsola and the Custodi are original Blender models', async ({ page }) => {
   const info = await page.evaluate(() => {
     const R = window.__morfalia.renderer;
     let meshes = 0, bones = 0, tris = 0;

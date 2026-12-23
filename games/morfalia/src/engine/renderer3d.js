@@ -336,9 +336,9 @@ export class WorldRenderer3D {
     };
     // The seams between grass and bare ground, and between water and land
     const edge = tile((g) => {
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 7; i++) {
         const h = 0.09 + hash2(i, 5) * 0.1;
-        const m = add(g, new THREE.ConeGeometry(0.035, h, 4), getMat(i % 2 ? 0x5aa75f : 0x4a9552, { roughness: 0.8 }), -0.46 + i * 0.115, h / 2 - 0.01, 0.47 + (hash2(i, 6) - 0.5) * 0.12);
+        const m = add(g, new THREE.ConeGeometry(0.045, h, 3), getMat(i % 2 ? 0x5aa75f : 0x4a9552, { roughness: 0.8 }), -0.45 + i * 0.15, h / 2 - 0.01, 0.47 + (hash2(i, 6) - 0.5) * 0.12);
         m.rotation.x = 0.35 * hash2(i, 8);
       }
     });
@@ -350,14 +350,14 @@ export class WorldRenderer3D {
     const bits = {
       landa: tile((g) => {
         for (let i = 0; i < 5; i++) { const m = add(g, new THREE.ConeGeometry(0.018, 0.2 + hash2(i, 1) * 0.14, 3), getMat(0xd2b173, { roughness: 0.95 }), Math.cos(i * 2.2) * 0.07 - 0.2, 0.1, Math.sin(i * 2.2) * 0.07 + 0.1); m.rotation.set(Math.sin(i * 2.2) * 0.4, 0, -Math.cos(i * 2.2) * 0.4); }
-        for (let i = 0; i < 4; i++) add(g, new THREE.DodecahedronGeometry(0.035 + hash2(i, 2) * 0.04, 0), getMat(0xb8a284, { roughness: 0.9 }), 0.1 + hash2(i, 3) * 0.3, 0.015, -0.3 + hash2(i, 4) * 0.55);
+        for (let i = 0; i < 4; i++) add(g, new THREE.OctahedronGeometry(0.04 + hash2(i, 2) * 0.04, 0), getMat(0xb8a284, { roughness: 0.9 }), 0.1 + hash2(i, 3) * 0.3, 0.015, -0.3 + hash2(i, 4) * 0.55);
         // a crack in the dry earth
         for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.2, 0.004, 0.022), getMat(0x5f4a32, { roughness: 1 }), -0.3 + i * 0.16, 0.003, -0.26 + (i % 2) * 0.07).rotation.y = i % 2 ? 0.55 : -0.5;
       }),
       costa: tile((g) => {
-        for (let i = 0; i < 3; i++) add(g, new THREE.TorusGeometry(0.34 + i * 0.09, 0.011, 3, 14, 1.3), getMat(0x9d9aa3, { roughness: 1 }), -0.1, 0.003, 0.1).rotation.set(-Math.PI / 2, 0, 0.6);
+        for (let i = 0; i < 3; i++) add(g, new THREE.TorusGeometry(0.34 + i * 0.09, 0.011, 3, 6, 1.3), getMat(0x9d9aa3, { roughness: 1 }), -0.1, 0.003, 0.1).rotation.set(-Math.PI / 2, 0, 0.6);
         const w = add(g, new THREE.CylinderGeometry(0.025, 0.035, 0.42, 5), getMat(0xc9bfae, { roughness: 0.95 }), 0.18, 0.03, -0.26); w.rotation.set(0, 0.5, Math.PI / 2);
-        for (let i = 0; i < 3; i++) add(g, new THREE.SphereGeometry(0.035, 6, 4), getMat(i ? 0xf0dcd0 : 0xe3a99c), -0.3 + i * 0.13, 0.015, -0.12 + hash2(i, 5) * 0.2).scale.y = 0.5;
+        for (let i = 0; i < 3; i++) add(g, new THREE.SphereGeometry(0.035, 5, 3), getMat(i ? 0xf0dcd0 : 0xe3a99c), -0.3 + i * 0.13, 0.015, -0.12 + hash2(i, 5) * 0.2).scale.y = 0.5;
       }),
       creste: tile((g) => {
         // the heads of basalt columns
@@ -367,14 +367,14 @@ export class WorldRenderer3D {
       foresta: tile((g) => {
         for (let i = 0; i < 3; i++) {
           const h = 0.09 + i * 0.035;
-          add(g, new THREE.CylinderGeometry(0.012, 0.016, h, 5), getMat(0xd9d0e6), -0.22 + i * 0.09, h / 2, 0.16 - i * 0.07);
-          add(g, new THREE.SphereGeometry(0.045, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), getMat(0x9d7be0, { emissive: 0x6d4fd0, emissiveIntensity: 0.35 }), -0.22 + i * 0.09, h, 0.16 - i * 0.07);
+          add(g, new THREE.CylinderGeometry(0.012, 0.016, h, 3), getMat(0xd9d0e6), -0.22 + i * 0.09, h / 2, 0.16 - i * 0.07);
+          add(g, new THREE.SphereGeometry(0.045, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2), getMat(0x9d7be0, { emissive: 0x6d4fd0, emissiveIntensity: 0.35 }), -0.22 + i * 0.09, h, 0.16 - i * 0.07);
         }
         for (let i = 0; i < 6; i++) { const m = add(g, new THREE.ConeGeometry(0.03, 0.24, 3), getMat(0x47705f, { roughness: 0.9 }), 0.2 + Math.cos(i) * 0.06, 0.07, -0.18 + Math.sin(i) * 0.06); m.rotation.set(Math.sin(i) * 1.05, 0, -Math.cos(i) * 1.05); }
       }),
       isole: tile((g) => {
         for (let i = 0; i < 4; i++) { const m = add(g, new THREE.OctahedronGeometry(0.05 + hash2(i, 7) * 0.05, 0), getMat(i % 2 ? 0xbfd0ff : 0xe3c8ff, { emissive: 0x8f9cff, emissiveIntensity: 0.3, roughness: 0.2 }), -0.18 + hash2(i, 8) * 0.3, 0.06, -0.12 + hash2(i, 9) * 0.3); m.scale.y = 1.9; m.rotation.z = (hash2(i, 10) - 0.5) * 0.7; }
-        add(g, new THREE.TorusGeometry(0.16, 0.008, 3, 20), getMat(0xe9f0ff, { roughness: 0.4 }), 0.26, 0.004, 0.24).rotation.x = -Math.PI / 2;
+        add(g, new THREE.TorusGeometry(0.16, 0.008, 3, 12), getMat(0xe9f0ff, { roughness: 0.4 }), 0.26, 0.004, 0.24).rotation.x = -Math.PI / 2;
       })
     };
     this.bitsGeo = Object.fromEntries(Object.entries(bits).map(([k, b]) => [k, b.solid]));
