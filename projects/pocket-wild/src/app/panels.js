@@ -49,7 +49,7 @@ export class Panels {
   /** Cheap periodic refresh for panels that show live production. */
   tick() { if (this.open === 'station' || this.open === 'lamp') { const k = JSON.stringify([this.sim.S.inv, this.sim.base.byId(this.id)?.s, this.sim.S.colour | 0]); if (k !== this.key) { this.key = k; this.render(); } } if (this.build) this.stepBuild(); }
 
-  cost(c, dim) { return `<span class="cost">${Object.entries(c).map(([k, n]) => { const h = this.sim.S.inv[k] || 0; return `<span class="${!dim && h < n ? 'no' : ''}" title="${L(ITEMS[k].name)}">${IC(k)}${dim ? n : `${Math.min(h, 999)}/${n}`}</span>`; }).join('')}</span>`; }
+  cost(c, dim) { return `<span class="cost">${Object.entries(c).map(([k, n]) => { const h = this.sim.S.inv[k] || 0; return `<span class="${dim !== true && h < n ? 'no' : ''}" title="${L(ITEMS[k].name)}">${IC(k)}${dim ? n : `${Math.min(h, 999)}/${n}`}</span>`; }).join('')}</span>`; }
 
   // ------------------------------------------------------------ pack
   p_bag() {
@@ -118,6 +118,7 @@ export class Panels {
     for (const l of LUMI) if (!sim.S.lumi[l.id] && sim.S.flags['in_' + l.id]) { g.beginPath(); g.arc(at(l.x), at(l.z), 8, 0, 7); g.fillStyle = '#5a5166'; g.fill(); g.stroke(); }
     for (const p of Object.values(PLACES)) if (p.arena && !sim.S.bosses[p.arena] && sim.S.flags['in_' + p.arena]) { g.beginPath(); g.moveTo(at(p.x), at(p.z) - 11); g.lineTo(at(p.x) + 10, at(p.z) + 8); g.lineTo(at(p.x) - 10, at(p.z) + 8); g.closePath(); g.fillStyle = '#c8385a'; g.fill(); g.stroke(); }
     if (sim.sees('sniff')) for (const f of w.finds) if (!sim.S.finds[f.id] && Math.hypot(f.x - sim.P.x, f.z - sim.P.z) < 90 && (!f.buried || sim.sees('dig'))) { g.beginPath(); g.arc(at(f.x), at(f.z), 6, 0, 7); g.fillStyle = f.kind === 'pagina' ? '#ffcf4a' : '#b5763f'; g.fill(); g.lineWidth = 3; g.stroke(); }
+    if (this.mapAt !== this.app.saveT) { this.mapAt = this.app.saveT; const b = $('#pbody'), r = $('#mapw'); b.scrollTop = r.offsetTop + r.offsetHeight * (sim.P.z + HALF) / HALF / 2 - b.clientHeight / 2; }
     const to = QUESTS[sim.S.quest]?.at?.(sim);
     if (to) { g.beginPath(); g.arc(at(to.x), at(to.z), 15, 0, 7); g.lineWidth = 4; g.strokeStyle = '#ff8a3d'; g.stroke(); }
     g.save(); g.translate(at(sim.P.x), at(sim.P.z)); g.rotate(Math.PI - sim.P.yaw); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#ff5f3d'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); g.restore();
@@ -264,10 +265,10 @@ export class Panels {
   renderBuild() {
     const b = this.build, sim = this.sim, cats = ['lavoro', 'casa', 'muri', 'difesa'], sel = b.sel && sim.base.byId(b.sel), x = $('#bl', this.b)?.scrollLeft || 0;
     b.why = null;
-    this.b.innerHTML = `<div id="bmsg">${b.type ? '' : sel ? L(BUILDINGS[sel.type].name) : T('b_tapsel')}</div><div id="bctl">${b.type ? `<button data-a="rot">${G('turn')}<span>${T('rotate')}</span></button><button class="go" data-a="place">${G('check')}<span>${T('place')}</span></button><button data-a="pick" data-id="">${G('x')}</button>` : sel ? `<button data-a="moveb">${G('move')}<span>${T('move')}</span></button><button data-a="rm">${G('trash')}<span>${T('remove')}</span></button>` : ''}<button data-a="endb">${G('back')}<span>${T('done')}</span></button></div>
-    <div id="bcat">${cats.map((c) => `<button data-a="cat" data-id="${c}" class="${this.cat === c ? 'on' : ''}">${T('cat_' + c)}</button>`).join('')}</div>
-    <div id="bl">${Object.entries(BUILDINGS).filter(([, d]) => d.cat === this.cat).map(([k, d]) => { const ok = sim.tech(d.tech), has = sim.has(d.cost); return `<button data-a="pick" data-id="${k}" class="bcard ${b.type === k ? 'on' : ''} ${ok ? (has ? '' : 'poor') : 'lock'}" ${ok ? '' : 'disabled'}>${IC(k)}<b>${L(d.name)}</b>${ok ? this.cost(d.cost) : `<small>${T('needs', L(TECH[d.tech].name))}</small>`}<small>${sim.base.countOf(k)}/${d.max}</small></button>`; }).join('')}</div>`;
+    this.b.innerHTML = `<div id="bmsg">${b.type ? '' : sel ? L(BUILDINGS[sel.type].name) : T('b_tapsel')}</div><div id="bctl">${b.type ? `<button data-a="rot">${G('turn')}<span>${T('rotate')}</span></button><button class="go" data-a="place">${G('check')}<span>${T('place')}</span></button><button data-a="pick" data-id="">${G('x')}</button>` : sel ? `<button data-a="moveb">${G('move')}<span>${T('move')}</span></button><button data-a="rm">${G('trash')}<span>${T('remove')}</span></button>` : ''}<button data-a="endb">${G('back')}<span>${T('done')}</span></button></div><div id="bcat">${cats.map((c) => `<button data-a="cat" data-id="${c}" class="${this.cat === c ? 'on' : ''}">${T('cat_' + c)}</button>`).join('')}</div>
+    <div id="bl">${Object.entries(BUILDINGS).filter(([, d]) => d.cat === this.cat).map(([k, d]) => { const ok = sim.tech(d.tech), has = sim.has(d.cost); return `<button data-a="pick" data-id="${k}" class="bcard ${b.type === k ? 'on' : ''} ${ok ? (has ? '' : 'poor') : 'lock'}" ${ok ? '' : 'disabled'}>${IC(k)}<b>${L(d.name)}</b>${ok ? this.cost(d.cost, 2) : `<small>${T('needs', L(TECH[d.tech].name))}</small>`}<small>${sim.base.countOf(k)}/${d.max}</small></button>`; }).join('')}</div>`;
     $('#bl', this.b).scrollLeft = x;
+    this.app.view.drawer = this.b.offsetHeight - 40;
   }
 
   // ------------------------------------------------------------ dialogue

@@ -177,7 +177,7 @@ void main(){
       this.gc[k * 2] = i; this.gc[k * 2 + 1] = j; ch = true;
       const px = (i + hash2(i, j, 1)) * s, pz = (j + hash2(i, j, 2)) * s, y = w.sample(px, pz), ri = w.regionAt(px, pz);
       const dens = [0.95, 0.75, 0.55, 0.16, 0.12, 0.05][ri], lush = noise(px * 0.06, pz * 0.06, 5);
-      const ok = hash2(i, j, 3) < dens + lush * 0.4 && y > 0.7 && w.roadAt(px, pz) < 0.15 && w.slope(px, pz) < 0.8;
+      const ok = hash2(i, j, 3) < dens + lush * 0.4 && y > 0.7 && w.roadAt(px, pz) < 0.15 && w.slope(px, pz) < 0.8 && !this.block?.(px, pz);
       if (!ok) { M.makeScale(0, 0, 0); this.grass.setMatrixAt(k, M); continue; }
       O.position.set(px, y - 0.03, pz); O.rotation.y = hash2(i, j, 4) * 6.28; O.scale.setScalar(0.75 + 0.75 * hash2(i, j, 5) + lush * 0.4); O.scale.y *= 0.85 + 0.4 * hash2(i, j, 6);
       O.updateMatrix(); this.grass.setMatrixAt(k, O.matrix);

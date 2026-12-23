@@ -165,6 +165,8 @@ void main(){ vec3 n = normalize(d); float y = n.y;
       l.forEach(([x, y, z, r, s], i) => { O.position.set(x, y, z); O.rotation.y = r; O.scale.set(1, s < 0.6 ? s : 1, 1).multiplyScalar(s < 0.6 ? 1 : s); O.updateMatrix(); im.setMatrixAt(i, O.matrix); });
       im.count = l.length; im.instanceMatrix.needsUpdate = true;
     }
+    this.land.block = (x, z) => { const u = x - HOME.x, v = z - HOME.z; if (Math.abs(u) > 29 || Math.abs(v) > 29) return false; if (Math.hypot(u, v) < 2.1) return true; return sim.base.blds.some((b) => { const d = BUILDINGS[b.type]; if (d.edge || d.roof) return false; const [w, h] = b.rot % 2 ? [d.d, d.w] : [d.w, d.d]; return Math.abs(u - b.u) < w / 2 + 0.1 && Math.abs(v - b.v) < h / 2 + 0.1; }); };
+    this.land.gc?.fill(1e8);
     // lamps for the shader
     const L = [[HOME.x, this.lamp.position.y + 2.2, HOME.z, sim.S.base.lamp ? 15 + sim.S.base.lamp * 2 : 0], ...sim.base.blds.filter((b) => b.type === 'lanterna' || b.type === 'fornace').map((b) => [HOME.x + b.u, this.world.sample(HOME.x + b.u, HOME.z + b.v) + 1.5, HOME.z + b.v, b.type === 'lanterna' ? 8 : 6])];
     this.lampList = L;
@@ -202,7 +204,9 @@ void main(){ vec3 n = normalize(d); float y = n.y;
       if (m.ridden && m.hover) a.root.rotation.z = lerp(a.root.rotation.z, clamp(-angDiff(this.lastYaw || a.yaw, a.yaw) / Math.max(dt, 0.001) * 0.18, -0.5, 0.5), dt * 4);
       const grow = Math.min(1, (this.t - a.born) * 3.5), pop = grow < 1 ? 1 + 0.25 * Math.sin(grow * 3.14) : 1;
       a.root.scale.setScalar(m.scale * grow * pop);
-      const u = a.mat.userData.u;
+      const u = a.mat.userData.u, cd = this.cam.position.distanceTo(a.root.position) - m.r;
+      a.root.visible = !sim.draw || sim.draw.m === m;
+      u.uFade.value = sim.draw || m.ridden ? 1 : smoothstep(1.4, 3.4, cd);
       const own = m.side === 'ally' || m.side === 'crew' || m.side === 'npc' ? 1 : m.stained ? 0.35 : 0.8;
       u.uOwn.value += (own - u.uOwn.value) * Math.min(1, dt * 3);
       const st = m.stained && !m.blot ? 0.3 + 0.7 * clamp(m.hp / m.max, 0, 1) : 0;
@@ -247,7 +251,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.back.visible = !this.tools.pennello.visible;
     const u = a.mat.userData.u;
     u.uFlash.value = P.inv > 0.35 && P.sinceHit < 0.5 ? 0.6 : 0;
-    a.root.visible = !(P.inv > 0.6 && P.st !== 'faint' && P.sinceHit > 1 && Math.floor(this.t * 12) % 2);
+    a.root.visible = !sim.draw && !(P.inv > 0.6 && P.st !== 'faint' && P.sinceHit > 1 && Math.floor(this.t * 12) % 2);
   }
 
   syncThings(sim, dt) {
@@ -326,12 +330,14 @@ void main(){ vec3 n = normalize(d); float y = n.y;
   // ------------------------------------------------------------ camera
   camera(sim, dt) {
     const P = sim.P, c = this.cam, d = sim.draw;
+    this.offset(this.build ? this.drawer / 2 : 0);
     if (d) { this.drawCam(sim, dt); return; }
     this.drawK = 0;
+    if (c.near !== 0.15) { c.near = 0.15; c.updateProjectionMatrix(); }
     const portrait = c.aspect < 0.8;
     let dist = (portrait ? 7.4 : 6.1) * this.zoom, h = 1.25;
     if (P.mount) { dist += P.mount.d.ride.type === 'fly' ? 4.5 : 2; h = P.mount.d.h * P.mount.scale * 0.8 + 0.9 + (P.mount.hover || 0); }
-    if (sim.boss) { dist += 3.2; h += 0.4; }
+    if (sim.boss) { dist += 3.2; h += 0.4; } else if (this.fight) dist += 1.3;
     if (this.build) { dist = 14; }
     this.camDist += (dist - this.camDist) * Math.min(1, dt * 3);
     const pitch = this.build ? Math.max(0.85, this.camPitch) : this.camPitch;
@@ -342,7 +348,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.lookS.x += (this.look.x - this.lookS.x) * Math.min(1, dt * 14); this.lookS.z += (this.look.z - this.lookS.z) * Math.min(1, dt * 14); this.lookS.y += (this.look.y - this.lookS.y) * Math.min(1, dt * 7);
     const cp = Math.cos(pitch), dx = -Math.sin(this.camYaw) * cp, dz = -Math.cos(this.camYaw) * cp, dy = Math.sin(pitch);
     let L = this.camDist;
-    for (let s = 1; s <= 10; s++) { const l = L * s / 10, gy = this.world.sample(this.lookS.x + dx * l, this.lookS.z + dz * l) + 0.35; if (this.lookS.y + dy * l < gy) { L = Math.max(1.6, l - L / 10); break; } }
+    for (let s = 1; s <= 10; s++) { const l = L * s / 10, gy = this.world.sample(this.lookS.x + dx * l, this.lookS.z + dz * l) + 0.35; if (this.lookS.y + dy * l < gy || (!this.build && this.inProp(this.lookS.x + dx * l, this.lookS.y + dy * l, this.lookS.z + dz * l))) { L = Math.max(1.6, l - L / 10); break; } }
     this.camL = this.camL === undefined || L < this.camL ? L : this.camL + (L - this.camL) * Math.min(1, dt * 4);
     c.position.set(this.lookS.x + dx * this.camL, this.lookS.y + dy * this.camL, this.lookS.z + dz * this.camL);
     c.position.y = Math.max(c.position.y, this.world.sample(c.position.x, c.position.z) + 0.4, 0.3);
@@ -352,6 +358,11 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     const fov = 52 + (P.mount ? Math.min(9, (P.rs || 0) * 0.6) : 0) + (c.aspect < 0.8 ? 8 : 0);
     if (Math.abs(c.fov - fov) > 0.05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
   }
+
+  inProp(x, y, z) { let hit = false; this.world.near(x, z, 5, (o, d) => { if (!hit && o.r > 1.25 && o.id === undefined && d < o.r + 0.5 && y < o.y + 6) hit = true; }); return hit; }
+
+  /** Moves the picture up while the build drawer covers the lower part of the screen. */
+  offset(px) { const c = this.cam; this.offP = (this.offP || 0) + (px - (this.offP || 0)) * 0.15; if (Math.abs(this.offP) < 0.5) { if (c.view) c.clearViewOffset(); } else c.setViewOffset(this.w, this.h, 0, this.offP, this.w, this.h); }
 
   /** Side view of the creature so that its outline lands exactly on the traced page. */
   drawCam(sim, dt) {
@@ -368,6 +379,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     const px = x - fz * dist, pz = z + fx * dist;
     this.v.set(px, y + off, pz);
     const k = 1 - Math.exp(-dt * 7);
+    c.near = Math.max(0.15, dist - Math.max(1.2, (b.max.x - b.min.x) * s)); c.updateProjectionMatrix();
     c.position.lerp(this.v, this.drawK > 0.98 ? 1 : k);
     this.lookS.lerp(this.v.set(x, y + off, z), this.drawK > 0.98 ? 1 : k);
     c.lookAt(this.lookS);
@@ -425,6 +437,8 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.t += dt; this.frame = (this.frame || 0) + 1;
     U.uTime.value = this.t;
     if (this.wave) { this.wave.r += dt * this.wave.v; U.uWave.value.set(this.wave.x, this.wave.z, this.wave.r, 1); if (this.wave.r > this.wave.max) { this.wave = null; U.uWave.value.z = -1; this.colour.paint(sim, HOME); } }
+    if (this.land.grass) this.land.grass.visible = !sim.draw;
+    if (this.wasDraw !== !!sim.draw) { this.wasDraw = !!sim.draw; for (const [k, t] of Object.entries(this.land.trees)) if (k[0] === 'h') t.visible = !sim.draw; }
     this.syncPlayer(sim, dt);
     this.syncActors(sim, dt, alpha);
     this.syncThings(sim, dt);

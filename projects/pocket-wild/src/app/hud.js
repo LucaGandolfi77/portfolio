@@ -204,7 +204,7 @@ export class Hud {
     const hold = d.phase === 'hold', beat = hold ? Math.exp(-d.beatT * 5) : 0;
     g.translate(x + s / 2, y + s / 2 + (1 - ease) * innerHeight * 0.4); g.rotate((1 - ease) * -0.3); g.scale(1 + beat * 0.035, 1 + beat * 0.035); g.translate(-s / 2, -s / 2);
     // paper, transparent enough to see the living creature through it
-    g.globalAlpha = 0.34 * ease; g.fillStyle = ['#fffdf5', '#fffdf5', '#fff3dd', '#ffe9a6'][d.page] || '#fffdf5'; g.shadowColor = 'rgba(40,30,60,.5)'; g.shadowBlur = 24; rough(g, s); g.fill(); g.shadowBlur = 0;
+    g.globalAlpha = 0.2 * ease; g.fillStyle = ['#fffdf5', '#fffdf5', '#fff3dd', '#ffe9a6'][d.page] || '#fffdf5'; rough(g, s); g.fill();
     g.globalAlpha = 0.9 * ease; g.strokeStyle = '#5b4a63'; g.lineWidth = 2.5; g.stroke();
     g.globalAlpha = 0.25; g.lineWidth = 1; g.strokeStyle = '#6b86c4';
     for (let i = 1; i < 9; i++) { g.beginPath(); g.moveTo(s * 0.03, s * i / 9); g.lineTo(s * 0.97, s * i / 9); g.stroke(); }

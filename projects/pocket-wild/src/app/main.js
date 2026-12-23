@@ -170,7 +170,15 @@ class App {
   /** The camera swings behind you by itself unless you have just moved it. */
   follow(inp) {
     const v = this.view, P = this.sim.P;
-    if (performance.now() - this.input.lastLook < 1400 || this.input.look || this.sim.boss) return;
+    const foe = this.sim.boss || this.sim.nearestFoe(P.x, P.z, 13, (q) => q.target === 'player' || q.target === this.sim.ally?.id);
+    v.fight = !!foe;
+    if (performance.now() - this.input.lastLook < 1400 || this.input.look || this.sim.draw) return;
+    if (foe && !P.mount) { // keep the opponent in front of you
+      const dx = foe.x - P.x, dz = foe.z - P.z, d = angDiff(v.camYaw, Math.atan2(dx, dz)), far = Math.min(1, Math.hypot(dx, dz) / 3);
+      if (Math.abs(d) > 0.3) v.camYaw += clamp(d - Math.sign(d) * 0.3, -1.2, 1.2) * DT * 2.6 * far;
+      v.camPitch += (0.36 - v.camPitch) * DT;
+      return;
+    }
     const m = Math.hypot(inp.mx || 0, inp.mz || 0);
     if (m > 0.3) { const d = angDiff(v.camYaw, P.yaw); if (Math.abs(d) < 2.4) v.camYaw += clamp(d, -1, 1) * DT * (P.mount ? 1.7 : 0.85) * m; v.camPitch += (0.3 - v.camPitch) * DT * 0.5; }
   }

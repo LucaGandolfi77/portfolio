@@ -88,7 +88,9 @@ diffuseColor.rgb *= 0.52 + 0.56 * g1 + 0.4 * g2;
 #ifdef SEETHROUGH
 { // leaves between the camera and the player are dithered away
   vec2 d = gl_FragCoord.xy - uSee.xy; float r = length(d) / max(uSee.z, 1.0);
-  if (uSee.w > 0.0 && gl_FragCoord.z < uSee.w && r < 1.0 && fract(dot(floor(gl_FragCoord.xy), vec2(0.7548, 0.5698))) > smoothstep(0.35, 1.0, r)) discard; }
+  if (uSee.w > 0.0 && gl_FragCoord.z < uSee.w && r < 1.0 && fract(dot(floor(gl_FragCoord.xy), vec2(0.7548, 0.5698))) > smoothstep(0.35, 1.0, r)) discard;
+  float nd = 1.0 / gl_FragCoord.w;
+  if (uSee.w > 0.0 && nd < 4.4 && fract(dot(floor(gl_FragCoord.xy), vec2(0.7548, 0.5698))) > smoothstep(2.0, 4.4, nd)) discard; }
 #endif
 if (uFade < 0.999 && fract(dot(floor(gl_FragCoord.xy), vec2(0.7548, 0.5698))) > uFade) discard;
 `;
@@ -114,12 +116,12 @@ const FRAG_OUT = `
   if (uWave.z > 0.0) { float d = length(vWP.xz - uWave.xy); float k = 1.0 - smoothstep(uWave.z - 5.0, uWave.z, d + 3.0 * n3(vWP * 0.4)); c = max(c, k * uWave.w); outgoingLight += vec3(1.0, 0.9, 0.6) * 0.5 * smoothstep(7.0, 0.0, abs(d - uWave.z)); }
   c = max(c, uOwn);
   float lum = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
-  vec3 sketch = mix(vec3(0.27, 0.27, 0.36), vec3(0.93, 0.925, 0.9), smoothstep(0.0, 0.62, lum)) * mix(1.0, 0.42, uNight);
+  vec3 sketch = mix(vec3(0.27, 0.27, 0.36), vec3(0.93, 0.925, 0.9), smoothstep(0.0, 0.62, lum)) * mix(vec3(1.0), vec3(0.34, 0.39, 0.6), uNight);
   sketch = mix(sketch, base * 0.9, ink * 0.8);
 #ifdef TERRAIN
   { // pencil: strokes in the shade and contour lines that give the hills their shape
     float cy = vWP.y * 0.8 + 0.35 * g2, cw = fwidth(cy), cl = 1.0 - smoothstep(0.6, 1.6, abs(fract(cy + 0.5) - 0.5) / max(cw, 0.001));
-    sketch = vec3(0.905, 0.895, 0.86) * mix(1.0, 0.42, uNight) * (0.72 + 0.28 * smoothstep(0.1, 0.55, lum)) * (0.8 + 0.4 * g1);
+    sketch = vec3(0.87, 0.86, 0.82) * mix(vec3(1.0), vec3(0.34, 0.39, 0.6), uNight) * (0.72 + 0.28 * smoothstep(0.1, 0.55, lum)) * (0.8 + 0.4 * g1);
     sketch *= 1.0 - 0.3 * cl * smoothstep(0.5, 0.1, cw) * step(0.3, vWP.y); }
 #endif
   outgoingLight = mix(sketch, outgoingLight, c);

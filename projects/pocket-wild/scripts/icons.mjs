@@ -3,7 +3,7 @@
  *  node scripts/icons.mjs [page url]   (needs @playwright/test, see PW below) */
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-const PW = process.env.PW || new URL('../../../tools/quality/package.json', import.meta.url).pathname;
+const PW = process.env.PW || new URL('../../../tools/quality/package.json', import.meta.url).pathname; // set PW when the tools live in another checkout
 const { chromium } = createRequire(PW)('@playwright/test');
 const url = process.argv[2] || 'http://127.0.0.1:4391/projects/pocket-wild/?nosw';
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -13,7 +13,7 @@ await p.goto(url);
 await p.waitForSelector('body.ready', { timeout: 90000 });
 const r = await p.evaluate(async () => {
   const base = new URL('./', location.href).href, { ITEMS, BUILDINGS, GEAR } = await import(base + 'src/data/items.js'), { SPECIES } = await import(base + 'src/data/species.js');
-  const v = window.__pw.view, S = 96, C = 12, list = [];
+  const v = window.__pw.view, S = 128, C = 12, list = [];
   const gear = { cappotto: 'stoffa', sella: 'asse', sellaacqua: 'barca', imbraco: 'stoffa' };
   for (const [k, i] of Object.entries(ITEMS)) list.push([k, i.model, {}]);
   for (const k of Object.keys(BUILDINGS)) list.push([k, k, { yaw: 0.5 }]);
