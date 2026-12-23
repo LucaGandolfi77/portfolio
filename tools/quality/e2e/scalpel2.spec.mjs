@@ -23,7 +23,8 @@ async function finger(page) {
     const cdp = await page.context().newCDPSession(page), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     return { down: (x, y) => send('touchStart', [{ x, y }]), move: (x, y) => send('touchMove', [{ x, y }]), up: () => send('touchEnd', []) };
   }
-  const fire = (type) => (x = 0, y = 0) => page.evaluate(([t, cx, cy]) => {
+  const fire = (type) => (x = null, y = null) => page.evaluate(([t, px, py]) => {
+    const [cx, cy] = window.__fingerAt = px === null ? window.__fingerAt : [px, py];
     const el = window.__fingerOn && t !== 'pointerdown' ? window.__fingerOn : document.elementFromPoint(cx, cy);
     window.__fingerOn = el; el?.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy }));
   }, [type, x, y]);
@@ -82,7 +83,7 @@ test('a new player completes the first operation by touch, and it is still there
 
 test('same operation in WebKit', async ({ baseURL }, info) => {
   test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');
-  const browser = await webkit.launch(); try { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' }); await wholeOperation(await c.newPage(), baseURL); } finally { await browser.close(); }
+  const browser = await webkit.launch(); try { const c = await browser.newContext({ permissions: [], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' }); await wholeOperation(await c.newPage(), baseURL); } finally { await browser.close(); }
 });
 
 test('page hidden: the operation waits, and resumes where it was', async ({ page }) => {

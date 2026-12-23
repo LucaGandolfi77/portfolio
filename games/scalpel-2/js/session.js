@@ -12,7 +12,7 @@ export class Session {
     const on = (e, f) => surface.addEventListener(e, f, { passive: false });
     on('pointerdown', (e) => { this.ghostT = 0; if (!this.op || !this.running) return; e.preventDefault(); if (this.pid !== null && this.op.tip.down) return; this.pid = e.pointerId; try { surface.setPointerCapture(e.pointerId); } catch { /* synthetic events */ } const p = this.tip(e); this.op.pointer('down', p.x, p.y); });
     on('pointermove', (e) => { if (e.pointerId !== this.pid || !this.op) return; e.preventDefault(); const list = e.getCoalescedEvents?.() || [e], q = this.tip(list[list.length - 1] || e); this.op.pointer('move', q.x, q.y); });
-    const up = (e) => { if (e.pointerId !== this.pid || !this.op) return; this.pid = null; const p = this.tip(e); this.op.pointer('up', p.x, p.y); }; on('pointerup', up); on('pointercancel', up);
+    const up = (e) => { if (e.pointerId !== this.pid || !this.op) return; this.pid = null; const p = e.type === 'pointercancel' ? this.op.tip : this.tip(e); /* a cancelled touch may carry no position */ this.op.pointer('up', p.x, p.y); }; on('pointerup', up); on('pointercancel', up);
     on('touchstart', (e) => e.preventDefault()); on('contextmenu', (e) => e.preventDefault());
   }
   /** The instrument tip floats above the finger so the point of work stays visible. */
