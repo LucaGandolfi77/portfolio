@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-/* MORFALIA: the Kenney Mini Characters as Mimo, the Professor and the visitors. */
+/* MORFALIA: Gemma (internal id `mimo`), Orsola (`prof`) and the seven Custodi are the game's own Blender models. */
 const APP = '/games/morfalia/';
 test.setTimeout(240_000);
-test.use({ video: 'off', trace: 'off' });
+test.use({ video: 'off', trace: 'off', serviceWorkers: 'block' });   // the worker would answer for a missing file
 
 let errors;
 test.beforeEach(async ({ page }) => {
@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('Mimo and the Professor are animated Kenney characters, light on triangles', async ({ page }) => {
+test('Gemma, Orsola and the Custodi are original Blender models', async ({ page }) => {
   const info = await page.evaluate(() => {
     const R = window.__morfalia.renderer;
     let meshes = 0, bones = 0, tris = 0;
@@ -27,14 +27,45 @@ test('Mimo and the Professor are animated Kenney characters, light on triangles'
       if (o.isSkinnedMesh) { meshes++; tris += o.geometry.index.count / 3; }
       if (o.isBone) bones++;
     });
-    return { meshes, bones, tris, clips: Object.keys(R.cast.clips), prof: !!R.prof, cast: R.cast.ids };
+    return { meshes, bones, tris, core: !!R.mimo.core, clips: Object.keys(R.cast.clips), prof: !!R.prof, cast: R.cast.ids };
   });
-  expect(info.meshes).toBe(1);
+  expect(info.core).toBe(true);
+  expect(info.meshes).toBe(2);          // the body and the glowing core
   expect(info.bones).toBe(7);
-  expect(info.tris).toBeLessThan(1200);
+  expect(info.tris).toBeLessThan(2600);
   for (const c of ['idle', 'walk', 'sprint', 'interact-right', 'emote-yes']) expect(info.clips).toContain(c);
   expect(info.prof).toBe(true);
   for (const id of ['marco', 'chiara', 'nives', 'leo', 'silvia', 'elena', 'tobia']) expect(info.cast).toContain(id);
+});
+
+test('a missing model file keeps the sculpted figures and the game goes on', async ({ page }) => {
+  await page.route('**/models/orsola.glb', (r) => r.fulfill({ status: 200, body: 'broken' }));
+  await page.goto(APP);
+  await page.waitForFunction(() => window.__morfalia?.renderer, null, { timeout: 150_000 });
+  const r = await page.evaluate(async () => {
+    const R = window.__morfalia.renderer;
+    await R.charactersReady;
+    return { cast: R.cast, drawn: !!R.mimoMesh.parent && !!R.profMesh.parent };
+  });
+  expect(r).toEqual({ cast: null, drawn: true });
+});
+
+test('one tap walks around a wall, and the guide points at the next step', async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const { sim, hud } = window.__morfalia;
+    for (let i = 0; i < 40 && hud.isModalOpen(); i++) { hud.advanceDialog(); hud.closePanel(); }
+    const p = sim.state.player;
+    const x = Math.floor(p.x), y = Math.floor(p.y);
+    sim.region.residents = [];
+    for (let dx = -3; dx <= 3; dx++) for (let dy = -1; dy <= 6; dy++) { sim.region.tiles[y + dy][x + dx] = 'grass'; delete sim.region.objects[`${x + dx},${y + dy}`]; }
+    for (let dx = -2; dx <= 2; dx++) sim.region.objects[`${x + dx},${y + 2}`] = { type: 'boulder', x: x + dx, y: y + 2, solid: true };
+    sim.setTapTarget(x + 0.5, y + 4.5);
+    for (let i = 0; i < 900 && sim.walkTarget; i++) sim.update(1 / 60);
+    hud.refreshHud();
+    return { d: Math.hypot(p.x - x - 0.5, p.y - y - 4.5), hint: document.getElementById('quest-hint').textContent };
+  });
+  expect(r.d).toBeLessThan(0.3);
+  expect(r.hint.length).toBeGreaterThan(5);
 });
 
 test('walking plays the run, a tap on a tile plays a gesture', async ({ page }) => {
@@ -43,8 +74,21 @@ test('walking plays the run, a tap on a tile plays a gesture', async ({ page }) 
     const { hud } = window.__morfalia;
     for (let i = 0; i < 40 && hud.isModalOpen(); i++) { hud.advanceDialog(); hud.closePanel(); }
   });
-  await page.evaluate(() => { const { sim } = window.__morfalia; const p = sim.state.player; sim.setTapTarget(p.x, p.y + 4); });
-  await expect.poll(() => page.evaluate(() => window.__morfalia.renderer.mimo.currentName), { timeout: 20_000 }).toMatch(/walk|sprint/);
+  // sample the clip on every frame: with a GPU the 4-tile walk is over before a slow poll looks
+  const seen = await page.evaluate(() => new Promise((ok) => {
+    const { sim, renderer } = window.__morfalia;
+    const p = sim.state.player;
+    sim.setTapTarget(p.x, p.y + 4);
+    const names = new Set();
+    const t0 = performance.now();
+    const look = () => {
+      names.add(renderer.mimo.currentName);
+      if (performance.now() - t0 < 15_000 && sim.walkTarget) requestAnimationFrame(look);
+      else ok([...names].join(','));
+    };
+    requestAnimationFrame(look);
+  }));
+  expect(seen).toMatch(/walk|sprint/);
   const gesture = await page.evaluate(() => {
     const { sim, renderer } = window.__morfalia;
     const p = sim.state.player;

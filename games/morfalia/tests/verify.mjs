@@ -20,6 +20,7 @@ import { HABITATS } from '../src/data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../src/data/story.js';
 import { VISITORS } from '../src/data/visitors.js';
 import { createInitialState, GameSimulation } from '../src/engine/simulation.js';
+import { guideFor, dockFor } from '../src/engine/guide.js';
 import { saveGame, loadGame } from '../src/engine/storage.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh } from '../src/engine/models3d.js';
 
@@ -36,6 +37,12 @@ const swMatches = [...swSrc.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 assert.ok(swMatches.length >= 15, 'SW should precache all modules');
 for (const rel of swMatches) {
   assert.ok(fs.existsSync(path.join(rootDir, rel)), `SW missing asset: ${rel}`);
+}
+
+for (const sub of ['src', 'src/data', 'src/engine', 'src/ui', 'models']) {
+  for (const f of fs.readdirSync(path.join(rootDir, sub))) {
+    if (/\.(js|glb)$/.test(f)) assert.ok(swMatches.includes(`${sub}/${f}`), `Not precached by the SW: ${sub}/${f}`);
+  }
 }
 
 // 2. Verify IP cleanliness (zero copyrighted terms in games/morfalia)
@@ -65,9 +72,9 @@ assert.equal(CHAPTERS.length, 6, 'Should have 6 chapters');
 assert.equal(LORE_LOGS.length, 10, 'Should have 10 lore logs');
 
 for (const bio of BIOMINI) {
-  assert.ok(bio.num >= 1 && bio.num <= 56, `Invalid Biopedex num for ${bio.id}`);
+  assert.ok(bio.num >= 1 && bio.num <= 56, `Invalid Quaderno num for ${bio.id}`);
   assert.ok(RARITIES[bio.rarity], `Missing rarity for ${bio.id}`);
-  assert.ok(bio.trait && bio.curiosity, `Missing Biopedex lore for ${bio.id}`);
+  assert.ok(bio.trait && bio.curiosity, `Missing Quaderno lore for ${bio.id}`);
 }
 
 for (const rec of RECIPES) {
@@ -75,6 +82,13 @@ for (const rec of RECIPES) {
   for (const k of Object.keys(rec.cost)) {
     assert.ok(ITEMS[k], `Recipe cost missing item: ${k}`);
   }
+}
+
+// ids are save keys and never change; the shown names must not go back to the old cast
+{
+  const shown = JSON.stringify([BIOMINI, HABITATS, CHAPTERS, QUESTS, LORE_LOGS, VISITORS, ITEMS, POWERS, REGIONS], (k, v) => (['id', 'attracts', 'taughtBy', 'objType'].includes(k) ? undefined : v));
+  for (const old of ['Mimo', 'Intreccio', 'Professore', 'Voltacchio', 'Scintillino', 'Fornacino', 'Ciotolino', 'Astralio', 'Nubolino', 'Morfomimosi', 'Santuario']) assert.ok(!shown.includes(old), `Old name still shown: ${old}`);
+  assert.equal(new Set(BIOMINI.map((b) => b.name)).size, 56, 'Biomini names must be unique');
 }
 
 for (const hab of HABITATS) {
@@ -155,7 +169,7 @@ const reloaded = loadGame();
 assert.equal(reloaded.currentRegion, 'costa');
 assert.equal(reloaded.chapter, 2);
 
-// Fast-forward verify remaining chapters through Finale (Serra del Professore -> Astralio!)
+// Fast-forward verify remaining chapters through Finale (Serra delle Campane -> Lanterna Madre!)
 for (const regId of ['costa', 'creste', 'foresta', 'isole']) {
   if (!sim.state.unlockedRegions.includes(regId)) sim.state.unlockedRegions.push(regId);
   sim.travelToRegion(regId);
@@ -221,7 +235,120 @@ for (const v of VISITORS) {
   assert.equal(sim2.visitorStatus('nives').ready, false, 'Nives must wait for Marco');
 }
 
-// 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)
+// 4c. A tap on the tile right behind a solid object, in the same row, must not leave Mimo
+// pressing against it forever: the walk ends and the tile is used from within reach.
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (let x = 8; x <= 16; x++) { sim.region.tiles[20][x] = 'withered'; delete sim.region.objects[`${x},20`]; }
+  for (let x = 8; x <= 16; x++) for (const y of [19, 21]) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; }
+  sim.region.objects['12,20'] = { type: 'boulder', x: 12, y: 20, solid: true };
+  st.player.x = 9.5; st.player.y = 20.5;
+  st.inventory.log_bench = 1;
+  sim.setBuildItem('log_bench');
+  sim.setTapTarget(13.5, 20.5);
+  for (let i = 0; i < 120 && sim.walkTarget; i++) sim.update(1 / 60);
+  assert.equal(sim.walkTarget, null, 'walk against an obstacle must end');
+  assert.equal(sim.region.objects['13,20']?.type, 'log_bench', 'the tile behind the obstacle is used from within reach');
+
+  // the same for a Biomino standing just behind an obstacle: Mimo talks to it from there
+  sim.setBuildItem(null);
+  st.player.x = 9.5; st.player.y = 20.5;
+  sim.region.objects['10,20'] = { type: 'boulder', x: 10, y: 20, solid: true };
+  const fog = sim.region.residents.find((r) => r.id === 'fogliolo');
+  fog.x = 11.0; fog.y = 20.5;
+  let talked = false;
+  const orig = sim.interactWithResident.bind(sim);
+  sim.interactWithResident = (r) => { talked = r.id === 'fogliolo'; orig(r); };
+  sim.setTapTarget(11.0, 20.5);
+  for (let i = 0; i < 120 && sim.walkTarget; i++) { fog.x = 11.0; fog.y = 20.5; sim.update(1 / 60); }
+  assert.equal(sim.walkTarget, null, 'walk to a Biomino behind an obstacle must end');
+  assert.ok(talked, 'Mimo talks to a Biomino within reach behind an obstacle');
+}
+
+// 4d. Mimo must never be walled in: no solid object or pond on a tile his body overlaps,
+// and if he is stuck anyway (an old save) he can still step out.
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (let x = 8; x <= 14; x++) for (let y = 18; y <= 22; y++) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; }
+  st.player.x = 10.85; st.player.y = 20.5;          // the body reaches into tile 11
+  st.inventory.campfire = 1;
+  sim.setBuildItem('campfire');
+  sim.placeSelectedItem(11, 20);
+  assert.equal(sim.region.objects['11,20'], undefined, 'no solid object on a tile Mimo overlaps');
+  sim.setBuildItem(null);
+  st.unlockedPowers.push('splash');
+  sim.setActivePower('splash');
+  sim.interactAtTile(11, 20);
+  assert.equal(sim.region.tiles[20][11], 'withered', 'no pond dug under Mimo\'s feet');
+  // already stuck (an object placed before this fix): he can walk out
+  sim.region.objects['11,20'] = { type: 'boulder', x: 11, y: 20, solid: true };
+  const x0 = st.player.x;
+  for (let i = 0; i < 20; i++) sim.movePlayerBy(-1, 0, 1 / 60);
+  assert.ok(st.player.x < x0 - 0.2, 'a stuck Mimo can step out');
+}
+
+// 4e. Walks go around obstacles, stop next to what cannot be stood on, and say so when the way is closed
+{
+  const st = createInitialState();
+  const said = [];
+  const sim = new GameSimulation(st, { onToast: (t) => said.push(t) });
+  const reset = () => { for (let x = 5; x <= 25; x++) for (let y = 12; y <= 28; y++) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; } };
+  const walk = () => { for (let i = 0; i < 1200 && sim.walkTarget; i++) sim.update(1 / 60); };
+  reset();
+  sim.region.residents = [];
+  // a U-shaped wall open on the far side: a straight walk would get stuck in it
+  for (let y = 16; y <= 24; y++) sim.region.objects[`15,${y}`] = { type: 'boulder', x: 15, y, solid: true };
+  for (let x = 10; x <= 15; x++) for (const y of [16, 24]) sim.region.objects[`${x},${y}`] = { type: 'boulder', x, y, solid: true };
+  st.player.x = 13.5; st.player.y = 20.5;
+  sim.setTapTarget(18.5, 20.5);
+  walk();
+  assert.ok(Math.hypot(st.player.x - 18.5, st.player.y - 20.5) < 0.2, 'Gemma walks around a wall');
+  // a node behind the wall is gathered by one tap
+  sim.region.objects['12,20'] = { type: 'node_wood', x: 12, y: 20, solid: false };
+  const wood = st.inventory.wood;
+  sim.setTapTarget(12.5, 20.5);
+  walk();
+  assert.equal(st.inventory.wood, wood + 2, 'one tap gathers what is behind a wall');
+  // a closed ring: she stops outside and says why
+  reset();
+  for (let x = 17; x <= 23; x++) for (let y = 17; y <= 23; y++) if (Math.max(Math.abs(x - 20), Math.abs(y - 20)) === 3) sim.region.tiles[y][x] = 'water';
+  st.player.x = 8.5; st.player.y = 20.5;
+  sim.region.objects['20,20'] = { type: 'node_wood', x: 20, y: 20, solid: false };
+  sim.setTapTarget(20.5, 20.5);
+  walk();
+  assert.equal(sim.walkTarget, null);
+  assert.ok(sim.region.objects['20,20'], 'nothing is taken through a moat');
+  assert.ok(said.some((t) => t.includes('non si passa')), 'a closed way is explained');
+  // nobody is walked through
+  reset();
+  sim.region.residents = [{ id: 'fogliolo', x: 12.5, y: 20.5, targetX: 12.5, targetY: 20.5, hearts: 1, giftTimer: 99 }];
+  st.player.x = 8.5; st.player.y = 20.5;
+  let closest = 9;
+  sim.setTapTarget(16.5, 20.5);
+  for (let i = 0; i < 400 && sim.walkTarget; i++) { sim.update(1 / 60); const f = sim.region.residents[0]; closest = Math.min(closest, Math.hypot(f.x - st.player.x, f.y - st.player.y)); }
+  assert.ok(closest > 0.5, `Gemma keeps off a Biomino (${closest.toFixed(2)})`);
+}
+
+// 4f. The guide always has something to say, from the first step to the last quest
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  assert.match(guideFor(sim).hint, /camminare/);
+  assert.equal(dockFor(sim).craft, false);
+  st.tutWalk = true;
+  assert.ok(guideFor(sim).x !== undefined, 'the first gathering has a place');
+  for (const q of QUESTS) {
+    st.chapter = 6;
+    st.completedQuests = QUESTS.slice(0, QUESTS.indexOf(q)).map((x) => x.id);
+    if (q.check(st)) continue;
+    assert.ok(guideFor(sim)?.hint, `No guide for ${q.id}`);
+  }
+  assert.ok(Object.values(dockFor(sim)).every(Boolean), 'an advanced save sees every button');
+}
+
+// 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 56 Biomini, all object types)
 assert.ok(createMimoMesh().children.length > 0);
 assert.ok(createProfessorMesh().children.length > 0);
 for (const bio of BIOMINI) {

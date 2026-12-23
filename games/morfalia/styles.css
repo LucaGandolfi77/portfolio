@@ -388,6 +388,23 @@ html, body, #app {
   white-space: nowrap;
 }
 
+.quest-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.quest-lines .quest-text { font-size: 11px; opacity: 0.75; }
+
+.quest-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe9ad;
+  line-height: 1.25;
+}
+.quest-hint:empty { display: none; }
+
 .quest-arrow {
   opacity: 0.7;
   font-size: 16px;
@@ -574,6 +591,18 @@ html, body, #app {
   gap: 2px;
   cursor: pointer;
 }
+
+/* not needed yet: the space stays, the button does not */
+.dock-btn.asleep { visibility: hidden; }
+
+.dock-btn.lit { background: rgba(247, 207, 106, 0.2); animation: dock-lit 1.3s ease-in-out infinite; }
+@keyframes dock-lit {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(247, 207, 106, 0.5); }
+  50% { box-shadow: 0 0 0 3px rgba(247, 207, 106, 0.85), 0 0 16px rgba(247, 207, 106, 0.6); }
+}
+@media (prefers-reduced-motion: reduce) { .dock-btn.lit { animation: none; box-shadow: 0 0 0 2px rgba(247, 207, 106, 0.8); } }
+
+.card-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 
 .dock-btn:active {
   background: rgba(255, 255, 255, 0.1);
@@ -807,6 +836,11 @@ html, body, #app {
   margin: 2px 0 0;
   font-size: 12px;
   color: var(--ink-muted);
+}
+
+.sheet-header,
+.sheet-tabs {
+  flex-shrink: 0;   /* the scrolling content must not squash them */
 }
 
 .sheet-tabs {
@@ -1057,7 +1091,20 @@ html, body, #app {
   font-size: 13px;
 }
 
+@media (max-width: 480px) {
+  /* the right-hand pills keep their size, the region pill shortens instead of sliding under them */
+  .hud-top-right { flex-shrink: 0; gap: 4px; }
+  .hud-top-left { flex: 1 1 0; }
+  .region-pill { max-width: 100%; min-width: 0; padding: 6px 9px; }
+  .region-pill-text { min-width: 0; overflow: hidden; }
+  .region-pill-text strong,
+  .region-pill-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .harmony-mini-bar { width: auto; max-width: 132px; }
+  .icon-btn { width: 32px; height: 32px; }
+}
+
 @media (max-width: 400px) {
+  .energy-pill .energy-bar { display: none; }
   .time-pill { font-size: 11px; padding: 5px 7px; }
   .energy-bar { width: 24px; }
   .dock-label { font-size: 9px; }

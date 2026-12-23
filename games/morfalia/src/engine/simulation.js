@@ -8,6 +8,7 @@ import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
 import { VISITORS, VISITORS_BY_ID, VISITOR_CHATTER, visitorLines } from '../data/visitors.js';
 import { generateRegionWorld, replenishRegionNodes } from './worldgen.js';
+import { findPath, smoothPath } from './pathfind.js';
 import { sound } from './audio.js';
 import { saveGame } from './storage.js';
 
@@ -85,6 +86,7 @@ export class GameSimulation {
     this.floatingTexts = [];
     this.habitatRings = [];
     this.walkTarget = null; // { x, y, onArrive }
+    this.worldRev = 0;      // bumped when tiles or objects change: the renderer redraws them
     this.saveCooldown = 8;
     this.stepSoundTimer = 0;
     this.energyRegenTimer = 0;
@@ -118,6 +120,7 @@ export class GameSimulation {
   }
 
   notifyDirty() {
+    this.worldRev++;
     this.cb.onHudDirty && this.cb.onHudDirty();
   }
 
@@ -184,10 +187,10 @@ export class GameSimulation {
     const prevLv = getHarmonyLevel(reg.harmony).level;
     reg.harmony += pts;
     const nextLv = getHarmonyLevel(reg.harmony).level;
-    sound.setHarmonyLevel(nextLv);
+    if (regionId === this.state.currentRegion) sound.setHarmonyLevel(nextLv);
     if (nextLv > prevLv) {
       sound.playQuest();
-      this.toast(`🌟 Armonia di ${this.regionMeta.name} salita al Livello ${nextLv}!`, true);
+      this.toast(`🌟 Armonia di ${REGIONS.find((r) => r.id === regionId).name} salita al Livello ${nextLv}!`, true);
     }
     this.notifyDirty();
     this.checkQuests();
@@ -199,7 +202,7 @@ export class GameSimulation {
       const p = POWERS.find((x) => x.id === powerId);
       if (p) {
         sound.playQuest();
-        this.toast(`✨ Nuovo Potere Mimetico: ${p.icon} ${p.name}!`, true);
+        this.toast(`🌱 Nuovo innesto: ${p.icon} ${p.name}!`, true);
       }
       this.notifyDirty();
     }
@@ -248,14 +251,76 @@ export class GameSimulation {
 
     const tryX = p.x + nx * speed * dt;
     const tryY = p.y + ny * speed * dt;
-    if (this.canStandAt(tryX, p.y)) p.x = tryX;
-    if (this.canStandAt(p.x, tryY)) p.y = tryY;
+    if (this.canStepTo(tryX, p.y)) p.x = tryX;
+    if (this.canStepTo(p.x, tryY)) p.y = tryY;
+    this.markWalked(speed * dt);
+    this.keepApart();
 
     this.stepSoundTimer -= dt;
     if (this.stepSoundTimer <= 0) {
       sound.playStep();
       this.stepSoundTimer = 0.28;
     }
+  }
+
+  /** The first steps teach the first lesson: Orsola's guide moves on once Gemma has walked a little. */
+  markWalked(d) {
+    if (this.state.tutWalk) return;
+    this.walked = (this.walked || 0) + d;
+    if (this.walked > 1.6) { this.state.tutWalk = true; this.notifyDirty(); }
+  }
+
+  /** Gemma does not walk through anybody: Biomini and Custodi step aside, Orsola (a bell!) does not. */
+  keepApart() {
+    const p = this.state.player;
+    const room = 0.62;
+    const side = (o) => {
+      let dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
+      if (d >= room) return null;
+      if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+      return { x: dx / d, y: dy / d, push: room - Math.min(d, room) };
+    };
+    for (const o of [...this.region.residents, ...this.visitorsHere]) {
+      const s = side(o);
+      if (!s) continue;
+      const nx = o.x - s.x * s.push, ny = o.y - s.y * s.push;
+      if (this.isWalkable(Math.floor(nx), Math.floor(ny))) { o.x = nx; o.y = ny; }
+    }
+    const s = side(this.profPos);
+    if (s) {
+      const nx = p.x + s.x * s.push, ny = p.y + s.y * s.push;
+      if (this.canStandAt(nx, p.y)) p.x = nx;
+      if (this.canStandAt(p.x, ny)) p.y = ny;
+    }
+  }
+
+  /** Free for walking a route: like isWalkable, and not where Orsola stands. */
+  isRouteFree(tx, ty) {
+    return this.isWalkable(tx, ty) && !(tx === Math.floor(this.profPos.x) && ty === Math.floor(this.profPos.y));
+  }
+
+  /** Starts a walk around the obstacles; the target may be a tile, a place or somebody who moves. */
+  walkTo(target) {
+    const p = this.state.player;
+    const r = findPath((x, y) => this.isRouteFree(x, y), MAP_W, MAP_H, Math.floor(p.x), Math.floor(p.y), Math.floor(target.x), Math.floor(target.y));
+    target.path = smoothPath(r.path, { x: p.x, y: p.y }, (x, y) => this.canStandAt(x, y));
+    target.far = r.gap > 1.5;                // not even next to it: the way is closed
+    target.goalX = target.x;
+    target.goalY = target.y;
+    this.walkTarget = target;
+  }
+
+  /** True if Gemma's footprint (the same square canStandAt tests) overlaps tile tx,ty. */
+  touchesPlayer(tx, ty) {
+    const p = this.state.player;
+    const r = 0.28;
+    return Math.floor(p.x - r) <= tx && tx <= Math.floor(p.x + r) && Math.floor(p.y - r) <= ty && ty <= Math.floor(p.y + r);
+  }
+
+  /** A step is allowed onto free ground, or out of any spot Gemma is already stuck in (an old save, a pond dug next to him). */
+  canStepTo(wx, wy) {
+    const p = this.state.player;
+    return this.canStandAt(wx, wy) || !this.canStandAt(p.x, p.y);
   }
 
   canStandAt(wx, wy) {
@@ -277,16 +342,16 @@ export class GameSimulation {
     const ty = Math.floor(worldY);
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return;
 
-    // Check if tapped Prof. Intreccio
+    // Check if tapped Orsola
     if (Math.hypot(worldX - this.profPos.x, worldY - this.profPos.y) < 0.95) {
-      this.walkTarget = { x: this.profPos.x, y: this.profPos.y + 0.9, interactType: 'prof' };
+      this.walkTo({ x: this.profPos.x, y: this.profPos.y + 0.9, interactType: 'prof' });
       return;
     }
 
     // Check if tapped a returning Custode
     for (const v of this.visitorsHere) {
       if (Math.hypot(worldX - v.x, worldY - v.y) < 0.85) {
-        this.walkTarget = { x: v.x, y: v.y + 0.8, interactType: 'visitor', visitorId: v.id };
+        this.walkTo({ x: v.x, y: v.y + 0.8, interactType: 'visitor', visitorId: v.id });
         return;
       }
     }
@@ -294,7 +359,7 @@ export class GameSimulation {
     // Check if tapped a Biomino resident
     for (const res of this.region.residents) {
       if (Math.hypot(worldX - res.x, worldY - res.y) < 0.85) {
-        this.walkTarget = { x: res.x, y: res.y, interactType: 'resident', residentId: res.id };
+        this.walkTo({ x: res.x, y: res.y, interactType: 'resident', residentId: res.id });
         return;
       }
     }
@@ -307,7 +372,9 @@ export class GameSimulation {
       this.interactAtTile(tx, ty);
       return;
     }
-    this.walkTarget = { x: tx + 0.5, y: ty + 0.5, interactType: 'tile', tx, ty };
+    // a tap on open ground with the bare hand is just a walk, right up to that point
+    const open = this.state.activePower === 'hand' && !this.state.buildItemId && !this.region.objects[`${tx},${ty}`] && this.isWalkable(tx, ty);
+    this.walkTo({ x: tx + 0.5, y: ty + 0.5, interactType: open ? 'walk' : 'tile', tx, ty });
   }
 
   triggerPrimaryAction() {
@@ -363,7 +430,7 @@ export class GameSimulation {
     }
     if (obj && obj.type === 'terrarium') {
       this.openDialog([
-        { speaker: 'Teca del Risveglio', role: 'Ricordo', portrait: '🫧', text: 'La teca di vetro in cui Mimo ha dormito per secoli. Una targhetta incisa recita: "Per quando la valle sarà pronta a fiorire di nuovo".' }
+        { speaker: 'Teca del Risveglio', role: 'Ricordo', portrait: '🫧', text: 'La teca di vetro in cui Gemma ha dormito per secoli. Una targhetta incisa recita: "Per quando la valle sarà pronta a fiorire di nuovo".' }
       ]);
       return;
     }
@@ -458,15 +525,15 @@ export class GameSimulation {
 
     // Obstacles hints
     if (obj.type === 'dead_tree') {
-      this.toast('🪓 Usa il potere Taglio (da Ramosauro) o Fiammata per abbattere questo tronco.');
+      this.toast('🪓 Usa il Ronzio (da Ramosauro) o Fiammata per abbattere questo tronco.');
       return;
     }
     if (obj.type === 'bramble') {
-      this.toast('🔥 Usa Fiammata (da Bracino) o Taglio per liberare i rovi!');
+      this.toast('🔥 Usa Fiammata (da Bracino) o Ronzio per liberare i rovi!');
       return;
     }
     if (obj.type === 'boulder') {
-      this.toast('🪨 Usa Spacca (da Ciotolino) per frantumare questo masso!');
+      this.toast('🪨 Usa il Rintocco (da Ciottolaia) per aprire questo masso!');
       return;
     }
 
@@ -475,7 +542,7 @@ export class GameSimulation {
       this.openDialog([
         {
           speaker: 'Falò Accogliente', role: 'Riposo', portrait: '🔥',
-          text: 'Il crepitio del falò rilassa Mimo. Vuoi riposare fino al prossimo momento del giorno per ricaricare l\'energia?',
+          text: 'Il crepitio del falò rilassa Gemma. Vuoi riposare fino al prossimo momento del giorno per ricaricare l\'energia?',
           choices: [
             { label: '😴 Riposa (+100⚡, +6 ore)', action: () => this.restAtCamp() },
             { label: '📦 Raccogli Falò nello Zaino', action: () => this.pickupPlacedObject(tx, ty) },
@@ -564,8 +631,7 @@ export class GameSimulation {
     }
     // Dig a small pond on empty ground (not directly under player)
     if (!obj && (tile === 'withered' || tile === 'grass' || tile === 'sand')) {
-      const p = this.state.player;
-      if (Math.floor(p.x) === tx && Math.floor(p.y) === ty) {
+      if (this.touchesPlayer(tx, ty)) {
         this.toast('Fai un passo indietro per scavare uno stagno qui!');
         return;
       }
@@ -625,7 +691,7 @@ export class GameSimulation {
       this.addHarmony(3);
       return;
     }
-    this.toast('🌿 Usa Taglio su tronchi secchi o rovi spinosi!');
+    this.toast('🌿 Usa Ronzio su tronchi secchi o rovi spinosi!');
   }
 
   useSmash(tx, ty, obj, cost) {
@@ -647,7 +713,7 @@ export class GameSimulation {
       this.addHarmony(3);
       return;
     }
-    this.toast('🪨 Usa Spacca su massi di basalto o vene minerali!');
+    this.toast('🔔 Usa Rintocco su massi di basalto o vene minerali!');
   }
 
   useSpark(tx, ty, obj, cost) {
@@ -783,7 +849,7 @@ export class GameSimulation {
         return;
       }
       const p = this.state.player;
-      if (item.solid && Math.floor(p.x) === tx && Math.floor(p.y) === ty) {
+      if (item.solid && this.touchesPlayer(tx, ty)) {
         this.toast('Spostati di un passo per costruire qui!');
         return;
       }
@@ -883,7 +949,7 @@ export class GameSimulation {
     if (this.region.sanctuaryRepaired) {
       this.openDialog([
         {
-          speaker: meta.sanctuaryName, role: 'Santuario Riparato', portrait: '🏛️',
+          speaker: meta.sanctuaryName, role: 'La campana suona', portrait: '🔔',
           text: `${meta.sanctuaryName} risplende d'armonia! Vuoi riposare qui per ricaricare l'energia e avanzare il giorno?`,
           choices: [
             { label: '✨ Riposa (+100⚡, Mattino)', action: () => this.restAtCamp(true) },
@@ -902,10 +968,10 @@ export class GameSimulation {
     this.openDialog([
       {
         speaker: meta.sanctuaryName, role: 'Rovina Antica', portrait: '🏚️',
-        text: `Questo santuario attende di essere restaurato.\nOccorrente: ${costText}`,
+        text: `La campana è muta: aspetta chi la ripari.\nOccorrente: ${costText}`,
         choices: canRepair
           ? [
-              { label: '🔨 Ripara il Santuario!', action: () => this.repairSanctuary(obj) },
+              { label: '🔨 Ripara la campana!', action: () => this.repairSanctuary(obj) },
               { label: 'Più tardi', action: () => {} }
             ]
           : [{ label: 'Cercherò i materiali', action: () => {} }]
@@ -919,10 +985,11 @@ export class GameSimulation {
     obj.repaired = true;
     this.region.sanctuaryRepaired = true;
     sound.playHabitat();
+    sound.playBell();
     this.spawnParticles(obj.x + 0.5, obj.y + 0.5, '#ffe57f', 30, 3.5);
     this.habitatRings.push({ x: obj.x + 0.5, y: obj.y + 0.5, r: 0.4, maxR: 4.5, life: 1.8, color: '#9bf7b5' });
     this.addHarmony(55);
-    this.toast(`🏛️ ${meta.sanctuaryName} restaurato! (+55 Armonia)`, true);
+    this.toast(`🔔 ${meta.sanctuaryName}: la campana suona di nuovo! (+55 Armonia)`, true);
     this.checkQuests();
     saveGame(this.state);
   }
@@ -986,7 +1053,11 @@ export class GameSimulation {
           sound.playPet();
           this.spawnParticles(res.x, res.y, '#ff9ec4', 12);
           this.spawnText(res.x, res.y - 0.5, '💛 Felice!', '#ffb8d6');
-          this.addHarmony(4);
+          // Harmony from petting once a day per resident: repeated taps were an endless source
+          if (res.petDay !== this.state.day) {
+            res.petDay = this.state.day;
+            this.addHarmony(4);
+          }
         }
       }
     ];
@@ -1025,7 +1096,7 @@ export class GameSimulation {
         speaker: `${bio.name} ${'♥'.repeat(res.hearts || 1)}`,
         role: `Biomino ${bio.element}`,
         portrait: bio.icon,
-        text: quote + (firstMeet && bio.teaches ? `\n\n✨ ${bio.name} ti ha insegnato una nuova Morfomimosi!` : ''),
+        text: quote + (firstMeet && bio.teaches ? `\n\n✨ ${bio.name} ti ha lasciato un innesto: ${POWERS.find((p) => p.id === bio.teaches)?.name}!` : ''),
         choices
       }
     ]);
@@ -1041,7 +1112,7 @@ export class GameSimulation {
       if (s.visitors[v.id] || !s.regions[v.region]?.sanctuaryRepaired) continue;
       s.visitors[v.id] = { step: 0, seen: 0, done: false, day: s.day };
       const reg = REGIONS.find((r) => r.id === v.region);
-      this.toast(`⛵ Una chiatta solare è tornata: ${v.name} è arrivato/a in ${reg.icon} ${reg.name}!`, true);
+      this.toast(`⛵ Una chiatta solare è tornata! ${v.name} ti aspetta: ${reg.icon} ${reg.name}`, true);
       if (v.region === s.currentRegion) {
         this.syncVisitors();
         lines.push({ speaker: 'Chiatta Solare', role: `Ritorno a Morfalia · ${v.name}`, portrait: '⛵', text: v.arrival });
@@ -1052,7 +1123,7 @@ export class GameSimulation {
     if (lines.length) this.openDialog(lines);
   }
 
-  /** The Custodi of the current region, standing near the Professor. */
+  /** The Custodi of the current region, standing near Orsola. */
   syncVisitors() {
     const s = this.state;
     const here = VISITORS.filter((v) => v.region === s.currentRegion && s.visitors?.[v.id]);
@@ -1078,7 +1149,7 @@ export class GameSimulation {
   updateVisitors(dt) {
     const p = this.state.player;
     for (const v of this.visitorsHere) {
-      // they stop to greet Mimo when close
+      // they stop to greet Gemma when close
       if (Math.hypot(p.x - v.x, p.y - v.y) < 1.4) { v.target = null; v.wait = Math.max(v.wait, 1.5); continue; }
       if (v.target) {
         const dx = v.target.x - v.x, dy = v.target.y - v.y, d = Math.hypot(dx, dy);
@@ -1160,7 +1231,7 @@ export class GameSimulation {
         lines.push({ speaker: '📖 ' + v.book.title, role: v.book.author, portrait: '🎯', text: `Nuovo obiettivo: ${next.goal}` });
       }
     } else {
-      lines.push(...visitorLines(v, [`Ti aspetto, Mimo. ${step.goal}` + (status.progress ? `\n(${status.progress})` : '')]));
+      lines.push(...visitorLines(v, [`Ti aspetto, Gemma. ${step.goal}` + (status.progress ? `\n(${status.progress})` : '')]));
     }
     this.openDialog(lines);
     this.notifyDirty();
@@ -1169,7 +1240,7 @@ export class GameSimulation {
 
   libraryFinale() {
     return [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Una biblioteca... Mimo, i Custodi non hanno solo riportato le vele: hanno riportato le storie. Un mondo senza racconti è un giardino senza semi.' },
+      { speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔', text: 'Una biblioteca... Gemma, i Custodi non hanno solo riportato le vele: hanno riportato le storie. Un mondo senza racconti è un giardino senza semi.' },
       { speaker: 'Biblioteca delle Vele', role: 'Sottotrame completate', portrait: '📚', text: 'Hai aiutato tutti e 7 i Custodi a tornare a casa e raccolto le loro Pagine. Le trovi nel Diario della Storia, scheda Custodi.' }
     ];
   }
@@ -1180,22 +1251,22 @@ export class GameSimulation {
     const lines = [];
     if (activeQuest) {
       lines.push({
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
+        speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
         text: `Obiettivo attuale — ${activeQuest.title}:\n${activeQuest.desc}\n(${activeQuest.progress(this.state)})`
       });
     } else {
       lines.push({
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Morfalia risplende come nei giorni migliori, Mimo! Divertiti a completare tutti i 30 Habitat, i 24 Biomini e i 10 Diari dei Custodi.'
+        speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
+        text: 'La Valle canta come nei giorni migliori, Gemma! Restano Habitat, Biomini e Diari da scoprire: non c\'è fretta, io non mi scarico.'
       });
     }
     lines.push({
-      speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-      text: 'Vuoi riposare un momento sotto i miei rami o dare un\'occhiata ai consigli sugli Habitat?',
+      speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔',
+      text: 'Vuoi riposare un momento alla mia ombra, o sfogliare gli Habitat?',
       choices: [
         { label: '😴 Riposa (+100⚡)', action: () => this.restAtCamp() },
         { label: '🏡 Apri Diario Habitat', action: () => this.cb.onOpenPanel && this.cb.onOpenPanel('habitats') },
-        { label: 'Grazie Professore!', action: () => {} }
+        { label: 'Grazie, Orsola!', action: () => {} }
       ]
     });
     this.openDialog(lines);
@@ -1244,7 +1315,7 @@ export class GameSimulation {
       }
     }
     sound.playPet();
-    this.toast(`🌅 Riposato! Energia al massimo (Giorno ${this.state.day}).`);
+    this.toast(`🌅 Che bella dormita! Energia al massimo (Giorno ${this.state.day}).`);
     this.notifyDirty();
     saveGame(this.state);
   }
@@ -1282,9 +1353,10 @@ export class GameSimulation {
     this.syncVisitors();
     this.particles = [];
     this.floatingTexts = [];
+    sound.setRegion(regionId);
     sound.setHarmonyLevel(getHarmonyLevel(this.region.harmony).level);
     sound.playPower('breeze');
-    this.toast(`🧭 Benvenuto in: ${meta.icon} ${meta.name}!`);
+    this.toast(`🧭 ${meta.icon} ${meta.name}!`);
     this.checkQuests();
     this.notifyDirty();
     saveGame(this.state);
@@ -1340,6 +1412,69 @@ export class GameSimulation {
     }
   }
 
+  /** What happens at the end of a walk. */
+  arrive(wt) {
+    const p = this.state.player;
+    this.walkTarget = null;
+    if (wt.interactType === 'prof') this.talkToProfessor();
+    else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
+    else if (wt.interactType === 'resident') {
+      const r = this.region.residents.find((x) => x.id === wt.residentId);
+      if (r) this.interactWithResident(r);
+    } else if (wt.interactType === 'tile') {
+      p.facingX = wt.tx + 0.5 - p.x;
+      p.facingY = wt.ty + 0.5 - p.y;
+      this.interactAtTile(wt.tx, wt.ty);
+    }
+  }
+
+  updateWalk(dt) {
+    const p = this.state.player;
+    const wt = this.walkTarget;
+    // somebody who strolls: follow them, and find the way again when they moved
+    const who = wt.interactType === 'resident' ? this.region.residents.find((r) => r.id === wt.residentId)
+      : wt.interactType === 'visitor' ? this.visitorsHere.find((v) => v.id === wt.visitorId) : null;
+    if (who) { wt.x = who.x; wt.y = who.y; }
+    if (Math.hypot(wt.x - wt.goalX, wt.y - wt.goalY) > 0.7) { this.walkTo(wt); wt.best = undefined; }
+
+    const dist = Math.hypot(wt.x - p.x, wt.y - p.y);
+    if (wt.interactType !== 'walk' && dist <= 1.05) { this.arrive(wt); return; }
+    while (wt.path.length && Math.hypot(wt.path[0].x - p.x, wt.path[0].y - p.y) < 0.1) { wt.path.shift(); wt.best = undefined; }
+    if (!wt.path.length) {
+      // the end of the way: use what is within reach, or say that it is closed
+      if (wt.interactType === 'walk') this.walkTarget = null;
+      else if (dist <= 1.85) this.arrive(wt);
+      else {
+        this.walkTarget = null;
+        if (wt.far) this.toast('🧭 Da qui non si passa: serve un ponte, o liberare la strada.');
+      }
+      return;
+    }
+    const to = wt.path[0];
+    const dx = to.x - p.x, dy = to.y - p.y, d = Math.hypot(dx, dy);
+    const step = Math.min(d, 5.4 * dt);
+    p.facingX = dx / d;
+    p.facingY = dy / d;
+    const nextX = p.x + (dx / d) * step, nextY = p.y + (dy / d) * step;
+    if (this.canStepTo(nextX, p.y)) p.x = nextX;
+    if (this.canStepTo(p.x, nextY)) p.y = nextY;
+    this.markWalked(step);
+    this.keepApart();
+    // the world changed under the route (a rock, a pond): look for another way once, then stop
+    if (wt.best === undefined || d < wt.best - 0.02) { wt.best = d; wt.stuck = 0; }
+    else if ((wt.stuck += dt) > 0.4) {
+      if (dist <= 1.85 && wt.interactType !== 'walk') this.arrive(wt);
+      else if (!wt.retried) { wt.retried = true; wt.best = undefined; this.walkTo(wt); }
+      else this.walkTarget = null;
+      return;
+    }
+    this.stepSoundTimer -= dt;
+    if (this.stepSoundTimer <= 0) {
+      sound.playStep();
+      this.stepSoundTimer = 0.28;
+    }
+  }
+
   update(dt) {
     // 1. Time progression
     this.state.timeOfDay += (24 / DAY_LENGTH_SECONDS) * dt;
@@ -1373,48 +1508,7 @@ export class GameSimulation {
     }
 
     // 2. Tap-to-walk steering
-    if (this.walkTarget) {
-      const p = this.state.player;
-      const dx = this.walkTarget.x - p.x;
-      const dy = this.walkTarget.y - p.y;
-      const dist = Math.hypot(dx, dy);
-      const stopDist = this.walkTarget.interactType === 'tile' ? 1.05 : 1.0;
-      if (dist <= stopDist) {
-        const wt = this.walkTarget;
-        this.walkTarget = null;
-        if (wt.interactType === 'prof') this.talkToProfessor();
-        else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
-        else if (wt.interactType === 'resident') {
-          const r = this.region.residents.find((x) => x.id === wt.residentId);
-          if (r) this.interactWithResident(r);
-        } else if (wt.interactType === 'tile') {
-          p.facingX = wt.tx + 0.5 - p.x;
-          p.facingY = wt.ty + 0.5 - p.y;
-          this.interactAtTile(wt.tx, wt.ty);
-        }
-      } else {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const speed = 5.4;
-        p.facingX = nx;
-        p.facingY = ny;
-        const nextX = p.x + nx * speed * dt;
-        const nextY = p.y + ny * speed * dt;
-        let moved = false;
-        if (this.canStandAt(nextX, p.y)) { p.x = nextX; moved = true; }
-        if (this.canStandAt(p.x, nextY)) { p.y = nextY; moved = true; }
-        if (!moved) {
-          // Blocked by obstacle -> stop walk target cleanly
-          this.walkTarget = null;
-        } else {
-          this.stepSoundTimer -= dt;
-          if (this.stepSoundTimer <= 0) {
-            sound.playStep();
-            this.stepSoundTimer = 0.28;
-          }
-        }
-      }
-    }
+    if (this.walkTarget) this.updateWalk(dt);
 
     // 3. Crops growth
     for (const obj of Object.values(this.region.objects)) {

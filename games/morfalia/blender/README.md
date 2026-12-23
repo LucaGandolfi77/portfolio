@@ -1,16 +1,22 @@
-# Morfalia: personaggi Kenney
+# Morfalia: personaggi
 
-I personaggi (Mimo, Prof. Intreccio e i visitatori) sono i
-[Mini Characters di Kenney](https://kenney.nl/assets/mini-characters), licenza CC0.
+Tutto il cast è originale e nasce da script: niente file .blend, niente modelli
+di terzi. Blender gira senza interfaccia e da una scena vuota.
 
-Il pacchetto sorgente non è in git. Per rigenerare i modelli:
+    blender -b --factory-startup --python games/morfalia/blender/build_mimo.py
+    blender -b --factory-startup --python games/morfalia/blender/build_cast.py
+    node games/morfalia/scripts/pack.mjs
 
-1. scarica `kenney_mini-characters.zip` dalla pagina sopra e copia `License.txt`
-   e la cartella `Models/GLB format` in `blender/kenney/`;
-2. in Blender esegui `build_kenney.py` (svuota la scena aperta): crea
-   `personaggi.raw.glb` (un solo mesh e una sola texture per personaggio, 7 ossa,
-   senza animazioni) e `animazioni.raw.glb` (le 10 clip usate, una volta sola);
-3. `node games/morfalia/scripts/pack.mjs` comprime entrambi in `models/` con gltfpack.
+Gli script scrivono `blender/*.raw.glb` (non in git); `pack.mjs` li comprime in
+`models/` con gltfpack 0.25.0. Con `-- --preview file.png` si ottiene anche un'immagine.
 
-Risultato: 9 personaggi da 690-930 triangoli in 99 kB, animazioni in 30 kB
-(i 9 file originali con le 32 animazioni ripetute pesano 2,2 MB).
+| File | Chi | Peso |
+|---|---|---|
+| `models/mimo.glb` | Gemma (id interno `mimo`), sei animazioni, nucleo luminoso | 27 kB |
+| `models/orsola.glb` | Orsola, la campanaia: una campana che cammina, quattro animazioni | 32 kB |
+| `models/custodi.glb` | Marco, Chiara, Nives, Leo, Silvia, Elena, Tobia | 126 kB |
+
+Le ossa sono sette, con gli stessi nomi e le stesse direzioni a riposo (`root`,
+`torso`, `head`, `arm-left`, `arm-right`, `leg-left`, `leg-right`): così i Custodi
+usano le animazioni di Gemma. Colori sui vertici, un solo materiale per figura.
+Se un file non si carica, il gioco tiene le figure scolpite in `models3d.js`.

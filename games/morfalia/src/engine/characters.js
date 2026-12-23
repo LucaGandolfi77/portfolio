@@ -1,62 +1,79 @@
-/* ===== MORFALIA 3D · Kenney Mini Characters (CC0, www.kenney.nl) =====
- * models/personaggi.glb holds one skinned mesh `char_<id>` on a 7-bone rig
- * `rig_<id>` per character, all sharing one material and one 64x64 texture;
- * models/animazioni.glb holds the clips once, for every rig (same bone names).
- * Built by blender/build_kenney.py and scripts/pack.mjs.
+/* ===== MORFALIA 3D · the cast, modelled in Blender for this game =====
+ * models/mimo.glb     Gemma (blender/build_mimo.py): rig, six clips, a glowing core
+ * models/orsola.glb   Orsola the bell-keeper (blender/build_cast.py): rig, her own clips
+ * models/custodi.glb  the seven Custodi: one `rig_<id>` each, no clips of their own
+ * All share seven bone names and rest directions, so the Custodi play Gemma's
+ * clips (rotations only: their bones sit elsewhere). Packed by scripts/pack.mjs.
+ * If a file does not load, the sculpted Gemma and Orsola of models3d.js stay.
  */
 import * as THREE from '../../vendor/three.js';
 
 const BASE = new URL('../../models/', import.meta.url).href;
-export const HEIGHT = 0.95;   // Mimo, in tiles; the others are scaled the same
+export const HEIGHT = 0.95;   // Gemma without her leaves, in tiles
+/** How tall each one stands, hat included. */
+export const TALL = { mimo: HEIGHT * 1.15, prof: 1.36, marco: 1.12, chiara: 1.05, nives: 1.13, leo: 1.09, silvia: 1.16, elena: 1.2, tobia: 0.94 };
 
-/** Loads both files; resolves to a factory of animated characters. */
+/** Loads the three files; resolves to a factory of animated characters. */
 export async function loadCharacters() {
   const loader = new THREE.GLTFLoader().setMeshoptDecoder(THREE.MeshoptDecoder);
-  const [people, anims] = await Promise.all([
-    loader.loadAsync(BASE + 'personaggi.glb'),
-    loader.loadAsync(BASE + 'animazioni.glb')
-  ]);
-  const clips = {};
-  for (const c of anims.animations) clips[c.name] = c;
+  const [gemma, orsola, custodi] = await Promise.all(['mimo', 'orsola', 'custodi'].map((f) => loader.loadAsync(`${BASE}${f}.glb`)));
+  const byName = (list) => Object.fromEntries(list.map((c) => [c.name, c]));
+  const clips = byName(gemma.animations);
+  const ringing = byName(orsola.animations);
+  // GLTFLoader writes `bone.property`: keep how the bones turn, and how the whole body bobs
+  const borrowed = byName(gemma.animations.map((c) => {
+    const k = c.clone();
+    k.tracks = k.tracks.filter((t) => /\.quaternion$/.test(t.name) || t.name === 'root.position');
+    return k;
+  }));
 
-  const rigs = {};
-  people.scene.traverse((o) => {
-    if (o.name.startsWith('rig_') && !rigs[o.name.slice(4)]) rigs[o.name.slice(4)] = o;
-  });
-  for (const rig of Object.values(rigs)) {
-    // GLTFLoader makes repeated names unique ("torso_3"): the clips want the plain bone names
+  const cast = {};
+  const add = (scene, clipsOf) => scene.traverse((rig) => {
+    if (!rig.name.startsWith('rig_')) return;
+    const id = rig.name === 'rig_orsola' ? 'prof' : rig.name.slice(4);
+    rig.position.set(0, 0, 0);
+    const box = new THREE.Box3().setFromObject(rig);
+    const h = box.max.y - box.min.y;
     rig.traverse((o) => {
+      // GLTFLoader makes repeated names unique ("torso_3"): the clips want the plain bone names
       if (o.isBone) o.name = o.name.replace(/_\d+$/, '');
       if (o.isSkinnedMesh) {
         o.castShadow = true;
         o.receiveShadow = false;
         // a fixed bound: no per-frame skinning bounds, still culled off screen
-        o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.35, 0), 0.6);
+        o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, h / 2, 0), h * 0.8);
+        o.boundingSphere = o.geometry.boundingSphere;
       }
     });
-  }
-  // one scale for all: Mimo stands HEIGHT tall
-  const box = new THREE.Box3().setFromObject(rigs.mimo);
-  const scale = HEIGHT / (box.max.y - box.min.y);
+    cast[id] = { rig, clips: clipsOf, scale: TALL[id] / h };
+  });
+  add(gemma.scene, clips);
+  add(orsola.scene, ringing);
+  add(custodi.scene, borrowed);
 
   return {
-    ids: Object.keys(rigs),
+    ids: Object.keys(cast),
     clips,
     /** A new animated character: a Group at the feet, facing +Z. */
-    make(id, size = 1) {
+    make(id) {
       const root = new THREE.Group();
-      const body = THREE.cloneSkinned(rigs[id]);
+      const { rig, clips, scale } = cast[id];
+      const body = THREE.cloneSkinned(rig);
       body.position.set(0, 0, 0);
-      body.scale.multiplyScalar(scale * size);
+      body.scale.multiplyScalar(scale);
       root.add(body);
       let mesh = null;
+      let core = null;
       const bones = {};
       body.traverse((o) => {
-        if (o.isSkinnedMesh) mesh = o;
+        if (o.isSkinnedMesh) {
+          if (o.material && o.material.name === 'nucleo') core = o;
+          else mesh = o;
+        }
         if (o.isBone) bones[o.name] = o;
       });
       const mixer = new THREE.AnimationMixer(body);
-      const actor = { root, body, mesh, bones, mixer, current: null, currentName: '', once: null };
+      const actor = { root, body, mesh, core, bones, mixer, current: null, currentName: '', once: null };
       actor.play = (name, fade = 0.2, speed = 1) => {
         if (actor.once || !clips[name]) return;
         const a = mixer.clipAction(clips[name]);

@@ -27,7 +27,7 @@ export const ITEMS = {
   seed_wheat: { id: 'seed_wheat', name: 'Semi di Grano', icon: '🌾', cat: 'seed', cropId: 'wheat', desc: 'Spighe dorate per pane e biscotti.' },
   seed_moon: { id: 'seed_moon', name: 'Semi di Carota Lunare', icon: '🥕', cat: 'seed', cropId: 'moon_carrot', desc: 'Radice brillante molto amata dai Biomini rari.' },
 
-  turnip: { id: 'turnip', name: 'Rapa Croccante', icon: '🥬', cat: 'food', energy: 24, heart: 1, desc: 'Ortaggio fresco coltivato da Mimo.' },
+  turnip: { id: 'turnip', name: 'Rapa Croccante', icon: '🥬', cat: 'food', energy: 24, heart: 1, desc: 'Ortaggio fresco coltivato da Gemma.' },
   strawberry: { id: 'strawberry', name: 'Fragola di Rugiada', icon: '🍓', cat: 'food', energy: 30, heart: 2, desc: 'Dolcissima e profumata.' },
   wheat: { id: 'wheat', name: 'Grano Dorato', icon: '🌾', cat: 'resource', desc: 'Ingrediente base per pane e dolci.' },
   moon_carrot: { id: 'moon_carrot', name: 'Carota Lunare', icon: '🥕', cat: 'food', energy: 36, heart: 2, desc: 'Brilla dolcemente al crepuscolo.' },
@@ -49,7 +49,7 @@ export const ITEMS = {
   log_bench: { id: 'log_bench', name: 'Panchina di Tronco', icon: '🪑', cat: 'placeable', objType: 'log_bench', solid: true, harmony: 8, desc: 'Seduta accogliente in legno naturale.' },
   workbench: { id: 'workbench', name: 'Banco da Lavoro', icon: '🛠️', cat: 'placeable', objType: 'workbench', solid: true, harmony: 12, desc: 'Stazione per costruire mobili e strutture.' },
   furnace: { id: 'furnace', name: 'Fornace di Argilla', icon: '🧱', cat: 'placeable', objType: 'furnace', solid: true, light: true, harmony: 14, desc: 'Fonde vetro, mattoni e lingotti.' },
-  kitchen: { id: 'kitchen', name: 'Cucina da Campo', icon: '🍳', cat: 'placeable', objType: 'kitchen', solid: true, harmony: 14, desc: 'Prepara piatti gustosi per Mimo e i Biomini.' },
+  kitchen: { id: 'kitchen', name: 'Cucina da Campo', icon: '🍳', cat: 'placeable', objType: 'kitchen', solid: true, harmony: 14, desc: 'Prepara piatti gustosi per Gemma e i Biomini.' },
   lantern: { id: 'lantern', name: 'Lanterna di Giardino', icon: '🏮', cat: 'placeable', objType: 'lantern', solid: true, light: true, harmony: 10, desc: 'Illumina dolcemente la notte.' },
   picnic_table: { id: 'picnic_table', name: 'Tavolo da Picnic', icon: '🧺', cat: 'placeable', objType: 'picnic_table', solid: true, harmony: 12, desc: 'Punto d\'incontro conviviale per i vicini.' },
   moss_statue: { id: 'moss_statue', name: 'Statua di Muschio', icon: '🗿', cat: 'placeable', objType: 'moss_statue', solid: true, harmony: 14, desc: 'Antica scultura boschiva coperta di muschio.' },
@@ -64,7 +64,7 @@ export const ITEMS = {
   cozy_tent: { id: 'cozy_tent', name: 'Tenda Rifugio', icon: '⛺', cat: 'placeable', objType: 'cozy_tent', solid: true, harmony: 16, desc: 'Un piccolo riparo accogliente per viandanti.' },
   wood_house: { id: 'wood_house', name: 'Casetta di Legno', icon: '🏡', cat: 'placeable', objType: 'wood_house', solid: true, harmony: 28, desc: 'Una vera casa calda per la comunità di Morfalia.' },
   botanic_shelf: { id: 'botanic_shelf', name: 'Scaffale Botanico', icon: '🪴', cat: 'placeable', objType: 'botanic_shelf', solid: true, harmony: 16, desc: 'Raccolta di semi, erbe e appunti di ricerca.' },
-  prof_greenhouse: { id: 'prof_greenhouse', name: 'Serra del Professore', icon: '🏛️', cat: 'placeable', objType: 'prof_greenhouse', solid: true, light: true, harmony: 55, desc: 'Il sogno del Prof. Intreccio: una serra di vetro per custodire tutta la flora di Morfalia.' }
+  prof_greenhouse: { id: 'prof_greenhouse', name: 'Serra di Orsola', icon: '🏛️', cat: 'placeable', objType: 'prof_greenhouse', solid: true, light: true, harmony: 55, desc: 'Il desiderio di Orsola: una serra di vetro per custodire tutta la flora di Morfalia.' }
 };
 
 export const CROPS = {
