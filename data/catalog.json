@@ -4975,6 +4975,26 @@
       }
     },
     {
+      "id": "sfera-di-neve",
+      "type": "project",
+      "title": "SFERA DI NEVE — Un mondo sotto il vetro",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-23",
+      "url": "projects/sfera-di-neve/index.html",
+      "dir": "projects/sfera-di-neve",
+      "source": "projects/sfera-di-neve/package.json",
+      "readme": "projects/sfera-di-neve/README.md",
+      "changelog": "projects/sfera-di-neve/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/sfera-di-neve/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/sfera-di-neve/public/manifest.webmanifest",
+        "serviceWorker": "projects/sfera-di-neve/public/sw.js"
+      }
+    },
+    {
       "id": "shhh-reader",
       "type": "project",
       "title": "Shhh Reader App",
