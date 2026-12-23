@@ -24,6 +24,9 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  /* panels scroll, but no double tap or pinch zooms the page: iOS ignores user-scalable=no,
+     and touch-action is not inherited, so every element needs it */
+  touch-action: pan-x pan-y;
 }
 
 html, body, #app {

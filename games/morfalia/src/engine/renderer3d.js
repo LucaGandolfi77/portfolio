@@ -954,7 +954,7 @@ export class WorldRenderer3D {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       m.root.rotation.y += d * Math.min(1, dt * 14);
     }
-    if (speed > 3) m.play('sprint', 0.15, speed / 4.6);
+    if (speed > 2.6) m.play('sprint', 0.15, speed / 4.6);
     else if (speed > 0.3) m.play('walk', 0.15, Math.max(0.7, speed / 1.6));
     else m.play('idle', 0.25);
     const g = sim.gestures;
