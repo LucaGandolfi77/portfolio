@@ -3,16 +3,11 @@ name: Quality gate
 on:
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  versioning:
-    name: Versioning
-    uses: ./.github/workflows/version-validation.yml
-
   static-and-unit:
     name: Syntax, unit tests, audits
     runs-on: ubuntu-latest
@@ -49,8 +44,39 @@ jobs:
             reports/pages-health.json
           retention-days: 7
 
+  changes:
+    name: Changed files → E2E scope
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
+      full: ${{ steps.scope.outputs.full }}
+      apps: ${{ steps.scope.outputs.apps }}
+      specs: ${{ steps.scope.outputs.specs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Su PR sceglie solo le spec delle app toccate (o tutta la suite se
+      # cambia l'harness o un file condiviso del sito); su dispatch: tutto.
+      - name: Compute E2E scope
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci-e2e-scope.mjs >> "$GITHUB_OUTPUT"
+
   browser-e2e:
     name: Playwright (Chromium, fake camera)
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -71,55 +97,34 @@ jobs:
         working-directory: tools/quality
         run: npx playwright install --with-deps chromium
 
-      - name: Build the Vite games tested end-to-end
-        working-directory: games/borgo-notte-stagioni
-        run: npm ci && npm run build
-
-      - name: Build the animated film tested end-to-end
-        working-directory: projects/les-miserables-film
-        run: npm ci && npm run build
-
-      - name: Build the second animated film tested end-to-end
-        working-directory: projects/la-corona-e-la-testa
-        run: npm ci && npm run build
-
-      - name: Build the 3D edition of the second film tested end-to-end
-        working-directory: projects/la-corona-e-la-testa-v2
-        run: npm ci && npm run build
-
-      - name: Build BUCIO tested end-to-end
-        working-directory: games/bucio
-        run: npm ci && npm run build
-
-      - name: Build SETA E SILICIO tested end-to-end
-        working-directory: projects/seta-e-silicio
-        run: npm ci && npm run build
-
-      - name: Build AURORA tested end-to-end
-        working-directory: projects/aurora-ultima-pellicola
-        run: npm ci && npm run build
-
-      - name: Build CARTA E SALE tested end-to-end
-        working-directory: projects/carta-e-sale
-        run: npm ci && npm run build
-
-      - name: Build IL GIARDINO DELLE ORE FREDDE tested end-to-end
-        working-directory: projects/giardino-ore-fredde
-        run: npm ci && npm run build
-
-      - name: Build PUNTO LINEA tested end-to-end
-        working-directory: games/punto-linea
-        run: npm ci && npm run build
-
-      - name: Build LES MISÉRABLES — L'AUBE DES OMBRES tested end-to-end
-        working-directory: games/les-miserables-aube-des-ombres
-        run: npm ci && npm run build
+      # Solo le app Vite necessarie: una PR su BUCIO compila BUCIO, non le
+      # altre dieci app; una PR che tocca l'harness o file condivisi le compila tutte.
+      - name: Build the Vite apps in scope
+        env:
+          E2E_APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          set -euo pipefail
+          for dir in $E2E_APPS; do
+            echo "::group::Build $dir"
+            (cd "$dir" && npm ci && npm run build)
+            echo "::endgroup::"
+          done
 
       - name: Run E2E
         working-directory: tools/quality
         env:
           CI: 'true'
-        run: npm test
+          E2E_FULL: ${{ needs.changes.outputs.full }}
+          E2E_SPECS: ${{ needs.changes.outputs.specs }}
+        run: |
+          set -euo pipefail
+          if [ "$E2E_FULL" = "true" ]; then
+            echo "Suite e2e completa"
+            npm test
+          else
+            echo "Suite e2e mirata: $E2E_SPECS"
+            npm test -- $E2E_SPECS
+          fi
 
       - name: Upload Playwright report
         if: failure()

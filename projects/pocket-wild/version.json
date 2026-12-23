@@ -1,8 +1,8 @@
 {
   "id": "pocket-wild",
-  "name": "POCKET WILD — Catch. Build. Mutate.",
+  "name": "Pocket Wild",
   "type": "project",
-  "version": "0.1.0",
-  "status": "alpha",
-  "releaseDate": "2026-12-03"
+  "version": "0.9.0",
+  "status": "beta",
+  "releaseDate": "2026-12-23"
 }

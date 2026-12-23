@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.3.1] - 2026-12-23
+
+### Changed
+
+- Upright phones have a layout of their own: stores across the top, map on one side and buttons on the other at the bottom, standing on the panel; left-handed mirrors it. On the smallest screens the goals fold while something is selected.
+- The camera puts what it is asked to show in the part of the screen the interface leaves free, and a new building always starts in sight.
+- Turning the phone keeps the place and adjusts the zoom.
+
+### Fixed
+
+- Upright: the Age no longer hides behind the goals, large stores fit, and the pause button stays on the screen at 320 points.
+
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- New characters, animals, buildings, trees and icons built in Blender, with skeletal clips for every action: felling, mining, picking, sowing, reaping, carrying, hammering, marching, guarding, striking, blocking, shooting, riding, ramming, falling, cheering.
+- Battering ram, Mill, Siege Workshop, Market with trading, Watchtower, Palisade and Gate; eight more things to research.
+- Five more lands with rivers, fords, cliffs and lakes. Buildings rise piece by piece, burn and collapse; trees fall and deposits shrink; sheep and deer.
+- Campaign of eight missions with a story, stars and an ending; skirmish options; 14 feats; end-of-match charts.
+- Italian and English throughout, adaptive music, separate sound and music volumes.
+- Left-handed layout, usable portrait, game speed, hold-and-drag selection, automatic picture quality.
+- `npm run matches` (scripted full matches) and `npm run budget` (size, drawing and offline limits).
+
+### Changed
+
+- Damage, sound and particles land on the blow of the animation instead of before it.
+- New interface for phones: less of the screen covered, larger buttons, safe areas respected.
+- Losing the Great Hall gives 90 seconds to raise another. A field without wood to resow gives a thin crop instead of nothing. Villagers carry more and gather faster, trees hold more wood.
+- The rival uses the market, towers, rams and retreats according to its level, and no longer leaves idle warbands.
+- Models are two compressed packs instead of 43 GLB files and a Draco decoder; the first download is less than half of what it was.
+
+### Fixed
+
+- Workers and soldiers face what they work on or fight.
+- Villagers enclosed by trees push their way out.
+- The game survives the loss of the 3D context and stops the clock meanwhile.
+
+### Saves
+
+- Saves, settings and mission times from 0.2.0 are kept and brought up to date.
+
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- Vitest suite (51 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
+- Control groups 1–9 (Shift/Ctrl/Cmd+digit assigns, Alt+digit adds, digit recalls, double-press centres) with touch chips (tap / long-press), stored in the autosave.
+- More hotkeys: `E` and `Ctrl/Cmd+A` select the army.
+- Three AI difficulty levels (Squire, Knight, Marshal) chosen on the main menu and kept in settings and saves.
+- Interactive tutorial, "The Steward's Lesson", with a mission card and step hints.
+- Four-mission campaign (Timber and Toll, The Border Watch, Banner Raid, The Iron Banner) with objectives, bonuses, time limit, best times and mission-aware victory screens.
+
+### Changed
+
+- Ages and research renamed to original names: Hamlet / Banner / Keep Age; Weaver's Loom, Hand Cart, Broad Axe, Chain Hauberk, Feathered Shafts. Save data is unaffected (ids unchanged).
+- Saves gain optional `controlGroups`, `difficulty`, `scenarioId` and `aiGrace` fields; `version: 1` saves from 0.1.0 still load.
+- README no longer names a commercial game.
+
+### Fixed
+
+- Mission objectives already met are kept across save and reload; start units can no longer be boxed in by start buildings; short screens keep the active goal visible.
+- Villagers sent to a tree buried inside a forest froze forever; they now switch to another node after 5 seconds (also repairs part of the AI's stalled wood economy).
+- `World.restore()` bumped the unit id counter once per restored unit on every save/load cycle.
+
 ## [0.1.0] - 2026-12-10
 
 - Initial playable prototype.

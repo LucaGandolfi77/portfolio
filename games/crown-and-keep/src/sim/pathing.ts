@@ -1,13 +1,7 @@
 import type { Vec2 } from '../core/types';
 
-export interface FlowFieldData {
-  size: number;
-  directions: Uint8Array;
-  distance: Uint16Array;
-}
-
 export interface PathingService {
-  findPath(sx: number, sz: number, gx: number, gz: number): Promise<Vec2[]>;
-  computeFlow(tx: number, tz: number): Promise<FlowFieldData | null>;
+  /** Path for a unit of `owner`; if the goal is walled off it ends at the closest reachable point. */
+  findPath(sx: number, sz: number, gx: number, gz: number, owner: number): Promise<Vec2[]>;
   syncGrid(blocked: Uint8Array): void;
 }

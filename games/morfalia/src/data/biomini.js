@@ -1,8 +1,8 @@
-/* ===== MORFALIA · 24 Original Biomini Creatures ===== */
+/* ===== MORFALIA · 56 Biomini Creatures ===== */
 
 export const BIOMINI = [
   {
-    id: 'fogliolo', name: 'Fogliolo', element: 'Erba', icon: '🌱',
+    id: 'fogliolo', name: 'Fogliolo', element: 'Legno', icon: '🌱',
     bodyColor: '#76d67a', accentColor: '#3e8c49', shape: 'round_leaf',
     region: 'landa', teaches: 'sprout', gift: 'herb', favFood: 'berry_soup',
     bio: 'Un germoglio paffuto che canta al sole per far spuntare l\'erba.',
@@ -13,7 +13,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'gocciolino', name: 'Gocciolino', element: 'Acqua', icon: '💧',
+    id: 'gocciolino', name: 'Gocciolino', element: 'Vetro', icon: '💧',
     bodyColor: '#69c9f5', accentColor: '#2d7fb3', shape: 'drop',
     region: 'landa', teaches: 'splash', gift: 'clay', favFood: 'strawberry',
     bio: 'Una goccia sorridente che rimbalza sulle pozzanghere e adora gli orti.',
@@ -24,18 +24,18 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'bracino', name: 'Bracino', element: 'Fuoco', icon: '🔥',
+    id: 'bracino', name: 'Bracino', element: 'Ottone', icon: '🔥',
     bodyColor: '#ff8a5b', accentColor: '#ffd466', shape: 'flame',
     region: 'landa', teaches: 'flame', gift: 'wood', favFood: 'golden_bread',
     bio: 'Un carboncino allegro che scalda le notti fredde e ama i falò.',
     quotes: [
       'Crack-pop! Col mio potere Fiammata accendi falò e sciogli i rovi secchi!',
       'Questo focolare è perfetto per raccontare storie di sera.',
-      'Ho riscaldato qualche pietra per te, Mimo!'
+      'Ho riscaldato qualche pietra per te, Gemma!'
     ]
   },
   {
-    id: 'muschietto', name: 'Muschietto', element: 'Erba', icon: '🦔',
+    id: 'muschietto', name: 'Muschietto', element: 'Legno', icon: '🦔',
     bodyColor: '#5fa36c', accentColor: '#c2e38f', shape: 'spiky',
     region: 'landa', teaches: null, gift: 'berry', favFood: 'berry_soup',
     bio: 'Un riccio ricoperto di muschio morbido e minuscoli fiorellini.',
@@ -55,17 +55,17 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'ramosauro', name: 'Ramosauro', element: 'Erba', icon: '🦎',
+    id: 'ramosauro', name: 'Ramosauro', element: 'Legno', icon: '🦎',
     bodyColor: '#8ec45a', accentColor: '#5c4128', shape: 'horned',
     region: 'costa', teaches: 'cut', gift: 'wood', favFood: 'golden_bread',
     bio: 'Una piccola lucertola-arbusto con foglie affilate come forbici da potatura.',
     quotes: [
-      'Zac! Ti insegno Taglio: così ricaverai legname da tronchi e rovi!',
+      'Vrrrr! Senti la nota bassa? È il Ronzio: tronchi e rovi si sciolgono in legname!',
       'Anche sulla costa desolata possono crescere palme e siepi.'
     ]
   },
   {
-    id: 'sabbietta', name: 'Sabbietta', element: 'Terra', icon: '🦀',
+    id: 'sabbietta', name: 'Sabbietta', element: 'Pietra', icon: '🦀',
     bodyColor: '#e8b674', accentColor: '#c46f43', shape: 'crab',
     region: 'costa', teaches: null, gift: 'sand_ore', favFood: 'berry',
     bio: 'Un granchietto timido che scolpisce castelli di sabbia dorata.',
@@ -75,7 +75,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'corallina', name: 'Corallina', element: 'Acqua', icon: '🪸',
+    id: 'corallina', name: 'Corallina', element: 'Vetro', icon: '🪸',
     bodyColor: '#ff8da1', accentColor: '#ffd0db', shape: 'star',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry_cake',
     bio: 'Una stella marina di corallo rosa che colleziona conchiglie musicali.',
@@ -85,7 +85,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'ondolina', name: 'Ondolina', element: 'Acqua', icon: '🦭',
+    id: 'ondolina', name: 'Ondolina', element: 'Vetro', icon: '🦭',
     bodyColor: '#7ad8e8', accentColor: '#effcff', shape: 'round_ear',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry',
     bio: 'Una foca di schiuma marina che fa capriole vicino alle fontane.',
@@ -95,7 +95,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'rugiadina', name: 'Rugiadina', element: 'Acqua', icon: '🐸',
+    id: 'rugiadina', name: 'Rugiadina', element: 'Vetro', icon: '🐸',
     bodyColor: '#67cf9c', accentColor: '#f5e169', shape: 'frog',
     region: 'costa', teaches: null, gift: 'herb', favFood: 'berry_soup',
     bio: 'Una rana con una ninfea in testa che prevede la pioggia con un gracidio.',
@@ -105,27 +105,27 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'ciotolino', name: 'Ciotolino', element: 'Roccia', icon: '🪨',
-    bodyColor: '#a89f96', accentColor: '#6b635c', shape: 'golem',
+    id: 'ciotolino', name: 'Ciottolaia', element: 'Pietra', icon: '🪨',
+    bodyColor: '#a7a39b', accentColor: '#7d9a8c', shape: 'cairn',
     region: 'creste', teaches: 'smash', gift: 'stone', favFood: 'golden_bread',
-    bio: 'Un piccolo spirito di pietra tonda con braccia fortissime e cuore gentile.',
+    bio: 'Quattro ciottoli di fiume in equilibrio, uno sull\'altro. Non ha braccia: chiede per favore alla pietra.',
     quotes: [
-      'Tump! Con Spacca puoi frantumare i massi di basalto e trovare ferro!',
-      'Le pietre non sono fredde: conservano il calore del sole.'
+      'Toc. Ascolta dove la pietra è vuota, poi un Rintocco solo.',
+      'Se mi inclino, non spingermi: sto pensando.'
     ]
   },
   {
-    id: 'voltacchio', name: 'Voltacchio', element: 'Elettro', icon: '⚡',
-    bodyColor: '#ffe066', accentColor: '#f29f29', shape: 'round_ear',
+    id: 'voltacchio', name: 'Grillotto', element: 'Rame', icon: '🦗',
+    bodyColor: '#c79a3e', accentColor: '#5fd0c0', shape: 'cricket',
     region: 'creste', teaches: 'spark', gift: 'spark_core', favFood: 'honey_cookies',
-    bio: 'Uno scoiattolo guizzante con la coda a saetta che riaccende le luci spente.',
+    bio: 'Un grillo d\'ottone con due chiavette da carillon: quando strofina le ali fa scintille.',
     quotes: [
-      'Zzzip! Ti passo la Scintilla: carica generatori e lampioni!',
-      'Quando la Centrale Eolica riparte, tutta l\'aria frizza di vita!'
+      'Cri-zzt! Ti lascio la Scintilla: prova sui generatori e sui lampioni!',
+      'Quando la Centrale Eolica riparte, canto in tre quarti fino all\'alba.'
     ]
   },
   {
-    id: 'ferrotto', name: 'Ferrotto', element: 'Roccia', icon: '🪲',
+    id: 'ferrotto', name: 'Ferrotto', element: 'Pietra', icon: '🪲',
     bodyColor: '#8d9cb0', accentColor: '#d98a4e', shape: 'crab',
     region: 'creste', teaches: null, gift: 'iron_ore', favFood: 'turnip',
     bio: 'Uno scarabeo dalla corazza di rame che lucida i macchinari antichi.',
@@ -135,13 +135,13 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'fornacino', name: 'Fornacino', element: 'Fuoco', icon: '🐢',
-    bodyColor: '#d96348', accentColor: '#ffcf5c', shape: 'golem',
+    id: 'fornacino', name: 'Mattonella', element: 'Ottone', icon: '🐌',
+    bodyColor: '#c4614a', accentColor: '#f0c890', shape: 'snail',
     region: 'creste', teaches: null, gift: 'brick', favFood: 'mushroom_broth',
-    bio: 'Una tartaruga dal guscio caldo come un forno a legna.',
+    bio: 'Una chiocciola con un piccolo forno di mattoni al posto del guscio: il comignolo fuma piano.',
     quotes: [
-      'Mmmh, adoro il profumo del pane appena sfornato!',
-      'Se metti una fornace accanto a una panchina, io non me ne vado più.'
+      'Con calma... il pane buono non ha mai avuto fretta.',
+      'Una fornace, una cucina e una panchina: io mi trasferisco.'
     ]
   },
   {
@@ -180,12 +180,12 @@ export const BIOMINI = [
     region: 'foresta', teaches: null, gift: 'glow_mushroom', favFood: 'moon_carrot',
     bio: 'Un gufo lanterna dagli occhi d\'ambra che custodisce la memoria degli alberi.',
     quotes: [
-      'Huuu... Ricordo quando il Prof. Intreccio piantava semi con i Custodi.',
+      'Huuu... Ricordo quando il primo rintocco di Orsola, il giorno in cui i Custodi la appesero.',
       'Le carote lunari brillano dello stesso chiarore delle stelle.'
     ]
   },
   {
-    id: 'solaris', name: 'Solaris', element: 'Erba', icon: '🌻',
+    id: 'solaris', name: 'Solaris', element: 'Legno', icon: '🌻',
     bodyColor: '#ffd447', accentColor: '#69b858', shape: 'star',
     region: 'foresta', teaches: null, gift: 'pollen', favFood: 'strawberry_cake',
     bio: 'Un girasole fluttuante che porta un raggio di sole anche nel fitto del bosco.',
@@ -205,7 +205,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'gemmoro', name: 'Gemmoro', element: 'Roccia', icon: '💎',
+    id: 'gemmoro', name: 'Gemmoro', element: 'Pietra', icon: '💎',
     bodyColor: '#b388eb', accentColor: '#7cf2ff', shape: 'golem',
     region: 'isole', teaches: null, gift: 'crystal', favFood: 'harmony_elixir',
     bio: 'Un pacifico golem di ametista che raccoglie schegge stellari.',
@@ -215,38 +215,38 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'nubolino', name: 'Nubolino', element: 'Vento', icon: '☁️',
-    bodyColor: '#f5f7ff', accentColor: '#b5ccf5', shape: 'round_leaf',
+    id: 'nubolino', name: 'Sbuffo', element: 'Vento', icon: '🫖',
+    bodyColor: '#f2f4f8', accentColor: '#5f86c9', shape: 'teapot',
     region: 'isole', teaches: null, gift: 'spark_core', favFood: 'honey_cookies',
-    bio: 'Una pecorella di vapore soffice che sonnecchia tra le nuvole.',
+    bio: 'Una teiera di porcellana che ha imparato a volare a furia di sbuffare. Le nuvole delle Isole le fa lui.',
     quotes: [
-      'Beee-poof! Qui in alto il cielo è morbido come un cuscino.',
-      'Le casette sospese sopra le nuvole sono un incanto!'
+      'Pfff! Ancora un infuso e nevica.',
+      'Le casette lassù hanno tutte bisogno di qualcosa di caldo.'
     ]
   },
   {
-    id: 'luminella', name: 'Luminella', element: 'Armonia', icon: '🦋',
+    id: 'luminella', name: 'Luminella', element: 'Luce', icon: '🦋',
     bodyColor: '#f2a7ff', accentColor: '#8cf7d7', shape: 'winged',
     region: 'isole', teaches: 'echo', gift: 'crystal', favFood: 'harmony_elixir',
     bio: 'Una farfalla prismatica nata dal canto dei cristalli armonici.',
     quotes: [
       'Ti dono l\'Eco Armonico: con un solo gesto farai fiorire un\'intera radura!',
-      'Mimo, la tua forma è un ponte tra i Custodi e la natura.'
+      'Gemma, i tuoi innesti sono un ponte tra i Custodi e la natura.'
     ]
   },
   {
-    id: 'astralio', name: 'Astralio', element: 'Armonia', icon: '🦌',
-    bodyColor: '#d9e6ff', accentColor: '#ffe07a', shape: 'horned',
+    id: 'astralio', name: 'Lanterna Madre', element: 'Luce', icon: '🕯️',
+    bodyColor: '#7fb6d9', accentColor: '#ffcf6b', shape: 'lantern_moth',
     region: 'isole', teaches: null, gift: 'crystal', favFood: 'harmony_elixir',
-    bio: 'Il leggendario cervo stellare che appare solo quando l\'armonia tocca il cielo.',
+    bio: 'Una grande falena di vetro piombato: le sue ali sono finestre che si accendono quando la valle canta.',
     quotes: [
-      'Ho atteso secoli un cuore paziente quanto il tuo, piccolo Mimo.',
-      'Quando la Serra del Professore sorgerà, Morfalia canterà di nuovo all\'unisono.'
+      'Volavo al buio da secoli, piccola Gemma. Poi ho sentito una campana.',
+      'Nella Serra delle Campane ogni fiore ha una nota. Io le illumino soltanto.'
     ]
   },
   // --- 16 NUOVI BIOMINI ORIGINALI (Totale 40) ---
   {
-    id: 'trifoglino', name: 'Trifoglino', element: 'Erba', icon: '🍀',
+    id: 'trifoglino', name: 'Trifoglino', element: 'Legno', icon: '🍀',
     bodyColor: '#58c964', accentColor: '#b7ff9e', shape: 'round_leaf',
     region: 'landa', teaches: null, gift: 'herb', favFood: 'turnip',
     bio: 'Un folletto portafortuna a quattro foglie che spunta nei prati più curati.',
@@ -256,7 +256,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'talpino', name: 'Talpino', element: 'Terra', icon: '🐾',
+    id: 'talpino', name: 'Talpino', element: 'Pietra', icon: '🐾',
     bodyColor: '#9c785c', accentColor: '#f2c1b0', shape: 'spiky',
     region: 'landa', teaches: null, gift: 'clay', favFood: 'turnip',
     bio: 'Una talpina morbida con un nasino rosa che scova argilla fresca sottoterra.',
@@ -266,7 +266,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'lucciolina', name: 'Lucciolina', element: 'Armonia', icon: '✨',
+    id: 'lucciolina', name: 'Lucciolina', element: 'Luce', icon: '✨',
     bodyColor: '#fff082', accentColor: '#8cf7b8', shape: 'winged',
     region: 'landa', teaches: null, gift: 'pollen', favFood: 'berry_soup',
     bio: 'Una minuscola lanterna alata che danza intorno ai falò al tramonto.',
@@ -276,7 +276,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'medusella', name: 'Medusella', element: 'Acqua', icon: '🪼',
+    id: 'medusella', name: 'Medusella', element: 'Vetro', icon: '🪼',
     bodyColor: '#8ad8ff', accentColor: '#e8b5ff', shape: 'drop',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry',
     bio: 'Una medusa di rugiada trasparente che galleggia leggera lungo la baia.',
@@ -286,7 +286,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'tartamar', name: 'Tartamar', element: 'Acqua', icon: '🐢',
+    id: 'tartamar', name: 'Tartamar', element: 'Vetro', icon: '🐢',
     bodyColor: '#4fa88f', accentColor: '#ffe099', shape: 'golem',
     region: 'costa', teaches: null, gift: 'sand_ore', favFood: 'berry',
     bio: 'Una tartaruga marina dal guscio levigato dalle maree e coperto di sabbia d\'oro.',
@@ -296,7 +296,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'perletta', name: 'Perletta', element: 'Acqua', icon: '🦪',
+    id: 'perletta', name: 'Perletta', element: 'Vetro', icon: '🦪',
     bodyColor: '#ffd9e8', accentColor: '#fff8d6', shape: 'round_ear',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry_cake',
     bio: 'Uno spirito di madreperla che custodisce sassolini lucenti e melodie marine.',
@@ -306,17 +306,17 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'scintillino', name: 'Scintillino', element: 'Elettro', icon: '⚡',
-    bodyColor: '#ffd447', accentColor: '#ff9642', shape: 'round_ear',
+    id: 'scintillino', name: 'Bobina', element: 'Rame', icon: '🐛',
+    bodyColor: '#d07a45', accentColor: '#f6d27a', shape: 'caterpillar',
     region: 'creste', teaches: null, gift: 'spark_core', favFood: 'honey_cookies',
-    bio: 'Un cucciolo elettrico dalle orecchie a spina che fa le fusa come una dinamo.',
+    bio: 'Un bruco avvolto in filo di rame che si srotola quando è felice.',
     quotes: [
-      'Bzz-purr! Quando accendi i lampioni elettrici corro subito a giocare!',
-      'Ho sempre qualche nucleo carico da condividere.'
+      'Mmmmm... senti come ronzo? È la mia corrente buona.',
+      'Se accendi un lampione, mi arrotolo lì sotto a dormire.'
     ]
   },
   {
-    id: 'magmino', name: 'Magmino', element: 'Fuoco', icon: '🌋',
+    id: 'magmino', name: 'Magmino', element: 'Ottone', icon: '🌋',
     bodyColor: '#e65a3e', accentColor: '#ffcf54', shape: 'flame',
     region: 'creste', teaches: null, gift: 'brick', favFood: 'golden_bread',
     bio: 'Una piccola salamandra di brace che riscalda i mattoni nelle fornaci.',
@@ -326,7 +326,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'quarzo', name: 'Quarzo', element: 'Roccia', icon: '🪨',
+    id: 'quarzo', name: 'Quarzo', element: 'Pietra', icon: '🪨',
     bodyColor: '#b8b0bd', accentColor: '#98e2ff', shape: 'golem',
     region: 'creste', teaches: null, gift: 'iron_ore', favFood: 'turnip',
     bio: 'Un piccolo cristallo-roccia timido che si mimetizza tra i massi di basalto.',
@@ -356,7 +356,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'lichenino', name: 'Lichenino', element: 'Erba', icon: '🌿',
+    id: 'lichenino', name: 'Lichenino', element: 'Legno', icon: '🌿',
     bodyColor: '#66b583', accentColor: '#d9f799', shape: 'spiky',
     region: 'foresta', teaches: null, gift: 'wood', favFood: 'mushroom_broth',
     bio: 'Un piccolo spirito di corteccia e lichene che abbraccia le statue di muschio.',
@@ -376,7 +376,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'cometa', name: 'Cometa', element: 'Armonia', icon: '🌟',
+    id: 'cometa', name: 'Cometa', element: 'Luce', icon: '🌟',
     bodyColor: '#ffe77a', accentColor: '#fff9d6', shape: 'star',
     region: 'isole', teaches: null, gift: 'crystal', favFood: 'harmony_elixir',
     bio: 'Una stella caduta tra le nuvole che tintinna come un carillon.',
@@ -407,7 +407,7 @@ export const BIOMINI = [
   },
   // --- 16 NUOVI BIOMINI ORIGINALI (Totale 56) ---
   {
-    id: 'ghirino', name: 'Ghirino', element: 'Erba', icon: '🌰',
+    id: 'ghirino', name: 'Ghirino', element: 'Legno', icon: '🌰',
     bodyColor: '#b58352', accentColor: '#6bbd5e', shape: 'round_ear',
     region: 'landa', teaches: null, gift: 'wood', favFood: 'berry',
     bio: 'Uno scoiattolino ghianda dalla coda soffice che raccoglie bacche e nocciole.',
@@ -417,7 +417,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'castorino', name: 'Castorino', element: 'Acqua', icon: '🦫',
+    id: 'castorino', name: 'Castorino', element: 'Vetro', icon: '🦫',
     bodyColor: '#8f6142', accentColor: '#d9b589', shape: 'golem',
     region: 'landa', teaches: null, gift: 'lumber', favFood: 'turnip',
     bio: 'Un piccolo castoro ingegnere che adora costruire ponticelli sui ruscelli.',
@@ -427,7 +427,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'papavero', name: 'Papavero', element: 'Erba', icon: '🌺',
+    id: 'papavero', name: 'Papavero', element: 'Legno', icon: '🌺',
     bodyColor: '#ff6e76', accentColor: '#ffe875', shape: 'star',
     region: 'landa', teaches: null, gift: 'herb', favFood: 'honey_cookies',
     bio: 'Un bocciolo scarlatto che apre i petali solo quando sente risuonare l\'armonia.',
@@ -437,7 +437,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'stellamar', name: 'Stellamar', element: 'Acqua', icon: '⭐',
+    id: 'stellamar', name: 'Stellamar', element: 'Vetro', icon: '⭐',
     bodyColor: '#ffad5e', accentColor: '#fff0a6', shape: 'star',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry',
     bio: 'Una stella marina dorata che brilla sulle rive pulite dalla cenere.',
@@ -457,7 +457,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'delfinello', name: 'Delfinello', element: 'Acqua', icon: '🐬',
+    id: 'delfinello', name: 'Delfinello', element: 'Vetro', icon: '🐬',
     bodyColor: '#66c2f0', accentColor: '#d9f5ff', shape: 'drop',
     region: 'costa', teaches: null, gift: 'shell', favFood: 'strawberry_cake',
     bio: 'Un delfino giocoso che salta tra gli spruzzi delle fontane costiere.',
@@ -467,7 +467,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'tuonino', name: 'Tuonino', element: 'Elettro', icon: '⚡',
+    id: 'tuonino', name: 'Tuonino', element: 'Rame', icon: '⚡',
     bodyColor: '#f5c542', accentColor: '#5c6687', shape: 'spiky',
     region: 'creste', teaches: null, gift: 'spark_core', favFood: 'honey_cookies',
     bio: 'Un riccio temporalesco dalle spine dorate che accumula elettricità statica.',
@@ -477,7 +477,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'capriolo', name: 'Capriolo', element: 'Roccia', icon: '🐐',
+    id: 'capriolo', name: 'Capriolo', element: 'Pietra', icon: '🐐',
     bodyColor: '#c2b09b', accentColor: '#6b5b4b', shape: 'horned',
     region: 'creste', teaches: null, gift: 'stone', favFood: 'turnip',
     bio: 'Un stambecco agile delle terrazze rocciose con corna levigate come marmo.',
@@ -487,7 +487,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'lingottino', name: 'Lingottino', element: 'Roccia', icon: '🪙',
+    id: 'lingottino', name: 'Lingottino', element: 'Pietra', icon: '🪙',
     bodyColor: '#d99e4e', accentColor: '#fff0a6', shape: 'golem',
     region: 'creste', teaches: null, gift: 'iron_bar', favFood: 'golden_bread',
     bio: 'Un golem lucente di bronzo e ferro che lucida le turbine eoliche.',
@@ -497,7 +497,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'cerbiatto', name: 'Cerbiatto', element: 'Erba', icon: '🦌',
+    id: 'cerbiatto', name: 'Cerbiatto', element: 'Legno', icon: '🦌',
     bodyColor: '#c98e5b', accentColor: '#82d474', shape: 'horned',
     region: 'foresta', teaches: null, gift: 'herb', favFood: 'moon_carrot',
     bio: 'Un giovane cervo dai palchi fioriti che guida i viandanti fuori dalla nebbia.',
@@ -517,7 +517,7 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'linfino', name: 'Linfino', element: 'Erba', icon: '💧',
+    id: 'linfino', name: 'Linfino', element: 'Legno', icon: '💧',
     bodyColor: '#7ae89b', accentColor: '#ffe375', shape: 'drop',
     region: 'foresta', teaches: null, gift: 'pollen', favFood: 'berry_soup',
     bio: 'Una goccia di linfa dorata nata dalle radici dell\'Albero Madre.',
@@ -543,11 +543,11 @@ export const BIOMINI = [
     bio: 'Un antico automa di cristallo lasciato dai Custodi per sorvegliare il Faro.',
     quotes: [
       'Bip-hum... Rilevo livelli d\'armonia in costante crescita!',
-      'I Custodi saranno fieri di ciò che hai ricostruito, Mimo.'
+      'I Custodi saranno fieri di ciò che hai ricostruito, Gemma.'
     ]
   },
   {
-    id: 'nebulina', name: 'Nebulina', element: 'Armonia', icon: '🌙',
+    id: 'nebulina', name: 'Nebulina', element: 'Luce', icon: '🌙',
     bodyColor: '#e2c7ff', accentColor: '#ffe68c', shape: 'round_leaf',
     region: 'isole', teaches: null, gift: 'crystal', favFood: 'moon_carrot',
     bio: 'Una soffice creatura lunare che culla i sogni delle isole sospese.',
@@ -557,23 +557,23 @@ export const BIOMINI = [
     ]
   },
   {
-    id: 'solstizio', name: 'Solstizio', element: 'Armonia', icon: '☀️',
+    id: 'solstizio', name: 'Solstizio', element: 'Luce', icon: '☀️',
     bodyColor: '#ffbe4f', accentColor: '#fff59e', shape: 'flame',
     region: 'isole', teaches: null, gift: 'spark_core', favFood: 'harmony_elixir',
     bio: 'Uno spirito solare radioso che accende l\'ultima scintilla sopra le nuvole.',
     quotes: [
-      'La mia luce è tua, piccolo Mimo: illumina ogni sentiero del mondo!',
+      'La mia luce è tua, piccola Gemma: illumina ogni sentiero del mondo!',
       'Quando sole e cristalli si incontrano, nasce l\'arcobaleno!'
     ]
   }
 ];
 
 export const RARITIES = {
-  comune: { id: 'comune', label: 'Comune', stars: '★', order: 1, color: '#a8eab7', bg: 'rgba(126, 227, 155, 0.16)' },
-  non_comune: { id: 'non_comune', label: 'Non Comune', stars: '★★', order: 2, color: '#7ad8ff', bg: 'rgba(122, 216, 255, 0.18)' },
-  raro: { id: 'raro', label: 'Raro', stars: '★★★', order: 3, color: '#d7a8ff', bg: 'rgba(215, 168, 255, 0.2)' },
-  epico: { id: 'epico', label: 'Epico', stars: '★★★★', order: 4, color: '#ffd066', bg: 'rgba(255, 208, 102, 0.22)' },
-  leggendario: { id: 'leggendario', label: 'Leggendario', stars: '★★★★★', order: 5, color: '#ff8ec7', bg: 'rgba(255, 142, 199, 0.24)' }
+  comune: { id: 'comune', label: 'Sussurro', stars: '♪', order: 1, color: '#a8eab7', bg: 'rgba(126, 227, 155, 0.16)' },
+  non_comune: { id: 'non_comune', label: 'Voce', stars: '♪♪', order: 2, color: '#7ad8ff', bg: 'rgba(122, 216, 255, 0.18)' },
+  raro: { id: 'raro', label: 'Coro', stars: '♪♪♪', order: 3, color: '#d7a8ff', bg: 'rgba(215, 168, 255, 0.2)' },
+  epico: { id: 'epico', label: 'Concerto', stars: '♪♪♪♪', order: 4, color: '#ffd066', bg: 'rgba(255, 208, 102, 0.22)' },
+  leggendario: { id: 'leggendario', label: 'Leggenda', stars: '♪♪♪♪♪', order: 5, color: '#ff8ec7', bg: 'rgba(255, 142, 199, 0.24)' }
 };
 
 const BIOMINO_DEX_META = {
@@ -587,10 +587,10 @@ const BIOMINO_DEX_META = {
   corallina: ['raro', 'Collezionista musicale', 'Conserva l\'eco delle antiche canzoni marine dentro le conchiglie madreperla.'],
   ondolina: ['non_comune', 'Acrobata spumosa', 'Fa capriole nell\'acqua ogni volta che sente il suono di una fontana.'],
   rugiadina: ['non_comune', 'Meteo-sensibile', 'La sua foglia di ninfea cambia sfumatura qualche minuto prima che inizi a piovere.'],
-  ciotolino: ['raro', 'Gigante gentile', 'Nonostante la forza capace di spaccare il basalto, sposta con cura anche le coccinelle.'],
-  voltacchio: ['raro', 'Scattante elettrico', 'Accumula elettricità statica correndo in cerchio attorno ai generatori solari.'],
+  ciotolino: ['raro', 'Equilibrista gentile', 'Aggiunge un sassolino per ogni amico nuovo, e non ne ha mai fatto cadere uno.'],
+  voltacchio: ['raro', 'Direttore d\'orchestra', 'Si carica da solo girando la chiavetta contro i generatori solari: dieci giri, una serenata.'],
   ferrotto: ['non_comune', 'Meccanico meticoloso', 'Lucidando gli ingranaggi con la propria corazza riesce a far ripartire vecchie turbine.'],
-  fornacino: ['raro', 'Cuoco paziente', 'Il suo guscio mantiene una temperatura costante ideale per cuocere pane dorato.'],
+  fornacino: ['raro', 'Cuoca paziente', 'Il suo guscio tiene sempre la temperatura giusta per il pane, anche sotto la pioggia.'],
   piumavento: ['non_comune', 'Esploratore libero', 'Conosce ogni corrente d\'aria tra le Creste e le Isole Sospese.'],
   zefirino: ['raro', 'Spirito puro', 'Il suo soffio profuma di menta selvatica ed è in grado di dissolvere le spore sopite.'],
   lumifungo: ['non_comune', 'Lanterna vivente', 'La sua cupola verde smeraldo guida i Biomini notturni lungo i sentieri della Foresta.'],
@@ -598,16 +598,16 @@ const BIOMINO_DEX_META = {
   solaris: ['non_comune', 'Raggio boschivo', 'Immagazzina luce diurna nei petali per illuminare le radure più ombrose.'],
   cristallino: ['non_comune', 'Rifrangente elegante', 'La sua pelliccia di quarzo proietta piccoli arcobaleni sul pavimento celeste.'],
   gemmoro: ['epico', 'Sentinella d\'ametista', 'I suoi passi emettono un tintinnio cristallino che calma le tempeste ad alta quota.'],
-  nubolino: ['comune', 'Sognatore soffice', 'La sua lana è vapore condensato leggero come una piuma.'],
+  nubolino: ['comune', 'Fabbricante di nuvole', 'A seconda della tisana, le sue nuvole prendono un profumo diverso: quelle di menta portano la pioggia.'],
   luminella: ['leggendario', 'Messaggera d\'Armonia', 'Appare solo dove natura e costruzioni convivono in equilibrio perfetto, donando l\'Eco Armonico.'],
-  astralio: ['leggendario', 'Sovrano Stellare', 'Leggendario cervo celeste: scende dal firmamento solo per celebrare la rinascita di Morfalia.'],
+  astralio: ['leggendario', 'Luce che ritorna', 'Ogni riquadro delle sue ali è una finestra di una casa della Valle: si accende quando qualcuno rientra.'],
   trifoglino: ['comune', 'Portafortuna allegro', 'Si dice che incrociare il suo sguardo porti raccolti doppi nell\'orto.'],
   talpino: ['comune', 'Scavatore curioso', 'Ha un olfatto finissimo per individuare argilla morbida e radici dolci.'],
   lucciolina: ['raro', 'Danzatrice del crepuscolo', 'Si raduna a sciami vicino alle lanterne di giardino formando coreografie luminose.'],
   medusella: ['raro', 'Viaggiatrice eterea', 'Fluttua tanto nella laguna quanto nell\'aria umida dopo la pioggia.'],
   tartamar: ['comune', 'Saggia della baia', 'Sul suo guscio sono incise mappe naturali delle antiche correnti costiere.'],
   perletta: ['raro', 'Custode di gemme', 'Si apre solo a chi tratta con cura la spiaggia dorata e le conchiglie.'],
-  scintillino: ['comune', 'Energia pura', 'Fa le fusa come un piccolo trasformatore ogni volta che viene accarezzato.'],
+  scintillino: ['comune', 'Avvolgente', 'Ogni notte si riavvolge da capo: i giri di filo raccontano i giorni che ha vissuto.'],
   magmino: ['non_comune', 'Fiamma operosa', 'Adora sonnecchiare tra le braci delle fornaci d\'argilla.'],
   quarzo: ['comune', 'Mimetico silenzioso', 'Da fermo è indistinguibile da un comune masso di basalto lucido.'],
   falchetto: ['non_comune', 'Vedetta dei cieli', 'Sorvola i mulini a vento segnalando nuovi visitatori alle porte della valle.'],
@@ -618,7 +618,7 @@ const BIOMINO_DEX_META = {
   prisma: ['raro', 'Alchimista di luce', 'Scompone la luce dell\'aurora in sette colori che nutrono i cristalli armonici.'],
   aurorina: ['epico', 'Tessitrice d\'aurora', 'Le sue ali a nastro dipingono il cielo notturno delle Isole Sospese.'],
   ghirino: ['comune', 'Collezionista previdente', 'Nasconde bacche e semi sotto le panchine per condividerli con i nuovi arrivati.'],
-  castorino: ['non_comune', 'Ingegnere fluviale', 'Controlla la solidità di ogni ponte di legno costruito da Mimo.'],
+  castorino: ['non_comune', 'Ingegnere fluviale', 'Controlla la solidità di ogni ponte di legno costruito da Gemma.'],
   papavero: ['non_comune', 'Poeta scarlatto', 'Apre i petali solo davanti a giardini ricchi di colori e profumi.'],
   stellamar: ['non_comune', 'Bussola della riva', 'Indica sempre la direzione del Faro delle Maree con la sua punta più luminosa.'],
   gabbianello: ['comune', 'Postino costiero', 'Trasporta notizie leggere tra la Costa di Cenere e le Isole Sospese.'],

@@ -1,1092 +1,1028 @@
-import * as THREE from 'three';
 import {
-  BUILDING_DEFS,
-  BUILDING_RENDER_HEIGHT,
-  GRID_SIZE,
-  PLAYER_COLORS_HEX,
-  TILE_SIZE,
-  UNIT_DEFS,
-  UNIT_RENDER_HEIGHT,
-  WORLD_SIZE,
-} from '../core/config';
-import { clamp } from '../core/math';
-import type {
-  Building,
-  BuildingKind,
-  GameEvent,
-  Owner,
-  ResourceNode,
-  Unit,
-  UnitKind,
-} from '../core/types';
+  Color, DataTexture, DepthTexture, Frustum, LessEqualCompare, LinearFilter, Matrix4, OrthographicCamera, PerspectiveCamera, RGFormat, Scene, UnsignedByteType, UnsignedIntType, Vector3, WebGLRenderTarget, WebGLRenderer,
+} from 'three';
+import { UNIT_SCALE } from '../core/actions';
+import { BUILDING_DEFS, GRID_SIZE, TICK_DT, TILE_SIZE, UNIT_RENDER_HEIGHT, WORLD_SIZE } from '../core/config';
+import { WATER_LEVEL, groundHeight } from '../core/map';
+import { Rng, clamp, lerp, shortestAngle } from '../core/math';
+import type { Building, BuildingKind, GameEvent, Projectile, ResourceNode, Unit, Vec2 } from '../core/types';
 import type { World } from '../sim/World';
-import { AssetLibrary } from './assets';
-import { CameraRig, sceneToTile, tileToScene } from './CameraRig';
-import { createAssetMaterial, createBlobShadowTexture, selectionColor } from './materials';
-import {
-  BUILDING_STAGES,
-  buildingAssetKey,
-  type AssetKey,
-  type BuildingStage,
-} from './procedural';
-import { Terrain } from './Terrain';
+import { CameraRig } from './CameraRig';
+import { Part, UnitAnimator } from './UnitAnimator';
+import { Ground } from './gl/Ground';
+import { PropBatch, type PropStyle } from './gl/PropBatch';
+import { UnitBatch } from './gl/UnitBatch';
+import type { Library } from './gl/library';
+import { Bars, Mark, Marks, Particles } from './gl/overlays';
+import { globals } from './gl/shading';
 
 export type Quality = 'low' | 'medium' | 'high';
+export type QualitySetting = Quality | 'auto';
 
 export interface RenderSelection {
   units: Set<number>;
   buildings: Set<number>;
 }
 
-export interface RendererStats {
-  fps: number;
-  calls: number;
-  triangles: number;
+export interface GhostTile {
+  kind: BuildingKind;
+  tx: number;
+  tz: number;
+  valid: boolean;
 }
 
-class InstanceBucket {
-  readonly mesh: THREE.InstancedMesh;
-  count = 0;
-  private readonly team: THREE.InstancedBufferAttribute;
-  private readonly tint: THREE.InstancedBufferAttribute;
-  private readonly capacity: number;
-
-  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, capacity: number) {
-    this.capacity = capacity;
-    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = false;
-    this.mesh.receiveShadow = false;
-    this.team = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    this.tint = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    this.team.setUsage(THREE.DynamicDrawUsage);
-    this.tint.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('aTeamColor', this.team);
-    geometry.setAttribute('aTint', this.tint);
-  }
-
-  reset(): void {
-    this.count = 0;
-  }
-
-  add(matrix: THREE.Matrix4, teamColor: THREE.Color, tint: THREE.Color): void {
-    if (this.count >= this.capacity) return;
-    const index = this.count++;
-    this.mesh.setMatrixAt(index, matrix);
-    this.team.setXYZ(index, teamColor.r, teamColor.g, teamColor.b);
-    this.tint.setXYZ(index, tint.r, tint.g, tint.b);
-  }
-
-  finish(): void {
-    this.mesh.count = this.count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.team.needsUpdate = true;
-    this.tint.needsUpdate = true;
-  }
+interface Tier {
+  dpr: number;
+  shadow: number;
+  /** Multiplies the on-screen size used to choose the level of detail. */
+  detail: number;
+  motes: number;
 }
 
-interface Marker {
+const TIERS: Record<Quality, Tier> = {
+  low: { dpr: 1.25, shadow: 0, detail: 0.6, motes: 0.4 },
+  medium: { dpr: 1.75, shadow: 1024, detail: 1, motes: 0.8 },
+  high: { dpr: 2.25, shadow: 2048, detail: 1.5, motes: 1 },
+};
+const ORDER: Quality[] = ['low', 'medium', 'high'];
+
+interface Decor {
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  tile: number;
+}
+
+interface Critter {
+  kind: 'deer' | 'sheep';
   x: number;
   z: number;
-  start: number;
+  homeX: number;
+  homeZ: number;
+  yaw: number;
+  goalX: number;
+  goalZ: number;
+  wait: number;
+  speed: number;
+  travel: number;
+  graze: boolean;
 }
 
-class ParticleSystem {
-  private readonly mesh: THREE.InstancedMesh;
-  private readonly capacity = 220;
-  private particles: Array<{
-    x: number;
-    y: number;
-    z: number;
-    vx: number;
-    vy: number;
-    vz: number;
-    life: number;
-    maxLife: number;
-    size: number;
-    color: THREE.Color;
-  }> = [];
-  private readonly dummy = new THREE.Object3D();
-  private readonly material: THREE.MeshBasicMaterial;
+/** Where smoke leaves the houses (building space, metres). */
+const CHIMNEYS: Record<string, [number, number, number]> = { towncenter: [1.75, 6.6, -1.5], house: [0.8, 3.7, -0.55], house2: [-0.75, 4.35, -0.75] };
+const LEAFY = new Set(['tree_pine', 'tree_pine2', 'tree_oak', 'tree_oak2', 'tree_birch', 'berry', 'grass', 'flowers', 'reeds', 'farm']);
+const DECOR = new Set(['grass', 'flowers', 'reeds', 'pebbles', 'boulder', 'deadlog']);
 
-  constructor(scene: THREE.Scene) {
-    const geometry = new THREE.TetrahedronGeometry(0.13, 0);
-    this.material = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-      vertexColors: false,
+function shadowDepth(size: number): DepthTexture {
+  const depth = new DepthTexture(size, size, UnsignedIntType);
+  depth.compareFunction = LessEqualCompare;
+  depth.magFilter = depth.minFilter = LinearFilter;
+  depth.needsUpdate = true;
+  return depth;
+}
+
+/** Draws the world: instanced crowds and buildings, one sun with a shadow map, fog of war, marks and particles. */
+export class SceneRenderer {
+  readonly cameraRig = new CameraRig();
+  readonly renderer: WebGLRenderer;
+  readonly particles = new Particles();
+  showBars = true;
+  /** Health bars on everybody, not only on the hurt and the chosen. */
+  allBars = false;
+  private world!: World;
+  private readonly scene = new Scene();
+  private readonly shadowScene = new Scene();
+  private readonly shadowCamera = new OrthographicCamera(-1, 1, 1, -1, 1, 160);
+  /** Units drawn in the last frame. */
+  private crowd = 0;
+  private thrift = 1;
+  private shadowTarget: WebGLRenderTarget | null = null;
+  /** Stands in for the shadow map when there is none: a shadow sampler must always have a depth texture. */
+  private readonly noShadow = shadowDepth(1);
+  private readonly ground = new Ground();
+  private readonly marks = new Marks();
+  private readonly bars = new Bars();
+  private readonly animator: UnitAnimator;
+  private readonly unitBatches: Record<string, UnitBatch[]> = {};
+  private readonly propBatches: Record<string, PropBatch[]> = {};
+  /** Simplest model of each kind, drawn only into the shadow map. */
+  private readonly unitCasters: Record<string, UnitBatch> = {};
+  private readonly propCasters: Record<string, PropBatch> = {};
+  private readonly ghosts: Record<string, PropBatch> = {};
+  private readonly batches: Array<UnitBatch | PropBatch>;
+  private readonly fogData = new Uint8Array(GRID_SIZE * GRID_SIZE * 2);
+  private readonly fogNow = new Float32Array(GRID_SIZE * GRID_SIZE * 2);
+  private readonly fogTexture = new DataTexture(this.fogData, GRID_SIZE, GRID_SIZE, RGFormat, UnsignedByteType);
+  private readonly frustum = new Frustum();
+  private readonly matrix = new Matrix4();
+  private decor: Decor[] = [];
+  private critters: Critter[] = [];
+  private ghostTiles: GhostTile[] = [];
+  private pings: Array<{ x: number; z: number; at: number; attack: boolean }> = [];
+  /** Progress shown for each building: runs a little past 1 so that the scaffolding comes down. */
+  private readonly raised = new Map<number, number>();
+  private clock = 0;
+  private wearClock = 9;
+  private emitClock = 0;
+  private quality: Quality = 'medium';
+  private setting: QualitySetting = 'auto';
+  private slow = 0;
+  private fast = 0;
+  private frame = 16;
+  /** The browser has taken the graphics away for a moment. */
+  lost = false;
+  private readonly host: HTMLElement;
+  private readonly observer: ResizeObserver;
+  private readonly rng = new Rng(4711);
+
+  constructor(
+    host: HTMLElement,
+    private readonly library: Library,
+    setting: QualitySetting = 'auto',
+  ) {
+    this.host = host;
+    this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
+    this.renderer.autoClear = false;
+    this.renderer.sortObjects = true;
+    this.renderer.setClearColor(new Color(0x0b1210), 1);
+    this.renderer.info.autoReset = false;
+    const canvas = this.renderer.domElement;
+    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+    host.append(canvas);
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.lost = true;
+      canvas.style.visibility = 'hidden';
     });
-    this.mesh = new THREE.InstancedMesh(geometry, this.material, this.capacity);
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
-    this.mesh.renderOrder = 8;
-    scene.add(this.mesh);
-  }
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.lost = false;
+      canvas.style.visibility = '';
+      this.fogTexture.needsUpdate = true;
+      // Whatever belonged to the old context is gone with it.
+      this.shadowTarget = null;
+      this.applyTier();
+    });
+    this.animator = new UnitAnimator(library.rigs);
+    this.fogTexture.magFilter = this.fogTexture.minFilter = LinearFilter;
+    globals.uFow.value = this.fogTexture;
+    globals.uWorldSize.value = WORLD_SIZE;
 
-  burst(x: number, z: number, groundY: number, type: GameEvent extends never ? never : string): void {
-    let colors: number[] = [0xb58852, 0x8c6139];
-    let count = 5;
-    let speed = 1.8;
-    let upward = 2.4;
-    switch (type) {
-      case 'wood':
-        colors = [0x8b6039, 0xb07a45, 0x5d3f27];
-        count = 6;
-        break;
-      case 'stone':
-        colors = [0x8d8e84, 0xb2b3a8, 0x65675f];
-        count = 6;
-        break;
-      case 'hit':
-        colors = [0xf2c96a, 0xe16f48, 0xffffff];
-        count = 5;
-        speed = 2.4;
-        upward = 2.2;
-        break;
-      case 'death':
-        colors = [0x3a3128, 0x8b4b3b, 0xa9a29a];
-        count = 10;
-        speed = 2.8;
-        upward = 2.1;
-        break;
-      case 'dust':
-        colors = [0xb69b72, 0x927a5c, 0x6b5c48];
-        count = 5;
-        speed = 1.2;
-        upward = 1.4;
-        break;
-      case 'sparkle':
-        colors = [0xffe28a, 0xfff6d2, 0xe8bc55];
-        count = 5;
-        speed = 1.6;
-        break;
-      default:
-        break;
-    }
-    for (let i = 0; i < count; i++) {
-      if (this.particles.length >= this.capacity) this.particles.shift();
-      const angle = Math.random() * Math.PI * 2;
-      const horizontal = Math.random() * speed;
-      const life = 0.55 + Math.random() * 0.55;
-      this.particles.push({
-        x: x + (Math.random() - 0.5) * 0.3,
-        y: groundY + 0.4 + Math.random() * 0.5,
-        z: z + (Math.random() - 0.5) * 0.3,
-        vx: Math.cos(angle) * horizontal,
-        vy: upward * (0.5 + Math.random() * 0.8),
-        vz: Math.sin(angle) * horizontal,
-        life,
-        maxLife: life,
-        size: 0.6 + Math.random() * 0.9,
-        color: new THREE.Color(colors[Math.floor(Math.random() * colors.length)]!).convertSRGBToLinear(),
+    for (const [name, model] of Object.entries(library.units)) {
+      const rig = library.rigs[model.rig]!;
+      this.unitBatches[name] = model.lods.map((geometry, lod) => {
+        const batch = new UnitBatch(geometry, library.bones[model.rig]!, rig.rest, model.scale, lod > 0, name === 'villager' || name === 'militia' ? 64 : 24);
+        this.scene.add(batch.mesh);
+        return batch;
       });
     }
-  }
-
-  update(dt: number): void {
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i]!;
-      p.life -= dt;
-      if (p.life <= 0) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      p.vy -= 7.5 * dt;
-      p.x += p.vx * dt;
-      p.z += p.vz * dt;
-      p.y += p.vy * dt;
-      if (p.y < 0.06) {
-        p.y = 0.06;
-        p.vy *= -0.25;
-        p.vx *= 0.7;
-        p.vz *= 0.7;
+    for (const [name, model] of Object.entries(library.props)) {
+      const style: PropStyle = name in BUILDING_DEFS || name === 'house2' || name.startsWith('wall') ? 'building' : name === 'arrow' ? 'free' : 'node';
+      this.propBatches[name] = model.lods.map((geometry) => {
+        const batch = new PropBatch(geometry, model.scale, style, { leafy: LEAFY.has(name), capacity: name.startsWith('tree') ? 128 : 16 });
+        this.scene.add(batch.mesh);
+        return batch;
+      });
+      if (style === 'building') {
+        const ghost = new PropBatch(model.lods.at(-1)!, model.scale, style, { leafy: LEAFY.has(name), ghost: true });
+        this.ghosts[name] = ghost;
+        this.scene.add(ghost.mesh);
       }
     }
-    const count = Math.min(this.particles.length, this.capacity);
-    for (let i = 0; i < count; i++) {
-      const p = this.particles[i]!;
-      const progress = p.life / p.maxLife;
-      const scale = p.size * (0.45 + progress * 0.9);
-      this.dummy.position.set(p.x, p.y, p.z);
-      this.dummy.rotation.set(p.x * 3.1 + p.z, p.z * 2.7, p.life * 7);
-      this.dummy.scale.setScalar(scale * progress + 0.08);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
-      this.mesh.setColorAt(i, p.color);
+    for (const [name, model] of Object.entries(library.units)) {
+      const rig = library.rigs[model.rig]!;
+      const caster = new UnitBatch(model.lods.at(-1)!, library.bones[model.rig]!, rig.rest, model.scale, true, 48);
+      this.unitCasters[name] = caster;
+      this.shadowScene.add(caster.shadow);
     }
-    this.mesh.count = count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    for (const [name, model] of Object.entries(library.props)) {
+      if (DECOR.has(name) || name === 'arrow') continue;
+      const style: PropStyle = this.ghosts[name] ? 'building' : 'node';
+      const caster = new PropBatch(model.lods.at(-1)!, model.scale, style, { leafy: LEAFY.has(name), capacity: name.startsWith('tree') ? 128 : 16 });
+      this.propCasters[name] = caster;
+      this.shadowScene.add(caster.shadow);
+    }
+    this.scene.add(this.ground.group, this.marks.mesh, this.bars.mesh, this.particles.mesh);
+    this.ground.group.renderOrder = 1;
+    this.batches = [...Object.values(this.unitBatches).flat(), ...Object.values(this.propBatches).flat(), ...Object.values(this.ghosts), ...Object.values(this.unitCasters), ...Object.values(this.propCasters)];
+    this.setQuality(setting);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(host);
+    this.resize();
   }
 
-  clear(): void {
-    this.particles.length = 0;
-    this.mesh.count = 0;
-  }
+  // ───────────────────────── world and settings ─────────────────────────
 
-  dispose(): void {
-    this.clear();
-    this.mesh.dispose();
-    this.mesh.geometry.dispose();
-    this.material.dispose();
-  }
-}
-
-export class SceneRenderer {
-  readonly renderer: THREE.WebGLRenderer;
-  readonly scene = new THREE.Scene();
-  readonly cameraRig = new CameraRig();
-  readonly terrain: Terrain;
-  private readonly container: HTMLElement;
-  private readonly world: World;
-  private readonly assets: AssetLibrary;
-  private readonly assetMaterial: THREE.MeshLambertMaterial;
-  private readonly unitBuckets = new Map<UnitKind, InstanceBucket>();
-  private readonly nodeBuckets = new Map<string, InstanceBucket>();
-  private readonly buildingBuckets = new Map<string, InstanceBucket>();
-  private ageBannerBucket!: InstanceBucket;
-  private readonly selectionRings: THREE.InstancedMesh;
-  private readonly selectionMaterial: THREE.MeshBasicMaterial;
-  private readonly blobShadows: THREE.InstancedMesh;
-  private readonly blobMaterial: THREE.MeshBasicMaterial;
-  private readonly arrowMesh: THREE.InstancedMesh;
-  private readonly arrowMaterial: THREE.MeshBasicMaterial;
-  private readonly particles: ParticleSystem;
-  private readonly moveMarkers: THREE.InstancedMesh;
-  private readonly attackMarkers: THREE.InstancedMesh;
-  private readonly healthMesh: THREE.Mesh;
-  private readonly healthGeometry: THREE.BufferGeometry;
-  private readonly healthPositions: number[] = [];
-  private readonly healthColors: number[] = [];
-  private readonly ghostMesh: THREE.Mesh;
-  private readonly ghostMaterial: THREE.MeshBasicMaterial;
-  private readonly ghostOutline: THREE.LineSegments;
-  private readonly ghostOutlineMaterial: THREE.LineBasicMaterial;
-  private readonly ghostFootprint: THREE.Mesh;
-  private readonly ghostFootprintMaterial: THREE.MeshBasicMaterial;
-  private ghostKind: BuildingKind | null = null;
-  private ghostVisible = false;
-  private ghostValid = true;
-
-  private readonly unitTeamColors: [THREE.Color, THREE.Color];
-  private readonly nodeFogTint = new THREE.Color(0.66, 0.7, 0.7);
-  private readonly fullTint = new THREE.Color(1, 1, 1);
-  private readonly exploredTint = new THREE.Color(0.46, 0.52, 0.58);
-  private readonly dummy = new THREE.Object3D();
-  private readonly cameraRight = new THREE.Vector3();
-  private readonly cameraUp = new THREE.Vector3();
-  private readonly heightLookup = new Map<string, number>();
-  private readonly moveMarkerList: Marker[] = [];
-  private readonly attackMarkerList: Marker[] = [];
-  private clock = 0;
-  private quality: Quality;
-  private resizeObserver: ResizeObserver | null = null;
-  private frames = 0;
-  private fpsClock = 0;
-  private fps = 60;
-  private lastFogVersion = -1;
-  private particlesEnabled = true;
-
-  constructor(container: HTMLElement, world: World, assets: AssetLibrary, quality: Quality = 'medium') {
-    this.container = container;
+  setWorld(world: World): void {
     this.world = world;
-    this.assets = assets;
-    this.quality = quality;
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      alpha: false,
-      powerPreference: 'high-performance',
-      stencil: false,
-    });
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.16;
-    this.renderer.setClearColor(0x0a1210, 1);
-    this.renderer.domElement.setAttribute('aria-label', 'Crown and Keep battlefield');
-    this.renderer.domElement.className = 'game-canvas';
-    container.appendChild(this.renderer.domElement);
-    this.scene.background = new THREE.Color(0x0a1210);
-    this.scene.fog = new THREE.Fog(0x0a1210, 105, 190);
-
-    this.unitTeamColors = [
-      new THREE.Color(PLAYER_COLORS_HEX[0]).convertSRGBToLinear(),
-      new THREE.Color(PLAYER_COLORS_HEX[1]).convertSRGBToLinear(),
-    ];
-
-    this.terrain = new Terrain(world.map, this.scene);
-    this.assetMaterial = createAssetMaterial();
-    this.createLights();
-    this.createAssetBuckets();
-    this.particles = new ParticleSystem(this.scene);
-
-    this.selectionMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    const ringGeometry = new THREE.RingGeometry(0.57, 0.74, 22);
-    ringGeometry.rotateX(-Math.PI / 2);
-    this.selectionRings = new THREE.InstancedMesh(ringGeometry, this.selectionMaterial, 160);
-    this.selectionRings.frustumCulled = false;
-    this.selectionRings.count = 0;
-    this.selectionRings.renderOrder = 3;
-    this.scene.add(this.selectionRings);
-
-    this.blobMaterial = new THREE.MeshBasicMaterial({
-      map: createBlobShadowTexture(),
-      transparent: true,
-      opacity: 0.5,
-      color: 0x000000,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    const shadowGeometry = new THREE.PlaneGeometry(1, 1);
-    shadowGeometry.rotateX(-Math.PI / 2);
-    this.blobShadows = new THREE.InstancedMesh(shadowGeometry, this.blobMaterial, 720);
-    this.blobShadows.frustumCulled = false;
-    this.blobShadows.renderOrder = 1;
-    this.blobShadows.count = 0;
-    this.scene.add(this.blobShadows);
-
-    this.arrowMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: true });
-    this.arrowMesh = new THREE.InstancedMesh(this.createArrowGeometry(), this.arrowMaterial, 72);
-    this.arrowMesh.frustumCulled = false;
-    this.arrowMesh.count = 0;
-    this.scene.add(this.arrowMesh);
-
-    this.moveMarkers = this.createMarkerMesh(this.createChevronGeometry(), 0x68f0a3, 10);
-    this.attackMarkers = this.createMarkerMesh(this.createRingGeometry(0.9, 1.06), 0xff5b48, 10);
-
-    this.healthGeometry = new THREE.BufferGeometry();
-    this.healthGeometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
-    this.healthGeometry.setAttribute('color', new THREE.Float32BufferAttribute([], 3));
-    this.healthMesh = new THREE.Mesh(
-      this.healthGeometry,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.96,
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    this.healthMesh.frustumCulled = false;
-    this.healthMesh.renderOrder = 9;
-    this.scene.add(this.healthMesh);
-
-    this.ghostMaterial = new THREE.MeshBasicMaterial({
-      color: 0x5ce68a,
-      transparent: true,
-      opacity: 0.3,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    this.ghostMesh = new THREE.Mesh(this.assets.get('house_complete'), this.ghostMaterial);
-    this.ghostMesh.visible = false;
-    this.scene.add(this.ghostMesh);
-    this.ghostOutlineMaterial = new THREE.LineBasicMaterial({ color: 0x9dffba, transparent: true, opacity: 0.9 });
-    this.ghostOutline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), this.ghostOutlineMaterial);
-    this.ghostOutline.visible = false;
-    this.scene.add(this.ghostOutline);
-    this.ghostFootprintMaterial = new THREE.MeshBasicMaterial({
-      color: 0x5ce68a,
-      transparent: true,
-      opacity: 0.18,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    this.ghostFootprint = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.ghostFootprintMaterial);
-    this.ghostFootprint.rotation.x = -Math.PI / 2;
-    this.ghostFootprint.visible = false;
-    this.scene.add(this.ghostFootprint);
-
-    this.assetHeights();
-    this.setQuality(quality);
-    this.resize();
-    this.cameraRig.focusTile(world.getPlayerStart().x, world.getPlayerStart().z, true);
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.resize());
-      this.resizeObserver.observe(container);
-    }
-    window.addEventListener('resize', this.handleWindowResize);
+    this.ground.setMap(world.map);
+    this.cameraRig.ground = (x, z) => Math.max(WATER_LEVEL, this.ground.height(x, z));
+    this.animator.reset();
+    this.particles.clear();
+    this.raised.clear();
+    this.pings.length = 0;
+    this.ghostTiles = [];
+    world.levelled.length = 0;
+    this.fogNow.fill(0);
+    this.wearClock = 9;
+    for (const building of world.buildings) this.raised.set(building.id, building.complete ? 1.1 : building.progress);
+    this.scatter();
+    this.updateFog(10);
   }
 
-  private handleWindowResize = (): void => {
-    this.resize();
-  };
-
-  private createLights(): void {
-    const hemi = new THREE.HemisphereLight(0xd7efe0, 0x4a4533, 1.65);
-    this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffe4ba, 2.35);
-    sun.position.set(-26, 42, -30);
-    sun.target.position.set(0, 0, 0);
-    this.scene.add(sun.target);
-    this.scene.add(sun);
-  }
-
-  private assetHeights(): void {
-    for (const [key, asset] of this.assets.geometries) {
-      asset.geometry.computeBoundingBox();
-      this.heightLookup.set(key, asset.geometry.boundingBox?.max.y ?? 1);
-    }
-  }
-
-  private createAssetBuckets(): void {
-    for (const kind of ['villager', 'militia', 'spearman', 'archer', 'scout'] as UnitKind[]) {
-      const bucket = new InstanceBucket(this.assets.get(kind), this.assetMaterial, 150);
-      this.unitBuckets.set(kind, bucket);
-      this.scene.add(bucket.mesh);
-    }
-    for (const key of ['tree_pine', 'tree_oak', 'berry', 'gold', 'stone'] as const) {
-      const bucket = new InstanceBucket(this.assets.get(key), this.assetMaterial, key.startsWith('tree') ? 520 : 160);
-      this.nodeBuckets.set(key, bucket);
-      this.scene.add(bucket.mesh);
-    }
-    for (const kind of [
-      'towncenter',
-      'house',
-      'barracks',
-      'archery',
-      'stable',
-      'lumbercamp',
-      'miningcamp',
-      'farm',
-    ] as BuildingKind[]) {
-      for (const stage of BUILDING_STAGES) {
-        const key = buildingAssetKey(kind, stage);
-        const bucket = new InstanceBucket(this.assets.get(key), this.assetMaterial, 26);
-        this.buildingBuckets.set(key, bucket);
-        this.scene.add(bucket.mesh);
+  /** Tufts, stones and animals: the same for a given map, out of the way of what matters. */
+  private scatter(): void {
+    const { map } = this.world;
+    const rng = new Rng(map.seed ^ 0x77aa11);
+    this.decor = [];
+    this.critters = [];
+    const add = (name: string, x: number, z: number, scale: number) =>
+      this.decor.push({ name, x: x * TILE_SIZE, z: z * TILE_SIZE, y: groundHeight(map, x, z), yaw: rng.range(0, 6.28), scale, tile: Math.floor(z) * GRID_SIZE + Math.floor(x) });
+    for (let z = 0; z < GRID_SIZE; z++)
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const kind = map.terrain[z * GRID_SIZE + x]!;
+        const tile = map.tiles[z * GRID_SIZE + x]!;
+        if (kind === 3) continue;
+        let bank = false;
+        let cliff = false;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const near = map.terrain[(z + dz) * GRID_SIZE + x + dx];
+          if (near === 3) bank = true;
+          if (near === 5) cliff = true;
+        }
+        if (bank && kind !== 4 && rng.chance(0.55)) add('reeds', x + rng.next(), z + rng.next(), rng.range(0.8, 1.2));
+        if ((cliff || kind === 5) && rng.chance(0.18)) add(rng.chance(0.3) ? 'boulder' : 'pebbles', x + rng.next(), z + rng.next(), rng.range(0.5, 1));
+        if (kind > 2) continue;
+        const lush = kind === 1;
+        const tufts = kind === 2 ? 0.12 : lush ? 0.75 : 0.4;
+        if (rng.chance(tufts)) add('grass', x + rng.next(), z + rng.next(), rng.range(0.8, 1.35));
+        if (rng.chance(lush ? 0.4 : 0.1)) add('grass', x + rng.next(), z + rng.next(), rng.range(0.7, 1.2));
+        if (lush && rng.chance(0.12)) add('flowers', x + rng.next(), z + rng.next(), rng.range(0.8, 1.2));
+        if (rng.chance(0.03)) add('pebbles', x + rng.next(), z + rng.next(), rng.range(0.6, 1.1));
+        if (!tile && rng.chance(0.004)) add('deadlog', x + 0.5, z + 0.5, rng.range(0.8, 1.1));
+      }
+    for (let herd = 0; herd < 9; herd++) {
+      const kind = herd % 3 === 0 ? 'deer' : 'sheep';
+      const cx = rng.range(6, GRID_SIZE - 6);
+      const cz = rng.range(6, GRID_SIZE - 6);
+      for (let i = 0; i < (kind === 'deer' ? 2 : 4); i++) {
+        const x = cx + rng.range(-2, 2);
+        const z = cz + rng.range(-2, 2);
+        if (!this.world.standable(x, z, 0.4) || map.terrain[Math.floor(z) * GRID_SIZE + Math.floor(x)]! > 2) continue;
+        this.critters.push({ kind, x, z, homeX: cx, homeZ: cz, yaw: rng.range(0, 6.28), goalX: x, goalZ: z, wait: rng.range(1, 9), speed: 0, travel: 0, graze: true });
       }
     }
-    this.ageBannerBucket = new InstanceBucket(this.assets.get('agebanner'), this.assetMaterial, 24);
-    this.scene.add(this.ageBannerBucket.mesh);
   }
 
-  private createMarkerMesh(geometry: THREE.BufferGeometry, color: number, capacity: number): THREE.InstancedMesh {
-    const material = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.8,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    geometry.rotateX(-Math.PI / 2);
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    mesh.renderOrder = 4;
-    const initial = new THREE.Color(color).convertSRGBToLinear();
-    for (let i = 0; i < capacity; i++) mesh.setColorAt(i, initial);
-    this.scene.add(mesh);
-    return mesh;
+  setQuality(setting: QualitySetting): void {
+    this.setting = setting;
+    this.quality = setting === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high') : setting;
+    this.slow = this.fast = 0;
+    this.applyTier();
   }
 
-  private createChevronGeometry(): THREE.BufferGeometry {
-    const positions = new Float32Array([
-      -0.7, 0, 0.15, -0.35, 0, -0.45, -0.15, 0, -0.38,
-      -0.7, 0, 0.15, -0.15, 0, -0.38, -0.5, 0, 0.38,
-      0.35, 0, -0.45, 0.7, 0, 0.15, 0.5, 0, 0.38,
-      0.35, 0, -0.45, 0.5, 0, 0.38, 0.15, 0, -0.38,
-      0, 0, -0.6, 0.5, 0, 0.38, 0.15, 0, 0.2,
-      0, 0, -0.6, 0.15, 0, 0.2, -0.15, 0, 0.2,
-      0, 0, -0.6, -0.15, 0, 0.2, -0.5, 0, 0.38,
-    ]);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.computeVertexNormals();
-    return geometry;
-  }
-
-  private createRingGeometry(inner: number, outer: number): THREE.BufferGeometry {
-    return new THREE.RingGeometry(inner, outer, 24, 1);
-  }
-
-  private createArrowGeometry(): THREE.BufferGeometry {
-    const shaft = new THREE.BoxGeometry(0.055, 0.055, 0.7);
-    shaft.translate(0, 0, 0);
-    const tip = new THREE.ConeGeometry(0.1, 0.22, 5);
-    tip.rotateX(Math.PI / 2);
-    tip.translate(0, 0, 0.43);
-    const fletching = new THREE.BoxGeometry(0.22, 0.02, 0.16);
-    fletching.translate(0, 0, -0.3);
-    const merged = mergeArrowParts([shaft, tip, fletching]);
-    const count = merged.getAttribute('position').count;
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      colors[i * 3] = 0.78;
-      colors[i * 3 + 1] = 0.67;
-      colors[i * 3 + 2] = 0.47;
-    }
-    merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return merged;
-  }
-
-  private unitHeight(kind: UnitKind): number {
-    return this.heightLookup.get(kind) ?? UNIT_RENDER_HEIGHT[kind];
-  }
-
-  private buildingHeight(kind: BuildingKind): number {
-    return this.heightLookup.get(buildingAssetKey(kind, 'complete')) ?? BUILDING_RENDER_HEIGHT[kind];
-  }
-
-  private groundHeight(sceneX: number, sceneZ: number): number {
-    return this.terrain.heightAtWorld(sceneX, sceneZ);
-  }
-
-  private tileFog(tx: number, tz: number): number {
-    const x = clamp(Math.floor(tx), 0, GRID_SIZE - 1);
-    const z = clamp(Math.floor(tz), 0, GRID_SIZE - 1);
-    return this.world.fogState[z * GRID_SIZE + x] ?? 0;
-  }
-
-  private addBlob(x: number, y: number, z: number, width: number, depth: number, strength = 1): void {
-    if (this.blobShadows.count >= 720) return;
-    this.dummy.position.set(x, y + 0.03, z);
-    this.dummy.rotation.set(-Math.PI / 2, 0, 0);
-    this.dummy.scale.set(width * strength, depth * strength, 1);
-    this.dummy.updateMatrix();
-    this.blobShadows.setMatrixAt(this.blobShadows.count++, this.dummy.matrix);
-  }
-
-  setQuality(quality: Quality): void {
-    this.quality = quality;
-    const dpr = window.devicePixelRatio || 1;
-    const cap = quality === 'low' ? 1 : quality === 'medium' ? 1.25 : 1.5;
-    this.renderer.setPixelRatio(Math.min(dpr, cap));
-    this.particlesEnabled = quality !== 'low';
-    const showShadows = quality !== 'low';
-    this.blobShadows.visible = showShadows;
-    this.resize();
-  }
-
-  getQuality(): Quality {
+  get activeQuality(): Quality {
     return this.quality;
   }
 
+  private applyTier(): void {
+    const tier = TIERS[this.quality];
+    const size = Math.min(tier.shadow, this.renderer.capabilities.maxTextureSize);
+    this.particles.density = tier.motes;
+    if (this.shadowTarget && this.shadowTarget.width !== size) {
+      this.shadowTarget.dispose();
+      this.shadowTarget = null;
+    }
+    if (size && !this.shadowTarget) {
+      const depth = shadowDepth(size);
+      this.shadowTarget = new WebGLRenderTarget(size, size, { depthTexture: depth, generateMipmaps: false });
+      globals.uShadowMap.value = depth;
+    }
+    if (!size) globals.uShadowMap.value = this.noShadow;
+    globals.uShadow.value.set(size ? 1 : 0, size ? 1 / size : 0.001);
+    this.resize();
+  }
+
+  /** Drops one step when frames are late for a while; climbs back only after a long smooth stretch. */
+  private adapt(dt: number): void {
+    if (this.setting !== 'auto' || dt > 0.2) return;
+    this.frame = lerp(this.frame, dt * 1000, 0.05);
+    const at = ORDER.indexOf(this.quality);
+    this.slow = this.frame > 22 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
+    if (this.slow > 2.5 && at > 0) {
+      this.quality = ORDER[at - 1]!;
+      this.slow = 0;
+      this.fast = -1;
+      this.frame = 16;
+      this.applyTier();
+    }
+  }
+
   resize(): void {
-    const width = Math.max(1, this.container.clientWidth || window.innerWidth);
-    const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const width = this.host.clientWidth || window.innerWidth;
+    const height = this.host.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[this.quality].dpr));
     this.renderer.setSize(width, height, false);
     this.cameraRig.setViewport(width, height);
+    globals.uView.value.set(width, height);
   }
 
-  updateFog(): boolean {
-    if (this.world.fogVersion === this.lastFogVersion) return false;
-    this.lastFogVersion = this.world.fogVersion;
-    return this.terrain.updateFog(this.world.fogState, this.world.fogVersion);
-  }
+  // ───────────────────────── requests from the game ─────────────────────────
 
   showMoveMarker(x: number, z: number, attack = false): void {
-    const list = attack ? this.attackMarkerList : this.moveMarkerList;
-    list.push({ x, z, start: this.clock });
-    if (list.length > (attack ? 8 : 6)) list.shift();
+    this.pings.push({ x, z, at: this.clock, attack });
+    if (this.pings.length > 6) this.pings.shift();
   }
 
-  setPlacement(kind: BuildingKind, tx: number, tz: number, valid: boolean): void {
-    const def = BUILDING_DEFS[kind];
-    const x = tx + def.size / 2;
-    const z = tz + def.size / 2;
-    const scene = tileToScene(x, z);
-    const y = this.groundHeight(scene.x, scene.z);
-    if (this.ghostKind !== kind) {
-      this.ghostKind = kind;
-      this.ghostMesh.geometry = this.assets.get(buildingAssetKey(kind, 'complete'));
-      const height = this.buildingHeight(kind);
-      this.ghostOutline.geometry.dispose();
-      this.ghostOutline.geometry = new THREE.EdgesGeometry(
-        new THREE.BoxGeometry(def.size * TILE_SIZE, Math.max(0.8, height), def.size * TILE_SIZE),
-      );
-      this.ghostOutline.geometry.translate(0, Math.max(0.8, height) / 2, 0);
-    }
-    this.ghostMesh.position.set(scene.x, y, scene.z);
-    this.ghostMesh.visible = true;
-    this.ghostOutline.position.set(scene.x, y, scene.z);
-    this.ghostOutline.visible = true;
-    this.ghostFootprint.position.set(scene.x, y + 0.04, scene.z);
-    this.ghostFootprint.scale.set(def.size * TILE_SIZE, def.size * TILE_SIZE, 1);
-    this.ghostFootprint.visible = true;
-    this.ghostVisible = true;
-    this.ghostValid = valid;
-    const color = valid ? 0x6cf09a : 0xff6657;
-    this.ghostMaterial.color.setHex(color);
-    this.ghostOutlineMaterial.color.setHex(valid ? 0xa7ffc4 : 0xffb0a8);
-    this.ghostFootprintMaterial.color.setHex(color);
-    this.ghostMesh.position.y = y;
+  setPlacement(tiles: GhostTile[]): void {
+    this.ghostTiles = tiles;
   }
 
   hidePlacement(): void {
-    this.ghostVisible = false;
-    this.ghostMesh.visible = false;
-    this.ghostOutline.visible = false;
-    this.ghostFootprint.visible = false;
+    this.ghostTiles = [];
   }
 
-  handleEvent(event: GameEvent): void {
-    if (event.type === 'fx') {
-      if (!this.particlesEnabled) return;
-      const scene = tileToScene(event.x, event.z);
-      const y = this.groundHeight(scene.x, scene.z);
-      this.particles.burst(scene.x, scene.z, y, event.fx);
-    } else if (event.type === 'underAttack') {
-      this.showMoveMarker(event.x, event.z, true);
+  /** Puffs, chips and sparks at the moment something is struck. */
+  handleEvent(event: Extract<GameEvent, { type: 'fx' }>): void {
+    const x = event.x * TILE_SIZE;
+    const z = event.z * TILE_SIZE;
+    const y = this.ground.height(x, z) + (event.h ?? 0.4);
+    const floor = this.ground.height(x, z) + 0.04;
+    const n = (count: number) => Math.max(1, Math.round(count * this.particles.density));
+    const chips = (count: number, colors: number[], speed = 1.6, size = 0.075) => {
+      for (let i = 0; i < n(count); i++) {
+        const a = event.angle !== undefined ? event.angle + this.rng.range(-1, 1) : this.rng.range(0, 6.28);
+        const c = new Color(this.rng.pick(colors));
+        const v = speed * this.rng.range(0.4, 1.1);
+        this.particles.spawn({
+          x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: this.rng.range(1.2, 3), gravity: 9, floor, life: this.rng.range(0.5, 0.95), size: size * this.rng.range(0.6, 1.3),
+          shape: 0, r: c.r * 0.9, g: c.g * 0.9, b: c.b * 0.9, spin: this.rng.range(-9, 9),
+        });
+      }
+    };
+    const puff = (count: number, size: number, spread: number, tone = 0.42, rise = 0.5) => {
+      for (let i = 0; i < n(count); i++)
+        this.particles.spawn({
+          x: x + this.rng.range(-spread, spread), y: y + this.rng.range(0, 0.25), z: z + this.rng.range(-spread, spread), vx: this.rng.range(-0.5, 0.5), vz: this.rng.range(-0.5, 0.5),
+          vy: this.rng.range(0.1, rise), life: this.rng.range(0.7, 1.5), size: size * this.rng.range(0.6, 1.2), grow: size * 0.9, shape: 1, r: tone, g: tone * 0.86, b: tone * 0.68, alpha: 0.42,
+        });
+    };
+    switch (event.fx) {
+      case 'wood':
+        chips(6, [0xe0bd86, 0xb98850, 0x7a5636]);
+        break;
+      case 'stone':
+      case 'gold':
+        chips(5, event.fx === 'gold' ? [0xf0c64e, 0x8c8272] : [0xc9c8c0, 0x8f8e86]);
+        this.particles.spawn({ x, y, z, life: 0.12, size: 0.3, shape: 3, r: 1, g: 0.8, b: 0.45 });
+        puff(1, 0.16, 0.05, 0.5);
+        break;
+      case 'berry':
+      case 'leaves':
+        chips(3, [0x4f7a30, 0x6d8636], 0.7, 0.06);
+        break;
+      case 'wheat':
+        chips(4, [0xdcb450, 0xf0d07a], 0.9, 0.07);
+        break;
+      case 'build':
+        chips(3, [0xd9bd8c, 0xa57c4a], 1.2, 0.055);
+        puff(1, 0.14, 0.05, 0.55);
+        break;
+      case 'smash':
+        chips(12, [0xa57c4a, 0x9b978c, 0x5d3f28], 2.8, 0.13);
+        puff(5, 0.4, 0.4, 0.45);
+        this.cameraRig.shake(0.07);
+        break;
+      case 'hit':
+        chips(3, [0xb8433a, 0xd9d2c0], 1.4, 0.05);
+        this.particles.spawn({ x, y, z, life: 0.1, size: 0.34, shape: 3, r: 1, g: 0.85, b: 0.6 });
+        break;
+      case 'timber':
+        // Dust and leaves when the crown reaches the ground, a second after the last blow.
+        window.setTimeout(() => {
+          const a = event.angle ?? 0;
+          for (let i = 0; i < n(12); i++) {
+            const d = this.rng.range(1.4, 4.2);
+            this.particles.spawn({ x: x + Math.sin(a) * d + this.rng.range(-0.8, 0.8), y: floor + 0.2, z: z + Math.cos(a) * d + this.rng.range(-0.8, 0.8), vy: this.rng.range(0.3, 1.4), vx: this.rng.range(-0.8, 0.8), vz: this.rng.range(-0.8, 0.8), life: this.rng.range(0.7, 1.4), size: 0.35, grow: 0.4, shape: 1, r: 0.42, g: 0.38, b: 0.26, alpha: 0.4 });
+          }
+        }, 900);
+        break;
+      case 'collapse': {
+        const size = event.h ?? 1;
+        for (let i = 0; i < n(10 * size); i++)
+          this.particles.spawn({ x: x + this.rng.range(-size, size), y: floor + this.rng.range(0, size), z: z + this.rng.range(-size, size), vx: this.rng.range(-1.6, 1.6), vz: this.rng.range(-1.6, 1.6), vy: this.rng.range(0.2, 1.4), life: this.rng.range(1.2, 2.8), size: 0.5, grow: 0.9, shape: 1, r: 0.44, g: 0.39, b: 0.32, alpha: 0.5 });
+        this.cameraRig.shake(0.05 * size);
+        break;
+      }
+      case 'death':
+        puff(3, 0.28, 0.2, 0.42, 0.3);
+        break;
+      case 'sparkle':
+        for (let i = 0; i < n(14); i++)
+          this.particles.spawn({ x: x + this.rng.range(-1.5, 1.5), y: y + this.rng.range(0, 2), z: z + this.rng.range(-1.5, 1.5), vy: this.rng.range(0.6, 1.8), life: this.rng.range(0.6, 1.3), size: 0.12, shape: 3, r: 1, g: 0.8, b: 0.35 });
+        break;
+      default:
+        puff(2, 0.2, 0.1);
     }
   }
 
-  render(dt: number, alpha: number, selection: RenderSelection): void {
-    this.clock += dt;
-    this.selectionRef = selection;
-    this.updateFog();
+  // ───────────────────────── frame ─────────────────────────
+
+  render(dt: number, alpha: number, selection: RenderSelection, running = true): void {
+    if (this.lost || !this.world) return;
+    const world = this.world;
+    this.adapt(dt);
+    if (running) this.clock += dt;
+    globals.uTime.value = this.clock % 3600;
+    if (world.levelled.length) {
+      this.ground.refresh(world.levelled.splice(0));
+      for (const item of this.decor) item.y = groundHeight(world.map, item.x / TILE_SIZE, item.z / TILE_SIZE);
+    }
     this.cameraRig.update(dt);
-    this.healthPositions.length = 0;
-    this.healthColors.length = 0;
+    const camera = this.cameraRig.camera;
+    globals.uCam.value.copy(camera.position);
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.updateFog(dt);
 
-    for (const bucket of this.unitBuckets.values()) bucket.reset();
-    for (const bucket of this.nodeBuckets.values()) bucket.reset();
-    for (const bucket of this.buildingBuckets.values()) bucket.reset();
-    this.ageBannerBucket.reset();
-    this.selectionRings.count = 0;
-    this.blobShadows.count = 0;
+    for (const batch of this.batches) batch.begin();
 
-    this.updateNodes();
-    this.updateBuildings(alpha);
-    this.updateUnits(alpha, selection);
-    this.updateAgeBanners();
-    this.ageBannerBucket.finish();
+    const rt = world.time - TICK_DT * (1 - alpha);
+    this.drawNodes(rt);
+    this.drawBuildings(rt, dt, selection);
+    this.drawUnits(rt, alpha, dt, selection);
+    this.drawCritters(running ? dt : 0);
+    this.drawProjectiles(alpha);
+    this.drawDecor();
+    this.drawMarks(selection);
+    if (running) this.emit(dt);
 
-    for (const bucket of this.unitBuckets.values()) bucket.finish();
-    for (const bucket of this.nodeBuckets.values()) bucket.finish();
-    for (const bucket of this.buildingBuckets.values()) bucket.finish();
-    this.selectionRings.instanceMatrix.needsUpdate = true;
-    if (this.selectionRings.instanceColor) this.selectionRings.instanceColor.needsUpdate = true;
-    this.blobShadows.instanceMatrix.needsUpdate = true;
+    for (const batch of this.batches) batch.end();
+    this.marks.flush();
+    this.bars.flush();
+    this.particles.update(running ? dt : 0);
 
-    this.updateProjectiles();
-    this.updateMarkers();
-    this.particles.update(dt);
-    this.updateHealthBars(selection);
-
-    this.renderer.render(this.scene, this.cameraRig.camera);
-    this.frames++;
-    this.fpsClock += dt;
-    if (this.fpsClock > 0.6) {
-      this.fps = Math.round(this.frames / this.fpsClock);
-      this.frames = 0;
-      this.fpsClock = 0;
+    this.wearClock += dt;
+    if (this.wearClock > 1.2) {
+      const yards = world.buildings.filter((b) => b.kind !== 'wall' && (b.owner === 0 || world.isTileExplored(b.x, b.z))).map((b): [number, number, number] => [b.x * TILE_SIZE, b.z * TILE_SIZE, (b.size * TILE_SIZE) / 2]);
+      for (const unit of world.units) if (unit.speed > 0.1 && !unit.garrisonedIn) this.ground.tread(unit.x * TILE_SIZE, unit.z * TILE_SIZE, 0.035);
+      this.ground.updateWear(yards, Math.min(this.wearClock, 2));
+      this.wearClock = 0;
+      this.animator.sweep(this.clock);
     }
+
+    this.renderer.info.reset();
+    if (this.shadowTarget) this.renderShadows();
+    this.renderer.setRenderTarget(null);
+    this.renderer.clear();
+    this.renderer.render(this.scene, camera);
   }
 
-  private updateUnits(alpha: number, selection: RenderSelection): void {
-    const t = clamp(alpha, 0, 1);
-    const teamByOwner = this.unitTeamColors;
-    for (const unit of this.world.units) {
-      if (unit.garrisonedIn || unit.phase === 'dead' && unit.deathTimer <= 0) continue;
-      if (unit.owner === 1) {
-        const visible = this.tileFog(unit.x, unit.z) === 2;
-        if (!visible) continue;
-      }
-      const bucket = this.unitBuckets.get(unit.kind);
-      if (!bucket) continue;
-      const x = unit.prevX + (unit.x - unit.prevX) * t;
-      const z = unit.prevZ + (unit.z - unit.prevZ) * t;
-      const scene = tileToScene(x, z);
-      let y = this.groundHeight(scene.x, scene.z);
-      let bob = 0;
-      let tiltX = 0;
-      let tiltZ = 0;
-      let scale = 1;
-      const moving = unit.phase === 'move' || unit.phase === 'return';
-      const working = unit.phase === 'gather' || unit.phase === 'build';
-      if (moving) {
-        bob = Math.abs(Math.sin(unit.animClock * 8.6 + unit.id)) * 0.08;
-        tiltZ = Math.sin(unit.animClock * 8.6 + unit.id) * 0.045;
-      } else if (working) {
-        bob = Math.sin(unit.animClock * 10.5) * 0.035;
-        tiltX = Math.sin(unit.animClock * 10.5) * 0.05;
-      } else if (unit.phase === 'attack') {
-        const sinceAttack = this.world.time - unit.lastActionAt;
-        if (sinceAttack < 0.28) {
-          const lunge = Math.sin((1 - sinceAttack / 0.28) * Math.PI);
-          const forwardX = -Math.sin(unit.facing);
-          const forwardZ = -Math.cos(unit.facing);
-          this.dummy.position.set(
-            scene.x + forwardX * lunge * 0.22,
-            y + bob,
-            scene.z + forwardZ * lunge * 0.22,
-          );
-        }
-        tiltZ = Math.sin(unit.animClock * 3.3) * 0.02;
-      } else {
-        bob = Math.sin(unit.animClock * 2.2 + unit.id) * 0.014;
-      }
-      if (unit.phase === 'dead') {
-        const fall = clamp(1 - unit.deathTimer / 2.15, 0, 1);
-        tiltX = -1.45 * Math.min(1, fall * 1.7);
-        y -= 0.12 * fall;
-        scale = 1;
-      }
-      this.dummy.position.set(scene.x, y + bob + 0.02, scene.z);
-      this.dummy.rotation.set(tiltX, unit.facing, tiltZ);
-      this.dummy.scale.setScalar(scale);
-      this.dummy.updateMatrix();
-      bucket.add(this.dummy.matrix, teamByOwner[unit.owner], this.fullTint);
-      this.addBlob(scene.x, y, scene.z, unit.kind === 'scout' ? 1.5 : 0.95, unit.kind === 'scout' ? 1.9 : 0.95, 0.85);
-      if (selection.units.has(unit.id) && unit.owner === 0) {
-        this.addSelectionRing(scene.x, y, scene.z, unit.kind === 'scout' ? 1.05 : 0.75, 0);
-      }
-      if (
-        this.healthPositions.length >= 0 &&
-        (selection.units.has(unit.id) || (unit.hp < unit.maxHp && this.world.time - unit.lastDamageAt < 3.5))
-      ) {
-        this.addHealthBar(
-          scene.x,
-          y + this.unitHeight(unit.kind) + 0.42,
-          scene.z,
-          0.9,
-          unit.hp / unit.maxHp,
-          unit.owner,
-        );
-      }
-    }
+  private renderShadows(): void {
+    const { target } = this.cameraRig;
+    const corners = this.cameraRig.getViewportCorners();
+    let radius = 8;
+    for (const corner of corners) radius = Math.max(radius, Math.hypot(corner.x * TILE_SIZE - target.x, corner.z * TILE_SIZE - target.z));
+    radius = Math.min(radius, 62);
+    const texel = (radius * 2) / this.shadowTarget!.width;
+    const camera = this.shadowCamera;
+    camera.left = camera.bottom = -radius;
+    camera.right = camera.top = radius;
+    camera.position.copy(target).addScaledVector(globals.uSun.value, 80);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    // Whole texels only: shadows must not crawl while the camera moves.
+    const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const u = camera.position.dot(right);
+    const v = camera.position.dot(up);
+    camera.position.addScaledVector(right, Math.round(u / texel) * texel - u).addScaledVector(up, Math.round(v / texel) * texel - v);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    globals.uShadowMat.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.renderer.setRenderTarget(this.shadowTarget);
+    this.renderer.clear();
+    this.renderer.render(this.shadowScene, camera);
   }
 
-  private updateNodes(): void {
+  private updateFog(dt: number): void {
+    const { fogState, explored } = this.world;
+    const k = Math.min(1, dt * 5);
+    for (let i = 0; i < fogState.length; i++) {
+      const a = this.fogNow[i * 2]! + ((fogState[i] === 2 ? 1 : 0) - this.fogNow[i * 2]!) * k;
+      const b = this.fogNow[i * 2 + 1]! + ((explored[i] ? 1 : 0) - this.fogNow[i * 2 + 1]!) * k;
+      this.fogNow[i * 2] = a;
+      this.fogNow[i * 2 + 1] = b;
+      this.fogData[i * 2] = a * 255;
+      this.fogData[i * 2 + 1] = b * 255;
+    }
+    this.fogTexture.needsUpdate = true;
+  }
+
+  /** Margin lets shadows of things just outside the picture still fall into it. */
+  private inView(x: number, y: number, z: number, radius: number): boolean {
+    for (const plane of this.frustum.planes) if (plane.normal.x * x + plane.normal.y * y + plane.normal.z * z + plane.constant < -radius) return false;
+    return true;
+  }
+
+  /** Height on screen in points of something one metre tall. */
+  private pixels(x: number, y: number, z: number): number {
+    const c = this.cameraRig.camera.position;
+    return (this.cameraRig.scale * this.cameraRig.distance) / Math.max(1, Math.hypot(x - c.x, y - c.y, z - c.z));
+  }
+
+  private seen(x: number, z: number): boolean {
+    const tx = clamp(Math.floor(x / TILE_SIZE), 1, GRID_SIZE - 2);
+    const tz = clamp(Math.floor(z / TILE_SIZE), 1, GRID_SIZE - 2);
+    const e = this.world.explored;
+    const i = tz * GRID_SIZE + tx;
+    return !!(e[i] || e[i - 1] || e[i + 1] || e[i - GRID_SIZE] || e[i + GRID_SIZE]);
+  }
+
+  private prop(name: string, lod: number): PropBatch {
+    const batches = this.propBatches[name]!;
+    return batches[Math.min(lod, batches.length - 1)]!;
+  }
+
+  private put(name: string, lod: number, x: number, y: number, z: number, yaw: number, build: number, stock: number, fall: number, move: number, look: number, scale: number, seed: number, age: number): void {
+    this.prop(name, lod).add(x, y, z, yaw, build, stock, fall, move, look, scale, seed, age);
+    if (this.shadowTarget) this.propCasters[name]?.add(x, y, z, yaw, build, stock, fall, move, look, scale, seed, age);
+  }
+
+  private treeName(node: ResourceNode): string {
+    if (node.kind === 'tree_birch') return 'tree_birch';
+    return node.variant === 1 ? `${node.kind}2` : node.kind;
+  }
+
+  private drawNodes(rt: number): void {
+    const detail = TIERS[this.quality].detail * this.thrift;
     for (const node of this.world.nodes.values()) {
-      if (node.id < 0 || node.depleted) continue;
-      const focus = this.tileFog(node.x, node.z);
-      if (focus <= 0) continue;
-      const bucket = this.nodeBuckets.get(node.kind);
-      if (!bucket) continue;
-      const scene = tileToScene(node.x, node.z);
-      const y = this.groundHeight(scene.x, scene.z);
-      const variant = (node.id * 2654435761) >>> 0;
-      const angle = ((variant % 1000) / 1000) * Math.PI * 2;
-      let scale = node.kind === 'tree_oak' ? 0.95 : node.kind === 'tree_pine' ? 1.0 : 1.05;
-      scale *= 0.9 + ((variant % 13) / 13) * 0.22;
-      this.dummy.position.set(scene.x, y, scene.z);
-      this.dummy.rotation.set(0, angle, 0);
-      this.dummy.scale.setScalar(scale);
-      this.dummy.updateMatrix();
-      const tint = focus === 2 ? this.fullTint : this.exploredTint;
-      bucket.add(this.dummy.matrix, this.unitTeamColors[0], tint);
-      if (node.kind.startsWith('tree')) {
-        this.addBlob(scene.x, y, scene.z, 1.8 * scale, 1.8 * scale, 0.6);
-      } else {
-        this.addBlob(scene.x, y, scene.z, 1.2, 1.2, 0.55);
-      }
-    }
-  }
-
-  private updateBuildings(alpha: number): void {
-    void alpha;
-    for (const building of this.world.buildings) {
-      if (building.destroyedAt >= 0) continue;
-      const focus = this.tileFog(building.x, building.z);
-      if (building.owner === 1 && focus <= 0) continue;
-      const stage: BuildingStage = building.complete
-        ? 'complete'
-        : building.progress < 0.32
-          ? 'foundation'
-          : 'scaffold';
-      const key = buildingAssetKey(building.kind, stage);
-      const bucket = this.buildingBuckets.get(key);
-      if (!bucket) continue;
-      const scene = tileToScene(building.x, building.z);
-      const y = this.groundHeight(scene.x, scene.z);
-      this.dummy.position.set(scene.x, y, scene.z);
-      this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.setScalar(1);
-      this.dummy.updateMatrix();
-      const tint =
-        building.owner === 1 && focus === 1
-          ? this.exploredTint
-          : this.fullTint;
-      bucket.add(this.dummy.matrix, this.unitTeamColors[building.owner], tint);
-      const footprint = building.size * TILE_SIZE;
-      this.addBlob(scene.x, y, scene.z, footprint * 1.05, footprint * 1.05, building.progress < 1 ? 0.5 : 0.8);
-      if (this.world.time - building.lastDamageAt < 2.5 || building.hp < building.maxHp * 0.95 || !building.complete) {
-        if (building.owner === 0 || focus === 2) {
-          const healthFraction = building.complete ? building.hp / building.maxHp : building.progress;
-          this.addHealthBar(
-            scene.x,
-            y + this.buildingHeight(building.kind) + (building.complete ? 0.45 : 0.25),
-            scene.z,
-            Math.max(1.5, building.size * 0.9),
-            clamp(healthFraction, 0, 1),
-            building.owner,
-          );
-        }
-      }
-      if (this.selectionRef.buildings.has(building.id)) {
-        this.addSelectionRing(scene.x, y, scene.z, building.size * 0.72, building.owner);
-      }
-    }
-
-    for (const rubble of this.world.rubble) {
-      const focus = this.tileFog(rubble.x, rubble.z);
-      if (rubble.owner === 1 && focus <= 0) continue;
-      const key = buildingAssetKey(rubble.kind, 'rubble');
-      const bucket = this.buildingBuckets.get(key);
-      if (!bucket) continue;
-      const scene = tileToScene(rubble.x, rubble.z);
-      const y = this.groundHeight(scene.x, scene.z);
-      this.dummy.position.set(scene.x, y, scene.z);
-      this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.setScalar(1);
-      this.dummy.updateMatrix();
-      bucket.add(this.dummy.matrix, this.unitTeamColors[rubble.owner], rubble.owner === 1 && focus === 1 ? this.exploredTint : this.fullTint);
-    }
-  }
-
-  private selectionRef: RenderSelection = { units: new Set(), buildings: new Set() };
-
-  private addSelectionRing(x: number, y: number, z: number, radius: number, _owner: Owner, selected = true): void {
-    if (!selected) return;
-    if (this.selectionRings.count >= 160) return;
-    this.dummy.position.set(x, y + 0.04, z);
-    this.dummy.rotation.set(0, 0, 0);
-    this.dummy.scale.setScalar(radius / 0.65);
-    this.dummy.updateMatrix();
-    this.selectionRings.setMatrixAt(this.selectionRings.count, this.dummy.matrix);
-    this.selectionRings.setColorAt(this.selectionRings.count, selectionColor(0, false));
-    this.selectionRings.count++;
-  }
-
-  private updateAgeBanners(): void {
-    for (const building of this.world.buildings) {
-      if (building.kind !== 'towncenter' || !building.complete) continue;
-      const focus = this.tileFog(building.x, building.z);
-      if (building.owner === 1 && focus <= 0) continue;
-      const age = this.world.getBank(building.owner).age;
-      if (age < 2) continue;
-      const scene = tileToScene(building.x, building.z);
-      const y = this.groundHeight(scene.x, scene.z);
-      const tint = building.owner === 1 && focus === 1 ? this.exploredTint : this.fullTint;
-      const def = BUILDING_DEFS.towncenter;
-      const offsets: Array<[number, number]> = [[-def.size * 0.42, -def.size * 0.46]];
-      if (age >= 3) offsets.push([def.size * 0.42, -def.size * 0.46]);
-      for (const [ox, oz] of offsets) {
-        this.dummy.position.set(scene.x + ox * TILE_SIZE, y, scene.z + oz * TILE_SIZE);
-        this.dummy.rotation.set(0, 0, 0);
-        this.dummy.scale.setScalar(1.25);
-        this.dummy.updateMatrix();
-        this.ageBannerBucket.add(this.dummy.matrix, this.unitTeamColors[building.owner], tint);
-      }
-    }
-  }
-
-  private updateProjectiles(): void {
-    const count = Math.min(this.world.projectiles.length, 72);
-    for (let i = 0; i < count; i++) {
-      const projectile = this.world.projectiles[i]!;
-      const t = clamp(projectile.t / projectile.duration, 0, 1);
-      const x = projectile.sx + (projectile.tx - projectile.sx) * t;
-      const z = projectile.sz + (projectile.tz - projectile.sz) * t;
-      if (projectile.owner === 1 && !this.world.isTileVisible(x, z)) {
-        this.dummy.scale.setScalar(0);
-        this.dummy.updateMatrix();
-        this.arrowMesh.setMatrixAt(i, this.dummy.matrix);
+      if (node.id < 0) continue;
+      const x = node.x * TILE_SIZE;
+      const z = node.z * TILE_SIZE;
+      const tree = node.resource === 'wood';
+      const y = groundHeight(this.world.map, node.x, node.z);
+      if (!this.seen(x, z) || !this.inView(x, y + 2, z, tree ? 5 : 2)) continue;
+      const yaw = node.id * 2.4;
+      const px = this.pixels(x, y, z) * detail;
+      const jolt = Math.max(0, 1 - (rt - node.hitAt) / 0.35);
+      if (!tree) {
+        if (!node.depleted) this.put(node.kind, px > 21 ? 0 : px > 11 ? 1 : 2, x, y, z, yaw, 1, node.amount / node.maxAmount, 0, node.kind === 'berry' ? jolt : 0, 0, 1, node.id, 0);
+        else if (rt - node.depletedAt < 1.5) this.put(node.kind, 1, x, y - (rt - node.depletedAt) * 0.4, z, yaw, 1, 0, 0, 0, 0, 1, node.id, 0);
         continue;
       }
-      const startScene = tileToScene(projectile.sx, projectile.sz);
-      const endScene = tileToScene(projectile.tx, projectile.tz);
-      const startY =
-        projectile.kind === 'tcarrow'
-          ? this.groundHeight(startScene.x, startScene.z) + 8.2
-          : this.groundHeight(startScene.x, startScene.z) + 1.2;
-      const endY = this.groundHeight(endScene.x, endScene.z) + 0.55;
-      const sceneX = startScene.x + (endScene.x - startScene.x) * t;
-      const sceneZ = startScene.z + (endScene.z - startScene.z) * t;
-      const y = startY + (endY - startY) * t + Math.sin(Math.PI * t) * (projectile.kind === 'tcarrow' ? 2.2 : 1.65);
-      const nextT = Math.min(1, t + 0.02);
-      const nx = startScene.x + (endScene.x - startScene.x) * nextT;
-      const nz = startScene.z + (endScene.z - startScene.z) * nextT;
-      const ny = startY + (endY - startY) * nextT + Math.sin(Math.PI * nextT) * (projectile.kind === 'tcarrow' ? 2.2 : 1.65);
-      const direction = new THREE.Vector3(nx - sceneX, ny - y, nz - sceneZ).normalize();
-      const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
-      this.dummy.position.set(sceneX, y, sceneZ);
-      this.dummy.quaternion.copy(quaternion);
-      this.dummy.scale.setScalar(projectile.kind === 'tcarrow' ? 1.35 : 1);
-      this.dummy.updateMatrix();
-      this.arrowMesh.setMatrixAt(i, this.dummy.matrix);
-      const color = projectile.kind === 'tcarrow' ? 0xffdb7c : projectile.owner === 0 ? 0xd8c7a1 : 0xe0b08e;
-      this.arrowMesh.setColorAt(i, this.tmpColor.setHex(color).convertSRGBToLinear());
+      const scale = 0.86 + ((node.id * 37) % 23) / 80;
+      const lod = px > 24 ? 0 : px > 11 ? 1 : 2;
+      if (node.depleted) {
+        this.put('stump', px > 18 ? 0 : 1, x, y, z, yaw, 1, 1, 0, 0, 0, 1, 0, 0);
+        const t = rt - node.depletedAt;
+        if (t > 7) continue;
+        // Slow at first, then all at once, with a small bounce.
+        const fall = t < 1.05 ? 1.5 * Math.pow(t / 1.05, 2.6) : 1.5 - Math.exp(-(t - 1.05) * 7) * 0.09 * Math.sin((t - 1.05) * 18);
+        this.put(this.treeName(node), lod, x, y - Math.max(0, t - 5) * 0.8, z, yaw, 1, 1, Math.max(0.001, fall), 0, 0, scale, node.hitFrom, 0);
+      } else this.put(this.treeName(node), lod, x, y, z, yaw, 1, 1, 0, jolt, 0, scale, node.id, 0);
     }
-    this.arrowMesh.count = count;
-    this.arrowMesh.instanceMatrix.needsUpdate = true;
-    if (this.arrowMesh.instanceColor) this.arrowMesh.instanceColor.needsUpdate = true;
   }
 
-  private tmpColor = new THREE.Color();
+  private buildingName(building: { kind: BuildingKind; id: number }): string {
+    return building.kind === 'house' && building.id % 2 ? 'house2' : building.kind;
+  }
 
-  private updateMarkers(): void {
-    const updateList = (
-      mesh: THREE.InstancedMesh,
-      list: Marker[],
-      lifetime: number,
-      color: number,
-      scale: number,
-    ) => {
-      let count = 0;
-      const base = this.tmpColor.setHex(color).convertSRGBToLinear();
-      for (const marker of list) {
-        const age = this.clock - marker.start;
-        if (age > lifetime) continue;
-        const t = age / lifetime;
-        const scene = tileToScene(marker.x, marker.z);
-        const y = this.groundHeight(scene.x, scene.z);
-        const pulse = 1 + Math.sin(t * Math.PI * 3) * 0.12;
-        this.dummy.position.set(scene.x, y + 0.07, scene.z);
-        this.dummy.rotation.set(0, 0, 0);
-        this.dummy.scale.setScalar(scale * pulse * (0.75 + t * 0.25));
-        this.dummy.updateMatrix();
-        mesh.setMatrixAt(count, this.dummy.matrix);
-        mesh.setColorAt(count, base);
-        count++;
+  private drawWall(x: number, y: number, z: number, tx: number, tz: number, owner: number, lod: number, build: number, look: number, state: number, fall = 0, batchOf?: (name: string) => PropBatch): void {
+    const joins = (dx: number, dz: number) => {
+      const other = this.world.buildingAtTile(tx + dx, tz + dz);
+      return (!!other && other.owner === owner && (other.kind === 'wall' || other.kind === 'gate' || other.kind === 'tower')) || this.ghostTiles.some((g) => g.kind === 'wall' && g.tx === tx + dx && g.tz === tz + dz);
+    };
+    const e = joins(1, 0);
+    const w = joins(-1, 0);
+    const s = joins(0, 1);
+    const n = joins(0, -1);
+    const put = (name: string, yaw: number) => {
+      if (batchOf) batchOf(name).add(x, y, z, yaw, build, 1, fall, 0, look, 1, 0, state);
+      else this.put(name, lod, x, y, z, yaw, build, 1, fall, 0, look, 1, tx * 1.3 + tz, state);
+    };
+    if (e && w && !s && !n) return put('wall', 0);
+    if (s && n && !e && !w) return put('wall', Math.PI / 2);
+    put('wallpost', 0);
+    if (e) put('wallhalf', 0);
+    if (n) put('wallhalf', Math.PI / 2);
+    if (w) put('wallhalf', Math.PI);
+    if (s) put('wallhalf', -Math.PI / 2);
+  }
+
+  /** A gate turns to continue the palisade it belongs to. */
+  private gateYaw(tx: number, tz: number): number {
+    const line = (dx: number, dz: number) => ['wall', 'gate', 'tower'].includes(this.world.buildingAtTile(tx + dx, tz + dz)?.kind ?? '') || this.ghostTiles.some((g) => g.tx === tx + dx && g.tz === tz + dz);
+    return line(0, 1) || line(0, -1) ? Math.PI / 2 : 0;
+  }
+
+  private stockOf(building: Building): number {
+    if (building.kind === 'farm') return building.complete ? building.farmAmount / Math.max(1, building.farmMax) : 0;
+    const bank = this.world.economies[building.owner];
+    if (building.kind === 'lumbercamp') return clamp(bank.wood / 500, 0.15, 1);
+    if (building.kind === 'miningcamp') return clamp((bank.gold + bank.stone) / 700, 0.15, 1);
+    return 1;
+  }
+
+  private drawBuildings(rt: number, dt: number, selection: RenderSelection): void {
+    const { world } = this;
+    const detail = TIERS[this.quality].detail * this.thrift;
+    for (const building of world.buildings) {
+      if (building.owner === 1 && !world.isTileExplored(building.x, building.z)) continue;
+      const x = building.x * TILE_SIZE;
+      const z = building.z * TILE_SIZE;
+      const y = groundHeight(world.map, building.x, building.z);
+      const shown = this.raised.get(building.id) ?? 0;
+      const goal = building.complete ? 1.1 : Math.max(0.01, building.progress * 0.99);
+      const raised = shown < goal ? Math.min(goal, shown + dt * (building.complete ? 0.09 : 0.3)) : goal;
+      this.raised.set(building.id, raised);
+      const size = building.size * TILE_SIZE;
+      if (!this.inView(x, y + size * 0.4, z, size * 1.1)) continue;
+      const lod = this.pixels(x, y, z) * detail > 13 ? 0 : 1;
+      const hurt = 1 - building.hp / building.maxHp;
+      const damage = building.complete ? clamp((hurt - 0.25) * 1.3, 0, 0.98) : 0;
+      const age = world.economies[building.owner].age + damage;
+      const flash = Math.max(0, 1 - (rt - building.lastDamageAt) / 0.18) * 0.35;
+      const look = building.owner + Math.min(0.99, flash);
+      if (building.kind === 'wall') this.drawWall(x, y, z, building.tx, building.tz, building.owner, lod, raised, look, age);
+      else {
+        const since = rt - building.doorAt;
+        const door = clamp(since * 4, 0, 1) * clamp((building.kind === 'gate' ? 1.4 : 2.2) - since, 0, 1);
+        const yaw = building.kind === 'gate' ? this.gateYaw(building.tx, building.tz) : 0;
+        this.put(this.buildingName(building), lod, x, y, z, yaw, raised, this.stockOf(building), 0, door, look, 1, building.id * 1.7, age);
       }
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      const material = mesh.material as THREE.MeshBasicMaterial;
-      material.opacity = 0.75;
-    };
-    updateList(this.moveMarkers, this.moveMarkerList, 1.3, 0x6df5a5, 1.8);
-    updateList(this.attackMarkers, this.attackMarkerList, 1.1, 0xff604c, 2.1);
-    for (let i = this.moveMarkerList.length - 1; i >= 0; i--) {
-      if (this.clock - this.moveMarkerList[i]!.start > 1.3) this.moveMarkerList.splice(i, 1);
+      const chosen = selection.buildings.has(building.id);
+      if (chosen) this.marks.add(Mark.Square, x, y + 0.04, z, size / 2 + 0.25, 0.95, 0.85, 0.5, 1);
+      if (building.owner === 1 && !world.isTileVisible(building.x, building.z)) continue;
+      const height = this.library.props[building.kind]!.height;
+      const width = clamp(building.size * 15, 20, 56);
+      if (!building.complete) this.bars.add(x, y + height * 0.75 + 0.8, z, width, building.progress, false, true);
+      else if (chosen || (hurt > 0.01 && rt - building.lastDamageAt < 6)) this.bars.add(x, y + height + 0.5, z, width, building.hp / building.maxHp, building.owner === 1);
     }
-    for (let i = this.attackMarkerList.length - 1; i >= 0; i--) {
-      if (this.clock - this.attackMarkerList[i]!.start > 1.1) this.attackMarkerList.splice(i, 1);
+    for (const ruin of world.rubble) {
+      if (!world.isTileExplored(ruin.x, ruin.z)) continue;
+      const t = rt - ruin.at;
+      const x = ruin.x * TILE_SIZE;
+      const z = ruin.z * TILE_SIZE;
+      const y = groundHeight(world.map, ruin.x, ruin.z) - clamp(t - (ruin.until - ruin.at - 3), 0, 3) * 0.5;
+      if (!this.inView(x, y, z, ruin.size * 2)) continue;
+      const fall = clamp(t / 1.5, 0.001, 1);
+      const build = ruin.progress >= 1 ? 1.1 : ruin.progress;
+      if (ruin.kind === 'wall') this.put('wallpost', 0, x, y, z, 0, build, 1, fall, 0, ruin.owner, 1, 0, 1.6);
+      else this.put(this.buildingName(ruin), 0, x, y, z, 0, build, 0.4, fall, 0, ruin.owner, 1, 0, world.economies[ruin.owner].age + 0.7);
+    }
+    for (const id of this.raised.keys()) if (!world.getBuilding(id)) this.raised.delete(id);
+
+    for (const tile of this.ghostTiles) {
+      const def = BUILDING_DEFS[tile.kind];
+      const tx = tile.tx + def.size / 2;
+      const tz = tile.tz + def.size / 2;
+      const x = tx * TILE_SIZE;
+      const z = tz * TILE_SIZE;
+      const y = groundHeight(world.map, tx, tz) + 0.02;
+      const good = tile.valid;
+      const batchOf = (name: string) => {
+        const ghost = this.ghosts[name]!;
+        ghost.tint.set(good ? 0.12 : 0.75, good ? 0.6 : 0.06, good ? 0.16 : 0.04, 0.72);
+        return ghost;
+      };
+      if (tile.kind === 'wall') this.drawWall(x, y, z, tile.tx, tile.tz, 0, 1, 1.1, 0, 1, 0, batchOf);
+      else batchOf(tile.kind).add(x, y, z, tile.kind === 'gate' ? this.gateYaw(tile.tx, tile.tz) : 0, 1.1, 1, 0, 0, 0, 1, 0, world.economies[0].age);
+      this.marks.add(Mark.Tile, x, y, z, def.size, good ? 0.35 : 0.95, good ? 0.95 : 0.2, good ? 0.4 : 0.15, 0.8);
     }
   }
 
-  private addHealthBar(
-    x: number,
-    y: number,
-    z: number,
-    width: number,
-    fraction: number,
-    _owner: Owner,
-  ): void {
-    const camera = this.cameraRig.camera;
-    this.cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
-    this.cameraUp.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
-    const height = 0.14;
-    const center = new THREE.Vector3(x, y, z);
-    const bgColor = new THREE.Color(0x16130f);
-    const fillColor =
-      fraction > 0.55
-        ? new THREE.Color(0x65d174)
-        : fraction > 0.28
-          ? new THREE.Color(0xe9c35b)
-          : new THREE.Color(0xe25345);
-    const addQuad = (
-      base: THREE.Vector3,
-      halfW: number,
-      halfH: number,
-      color: THREE.Color,
-    ) => {
-      const right = this.cameraRight.clone().multiplyScalar(halfW);
-      const up = this.cameraUp.clone().multiplyScalar(halfH);
-      const corners = [
-        base.clone().addScaledVector(right, -1).add(up),
-        base.clone().addScaledVector(right, 1).add(up),
-        base.clone().addScaledVector(right, 1).addScaledVector(up, -1),
-        base.clone().addScaledVector(right, -1).add(up),
-        base.clone().addScaledVector(right, 1).addScaledVector(up, -1),
-        base.clone().addScaledVector(right, -1).addScaledVector(up, -1),
-      ];
-      for (const corner of corners) {
-        this.healthPositions.push(corner.x, corner.y, corner.z);
-        this.healthColors.push(color.r, color.g, color.b);
+  private drawUnits(rt: number, alpha: number, dt: number, selection: RenderSelection): void {
+    const { world } = this;
+    const tier = TIERS[this.quality];
+    // In a crowd nobody looks at one face: the more there are on screen, the lighter each one is drawn.
+    const crowd = (this.thrift = clamp(Math.sqrt(45 / Math.max(1, this.crowd)), 0.42, 1));
+    this.crowd = 0;
+    for (const unit of world.units) {
+      if (unit.garrisonedIn) continue;
+      const tx = lerp(unit.prevX, unit.x, alpha);
+      const tz = lerp(unit.prevZ, unit.z, alpha);
+      if (unit.owner === 1 && !world.isTileVisible(tx, tz)) continue;
+      const x = tx * TILE_SIZE;
+      const z = tz * TILE_SIZE;
+      let y = groundHeight(world.map, tx, tz);
+      if (!this.inView(x, y + 1, z, 2.6)) continue;
+      const pose = this.animator.evaluate(unit, world, rt, alpha, this.clock, dt);
+      let fade = 0;
+      if (unit.phase === 'dead') {
+        const left = unit.deathTimer;
+        fade = clamp(1 - left / 1.4, 0, 0.98);
+        y -= clamp(1.4 - left, 0, 1.4) * 0.25;
+      } else if (unit.garrisonedIn) continue;
+      const yaw = unit.prevFacing + shortestAngle(unit.prevFacing, unit.facing) * alpha;
+      const flash = Math.max(0, 1 - (rt - unit.lastDamageAt) / 0.16) * 0.8;
+      const px = this.pixels(x, y, z) * 2 * tier.detail;
+      const batches = this.unitBatches[unit.kind]!;
+      const batch = batches[Math.min(batches.length - 1, px * crowd > 58 ? 0 : px * crowd > 32 ? 1 : 2)]!;
+      this.crowd++;
+      const o = batch.push();
+      const f = batch.floats;
+      f[o] = x;
+      f[o + 1] = y;
+      f[o + 2] = z;
+      f[o + 3] = yaw;
+      f[o + 4] = pose.frame;
+      f[o + 5] = pose.previous;
+      f[o + 6] = pose.blend;
+      f[o + 7] = pose.mask;
+      f[o + 8] = unit.owner + Math.min(0.99, flash);
+      f[o + 9] = UNIT_SCALE;
+      f[o + 10] = (unit.id * 13) % 97;
+      f[o + 11] = fade;
+      if (tier.shadow) {
+        const caster = this.unitCasters[unit.kind]!;
+        const c = caster.push();
+        caster.floats.set(f.subarray(o, o + 12), c);
       }
-    };
-    addQuad(center, width / 2 + 0.05, height / 2 + 0.035, bgColor);
-    const fill = Math.max(0.001, fraction);
-    const offset = -(width / 2) + (width / 2) * fill;
-    const fillCenter = center.clone().addScaledVector(this.cameraRight, offset);
-    addQuad(fillCenter, (width * fill) / 2, height / 2, fillColor);
-  }
-
-  private updateHealthBars(_selection: RenderSelection): void {
-    const count = this.healthPositions.length / 3;
-    if (count === 0) {
-      this.healthMesh.visible = false;
-      return;
+      if (unit.phase === 'dead') continue;
+      const radius = unit.kind === 'ram' ? 1.5 : unit.kind === 'scout' ? 0.95 : 0.52;
+      this.marks.add(Mark.Blob, x, y, z, radius * 1.15, 0, 0, 0, tier.shadow ? 0.34 : 0.6);
+      const chosen = selection.units.has(unit.id);
+      if (chosen) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.3, 0.55, 0.95, 0.5, 0.95);
+      else if (unit.owner === 1) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.1, 0.95, 0.25, 0.15, 0.45);
+      const recent = rt - unit.lastDamageAt < 4;
+      if (this.showBars && (this.allBars || ((chosen || recent) && (unit.hp < unit.maxHp || recent)))) this.bars.add(x, y + UNIT_RENDER_HEIGHT[unit.kind] * 1.12 + 0.75, z, clamp(px * 0.55 / tier.detail, 16, 34), unit.hp / unit.maxHp, unit.owner === 1);
     }
-    this.healthMesh.visible = true;
-    this.healthGeometry.setAttribute('position', new THREE.Float32BufferAttribute(this.healthPositions, 3));
-    this.healthGeometry.setAttribute('color', new THREE.Float32BufferAttribute(this.healthColors, 3));
-    this.healthGeometry.getAttribute('position').needsUpdate = true;
-    this.healthGeometry.getAttribute('color').needsUpdate = true;
-    this.healthGeometry.computeBoundingSphere();
   }
 
-  setSelection(selection: RenderSelection): void {
-    this.selectionRef = selection;
+  /** Deer and sheep: only for the eye, they never touch the simulation. */
+  private drawCritters(dt: number): void {
+    const { world } = this;
+    for (const c of this.critters) {
+      c.wait -= dt;
+      let threat: Unit | null = null;
+      for (const unit of world.units) if (unit.phase !== 'dead' && Math.abs(unit.x - c.x) < 2.4 && Math.abs(unit.z - c.z) < 2.4) threat = unit;
+      if (threat && c.wait > -0.5 && dt > 0) {
+        const a = Math.atan2(c.x - threat.x, c.z - threat.z) + this.rng.range(-0.4, 0.4);
+        c.goalX = clamp(c.x + Math.sin(a) * 4, 2, GRID_SIZE - 2);
+        c.goalZ = clamp(c.z + Math.cos(a) * 4, 2, GRID_SIZE - 2);
+        c.homeX = c.goalX;
+        c.homeZ = c.goalZ;
+        c.speed = 2.6;
+        c.wait = -1;
+      } else if (c.wait < 0 && c.speed === 0) {
+        c.goalX = c.homeX + this.rng.range(-2.5, 2.5);
+        c.goalZ = c.homeZ + this.rng.range(-2.5, 2.5);
+        c.speed = 0.5;
+      }
+      const dx = c.goalX - c.x;
+      const dz = c.goalZ - c.z;
+      const left = Math.hypot(dx, dz);
+      if (c.speed > 0 && dt > 0) {
+        c.yaw += clamp(shortestAngle(c.yaw, Math.atan2(dx, dz)), -dt * 5, dt * 5);
+        const step = Math.min(left, c.speed * dt);
+        const nx = c.x + Math.sin(c.yaw) * step;
+        const nz = c.z + Math.cos(c.yaw) * step;
+        if (left < 0.15 || !world.standable(nx, nz, 0.3) || world.map.terrain[Math.floor(nz) * GRID_SIZE + Math.floor(nx)]! > 2) {
+          c.speed = 0;
+          c.wait = this.rng.range(3, 11);
+          c.graze = this.rng.chance(0.7);
+        } else {
+          c.x = nx;
+          c.z = nz;
+          c.travel += step * TILE_SIZE;
+        }
+      }
+      if (!world.isTileVisible(c.x, c.z)) continue;
+      const x = c.x * TILE_SIZE;
+      const z = c.z * TILE_SIZE;
+      const y = groundHeight(world.map, c.x, c.z);
+      if (!this.inView(x, y + 0.5, z, 1.5)) continue;
+      const clips = this.library.rigs.animal!.clips;
+      const name = c.speed > 1 ? 'run' : c.speed > 0 ? 'walk' : c.graze ? 'graze' : 'idle';
+      const clip = clips[name]!;
+      const t = c.speed > 0 ? c.travel / (clip.stride ?? 1.7) : (this.clock + c.homeX) / clip.dur;
+      const frame = clip.start + Math.min((t % 1) * clip.n, clip.n - 0.001);
+      const batches = this.unitBatches[c.kind]!;
+      const batch = batches[Math.min(batches.length - 1, this.pixels(x, y, z) > 22 ? 0 : 1)]!;
+      const o = batch.push();
+      batch.floats.set([x, y, z, c.yaw, frame, frame, 0, 0xffffff, 0, 1, c.homeX * 7, 0], o);
+      this.marks.add(Mark.Blob, x, y, z, 0.6, 0, 0, 0, 0.3);
+    }
   }
 
-  stats(): RendererStats {
-    return {
-      fps: this.fps,
-      calls: this.renderer.info.render.calls,
-      triangles: this.renderer.info.render.triangles,
-    };
+  private drawProjectiles(alpha: number): void {
+    const batch = this.prop('arrow', 0);
+    for (const arrow of this.world.projectiles) {
+      const t = clamp((arrow.t - TICK_DT * (1 - alpha)) / arrow.duration, 0, 1);
+      const at = this.arrowAt(arrow, t);
+      const next = this.arrowAt(arrow, Math.min(1.05, t + 0.05));
+      if (!this.world.isTileVisible(at.x / TILE_SIZE, at.z / TILE_SIZE)) continue;
+      const dx = next.x - at.x;
+      const dz = next.z - at.z;
+      const pitch = -Math.atan2(next.y - at.y, Math.hypot(dx, dz));
+      batch.add(at.x, at.y, at.z, Math.atan2(dx, dz), 1, 1, pitch, 0, 0, 1.25, 0, 0);
+    }
+  }
+
+  private arrowAt(arrow: Projectile, t: number): { x: number; y: number; z: number } {
+    const sx = arrow.sx * TILE_SIZE;
+    const sz = arrow.sz * TILE_SIZE;
+    const ex = arrow.tx * TILE_SIZE;
+    const ez = arrow.tz * TILE_SIZE;
+    const from = this.ground.height(sx, sz) + arrow.height * 1.12;
+    const to = this.ground.height(ex, ez) + (arrow.hit ? 1.15 : 0.1);
+    const arc = Math.hypot(ex - sx, ez - sz) * 0.11;
+    return { x: lerp(sx, ex, t), z: lerp(sz, ez, t), y: lerp(from, to, t) + arc * 4 * t * (1 - t) };
+  }
+
+  private drawDecor(): void {
+    if (this.quality === 'low' && this.cameraRig.zoom < 0.7) return;
+    const { explored } = this.world;
+    for (const item of this.decor) {
+      if (!explored[item.tile] || !this.inView(item.x, item.y, item.z, 1)) continue;
+      const px = this.pixels(item.x, item.y, item.z);
+      if (px < 12 && item.name === 'grass') continue;
+      if (this.world.buildingAtTile(item.tile % GRID_SIZE, Math.floor(item.tile / GRID_SIZE))) continue;
+      this.put(item.name, px > 30 ? 0 : 1, item.x, item.y, item.z, item.yaw, 1, 1, 0, 0, 0, item.scale, 0, 0);
+    }
+  }
+
+  private drawMarks(selection: RenderSelection): void {
+    for (let i = this.pings.length - 1; i >= 0; i--) {
+      const ping = this.pings[i]!;
+      const age = (this.clock - ping.at) / 0.7;
+      if (age >= 1) {
+        this.pings.splice(i, 1);
+        continue;
+      }
+      const x = ping.x * TILE_SIZE;
+      const z = ping.z * TILE_SIZE;
+      this.marks.add(Mark.Pulse, x, this.ground.height(x, z) + 0.04, z, 1.1, ping.attack ? 1 : 0.6, ping.attack ? 0.3 : 1, ping.attack ? 0.2 : 0.55, 1, age);
+    }
+    for (const id of selection.buildings) {
+      const building = this.world.getBuilding(id);
+      if (!building?.hasRally || !building.complete) continue;
+      const x = building.rallyX * TILE_SIZE;
+      const z = building.rallyZ * TILE_SIZE;
+      this.put('rally', 0, x, this.ground.height(x, z), z, 0, 1, 1, 0, 0, building.owner, 1, 0, 0);
+    }
+  }
+
+  /** Continuous effects: chimneys, burning roofs, dust under hooves. */
+  private emit(dt: number): void {
+    this.emitClock += dt;
+    if (this.emitClock < 0.1) return;
+    const step = this.emitClock;
+    this.emitClock = 0;
+    const density = this.particles.density;
+    const { world, rng, particles } = this;
+    for (const building of world.buildings) {
+      if (!building.complete || !world.isTileVisible(building.x, building.z)) continue;
+      const x = building.x * TILE_SIZE;
+      const z = building.z * TILE_SIZE;
+      const y = groundHeight(world.map, building.x, building.z);
+      if (!this.inView(x, y + 3, z, building.size * 1.6 + 2)) continue;
+      const chimney = CHIMNEYS[this.buildingName(building)];
+      if (chimney && rng.chance(step * 1.5 * density))
+        particles.spawn({ x: x + chimney[0], y: y + chimney[1], z: z + chimney[2], vx: 0.35, vy: rng.range(0.5, 0.8), vz: -0.12, life: rng.range(2.4, 3.6), size: 0.16, grow: 0.26, shape: 1, r: 0.5, g: 0.5, b: 0.52, alpha: 0.3 });
+      const health = building.hp / building.maxHp;
+      if (health > 0.6 || building.kind === 'wall' || building.kind === 'farm') continue;
+      const heat = (0.6 - health) * building.size;
+      const height = this.library.props[building.kind]!.height;
+      const fires = Math.min(3, 1 + Math.floor(heat * 1.6));
+      for (let i = 0; i < fires; i++) {
+        const a = building.id * 1.9 + i * 2.3;
+        const fx = x + Math.sin(a) * building.size * 0.55;
+        const fz = z + Math.cos(a) * building.size * 0.55;
+        const fy = y + height * (0.45 + 0.12 * i);
+        if (rng.chance(step * 14 * density)) particles.spawn({ x: fx + rng.range(-0.3, 0.3), y: fy, z: fz + rng.range(-0.3, 0.3), vy: rng.range(0.8, 1.7), life: rng.range(0.4, 0.8), size: rng.range(0.25, 0.45), grow: -0.25, shape: 2, r: 1, g: 0.36, b: 0.08 });
+        if (rng.chance(step * 3.5 * density)) particles.spawn({ x: fx, y: fy + 0.6, z: fz, vx: 0.4, vy: rng.range(0.9, 1.4), vz: -0.15, life: rng.range(1.8, 3), size: 0.35, grow: 0.5, shape: 1, r: 0.09, g: 0.085, b: 0.08, alpha: 0.55 });
+      }
+    }
+    for (const unit of world.units) {
+      if (unit.speed < 1.4 || unit.garrisonedIn || !rng.chance(step * (unit.kind === 'scout' ? 5 : 1.5) * density) || !world.isTileVisible(unit.x, unit.z)) continue;
+      const x = unit.x * TILE_SIZE - Math.sin(unit.facing) * 0.5;
+      const z = unit.z * TILE_SIZE - Math.cos(unit.facing) * 0.5;
+      particles.spawn({ x, y: this.ground.height(x, z) + 0.1, z, vy: 0.25, life: 0.8, size: 0.16, grow: 0.3, shape: 1, r: 0.44, g: 0.37, b: 0.27, alpha: 0.32 });
+    }
+  }
+
+  // ───────────────────────── information ─────────────────────────
+
+  /** Small pictures of every unit and building, made from the models themselves for the buttons. */
+  portraits(): Record<string, string> {
+    const size = 112;
+    const names = [...Object.keys(this.library.units), ...Object.keys(BUILDING_DEFS)];
+    const columns = 5;
+    const rows = Math.ceil(names.length / columns);
+    const target = new WebGLRenderTarget(size * columns, size * rows, { samples: 4 });
+    const white = new DataTexture(new Uint8Array([255, 255]), 1, 1, RGFormat, UnsignedByteType);
+    white.needsUpdate = true;
+    const shadow = globals.uShadow.value.x;
+    globals.uFow.value = white;
+    const map = globals.uShadowMap.value;
+    globals.uShadowMap.value = this.noShadow;
+    globals.uShadow.value.x = 0;
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(20, 1, 0.5, 80);
+    const { renderer } = this;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    const out: Record<string, string> = {};
+    names.forEach((name, i) => {
+      const unit = this.library.units[name];
+      let batch: UnitBatch | PropBatch;
+      let height: number;
+      let width: number;
+      let look = 0;
+      if (unit) {
+        const rig = this.library.rigs[unit.rig]!;
+        const unitBatch = new UnitBatch(unit.lods[0]!, this.library.bones[unit.rig]!, rig.rest, unit.scale, false, 1);
+        const clip = rig.clips[name === 'militia' ? 'm_idle' : name === 'spearman' ? 's_idle' : name === 'archer' ? 'a_idle' : 'idle']!;
+        const mask = name === 'ram' ? 0xffffff : name === 'villager' ? 1 << (Part.VarA - 1) : [Part.Tier1, Part.Weapon, Part.HelmA].reduce((m, part) => m | (1 << (part - 1)), 0);
+        unitBatch.floats.set([0, 0, 0, 0.45, clip.start, clip.start, 0, mask, 0, 1, 1, 0], unitBatch.push());
+        batch = unitBatch;
+        const close = name !== 'ram' && name !== 'scout';
+        height = close ? 1.05 : name === 'scout' ? 1.7 : 1.9;
+        width = height;
+        look = close ? 1.42 : name === 'scout' ? 1.65 : 0.95;
+      } else {
+        const model = this.library.props[name === 'wall' ? 'wallpost' : name] ?? this.library.props[name]!;
+        const prop = new PropBatch(model.lods[0]!, model.scale, 'building', { leafy: LEAFY.has(name), capacity: 1 });
+        prop.add(0, 0, 0, 0, 1.1, 1, 0, 0, 0, 1, 0, 1);
+        batch = prop;
+        width = BUILDING_DEFS[name as BuildingKind].size * TILE_SIZE * 1.18;
+        height = Math.max(model.height * 1.05, width * 0.86);
+        look = model.height * 0.42;
+      }
+      batch.end();
+      scene.add(batch.mesh);
+      const distance = Math.max(height, width) / (2 * Math.tan((10 * Math.PI) / 180));
+      const pitch = unit ? 0.16 : 0.62;
+      const yaw = unit ? 0.05 : -Math.PI / 4;
+      camera.position.set(-Math.sin(-yaw) * Math.cos(pitch) * distance, look + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance);
+      camera.lookAt(0, look, 0);
+      camera.far = distance * 3;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      globals.uCam.value.copy(camera.position);
+      target.viewport.set((i % columns) * size, Math.floor(i / columns) * size, size, size);
+      target.scissor.copy(target.viewport);
+      target.scissorTest = true;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      scene.remove(batch.mesh);
+      batch.dispose();
+    });
+    const pixels = new Uint8Array(size * columns * size * rows * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, size * columns, size * rows, pixels);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    names.forEach((name, i) => {
+      const image = ctx.createImageData(size, size);
+      const x0 = (i % columns) * size;
+      const y0 = Math.floor(i / columns) * size;
+      for (let y = 0; y < size; y++) image.data.set(pixels.subarray(((y0 + size - 1 - y) * columns * size + x0) * 4, ((y0 + size - 1 - y) * columns * size + x0 + size) * 4), y * size * 4);
+      ctx.putImageData(image, 0, 0);
+      out[name] = canvas.toDataURL('image/png');
+    });
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(new Color(0x0b1210), 1);
+    target.dispose();
+    white.dispose();
+    globals.uFow.value = this.fogTexture;
+    globals.uShadow.value.x = shadow;
+    globals.uShadowMap.value = map;
+    return out;
+  }
+
+
+  stats(): { calls: number; triangles: number; textures: number; geometries: number; quality: Quality } {
+    const { render, memory } = this.renderer.info;
+    return { calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, quality: this.quality };
+  }
+
+  /** Memory held by textures and the shadow map, for the budget check. */
+  textureBytes(): number {
+    const shadow = this.shadowTarget ? this.shadowTarget.width ** 2 * 8 : 0;
+    const poses = Object.values(this.library.bones).reduce((sum, t) => sum + (t.image as { width: number; height: number }).width * (t.image as { height: number }).height * 16, 0);
+    return shadow + poses + this.fogData.length + this.ground.textureBytes;
+  }
+
+  /** Point of the land the picture is centred on, in tiles. */
+  get centre(): Vec2 {
+    return this.cameraRig.centre;
   }
 
   dispose(): void {
-    window.removeEventListener('resize', this.handleWindowResize);
-    this.resizeObserver?.disconnect();
-    this.terrain.dispose();
-    this.assetMaterial.dispose();
+    this.observer.disconnect();
+    for (const batch of this.batches) batch.dispose();
+    this.ground.dispose();
+    this.marks.dispose();
+    this.bars.dispose();
+    this.particles.dispose();
+    this.shadowTarget?.dispose();
+    this.fogTexture.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
-    // Do not dispose AssetLibrary geometries: they are shared across sessions.
-    for (const bucket of this.unitBuckets.values()) bucket.mesh.dispose();
-    for (const bucket of this.nodeBuckets.values()) bucket.mesh.dispose();
-    for (const bucket of this.buildingBuckets.values()) bucket.mesh.dispose();
-    this.ageBannerBucket.mesh.dispose();
-    this.selectionRings.dispose();
-    this.blobShadows.dispose();
-    this.arrowMesh.dispose();
-    this.moveMarkers.dispose();
-    this.attackMarkers.dispose();
-    this.healthGeometry.dispose();
-    this.particles.dispose();
   }
-}
-
-function mergeArrowParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  let total = 0;
-  const nonIndexed = parts.map((part) => {
-    const geometry = part.index ? part.toNonIndexed() : part;
-    total += geometry.getAttribute('position').count;
-    return geometry;
-  });
-  const positions = new Float32Array(total * 3);
-  let offset = 0;
-  for (const geometry of nonIndexed) {
-    const attribute = geometry.getAttribute('position');
-    positions.set(attribute.array as Float32Array, offset);
-    offset += attribute.array.length;
-  }
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.computeVertexNormals();
-  const counts = merged.getAttribute('position').count;
-  merged.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(counts * 2), 2));
-  for (const geometry of nonIndexed) geometry.dispose();
-  parts.forEach((part) => part.dispose());
-  return merged;
 }

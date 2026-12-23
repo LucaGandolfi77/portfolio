@@ -1,1038 +1,985 @@
-import {
-  BUILDING_DEFS,
-  TICK_DT,
-  UNIT_DEFS,
-} from '../core/config';
-import { clamp, distance } from '../core/math';
-import type {
-  BuildingKind,
-  GameEvent,
-  MatchSummary,
-  Stance,
-  TechId,
-  Unit,
-  UnitKind,
-} from '../core/types';
-import type { CommandMode, GameState, HudGame, PlacementInfo, SaveInfo } from '../core/uiTypes';
 import { AudioManager } from '../audio/AudioManager';
-import { PathClient } from './PathClient';
-import {
-  clearSave,
-  haptic,
-  loadSave,
-  loadSettings,
-  recordMatch,
-  saveGame,
-  saveSettings,
-  type Settings,
-} from './persistence';
-import { AssetLibrary } from '../render/assets';
-import { sceneToTile } from '../render/CameraRig';
-import { SceneRenderer } from '../render/SceneRenderer';
-import { World, type WorldSave } from '../sim/World';
+import { ScenarioRunner } from '../campaign/ScenarioRunner';
+import { type CampaignProgress, loadProgress, recordMissionWin } from '../campaign/progress';
+import { CAMPAIGN, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
+import type { Scenario, ScenarioStatus } from '../campaign/types';
+import { BUILDING_DEFS, GRID_SIZE, TICK_DT, UNIT_DEFS } from '../core/config';
+import { ControlGroups, GROUP_SLOTS } from '../core/controlGroups';
+import { Feats, type FeatId } from '../core/feats';
+import { type Lang, setLanguage, t } from '../core/i18n';
+import { MAP_TYPES } from '../core/map';
+import { clamp, distance } from '../core/math';
+import type { Building, BuildingKind, GameEvent, MatchSummary, ResourceNode, Stance, TechId, Unit, UnitKind, Vec2 } from '../core/types';
+import type { CommandMode, GameState, Inspected, PlacementInfo, SaveInfo, SkirmishSetup } from '../core/uiTypes';
+import type { CameraRig } from '../render/CameraRig';
+import { type QualitySetting, SceneRenderer } from '../render/SceneRenderer';
+import { loadLibrary } from '../render/gl/library';
+import { GARRISON, World, type WorldSave } from '../sim/World';
 import { HUD } from '../ui/HUD';
+import { Menus } from '../ui/Menus';
 import { TouchControls, type TouchGame } from '../ui/TouchControls';
+import { PathClient } from './PathClient';
+import { clearSave, haptic, loadSave, loadSettings, saveGame, saveSettings, type Settings } from './persistence';
 
-export class Game implements HudGame, TouchGame {
+export const SPEEDS = [1, 1.5, 2] as const;
+/** Seconds between the last blow and the results. */
+const ENDING = 4;
+
+export interface MatchResult {
+  summary: MatchSummary;
+  won: boolean;
+  scenario: Scenario | null;
+  stars: number;
+  feats: FeatId[];
+}
+
+/** Owns the match: the clock, what is selected, what a tap means, saving, and the change of screens. */
+export class Game implements TouchGame {
   state: GameState = 'loading';
   world: World;
-  selection = { units: new Set<number>(), buildings: new Set<number>() };
-  settings: Settings;
+  readonly selection = { units: new Set<number>(), buildings: new Set<number>() };
+  readonly settings: Settings = loadSettings();
+  readonly groups = new ControlGroups();
+  readonly audio = new AudioManager();
+  readonly feats = new Feats(safeStorage());
+  portraits: Record<string, string> = {};
   placement: PlacementInfo | null = null;
-  commandMode: CommandMode = 'none';
-  marqueeMode = false;
-  hasSave = false;
+  mode: CommandMode = 'none';
+  inspected: Inspected = null;
+  /** 0 = time stands still while orders can be given. */
+  speed: number = 1;
   saveInfo: SaveInfo | null = null;
-  summary: MatchSummary | null = null;
-
-  private readonly sceneRoot: HTMLElement;
-  private readonly uiRoot: HTMLElement;
-  private readonly fxRoot: HTMLElement;
-  private readonly audio = new AudioManager();
-  private readonly pathing: PathClient;
-  private assets: AssetLibrary;
-  private renderer: SceneRenderer;
-  private hud!: HUD;
+  result: MatchResult | null = null;
+  scenario: ScenarioRunner | null = null;
+  scenarioStatus: ScenarioStatus | null = null;
+  progress: CampaignProgress = loadProgress();
+  view!: SceneRenderer;
+  hud!: HUD;
+  menus!: Menus;
   private touch!: TouchControls;
-  private savedGame: WorldSave | null = null;
-  private accumulator = 0;
+  private readonly pathing = new PathClient();
+  private save: WorldSave | null = null;
+  private rest = 0;
   private lastFrame = 0;
-  private raf = 0;
-  private autosaveClock = 0;
+  private saveClock = 0;
+  private featClock = 0;
+  private endClock = 0;
+  private menuClock = 0;
   private idleCursor = 0;
-  private lastTapUnitId = 0;
-  private lastTapAt = 0;
-  private lastTapBuildingId = 0;
-  private started = false;
-  private disposed = false;
+  private tapped = { unit: 0, at: 0 };
+  private grab: { dx: number; dz: number } | null = null;
+  private wallFrom: { tx: number; tz: number } | null = null;
   private saveFailed = false;
-  private userActivated = false;
+  private touched = false;
 
-  constructor(sceneRoot: HTMLElement, uiRoot: HTMLElement, fxRoot: HTMLElement) {
-    this.sceneRoot = sceneRoot;
-    this.uiRoot = uiRoot;
-    this.fxRoot = fxRoot;
-    this.settings = loadSettings();
-    this.audio.setEnabled(this.settings.audio);
-    this.audio.setVolume(this.settings.volume);
-    this.pathing = new PathClient();
-    this.assets = new AssetLibrary();
-    // The real world/renderer are prepared in boot(); a throwaway world keeps
-    // strict property initialization honest for the menu-first lifecycle.
-    this.world = new World(20261210, this.pathing);
-    this.renderer = null as unknown as SceneRenderer;
-    void this.fxRoot;
+  constructor(
+    private readonly sceneRoot: HTMLElement,
+    private readonly uiRoot: HTMLElement,
+    private readonly fxRoot: HTMLElement,
+  ) {
+    setLanguage(this.settings.language);
+    this.world = demoWorld(this.pathing);
   }
 
-  get cameraRig() {
-    return this.renderer.cameraRig;
+  get cameraRig(): CameraRig {
+    return this.view.cameraRig;
   }
 
-  async boot(): Promise<void> {
-    this.setBoot(0.04, 'Clearing the forest…');
-    try {
-      const save = await loadSave();
-      if (save) {
-        this.savedGame = save;
-        this.hasSave = true;
-        const age = save.economies[0]?.age ?? 1;
-        this.saveInfo = { time: save.time, age, savedAt: Date.now() };
-        this.setBoot(0.1, 'Restoring your keep…');
-      }
-      const seed = save?.seed ?? randomSeed();
-      this.world = new World(seed, this.pathing);
-      if (save) {
-        try {
-          this.world.restore(save);
-        } catch {
-          this.savedGame = null;
-          this.hasSave = false;
-          this.saveInfo = null;
-          this.world = new World(randomSeed(), this.pathing);
-        }
-      }
-      this.setBoot(0.16, 'Forging the asset pack…');
-      let highestBoot = 0;
-      await this.assets.load((loaded, total) => {
-        const fraction = loaded / Math.max(1, total);
-        highestBoot = Math.max(highestBoot, fraction);
-        const progress = 0.15 + highestBoot * 0.55;
-        this.setBoot(progress, loaded < total ? `Raising structures… ${loaded}/${total}` : 'Marshalling the garrison…');
-      });
-      this.setBoot(0.78, 'Waking the renderer…');
-      this.renderer = new SceneRenderer(this.sceneRoot, this.world, this.assets, this.settings.quality);
-      this.state = 'menu';
-      this.setBoot(0.9, 'Sharpening quills…');
-      this.hud = new HUD(this.uiRoot, this.fxRoot, this);
-      this.touch = new TouchControls(this.sceneRoot, this);
-      const markActivated = () => {
-        this.userActivated = true;
-      };
-      window.addEventListener('pointerdown', markActivated, { once: true, capture: true });
-      window.addEventListener('keydown', markActivated, { once: true, capture: true });
-      this.bindLifecycle();
-      this.setBoot(1, 'Ready');
-      window.setTimeout(() => this.hideBoot(), 260);
-      this.lastFrame = performance.now();
-      this.raf = requestAnimationFrame(this.loop);
-    } catch (error) {
-      console.error('[Crown & Keep] boot failed', error);
-      this.setBootError(
-        error instanceof Error ? error.message : 'The realm could not be rendered. WebGL 2 may be unavailable.',
-      );
-    }
+  get accepting(): boolean {
+    return this.state === 'playing';
   }
 
-  private setBoot(progress: number, status: string): void {
-    const bar = document.querySelector<HTMLElement>('.boot-progress > span');
-    const label = document.querySelector<HTMLElement>('.boot-status');
-    const percent = document.querySelector<HTMLElement>('.boot-percent');
-    if (bar) bar.style.width = `${Math.round(clamp(progress, 0, 1) * 100)}%`;
-    if (label) label.textContent = status;
-    if (percent) percent.textContent = `${Math.round(clamp(progress, 0, 1) * 100)}%`;
+  get framing(): boolean {
+    return this.mode === 'box';
   }
 
-  private setBootError(message: string): void {
-    const card = document.querySelector<HTMLElement>('.boot-card');
-    if (card) card.innerHTML = `<div class="boot-crest">!</div><h1>The drawbridge is stuck</h1><p>${message}</p><p class="boot-hint">Requires a WebGL 2 capable browser. Try Chrome or Safari with hardware acceleration enabled.</p>`;
-  }
+  // ───────────────────────── start ─────────────────────────
 
-  private hideBoot(): void {
-    const boot = document.getElementById('boot');
-    if (!boot) return;
-    boot.classList.add('leaving');
-    window.setTimeout(() => boot.remove(), 450);
-  }
-
-  private bindLifecycle(): void {
+  async boot(progress: (share: number, status: string) => void): Promise<void> {
+    progress(0.05, t('boot.models'));
+    const [library, save] = await Promise.all([loadLibrary('./', (share) => progress(0.05 + share * 0.6, t('boot.models'))), loadSave()]);
+    progress(0.75, t('boot.world'));
+    // Leave the browser a moment to show the bar before the shaders are compiled.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    this.view = new SceneRenderer(this.sceneRoot, library, this.settings.quality);
+    this.view.allBars = this.settings.allBars;
+    this.portraits = this.view.portraits();
+    this.showDemo();
+    this.save = save;
+    this.saveInfo = save ? { time: save.time, age: save.economies[0]?.age ?? 1, scenarioId: save.scenarioId ?? null } : null;
+    this.hud = new HUD(this.uiRoot, this.fxRoot, this);
+    this.menus = new Menus(this.uiRoot, this);
+    this.touch = new TouchControls(this.sceneRoot, this);
+    this.applySettings();
+    const unlock = () => {
+      this.touched = true;
+      void this.audio.unlock();
+    };
+    for (const type of ['pointerup', 'touchend', 'keydown', 'click']) window.addEventListener(type, unlock, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        if (this.state === 'playing') {
-          this.state = 'paused';
-          void this.persist();
-        }
-      }
+      if (document.visibilityState === 'hidden') this.pauseInBackground();
+      else void this.audio.wake();
     });
-    window.addEventListener('pagehide', () => {
-      if (this.state === 'playing' || this.state === 'paused') void this.persist();
-    });
+    window.addEventListener('pagehide', () => this.pauseInBackground());
+    this.state = 'menu';
+    this.menus.open('title');
+    progress(1, '');
+    this.lastFrame = performance.now();
+    requestAnimationFrame(this.loop);
   }
+
+  private pauseInBackground(): void {
+    this.audio.sleep();
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    void this.persist();
+    if (this.state === 'playing') this.pause();
+  }
+
+  private showDemo(): void {
+    this.view.setWorld(this.world);
+    const { playerStart } = this.world.map;
+    this.cameraRig.setZoom(1.25, true);
+    this.cameraRig.focusTile(playerStart.x + 1, playerStart.z + 1, true);
+  }
+
+  // ───────────────────────── frame ─────────────────────────
 
   private loop = (now: number): void => {
-    if (this.disposed) return;
-    this.raf = requestAnimationFrame(this.loop);
-    const raw = (now - this.lastFrame) / 1000;
+    requestAnimationFrame(this.loop);
+    const dt = clamp((now - this.lastFrame) / 1000, 0, 0.1);
     this.lastFrame = now;
-    const dt = Math.min(0.1, Math.max(0, raw));
-    if (this.state === 'playing' && this.touch) this.touch.update(dt);
-    if (this.state === 'playing') {
-      this.accumulator = Math.min(this.accumulator + dt, 0.22);
-      let steps = 0;
-      while (this.accumulator >= TICK_DT && steps < 5) {
-        this.world.update(TICK_DT);
-        this.drainEvents();
-        this.accumulator -= TICK_DT;
-        steps++;
-        if (this.state !== 'playing') break;
-      }
-      this.autosaveClock += dt;
-      if (this.autosaveClock >= 14) {
-        this.autosaveClock = 0;
+    let running = true;
+    if (this.view.lost) running = false;
+    else if (this.state === 'playing') {
+      this.touch.update(dt);
+      running = this.speed > 0;
+      this.advance(dt * this.speed);
+      this.saveClock += dt;
+      if (this.saveClock > 20) {
+        this.saveClock = 0;
         void this.persist();
       }
-    } else {
-      this.accumulator = 0;
-    }
-    this.pruneSelection();
-    const alpha = this.state === 'playing' ? clamp(this.accumulator / TICK_DT, 0, 1) : 1;
-    if (this.renderer) {
-      this.renderer.render(dt, alpha, this.selection);
-      const listener = sceneToTile(this.renderer.cameraRig.target.x, this.renderer.cameraRig.target.z);
-      this.audio.setListener(listener.x, listener.z);
-    }
-    this.hud?.update(dt, now / 1000);
+      this.featClock += dt;
+      if (this.featClock > 3) {
+        this.featClock = 0;
+        this.celebrate(this.feats.during(this.world));
+      }
+    } else if (this.state === 'menu') this.playDemo(dt);
+    else if (this.state === 'ending' || this.state === 'matchover') {
+      this.world.linger(dt);
+      this.endClock += dt;
+      if (this.state === 'ending' && this.endClock > ENDING) {
+        this.state = 'matchover';
+        this.menus.open('over');
+      }
+    } else running = false;
+    this.prune();
+    this.view.showBars = this.state === 'playing' || this.state === 'paused';
+    this.view.render(dt * Math.max(0.0001, this.state === 'playing' ? this.speed || 1 : 1), this.state === 'playing' || this.state === 'menu' ? clamp(this.rest / TICK_DT, 0, 1) : 1, this.selection, running);
+    const { x, z } = this.cameraRig.centre;
+    this.audio.setListener(x, z);
+    this.audio.update(this.state === 'playing' || this.state === 'ending' ? this.tension() : 0);
+    this.hud.update(dt, now);
   };
 
-  // ───────────────────────────────────── Events ─────────────────────────────────────
-
-  private drainEvents(): void {
-    if (this.world.events.length === 0) return;
-    const events = this.world.events.splice(0, this.world.events.length);
-    for (const event of events) this.handleEvent(event);
+  private advance(dt: number): void {
+    this.rest = Math.min(this.rest + dt, 0.25);
+    while (this.rest >= TICK_DT && this.state === 'playing') {
+      this.world.update(TICK_DT);
+      this.drain();
+      if (this.scenario && this.world.tick % 8 === 0) this.judge();
+      this.rest -= TICK_DT;
+    }
   }
 
-  private handleEvent(event: GameEvent): void {
+  /** A quiet village behind the menus. */
+  private playDemo(dt: number): void {
+    this.rest = Math.min(this.rest + dt, 0.15);
+    while (this.rest >= TICK_DT) {
+      this.world.update(TICK_DT);
+      for (const event of this.world.events.splice(0)) if (event.type === 'fx') this.view.handleEvent(event);
+      this.rest -= TICK_DT;
+    }
+    this.menuClock += dt;
+    const { playerStart } = this.world.map;
+    this.cameraRig.focusTile(playerStart.x + 1 + Math.sin(this.menuClock * 0.05) * 5, playerStart.z + 1 + Math.sin(this.menuClock * 0.037) * 4);
+  }
+
+  /** 0 calm, 1 battle: drives the music. */
+  private tension(): number {
+    const attack = this.world.getRecentAttackOn(0);
+    const strike = this.world.getRecentAttackOn(1);
+    const since = this.world.time - Math.max(attack?.at ?? -99, strike?.at ?? -99);
+    return clamp(1 - (since - 6) / 10, 0, 1);
+  }
+
+  private drain(): void {
+    for (const event of this.world.events.splice(0)) this.handle(event);
+  }
+
+  private handle(event: GameEvent): void {
     switch (event.type) {
       case 'sfx':
-        this.audio.play(event.name, { x: event.x, z: event.z, volume: event.volume });
+        if (event.x === undefined || event.z === undefined || this.world.isTileVisible(event.x, event.z)) this.audio.play(event.name, event);
         break;
       case 'fx':
-        if (this.world.isTileVisible(event.x, event.z)) this.renderer?.handleEvent(event);
+        if (this.world.isTileVisible(event.x, event.z)) this.view.handleEvent(event);
         break;
       case 'popup': {
-        if (!this.renderer) break;
         if (!this.world.isTileVisible(event.x, event.z)) break;
-        const projected = this.renderer.cameraRig.tileToScreen(event.x, event.z, 2.4);
-        this.hud?.floatText(
-          event.text,
-          projected.x + (Math.random() - 0.5) * 24,
-          projected.y + (Math.random() - 0.5) * 12,
-          event.kind,
-        );
+        const p = this.cameraRig.tileToScreen(event.x, event.z, 2.2);
+        if (p.visible) this.hud.floatText(event.text, p.x, p.y, event.kind, event.resource);
         break;
       }
       case 'alert':
-        this.hud?.showToast(event.text, event.tone);
+        this.hud.toast(event.text, event.tone, event.args, event.x !== undefined && event.z !== undefined ? { x: event.x, z: event.z } : undefined);
         break;
       case 'attackPing':
-        this.hud?.pingMinimap(event.x, event.z, event.owner !== 0);
+        this.hud.minimap.addPing(event.x, event.z, event.owner !== 0);
         break;
       case 'underAttack':
-        this.hud?.flashUnderAttack();
-        this.hud?.pingMinimap(event.x, event.z, true);
+        this.hud.minimap.addPing(event.x, event.z, true);
+        this.hud.flash();
         this.haptic([35, 55, 55, 35]);
         break;
       case 'ageUp':
-        this.haptic([25, 40, 25, 40, 110]);
-        break;
-      case 'buildingPlaced':
-        this.haptic(18);
+        if (event.owner === 0) this.haptic([25, 40, 25, 40, 110]);
         break;
       case 'gameOver':
-        this.finishMatch(event.summary);
+        this.finish(event.summary);
         break;
       default:
         break;
     }
   }
 
-  private finishMatch(summary: MatchSummary): void {
-    if (this.state === 'matchover') return;
-    this.state = 'matchover';
-    this.summary = summary;
-    this.selection.units.clear();
-    this.selection.buildings.clear();
-    this.placement = null;
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.renderer?.hidePlacement();
-    this.audio.play(summary.winner === 0 ? 'victory' : 'defeat', { volume: 0.7 });
-    recordMatch(summary);
-    this.haptic(summary.winner === 0 ? [40, 60, 40, 60, 160] : [160, 70, 160]);
-    this.hasSave = false;
+  private judge(): void {
+    if (!this.scenario || this.world.gameOver) return;
+    const kinds = new Set<UnitKind>();
+    for (const id of this.selection.units) kinds.add(this.world.getUnit(id)!.kind);
+    let filled = 0;
+    for (let slot = 1; slot <= GROUP_SLOTS; slot++) if (this.groups.size(slot) > 0) filled++;
+    const before = this.scenario.snapshot();
+    const status = this.scenario.evaluate(this.world, { selectedKinds: kinds, filledGroups: filled });
+    if (this.scenarioStatus && this.scenario.snapshot().some((met, i) => met && !before[i]) && !status.complete) this.audio.play('buildDone', { volume: 0.5 });
+    this.scenarioStatus = status;
+    if (status.complete) this.world.declareVictory(0, 'objective');
+    else if (status.timedOut) this.world.declareVictory(1, 'timeout');
+    else if (status.bereft) this.world.declareVictory(1, 'villagers');
+    this.drain();
+  }
+
+  private celebrate(feats: FeatId[]): void {
+    for (const id of feats) {
+      this.hud.toast('g.achievement', 'good', { name: `$f.${id}` });
+      this.audio.play('achievement', { volume: 0.5 });
+    }
+  }
+
+  private finish(summary: MatchSummary): void {
+    if (this.state === 'ending' || this.state === 'matchover') return;
+    const won = summary.winner === 0;
+    this.clearSelection();
+    this.menus.close();
+    this.state = 'ending';
+    this.endClock = 0;
+    const scenario = this.scenario?.scenario ?? null;
+    const stars = won && this.scenario && !scenario!.tutorial ? this.scenario.stars(summary.duration) : 0;
+    if (won && scenario) this.progress = recordMissionWin(scenario.id, summary.duration, undefined, undefined, Math.max(1, stars));
+    const feats = this.feats.after(this.world, {
+      won,
+      scenario: scenario?.id ?? null,
+      difficulty: this.world.difficulty,
+      story: !!this.progress[CAMPAIGN.at(-1)!.id],
+      stars: CAMPAIGN.reduce((sum, mission) => sum + (this.progress[mission.id]?.stars ?? 0), 0),
+      maxStars: CAMPAIGN.length * 3,
+    });
+    this.result = { summary, won, scenario, stars, feats };
+    this.audio.play(won ? 'victory' : 'defeat', { volume: 0.7 });
+    this.haptic(won ? [40, 60, 40, 60, 160] : [160, 70, 160]);
+    // Look at what decided it: the fallen hall, or our own people cheering.
+    const ruin = this.world.rubble.find((r) => r.kind === 'towncenter' && r.owner !== summary.winner);
+    const place = ruin && this.world.isTileExplored(ruin.x, ruin.z) ? ruin : this.world.getUnits(0)[0];
+    if (place) this.cameraRig.focusTile(place.x, place.z);
+    this.cameraRig.setZoom(1.2);
+    this.save = null;
     this.saveInfo = null;
-    this.savedGame = null;
     void clearSave();
   }
 
-  private pruneSelection(): void {
-    for (const id of [...this.selection.units]) {
-      const unit = this.world.getUnit(id);
-      if (!unit || unit.phase === 'dead' || unit.garrisonedIn) this.selection.units.delete(id);
-    }
-    for (const id of [...this.selection.buildings]) {
-      const building = this.world.getBuilding(id);
-      if (!building || building.owner !== 0 || building.destroyedAt >= 0) {
-        this.selection.buildings.delete(id);
-      }
-    }
+  // ───────────────────────── screens ─────────────────────────
+
+  startSkirmish(setup: SkirmishSetup): void {
+    this.settings.setup = setup;
+    saveSettings(this.settings);
+    const seed = randomSeed();
+    const mapType = setup.map === 'random' ? MAP_TYPES[seed % MAP_TYPES.length]! : setup.map;
+    this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth }), null);
   }
 
-  // ───────────────────────────────────── Menus / state ────────────────────────────────────
-
-  startNewGame(): void {
-    void this.audio.unlock();
-    this.requestOrientationLock();
-    this.buildFreshWorld();
-  }
-
-  newGame(): void {
-    this.startNewGame();
+  startMission(id: string): void {
+    const scenario = findScenario(id);
+    if (scenario) this.begin(createScenarioWorld(scenario, this.pathing), scenario);
   }
 
   restart(): void {
-    this.startNewGame();
+    if (this.scenario) this.startMission(this.scenario.scenario.id);
+    else this.startSkirmish(this.settings.setup);
+  }
+
+  nextMission(): Scenario | null {
+    return this.scenario ? nextMission(this.scenario.scenario.id) : null;
   }
 
   continueGame(): void {
-    if (!this.hasSave && !this.savedGame) {
-      this.hud?.showToast('No saved realm yet. Begin a new skirmish.', 'info');
-      return;
+    if (!this.save) return;
+    const save = this.save;
+    try {
+      const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic' });
+      world.restore(save);
+      this.begin(world, findScenario(world.scenarioId), save);
+    } catch (error) {
+      console.warn('[Crown & Keep] this save cannot be opened', error);
+      this.save = null;
+      this.saveInfo = null;
+      void clearSave();
+      this.menus.open('title', t('m.saveOld'));
     }
-    void this.audio.unlock();
-    this.requestOrientationLock();
-    this.state = 'playing';
-    this.lastFrame = performance.now();
-    this.accumulator = 0;
-    this.commandMode = 'none';
-    this.placement = null;
-    this.renderer.hidePlacement();
-    this.hud?.showToast('Your realm awaits, my liege. Tap a villager to begin.', 'info');
-    this.haptic(12);
   }
 
-  private buildFreshWorld(): void {
-    const seed = randomSeed();
-    this.world = new World(seed, this.pathing);
-    this.selection.units.clear();
-    this.selection.buildings.clear();
-    this.summary = null;
-    this.hasSave = false;
-    this.saveInfo = null;
-    this.savedGame = null;
-    this.placement = null;
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.idleCursor = 0;
-    this.lastTapUnitId = 0;
-    this.lastTapBuildingId = 0;
-    this.autosaveClock = 0;
-    this.accumulator = 0;
-    if (this.renderer) {
-      this.renderer.dispose();
-      this.sceneRoot.innerHTML = '';
+  private begin(world: World, scenario: Scenario | null, save: WorldSave | null = null): void {
+    this.world = world;
+    this.scenario = scenario ? new ScenarioRunner(scenario) : null;
+    this.scenarioStatus = null;
+    this.groups.clear();
+    if (save) {
+      this.groups.load(save.controlGroups);
+      this.scenario?.load(save.scenarioMet);
     }
-    this.renderer = new SceneRenderer(this.sceneRoot, this.world, this.assets, this.settings.quality);
-    this.renderer.setSelection(this.selection);
+    this.clearSelection();
+    this.result = null;
+    this.idleCursor = 0;
+    this.rest = 0;
+    this.saveClock = 0;
+    this.speed = 1;
+    this.view.setWorld(world);
+    const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
+    this.cameraRig.setZoom(this.cameraRig.homeZoom, true);
+    this.cameraRig.focusTile(hall.x + 1.5, hall.z - 0.5, true);
+    this.menus.close();
+    this.hud.reset();
     this.state = 'playing';
-    this.lastFrame = performance.now();
-    void clearSave();
-    this.hud?.showToast('A new skirmish begins. Raise your keep and gather the wilds.', 'good');
+    this.judge();
+    this.lockLandscape();
     this.haptic(16);
+    if (!save) void this.persist();
   }
 
   togglePause(): void {
-    if (this.state === 'playing') {
-      this.state = 'paused';
-      this.cancelModes(true);
-      void this.persist();
-      this.audio.play('click');
-    } else if (this.state === 'paused') {
-      this.resume();
-    }
+    if (this.state === 'playing') this.pause();
+    else if (this.state === 'paused') this.resume();
   }
 
-  resume(): void {
+  private pause(): void {
+    this.state = 'paused';
+    this.cancelModes();
+    void this.persist();
+    this.menus.open('pause');
+  }
+
+  resume(speed = this.speed || 1): void {
     if (this.state !== 'paused') return;
-    void this.audio.unlock();
+    this.speed = speed;
+    this.menus.close();
     this.state = 'playing';
-    this.accumulator = 0;
-    this.lastFrame = performance.now();
+    this.rest = 0;
+    if (!speed) this.hud.toast('g.frozen', 'info');
   }
 
-  returnToMenu(): void {
-    if (this.world.gameOver) {
-      this.state = 'menu';
-      this.selection.units.clear();
-      this.selection.buildings.clear();
-      this.cancelModes(true);
-      return;
-    }
-    if (this.state === 'playing' || this.state === 'paused' || this.state === 'matchover') {
-      void this.persist().then(() => {
-        this.hasSave = true;
-        this.saveInfo = { time: this.world.time, age: this.world.getBank(0).age, savedAt: Date.now() };
-        this.state = 'menu';
-        this.selection.units.clear();
-        this.selection.buildings.clear();
-        this.cancelModes(true);
-      });
-    }
+  cycleSpeed(): void {
+    const at = SPEEDS.findIndex((speed) => speed === this.speed);
+    this.speed = SPEEDS[(at + 1) % SPEEDS.length]!;
+    this.audio.play('click');
+  }
+
+  /** Back to the menu; an unfinished match is kept. */
+  async toMenu(): Promise<void> {
+    if (this.state === 'paused') await this.persist();
+    this.clearSelection();
+    this.scenario = null;
+    this.world = demoWorld(this.pathing);
+    this.showDemo();
+    this.rest = 0;
+    this.state = 'menu';
+    this.menus.open('title');
   }
 
   surrender(): void {
-    if (this.world.gameOver) return;
+    if (this.state !== 'paused') return;
+    this.state = 'playing';
     this.world.surrender(0);
-    this.drainEvents();
-    if (this.state === 'paused') {
-      // Finish immediately even though simulation ticks are paused.
-      this.drainEvents();
+    this.drain();
+  }
+
+  // ───────────────────────── settings ─────────────────────────
+
+  private applySettings(): void {
+    const { sound, music, leftHanded } = this.settings;
+    this.audio.setVolumes(sound, music);
+    document.body.classList.toggle('left-handed', leftHanded);
+    this.view.allBars = this.settings.allBars;
+  }
+
+  change(change: Partial<Settings>): void {
+    Object.assign(this.settings, change);
+    saveSettings(this.settings);
+    if (change.quality) this.view.setQuality(change.quality as QualitySetting);
+    if (change.language) {
+      setLanguage(change.language as Lang);
+      this.hud.reset();
+      if (this.scenario) this.judge();
     }
-  }
-
-  setQuality(quality: 'low' | 'medium' | 'high'): void {
-    this.settings.quality = quality;
-    saveSettings(this.settings);
-    this.renderer?.setQuality(quality);
-  }
-
-  toggleAudio(): void {
-    this.settings.audio = !this.settings.audio;
-    this.audio.setEnabled(this.settings.audio);
-    saveSettings(this.settings);
-    if (this.settings.audio) void this.audio.unlock();
-  }
-
-  toggleHaptics(): void {
-    this.settings.haptics = !this.settings.haptics;
-    saveSettings(this.settings);
-    if (this.settings.haptics) haptic(14);
-  }
-
-  setVolume(value: number): void {
-    this.settings.volume = clamp(value, 0, 1);
-    this.audio.setVolume(this.settings.volume);
-    saveSettings(this.settings);
+    this.applySettings();
+    if (change.haptics) haptic(14);
   }
 
   private haptic(pattern: number | number[]): void {
-    if (this.settings.haptics && this.userActivated) haptic(pattern);
+    if (this.settings.haptics && this.touched) haptic(pattern);
+  }
+
+  hapticTick(): void {
+    this.haptic(10);
   }
 
   private async persist(): Promise<void> {
-    if (this.world.gameOver) return;
-    const ok = await saveGame(this.world.serialize());
-    if (ok) {
-      this.hasSave = true;
-      this.saveInfo = { time: this.world.time, age: this.world.getBank(0).age, savedAt: Date.now() };
-      this.saveFailed = false;
-    } else if (!this.saveFailed) {
-      this.saveFailed = true;
-      this.hud?.showToast('Autosave failed — storage is unavailable.', 'warn');
-    }
+    if (this.world.gameOver || (this.state !== 'playing' && this.state !== 'paused')) return;
+    const save: WorldSave = {
+      ...this.world.serialize(),
+      controlGroups: this.groups.toJSON(),
+      ...(this.scenario ? { scenarioMet: this.scenario.snapshot() } : {}),
+    };
+    this.save = save;
+    this.saveInfo = { time: save.time, age: this.world.getBank(0).age, scenarioId: this.world.scenarioId };
+    const ok = await saveGame(save);
+    if (!ok && !this.saveFailed) this.hud.toast('g.saveFailed', 'warn');
+    this.saveFailed = !ok;
   }
 
-  private requestOrientationLock(): void {
+  private lockLandscape(): void {
+    // Only some Android browsers allow it, and only in full screen; portrait stays playable.
     try {
-      const orientation = screen.orientation as ScreenOrientation & {
-        lock?: (orientation: string) => Promise<void>;
-      };
-      orientation.lock?.('landscape').catch(() => undefined);
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+      if (matchMedia('(display-mode: fullscreen)').matches) orientation.lock?.('landscape').catch(() => undefined);
     } catch {
-      // iOS Safari does not support orientation locking; the manifest hint remains.
+      // Not supported.
     }
   }
 
-  // ───────────────────────────────────── Selection / commands ─────────────────────────────────────
+  // ───────────────────────── selection ─────────────────────────
+
+  private prune(): void {
+    for (const id of this.selection.units) {
+      const unit = this.world.getUnit(id);
+      if (!this.world.isUnitAlive(unit) || unit.garrisonedIn) this.selection.units.delete(id);
+    }
+    for (const id of this.selection.buildings) if (!this.world.isBuildingAlive(this.world.getBuilding(id))) this.selection.buildings.delete(id);
+  }
+
+  selectedUnits(): Unit[] {
+    const units: Unit[] = [];
+    for (const id of this.selection.units) {
+      const unit = this.world.getUnit(id);
+      if (this.world.isUnitAlive(unit) && !unit.garrisonedIn) units.push(unit);
+    }
+    return units;
+  }
+
+  selectedBuilding(): Building | null {
+    for (const id of this.selection.buildings) {
+      const building = this.world.getBuilding(id);
+      if (this.world.isBuildingAlive(building)) return building;
+    }
+    return null;
+  }
+
+  private ids(villagers?: boolean): number[] {
+    return this.selectedUnits().filter((u) => villagers === undefined || (u.kind === 'villager') === villagers).map((u) => u.id);
+  }
 
   clearSelection(): void {
     this.selection.units.clear();
     this.selection.buildings.clear();
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-    this.lastTapUnitId = 0;
-    this.lastTapBuildingId = 0;
+    this.inspected = null;
+    this.cancelModes();
   }
 
-  private selectUnits(ids: Iterable<number>): void {
-    this.selection.units.clear();
-    this.selection.buildings.clear();
+  selectUnits(ids: Iterable<number>): void {
+    this.clearSelection();
     for (const id of ids) {
       const unit = this.world.getUnit(id);
-      if (unit && unit.owner === 0 && unit.phase !== 'dead' && !unit.garrisonedIn) this.selection.units.add(id);
+      if (this.world.isUnitAlive(unit) && unit.owner === 0 && !unit.garrisonedIn) this.selection.units.add(id);
     }
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.audio.play('click', { volume: 0.2 });
+    this.audio.play('click', { volume: 0.25 });
   }
 
-  private selectBuilding(id: number): void {
-    const building = this.world.getBuilding(id);
-    if (!building || building.owner !== 0 || building.destroyedAt >= 0) return;
-    this.selection.units.clear();
-    this.selection.buildings.clear();
-    this.selection.buildings.add(id);
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.audio.play('click', { volume: 0.2 });
+  private selectBuilding(building: Building): void {
+    this.clearSelection();
+    this.selection.buildings.add(building.id);
+    this.audio.play('click', { volume: 0.25 });
+  }
+
+  keepOnly(kind: UnitKind): void {
+    this.selectUnits(this.selectedUnits().filter((u) => u.kind === kind).map((u) => u.id));
   }
 
   cycleIdleVillager(): void {
-    if (this.state !== 'playing') return;
+    if (!this.accepting) return;
     const idle = this.world.getIdleVillagers(0).sort((a, b) => a.id - b.id);
-    if (idle.length === 0) {
-      this.hud.showToast('All villagers are busy.', 'info');
-      return;
-    }
-    this.idleCursor %= idle.length;
-    const unit = idle[this.idleCursor]!;
-    this.idleCursor++;
+    if (!idle.length) return this.hud.toast('g.allBusy', 'info');
+    const unit = idle[this.idleCursor++ % idle.length]!;
     this.selectUnits([unit.id]);
-    this.renderer.cameraRig.focusTile(unit.x, unit.z);
+    this.cameraRig.focusTile(unit.x, unit.z);
     this.haptic(8);
   }
 
-  selectAllMilitary(): void {
-    if (this.state !== 'playing') return;
-    const army = this.world.getMilitary(0).filter((unit) => !unit.garrisonedIn);
-    if (army.length === 0) {
-      this.hud.showToast('No soldiers have answered the call yet.', 'info');
-      return;
+  private lookAt(units: Unit[]): void {
+    // The place where most of them are, not an average in the middle of nowhere.
+    let best = units[0]!;
+    let most = -1;
+    for (const unit of units) {
+      const near = units.filter((other) => distance(unit.x, unit.z, other.x, other.z) < 5).length;
+      if (near > most) [best, most] = [unit, near];
     }
-    this.selectUnits(army.map((unit) => unit.id));
-    const avgX = army.reduce((sum, unit) => sum + unit.x, 0) / army.length;
-    const avgZ = army.reduce((sum, unit) => sum + unit.z, 0) / army.length;
-    this.renderer.cameraRig.focusTile(avgX, avgZ);
-    this.hud.showToast(`${army.length} soldiers selected.`, 'good');
+    this.cameraRig.focusTile(best.x, best.z);
+  }
+
+  /** First press selects the soldiers in sight or, if there are none, all of them; pressing again takes all and goes there. */
+  selectAllMilitary(): void {
+    if (!this.accepting) return;
+    const army = this.world.getMilitary(0).filter((u) => !u.garrisonedIn);
+    if (!army.length) return this.hud.toast('g.noArmy', 'info');
+    const seen = army.filter((u) => this.onScreen(u));
+    const current = this.selectedUnits();
+    const all = !seen.length || (current.length >= seen.length && seen.every((u) => this.selection.units.has(u.id)));
+    this.selectUnits((all ? army : seen).map((u) => u.id));
+    if (all) this.lookAt(army);
+    this.haptic(8);
+  }
+
+  private onScreen(unit: Unit): boolean {
+    const p = this.cameraRig.tileToScreen(unit.x, unit.z, 0.8);
+    const { width, height } = this.cameraRig.getScreenSize();
+    return p.visible && p.x > 0 && p.y > 0 && p.x < width && p.y < height;
+  }
+
+  assignGroup(slot: number, add = false): void {
+    if (!this.accepting) return;
+    const ids = this.ids();
+    if (!ids.length) return this.hud.toast('g.pickFirst', 'info');
+    const n = this.groups.assign(slot, ids, add);
+    this.hud.toast('g.groupSet', 'good', { slot, n });
+    this.haptic(14);
+  }
+
+  recallGroup(slot: number): void {
+    if (!this.accepting) return;
+    const units = this.groups
+      .members(slot, (id) => this.world.isUnitAlive(this.world.getUnit(id)))
+      .map((id) => this.world.getUnit(id)!)
+      .filter((u) => !u.garrisonedIn);
+    if (!units.length) return this.hud.toast('g.groupEmpty', 'info', { slot });
+    const again = this.groups.noteRecall(slot, performance.now());
+    this.selectUnits(units.map((u) => u.id));
+    if (again) this.lookAt(units);
+    this.haptic(8);
   }
 
   focusOnTownCenter(): void {
-    const tc = this.world.getCompletedBuildings(0, 'towncenter')[0] ?? this.world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter');
-    if (!tc) return;
-    this.renderer.cameraRig.focusTile(tc.x, tc.z);
-    this.selectBuilding(tc.id);
+    const hall = this.world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter' && b.destroyedAt < 0);
+    if (!hall) return;
+    this.cameraRig.focusTile(hall.x, hall.z);
+    this.selectBuilding(hall);
+  }
+
+  // ───────────────────────── orders from the panel ─────────────────────────
+
+  setMode(mode: CommandMode): void {
+    if (!this.accepting) return;
+    const next = this.mode === mode ? 'none' : mode;
+    this.cancelModes();
+    if ((next === 'attackMove' || next === 'garrison') && !this.selection.units.size) return this.hud.toast('g.pickFirst', 'info');
+    this.mode = next;
     this.audio.play('click');
+    if (next !== 'none') this.hud.toast(next === 'attackMove' ? 'g.attackMove' : next === 'garrison' ? 'g.garrison' : next === 'rally' ? 'g.rally' : 'g.box', 'info');
   }
 
   toggleAttackMove(): void {
-    if (this.state !== 'playing') return;
-    if (this.selectedUnitIds().length === 0) {
-      this.hud.showToast('Select soldiers or villagers first.', 'info');
-      return;
-    }
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-    this.commandMode = this.commandMode === 'attackMove' ? 'none' : 'attackMove';
-    this.audio.play('click');
-    if (this.commandMode === 'attackMove') this.hud.showToast('Attack-move armed — tap a destination.', 'warn');
-  }
-
-  toggleMarquee(): void {
-    if (this.state !== 'playing') return;
-    this.commandMode = 'none';
-    this.cancelPlacement(true);
-    this.marqueeMode = !this.marqueeMode;
-    this.audio.play('click');
-    if (this.marqueeMode) this.hud.showToast('Marquee armed — drag a box around your units.', 'info');
+    this.setMode('attackMove');
   }
 
   stopSelected(): void {
-    const ids = this.selectedUnitIds();
-    if (ids.length === 0) return;
+    const ids = this.ids();
+    if (!ids.length) return;
     this.world.orderStop(ids);
     this.audio.play('ack', { volume: 0.35 });
     this.haptic(8);
   }
 
-  cancelCommandMode(): void {
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-  }
-
-  cancelModes(silent = false): void {
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-    if (!silent) this.audio.play('click');
-  }
-
-  private selectedUnitIds(): number[] {
-    const ids: number[] = [];
-    for (const id of this.selection.units) {
-      const unit = this.world.getUnit(id);
-      if (unit && unit.owner === 0 && unit.phase !== 'dead' && !unit.garrisonedIn) ids.push(id);
-    }
-    return ids;
-  }
-
-  private selectedBuildings(): import('../core/types').Building[] {
-    const out: import('../core/types').Building[] = [];
-    for (const id of this.selection.buildings) {
-      const building = this.world.getBuilding(id);
-      if (building && building.owner === 0 && building.destroyedAt < 0) out.push(building);
-    }
-    return out;
-  }
-
   setStance(stance: Stance): void {
-    const military = this.selectedUnitIds().filter((id) => this.world.getUnit(id)?.kind !== 'villager');
-    if (military.length === 0) return;
-    this.world.setStance(military, stance);
+    this.world.setStance(this.ids(false), stance);
     this.audio.play('ack', { volume: 0.3 });
-    this.haptic(6);
   }
 
-  beginGarrison(): void {
-    const ids = this.selectedUnitIds();
-    if (ids.length === 0) {
-      this.hud.showToast('Select units to garrison.', 'info');
-      return;
-    }
-    if (!this.world.getCompletedBuildings(0, 'towncenter').length) {
-      this.hud.showToast('A completed Town Center is required.', 'warn');
-      return;
-    }
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-    this.commandMode = 'garrison';
-    this.hud.showToast('Tap your Town Center to garrison the selected units.', 'info');
+  cancelModes(): void {
+    this.mode = 'none';
+    this.cancelPlacement();
   }
 
-  ungarrisonSelected(): void {
-    const building = this.selectedBuildings()[0];
-    if (!building || building.kind !== 'towncenter') return;
-    this.world.ungarrison(building.id);
-    this.hud.showToast('Garrison released.', 'info');
-    this.audio.play('ack');
-  }
-
-  beginRally(): void {
-    const building = this.selectedBuildings()[0];
-    if (!building) {
-      this.hud.showToast('Select a building first.', 'info');
-      return;
-    }
-    this.marqueeMode = false;
-    this.cancelPlacement(true);
-    this.commandMode = 'rally';
-    this.hud.showToast('Tap the field to set the rally point.', 'info');
-  }
-
-  startPlacement(kind: BuildingKind): void {
-    if (this.state !== 'playing') return;
-    const def = BUILDING_DEFS[kind];
-    if (this.world.getBank(0).age < def.ageUnlock) {
-      this.hud.showToast(`${def.name} unlocks in the ${def.ageUnlock === 2 ? 'Feudal' : 'Castle'} Age.`, 'warn');
-      return;
-    }
-    const villagers = this.selectedUnitIds().filter((id) => this.world.getUnit(id)?.kind === 'villager');
-    if (villagers.length === 0) {
-      this.hud.showToast('Select at least one villager to build.', 'warn');
-      return;
-    }
-    if (!this.world.canAfford(0, def.cost)) {
-      this.hud.showToast(`Not enough resources for a ${def.name}.`, 'warn');
-      this.audio.play('placeError');
-      return;
-    }
-    this.commandMode = 'none';
-    this.marqueeMode = false;
-    const near = this.world.getUnit(villagers[0]!) ?? this.world.getPlayerStart();
-    const spot = this.world.findBuildSpot(0, kind, near.x, near.z, 9);
-    let tx = spot?.tx ?? Math.round(near.x - def.size / 2);
-    let tz = spot?.tz ?? Math.round(near.z - def.size / 2);
-    tx = clamp(tx, 1, 64 - def.size - 1);
-    tz = clamp(tz, 1, 64 - def.size - 1);
-    const valid = this.world.canPlace(0, kind, tx, tz, true);
-    this.placement = { kind, tx, tz, valid };
-    this.renderer.setPlacement(kind, tx, tz, valid);
-    this.audio.play('click');
-  }
-
-  cancelPlacement(silent = false): void {
-    if (!this.placement) return;
-    this.placement = null;
-    this.renderer?.hidePlacement();
-    if (!silent) this.audio.play('click');
-  }
-
-  confirmPlacement(): void {
-    const placement = this.placement;
-    if (!placement) return;
-    const def = BUILDING_DEFS[placement.kind];
-    if (!this.world.canPlace(0, placement.kind, placement.tx, placement.tz, true)) {
-      this.hud.showToast('That site is blocked or lies in the fog.', 'warn');
-      this.audio.play('placeError');
-      this.haptic(35);
-      return;
-    }
-    const builderIds = this.selectedUnitIds().filter((id) => this.world.getUnit(id)?.kind === 'villager');
-    if (builderIds.length === 0) {
-      this.hud.showToast('No villagers remain to raise this structure.', 'warn');
-      this.cancelPlacement();
-      return;
-    }
-    const building = this.world.placeBuilding(0, placement.kind, placement.tx, placement.tz, builderIds, true);
-    if (!building) {
-      this.hud.showToast(`Cannot place the ${def.name} here.`, 'warn');
-      this.audio.play('placeError');
-      this.haptic(30);
-      return;
-    }
-    this.placement = null;
-    this.renderer.hidePlacement();
-    this.haptic([12, 25, 16]);
-    this.audio.play('place');
-    this.hud.showToast(`${def.name} foundation laid. Villagers are on their way.`, 'good');
+  private refuse(key: string, args?: Record<string, string | number>): void {
+    this.hud.toast(key, 'warn', args);
+    this.audio.play('placeError', { volume: 0.5 });
+    this.haptic(30);
   }
 
   train(kind: UnitKind): void {
-    const building = this.selectedBuildings()[0];
+    const building = this.selectedBuilding();
     if (!building) return;
-    if (!this.world.queueUnit(building.id, kind)) {
-      const check = this.world.canTrain(building.id, kind);
-      if (check.reason) this.hud.showToast(`Cannot train ${UNIT_DEFS[kind].name}: ${check.reason}.`, 'warn');
-      this.audio.play('placeError');
-      return;
-    }
+    const check = this.world.canTrain(building.id, kind);
+    if (!check.ok) return this.refuse(check.reason!, { age: `$age.${UNIT_DEFS[kind].ageUnlock}` });
+    this.world.queueUnit(building.id, kind);
     this.audio.play('ack', { volume: 0.45 });
     this.haptic(8);
   }
 
   research(tech: TechId): void {
-    const building = this.selectedBuildings()[0];
+    const building = this.selectedBuilding();
     if (!building) return;
-    if (!this.world.researchTech(building.id, tech)) {
-      this.hud.showToast('Research requirements are not met.', 'warn');
-      this.audio.play('placeError');
-      return;
-    }
-    this.audio.play('ack', { volume: 0.4 });
-  }
-
-  advanceAge(): void {
-    const tc =
-      this.selectedBuildings().find((building) => building.kind === 'towncenter') ??
-      this.world.getCompletedBuildings(0, 'towncenter')[0];
-    if (!tc) {
-      this.hud.showToast('A Town Center is required to advance Ages.', 'warn');
-      return;
-    }
-    const check = this.world.canResearchAge(0);
-    if (!check.ok) {
-      this.hud.showToast(check.reason, 'warn');
-      this.audio.play('placeError');
-      return;
-    }
-    if (!this.world.researchAge(tc.id)) {
-      this.hud.showToast(check.reason, 'warn');
-      return;
-    }
-    this.audio.play('horn', { volume: 0.5 });
-    this.haptic([20, 35, 20]);
-  }
-
-  cancelQueue(index: number): void {
-    const building = this.selectedBuildings()[0];
-    if (!building) return;
-    this.world.cancelQueue(building.id, index);
-    this.audio.play('click');
-  }
-
-  // ───────────────────────────────────── Touch input ─────────────────────────────────────
-
-  tapAt(screenX: number, screenY: number): void {
-    if (this.state !== 'playing') return;
-    const camera = this.renderer.cameraRig;
-    const ground = camera.screenToGround(screenX, screenY);
-    if (this.placement) {
-      const def = BUILDING_DEFS[this.placement.kind];
-      const tx = clamp(Math.round(ground.x - def.size / 2), 1, 64 - def.size - 1);
-      const tz = clamp(Math.round(ground.z - def.size / 2), 1, 64 - def.size - 1);
-      const valid = this.world.canPlace(0, this.placement.kind, tx, tz, true);
-      const changed = tx !== this.placement.tx || tz !== this.placement.tz || valid !== this.placement.valid;
-      this.placement = { kind: this.placement.kind, tx, tz, valid };
-      this.renderer.setPlacement(this.placement.kind, tx, tz, valid);
-      if (changed && valid) this.haptic(6);
-      else if (changed && !valid) this.audio.play('placeError', { volume: 0.15 });
-      return;
-    }
-
-    const pick = this.pickAt(screenX, screenY, ground);
-    if (this.commandMode === 'attackMove') {
-      this.issueMove(ground.x, ground.z, true);
-      this.commandMode = 'none';
-      return;
-    }
-    if (this.commandMode === 'garrison') {
-      if (pick.building && pick.building.owner === 0 && pick.building.kind === 'towncenter' && pick.building.complete) {
-        const ids = this.selectedUnitIds();
-        if (this.world.orderGarrison(ids, pick.building.id)) {
-          this.commandMode = 'none';
-          this.audio.play('ack');
-          this.haptic(10);
-          this.hud.showToast(`Garrison ordered (${ids.length} units).`, 'info');
-        }
-      } else {
-        this.hud.showToast('Tap one of your completed Town Centers.', 'info');
-      }
-      return;
-    }
-    if (this.commandMode === 'rally') {
-      const building = this.selectedBuildings()[0];
-      if (building) {
-        this.world.setRally(building.id, ground.x, ground.z);
-        this.renderer.showMoveMarker(ground.x, ground.z, false);
-        this.commandMode = 'none';
-        this.audio.play('ack');
-        this.hud.showToast('Rally point set.', 'good');
-        this.haptic(8);
-      }
-      return;
-    }
-
-    const selectedUnits = this.selectedUnitIds();
-    const villagers = selectedUnits.filter((id) => this.world.getUnit(id)?.kind === 'villager');
-    const military = selectedUnits.filter((id) => this.world.getUnit(id)?.kind !== 'villager');
-
-    // 1. Enemy target with units selected.
-    if (selectedUnits.length > 0 && pick.unit && pick.unit.owner === 1) {
-      this.world.orderAttack(selectedUnits, 'unit', pick.unit.id, pick.unit.x, pick.unit.z);
-      this.renderer.showMoveMarker(pick.unit.x, pick.unit.z, true);
-      this.audio.play('ack');
-      this.haptic(12);
-      return;
-    }
-    if (selectedUnits.length > 0 && pick.building && pick.building.owner === 1 && this.world.isTileVisible(pick.building.x, pick.building.z)) {
-      this.world.orderAttack(selectedUnits, 'building', pick.building.id, pick.building.x, pick.building.z);
-      this.renderer.showMoveMarker(pick.building.x, pick.building.z, true);
-      this.audio.play('ack');
-      this.haptic(12);
-      return;
-    }
-
-    // 2. Resource with villagers selected.
-    if (villagers.length > 0 && pick.node) {
-      this.world.orderGather(villagers, pick.node.id);
-      if (military.length > 0) {
-        this.world.orderMove(military, pick.node.x, pick.node.z, false);
-      }
-      this.renderer.showMoveMarker(pick.node.x, pick.node.z, false);
-      this.audio.play('ack');
-      this.haptic(8);
-      return;
-    }
-
-    // 3. Friendly construction / repair / farm harvest.
-    if (pick.building && pick.building.owner === 0) {
-      const building = pick.building;
-      if (building.kind === 'farm' && building.complete && villagers.length > 0) {
-        const node = this.world.nodes.get(-building.id);
-        if (node && !node.depleted) {
-          this.world.orderGather(villagers, node.id);
-          this.audio.play('ack');
-          return;
-        }
-      }
-      if (villagers.length > 0 && (!building.complete || building.hp < building.maxHp)) {
-        const workerIds = selectedUnits.filter((id) => this.world.getUnit(id)?.kind === 'villager');
-        this.world.orderBuild(workerIds, building.id);
-        this.renderer.showMoveMarker(building.x, building.z, false);
-        this.audio.play('ack');
-        this.haptic(8);
-        return;
-      }
-      this.selectBuilding(building.id);
-      return;
-    }
-
-    // 4. Friendly unit: select / double-tap select type.
-    if (pick.unit && pick.unit.owner === 0) {
-      this.handleUnitTap(pick.unit);
-      return;
-    }
-
-    // 5. With units selected, an empty tap is a move.
-    if (selectedUnits.length > 0) {
-      this.issueMove(ground.x, ground.z, false);
-      return;
-    }
-
-    // 6. A selected building + ground tap sets its rally point.
-    const selectedBuilding = this.selectedBuildings()[0];
-    if (selectedBuilding) {
-      if (BUILDING_DEFS[selectedBuilding.kind].trains.length > 0) {
-        this.world.setRally(selectedBuilding.id, ground.x, ground.z);
-        this.renderer.showMoveMarker(ground.x, ground.z, false);
-        this.hud.showToast('Rally point set.', 'good');
-        this.audio.play('ack');
-        return;
-      }
-    }
-
-    // 7. Tapping empty ground with no units clears focus.
-    if (!pick.unit && !pick.building && !pick.node) this.clearSelection();
-    else if (pick.unit && pick.unit.owner === 1) {
-      this.hud.showToast('Select soldiers to attack the Iron Banner.', 'info');
-    }
-  }
-
-  private handleUnitTap(unit: Unit): void {
-    const now = performance.now();
-    const isDouble = this.lastTapUnitId === unit.id && now - this.lastTapAt < 330;
-    this.lastTapAt = now;
-    this.lastTapUnitId = unit.id;
-    this.lastTapBuildingId = 0;
-    if (isDouble) {
-      const camera = this.renderer.cameraRig;
-      const size = camera.getScreenSize();
-      const ids: number[] = [];
-      for (const candidate of this.world.getUnits(0)) {
-        if (candidate.kind !== unit.kind || candidate.garrisonedIn) continue;
-        const screen = camera.tileToScreen(candidate.x, candidate.z, 0.9);
-        if (screen.visible && screen.x >= -20 && screen.y >= -20 && screen.x <= size.width + 20 && screen.y <= size.height + 20) {
-          ids.push(candidate.id);
-        }
-      }
-      this.selectUnits(ids);
-      this.hud.showToast(`${ids.length} ${this.world.unitLabel(unit.kind, 0).toLowerCase()}${ids.length === 1 ? '' : 's'} selected.`, 'info');
-      this.lastTapUnitId = 0;
-    } else {
-      this.selectUnits([unit.id]);
-    }
-  }
-
-  private issueMove(x: number, z: number, attackMove: boolean): void {
-    const ids = this.selectedUnitIds();
-    if (ids.length === 0) return;
-    const tx = clamp(x, 0.5, 63.5);
-    const tz = clamp(z, 0.5, 63.5);
-    this.world.orderMove(ids, tx, tz, attackMove);
-    this.renderer.showMoveMarker(tx, tz, false);
-    this.audio.play('ack', { volume: 0.35 });
-    this.haptic(7);
-  }
-
-  private pickAt(
-    screenX: number,
-    screenY: number,
-    ground: { x: number; z: number },
-  ): { unit: Unit | null; building: import('../core/types').Building | null; node: import('../core/types').ResourceNode | null } {
-    const camera = this.renderer.cameraRig;
-    const threshold = clamp(camera.getScreenSize().width / 26, 22, 42);
-    let pickedUnit: Unit | null = null;
-    let bestDistance = threshold * threshold;
-    for (const unit of this.world.units) {
-      if (unit.phase === 'dead' || unit.garrisonedIn) continue;
-      if (unit.owner === 1 && !this.world.isTileVisible(unit.x, unit.z)) continue;
-      const screen = camera.tileToScreen(unit.x, unit.z, 0.8);
-      if (!screen.visible) continue;
-      const dx = screen.x - screenX;
-      const dy = screen.y - screenY;
-      const d2 = dx * dx + dy * dy;
-      if (d2 <= bestDistance) {
-        bestDistance = d2;
-        pickedUnit = unit;
-      }
-    }
-    const tx = Math.floor(ground.x);
-    const tz = Math.floor(ground.z);
-    let pickedBuilding = this.world.buildingAtTile(tx, tz) ?? null;
-    if (!pickedBuilding) {
-      let best = 10_000;
-      for (const building of this.world.buildings) {
-        if (building.destroyedAt >= 0) continue;
-        if (building.owner === 1 && !this.world.isTileExplored(building.x, building.z)) continue;
-        const screen = camera.tileToScreen(building.x, building.z, 2.8);
-        if (!screen.visible) continue;
-        const dx = screen.x - screenX;
-        const dy = screen.y - screenY;
-        const d2 = dx * dx + dy * dy;
-        const limit = (threshold + building.size * 7) ** 2;
-        if (d2 < limit && d2 < best) {
-          best = d2;
-          pickedBuilding = building;
-        }
-      }
-    }
-    let pickedNode: import('../core/types').ResourceNode | null = null;
-    let nodeDistance = 1.35;
-    for (const node of this.world.nodes.values()) {
-      if (node.depleted || node.id < 0) continue;
-      if (!this.world.isTileExplored(node.x, node.z)) continue;
-      const d = distance(ground.x, ground.z, node.x, node.z);
-      if (d < nodeDistance) {
-        nodeDistance = d;
-        pickedNode = node;
-      }
-    }
-    return { unit: pickedUnit, building: pickedBuilding, node: pickedNode };
-  }
-
-  marqueeSelect(left: number, top: number, right: number, bottom: number): void {
-    if (this.state !== 'playing') return;
-    const camera = this.renderer.cameraRig;
-    const ids: number[] = [];
-    const size = camera.getScreenSize();
-    const rectLeft = clamp(left, 0, size.width);
-    const rectTop = clamp(top, 0, size.height);
-    const rectRight = clamp(right, 0, size.width);
-    const rectBottom = clamp(bottom, 0, size.height);
-    if (Math.abs(rectRight - rectLeft) < 8 && Math.abs(rectBottom - rectTop) < 8) return;
-    for (const unit of this.world.getUnits(0)) {
-      if (unit.garrisonedIn) continue;
-      const screen = camera.tileToScreen(unit.x, unit.z, 0.9);
-      if (!screen.visible) continue;
-      if (screen.x >= rectLeft && screen.x <= rectRight && screen.y >= rectTop && screen.y <= rectBottom) {
-        ids.push(unit.id);
-      }
-    }
-    if (ids.length === 0) {
-      this.hud.showToast('No units inside the marquee.', 'info');
-      return;
-    }
-    this.selectUnits(ids);
-    this.hud.showToast(`${ids.length} units selected.`, 'info');
+    if (!this.world.researchTech(building.id, tech)) return this.refuse(building.research ? 'no.queue' : 'no.resources');
     this.haptic(8);
   }
 
-  visibleUnitPositions(): Array<{ id: number; x: number; y: number }> {
-    const camera = this.renderer.cameraRig;
-    return this.world.getUnits(0).map((unit) => {
-      const projected = camera.tileToScreen(unit.x, unit.z, 0.8);
-      return { id: unit.id, x: projected.x, y: projected.y };
+  advanceAge(): void {
+    const building = this.selectedBuilding();
+    if (!building) return;
+    // The world explains by itself what is missing.
+    if (this.world.researchAge(building.id)) this.audio.play('horn', { volume: 0.5 });
+    else this.audio.play('placeError', { volume: 0.5 });
+    this.drain();
+  }
+
+  cancelQueue(index: number): void {
+    const building = this.selectedBuilding();
+    if (building) this.world.cancelQueue(building.id, index);
+    this.audio.play('click');
+  }
+
+  trade(resource: 'food' | 'wood' | 'stone', buy: boolean): void {
+    if (!this.world.trade(0, resource, buy)) this.refuse('no.resources');
+    this.drain();
+  }
+
+  release(): void {
+    const building = this.selectedBuilding();
+    if (building) this.world.ungarrison(building.id);
+    this.audio.play('ack');
+  }
+
+  demolish(): void {
+    const building = this.selectedBuilding();
+    if (building) this.world.demolish(building.id);
+  }
+
+  // ───────────────────────── placing buildings ─────────────────────────
+
+  startPlacement(kind: BuildingKind): void {
+    if (!this.accepting) return;
+    const def = BUILDING_DEFS[kind];
+    if (this.world.getBank(0).age < def.ageUnlock) return this.refuse('h.needAge', { age: `$age.${def.ageUnlock}` });
+    if (!this.ids(true).length) return this.refuse('g.needVillager');
+    if (!this.world.canAfford(0, def.cost)) return this.refuse('no.resources');
+    this.cancelModes();
+    // Start from the middle of the picture, on the nearest place where it fits.
+    const { x, z } = this.cameraRig.clearCentre;
+    const spot = this.world.findBuildSpot(0, kind, x, z, 10) ?? { tx: Math.floor(x), tz: Math.floor(z) };
+    this.placement = { kind, tiles: [spot], valid: true, traced: false };
+    this.refreshPlacement();
+    this.cameraRig.reveal(spot.tx + def.size / 2, spot.tz + def.size / 2);
+    this.hud.toast(kind === 'wall' ? 'g.placeWall' : 'g.place', 'info');
+    this.audio.play('click');
+  }
+
+  private refreshPlacement(): void {
+    const { placement } = this;
+    if (!placement) return;
+    const ghosts = placement.tiles.map(({ tx, tz }) => ({ kind: placement.kind, tx, tz, valid: this.world.canPlace(0, placement.kind, tx, tz) }));
+    placement.valid = ghosts.some((ghost) => ghost.valid);
+    this.view.setPlacement(ghosts);
+  }
+
+  cancelPlacement(): void {
+    this.placement = null;
+    this.grab = null;
+    this.wallFrom = null;
+    this.view?.hidePlacement();
+  }
+
+  private tileFor(kind: BuildingKind, x: number, z: number): { tx: number; tz: number } {
+    const { size } = BUILDING_DEFS[kind];
+    return { tx: clamp(Math.round(x - size / 2), 1, GRID_SIZE - size - 1), tz: clamp(Math.round(z - size / 2), 1, GRID_SIZE - size - 1) };
+  }
+
+  grabPlacement(x: number, y: number): boolean {
+    const { placement } = this;
+    if (!placement) return false;
+    const at = this.cameraRig.screenToGround(x, y);
+    if (placement.kind === 'wall') {
+      // A finger on the stakes starts or extends the line; elsewhere it moves the view.
+      const near = placement.tiles.find((tile) => distance(tile.tx + 0.5, tile.tz + 0.5, at.x, at.z) < 1.7);
+      if (!near) return false;
+      const first = placement.tiles[0]!;
+      const last = placement.tiles.at(-1)!;
+      const nearFirst = distance(first.tx, first.tz, near.tx, near.tz) < distance(last.tx, last.tz, near.tx, near.tz);
+      this.wallFrom = placement.traced ? (nearFirst ? last : first) : near;
+      return true;
+    }
+    const { size } = BUILDING_DEFS[placement.kind];
+    const tile = placement.tiles[0]!;
+    const cx = tile.tx + size / 2;
+    const cz = tile.tz + size / 2;
+    if (Math.max(Math.abs(at.x - cx), Math.abs(at.z - cz)) > size / 2 + 1.1) return false;
+    this.grab = { dx: cx - at.x, dz: cz - at.z };
+    return true;
+  }
+
+  dragPlacement(x: number, y: number): void {
+    const { placement } = this;
+    if (!placement) return;
+    const at = this.cameraRig.screenToGround(x, y);
+    const key = JSON.stringify(placement.tiles);
+    if (placement.kind === 'wall') {
+      if (!this.wallFrom) return;
+      const to = this.tileFor('wall', at.x, at.z);
+      placement.tiles = World.wallLine(this.wallFrom.tx, this.wallFrom.tz, to.tx, to.tz);
+      placement.traced = placement.tiles.length > 1;
+    } else placement.tiles = [this.tileFor(placement.kind, at.x + (this.grab?.dx ?? 0), at.z + (this.grab?.dz ?? 0))];
+    if (JSON.stringify(placement.tiles) === key) return;
+    this.refreshPlacement();
+    this.haptic(4);
+  }
+
+  confirmPlacement(): void {
+    const { placement } = this;
+    if (!placement) return;
+    const builders = this.ids(true);
+    if (!builders.length) {
+      this.cancelPlacement();
+      return this.refuse('g.needVillager');
+    }
+    const { kind, tiles } = placement;
+    const spot = tiles[0]!;
+    this.refreshPlacement();
+    if (!placement.valid) return this.refuse('g.blocked');
+    const laid = kind === 'wall' ? this.world.placeWall(0, tiles, builders) : this.world.placeBuilding(0, kind, spot.tx, spot.tz, builders) ? 1 : 0;
+    if (!laid) return this.refuse('no.resources');
+    this.haptic([12, 25, 16]);
+    this.cancelPlacement();
+    this.drain();
+  }
+
+  // ───────────────────────── taps on the field ─────────────────────────
+
+  /** `order`: right click, which never selects. */
+  tapAt(x: number, y: number, order: boolean): void {
+    if (!this.accepting) return;
+    const ground = this.cameraRig.screenToGround(x, y);
+    if (this.placement) {
+      if (order) return this.cancelPlacement();
+      // Tapping elsewhere brings the building there.
+      this.placement.tiles = [this.tileFor(this.placement.kind, ground.x, ground.z)];
+      this.placement.traced = false;
+      return this.refreshPlacement();
+    }
+    const pick = this.pick(x, y, ground);
+    const all = this.ids();
+    if (this.mode === 'attackMove') {
+      this.mode = 'none';
+      if (pick.unit?.owner === 1 || pick.building?.owner === 1) this.attack(all, pick);
+      else this.move(all, ground, true);
+      return;
+    }
+    if (this.mode === 'garrison') {
+      const target = pick.building;
+      if (!target || target.owner !== 0 || !target.complete || !GARRISON[target.kind]) return this.hud.toast('g.garrison', 'info');
+      this.mode = 'none';
+      if (this.world.orderGarrison(all, target.id)) this.acknowledge(target, false);
+      else this.refuse('g.garrisonFull');
+      return;
+    }
+    if (this.mode === 'rally') {
+      this.mode = 'none';
+      return this.setRally(ground);
+    }
+    if (this.mode === 'box') this.mode = 'none';
+
+    if (all.length && (pick.unit?.owner === 1 || pick.building?.owner === 1)) return this.attack(all, pick);
+    const villagers = this.ids(true);
+    if (villagers.length && pick.node && !(pick.unit && !order)) {
+      this.world.orderGather(villagers, pick.node.id);
+      const others = this.ids(false);
+      if (others.length) this.world.orderMove(others, pick.node.x, pick.node.z);
+      return this.acknowledge(pick.node, false);
+    }
+    if (pick.unit?.owner === 0 && !order) return this.tapUnit(pick.unit);
+    if (pick.building?.owner === 0) {
+      const { building } = pick;
+      if (villagers.length) {
+        const field = building.kind === 'farm' && building.complete ? this.world.nodes.get(-building.id) : undefined;
+        if (building.complete && building.hp >= building.maxHp && field) {
+          this.world.orderGather(villagers, field.id);
+          return this.acknowledge(building, false);
+        }
+        if (!building.complete || building.hp < building.maxHp) {
+          this.world.orderBuild(villagers, building.id);
+          return this.acknowledge(building, false);
+        }
+      }
+      if (!order) return this.selectBuilding(building);
+    }
+    if (all.length) return this.move(all, ground, false);
+    const chosen = this.selectedBuilding();
+    if (chosen && order) return this.setRally(ground);
+    this.clearSelection();
+    if (pick.unit) this.inspected = { type: 'unit', id: pick.unit.id };
+    else if (pick.building) this.inspected = { type: 'building', id: pick.building.id };
+    else if (pick.node) this.inspected = { type: 'node', id: pick.node.id };
+  }
+
+  private acknowledge(at: Vec2, attack: boolean): void {
+    this.view.showMoveMarker(at.x, at.z, attack);
+    this.audio.play('ack', { volume: 0.4 });
+    this.haptic(attack ? 12 : 8);
+  }
+
+  private attack(ids: number[], pick: { unit: Unit | null; building: Building | null }): void {
+    if (pick.unit?.owner === 1) {
+      this.world.orderAttack(ids, 'unit', pick.unit.id);
+      this.acknowledge(pick.unit, true);
+    } else if (pick.building) {
+      this.world.orderAttack(ids, 'building', pick.building.id);
+      this.acknowledge(pick.building, true);
+    }
+  }
+
+  private move(ids: number[], to: Vec2, fighting: boolean): void {
+    if (!ids.length) return;
+    const x = clamp(to.x, 0.5, GRID_SIZE - 0.5);
+    const z = clamp(to.z, 0.5, GRID_SIZE - 0.5);
+    this.world.orderMove(ids, x, z, fighting);
+    this.acknowledge({ x, z }, fighting);
+  }
+
+  private setRally(to: Vec2): void {
+    const building = this.selectedBuilding();
+    if (!building || !BUILDING_DEFS[building.kind].trains.length) return;
+    this.world.setRally(building.id, to.x, to.z);
+    this.acknowledge(to, false);
+    this.hud.toast('g.rallySet', 'good');
+  }
+
+  private tapUnit(unit: Unit): void {
+    const now = performance.now();
+    const twice = this.tapped.unit === unit.id && now - this.tapped.at < 380;
+    this.tapped = { unit: twice ? 0 : unit.id, at: now };
+    if (!twice) return this.selectUnits([unit.id]);
+    this.selectUnits(this.world.getUnits(0).filter((u) => u.kind === unit.kind && !u.garrisonedIn && this.onScreen(u)).map((u) => u.id));
+    this.haptic(12);
+  }
+
+  /** What is under a finger: people first, then the thing whose body or footprint is touched. */
+  private pick(x: number, y: number, ground: Vec2): { unit: Unit | null; building: Building | null; node: ResourceNode | null } {
+    const { cameraRig: rig, world } = this;
+    const reach = clamp(rig.scale * 0.95, 20, 34);
+    let unit: Unit | null = null;
+    let best = reach;
+    for (const other of world.units) {
+      if (other.phase === 'dead' || other.garrisonedIn || (other.owner === 1 && !world.isTileVisible(other.x, other.z))) continue;
+      const p = rig.tileToScreen(other.x, other.z, other.kind === 'scout' ? 1.3 : 0.9);
+      if (!p.visible) continue;
+      const wide = other.kind === 'scout' || other.kind === 'ram' ? 0.75 : 1;
+      const d = Math.hypot(p.x - x, p.y - y) * wide * (this.selection.units.has(other.id) ? 1.2 : 1);
+      if (d < best) [best, unit] = [d, other];
+    }
+    const known = (b: Building | undefined): b is Building => !!b && b.destroyedAt < 0 && (b.owner === 0 || world.isTileExplored(b.x, b.z));
+    let building: Building | null = null;
+    // The ray may meet the walls or the roof before the ground behind them.
+    for (const lift of [0, 1.2, 2.4, 3.6]) {
+      const at = lift ? rig.screenToGround(x, y + lift * rig.scale * 0.72) : ground;
+      const found = world.buildingAtTile(Math.floor(at.x), Math.floor(at.z));
+      if (known(found) && (lift === 0 || (found.kind !== 'farm' && found.kind !== 'wall'))) {
+        building = found;
+        break;
+      }
+    }
+    let node: ResourceNode | null = null;
+    let nearest = 1;
+    for (const other of world.nodes.values()) {
+      if (other.depleted || other.id < 0 || !world.isTileExplored(other.x, other.z)) continue;
+      const tree = other.resource === 'wood';
+      const foot = distance(ground.x, ground.z, other.x, other.z);
+      const p = rig.tileToScreen(other.x, other.z, tree ? 2 : 0.5);
+      const d = Math.min(foot, Math.hypot(p.x - x, (p.y - y) * (tree ? 0.6 : 1)) / (rig.scale * 1.6));
+      if (d < nearest) [nearest, node] = [d, other];
+    }
+    if (building && node && building.kind !== 'farm') node = null;
+    return { unit, building, node };
+  }
+
+  marqueeSelect(left: number, top: number, right: number, bottom: number): void {
+    if (!this.accepting) return;
+    this.mode = 'none';
+    const inside = this.world.getUnits(0).filter((unit) => {
+      if (unit.garrisonedIn) return false;
+      const p = this.cameraRig.tileToScreen(unit.x, unit.z, 0.8);
+      return p.visible && p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
     });
+    // Soldiers and villagers together: the soldiers are meant.
+    const soldiers = inside.filter((u) => u.kind !== 'villager');
+    const chosen = soldiers.length ? soldiers : inside;
+    if (!chosen.length) return this.hud.toast('g.noneInBox', 'info');
+    this.selectUnits(chosen.map((u) => u.id));
+    this.haptic(10);
+  }
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
   }
 }
 
 function randomSeed(): number {
-  try {
-    const values = new Uint32Array(1);
-    crypto.getRandomValues(values);
-    return (values[0]! || 1) >>> 0;
-  } catch {
-    return ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 1;
-  }
+  return crypto.getRandomValues(new Uint32Array(1))[0]! || 1;
+}
+
+/** A small village at work, shown behind the menus. */
+function demoWorld(pathing: PathClient): World {
+  const world = new World(41, pathing, { mapType: 'river', wealth: 4 });
+  world.silenceAi();
+  world.setStartingAge(0, 2);
+  const { x, z } = world.map.playerStart;
+  for (const kind of ['house', 'house', 'mill', 'lumbercamp', 'barracks', 'farm', 'farm'] as const) world.placeStartingBuilding(0, kind);
+  for (let i = 0; i < 9; i++) world.placeStartingUnit(0, 'villager', x + 4 - (i % 3), z + 3 + Math.floor(i / 3));
+  for (const kind of ['militia', 'militia', 'spearman', 'spearman', 'archer', 'archer'] as const) world.placeStartingUnit(0, kind, x + 5.5, z - 2);
+  const workers = world.getVillagers(0);
+  const farms = world.getCompletedBuildings(0, 'farm');
+  workers.forEach((unit, i) => {
+    const farm = farms[i];
+    const node = farm ? world.nodes.get(-farm.id) : world.findNearestResource(0, (['wood', 'food', 'wood', 'gold'] as const)[i % 4]!, x, z, 24);
+    if (node) world.orderGather([unit.id], node.id);
+  });
+  const spot = world.findBuildSpot(0, 'stable', x + 5, z + 5, 8);
+  if (spot) world.placeBuilding(0, 'stable', spot.tx, spot.tz, workers.slice(-3).map((u) => u.id));
+  return world;
 }

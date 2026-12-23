@@ -1,8 +1,8 @@
 export type Owner = 0 | 1;
 export type Age = 1 | 2 | 3;
 export type ResourceType = 'food' | 'wood' | 'gold' | 'stone';
-export type ResourceNodeKind = 'tree_pine' | 'tree_oak' | 'berry' | 'gold' | 'stone';
-export type UnitKind = 'villager' | 'militia' | 'spearman' | 'archer' | 'scout';
+export type ResourceNodeKind = 'tree_pine' | 'tree_oak' | 'tree_birch' | 'berry' | 'gold' | 'stone';
+export type UnitKind = 'villager' | 'militia' | 'spearman' | 'archer' | 'scout' | 'ram';
 export type BuildingKind =
   | 'towncenter'
   | 'house'
@@ -11,8 +11,29 @@ export type BuildingKind =
   | 'stable'
   | 'lumbercamp'
   | 'miningcamp'
-  | 'farm';
-export type TechId = 'loom' | 'wheelbarrow' | 'doublebit' | 'forging' | 'scalemail' | 'fletching';
+  | 'farm'
+  | 'mill'
+  | 'workshop'
+  | 'market'
+  | 'tower'
+  | 'wall'
+  | 'gate';
+export type TechId =
+  | 'loom'
+  | 'wheelbarrow'
+  | 'doublebit'
+  | 'forging'
+  | 'scalemail'
+  | 'fletching'
+  | 'heavyplow'
+  | 'goldpan'
+  | 'crane'
+  | 'masonry'
+  | 'bracing'
+  | 'plate'
+  | 'bodkin'
+  | 'husbandry';
+export type MapType = 'classic' | 'meadow' | 'river' | 'highland' | 'lakes' | 'forest';
 export type Stance = 'aggressive' | 'defensive' | 'standground';
 export type UnitPhase =
   | 'idle'
@@ -93,17 +114,21 @@ export interface ResourceNode {
   tz: number;
   variant: number;
   depleted: boolean;
-  reservedBy: number;
+  /** Last blow it took and where it came from: the picture shakes, and a tree falls away from the axe. */
+  hitAt: number;
+  hitFrom: number;
+  depletedAt: number;
 }
 
 export type UnitTask =
-  | { type: 'move'; x: number; z: number; attackMove: boolean; flowKey: number; flowUntil: number }
+  | { type: 'move'; x: number; z: number; attackMove: boolean; pace?: number; face?: number }
   | { type: 'gather'; nodeId: number }
   | { type: 'build'; buildingId: number }
   | { type: 'attack'; targetType: 'unit'; targetId: number }
   | { type: 'attack'; targetType: 'building'; targetId: number }
-  | { type: 'garrison'; buildingId: number }
-  | { type: 'hold'; x: number; z: number };
+  | { type: 'garrison'; buildingId: number };
+
+export type ActionKind = 'gather' | 'drop' | 'build' | 'attack';
 
 export interface Unit {
   id: number;
@@ -113,7 +138,12 @@ export interface Unit {
   z: number;
   prevX: number;
   prevZ: number;
+  /** Heading in radians: forward is (sin, cos). */
   facing: number;
+  prevFacing: number;
+  /** Ground speed of this tick (tiles/s) and total distance walked: they drive the walking clips. */
+  speed: number;
+  travel: number;
   hp: number;
   maxHp: number;
   radius: number;
@@ -124,26 +154,38 @@ export interface Unit {
   pathToken: number;
   pathPending: boolean;
   pathCooldown: number;
+  pathGoalX: number;
+  pathGoalZ: number;
+  /** Seconds without getting closer to where it is going. */
+  stuck: number;
   stance: Stance;
   attackCooldown: number;
-  gatherProgress: number;
+  /** Animated action in progress: the effect happens at `actHitAt`, not when it starts. */
+  act: string;
+  actKind: ActionKind | null;
+  actAt: number;
+  actHitAt: number;
+  actEnd: number;
+  actDone: boolean;
+  actTarget: number;
+  actCount: number;
+  /** Place where it stands to work on `spotFor`. */
+  spotX: number;
+  spotZ: number;
+  spotFor: number;
   carrying: ResourceType | null;
   carryAmount: number;
-  dropoffId: number;
   buildTargetId: number;
   autoTargetId: number;
   autoTargetType: 'unit' | 'building' | null;
-  animClock: number;
-  lastActionAt: number;
   lastDamageAt: number;
+  hurtFrom: number;
+  diedAt: number;
   deathTimer: number;
   garrisonedIn: number;
   homeX: number;
   homeZ: number;
-  speedMul: number;
-  gatherMul: number;
   retargetTimer: number;
-  flowSampleTimer: number;
 }
 
 export interface QueueItem {
@@ -185,7 +227,9 @@ export interface Building {
   hasRally: boolean;
   attackCooldown: number;
   lastDamageAt: number;
-  buildStartedAt: number;
+  /** Workers have started: from now on it blocks the way. */
+  solid: boolean;
+  doorAt: number;
   farmAmount: number;
   farmMax: number;
   destroyedAt: number;
@@ -208,6 +252,8 @@ export interface Projectile {
   targetType: 'unit' | 'building';
   kind: 'arrow' | 'tcarrow';
   hit: boolean;
+  /** Height it leaves from, in metres. */
+  height: number;
 }
 
 export interface Rubble {
@@ -217,7 +263,9 @@ export interface Rubble {
   x: number;
   z: number;
   size: number;
+  at: number;
   until: number;
+  progress: number;
 }
 
 export interface PlayerEconomy {
@@ -238,24 +286,28 @@ export interface PlayerStats {
   buildingsLost: number;
   ageTimes: Partial<Record<Age, number>>;
   score: number;
+  /** Enemy buildings brought down, by kind, and deals struck at the market. */
+  razed: Partial<Record<BuildingKind, number>>;
+  trades: number;
+  /** Every ten seconds: soldiers, villagers, resources gathered so far. */
+  history: Array<[number, number, number]>;
 }
 
 export type FloatingKind = 'resource' | 'damage' | 'info';
 
 export type GameEvent =
   | { type: 'sfx'; name: SfxName; x?: number; z?: number; volume?: number }
-  | { type: 'fx'; fx: FxName; x: number; z: number; color?: string }
-  | { type: 'popup'; text: string; x: number; z: number; kind: FloatingKind }
-  | { type: 'alert'; text: string; tone: 'info' | 'warn' | 'good' }
+  | { type: 'fx'; fx: FxName; x: number; z: number; h?: number; angle?: number }
+  | { type: 'popup'; text: string; x: number; z: number; kind: FloatingKind; resource?: ResourceType }
+  /** `text` is a key of the dictionary in core/i18n.ts. */
+  | { type: 'alert'; text: string; tone: 'info' | 'warn' | 'good'; args?: Record<string, string | number>; x?: number; z?: number }
   | { type: 'attackPing'; owner: Owner; x: number; z: number }
   | { type: 'underAttack'; owner: Owner; x: number; z: number }
   | { type: 'ageUp'; owner: Owner; age: Age }
   | { type: 'trained'; owner: Owner; kind: UnitKind }
   | { type: 'buildingPlaced'; owner: Owner; kind: BuildingKind }
   | { type: 'buildingComplete'; owner: Owner; kind: BuildingKind }
-  | { type: 'gameOver'; winner: Owner; summary: MatchSummary }
-  | { type: 'selectionChanged' }
-  | { type: 'save'; ok: boolean };
+  | { type: 'gameOver'; winner: Owner; summary: MatchSummary };
 
 export type SfxName =
   | 'chop'
@@ -274,13 +326,31 @@ export type SfxName =
   | 'defeat'
   | 'deposit'
   | 'placeError'
-  | 'place';
+  | 'place'
+  | 'reap'
+  | 'pick'
+  | 'timber'
+  | 'ram'
+  | 'collapse'
+  | 'arrowHit'
+  | 'death'
+  | 'horse'
+  | 'coin'
+  | 'bell'
+  | 'achievement';
 
 export type FxName =
   | 'hit'
   | 'wood'
   | 'stone'
-  | 'woosh'
+  | 'gold'
+  | 'leaves'
+  | 'wheat'
+  | 'berry'
+  | 'build'
+  | 'smash'
+  | 'timber'
+  | 'collapse'
   | 'death'
   | 'dust'
   | 'sparkle';
@@ -290,25 +360,17 @@ export interface MatchSummary {
   duration: number;
   stats: [PlayerStats, PlayerStats];
   ages: [Age, Age];
-  reason: 'conquest' | 'surrender';
-}
-
-export interface FogSnapshot {
-  state: Uint8Array;
-  version: number;
-}
-
-export interface MapTile {
-  blocked: boolean;
-  height: number;
-  terrain: number;
+  reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers';
 }
 
 export interface SkirmishMap {
+  type: MapType;
   seed: number;
   size: number;
+  /** 0 free, 1 deposit, 2 impassable ground (water, cliff). */
   tiles: Uint8Array;
   heights: Float32Array;
+  /** 0 grass, 1 lush grass, 2 dirt, 3 water, 4 ford, 5 cliff, 6 ramp. */
   terrain: Uint8Array;
   nodes: ResourceNode[];
   playerStart: Vec2;
@@ -318,22 +380,9 @@ export interface SkirmishMap {
 }
 
 export const RESOURCE_ORDER: ResourceType[] = ['food', 'wood', 'gold', 'stone'];
-export const UNIT_KINDS: UnitKind[] = ['villager', 'militia', 'spearman', 'archer', 'scout'];
+export const UNIT_KINDS: UnitKind[] = ['villager', 'militia', 'spearman', 'archer', 'scout', 'ram'];
 export const AGES: Age[] = [1, 2, 3];
 export const STANCES: Stance[] = ['aggressive', 'defensive', 'standground'];
-
-export const AGE_NAMES: Record<Age, string> = {
-  1: 'Dark Age',
-  2: 'Feudal Age',
-  3: 'Castle Age',
-};
-
-export const RESOURCE_LABELS: Record<ResourceType, string> = {
-  food: 'Food',
-  wood: 'Wood',
-  gold: 'Gold',
-  stone: 'Stone',
-};
 
 export const OWNER_COLORS: Record<Owner, string> = {
   0: '#4f9cf5',
@@ -359,5 +408,8 @@ export function emptyStats(): PlayerStats {
     buildingsLost: 0,
     ageTimes: {},
     score: 0,
+    razed: {},
+    trades: 0,
+    history: [],
   };
 }

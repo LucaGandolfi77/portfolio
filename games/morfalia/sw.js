@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "morfalia";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.3.1";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -19,8 +19,9 @@ const ASSETS = [
   './icons/icon-192.svg',
   './icons/icon-512.svg',
   './vendor/three.js',
-  './models/personaggi.glb',
-  './models/animazioni.glb',
+  './models/mimo.glb',
+  './models/orsola.glb',
+  './models/custodi.glb',
   './src/main.js',
   './src/data/config.js',
   './src/data/items.js',
@@ -33,6 +34,10 @@ const ASSETS = [
   './src/engine/worldgen.js',
   './src/engine/simulation.js',
   './src/engine/models3d.js',
+  './src/engine/bake.js',
+  './src/engine/pathfind.js',
+  './src/engine/guide.js',
+  './src/engine/objectbatches.js',
   './src/engine/characters.js',
   './src/engine/renderer3d.js',
   './src/ui/input.js',

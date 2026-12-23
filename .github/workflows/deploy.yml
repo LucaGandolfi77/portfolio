@@ -15,14 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Quality gate
-    uses: ./.github/workflows/quality.yml
-
   build:
-    # Deploy on every push to main. The quality gate still runs in parallel
-    # and is visible in the checks, but it must not delay or block publishing
-    # the already-tested build artifact.
+    # Solo build + pubblicazione a ogni push su main. La suite e2e (Playwright)
+    # gira su pull request e a richiesta (quality.yml), così un push di merge non
+    # ricompila dieci app e non riavvia Chromium; build-site.mjs esegue comunque
+    # i test di logica di ogni app prima di pubblicarla.
     runs-on: ubuntu-latest
     steps:
       # Storia completa ma senza blob: serve a `git log` per il <lastmod> della

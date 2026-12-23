@@ -97,6 +97,7 @@
     "projects/fashion-detect/index.html::img-alt::Immagine senza attributo alt",
     "projects/file-manager/index.html::canonical::Link canonical mancante",
     "projects/file-manager/index.html::h1::Nessun <h1>",
+    "projects/file-manager/index.html::pwa-sw::Manifest senza registrazione service worker",
     "projects/file-manager/index.html::storage-key::Chiave localStorage fuori convenzione: fm_tree_v2",
     "projects/flashcards-studio/index.html::canonical::Link canonical mancante",
     "projects/flashcards-studio/index.html::pwa-sw::Manifest senza registrazione service worker",

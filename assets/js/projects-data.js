@@ -509,10 +509,10 @@ const PROJECTS_DATA = [
   {
     "id": "ios-file-manager",
     "title": "File Manager & Reader",
-    "description": "Virtual file system with a Notepad++-style code viewer (.py, .cpp…), PDF reader and image preview — optimized for iPhone.",
+    "description": "Offline file manager with a liquid-glass interface: import files and folders, organise with trash, favourites and search inside files, read code, Markdown, CSV, PDF, images, audio, video and ZIP, edit text with undo, export ZIP backups. No account, no server — IT/EN PWA.",
     "href": "projects/file-manager/index.html",
     "emoji": "📁",
-    "badge": "Utility / iOS",
+    "badge": "Utility / PWA",
     "badgeColor": "#00d4ff"
   },
   {
@@ -562,11 +562,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "pocket-wild",
-    "title": "POCKET WILD — Catch. Build. Mutate.",
-    "description": "A 2D top-down creature-capture survival game à la Palworld: procedural biomes, throw spheres to catch geometric Pals, evolve, splice genes in the lab, fuse, build a base, fight Alpha bosses. Vanilla JS, zero assets, iPhone + desktop.",
-    "href": "projects/pocket-wild/legacy-pocket-wild.html",
+    "title": "Pocket Wild",
+    "description": "A 3D adventure inside an unfinished notebook: draw the creatures to befriend them, ride them, fight beside them and let them run your base until the colour comes back. 20 creatures, 6 regions, a real ending. iPhone + desktop, works offline.",
+    "href": "projects/pocket-wild/",
     "emoji": "🐾",
-    "badge": "Game / Survival",
+    "badge": "Game / Adventure 3D",
     "badgeColor": "#52ff9e"
   },
   {

@@ -1,7 +1,7 @@
 {
   "name": "MORFALIA — Cronache della Valle Silente",
   "short_name": "Morfalia",
-  "description": "Avventura cozy di ricostruzione, habitat e creature originali: risveglia 5 regioni sopite, impara poteri mimetici, costruisci 30 habitat e scopri il mistero dei Custodi.",
+  "description": "Avventura cozy di ricostruzione, habitat e creature originali: fai risuonare 5 campanili muti, raccogli innesti dai Biomini amici, costruisci 50 habitat e scopri il mistero dei Custodi.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -6,14 +6,10 @@ const DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
 export interface PathFinderOptions {
   maxNodes?: number;
-}
-
-export interface FlowField {
-  size: number;
-  /** 0 = no direction, otherwise (dx + 1) * 3 + (dz + 1) + 1. */
-  directions: Uint8Array;
-  /** Manhattan-ish distance in tiles, 65535 = unreachable. */
-  distance: Uint16Array;
+  /** Whose gates are open (their tiles hold 2 + owner). */
+  owner?: number;
+  /** When the goal cannot be reached, lead to the closest point instead of giving up. */
+  partial?: boolean;
 }
 
 function tileCenter(tx: number, tz: number): Vec2 {
@@ -123,6 +119,7 @@ export function findPath(
   options: PathFinderOptions = {},
 ): Vec2[] {
   const maxNodes = options.maxNodes ?? size * size;
+  if (options.owner !== undefined) grid = grid.map((value) => (value === 2 + options.owner! ? 0 : value));
   const start = nearestWalkable(grid, size, Math.floor(startX), Math.floor(startZ));
   const goal = nearestWalkable(grid, size, Math.floor(goalX), Math.floor(goalZ));
   if (!start || !goal) return [];
@@ -186,6 +183,8 @@ export function findPath(
   fScore[startIndex] = heuristic(start.x, start.z);
   push(startIndex, fScore[startIndex]!);
   let expanded = 0;
+  let closest = startIndex;
+  let closestH = fScore[startIndex]!;
 
   while (heap.length > 0 && expanded < maxNodes) {
     const current = pop();
@@ -196,6 +195,11 @@ export function findPath(
 
     const cx = current % size;
     const cz = (current / size) | 0;
+    const h = heuristic(cx, cz);
+    if (h < closestH) {
+      closestH = h;
+      closest = current;
+    }
 
     for (let i = 0; i < 8; i++) {
       const dx = DX[i]!;
@@ -215,9 +219,13 @@ export function findPath(
     }
   }
 
-  if (cameFrom[goalIndex] === -1 && goalIndex !== startIndex) return [];
+  let end = goalIndex;
+  if (cameFrom[goalIndex] === -1) {
+    if (!options.partial || closest === startIndex) return [];
+    end = closest;
+  }
   const raw: Vec2[] = [];
-  let cursor = goalIndex;
+  let cursor = end;
   let guard = 0;
   while (cursor !== -1 && guard++ < count) {
     raw.push(tileCenter(cursor % size, (cursor / size) | 0));
@@ -228,73 +236,4 @@ export function findPath(
   raw.shift();
   if (raw.length === 0) return [tileCenter(goal.x, goal.z)];
   return simplify(grid, size, [tileCenter(start.x, start.z), ...raw]).slice(1);
-}
-
-/** BFS flow field for efficient group movement (used for 8+ unit orders). */
-export function computeFlowField(
-  grid: Uint8Array,
-  size: number,
-  goalX: number,
-  goalZ: number,
-): FlowField {
-  const distance = new Uint16Array(size * size).fill(65535);
-  const directions = new Uint8Array(size * size);
-  const goal = nearestWalkable(grid, size, Math.floor(goalX), Math.floor(goalZ));
-  if (!goal) return { size, directions, distance };
-  const queue = new Int32Array(size * size);
-  let head = 0;
-  let tail = 0;
-  const start = goal.z * size + goal.x;
-  distance[start] = 0;
-  queue[tail++] = start;
-
-  while (head < tail) {
-    const current = queue[head++]!;
-    const cx = current % size;
-    const cz = (current / size) | 0;
-    const nextDistance = distance[current]! + 1;
-    for (let i = 0; i < 8; i++) {
-      const dx = DX[i]!;
-      const dz = DZ[i]!;
-      if (!canMove(grid, size, cx, cz, dx, dz)) continue;
-      const nx = cx + dx;
-      const nz = cz + dz;
-      const next = nz * size + nx;
-      if (distance[next]! <= nextDistance) continue;
-      distance[next] = nextDistance;
-      queue[tail++] = next;
-    }
-  }
-
-  for (let z = 0; z < size; z++) {
-    for (let x = 0; x < size; x++) {
-      const index = z * size + x;
-      if (distance[index] === 0 || distance[index] === 65535) continue;
-      let bestDistance = distance[index]!;
-      let bestDx = 0;
-      let bestDz = 0;
-      for (let i = 0; i < 8; i++) {
-        const dx = DX[i]!;
-        const dz = DZ[i]!;
-        if (!canMove(grid, size, x, z, dx, dz)) continue;
-        const candidate = distance[(z + dz) * size + (x + dx)]!;
-        if (candidate < bestDistance) {
-          bestDistance = candidate;
-          bestDx = dx;
-          bestDz = dz;
-        }
-      }
-      if (bestDx !== 0 || bestDz !== 0) {
-        directions[index] = (bestDx + 1) * 3 + (bestDz + 1) + 1;
-      }
-    }
-  }
-
-  return { size, directions, distance };
-}
-
-export function decodeDirection(value: number): { dx: number; dz: number } {
-  if (value === 0) return { dx: 0, dz: 0 };
-  const encoded = value - 1;
-  return { dx: Math.floor(encoded / 3) - 1, dz: (encoded % 3) - 1 };
 }
