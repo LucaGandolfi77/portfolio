@@ -8,6 +8,7 @@ import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
 import { VISITORS, VISITORS_BY_ID, VISITOR_CHATTER, visitorLines } from '../data/visitors.js';
 import { generateRegionWorld, replenishRegionNodes } from './worldgen.js';
+import { findPath, smoothPath } from './pathfind.js';
 import { sound } from './audio.js';
 import { saveGame } from './storage.js';
 
@@ -252,12 +253,61 @@ export class GameSimulation {
     const tryY = p.y + ny * speed * dt;
     if (this.canStepTo(tryX, p.y)) p.x = tryX;
     if (this.canStepTo(p.x, tryY)) p.y = tryY;
+    this.markWalked(speed * dt);
+    this.keepApart();
 
     this.stepSoundTimer -= dt;
     if (this.stepSoundTimer <= 0) {
       sound.playStep();
       this.stepSoundTimer = 0.28;
     }
+  }
+
+  /** The first steps teach the first lesson: Orsola's guide moves on once Gemma has walked a little. */
+  markWalked(d) {
+    if (this.state.tutWalk) return;
+    this.walked = (this.walked || 0) + d;
+    if (this.walked > 1.6) { this.state.tutWalk = true; this.notifyDirty(); }
+  }
+
+  /** Gemma does not walk through anybody: Biomini and Custodi step aside, Orsola (a bell!) does not. */
+  keepApart() {
+    const p = this.state.player;
+    const room = 0.62;
+    const side = (o) => {
+      let dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
+      if (d >= room) return null;
+      if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+      return { x: dx / d, y: dy / d, push: room - Math.min(d, room) };
+    };
+    for (const o of [...this.region.residents, ...this.visitorsHere]) {
+      const s = side(o);
+      if (!s) continue;
+      const nx = o.x - s.x * s.push, ny = o.y - s.y * s.push;
+      if (this.isWalkable(Math.floor(nx), Math.floor(ny))) { o.x = nx; o.y = ny; }
+    }
+    const s = side(this.profPos);
+    if (s) {
+      const nx = p.x + s.x * s.push, ny = p.y + s.y * s.push;
+      if (this.canStandAt(nx, p.y)) p.x = nx;
+      if (this.canStandAt(p.x, ny)) p.y = ny;
+    }
+  }
+
+  /** Free for walking a route: like isWalkable, and not where Orsola stands. */
+  isRouteFree(tx, ty) {
+    return this.isWalkable(tx, ty) && !(tx === Math.floor(this.profPos.x) && ty === Math.floor(this.profPos.y));
+  }
+
+  /** Starts a walk around the obstacles; the target may be a tile, a place or somebody who moves. */
+  walkTo(target) {
+    const p = this.state.player;
+    const r = findPath((x, y) => this.isRouteFree(x, y), MAP_W, MAP_H, Math.floor(p.x), Math.floor(p.y), Math.floor(target.x), Math.floor(target.y));
+    target.path = smoothPath(r.path, { x: p.x, y: p.y }, (x, y) => this.canStandAt(x, y));
+    target.far = r.gap > 1.5;                // not even next to it: the way is closed
+    target.goalX = target.x;
+    target.goalY = target.y;
+    this.walkTarget = target;
   }
 
   /** True if Gemma's footprint (the same square canStandAt tests) overlaps tile tx,ty. */
@@ -294,14 +344,14 @@ export class GameSimulation {
 
     // Check if tapped Orsola
     if (Math.hypot(worldX - this.profPos.x, worldY - this.profPos.y) < 0.95) {
-      this.walkTarget = { x: this.profPos.x, y: this.profPos.y + 0.9, interactType: 'prof' };
+      this.walkTo({ x: this.profPos.x, y: this.profPos.y + 0.9, interactType: 'prof' });
       return;
     }
 
     // Check if tapped a returning Custode
     for (const v of this.visitorsHere) {
       if (Math.hypot(worldX - v.x, worldY - v.y) < 0.85) {
-        this.walkTarget = { x: v.x, y: v.y + 0.8, interactType: 'visitor', visitorId: v.id };
+        this.walkTo({ x: v.x, y: v.y + 0.8, interactType: 'visitor', visitorId: v.id });
         return;
       }
     }
@@ -309,7 +359,7 @@ export class GameSimulation {
     // Check if tapped a Biomino resident
     for (const res of this.region.residents) {
       if (Math.hypot(worldX - res.x, worldY - res.y) < 0.85) {
-        this.walkTarget = { x: res.x, y: res.y, interactType: 'resident', residentId: res.id };
+        this.walkTo({ x: res.x, y: res.y, interactType: 'resident', residentId: res.id });
         return;
       }
     }
@@ -322,7 +372,9 @@ export class GameSimulation {
       this.interactAtTile(tx, ty);
       return;
     }
-    this.walkTarget = { x: tx + 0.5, y: ty + 0.5, interactType: 'tile', tx, ty };
+    // a tap on open ground with the bare hand is just a walk, right up to that point
+    const open = this.state.activePower === 'hand' && !this.state.buildItemId && !this.region.objects[`${tx},${ty}`] && this.isWalkable(tx, ty);
+    this.walkTo({ x: tx + 0.5, y: ty + 0.5, interactType: open ? 'walk' : 'tile', tx, ty });
   }
 
   triggerPrimaryAction() {
@@ -1358,6 +1410,69 @@ export class GameSimulation {
     }
   }
 
+  /** What happens at the end of a walk. */
+  arrive(wt) {
+    const p = this.state.player;
+    this.walkTarget = null;
+    if (wt.interactType === 'prof') this.talkToProfessor();
+    else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
+    else if (wt.interactType === 'resident') {
+      const r = this.region.residents.find((x) => x.id === wt.residentId);
+      if (r) this.interactWithResident(r);
+    } else if (wt.interactType === 'tile') {
+      p.facingX = wt.tx + 0.5 - p.x;
+      p.facingY = wt.ty + 0.5 - p.y;
+      this.interactAtTile(wt.tx, wt.ty);
+    }
+  }
+
+  updateWalk(dt) {
+    const p = this.state.player;
+    const wt = this.walkTarget;
+    // somebody who strolls: follow them, and find the way again when they moved
+    const who = wt.interactType === 'resident' ? this.region.residents.find((r) => r.id === wt.residentId)
+      : wt.interactType === 'visitor' ? this.visitorsHere.find((v) => v.id === wt.visitorId) : null;
+    if (who) { wt.x = who.x; wt.y = who.y; }
+    if (Math.hypot(wt.x - wt.goalX, wt.y - wt.goalY) > 0.7) { this.walkTo(wt); wt.best = undefined; }
+
+    const dist = Math.hypot(wt.x - p.x, wt.y - p.y);
+    if (wt.interactType !== 'walk' && dist <= 1.05) { this.arrive(wt); return; }
+    while (wt.path.length && Math.hypot(wt.path[0].x - p.x, wt.path[0].y - p.y) < 0.1) { wt.path.shift(); wt.best = undefined; }
+    if (!wt.path.length) {
+      // the end of the way: use what is within reach, or say that it is closed
+      if (wt.interactType === 'walk') this.walkTarget = null;
+      else if (dist <= 1.85) this.arrive(wt);
+      else {
+        this.walkTarget = null;
+        if (wt.far) this.toast('🧭 Da qui non si passa: serve un ponte, o liberare la strada.');
+      }
+      return;
+    }
+    const to = wt.path[0];
+    const dx = to.x - p.x, dy = to.y - p.y, d = Math.hypot(dx, dy);
+    const step = Math.min(d, 5.4 * dt);
+    p.facingX = dx / d;
+    p.facingY = dy / d;
+    const nextX = p.x + (dx / d) * step, nextY = p.y + (dy / d) * step;
+    if (this.canStepTo(nextX, p.y)) p.x = nextX;
+    if (this.canStepTo(p.x, nextY)) p.y = nextY;
+    this.markWalked(step);
+    this.keepApart();
+    // the world changed under the route (a rock, a pond): look for another way once, then stop
+    if (wt.best === undefined || d < wt.best - 0.02) { wt.best = d; wt.stuck = 0; }
+    else if ((wt.stuck += dt) > 0.4) {
+      if (dist <= 1.85 && wt.interactType !== 'walk') this.arrive(wt);
+      else if (!wt.retried) { wt.retried = true; wt.best = undefined; this.walkTo(wt); }
+      else this.walkTarget = null;
+      return;
+    }
+    this.stepSoundTimer -= dt;
+    if (this.stepSoundTimer <= 0) {
+      sound.playStep();
+      this.stepSoundTimer = 0.28;
+    }
+  }
+
   update(dt) {
     // 1. Time progression
     this.state.timeOfDay += (24 / DAY_LENGTH_SECONDS) * dt;
@@ -1391,71 +1506,7 @@ export class GameSimulation {
     }
 
     // 2. Tap-to-walk steering
-    if (this.walkTarget) {
-      const p = this.state.player;
-      const dx = this.walkTarget.x - p.x;
-      const dy = this.walkTarget.y - p.y;
-      const dist = Math.hypot(dx, dy);
-      const stopDist = this.walkTarget.interactType === 'tile' ? 1.05 : 1.0;
-      if (dist <= stopDist) {
-        const wt = this.walkTarget;
-        this.walkTarget = null;
-        if (wt.interactType === 'prof') this.talkToProfessor();
-        else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
-        else if (wt.interactType === 'resident') {
-          const r = this.region.residents.find((x) => x.id === wt.residentId);
-          if (r) this.interactWithResident(r);
-        } else if (wt.interactType === 'tile') {
-          p.facingX = wt.tx + 0.5 - p.x;
-          p.facingY = wt.ty + 0.5 - p.y;
-          this.interactAtTile(wt.tx, wt.ty);
-        }
-      } else {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const speed = 5.4;
-        p.facingX = nx;
-        p.facingY = ny;
-        const nextX = p.x + nx * speed * dt;
-        const nextY = p.y + ny * speed * dt;
-        let moved = false;
-        if (this.canStepTo(nextX, p.y)) { p.x = nextX; moved = true; }
-        if (this.canStepTo(p.x, nextY)) { p.y = nextY; moved = true; }
-        // Pressed against an obstacle (a zero-length step on the free axis still counts as
-        // "moved"): if the distance stops shrinking for half a second, act from here when the
-        // tile is within reach, as a near tap does, or else give up the walk.
-        const wt = this.walkTarget;
-        if (wt.best === undefined || dist < wt.best - 0.02) { wt.best = dist; wt.stuck = 0; }
-        else wt.stuck += dt;
-        const stuck = (moved && wt.stuck > 0.5) || !moved;
-        if (stuck && wt.interactType !== 'tile' && dist <= 1.7) {
-          // a character behind something, but within the reach of the action button: talk from here
-          this.walkTarget = null;
-          if (wt.interactType === 'prof') this.talkToProfessor();
-          else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
-          else {
-            const r = this.region.residents.find((x) => x.id === wt.residentId);
-            if (r) this.interactWithResident(r);
-          }
-        } else if (moved && wt.stuck > 0.5) {
-          this.walkTarget = null;
-          if (wt.interactType === 'tile' && dist <= 1.85) {
-            p.facingX = wt.tx + 0.5 - p.x;
-            p.facingY = wt.ty + 0.5 - p.y;
-            this.interactAtTile(wt.tx, wt.ty);
-          }
-        } else if (!moved) {
-          // Blocked by obstacle -> stop walk target cleanly
-          this.walkTarget = null;
-        } else {
-          this.stepSoundTimer -= dt;
-          if (this.stepSoundTimer <= 0) {
-            sound.playStep();
-            this.stepSoundTimer = 0.28;
-          }
-        }
-      }
-    }
+    if (this.walkTarget) this.updateWalk(dt);
 
     // 3. Crops growth
     for (const obj of Object.values(this.region.objects)) {

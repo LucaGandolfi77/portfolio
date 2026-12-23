@@ -20,6 +20,7 @@ import { HABITATS } from '../src/data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../src/data/story.js';
 import { VISITORS } from '../src/data/visitors.js';
 import { createInitialState, GameSimulation } from '../src/engine/simulation.js';
+import { guideFor, dockFor } from '../src/engine/guide.js';
 import { saveGame, loadGame } from '../src/engine/storage.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh } from '../src/engine/models3d.js';
 
@@ -286,6 +287,65 @@ for (const v of VISITORS) {
   const x0 = st.player.x;
   for (let i = 0; i < 20; i++) sim.movePlayerBy(-1, 0, 1 / 60);
   assert.ok(st.player.x < x0 - 0.2, 'a stuck Mimo can step out');
+}
+
+// 4e. Walks go around obstacles, stop next to what cannot be stood on, and say so when the way is closed
+{
+  const st = createInitialState();
+  const said = [];
+  const sim = new GameSimulation(st, { onToast: (t) => said.push(t) });
+  const reset = () => { for (let x = 5; x <= 25; x++) for (let y = 12; y <= 28; y++) { sim.region.tiles[y][x] = 'withered'; delete sim.region.objects[`${x},${y}`]; } };
+  const walk = () => { for (let i = 0; i < 1200 && sim.walkTarget; i++) sim.update(1 / 60); };
+  reset();
+  sim.region.residents = [];
+  // a U-shaped wall open on the far side: a straight walk would get stuck in it
+  for (let y = 16; y <= 24; y++) sim.region.objects[`15,${y}`] = { type: 'boulder', x: 15, y, solid: true };
+  for (let x = 10; x <= 15; x++) for (const y of [16, 24]) sim.region.objects[`${x},${y}`] = { type: 'boulder', x, y, solid: true };
+  st.player.x = 13.5; st.player.y = 20.5;
+  sim.setTapTarget(18.5, 20.5);
+  walk();
+  assert.ok(Math.hypot(st.player.x - 18.5, st.player.y - 20.5) < 0.2, 'Gemma walks around a wall');
+  // a node behind the wall is gathered by one tap
+  sim.region.objects['12,20'] = { type: 'node_wood', x: 12, y: 20, solid: false };
+  const wood = st.inventory.wood;
+  sim.setTapTarget(12.5, 20.5);
+  walk();
+  assert.equal(st.inventory.wood, wood + 2, 'one tap gathers what is behind a wall');
+  // a closed ring: she stops outside and says why
+  reset();
+  for (let x = 17; x <= 23; x++) for (let y = 17; y <= 23; y++) if (Math.max(Math.abs(x - 20), Math.abs(y - 20)) === 3) sim.region.tiles[y][x] = 'water';
+  st.player.x = 8.5; st.player.y = 20.5;
+  sim.region.objects['20,20'] = { type: 'node_wood', x: 20, y: 20, solid: false };
+  sim.setTapTarget(20.5, 20.5);
+  walk();
+  assert.equal(sim.walkTarget, null);
+  assert.ok(sim.region.objects['20,20'], 'nothing is taken through a moat');
+  assert.ok(said.some((t) => t.includes('non si passa')), 'a closed way is explained');
+  // nobody is walked through
+  reset();
+  sim.region.residents = [{ id: 'fogliolo', x: 12.5, y: 20.5, targetX: 12.5, targetY: 20.5, hearts: 1, giftTimer: 99 }];
+  st.player.x = 8.5; st.player.y = 20.5;
+  let closest = 9;
+  sim.setTapTarget(16.5, 20.5);
+  for (let i = 0; i < 400 && sim.walkTarget; i++) { sim.update(1 / 60); const f = sim.region.residents[0]; closest = Math.min(closest, Math.hypot(f.x - st.player.x, f.y - st.player.y)); }
+  assert.ok(closest > 0.5, `Gemma keeps off a Biomino (${closest.toFixed(2)})`);
+}
+
+// 4f. The guide always has something to say, from the first step to the last quest
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  assert.match(guideFor(sim).hint, /camminare/);
+  assert.equal(dockFor(sim).craft, false);
+  st.tutWalk = true;
+  assert.ok(guideFor(sim).x !== undefined, 'the first gathering has a place');
+  for (const q of QUESTS) {
+    st.chapter = 6;
+    st.completedQuests = QUESTS.slice(0, QUESTS.indexOf(q)).map((x) => x.id);
+    if (q.check(st)) continue;
+    assert.ok(guideFor(sim)?.hint, `No guide for ${q.id}`);
+  }
+  assert.ok(Object.values(dockFor(sim)).every(Boolean), 'an advanced save sees every button');
 }
 
 // 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 56 Biomini, all object types)

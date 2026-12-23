@@ -4,6 +4,7 @@ import { MAP_W, MAP_H, TILES, POWERS, getTimePeriod, getHarmonyLevel } from '../
 import { BIOMINI_BY_ID } from '../data/biomini.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, getMat } from './models3d.js';
 import { flatten, bakeParts, windTime, swayMaterial, glassMaterial } from './bake.js';
+import { guideFor } from './guide.js';
 import { ObjectBatches } from './objectbatches.js';
 import { loadCharacters } from './characters.js';
 import { VISITORS_BY_ID } from '../data/visitors.js';
@@ -181,6 +182,21 @@ export class WorldRenderer3D {
     this.walkRing.visible = false;
     this.scene.add(this.walkRing);
 
+    // Orsola's guide: a little brass bell hopping over the next thing to do
+    {
+      const g = new THREE.Group();
+      const brass = getMat(0xffcf5a, { emissive: 0xffa92e, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.3 });
+      for (const [geo, y] of [[new THREE.CylinderGeometry(0.05, 0.2, 0.26, 12), 0], [new THREE.CylinderGeometry(0.2, 0.24, 0.05, 12), -0.15], [new THREE.SphereGeometry(0.06, 8, 6), 0.16], [new THREE.SphereGeometry(0.055, 8, 6), -0.2]]) {
+        const m = new THREE.Mesh(geo, brass);
+        m.position.y = y;
+        g.add(m);
+      }
+      this.guideBell = flatten(g).root;
+      this.guideBell.visible = false;
+      this.scene.add(this.guideBell);
+    }
+    this.guide = null;
+
     // Caches for incremental syncing
     this.currentRegionId = null;
     this.tileInstanced = {};
@@ -350,6 +366,20 @@ export class WorldRenderer3D {
     this.raycaster.setFromCamera(ndc, this.camera);
     const obj = this.batches.pick(this.raycaster);
     return obj ? { x: obj.x + 0.5, y: obj.y + 0.5, obj } : null;
+  }
+
+  /** The character under the finger: the nearest body on screen, within its own size. */
+  pickActorAt(sx, sy, sim) {
+    const all = [{ x: sim.profPos.x, y: sim.profPos.y, h: 0.6 }, ...(sim.visitorsHere || []).map((v) => ({ x: v.x, y: v.y, h: 0.5 })), ...sim.region.residents.map((r) => ({ x: r.x, y: r.y, h: 0.38 }))];
+    let best = null, bd = Infinity;
+    for (const a of all) {
+      const c = this.projectToScreen(a.x, a.h, a.y);
+      const foot = this.projectToScreen(a.x, 0, a.y);
+      if (!c || !foot) continue;
+      const d = Math.hypot(sx - c.x, sy - c.y);
+      if (d < Math.max(24, (foot.y - c.y) * 1.25) && d < bd) { bd = d; best = a; }
+    }
+    return best;
   }
 
   projectToScreen(wx, wy, wz) {
@@ -666,6 +696,36 @@ export class WorldRenderer3D {
       ctx.restore();
     }
 
+    // The next thing to do is off screen: an arrow on the edge points at it
+    if (this.guide && this.guide.x !== undefined) {
+      const look = this.camLookAt;
+      const p = this.projectToScreen(this.guide.x, 0.6, this.guide.y);
+      const top = 118, bottom = this.height - 170;
+      if (!p || p.x < 16 || p.x > this.width - 16 || p.y < top || p.y > bottom) {
+        const wx = this.guide.x - look.x, wz = this.guide.y - look.z;
+        const c = Math.cos(this.camYaw), s = Math.sin(this.camYaw);
+        const ang = Math.atan2(wx * s + wz * c, wx * c - wz * s);      // the ground seen from the camera
+        const cx = this.width / 2, cy = (top + bottom) / 2;
+        const k = Math.min((cx - 34) / Math.max(0.001, Math.abs(Math.cos(ang))), ((bottom - top) / 2 - 12) / Math.max(0.001, Math.abs(Math.sin(ang))));
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang) * (k + Math.sin(this.time * 5) * 3), cy + Math.sin(ang) * (k + Math.sin(this.time * 5) * 3));
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(28, 34, 22, 0.86)';
+        ctx.fill();
+        ctx.strokeStyle = '#f7cf6a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(10, 0); ctx.lineTo(-5, -8); ctx.lineTo(-1, 0); ctx.lineTo(-5, 8);
+        ctx.closePath();
+        ctx.fillStyle = '#ffdf7e';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     // Virtual joystick overlay when dragging
     if (joystick && joystick.active) {
       ctx.save();
@@ -910,6 +970,16 @@ export class WorldRenderer3D {
       this.walkRing.scale.setScalar(0.9 + Math.sin(this.time * 7) * 0.15);
     } else {
       this.walkRing.visible = false;
+    }
+
+    // the guide is read five times a second, the bell hops every frame
+    if (!(this.time < this.nextGuide)) { this.nextGuide = this.time + 0.2; this.guide = this.showGuide === false ? null : guideFor(sim); }
+    const at = this.guide && this.guide.x !== undefined ? this.guide : null;
+    this.guideBell.visible = !!at;
+    if (at) {
+      const tall = this.guide.x === sim.regionMeta.sanctuaryPos.x + 0.5 && this.guide.y === sim.regionMeta.sanctuaryPos.y + 0.5;
+      this.guideBell.position.set(at.x, (tall ? 3.1 : 1.35) + Math.abs(Math.sin(this.time * 3.2)) * 0.22, at.y);
+      this.guideBell.rotation.z = Math.sin(this.time * 6.4) * 0.22;
     }
 
     // 7. Smooth Camera Orbit Follow + Shadow Sun Tracking

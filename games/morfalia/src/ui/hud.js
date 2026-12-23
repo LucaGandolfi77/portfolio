@@ -5,6 +5,7 @@ import { BIOMINI, BIOMINI_BY_ID, RARITIES } from '../data/biomini.js';
 import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
 import { VISITORS } from '../data/visitors.js';
+import { guideFor, dockFor } from '../engine/guide.js';
 import { sound } from '../engine/audio.js';
 import { saveGame, clearSave, exportSaveString, importSaveString } from '../engine/storage.js';
 
@@ -13,6 +14,7 @@ export class HudController {
     this.sim = sim;
     this.onResetGame = onResetGame;
     this.dialogQueue = [];
+    this.toastQueue = [];
     this.dialogOnDone = null;
     this.activePanel = null;
     this.activeTab = null;
@@ -32,6 +34,8 @@ export class HudController {
       energyText: document.getElementById('hud-energy-text'),
       questBanner: document.getElementById('quest-banner'),
       questBadge: document.getElementById('quest-chapter-badge'),
+      questHint: document.getElementById('quest-hint'),
+      dockBtns: [...document.querySelectorAll('.dock-btn')],
       questText: document.getElementById('quest-objective-text'),
       buildBanner: document.getElementById('build-banner'),
       buildBannerText: document.getElementById('build-banner-text'),
@@ -122,12 +126,23 @@ export class HudController {
     });
   }
 
+  /** Two notices at a time: the others wait their turn, and go by faster when many are waiting. */
   toast(msg, gold = false) {
-    const el = document.createElement('div');
-    el.className = `toast${gold ? ' gold' : ''}`;
-    el.textContent = msg;
-    this.els.toastStack.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    const last = this.toastQueue[this.toastQueue.length - 1];
+    if (last && last.msg === msg) return;
+    this.toastQueue.push({ msg, gold });
+    this.showToasts();
+  }
+
+  showToasts() {
+    while (this.toastQueue.length && this.els.toastStack.childElementCount < 2) {
+      const { msg, gold } = this.toastQueue.shift();
+      const el = document.createElement('div');
+      el.className = `toast${gold ? ' gold' : ''}`;
+      el.textContent = msg;
+      this.els.toastStack.appendChild(el);
+      setTimeout(() => { el.remove(); this.showToasts(); }, this.toastQueue.length > 1 ? 1700 : 3000);
+    }
   }
 
   openDialog(entries, onDone = null) {
@@ -200,17 +215,26 @@ export class HudController {
     const q = this.sim.getCurrentQuest();
     if (q) {
       this.els.questBadge.textContent = `Cap. ${q.chapter}`;
-      this.els.questText.textContent = `${q.title} · ${q.progress(s)}`;
+      this.els.questText.textContent = q.progress(s);
     } else {
       this.els.questBadge.textContent = 'Epilogo';
       this.els.questText.textContent = `Habitat ${s.discoveredHabitats.length}/${HABITATS.length} · Biomini ${s.befriended.length}/${BIOMINI.length}`;
+    }
+
+    // Orsola's guide: the hint under the quest, the lit dock button, the buttons that make sense yet
+    const guide = guideFor(this.sim);
+    this.els.questHint.textContent = guide ? guide.hint : '';
+    const dock = dockFor(this.sim);
+    for (const btn of this.els.dockBtns) {
+      btn.classList.toggle('asleep', !dock[btn.dataset.panel]);
+      btn.classList.toggle('lit', !!guide && guide.dock === btn.dataset.panel);
     }
 
     // Build banner
     if (s.buildItemId && ITEMS[s.buildItemId]) {
       const it = ITEMS[s.buildItemId];
       this.els.buildBanner.classList.remove('hidden');
-      this.els.buildBannerText.textContent = `Posiziona: ${it.icon} ${it.name} (×${s.inventory[s.buildItemId] || 0}) — tocca la mappa`;
+      this.els.buildBannerText.textContent = `Posiziona: ${it.icon} ${it.name} (×${s.inventory[s.buildItemId] || 0}) `;
       this.els.fabIcon.textContent = it.icon;
       this.els.fabLabel.textContent = 'Posa';
     } else {
@@ -225,12 +249,14 @@ export class HudController {
     if (powerSig !== this._lastPowerSig) {
       this._lastPowerSig = powerSig;
       this.els.powerBar.innerHTML = '';
+      this.els.powerBar.classList.toggle('hidden', s.unlockedPowers.length < 2);
       for (const p of POWERS) {
         const unlocked = s.unlockedPowers.includes(p.id);
+        if (!unlocked) continue;            // the bar grows one innesto at a time; the Quaderno lists the rest
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `power-btn${s.activePower === p.id && !s.buildItemId ? ' active' : ''}${unlocked ? '' : ' locked'}`;
-        btn.innerHTML = `<span class="p-icon">${unlocked ? p.icon : '🔒'}</span><span class="p-name">${p.name}</span>`;
+        btn.className = `power-btn${s.activePower === p.id && !s.buildItemId ? ' active' : ''}`;
+        btn.innerHTML = `<span class="p-icon">${p.icon}</span><span class="p-name">${p.name}</span>`;
         btn.addEventListener('click', () => {
           sound.unlock();
           this.sim.setActivePower(p.id);
@@ -406,7 +432,10 @@ export class HudController {
       { id: 'cook', label: '🍲 Cucina' }
     ]);
 
-    const list = RECIPES.filter((r) => r.tab === this.activeTab);
+    // what can be made now comes first
+    const list = RECIPES.filter((r) => r.tab === this.activeTab)
+      .map((r, i) => ({ r, i, can: this.sim.hasItems(r.cost) }))
+      .sort((a, b) => b.can - a.can || a.i - b.i).map((x) => x.r);
     for (const rec of list) {
       const out = ITEMS[rec.out];
       const can = this.sim.hasItems(rec.cost);
@@ -428,15 +457,23 @@ export class HudController {
               <p class="card-desc">${out.desc}</p>
             </div>
           </div>
-          <button class="btn-small" ${can ? '' : 'disabled'}>Crea</button>
+          <div class="card-actions">
+            <button class="btn-small" data-do="craft" ${can ? '' : 'disabled'}>Crea</button>
+            ${owned > 0 && (out.cat === 'placeable' || out.cat === 'seed') ? '<button class="btn-small secondary" data-do="place">Posa</button>' : ''}
+          </div>
         </div>
         <div class="pill-list">${costPills}</div>
       `;
-      card.querySelector('button').addEventListener('click', () => {
+      card.querySelector('[data-do="craft"]').addEventListener('click', () => {
         if (this.sim.craftRecipe(rec.id)) {
-          // If it's a placeable and user crafted it, offer quick placement via bag or stay here
+          const top = c.scrollTop;
           this.renderSheetBody();
+          c.scrollTop = top;
         }
+      });
+      card.querySelector('[data-do="place"]')?.addEventListener('click', () => {
+        this.sim.setBuildItem(rec.out);
+        this.closePanel();
       });
       c.appendChild(card);
     }
@@ -822,7 +859,8 @@ export class HudController {
       <div class="card">
         <p class="card-title">👆 Controlli Mobile & Desktop</p>
         <p class="card-desc">
-          • <strong>Tocca un punto o un oggetto</strong> per far camminare Gemma e interagire automaticamente.<br>
+          • <strong>Tocca un punto o un oggetto</strong> per far camminare Gemma, che gira da sola attorno agli ostacoli e agisce all'arrivo.<br>
+          • La <strong>campanella dorata</strong> indica la prossima cosa da fare; se è lontana, la freccia sul bordo ti dice dove.<br>
           • <strong>Trascina col dito</strong> ovunque sullo schermo per usare lo stick virtuale.<br>
           • Su computer: <strong>WASD / Frecce</strong> per muoverti, <strong>Spazio/E</strong> per agire, <strong>1–9</strong> per i poteri.
         </p>

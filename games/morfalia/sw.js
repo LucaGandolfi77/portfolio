@@ -35,6 +35,8 @@ const ASSETS = [
   './src/engine/simulation.js',
   './src/engine/models3d.js',
   './src/engine/bake.js',
+  './src/engine/pathfind.js',
+  './src/engine/guide.js',
   './src/engine/objectbatches.js',
   './src/engine/characters.js',
   './src/engine/renderer3d.js',
