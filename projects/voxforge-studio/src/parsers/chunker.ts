@@ -35,6 +35,7 @@ export function cleanTextForSpeech(raw: string): string {
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/(\d)\s*\u2013\s*(\d)/g, '$1-$2') // numeric ranges keep a plain hyphen
+    .replace(/([.!?\u2026])[ \t]*[\u2013\u2014][ \t]*/g, '$1 ') // "Ancora? — rispose": the pause is already there
     .replace(/[ \t]*[\u2013\u2014][ \t]*/g, ', ') // dashes (dialogue, asides): a pause, never an English word
     .replace(/\u2026/g, '...')
     .replace(/https?:\/\/\S+/g, '') // drop raw URLs from speech

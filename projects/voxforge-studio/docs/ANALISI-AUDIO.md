@@ -189,9 +189,18 @@ Scaricate con il tuo OK e provate sullo stesso brano (`italiano.txt`, trascritto
 
 **Offline, correzione a quanto scritto prima.** La prova con Paola senza rete è fallita: i file grandi (runtime ONNX, 14,8 MB, e dati del fonemizzatore, 18 MB) non entravano nella cache del service worker (`Cache.put() encountered a network error`). La prova precedente riusciva probabilmente grazie alla cache HTTP del browser. Ora il service worker legge il file per intero prima di salvarlo (`bufferBeforeCaching` in `vite.config.ts`). Verificato: entrambi i file sono in cache e la generazione offline riesce. Non so se l'errore dipenda da Chromium o dal disco quasi pieno di questo Mac.
 
+## 11 bis. "Leggi subito" con le voci del dispositivo (23 dicembre 2026)
+
+- Legge il testo con le voci già installate (Web Speech API, `src/tts/systemReader.ts`): niente da scaricare, ma il browser non dà accesso all'audio, quindi **niente MP3**.
+- **Privacy**: sono offerte solo le voci con `localService`. Quelle remote (per esempio le voci Google di Chrome) manderebbero il testo a un server.
+- **Siri non è utilizzabile**: "Voce 2" (Francesca) è installata su questo Mac, ma un programma compilato non riesce a ottenerla e nel browser non compare. In italiano c'è Alice, più le voci Eloquence, robotiche.
+- La pausa interrompe il brano e la ripresa **riparte dall'inizio del brano** (fino a circa 230 caratteri), perché su Android la pausa nativa si comporta come uno stop.
+- **Provato** in Chromium e WebKit su Mac con un EPUB: avvio, pausa, ripresa, cambio voce, stop. In WebKit un cambio voce ogni tanto saltava un brano; con un'attesa di 200 ms non è più successo in 5 prove su 5.
+- **Non provato**: iPhone, Android e Safari veri; schermo bloccato (su telefono la lettura probabilmente si ferma); un libro lungo.
+
 ## 12. Controlli eseguiti
 
-- `npx vitest run` nel progetto: 14 test superati.
+- `npx vitest run` nel progetto: 24 test superati.
 - `npm run build` (con `tsc --noEmit`): ok.
 - Gate del repo: `run-tests.mjs` 116/116 superati; `check-syntax.mjs` ok; `validate-versions.js` 0 errori; `check-pwa-caches.js` 0 errori (avviso: il service worker generato da Vite non viene analizzato); `audit-pages.mjs` e `audit-projects.mjs` terminati senza errori (solo avvisi su altri progetti).
 

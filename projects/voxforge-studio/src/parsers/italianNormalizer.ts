@@ -174,7 +174,7 @@ export function guessLanguage(text: string): 'it' | 'en' | 'unknown' {
     if (IT_WORDS.has(w)) it++;
     if (EN_WORDS.has(w)) en++;
   }
-  if (it + en < 5) return 'unknown';
+  if (it + en < 3) return 'unknown';
   if (it > en * 1.5) return 'it';
   if (en > it * 1.5) return 'en';
   return 'unknown';

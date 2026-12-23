@@ -13,7 +13,7 @@ describe('Italian text cleaning', () => {
   it('turns dialogue and aside dashes into pauses, never the English word "to"', () => {
     const out = cleanTextForSpeech('Il papà – scusate, il nonno – sorrise.\n— Ancora? — rispose lei.');
     expect(out).not.toMatch(/\bto\b/);
-    expect(out).toBe('Il papà, scusate, il nonno, sorrise.\nAncora?, rispose lei.');
+    expect(out).toBe('Il papà, scusate, il nonno, sorrise.\nAncora? rispose lei.');
     expect(cleanTextForSpeech('pagine 10–12')).toBe('pagine 10-12');
   });
 
@@ -79,5 +79,17 @@ describe('Italian voices', () => {
   it('offers Paola first, so Italian books pick the clearer voice', () => {
     const italian = PIPER_VOICES.filter((v) => v.lang.startsWith('it')).map((v) => v.id);
     expect(italian).toEqual(['it_IT-paola-medium', 'it_IT-riccardo-x_low']);
+  });
+});
+
+describe('guessLanguage on short text', () => {
+  it('recognises the English sample shown at start-up', () => {
+    expect(guessLanguage('Drop any file to generate natural speech right inside your browser, completely free and private. Export files at multiple bitrates and sizes.')).toBe('en');
+  });
+});
+
+describe('dialogue dashes after a full stop or question mark', () => {
+  it('leaves no stray comma', () => {
+    expect(cleanTextForSpeech('Ancora? — rispose lei. — Sì — disse.')).toBe('Ancora? rispose lei. Sì, disse.');
   });
 });
