@@ -10,7 +10,7 @@ function canvas(el, ratio, draw) {
   const fit = () => { const r = Math.min(devicePixelRatio || 1, 2); W = el.clientWidth || 340; H = W * ratio; c.style.height = H + 'px'; c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0); draw(x, W, H); };
   requestAnimationFrame(fit); addEventListener('resize', fit); return { c, x, redraw: () => W && draw(x, W, H), pos: (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; } };
 }
-function drag(c, pos, fn) { c.style.touchAction = 'none'; let on = false; c.addEventListener('pointerdown', (e) => { on = true; c.setPointerCapture?.(e.pointerId); fn(...pos(e), true); }); c.addEventListener('pointermove', (e) => on && fn(...pos(e), false)); for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => { on = false; }); }
+function drag(c, pos, fn) { c.style.touchAction = 'pinch-zoom'; let on = false; c.addEventListener('pointerdown', (e) => { on = true; c.setPointerCapture?.(e.pointerId); fn(...pos(e), true); }); c.addEventListener('pointermove', (e) => on && fn(...pos(e), false)); for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => { on = false; }); }
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 /* ---- reagents on several samples, then a verdict on each ---- */

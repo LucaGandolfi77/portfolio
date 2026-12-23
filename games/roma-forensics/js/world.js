@@ -47,7 +47,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.55, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
 
-  const S = { root: null, name: '', shots: [], pois: new Map(), spots: new Map(), people: new Map(), shot: 0, mode: 'scena', running: false, talk: null, pick: () => {}, shotCb: () => {}, propCb: () => {}, props: null, prop: null, still: reduced, clips: null, api: null };
+  const S = { root: null, name: '', shots: [], pois: new Map(), spots: new Map(), people: new Map(), shot: 0, mode: 'scena', running: false, talk: null, pick: () => {}, shotCb: () => {}, lostCb: () => {}, gone: false, propCb: () => {}, props: null, prop: null, still: reduced, clips: null, api: null };
   const V = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 52, yaw: 0, pitch: 0, vy: 0 }; let tw = null, w = 0, h = 0, inset = 0, insetT = 0;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), fr = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
 
@@ -128,14 +128,14 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     }
   }
   /* ---- loop with automatic quality ---- */
-  let last = 0, acc = 0, n = 0, slow = 0; const stats = { fps: 0, calls: 0, tris: 0 };
+  let last = 0, acc = 0, n = 0, slow = 0; const stats = { frames: 0, fps: 0, calls: 0, tris: 0 };
   function frame(now) {
     if (!S.running) return; requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
     const dt = Math.min(.06, (now - last) / 1000 || .016); last = now; tick(now, dt);
     acc += dt; if (++n === 60) { stats.fps = 60 / acc; if (quality === 'auto') { if (stats.fps < 50 && pr > 1 && ++slow > 1) { pr = Math.max(1, pr - .25); renderer.setPixelRatio(pr); size(); slow = 0; } else if (stats.fps > 57) slow = 0; } acc = n = 0; }
   }
   function tick(now, dt) {
-    renderer.info.reset();
+    renderer.info.reset(); stats.frames++;
     if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } const wide = w / h > .8; p.obj.scale.setScalar(p.zoom * (wide ? .8 : Math.min(.86, w / h * 1.6))); bcam.aspect = w / h; bcam.setViewOffset(w, h, wide ? w * .18 : 0, wide ? 0 : h * .24, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
     else { const m = S.mode === 'servizio' ? 1 : 0; if (Math.abs(U.mixv.value - m) > .002) { U.mixv.value += (m - U.mixv.value) * (S.still ? 1 : Math.min(1, dt * 7)); relight(); } if (S.replay) S.replay(now, dt); placeCam(now); portrait(); fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const P of S.people.values()) if (P.hold.parent && P.hold.visible) { ball.center.copy(P.hold.position); ball.center.y += .9; P.obj.visible = fr.intersectsSphere(ball); if (P.obj.visible) animate(P, dt, now); } renderer.render(scene, cam); hotspots(); }
     stats.calls = Math.max(renderer.info.render.calls, 0); stats.tris = renderer.info.render.triangles;
@@ -153,8 +153,10 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   }
   function size() { w = box.clientWidth || innerWidth; h = box.clientHeight || innerHeight; renderer.setSize(w, h, false); }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null; ro?.observe(box); addEventListener('resize', size);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); S.running = false; S.propCb('lost'); });
-  const start = () => { if (!S.running) { S.running = true; last = performance.now(); requestAnimationFrame(frame); } };
+  let lostT = 0;   // phones may take the 3D context away, typically after a long time in the background
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); S.running = false; clearTimeout(lostT); const wait = () => { lostT = setTimeout(() => document.hidden ? wait() : S.lostCb(), 2500); }; if (!S.gone) wait(); });
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); relight(); if (!document.hidden) start(); });
+  const start = () => { if (!S.running && !S.gone && !renderer.getContext().isContextLost()) { S.running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
   const api = {
     kind: '3d', canvas, stats, get shot() { return S.shot; }, get shots() { return S.shots.length; }, get mode() { return S.mode; }, get pixelRatio() { return pr; },
@@ -176,10 +178,10 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
       await Promise.all(cast.map(async (id) => { try { const P = await person(id, people[id]?.model); const s = S.spots.get(id); if (s) put(P, s.pos, s.ry); } catch (e) { console.warn('cast', id, e); } }));
       goShot(0, 0); placeCam(performance.now()); renderer.compile(scene, cam); tick(performance.now(), .016); start();
     },
-    clear() { S.replay = null; S.talk = null; S.prop = null; if (S.root) scene.remove(S.root); for (const P of S.people.values()) { P.hold.removeFromParent(); P.stay = false; P.base = 'idle'; P.mood = 'neutral'; P.until = 0; if (P.clip !== 'idle') play(P, 'idle', true); } S.pois.clear(); layer.textContent = ''; S.root = null; insetT = inset = 0; },
+    clear() { canvas.classList.remove('hand'); S.replay = null; S.talk = null; S.prop = null; if (S.root) scene.remove(S.root); for (const P of S.people.values()) { P.hold.removeFromParent(); P.stay = false; P.base = 'idle'; P.mood = 'neutral'; P.until = 0; if (P.clip !== 'idle') play(P, 'idle', true); } S.pois.clear(); layer.textContent = ''; S.root = null; insetT = inset = 0; },
     stopLoop() { S.running = false; },
     resume: start,
-    onPick(f) { S.pick = f; }, onShot(f) { S.shotCb = f; },
+    onPick(f) { S.pick = f; }, onShot(f) { S.shotCb = f; }, onLost(f) { S.lostCb = f; },
     goShot: (i, ms = 900) => goShot(clamp(i, 0, S.shots.length - 1), ms), nextShot(d) { const k = (S.shot + d + S.shots.length) % S.shots.length; goShot(k, 900); },
     setMode(m) { S.mode = m; }, quiet(v) { S.quiet = v; }, setStill(v) { S.still = v; },
     mark(id, { on = true, done = false, label = '', hl = true } = {}) { const p = S.pois.get(id); if (!p?.btn) return; p.on = on; p.btn.classList.toggle('done', done); p.btn.classList.toggle('faint', !hl); p.btn.setAttribute('aria-label', label); },
@@ -193,10 +195,10 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     has: (id) => S.people.has(id),
     async prop(id, cb) {
       if (!S.props) { const g = await load('props'); S.props = new Map(); g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.name.startsWith('p_')) S.props.set(o.name.slice(2), { o }); }); g.scene.traverse((o) => { if (o.name.startsWith('d_')) { const p = S.props.get(o.name.slice(2)); if (p) p.dir = new THREE.Vector3(...o.userData.dir); } }); for (const p of S.props.values()) p.o.traverse((m) => { if (m.isMesh) m.material = propMat; }); }
-      const p = S.props.get(id); if (!p) return false; if (S.prop) bench.remove(S.prop.obj); const hold = new THREE.Group(); hold.add(p.o); hold.rotation.set(.28, -.35, 0); if (p.dir && p.dir.z > .55 && id !== 'pane' && id !== 'tape' && id !== 'can') hold.rotation.set(.3, 2.6, 0); bench.add(hold); S.prop = { obj: hold, dir: p.dir, zoom: 1, vx: 0, vy: 0, touched: false, id }; S.propCb = cb || (() => {}); start(); return true;
+      const p = S.props.get(id); if (!p) return false; canvas.classList.add('hand'); if (S.prop) bench.remove(S.prop.obj); const hold = new THREE.Group(); hold.add(p.o); hold.rotation.set(.28, -.35, 0); if (p.dir && p.dir.z > .55 && id !== 'pane' && id !== 'tape' && id !== 'can') hold.rotation.set(.3, 2.6, 0); bench.add(hold); S.prop = { obj: hold, dir: p.dir, zoom: 1, vx: 0, vy: 0, touched: false, id }; S.propCb = cb || (() => {}); start(); return true;
     },
     revealProp() { const p = S.prop; if (p?.dir) { p.touched = true; p.vx = p.vy = 0; p.obj.quaternion.setFromUnitVectors(p.dir, v1.set(.12, .1, 1).normalize()); } },
-    closeProp() { if (S.prop) bench.remove(S.prop.obj); S.prop = null; },
+    closeProp() { if (S.prop) bench.remove(S.prop.obj); S.prop = null; canvas.classList.remove('hand'); },
     /** Replay: beats of { cam:[pos,target,fov] | shot, light, actors:[{id, model, at, to, face, clip, mood, delay}], ms }. */
     async replay(beats, onBeat) {
       const was = [...S.people.values()].map((P) => [P, P.hold.visible, P.hold.position.clone(), P.hold.rotation.y]); const ids = new Set(beats.flatMap((b) => (b.actors || []).map((a) => a.id))); for (const id of ids) await person(id).catch(() => {}); let stop = false; api.skipBeat = () => { stop = true; };
@@ -212,7 +214,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     },
     skipBeat() {},
     project(id) { const p = S.pois.get(id); if (!p) return null; v1.copy(p.pos).project(cam); return [(v1.x + 1) / 2, (1 - v1.y) / 2, v1.z < 1]; },
-    dispose() { S.running = false; ro?.disconnect(); removeEventListener('resize', size); renderer.dispose(); canvas.remove(); layer.remove(); glb.clear(); tex.clear(); }
+    dispose() { S.running = false; S.gone = true; clearTimeout(lostT); ro?.disconnect(); removeEventListener('resize', size); renderer.dispose(); canvas.remove(); layer.remove(); glb.clear(); tex.clear(); }
   };
   return api;
 }

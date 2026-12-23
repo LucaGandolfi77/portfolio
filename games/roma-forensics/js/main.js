@@ -80,7 +80,8 @@ async function play(c, difficulty = cfg.difficulty) {
   show('play', h('div', { class: 'loading', role: 'status' }, h('i', { class: 'spool' }), h('p', {}, t('loading')))); audio.music(c.music);
   const opts = { finds: c.finds, people: c.people, spots: c.spots, dress: c.dress, cast: [...Object.keys(c.people), ...(c.extras || [])].filter((p) => !c.absent?.includes(p)), light: 'scena' };
   try { await makeWorld(); try { await world.load(c.set, opts); } catch (e) { if (world.kind !== '3d' || !navigator.onLine) throw e; console.warn('3D set failed', e); await flat(); await world.load(c.set, opts); } } catch (e) { if (g !== gen) return; console.warn(e); show('play', h('div', { class: 'loading' }, h('p', {}, t('loadErr')), btn('btn main', t('retry'), () => play(c)), btn('btn ghost', t('back'), films))); return; }
-  if (g !== gen) return; world.onPick(openFind); world.onShot(() => { labels(); }); world.setStill(still()); hud(); marks();
+  if (g !== gen) return; world.onPick(openFind); world.onLost?.(async () => { if (g !== gen || !K) return; const at = world.shot, m = world.mode; endCard(); document.querySelectorAll('.veil').forEach((v) => v.remove()); talkWho = talkLine = null; $('.talk')?.remove(); app.classList.remove('hush'); await flat(); await world.load(c.set, opts); if (g !== gen) return; world.onPick(openFind); world.onShot(() => labels()); world.goShot(at); world.setMode(m); refresh(); });   // 3D is gone for good: the photographs take over, nothing is lost
+  world.onShot(() => { labels(); }); world.setStill(still()); hud(); marks();
   if (!S.intro) { app.classList.add('hush'); await lines(c.intro, { skip: true }); if (g !== gen) return; app.classList.remove('hush'); S.intro = true; persist(); world.back(); }
   coach();
 }
