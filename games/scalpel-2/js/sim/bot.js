@@ -58,9 +58,9 @@ export class Bot {
         const o = g.ids.map((i) => op.objs[i]).find((q) => !q.gone && !q.hidden); if (!o) return null;
         const p = grip(o), d = (1.15 - o.out) * o.len; return { ...this.line('forceps', [p, { x: p.x + Math.cos(o.ang) * d, y: p.y + Math.sin(o.ang) * d }, { x: p.x + Math.cos(o.ang) * d, y: p.y + Math.sin(o.ang) * d + .02 }], (.13 + (1 - this.skill) * .35) / (o.drag || 1) ** .7, { dwell: 1.2, j: .7 }) };
       }
-      case 'clamp': { const c = g.ids.map((i) => op.clamps[i]).find((q) => !q.set); return this.line('clamp', [{ x: c.x, y: c.y }, { x: c.x, y: c.y - .3 - (1 - this.skill) * this.rng() * .2 }], .4, { dwell: .15 }); }
+      case 'clamp': { const c = g.ids.map((i) => op.clamps[i]).find((q) => !q.set); if (!c) return null; return this.line('clamp', [{ x: c.x, y: c.y }, { x: c.x, y: c.y - .3 - (1 - this.skill) * this.rng() * .2 }], .4, { dwell: .15 }); }
       case 'tie': {
-        const k = op.ties[g.ids[g.i]], pts = []; for (let i = 0; i <= 22; i++) { const a = i / 20 * Math.PI * 2; pts.push({ x: k.x + Math.cos(a) * .15, y: k.y + Math.sin(a) * .15 }); }
+        const k = op.ties[g.ids[g.i]], pts = []; if (!k) return null; for (let i = 0; i <= 22; i++) { const a = i / 20 * Math.PI * 2; pts.push({ x: k.x + Math.cos(a) * .15, y: k.y + Math.sin(a) * .15 }); }
         const e = pts[pts.length - 1], q = .15 + .04 + .33 + (1 - this.skill) * this.rng() * .16, a = Math.atan2(e.y - k.y, e.x - k.x); pts.push({ x: k.x + Math.cos(a) * q, y: k.y + Math.sin(a) * q });
         return this.line('needle', pts, .85, { dwell: .5, j: .6 });
       }

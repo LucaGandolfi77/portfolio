@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Operation, snapshot, DT } from '../js/sim/op.js';
 import { Duo } from '../js/sim/duo.js';
-import { autoplay, autoplayDuo } from '../js/sim/bot.js';
+import { Bot, autoplay, autoplayDuo } from '../js/sim/bot.js';
 import { OPS } from '../js/data/ops/index.js';
 import { shift, windy, WINDS } from '../js/watch.js';
 
@@ -45,4 +45,11 @@ test('the two-bed operation really needs both beds', () => { const d = new Duo(O
 test('night watch: same day same shift, every operation survives every wind', () => {
   const ids = OPS.filter((o) => !o.duo && o.id !== 'nives').map((o) => o.id), a = shift('2026-12-23', ids); assert.deepEqual(a, shift('2026-12-23', ids)); assert.equal(new Set(a.map((q) => q.id)).size, 3); assert.equal(new Set(a.map((q) => q.wind)).size, 3); assert.notDeepEqual(a, shift('2026-12-24', ids));
   for (const id of ids) for (const w of Object.keys(WINDS)) { const r = run(windy(OPS.find((o) => o.id === id), w, .25), { skill: 1 }); assert.ok(r.over?.ok, `${id} ${w}`); }
+});
+test('the hands can be asked for a gesture at any instant, on any operation', () => {
+  for (const top of OPS) for (const d of top.duo || [top]) {
+    const op = new Operation(d, { seed: 2 }), hand = new Bot(op, { skill: 1 }); let was = false, n = 0;
+    while (!op.over && n++ < 60 * 200) { const c = hand.step(DT); if (c.choose != null) op.choose(c.choose); if (c.tool !== op.tool) op.setTool(c.tool); if (c.hold != null) op.hold(c.hold); if (c.down) op.pointer(was ? 'move' : 'down', c.x, c.y); else if (was) op.pointer('up', c.x, c.y); was = c.down; op.step(); if (op.mode === 'work' && op.goal) new Bot(op, { skill: 1 }).plan(); }
+    assert.ok(op.over, d.id);
+  }
 });
