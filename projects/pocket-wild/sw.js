@@ -11,6 +11,7 @@ const __VERSIONED_LEGACY_PREFIXES = ["pocketwild-"];
  * One version = one cache, filled completely before it takes over, so files of two versions never mix.
  * tests/sim.test.mjs checks that ASSETS lists every file of the game. */
 'use strict';
+const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './',
   './index.html',
@@ -81,7 +82,7 @@ const ASSETS = [
 const get = async (u, n = 3) => { for (;;) { try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) return r; throw new Error(r.status + ' ' + u); } catch (e) { if (!n--) throw e; await new Promise((k) => setTimeout(k, 600)); } } };
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
-  const c = await caches.open(__VERSIONED_CACHE_NAME), todo = [...ASSETS];
+  const c = await caches.open(CACHE), todo = [...ASSETS];
   await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) { const u = todo.shift(); await c.put(u, await get(u)); } }));
   await self.skipWaiting();
 })()));
@@ -90,7 +91,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
-    const c = await caches.open(__VERSIONED_CACHE_NAME), page = e.request.mode === 'navigate' && !/legacy-/.test(url.pathname);
+    const c = await caches.open(CACHE), page = e.request.mode === 'navigate' && !/legacy-/.test(url.pathname);
     // the page comes from the same version as its scripts; a newer version installs in the background
     if (page) return (await c.match('./index.html')) || fetch(e.request);
     return (await c.match(e.request, { ignoreSearch: true })) || fetch(e.request);
