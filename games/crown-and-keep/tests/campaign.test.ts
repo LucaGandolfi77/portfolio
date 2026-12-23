@@ -217,7 +217,7 @@ describe('mission playability', () => {
   it('Border Watch: the AI really attacks a passive player, who survives the first minutes', async () => {
     const watch = CAMPAIGN.find((s) => s.id === 'border-watch')!;
     const w = createScenarioWorld(watch, new TestPathing());
-    await run(w, 330);
+    await run(w, 300);
     expect(w.aiController.wavesSent).toBeGreaterThanOrEqual(1);
     expect(w.gameOver).toBe(false);
     expect(w.getMilitary(0).length + w.getVillagers(0).length).toBeGreaterThan(0);

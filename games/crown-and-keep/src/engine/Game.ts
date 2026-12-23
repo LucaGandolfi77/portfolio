@@ -149,7 +149,8 @@ export class Game implements TouchGame {
     const dt = clamp((now - this.lastFrame) / 1000, 0, 0.1);
     this.lastFrame = now;
     let running = true;
-    if (this.state === 'playing') {
+    if (this.view.lost) running = false;
+    else if (this.state === 'playing') {
       this.touch.update(dt);
       running = this.speed > 0;
       this.advance(dt * this.speed);
@@ -363,7 +364,7 @@ export class Game implements TouchGame {
     this.speed = 1;
     this.view.setWorld(world);
     const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
-    this.cameraRig.setZoom(1, true);
+    this.cameraRig.setZoom(window.innerHeight > window.innerWidth ? 0.72 : 1, true);
     this.cameraRig.focusTile(hall.x + 1.5, hall.z - 0.5, true);
     this.menus.close();
     this.hud.reset();

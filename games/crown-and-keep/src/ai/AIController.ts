@@ -1,7 +1,7 @@
 import { AGE_COST, BUILDING_DEFS, GRID_SIZE, TECH_DEFS } from '../core/config';
 import { AI_PROFILES, type AIProfile } from '../core/difficulty';
 import { Rng, clamp, distance, distanceSq } from '../core/math';
-import type { Age, Building, BuildingKind, ResourceNode, ResourceType, TechId, Unit, UnitKind } from '../core/types';
+import type { Age, Building, BuildingKind, Owner, ResourceNode, ResourceType, TechId, Unit, UnitKind } from '../core/types';
 import type { World } from '../sim/World';
 
 const RESOURCES: ResourceType[] = ['food', 'wood', 'gold', 'stone'];
@@ -18,7 +18,6 @@ const WAVES = [4, 7, 10, 14, 18, 22, 26];
  * It keeps its people at work, houses ahead of its growth, answers raids and sends growing warbands.
  */
 export class AIController {
-  readonly team = 1;
   private readonly rng: Rng;
   private readonly profile: AIProfile;
   private thinkClock = 0;
@@ -29,13 +28,19 @@ export class AIController {
   private lastWaveAt = -99;
   private lastDefenceAt = -99;
   private lastShelterAt = -99;
+  private lastNudgeAt = -99;
   private wave = 0;
   /** Soldiers away on an attack, and how many left. */
   private squad: number[] = [];
   private squadSize = 0;
 
-  constructor(private readonly world: World) {
-    this.profile = AI_PROFILES[world.difficulty];
+  /** `team` 0 lets the same mind play the user's side: the automated matches use it. */
+  constructor(
+    private readonly world: World,
+    readonly team: Owner = 1,
+    level = world.difficulty,
+  ) {
+    this.profile = AI_PROFILES[level];
     this.rng = new Rng((world.seed ^ 0xa17e5eed) >>> 0);
   }
 
@@ -44,13 +49,17 @@ export class AIController {
     return this.wave;
   }
 
+  private get foe(): Owner {
+    return this.team === 1 ? 0 : 1;
+  }
+
   private get base() {
-    return this.world.getAiStart();
+    return this.team === 1 ? this.world.getAiStart() : this.world.getPlayerStart();
   }
 
   /** Points from the keep towards the enemy: -1 or 1 along x. */
   private get front(): number {
-    return Math.sign(this.world.getPlayerStart().x - this.base.x) || -1;
+    return Math.sign((this.team === 1 ? this.world.getPlayerStart() : this.world.getAiStart()).x - this.base.x) || (this.team === 1 ? -1 : 1);
   }
 
   update(dt: number): void {
@@ -72,19 +81,19 @@ export class AIController {
   }
 
   private get villagers(): Unit[] {
-    return this.world.getVillagers(1).filter((unit) => !unit.garrisonedIn);
+    return this.world.getVillagers(this.team).filter((unit) => !unit.garrisonedIn);
   }
 
   private get army(): Unit[] {
-    return this.world.getMilitary(1).filter((unit) => !unit.garrisonedIn);
+    return this.world.getMilitary(this.team).filter((unit) => !unit.garrisonedIn);
   }
 
   private get bank() {
-    return this.world.getBank(1);
+    return this.world.getBank(this.team);
   }
 
   private get townCenter(): Building | undefined {
-    return this.world.getCompletedBuildings(1, 'towncenter')[0];
+    return this.world.getCompletedBuildings(this.team, 'towncenter')[0];
   }
 
   // ─────────────── economy ───────────────
@@ -97,6 +106,7 @@ export class AIController {
     if (this.bank.food < 150) mix.food += 0.12;
     if (this.bank.age >= 2 && this.bank.gold < 80) mix.gold += 0.12;
     if (this.bank.age >= 2 && this.bank.stone < 60) mix.stone += 0.06;
+    if (this.bank.stone > 350) mix.stone = 0;
     // Fewer hands where the store is already full.
     for (const key of RESOURCES) mix[key] *= clamp(1.35 - this.bank[key] / 550, 0.15, 1.2);
     const total = RESOURCES.reduce((sum, key) => sum + mix[key], 0);
@@ -132,25 +142,25 @@ export class AIController {
     const { world, base } = this;
     if (resource === 'food') {
       // Berries near home first, then one's own fields.
-      const berries = world.findNearestResource(1, 'food', base.x, base.z, 15, false);
+      const berries = world.findNearestResource(this.team, 'food', base.x, base.z, 15, false);
       if (berries) return berries;
-      for (const farm of world.getCompletedBuildings(1, 'farm')) {
+      for (const farm of world.getCompletedBuildings(this.team, 'farm')) {
         const node = world.nodes.get(-farm.id);
         if (node && !node.depleted && this.villagers.filter((v) => v.task?.type === 'gather' && v.task.nodeId === node.id).length < 2) return node;
       }
-      return world.findNearestResource(1, 'food', base.x, base.z, 30, false);
+      return world.findNearestResource(this.team, 'food', base.x, base.z, 30, false);
     }
-    const camp = world.getCompletedBuildings(1, resource === 'wood' ? 'lumbercamp' : 'miningcamp');
+    const camp = world.getCompletedBuildings(this.team, resource === 'wood' ? 'lumbercamp' : 'miningcamp');
     for (const near of camp) {
-      const node = world.findNearestResource(1, resource, near.x, near.z, 9);
+      const node = world.findNearestResource(this.team, resource, near.x, near.z, 9);
       if (node) return node;
     }
-    return world.findNearestResource(1, resource, base.x, base.z, 26) ?? world.findNearestResource(1, resource, unit.x, unit.z, 45);
+    return world.findNearestResource(this.team, resource, base.x, base.z, 26) ?? world.findNearestResource(this.team, resource, unit.x, unit.z, 45);
   }
 
   /** Every foundation gets hands: two for a large one. */
   private staffBuildings(): void {
-    const sites = this.world.buildings.filter((building) => building.owner === 1 && (!building.complete || building.hp < building.maxHp * 0.6));
+    const sites = this.world.buildings.filter((building) => building.owner === this.team && (!building.complete || building.hp < building.maxHp * 0.6));
     const raided = this.underAttack();
     for (const site of sites) {
       if (site.complete && (raided || this.bank.wood < 60)) continue;
@@ -166,29 +176,30 @@ export class AIController {
   }
 
   private place(kind: BuildingKind, x: number, z: number, radius = 11): boolean {
-    if (!this.world.canAfford(1, BUILDING_DEFS[kind].cost)) return false;
-    const spot = this.world.findBuildSpot(1, kind, clamp(x, 3, GRID_SIZE - 3), clamp(z, 3, GRID_SIZE - 3), radius);
-    if (!spot || !this.world.placeBuilding(1, kind, spot.tx, spot.tz, [], false)) return false;
+    if (!this.world.canAfford(this.team, BUILDING_DEFS[kind].cost)) return false;
+    const spot = this.world.findBuildSpot(this.team, kind, clamp(x, 3, GRID_SIZE - 3), clamp(z, 3, GRID_SIZE - 3), radius);
+    if (!spot || !this.world.placeBuilding(this.team, kind, spot.tx, spot.tz, [], false)) return false;
     this.buildCooldown = 2.2;
     return true;
   }
 
   private expand(): void {
+    if (this.world.countBuildings(this.team, 'market', true) > 0) this.barter();
     if (this.buildCooldown > 0) return;
     const { world, base, front, bank } = this;
-    const count = (kind: BuildingKind) => world.countBuildings(1, kind);
-    const pending = world.buildings.filter((building) => building.owner === 1 && !building.complete).length;
+    const count = (kind: BuildingKind) => world.countBuildings(this.team, kind);
+    const pending = world.buildings.filter((building) => building.owner === this.team && !building.complete).length;
     if (pending >= 3) return;
     const people = this.villagers.length;
-    const room = world.popCap(1) - world.population(1) - world.queuedPopulation(1);
-    const houses = world.buildings.some((building) => building.owner === 1 && building.kind === 'house' && !building.complete);
-    if (room <= (bank.age === 1 ? 3 : 6) && !houses && world.popCap(1) < 100 && this.place('house', base.x - front * 4, base.z + this.rng.range(-6, 6), 12)) return;
+    const room = world.popCap(this.team) - world.population(this.team) - world.queuedPopulation(this.team);
+    const houses = world.buildings.some((building) => building.owner === this.team && building.kind === 'house' && !building.complete);
+    if (room <= (bank.age === 1 ? 3 : 6) && !houses && world.popCap(this.team) < 100 && this.place('house', base.x - front * 4, base.z + this.rng.range(-6, 6), 12)) return;
     if (people < 6) return;
     const camp = (kind: BuildingKind, resource: ResourceType, limit: number): boolean => {
       if (count(kind) >= limit) return false;
-      const node = world.findNearestResource(1, resource, base.x, base.z, 26, false);
+      const node = world.findNearestResource(this.team, resource, base.x, base.z, 26, false);
       if (!node) return false;
-      const drop = world.findNearestDropoff(1, resource, node.x, node.z);
+      const drop = world.findNearestDropoff(this.team, resource, node.x, node.z);
       if (drop && distance(drop.x, drop.z, node.x, node.z) < 6.5) return false;
       return this.place(kind, node.x, node.z, 4);
     };
@@ -198,11 +209,11 @@ export class AIController {
       return;
     }
     if (people >= 8 && camp('miningcamp', 'gold', 2)) return;
-    const berries = world.findNearestResource(1, 'food', base.x, base.z, 15, false);
+    const berries = world.findNearestResource(this.team, 'food', base.x, base.z, 15, false);
     const eaters = Math.ceil(people * 0.42);
     if (!berries && count('farm') < Math.min(9, Math.ceil(eaters / 2))) {
       if (count('mill') === 0 && bank.wood >= 140 && this.place('mill', base.x - front * 3, base.z - 6)) return;
-      const mill = world.getCompletedBuildings(1, 'mill')[0] ?? base;
+      const mill = world.getCompletedBuildings(this.team, 'mill')[0] ?? base;
       if (this.place('farm', mill.x, mill.z, 8)) return;
     }
     if (bank.age < 2) return;
@@ -214,26 +225,29 @@ export class AIController {
     if (count('stable') === 0 && this.place('stable', base.x + front * 2, base.z + 8)) return;
     if (count('tower') < this.profile.towers && this.place('tower', base.x + front * 7, base.z + this.rng.range(-5, 5), 5)) return;
     if (count('workshop') === 0 && (this.wave >= 2 || bank.age >= 3) && this.place('workshop', base.x - front * 5, base.z + 7)) return;
-    if (bank.age >= 3 && count('market') === 0 && this.place('market', base.x - front * 6, base.z - 5)) return;
+    if ((bank.age >= 3 || bank.stone > 600) && count('market') === 0 && this.place('market', base.x - front * 6, base.z - 5)) return;
     if (bank.age >= 3 && bank.wood > 450 && count('barracks') < 2) this.place('barracks', base.x + front * 5, base.z);
-    if (count('market') > 0) this.sellSurplus();
+    
   }
 
-  private sellSurplus(): void {
-    for (const resource of ['wood', 'food', 'stone'] as const) if (this.bank[resource] > 800 && this.bank.gold < 300) this.world.trade(1, resource, false);
+  /** Turns what piles up into what is missing. */
+  private barter(): void {
+    const { bank, world } = this;
+    for (const resource of ['stone', 'wood', 'food'] as const) if (bank[resource] > (resource === 'stone' ? 450 : 800) && bank.gold < 450) world.trade(this.team, resource, false);
+    for (const resource of ['food', 'wood'] as const) if (bank[resource] < 60 && bank.gold > 260) world.trade(this.team, resource, true);
   }
 
   /** True while saving up for the next Age makes sense. */
   private get nextAgeReady(): boolean {
     const { age } = this.bank;
     if (age === 3 || this.townCenter?.ageResearch) return false;
-    if (this.world.countBuildings(1, undefined, true) - 1 < AGE_COST[(age + 1) as Age].buildings) return false;
-    return age === 1 || (this.world.hasBuilding(1, 'barracks') && this.world.hasBuilding(1, 'archery'));
+    if (this.world.countBuildings(this.team, undefined, true) - 1 < AGE_COST[(age + 1) as Age].buildings) return false;
+    return age === 1 || (this.world.hasBuilding(this.team, 'barracks') && this.world.hasBuilding(this.team, 'archery'));
   }
 
   private advance(): void {
     const tc = this.townCenter;
-    if (tc && !tc.ageResearch && this.world.canResearchAge(1).ok) this.world.researchAge(tc.id);
+    if (tc && !tc.ageResearch && this.world.canResearchAge(this.team).ok) this.world.researchAge(tc.id);
   }
 
   private train(): void {
@@ -242,7 +256,7 @@ export class AIController {
     const army = this.army.length;
     const saving = this.nextAgeReady && !this.underAttack() && army >= (bank.age === 1 ? 4 : 9) * profile.armyCap;
     const cost = AGE_COST[Math.min(3, bank.age + 1) as Age];
-    const people = world.getVillagers(1).length;
+    const people = world.getVillagers(this.team).length;
     const target = Math.round((bank.age === 1 ? 16 : bank.age === 2 ? 26 : 32) * profile.villagers);
     const tc = this.townCenter;
     if (tc && tc.queue.length < 2 && people + tc.queue.length < target && bank.food >= (saving && people > 12 ? cost.food + 50 : 50) && world.canTrain(tc.id, 'villager').ok) {
@@ -254,7 +268,7 @@ export class AIController {
     const cap = Math.round((people >= 20 ? 40 : people >= 14 ? 24 : 12) * profile.armyCap);
     if (army >= cap || saving) return;
     const kind = this.pickSoldier();
-    const building = world.getCompletedBuildings(1).find((candidate) => BUILDING_DEFS[candidate.kind].trains.includes(kind) && candidate.queue.length < 2);
+    const building = world.getCompletedBuildings(this.team).find((candidate) => BUILDING_DEFS[candidate.kind].trains.includes(kind) && candidate.queue.length < 2);
     if (!building || !world.canTrain(building.id, kind).ok) return;
     if (!building.hasRally) world.setRally(building.id, this.base.x + this.front * 7, this.base.z + 0.5);
     world.queueUnit(building.id, kind);
@@ -265,10 +279,10 @@ export class AIController {
   private pickSoldier(): UnitKind {
     const { world } = this;
     const weights: Record<UnitKind, number> = { villager: 0, militia: 3, spearman: 2, archer: 0, scout: 0, ram: 0 };
-    if (world.hasBuilding(1, 'archery')) weights.archer = 3;
-    if (world.hasBuilding(1, 'stable')) weights.scout = 1.6;
-    if (world.hasBuilding(1, 'workshop') && this.army.filter((unit) => unit.kind === 'ram').length < 2) weights.ram = 1.2;
-    const seen = world.getMilitary(0).filter((unit) => distance(unit.x, unit.z, this.base.x, this.base.z) < 26);
+    if (world.hasBuilding(this.team, 'archery')) weights.archer = 3;
+    if (world.hasBuilding(this.team, 'stable')) weights.scout = 1.6;
+    if (world.hasBuilding(this.team, 'workshop') && this.army.filter((unit) => unit.kind === 'ram').length < 2) weights.ram = 1.2;
+    const seen = world.getMilitary(this.foe).filter((unit) => distance(unit.x, unit.z, this.base.x, this.base.z) < 26);
     for (const unit of seen) {
       if (unit.kind === 'scout') weights.spearman += 0.5;
       if (unit.kind === 'archer') weights.scout += weights.scout ? 0.5 : 0;
@@ -287,8 +301,8 @@ export class AIController {
     if (this.nextAgeReady && this.bank.food < 900) return;
     for (const tech of TECH_ORDER) {
       const def = TECH_DEFS[tech];
-      if (this.world.hasTech(1, tech) || def.age > this.bank.age || !this.world.canAfford(1, def.cost)) continue;
-      const building = this.world.getCompletedBuildings(1, def.building[0]).find((candidate) => !candidate.research);
+      if (this.world.hasTech(this.team, tech) || def.age > this.bank.age || !this.world.canAfford(this.team, def.cost)) continue;
+      const building = this.world.getCompletedBuildings(this.team, def.building[0]).find((candidate) => !candidate.research);
       if (building && this.world.researchTech(building.id, tech)) return;
     }
   }
@@ -296,16 +310,16 @@ export class AIController {
   // ─────────────── war ───────────────
 
   private underAttack(): boolean {
-    const attack = this.world.getRecentAttackOn(1);
+    const attack = this.world.getRecentAttackOn(this.team);
     return !!attack && this.world.time - attack.at < 12 && distance(attack.x, attack.z, this.base.x, this.base.z) < 20;
   }
 
   private defend(): void {
     const { world } = this;
-    const attack = world.getRecentAttackOn(1);
+    const attack = world.getRecentAttackOn(this.team);
     if (!this.underAttack() || !attack) {
       if (world.time - this.lastShelterAt > 25)
-        for (const shelter of world.getCompletedBuildings(1)) if (shelter.garrison.length) world.ungarrison(shelter.id);
+        for (const shelter of world.getCompletedBuildings(this.team)) if (shelter.garrison.length) world.ungarrison(shelter.id);
       return;
     }
     if (world.time - this.lastDefenceAt > 5) {
@@ -314,7 +328,7 @@ export class AIController {
       if (home.length) world.orderMove(home.map((unit) => unit.id), attack.x, attack.z, true);
     }
     const tc = this.townCenter;
-    const raiders = world.getMilitary(0).filter((unit) => distance(unit.x, unit.z, attack.x, attack.z) < 9).length;
+    const raiders = world.getMilitary(this.foe).filter((unit) => distance(unit.x, unit.z, attack.x, attack.z) < 9).length;
     if (!tc || raiders < 3 || tc.garrison.length > 6 || world.time - this.lastShelterAt < 12) return;
     this.lastShelterAt = world.time;
     const near = this.villagers.filter((unit) => distance(unit.x, unit.z, attack.x, attack.z) < 6 && distance(unit.x, unit.z, tc.x, tc.z) < 13).slice(0, 7);
@@ -328,11 +342,18 @@ export class AIController {
       const units = this.squad.map((id) => world.getUnit(id)!);
       const x = units.reduce((sum, unit) => sum + unit.x, 0) / units.length;
       const z = units.reduce((sum, unit) => sum + unit.z, 0) / units.length;
-      const foes = world.getMilitary(0).filter((unit) => distance(unit.x, unit.z, x, z) < 10).length;
+      const foes = world.getMilitary(this.foe).filter((unit) => distance(unit.x, unit.z, x, z) < 10).length;
       if (profile.retreats && units.length < this.squadSize * 0.35 && foes > units.length * 1.3) {
         world.orderMove(this.squad, this.base.x + this.front * 6, this.base.z);
         this.squad = [];
-      } else if (units.every((unit) => !unit.task && unit.phase === 'idle')) this.march(this.squad);
+      } else {
+        // Whoever has run out of things to do goes on, without waiting for the rest.
+        const idle = units.filter((unit) => !unit.task && unit.phase === 'idle');
+        if (idle.length === units.length || (idle.length && world.time - this.lastNudgeAt > 12)) {
+          this.lastNudgeAt = world.time;
+          this.march(idle.map((unit) => unit.id));
+        }
+      }
     }
     if (world.time < world.aiGrace || this.underAttack()) return;
     const size = Math.max(3, Math.round(WAVES[Math.min(this.wave, WAVES.length - 1)]! * profile.waveSize));
@@ -345,6 +366,7 @@ export class AIController {
     this.march(group);
     this.wave++;
     this.lastWaveAt = world.time;
+    if (this.team === 0) return;
     world.alert(this.wave === 1 ? 'sim.wave1' : 'sim.wave', 'warn');
     world.events.push({ type: 'sfx', name: 'horn', volume: 0.45 });
   }
@@ -352,9 +374,9 @@ export class AIController {
   /** Towards the nearest part of the enemy settlement; the keep once the rest has fallen. */
   private march(ids: number[]): void {
     const { world } = this;
-    const targets = world.buildings.filter((building) => building.owner === 0 && building.kind !== 'wall' && building.kind !== 'farm');
+    const targets = world.buildings.filter((building) => building.owner === this.foe && building.kind !== 'wall' && building.kind !== 'farm');
     const value = (building: Building) => distance(building.x, building.z, this.base.x, this.base.z) - (building.kind === 'towncenter' ? 6 : 0) + (building.kind === 'tower' ? 4 : 0);
-    const target = targets.sort((a, b) => value(a) - value(b))[0] ?? world.getUnits(0)[0];
+    const target = targets.sort((a, b) => value(a) - value(b))[0] ?? world.getUnits(this.foe)[0];
     if (!target) return;
     for (const id of ids) world.getUnit(id)!.stance = 'aggressive';
     world.orderMove(ids, clamp(target.x + this.front * -2, 1, GRID_SIZE - 1), target.z + this.rng.range(-1.5, 1.5), true);
@@ -362,6 +384,6 @@ export class AIController {
 
   /** Compact state for the debug overlay. */
   describe(): string {
-    return `age ${this.bank.age} · ${this.villagers.length} villagers · ${this.army.length} soldiers · wave ${this.wave + 1} · pop ${this.world.population(1)}/${this.world.popCap(1)}`;
+    return `age ${this.bank.age} · ${this.villagers.length} villagers · ${this.army.length} soldiers · wave ${this.wave + 1} · pop ${this.world.population(this.team)}/${this.world.popCap(this.team)}`;
   }
 }

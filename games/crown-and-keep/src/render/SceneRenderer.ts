@@ -132,7 +132,8 @@ export class SceneRenderer {
   private slow = 0;
   private fast = 0;
   private frame = 16;
-  private lost = false;
+  /** The browser has taken the graphics away for a moment. */
+  lost = false;
   private readonly host: HTMLElement;
   private readonly observer: ResizeObserver;
   private readonly rng = new Rng(4711);
@@ -154,11 +155,13 @@ export class SceneRenderer {
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       this.lost = true;
+      canvas.style.visibility = 'hidden';
     });
     canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false;
+      canvas.style.visibility = '';
       this.fogTexture.needsUpdate = true;
-      this.shadowTarget?.dispose();
+      // Whatever belonged to the old context is gone with it.
       this.shadowTarget = null;
       this.applyTier();
     });
@@ -996,6 +999,13 @@ export class SceneRenderer {
   stats(): { calls: number; triangles: number; textures: number; geometries: number; quality: Quality } {
     const { render, memory } = this.renderer.info;
     return { calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, quality: this.quality };
+  }
+
+  /** Memory held by textures and the shadow map, for the budget check. */
+  textureBytes(): number {
+    const shadow = this.shadowTarget ? this.shadowTarget.width ** 2 * 8 : 0;
+    const poses = Object.values(this.library.bones).reduce((sum, t) => sum + (t.image as { width: number; height: number }).width * (t.image as { height: number }).height * 16, 0);
+    return shadow + poses + this.fogData.length + this.ground.textureBytes;
   }
 
   /** Point of the land the picture is centred on, in tiles. */

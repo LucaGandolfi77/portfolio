@@ -113,7 +113,7 @@ void main() {
   }
   vec3 N = normalize(vN);
   vec3 c = surface(vC.rgb, vM.x, N, vP, vC.a, sunLight(vP, N));
-  c = mix(c, vec3(1.0, 0.8, 0.62), vM.y * 0.5);
+  c = c * (1.0 + 0.55 * vM.y) + vec3(0.075, 0.03, 0.018) * vM.y;
   gl_FragColor = vec4(finish(c, vP, vec2(1.0)), 1.0);
 }`;
 

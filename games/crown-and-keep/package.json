@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/gen-icons.mjs",
     "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py",
-    "test": "vitest run"
+    "test": "vitest run",
+    "matches": "MATCHES=campaign,skirmish vitest run tests/matches.test.ts --disable-console-intercept",
+    "budget": "node scripts/budget.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"

@@ -111,3 +111,31 @@ describe('determinism', () => {
     expect(JSON.stringify(a.serialize())).toBe(JSON.stringify(b.serialize()));
   });
 });
+
+describe('nobody is left without a way on', () => {
+  it('a field sown without wood still gives a thin crop', async () => {
+    const w = makeWorld();
+    w.silenceAi();
+    const farm = w.placeStartingBuilding(0, 'farm')!;
+    const node = w.nodes.get(-farm.id)!;
+    node.amount = farm.farmAmount = 2;
+    w.getBank(0).wood = 0;
+    w.orderGather([w.getVillagers(0)[0]!.id], node.id);
+    await run(w, 40);
+    expect(node.depleted).toBe(false);
+    expect(farm.farmMax).toBeGreaterThan(50);
+    expect(farm.farmMax).toBeLessThan(150);
+  });
+
+  it('a player without a Great Hall loses after the grace, unless it is raised again', async () => {
+    const w = makeWorld();
+    w.silenceAi();
+    const hall = w.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter')!;
+    (w as unknown as { destroyBuilding(b: typeof hall, by: number): void }).destroyBuilding(hall, 1);
+    await run(w, 60);
+    expect(w.gameOver).toBe(false);
+    await run(w, 40);
+    expect(w.gameOver).toBe(true);
+    expect(w.winner).toBe(1);
+  });
+});

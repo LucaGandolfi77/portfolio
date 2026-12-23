@@ -169,6 +169,7 @@ export class Ground {
   readonly group = new Group();
   readonly noise = noiseTexture();
   private readonly wearData = new Uint8Array(GRID_SIZE * GRID_SIZE * 16);
+  readonly textureBytes = NOISE * NOISE * 4 * (4 / 3) + (GRID_SIZE * 2) ** 2 * 4;
   private readonly wear = new DataTexture(this.wearData, GRID_SIZE * 2, GRID_SIZE * 2, RGBAFormat, UnsignedByteType);
   private readonly wearLevel = new Float32Array(GRID_SIZE * GRID_SIZE * 4);
   private readonly material: ShaderMaterial;

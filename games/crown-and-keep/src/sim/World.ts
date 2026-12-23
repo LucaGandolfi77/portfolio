@@ -50,7 +50,7 @@ import type { PathingService } from './pathing';
 
 const TOWN_CENTER = 'towncenter';
 /** Resource units per second of work, before the walk to the drop-off. */
-const GATHER_RATE = 2.2;
+const GATHER_RATE = 2.6;
 const FARM_REPLANT: Cost = { wood: 40 };
 /** Seconds from one blow to the next. */
 const ATTACK_PERIOD: Record<UnitKind, number> = { villager: 2, militia: 1.7, spearman: 1.8, archer: 2.3, scout: 1.75, ram: 3.4 };
@@ -1436,10 +1436,9 @@ export class World {
     }
   }
 
-  /** A tired field is sown again as long as there is wood for new hurdles and tools. */
+  /** A tired field is sown again. With wood for hurdles and tools it gives a full crop, without it a thin one: nobody starves for want of a tree. */
   private replant(farm: Building, node: ResourceNode): boolean {
-    if (!this.spend(farm.owner, FARM_REPLANT)) return false;
-    farm.farmMax = this.farmYield(farm.owner);
+    farm.farmMax = Math.round(this.farmYield(farm.owner) * (this.spend(farm.owner, FARM_REPLANT) ? 1 : 0.35));
     farm.farmAmount = farm.farmMax;
     node.amount = node.maxAmount = farm.farmMax;
     return true;
@@ -1472,7 +1471,8 @@ export class World {
       const reach = WORK_DISTANCE[node.resource];
       for (let i = 0; i < 12; i++) {
         const a = start + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 6;
-        consider(node.x + Math.sin(a) * reach, node.z + Math.cos(a) * reach, 0, 0.42);
+        // The view never turns: whoever can choose works on the side that is seen.
+        consider(node.x + Math.sin(a) * reach, node.z + Math.cos(a) * reach, Math.max(0, Math.sin(a) - Math.cos(a) + 0.35) * 0.9, 0.42);
       }
     }
     if (best === Infinity) return false;
@@ -1714,6 +1714,7 @@ export class World {
         unit.pathIndex = 0;
         this.requestPath(unit, x, z);
         unit.stuck += dt;
+        if (unit.stuck > 1) this.squeeze(unit, x, z, speed * 0.45 * dt);
         return false;
       }
       tx = waypoint.x;
@@ -1726,6 +1727,22 @@ export class World {
     unit.stuck = gained > speed * dt * 0.35 ? Math.max(0, unit.stuck - dt * 2) : unit.stuck + dt;
     if (unit.stuck > 1.2 && !direct) unit.path = [];
     return distance(unit.x, unit.z, x, z) <= stop;
+  }
+
+  /** No way out of a gap among trees or rocks: push through them, never through walls. */
+  private squeeze(unit: Unit, x: number, z: number, step: number): void {
+    const heading = angleTo(unit.x, unit.z, x, z);
+    for (const bend of [0, 0.7, -0.7, 1.4, -1.4]) {
+      const px = unit.x + Math.sin(heading + bend) * step;
+      const pz = unit.z + Math.cos(heading + bend) * step;
+      const value = this.walkBlocked[Math.floor(pz) * GRID_SIZE + Math.floor(px)];
+      if (value !== 0 && value !== NODE && value !== GATE + unit.owner) continue;
+      unit.x = px;
+      unit.z = pz;
+      unit.facing = turnTowards(unit.facing, heading, 0.3);
+      unit.travel += step;
+      return;
+    }
   }
 
   /** One step: turns the body, keeps clear of the others, slides along obstacles. */
@@ -1826,7 +1843,7 @@ export class World {
       const near = this.closestPoint(building, unit.x, unit.z, gap);
       const n = Math.max(3, Math.round(half / 0.32));
       const consider = (x: number, z: number) => {
-        let score = distance(unit.x, unit.z, x, z);
+        let score = distance(unit.x, unit.z, x, z) + (unit.kind === 'villager' && (x > building.x + building.size / 2 || z < building.z - building.size / 2) ? 1.6 : 0);
         if (score >= best || !this.standable(x, z, 0.14, unit.owner)) return;
         if (stuck && distance(stuck.x, stuck.z, x, z) < 0.5) return;
         if (!this.canWorkAt(unit, key, x, z, unit.kind === 'ram' ? 1 : 0.42)) score += 6;

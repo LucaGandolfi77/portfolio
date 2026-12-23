@@ -28,7 +28,7 @@ export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'crown-and-keep/save/v1';
 export const SETTINGS_KEY = 'crown-and-keep/settings/v1';
 export const MAX_QUEUE = 5;
-export const CARRY_CAPACITY = 10;
+export const CARRY_CAPACITY = 15;
 export const AGE_RESEARCH_TIME: Record<Age, number> = { 1: 0, 2: 42, 3: 58 };
 export const POP_CAP_HARD = 100;
 
@@ -533,7 +533,7 @@ export const AGES_UI = [
 export const AGE_COST: Record<Age, { food: number; gold: number; buildings: number }> = {
   1: { food: 0, gold: 0, buildings: 0 },
   2: { food: 500, gold: 0, buildings: 2 },
-  3: { food: 800, gold: 200, buildings: 2 },
+  3: { food: 700, gold: 200, buildings: 2 },
 };
 
 export const PLAYER_NAMES: [string, string] = ['You', 'Iron Banner'];

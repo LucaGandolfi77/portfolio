@@ -11,9 +11,9 @@ interface NodeSpec {
 }
 
 const NODE_SPECS: Record<ResourceNodeKind, NodeSpec> = {
-  tree_pine: { kind: 'tree_pine', resource: 'wood', amount: 100, radius: 0.44 },
-  tree_oak: { kind: 'tree_oak', resource: 'wood', amount: 110, radius: 0.5 },
-  tree_birch: { kind: 'tree_birch', resource: 'wood', amount: 80, radius: 0.4 },
+  tree_pine: { kind: 'tree_pine', resource: 'wood', amount: 130, radius: 0.44 },
+  tree_oak: { kind: 'tree_oak', resource: 'wood', amount: 145, radius: 0.5 },
+  tree_birch: { kind: 'tree_birch', resource: 'wood', amount: 110, radius: 0.4 },
   berry: { kind: 'berry', resource: 'food', amount: 140, radius: 0.48 },
   gold: { kind: 'gold', resource: 'gold', amount: 380, radius: 0.55 },
   stone: { kind: 'stone', resource: 'stone', amount: 320, radius: 0.55 },

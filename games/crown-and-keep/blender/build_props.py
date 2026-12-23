@@ -28,6 +28,7 @@ def bake(p, name, make, lods, scale, big):
         mesh['part'] = group[mesh['piece']]
         compat = lambda g: {g} if g >= 100 else {0, g} if g else {0}
         bake_ao(mesh, compat=compat, ground=lambda g: g < 100, dist=1.5 if big else .7, rays=(32, 20, 10)[lod], strength=.85)
+        mesh['ao'] = .34 + .66 * mesh['ao']     # large flat panels only have corners, which are always the darkest spots
         entry['lods'].append(pk.prop(p, mesh, scale))
         top = max(top, float(mesh['pos'][~loose[mesh['piece']]][:, 1].max()) if (~loose[mesh['piece']]).any() else 0)
     entry['h'] = round(top, 2)

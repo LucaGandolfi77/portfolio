@@ -1,6 +1,6 @@
 /**
- * AI difficulty. The rival always plays by the player's own rules: same prices, same gathering, same fog on
- * its orders. Levels only change how fast it decides, how large it grows and how it fights.
+ * AI difficulty. The rival always plays by the player's own rules: same prices, same gathering, no
+ * extra resources. Its one advantage at every level is that it knows where your village stands. Levels only change how fast it decides, how large it grows and how it fights.
  */
 export type AIDifficulty = 'easy' | 'normal' | 'hard';
 
@@ -52,11 +52,11 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
   },
   hard: {
     thinkInterval: 0.4,
-    trainDelay: 0.75,
-    villagers: 1.25,
+    trainDelay: 0.6,
+    villagers: 1.3,
     armyCap: 1.35,
-    waveDelay: 0.7,
-    waveSize: 1.15,
+    waveDelay: 0.9,
+    waveSize: 1.5,
     towers: 2,
     research: 8,
     retreats: true,
