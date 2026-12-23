@@ -1,4 +1,5 @@
 // All sound is synthesised: no files to download. Effects, and a small generative band per region.
+import { VOICES } from './voices.js';
 const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const MAJ = [0, 2, 4, 7, 9], DOR = [0, 2, 3, 5, 7, 9, 10], LYD = [0, 2, 4, 6, 7, 9, 11], MIX = [0, 2, 4, 5, 7, 9, 10], AEO = [0, 2, 3, 5, 7, 8, 10];
 // bpm, root, scale, chords (semitones from the root), lead voice, arpeggio density
@@ -22,7 +23,7 @@ export class Audio {
     if (!C) return;
     try { this.ctx = new C({ latencyHint: 'interactive' }); } catch { return; }
     const c = this.ctx;
-    this.master = c.createDynamicsCompressor(); this.master.threshold.value = -14; this.master.ratio.value = 5; this.master.connect(c.destination);
+    this.master = c.createDynamicsCompressor(); this.master.threshold.value = -12; this.master.ratio.value = 8; this.master.connect(c.destination);
     this.sfx = c.createGain(); this.sfx.connect(this.master);
     this.mus = c.createGain(); this.mlp = c.createBiquadFilter(); this.mlp.frequency.value = 9000; this.mus.connect(this.mlp); this.mlp.connect(this.master);
     const len = c.sampleRate * 1.6, b = c.createBuffer(2, len, c.sampleRate);
@@ -36,7 +37,7 @@ export class Audio {
   }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
   pause() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
-  volumes(m, s) { this.vm = m; this.vs = s; if (this.ctx) { this.mus.gain.value = m * 0.5; this.sfx.gain.value = s * 0.9; } }
+  volumes(m, s) { this.vm = m; this.vs = s; if (this.ctx) { this.mus.gain.value = m * 3; this.sfx.gain.value = s * 2.2; } }
 
   // ------------------------------------------------------------ voices
   tone(f, t, d, o = {}) {
@@ -59,13 +60,13 @@ export class Audio {
   }
 
   /** x: volume 0..1 (distance), p: pitch factor. */
-  play(name, x = 1, p = 1) {
+  play(name, x = 1, p = 1, who) {
     if (!this.ctx || this.ctx.state !== 'running' || this.vs <= 0 || x < 0.03) return;
-    const t = this.ctx.currentTime, l = this.last[name] || 0;
-    if (t - l < (GAP[name] ?? 0.035)) return;
-    this.last[name] = t;
+    const t = this.ctx.currentTime, key = who ? name + who : name, l = this.last[key] || 0;
+    if (t - l < (who ? 0.3 : GAP[name] ?? 0.035)) return;
+    this.last[key] = t;
     p *= 0.95 + Math.random() * 0.1;
-    FX[name]?.(this, t, x, p);
+    if (who) VOICES[who]?.(this, t, x * (LOUD[who] || 1), p); else FX[name]?.(this, t, x * (SOFT[name] || 1), p);
   }
 
   // ------------------------------------------------------------ music
@@ -109,8 +110,11 @@ export class Audio {
   }
 }
 
+const SOFT = { step: 3, swing: 2.6, ui: 1.8, scratch: 1.9, dodge: 1.8, sow: 1.4, water: 1.5, kindle: 1.5, made: 1.6, item: 1.3 };
+// evens out the voices (measured), so that a lamb is not lost next to a bear
+export const LOUD = { truciolo: 2.2, galliseme: 2, forbicervo: 1.5, innaffante: 2, carpabarca: 1.6, dondolo: 2.2, ricciospillo: 2.2, librellula: 2.8, aquirazza: 1.6, strappo: 2.6, macchia: 1.3, comodalpa: 1.2, martellepre: 1.2, granchiave: 1.3, fisarmobruco: 1.3, cestaruga: 1.1, tostarana: 1.2 };
 const GAP = { step: 0.12, scratch: 0.045, chop: 0.05, item: 0.05, pop: 0.05 };
-const FX = {
+export const FX = {
   step: (a, t, x, p) => a.hiss(t, 0.06, { f: 900 * p, v: 0.05 * x, q: 0.8 }),
   splash: (a, t, x, p) => { a.hiss(t, 0.3, { f: 1900 * p, to: 500, v: 0.22 * x, q: 0.6 }); a.tone(320 * p, t, 0.14, { to: 130, v: 0.12 * x }); },
   swing: (a, t, x, p) => a.hiss(t, 0.18, { f: 700 * p, to: 2600 * p, v: 0.16 * x, q: 1.4 }),
@@ -156,6 +160,6 @@ const FX = {
   heal: (a, t, x) => [0, 5, 9].forEach((n, i) => a.tone(N(72 + n), t + i * 0.08, 0.5, { v: 0.07 * x, rev: true })),
   faint: (a, t) => [12, 8, 5, 0].forEach((n, i) => a.tone(N(55 + n), t + i * 0.2, 0.6, { v: 0.13, type: 'triangle', rev: true })),
   // creature voices: body size sets the pitch
-  voice: (a, t, x, p) => { a.tone(420 * p, t, 0.12, { to: 620 * p, v: 0.1 * x, type: 'triangle', a: 0.02 }); a.tone(600 * p, t + 0.11, 0.18, { to: 380 * p, v: 0.09 * x, type: 'triangle', a: 0.02 }); }
+  voice: () => {}
 };
 export const FX_NAMES = Object.keys(FX);

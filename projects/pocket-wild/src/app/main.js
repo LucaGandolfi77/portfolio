@@ -214,6 +214,8 @@ class App {
     if (s.cold) this.hud.tip('tut_cold');
   }
 
+  /** mood: above 1 happy, below 1 cross. */
+  voice(sp, x, z, mood = 1) { const P = this.sim.P, d = x === undefined ? 0 : Math.hypot(x - P.x, z - P.z); if (sp) this.audio.play('voice', clamp(1.1 - d / 30, 0, 1), mood, sp); }
   sound(n, x, z, p) { if (!n) return; const P = this.sim.P, d = x === undefined ? 0 : Math.hypot(x - P.x, z - P.z); this.audio.play(n, clamp(1.15 - d / 26, 0, 1), p); }
   buzz(ms) { try { if (this.set.shake && this.input.touch) navigator.vibrate?.(ms); } catch { /* not allowed */ } }
   /** The world she drew, seen from above, with the names of everyone who lives in it. */
@@ -234,7 +236,6 @@ class App {
   }
 }
 
-const vp = (sp) => clamp(1.7 - (SP[sp]?.h || 1) * 0.42, 0.55, 1.6);
 const EV = {
   item: (a, e, fx, h) => { h.item(e.id, e.n); a.sound('item'); },
   hit: (a, e, fx, h) => {
@@ -250,10 +251,10 @@ const EV = {
   land: (a, e, fx) => { a.sound('land'); fx.burst(e.x, e.y + 0.05, e.z, 6, { cols: ['#fff7e0'], sp: 1.8, up: 0.5, sh: 'puff', s0: 0.25, s1: 0.5, a: 0.6, life: 0.4 }); },
   ouch: (a, e, fx, h) => { a.sound('ouch'); h.mark('-' + e.n, e.x, e.y + 0.8, e.z, 'dmg me', 0.9); const v = h.q.hurtv; v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); a.stop = 0.05; a.buzz(35); h.tip('tut_dodge'); },
   windup: (a, e, fx, h) => { a.sound('windup', e.x, e.z); h.mark('!', e.x, e.y + 0.5, e.z, 'warn', 0.45, 0.2); },
-  notice: (a, e, fx, h) => { a.sound('notice', e.x, e.z); h.mark('!', e.x, e.y + 0.3, e.z, 'alert', 0.7, 0.4); },
-  startle: (a, e, fx, h) => { a.sound('voice', e.x, e.z, 1.5); h.mark('!?', e.x, e.y + 0.4, e.z, 'alert', 0.7, 0.4); },
-  thanks: (a, e, fx, h) => { h.mark('♥', e.x, e.y + 1.4, e.z, 'love', 1.4); a.sound('voice', e.x, e.z, vp(e.sp)); },
-  skill: (a, e, fx, h) => { a.sound('voice', e.x, e.z, vp(e.sp) * 0.8); if (e.side === 'ally') { h.mark(L(e.name), e.x, e.y + 2.2, e.z, 'skn', 1.1, 0.5); } fx.burst(e.x, e.y + 0.6, e.z, 8, { cols: [elColor(e.el), '#fff'], sp: 1.4, up: 2, sh: 'star', s0: 0.24, life: 0.6 }); },
+  notice: (a, e, fx, h) => { a.sound('notice', e.x, e.z); a.voice(e.sp, e.x, e.z, 0.85); h.mark('!', e.x, e.y + 0.3, e.z, 'alert', 0.7, 0.4); },
+  startle: (a, e, fx, h) => { a.voice(e.sp, e.x, e.z, 1.25); h.mark('!?', e.x, e.y + 0.4, e.z, 'alert', 0.7, 0.4); },
+  thanks: (a, e, fx, h) => { h.mark('♥', e.x, e.y + 1.4, e.z, 'love', 1.4); a.voice(e.sp, e.x, e.z); },
+  skill: (a, e, fx, h) => { a.voice(e.sp, e.x, e.z, 0.8); if (e.side === 'ally') { h.mark(L(e.name), e.x, e.y + 2.2, e.z, 'skn', 1.1, 0.5); } fx.burst(e.x, e.y + 0.6, e.z, 8, { cols: [elColor(e.el), '#fff'], sp: 1.4, up: 2, sh: 'star', s0: 0.24, life: 0.6 }); },
   cast: (a, e) => a.sound('windup', e.x, e.z, 0.6),
   boom: (a, e, fx) => {
     a.sound('boom', e.x, e.z);
@@ -282,13 +283,13 @@ const EV = {
   poof: (a, e, fx) => fx.burst(e.x, e.y, e.z, 8, { cols: ['#fff'], sp: 1.3, up: 1, sh: 'puff', s0: 0.4, s1: 0.7, a: 0.7, life: 0.5 }),
   blot: (a, e, fx) => { fx.burst(e.x, e.y + 0.4, e.z, 10, { cols: ['#3b2a55'], sp: 2.4, sh: 'splat', s0: 0.4 }); },
   phase: (a, e) => { a.sound('phase'); a.sim.shake = 1; a.buzz(60); },
-  faintally: (a, e, fx) => { a.sound('voice', e.x, e.z, 0.6); EV.poof(a, e, fx); },
-  summon: (a, e, fx) => { a.sound('voice', e.x, e.z, vp(e.sp)); fx.burst(e.x, e.y + 0.6, e.z, 12, { cols: ['#fffdf5', '#ffe27a'], sp: 2, up: 2.4, g: 4, sh: 'star', s0: 0.28 }); },
+  faintally: (a, e, fx) => { a.voice(e.sp, e.x, e.z, 0.72); EV.poof(a, e, fx); },
+  summon: (a, e, fx) => { a.voice(e.sp, e.x, e.z); fx.burst(e.x, e.y + 0.6, e.z, 12, { cols: ['#fffdf5', '#ffe27a'], sp: 2, up: 2.4, g: 4, sh: 'star', s0: 0.28 }); },
   faint: (a, e, fx, h) => { a.sound('faint'); h.big(T('faint'), '', 2400); $('#fade').classList.add('on'); },
   wake: (a, e, fx, h) => { $('#fade').classList.remove('on'); h.toast(T(e.bag ? 'wakebag' : 'wake'), '', 5000); },
-  feed: (a, e, fx, h) => { a.sound('heart', e.x, e.z); a.sound('voice', e.x, e.z, vp(e.sp)); fx.burst(e.x, e.y + 0.2, e.z, 4 + Math.round(e.calm * 4), { cols: ['#ff7d9c', '#ffc4d6'], sp: 0.7, up: 1.5, sh: 'heart', s0: 0.3, life: 1.1 }); },
-  pet: (a, e, fx) => { a.sound('heart', e.x, e.z); a.sound('voice', e.x, e.z, vp(e.sp) * 1.1); fx.burst(e.x, e.y + 0.2, e.z, 5, { cols: ['#ff7d9c', '#ffc4d6'], sp: 0.7, up: 1.5, sh: 'heart', s0: 0.3, life: 1.2 }); },
-  mount: (a, e, fx, h) => { a.sound('voice', undefined, 0, vp(e.sp)); if (SP[e.sp].ride.type === 'fly') h.tip('tut_fly'); },
+  feed: (a, e, fx, h) => { a.sound('heart', e.x, e.z); a.voice(e.sp, e.x, e.z); fx.burst(e.x, e.y + 0.2, e.z, 4 + Math.round(e.calm * 4), { cols: ['#ff7d9c', '#ffc4d6'], sp: 0.7, up: 1.5, sh: 'heart', s0: 0.3, life: 1.1 }); },
+  pet: (a, e, fx) => { a.sound('heart', e.x, e.z); a.voice(e.sp, e.x, e.z, 1.1); fx.burst(e.x, e.y + 0.2, e.z, 5, { cols: ['#ff7d9c', '#ffc4d6'], sp: 0.7, up: 1.5, sh: 'heart', s0: 0.3, life: 1.2 }); },
+  mount: (a, e, fx, h) => { a.voice(e.sp, undefined, 0); if (SP[e.sp].ride.type === 'fly') h.tip('tut_fly'); },
   page: (a, e, fx, h) => { a.sound('page'); a.sound('quest'); fx.burst(e.x, e.y + 1, e.z, 16, { cols: ['#ffe9a0', '#fff'], sp: 2, up: 2.6, g: 3, sh: 'star', s0: 0.3, life: 1 }); a.panels.say([['lina', ...PAGES[e.region * 4 + +e.id.slice(-1)]]], () => h.toast(T('pages', e.n))); },
   chest: (a, e, fx) => { a.sound('build'); fx.burst(e.x, e.y + 0.6, e.z, 16, { cols: ['#ffd95a', '#fff'], sp: 2.4, up: 3.4, g: 6, sh: 'star', s0: 0.3, life: 0.9 }); },
   draw: (a, e) => { a.sound('page'); a.input.clear(); },

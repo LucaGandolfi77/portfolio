@@ -257,7 +257,7 @@ export class Sim {
   faintAlly(m) {
     m.hp = 0;
     if (m.side === 'crew') { this.base.faint(m); return; }
-    this.emit('faintally', { x: m.x, y: m.y, z: m.z, uid: m.uid });
+    this.emit('faintally', { sp: m.sp, x: m.x, y: m.y, z: m.z, uid: m.uid });
     m.rec.hp = 0;
     m.rec.mood = Math.max(0, m.rec.mood - 12);
     if (this.P.mount === m) this.dismount();
@@ -957,7 +957,7 @@ export class Sim {
     if (m.side === 'raid') { this.base.raider(m, dt); return; }
     // notice the player
     const sight = m.boss ? 26 : m.blot ? 13 : 11;
-    if (m.stained && !m.target && dp < sight && p.st !== 'faint' && Math.abs(p.y - m.y) < 7 && (m.boss || !this.draw)) { m.target = 'player'; m.st = 'chase'; m.cd = Math.max(m.cd, 0.8); this.emit('notice', { x: m.x, y: m.y + m.d.h * m.scale + 0.4, z: m.z, id: m.id }); }
+    if (m.stained && !m.target && dp < sight && p.st !== 'faint' && Math.abs(p.y - m.y) < 7 && (m.boss || !this.draw)) { m.target = 'player'; m.st = 'chase'; m.cd = Math.max(m.cd, 0.8); this.emit('notice', { sp: m.sp, x: m.x, y: m.y + m.d.h * m.scale + 0.4, z: m.z, id: m.id }); }
     if (m.st === 'chase') {
       let f = this.targetPos(m);
       const a = this.ally;
@@ -982,7 +982,7 @@ export class Sim {
     if (m.st === 'home') { m.anim = 'walk'; if (this.walk(m, m.hx, m.hz, m.d.walk * 2, dt, 1)) m.st = 'idle'; return; }
     // calm life: graze, wander, sleep at night
     const shy = m.d.temper === 'shy';
-    if (!m.stained && !m.blot && m.calm < 0.3 && shy && dp < 5.2 && (p.sp || 0) > 4) { m.st = 'flee'; m.t = 3.5; this.emit('startle', { x: m.x, y: m.y + m.d.h, z: m.z }); return; }
+    if (!m.stained && !m.blot && m.calm < 0.3 && shy && dp < 5.2 && (p.sp || 0) > 4) { m.st = 'flee'; m.t = 3.5; this.emit('startle', { sp: m.sp, x: m.x, y: m.y + m.d.h, z: m.z }); return; }
     if (m.wait <= 0) {
       m.wait = this.rng.range(3, 8);
       if (this.night && !m.blot && !m.stained && !m.boss) { m.st = 'sleep'; m.wait = 12; } else m.st = this.rng.chance(m.boss ? 0.2 : 0.55) ? 'wander' : this.rng.chance(0.6) && !m.blot ? 'graze' : 'idle';

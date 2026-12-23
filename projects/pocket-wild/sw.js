@@ -60,6 +60,7 @@ const ASSETS = [
   './src/app/main.js',
   './src/app/panels.js',
   './src/app/save.js',
+  './src/app/voices.js',
   './src/data/atlas.js',
   './src/data/items.js',
   './src/data/outlines.js',
