@@ -1,0 +1,35 @@
+/* 4 · Il buio — the lights fail: you see only where you point, and hear where it bleeds. */
+export default {
+  id: 'buio', n: 4, hr: 104, mood: 'night',
+  title: ['Il buio', 'The Dark'],
+  patient: { name: 'Ines Calabrò', age: 33, job: ['sommozzatrice', 'salvage diver'], face: 'ines' },
+  tools: ['scalpel', 'retractor', 'suction', 'gauze', 'clamp', 'cautery', 'needle', 'forceps'],
+  breath: { period: 4.2 }, motion: { dy: .07, dx: .014, dz: .06 }, sway: 1.15,
+  sheets: [
+    { id: 'skin', tex: 'skin_b', z: 0, thick: .15, slit: { half: .62, rot: .55, bow: .03, max: .44, cx: 0, cy: 0 } },
+    { id: 'floor', tex: 'spleen', z: -.36 },
+  ],
+  workZ: -.26, poolZ: -.31, models: ['vasi'],
+  parts: [{ model: 'stalk', x: .04, y: .06, z: -.17, scale: .85, rot: .15, pulse: .7 }],
+  clamps: [{ id: 'k1', vessel: 'root', x: -.24, y: .11, z: -.16, rot: .5 }, { id: 'k2', vessel: 'root2', x: .10, y: -.08, z: -.15, rot: .8 }],
+  ties: [{ id: 't1', x: -.10, y: .03, z: -.14, r: .085 }],
+  phases: [
+    { id: 'skin', type: 'cut', slit: 'skin', on: 'skin', tool: 'scalpel', par: 7, goal: ['Incidi: è urgente', 'Cut: this is urgent'], say: ['nives', 'La pressione scende da sola. Sanguina dentro, da qualche parte sotto le costole.', 'Her pressure is dropping by itself. She’s bleeding inside, somewhere under the ribs.'] },
+    { id: 'open', type: 'retract', slit: 'skin', on: 'skin', tool: 'retractor', to: .85, par: 6, goal: ['Apri', 'Open up'] },
+    { id: 'pool', type: 'drain', on: 'floor', tool: 'suction', par: 11, to: .16, zoom: 1.1, keep: 0, fx: { surface: false, flood: { x: 0, y: 0, a: 260 }, bleed: [{ id: 'h1', x: -.26, y: -.20, rate: .8 }], breath: {} }, goal: ['Aspira, bisogna vedere', 'Suction, we need to see'] },
+    { id: 'power', type: 'choice', on: 'floor', zoom: 1.1, who: 'teo', fx: { dark: true, sound: 'blackout', bleed: [{ id: 'h2', x: .30, y: .18, rate: 1.0 }] },
+      ask: ['È saltato tutto! La capitana può ridarci la luce, ma toglie corrente alle pompe di sentina.', 'Everything’s out! The captain can give us light, but she’d cut the bilge pumps.'],
+      options: [
+        { id: 'dark', label: ['Tenete le pompe', 'Keep the pumps'], detail: ['Operi con la torcia di Teo: vedi solo dove punti. La nave resta ferma.', 'You work by Teo’s torch: you see only where you point. The ship stays steady.'], fx: { flag: 'torch' } },
+        { id: 'light', label: ['Ridateci la luce', 'Give us light'], detail: ['Vedi tutto, ma la nave imbarca acqua e rolla molto di più.', 'You see everything, but the ship takes on water and rolls much harder.'], fx: { flag: 'lit', dark: false, sway: 2.3 } },
+      ] },
+    { id: 'find', type: 'seal', ids: ['h1', 'h2'], on: 'floor', tool: 'cautery', par: 18, zoom: 1.1,
+      goal: ['Cerca i due punti che perdono: ascolta il battito', 'Find the two bleeding points: listen to the pulse'], say: ['nives', 'Senza monitor. Ti faccio io da orecchio: più sei vicino, più lo senti forte.', 'No monitor. I’ll be your ears: the closer you are, the louder you’ll hear it.'] },
+    { id: 'root', type: 'clamp', ids: ['k1', 'k2'], on: 'floor', tool: 'clamp', par: 12, zoom: 1.25, fx: { bleed: [{ id: 'r', x: -.05, y: .02, rate: 1.3, vessel: 'root2' }] }, goal: ['Il fascio grande: una morsa a monte, una a valle', 'The big bundle: one clamp upstream, one down'] },
+    { id: 'tie', type: 'tie', ids: ['t1'], on: 'floor', tool: 'needle', par: 9, zoom: 1.35, goal: ['Un nodo tra le due morse', 'A knot between the two clamps'], say: ['teo', 'Ho la torcia in bocca. Fe fuoi fi fposto un pofo.', 'I’ve got the torch in my teeth. Fay when to fove it.'] },
+    { id: 'back', type: 'wait', time: 1.2, on: 'floor', zoom: 1.1, fx: { dark: false, sway: 1, release: ['k1', 'k2'] }, goal: ['È tornata la luce', 'The lights are back'], say: ['oria', 'Qui ponte. Motori su. Ditemi che è viva.', 'Bridge here. Engines up. Tell me she’s alive.'] },
+    { id: 'last', type: 'seal', on: 'floor', tool: 'cautery', par: 9, zoom: 1.1, fx: { bleed: [{ x: .05, y: -.28, rate: .7 }, { x: -.32, y: .06, rate: .6 }] }, goal: ['Con la luce se ne vedono altri due', 'In the light, two more show up'] },
+    { id: 'count', type: 'count', on: 'floor', tool: 'forceps', par: 5, goal: ['Conta delle garze: al buio è facile sbagliare', 'Gauze count: easy to lose one in the dark'] },
+    { id: 'close', type: 'suture', slit: 'skin', on: 'skin', tool: 'needle', n: 6, par: 16, gape: .24, dry: true, goal: ['Chiudi', 'Close'] },
+  ],
+};

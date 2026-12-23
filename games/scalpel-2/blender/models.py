@@ -409,6 +409,88 @@ def g_nodo():
     export('nodo')
 
 
+def shard(name, pts, th, m, z=0):
+    o = plate(name, pts, th, m, .006)
+    return join(name, [o])
+
+
+def g_schegge():
+    """Things that do not belong inside people. All lie along +X, buried end at the left."""
+    reset(8)
+    MATS.clear()
+    gl = mat('shard', (.6, .85, .8), 0, .05, .5)
+    shard('glass_a', [(-.16, -.02), (.02, -.075), (.20, -.03), (.23, .03), (.05, .062), (-.12, .03)], .035, gl)
+    shard('glass_b', [(-.14, .0), (.0, -.05), (.17, -.055), (.20, .045), (.04, .055)], .03, gl)
+    shard('glass_c', [(-.20, .0), (-.02, -.055), (.16, -.02), (.19, .035), (.0, .045)], .03, gl)
+    shard('glass_big', [(-.30, .0), (-.10, -.085), (.18, -.11), (.33, -.03), (.30, .07), (.05, .095), (-.18, .05)], .05, gl)
+    w = mat('wood', (.55, .36, .2), 0, .8)
+    o = plate('wood', [(-.36, .0), (-.15, -.05), (.25, -.075), (.40, -.05), (.36, .0), (.42, .035), (.22, .06), (-.10, .045)], .085, w, .012)
+    join('splinter', [o])
+    s = steel()
+    join('sewneedle', [path('n', [(-.24, 0, 0), (.0, 0, .004), (.20, 0, 0), (.24, 0, 0)], [.002, .012, .012, .008], s, 12)])
+    ir = mat('iron', (.35, .35, .38), .9, .45)
+    o = plate('i', [(-.22, .01), (-.05, -.045), (.10, -.03), (.22, -.055), (.25, .01), (.12, .05), (-.04, .035)], .06, ir, .010)
+    join('relic', [o])
+    bpy.ops.mesh.primitive_torus_add(major_radius=.115, minor_radius=.026, major_segments=48, minor_segments=14, rotation=(1.15, 0, .3))
+    r = bpy.context.object
+    r.data.materials.append(mat('gold', (.95, .72, .3), 1, .2))
+    bpy.ops.object.shade_smooth()
+    join('ring', [r])
+    ln = path('l', [(-.52, -.10, .0), (-.40, .06, .02), (-.27, -.05, .02), (-.13, .05, .02), (.0, .0, .02), (.10, .0, .02)], .009, mat('thread', (.15, .2, .45), 0, .5))
+    join('line', [ln])
+    export('schegge')
+
+
+def g_costole():
+    reset(8)
+    MATS.clear()
+    b = mat('bone', (.92, .86, .74), 0, .5)
+    for i, y in enumerate((.60, -.60)):
+        o = bent_tube(f'rib_{i}', [(-1.35, y - .10, -.10), (-.7, y + .02, .0), (0, y + .06, .03), (.7, y + .02, .0), (1.35, y - .12, -.10)], [.11, .105, .10, .105, .11], b, lump=.02, seed=i)
+        join(f'rib_{i}', [o])
+    export('costole')
+
+
+def g_gola():
+    """Windpipe, the growth, its vessels and the nerve that carries the voice."""
+    reset(8)
+    MATS.clear()
+    rings = [bent_tube('t', [(0, -1.3, -.05), (0, 0, 0), (0, 1.3, -.05)], [.20, .21, .20], mat('pale', (.95, .85, .78)), lump=.004)]
+    for k in range(11):
+        bpy.ops.mesh.primitive_torus_add(major_radius=.20, minor_radius=.032, location=(0, -1.15 + k * .23, -.005), rotation=(math.pi / 2, 0, 0), major_segments=32, minor_segments=8)
+        o = bpy.context.object
+        o.data.materials.append(mat('pale'))
+        bpy.ops.object.shade_smooth()
+        rings.append(o)
+    join('trachea', rings)
+    m = ball('m', (0, 0, 0), (.25, .30, .20), mat('mass', (.8, .62, .78)), 40)
+    m = apply_all(m)
+    for v in m.data.vertices:
+        v.co += v.normal * (mn.noise(v.co * 6) * .045 + mn.noise(v.co * 14) * .012)
+    join('mass', [m])
+    lobe = bent_tube('l', [(-.10, -.52, -.03), (-.16, -.2, .04), (-.16, .2, .05), (-.08, .56, -.03)], [.10, .17, .17, .09], mat('sick'), lump=.02, seed=3)
+    join('lobe', [lobe])
+    n = [path('n', [(.52, -1.2, -.02), (.44, -.55, .03), (.33, -.14, .06), (.31, .16, .06), (.40, .55, .03), (.34, 1.2, .0)], .020, mat('nerve', (.96, .88, .6)), 10)]
+    n.append(path('n2', [(.31, .16, .06), (.22, .32, .05), (.16, .44, .02)], [.014, .012, .008], mat('nerve'), 10))
+    join('nerve', n)
+    a = [path('a', [(.85, .75, -.02), (.55, .62, .02), (.24, .46, .05), (.06, .30, .05)], [.034, .032, .028, .014], mat('artery', (.8, .1, .1)), 12)]
+    join('art_top', a)
+    v = [path('v', [(.80, -.72, -.03), (.50, -.52, .02), (.22, -.40, .05), (.05, -.26, .05)], [.040, .038, .032, .016], mat('vein', (.3, .3, .5)), 12)]
+    join('vein_low', v)
+    export('gola')
+
+
+def g_vasi():
+    """Loose vessels used in several operations: a trunk with a side tear, and a bridge graft."""
+    reset(8)
+    MATS.clear()
+    a, v = mat('artery', (.8, .1, .1)), mat('vein', (.3, .3, .5))
+    join('trunk', [path('t', [(-1.2, .16, -.06), (-.55, .06, .0), (0, .0, .02), (.55, -.05, .0), (1.2, -.16, -.06)], .062, a, 16), path('b', [(-.35, .04, .02), (-.20, .25, .02), (-.02, .50, -.04), (.05, .9, -.1)], [.036, .032, .028, .024], a, 12)])
+    join('trunk_v', [path('t', [(-1.2, -.06, -.10), (-.5, -.16, -.04), (.1, -.20, -.03), (.6, -.27, -.05), (1.2, -.40, -.1)], .075, v, 16)])
+    join('stalk', [path('s', [(-.9, .5, -.08), (-.55, .22, .0), (-.25, .02, .03), (.05, -.12, .02), (.3, -.18, -.03)], [.055, .052, .05, .05, .04], a, 14), path('s2', [(-.95, .34, -.10), (-.6, .10, -.02), (-.3, -.10, .0), (.0, -.26, .0), (.25, -.34, -.04)], [.066, .062, .06, .055, .045], v, 14)])
+    export('vasi')
+
+
 ALL = {k[2:]: v for k, v in globals().items() if k.startswith('g_')}
 if __name__ == '__main__':
     names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

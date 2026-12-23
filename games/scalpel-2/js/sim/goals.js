@@ -53,7 +53,7 @@ export const goals = {
     },
     progress(op, g) { let n = 0; for (const d of g.s.depth) n += d >= .6 ? 1 : 0; return n / SLIT_N; },
     done(op, g) { return !op.tip.down && goals.cut.progress(op, g) >= .97 || goals.cut.progress(op, g) === 1; },
-    quality(op, g) { const e = g.devN ? g.dev / g.devN : 1; return clamp(1.12 - e * .45 - g.lift * .06 - g.deep * .035); },
+    quality(op, g) { const e = g.devN ? g.dev / g.devN : 1; return clamp(1.10 - e * .62 - g.lift * .09 - g.deep * .05); },
     end(op, g) { for (let i = 0; i < SLIT_N; i++) g.s.depth[i] = Math.max(1, Math.min(2, g.s.depth[i])); },
   },
 
@@ -70,7 +70,7 @@ export const goals = {
       if (!g.start) return;
       const pull = Math.max(0, dist(p.x, p.y, g.start.x, g.start.y) - .03);
       const want = Math.min(1, g.start.open + 1 - Math.exp(-pull / .38)), gap = want - g.s.open;
-      g.tension = Math.max(0, gap);
+      g.tension = Math.max(0, gap); g.peak = Math.max(g.peak || 0, gap);
       if (gap > 0) g.s.open += Math.min(gap, dt * (.35 + gap * 1.7));
       if (gap > .52) { g.strain = (g.strain || 0) + dt; if (g.strain > .22) { g.strain = -.6; g.yank++; op.hurt('tear', ...xy(slitToField(g.s, op.rng.range(-.5, .5) * g.s.half, .02)), 3, { rate: .6 }); } }
       const n = Math.floor(g.s.open * 8); if (n > g.notch) { g.notch = n; op.emit('ratchet', { v: g.s.open }); }
@@ -78,7 +78,7 @@ export const goals = {
     up(op, g) { if (g.start) g.s.open = Math.max(g.from, Math.floor(g.s.open * 8 + .15) / 8); g.start = null; g.tension = 0; },
     progress(op, g) { return clamp((g.s.open - g.from) / (g.to - g.from)); },
     done(op, g) { return !op.tip.down && g.s.open >= g.to - .001; },
-    quality(op, g) { return clamp(1 - g.yank * .25); },
+    quality(op, g) { return clamp(1.06 - g.yank * .28 - Math.max(0, (g.peak || 0) - .28) * .9); },
   },
 
   /* Forceps: close on it, follow its axis, never force the edges. */
@@ -97,7 +97,7 @@ export const goals = {
       const along = dx * ax + dy * ay, perp = -dx * ay + dy * ax, len = o.len;
       const want = clamp(g.start.out + along / len, 0, 1.05), gap = want - o.out;
       g.tension = Math.max(0, gap); g.side = perp;
-      const drag = o.drag || 1;
+      const drag = o.drag || 1; if (!o.free && o.out < .95) { g.devS = (g.devS || 0) + Math.abs(perp) / ((o.tol || .075) * op.lv.tol) * dt; g.devT = (g.devT || 0) + dt; }
       if (gap > 0) o.out += Math.min(gap, dt * (.22 + gap * 2.2) / drag);
       else o.out = Math.max(0, o.out + Math.max(gap, -dt * .8));
       o.lean = clamp(perp / .2, -1, 1);
@@ -115,7 +115,7 @@ export const goals = {
     },
     progress(op, g) { let n = 0; for (const id of g.ids) n += op.objs[id].gone ? 1 : Math.min(.9, op.objs[id].out); return n / g.ids.length; },
     done(op, g) { return g.ids.every((id) => op.objs[id].gone); },
-    quality(op, g) { return clamp(1 - g.scr * .12 - g.yank * .22 - Math.max(0, g.slip - 1) * .05); },
+    quality(op, g) { return clamp(1.10 - (g.devT ? g.devS / g.devT : 0) * .42 - g.scr * .14 - g.yank * .24 - g.slip * .06); },
   },
 
   /* Clamp: put it on the vessel, slide to close, stop on the right click. */
@@ -135,11 +135,11 @@ export const goals = {
     },
     up(op, g) {
       const c = g.c; g.c = null; if (!c) return;
-      if (c.clicks >= 3) { c.set = true; op.emit('clamped', { id: c.id }); op.occlude(c.vessel); } else { c.on = false; c.clicks = 0; op.emit('slip'); }
+      if (c.clicks >= 3) { c.set = true; if (c.clicks === 4) g.tight = (g.tight || 0) + 1; op.emit('clamped', { id: c.id }); op.occlude(c.vessel); } else { c.on = false; c.clicks = 0; op.emit('slip'); }
     },
     progress(op, g) { return g.ids.filter((i) => op.clamps[i].set).length / g.ids.length; },
     done(op, g) { return g.ids.every((i) => op.clamps[i].set); },
-    quality(op, g) { return clamp(1 - g.crush * .3 - g.miss * .06); },
+    quality(op, g) { return clamp(1 - g.crush * .32 - (g.tight || 0) * .14 / g.ids.length - g.miss * .07); },
   },
 
   /* Ligature: circle the stump, then pull the thread to the right tension. */
@@ -166,13 +166,13 @@ export const goals = {
     up(op, g) {
       const k = op.ties[g.ids[g.i]]; if (!k) return;
       if (g.looped) {
-        if (g.ten >= .42) { k.done = true; k.loop = 1; k.ten = 1; g.i++; op.emit('tied', { id: k.id }); if (k.vessel) op.occlude(k.vessel); } else { g.loose++; k.loop = 0; op.emit('slip'); }
+        if (g.ten >= .42) { g.toff = (g.toff || 0) + Math.abs(g.ten - .62); k.done = true; k.loop = 1; k.ten = 1; g.i++; op.emit('tied', { id: k.id }); if (k.vessel) op.occlude(k.vessel); } else { g.loose++; k.loop = 0; op.emit('slip'); }
       }
       g.looped = false; g.wind = 0; g.ten = 0;
     },
     progress(op, g) { return (g.i + (g.looped ? .6 : Math.min(.5, Math.abs(g.wind) / 12))) / g.ids.length; },
     done(op, g) { return g.i >= g.ids.length; },
-    quality(op, g) { return clamp(1 - g.snap * .2 - g.loose * .08); },
+    quality(op, g) { return clamp(1.04 - (g.toff || 0) / g.ids.length * 1.1 - g.snap * .22 - g.loose * .09); },
   },
 
   /* One clean pass across a structure: between two ties. */
@@ -219,7 +219,7 @@ export const goals = {
     },
     progress(op, g) { return g.s.stitches.length / g.n; },
     done(op, g) { return g.s.stitches.length >= g.n && g.s.stitches.every((s) => s.pull > .97); },
-    quality(op, g) { return clamp(1.02 - g.err / g.n * .42 - g.bad * .05 + (g.steady || 0) * .03); },
+    quality(op, g) { return clamp(1.04 - g.err / g.n * .62 - g.bad * .06 + (g.steady || 0) * .03); },
   },
 
   /* Syringe: find the point, press the plunger evenly, stop at the mark. */
@@ -251,10 +251,10 @@ export const goals = {
   /* Every listed (or every open) bleeder has to stop. */
   seal: {
     tools: ['cautery'],
-    init(op, g) { g.b0 = op.count.burn; g.n0 = Math.max(1, open(op, g).length); },
+    init(op, g) { g.hq0 = op.heatN || 0; g.hs0 = op.heatS || 0; g.b0 = op.count.burn; g.n0 = Math.max(1, open(op, g).length); },
     progress(op, g) { return clamp(1 - open(op, g).length / g.n0); },
     done(op, g) { return open(op, g).length === 0; },
-    quality(op, g) { return clamp(1 - (op.count.burn - g.b0) * .18); },
+    quality(op, g) { const n = (op.heatN || 0) - g.hq0; return clamp(1.04 - (n ? ((op.heatS || 0) - g.hs0) / n : 0) * 1.1 - (op.count.burn - g.b0) * .18); },
   },
 
   /* Hot blade along a line, with a nerve on one side. */
@@ -277,13 +277,13 @@ export const goals = {
     up(op) { op.near = 9; },
     progress(op, g) { let n = 0; for (const v of g.got) n += v >= .6 ? 1 : 0; return n / g.got.length; },
     done(op, g) { return goals.trace.progress(op, g) >= .97; },
-    quality(op, g) { return clamp(1.1 - (g.devN ? g.dev / g.devN : 1) * .35 - g.nerveHit * .25); },
+    quality(op, g) { return clamp(1.1 - (g.devN ? g.dev / g.devN : 1) * .6 - g.nerveHit * .25); },
   },
 
   /* Probe: keep the beam on something you can only see through it. */
   scan: {
     tools: ['probe'],
-    init(op, g) { g.k = 0; g.o = op.objs[g.id]; g.lost = 0; },
+    init(op, g) { g.k = 0; g.o = op.objs[g.obj]; g.lost = 0; },
     hold(op, g, p, dt) {
       const d = dist(p.x, p.y, g.o.x, g.o.y), r = .14 * op.lv.tol; op.beam = { x: p.x, y: p.y };
       op.emit('ping', { v: clamp(1 - d / .9) });

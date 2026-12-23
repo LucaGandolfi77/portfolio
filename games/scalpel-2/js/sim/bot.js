@@ -6,6 +6,7 @@ import { grip, stitchDot, open } from './goals.js';
 
 export class Bot {
   constructor(op, { skill = 1, seed = 5, pick = 0, useHold = true } = {}) { Object.assign(this, { op, skill, pick, useHold }); this.rng = makeRng(seed); this.s = null; this.gi = -1; this.wait = 0; this.cmd = { down: false, x: 0, y: -1 }; }
+  wob() { const a = 1 - this.skill, t = this.op.t; return { x: a * .055 * (Math.sin(t * 2.9 + 1) + .6 * Math.sin(t * 6.1)), y: a * .055 * (Math.sin(t * 3.7) + .6 * Math.sin(t * 5.3 + 2)) }; }
   j(k = 1) { return (this.rng() - .5) * 2 * (.012 + (1 - this.skill) * .075) * k; }
   /** One decision per step. Returns {tool, down, x, y, hold, choose}. x/y are field coordinates. */
   step(dt) {
@@ -24,7 +25,7 @@ export class Bot {
     if (op.breath.held && op.breath.o2 < 88 - (1 - this.skill) * 6) c.hold = false;
     this.k += dt; const q = s.at(this.k);
     if (!q || this.k > 14) { c.down = false; this.s = null; this.wait = .12 + (1 - this.skill) * .25; if (op.breath.held && !s.keep) c.hold = false; return c; }
-    c.x = q.x + op.m.x; c.y = q.y + op.m.y; c.down = true; return c;
+    const w = this.wob(); const lag = 1 - this.skill; this.mx = (this.mx ?? op.m.x) + (op.m.x - (this.mx ?? op.m.x)) * (1 - lag * .93); this.my = (this.my ?? op.m.y) + (op.m.y - (this.my ?? op.m.y)) * (1 - lag * .93); c.x = q.x + this.mx + w.x; c.y = q.y + this.my + w.y; c.down = true; return c;
   }
   line(tool, pts, v, o = {}) {
     let L = 0; const seg = pts.map((p, i) => { if (i) L += dist(p.x, p.y, pts[i - 1].x, pts[i - 1].y); return L; });
@@ -41,7 +42,7 @@ export class Bot {
     const op = this.op, b = op.bleeders.find((q) => !q.sealed && !q.dry && !q.vessel); if (!b || !op.def.tools.includes('cautery')) return null;
     if (op.fluid.at(b.x, b.y) > .6) return this.line('suction', [{ x: b.x - .05, y: b.y }, { x: b.x + .05, y: b.y }], .25, { dwell: .15, j: .3 });
     if (op.gauzes.some((g) => dist(g.x, g.y, b.x, b.y) < g.r)) return this.dab('gauze', op.gauzes[0].x, op.gauzes[0].y, .1, { j: .2 });
-    return this.dab('cautery', b.x, b.y, 2.2, { j: .8, until: () => b.sealed || b.heat > .86 + (1 - this.skill) * .3 });
+    return this.dab('cautery', b.x, b.y, 2.2, { j: .8, until: () => b.sealed || b.heat > .86 + (1 - this.skill) * .55 * this.rng() });
   }
   plan() {
     const op = this.op, g = op.goal, T = g.type;

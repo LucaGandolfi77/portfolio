@@ -26,7 +26,7 @@ export default {
     { id: 'skin', type: 'cut', slit: 'skin', on: 'skin', tool: 'scalpel', par: 7,
       goal: ['Incidi lungo il segno', 'Cut along the mark'], say: ['nives', 'Dorme. Quando il petto si ferma, quello è il tuo momento.', 'Asleep. When the chest rests, that moment is yours.'] },
     { id: 'skinopen', type: 'retract', slit: 'skin', on: 'skin', tool: 'retractor', to: .75, par: 6, goal: ['Apri la pelle, piano', 'Open the skin, slowly'] },
-    { id: 'skinseal', type: 'seal', on: 'wall', tool: 'cautery', par: 9, fx: { surface: false, bleed: [{ id: 's1', x: -.24, y: .10, rate: .35 }, { id: 's2', x: .30, y: -.12, rate: .35 }] },
+    { id: 'skinseal', type: 'seal', on: 'wall', tool: 'cautery', par: 9, fx: { surface: false, bleed: [{ id: 's1', x: -.24, y: .10, rate: .8 }, { id: 's2', x: .30, y: -.12, rate: .7 }] },
       goal: ['Chiudi i due vasi che perdono', 'Seal the two leaking vessels'], say: ['teo', 'Due rubinetti aperti. Cauterio, e togli il dito appena sbianca!', 'Two taps running. Cautery, and lift as soon as it turns pale!'] },
     { id: 'wall', type: 'cut', slit: 'wall', on: 'wall', tool: 'scalpel', par: 7, goal: ['Separa il muscolo lungo le fibre', 'Part the muscle along its fibres'] },
     { id: 'wallopen', type: 'retract', slit: 'wall', on: 'wall', tool: 'retractor', to: .75, par: 6, goal: ['Allarga il muscolo', 'Widen the muscle'] },
@@ -34,7 +34,7 @@ export default {
       goal: ['Sposta l’ansa verso l’alto, senza strappi', 'Ease the loop upwards, no tugging'], say: ['teo', 'Non la vedo. Dovrebbe essere qui.', 'I can’t see it. It should be right here.'] },
     { id: 'artery', type: 'clamp', ids: ['k1'], on: 'floor', tool: 'clamp', par: 6, zoom: 1.25,
       goal: ['Pinza l’arteria: tre scatti, non di più', 'Clamp the artery: three clicks, no more'], say: ['nives', 'Eccola, nascosta dietro. È gonfia da giorni: quel ragazzo non si è lamentato.', 'There, tucked behind. Swollen for days, and the boy never said a word.'],
-      end: { bleed: { id: 'leak', x: -.01, y: .02, rate: .3, vessel: 'base' }, sound: 'alarm' } },
+      end: { bleed: { id: 'leak', x: -.01, y: .02, rate: 1.5, vessel: 'base' }, sound: 'alarm' } },
     { id: 'base', type: 'choice', on: 'floor', zoom: 1.25,
       ask: ['La base si sta sfaldando sotto la pinza. Un nodo lì potrebbe non tenere.', 'The base is giving way. A knot there may not hold.'], who: 'nives',
       options: [
