@@ -14,6 +14,10 @@ Strumenti locali: Playwright in `tools/quality/node_modules` (checkout principal
 - [x] SW con precache generato (`tools/sw-assets.mjs`), manifest, icon.svg, `tests/game-test.mjs`, `tools/budgets.mjs`, `tools/playthrough.mjs`
 - [x] Versione 2.0.0 (beta) via `package.json` + set-version, README, CHANGELOG, voce di catalogo; gate del repo senza errori su cock-fight
 
-## Da fare
-- [ ] Playthrough completo IT/EN × telefono/desktop senza errori + offline (in corso)
-- [ ] Rapporto finale in italiano (titolo da scegliere, push/PR solo con OK dell'utente)
+- [x] Playthrough completo superato in IT/EN × telefono/desktop (campionato fino ai titoli, esibizione, daily, opzioni, offline con incontro 3D), 0 errori console
+- [x] Aggiornamento da 0.1.0 con vecchio SW verificato (URL d'ingresso con ?v=2.0.0), migrazione salvataggio verificata nel browser
+- [x] Orizzontale (pulsanti ai lati), mancino, 2D, tablet controllati a vista; suite completa repo 118/118
+
+## Da fare (decisioni dell'utente)
+- [ ] Titolo definitivo, stato beta/stable, puntate spente di default, push/PR
+- [ ] Prova su telefono vero (tocchi, swipe, fps, safe area) e ascolto dell'audio

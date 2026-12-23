@@ -97,7 +97,7 @@ body.fighting #app { min-height: 100dvh; }
 .pausebtn { position: absolute; top: calc(56px + var(--sat)); right: calc(10px + var(--sar)); width: 44px; height: 44px; border-radius: 12px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font-weight: 900; pointer-events: auto; }
 .pad { display: grid; grid-template-columns: 1fr .8fr 1fr; gap: 8px; padding: 10px calc(10px + var(--sar)) calc(12px + var(--sab)) calc(10px + var(--sal)); background: var(--ink); }
 .pad.watch { display: none; }
-.fight.lefty .pad .def { order: 3; } .fight.lefty .pad .atk { order: 1; }
+.fight.lefty .pad .def { order: 3; } .fight.lefty .pad .mid { order: 2; } .fight.lefty .pad .atk { order: 1; }
 .col { display: grid; gap: 8px; }
 .pad .btn { min-height: 76px; border-radius: 20px; border: 3px solid #000a; font: 800 15px var(--font); color: var(--ink); box-shadow: 0 5px 0 #000a; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .pad .btn span { font-size: 24px; line-height: 1; }
