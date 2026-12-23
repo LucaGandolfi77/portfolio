@@ -46,6 +46,6 @@ Gli ospiti sono personaggi del gioco, non persone reali. Il salvataggio resta so
   e lasciato intatto come copia di sicurezza; i codici camera della 0.1.0 si aprono ancora.
 
 ## Test
-- `node --test games/miraggio-hotel/test/` — simulazione, migrazione, codici stanza, partita automatica fino ai finali, ordine di disegno.
+- `node --test games/miraggio-hotel/test/*.test.mjs` — simulazione, migrazione, codici stanza, partita automatica fino ai finali, ordine di disegno.
 - `node games/miraggio-hotel/e2e/playthrough.mjs --out DIR` — partita nel browser (Playwright) su telefono e desktop, con screenshot.
 - `?dev` nell'indirizzo espone `window.__MH` per i test.

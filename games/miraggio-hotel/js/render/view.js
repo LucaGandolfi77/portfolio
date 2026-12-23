@@ -48,7 +48,7 @@ export class View {
     this.layer.height = this.cv.height;
     this.vw = w; this.vh = h;
     // sui telefoni la stanza si ingrandisce e la camera segue il giocatore (caselle più facili da toccare)
-    this.cam.z = w < 600 ? 1.3 : h < 700 ? 0.9 : 1;
+    this.fitZoom();
   }
 
   /* da px CSS dello schermo a px asset della stanza */
@@ -56,7 +56,18 @@ export class View {
     const s = this.cam.z / 2;
     return [(x - this.cam.x) / s, (y - this.cam.y) / s];
   }
-  setRoom(id) { this.cur = this.rooms[id]; }
+  setRoom(id) {
+    this.cur = this.rooms[id];
+    this.fitZoom();
+  }
+  /* telefoni: stanza ingrandita e camera che segue; schermi grandi: la stanza riempie lo spazio libero */
+  fitZoom() {
+    if (!this.cur || !this.vw) return;
+    const m = this.cur.meta;
+    if (this.vw < 600) { this.cam.z = 1.3; return; }
+    const availH = this.vh - this.insets.top - this.insets.bottom;
+    this.cam.z = Math.max(0.8, Math.min(1.7, Math.min(this.vw * 0.92 / (m.w / 2), availH * 0.98 / (m.h / 2))));
+  }
   roomToGrid(rx, ry) {
     const m = this.cur.meta;
     return toGrid(rx - m.ox, ry - m.oy);
