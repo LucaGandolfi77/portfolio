@@ -1,27 +1,18 @@
 /* ===== MORFALIA · 6-Chapter Story Campaign, Quests & 10 Custodian Diaries ===== */
 
+/** A line of Orsola, the bell-keeper: the Valley sleeps because its bells are silent. */
+const orsola = (text) => ({ speaker: 'Orsola', role: 'Campanaia della Valle', portrait: '🔔', text });
+
 export const CHAPTERS = [
   {
     id: 1,
     title: 'Il Risveglio nella Landa',
     region: 'landa',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Oh! Oh, cielo! La teca di vetro si è schiusa... e tu sei un Mimo! Dopo tutti questi secoli di silenzio, non sono più solo!'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Hai assunto una silhouette così tenera e somigliante agli antichi Custodi umani. Io sono il Professor Intreccio: da quando la Valle si è addormentata, aspetto qualcuno con il dono di ricreare la vita.'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Vedi quel grande edificio in rovina più a nord? È il Santuario del Seme. Per risvegliare la Landa, raccogli risorse, costruisci Habitat accoglienti e stringi amicizia con i Biomini!'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Un segreto: i Biomini che vengono a vivere nei tuoi Habitat ti insegneranno le loro Morfomimosi! Comincia raccogliendo rami, pietre e argilla, poi crea un Banco da Lavoro o parla con me quando vuoi un consiglio.'
-      }
+      orsola('Din... don... oh! La teca si è schiusa, e c\'è un nucleo che brilla! Erano secoli che non suonavo per qualcuno.'),
+      orsola('Io sono Orsola, la Campanaia: ottone fuori, muschio dentro. E tu sei Gemma, l\'ultimo seme dei Custodi: porcellana, due foglie e un cuore che ascolta. Lo senti questo silenzio? La Valle dorme perché le sue campane sono mute.'),
+      orsola('Vedi quella torre in rovina più a nord? È il Campanile del Seme. Raccogli quello che serve per ripararlo, costruisci Habitat accoglienti e i Biomini torneranno a cantare.'),
+      orsola('Un segreto: chi ti vuole bene ti lascia un innesto. Un germoglio della sua amicizia cresce nel tuo nucleo, e con quello la sua arte. Comincia con rami, pietre e argilla; se ti perdi, tocca me: io sono difficile da non sentire.')
     ]
   },
   {
@@ -29,14 +20,8 @@ export const CHAPTERS = [
     title: 'Le Maree di Cenere',
     region: 'costa',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Incredibile! Il Santuario del Seme pulsa di nuovo e la brezza ha aperto il passaggio verso la Costa di Cenere! Usa la Mappa per viaggiare laggiù.'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Un tempo quella baia era azzurra e piena di vele. Usa Zampillo per lavare via la cenere grigia e trasformarla in sabbia dorata, e attira Ramosauro per imparare il potere Taglio!'
-      }
+      orsola('Lo senti? Il Campanile del Seme ha dato il primo rintocco, e la brezza ha aperto il passaggio verso la Costa di Cenere. Usa la Mappa per arrivarci.'),
+      orsola('Un tempo quella baia era azzurra e piena di vele. Lava la cenere con Zampillo, finché torna la sabbia dorata, e fai amicizia con Ramosauro: il suo Ronzio fa cadere il legno secco senza una lama.')
     ]
   },
   {
@@ -44,14 +29,8 @@ export const CHAPTERS = [
     title: 'Scintille sul Basalto',
     region: 'creste',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Il Faro delle Maree splende sull\'oceano! Le sue lenti hanno indicato il sentiero per le Creste di Basalto.'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Lassù i Custodi costruirono la loro Centrale Eolica. Fai amicizia con Ciotolino e Voltacchio per imparare Spacca e Scintilla: ti serviranno per estrarre ferro e riaccendere i generatori!'
-      }
+      orsola('Il Faro delle Maree suona e illumina! Le sue lenti hanno indicato il sentiero per le Creste di Basalto.'),
+      orsola('Lassù i Custodi costruirono la Centrale Eolica, la campana più rumorosa di tutte. Cerca Ciottolaia, che apre la pietra con un Rintocco, e Grillotto, che ha la Scintilla nelle zampe: ti serviranno ferro e generatori accesi.')
     ]
   },
   {
@@ -59,14 +38,8 @@ export const CHAPTERS = [
     title: 'Il Respiro della Foresta',
     region: 'foresta',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Le turbine delle Creste girano di nuovo! Ora possiamo addentrarci nella Foresta di Nebbia, dove l\'antico Albero Madre dorme sotto una coltre di spore viola.'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Attira Zefirino costruendo una Radura della Brezza: il suo potere Brezza purificherà le spore e farà emergere i sentieri nascosti del bosco.'
-      }
+      orsola('Le turbine delle Creste girano di nuovo, e fanno un accordo bellissimo! Ora possiamo entrare nella Foresta di Nebbia, dove l\'Albero Madre dorme sotto un velo di spore viola.'),
+      orsola('Costruisci una Radura della Brezza e arriverà Zefirino: il suo soffio solleva le spore e libera i sentieri nascosti.')
     ]
   },
   {
@@ -74,29 +47,17 @@ export const CHAPTERS = [
     title: 'Sopra le Nuvole',
     region: 'isole',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'L\'Albero Madre ha dispiegato i suoi rami fino al cielo e ha risvegliato l\'ascensore eolico verso le Isole Sospese!'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Quello era l\'ultimo rifugio dei Custodi umani. Raggiungi le Isole sulla Mappa, scopri gli ultimi Diari, impara l\'Eco Armonico da Luminella e riaccendi il Faro di Risonanza!'
-      }
+      orsola('L\'Albero Madre ha aperto i rami fino al cielo: l\'ascensore di vento sale di nuovo alle Isole Sospese!'),
+      orsola('Fu l\'ultimo rifugio dei Custodi. Trova gli ultimi Diari, fatti insegnare l\'Eco da Luminella e riaccendi il Faro di Risonanza: è la campana che si sente più lontano di tutte.')
     ]
   },
   {
     id: 6,
-    title: 'La Serra dei Tesori',
+    title: 'La Serra delle Campane',
     region: 'landa',
     introDialog: [
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Mimo... abbiamo letto tutti i messaggi dei Custodi. Non ci hanno abbandonati: hanno seminato il tuo risveglio affinché Morfalia rinascesse con gentilezza, pronta per un nuovo incontro.'
-      },
-      {
-        speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿',
-        text: 'Ho un ultimo, piccolo sogno personale: costruire la Serra dei Tesori del Professore — una Serra di vetro circondata da Scaffale Botanico, Fontana e Vaso di Fiori. Se realizzerai questo Habitat, persino il leggendario Astralio scenderà a celebrare con noi!'
-      }
+      orsola('Gemma... ora conosciamo tutti i Diari. I Custodi non ci hanno abbandonati: ti hanno seminata, perché la Valle si svegliasse con gentilezza.'),
+      orsola('Io ho un solo desiderio, piccolo e pieno di spifferi: una Serra delle Campane, dove i fiori suonino quando li tocca il vento. Vetro, uno Scaffale Botanico, una Fontana e un Vaso di Fiori. Se la costruirai, scenderà perfino la Lanterna Madre!')
     ]
   }
 ];
@@ -111,7 +72,7 @@ export const QUESTS = [
     progress: (s) => `Rami ${Math.min(4, s.stats.gathered.wood || 0)}/4 · Pietre ${Math.min(3, s.stats.gathered.stone || 0)}/3`,
     reward: { seed_turnip: 3, berry: 3 },
     onCompleteDialog: [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Ben fatto! Ora guarda vicino allo stagno o tra i cespugli: costruisci un Focolare (1 Falò + 1 Panchina di Tronco dal menu Crea) oppure attira Fogliolo e Gocciolino!' }
+      orsola('Che bel rumore di tasche piene! Ora costruisci un Focolare: 1 Falò e 1 Panchina di Tronco, vicini. Si fanno dal menu Crea. Se invece vuoi compagnia subito, Fogliolo è qui accanto: toccalo.')
     ]
   },
   {
@@ -122,18 +83,18 @@ export const QUESTS = [
     progress: (s) => `Biomini amici: ${Math.min(2, s.befriended.length)}/2`,
     reward: { wood: 4, clay: 3, seed_berry: 2 },
     onCompleteDialog: [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Meraviglioso! Vedi i nuovi poteri nella barra in basso? Parla con ogni nuovo Biomino per ricevere doni e imparare le sue Morfomimosi!' }
+      orsola('Due voci nuove, e il tuo nucleo ha già i primi innesti! Li trovi nella barra in basso. Torna spesso dai Biomini: hanno sempre un dono da parte.')
     ]
   },
   {
     id: 'q1_sanctuary', chapter: 1,
-    title: 'Ripara il Santuario del Seme',
-    desc: 'Avvicinati al Santuario del Seme (a nord della Landa) e riparalo con 6 Rami, 4 Pietre e 3 Argilla.',
+    title: 'Ripara il Campanile del Seme',
+    desc: 'Raggiungi il Campanile del Seme (a nord della Landa) e riparalo con 6 Rami, 4 Pietre e 3 Argilla.',
     check: (s) => !!s.regions.landa.sanctuaryRepaired,
-    progress: (s) => s.regions.landa.sanctuaryRepaired ? 'Riparato!' : 'Serve: 6 Rami, 4 Pietre, 3 Argilla al Santuario',
+    progress: (s) => s.regions.landa.sanctuaryRepaired ? 'Riparato!' : 'Serve: 6 Rami, 4 Pietre, 3 Argilla al Campanile',
     reward: { lumber: 3, berry_soup: 2 },
     onCompleteDialog: [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Il Santuario del Seme brilla di nuovo! Porta l\'Armonia della Landa al Livello 2 costruendo Habitat o piantando fiori, e si aprirà la Costa di Cenere!' }
+      orsola('Ooh, che voce ha ancora questa campana! Porta l\'Armonia della Landa al Livello 2 con Habitat e fiori, e si aprirà la Costa di Cenere.')
     ]
   },
   {
@@ -187,9 +148,9 @@ export const QUESTS = [
   {
     id: 'q3_powers', chapter: 3,
     title: 'Pietra e Scintilla',
-    desc: 'Stringi amicizia con Ciotolino o Voltacchio creando Habitat sulle Creste (Terrazza di Basalto o Officina Elettrica).',
+    desc: 'Stringi amicizia con Ciottolaia o Grillotto creando Habitat sulle Creste (Terrazza di Basalto o Officina Elettrica).',
     check: (s) => s.befriended.includes('ciotolino') || s.befriended.includes('voltacchio'),
-    progress: (s) => (s.befriended.includes('ciotolino') || s.befriended.includes('voltacchio')) ? 'Amicizia stretta!' : 'Attira Ciotolino o Voltacchio',
+    progress: (s) => (s.befriended.includes('ciotolino') || s.befriended.includes('voltacchio')) ? 'Amicizia stretta!' : 'Attira Ciottolaia o Grillotto',
     reward: { iron_bar: 2, brick: 3 }
   },
   {
@@ -253,16 +214,16 @@ export const QUESTS = [
   // Chapter 6 (Finale)
   {
     id: 'q6_greenhouse', chapter: 6,
-    title: 'La Serra del Prof. Intreccio',
-    desc: 'Costruisci l\'Habitat finale "Serra dei Tesori del Professore" (Serra del Professore + Scaffale Botanico + Fontana + Vaso di Fiori) in qualsiasi regione!',
+    title: 'La Serra delle Campane',
+    desc: 'Costruisci l\'Habitat finale "Serra delle Campane" (Serra di Orsola + Scaffale Botanico + Fontana + Vaso di Fiori) in qualsiasi regione!',
     check: (s) => s.discoveredHabitats.includes('hab_serra_professore'),
     progress: (s) => s.discoveredHabitats.includes('hab_serra_professore') ? 'Completata!' : 'Crea Serra + Scaffale Botanico + Fontana + Vaso di Fiori',
     reward: { harmony_elixir: 3 },
     isFinale: true,
     onCompleteDialog: [
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Oh... Mimo! Le mie radici tremano di commozione! È più bella di quanto avessi osato sognare nei miei secoli d\'attesa.' },
-      { speaker: 'Astralio', role: 'Cervo Stellare', portrait: '🦌', text: 'La Sinfonia di Morfalia risuona di nuovo dalla costa fino alle nuvole. I semi piantati con cura non muoiono mai.' },
-      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'I cinque Santuari brillano come stelle sulla valle. Se i Custodi umani guardano da lontano, oggi vedranno il mondo fiorire ancora... grazie a un piccolo Mimo dal cuore immenso.' },
+      orsola('Oh... Gemma. Tremo tutta, e quando tremo suono: scusa il baccano. È più bella di come l\'avevo sognata in tutti questi secoli.'),
+      { speaker: 'Lanterna Madre', role: 'Falena di vetro', portrait: '🕯️', text: 'Ho seguito il suono dalla costa fino alle nuvole. Una luce accesa con cura trova sempre chi la cerca.' },
+      orsola('Cinque campane, un solo accordo. Chi è lontano lo sentirà e saprà la strada di casa... grazie a una piccola Gemma che ha saputo ascoltare.'),
       { speaker: 'Cronaca di Morfalia', role: 'Epilogo Sbloccato', portrait: '✨', text: 'Hai completato la storia principale di MORFALIA! Continua liberamente in modalità Epilogo per scoprire tutti i 50 Habitat, fare amicizia con tutti i 56 Biomini, raccogliere i 10 Diari e portare ogni regione al Livello Armonia 5!' }
     ]
   }
@@ -277,21 +238,21 @@ export const LORE_LOGS = [
   },
   {
     id: 'log_2', region: 'landa', pos: { x: 49, y: 36 },
-    title: 'Diario #2 — Progetto Mimo',
+    title: 'Diario #2 — Progetto Gemma',
     author: 'Ingegnere Marco',
-    text: '«Abbiamo sigillato una piccola creatura polimorfa nel terrario del Santuario. Non sa combattere, sa solo imitare con empatia ciò che ama. Quando il suolo sarà pronto, si sveglierà per imparare di nuovo il linguaggio dei Biomini.»'
+    text: '«Abbiamo chiuso l\'ultimo seme in una teca vicino al Campanile. Non sa combattere: sa ascoltare. Ogni amicizia le lascerà un innesto. Quando il suolo sarà pronto si sveglierà, e imparerà di nuovo il canto dei Biomini.»'
   },
   {
     id: 'log_3', region: 'costa', pos: { x: 14, y: 34 },
     title: 'Diario #3 — L\'Ultima Marea',
     author: 'Guardiana del Faro',
-    text: '«Prima di imbarcarci sulle chiatte solari, ho lasciato le chiavi del Faro delle Maree tra le conchiglie. Il Prof. Intreccio ha promesso di restare sveglio finché il piccolo Mimo non avrebbe aperto gli occhi.»'
+    text: '«Prima di imbarcarci sulle chiatte solari, ho lasciato le chiavi del Faro delle Maree tra le conchiglie. Orsola ha promesso di restare sveglia finché la piccola Gemma non avesse aperto gli occhi.»'
   },
   {
     id: 'log_4', region: 'costa', pos: { x: 49, y: 28 },
     title: 'Diario #4 — Arca di Clorofilla',
     author: 'Botanica Chiara',
-    text: '«Ogni specie di Biomino torna spontaneamente non appena ritrova l\'equilibrio del proprio Habitat. Non servono gabbie né sfere: basta costruire un luogo dove qualcuno si senta atteso.»'
+    text: '«Ogni specie di Biomino torna spontaneamente non appena ritrova l\'equilibrio del proprio Habitat. Non serve chiamarli: basta costruire un luogo dove qualcuno si senta atteso.»'
   },
   {
     id: 'log_5', region: 'creste', pos: { x: 10, y: 12 },
@@ -315,7 +276,7 @@ export const LORE_LOGS = [
     id: 'log_8', region: 'foresta', pos: { x: 49, y: 36 },
     title: 'Diario #8 — Luci nel Crepuscolo',
     author: 'Botanica Chiara',
-    text: '«Di notte i Lumifunghi illuminano i sentieri meglio di qualsiasi lampione. Ho disegnato il progetto di una grande Serra per il Prof. Intreccio: spero che un giorno qualcuno la costruisca per lui.»'
+    text: '«Di notte i Lumifunghi illuminano i sentieri meglio di qualsiasi lampione. Ho disegnato per Orsola una Serra piena di campanule: spero che un giorno qualcuno la costruisca per lei.»'
   },
   {
     id: 'log_9', region: 'isole', pos: { x: 11, y: 24 },
@@ -325,8 +286,8 @@ export const LORE_LOGS = [
   },
   {
     id: 'log_10', region: 'isole', pos: { x: 49, y: 14 },
-    title: 'Diario #10 — Lettera al Piccolo Mimo',
+    title: 'Diario #10 — Lettera alla Piccola Gemma',
     author: 'I Custodi di Morfalia',
-    text: '«Se stai leggendo queste righe, significa che ce l\'hai fatta. Non importa quale forma tu scelga di avere: sei il cuore di questo mondo. Tieni accesa la Serra... stiamo già volgendo le vele verso casa.»'
+    text: '«Se stai leggendo queste righe, significa che ce l\'hai fatta. Ogni innesto che porti è un amico: sei il cuore di questo mondo. Tieni accesa la Serra... stiamo già volgendo le vele verso casa.»'
   }
 ];
