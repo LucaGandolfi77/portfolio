@@ -1,8 +1,18 @@
 # Quality tooling
 
 Strumenti di verifica che non fanno parte del sito pubblicato. La CI li esegue
-nel workflow **Quality gate** (`.github/workflows/quality.yml`), richiamato dal
-deploy: se un test fallisce, GitHub Pages non viene aggiornato.
+nel workflow **Quality gate** (`.github/workflows/quality.yml`) su pull request
+e a richiesta (non più a ogni push su `main`, che ora fa solo build + deploy):
+
+- `scripts/ci-e2e-scope.mjs` legge il diff della PR e sceglie le spec da
+  eseguire e le app Vite da compilare: una PR su una sola app compila ed esegue
+  solo quella; modifiche a harness (`tools/quality/`), workflow o file
+  condivisi del sito eseguono la suite completa; solo documentazione o app
+  senza spec saltano del tutto il job browser. Il dispatch manuale esegue
+  sempre tutto.
+- La suite e2e non blocca il deploy e non viene duplicata sui merge push; gli
+  audit e i test di logica restano nel job `static-and-unit` delle PR e in
+  `version-validation.yml` su push.
 
 ## Contenuto
 
