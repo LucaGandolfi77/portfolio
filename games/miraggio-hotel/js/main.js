@@ -474,6 +474,7 @@ const panels = new Panels(G, ui, {
 const games = new Games(audio);
 
 async function boot() {
+  if ('serviceWorker' in navigator && !DEV) navigator.serviceWorker.register('sw.js').catch(() => {});
   view.resize();
   bindInput();
   try {
@@ -496,9 +497,20 @@ async function boot() {
   G.checkGoalsAndWishes();
   drain();
   requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && !DEV) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (DEV) {
-    window.__MH = { G, S, player, guests, view, nextDay: () => { dayOffset++; G.checkGoalsAndWishes(); drain(); }, drain, showRoom, onTap, talkTo, save, playGame, games, panels, ui, REST_FROM };
+    window.__MH = {
+      G, S, player, guests, view, panels, ui, games, REST_FROM, showRoom, onTap, talkTo, save, playGame, drain,
+      nextDay: () => { dayOffset++; G.checkGoalsAndWishes(); drain(); },
+      autoplay: async (opts = {}) => {
+        const { playToEnd } = await import('./sim/autoplay.js');
+        G._nextDay = () => { dayOffset++; };
+        const r = playToEnd(G, opts);
+        await showRoom(S.room, null);
+        return r;
+      },
+      setPhase: (i) => { S.clock.phase = i; S.clock.t = 0; syncGuests(false); audio.music(S.room, G.phaseName()); ui.hud(); },
+      busy: () => busy || ui.busy || panels.isOpen() || !!games.active
+    };
   }
 }
 boot();

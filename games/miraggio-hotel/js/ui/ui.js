@@ -48,6 +48,7 @@ export class UI {
   }
   toast(text) {
     this.toastQ.push(String(text));
+    if (this.toastQ.length > 3) this.toastQ.splice(0, this.toastQ.length - 3);
     if (!this.toastOn) this.nextToast();
   }
   nextToast() {
@@ -111,7 +112,7 @@ export class UI {
         if (who === 'player') { name.textContent = this.hooks.playerName(); av.dataset.who = 'player'; }
         else if (who && GUESTS[who]) { name.textContent = GUESTS[who].name; av.dataset.who = who; }
         else { name.textContent = cur.kind === 'card' ? '' : ''; av.dataset.who = ''; }
-        av.style.background = who && GUESTS[who] ? GUESTS[who].look.top : (who === 'player' ? '#ffd166' : 'transparent');
+        av.style.background = who && GUESTS[who] ? (GUESTS[who].look ? GUESTS[who].look.top : '#9aa7b4') : (who === 'player' ? '#ffd166' : 'transparent');
         av.textContent = who && GUESTS[who] ? GUESTS[who].name[0] : (who === 'player' ? '★' : '');
         sheet.classList.toggle('narration', !who);
         text.textContent = cur.text;

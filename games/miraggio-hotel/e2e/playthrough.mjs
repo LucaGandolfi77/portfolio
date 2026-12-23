@@ -1,0 +1,171 @@
+// Miraggio Hotel — partita end-to-end nel browser (Playwright). Non è un test di `scripts/run-tests.mjs`:
+//   node games/miraggio-hotel/e2e/playthrough.mjs [--out DIR]
+// Verifica su telefono e desktop: nuova partita fino al finale, migrazione 0.1.0, ogni stanza di giorno e di notte,
+// pannelli, minigiochi, codici stanza, ricarica offline; nessun errore in console. Salva screenshot in --out.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const GAME = path.resolve(HERE, '..');
+const REPO = path.resolve(GAME, '../..');
+const outArg = process.argv.indexOf('--out');
+const OUT = outArg > 0 ? process.argv[outArg + 1] : fs.mkdtempSync(path.join(os.tmpdir(), 'miraggio-e2e-'));
+fs.mkdirSync(OUT, { recursive: true });
+let pw;
+for (const p of [path.join(REPO, 'tools/quality/node_modules/playwright/index.mjs'), path.resolve(REPO, '../../../tools/quality/node_modules/playwright/index.mjs')]) if (fs.existsSync(p)) { pw = await import(p); break; }
+if (!pw) pw = await import('playwright');
+const { chromium } = pw;
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, res) => {
+  let f = path.join(GAME, decodeURIComponent(q.url.split('?')[0]));
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  if (!f.startsWith(GAME) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:' + server.address().port + '/';
+const ROOMS = ['atrio', 'bar', 'cucina', 'sala_giochi', 'discoteca', 'terrazza', 'piscina', 'giardino', 'camera', 'registro'];
+const failures = [];
+const check = (ok, msg) => { if (!ok) failures.push(msg); console.log((ok ? '  ok  ' : '  FAIL ') + msg); };
+
+async function page(browser, vp, name) {
+  const ctx = await browser.newContext(vp);
+  const p = await ctx.newPage();
+  p.errors = [];
+  p.on('console', (m) => { if (m.type() === 'error') p.errors.push(m.text()); });
+  p.on('pageerror', (e) => p.errors.push('pageerror ' + e.message));
+  p.on('response', (r) => { if (r.status() >= 400) p.errors.push('HTTP ' + r.status() + ' ' + r.url()); });
+  p.shot = (n) => p.screenshot({ path: path.join(OUT, name + '-' + n + '.png') });
+  p.ctx = ctx;
+  return p;
+}
+const idle = (p) => p.waitForFunction(() => window.__MH && !window.__MH.busy(), null, { timeout: 15000 });
+async function closeDialogs(p, max = 200) {
+  for (let i = 0; i < max; i++) {
+    const st = await p.evaluate(() => ({ sheet: document.querySelector('#sheet').classList.contains('on'), panel: document.querySelector('#panel').classList.contains('on'), choices: document.querySelectorAll('#dlgChoices .choice').length }));
+    if (!st.sheet && !st.panel) return;
+    if (st.panel) { await p.evaluate(() => document.querySelector('#panelClose').click()); continue; }
+    if (st.choices) await p.evaluate(() => document.querySelector('#dlgChoices .choice').click());
+    else await p.evaluate(() => document.querySelector('#sheet').click());
+    await p.waitForTimeout(20);
+  }
+}
+
+async function run(vpName, vp) {
+  console.log('\n== ' + vpName);
+  const browser = await chromium.launch();
+  // 1. nuova partita: benvenuto, introduzione, il desiderio di Pino con i tocchi veri
+  let p = await page(browser, vp, vpName);
+  await p.goto(BASE + 'index.html?dev');
+  await p.waitForSelector('#panelBody input', { timeout: 15000 });
+  await p.fill('#panelBody input', 'Àurora <b>');
+  await p.click('.wide.primary');
+  await closeDialogs(p);
+  await p.shot('01-start');
+  const nick = await p.evaluate(() => window.__MH.S.nick);
+  check(nick === 'Àurora b', vpName + ': il nome è ripulito (' + nick + ')');
+  // parla con Pino toccandolo
+  const pino = await p.evaluate(() => { const a = window.__MH.guests.get('pino'); const v = window.__MH.view; const m = v.cur.meta; const s = v.cam.z / 2; const x = (a.c - a.r) * 56 + m.ox, y = (a.c + a.r) * 28 + m.oy - 60; return [v.cam.x + x * s, v.cam.y + y * s]; });
+  await p.mouse.click(pino[0], pino[1]);
+  await p.waitForTimeout(2500);
+  await closeDialogs(p);
+  check(await p.evaluate(() => !!window.__MH.S.wishes.pino_lampada), vpName + ': toccando Pino parte il suo desiderio');
+  await p.shot('02-pino');
+  // 2. il resto della storia con il giocatore automatico (stesse azioni del gioco), poi i dialoghi in coda
+  const r = await p.evaluate(() => window.__MH.autoplay({ post: true }));
+  await closeDialogs(p, 400);
+  check(r.ending === 'stay', vpName + ': finale raggiunto (' + r.ending + ', ' + r.days + ' giorni)');
+  check(await p.evaluate(() => window.__MH.G.flicker() === 0), vpName + ': dopo il finale l\'hotel non sfarfalla più');
+  // 3. ogni stanza di giorno e di notte
+  for (const room of ROOMS) {
+    await p.evaluate((id) => { window.__MH.G.enterRoom(id); return window.__MH.showRoom(id, null); }, room);
+    await p.evaluate(() => window.__MH.setPhase(0));
+    await p.waitForTimeout(450);
+    await p.shot('room-' + room + '-day');
+    await p.evaluate(() => window.__MH.setPhase(3));
+    await p.waitForTimeout(450);
+    await p.shot('room-' + room + '-night');
+  }
+  // 4. pannelli e acquisti
+  await p.evaluate(() => { window.__MH.S.coins += 500; });
+  for (const what of ['diario', 'mappa', 'armadio', 'borsa', 'menu']) {
+    await p.evaluate((w) => window.__MH.panels.open(w), what);
+    await p.waitForTimeout(150);
+    await p.shot('panel-' + what);
+    await closeDialogs(p);
+  }
+  const bought = await p.evaluate(() => { const G = window.__MH.G; return [G.buy('furniture', 'pianta').ok, G.buy('acc', 'glasses').ok, G.buy('hair', 'long').ok, G.buy('gift', 'caffe').ok]; });
+  check(bought.every(Boolean), vpName + ': acquisti di mobile, accessorio, taglio e regalo');
+  await p.evaluate(() => { const M = window.__MH; M.G.enterRoom('camera'); return M.showRoom('camera', null); });
+  check(await p.evaluate(() => window.__MH.G.placeAuto('pianta')), vpName + ': la pianta va in camera');
+  // 5. codici stanza: esporta, reimporta, apri un codice 0.1.0 e uno ostile
+  const codes = JSON.parse(fs.readFileSync(path.join(GAME, 'test/fixtures/sharecodes-0.1.0.json'), 'utf8'));
+  for (const [k, code] of Object.entries({ legacy: codes.normal, hostile: codes.hostile })) {
+    await p.evaluate((c) => window.__MH.panels.menu(), null);
+    await p.fill('#panelBody textarea:not([readonly])', code);
+    await p.evaluate(() => [...document.querySelectorAll('#panelBody button')].find((b) => b.textContent === 'Apri').click());
+    await p.waitForTimeout(700);
+    await p.shot('friend-' + k);
+    check(!(await p.evaluate(() => !!document.querySelector('#panelBody img, #hud img'))), vpName + ': il codice ' + k + ' non inserisce HTML');
+  }
+  // 6. minigiochi: si aprono, si giocano un attimo e restituiscono monete
+  for (const game of ['memoria', 'gabbiani', 'ritmo']) {
+    await p.evaluate((g) => { window.__MH.playGame(g); }, game);
+    await p.click('#game .wide.primary');
+    await p.waitForTimeout(game === 'memoria' ? 200 : 1500);
+    if (game === 'memoria') for (let i = 0; i < 4; i++) await p.click('.mcard >> nth=' + i);
+    if (game === 'gabbiani') await p.mouse.click(vp.viewport.width / 2, vp.viewport.height / 3);
+    if (game === 'ritmo') await p.click('.pad1');
+    await p.shot('game-' + game);
+    await p.click('.gquit');
+    await idle(p);
+  }
+  check(p.errors.length === 0, vpName + ': nessun errore in console' + (p.errors.length ? ' — ' + p.errors.slice(0, 3).join(' | ') : ''));
+  const save = await p.evaluate(() => { window.__MH.save(); return localStorage.getItem('miraggio_save_v2'); });
+  check(!!save && JSON.parse(save).story.ending === 'stay', vpName + ': il salvataggio v2 contiene il finale');
+  await p.ctx.close();
+
+  // 7. migrazione 0.1.0 nel browser
+  for (const fx of ['mid-ch3', 'ending']) {
+    p = await page(browser, vp, vpName);
+    const data = JSON.parse(fs.readFileSync(path.join(GAME, 'test/fixtures/save-0.1.0-' + fx + '.json'), 'utf8'));
+    await p.addInitScript((d) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, data);
+    await p.goto(BASE + 'index.html?dev');
+    await p.waitForFunction(() => window.__MH, null, { timeout: 15000 });
+    await closeDialogs(p);
+    const st = await p.evaluate(() => ({ ch: window.__MH.S.story.chapter, ending: window.__MH.S.story.ending, v1: localStorage.getItem('miraggio_save_v1') }));
+    check(st.v1 === data.miraggio_save_v1, vpName + ': ' + fx + ' — la chiave 0.1.0 resta intatta');
+    check(fx === 'ending' ? st.ending === 'open' : st.ch === 3, vpName + ': ' + fx + ' — capitolo/finale portati (' + st.ch + ', ' + st.ending + ')');
+    await p.shot('migrated-' + fx);
+    check(p.errors.length === 0, vpName + ': ' + fx + ' senza errori' + (p.errors.length ? ' — ' + p.errors[0] : ''));
+    await p.ctx.close();
+  }
+
+  // 8. offline: senza ?dev il service worker mette in cache, poi la pagina si ricarica senza rete
+  p = await page(browser, vp, vpName);
+  await p.goto(BASE + 'index.html');
+  await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
+  await p.reload();
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  await p.ctx.setOffline(true);
+  await p.reload();
+  await p.waitForSelector('#loading.off', { timeout: 15000 }).catch(() => {});
+  const offOk = await p.evaluate(() => document.querySelector('#loading').classList.contains('off'));
+  check(offOk, vpName + ': si ricarica offline');
+  await p.shot('offline');
+  await p.ctx.close();
+  await browser.close();
+}
+
+await run('phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+await run('desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+server.close();
+console.log('\nScreenshot in ' + OUT);
+console.log(failures.length ? failures.length + ' controlli falliti' : 'Tutti i controlli superati');
+process.exit(failures.length ? 1 : 0);

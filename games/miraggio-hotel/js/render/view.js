@@ -47,6 +47,8 @@ export class View {
     this.layer.width = this.cv.width;
     this.layer.height = this.cv.height;
     this.vw = w; this.vh = h;
+    // sui telefoni la stanza si ingrandisce e la camera segue il giocatore (caselle più facili da toccare)
+    this.cam.z = w < 600 ? 1.3 : h < 700 ? 0.9 : 1;
   }
 
   /* da px CSS dello schermo a px asset della stanza */

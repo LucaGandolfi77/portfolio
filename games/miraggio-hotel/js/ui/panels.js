@@ -85,7 +85,7 @@ export class Panels {
       const g = S.guests[id];
       const known = (g.known || []).map((k) => { const [gid, kind] = k.split(':'); return (kind === 'love' ? '💖' : kind === 'nope' ? '✗' : '·') + (GIFT_ICON[gid] || ''); }).join(' ');
       const p = G.guestPlace(id);
-      return h('div', { class: 'friend' }, h('span', { class: 'dot', style: 'background:' + GUESTS[id].look.top, text: GUESTS[id].name[0] }),
+      return h('div', { class: 'friend' }, h('span', { class: 'dot', style: 'background:' + (GUESTS[id].look ? GUESTS[id].look.top : '#9aa7b4'), text: GUESTS[id].name[0] }),
         h('div', {}, h('b', { text: GUESTS[id].name }), h('small', { text: GUESTS[id].role + ' · ora in ' + ROOMS[p.room].name }), known ? h('small', { text: known }) : null),
         h('span', { class: 'hearts', 'aria-label': g.hearts + ' cuori su 5', text: '♥'.repeat(g.hearts) + '♡'.repeat(5 - g.hearts) }));
     })));

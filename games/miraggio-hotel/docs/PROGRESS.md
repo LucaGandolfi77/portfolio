@@ -25,3 +25,12 @@ singolo frame in canvas piccoli, cache LRU limitata a ~20 MB di pixel.
 
 Prossimi passi: renderer canvas (ordinamento per rettangoli di impronta, con test), fetta verticale atrio + desiderio di
 Pino, poi UI completa, gabbiano Tino, audio, PWA, e2e, rimozione vecchi js e test, docs/catalogo.
+
+## Stato al 23-12-2026, sera
+- `361694e8`: renderer canvas, personaggi a strati, interfaccia completa, minigiochi, audio.
+- Vecchio codice 0.1.0 (`js/core.js`, `data.js`, `gfx.js`, `audio.js`, `story*.js`, `assets/generated/`) e test vecchi
+  (`habbo-test.mjs`, `story-test.mjs`) rimossi. README, CHANGELOG, version.json 0.2.0, service worker, manifest, catalogo aggiornati.
+- `e2e/playthrough.mjs`: 34 controlli su telefono e desktop (finale, migrazione, stanze giorno/notte, pannelli, acquisti,
+  codici stanza ostili, minigiochi, ricarica offline, console pulita) tutti verdi.
+- Gate del repo (check-syntax, validate-versions, check-pwa-caches, audit-pages, audit-projects) senza errori.
+Non verificato: iPhone reale, ascolto della musica da parte di una persona.
