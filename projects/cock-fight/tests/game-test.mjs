@@ -4,7 +4,7 @@ import { migrate, createStore, defaults, KEY, OLD_KEY, START_GRAINS, MIGRATION_C
 import * as C from '../js/game/career.js';
 import { dailyFor, dailyConfig, dailyScore, MODIFIERS } from '../js/game/daily.js';
 import { GAMES } from '../js/game/minigames.js';
-import { createTutorial, STEPS } from '../js/game/tutorial.js';
+import { createTutorial, tutorialBot } from '../js/game/tutorial.js';
 import { createFight, step, runFight } from '../js/sim/fight.js';
 import { makeAI } from '../js/sim/ai.js';
 import { makeRng } from '../js/sim/rng.js';
@@ -121,9 +121,31 @@ test('minigames: spamming does not win', () => {
   for (let time = 0; time < D.duration; time += 1 / 60) { D.press(d, 'dodge', time); D.tick(d, time); }
   assert.ok(D.score(d) < 0.6, `dodge spam ${D.score(d)}`);
 });
-test('tutorial: every step completes with its teacher', () => {
-  const tut = createTutorial(); assert.equal(tut.current().id, STEPS[0].id);
-  assert.ok(STEPS.length >= 5);
+const runTutorial = (player, limit = 60 * 240) => {
+  const tut = createTutorial();
+  const f = createFight({ seed: 11, roundTicks: 60 * 60 * 30, a: { id: 'pepe' }, b: { id: 'ovidio' }, gearDefs: GEAR });
+  const bot = player(tut);
+  for (let i = 0; i < limit && !tut.state.finished && f.phase !== 'over'; i++) {
+    step(f, [bot(f, 0), tut.teacher(f, 1)]);
+    for (const e of f.events) tut.onEvent(e);
+    tut.onTick(f);
+  }
+  return { tut, f };
+};
+test('tutorial: the bot completes every step, nobody is knocked out', () => {
+  const { tut, f } = runTutorial(tutorialBot);
+  assert.ok(tut.state.finished, `stuck at ${tut.current()?.id}`); assert.notEqual(f.phase, 'over');
+});
+test('tutorial: a sloppy player (late or early by a few ticks) still gets through', () => {
+  const rng = makeRng(5);
+  const sloppy = (tut) => { const good = tutorialBot(tut); return (f, side) => {
+    const step = tut.current(); const op = f.fighters[1 - side]; const left = op.state === 'windup' ? op.windupLen - op.t : 99;
+    if (step?.id === 'dodge' || (step?.id === 'punish' && op.state !== 'exposed')) return left === 2 + rng.int(6) ? { dodge: 1 } : {};
+    if (step?.id === 'interrupt') return op.state === 'windup' && op.t === 2 + rng.int(8) ? { jab: true } : {};
+    return good(f, side);
+  }; };
+  const { tut } = runTutorial(sloppy, 60 * 600);
+  assert.ok(tut.state.finished, `stuck at ${tut.current()?.id}`);
 });
 test('content: strings exist in both languages, lines for every rival', () => {
   const it = Object.keys(STR.it), en = Object.keys(STR.en);

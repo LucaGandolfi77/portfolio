@@ -120,7 +120,7 @@ body.fighting #app { min-height: 100dvh; }
 .mg .mgpad .btnx { flex: 1; min-height: 72px; font-size: 18px; }
 .mg .mghelp { position: absolute; left: 16px; right: 16px; top: 30%; background: #2a1a3ae6; color: var(--paper); border-radius: 18px; padding: 16px; text-align: center; font-size: 17px; }
 
-@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) and (min-height: 561px) {
   .fight { grid-template-columns: 1fr; }
   .pad { max-width: 720px; margin: 0 auto; width: 100%; border-radius: 20px 20px 0 0; }
 }

@@ -133,12 +133,21 @@ const swReady = await page.evaluate(async () => { if (!navigator.serviceWorker) 
 if (swReady) {
   await page.waitForTimeout(1500);
   offline = true; await ctx.setOffline(true);
-  await page.reload();
-  await page.waitForFunction(() => window.__arena?.screen === 'title', null, { timeout: 20000 }).catch(() => problems.push('offline reload failed'));
-  const imgs = await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
-  if (!imgs) problems.push('offline: images missing');
-  log('offline reload ok');
-  await snap('offline');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const booted = await page.waitForFunction(() => window.__arena?.screen === 'title', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!booted) problems.push('offline reload failed');
+  else {
+    const imgs = await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+    if (!imgs) problems.push('offline: images missing');
+    // still offline: a 3D exhibition must start with the Blender models, the meshopt decoder and three.js from the cache
+    await click('exhibition'); await click('pick-ovidio'); await click('pick-nebbia'); await click('ex-watch');
+    await page.waitForSelector('.fight', { timeout: 15000 });
+    const ok3d = await page.waitForFunction(() => window.__arena.stage.lastStage === '3d-glb', null, { timeout: 30000 }).then(() => true, () => false);
+    const st = await page.evaluate(() => ({ stage: window.__arena.stage.lastStage, modelErrors: window.__arena.stage.modelErrors }));
+    if (!ok3d || st.modelErrors) problems.push('offline fight: ' + JSON.stringify(st));
+    await page.waitForTimeout(1500); await snap('offline-fight');
+    log('offline: reload and 3D fight OK', JSON.stringify(st));
+  }
   offline = false; await ctx.setOffline(false);
 } else log('service worker not available in this context');
 
