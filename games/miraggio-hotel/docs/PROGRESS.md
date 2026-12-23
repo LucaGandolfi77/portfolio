@@ -37,3 +37,11 @@ Non verificato: iPhone reale, ascolto della musica da parte di una persona.
 - Aggiunti all'e2e: Memoria completata che dà monete, «Compra» vero nella borsa, visita a un amico seguita da ricarica
   (partita e camera intatte), opzione `--webkit`. 40 controlli verdi in Chromium e in WebKit, telefono e desktop.
 - `touch-action: manipulation` contro lo zoom da doppio tocco; dock nascosto sotto il dialogo; zoom della stanza su schermi grandi.
+
+## 0.3.0 — stanze grandi, luoghi all'aperto, telecamera
+- Piante in `js/content/rooms.js` (13 luoghi, 6 all'aperto); `test/rooms.test.mjs` controlla porte, sovrapposizioni e raggiungibilità.
+- Uscite a terra: porta con `wall: 'G'`. All'aperto: `outdoor`, `land`, `sides`, `paths`, `pond`, `deck`, `water.sea`.
+- Dopo una modifica alle piante: `node tools/miraggio/export-rooms.mjs`, poi `miraggio_iso_world.py -- rooms|props|pack`.
+- La camera del giocatore passa da 6x6 a 9x9 con letto e porta nelle stesse caselle: i salvataggi e i codici vecchi restano validi.
+- `e2e/playthrough.mjs`: 54 controlli in Chromium e in WebKit, telefono e desktop, compresa la telecamera con tocchi veri.
+Non verificato: iPhone reale (fluidità compresa), ascolto della musica da parte di una persona.

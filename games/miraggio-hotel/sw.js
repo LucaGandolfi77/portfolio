@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "miraggio-hotel";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["miraggio-v2"];
@@ -31,6 +31,7 @@ var CORE = [
   './js/sim/sharecode.js',
   './js/sim/state.js',
   './js/sim/story.js',
+  './js/render/camera.js',
   './js/render/chars.js',
   './js/render/iso.js',
   './js/render/view.js',
@@ -49,8 +50,12 @@ var CORE = [
   './assets/v2/rooms/cucina_night.webp',
   './assets/v2/rooms/discoteca_day.webp',
   './assets/v2/rooms/discoteca_night.webp',
+  './assets/v2/rooms/faro_day.webp',
+  './assets/v2/rooms/faro_night.webp',
   './assets/v2/rooms/giardino_day.webp',
   './assets/v2/rooms/giardino_night.webp',
+  './assets/v2/rooms/piazzale_day.webp',
+  './assets/v2/rooms/piazzale_night.webp',
   './assets/v2/rooms/piscina_day.webp',
   './assets/v2/rooms/piscina_night.webp',
   './assets/v2/rooms/registro_day.webp',
@@ -58,6 +63,8 @@ var CORE = [
   './assets/v2/rooms/rooms.json',
   './assets/v2/rooms/sala_giochi_day.webp',
   './assets/v2/rooms/sala_giochi_night.webp',
+  './assets/v2/rooms/spiaggia_day.webp',
+  './assets/v2/rooms/spiaggia_night.webp',
   './assets/v2/rooms/terrazza_day.webp',
   './assets/v2/rooms/terrazza_night.webp',
   './assets/v2/props/props.webp',
