@@ -509,10 +509,10 @@ const PROJECTS_DATA = [
   {
     "id": "ios-file-manager",
     "title": "File Manager & Reader",
-    "description": "Virtual file system with a Notepad++-style code viewer (.py, .cpp…), PDF reader and image preview — optimized for iPhone.",
+    "description": "Offline file manager with a liquid-glass interface: import files and folders, organise with trash, favourites and search inside files, read code, Markdown, CSV, PDF, images, audio, video and ZIP, edit text with undo, export ZIP backups. No account, no server — IT/EN PWA.",
     "href": "projects/file-manager/index.html",
     "emoji": "📁",
-    "badge": "Utility / iOS",
+    "badge": "Utility / PWA",
     "badgeColor": "#00d4ff"
   },
   {
