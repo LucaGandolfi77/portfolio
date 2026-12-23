@@ -28,7 +28,7 @@ con 124 unità; primo download 6,6 MB, di cui 1,9 MB di decoder Draco e atlanti 
 | Draw call, ombre incluse | 110 |
 | Memoria texture | 32 MB |
 | Primo download (compresso) | 3 MB |
-| Modelli e animazioni | 1,5 MB |
+| Modelli e animazioni | 1,75 MB (1,5 nel piano iniziale, alzato per i tre livelli di dettaglio) |
 | Tempo CPU per frame, battaglia grande, su M1 | 6 ms |
 
 ## Ordine di lavoro

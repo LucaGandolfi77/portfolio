@@ -84,13 +84,8 @@ export default defineConfig(({ mode }) => ({
           { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         screenshots: [
-          {
-            src: 'icons/screenshot-wide.png',
-            sizes: '1280x720',
-            type: 'image/png',
-            form_factor: 'wide',
-            label: 'Command a medieval realm in Crown & Keep',
-          },
+          { src: 'icons/screenshot-wide.jpg', sizes: '1280x720', type: 'image/jpeg', form_factor: 'wide', label: 'A battle at the edge of the village' },
+          { src: 'icons/screenshot-phone.jpg', sizes: '1350x624', type: 'image/jpeg', label: 'The same village on a phone' },
         ],
       },
     }),

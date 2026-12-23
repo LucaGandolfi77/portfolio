@@ -20,7 +20,7 @@ const check = (name, value, limit, unit, digits = 2) => {
 
 const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
 const all = files(site);
-const packed = (file) => (/\.(ckp|png)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
+const packed = (file) => (/\.(ckp|png|jpg)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
 check('first download, compressed', all.filter((f) => !/screenshot/.test(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.download, 'MB');
 check('models and animations', all.filter((f) => f.endsWith('.ckp')).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.models, 'MB');
 

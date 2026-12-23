@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/config';
 import { loadSave, saveGame, clearSave, loadSettings, saveSettings } from '../src/engine/persistence';
-import { makeWorld, run } from './helpers';
+import { parseMapType } from '../src/core/map';
+import { World, type WorldSave } from '../src/sim/World';
+import { TestPathing, makeWorld, run } from './helpers';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -80,5 +83,23 @@ describe('persistence (localStorage fallback)', () => {
     expect(loadSettings().sound).toBeCloseTo(0.25);
     localStorage.clear();
     expect(loadSettings()).toEqual(defaults);
+  });
+});
+
+describe('a save made by 0.2.0', () => {
+  const old = (): WorldSave => JSON.parse(readFileSync(new URL('./fixtures/save-0.2.0.json', import.meta.url), 'utf8'));
+
+  it('opens with the same people, stores and time, and the match goes on', async () => {
+    const save = old();
+    expect(save.version).toBe(1);
+    const w = new World(save.seed, new TestPathing(), { mapType: parseMapType(save.mapType) });
+    w.restore(save);
+    expect(w.time).toBe(save.time);
+    expect(w.units).toHaveLength(save.units.length);
+    expect(w.buildings).toHaveLength(save.buildings.length);
+    expect(w.getBank(0).food).toBe(save.economies[0]!.food);
+    await run(w, 120);
+    expect(w.gameOver).toBe(false);
+    expect(w.units.every((u) => Number.isFinite(u.x) && Number.isFinite(u.z) && u.hp > 0)).toBe(true);
   });
 });

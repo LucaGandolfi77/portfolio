@@ -1,10 +1,7 @@
 # Progress note (for whoever resumes)
-- Worktree `/Volumes/PortableSSD/portfolio-worktrees/crown-and-keep`, branch `claude/crown-and-keep-complete`. Never work in the main checkout.
-- Scratch (renders, screenshots, harness): `/Volumes/PortableSSD/portfolio-crown-and-keep-tmp/`; start shells with `. .../harness/env.sh`.
-- `node $T/harness/game.mjs script.mjs` opens the real game at 844x390 (DESK=1, PORTRAIT=1, LANG_=en-GB); `window.crownKeep` is the game.
-- [x] merged origin/main, measured 0.2.0, wrote PLAN.md
-- [x] animated units (bone texture), new buildings, terrain, HUD, menus, campaign, music written and running
-- [ ] full matches and campaign played by script, phone and desktop
-- [ ] budgets script, offline, saves, context loss
-- [ ] review of every action in the running game
-- [ ] repo gates, 0.3.0 files
+Version 0.3.0 is finished on branch `claude/crown-and-keep-complete`: not pushed, no pull request, no tag.
+
+- Sources, models and `site/` match. Rebuild with `npm run build` after any change in `src/` or `public/`.
+- Checked by script on phone (844x390) and desktop views: the eight missions and an easy skirmish won, an ignored Fierce skirmish lost, no console errors; offline start; save and reload; context loss.
+- Skirmishes between scripts (36, `npm run matches`): all end; easy 12 of 12 for the player, normal 8, Fierce 3; mostly 13 to 23 minutes, the longest 40.
+- Never tried: a real iPhone, a person listening to the sound, people playing for balance.

@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- New characters, animals, buildings, trees and icons built in Blender, with skeletal clips for every action: felling, mining, picking, sowing, reaping, carrying, hammering, marching, guarding, striking, blocking, shooting, riding, ramming, falling, cheering.
+- Battering ram, Mill, Siege Workshop, Market with trading, Watchtower, Palisade and Gate; eight more things to research.
+- Five more lands with rivers, fords, cliffs and lakes. Buildings rise piece by piece, burn and collapse; trees fall and deposits shrink; sheep and deer.
+- Campaign of eight missions with a story, stars and an ending; skirmish options; 14 feats; end-of-match charts.
+- Italian and English throughout, adaptive music, separate sound and music volumes.
+- Left-handed layout, usable portrait, game speed, hold-and-drag selection, automatic picture quality.
+- `npm run matches` (scripted full matches) and `npm run budget` (size, drawing and offline limits).
+
+### Changed
+
+- Damage, sound and particles land on the blow of the animation instead of before it.
+- New interface for phones: less of the screen covered, larger buttons, safe areas respected.
+- Losing the Great Hall gives 90 seconds to raise another. A field without wood to resow gives a thin crop instead of nothing. Villagers carry more and gather faster, trees hold more wood.
+- The rival uses the market, towers, rams and retreats according to its level, and no longer leaves idle warbands.
+- Models are two compressed packs instead of 43 GLB files and a Draco decoder; the first download is less than half of what it was.
+
+### Fixed
+
+- Workers and soldiers face what they work on or fight.
+- Villagers enclosed by trees push their way out.
+- The game survives the loss of the 3D context and stops the clock meanwhile.
+
+### Saves
+
+- Saves, settings and mission times from 0.2.0 are kept and brought up to date.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
