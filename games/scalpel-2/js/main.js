@@ -30,6 +30,7 @@ class App {
     const fit = () => { const land = innerWidth > innerHeight && innerHeight < 560, l = this.save.set.left; this.stage.setInsets(land ? { top: 52, bottom: 8, left: l ? 150 : 104, right: l ? 104 : 150 } : { top: 112, bottom: 196, left: 0, right: 0 }); this.stage.resize(); this.overlay.resize(); this.save && store(this.save); };
     this.fit = fit; addEventListener('resize', fit); fit();
     addEventListener('pointerdown', () => { this.kb = false; unlock(); }, { capture: true }); addEventListener('keydown', (e) => { unlock(); this.kb = true; this.key(e); });
+    for (const k of ['pointerup', 'touchend', 'click']) addEventListener(k, unlock, { capture: true, passive: true }); // on a touch screen only these count as a user gesture for audio
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); suspend(); } else if (!this.s.op || this.s.running) resume(); }); addEventListener('pagehide', () => { this.pause(); suspend(); });
     const gl = $('#gl'); gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.dead = true; this.pause(); this.hud.toast(t('lost')); }); gl.addEventListener('webglcontextrestored', () => { this.dead = false; });
     try { await this.field.init(); } catch (e) { console.warn(e); $('#boot').classList.add('stop'); boot('fail'); return; }

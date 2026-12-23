@@ -19,7 +19,7 @@ export class Hud {
   }
   close() { this.el.hidden = true; document.body.classList.remove('playing'); }
   tool(id) { for (const [k, b] of Object.entries(this.btn)) { b.classList.toggle('on', k === id); b.setAttribute('aria-pressed', k === id); } }
-  phase(p) { $('#goal').textContent = L(p.goal || p.ask); $('#goal').classList.remove('in'); void $('#goal').offsetWidth; $('#goal').classList.add('in'); for (const [k, b] of Object.entries(this.btn)) b.classList.toggle('want', this.op.lv.hint > 0 && k === p.tool); if (p.say) this.say(p.say[0], [p.say[1], p.say[2]]); }
+  phase(p) { $('#goalbox').hidden = p.type === 'choice'; $('#goal').textContent = L(p.goal || p.ask); $('#goal').classList.remove('in'); void $('#goal').offsetWidth; $('#goal').classList.add('in'); for (const [k, b] of Object.entries(this.btn)) b.classList.toggle('want', this.op.lv.hint > 0 && k === p.tool); if (p.say) this.say(p.say[0], [p.say[1], p.say[2]]); }
   say(who, text) { this.q = [{ who, text }]; this.lineT = Math.min(this.lineT, this.lineS > 2.4 ? .01 : 1.5); }
   nextLine() { const n = this.q.shift(), e = $('#line'); if (!n) { e.hidden = true; return; } const c = CREW[n.who], s = L(n.text); e.hidden = false; e.className = ''; void e.offsetWidth; e.className = 'in'; $('#lineface').src = `${ART}face_${c?.face || n.who}.webp`; $('#linename').textContent = L(c?.short || FACES[n.who]); $('#linetext').textContent = s; this.lineT = 2.2 + s.length * .052; this.lineS = 0; }
   toast(text, bad) { const e = $('#toast'); e.textContent = text; e.className = bad ? 'bad in' : 'in'; clearTimeout(this.tt); this.tt = setTimeout(() => { e.className = ''; }, 2300); }

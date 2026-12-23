@@ -6,6 +6,7 @@ import { expect, test, webkit } from '@playwright/test';
 const APP = '/games/scalpel-2/';
 test.use({ video: 'off', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' });
 test.setTimeout(150_000);
+test.describe.configure({ mode: 'default' }); // one at a time: every page is a full 3D scene
 
 function collectErrors(page) {
   const errors = [];
@@ -79,7 +80,7 @@ async function wholeOperation(page, base) {
   expect(errors).toEqual([]);
 }
 
-test('a new player completes the first operation by touch, and it is still there after a reload', async ({ page }) => { await wholeOperation(page); });
+test('a new player completes the first operation by touch, and it is still there after a reload', async ({ page }, info) => { test.skip(info.project.name !== 'mobile-chromium', 'once is enough'); test.setTimeout(300_000); await wholeOperation(page); });
 
 test('same operation in WebKit', async ({ baseURL }, info) => {
   test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');

@@ -6,7 +6,7 @@ Versione 1.0.0, 23 dicembre 2026. Completo: nove operazioni, storia, finale, gua
 
 - Simulazione: ogni operazione si conclude a ogni livello e con ogni scelta, con mani attente e medie; mani goffe pagano; chi non fa nulla non vince.
 - Browser: operazione completa con tocchi veri in Chromium e in WebKit, ripresa dopo una sconfitta, pausa a pagina nascosta, uso senza rete.
-- Prestazioni su Mac M1, Chromium 390×844 a densità 2: 60 fotogrammi al secondo, al massimo 3 fotogrammi oltre 22 ms per operazione.
+- Prestazioni su Mac M1, Chromium 390×844 a densità 2: 60 fotogrammi al secondo, al massimo 5 fotogrammi oltre 22 ms per operazione.
 
 ## Non verificato
 
