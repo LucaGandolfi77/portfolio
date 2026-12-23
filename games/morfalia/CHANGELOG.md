@@ -8,12 +8,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
+### Fixed
+
+## [0.3.1] - 2026-12-23
+
+### Changed
+
 - Gemma cammina più piano (da 5,4 a 3,8 caselle al secondo) e parte con dolcezza: una pressione breve è un passo breve. Anche Biomini e Custodi passeggiano un po' più lenti.
 
 ### Fixed
 
 - Lo stick virtuale ora tiene conto di quanto lo inclini: poco per andare piano, di più per correre. Prima andava sempre al massimo.
 - Toccare la casella libera accanto a Gemma la fa spostare di un passo; prima faceva solo un gesto a vuoto.
+- Il doppio tocco e il pizzico su pulsanti, dialoghi e pannelli non ingrandiscono più la pagina sul telefono.
 
 ## [0.3.0] - 2026-12-23
 
