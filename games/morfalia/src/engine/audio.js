@@ -1,12 +1,34 @@
-/* ===== MORFALIA · Cozy Procedural Web Audio Engine ===== */
+/* ===== MORFALIA · Procedural Web Audio: effects and a score for every region =====
+ * The Valley is silent because its bells are: at Harmony 1 a region plays a few lonely
+ * notes over its wind; every level gives it back a voice (bass, second hand, bell).
+ * Notes are scheduled ahead on the audio clock, so the frame rate cannot shake the beat.
+ */
+
+const n = (semi) => 440 * 2 ** ((semi - 69) / 12);   // MIDI note -> Hz
+
+/** root and scale; beat in seconds; which voice leads; chords as scale steps; the noise underneath. */
+export const SCORES = {
+  landa:   { root: 60, scale: [0, 2, 4, 7, 9], beat: 0.44, lead: 'kalimba', chords: [0, 3, 1, 4], air: { type: 'bandpass', freq: 420, q: 0.7, gain: 0.02, breath: 0.07 } },
+  costa:   { root: 57, scale: [0, 3, 5, 7, 10], beat: 0.52, lead: 'glass', chords: [0, 2, 3, 1], air: { type: 'lowpass', freq: 620, q: 0.3, gain: 0.05, breath: 0.12 } },
+  creste:  { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.36, lead: 'pluck', chords: [0, 5, 3, 4], air: { type: 'bandpass', freq: 260, q: 1.4, gain: 0.035, breath: 0.2 } },
+  foresta: { root: 52, scale: [0, 2, 3, 7, 8], beat: 0.6, lead: 'reed', chords: [0, 1, 0, 3], air: { type: 'bandpass', freq: 900, q: 0.5, gain: 0.012, breath: 0.05 } },
+  isole:   { root: 65, scale: [0, 2, 4, 6, 7, 9, 11], beat: 0.5, lead: 'bell', chords: [0, 4, 1, 5], air: { type: 'highpass', freq: 1800, q: 0.2, gain: 0.006, breath: 0.09 } }
+};
+
+/** Orsola's call, in scale steps: every region hides it in its own scale. */
+const MOTIF = [0, 2, 4, 1];
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    try { this.muted = localStorage.getItem('morfalia_muted') === '1'; } catch { /* no storage */ }
     this.musicTimer = null;
     this.stepIdx = 0;
+    this.nextNote = 0;
     this.currentHarmony = 1;
+    this.region = 'landa';
+    this.night = false;
   }
 
   unlock() {
@@ -15,23 +37,97 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
+      this.buildGraph();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended' && !document.hidden) {
       this.ctx.resume().catch(() => {});
     }
-    if (!this.musicTimer) {
-      this.startAmbience();
-    }
+    if (!this.musicTimer) this.startMusic();
+  }
+
+  /** effects and music -> limiter -> speakers; the music also goes through a soft echo. */
+  buildGraph() {
+    const c = this.ctx;
+    const limiter = c.createDynamicsCompressor();
+    limiter.connect(c.destination);
+    this.fx = c.createGain();
+    this.fx.connect(limiter);
+    this.music = c.createGain();
+    this.music.gain.value = 0.9;
+    this.music.connect(limiter);
+    const echo = c.createDelay(1.5);
+    echo.delayTime.value = 0.37;
+    const back = c.createGain();
+    back.gain.value = 0.34;
+    const soft = c.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 1700;
+    this.music.connect(echo);
+    echo.connect(soft);
+    soft.connect(back);
+    back.connect(echo);
+    soft.connect(limiter);
+
+    // two seconds of noise, looped: the air of the region
+    const len = c.sampleRate * 2;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0, last = 0; i < len; i++) { last = last * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = last; }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    this.airFilter = c.createBiquadFilter();
+    this.airGain = c.createGain();
+    this.airGain.gain.value = 0;
+    this.breath = c.createOscillator();          // swells like wind or waves
+    this.breathDepth = c.createGain();
+    this.breathDepth.gain.value = 0;            // or the first second is a gust
+    this.breath.connect(this.breathDepth);
+    this.breathDepth.connect(this.airGain.gain);
+    src.connect(this.airFilter);
+    this.airFilter.connect(this.airGain);
+    this.airGain.connect(limiter);
+    src.start();
+    this.breath.start();
+    this.tuneAir();
+  }
+
+  tuneAir() {
+    if (!this.airFilter) return;
+    const { air } = SCORES[this.region];
+    const t = this.ctx.currentTime;
+    this.airFilter.type = air.type;
+    this.airFilter.frequency.setTargetAtTime(air.freq, t, 0.8);
+    this.airFilter.Q.setTargetAtTime(air.q, t, 0.8);
+    this.airGain.gain.setTargetAtTime(air.gain, t, 1.2);
+    this.breathDepth.gain.setTargetAtTime(air.gain * 0.6, t, 1.2);
+    this.breath.frequency.setTargetAtTime(air.breath, t, 0.8);
+  }
+
+  setRegion(id) {
+    if (!SCORES[id] || id === this.region) return;
+    this.region = id;
+    this.stepIdx = 0;
+    this.tuneAir();
+  }
+
+  setNight(on) { this.night = on; }
+
+  /** The app goes to the background: silence, and no work for the phone. */
+  setHidden(hidden) {
+    if (!this.ctx) return;
+    if (hidden) this.ctx.suspend().catch(() => {});
+    else if (!this.muted) this.ctx.resume().catch(() => {});
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.muted && this.musicTimer) {
+    try { localStorage.setItem('morfalia_muted', this.muted ? '1' : '0'); } catch { /* no storage */ }
+    if (this.muted) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
-    } else if (!this.muted) {
-      this.unlock();
-    }
+      if (this.ctx) this.ctx.suspend().catch(() => {});
+    } else this.unlock();
     return this.muted;
   }
 
@@ -41,42 +137,85 @@ class SoundEngine {
 
   tone(freq, dur = 0.14, type = 'sine', vol = 0.08, delay = 0, slideTo = null) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-    const now = this.ctx.currentTime + delay;
+    this.note(this.fx, freq, this.ctx.currentTime + delay, dur, type, vol, slideTo);
+  }
+
+  note(out, freq, at, dur, type, vol, slideTo = null, attack = 0.015) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) {
-      osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
-    }
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.frequency.setValueAtTime(freq, at);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(vol, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.02);
+    gain.connect(out);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
   }
 
-  startAmbience() {
-    if (this.musicTimer) clearInterval(this.musicTimer);
-    // Warm cozy pentatonic kalimba arpeggio
-    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
-    const pattern = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 6, 5, 4, 3, 2, 1];
+  /** One note of the score with the voice of an instrument. */
+  voice(kind, f, at, v) {
+    const m = this.music;
+    if (kind === 'bell') {
+      // the partials of a small bell
+      for (const [k, a, d] of [[0.5, 0.35, 2.6], [1, 1, 2.2], [1.19, 0.4, 1.5], [2, 0.45, 1.1], [2.74, 0.2, 0.6]]) this.note(m, f * k, at, d, 'sine', v * a, null, 0.004);
+    } else if (kind === 'glass') {
+      this.note(m, f, at, 1.5, 'sine', v, null, 0.06);
+      this.note(m, f * 2.01, at, 0.9, 'sine', v * 0.25, null, 0.05);
+    } else if (kind === 'pluck') {
+      this.note(m, f, at, 0.55, 'triangle', v, null, 0.004);
+      this.note(m, f * 2, at, 0.2, 'sawtooth', v * 0.12, null, 0.003);
+    } else if (kind === 'reed') {
+      this.note(m, f, at, 1.3, 'triangle', v * 0.8, null, 0.16);
+      this.note(m, f * 1.004, at, 1.3, 'sine', v * 0.6, null, 0.2);
+    } else {
+      this.note(m, f, at, 0.8, 'sine', v, null, 0.006);
+      this.note(m, f * 3, at, 0.16, 'sine', v * 0.22, null, 0.003);
+    }
+  }
+
+  startMusic() {
+    clearInterval(this.musicTimer);
+    this.nextNote = 0;
     this.musicTimer = setInterval(() => {
-      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const idx = pattern[this.stepIdx % pattern.length];
-      this.stepIdx++;
-      const note = scale[idx];
-      // Higher harmony adds warm shimmer octave
-      this.tone(note, 0.85, 'sine', 0.026);
-      if (this.currentHarmony >= 3 && this.stepIdx % 2 === 0) {
-        this.tone(note * 1.5, 0.65, 'triangle', 0.012, 0.08);
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (this.nextNote < now) this.nextNote = now + 0.08;
+      while (this.nextNote < now + 0.5) {
+        this.playStepOfScore(this.nextNote);
+        this.nextNote += SCORES[this.region].beat * (this.night ? 1.25 : 1);
+        this.stepIdx++;
       }
-      if (this.currentHarmony >= 4 && this.stepIdx % 4 === 0) {
-        this.tone(note * 2, 0.55, 'sine', 0.01, 0.16);
-      }
-    }, 1150);
+    }, 120);
+  }
+
+  /** Eight steps a bar, four bars of chords, then again, never quite the same. */
+  playStepOfScore(at) {
+    const sc = SCORES[this.region];
+    const lv = this.currentHarmony;
+    const i = this.stepIdx;
+    const beat = i % 8;
+    const bar = Math.floor(i / 8);
+    const chord = sc.chords[bar % sc.chords.length];
+    const pitch = (step, oct = 0) => {
+      const L = sc.scale.length;
+      return n(sc.root + sc.scale[((step % L) + L) % L] + 12 * (Math.floor(step / L) + oct));
+    };
+    const quiet = this.night ? 0.7 : 1;
+    // the call opens every other round, alone at first
+    if (bar % 8 < 1) {
+      if (beat % 2 === 0) this.voice('bell', pitch(MOTIF[beat / 2]), at, 0.022 * quiet);
+      return;
+    }
+    // the leading hand: more notes as the region wakes up
+    const chance = (beat % 2 === 0 ? 0.42 : 0.12) + lv * 0.09 - (this.night ? 0.15 : 0);
+    if (Math.random() < chance) this.voice(sc.lead, pitch(chord + [0, 2, 4, 1, 3, 2, 4, 0][beat] + (Math.random() < 0.18 ? 2 : 0)), at, (beat === 0 ? 0.04 : 0.028) * quiet);
+    if (lv >= 2 && (beat === 0 || (lv >= 3 && beat === 5))) this.note(this.music, pitch(chord, -2) * (sc.root > 58 ? 1 : 2), at, sc.beat * 4.5, 'triangle', 0.035 * quiet, null, 0.03);
+    if (lv >= 3 && beat === 0) for (const k of [0, 2, 4]) this.note(this.music, pitch(chord + k, -1), at, sc.beat * 8, 'sine', 0.011 * quiet, null, sc.beat * 2);
+    if (lv >= 4 && beat % 4 === 2) this.voice(sc.lead, pitch(chord + 4 + (beat > 4 ? 1 : 0), 1), at, 0.012 * quiet);
+    if (lv >= 5 && beat === 0 && bar % 2 === 0) this.voice('bell', pitch(chord, 1), at, 0.013 * quiet);
   }
 
   playStep() {
@@ -140,6 +279,13 @@ class SoundEngine {
   playHabitat() {
     const notes = [392, 493.88, 587.33, 783.99, 987.77];
     notes.forEach((f, i) => this.tone(f, 0.35, 'sine', 0.075, i * 0.08));
+  }
+
+  /** The big bell of a repaired tower: low, long, heard twice. */
+  playBell() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    for (const [d, v] of [[0, 0.14], [1.5, 0.1]]) for (const [k, a, len] of [[0.5, 0.6, 5], [1, 1, 4], [1.19, 0.5, 3], [1.5, 0.25, 2.4], [2, 0.5, 2], [2.74, 0.22, 1.2]]) this.note(this.music, 196 * k, t + d, len, 'sine', v * a, null, 0.006);
   }
 
   playQuest() {

@@ -187,10 +187,10 @@ export class GameSimulation {
     const prevLv = getHarmonyLevel(reg.harmony).level;
     reg.harmony += pts;
     const nextLv = getHarmonyLevel(reg.harmony).level;
-    sound.setHarmonyLevel(nextLv);
+    if (regionId === this.state.currentRegion) sound.setHarmonyLevel(nextLv);
     if (nextLv > prevLv) {
       sound.playQuest();
-      this.toast(`🌟 Armonia di ${this.regionMeta.name} salita al Livello ${nextLv}!`, true);
+      this.toast(`🌟 Armonia di ${REGIONS.find((r) => r.id === regionId).name} salita al Livello ${nextLv}!`, true);
     }
     this.notifyDirty();
     this.checkQuests();
@@ -985,6 +985,7 @@ export class GameSimulation {
     obj.repaired = true;
     this.region.sanctuaryRepaired = true;
     sound.playHabitat();
+    sound.playBell();
     this.spawnParticles(obj.x + 0.5, obj.y + 0.5, '#ffe57f', 30, 3.5);
     this.habitatRings.push({ x: obj.x + 0.5, y: obj.y + 0.5, r: 0.4, maxR: 4.5, life: 1.8, color: '#9bf7b5' });
     this.addHarmony(55);
@@ -1352,6 +1353,7 @@ export class GameSimulation {
     this.syncVisitors();
     this.particles = [];
     this.floatingTexts = [];
+    sound.setRegion(regionId);
     sound.setHarmonyLevel(getHarmonyLevel(this.region.harmony).level);
     sound.playPower('breeze');
     this.toast(`🧭 ${meta.icon} ${meta.name}!`);

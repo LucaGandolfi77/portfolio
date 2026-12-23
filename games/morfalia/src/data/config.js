@@ -7,19 +7,19 @@ export const TILE_SIZE = 48;
 export const DAY_LENGTH_SECONDS = 240; // 4 real minutes = 24 in-game hours
 
 export const TILES = {
-  withered: { id: 'withered', name: 'Terra Arida', walkable: true, colors: ['#8b8372', '#7d7565'], lush: false },
+  withered: { id: 'withered', name: 'Terra Arida', walkable: true, colors: ['#a98d67', '#957a57'], lush: false },
   grass: { id: 'grass', name: 'Prato Verde', walkable: true, colors: ['#62a866', '#569b5b'], lush: true },
   tall_grass: { id: 'tall_grass', name: 'Erba Alta', walkable: true, colors: ['#4d9655', '#42874a'], lush: true },
   flowers: { id: 'flowers', name: 'Prato Fiorito', walkable: true, colors: ['#65ad68', '#5aa15d'], lush: true },
   water: { id: 'water', name: 'Acqua Limpida', walkable: false, colors: ['#4299c2', '#3789b0'], lush: true },
   sand: { id: 'sand', name: 'Sabbia Dorata', walkable: true, colors: ['#d8c493', '#ccb683'], lush: true },
-  ash: { id: 'ash', name: 'Sabbia di Cenere', walkable: true, colors: ['#777474', '#696666'], lush: false },
-  rock: { id: 'rock', name: 'Basalto', walkable: true, colors: ['#6e6b73', '#615e66'], lush: false },
+  ash: { id: 'ash', name: 'Sabbia di Cenere', walkable: true, colors: ['#8d8a90', '#7b7880'], lush: false },
+  rock: { id: 'rock', name: 'Basalto', walkable: true, colors: ['#756c7c', '#5f5768'], lush: false },
   path: { id: 'path', name: 'Sentiero', walkable: true, colors: ['#bfa988', '#b39d7b'], lush: true },
   bridge: { id: 'bridge', name: 'Ponte di Legno', walkable: true, colors: ['#9e7147', '#8f633c'], lush: true },
   soil: { id: 'soil', name: 'Terra Coltivata', walkable: true, colors: ['#734d34', '#66432c'], lush: true },
   mist: { id: 'mist', name: 'Spore Sopite', walkable: false, colors: ['#584969', '#4b3d5c'], lush: false },
-  crystal_floor: { id: 'crystal_floor', name: 'Pietra Celeste', walkable: true, colors: ['#899ec2', '#798fb5'], lush: true },
+  crystal_floor: { id: 'crystal_floor', name: 'Pietra Celeste', walkable: true, colors: ['#aebde2', '#98aad6'], lush: true },
   wood_floor: { id: 'wood_floor', name: 'Pavimento Legno', walkable: true, colors: ['#b6895b', '#a87b4e'], lush: true }
 };
 
@@ -119,8 +119,7 @@ export const REGIONS = [
     sanctuaryName: 'Campanile del Seme',
     sanctuaryPos: { x: 30, y: 12 },
     spawnPos: { x: 30, y: 26 },
-    skyWithered: '#6e6a60',
-    skyLush: '#78b982',
+    air: { dry: '#d6c19a', lush: '#a5d6b4', ground: '#6b5a3e', fog: 0.018, mote: '#f3dfae', drift: 'dust' },
     sanctuaryCost: { wood: 6, stone: 4, clay: 3 }
   },
   {
@@ -134,8 +133,7 @@ export const REGIONS = [
     sanctuaryName: 'Faro delle Maree',
     sanctuaryPos: { x: 46, y: 11 },
     spawnPos: { x: 9, y: 22 },
-    skyWithered: '#686b72',
-    skyLush: '#56aac9',
+    air: { dry: '#aeb9c2', lush: '#8ed3ee', ground: '#5b6470', fog: 0.019, mote: '#eaf6ff', drift: 'sea' },
     sanctuaryCost: { lumber: 5, glass: 4, stone: 6 }
   },
   {
@@ -149,8 +147,7 @@ export const REGIONS = [
     sanctuaryName: 'Centrale Eolica',
     sanctuaryPos: { x: 30, y: 9 },
     spawnPos: { x: 30, y: 38 },
-    skyWithered: '#5c5863',
-    skyLush: '#c9a66b',
+    air: { dry: '#b59a9c', lush: '#f2c98d', ground: '#4b3f49', fog: 0.017, mote: '#ffb066', drift: 'ember' },
     sanctuaryCost: { iron_bar: 5, brick: 5, spark_core: 3 }
   },
   {
@@ -164,8 +161,7 @@ export const REGIONS = [
     sanctuaryName: 'Albero Madre',
     sanctuaryPos: { x: 30, y: 18 },
     spawnPos: { x: 8, y: 23 },
-    skyWithered: '#494257',
-    skyLush: '#4a8f7a',
+    air: { dry: '#8d84ab', lush: '#7fc7b2', ground: '#33304a', fog: 0.027, mote: '#b9ffd2', drift: 'spore', soil: [0.6, 0.64, 0.95] },
     sanctuaryCost: { lumber: 6, glow_mushroom: 6, pollen: 5 }
   },
   {
@@ -179,8 +175,7 @@ export const REGIONS = [
     sanctuaryName: 'Faro di Risonanza',
     sanctuaryPos: { x: 30, y: 11 },
     spawnPos: { x: 30, y: 38 },
-    skyWithered: '#5f687a',
-    skyLush: '#86b5f5',
+    air: { dry: '#b7c2ea', lush: '#a8d8ff', ground: '#6c78a8', fog: 0.013, mote: '#ffffff', drift: 'star' },
     sanctuaryCost: { crystal: 8, iron_bar: 6, glass: 6, spark_core: 4 }
   }
 ];

@@ -60,6 +60,7 @@ export class HudController {
       audioBtn: document.getElementById('btn-audio')
     };
 
+    this.els.audioBtn.textContent = sound.muted ? '🔇' : '🔊';
     this.bindUi();
   }
 
