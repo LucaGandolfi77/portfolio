@@ -532,7 +532,8 @@ table.csv thead th.n { z-index: 2; }
 .side-foot { padding: 10px 8px 0; border-top: 1px solid var(--separator); font-size: 13px; color: var(--text-2); }
 .side-foot .meter { margin: 6px 0 10px; }
 .side-foot .row2 { display: flex; gap: 6px; }
-.side-foot .row2 .btn { flex: 1; }
+.side-foot .row2 .btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; gap: 6px; }
+.side-foot .row2 .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* landscape phones: tighter chrome */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -544,3 +545,5 @@ table.csv thead th.n { z-index: 2; }
 }
 @media print { .topbar, .dock, .sidebar, .vbar, .vtools, .wallpaper { display: none !important; } }
 .toast { background: color-mix(in srgb, var(--glass-bg) 60%, var(--surface)); }
+/* Floating text surfaces stay readable even where the backdrop blur is not drawn. */
+html:not([data-glass="reduced"]) .menu.glass, html:not([data-glass="reduced"]) .sheet.glass { background: color-mix(in srgb, var(--glass-bg) 55%, var(--surface)); }
