@@ -36,10 +36,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (event.request.mode === 'navigate') {
+    const cached = () => caches.match('./index.html', { ignoreSearch: true });
     event.respondWith(fetch(event.request).then((r) => {
-      if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
-      return r;
-    }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
+      if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); return r; }
+      return cached().then((hit) => hit || r);   // server error: prefer the cached page
+    }).catch(cached));
     return;
   }
   event.respondWith(caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || fetch(event.request).then((r) => {

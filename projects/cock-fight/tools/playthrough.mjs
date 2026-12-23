@@ -33,18 +33,21 @@ page.on('requestfailed', (r) => { if (!offline) problems.push('requestfailed: ' 
 page.on('response', (r) => { if (r.status() >= 400 && !offline) problems.push(`http ${r.status()}: ${r.url()}`); });
 
 let shot = 0;
-const snap = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ timeout: 90000, path: path.join(SHOTS, `${String(shot++).padStart(2, '0')}-${LANG}-${DEVICE}-${name}.png`) }); } };
+const snap = async (name) => { if (SHOTS) { await page.waitForTimeout(450); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ timeout: 90000, path: path.join(SHOTS, `${String(shot++).padStart(2, '0')}-${LANG}-${DEVICE}-${name}.png`) }); } };
 const click = async (testid, timeout = 20000) => { const el = page.locator(`[data-testid="${testid}"]`).first(); await el.waitFor({ state: 'visible', timeout }); await el.click(); };
 const screen = () => page.evaluate(() => window.__arena?.screen);
 const waitScreen = async (name, timeout = 120000) => { await page.waitForFunction((n) => window.__arena?.screen === n && !document.querySelector('.mg') && !document.querySelector('.fight'), name, { timeout }); };
 const log = (...a) => console.log(`[${LANG}/${DEVICE}]`, ...a);
 
-const dump = () => page.evaluate(() => { const a = window.__arena; const f = a?.fight; return { screen: a?.screen, mg: !!document.querySelector('.mg'), fightEl: !!document.querySelector('.fight'),
+const dump = () => page.evaluate(() => { const a = window.__arena; const f = a?.fight; return { screen: a?.screen, mg: !!document.querySelector('.mg'), fightEl: !!document.querySelector('.fight'), text: document.querySelector('#app')?.innerText.slice(0, 300),
   fight: f && { phase: f.phase, tick: f.tick, round: f.round, hp: f.fighters.map((x) => Math.round(x.hp)), st: f.fighters.map((x) => x.state), winner: f.winner } }; }).catch((e) => e.message);
-process.on('unhandledRejection', async (e) => { console.error('FAILED:', e.message.split('\n')[0]); console.error('state', JSON.stringify(await dump())); console.error(problems.slice(0, 20).join('\n')); await snap('error').catch(() => {}); process.exit(1); });
+const onFail = async (e) => { console.error('FAILED:', e.message.split('\n')[0]); console.error('state', JSON.stringify(await dump())); console.error(problems.slice(0, 20).join('\n')); await snap('error').catch(() => {}); process.exit(1); };
+process.on('unhandledRejection', onFail); process.on('uncaughtException', onFail);
 const t0 = Date.now();
 const flags = SPEED ? `?autoplay&speed=${SPEED}${arg('2d') ? '&2d' : ''}` : '';
-try { await page.goto(base + flags); } catch (e) { console.error(problems, e.message); process.exit(1); }
+const pending = new Set(); page.on('request', (r) => pending.add(r.url())); page.on('requestfinished', (r) => pending.delete(r.url())); page.on('requestfailed', (r) => pending.delete(r.url()));
+await page.goto(base + flags, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.waitForFunction(() => window.__arena?.screen === 'title', null, { timeout: 60000 }).catch(async (e) => { console.error('boot failed; pending:', [...pending], problems); throw e; });
 await waitScreen('title');
 await snap('title');
 
@@ -58,6 +61,20 @@ await click(`diff-${DIFF}`);
 await snap('pick'); await click('pick-pepe'); await click('confirm');
 await waitScreen('hub', 30000); await snap('hub');
 let fights = 0, losses = 0;
+async function playBout() {
+  const hist = await page.evaluate(() => window.__arena.store.data.career.history.length);
+  await click('go-fight');
+  await page.waitForSelector('.fight', { timeout: 10000 });
+  if (fights === 0 || fights === 4) { await page.waitForTimeout(2500); await snap(`fight-${fights}`); }
+  // autoplay clicks through the result screen by itself, so watch the career history instead of the screen
+  await page.waitForFunction((h) => window.__arena.store.data.career.history.length > h, hist, { timeout: 240000 });
+  fights++;
+  const last = await page.evaluate(() => window.__arena.store.data.career.history.at(-1));
+  if (!last.won) losses++;
+  log(`fight ${fights}: ${last.rival} ${last.won ? 'won' : 'lost'}${last.ko ? ' (KO)' : ''} at ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (fights === 1) { await page.waitForSelector('.fight', { state: 'detached', timeout: 10000 }); await snap('result'); }
+  await page.waitForFunction(() => !document.querySelector('.fight') && window.__arena.screen !== 'careerResult', null, { timeout: 15000 });
+}
 for (let guard = 0; guard < 40; guard++) {
   const s = await screen();
   if (s === 'credits') break;
@@ -73,22 +90,11 @@ for (let guard = 0; guard < 40; guard++) {
       continue;
     }
     await click('to-fight'); await waitScreen('prefight', 10000); if (fights === 0) await snap('prefight');
-    const hist = await page.evaluate(() => window.__arena.store.data.career.history.length);
-    await click('go-fight');
-    await page.waitForSelector('.fight', { timeout: 10000 });
-    if (fights === 0 || fights === 4) { await page.waitForTimeout(2500); await snap(`fight-${fights}`); }
-    // autoplay clicks through the result screen by itself, so watch the career history instead of the screen
-    await page.waitForFunction((h) => window.__arena.store.data.career.history.length > h, hist, { timeout: 240000 });
-    fights++;
-    const last = await page.evaluate(() => window.__arena.store.data.career.history.at(-1));
-    if (!last.won) losses++;
-    log(`fight ${fights}: ${last.rival} ${last.won ? 'won' : 'lost'}${last.ko ? ' (KO)' : ''} at ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-    if (fights === 1) { await page.waitForSelector('.fight', { state: 'detached', timeout: 10000 }); await snap('result'); }
-    await page.waitForFunction(() => !document.querySelector('.fight') && window.__arena.screen !== 'careerResult', null, { timeout: 15000 });
+    await playBout();
     continue;
   }
   if (s === 'scene') { await page.waitForTimeout(200); continue; }
-  if (s === 'prefight') { await click('go-fight'); continue; }
+  if (s === 'prefight') { await playBout(); continue; }
   await page.waitForTimeout(300);
 }
 const ended = await page.evaluate(() => !!window.__arena.ended);
@@ -126,14 +132,14 @@ if (!st.left || !st.stakes) problems.push('options did not toggle');
 const swReady = await page.evaluate(async () => { if (!navigator.serviceWorker) return false; const r = await navigator.serviceWorker.ready; return !!r.active; }).catch(() => false);
 if (swReady) {
   await page.waitForTimeout(1500);
-  offline = true;
+  offline = true; await ctx.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => window.__arena?.screen === 'title', null, { timeout: 20000 }).catch(() => problems.push('offline reload failed'));
   const imgs = await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   if (!imgs) problems.push('offline: images missing');
   log('offline reload ok');
   await snap('offline');
-  offline = false;
+  offline = false; await ctx.setOffline(false);
 } else log('service worker not available in this context');
 
 await browser.close(); srv.close();
