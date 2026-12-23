@@ -1,11 +1,40 @@
 {
   "id": "./legacy-pocket-wild.html",
-  "name": "POCKET WILD — Catch. Build. Mutate.",
-  "short_name": "pocket-wild",
-  "start_url": "./legacy-pocket-wild.html",
+  "name": "Pocket Wild",
+  "short_name": "Pocket Wild",
+  "description": "Avventura 3D: disegna le creature, cavalcale, falle lavorare serene alla base e riporta il colore in un quaderno. Anche offline.",
+  "lang": "it",
+  "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
-  "icons": []
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#f6ecd6",
+  "theme_color": "#f6ecd6",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
