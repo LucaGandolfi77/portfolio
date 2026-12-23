@@ -117,7 +117,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     const show = !S.talk && !S.prop && !S.replay && !tw && !S.quiet;
     for (const [, p] of S.pois) {
       if (!p.btn) continue; let on = show && p.on && p.shots.includes(S.shot + 1) && (!p.light || p.light === S.mode);
-      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > 20 && x < w - 20 && y > 84 && y < h - 150; if (on) p.btn.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
+      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > -w * .22 && x < w * 1.22 && y > -h * .2 && y < h * 1.25; if (on) p.btn.style.transform = `translate3d(${clamp(x, 30, w - 30).toFixed(1)}px,${clamp(y, 92, h - 154).toFixed(1)}px,0)`; }   // always within the thumb's reach
       if (p.vis !== on) { p.vis = on; p.btn.classList.toggle('on', on); p.btn.tabIndex = on ? 0 : -1; p.btn.setAttribute('aria-hidden', String(!on)); }
     }
   }
@@ -130,7 +130,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   }
   function tick(now, dt) {
     renderer.info.reset();
-    if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } const wide = w / h > .8; p.obj.scale.setScalar(p.zoom * (wide ? .8 : Math.min(.92, w / h * 1.74))); bcam.aspect = w / h; bcam.setViewOffset(w, h, wide ? w * .18 : 0, wide ? 0 : h * .24, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
+    if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } const wide = w / h > .8; p.obj.scale.setScalar(p.zoom * (wide ? .8 : Math.min(.86, w / h * 1.6))); bcam.aspect = w / h; bcam.setViewOffset(w, h, wide ? w * .18 : 0, wide ? 0 : h * .24, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
     else { const m = S.mode === 'servizio' ? 1 : 0; if (Math.abs(U.mixv.value - m) > .002) { U.mixv.value += (m - U.mixv.value) * (S.still ? 1 : Math.min(1, dt * 7)); relight(); } if (S.replay) S.replay(now, dt); placeCam(now); for (const P of S.people.values()) if (P.hold.parent && P.hold.visible) animate(P, dt, now); renderer.render(scene, cam); hotspots(); }
     stats.calls = Math.max(renderer.info.render.calls, 0); stats.tris = renderer.info.render.triangles;
   }
@@ -171,7 +171,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     focus(id) { const p = S.pois.get(id); if (!p) return; const s = S.shots[S.shot]; v1.subVectors(s.pos, p.pos); const d = v1.length(); v1.normalize().multiplyScalar(clamp(d * .34, .55, 1.5)); if (v1.y < .25) v1.y = .25; insetT = h * .2; fly(v2.copy(p.pos).add(v1).clone(), p.pos, 44, 800); },
     back() { S.talk = null; insetT = 0; goShot(S.shot, 800); },
     async talk(id, model) {
-      const P = await person(id, model).catch(() => null); if (!P) return; const s = S.spots.get(id); if (!P.hold.parent && s) put(P, s.pos, s.ry); if (!P.hold.parent) { const c = S.shots[S.shot]; v1.subVectors(c.tgt, c.pos).setY(0).normalize(); put(P, v2.copy(c.pos).addScaledVector(v1, 2.2).setY(0).clone(), Math.atan2(-v1.x, -v1.z)); }
+      const P = await person(id, model).catch(() => null); if (!P) return; const s = S.spots.get(id); if (!P.hold.parent && s) put(P, s.pos, s.ry); if (!s) { for (const [k, q] of S.people) if (k !== id && !S.spots.get(k)) q.hold.removeFromParent(); P.hold.removeFromParent(); const c = S.shots[S.shot]; v1.subVectors(c.tgt, c.pos).setY(0).normalize(); put(P, v2.copy(c.pos).addScaledVector(v1, 2.2).setY(0).clone(), Math.atan2(-v1.x, -v1.z)); }
       S.talk = id; const hd = 1.6 * P.obj.scale.x, f = v1.set(Math.sin(P.hold.rotation.y + .2), 0, Math.cos(P.hold.rotation.y + .2)), wide = w / h > .8; const t = P.hold.position.clone().add(v2.set(0, hd - .1, 0)); insetT = h * (wide ? .1 : .235); fly(t.clone().addScaledVector(f, wide ? 1.75 : 1.62).add(v2.set(0, .03, 0)), t, 44, 800);
     },
     act(id, { clip, mood, say = 0, base } = {}) { const P = S.people.get(id); if (!P) return; if (mood) P.mood = mood; if (base) P.base = base; if (clip) { play(P, clip); if (!P.until) P.base = clip; } if (say) P.talkT = performance.now() + say; else P.talkT = 0; },
