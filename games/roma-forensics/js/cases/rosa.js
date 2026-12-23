@@ -20,6 +20,7 @@ export default {
     fiore:   { name: 'Dott. Sabatino Fiore', role: { it: 'chimico della Scientifica', en: 'police chemist' } }
   },
   suspects: ['santina', 'harlan', 'remo', 'livio'], extras: ['quaranta', 'primo'],
+  spots: { santina: [-6.75, 2.9, -.64] },
   startWords: ['w_santina', 'w_harlan', 'w_remo', 'w_livio', 'w_street', 'w_roof', 'w_bullet', 'w_mixed', 'w_careless'],
 
   finds: [
@@ -48,7 +49,7 @@ export default {
     { id: 'l_pin', type: 'compare', find: ['shell', 'guns'], name: { it: 'Il segno del percussore', en: 'The mark of the firing pin' }, gives: ['f_match'],
       params: { seed: 37, match: 'r3', ask: { it: 'A sinistra il bossolo del saloon. A destra i bossoli di prova delle rivoltelle. Falli combaciare.', en: 'On the left, the case from the saloon. On the right, test cases from the revolvers. Make them line up.' }, samples: [ { id: 'r1', label: { it: 'N. 1 · Tozzi', en: 'No. 1 · Tozzi' } }, { id: 'r2', label: { it: 'N. 2 · comparse', en: 'No. 2 · extras' } }, { id: 'r3', label: { it: 'N. 3 · Harlan', en: 'No. 3 · Harlan' } }, { id: 'r4', label: { it: 'N. 4 · scorta', en: 'No. 4 · spare' } } ] } },
     { id: 'l_rush', type: 'rush', find: ['scriptp', 'belts'], name: { it: 'Giornalieri: il cappello bianco', en: 'Rushes: the white hat' }, gives: ['f_double'],
-      params: { dir: 'rosa', reels: [ { id: 'r28', slate: { it: '28 / 1 lun', en: '28 / 1 Mon' }, frames: 5 }, { id: 'r31', slate: { it: '31 / 3 oggi', en: '31 / 3 today' }, frames: 5 } ], ask: { it: 'Lunedì il pistolero era Harlan, sicuro. Stanotte porta lo stesso cappello, ma qualcosa è dalla parte sbagliata. Cerchialo.', en: 'On Monday the gunslinger was Harlan, for certain. Tonight he wears the same hat, but something is on the wrong side. Circle it.' }, answer: { reel: 'r31', from: 0, to: 4, x: .4, y: .6, r: .13 },
+      params: { dir: 'rosa', reels: [ { id: 'r28', slate: { it: '28 / 1 lun', en: '28 / 1 Mon' }, frames: 5 }, { id: 'r31', slate: { it: '31 / 3 oggi', en: '31 / 3 today' }, frames: 5 } ], ask: { it: 'Lunedì il pistolero era Harlan, sicuro. Stanotte porta lo stesso cappello, ma qualcosa è dalla parte sbagliata. Cerchialo.', en: 'On Monday the gunslinger was Harlan, for certain. Tonight he wears the same hat, but something is on the wrong side. Circle it.' }, answer: { reel: 'r31', from: 0, to: 4, x: .12, y: .73, r: .14 },
         wrong: { it: 'Il cappello, la giacca, gli stivali sono uguali. Pensa ai due cinturoni appesi al carro.', en: 'The hat, the waistcoat, the boots are the same. Think of the two belts hanging by the wagon.' } } },
     { id: 'l_torn', type: 'torn', find: 'torn', name: { it: 'La lettera del regista', en: 'The director\'s letter' }, gives: ['f_letter'],
       params: { lines: {

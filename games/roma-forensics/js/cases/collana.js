@@ -22,6 +22,7 @@ export default {
     fiore:   { name: 'Dott. Sabatino Fiore', role: { it: 'chimico della Scientifica', en: 'police chemist' } }
   },
   suspects: ['monti', 'dino', 'vera', 'iole', 'santoro'], extras: ['quaranta', 'primo'],
+  spots: { monti: [-6.5, 1.3, 0] },
   startWords: ['w_monti', 'w_dino', 'w_vera', 'w_iole', 'w_santoro', 'w_wed', 'w_mon', 'w_glass', 'w_real', 'w_none', 'w_sell'],
 
   finds: [
@@ -53,7 +54,7 @@ export default {
     { id: 'l_glass', type: 'glass', find: ['shard', 'pane'], name: { it: 'Vetro o zucchero', en: 'Glass or sugar' }, gives: ['f_sugar'],
       params: { samples: [ { id: 'floor', label: { it: 'Dal pavimento', en: 'From the floor' }, sugar: true }, { id: 'frame', label: { it: 'Dal telaio', en: 'From the frame' }, sugar: true }, { id: 'pane', label: { it: 'Dalla lastra', en: 'From the pane' }, sugar: false } ] } },
     { id: 'l_rush', type: 'rush', find: ['register', 'mirror'], name: { it: 'Giornalieri: sc. 12 e sc. 14', en: 'Rushes: sc. 12 and sc. 14' }, gives: ['f_nofire'],
-      params: { dir: 'collana', reels: [ { id: 's12', slate: { it: '12 / 2 lun', en: '12 / 2 Mon' }, frames: 6 }, { id: 's14', slate: { it: '14 / 1 mer', en: '14 / 1 Wed' }, frames: 6 } ], ask: { it: 'Stessa attrice, stessa luce, due giorni diversi. Mercoledì qualcosa ha smesso di fare il suo mestiere. Cerchialo.', en: 'Same actress, same light, two different days. On Wednesday something stopped doing its job. Circle it.' }, answer: { reel: 's14', from: 0, to: 5, x: .5, y: .7, r: .16 },
+      params: { dir: 'collana', reels: [ { id: 's12', slate: { it: '12 / 2 lun', en: '12 / 2 Mon' }, frames: 6 }, { id: 's14', slate: { it: '14 / 1 mer', en: '14 / 1 Wed' }, frames: 6 } ], ask: { it: 'Stessa attrice, stessa luce, due giorni diversi. Mercoledì qualcosa ha smesso di fare il suo mestiere. Cerchialo.', en: 'Same actress, same light, two different days. On Wednesday something stopped doing its job. Circle it.' }, answer: { reel: 's14', from: 0, to: 5, x: .46, y: .6, r: .17 },
         wrong: { it: 'Fai scorrere tutti e due: Vera si gira allo stesso modo. Che cosa, lunedì, mandava scintille?', en: 'Run them both: Vera turns the same way. What, on Monday, was throwing sparks?' } } },
     { id: 'l_ink', type: 'chroma', find: 'slip', name: { it: 'La firma viola', en: 'The violet signature' }, gives: ['f_ink'],
       params: { ink: '#4a2a6a', bands: [[.86, '#d8568c'], [.52, '#3f6fc4'], [.2, '#7a4aa0']], match: 'dino', refs: [

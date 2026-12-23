@@ -48,7 +48,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
 
   const S = { root: null, name: '', shots: [], pois: new Map(), spots: new Map(), people: new Map(), shot: 0, mode: 'scena', running: false, talk: null, pick: () => {}, shotCb: () => {}, propCb: () => {}, props: null, prop: null, still: reduced, clips: null, api: null };
   const V = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 52, yaw: 0, pitch: 0, vy: 0 }; let tw = null, w = 0, h = 0, inset = 0, insetT = 0;
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion();
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), fr = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
 
   /* ---- camera ---- */
   function fly(pos, tgt, fov, ms = 1000) {
@@ -64,7 +64,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     v1.applyAxisAngle(cam.up, V.yaw + sway * Math.sin(t * .31) * .004); v2.crossVectors(v1, cam.up).normalize(); v1.applyAxisAngle(v2, V.pitch + sway * Math.sin(t * .23) * .003);
     cam.position.copy(V.pos); cam.lookAt(v2.copy(V.pos).addScaledVector(v1.normalize(), d));
     const asp = w / h, f = asp > .8 ? V.fov * .82 : V.fov * clamp(.557 / asp, 1, 1.25) ** .5; if (Math.abs(cam.fov - f) > .01 || cam.aspect !== asp) { cam.fov = f; cam.aspect = asp; }
-    if (inset > .5) cam.setViewOffset(w, h, 0, inset, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix();
+    if (inset > .5) cam.setViewOffset(w, h, 0, inset, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   /* ---- one thumb: drag looks around, a decided swipe changes set-up; on the bench it turns the prop ---- */
   const ptr = new Map(); let sx = 0, sy = 0, st = 0, moved = 0, pinch = 0;
@@ -114,10 +114,10 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
 
   /* ---- hotspots ---- */
   function hotspots() {
-    const show = !S.talk && !S.prop && !S.replay && !tw && !S.quiet;
+    const show = !S.talk && !S.prop && !S.replay && !tw && !S.quiet, put2 = [];
     for (const [, p] of S.pois) {
       if (!p.btn) continue; let on = show && p.on && p.shots.includes(S.shot + 1) && (!p.light || p.light === S.mode);
-      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > -w * .22 && x < w * 1.22 && y > -h * .2 && y < h * 1.25; if (on) p.btn.style.transform = `translate3d(${clamp(x, 30, w - 30).toFixed(1)}px,${clamp(y, 92, h - 154).toFixed(1)}px,0)`; }   // always within the thumb's reach
+      if (on) { v1.copy(p.pos).project(cam); const x = (v1.x + 1) / 2 * w, y = (1 - v1.y) / 2 * h; on = v1.z < 1 && x > -w * .22 && x < w * 1.22 && y > -h * .2 && y < h * 1.25; if (on) { let X = clamp(x, 30, w - 30), Y = clamp(y, 92, h - 154); for (const [a, b] of put2) { const dx = X - a, dy = Y - b, d = Math.hypot(dx, dy); if (d < 50) { X = clamp(a + (d < 1 ? 50 : dx / d * 50), 30, w - 30); Y = clamp(b + (d < 1 ? 0 : dy / d * 50), 92, h - 154); } } put2.push([X, Y]); p.btn.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`; } }   // always within the thumb's reach
       if (p.vis !== on) { p.vis = on; p.btn.classList.toggle('on', on); p.btn.tabIndex = on ? 0 : -1; p.btn.setAttribute('aria-hidden', String(!on)); }
     }
   }
@@ -131,12 +131,19 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   function tick(now, dt) {
     renderer.info.reset();
     if (S.prop) { const p = S.prop; if (!ptr.size) { if (!p.touched && !S.still) turn(dt * .35, 0); else if (Math.abs(p.vx) + Math.abs(p.vy) > .0004) { turn(p.vx, p.vy); p.vx *= .92; p.vy *= .92; } } const wide = w / h > .8; p.obj.scale.setScalar(p.zoom * (wide ? .8 : Math.min(.86, w / h * 1.6))); bcam.aspect = w / h; bcam.setViewOffset(w, h, wide ? w * .18 : 0, wide ? 0 : h * .24, w, h); bcam.updateProjectionMatrix(); if (p.dir && !p.found) { v1.copy(p.dir).applyQuaternion(p.obj.quaternion); if (v1.z > .82) { p.t = (p.t || 0) + dt; if (p.t > .35) { p.found = true; S.propCb('detail'); } } else p.t = 0; } renderer.render(bench, bcam); }
-    else { const m = S.mode === 'servizio' ? 1 : 0; if (Math.abs(U.mixv.value - m) > .002) { U.mixv.value += (m - U.mixv.value) * (S.still ? 1 : Math.min(1, dt * 7)); relight(); } if (S.replay) S.replay(now, dt); placeCam(now); for (const P of S.people.values()) if (P.hold.parent && P.hold.visible) animate(P, dt, now); renderer.render(scene, cam); hotspots(); }
+    else { const m = S.mode === 'servizio' ? 1 : 0; if (Math.abs(U.mixv.value - m) > .002) { U.mixv.value += (m - U.mixv.value) * (S.still ? 1 : Math.min(1, dt * 7)); relight(); } if (S.replay) S.replay(now, dt); placeCam(now); portrait(); fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const P of S.people.values()) if (P.hold.parent && P.hold.visible) { ball.center.copy(P.hold.position); ball.center.y += .9; P.obj.visible = fr.intersectsSphere(ball); if (P.obj.visible) animate(P, dt, now); } renderer.render(scene, cam); hotspots(); }
     stats.calls = Math.max(renderer.info.render.calls, 0); stats.tris = renderer.info.render.triangles;
+  }
+  /* in conversation the key light moves beside the camera, as an electrician would do, so a face is never lost in the set's shadow */
+  let tk = 0; const base = new THREE.Vector3(...LIGHTS.foro.scena.key[2]); let baseI = 1, baseH = 1;
+  function portrait() {
+    const to = S.talk ? 1 : 0; if (!to && tk < .01) { if (tk) { tk = 0; key.position.copy(base); key.intensity = baseI; hemi.intensity = baseH; } return; }
+    tk += (to - tk) * (S.still ? 1 : .09); cam.getWorldDirection(v1); v2.crossVectors(v1, cam.up).normalize(); const side = base.dot(v2) >= 0 ? 1 : -1;
+    key.position.copy(base).normalize().multiplyScalar(1 - tk).add(v2.multiplyScalar(side * .85 * tk)).addScaledVector(v1, -1.05 * tk); key.position.y += .75 * tk; key.intensity = baseI + (Math.max(2.7, baseI * .95) - baseI) * tk; hemi.intensity = baseH + (Math.max(1.35, baseH) - baseH) * tk;
   }
   function relight() {
     const L = LIGHTS[S.name] || LIGHTS.foro, a = L.scena, b = L.servizio, k = U.mixv.value, mixc = (t, x, y) => t.set(x).lerp(C(y), k), num = (x, y) => x + (y - x) * k;
-    mixc(key.color, a.key[0], b.key[0]); key.intensity = num(a.key[1], b.key[1]); key.position.set(...a.key[2].map((x, i) => num(x, b.key[2][i]))); mixc(hemi.color, a.sky[0], b.sky[0]); mixc(hemi.groundColor, a.sky[1], b.sky[1]); hemi.intensity = num(a.sky[2], b.sky[2]); mixc(rim.value, a.rim[0], b.rim[0]); rimK.value = num(a.rim[1], b.rim[1]); U.tint.value.set(b.tint || '#fff');
+    mixc(key.color, a.key[0], b.key[0]); key.intensity = num(a.key[1], b.key[1]); base.set(...a.key[2].map((x, i) => num(x, b.key[2][i]))); key.position.copy(base); baseI = key.intensity; mixc(hemi.color, a.sky[0], b.sky[0]); mixc(hemi.groundColor, a.sky[1], b.sky[1]); hemi.intensity = baseH = num(a.sky[2], b.sky[2]); mixc(rim.value, a.rim[0], b.rim[0]); rimK.value = num(a.rim[1], b.rim[1]); U.tint.value.set(b.tint || '#fff');
   }
   function size() { w = box.clientWidth || innerWidth; h = box.clientHeight || innerHeight; renderer.setSize(w, h, false); }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null; ro?.observe(box); addEventListener('resize', size);
@@ -145,7 +152,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
 
   const api = {
     kind: '3d', canvas, stats, get shot() { return S.shot; }, get shots() { return S.shots.length; }, get mode() { return S.mode; }, get pixelRatio() { return pr; },
-    async load(set, { finds = [], cast = [], people = {}, light = 'scena' } = {}) {
+    async load(set, { finds = [], cast = [], people = {}, spots = {}, light = 'scena' } = {}) {
       api.clear(); const [g, a, b] = await Promise.all([load(`set_${set}`), loadTex(`set_${set}_scena`), loadTex(`set_${set}_servizio`)]);
       S.name = set; S.root = g.scene; S.mode = light; U.a.value = a; U.b.value = b; U.mixv.value = light === 'servizio' ? 1 : 0; relight();
       g.scene.updateMatrixWorld(true); S.shots = []; S.spots.clear();
@@ -156,6 +163,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
         if (m[1] === 'spot') S.spots.set(m[2], { pos: p, ry: o.userData.ry });
         if (m[1] === 'poi') { const f = finds.filter((x) => (x.poi || x.id) === m[2]); for (const x of f) S.pois.set(x.id, { pos: p, shots: [].concat(x.shot), light: x.light, on: true }); }
       });
+      for (const [id, [x, z, ry]] of Object.entries(spots)) S.spots.set(id, { pos: new THREE.Vector3(x, 0, z), ry });
       for (const f of finds) { const p = S.pois.get(f.id); if (!p) continue; const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'hot'; b2.dataset.find = f.id; b2.innerHTML = '<i></i>'; b2.addEventListener('click', () => S.pick(f.id)); layer.append(b2); p.btn = b2; }
       scene.add(g.scene); size();
       await Promise.all(cast.map(async (id) => { try { const P = await person(id, people[id]?.model); const s = S.spots.get(id); if (s) put(P, s.pos, s.ry); } catch (e) { console.warn('cast', id, e); } }));
