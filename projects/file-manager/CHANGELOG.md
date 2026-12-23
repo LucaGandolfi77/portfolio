@@ -53,6 +53,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   dal file originale (che poteva essere spostato o cancellato) e si salvano
   anche nella navigazione privata di Safari.
 - Se il salvataggio del contenuto fallisce, non resta un file vuoto in elenco.
+- I file oltre circa 130 MB si salvano anche in Chrome (prima superavano il
+  limite di un singolo valore IndexedDB).
 
 ## [0.1.0] - 2026-12-03
 

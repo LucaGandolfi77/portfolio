@@ -25,9 +25,9 @@ server: i file restano nel browser del dispositivo.
 
 - **Importa** file e cartelle (selettore o trascinamento): ogni file viene
   copiato nell'archivio dell'app, uno alla volta, quindi resta leggibile anche
-  se l'originale viene spostato o cancellato. File molto grandi (centinaia di
-  MB) possono non entrare nella memoria di un telefono: in quel caso l'import
-  di quel file fallisce e viene segnalato.
+  se l'originale viene spostato o cancellato. Provato fino a 150 MB per file
+  (Chromium e WebKit su computer); su telefono file di centinaia di MB
+  potrebbero non entrare in memoria, e questo non è ancora stato provato.
 - **Organizza**: cartelle, percorso cliccabile, rinomina, sposta, copia,
   duplica, preferiti, recenti, cestino con ripristino, selezione multipla,
   ordinamento (nome, data, dimensione, tipo), vista elenco o griglia con

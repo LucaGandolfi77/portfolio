@@ -434,3 +434,28 @@ test('an imported file keeps its contents after the original is deleted', async 
   await expect(page.locator('.viewer .vbody')).toContainText('kept after the original is gone');
   expect(errors).toEqual([]);
 });
+
+test('imports a file larger than one IndexedDB value (over 133 MB in Chromium)', async ({ playwright, browserName, baseURL }, info) => {
+  test.setTimeout(180000);
+  // A persistent profile, as on a real device (private sessions have tighter limits).
+  const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { baseURL });
+  const page = context.pages()[0] || await context.newPage();
+  const errors = watchErrors(page);
+  await boot(page, 'en');
+  const src = info.outputPath('large.bin');
+  const big = Buffer.alloc(150 << 20, 7); big[big.length - 1] = 9;
+  writeFileSync(src, big);
+  await page.setInputFiles('#pickFiles', src);
+  await expect(row(page, 'large.bin')).toBeVisible({ timeout: 120000 });
+  rmSync(src);
+  await page.reload();
+  await page.waitForFunction(() => window.__fm && window.__fm.ready);
+  const r = await page.evaluate(async () => {
+    const n = window.__fm.fs.children('root').find((x) => x.name === 'large.bin');
+    const back = await window.__fm.fs.readBlob(n.id);
+    return { size: back.size, last: new Uint8Array(await back.slice(-1).arrayBuffer())[0] };
+  });
+  expect(r).toEqual({ size: 150 << 20, last: 9 });
+  expect(errors).toEqual([]);
+  await context.close();
+});

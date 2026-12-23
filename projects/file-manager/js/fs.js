@@ -150,13 +150,27 @@ export async function ensureFolder(parent, name) {
  * (overwrite contents of the existing file), 'fail'.
  */
 /**
- * Reads a Blob's bytes into an ArrayBuffer, which is what the store keeps.
- * A File picked from disk (or OPFS) would otherwise be stored as a link to the
- * original in Chromium, and WebKit private sessions refuse Blobs in IndexedDB
- * altogether; ArrayBuffers work everywhere and never depend on the original.
+ * Reads a Blob's bytes into memory. A File picked from disk (or OPFS) would
+ * otherwise be stored by Chromium as a link to the original, which breaks once
+ * the original moves or is deleted.
  */
 export async function ownBytes(blob) {
   try { return await blob.arrayBuffer(); } catch (e) { throw err('read', { cause: e && e.name }); }
+}
+
+/**
+ * Stores a node and its bytes in one transaction. The bytes go in as an
+ * in-memory Blob (a real copy, with no size cap); browsers that refuse Blobs in
+ * IndexedDB, such as WebKit private sessions, get the plain ArrayBuffer.
+ */
+async function putContent(node, bytes) {
+  const write = (value) => tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(value, node.id); s.nodes.put(node); });
+  try {
+    await write(new Blob([bytes], { type: node.type || '' }));
+  } catch (e) {
+    if (e && e.code === 'quota') throw e;
+    await write(bytes);
+  }
 }
 
 export async function writeFile(parent, name, blob, { mtime, onCollision = 'unique', type, silent = false } = {}) {
@@ -175,10 +189,7 @@ export async function writeFile(parent, name, blob, { mtime, onCollision = 'uniq
     n = { id: newId(), parent, name: finalName, kind: 'file', size: blob.size, type: type || blob.type || mimeFor(finalName),
       mtime: mtime || now, ctime: now, fav: false, trashedAt: null };
   }
-  await tx(['nodes', 'blobs'], 'readwrite', (s) => {
-    s.blobs.put(bytes, n.id);
-    s.nodes.put(n);
-  });
+  await putContent(n, bytes);
   if (existing && n.id === existing.id) reindex(n, existing.parent); else index(n);
   if (!silent) emit({ type: 'create', ids: [n.id] });
   return n;
@@ -189,7 +200,7 @@ export async function saveContent(id, blob) {
   if (!n || n.kind !== 'file') throw err('missing');
   const bytes = await ownBytes(blob);
   const upd = { ...n, size: blob.size, mtime: Date.now() };
-  await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(bytes, id); s.nodes.put(upd); });
+  await putContent(upd, bytes);
   reindex(upd, n.parent);
   emit({ type: 'update', ids: [id] });
   return upd;
@@ -262,7 +273,7 @@ async function copyNode(src, parent, name, onProgress) {
   if (src.kind === 'file') {
     const bytes = await ownBytes(await readBlob(src.id));
     const n = { ...src, id: newId(), parent, name, ctime: now, fav: false, trashedAt: null };
-    await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(bytes, n.id); s.nodes.put(n); });
+    await putContent(n, bytes);
     index(n);
     onProgress?.(n);
     return n;
