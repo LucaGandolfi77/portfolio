@@ -53,7 +53,7 @@ export async function tx(storeNames, mode, fn) {
     let result;
     t.oncomplete = () => resolve(result);
     t.onabort = () => reject(wrapErr(t.error));
-    t.onerror = (ev) => { ev.preventDefault?.(); };
+    // A failed request aborts the whole transaction (onabort above): never half-write.
     try {
       const r = fn(stores);
       if (r && typeof r.then === 'function') r.then((v) => { result = v; }, (e) => { try { t.abort(); } catch {} reject(wrapErr(e)); });

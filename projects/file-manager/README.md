@@ -1,9 +1,9 @@
 # File Manager & Reader
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-23
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -23,8 +23,11 @@ server: i file restano nel browser del dispositivo.
 
 ## Cosa fa
 
-- **Importa** file e cartelle (selettore o trascinamento), anche grandi: i file
-  vengono salvati come riferimenti Blob, senza caricarli tutti in memoria.
+- **Importa** file e cartelle (selettore o trascinamento): ogni file viene
+  copiato nell'archivio dell'app, uno alla volta, quindi resta leggibile anche
+  se l'originale viene spostato o cancellato. File molto grandi (centinaia di
+  MB) possono non entrare nella memoria di un telefono: in quel caso l'import
+  di quel file fallisce e viene segnalato.
 - **Organizza**: cartelle, percorso cliccabile, rinomina, sposta, copia,
   duplica, preferiti, recenti, cestino con ripristino, selezione multipla,
   ordinamento (nome, data, dimensione, tipo), vista elenco o griglia con

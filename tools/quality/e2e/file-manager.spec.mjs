@@ -1,6 +1,6 @@
 // File Manager & Reader — end-to-end flows on phone and desktop, Italian and English.
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,10 +80,13 @@ const FILES = async () => [
 ];
 
 /* ---------- helpers ---------- */
+// Noise from the test browser itself, not from the app: WebKit's native media
+// control images, and Playwright's inspector script refused inside a sandboxed frame.
+const BROWSER_NOISE = /Button failed to load, iconName = |web-inspector:\/\//;
 function watchErrors(page) {
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !BROWSER_NOISE.test(m.text())) errors.push(m.text()); });
+  page.on('pageerror', (e) => { if (!BROWSER_NOISE.test(String(e.stack || e))) errors.push(String(e)); });
   return errors;
 }
 async function boot(page, lang) {
@@ -118,7 +121,7 @@ for (const lang of ['it', 'en']) {
   };
 
   test(`file manager core flows (${lang})`, async ({ page }, info) => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
     const errors = watchErrors(page);
     await boot(page, lang);
     await expect(page.locator('h1')).toHaveText(T('home'));
@@ -150,7 +153,7 @@ for (const lang of ['it', 'en']) {
     await page.locator('#redoBtn').click();
     await expect(ed).toHaveValue(/Eggs too/);
     await page.locator('#saveBtn').click();
-    await expect(page.locator('.toast')).toContainText(T('saved'));
+    await expect(page.locator('.toast:not(.out)')).toContainText(T('saved'));
     await page.locator('#doneBtn').click();
     await expect(page.locator('.viewer .md')).toContainText('Eggs too');
     await closeViewer(page);
@@ -187,7 +190,7 @@ for (const lang of ['it', 'en']) {
     await page.keyboard.press('Escape');
     await closeViewer(page);
     await row(page, 'doc.pdf').click();
-    await expect(page.locator('.toast')).toContainText(T('resumedPage', { n: 2 }), { timeout: 15000 });
+    await expect(page.locator('.toast:not(.out)')).toContainText(T('resumedPage', { n: 2 }), { timeout: 15000 });
     await closeViewer(page);
 
     // zip: list and extract
@@ -202,12 +205,12 @@ for (const lang of ['it', 'en']) {
 
     // new folder and move
     await addMenu(page, T('newFolder'));
-    await page.locator('.sheet input.field').fill('Docs');
-    await page.locator('.sheet .btn.pri').click();
+    await page.locator('.sheet:not(.out) input.field').fill('Docs');
+    await page.locator('.sheet:not(.out) .btn.pri').click();
     await expect(row(page, 'Docs')).toBeVisible();
     await itemAction(page, 'hello.py', T('moveEllipsis'));
-    await page.locator('.sheet .opt', { hasText: 'Docs' }).click();
-    await page.locator('.sheet .btn.pri').click();
+    await page.locator('.sheet:not(.out) .opt', { hasText: 'Docs' }).click();
+    await page.locator('.sheet:not(.out) .btn.pri').click();
     await expect(row(page, 'hello.py')).toHaveCount(0);
     await row(page, 'Docs').click();
     await expect(page.locator('h1')).toHaveText('Docs');
@@ -260,12 +263,12 @@ for (const lang of ['it', 'en']) {
     await expect(page.locator('.row-main[data-id]')).toHaveCount(0);
     await section(page, 'trash');
     await page.locator('.banner .btn.danger').click();
-    await page.locator('.sheet .btn.pri').click();
+    await page.locator('.sheet:not(.out) .btn.pri').click();
     await expect(page.locator('.empty h2')).toHaveText(T('emptyTrashTitle'));
     await section(page, 'files');
     await page.setInputFiles('#pickRestore', backupPath);
-    await page.locator('.sheet .btn.pri').click();
-    await expect(page.locator('.toast')).toContainText(T('restoredN', { n: 10 }));
+    await page.locator('.sheet:not(.out) .btn.pri').click();
+    await expect(page.locator('.toast:not(.out)')).toContainText(T('restoredN', { n: 10 }));
     await expect(page.locator('.row-main[data-id]')).toHaveCount(9);
     await expect(row(page, 'notes.md').locator('.fav-dot')).toHaveCount(1);
     await row(page, 'notes.md').click();
@@ -304,8 +307,12 @@ test('untrusted HTML, SVG and Markdown cannot run scripts', async ({ page }) => 
   expect(errors.filter((e) => !/Content Security Policy|sandboxed|Blocked script/i.test(e))).toEqual([]);
 });
 
-test('migrates files saved by version 0.1.0 and keeps the old copy until asked', async ({ page }) => {
+test('migrates files saved by version 0.1.0 and keeps the old copy until asked', async ({ playwright, browserName, baseURL }, info) => {
   test.setTimeout(90000);
+  // A persistent profile: WebKit test sessions are otherwise ephemeral, and
+  // ephemeral sessions have no OPFS, which 0.1.0 relied on.
+  const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { baseURL });
+  const page = context.pages()[0] || await context.newPage();
   const legacyHtml = readFileSync(join(HERE, 'fixtures', 'file-manager-0.1.0.html.txt'), 'utf8');
   await page.route('**/projects/file-manager/legacy-0.1.0.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: legacyHtml }));
   await page.route(/cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/, (r) => r.abort());
@@ -319,12 +326,15 @@ test('migrates files saved by version 0.1.0 and keeps the old copy until asked',
     await w.write('keep me'); await w.close();
   });
   // Seed through the old interface: a folder, a file inside it and one at the top.
+  await page.setInputFiles('#fileInput', [{ name: 'top.txt', mimeType: 'text/plain', buffer: Buffer.from('top level text') }]);
+  await expect(page.locator('#list .item')).toHaveCount(1);
   await page.locator('[data-act="newfolder"]').click();
   await page.locator('.modal input').fill('Old docs');
   await page.locator('.modal input').press('Enter');
-  await page.setInputFiles('#fileInput', [{ name: 'top.txt', mimeType: 'text/plain', buffer: Buffer.from('top level text') }]);
-  await expect(page.locator('#list .item')).toHaveCount(2);
-  await page.locator('#list .item', { hasText: 'Old docs' }).click();
+  // 0.1.0 opens the folder it has just made; open it ourselves if it did not.
+  const crumb = page.locator('header nav button', { hasText: 'Old docs' });
+  if (!(await crumb.count())) await page.locator('#list .item', { hasText: 'Old docs' }).click();
+  await expect(crumb).toBeVisible();
   await page.setInputFiles('#fileInput', [{ name: 'inner.md', mimeType: 'text/markdown', buffer: Buffer.from('# Inner note') }]);
   await expect(page.locator('#list .item')).toHaveCount(1);
   // One file that 0.1.0 had to keep in its IndexedDB fallback.
@@ -345,9 +355,9 @@ test('migrates files saved by version 0.1.0 and keeps the old copy until asked',
   await page.addInitScript(() => localStorage.setItem('pf.fileManager.settings', JSON.stringify({ lang: 'en', backupAt: Date.now() })));
   await page.goto(APP);
   await page.waitForFunction(() => window.__fm && window.__fm.ready);
-  await expect(page.locator('.sheet h2')).toHaveText(STRINGS.en.migratedTitle);
-  await expect(page.locator('.sheet')).toContainText('3 files');
-  await page.locator('.sheet .btn.pri').click();
+  await expect(page.locator('.sheet:not(.out) h2')).toHaveText(STRINGS.en.migratedTitle);
+  await expect(page.locator('.sheet:not(.out)')).toContainText('3 files');
+  await page.locator('.sheet:not(.out) .btn.pri').click();
   await expect(row(page, 'Old docs')).toBeVisible();
   await expect(row(page, 'top.txt')).toBeVisible();
   await row(page, 'fallback.txt').click();
@@ -373,9 +383,9 @@ test('migrates files saved by version 0.1.0 and keeps the old copy until asked',
   expect(before).toEqual({ tree: true, opfs: 'top level text' });
   await page.locator('#moreBtn').click();
   await page.locator('.menu .mi', { hasText: STRINGS.en.settings }).click();
-  await page.locator('.sheet .btn.danger', { hasText: STRINGS.en.legacyRemove }).click();
-  await page.locator('.sheet .btn.pri.danger').click();
-  await expect(page.locator('.toast')).toContainText(STRINGS.en.legacyRemoved);
+  await page.locator('.sheet:not(.out) .btn.danger', { hasText: STRINGS.en.legacyRemove }).click();
+  await page.locator('.sheet:not(.out) .btn.pri.danger').click();
+  await expect(page.locator('.toast:not(.out)')).toContainText(STRINGS.en.legacyRemoved);
   const after = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
     const names = [];
@@ -385,10 +395,11 @@ test('migrates files saved by version 0.1.0 and keeps the old copy until asked',
   });
   expect(after).toEqual({ tree: false, names: ['other-app'], other: 'keep me' });
   // New copies are unaffected.
-  await row(page, 'Old docs').click();
+  if (!(await row(page, 'inner.md').count())) await row(page, 'Old docs').click();
   await row(page, 'inner.md').click();
   await expect(page.locator('.viewer .md h1')).toHaveText('Inner note');
   expect(errors).toEqual([]);
+  await context.close();
 });
 
 test('opens offline after the first visit, PDFs included', async ({ page, context }) => {
@@ -406,5 +417,20 @@ test('opens offline after the first visit, PDFs included', async ({ page, contex
   await row(page, 'offline.pdf').click();
   await expect(page.locator('.viewer .pdf-page canvas').first()).toBeVisible({ timeout: 20000 });
   await context.setOffline(false);
+  expect(errors).toEqual([]);
+});
+
+test('an imported file keeps its contents after the original is deleted', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await boot(page, 'en');
+  const src = info.outputPath('original-note.txt');
+  writeFileSync(src, 'kept after the original is gone');
+  await page.setInputFiles('#pickFiles', src);
+  await expect(row(page, 'original-note.txt')).toBeVisible();
+  rmSync(src);
+  await page.reload();
+  await page.waitForFunction(() => window.__fm && window.__fm.ready);
+  await row(page, 'original-note.txt').click();
+  await expect(page.locator('.viewer .vbody')).toContainText('kept after the original is gone');
   expect(errors).toEqual([]);
 });

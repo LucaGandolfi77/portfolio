@@ -497,6 +497,7 @@ table.csv thead th.n { z-index: 2; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
   .head h1 { font-size: 38px; }
 }
+.desk-only { display: none !important; }
 @media (min-width: 900px) {
   :root { --sidebar-w: 292px; }
   .sidebar {
@@ -517,7 +518,6 @@ table.csv thead th.n { z-index: 2; }
   @keyframes dialog-out { to { opacity: 0; transform: translateY(-50%) scale(.95); } }
   .desk-only { display: inline-flex !important; }
 }
-.desk-only { display: none !important; }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; }
 .side-brand .tile { width: 36px; height: 36px; border-radius: 10px; }
 .side-brand b { font-size: 17px; }

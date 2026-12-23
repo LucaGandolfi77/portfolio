@@ -778,7 +778,7 @@ async function importItems(items, dest) {
     const name = sanitizeName(parts.pop() || it.file.name);
     try {
       const parent = await ensurePath(parts.map(sanitizeName).join('/'));
-      // Store the File as a Blob reference: the browser streams it to disk without loading it into memory.
+      // fs.writeFile copies the bytes, so the saved file no longer depends on the original.
       const blob = it.file.slice(0, it.file.size, it.file.type || '');
       const n = await fs.writeFile(parent, name, blob, { mtime: it.file.lastModified || Date.now(), silent: true });
       if (n.name !== name) renamed++;

@@ -666,7 +666,6 @@ async function showPdf(blob) {
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(input.value), 300); });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); if (matches.length) { mi = (mi + (e.shiftKey ? -1 : 1) + matches.length) % matches.length; showMatch(); } else runSearch(input.value); }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggleSearch(); }
     });
     searchBar = el('div.pdf-search.glass', { role: 'search' }, el('span', { html: ico('search'), style: { paddingLeft: '8px', color: 'var(--text-3)', display: 'flex' } }), input, searchCount,
       tbtn('up', t('previousMatch'), () => { if (matches.length) { mi = (mi - 1 + matches.length) % matches.length; showMatch(); } }),
@@ -793,6 +792,8 @@ function onKey(e) {
   if (e.key === 'Escape') {
     e.preventDefault();
     if (V.mode === 'edit') { finishEditOrAsk(); return; }
+    // An open PDF search bar closes first; the viewer closes on the next Escape.
+    if (V.pdf && V.root.querySelector('.pdf-search')) { V.pdf.toggleSearch(); return; }
     requestClose();
     return;
   }

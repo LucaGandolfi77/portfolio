@@ -95,7 +95,11 @@ async function idbRead(db, path) {
 
 /** Same lookup order as 0.1.0's storeRead: OPFS first, then IndexedDB. */
 export async function readLegacyBlob(path, db) {
-  return (await opfsRead(path)) || (await idbRead(db, path));
+  const src = (await opfsRead(path)) || (await idbRead(db, path));
+  if (!src) return null;
+  // Copy the bytes: a File from OPFS can stay tied to the original file, and
+  // the old copy is deleted later. One file at a time keeps memory bounded.
+  return new Blob([await src.arrayBuffer()], { type: src.type });
 }
 
 /**
@@ -140,7 +144,8 @@ export async function migrateLegacy({ onProgress } = {}) {
         else {
           const n = await fs.writeFile(parent, step.name, blob, { mtime: step.mtime, silent: true });
           const back = await fs.readBlob(n.id);
-          if (back.size !== blob.size) throw Object.assign(new Error('verify'), { code: 'migrate-verify', path: step.path });
+          // Read the stored bytes back, not just the size.
+          if (back.size !== blob.size || (await back.arrayBuffer()).byteLength !== blob.size) throw Object.assign(new Error('verify'), { code: 'migrate-verify', path: step.path });
           rec.map[step.path] = n.id;
           rec.copied++;
         }

@@ -149,10 +149,21 @@ export async function ensureFolder(parent, name) {
  * Stores a file. Collision policy: 'unique' (keep both, default), 'replace'
  * (overwrite contents of the existing file), 'fail'.
  */
+/**
+ * Reads a Blob's bytes into an ArrayBuffer, which is what the store keeps.
+ * A File picked from disk (or OPFS) would otherwise be stored as a link to the
+ * original in Chromium, and WebKit private sessions refuse Blobs in IndexedDB
+ * altogether; ArrayBuffers work everywhere and never depend on the original.
+ */
+export async function ownBytes(blob) {
+  try { return await blob.arrayBuffer(); } catch (e) { throw err('read', { cause: e && e.name }); }
+}
+
 export async function writeFile(parent, name, blob, { mtime, onCollision = 'unique', type, silent = false } = {}) {
   const bad = validateName(name);
   if (bad) throw err(bad);
   assertParent(parent);
+  const bytes = await ownBytes(blob);
   const now = Date.now();
   const existing = children(parent).find((c) => c.name.toLowerCase() === name.toLowerCase());
   let n;
@@ -165,7 +176,7 @@ export async function writeFile(parent, name, blob, { mtime, onCollision = 'uniq
       mtime: mtime || now, ctime: now, fav: false, trashedAt: null };
   }
   await tx(['nodes', 'blobs'], 'readwrite', (s) => {
-    s.blobs.put(blob, n.id);
+    s.blobs.put(bytes, n.id);
     s.nodes.put(n);
   });
   if (existing && n.id === existing.id) reindex(n, existing.parent); else index(n);
@@ -176,8 +187,9 @@ export async function writeFile(parent, name, blob, { mtime, onCollision = 'uniq
 export async function saveContent(id, blob) {
   const n = get(id);
   if (!n || n.kind !== 'file') throw err('missing');
+  const bytes = await ownBytes(blob);
   const upd = { ...n, size: blob.size, mtime: Date.now() };
-  await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(blob, id); s.nodes.put(upd); });
+  await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(bytes, id); s.nodes.put(upd); });
   reindex(upd, n.parent);
   emit({ type: 'update', ids: [id] });
   return upd;
@@ -186,7 +198,8 @@ export async function saveContent(id, blob) {
 export async function readBlob(id) {
   const b = await dbGet('blobs', id);
   if (!b) throw err('no-content');
-  return b;
+  if (b instanceof Blob) return b;
+  return new Blob([b], { type: get(id)?.type || '' });
 }
 
 export async function rename(id, newName) {
@@ -247,9 +260,9 @@ export async function copy(ids, dest, { onProgress } = {}) {
 async function copyNode(src, parent, name, onProgress) {
   const now = Date.now();
   if (src.kind === 'file') {
-    const blob = await readBlob(src.id);
+    const bytes = await ownBytes(await readBlob(src.id));
     const n = { ...src, id: newId(), parent, name, ctime: now, fav: false, trashedAt: null };
-    await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(blob, n.id); s.nodes.put(n); });
+    await tx(['nodes', 'blobs'], 'readwrite', (s) => { s.blobs.put(bytes, n.id); s.nodes.put(n); });
     index(n);
     onProgress?.(n);
     return n;
@@ -399,8 +412,12 @@ export async function search(query, { content = true, signal, onHit, limit = 300
     const i = text.toLowerCase().indexOf(q);
     if (i >= 0) {
       const start = Math.max(0, i - 40);
-      const snippet = (start ? '…' : '') + text.slice(start, i + q.length + 60).replace(/\s+/g, ' ');
-      const h = { node: n, where: 'content', snippet, at: i - start + (start ? 1 : 0), len: q.length };
+      // Collapse whitespace piece by piece so the match offset stays exact.
+      const ws = (x) => x.replace(/\s+/g, ' ');
+      const pre = (start ? '…' : '') + ws(text.slice(start, i));
+      const mid = ws(text.slice(i, i + q.length));
+      const snippet = pre + mid + ws(text.slice(i + q.length, i + q.length + 60));
+      const h = { node: n, where: 'content', snippet, at: pre.length, len: mid.length };
       hits.push(h); onHit?.(h);
     }
   }

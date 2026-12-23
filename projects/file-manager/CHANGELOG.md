@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Nuova interfaccia "liquid glass": barra superiore e barra delle schede
@@ -47,6 +49,10 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   dell'app.
 - Esc nell'editor non scarta più le modifiche senza chiedere.
 - Il ripristino di un backup non lascia più contenuti orfani.
+- I file importati vengono copiati davvero nell'archivio: non dipendono più
+  dal file originale (che poteva essere spostato o cancellato) e si salvano
+  anche nella navigazione privata di Safari.
+- Se il salvataggio del contenuto fallisce, non resta un file vuoto in elenco.
 
 ## [0.1.0] - 2026-12-03
 
