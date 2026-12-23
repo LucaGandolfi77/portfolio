@@ -155,7 +155,7 @@ export class Field {
   /** Passive blades that keep the wound open after you let go. */
   syncHolders(op, m) {
     for (const [id, s] of Object.entries(this.sheets)) { if (!s.s || id !== 'skin') continue; let h = this.holders[id]; if (!h) { h = this.holders[id] = [1, -1].map(() => { const g = this.tools.retractor.clone(true); g.scale.setScalar(.66); this.root.add(g); return g; }); }
-      const sl = s.s, w = slitGape(sl, 0), on = sl.open > .2 && op.goal?.type !== 'retract' && !(op.goal?.type === 'suture' && op.goal.slit === id) && !(op.goal?.type === 'cut' && op.goal.slit === id);
+      const sl = s.s, w = slitGape(sl, 0), on = sl.open > .2 && !sl.stitches.length && op.goal?.type !== 'retract' && !(op.goal?.type === 'suture' && op.goal.slit === id) && !(op.goal?.type === 'cut' && op.goal.slit === id);
       h.forEach((g, i) => { g.visible = on; if (!on) return; const sd = i ? -1 : 1, d = sd * .012, p = slitToField(sl, 0, d + slitPush(d, w)), nx = -Math.sin(sl.rot) * sd, ny = Math.cos(sl.rot) * sd; this.pose(g, p.x + m.x, p.y + m.y, s.zAt(p.x, p.y) + .05, nx, ny, .10); }); }
   }
   /** Tip at (x,y,z), handle along (dx,dy) with a rise. */

@@ -1,5 +1,21 @@
-# Scalpel 2 — stato dei lavori (per riprendere)
-- Branch `claude/scalpel-2-rework`, worktree sull'SSD esterno; temporanei in `/Volumes/PortableSSD/portfolio-scalpel-2-tmp`.
-- Decisione di resa: 3D in tempo reale (three.js r186 copiato in `vendor/`), tessuti come fogli deformabili con una fessura, texture/normali/altezze cotte da Blender (`blender/patches.py`), modelli da `blender/models.py`. Provata: taglio e apertura convincono, 2.5D scartato.
-- `js/sim/` simulazione pura (Node), `js/view/` resa, `js/ui/`, `js/audio/`, `js/data/ops/` operazioni come dati.
-- Rigenerare l'arte: `scripts/art.sh patches|models|icons|portraits` poi `scripts/pack.sh`.
+# Scalpel 2 — stato dei lavori
+
+Versione 1.0.0, 23 dicembre 2026. Completo: nove operazioni, storia, finale, guardia di notte, IT/EN, uso senza rete.
+
+## Verificato
+
+- Simulazione: ogni operazione si conclude a ogni livello e con ogni scelta, con mani attente e medie; mani goffe pagano; chi non fa nulla non vince.
+- Browser: operazione completa con tocchi veri in Chromium e in WebKit, ripresa dopo una sconfitta, pausa a pagina nascosta, uso senza rete.
+- Prestazioni su Mac M1, Chromium 390×844 a densità 2: 60 fotogrammi al secondo, al massimo 3 fotogrammi oltre 22 ms per operazione.
+
+## Non verificato
+
+- iPhone reale (fluidità, vibrazione, calore, audio).
+- Musica ed effetti ascoltati da una persona.
+- Difficoltà con giocatori umani: è tarata su mani simulate.
+
+## Scelte tecniche
+
+- 3D in tempo reale con three.js (copiato in `vendor/`): i tessuti sono fogli deformabili con una fessura; colori, normali e altezze sono cotti in Blender.
+- L'arte si rigenera con `scripts/art.sh patches|models|icons|portraits|scenes|appicon`, poi `scripts/pack.sh`. I file intermedi vanno in `$S2_TMP`.
+- `tools/blender/scalpel2_assets.py` riguarda la vecchia versione 0.1.0 e non serve più.
