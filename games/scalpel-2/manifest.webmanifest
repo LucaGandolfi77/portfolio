@@ -1,39 +1,19 @@
 {
-  "name": "Scalpel-2 — Surgical Stories",
-  "short_name": "Scalpel-2",
-  "description": "A cinematic surgical story game. Operate, suture and save lives in a holographic operating theatre.",
+  "id": "./",
+  "name": "Scalpel 2 — Il respiro",
+  "short_name": "Scalpel 2",
+  "description": "Nove operazioni a bordo di una nave ospedale. Tutto si muove con il respiro del paziente, e ogni secondo di calma è preso in prestito. Opera di fantasia, in italiano e inglese, anche senza rete.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#050b14",
-  "theme_color": "#06101d",
+  "orientation": "any",
+  "background_color": "#06171c",
+  "theme_color": "#06171c",
+  "lang": "it",
+  "categories": ["games"],
   "icons": [
-    {
-      "src": "assets/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ],
-  "categories": ["games", "education"],
-  "lang": "en"
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

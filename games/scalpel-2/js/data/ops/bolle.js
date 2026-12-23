@@ -4,7 +4,7 @@ export default {
   title: ['Le bolle', 'Bubbles'],
   patient: { name: 'Elio Sant’Orso', age: 24, job: ['prima tromba della banda di Porto Alto', 'first trumpet, Porto Alto band'], face: 'elio' },
   tools: ['scalpel', 'retractor', 'syringe', 'fingers', 'suction', 'needle', 'gauze', 'cautery'],
-  breath: { period: 4.0 }, motion: { dy: .085, dx: .02, dz: .085 },
+  breath: { period: 4.0, drop: 1.5 }, fade: .34, fadeEnd: 'sealed', motion: { dy: .085, dx: .02, dz: .085 },
   spots: { leak: [[.18, .08], [-.20, .10], [.04, -.06], [.24, -.10], [-.06, .14]], leak2: [[-.42, .10], [.44, -.12]] },
   sheets: [
     { id: 'skin', tex: 'skin_b', z: 0, thick: .14, slit: { half: .66, rot: -.28, bow: .05, max: .46, cx: 0, cy: 0 } },
@@ -30,7 +30,7 @@ export default {
     { id: 'again', type: 'inject', x: 0, y: .05, want: 1, floods: 330, on: 'lung', tool: 'syringe', par: 7, zoom: 1.15, fx: { surface: false }, goal: ['Acqua di nuovo: controlliamo', 'Water again: let’s check'], say: ['teo', 'Per favore niente bolle, per favore niente bolle…', 'Please no bubbles, please no bubbles…'] },
     { id: 'find2', type: 'spot', at: 'leak2', bubble: true, on: 'lung', tool: 'fingers', par: 9, zoom: 1.15, goal: ['Ce n’è un’altra, più piccola', 'There is another one, smaller'], say: ['teo', '…Bolle.', '…Bubbles.'] },
     { id: 'dry2', type: 'drain', on: 'lung', tool: 'suction', par: 9, to: .12, zoom: 1.2, goal: ['Aspira ancora', 'Suction again'] },
-    { id: 'glue', type: 'press', at: 'leak2', on: 'lung', tool: 'fingers', par: 6, time: 3, zoom: 1.4, goal: ['Questa è minuscola: tienila chiusa con un dito', 'This one is tiny: hold it shut with a finger'] },
+    { id: 'glue', type: 'press', at: 'leak2', on: 'lung', tool: 'fingers', par: 6, time: 3, zoom: 1.4, goal: ['Questa è minuscola: tienila chiusa con un dito', 'This one is tiny: hold it shut with a finger'], end: { flag: 'sealed' } },
     { id: 'edge', type: 'seal', on: 'lung', tool: 'cautery', par: 7, zoom: 1.2, fx: { bleed: [{ x: .34, y: .05, rate: .6 }, { x: -.28, y: -.05, rate: .5 }] }, goal: ['Asciuga i bordi', 'Dry the edges'] },
     { id: 'count', type: 'count', on: 'lung', tool: 'gauze', par: 4, goal: ['Conta delle garze', 'Gauze count'] },
     { id: 'close', type: 'suture', slit: 'skin', on: 'skin', tool: 'needle', n: 6, par: 17, gape: .24, dry: true, goal: ['Chiudi. Niente tromba per due mesi', 'Close. No trumpet for two months'] },

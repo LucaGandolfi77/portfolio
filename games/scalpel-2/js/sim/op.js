@@ -219,10 +219,11 @@ export class Operation {
     }
     if (this.fluid.total < .03) this.fluid.clear = 0; else this.fluid.clear = Math.max(0, this.fluid.clear - flow * d * .06);
     this.flow = flow; this.lost += flow * d;
-    this.st -= flow * d * 1.15;
+    const fade = this.def.fade && !this.flags[this.def.fadeEnd] ? this.def.fade * this.lv.hurt : 0; // what the illness itself takes, until it is fixed
+    this.st -= (flow * 1.15 + fade) * d;
     if (this.breath.o2 < 86) this.st -= (86 - this.breath.o2) * d * .35;
     this.cap = clamp(this.cap, 45, 100);
-    if (flow < .05 && !this.heartOff && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
+    if (flow < .05 && !fade && !this.heartOff && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
     this.motion();
     if (++this.tick % 2 === 0 || !this.tick) { this.tick = this.tick || 0; this.fluid.step(d * 2, this.lv.sway * Math.sin(this.t * .83) * .25, -.05); }
     // tip follows the finger with a little inertia: a hand, not a cursor
@@ -295,7 +296,7 @@ export class Operation {
     const err = Object.entries(this.count).reduce((a, [k, n]) => a + (k === 'wrong' ? 0 : n), 0);
     const precision = Math.round(clamp(mean((q) => q.q, (q) => (q.type === 'drain' || q.type === 'count' ? .3 : 1)) - err * .014) * 100);
     const par = this.qs.reduce((a, q) => a + q.par, 0) || 1, time = this.qs.reduce((a, q) => a + q.t, 0);
-    const pace = Math.round(clamp(1.05 - Math.max(0, time / par - .75) * .5) * 100);
+    const pace = Math.round(clamp(1.05 - Math.max(0, time / par - .5) * .5) * 100);
     const calm = Math.round(clamp(1.02 - this.breath.total * .0085 - Math.max(0, 90 - this.breath.low) * .02 - (this.count.yank + this.count.tear + this.count.snap + this.count.sting) * .07 - this.crises * .25) * 100);
     const order = Math.round(clamp((this.order - this.count.wrong * 5) / 100) * 100);
     const life = Math.round(clamp(this.st, 0, 100));

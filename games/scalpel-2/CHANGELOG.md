@@ -4,11 +4,31 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
+Rifatto da capo. Della versione precedente resta solo l'idea: operare con le dita su un telefono.
+
 ### Added
+
+- Il respiro: tutto il campo si muove con il paziente. Tra un respiro e l'altro c'è quiete; "Fermo" la allunga, ma si paga in ossigeno.
+- Nove operazioni, ognuna con un'idea sua: Il vetro, Il nodo, La gatta, Il buio, L'ago che cammina, Le bolle, I due letti, La voce, Nives.
+- Tessuti in 3D che si tagliano, si aprono e si ricuciono sotto il dito; strumenti, ritratti e ambienti fatti in Blender (script inclusi).
+- Una storia sulla nave ospedale Bonaccia, con scelte in sala che tornano nel finale. La cicatrice che resta nel registro è la sutura che hai fatto davvero.
+- Tre livelli (Calmo, Mosso, Burrasca), ripresa dalla fase in cui si è perso, guida con il dito fantasma alla prima volta.
+- Guardia di notte: tre casi al giorno, uguali per tutti, ognuno con un vento diverso.
+- Opzioni: mancini, distanza dello strumento dal dito, sangue ridotto, meno lampi, vibrazione, volumi separati, italiano e inglese.
+- Musica ed effetti generati dal vivo, che seguono battito e respiro.
+- Test della simulazione, dei dati, dei salvataggi e del service worker; prova nel browser con tocchi veri.
 
 ### Changed
 
-### Fixed
+- Si gioca in verticale e in orizzontale.
+- Il gioco si installa tutto insieme e funziona senza rete dalla prima visita completata.
+- I salvataggi della 0.1.0 non sono compatibili: vengono conservati intatti nella chiave `scalpel2_save_v0` e il gioco lo dice. Restano solo le preferenze.
+
+### Removed
+
+- Il vecchio motore 2D, gli organi illustrati, le sfide quotidiane e il quiz con nozioni mediche: il gioco è un'opera di fantasia e non insegna medicina.
 
 ## [0.1.0] - 2026-12-03
 

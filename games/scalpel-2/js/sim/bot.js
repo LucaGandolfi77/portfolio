@@ -5,7 +5,7 @@ import { slitToField, slitGape, slitToLocal, makeRng, SLIT_N, dist, clamp } from
 import { grip, stitchDot, open } from './goals.js';
 
 export class Bot {
-  constructor(op, { skill = 1, seed = 5, pick = 0, useHold = true } = {}) { Object.assign(this, { op, skill, pick, useHold }); this.rng = makeRng(seed); this.s = null; this.gi = -1; this.wait = 0; this.cmd = { down: false, x: 0, y: -1 }; }
+  constructor(op, { skill = 1, seed = 5, pick = 0, useHold = true, slow = 0 } = {}) { Object.assign(this, { op, skill, pick, useHold, slow }); this.rng = makeRng(seed); this.s = null; this.gi = -1; this.wait = 0; this.cmd = { down: false, x: 0, y: -1 }; }
   wob() { const a = 1 - this.skill, t = this.op.t; return { x: a * .055 * (Math.sin(t * 2.9 + 1) + .6 * Math.sin(t * 6.1)), y: a * .055 * (Math.sin(t * 3.7) + .6 * Math.sin(t * 5.3 + 2)) }; }
   j(k = 1) { return (this.rng() - .5) * 2 * (.012 + (1 - this.skill) * .075) * k; }
   /** One decision per step. Returns {tool, down, x, y, hold, choose}. x/y are field coordinates. */
@@ -14,7 +14,7 @@ export class Bot {
     if (op.over) { c.down = false; return c; }
     if (op.mode === 'choice') { c.down = false; if ((this.wait -= dt) < 0) { c.choose = Math.min(this.pick, op.choice.options.length - 1); this.wait = .5; } return c; }
     if (op.crisis) { const k = op.crisis, ph = (k.t / k.beat) % 1; const on = ph < .12; c.down = on && !this.was; this.was = on; return c; }
-    if (this.gi !== op.pi || this.goal !== op.goal) { this.gi = op.pi; this.goal = op.goal; this.s = null; this.wait = .25 + (1 - this.skill) * .5; c.down = false; return c; }
+    if (this.gi !== op.pi || this.goal !== op.goal) { this.gi = op.pi; this.goal = op.goal; this.s = null; this.wait = .25 + (1 - this.skill) * .5 + this.slow * 1.6; c.down = false; return c; }
     if (this.wait > 0) { this.wait -= dt; c.down = false; return c; }
     if (!this.s) { this.s = this.plan(); if (!this.s) { this.wait = op.goal?.heart ? .02 : .3; return c; } this.k = 0; }
     const s = this.s; c.tool = s.tool;
@@ -24,7 +24,7 @@ export class Bot {
     }
     if (op.breath.held && op.breath.o2 < 88 - (1 - this.skill) * 6) c.hold = false;
     this.k += dt; const q = s.at(this.k);
-    if (!q || this.k > 14) { c.down = false; this.s = null; this.wait = .12 + (1 - this.skill) * .25; if (op.breath.held && !s.keep) c.hold = false; return c; }
+    if (!q || this.k > 14) { c.down = false; this.s = null; this.wait = .12 + (1 - this.skill) * .25 + this.slow * .7; if (op.breath.held && !s.keep) c.hold = false; return c; }
     const w = this.wob(); const lag = 1 - this.skill; this.mx = (this.mx ?? op.m.x) + (op.m.x - (this.mx ?? op.m.x)) * (1 - lag * .93); this.my = (this.my ?? op.m.y) + (op.m.y - (this.my ?? op.m.y)) * (1 - lag * .93); c.x = q.x + this.mx + w.x; c.y = q.y + this.my + w.y; c.down = true; return c;
   }
   line(tool, pts, v, o = {}) {
