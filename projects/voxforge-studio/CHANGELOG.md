@@ -8,6 +8,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Normalizzazione del testo italiano: date, orari, importi in euro, abbreviazioni, numeri romani.
 - Riconoscimento della lingua al caricamento: un libro italiano passa da Kokoro (solo inglese nel browser) a una voce italiana.
+- Voce italiana Paola (Piper, 22 kHz), ora predefinita per i testi italiani; Riccardo resta disponibile.
 - Avviso sui diritti d'uso dei libri e sul DRM; il testo resta sul dispositivo.
 - Cache del runtime ONNX e del fonemizzatore Piper per l'uso offline dopo il primo utilizzo.
 - Analisi completa in `docs/ANALISI-AUDIO.md`.
@@ -15,6 +16,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Fixed
 
 - Tutte le voci Piper fallivano con "no available backend found" (404 da cdnjs): ora l'onnxruntime incluso carica il proprio wasm.
+- Uso offline: i file grandi del runtime non entravano nella cache del service worker, ora vi restano dopo il primo utilizzo.
 - Cambiare voce Piper usava ancora il primo modello caricato.
 - Il trattino "–" veniva letto come la parola inglese "to".
 - Sillabazione a fine riga nei PDF con lettere accentate.
