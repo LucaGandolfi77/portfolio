@@ -1,0 +1,15 @@
+import { Stage } from './view/stage.js';
+import { Field } from './view/field.js';
+import { Overlay } from './ui/overlay.js';
+import { Hud } from './ui/hud.js';
+import { Session } from './session.js';
+import nodo from './data/ops/nodo.js';
+const $=(s)=>document.querySelector(s);
+const stage=new Stage($('#gl')),field=new Field(stage),overlay=new Overlay($('#fx'),stage);
+const settings={offset:'normal',left:false};
+const hud=new Hud({tool:(i)=>S.tool(i),hold:()=>S.hold(),pause:()=>{}});
+const S=new Session({stage,field,overlay,hud,surface:$('#fx'),settings,onOver:(op)=>console.log(JSON.stringify(op.over))});
+const fit=()=>{const land=innerWidth>innerHeight&&innerHeight<560;stage.setInsets(land?{top:52,bottom:8,left:100,right:150}:{top:112,bottom:196,left:0,right:0});stage.resize();overlay.resize();};
+addEventListener('resize',fit);fit();
+await field.init();await S.start(nodo,{level:'mosso',seed:3});$('#boot').classList.add('off');
+window.__s2={S,stage,field};let last=performance.now();stage.r.setAnimationLoop((n)=>{const dt=(n-last)/1000;last=n;S.frame(dt);stage.render();});
