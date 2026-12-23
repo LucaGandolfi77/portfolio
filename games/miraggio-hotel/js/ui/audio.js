@@ -10,7 +10,10 @@ const THEMES = {
   terrazza: { bpm: 76, root: 61, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], wave: 'sine', seed: 23 },
   cucina: { bpm: 108, root: 59, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], wave: 'triangle', seed: 29 },
   camera: { bpm: 72, root: 60, scale: [0, 2, 4, 7, 9], prog: [0, 3, 5, 4], wave: 'sine', seed: 31 },
-  registro: { bpm: 66, root: 56, scale: [0, 2, 3, 7, 8], prog: [0, 5, 3, 4], wave: 'sine', seed: 37 }
+  registro: { bpm: 66, root: 56, scale: [0, 2, 3, 7, 8], prog: [0, 5, 3, 4], wave: 'sine', seed: 37 },
+  piazzale: { bpm: 88, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 1, 4], wave: 'triangle', seed: 41 },
+  spiaggia: { bpm: 80, root: 57, scale: [0, 2, 4, 7, 9], prog: [0, 3, 0, 4], wave: 'sine', seed: 43 },
+  faro: { bpm: 68, root: 62, scale: [0, 2, 5, 7, 9], prog: [0, 3, 4, 3], wave: 'sine', seed: 47 }
 };
 const VOICE = { eh: 180, player: 260 };
 

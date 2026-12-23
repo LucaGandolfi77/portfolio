@@ -30,7 +30,7 @@ const server = http.createServer((q, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = 'http://127.0.0.1:' + server.address().port + '/';
-const ROOMS = ['atrio', 'bar', 'cucina', 'sala_giochi', 'discoteca', 'terrazza', 'piscina', 'giardino', 'camera', 'registro'];
+const ROOMS = ['atrio', 'bar', 'cucina', 'sala_giochi', 'discoteca', 'terrazza', 'piscina', 'giardino', 'piazzale', 'spiaggia', 'faro', 'camera', 'registro'];
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); console.log((ok ? '  ok  ' : '  FAIL ') + msg); };
 
@@ -93,6 +93,46 @@ async function run(vpName, vp) {
     await p.evaluate(() => window.__MH.setPhase(3));
     await p.waitForTimeout(450);
     await p.shot('room-' + room + '-night');
+  }
+  // 3b. la telecamera segue il protagonista: tocchi veri sulla spiaggia, trascinamento, uscita a terra
+  const at = (c, r) => p.evaluate(([c, r]) => { const v = window.__MH.view, m = v.cur.meta, s = v.cam.z / 2; return [v.cam.x + ((c - r) * 56 + m.ox) * s, v.cam.y + ((c + r) * 28 + m.oy) * s]; }, [c, r]);
+  const where = () => p.evaluate(() => { const M = window.__MH, v = M.view, m = v.cur.meta, s = v.cam.z / 2, a = M.player; return { c: a.c, r: a.r, x: v.cam.x + ((a.c - a.r) * 56 + m.ox) * s, y: v.cam.y + ((a.c + a.r) * 28 + m.oy) * s, cx: v.cam.x, room: M.S.room, walking: a.path.length > 0, swim: !!a.swim }; });
+  const stop = () => p.waitForFunction(() => !window.__MH.player.path.length && !window.__MH.busy(), null, { timeout: 20000 });
+  const { width: VW, height: VH } = vp.viewport;
+  await p.evaluate(() => { const M = window.__MH; M.setPhase(0); M.G.enterRoom('spiaggia'); return M.showRoom('spiaggia', null); });
+  await p.waitForTimeout(400);
+  const a0 = await where();
+  let seen = true;
+  for (let k = 0; k < 5; k++) {
+    // tocca sempre verso destra: il protagonista attraversa la spiaggia
+    await p.mouse.click(VW * 0.8, VH * 0.6);
+    for (let i = 0; i < 6; i++) { await p.waitForTimeout(150); const w = await where(); if (w.x < 20 || w.x > VW - 20 || w.y < 60 || w.y > VH - 40) seen = false; }
+    await stop();
+  }
+  const a1 = await where();
+  check(a1.c - a0.c > 5 && Math.abs(a1.cx - a0.cx) > 100, vpName + ': attraversando la spiaggia la telecamera si sposta (casella ' + a0.c + ' → ' + a1.c + ', camera ' + Math.round(a1.cx - a0.cx) + ' px)');
+  check(seen, vpName + ': il protagonista resta sempre in vista');
+  await p.shot('camera-spiaggia');
+  const tile0 = await where();
+  await p.mouse.move(VW / 2, VH / 2); await p.mouse.down(); await p.mouse.move(VW / 2 + 130, VH / 2, { steps: 6 }); await p.mouse.up();
+  const peek = await where();
+  check(peek.c === tile0.c && !peek.walking && Math.abs(peek.cx - tile0.cx) > 60, vpName + ': trascinando si guarda in giro senza camminare');
+  await p.evaluate(() => { const M = window.__MH; M.S.pos = { room: 'spiaggia', c: 12, r: 9 }; return M.showRoom('spiaggia', null); });
+  await p.waitForTimeout(300);
+  await p.mouse.click(...await at(12.5, 12.5));
+  await stop();
+  check((await where()).swim, vpName + ': si nuota in mare');
+  await p.evaluate(() => { const M = window.__MH; M.S.pos = { room: 'piazzale', c: 10, r: 11 }; M.G.enterRoom('piazzale'); return M.showRoom('piazzale', null); });
+  await p.waitForTimeout(300);
+  await p.mouse.click(...await at(10.5, 14.5));
+  await p.waitForFunction(() => window.__MH.S.room === 'spiaggia', null, { timeout: 10000 }).catch(() => {});
+  check((await where()).room === 'spiaggia', vpName + ': il varco a terra porta dal Piazzale alla Spiaggia');
+  await p.waitForTimeout(500);
+  // un salvataggio con una posizione che non esiste più (o sopra un mobile) riparte da una casella libera
+  for (const pos of [{ room: 'atrio', c: 40, r: 3 }, { room: 'atrio', c: 7, r: 4 }]) {
+    await p.evaluate((q) => { const M = window.__MH; M.S.pos = q; M.G.enterRoom('atrio'); return M.showRoom('atrio', null); }, pos);
+    const w = await where();
+    check(w.c < 14 && !(w.c === 7.5 && w.r === 4.5), vpName + ': posizione salvata non valida → casella libera (' + w.c + ', ' + w.r + ')');
   }
   // 4. pannelli e acquisti
   await p.evaluate(() => { window.__MH.S.coins += 500; });

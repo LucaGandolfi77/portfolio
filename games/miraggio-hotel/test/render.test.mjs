@@ -43,3 +43,53 @@ test('a row of props and people stays stable', () => {
   const out = names(depthSort(items));
   for (let c = 0; c < 6; c++) assert.ok(out.indexOf('p' + c) < out.indexOf('k' + c), 'prop ' + c + ' behind person');
 });
+
+test('camera: follows the player, never shows past the landscape, same feel at any frame rate', async () => {
+  const { Camera, zoomFor, targetFor, edgePoint } = await import('../js/render/camera.js');
+  const { ROOMS } = await import('../js/content/rooms.js');
+  const { readFileSync } = await import('node:fs');
+  const metas = JSON.parse(readFileSync(new URL('../assets/v2/rooms/rooms.json', import.meta.url)));
+  const insets = { top: 70, bottom: 96 };
+  for (const [vw, vh] of [[375, 667], [390, 844], [768, 1024], [1280, 800], [1920, 1080], [2560, 1300]]) {
+    for (const [id, m] of Object.entries(metas)) {
+      const room = { ...m, outdoor: !!ROOMS[id].outdoor };
+      const z = zoomFor(room, vw, vh), s = z / 2;
+      const [W, H] = ROOMS[id].size;
+      for (const [c, r] of [[0.5, 0.5], [W - 0.5, 0.5], [0.5, H - 0.5], [W - 0.5, H - 0.5], [W / 2, H / 2]]) {
+        const [gx, gy] = toScreen(c, r);
+        const fx = m.ox + gx, fy = m.oy + gy;
+        const t = targetFor(room, z, vw, vh, insets, fx, fy);
+        const x = t.x + fx * s, y = t.y + fy * s;
+        assert.ok(x > 20 && x < vw - 20, `${id} ${vw}: player x ${x}`);
+        assert.ok(y > insets.top + 30 && y < vh - insets.bottom + 1, `${id} ${vw}x${vh}: player y ${y}`);
+        if (room.outdoor) assert.ok(t.x <= 0.01 && t.y <= 0.01 && t.x + m.w * s >= vw - 0.01 && t.y + m.h * s >= vh - 0.01, `${id} ${vw}: gap beyond the landscape`);
+      }
+    }
+  }
+  // stesso movimento a 30 e 120 fps
+  const run = (fps) => {
+    const cam = new Camera(); cam.z = 1.3;
+    const room = { w: 2300, h: 1660, outdoor: true };
+    const view = { vw: 390, vh: 844, insets };
+    cam.update(room, view, [900, 800], 0, { snap: true });
+    for (let i = 0; i < fps; i++) cam.update(room, view, [900 + 300 * (i + 1) / fps, 800], 1 / fps, { moving: true });
+    return cam.x;
+  };
+  assert.ok(Math.abs(run(30) - run(120)) < 8);
+  // guardare in giro e tornare camminando
+  const cam = new Camera(); cam.z = 1.3;
+  const room = { w: 2300, h: 1660, outdoor: true }, view = { vw: 390, vh: 844, insets };
+  cam.update(room, view, [1100, 800], 0, { snap: true });
+  const home = cam.x;
+  cam.drag(120, 0); cam.update(room, view, [1100, 800], 0.016, { dragging: true });
+  assert.ok(cam.x > home + 100);
+  for (let i = 0; i < 240; i++) cam.update(room, view, [1100, 800], 0.016, { moving: true });
+  assert.ok(Math.abs(cam.x - home) < 2);
+  // al bordo del paesaggio il trascinamento risponde subito, senza zona morta
+  cam.reset(); cam.update(room, view, [2290, 800], 0, { snap: true });
+  const edge = cam.x;
+  cam.drag(80, 0); cam.update(room, view, [2290, 800], 0.016, { dragging: true });
+  assert.ok(Math.abs(cam.x - edge - 80) < 1);
+  assert.equal(edgePoint(50, 50, { x0: 0, y0: 0, x1: 100, y1: 100 }), null);
+  assert.equal(edgePoint(300, 50, { x0: 0, y0: 0, x1: 100, y1: 100 }).x, 100);
+});

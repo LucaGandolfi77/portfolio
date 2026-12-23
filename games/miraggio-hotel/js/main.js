@@ -4,7 +4,7 @@ import { loadGame, saveGame } from './sim/save.js';
 import { dayKey } from './sim/state.js';
 import { findPath } from './sim/path.js';
 import { beatFor } from './sim/story.js';
-import { ROOMS, PROPS, footprint } from './content/rooms.js';
+import { ROOMS, PROPS, footprint, blockedTiles, isSwim } from './content/rooms.js';
 import { GUESTS, PHASES } from './content/guests.js';
 import { WISHES } from './content/wishes.js';
 import { CharArt } from './render/chars.js';
@@ -37,7 +37,7 @@ const ui = new UI(G, {
 });
 
 /* ---------------- attori ---------------- */
-const player = { id: 'player', c: 3.5, r: 5.5, look: S.look, anim: 'idle', view: 'f', mirror: false, path: [], speed: 3.4, phase: 0 };
+const player = { id: 'player', c: 3.5, r: 5.5, look: S.look, anim: 'idle', view: 'f', mirror: false, path: [], speed: 3.6, phase: 0 };
 const guests = new Map();
 let busy = false;           // dialogo, pannello o minigioco aperto
 let pendingArrive = null;
@@ -49,20 +49,8 @@ function roomProps() {
   if (S.room === 'camera') return S.camera.map((p, i) => ({ ...p, i }));
   return ROOMS[S.room].props.map((p, i) => ({ ...p, i }));
 }
-function blockedSet() {
-  const R = ROOMS[S.room];
-  const set = new Set();
-  for (const p of roomProps()) {
-    const def = PROPS[p.id];
-    if (!def || !def.solid) continue;
-    for (const [c, r] of footprint(p)) set.add(r * R.size[0] + c);
-  }
-  return set;
-}
-function inWater(c, r) {
-  const w = ROOMS[S.room].water;
-  return w && c >= w.c0 && c <= w.c1 && r >= w.r0 && r <= w.r1;
-}
+function blockedSet() { return blockedTiles(ROOMS[S.room], roomProps()); }
+function inWater(c, r) { return isSwim(ROOMS[S.room], c, r); }
 function tileOf(a) { return [Math.floor(a.c), Math.floor(a.r)]; }
 function walkTo(a, c, r, opts = {}) {
   const R = ROOMS[S.room];
@@ -71,6 +59,8 @@ function walkTo(a, c, r, opts = {}) {
   const path = findPath(R.size[0], R.size[1], blocked, from, [c, r], opts.canEnd || (() => true));
   if (!path) return false;
   a.path = path;
+  // tratti lunghi: si va di corsa
+  a.pace = a.gull ? 1 : path.length > 6 ? 1.55 : 1;
   a.sitOn = null; a.lift = 0;
   return true;
 }
@@ -85,9 +75,12 @@ function stepActor(a, dt) {
   const x = tc + 0.5, y = tr + 0.5;
   const dx = x - a.c, dy = y - a.r;
   const d = Math.hypot(dx, dy);
-  const sp = (a.speed || 2.4) * dt;
+  const sp = (a.speed || 2.4) * (a.pace || 1) * (a.swim ? 0.75 : 1) * dt;
   faceTo(a, x, y);
-  a.anim = a.gull ? 'idle' : 'walk';
+  const wet = !a.gull && inWater(Math.floor(a.c), Math.floor(a.r));
+  if (wet && !a.swim && a === player) audio.sfx('splash');
+  a.swim = wet;
+  a.anim = a.gull ? 'idle' : wet ? 'swim' : 'walk';
   a.moving = true;
   if (d <= sp) {
     a.c = x; a.r = y;
@@ -99,6 +92,19 @@ function stepActor(a, dt) {
 
 /* ---------------- stanze ---------------- */
 function doorTile(d) { return d.spawn; }
+/* posizione salvata, se esiste ancora nella pianta attuale (le stanze possono cambiare tra una versione e l'altra) */
+function startTile(id) {
+  const R = ROOMS[id], p = S.pos;
+  if (!p || p.room !== id || !(p.c >= 0 && p.r >= 0 && p.c < R.size[0] && p.r < R.size[1])) return R.playerStart;
+  const blocked = blockedSet();
+  if (!blocked.has(p.r * R.size[0] + p.c)) return [p.c, p.r];
+  const n = adjacentTo(p.c, p.r);
+  return n ? [n[0], n[1]] : R.playerStart;
+}
+/* l'uscita aperta più vicina a una casella: da lì entrano ed escono gli ospiti */
+function nearDoor(c, r) {
+  return ROOMS[S.room].doors.filter((d) => !d.lock || G.roomOpen(d.to)).sort((a, b) => Math.hypot(a.spawn[0] - c, a.spawn[1] - r) - Math.hypot(b.spawn[0] - c, b.spawn[1] - r))[0];
+}
 async function showRoom(id, from) {
   busy = true;
   $('#fade').classList.add('on');
@@ -106,14 +112,14 @@ async function showRoom(id, from) {
   view.setRoom(id);
   const R = ROOMS[id];
   const d = from && R.doors.find((x) => x.to === from);
-  const [c, r] = d ? doorTile(d) : (S.pos && S.pos.room === id ? [S.pos.c, S.pos.r] : R.playerStart);
+  const [c, r] = d ? doorTile(d) : startTile(id);
   player.c = c + 0.5; player.r = r + 0.5; player.path = []; player.sitOn = null; player.swim = false; player.anim = 'idle';
   player.view = 'f'; player.mirror = false;
   if (id !== 'camera') friendVisit = null;
   guests.clear();
   syncGuests(false);
   await chars.retain([S.look, ...[...guests.values()].filter((g) => !g.gull).map((g) => g.look)]);
-  view.follow(...feet(player), true);
+  view.follow(...feet(player), 0, { snap: true });
   $('#roomName').textContent = friendVisit && id === 'camera' ? friendVisit.name : R.name;
   audio.music(id, G.phaseName());
   ui.hud();
@@ -136,7 +142,7 @@ function syncGuests(animated) {
   for (const [id, a] of guests) {
     if (!want.has(id)) {
       if (!animated) { guests.delete(id); continue; }
-      const d = R.doors[0];
+      const d = nearDoor(a.c, a.r);
       a.leaving = true;
       if (!walkTo(a, ...d.spawn)) guests.delete(id);
     }
@@ -146,9 +152,9 @@ function syncGuests(animated) {
     const def = GUESTS[id];
     let a = guests.get(id);
     if (!a) {
-      a = { id, look: def.look, gull: !!def.gull, anim: 'idle', view: p.dir || 'f', mirror: false, path: [], speed: def.gull ? 2 : 2.2, phase: Math.random() * 3 };
+      a = { id, name: def.name, look: def.look, gull: !!def.gull, anim: 'idle', view: p.dir || 'f', mirror: false, path: [], speed: def.gull ? 2 : 2.2, phase: Math.random() * 3 };
       if (animated && R.doors.length) {
-        const d = R.doors[0];
+        const d = nearDoor(p.c, p.r);
         a.c = d.spawn[0] + 0.5; a.r = d.spawn[1] + 0.5;
         walkTo(a, p.c, p.r, { canEnd: () => true });
       } else { a.c = p.c + 0.5; a.r = p.r + 0.5; }
@@ -278,7 +284,13 @@ function tapProp(p) {
     if (p.id === 'console_dj' || p.id === 'cassa') { playGame('ritmo'); return; }
     const res = G.tapProp(S.room, p.i);
     if (res && res.fresh) audio.sfx('sparkle'); else audio.sfx('tap');
-    const lines = { telescopio: 'Le stelle sembrano più vicine, da qui.', giradischi: 'Il giradischi gira piano.', fontana: 'L\'acqua canta sottovoce.', pianola: 'Do, re, mi… suona ancora bene.', aiuola: 'Annaffi l\'aiuola. Profuma di terra bagnata.' };
+    const lines = { telescopio: 'Le stelle sembrano più vicine, da qui.', giradischi: 'Il giradischi gira piano.', fontana: 'L\'acqua canta sottovoce.', pianola: 'Do, re, mi… suona ancora bene.', aiuola: 'Annaffi l\'aiuola. Profuma di terra bagnata.',
+      fontana_grande: 'Lanci un sassolino. La fontana ringrazia con uno schizzo.', biliardo: 'Una palla in buca. L\'altra ci sta pensando.', libreria: 'Tutti i libri si intitolano «Miraggio». Cambiano solo i finali.',
+      frigo: 'Dentro c\'è una torta con un biglietto: «di Sergio, guardare e non toccare».', dispensa: 'Barattoli in fila: origano, capperi, pazienza.', barca: 'Si chiama «Domani». È asciutta da parecchio.',
+      torretta: 'Da quassù Rigo vede tutto. Quasi tutto.', falo: S.changes.spiaggia_falo ? 'Il falò si accende da solo, al tramonto.' : 'Cenere fredda. Qui ci vorrebbe un fuoco.', castello: 'Un castello di sabbia con la reception. Ha anche il campanello.',
+      scoglio: 'Un granchio ti saluta e se ne va.', salvagente: 'C\'è scritto: «Hotel Miraggio, mare compreso».', carretto: 'Gelati: limone, mandorla, nuvola. Oggi la nuvola è finita.',
+      insegna: S.changes.insegna ? 'MIRAGGIO. La O è storta, ed è giusto così.' : 'All\'insegna mancano tre lettere.', cartello: 'Frecce verso ' + ROOMS[S.room].doors.map((x) => ROOMS[x.to].name).join(', ') + '.',
+      cancello: S.story.ending ? 'Il cancello adesso si apre. Ma si sta bene qui.' : 'Oltre il cancello la strada finisce nella nebbia.', faro: S.changes.faro_acceso ? 'Lassù la lampada gira piano.' : 'Il faro è spento. La scala profuma di sale.', mappamondo: 'Lo fai girare. Il Miraggio non c\'è, ma manca proprio un pezzetto di mare.' };
     if (lines[p.id]) ui.toast(lines[p.id]);
     drain();
   });
@@ -298,6 +310,11 @@ function doorAt(rx, ry) {
   for (const d of ROOMS[S.room].doors) {
     const [x, y] = d.wall === 'R' ? toScreen(d.at + 0.5, 0) : toScreen(0, d.at + 0.5);
     const cx = m.ox + x, cy = m.oy + y;
+    if (d.wall === 'G') {
+      const [gx, gy] = toScreen(d.spawn[0] + 0.5, d.spawn[1] + 0.5);
+      if (Math.abs(rx - m.ox - gx) < 62 && ry > m.oy + gy - 84 && ry < m.oy + gy + 34) return d;
+      continue;
+    }
     if (Math.abs(rx - cx) < 56 && ry < cy + 20 && ry > cy - 200) return d;
   }
   return null;
@@ -335,9 +352,12 @@ function onTap(x, y) {
   }
   if (hit.kind === 'prop') { if (hit.ref.friend) { ui.toast('È la camera di un amico: si guarda e non si tocca.'); return; } return tapProp(hit.ref); }
   const R = ROOMS[S.room];
-  const c = Math.floor(hit.c), r = Math.floor(hit.r);
-  if (c < 0 || r < 0 || c >= R.size[0] || r >= R.size[1]) return;
-  if (walkTo(player, c, r)) view.mark = [c, r];
+  let c = Math.floor(hit.c), r = Math.floor(hit.r);
+  const out = c < 0 || r < 0 || c >= R.size[0] || r >= R.size[1];
+  if (out && !R.outdoor) return;
+  // all'aperto si tocca anche il paesaggio: si cammina fin dove si può, in quella direzione
+  c = Math.max(0, Math.min(R.size[0] - 1, c)); r = Math.max(0, Math.min(R.size[1] - 1, r));
+  if (walkTo(player, c, r)) view.mark = player.path.length ? player.path[player.path.length - 1] : null;
 }
 
 /* ---------------- ciclo ---------------- */
@@ -361,8 +381,7 @@ function frame(now) {
       G.setPlayerTile(c, r);
       view.mark = null;
       const nowWater = inWater(c, r);
-      if (nowWater && !player.swim) { player.swim = true; G.swim(); audio.sfx('splash'); }
-      if (!nowWater) player.swim = false;
+      if (nowWater) { player.swim = true; G.swim(); } else player.swim = false;
       const f = pendingArrive; pendingArrive = null;
       if (f) f();
       drain();
@@ -375,12 +394,11 @@ function frame(now) {
     markT -= dt;
     if (markT <= 0) { markT = 0.5; markers(); }
     if (view.cur) {
-      view.follow(...feet(player));
-      const R = ROOMS[S.room];
+      view.follow(...feet(player), dt, { moving: !!player.path.length, dragging: view.dragging });
       view.draw({
         room: S.room, phase: G.phaseName(), t: S.clock.t, len: PHASE_SECONDS,
         props: roomProps(), actors: [player, ...guests.values()], glints: G.glints(), changes: S.changes,
-        flicker: G.flicker(), highlight: view.mark, water: R.water
+        flicker: G.flicker(), highlight: view.mark, open: (id) => G.roomOpen(id)
       }, dt);
     }
     saveT += dt;
@@ -404,14 +422,22 @@ function save() {
 function bindInput() {
   const cv = $('#view');
   let down = null;
-  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-  cv.addEventListener('pointerup', (e) => {
-    if (!down) return;
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-    down = null;
-    if (moved < 14) onTap(e.clientX, e.clientY);
+  // tocco: cammina o interagisci. Trascinamento: guarda in giro; la camera torna sul protagonista quando cammina.
+  cv.addEventListener('pointerdown', (e) => { if (!e.isPrimary) { down = null; view.dragging = false; return; } down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!down || !e.isPrimary) return;
+    if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 14) { down.drag = view.dragging = true; down.lx = e.clientX; down.ly = e.clientY; }
+    if (down.drag) { view.cam.drag(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; }
   });
-  window.addEventListener('resize', () => { view.resize(); if (view.cur) view.follow(...feet(player), true); });
+  const release = (e, tap) => {
+    if (!down || !e.isPrimary) return;
+    const d = down;
+    down = null; view.dragging = false;
+    if (tap && !d.drag) onTap(e.clientX, e.clientY);
+  };
+  cv.addEventListener('pointerup', (e) => release(e, true));
+  cv.addEventListener('pointercancel', (e) => release(e, false));
+  window.addEventListener('resize', () => { view.resize(); if (view.cur) view.follow(...feet(player), 0, { snap: true }); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); audio.suspend(); } else { last = performance.now(); audio.resume(); } });
   window.addEventListener('pagehide', save);
   $('#objective').addEventListener('click', () => {

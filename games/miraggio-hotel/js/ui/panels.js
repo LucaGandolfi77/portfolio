@@ -104,11 +104,11 @@ export class Panels {
       const here = S.room === id;
       const who = G.roomGuests ? GUEST_ORDER.filter((g) => G.guestPlace(g).room === id).map((g) => GUESTS[g].name).join(', ') : '';
       grid.append(h('button', {
-        class: 'mroom' + (open ? '' : ' locked') + (here ? ' here' : ''), style: 'grid-column:' + (x + 1) + ';grid-row:' + (y + 1),
+        class: 'mroom' + (open ? '' : ' locked') + (here ? ' here' : '') + (ROOMS[id].outdoor ? ' out' : ''), style: 'grid-column:' + (x + 1) + ';grid-row:' + (y + 1),
         disabled: !open, onclick: () => { this.close(); this.hooks.travel(id); }
       }, h('b', { text: (open ? '' : '🔒 ') + ROOMS[id].name }), h('small', { text: here ? 'Sei qui' : who || (open ? '' : 'chiusa') })));
     }
-    this.show('Mappa dell\'hotel', this.tabs([['diario', 'Diario'], ['mappa', 'Mappa']], 'mappa'), h('p', { class: 'muted', text: 'Tocca una stanza aperta per andarci.' }), grid);
+    this.show('Mappa dell\'hotel', this.tabs([['diario', 'Diario'], ['mappa', 'Mappa']], 'mappa'), h('p', { class: 'muted', text: 'Tocca un posto aperto per andarci. In verde i luoghi all\'aperto.' }), grid);
   }
 
   /* ---------- armadio ---------- */
@@ -228,7 +228,7 @@ export class Panels {
         h('button', { class: 'mini', onclick: () => { const r = decodeRoom(inp.value); if (!r) { res.textContent = 'Codice non valido.'; return; } res.textContent = '«' + r.name + '»: ' + r.items.length + ' mobili' + (r.legacy ? ' (codice della versione 0.1)' : '') + '.'; this.close(); this.hooks.visitFriend(r); } }, 'Apri'), res),
       h('section', { class: 'card' }, h('h4', { text: 'Il tuo nome' }), h('input', { type: 'text', maxlength: 16, value: S.nick, 'aria-label': 'Nome', oninput: (e) => { S.nick = e.target.value.replace(/[<>\u0000-\u001f]/g, '').slice(0, 16); } }),
         h('button', { class: 'mini', onclick: () => { this.close(); this.wardrobe(); } }, 'Armadio')),
-      h('section', { class: 'card' }, h('h4', { text: 'Informazioni' }), h('p', { class: 'muted', text: 'Gli ospiti del Miraggio sono personaggi del gioco, non persone reali. Il salvataggio resta solo su questo dispositivo. Le monete si guadagnano solo giocando.' }), h('p', { class: 'muted', text: 'Miraggio Hotel 0.2.0' })));
+      h('section', { class: 'card' }, h('h4', { text: 'Informazioni' }), h('p', { class: 'muted', text: 'Gli ospiti del Miraggio sono personaggi del gioco, non persone reali. Il salvataggio resta solo su questo dispositivo. Le monete si guadagnano solo giocando.' }), h('p', { class: 'muted', text: 'Miraggio Hotel 0.3.0' })));
   }
 
   /* ---------- benvenuto, emote, chat, finale ---------- */

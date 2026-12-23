@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .badge:not(.on) .medal{filter:grayscale(1)}
 .map{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mroom{min-height:68px;border-radius:14px;border:2px solid #e6dcff;background:#fff;color:var(--ink);display:flex;flex-direction:column;justify-content:center;padding:6px;text-align:center}
+.mroom.out{background:#effaea;border-color:#bfe3b0}
 .mroom small{font-size:11px;color:#6d6390}.mroom.here{border-color:#ff8f3d;background:#fff4e6}.mroom.locked{opacity:.5}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .sw{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e6dcff}.sw.on{box-shadow:0 0 0 3px #ff8f3d}
