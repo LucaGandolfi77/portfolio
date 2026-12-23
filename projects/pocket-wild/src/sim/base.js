@@ -598,7 +598,7 @@ export class Base {
       }
       sim.emit('wave', { n: r.wave, of: r.waves });
     }
-    if (r.wave >= r.waves && !left && r.t > 1) this.endRaid(true);
+    if (r.wave >= r.waves && (!left ? r.t > 1 : r.t > 80)) this.endRaid(true); // whatever is left dries up by itself
   }
 
   endRaid(won) {

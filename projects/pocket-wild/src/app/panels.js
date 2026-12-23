@@ -286,7 +286,7 @@ export class Panels {
     const p = $('p', this.sc); let n = 0;
     this.typing = setInterval(() => { n += 2; p.textContent = this.full.slice(0, n); if (n % 6 === 0) this.app.audio.play('scratch', 0.35, w === 'bimbo' ? 1.5 : w === 'mira' ? 0.8 : 1.1); if (n >= this.full.length) { clearInterval(this.typing); this.typing = null; } }, 28);
   }
-  endScene() { clearInterval(this.typing); this.typing = null; const s = this.scenes.shift(); if (this.scenes.length) { s.then?.(); this.nextLine(); return; } this.sc.hidden = true; this.app.talking = false; document.body.classList.remove('talk'); s?.then?.(); }
+  endScene() { clearInterval(this.typing); this.typing = null; const s = this.scenes.shift(); if (this.scenes.length) { s.then?.(); this.nextLine(); return; } this.sc.hidden = true; this.app.talking = false; document.body.classList.remove('talk'); s?.then?.(); const f = this.after; this.after = null; f?.(); }
 }
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export { RIDE };

@@ -114,3 +114,12 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;line-height:1.1}
 @media (prefers-reduced-motion:reduce){.nx,.bar.fd.warn,#hurtv.low{animation:none}}
 
 @media (orientation:portrait){#bctl{float:none;justify-content:flex-end}#bmsg{top:calc(20px + var(--st))}}
+
+#credits{position:absolute;inset:0;z-index:36;overflow:hidden;color:#fff;text-align:center;text-shadow:0 2px 8px #1b1238,0 0 3px #1b1238;background:linear-gradient(90deg,transparent 20%,rgba(30,18,56,.16) 50%,transparent 80%)}
+#credits .roll{position:absolute;left:50%;top:100%;width:min(620px,86vw);transform:translateX(-50%);animation:roll 45s linear forwards}
+#credits h1{font-size:46px;margin:0 0 6px}#credits h2{font-size:22px;margin:15vh 0 10px}#credits p{font-size:18px;line-height:1.5;margin:0}
+#credits .cr{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px 8px}
+#credits .cr span{display:flex;flex-direction:column;align-items:center;font-size:14px}#credits .cr .ic{--s:64px}#credits .cr .no .ic{filter:brightness(0) invert(1);opacity:.45}
+@keyframes roll{to{transform:translate(-50%,calc(-100% - 62vh))}}
+.cine #hud,.cine #stick{display:none}
+#credits .skip{color:var(--ink);text-shadow:none}

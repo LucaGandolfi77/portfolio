@@ -9,6 +9,7 @@ export const U = {
   uGrain: { value: null },
   uWave: { value: new THREE.Vector4(0, 0, -1, 0) },
   uNight: { value: 0 },
+  uSpring: { value: 0 },
   uLamp: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uSee: { value: new THREE.Vector4(0, 0, 0, 0) }
 };
@@ -64,7 +65,7 @@ vOP = position;
 `;
 const FRAG_HEAD = `
 varying vec3 vWP; varying vec3 vOP;
-uniform sampler2D uColor; uniform vec4 uWave; uniform float uOwn; uniform float uStain; uniform float uFlash; uniform vec3 uTint; uniform float uNight; uniform float uFade;
+uniform sampler2D uColor; uniform vec4 uWave; uniform float uOwn; uniform float uStain; uniform float uFlash; uniform vec3 uTint; uniform float uNight; uniform float uFade; uniform float uSpring;
 uniform vec4 uLamp[6]; uniform vec4 uSee;
 #ifdef TERRAIN
 uniform sampler2D uGrain;
@@ -111,6 +112,16 @@ const FRAG_OUT = `
 #endif
   outgoingLight = mix(outgoingLight, base * (1.15 + 0.25 * uNight), glow * (0.72 + 0.2 * uNight));
   outgoingLight = mix(outgoingLight, base * 0.9, ink);
+  if (uSpring > 0.0 && uOwn < 0.5 && vWP.z < -150.0) { // the White is not empty, it is early: once lit it flowers
+    float wm = smoothstep(0.72, 0.9, min(base.r, min(base.g, base.b))) * smoothstep(-150.0, -185.0, vWP.z) * smoothstep(0.9, 0.98, flag) * uSpring;
+    float pn = n3(vec3(vWP.x, 0.0, vWP.z) * 0.11) * 0.65 + n3(vec3(vWP.x, 3.0, vWP.z) * 0.45) * 0.35;
+#ifdef TERRAIN
+    vec3 sp = mix(vec3(0.62, 0.86, 0.56), vec3(1.0, 0.72, 0.8), smoothstep(0.54, 0.6, pn)); sp = mix(sp, vec3(1.0, 0.9, 0.55), smoothstep(0.38, 0.33, pn));
+#else
+    vec3 sp = mix(vec3(0.7, 0.88, 0.55), vec3(1.0, 0.66, 0.78), smoothstep(0.35, 0.5, pn + 0.12 * vWP.y * 0.1));
+#endif
+    outgoingLight *= mix(vec3(1.0), sp, wm);
+  }
   // living colour
   float c = texture2D(uColor, vWP.xz / ${(HALF * 2).toFixed(1)} + 0.5).r;
   if (uWave.z > 0.0) { float d = length(vWP.xz - uWave.xy); float k = 1.0 - smoothstep(uWave.z - 5.0, uWave.z, d + 3.0 * n3(vWP * 0.4)); c = max(c, k * uWave.w); outgoingLight += vec3(1.0, 0.9, 0.6) * 0.5 * smoothstep(7.0, 0.0, abs(d - uWave.z)); }
@@ -144,7 +155,7 @@ export function paint(kind = 'static', o = {}) {
   m.userData.u = own;
   m.defines = { ...(kind === 'terrain' ? { TERRAIN: '' } : {}), ...(o.wind ? { WIND: '' } : {}), ...(kind === 'tree' ? { SEETHROUGH: '' } : {}) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, own, { uTime: U.uTime, uTimeF: U.uTime, uColor: U.uColor, uGrain: U.uGrain, uWave: U.uWave, uNight: U.uNight, uLamp: U.uLamp, uSee: U.uSee });
+    Object.assign(s.uniforms, own, { uTime: U.uTime, uTimeF: U.uTime, uColor: U.uColor, uGrain: U.uGrain, uWave: U.uWave, uNight: U.uNight, uSpring: U.uSpring, uLamp: U.uLamp, uSee: U.uSee });
     s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', VERT_WIND).replace('#include <project_vertex>', VERT_WP);
     s.fragmentShader = 'uniform float uTimeF;\n' + FRAG_HEAD + s.fragmentShader.replace('#include <color_fragment>', FRAG_COLOR).replace('#include <opaque_fragment>', FRAG_OUT);
   };

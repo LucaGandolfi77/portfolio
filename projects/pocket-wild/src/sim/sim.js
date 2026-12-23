@@ -326,10 +326,10 @@ export class Sim {
         if (m.st === 'dazed' && d < 6) offer('draw', d - 6, { m });
         else if (!m.stained && m.calm >= 1 && d < 4) offer('draw', d - 4, { m });
         else if (!m.stained && d < 3.2 && (this.S.inv[m.d.diet] || 0) > 0) offer('feed', d - 1, { m });
-      } else if (m.side === 'ally' && d < 1.5 && !this.nearestFoe(p.x, p.z, 9)) {
+      } else if (m.side === 'ally' && d < 1.5 && !this.boss && !this.nearestFoe(p.x, p.z, 9)) {
         const ride = m.d.ride && this.S.gear[{ ground: 'sella', swim: 'sellaacqua', fly: 'imbraco' }[m.d.ride.type]];
         offer(ride ? 'ride' : 'pet', d + 0.6, { m });
-      } else if (m.side === 'crew' && d < 1.3) offer('pet', d + 0.7, { m });
+      } else if (m.side === 'crew' && d < 1.3 && !this.raid) offer('pet', d + 0.7, { m });
     }
     for (const f of this.world.finds) if (!this.S.finds[f.id]) {
       const d = Math.hypot(f.x - p.x, f.z - p.z);
@@ -341,7 +341,7 @@ export class Sim {
       if (d < 3) offer(this.S.lumi[l.id] ? 'travel' : 'lume', d - 1, { l, need: !this.S.lumi[l.id] && !this.S.bosses[l.id] && l.id !== 'bianco' ? 'boss' : null });
     }
     const b = this.base.useAt(p.x, p.z);
-    if (b) offer(b.kind, b.d, b);
+    if (b && !(this.raid && this.nearestFoe(p.x, p.z, 7))) offer(b.kind, b.d, b);
     const door = PLACES.arena_bianco;
     if (this.S.flags.fine && Math.hypot(door.x - p.x, door.z - 14 - p.z) < 3) offer('door', 0, {});
     return best;
@@ -1000,7 +1000,7 @@ export class Sim {
 
   land(m, f, dmg) {
     if (f.player) this.hurtPlayer(dmg, m, m.el);
-    else if (f.bld) this.base.damage(f.bld, dmg * 1.3);
+    else if (f.bld) this.base.damage(f.bld, dmg * 1.3 * Math.sqrt(this.diff.dmg));
     else this.hurtMob(f, dmg, m.el, m.id);
   }
 

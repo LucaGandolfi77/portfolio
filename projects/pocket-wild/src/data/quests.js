@@ -31,6 +31,7 @@ export const QUESTS = [
   { id: 'lume5', text: ['Carboncino: libera l\'Organodrago e riaccendi il Lume', 'Charcoal: free the Pipewyrm and relight the Light'], at: (s) => (s.S.bosses.carboncino ? L.carboncino : PLACES.arena_carboncino), test: (s) => s.S.lumi.carboncino, after: 'lume5' },
   { id: 'freddo', text: ['Nel Bianco si gela: serve il Cappotto di livello 2', 'The White is freezing: you need the level 2 Coat'], at: () => HOME, test: (s) => (s.S.gear.cappotto || 0) >= 2 || near(s, PLACES.arena_bianco, 60) },
   { id: 'porta', text: ['Raggiungi la porta in cima al mondo', 'Reach the door at the top of the world'], at: () => PLACES.arena_bianco, test: (s) => s.S.flags.fine },
+  { id: 'soglia', text: ['Apri la porta', 'Open the door'], at: () => ({ x: PLACES.arena_bianco.x, z: PLACES.arena_bianco.z - 14 }), test: (s) => s.S.flags.epilogo },
   { id: 'dopo', text: ['Il quaderno è tuo. Finisci di disegnarlo.', 'The notebook is yours. Finish drawing it.'], test: () => false }
 ];
 

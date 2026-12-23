@@ -116,6 +116,7 @@ class App {
   hotkey(e) {
     if (!this.playing) return false;
     const c = e.code;
+    if (this.view.cine) { if (['Escape', 'Enter', 'Space'].includes(c)) this.endCredits(); return true; }
     if (this.talking) { if (['Space', 'Enter', 'KeyE'].includes(c)) { this.panels.nextLine(); return true; } if (c === 'Escape') { this.panels.endScene(); return true; } return false; }
     if (this.panels.build) { if (c === 'Escape' || c === 'KeyB') this.panels.endBuild(); else if (c === 'KeyR') this.panels.build.rot = (this.panels.build.rot + 1) % 4; else if (c === 'Enter') { this.panels.placeB(); this.panels.build && this.panels.renderBuild(); } else return false; return true; }
     if (this.panelOpen) { if (c === 'Escape' || c === 'Tab' && !e.shiftKey && !document.activeElement?.matches('button,input')) { this.panels.hide(); return true; } return false; }
@@ -135,6 +136,7 @@ class App {
     this.last = t;
     const dt = Math.min(raw, 0.1), v = this.view, sim = this.sim, t0 = performance.now();
     this.measure(raw);
+    v.talk = this.talking;
     const live = this.playing && !this.panelOpen && !this.talking || (this.panelOpen && ['station', 'lamp'].includes(this.panels.open));
     if (!this.playing) { v.camYaw += dt * 0.06; v.camPitch = 0.2; this.acc = 0; }
     if (live) {
@@ -213,6 +215,16 @@ class App {
 
   sound(n, x, z, p) { if (!n) return; const P = this.sim.P, d = x === undefined ? 0 : Math.hypot(x - P.x, z - P.z); this.audio.play(n, clamp(1.15 - d / 26, 0, 1), p); }
   buzz(ms) { try { if (this.set.shake && this.input.touch) navigator.vibrate?.(ms); } catch { /* not allowed */ } }
+  /** The world she drew, seen from above, with the names of everyone who lives in it. */
+  credits() {
+    const S = this.sim.S, mine = new Set(S.crew.map((c) => c.sp)), el = $('#credits'), list = Object.entries(SP), v = this.view;
+    S.flags.epilogo = 1; this.store();
+    if (this.sim.night) S.time += 720 * 0.4;
+    el.innerHTML = `<div class="roll"><h1>Pocket Wild</h1><p>${T('cr_by')}</p><h2>${T('cr_who')}</h2><div class="cr">${list.map(([id, s]) => `<span class="${mine.has(id) ? '' : 'no'}">${iconOf(id)}<b>${mine.has(id) ? L(s.name) : '…'}</b></span>`).join('')}</div><h2>${T('cr_you')}</h2><p>${T('cr_stats', this.sim.day, S.count.friends || 0, S.count.raids || 0, S.count.perfect || 0, S.count.faints || 0)}</p><h2>${T('cr_end')}</h2></div><button class="skip">${T('skip')}</button>`;
+    el.hidden = false; document.body.classList.add('cine'); this.talking = true; this.audio.region = 0;
+    const end = () => { if (el.hidden) return; el.hidden = true; document.body.classList.remove('cine'); this.talking = false; this.input.clear(); if (v.cine) v.endFlight(); };
+    el.querySelector('.skip').onclick = end; this.endCredits = end; v.fly(end);
+  }
   fadeNight() { const f = $('#fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 900); }
 
   // ------------------------------------------------------------ what happened
@@ -292,13 +304,13 @@ const EV = {
   },
   level: (a, e, fx, h) => { a.sound('level'); h.toast(`<b>${T('level', e.lvl)}</b>`, 'good', 3200); const P = a.sim.P; fx.burst(P.x, P.y + 1, P.z, 16, { cols: ['#ffe27a', '#fff'], sp: 2, up: 3, g: 3, sh: 'star', s0: 0.28, life: 1 }); },
   crewlevel: (a, e, fx, h) => { const c = a.sim.rec(e.uid), m = a.sim.mobs.find((q) => q.rec === c); if (m && Math.hypot(m.x - a.sim.P.x, m.z - a.sim.P.z) < 18) { h.mark(T('lvl', e.lvl), m.x, m.y + m.d.h + 0.5, m.z, 'skn', 1.4); a.sound('made', m.x, m.z, 1.3); } },
-  lume: (a, e, fx) => { a.sound('lume'); a.view.startWave(e.x, e.z, 210); a.sim.shake = 0.6; for (let i = 0; i < 40; i++) fx.add({ x: e.x + (Math.random() - 0.5) * 2, y: e.y + Math.random() * 3, z: e.z + (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 4, vx: (Math.random() - 0.5) * 2, vz: (Math.random() - 0.5) * 2, s0: 0.5, life: 1.8, sh: 'star', col: ['#ffe27a', '#ff9ab0', '#8fd8ff', '#b8e986'][i % 4] }); a.store(); },
+  lume: (a, e, fx) => { a.sound('lume'); if (e.id === 'bianco') { if (!a.talking) a.view.startWave(e.x, e.z, 640, 46); else a.panels.after = () => { a.sound('lume'); a.view.startWave(e.x, e.z, 640, 46); }; } else a.view.startWave(e.x, e.z, 210); a.sim.shake = 0.6; for (let i = 0; i < 40; i++) fx.add({ x: e.x + (Math.random() - 0.5) * 2, y: e.y + Math.random() * 3, z: e.z + (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 4, vx: (Math.random() - 0.5) * 2, vz: (Math.random() - 0.5) * 2, s0: 0.5, life: 1.8, sh: 'star', col: ['#ffe27a', '#ff9ab0', '#8fd8ff', '#b8e986'][i % 4] }); a.store(); },
   lamp: (a, e, fx) => { a.sound('lume'); a.view.startWave(HOME.x, HOME.z, 34 + e.lvl * 9 + 30, 18); a.view.syncBase(a.sim); const y = a.world.sample(HOME.x, HOME.z); fx.burst(HOME.x, y + 2.4, HOME.z, 30, { cols: ['#ffe27a', '#fff', '#ffb35a'], sp: 3.4, up: 4, g: 4, sh: 'star', s0: 0.4, life: 1.3 }); a.store(); },
   opened: (a, e, fx, h) => h.toast(T('opened'), 'good', 5000),
   wall: (a, e, fx, h) => h.toast(T('wall'), '', 3600),
   region: (a, e, fx, h) => { const r = REGIONS[e.r]; h.big(L(r.name), e.first ? L(r.whisper) : '', e.first ? 5200 : 2000); if (e.first) a.sound('page'); },
   quest: (a, e, fx, h) => { a.sound('quest'); h.q.goal.classList.remove('new'); void h.q.goal.offsetWidth; h.q.goal.classList.add('new'); if (e.id === 'cammina') h.tip('tut_hit'); if (e.id === 'accendi') h.tip('tut_act'); a.store(); },
-  scene: (a, e) => a.panels.scene(e.id),
+  scene: (a, e) => a.panels.scene(e.id, e.id === 'epilogo' ? () => a.credits() : null),
   talk: (a) => { a.miraN = ((a.miraN ?? Math.floor(Math.random() * MIRA.length)) + 1) % MIRA.length; a.panels.say([['mira', ...MIRA[a.miraN]]]); },
   ui: (a, e) => { a.panels.cid = null; a.panels.show(e.open, e.id); if (e.open === 'lamp' && !a.sim.S.base.lamp) { a.panels.hide(); if (a.sim.lightUp()) { /* events follow */ } else { a.hud.toast(T('nomats'), 'bad'); a.sound('no'); } } },
   tech: (a, e) => { a.sound('level'); void e; },

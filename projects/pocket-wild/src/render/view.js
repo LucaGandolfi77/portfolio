@@ -205,13 +205,13 @@ void main(){ vec3 n = normalize(d); float y = n.y;
       const grow = Math.min(1, (this.t - a.born) * 3.5), pop = grow < 1 ? 1 + 0.25 * Math.sin(grow * 3.14) : 1;
       a.root.scale.setScalar(m.scale * grow * pop);
       const u = a.mat.userData.u, cd = this.cam.position.distanceTo(a.root.position) - m.r;
-      a.root.visible = !sim.draw || sim.draw.m === m;
+      a.root.visible = (!sim.draw || sim.draw.m === m) && !(this.talk && m.side === 'ally' && cd < 6.5 && m.d.r > 0.5);
       u.uFade.value = sim.draw || m.ridden ? 1 : smoothstep(1.4, 3.4, cd);
       const own = m.side === 'ally' || m.side === 'crew' || m.side === 'npc' ? 1 : m.boss ? 1 : m.stained ? 0.6 : 0.95;
       u.uOwn.value += (own - u.uOwn.value) * Math.min(1, dt * 5);
       const st = m.stained && !m.blot ? (m.sp === 'silenzio' ? 0.3 : m.boss ? 0.62 : 0.72) * (0.55 + 0.45 * clamp(m.hp / m.max, 0, 1)) : 0;
       u.uStain.value += (st - u.uStain.value) * Math.min(1, dt * 7);
-      u.uFlash.value = m.flash > 0 ? 0.75 : 0;
+      u.uFlash.value = m.flash > 0 ? (m.boss ? 0.32 : 0.6) : 0;
       // animation
       const once = ONCE.has(m.anim), sp = RUNREF[m.anim], drawn = sim.draw?.m === m;
       if (once) { if (a.once !== m.anim || (m.anim === 'attack' && m.animT !== undefined && m.animT <= 0 && !m.animSeen)) { a.play(m.anim, { once: true, restart: true, fade: 0.08, speed: m.boss ? 0.72 : 1 }); a.once = m.anim; } if (m.animT !== undefined) { m.animSeen = true; } } else { a.once = null; m.animSeen = false; a.play(drawn ? 'idle' : m.anim, { speed: drawn ? 0.25 : sp ? clamp((m.speed || sp) / (sp * Math.pow(m.scale, 0.6)), 0.55, 1.9) : 1 }); }
@@ -298,7 +298,8 @@ void main(){ vec3 n = normalize(d); float y = n.y;
 
   // ------------------------------------------------------------ light and air
   atmosphere(sim, dt) {
-    const r = REGIONS[Math.max(0, sim.region)], t = sim.dayT, k = 1 - Math.exp(-dt * 0.9);
+    if (sim.S.flags.fine && U.uSpring.value < 1) U.uSpring.value = this.wave || this.t > 3 ? Math.min(1, U.uSpring.value + dt * 0.4) : 1; else if (!sim.S.flags.fine) U.uSpring.value = 0;
+    const base = REGIONS[Math.max(0, this.cine ? this.world.regionAt(this.cine.p.x, this.cine.p.z) : sim.region)], r = sim.S.flags.fine && base.id === 'bianco' ? SPRING : base, t = sim.dayT, k = 1 - Math.exp(-dt * 0.9);
     const day = smoothstep(0.0, 0.08, t) * (1 - smoothstep(0.68, 0.8, t)), dusk = Math.max(0, 1 - Math.abs(t - 0.71) / 0.09) + Math.max(0, 1 - Math.abs(t - 0.04) / 0.05);
     const night = 1 - day;
     U.uNight.value = night;
@@ -330,6 +331,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
   // ------------------------------------------------------------ camera
   camera(sim, dt) {
     const P = sim.P, c = this.cam, d = sim.draw;
+    if (this.cine) { this.flight(sim, dt); return; }
     this.offset(this.build ? this.drawer / 2 : 0);
     if (d) { this.drawCam(sim, dt); return; }
     this.drawK = 0;
@@ -358,6 +360,26 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     const fov = 52 + (P.mount ? Math.min(9, (P.rs || 0) * 0.6) : 0) + (c.aspect < 0.8 ? 8 : 0);
     if (this.punch > 0.01) { this.punch *= Math.exp(-dt * 7); c.fov = fov - 7 * this.punch; c.updateProjectionMatrix(); }
     if (Math.abs(c.fov - fov) > 0.05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
+  }
+
+  /** Closing flight: from the door, over the five lit regions, home to the lamp. */
+  fly(done) {
+    const pts = [[6, -250], [0, -190], [-110, -130], [-150, -60], [-150, 30], [-60, 96], [60, 60], [150, 40], [150, -60], [60, -20], [20, 60], [12, 132]].map(([x, z], i, a) => new THREE.Vector3(x, Math.max(0, this.world.sample(x, z)) + (i === a.length - 1 ? 9 : i ? 30 : 12), z));
+    this.cine = { c: new THREE.CatmullRomCurve3(pts), t: 0, T: 46, p: pts[0].clone(), l: new THREE.Vector3(), done };
+    const c = this.cam; c.near = 0.15; c.clearViewOffset(); c.fov = c.aspect < 0.8 ? 64 : 54; c.updateProjectionMatrix();
+  }
+  endFlight() { const f = this.cine; this.cine = null; this.lookS = null; this.camL = undefined; f?.done?.(); }
+  flight(sim, dt) {
+    const f = this.cine, c = this.cam;
+    f.t += dt; const k = Math.min(1, f.t / f.T), e = k * k * (3 - 2 * k) * 0.5 + k * 0.5;
+    f.c.getPointAt(e, f.p); f.c.getPointAt(Math.min(1, e + 0.035), f.l);
+    let g = 0; for (let i = 0; i < 4; i++) g = Math.max(g, this.world.sample(f.p.x + (f.l.x - f.p.x) * i * 0.5, f.p.z + (f.l.z - f.p.z) * i * 0.5));
+    f.y = f.y === undefined ? f.p.y : f.y + (Math.max(f.p.y, g + 9) - f.y) * Math.min(1, dt * 1.4);
+    c.position.set(f.p.x, f.y, f.p.z);
+    if (e > 0.93) f.l.lerp(this.v.set(HOME.x, this.world.sample(HOME.x, HOME.z) + 2, HOME.z), (e - 0.93) / 0.07);
+    else f.l.y = f.y - 7;
+    f.q ||= f.l.clone(); f.q.lerp(f.l, Math.min(1, dt * 2)); c.lookAt(f.q);
+    if (k >= 1) this.endFlight();
   }
 
   inProp(x, y, z) { let hit = false; this.world.near(x, z, 5, (o, d) => { if (!hit && o.r > 1.25 && o.id === undefined && d < o.r + 0.5 && y < o.y + 6) hit = true; }); return hit; }
@@ -446,7 +468,8 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     this.stepFalls(dt);
     for (const z of sim.zones) this.fx.zone(z);
     this.fx.update(dt);
-    this.land.update(this.build ? this.build.x : this.hx, this.build ? this.build.z : this.hz);
+    const fx = this.cine ? this.cine.p : this.build || { x: this.hx, z: this.hz };
+    this.land.update(fx.x, fx.z);
     this.atmosphere(sim, dt);
     this.camera(sim, dt);
     const q = this.project(this.hx, this.hy + 0.8, this.hz), pr = this.r.getPixelRatio();
@@ -471,6 +494,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
 
   startWave(x, z, max, v = 26) { this.wave = { x, z, r: 0.1, max, v }; }
 }
+const SPRING = { id: 'bianco', fog: '#e4f3ea', sky: ['#93d1f2', '#ffeaf0'] };
 export { SP, ELEMENTS, PLACES };
 View.prototype.zoom = 1;
 View.prototype.shakeAmt = 1;
