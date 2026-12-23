@@ -30,6 +30,8 @@ il tuo mestiere è trovare l'unica cosa vera. Studi, film, persone e fatti sono 
 4. **Voci** — ascolta, e quando qualcuno dice una cosa impossibile grida «Stop!» con il fatto che lo smentisce.
 5. **Il copione** — invece di accusare si scrive che cosa è successo davvero, con una prova per ogni pagina.
 
+Chiuso il primo caso si apre **Il raccordo del giorno**: due ciak della stessa scena, una cosa che non torna.
+
 Una ricostruzione sbagliata brucia un ciak. Ogni caso ha anche una versione comoda e falsa: se la firmi il caso si chiude, ma male, e nei casi seguenti si vede.
 Tre difficoltà, aiuti facoltativi, testo grande, movimento ridotto, salvataggio continuo, gioco completo offline dopo il primo avvio.
 Senza WebGL si gioca sulle fotografie dei set.
@@ -43,6 +45,7 @@ Senza WebGL si gioca sulle fotografie dei set.
 | `js/world.js`, `js/flat.js` | Set in three.js e versione senza WebGL, stessa interfaccia |
 | `js/lab.js`, `js/audio.js` | Prove del banco; musica ed effetti generati nel browser |
 | `blender/` | Script che costruiscono cast, animazioni, oggetti, set, giornalieri, ritratti e locandine |
+| `js/daily.js` | Il raccordo del giorno: generatore puro e schermata |
 | `docs/` | [Design](./docs/DESIGN.md) e [stato dei lavori](./docs/PROGRESS.md) |
 
 ## Verifiche
@@ -57,7 +60,16 @@ node tools/validate.mjs
 node tools/budget.mjs
 ```
 
-`tools/playthrough.mjs` gioca i casi dall'inizio alla fine toccando lo schermo come un giocatore (Playwright, Chromium o WebKit; opzioni in testa al file).
+Con Playwright e un server locale (`python3 tools/serve.py 8877`):
+
+| Script | Che cosa verifica |
+|---|---|
+| `tools/playthrough.mjs` | I casi dall'inizio alla fine, tre esiti, due lingue, quattro formati. Le prove del banco qui usano una scorciatoia |
+| `tools/hands.mjs` | Ogni prova del banco fatta davvero con il dito: prima sbagliata, poi giusta |
+| `tools/daily.mjs` | Il raccordo del giorno |
+| `tools/behaviour.mjs` | Ripresa dopo la chiusura, versioni respinte, aiuti, pausa in secondo piano, perdita del 3D, zoom |
+| `tools/offline.mjs` | Tutti i casi senza rete dopo la prima visita |
+
 Dopo aver aggiunto file: `node tools/sw-assets.mjs`. Le fotografie per la versione senza WebGL si rifanno con `tools/stills.mjs`.
 
 ## Rifare la grafica

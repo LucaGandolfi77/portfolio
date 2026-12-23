@@ -22,4 +22,6 @@ Prima versione. Titolo di lavoro **Fuori Campo**.
 - Tutorial, tre difficoltà, aiuti in gradi, taccuino di Primo, italiano e inglese, testo grande, movimento ridotto.
 - Musica ed effetti originali generati nel browser.
 - PWA installabile, giocabile offline; versione su fotografie quando manca WebGL.
-- Verifica di equità dei casi, test, controllo dei budget e partite automatiche.
+- **Il raccordo del giorno**: due ciak, una cosa che non torna, cinque scene al giorno più allenamento libero.
+- Se il telefono toglie la grafica 3D a metà partita, il gioco continua sulle fotografie senza perdere nulla.
+- Verifica di equità dei casi, test, controllo dei budget, partite automatiche, prove del banco fatte con il dito.

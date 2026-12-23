@@ -45,6 +45,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
   skin.onBeforeCompile = (s) => { s.uniforms.rimC = rim; s.uniforms.rimK = rimK; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimC; uniform float rimK;').replace('#include <opaque_fragment>', 'float rf = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.); outgoingLight += rimC * rimK * rf * (.35 + diffuseColor.rgb);\n#include <opaque_fragment>'); };
   const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .08, side: THREE.DoubleSide });
   const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.55, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const boxGeo = new THREE.BoxGeometry(.42, .34, .34), boxShade = new THREE.PlaneGeometry(.72, .6), boxMat = new THREE.MeshLambertMaterial({ color: '#8a6238' });
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
 
   const S = { root: null, name: '', shots: [], pois: new Map(), spots: new Map(), people: new Map(), shot: 0, mode: 'scena', running: false, talk: null, pick: () => {}, shotCb: () => {}, lostCb: () => {}, gone: false, propCb: () => {}, props: null, prop: null, still: reduced, clips: null, api: null };
@@ -178,7 +179,7 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
       await Promise.all(cast.map(async (id) => { try { const P = await person(id, people[id]?.model); const s = S.spots.get(id); if (s) put(P, s.pos, s.ry); } catch (e) { console.warn('cast', id, e); } }));
       goShot(0, 0); placeCam(performance.now()); renderer.compile(scene, cam); tick(performance.now(), .016); start();
     },
-    clear() { canvas.classList.remove('hand'); S.replay = null; S.talk = null; S.prop = null; if (S.root) scene.remove(S.root); for (const P of S.people.values()) { P.hold.removeFromParent(); P.stay = false; P.base = 'idle'; P.mood = 'neutral'; P.until = 0; if (P.clip !== 'idle') play(P, 'idle', true); } S.pois.clear(); layer.textContent = ''; S.root = null; insetT = inset = 0; },
+    clear() { canvas.classList.remove('hand'); for (const g of S.takes || []) scene.remove(g); S.takes = null; for (const P of S.people.values()) P.look = true; S.replay = null; S.talk = null; S.prop = null; if (S.root) scene.remove(S.root); for (const P of S.people.values()) { P.hold.removeFromParent(); P.stay = false; P.base = 'idle'; P.mood = 'neutral'; P.until = 0; if (P.clip !== 'idle') play(P, 'idle', true); } S.pois.clear(); layer.textContent = ''; S.root = null; insetT = inset = 0; },
     stopLoop() { S.running = false; },
     resume: start,
     onPick(f) { S.pick = f; }, onShot(f) { S.shotCb = f; }, onLost(f) { S.lostCb = f; },
@@ -193,9 +194,11 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
     },
     act(id, { clip, mood, say = 0, base } = {}) { const P = S.people.get(id); if (!P) return; if (mood) P.mood = mood; if (base) P.base = base; if (clip) { play(P, clip); if (!P.until) P.base = clip; } if (say) P.talkT = performance.now() + say; else P.talkT = 0; },
     has: (id) => S.people.has(id),
+    async needProps() {
+      if (S.props) return; { const g = await load('props'); S.props = new Map(); g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.name.startsWith('p_')) S.props.set(o.name.slice(2), { o }); }); g.scene.traverse((o) => { if (o.name.startsWith('d_')) { const p = S.props.get(o.name.slice(2)); if (p) p.dir = new THREE.Vector3(...o.userData.dir); } }); for (const p of S.props.values()) p.o.traverse((m) => { if (m.isMesh) m.material = propMat; }); }
+    },
     async prop(id, cb) {
-      if (!S.props) { const g = await load('props'); S.props = new Map(); g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.name.startsWith('p_')) S.props.set(o.name.slice(2), { o }); }); g.scene.traverse((o) => { if (o.name.startsWith('d_')) { const p = S.props.get(o.name.slice(2)); if (p) p.dir = new THREE.Vector3(...o.userData.dir); } }); for (const p of S.props.values()) p.o.traverse((m) => { if (m.isMesh) m.material = propMat; }); }
-      const p = S.props.get(id); if (!p) return false; canvas.classList.add('hand'); if (S.prop) bench.remove(S.prop.obj); const hold = new THREE.Group(); hold.add(p.o); hold.rotation.set(.28, -.35, 0); if (p.dir && p.dir.z > .55 && id !== 'pane' && id !== 'tape' && id !== 'can') hold.rotation.set(.3, 2.6, 0); bench.add(hold); S.prop = { obj: hold, dir: p.dir, zoom: 1, vx: 0, vy: 0, touched: false, id }; S.propCb = cb || (() => {}); start(); return true;
+      await api.needProps(); const p = S.props.get(id); if (!p) return false; canvas.classList.add('hand'); if (S.prop) bench.remove(S.prop.obj); const hold = new THREE.Group(); hold.add(p.o); hold.rotation.set(.28, -.35, 0); if (p.dir && p.dir.z > .55 && id !== 'pane' && id !== 'tape' && id !== 'can') hold.rotation.set(.3, 2.6, 0); bench.add(hold); S.prop = { obj: hold, dir: p.dir, zoom: 1, vx: 0, vy: 0, touched: false, id }; S.propCb = cb || (() => {}); start(); return true;
     },
     revealProp() { const p = S.prop; if (p?.dir) { p.touched = true; p.vx = p.vy = 0; p.obj.quaternion.setFromUnitVectors(p.dir, v1.set(.12, .1, 1).normalize()); } },
     closeProp() { if (S.prop) bench.remove(S.prop.obj); S.prop = null; canvas.classList.remove('hand'); },
@@ -213,6 +216,20 @@ export function createWorld(box, { quality = 'auto', reduced = false } = {}) {
       S.replay = null; for (const P of S.people.values()) { P.hold.removeFromParent(); P.stay = false; P.look = true; P.until = 0; play(P, 'idle', true); } for (const [P, vis, pos, ry] of was) if (P.hold && vis) { put(P, pos, ry); } goShot(S.shot, 0);
     },
     skipBeat() {},
+    /* ---- the daily continuity exercise: the same shot dressed twice ---- */
+    async dressTake(a, b) {
+      await api.needProps(); for (const id of new Set([...a, ...b].filter((o) => o.type === 'person').map((o) => o.id))) await person(id);
+      for (const P of S.people.values()) P.hold.removeFromParent(); S.takes = [a, b].map((list, k) => { const g = new THREE.Group(); g.visible = false; g.userData.list = list; for (const o of list) if (o.type === 'thing') { const box = new THREE.Mesh(boxGeo, boxMat), sh = new THREE.Mesh(boxShade, shadowMat); box.position.set(o.x, .17, o.z); sh.rotation.x = -Math.PI / 2; sh.position.set(o.x, .016, o.z); g.add(box, sh); if (o.id) { const m = S.props.get(o.id).o.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, .3, 0); if (o.id === 'dagger') m.rotation.set(0, .3, -1.35); m.scale.setScalar(.25); m.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(m); m.position.set(o.x, .34 - q.min.y, o.z); g.add(m); } } scene.add(g); return g; });
+      goShot(0, 0); insetT = inset = w / h > .8 ? 0 : h * .13; placeCam(performance.now()); api.showTake(0); start();
+    },
+    showTake(k) {
+      S.take = k; S.takes.forEach((g, i) => { g.visible = i === k; }); for (const P of S.people.values()) P.hold.removeFromParent();
+      for (const o of S.takes[k].userData.list) if (o.type === 'person' && o.id) { const P = S.people.get(o.id), at = v2.set(o.x, 0, o.z).clone(); put(P, at, Math.atan2(V.pos.x - o.x, V.pos.z - o.z) + o.turn); P.look = false; P.mood = 'neutral'; P.base = o.pose; P.until = 0; play(P, o.pose, true); P.mixer.setTime(.4); }
+    },
+    /** Where each mark is on screen, at least a thumb wide; nearer things on top. */
+    takeRects() {
+      cam.updateMatrixWorld(); return S.takes[0].userData.list.map((o) => { const man = o.type === 'person', hw = man ? .3 : .27, hh = man ? 1.75 : .78, d = V.pos.distanceTo(v1.set(o.x, .8, o.z)), P = (y) => { v1.set(o.x, y, o.z).project(cam); return [(v1.x + 1) / 2 * w, (1 - v1.y) / 2 * h]; }, [x, y0] = P(hh), [, y1] = P(0), px = Math.max(48, (y1 - y0) / hh * hw * 2), ph = Math.max(48, y1 - y0); return { key: o.key, x: Math.round(x - px / 2), y: Math.round((y0 + y1) / 2 - ph / 2), w: Math.round(px), h: Math.round(ph), z: Math.round(100 - d * 5) }; });
+    },
     project(id) { const p = S.pois.get(id); if (!p) return null; v1.copy(p.pos).project(cam); return [(v1.x + 1) / 2, (1 - v1.y) / 2, v1.z < 1]; },
     dispose() { S.running = false; S.gone = true; clearTimeout(lostT); ro?.disconnect(); removeEventListener('resize', size); renderer.dispose(); canvas.remove(); layer.remove(); glb.clear(); tex.clear(); }
   };

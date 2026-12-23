@@ -15,7 +15,7 @@ export function createAudio() {
   function ensure() {
     if (!ac) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return false; try { ac = new AC(); } catch { return false; }
-      out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.connect(ac.destination); mus = ac.createGain(); fx = ac.createGain(); mus.connect(out); fx.connect(out);
+      out = ac.createDynamicsCompressor(); out.threshold.value = -14; const lift = ac.createGain(); lift.gain.value = 1.9; const soft = ac.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, y = Math.abs(x); curve[i] = Math.sign(x) * (y < .6 ? y : .6 + .35 * Math.tanh((y - .6) / .35)); } soft.curve = curve; const half = ac.createGain(); half.gain.value = .5; out.connect(lift); lift.connect(half); half.connect(soft); soft.connect(ac.destination); mus = ac.createGain(); fx = ac.createGain(); mus.connect(out); fx.connect(out);
       const len = ac.sampleRate * 1.6 | 0, ir = ac.createBuffer(2, len, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; } rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .22; rev.connect(rg); rg.connect(mus);
       noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; volumes(vol);
     }

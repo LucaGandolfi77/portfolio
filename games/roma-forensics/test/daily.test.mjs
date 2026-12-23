@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as D from '../js/daily.js'; import { T } from '../js/strings.js'; import { CASES } from '../js/cases/index.js';
+const sets = CASES.map((c) => c.set), people = [...new Set(CASES.flatMap((c) => Object.keys(c.people)))];
+const diff = (R) => R.a.filter((o, i) => JSON.stringify(o) !== JSON.stringify(R.b[i])).map((o) => o.key);
+test('a thousand days: always five shots, exactly the declared thing differs, nobody appears twice', () => {
+  for (let i = 0; i < 1000; i++) for (const s of [sets, sets.slice(0, 1)]) { const P = D.makeDaily('d' + i, s, people); assert.equal(P.length, D.ROUNDS); for (const R of P) { assert.deepEqual(diff(R).sort(), R.keys.slice().sort(), `${i} ${R.kind}`); for (const k of ['a', 'b']) { const ids = R[k].map((o) => o.id).filter(Boolean); assert.equal(new Set(ids).size, ids.length); } assert.ok(D.MARKS[R.set]); } }
+});
+test('the same day gives the same shots, another day does not', () => { const a = JSON.stringify(D.makeDaily('2026-12-23', sets, people)); assert.equal(a, JSON.stringify(D.makeDaily('2026-12-23', sets, people))); assert.notEqual(a, JSON.stringify(D.makeDaily('2026-12-24', sets, people))); });
+test('points, streaks and texts', () => { assert.equal(D.points(1, 0), D.MAX); assert.equal(D.points(3, 1), 1); assert.equal(D.points(9, 0), 0); assert.equal(D.streak({ '2026-12-22': 5, '2026-12-21': 9 }, '2026-12-23'), 2); assert.equal(D.streak({ '2026-12-31': 5, '2027-01-01': 9 }, '2027-01-01'), 2); assert.equal(D.streak({ '2026-12-20': 5 }, '2026-12-23'), 0); for (const k of D.KINDS.flat()) assert.ok(T['d_' + k], k); });

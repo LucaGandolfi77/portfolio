@@ -5,6 +5,7 @@ import { LABS, h } from './lab.js';
 import { T, HOW, SHOTS, COACH } from './strings.js';
 import { NOTES } from './notes.js';
 import { createStore } from './save.js';
+import { makeDaily, playDaily, dayKey, streak, ROUNDS, MAX } from './daily.js';
 import { createAudio } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), layer = $('#layer'), stage = $('#stage');
@@ -40,7 +41,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (stack.length)
 const ask = (title, text, yes, no) => new Promise((res) => { let v = false; const s = sheet({ title, cls: 'small', body: [h('p', {}, text)], foot: [btn('btn ghost', no, () => s.close()), btn('btn main', yes, () => { v = true; s.close(); })], onClose: () => res(v) }); });
 
 /* ---- title, films, settings, notebook ---- */
-function show(name, ...kids) { screen = name; closeAll(); document.body.dataset.screen = name; app.replaceChildren(...kids.filter(Boolean)); app.scrollTop = 0; stage.hidden = !['play', 'outro'].includes(name); if (stage.hidden) world?.stopLoop(); }
+function show(name, ...kids) { screen = name; closeAll(); document.body.dataset.screen = name; app.replaceChildren(...kids.filter(Boolean)); app.scrollTop = 0; stage.hidden = !['play', 'outro', 'daily'].includes(name); if (stage.hidden) world?.stopLoop(); }
 function title() {
   leave(); audio.music('title'); const cur = CASES.find((c) => save.states[c.id]?.status === 'open' && save.states[c.id].intro);
   show('title', h('div', { class: 'title-art', style: `background-image:url(${art('key.webp')})` }), h('div', { class: 'title-box' }, h('p', { class: 'kicker' }, 'Teatri Lanuvia · Roma · 1964'), h('h1', {}, h('span', {}, t('title').split(' ')[0]), ' ', h('span', {}, t('title').split(' ').slice(1).join(' '))), h('p', { class: 'sub' }, t('sub')),
@@ -52,7 +53,18 @@ function films() {
   const cards = CASES.map((c, i) => { const r = save.cases[c.id], ok = open(i), live = save.states[c.id]?.status === 'open' && save.states[c.id].intro; return h('button', { type: 'button', class: `film ${ok ? '' : 'locked'} ${r ? 'r-' + r.result : ''}`, disabled: !ok, 'data-case': c.id, onclick: () => briefing(c) }, h('span', { class: 'poster', style: `background-image:url(${art(`posters/${c.id}.webp`)})` }), h('span', { class: 'film-t' }, h('small', {}, `${t('caseN')} ${c.n}`), h('b', {}, tr(c.title)), h('i', {}, ok ? tr(c.film) : t('locked'))), r ? h('span', { class: 'mark' }, t({ true: 'resTrue', staged: 'resStaged', lost: 'resLost' }[r.result])) : live ? h('span', { class: 'mark live' }, t('goon')) : null); });
   show('films', h('header', { class: 'bar' }, ibtn('', 'l', t('back'), title), h('h1', {}, t('cases')), ibtn('', 'gear', t('settings'), settings)), h('div', { class: 'film-list' }, cards), extras(), h('div', { class: 'film-foot' }, btn('btn ghost', t('notebook'), notebook)));
 }
-let extras = () => null; export const setExtras = (f) => { extras = f; };
+/* the daily exercise: one a day counts, practice is free */
+function extras() {
+  const ok = !!save.cases[CASES[0].id], today = dayKey(), d = save.daily[today], n = streak(save.daily, today);
+  return h('section', { class: 'daily' + (ok ? '' : ' locked') }, h('div', {}, h('b', {}, t('daily')), h('p', {}, t(ok ? 'dailyD' : 'dailyLock')), n > 1 ? h('small', {}, `${t('dStreak')}: ${n}`) : null), ok ? d == null ? btn('btn main', t('play'), () => daily(today), { 'data-daily': '1' }) : h('div', { class: 'daily-r' }, h('span', {}, `${t('dailyDone')}: ${d}/${ROUNDS * MAX}`), btn('btn small', t('dTrain'), () => daily(null), { 'data-daily': 'free' })) : null);
+}
+function daily(day) {
+  leave(); unlock(); const g = ++gen, closed = CASES.filter((c) => save.cases[c.id]), people = [...new Set(['quaranta', 'primo', 'fiore', ...closed.flatMap((c) => Object.keys(c.people))])]; audio.music('lumi');
+  show('daily', h('div', { class: 'loading', role: 'status' }, h('i', { class: 'spool' }), h('p', {}, t('loading'))));
+  playDaily({ h, btn, ibtn, t, sfx, show, layer, still, getWorld: makeWorld, alive: () => g === gen, puzzle: makeDaily(day || `free-${Date.now()}`, closed.map((c) => c.set), people), onQuit: (why) => { films(); if (why === 'no3d') toast(t('dNo3d')); },
+    onDone: (n) => { if (day) { save.daily[day] = n; for (const k of Object.keys(save.daily).sort().slice(0, -60)) delete save.daily[k]; store.save(save); } sfx('ok'); show('result', h('div', { class: 'result r-true' }, h('p', { class: 'kicker' }, t('daily')), h('h1', { class: 'bigstamp' }, `${n}/${ROUNDS * MAX}`), h('h3', {}, t('dRes')), h('p', { class: 'lead' }, t(n >= 17 ? 'dR3' : n >= 9 ? 'dR2' : 'dR1')), day && streak(save.daily, day) > 1 ? h('p', {}, `${t('dStreak')}: ${streak(save.daily, day)}`) : null, h('div', { class: 'res-btns' }, btn('btn main', t('dTrain'), () => daily(null)), btn('btn ghost', t('toFilms'), films, { 'data-films': '1' })))); world?.clear?.(); }
+  }).catch((e) => { console.warn(e); if (g === gen) { films(); toast(t('loadErr')); } });
+}
 function briefing(c) {
   const live = save.states[c.id]?.status === 'open' && save.states[c.id].intro; let d = cfg.difficulty;
   const pills = h('div', { class: 'pills', role: 'radiogroup', 'aria-label': t('diff') }), note = h('p', { class: 'fine' }); const draw = () => { pills.replaceChildren(...['easy', 'normal', 'hard'].map((k) => btn('pill' + (d === k ? ' on' : ''), t(k), () => { d = cfg.difficulty = k; draw(); }, { role: 'radio', 'aria-checked': String(d === k) }))); note.textContent = t(d + 'D'); }; draw();
