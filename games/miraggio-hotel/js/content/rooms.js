@@ -45,7 +45,8 @@ export const PROPS = {
   tappeto: { foot: [2, 2], solid: false, flat: true },
   tavolino: { foot: [1, 1], solid: true },
   leggio: { foot: [1, 1], solid: true },
-  fontana: { foot: [1, 1], solid: true }
+  fontana: { foot: [1, 1], solid: true },
+  gabbiano: { foot: [1, 1], solid: false, actor: true }   // Tino: disegnato come oggetto animato
 };
 
 export const ROOMS = {
