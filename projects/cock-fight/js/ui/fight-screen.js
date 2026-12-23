@@ -101,7 +101,7 @@ export function fightScreen({ host, cfg, sources, makeStage, speed = 1, readSide
       H.pips.children[1].classList.toggle('on', f.wins[s] >= 2);
     }
     const left = Math.max(0, Math.ceil((f.roundTicks - f.roundTick) / TPS));
-    timer.textContent = f.phase === 'intro' ? Math.round(f.roundTicks / TPS) : left;
+    timer.textContent = f.roundTicks > 99 * TPS ? '∞' : f.phase === 'intro' ? Math.round(f.roundTicks / TPS) : left;
     timer.classList.toggle('low', left <= 10 && f.phase === 'fight');
     if (human) {
       const me = f.fighters[playerSide];

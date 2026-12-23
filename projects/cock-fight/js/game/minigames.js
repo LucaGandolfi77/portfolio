@@ -100,7 +100,7 @@ export function runMinigame({ host, id, rooster, portrait, auto = false, seed = 
     root.innerHTML = `<header><span>${G.icon} ${L(G.title)}</span><span class="mgt">0</span></header><canvas></canvas>
       <div class="mgpad">${G.buttons.map((b) => `<button class="btnx" data-b="${b.id}">${L(b.label)}</button>`).join('')}</div>
       <div class="mghelp"><p>${L(G.help)}</p><button class="btnx primary" data-go>${t('play')}</button></div>`;
-    host.append(root);
+    host.append(root); document.body.classList.add('fighting');
     const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), timerEl = root.querySelector('.mgt');
     const img = new Image(); img.src = portrait;
     let time = 0, started = false, done = false, raf = 0, last = 0, fx = [], says = null, saysT = 0;
@@ -136,7 +136,7 @@ export function runMinigame({ host, id, rooster, portrait, auto = false, seed = 
       if (done) return; done = true;
       cancelAnimationFrame(raf); window.removeEventListener('keydown', keys); window.removeEventListener('keyup', keys);
       const score = Math.max(0, Math.min(1, G.score(s)));
-      setTimeout(() => { root.remove(); resolve({ score }); }, auto ? 30 : 600);
+      setTimeout(() => { root.remove(); document.body.classList.remove('fighting'); resolve({ score }); }, auto ? 30 : 600);
     }
 
     function frame(now) {

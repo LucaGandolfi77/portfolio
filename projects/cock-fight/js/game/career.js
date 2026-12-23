@@ -10,7 +10,7 @@ export const NONNA_GIFT = 60;
 export const MEDAL_LEVELS = { bronze: 1, silver: 2, gold: 3 };
 
 export function newCareer(roosterId) {
-  return { rooster: roosterId, stats: Object.fromEntries(STATS.map((s) => [s, 0])), worn: { a: null, b: null }, bout: 0, trainingLeft: 0, history: [], losses: 0, done: false, seenScenes: [] };
+  return { rooster: roosterId, stats: Object.fromEntries(STATS.map((s) => [s, 0])), worn: { a: null, b: null }, bout: 0, trainingLeft: TRAININGS_PER_GAP, history: [], losses: 0, done: false, seenScenes: [] };
 }
 
 export const rivals = (c) => rivalsFor(c.rooster);

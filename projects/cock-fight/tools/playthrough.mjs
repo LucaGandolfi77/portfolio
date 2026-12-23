@@ -18,11 +18,12 @@ const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
-}).listen(0, '127.0.0.1');
-const base = `http://127.0.0.1:${srv.address().port}/projects/cock-fight/index.html`;
+});
+await new Promise((ok) => srv.listen(0, ok));
+const base = `http://localhost:${srv.address().port}/projects/cock-fight/index.html`;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext(DEVICE === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: 1366, height: 820 } });
+const ctx = await browser.newContext(DEVICE === 'phone' ? { ...devices['iPhone 13'], deviceScaleFactor: Number(arg('dpr', 1)) } : { viewport: { width: 1366, height: 820 } });
 await ctx.addInitScript((lang) => { try { localStorage.setItem('pf.lang', lang); } catch {} }, LANG);
 const page = await ctx.newPage();
 const problems = [];
@@ -32,15 +33,18 @@ page.on('requestfailed', (r) => { if (!offline) problems.push('requestfailed: ' 
 page.on('response', (r) => { if (r.status() >= 400 && !offline) problems.push(`http ${r.status()}: ${r.url()}`); });
 
 let shot = 0;
-const snap = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${String(shot++).padStart(2, '0')}-${LANG}-${DEVICE}-${name}.png`) }); } };
+const snap = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ timeout: 90000, path: path.join(SHOTS, `${String(shot++).padStart(2, '0')}-${LANG}-${DEVICE}-${name}.png`) }); } };
 const click = async (testid, timeout = 20000) => { const el = page.locator(`[data-testid="${testid}"]`).first(); await el.waitFor({ state: 'visible', timeout }); await el.click(); };
 const screen = () => page.evaluate(() => window.__arena?.screen);
 const waitScreen = async (name, timeout = 120000) => { await page.waitForFunction((n) => window.__arena?.screen === n && !document.querySelector('.mg') && !document.querySelector('.fight'), name, { timeout }); };
 const log = (...a) => console.log(`[${LANG}/${DEVICE}]`, ...a);
 
+const dump = () => page.evaluate(() => { const a = window.__arena; const f = a?.fight; return { screen: a?.screen, mg: !!document.querySelector('.mg'), fightEl: !!document.querySelector('.fight'),
+  fight: f && { phase: f.phase, tick: f.tick, round: f.round, hp: f.fighters.map((x) => Math.round(x.hp)), st: f.fighters.map((x) => x.state), winner: f.winner } }; }).catch((e) => e.message);
+process.on('unhandledRejection', async (e) => { console.error('FAILED:', e.message.split('\n')[0]); console.error('state', JSON.stringify(await dump())); console.error(problems.slice(0, 20).join('\n')); await snap('error').catch(() => {}); process.exit(1); });
 const t0 = Date.now();
 const flags = SPEED ? `?autoplay&speed=${SPEED}${arg('2d') ? '&2d' : ''}` : '';
-await page.goto(base + flags);
+try { await page.goto(base + flags); } catch (e) { console.error(problems, e.message); process.exit(1); }
 await waitScreen('title');
 await snap('title');
 
@@ -69,17 +73,18 @@ for (let guard = 0; guard < 40; guard++) {
       continue;
     }
     await click('to-fight'); await waitScreen('prefight', 10000); if (fights === 0) await snap('prefight');
+    const hist = await page.evaluate(() => window.__arena.store.data.career.history.length);
     await click('go-fight');
     await page.waitForSelector('.fight', { timeout: 10000 });
     if (fights === 0 || fights === 4) { await page.waitForTimeout(2500); await snap(`fight-${fights}`); }
-    await page.waitForFunction(() => window.__arena.screen === 'careerResult', null, { timeout: 180000 });
+    // autoplay clicks through the result screen by itself, so watch the career history instead of the screen
+    await page.waitForFunction((h) => window.__arena.store.data.career.history.length > h, hist, { timeout: 240000 });
     fights++;
-    const won = await page.evaluate(() => window.__arena.store.data.career.history.at(-1).won);
-    if (!won) losses++;
-    if (fights === 1) await snap('result');
-    // the result screen auto-advances on a win in autoplay; on a loss press retry
-    if (!won) { await click('retry'); continue; }
-    await page.waitForFunction(() => window.__arena.screen !== 'careerResult', null, { timeout: 10000 });
+    const last = await page.evaluate(() => window.__arena.store.data.career.history.at(-1));
+    if (!last.won) losses++;
+    log(`fight ${fights}: ${last.rival} ${last.won ? 'won' : 'lost'}${last.ko ? ' (KO)' : ''} at ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    if (fights === 1) { await page.waitForSelector('.fight', { state: 'detached', timeout: 10000 }); await snap('result'); }
+    await page.waitForFunction(() => !document.querySelector('.fight') && window.__arena.screen !== 'careerResult', null, { timeout: 15000 });
     continue;
   }
   if (s === 'scene') { await page.waitForTimeout(200); continue; }
@@ -100,6 +105,7 @@ await click('ex-watch');
 await page.waitForSelector('.fight'); await page.waitForTimeout(2000); await snap('exhibition');
 const info = await page.evaluate(() => window.__arena.fightCtl?.stage?.info?.());
 log('render info', JSON.stringify(info));
+if (info && (info.calls > 60 || info.triangles > 60000)) problems.push(`render budget: ${info.calls} calls, ${info.triangles} triangles (max 60 / 60000)`);
 await page.locator('[data-testid="home"]').waitFor({ timeout: 180000 });
 log('exhibition', JSON.stringify(await page.evaluate(() => window.__arena.lastExhibition)));
 await click('home');

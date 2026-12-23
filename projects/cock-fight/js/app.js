@@ -424,7 +424,7 @@ function tutorialFight(after) {
   });
   ctl.hint(L(tut.current().hint));
   const skip = document.createElement('button'); skip.className = 'btnx'; skip.textContent = t('skip'); skip.dataset.testid = 'skip';
-  skip.style.cssText = 'position:absolute;left:calc(10px + var(--sal));top:calc(64px + var(--sat));z-index:3;min-height:44px;font-size:14px;padding:6px 12px';
+  skip.style.cssText = 'position:absolute;left:calc(10px + var(--sal));top:calc(80px + var(--sat));z-index:3;min-height:44px;font-size:14px;padding:6px 12px';
   skip.addEventListener('click', finish);
   ctl.root.append(skip);
 }
