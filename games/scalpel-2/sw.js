@@ -148,7 +148,7 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(CACHE);
     const hit = () => cache.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true });
     if (DEV) { try { return await fetch(req); } catch (err) { return (await hit()) || Response.error(); } }
-    return (await hit()) || fetch(req);
+    return (await hit()) || fetch(req).catch(() => Response.error());
   })());
 });
 
