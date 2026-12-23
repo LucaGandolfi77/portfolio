@@ -80,7 +80,7 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;line-height:1.1}
 #pbody{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:15px 18px calc(18px);outline:0;touch-action:pan-y}
 #pbody h2{font-size:24px;margin-bottom:7px;padding-right:44px}#pbody h3{font-size:17px;margin:15px 0 7px}#pbody p{margin:5px 0}.dim{color:#7a6b83;font-size:13px}
 .close{position:absolute;right:7px;top:7px;width:44px;height:44px;font-size:24px;border-radius:12px;background:var(--paper2);border:2px solid var(--line)!important}
-@media (orientation:portrait){.sheet{flex-direction:column;max-height:none}.sheet nav{flex-direction:row;border-right:0;border-bottom:2px solid var(--line);padding-right:56px}.sheet nav button{min-width:52px;flex:1}}
+@media (orientation:portrait){.sheet{flex-direction:column;max-height:none}.sheet nav{flex-direction:row;border-right:0;border-bottom:2px solid var(--line);padding-right:62px;gap:1px}.sheet nav button{min-width:0;flex:1;padding:5px 1px;font-size:10px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px}.grid.big{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
 .cell{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 3px;background:#fff;border:2px solid #cdbda9;border-radius:12px;font-size:11.5px;line-height:1.15;min-height:74px}.cell .ic{--s:44px}.cell>b{position:absolute;right:4px;top:3px;background:var(--ink);color:#fff;border-radius:8px;font-size:11px;padding:1px 6px}.cell.on{border-color:var(--or);background:#fff3df}.cell.cr{border-color:var(--el)}.cell.cr .ic{--s:58px}.cell.act{background:#fff1c4}.cell em{font:600 10.5px var(--hand);color:#b3541e}.un .ic{filter:brightness(0) opacity(.28)}
 .mini{width:88%;height:6px;border-radius:5px;background:#e3d8c5;overflow:hidden}.mini.md i{background:#ff9ab0}.mini.fd i{background:#f0a03a}.mini.rs i{background:#8fa6ff}.mini.co i{background:linear-gradient(90deg,#ff7d8f,#ffd24a,#7fd06a,#4fa8dc)}
@@ -123,3 +123,5 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;line-height:1.1}
 @keyframes roll{to{transform:translate(-50%,calc(-100% - 62vh))}}
 .cine #hud,.cine #stick{display:none}
 #credits .skip{color:var(--ink);text-shadow:none}
+#again{margin-top:18px;padding:13px 26px;font:inherit;font-weight:700;background:var(--ye,#ffd23f);border:2.5px solid var(--line);border-radius:16px;cursor:pointer}
+@media (orientation:landscape) and (max-height:430px){.sheet nav{gap:1px;padding:5px 6px}.sheet nav button{min-height:46px;padding:3px}}

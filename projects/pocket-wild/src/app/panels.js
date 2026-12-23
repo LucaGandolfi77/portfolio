@@ -128,7 +128,7 @@ export class Panels {
   p_diary() {
     const S = this.sim.S, q = QUESTS[S.quest], got = [];
     for (const f of this.sim.world.finds) if (f.kind === 'pagina' && S.finds[f.id]) got.push(f.region * 4 + +f.id.slice(-1));
-    return `<h2>${T('diary')}</h2>${q ? `<div class="now"><small>${T('goal')}</small><p>${L(q.text)}</p></div>` : ''}<h3>${T('pages', got.length)}</h3>${got.sort((a, b) => a - b).map((i) => `<blockquote>${L(PAGES[i])}</blockquote>`).join('')}<ul class="old">${QUESTS.slice(0, S.quest).reverse().map((x) => `<li>${L(x.text)}</li>`).join('')}</ul>`;
+    return `<h2>${T('diary')}</h2>${q ? `<div class="now"><small>${T('goal')}</small><p>${L(q.text)}</p></div>` : ''}<h3>${T('pages', got.length)}</h3>${got.sort((a, b) => a - b).map((i) => `<blockquote>${L(PAGES[i])}</blockquote>`).join('')}${S.quest ? `<h3>${T('donegoals')}</h3>` : ''}<ul class="old">${QUESTS.slice(0, S.quest).reverse().map((x) => `<li>${L(x.text)}</li>`).join('')}</ul>`;
   }
 
   // ------------------------------------------------------------ options

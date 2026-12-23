@@ -6,7 +6,7 @@
 <title>Pocket Wild — il quaderno che riprende colore</title>
 <meta name="description" content="Pocket Wild: avventura 3D con creature da disegnare, cavalcare e far lavorare serene alla base. Sei regioni di carta, una lampada accesa, il colore che torna. Gratis, anche offline.">
 <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/pocket-wild/">
-<meta name="app-version" content="1.0.0">
+<meta name="app-version" content="0.9.0">
 <meta name="theme-color" content="#f6ecd6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,6 +34,22 @@
 <div id="fps" hidden></div>
 </main>
 <noscript>Pocket Wild ha bisogno di JavaScript. / Pocket Wild needs JavaScript.</noscript>
+<script>
+// If a file does not arrive (weak signal), say so and offer to try again.
+(function () {
+  var fail = function () {
+    if (document.body.classList.contains('ready')) return;
+    var it = (navigator.language || '').slice(0, 2) === 'it', b = document.createElement('button');
+    document.getElementById('msg').textContent = it ? 'La rete ha perso un pezzo del quaderno.' : 'The network lost a piece of the notebook.';
+    if (document.getElementById('again')) return;
+    b.id = 'again'; b.textContent = it ? 'Riprova' : 'Try again'; b.onclick = function () { location.reload(); };
+    document.getElementById('boot').appendChild(b);
+  };
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') fail(); }, true);
+  addEventListener('unhandledrejection', fail);
+  setTimeout(fail, 45000);
+})();
+</script>
 <script type="module" src="./src/app/main.js"></script>
 </body>
 </html>

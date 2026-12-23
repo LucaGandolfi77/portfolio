@@ -1,6 +1,6 @@
 // The island: heights, regions, water, resource nodes, collisions. No rendering here.
 import { fbm, noise, hash2, clamp, lerp, smoothstep } from './rng.js';
-import { REGIONS, PLACES, LUMI, ROADS } from '../data/regions.js';
+import { REGIONS, PLACES, LUMI, ROADS, ISLETS } from '../data/regions.js';
 import { NODES } from '../data/items.js';
 
 export const HALF = 360, STEP = 2, N = (HALF * 2) / STEP + 1;
@@ -79,6 +79,8 @@ export class World {
       const isle = smoothstep(338, 286, r);
       h[k] = lerp(-9, this.rawHeight(x, z, w), isle);
     }
+    // islets offshore: only a swimmer, a flyer or a brave pair of lungs gets there
+    for (const p of ISLETS) this.stamp(p.x, p.z, 26, (d, cur) => Math.max(cur, lerp(3.1, -9, smoothstep(7, 26, d))));
     // levelled places
     const flats = [...Object.values(PLACES).map((p) => ({ x: p.x, z: p.z, r: p.flat })), ...LUMI.map((l) => ({ x: l.x, z: l.z, r: 8 }))];
     this.flats = flats;
@@ -234,7 +236,7 @@ export class World {
     ring('origami', 1, 10, 1.6, 14, 1.4, 2.2);
     ring('ghiaccio', 5, 18, 1.2, 15, 1, 2);
     // discoveries
-    this.finds = [];
+    this.finds = ISLETS.map((p, i) => ({ id: `isola${i}`, kind: 'forziere', lock: false, buried: false, region: p.tier, x: p.x, z: p.z, y: this.sample(p.x, p.z) }));
     REGIONS.forEach((r, ri) => {
       let made = 0;
       for (let i = 0; made < 7 && i < 200; i++) {

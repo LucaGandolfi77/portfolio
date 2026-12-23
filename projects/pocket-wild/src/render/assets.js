@@ -8,7 +8,10 @@ const V = new URL('../../models/', import.meta.url).href;
 const cache = new Map();
 
 export const load = (id) => {
-  if (!cache.has(id)) cache.set(id, new Promise((ok, no) => loader.load(`${V}${id}.glb`, ok, undefined, no)));
+  if (!cache.has(id)) {
+    const go = (n) => new Promise((ok, no) => loader.load(`${V}${id}.glb`, ok, undefined, (e) => { if (n > 0) setTimeout(() => go(n - 1).then(ok, no), 500 * (4 - n)); else { cache.delete(id); no(e); } }));
+    cache.set(id, go(3));
+  }
   return cache.get(id);
 };
 

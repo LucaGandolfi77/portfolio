@@ -38,6 +38,9 @@ export const PLACES = {
   pastelli: { x: -96, z: 128, flat: 6, model: 'pastelli', name: ['I Pastelli', 'The Crayons'] }
 };
 
+// Three specks Lina drew in the margin. `tier` = what the chest there is worth.
+export const ISLETS = [{ x: 232, z: 212, tier: 2 }, { x: 34, z: 306, tier: 3 }, { x: -222, z: 226, tier: 4 }];
+
 // Lina's Lights, one per region. The home one is the lamp itself.
 export const LUMI = [
   { id: 'pastello', x: -30, z: 60 },
