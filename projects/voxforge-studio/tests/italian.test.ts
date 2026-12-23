@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PIPER_VOICES } from '../src/tts/voices';
 import { cleanTextForSpeech, splitIntoSpeechChunks } from '../src/parsers/chunker';
 import {
   guessLanguage,
@@ -71,5 +72,12 @@ describe('Italian normaliser', () => {
     expect(guessLanguage('Era una sera di pioggia e il nonno non sapeva che la campana suonava per tutti.')).toBe('it');
     expect(guessLanguage('It was a rainy evening and the old man did not know that the bell was ringing for him.')).toBe('en');
     expect(guessLanguage('Ok.')).toBe('unknown');
+  });
+});
+
+describe('Italian voices', () => {
+  it('offers Paola first, so Italian books pick the clearer voice', () => {
+    const italian = PIPER_VOICES.filter((v) => v.lang.startsWith('it')).map((v) => v.id);
+    expect(italian).toEqual(['it_IT-paola-medium', 'it_IT-riccardo-x_low']);
   });
 });
