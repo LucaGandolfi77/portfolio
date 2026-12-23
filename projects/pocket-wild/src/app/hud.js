@@ -89,7 +89,7 @@ export class Hud {
     this.set('bb', S.base.lamp > 0 && Math.hypot(P.x - HOME.x, P.z - HOME.z) < 34 && !P.mount, (v) => { q.bbuild.hidden = !v; });
     // boss and raid
     const b = sim.boss;
-    this.set('bossn', b ? b.id : 0, () => { q.boss.classList.toggle('on', !!b); if (b) $('b', q.boss).textContent = L(b.d.name); });
+    this.set('bossn', b ? b.id : 0, () => { q.boss.classList.toggle('on', !!b); q.goal.classList.toggle('off', !!b); if (b) $('b', q.boss).textContent = L(b.d.name); });
     if (b) this.set('bosshp', Math.round(b.hp / b.max * 200), (v) => { $('.bar i', q.boss).style.transform = `scaleX(${v / 200})`; });
     const r = sim.raid;
     this.set('raid', r ? (r.t < 0 ? Math.ceil(-r.t) : `${r.wave}/${r.waves} · ${sim.mobs.filter((m) => m.side === 'raid').length}`) + '|' + Math.round(S.base.hp / sim.base.lampHp * 100) : '', (v) => { q.raid.classList.toggle('on', !!v); if (v) { const [x, h] = v.split('|'); q.raid.innerHTML = `${G('flame')}<b>${x}</b><div class="bar"><i style="transform:scaleX(${h / 100})"></i></div>`; } });

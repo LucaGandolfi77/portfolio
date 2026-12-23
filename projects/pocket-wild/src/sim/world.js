@@ -198,6 +198,26 @@ export class World {
     const door = PLACES.arena_bianco;
     add('porta', door.x, door.z - 14, 0, { door: true });
     for (const s of [-0.6, 0, 0.6]) add(null, door.x + s, door.z - 14, 0.5);
+    // arenas: a ring of giant household things, with a gap to walk in
+    const SET = {
+      pastello: [['forbicione', 1.0], ['rocchetto', 1.3], ['ceppo', 1.2], ['forbicione', 0.8], ['rocchetto', 1.3], ['forbicione', 1.0], ['rocchetto', 1.2], ['pastelli', 1.6]],
+      carta: [['cuscini', 1.9], ['origami', 1.5], ['cuscini', 1.7], ['cuscini', 2.0], ['origami', 1.5], ['cuscini', 1.7], ['cuscini', 1.9]],
+      acquerello: [['candela', 1.4], ['barca', 2.0], ['candela', 1.3], ['conchiglia', 1.2], ['candela', 1.4], ['barca', 2.0], ['candela', 1.3]],
+      terracotta: [['cubi', 1.8], ['palla', 1.4], ['cubi', 1.7], ['trottola', 1.5], ['cubi', 1.8], ['palla', 1.3], ['trottola', 1.5], ['cubi', 1.7]],
+      carboncino: [['candela', 1.4], ['candela', 1.3], ['basalto', 1.5], ['candela', 1.4], ['basalto', 1.4], ['candela', 1.3]],
+      bianco: [['cartaccia', 1.4], ['cartaccia', 1.6], ['cartaccia', 1.3], ['cartaccia', 1.6], ['cartaccia', 1.4], ['cartaccia', 1.5]]
+    };
+    for (const [id, p] of Object.entries(PLACES)) {
+      if (!p.arena) continue;
+      const list = SET[p.arena], c = REGIONS.find((q) => q.id === p.arena).c, way = p.arena === 'bianco' ? 0 : Math.atan2(c[0] - p.x, c[1] - p.z), gap = p.arena === 'carboncino' || p.arena === 'bianco' ? 1.9 : 0.75;
+      list.forEach(([model, r], i) => {
+        const span = 6.283 - gap * (p.arena === 'carboncino' || p.arena === 'bianco' ? 2 : 1), n = list.length;
+        let a;
+        if (span < 3.5) { const half = n / 2, side = i < half ? 1 : -1, k = i % half; a = way + side * (0.62 + k * 0.62); } else a = way + gap / 2 + span * (i + 0.5) / n;
+        const d = p.flat - 1.2 + hash2(i, p.x, 21) * 1.6, s = 0.9 + hash2(i, p.z, 22) * 0.3;
+        add(model, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, r * s, { rot: a + 3.1416 + (hash2(i, p.x, 23) - 0.5) * 0.9, s, place: id });
+      });
+    }
     // region dressing: pinnacles, basalt, standing crayons
     const ring = (model, reg, count, r, k, smin = 0.8, smax = 1.3) => {
       const c = REGIONS[reg].c;

@@ -138,7 +138,7 @@ class App {
     const live = this.playing && !this.panelOpen && !this.talking || (this.panelOpen && ['station', 'lamp'].includes(this.panels.open));
     if (!this.playing) { v.camYaw += dt * 0.06; v.camPitch = 0.2; this.acc = 0; }
     if (live) {
-      if (this.stop > 0) { this.stop -= raw; } else this.acc += dt;
+      if (this.stop > 0) { this.stop -= raw; } else if (this.slowT > 0) { this.slowT -= raw; this.acc += dt * 0.3; } else this.acc += dt;
       // camera
       const I = this.input, k = (0.0035 + 0.006 * this.set.sens) * (I.touch ? 1.25 : 1);
       if (!sim.draw) { v.camYaw -= I.lookX * k; v.camPitch = clamp(v.camPitch + I.lookY * k * 0.8, -0.25, 1.25); }
@@ -176,7 +176,7 @@ class App {
     if (foe && !P.mount) { // keep the opponent in front of you
       const dx = foe.x - P.x, dz = foe.z - P.z, d = angDiff(v.camYaw, Math.atan2(dx, dz)), far = Math.min(1, Math.hypot(dx, dz) / 3);
       if (Math.abs(d) > 0.3) v.camYaw += clamp(d - Math.sign(d) * 0.3, -1.2, 1.2) * DT * 2.6 * far;
-      v.camPitch += (0.36 - v.camPitch) * DT;
+      v.camPitch += ((this.sim.boss ? 0.2 : 0.36) - v.camPitch) * DT * 1.5;
       return;
     }
     const m = Math.hypot(inp.mx || 0, inp.mz || 0);
@@ -231,6 +231,8 @@ const EV = {
   smack: (a, e) => { a.stop = e.big ? 0.075 : 0.035; a.sound(e.big ? 'bigsmack' : 'smack'); a.buzz(e.big ? 18 : 8); },
   swing: (a, e, fx) => { fx.swing(e.x, e.y, e.z, e.yaw, e.k, elColor(e.el)); a.sound('swing', undefined, 0, 1 + e.k * 0.08); },
   dodge: (a, e, fx) => { a.sound('dodge'); fx.burst(e.x, e.y + 0.1, e.z, 6, { cols: ['#fff'], sp: 1.6, up: 0.6, sh: 'puff', s0: 0.3, s1: 0.5, a: 0.6, life: 0.4 }); },
+  perfect: (a, e, fx, h) => { a.slowT = 0.34; a.sound('perfect'); a.buzz(12); h.mark(T('perfect'), e.x, e.y + 1.2, e.z, 'skn', 0.9, 0.5); fx.burst(e.x, e.y, e.z, 14, { cols: ['#fff', '#ffd95a', '#7fd8f0'], sp: 4, up: 1.6, sh: 'star', s0: 0.3, life: 0.5 }); h.tip('tut_perfect'); },
+  edge: (a, e, fx) => { a.stop = 0.1; a.sound('bigsmack', undefined, 0, 0.8); fx.burst(e.x, e.y, e.z, 22, { cols: ['#ffd95a', '#fff', '#ff8f5a'], sp: 6, up: 3, g: 6, sh: 'splat', s0: 0.36, life: 0.55 }); a.view.punch = 1; },
   jump: (a) => a.sound('jump'),
   land: (a, e, fx) => { a.sound('land'); fx.burst(e.x, e.y + 0.05, e.z, 6, { cols: ['#fff7e0'], sp: 1.8, up: 0.5, sh: 'puff', s0: 0.25, s1: 0.5, a: 0.6, life: 0.4 }); },
   ouch: (a, e, fx, h) => { a.sound('ouch'); h.mark('-' + e.n, e.x, e.y + 0.8, e.z, 'dmg me', 0.9); const v = h.q.hurtv; v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); a.stop = 0.05; a.buzz(35); h.tip('tut_dodge'); },

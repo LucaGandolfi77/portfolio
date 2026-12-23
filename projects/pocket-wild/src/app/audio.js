@@ -152,6 +152,7 @@ const FX = {
   bell: (a, t) => { for (let k = 0; k < 3; k++) { a.tone(392, t + k * 0.7, 1.4, { v: 0.2, rev: true }); a.tone(392 * 2.76, t + k * 0.7, 0.7, { v: 0.07, rev: true }); } },
   phase: (a, t) => { a.tone(70, t, 0.9, { to: 160, v: 0.3, type: 'sawtooth', lp: 500, a: 0.2 }); a.hiss(t, 0.8, { f: 300, to: 1800, v: 0.2, a: 0.4 }); },
   jar: (a, t, x) => { a.hiss(t, 0.3, { f: 2200, to: 500, v: 0.3 * x, q: 0.5 }); a.tone(1500, t, 0.08, { v: 0.1 * x, type: 'triangle' }); a.tone(180, t, 0.2, { to: 70, v: 0.28 * x }); },
+  perfect: (a, t, x) => { [0, 7, 12].forEach((n, i) => a.tone(N(79 + n), t + i * 0.035, 0.6, { v: 0.09 * x, rev: true })); a.hiss(t, 0.3, { f: 5200, v: 0.08 * x, q: 1.4 }); },
   heal: (a, t, x) => [0, 5, 9].forEach((n, i) => a.tone(N(72 + n), t + i * 0.08, 0.5, { v: 0.07 * x, rev: true })),
   faint: (a, t) => [12, 8, 5, 0].forEach((n, i) => a.tone(N(55 + n), t + i * 0.2, 0.6, { v: 0.13, type: 'triangle', rev: true })),
   // creature voices: body size sets the pitch

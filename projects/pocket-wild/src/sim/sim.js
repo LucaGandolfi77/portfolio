@@ -269,6 +269,7 @@ export class Sim {
 
   hurtPlayer(base, from, el) {
     const p = this.P;
+    if (p.st === 'dodge' && p.inv > 0 && !p.perf) { p.perf = true; p.edge = 3; p.stam = Math.min(100, p.stam + 18); this.count('perfect'); this.emit('perfect', { x: p.x, y: p.y + 1, z: p.z }); }
     if (p.inv > 0 || p.st === 'faint' || this.draw?.phase === 'hold') return;
     const coat = this.S.gear.cappotto || 0;
     const dmg = base * this.diff.dmg * (30 / (30 + 6 + coat * 9 + p.lvl * 0.6)) * this.rng.range(0.9, 1.1);
@@ -411,6 +412,7 @@ export class Sim {
   }
 
   stepPlayer(dt, I) {
+    if (this.P.edge > 0) this.P.edge -= dt;
     const p = this.P, S = this.S, w = this.world;
     p.inv = Math.max(0, p.inv - dt);
     p.comboT -= dt;
@@ -423,7 +425,7 @@ export class Sim {
     if (p.st === 'free') {
       if (I.attack) this.attack();
       else if (I.throw) this.throwJar();
-      else if (I.dodge && p.stam >= 18 && !p.swim) { p.st = 'dodge'; p.t = 0.45; p.stam -= 18; p.inv = 0.42; if (mag > 0.1) p.yaw = dir; p.anim = 'dodge'; this.emit('dodge', { x: p.x, y: p.y, z: p.z }); }
+      else if (I.dodge && p.stam >= 18 && !p.swim) { p.st = 'dodge'; p.perf = false; p.t = 0.45; p.stam -= 18; p.inv = 0.42; if (mag > 0.1) p.yaw = dir; p.anim = 'dodge'; this.emit('dodge', { x: p.x, y: p.y, z: p.z }); }
       else if (I.act) this.act();
       else if (I.skill) this.orderSkill();
     }
@@ -442,7 +444,7 @@ export class Sim {
     } else {
       p.t -= dt;
       if (p.st === 'dodge') { p.vx = Math.sin(p.yaw) * 10.5; p.vz = Math.cos(p.yaw) * 10.5; } else if (p.st === 'swing') this.stepSwing(dt); else if (p.st === 'gather') { p.vx = p.vz = 0; } else { p.vx *= 1 - dt * 8; p.vz *= 1 - dt * 8; }
-      if (I.dodge && (p.st === 'swing') && p.t < 0.24 && p.stam >= 18) { p.st = 'free'; }
+      if (I.dodge && p.st === 'swing' && !p.node && p.stam >= 18) { p.st = 'free'; }
       if (p.t <= 0) { if (p.st === 'gather') this.finishGather(); p.st = 'free'; }
     }
     this.move(p, dt, groundY);
@@ -546,18 +548,19 @@ export class Sim {
     if (!p.struck && k > 0.42) {
       p.struck = true;
       if (p.node) { this.chip(p.node); p.node = null; return; }
-      const big = p.combo === 3, el = this.ally?.el || null;
+      const big = p.combo === 3, el = this.ally?.el || null, edge = p.edge > 0 ? 2 : 1;
       let hit = 0;
       for (const m of [...this.mobs]) {
         if (m.side === 'ally' || m.side === 'crew' || m.side === 'npc' || m.st === 'dazed') continue;
         const d = Math.hypot(m.x - p.x, m.z - p.z) - m.r, a = Math.abs(angDiff(p.yaw, Math.atan2(m.x - p.x, m.z - p.z)));
         if (d < (big ? 2.9 : 2.4) && a < (big ? 1.5 : 1.2) && Math.abs(m.y - p.y) < 3.5) {
           if (!m.stained && this.nearestFoe(p.x, p.z, 4)) continue;
-          this.hurtMob(m, this.brush * (big ? 1.7 : 1), el, 'player');
+          this.hurtMob(m, this.brush * (big ? 1.7 : 1) * edge, el, 'player');
           if (!m.boss) { const q = big ? 1.1 : 0.4; m.x += Math.sin(p.yaw) * q; m.z += Math.cos(p.yaw) * q; }
           hit++;
         }
       }
+      if (hit && edge > 1) { p.edge = 0; this.emit('edge', { x: p.x + Math.sin(p.yaw) * 1.6, y: p.y + 1, z: p.z + Math.cos(p.yaw) * 1.6 }); }
       if (hit) { this.shake = Math.min(1, this.shake + (big ? 0.3 : 0.12)); this.emit('smack', { big }); }
     }
   }
@@ -819,8 +822,8 @@ export class Sim {
     }
     if (k.kind === 'heal') {
       const heal = (o) => { if (o && Math.hypot(o.x - m.x, o.z - m.z) < k.r * 1.4) { o.hp = Math.min(o.max ?? this.maxHp, o.hp + k.power * (o.max ?? this.maxHp)); this.emit('heal', { x: o.x, y: o.y + 1.2, z: o.z }); } };
-      heal(m);
-      if (side === 'ally') { heal(this.P); for (const q of this.mobs) if (q.side === 'crew') heal(q); } else if (m.boss) z({ x: m.x, z: m.z, r: k.r * 0.7, dmg: m.atk * 1.8 });
+      if (m.boss) { if ((m.tucked || 0) <= m.phase) { m.tucked = m.phase + 1; m.hp = Math.min(m.max, m.hp + m.max * 0.05); this.emit('heal', { x: m.x, y: m.y + 2, z: m.z }); } } else heal(m);
+      if (side === 'ally') { heal(this.P); for (const q of this.mobs) if (q.side === 'crew') heal(q); } else if (m.boss) z({ x: m.x, z: m.z, r: k.r * 0.8, dmg: m.atk * 1.7 });
     }
   }
 
@@ -840,6 +843,7 @@ export class Sim {
     const moved = Math.hypot(m.x - ox, m.z - oz);
     if (moved < v * dt * 0.35 && !(m.dodgeT > 0)) { m.dodgeT = 0.7; m.dodgeS = (m.id % 2 ? 1 : -1) * 1.35; }
     m.speed = moved / dt;
+    if (m.boss) { const hx = m.x - m.hx, hz = m.z - m.hz, h = Math.hypot(hx, hz); if (h > 15) { m.x = m.hx + hx / h * 15; m.z = m.hz + hz / h * 15; } }
     m.y += (this.groundFor(m) - m.y) * Math.min(1, dt * 12);
     return false;
   }
@@ -872,6 +876,15 @@ export class Sim {
     if (m.busy > 0) { m.busy -= dt; return; }
     const dp = Math.hypot(p.x - m.x, p.z - m.z);
     if (dp > 34) { m.x = p.x - Math.sin(p.yaw) * 2; m.z = p.z - Math.cos(p.yaw) * 2; m.y = this.groundFor(m); this.emit('poof', { x: m.x, y: m.y + 0.5, z: m.z }); }
+    // a companion reads the ground too: most of the time it steps out of a marked area
+    const dz = this.zones.find((z) => z.side === 'wild' && !z.hit && z.t > 0.18 && this.inZone(z, m.x, m.z, m.r * 0.6) && (z.src * 7 + z.key * 13 + m.id) % 5);
+    if (dz && !this.draw) {
+      let ax = m.x - dz.x, az = m.z - dz.z;
+      if (dz.line) { const b = ax * Math.cos(dz.yaw) - az * Math.sin(dz.yaw), q = b < 0 ? -1 : 1; ax = Math.cos(dz.yaw) * q; az = -Math.sin(dz.yaw) * q; } else if (dz.arc) { const q = angDiff(dz.yaw, Math.atan2(ax, az)) < 0 ? -1 : 1, a = dz.yaw + q * 1.9; ax = Math.sin(a); az = Math.cos(a); }
+      const L = Math.hypot(ax, az) || 1;
+      this.walk(m, m.x + ax / L * 5, m.z + az / L * 5, Math.max(m.d.run * 1.3, 7.5), dt); m.anim = 'run';
+      return;
+    }
     let f = m.target && this.byId(m.target);
     if (!f || !this.hostile(f) || Math.hypot(f.x - p.x, f.z - p.z) > 17) f = this.nearestFoe(p.x, p.z, 11, (q) => q.target || q.boss || this.P.sinceHit < 4);
     m.target = f ? f.id : null;
@@ -879,7 +892,13 @@ export class Sim {
       const d = Math.hypot(f.x - m.x, f.z - m.z) - f.r - m.r;
       if (d < m.reach) {
         m.speed = 0; m.yaw = turnTo(m.yaw, Math.atan2(f.x - m.x, f.z - m.z), dt * 9); m.anim = 'idle';
-        if (m.cd <= 0) { m.st = 'strike'; m.t = 0.7; m.struck = false; m.cd = 1.5; m.anim = 'attack'; m.animT = 0; }
+        if (m.boss) {
+          if (m.cd <= 0) { // big swipes are drawn on the ground like every other boss attack
+            m.st = 'skill'; m.t = 1.15; m.cd = this.rng.range(2, 3) * (1 - m.phase * 0.12) / this.diff.foe; m.anim = 'attack'; m.animT = 0; m.yaw = Math.atan2(f.x - m.x, f.z - m.z);
+            this.zones.push({ side: 'wild', dmg: m.atk * 1.15, el: m.el, delay: 0.72, t: 0, src: m.id, key: this.mobId++, x: m.x, z: m.z, r: m.reach + m.r + 0.9, yaw: m.yaw, arc: 0.95 });
+            this.emit('windup', { id: m.id, x: m.x, y: m.y + m.d.h * m.scale, z: m.z });
+          }
+        } else if (m.cd <= 0) { m.st = 'strike'; m.t = 0.7; m.struck = false; m.cd = 1.5; m.anim = 'attack'; m.animT = 0; }
       } else { this.walk(m, f.x, f.z, m.d.run * 1.05, dt); m.anim = 'run'; }
       return;
     }
@@ -946,7 +965,10 @@ export class Sim {
       if (!f) { m.target = null; m.st = 'idle'; return; }
       const d = Math.hypot(f.x - m.x, f.z - m.z) - f.r - m.r, home = Math.hypot(m.x - m.hx, m.z - m.hz);
       if (!m.boss && (home > 42 || d > 26)) { m.target = null; m.st = 'idle'; m.hp = m.max; return; }
-      if (m.boss && Math.hypot(p.x - m.hx, p.z - m.hz) > 34) { m.target = null; m.st = 'home'; m.hp = m.max; return; }
+      if (m.boss) { // the fight stays in its glade; walking far away for a while calms the boss down
+        m.away = Math.hypot(p.x - m.hx, p.z - m.hz) > 34 || p.st === 'faint' ? (m.away || 0) + dt : 0;
+        if (m.away > 5) { m.target = null; m.st = 'home'; m.hp = m.max; m.phase = 0; m.away = 0; return; }
+      }
       if (m.boss) this.bossMind(m, f, d);
       if (m.st !== 'chase') return;
       if (this.draw && f.player) { m.speed = 0; m.anim = 'idle'; return; }
@@ -992,7 +1014,7 @@ export class Sim {
       if (!here && d < 70 && (ri < 5 || this.S.flags.bianco)) {
         const final = ri === 5;
         const m = this.mob({ sp: reg.boss, lvl: reg.lvl[1] + (final ? 2 : 1), x: pl.x, z: pl.z - (final ? 6 : 2), boss: true, stained: true, region: ri, scale: final ? 1 : SP[reg.boss].legend ? 1.35 : 1.9, yaw: 0 });
-        m.max *= final ? 11 : 6.5; m.max *= this.diff.foe; m.hp = m.max; m.atk *= final ? 1.25 : 1.15; m.phase = 0;
+        m.max *= final ? 8.5 : [4.6, 4.2, 6.2, 7.6, 3.6][ri]; m.max *= this.diff.foe; m.hp = m.max; m.atk *= final ? 0.95 : ri === 4 ? 0.8 : 0.9; m.phase = 0;
       } else if (here && d > 95 && here.st !== 'dazed') this.kill(here);
     }
   }
@@ -1042,7 +1064,7 @@ export class Sim {
       this.emit('boom', { x: z.x, y: this.ground(z.x, z.z), z: z.z, r: z.r, yaw: z.yaw, arc: z.arc, line: z.line, el: z.el, side: z.side });
       if (z.side === 'wild') {
         if (this.inZone(z, this.P.x, this.P.z, 0.2) && this.P.y - this.ground(this.P.x, this.P.z) < 1.6) this.hurtPlayer(z.dmg, z, z.el);
-        for (const m of [...this.mobs]) if ((m.side === 'ally' || m.side === 'crew') && !m.ridden && this.inZone(z, m.x, m.z, m.r * 0.5)) this.hurtMob(m, z.dmg * 0.6, z.el, z.src);
+        for (const m of [...this.mobs]) if ((m.side === 'ally' || m.side === 'crew') && !m.ridden && this.inZone(z, m.x, m.z, m.r * 0.5)) this.hurtMob(m, z.dmg * 0.35, z.el, z.src);
       } else for (const m of [...this.mobs]) if (this.hostile(m) && this.inZone(z, m.x, m.z, m.r)) this.hurtMob(m, z.dmg, z.el, this.ally?.id);
     }
     this.zones = this.zones.filter((z) => z.t < z.delay + 0.35);

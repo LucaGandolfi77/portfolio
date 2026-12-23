@@ -207,9 +207,9 @@ void main(){ vec3 n = normalize(d); float y = n.y;
       const u = a.mat.userData.u, cd = this.cam.position.distanceTo(a.root.position) - m.r;
       a.root.visible = !sim.draw || sim.draw.m === m;
       u.uFade.value = sim.draw || m.ridden ? 1 : smoothstep(1.4, 3.4, cd);
-      const own = m.side === 'ally' || m.side === 'crew' || m.side === 'npc' ? 1 : m.stained ? 0.35 : 0.8;
-      u.uOwn.value += (own - u.uOwn.value) * Math.min(1, dt * 3);
-      const st = m.stained && !m.blot ? 0.3 + 0.7 * clamp(m.hp / m.max, 0, 1) : 0;
+      const own = m.side === 'ally' || m.side === 'crew' || m.side === 'npc' ? 1 : m.boss ? 1 : m.stained ? 0.6 : 0.95;
+      u.uOwn.value += (own - u.uOwn.value) * Math.min(1, dt * 5);
+      const st = m.stained && !m.blot ? (m.sp === 'silenzio' ? 0.3 : m.boss ? 0.62 : 0.72) * (0.55 + 0.45 * clamp(m.hp / m.max, 0, 1)) : 0;
       u.uStain.value += (st - u.uStain.value) * Math.min(1, dt * 7);
       u.uFlash.value = m.flash > 0 ? 0.75 : 0;
       // animation
@@ -337,7 +337,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     const portrait = c.aspect < 0.8;
     let dist = (portrait ? 7.4 : 6.1) * this.zoom, h = 1.25;
     if (P.mount) { dist += P.mount.d.ride.type === 'fly' ? 4.5 : 2; h = P.mount.d.h * P.mount.scale * 0.8 + 0.9 + (P.mount.hover || 0); }
-    if (sim.boss) { dist += 3.2; h += 0.4; } else if (this.fight) dist += 1.3;
+    if (sim.boss) { dist += 3; h += 1.2; } else if (this.fight) dist += 1.3;
     if (this.build) { dist = 14; }
     this.camDist += (dist - this.camDist) * Math.min(1, dt * 3);
     const pitch = this.build ? Math.max(0.85, this.camPitch) : this.camPitch;
@@ -356,6 +356,7 @@ void main(){ vec3 n = normalize(d); float y = n.y;
     if (sh > 0.001) { c.position.x += Math.sin(this.t * 61) * sh; c.position.y += Math.sin(this.t * 73 + 1) * sh; }
     c.lookAt(this.lookS);
     const fov = 52 + (P.mount ? Math.min(9, (P.rs || 0) * 0.6) : 0) + (c.aspect < 0.8 ? 8 : 0);
+    if (this.punch > 0.01) { this.punch *= Math.exp(-dt * 7); c.fov = fov - 7 * this.punch; c.updateProjectionMatrix(); }
     if (Math.abs(c.fov - fov) > 0.05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
   }
 

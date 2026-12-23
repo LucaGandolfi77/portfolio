@@ -469,6 +469,98 @@ def lume(m):
         m.tube(R, [(.75 + math.cos(a) * .24, 2.07, math.sin(a) * .24), (.75 + math.cos(a) * .28, 2.68, math.sin(a) * .28)], .02, '#e8b64c', sides=4, ink=.012)
 
 
+# ---- giant household things around the arenas
+@prop('mondo', .06)
+def forbicione(m):
+    """Dressmaker shears driven into the ground, tall as a house."""
+    for sx in (-1, 1):
+        m.plate(R, [(-.34, -.6), (.3, -.6), (.42, 1.2), (.2, 3.1), (-.12, 3.1), (-.3, 1.2)], .16, '#dfe6ee', at=(sx * .3, 0, sx * .09), r3=(0, 0, sx * 13))
+        c = Vector((sx * -.95, 4.35, sx * .09))
+        m.tube(R, [(sx * -.33, 2.95, sx * .09), (sx * -.62, 3.5, sx * .09)], [.2, .19], '#e2574c', sides=8)
+        m.tube(R, [c + Vector((math.cos(a) * .62, math.sin(a) * .85, 0)) for a in [TAU * i / 14 for i in range(15)]], .19, '#e2574c', sides=8)
+    m.lathe(R, (0, 2.3, -.24), [(.001, 0), (.2, 0), (.2, .48), (.001, .5)], '#f3cf55', r3=(90, 0, 0), sides=12)
+
+
+@prop('mondo', .05)
+def rocchetto(m):
+    """A cotton reel the size of a barrel."""
+    m.lathe(R, (0, -.1, 0), [(.95, 0), (1.0, .12), (.95, .3), (.5, .42)], '#d79a5d', sides=16)
+    m.lathe(R, (0, .3, 0), [(.6, 0), (.86, .12), (.88, .6), (.86, 1.05), (.6, 1.2)], '#4fa3c7', sides=16, paint=lambda p, n, c: mix(c, rgb('#2f7295'), .8) if int(p.y * 16) % 2 else c)
+    m.lathe(R, (0, 1.45, 0), [(.5, 0), (.95, .12), (1.0, .3), (.95, .42), (.2, .42), (.18, .3)], '#d79a5d', sides=16)
+    m.tube(R, [(.86, 1.1, .1), (1.25, .5, .3), (1.5, .06, .8), (2.3, .05, .7), (2.7, .05, 1.3)], .045, '#4fa3c7', sides=5, ink=.02)
+
+
+@prop('mondo', .06)
+def cuscini(m):
+    """A heap of pillows with buttons and piping."""
+    for (c, r, col, r3) in (((-.7, .5, .1), (1.25, .5, .95), '#f2a65a', (4, 12, 6)), ((.95, .48, -.2), (1.1, .46, .9), '#7fc4b4', (-6, -24, -8)), ((.1, 1.25, -.1), (1.1, .42, .85), '#e97f82', (6, 40, 4)), ((.05, 1.95, 0), (.8, .36, .7), '#9aa5e3', (-5, 10, -7))):
+        e = Ellip(c, r, r3)
+
+        def b(bm, e=e):
+            for v in bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=1)['verts']:
+                x, y, z = v.co.x, v.co.y, v.co.z
+                k = max(abs(x), abs(y), 1e-3) / max(math.hypot(x, y), 1e-3)
+                f = 1 + (1 / k - 1) * .75 * (1 - abs(z)) ** .5
+                q = e.m @ Vector((x * f * e.r.x, z * e.r.y * (1 - .28 * max(0, 1 - 4 * math.hypot(x, y))), y * f * e.r.z)) + e.c
+                v.co = V(q)
+        m.part(R, col, b, paint=lambda p, n, k_, e=e: rgb('#fff6e6') if abs((e.inv @ (p - e.c)).y) < e.r.y * .13 else k_)
+        m.egg(R, e.m @ Vector((0, e.r.y * .76, 0)) + e.c, .11, '#fff6e6', seg=8, rings=6, ink=.02)
+
+
+@prop('mondo', .05)
+def candela(m):
+    """A candle stub, still warm."""
+    m.lathe(R, (0, -.1, 0), [(1.25, 0), (1.45, .14), (1.4, .26), (.7, .2)], '#e8b64c', sides=16)
+    m.lathe(R, (0, .1, 0), [(.62, 0), (.6, 1.9), (.52, 2.05), (.3, 1.98)], '#fff4dc', sides=14)
+    for a, h, l in ((.4, 2.0, .9), (1.9, 1.98, 1.3), (3.3, 2.02, .7), (4.7, 1.97, 1.1)):
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        m.tube(R, [d * .56 + Vector((0, h, 0)), d * .66 + Vector((0, h - .3, 0)), d * .64 + Vector((0, h - l, 0))], [.1, .11, .14], '#fff9ea', sides=6)
+    m.tube(R, [(0, 2.0, 0), (.02, 2.3, .02)], .05, '#3a3548', sides=5, ink=.02)
+    m.lathe(R, (.02, 2.25, .02), [(.001, 0), (.2, .22), (.16, .5), (.001, .95)], '#ffd65a', sides=8, ink=0, flag=.5, paint=lambda p, n, c: rgb('#fff6c8') if p.y < 2.6 else rgb('#ffb038'))
+
+
+@prop('mondo', .05)
+def cubi(m):
+    """Three building blocks and what they are holding up."""
+    for c, s, r, a, b in (((-.75, .7, 0), 1.45, 8, '#e2574c', '#ffd45a'), ((.95, .7, .3), 1.45, -20, '#4fa3c7', '#fff6e6'), ((.05, 2.08, .1), 1.35, 32, '#7fb85e', '#fff6e6')):
+        m.box(R, c, (s, s, s), a, r3=(0, r, 0), bevel=.09)
+        M = Matrix.Rotation(math.radians(r), 3, 'Y')
+        for k in range(4):
+            q = Matrix.Rotation(math.radians(r + 90 * k), 3, 'Y')
+            o = Vector(c) + q @ Vector((0, 0, s / 2 + .005))
+            m.box(R, o, (s * .74, s * .74, .03), b, r3=(0, r + 90 * k, 0), bevel=0, ink=0)
+            if k % 2:
+                m.lathe(R, o, [(.001, 0), (s * .2, 0), (s * .2, .05), (.001, .05)], a, r3=(90, r + 90 * k, 0), sides=14, ink=0)
+            else:
+                m.plate(R, [(-s * .22, -s * .2), (s * .22, -s * .2), (0, s * .23)], .06, a, at=o, r3=(0, r + 90 * k, 0), ink=0)
+
+
+@prop('mondo', .05)
+def palla(m):
+    """A beach ball with six gores."""
+    gs = [rgb(c) for c in ('#e2574c', '#fff6e6', '#4fa3c7', '#fff6e6', '#ffd45a', '#fff6e6')]
+    m.egg(R, (0, 1.2, 0), 1.25, '#fff6e6', seg=24, rings=12, r3=(24, 0, 18), paint=lambda p, n, c: gs[int((math.atan2(p.z - .1, p.x + .35 * (p.y - 1.2)) / TAU + 1) * 6) % 6])
+
+
+@prop('mondo', .05)
+def trottola(m):
+    """A spinning top that fell asleep on its side."""
+    m.lathe(R, (0, .95, 0), [(.001, -1.35), (.08, -1.25), (.35, -.7), (1.0, -.05), (1.02, .12), (.6, .35), (.14, .42), (.12, .95), (.19, 1.0), (.17, 1.12), (.001, 1.14)], '#e2574c', r3=(0, 0, 52), sides=16,
+            paint=lambda p, n, c: (lambda h: rgb('#ffd45a') if -.05 < h < .16 else rgb('#4fa3c7') if h < -.7 else rgb('#d79a5d') if h > .4 else c)(p.x * -.788 + (p.y - .95) * .616))
+
+
+@prop('mondo', .05)
+def cartaccia(m):
+    """A drawing that came out wrong, crumpled and thrown."""
+    rnd = random.Random(12)
+
+    def b(bm):
+        for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)['verts']:
+            q = v.co * rnd.uniform(.76, 1.16)
+            v.co = V((q.x * 1.3, max(-.1, 1.0 + q.z * 1.1), q.y * 1.25))
+    m.part(R, '#fbfaf6', b, smooth=False, paint=lambda p, n, c: rgb('#8fa3c4') if int(p.y * 7 + p.x * 2) % 5 == 0 else mix(c, rgb('#c9d3e6'), max(0, -n.y) * .8 + .15))
+
+
 @prop('mondo', .012)
 def fiamma(m):
     m.egg(R, (0, .16, 0), (.15, .2, .15), '#ffdf80', seg=8, rings=7, flag=.5, ink=0)
