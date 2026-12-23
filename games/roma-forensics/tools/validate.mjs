@@ -1,0 +1,3 @@
+/* node tools/validate.mjs — completeness, reachability, solvability and fairness of every case. */
+import { CASES } from '../js/cases/index.js'; import { validate } from '../js/validate.js'; import { LABS } from '../js/lab.js';
+let bad = 0; for (const c of CASES) { const e = validate(c, { labTypes: LABS }); bad += e.length; console.log(`${e.length ? 'FAIL' : 'ok  '} ${c.id}: ${c.finds.length} finds, ${c.labs.length} tests, ${Object.keys(c.facts).length} facts, ${Object.keys(c.talk).length} lines, ${c.script.pages.length} pages`); e.forEach((x) => console.log('   ' + x)); } process.exit(bad ? 1 : 0);

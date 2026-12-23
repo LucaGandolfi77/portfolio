@@ -8,7 +8,7 @@ if (!src || !cli) { console.error('usage: node tools/pack-models.mjs <raw folder
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'models'); let a = 0, b = 0;
 for (const f of fs.readdirSync(src).filter((n) => n.endsWith('.glb') && n.includes(only)).sort()) {
   const i = path.join(src, f), o = path.join(out, f), set = f.startsWith('set_');
-  const args = ['-i', i, '-o', o, '-c', '-kn', '-km', '-ke', '-vp', set ? '15' : '13', '-vn', '8', '-vt', '12', '-vc', '8', '-at', '12', '-ar', '10', '-af', '15'];
+  const args = ['-i', i, '-o', o, '-c', '-kn', '-km', '-ke', '-vp', set ? '15' : '13', '-vn', '8', ...(set ? ['-kv', '-vtf'] : ['-vt', '12']), '-vc', '8', '-at', '12', '-ar', '10', '-af', '15'];
   const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
   if (r.status) { console.error(f, r.stdout, r.stderr); process.exit(1); }
   const w = (r.stdout + r.stderr).trim(); if (w) console.log(w);
