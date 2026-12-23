@@ -6,7 +6,7 @@ import { createMimoMesh, createProfessorMesh, createBiominoMesh, getMat } from '
 import { flatten, bakeParts, windTime, solidMaterial, swayMaterial, glassMaterial } from './bake.js';
 import { guideFor } from './guide.js';
 import { ObjectBatches } from './objectbatches.js';
-import { loadCharacters } from './characters.js';
+import { loadCharacters, TALL } from './characters.js';
 import { VISITORS_BY_ID } from '../data/visitors.js';
 
 const REGIONS_BY_ID = Object.fromEntries(REGIONS.map((x) => [x.id, x]));
@@ -181,7 +181,7 @@ export class WorldRenderer3D {
       this.profMesh = root;
     }
     this.scene.add(this.profMesh);
-    // Kenney Mini Characters replace the sculpted Gemma and Professor once loaded
+    // the Blender cast replaces the sculpted Gemma and Orsola once loaded
     this.cast = null;
     this.mimo = null;
     this.prof = null;
@@ -808,11 +808,11 @@ export class WorldRenderer3D {
       ctx.fillText(text, p.x, p.y + 1);
     };
 
-    drawTag(sim.profPos.x, 1.05, sim.profPos.y, 'Orsola', '#ffe89c');
+    drawTag(sim.profPos.x, TALL.prof + 0.08, sim.profPos.y, 'Orsola', '#ffe89c');
     for (const v of sim.visitorsHere || []) {
       const meta = VISITORS_BY_ID[v.id];
       const st = sim.visitorStatus(v.id);
-      if (meta) drawTag(v.x, 1.05, v.y, `${st.fresh ? '❗ ' : st.ready ? '✅ ' : ''}${meta.name}`, '#cfe8ff');
+      if (meta) drawTag(v.x, TALL[v.id] + 0.08, v.y, `${st.fresh ? '❗ ' : st.ready ? '✅ ' : ''}${meta.name}`, '#cfe8ff');
     }
     for (const res of sim.region.residents) {
       const bio = BIOMINI_BY_ID[res.id];
@@ -884,29 +884,11 @@ export class WorldRenderer3D {
 
   useCharacters(cast) {
     this.cast = cast;
-    // Mimo: the purple one, a sprout on the head and the aura of the active power
+    // Gemma: the powers light up the core on her chest, the body keeps its colours
     const mimo = cast.make('mimo');
-    mimo.mesh.material = mimo.mesh.material.clone();   // tinted by the powers, alone
-    mimo.baseColor = mimo.mesh.material.color.clone();
-    if (mimo.core) {
-      // the own model: the powers light up the chest core, the body keeps its colours
-      mimo.core.material = mimo.core.material.clone();
-      mimo.coreEmissive = mimo.core.material.emissive.clone();
-      mimo.coreIntensity = mimo.core.material.emissiveIntensity;
-    }
-    const sprout = new THREE.Group();
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.12, 6), getMat(0x459c52, { roughness: 0.5 }));
-    stem.position.y = 0.06;
-    sprout.add(stem);
-    const leafGeo = new THREE.SphereGeometry(0.075, 8, 6);
-    for (const sx of [-1, 1]) {
-      const leaf = new THREE.Mesh(leafGeo, getMat(0x7be87f, { roughness: 0.45 }));
-      leaf.position.set(sx * 0.07, 0.13, 0);
-      leaf.rotation.z = -sx * 0.45;
-      leaf.scale.set(1.25, 0.42, 0.7);
-      sprout.add(leaf);
-    }
-    if (!mimo.custom) mimo.attach('head', sprout, 0, 0.96, 0);   // the own model has its leaves
+    mimo.core.material = mimo.core.material.clone();
+    mimo.coreEmissive = mimo.core.material.emissive.clone();
+    mimo.coreIntensity = mimo.core.material.emissiveIntensity;
     const auraMat = new THREE.MeshBasicMaterial({ color: 0x79e087, transparent: true, opacity: 0.3, depthWrite: false });
     const aura = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), auraMat);
     aura.position.y = 0.48;
@@ -915,24 +897,9 @@ export class WorldRenderer3D {
     mimo.aura = aura;
     mimo.auraMat = auraMat;
     mimo.play('idle');
-    // Orsola: glasses and lab coat, a crown of leaves, the quest beacon
-    const prof = cast.make('prof', 1.12);
-    const crown = new THREE.Group();
-    const tuft = new THREE.SphereGeometry(0.09, 8, 6);
-    const greens = [0x2f6b43, 0x4a945f, 0x74c27c];
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      const t = new THREE.Mesh(tuft, getMat(greens[i % 3], { roughness: 0.6 }));
-      t.position.set(Math.sin(a) * 0.17, 0, Math.cos(a) * 0.15);
-      t.scale.set(1, 0.7, 1);
-      crown.add(t);
-    }
-    prof.attach('head', crown, 0, 1.12, 0);
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 6, 14), getMat(0xe0a54a, { roughness: 0.6 }));
-    scarf.rotation.x = Math.PI / 2;
-    prof.attach('torso', scarf, 0, 0.62, 0);
+    const prof = cast.make('prof');
     const beacon = this.profMesh.userData.beacon;
-    beacon.position.y = 0.05;
+    beacon.position.y = TALL.prof - 1.12;
     prof.root.add(beacon);
     prof.play('idle');
     this.scene.remove(this.mimoMesh);
@@ -940,6 +907,37 @@ export class WorldRenderer3D {
     this.scene.add(mimo.root, prof.root);
     this.mimo = mimo;
     this.prof = prof;
+  }
+
+  /** Every innesto is a bud of its colour, grown on Gemma's head: her story shows on her. */
+  syncInnesti(powers) {
+    const key = powers.join();
+    if (key === this.innestiKey) return;
+    this.innestiKey = key;
+    if (this.innesti) { this.innesti.removeFromParent(); this.innesti.traverse((o) => o.geometry?.dispose()); }
+    const g = new THREE.Group();
+    const grown = POWERS.filter((p) => p.id !== 'hand' && powers.includes(p.id));
+    const all = POWERS.length - 1;
+    for (const p of grown) {
+      const a = ((POWERS.indexOf(p) - 0.5) / all) * Math.PI * 2;
+      const bud = new THREE.Group();
+      const mat = getMat(p.color, { emissive: p.color, emissiveIntensity: 0.22, roughness: 0.4 });
+      for (let i = 0; i < 4; i++) {
+        const t = (i / 4) * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.026, 7, 5), mat);
+        petal.position.set(Math.cos(t) * 0.027, 0.012, Math.sin(t) * 0.027);
+        petal.scale.y = 0.7;
+        bud.add(petal);
+      }
+      const heart = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 5), getMat(0xfff0b8, { emissive: 0xffd76a, emissiveIntensity: 0.35 }));
+      heart.position.y = 0.03;
+      bud.add(heart);
+      bud.position.set(Math.sin(a) * 0.215, 0, Math.cos(a) * 0.2);
+      bud.rotation.set(Math.cos(a) * 0.8, 0, -Math.sin(a) * 0.8);
+      g.add(bud);
+    }
+    this.innesti = grown.length ? flatten(g).root : null;
+    if (this.innesti) this.mimo.attach('head', this.innesti, 0, 0.825, 0);
   }
 
   animateCast(sim, dt, joystick) {
@@ -963,25 +961,17 @@ export class WorldRenderer3D {
     if (g && g.mimo.seq !== this.seenGesture.mimo) { this.seenGesture.mimo = g.mimo.seq; m.gesture(g.mimo.name); }
     if (g && g.prof.seq !== this.seenGesture.prof) { this.seenGesture.prof = g.prof.seq; this.prof.gesture(g.prof.name); }
     const pMeta = player.morphPower ? POWERS.find((p) => p.id === player.morphPower) : null;
-    if (pMeta && m.core) {
+    m.aura.visible = !!pMeta;
+    if (pMeta) {
       m.core.material.emissive.set(pMeta.color);
       m.core.material.emissiveIntensity = 1.1 + Math.sin(this.time * 16) * 0.35;
-      m.aura.visible = true;
-      m.auraMat.color.set(pMeta.color);
-      m.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
-    } else if (m.core) {
-      m.core.material.emissive.copy(m.coreEmissive);
-      m.core.material.emissiveIntensity = m.coreIntensity * (0.85 + Math.sin(this.time * 2.2) * 0.15);
-      m.aura.visible = false;
-    } else if (pMeta) {
-      m.mesh.material.color.copy(m.baseColor).lerp(new THREE.Color(pMeta.color), 0.45);
-      m.aura.visible = true;
       m.auraMat.color.set(pMeta.color);
       m.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
     } else {
-      m.mesh.material.color.copy(m.baseColor);
-      m.aura.visible = false;
+      m.core.material.emissive.copy(m.coreEmissive);
+      m.core.material.emissiveIntensity = m.coreIntensity * (0.85 + Math.sin(this.time * 2.2) * 0.15);
     }
+    this.syncInnesti(sim.state.unlockedPowers);
     m.update(dt);
 
     const p = this.prof;
@@ -1052,7 +1042,7 @@ export class WorldRenderer3D {
     this.syncResidents(region);
     this.syncFx3D(sim);
 
-    // 3-4. Gemma and Orsola: Kenney characters, or the sculpted ones while loading
+    // 3-4. Gemma and Orsola: the Blender cast, or the sculpted ones while loading
     if (this.mimo) this.animateCast(sim, dt, joystick);
     else {
       // 3. Animate Gemma (squash-stretch hop, facing yaw, morph aura)

@@ -1,17 +1,17 @@
 """
-Morfalia: the protagonist, an original design (proposed name "Gemma").
+Morfalia: Gemma, the protagonist (internal id "mimo"), an original design.
 
 A bud spirit woken from the glass case: a big ivory porcelain head under two
 teal leaves and a curled tendril, a small acorn-like body tied with a teal woven
 band, a glowing amber core on the chest (the one part the powers tint), leaf
 paddles for hands and two round feet. No human figure, no purple blob.
 
-Built from primitives, rigidly skinned to the same 7 bones the Kenney cast uses
+Built from primitives, rigidly skinned to the 7 bones the whole cast uses
 (root, torso, head, arm-left, arm-right, leg-left, leg-right) so the game can
 attach things to `head` as before. It carries its own six clips:
 idle, walk, sprint, interact-right, pick-up, emote-yes.
 
-Output: models/mimo.glb (mesh `char_mimo`, rig `rig_mimo`, one vertex-colour
+Output: blender/mimo.raw.glb, packed into models/mimo.glb by scripts/pack.mjs (mesh `char_mimo`, rig `rig_mimo`, one vertex-colour
 material `corpo` and one emissive material `nucleo`). Headless, from a fresh
 factory scene, so no open .blend is touched:
 
@@ -27,7 +27,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'models', 'mimo.glb')
+OUT = os.path.join(HERE, 'mimo.raw.glb')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 PREVIEW = ARGS[ARGS.index('--preview') + 1] if '--preview' in ARGS else None
 
@@ -43,10 +43,6 @@ PALETTE = {
     'white': (1.0, 1.0, 1.0),
     'blush': (0.95, 0.58, 0.50),
 }
-
-
-def srgb_to_linear(c):
-    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
 def reset():
@@ -147,20 +143,20 @@ BONES = {
 }
 
 
-def make_rig():
-    arm = bpy.data.armatures.new('rig_mimo')
-    rig = bpy.data.objects.new('rig_mimo', arm)
+def make_rig(name='mimo', bones=BONES):
+    arm = bpy.data.armatures.new('rig_' + name)
+    rig = bpy.data.objects.new('rig_' + name, arm)
     bpy.context.scene.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode='EDIT')
     eb = {}
-    for name, (h, t, parent) in BONES.items():
-        b = arm.edit_bones.new(name)
+    for bone, (h, t, parent) in bones.items():
+        b = arm.edit_bones.new(bone)
         b.head, b.tail = h, t
         b.roll = 0
         if parent:
             b.parent = eb[parent]
-        eb[name] = b
+        eb[bone] = b
     bpy.ops.object.mode_set(mode='OBJECT')
     return rig
 
@@ -184,14 +180,13 @@ def make_materials():
     return corpo, nucleo
 
 
-def make_mesh(rig, corpo, nucleo):
+def make_mesh(rig, corpo, nucleo=None, name='mimo'):
     bm = bmesh.new()
     col_layer = bm.loops.layers.color.new('Col')
     deform = bm.verts.layers.deform.verify()
     bone_index = {name: i for i, name in enumerate(BONES)}
     for src, color, bone, mat in PARTS:
         vmap = {}
-        lin = (*srgb_to_linear(color), 1.0)
         for v in src.verts:
             nv = bm.verts.new(v.co)
             nv[deform][bone_index[bone]] = 1.0
@@ -201,17 +196,20 @@ def make_mesh(rig, corpo, nucleo):
             nf.smooth = True
             nf.material_index = 1 if mat == 'nucleo' else 0
             for loop in nf.loops:
-                loop[col_layer] = lin
+                c = color(loop.vert.co) if callable(color) else color     # a colour, or a paint by place
+                loop[col_layer] = (*c, 1.0)     # a byte layer holds sRGB: Blender and the exporter convert it
         src.free()
-    me = bpy.data.meshes.new('char_mimo')
+    PARTS.clear()
+    me = bpy.data.meshes.new('char_' + name)
     bm.to_mesh(me)
     bm.free()
     me.materials.append(corpo)
-    me.materials.append(nucleo)
-    ob = bpy.data.objects.new('char_mimo', me)
+    if nucleo:
+        me.materials.append(nucleo)
+    ob = bpy.data.objects.new('char_' + name, me)
     bpy.context.scene.collection.objects.link(ob)
-    for name in BONES:
-        ob.vertex_groups.new(name=name)
+    for bone in BONES:
+        ob.vertex_groups.new(name=bone)
     ob.parent = rig
     mod = ob.modifiers.new('Armature', 'ARMATURE')
     mod.object = rig
@@ -357,4 +355,5 @@ def main():
         preview(rig, mesh, PREVIEW)
 
 
-main()
+if __name__ == '__main__':
+    main()
