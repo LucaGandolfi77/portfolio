@@ -1,0 +1,308 @@
+import { CAMPAIGN, TUTORIAL } from '../campaign/scenarios';
+import { objectiveText } from '../campaign/ScenarioRunner';
+import type { Scenario } from '../campaign/types';
+import { DIFFICULTIES } from '../core/difficulty';
+import { FEATS } from '../core/feats';
+import { clockText, t } from '../core/i18n';
+import { MAP_TYPES } from '../core/map';
+import type { MatchSummary, Owner } from '../core/types';
+import type { SkirmishSetup } from '../core/uiTypes';
+import type { Settings } from '../engine/persistence';
+import type { Game } from '../engine/Game';
+import { icon } from './icons';
+
+type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'feats' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
+
+const stars = (n: number, of = 3) => `<span class="stars" aria-label="${n}/${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
+
+/** Title, campaign, options, pause and results: plain pages over the living field. */
+export class Menus {
+  private readonly root = document.createElement('div');
+  private screen: Screen | null = null;
+  private readonly trail: Screen[] = [];
+  private mission: Scenario = CAMPAIGN[0]!;
+  private setup: SkirmishSetup;
+  private note = '';
+  private confirming = '';
+
+  constructor(
+    parent: HTMLElement,
+    private readonly game: Game,
+  ) {
+    this.setup = { ...game.settings.setup };
+    this.root.className = 'menus';
+    this.root.hidden = true;
+    parent.append(this.root);
+    this.root.addEventListener('click', this.click);
+    this.root.addEventListener('input', this.input);
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'Escape' && this.screen && this.trail.length) this.back();
+      else if (event.code === 'Escape' && this.screen === 'pause') this.game.resume();
+    });
+  }
+
+  open(screen: Screen, note = ''): void {
+    this.note = note;
+    this.confirming = '';
+    this.trail.length = 0;
+    this.show(screen);
+  }
+
+  close(): void {
+    this.screen = null;
+    this.root.hidden = true;
+    this.root.replaceChildren();
+  }
+
+  private go(screen: Screen): void {
+    if (this.screen) this.trail.push(this.screen);
+    this.show(screen);
+  }
+
+  private back(): void {
+    this.show(this.trail.pop() ?? (this.game.state === 'menu' ? 'title' : this.game.state === 'matchover' ? 'over' : 'pause'));
+  }
+
+  private show(screen: Screen): void {
+    this.screen = screen;
+    this.root.hidden = false;
+    this.root.dataset.screen = screen;
+    const scroll = this.root.querySelector('.scroll')?.scrollTop ?? 0;
+    this.root.innerHTML = this.page(screen);
+    const same = this.root.querySelector<HTMLElement>('.scroll');
+    if (same && this.repaint) same.scrollTop = scroll;
+    this.repaint = false;
+    if (screen === 'over') this.drawCharts();
+    this.root.querySelector<HTMLElement>('h1,h2')?.setAttribute('tabindex', '-1');
+  }
+
+  private repaint = false;
+  private again(): void {
+    this.repaint = true;
+    if (this.screen) this.show(this.screen);
+  }
+
+  private frame(title: string, body: string, foot = '', wide = true): string {
+    return `<section class="sheet${wide ? ' wide' : ''}"><header><button class="round" data-m="back" aria-label="${t('m.back')}">${icon('chevron', 'left')}</button><h2>${title}</h2></header><div class="scroll">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</section>`;
+  }
+
+  private button(action: string, text: string, style = ''): string {
+    return `<button class="btn ${style}" data-m="${action}">${text}</button>`;
+  }
+
+  private choice(name: string, options: Array<[value: string, label: string]>, current: string): string {
+    return `<div class="seg" role="group">${options.map(([value, label]) => `<button data-m="${name}:${value}" aria-pressed="${value === current}" class="${value === current ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+  }
+
+  private unlocked(index: number): boolean {
+    return index === 0 || !!this.game.progress[CAMPAIGN[index - 1]!.id];
+  }
+
+  private page(screen: Screen): string {
+    const { game } = this;
+    switch (screen) {
+      case 'title': {
+        const { saveInfo } = game;
+        const where = saveInfo ? (saveInfo.scenarioId ? t(`s.${saveInfo.scenarioId}`) : t('m.skirmish')) : '';
+        const won = CAMPAIGN.filter((m) => game.progress[m.id]).length;
+        const phone = matchMedia('(pointer: coarse)').matches;
+        const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone;
+        return `<section class="title"><div class="brand"><h1>Crown <i>&amp;</i> Keep</h1><p>${t('m.sub')}</p>${this.note ? `<p class="note">${this.note}</p>` : ''}</div>
+          <nav>
+            ${saveInfo ? `<button class="btn main" data-m="continue">${t('m.continue')}<small>${where} · ${clockText(saveInfo.time)}</small></button>` : ''}
+            <button class="btn ${saveInfo ? '' : 'main'}" data-m="go:campaign">${t('m.campaign')}<small>${won}/${CAMPAIGN.length}</small></button>
+            <button class="btn" data-m="go:skirmish">${t('m.skirmish')}</button>
+            <button class="btn ${game.feats.has('lesson') || won ? '' : 'glow'}" data-m="lesson">${t('m.tutorial')}</button>
+            <div class="row"><button class="btn small" data-m="go:feats">${icon('star')}${t('m.feats')}</button><button class="btn small" data-m="go:help">${icon('book')}${t('m.help')}</button><button class="btn small" data-m="go:settings">${icon('settings')}${t('m.settings')}</button></div>
+          </nav>
+          <p class="foot">v${__APP_VERSION__}${phone && !standalone ? ` · ${t('m.install')}` : ''}</p></section>`;
+      }
+      case 'campaign':
+        return this.frame(
+          t('m.campaign'),
+          `<ol class="missions">${CAMPAIGN.map((m, i) => {
+            const record = game.progress[m.id];
+            const open = this.unlocked(i);
+            return `<li><button data-m="mission:${m.id}" class="${open ? '' : 'locked'}${record ? ' won' : ''}"><em>${open ? i + 1 : icon('lock')}</em><span><b>${t(`s.${m.id}`)}</b><small>${t(`map.${m.map}`)}${record ? ` · ${t('m.best', { time: clockText(record.bestTime) })}` : ''}</small></span>${open ? stars(record?.stars ?? 0) : ''}</button></li>`;
+          }).join('')}</ol>${game.progress[CAMPAIGN.at(-1)!.id] ? this.button('go:epilogue', t('m.epilogue')) : ''}`,
+        );
+      case 'brief': {
+        const m = this.mission;
+        const limits = [m.timeLimit ? t('m.limit', { time: clockText(m.timeLimit) }) : '', m.keepVillagers ? t('o.keep', { n: m.keepVillagers }) : ''].filter(Boolean);
+        return this.frame(
+          t(`s.${m.id}`),
+          `<div class="story"><p>${t(`s.${m.id}.1`)}</p><p>${t(`s.${m.id}.2`)}</p></div><div class="aims"><h3>${t('m.objectives')}</h3><ul>${m.objectives.map((o) => `<li class="${o.optional ? 'extra' : ''}">${icon(o.optional ? 'star' : 'target')}${objectiveText(o)}${o.optional ? ` <small>${t('h.optional')}</small>` : ''}</li>`).join('')}${limits.map((l) => `<li class="limit">${icon('clock')}${l}</li>`).join('')}</ul></div>`,
+          this.button('start', t('m.begin'), 'main'),
+        );
+      }
+      case 'skirmish': {
+        const { map, difficulty, wealth } = this.setup;
+        const maps = [...MAP_TYPES, 'random'] as const;
+        return this.frame(
+          t('m.skirmish'),
+          `<div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
+           <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p></div><div>
+           <h3>${t('m.rival')}</h3>${this.choice('difficulty', DIFFICULTIES.map((d) => [d, t(`m.${d}`)]), difficulty)}<p class="about">${t(`m.${difficulty}d`)}</p>
+           <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}</div></div>`,
+          this.button('skirmish', t('m.begin'), 'main'),
+        );
+      }
+      case 'feats':
+        return this.frame(`${t('m.feats')} ${game.feats.count}/${FEATS.length}`, `<ul class="feats">${FEATS.map((id) => `<li class="${game.feats.has(id) ? 'on' : ''}">${icon(game.feats.has(id) ? 'star' : 'lock')}<span><b>${t(`f.${id}`)}</b><small>${t(`fd.${id}`)}</small></span></li>`).join('')}</ul>`);
+      case 'help': {
+        const mouse = matchMedia('(pointer: fine)').matches;
+        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
+      }
+      case 'settings': {
+        const s = game.settings;
+        const yes = (name: string, on: boolean) => this.choice(name, [['1', t('m.on')], ['0', t('m.off')]], on ? '1' : '0');
+        const slider = (name: string, value: number, label: string) => `<input type="range" min="0" max="1" step="0.05" value="${value}" data-slider="${name}" aria-label="${label}">`;
+        const rows: Array<[string, string]> = [
+          [t('m.language'), this.choice('language', [['it', 'Italiano'], ['en', 'English']], s.language)],
+          [t('m.graphics'), this.choice('quality', (['auto', 'low', 'medium', 'high'] as const).map((q) => [q, t(`m.${q}`)]), s.quality)],
+          [t('m.sound'), slider('sound', s.sound, t('m.sound'))],
+          [t('m.music'), slider('music', s.music, t('m.music'))],
+          ...('vibrate' in navigator ? [[t('m.haptics'), yes('haptics', s.haptics)] as [string, string]] : []),
+          [t('m.left'), yes('leftHanded', s.leftHanded)],
+          [t('m.bars'), yes('allBars', s.allBars)],
+        ];
+        return this.frame(t('m.settings'), `<div class="options">${rows.map(([label, control]) => `<div><span>${label}</span>${control}</div>`).join('')}</div>`);
+      }
+      case 'pause': {
+        const m = game.scenario?.scenario;
+        const sure = (id: string, label: string) => (this.confirming === id ? t('m.tapAgain') : label);
+        const goals = game.scenarioStatus?.objectives ?? [];
+        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
+          ${goals.length ? `<ul class="aims scroll">${goals.map((o) => `<li class="${o.done ? 'done' : ''}">${icon(o.done ? 'check' : o.optional ? 'star' : 'target')}${o.text}${o.showCount ? ` <b>${o.current}/${o.target}</b>` : ''}</li>`).join('')}</ul>` : ''}
+          <nav>${this.button('resume', t('m.resume'), 'main')}${this.button('freeze', t('m.orders'))}
+          <div class="row">${this.button('go:settings', t('m.settings'), 'small')}${this.button('go:help', t('m.help'), 'small')}</div>
+          <div class="row">${this.button('restart', sure('restart', t('m.restart')), 'small')}${m ? '' : this.button('surrender', sure('surrender', t('m.surrender')), 'small')}${this.button('menu', t('m.toMenu'), 'small')}</div></nav></section>`;
+      }
+      case 'over':
+        return this.results();
+      case 'epilogue':
+      case 'story':
+        return `<section class="sheet tale"><h2>${t('m.epilogue')}</h2><div class="scroll story">${[1, 2, 3].map((n) => `<p>${t(`s.epilogue.${n}`)}</p>`).join('')}</div><footer>${this.button(screen === 'story' ? 'results' : 'back', t('m.back'), 'main')}</footer></section>`;
+    }
+  }
+
+  private results(): string {
+    const result = this.game.result!;
+    const { summary, won, scenario } = result;
+    const next = won ? this.game.nextMission() : null;
+    const last = won && scenario?.id === CAMPAIGN.at(-1)!.id;
+    const reason = summary.reason === 'conquest' && !won ? 'lostConquest' : summary.reason;
+    const row = (label: string, value: (o: Owner) => number | string) => `<tr><th>${label}</th><td class="us">${value(0)}</td><td class="them">${value(1)}</td></tr>`;
+    const total = (o: Owner) => Math.round(Object.values(summary.stats[o].gathered).reduce((a, b) => a + b, 0));
+    return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial ? stars(result.stars) : ''}</header>
+      <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}
+      ${result.feats.map((id) => `<p class="feat">${icon('star')}<b>${t(`f.${id}`)}</b> ${t(`fd.${id}`)}</p>`).join('')}
+      <div class="numbers"><table><thead><tr><th></th><td class="us">${t('side.0')}</td><td class="them">${t('side.1')}</td></tr></thead><tbody>
+      ${row(t('m.score'), (o) => summary.stats[o].score)}${row(t('m.gathered'), total)}${row(t('m.trained'), (o) => summary.stats[o].unitsTrained)}${row(t('m.killed'), (o) => summary.stats[o].unitsKilled)}${row(t('m.lost'), (o) => summary.stats[o].unitsLost)}${row(t('m.built'), (o) => summary.stats[o].buildingsBuilt)}</tbody></table>
+      <div class="charts"><figure><figcaption>${t('m.chartArmy')}</figcaption><canvas data-chart="0"></canvas></figure><figure><figcaption>${t('m.chartWealth')}</figcaption><canvas data-chart="2"></canvas></figure></div></div></div>
+      <footer>${last ? this.button('story', t('m.epilogue'), 'main') : next ? this.button(`mission:${next.id}`, t('m.next'), 'main') : this.button('restart!', t('m.again'), 'main')}${next || last ? this.button('restart!', t('m.again')) : ''}${this.button('menu', t('m.toMenu'))}</footer></section>`;
+  }
+
+  private drawCharts(): void {
+    const summary: MatchSummary = this.game.result!.summary;
+    for (const canvas of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
+      const column = Number(canvas.dataset.chart) as 0 | 2;
+      const ratio = Math.min(3, window.devicePixelRatio || 1);
+      const width = canvas.clientWidth || 240;
+      const height = canvas.clientHeight || 90;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(ratio, ratio);
+      const lines = summary.stats.map((side) => side.history.map((entry) => entry[column]));
+      const top = Math.max(1, ...lines.flat());
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(240,230,205,.65)';
+      ctx.fillText(String(Math.round(top)), 2, 11);
+      ctx.textAlign = 'right';
+      ctx.fillText(clockText(summary.duration), width - 2, height - 2);
+      ctx.strokeStyle = 'rgba(240,230,205,.2)';
+      ctx.beginPath();
+      ctx.moveTo(0, height - 14.5);
+      ctx.lineTo(width, height - 14.5);
+      ctx.stroke();
+      lines.forEach((line, owner) => {
+        ctx.strokeStyle = owner ? '#e8705f' : '#6fb0ff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash(owner ? [5, 3] : []);
+        ctx.beginPath();
+        line.forEach((value, i) => ctx.lineTo((i / Math.max(1, line.length - 1)) * (width - 2) + 1, height - 15 - (value / top) * (height - 32)));
+        ctx.stroke();
+      });
+    }
+  }
+
+  private input = (event: Event): void => {
+    const slider = event.target as HTMLInputElement;
+    if (slider.dataset.slider) this.game.change({ [slider.dataset.slider]: Number(slider.value) } as Partial<Settings>);
+  };
+
+  private click = (event: MouseEvent): void => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-m]');
+    if (!button) return;
+    const { game } = this;
+    const [action, value = ''] = button.dataset.m!.split(':') as [string, string?];
+    game.audio.play('click', { volume: 0.4 });
+    const twice = (id: string) => {
+      if (this.confirming === id) return true;
+      this.confirming = id;
+      this.again();
+      return false;
+    };
+    switch (action) {
+      case 'back': return this.back();
+      case 'go': return this.go(value as Screen);
+      case 'continue': return game.continueGame();
+      case 'lesson':
+        this.mission = TUTORIAL;
+        return this.go('brief');
+      case 'mission': {
+        const index = CAMPAIGN.findIndex((m) => m.id === value);
+        if (!this.unlocked(index)) {
+          button.classList.add('shake');
+          button.querySelector('small')!.textContent = t('m.locked');
+          return;
+        }
+        this.mission = CAMPAIGN[index]!;
+        if (this.screen === 'over') {
+          this.trail.length = 0;
+          return this.show('brief');
+        }
+        return this.go('brief');
+      }
+      case 'start': return game.startMission(this.mission.id);
+      case 'skirmish': return game.startSkirmish({ ...this.setup });
+      case 'map':
+        this.setup.map = value as SkirmishSetup['map'];
+        return this.again();
+      case 'difficulty':
+        this.setup.difficulty = value as SkirmishSetup['difficulty'];
+        return this.again();
+      case 'wealth':
+        this.setup.wealth = Number(value);
+        return this.again();
+      case 'language':
+      case 'quality':
+        game.change({ [action]: value } as Partial<Settings>);
+        return this.again();
+      case 'haptics':
+      case 'leftHanded':
+      case 'allBars':
+        game.change({ [action]: value === '1' });
+        return this.again();
+      case 'resume': return game.resume();
+      case 'freeze': return game.resume(0);
+      case 'restart': return twice('restart') ? game.restart() : undefined;
+      case 'restart!': return game.restart();
+      case 'surrender': return twice('surrender') ? game.surrender() : undefined;
+      case 'menu': return void game.toMenu();
+      case 'story': return this.show('story');
+      case 'results': return this.show('over');
+    }
+  };
+}

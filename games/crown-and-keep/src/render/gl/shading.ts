@@ -21,6 +21,7 @@ export const globals = {
   uShadow: { value: new Vector2(0, 1 / 1024) },
   uTeams: { value: [0x2a5fae, 0xb5322a, 0xd49a1f, 0x7a7f86].map((hex) => new Color(hex)) },
   uHaze: { value: new Vector4(0.62, 0.72, 0.78, 0) },
+  uView: { value: new Vector2(800, 400) },
 };
 
 export const COMMON = /* glsl */ `

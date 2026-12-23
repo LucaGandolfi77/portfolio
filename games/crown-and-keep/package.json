@@ -12,7 +12,7 @@
     "preview:https": "vite preview --host --port 4443 --mode https",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/gen-icons.mjs",
-    "blender": "blender --background --python blender/generate_pack.py -- --out public/models",
+    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py",
     "test": "vitest run"
   },
   "dependencies": {

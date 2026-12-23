@@ -1,6 +1,7 @@
 import { GRID_SIZE } from './config';
 import { Rng, clamp } from './math';
-import type { ResourceNode, ResourceNodeKind, ResourceType, SkirmishMap, Vec2 } from './types';
+import type { MapType, ResourceNode, ResourceNodeKind, ResourceType, SkirmishMap, Vec2 } from './types';
+import { findPath } from '../worker/pathfinder';
 
 interface NodeSpec {
   kind: ResourceNodeKind;
@@ -12,6 +13,7 @@ interface NodeSpec {
 const NODE_SPECS: Record<ResourceNodeKind, NodeSpec> = {
   tree_pine: { kind: 'tree_pine', resource: 'wood', amount: 100, radius: 0.44 },
   tree_oak: { kind: 'tree_oak', resource: 'wood', amount: 110, radius: 0.5 },
+  tree_birch: { kind: 'tree_birch', resource: 'wood', amount: 80, radius: 0.4 },
   berry: { kind: 'berry', resource: 'food', amount: 140, radius: 0.48 },
   gold: { kind: 'gold', resource: 'gold', amount: 380, radius: 0.55 },
   stone: { kind: 'stone', resource: 'stone', amount: 320, radius: 0.55 },
@@ -54,12 +56,31 @@ function fbm(x: number, z: number, seed: number): number {
   return total;
 }
 
+export const MAP_TYPES: readonly MapType[] = ['meadow', 'river', 'highland', 'lakes', 'forest', 'classic'];
+
+export function parseMapType(value: unknown): MapType {
+  return MAP_TYPES.includes(value as MapType) ? (value as MapType) : 'classic';
+}
+
+export function generateMap(seed: number, type: MapType = 'classic'): SkirmishMap {
+  return type === 'classic' ? classicMap(seed) : wildMap(seed, type);
+}
+
+function makeNode(id: number, kind: ResourceNodeKind, tx: number, tz: number, variant: number): ResourceNode {
+  const spec = NODE_SPECS[kind];
+  return {
+    id, kind, resource: spec.resource, x: tx + 0.5, z: tz + 0.5, amount: spec.amount, maxAmount: spec.amount, radius: spec.radius,
+    tx, tz, variant, depleted: false, hitAt: -99, hitFrom: 0, depletedAt: -99,
+  };
+}
+
 /**
+ * The map of the first releases, kept unchanged so that old saves still fit.
  * Builds a fair, point-symmetric 64×64 skirmish map. Every gameplay-relevant
  * feature is generated once on the left half and mirrored across x = N-1-x.
  * A guaranteed central corridor plus two side lanes keeps A* routing healthy.
  */
-export function generateMap(seed: number): SkirmishMap {
+function classicMap(seed: number): SkirmishMap {
   const rng = new Rng(seed);
   const size = GRID_SIZE;
   const tiles = new Uint8Array(size * size);
@@ -135,21 +156,7 @@ export function generateMap(seed: number): SkirmishMap {
     const spec = NODE_SPECS[kind];
     const place = (x: number, z: number) => {
       const id = nodes.length + 1;
-      nodes.push({
-        id,
-        kind,
-        resource: spec.resource,
-        x: x + 0.5,
-        z: z + 0.5,
-        amount: spec.amount,
-        maxAmount: spec.amount,
-        radius: spec.radius,
-        tx: x,
-        tz: z,
-        variant: Math.floor(rng.next() * 3),
-        depleted: false,
-        reservedBy: -1,
-      });
+      nodes.push(makeNode(id, kind, x, z, Math.floor(rng.next() * 3)));
       occupied.add(key(x, z));
       if (spec.kind !== 'berry') tiles[key(x, z)] = 1;
     };
@@ -264,6 +271,7 @@ export function generateMap(seed: number): SkirmishMap {
   }
 
   return {
+    type: 'classic',
     seed,
     size,
     tiles,
@@ -288,4 +296,238 @@ export function mapTileAt(map: SkirmishMap, tx: number, tz: number): number {
 
 export function treeCount(map: SkirmishMap): number {
   return map.nodes.filter((node) => node.resource === 'wood').length;
+}
+
+const PLATEAU = 2.6;
+export const WATER_LEVEL = -0.42;
+
+/** River, highland, lakes, forest and meadow: every feature is mirrored through the centre, so both sides get the same land. */
+function wildMap(seed: number, type: MapType): SkirmishMap {
+  for (let attempt = 0; ; attempt++) {
+    const map = tryWildMap(seed, type, seed + attempt * 7919);
+    const grid = map.tiles.map((value) => (value ? 1 : 0));
+    const path = findPath(grid, GRID_SIZE, map.playerStart.x + 4, map.playerStart.z, map.aiStart.x - 4, map.aiStart.z);
+    if (path.length > 0 || attempt > 12) return map;
+  }
+}
+
+function tryWildMap(seed: number, type: MapType, roll: number): SkirmishMap {
+  const rng = new Rng(roll ^ 0x5bd1e995);
+  const N = GRID_SIZE;
+  const tiles = new Uint8Array(N * N);
+  const heights = new Float32Array(N * N);
+  const terrain = new Uint8Array(N * N);
+  const nodes: ResourceNode[] = [];
+  const reserved = new Uint8Array(N * N);
+  const at = (x: number, z: number) => z * N + x;
+  const inside = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N;
+  const both = (x: number, z: number, fn: (index: number, x: number, z: number) => void) => {
+    if (inside(x, z)) fn(at(x, z), x, z);
+    if (inside(N - 1 - x, N - 1 - z)) fn(at(N - 1 - x, N - 1 - z), N - 1 - x, N - 1 - z);
+  };
+  const base = { x: 10, z: 32 };
+  const baseDistance = (x: number, z: number) =>
+    Math.min(Math.hypot(x + 0.5 - base.x, z + 0.5 - base.z), Math.hypot(x + 0.5 - (N - base.x), z + 0.5 - (N - base.z)));
+  /** Noise with the same value on the mirrored tile. */
+  const even = (x: number, z: number, f: number, k: number) =>
+    (fbm(x * f, z * f, roll + k) + fbm((N - 1 - x) * f, (N - 1 - z) * f, roll + k)) / 2;
+
+  for (let z = 0; z < N; z++) {
+    for (let x = 0; x < N; x++) {
+      const calm = clamp((baseDistance(x, z) - 5) / 7, 0, 1);
+      heights[at(x, z)] = (even(x, z, 0.07, 1) - 0.5) * (type === 'highland' ? 1.8 : 1.3) * calm;
+      terrain[at(x, z)] = even(x, z, 0.09, 211) > 0.55 ? 1 : 0;
+    }
+  }
+
+  const water = (x: number, z: number) => {
+    const i = at(x, z);
+    terrain[i] = 3;
+    tiles[i] = 2;
+    heights[i] = -1.15;
+  };
+  if (type === 'river') {
+    const phase = rng.range(0, 6.28);
+    const swing = rng.range(3.5, 6);
+    // An odd function of the distance from the middle keeps the two banks alike.
+    const centre = (z: number) => {
+      const t = z - 31.5;
+      return 31.5 + Math.sin(t * 0.13) * swing + Math.sin(t * 0.31) * 1.3 * Math.cos(phase);
+    };
+    const fords = [31.5 - rng.range(15, 19), 31.5];
+    for (let z = 0; z < N; z++) {
+      const half = 2.1 + Math.abs(Math.sin((z - 31.5) * 0.21)) * 0.9;
+      const ford = fords.some((f) => Math.abs(z - f) < 2.1 || Math.abs(N - 1 - z - f) < 2.1);
+      for (let x = 0; x < N; x++) {
+        if (Math.abs(x - centre(z)) >= half) continue;
+        if (ford) {
+          terrain[at(x, z)] = 4;
+          heights[at(x, z)] = -0.58;
+        } else water(x, z);
+      }
+    }
+  }
+  if (type === 'lakes' || type === 'meadow') {
+    const lakes = type === 'lakes'
+      ? [{ x: 31.5, z: 31.5, r: rng.range(5.5, 7) }, { x: rng.range(20, 26), z: rng.range(9, 14), r: rng.range(4, 5.5) }, { x: rng.range(6, 12), z: rng.range(53, 57), r: rng.range(3, 4.5) }]
+      : [{ x: rng.range(24, 30), z: rng.range(10, 16), r: rng.range(2.6, 3.8) }];
+    for (const lake of lakes) {
+      for (let z = 0; z < N; z++) {
+        for (let x = 0; x < N; x++) {
+          const dx = x - lake.x;
+          const dz = z - lake.z;
+          const wobble = 1 + (even(x, z, 0.16, 31) - 0.5) * 0.9;
+          if (Math.hypot(dx, dz * 1.15) < lake.r * wobble && baseDistance(x, z) > 11) both(x, z, (_, px, pz) => water(px, pz));
+        }
+      }
+    }
+  }
+  if (type === 'highland') {
+    const hills = [
+      { x: rng.range(22, 26), z: rng.range(12, 16), r: rng.range(7, 8.5) },
+      { x: rng.range(24, 28), z: rng.range(43, 47), r: rng.range(5, 6) },
+    ];
+    const level = new Uint8Array(N * N);
+    for (const hill of hills)
+      for (let z = 1; z < N - 1; z++)
+        for (let x = 1; x < N - 1; x++) {
+          const angle = Math.atan2(z - hill.z, x - hill.x);
+          const edge = hill.r * (1 + 0.16 * Math.sin(angle * 3 + hill.x) + 0.1 * Math.sin(angle * 5 + hill.z));
+          if (Math.hypot(x - hill.x, z - hill.z) < edge && baseDistance(x, z) > 11.5) both(x, z, (i) => (level[i] = 1));
+        }
+    const ramp = new Float32Array(N * N).fill(-1);
+    for (const hill of hills)
+      for (const aim of [Math.atan2(base.z - hill.z, base.x - hill.x), Math.atan2(31.5 - hill.z, 31.5 - hill.x + 3), Math.atan2(base.z - hill.z, base.x - hill.x) + 2.6]) {
+        const dx = Math.cos(aim);
+        const dz = Math.sin(aim);
+        let edge = 0;
+        while (edge < 14 && inside(Math.round(hill.x + dx * edge), Math.round(hill.z + dz * edge)) && level[at(Math.round(hill.x + dx * edge), Math.round(hill.z + dz * edge))]) edge += 0.25;
+        for (let z = 0; z < N; z++)
+          for (let x = 0; x < N; x++) {
+            const along = (x - hill.x) * dx + (z - hill.z) * dz;
+            const across = Math.abs(-(x - hill.x) * dz + (z - hill.z) * dx);
+            if (across < 1.9 && along > edge - 2.6 && along < edge + 3.2) both(x, z, (i) => (ramp[i] = Math.max(ramp[i]!, clamp((edge + 2.4 - along) / 4.6, 0, 1))));
+          }
+      }
+    for (let z = 0; z < N; z++)
+      for (let x = 0; x < N; x++) {
+        const i = at(x, z);
+        if (ramp[i]! >= 0) {
+          heights[i] = PLATEAU * ramp[i]!;
+          terrain[i] = 6;
+        } else if (level[i]) heights[i] = PLATEAU + heights[i]! * 0.15;
+        else {
+          let foot = false;
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, z + dz) && level[at(x + dx, z + dz)] && ramp[at(x + dx, z + dz)]! < 0) foot = true;
+          if (foot) {
+            terrain[i] = 5;
+            tiles[i] = 2;
+          }
+          heights[i]! *= 0.4;
+        }
+      }
+  }
+
+  // Worn paths: from each keep to the middle and around the clearing.
+  const dirt = (x: number, z: number, radius: number) => {
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++)
+        if (Math.hypot(dx, dz) <= radius) both(Math.round(x) + dx, Math.round(z) + dz, (i) => {
+          if (terrain[i]! < 3) terrain[i] = 2;
+          reserved[i] = 1;
+        });
+  };
+  for (let t = 0; t <= 1; t += 0.02) dirt(base.x + 3 + (31.5 - base.x - 3) * t, base.z + Math.sin(t * 5 + roll) * 1.6 * (1 - t), 1.1);
+  for (let a = 0; a < 6.28; a += 0.2) dirt(base.x + Math.cos(a) * 3.1, base.z + Math.sin(a) * 3.1, 1);
+
+  for (const tx0 of [TC_TX, N - TC_TX - TC_SIZE])
+    for (let z = TC_TZ - 1; z < TC_TZ + TC_SIZE + 1; z++) for (let x = tx0 - 1; x < tx0 + TC_SIZE + 1; x++) reserved[at(x, z)] = 1;
+
+  const free = (x: number, z: number) => inside(x, z) && !tiles[at(x, z)] && !reserved[at(x, z)] && terrain[at(x, z)]! < 3;
+  const add = (kind: ResourceNodeKind, x: number, z: number): boolean => {
+    x = Math.round(x);
+    z = Math.round(z);
+    if (!free(x, z) || !free(N - 1 - x, N - 1 - z) || (x === N - 1 - x && z === N - 1 - z)) return false;
+    const variant = rng.int(0, 2);
+    both(x, z, (i, px, pz) => {
+      nodes.push(makeNode(nodes.length + 1, kind, px, pz, variant));
+      tiles[i] = 1;
+    });
+    return true;
+  };
+  const patch = (kind: ResourceNodeKind, x: number, z: number, count: number, spread: number) => {
+    for (let placed = 0, guard = 0; placed < count && guard < count * 40; guard++) {
+      const a = rng.range(0, 6.28);
+      const r = Math.sqrt(rng.next()) * (spread + guard * 0.02);
+      if (add(kind, x + Math.cos(a) * r, z + Math.sin(a) * r)) placed++;
+    }
+  };
+  const around = (angle: number, radius: number) => ({ x: base.x + Math.cos(angle) * radius, z: base.z + Math.sin(angle) * radius });
+  // Near each keep: berries, gold, stone, two woods. Directions vary, distances do not.
+  const turn = rng.pick([0, 1]) ? 1 : -1;
+  let spot = around(turn * rng.range(0.9, 1.2), 7);
+  patch('berry', spot.x, spot.z, 6, 1.7);
+  spot = around(-turn * rng.range(0.75, 1.0), 7.5);
+  patch('gold', spot.x, spot.z, 3, 1.3);
+  spot = around(-turn * rng.range(1.75, 2.1), 7.5);
+  patch('stone', spot.x, spot.z, 3, 1.3);
+  const trees = (x: number, z: number, count: number, spread: number) => {
+    for (let placed = 0, guard = 0; placed < count && guard < count * 12; guard++) {
+      const a = rng.range(0, 6.28);
+      const r = Math.pow(rng.next(), 0.7) * spread;
+      const px = x + Math.cos(a) * r;
+      const pz = z + Math.sin(a) * r;
+      const cold = fbm(px * 0.05, pz * 0.05, roll + 91);
+      const kind: ResourceNodeKind = rng.chance(0.16) ? 'tree_birch' : cold > 0.5 !== rng.chance(0.14) ? 'tree_pine' : 'tree_oak';
+      if (add(kind, px, pz)) placed++;
+    }
+  };
+  spot = around(turn * rng.range(1.9, 2.4), 9);
+  trees(spot.x, spot.z, 18, 3.6);
+  spot = around(-turn * rng.range(0.05, 0.25), 13);
+  trees(spot.x, spot.z + turn * 4, 14, 3.2);
+  // Farther out: second berries and richer deposits worth fighting for.
+  patch('berry', 21 + rng.range(-2, 2), turn > 0 ? 52 : 11, 4, 1.6);
+  patch('gold', 27 + rng.range(-2, 2), 31.5 + turn * rng.range(9, 12), 3, 1.5);
+  patch('stone', 25 + rng.range(-2, 2), 31.5 - turn * rng.range(10, 13), 3, 1.5);
+  patch('gold', 12 + rng.range(-3, 3), 31.5 - turn * rng.range(20, 23), 2, 1.4);
+  patch('stone', 9 + rng.range(-3, 3), 31.5 + turn * rng.range(20, 23), 2, 1.4);
+
+  const wanted = type === 'forest' ? 400 : type === 'meadow' ? 190 : 230;
+  for (let guard = 0; guard < 160 && nodes.length < wanted; guard++) {
+    const x = rng.range(1, N - 2);
+    const z = rng.range(1, N - 2);
+    if (baseDistance(x, z) < (type === 'forest' ? 11 : 13)) continue;
+    trees(x, z, rng.int(6, type === 'forest' ? 20 : 14), rng.range(2.2, type === 'forest' ? 5 : 4));
+  }
+
+  return {
+    type, seed, size: N, tiles, heights, terrain, nodes,
+    playerStart: { ...base },
+    aiStart: { x: N - base.x, z: N - base.z },
+    playerTownCenter: { tx: TC_TX, tz: TC_TZ },
+    aiTownCenter: { tx: N - TC_TX - TC_SIZE, tz: TC_TZ },
+  };
+}
+
+/** Ground height in metres at a point given in tiles; steep steps stay steep instead of becoming slopes. */
+export function groundHeight(map: SkirmishMap, x: number, z: number): number {
+  const fx = clamp(x - 0.5, 0, GRID_SIZE - 1.001);
+  const fz = clamp(z - 0.5, 0, GRID_SIZE - 1.001);
+  const x0 = Math.floor(fx);
+  const z0 = Math.floor(fz);
+  const i = z0 * GRID_SIZE + x0;
+  const a = map.heights[i]!;
+  const b = map.heights[i + 1]!;
+  const c = map.heights[i + GRID_SIZE]!;
+  const d = map.heights[i + GRID_SIZE + 1]!;
+  let u = fx - x0;
+  let v = fz - z0;
+  if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > 1.5) {
+    u = clamp((u - 0.28) / 0.44, 0, 1);
+    v = clamp((v - 0.28) / 0.44, 0, 1);
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+  }
+  return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
 }

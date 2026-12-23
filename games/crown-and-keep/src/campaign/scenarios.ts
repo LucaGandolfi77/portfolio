@@ -2,116 +2,53 @@ import type { PathingService } from '../sim/pathing';
 import { World } from '../sim/World';
 import type { Scenario } from './types';
 
-/**
- * Original missions for the Azure Crown against the Iron Banner.
- * Every objective is derived from world state, so missions survive save/restore.
- */
+/** The lesson and the eight missions of the Azure Crown against the Iron Banner. */
 export const TUTORIAL: Scenario = {
   id: 'tutorial',
-  title: 'The Steward’s Lesson',
-  tagline: 'A guided first hour in the keep, with no enemy to fear.',
-  brief: [
-    'Steward Maren walks you through the keep: villagers, houses, soldiers and the climb to the Banner Age.',
-    'The Iron Banner will not march while you learn. Follow the highlighted step in the mission card.',
-  ],
   seed: 20261201,
+  map: 'classic',
   difficulty: 'easy',
   aiGrace: 1e9,
   tutorial: true,
+  par: 1e9,
   start: { resources: { food: 650, wood: 450, gold: 60, stone: 0 } },
   objectives: [
-    {
-      kind: 'selectKind',
-      unit: 'villager',
-      text: 'Select a villager',
-      hint: 'Tap a villager. On a keyboard press Q to jump to an idle one.',
-    },
-    {
-      kind: 'working',
-      count: 3,
-      text: 'Put 3 villagers to work',
-      hint: 'With villagers selected, tap berries, a tree or a mine. Tap a foundation to build.',
-    },
-    {
-      kind: 'gather',
-      resource: 'wood',
-      amount: 40,
-      text: 'Gather 40 wood',
-      hint: 'Send villagers to trees. They carry 10 at a time and walk back to the Town Center.',
-    },
-    {
-      kind: 'units',
-      unit: 'villager',
-      count: 5,
-      text: 'Grow to 5 villagers',
-      hint: 'Tap the Town Center, then a villager card. Food pays for them and each needs house room.',
-    },
-    {
-      kind: 'buildings',
-      building: 'house',
-      count: 1,
-      text: 'Raise a house',
-      hint: 'Select villagers → Build → House → tap open ground → Place. Houses add +5 population.',
-    },
-    {
-      kind: 'buildings',
-      building: 'barracks',
-      count: 1,
-      text: 'Raise a barracks',
-      hint: 'Build → Military tab → Barracks. Soldiers are trained there.',
-    },
-    {
-      kind: 'army',
-      count: 3,
-      text: 'Field 3 soldiers (your scout counts)',
-      hint: 'Select the barracks and train militia or spearmen.',
-    },
-    {
-      kind: 'groupAssigned',
-      text: 'Save your soldiers as a control group',
-      hint: 'Select the soldiers (E or the Army button), then hold a number chip for half a second, or press Shift+1.',
-    },
-    {
-      kind: 'age',
-      age: 2,
-      text: 'Advance to the Banner Age',
-      hint: 'Needs 500 food and two other buildings. Select the Town Center and choose Advance.',
-    },
+    { kind: 'selectKind', unit: 'villager', hint: 'hint.selectKind' },
+    { kind: 'working', count: 3, hint: 'hint.working' },
+    { kind: 'gather', resource: 'wood', amount: 40, hint: 'hint.gather' },
+    { kind: 'units', unit: 'villager', count: 5, hint: 'hint.units' },
+    { kind: 'buildings', building: 'house', count: 1, hint: 'hint.house' },
+    { kind: 'buildings', building: 'barracks', count: 1, hint: 'hint.barracks' },
+    { kind: 'army', count: 3, hint: 'hint.army' },
+    { kind: 'groupAssigned', hint: 'hint.group' },
+    { kind: 'age', age: 2, hint: 'hint.age' },
   ],
 };
 
 export const CAMPAIGN: Scenario[] = [
   {
     id: 'timber-and-toll',
-    title: 'Timber and Toll',
-    tagline: 'Build a thriving village before the banners gather.',
-    brief: [
-      'The border farms are bare and the granaries thin. Grow the settlement into a proper village.',
-      'The Iron Banner is slow to stir: you have time, but not forever.',
-    ],
     seed: 91011,
+    map: 'meadow',
     difficulty: 'easy',
     aiGrace: 600,
+    par: 480,
     start: { resources: { food: 300, wood: 300, gold: 100, stone: 100 } },
     objectives: [
-      { kind: 'gather', resource: 'wood', amount: 500, text: 'Gather 500 wood' },
-      { kind: 'gather', resource: 'food', amount: 400, text: 'Gather 400 food' },
-      { kind: 'buildings', building: 'house', count: 3, text: 'Raise 3 houses' },
-      { kind: 'population', count: 16, text: 'Reach a population of 16' },
-      { kind: 'age', age: 2, text: 'Reach the Banner Age', optional: true },
+      { kind: 'gather', resource: 'wood', amount: 500 },
+      { kind: 'gather', resource: 'food', amount: 400 },
+      { kind: 'buildings', building: 'house', count: 3 },
+      { kind: 'population', count: 16 },
+      { kind: 'age', age: 2, optional: true },
     ],
   },
   {
     id: 'border-watch',
-    title: 'The Border Watch',
-    tagline: 'Hold the keep while the first warbands crash against it.',
-    brief: [
-      'Scouts report torches on the eastern ridge. A small garrison has been left to you.',
-      'Survive seven minutes. Fallen raiders are a bonus; losing every soldier and the keep ends it early.',
-    ],
     seed: 77213,
+    map: 'classic',
     difficulty: 'normal',
     aiGrace: 100,
+    par: 430,
     start: {
       age: 2,
       resources: { food: 350, wood: 350, gold: 150, stone: 50 },
@@ -123,22 +60,55 @@ export const CAMPAIGN: Scenario[] = [
       ],
     },
     objectives: [
-      { kind: 'survive', seconds: 420, text: 'Survive until the relief arrives (7:00)' },
-      { kind: 'kills', count: 10, text: 'Fell 10 raiders', optional: true },
+      { kind: 'survive', seconds: 420 },
+      { kind: 'kills', count: 10, optional: true },
+    ],
+  },
+  {
+    id: 'quarry-road',
+    seed: 3305,
+    map: 'highland',
+    difficulty: 'normal',
+    aiGrace: 330,
+    par: 600,
+    start: { resources: { food: 350, wood: 350, gold: 100, stone: 0 }, buildings: ['house'], units: [{ kind: 'villager', count: 2 }] },
+    objectives: [
+      { kind: 'buildings', building: 'miningcamp', count: 1 },
+      { kind: 'gather', resource: 'stone', amount: 350 },
+      { kind: 'buildings', building: 'tower', count: 2 },
+      { kind: 'kills', count: 6, optional: true },
+    ],
+  },
+  {
+    id: 'reed-ford',
+    seed: 5150,
+    map: 'river',
+    difficulty: 'normal',
+    aiGrace: 240,
+    par: 840,
+    start: {
+      resources: { food: 450, wood: 400, gold: 150, stone: 50 },
+      buildings: ['house', 'barracks'],
+      units: [{ kind: 'spearman', count: 4 }, { kind: 'villager', count: 2 }],
+      enemyAge: 2,
+      enemyBuildings: ['stable'],
+      enemyUnits: [{ kind: 'scout', count: 3 }],
+    },
+    objectives: [
+      { kind: 'age', age: 2 },
+      { kind: 'units', unit: 'spearman', count: 8 },
+      { kind: 'kills', count: 15 },
+      { kind: 'research', tech: 'bracing', optional: true },
     ],
   },
   {
     id: 'banner-raid',
-    title: 'Banner Raid',
-    tagline: 'Strike the Iron Banner’s keep before it can arm.',
-    brief: [
-      'Your host is mustered in the Banner Age. The enemy is caught half-built and the hour is short.',
-      'Break their Town Center within fifteen minutes. Their keep fires arrows: send reinforcements in waves rather than all at once.',
-    ],
     seed: 40507,
+    map: 'meadow',
     difficulty: 'easy',
     aiGrace: 1e9,
     timeLimit: 900,
+    par: 540,
     start: {
       age: 2,
       resources: { food: 500, wood: 450, gold: 250, stone: 100 },
@@ -148,29 +118,57 @@ export const CAMPAIGN: Scenario[] = [
         { kind: 'spearman', count: 5 },
         { kind: 'archer', count: 6 },
         { kind: 'scout', count: 3 },
+        { kind: 'ram', count: 1 },
       ],
     },
+    objectives: [{ kind: 'destroyTownCenter' }, { kind: 'kills', count: 12, optional: true }],
+  },
+  {
+    id: 'queens-ransom',
+    seed: 8128,
+    map: 'lakes',
+    difficulty: 'normal',
+    aiGrace: 420,
+    timeLimit: 1200,
+    par: 840,
+    keepVillagers: 3,
+    start: { age: 2, resources: { food: 350, wood: 400, gold: 50, stone: 100 }, buildings: ['house', 'house', 'barracks'], units: [{ kind: 'villager', count: 5 }, { kind: 'militia', count: 3 }] },
     objectives: [
-      { kind: 'destroyTownCenter', text: 'Destroy the Iron Banner Town Center' },
-      { kind: 'kills', count: 12, text: 'Fell 12 enemy units', optional: true },
+      { kind: 'buildings', building: 'market', count: 1 },
+      { kind: 'bank', resource: 'gold', amount: 1000 },
+      { kind: 'buildings', building: 'tower', count: 2, optional: true },
+    ],
+  },
+  {
+    id: 'ash-wood',
+    seed: 1717,
+    map: 'forest',
+    difficulty: 'normal',
+    aiGrace: 360,
+    par: 900,
+    start: {
+      age: 2,
+      resources: { food: 500, wood: 450, gold: 250, stone: 150 },
+      buildings: ['house', 'house', 'house', 'barracks', 'archery', 'workshop'],
+      units: [{ kind: 'militia', count: 5 }, { kind: 'archer', count: 5 }, { kind: 'villager', count: 3 }],
+      enemyAge: 2,
+      enemyBuildings: ['workshop', 'tower', 'tower', 'barracks'],
+      enemyUnits: [{ kind: 'spearman', count: 4 }, { kind: 'archer', count: 3 }],
+    },
+    objectives: [
+      { kind: 'raze', building: 'workshop', count: 1 },
+      { kind: 'raze', building: 'tower', count: 2, optional: true },
     ],
   },
   {
     id: 'iron-banner',
-    title: 'The Iron Banner',
-    tagline: 'A full skirmish against the Marshal. One keep will stand.',
-    brief: [
-      'The Marshal of the Iron Banner has taken the field with a full treasury.',
-      'Rise through the Ages and end the war. There is no relief column this time.',
-    ],
     seed: 63125,
+    map: 'highland',
     difficulty: 'hard',
-    aiGrace: 240,
-    start: { resources: { food: 350, wood: 350, gold: 100, stone: 100 } },
-    objectives: [
-      { kind: 'age', age: 3, text: 'Reach the Keep Age', optional: true },
-      { kind: 'destroyTownCenter', text: 'Destroy the Iron Banner Town Center' },
-    ],
+    aiGrace: 270,
+    par: 1500,
+    start: { resources: { food: 450, wood: 450, gold: 200, stone: 150 }, buildings: ['house', 'house'], units: [{ kind: 'villager', count: 4 }, { kind: 'militia', count: 3 }, { kind: 'spearman', count: 3 }] },
+    objectives: [{ kind: 'destroyTownCenter' }, { kind: 'age', age: 3, optional: true }],
   },
 ];
 
@@ -191,6 +189,7 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     difficulty: scenario.difficulty,
     aiGrace: scenario.aiGrace,
     scenarioId: scenario.id,
+    mapType: scenario.map,
   });
   const { start } = scenario;
   if (start.age) world.setStartingAge(0, start.age);
@@ -202,6 +201,7 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     const bank = world.getBank(1);
     bank[resource as keyof typeof bank & 'food'] = amount as number;
   }
+  if (start.enemyAge) world.setStartingAge(1, start.enemyAge);
   const tc = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter')!;
   // Units first, on the open ground in front of the keep; buildings then go behind it.
   let slot = 0;
@@ -211,10 +211,12 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     }
   }
   for (const kind of start.buildings ?? []) world.placeStartingBuilding(0, kind);
+  for (const kind of start.enemyBuildings ?? []) world.placeStartingBuilding(1, kind);
   const enemyTc = world.buildings.find((b) => b.owner === 1 && b.kind === 'towncenter')!;
   for (const group of start.enemyUnits ?? []) {
     for (let i = 0; i < group.count; i++) world.placeStartingUnit(1, group.kind, enemyTc.x - 3 - (i % 4) * 0.9, enemyTc.z + 2.5 + Math.floor(i / 4) * 0.9);
   }
   for (const tech of start.techs ?? []) world.getBank(0).techs.add(tech);
+  // Everybody idles where they were put, soldiers around that spot.
   return world;
 }

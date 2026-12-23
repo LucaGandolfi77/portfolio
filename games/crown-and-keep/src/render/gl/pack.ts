@@ -31,7 +31,7 @@ export interface UnitHeader {
 }
 
 export interface PropHeader {
-  props: Record<string, { scale: number; lods: MeshBlocks[]; meta?: Record<string, unknown> }>;
+  props: Record<string, { scale: number; h: number; lods: MeshBlocks[] }>;
 }
 
 export class Pack<H> {

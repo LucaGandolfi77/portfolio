@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFlowField, findPath } from '../src/worker/pathfinder';
+import { findPath } from '../src/worker/pathfinder';
 
 const N = 16;
 
@@ -21,10 +21,17 @@ describe('pathfinder', () => {
     expect(findPath(grid, N, 2, 2, 12, 12)).toEqual([]);
   });
 
-  it('flow field has zero distance at the goal and grows away from it', () => {
+  it('leads to the closest point of a walled goal when asked', () => {
     const grid = new Uint8Array(N * N);
-    const field = computeFlowField(grid, N, 4, 4);
-    expect(field.distance[4 * N + 4]).toBe(0);
-    expect(field.distance[4 * N + 9]!).toBeGreaterThan(field.distance[4 * N + 6]!);
+    for (let i = 0; i < N; i++) grid[i * N + 8] = 1;
+    const path = findPath(grid, N, 2, 5, 13, 5, { partial: true });
+    expect(path.at(-1)).toEqual({ x: 7.5, z: 5.5 });
+  });
+
+  it('lets only the owner through a gate', () => {
+    const grid = new Uint8Array(N * N);
+    for (let i = 0; i < N; i++) grid[i * N + 8] = i === 3 ? 2 : 1;
+    expect(findPath(grid, N, 2, 9, 13, 9, { owner: 0 }).length).toBeGreaterThan(0);
+    expect(findPath(grid, N, 2, 9, 13, 9, { owner: 1 })).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ScenarioRunner } from '../src/campaign/ScenarioRunner';
+import { hasKey } from '../src/core/i18n';
+import { ScenarioRunner, objectiveText } from '../src/campaign/ScenarioRunner';
 import { CAMPAIGN_KEY, loadProgress, recordMissionWin } from '../src/campaign/progress';
 import { ALL_SCENARIOS, CAMPAIGN, TUTORIAL, createScenarioWorld, findScenario, nextMission } from '../src/campaign/scenarios';
 import type { ScenarioContext } from '../src/campaign/types';
@@ -17,7 +18,8 @@ describe('scenario definitions', () => {
   it('have unique ids, briefings and at least one required objective', () => {
     expect(new Set(ALL_SCENARIOS.map((s) => s.id)).size).toBe(ALL_SCENARIOS.length);
     for (const s of ALL_SCENARIOS) {
-      expect(s.brief.length).toBeGreaterThan(0);
+      for (const part of ['', '.1', '.2', '.end']) expect(hasKey(`s.${s.id}${part}`), s.id + part).toBe(true);
+      for (const o of s.objectives) expect(objectiveText(o)).not.toMatch(/^o\.|\{|undefined/);
       expect(s.objectives.some((o) => !o.optional)).toBe(true);
       expect(findScenario(s.id)).toBe(s);
     }
@@ -27,7 +29,7 @@ describe('scenario definitions', () => {
   });
 
   it('every tutorial step carries a hint', () => {
-    for (const o of TUTORIAL.objectives) expect(o.hint, o.text).toBeTruthy();
+    for (const o of TUTORIAL.objectives) expect(o.hint && hasKey(o.hint), o.kind).toBeTruthy();
   });
 
   it('builds a valid world for every scenario and none starts already won', () => {
@@ -176,7 +178,7 @@ describe('campaign progress', () => {
     recordMissionWin('a', 500, store, 1);
     recordMissionWin('a', 700, store, 2);
     recordMissionWin('a', 450, store, 3);
-    expect(loadProgress(store).a).toEqual({ bestTime: 450, completedAt: 3 });
+    expect(loadProgress(store).a).toEqual({ bestTime: 450, completedAt: 3, stars: 1 });
     store.setItem(CAMPAIGN_KEY, '[1,2');
     expect(loadProgress(store)).toEqual({});
     store.setItem(CAMPAIGN_KEY, JSON.stringify({ x: { bestTime: 'soon' }, y: { bestTime: 90 } }));

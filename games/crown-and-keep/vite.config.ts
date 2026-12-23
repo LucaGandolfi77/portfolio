@@ -18,6 +18,7 @@ const manualHttps =
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   build: {
     outDir: 'site',
     emptyOutDir: true,
@@ -50,48 +51,29 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      includeAssets: [
-        'icons/favicon.svg',
-        'icons/apple-touch-icon.png',
-        'models/**/*.glb',
-        'models/*.png',
-        'draco/*',
-      ],
+      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png', 'models/*.ckp'],
       workbox: {
         cacheId: `crown-and-keep-${APP_VERSION}`,
-        globPatterns: [
-          '**/*.{js,css,html,svg,png,ico,webmanifest,json,glb,woff2}',
-          'draco/**/*.{js,wasm}',
-        ],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,ckp}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: /models\/.*\.glb$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: `crown-keep-models-${APP_VERSION}`,
-              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
-            },
-          },
-        ],
       },
       manifest: {
         id: './',
-        name: 'Crown & Keep — Medieval RTS',
+        name: 'Crown & Keep',
         short_name: 'Crown & Keep',
         description:
-          'A mobile-first medieval real-time strategy skirmish: build, gather, advance ages and command armies in a stylized low-poly world.',
+          'An original medieval real-time strategy game: gather, build, defend the hall and win back a broken crown. Skirmish and campaign, offline, in English and Italian.',
         lang: 'en',
         dir: 'ltr',
         start_url: './',
         scope: './',
-        display: 'fullscreen',
+        display: 'standalone',
         display_override: ['fullscreen', 'standalone', 'minimal-ui'],
-        orientation: 'landscape',
+        orientation: 'any',
         background_color: '#0d1513',
         theme_color: '#17251f',
         categories: ['games', 'strategy'],
@@ -110,7 +92,6 @@ export default defineConfig(({ mode }) => ({
             label: 'Command a medieval realm in Crown & Keep',
           },
         ],
-        shortcuts: [{ name: 'New Skirmish', short_name: 'Skirmish', url: './?new=1' }],
       },
     }),
   ],

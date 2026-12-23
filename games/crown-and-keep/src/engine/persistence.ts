@@ -1,25 +1,22 @@
 import { SETTINGS_KEY, SAVE_KEY } from '../core/config';
-import type { MatchSummary } from '../core/types';
 import type { WorldSave } from '../sim/World';
-import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
-
-export type Quality = 'low' | 'medium' | 'high';
+import { parseDifficulty } from '../core/difficulty';
+import { type Lang, preferredLanguage } from '../core/i18n';
+import { parseMapType } from '../core/map';
+import type { SkirmishSetup } from '../core/uiTypes';
+import type { QualitySetting } from '../render/SceneRenderer';
 
 export interface Settings {
-  quality: Quality;
-  audio: boolean;
+  language: Lang;
+  quality: QualitySetting;
+  /** 0 to 1; 0 is silent. */
+  sound: number;
+  music: number;
   haptics: boolean;
-  volume: number;
-  difficulty: AIDifficulty;
+  leftHanded: boolean;
+  allBars: boolean;
+  setup: SkirmishSetup;
 }
-
-const DEFAULT_SETTINGS: Settings = {
-  quality: 'medium',
-  audio: true,
-  haptics: true,
-  volume: 0.75,
-  difficulty: 'normal',
-};
 
 const DB_NAME = 'crown-and-keep';
 const DB_VERSION = 1;
@@ -45,6 +42,11 @@ function openDb(): Promise<IDBDatabase | null> {
   });
 }
 
+/** Version 1 comes from releases up to 0.2: World.restore() brings it up to date. */
+function isSave(value: WorldSave): boolean {
+  return value.version === 1 || value.version === 2;
+}
+
 export async function loadSave(): Promise<WorldSave | null> {
   try {
     const db = await openDb();
@@ -55,7 +57,7 @@ export async function loadSave(): Promise<WorldSave | null> {
       request.onsuccess = () => {
         const value = request.result as WorldSave | undefined;
         db.close();
-        if (value && value.version === 1) resolve(value);
+        if (value && isSave(value)) resolve(value);
         else resolve(loadSaveLocal());
       };
       request.onerror = () => {
@@ -73,7 +75,7 @@ function loadSaveLocal(): WorldSave | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WorldSave;
-    if (parsed.version !== 1) return null;
+    if (!isSave(parsed)) return null;
     return parsed;
   } catch {
     return null;
@@ -139,21 +141,32 @@ export async function clearSave(): Promise<void> {
   }
 }
 
+const share = (value: unknown, usual: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : usual);
+
+/** Reads the settings of this and of earlier releases (which had `audio`, `volume` and `difficulty`). */
 export function loadSettings(): Settings {
+  let saved: Partial<Settings> & { audio?: boolean; volume?: number; difficulty?: unknown } = {};
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return {
-      quality: parsed.quality === 'low' || parsed.quality === 'high' ? parsed.quality : 'medium',
-      audio: parsed.audio !== false,
-      haptics: parsed.haptics !== false,
-      volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 0.75,
-      difficulty: parseDifficulty(parsed.difficulty),
-    };
+    saved = (JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') ?? {}) as typeof saved;
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    // Damaged or unavailable storage: start from the usual values.
   }
+  const setup = (saved.setup ?? {}) as Partial<SkirmishSetup>;
+  const old = saved.audio === false ? 0 : share(saved.volume, 0.75);
+  return {
+    language: saved.language === 'it' || saved.language === 'en' ? saved.language : preferredLanguage(),
+    quality: saved.setup && (saved.quality === 'low' || saved.quality === 'medium' || saved.quality === 'high') ? saved.quality : 'auto',
+    sound: share(saved.sound, old),
+    music: share(saved.music, old * 0.7),
+    haptics: saved.haptics !== false,
+    leftHanded: saved.leftHanded === true,
+    allBars: saved.allBars === true,
+    setup: {
+      map: setup.map === 'random' || !setup.map ? 'random' : parseMapType(setup.map),
+      difficulty: parseDifficulty(setup.difficulty ?? saved.difficulty),
+      wealth: setup.wealth === 0.6 || setup.wealth === 2 ? setup.wealth : 1,
+    },
+  };
 }
 
 export function saveSettings(settings: Settings): void {
@@ -171,33 +184,5 @@ export function haptic(pattern: number | number[]): void {
     }
   } catch {
     // Haptics are best-effort.
-  }
-}
-
-const MATCH_HISTORY_KEY = 'crown-and-keep/matches/v1';
-
-export function recordMatch(summary: MatchSummary): void {
-  try {
-    const raw = localStorage.getItem(MATCH_HISTORY_KEY);
-    const history = raw ? (JSON.parse(raw) as MatchSummary[]) : [];
-    history.unshift({
-      ...summary,
-      stats: [
-        { ...summary.stats[0], gathered: { ...summary.stats[0].gathered }, ageTimes: { ...summary.stats[0].ageTimes } },
-        { ...summary.stats[1], gathered: { ...summary.stats[1].gathered }, ageTimes: { ...summary.stats[1].ageTimes } },
-      ],
-    });
-    localStorage.setItem(MATCH_HISTORY_KEY, JSON.stringify(history.slice(0, 10)));
-  } catch {
-    // Storage is optional.
-  }
-}
-
-export function loadMatchHistory(): MatchSummary[] {
-  try {
-    const raw = localStorage.getItem(MATCH_HISTORY_KEY);
-    return raw ? (JSON.parse(raw) as MatchSummary[]) : [];
-  } catch {
-    return [];
   }
 }

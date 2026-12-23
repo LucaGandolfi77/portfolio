@@ -1,4 +1,5 @@
 import type { World } from '../sim/World';
+import { clockText, t } from '../core/i18n';
 import type { ObjectiveSpec, ObjectiveState, Scenario, ScenarioContext, ScenarioStatus } from './types';
 
 function progress(spec: ObjectiveSpec, world: World, ctx: ScenarioContext): { current: number; target: number } {
@@ -11,6 +12,10 @@ function progress(spec: ObjectiveSpec, world: World, ctx: ScenarioContext): { cu
     }
     case 'gather':
       return { current: Math.min(world.stats[0].gathered[spec.resource], spec.amount), target: spec.amount };
+    case 'bank':
+      return { current: Math.min(Math.floor(world.getBank(0)[spec.resource]), spec.amount), target: spec.amount };
+    case 'raze':
+      return { current: Math.min(world.stats[0].razed[spec.building] ?? 0, spec.count), target: spec.count };
     case 'units':
       return {
         current: Math.min(world.getUnits(0).filter((u) => u.kind === spec.unit).length, spec.count),
@@ -36,6 +41,33 @@ function progress(spec: ObjectiveSpec, world: World, ctx: ScenarioContext): { cu
     }
     case 'groupAssigned':
       return { current: Math.min(ctx.filledGroups, 1), target: 1 };
+  }
+}
+
+export function objectiveText(spec: ObjectiveSpec): string {
+  const key = `o.${spec.kind}`;
+  switch (spec.kind) {
+    case 'selectKind':
+      return t(key, { unit: `$u.${spec.unit}` });
+    case 'gather':
+    case 'bank':
+      return t(key, { n: spec.amount, res: t(`res.${spec.resource}`).toLowerCase() });
+    case 'units':
+      return t(key, { n: spec.count, unit: `$u.${spec.unit}` });
+    case 'buildings':
+    case 'raze':
+      return t(key, { n: spec.count, building: `$b.${spec.building}` });
+    case 'age':
+      return t(key, { age: `$age.${spec.age}` });
+    case 'research':
+      return t(key, { tech: `$t.${spec.tech}` });
+    case 'survive':
+      return t(key, { time: clockText(spec.seconds) });
+    case 'destroyTownCenter':
+    case 'groupAssigned':
+      return t(key);
+    default:
+      return t(key, { n: spec.count });
   }
 }
 
@@ -66,16 +98,22 @@ export class ScenarioRunner {
     });
   }
 
+  /** One star for winning, one for every extra objective, one for being quick. */
+  stars(time: number): number {
+    const extras = this.scenario.objectives.every((spec, i) => !spec.optional || this.met[i]);
+    return 1 + (extras ? 1 : 0) + (time <= this.scenario.par ? 1 : 0);
+  }
+
   evaluate(world: World, ctx: ScenarioContext): ScenarioStatus {
     const specs = this.scenario.objectives;
     const objectives: ObjectiveState[] = specs.map((spec, index) => {
       const { current, target } = progress(spec, world, ctx);
       if (current >= target) this.met[index] = true;
       return {
-        text: spec.text,
-        hint: spec.hint,
+        text: objectiveText(spec),
+        hint: spec.hint && t(spec.hint),
         optional: !!spec.optional,
-        showCount: target > 1 && spec.kind !== 'age',
+        showCount: target > 1 && spec.kind !== 'age' && spec.kind !== 'survive',
         done: this.met[index]!,
         current: this.met[index] ? target : current,
         target,
@@ -86,6 +124,7 @@ export class ScenarioRunner {
     const activeIndex = objectives.findIndex((o) => !o.optional && !o.done);
     const limit = this.scenario.timeLimit;
     const timeLeft = limit ? Math.max(0, limit - world.time) : null;
-    return { objectives, activeIndex, complete, timedOut: !complete && timeLeft === 0, timeLeft };
+    const bereft = !complete && world.getVillagers(0).length < (this.scenario.keepVillagers ?? 0);
+    return { objectives, activeIndex, complete, bereft, timedOut: !complete && timeLeft === 0, timeLeft };
   }
 }

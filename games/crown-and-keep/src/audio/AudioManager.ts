@@ -1,4 +1,5 @@
 import type { SfxName } from '../core/types';
+import { Music } from './Music';
 
 interface Voice {
   gain: GainNode;
@@ -33,59 +34,75 @@ const RATE_LIMITS: Partial<Record<SfxName, number>> = {
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private compressor: DynamicsCompressorNode | null = null;
+  private musicOut: GainNode | null = null;
+  private music: Music | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private enabled = true;
-  private volume = 0.75;
+  private sound = 0.75;
+  private musicVolume = 0.5;
   private lastPlayed = new Map<SfxName, number>();
   private lastGlobalAt = 0;
   private globalBurst = 0;
   private voices: Voice[] = [];
   private listenerX = 32;
   private listenerZ = 32;
-  private ambienceStarted = false;
-  private ambienceGain: GainNode | null = null;
+  private asleep = false;
 
-  get available(): boolean {
-    return typeof window !== 'undefined' && ('AudioContext' in window || 'webkitAudioContext' in window);
-  }
-
+  /** Browsers only allow sound after a touch: called on every one until it works. */
   async unlock(): Promise<void> {
-    if (!this.available) return;
-    if (!this.ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new Ctor();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = this.enabled ? this.volume : 0;
-      this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -18;
-      this.compressor.knee.value = 18;
-      this.compressor.ratio.value = 5;
-      this.compressor.attack.value = 0.004;
-      this.compressor.release.value = 0.22;
-      this.master.connect(this.compressor);
-      this.compressor.connect(this.ctx.destination);
-      this.noiseBuffer = this.createNoiseBuffer();
-      this.startAmbience();
-    }
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
-  }
-
-  setEnabled(enabled: boolean): void {
-    this.enabled = enabled;
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(enabled ? this.volume : 0, this.ctx.currentTime, 0.04);
-    }
-    if (this.ambienceGain && this.ctx) {
-      this.ambienceGain.gain.setTargetAtTime(enabled ? 0.04 : 0, this.ctx.currentTime, 0.2);
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioContext();
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -18;
+        limiter.knee.value = 18;
+        limiter.ratio.value = 5;
+        limiter.attack.value = 0.004;
+        limiter.release.value = 0.22;
+        limiter.connect(this.ctx.destination);
+        this.master = this.ctx.createGain();
+        this.master.connect(limiter);
+        this.musicOut = this.ctx.createGain();
+        this.musicOut.connect(limiter);
+        this.noiseBuffer = this.createNoiseBuffer();
+        this.music = new Music(this.ctx, this.musicOut);
+        this.startAmbience();
+        this.setVolumes(this.sound, this.musicVolume);
+      }
+      if (this.ctx.state !== 'running' && !this.asleep) await this.ctx.resume();
+    } catch {
+      // No sound on this device: the game goes on without it.
     }
   }
 
-  setVolume(volume: number): void {
-    this.volume = Math.max(0, Math.min(1, volume));
-    if (this.master && this.ctx && this.enabled) {
-      this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
-    }
+  /** The page is hidden: silence, and no work for the processor. */
+  sleep(): void {
+    this.asleep = true;
+    void this.ctx?.suspend().catch(() => undefined);
+  }
+
+  async wake(): Promise<void> {
+    this.asleep = false;
+    // iOS may leave the context "interrupted" after a call: the next touch tries again.
+    await this.ctx?.resume().catch(() => undefined);
+  }
+
+  get running(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
+  setVolumes(sound: number, music: number): void {
+    this.sound = sound;
+    this.musicVolume = music;
+    if (!this.ctx) return;
+    this.master!.gain.setTargetAtTime(sound, this.ctx.currentTime, 0.05);
+    this.musicOut!.gain.setTargetAtTime(music * 0.9, this.ctx.currentTime, 0.1);
+  }
+
+  /** Once per frame. `tension`: 0 calm, 1 battle. */
+  update(tension: number): void {
+    if (!this.music || !this.running || this.musicVolume <= 0) return;
+    this.music.tension += (tension - this.music.tension) * 0.02;
+    this.music.update();
   }
 
   setListener(x: number, z: number): void {
@@ -94,7 +111,7 @@ export class AudioManager {
   }
 
   play(name: SfxName, options: { x?: number; z?: number; volume?: number } = {}): void {
-    if (!this.ctx || !this.master || !this.enabled) return;
+    if (!this.ctx || !this.master || !this.running || this.sound <= 0) return;
     const now = this.ctx.currentTime;
     const limit = RATE_LIMITS[name] ?? 0.06;
     const last = this.lastPlayed.get(name) ?? -99;
@@ -222,6 +239,51 @@ export class AudioManager {
         this.tone(destination, now, 145, 0.22, 0.2, 'square', 0.02);
         this.tone(destination, now + 0.1, 120, 0.24, 0.18, 'square', 0.02);
         return now + 0.4;
+      case 'reap':
+        this.noise(destination, now, 0.16, 0.3, 4200, 1.4, 'bandpass');
+        this.noise(destination, now + 0.05, 0.12, 0.18, 2400, 1, 'bandpass');
+        return now + 0.25;
+      case 'pick':
+        this.noise(destination, now, 0.07, 0.2, 2800, 1.2, 'bandpass');
+        this.tone(destination, now + 0.02, 520, 0.05, 0.05, 'sine', 0.01);
+        return now + 0.12;
+      case 'timber':
+        for (let i = 0; i < 5; i++) this.noise(destination, now + i * i * 0.045, 0.06, 0.5, 700 + i * 160, 2.5, 'bandpass');
+        this.noise(destination, now + 0.75, 0.6, 0.55, 900, 0.5, 'lowpass');
+        this.tone(destination, now + 0.95, 62, 0.4, 0.5, 'sine', 0.02);
+        return now + 1.6;
+      case 'ram':
+        this.tone(destination, now, 58, 0.45, 0.8, 'sine', 0.01);
+        this.noise(destination, now, 0.2, 0.8, 520, 0.8, 'lowpass');
+        this.noise(destination, now + 0.05, 0.25, 0.3, 1700, 1.2, 'bandpass');
+        return now + 0.6;
+      case 'collapse':
+        this.noise(destination, now, 1.7, 0.9, 420, 0.5, 'lowpass');
+        for (let i = 0; i < 9; i++) this.noise(destination, now + 0.08 + i * 0.13 + (i % 3) * 0.04, 0.12, 0.5 - i * 0.04, 600 + ((i * 377) % 900), 1.5, 'bandpass');
+        this.tone(destination, now + 0.15, 48, 1.1, 0.6, 'sine', 0.03);
+        return now + 2;
+      case 'arrowHit':
+        this.noise(destination, now, 0.05, 0.5, 1500, 1.5, 'bandpass');
+        this.tone(destination, now, 210, 0.07, 0.18, 'triangle', 0.005);
+        return now + 0.12;
+      case 'death':
+        this.noise(destination, now + 0.1, 0.16, 0.35, 380, 0.8, 'lowpass');
+        this.tone(destination, now + 0.1, 85, 0.16, 0.3, 'sine', 0.01);
+        return now + 0.35;
+      case 'horse':
+        for (let i = 0; i < 4; i++) this.noise(destination, now + i * 0.09, 0.05, 0.3, 500, 1.2, 'lowpass');
+        return now + 0.45;
+      case 'coin':
+        this.tone(destination, now, 2100, 0.12, 0.1, 'sine', 0.004);
+        this.tone(destination, now + 0.05, 2800, 0.16, 0.08, 'sine', 0.004);
+        return now + 0.3;
+      case 'bell':
+        for (let i = 0; i < 2; i++)
+          for (const [ratio, level] of [[1, 0.22], [2.01, 0.1], [2.76, 0.07], [5.4, 0.03]] as const) this.tone(destination, now + i * 0.42, 392 * ratio, 1.1 / ratio ** 0.4, level, 'sine', 0.004);
+        return now + 1.7;
+      case 'achievement':
+        [587.33, 880, 1174.66].forEach((f, i) => this.tone(destination, now + i * 0.09, f, 0.5, 0.12, 'triangle', 0.01));
+        return now + 0.9;
       default:
         this.tone(destination, now, 440, 0.08, 0.08, 'sine', 0.01);
         return now + 0.12;
@@ -283,43 +345,36 @@ export class AudioManager {
     gain.connect(destination);
     source.start(start);
     source.stop(start + duration);
-    const pan = 0;
-    void pan;
   }
 
   private createNoiseBuffer(): AudioBuffer | null {
     if (!this.ctx) return null;
-    const length = this.ctx.sampleRate;
+    const length = this.ctx.sampleRate * 2;
     const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
     return buffer;
   }
 
+  /** Wind, rising and falling. */
   private startAmbience(): void {
-    if (!this.ctx || !this.master || this.ambienceStarted || !this.noiseBuffer) return;
-    this.ambienceStarted = true;
-    const source = this.ctx.createBufferSource();
+    const { ctx } = this;
+    if (!ctx || !this.noiseBuffer) return;
+    const source = ctx.createBufferSource();
     source.buffer = this.noiseBuffer;
     source.loop = true;
-    const filter = this.ctx.createBiquadFilter();
+    const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 380;
-    filter.Q.value = 0.5;
-    const gain = this.ctx.createGain();
-    gain.gain.value = this.enabled ? 0.04 : 0;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.master);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.035;
+    source.connect(filter).connect(gain).connect(this.master!);
     source.start();
-    this.ambienceGain = gain;
-    // A very quiet wind gust LFO.
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 90;
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    lfo.start();
+    const gust = ctx.createOscillator();
+    const depth = ctx.createGain();
+    gust.frequency.value = 0.07;
+    depth.gain.value = 90;
+    gust.connect(depth).connect(filter.frequency);
+    gust.start();
   }
 }

@@ -10,7 +10,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from ck import beasts, clips, horse, people, ram, pack as pk
-from ck.geo import bake_ao
+from ck.geo import bake_ao, thin
 from ck.rig import HUMAN_BONES, REST, solve_human, bake
 
 FPS, HIT_FPS = 16, 26
@@ -74,8 +74,8 @@ def main():
             continue
         entry = dict(rig=rig, scale=2.7, lods=[])
         for lod in (0, 1, 2):
-            mesh = make(lod).finish()
-            bake_ao(mesh, compat=compat, ground=lambda q: q not in TOOLS, rays=(32, 20, 8)[lod])
+            mesh = make(lod).finish() if lod < 2 else thin(make(2), .16, .12).finish()
+            bake_ao(mesh, compat=compat, ground=lambda q: q not in TOOLS, rays=(32, 20, 10)[lod])
             assert np.abs(mesh['pos']).max() < 2.7, (name, np.abs(mesh['pos']).max(0))
             entry['lods'].append(pk.skinned(p, mesh, 2.7))
         p.header['units'][name] = entry

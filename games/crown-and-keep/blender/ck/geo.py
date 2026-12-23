@@ -27,7 +27,7 @@ class Geo:
         self.smooth = 50
         self.xf = np.eye(4)
         self.piece = 0
-        self.pieces = [dict(birth=0.0, kind=0)]
+        self.pieces = [dict(birth=0.0, kind=0, pivot=None, age=0)]
 
     # state ------------------------------------------------------------------
     def set(self, color=None, mat=None, part=None, bone=None, smooth=None):
@@ -47,8 +47,9 @@ class Geo:
         self.xf = np.eye(4) if m is None else m
         return self
 
-    def new_piece(self, birth=0.0, kind=0, **kw):
-        self.pieces.append(dict(birth=birth, kind=kind, **kw))
+    def new_piece(self, birth=0.0, kind=0, pivot=None, age=0):
+        """A part that appears at `birth` (share of the construction). pivot=None: centre of its base."""
+        self.pieces.append(dict(birth=birth, kind=kind, pivot=pivot, age=age))
         self.piece = len(self.pieces) - 1
         return self
 
@@ -280,3 +281,59 @@ def bake_ao(mesh, strength=0.75, dist=0.5, rays=28, ground=None, compat=None):
             ao[i] = 1 - strength * occ / rays * 1.35
     mesh['ao'] = np.clip(ao, 0.18, 1)
     return mesh
+
+
+def thin(g, ratio, tiny=.07):
+    """A much lighter copy for crowds and shadows: every shell is decimated on its own, tiny ones are left out."""
+    import bpy
+    root = list(range(len(g.p)))
+
+    def find(i):
+        while root[i] != i:
+            root[i] = root[root[i]]
+            i = root[i]
+        return i
+    for f in g.f:
+        for i in f[1:]:
+            root[find(i)] = find(f[0])
+    shells = {}
+    for f, s in zip(g.f, g.fs):
+        shells.setdefault(find(f[0]), []).append((f, s))
+    out = Geo(g.lod)
+    out.pieces = g.pieces
+    for faces in shells.values():
+        ids = sorted({i for f, _ in faces for i in f})
+        at = {v: n for n, v in enumerate(ids)}
+        P = np.array([g.p[i] for i in ids])
+        if np.linalg.norm(P.max(0) - P.min(0)) < tiny:
+            continue
+        tris = [(at[f[0]], at[f[i]], at[f[i + 1]]) for f, _ in faces for i in range(1, len(f) - 1)]
+        seen, once = set(), []
+        for t in tris:              # the inside of a cloth shares its vertices with the outside
+            k = tuple(sorted(t))
+            if k not in seen:
+                seen.add(k)
+                once.append(t)
+        V, F = P, once
+        if len(once) > 12:
+            me = bpy.data.meshes.new('thin')
+            me.from_pydata([tuple(q) for q in P], [], once)
+            ob = bpy.data.objects.new('thin', me)
+            bpy.context.scene.collection.objects.link(ob)
+            m = ob.modifiers.new('d', 'DECIMATE')
+            m.ratio = max(ratio, 8 / len(once))
+            ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            low = ev.to_mesh()
+            V = np.array([v.co[:] for v in low.vertices])
+            F = [tuple(q.vertices) for q in low.polygons]
+            ev.to_mesh_clear()
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+        base = len(out.p)
+        for q in V:
+            i = ids[int(np.argmin(((P - q) ** 2).sum(1)))]
+            out.p.append(q), out.c.append(g.c[i]), out.m.append(g.m[i]), out.part.append(g.part[i]), out.b.append(g.b[i]), out.extra.append(g.extra[i])
+        for f in F:
+            out.f.append(tuple(base + i for i in f))
+            out.fs.append(70)
+    return out

@@ -22,7 +22,7 @@ describe('World serialize / restore', () => {
     a.queueUnit(tc.id, 'villager');
     await run(a, 70);
     const save = a.serialize();
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
 
     const b = makeWorld(31);
     b.restore(JSON.parse(JSON.stringify(save)));
@@ -76,8 +76,8 @@ describe('persistence (localStorage fallback)', () => {
 
   it('settings survive a round trip and fall back to defaults', () => {
     const defaults = loadSettings();
-    saveSettings({ ...defaults, volume: 0.25 });
-    expect(loadSettings().volume).toBeCloseTo(0.25);
+    saveSettings({ ...defaults, sound: 0.25 });
+    expect(loadSettings().sound).toBeCloseTo(0.25);
     localStorage.clear();
     expect(loadSettings()).toEqual(defaults);
   });

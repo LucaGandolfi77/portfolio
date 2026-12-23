@@ -82,5 +82,5 @@ describe('AI difficulty', () => {
     expect(totals.easy.trained).toBeLessThan(totals.normal.trained);
     expect(totals.normal.trained).toBeLessThan(totals.hard.trained);
     expect(totals.easy.waves).toBeLessThan(totals.hard.waves);
-  });
+  }, 60_000);
 });

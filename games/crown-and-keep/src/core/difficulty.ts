@@ -1,14 +1,12 @@
 /**
- * AI difficulty. The AI always plays by the same economy and population rules as
- * the player: levels only change how fast it thinks and how much it commits.
+ * AI difficulty. The rival always plays by the player's own rules: same prices, same gathering, same fog on
+ * its orders. Levels only change how fast it decides, how large it grows and how it fights.
  */
 export type AIDifficulty = 'easy' | 'normal' | 'hard';
 
 export const DIFFICULTIES: readonly AIDifficulty[] = ['easy', 'normal', 'hard'];
 
 export interface AIProfile {
-  label: string;
-  blurb: string;
   /** Seconds between AI decision passes (lower = sharper). */
   thinkInterval: number;
   /** Multiplier on how long the AI waits between train orders. */
@@ -21,38 +19,47 @@ export interface AIProfile {
   waveDelay: number;
   /** Multiplier on how many soldiers a wave needs before it marches. */
   waveSize: number;
+  /** Watchtowers it raises at home. */
+  towers: number;
+  /** Seconds between optional technologies. */
+  research: number;
+  /** Saves a beaten warband instead of losing it. */
+  retreats: boolean;
 }
 
 export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
   easy: {
-    label: 'Squire',
-    blurb: 'A slow, forgiving rival. Late and small warbands.',
     thinkInterval: 1.3,
     trainDelay: 1.6,
     villagers: 0.75,
     armyCap: 0.6,
     waveDelay: 1.7,
     waveSize: 0.7,
+    towers: 0,
+    research: 40,
+    retreats: false,
   },
   normal: {
-    label: 'Knight',
-    blurb: 'The classic Iron Banner skirmish.',
     thinkInterval: 0.65,
     trainDelay: 1,
     villagers: 1,
     armyCap: 1,
     waveDelay: 1,
     waveSize: 1,
+    towers: 1,
+    research: 16,
+    retreats: true,
   },
   hard: {
-    label: 'Marshal',
-    blurb: 'Quick decisions, a larger army, early and large warbands.',
     thinkInterval: 0.4,
     trainDelay: 0.75,
     villagers: 1.25,
     armyCap: 1.35,
     waveDelay: 0.7,
     waveSize: 1.15,
+    towers: 2,
+    research: 8,
+    retreats: true,
   },
 };
 
