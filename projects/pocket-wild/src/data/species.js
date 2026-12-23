@@ -85,7 +85,7 @@ export const SPECIES = [
   }),
   S('carpabarca', {
     n: 9, name: ['Carpabarca', 'Paperkoi'], el: 'acqua', region: 'acquerello', hp: 96, atk: 12, h: 1.2, r: 0.7, temper: 'calm', walk: 2, run: 6, water: true, reach: 1.8,
-    jobs: { water: 3 }, ride: { type: 'swim', seat: [0.72, -0.1], speed: 11 },
+    jobs: { water: 3 }, ride: { type: 'swim', seat: [0.72, 0.12], speed: 11 },
     skill: { kind: 'dash', name: ['Onda di prua', 'Bow Wave'], power: 1.9, r: 6, cd: 7 },
     what: ['Carpa + barchetta di carta', 'Carp + paper boat'],
     note: ['L\'abbiamo varata nella vasca. È tornata tre giorni dopo, più grande.', 'We launched her in the bathtub. She came back three days later, bigger.']
@@ -155,14 +155,14 @@ export const SPECIES = [
   }),
   S('aquirazza', {
     n: 19, name: ['Aquirazza', 'Kiteray'], el: 'eco', region: 'carboncino', hp: 100, atk: 17, h: 1.2, r: 0.8, temper: 'shy', walk: 2.6, run: 8, hover: 1.4,
-    jobs: { water: 2, carry: 2 }, ride: { type: 'fly', seat: [0.3, 0], speed: 15 },
+    jobs: { water: 2, carry: 2 }, ride: { type: 'fly', seat: [0.42, 0.1], speed: 15 },
     skill: { kind: 'dash', name: ['Filo teso', 'Taut String'], power: 2.2, r: 9, cd: 7 },
     what: ['Razza + aquilone', 'Ray + kite'],
     note: ['Il filo l\'ho lasciato andare io. Apposta.', 'I let go of the string. On purpose.']
   }),
   S('organodrago', {
     n: 20, name: ['Organodrago', 'Pipewyrm'], el: 'eco', region: 'carboncino', hp: 220, atk: 24, def: 18, h: 2.6, r: 1.1, temper: 'bold', walk: 2, run: 7.4, reach: 2.8, legend: true,
-    jobs: { kindle: 3, sing: 3, guard: 3 }, ride: { type: 'fly', seat: [1.62, -0.1], speed: 18 },
+    jobs: { kindle: 3, sing: 3, guard: 3 }, ride: { type: 'fly', seat: [1.52, 0.55], speed: 18 },
     skill: { kind: 'cone', name: ['Toccata', 'Toccata'], power: 2.8, r: 8, cd: 9 },
     what: ['Drago + organo a canne', 'Dragon + pipe organ'],
     note: ['L\'ultimo che ho disegnato. Mi mancava il fiato, così gliel\'ho dato a lui.', 'The last one I drew. I was short of breath, so I gave it to him.']

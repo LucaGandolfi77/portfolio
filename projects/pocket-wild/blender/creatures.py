@@ -10,6 +10,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
 from gaits import *  # noqa: E402,F403
+from rigs import *  # noqa: E402,F403
+from meadow import MEADOW  # noqa: E402
+from house import HOUSE  # noqa: E402
 import kit  # noqa: E402
 
 ALL = {}
@@ -18,25 +21,6 @@ ALL = {}
 def creature(fn):
     ALL[fn.__name__] = fn
     return fn
-
-
-def quad_bones(m, h, zf, zb, x, neck, head, tail, body=None, shin=None):
-    m.bone('root', (0, 0, 0))
-    m.bone('body', body or (0, h, 0))
-    m.bone('neck', neck, 'body')
-    m.bone('head', head, 'neck')
-    m.bone('eyes', head, 'head')
-    m.bone('tail', tail, 'body')
-    for n, sx, z in (('FL', 1, zf), ('FR', -1, zf), ('BL', 1, zb), ('BR', -1, zb)):
-        m.bone('leg' + n, (sx * x, h, z), 'body')
-        if shin:
-            m.bone('shin' + n, (sx * x, shin, z), 'leg' + n)
-
-
-def legs(m, h, zf, zb, x, r, col, foot, rf=None):
-    for n, sx, z in (('FL', 1, zf), ('FR', -1, zf), ('BL', 1, zb), ('BR', -1, zb)):
-        m.tube('leg' + n, [(sx * x, h, z), (sx * x, h * .45, z), (sx * x, .05, z)], [r, r * .85, r * .9], col, sides=9)
-        m.egg('leg' + n, (sx * x, .055, z + r * .25), (r * 1.15, .06, r * 1.35), foot, seg=9, rings=6)
 
 
 @creature
@@ -336,6 +320,10 @@ def dondolo():
     m.clip('happy', .8, lambda t: add(gal(t, 18, .3), {'eyes': dict(s=(1.1, .35, 1)), 'tail': dict(r=(-20, 30 * sn(t, 2), 0))}))
     m.clip('work', .8, lambda t: gal(t, 8, .05))
     return m
+
+
+ALL.update(MEADOW)
+ALL.update(HOUSE)
 
 
 def outline(m):

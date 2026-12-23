@@ -25,6 +25,8 @@ def V(p):
 
 def rgb(h):
     h = h.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
 
