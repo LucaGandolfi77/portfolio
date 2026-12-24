@@ -1,5 +1,8 @@
 # Miraggio Hotel — Blender asset contract
 
+> **0.2.0:** questi asset (`assets/generated/`) appartenevano alla 0.1.0 e sono stati rimossi. La 0.2.0 usa `games/miraggio-hotel/assets/v2/`, prodotti da `miraggio_iso_world.py` e `miraggio_iso_chars.py`.
+
+
 Shared spec between `miraggio_characters.py`, `miraggio_environment.py` and the game
 (`games/miraggio-hotel/js/core.js`). Everything is rendered with Blender 5.x (EEVEE, headless)
 and shipped as WebP in `games/miraggio-hotel/assets/generated/`. The game keeps its procedural

@@ -2,583 +2,67 @@
 <html lang="it">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#2a1b6b" />
 <meta name="color-scheme" content="dark" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="description" content="Miraggio Hotel — il piccolo hotel sociale nel browser: scegli il tuo look, entra nelle stanze colorate, parla con gli ospiti, guadagna monete e arreda il tuo personaggio. Ispirato agli hotel virtuali. iPhone + desktop." />
-<title>Miraggio Hotel — il piccolo hotel sociale</title>
-<style>
-  :root{
-    --ink:#2b1e5e; --bg1:#5b3bd6; --bg2:#ff5d9e; --panel:#fff;
-    --acc:#ffd166; --good:#3ddc97;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Helvetica,Arial,sans-serif;
-    color:#fff;overflow:hidden;position:fixed;inset:0;width:100%;height:100%;
-    background:
-      radial-gradient(900px 520px at 85% -10%, rgba(255,209,102,.25), transparent 60%),
-      radial-gradient(760px 480px at -10% 20%, rgba(0,212,255,.2), transparent 55%),
-      linear-gradient(150deg,var(--bg1),#8a4bd6 55%,var(--bg2));
-    user-select:none;-webkit-user-select:none;touch-action:none;
-  }
-  #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-
-  /* HUD */
-  #hud{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;gap:8px;align-items:flex-start;
-    padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none;flex-wrap:wrap}
-  #hud>*{pointer-events:auto}
-  .chip{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 12px;font-weight:900;font-size:13px;
-    display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(60,20,120,.25);color:#fff}
-  .chip .coin{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;
-    background:linear-gradient(135deg,#ffd166,#ffb347);color:#5a3a00;font-size:11px;font-weight:900}
-  .chip.pulse{animation:chipPulse .8s ease}
-  @keyframes chipPulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
-  #roomChip{background:rgba(255,255,255,.13)}
-  #badgeChip{font-size:11px;background:linear-gradient(135deg,rgba(255,209,102,.35),rgba(255,93,158,.35));border-color:rgba(255,255,255,.45)}
-  .spacer{flex:1}
-
-  /* dock */
-  #dock{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;
-    padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);pointer-events:none}
-  .dockbar{pointer-events:auto;display:flex;gap:6px;background:rgba(255,255,255,.18);backdrop-filter:blur(14px);
-    -webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.4);border-radius:22px;padding:7px;
-    box-shadow:0 10px 30px rgba(60,20,120,.3);max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .dockbar::-webkit-scrollbar{display:none}
-  .db{appearance:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;
-    background:transparent;color:#fff;padding:7px 12px;border-radius:16px;font:inherit;font-size:.62rem;font-weight:900;
-    min-width:56px;transition:background .15s}
-  .db .ic{font-size:22px;line-height:1}
-  .db.on,.db:active{background:rgba(255,255,255,.22)}
-
-  /* sheet */
-  .sheetwrap{position:absolute;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;
-    background:rgba(40,20,90,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-  .sheetwrap.on{display:flex}
-  .sheetwrap.on .sheet{animation:sheetIn .22s cubic-bezier(.2,.8,.2,1)}
-  @keyframes sheetIn{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
-  .sheet{width:100%;max-width:560px;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    background:rgba(255,255,255,.97);color:var(--ink);border-radius:26px 26px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px);
-    box-shadow:0 -12px 44px rgba(60,20,120,.4);transform:translateY(0);opacity:1}
-.shead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-  .shead h3{margin:0;font-size:1.05rem;flex:1}
-  .npc-arc-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.2);border-radius:10px;padding:10px;margin-bottom:8px}
-  .npc-arc-header{font-weight:900;font-size:1.05rem;margin-bottom:6px;color:#ffd166}
-  .npc-arc-list{display:flex;flex-direction:column;gap:4px}
-  .npc-arc-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.2);font-size:.85rem}
-  .npc-arc-item.locked{opacity:.45}
-  .npc-arc-item.unlocked{cursor:pointer;border:1px solid rgba(255,215,0,.3);background:rgba(255,215,0,.08)}
-  .npc-arc-item.unlocked:hover{border-color:#ffd166;background:rgba(255,215,0,.15)}
-  .npc-arc-emoji{font-size:1.1rem;width:24px;text-align:center}
-  .npc-arc-name{text-transform:capitalize;font-weight:700;flex:1}
-  .npc-arc-status{font-size:.7rem;opacity:.7}
-  .x{appearance:none;border:none;background:#efe9ff;color:#5b3bd6;width:32px;height:32px;border-radius:50%;
-     font:inherit;font-weight:900;cursor:pointer;font-size:15px}
-  .gtitle{font-size:.7rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#8f7fd6;margin:12px 0 6px}
-
-  /* stanze */
-  .roomlist{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  @media(max-width:480px){.roomlist{grid-template-columns:1fr}}
-  .room{border:2px solid #e7e0ff;background:#faf8ff;border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;
-    text-align:left;cursor:pointer;font:inherit;transition:transform .12s,border-color .12s}
-  .room:active{transform:scale(.98);border-color:var(--bg2)}
-  .room .re{font-size:26px}
-  .room b{color:#3a2a8f;display:block;font-size:.95rem}
-  .room small{color:#8a7fb8;font-size:.74rem}
-  .room .online{color:var(--good);font-size:.68rem;font-weight:900}
-  .room.here{border-color:var(--bg1);background:#efe9ff}
-
-  /* guardaroba */
-  .rowopt{display:flex;gap:7px;flex-wrap:wrap}
-  .opt{border:2px solid #e7e0ff;background:#fff;border-radius:12px;min-height:44px;padding:6px 10px;cursor:pointer;
-    display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.8rem;font-weight:800;color:#3a2a8f}
-  .opt .sw{width:22px;height:22px;border-radius:8px;border:1px solid rgba(0,0,0,.15);display:inline-block}
-  .opt small{color:#8a7fb8}
-  .opt.on{border-color:var(--bg1);background:#efe9ff}
-  .opt.lock{opacity:.6}
-  .coin-tag{display:inline-flex;align-items:center;gap:3px;color:#b8860b;font-weight:900}
-  .bigbtn{appearance:none;border:none;cursor:pointer;width:100%;border-radius:16px;padding:14px;font:inherit;font-weight:900;
-    font-size:1rem;background:linear-gradient(135deg,#5b3bd6,#ff5d9e);color:#fff;margin-top:14px}
-
-  /* emote */
-  .emotes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .emo{border:2px solid #e7e0ff;background:#fff;border-radius:14px;padding:10px 6px;cursor:pointer;font:inherit;font-size:.78rem;
-    font-weight:800;color:#3a2a8f;display:flex;flex-direction:column;gap:4px;align-items:center}
-  .emo .e{font-size:26px}
-  .emo:active{border-color:var(--bg2);background:#ffe9f2}
-
-  /* compositore chat in alto (sotto la keyboard) */
-  #composer{position:absolute;left:10px;right:10px;z-index:35;top:calc(env(safe-area-inset-top,0px) + 8px);
-    display:none;align-items:center;gap:6px;background:rgba(255,255,255,.97);border-radius:16px;padding:8px;
-    box-shadow:0 10px 30px rgba(60,20,120,.35)}
-  #composer.on{display:flex}
-  #composer input{flex:1;border:none;outline:none;font:inherit;font-size:1rem;color:#2b1e5e;background:transparent;padding:6px 4px}
-  #composer button{appearance:none;border:none;background:linear-gradient(135deg,#5b3bd6,#ff5d9e);color:#fff;border-radius:12px;
-    width:44px;height:44px;font-size:19px;cursor:pointer;flex:none}
-  #composer button.sec{background:#efe9ff;color:#5b3bd6;font-size:16px}
-
-  /* Habbo Info Card (scheda ospite in basso a destra) */
-  #habboCard{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:45;width:min(280px,90vw);
-    background:rgba(36,24,78,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    border:2px solid rgba(255,209,102,.65);border-radius:18px;padding:12px;color:#fff;
-    box-shadow:0 14px 36px rgba(10,4,30,.55);display:none;animation:hcIn .18s ease}
-  #habboCard.on{display:block}
-  @keyframes hcIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-  .hc-top{display:flex;gap:10px;align-items:center}
-  .hc-av{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);
-    display:grid;place-items:center;overflow:hidden;flex:none;font-size:28px}
-  .hc-av canvas{width:56px;height:56px}
-  .hc-name{font-weight:900;font-size:.98rem;color:#ffd166;line-height:1.15}
-  .hc-role{font-size:.72rem;opacity:.8}
-  .hc-motto{margin-top:8px;background:rgba(255,255,255,.1);border-radius:10px;padding:6px 9px;font-size:.76rem;font-style:italic;color:#f3ebff}
-  .hc-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.72rem;font-weight:800;color:#d8ccff}
-  .hc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .hc-btn{flex:1;min-width:74px;min-height:36px;border:none;border-radius:10px;font:inherit;font-size:.74rem;font-weight:900;cursor:pointer;padding:6px 8px}
-  .hc-btn.pri{background:linear-gradient(135deg,#ffd166,#ff9f43);color:#3d2200}
-  .hc-btn.sec{background:rgba(255,255,255,.15);color:#fff}
-  .hc-close{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-weight:900;cursor:pointer}
-
-  /* Habbo Chat Log Drawer */
-  #chatLog{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:42;width:min(320px,88vw);max-height:44vh;
-    background:rgba(24,16,58,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    border:1.5px solid rgba(255,255,255,.2);border-radius:16px;padding:10px;color:#fff;display:none;flex-direction:column;gap:6px;
-    box-shadow:0 12px 30px rgba(0,0,0,.45)}
-  #chatLog.on{display:flex}
-  #chatLogList{overflow-y:auto;max-height:32vh;display:flex;flex-direction:column;gap:4px;font-size:.76rem}
-  .cl-item{background:rgba(255,255,255,.08);border-radius:8px;padding:4px 8px;line-height:1.3}
-  .cl-item b{color:#ffd166}
-  .cl-item.shout{border-left:3px solid #ff9f43;background:rgba(255,159,67,.16)}
-  .cl-item.whisper{border-left:3px solid #b06aff;font-style:italic;opacity:.9}
-
-  /* notifiche */
-  #toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-8px);top:calc(env(safe-area-inset-top,0px) + 64px);z-index:60;
-    background:rgba(43,30,94,.92);border:1.5px solid rgba(255,209,102,.7);color:#fff;border-radius:999px;padding:9px 16px;
-    font-size:.84rem;font-weight:800;opacity:0;transition:opacity .22s,transform .22s cubic-bezier(.2,.8,.2,1);pointer-events:none;max-width:90vw;text-align:center}
-  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-
-/* achievements */
-.ach{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border:1.5px solid #e7e0ff;border-radius:12px;padding:8px 10px;font-size:.78rem;font-weight:800;color:#3a2a8f;transition:transform .12s,border-color .12s}
-.ach.unlocked{border-color:var(--acc);background:linear-gradient(135deg,rgba(255,209,102,.2),rgba(255,93,158,.1));animation:achGlow 2s infinite}
-@keyframes achGlow{0%,100%{box-shadow:0 0 6px rgba(255,209,102,.3)}50%{box-shadow:0 0 16px rgba(255,209,102,.6)}}
-.ach .ai{font-size:20px}
-.ach .at{flex:1}
-.ach .ab{color:#8a7fb8;font-weight:600;font-size:.68rem}
-.ach.locked{opacity:.35;border-color:#ccc}
-
-/* star board */
-#starBoard .sb{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e7e0ff;border-radius:10px;padding:6px 8px;font-size:.72rem;font-weight:800;color:#3a2a8f;transition:transform .12s,border-color .12s}
-#starBoard .sb:hover{transform:scale(1.03);border-color:#ffd166}
-#starBoard .sb .sb-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#starBoard .sb .sb-rating{font-size:.85rem;color:#b8860b;min-width:40px;text-align:right}
-#starBoard .sb .sb-tier{font-size:16px;min-width:22px;text-align:center}
-#starBoard .sb .sb-bar{width:40px;height:6px;background:#efe9ff;border-radius:3px;overflow:hidden}
-#starBoard .sb .sb-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#5b3bd6,#ffd166)}
-#scChip{animation:scPulse 2s infinite}
-@keyframes scPulse{0%,100%{box-shadow:0 0 4px rgba(255,209,102,.3)}50%{box-shadow:0 0 12px rgba(255,209,102,.6)}}
-#pcChip{animation:scPulse 2s infinite}
-.nspecies{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:2px solid #e7e0ff;border-radius:14px;padding:10px 6px;cursor:pointer;transition:transform .12s,border-color .12s}
-.nspecies:hover{transform:scale(1.05);border-color:#ffd166}
-.ns-emoji{font-size:28px}
-.ns-name{font-size:.7rem;font-weight:800;color:#3a2a8f;text-align:center}
-.ns-tier{font-size:.6rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
-.ns-owned{font-size:.65rem;font-weight:800;color:#3ddc97}
- .petc{display:inline-flex;align-items:center;gap:4px;background:rgba(61,220,151,.15);border:1px solid rgba(61,220,151,.3);border-radius:99px;padding:3px 8px;font-size:10px;font-weight:800;color:#3ddc97;margin-right:4px}
- .breedc{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.3);border-radius:99px;padding:3px 8px;font-size:10px;font-weight:800;color:#ffd166;margin-right:4px}
- #fsChip{animation:scPulse 2s infinite}
-.fsoverlay{text-align:center;padding:20px}
-.fs-emoji{font-size:48px}
-.fspose{display:flex;align-items:center;justify-content:center;gap:12px;background:rgba(255,93,158,.1);border:1.5px solid rgba(255,93,158,.3);border-radius:14px;padding:12px;margin-bottom:16px;font-size:.9rem;font-weight:800;color:#ff5d9e}
-.fsr{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e7e0ff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
-.fsr-medal{font-size:24px;min-width:30px}
-.fsr-name{flex:1;font-weight:800;color:#3a2a8f}
-.fsr-score{font-weight:900;color:#b8860b;min-width:50px;text-align:right}
-.fsr-reward{font-size:.78rem;font-weight:800;color:#3ddc97;min-width:70px;text-align:right}
-.emo[data-fs-emote]{cursor:pointer;border:2px solid #e7e0ff;border-radius:14px;padding:6px;text-align:center;transition:border-color .12s,background .12s}
-.emo[data-fs-emote]:hover{border-color:#ffd166;background:#ffe9f2}
-.emo[data-fs-emote].selected{border-color:#ffd166;background:#ffe9f2}
-#fwSpinBtn{background:linear-gradient(135deg,#b8860b,#ffd166);border:none;border-radius:14px;color:#3a218f;font-weight:900;cursor:pointer;transition:transform .15s,box-shadow .15s}
-#fwSpinBtn:hover:not(:disabled){transform:scale(1.05);box-shadow:0 0 16px rgba(255,209,102,.5)}
-#fwSpinBtn:disabled{opacity:.5;cursor:default}
-#fwChip{animation:scPulse 2s infinite}
-@keyframes ghostFloat{0%,100%{transform:translateY(0);opacity:0.7}50%{transform:translateY(-5px);opacity:0.5}}
-.ghost-aura{animation:ghostFloat 3s ease-in-out infinite}
-#mgCanvas{image-rendering:crisp-edges}
-#dbCanvas{image-rendering:crisp-edges}
-
-/* tutorial hints */
-.tutorial-hint{position:fixed;z-index:200;background:rgba(58,33,143,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid #ffd166;border-radius:14px;padding:10px 14px;color:#fff;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:10px;max-width:240px;box-shadow:0 4px 20px rgba(0,0,0,.3);animation:hintIn .3s ease-out}
-.tutorial-hint button{background:none;border:none;color:#ffd166;font-size:1.1rem;cursor:pointer;padding:0 4px;line-height:1}
-.tutorial-hint button:hover{color:#fff}
-@keyframes hintIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes hintPulse{0%,100%{box-shadow:0 0 8px rgba(255,209,102,.4)}50%{box-shadow:0 0 20px rgba(255,209,102,.8)}}
-.hint-glow{animation:hintPulse 1.5s ease-in-out infinite}
-
-/* start screen */
-.cover{position:absolute;inset:0;z-index:80;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:20px;
-    background:radial-gradient(1000px 600px at 80% -10%,rgba(255,209,102,.3),transparent 60%),
-      radial-gradient(800px 500px at -10% 30%,rgba(0,212,255,.25),transparent 55%),linear-gradient(150deg,#3a2188,#6d2ea8 55%,#d13d88)}
-.cover .panel{width:min(480px,100%);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    border:1px solid rgba(255,255,255,.35);border-radius:28px;padding:24px 20px;text-align:center;
-    box-shadow:0 30px 90px rgba(30,10,80,.5);animation:panelIn .5s ease-out}
-@keyframes panelIn{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
-.cover h1{margin:0;font-size:clamp(2rem,9vw,3.4rem);letter-spacing:-.02em;
-    background:linear-gradient(92deg,#fff,#ffe08a 55%,#9fe4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cover .tag{margin:4px 0 18px;font-size:.95rem;opacity:.92}
-.field{width:100%;border-radius:14px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;
-    padding:13px 14px;font:inherit;font-size:1rem;text-align:center;outline:none}
-.field::placeholder{color:rgba(255,255,255,.65)}
-.lab{display:block;font-size:.72rem;letter-spacing:.12em;font-weight:900;text-transform:uppercase;opacity:.85;margin:14px 0 6px}
-.swatches{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
-.swatch{width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.4);cursor:pointer}
-.swatch.on{border-color:#fff;box-shadow:0 0 0 3px var(--acc)}
-.go{appearance:none;border:none;cursor:pointer;width:100%;border-radius:16px;padding:15px;font:inherit;font-weight:900;
-    font-size:1.1rem;background:linear-gradient(135deg,#ffd166,#ff9f43);color:#4a2c00;margin-top:20px;animation:goPulse 2s infinite}
-@keyframes goPulse{0%,100%{box-shadow:0 0 12px rgba(255,209,102,.4)}50%{box-shadow:0 0 28px rgba(255,209,102,.7)}}
-.preview{display:flex;justify-content:center;margin:12px 0 4px}
-canvas#avprev{width:120px;height:150px}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-/* mobile touch feedback */
-.btn-touch,.go,.mini,.chip,.room,.dock button,.nspecies,.ach,.sb{transition:transform .15s ease,box-shadow .15s ease,-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn-touch:active,.go:active,.mini:active,.chip:active,.room:active,.dock button:active,.nspecies:active,.ach:active,.sb:active{transform:scale(.93)!important;box-shadow:0 2px 8px rgba(0,0,0,.15)!important}
-@media(hover:hover){.btn-touch:hover,.go:hover,.mini:hover,.chip:hover,.room:hover,.dock button:hover{transform:scale(1.04);box-shadow:0 4px 12px rgba(0,0,0,.12)}}
-.btn-touch,.go,.mini,.chip,.room,.dock button{border:none;outline:none;-webkit-tap-highlight-color:transparent}
-*{-webkit-tap-highlight-color:transparent}
-
-/* seasonal event cards */
-.seasonal-card{transition:transform .2s,border-color .2s}
-.seasonal-card:hover{transform:scale(1.02)}
-.seasonal-card .seasonal-emoji{font-size:32px}
-.seasonal-card .seasonal-name{font-weight:800;font-size:1rem}
-.seasonal-card .seasonal-desc{font-size:.75rem;color:#8a7fb8}
-.seasonal-card .seasonal-dates{font-size:.65rem;color:#666}
-.seasonal-card.active{border-color:#ffd166!important;background:rgba(255,209,102,.08)!important}
-.seasonal-card.completed{border-color:#3ddc97!important;background:rgba(61,220,151,.08)!important}
-.society-card{transition:transform .2s,border-color .2s}
-.society-card:hover{transform:scale(1.02)}
-.society-chip{background:rgba(155,89,182,.2)!important;border-color:rgba(155,89,182,.4)!important;color:#9b59b6!important}
-</style>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="description" content="Miraggio Hotel: un piccolo hotel sul mare che non compare sulle mappe. Fai amicizia con gli ospiti, esaudisci i loro desideri e scopri il suo segreto. Gioco isometrico per iPhone e desktop." />
+<title>Miraggio Hotel</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
-<noscript><div style="text-align:center;padding:40px;font-family:sans-serif">Miraggio Hotel richiede JavaScript per funzionare. Abilitalo nelle impostazioni del browser.</div></noscript>
-<canvas id="view"></canvas>
+<canvas id="view" aria-label="L'hotel: tocca il pavimento per camminare, un ospite per parlare"></canvas>
 
-<!-- HUD -->
-<div id="hud">
-  <span class="chip" id="nameChip">👤 —</span>
-  <span class="chip" id="coinChip">🪙 <span class="coin" id="coins">0</span></span>
-  <span class="chip" id="roomChip">🏨 —</span>
-  <button class="chip" id="storyChip" style="font-size:11px;background:rgba(255,209,102,.24);border-color:rgba(255,209,102,.48);color:#ffd166;cursor:pointer;display:none">📖 Storia</button>
-  <span class="spacer"></span>
-  <span class="chip" id="badgeChip" style="display:none">🏅 —</span>
-  <button class="chip" id="menuChip" style="font-size:11px;background:rgba(255,255,255,.18);cursor:pointer">🏨 Menu</button>
-  <button class="chip" id="soundBtn" style="background:rgba(255,255,255,.14)">🔊</button>
-  <button class="chip" id="skipTutBtn" style="background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;font-size:10px;display:none" onclick="skipTutorial()">🎓 Skip</button>
-  <button class="chip" id="shopChip" style="display:none">🛒 Negozio</button>
-  <button class="chip" id="stashChip" style="display:none">📦 Magazzino</button>
-  <span class="chip" id="evChip" style="display:none">—</span>
-</div>
-
-<!-- Menu Hotel (raccoglie le funzioni extra senza affollare l'HUD) -->
-<div class="sheetwrap" id="sHotelMenu"><div class="sheet">
-  <div class="shead"><h3>🏨 Menu del Miraggio</h3><button class="x" data-close="sHotelMenu">✕</button></div>
-  <div id="hotelMenuGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0">
-    <button class="room" id="photoChip"><span class="re">📸</span><span><b>Photo Mode</b><small>Filtri & scatto</small></span></button>
-    <button class="room" id="fwChip"><span class="re">🎡</span><span><b>Ruota Fortuna</b><small>Giro giornaliero</small></span></button>
-    <button class="room" id="npcChip" style="display:none"><span class="re">📖</span><span><b>Storie NPC</b><small>Archi & segreti</small></span></button>
-    <button class="room" id="titleChip" style="display:none"><span class="re">👑</span><span><b>Titoli</b><small>Scegli titolo</small></span></button>
-    <button class="room" id="mysteryChip" style="display:none"><span class="re">🔍</span><span><b>Mistero</b><small>Indizi & casi</small></span></button>
-    <button class="room" id="seasonalChip" style="display:none"><span class="re">🎆</span><span><b>Evento</b><small>Stagionale</small></span></button>
-    <button class="room" id="builderChip" style="display:none"><span class="re">🏗️</span><span><b>Room Builder</b><small>Progetta stanza</small></span></button>
-    <button class="room" id="societyChip" style="display:none"><span class="re">🗝️</span><span><b>Società Segreta</b><small>Chiavi Oscure</small></span></button>
-    <button class="room" id="dimChip" style="display:none"><span class="re">🌀</span><span><b>Dimensioni</b><small>Portali</small></span></button>
-    <button class="room" id="managerChip" style="display:none"><span class="re">💰</span><span><b>Manager</b><small>Gestione hotel</small></span></button>
-    <button class="room" id="breedChip" style="display:none"><span class="re">🥚</span><span><b>Allevamento</b><small>Uova & ibridi</small></span></button>
-    <button class="room" id="musicStudioChip" style="display:none"><span class="re">🎵</span><span><b>Music Studio</b><small>Crea tracce</small></span></button>
-    <span class="room" id="scChip" style="cursor:default"><span class="re">⭐</span><span><b>Stelle</b><small>Hall of Fame</small></span></span>
-    <span class="room" id="pcChip" style="cursor:default"><span class="re">🐾</span><span><b>Pet</b><small>Compagni</small></span></span>
-    <span class="room" id="bcChip" style="cursor:default"><span class="re">📡</span><span><b>Live</b><small>Cross-tab chat</small></span></span>
-    <span class="room" id="fsChip" style="display:none;cursor:default"><span class="re">🎭</span><span><b>Fashion Show</b><small>Sfilata</small></span></span>
+<header id="hud">
+  <div class="chips">
+    <span class="chip" id="coinChip" title="Monete"><span class="coin" aria-hidden="true">●</span><span id="coins">0</span></span>
+    <span class="chip" title="Chiavi del Registro"><span class="keyic" aria-hidden="true"></span><span id="keys">0/8</span></span>
+    <span class="chip soft" id="phase"></span>
   </div>
-</div></div>
+  <div class="roomline"><span id="roomName"></span></div>
+  <button id="objective" class="objective" type="button"><span class="star" aria-hidden="true">✦</span><span id="objText"></span></button>
+</header>
 
-<!-- dock -->
-<div id="dock">
-  <div class="dockbar">
-    <button class="db on" id="dbRooms"><span class="ic">🗺️</span>Stanze</button>
-    <button class="db" id="dbMissions"><span class="ic">📋</span>Missioni</button>
-    <button class="db" id="dbStars"><span class="ic">⭐</span>Hall of Fame</button>
-    <button class="db" id="dbNest"><span class="ic">🏠</span>Nido</button>
-    <button class="db" id="dbGames"><span class="ic">🎮</span>Giochi</button>
-    <button class="db" id="dbEmotes"><span class="ic">😄</span>Emote</button>
-    <button class="db" id="dbChat"><span class="ic">💬</span>Chat</button>
-    <button class="db" id="dbWardrobe"><span class="ic">👕</span>Look</button>
+<nav id="dock" aria-label="Azioni">
+  <button data-dock="emote" type="button"><span aria-hidden="true">😊</span><small>Emote</small></button>
+  <button data-dock="chat" type="button"><span aria-hidden="true">💬</span><small>Chat</small></button>
+  <button data-dock="borsa" type="button"><span aria-hidden="true">👜</span><small>Borsa</small></button>
+  <button data-dock="diario" type="button"><span aria-hidden="true">📔</span><small>Diario</small></button>
+  <button data-dock="menu" type="button"><span aria-hidden="true">☰</span><small>Menu</small></button>
+</nav>
+
+<section id="sheet" aria-live="polite" aria-hidden="true">
+  <div class="dlg">
+    <div class="dlghead"><span id="dlgAvatar" class="avatar" aria-hidden="true"></span><b id="dlgName"></b></div>
+    <p id="dlgText"></p>
+    <div id="dlgChoices"></div>
+  </div>
+</section>
+
+<div id="panel" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="pbox">
+    <div class="phead"><h2 id="panelTitle"></h2><button id="panelClose" type="button" aria-label="Chiudi">✕</button></div>
+    <div id="panelBody"></div>
   </div>
 </div>
 
-<!-- compositore chat (in alto, fuori dalla tastiera) -->
-<div id="composer">
-  <button id="chatLogBtn" class="sec" aria-label="Cronologia chat" title="Cronologia chat (:help per comandi)">📜</button>
-  <input id="chatInput" type="text" maxlength="110" autocomplete="off" placeholder="Scrivi, !urla, @nome sussurra, o :help…" />
-  <button id="chatSend" aria-label="Invia">➤</button>
-</div>
+<form id="chatbar" autocomplete="off">
+  <input id="chatInput" type="text" maxlength="120" placeholder="Scrivi a chi ti sta vicino…" enterkeyhint="send" aria-label="Messaggio" />
+  <button type="submit">Invia</button>
+  <button id="chatClose" type="button" aria-label="Chiudi">✕</button>
+</form>
 
-<!-- Habbo Chat Log -->
-<div id="chatLog">
-  <div style="display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:.8rem;color:#ffd166">
-    <span>📜 Cronologia Chat</span>
-    <button id="chatLogClose" style="border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:900">✕</button>
-  </div>
-  <div id="chatLogList"></div>
-  <div style="font-size:.66rem;opacity:.72">Comandi: :dance :wave :sit :laugh :angry :heart :jump :dice :moonwalk :drink · !urla · @nome</div>
-</div>
-
-<!-- Habbo Info Card -->
-<div id="habboCard">
-  <button class="hc-close" id="hcClose">✕</button>
-  <div class="hc-top">
-    <div class="hc-av" id="hcAv"></div>
-    <div>
-      <div class="hc-name" id="hcName">—</div>
-      <div class="hc-role" id="hcRole">—</div>
-    </div>
-  </div>
-  <div class="hc-motto" id="hcMotto">“—”</div>
-  <div class="hc-meta" id="hcMeta"></div>
-  <div class="hc-actions" id="hcActions"></div>
-</div>
-
-<!-- stanze -->
-<div class="sheetwrap" id="sRooms"><div class="sheet">
-  <div class="shead"><h3>🗺️ Stanze del Miraggio</h3><button class="x" data-close="sRooms">✕</button></div>
-  <div class="roomlist" id="roomList"></div>
-</div></div>
-
-<!-- missioni + amici -->
-<div class="sheetwrap" id="sMissions"><div class="sheet">
-  <div class="shead"><h3>📋 Missioni di oggi</h3><span id="missionsDone" style="font-size:.8rem;color:#8f7fd6;font-weight:800"></span><button class="x" data-close="sMissions">✕</button></div>
-  <div id="missionsBody"></div>
-  <div class="gtitle" style="margin-top:16px">💞 Amici e storie segrete</div>
-  <div id="friendsBody"></div>
-<div class="gtitle">🏆 Trofei</div>
-    <div id="trophyBody"></div>
-    <div class="gtitle">⭐ Achievements</div>
-    <div id="achieveBody" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
-    <div class="gtitle">📔 Album degli amici</div>
-  <div id="albumBody"></div>
-  <div class="gtitle">📖 Diario del Miraggio</div>
-<div id="diaryBody"></div>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="mini" id="diaryCopy">📋 Copia diario</button>
-      <button class="mini" id="diaryClear">🗑️ Svuota diario</button>
-    </div>
-    <div class="gtitle" style="margin-top:18px">⭐ Hall of Fame — Classifica Stelle</div>
-    <div id="starBoard" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
-  </div></div>
-
-  <!-- giochi -->
-<div class="sheetwrap" id="sGames"><div class="sheet">
-  <div class="shead"><h3>🎮 Minigiochi</h3><button class="x" data-close="sGames">✕</button></div>
-  <div id="gamesBody"></div>
-</div></div>
-
-<!-- overlay minigioco -->
-<div class="sheetwrap" id="gameWrap"><div class="sheet" id="gamePanel">
-  <div class="shead"><h3 id="gameTitle">🎮</h3><button class="x" id="gameClose">✕</button></div>
-  <div id="gameBody"></div>
-</div></div>
-
-<!-- look -->
-<div class="sheetwrap" id="sWardrobe"><div class="sheet">
-  <div class="shead"><h3>👕 Guardaroba</h3><span style="color:#b8860b;font-weight:900" id="coinLbl">🪙 0</span><button class="x" data-close="sWardrobe">✕</button></div>
-  <div style="display:flex;justify-content:center;margin-bottom:8px"><canvas id="wardrobePrev" width="96" height="120" style="border-radius:14px;background:rgba(91,59,214,.08);border:1.5px solid #e7e0ff"></canvas></div>
-  <div id="wardBody"></div>
-  <button class="mini" id="lookShot" style="width:100%;margin-top:12px;padding:12px">📸 Salva il tuo look come immagine</button>
-</div></div>
-
-<!-- titles -->
-<div class="sheetwrap" id="sTitles"><div class="sheet">
-  <div class="shead"><h3>👑 Titoli</h3><button class="x" data-close="sTitles">✕</button></div>
-  <div id="titleBody"></div>
-</div></div>
-
-<!-- photo mode -->
-<div class="sheetwrap" id="sPhoto"><div class="sheet">
-  <div class="shead"><h3>📸 Photo Mode</h3><button class="x" data-close="sPhoto">✕</button></div>
-  <div id="photoBody" style="padding:12px">
-    <div style="font-size:.85rem;color:#8a7fb8;margin-bottom:10px">Scegli un filtro e salva la tua foto!</div>
-    <canvas id="photoPreview" width="280" height="180" style="width:100%;border-radius:12px;border:2px solid #e7e0ff;margin-bottom:12px;display:block"></canvas>
-    <div id="filterList" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px"></div>
-    <button class="mini" id="photoSave" style="width:100%;padding:10px">💾 Salva come PNG</button>
-  </div>
-</div></div>
-
-<!-- mystery detective -->
-<div class="sheetwrap" id="sMystery"><div class="sheet">
-  <div class="shead"><h3>🔍 Mystery Detective</h3><button class="x" data-close="sMystery">✕</button></div>
-  <div id="mysteryBody" style="padding:12px"></div>
-</div></div>
-
-<!-- seasonal events -->
-<div class="sheetwrap" id="sSeasonal"><div class="sheet">
-  <div class="shead"><h3>🎆 Eventi Stagionali</h3><button class="x" data-close="sSeasonal">✕</button></div>
-  <div id="seasonalBody" style="padding:12px"></div>
-</div></div>
-
-<!-- room builder -->
-<div class="sheetwrap" id="sBuilder"><div class="sheet">
-  <div class="shead"><h3>🏗️ Room Builder</h3><button class="x" data-close="sBuilder">✕</button></div>
-  <div id="builderBody" style="padding:12px"></div>
-</div></div>
-
-<!-- society -->
-<div class="sheetwrap" id="sSociety"><div class="sheet">
-   <div class="shead"><h3>🗝️ Società Segreta</h3><button class="x" data-close="sSociety">✕</button></div>
-   <div id="societyBody" style="padding:12px"></div>
- </div></div>
-
-<!-- Storia Principale / Quest Log -->
-  <div class="sheetwrap" id="sStory"><div class="sheet">
-    <div class="shead"><h3>📖 Storia del Miraggio</h3><button class="x" data-close="sStory">✕</button></div>
-    <div id="storyQuestBody" style="padding:12px"></div>
-  </div></div>
-
-<!-- NPC Stories -->
-  <div class="sheetwrap" id="sNPCStories"><div class="sheet">
-    <div class="shead"><h3>📖 Storie NPC</h3><button class="x" data-close="sNPCStories">✕</button></div>
-    <div id="npcStoryContent" style="padding:12px"></div>
-  </div></div>
-
-  <!-- Dimensioni Parallele -->
-  <div class="sheetwrap" id="sDimensions"><div class="sheet">
-    <div class="shead"><h3>🌀 Dimensioni Parallele</h3><button class="x" data-close="sDimensions">✕</button></div>
-    <div id="dimBody" style="padding:12px"></div>
-  </div></div>
-
-  <!-- Puzzle Dimensionale -->
-  <div class="sheetwrap" id="sDPuzzle"><div class="sheet">
-    <div class="shead"><h3>🧠 Enigma Dimensionale</h3><button class="x" data-close="sDPuzzle">✕</button></div>
-    <div id="puzzleBody" style="padding:12px"></div>
-  </div></div>
-
-  <!-- Hotel Manager (Tycoon) -->
-  <div class="sheetwrap" id="sManager"><div class="sheet">
-    <div class="shead"><h3>💰 Hotel Tycoon</h3><button class="x" data-close="sManager">✕</button></div>
-    <div id="managerBody" style="padding:12px"></div>
- </div></div>
-
-  <!-- Music Studio -->
-  <div class="sheetwrap" id="sStudio"><div class="sheet" style="width:100%;max-width:700px">
-     <div class="shead"><h3>🎵 Music Studio</h3><button class="x" data-close="sStudio">✕</button></div>
-     <div id="msBody" style="padding:12px"></div>
-   </div></div>
-
-  <!-- Confirm Modal -->
-  <div class="sheetwrap" id="sConfirm"><div class="sheet" style="width:100%;max-width:420px">
-     <div class="shead"><h3 id="confirmTitle">Conferma</h3><button class="x" data-close="sConfirm">✕</button></div>
-     <div id="confirmBody" style="padding:16px 16px 12px;color:#fff;font-size:.92rem;line-height:1.4"></div>
-     <div style="display:flex;gap:8px;padding:12px 16px 16px;justify-content:flex-end">
-       <button class="mini" id="confirmCancel" style="background:rgba(255,255,255,.08);color:#fff">Annulla</button>
-       <button class="mini" id="confirmOk" style="background:#ff5d9e;color:#fff;font-weight:800">Conferma</button>
-     </div>
-   </div></div>
-
-  <!-- emote -->
- <div class="sheetwrap" id="sEmotes"><div class="sheet">
-  <div class="shead"><h3>😄 Emote</h3><button class="x" data-close="sEmotes">✕</button></div>
-  <div class="emotes" id="emoList"></div>
-</div></div>
-
-<!-- fortune wheel -->
-<div class="sheetwrap" id="fwOverlay"><div class="sheet">
-  <div class="shead"><h3>🎡 Ruota della Fortuna</h3><button class="x" data-close="fwOverlay">✕</button></div>
-  <div id="fwBody" style="text-align:center;padding:12px">
-    <div style="font-size:.85rem;color:#8a7fb8;margin-bottom:10px">Gira la ruota per vincere premi! 🪙 ⭐ 👑</div>
-    <canvas id="fwCanvas" width="280" height="280" style="max-width:100%;border-radius:50%;border:3px solid #b8860b;margin:0 auto 12px;display:block"></canvas>
-    <button class="mini" id="fwSpinBtn" style="padding:10px 24px;font-size:1rem">🎡 Gira la Ruota!</button>
-    <div id="fwInfo" style="font-size:.78rem;color:#8a7fb8;margin-top:8px"></div>
-  </div>
-</div></div>
-
-<!-- carnival minigame -->
-<div class="sheetwrap" id="mgOverlay"><div class="sheet">
-  <div class="shead"><h3>🎪 Carnival Minigame</h3><button class="x" data-close="mgOverlay" onclick="endMinigame()">✕</button></div>
-  <div style="text-align:center;padding:12px">
-    <div style="font-size:.85rem;color:#8a7fb8;margin-bottom:10px">Colpisci i bersagli! 🦔💣⭐🪙</div>
-    <canvas id="mgCanvas" width="280" height="280" style="max-width:100%;border:3px solid #ff2d55;border-radius:14px;margin:0 auto 12px;display:block;cursor:crosshair"></canvas>
-    <div style="font-size:.78rem;color:#8a7fb8">⏱ Tempo: <span id="mgTime">30</span>s | 🎯 Punteggio: <span id="mgScore">0</span></div>
-  </div>
-</div></div>
-
-<!-- dance battle -->
-<div class="sheetwrap" id="dbOverlay"><div class="sheet">
-  <div class="shead"><h3>💃 Dance Battle</h3><button class="x" data-close="dbOverlay" onclick="endDanceBattle()">✕</button></div>
-  <div style="text-align:center;padding:12px">
-    <div style="font-size:.85rem;color:#8a7fb8;margin-bottom:10px">Premi ←↑→↓ quando le frecce arrivano in basso!</div>
-    <canvas id="dbCanvas" width="280" height="280" style="max-width:100%;border:3px solid #ff5d9e;border-radius:14px;margin:0 auto 12px;display:block"></canvas>
-    <div style="font-size:.78rem;color:#8a7fb8">⏱ Tempo: <span id="dbTime">30</span>s | 💃 Punteggio: <span id="dbScore">0</span></div>
-  </div>
-</div></div>
-
+<div id="game" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
-
-<!-- fashion show overlay -->
-<div class="sheetwrap" id="fsOverlay"><div class="sheet">
-  <div class="shead"><h3>🎭 Fashion Show</h3><button class="x" data-close="fsOverlay">✕</button></div>
-  <div id="fsBody"></div>
-</div></div>
-
-<!-- fashion show results -->
-<div class="sheetwrap" id="fsResults"><div class="sheet">
-  <div class="shead"><h3>🏆 Classifica Fashion Show</h3><button class="x" data-close="fsResults">✕</button></div>
-  <div id="fsResultsBody"></div>
-</div></div>
-
-<!-- nido animali -->
-<div class="sheetwrap" id="sNest"><div class="sheet">
-  <div class="shead"><h3>🏠 Nido del Miraggio</h3><button class="x" data-close="sNest">✕</button></div>
-  <div style="font-size:.78rem;color:#8a7fb8;margin-bottom:10px">Adotta un animale esotico! Ne puoi avere fino a 3. Clicca su uno per accoglierlo.</div>
-  <div id="nestBody" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px"></div>
-</div></div>
-
-<!-- negozio mobili -->
-<div class="sheetwrap" id="sShop"><div class="sheet">
-  <div class="shead"><h3>🛒 Negozio mobili</h3><span style="color:#b8860b;font-weight:900" id="shopCoins">🪙 0</span><button class="x" data-close="sShop">✕</button></div>
-  <div id="shopBody"></div>
-</div></div>
-
-<!-- magazzino -->
-<div class="sheetwrap" id="sStash"><div class="sheet">
-  <div class="shead"><h3>📦 Magazzino</h3><button class="x" data-close="sStash">✕</button></div>
-  <div id="stashBody"></div>
-</div></div>
-
-<!-- start -->
-<div class="cover" id="cover">
-  <div class="panel">
-    <h1>Miraggio Hotel</h1>
-    <div class="tag">l'hotel più colorato del browser: chiacchiera, balla, guadagna monete e rifatti il look</div>
-    <label class="lab" for="nick" style="margin-top:4px">Il tuo nome</label>
-    <input class="field" id="nick" maxlength="14" placeholder="es. Pippo" />
-    <div class="preview"><canvas id="avprev" width="120" height="150"></canvas></div>
-    <label class="lab">Pelle</label>
-    <div class="swatches" id="skinSw"></div>
-    <label class="lab">Capelli</label>
-    <div class="swatches" id="hairSw"></div>
-    <label class="lab">Tuta (top)</label>
-    <div class="swatches" id="topSw"></div>
-    <button class="go" id="enterBtn">🚪 Entra al Miraggio</button>
-  </div>
-</div>
-
-<script src="js/data.js"></script>
-<script src="js/gfx.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/story-data.js"></script>
-<script src="js/story.js"></script>
-<script src="js/core.js"></script>
+<div id="banner" role="status"><small id="bannerTitle"></small><b id="bannerText"></b></div>
+<div id="fade"></div>
+<div id="loading">Il Miraggio sta apparendo…</div>
+<noscript>Miraggio Hotel ha bisogno di JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

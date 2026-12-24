@@ -1,0 +1,7 @@
+{
+ "normal": "eyJuIjoiTGEgbWlhIHN1aXRlIiwiZCI6InJlbGF4IGUgcGlhbnRlIiwiZiI6WyLwn6q0Iiwi8J+bi++4jyIsIvCfjrkiLCLwn5W577iPIiwi8J+SoSJdfQ==",
+ "unicode": "eyJuIjoiQ2FmZsOoIOKYlSBOb3R0ZSIsImQiOiJQacO5IMOoIG1lZ2xpbyDigJQgw7wiLCJmIjpbIvCfm4vvuI8iLCLwn6q0Iiwi8J+OuCJdfQ==",
+ "hostile": "eyJuIjoiPGltZyBzcmM9eCBvbmVycm9yPWFsZXJ0KDEpPiIsImQiOiJcIj48c2NyaXB0PmFsZXJ0KDIpPC9zY3JpcHQ+IiwiZiI6WyI8aW1nIHNyYz14IG9uZXJyb3I9YWxlcnQoMyk+Iiwi8J+qtCIseyJ4IjoxfSxudWxsXX0=",
+ "garbage": "%%%not-base64%%%",
+ "empty": "eyJuIjoiU2FucyBub21lIiwiZCI6IiIsImYiOltdfQ=="
+}
