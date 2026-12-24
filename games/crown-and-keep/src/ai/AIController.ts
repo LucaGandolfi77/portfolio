@@ -222,7 +222,8 @@ export class AIController {
       this.place('archery', base.x + front * 4, base.z - 6);
       return;
     }
-    if (!world.scenarioId && count('monument') === 0 && count('house') > 2 && this.army.length > 4 && this.place('monument', base.x - front * 5, base.z + 2)) return;
+    // In the first campaign the Iron Banner has no monument to raise.
+    if ((!world.scenarioId || world.civs[this.team] !== 'crown') && count('monument') === 0 && count('house') > 2 && this.army.length > 4 && this.place('monument', base.x - front * 5, base.z + 2)) return;
     if (count('stable') === 0 && this.place('stable', base.x + front * 2, base.z + 8)) return;
     if (count('tower') < this.profile.towers && this.place('tower', base.x + front * 7, base.z + this.rng.range(-5, 5), 5)) return;
     if (count('workshop') === 0 && (this.wave >= 2 || bank.age >= 3) && this.place('workshop', base.x - front * 5, base.z + 7)) return;

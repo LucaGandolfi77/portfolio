@@ -91,6 +91,9 @@ function shadowDepth(size: number): DepthTexture {
 }
 
 /** Draws the world: instanced crowds and buildings, one sun with a shadow map, fog of war, marks and particles. */
+/** Height of the portraits of peoples with long necks, ears, stalks or horns. */
+const HEADROOM: Partial<Record<CivId, number>> = { geese: 1.2, elves: 1.2, vikings: 1.22, danse: 1.15, snails: 1.2, emus: 1.36 };
+
 export class SceneRenderer {
   readonly cameraRig = new CameraRig();
   readonly renderer: WebGLRenderer;
@@ -1023,10 +1026,10 @@ export class SceneRenderer {
         batch = unitBatch;
         const close = name !== 'ram' && name !== 'scout';
         // Long necks and long ears need more room.
-        const tall = civ === 'geese' || civ === 'elves';
-        height = close ? (tall ? 1.2 : 1.05) : name === 'scout' ? 1.7 : 1.9;
+        const room = HEADROOM[civ] ?? 1.05;
+        height = close ? room : name === 'scout' ? 1.7 : 1.9;
         width = height;
-        look = close ? (tall ? 1.56 : 1.42 + (CIVS[civ].build[1] - 1) * 1.5) : name === 'scout' ? 1.65 : 0.95;
+        look = close ? 1.42 + (room - 1.05) * 0.93 + (HEADROOM[civ] ? 0 : (CIVS[civ].build[1] - 1) * 1.5) : name === 'scout' ? 1.65 : 0.95;
       } else {
         const model = this.library.props[name === 'wall' ? 'wallpost' : name === 'monument' ? `monument_${civ}` : name] ?? this.library.props[name] ?? this.library.props.towncenter!;
         const prop = new PropBatch(model.lods[0]!, model.scale, 'building', { leafy: LEAFY.has(name), capacity: 1, toned: name !== 'monument' });

@@ -7,12 +7,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from ck import folk, wonders, pack as pk
+from ck import folk, folk_history, wonders, wonders_history, pack as pk
 from ck.geo import bake_ao, thin
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 out_dir = argv[argv.index('--out') + 1] if '--out' in argv else 'public/models'
 only = argv[argv.index('--only') + 1].split(',') if '--only' in argv else None
+KITS = {**folk.FOLK, **folk_history.HISTORY}
+MONUMENTS = {**wonders.WONDERS, **wonders_history.HISTORY}
 SCALE, WSCALE = 2.7, 9.0
 
 
@@ -42,12 +44,12 @@ def monument(p, make):
 
 os.makedirs(out_dir, exist_ok=True)
 total = 0
-for name, make in wonders.WONDERS.items():
+for name, make in MONUMENTS.items():
     if only and name not in only:
         continue
     p = pk.Pack()
-    if name in folk.FOLK:
-        p.header['kit'] = kit(p, folk.FOLK[name])
+    if name in KITS:
+        p.header['kit'] = kit(p, KITS[name])
     p.header['monument'] = monument(p, make)
     path = os.path.join(out_dir, f'folk_{name}.ckp')
     p.write(path)

@@ -570,14 +570,21 @@ export class World {
     if (unit.slowUntil > this.time) speed *= 0.6;
     if (unit.kind === 'villager' && this.hasTech(unit.owner, 'wheelbarrow')) speed *= 1.12;
     if (unit.kind === 'scout' && this.hasTech(unit.owner, 'husbandry')) speed *= 1.12;
+    if (unit.kind !== 'villager' && unit.kind !== 'ram') speed *= this.powers[unit.owner].pace ?? 1;
     return speed;
   }
 
   getGatherMultiplier(owner: Owner, resource: ResourceType): number {
     let multiplier = (this.hasTech(owner, 'wheelbarrow') ? 1.12 : 1) * (this.civ(owner).rules.gather?.[resource] ?? 1);
+    multiplier *= (this.powers[owner].labour ?? 1) * this.clockwork(owner);
     if (resource === 'wood' && this.hasTech(owner, 'doublebit')) multiplier *= 1.25;
     if ((resource === 'gold' || resource === 'stone') && this.hasTech(owner, 'goldpan')) multiplier *= 1.25;
     return multiplier;
+  }
+
+  /** The springs of clockwork peoples are wound tighter with every Age. */
+  private clockwork(owner: Owner): number {
+    return 1 + (this.civ(owner).rules.clockwork ?? 0) * (this.economies[owner].age - 1);
   }
 
   getTrainCost(kind: UnitKind, owner: Owner = 0): Cost {
@@ -592,7 +599,7 @@ export class World {
   }
 
   getTrainTime(kind: UnitKind, owner: Owner): number {
-    return UNIT_DEFS[kind].trainTime * (this.civ(owner).rules.trainTime ?? 1) * (kind === 'villager' ? 1 : (this.powers[owner].trainTime ?? 1));
+    return UNIT_DEFS[kind].trainTime * (this.civ(owner).rules.trainTime ?? 1) * (kind === 'villager' ? 1 : (this.powers[owner].trainTime ?? 1)) / this.clockwork(owner);
   }
 
   getTechCost(tech: TechId, owner: Owner = 0): Cost {
@@ -1110,6 +1117,7 @@ export class World {
     }
     this.updateBuildings(dt);
     this.updateProjectiles(dt);
+    if (this.joining.length) this.raiseFallen();
     this.cleanup();
 
     this.fogClock += dt;
@@ -1129,6 +1137,7 @@ export class World {
   /** What peoples and monuments give once a second. */
   private gifts(): void {
     this.refreshPowers();
+    this.chime();
     for (const owner of [0, 1] as const) {
       const { rules, monument } = this.civ(owner);
       const stands = this.getCompletedBuildings(owner, 'monument')[0];
@@ -1143,6 +1152,17 @@ export class World {
       const close = (unit: Unit) => reach === Infinity || distance(unit.x, unit.z, stands.x, stands.z) <= reach;
       if (rules.bath || heal) this.mend(owner, 0, () => true, (unit) => (rules.bath && this.nearHome(unit) ? rules.bath : 0) + (close(unit) ? heal : 0));
       if (mire) for (const unit of this.units) if (unit.owner !== owner && this.isUnitAlive(unit) && close(unit)) unit.slowUntil = Math.max(unit.slowUntil, this.time + 1.05);
+    }
+  }
+
+  /** When the great clock strikes, everybody in training is five seconds further on. */
+  private chime(): void {
+    for (const owner of [0, 1] as const) {
+      const every = this.powers[owner].chime;
+      if (!every || this.tick % (every * 20) !== 0) continue;
+      for (const building of this.buildings) if (building.owner === owner && building.complete && building.queue[0]) building.queue[0].progress += 5;
+      const clock = this.getCompletedBuildings(owner, 'monument')[0];
+      if (clock && this.isTileVisible(clock.x, clock.z)) this.events.push({ type: 'fx', fx: 'heal', x: clock.x, z: clock.z, h: 3 });
     }
   }
 
@@ -1240,11 +1260,11 @@ export class World {
         }
       }
       if (building.research) {
-        building.research.progress += dt;
+        building.research.progress += dt * (this.powers[building.owner].study ?? 1);
         if (building.research.progress >= building.research.time) this.completeTech(building);
       }
       if (building.ageResearch) {
-        building.ageResearch.progress += dt;
+        building.ageResearch.progress += dt * (this.powers[building.owner].study ?? 1);
         if (building.ageResearch.progress >= building.ageResearch.time) this.completeAge(building);
       }
       if (building.complete && (building.kind === 'tower' || (building.kind === TOWN_CENTER && building.garrison.length > 0))) this.updateArrows(building, dt);
@@ -1703,6 +1723,16 @@ export class World {
     }
   }
 
+  /** Hands behind the back and plenty of opinions: some builders work better when they are watched. */
+  private advice(building: Building): number {
+    const { onlookers } = this.civ(building.owner).rules;
+    if (!onlookers) return 1;
+    let eyes = 0;
+    for (const other of this.unitHash.queryCircle(building.x, building.z, 4 + building.size / 2))
+      if (other.owner === building.owner && other.kind === 'villager' && other.phase !== 'build' && this.isUnitAlive(other)) eyes++;
+    return 1 + onlookers * Math.min(5, eyes);
+  }
+
   private buildHit(unit: Unit): void {
     const building = this.getBuilding(unit.actTarget);
     if (!this.isBuildingAlive(building)) return;
@@ -1710,7 +1740,7 @@ export class World {
     let hands = 0;
     for (const other of this.units) if (other.task?.type === 'build' && other.task.buildingId === building.id && other.phase === 'build') hands++;
     // Each extra pair of hands helps, but less than the first.
-    const share = (dur * (1 + (Math.max(1, hands) - 1) * 0.6)) / Math.max(1, hands) / (BUILDING_DEFS[building.kind].buildTime * (this.civ(building.owner).rules.buildTime ?? 1));
+    const share = (this.advice(building) * this.clockwork(building.owner) * dur * (1 + (Math.max(1, hands) - 1) * 0.6)) / Math.max(1, hands) / (BUILDING_DEFS[building.kind].buildTime * (this.civ(building.owner).rules.buildTime ?? 1));
     const at = { x: unit.x + Math.sin(unit.facing) * 0.42, z: unit.z + Math.cos(unit.facing) * 0.42 };
     this.events.push({ type: 'fx', fx: 'build', x: at.x, z: at.z, h: unit.act === 'hammer' ? 0.9 : 0.1 });
     this.events.push({ type: 'sfx', name: 'hammer', x: unit.x, z: unit.z, volume: 0.35 });
@@ -2203,12 +2233,28 @@ export class World {
 
   /** How much harder a soldier strikes out of rage, or because its comrades are close. */
   private ardour(unit: Unit): number {
-    const { rage, flock } = this.civ(unit.owner).rules;
-    if (unit.kind === 'villager' || unit.kind === 'ram' || (!rage && !flock)) return 1;
+    const { rage, flock, homeland } = this.civ(unit.owner).rules;
+    if (unit.kind === 'villager' || unit.kind === 'ram' || (!rage && !flock && !homeland)) return 1;
+    if (homeland) return this.nearHome(unit) ? 1 + Math.max(homeland, this.powers[unit.owner].homeland ?? 0) : 1;
     if (rage) return 1 + rage * (1 - unit.hp / unit.maxHp);
+    return 1 + flock! * clamp(this.mates(unit, 3), 0, 6);
+  }
+
+  private mates(unit: Unit, reach: number): number {
     let mates = -1;
-    for (const other of this.unitHash.queryCircle(unit.x, unit.z, 3)) if (other.owner === unit.owner && other.kind !== 'villager' && other.kind !== 'ram' && this.isUnitAlive(other)) mates++;
-    return 1 + flock! * clamp(mates, 0, 6);
+    for (const other of this.unitHash.queryCircle(unit.x, unit.z, reach)) if (other.owner === unit.owner && other.kind !== 'villager' && other.kind !== 'ram' && this.isUnitAlive(other)) mates++;
+    return mates;
+  }
+
+  /** What is left of a blow after shields, shells and the walls of home. */
+  private guard(unit: Unit, source: 'melee' | 'arrow'): number {
+    const { testudo, shell, homeland } = this.civ(unit.owner).rules;
+    let left = 1 - (this.powers[unit.owner].ward ?? 0);
+    if (unit.kind === 'villager' || unit.kind === 'ram') return left;
+    if (testudo && source === 'arrow' && (unit.kind === 'militia' || unit.kind === 'spearman') && this.mates(unit, 2) >= 2) left *= 1 - testudo;
+    if (shell && unit.hp < unit.maxHp * 0.5) left *= 1 - shell;
+    if (homeland && this.nearHome(unit)) left *= 1 - Math.max(homeland, this.powers[unit.owner].homeland ?? 0);
+    return left;
   }
 
   private attackHit(unit: Unit): void {
@@ -2277,7 +2323,13 @@ export class World {
 
   damageUnit(target: Unit, rawDamage: number, attackerOwner: Owner, attacker: Unit | null, source: 'melee' | 'arrow' = 'melee', from = 0): void {
     if (!this.isUnitAlive(target)) return;
-    const damage = Math.max(1, rawDamage * (1 - (this.powers[target.owner].ward ?? 0)));
+    const dodge = target.kind === 'villager' || target.kind === 'ram' ? 0 : Math.max(this.civ(target.owner).rules.dodge ?? 0, this.powers[target.owner].dodge ?? 0);
+    if (dodge && this.rng.chance(dodge)) {
+      target.lastDamageAt = this.time;
+      if (this.isTileVisible(target.x, target.z)) this.events.push({ type: 'popup', text: '~', x: target.x, z: target.z, kind: 'info' });
+      return;
+    }
+    const damage = Math.max(1, rawDamage * this.guard(target, source));
     const { paperwork } = this.civ(attackerOwner).rules;
     if (paperwork && attackerOwner !== target.owner) target.slowUntil = Math.max(target.slowUntil, this.time + paperwork);
     target.hp -= damage;
@@ -2295,7 +2347,6 @@ export class World {
         target.autoTargetType = 'unit';
       }
     }
-    void source;
     this.registerAttack(target.owner, target.x, target.z);
     if (target.hp > 0) return;
     if (this.getsUp(target)) return;
@@ -2320,6 +2371,7 @@ export class World {
       this.refund(unit.owner, this.getTrainCost(unit.kind, unit.owner), sprout);
       this.events.push({ type: 'fx', fx: 'spores', x: unit.x, z: unit.z });
     }
+    if (killer !== unit.owner) this.spoils(unit, killer);
     unit.hp = 0;
     unit.phase = 'dead';
     unit.diedAt = this.time;
@@ -2337,6 +2389,26 @@ export class World {
     this.events.push({ type: 'sfx', name: unit.kind === 'ram' ? 'collapse' : unit.kind === 'scout' ? 'horse' : 'death', x: unit.x, z: unit.z, volume: 0.3 });
   }
 
+  /** What some peoples get out of a fallen enemy: its purse, or the enemy itself. */
+  private spoils(unit: Unit, killer: Owner): void {
+    const { plunder, recruit } = this.civ(killer).rules;
+    if (plunder) this.refund(killer, this.getTrainCost(unit.kind, unit.owner), plunder);
+    if (!recruit || unit.garrisonedIn || unit.kind === 'villager' || unit.kind === 'ram') return;
+    if (this.population(killer) + this.joining.length < this.popCap(killer) && this.rng.chance(Math.max(recruit, this.powers[killer].recruit ?? 0))) this.joining.push({ owner: killer, kind: unit.kind, x: unit.x, z: unit.z });
+  }
+
+  /** Those who changed sides on the field. They wait for the end of the step, when nobody is counting the units. */
+  private readonly joining: Array<{ owner: Owner; kind: UnitKind; x: number; z: number }> = [];
+
+  private raiseFallen(): void {
+    for (const { owner, kind, x, z } of this.joining) {
+      const unit = this.createUnit(owner, kind, x, z);
+      unit.hp = unit.maxHp * 0.5;
+      this.events.push({ type: 'fx', fx: 'spores', x, z });
+    }
+    this.joining.length = 0;
+  }
+
   damageBuilding(target: Building, rawDamage: number, attackerOwner: Owner, attacker: Unit | null): void {
     if (!this.isBuildingAlive(target)) return;
     const damage = attacker?.kind === 'ram' ? rawDamage : Math.max(0.5, rawDamage - BUILDING_DEFS[target.kind].armor);
@@ -2351,7 +2423,11 @@ export class World {
     target.destroyedAt = this.time;
     target.hp = 0;
     this.stats[target.owner].buildingsLost++;
-    if (attackerOwner !== target.owner) this.stats[attackerOwner].razed[target.kind] = (this.stats[attackerOwner].razed[target.kind] ?? 0) + 1;
+    if (attackerOwner !== target.owner) {
+      this.stats[attackerOwner].razed[target.kind] = (this.stats[attackerOwner].razed[target.kind] ?? 0) + 1;
+      const { plunder } = this.civ(attackerOwner).rules;
+      if (plunder) this.refund(attackerOwner, BUILDING_DEFS[target.kind].cost, plunder);
+    }
     for (const unitId of target.garrison) {
       const unit = this.getUnit(unitId);
       if (unit) {
@@ -2875,7 +2951,7 @@ export class World {
   }
 
   getBuildCost(kind: BuildingKind, owner: Owner = 0): Cost {
-    return scaled(BUILDING_DEFS[kind].cost, this.civ(owner).rules.buildCost ?? 1);
+    return scaled(BUILDING_DEFS[kind].cost, (this.civ(owner).rules.buildCost ?? 1) * (this.powers[owner].buildCost ?? 1));
   }
 
   getPlayerStart(): Vec2 {

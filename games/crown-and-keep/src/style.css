@@ -233,7 +233,7 @@ i, em { font-style: normal; }
 .versus .rival { border-color: #c2473d; background: rgba(181, 50, 42, 0.26); }
 .versus span:not(.icon) { flex: 1; min-width: 0; } .versus small { display: block; color: var(--dim); } .versus b { display: block; line-height: 1.15; }
 .versus > button > .icon { transform: rotate(90deg); color: var(--dim); }
-.face { display: block; flex: none; width: 52px; aspect-ratio: 1; border-radius: 50%; background: #22352e url('/icons/peoples.jpg') calc(var(--n) * 100% / 11) 0 / 1200% 100%; }
+.face { display: block; flex: none; width: 52px; aspect-ratio: 1; border-radius: 50%; background: #22352e url('/icons/peoples.jpg') calc(var(--n) * 100% / 19) 0 / 2000% 100%; }
 .face.lot { display: grid; place-content: center; font: 700 26px/1 var(--serif); color: var(--brass); background: #22352e; }
 .peoples { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
 .peoples article { position: sticky; top: 0; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--edge); background: rgba(0, 0, 0, 0.28); }
