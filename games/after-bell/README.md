@@ -1,9 +1,9 @@
 # After Bell
 
 <!-- versioning:start -->
-**Versione:** `0.7.1`<br>
+**Versione:** `0.10.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-13
+**Ultimo aggiornamento:** 2026-12-21
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.7.1`
+`0.10.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -39,7 +39,10 @@ Un gioco di ruolo scolastico (PWA, offline) ambientato in un liceo americano di 
 
 ## Comandi
 
-Tastiera: WASD/frecce per muoversi, Shift corri, C accovacciati, E/Spazio azione, Esc/M pausa. Touch: stick a sinistra, pulsanti ACT e SNEAK. Gamepad: stick, A azione, B corri, X accovacciati. Salvataggio automatico in `localStorage` (slot 0) e tre slot manuali (1-3).
+Il tutorial **Come si gioca** (7 pagine, inglese e italiano) si apre da solo prima della prima nuova partita e si riapre dalla schermata iniziale, dalle Impostazioni o da Menu → Opzioni.
+
+
+Tastiera: WASD/frecce per muoversi, Shift corri, C accovacciati, E/Spazio azione, Esc/M pausa. In battaglia i tasti 1-9 scelgono un comando o un bersaglio, Esc torna indietro. Al primo ingresso nell'Afterhours compare una scheda con i comandi. Su telefono tenuto in orizzontale il menu di battaglia si sposta a destra e le corsie del ritmo si allargano; nel gioco ritmico si può toccare tutta la corsia. Gamepad anche nei menu (croce o stick, A conferma, B indietro). Impostazioni: testo grande e vibrazione. Il gioco salva da solo anche quando passi a un'altra app. Touch: stick a sinistra, pulsanti ACT e SNEAK. Gamepad: stick, A azione, B corri, X accovacciati. Salvataggio automatico in `localStorage` (slot 0) e tre slot manuali (1-3).
 
 ## Grafica e audio
 

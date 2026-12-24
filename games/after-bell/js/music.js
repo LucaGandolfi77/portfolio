@@ -8,6 +8,10 @@ export function init() {
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master); return true;
   } catch (e) { return false; }
 }
+document.addEventListener?.('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); });
+/** Freeze / unfreeze every sound and the music clock (the rhythm game pauses this way). */
+export const pauseAll = () => ctx?.suspend().catch(() => {});
+export const resumeAll = () => { if (!document.hidden) ctx?.resume().catch(() => {}); };
 export function setOn(v) { on = !!v; if (master) master.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.03); }
 export const isOn = () => on;
 export const getCtx = () => ctx; export const getMaster = () => master;
@@ -48,7 +52,13 @@ const FX = {
   encore: () => { tone(784, 0.08, 'square', 0.12); tone(1047, 0.14, 'square', 0.12, 0, 0.08); },
   allout: () => { noise(0.5, 0.25, 200); [196, 247, 294, 392].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.12, 0, i * 0.05)); },
 };
-export function sfx(name) { try { FX[name]?.(); } catch (e) { /* audio must never break the game */ } }
+/* Vibration on phones that have it (not iPhone): short pulses on hits, longer on criticals and team attacks. */
+let vib = true;
+export const setVibrate = (v) => { vib = !!v; };
+export const canVibrate = () => typeof navigator !== 'undefined' && 'vibrate' in navigator;
+export function buzz(p) { if (vib && canVibrate()) try { navigator.vibrate(p); } catch (e) { /* ignore */ } }
+const BUZZ = { hit: 12, crit: [25, 30, 25], allout: [40, 30, 70], bad: 30 };
+export function sfx(name) { try { FX[name]?.(); if (BUZZ[name]) buzz(BUZZ[name]); } catch (e) { /* audio must never break the game */ } }
 
 /* ---------- music engine: a tiny step sequencer, everything synthesised ---------- */
 let musBus = null, cur = null, timer = null, nextT = 0, step = 0, want = null;
@@ -114,7 +124,7 @@ let startT = 0;
 /** Where the current track began on the audio clock, and how long one 16th lasts (for the rhythm game). */
 export const musicInfo = () => (cur ? { t0: startT, sp: 60 / TRACKS[cur].bpm / 4, now: () => ctx.currentTime, latency: (ctx.outputLatency || ctx.baseLatency || 0) } : null);
 const PAD = [440, 523.25, 659.25, 783.99];   // lane notes: A C E G
-export function pad(lane, rating = 'perfect') { if (rating === 'miss') { FX.miss(); return; } tone(PAD[lane] || 440, 0.18, 'triangle', rating === 'perfect' ? 0.16 : 0.1); if (rating === 'perfect') tone((PAD[lane] || 440) * 2, 0.08, 'sine', 0.05); }
+export function pad(lane, rating = 'perfect') { if (rating === 'perfect') buzz(8); if (rating === 'miss') { FX.miss(); return; } tone(PAD[lane] || 440, 0.18, 'triangle', rating === 'perfect' ? 0.16 : 0.1); if (rating === 'perfect') tone((PAD[lane] || 440) * 2, 0.08, 'sine', 0.05); }
 function pump() {
   if (!ctx || !cur) return; const T = TRACKS[cur], sp = 60 / T.bpm / 4;
   while (nextT < ctx.currentTime + 0.25) { const sw = step % 2 ? T.swing * sp : 0; if (on) T.fn(step, nextT + sw, sp); nextT += sp; step++; }
