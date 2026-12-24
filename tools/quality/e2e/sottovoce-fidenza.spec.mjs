@@ -45,5 +45,5 @@ test('the whole town rides without a connection', async ({ page, context }) => {
 });
 test('WebKit rides too', async ({ baseURL }, info) => {
   test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');
-  const browser = await webkit.launch(); try { const c = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT' }), page = await c.newPage(), errors = await open(page, '?p=porta'); await firstRide(page); expect(errors).toEqual([]); } finally { await browser.close(); }
+  const browser = await webkit.launch(); try { const c = await browser.newContext({ baseURL, permissions: [], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT' }), page = await c.newPage(), errors = await open(page, '?p=porta'); await firstRide(page); expect(errors).toEqual([]); } finally { await browser.close(); }
 });

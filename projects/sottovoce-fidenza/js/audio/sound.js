@@ -4,7 +4,7 @@ const LOOPS = ['murmur', 'cups', 'radio', 'piano', 'strings', 'tuning', 'swifts'
 export class Sound {
   constructor(ask) { this.ask = ask; this.buf = {}; this.wait = {}; this.src = {}; this.vol = 0.8; this.town = 1; this.on = true; this.nextBell = 24; }
   start() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); return; } const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 'interactive' }); c.resume?.();
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); return; } const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ } const c = this.ctx = new A({ latencyHint: 'interactive' }); c.resume?.();
     this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; this.out.connect(comp).connect(c.destination); this.city = c.createGain(); this.city.connect(this.out); this.bike = c.createGain(); this.bike.connect(this.out);
     const ir = c.createBuffer(2, c.sampleRate * 1.3, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / c.sampleRate * 5.2) * 0.5; } this.rev = c.createConvolver(); this.rev.buffer = ir; const g = c.createGain(); g.gain.value = 0.35; this.rev.connect(g).connect(this.out);
     this.set(this.vol, this.town); for (const k of ['tyre', 'setts', 'freewheel', 'wind', 'bell', 'knock', 'gravel', 'chain', 'brake']) this.#get(k);

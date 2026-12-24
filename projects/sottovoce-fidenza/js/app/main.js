@@ -118,7 +118,7 @@ $('cLang').onclick = () => { store.lang = store.lang === 'it' ? 'en' : 'it'; sav
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
 document.addEventListener('visibilitychange', () => pause(document.hidden)); addEventListener('pagehide', () => save()); let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (eng) { eng.resize(innerWidth, innerHeight); lens(); if (!$('mapV').hidden) map.draw(); } }, 80); });
 /* ---- offline */
-const web = 'serviceWorker' in navigator && location.protocol.startsWith('http'); if (web) navigator.serviceWorker.register(`${base}sw.js`).catch(() => {});
+const web = 'serviceWorker' in navigator && location.protocol.startsWith('http');
 async function offline() { if (!web) return; try { const r = await navigator.serviceWorker.ready; navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'whole') document.body.dataset.offline = '1'; }); r.active.postMessage('whole'); } catch { /* online only */ } }
 globalThis.sottovoce = { get s() { return { state, x: bike?.x, z: bike?.z, h: bike?.h, v: bike?.v, near: A?.near, att: listen?.att, line: listen?.line?.id, auto: A?.auto, ms: eng?.ms, scale: eng?.scale, tier: eng?.tier, calls: eng?.r.info.render.calls, tris: eng?.r.info.render.triangles, errors: city?.errors, audio: sound?.ctx?.state }; }, put: (p) => put(p), mood: (m) => { Object.assign(store, m); day(); }, get eng() { return eng; }, get sound() { return sound; }, ride: (id) => guided(id), get bike() { return bike; }, get life() { return life; } };
 boot().catch((e) => { console.error(e); broken(L.loadErr); });
