@@ -186,7 +186,7 @@ REST = {
     'uarmR': v(-SHO_X, SHO_Y, 0), 'farmR': v(-SHO_X, SHO_Y - UARM, 0), 'handR': v(-SHO_X, SHO_Y - UARM - FARM, 0),
     'thighL': v(0.10, HIP_Y, 0), 'shinL': v(0.10, KNEE_Y, 0), 'footL': v(0.10, ANKLE_Y, 0),
     'thighR': v(-0.10, HIP_Y, 0), 'shinR': v(-0.10, KNEE_Y, 0), 'footR': v(-0.10, ANKLE_Y, 0),
-    'scarf1': v(0.07, 1.44, -0.11), 'scarf2': v(0.10, 1.20, -0.15), 'pack': v(0, 1.28, -0.14),
+    'scarf1': v(0.15, 1.44, -0.10), 'scarf2': v(0.215, 1.24, -0.14), 'pack': v(0, 1.28, -0.14),
     'toolR': v(0, 0, 0), 'toolL': v(0, 0, 0),
 }
 

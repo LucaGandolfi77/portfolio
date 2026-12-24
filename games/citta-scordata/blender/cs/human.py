@@ -45,7 +45,7 @@ def skull(a, h, o):
     if sz > 0:
         f = sz ** .7
         k = 1 if o.get('nose') is None else o['nose']
-        z += f * (.030 * k * bump(x, y, 0, -.020, .0125, .016) + .017 * k * bump(x, y, 0, .008, .0085, .026))       # nose
+        z += f * (.0205 * k * bump(x, y, 0, -.019, .0150, .017) + .0125 * k * bump(x, y, 0, .006, .0115, .026) + .006 * k * (bump(x, y, .011, -.026, .008, .008) + bump(x, y, -.011, -.026, .008, .008)))       # nose
         z -= f * .017 * (bump(x, y, .031, .012, .019, .013) + bump(x, y, -.031, .012, .019, .013))                    # sockets
         z += f * .0075 * bump(x, y, 0, .034, .05, .010)                                                              # brow
         z += f * .008 * o.get('cheek', 1) * (bump(x, y, .045, -.018, .020, .018) + bump(x, y, -.045, -.018, .020, .018))
@@ -61,7 +61,7 @@ def head(g, o):
     b = 'head'
     g.set(skin, SKIN, 0, b, 80)
     g.loft([dict(c=(0, 1.42, -.012), r=(.060, .062), bone=('chest', 'head', .8)), dict(c=(0, 1.49, -.006), r=(.050, .054), bone=('chest', 'head', .3)), dict(c=(0, 1.56, .000), r=(.052, .058), bone=b)], n=10, cap0=False, cap1=False)
-    nu, nv = (34, 26) if not g.lod else (14, 10)
+    nu, nv = (46, 32) if not g.lod else (14, 10)
     rows = []
     for j in range(nv + 1):
         h = -1 + 2 * j / nv
@@ -69,7 +69,7 @@ def head(g, o):
         row = []
         for i in range(nu):
             u = i / nu * 2 - 1                      # more columns at the front
-            a = math.pi * (u * .55 + .45 * u ** 3 * (1 if True else 0) + .0)
+            a = math.pi * (u * .34 + .66 * u ** 3)
             q = skull(a, max(-.999, min(.999, h)), o)
             x, y = q[0], q[1] - HC[1]
             c = np.array(hexrgb(skin), float)
@@ -157,6 +157,25 @@ def cap(g, hc, grow, a0, h0, thick=.012, o=None, streak=None, bottom=None, bone=
         g.face(rows[-1][i], inner[i], inner[i + 1], rows[-1][i + 1])
 
 
+def locks(g, hc, L, streak=None, sa=(9, 9), part_=None):
+    """Single locks laid over the shell. L: (angle, how low, thickness)"""
+    for k, (a, lo, r) in enumerate(L):
+        pts, rs = [], []
+        for j in range(7):
+            t = j / 6
+            h = .93 + (lo - .93) * t
+            aa = a if part_ is None else part_ + (a - part_) * min(1, t * 1.25)
+            aa += .05 * math.sin(k * 2.1 + t * 3)
+            w = max(.32, math.sqrt(max(0, 1 - max(0, h) ** 2.4)))
+            tuck = 1 - .13 * max(0, t - .72) / .28 if lo < 0 else 1
+            q = HC + np.array([math.sin(aa) * .090 * w * tuck, h * .122, math.cos(aa) * (.100 if math.cos(aa) > 0 else .114) * w * tuck])
+            pts.append(q)
+            rs.append(r * (.55, 1.0, 1.25, 1.35, 1.25, .95, .22)[j])
+        c = streak if streak and sa[0] < a < sa[1] else shade(hc, (1.0, 1.35, .85, 1.6)[k % 4])
+        g.set(c, HAIR, bone='head', smooth=80)
+        g.sweep(pts, rs, n=6)
+
+
 def hair(g, o, hc):
     st = o.get('style', 'short')
     g.set(hc, HAIR, 0, 'head', 65)
@@ -166,7 +185,9 @@ def hair(g, o, hc):
             if d < .62:
                 return .50 + .16 * math.sin(a * 1.6 + .4)
             return .50 - min(1, (d - .62) / .28) * 1.28 if d < .90 else -.80 + .10 * min(1, (d - .9) / 1.2)
-        cap(g, hc, .013, None, low, streak=(.50, .98, 0xe9e4da), tail=.012)
+        cap(g, hc, .009, None, low, streak=(.56, .84, 0xe9e4da), tail=.004)
+        locks(g, hc, [(a_, -.86 - .10 * ((i * 7) % 5) / 5, .0125 + .003 * ((i * 3) % 4) / 4) for i, a_ in enumerate((-.86, -1.10, -1.36, -1.64, -1.94, -2.26, -2.58, -2.90, 3.05, 2.74, 2.42, 2.10, 1.80, 1.52, 1.24, .98))] if not g.lod else [], 0xe9e4da, (.8, 1.1))
+        locks(g, hc, [(-.62, .36, .010), (-.36, .40, .0105), (-.10, .44, .011), (.16, .47, .010), (.40, .45, .010)] if not g.lod else [], part_=.62)
     elif st == 'short':
         cap(g, hc, .009, None, lambda a: .42 if abs(a) < .75 else max(-.42, .42 - (abs(a) - .75) * 1.3))
     elif st == 'bun':
@@ -220,9 +241,8 @@ def legs(g, col, boots, thick=1.0, boot_top=.38, mat=CLOTH, wide=0.0, guard=None
                 dict(c=(x, KNEE_Y - .09, -.002), r=((.062 + wide) * t, (.070 + wide) * t), bone=(sh, th, .95)), dict(c=(x, boot_top - .01, -.010), r=((.052 + wide * .3) * t, (.060 + wide * .3) * t), bone=sh)], n=10, cap0=False, cap1=False)
         g.set(boots, PLAIN)
         g.loft([dict(c=(x, boot_top + .02, -.010), r=(.062, .070), bone=sh), dict(c=(x, boot_top - .03, -.010), r=(.060, .068), bone=sh), dict(c=(x, .24, -.012), r=(.053, .061), bone=sh), dict(c=(x, .16, -.006), r=(.043, .050), bone=sh), dict(c=(x, .10, .000), r=(.044, .054), bone=(sh, ft, .4))], n=10, cap0=True, cap1=False)
-        g.loft([dict(c=(x, .050, .208), r=(.026, .020), u=X, v=Y), dict(c=(x, .052, .185), r=(.043, .034), u=X, v=Y), dict(c=(x, .056, .130), r=(.048, .042), u=X, v=Y), dict(c=(x, .066, .060), r=(.045, .054), u=X, v=Y), dict(c=(x, .078, -.005), r=(.043, .066), u=X, v=Y), dict(c=(x, .066, -.058), r=(.036, .052), u=X, v=Y)] if True else [], n=9, power=2.5)
-        for i in range(-6, 0):
-            g.b[-1] = g.b[-1]
+        g.set(bone=ft)
+        g.loft([dict(c=(x, .050, .208), r=(.026, .020), u=X, v=Y), dict(c=(x, .052, .185), r=(.043, .034), u=X, v=Y), dict(c=(x, .056, .130), r=(.048, .042), u=X, v=Y), dict(c=(x, .066, .060), r=(.045, .054), u=X, v=Y), dict(c=(x, .078, -.005), r=(.043, .066), u=X, v=Y), dict(c=(x, .066, -.058), r=(.036, .052), u=X, v=Y)], n=9, power=2.5)
         g.set(shade(boots, .5), PLAIN, bone=ft)
         g.box((x, .014, .125), (.092, .028, .150), bevel=.01, bone=ft)
         g.box((x, .020, -.030), (.080, .040, .075), bevel=.01, bone=ft)
@@ -242,18 +262,7 @@ def legs(g, col, boots, thick=1.0, boot_top=.38, mat=CLOTH, wide=0.0, guard=None
             g.set(LEATHER_D, PLAIN)
             for y in (.25, .39):
                 g.torus((x, y, -.010), .070, .006, n=12, m=4)
-    # feet lofts must hang on the foot bones: set before drawing
-    orig = g.bone
-
-    def fixed(s, k):
-        ft = 'foot' + s
-        n0 = len(g.p)
-        one(s, k)
-        for i in range(n0, len(g.p)):
-            if g.p[i][1] < .118 and g.b[i][0] != g.bones[ft] and not (g.b[i][2] == .4):
-                g.b[i] = g.bw(ft)
-    both(fixed)
-    g.bone = orig
+    both(one)
 
 
 def torso(g, col, mat=CLOTH, chest=1.0, waist=1.0, bust=0.0):
@@ -308,7 +317,7 @@ def arms(g, col, mat=CLOTH, thick=1.0, cuff=None, glove=None, skin=0xe2ae88, bar
         ua, fa, hd = 'uarm' + s, 'farm' + s, 'hand' + s
         x, ey, wy, t = SHO_X * k, SHO_Y - UARM, SHO_Y - UARM - FARM, thick
         g.set(col, mat, smooth=75)
-        g.loft([dict(c=(x - k * .060, SHO_Y + .036, -.006), r=(.030, .050), bone=('chest', ua, .85)), dict(c=(x - k * .022, SHO_Y + .034, -.003), r=(.052 * t, .066 * t), bone=('chest', ua, .5)), dict(c=(x, SHO_Y - .010, 0), r=((.062 + puff) * t, (.069 + puff) * t), bone=(ua, 'chest', .75)),
+        g.loft([dict(c=(x - k * .080, SHO_Y + .004, -.006), r=(.050, .052), u=(.30, k * .95, 0), bone=('chest', ua, .92)), dict(c=(x - k * .036, SHO_Y + .000, -.004), r=((.058 + puff) * t, .064 * t), u=(.55, k * .83, 0), bone=('chest', ua, .62)), dict(c=(x - k * .008, SHO_Y - .018, -.001), r=((.060 + puff) * t, (.068 + puff) * t), u=(.86, k * .50, 0), bone=(ua, 'chest', .72)),
                 dict(c=(x + k * .002, SHO_Y - .080, 0), r=((.056 + puff * .8) * t, (.063 + puff * .8) * t), bone=ua), dict(c=(x, ey + .08, 0), r=(.047 * t, .053 * t), bone=(ua, fa, .92)), dict(c=(x, ey + .01, -.003), r=(.044 * t, .050 * t), bone=(ua, fa, .55)), dict(c=(x, ey - .06, 0), r=(.045 * t, .049 * t), bone=(fa, ua, .92)),
                 dict(c=(x, ey - .15, .001), r=(.041 * t, .045 * t), bone=fa), dict(c=(x, wy + .03, .001), r=(.036 * t, .040 * t), bone=fa)], n=10, cap1=True)
         if cuff:
