@@ -93,7 +93,7 @@ export const MACHINES = {
     loot: { setole: [1, 2], seta: [1, 2], carbone: [1, 2] },
   },
   serra: {
-    size: 3, radius: 1.75, height: 4.5, walk: 1.0, run: 3.2, turn: 1.25, cap: 5.2, mood: 'calm', xp: 90, keep: 3.4, rank: 'serra',
+    size: 3, radius: 1.75, height: 4.5, walk: 1.0, run: 3.2, turn: 0.7, cap: 5.2, mood: 'calm', xp: 90, keep: 3.4, rank: 'serra',
     eye: { y: 3, range: 12, half: 1.4, near: 5 },
     hull: [{ y: 2.4, r: 1.35 }, { y: 2.4, z: 0.9, r: 1.15 }, { y: 2.4, z: -0.9, r: 1.15 }, { y: 0.9, r: 0.7 }],
     chord: [0, 1, 2, 0], sealed: ['cuore'],
@@ -112,7 +112,7 @@ export const MACHINES = {
     loot: { vetro: [3, 5], salvia: [3, 6], ferro: [3, 5], ottone: [2, 4] },
   },
   barberia: {
-    size: 2, radius: 1.15, height: 2.9, walk: 1.0, run: 2.8, turn: 1.8, cap: 3.6, mood: 'guard', xp: 70, keep: 9, conductor: 17,
+    size: 2, radius: 1.15, height: 2.9, walk: 1.0, run: 2.8, turn: 0.95, cap: 3.6, mood: 'guard', xp: 70, keep: 9, conductor: 17,
     eye: { y: 2.1, range: 15, half: 1.1, near: 4.5 },
     hull: [{ y: 1.45, r: 0.95 }, { y: 1.45, x: 0.55, r: 0.8 }, { y: 1.45, x: -0.55, r: 0.8 }, { y: 2.3, r: 0.6 }],
     chord: [0, 2, 1, 2],
@@ -129,7 +129,7 @@ export const MACHINES = {
     loot: { legno: [2, 4], ottone: [2, 4], carta: [1, 3], seta: [0, 2] },
   },
   imperiale: {
-    size: 3, radius: 1.45, height: 4.5, walk: 2.2, run: 5.4, turn: 1.0, cap: 6.2, mood: 'guard', xp: 110, keep: 6, rank: 'imperiale',
+    size: 3, radius: 1.45, height: 4.5, walk: 2.2, run: 5.4, turn: 0.72, cap: 6.2, mood: 'guard', xp: 110, keep: 6, rank: 'imperiale',
     eye: { y: 2.4, range: 20, half: 0.62, near: 5, cone: true },
     hull: [{ y: 1.9, r: 1.25 }, { y: 1.9, z: 1.5, r: 1.2 }, { y: 1.9, z: -1.5, r: 1.2 }, { y: 3.2, z: 0.4, r: 1.0 }, { y: 3.2, z: -1.1, r: 1.0 }],
     chord: [0, 0, 1, 2], sealed: ['caldaia'],
@@ -151,13 +151,13 @@ export const MACHINES = {
   },
   // ── the three that nobody dismantles at the first try ──
   melma: {
-    boss: true, size: 4, radius: 2.6, height: 7, walk: 1.6, run: 3.2, turn: 1.5, cap: 9, mood: 'guard', xp: 260, keep: 7, phases: 3,
+    boss: true, size: 4, radius: 2.6, height: 7, walk: 1.6, run: 3.2, turn: 0.62, cap: 5.2, mood: 'guard', xp: 260, keep: 7, phases: 3,
     eye: { y: 4, range: 40, half: 3.2, near: 40 },
-    hull: [{ y: 1.6, r: 2.0 }, { y: 1.6, z: 1.6, r: 1.6 }, { y: 1.6, z: -1.6, r: 1.6 }, { y: 4, r: 1.1 }, { y: 5.6, z: 0.8, r: 0.9 }],
+    hull: [{ y: 1.6, r: 2.0 }, { y: 1.6, z: 1.6, r: 1.6 }, { y: 1.6, z: -1.6, r: 1.6 }, { y: 4, r: 1.1 }, { y: 5.0, z: 0.9, r: 0.6 }],
     chord: [0, 1, 2], sealed: ['caldaia'],
     parts: {
       catena: { voice: 1, hp: 210, r: 0.7, pos: [0, 4.4, 3.0], off: ['secchiata'], push: -40, drop: { ferro: 5, legno: 3 } },
-      argano: { voice: 2, hp: 170, r: 0.6, pos: [0, 6.6, 0.6], off: ['fango'], push: 40, drop: { canna: 2, valvola: 2 } },
+      argano: { voice: 2, hp: 170, r: 0.6, pos: [0, 6.6, 0.6], off: ['fango', 'vent'], push: 60, drop: { canna: 2, valvola: 2 } },
       pompaS: { voice: 0, hp: 150, r: 0.6, pos: [2.0, 1.7, -0.6], kind: 'shell', opens: 'caldaia', off: [], push: 0, drop: { gomma: 3, bombola: 1 } },
       pompaD: { voice: 0, hp: 150, r: 0.6, pos: [-2.0, 1.7, -0.6], kind: 'shell', opens: 'caldaia', off: [], push: 0, drop: { gomma: 3, bombola: 1 } },
       caldaia: { voice: 0, hp: 260, r: 0.7, pos: [0, 2.3, -2.3], off: ['refill'], push: -120, leak: 8, drop: { bombola: 3 } },
@@ -171,7 +171,7 @@ export const MACHINES = {
     loot: { ferro: [8, 12], ottone: [6, 9], gomma: [4, 6] },
   },
   bordone: {
-    boss: true, size: 4, radius: 2.1, height: 6.6, walk: 1.5, run: 4.2, turn: 1.3, cap: 10, mood: 'guard', xp: 320, keep: 5, phases: 3,
+    boss: true, size: 4, radius: 2.1, height: 6.6, walk: 1.5, run: 4.2, turn: 0.8, cap: 6, mood: 'guard', xp: 320, keep: 5, phases: 3,
     eye: { y: 4, range: 45, half: 3.2, near: 45 },
     hull: [{ y: 3.0, r: 1.9 }, { y: 4.3, r: 1.5 }, { y: 5.6, r: 0.9 }],
     chord: [0, 0, 0], sealed: ['battaglio'],

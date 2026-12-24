@@ -102,7 +102,7 @@ export class NpcView extends Person {
   update(n, dt, cam) { this.t += dt; const c = n.clip || 'stand'; this.base(c, 0.3); const C = this.pk.clips[c]; this.sample(this.pose, c, this.t / C.dur); this.settle(dt); if (n.look) { const a = clamp(angDiff(Math.atan2(n.look.x - n.x, n.look.z - n.z), n.yaw), -1, 1) * 0.8; this.lk = damp(this.lk || 0, Math.abs(a) < 0.79 ? a : 0, 4, dt); qaxis(Q, 0, 1, 0, this.lk); qmul(this.pose.q[this.sk.at.head], Q, this.pose.q[this.sk.at.head]); } this.tool(n.tool || 0); this.sk.solve(this.pose); this.put(n.x, n.y, n.z, n.yaw); this.skin.lod(cam && Math.hypot(cam.x - n.x, cam.z - n.z) > 12 ? 1 : 0); }
 }
 
-const LOOK = { lampionaia: ['neck', 1], lavandaia: ['neck1', 1] };
+const LOOK = { lampionaia: ['neck', 1], lavandaia: ['neck1', 1], strillona: ['dome', 1], staffetta: ['fork', 0.6], serra: ['neck1', 0.8], imperiale: ['lamp', 0.8] };
 export class MachineView {
   constructor(engine, pack, m) {
     this.engine = engine; this.pk = pack; this.sk = new Skeleton(pack); this.pose = new Pose(this.sk.n); this.snap = new Pose(this.sk.n); this.b = new Pose(this.sk.n); this.fade = 1; this.key = ''; this.roll = {}; this.skin = new Skinned(pack.lod, this.sk.n, this.sk.data); engine.scene.add(this.skin.mesh); engine.casters.add(this.skin.shadow); this.uid = m.uid; this.kind = m.kind; this.jit = 0; this.pitch = 0;
@@ -114,14 +114,14 @@ export class MachineView {
     if (fresh) {
       const c = this.pk.clips[m.clip] || this.pk.clips.idle; if (m.clip !== this.key) { this.snap.copy(this.pose); this.fade = this.key ? 0 : 1; this.key = m.clip; }
       samplePose(this.pose, c, c.loop ? m.clipT / c.dur : m.clipT / (m.clipDur || c.dur)); if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / 0.16); this.b.copy(this.snap); this.pose.copy(this.b.mix(this.pose, smooth(this.fade))); }
-      const L = LOOK[m.kind]; if (L && m.look && !m.atk) { const q = this.pose.q[this.sk.at[L[0]]]; qaxis(Q, 0, 1, 0, m.look * L[1]); qmul(q, Q, q); }
+      const L = LOOK[m.kind]; if (L && m.look && !m.atk && this.sk.at[L[0]] !== undefined) { const q = this.pose.q[this.sk.at[L[0]]]; qaxis(Q, 0, 1, 0, m.look * L[1]); qmul(q, Q, q); }
       for (const b in this.pk.spin) { const i = this.sk.at[b]; this.roll[b] = ((this.roll[b] || 0) + (m.speed * dt * (m.clip === 'charge' ? 1.6 : 1) + (m.clip === 'work' ? dt * 1.5 : 0)) / this.pk.spin[b]) % (Math.PI * 2); qaxis(Q, 1, 0, 0, this.roll[b]); qmul(this.pose.q[i], this.pose.q[i], Q); }
       this.sk.solve(this.pose); this.sk.write(this.pose);
     }
     const hot = clamp((m.gauge - 68) / 30), shake = (m.state === 'burst' ? 0.06 : hot * 0.018) * (sim.calm ? 0.3 : 1), t = sim.time * 47 + m.uid; setYaw(u, m.yaw + Math.sin(t * 1.3) * shake * 0.5); u.uRP.value.set(m.x + Math.sin(t) * shake, m.y + (m.lift || 0), m.z + Math.cos(t * 1.7) * shake);
     u.uState.value.set(clamp(m.frost), m.oil > 0 ? clamp(m.oil / 4, 0, 0.9) : 0, m.state === 'burst' ? 1 : hot * 0.75 + (m.burn > 0 ? 0.35 : 0), 0); u.uGlow.value = m.state === 'stall' ? -1.25 : m.state === 'fight' ? 1.1 : 0;
     const p = sim.player, near = dist2(m, p) < sim.stat.listenR, ear = clamp(p.listen / 0.6) * (near ? 1 : 0); let seen = false;
-    for (const id in m.parts) { const q = m.parts[id], v = S.parts[this.pk.parts[id]]; if (!v) continue; v.x = q.on ? 1 : 0; v.y = q.flash / 0.18 * (sim.calm ? 0.35 : 1); v.w = m.def.parts[id].voice; v.z = q.on && !q.sealed && !m.tuned ? Math.max(ear, q.heard && p.aiming ? 0.55 : 0) : 0; if (v.z > 0.05) seen = true; }
+    for (const id in m.parts) { const q = m.parts[id], v = S.parts[this.pk.parts[id]]; if (!v) continue; v.x = q.on ? 1 : 0; v.y = q.flash / 0.18 * (sim.calm ? 0.35 : 1); v.w = q.voice; v.z = q.on && !q.sealed && !m.tuned ? Math.max(ear, q.heard && p.aiming ? 0.55 : 0) : 0; if (v.z > 0.05) seen = true; }
     const g = S.xray(ear > 0.02 && !m.tuned && seen); if (g && !g.parent) this.engine.fx.add(g); u.uXray.value = ear * 0.5; void frustum;
   }
   /** Where a bone is now, in the world. */

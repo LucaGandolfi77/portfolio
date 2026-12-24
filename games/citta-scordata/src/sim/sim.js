@@ -4,13 +4,15 @@ import { World } from './world.js';
 import { makePlayer, stepPlayer, noteAt, aimCamera, startVault, findLedge } from './player.js';
 import { makeMachine, stepMachine, singing, hit, push, breakPart, startle, stagger, hostile, has, alert, place } from './machine.js';
 import { tuningStep, tuningStart } from './tuning.js';
+import { Boss } from './boss.js';
 import { DT, DIFFICULTY, PLAYER as P, GAUGE, DAY } from '../data/rules.js';
 import { TOOLS, ESSENCES, TUNED, UNTUNED, RAW, MELEE, NOTE_LEN } from '../data/tools.js';
 import { ITEMS, CRAFT } from '../data/items.js';
 import { MACHINES } from '../data/machines.js';
+import { SOCKETS } from '../data/sockets.js';
 
 export const NO_INPUT = Object.freeze({ mx: 0, mz: 0, yaw: 0, pitch: 0 });
-export const BASE_STAT = { dodges: 2, listenT: P.listenT, listenR: P.listenR, climb: 2.6, sneak: 1, run: 1, quiet: 1, rope: 1, armor: 1, part: 1, tuneSlack: 1, focus: 1, loot: 1, hp: 100, steal: 1, spray: 1, heat: 1, wire: 0, golden: 0, tamed: 2 };
+export const BASE_STAT = { dodges: 2, listenT: P.listenT, listenR: P.listenR, climb: 2.6, sneak: 1, run: 1, quiet: 1, rope: 1, armor: 1, part: 1, tuneSlack: 1, focus: 1, loot: 1, hp: 100, steal: 1, spray: 1, heat: 1, wire: 0, golden: 0, tamed: 2, ride: 1 };
 
 export class Sim {
   constructor(layout, o = {}) {
@@ -41,7 +43,7 @@ export class Sim {
     stepPlayer(this, inp, dt);
     if (p.lineA) { p.lineA.t -= dt; const e = this.endPos(p.lineA); if (p.lineA.t <= 0 || p.lineA.m?.gone || Math.hypot(e.x - p.x, e.z - p.z) > 24) { p.lineA = null; this.ammo.fili++; this.emit('lineLost'); } }
     this.combat = Math.max(0, this.combat - dt); this.attackers = 0;
-    for (const m of this.machines) { if (m.gone) continue; const far = dist2(m, p); if (far > 95 && !m.def.boss && m.state === 'work') { if ((m.nap = (m.nap || 0) + dt) < 0.25) continue; stepMachine(this, m, 0.1); m.nap = 0; continue; } stepMachine(this, m, dt); if ((m.state === 'fight' || m.state === 'flee') && !m.tuned) this.combat = 4; }
+    for (const m of this.machines) { if (m.gone) continue; const far = dist2(m, p); if (far > 95 && !m.def.boss && m.state === 'work') { if ((m.nap = (m.nap || 0) + dt) < 0.25) continue; stepMachine(this, m, 0.1); m.nap = 0; continue; } if (m.ridden) { rideParts(this, m, dt); continue; } stepMachine(this, m, dt); if ((m.state === 'fight' || m.state === 'flee') && !m.tuned) this.combat = 4; }
     this.stepBolts(dt); this.stepShots(dt);
     this.lines = this.lines.filter((l) => !l.gone && !(l.a.m?.gone || l.b.m?.gone));
     for (const c of this.clouds) c.t -= dt; this.clouds = this.clouds.filter((c) => c.t > 0);
@@ -91,7 +93,7 @@ export class Sim {
     let tx = t.x, ty = t.y, tz = t.z;
     if (t.m) { const lead = t.d / T.speed; tx += Math.sin(t.m.yaw) * t.m.speed * lead; tz += Math.cos(t.m.yaw) * t.m.speed * lead; }
     const dx = tx - o.x, dy = ty - o.y, dz = tz - o.z, l = Math.hypot(dx, dy, dz) || 1, sp = T.speed;
-    let note = noteAt(held); const grace = [noteAt(held - 0.1), noteAt(held + 0.05)]; if (note >= 0 && (this.diff.autoNote || p.golden > 0) && t.m) note = MACHINES[t.m.kind].parts[t.id].voice; if (p.golden > 0 && note >= 0) p.golden = 0;
+    let note = noteAt(held); const grace = [noteAt(held - 0.1), noteAt(held + 0.05)]; if (note >= 0 && (this.diff.autoNote || p.golden > 0) && t.m) note = t.m.parts[t.id].voice; if (p.golden > 0 && note >= 0) p.golden = 0;
     this.bolts.push({ kind: p.tool, x: o.x, y: o.y, z: o.z, vx: dx / l * sp, vy: dy / l * sp + (p.tool === 'carillon' ? 3.5 : 0), vz: dz / l * sp, g: p.tool === 'carillon' ? 12 : 0, note, grace, t: 0, from: { x: p.x, y: p.y, z: p.z } });
     this.emit('shoot', { tool: p.tool, note, x: o.x, y: o.y, z: o.z }); this.noise(p.x, p.z, p.tool === 'cannetta' ? 5 : 4);
   }
@@ -103,7 +105,7 @@ export class Sim {
       const d = { x: b.vx * dt / l, y: b.vy * dt / l, z: b.vz * dt / l }; let best = w.ray(a, d, l), solid = best < l ? w.lastHit : null, mh = null, part = null;
       for (const m of this.machines) {
         if (m.gone || m.state === 'dead' || Math.hypot(m.x - b.x, m.z - b.z) > 9 + l) continue;
-        for (const id in m.parts) { const q = m.parts[id]; if (!singing(m, id)) continue; const s = segPoint(a, e, q), r = m.def.parts[id].r * (q.on ? 1 : 0.8) + 0.05; if (s.d < r && s.t * l < best + 0.6) { const at = Math.max(0, s.t * l - r); if (!part || at < best) { best = at; mh = m; part = id; solid = null; } } }
+        for (const id in m.parts) { const q = m.parts[id]; if (!singing(m, id)) continue; const deep = m.def.sealed?.includes(id) ? 2.6 : 0, E2 = deep ? { x: e.x + d.x * deep, y: e.y + d.y * deep, z: e.z + d.z * deep } : e, s = segPoint(a, E2, q), r = m.def.parts[id].r * (q.on ? 1 : 0.8) + 0.05; s.t *= (l + deep) / l; if (s.d < r && s.t * l < best + 0.6 + deep && (!deep || best >= l)) { const at = Math.max(0, s.t * l - r); if (!part || at < best) { best = at; mh = m; part = id; solid = null; } } }
         if (mh === m && part) continue;
         const c = Math.cos(m.yaw), s0 = Math.sin(m.yaw);
         for (const h of m.def.hull) { const q = { x: m.x + (h.z || 0) * s0 + (h.x || 0) * c, y: m.y + h.y + (m.lift || 0), z: m.z + (h.z || 0) * c - (h.x || 0) * s0 }, s = segPoint(a, e, q); if (s.d < h.r && s.t * l - h.r < best) { best = Math.max(0, s.t * l - h.r); mh = m; part = null; solid = null; } }
@@ -118,7 +120,7 @@ export class Sim {
     const p = this.player;
     if (b.kind === 'cannetta') {
       if (m) {
-        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.def.parts[part].voice : -1, tuned = part && b.note >= 0 && (b.note === v || b.grace?.includes(v)); // a thumb is a tenth late: that still counts
+        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.parts[part].voice : -1, tuned = part && b.note >= 0 && (b.note === v || b.grace?.includes(v)); // a thumb is a tenth late: that still counts
         const k = b.note < 0 ? RAW : tuned ? TUNED : UNTUNED; if (part && b.note >= 0 && !tuned) this.emit('sour', { x: at.x, y: at.y, z: at.z });
         if (quiet && tuned) this.noise(at.x, at.z, 6); m.hurtOnce = true;
         hit(this, m, part, TOOLS.cannetta.dmg * k * this.stat.part * (quiet ? 1.5 : 1), { x: at.x, y: at.y, z: at.z, tuned, leak: part ? 2 : b.note < 0 ? 0.7 : 1.6, from: b.from });
@@ -218,7 +220,7 @@ export class Sim {
   findPrompts() {
     const p = this.player, out = [];
     for (const m of this.machines) { if (m.gone || m.state === 'dead' || m.def.boss) continue; const d = dist2(m, p) - m.def.radius; if (d > 1.5 || Math.abs(m.y - p.y) > 2) continue;
-      if (m.tuned) { if (m.def.ride) out.push({ k: 'ride', m }); continue; }
+      if (m.tuned) { if (m.def.ride && m.state !== 'stall') out.push({ k: 'ride', m }); continue; }
       const can = this.canTune(m);
       if (m.state === 'stall') { out.push({ k: 'dismantle', m }); if (can) out.push({ k: 'tune', m }); break; }
       if ((m.state === 'work' || m.state === 'curious' && m.aware < 0.8) && Math.abs(angDiff(yawTo(m, p), m.yaw)) > 1.5) { if (m.def.size === 1) out.push({ k: 'silent', m }); if (can) out.push({ k: 'tune', m }); if (out.length) break; }
@@ -239,7 +241,7 @@ export class Sim {
     else if (q.k === 'vault') { startVault(p, q.v, 0.35 + (q.v.y - p.y) * 0.2); this.emit('grab', p); }
     else if (q.k === 'dismantle') { m.held = true; this.busy({ kind: 'dismantle', dur: 1.5, face: m, cancel: false, done: () => this.dismantle(m) }); this.emit('dismantle', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
     else if (q.k === 'silent') { m.stun = 1.4; this.busy({ kind: 'silent', dur: 0.9, face: m, cancel: false, done: () => { m.hurtOnce = true; push(this, m, -100 * m.def.cap); this.stats('silent'); this.quests?.on('silent', { kind: m.kind }); } }); this.emit('dismantle', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
-    else if (q.k === 'tune') tuningStart(this, m);
+    else if (q.k === 'tune') tuningStart(this, m); else if (q.k === 'ride') this.mount(m);
     else this.extraAct?.(q);
   }
   dismantle(m) {
@@ -259,8 +261,30 @@ export class Sim {
     this.shots = this.shots.filter((s) => !s.gone);
   }
 
+  bossFight(kind, o) { const m = this.spawn({ kind, id: `boss-${kind}`, ...o }); m.y = o.y ?? 0; this.boss = new Boss(this, m, o); return this.boss; }
+
+  // ── in the saddle ─────────────────────────────────────────────────────────
+  mount(m) { const p = this.player; p.ride = m; m.ridden = true; m.atk = null; m.path = null; p.state = 'ride'; p.t = 0; p.crouch = false; p.held = 0; this.emit('mount', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
+  dismount(jump) { const p = this.player, m = p.ride; if (!m) return; p.ride = null; m.ridden = false; m.clip = 'idle'; p.x = m.x + Math.cos(m.yaw) * (jump ? 0 : 0.9); p.z = m.z - Math.sin(m.yaw) * (jump ? 0 : 0.9); p.y = jump ? m.y + 1.2 : m.y; p.vx = Math.sin(m.yaw) * m.speed; p.vz = Math.cos(m.yaw) * m.speed; p.vy = jump ? 6 : 0; p.fallY = p.y; p.state = jump ? 'air' : 'ground'; p.t = 0; m.speed *= 0.3; if (!jump) this.world.resolve(p, P.r, P.h); this.emit('dismount'); }
+  stepRide(inp, dt) {
+    const p = this.player, m = p.ride; if (!m || m.gone || m.state === 'stall') { this.dismount(); return; }
+    if (inp.dodge) return this.dismount(true); if (inp.act) return this.dismount(false);
+    if (inp.tool) p.tool = inp.tool; if (inp.essence) p.essence = inp.essence; if (inp.heal) this.heal(); if (inp.listen && p.listenCd <= 0) { p.listen = this.stat.listenT; p.listenCd = 1.2; this.listen(); }
+    const mag = clamp(Math.hypot(inp.mx, inp.mz)), want = mag > 0.1 ? Math.atan2(inp.mx, inp.mz) : m.yaw, off = angDiff(want, m.yaw), top = mag > 0.1 ? 11.5 * this.stat.ride * mag * (1 - Math.min(0.7, Math.abs(off) * 0.35)) : 0;
+    m.speed = damp(m.speed, top, top > m.speed ? 1.6 : 3, dt); m.yaw += clamp(off, -1, 1) * (3.2 - Math.min(1.6, m.speed * 0.13)) * dt; const ox = m.x, oz = m.z;
+    m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt; const hit = this.world.resolve(m, 0.5, 2.2, 0.6); const g = this.world.ground(m.x, m.z, m.y, 0.7); if (g < m.y - 1.6 || g < this.world.water(m.x, m.z)) { m.x = ox; m.z = oz; m.speed *= 0.2; } else m.y = damp(m.y, g, 16, dt); if (hit) m.speed = Math.min(m.speed, 4);
+    for (const o of this.machines) if (o !== m && hostile(o) && m.speed > 7 && dist2(o, m) < o.def.radius + 0.9) { hit2(this, o, m); m.speed *= 0.3; }
+    m.clip = m.speed > 7 ? 'run' : m.speed > 0.4 ? 'walk' : 'idle'; m.lean = damp(m.lean || 0, -off * Math.min(1, m.speed / 8) * 0.35, 6, dt);
+    p.x = m.x; p.z = m.z; p.y = m.y + 0.95; p.yaw = m.yaw; p.speed = m.speed; p.vx = Math.sin(m.yaw) * m.speed; p.vz = Math.cos(m.yaw) * m.speed; p.fallY = p.y;
+    p.aimYaw = inp.yaw; p.aimPitch = inp.pitch; const T = TOOLS[p.tool], wants = inp.fire && p.cool <= 0; p.aiming = !!(inp.fire || inp.aim);
+    if (p.tool === 'mantice') { p.held = wants ? p.held + dt : 0; if (wants) this.spray(dt); else p.spray = 0; } else if (wants) p.held += dt / this.timeScale; else if (p.held > 0) { if (!inp.cancel) this.shoot(p.held); p.held = 0; } void T;
+    if (m.speed > 5) this.noise(m.x, m.z, 9, true);
+  }
+
   // back on her feet
-  revive(at) { const p = this.player, s = at || this.checkpoint || p.safe; Object.assign(p, makePlayer(s.x, s.y, s.z, s.yaw ?? p.yaw), { tool: p.tool, essence: p.essence, hp: p.hpMax, hpMax: p.hpMax }); this.shots = []; this.lines = []; for (const m of this.machines) if (m.state !== 'stall' && !m.tuned) { m.aware = 0; m.atk = null; m.state = 'work'; m.t = 0; m.path = null; if (!m.def.boss) m.gauge = GAUGE.rest; } this.combat = 0; this.timeScale = 1; this.emit('revive'); }
+  revive(at) { const p = this.player, s = at || this.checkpoint || p.safe; Object.assign(p, makePlayer(s.x, s.y, s.z, s.yaw ?? p.yaw), { tool: p.tool, essence: p.essence, hp: p.hpMax, hpMax: p.hpMax }); this.shots = []; this.lines = []; for (const m of this.machines) if (m.state !== 'stall' && !m.tuned && !m.def.boss) { m.aware = 0; m.atk = null; m.state = 'work'; m.t = 0; m.path = null; if (!m.def.boss) m.gauge = GAUGE.rest; } this.boss?.reset(); this.combat = 0; this.timeScale = 1; this.emit('revive'); }
 }
 const CAM = {};
+function rideParts(sim, m, dt) { const r = SOCKETS[m.kind]?.[m.clip]; m.clipT += r?.stride ? dt * m.speed / r.stride * r.dur : dt; place(sim, m); }
+function hit2(sim, o, m) { hit(sim, o, null, 18, { leak: 12, from: m }); stagger(sim, o, 1.2); sim.emit('crash', { m: o.uid, x: o.x, y: o.y + 0.8, z: o.z }); }
 export { noteAt, hostile, has, alert, place };

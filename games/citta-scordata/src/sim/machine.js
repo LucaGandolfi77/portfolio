@@ -8,7 +8,7 @@ let uid = 1;
 export const singing = (m, id) => { const q = m.parts[id]; return !q.sealed && (q.on || m.def.parts[id].kind !== 'shell'); };
 export function makeMachine(sim, kind, o) {
   const def = MACHINES[kind], parts = {};
-  for (const [id, p] of Object.entries(def.parts)) parts[id] = { id, hp: p.hp, max: p.hp, on: true, heard: false, x: 0, y: 0, z: 0, flash: 0 };
+  for (const [id, p] of Object.entries(def.parts)) parts[id] = { id, voice: p.voice, hp: p.hp, max: p.hp, on: true, heard: false, x: 0, y: 0, z: 0, flash: 0 };
   const m = { uid: uid++, id: o.id, kind, def, x: o.x, y: o.y ?? 0, z: o.z, yaw: o.yaw ?? 0, home: { x: o.x, z: o.z }, speed: 0, turnRate: 0, gauge: GAUGE.rest, state: 'work', t: 0, aware: 0, seen: 0, lost: 0, last: { x: o.x, y: 0, z: o.z }, parts, off: {}, job: o, step: 0, path: null, pi: 0, repath: 0, atk: null, cds: {}, oil: 0, frost: 0, burn: 0, wet: 0, stun: 0, spark: 0, calmT: 0, ventCd: 0, tuned: false, tunedT: 0, clip: 'idle', clipT: 0, clipDur: 1, look: 0, lines: 0, herd: o.herd || null, contract: o.contract || null, slot: sim.rng.next() };
   for (const k of def.sealed || []) parts[k].sealed = true;
   place(sim, m); return m;
@@ -36,7 +36,7 @@ export function push(sim, m, amount, why) {
   m.gauge = clamp(m.gauge + amount / m.def.cap, 0, 100);
   if (Math.abs(amount) > 0.5) m.calmT = 0;
   if (m.state === 'stall') return;
-  if (m.gauge <= 0) { if (m.def.boss) return sim.boss?.empty(m); stall(sim, m); } else if (m.gauge >= 100) { if (m.def.boss) return sim.boss?.full(m); st(m, 'burst'); clip(m, 'burst', GAUGE.burstT); m.atk = null; sim.emit('whistle', { m: m.uid, x: m.x, y: m.y + 1, z: m.z }); }
+  if (m.gauge <= 0) { if (m.def.boss) return m.def.rooted ? (m.gauge = GAUGE.rest) : sim.boss?.empty(m); stall(sim, m); } else if (m.gauge >= 100) { if (m.def.boss) return m.def.rooted ? (m.gauge = GAUGE.rest) : sim.boss?.full(m); st(m, 'burst'); clip(m, 'burst', GAUGE.burstT); m.atk = null; sim.emit('whistle', { m: m.uid, x: m.x, y: m.y + 1, z: m.z }); }
 }
 
 export function stall(sim, m) { m.gauge = 0; m.atk = null; m.speed = 0; m.path = null; st(m, 'stall'); clip(m, 'collapse', 0.9); sim.emit('stall', { m: m.uid, kind: m.kind, x: m.x, y: m.y, z: m.z }); sim.onStall(m); }
@@ -47,7 +47,7 @@ export function breakPart(sim, m, id, how) {
   const P = m.parts[id], d = m.def.parts[id]; if (!P || !P.on) return;
   P.on = false; P.hp = 0;
   for (const a of d.off || []) m.off[a] = true;
-  sim.emit('break', { m: m.uid, kind: m.kind, part: id, voice: d.voice, x: P.x, y: P.y, z: P.z, how });
+  sim.emit('break', { m: m.uid, kind: m.kind, part: id, voice: P.voice, x: P.x, y: P.y, z: P.z, how });
   for (const [k, n] of Object.entries(d.drop || {})) sim.drop(k, n, P.x, P.y, P.z);
   if (m.atk && (m.atk.def.part === id)) { m.atk = null; m.alt = undefined; }
   if (d.opens) { const H = m.parts[d.opens]; if (H.sealed && (!d.all || Object.values(m.def.parts).every((q) => q.opens !== d.opens || !m.parts[q.id].on))) { H.sealed = false; sim.emit('open', { m: m.uid, part: d.opens, x: H.x, y: H.y, z: H.z }); } }
@@ -63,9 +63,9 @@ export function hit(sim, m, part, dmg, o = {}) {
   const frozen = m.frost >= 1;
   if (part) {
     const P = m.parts[part], d = m.def.parts[part];
-    if (P.on) { P.hp -= dmg * (frozen ? 1.7 : 1) * sim.diff.part; P.flash = 0.18; push(sim, m, -(o.leak ?? 2.2)); sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, m: m.uid, voice: d.voice, left: Math.max(0, P.hp / P.max) }); if (P.hp <= 0) breakPart(sim, m, part, o.how || 'shot'); }
+    if (P.on) { P.hp -= dmg * (frozen ? 1.7 : 1) * sim.diff.part; P.flash = 0.18; push(sim, m, -(o.leak ?? 2.2)); sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, m: m.uid, voice: P.voice, left: Math.max(0, P.hp / P.max) }); if (P.hp <= 0) breakPart(sim, m, part, o.how || 'shot'); }
     else if (d.kind !== 'shell') { // an open pipe: in tune, it pushes the needle its own way; otherwise it only hisses
-      const way = Math.sign(d.push) || -1; push(sim, m, o.tuned ? way * OPEN_PIPE * (frozen && way < 0 ? 1.4 : 1) : -0.8); P.flash = 0.18; sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, open: way, m: m.uid, voice: d.voice, left: 0 });
+      const way = Math.sign(d.push) || -1; push(sim, m, o.tuned ? way * OPEN_PIPE * (m.def.boss ? 1.5 : 1) * (frozen && way < 0 ? 1.4 : 1) : -0.8); P.flash = 0.18; sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, open: way, m: m.uid, voice: P.voice, left: 0 });
       if (o.tuned && m.def.size === 1 && m.atk?.phase === 'wind') stagger(sim, m, 0.7); }
   } else { push(sim, m, -(o.leak ?? 5) * (frozen ? 1.4 : 1)); sim.emit('hit', { x: o.x ?? m.x, y: o.y ?? m.y + 1, z: o.z ?? m.z, m: m.uid }); }
   if (o.from) startle(sim, m, o.from, o.quiet ? 0.6 : 1);
@@ -149,12 +149,12 @@ export function stepMachine(sim, m, dt) {
   lines(sim, m, dt); place(sim, m);
 }
 
-function face(m, at, dt, k = 1) { m.yaw = turnTo(m.yaw, yawTo(m, at), m.def.turn * k * dt); }
+function face(m, at, dt, k = 1) { m.yaw = turnTo(m.yaw, yawTo(m, at), m.def.turn * k * dt * (m.frost >= 1 ? 0.35 : 1 - m.frost * 0.4)); }
 
 /** Advances along its own heading; vehicles do not strafe. */
 function move(sim, m, dt, to, speed) {
   const w = sim.world;
-  if (to) { const want = yawTo(m, to), off = Math.abs(angDiff(want, m.yaw)); m.yaw = turnTo(m.yaw, want, m.def.turn * dt); m.speed = damp(m.speed, speed * clamp(1.25 - off * 0.8, 0.15, 1), 4, dt); } else if (!speed) m.speed = damp(m.speed, 0, 6, dt); else m.speed = damp(m.speed, speed, 5, dt);
+  if (to) { const want = yawTo(m, to), off = Math.abs(angDiff(want, m.yaw)); m.yaw = turnTo(m.yaw, want, m.def.turn * (m.def.size > 1 && m.state !== 'fight' ? 1.5 : 1) * dt); m.speed = damp(m.speed, speed * clamp(1.25 - off * 0.8, 0.15, 1), 4, dt); } else if (!speed) m.speed = damp(m.speed, 0, 6, dt); else m.speed = damp(m.speed, speed, 5, dt);
   if (Math.abs(m.speed) < 0.02) { m.wall = null; if (m.def.fly) settleY(sim, m, dt); return; }
   const ox = m.x, oz = m.z; m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt;
   m.wall = w.resolve(m, m.def.radius, m.def.height, 0.7);
@@ -240,12 +240,12 @@ function begin(sim, m, a, T) {
 function attack(sim, m, dt, T, top) {
   const A = m.atk, a = A.def; A.t += dt; m.path = null;
   if (A.phase === 'wind') {
-    if (A.t < A.wind * 0.75) face(m, T, dt, 1.5); move(sim, m, dt, null, 0);
+    if (A.t < A.wind * 0.75) face(m, T, dt, m.def.size > 1 ? 1.1 : 1.5); move(sim, m, dt, null, 0);
     if (a.shape === 'spot') { A.x = m.x + Math.sin(m.yaw) * a.at; A.z = m.z + Math.cos(m.yaw) * a.at; } else if ((a.shape === 'lob' || a.shape === 'dive') && A.t < A.wind * 0.7) { A.x = T.x; A.z = T.z; A.y = T.y; }
     if (A.t >= A.wind) { A.phase = 'act'; A.t = 0; sim.emit('strike', { m: m.uid, id: a.id, shape: a.shape, elem: a.elem, x: m.x, y: m.y, z: m.z, yaw: m.yaw, len: a.len, half: a.half, ax: A.x, az: A.z, dur: a.act }); }
   } else if (A.phase === 'act') {
     if (a.shape === 'dive') { m.alt = 0.35; const k = 1 - Math.exp(-14 * dt); m.x += (A.x - m.x) * k; m.z += (A.z - m.z) * k; settleY(sim, m, dt * 1.6); } if (a.shape === 'wave') A.r = A.t * a.speed;
-    if (a.shape === 'charge') { const h = m.speed; move(sim, m, dt, null, a.speed * top); m.speed = Math.max(h, a.speed * top * 0.7); m.x += 0; if (m.oil > 0) m.yaw += Math.sin(m.clipT * 9) * dt * 3; if (m.wall && m.speed > 4 && A.t > 0.12) { sim.emit('crash', { m: m.uid, x: m.x, y: m.y + 0.8, z: m.z }); push(sim, m, -7); m.atk = null; m.speed = -1.5; m.cds[a.id] = a.cd; m.cds.any = 0.8; stagger(sim, m, 1.5, true); return; } } else move(sim, m, dt, null, 0);
+    if (a.shape === 'charge') { const h = m.speed; move(sim, m, dt, null, a.speed * top); m.speed = Math.max(h, a.speed * top * 0.7); m.x += 0; if (m.oil > 0) m.yaw += Math.sin(m.clipT * 9) * dt * 3; if (m.wall && m.speed > 4 && A.t > 0.12) { if (m.def.boss) sim.boss?.crash(m); sim.emit('crash', { m: m.uid, x: m.x, y: m.y + 0.8, z: m.z }); push(sim, m, -7); m.atk = null; m.speed = -1.5; m.cds[a.id] = a.cd; m.cds.any = 0.8; stagger(sim, m, 1.5, true); return; } } else move(sim, m, dt, null, 0);
     if (a.shape === 'shots') { A.n = A.n ?? 0; if (A.t >= A.n * a.act / a.count) { A.n++; sim.enemyShot(m, a, T, A.n); } } else if (a.shape === 'lob') { if (!A.done) { A.done = true; sim.lob(m, a, A); } } else strike(sim, m, a, A);
     if (A.t >= A.act) { A.phase = 'rec'; A.t = 0; }
   } else { move(sim, m, dt, null, 0); if (A.t >= A.rec) { m.alt = undefined; m.cds[a.id] = a.cd; m.cds.any = 0.55 + m.slot * 0.5; m.atk = null; } }
