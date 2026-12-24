@@ -7,6 +7,7 @@ Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) and 0.5.0 (twenty pe
 - Missions: `src/campaign/scenarios.ts` (Forty Bells), `recipe.ts` (The Lost Recipe), words of the latter in `src/core/recipeText.ts`.
 - Scripts play every people against the Azure Crown with `MATCHES=peoples`; with `MATCHES=campaign` all sixteen missions are won when played and lost when ignored.
 - Powers and places are options of `World` (`powers`, `sites`): off, matches are identical to 0.5. Weather is only drawn (`src/render/gl/Sky.ts`), chosen in `src/core/weather.ts`.
+- Measured in December 2026 by scripts: nearly every skirmish now ends by holding the places, when the loser has a median of a seventh of the winner's people (over half in 14 of 176). Against the Crown peoples win between 2 and 6 of 6; Fidenza 9 of 12 is the strongest measured on 12.
 - Never tried: a real iPhone, a person listening to the sound, people playing for balance.
 
 ## Sources of the historical notes
