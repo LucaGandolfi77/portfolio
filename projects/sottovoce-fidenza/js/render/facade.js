@@ -75,7 +75,7 @@ function shopFront(f, k, s, w, h, r, lod, food, signs) {
     const y = h + 0.16, o = 1.25, b = f.b, c = k.tent, len = Math.hypot(o, 0.62), ny = o / len, no = 0.62 / len; let i;
     for (const g of [1, -1]) { i = b.n; for (const [q, dd, yy, v] of [[s - 0.1, 0.03, y, 0], [s + w + 0.1, 0.03, y, 0], [s + w + 0.1, o, y - 0.62, 0.87], [s - 0.1, o, y - 0.62, 0.87]]) { const [x, z] = f.p(q, dd); b.v(x, yy, z, f.nx * no * g, ny * g, f.nz * no * g, q / 1.6, v, c, g > 0 ? 1 : 0.6, W.fabric.i, k.seed); } b.q(i, i + 1, i + 2, i + 3); }
     f.rect(s - 0.1, s + w + 0.1, y - 0.86, y - 0.62, o, c, W.fabric, { sh: [0.95, 1] });
-  } else if (signs) { const y = h + 0.14, sw = Math.min(w, 3), a = s + (w - sw) / 2; f.box(a, a + sw, y, y + 0.46, 0.02, 0.08, food ? [58, 40, 32] : [44, 52, 46], W.dark); const [x0, z0] = f.p(a + 0.06, 0.085), [x1, z1] = f.p(a + sw - 0.06, 0.085); signs.push([x0, z0, x1, z1, y + 0.03, y + 0.43, food ? 2 : 1, k.seed]); }
+  } else if (signs) { const y = h + 0.14, sw = Math.min(w, 3), a = s + (w - sw) / 2; f.box(a, a + sw, y, y + 0.46, 0.02, 0.08, food ? [58, 40, 32] : [44, 52, 46], W.dark); const [x0, z0] = f.p(a + 0.06, 0.085), [x1, z1] = f.p(a + sw - 0.06, 0.085); const [xo, zo] = f.p(a + 0.06, 1.085), flip = (x1 - x0) * (zo - z0) - (z1 - z0) * (xo - x0) < 0; signs.push([...(flip ? [x1, z1, x0, z0] : [x0, z0, x1, z1]), y + 0.03, y + 0.43, food ? 2 : 1, k.seed]); }
 }
 
 function front(B, k, e, lod, signs) {

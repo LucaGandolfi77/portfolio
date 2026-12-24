@@ -9,7 +9,7 @@ export class Sound {
     const ir = c.createBuffer(2, c.sampleRate * 1.3, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / c.sampleRate * 5.2) * 0.5; } this.rev = c.createConvolver(); this.rev.buffer = ir; const g = c.createGain(); g.gain.value = 0.35; this.rev.connect(g).connect(this.out);
     this.set(this.vol, this.town); for (const k of ['tyre', 'setts', 'freewheel', 'wind', 'bell', 'knock', 'gravel', 'chain', 'brake']) this.#get(k);
   }
-  set(vol, town) { this.vol = vol; this.town = town; if (this.ctx) { this.out.gain.setTargetAtTime(this.on ? vol : 0, this.ctx.currentTime, 0.2); this.city.gain.setTargetAtTime(town, this.ctx.currentTime, 0.2); } }
+  set(vol, town) { this.vol = vol; this.town = town; if (this.ctx) { this.out.gain.setTargetAtTime(this.on ? vol * 1.9 : 0, this.ctx.currentTime, 0.2); this.city.gain.setTargetAtTime(town, this.ctx.currentTime, 0.2); } }
   mute(m) { this.on = !m; this.set(this.vol, this.town); }
   pause(p) { if (this.ctx) p ? this.ctx.suspend?.() : this.ctx.resume?.(); }
   #get(k) { if (this.buf[k]) return this.buf[k]; if (!this.wait[k]) this.wait[k] = this.ask(k).then((d) => { const b = this.ctx.createBuffer(1, d.length, RATE); b.copyToChannel(d, 0); this.buf[k] = b; }).catch(() => {}); return null; }
