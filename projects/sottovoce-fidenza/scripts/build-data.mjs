@@ -165,6 +165,16 @@ for (const s of shops) {
   if (best) { best.shop = Math.max(best.shop, s.f); flags.shop++; }
 }
 
+/* ------------------------------------------------------------ places to eat and drink, with their real names */
+// [name, kind, address, x dm, z dm on the wall, wall normal x100]. Only names, kinds and addresses from OpenStreetMap: no logos, no hours.
+const venues = [], EAT = { bakery: 'bakery', pastry: 'pastry' };
+for (const p of city.places.filter((p) => (p.category === 'food' || EAT[p.kind]) && p.name && near(p.x, p.z)).sort((a, b) => (b.address ? 1 : 0) - (a.address ? 1 : 0))) {
+  if (venues.some((v) => v[0] === p.name && Math.hypot(v[3] / 10 - p.x, v[4] / 10 - p.z) < 60)) continue;         // mapped twice
+  let q = null, bd = 60; for (const b of buildings) if (Math.abs(b.x - p.x) < 90 && Math.abs(b.z - p.z) < 90) for (const e of b.e) if (e.t === 1 && e.L > 3) { const d = segDist(p.x, p.z, e.ax, e.az, e.bx, e.bz); if (d < bd) { bd = d; q = e; } }
+  if (!q) { console.log('no street front for', p.name); continue; } const t = Math.max(1.6 / q.L, Math.min(1 - 1.6 / q.L, ((p.x - q.ax) * (q.bx - q.ax) + (p.z - q.az) * (q.bz - q.az)) / q.L ** 2)); q.shop = 2;
+  venues.push([p.name, p.kind, p.address || '', Math.round((q.ax + (q.bx - q.ax) * t) * 10), Math.round((q.az + (q.bz - q.az) * t) * 10), Math.round(q.nx * 100), Math.round(q.nz * 100)]);
+}
+
 /* ------------------------------------------------------------ boundary walls of private lots (estimated) */
 const carGrid = new Uint8Array(S.w * S.h);
 for (const r of roads) if (r.inn <= 1.2) fillLine(S, r.p, r.w / 2 + (CAR.has(r.k) && r.k !== 'service' ? SIDE - 0.4 : 0.5), (x, z) => { carGrid[z * S.w + x] = 1; });
@@ -229,9 +239,10 @@ const town = {
   w: water.map((w) => [w.main ? 1 : 0, Math.round(w.w * 10), pack(w.p)]),
   l: rails.map((w) => pack(w.p)),
   t: trees, f: walls.map((w) => pack(simp(w))),
+  v: venues,
   p: borgo.places.filter((p) => near(p.x, p.z)).map((p) => [p.id, Math.round(p.x), Math.round(p.z)]),
 };
-town.meta.counts = { buildings: buildings.length, inRegion: buildings.filter((b) => near(b.x, b.z)).length, measured, roads: town.r.length, trees: trees.length, walls: walls.length };
+town.meta.counts = { buildings: buildings.length, inRegion: buildings.filter((b) => near(b.x, b.z)).length, measured, roads: town.r.length, trees: trees.length, walls: walls.length, venues: venues.length };
 writeFileSync(out('town.json'), JSON.stringify(town));
 const save = (f, a) => { const z = deflateRawSync(a, { level: 9 }); writeFileSync(out(f), z); console.log(f, (z.length / 1024).toFixed(0), 'kB'); };
 save('surface.bin', surf);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sottovoce · Fidenza in bicicletta</title>
-<meta name="description" content="Un giro in bicicletta in prima persona per la vera Fidenza. Più vai piano, più senti.">
+<title>Sottovoce · In giro per Fidenza</title>
+<meta name="description" content="Un giro per la vera Fidenza a piedi, in bici, in monopattino, in motorino o con il jetpack. Più vai piano, più senti.">
 <meta name="theme-color" content="#1f3d30">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sottovoce">
 <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/sottovoce-fidenza/">
@@ -16,17 +16,17 @@
 <div id="ring" hidden><i></i></div>
 <div id="hud" hidden>
   <button id="stub" class="paper" type="button" aria-haspopup="dialog"><b id="street"></b><span id="mood"></span></button>
-  <nav id="tools"><button id="bMap" type="button"></button><button id="bPhoto" type="button"></button><button id="bMenu" type="button"></button></nav>
+  <nav id="tools"><button id="bMode" type="button" aria-haspopup="dialog"></button><button id="bView" type="button"></button><button id="bMap" type="button"></button><button id="bPhoto" type="button"></button><button id="bMenu" type="button"></button></nav>
   <p id="story" class="paper" role="status" aria-live="polite" hidden></p>
   <p id="hint" role="status" hidden></p>
-  <button id="bBell" type="button"></button><button id="bAuto" type="button" aria-pressed="false"></button>
+  <button id="bUp" type="button" hidden></button><button id="bDown" type="button" hidden></button><button id="bBell" type="button"></button><button id="bAuto" type="button" aria-pressed="false"></button>
 </div>
 <main id="cover">
   <div class="ticket">
     <header><small>N. 0043</small><small id="cSub"></small></header>
     <h1>Sottovoce</h1><p id="cIdea"></p>
     <div id="cBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="cStep" role="status"></p>
-    <div id="cGo" hidden><label><span id="cFromL"></span><select id="cFrom"></select></label><button id="go" class="stamp" type="button"></button></div>
+    <div id="cGo" hidden><label><span id="cFromL"></span><select id="cFrom"></select></label><div class="two"><label><span id="cModeL"></span><select id="cMode"></select></label><label><span id="cViewL"></span><select id="cView"></select></label></div><button id="go" class="stamp" type="button"></button></div>
     <footer><button id="cLang" class="plain" type="button"></button><small>© OpenStreetMap (ODbL) · Regione Emilia-Romagna (CC BY 4.0)</small></footer>
   </div>
 </main>

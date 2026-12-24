@@ -26,8 +26,17 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - Colori veri delle case principali: li può indicare solo chi conosce le strade.
 - Provare su un iPhone vero: fluidità, calore, audio, inclinazione.
 
+## Mezzi, visuale, locali (0.2.0)
+
+- `js/sim/modes.js` ha i numeri di ogni mezzo, `ride.js` li muove (ruote, passi, volo). `js/render/body.js` calcola le
+  giunture della figura; quelle dei passanti sono nella parte `PEOPLE` di `shade.js`. `test/gait.test.mjs` impedisce che
+  il passo torni al contrario.
+- Le figure sono modellate rivolte a -y e girate da `forward()` in `blender/life.py`. Mezzi e figura: `blender/mezzi.py`.
+- I locali veri stanno in `town.json` (`v`), scritti da `build-data.mjs` dai dati OSM già nel repo (1 dicembre 2026).
+  Nessuna storia inventata deve parlare di loro.
+- Indirizzi di prova: `?m=jet&v=third`.
+
 ## Stato al 24 dicembre 2026
 
-Versione 0.1.0 (alpha) completa in locale, non pubblicata. Prove Node, prove Playwright (Chromium da telefono e da desktop,
-WebKit) e controlli del repo superati. Restano: titolo definitivo, prova su un iPhone vero, ascolto dei suoni da parte
-di una persona, giudizio di chi abita a Fidenza, eventuale rilievo del terreno (richiede uno scaricamento da autorizzare).
+Versione 0.1.0 online (LucaGandolfi77/portfolio#30). Versione 0.2.0 pronta sul ramo `claude/sottovoce-mezzi`, da pubblicare
+solo con un nuovo consenso. Restano: titolo definitivo, prova su un iPhone vero, ascolto dei suoni da parte di una persona.

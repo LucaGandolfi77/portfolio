@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, test, webkit } from '@playwright/test';
 
-/* Sottovoce: a bicycle ride through Fidenza. Software rendering is slow, so the light graphics are used and limits are wide. */
+/* Sottovoce: a wander through Fidenza. Software rendering is slow, so the light graphics are used and limits are wide. */
 const APP = '/projects/sottovoce-fidenza/';
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(300_000);
@@ -59,6 +59,21 @@ test('two thumbs: one steers while the other pedals, and left-handed swaps them'
   await open(page, '?p=garibaldi'); await page.locator('#go').click(); const { width: w, height: h } = page.viewportSize(), f = await hands(page, 'touch'), turn = async () => { const a = (await state(page)).h; await expect.poll(async () => { const b = await state(page); return Math.abs(Math.atan2(Math.sin(b.h - a), Math.cos(b.h - a))); }, { timeout: 60_000 }).toBeGreaterThan(0.25); const b = (await state(page)).h; return Math.sign(Math.atan2(Math.sin(b - a), Math.cos(b - a))); };
   const L = [w * 0.2, h * 0.6], R = [w * 0.7, h * 0.6]; await f.down(L, R); await f.move([L[0] + 60, L[1]], R); expect(await turn()).toBe(1); await f.up();
   await page.locator('#bMenu').click(); await page.getByText(/Mancino|Left-handed/).click(); await page.locator('#sClose').click(); await f.down(L, R); await f.move(L, [R[0] - 60, R[1]]); expect(await turn()).toBe(-1); await f.up();
+});
+test('vehicle and view are a choice, on the cover and on the way, and are remembered', async ({ page }) => {
+  const errors = await open(page, '?lang=it&p=garibaldi'); await page.locator('#cMode').selectOption('foot'); await page.locator('#cView').selectOption('third'); await page.locator('#go').click(); expect(await state(page)).toMatchObject({ mode: 'foot', view: 'third' });
+  const cam = () => page.evaluate(() => { const c = sottovoce.eng.cam.position, b = sottovoce.bike; return Math.hypot(c.x - b.x, c.z - b.z); }); await expect.poll(cam, { timeout: 30_000 }).toBeGreaterThan(1); await page.locator('#bView').click(); await expect.poll(cam, { timeout: 30_000 }).toBeLessThan(0.8);
+  await page.locator('#bMode').click(); await page.getByRole('button', { name: 'Motorino' }).click(); await expect(page.locator('#sheet')).toBeHidden(); expect((await state(page)).mode).toBe('moped'); await expect(page.locator('#bBell')).toHaveAttribute('aria-label', 'Clacson');
+  await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); expect(await state(page)).toMatchObject({ mode: 'moped', view: 'first' }); expect(errors).toEqual([]);
+});
+test('the jetpack climbs while the arrow is held, must land before changing, and comes down', async ({ page }) => {
+  const errors = await open(page, '?lang=it&p=garibaldi&m=jet&v=third'); await page.locator('#go').click(); const hold = (id, t) => page.locator(id).dispatchEvent(t, { pointerId: 21, pointerType: 'touch', bubbles: true, cancelable: true });
+  await hold('#bUp', 'pointerdown'); await expect.poll(async () => (await state(page)).alt, { timeout: 90_000 }).toBeGreaterThan(3); await hold('#bUp', 'pointerup'); await page.keyboard.press('Digit1'); expect((await state(page)).mode).toBe('jet'); await expect(page.locator('#hint')).toContainText('Prima atterra');
+  await hold('#bDown', 'pointerdown'); await expect.poll(async () => (await state(page)).alt, { timeout: 90_000 }).toBeLessThan(0.1); await hold('#bDown', 'pointerup'); await page.keyboard.press('Digit1'); expect((await state(page)).mode).toBe('foot'); expect(errors).toEqual([]);
+});
+test('a real place is found by name and becomes the starting point', async ({ page }) => {
+  const errors = await open(page, '?lang=it'); await page.locator('#go').click(); await page.locator('#bMap').click(); await page.locator('#eat').click(); await page.locator('#mCard .find').fill('caffe'); await expect(page.locator('#mCard .list button').first()).toBeVisible(); await page.locator('#mCard .find').fill('zzz'); await expect(page.locator('#mCard')).toContainText('Nessun locale'); await page.locator('#mCard .find').fill('gelateria 900');
+  await page.locator('#mCard .list button').click(); await expect(page.locator('#mCard')).toContainText('OpenStreetMap'); await page.locator('#mCard .stamp').click(); const s = await state(page); expect(Math.hypot(s.x + 72.4, s.z + 5.8)).toBeLessThan(9); expect(errors).toEqual([]);
 });
 test('a lost picture says so and offers a way back', async ({ page }) => {
   await open(page, '?lang=it'); await page.locator('#go').click(); await page.waitForTimeout(1200); await page.evaluate(() => sottovoce.eng.r.getContext().getExtension('WEBGL_lose_context').loseContext());

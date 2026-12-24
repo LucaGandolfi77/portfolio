@@ -35,6 +35,12 @@ export const MAKE = {
   knock() { const b = buf(0.35); strike(b, 0, 82, [[1, 1, 0.05], [2.4, 0.5, 0.03], [6.3, 0.3, 0.012]]); const n = noise(0.35, 4); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.4 * exp(-i / RATE * 60); return level(low(b, 2500), 0.8); },
   brake() { const b = buf(1.6), r = rnd(6); let p = 0; for (let i = 0; i < b.length; i++) { p += (690 + sin(i / RATE * 31) * 9 + (r() - 0.5) * 60) / RATE; b[i] = (sin(TAU * p) + 0.4 * sin(TAU * p * 2.01) + 0.2 * sin(TAU * p * 3.02)) * 0.5 + (r() - 0.5) * 0.5; } return level(loop(band(b, 900, 0.9), 0.2), 0.6); },
   wind() { const n = noise(6, 21), b = low(low(n, 700), 900); for (let i = 0; i < b.length; i++) { const t = i / RATE; b[i] *= 0.7 + 0.3 * sin(t * TAU / 5.75 * 2) * sin(t * TAU / 5.75); } return level(loop(b), 0.8); },
+  /* ---- the other ways round */
+  step() { const b = buf(0.22), r = rnd(41); strike(b, 0, 190, [[1, 0.6, 0.014], [4.2, 0.35, 0.007], [9.1, 0.18, 0.003]]); const n = band(noise(0.22, 42), 1500, 0.6); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.5 * (exp(-i / RATE * 55) + 0.5 * exp(-pow((i / RATE - 0.075) * 60, 2))); void r; return level(b, 0.7); },
+  moped() { const b = buf(1), r = rnd(43); for (let k = 0; k < 24; k++) { const g = 0.75 + r() * 0.25; strike(b, k / 24, 92, [[1, 0.8 * g, 0.012], [2.7, 0.6 * g, 0.008], [6.4, 0.3 * g, 0.004], [13, 0.12 * g, 0.002]], 1, 0.0008); } const n = band(noise(1, 44), 700, 0.7); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.10 * (0.5 + 0.5 * sin(TAU * 24 * i / RATE)); return level(low(b, 2600), 0.7); },
+  kick() { const b = buf(1); for (const [f, g] of [[180, 0.5], [360, 0.35], [540, 0.12], [1080, 0.10], [1620, 0.04]]) for (let i = 0; i < b.length; i++) b[i] += sin(TAU * f * i / RATE) * g * (1 + 0.15 * sin(TAU * 6 * i / RATE)); return level(b, 0.5); },
+  jet() { const n = noise(3, 45), b = band(n, 240, 0.5); band(n, 900, 0.6, b, 0.5); band(n, 3200, 0.7, b, 0.16); for (let i = 0; i < b.length; i++) b[i] *= 0.85 + 0.15 * sin(TAU * 11 * i / RATE); return level(loop(b), 0.75); },
+  horn() { const b = buf(0.42); let p = 0; for (let i = 0; i < b.length; i++) { p += 415 / RATE; const e = min(1, i / 300) * min(1, (b.length - i) / 900); b[i] = Math.tanh((sin(TAU * p) + 0.5 * sin(TAU * p * 2) + 0.35 * sin(TAU * p * 3)) * 1.6) * e * (0.85 + 0.15 * sin(TAU * p / 8)); } return level(band(b, 1100, 0.6), 0.6); },
   /* ---- the town */
   murmur() { // several people talking at once, no words
     const b = buf(9), V = [[118, 0], [205, 1], [135, 2], [188, 3]]; for (const [f0, s] of V) {

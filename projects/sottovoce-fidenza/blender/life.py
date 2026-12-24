@@ -35,11 +35,16 @@ def things():
     out.append(finish(m, reach=.3, ground=False)); m = Mesh('kiosk'); o = [(1.5 * math.cos(pi / 4 * i + pi / 8), 1.5 * math.sin(pi / 4 * i + pi / 8)) for i in range(8)]; m.prism(o, 0, .9, 0x3d5a4a, 'planks'); m.prism([(x * .96, y * .96) for x, y in o], .9, 2.2, 0xb9b3a4, 'shop'); m.prism(o, 2.2, 2.55, 0x3d5a4a, 'enamel'); m.prism([(x * 1.25, y * 1.25) for x, y in o], 2.55, 3.3, 0x6b7f74, 'sheet', scale=.12); out.append(finish(m, reach=1)); m = Mesh('fountain'); m.lathe([(.16, 0), (.16, .12), (.12, .16), (.105, .95), (.14, 1.0), (.12, 1.1), (.03, 1.2), (.001, 1.24)], 14, 0x35503f, 'enamel'); m.tube([(0, -.10, .82), (0, -.2, .84), (0, -.24, .78)], .016, 0xc89a48, 'chrome', 8); m.lathe([(.001, .02), (.17, .02), (.2, .08), (.22, .08), (.22, 0)], 16, GREYST, 'trim', (0, -.3, 0)); out.append(finish(m, reach=.4))
     save('things', out)
 
-def person(name, coat, legs, shoes, hair, skirt=0.0, hat=None, bag=None, pose='walk', scarf=None, build=1.0):
+def forward(m):
+    """Turns a figure modelled facing -y to face +y, the way it moves in the game (-z there), keeping left and right."""
+    m.v = [Vector((v.x, -v.y, v.z)) for v in m.v]
+    for f in m.f: f['i'] = tuple(f['i'])[::-1]; f['uv'] = list(f['uv'])[::-1] if f['uv'] else f['uv']
+    return m
+def person(name, coat, legs, shoes, hair, skirt=0.0, hat=None, bag=None, pose='walk', scarf=None, build=1.0, fine=1.0):
     """Parts: 0 trunk and head, 1/2 thighs, 3/4 shins, 5/6 upper arms, 7/8 forearms. Pivots are fixed: see js/render/people.js."""
     m = Mesh(name); k = build; SK = 0xc08c6e; body = [((s * .045, 0, .86 if not skirt else .95), (s * .035, 0, 1.12), .118 * k, .100 * k) for s in (-1, 1)] + [((s * .035, 0, 1.12), (s * .055, 0, 1.33), .100 * k, .112 * k) for s in (-1, 1)] + [((-.135 * k, .005, 1.385), (.135 * k, .005, 1.385), .062, .062), ((0, .005, 1.40), (0, 0, 1.45), .075, .058)]; low = [((-.05, 0, .93), (.05, 0, .93), .105 * k, .105 * k)]
     if skirt: body += [((s * .045, 0, .98), (s * .075, .0, .98 - skirt), .118 * k, .135 * k) for s in (-1, 1)]
-    def blob(sh, col, lay, vox=.022, n=420, part=0, tint=False): V, F = solid(sh, vox, n, 3); m.part = part; m.tint = tint; m.add([tuple(v) for v in V], F, (128, 128, 128) if tint else col, lay, smooth=True); m.part = 0; m.tint = False
+    def blob(sh, col, lay, vox=.022, n=420, part=0, tint=False): V, F = solid(sh, vox / fine ** .5, int(n * fine), 3); m.part = part; m.tint = tint; m.add([tuple(v) for v in V], F, (128, 128, 128) if tint else col, lay, smooth=True); m.part = 0; m.tint = False
     blob(body, coat, 'leather', .026, 520, 0, True)
     if not skirt: blob(low, legs, 'leather', .03, 160)
     blob([((0, 0, 1.44), (0, -.01, 1.50), .052, .05), ((0, -.012, 1.585), (0, -.008, 1.655), .064, .082), ((0, -.082, 1.60), (0, -.094, 1.592), .012, .013), ((0, -.045, 1.545), (0, -.05, 1.555), .042, .044), ((-.080, .008, 1.61), (.080, .008, 1.61), .016, .016)], SK, 'skin', .013, 520)
@@ -53,7 +58,7 @@ def person(name, coat, legs, shoes, hair, skirt=0.0, hat=None, bag=None, pose='w
         blob([((s * .085, 0, .93), (s * .09, 0, .50), .082 * k, .055)], legs, 'leather', .022, 200, th); blob([((s * .09, 0, .50), (s * .09, .01, .10), .053, .036)], legs if skirt < .3 else 0x3c3634, 'leather', .018, 170, sh); blob([((s * .09, .035, .045), (s * .092, -.13, .035), .040, .034)], shoes, 'leather', .015, 130, sh)
         blob([((s * .19 * k, 0, 1.37), (s * .225 * k, .015, 1.11), .056, .045)], coat, 'leather', .018, 170, ua, True); blob([((s * .225 * k, .015, 1.11), (s * .235 * k, -.02, .90), .043, .034)], coat, 'leather', .016, 140, fa, True); blob([((s * .235 * k, -.025, .87), (s * .235 * k, -.045, .80), .032, .024)], SK, 'skin', .012, 110, fa)
     if bag: m.part = 7; m.box(-.30, -.18, -.16, .12, .48, .72, bag, 'leather', True); m.tube([(-.24, -.10, .72), (-.236, -.02, .82), (-.24, .06, .72)], .008, bag, 'leather', 4); m.part = 0
-    return finish(m, reach=.35, ground=False, rays=16)
+    return finish(forward(m), reach=.35, ground=False, rays=16)
 def people():
     out = [person('man', 0, 0x3b3f49, 0x2e2622, 0x3a2c22), person('woman', 0, 0x2f3038, 0x4a3328, 0x5a3a24, skirt=.38, bag=0x7a4b2c, build=.92), person('elder', 0, 0x5a5348, 0x2e2622, 0xb9b4ab, hat=0x5d5648, build=1.04), person('girl', 0, 0x4a5f7a, 0xd9d4c8, 0x8a5a34, build=.86, scarf=0xc9a24a)]
     # the simpler bicycle everybody else rides

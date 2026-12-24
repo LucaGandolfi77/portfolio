@@ -1,7 +1,7 @@
 {
-  "name": "Sottovoce, Fidenza in bicicletta",
+  "name": "Sottovoce, in giro per Fidenza",
   "short_name": "Sottovoce",
-  "description": "Un giro in bicicletta in prima persona per la vera Fidenza. Più vai piano, più senti.",
+  "description": "Un giro per la vera Fidenza a piedi, in bici, in monopattino, in motorino o con il jetpack. Più vai piano, più senti.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

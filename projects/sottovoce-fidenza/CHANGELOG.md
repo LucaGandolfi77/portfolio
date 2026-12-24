@@ -10,6 +10,24 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- Quattro nuovi modi di muoversi oltre alla bici: a piedi, monopattino elettrico, motorino e jetpack.
+- Scelta tra prima e terza persona, dalla copertina, da un pulsante o con il tasto V.
+- 41 bar, ristoranti, gelaterie, panifici e pasticcerie veri di Fidenza, presi da OpenStreetMap: insegna con il nome, tavolini dove la strada lascia posto, punto sulla mappa e ricerca per nome o via.
+- Suoni di passi, motorino, monopattino, jetpack e clacson.
+
+### Changed
+
+- Le storie di Piazza Garibaldi non parlano più di un bar, ora che accanto ci sono locali veri.
+- Mappa, testi e crediti dicono quali locali sono veri e che cosa intorno a loro è inventato.
+
+### Fixed
+
+- I passanti e le persone in bici guardavano nella direzione opposta a quella in cui si muovevano, e i passanti avevano il passo al contrario (piede a terra che scivolava in avanti).
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
