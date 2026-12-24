@@ -1,6 +1,7 @@
 /** Auto-ride: follows the street, keeps right among cars, slows for corners. Also drives guided rides and other cyclists. */
 import { CAR_KINDS } from './world.js';
-import { wrap, CRUISE } from './ride.js';
+import { wrap } from './ride.js';
+import { MODES } from './modes.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** A line with constant-time lookups by distance. */
@@ -86,10 +87,11 @@ export class AutoRide {
     if (this.off > 9) { const q = pointAt(this.line, this.d), want = Math.atan2(q.x - b.x, -(q.z - b.z)), e = wrap(want - b.h); return { steer: clamp(e * 1.6, -1, 1), pedal: 0.45, brake: 0 }; }
     const left = this.line.len - this.d; if (this.guide && left < 2.5) return { steer: 0, pedal: 0, brake: 0.8, done: true };
     const look = 1.9 + b.v * 0.62, q = pointAt(this.line, this.d + look), e = wrap(Math.atan2(q.x - b.x, -(q.z - b.z)) - b.h);
-    let bend = 0; for (let k = 0; k <= 15; k += 3) { const m = pointAt(this.line, this.d + k), n = pointAt(this.line, this.d + k + 3); bend = Math.max(bend, Math.abs(wrap(Math.atan2(n.dx, -n.dz) - Math.atan2(m.dx, -m.dz)))); }
-    const v = Math.min(CRUISE * pace, clamp(4.7 - bend * 4.4, 1.5, 9), this.guide ? 0.9 + left * 0.35 : 9);
+    const K = b.k || MODES.bike, CRUISE = K.cruise; if (!K.wheels) return { steer: clamp(e * 1.3, -1, 1), pedal: Math.abs(e) > 1.3 ? 0.15 : 1, brake: 0 };
+    let bend = 0; for (let k = 0; k <= (CRUISE > 5 ? 24 : 15); k += 3) { const m = pointAt(this.line, this.d + k), n = pointAt(this.line, this.d + k + 3); bend = Math.max(bend, Math.abs(wrap(Math.atan2(n.dx, -n.dz) - Math.atan2(m.dx, -m.dz)))); }
+    const v = Math.min(CRUISE * pace, clamp(CRUISE * 1.07 - bend * (CRUISE > 5 ? 8 : 4.4), 1.5, 9), this.guide ? 0.9 + left * 0.35 : 9);
     // the same angle limit the bike uses, so the pursuit asks for a real steering angle
-    const angle = Math.atan(2 * 1.08 * Math.sin(e) / Math.max(1.5, look)), va = Math.max(b.v, 0.9), lim = Math.min(0.85, Math.atan(1.08 * 9.81 * Math.tan(0.42) * 0.8 / (va * va)));
+    const angle = Math.atan(2 * K.wb * Math.sin(e) / Math.max(1.5, look)), va = Math.max(b.v, 0.9), lim = Math.min(0.85, Math.atan(K.wb * 9.81 * Math.tan(K.lean) * 0.8 / (va * va)));
     return { steer: Math.abs(e) > 1.2 ? Math.sign(e) : clamp(angle / lim * 1.25, -1, 1), pedal: b.v < v ? clamp(v / CRUISE + 0.1, 0, 1) : 0, brake: b.v > v + 0.5 ? clamp((b.v - v) * 0.4, 0, 0.7) : 0 };
   }
 }

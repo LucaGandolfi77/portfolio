@@ -1,0 +1,7 @@
+/** Bars, restaurants, ice cream: real names, kinds and addresses from OpenStreetMap. No logos, no opening hours, no stories about them. */
+export const readVenues = (town) => (town.v || []).map(([name, kind, addr, x, z, nx, nz], i) => ({ id: 'v' + i, i, name, kind, addr, x: x / 10, z: z / 10, nx: nx / 100, nz: nz / 100 }));
+const EVE = ['dusk', 'night'], SND = { bar: ['cups', ['morning', 'noon', 'golden', 'dusk', 'night']], cafe: ['cups', ['morning', 'noon', 'golden']], pastry: ['cups', ['morning', 'noon', 'golden']], bakery: ['cups', ['dawn', 'morning']], ice_cream: ['murmur', ['noon', 'golden', 'dusk']], pub: ['murmur', EVE], restaurant: ['kitchen', ['noon', 'dusk', 'night']], fast_food: ['kitchen', ['noon', 'dusk', 'night']] };
+/** What you hear at the door: generic sounds, at plausible hours, estimated by kind. */
+export const venueSpots = (list) => list.map((v) => { const [snd, h] = SND[v.kind] || SND.bar; return { id: v.id, x: v.x + v.nx, z: v.z + v.nz, r: 6, snd, g: 0.42, when: { h }, lines: [] }; });
+/** The spot in the street in front of the door, looking at it. */
+export function atDoor(world, v) { let o = null; for (const d of [5, 4, 3, 2.2, 1.5]) { const q = { x: v.x + v.nx * d, z: v.z + v.nz * d }, a = q.x, b = q.z; if (world.roofAt(a, b) < 1 && !world.pushStatic(q, 0.55) && world.clear(v.x + v.nx * 0.3, v.z + v.nz * 0.3, a, b)) { o = q; break; } o ||= q; } return { x: o.x, z: o.z, h: Math.atan2(-v.nx, v.nz) }; }

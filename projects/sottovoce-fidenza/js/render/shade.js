@@ -9,7 +9,7 @@ export const U = {
   uGrid: { value: null }, uShade: { value: null }, uLamp: { value: null }, uSurf: { value: null }, uWall: { value: null }, uGround: { value: null },
   uRegion: { value: new Vector4(R.x0, R.z0, 1 / (R.x1 - R.x0), 1 / (R.z1 - R.z0)) },
   uLeaf: { value: null }, uLeafA: { value: new Vector3(0.3, 0.4, 0.15) }, uLeafB: { value: new Vector3(0.4, 0.5, 0.2) }, uLeafK: { value: 1 },
-  uShMap: { value: null }, uShMat: { value: new Matrix4() }, uShOn: { value: 1 }, uShC: { value: new Vector3() }, uShR: { value: 40 }, uShTex: { value: new Vector2(1 / 2048, 1 / 2048) }, uDark: { value: new Color(0, 0, 0) }, uBeam: { value: new Vector4(0, 0, 0, 0) }, uBeamD: { value: new Vector3(0, 0, -1) },
+  uShMap: { value: null }, uShMat: { value: new Matrix4() }, uShOn: { value: 1 }, uShC: { value: new Vector3() }, uShR: { value: 40 }, uShTex: { value: new Vector2(1 / 2048, 1 / 2048) }, uDark: { value: new Color(0, 0, 0) }, uBeam: { value: new Vector4(0, 0, 0, 0) }, uPL: { value: new Vector4() }, uPR: { value: new Vector4() }, uPB: { value: new Vector4() }, uBeamD: { value: new Vector3(0, 0, -1) },
 };
 export const LIGHT = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
@@ -44,6 +44,12 @@ in vec4 aCol; in vec4 aDat; out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vC;
 #ifdef INST
 in vec4 aPos; in vec4 aTint; uniform float uTime;
 #endif
+#ifdef HERO
+uniform vec4 uPL,uPR,uPB;   /* the traveller seen from outside: joints computed in body.js */
+void rx(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); }
+void pose(inout vec3 p,inout vec3 n,int part){ bool l=(part&1)==1; vec4 q=l?uPL:uPR; vec2 H=vec2(.93,0.); if(part>=5)p.x+=(l?-1.:1.)*uPB.w*clamp((1.37-p.y)/.5,0.,1.);
+  if(part>=7)rx(p,n,vec2(1.11,0.),q.w); if(part>=5)rx(p,n,vec2(1.37,0.),q.z); if(part==3||part==4)rx(p,n,vec2(.50,0.),-q.y); if(part>=1&&part<=4)rx(p,n,H,q.x); if(part==0&&p.y<.86){} else if(part==0||part>=5)rx(p,n,H,-uPB.x); p.yz+=uPB.yz; }
+#endif
 #ifdef PEOPLE
 in vec4 aGo;   /* step phase, stride, pose (0 on foot, 1 sitting, 2 cycling), spare */
 void rx(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); }
@@ -55,7 +61,7 @@ void pose(inout vec3 p,inout vec3 n,int part){ float sd=(part&1)==1?-1.:1.; floa
   if(aGo.z>.5&&aGo.z<1.5)p.y-=.44; if(aGo.z>1.5){p.y+=.045;p.z+=.32;} p.y+=aGo.z<.5?abs(cos(aGo.x))*.028*am:0.; }
 #endif
 void main(){ vec3 p=position; vec3 n=normal; vC=aCol; vD=aDat;
-#ifdef PEOPLE
+#if defined(PEOPLE)||defined(HERO)
   pose(p,n,int(aDat.w*255.+.5));
 #endif
 #ifdef INST

@@ -4,6 +4,7 @@
  */
 import { SURF, CAR_KINDS } from './world.js';
 import { track, pointAt } from './auto.js';
+import { readVenues } from '../data/venues.js';
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const yawTo = (nx, nz) => Math.atan2(nx, nz);          // turns the model's front (+z) towards nx, nz
 export function furnish(w) {
@@ -17,6 +18,11 @@ export function furnish(w) {
     else if (CAR_KINDS.has(R.k) && !R.centre && R.k !== 'service' && e.len > 16) { const n = Math.max(1, Math.round(e.len / 29)); for (let i = 0; i < n; i++) { const p = pointAt(t, e.len * (i + 0.5) / n), s = e.i % 2 ? 1 : -1, d = R.w / 2 + 0.45, x = p.x - p.dz * s * d, z = p.z + p.dx * s * d; if (w.roofAt(x, z) > 0.5 || near(x, z, 14) || !free(x, z, 0.3)) continue; add('lamp', x, z, yawTo(p.dz * s, -p.dx * s), { s: R.w > 6 ? 1.1 : 0.95 }); solid(x, z, 0.12); take(x, z); lamps.push([x + p.dz * s * 1.2, z - p.dx * s * 1.2, 0.45, 1.15]); } }
   }
   for (const [x, z] of [[-24, 4], [5, 16], [-30, 26], [-300, -8], [-306, 5], [-290, 21], [-22, 96], [150, -96], [178, -96], [200, -84]]) if (free(x, z, 0.4)) { add('lamp', x, z, r() * 6, { s: 0.8 }); solid(x, z, 0.12); lamps.push([x, z, 0.7, 1.1]); }
+  /* tables in front of the real bars and restaurants, wherever the street leaves room: their number is a guess */
+  for (const v of readVenues(w.town)) {
+    const ux = v.nz, uz = -v.nx, yaw = yawTo(v.nx, v.nz), gap = w.hit(v.x + v.nx * 0.3, v.z + v.nz * 0.3, v.x + v.nx * 24, v.z + v.nz * 24)?.d ?? 24; for (const s of [-1.9, 1.9]) { const x = v.x + ux * s + v.nx * 0.42, z = v.z + uz * s + v.nz * 0.42; if (free(x, z, 0.05) && !near(x, z, 1)) { add('pot', x, z, r() * 6, { s: 1.05 }); solid(x, z, 0.2); take(x, z); } }
+    if (gap < 4.8 || v.kind === 'bakery') continue; const big = gap > 8, road = (x, z) => { const e = w.nearestEdge(x, z, (e) => CAR_KINDS.has(e.r.k) && !e.r.centre); return e && e.d < e.e.r.w / 2 + 0.5; }; for (const [s, row] of big ? [[-2.9, 0], [0.9, 0], [3.4, 0], [-1.2, 1], [2.2, 1]] : [[-1.5, 0], [1.2, 0]]) { const d = big ? 2.4 + row * 2.3 : 1.2, x = v.x + ux * s + v.nx * d, z = v.z + uz * s + v.nz * d; if (!free(x, z, 0.7) || near(x, z, 1.7) || w.roofAt(x, z) > 1 || road(x, z)) continue; add('table', x, z, r() * 6); solid(x, z, 0.5); take(x, z); if (big) add('parasol', x + v.nx * 0.5, z + v.nz * 0.5, r(), { c: [[0.55, 0.52, 0.42], [0.42, 0.5, 0.42], [0.55, 0.3, 0.24]][v.i % 3] }); for (const q of [1, -1]) { const cx = x + ux * 0.62 * q, cz = z + uz * 0.62 * q, cy = yawTo(-ux * q, -uz * q) + Math.PI + (r() - 0.5) * 0.5; add('chair', cx, cz, cy); solid(cx, cz, 0.25); seats.push({ x: cx, z: cz, yaw: cy, r: r() }); } } void yaw;
+  }
   /* shops, doors, walls of the centre */
   w.town.b.forEach((b) => {
     if (b[5] > 1 || b[9]) return; const p = b[6], n = p.length; for (let i = 0; i < n; i += 2) {
