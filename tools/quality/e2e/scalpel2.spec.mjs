@@ -105,6 +105,15 @@ test('lost operation: it can be resumed from the phase where it went wrong', asy
   expect(await page.evaluate(() => window.__scalpel2.s.op.pi)).toBeLessThanOrEqual(phase); expect(await page.evaluate(() => window.__scalpel2.s.op.st)).toBeGreaterThan(20);
 });
 
+test('playing again brings a different case, kept when the operation is restarted', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => { if (!localStorage.getItem('scalpel2_save')) localStorage.setItem('scalpel2_save', JSON.stringify({ v: 2, open: 2, scene: { prologue: 1, vetro: 1 }, done: { vetro: { total: 80, rank: 2, level: 'mosso', plays: 1 } } })); });
+  await open(page); const running = () => page.waitForFunction(() => window.__scalpel2.s.running, null, { timeout: 30_000 }), which = () => page.evaluate(() => window.__scalpel2.s.def.vid);
+  await page.evaluate(() => { window.__scalpel2.play('vetro'); }); await running(); const first = await which(); expect(['altra', 'pipa']).toContain(first); expect((await saved(page)).vary.vetro).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__scalpel2.restart(); }); await running(); expect(await which()).toBe(first);
+  await page.evaluate(() => { window.__scalpel2.s.stop(); window.__scalpel2.play('vetro'); }); await running(); expect(await which()).not.toBe(first); expect(errors).toEqual([]);
+});
+
 test('save of the old game: kept intact, and the player is told', async ({ page }) => {
   const old = JSON.stringify({ chapter: 3, completed: ['a'], settings: { lang: 'en' } });
   await page.addInitScript((s) => { if (!localStorage.getItem('scalpel2_save_v0')) localStorage.setItem('scalpel2_save', s); }, old);

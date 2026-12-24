@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "scalpel-2";
-const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_APP_VERSION = "1.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["scalpel2-v2"];
@@ -32,6 +32,7 @@ const ASSETS = [
   './js/data/ops/nodo.js',
   './js/data/ops/vetro.js',
   './js/data/story.js',
+  './js/data/variants.js',
   './js/main.js',
   './js/session.js',
   './js/sim/bot.js',

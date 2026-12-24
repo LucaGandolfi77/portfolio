@@ -4,6 +4,24 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- Il buio ha un secondo momento: la luce torna a tratti. Si guarda nel lampo, si ricorda, si chiude quando è buio. I punti cambiano posto ogni volta.
+- Quando si rigioca un'operazione il caso cambia: due complicazioni nuove per ognuna, con battute proprie, e mai due volte di fila lo stesso caso.
+- Una melodia per ogni ambiente, costruita sugli accordi. Se il paziente peggiora la melodia tace e resta una pulsazione.
+
+### Changed
+
+- Volume generale più alto, e gli accordi si sentono anche dall'altoparlante di un telefono.
+- Con "lampi ridotti" la luce del Buio sfuma più lentamente.
+
+### Fixed
+
+- Al buio il battito si fa davvero più forte e acuto vicino a una perdita: Nives lo prometteva, ma il suono non cambiava.
+- Alcune note della musica stonavano con gli accordi.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

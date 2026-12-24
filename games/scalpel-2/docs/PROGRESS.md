@@ -1,6 +1,6 @@
 # Scalpel 2 — stato dei lavori
 
-Versione 1.1.0, 24 dicembre 2026. Completo: nove operazioni, storia, finale, guardia di notte, IT/EN, uso senza rete.
+Versione 1.2.0, 24 dicembre 2026. Completo: nove operazioni, storia, finale, guardia di notte, IT/EN, uso senza rete.
 
 ## Verificato
 
@@ -11,7 +11,7 @@ Versione 1.1.0, 24 dicembre 2026. Completo: nove operazioni, storia, finale, gua
 ## Non verificato
 
 - iPhone reale (fluidità, vibrazione, calore, audio).
-- Musica ed effetti ascoltati da una persona.
+- Musica ed effetti ascoltati da una persona (misurati: volume, picchi, note fuori accordo).
 - Difficoltà con giocatori umani: è tarata su mani simulate.
 
 ## Scelte tecniche
@@ -20,3 +20,5 @@ Versione 1.1.0, 24 dicembre 2026. Completo: nove operazioni, storia, finale, gua
 - L'arte si rigenera con `scripts/art.sh patches|models|icons|portraits|scenes|appicon`, poi `scripts/pack.sh`. I file intermedi vanno in `$S2_TMP`.
 - `tools/blender/scalpel2_assets.py` riguarda la vecchia versione 0.1.0 e non serve più.
 - Le cause degli errori stanno in `js/sim/debrief.js`, le frasi in `js/ui/lessons.js`. Se cambia una formula in `goals.js`, va aggiornata la voce corrispondente.
+- I casi che cambiano quando si rigioca stanno in `js/data/variants.js`: ogni caso modifica una copia dell'operazione. Al Buio, le posizioni dei punti (`spots`) vanno controllate a occhio: non devono finire sotto vasi, morse o pelle.
+- La musica si può scrivere senza riprodurla: `wire()` accetta un `OfflineAudioContext` e `A.lag` sposta le note in avanti.

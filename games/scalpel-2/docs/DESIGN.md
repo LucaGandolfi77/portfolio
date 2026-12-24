@@ -13,7 +13,7 @@
 | 1 | Il vetro | imparare il respiro |
 | 2 | Il nodo | un ordine giusto per slegare |
 | 3 | La gatta | tutto piccolo, tutto veloce |
-| 4 | Il buio | manca la luce: si va a tatto |
+| 4 | Il buio | manca la luce: si va a tatto, poi a memoria |
 | 5 | L'ago che cammina | cercare qualcosa che si sposta |
 | 6 | Le bolle | allagare per trovare la perdita: serve che respiri |
 | 7 | I due letti | due pazienti, un paio di mani |
@@ -21,6 +21,8 @@
 | 9 | Nives | cucire un cuore fra un battito e l'altro |
 
 **Il paziente risponde.** Battito, ossigeno, sanguinamento, respiro e musica cambiano insieme. Trascurare il sangue porta a una crisi, che si recupera seguendo il ritmo. Se si perde, si riprende dalla fase in cui si era.
+
+**Rigiocare.** Dalla seconda volta il caso cambia: due complicazioni per operazione, annunciate da una battuta.
 
 **Punteggio.** Mano, calma, ordine, passo, paziente. Quattro gradi di mare, dal peggiore al migliore: Burrasca superata, Mare mosso, Mare calmo, Bonaccia.
 

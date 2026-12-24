@@ -123,7 +123,7 @@ export class Operation {
   /** Data-driven consequences used by phases, choices and objects. */
   fx(e, src) {
     if (!e) return; if (Array.isArray(e)) { e.forEach((q) => this.fx(q, src)); return; }
-    if (e.bleed) for (const b of [].concat(e.bleed)) this.addBleeder({ x: src?.x, y: src?.y, ...b });
+    if (e.bleed) for (const b of [].concat(e.bleed)) this.addBleeder({ x: src?.x, y: src?.y, ...b, ...(b.at ? this.spots[b.at] : {}) });
     if (e.obj) for (const o of [].concat(e.obj)) this.addObj(o);
     if (e.show) for (const i of [].concat(e.show)) this.objs[i].hidden = false;
     if (e.remove) for (const i of [].concat(e.remove)) this.objs[i].gone = true;
@@ -141,6 +141,7 @@ export class Operation {
     if (e.cut) for (const id of [].concat(e.cut)) this.slits[id].depth.fill(1);
     if (e.surface != null) this.surface = e.surface;
     if (e.dark != null) { this.dark = e.dark || this.def.dark0; this.emit(e.dark ? 'blackout' : 'lights'); }
+    if (e.flicker != null) { this.flicker = e.flicker ? { t: 0, on: true, k: e.flicker === true ? 1 : e.flicker } : null; this.dark = !e.flicker && !!this.def.dark0; }
     if (e.sway) this.swayK = e.sway;
     if (e.breath) Object.assign(this.breath, e.breath);
     if (e.heartOff != null) { this.heartOff = e.heartOff; this.emit(e.heartOff ? 'flat' : 'beatBack'); }
@@ -225,6 +226,7 @@ export class Operation {
     if (this.breath.o2 < 86) { const a = (86 - this.breath.o2) * d * .35; this.st -= a; this.toll.air += a; }
     this.cap = clamp(this.cap, 45, 100);
     if (flow < .05 && !fade && !this.heartOff && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
+    if (this.flicker && this.mode === 'work') { const f = this.flicker, [on, dim] = this.lv.flash; f.t += d; if (f.t > (f.on ? on * f.k : dim)) { f.t = 0; f.on = !f.on; this.dark = !f.on; this.emit(f.on ? 'flash' : 'dim'); } }
     this.motion();
     if (++this.tick % 2 === 0 || !this.tick) { this.tick = this.tick || 0; this.fluid.step(d * 2, this.lv.sway * Math.sin(this.t * .83) * .25, -.05); }
     // tip follows the finger with a little inertia: a hand, not a cursor
@@ -285,6 +287,10 @@ export class Operation {
       if (hit.heat >= 1.45) { this.seal(hit); hit.heating = false; this.hurt('burn', p.x, p.y, 2, null); }
     } else { this.still += dt; this.emit('sizzle', { v: .15 }); if (this.still > .55) { this.still = -.5; this.hurt('burn', p.x, p.y, 2, null); } }
   }
+  /** No lamp at all: between two flashes only memory helps. */
+  get blind() { return !!this.flicker && !this.flicker.on; }
+  /** Distance from the tip to the closest open leak, for the ear. */
+  leakAt() { const p = this.local(); let d = 9; for (const b of this.bleeders) if (!b.sealed && !b.dry && !b.vessel) d = Math.min(d, dist(p.x, p.y, b.x, b.y)); return d; }
   progress() { return this.goal ? goals[this.goal.type].progress(this, this.goal) : 0; }
 
   finish(ok) {

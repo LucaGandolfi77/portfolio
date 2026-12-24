@@ -43,14 +43,14 @@ export class Session {
     const op = this.op; if (!op) return;
     if (this.running) { this.acc += Math.min(dt, .1); let n = 0; while (this.acc >= DT && n < 6) { if (this.duo) { this.duo.step(); if (this.duo.op !== op) { this.acc = 0; this.pump(); this.cross(); return; } } else op.step(); this.acc -= DT; n++; } if (n === 6) this.acc = 0; this.pump(); if (!this.op) return; }
     const s = this.stage.sway, k = this.settings.calmfx ? .35 : 1, w = op.lv.sway * op.swayK * (op.def.sway ?? 1); s.x = Math.sin(op.t * .43) * .05 * k * w; s.y = Math.sin(op.t * .57 + 1) * .035 * k * w; s.r = Math.sin(op.t * .37) * .012 * k * w;
-    this.stage.frame(dt); this.field.sync(dt, { left: this.settings.left }); this.overlay.draw(op, this.field, dt); this.hud.update(op, dt, this.duo); this.coach(op, dt);
+    this.stage.frame(dt); this.field.sync(dt, { left: this.settings.left, calm: this.settings.calmfx }); this.overlay.draw(op, this.field, dt); this.hud.update(op, dt, this.duo); this.coach(op, dt);
     if (this.running) { drive(op, op.swayK); this.sing(op); }
   }
   /** A ghost fingertip shows the gesture the first time an instrument is used, or after a long hesitation. */
   coach(op, dt) {
     const g = op.goal; if (!g || op.fog || op.mode !== 'work' || op.crisis || op.tip.down || !this.running) { this.overlay.ghost = null; return; }
     const learned = this.taught?.[g.type]; this.ghostT += dt; if (op.tool !== (op.phases[op.pi]?.tool) || this.ghostT < (learned ? (op.lv.hint > 1 ? 7 : 14) : 1.2)) { this.overlay.ghost = null; return; }
-    if (['massage', 'wait', 'count', 'drain'].includes(g.type) || (g.type === 'spot') || (op.dark && g.type === 'seal')) return;
+    if (['massage', 'wait', 'count', 'drain'].includes(g.type) || (g.type === 'spot') || ((op.dark || op.flicker) && g.type === 'seal')) { this.overlay.ghost = null; return; }
     if (!this.ghost || this.ghost.g !== g || this.ghost.k > this.ghost.L + .9) { const b = new Bot(op, { skill: 1 }), s = b.plan(); if (!s || s.tool !== op.tool) { this.ghost = null; return; } let L = 0; while (L < 7 && s.at(L)) L += .05; this.ghost = { g, s, k: 0, L }; }
     const q = this.ghost; q.k += dt; const p = q.s.at(Math.min(q.k, q.L - .06)); if (!p) return; const o = this.mouse ? { x: 0, y: 0 } : this.offset(), S = this.at(p); this.overlay.ghost = { x: S.x, y: S.y, fx: S.x - o.x, fy: S.y - o.y, a: Math.min(1, q.k * 4, (q.L + .8 - q.k) * 2) };
   }

@@ -37,9 +37,9 @@ export class Stage {
     const p = new T.PMREMGenerator(this.r); this.scene.environment = p.fromScene(s, .03).texture; this.scene.environmentIntensity = .55; p.dispose();
   }
   /** k: 0 full theatre light … 1 blackout with a hand lamp */
-  darkness(k, x, y) {
+  darkness(k, x, y, lamp = 1) {
     this.key.intensity = this.base.key * (1 - k * .985); this.fill.intensity = this.base.fill * (1 - k * .93); this.rim.intensity = this.base.rim * (1 - k * .85); this.scene.environmentIntensity = this.base.env * (1 - k * .9);
-    this.lamp.intensity = 60 * k; this.lamp.target.position.set(x, y, -.2); this.lamp.position.set(x * .5, y * .5 - .7, 4.2);
+    this.lamp.intensity = 60 * k * lamp; this.lamp.target.position.set(x, y, -.2); this.lamp.position.set(x * .5, y * .5 - .7, 4.2);
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.w = w; this.h = h;

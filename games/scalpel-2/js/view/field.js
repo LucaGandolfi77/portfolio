@@ -91,8 +91,8 @@ export class Field {
     const op = this.op, def = this.def, m = op.m, on = op.on, t = this.time += dt; if (!op) return;
     // blood map upload
     const a = op.fluid.a; for (let i = 0; i < a.length; i++) this.bd[i] = T.DataUtils.toHalfFloat(a[i]); this.bt.needsUpdate = true;
-    this.dark += ((op.dark ? 1 : 0) - this.dark) * Math.min(1, dt * 3);
-    this.st.darkness(this.dark, op.tip.x, op.tip.y);
+    this.dark += ((op.dark ? 1 : 0) - this.dark) * Math.min(1, dt * (op.flicker ? (ui?.calm ? 1.6 : 4.5) : 3)); this.lampK = (this.lampK ?? 1) + ((op.flicker ? .09 : 1) - (this.lampK ?? 1)) * Math.min(1, dt * 5);
+    this.st.darkness(this.dark, op.tip.x, op.tip.y, this.lampK);
     // tissue
     const tip = op.tip, sheetOn = this.sheets[on];
     for (const [id, s] of Object.entries(this.sheets)) {

@@ -1,22 +1,34 @@
 /* All sound is synthesised here. The score is the patient: every breath turns
    the harmony, every heartbeat plucks a note, and "Hold" freezes the chord. */
-const now = () => A.ctx.currentTime;
+const now = () => A.ctx.currentTime + A.lag; // lag: only when a piece is written ahead, off line
+const live = () => A.ctx && (A.lag > 0 || A.ctx.state === 'running');
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
-export const A = { ctx: null, vol: { sfx: .8, music: .6 }, on: true, cont: {} };
+export const A = { ctx: null, vol: { sfx: .8, music: .6 }, on: true, cont: {}, lag: 0 };
 
-const MOODS = { // chord roots and colours, one step per breath
-  sea: { ch: [[50, 57, 62, 65, 69], [46, 53, 62, 65, 70], [43, 55, 58, 62, 69], [45, 52, 60, 64, 67]], ar: [0, 2, 4, 3, 1, 4], lead: 74 },
-  night: { ch: [[45, 52, 57, 60, 64], [41, 53, 57, 60, 67], [38, 53, 57, 62, 65], [40, 52, 56, 59, 62]], ar: [2, 4, 1, 3], lead: 72 },
-  small: { ch: [[55, 62, 67, 71, 74], [52, 59, 67, 71, 76], [48, 60, 64, 67, 74], [50, 57, 66, 69, 72]], ar: [0, 3, 2, 4, 3, 1], lead: 79 },
-  storm: { ch: [[38, 50, 53, 57, 60], [36, 48, 55, 58, 63], [34, 46, 53, 58, 62], [33, 45, 52, 56, 61]], ar: [4, 1, 3, 0, 2], lead: 69 },
-  last: { ch: [[43, 55, 59, 62, 66], [40, 52, 59, 64, 67], [36, 52, 55, 60, 64], [38, 50, 57, 62, 66]], ar: [0, 2, 3, 4, 3, 2], lead: 78 },
+/* One chord per breath. Over every two rounds of chords a tune of its own, [heartbeat, note] pairs:
+   it starts after the breath has turned, and leaves room for the patient. */
+export const MOODS = {
+  sea: { ch: [[50, 57, 62, 65, 69], [46, 53, 62, 65, 70], [43, 55, 58, 62, 69], [45, 52, 60, 64, 67]], ar: [0, 2, 4, 3, 1, 4],
+    mel: [[[1, 69], [2, 74], [4, 77]], [[1, 77], [3, 74]], [[1, 74], [2, 70], [4, 69]], [[2, 72]], [[1, 69], [2, 74], [3, 77], [4, 81]], [[1, 79], [3, 77]], [[1, 74], [3, 70]], []] },
+  night: { ch: [[45, 52, 57, 60, 64], [41, 53, 57, 60, 67], [38, 53, 57, 62, 65], [40, 52, 56, 59, 62]], ar: [2, 4, 1, 3],
+    mel: [[[1, 76], [3, 72]], [[2, 72]], [[1, 74], [3, 77], [4, 74]], [[1, 71], [4, 68]], [], [[1, 81], [3, 79]], [[1, 77], [3, 74]], [[2, 71]]] },
+  small: { ch: [[55, 62, 67, 71, 74], [52, 59, 67, 71, 76], [48, 60, 64, 67, 74], [50, 57, 66, 69, 72]], ar: [0, 3, 2, 4, 3, 1],
+    mel: [[[0, 74], [1, 79], [3, 83]], [[1, 79], [2, 76]], [[1, 76], [2, 79], [3, 84]], [[1, 81], [3, 78]], [[1, 83], [2, 79], [3, 74]], [[1, 76], [2, 79]], [[1, 79], [2, 76]], [[1, 74]]] },
+  storm: { ch: [[38, 50, 53, 57, 60], [36, 48, 55, 58, 63], [34, 46, 53, 58, 62], [33, 45, 52, 56, 61]], ar: [4, 1, 3, 0, 2],
+    mel: [[[1, 69], [2, 74], [4, 72]], [[1, 75], [3, 72]], [[1, 74], [2, 70], [4, 77]], [[1, 76], [3, 73]], [[1, 77], [3, 74]], [[1, 79], [3, 75]], [[2, 74]], [[2, 73], [4, 76]]] },
+  last: { ch: [[43, 55, 59, 62, 66], [40, 52, 59, 64, 67], [36, 52, 55, 60, 64], [38, 50, 57, 62, 66]], ar: [0, 2, 3, 4, 3, 2],
+    mel: [[[1, 78], [2, 74], [4, 71]], [[1, 76], [3, 79]], [[1, 76], [2, 72], [4, 79]], [[1, 81], [3, 78]], [[1, 83], [2, 79], [4, 74]], [[1, 76], [3, 71]], [[1, 79], [3, 76]], [[2, 74]]] },
 };
 
 export function unlock() {
   if (A.ctx) { if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  const c = A.ctx = new C({ latencyHint: 'interactive' });
-  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination); A.out = c.createGain(); A.out.connect(comp);
+  wire(new C({ latencyHint: 'interactive' }));
+}
+/** The desk: effects and score into one gentle compressor. */
+export function wire(c) {
+  A.ctx = c;
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination); A.out = c.createGain(); A.out.gain.value = 2.4; A.out.connect(comp);
   A.sfx = c.createGain(); A.mus = c.createGain(); A.sfx.connect(A.out); A.mus.connect(A.out); setVolumes();
   // a small room, generated
   const n = c.sampleRate * 1.8, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
@@ -32,11 +44,11 @@ export const suspend = () => A.ctx?.state === 'running' && A.ctx.suspend().catch
 export const resume = () => A.ctx && A.ctx.state !== 'running' && A.ctx.resume().catch(() => {});
 
 function tone(f, d, { type = 'sine', v = .2, a = .004, to, bus = A.sfx, rev = 0, at = 0, q } = {}) {
-  const c = A.ctx; if (!c || c.state !== 'running') return; const t = now() + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+  const c = A.ctx; if (!live()) return; const t = now() + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); let last = o; if (q) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = q; o.connect(b); last = b; } last.connect(g); g.connect(bus); if (rev) g.connect(A.rev); o.start(t); o.stop(t + d + .03);
 }
 function hiss(d, { f = 2000, q = 1, v = .2, type = 'bandpass', to, a = .005, at = 0 } = {}) {
-  const c = A.ctx; if (!c || c.state !== 'running') return; const t = now() + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = A.noise; s.loop = true; b.type = type; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); b.Q.value = q;
+  const c = A.ctx; if (!live()) return; const t = now() + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = A.noise; s.loop = true; b.type = type; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); b.Q.value = q;
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b); b.connect(g); g.connect(A.sfx); s.start(t, Math.random()); s.stop(t + d + .05);
 }
 const set = (k, v, f) => { const q = A.cont[k]; if (!q) return; q.g.gain.setTargetAtTime(v, now(), .03); if (f) q.b.frequency.setTargetAtTime(f, now(), .04); };
@@ -59,13 +71,26 @@ export const play = {
 play.over = (e) => { if (e.ok) play.rescued(); };
 
 export class Score {
-  constructor() { this.i = 0; this.b = 0; this.mood = 'sea'; this.live = []; }
-  set(mood) { this.mood = mood; }
+  constructor() { this.i = 0; this.b = 0; this.k = 0; this.mood = 'sea'; }
+  set(mood) { if (mood !== this.mood) { this.i = 0; this.ch = null; } this.mood = mood; }
   chord(period, tense, soft = 1) {
-    const c = A.ctx; if (!c || c.state !== 'running' || !A.on) return; const m = MOODS[this.mood] || MOODS.sea, ch = m.ch[this.i++ % m.ch.length]; this.ch = ch; const t = now(), d = period * 1.35;
-    ch.forEach((n, k) => { const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = k ? 'triangle' : 'sine'; o2.type = 'sawtooth'; const h = mtof(n + (tense > .5 && k === 3 ? 1 : 0)); o.frequency.value = h; o2.frequency.value = h * 1.004; o2.detune.value = k * 2; f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(700 + tense * 900, t + d * .35); f.frequency.linearRampToValueAtTime(240, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime((k ? .034 : .085) * soft, t + d * .32); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f); o2.connect(f); f.connect(g); g.connect(A.mus); g.connect(A.rev); o.start(t); o2.start(t); o.stop(t + d + .1); o2.stop(t + d + .1); });
+    const c = A.ctx; if (!live() || !A.on) return; const m = MOODS[this.mood] || MOODS.sea, ch = m.ch[this.i % m.ch.length]; this.mel = m.mel[this.i++ % m.mel.length]; this.k = 0; this.ch = ch; const t = now(), d = period * 1.35;
+    ch.forEach((n, k) => {
+      const g = c.createGain(), f = c.createBiquadFilter(), h = mtof(n), pan = c.createStereoPanner?.(), top = 760 + tense * 700; f.type = 'lowpass';
+      f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(top, t + d * .35); f.frequency.linearRampToValueAtTime(280, t + d);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime((k ? .036 : .058) * soft, t + d * .32); g.gain.linearRampToValueAtTime(.0001, t + d);
+      // the root also sounds an octave up: a phone speaker has no low notes to give
+      for (const [type, q, det] of k ? [['triangle', 1, 0], ['sawtooth', 1.003, k * 2]] : [['sine', 1, 0], ['triangle', 2, 3]]) { const o = c.createOscillator(); o.type = type; o.frequency.value = h * q; o.detune.value = det; o.connect(f); o.start(t); o.stop(t + d + .1); }
+      f.connect(g); let out = g; if (pan) { pan.pan.value = [0, -.4, .35, -.2, .45][k]; g.connect(pan); out = pan; } out.connect(A.mus); out.connect(A.rev);
+    });
   }
-  pluck(tense) { if (!this.ch || !A.on) return; const m = MOODS[this.mood] || MOODS.sea, k = this.b++; if (k % 2 && tense < .45) return; const n = this.ch[m.ar[k % m.ar.length]] + 12; tone(mtof(n), .9, { v: .045 + tense * .03, type: 'triangle', bus: A.mus, rev: 1 }); if (k % 16 === 6 || k % 16 === 13) tone(mtof(m.lead + [0, 3, -2, 5][(k >> 3) % 4]), 1.8, { v: .035, bus: A.mus, rev: 1, a: .06 }); }
+  /** One heartbeat: the arpeggio, and the tune when there is quiet enough to hear it. */
+  pluck(tense) {
+    if (!this.ch || !live() || !A.on) return; const m = MOODS[this.mood] || MOODS.sea, k = this.b++, at = this.k++;
+    if (tense < .55) for (const [b, n] of this.mel || []) if (b === at) { tone(mtof(n), 2.1, { v: .085, type: 'triangle', q: 1800, bus: A.mus, rev: 1, a: .03 }); tone(mtof(n + 12), .9, { v: .014, bus: A.mus, rev: 1, a: .01 }); }
+    if (tense >= .45) tone(mtof(this.ch[0] + 12), .22, { v: .07, type: 'triangle', bus: A.mus }); // trouble: the tune stops, a pulse remains
+    if (k % 2 && tense < .45) return; tone(mtof(this.ch[m.ar[k % m.ar.length]] + 12), .9, { v: .040 + tense * .03, type: 'triangle', bus: A.mus, rev: 1 });
+  }
 }
 /** Called once per frame with the live operation. */
 export function drive(op, mod = 1) {
@@ -73,7 +98,13 @@ export function drive(op, mod = 1) {
   const g = op?.goal, cut = w && op.tool === 'scalpel' ? Math.min(1, op.tip.v * 1.6) : 0;
   set('cut', cut * .22, 2300 + cut * 2600); set('suck', w && op.suctionOn ? (op.sucking ? .30 : .12) : 0, op?.sucking ? 520 + Math.random() * 500 : 900); set('fizz', w && op.hot ? .10 + (op.bleeders.some((b) => b.heating) ? .10 : 0) : 0); set('scrape', w && g?.o && Math.abs(g.side || 0) > .06 ? .1 : 0); set('sea', (op ? .10 : .22) * mod * (1 + .5 * Math.sin(now() * .5)));
 }
-export function beep(op) { if (!op || op.heartOff) return; const lo = Math.max(0, 97 - op.breath.o2); tone(880 * 2 ** (-lo * .05), .07, { v: op.def.dark ? .10 : .05 }); if (op.st < 55) tone(56, .16, { v: .28 }); }
+/** The monitor. With the power out it is Nives, counting louder as the tip nears a leak. */
+export function beep(op) {
+  if (!op || op.heartOff) return; const lo = Math.max(0, 97 - op.breath.o2);
+  if (op.flicker || (op.dark && op.goal?.type === 'seal')) { const k = op.tip.down ? nearness(op) : 0; tone(330 + 330 * k, .10, { v: .05 + .15 * k, type: 'triangle' }); tone(262 + 262 * k, .12, { v: .03 + .11 * k, type: 'triangle', at: .15 }); } else tone(880 * 2 ** (-lo * .05), .07, { v: .05 });
+  if (op.st < 55) tone(56, .16, { v: .28 });
+}
+export const nearness = (op) => Math.max(0, Math.min(1, 1 - (op.leakAt() - .05) / .45));
 export function breathe(kind, period, v = 1) { if (kind === 'in') hiss(period * .34, { f: 420, to: 980, v: .055 * v, q: .7, a: period * .2 }); else hiss(period * .38, { f: 880, to: 330, v: .05 * v, q: .7, a: period * .08 }); }
 
 /** A sung vowel for the patient who stays awake. */

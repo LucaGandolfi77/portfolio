@@ -10,6 +10,7 @@ import * as S from './ui/screens.js';
 import { setLang, t, L } from './ui/i18n.js';
 import { load, store, record, mean } from './store.js';
 import { shift, windy, today } from './watch.js';
+import { nextCase } from './data/variants.js';
 import { A, unlock, setVolumes, play as snd, suspend, resume, Score, drive } from './audio/sound.js';
 
 const $ = (s) => document.querySelector(s);
@@ -55,7 +56,8 @@ class App {
   scene(sc, next) { this.tune.set(sc.mood || 'sea'); this.show(S.scene(this, sc, next), 'scene'); }
   async play(id, o = {}) {
     const def = byId[id], b = STORY[id].before; if (b && !this.save.scene[id] && !o.def) { this.save.scene[id] = 1; store(this.save); this.scene(b, () => this.play(id)); return; }
-    this.cur = id; await this.launch(o.def || def, { level: this.save.set.level, seed: o.seed || 1 + Math.floor(Math.random() * 1e6) });
+    this.cur = id; const again = !o.def && this.save.done[id] ? nextCase(def, this.save.vary[id], Math.random) : null; if (again) { this.save.vary[id] = again.k; store(this.save); }
+    await this.launch(o.def || again?.def || def, { level: this.save.set.level, seed: o.seed || 1 + Math.floor(Math.random() * 1e6) });
   }
   async launch(def, opts, from) {
     this.show(null, 'op'); $('#boot').classList.remove('off'); boot('loading'); this.def = def; this.optsOp = opts; await new Promise((r) => { setTimeout(r, 60); });
