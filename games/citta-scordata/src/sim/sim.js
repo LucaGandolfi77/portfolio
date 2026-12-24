@@ -2,7 +2,7 @@
 import { Rng, clamp, damp, angDiff, dist2, yawTo, segPoint, smooth, lerp } from '../core/math.js';
 import { World } from './world.js';
 import { makePlayer, stepPlayer, noteAt, aimCamera, startVault, findLedge } from './player.js';
-import { makeMachine, stepMachine, hit, push, breakPart, startle, stagger, hostile, has, alert, place } from './machine.js';
+import { makeMachine, stepMachine, singing, hit, push, breakPart, startle, stagger, hostile, has, alert, place } from './machine.js';
 import { tuningStep, tuningStart } from './tuning.js';
 import { DT, DIFFICULTY, PLAYER as P, GAUGE, DAY } from '../data/rules.js';
 import { TOOLS, ESSENCES, TUNED, UNTUNED, RAW, MELEE, NOTE_LEN } from '../data/tools.js';
@@ -71,8 +71,8 @@ export class Sim {
   assist(yaw, pitch, cone = 0.16) {
     const p = this.player, c = aimCamera(p, yaw, pitch, CAM); let best = null, bs = cone;
     for (const m of this.machines) { if (m.gone || m.tuned || m.state === 'dead') continue; const d0 = Math.hypot(m.x - p.x, m.z - p.z); if (d0 > 46) continue;
-      for (const id in m.parts) { const q = m.parts[id]; if (!q.on || q.sealed) continue; const dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, l = Math.hypot(dx, dy, dz), dot = (dx * c.dx + dy * c.dy + dz * c.dz) / l; if (dot < 0.9) continue;
-        const a = Math.max(0, Math.acos(Math.min(1, dot)) - m.def.parts[id].r * 0.5 / l) + (q.heard ? 0 : 0.012); if (a < bs) { bs = a; best = { m, id, x: q.x, y: q.y, z: q.z, d: l, a }; } } }
+      for (const id in m.parts) { const q = m.parts[id]; if (!singing(m, id)) continue; const dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, l = Math.hypot(dx, dy, dz), dot = (dx * c.dx + dy * c.dy + dz * c.dz) / l; if (dot < 0.9) continue;
+        const a = Math.max(0, Math.acos(Math.min(1, dot)) - m.def.parts[id].r * 0.5 / l) + (q.heard ? 0 : 0.012) + (q.on ? 0 : (m.def.parts[id].push > 0) === (m.gauge > GAUGE.rest) ? 0.015 : 0.07); if (a < bs) { const e = { x: p.x, y: p.y + (p.crouch ? 1 : 1.5), z: p.z }, ex = q.x - e.x, ey = q.y - e.y, ez = q.z - e.z, el = Math.hypot(ex, ey, ez); if (el > 1.5 && this.world.ray(e, { x: ex / el, y: ey / el, z: ez / el }, el) < el - 0.7) continue; bs = a; best = { m, id, x: q.x, y: q.y, z: q.z, d: l, a }; } } }
     return best;
   }
 
@@ -91,8 +91,8 @@ export class Sim {
     let tx = t.x, ty = t.y, tz = t.z;
     if (t.m) { const lead = t.d / T.speed; tx += Math.sin(t.m.yaw) * t.m.speed * lead; tz += Math.cos(t.m.yaw) * t.m.speed * lead; }
     const dx = tx - o.x, dy = ty - o.y, dz = tz - o.z, l = Math.hypot(dx, dy, dz) || 1, sp = T.speed;
-    let note = noteAt(held); if (note >= 0 && (this.diff.autoNote || p.golden > 0) && t.m) note = MACHINES[t.m.kind].parts[t.id].voice; if (p.golden > 0 && note >= 0) p.golden = 0;
-    this.bolts.push({ kind: p.tool, x: o.x, y: o.y, z: o.z, vx: dx / l * sp, vy: dy / l * sp + (p.tool === 'carillon' ? 3.5 : 0), vz: dz / l * sp, g: p.tool === 'carillon' ? 12 : 0, note, t: 0, from: { x: p.x, y: p.y, z: p.z } });
+    let note = noteAt(held); const grace = [noteAt(held - 0.1), noteAt(held + 0.05)]; if (note >= 0 && (this.diff.autoNote || p.golden > 0) && t.m) note = MACHINES[t.m.kind].parts[t.id].voice; if (p.golden > 0 && note >= 0) p.golden = 0;
+    this.bolts.push({ kind: p.tool, x: o.x, y: o.y, z: o.z, vx: dx / l * sp, vy: dy / l * sp + (p.tool === 'carillon' ? 3.5 : 0), vz: dz / l * sp, g: p.tool === 'carillon' ? 12 : 0, note, grace, t: 0, from: { x: p.x, y: p.y, z: p.z } });
     this.emit('shoot', { tool: p.tool, note, x: o.x, y: o.y, z: o.z }); this.noise(p.x, p.z, p.tool === 'cannetta' ? 5 : 4);
   }
 
@@ -103,7 +103,7 @@ export class Sim {
       const d = { x: b.vx * dt / l, y: b.vy * dt / l, z: b.vz * dt / l }; let best = w.ray(a, d, l), solid = best < l ? w.lastHit : null, mh = null, part = null;
       for (const m of this.machines) {
         if (m.gone || m.state === 'dead' || Math.hypot(m.x - b.x, m.z - b.z) > 9 + l) continue;
-        for (const id in m.parts) { const q = m.parts[id]; if (!q.on || q.sealed) continue; const s = segPoint(a, e, q), r = m.def.parts[id].r + 0.05; if (s.d < r && s.t * l < best + 0.6) { const at = Math.max(0, s.t * l - r); if (!part || at < best) { best = at; mh = m; part = id; solid = null; } } }
+        for (const id in m.parts) { const q = m.parts[id]; if (!singing(m, id)) continue; const s = segPoint(a, e, q), r = m.def.parts[id].r * (q.on ? 1 : 0.8) + 0.05; if (s.d < r && s.t * l < best + 0.6) { const at = Math.max(0, s.t * l - r); if (!part || at < best) { best = at; mh = m; part = id; solid = null; } } }
         if (mh === m && part) continue;
         const c = Math.cos(m.yaw), s0 = Math.sin(m.yaw);
         for (const h of m.def.hull) { const q = { x: m.x + (h.z || 0) * s0 + (h.x || 0) * c, y: m.y + h.y + (m.lift || 0), z: m.z + (h.z || 0) * c - (h.x || 0) * s0 }, s = segPoint(a, e, q); if (s.d < h.r && s.t * l - h.r < best) { best = Math.max(0, s.t * l - h.r); mh = m; part = null; solid = null; } }
@@ -118,10 +118,10 @@ export class Sim {
     const p = this.player;
     if (b.kind === 'cannetta') {
       if (m) {
-        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.def.parts[part].voice : -1, tuned = part && b.note === v;
+        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.def.parts[part].voice : -1, tuned = part && b.note >= 0 && (b.note === v || b.grace?.includes(v)); // a thumb is a tenth late: that still counts
         const k = b.note < 0 ? RAW : tuned ? TUNED : UNTUNED; if (part && b.note >= 0 && !tuned) this.emit('sour', { x: at.x, y: at.y, z: at.z });
         if (quiet && tuned) this.noise(at.x, at.z, 6); m.hurtOnce = true;
-        hit(this, m, part, TOOLS.cannetta.dmg * k * this.stat.part * (quiet ? 1.5 : 1), { x: at.x, y: at.y, z: at.z, tuned, leak: part ? 2 : b.note < 0 ? 1.8 : 5.5, from: b.from });
+        hit(this, m, part, TOOLS.cannetta.dmg * k * this.stat.part * (quiet ? 1.5 : 1), { x: at.x, y: at.y, z: at.z, tuned, leak: part ? 2 : b.note < 0 ? 0.7 : 1.6, from: b.from });
       } else {
         const l = this.lamps.find((q) => !q.broken && Math.hypot(q.x - at.x, q.z - at.z) < 0.7 && at.y > q.y + q.h - 1.1);
         if (l) { l.broken = true; l.lit = false; this.emit('lamp', { i: l.i, on: false, smash: true, x: l.x, y: l.y + l.h - 0.4, z: l.z }); this.noise(at.x, at.z, 9); } else { const h = this.hydrants.find((q) => Math.hypot(q.x - at.x, q.z - at.z) < 0.6 && at.y < q.y + 1.5); if (h) this.openHydrant(h); else { this.emit('chip', { x: at.x, y: at.y, z: at.z, kind: solid.kind }); this.noise(at.x, at.z, 7); } }
@@ -184,7 +184,7 @@ export class Sim {
     if (p.hp <= 0) { p.hp = 0; p.state = 'down'; p.t = 0; this.emit('down'); }
   }
   dodged(m) { const p = this.player; if (p.golden > 1.5) return; p.golden = 2.6; p.focus = Math.min(100, p.focus + 12); this.emit('golden', { x: p.x, y: p.y + 1, z: p.z }); }
-  heal() { const p = this.player; if (this.ammo.tisana <= 0 || p.hp >= p.hpMax - 1) return; this.ammo.tisana--; p.hp = Math.min(p.hpMax, p.hp + 48 * this.diff.heal); this.emit('heal'); }
+  heal() { const p = this.player; if (this.ammo.tisana <= 0 || p.hp >= p.hpMax - 1) return; this.ammo.tisana--; p.hp = Math.min(p.hpMax, p.hp + 48 * this.diff.heal); this.emit('heal'); this.emit('healed', { x: p.x, y: p.y + 1, z: p.z }); }
   blast(x, y, z, r, dmg, knock, from) { for (const T of this.victims(from || { tuned: false })) { const d = Math.hypot(T.x - x, T.z - z); if (d > r || Math.abs(T.y - y) > 3) continue; if (T === this.player) { if (T.inv > 0) this.dodged(from); else this.hurt(dmg * (1.15 - d / r * 0.5), { x, z }, knock); } else hit(this, T, null, dmg, { foe: true, leak: dmg * 0.6 }); } }
   explode(m) {
     const B = GAUGE, k = 0.8 + m.def.size * 0.25; m.state = 'dead'; m.t = 0; m.gone = true; this.emit('explode', { m: m.uid, kind: m.kind, x: m.x, y: m.y + 1, z: m.z, r: B.burstR * k, yaw: m.yaw });

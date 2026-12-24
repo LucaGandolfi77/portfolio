@@ -466,12 +466,13 @@ def tree(g):
             c = [0x6d8a3a, 0x7d9440, 0x9a9440, 0xb08a38, 0x5c7a38][rng.randint(5)]
             g.set(c, LEAF)
             g.quad(q - u * s * .9, q - v_ * s * .5, q + u * s * .9, q + v_ * s * .5)
-    g.set(IRONC, IRON, LACE)      # guard
-    n = 6
+    g.set(IRONC, IRON)      # guard
+    n = 7 if not g.lod else 4
     for i in range(n):
-        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
-        g.quad((math.cos(b) * .34, 0, math.sin(b) * .34), (math.cos(a) * .34, 0, math.sin(a) * .34), (math.cos(a) * .34, 1.2, math.sin(a) * .34), (math.cos(b) * .34, 1.2, math.sin(b) * .34))
-    g.set(part=0)
+        a = 2 * math.pi * i / n
+        g.quad(*[(math.cos(a + d) * .32, y, math.sin(a + d) * .32) for d, y in ((.09, 0), (-.09, 0), (-.09, 1.25), (.09, 1.25))], two=True)
+    for y in (.12, 1.12):
+        g.lathe([(.325, y - .03), (.335, y), (.325, y + .03)], n=10, caps=False)
 
 
 @prop

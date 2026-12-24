@@ -2,9 +2,10 @@
 import { clamp, damp, angDiff, turnTo, dist2, yawTo, segPoint, lerp } from '../core/math.js';
 import { MACHINES } from '../data/machines.js';
 import { SOCKETS } from '../data/sockets.js';
-import { GAUGE } from '../data/rules.js';
+import { GAUGE, OPEN_PIPE } from '../data/rules.js';
 
 let uid = 1;
+export const singing = (m, id) => { const q = m.parts[id]; return !q.sealed && (q.on || m.def.parts[id].kind !== 'shell'); };
 export function makeMachine(sim, kind, o) {
   const def = MACHINES[kind], parts = {};
   for (const [id, p] of Object.entries(def.parts)) parts[id] = { id, hp: p.hp, max: p.hp, on: true, heard: false, x: 0, y: 0, z: 0, flash: 0 };
@@ -62,6 +63,9 @@ export function hit(sim, m, part, dmg, o = {}) {
   if (part) {
     const P = m.parts[part], d = m.def.parts[part];
     if (P.on) { P.hp -= dmg * (frozen ? 1.7 : 1) * sim.diff.part; P.flash = 0.18; push(sim, m, -(o.leak ?? 2.2)); sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, m: m.uid, voice: d.voice, left: Math.max(0, P.hp / P.max) }); if (P.hp <= 0) breakPart(sim, m, part, o.how || 'shot'); }
+    else if (d.kind !== 'shell') { // an open pipe: in tune, it pushes the needle its own way; otherwise it only hisses
+      const way = Math.sign(d.push) || -1; push(sim, m, o.tuned ? way * OPEN_PIPE * (frozen && way < 0 ? 1.4 : 1) : -0.8); P.flash = 0.18; sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, open: way, m: m.uid, voice: d.voice, left: 0 });
+      if (o.tuned && m.def.size === 1 && m.atk?.phase === 'wind') stagger(sim, m, 0.7); }
   } else { push(sim, m, -(o.leak ?? 5) * (frozen ? 1.4 : 1)); sim.emit('hit', { x: o.x ?? m.x, y: o.y ?? m.y + 1, z: o.z ?? m.z, m: m.uid }); }
   if (o.from) startle(sim, m, o.from, o.quiet ? 0.6 : 1);
 }
@@ -249,7 +253,7 @@ function strike(sim, m, a, A) {
     else if (a.shape === 'spot') ok = Math.hypot(T.x - A.x, T.z - A.z) < a.rad + r && Math.abs(dy) < 1.8;
     else if (a.shape === 'charge') ok = d < m.def.radius + r + 0.35 && Math.abs(dy) < 1.6;
     if (!ok) continue;
-    if (isP) { if (sim.player.inv > 0) { sim.dodged(m); if (a.shape === 'charge') (A.hitSet ??= new Set()).add(T); continue; } }
+    if (isP) { if (sim.player.inv > 0) { if (sim.player.state === 'dodge' || a.shape === 'charge') { sim.dodged(m); (A.hitSet ??= new Set()).add(T); } continue; /* a blow dodged stays dodged */ } }
     (A.hitSet ??= new Set()).add(T);
     const dmg = a.dmg * (m.gauge > GAUGE.hot ? 1.25 : 1);
     if (isP) { sim.hurt(dmg, m, a.knock || 3); if (a.elem === 'wet') sim.player.wet = 5; } else { hit(sim, T, null, dmg, { foe: true, leak: dmg * 0.8, from: m }); if (a.knock > 6) stagger(sim, T, 0.8); }

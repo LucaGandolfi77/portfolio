@@ -22,7 +22,7 @@ export function hunt(layout, world, { kind, seed = 1, reads = true, plan = 'cold
     if (p.state === 'down') { S.result = 'down'; break; }
     if (p.hp < 45 && sim.ammo.tisana > 0) { inp.heal = true; S.heals++; }
     think -= 1 / 60;
-    if (think <= 0 || !target || target.gone) { think = 0.4; target = alive.sort((a, b) => dist2(a, p) - dist2(b, p))[0]; tid = null; const ord = plan === 'hot' ? ['sfiato', 'tromba'] : ['tappo', 'bombola']; if (reads) { tid = ord.find((q) => target.parts[q]?.on) || Object.keys(target.parts).find((q) => target.parts[q].on && target.def.parts[q].push < 0 === (plan === 'cold')); } else tid = null; }
+    if (think <= 0 || !target || target.gone) { think = 0.4; target = alive.sort((a, b) => dist2(a, p) - dist2(b, p))[0]; tid = null; const ord = plan === 'hot' ? ['sfiato', 'tromba'] : ['tappo', 'bombola']; if (reads) { tid = ord.find((q) => target.parts[q]?.on) || Object.keys(target.parts).find((q) => target.parts[q].on && target.def.parts[q].push < 0 === (plan === 'cold')); } else tid = null; if (reads && !target.parts[tid]?.on) { const sgn = plan === 'hot' ? 1 : -1; tid = Object.keys(target.parts).find((q) => !target.parts[q].on && target.def.parts[q].kind !== 'shell' && Math.sign(target.def.parts[q].push) === sgn) || tid; } }
     const m = target, d = dist2(m, p), a = yawTo(p, m);
     if (m.state === 'stall') { inp.mx = Math.sin(a); inp.mz = Math.cos(a); if (d < m.def.radius + 1.6) { inp.mx = inp.mz = 0; if (p.state === 'ground') inp.act = true; } inp.fire = false; hold = 0; inp.cancel = true; sim.step(inp); collect(sim, S); continue; }
     if (m.state === 'burst') { inp.mx = -Math.sin(a); inp.mz = -Math.cos(a); inp.cancel = true; hold = 0; sim.step(inp); collect(sim, S); continue; }
@@ -35,14 +35,14 @@ export function hunt(layout, world, { kind, seed = 1, reads = true, plan = 'cold
     // aim
     const useHeat = plan === 'hot' && (!tid || !m.off.vent === false) && sim.ammo.brace > 0 && m.off.vent;
     if (useHeat) { inp.tool = 'mantice'; inp.essence = 'brace'; if (d > 5.5) { inp.mx = Math.sin(a); inp.mz = Math.cos(a); } } else inp.tool = 'cannetta';
-    const P = tid && m.parts[tid]?.on ? m.parts[tid] : { x: m.x, y: m.y + m.def.height * 0.45, z: m.z };
+    const P = tid && m.parts[tid] ? m.parts[tid] : { x: m.x, y: m.y + m.def.height * 0.45, z: m.z };
     const c = aimCamera(p, p.aimYaw, p.aimPitch, {}); const ty = Math.atan2(P.x - c.x, P.z - c.z), tp = Math.atan2(P.y - c.y, Math.hypot(P.x - c.x, P.z - c.z));
     if (i % 12 === 0) { errY = gauss(rng) * aimErr; errP = gauss(rng) * aimErr; }
     const k = 1 - Math.exp(-(1 / 60) / (reaction * 0.55)); inp.yaw = p.aimYaw + angDiff(ty + errY, p.aimYaw) * k; inp.pitch = p.aimPitch + (tp + errP - p.aimPitch) * k;
     if (sim.ammo.spilli < 4) sim.craft('spilli'); if (sim.ammo.spilli < 1) sim.ammo.spilli = 1; // the bot does not loot between shots
     if (useHeat) inp.fire = d < 8;
     else if (p.cool <= 0 && d < 24 && sim.world.sees({ x: p.x, y: p.y + 1.4, z: p.z }, { x: P.x, y: P.y, z: P.z })) {
-      if (!hold) { const v = reads && tid && m.parts[tid]?.on ? m.def.parts[tid].voice : reads ? 0 : -1; want = v < 0 ? 0.13 : NOTE_FROM + NOTE_LEN * (v + 0.5) + gauss(rng) * timing; hold = 1e-6; }
+      if (!hold) { const v = reads && tid && m.parts[tid] ? m.def.parts[tid].voice : reads ? 0 : -1; want = v < 0 ? 0.13 : NOTE_FROM + NOTE_LEN * (v + 0.5) + gauss(rng) * timing; hold = 1e-6; }
       hold += 1 / 60 / sim.timeScale; inp.fire = hold < want; if (!inp.fire) { hold = 0; S.shots++; }
     } else hold = 0;
     sim.step(inp); collect(sim, S);

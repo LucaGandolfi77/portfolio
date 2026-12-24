@@ -96,7 +96,7 @@ vec3 surface(vec3 base, float mat, vec3 N, vec3 P, float ao, float glow, vec3 L0
   else if (m == 4 || m == 15) { rough = 0.06; spec = 0.09; }
   else if (m == 16) { rough = 0.18; spec = 0.06; }
   if (m == 10) { // cobbles, laid in courses, with puddles where the noise is low
-    float d = distance(P, uCam), far = smoothstep(34.0, 12.0, d); vec2 u = P.xz * vec2(5.2, 3.6); float r = floor(u.y); u.x += 0.5 * mod(r, 2.0); vec2 id = vec2(floor(u.x), r), q = fract(u) - 0.5; vec2 qa = abs(q) * vec2(1.0, 1.0); float e = pow(pow(qa.x * 2.0, 5.0) + pow(qa.y * 2.0, 5.0), 0.2); float dome = smoothstep(1.02, 0.66, e);
+    float d = distance(P, uCam), far = smoothstep(24.0, 7.0, d); vec2 u = P.xz * vec2(5.2, 3.6); float r = floor(u.y); u.x += 0.5 * mod(r, 2.0); vec2 id = vec2(floor(u.x), r), q = fract(u) - 0.5; vec2 qa = abs(q) * vec2(1.0, 1.0); float e = pow(pow(qa.x * 2.0, 5.0) + pow(qa.y * 2.0, 5.0), 0.2); float dome = smoothstep(1.02, 0.66, e);
     float hs = hash2(id); c *= mix(0.88, 0.42 + 0.60 * dome, far) * (0.80 + 0.40 * mix(0.5, hs, far));
     float pud = smoothstep(0.52, 0.40, texture(uDetail, P.xz * 0.021).r + 0.10 * (1.0 - uWet) + (0.5 - uWet) * 0.35); wet = max(uWet * 0.55, pud * smoothstep(0.15, 0.4, uWet));
     vec3 nb = normalize(vec3((q.x * 0.34 + (hs - 0.5) * 0.12) * far, 1.0, (q.y * 0.34 + (fract(hs * 7.0) - 0.5) * 0.12) * far)); N = normalize(mix(nb, vec3(0.0, 1.0, 0.0), pud * 0.95)); rough = mix(0.7, 0.05, pud); spec = mix(0.03, 0.05, pud); c *= mix(1.0, 0.45, wet);

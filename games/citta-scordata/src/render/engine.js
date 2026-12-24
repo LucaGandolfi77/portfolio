@@ -47,7 +47,7 @@ export class Engine {
     const mix = (n, u, s = 1) => { u.value.set(lerp(a[n][0], b[n][0], t) * s, lerp(a[n][1], b[n][1], t) * s, lerp(a[n][2], b[n][2], t) * s); };
     const dull = 1 - rain * 0.65 - g * 0.35; mix(1, G.uSunCol, dull); mix(2, G.uSkyCol, 1 - rain * 0.15); mix(3, G.uGroundCol); mix(4, G.uHorizon, 1 - rain * 0.2); mix(5, G.uZenith, 1 - rain * 0.25);
     const day = h > 6 && h < 19.4, u = day ? (h - 6) / 13.4 : ((h + 24 - 19.4) % 24) / 10.6, el = Math.sin(u * Math.PI) * (day ? 1.05 : 0.85) + 0.16, az = lerp(-1.9, 1.5, u); G.uSunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el) * 0.8 + 0.12).normalize();
-    G.uNight.value = w.night; G.uFog.value.set(lerp(0.0055, 0.034, g) + rain * 0.004, 0.07, 0, 0); G.uWet.value = w.wet; G.uExposure.value = lerp(a[6], b[6], t); this.sky.material.uniforms.uCloud.value = clamp(0.35 + rain * 0.6 + g * 0.3);
+    G.uNight.value = w.night; G.uFog.value.set((lerp(0.0055, 0.034, g) + rain * 0.004) * lerp(0.5, 1, w.night), 0.07, 0, 0); G.uWet.value = w.wet; G.uExposure.value = lerp(a[6], b[6], t); this.sky.material.uniforms.uCloud.value = clamp(0.35 + rain * 0.6 + g * 0.3);
   }
 
   /** Paints the lamps, seen from above, into one small texture. */

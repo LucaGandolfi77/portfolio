@@ -5,7 +5,7 @@ export const TUNED = 2.6, UNTUNED = 0.55, RAW = 0.5;  // multipliers on part dam
 export const ESSENCES = {
   gelo: { push: -1.3, frost: 0.065, color: 0x9fdcff },
   olio: { push: 0, oil: 1.1, color: 0x5b4a2a },
-  brace: { push: 2.5, color: 0xff8a3a },
+  brace: { push: 1.15, color: 0xff8a3a },
   scintilla: { push: 0.3, spark: 0.11, color: 0xe6d6ff },
 };
 
