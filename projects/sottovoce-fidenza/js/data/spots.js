@@ -41,7 +41,7 @@ export const SPOTS = [
     L('Piove e l’orchestra suona un po’ più piano, come se non volesse svegliare l’acqua.', 'It’s raining and the orchestra plays a little softer, as if not to wake the water.', { w: ['rain'] })] },
   { id: 'accordi', x: -57, z: 95, r: 10, snd: 'tuning', g: 0.55, when: { h: ['morning', 'noon'] }, lines: [
     L('Accordano. È l’unico momento in cui suonano tutti la stessa nota, e nessuno viene ad ascoltare.', 'They are tuning. The only moment they all play the same note, and nobody comes to listen.')] },
-  { id: 'cucina', x: 48, z: 104, r: 9, snd: 'kitchen', g: 0.65, when: { h: ['noon', 'golden', 'dusk'] }, lines: [
+  { id: 'cucina', x: 45, z: 109, r: 9, snd: 'kitchen', g: 0.65, when: { h: ['noon', 'golden', 'dusk'] }, lines: [
     L('Brodo dalla mattina. L’intera scala lo sa, e all’una qualcuno troverà una scusa per bussare.', 'Broth since morning. The whole staircase knows, and at one o’clock someone will find an excuse to knock.', { s: COLD }),
     L('Da una cucina: «Il sale l’hai messo?» Pausa. «Adesso sì.»', 'From a kitchen: “Did you put the salt in?” A pause. “I have now.”')] },
   { id: 'stazione', x: 178, z: -101, r: 14, snd: 'steps', g: 0.6, lines: [
