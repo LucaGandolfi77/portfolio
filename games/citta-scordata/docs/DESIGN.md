@@ -52,3 +52,22 @@ three.js in locale, modelli e animazioni da script Blender in un pacchetto compr
 - *Manometro poco leggibile*: è la prima cosa da provare; se confonde si semplifica.
 - *Troppi sistemi*: trappole e fili sono un solo attrezzo; ciò che non serve si taglia.
 - *Somiglianze*: niente macchine-animali, niente arciera, niente IA antica. Rispetto a Steelrising (automi umanoidi a Parigi) qui le macchine sono arredo urbano.
+
+## Revisione delle macchine contro i giochi noti
+Controllo fatto a memoria, sagoma per sagoma, senza immagini di confronto. Regola: se la descrizione in una riga può indicare la macchina di un altro gioco, si ridisegna.
+
+| Qui | Cosa le si avvicina altrove | Perché resta diversa |
+|---|---|---|
+| Lampionaia | sentinelle con un occhio-faro (Horizon, BioShock) | è un lampione: il cono di luce fa parte del mestiere, si inchina per accendere, non è un animale |
+| Lavandaia | robot pulitori in genere | botte su due rulli di setole, branco timido |
+| Strillona | nessuna trovata | colonna d'affissione che finge di essere una colonna |
+| Staffetta | cavalcature meccaniche (Horizon) | gran biciclo postale, due ruote, niente zampe né corna |
+| Spazzacamino | torrette e droni volanti | ombrello chiuso che picchia, aperto che plana |
+| Serra | grandi erbivori corazzati (Horizon) | giardino d'inverno su colonnine; il collo dell'annaffiatoio è l'unico tratto animale, ed è un tubo |
+| Barberia | automi musicali (Steelrising, BioShock Infinite) | carretto senza figura umana, dirige le altre |
+| Imperiale | veicoli viventi in genere | omnibus a due piani, motore dietro lo sportello |
+| Madre Melma | draghe e macchine scavatrici | catena di secchi al centro, il suo fango la rallenta |
+| Il Bordone | il gigante da scalare per aprire la mappa (Horizon) | campana su quattro gambe: non si scala, si rovescia, e non apre mappe |
+| Organo Maggiore | organi da boss in genere | fermo; si spengono i registri uno a uno, poi il cuore cambia voce |
+
+Nessuna ridisegnata in questo passaggio. La più vicina a un'altra idea nota è la Lampionaia, per lo sguardo a cono.

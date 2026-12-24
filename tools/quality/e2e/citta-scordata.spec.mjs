@@ -15,7 +15,15 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 // a 3D world may be drawn without a GPU here: click through the DOM, without waiting for quiet frames
 const click = (page, sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
-const open = async (page, url = APP) => { await page.goto(url); await page.waitForFunction(() => window.__cs?.ready, null, { timeout: 120_000 }); };
+// Without a GPU a frame takes half a second, and the game would run in slow motion: there, one frame in thirty is drawn. Everything else is the real thing.
+const open = async (page, url = APP) => {
+  await page.goto(url); await page.waitForFunction(() => window.__cs?.ready, null, { timeout: 120_000 });
+  await page.evaluate(() => {
+    const e = window.__cs.eng, gl = e.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), name = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
+    if (!/swiftshader|llvmpipe|software|basic render/i.test(name)) return;
+    const draw = e.r.render.bind(e.r); let n = 0; const count = () => { n++; requestAnimationFrame(count); }; count(); e.r.render = (...a) => { if (n % 30 === 1) draw(...a); };
+  });
+};
 const begin = async (page, level = 'caccia') => {
   await click(page, '[data-a=new]'); await click(page, `[data-a="begin:${level}"]`);
   await page.waitForFunction(() => !!document.querySelector('#say .nx'), null, { timeout: 60_000 });

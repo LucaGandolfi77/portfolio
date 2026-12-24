@@ -87,7 +87,7 @@ export class World {
   }
 
   /** Distance along a normalised ray to the first solid (or the ground), up to max. */
-  ray(o, d, max, skipGround = false) {
+  ray(o, d, max, skipGround = false, past = false) { // past: a camera looks past lamp posts and trunks
     let best = max, hit = null; const stamp = ++this.stamp;
     if (!skipGround && d.y < -1e-5) {
       // streets, pits and floors: march down in short steps only near the crossing with their level
@@ -99,7 +99,7 @@ export class World {
     let tx = dx === Infinity ? Infinity : ((cx + (sx > 0 ? 1 : 0)) * CELL - o.x) / d.x, tz = dz === Infinity ? Infinity : ((cz + (sz > 0 ? 1 : 0)) * CELL - o.z) / d.z;
     for (let n = 0, t0 = 0; n < 80 && t0 < best; n++) {
       for (const s of this.hash.get(cx * 4096 + cz) || EMPTY) {
-        if (this.marks[s.i] === stamp || s.ghost) continue;
+        if (this.marks[s.i] === stamp || s.ghost || past && s.r && s.r < 0.3) continue;
         this.marks[s.i] = stamp;
         const t = this.rayBox(s, o, d, best);
         if (t < best) { best = t; hit = s; }
