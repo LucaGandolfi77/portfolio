@@ -65,7 +65,7 @@ export function hit(sim, m, part, dmg, o = {}) {
     const P = m.parts[part], d = m.def.parts[part];
     if (P.on) { P.hp -= dmg * (frozen ? 1.7 : 1) * sim.diff.part; P.flash = 0.18; push(sim, m, -(o.leak ?? 2.2)); sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, m: m.uid, voice: P.voice, left: Math.max(0, P.hp / P.max) }); if (P.hp <= 0) breakPart(sim, m, part, o.how || 'shot'); }
     else if (d.kind !== 'shell') { // an open pipe: in tune, it pushes the needle its own way; otherwise it only hisses
-      const way = Math.sign(d.push) || -1; push(sim, m, o.tuned ? way * OPEN_PIPE * (m.def.boss ? 1.5 : 1) * (frozen && way < 0 ? 1.4 : 1) : -0.8); P.flash = 0.18; sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, open: way, m: m.uid, voice: P.voice, left: 0 });
+      const way = Math.sign(d.push) || -1; push(sim, m, o.tuned ? way * OPEN_PIPE * (sim.stat.open || 1) * (m.def.boss ? 1.5 : 1) * (frozen && way < 0 ? 1.4 : 1) : -0.8); P.flash = 0.18; sim.emit('hit', { x: o.x ?? P.x, y: o.y ?? P.y, z: o.z ?? P.z, part, tuned: o.tuned, open: way, m: m.uid, voice: P.voice, left: 0 });
       if (o.tuned && m.def.size === 1 && m.atk?.phase === 'wind') stagger(sim, m, 0.7); }
   } else { push(sim, m, -(o.leak ?? 5) * (frozen ? 1.4 : 1)); sim.emit('hit', { x: o.x ?? m.x, y: o.y ?? m.y + 1, z: o.z ?? m.z, m: m.uid }); }
   if (o.from) startle(sim, m, o.from, o.quiet ? 0.6 : 1);

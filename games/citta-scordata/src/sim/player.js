@@ -106,7 +106,7 @@ export function stepPlayer(sim, inp, dt) {
       const wat = w.water(p.x, p.z); if (g < wat) return splash(sim);
       sim.emit('land', { x: p.x, y: g, z: p.z, drop });
       if (drop > 1.5 && !p.crouch) sim.noise(p.x, p.z, 4 + drop);
-      if (drop > 8.5) sim.hurt((drop - 8.5) * 7 + 8, null, 0);
+      { const lim = 8.5 + (sim.stat.fall || 0); if (drop > lim) sim.hurt((drop - lim) * 7 + 8, null, 0); }
     } else if (g < w.water(p.x, p.z) && p.y < w.water(p.x, p.z)) return splash(sim);
   } else {
     const g = w.ground(p.x, p.z, p.y);

@@ -31,9 +31,10 @@ export class Sim {
   get diff() { return DIFFICULTY[this.difficulty]; }
   emit(t, d = {}) { d.t = t; this.events.push(d); }
   drain() { const e = this.events; this.events = []; return e; }
-  spawn(q) { const m = makeMachine(this, q.kind, q); this.machines.push(m); return m; }
+  spawn(q) { const m = makeMachine(this, q.kind, q); m.src = this.layout.spawns.includes(q) ? q : null; this.machines.push(m); return m; }
 
   step(inp = NO_INPUT) {
+    if (this.dialog) { this.timeScale = 1; if (inp.act || inp.dodge || inp.fireTap) this.quests.next(); return; }
     const dt = DT * this.timeScale; this.time += dt; this.clock = (this.clock + dt) % DAY; const p = this.player;
     this.updateSky();
     // slow aim: time stretches while the breath lasts
@@ -54,7 +55,7 @@ export class Sim {
     this.prompts = p.state === 'ground' && !p.aiming ? this.findPrompts() : [];
     if (inp.act && this.prompts[0]) this.act(this.prompts[0]); else if (inp.act2 && this.prompts[1]) this.act(this.prompts[1]);
     this.quests?.step(dt);
-    if (this.machines.some((m) => m.gone)) this.machines = this.machines.filter((m) => !m.gone);
+    if (this.machines.some((m) => m.gone)) { for (const m of this.machines) if (m.gone) this.quests?.fell(m); this.machines = this.machines.filter((m) => !m.gone); }
   }
 
   // ── sky, light, steam ─────────────────────────────────────────────────────
@@ -185,7 +186,7 @@ export class Sim {
     this.emit('hurt', { dmg, x: p.x, y: p.y + 1, z: p.z, fx: from?.x, fz: from?.z });
     if (p.hp <= 0) { p.hp = 0; p.state = 'down'; p.t = 0; this.emit('down'); }
   }
-  dodged(m) { const p = this.player; if (p.golden > 1.5) return; p.golden = 2.6; p.focus = Math.min(100, p.focus + 12); this.emit('golden', { x: p.x, y: p.y + 1, z: p.z }); }
+  dodged(m) { const p = this.player; if (p.golden > 1.5) return; p.golden = 2.6 + this.stat.golden; p.focus = Math.min(100, p.focus + 12); this.emit('golden', { x: p.x, y: p.y + 1, z: p.z }); }
   heal() { const p = this.player; if (this.ammo.tisana <= 0 || p.hp >= p.hpMax - 1) return; this.ammo.tisana--; p.hp = Math.min(p.hpMax, p.hp + 48 * this.diff.heal); this.emit('heal'); this.emit('healed', { x: p.x, y: p.y + 1, z: p.z }); }
   blast(x, y, z, r, dmg, knock, from) { for (const T of this.victims(from || { tuned: false })) { const d = Math.hypot(T.x - x, T.z - z); if (d > r || Math.abs(T.y - y) > 3) continue; if (T === this.player) { if (T.inv > 0) this.dodged(from); else this.hurt(dmg * (1.15 - d / r * 0.5), { x, z }, knock); } else hit(this, T, null, dmg, { foe: true, leak: dmg * 0.6 }); } }
   explode(m) {
@@ -197,20 +198,21 @@ export class Sim {
 
   // ── the end of a hunt ─────────────────────────────────────────────────────
   onStall(m) { this.emit('objective', { k: 'stall', kind: m.kind }); }
-  onBreak(m, id, how) { this.stats('break', m.kind, id); this.quests?.on('break', { kind: m.kind, part: id, m, how }); }
+  onBreak(m, id, how) { this.stats('break', m.kind, id); this.quests?.heard('break', { kind: m.kind, part: id, m, how }); }
   stats(k, a) { const s = (this.record ??= {}); s[k] = (s[k] || 0) + 1; }
-  finish(m, how) { this.kills[m.kind] = (this.kills[m.kind] || 0) + 1; this.stats(how, m.kind); this.gainXp?.(m.def.xp * (how === 'tuned' ? 1.3 : how === 'burst' ? 0.8 : 1)); this.emit('finish', { kind: m.kind, how, m: m.uid }); this.quests?.on('finish', { kind: m.kind, how, m }); }
+  finish(m, how) { this.kills[m.kind] = (this.kills[m.kind] || 0) + 1; this.stats(how, m.kind); this.gainXp?.(m.def.xp * (how === 'tuned' ? 1.3 : how === 'burst' ? 0.8 : 1)); this.emit('finish', { kind: m.kind, how, m: m.uid }); this.quests?.heard('finish', { kind: m.kind, how, m }); }
   drop(k, n, x, y, z) { this.pickups.push({ k, n: Math.max(1, Math.round(n)), x, y, z, vx: this.rng.range(-2, 2), vy: this.rng.range(2.5, 4.5), vz: this.rng.range(-2, 2), t: 0 }); }
-  gain(k, n) { if (CRAFT[k]) this.ammo[k] = Math.min(CRAFT[k].max, (this.ammo[k] || 0) + n); else this.bag[k] = (this.bag[k] || 0) + n; this.emit('gain', { k, n }); }
+  gain(k, n) { if (CRAFT[k]) this.ammo[k] = Math.min(this.maxOf(k), (this.ammo[k] || 0) + n); else this.bag[k] = (this.bag[k] || 0) + n; this.emit('gain', { k, n }); }
   stepPickups(dt) { const p = this.player; for (const q of this.pickups) { q.t += dt; const d = Math.hypot(q.x - p.x, q.z - p.z); if (q.t > 0.5 && d < 3.2 && Math.abs(q.y - p.y - 0.8) < 3) { const k = Math.min(1, dt * 9); q.x += (p.x - q.x) * k; q.y += (p.y + 0.9 - q.y) * k; q.z += (p.z - q.z) * k; if (d < 0.7) { q.gone = true; this.gain(q.k, q.n); } continue; } const g = this.world.ground(q.x, q.z, q.y + 0.2, 0.3) + 0.15; if (q.y > g || q.vy > 0) { q.vy -= 14 * dt; q.x += q.vx * dt; q.y = Math.max(g, q.y + q.vy * dt); q.z += q.vz * dt; } if (q.t > 240) q.gone = true; } if (this.pickups.some((q) => q.gone)) this.pickups = this.pickups.filter((q) => !q.gone); }
-  canCraft(k) { const c = CRAFT[k]; return (this.ammo[k] || 0) < c.max && Object.entries(c.cost).every(([i, n]) => (this.bag[i] || 0) >= n); }
-  craft(k) { if (!this.canCraft(k)) return false; const c = CRAFT[k]; for (const [i, n] of Object.entries(c.cost)) this.bag[i] -= n; this.ammo[k] = Math.min(c.max, this.ammo[k] + c.n); this.emit('craft', { k }); return true; }
+  maxOf(k) { return Math.round(CRAFT[k].max * (this.stat.bag || 1)); }
+  canCraft(k) { const c = CRAFT[k]; return (this.ammo[k] || 0) < this.maxOf(k) && Object.entries(c.cost).every(([i, n]) => (this.bag[i] || 0) >= n); }
+  craft(k) { if (!this.canCraft(k)) return false; const c = CRAFT[k]; for (const [i, n] of Object.entries(c.cost)) this.bag[i] -= n; this.ammo[k] = Math.min(this.maxOf(k), (this.ammo[k] || 0) + c.n); if (this.quests) this.quests.crafted++; this.emit('craft', { k }); return true; }
 
   // ── listening ─────────────────────────────────────────────────────────────
   listen() {
     const p = this.player, R = this.stat.listenR; this.emit('listen', { x: p.x, y: p.y + 1.3, z: p.z, r: R });
     for (const m of this.machines) if (!m.gone && dist2(m, p) < R) this.hear(m);
-    this.quests?.on('listen', { x: p.x, z: p.z });
+    this.quests?.heard('listen', { x: p.x, z: p.z });
   }
   hear(m) { const k = (this.know[m.kind] ??= []); let fresh = 0; for (const id in m.parts) { if (m.parts[id].sealed) continue; m.parts[id].heard = true; if (!k.includes(id)) { k.push(id); fresh++; } } m.heardT = this.stat.listenT; if (fresh) { this.emit('learn', { kind: m.kind, full: this.knows(m.kind) }); this.gainXp?.(5 * fresh); } }
   knows(kind) { return (this.know[kind]?.length || 0) >= Object.keys(MACHINES[kind].parts).length; }
@@ -240,7 +242,7 @@ export class Sim {
     else if (q.k === 'zip') { const { a, b } = q.z, l = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); p.move = { a, b, t: 0, dur: l / 12, sag: l * 0.035 }; p.yaw = yawTo(a, b); p.state = 'zip'; p.t = 0; this.emit('zip'); }
     else if (q.k === 'vault') { startVault(p, q.v, 0.35 + (q.v.y - p.y) * 0.2); this.emit('grab', p); }
     else if (q.k === 'dismantle') { m.held = true; this.busy({ kind: 'dismantle', dur: 1.5, face: m, cancel: false, done: () => this.dismantle(m) }); this.emit('dismantle', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
-    else if (q.k === 'silent') { m.stun = 1.4; this.busy({ kind: 'silent', dur: 0.9, face: m, cancel: false, done: () => { m.hurtOnce = true; push(this, m, -100 * m.def.cap); this.stats('silent'); this.quests?.on('silent', { kind: m.kind }); } }); this.emit('dismantle', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
+    else if (q.k === 'silent') { m.stun = 1.4; this.busy({ kind: 'silent', dur: 0.9, face: m, cancel: false, done: () => { m.hurtOnce = true; push(this, m, -100 * m.def.cap); this.stats('silent'); this.quests?.heard('silent', { kind: m.kind }); } }); this.emit('dismantle', { m: m.uid, x: m.x, y: m.y, z: m.z }); }
     else if (q.k === 'tune') tuningStart(this, m); else if (q.k === 'ride') this.mount(m);
     else this.extraAct?.(q);
   }
@@ -282,7 +284,7 @@ export class Sim {
   }
 
   // back on her feet
-  revive(at) { const p = this.player, s = at || this.checkpoint || p.safe; Object.assign(p, makePlayer(s.x, s.y, s.z, s.yaw ?? p.yaw), { tool: p.tool, essence: p.essence, hp: p.hpMax, hpMax: p.hpMax }); this.shots = []; this.lines = []; for (const m of this.machines) if (m.state !== 'stall' && !m.tuned && !m.def.boss) { m.aware = 0; m.atk = null; m.state = 'work'; m.t = 0; m.path = null; if (!m.def.boss) m.gauge = GAUGE.rest; } this.boss?.reset(); this.combat = 0; this.timeScale = 1; this.emit('revive'); }
+  revive(at) { const p = this.player, s = at || this.checkpoint || p.safe; Object.assign(p, makePlayer(s.x, s.y, s.z, s.yaw ?? p.yaw), { tool: p.tool, essence: p.essence, hp: p.hpMax, hpMax: p.hpMax }); if (this.quests?.sim) p.ride = null; this.shots = []; this.lines = []; for (const m of this.machines) if (m.state !== 'stall' && !m.tuned && !m.def.boss) { m.aware = 0; m.atk = null; m.state = 'work'; m.t = 0; m.path = null; if (!m.def.boss) m.gauge = GAUGE.rest; } this.boss?.reset(); this.combat = 0; this.timeScale = 1; this.emit('revive'); }
 }
 const CAM = {};
 function rideParts(sim, m, dt) { const r = SOCKETS[m.kind]?.[m.clip]; m.clipT += r?.stride ? dt * m.speed / r.stride * r.dur : dt; place(sim, m); }

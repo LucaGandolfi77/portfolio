@@ -13,7 +13,7 @@ export function opera(b) {
   b.prop('opera', 150, 206, { yaw: N }); b.solid(150, 210, 41, 6, 0, 15.5, { kind: 'pillar' }); b.solid(150, 204, 42, 8, 0, 1, { kind: 'pillar', walk: true }); for (const q of [-18.4, 18.4]) b.solid(150 + q, 205, 5.2, 3.6, 1, 14.5, { kind: 'pillar' });
   b.solid(150, 219, 20, 14, 0, 24, { r: 9.4, kind: 'pillar' }); for (let i = 0; i < 7; i++) b.solid(135 + i * 5, 204.8, 1.6, 1.2, 1, 12.5, { kind: 'pillar' }); b.solid(150, 204.8, 33, 2.8, 6, 6.5, { kind: 'pillar' }); b.solid(150, 205.4, 34, 3, 12, 14.9, { kind: 'pillar' });
   b.pipe(132.2, 202.5, N, 1, 12.6); b.pipe(168.2, 202.5, N, 1, 12.6);
-  b.door('organo', 150, 1, 206.6, N, 'organo', 'key.organo');
+  b.door('organo', 152.5, 1, 206.6, N, 'organo', 'key.organo');
 
   // ── the station ──
   for (let i = 0; i < 6; i++) { const z = 94 + i * 8; b.prop('shed', 204, z); for (const q of [-11.8, 11.8]) b.solid(204 + q, z, 0.9, 0.9, 0, 5, { r: 0.45, kind: 'post' }); b.solid(204, z, 15, 8, 11.4, 12.1, { kind: 'pillar' }); b.solid(196, z, 4, 8, 9, 9.6, { kind: 'pillar' }); b.solid(212, z, 4, 8, 9, 9.6, { kind: 'pillar' }); for (const x of [199, 209]) b.prop('rails', x, z); }

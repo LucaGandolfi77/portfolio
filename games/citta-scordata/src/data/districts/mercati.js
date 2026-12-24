@@ -50,5 +50,5 @@ export function mercati(b) {
   b.spawn('strillona', 'strm2', { x: 156, z: -26, yaw: W, points: [[156, -26]] });
   for (let i = 0; i < 2; i++) b.spawn('lavandaia', 'lavm' + i, { x: 104 + i * 3, z: -52, yaw: 0, herd: 'lavM', points: [[104, -52], [140, -56], [156, -46], [154, -30], [110, -30]] });
   for (let i = 0; i < 2; i++) b.spawn('staffetta', 'stm' + i, { x: 104, z: 44 + i * 3, yaw: E, herd: 'stM', points: [[104, 46], [152, 52], [156, 20], [110, 22]] });
-  b.spawn('spazzacamino', 'spm', { x: 124, z: 0, y: 6.6, yaw: 0, points: [[124, 14], [140, 14], [140, -14], [124, -14]] });
+  b.spawn('spazzacamino', 'spm', { x: 119, z: 0, y: 6.6, yaw: 0, points: [[119, 16.5], [145, 16.5], [145, -16.5], [119, -16.5]] });
 }
