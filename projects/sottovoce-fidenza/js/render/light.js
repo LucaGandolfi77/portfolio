@@ -25,11 +25,11 @@ export function daylight(season, name, weather) {
   const glow = smooth(-9, -1, deg) * (1 - smooth(1, 16, deg));
   let zen = mix([0.010, 0.017, 0.040], [0.20, 0.35, 0.66], day), hor = mix(mix([0.020, 0.024, 0.042], [0.74, 0.80, 0.86], day), [0.95, 0.60, 0.40], glow * 0.62);
   if (glow) zen = mix(zen, [0.24, 0.27, 0.44], glow * 0.55 * day);
-  let fogD = { spring: 0.0006, summer: 0.0008, autumn: 0.0013, winter: 0.0011 }[season], fogH = 90, wet = 0, sat = 1.04, cloud = { spring: 0.42, summer: 0.25, autumn: 0.36, winter: 0.5 }[season], rain = 0, disc = 1;
+  let fogD = { spring: 0.0006, summer: 0.0008, autumn: 0.0013, winter: 0.0011 }[season], fogH = 90, wet = 0, sat = 0.9, cloud = { spring: 0.42, summer: 0.25, autumn: 0.36, winter: 0.5 }[season], rain = 0, disc = 1;
   const veil = (k, grey, s) => { const g = lum(mix(zen, hor, 0.5)) * grey, c = [g * 0.97, g, g * 1.045]; zen = mix(zen, c, k); hor = mix(hor, mul(c, 1.12), k); sun = mul(mix(sun, Array(3).fill(lum(sun)), k * 0.6), s); };
-  if (weather === 'veiled') { veil(0.6, 1.02, 0.42); cloud = 0.85; fogD *= 1.7; sat = 0.98; disc = 0.4; }
-  if (weather === 'fog') { veil(0.96, 1.0, 0.05); fogD = season === 'winter' ? 0.030 : 0.021; fogH = 26; cloud = 1; sat = 0.86; wet = 0.35; disc = 0.05; }
-  if (weather === 'rain') { veil(0.94, 0.78, 0.035); fogD = 0.0048; fogH = 200; cloud = 1; wet = 1; rain = 1; sat = 0.96; disc = 0; }
+  if (weather === 'veiled') { veil(0.6, 1.02, 0.42); cloud = 0.85; fogD *= 1.7; sat = 0.86; disc = 0.4; }
+  if (weather === 'fog') { veil(0.96, 1.0, 0.05); fogD = season === 'winter' ? 0.030 : 0.021; fogH = 26; cloud = 1; sat = 0.76; wet = 0.35; disc = 0.05; }
+  if (weather === 'rain') { veil(0.94, 0.78, 0.035); fogD = 0.0048; fogH = 200; cloud = 1; wet = 1; rain = 1; sat = 0.86; disc = 0; }
   const night = 1 - smooth(-5, 3.5, deg) * (weather === 'fog' || weather === 'rain' ? 0.8 : 1), ny = Math.max(0, dir[1]);
   const bounce = [0.30, 0.255, 0.205].map((a, i) => a * (sun[i] * (0.12 + ny * 0.62) + hor[i] * 0.62)), exp = 0.62 + 0.75 * (1 - day) + (weather === 'fog' ? 0.10 : weather === 'rain' ? 0.22 : 0) + glow * 0.14;
   return { dir, deg, hour: t, sun, zen, hor, bounce, fog: mix(hor, zen, weather === 'fog' ? 0.3 : 0.18), fogD, fogH, wet, rain, night, sat, cloud, disc, exp, frost: season === 'winter' ? (name === 'dawn' || name === 'morning' ? 1 : 0.35) : 0, green: { spring: 1, summer: 0.82, autumn: 0.5, winter: 0.18 }[season] };

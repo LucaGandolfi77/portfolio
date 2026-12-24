@@ -5,8 +5,8 @@
  */
 import { rng, hex, mixc, Buf, Face, triangulate, clip, WALL as W } from './build.js';
 
-const PLASTER = [0xe2c480, 0xdcb76c, 0xe6d2a2, 0xd3a663, 0xcf9157, 0xc98050, 0xd8a98c, 0xe3cfa8, 0xcdbf8c, 0xd9c7a4, 0xc4b79c, 0xb9674a, 0xe8dcc0, 0xd6ae74, 0xc88f60].map(hex);
-const MODERN = [0xe6dfcf, 0xdccaa4, 0xd9b98a, 0xcfc8b8, 0xe2d6b8, 0xc9a07a, 0xb98566, 0xd8d3c6, 0xc7b28e].map(hex);
+const PLASTER = [0xe2c480, 0xdcb76c, 0xe6d2a2, 0xd3a663, 0xcf9157, 0xc98050, 0xd8a98c, 0xe3cfa8, 0xcdbf8c, 0xd9c7a4, 0xc4b79c, 0xb9674a, 0xe8dcc0, 0xd6ae74, 0xc88f60].map(hex).map((c) => mixc(c, [206, 196, 176], 0.3));
+const MODERN = [0xe6dfcf, 0xdccaa4, 0xd9b98a, 0xcfc8b8, 0xe2d6b8, 0xc9a07a, 0xb98566, 0xd8d3c6, 0xc7b28e].map(hex).map((c) => mixc(c, [206, 200, 188], 0.25));
 const SHUT = [0xc6c8c0, 0xb8bdb4, 0x35503f, 0x2c4435, 0x5b4030, 0x6d4c36, 0x74857a, 0x8a9086, 0x4a5a50].map(hex);
 const STONE = [0xb9b1a0, 0xa9a394, 0xc6bda8, 0x9d988c].map(hex), BRICK = [0xb5694a, 0xa85d40, 0xbd7852].map(hex), WOOD = [0x5a3c28, 0x6b4a30, 0x3e3026, 0x2f4a3c, 0x774f30].map(hex), IRON = hex(0x24272a), COPPER = hex(0x6b4632), WHITE = hex(0xe9e6dc);
 const TENT = [0x8d2f2c, 0x2f5a47, 0xd8c9a4, 0xb0552f, 0x37506b, 0xc9a24a].map(hex);
@@ -82,7 +82,7 @@ function front(B, k, e, lod, signs) {
   const f = new Face(B, e.ax, e.az, e.bx, e.bz), r = rng(k.seed * 131 + Math.round(e.L * 10)), street = e.t === 1, y0b = e.t === 2 ? e.cov : 0; f.seed = k.seed; f.off = (k.seed * 7) % 13;
   const plaster = k.col, lay = k.wall;
   if (e.t === 2) { if (k.h - y0b > 0.3) f.rect(0, e.L, y0b, k.h, 0, mixc(plaster, [150, 140, 126], 0.3), lay, { sh: [0.75, 0.85] }); return; }
-  const blind = e.L < 2.2 || (!street && r() < 0.25), lo = lod > 0 || !street ? 1 : 0;
+  const blind = e.L < 2.2 || (!street && e.L < 16 && r() < 0.25), lo = lod > 0 || !street ? 1 : 0;
   if (k.kind === 2) { // sheds, garages, halls
     const c = k.h < 4 ? plaster : mixc(plaster, [200, 196, 186], 0.5); f.rect(0, e.L, 0, k.h, 0, c, k.h > 5 && k.low < 0.5 ? W.flat : lay, { sh: [0.72, 0.95] });
     if (blind) return; const n = Math.floor(e.L / 6); for (let i = 0; i < n; i++) { const s = e.L * (i + 0.5) / n; if (r() < 0.35) f.rect(s - 1.5, s + 1.5, 0.02, Math.min(3.2, k.h - 0.5), 0.02, [138, 142, 140], W.roller, { sh: [0.7, 0.8] }); else if (k.h > 4.5) f.rect(s - 1.6, s + 1.6, k.h - 2, k.h - 1, 0.02, [150, 152, 150], W.window, { fit: true, sh: [0.6, 0.6] }); } f.rect(0, e.L, k.h - 0.25, k.h + 0.12, 0.03, [150, 146, 138], W.trim); return;

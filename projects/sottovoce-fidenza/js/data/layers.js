@@ -6,5 +6,7 @@ export const WALL = L({
   hedge: { m: 1.6, b: 3 }, dark: { m: 1, b: 0 }, flat: { m: 3, b: 0.8 },
 });
 export const GROUND = L({
-  setts: { m: 2.2, b: 3.2 }, cobble: { m: 1.7, b: 3.8 }, asphalt: { m: 3.4, b: 1 }, slab: { m: 2.6, b: 1.4 }, gravel: { m: 2.2, b: 1.8 }, grass: { m: 2.2, b: 2.2 }, soil: { m: 5, b: 3 }, paver: { m: 2.4, b: 1.1 }, deck: { m: 2.1, b: 1.8 },
+  setts: { m: 1.55, b: 3.2 }, cobble: { m: 1.05, b: 3.8 }, asphalt: { m: 3.4, b: 1 }, slab: { m: 2.6, b: 1.4 }, gravel: { m: 2.2, b: 1.8 }, grass: { m: 2.2, b: 2.2 }, soil: { m: 5, b: 3 }, paver: { m: 2.4, b: 1.1 }, deck: { m: 2.1, b: 1.8 },
 });
+/** Materials without a picture of their own, handled in the shader. */
+export const EXTRA = { enamel: 16, chrome: 17, skin: 18, leather: 19 };
