@@ -44,12 +44,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: '**/{vision-lab,mira}.spec.mjs',
+      testIgnore: '**/{vision-lab,mira,mira-effects}.spec.mjs',
       use: { ...devices['Desktop Chrome'], launchOptions: { args: QR_ARGS } }
     },
     {
       name: 'mobile-chromium',
-      testIgnore: '**/{vision-lab,mira}.spec.mjs',
+      testIgnore: '**/{vision-lab,mira,mira-effects}.spec.mjs',
       use: {
         ...devices['iPhone 13'],
         browserName: 'chromium',
@@ -58,13 +58,13 @@ export default defineConfig({
     },
     {
       name: 'vision-chromium',
-      testMatch: '**/{vision-lab,mira}.spec.mjs',
+      testMatch: '**/{vision-lab,mira,mira-effects}.spec.mjs',
       timeout: 90000,
       use: { ...devices['Desktop Chrome'], launchOptions: { args: FACE_ARGS } }
     },
     {
       name: 'vision-mobile',
-      testMatch: '**/{vision-lab,mira}.spec.mjs',
+      testMatch: '**/{vision-lab,mira,mira-effects}.spec.mjs',
       timeout: 90000,
       use: {
         ...devices['iPhone 13'],
