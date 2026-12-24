@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sottovoce · Fidenza in bicicletta</title>
+<meta name="description" content="Un giro in bicicletta in prima persona per la vera Fidenza. Più vai piano, più senti.">
+<meta name="theme-color" content="#1f3d30">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sottovoce">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="ring" hidden><i></i></div>
+<div id="hud" hidden>
+  <button id="stub" class="paper" type="button" aria-haspopup="dialog"><b id="street"></b><span id="mood"></span></button>
+  <nav id="tools"><button id="bMap" type="button"></button><button id="bPhoto" type="button"></button><button id="bMenu" type="button"></button></nav>
+  <p id="story" class="paper" role="status" aria-live="polite" hidden></p>
+  <p id="hint" role="status" hidden></p>
+  <button id="bBell" type="button"></button><button id="bAuto" type="button" aria-pressed="false"></button>
+</div>
+<main id="cover">
+  <div class="ticket">
+    <header><small>N. 0043</small><small id="cSub"></small></header>
+    <h1>Sottovoce</h1><p id="cIdea"></p>
+    <div id="cBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="cStep" role="status"></p>
+    <div id="cGo" hidden><label><span id="cFromL"></span><select id="cFrom"></select></label><button id="go" class="stamp" type="button"></button></div>
+    <footer><button id="cLang" class="plain" type="button"></button><small>© OpenStreetMap (ODbL) · Regione Emilia-Romagna (CC BY 4.0)</small></footer>
+  </div>
+</main>
+<dialog id="sheet" class="paper"><form method="dialog"><header><h2 id="sTitle"></h2><button class="plain" id="sClose"></button></header></form><div id="sBody"></div></dialog>
+<section id="mapV" hidden aria-label="Mappa"><canvas id="mapC"></canvas><header><button id="mClose" class="stamp" type="button"></button></header><div id="mCard" class="paper"></div></section>
+<section id="photoV" hidden><p id="pHint"></p><div id="pBar"><button id="pBike" type="button" aria-pressed="true"></button><button id="pShoot" class="stamp" type="button"></button><button id="pBack" type="button"></button></div></section>
+<dialog id="card"><img id="cardI" alt=""><div><button id="cardS" class="stamp" type="button"></button><button id="cardX" class="plain" type="button"></button></div></dialog>
+<noscript>Serve JavaScript. / JavaScript is needed.</noscript>
+<script type="module" src="./js/app/main.js"></script>
+</body>
+</html>

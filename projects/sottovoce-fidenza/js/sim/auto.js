@@ -40,7 +40,7 @@ export class AutoRide {
   constructor(world, rng = Math.random) { this.world = world; this.rng = rng; this.line = null; this.d = 0; this.guide = false; this.seen = new Map(); }
   /** Starts from where the bike is, in the direction it faces. */
   join(bike) {
-    const n = this.world.nearestEdge(bike.x, bike.z, (e) => (e.r.k !== 'service' || e.len > 60) && (e.r.w > 2.4 || e.len > 40), true) || this.world.nearestEdge(bike.x, bike.z); if (!n) return false;
+    const on = this.world.nearestEdge(bike.x, bike.z, (e) => e.r.k !== 'service' || e.len > 60, true), n = on && on.d < 3 ? on : this.world.nearestEdge(bike.x, bike.z, (e) => (e.r.k !== 'service' || e.len > 60) && (e.r.w > 2.4 || e.len > 40), true) || this.world.nearestEdge(bike.x, bike.z); if (!n) return false;
     const p = n.e.p, dx = p[n.i + 2] - p[n.i], dz = p[n.i + 3] - p[n.i + 1], fwd = n.e.ring || dx * Math.sin(bike.h) - dz * Math.cos(bike.h) >= 0;
     this.steps = [{ e: n.e, from: fwd ? n.e.a : n.e.b, to: fwd ? n.e.b : n.e.a }]; this.guide = false; this.#extend(0); this.#locate(bike, true); return true;
   }

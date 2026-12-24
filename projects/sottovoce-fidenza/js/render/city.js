@@ -19,7 +19,7 @@ export class City {
   #got(w, m) {
     if (m.t === 'ready') { this.keys = m.keys; if (!this.readyCount++) this.#prepare(); return; }
     if (m.t === 'tex') { w.load--; this.wait.get(m.id)?.(m.o); this.wait.delete(m.id); return; }
-    if (m.t === 'error') { this.errors.push(m.m); console.error(m.m); if (m.k) { w.load--; this.busy--; const t = this.tiles.get(m.k); if (t) { t.level = t.asked; t.asked = -1; } } return; }
+    if (m.t === 'error') { this.errors.push(m.m); console.error(m.m); if (m.id) { w.load--; this.wait.delete(m.id); } else if (m.k) { w.load--; this.busy--; const t = this.tiles.get(m.k); if (t) { t.level = t.asked; t.asked = -1; } } return; }
     w.load--; this.busy--; const t = this.tiles.get(m.k); t.asked = -1; if (t.want === NEVER) return; this.#drop(t); t.level = m.lod;
     if (m.walls) { t.walls = new T.Mesh(geometry(m.walls), this.mats.wall); this.#add(t.walls); t.tris = m.walls.idx.length / 3; }
     if (m.ground) { t.ground = new T.Mesh(geometry(m.ground), this.mats.ground); t.ground.renderOrder = 1; this.#add(t.ground); }
@@ -42,6 +42,8 @@ export class City {
     const load = async (L, n) => { const keys = Object.keys(L), a = new Uint8Array(n * n * 4 * keys.length); await Promise.all(keys.map((k) => new Promise((ok) => { const w = this.pool.reduce((p, q) => q.load < p.load ? q : p), id = ++this.id; w.load++; this.wait.set(id, (o) => { a.set(o, n * n * 4 * L[k].i); done++; progress?.(done / total); ok(); }); w.postMessage({ t: 'tex', id, url: `${this.base}tex/${k}.webp`, size: n, bump: L[k].b }); }))); const t = new T.DataArrayTexture(a, n, n, keys.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = this.aniso || 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.source.data.data = null; }; return t; };
     let done = 0; const total = Object.keys(WALL).length + Object.keys(GROUND).length; const [w, g] = await Promise.all([load(WALL, 512), load(GROUND, this.groundSize)]); U.uWall.value = w; U.uGround.value = g;
   }
+  /** Asks a worker for a computed sound. */
+  sound(k) { return new Promise((ok) => { const w = this.pool.reduce((p, q) => q.load < p.load ? q : p), id = ++this.id; w.load++; this.wait.set(id, ok); w.postMessage({ t: 'snd', id, k }); }); }
   /** Chooses what to build next around the rider. Returns how much of the near town is ready, 0..1. */
   update(x, z, hx = 0, hz = 0) {
     let best = null, bs = Infinity, need = 0, have = 0;

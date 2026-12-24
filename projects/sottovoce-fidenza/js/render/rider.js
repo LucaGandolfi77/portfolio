@@ -25,7 +25,7 @@ export class Rider {
     for (const s of this.sleeves) { const k = s.userData.s, w = this.wrist ||= new T.Vector3(); w.set(this.x.wrist[0] * k, this.x.wrist[1], this.x.wrist[2]); this.fork.updateMatrixWorld(true); this.forkIn.localToWorld(w); r.worldToLocal(w); s.position.copy(w); const e = new T.Vector3(k * 0.37, 1.09, 0.62).sub(w).normalize(); s.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e); }
     /* eyes: they lead into the bend and stay level while the bicycle leans */
     const bob = o.bob === false || o.calm ? 0 : 1, ph = b.crank * 2, ped = b.pedal > 0.3 ? 1 : 0; this.sway += (ped - this.sway) * Math.min(1, dt * 3); this.lead = (this.lead || 0) + (Math.max(-0.42, Math.min(0.42, b.yawRate * 0.42)) - (this.lead || 0)) * Math.min(1, dt * 2.6); this.nod = (this.nod || 0) + (b.brake * Math.min(b.v, 3) * 0.012 - (this.nod || 0)) * Math.min(1, dt * 4);
-    const c = this.eng.cam, side = Math.sin(b.crank) * 0.010 * this.sway * bob, px = side - b.lean * 0.16, py = 1.60 + Math.sin(ph) * 0.006 * this.sway * bob + b.bump * 0.012 * calm + (rat(47, 5) * 0.0015) * shake, pz = 0.58; const sn = Math.sin(b.h), cs = Math.cos(b.h);
+    const c = this.eng.cam, side = Math.sin(b.crank) * 0.010 * this.sway * bob, px = side - b.lean * 0.16, py = 1.60 + Math.sin(ph) * 0.006 * this.sway * bob + b.bump * 0.012 * calm + (rat(47, 5) * 0.0015) * shake, pz = 0.58 + (o.back || 0); const sn = Math.sin(b.h), cs = Math.cos(b.h);
     c.position.set(b.x + px * cs - pz * sn, b.y + py, b.z + px * sn + pz * cs); c.rotation.set(-0.115 - this.nod * calm + (o.pitch || 0) + rat(59, 4) * 0.0011 * shake, -b.h - this.lead * (o.calm ? 0.5 : 1) - (o.yaw || 0), -b.lean * 0.30 * (o.calm ? 0 : 1) + side * 0.12);
   }
 }

@@ -15,7 +15,7 @@ class Batch {
 }
 function leafPicture(fir) { // painted here: a spray of leaves, or of needles
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < (fir ? 90 : 62); i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 96, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, l = (fir ? 30 : 15) + r() * 12, w = fir ? 3.2 : l * 0.55, v = 105 + r() * 130; g.save(); g.translate(x, y); g.rotate(a + (r() - 0.5) * 1.6); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(0, 0, l, w, 0, 0, 6.29); g.fill(); g.strokeStyle = 'rgba(70,70,70,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); }
+  for (let i = 0; i < (fir ? 90 : 150); i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, l = fir ? 30 + r() * 12 : 8.5 + r() * 8, w = fir ? 3.2 : l * 0.55, v = 105 + r() * 130; g.save(); g.translate(x, y); g.rotate(a + (r() - 0.5) * 1.6); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(0, 0, l, w, 0, 0, 6.29); g.fill(); g.strokeStyle = 'rgba(70,70,70,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); }
   const t = new T.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
 function tuft() { // seven bent blades
