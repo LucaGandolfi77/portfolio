@@ -1,5 +1,6 @@
 /* Loads Blender-exported GLB assets and sets up PBR vertex-color materials & AnimationMixers. */
 import * as T from '../../vendor/three.js';
+import { weatherize } from './surface.js';
 
 const BASE = new URL('../../models/', import.meta.url).href;
 const loader = new T.GLTFLoader();
@@ -15,18 +16,23 @@ export function loadGlb(name) {
 const MATERIALS = {
   stone: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.02 }),
   cloth: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 }),
+  leather: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.02 }),
   metal: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.78 }),
   glow: () => new T.MeshBasicMaterial({ vertexColors: true }),
 };
 
 const sharedMats = {};
-function getMat(name) {
-  const key = MATERIALS[name] ? name : 'stone';
-  if (!sharedMats[key]) sharedMats[key] = MATERIALS[key]();
+function getMat(name, rim = 0) {
+  const base = MATERIALS[name] ? name : 'stone';
+  const key = rim ? `${base}-rim` : base;
+  if (!sharedMats[key]) {
+    sharedMats[key] = MATERIALS[base]();
+    if (base !== 'glow') weatherize(sharedMats[key], { snow: base === 'stone' ? 1 : 0.7, rim });
+  }
   return sharedMats[key];
 }
 
-export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null } = {}) {
+export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null, rim = 0 } = {}) {
   root.traverse(obj => {
     if (!obj.isMesh) return;
     const matName = obj.material?.name || 'stone';
@@ -39,7 +45,7 @@ export function dressMaterials(root, { castShadow = true, receiveShadow = true, 
         blending: T.AdditiveBlending,
       });
     } else {
-      obj.material = getMat(matName);
+      obj.material = getMat(matName, rim);
     }
     const isGlow = matName === 'glow';
     obj.castShadow = castShadow && !isGlow;

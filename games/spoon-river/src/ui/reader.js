@@ -1,5 +1,6 @@
 /* Atmospheric Carved-Stone & Parchment Epitaph Reader */
 import { DISTRICT_BY_ID, MONUMENTS, MONUMENT_BY_ID } from '../data/anthology.js';
+import { clueText, districtName, i18n, t } from './i18n.js';
 
 export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onStopSpeak, onOpenBook }) {
   const modal = document.getElementById('reader');
@@ -34,9 +35,9 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
         <span class="voice-dot" aria-hidden="true"></span>
         <span class="voice-meta">
           <strong>#${other.index} ${other.name}</strong>
-          <small>${visited ? other.epithet : other.clues[0]}</small>
+          <small>${visited ? other.epithet : clueText(other, 0)}</small>
         </span>
-        <span class="voice-act">${visited ? 'Open Book' : (state.pureClueMode ? 'Clue' : (isGuided ? 'Guiding' : 'Follow →'))}</span>
+        <span class="voice-act">${t(`reader.${visited ? 'openBook' : (state.pureClueMode ? 'clue' : (isGuided ? 'guiding' : 'follow'))}`)}</span>
       `;
       btn.addEventListener('click', () => {
         if (visited) {
@@ -58,7 +59,7 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
     if (!activeId) return;
     const lit = state.hasCandle(activeId);
     candleBtn.classList.toggle('lit', lit);
-    candleBtn.textContent = lit ? '🕯 Candle & Wildflowers Lit' : '🕯 Leave Candle & Wildflowers';
+    candleBtn.textContent = t(lit ? 'reader.lit' : 'reader.candle');
     candleBtn.disabled = lit;
   }
 
@@ -67,7 +68,7 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
     const supported = 'speechSynthesis' in window;
     speakBtn.hidden = !supported;
     speakBtn.classList.toggle('active', speaking);
-    speakBtn.textContent = speaking ? '◼ Stop Voice' : '♪ Hear Voice';
+    speakBtn.textContent = t(speaking ? 'reader.stop' : 'reader.hear');
   }
 
   function open(monumentId, { missionAdvanced = false } = {}) {
@@ -76,9 +77,9 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
     activeId = monumentId;
     const district = DISTRICT_BY_ID[m.district];
 
-    districtEl.textContent = district ? district.name : 'Oak Hill';
+    districtEl.textContent = districtName(district);
     districtEl.style.setProperty('--dist-color', district?.color || '#e6b86a');
-    if (bookNumEl) bookNumEl.textContent = `Book #${m.index} of ${MONUMENTS.length}`;
+    if (bookNumEl) bookNumEl.textContent = t('reader.book', { n: m.index, total: MONUMENTS.length });
     titleEl.textContent = m.name;
     epithetEl.textContent = m.epithet;
     carvedEl.textContent = m.stoneInscription;
@@ -88,8 +89,8 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
         const next = state.missionTarget;
         missionNoteEl.hidden = false;
         missionNoteEl.innerHTML = next
-          ? `<strong>🧭 Pilgrimage Advanced!</strong> Page #${m.index} unlocked in order. Next in the book: <em>#${next.index} ${next.name}</em> — ${next.clues[0]}`
-          : `<strong>🧭 Pilgrimage Complete!</strong> You have read all ${MONUMENTS.length} poems of Spoon River Anthology in order!`;
+          ? `<strong>🧭 ${t('reader.advanced')}</strong> ${t('reader.advancedText', { n: m.index })} <em>#${next.index} ${next.name}</em>. ${clueText(next, 0)}`
+          : `<strong>🧭 ${t('reader.done')}</strong> ${t('reader.doneText', { total: MONUMENTS.length })}`;
       } else {
         missionNoteEl.hidden = true;
       }
@@ -166,6 +167,11 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
   closeBtn.addEventListener('click', close);
   modal.addEventListener('click', e => {
     if (e.target === modal) close();
+  });
+
+  i18n.onChange(() => {
+    updateSpeakButton();
+    updateCandleButton();
   });
 
   return {

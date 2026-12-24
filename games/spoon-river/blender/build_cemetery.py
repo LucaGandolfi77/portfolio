@@ -224,6 +224,7 @@ def build_tombs():
     p.box((0, 0, 1.38), (0.86, 0.18, 0.24), limestone, bevel=0.02)   # horizontal crossbar
     p.torus((0, 0, 1.38), 0.27, 0.055, marble, seg=18, sides=6, r=rot(math.pi * 0.5, 0, 0))
     p.ball((0, -0.10, 1.38), (0.09, 0.04, 0.09), marble_hi, seg=8, rings=5)
+    p.box((0, -0.095, 0.68), (0.60, 0.07, 0.44), marble, bevel=0.012)  # name tablet across the shaft
     p.ball((-0.34, -0.18, 0.22), (0.14, 0.10, 0.05), moss, seg=8, rings=5)
     p.build()
 
