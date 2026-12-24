@@ -3,7 +3,7 @@ import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Mesh, Buff
 import { G, COMMON, LIGHT } from './shading.js';
 import { clamp, lerp, smooth, Rng } from '../core/math.js';
 
-export const QUALITY = { alta: { px: 2, shadow: 2048, near: 62, fx: 1 }, media: { px: 1.6, shadow: 1024, near: 48, fx: 0.7 }, bassa: { px: 1.15, shadow: 0, near: 36, fx: 0.4 } };
+export const QUALITY = { alta: { px: 2, shadow: 2048, near: 50, fx: 1 }, media: { px: 1.6, shadow: 1024, near: 34, fx: 0.7 }, bassa: { px: 1.15, shadow: 0, near: 22, fx: 0.4 } };
 
 export class Engine {
   constructor(canvas, opt) {
@@ -35,7 +35,7 @@ export class Engine {
         if (d.y > 0.0) { vec2 p = d.xz / (d.y + 0.16); vec2 w = vec2(uTime * 0.004, uTime * 0.0017);
           float n = texture(uDetail, p * 0.045 + w).r * 0.6 + texture(uDetail, p * 0.13 - w * 1.7).r * 0.4; float k = smoothstep(0.62 - uCloud * 0.35, 0.86 - uCloud * 0.2, n) * smoothstep(0.0, 0.16, d.y);
           vec3 cc = mix(uHorizon * 1.15, uSkyCol * 1.4 + uSunCol * 0.18, 0.5) + uSunCol * pow(max(s, 0.0), 6.0) * 0.35;
-          vec3 cell = floor(d * 130.0); float st = step(0.9975, fract(sin(dot(cell, vec3(12.9, 78.2, 37.7))) * 43758.5)) * smoothstep(0.1, 0.5, d.y); c += st * uStars * uNight * vec3(0.55, 0.6, 0.7) * (1.0 - k) * (0.6 + 0.4 * sin(uTime * 2.0 + cell.x));
+          vec3 cell = floor(d * 90.0); vec3 fc = fract(d * 90.0) - 0.5; float st = step(0.994, fract(sin(dot(cell, vec3(12.9, 78.2, 37.7))) * 43758.5)) * smoothstep(0.16, 0.0, length(fc)) * smoothstep(0.1, 0.5, d.y); c += st * uStars * uNight * vec3(0.9, 1.0, 1.15) * (1.0 - k) * (0.6 + 0.4 * sin(uTime * 2.0 + cell.x));
           c = mix(c, cc, k * 0.8); }
         c = mix(c, uHorizon, exp(-max(d.y, 0.0) * 9.0) * 0.75) ; c *= uExposure; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.4545)) + (hash2(gl_FragCoord.xy) - 0.5) / 200.0, 1.0); }` }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.skyScene = new Scene(); this.skyScene.add(this.sky);

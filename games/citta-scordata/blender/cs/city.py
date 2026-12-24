@@ -169,7 +169,7 @@ def st_ground(g):
     if not g.lod:
         for y in (.55, 1.15, 1.75, 2.35, 2.95, 3.5):
             for x0, x1 in (((-1.5, -.80), (.80, 1.5)) if 1 < y < 3.2 else ((-1.5, 1.5),)):
-                g.box(((x0 + x1) / 2, y, .03), (x1 - x0 - .02, .50, .07), bevel=.03)
+                g.box(((x0 + x1) / 2, y, .03), (x1 - x0 - .03, .56, .07), taper=(.985, .4))
         g.box((0, 3.22, .10), (.26, .46, .20), taper=(1.3, 1))
     g.set(shade(STONEC, .7))
     g.box((0, .16, .05), (3.0, .32, .12))
@@ -187,8 +187,8 @@ def st_door(g):
     top = hole(g, 3, 4, -.95, .95, .0, 3.25, depth=.42, arch=.72)
     if not g.lod:
         for s in (-1, 1):
-            g.box((s * 1.18, 1.75, .06), (.34, 3.5, .14), bevel=.02)
-            g.box((s * 1.18, .22, .09), (.44, .44, .20), bevel=.02)
+            g.box((s * 1.18, 1.75, .06), (.34, 3.5, .14))
+            g.box((s * 1.18, .22, .09), (.44, .44, .20))
         g.box((0, 3.30, .12), (.32, .55, .24), taper=(1.3, 1))
     g.box((0, 3.72, .10), (2.8, .16, .24))
     g.set(0x2f4a41, WOOD)
@@ -198,9 +198,9 @@ def st_door(g):
         for s in (-1, 1):
             for y0, y1 in ((.18, .95), (1.08, 2.35)):
                 g.set(0x3a5a4f, WOOD)
-                g.box((s * .47, (y0 + y1) / 2, -.345), (.68, y1 - y0, .05), bevel=.03)
+                g.box((s * .47, (y0 + y1) / 2, -.345), (.68, y1 - y0, .05), taper=(.96, 1))
             g.set(BRASSC, BRASS)
-            g.ball((s * .10, 1.12, -.30), .045, n=8, m=5)
+            g.ball((s * .10, 1.12, -.30), .045, n=6, m=3)
         g.set(0x243a33, WOOD)
         g.box((0, 1.3, -.34), (.05, 2.6, .06))
 
@@ -452,13 +452,13 @@ def tree(g):
         tips.append((math.cos(a) * r, h, math.sin(a) * r))
     tips.append((0, 4.9, 0))
     # leaves as small cards round the tips, normals pointing out of the crown
-    cnt = 34 if not g.lod else 9
+    cnt = 46 if not g.lod else 12
     for t in tips:
         for i in range(cnt):
             d = rng.randn(3)
             d /= np.linalg.norm(d)
             q = np.array(t) + d * np.array([.85, .62, .85]) * (.55 + .5 * rng.rand())
-            s = (.20 + .12 * rng.rand()) * (1.9 if g.lod else 1)
+            s = (.15 + .10 * rng.rand()) * (2.1 if g.lod else 1)
             u = rng.randn(3)
             u -= d * np.dot(u, d)
             u /= np.linalg.norm(u)

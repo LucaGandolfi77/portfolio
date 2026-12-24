@@ -31,12 +31,12 @@ export function canal(b) {
   b.prop('lockgate', 0, 6); b.solid(0, 6, 14, 1.1, -3, 0.25, { kind: 'wood', walk: true });
   for (const z of [-21, 33]) { // arched iron footbridges
     b.prop('bridge', 0, z);
-    b.ramp(-6.4, z, 3.2, 4.4, 0, 1.3, E); b.ramp(6.4, z, 3.2, 4.4, 0, 1.3, W);
+    b.ramp(-6.4, z, 3.2, 3.2, 0, 1.3, E, { model: 1 }); b.ramp(6.4, z, 3.2, 3.2, 0, 1.3, W, { model: 1 });
     b.solid(0, z, 8.6, 3.2, 1.0, 1.3, { kind: 'iron', walk: true });
     for (const s of [-1.6, 1.6]) b.solid(0, z + s, 9, 0.12, 1.3, 2.3, { kind: 'rail' });
   }
   b.prop('barge', -4, -48, { yaw: 0 }); b.solid(-4, -48, 4, 15, -3, -0.35, { kind: 'wood' }); b.solid(-4, -52, 3.2, 4.5, -0.4, 1.5, { kind: 'wood' });
-  b.prop('vault', 0, 62); b.solid(0, 68.5, 16, 13, 0, 3.4, { kind: 'stone' });
+  b.prop('vault', 0, 62, { yaw: N }); b.solid(0, 68.5, 16, 13, 0, 3.4, { kind: 'stone', top: 1 });
 
   // ── lamps, water, steam ──
   for (const z of [-66, -50, -34, -12, 4, 20, 46, 60]) { b.lamp(-8.4, z); b.lamp(8.4, z + 6); }

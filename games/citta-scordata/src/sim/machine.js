@@ -23,7 +23,7 @@ export function place(sim, m) {
   const c = Math.cos(m.yaw), s = Math.sin(m.yaw), rows = SOCKETS[m.kind], cl = rows && (rows[m.clip] || rows.idle);
   for (const id in m.parts) {
     const P = m.parts[id], d = m.def.parts[id]; let q = d.pos;
-    if (cl && cl.p[id]) { const n = cl.n, u = cl.loop ? ((m.clipT / cl.dur) % 1) * n : clamp(m.clipT / (m.clipDur || cl.dur)) * (n - 1), i = Math.floor(u), k = u - i, a = cl.p[id], ia = (i % n) * 3, ib = ((cl.loop ? i + 1 : Math.min(n - 1, i + 1)) % n) * 3; Q[0] = lerp(a[ia], a[ib], k); Q[1] = lerp(a[ia + 1], a[ib + 1], k); Q[2] = lerp(a[ia + 2], a[ib + 2], k); q = Q; }
+    if (cl && cl.p[id]) { const n = cl.n, u = cl.loop ? (((m.clipT / cl.dur) % 1 + 1) % 1) * n : clamp(m.clipT / (m.clipDur || cl.dur)) * (n - 1), i = Math.floor(u), k = u - i, a = cl.p[id], ia = (i % n) * 3, ib = ((cl.loop ? i + 1 : Math.min(n - 1, i + 1)) % n) * 3; Q[0] = lerp(a[ia], a[ib], k); Q[1] = lerp(a[ia + 1], a[ib + 1], k); Q[2] = lerp(a[ia + 2], a[ib + 2], k); q = Q; }
     P.x = m.x + q[0] * c + q[2] * s; P.y = m.y + q[1] + (m.lift || 0); P.z = m.z - q[0] * s + q[2] * c;
   }
 }
@@ -95,7 +95,7 @@ export function visibility(sim, m) {
 const EYE = { x: 0, y: 0, z: 0 }, HEAD = { x: 0, y: 0, z: 0 };
 
 export function stepMachine(sim, m, dt) {
-  const d = m.def; m.t += dt; m.clipT += dt;
+  const d = m.def, row = SOCKETS[m.kind]?.[m.clip]; m.t += dt; m.clipT += row?.stride ? dt * clamp(m.speed / row.stride * row.dur, -2.5, 2.5) : dt; // steps follow the ground covered
   for (const id in m.parts) m.parts[id].flash = Math.max(0, m.parts[id].flash - dt);
   if (m.state === 'dead') return;
   if (m.state === 'burst') { if (m.t >= GAUGE.burstT) sim.explode(m); return; }
