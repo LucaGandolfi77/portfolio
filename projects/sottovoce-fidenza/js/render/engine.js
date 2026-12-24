@@ -30,10 +30,15 @@ export class Engine {
     const keep = U.uShMap.value; U.uShMap.value = null; this.r.setRenderTarget(this.shRT); this.r.clear(); this.r.render(this.scene, c); this.r.setRenderTarget(null); U.uShMap.value = keep; for (const [o, m] of swap) o.material = m; for (const o of hide) o.visible = true;
   }
   render(x, z, h) { this.r.info.reset(); this.#shadow(x, 0, z, Math.sin(h), -Math.cos(h)); this.r.render(this.scene, this.cam); }
-  /** Keeps the frame time in check by changing the resolution, never the town. */
+  /** Keeps the frame time in check by changing the resolution, never the town. If a smaller picture does not help
+   *  (a phone saving battery holds everything at 30), the sharp one comes back and we stop trying for a while. */
   pace(dt) {
-    if (dt > 0.25) return; this.ms += (dt * 1000 - this.ms) * 0.04; this.since = (this.since || 0) + dt; if (this.since < 1.6) return;
-    const to = this.ms > 21 ? Math.max(this.min, this.scale * 0.88) : this.ms < 17.3 ? Math.min(this.max, this.scale * 1.06) : this.scale; if (Math.abs(to - this.scale) > 0.02) { this.scale = to; this.resize(this.w, this.h); } this.since = 0;
+    if (dt > 0.25) return; this.ms += (dt * 1000 - this.ms) * 0.04; this.since = (this.since || 0) + dt; if (this.since < 1.6) return; this.since = 0; if (this.hold > 0) { this.hold--; return; }
+    let to = this.scale; if (this.ms > 21) {
+      const d = this.drop ||= { ms: this.ms, scale: this.scale, n: 0 }; if (d.n && this.ms < d.ms * 0.94) { d.ms = this.ms; d.n = 0; }
+      if (d.n >= 3) { to = d.scale; this.drop = null; this.capped = true; this.hold = 40; } else { d.n++; to = Math.max(this.min, this.scale * 0.88); }
+    } else { this.drop = null; this.capped = false; if (this.ms < 17.3) to = Math.min(this.max, this.scale * 1.06); }
+    if (Math.abs(to - this.scale) > 0.02) { this.scale = to; this.resize(this.w, this.h); }
   }
   dispose() { this.r.dispose(); }
 }

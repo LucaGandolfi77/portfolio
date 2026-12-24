@@ -26,11 +26,13 @@ export const SPOTS = [
     L('Lo stesso passaggio, da capo. Sbaglia sempre la dodicesima nota, e sempre un po’ meno.', 'The same passage, from the top. Always wrong on the twelfth note, and always a little less wrong.'),
     L('Lezione di piano con la finestra aperta. L’insegnante conta sottovoce; la strada conta con lei.', 'Piano lesson with the window open. The teacher counts under her breath; the street counts along.', { s: WARM }),
     L('Dita fredde sui tasti. Suona con i mezzi guanti, si sente dalle note corte.', 'Cold fingers on the keys. Playing in fingerless gloves: you can tell by the short notes.', { s: ['winter'] })] },
-  { id: 'bar', x: -24, z: 11, r: 12, snd: 'murmur', g: 0.75, when: { h: ['morning', 'noon', 'golden', 'dusk'] }, lines: [
+  { id: 'bar', x: -24, z: 11, r: 12, snd: 'murmur', g: 0.75, lines: [
     L('«Un caffè e il giornale.» «Il giornale ce l’ha il signore.» «Allora due caffè, che aspetto.»', '“A coffee and the paper.” “That gentleman has the paper.” “Two coffees, then. I’ll wait.”', { h: ['morning', 'noon'] }),
     L('Al tavolo d’angolo discutono su come si chiude un anolino. La questione è aperta dal 1974.', 'At the corner table they argue about how to seal an anolino. The matter has been open since 1974.', { s: COLD }),
-    L('L’ombra dell’obelisco arriva al terzo tavolo. Chi è seduto lì si sposta di una sedia, come ogni sera.', 'The shadow of the obelisk reaches the third table. Whoever sits there moves one chair along, as every evening.', { h: ['golden'] }),
-    L('Hanno portato fuori le sedie anche oltre la mezzanotte. Nessuno ha ordinato altro; nessuno chiede di alzarsi.', 'The chairs are still outside past midnight. Nobody has ordered again; nobody asks them to leave.', { h: EVE, s: ['summer'] })] },
+    L('Il sole basso trova sempre un tavolo solo. Chi è seduto lì chiude gli occhi e perde il filo del discorso.', 'The low sun always finds just one table. Whoever sits there shuts their eyes and loses the thread.', { h: ['golden'] }),
+    L('Hanno portato fuori le sedie anche oltre la mezzanotte. Nessuno ha ordinato altro; nessuno chiede di alzarsi.', 'The chairs are still outside past midnight. Nobody has ordered again; nobody asks them to leave.', { h: ['night'], s: ['summer'] }),
+    L('Il barista impila le sedie. Una la lascia giù: c’è sempre qualcuno che torna.', 'The barman stacks the chairs. He leaves one down: someone always comes back.', { h: ['night'] }),
+    L('Ordinano in tre, pagano in due, resta seduto uno. È il conto di ogni sera.', 'Three order, two pay, one stays sitting. The sum of every evening.', { h: ['dusk'] })] },
   { id: 'tazzine', x: -52, z: -8, r: 7, snd: 'cups', g: 0.6, when: { h: ['morning', 'noon', 'golden'] }, lines: [] },
   { id: 'obelisco', x: -14, z: 25, r: 7, snd: 'steps', g: 0.4, lines: [
     L('Sui gradini dell’obelisco, un gelato in due. Chi tiene il cono decide il ritmo.', 'On the steps of the obelisk, one ice cream for two. Whoever holds the cone sets the pace.', { s: WARM }),

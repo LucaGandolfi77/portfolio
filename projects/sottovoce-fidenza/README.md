@@ -44,12 +44,12 @@ Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, a
 | | Cosa | Da dove |
 |---|---|---|
 | **Vero** | Pianta delle case, tracciato e nomi delle strade, ferrovia, torrente, alberi mappati | OpenStreetMap |
-| **Vero** | Altezza di circa nove edifici su dieci nell'area del giro | Regione Emilia-Romagna, Database Topografico |
+| **Vero** | Altezza di circa 95 edifici su 100 nell'area del giro (90 su 100 contando la periferia sullo sfondo) | Regione Emilia-Romagna, Database Topografico |
 | **Vero** | Colore medio dei tetti | ortofoto AGEA 2023 |
 | **Vero** | Posizione del sole per data e ora | calcolo astronomico |
 | **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
 | **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
-| **Non c'è** | Rilievo del terreno: la città è piana. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
+| **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
 | **Inventato** | Colori, finestre e portoni delle altre case, botteghe e insegne, arredi, auto, persone, voci e storie | questo progetto |
 
 Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.

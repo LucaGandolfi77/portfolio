@@ -1,5 +1,6 @@
 /** Hands: one finger, two thumbs, tilt, keyboard, gamepad. All become { steer, pedal, brake, back }. */
 import { store } from './save.js';
+import { tiltOf } from '../sim/tilt.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Input {
   constructor(el, on) {
@@ -11,7 +12,7 @@ export class Input {
     this.ring = document.getElementById('ring');
   }
   #show() { this.touching = this.p.size > 0; const p = [...this.p.values()].find((q) => store.control !== 'two' || (q.side === 'l') !== store.left), r = this.ring; if (!p || p.mouse && !this.on.modal || this.on.look) { r.hidden = true; return; } r.hidden = false; r.style.transform = `translate(${p.x0}px,${p.y0}px)`; r.firstElementChild.style.transform = `translate(${clamp(p.x - p.x0, -60, 60)}px,${clamp(p.y - p.y0, -60, 60)}px)`; }
-  async askTilt() { const D = globalThis.DeviceOrientationEvent; if (!D) return false; try { if (D.requestPermission && await D.requestPermission() !== 'granted') return false; } catch { return false; } if (!this.tiltOn) { this.tiltOn = true; addEventListener('deviceorientation', (e) => { const a = (screen.orientation?.angle ?? globalThis.orientation ?? 0) * Math.PI / 180, g = e.gamma ?? 0, b = e.beta ?? 0; let t = Math.cos(a) * g + Math.sin(a) * b; if (Math.abs(b) > 90) t = -t; const d = Math.abs(t) < 2.5 ? 0 : t - Math.sign(t) * 2.5; this.tilt += (clamp(d / 24, -1, 1) - this.tilt) * 0.3; }); } return true; }
+  async askTilt() { const D = globalThis.DeviceOrientationEvent; if (!D) return false; try { if (D.requestPermission && await D.requestPermission() !== 'granted') return false; } catch { return false; } if (!this.tiltOn) { this.tiltOn = true; addEventListener('deviceorientation', (e) => { const t = tiltOf(e.beta ?? 0, e.gamma ?? 0, screen.orientation?.angle ?? globalThis.orientation ?? 0); const d = Math.abs(t) < 2.5 ? 0 : t - Math.sign(t) * 2.5; this.tilt += (clamp(d / 24, -1, 1) - this.tilt) * 0.3; }); } return true; }
   /** The hands' wish right now. */
   read(dt) {
     let s = 0, pedal = 0, brake = 0, back = false, any = false; const K = (...a) => a.some((c) => this.k.has(c)); const curve = (d) => { const v = clamp((Math.abs(d) - 7) / 62, 0, 1); return Math.sign(d) * Math.pow(v, 1.25); };

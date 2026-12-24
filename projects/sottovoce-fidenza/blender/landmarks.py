@@ -39,10 +39,15 @@ def figure(m, x, y, z, h, col=STONE):
     """A worn standing stone figure in a mantle."""
     k = h / 1.7; V, F = solid([((0, 0, .05), (0, 0, .9), .24, .19), ((0, 0, .9), (0, 0, 1.32), .19, .20), ((-.17, 0, 1.30), (.17, 0, 1.30), .09, .09), ((0, -.02, 1.42), (0, -.02, 1.56), .085, .10), ((.2, 0, 1.25), (.18, -.14, .95), .075, .065), ((.18, -.14, .95), (0, -.2, 1.02), .06, .055), ((-.2, 0, 1.25), (-.2, -.12, .92), .075, .06), ((-.2, -.12, .92), (-.05, -.22, .85), .06, .05), ((-.1, -.12, .1), (-.06, -.15, 1.0), .10, .06), ((.12, -.10, .1), (.02, -.17, .8), .10, .05)], .035, 1100, 2)
     m.add([(x + v.x * k, y + v.y * k, z + v.z * k) for v in V], F, col, 'trim', smooth=True)
-def lion(m, x, y, z, s=1.0, col=0xa8705a):
-    """Crouching lion carrying a column on its back. Looks towards -y."""
-    V, F = solid([((0, .55, .38), (0, -.35, .42), .27, .29), ((0, -.45, .55), (0, -.62, .66), .30, .27), ((0, -.72, .66), (0, -.92, .60), .20, .15), ((-.2, -.5, .3), (-.2, -.95, .10), .11, .09), ((.2, -.5, .3), (.2, -.95, .10), .11, .09), ((-.26, .45, .3), (-.30, .05, .10), .16, .10), ((.26, .45, .3), (.30, .05, .10), .16, .10), ((-.16, -.6, .92), (-.15, -.62, .95), .07, .05), ((.16, -.6, .92), (.15, -.62, .95), .07, .05), ((0, .8, .3), (.28, .75, .12), .06, .05)], .045, 1500, 2)
-    m.add([(x + v.x * s, y + v.y * s, z + v.z * s) for v in V], F, col, 'trim', smooth=True)
+def lion(m, x, y, z, s=1.0, col=0xa98c7b):
+    """Crouching lion carrying a column on its back, worn pink marble. Looks towards -y."""
+    legs = [q for k in (-1, 1) for q in (((k * .19, -.50, .34), (k * .20, -.66, .13), .12, .10), ((k * .20, -.66, .10), (k * .20, -1.06, .075), .095, .085), ((k * .24, .42, .30), (k * .29, .20, .16), .19, .13), ((k * .30, .20, .10), (k * .30, -.10, .075), .085, .075))]
+    mane = [((.27 * math.sin(t), -.50 + .05 * math.cos(2 * t), .66 + .27 * math.cos(t)), (.25 * math.sin(t), -.62, .66 + .25 * math.cos(t)), .105, .085) for t in [2 * pi * i / 11 for i in range(11)]]
+    body = [((0, .58, .34), (0, -.30, .42), .27, .26), ((0, -.42, .55), (0, -.55, .66), .28, .25), ((0, -.62, .70), (0, -.76, .70), .20, .17), ((0, -.80, .64), (0, -.94, .625), .115, .10), ((0, -.82, .55), (0, -.91, .545), .08, .065), ((0, .78, .30), (.33, .60, .10), .05, .045), ((.33, .60, .10), (.38, .25, .08), .045, .07)]
+    ears = [((k * .145, -.66, .885), (k * .155, -.68, .925), .055, .04) for k in (-1, 1)]
+    V, F = solid(body + legs + mane + ears, .032, 2600, 1); m.add([(x + v.x * s, y + v.y * s, z + v.z * s) for v in V], F, col, 'trim', smooth=True)
+    for k in (-1, 1): m.sphere((x + k * .085 * s, y - .905 * s, z + .755 * s), .026 * s, 0x3a2d27, 'trim', 7, 5)
+    m.sphere((x, y - 1.035 * s, z + .665 * s), .042 * s, 0x5a453c, 'trim', 7, 5, .7); m.tube([(x - .075 * s, y - .985 * s, z + .575 * s), (x, y - 1.02 * s, z + .583 * s), (x + .075 * s, y - .985 * s, z + .575 * s)], .012 * s, 0x5a453c, 'trim', 4)
 
 def duomo():
     m = Part('duomo').place(-290.3, -2.65, -pi / 2 - .0750)       # local x: 0 at the middle, positive to the south (right); y goes east into the church
@@ -57,7 +62,7 @@ def duomo():
     m.box(-9.4, 9.4, -.30, 0, 7.95, 8.3, STONE, 'trim', True); m.slope(-9.4, 9.4, -.75, 8.32, .6, 8.95)
     # great porch: lions, columns, vault, little tiled roof
     for s in (-1, 1):
-        m.box(s * 2.15 - .5, s * 2.15 + .5, -3.75, -1.95, 0, .42, STONE2, 'ashlar'); lion(m, s * 2.15, -2.75, .42); m.colonnette(s * 2.15, -2.72, 1.12, 4.25, .19, 0xb58a72); m.box(s * 2.15 - .34, s * 2.15 + .34, -3.05, 0, 4.25, 4.5, STONE, 'trim', True)
+        m.box(s * 2.15 - .5, s * 2.15 + .5, -3.75, -1.95, 0, .42, STONE2, 'ashlar'); lion(m, s * 2.15, -2.75, .42); m.colonnette(s * 2.15, -2.72, 1.12, 4.25, .19, 0xb39684); m.box(s * 2.15 - .34, s * 2.15 + .34, -3.05, 0, 4.25, 4.5, STONE, 'trim', True)
     Wp = 2.62; o = arch(0, 3.6, 4.5, 4.52, n=16)[2:]; top = 7.05
     m.front(-Wp, Wp, 4.5, top, [([(-1.8, 4.5), (1.8, 4.5)] + o[1:-1], None, 3.0)], STONE, 'ashlar', y=-3.05, depth=3.0); ring(m, (0, -3.05), (1, 0), arch(0, 3.6, 4.5, 4.52, n=16), arch(0, 4.1, 4.5, 4.52, n=16), .06, STONE2, 'trim')
     for s in (-1, 1): m.wall((s * Wp, -3.05 if s > 0 else 0), (0, s), [], 3.05, 4.5, top, STONE, 'ashlar'); m.box(s * Wp - .12 if s < 0 else s * Wp, s * Wp if s < 0 else s * Wp + .12, -3.15, 0, top - .2, top, STONE2, 'trim', True)
@@ -179,7 +184,7 @@ def comunale():
     A = (-10.7, -53.4); a = math.atan2(10.0, -24.5); m = Part('comunale').place(*A, a); L, D = 26.46, 40.0; x0, x1 = 3.7, 23.6; cw, c = x1 - x0, (x0 + x1) / 2; BR, TC = 0xb0745a, 0xc98f66
     n = 5; bw = cw / n; H0, H1, H = 6.0, 12.6, 14.6
     m.front(x0, x1, 0, H0, [(arch(x0 + bw * (i + .5), 3.1, 0, 2.7, .35, 10), None, .7) for i in range(n)], BR, 'brick', y=-.6, depth=.7); [ring(m, (0, -.6), (1, 0), arch(x0 + bw * (i + .5), 3.1, 0, 2.7, .35, 10), arch(x0 + bw * (i + .5), 3.8, 0, 2.7, .35, 10), .06, TC, 'trim', .06) for i in range(n)]
-    m.front(x0, x1, 0, H0, [(rect(x0 + bw * (i + .5), 2.0, 0, 3.4), (WOODD if i == 2 else 0x8a8676, 'planks' if i == 2 else 'shop', i != 2, 210), .3) for i in range(n)], 0xcdbb98, 'plaster', y=3.6); m.slab([(x0, 3.6, H0 - .4), (x1, 3.6, H0 - .4), (x1, .1, H0 - .4), (x0, .1, H0 - .4)][::1], 0xd9ccb0, 'plaster'); m.slab([(x0, -.6, .10), (x1, -.6, .10), (x1, 3.6, .10), (x0, 3.6, .10)], 0x9d988c, 'trim'); m.box(x0, x1, -.95, -.6, 0, .10, GREYST, 'trim')
+    m.front(x0, x1, 0, H0, [(rect(x0 + bw * (i + .5), 2.0, 0, 3.4), (WOODD if i == 2 else 0x8a8676, 'planks' if i == 2 else 'window', i != 2, 210), .3) for i in range(n)], 0xcdbb98, 'plaster', y=3.6); m.slab([(x0, 3.6, H0 - .4), (x1, 3.6, H0 - .4), (x1, .1, H0 - .4), (x0, .1, H0 - .4)][::1], 0xd9ccb0, 'plaster'); m.slab([(x0, -.6, .10), (x1, -.6, .10), (x1, 3.6, .10), (x0, 3.6, .10)], 0x9d988c, 'trim'); m.box(x0, x1, -.95, -.6, 0, .10, GREYST, 'trim')
     for x, d in ((x0, 1), (x1, -1)): m.wall((x, 3.6) if d > 0 else (x, .1), (0, -d), [], 3.5, 0, H0, 0xcdbb98, 'plaster') if False else m.box(x if d > 0 else x - .05, x + .05 if d > 0 else x, .1, 3.6, 0, H0, 0xcdbb98, 'plaster')
     for i in range(n + 1): x = x0 + bw * i; m.colonnette(min(max(x, x0 + .3), x1 - .3), -.68, 0, 2.7, .16, 0xb9b1a0)
     m.box(x0 - .1, x1 + .1, -.85, 0, H0, H0 + .3, TC, 'trim', True)
@@ -219,7 +224,7 @@ def comunale():
 
 def teatro():
     A, B = (-79.9, -92.7), (-67.9, -77.6); a = math.atan2(B[1] - A[1], B[0] - A[0]); m = Part('teatro').place(*A, a); W = 19.3; c = W / 2; OR, GR = 0xd09a5e, 0xb3aea2; cw = 14.6; H = 13.0
-    m.front(0, W, 0, 5.2, [(arch(c + i * 3.3, 2.0, .25, 3.1, n=12), (0x6b4a34, 'shop', True, 235), .4) for i in (-1, 0, 1)] + [(rect(c + s * 7.4, 1.1, 1.3, 3.3), (0x8a857b, 'window', True), .25) for s in (-1, 1)], GR, 'ashlar'); [ring(m, (0, 0), (1, 0), arch(c + i * 3.3, 2.0, .25, 3.1, n=12), arch(c + i * 3.3, 2.5, .25, 3.1, n=12), .06, CREAM, 'trim', .06) for i in (-1, 0, 1)]
+    m.front(0, W, 0, 5.2, [(arch(c + i * 3.3, 2.0, .25, 3.1, n=12), (0x6b4a34, 'window', True, 235), .4) for i in (-1, 0, 1)] + [(rect(c + s * 7.4, 1.1, 1.3, 3.3), (0x8a857b, 'window', True), .25) for s in (-1, 1)], GR, 'ashlar'); [ring(m, (0, 0), (1, 0), arch(c + i * 3.3, 2.0, .25, 3.1, n=12), arch(c + i * 3.3, 2.5, .25, 3.1, n=12), .06, CREAM, 'trim', .06) for i in (-1, 0, 1)]
     for z in (.9, 1.7, 2.5, 3.3, 4.1, 4.75): m.box(0, W, -.02, 0, z, z + .04, 0x8b867b, 'dark', True)
     m.box(c - 5.6, c + 5.6, -1.4, 0, 0, .14, GREYST, 'trim'); m.box(c - 5.2, c + 5.2, -1.0, 0, .14, .28, GREYST, 'trim'); m.box(-.1, W + .1, -.28, 0, 5.2, 5.5, CREAM, 'trim', True)
     X = [c + i * 3.0 for i in (-2, -1, 0, 1, 2)]; m.front(0, W, 5.5, H - 1.0, [(rect(x, 1.35, 6.5, 9.2), (0x9b9589, 'window', True, 90 + int(x * 7) % 60), .3) for x in X], OR, 'plaster')
@@ -247,13 +252,13 @@ def stazione():
     def block(x0, x1, y, H, central):
         n = 5 if central else int((x1 - x0) / 4.0); bw = (x1 - x0) / n; hol = []; up = []
         for i in range(n):
-            x = x0 + bw * (i + .5); big = central and 1 <= i <= 3; hol.append((arch(x, 2.6 if big else 1.6, 0 if big else (0 if i % 2 else .9), 3.0 if big else 2.7, n=12), (0x7d8078, 'shop' if big or i % 2 else 'window', True, 200 + i * 9), .35)); up.append((rect(x, 1.3, 6.4, 8.7), (0x8f8a7e, 'window', True, 30 + i * 41 if i % 2 else 0), .22))
+            x = x0 + bw * (i + .5); big = central and 1 <= i <= 3; hol.append((arch(x, 2.6 if big else 1.6, 0 if big else (0 if i % 2 else .9), 3.0 if big else 2.7, n=12), (0x7d8078, 'window' if big or i % 2 else 'window', True, 200 + i * 9), .35)); up.append((rect(x, 1.3, 6.4, 8.7), (0x8f8a7e, 'window', True, 30 + i * 41 if i % 2 else 0), .22))
         m.front(x0, x1, 0, 5.2, hol, GR, 'ashlar', y=y); m.box(x0, x1, y - .2, y, 5.2, 5.5, GR, 'trim', True); m.front(x0, x1, 5.5, H, up, YE, 'plaster', y=y)
         for i in range(n):
             x = x0 + bw * (i + .5); w = 1.3; ring(m, (0, y), (1, 0), rect(x, w, 6.4, 8.7), rect(x, w + .5, 6.15, 8.95), .07, GR, 'trim'); m.box(x - 1.0, x + 1.0, y - .22, y, 8.95, 9.12, GR, 'trim', True); m.box(x - .9, x + .9, y - .2, y, 6.02, 6.18, GR, 'trim', True); big = central and 1 <= i <= 3; ring(m, (0, y), (1, 0), arch(x, 2.6 if big else 1.6, 0, 3.0 if big else 2.7, n=12), arch(x, 3.1 if big else 2.1, 0, 3.0 if big else 2.7, n=12), .06, WHITE, 'trim', .06)
         for i in range(n + 1): x = min(max(x0 + bw * i, x0 + .3), x1 - .3); m.box(x - .3, x + .3, y - .09, y, 5.5, H - .5, GR, 'trim', True)
         m.box(x0 - .1, x1 + .1, y - .25, y, H - .5, H - .15, GR, 'trim', True); m.box(x0 - .3, x1 + .3, y - .5, y, H - .15, H + .1, WHITE, 'trim', True)
-        m.slope(x0 - .3, x1 + .3, y - .5, H + .1, (y + D) / 2, H + 2.0); m.slope(x0 - .3, x1 + .3, D + .5, H + .1, (y + D) / 2, H + 2.0); m.wall((x1, D), (-1, 0), [(arch((i + .5) * (x1 - x0) / n, 1.8, 0, 2.7, n=10), (0x7d8078, 'shop', True, 210 + i), .3) for i in range(n)] + [(rect((i + .5) * (x1 - x0) / n, 1.2, 6.4, 8.5), (0x8f8a7e, 'window', True), .2) for i in range(n)], x1 - x0, 0, H, YE, 'plaster')
+        m.slope(x0 - .3, x1 + .3, y - .5, H + .1, (y + D) / 2, H + 2.0); m.slope(x0 - .3, x1 + .3, D + .5, H + .1, (y + D) / 2, H + 2.0); m.wall((x1, D), (-1, 0), [(arch((i + .5) * (x1 - x0) / n, 1.8, 0, 2.7, n=10), (0x7d8078, 'window', True, 210 + i), .3) for i in range(n)] + [(rect((i + .5) * (x1 - x0) / n, 1.2, 6.4, 8.5), (0x8f8a7e, 'window', True), .2) for i in range(n)], x1 - x0, 0, H, YE, 'plaster')
         for x, u in ((x1, 1), (x0, -1)): m.wall((x, y if u > 0 else D), (0, u), [], D - y, 0, H, YE, 'plaster'); s = [(x, y, H), (x, D, H), (x, (y + D) / 2, H + 1.95)]; m.slab(s if u > 0 else s[::-1], YE, 'plaster')
     block(0, c0, 0, 10.8, False); block(c1, L, 0, 10.8, False); block(c0, c1, -1.4, 12.2, True)
     m.box(c - 2.4, c + 2.4, -1.7, -.9, 12.2, 15.0, YE, 'plaster'); m.box(c - 2.7, c + 2.7, -1.95, -.7, 15.0, 15.3, WHITE, 'trim', True); m.slab([(c - 2.7, -1.75, 15.3), (c + 2.7, -1.75, 15.3), (c, -1.75, 16.4)], YE, 'plaster'); m.gable(c - 2.7, c + 2.7, -1.95, -.7, 15.3, 1.1, WHITE, 'trim', .1); f = circle(c, 13.6, .95, 28); m.slab([(x, -1.76, z) for x, z in f], WHITE, 'enamel'); ring(m, (0, -1.7), (1, 0), f, circle(c, 13.6, 1.15, 28), .12, GR, 'trim')

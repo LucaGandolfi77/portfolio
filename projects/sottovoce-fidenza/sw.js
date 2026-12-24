@@ -12,7 +12,7 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 const CACHE = __VERSIONED_CACHE_NAME, SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.js',
   ...['main', 'input', 'map', 'save'].map((f) => `./js/app/${f}.js`), './js/audio/sound.js', './js/audio/synth.js', ...['layers', 'places', 'region', 'spots', 'strings'].map((f) => `./js/data/${f}.js`),
-  ...['build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'furnish', 'life', 'listen', 'ride', 'world'].map((f) => `./js/sim/${f}.js`),
+  ...['build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'furnish', 'life', 'listen', 'ride', 'tilt', 'world'].map((f) => `./js/sim/${f}.js`),
 ];
 const TOWN = [
   './data/town.json', './data/surface.bin', './data/sky.bin', ...['bike', 'things', 'people', 'trees', 'traffic', 'duomo', 'porta', 'comunale', 'teatro', 'stazione'].map((f) => `./models/${f}.svm`),
@@ -24,6 +24,8 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 const keep = async (req, res) => { if (res.ok && res.status === 200) { const c = await caches.open(CACHE); await c.put(req, res.clone()).catch(() => {}); } return res; };
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET' || !r.url.startsWith(self.registration.scope)) return;
+  // A published version answers whole from its own cache: page, code and style always match. The next version waits for the next start.
+  if (r.mode === 'navigate' && !LOCAL) { e.respondWith(caches.open(CACHE).then(async (c) => await c.match('./index.html') || fetch(r))); return; }
   if (r.mode === 'navigate') { e.respondWith(fetch(r).then((s) => { if (s.ok) e.waitUntil(keep('./index.html', s.clone())); return s; }).catch(() => caches.open(CACHE).then((c) => c.match('./index.html')))); return; }
   e.respondWith(caches.open(CACHE).then(async (c) => { if (LOCAL) { try { return await keep(r, await fetch(r)); } catch (err) { const hit = await c.match(r, { ignoreSearch: true }); if (hit) return hit; throw err; } } return await c.match(r, { ignoreSearch: true }) || keep(r, await fetch(r)); }));
 });

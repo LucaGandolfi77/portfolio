@@ -4,11 +4,13 @@ export const PLACES = [
   { id: 'porta', x: -318.4, z: -78.8, h: 2.7 },
   { id: 'garibaldi', x: -8, z: 12, h: -2.75 },
   { id: 'teatro', x: -44, z: 107, h: -1.05 },
-  { id: 'stazione', x: 194, z: -86, h: -0.4 },
+  { id: 'stazione', x: 188, z: -97, h: -0.5 },
   { id: 'emilia', x: -932, z: -350, h: -1.17 },
   { id: 'stirone', x: -1287, z: 72, h: -0.35 },
   { id: 'campi', x: -1325, z: 228, h: -2.2 },
 ];
+/** Inside a square its own name wins over the streets that cross it: name, centre, radius. */
+export const SQUARES = [['Piazza Giuseppe Garibaldi', -13, 24, 27], ['Piazza Duomo', -301, 4, 21], ['Piazza della Repubblica', 190, -100, 24]];
 /** Each ride is a list of points joined through the real streets. */
 export const RIDES = [
   { id: 'anello', via: [[-318.6, -79.5], [-299, -37], [-303, 17], [-240, 20], [-235, -20], [-180, -60], [-290, -88], [-318.6, -79.5]] },
