@@ -25,3 +25,9 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - Il rilievo del terreno: non c'è nei dati del repo. Servirebbe una fonte aperta, da scaricare con il consenso dell'utente.
 - Colori veri delle case principali: li può indicare solo chi conosce le strade.
 - Provare su un iPhone vero: fluidità, calore, audio, inclinazione.
+
+## Stato al 24 dicembre 2026
+
+Versione 0.1.0 (alpha) completa in locale, non pubblicata. Prove Node, prove Playwright (Chromium da telefono e da desktop,
+WebKit) e controlli del repo superati. Restano: titolo definitivo, prova su un iPhone vero, ascolto dei suoni da parte
+di una persona, giudizio di chi abita a Fidenza, eventuale rilievo del terreno (richiede uno scaricamento da autorizzare).

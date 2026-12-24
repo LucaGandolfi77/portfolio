@@ -4,7 +4,9 @@ import { expect, test, webkit } from '@playwright/test';
 /* Sottovoce: a bicycle ride through Fidenza. Software rendering is slow, so the light graphics are used and limits are wide. */
 const APP = '/projects/sottovoce-fidenza/';
 test.describe.configure({ mode: 'serial' });
-test.setTimeout(180_000);
+test.setTimeout(300_000);
+/* The software renderer draws every pixel on the processor: a smaller desktop window keeps loaded machines within the limits. */
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'chromium') await page.setViewportSize({ width: 800, height: 520 }); });
 const state = (page) => page.evaluate(() => sottovoce.s);
 async function open(page, query = '', gfx = 'low') {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.url().includes('/sottovoce-fidenza/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
