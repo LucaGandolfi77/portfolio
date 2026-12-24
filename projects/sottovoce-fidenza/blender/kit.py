@@ -70,7 +70,7 @@ class Mesh:
         self.add([P(*q) for q in flat], T, col, lay)
         for h in holes:
             out = h[0]; n = len(out); rc, rl = reveal or (col, lay); ar = sum(out[i][0] * out[(i + 1) % n][1] - out[(i + 1) % n][0] * out[i][1] for i in range(n)); L = out if ar > 0 else out[::-1]; dd = h[2] if len(h) > 2 else depth
-            self.add([P(*q) for q in L] + [P(*q, -dd) for q in L], [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)], rc, rl)
+            self.add([P(*q) for q in L] + [P(*q, -dd) for q in L], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], rc, rl)
             bk = h[1]
             if bk:
                 s0, s1 = min(q[0] for q in L), max(q[0] for q in L); a0, a1 = min(q[1] for q in L), max(q[1] for q in L); g = self.glow; self.glow = bk[3] if len(bk) > 3 else 0
@@ -83,6 +83,12 @@ def arch(cx, w, z0, spring, pointed=0.0, n=10):
     if pointed <= 0: return pts + [(cx + r * math.cos(pi * i / n), spring + r * math.sin(pi * i / n)) for i in range(n + 1)]
     R = r * (1 + pointed); top = math.acos((R - r) / R); right = [(cx + r - R + R * math.cos(top * i / n), spring + R * math.sin(top * i / n)) for i in range(n + 1)]
     return pts + right + [(2 * cx - s, z) for s, z in right[-2::-1]]
+def ring(m, o, u, A, B, d, col, lay, dd=0.0):
+    """Flat band between two outlines with the same number of points (B outside A), d metres in front of the wall, with an inner edge dd deep."""
+    ux, uy = u; nx, ny = uy, -ux; P = lambda q, e: (o[0] + ux * q[0] + nx * e, o[1] + uy * q[0] + ny * e, q[1]); n = len(A); L = range(1, n) if n > 4 or True else range(n)
+    m.add([P(q, d) for q in A] + [P(q, d) for q in B], [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in L], col, lay)
+    if dd: m.add([P(q, d) for q in A] + [P(q, d - dd) for q in A], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in L], col, lay)
+    if d > 0: m.add([P(q, 0) for q in B] + [P(q, d) for q in B], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in L], col, lay)
 def circle(cx, cz, r, n=20): return [(cx + r * math.cos(2 * pi * i / n), cz + r * math.sin(2 * pi * i / n)) for i in range(n)]
 def rect(cx, w, z0, z1): return [(cx - w / 2, z0), (cx + w / 2, z0), (cx + w / 2, z1), (cx - w / 2, z1)]
 
@@ -139,7 +145,7 @@ def finish(m, ao=True, rays=28, reach=6.0, split=0.0, others=(), ground=True, cr
                 for g in at[rep[i]]:
                     if nf[g][0].dot(n0) > cosc: a += nf[g][0] * nf[g][1]
                 n = a.normalized() if a.length > 1e-9 else n0
-            uv = f['uv'][q] if f['uv'] else ((p.x / mt, p.y / mt) if T is None else (p.dot(T) / mt, (p.z if abs(n0.z) < 0.5 else math.hypot(p.z, p.dot(Vector((n0.x, n0.y, 0)).normalized()))) / mt))
+            uv = f['uv'][q] if f['uv'] else ((p.x / mt, p.y / mt) if T is None else (p.dot(T) / mt, p.dot(n0.cross(T)) / mt))
             s = shade(p + (ctr - p) * 0.02, n) if tree else 1.0; c = f['c']; K = (rep[i], round(n.x * 60), round(n.y * 60), round(n.z * 60), round(uv[0] * 400), round(uv[1] * 400), c, f['l'], f['p'], f['g'], round(s * 40))
             if K not in out: out[K] = len(pos); pos.append((p.x, p.z, -p.y)); nor.append((n.x, n.z, -n.y)); uvs.append(uv); col.append((*c, max(0, min(255, s * 255)))); dat.append((f['l'], 60 + f['p'] * 7 % 90, f['g'], f['p']))
             ids.append(out[K])

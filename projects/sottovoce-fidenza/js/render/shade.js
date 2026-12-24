@@ -26,7 +26,7 @@ vec3 lit(vec3 a,vec3 n,vec3 gn,vec3 p,float ao,float gl,float f0){
   vec3 v=normalize(cameraPosition-p); vec2 uv=(p.xz+gn.xz*1.4-uRegion.xy)*uRegion.zw; float open=texture(uGrid,uv).g; float edge=step(0.,uv.x)*step(0.,uv.y)*step(uv.x,1.)*step(uv.y,1.); open=mix(1.,open,edge);
   float up=clamp(p.y/13.,0.,1.); open=mix(open,1.,up*up*.85+.0); open=max(open,smoothstep(.55,.95,gn.y)*step(3.,p.y));
   float nl=dot(n,uSun), sh=nl>0.&&uSun.y>-.02?shadowAt(p,gn):0.; vec3 sun=uSunCol*max(nl,0.)*sh;
-  float hemi=n.y*.5+.5; vec3 amb=mix(uBounce*(.35+.65*open),mix(uHor,uZen,.45)*open*(.62+.38*hemi),smoothstep(0.,1.,.25+hemi*.75))*ao; amb+=mix(uBounce,vec3(dot(uBounce,vec3(.33))),.5)*(1.-open)*.5*ao;
+  float hemi=n.y*.5+.5; vec3 amb=mix(uBounce*(.35+.65*open),mix(uHor,uZen,.45)*open*(.74+.36*hemi),smoothstep(0.,1.,.25+hemi*.75))*ao; amb+=mix(uBounce,vec3(dot(uBounce,vec3(.33))),.5)*(1.-open)*.5*ao;
   vec3 c=a*(sun*(.55+.45*ao)+amb);
   if(uNight>0.){ vec3 l=texture(uLamp,(p.xz+gn.xz*.9-uRegion.xy)*uRegion.zw).rgb; float hy=p.y<3.6?1.:exp(-(p.y-3.6)*.42); c+=a*l*uNight*hy*(.45+.55*max(gn.y,.35))*3.4*ao; }
   vec3 r=reflect(-v,n); float fr=f0+(1.-f0)*pow(1.-max(dot(n,v),0.),5.); if(gl>.01){ vec3 rs=sky(vec3(r.x,abs(r.y)+.02,r.z)); float lowr=clamp(r.y*1.6+.1,0.,1.); vec3 env=mix(uBounce*.55+a*.12*uSunCol,rs,mix(open,1.,up)*lowr); if(uNight>0.)env+=texture(uLamp,(p.xz+r.xz*2.5-uRegion.xy)*uRegion.zw).rgb*uNight*1.6; c=mix(c,env,clamp(fr*gl,0.,.95)); vec3 h=normalize(v+uSun); c+=uSunCol*sh*pow(max(dot(n,h),0.),mix(12.,420.,gl*gl))*gl*gl*fr*6.*step(0.,uSun.y); }
@@ -56,8 +56,8 @@ void main(){ int L=int(vD.x*255.+.5); vec3 gn=normalize(vN); vec4 t=texture(uWal
   if(L==${W.window.i}||L==${W.shop.i}){ float g=1.-t.w; vec3 fr=base*1.05*t.w; float on=step(.004,vD.z)*step(1.02-uNight*1.05,fract(vD.z*7.31+seed)*.98+.02);
     vec3 inside=vec3(.10,.095,.085)*t.x*2.; a=mix(inside,fr,t.w); vec3 c=lit(a,n,gn,vP,ao,g*.96,mix(.04,.085,g)); vec3 warm=mix(vec3(1.,.62,.28),vec3(1.,.78,.5),fract(vD.z*13.)); c+=g*on*uNight*warm*(.35+t.x*1.5)*(L==${W.shop.i}?1.35:.75); o=vec4(tone(fog(c,vP)),1.); return; }
   if(L==${W.plaster.i}||L==${W.plasterOld.i}){ float peel=smoothstep(.56,.66,noise(vP.xz*.21+vP.y*.17+seed*77.)-.10*smoothstep(1.,5.,vP.y)+.05); float big=noise(vP.xz*.33+vP.y*.21+seed*40.)*.6+noise(vP.xz*1.1+vP.yy*.9)*.4; vec3 stain=L==${W.plasterOld.i}?mix(base*vec3(.86,.78,.70),vec3(.34,.19,.12),step(.9,t.w)*.7*peel):base*vec3(.86,.82,.76); a=mix(base,stain,t.w); a*=lum*(.86+.28*big); float drip=smoothstep(.62,.9,noise(vec2((vP.x+vP.z)*2.4+seed*9.,vP.y*.22)))*.2; a*=1.-drip; a*=mix(vec3(.80,.78,.74),vec3(1.),smoothstep(0.,1.5,vP.y+big*.5-.2)); }
-  else if(L==${W.brick.i}){ a=mix(base*mix(vec3(1.),vec3(.72,.62,.62),smoothstep(0.,.32,t.w)*(1.-step(.5,t.w))),vec3(.50,.44,.36),step(.5,t.w)*.85)*lum*(.8+.4*noise(vP.xz*.4+vP.y*.5)); }
-  else if(L==${W.ashlar.i}){ a=mix(base,base*vec3(.80,.72,.60),t.w)*lum*(.78+.44*noise(vP.xz*.5+vP.y*.7+3.)); }
+  else if(L==${W.brick.i}){ a=mix(base*mix(vec3(1.),vec3(.74,.68,.66),smoothstep(0.,.32,t.w)*(1.-step(.5,t.w))),base*.45+vec3(.17,.15,.125),step(.5,t.w)*.8/(1.+d*.03))*lum*(.8+.4*noise(vP.xz*.4+vP.y*.5)); }
+  else if(L==${W.ashlar.i}){ a=mix(base,base*vec3(.88,.82,.73),t.w)*lum*(.78+.44*noise(vP.xz*.5+vP.y*.7+3.)); }
   else if(L==${W.coppi.i}){ a=mix(base,mix(vec3(.17,.14,.10),vec3(.42,.27,.17),fract(t.w*9.)),t.w*.62)*lum*1.25; a=mix(a,vec3(.75,.78,.8),uFrost*.35*t.x); }
   else if(L==${W.hedge.i}){ vec3 dry=vec3(.23,.17,.08); a=mix(dry,base,.35+.65*uGreen)*lum*(.7+t.w*.9); }
   else if(L==${W.fabric.i}){ a=mix(base,vec3(.80,.76,.66),t.w)*lum; }
@@ -95,8 +95,8 @@ void main(){ int L=int(vL+.5); vec2 uv=vUv; vec3 mul=vC.rgb*2.; bool base=L>=100
     const float a=.349; uv=mat2(cos(a),-sin(a),sin(a),cos(a))*q; if(gl_FragCoord.x<0.)uv+=j; uv=vec2(uv.x,uv.y); }
   float m=M[L]; vec2 dx=dFdx(base?mat2(cos(.349),-sin(.349),sin(.349),cos(.349))*vP.xz:vUv)/m, dy=dFdy(base?mat2(cos(.349),-sin(.349),sin(.349),cos(.349))*vP.xz:vUv)/m; vec4 t=textureGrad(uGround,vec3(uv/m,float(L)),dx,dy);
   float d=distance(cameraPosition,vP); vec3 gn=normalize(vN); vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 du1=dFdx(base?vec2(vP.x,vP.z):vUv),du2=dFdy(base?vec2(vP.x,vP.z):vUv); vec3 T=normalize(cross(dp2,gn)*du1.x+cross(gn,dp1)*du2.x+1e-9),B=normalize(cross(dp2,gn)*du1.y+cross(gn,dp1)*du2.y+1e-9);
-  vec2 nt=(t.yz-.5)*2.; vec3 n=normalize(gn+(T*nt.x+B*nt.y)*(1./(1.+d*.035)));
-  float lum=(L==${G.setts.i}||L==${G.cobble.i})?mix(.34,t.x,.72):t.x; vec3 a=tint(L,t,vP.xz,big)*lum*1.75*mul; bool soft=L==${G.grass.i}||L==${G.soil.i}; if(soft)a=mix(a,vec3(.62,.66,.68)*(.4+t.x),uFrost*.55*smoothstep(.2,.6,t.x+big*.3));
+  vec2 nt=(t.yz-.5)*2.; vec3 n=normalize(gn+(T*nt.x+B*nt.y)*(1./(1.+d*.09)));
+  float lum=(L==${G.setts.i}||L==${G.cobble.i})?mix(.36,t.x,.76/(1.+d*.022)):t.x; vec3 a=tint(L,t,vP.xz,big)*lum*1.75*mul; bool soft=L==${G.grass.i}||L==${G.soil.i}; if(soft)a=mix(a,vec3(.62,.66,.68)*(.4+t.x),uFrost*.55*smoothstep(.2,.6,t.x+big*.3));
   float gl=0.; if(uWet>0.){ float low=1.-smoothstep(.25,.6,t.x*.9+(big-.5)*.8); float pud=soft?0.:smoothstep(.60,.70,noise(vP.xz*.42+9.)*.7+big*.3)*uWet*(L==${G.asphalt.i}||L==${G.paver.i}||L==${G.slab.i}?1.:.55); a*=1.-.45*uWet; gl=uWet*(soft?.12:.42+.3*low); gl=mix(gl,1.,pud); n=normalize(mix(n,gn+vec3(noise(vP.xz*22.+uTime*3.)-.5,0.,noise(vP.zx*22.-uTime*3.)-.5)*.03,pud*.94)); }
   else if(L==${G.setts.i}||L==${G.cobble.i}||L==${G.slab.i})gl=.13;
   o=vec4(tone(fog(lit(a,n,gn,vP,vC.a*(.82+.18*smoothstep(.2,.6,t.x)),gl,.04),vP)),1.); }`;

@@ -45,11 +45,11 @@ export function ground(world, tile, S, V = new Buf(4096)) {
   });
   /* garden walls, railings, hedges: invented, one manner per run */
   for (const [fi, q] of world.town.f.entries()) {
-    const r = rng(fi + 91), kind = r(), hh = 0.5 + r() * 0.5, col = mixc(hex([0xd9cfb8, 0xc9b490, 0xb8b2a6, 0xd8b98a, 0xa86a4c][Math.floor(r() * 5)]), [160, 154, 144], 0.3), p = q.map((v) => v / 10); let v = 0;
+    const r = rng(fi + 91), kind = Math.hypot(q[0] / 10 - 175, q[1] / 10 + 100) < 90 ? 0.6 + r() * 0.1 : r(), hh = 0.5 + r() * 0.5, col = mixc(hex([0xd9cfb8, 0xc9b490, 0xb8b2a6, 0xd8b98a, 0xa86a4c][Math.floor(r() * 5)]), [160, 154, 144], 0.3), p = q.map((v) => v / 10); let v = 0;
     for (let i = 0; i + 3 < p.length; i += 2) {
       const a = [p[i], p[i + 1]], b = [p[i + 2], p[i + 3]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.3) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, here = mx >= x0 && mx < x0 + S && mz >= z0 && mz < z0 + S, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; if (!here) continue;
       box(V, mx, mz, u, L / 2, 0.11, 0, hh, col, r() < 0.3 ? W.trim : W.plaster, [0.55, 1]); box(V, mx, mz, u, L / 2 + 0.02, 0.15, hh, hh + 0.06, [170, 164, 152], W.trim); box(V, a[0], a[1], u, 0.17, 0.17, 0, hh + 1.0, col, W.plaster, [0.6, 1]);
-      if (kind < 0.5) { const t = 1.5 + r() * 0.4, d = 0.42, ox = -u[1] * 0.35, oz = u[0] * 0.35; for (const s of [1]) box(V, mx + ox * s * 0, mz + oz * s * 0, u, L / 2, d * 0.5, hh + 0.02, t, [86, 108, 52], W.hedge, [0.6, 1]); }
+      if (kind < 0.5) { const t = 1.05 + r() * 0.55, d = 0.42, ox = -u[1] * 0.35, oz = u[0] * 0.35; for (const s of [1]) box(V, mx + ox * s * 0, mz + oz * s * 0, u, L / 2, d * 0.5, hh + 0.02, t, [86, 108, 52], W.hedge, [0.6, 1]); }
       else { const top = hh + 0.95; for (const y of [hh + 0.12, top - 0.1]) box(V, mx, mz, u, L / 2, 0.012, y, y + 0.03, [52, 58, 54], W.dark); const k = Math.floor(L / 0.14); for (let j = 0; j < k; j++) { const s = (j + 0.5) * L / k, x = a[0] + u[0] * s, z = a[1] + u[1] * s, f = new Face(V, x - u[0] * 0.009, z - u[1] * 0.009, x + u[0] * 0.009, z + u[1] * 0.009); f.rect(0, 0.018, hh, top, 0, [52, 58, 54], W.dark); const g = new Face(V, x + u[0] * 0.009, z + u[1] * 0.009, x - u[0] * 0.009, z - u[1] * 0.009); g.rect(0, 0.018, hh, top, 0, [52, 58, 54], W.dark); } if (kind > 0.8) box(V, mx, mz, u, L / 2, 0.02, hh + 0.05, top - 0.05, [70, 92, 48], W.hedge, [0.7, 1]); } v += L;
     }
   }
