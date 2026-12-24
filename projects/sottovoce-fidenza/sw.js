@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "sottovoce-fidenza";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -11,11 +11,11 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 // arrives, and the page asks for the rest once the ride has begun. Only caches with our own prefix are removed.
 const CACHE = __VERSIONED_CACHE_NAME, SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.js',
-  ...['main', 'input', 'map', 'save'].map((f) => `./js/app/${f}.js`), './js/audio/sound.js', './js/audio/synth.js', ...['layers', 'places', 'region', 'spots', 'strings'].map((f) => `./js/data/${f}.js`),
-  ...['build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'furnish', 'life', 'listen', 'ride', 'tilt', 'world'].map((f) => `./js/sim/${f}.js`),
+  ...['main', 'input', 'map', 'save'].map((f) => `./js/app/${f}.js`), './js/audio/sound.js', './js/audio/synth.js', ...['layers', 'places', 'region', 'spots', 'strings', 'venues'].map((f) => `./js/data/${f}.js`),
+  ...['body', 'build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'furnish', 'life', 'listen', 'modes', 'ride', 'tilt', 'world'].map((f) => `./js/sim/${f}.js`),
 ];
 const TOWN = [
-  './data/town.json', './data/surface.bin', './data/sky.bin', ...['bike', 'things', 'people', 'trees', 'traffic', 'duomo', 'porta', 'comunale', 'teatro', 'stazione'].map((f) => `./models/${f}.svm`),
+  './data/town.json', './data/surface.bin', './data/sky.bin', ...['bike', 'mezzi', 'things', 'people', 'trees', 'traffic', 'duomo', 'porta', 'comunale', 'teatro', 'stazione'].map((f) => `./models/${f}.svm`),
   ...['ashlar', 'asphalt', 'brick', 'cobble', 'coppi', 'dark', 'deck', 'fabric', 'flat', 'grass', 'gravel', 'hedge', 'louvre', 'paver', 'planks', 'plaster', 'plasterOld', 'roller', 'setts', 'sheet', 'shop', 'slab', 'soil', 'trim', 'window'].map((f) => `./tex/${f}.webp`),
 ];
 const LOCAL = __VERSIONED_BUILD_ID.includes('BUILD_ID');   // not a published build: always prefer the network
