@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>look</title><style>html,body{margin:0;height:100%;background:#222}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { World, inflate } from '../js/sim/world.js'; import { Engine } from '../js/render/engine.js'; import { City } from '../js/render/city.js';
+const q=new URLSearchParams(location.search), base=new URL('../',location.href).href, f=(p)=>fetch(base+p);
+const [town,surf,sky]=await Promise.all([f('data/town.json').then(r=>r.json()),f('data/surface.bin').then(r=>r.arrayBuffer()).then(inflate),f('data/sky.bin').then(r=>r.arrayBuffer()).then(inflate)]);
+const world=new World(town,surf,sky), eng=new Engine(document.getElementById('c'),world,{tier:1}); const city=new City(eng.scene,base); city.aniso=eng.aniso; eng.depthFor=(o)=>o.material===city.mats.wall?city.mats.depth:null;
+window.eng=eng;window.city=city;window.world=world; await city.ready; await city.textures();
+window.view=async(x,z,h,{y=1.62,p=-.06,fov=70,s='autumn',t='golden',w='clear',r=true}={})=>{ eng.setDay(s,t,w); const c=eng.cam; c.fov=fov; c.position.set(x,y,z); c.rotation.set(p,-h,0); c.updateProjectionMatrix(); const t0=performance.now(); while(performance.now()-t0<25000){ const k=city.update(x,z,Math.sin(h),-Math.cos(h)); if(k>=1&&!city.busy)break; await new Promise(r=>setTimeout(r,12)); } eng.render(x,z,h); eng.render(x,z,h); const i=eng.r.info.render; return {ms:Math.round(performance.now()-t0),calls:i.calls,tris:i.triangles,err:city.errors.slice(0,3)}; };
+window.ok=true;
+</script>
