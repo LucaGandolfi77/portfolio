@@ -46,7 +46,8 @@ for (const b of city.buildings) {
   if (p.length < 6 || Math.abs(area2(p)) < 12) continue;
   if (area2(p) < 0) { const q = []; for (let i = p.length - 2; i >= 0; i -= 2) q.push(p[i], p[i + 1]); p = q; }
   const k = known.get(String(b.id)), meas = !!dbtr[b.id]?.length;
-  buildings.push({ id: b.id, p, h: HEIGHT_GUESS[b.id] ?? k?.h ?? b.h, roof: k?.roof ?? b.roof, kind: b.kind, area: Math.abs(area2(p)) / 2, lm: k?.landmark ?? b.landmark, meas: meas && !HEIGHT_GUESS[b.id], x: b.x, z: b.z, name: b.name });
+  buildings.push({ id: b.id, p, h: HEIGHT_GUESS[b.id] ?? k?.h ?? b.h, roof: k?.roof ?? b.roof, kind: b.kind, area: Math.abs(area2(p)) / 2, lm: b.id === '2428450' ? 'comunale' : ((q) => q === 'comunale' ? null : q)(k?.landmark ?? b.landmark), // the source marks the council offices; the real town hall is the block south of the square
+    meas: meas && !HEIGHT_GUESS[b.id], x: b.x, z: b.z, name: b.name });
 }
 buildings.sort((a, b) => a.x + a.z - b.x - b.z);
 

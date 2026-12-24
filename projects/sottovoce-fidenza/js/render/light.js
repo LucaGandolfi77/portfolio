@@ -31,7 +31,7 @@ export function daylight(season, name, weather) {
   if (weather === 'fog') { veil(0.96, 1.0, 0.05); fogD = season === 'winter' ? 0.030 : 0.021; fogH = 26; cloud = 1; sat = 0.76; wet = 0.35; disc = 0.05; }
   if (weather === 'rain') { veil(0.94, 0.78, 0.035); fogD = 0.0048; fogH = 200; cloud = 1; wet = 1; rain = 1; sat = 0.86; disc = 0; }
   const night = 1 - smooth(-5, 3.5, deg) * (weather === 'fog' || weather === 'rain' ? 0.8 : 1), ny = Math.max(0, dir[1]);
-  const bounce = [0.30, 0.255, 0.205].map((a, i) => a * (sun[i] * (0.12 + ny * 0.62) + hor[i] * 0.62)), exp = 0.60 - 0.09 * smooth(12, 45, deg) + 0.75 * (1 - day) + (weather === 'fog' ? 0.10 : weather === 'rain' ? 0.22 : 0) + glow * 0.14;
+  const bounce = [0.30, 0.255, 0.205].map((a, i) => a * (sun[i] * (0.12 + ny * 0.62) + hor[i] * 0.62)), exp = 0.60 - 0.17 * smooth(12, 50, deg) + 0.75 * (1 - day) + (weather === 'fog' ? 0.10 : weather === 'rain' ? 0.22 : 0) + glow * 0.14;
   return { dir, deg, hour: t, sun, zen, hor, bounce, fog: mix(hor, zen, weather === 'fog' ? 0.3 : 0.18), fogD, fogH, wet, rain, night, sat, cloud, disc, exp, frost: season === 'winter' ? (name === 'dawn' || name === 'morning' ? 1 : 0.35) : 0, green: { spring: 1, summer: 0.82, autumn: 0.5, winter: 0.18 }[season] };
 }
 /** How high the shadow of the town reaches above every 2 m of ground: roofs swept along the sun. */

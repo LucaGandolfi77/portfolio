@@ -2,7 +2,7 @@
 import * as T from '../../vendor/three.js';
 import { geometry } from './city.js';
 import { loadModel } from './models.js';
-export const LANDMARKS = { duomo: [-268, 3], porta: [-306, -50], comunale: [22, -66], teatro: [-92, 74], stazione: [175, -126] };
+export const LANDMARKS = { duomo: [-268, 3], porta: [-306, -50], comunale: [-30, 62], teatro: [-92, 74], stazione: [175, -126] };
 export class Landmarks {
   constructor(scene, mats, base) { this.scene = scene; this.mats = mats; this.base = base; this.got = {}; }
   async load(id) { if (this.got[id]) return this.got[id]; return this.got[id] = loadModel(`${this.base}models/${id}.svm`).then((m) => { const o = new T.Mesh(geometry(m[id]), this.mats.wall); o.matrixAutoUpdate = false; this.scene.add(o); return o; }).catch((e) => { this.got[id] = null; throw e; }); }

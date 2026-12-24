@@ -93,7 +93,7 @@ def circle(cx, cz, r, n=20): return [(cx + r * math.cos(2 * pi * i / n), cz + r 
 def rect(cx, w, z0, z1): return [(cx - w / 2, z0), (cx + w / 2, z0), (cx + w / 2, z1), (cx - w / 2, z1)]
 
 
-def finish(m, ao=True, rays=28, reach=6.0, split=0.0, others=(), ground=True, crease=42, strength=1.0):
+def finish(m, ao=True, rays=28, reach=6.0, split=0.0, others=(), ground=True, crease=42, strength=1.0, slip=0.0, floor=0.0):
     """Weld, find normals, shade every corner with ambient occlusion. Returns arrays."""
     if split:
         bm = bmesh.new(); vs = [bm.verts.new(v) for v in m.v]; bm.verts.ensure_lookup_table(); lay = bm.faces.layers.int.new('k'); uvl = bm.loops.layers.uv.new('u')
@@ -130,7 +130,7 @@ def finish(m, ao=True, rays=28, reach=6.0, split=0.0, others=(), ground=True, cr
         t = n.orthogonal().normalized(); b = n.cross(t); o = p + n * min(0.01, reach * 0.004); s = 0.0
         for d in dirs:
             h = tree.ray_cast(o, t * d[0] + b * d[1] + n * d[2], reach); s += 1.0 if h[0] is None else min(1.0, h[3] / reach) ** 0.8 * 0.85
-        memo[k] = 1 - (1 - s / len(dirs)) * strength; return memo[k]
+        memo[k] = max(floor, 1 - (1 - s / len(dirs)) * strength); return memo[k]
     for k, f in enumerate(F):
         n0, area = nf[k]
         if area < 1e-10: continue
@@ -146,7 +146,7 @@ def finish(m, ao=True, rays=28, reach=6.0, split=0.0, others=(), ground=True, cr
                     if nf[g][0].dot(n0) > cosc: a += nf[g][0] * nf[g][1]
                 n = a.normalized() if a.length > 1e-9 else n0
             uv = f['uv'][q] if f['uv'] else ((p.x / mt, p.y / mt) if T is None else (p.dot(T) / mt, p.dot(n0.cross(T)) / mt))
-            s = shade(p + (ctr - p) * 0.02, n) if tree else 1.0; c = f['c']; K = (rep[i], round(n.x * 60), round(n.y * 60), round(n.z * 60), round(uv[0] * 400), round(uv[1] * 400), c, f['l'], f['p'], f['g'], round(s * 40))
+            e = ctr - p; s = shade(p + e * (min(.35, slip / max(e.length, 1e-6)) if slip else .02), n) if tree else 1.0; c = f['c']; K = (rep[i], round(n.x * 60), round(n.y * 60), round(n.z * 60), round(uv[0] * 400), round(uv[1] * 400), c, f['l'], f['p'], f['g'], round(s * 40))
             if K not in out: out[K] = len(pos); pos.append((p.x, p.z, -p.y)); nor.append((n.x, n.z, -n.y)); uvs.append(uv); col.append((*c, max(0, min(255, s * 255)))); dat.append((f['l'], 60 + f['p'] * 7 % 90, f['g'], f['p']))
             ids.append(out[K])
         for a in range(1, len(ids) - 1): idx += [ids[0], ids[a], ids[a + 1]]

@@ -2,7 +2,7 @@
 export const PLACES = [
   { id: 'duomo', x: -305, z: 11, h: 0.75 },
   { id: 'porta', x: -318.4, z: -78.8, h: 2.7 },
-  { id: 'garibaldi', x: -3, z: -9, h: 0.5 },
+  { id: 'garibaldi', x: -8, z: 12, h: -2.75 },
   { id: 'teatro', x: -44, z: 107, h: -1.05 },
   { id: 'stazione', x: 194, z: -86, h: -0.4 },
   { id: 'emilia', x: -1050, z: -424, h: -1.2 },

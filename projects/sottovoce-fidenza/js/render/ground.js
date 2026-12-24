@@ -43,6 +43,13 @@ export function ground(world, tile, S, V = new Buf(4096)) {
     const p = b[6], m = p.length; if (b[5] !== 0 || b[9] === 'porta') return; if (p[0] / 10 < x0 - 60 || p[0] / 10 > x0 + S + 60 || p[1] / 10 < z0 - 60 || p[1] / 10 > z0 + S + 60) return;
     for (let i = 0; i < m; i += 2) { const t = b[7][i / 2] & 3; if (t === 2) continue; const a = [p[i] / 10, p[i + 1] / 10], e = [p[(i + 2) % m] / 10, p[(i + 3) % m] / 10], mx = (a[0] + e[0]) / 2, mz = (a[1] + e[1]) / 2; if (mx < x0 || mx >= x0 + S || mz < z0 || mz >= z0 + S) continue; const L = Math.hypot(e[0] - a[0], e[1] - a[1]); if (L < 0.4) continue; const y = 0.008 + ((bi * 3 + i / 2) % 7) * 0.0012; if (t === 1 && !['duomo'].includes(b[9])) { strip(B, a, e, 0.02, -0.42, y, G.slab.i, [118, 114, 108], 0.5, 0.86); strip(B, a, e, -0.42, -1.25, y, G.slab.i, [122, 118, 112], 0.86, 1); } else strip(B, a, e, 0.02, -0.7, y, S2(mx + (e[1] - a[1]) / L, mz - (e[0] - a[0]) / L) === SURF.setts ? G.setts.i : G.gravel.i, GREY, 0.45, 1); }
   });
+  /* railway: ballast, sleepers, two shining rails */
+  for (const l of world.town.l) cutTo(l.map((v) => v / 10), x0, z0, S, (a, b, v, mx, mz) => {
+    strip(B, a, b, -1.75, 1.75, 0.10, G.gravel.i, [122, 108, 98], 0.8, 1, v); for (const s of [-1, 1]) { strip(B, a, b, s * 1.75, s * 2.4, 0.03, G.gravel.i, [112, 100, 92], 1, 1, v); }
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (const s of [-0.75, 0.75]) box(V, mx - u[1] * s, mz + u[0] * s, u, L / 2 + 0.01, 0.036, 0.12, 0.27, [128, 116, 108], W.sheet); const k = Math.max(1, Math.round(L / 0.62)); for (let j = 0; j < k; j++) { const s = (j + 0.5) * L / k; box(V, a[0] + u[0] * s, a[1] + u[1] * s, u, 0.12, 1.25, 0.08, 0.135, [150, 144, 134], W.trim); }
+  });
+  /* water */
+  for (const w of world.town.w) cutTo(w[2].map((v) => v / 10), x0, z0, S, (a, b, v) => { if (!w[0]) return; const h = w[1] / 20 + 1.6; strip(B, a, b, -h, h, -2.75, 200, GREY, 1, 1, v); });
   /* garden walls, railings, hedges: invented, one manner per run */
   for (const [fi, q] of world.town.f.entries()) {
     const r = rng(fi + 91), kind = Math.hypot(q[0] / 10 - 175, q[1] / 10 + 100) < 90 ? 0.6 + r() * 0.1 : r(), hh = 0.5 + r() * 0.5, col = mixc(hex([0xd9cfb8, 0xc9b490, 0xb8b2a6, 0xd8b98a, 0xa86a4c][Math.floor(r() * 5)]), [160, 154, 144], 0.3), p = q.map((v) => v / 10); let v = 0;

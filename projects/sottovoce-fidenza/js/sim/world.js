@@ -28,6 +28,7 @@ export class World {
     }
     for (const f of town.f) for (let i = 0; i + 3 < f.length; i += 2) this.addSeg(f[i] / 10, f[i + 1] / 10, f[i + 2] / 10, f[i + 3] / 10, 1);
     for (const [x, z, , row] of town.t) this.addCircle(x, z, row ? 0.24 : 0.2);
+    this.addCircle(-13.5, 32.7, 3.1);   // the obelisk on its steps
     this.river = town.w.filter((w) => w[0]).map((w) => ({ w: w[1] / 10, p: w[2].map((v) => v / 10) }));
     this.riverCells = new Map();
     for (const r of this.river) for (let i = 0; i + 3 < r.p.length; i += 2) this.hashSeg(this.riverCells, [r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w], RIVER.bank + r.w / 2 + 2);
@@ -66,6 +67,8 @@ export class World {
   groundY(x, z) { const s = this.surfaceAt(x, z); if (s === SURF.wood || s === SURF.asphalt) return 0; return this.terrain(x, z) + (s === SURF.walk ? 0.1 : 0); }
   skyAt(x, z) { const ix = Math.max(0, Math.min(this.kw - 1, Math.floor((x - R.x0) / 2))), iz = Math.max(0, Math.min(this.kh - 1, Math.floor((z - R.z0) / 2))); return this.sky ? this.sky[this.kw * this.kh + iz * this.kw + ix] / 248 : 1; }
   roofAt(x, z) { const ix = Math.floor((x - R.x0) / 2), iz = Math.floor((z - R.z0) / 2); return !this.sky || ix < 0 || iz < 0 || ix >= this.kw || iz >= this.kh ? 0 : this.sky[iz * this.kw + ix] / 5; }
+  /** Like push, ignoring everything that moves. */
+  pushStatic(o, r) { const m = this.obstacles; this.obstacles = []; const h = this.push(o, r); this.obstacles = m; return h; }
   /** Pushes a circle out of whatever it touches. Returns the summed normal, or null. */
   push(o, r) {
     let hit = null;
@@ -114,6 +117,16 @@ export class World {
       const t = ((s[0] - ax) * (s[3] - s[1]) - (s[1] - az) * (s[2] - s[0])) / d, u = ((s[0] - ax) * (bz - az) - (s[1] - az) * (bx - ax)) / d; if (t > 0 && t < 1 && u >= 0 && u <= 1) return false;
     }
     return true;
+  }
+  /** First wall met going from a to b: { x, z, d, nx, nz } with the normal towards a, or null. */
+  hit(ax, az, bx, bz, kind = 0) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / (CELL / 2))); let best = null;
+    for (let i = 0; i <= n; i++) for (const s of this.cells.get(Math.floor((ax + (bx - ax) * i / n) / CELL) * 100003 + Math.floor((az + (bz - az) * i / n) / CELL)) || []) {
+      if (s[4] !== kind) continue; const d = (bx - ax) * (s[3] - s[1]) - (bz - az) * (s[2] - s[0]); if (!d) continue;
+      const t = ((s[0] - ax) * (s[3] - s[1]) - (s[1] - az) * (s[2] - s[0])) / d, u = ((s[0] - ax) * (bz - az) - (s[1] - az) * (bx - ax)) / d; if (t <= 0 || t >= 1 || u < 0 || u > 1 || (best && t * L >= best.d)) continue;
+      let nx = s[3] - s[1], nz = s[0] - s[2]; const l = Math.hypot(nx, nz), g = (nx * (ax - bx) + nz * (az - bz)) < 0 ? -1 / l : 1 / l; best = { x: ax + (bx - ax) * t, z: az + (bz - az) * t, d: t * L, nx: nx * g, nz: nz * g };
+    }
+    return best;
   }
   streetName(x, z) { let best = '', bd = 14; for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { if (!s[4].r.n) continue; const [qx, qz] = near2(x, z, s[0], s[1], s[2], s[3]), d = Math.hypot(x - qx, z - qz) - s[4].r.w / 2; if (d < bd) { bd = d; best = s[4].r.n; } } return best; }
   /** Shortest way between two nodes; pleasant streets cost less. */

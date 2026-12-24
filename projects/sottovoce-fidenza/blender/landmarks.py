@@ -176,7 +176,7 @@ def porta():
     return m, dict(x=-306, z=-50, r=22)
 
 def comunale():
-    A = (-.1, 73.2); a = math.atan2(-19.7, 39.3); m = Part('comunale').place(*A, a); L, D = 43.9, 13.2; cw, c = 24.0, 22.0; x0, x1 = c - cw / 2, c + cw / 2; BR, TC = 0xb0745a, 0xc98f66
+    A = (-10.7, -53.4); a = math.atan2(10.0, -24.5); m = Part('comunale').place(*A, a); L, D = 26.46, 40.0; x0, x1 = 3.7, 23.6; cw, c = x1 - x0, (x0 + x1) / 2; BR, TC = 0xb0745a, 0xc98f66
     n = 5; bw = cw / n; H0, H1, H = 6.0, 12.6, 14.6
     m.front(x0, x1, 0, H0, [(arch(x0 + bw * (i + .5), 3.1, 0, 2.7, .35, 10), None, .7) for i in range(n)], BR, 'brick', y=-.6, depth=.7); [ring(m, (0, -.6), (1, 0), arch(x0 + bw * (i + .5), 3.1, 0, 2.7, .35, 10), arch(x0 + bw * (i + .5), 3.8, 0, 2.7, .35, 10), .06, TC, 'trim', .06) for i in range(n)]
     m.front(x0, x1, 0, H0, [(rect(x0 + bw * (i + .5), 2.0, 0, 3.4), (WOODD if i == 2 else 0x8a8676, 'planks' if i == 2 else 'shop', i != 2, 210), .3) for i in range(n)], 0xcdbb98, 'plaster', y=3.6); m.slab([(x0, 3.6, H0 - .4), (x1, 3.6, H0 - .4), (x1, .1, H0 - .4), (x0, .1, H0 - .4)][::1], 0xd9ccb0, 'plaster'); m.slab([(x0, -.6, .10), (x1, -.6, .10), (x1, 3.6, .10), (x0, 3.6, .10)], 0x9d988c, 'trim'); m.box(x0, x1, -.95, -.6, 0, .10, GREYST, 'trim')
@@ -206,16 +206,16 @@ def comunale():
     # corner turrets and plain wings
     for x, w, h in ((x0 - 3.6, 3.6, 17.0), (x1, 2.8, 15.2)):
         m.box(x, x + w, -.6, 3.2, 0, h, BR, 'brick'); merlons((x, -.6), (1, 0), w, h); merlons((x + w, -.6), (0, 1), 3.8, h); merlons((x, 3.2), (0, -1), 3.8, h); [m.slab([(s, -.62, z) for s, z in arch(x + w / 2, .8, zz, zz + 1.4, .3, 8)], 0x4a4844, 'window') for zz in (3, 7.6, 11.4)]; [ring(m, (0, -.6), (1, 0), arch(x + w / 2, .8, zz, zz + 1.4, .3, 8), arch(x + w / 2, 1.2, zz - .15, zz + 1.4, .3, 8), .08, TC, 'trim') for zz in (3, 7.6, 11.4)]
-    for a0, a1 in ((0, x0 - 3.6), (x1 + 2.8, L)):
-        k = max(1, int((a1 - a0) / 3)); m.front(a0, a1, 0, 11.5, [(arch(a0 + (i + .5) * (a1 - a0) / k, 1.1, z, z + 1.7, .2, 8), (0x8a857b, 'window', True, 40 + i * 9 if i % 2 else 0), .25) for i in range(k) for z in (1.3, 6.4)], BR, 'brick'); m.box(a0, a1, -.12, 0, 5.4, 5.7, TC, 'trim', True); m.box(a0, a1, -.25, 0, 11.1, 11.5, TC, 'trim', True); m.slope(a0, a1, -.45, 11.5, D / 2, 14)
-        m.slope(a0, a1, D + .4, 11.5, D / 2, 14)
-    m.wall((L, 0), (0, 1), [], D, 0, 11.5, BR, 'brick'); m.wall((L, D), (-1, 0), [(rect(1.5 + i * 3.1, 1.1, z, z + 1.7), (0x8a857b, 'window', True), .2) for i in range(14) for z in (1.3, 6.4)], L, 0, 11.5, 0xc7a878, 'plaster'); m.wall((0, D), (0, -1), [], D, 0, 11.5, BR, 'brick'); m.slope(x0 - .1, x1 + .1, -.4, H - .5, D / 2, 16.4); m.slope(x0 - .1, x1 + .1, D, 11.5, D / 2, 16.4)
-    m.slab([(L, 0, 11.5), (L, D, 11.5), (L, D / 2, 14)], BR, 'brick'); m.slab([(0, D, 11.5), (0, 0, 11.5), (0, D / 2, 14)], BR, 'brick')
+    # the block behind, round its courtyard: plain plastered brick
+    def flank(o, u, w): k = int(w / 3.6); m.wall(o, u, [(rect((i + .5) * w / k, 1.15, z, z + 1.8), (0x8a857b, 'window', True, 30 + (i * 53) % 210 if i % 3 == 0 else 0), .22) for i in range(k) for z in (1.4, 6.6)], w, 0, 11.4, 0xc99a72, 'plaster', reveal=(TC, 'trim'))
+    flank((L, 3.0), (0, 1), D - 3); flank((0, D), (0, -1), D - 3); flank((L, D), (-1, 0), L)
+    for o, w in (((L, 3.0), D - 3),): m.box(L, L + .14, 3, D, 5.5, 5.75, TC, 'trim', True); m.box(-.14, 0, 3, D, 5.5, 5.75, TC, 'trim', True); m.box(L, L + .25, 3, D, 11.05, 11.4, TC, 'trim', True); m.box(-.25, 0, 3, D, 11.05, 11.4, TC, 'trim', True)
+    m.gable(0, L, 3.4, D, 11.4, 3.6, TILE, eave=.45); m.slab([(L, D, 11.4), (0, D, 11.4), (L / 2, D, 15.0)], 0xc99a72, 'plaster'); m.front(x0, x1, 11.4, H, [], BR, 'brick', y=3.3); m.wall((x1, 3.4), (-1, 0), [], cw, 11.0, H, BR, 'brick'); m.slab([(x0, -.5, H - .25), (x1, -.5, H - .25), (x1, 3.4, H - .25), (x0, 3.4, H - .25)], TILE, 'sheet')
     # the obelisk in the square
-    m.xf = Matrix.Translation((10, 25, 0)) @ Matrix.Rotation(a, 4, 'Z'); G = 0xa39f98
+    m.xf = Matrix.Translation((-13.5, -32.7, 0)) @ Matrix.Rotation(a, 4, 'Z'); G = 0xa39f98
     for i, q in enumerate((2.6, 2.1, 1.65)): m.box(-q, q, -q, q, i * .22, (i + 1) * .22, G, 'trim')
     m.box(-1.05, 1.05, -1.05, 1.05, .66, 2.5, G, 'ashlar'); m.box(-1.2, 1.2, -1.2, 1.2, 2.5, 2.75, G, 'trim', True); s = .62; m.prism([(-s, -s), (s, -s), (s, s), (-s, s)], 2.75, 10.2, 0xb0aaa0, 'trim', scale=.62); m.prism([(-s * .62, -s * .62), (s * .62, -s * .62), (s * .62, s * .62), (-s * .62, s * .62)], 10.2, 10.9, 0xb0aaa0, 'trim', scale=.03)
-    return m, dict(x=22, z=-66, r=34)
+    return m, dict(x=-30, z=62, r=36)
 
 def teatro():
     A, B = (-79.9, -92.7), (-67.9, -77.6); a = math.atan2(B[1] - A[1], B[0] - A[0]); m = Part('teatro').place(*A, a); W = 19.3; c = W / 2; OR, GR = 0xd09a5e, 0xb3aea2; cw = 14.6; H = 13.0
@@ -270,4 +270,4 @@ def stazione():
 ALL = dict(duomo=duomo, porta=porta, comunale=comunale, teatro=teatro, stazione=stazione)
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else list(ALL)
-    for k in want or ALL: mesh, ex = ALL[k](); save(k, [finish(mesh, split=3.2 if k != 'stazione' else 4.5, rays=22, reach=5.0, ground=k != 'porta')], ex)
+    for k in want or ALL: mesh, ex = ALL[k](); save(k, [finish(mesh, split=3.2 if k != 'stazione' else 4.5, rays=22, reach=5.0, ground=k != 'porta', slip=.42, floor=.34)], ex)
