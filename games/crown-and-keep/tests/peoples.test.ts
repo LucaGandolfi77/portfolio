@@ -102,6 +102,94 @@ describe('peoples', () => {
     expect(old.civs).toEqual(['crown', 'crown']);
   });
 
+  it('stop arrows with shields side by side, and only then', () => {
+    const world = land('rome');
+    const lost = (friends: number) => {
+      const x = 20 + friends * 8;
+      const unit = world.placeStartingUnit(0, 'militia', x, 20)!;
+      for (let i = 0; i < friends; i++) world.placeStartingUnit(0, 'militia', x + 0.7 * (i ? -1 : 1), 20);
+      world.update(TICK_DT);
+      const before = unit.hp;
+      world.damageUnit(unit, 10, 1, null, 'arrow');
+      return before - unit.hp;
+    };
+    expect(lost(2)).toBeLessThan(lost(0) * 0.6);
+  });
+
+  it('withdraw into the shell when it gets bad', () => {
+    const world = land('snails');
+    const unit = world.placeStartingUnit(0, 'militia', 20, 20)!;
+    const hit = () => {
+      const before = unit.hp;
+      world.damageUnit(unit, 4, 1, null, 'melee');
+      return before - unit.hp;
+    };
+    const fresh = hit();
+    unit.hp = unit.maxHp * 0.4;
+    expect(hit()).toBeLessThan(fresh * 0.7);
+  });
+
+  it('dodge some of the blows, never all', () => {
+    const world = land('emus');
+    let missed = 0;
+    for (let i = 0; i < 400; i++) {
+      const unit = world.placeStartingUnit(0, 'militia', 20, 20)!;
+      world.damageUnit(unit, 5, 1, null, 'melee');
+      if (unit.hp === unit.maxHp) missed++;
+      world.units.splice(world.units.indexOf(unit), 1);
+    }
+    expect(missed).toBeGreaterThan(50);
+    expect(missed).toBeLessThan(120);
+  });
+
+  it('plunder the fallen, and invite some of them to dance', () => {
+    const spoils = (civ: CivId) => {
+      const world = land(civ);
+      for (let i = 0; i < 6; i++) world.placeStartingBuilding(0, 'house');
+      const { food } = world.getBank(0);
+      const troops = world.getMilitary(0).length;
+      for (let i = 0; i < 40; i++) world.damageUnit(world.placeStartingUnit(1, 'militia', 30 + (i % 8), 30)!, 999, 0, null, 'melee');
+      world.update(TICK_DT);
+      return [world.getBank(0).food - food, world.getMilitary(0).length - troops] as const;
+    };
+    expect(spoils('vikings')[0]).toBeGreaterThan(100);
+    expect(spoils('danse')[1]).toBeGreaterThan(2);
+    expect(spoils('crown')).toEqual([0, 0]);
+  });
+
+  it('fight better at home, and work faster with every Age', () => {
+    const home = land('parma');
+    const { x, z } = home.getPlayerStart();
+    const lost = (px: number, pz: number) => {
+      const unit = home.placeStartingUnit(0, 'militia', px, pz)!;
+      home.update(TICK_DT);
+      const before = unit.hp;
+      home.damageUnit(unit, 10, 1, null, 'melee');
+      return before - unit.hp;
+    };
+    expect(lost(x + 4, z + 4)).toBeLessThan(lost(32, 32));
+    const world = land('automata');
+    const slow = world.getTrainTime('militia', 0);
+    world.setStartingAge(0, 3);
+    expect(world.getTrainTime('militia', 0)).toBeLessThan(slow * 0.85);
+  });
+
+  it('build faster under the eyes of the onlookers', () => {
+    const time = (watchers: number) => {
+      const world = land('umarells');
+      const { x, z } = world.getPlayerStart();
+      const spot = world.findBuildSpot(0, 'house', x + 7, z, 14)!;
+      const mason = world.placeStartingUnit(0, 'villager', spot.tx - 1, spot.tz)!;
+      for (let i = 0; i < watchers; i++) world.placeStartingUnit(0, 'villager', spot.tx + i, spot.tz - 1.5);
+      const { building } = world.placeBuilding(0, 'house', spot.tx, spot.tz, [mason.id], false) as unknown as { building?: { complete: boolean } };
+      const house = building ?? world.buildings.at(-1)!;
+      const from = world.time;
+      while (!house.complete && world.time < from + 120) world.update(TICK_DT);
+      return world.time - from;
+    };
+    expect(time(4)).toBeLessThan(time(0) * 0.8);
+  });
+
   it('call their soldiers by name', () => {
     for (const kind of Object.keys(UNIT_DEFS) as UnitKind[]) expect(land('cats').unitLabel(kind)).toBe(`u.cats.${kind}`);
   });
