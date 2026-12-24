@@ -51,17 +51,17 @@ export const SPOTS = [
     L('L’ultimo treno è passato. L’orologio continua, per educazione.', 'The last train has gone. The clock carries on, out of politeness.', { h: ['night'] })] },
   { id: 'fontana', x: -311, z: 7, r: 5, snd: 'tap', g: 0.7, lines: [
     L('La fontanella non si chiude mai del tutto. Un cane ne tiene il conto.', 'The little fountain never quite shuts off. A dog keeps count.')] },
-  { id: 'stirone', x: -1236, z: 130, r: 26, snd: 'water', g: 0.8, lines: [
+  { id: 'stirone', x: -1280, z: 80, r: 26, snd: 'water', g: 0.8, lines: [
     L('Lo Stirone è basso e parla tra i sassi. Più a monte, nelle rive, ci sono conchiglie: qui c’era il mare.', 'The Stirone runs low and talks among the stones. Further up, there are seashells in its banks: this was once the sea.'),
     L('Un airone fermo da dieci minuti. Prima regola del torrente: chi si muove, perde.', 'A heron, still for ten minutes. First rule of the stream: whoever moves, loses.', { h: ['dawn', 'morning'] }),
     L('Lucciole sull’argine. Nessuno le ha contate, e va bene così.', 'Fireflies along the bank. Nobody has counted them, and that is fine.', { h: EVE, s: ['summer'] }),
     L('Dopo la pioggia l’acqua cambia voce. Più grave, più di fretta.', 'After rain the water changes its voice. Deeper, in more of a hurry.', { w: ['rain'] })] },
-  { id: 'campi', x: -1440, z: -228, r: 30, snd: 'leaves', g: 0.7, lines: [
+  { id: 'campi', x: -1325, z: 228, r: 30, snd: 'leaves', g: 0.7, lines: [
     L('Terra appena girata. Odora di ferro e di pioggia vecchia. Due gazze la ispezionano.', 'Freshly turned earth. It smells of iron and old rain. Two magpies are inspecting it.', { s: COLD }),
     L('Oltre i pioppi non si vede niente. È lì che da bambini si diceva che finisse il mondo.', 'Beyond the poplars you can see nothing. That is where, as children, they said the world ended.', { w: ['fog'] }),
     L('L’irrigatore batte il tempo in mezzo al campo. Un arcobaleno piccolo, ogni undici secondi.', 'The sprinkler keeps time in the middle of the field. A small rainbow, every eleven seconds.', { s: ['summer'] }),
     L('Di qui la città è una riga sottile con un campanile sopra. Ci sta tutta dietro un pollice.', 'From here the town is a thin line with a bell tower on it. It all fits behind a thumb.')] },
-  { id: 'emilia', x: -1046, z: -421, r: 18, snd: 'leaves', g: 0.4, lines: [
+  { id: 'emilia', x: -936, z: -353, r: 18, snd: 'leaves', g: 0.4, lines: [
     L('La Via Emilia va dritta da più di duemila anni. Le macchine passano; la direzione resta.', 'The Via Emilia has run straight for more than two thousand years. The cars go by; the direction stays.'),
     L('Un ciclista in senso opposto alza due dita dal manubrio. È un discorso completo.', 'A cyclist going the other way lifts two fingers from the handlebar. It is a complete speech.', { h: DAY })] },
   { id: 'francigena', x: -329, z: -46, r: 7, snd: 'steps', g: 0.4, lines: [

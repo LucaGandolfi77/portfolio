@@ -28,7 +28,7 @@ export class Life {
     if (!best) best = [a.e, -a.dir]; a.e = best[0]; a.dir = best[1]; a.t = track(a.e.p); a.d = 0; const s = Math.sign(a.off) || 1; a.off = this.#off(a.kind, a.e); if (a.kind === 'walk' && !a.e.r.centre) a.off = Math.abs(a.off) * s;
   }
   update(dt, me) {
-    this.t += dt; const want = { walk: Math.round(17 * this.crowd), bike: Math.round(4 * this.crowd), car: Math.round(6 * Math.min(1, this.crowd + 0.2)) }, have = { walk: 0, bike: 0, car: 0 };
+    this.t += dt; const rural = Math.hypot(me.x + 80, me.z) > 620, want = { walk: Math.round((rural ? 4 : 17) * this.crowd), bike: Math.round((rural ? 3 : 4) * this.crowd), car: Math.round(6 * Math.min(1, this.crowd + 0.2)) }, have = { walk: 0, bike: 0, car: 0 };
     this.a = this.a.filter((a) => Math.hypot(a.x - me.x, a.z - me.z) < 150); for (const a of this.a) have[a.kind]++; if (!this.full) { for (const k in want) for (let i = have[k]; i < want[k]; i++) this.spawn(k, me.x, me.z, k === 'car' ? 40 : 12, 110); this.full = true; } else for (const k in want) if (have[k] < want[k] && this.rnd() < dt * 2.5) this.spawn(k, me.x, me.z);
     this.w.obstacles.length = 0;
     for (const a of this.a) {
