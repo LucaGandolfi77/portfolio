@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { CinematicDirector, type Shot } from '../campaign/CinematicDirector';
 import { createCar } from './vehicles';
+import { setStoryWeather } from '../simulation/WeatherSystem';
 import { sharedVillageGeometry, sharedVillageMaterial } from './village';
 import { createPerson, type PersonRig } from './person';
 import type { MobilityGraph } from '../simulation/MobilityGraph';
 import { makeStreetRoute, sampleStreetRoute, type StreetRoute } from '../simulation/StreetMobility';
 import {
-  CHARACTERS, STREET_MISSIONS, advance, pathPoint, currentStep, failReason, nextMission, startRun, stepTarget, timeLeft,
+  CHARACTERS, STREET_MISSIONS, advance, hoursLabel, missionReady, pathPoint, currentStep, failReason, nextMission, startRun, stepTarget, timeLeft,
   type Line, type Lang, type Mission, type Pt, type Run, type StreetsProgress
 } from '../game/streetStories';
 
@@ -21,6 +22,10 @@ export interface StoryFrame {
   /** False indoors, in another epoch, during races or other scenes: the story pauses. */
   available: boolean;
   nearestCar: () => Pt | null;
+  /** Hour of the day, for givers who only wait at dawn or at sunset. */
+  hour: number;
+  /** For photo steps: whether the subject (the high-speed train) is in shot from here. */
+  subject?: boolean;
 }
 export interface StoryHooks {
   toast(text: string): void;
@@ -59,7 +64,8 @@ export class StreetStoryDirector {
 
   update(dt: number, f: StoryFrame): void {
     this.time += dt;
-    const offer = this.run ? null : nextMission(f.progress);
+    const next = this.run ? null : nextMission(f.progress);
+    const offer = next && missionReady(next, f.hour) ? next : null;
     for (const [key, g] of this.givers) {
       const show = f.available && !!offer && key === offer.giver + offer.meet.x;
       g.rig.group.visible = g.marker.visible = show;
@@ -82,7 +88,7 @@ export class StreetStoryDirector {
     else this.clearFollow();
     const outcome = advance(run, {
       pos: f.pos, inCar: f.inCar, bumped: f.bumped,
-      target: this.follow?.pos, targetDone: this.follow?.done
+      target: this.follow?.pos, targetDone: this.follow?.done, subject: f.subject
     }, dt);
     if (outcome === 'step') {
       this.hooks.sound('step');
@@ -136,6 +142,7 @@ export class StreetStoryDirector {
     try { await this.cinema.run(this.shots(m.intro, m, f.pos, f.lang), new THREE.Vector3(m.meet.x, 0, m.meet.z), f.reduced); }
     finally { this.hooks.cutscene(false); }
     this.run = startRun(m);
+    setStoryWeather(m.weather ?? null);
     // The giver hands over a car parked on the nearest road, pointing toward the first stop.
     const first = m.steps.map(s => s.kind === 'follow' ? s.path[0] : s.kind === 'board' ? null : s.at).find(Boolean) ?? m.meet;
     let at = this.graph.project(m.meet, 'car', 30) ?? m.meet;
@@ -152,6 +159,7 @@ export class StreetStoryDirector {
   private async finish(m: Mission, f: StoryFrame) {
     this.busy = true;
     this.run = null;
+    setStoryWeather(null);
     this.setHud(null);
     if (!f.progress.done.includes(m.id)) f.progress.done.push(m.id);
     this.hooks.save();
@@ -169,7 +177,8 @@ export class StreetStoryDirector {
     this.busy = false;
     const next = nextMission(f.progress);
     this.hooks.toast((f.lang === 'it' ? 'Missione completata: ' : 'Mission complete: ') + m.title[f.lang] +
-      (next ? (f.lang === 'it' ? ' · Ti aspetta ' : ' · Waiting for you: ') + CHARACTERS[next.giver].name
+      (next ? (f.lang === 'it' ? ' · Ti aspetta ' : ' · Waiting for you: ') + CHARACTERS[next.giver].name +
+        (next.hours ? ' ' + hoursLabel(next, f.lang) : '')
         : (f.lang === 'it' ? ' · Hai completato le Storie di strada!' : ' · You finished the Street Stories!')));
   }
 

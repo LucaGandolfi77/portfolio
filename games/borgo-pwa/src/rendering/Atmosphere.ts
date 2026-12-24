@@ -116,9 +116,9 @@ export function atmosphere(scene: THREE.Scene, world: World, cat: THREE.Mesh) {
     }
     const fog = c.fog || (c.season === 2 && !c.rain && !c.snow);
     mist.color.setHex(night ? 0x8798ba : 0xd9d8cd);
-    mist.opacity = c.fog ? 0.38 : 0.145;
+    mist.opacity = c.mist >= 1 ? 0.52 : c.fog ? 0.38 : 0.145;
     banks.forEach((v, i) => {
-      v.visible = fog && !eco;
+      v.visible = fog && (!eco || c.mist >= 1);
       if (!v.visible) return;
       const drift = animate ? time * 0.33 : 0;
       const x = ((i * 27 + drift - p.x + 50000) % 80) - 40;

@@ -16,7 +16,7 @@ export function radioBulletin(state: GameState): string {
   const { event, phase, eventDay } = townEvent(state);
   const clock = calendar(state.elapsed, state.life.offset, state.life.weather);
   const weather = clock.snow ? { it: 'Neve', en: 'Snow' } : clock.rain ? { it: 'Pioggia', en: 'Rain' } : clock.fog
-    ? { it: 'Foschia', en: 'Mist' } : { it: 'Tempo stabile', en: 'Fair weather' };
+    ? clock.mist >= 1 ? { it: 'Nebbia fitta, treni in ritardo', en: 'Thick fog, trains late' } : { it: 'Foschia', en: 'Mist' } : { it: 'Tempo stabile', en: 'Fair weather' };
   const time = String(event.start).padStart(2, '0') + ':00';
   const when = phase === 'live' ? (lang === 'it' ? 'Ora a ' : 'Now at ')
     : eventDay === clock.day ? (lang === 'it' ? 'Oggi alle ' : 'Today at ') + time + ' · '

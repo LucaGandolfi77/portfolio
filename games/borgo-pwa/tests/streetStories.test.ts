@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { STREET_MISSIONS, CHARACTERS, advance, nextMission, pathPoint, readStreets, startRun, timeLeft, stepTarget, failReason, type Pt } from '../src/game/streetStories';
+import { MAINLINE_CYCLE, highspeedNear } from '../src/game/mainline';
+import { STREET_MISSIONS, CHARACTERS, missionReady, hoursLabel, advance, nextMission, pathPoint, readStreets, startRun, timeLeft, stepTarget, failReason, type Pt } from '../src/game/streetStories';
 import { mobilityGraph } from '../src/simulation/MobilityGraph';
 import { makeStreetRoute } from '../src/simulation/StreetMobility';
 
 describe('Storie di strada',()=>{
   it('is a bilingual chain of five missions with three recurring characters',()=>{
-    expect(STREET_MISSIONS).toHaveLength(5);
-    expect(new Set(STREET_MISSIONS.map(m=>m.id)).size).toBe(5);
+    expect(STREET_MISSIONS.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(STREET_MISSIONS.map(m=>m.id)).size).toBe(STREET_MISSIONS.length);
     const voices=new Set(STREET_MISSIONS.flatMap(m=>[...m.intro,...m.outro].map(l=>l.who)));
     expect([...voices].sort()).toEqual(Object.keys(CHARACTERS).sort());
     for(const m of STREET_MISSIONS){
@@ -82,5 +83,32 @@ describe('Storie di strada',()=>{
     expect(pathPoint(path,15).p).toEqual({x:10,z:5});
     expect(pathPoint(path,15).heading).toBeCloseTo(0);
     expect(pathPoint(path,25).done).toBe(true);
+  });
+});
+
+describe('Storie di strada · the east side',()=>{
+  it('adds a dawn delivery, a sunset race on Via Coduro and the high-speed shot, in that order',()=>{
+    const ids=STREET_MISSIONS.map(m=>m.id);
+    const at=(id:string)=>ids.indexOf(id);
+    expect(at('giornali')).toBeGreaterThan(at('nebbia'));
+    expect(at('coduro-sera')).toBeGreaterThan(at('giornali'));
+    expect(at('alta-velocita')).toBeGreaterThan(at('coduro-sera'));
+    const byId=(id:string)=>STREET_MISSIONS.find(m=>m.id===id)!;
+    expect(missionReady(byId('giornali'),6)).toBe(true);
+    expect(missionReady(byId('giornali'),12)).toBe(false);
+    expect(missionReady(byId('coduro-sera'),19)).toBe(true);
+    expect(hoursLabel(byId('coduro-sera'),'it')).toMatch(/tramonto/);
+  });
+  it('only takes the photo on foot, at the crossing, with the train in shot — and the train does pass',()=>{
+    const m=STREET_MISSIONS.find(x=>x.id==='alta-velocita')!;
+    const photo=m.steps.find(s=>s.kind==='photo')!;
+    if(photo.kind!=='photo')throw new Error();
+    let seen=0;
+    for(let t=0;t<MAINLINE_CYCLE;t+=.5)if(highspeedNear(t,photo.at,75))seen+=.5;
+    expect(seen).toBeGreaterThan(5);
+    const run=startRun(m);run.step=m.steps.indexOf(photo);
+    expect(advance(run,{pos:photo.at,inCar:true,bumped:false,subject:true},.1)).toBe('none');
+    expect(advance(run,{pos:photo.at,inCar:false,bumped:false,subject:false},.1)).toBe('none');
+    expect(advance(run,{pos:photo.at,inCar:false,bumped:false,subject:true},.1)).toBe('complete');
   });
 });
