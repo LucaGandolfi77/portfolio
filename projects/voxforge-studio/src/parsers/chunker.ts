@@ -1,3 +1,5 @@
+import { normalizeItalian } from './italianNormalizer';
+
 export interface SpeechChunk {
   index: number;
   text: string;
@@ -29,14 +31,16 @@ export function countWords(text: string): number {
 export function cleanTextForSpeech(raw: string): string {
   return raw
     .replace(/\r\n/g, '\n')
-    .replace(/(\w)-\n(\w)/g, '$1$2') // de-hyphenate PDF line wraps
+    .replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2') // de-hyphenate PDF line wraps (accented letters too)
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    .replace(/\u2014/g, ', ')
-    .replace(/\u2013/g, ' to ')
+    .replace(/(\d)\s*\u2013\s*(\d)/g, '$1-$2') // numeric ranges keep a plain hyphen
+    .replace(/([.!?\u2026])[ \t]*[\u2013\u2014][ \t]*/g, '$1 ') // "Ancora? — rispose": the pause is already there
+    .replace(/[ \t]*[\u2013\u2014][ \t]*/g, ', ') // dashes (dialogue, asides): a pause, never an English word
     .replace(/\u2026/g, '...')
     .replace(/https?:\/\/\S+/g, '') // drop raw URLs from speech
     .replace(/[ \t]+/g, ' ')
+    .replace(/^[ ,]+/gm, '') // a line that opened with a dialogue dash
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -65,13 +69,16 @@ export function splitIntoSpeechChunks(
   sections: DocumentSection[],
   maxChars = 240,
   chapterPauseMs = 700,
+  lang = '',
 ): SpeechChunk[] {
+  const italian = lang.toLowerCase().startsWith('it');
   const chunks: SpeechChunk[] = [];
   let idx = 0;
 
   for (const sec of sections) {
     if (!sec.enabled) continue;
-    const cleaned = cleanTextForSpeech(sec.text);
+    const base = cleanTextForSpeech(sec.text);
+    const cleaned = italian ? normalizeItalian(base) : base;
     if (!cleaned) continue;
 
     const paragraphs = cleaned.split(/\n{2,}/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean);

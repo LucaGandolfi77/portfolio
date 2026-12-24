@@ -60,6 +60,28 @@ export function parseMarkdownText(md: string, title = 'Markdown Document'): Pars
   };
 }
 
+/**
+ * Drops page furniture from PDF pages: lines that are only a page number ("12", "- 12 -", "pag. 12")
+ * and running headers/footers, i.e. a line among the first or last two of a page that repeats
+ * (digits ignored) on at least half of the pages and on two or more of them.
+ */
+export function stripRunningHeaders(pages: string[][]): string[][] {
+  const key = (line: string) => line.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+  const isPageNumber = (line: string) => /^(?:[-–—\s]*|pag(?:ina|\.)?\s*)\d{1,4}(?:\s*(?:\/|di)\s*\d{1,4})?[-–—\s]*$/i.test(line.trim());
+  const edge = (lines: string[]) => {
+    const body = lines.filter((l) => !isPageNumber(l));
+    return new Set([...body.slice(0, 2), ...body.slice(-2)].map(key));
+  };
+  const counts = new Map<string, number>();
+  for (const lines of pages) for (const k of edge(lines)) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const threshold = Math.max(2, Math.ceil(pages.length / 2));
+  return pages.map((lines) => {
+    const body = lines.filter((l) => !isPageNumber(l));
+    const edges = new Set([...body.slice(0, 2), ...body.slice(-2)]);
+    return body.filter((l) => !(edges.has(l) && (counts.get(key(l)) ?? 0) >= threshold));
+  });
+}
+
 export async function parsePdfFile(buffer: ArrayBuffer, fileName: string): Promise<ParsedDocument> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -70,6 +92,7 @@ export async function parsePdfFile(buffer: ArrayBuffer, fileName: string): Promi
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer) });
   const pdf = await loadingTask.promise;
   const sections: DocumentSection[] = [];
+  const pageLines: string[][] = [];
 
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
@@ -90,10 +113,12 @@ export async function parsePdfFile(buffer: ArrayBuffer, fileName: string): Promi
       lastY = y;
     }
     if (currentLine.trim()) lines.push(currentLine.trim());
+    pageLines.push(lines);
+  }
 
-    // Filter isolated page-number lines
-    const filtered = lines.filter((line) => !/^\d{1,4}$/.test(line.trim()));
-    const text = cleanTextForSpeech(filtered.join('\n'));
+  const cleanedPages = stripRunningHeaders(pageLines);
+  for (let p = 1; p <= cleanedPages.length; p++) {
+    const text = cleanTextForSpeech(cleanedPages[p - 1].join('\n'));
     const wc = countWords(text);
     if (wc > 0) {
       sections.push({
@@ -146,16 +171,21 @@ export async function parseEpubFile(buffer: ArrayBuffer, fileName: string): Prom
   const baseDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : '';
 
   const manifest = new Map<string, string>();
+  const navIds = new Set<string>();
   opfDoc.querySelectorAll('manifest > item').forEach((item) => {
     const id = item.getAttribute('id');
     const href = item.getAttribute('href');
     if (id && href) manifest.set(id, resolveZipPath(baseDir, href));
+    if (id && /\bnav\b/.test(item.getAttribute('properties') ?? '')) navIds.add(id);
   });
 
+  // Skip the table of contents (EPUB 3 nav document) and auxiliary spine items marked linear="no",
+  // otherwise "Indice" / "Contents" is read aloud as a chapter.
   const spineIds: string[] = [];
   opfDoc.querySelectorAll('spine > itemref').forEach((ref) => {
     const idref = ref.getAttribute('idref');
-    if (idref) spineIds.push(idref);
+    if (!idref || navIds.has(idref) || ref.getAttribute('linear') === 'no') return;
+    spineIds.push(idref);
   });
 
   const sections: DocumentSection[] = [];
