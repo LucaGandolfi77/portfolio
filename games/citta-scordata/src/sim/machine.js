@@ -49,7 +49,8 @@ export function breakPart(sim, m, id, how) {
   for (const a of d.off || []) m.off[a] = true;
   sim.emit('break', { m: m.uid, kind: m.kind, part: id, voice: d.voice, x: P.x, y: P.y, z: P.z, how });
   for (const [k, n] of Object.entries(d.drop || {})) sim.drop(k, n, P.x, P.y, P.z);
-  if (m.atk && (m.atk.def.part === id)) m.atk = null;
+  if (m.atk && (m.atk.def.part === id)) { m.atk = null; m.alt = undefined; }
+  if (d.opens) { const H = m.parts[d.opens]; if (H.sealed && (!d.all || Object.values(m.def.parts).every((q) => q.opens !== d.opens || !m.parts[q.id].on))) { H.sealed = false; sim.emit('open', { m: m.uid, part: d.opens, x: H.x, y: H.y, z: H.z }); } }
   if (d.kind !== 'shell') stagger(sim, m, m.def.size > 1 ? 0.9 : 1.15, true);
   push(sim, m, d.push || 0, 'break');
   sim.onBreak(m, id, how);
@@ -79,6 +80,7 @@ export function startle(sim, m, at, amount) {
 
 export function alert(sim, m, chain = true) {
   if (m.state === 'fight' || m.state === 'flee' || !hostile(m)) return;
+  if (m.def.mood === 'calm' && !m.hurtOnce) { m.aware = 0.35; return; }
   m.aware = 1.2; m.lost = 0; st(m, m.def.mood === 'shy' && !m.hurtOnce ? 'flee' : 'fight'); m.path = null; m.cds.any = 0.5; sim.emit('alert', { m: m.uid, kind: m.kind, x: m.x, y: m.y + m.def.height, z: m.z }); sim.alarms++;
   if (chain && has(m, 'call')) for (const o of sim.machines) if (o !== m && hostile(o) && dist2(o, m) < (m.def.mood === 'alarm' ? 45 : o.herd && o.herd === m.herd ? 26 : 15)) { o.last = { ...m.last }; if (o.herd && o.herd === m.herd || m.def.mood === 'alarm') alert(sim, o, false); else startle(sim, o, m.last, 0.5); }
 }
@@ -87,7 +89,7 @@ export function alert(sim, m, chain = true) {
 export function visibility(sim, m) {
   const p = sim.player, e = m.def.eye; if (p.state === 'down' || sim.hidden) return 0;
   const blind = !has(m, 'sight'), range = (blind ? 4 : e.range) * sim.diff.sight * (0.55 + 0.45 * sim.clear), d = dist2(m, p);
-  if (d > range || Math.abs(p.y - m.y) > 7 && !m.def.fly) return 0;
+  if (d > range || Math.abs(p.y - m.y) > 7 + (m.def.fly ? 4 : 0)) return 0;
   const a = Math.abs(angDiff(yawTo(m, p), m.yaw + m.look)), near = d < e.near * (p.crouch ? 0.55 : 1);
   if (a > e.half && !near && m.state !== 'fight') return 0;
   EYE.x = m.x; EYE.y = m.y + e.y; EYE.z = m.z; HEAD.x = p.x; HEAD.y = p.y + (p.crouch ? 0.8 : 1.45); HEAD.z = p.z;
@@ -103,14 +105,14 @@ export function stepMachine(sim, m, dt) {
   for (const id in m.parts) m.parts[id].flash = Math.max(0, m.parts[id].flash - dt);
   if (m.state === 'dead') return;
   if (m.state === 'burst') { if (m.t >= GAUGE.burstT) sim.explode(m); return; }
-  if (m.state === 'stall') { place(sim, m); if (m.t > GAUGE.stallT && !m.held) { m.gauge = 34; st(m, m.tuned ? 'work' : 'search'); clip(m, 'rise', 0.9); m.stun = 0.9; sim.emit('rise', { m: m.uid, x: m.x, y: m.y, z: m.z }); } return; }
+  if (m.state === 'stall') { if (m.def.fly) settleY(sim, m, dt); place(sim, m); if (m.t > GAUGE.stallT && !m.held) { m.gauge = 34; st(m, m.tuned ? 'work' : 'search'); clip(m, 'rise', 0.9); m.stun = 0.9; sim.emit('rise', { m: m.uid, x: m.x, y: m.y, z: m.z }); } return; }
 
   // ── pressure ──
   m.calmT += dt; m.ventCd -= dt;
   let drift = 0;
   for (const id in m.parts) if (!m.parts[id].on && d.parts[id].leak) drift -= d.parts[id].leak;
   if (m.burn > 0) { m.burn -= dt; drift += 5.5; if (Math.floor(m.burn * 2) !== Math.floor((m.burn + dt) * 2)) sim.emit('burning', { m: m.uid, x: m.x, y: m.y + 1, z: m.z }); }
-  if (m.calmT > 3.5) { const back = (d.recover ?? 3) * sim.diff.recover; drift += m.gauge < GAUGE.rest ? (has(m, 'refill') ? back : back * 0.25) : has(m, 'vent') ? -back : 0; if (!has(m, 'vent') && m.gauge > GAUGE.rest) drift += 0; }
+  if (m.calmT > 3.5) { const back = (d.recover ?? 3) * sim.diff.recover; drift += (m.led > sim.time ? 2 : 1) * (m.gauge < GAUGE.rest ? (has(m, 'refill') ? back : back * 0.25) : has(m, 'vent') ? -back : 0); if (!has(m, 'vent') && m.gauge > GAUGE.rest) drift += 0; }
   if (drift) { const g = m.gauge, c = m.calmT; push(sim, m, drift * dt); m.calmT = c; if (m.calmT > 3.5 && (g - GAUGE.rest) * (m.gauge - GAUGE.rest) < 0) m.gauge = GAUGE.rest; if (m.state === 'stall' || m.state === 'burst') return; }
   if (m.gauge > GAUGE.hot && has(m, 'vent') && m.ventCd <= 0 && m.spark <= 0 && !m.atk) { m.ventCd = 6; push(sim, m, -24 * d.cap); clip(m, 'shake', 0.7); m.stun = Math.max(m.stun, 0.6); sim.emit('vent', { m: m.uid, x: m.x, y: m.y + 1, z: m.z }); sim.blast(m.x, m.y, m.z, d.radius + 2.2, 12, 5, m); sim.cloud(m.x, m.z, d.radius + 2, 4, m.y); }
   m.oil = Math.max(0, m.oil - dt); m.wet = Math.max(0, m.wet - dt); m.spark = Math.max(0, m.spark - dt * 0.6); m.frost = Math.max(0, m.frost - dt * (m.frost >= 1 ? 0.12 : 0.08));
@@ -120,6 +122,7 @@ export function stepMachine(sim, m, dt) {
   if (m.stun > 0) { m.stun -= dt; m.speed = damp(m.speed, 0, 8, dt); move(sim, m, dt, null, 0); lines(sim, m, dt); place(sim, m); return; }
   if (m.tuned) return stepTuned(sim, m, dt);
 
+  if (d.conductor) { m.conducting = has(m, 'conduct') && m.state === 'fight' && !m.off.conduct; if (m.conducting) for (const o of sim.machines) if (o !== m && hostile(o) && dist2(o, m) < d.conductor) { o.led = sim.time + 0.3; if (o.state === 'work') startle(sim, o, m.last, 0.3 * dt); } }
   // ── senses ──
   const see = visibility(sim, m);
   if (see > 0) { m.aware = Math.min(1.2, m.aware + see * dt * (m.state === 'curious' || m.state === 'search' ? 1.7 : 1.05)); m.last = { x: sim.player.x, y: sim.player.y, z: sim.player.z }; m.lost = 0; } else { m.lost += dt; if (m.state !== 'fight' && m.state !== 'flee') m.aware = Math.max(0, m.aware - dt * 0.16); }
@@ -152,13 +155,16 @@ function face(m, at, dt, k = 1) { m.yaw = turnTo(m.yaw, yawTo(m, at), m.def.turn
 function move(sim, m, dt, to, speed) {
   const w = sim.world;
   if (to) { const want = yawTo(m, to), off = Math.abs(angDiff(want, m.yaw)); m.yaw = turnTo(m.yaw, want, m.def.turn * dt); m.speed = damp(m.speed, speed * clamp(1.25 - off * 0.8, 0.15, 1), 4, dt); } else if (!speed) m.speed = damp(m.speed, 0, 6, dt); else m.speed = damp(m.speed, speed, 5, dt);
-  if (Math.abs(m.speed) < 0.02) { m.wall = null; return; }
+  if (Math.abs(m.speed) < 0.02) { m.wall = null; if (m.def.fly) settleY(sim, m, dt); return; }
   const ox = m.x, oz = m.z; m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt;
   m.wall = w.resolve(m, m.def.radius, m.def.height, 0.7);
   if (w.water(m.x, m.z) > -1e6 && w.ground(m.x, m.z, m.y, 0.7) < m.y - 1) { m.x = ox; m.z = oz; m.wall = m.wall || { kind: 'edge' }; }
   for (const o of sim.machines) if (o !== m && !o.gone && o.state !== 'dead' && Math.abs(o.y - m.y) < 2) { const r = o.def.radius + m.def.radius, q = dist2(o, m); if (q < r && q > 1e-3) { const k = (r - q) / q * 0.5; m.x += (m.x - o.x) * k; m.z += (m.z - o.z) * k; } }
-  m.y = damp(m.y, w.ground(m.x, m.z, m.y, 0.7), 14, dt);
+  settleY(sim, m, dt);
 }
+
+/** Feet on the ground, or as high as its burner keeps it. */
+function settleY(sim, m, dt) { const g = sim.world.ground(m.x, m.z, m.def.fly ? m.y + 3 : m.y, 0.7); if (!m.def.fly) { m.y = damp(m.y, g, 14, dt); return; } const want = m.off.fly || m.state === 'stall' || m.state === 'burst' ? 0.55 : m.alt ?? m.def.fly; m.y = damp(m.y, g + want, m.alt !== undefined && m.alt < 1 ? 16 : m.off.fly ? 6 : 3, dt); }
 
 /** Walks to a point along the street grid. True on arrival. */
 export function follow(sim, m, dt, to, speed, near = 1) {
@@ -177,7 +183,7 @@ export function follow(sim, m, dt, to, speed, near = 1) {
 
 // ── jobs ──────────────────────────────────────────────────────────────────────
 function work(sim, m, dt, top) {
-  const j = m.job, d = m.def; m.look = damp(m.look, m.clip === 'idle' ? Math.sin(m.t * 0.7 + m.slot * 6) * 0.5 : 0, 2, dt);
+  const j = m.job, d = m.def; if (d.still) { move(sim, m, dt, null, 0); m.look = 0; clip(m, m.t % 14 > 11 && m.aware < 0.1 ? 'work' : 'idle'); return; } m.look = damp(m.look, m.clip === 'idle' ? Math.sin(m.t * 0.7 + m.slot * 6) * 0.5 : 0, 2, dt);
   // thirsty machines drink first
   if (m.gauge < 32 && has(m, 'refill') && m.calmT > 2) { const h = sim.nearestHydrant(m); if (h && follow(sim, m, dt, h, d.walk * 1.4 * top, 1.9)) { m.gauge = Math.min(GAUGE.rest, m.gauge + 11 * dt); clip(m, 'work'); face(m, h, dt); } return; }
   const lead = m.herd && sim.machines.find((o) => o.herd === m.herd && !o.gone && o.state === 'work');
@@ -214,11 +220,11 @@ export function fight(sim, m, dt, top) {
   for (const k in m.cds) m.cds[k] -= dt;
   if (m.atk) return attack(sim, m, dt, T, top);
   if (!m.tuned && isP && m.lost > 6.5) { m.aware = 0.5; m.path = null; st(m, 'search'); sim.emit('lost', { m: m.uid }); return; }
-  const at = isP && m.lost > 0.6 ? m.last : T, dist = dist2(m, at), up = Math.abs(T.y - m.y), sees = isP ? m.lost < 0.6 : sim.world.sees({ x: m.x, y: m.y + 1.2, z: m.z }, { x: T.x, y: T.y + 1.2, z: T.z });
+  const at = isP && m.lost > 0.6 ? m.last : T, dist = dist2(m, at), up = Math.max(0, Math.abs(T.y - m.y) - (d.fly ? 4 : 0)), sees = isP ? m.lost < 0.6 : sim.world.sees({ x: m.x, y: m.y + 1.2, z: m.z }, { x: T.x, y: T.y + 1.2, z: T.z });
   // pick a blow that fits, honouring turns so that a group does not strike all at once
   if (sees && (m.cds.any ?? 0) <= 0 && sim.mayAttack(m)) {
     let sum = 0; const can = [];
-    for (const a of d.attacks) if (usable(m, a) && (m.cds[a.id] ?? 0) <= 0 && dist >= a.min && dist <= a.max && (up < 2.4 || a.high)) { can.push(a); sum += a.w || 1; }
+    for (const a of d.attacks) if (usable(m, a) && (m.phase || 0) >= (a.phase || 0) && (m.cds[a.id] ?? 0) <= 0 && dist >= a.min && dist <= a.max && (up < 2.4 || a.high)) { can.push(a); sum += a.w || 1; }
     if (can.length && Math.abs(angDiff(yawTo(m, T), m.yaw)) < 0.7) { let r = sim.rng.next() * sum, a = can[0]; for (const c of can) { r -= c.w || 1; if (r <= 0) { a = c; break; } } begin(sim, m, a, T); return; }
   }
   const want = up > 2.4 ? 8 : d.keep ?? 2.6;
@@ -226,7 +232,7 @@ export function fight(sim, m, dt, top) {
 }
 
 function begin(sim, m, a, T) {
-  const k = (m.gauge > GAUGE.hot ? 0.85 : m.gauge < GAUGE.slow ? 1.35 : 1) * (m.frost >= 1 ? 1.5 : 1) * (sim.difficulty === 'storia' ? 1.25 : 1);
+  const led = m.led > sim.time; const k = (led ? 0.8 : 1) * (m.gauge > GAUGE.hot ? 0.85 : m.gauge < GAUGE.slow ? 1.35 : 1) * (m.frost >= 1 ? 1.5 : 1) * (sim.difficulty === 'storia' ? 1.25 : 1);
   m.atk = { def: a, phase: 'wind', t: 0, wind: a.wind * k, act: a.act, rec: a.rec * k, done: false, T }; m.speed = 0; clip(m, a.clip, m.atk.wind + a.act + m.atk.rec); m.clipT = 0;
   sim.emit('windup', { m: m.uid, id: a.id, t: m.atk.wind, x: m.x, y: m.y + m.def.height * 0.7, z: m.z, shape: a.shape });
 }
@@ -235,13 +241,14 @@ function attack(sim, m, dt, T, top) {
   const A = m.atk, a = A.def; A.t += dt; m.path = null;
   if (A.phase === 'wind') {
     if (A.t < A.wind * 0.75) face(m, T, dt, 1.5); move(sim, m, dt, null, 0);
-    if (a.shape === 'spot') { A.x = m.x + Math.sin(m.yaw) * a.at; A.z = m.z + Math.cos(m.yaw) * a.at; } else if (a.shape === 'lob' && A.t < A.wind * 0.8) { A.x = T.x; A.z = T.z; A.y = T.y; }
+    if (a.shape === 'spot') { A.x = m.x + Math.sin(m.yaw) * a.at; A.z = m.z + Math.cos(m.yaw) * a.at; } else if ((a.shape === 'lob' || a.shape === 'dive') && A.t < A.wind * 0.7) { A.x = T.x; A.z = T.z; A.y = T.y; }
     if (A.t >= A.wind) { A.phase = 'act'; A.t = 0; sim.emit('strike', { m: m.uid, id: a.id, shape: a.shape, elem: a.elem, x: m.x, y: m.y, z: m.z, yaw: m.yaw, len: a.len, half: a.half, ax: A.x, az: A.z, dur: a.act }); }
   } else if (A.phase === 'act') {
+    if (a.shape === 'dive') { m.alt = 0.35; const k = 1 - Math.exp(-14 * dt); m.x += (A.x - m.x) * k; m.z += (A.z - m.z) * k; settleY(sim, m, dt * 1.6); } if (a.shape === 'wave') A.r = A.t * a.speed;
     if (a.shape === 'charge') { const h = m.speed; move(sim, m, dt, null, a.speed * top); m.speed = Math.max(h, a.speed * top * 0.7); m.x += 0; if (m.oil > 0) m.yaw += Math.sin(m.clipT * 9) * dt * 3; if (m.wall && m.speed > 4 && A.t > 0.12) { sim.emit('crash', { m: m.uid, x: m.x, y: m.y + 0.8, z: m.z }); push(sim, m, -7); m.atk = null; m.speed = -1.5; m.cds[a.id] = a.cd; m.cds.any = 0.8; stagger(sim, m, 1.5, true); return; } } else move(sim, m, dt, null, 0);
     if (a.shape === 'shots') { A.n = A.n ?? 0; if (A.t >= A.n * a.act / a.count) { A.n++; sim.enemyShot(m, a, T, A.n); } } else if (a.shape === 'lob') { if (!A.done) { A.done = true; sim.lob(m, a, A); } } else strike(sim, m, a, A);
     if (A.t >= A.act) { A.phase = 'rec'; A.t = 0; }
-  } else { move(sim, m, dt, null, 0); if (A.t >= A.rec) { m.cds[a.id] = a.cd; m.cds.any = 0.55 + m.slot * 0.5; m.atk = null; } }
+  } else { move(sim, m, dt, null, 0); if (A.t >= A.rec) { m.alt = undefined; m.cds[a.id] = a.cd; m.cds.any = 0.55 + m.slot * 0.5; m.atk = null; } }
 }
 
 function strike(sim, m, a, A) {
@@ -250,13 +257,15 @@ function strike(sim, m, a, A) {
     const isP = T === sim.player, r = isP ? 0.35 : T.def.radius, d = dist2(m, T), dy = T.y - m.y; let ok = false;
     if (a.shape === 'cone') ok = d < a.len + r && Math.abs(angDiff(yawTo(m, T), m.yaw)) < a.half + r / Math.max(d, 0.6) && dy < 3 && dy > -2 && sim.world.sees({ x: m.x, y: m.y + 1.2, z: m.z }, { x: T.x, y: T.y + 0.9, z: T.z });
     else if (a.shape === 'circle') ok = d < a.rad + r && Math.abs(dy) < (a.tall ?? 1.4);
+    else if (a.shape === 'dive') ok = A.t > a.act * 0.35 && d < a.rad + r && Math.abs(dy) < 2.2;
+    else if (a.shape === 'wave') ok = Math.abs(d - A.r) < 0.8 && T.y - sim.world.ground(T.x, T.z, T.y, 0) < 0.35 && Math.abs(dy) < 2.5 && A.r > 1.5;
     else if (a.shape === 'spot') ok = Math.hypot(T.x - A.x, T.z - A.z) < a.rad + r && Math.abs(dy) < 1.8;
     else if (a.shape === 'charge') ok = d < m.def.radius + r + 0.35 && Math.abs(dy) < 1.6;
     if (!ok) continue;
     if (isP) { if (sim.player.inv > 0) { if (sim.player.state === 'dodge' || a.shape === 'charge') { sim.dodged(m); (A.hitSet ??= new Set()).add(T); } continue; /* a blow dodged stays dodged */ } }
     (A.hitSet ??= new Set()).add(T);
-    const dmg = a.dmg * (m.gauge > GAUGE.hot ? 1.25 : 1);
-    if (isP) { sim.hurt(dmg, m, a.knock || 3); if (a.elem === 'wet') sim.player.wet = 5; } else { hit(sim, T, null, dmg, { foe: true, leak: dmg * 0.8, from: m }); if (a.knock > 6) stagger(sim, T, 0.8); }
+    const dmg = a.dmg * (m.led > sim.time ? 1.15 : 1) * (m.gauge > GAUGE.hot ? 1.25 : 1);
+    if (isP) { sim.hurt(dmg, m, a.knock || 3); if (a.elem === 'wet') sim.player.wet = 5; if (a.elem === 'light') sim.emit('dazzle'); } else { hit(sim, T, null, dmg, { foe: true, leak: dmg * 0.8, from: m }); if (a.knock > 6) stagger(sim, T, 0.8); }
   }
 }
 
@@ -265,7 +274,7 @@ function lines(sim, m, dt) {
   m.lines = 0;
   for (const L of sim.lines) {
     if (L.gone) continue; const A = L.a.m === m ? L.a : L.b?.m === m ? L.b : null; if (!A || !L.b) continue; m.lines++;
-    const O = A === L.a ? L.b : L.a, o = sim.endPos(O), h = sim.endPos(A), dx = o.x - h.x, dz = o.z - h.z, l = Math.hypot(dx, dz);
+    const O = A === L.a ? L.b : L.a; if (m.def.fly && !m.off.fly) m.alt = 1.2; const o = sim.endPos(O), h = sim.endPos(A), dx = o.x - h.x, dz = o.z - h.z, l = Math.hypot(dx, dz);
     if (l > L.len) { const ex = l - L.len; m.x += dx / l * ex * (O.m && O.m.state !== 'stall' ? 0.5 : 1); m.z += dz / l * ex * (O.m && O.m.state !== 'stall' ? 0.5 : 1); m.speed *= Math.exp(-6 * dt); L.hp -= dt * (6 + m.def.size * 9) * sim.stat.rope; L.pull = 1; m.y = damp(m.y, sim.world.ground(m.x, m.z, m.y, 0.7), 14, dt);
       if (A.part && m.parts[A.part].on) { const P = m.parts[A.part]; P.hp -= dt * 13; if (P.hp <= 0) { breakPart(sim, m, A.part, 'rope'); L.gone = true; } }
       if (O.m) { O.m.x -= dx / l * ex * 0.25; O.m.z -= dz / l * ex * 0.25; }
