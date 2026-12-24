@@ -1,6 +1,6 @@
 /**
  * The peoples of the realm. Each one has a gift that changes how it is played, a weakness and a monument with a power of its own.
- * The Azure Crown has neither gifts nor weaknesses: the campaign and older saves are played with it.
+ * The Azure Crown has neither gifts nor weaknesses: Forty Bells and older saves are played with it.
  */
 import type { ResourceType, UnitKind } from './types';
 

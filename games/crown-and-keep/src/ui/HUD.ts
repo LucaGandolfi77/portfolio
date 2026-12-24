@@ -188,7 +188,7 @@ export class HUD {
       : '';
     const done = status.objectives.filter((o) => o.done).length;
     const until = scenario.scenario.objectives.find((o) => o.kind === 'survive');
-    const left = status.timeLeft ?? (until?.kind === 'survive' ? Math.max(0, until.seconds - this.game.world.time) : null);
+    const left = status.timeLeft ?? (until?.kind === 'survive' && until.seconds > this.game.world.time ? until.seconds - this.game.world.time : null);
     const html = `<button data-a="goals" aria-expanded="${this.goalsOpen}">${icon('flag')}<b>${t(`s.${scenario.scenario.id}`)}</b><span>${left === null ? `${done}/${status.objectives.length}` : clockText(left)}</span></button>${rows ? `<ul>${rows}</ul>` : ''}`;
     if (html === this.goalsShown) return;
     this.goalsShown = html;

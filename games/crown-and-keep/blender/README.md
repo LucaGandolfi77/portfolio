@@ -19,7 +19,7 @@ blender --background --factory-startup --python blender/build_props.py -- --out 
 | `ck/people.py`, `horse.py`, `ram.py`, `beasts.py` | characters, their tools and what they carry |
 | `ck/clips.py` | every action as key poses, with the moment of the blow |
 | `ck/kit.py`, `buildings.py`, `nature.py` | timber, stone and roofs; buildings; trees, deposits and crops |
-| `ck/folk.py`, `wonders.py` | what each people wears over the common bodies; the monuments |
+| `ck/folk.py`, `folk_history.py`, `wonders.py`, `wonders_history.py` | what each people wears over the common bodies; the monuments |
 | `ck/pack.py` | the `.ckp` writer |
 
 ## The `.ckp` pack

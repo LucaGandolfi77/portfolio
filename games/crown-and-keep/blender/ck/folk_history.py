@@ -32,10 +32,12 @@ def rome(lod=0):
     g.loft([dict(c=(0, 1.400, .0), r=(.150, .128), bone=w2('chest', 'chest', 1)), dict(c=(0, 1.485, .004), r=(.094, .096), bone=w2('chest', 'head', .6))], n=9, cap0=False, cap1=False)
     g.on_body().box((0, 1.385, .140), (.060, .075, .035), taper=(.6, 1))
     g.set(LEATHER, PLAIN, bone=w2('pelvis', 'pelvis', 1))
-    for i in range(9 if not lod else 5):
-        a = math.radians(-70 + 140 * i / (8 if not lod else 4))
+    straps = (9, 5, 3)[lod]
+    for i in range(straps):
+        a = math.radians(-70 + 140 * i / (straps - 1))
         g.at().box((math.sin(a) * .215, .830, math.cos(a) * .165), (.050, .200, .014), rot=ry(math.degrees(a)))
-        g.set(BRONZE, METAL).ball((math.sin(a) * .222, .765, math.cos(a) * .174), .013, n=4, m=2)
+        if not lod:
+            g.set(BRONZE, METAL).ball((math.sin(a) * .222, .765, math.cos(a) * .174), .013, n=4, m=2)
         g.set(LEATHER, PLAIN)
     laurel(g, HAT_A)
     straw_hat(g, HAT_B)
@@ -49,7 +51,7 @@ def rome(lod=0):
         if crest:
             g.tube((0, 1.86, 0), (0, 1.91, 0), .014, .014, n=5)
             g.set(WHITE, TEAM)
-            n = 9 if not lod else 5
+            n = (9, 5, 4)[lod]
             along = crest == 'x'
             for i in range(n):
                 a = math.radians(-78 + 156 * i / (n - 1))
@@ -133,7 +135,7 @@ def danse(lod=0):
     # ribs and collar bones over the tunic
     g.on_body().set(bone, SKIN)
     g.box((0, 1.290, .164), (.026, .230, .016))
-    for i in range(4 if not lod else 3):
+    for i in range((4, 3, 2)[lod]):
         y = 1.375 - .058 * i
         for s in (1, -1):
             g.tube((s * .010, y, .168), (s * (.120 - .008 * i), y + .016, .138), .013, .010, n=4), g.tube((s * (.120 - .008 * i), y + .016, .138), (s * (.180 - .010 * i), y + .036, .070), .010, .008, n=4)
@@ -416,7 +418,7 @@ def emus(lod=0):
         g.set(dark, PLAIN).box((s * .056, 1.946, .066), (.024, .012, .056), rot=ry(s * 12) @ rx(24))
     # shaggy coat: layers of hanging feathers
     for row, (y, rx_, rz_, h, bn) in enumerate(((1.385, .205, .145, .150, ('chest', 'chest', 1)), (1.265, .235, .180, .165, ('chest', 'spine', .7)), (1.130, .235, .190, .170, ('spine', 'pelvis', .6)))):
-        n = (16, 9, 6)[lod]
+        n = (16, 8, 4)[lod]
         for i in range(n):
             a = 2 * math.pi * (i + .5 * (row % 2)) / n
             if row == 0 and lod == 0 and i % 4 == 0:

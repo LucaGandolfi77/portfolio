@@ -1,7 +1,7 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-24
 
@@ -11,12 +11,12 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-**A complete medieval real-time strategy game that lives in a phone browser.** Gather, build, hold the Great Hall and win back a broken crown, in single matches or in an eight-mission campaign. Installable, offline, English and Italian.
+**A complete medieval real-time strategy game that lives in a phone browser.** Gather, build, hold the Great Hall and win back a broken crown, in single matches or in two eight-mission campaigns. Installable, offline, English and Italian.
 
 ![A battle at the edge of the village](public/icons/screenshot-wide.jpg)
 
@@ -29,18 +29,19 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | | |
 |---|---|
 | **People** | Villager, Militia, Spearman, Archer, Scout, Battering Ram |
-| **Peoples** | Twelve, see below: humans, elves, dwarves, orcs, mushroom folk, Salsomaggiore Terme, Fidenza, cats, geese, grannies, anolini and a ministry |
+| **Peoples** | Twenty, see below: from elves, legionaries and Vikings to Salsomaggiore Terme, Fidenza, grannies, snail knights and emus |
 | **Buildings** | A monument for each people, Great Hall, House, Lumber Camp, Mining Camp, Mill, Farm, Barracks, Archery Range, Stable, Siege Workshop, Market, Watchtower, Palisade, Gate |
 | **Ages** | Hamlet, Banner, Keep, with 14 things to research |
 | **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
-| **Campaign** | A lesson and eight missions with a story, up to three stars each, and an ending |
-| **Skirmish** | Land, rival, starting wealth; your people and the rival’s, 17 feats; charts at the end of each match |
+| **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
+| **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
+| **Skirmish** | Land, rival, starting wealth; your people and the rival’s, 19 feats; charts at the end of each match |
 
 **Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
 
-### Twelve peoples
+### Twenty peoples
 
-In a skirmish both sides choose a people, or let chance decide. Each has a **gift** that changes how it is played, a **weakness**, soldiers with their own look and names, and a **monument** (second Age, only one) with a power that lasts while it stands. The campaign is played with the Azure Crown.
+In a skirmish both sides choose a people, or let chance decide. Each has a **gift** that changes how it is played, a **weakness**, soldiers with their own look and names, and a **monument** (second Age, only one) with a power that lasts while it stands. *Forty Bells* is played with the Azure Crown, *The Lost Recipe* with a different people every time. The models of a people are fetched when somebody first chooses it, and kept for playing offline.
 
 | People | Gift | Weakness | Monument |
 |---|---|---|---|
@@ -56,8 +57,16 @@ In a skirmish both sides choose a people, or let chance decide. Each has a **gif
 | **Grand Duchy of the Grannies** | villagers fight like soldiers, richer fields | slow | Sunday Cauldron: food |
 | **County of the Anolini** | soldiers cost no gold and a little less, richer fields | poor miners, softer blows | Broth Fountain: heals nearby |
 | **Ministry of the Stamp** | whoever they strike is slowed by paperwork, cheap research | everything takes longer | One-Stop Desk: enemies nearby queue |
+| **Lost Legion** (Rome) | shields side by side halve the arrows, +1 armour | dearer soldiers | Aqueduct: more work done |
+| **Vikings** | plunder from every enemy and building felled | poor farmers, wooden walls | Longship on land: quicker march |
+| **Danse Macabre** | one fallen enemy in five or so joins the dance | bones: fragile | Midnight Bell: two in five |
+| **Clockwork Court** | wound tighter with every Age: faster work and training | slow to gather, slow on foot | Elephant Clock: training leaps ahead |
+| **Duchy of Parma** | stronger near its own buildings, rich fields | weaker far from home | Pink Baptistery: stronger still at home |
+| **Umarells** | villagers standing by speed up building sites, cheaper buildings | slow walkers | Eternal Building Site: cheaper again |
+| **Snail Knights** | below half strength they withdraw into the shell | they are snails | Illuminated Codex: faster research |
+| **Undefeated Emus** | one blow in five misses them, quick on foot | thin walls, light bones | Podium of 1932: almost one in three |
 
-The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: their monuments are inspired by the Terme Berzieri and the cathedral of San Donnino, not copies of them.
+The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: so is Parma; their monuments are inspired by the Terme Berzieri, the cathedral of San Donnino and the baptistery of Parma, not copies of them.
 
 **Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
 
@@ -141,7 +150,7 @@ npm run budget     # limits below, offline start and console errors, on the buil
 |---|---|
 | First download, compressed | 3 MB |
 | Models and animations | 1.75 MB |
-| Models of the other peoples, fetched later | 1.1 MB |
+| Models of the other peoples, one people, fetched when chosen | 0.12 MB |
 | Draw calls, 200-unit battle, shadows included | 110 |
 | Triangles, same battle | 350,000 |
 | Texture memory | 32 MB |
@@ -156,7 +165,7 @@ src/core/      numbers, texts (EN/IT), maps, difficulty, feats, clip times
 src/sim/       World: the whole match at a fixed 20 steps per second, no drawing
 src/worker/    A* and flow fields in a Web Worker
 src/ai/        the rival, on the same orders the player has
-src/campaign/  missions, objectives, progress
+src/campaign/  the two campaigns: missions, objectives, progress
 src/engine/    loop, commands, saving, quality
 src/render/    scene, terrain, instanced crowd, fog, effects
 src/ui/        HUD, menus, gestures, minimap

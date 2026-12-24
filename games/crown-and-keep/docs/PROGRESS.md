@@ -1,7 +1,32 @@
 # Progress note (for whoever resumes)
-Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) is on branch `claude/crown-and-keep-complete`.
+Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) and 0.5.0 (twenty peoples, The Lost Recipe, almanac) are on branch `claude/crown-and-keep-complete`.
 
 - Sources, models and `site/` match. Rebuild with `npm run build` after any change in `src/` or `public/`.
-- A people is one entry in `src/core/civs.ts` (rules, looks, monument), one in `src/core/civText.ts`, one kit in `blender/ck/folk.py`, one monument in `blender/ck/wonders.py` and one face in `public/icons/peoples.jpg` (same order as `CIV_IDS`).
-- Scripts play every people against the Azure Crown with `MATCHES=peoples`; the campaign is still won in all eight missions, and lost when ignored.
+- A people is one entry in `src/core/civs.ts` (rules, looks, monument), two in `src/core/civText.ts` (words, historical note), one kit in `blender/ck/folk*.py`, one monument in `blender/ck/wonders*.py` and one face in `public/icons/peoples.jpg` (same order as `CIV_IDS`).
+- The packs of the peoples are not precached: `src/render/gl/folkStore.ts` fetches them on demand and keeps them in a cache of its own.
+- Missions: `src/campaign/scenarios.ts` (Forty Bells), `recipe.ts` (The Lost Recipe), words of the latter in `src/core/recipeText.ts`.
+- Scripts play every people against the Azure Crown with `MATCHES=peoples`; with `MATCHES=campaign` all sixteen missions are won when played and lost when ignored.
 - Never tried: a real iPhone, a person listening to the sound, people playing for balance.
+
+## Sources of the historical notes
+Checked in December 2026. `told` marks what historians doubt or cannot check, `myth` what is wrong.
+
+- Azure Crown: en.wikipedia.org/wiki/Iron_Crown
+- Elves: en.wikipedia.org/wiki/Wi%C3%B0_f%C3%A6rstice
+- Dwarves, Orcs: en.wikipedia.org/wiki/Orc, en.wikipedia.org/wiki/Dwarves_in_Middle-earth
+- Mushroom Folk: guinnessworldrecords.com/world-records/66481-largest-fungi, oregonencyclopedia.org
+- Salsomaggiore: cultura.gov.it/luogo/terme-berzieri, visitsalsomaggiore.it; Galileo Chini and 1923: en.wikipedia.org/wiki/Galileo_Chini, museidigenova.it/en/node/12930
+- Fidenza and Sigeric: en.wikipedia.org/wiki/Via_Francigena, peterrobins.co.uk/itineraries/sigeric.html
+- Cats: thijsporck.com/2016/08/08/paws-pee-and-pests/
+- Geese: Livy; en.wikipedia.org/wiki/Marcus_Manlius_Capitolinus
+- Grannies (Caterina Sforza): en.wikipedia.org/wiki/Giovanni_delle_Bande_Nere
+- Anolini: Salimbene only through secondary sources; he does not name anolini
+- Ministry: wordhistories.net/2018/01/11/red-tape-origin/, wordorigins.org
+- Lost Legion: wordorigins.org/big-list-entries/salary
+- Vikings: history.com, en.wikipedia.org/wiki/Carl_Emil_Doepler (also Gjermundbu)
+- Danse Macabre: en.wikipedia.org/wiki/Danse_Macabre, publicdomainreview.org
+- Clockwork Court: nationalgeographic.com, publicdomainreview.org (al-Jazari)
+- Parma: gohistoric.com, piazzaduomoparma.com; siege of 1247-48: en.wikipedia.org/wiki/Battle_of_Parma
+- Umarells: en.wikipedia.org/wiki/Umarell
+- Snails: bl.uk/stories/blogs/posts/knight-v-snail, bangor.ac.uk
+- Emus: en.wikipedia.org/wiki/Emu_War

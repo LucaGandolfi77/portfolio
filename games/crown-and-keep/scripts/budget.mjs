@@ -57,7 +57,7 @@ page.on('request', (r) => later(r.url()) && asked.push(r.url().replace(/.*folk_|
 const battle = await page.evaluate(async () => {
   const g = window.crownKeep;
   // The two peoples with the most to draw, in the Age with the most armour.
-  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'fungi', rival: 'cats' });
+  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'emus', rival: 'danse' });
   while (g.state !== 'playing') await new Promise((r) => setTimeout(r, 50));
   const w = g.world;
   w.silenceAi();
@@ -118,9 +118,9 @@ console.log('ok   starts again without a network');
 check('packs fetched for two peoples', new Set(asked.slice(0, 2)).size === 2 ? asked.length : 99, 2, '', 0);
 const kept = await page.evaluate(async () => {
   const g = window.crownKeep;
-  await g.summon(['fungi']);
+  await g.summon(['emus']);
   await g.summon(['geese']);
-  return [g.dressed('fungi'), g.dressed('geese')];
+  return [g.dressed('emus'), g.dressed('geese')];
 });
 check('a people already played is missing offline', kept[0] ? 0 : 1, 0, '', 0);
 check('a people never chosen appears offline', kept[1] ? 1 : 0, 0, '', 0);

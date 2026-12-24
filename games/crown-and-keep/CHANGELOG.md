@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- The Lost Recipe, a second campaign: eight missions, each played with a different people, three stars each, an ending of its own. The first campaign is still there, now called Forty Bells.
+- Eight more peoples: the Lost Legion, Vikings, Danse Macabre, Clockwork Court, Duchy of Parma, Umarells, Snail Knights and the Undefeated Emus, each with its own gift, weakness, soldiers and monument.
+- An almanac with a historical note for every people and every chapter won. A label says whether it is true, handed down or a false myth.
+- Two feats about The Lost Recipe.
+
+### Changed
+
+- The models of a people are fetched only when somebody chooses it, or opens a mission it appears in; after that they work offline. The picker says whether they are ready.
+- Objectives call monuments and soldiers by the names of the people being played.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
