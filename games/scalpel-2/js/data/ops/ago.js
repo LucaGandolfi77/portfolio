@@ -11,7 +11,7 @@ export default {
     { id: 'floor', tex: 'lung', tint: 0xe8b8ae, z: -.46, hk: .6 },
   ],
   workZ: -.27, poolZ: -.36, models: ['schegge'],
-  objects: [{ id: 'ago', kind: 'needle', model: 'sewneedle', echo: true, x: -.42, y: -.30, z: -.27, ang: .9, rot: .9, len: .46, gx: .10, gy: .13, rise: .2, tol: .05, give: .16, drag: 1.3, drift: { x: .034, y: .026, r: -.03 }, edge: { x: .50, y: .40, r: .22, fx: { st: -14, bleed: { x: .22, y: .16, rate: 1.2 }, sound: 'alarm', flag: 'touched' } } }],
+  objects: [{ id: 'ago', kind: 'needle', model: 'sewneedle', echo: true, x: -.42, y: -.30, z: -.27, ang: .9, rot: .9, len: .46, gx: .10, gy: .13, rise: .2, tol: .06, give: .18, drag: 1.3, drift: { x: .034, y: .026, r: -.03 }, edge: { x: .50, y: .40, r: .22, fx: { st: -14, bleed: { x: .22, y: .16, rate: 1.2 }, sound: 'alarm', flag: 'touched' } } }],
   phases: [
     { id: 'numb', type: 'inject', x: -.05, y: -.05, want: 1, on: 'skin', tool: 'syringe', par: 6, goal: ['Addormenta la zona: spingi fino alla tacca', 'Numb the area: press to the mark'], say: ['nives', 'Un ago da ricamo, entrato dal gomito tre settimane fa. Da allora viaggia.', 'An embroidery needle, in through the elbow three weeks ago. It has been travelling since.'] },
     { id: 'scan', type: 'scan', obj: 'ago', on: 'skin', tool: 'probe', par: 10, time: 1.8, goal: ['Fai scorrere la sonda e resta sull’ago', 'Slide the probe and stay on the needle'], say: ['teo', 'La lastra diceva spalla. Questa non è la spalla.', 'The X-ray said shoulder. This is not the shoulder.'], end: { aim: { slit: 'skin', obj: 'ago', dx: .10, dy: .08 } } },

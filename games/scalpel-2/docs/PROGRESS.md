@@ -1,6 +1,6 @@
 # Scalpel 2 — stato dei lavori
 
-Versione 1.0.0, 23 dicembre 2026. Completo: nove operazioni, storia, finale, guardia di notte, IT/EN, uso senza rete.
+Versione 1.1.0, 24 dicembre 2026. Completo: nove operazioni, storia, finale, guardia di notte, IT/EN, uso senza rete.
 
 ## Verificato
 
@@ -19,3 +19,4 @@ Versione 1.0.0, 23 dicembre 2026. Completo: nove operazioni, storia, finale, gua
 - 3D in tempo reale con three.js (copiato in `vendor/`): i tessuti sono fogli deformabili con una fessura; colori, normali e altezze sono cotti in Blender.
 - L'arte si rigenera con `scripts/art.sh patches|models|icons|portraits|scenes|appicon`, poi `scripts/pack.sh`. I file intermedi vanno in `$S2_TMP`.
 - `tools/blender/scalpel2_assets.py` riguarda la vecchia versione 0.1.0 e non serve più.
+- Le cause degli errori stanno in `js/sim/debrief.js`, le frasi in `js/ui/lessons.js`. Se cambia una formula in `goals.js`, va aggiornata la voce corrispondente.

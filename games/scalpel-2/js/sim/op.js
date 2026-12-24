@@ -5,6 +5,7 @@ import { Breath } from './breath.js';
 import { Fluid } from './fluid.js';
 import { goals, grip } from './goals.js';
 import { LEVELS } from './levels.js';
+import { weight, why, costs } from './debrief.js';
 
 export const DT = 1 / 60;
 const GAUZE_LIFE = 16;
@@ -28,7 +29,7 @@ export class Operation {
     this.tool = def.tools[0];
     this.tip = { x: 0, y: -1, tx: 0, ty: -1, down: false }; this.beam = null; this.near = 9;
     this.count = { graze: 0, deep: 0, tear: 0, scrape: 0, yank: 0, crush: 0, snap: 0, nick: 0, prick: 0, sting: 0, nerve: 0, burn: 0, wrong: 0 };
-    this.stuck = 0; this.qs = []; this.order = 100; this.lost = 0; this.hidden = {}; this.dark = !!def.dark; this.swayK = 1; this.reactT = 0;
+    this.stuck = 0; this.qs = []; this.slips = []; this.toll = { blood: 0, air: 0, hand: 0, ill: 0, heart: 0 }; this.order = 100; this.lost = 0; this.hidden = {}; this.dark = !!def.dark; this.swayK = 1; this.reactT = 0;
     this.phases = def.phases.map((p) => ({ ...p })); this.pi = -1; this.goal = null; this.waitT = 0; this.idle = 0; this.surface = true;
     this.m = { x: 0, y: 0, z: 0 }; this.song = def.song ? { midi: def.song[0], on: false, i: 0 } : null;
     if (def.dark0) this.dark = true;
@@ -108,12 +109,12 @@ export class Operation {
     this.fluid.suck(p.x, p.y, .19, 1.2);
   }
   gauzeOff(i) { this.gauzes.splice(i, 1); this.removedGauze++; this.emit('gauzeOff', { n: this.gauzes.length }); }
-  seal(b) { this.heatN = (this.heatN || 0) + 1; this.heatS = (this.heatS || 0) + Math.abs(b.heat - .92); b.sealed = true; b.heat = 1; this.emit('sealed', { x: b.x, y: b.y }); }
+  seal(b) { this.heatN = (this.heatN || 0) + 1; this.heatS = (this.heatS || 0) + Math.abs(b.heat - .92); this.heatD = (this.heatD || 0) + b.heat - .92; b.sealed = true; b.heat = 1; this.emit('sealed', { x: b.x, y: b.y }); }
   occlude(vessel) { for (const b of this.bleeders) if (b.vessel === vessel) { b.dry = true; } this.flags[`occ_${vessel}`] = true; }
   ooze(x, y, a) { this.fluid.add(x, y, a * this.lv.bleed, .035); }
   flood(x, y, a) { this.fluid.clear = Math.min(1, this.fluid.clear + a * .5); this.fluid.add(x, y, a, .22); }
   hurt(kind, x, y, dmg, bleed) {
-    this.count[kind] = (this.count[kind] || 0) + 1; this.st -= dmg * this.lv.hurt; this.cap -= dmg * .35 * this.lv.hurt;
+    this.count[kind] = (this.count[kind] || 0) + 1; this.slips.push({ kind, id: this.goal?.id }); this.toll.hand += dmg * this.lv.hurt; this.st -= dmg * this.lv.hurt; this.cap -= dmg * .35 * this.lv.hurt;
     this.stress = Math.min(1, this.stress + dmg * .05); this.reactT = .5;
     if (bleed && this.bleeders.filter((b) => !b.sealed && !b.dry).length < 6) this.addBleeder({ x: x + this.rng.range(-.015, .015), y: y + this.rng.range(-.015, .015), rate: bleed.rate });
     this.emit('hurt', { kind, x, y });
@@ -200,13 +201,13 @@ export class Operation {
     if (this.crisis) { const c = this.crisis; c.t += dt; this.hr = 0; this.motion(); if (c.t > 15) { this.crisis = null; this.finish(false); } return; }
     const slow = this.mode === 'choice' ? .22 : 1, d = dt * slow;
     this.reactT = Math.max(0, this.reactT - d);
-    this.breath.step(d, (k, e) => { if (k === 'gasp') { this.st -= 5 * this.lv.hurt; this.stress = Math.min(1, this.stress + .5); } if (k === 'inhale') this.onInhale(); this.emit(k, e); }, clamp((60 - this.st) / 100));
+    this.breath.step(d, (k, e) => { if (k === 'gasp') { this.st -= 5 * this.lv.hurt; this.toll.air += 5 * this.lv.hurt; this.stress = Math.min(1, this.stress + .5); } if (k === 'inhale') this.onInhale(); this.emit(k, e); }, clamp((60 - this.st) / 100));
     // heart
     if (!this.heartOff) {
       const target = (this.def.hr || 74) + (100 - this.st) * .6 + this.stress * 26 + Math.max(0, 94 - this.breath.o2) * 1.6;
       this.hr += (target - this.hr) * Math.min(1, d * 1.2); this.beatPh += d * this.hr / 60;
       if (this.beatPh >= 1) { this.beatPh %= 1; this.beatT = this.t; this.emit('beat', { hr: this.hr }); }
-    } else { this.hr = 0; this.st -= d * 1.15 * this.lv.hurt; }
+    } else { this.hr = 0; this.st -= d * 1.15 * this.lv.hurt; this.toll.heart += d * 1.15 * this.lv.hurt; }
     this.stress = Math.max(0, this.stress - d * .09);
     // bleeding
     let flow = 0;
@@ -220,8 +221,8 @@ export class Operation {
     if (this.fluid.total < .03) this.fluid.clear = 0; else this.fluid.clear = Math.max(0, this.fluid.clear - flow * d * .06);
     this.flow = flow; this.lost += flow * d;
     const fade = this.def.fade && !this.flags[this.def.fadeEnd] ? this.def.fade * this.lv.hurt : 0; // what the illness itself takes, until it is fixed
-    this.st -= (flow * 1.15 + fade) * d;
-    if (this.breath.o2 < 86) this.st -= (86 - this.breath.o2) * d * .35;
+    this.st -= (flow * 1.15 + fade) * d; this.toll.blood += flow * 1.15 * d; this.toll.ill += fade * d;
+    if (this.breath.o2 < 86) { const a = (86 - this.breath.o2) * d * .35; this.st -= a; this.toll.air += a; }
     this.cap = clamp(this.cap, 45, 100);
     if (flow < .05 && !fade && !this.heartOff && this.breath.o2 > 91 && this.st < this.cap) this.st = Math.min(this.cap, this.st + d * 1.3);
     this.motion();
@@ -261,7 +262,7 @@ export class Operation {
       // a phase that must end dry does not end while something still runs
       if (g.dry && this.bleeders.some((b) => !b.sealed && !b.dry)) { this.note('stillBleeding'); return; }
       T.end?.(this, g);
-      if (!T.free) { const q = T.quality(this, g); this.qs.push({ id: g.id || g.type, type: g.type, q, t: this.phaseT, par: g.par || 8 }); this.emit('done', { q, id: g.id, type: g.type }); }
+      if (!T.free) { const q = T.quality(this, g); this.qs.push({ id: g.id || g.type, type: g.type, q, why: why(this, g, q), t: this.phaseT, par: g.par || 8 }); this.emit('done', { q, id: g.id, type: g.type }); }
       if (g.end) this.fx(g.end);
       this.nextPhase();
     }
@@ -289,12 +290,12 @@ export class Operation {
   finish(ok) {
     this.goal = null; this.mode = 'over';
     if (this.gauzes.length) this.order -= 20 * this.gauzes.length;
-    this.over = { ok, report: ok ? this.report() : null }; this.emit('over', { ok });
+    this.over = { ok, report: ok ? this.report() : null, why: ok ? null : Object.entries(this.toll).sort((a, b) => b[1] - a[1])[0][0] }; this.emit('over', { ok });
   }
   report() {
     const mean = (f, w = () => 1) => { let a = 0, b = 0; for (const q of this.qs) { a += f(q) * w(q); b += w(q); } return b ? a / b : 1; };
     const err = Object.entries(this.count).reduce((a, [k, n]) => a + (k === 'wrong' ? 0 : n), 0);
-    const precision = Math.round(clamp(mean((q) => q.q, (q) => (q.type === 'drain' || q.type === 'count' ? .3 : 1)) - err * .014) * 100);
+    const precision = Math.round(clamp(1 - (1 - mean((q) => q.q, (q) => weight(q.type))) * 1.3 - err * .014) * 100);
     const par = this.qs.reduce((a, q) => a + q.par, 0) || 1, time = this.qs.reduce((a, q) => a + q.t, 0);
     const pace = Math.round(clamp(1.05 - Math.max(0, time / par - .5) * .5) * 100);
     const calm = Math.round(clamp(1.02 - this.breath.total * .0085 - Math.max(0, 90 - this.breath.low) * .02 - (this.count.yank + this.count.tear + this.count.snap + this.count.sting) * .07 - this.crises * .25) * 100);
@@ -303,7 +304,7 @@ export class Operation {
     const total = Math.round(precision * .50 + calm * .20 + order * .12 + pace * .08 + life * .10);
     const rank = total >= 93 ? 3 : total >= 82 ? 2 : total >= 68 ? 1 : 0;
     const scar = Object.values(this.slits).find((s) => s.scar !== false && s.z === 0);
-    return { total, rank, precision, calm, order, pace, life, time: Math.round(time), held: Math.round(this.breath.total), err, count: { ...this.count }, qs: this.qs.map((q) => ({ id: q.id, q: +q.q.toFixed(2) })), crises: this.crises, lost: Math.round(this.lost * 10), gauze: [this.placedGauze, this.removedGauze], choices: this.choices || [],
+    return { total, rank, costs: costs(this, { total, pace, life }), precision, calm, order, pace, life, time: Math.round(time), held: Math.round(this.breath.total), err, count: { ...this.count }, qs: this.qs.map((q) => ({ id: q.id, q: +q.q.toFixed(2) })), crises: this.crises, lost: Math.round(this.lost * 10), gauze: [this.placedGauze, this.removedGauze], choices: this.choices || [],
       scar: scar && { half: scar.half, bow: scar.bow, rot: scar.rot, st: scar.stitches.map((s) => [+(s.u / scar.half).toFixed(2), +s.e.toFixed(3), +(s.slant || 0).toFixed(3)]), rough: +(1 - precision / 100).toFixed(2) } };
   }
 }

@@ -3,6 +3,7 @@
    Positions given to these handlers are tissue-local: breath, swell and
    heartbeat are already subtracted, so a still hand drifts over moving tissue. */
 import { clamp, dist, slitToLocal, slitToField, slitGape, slitPush, SLIT_N } from './geom.js';
+import { track } from './debrief.js';
 
 const GOOD_V = .5;            // ideal blade speed, units per second
 export const BITE = .062;     // half length of the blade contact
@@ -31,6 +32,7 @@ export const goals = {
       const v = g.last ? Math.hypot(l.u - g.last.u, l.d - g.last.d) / dt : GOOD_V;
       g.last = l; g.v = (g.v || v) * .8 + v * .2;
       if (Math.abs(l.u) > g.s.half + .03) return;
+      track(op, g, Math.min(3, e / tol), dt);
       if (e > tol * 1.9) {
         g.off += dt * (1 + e * 4);
         if (g.off > .16) { g.off = -.35; op.hurt('graze', p.x, p.y, 2.5, { rate: .35 }); }
@@ -97,7 +99,7 @@ export const goals = {
       const along = dx * ax + dy * ay, perp = -dx * ay + dy * ax, len = o.len;
       const want = clamp(g.start.out + along / len, 0, 1.05), gap = want - o.out;
       g.tension = Math.max(0, gap); g.side = perp;
-      const drag = o.drag || 1; if (!o.free && o.out < .95) { g.devS = (g.devS || 0) + Math.abs(perp) / ((o.tol || .075) * op.lv.tol) * dt; g.devT = (g.devT || 0) + dt; }
+      const drag = o.drag || 1; if (!o.free && o.out < .95) { g.devS = (g.devS || 0) + Math.abs(perp) / ((o.tol || .075) * op.lv.tol) * dt; g.devT = (g.devT || 0) + dt; track(op, g, Math.abs(perp), dt); }
       if (gap > 0) o.out += Math.min(gap, dt * (.22 + gap * 2.2) / drag);
       else o.out = Math.max(0, o.out + Math.max(gap, -dt * .8));
       o.lean = clamp(perp / .2, -1, 1);
@@ -166,7 +168,7 @@ export const goals = {
     up(op, g) {
       const k = op.ties[g.ids[g.i]]; if (!k) return;
       if (g.looped) {
-        if (g.ten >= .42) { g.toff = (g.toff || 0) + Math.abs(g.ten - .62); k.done = true; k.loop = 1; k.ten = 1; g.i++; op.emit('tied', { id: k.id }); if (k.vessel) op.occlude(k.vessel); } else { g.loose++; k.loop = 0; op.emit('slip'); }
+        if (g.ten >= .42) { g.toff = (g.toff || 0) + Math.abs(g.ten - .62); g.tsum = (g.tsum || 0) + g.ten - .62; k.done = true; k.loop = 1; k.ten = 1; g.i++; op.emit('tied', { id: k.id }); if (k.vessel) op.occlude(k.vessel); } else { g.loose++; k.loop = 0; op.emit('slip'); }
       }
       g.looped = false; g.wind = 0; g.ten = 0;
     },
@@ -181,7 +183,7 @@ export const goals = {
     init(op, g) { g.k = 0; g.err = 0; const a = Math.atan2(g.b.y - g.a.y, g.b.x - g.a.x); g.ang = a; g.seen = new Set(); },
     down(op, g) { g.off = 0; },
     hold(op, g, p, dt) {
-      const q = segD(p.x, p.y, g.a, g.b), tol = .06 * op.lv.tol;
+      const q = segD(p.x, p.y, g.a, g.b), tol = (g.tol || .06) * op.lv.tol;
       if (q.d < tol) { g.seen.add(Math.round(q.t * 8)); g.k = g.seen.size / 9; op.emit('cut', { v: .5, bit: .1 }); }
       else if (q.d > tol * 2.2) { g.off += dt; if (g.off > .22) { g.off = -.3; g.err++; op.hurt('nick', p.x, p.y, 4, { rate: 1 }); } }
     },
@@ -202,7 +204,7 @@ export const goals = {
       g.cur = null; let bd = .11 * op.lv.tol;
       g.us.forEach((u, i) => { if (g.s.stitches.some((s) => s.u === u)) return; for (const side of [-1, 1]) { const q = stitchDot(g.s, u, side), d = dist(p.x, p.y, q.x, q.y); if (d < bd) { bd = d; g.cur = { i, side, e: d, t: op.t, q }; } } });
       if (g.cur && op.fluid.at(p.x, p.y) > .9) { g.cur = null; op.note('wet'); }
-      if (g.cur && g.heart && op.beatPh < .24) { op.emit('slip'); op.note('onBeat'); g.bad++; g.cur = null; return; }
+      if (g.cur && g.heart && op.beatPh < .24) { op.emit('slip'); op.note('onBeat'); g.bad++; g.onBeat = (g.onBeat || 0) + 1; g.cur = null; return; }
       if (g.cur) op.emit('pierce', {}); else { g.bad++; op.emit('miss'); }
     },
     hold(op, g, p) { if (g.cur) { g.cur.x = p.x; g.cur.y = p.y; } },
@@ -210,7 +212,7 @@ export const goals = {
       const c = g.cur; g.cur = null; if (!c) return;
       const u = g.us[c.i], q = stitchDot(g.s, u, -c.side), d = dist(p.x, p.y, q.x, q.y), tol = .105 * op.lv.tol;
       if (d > tol) { g.bad++; op.emit('slip'); if (d > tol * 2.2) op.hurt('prick', p.x, p.y, 1.2, { rate: .25 }); return; }
-      g.err += (c.e + d) / (tol * 2);
+      g.err += (c.e + d) / (tol * 2); track(op, g, d, 1);
       const last = g.times[g.times.length - 1]; g.times.push(op.t);
       let steady = false;
       if (g.times.length > 2) { const a = last - g.times[g.times.length - 3], b = op.t - last; steady = Math.abs(a - b) < .35 * Math.max(a, b); if (steady) g.steady = (g.steady || 0) + 1; }
@@ -252,7 +254,7 @@ export const goals = {
   /* Every listed (or every open) bleeder has to stop. */
   seal: {
     tools: ['cautery'],
-    init(op, g) { g.hq0 = op.heatN || 0; g.hs0 = op.heatS || 0; g.b0 = op.count.burn; g.n0 = Math.max(1, open(op, g).length); },
+    init(op, g) { g.hq0 = op.heatN || 0; g.hs0 = op.heatS || 0; g.hd0 = op.heatD || 0; g.b0 = op.count.burn; g.n0 = Math.max(1, open(op, g).length); },
     progress(op, g) { return clamp(1 - open(op, g).length / g.n0); },
     done(op, g) { return open(op, g).length === 0; },
     quality(op, g) { const n = (op.heatN || 0) - g.hq0; return clamp(1.04 - (n ? ((op.heatS || 0) - g.hs0) / n : 0) * 1.1 - (op.count.burn - g.b0) * .18); },
@@ -265,7 +267,7 @@ export const goals = {
     hold(op, g, p, dt) {
       let bd = 9, bi = 0;
       for (let i = 0; i < g.pts.length; i++) { const q = g.pts[i], d = dist(p.x, p.y, q.x, q.y); if (d < bd) { bd = d; bi = i; } }
-      const tol = .07 * op.lv.tol;
+      const tol = .07 * op.lv.tol; track(op, g, Math.min(3, bd / tol), dt);
       let nd = 9; for (const q of op.nerve || []) nd = Math.min(nd, dist(p.x, p.y, q.x, q.y));
       op.near = nd;
       if (nd < .05) { g.nt = (g.nt || 0) + dt; if (g.nt > .18) { g.nt = -.7; g.nerveHit++; op.hurt('nerve', p.x, p.y, 6, null); } }
@@ -327,12 +329,12 @@ export const goals = {
   /* Steady palm: press and keep still, through a breath. */
   press: {
     tools: ['gauze', 'fingers'],
-    init(op, g) { g.k = 0; g.slip = 0; },
+    init(op, g) { g.k = 0; g.slip = 0; g.r = g.r || .16; },
     down(op, g, p) { g.on = dist(p.x, p.y, g.x, g.y) < .2 * op.lv.tol; if (!g.on) op.emit('miss'); },
     hold(op, g, p, dt) {
       if (!g.on) return; const d = dist(p.x, p.y, g.x, g.y);
-      if (d < .16 * op.lv.tol) g.k = Math.min(1, g.k + dt / (g.time || 3)); else { g.k = Math.max(0, g.k - dt * .5); if (!g.was) g.slip++; }
-      g.was = d >= .16 * op.lv.tol;
+      if (d < g.r * op.lv.tol) g.k = Math.min(1, g.k + dt / (g.time || 3)); else { g.k = Math.max(0, g.k - dt * .5); if (!g.was) g.slip++; }
+      g.was = d >= g.r * op.lv.tol;
     },
     up(op, g) { g.on = false; if (g.k < 1) g.k *= .6; },
     progress(op, g) { return g.k; },

@@ -12,10 +12,10 @@ export default {
   workZ: -.12, poolZ: -.16, models: ['schegge', 'vasi'],
   parts: [{ model: 'trunk', x: .06, y: -.02, z: -.20, scale: .55, rot: .3, pulse: .8 }],
   objects: [
-    { id: 'g1', kind: 'glass', model: 'glass_a', surface: true, x: -.44, y: .36, z: .03, ang: 2.35, rot: 2.35, len: .30, gx: -.09, gy: .09, tilt: 0, rise: .2, tol: .07 },
-    { id: 'g2', kind: 'glass', model: 'glass_b', surface: true, x: .40, y: -.38, z: .03, ang: -.55, rot: -.55, len: .30, gx: .10, gy: -.06, rise: .2, tol: .07 },
-    { id: 'g3', kind: 'glass', model: 'glass_c', x: -.24, y: .0, z: -.10, ang: 1.95, rot: 1.95, len: .32, gx: -.05, gy: .13, rise: .2, tol: .06, give: .2 },
-    { id: 'big', kind: 'glass', model: 'glass_big', x: .10, y: .03, z: -.10, ang: .62, rot: .62, len: .46, gx: .18, gy: .13, rise: .2, tol: .055, drag: 1.7, give: .2 },
+    { id: 'g1', kind: 'glass', model: 'glass_a', surface: true, x: -.44, y: .36, z: .03, ang: 2.35, rot: 2.35, len: .30, gx: -.09, gy: .09, tilt: 0, rise: .2, tol: .13 },
+    { id: 'g2', kind: 'glass', model: 'glass_b', surface: true, x: .40, y: -.38, z: .03, ang: -.55, rot: -.55, len: .30, gx: .10, gy: -.06, rise: .2, tol: .11 },
+    { id: 'g3', kind: 'glass', model: 'glass_c', x: -.24, y: .0, z: -.10, ang: 1.95, rot: 1.95, len: .32, gx: -.05, gy: .13, rise: .2, tol: .085, give: .24 },
+    { id: 'big', kind: 'glass', model: 'glass_big', x: .10, y: .03, z: -.10, ang: .62, rot: .62, len: .46, gx: .18, gy: .13, rise: .2, tol: .075, drag: 1.7, give: .24 },
   ],
   clamps: [{ id: 'k1', vessel: 'v', x: -.10, y: -.055, z: -.13, rot: .3 }],
   phases: [
@@ -34,7 +34,7 @@ export default {
       ] },
     { id: 'clamp', type: 'clamp', ids: ['k1'], if: 'safe', on: 'floor', tool: 'clamp', par: 7, zoom: 1.35, goal: ['Appoggia la morsa sul vaso e scendi: tre scatti', 'Set the clamp on the vessel and slide down: three clicks'] },
     { id: 'big', type: 'extract', ids: ['big'], on: 'floor', tool: 'forceps', par: 10, zoom: 1.35, goal: ['La scheggia grande, dritta lungo il suo asse', 'The big shard, straight along its axis'],
-      say: ['nives', 'Questa la porto io a zero. Dimmi quando.', 'This one I’ll hold as long as you need. Tell me when.'], end: { bleed: { id: 'main', x: .02, y: -.03, rate: 2.4, vessel: 'v2' }, flag: 'out' } },
+      say: ['nives', 'Questa la porto io a zero. Dimmi quando.', 'This one I’ll hold as long as you need. Tell me when.'], end: { bleed: { id: 'main', x: .02, y: -.03, rate: 1.9, vessel: 'v2' }, flag: 'out' } },
     { id: 'press', type: 'press', x: .02, y: -.03, if: 'bold', on: 'floor', tool: 'gauze', par: 7, time: 4, zoom: 1.35, goal: ['Premi con la garza e non muoverti', 'Press with the gauze and stay still'], say: ['teo', 'Tanto sangue. È tanto, vero? Io dico che è tanto.', 'That’s a lot of blood. It is a lot, right? I say it’s a lot.'], end: { flag: 'pressed' } },
     { id: 'mend', type: 'tie', ids: ['t1'], on: 'floor', tool: 'needle', par: 8, zoom: 1.4, end: { occlude: ['v2'] }, goal: ['Un nodo sul vaso: gira intorno, poi tira', 'A knot on the vessel: once around, then pull'] },
     { id: 'small', type: 'seal', on: 'floor', tool: 'cautery', par: 9, zoom: 1.25, fx: { release: ['k1'], bleed: [{ x: -.24, y: .02, rate: .6 }, { x: .30, y: .08, rate: .6 }] }, goal: ['Scalda i vasi piccoli finché sbiancano', 'Warm the small vessels until they pale'] },

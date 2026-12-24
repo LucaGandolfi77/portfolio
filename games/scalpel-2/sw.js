@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "scalpel-2";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "1.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["scalpel2-v2"];
@@ -36,6 +36,7 @@ const ASSETS = [
   './js/session.js',
   './js/sim/bot.js',
   './js/sim/breath.js',
+  './js/sim/debrief.js',
   './js/sim/duo.js',
   './js/sim/fluid.js',
   './js/sim/geom.js',
@@ -46,6 +47,7 @@ const ASSETS = [
   './js/ui/dom.js',
   './js/ui/hud.js',
   './js/ui/i18n.js',
+  './js/ui/lessons.js',
   './js/ui/overlay.js',
   './js/ui/screens.js',
   './js/view/assets.js',

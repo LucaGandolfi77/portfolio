@@ -4,6 +4,20 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Il risultato spiega cosa è andato storto e cosa provare la volta dopo: per esempio distingue un taglio scivolato mentre il petto si muoveva da uno fuori segno.
+- Anche quando si perde, il gioco dice perché: sangue, aria, strappi, tempo o cuore fermo troppo a lungo.
+
+### Changed
+
+- Nel voto pesano di più i gesti difficili (tagliare, estrarre, cucire) e meno quelli semplici. I punteggi già salvati restano.
+- Il vetro: prime prese più tolleranti e meno sangue se si sceglie di tirare subito.
+- Il nodo e Le bolle: alcuni gesti chiedono più precisione. L'ago che cammina: estrazione un po' più tollerante.
+- I consigli stanno in alto nella schermata del risultato, leggibili anche sui telefoni piccoli.
+
 ## [1.0.0] - 2026-12-23
 
 Rifatto da capo. Della versione precedente resta solo l'idea: operare con le dita su un telefono.

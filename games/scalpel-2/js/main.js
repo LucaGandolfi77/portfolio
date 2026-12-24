@@ -71,7 +71,7 @@ class App {
   over(o) {
     const def = this.def, id = this.cur; this.snap = this.s.snap; this.s.stop();
     if (this.night) { this.nightNext(o); return; }
-    if (!o.ok) { this.show(S.failed(this, def, this.snap), 'failed'); return; }
+    if (!o.ok) { this.show(S.failed(this, def, this.snap, o.why), 'failed'); return; }
     const r = o.report, first = !this.save.done[id], better = record(this.save, id, r, this.save.set.level, OPS.length, def.n); store(this.save); this.tune.set('sea');
     this.show(S.result(this, def, r, better, () => { const af = STORY[id].after; if (id === 'nives') { this.finale(); return; } if (af && first) this.scene(af, () => this.go('log')); else this.go('log'); }), 'result');
   }
