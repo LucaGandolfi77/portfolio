@@ -21,11 +21,12 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
+- Le storie di Piazza Garibaldi non parlano più di un bar, ora che accanto ci sono locali veri.
 - Mappa, testi e crediti dicono quali locali sono veri e che cosa intorno a loro è inventato.
 
 ### Fixed
 
-- I passanti e le persone in bici guardavano nella direzione opposta a quella in cui si muovevano.
+- I passanti e le persone in bici guardavano nella direzione opposta a quella in cui si muovevano, e i passanti avevano il passo al contrario (piede a terra che scivolava in avanti).
 
 ## [0.1.0] - 2026-12-24
 

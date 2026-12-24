@@ -69,9 +69,9 @@ Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non rico
 
 ## Peso e fluidità
 
-- Circa 6,6 MB per la prima pedalata: è già tutta la città, che poi resta sul telefono.
+- Circa 7,3 MB per il primo giro: è già tutta la città, che poi resta sul telefono.
 - Su un Mac M1, finestra da iPhone (390 × 844): circa 5 ms per disegnare un fotogramma su 16,7 disponibili, da 0,6 a
-  1,2 milioni di triangoli e 90-165 chiamate di disegno. La risoluzione si adatta da sola.
+  1,2 milioni di triangoli e 90-165 chiamate di disegno. In terza persona e in volo a 70 m il costo misurato è lo stesso. La risoluzione si adatta da sola.
 - **Non provato** su un iPhone vero: fluidità, calore, audio e inclinazione vanno verificati lì.
 
 ## Crediti
