@@ -84,7 +84,7 @@ export class Screens {
   // ── endings ───────────────────────────────────────────────────────────────
   ending(n, of) { this.set('ending', `<div class="card wide"><h2>${t('end.title')}</h2><div class="picks col">${['la', 'silenzio', 'accordo'].map((k) => { const no = k === 'accordo' && n < of; return `<button type="button" class="pick" data-a="end:${k}" ${no ? 'disabled' : ''}><b>${t('end.' + k)}</b><span>${no ? t('end.accordo.no', { n, of }) : t('end.' + k + '.d')}</span></button>`; }).join('')}</div>${n < of ? btn('later', t('ui.resume')) : ''}</div>`, 'over dim'); }
   finale(which) { this.fin = { which, i: 0 }; this.finLine(); }
-  finLine() { const F = this.fin, L = ENDINGS[F.which]; if (F.i >= L.length) { this.set('fin', `<div class="fin"><h1>${t('title')}</h1><p>${t('end.' + F.which)}</p><p class="small">${t('ui.after')}</p>${btn('after', t('ui.resume'), { c: 'b big' })}</div>`, 'dark end'); return; } this.set('fin', `<div class="fin"><p class="sl">${h(pick(L[F.i]))}</p>${btn('finnext', t('ui.next'), { c: 'b big' })}</div>`, 'dark end'); }
+  finLine() { const F = this.fin, L = ENDINGS[F.which]; this.app.line(F.i); if (F.i >= L.length) { this.set('fin', `<div class="fin"><h1>${t('title')}</h1><p>${t('end.' + F.which)}</p><p class="small">${t('ui.after')}</p>${btn('after', t('ui.resume'), { c: 'b big' })}</div>`, 'over end'); return; } this.set('fin', `<div class="fin"><p class="sl">${h(pick(L[F.i]))}</p>${btn('finnext', t('ui.next'), { c: 'b big' })}</div>`, 'over end'); }
   down() { this.set('down', `<div class="fin"><h2>${t('ui.down')}</h2><p>${t('ui.down.d')}</p>${btn('revive', t('ui.retry'), { c: 'b big' })}</div>`, 'over red'); }
 
   // ── map ───────────────────────────────────────────────────────────────────

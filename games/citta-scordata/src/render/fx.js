@@ -46,8 +46,8 @@ export class Fx {
   p(x, y, z, o) { if (this.P.length > 560 * this.k + 120) this.P.shift(); this.P.push({ x, y, z, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, s0: 0.2, s1: 0.5, a: 0, c: [1, 1, 1], d: 1, t: 0, st: 0, r: rnd(6.28), w: rnd(-0.6, 0.6), ...o }); }
   steam(x, y, z, n = 6, r = 0.4, o = {}) { n = Math.ceil(n * this.k); for (let i = 0; i < n; i++) this.p(x + rnd(-r, r), y + rnd(-r, r) * 0.4, z + rnd(-r, r), { vx: rnd(-0.6, 0.6), vy: rnd(0.5, 1.7), vz: rnd(-0.6, 0.6), drag: 0.8, s0: 0.25, s1: rnd(0.9, 1.7), a: 0.34, c: [0.86, 0.9, 0.94], d: rnd(1.1, 2.4), ...o }); }
   sparks(x, y, z, n = 10, o = {}) { n = Math.ceil(n * this.k); const sp = o.sp ?? 6; for (let i = 0; i < n; i++) { const a = rnd(6.28), e = rnd(-0.3, 1.2); this.p(x, y, z, { vx: Math.cos(a) * sp * rnd(0.3, 1), vy: e * sp * 0.7, vz: Math.sin(a) * sp * rnd(0.3, 1), g: 11, drag: 0.6, s0: 0.022, s1: 0.012, c: o.c || [3, 1.5, 0.5], d: rnd(0.25, 0.7), st: 5, ...o.o }); } }
-  glow(x, y, z, s, c, d = 0.2, o = {}) { this.p(x, y, z, { s0: s, s1: s * 1.35, c, d, w: 0, ...o }); }
-  ring(x, y, z, s, c, d = 0.5) { this.p(x, y, z, { s0: s * 0.15, s1: s, c, d, st: -1, w: 0 }); }
+  glow(x, y, z, s, c, d = 0.2, o = {}) { if (s > 2) { const k = 0.5 * 2 / s; c = c.map((v) => v * k); s *= 0.7; } this.p(x, y, z, { s0: s, s1: s * 1.35, c, d, w: 0, ...o }); }
+  ring(x, y, z, s, c, d = 0.5) { if (s > 2.5) { const k = Math.min(0.5, 1.3 / s); c = c.map((v) => v * k); } this.p(x, y, z, { s0: s * 0.15, s1: s, c, d, st: -1, w: 0 }); }
   light(x, y, z, c, k) { G.uFlash.value.set(x, y, z, Math.max(k, G.uFlash.value.w)); G.uFlashCol.value.set(...c); }
   kick(k) { this.shake = Math.min(1, this.shake + k); }
 
