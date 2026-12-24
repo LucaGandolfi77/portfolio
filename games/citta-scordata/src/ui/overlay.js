@@ -56,7 +56,14 @@ export class Overlay {
     for (const h of this.hurt) { h.t -= dt * 1.1; const a = Math.atan2(h.x - p.x, h.z - p.z) - o.yaw; g.save(); g.translate(this.w / 2, this.h / 2); g.rotate(-a); g.globalAlpha = clamp(h.t); g.fillStyle = RED; g.beginPath(); g.arc(0, 0, 92 * U, -Math.PI / 2 - 0.3, -Math.PI / 2 + 0.3); g.arc(0, 0, 80 * U, -Math.PI / 2 + 0.24, -Math.PI / 2 - 0.24, true); g.fill(); g.restore(); } this.hurt = this.hurt.filter((h) => h.t > 0); g.globalAlpha = 1;
     // threats out of view
     for (const m of sim.machines) if (m.state === 'fight' && !m.tuned && !m.gone) { const s = this.project(cam, m.x, m.y + 1, m.z); if (s && s.x > 0 && s.x < this.w) continue; const a = Math.atan2(m.x - p.x, m.z - p.z) - o.yaw, x = this.w / 2 - Math.sin(a) * Math.min(this.w * 0.36, 300), y = this.h / 2 - Math.cos(a) * this.h * 0.36, hot = m.atk?.phase === 'wind'; g.globalAlpha = hot ? 1 : 0.6; g.fillStyle = RED; g.beginPath(); g.arc(x, y, (hot ? 9 : 5) * U, 0, TAU); g.fill(); g.globalAlpha = 1; }
-    if (sim.tune) this.tuning(sim);
+    if (sim.tune) this.tuning(sim); else if (o.goal && !p.aiming) for (const q of o.goal) this.goal(q, p, cam, o);
+  }
+
+  /** Where the story waits: a small tuning peg, with the distance; at the edge of the screen when it is elsewhere. */
+  goal(q, p, cam, o) {
+    const g = this.g, U = this.u, d = Math.hypot(q.x - p.x, q.z - p.z), s = this.project(cam, q.x, q.y + (q.r ? 3.2 : 2.2), q.z), mx = 74 * U, my = 46 * U; if (d < 2.5) return; let x, y, edge = false;
+    if (s && s.x > mx && s.x < this.w - mx && s.y > my && s.y < this.h - my) { x = s.x; y = s.y; } else { edge = true; const a = Math.atan2(q.x - p.x, q.z - p.z) - o.yaw; let dx = -Math.sin(a), dy = -Math.cos(a) * 0.6; const k = Math.min((this.w / 2 - mx) / Math.max(1e-3, Math.abs(dx)), (this.h / 2 - my) / Math.max(1e-3, Math.abs(dy))); x = this.w / 2 + dx * k; y = this.h / 2 + dy * k; }
+    g.globalAlpha = d < 6 ? 0.5 : 0.92; g.fillStyle = INK; g.strokeStyle = BRASS; g.lineWidth = 2 * U; g.beginPath(); g.moveTo(x, y + 13 * U); g.lineTo(x - 8 * U, y); g.arc(x, y - 3 * U, 8.5 * U, Math.PI * 0.9, Math.PI * 2.1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffd98c'; g.beginPath(); g.arc(x, y - 3 * U, 3 * U, 0, TAU); g.fill(); g.font = `600 ${12 * U}px "Avenir Next",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const T = `${Math.round(d)} m${!edge && Math.abs(q.y - p.y) > 3 ? (q.y > p.y ? ' ↑' : ' ↓') : ''}`; g.lineWidth = 3 * U; g.strokeStyle = INK; g.strokeText(T, x, y + 23 * U); g.fillStyle = CREAM; g.fillText(T, x, y + 23 * U); g.globalAlpha = 1;
   }
 
   /** The gauge: left it runs out of breath, right it bursts. */

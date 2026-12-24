@@ -10,6 +10,7 @@ import { hostile } from './machine.js';
 export const SAVE_VERSION = 1;
 const RARE = ['lente', 'bombola', 'valvola', 'canna'], COMMON = ['ottone', 'ferro', 'vetro', 'gomma', 'legno', 'seta', 'setole'];
 
+const ORGAN = { x: 150, y: 0, z: 301 };
 export class Quests {
   constructor(sim) {
     this.sim = sim; sim.quests = this; sim.gainXp = (n) => this.gainXp(n); sim.extraPrompts = (p) => this.offers(p); sim.extraAct = (q) => this.act(q); sim.keys = {}; sim.picked = new Map(); sim.friends ??= {};
@@ -30,7 +31,7 @@ export class Quests {
     else if (s.k === 'boss') this.raise(id, s); else if (s.k === 'hunt' || s.k === 'hear' || s.k === 'break') this.ensure(s.kind); else if (s.k === 'ride') this.ensure('staffetta'); else if (s.k === 'gather') S.n = Math.min(s.n, sim.bag[s.item] || 0);
     sim.emit('goal');
   }
-  raise(id, s) { if (this.sim.boss && !this.sim.boss.over && this.sim.boss.m.kind === s.kind) return; const { x, z, y, yaw } = s.at; this.sim.machines = this.sim.machines.filter((m) => !m.def.boss); this.sim.bossFight(s.kind, { x, z, y: y || 0, yaw, arena: s.arena, adds: s.adds, points: [[x, z]], onEnd: () => { if (this.stepOf(id) === s) this.advance(id); } }); }
+  raise(id, s) { const p = this.sim.player; if (p.state === 'ground') this.sim.checkpoint = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; if (this.sim.boss && !this.sim.boss.over && this.sim.boss.m.kind === s.kind) return; const { x, z, y, yaw } = s.at; this.sim.machines = this.sim.machines.filter((m) => !m.def.boss); this.sim.bossFight(s.kind, { x, z, y: y || 0, yaw, arena: s.arena, adds: s.adds, points: [[x, z]], onEnd: () => { if (this.stepOf(id) === s) this.advance(id); } }); }
   advance(id) {
     const Q = QUESTS[id], S = this.state[id], s = Q.steps[S.i]; if (!s || S.done) return; if (s.give) this.give(s.give); if (s.k === 'gather') this.sim.bag[s.item] -= s.n; S.i++;
     if (S.i >= Q.steps.length) { S.done = true; this.gainXp(Q.xp); this.sim.coins += Q.coins; this.sim.emit('quest', { id, k: 'done', xp: Q.xp, coins: Q.coins }); if (Q.next) this.start(Q.next); else if (this.track === id) this.track = this.current(); } else this.enter(id);
@@ -51,7 +52,7 @@ export class Quests {
   /** Where a step wants her: a list of points. */
   places(id = this.track) {
     const s = id && this.stepOf(id), S = this.state[id], sim = this.sim, L = sim.layout, under = sim.player.z > 236; if (!s) return []; let out = [];
-    if (s.k === 'goto') out = s.trail && Math.abs(sim.player.y - s.at.y) > 5 ? [s.trail] : [this.at(s.at)]; else if (s.k === 'talk') { const n = this.npc(s.who); if (n) out = [n]; } else if (s.k === 'door') { const d = L.doors.find((q) => q.id === s.id); out = [d]; } else if (s.k === 'ear') out = [L.ears.find((e) => e.id === s.id)]; else if (s.k === 'use') out = this.marks(s).filter((_, i) => !S.got.includes(i)); else if (s.k === 'boss') out = [{ y: 0, ...s.at }]; else if (['hunt', 'hear', 'break', 'ride'].includes(s.k)) { const kind = s.kind || 'staffetta'; out = sim.machines.filter((m) => m.kind === kind && (s.k === 'ride' ? true : hostile(m)) && !m.gone).sort((a, b) => dist2(a, sim.player) - dist2(b, sim.player)).slice(0, 1).map((m) => ({ x: m.x, y: m.y, z: m.z, r: 12 })); }
+    if (s.k === 'goto') out = s.trail && Math.abs(sim.player.y - s.at.y) > 5 ? [s.trail] : [this.at(s.at)]; else if (s.k === 'talk') { const n = this.npc(s.who); if (n) out = [n]; } else if (s.k === 'door') { const d = L.doors.find((q) => q.id === s.id); out = [d]; } else if (s.k === 'ear') out = [L.ears.find((e) => e.id === s.id)]; else if (s.k === 'use') out = this.marks(s).filter((_, i) => !S.got.includes(i)); else if (s.k === 'boss') out = [{ y: 0, ...s.at }]; else if (s.k === 'ending') out = [ORGAN]; else if (['hunt', 'hear', 'break', 'ride'].includes(s.k)) { const kind = s.kind || 'staffetta'; out = sim.machines.filter((m) => m.kind === kind && (s.k === 'ride' ? true : hostile(m)) && !m.gone).sort((a, b) => dist2(a, sim.player) - dist2(b, sim.player)).slice(0, 1).map((m) => ({ x: m.x, y: m.y, z: m.z, r: 12 })); }
     // the way in or out, when the goal is on the other side of a door
     return out.filter(Boolean).map((q) => { if ((q.z > 236) === under) return q; const a = under ? L.doors.find((d) => d.z > 236 && L.areas.some((r) => r.under && sim.player.x > r.x0 && sim.player.x < r.x1 && d.x > r.x0 && d.x < r.x1)) : L.doors.find((d) => d.z < 236 && L.areas.some((r) => r.under && r.id === d.to && q.x > r.x0 && q.x < r.x1)); return a || q; });
   }
@@ -78,6 +79,7 @@ export class Quests {
     const L = this.sim.layout, out = [], near = (q, r, dy = 1.6) => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < dy;
     for (const who in NPCS) { const n = this.npc(who); if (n && near(n, 2.6)) out.push({ k: 'talk', who, hot: !!(this.wants(who) || this.offer(who)) }); }
     for (const id in this.state) { const s = this.stepOf(id); if (s?.k !== 'use') continue; this.marks(s).forEach((q, i) => { if (!this.state[id].got.includes(i) && near(q, s.r, 3)) out.push({ k: 'use', id, i, q, label: s.label }); }); }
+    if (this.stepOf('m10')?.k === 'ending' && near(ORGAN, 9, 4)) out.push({ k: 'decide', hot: true });
     for (const d of L.doors) if (near(d, 3)) out.push({ k: d.need && !this.doors.has(d.need.slice(4)) ? 'locked' : 'door', door: d });
     for (const e of L.ears) if (near(e, 2) && (!this.ears.has(e.id) || Object.values(this.state).length && !out.length)) out.push({ k: 'ear', ear: e });
     for (const c of L.chests) if (!this.chests.has(c.id) && near(c, 1.7)) out.push({ k: 'chest', chest: c });
@@ -89,6 +91,7 @@ export class Quests {
     const sim = this.sim, p = sim.player;
     if (q.k === 'talk') { const n = this.npc(q.who); p.yaw = yawTo(p, n); this.talk(q.who); }
     else if (q.k === 'use') { const s = this.stepOf(q.id); sim.busy({ kind: 'work', dur: s.dur || 1, face: q.q, done: () => { const S = this.state[q.id]; if (this.stepOf(q.id) !== s || S.got.includes(q.i)) return; S.got.push(q.i); sim.emit('used', { x: q.q.x, y: q.q.y + 1, z: q.q.z, label: q.label }); if (s.noise) sim.noise(p.x, p.z, s.noise); const last = S.got.length >= this.marks(s).length, d = s.each?.[q.i] || s.d; if (d) this.say(d, () => last && this.advance(q.id)); else if (last) this.advance(q.id); sim.emit('goal'); } }); }
+    else if (q.k === 'decide') this.enter('m10');
     else if (q.k === 'locked') sim.emit('bark', { k: 'locked' });
     else if (q.k === 'door') { if (sim.combat > 0 && !sim.boss?.on) { sim.emit('bark', { k: 'tired' }); return; } sim.emit('warp'); sim.busy({ kind: 'pick', dur: 0.45, cancel: false, done: () => { this.warp(q.door.to); for (const id in this.state) { const s = this.stepOf(id); if (s?.k === 'door' && s.id === q.door.id) this.advance(id); } } }); }
     else if (q.k === 'ear') sim.busy({ kind: 'work', dur: 1.2, face: q.ear, done: () => { const fresh = !this.ears.has(q.ear.id); this.ears.add(q.ear.id); if (fresh) this.gainXp(60); sim.emit('ear', { id: q.ear.id, fresh, x: q.ear.x, y: q.ear.y + 2, z: q.ear.z }); for (const id in this.state) { const s = this.stepOf(id); if (s?.k === 'ear' && s.id === q.ear.id) this.advance(id); } this.save(); } });
@@ -154,7 +157,8 @@ export class Quests {
     for (const k of ['state', 'track', 'flags', 'home', 'xp', 'level', 'points', 'up', 'outfit', 'contracts', 'crafted', 'playtime', 'ending']) this[k] = d[k]; for (const k of ['doors', 'ears', 'camps', 'chests', 'skills', 'outfits']) this[k] = new Set(d[k]);
     for (const m of d.tamed) { const q = s.spawn({ kind: m.kind, id: 'tamed', x: m.x, y: m.y, z: m.z, yaw: 0, points: [[m.x, m.z]] }); q.tuned = true; } this.restat(); p.hp = clamp(d.hp, 20, p.hpMax); s.updateSky();
     // a fight, a page half read: those begin again
-    for (const id in this.state) { const st = this.stepOf(id); if (!st) continue; if (st.k === 'boss') this.raise(id, st); else if (st.k === 'say') this.say(st.d, () => this.advance(id), st.who); else if (st.k === 'ending') s.emit('ending', { n: Object.keys(s.friends).length, of: ACCORD }); else if (['hunt', 'hear', 'break'].includes(st.k)) this.ensure(st.kind); if (st.at === 'boss') this.bossAt = { x: p.x, y: p.y, z: p.z }; } s.emit('goal');
+    for (const id in this.state) { const st = this.stepOf(id); if (!st) continue; if (st.k === 'boss') this.raise(id, st); else if (st.k === 'say') this.say(st.d, () => this.advance(id), st.who); else if (['hunt', 'hear', 'break'].includes(st.k)) this.ensure(st.kind); if (st.at === 'boss') this.bossAt = { x: p.x, y: p.y, z: p.z }; }
+    if (this.state.m10 && (this.state.m10.i > 1 || this.state.m10.done)) { const m = s.spawn({ kind: 'organo', id: 'organo', x: 150, y: 0, z: 309, yaw: Math.PI, points: [[150, 309]] }); m.state = 'stall'; m.held = true; m.gauge = 0; } s.emit('goal');
   }
 }
 export function migrate(d) { if (!d || typeof d !== 'object' || !d.v || d.v > SAVE_VERSION) throw new Error('save'); return d; }

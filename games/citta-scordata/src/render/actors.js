@@ -99,7 +99,7 @@ export class HeroView extends Person {
 /** Somebody standing, sitting, working, talking. */
 export class NpcView extends Person {
   constructor(engine, rigPack, lods) { super(engine, rigPack, lods); this.t = Math.random() * 4; }
-  update(n, dt, cam) { this.t += dt; const c = n.clip || 'stand'; this.base(c, 0.3); const C = this.pk.clips[c]; this.sample(this.pose, c, this.t / C.dur); this.settle(dt); if (n.look) { const a = clamp(angDiff(Math.atan2(n.look.x - n.x, n.look.z - n.z), n.yaw), -1, 1) * 0.8; this.lk = damp(this.lk || 0, Math.abs(a) < 0.79 ? a : 0, 4, dt); qaxis(Q, 0, 1, 0, this.lk); qmul(this.pose.q[this.sk.at.head], Q, this.pose.q[this.sk.at.head]); } this.tool(n.tool || 0); this.sk.solve(this.pose); this.put(n.x, n.y, n.z, n.yaw); this.skin.lod(cam && Math.hypot(cam.x - n.x, cam.z - n.z) > 12 ? 1 : 0); }
+  update(n, dt, cam) { this.t += dt; const want = n.face ? Math.atan2(n.face.x - n.x, n.face.z - n.z) : n.yaw; this.yw = (this.yw ?? n.yaw) + clamp(angDiff(want, this.yw ?? n.yaw), -5 * dt, 5 * dt); n.yaw = this.yw; const c = n.clip || 'stand'; this.base(c, 0.3); const C = this.pk.clips[c]; this.sample(this.pose, c, this.t / C.dur); this.settle(dt); if (n.look) { const a = clamp(angDiff(Math.atan2(n.look.x - n.x, n.look.z - n.z), n.yaw), -1, 1) * 0.8; this.lk = damp(this.lk || 0, Math.abs(a) < 0.79 ? a : 0, 4, dt); qaxis(Q, 0, 1, 0, this.lk); qmul(this.pose.q[this.sk.at.head], Q, this.pose.q[this.sk.at.head]); } this.tool(n.tool || 0); this.sk.solve(this.pose); this.put(n.x, n.y, n.z, n.yaw); this.skin.lod(cam && Math.hypot(cam.x - n.x, cam.z - n.z) > 12 ? 1 : 0); }
 }
 
 const LOOK = { lampionaia: ['neck', 1], lavandaia: ['neck1', 1], strillona: ['dome', 1], staffetta: ['fork', 0.6], serra: ['neck1', 0.8], imperiale: ['lamp', 0.8] };
@@ -140,15 +140,20 @@ class Debris {
 }
 
 export class Actors {
-  constructor(engine, packs) { this.engine = engine; this.packs = packs; this.hero = new HeroView(engine, packs.hero); this.machines = new Map(); this.debris = []; }
+  constructor(engine, packs) { this.engine = engine; this.packs = packs; this.hero = new HeroView(engine, packs.hero); this.machines = new Map(); this.debris = []; this.people = new Map(); }
   event(e, sim) {
     this.hero.event(e);
     if (e.t === 'break') { const v = this.machines.get(e.m), m = sim.machines.find((q) => q.uid === e.m); if (v && m) this.debris.push(new Debris(v, m, e.part, sim)); }
     if (e.t === 'explode' || e.t === 'dismantled') { const v = this.machines.get(e.m); if (v) { const m = v.last; for (const id in v.pk.parts) if (m.parts[id]?.on || e.t === 'explode' && m.parts[id]?.on) this.debris.push(new Debris(v, m, id, sim, { force: e.t === 'explode' ? 7 : 1.6 })); } }
     while (this.debris.length > 14) this.debris.shift().dispose();
   }
+  /** People exist only when she is near enough to see them. */
+  folk(sim, dt, cam) {
+    const Q = sim.quests, p = sim.player, D = sim.dialog, who = D?.lines[D.i][0]; if (!Q || !this.packs.people) return; if ((this.ft = (this.ft || 0) - dt) <= 0 || !this.near) { this.ft = 0.5; this.near = Object.keys(this.packs.people.who).map((k) => Q.npc(k)).filter((n) => n && Math.hypot(n.x - cam.x, n.z - cam.z) < 60 && (n.z > 236) === (cam.z > 236)); for (const [k, v] of this.people) if (!this.near.some((n) => n.who === k)) { v.dispose(); this.people.delete(k); } }
+    for (const n of this.near) { let v = this.people.get(n.who); if (!v) this.people.set(n.who, v = new NpcView(this.engine, this.packs.hero, this.packs.people.who[n.who])); const c = Math.hypot(n.x - p.x, n.z - p.z) < 5; v.update({ ...n, clip: who === n.who ? 'talk' : c && n.clip === 'labour' && D?.who === n.who ? 'stand' : n.clip, look: c ? p : null, face: D?.who === n.who ? p : null }, dt, cam); }
+  }
   update(sim, dt, cam, o) {
-    this.hero.update(sim, dt, o); const live = new Set();
+    this.hero.update(sim, dt, o); this.folk(sim, dt, cam); const live = new Set();
     for (const m of sim.machines) { const pk = this.packs[m.kind]; if (!pk || m.gone) continue; live.add(m.uid); let v = this.machines.get(m.uid); if (!v) this.machines.set(m.uid, v = new MachineView(this.engine, pk, m)); v.last = m; v.update(sim, m, dt * sim.timeScale, cam); }
     for (const [k, v] of this.machines) if (!live.has(k)) { v.dispose(); this.machines.delete(k); }
     this.debris = this.debris.filter((d) => d.step(Math.min(dt * sim.timeScale, 0.05)) || (d.dispose(), false));

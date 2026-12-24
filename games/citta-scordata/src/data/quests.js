@@ -3,7 +3,7 @@ const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI;
 
 /** Where everybody is. The last line whose condition holds wins: `on` = mission begun, `after` = mission done. */
 export const NPCS = {
-  zinc: [{ x: -10.8, y: 0, z: -58, yaw: N, clip: 'stand' }, { after: 'm10', x: -14, y: 0, z: 2, yaw: E, clip: 'stand' }],
+  zinc: [{ x: -11.3, y: 0, z: -63.5, yaw: N + 0.25, clip: 'stand' }, { after: 'm10', x: -14, y: 0, z: 2, yaw: E, clip: 'stand' }],
   marthe: [{ x: -21.2, y: 16.4, z: 8.6, yaw: E, clip: 'labour' }],
   bastien: [{ x: 117.6, y: 6.6, z: -42, yaw: 0, clip: 'labour' }],
   nour: [{ x: 163.4, y: 0, z: -7, yaw: W, clip: 'stand' }],
