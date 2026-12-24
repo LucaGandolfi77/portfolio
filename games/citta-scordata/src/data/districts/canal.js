@@ -17,7 +17,7 @@ export function canal(b) {
   b.building(39, 50.5, 14, 11, 3, { style: 'brick', yaw: N, shop: 'wine' });
 
   // ways up
-  b.pipeOn(w1[3], 5); b.pipeOn(w1[0], -6); b.pipeOn(w1[5], 0, 'left'); b.pipeOn(w1[2], 0, 'back'); b.pipeOn(w2[2], 6); b.pipeOn(w2[5], 5); b.pipeOn(w1[7], -6);
+  b.pipeOn(w1[3], 5); b.pipeOn(w1[0], -6); b.pipeOn(w1[5], 0, 'left'); b.pipeOn(w1[2], 0, 'back'); b.pipeOn(w2[2], 6); b.pipeOn(w2[5], 5); b.pipeOn(w2[3], -5); b.pipeOn(w1[7], -6);
   b.pipeOn(e1[0], 6); b.pipeOn(e1[1], -7); b.pipeOn(e2[0], 5); b.pipeOn(e3[2], 4);
 
   // ── gasworks: two gasometers, a wall with two openings, retort house ──
@@ -35,7 +35,7 @@ export function canal(b) {
     b.solid(0, z, 8.6, 3.2, 1.0, 1.3, { kind: 'iron', walk: true });
     for (const s of [-1.6, 1.6]) b.solid(0, z + s, 9, 0.12, 1.3, 2.3, { kind: 'rail' });
   }
-  b.prop('barge', -4, -48, { yaw: 0 }); b.solid(-4, -48, 4, 15, -3, -0.35, { kind: 'wood' }); b.solid(-4, -52, 3.2, 4.5, -0.4, 1.5, { kind: 'wood' });
+  b.prop('barge', -4, -48, { yaw: 0 }); b.solid(-6.4, -44, 3.4, 1.4, -0.16, 0.05, { kind: 'wood', show: 1 }); b.solid(-4, -48, 4, 15, -3, -0.35, { kind: 'wood' }); b.solid(-4, -52, 3.2, 4.5, -0.4, 1.5, { kind: 'wood' });
   b.prop('vault', 0, 62, { yaw: N }); b.solid(0, 68.5, 16, 13, 0, 3.4, { kind: 'stone', top: 1 });
 
   // ── lamps, water, steam ──

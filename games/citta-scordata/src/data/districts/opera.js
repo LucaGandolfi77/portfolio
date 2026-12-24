@@ -12,7 +12,7 @@ export function opera(b) {
 
   b.prop('opera', 150, 206, { yaw: N }); b.solid(150, 210, 41, 6, 0, 15.5, { kind: 'pillar' }); b.solid(150, 204, 42, 8, 0, 1, { kind: 'pillar', walk: true }); for (const q of [-18.4, 18.4]) b.solid(150 + q, 205, 5.2, 3.6, 1, 14.5, { kind: 'pillar' });
   b.solid(150, 219, 20, 14, 0, 24, { r: 9.4, kind: 'pillar' }); for (let i = 0; i < 7; i++) b.solid(135 + i * 5, 204.8, 1.6, 1.2, 1, 12.5, { kind: 'pillar' }); b.solid(150, 204.8, 33, 2.8, 6, 6.5, { kind: 'pillar' }); b.solid(150, 205.4, 34, 3, 12, 14.9, { kind: 'pillar' });
-  b.pipe(132.2, 202.5, N, 1, 12.6); b.pipe(168.2, 202.5, N, 1, 12.6);
+  b.pipe(132.2, 203, N, 1, 14.5); b.pipe(167.8, 203, N, 1, 14.5);
   b.door('organo', 152.5, 1, 206.6, N, 'organo', 'key.organo');
 
   // ── the station ──
