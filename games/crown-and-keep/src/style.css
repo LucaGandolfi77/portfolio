@@ -238,6 +238,10 @@ i, em { font-style: normal; }
 .peoples { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
 .peoples article { position: sticky; top: 0; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--edge); background: rgba(0, 0, 0, 0.28); }
 .peoples dl { margin: 8px 0; } .peoples dt { font-weight: 700; color: var(--brass); } .peoples dd { margin: 0 0 7px; }
+/* a choice repaints the page: do not let it enter again */
+.menus.still > * { animation: none; }
+.models { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12px; color: var(--dim); } .models .icon { width: 15px; height: 15px; flex: none; } .models.ready { color: var(--green); } .models.away { color: #f0907f; } .models.coming .icon { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
 .peoples .gift { color: var(--green); } .peoples .flaw { color: #f0907f; }
 @media (max-height: 480px) and (orientation: landscape) {
   .peoples { grid-template-columns: 1fr 1.05fr; }

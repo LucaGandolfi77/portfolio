@@ -1,3 +1,4 @@
+import type { CivId } from '../core/civs';
 import type { AIDifficulty } from '../core/difficulty';
 import type { Age, BuildingKind, MapType, ResourceType, TechId, UnitKind } from '../core/types';
 
@@ -42,6 +43,8 @@ export interface ScenarioStart {
 /** Title, briefing and ending live in the dictionary under `s.<id>`, `s.<id>.1`, `s.<id>.2`, `s.<id>.end`. */
 export interface Scenario {
   id: string;
+  /** The player's people and the rival's. The Azure Crown against itself when absent. */
+  civs?: readonly [CivId, CivId];
   seed: number;
   map: MapType;
   difficulty: AIDifficulty;

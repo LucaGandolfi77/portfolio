@@ -14,6 +14,7 @@ import type { Building, BuildingKind, GameEvent, MatchSummary, ResourceNode, Sta
 import type { CommandMode, GameState, Inspected, PlacementInfo, SaveInfo, SkirmishSetup } from '../core/uiTypes';
 import type { CameraRig } from '../render/CameraRig';
 import { type QualitySetting, SceneRenderer } from '../render/SceneRenderer';
+import { keptPeoples } from '../render/gl/folkStore';
 import { loadLibrary } from '../render/gl/library';
 import { GARRISON, World, type WorldSave } from '../sim/World';
 import { HUD } from '../ui/HUD';
@@ -49,6 +50,10 @@ export class Game implements TouchGame {
   private painted = '';
   /** The models of a people are on their way. */
   loading = false;
+  /** Peoples whose models are being fetched, those that could not be, and those kept on this device. */
+  readonly arriving = new Set<CivId>();
+  readonly missing = new Set<CivId>();
+  kept = new Set<CivId>(['crown']);
   placement: PlacementInfo | null = null;
   mode: CommandMode = 'none';
   inspected: Inspected = null;
@@ -110,6 +115,7 @@ export class Game implements TouchGame {
     this.view = new SceneRenderer(this.sceneRoot, library, this.settings.quality);
     this.view.allBars = this.settings.allBars;
     await this.view.preparePeoples(['crown']);
+    void keptPeoples().then((list) => (this.kept = new Set(list)));
     this.showDemo();
     this.paintPortraits();
     this.save = save;
@@ -325,7 +331,8 @@ export class Game implements TouchGame {
     const mapType = setup.map === 'random' ? MAP_TYPES[seed % MAP_TYPES.length]! : setup.map;
     const draw = (choice: SkirmishSetup['civ'], other?: CivId): CivId => {
       if (choice !== 'random') return choice ?? 'crown';
-      const lots = CIV_IDS.filter((id) => id !== other);
+      // Without a network, only those already here can turn up.
+      const lots = CIV_IDS.filter((id) => id !== other && (navigator.onLine || this.dressed(id) || this.kept.has(id)));
       return lots[Math.floor(Math.random() * lots.length)]!;
     };
     const mine = civs?.[0] ?? draw(setup.civ);
@@ -333,14 +340,34 @@ export class Game implements TouchGame {
     this.withPeoples(both, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth, civs: both }), null));
   }
 
-  /** At once when the models are here, otherwise as soon as they arrive. */
-  private withPeoples(civs: readonly CivId[], go: () => void): void {
+  dressed(civ: CivId): boolean {
+    return this.view.hasPeoples([civ]);
+  }
+
+  /** Fetches the models of peoples somebody has chosen. True when all of them are here. */
+  async summon(civs: readonly CivId[]): Promise<boolean> {
+    const wanted = [...new Set(civs)].filter((civ) => !this.dressed(civ));
+    for (const civ of wanted) this.arriving.add(civ), this.missing.delete(civ);
+    await Promise.all(
+      wanted.map(async (civ) => {
+        await this.view.preparePeoples([civ]);
+        this.arriving.delete(civ);
+        if (this.dressed(civ)) this.kept.add(civ);
+        else this.missing.add(civ);
+      }),
+    );
+    return civs.every((civ) => this.dressed(civ));
+  }
+
+  /** At once when the models are here, otherwise as soon as they arrive. `anyway`: borrow the human ones if they do not. */
+  private withPeoples(civs: readonly CivId[], go: () => void, anyway = false): void {
     if (this.view.hasPeoples(civs)) return go();
     this.loading = true;
     this.menus.wait();
-    void this.view.preparePeoples(civs).finally(() => {
+    void this.summon(civs).then((here) => {
       this.loading = false;
-      go();
+      if (here || anyway) go();
+      else this.menus.sorry(civs.filter((civ) => !this.dressed(civ)));
     });
   }
 
@@ -355,7 +382,8 @@ export class Game implements TouchGame {
 
   startMission(id: string): void {
     const scenario = findScenario(id);
-    if (scenario) this.begin(createScenarioWorld(scenario, this.pathing), scenario);
+    if (!scenario || this.loading) return;
+    this.withPeoples(scenario.civs ?? ['crown'], () => this.begin(createScenarioWorld(scenario, this.pathing), scenario));
   }
 
   restart(): void {
@@ -373,7 +401,7 @@ export class Game implements TouchGame {
     try {
       const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic' });
       world.restore(save);
-      this.withPeoples(world.civs, () => this.begin(world, findScenario(world.scenarioId), save));
+      this.withPeoples(world.civs, () => this.begin(world, findScenario(world.scenarioId), save), true);
     } catch (error) {
       console.warn('[Crown & Keep] this save cannot be opened', error);
       this.save = null;

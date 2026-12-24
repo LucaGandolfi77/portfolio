@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUILDING_DEFS, TILE_SIZE } from '../../core/config';
 import type { BuildingKind } from '../../core/types';
 import type { CivId } from '../../core/civs';
+import { fetchFolk } from './folkStore';
 import { type ClipMeta, type FolkHeader, Pack, type PropHeader, type UnitHeader, boneTexture } from './pack';
 
 export interface UnitModel {
@@ -49,10 +50,20 @@ export async function loadLibrary(base: string, progress: (share: number) => voi
   return library;
 }
 
-/** Models of one people, fetched the first time somebody plays it. Without them it borrows the human ones. */
-export async function loadFolk(library: Library, base: string, civ: CivId): Promise<void> {
+const arriving = new Map<CivId, Promise<void>>();
+
+/** Models of one people, fetched when somebody chooses it. Without them it borrows the human ones. */
+export function loadFolk(library: Library, base: string, civ: CivId): Promise<void> {
+  const already = arriving.get(civ);
+  if (already) return already;
+  const job = dressFolk(library, base, civ).finally(() => arriving.delete(civ));
+  arriving.set(civ, job);
+  return job;
+}
+
+async function dressFolk(library: Library, base: string, civ: CivId): Promise<void> {
   if (library.props[`monument_${civ}`]) return;
-  const pack = await Pack.load<FolkHeader>(`${base}models/folk_${civ}.ckp`).catch(report);
+  const pack = await Pack.load<FolkHeader>(fetchFolk(base, civ)).catch(report);
   if (!pack) return;
   const { kit, monument } = pack.header;
   if (kit && !library.simplified) {

@@ -197,6 +197,7 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     aiGrace: scenario.aiGrace,
     scenarioId: scenario.id,
     mapType: scenario.map,
+    ...(scenario.civs ? { civs: scenario.civs } : {}),
   });
   const { start } = scenario;
   if (start.age) world.setStartingAge(0, start.age);

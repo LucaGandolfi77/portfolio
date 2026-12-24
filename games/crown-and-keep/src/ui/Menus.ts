@@ -1,7 +1,7 @@
 import { CAMPAIGN, TUTORIAL } from '../campaign/scenarios';
 import { objectiveText } from '../campaign/ScenarioRunner';
 import type { Scenario } from '../campaign/types';
-import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice } from '../core/civs';
+import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice, type CivId } from '../core/civs';
 import { DIFFICULTIES } from '../core/difficulty';
 import { FEATS } from '../core/feats';
 import { clockText, t } from '../core/i18n';
@@ -10,6 +10,7 @@ import type { MatchSummary, Owner } from '../core/types';
 import type { SkirmishSetup } from '../core/uiTypes';
 import type { Settings } from '../engine/persistence';
 import type { Game } from '../engine/Game';
+import { packSize } from '../render/gl/folkStore';
 import { icon } from './icons';
 
 type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
@@ -59,6 +60,27 @@ export class Menus {
     button.textContent = t('m.loading');
   }
 
+  /** The models could not be fetched: say so instead of starting with the wrong ones. */
+  sorry(civs: readonly CivId[]): void {
+    this.again();
+    const foot = this.root.querySelector('.sheet footer') ?? this.root.querySelector('.sheet nav');
+    foot?.insertAdjacentHTML('afterbegin', `<p class="note" role="alert">${t('m.needsNet', { side: `$civ.${civs[0]}` })}</p>`);
+  }
+
+  /** Where the models of the chosen people are. */
+  private models(id: CivId): string {
+    const { game } = this;
+    const [key, look] = game.dressed(id) ? (['ready', 'check'] as const) : game.arriving.has(id) ? (['coming', 'clock'] as const) : game.missing.has(id) ? (['away', 'lock'] as const) : (['asleep', 'clock'] as const);
+    return `<p class="models ${key}">${icon(look)}${t(`m.models.${key}`, { size: Math.max(1, Math.round(packSize(id) / 1000)) })}</p>`;
+  }
+
+  private summon(id: CivChoice): void {
+    if (id === 'random' || this.game.dressed(id)) return;
+    void this.game.summon([id]).then(() => {
+      if (this.screen === 'peoples') this.again();
+    });
+  }
+
   private face(id: CivChoice): string {
     return id === 'random' ? '<i class="face lot">?</i>' : `<i class="face" style="--n:${CIV_IDS.indexOf(id)}"></i>`;
   }
@@ -90,6 +112,7 @@ export class Menus {
     this.root.innerHTML = this.page(screen);
     const same = this.root.querySelector<HTMLElement>('.scroll');
     if (same && this.repaint) same.scrollTop = scroll;
+    this.root.classList.toggle('still', this.repaint);
     this.repaint = false;
     if (screen === 'over') this.drawCharts();
     this.root.querySelector<HTMLElement>('h1,h2')?.setAttribute('tabindex', '-1');
@@ -172,7 +195,7 @@ export class Menus {
         const tile = (id: CivChoice) => `<button data-m="people:${id}" aria-pressed="${id === chosen}" class="${id === chosen ? 'on' : ''}">${this.face(id)}<span>${id === 'random' ? t('m.random') : t(`civ.${id}.short`)}</span></button>`;
         const card = chosen === 'random'
           ? `<h3>${t('m.random')}</h3><p>${t('m.lot')}</p>`
-          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>`;
+          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}`;
         return this.frame(
           t(this.side === 'civ' ? 'm.mine' : 'm.theirs'),
           `<div class="peoples"><div class="tribes">${CIV_GROUPS.map((group) => `<h3>${t(`m.g.${group}`)}</h3><div>${CIV_IDS.filter((id) => CIVS[id].group === group).map(tile).join('')}${group === 'silly' ? tile('random') : ''}</div>`).join('')}</div><article aria-live="polite">${card}</article></div>`,
@@ -314,9 +337,11 @@ export class Menus {
         return this.again();
       case 'side':
         this.side = value as 'civ' | 'rival';
+        this.summon(this.setup[this.side] ?? 'crown');
         return this.go('peoples');
       case 'people':
         this.setup[this.side] = value as CivChoice;
+        this.summon(value as CivChoice);
         return this.again();
       case 'difficulty':
         this.setup.difficulty = value as SkirmishSetup['difficulty'];

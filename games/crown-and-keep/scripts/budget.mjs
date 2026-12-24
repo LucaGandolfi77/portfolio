@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const site = resolve(fileURLToPath(import.meta.url), '../../site');
-const LIMIT = { download: 3.0, models: 1.75, peoples: 1.1, textures: 32, triangles: 350_000, calls: 110, cpu: 6, heap: 90 };
+const LIMIT = { download: 3.0, models: 1.75, people: 0.12, textures: 32, triangles: 350_000, calls: 110, cpu: 6, heap: 90 };
 let failed = 0;
 const check = (name, value, limit, unit, digits = 2) => {
   const ok = value <= limit;
@@ -20,12 +20,14 @@ const check = (name, value, limit, unit, digits = 2) => {
 
 const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
 const all = files(site);
-/** Models of the other peoples: fetched in the background, or when one is first played. */
+/** Models of the other peoples: each is fetched when somebody chooses it. */
 const later = (f) => /folk_(?!crown)/.test(f);
 const packed = (file) => (/\.(ckp|png|jpg)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
 check('first download, compressed', all.filter((f) => !/screenshot/.test(f) && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.download, 'MB');
 check('models and animations', all.filter((f) => f.endsWith('.ckp') && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.models, 'MB');
-check('models of the other peoples, fetched later', all.filter(later).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.peoples, 'MB');
+check('models of one people, fetched when chosen', Math.max(...all.filter(later).map(packed)) / 1e6, LIMIT.people, 'MB');
+const early = (readFileSync(join(site, 'sw.js'), 'utf8').match(/folk_\w+\.ckp/g) ?? []).filter(later);
+check('peoples fetched before being chosen', early.length, 0, '', 0);
 
 const home = [process.env.PLAYWRIGHT, resolve(site, '../../../tools/quality/node_modules/playwright')].find((p) => p && existsSync(p));
 if (!home) {
@@ -50,6 +52,8 @@ page.on('pageerror', (e) => errors.push(String(e)));
 const ready = () => page.waitForFunction(() => window.crownKeep?.state === 'menu', null, { timeout: 60000 });
 await page.goto(url);
 await ready();
+const asked = [];
+page.on('request', (r) => later(r.url()) && asked.push(r.url().replace(/.*folk_|\.ckp.*/g, '')));
 const battle = await page.evaluate(async () => {
   const g = window.crownKeep;
   // The two peoples with the most to draw, in the Age with the most armour.
@@ -111,7 +115,17 @@ server.close();
 await page.reload();
 await ready();
 console.log('ok   starts again without a network');
-check('errors in the console', errors.length, 0, '', 0);
-if (errors.length) console.log(errors.slice(0, 5).join('\n'));
+check('packs fetched for two peoples', new Set(asked.slice(0, 2)).size === 2 ? asked.length : 99, 2, '', 0);
+const kept = await page.evaluate(async () => {
+  const g = window.crownKeep;
+  await g.summon(['fungi']);
+  await g.summon(['geese']);
+  return [g.dressed('fungi'), g.dressed('geese')];
+});
+check('a people already played is missing offline', kept[0] ? 0 : 1, 0, '', 0);
+check('a people never chosen appears offline', kept[1] ? 1 : 0, 0, '', 0);
+const real = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|ERR_FAILED/.test(e));
+check('errors in the console', real.length, 0, '', 0);
+if (real.length) console.log(real.slice(0, 5).join('\n'));
 await browser.close();
 process.exit(failed ? 1 : 0);

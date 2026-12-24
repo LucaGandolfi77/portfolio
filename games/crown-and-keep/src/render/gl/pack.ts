@@ -47,9 +47,9 @@ export class Pack<H> {
     private readonly base: number,
   ) {}
 
-  static async load<H>(url: string): Promise<Pack<H>> {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  static async load<H>(source: string | Promise<Response>): Promise<Pack<H>> {
+    const response = await (typeof source === 'string' ? fetch(source) : source);
+    if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`);
     return Pack.parse<H>(await Pack.inflate(await response.arrayBuffer()));
   }
 
