@@ -18,4 +18,5 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Suoni sintetizzati che si aprono rallentando e piccole storie per chi si ferma.
 - Mappa, otto partenze, cinque giri accompagnati, sei ore, quattro stagioni, quattro tempi, cartoline.
 - Guida con un dito, due pollici, inclinazione, tastiera e gamepad; guida automatica e opzioni di comodità.
-- Italiano e inglese, uso senza rete.
+- Faro a dinamo di notte e sguardo che si volge ai monumenti quando la bici va da sola.
+- Italiano e inglese, uso senza rete di tutta la città.
