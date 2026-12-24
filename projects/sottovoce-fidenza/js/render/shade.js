@@ -54,7 +54,7 @@ void pose(inout vec3 p,inout vec3 n,int part){ bool l=(part&1)==1; vec4 q=l?uPL:
 in vec4 aGo;   /* step phase, stride, pose (0 on foot, 1 sitting, 2 cycling), spare */
 void rx(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); }
 void pose(inout vec3 p,inout vec3 n,int part){ float sd=(part&1)==1?-1.:1.; float ph=aGo.x+(sd>0.?3.14159:0.), am=aGo.y; float hip,knee,sh,el,lean=0.; vec2 H=vec2(.93,0.),K=vec2(.50,0.),S=vec2(1.37,0.),E=vec2(1.11,.012);
-  if(aGo.z<.5){ hip=sin(ph)*.46*am; knee=max(0.,sin(ph+1.8))*.95*am+.04; sh=-sin(ph)*.42*am+(1.-am)*sd*.06; el=.22+.25*am+(aGo.w>.5&&sd>0.?1.25+.25*sin(uTime*1.7+aGo.x):0.); if(aGo.w>.5&&sd>0.)sh+=.35; lean=.03*am; }
+  if(aGo.z<.5){ hip=sin(ph)*.46*am; knee=max(0.,sin(ph+1.6))*1.05*am+.04; sh=-sin(ph)*.42*am+(1.-am)*sd*.06; el=.22+.25*am+(aGo.w>.5&&sd>0.?1.25+.25*sin(uTime*1.7+aGo.x):0.); if(aGo.w>.5&&sd>0.)sh+=.35; lean=.03*am; }
   else if(aGo.z<1.5){ hip=1.45; knee=1.42; sh=.45+.1*sin(uTime*.6+aGo.x*3.+sd); el=1.05+.22*sin(uTime*.8+aGo.x*5.+sd*2.); lean=-.05; }
   else { hip=1.02+.40*sin(ph); knee=1.22+.52*sin(ph+1.05); sh=.92; el=.30; lean=.22; }
   if(part>=7)rx(p,n,E,el); if(part>=5)rx(p,n,S,sh); if(part==3||part==4)rx(p,n,K,-knee); if(part>=1&&part<=4)rx(p,n,H,hip); if(part==0&&p.y<.9){} else if(part==0||part>=5)rx(p,n,H,-lean);
