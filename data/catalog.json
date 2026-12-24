@@ -5175,6 +5175,26 @@
       }
     },
     {
+      "id": "sottovoce-fidenza",
+      "type": "project",
+      "title": "Sottovoce: Fidenza by bicycle",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-24",
+      "url": "projects/sottovoce-fidenza/index.html",
+      "dir": "projects/sottovoce-fidenza",
+      "source": "projects/sottovoce-fidenza/version.json",
+      "readme": "projects/sottovoce-fidenza/README.md",
+      "changelog": "projects/sottovoce-fidenza/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/sottovoce-fidenza/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/sottovoce-fidenza/manifest.webmanifest",
+        "serviceWorker": "projects/sottovoce-fidenza/sw.js"
+      }
+    },
+    {
       "id": "soundscape-studio",
       "type": "project",
       "title": "Soundscape Studio",

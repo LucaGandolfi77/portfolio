@@ -1,0 +1,79 @@
+# Sottovoce
+
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-24
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
+Un giro in bicicletta, in prima persona, per la vera Fidenza. Senza punti e senza fretta: **più vai piano, più senti**.
+A passo svelto ci sono il vento e le gomme; quando rallenti si aprono i suoni della città; se ti fermi, un suono
+diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
+
+## Cosa c'è
+
+- Il centro (Piazza Duomo, Porta San Donnino, Via Cavour, Piazza Garibaldi, Teatro Magnani, Piazza Matteotti), la
+  stazione con i treni, la Via Emilia, lo Stirone e i campi. Otto partenze e cinque giri accompagnati.
+- Sei ore del giorno, quattro stagioni, sereno, velato, nebbia e pioggia.
+- Mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.
+
+## Comandi
+
+| | Pedala | Gira | Frena | Altro |
+|---|---|---|---|---|
+| Un dito | tieni premuto | sposta di lato | sposta in basso | campanello e "va da sola" a schermo |
+| Due pollici | un pollice | l'altro pollice | pollice in basso | si può invertire per i mancini |
+| Inclinazione | tieni premuto | inclina il telefono | sposta in basso | chiede il permesso |
+| Tastiera | W o ↑ | A D o ← → | S o ↓ | Spazio campanello, E va da sola, M mappa, P cartolina |
+| Gamepad | grilletto destro | levetta sinistra | grilletto sinistro | A campanello, Y va da sola |
+
+Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, aiuto al manubrio, volumi, grafica.
+
+## Vero, stimato, inventato
+
+| | Cosa | Da dove |
+|---|---|---|
+| **Vero** | Pianta delle case, tracciato e nomi delle strade, ferrovia, torrente, alberi mappati | OpenStreetMap |
+| **Vero** | Altezza di circa 95 edifici su 100 nell'area del giro (90 su 100 contando la periferia sullo sfondo) | Regione Emilia-Romagna, Database Topografico |
+| **Vero** | Colore medio dei tetti | ortofoto AGEA 2023 |
+| **Vero** | Posizione del sole per data e ora | calcolo astronomico |
+| **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
+| **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
+| **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
+| **Inventato** | Colori, finestre e portoni delle altre case, botteghe e insegne, arredi, auto, persone, voci e storie | questo progetto |
+
+Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.
+
+## Come è fatto
+
+- `js/sim`: bici, città, guida automatica, vita, ascolto. Nessuna grafica, provato in Node.
+- `js/render`: facciate generate sul telefono dai dati di ogni edificio, in riquadri da 80 m costruiti da worker.
+- `js/audio/synth.js`: tutti i suoni e le musiche sono calcolati, nessuna registrazione.
+- `blender/`: script che rifanno bici, mani, monumenti, arredi, persone, alberi e mezzi:
+  `blender -b --factory-startup -P blender/landmarks.py -- duomo`
+- `scripts/build-data.mjs`, `build-textures.mjs`, `vendor.mjs`: dati, superfici e copia ridotta di three.js.
+
+## Peso e fluidità
+
+- Circa 6,6 MB per la prima pedalata: è già tutta la città, che poi resta sul telefono.
+- Su un Mac M1, finestra da iPhone (390 × 844): circa 5 ms per disegnare un fotogramma su 16,7 disponibili, da 0,6 a
+  1,2 milioni di triangoli e 90-165 chiamate di disegno. La risoluzione si adatta da sola.
+- **Non provato** su un iPhone vero: fluidità, calore, audio e inclinazione vanno verificati lì.
+
+## Crediti
+
+- Dati della mappa © collaboratori di [OpenStreetMap](https://www.openstreetmap.org/copyright), licenza ODbL.
+- Altezze: Database Topografico Regionale, Regione Emilia-Romagna, CC BY 4.0. Tetti: ortofoto AGEA 2023 tramite Regione Emilia-Romagna.
+- [three.js](https://threejs.org), licenza MIT.
+- Fotografie di Wikimedia Commons usate solo per guardare i monumenti: nessuna immagine è nel progetto.
+- Modelli, superfici, suoni, musiche e testi sono originali.
