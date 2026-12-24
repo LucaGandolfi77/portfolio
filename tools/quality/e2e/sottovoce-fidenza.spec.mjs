@@ -1,0 +1,74 @@
+import { existsSync } from 'node:fs';
+import { expect, test, webkit } from '@playwright/test';
+
+/* Sottovoce: a bicycle ride through Fidenza. Software rendering is slow, so the light graphics are used and limits are wide. */
+const APP = '/projects/sottovoce-fidenza/';
+test.describe.configure({ mode: 'serial' });
+test.setTimeout(300_000);
+/* The software renderer draws every pixel on the processor: a smaller desktop window keeps loaded machines within the limits. */
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'chromium') await page.setViewportSize({ width: 800, height: 520 }); });
+const state = (page) => page.evaluate(() => sottovoce.s);
+async function open(page, query = '', gfx = 'low') {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.url().includes('/sottovoce-fidenza/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  await page.addInitScript((g) => { if (!localStorage.getItem('sottovoce-fidenza:v1')) localStorage.setItem('sottovoce-fidenza:v1', JSON.stringify({ gfx: g })); }, gfx);
+  await page.goto(APP + query); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); return errors;
+}
+/* Fingers: real touch events where the browser lets a test send them, the mouse on the desktop, pointer events in WebKit. */
+async function hands(page, how) {
+  if (how === 'mouse') return { down: async ([x, y]) => { await page.mouse.move(x, y); await page.mouse.down(); }, move: ([x, y]) => page.mouse.move(x, y), up: () => page.mouse.up() };
+  if (how === 'webkit') { const send = (type, ps) => page.evaluate(([t, l]) => l.forEach(([x, y], i) => document.getElementById('view').dispatchEvent(new PointerEvent(t, { pointerId: 11 + i, pointerType: 'touch', isPrimary: !i, clientX: x, clientY: y, bubbles: true, cancelable: true }))), [type, ps]); let l = []; return { down: (...p) => send('pointerdown', l = p), move: (...p) => send('pointermove', l = p), up: () => send('pointerup', l) }; }
+  const c = await page.context().newCDPSession(page), send = (type, ps) => c.send('Input.dispatchTouchEvent', { type, touchPoints: ps.map(([x, y], id) => ({ x, y, id })) }); return { down: (...p) => send('touchStart', p), move: (...p) => send('touchMove', p), up: () => send('touchEnd', []) };
+}
+async function firstRide(page, how) {
+  await page.locator('#go').click(); await expect(page.locator('#hud')).toBeVisible(); const a = await state(page), { width: w, height: h } = page.viewportSize(), f = await hands(page, how);
+  await f.down([w * 0.4, h * 0.6]); await expect.poll(async () => { const b = await state(page); return Math.hypot(b.x - a.x, b.z - a.z); }, { timeout: 60_000 }).toBeGreaterThan(3);
+  await f.move([w * 0.4, h * 0.6 + 88]); await expect.poll(async () => (await state(page)).v, { timeout: 30_000 }).toBeLessThan(0.3); await f.up(); const b = await state(page); expect(b.errors).toEqual([]); return b;
+}
+const finger = (info) => info.project.name === 'mobile-chromium' ? 'touch' : 'mouse';
+
+test('a finger is enough for the first ride, and the page never scrolls or blocks zoom', async ({ page }, info) => {
+  const errors = await open(page, '?lang=it&p=porta'); await expect(page.locator('h1')).toHaveText('Sottovoce'); await firstRide(page, finger(info));
+  await expect(page.locator('#stub')).toContainText('Tardo pomeriggio'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.locator('meta[name=viewport]').getAttribute('content')).not.toMatch(/user-scalable|maximum-scale/); expect(errors).toEqual([]);
+});
+test('stopping in front of the Duomo tells a story, in the chosen language', async ({ page }) => {
+  await open(page, '?lang=en&p=duomo'); await page.locator('#go').click(); await expect(page.locator('#story')).toBeVisible({ timeout: 60_000 }); expect((await page.locator('#story').textContent()).length).toBeGreaterThan(20); await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+test('the map moves the bicycle, and a reload carries on from there', async ({ page }) => {
+  const errors = await open(page, '?lang=it'); await page.locator('#go').click(); await page.locator('#bMap').click(); await expect(page.locator('#mapV')).toBeVisible(); await expect(page.locator('#mCard .list button')).toHaveCount(5);
+  const b = await page.locator('#mapC').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.42); await page.locator('#mCard .stamp').click(); await expect(page.locator('#mapV')).toBeHidden();
+  await expect.poll(async () => page.evaluate(() => { const o = JSON.parse(localStorage.getItem('sottovoce-fidenza:v1')); return !!o.at && Math.hypot(o.at.x - sottovoce.s.x, o.at.z - sottovoce.s.z) < 3; }), { timeout: 60_000 }).toBe(true); const was = await state(page);
+  await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); const now = await state(page); expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(4); expect(errors).toEqual([]);
+});
+test('a guided ride goes by itself; seasons change', async ({ page }) => {
+  const errors = await open(page, '?lang=it'); await page.locator('#go').click(); await page.locator('#bMap').click(); await page.locator('#mCard .list button').first().click(); const a = await state(page); expect(a.auto).toBe(true);
+  await expect.poll(async () => { const b = await state(page); return Math.hypot(b.x - a.x, b.z - a.z); }, { timeout: 60_000 }).toBeGreaterThan(3);
+  await page.locator('#stub').click(); await page.getByRole('button', { name: 'Inverno' }).click(); await page.getByRole('button', { name: 'Nebbia' }).click(); await page.locator('#sClose').click(); await expect(page.locator('#mood')).toContainText('inverno, nebbia'); expect(errors).toEqual([]);
+});
+test('settings are kept and a postcard comes out', async ({ page }) => {
+  const errors = await open(page, '?lang=it'); await page.locator('#go').click();
+  await page.locator('#bMenu').click(); await page.getByText('Mancino').click(); await expect(page.locator('body')).toHaveClass(/left/); await expect(page.locator('#sBody')).toContainText('OpenStreetMap'); await page.locator('#sClose').click();
+  await page.locator('#bPhoto').click(); await page.locator('#pShoot').click(); await expect(page.locator('#cardI')).toHaveJSProperty('complete', true); await expect.poll(() => page.locator('#cardI').evaluate((i) => i.naturalWidth), { timeout: 30_000 }).toBeGreaterThan(900); expect(errors).toEqual([]);
+});
+test('the whole town rides without a connection', async ({ page, context }, info) => {
+  await open(page, '?lang=it'); await page.locator('#go').click(); await expect(page.locator('body')).toHaveAttribute('data-offline', '1', { timeout: 90_000 }); await context.setOffline(true);
+  await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); await firstRide(page, finger(info)); await context.setOffline(false);
+});
+test('two thumbs: one steers while the other pedals, and left-handed swaps them', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile-chromium', 'needs two fingers'); await page.addInitScript(() => localStorage.setItem('sottovoce-fidenza:v1', JSON.stringify({ gfx: 'low', control: 'two', assist: false, hints: 9 })));
+  await open(page, '?p=garibaldi'); await page.locator('#go').click(); const { width: w, height: h } = page.viewportSize(), f = await hands(page, 'touch'), turn = async () => { const a = (await state(page)).h; await expect.poll(async () => { const b = await state(page); return Math.abs(Math.atan2(Math.sin(b.h - a), Math.cos(b.h - a))); }, { timeout: 60_000 }).toBeGreaterThan(0.25); const b = (await state(page)).h; return Math.sign(Math.atan2(Math.sin(b - a), Math.cos(b - a))); };
+  const L = [w * 0.2, h * 0.6], R = [w * 0.7, h * 0.6]; await f.down(L, R); await f.move([L[0] + 60, L[1]], R); expect(await turn()).toBe(1); await f.up();
+  await page.locator('#bMenu').click(); await page.getByText(/Mancino|Left-handed/).click(); await page.locator('#sClose').click(); await f.down(L, R); await f.move(L, [R[0] - 60, R[1]]); expect(await turn()).toBe(-1); await f.up();
+});
+test('a lost picture says so and offers a way back', async ({ page }) => {
+  await open(page, '?lang=it'); await page.locator('#go').click(); await page.waitForTimeout(1200); await page.evaluate(() => sottovoce.eng.r.getContext().getExtension('WEBGL_lose_context').loseContext());
+  await expect(page.locator('#cStep')).toContainText('La grafica si è interrotta'); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(page.locator('#cover button.stamp:visible')).toHaveText('Riprova'); expect((await state(page)).state).toBe('lost');
+});
+test('WebKit: ride by touch, map, reload', async ({ baseURL }, info) => {
+  test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');
+  const browser = await webkit.launch(); try {
+    const c = await browser.newContext({ baseURL, permissions: [], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT' }), page = await c.newPage(), errors = await open(page, '?p=porta'); await firstRide(page, 'webkit');
+    await page.locator('#bMap').tap(); await expect(page.locator('#mCard .list button')).toHaveCount(5); const b = await page.locator('#mapC').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.42); await page.locator('#mCard .stamp').tap(); await page.waitForTimeout(6500); const was = await state(page);
+    await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); const now = await state(page); expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(4); expect(errors).toEqual([]);
+  } finally { await browser.close(); }
+});
