@@ -275,7 +275,7 @@ def torso(g, col, mat=CLOTH, chest=1.0, waist=1.0, bust=0.0):
             dict(c=(0, 1.385, -.004), r=(.176 * chest, .112 * chest), bone='chest'), dict(c=(0, 1.430, -.008), r=(.130, .092), bone='chest'), dict(c=(0, 1.465, -.008), r=(.074, .070), bone='chest')], n=16, power=2.35, cap0=False, cap1=False)
 
 
-def skirt(g, col, y0, y1, flare, mat=CLOTH, open_=0.0, waist=1.0, lining=None, folds=0, k0=1.0, rows_=4, back=0.0):
+def skirt(g, col, y0, y1, flare, mat=CLOTH, open_=0.0, waist=1.0, lining=None, folds=0, k0=1.05, rows_=4, back=0.0):
     """Cloth from the waist down, following the thighs. open_: half angle of the opening at the front."""
     n = 26 if not g.lod else 12
     a0, a1 = math.pi / 2 + open_, math.pi / 2 + 2 * math.pi - open_
