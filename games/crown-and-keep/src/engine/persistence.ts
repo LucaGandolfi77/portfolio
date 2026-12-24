@@ -4,6 +4,7 @@ import { parseCivChoice } from '../core/civs';
 import { parseDifficulty } from '../core/difficulty';
 import { type Lang, preferredLanguage } from '../core/i18n';
 import { parseMapType } from '../core/map';
+import { parseWeather } from '../core/weather';
 import type { SkirmishSetup } from '../core/uiTypes';
 import type { QualitySetting } from '../render/SceneRenderer';
 
@@ -166,6 +167,7 @@ export function loadSettings(): Settings {
       map: setup.map === 'random' || !setup.map ? 'random' : parseMapType(setup.map),
       difficulty: parseDifficulty(setup.difficulty ?? saved.difficulty),
       wealth: setup.wealth === 0.6 || setup.wealth === 2 ? setup.wealth : 1,
+      weather: parseWeather(setup.weather),
       civ: parseCivChoice(setup.civ, 'crown'),
       rival: parseCivChoice(setup.rival, 'random'),
     },

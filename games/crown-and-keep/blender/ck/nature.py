@@ -158,6 +158,39 @@ def flowers(lod):
     return k
 
 
+def bush(lod):
+    k = Kit(lod, 915)
+    k.part_(0, SWAY, (0, 0, 0))
+    for c, r in (((0, .30, 0), (.52, .34, .46)), ((.40, .20, .18), (.32, .24, .30)), ((-.34, .22, -.16), (.36, .26, .32)))[: 3 if not lod else 2]:
+        blob(k, c, r, k.tone(0x55753a, .1), n=7 if not lod else 5, m=4, bump=.16)
+    return k
+
+
+def fern(lod):
+    k = Kit(lod, 917)
+    k.part_(0, SWAY, (0, 0, 0))
+    n = 8 if not lod else 5
+    for i in range(n):
+        a = 6.283 * i / n + k.rng.uniform(-.2, .2)
+        L, h, w = k.rng.uniform(.42, .60), k.rng.uniform(.26, .38), .085
+        ux, uz = math.cos(a), math.sin(a)
+        c = k.tone(0x4f7d3c, .12)
+        k.set(c, LEAF)
+        q = [k.vert((0, 0, 0), color=shade(c, .55)), k.vert((ux * L * .5 - uz * w, h, uz * L * .5 + ux * w), color=c), k.vert((ux * L * .5 + uz * w, h, uz * L * .5 - ux * w), color=c), k.vert((ux * L, h * .72, uz * L), color=shade(c, 1.25))]
+        for f in ((q[0], q[1], q[2]), (q[1], q[3], q[2])):
+            k.face(*f), k.face(*reversed(f))
+    return k
+
+
+def mushrooms(lod):
+    k = Kit(lod, 919)
+    k.part_(0)
+    for x, z, h, r in ((0, 0, .20, .12), (.17, .08, .14, .09), (-.10, .15, .10, .07))[: 3 if not lod else 2]:
+        k.set(0xe9dfc6, PLAIN).tube((x, 0, z), (x, h, z), .035, .028, n=5)
+        k.set((0xb8402f, 0xc79a5a, 0xb8402f)[int(r * 100) % 3]).ball((x, h, z), (r, r * .62, r), n=6 if not lod else 5, m=3)
+    return k
+
+
 def reeds(lod):
     k = Kit(lod, 930)
     k.part_(0, SWAY, (0, 0, 0))
@@ -211,4 +244,4 @@ def rally(lod):
 
 
 NATURE = dict(tree_pine=lambda l: pine(l), tree_pine2=lambda l: pine(l, 2, 5.4), tree_oak=lambda l: oak(l), tree_oak2=lambda l: oak(l, 2, 0x6d8636), tree_birch=lambda l: birch(l), stump=stump,
-              gold=lambda l: ore(l, 'gold'), stone=lambda l: ore(l, 'stone'), berry=berry, grass=grass, flowers=flowers, reeds=reeds, pebbles=pebbles, boulder=boulder, deadlog=deadlog, arrow=arrow, rally=rally)
+              gold=lambda l: ore(l, 'gold'), stone=lambda l: ore(l, 'stone'), berry=berry, grass=grass, flowers=flowers, bush=bush, fern=fern, mushrooms=mushrooms, reeds=reeds, pebbles=pebbles, boulder=boulder, deadlog=deadlog, arrow=arrow, rally=rally)

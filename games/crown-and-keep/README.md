@@ -1,7 +1,7 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.5.0`<br>
+**Versione:** `0.6.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-24
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.5.0`
+`0.6.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -35,7 +35,10 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
 | **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
 | **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
-| **Skirmish** | Land, rival, starting wealth; your people and the rival’s, 19 feats; charts at the end of each match |
+| **Powers** | One for each people, on the round button (R on a keyboard), ready again after a minute and a half or two |
+| **Places** | In skirmishes two or three in the middle: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win |
+| **Weather** | Clear, dusk, rain, mist, snow; only for the eye and the ear |
+| **Skirmish** | Land, rival, starting wealth, weather; your people and the rival’s, 21 feats; charts at the end of each match |
 
 **Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
 
@@ -66,7 +69,7 @@ In a skirmish both sides choose a people, or let chance decide. Each has a **gif
 | **Snail Knights** | below half strength they withdraw into the shell | they are snails | Illuminated Codex: faster research |
 | **Undefeated Emus** | one blow in five misses them, quick on foot | thin walls, light bones | Podium of 1932: almost one in three |
 
-The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: so is Parma; their monuments are inspired by the Terme Berzieri, the cathedral of San Donnino and the baptistery of Parma, not copies of them.
+The powers are in `src/core/powers.ts`, the places in `src/core/sites.ts`. `PLAIN=1` leaves both out of the scripted matches. The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: so is Parma; their monuments are inspired by the Terme Berzieri, the cathedral of San Donnino and the baptistery of Parma, not copies of them.
 
 **Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
 

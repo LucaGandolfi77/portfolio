@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0] - 2026-12-24
+
+### Added
+
+- A power for every people, used with the round button and ready again after a while: slippers from the sky, thermal steam, a collective nap, a closed counter and sixteen more. The rival uses its own. Missions have them too, except the lesson.
+- Two or three places in the middle of every skirmish: a lost mill gives food, a toll house gold, an old bell makes the power ready sooner. Soldiers next to one win it over. Holding all of them long enough wins the match; the longer the war, the sooner.
+- Weather: clear, dusk, rain with puddles, mist and snow. It can be chosen for skirmishes and follows the story in the missions. It changes no rule.
+- A richer land: clover, dry grass and flowers in the ground, ferns, bushes and mushrooms around the trees, tufts in clumps, pebbles in the roads.
+- Two feats, about powers and places.
+
+### Changed
+
+- Small plants thin out during large battles, so soldiers keep their detail.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

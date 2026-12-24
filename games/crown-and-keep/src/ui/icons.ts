@@ -58,6 +58,10 @@ export const ICONS = {
   anchor: svg('<path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/><circle cx="12" cy="5" r="2"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   book: svg('<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'),
+  power: svg('<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.500 2.500M16.500 16.500 19 19M19 5l-2.500 2.500M7.500 16.500 5 19"/><path d="m12 8 1.200 2.800L16 12l-2.800 1.200L12 16l-1.200-2.800L8 12l2.800-1.200z"/>'),
+  bell: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 3v2"/>'),
+  mill: svg('<path d="M9 21l1.500-9h3L15 21zM12 10 5 4M12 10l7-6M12 10l-7 5M12 10l7 5"/>'),
+  toll: svg('<path d="M4 21V9l4-4 4 4v12zM12 14h9M7 21v-5h2v5M20 14v7"/><circle cx="17" cy="7" r="3"/>'),
 } as const;
 
 export type IconName = keyof typeof ICONS;

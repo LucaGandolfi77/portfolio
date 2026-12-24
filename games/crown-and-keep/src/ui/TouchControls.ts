@@ -19,6 +19,7 @@ export interface TouchGame {
   assignGroup(slot: number, add?: boolean): void;
   recallGroup(slot: number): void;
   toggleAttackMove(): void;
+  callPower(): void;
   stopSelected(): void;
   focusOnTownCenter(): void;
 }
@@ -234,6 +235,7 @@ export class TouchControls {
     if (event.code === 'KeyQ') this.game.cycleIdleVillager();
     else if (event.code === 'KeyE') this.game.selectAllMilitary();
     else if (event.code === 'KeyF') this.game.toggleAttackMove();
+    else if (event.code === 'KeyR') this.game.callPower();
     else if (event.code === 'KeyX') this.game.stopSelected();
     else if (event.code === 'KeyH') this.game.focusOnTownCenter();
     else if (event.code === 'Equal' || event.code === 'NumpadAdd') this.game.cameraRig.zoomBy(1.15);

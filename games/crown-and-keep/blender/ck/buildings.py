@@ -413,5 +413,51 @@ def gate(lod):
     return k
 
 
-BUILDINGS = dict(towncenter=towncenter, house=house, house2=lambda l: house(l, 1), barracks=barracks, archery=archery, stable=stable, lumbercamp=lumbercamp,
+def sitebell(lod):
+    """The old bell in the middle of the land: four crooked posts on a round of stone, and ivy."""
+    k = Kit(lod, 151)
+    for i, (r, h) in enumerate(((1.75, .20), (1.35, .40))):
+        k.part_(0).set(k.tone(STONE, .05), PLAIN).loft([dict(c=(0, h - .20, 0), r=r), dict(c=(0, h, 0), r=r - .05)], n=12 if not lod else 8)
+    if not lod:
+        for i in range(12):
+            a = math.pi * 2 * i / 12
+            k.set(k.tone(STONE_D, .14), PLAIN).box((math.sin(a) * 1.70, .11, math.cos(a) * 1.70), (.62, .20, .20), rot=ry(math.degrees(a)))
+    for x in (-.78, .78):
+        for z in (-.70, .70):
+            k.set(k.tone(BEAM, .08)).tube((x, .35, z), (x * .72, 3.05, z * .72), .13, .10, n=6)
+    k.set(BEAM2)
+    for s in (1, -1):
+        k.box((0, 1.10, s * .66), (1.36, .11, .11)), k.box((s * .73, 1.55, 0), (.11, .11, 1.26))
+        k.box((0, 2.98, s * .51), (1.5, .15, .15)), k.box((s * .57, 3.05, 0), (.15, .15, 1.35))
+    k.tube((-.75, 2.80, 0), (.75, 2.80, 0), .09, .09, n=6)
+    k.set(BRASS, METAL).loft([dict(c=(0, 1.72, 0), r=.52), dict(c=(0, 1.80, 0), r=.47), dict(c=(0, 2.10, 0), r=.34), dict(c=(0, 2.42, 0), r=.27), dict(c=(0, 2.60, 0), r=.10)], n=12 if not lod else 8)
+    k.set(DARK, PLAIN).ball((0, 1.70, 0), .10, n=6, m=3), k.set(ROPE).tube((0, 1.66, 0), (.16, .75, .10), .025, .025, n=4)
+    k.set(SHINGLE).loft([dict(c=(0, 3.02, 0), r=(1.15, 1.10), sq=30), dict(c=(0, 3.12, 0), r=(1.10, 1.05), sq=30), dict(c=(.05, 4.05, 0), r=(.06, .06), sq=30)], n=8, power=6)
+    k.set(WHITE, TEAM).box((0, 3.06, 0), (2.16, .10, 2.06))
+    k.set(0x55793a, LEAF).ball((-.80, .95, -.72), (.20, .55, .20), n=6, m=4), k.ball((.95, .42, .62), (.34, .18, .28), n=6, m=3)
+    k.flag(.05, 0, 3.95, .95, size=(.8, .42))
+    return k
+
+
+def sitetoll(lod):
+    """The toll house: a small timbered house, a striped bar across the road and the chest where the coins go."""
+    k = Kit(lod, 152)
+    k.base(2.5, 2.2, .20, x=-.45, z=-.45)
+    k.frame(2.05, 1.75, .20, 1.85, x=-.45, z=-.45, birth=0, bays=2, dbays=2, door=('front', -.35, .60, 1.20), windows=(('front', .55, 1.15, .42, .46), ('right', 0, 1.15, .34, .42)))
+    k.gable(2.05, 1.75, 1.85, .95, x=-.45, z=-.45, birth=0, courses=3, over=.18, color=SHINGLE, thick=.10, fill=PLASTER)
+    k.hearth(-1.05, -.85, 2.0, 3.15, .36, birth=0)
+    k.part_(0).set(BEAM, PLAIN).box((1.35, .60, 1.25), (.20, 1.2, .20)), k.box((-1.50, .55, 1.25), (.16, 1.1, .16))
+    n = 7 if not lod else 5
+    for i in range(n):
+        a, b = -1.55 + 3.0 * i / n, -1.55 + 3.0 * (i + 1) / n
+        k.set(WHITE, TEAM if i % 2 else PLAIN).box(((a + b) / 2, 1.08, 1.25), (b - a, .11, .11))
+    k.set(STONE_D, PLAIN).box((1.62, 1.08, 1.25), (.32, .36, .30), bevel=.04)
+    k.set(PLANK).box((1.25, .30, .20), (.70, .42, .46), bevel=.02), k.set(IRON, METAL).box((1.25, .34, .20), (.12, .46, .50)), k.box((1.25, .53, .20), (.74, .04, .50))
+    k.set(0xf0c64e, METAL).ball((1.25, .55, .20), (.26, .10, .16), n=7, m=3)
+    k.banner(.75, 1.72, .46, .46, .95, birth=0)
+    k.flag(-1.50, -1.35, 0, 3.7, birth=0, size=(.8, .42))
+    return k
+
+
+BUILDINGS = dict(sitebell=sitebell, sitetoll=sitetoll, towncenter=towncenter, house=house, house2=lambda l: house(l, 1), barracks=barracks, archery=archery, stable=stable, lumbercamp=lumbercamp,
                  miningcamp=miningcamp, farm=farm, mill=mill, workshop=workshop, market=market, tower=tower, wall=wall, wallhalf=wallhalf, wallpost=wallpost, gate=gate)

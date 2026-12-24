@@ -1,4 +1,5 @@
 import type { SfxName } from '../core/types';
+import type { Weather } from '../core/weather';
 import { Music } from './Music';
 
 interface Voice {
@@ -11,6 +12,7 @@ const RATE_LIMITS: Partial<Record<SfxName, number>> = {
   mine: 0.095,
   hammer: 0.1,
   buildDone: 0.25,
+  power: 0.5,
   bow: 0.075,
   sword: 0.085,
   spear: 0.08,
@@ -46,6 +48,8 @@ export class AudioManager {
   private listenerX = 32;
   private listenerZ = 32;
   private asleep = false;
+  private rain: GainNode | null = null;
+  private weather: Weather = 'clear';
 
   /** Browsers only allow sound after a touch: called on every one until it works. */
   async unlock(): Promise<void> {
@@ -281,6 +285,10 @@ export class AudioManager {
         for (let i = 0; i < 2; i++)
           for (const [ratio, level] of [[1, 0.22], [2.01, 0.1], [2.76, 0.07], [5.4, 0.03]] as const) this.tone(destination, now + i * 0.42, 392 * ratio, 1.1 / ratio ** 0.4, level, 'sine', 0.004);
         return now + 1.7;
+      case 'power':
+        this.noise(destination, now, 0.7, 0.35, 700, 0.7, 'bandpass');
+        [196, 293.66, 392, 587.33].forEach((f, i) => this.tone(destination, now + i * 0.05, f, 0.9, 0.12, i ? 'triangle' : 'sawtooth', 0.02));
+        return now + 1.2;
       case 'achievement':
         [587.33, 880, 1174.66].forEach((f, i) => this.tone(destination, now + i * 0.09, f, 0.5, 0.12, 'triangle', 0.01));
         return now + 0.9;
@@ -357,6 +365,12 @@ export class AudioManager {
   }
 
   /** Wind, rising and falling. */
+  /** Rain is heard, snow muffles the wind. */
+  setWeather(weather: Weather): void {
+    this.weather = weather;
+    if (this.ctx && this.rain) this.rain.gain.setTargetAtTime(weather === 'rain' ? 0.075 : 0, this.ctx.currentTime, 0.8);
+  }
+
   private startAmbience(): void {
     const { ctx } = this;
     if (!ctx || !this.noiseBuffer) return;
@@ -376,5 +390,12 @@ export class AudioManager {
     depth.gain.value = 90;
     gust.connect(depth).connect(filter.frequency);
     gust.start();
+    const drops = ctx.createBiquadFilter();
+    drops.type = 'highpass';
+    drops.frequency.value = 1500;
+    this.rain = ctx.createGain();
+    this.rain.gain.value = 0;
+    source.connect(drops).connect(this.rain).connect(this.master!);
+    this.setWeather(this.weather);
   }
 }

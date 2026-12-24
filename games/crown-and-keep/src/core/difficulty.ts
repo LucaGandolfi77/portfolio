@@ -25,6 +25,9 @@ export interface AIProfile {
   research: number;
   /** Saves a beaten warband instead of losing it. */
   retreats: boolean;
+  /** Seconds it lets its power lie once it could use it, and seconds before it sends people to the places in the middle. */
+  power: number;
+  sites: number;
 }
 
 export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
@@ -38,6 +41,8 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     towers: 0,
     research: 40,
     retreats: false,
+    power: 70,
+    sites: 420,
   },
   normal: {
     thinkInterval: 0.65,
@@ -49,6 +54,8 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     towers: 1,
     research: 16,
     retreats: true,
+    power: 18,
+    sites: 200,
   },
   hard: {
     thinkInterval: 0.4,
@@ -60,6 +67,8 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     towers: 2,
     research: 8,
     retreats: true,
+    power: 4,
+    sites: 150,
   },
 };
 

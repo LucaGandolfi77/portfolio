@@ -27,6 +27,8 @@ export const globals = {
   uTone: { value: [0, 1, 2, 3].map(() => new Vector3(1, 1, 1)) },
   uTeams: { value: [0x2a5fae, 0xb5322a, 0xd49a1f, 0x7a7f86].map((hex) => new Color(hex)) },
   uHaze: { value: new Vector4(0.62, 0.72, 0.78, 0) },
+  /** Wet, snowed over, metres from the eye to the middle of the picture, fine detail on the ground. */
+  uAir: { value: new Vector4(0, 0, 40, 1) },
   uView: { value: new Vector2(800, 400) },
 };
 
@@ -43,7 +45,7 @@ uniform sampler2DShadow uShadowMap;
 uniform mat4 uShadowMat;
 uniform vec2 uShadow;
 uniform vec3 uTeams[4];
-uniform vec4 uHaze;
+uniform vec4 uHaze, uAir;
 vec3 toLin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 qrot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -64,10 +66,11 @@ float sunLight(vec3 P, vec3 N) {
 }
 vec2 fow(vec3 P) { return texture(uFow, P.xz / uWorldSize).rg; }
 vec3 finish(vec3 c, vec3 P, vec2 f) {
+  // Thicker far away and near the ground, and gone where nobody has been.
+  c = mix(c, uHaze.rgb, uHaze.w * clamp(0.45 + (distance(uCam, P) / uAir.z - 1.0) * 1.5, 0.12, 1.5) * clamp(1.1 - P.y * 0.13, 0.35, 1.0));
   float lum = dot(c, vec3(0.3, 0.5, 0.2));
   c = mix(mix(vec3(lum) * vec3(0.52, 0.58, 0.72), c * 0.45, 0.45), c, f.r);
   c *= smoothstep(0.02, 0.6, f.g) * 0.98 + 0.02;
-  c = mix(c, uHaze.rgb, uHaze.w);
   c *= 1.06;
   c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
   return pow(c, vec3(1.0 / 2.2));

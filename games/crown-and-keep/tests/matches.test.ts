@@ -12,6 +12,8 @@ import { TestPathing } from './helpers';
 
 const on = process.env.MATCHES ?? '';
 const LIMIT = Number(process.env.LIMIT ?? 45) * 60;
+/** `PLAIN=1`: without powers and without places to hold, as before 0.6. */
+const extras = { powers: !process.env.PLAIN, sites: !process.env.PLAIN };
 const line = (w: World) =>
   [0, 1].map((o) => `${o ? 'rival' : 'player'} age ${w.getBank(o as 0 | 1).age} people ${w.population(o as 0 | 1)} killed ${w.stats[o as 0 | 1].unitsKilled}`).join(' | ');
 
@@ -55,7 +57,7 @@ describe.runIf(on.includes('skirmish'))('skirmish', () => {
     for (const level of (process.env.LEVELS ?? 'easy,normal,hard').split(',') as AIDifficulty[])
       for (const seed of [11, 12])
         it(`${map} ${level} ${seed}`, async () => {
-          const world = new World(seed * 97 + map.length, new TestPathing(), { difficulty: level, mapType: map });
+          const world = new World(seed * 97 + map.length, new TestPathing(), { difficulty: level, mapType: map, ...extras });
           const ages = await play(world, new Bot(world, (process.env.BOT as AIDifficulty) ?? 'normal'), () => false);
           console.log(`${map} ${level} ${world.gameOver ? (world.winner === 0 ? 'player' : 'rival ') : 'NOBODY'} ${(world.time / 60).toFixed(1)} min  ${line(world)}  ${ages}`);
         }, 600000);
@@ -68,9 +70,9 @@ describe.runIf(on.includes('peoples'))('peoples', () => {
     for (const side of [0, 1] as const)
       for (const seed of (process.env.SEEDS ?? '1,2,3').split(',').map(Number))
         it(`${civ} ${side} ${seed}`, async () => {
-          const world = new World(seed * 131, new TestPathing(), { difficulty: 'normal', mapType: MAP_TYPES[seed % MAP_TYPES.length]!, civs: side ? [other, civ] : [civ, other] });
+          const world = new World(seed * 131, new TestPathing(), { difficulty: 'normal', mapType: MAP_TYPES[seed % MAP_TYPES.length]!, civs: side ? [other, civ] : [civ, other], ...extras });
           const ages = await play(world, new Bot(world, 'normal'), () => false);
           const how = !world.gameOver ? 'DRAW' : world.winner === side ? 'WON' : 'lost';
-          console.log(`PEOPLES ${civ} ${side} ${seed} ${how} ${(world.time / 60).toFixed(1)} ${line(world)} ${ages}`);
+          console.log(`PEOPLES ${civ} ${side} ${seed} ${how} ${world.summary?.reason ?? ''} ${(world.time / 60).toFixed(1)} ${line(world)} ${ages}`);
         }, 600000);
 });

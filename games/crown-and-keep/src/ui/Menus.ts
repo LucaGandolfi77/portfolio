@@ -10,6 +10,7 @@ import { clockText, t } from '../core/i18n';
 import { MAP_TYPES } from '../core/map';
 import type { MatchSummary, Owner } from '../core/types';
 import type { SkirmishSetup } from '../core/uiTypes';
+import { WEATHERS, parseWeather } from '../core/weather';
 import type { Settings } from '../engine/persistence';
 import type { Game } from '../engine/Game';
 import { packSize } from '../render/gl/folkStore';
@@ -201,7 +202,8 @@ export class Menus {
            <div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
            <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p></div><div>
            <h3>${t('m.rival')}</h3>${this.choice('difficulty', DIFFICULTIES.map((d) => [d, t(`m.${d}`)]), difficulty)}<p class="about">${t(`m.${difficulty}d`)}</p>
-           <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}</div></div>`,
+           <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}
+           <h3>${t('m.weather')}</h3><div class="skies">${this.choice('weather', (['random', ...WEATHERS] as const).map((w) => [w, t(`w.${w}`)]), this.setup.weather ?? 'random')}</div></div></div>`,
           this.button('skirmish', t('m.begin'), 'main'),
         );
       }
@@ -210,7 +212,7 @@ export class Menus {
         const tile = (id: CivChoice) => `<button data-m="people:${id}" aria-pressed="${id === chosen}" class="${id === chosen ? 'on' : ''}">${this.face(id)}<span>${id === 'random' ? t('m.random') : t(`civ.${id}.short`)}</span></button>`;
         const card = chosen === 'random'
           ? `<h3>${t('m.random')}</h3><p>${t('m.lot')}</p>`
-          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}<details class="lore"><summary>${t('m.known')}</summary><p>${this.lore(chosen, LORE[chosen][0])}</p></details>`;
+          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t('m.power')}: ${t(`pow.${chosen}`)}</dt><dd>${t(`powd.${chosen}`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}<details class="lore"><summary>${t('m.known')}</summary><p>${this.lore(chosen, LORE[chosen][0])}</p></details>`;
         return this.frame(
           t(this.side === 'civ' ? 'm.mine' : 'm.theirs'),
           `<div class="peoples"><div class="tribes">${CIV_GROUPS.map((group) => `<h3>${t(`m.g.${group}`)}</h3><div>${CIV_IDS.filter((id) => CIVS[id].group === group).map(tile).join('')}${group === 'silly' ? tile('random') : ''}</div>`).join('')}</div><article aria-live="polite">${card}</article></div>`,
@@ -227,7 +229,7 @@ export class Menus {
         );
       case 'help': {
         const mouse = matchMedia('(pointer: fine)').matches;
-        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'peoples', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
+        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'powers', 'peoples', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
       }
       case 'settings': {
         const s = game.settings;
@@ -375,6 +377,9 @@ export class Menus {
         return this.again();
       case 'difficulty':
         this.setup.difficulty = value as SkirmishSetup['difficulty'];
+        return this.again();
+      case 'weather':
+        this.setup.weather = parseWeather(value);
         return this.again();
       case 'wealth':
         this.setup.wealth = Number(value);

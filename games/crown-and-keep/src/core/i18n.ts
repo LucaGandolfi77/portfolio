@@ -1,5 +1,6 @@
 /** Every word shown to the player, English and Italian side by side. */
 import { CIV_TEXT } from './civText';
+import { POWER_TEXT } from './powerText';
 import { RECIPE_TEXT } from './recipeText';
 
 export type Lang = 'en' | 'it';
@@ -7,6 +8,7 @@ export type Lang = 'en' | 'it';
 const D = {
   ...CIV_TEXT,
   ...RECIPE_TEXT,
+  ...POWER_TEXT,
   'm.tale.crown': ['Forty Bells', 'Quaranta campane'],
   'm.tale.recipe': ['The Lost Recipe', 'La ricetta perduta'],
   'm.taled.crown': ['The Azure Crown against the Iron Banner.', 'La Corona Azzurra contro lo Stendardo di Ferro.'],

@@ -45,6 +45,9 @@ import type {
 } from '../core/types';
 import { emptyStats } from '../core/types';
 import { CIVS, type CivDef, type CivId, type MonumentPower, parseCiv } from '../core/civs';
+import { type Boon, FIRST_USE, MISSION_FIRST_USE, POWERS, type Power } from '../core/powers';
+import { SITE_CLEARING, SITE_GIFTS, SITE_REACH, SITE_YARD, type Site, dominionLasts, findSites } from '../core/sites';
+import { type Weather, weatherOf } from '../core/weather';
 import { AIController } from '../ai/AIController';
 import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
 import type { PathingService } from './pathing';
@@ -102,6 +105,9 @@ export interface WorldSave {
     homeX: number;
     homeZ: number;
     spared?: boolean;
+    boonUntil?: number;
+    holdUntil?: number;
+    leavesAt?: number;
   }>;
   buildings: Array<{
     id: number;
@@ -134,6 +140,22 @@ export interface WorldSave {
   scenarioMet?: boolean[];
   /** Peoples of the two sides. Optional: before 0.4 everybody was human. */
   civs?: [CivId, CivId];
+  /** Powers: when each side can use its own again. Optional: absent before 0.6 and where there are none. */
+  powers?: [number, number];
+  clouds?: Cloud[];
+  powersUsed?: number;
+  weather?: Weather;
+  sites?: Array<Pick<Site, 'holder' | 'sway'>>;
+  /** Since when one side has held every site. */
+  dominion?: { owner: Owner; since: number } | null;
+}
+
+/** Something that hangs over a place for a while: steam, spores. */
+export interface Cloud {
+  owner: Owner;
+  x: number;
+  z: number;
+  until: number;
 }
 
 function scaled(cost: Cost, by: number): Cost {
@@ -207,11 +229,20 @@ export class World {
   readonly civs: [CivId, CivId];
   /** Powers of the monuments that stand, brought up to date every second. */
   private readonly powers: [MonumentPower, MonumentPower] = [{}, {}];
+  /** When each side can use its power again; `null` where there are no powers (the lesson, matches begun before 0.6). */
+  powerAt: [number, number] | null = null;
+  /** How many times the player has used theirs. */
+  powersUsed = 0;
+  weather: Weather = 'clear';
+  readonly clouds: Cloud[] = [];
+  /** Places to hold; none in missions. */
+  readonly sites: Site[] = [];
+  dominion: { owner: Owner; since: number } | null = null;
 
   constructor(
     seed: number,
     pathing: PathingService,
-    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number; civs?: readonly [CivId, CivId] } = {},
+    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number; civs?: readonly [CivId, CivId]; powers?: boolean; sites?: boolean } = {},
   ) {
     this.civs = [options.civs?.[0] ?? 'crown', options.civs?.[1] ?? 'crown'];
     this.pathing = pathing;
@@ -225,6 +256,9 @@ export class World {
     this.economies = [this.makeEconomy(), this.makeEconomy()];
     this.stats = [emptyStats(), emptyStats()];
     for (const economy of this.economies) for (const key of ['food', 'wood', 'gold', 'stone'] as const) economy[key] *= options.wealth ?? 1;
+    this.weather = weatherOf(options.scenarioId, seed);
+    if (options.powers) this.powerAt = [FIRST_USE, options.scenarioId ? MISSION_FIRST_USE : FIRST_USE];
+    if (options.sites) this.layOutSites();
     for (const node of this.map.nodes) this.nodes.set(node.id, { ...node });
     this.spawnInitialWorld();
     this.rebuildWalkGrid();
@@ -383,6 +417,7 @@ export class World {
       act: '', actKind: null, actAt: 0, actHitAt: 0, actEnd: 0, actDone: false, actTarget: 0, actCount: id,
       spotX: 0, spotZ: 0, spotFor: 0, carrying: null, carryAmount: 0, buildTargetId: 0, autoTargetId: 0, autoTargetType: null,
       lastDamageAt: -99, hurtFrom: 0, diedAt: -1, deathTimer: 0, garrisonedIn: 0, homeX: x, homeZ: z, retargetTimer: this.rng.range(0, 0.4), slowUntil: 0, spared: false,
+      boonUntil: 0, holdUntil: 0, fleeUntil: 0, fleeX: 0, fleeZ: 0, leavesAt: 0,
     };
     this.units.push(unit);
     this.unitById.set(id, unit);
@@ -460,7 +495,7 @@ export class World {
   population(owner: Owner): number {
     let count = 0;
     for (const unit of this.units) {
-      if (unit.owner === owner && unit.phase !== 'dead') count += UNIT_DEFS[unit.kind].pop;
+      if (unit.owner === owner && unit.phase !== 'dead' && !unit.leavesAt) count += UNIT_DEFS[unit.kind].pop;
     }
     return count;
   }
@@ -568,6 +603,7 @@ export class World {
     const { rules } = this.civ(unit.owner);
     let speed = UNIT_DEFS[unit.kind].speed * (unit.kind === 'ram' ? 1 : unit.kind === 'scout' ? (rules.ride ?? 1) : unit.kind === 'villager' ? (1 + (rules.walk ?? 1)) / 2 : (rules.walk ?? 1));
     if (unit.slowUntil > this.time) speed *= 0.6;
+    speed *= this.boon(unit)?.pace ?? 1;
     if (unit.kind === 'villager' && this.hasTech(unit.owner, 'wheelbarrow')) speed *= 1.12;
     if (unit.kind === 'scout' && this.hasTech(unit.owner, 'husbandry')) speed *= 1.12;
     if (unit.kind !== 'villager' && unit.kind !== 'ram') speed *= this.powers[unit.owner].pace ?? 1;
@@ -756,6 +792,7 @@ export class World {
         // A gate or a tower may take the place of a stretch of palisade.
         if (other && !(line && kind !== 'wall' && other.kind === 'wall' && other.owner === owner)) return false;
         if (this.nodeTiles.has(index)) return false;
+        if (this.sites.some((site) => Math.max(Math.abs(site.x - x - 0.5), Math.abs(site.z - z - 0.5)) < SITE_YARD)) return false;
         if (requireVisible && owner === 0 && !this.explored[index]) return false;
       }
     }
@@ -862,6 +899,7 @@ export class World {
       this.walkBlocked[index] = NODE;
       this.nodeTiles.set(index, node.id);
     }
+    for (const site of this.sites) for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) this.walkBlocked[(site.z + dz) * GRID_SIZE + site.x + dx] = SOLID;
     for (const building of this.buildings) this.stamp(building);
     this.gridDirty = false;
   }
@@ -1107,6 +1145,18 @@ export class World {
         unit.hp = Math.min(unit.maxHp, unit.hp + dt * 1.2);
         continue;
       }
+      if (unit.holdUntil > this.time) {
+        this.cancelAction(unit);
+        unit.phase = 'idle';
+        continue;
+      }
+      if (unit.fleeUntil > this.time) {
+        this.cancelAction(unit);
+        const away = normalize(unit.x - unit.fleeX, unit.z - unit.fleeZ);
+        unit.phase = 'move';
+        this.steer(unit, away.x, away.z, this.getUnitSpeed(unit) * 1.35, dt);
+        continue;
+      }
       if (unit.act) {
         this.updateAction(unit, dt);
         continue;
@@ -1126,6 +1176,7 @@ export class World {
       this.updateFog();
     }
     if (this.tick % 20 === 0) this.gifts();
+    if (this.tick % 10 === 0 && (this.powerAt || this.sites.length)) this.tend(0.5);
     if (this.tick % 10 === 0) this.checkVictory();
     if (this.tick % 200 === 0) this.recordHistory();
   }
@@ -1138,6 +1189,13 @@ export class World {
   private gifts(): void {
     this.refreshPowers();
     this.chime();
+    for (const { kind, holder } of this.sites) {
+      if (holder === -1) continue;
+      const { food, gold, rest } = SITE_GIFTS[kind];
+      if (food) this.addResource(holder, 'food', food);
+      if (gold) this.addResource(holder, 'gold', gold);
+      if (rest && this.powerAt && this.powerAt[holder] > this.time) this.powerAt[holder] -= rest - 1;
+    }
     for (const owner of [0, 1] as const) {
       const { rules, monument } = this.civ(owner);
       const stands = this.getCompletedBuildings(owner, 'monument')[0];
@@ -1249,7 +1307,8 @@ export class World {
   private updateBuildings(dt: number): void {
     for (const building of [...this.buildings]) {
       if (building.destroyedAt >= 0) continue;
-      if (building.queue.length > 0) {
+      const stalled = (this.stalledUntil[building.owner] ?? 0) > this.time;
+      if (building.queue.length > 0 && !stalled) {
         const item = building.queue[0]!;
         if (this.population(building.owner) + UNIT_DEFS[item.unit].pop <= this.popCap(building.owner)) {
           item.progress += dt;
@@ -1259,11 +1318,11 @@ export class World {
           }
         }
       }
-      if (building.research) {
+      if (building.research && !stalled) {
         building.research.progress += dt * (this.powers[building.owner].study ?? 1);
         if (building.research.progress >= building.research.time) this.completeTech(building);
       }
-      if (building.ageResearch) {
+      if (building.ageResearch && !stalled) {
         building.ageResearch.progress += dt * (this.powers[building.owner].study ?? 1);
         if (building.ageResearch.progress >= building.ageResearch.time) this.completeAge(building);
       }
@@ -1521,7 +1580,7 @@ export class World {
     if (!node || node.depleted) return;
     const resource = node.resource;
     const { dur } = clipTime('human', unit.act);
-    const take = Math.min(GATHER_RATE * dur * this.getGatherMultiplier(unit.owner, resource), CARRY_CAPACITY - unit.carryAmount, node.amount);
+    const take = Math.min(GATHER_RATE * dur * this.getGatherMultiplier(unit.owner, resource) * (this.boon(unit)?.labour ?? 1), CARRY_CAPACITY - unit.carryAmount, node.amount);
     node.amount -= take;
     unit.carryAmount += take;
     unit.carrying = resource;
@@ -1750,12 +1809,16 @@ export class World {
       building.hp = Math.min(building.maxHp, building.hp + building.maxHp * share * 0.45);
       return;
     }
+    this.raiseWalls(building, share * (this.hasTech(building.owner, 'crane') ? 1.3 : 1));
+  }
+
+  private raiseWalls(building: Building, share: number): void {
     if (!building.solid) {
       building.solid = true;
       this.markGridDirty();
     }
     const before = building.progress;
-    building.progress = Math.min(1, building.progress + share * (this.hasTech(building.owner, 'crane') ? 1.3 : 1));
+    building.progress = Math.min(1, building.progress + share);
     building.hp = Math.min(building.maxHp, building.hp + building.maxHp * (building.progress - before) * 1.12);
     if (building.progress < 1) return;
     building.complete = true;
@@ -2233,6 +2296,10 @@ export class World {
 
   /** How much harder a soldier strikes out of rage, or because its comrades are close. */
   private ardour(unit: Unit): number {
+    return this.zeal(unit) * (this.boon(unit)?.attack ?? 1);
+  }
+
+  private zeal(unit: Unit): number {
     const { rage, flock, homeland } = this.civ(unit.owner).rules;
     if (unit.kind === 'villager' || unit.kind === 'ram' || (!rage && !flock && !homeland)) return 1;
     if (homeland) return this.nearHome(unit) ? 1 + Math.max(homeland, this.powers[unit.owner].homeland ?? 0) : 1;
@@ -2250,6 +2317,8 @@ export class World {
   private guard(unit: Unit, source: 'melee' | 'arrow'): number {
     const { testudo, shell, homeland } = this.civ(unit.owner).rules;
     let left = 1 - (this.powers[unit.owner].ward ?? 0);
+    const boon = this.boon(unit);
+    if (boon) left *= (1 - (boon.ward ?? 0)) * (source === 'arrow' ? 1 - (boon.arrows ?? 0) : 1);
     if (unit.kind === 'villager' || unit.kind === 'ram') return left;
     if (testudo && source === 'arrow' && (unit.kind === 'militia' || unit.kind === 'spearman') && this.mates(unit, 2) >= 2) left *= 1 - testudo;
     if (shell && unit.hp < unit.maxHp * 0.5) left *= 1 - shell;
@@ -2323,7 +2392,7 @@ export class World {
 
   damageUnit(target: Unit, rawDamage: number, attackerOwner: Owner, attacker: Unit | null, source: 'melee' | 'arrow' = 'melee', from = 0): void {
     if (!this.isUnitAlive(target)) return;
-    const dodge = target.kind === 'villager' || target.kind === 'ram' ? 0 : Math.max(this.civ(target.owner).rules.dodge ?? 0, this.powers[target.owner].dodge ?? 0);
+    const dodge = target.kind === 'villager' || target.kind === 'ram' ? 0 : Math.max(this.civ(target.owner).rules.dodge ?? 0, this.powers[target.owner].dodge ?? 0, this.boon(target)?.dodge ?? 0);
     if (dodge && this.rng.chance(dodge)) {
       target.lastDamageAt = this.time;
       if (this.isTileVisible(target.x, target.z)) this.events.push({ type: 'popup', text: '~', x: target.x, z: target.z, kind: 'info' });
@@ -2335,6 +2404,7 @@ export class World {
     target.hp -= damage;
     target.lastDamageAt = this.time;
     target.hurtFrom = from;
+    if (target.holdUntil > this.time && POWERS[this.civs[target.owner === 0 ? 1 : 0]].light) target.holdUntil = 0;
     this.events.push({ type: 'fx', fx: 'hit', x: target.x, z: target.z, h: 1.2, angle: from });
     this.events.push({ type: 'popup', text: `-${Math.round(damage)}`, x: target.x, z: target.z, kind: 'damage' });
     if (attacker && this.isUnitAlive(attacker)) {
@@ -2622,6 +2692,8 @@ export class World {
       reveal(building.x, building.z, radius);
     }
 
+    for (const site of this.sites) if (site.holder === 0) reveal(site.x, site.z, 6);
+
     let changed = initial || this.fogVersion === 0;
     for (let i = 0; i < state.length; i++) {
       if (state[i] === 2) this.explored[i] = 1;
@@ -2746,6 +2818,9 @@ export class World {
       nextRubble: this.nextRubble,
       difficulty: this.difficulty,
       civs: [...this.civs],
+      weather: this.weather,
+      ...(this.powerAt ? { powersUsed: this.powersUsed, powers: [...this.powerAt] as [number, number], clouds: this.clouds.map((cloud) => ({ ...cloud })) } : {}),
+      ...(this.sites.length ? { sites: this.sites.map(({ holder, sway }) => ({ holder, sway })), dominion: this.dominion && { ...this.dominion } } : {}),
       ...(this.scenarioId ? { scenarioId: this.scenarioId } : {}),
       ...(this.aiGrace > 0 ? { aiGrace: this.aiGrace } : {}),
       economies: this.economies.map((economy) => ({
@@ -2781,6 +2856,9 @@ export class World {
           homeX: unit.homeX,
           homeZ: unit.homeZ,
           ...(unit.spared ? { spared: true } : {}),
+          ...(unit.boonUntil > this.time ? { boonUntil: unit.boonUntil } : {}),
+          ...(unit.holdUntil > this.time ? { holdUntil: unit.holdUntil } : {}),
+          ...(unit.leavesAt ? { leavesAt: unit.leavesAt } : {}),
         })),
       buildings: this.buildings
         .filter((building) => this.isBuildingAlive(building))
@@ -2847,6 +2925,13 @@ export class World {
         trades: save.stats[owner]!.trades ?? 0,
       };
     }
+    this.weather = save.weather ?? weatherOf(save.scenarioId, save.seed);
+    this.powersUsed = save.powersUsed ?? 0;
+    this.powerAt = save.powers ? [save.powers[0], save.powers[1]] : null;
+    this.clouds.splice(0, this.clouds.length, ...(save.clouds ?? []).map((cloud) => ({ ...cloud })));
+    if (save.sites && !this.sites.length) this.layOutSites();
+    this.sites.forEach((site, i) => Object.assign(site, { holder: save.sites?.[i]?.holder ?? -1, sway: save.sites?.[i]?.sway ?? 0 }));
+    this.dominion = save.dominion ? { ...save.dominion } : null;
     for (const node of this.map.nodes) this.nodes.set(node.id, { ...node });
     for (const savedNode of save.nodes) {
       const node = this.nodes.get(savedNode.id);
@@ -2906,6 +2991,9 @@ export class World {
       unit.homeX = saved.homeX;
       unit.homeZ = saved.homeZ;
       unit.spared = saved.spared === true;
+      unit.boonUntil = saved.boonUntil ?? 0;
+      unit.holdUntil = saved.holdUntil ?? 0;
+      unit.leavesAt = saved.leavesAt ?? 0;
       this.unitById.set(unit.id, unit);
     }
     this.explored.fill(0);
@@ -2973,6 +3061,175 @@ export class World {
       return { ok: false, reason: 'no.pop' };
     }
     return { ok: true };
+  }
+
+  // ───────────────────────────────── Powers ─────────────────────────────────
+
+  power(owner: Owner): Power {
+    return POWERS[this.civs[owner]];
+  }
+
+  /** What the unit is enjoying right now from the power of its own side. */
+  private boon(unit: Unit): Boon | undefined {
+    return unit.boonUntil > this.time ? POWERS[this.civs[unit.owner]].boon : undefined;
+  }
+
+  /** Until when each side neither trains nor studies. */
+  private readonly stalledUntil: [number, number] = [0, 0];
+
+  /** Seconds left before a side can use its power; Infinity where there are none. */
+  powerWait(owner: Owner): number {
+    return this.powerAt ? Math.max(0, this.powerAt[owner] - this.time) : Infinity;
+  }
+
+  usePower(owner: Owner, x: number, z: number): boolean {
+    if (this.gameOver || !this.powerAt || this.powerAt[owner] > this.time) return false;
+    const power = this.power(owner);
+    const { lasts = 0, reach } = power;
+    const all = power.aim === 'all';
+    if (all) ({ x, z } = this.buildings.find((b) => b.owner === owner && b.kind === TOWN_CENTER) ?? { x, z });
+    x = clamp(x, 0.5, GRID_SIZE - 0.5);
+    z = clamp(z, 0.5, GRID_SIZE - 0.5);
+    this.powerAt[owner] = this.time + power.rest;
+    const until = this.time + lasts;
+    if (owner === 0) this.powersUsed++;
+    this.events.push({ type: 'power', owner, x, z });
+    if (power.cloud) this.clouds.push({ owner, x, z, until });
+    for (const unit of [...this.units]) {
+      if (!this.isUnitAlive(unit) || unit.garrisonedIn || (!all && distance(unit.x, unit.z, x, z) > reach)) continue;
+      if (unit.owner === owner) {
+        if (power.boon && (unit.kind !== 'villager' || power.boon.labour || power.boon.ward || power.boon.arrows)) unit.boonUntil = until;
+        if (power.heal && unit.kind !== 'ram') unit.hp = Math.min(unit.maxHp, unit.hp + power.heal);
+        continue;
+      }
+      if (power.slow) unit.slowUntil = Math.max(unit.slowUntil, this.time + power.slow);
+      if (unit.kind !== 'ram') {
+        if (power.hold) unit.holdUntil = Math.max(unit.holdUntil, this.time + power.hold);
+        if (power.flee) [unit.fleeUntil, unit.fleeX, unit.fleeZ] = [this.time + power.flee, x, z];
+      }
+      if (power.hurt) this.damageUnit(unit, power.hurt, owner, null, 'melee', angleTo(unit.x, unit.z, x, z));
+    }
+    if (power.stall) this.stalledUntil[owner === 0 ? 1 : 0] = this.time + power.stall;
+    if (power.call) for (let i = 0; i < power.call.count; i++) this.summon(owner, power.call.kind, x + (i % 2) * 0.9 - 0.45, z + Math.floor(i / 2) * 0.9 - 0.45, until);
+    if (power.raise) {
+      const fallen = this.units.filter((unit) => unit.phase === 'dead' && unit.deathTimer > 0 && unit.kind !== 'ram' && unit.kind !== 'villager' && distance(unit.x, unit.z, x, z) <= reach);
+      for (const unit of fallen.slice(-power.raise)) {
+        unit.deathTimer = 0;
+        this.summon(owner, unit.kind, unit.x, unit.z, until);
+      }
+    }
+    for (const building of this.buildings) {
+      if (building.owner !== owner || !this.isBuildingAlive(building)) continue;
+      if (power.train && building.queue[0]) building.queue[0].progress += power.train;
+      if (power.build && !building.complete) this.raiseWalls(building, power.build);
+      else if (power.mend && building.complete) building.hp = Math.min(building.maxHp, building.hp + building.maxHp * power.mend);
+    }
+    return true;
+  }
+
+  /** They come for a while: room in the houses is not asked of them. */
+  private summon(owner: Owner, kind: UnitKind, x: number, z: number, until: number): void {
+    const at = this.findOpenSpawn(x, z);
+    this.createUnit(owner, kind, at.x, at.z).leavesAt = until;
+    this.events.push({ type: 'fx', fx: 'spores', ...at });
+  }
+
+  /** Every half second: clouds work, guests go home, the places in the middle change hands. */
+  private tend(dt: number): void {
+    for (let i = this.clouds.length - 1; i >= 0; i--) {
+      const cloud = this.clouds[i]!;
+      if (cloud.until <= this.time) {
+        this.clouds.splice(i, 1);
+        continue;
+      }
+      const { cloud: does, reach, boon } = this.power(cloud.owner);
+      for (const unit of this.unitHash.queryCircle(cloud.x, cloud.z, reach)) {
+        if (!this.isUnitAlive(unit) || unit.kind === 'ram') continue;
+        if (unit.owner !== cloud.owner) {
+          if (does?.hurt) this.damageUnit(unit, does.hurt * dt, cloud.owner, null);
+        } else {
+          if (does?.heal) unit.hp = Math.min(unit.maxHp, unit.hp + does.heal * dt);
+          if (boon) unit.boonUntil = this.time + 1;
+        }
+      }
+    }
+    for (const unit of this.units) {
+      if (!unit.leavesAt || unit.leavesAt > this.time || unit.phase === 'dead') continue;
+      this.events.push({ type: 'fx', fx: 'spores', x: unit.x, z: unit.z });
+      unit.phase = 'dead';
+      unit.hp = 0;
+      unit.task = null;
+      unit.garrisonedIn = 0;
+      unit.deathTimer = 0;
+    }
+    this.contest(dt);
+  }
+
+  // ───────────────────────────────── Places to hold ─────────────────────────────────
+
+  private layOutSites(): void {
+    this.sites.push(...findSites(this.map));
+    const { nodes, tiles, heights } = this.map;
+    const taken = (x: number, z: number) => this.sites.some((site) => distance(x, z, site.x, site.z) < SITE_CLEARING);
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const node = nodes[i]!;
+      if (!taken(node.x, node.z)) continue;
+      tiles[node.tz * GRID_SIZE + node.tx] = 0;
+      nodes.splice(i, 1);
+    }
+    for (const site of this.sites) {
+      const level = groundHeight(this.map, site.x, site.z);
+      for (let z = site.z - 2; z < site.z + 2; z++) for (let x = site.x - 2; x < site.x + 2; x++) heights[z * GRID_SIZE + x] = level;
+    }
+  }
+
+  /** Soldiers of one side alone win a place over: first from the others, then for themselves. */
+  private contest(dt: number): void {
+    if (!this.sites.length) return;
+    for (const site of this.sites) {
+      const there = [0, 0];
+      for (const unit of this.unitHash.queryCircle(site.x, site.z, SITE_REACH)) if (unit.kind !== 'villager' && unit.kind !== 'ram' && this.isUnitAlive(unit)) there[unit.owner]!++;
+      if (!there[0] === !there[1]) continue;
+      const owner: Owner = there[0] ? 0 : 1;
+      const side = owner === 0 ? 1 : -1;
+      if (site.holder === owner && site.sway === side) continue;
+      // Three do it in some eight seconds, five or more in five.
+      site.sway = clamp(site.sway + side * dt * (0.05 + 0.03 * Math.min(5, there[owner]!)), -1, 1);
+      if (site.holder !== -1 && site.holder !== owner && site.sway * side >= 0) this.changeHands(site, -1, owner);
+      if (site.holder !== owner && site.sway === side) this.changeHands(site, owner, owner);
+    }
+    const [first] = this.sites;
+    const lord = first!.holder !== -1 && this.sites.length > 1 && this.sites.every((site) => site.holder === first!.holder) ? first!.holder : -1;
+    if (lord === -1) {
+      if (this.dominion) this.alert('sim.dominionOver', 'info');
+      this.dominion = null;
+      return;
+    }
+    if (this.dominion?.owner !== lord) {
+      this.dominion = { owner: lord, since: this.time };
+      this.alert(lord === 0 ? 'sim.dominion' : 'sim.enemyDominion', lord === 0 ? 'good' : 'warn', { time: `${Math.floor(this.dominionLeft! / 60)}:${String(Math.round(this.dominionLeft!) % 60).padStart(2, '0')}` });
+      this.events.push({ type: 'sfx', name: 'horn', volume: 0.5 });
+      return;
+    }
+    const left = this.dominionLeft!;
+    if (left <= 0) return this.endGame(lord, 'dominion');
+    for (const mark of [60, 20]) if (left <= mark && left + dt > mark) this.alert(lord === 0 ? 'sim.dominionSoon' : 'sim.enemyDominionSoon', lord === 0 ? 'good' : 'warn', { n: mark });
+  }
+
+  get dominionLeft(): number | null {
+    return this.dominion ? this.dominion.since + dominionLasts(this.dominion.since) - this.time : null;
+  }
+
+  private changeHands(site: Site, holder: Site['holder'], by: Owner): void {
+    const ours = site.holder === 0;
+    site.holder = holder;
+    if (holder === -1) {
+      if (ours) this.alert('sim.siteLost', 'warn', { name: `$site.${site.kind}` }, site);
+      return;
+    }
+    this.alert(by === 0 ? 'sim.siteWon' : 'sim.siteTaken', by === 0 ? 'good' : 'warn', { name: `$site.${site.kind}` }, site);
+    this.events.push({ type: 'fx', fx: 'sparkle', x: site.x, z: site.z, h: 1 });
+    this.events.push({ type: 'sfx', name: 'buildDone', x: site.x, z: site.z });
   }
 
   /** Mission setup: a free unit on the nearest open ground (not counted as trained). */

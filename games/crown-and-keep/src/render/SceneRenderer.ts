@@ -5,6 +5,8 @@ import { UNIT_SCALE } from '../core/actions';
 import { BUILDING_DEFS, GRID_SIZE, TICK_DT, TILE_SIZE, UNIT_RENDER_HEIGHT, WORLD_SIZE } from '../core/config';
 import { WATER_LEVEL, groundHeight } from '../core/map';
 import { CIVS, type CivId } from '../core/civs';
+import { POWERS } from '../core/powers';
+import { SITE_REACH } from '../core/sites';
 import { Rng, clamp, lerp, shortestAngle } from '../core/math';
 import type { Building, BuildingKind, GameEvent, Owner, Projectile, ResourceNode, Unit, UnitKind, Vec2 } from '../core/types';
 import type { World } from '../sim/World';
@@ -16,6 +18,7 @@ import { UnitBatch } from './gl/UnitBatch';
 import { dress } from './gl/folk';
 import { type Library, loadFolk } from './gl/library';
 import { Bars, Mark, Marks, Particles } from './gl/overlays';
+import { Precipitation, setLight } from './gl/Sky';
 import { globals } from './gl/shading';
 
 export type Quality = 'low' | 'medium' | 'high';
@@ -56,6 +59,8 @@ interface Decor {
   yaw: number;
   scale: number;
   tile: number;
+  /** 0 to 1: the lowest are left out first when there is much else to draw. */
+  worth: number;
 }
 
 interface Critter {
@@ -79,8 +84,13 @@ const CHIMNEYS: Record<string, [number, number, number]> = { towncenter: [1.75, 
 const PLUMES: Partial<Record<CivId, readonly [x: number, y: number, z: number, size: number, shade: number]>> = {
   salso: [0, 0.8, 2.05, 0.34, 0.95], nonne: [0, 3.1, 0, 0.42, 0.92], anolini: [0, 2.4, 0, 0.36, 0.95], dwarves: [2.15, 2.1, -1.9, 0.2, 0.35],
 };
-const LEAFY = new Set(['tree_pine', 'tree_pine2', 'tree_oak', 'tree_oak2', 'tree_birch', 'berry', 'grass', 'flowers', 'reeds', 'farm']);
-const DECOR = new Set(['grass', 'flowers', 'reeds', 'pebbles', 'boulder', 'deadlog']);
+/** Colours of what the powers throw about; gold when not named. */
+const SHADES: Partial<Record<CivId, readonly [number, number, number]>> = {
+  elves: [0.75, 0.85, 1], dwarves: [0.75, 0.74, 0.7], orcs: [0.95, 0.35, 0.2], fungi: [0.62, 0.5, 0.78], salso: [0.92, 0.95, 0.97], cats: [0.7, 0.62, 0.95], geese: [0.96, 0.96, 0.93], nonne: [0.75, 0.32, 0.36],
+  anolini: [1, 0.86, 0.45], danse: [0.7, 0.95, 0.8], parma: [1, 0.55, 0.55], snails: [0.8, 0.9, 0.55],
+};
+const LEAFY = new Set(['tree_pine', 'tree_pine2', 'tree_oak', 'tree_oak2', 'tree_birch', 'berry', 'grass', 'flowers', 'bush', 'fern', 'reeds', 'farm']);
+const DECOR = new Set(['grass', 'flowers', 'bush', 'fern', 'mushrooms', 'reeds', 'pebbles', 'boulder', 'deadlog']);
 
 function shadowDepth(size: number): DepthTexture {
   const depth = new DepthTexture(size, size, UnsignedIntType);
@@ -114,6 +124,9 @@ export class SceneRenderer {
   private readonly ground = new Ground();
   private readonly marks = new Marks();
   private readonly bars = new Bars();
+  private readonly rain = new Precipitation();
+  /** Powers just used. */
+  private casts: Array<{ x: number; z: number; at: number; reach: number; owner: Owner }> = [];
   private readonly animator: UnitAnimator;
   /** One for each kind, level of detail, Age and people; made when first needed. */
   private readonly unitBatches = new Map<string, UnitBatch>();
@@ -182,7 +195,7 @@ export class SceneRenderer {
 
     this.batches = [];
     this.addProps();
-    this.scene.add(this.ground.group, this.marks.mesh, this.bars.mesh, this.particles.mesh);
+    this.scene.add(this.ground.group, this.marks.mesh, this.bars.mesh, this.particles.mesh, this.rain.mesh);
     this.ground.group.renderOrder = 1;
     this.setQuality(setting);
     this.observer = new ResizeObserver(() => this.resize());
@@ -194,7 +207,7 @@ export class SceneRenderer {
   private addProps(): void {
     for (const [name, model] of Object.entries(this.library.props)) {
       if (this.propBatches[name]) continue;
-      const building = name in BUILDING_DEFS || name === 'house2' || name.startsWith('wall') || name.startsWith('monument');
+      const building = name in BUILDING_DEFS || name === 'house2' || name.startsWith('wall') || name.startsWith('monument') || name.startsWith('site');
       const style: PropStyle = building ? 'building' : name === 'arrow' ? 'free' : 'node';
       const leafy = LEAFY.has(name);
       const capacity = name.startsWith('tree') ? 128 : name.startsWith('monument') ? 2 : 16;
@@ -262,6 +275,8 @@ export class SceneRenderer {
   setWorld(world: World): void {
     this.world = world;
     this.setPeoples(world.civs);
+    setLight(world.weather);
+    this.casts.length = 0;
     this.dropUnused();
     this.ground.setMap(world.map);
     this.cameraRig.ground = (x, z) => Math.max(WATER_LEVEL, this.ground.height(x, z));
@@ -299,12 +314,12 @@ export class SceneRenderer {
     this.decor = [];
     this.critters = [];
     const add = (name: string, x: number, z: number, scale: number) =>
-      this.decor.push({ name, x: x * TILE_SIZE, z: z * TILE_SIZE, y: groundHeight(map, x, z), yaw: rng.range(0, 6.28), scale, tile: Math.floor(z) * GRID_SIZE + Math.floor(x) });
+      this.decor.push({ name, x: x * TILE_SIZE, z: z * TILE_SIZE, y: groundHeight(map, x, z), yaw: rng.range(0, 6.28), scale, tile: Math.floor(z) * GRID_SIZE + Math.floor(x), worth: rng.next() });
     for (let z = 0; z < GRID_SIZE; z++)
       for (let x = 0; x < GRID_SIZE; x++) {
         const kind = map.terrain[z * GRID_SIZE + x]!;
         const tile = map.tiles[z * GRID_SIZE + x]!;
-        if (kind === 3) continue;
+        if (kind === 3 || this.world.sites.some((site) => Math.abs(site.x - x - 0.5) < 1.2 && Math.abs(site.z - z - 0.5) < 1.2)) continue;
         let bank = false;
         let cliff = false;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -320,6 +335,18 @@ export class SceneRenderer {
         if (rng.chance(tufts)) add('grass', x + rng.next(), z + rng.next(), rng.range(0.8, 1.35));
         if (rng.chance(lush ? 0.4 : 0.1)) add('grass', x + rng.next(), z + rng.next(), rng.range(0.7, 1.2));
         if (lush && rng.chance(0.12)) add('flowers', x + rng.next(), z + rng.next(), rng.range(0.8, 1.2));
+        // Undergrowth gathers around the trees; the open meadow keeps its tufts in clumps.
+        let trees = 0;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.tiles[clamp(z + j, 0, GRID_SIZE - 1) * GRID_SIZE + clamp(x + i, 0, GRID_SIZE - 1)] === 1) trees++;
+        if (trees && kind !== 2) {
+          if (rng.chance(0.10 + trees * 0.05)) add('fern', x + rng.next(), z + rng.next(), rng.range(0.8, 1.4));
+          if (!tile && rng.chance(0.10)) add('bush', x + rng.next(), z + rng.next(), rng.range(0.7, 1.25));
+          if (rng.chance(0.06)) add('mushrooms', x + rng.next(), z + rng.next(), rng.range(0.8, 1.3));
+        } else if (kind !== 2 && !tile) {
+          const clump = Math.sin(x * 0.71 + map.seed) * Math.sin(z * 0.63 + map.seed * 1.7);
+          if (clump > 0.35) for (let i = 0; i < 3; i++) add(rng.chance(0.2) ? 'flowers' : 'grass', x + rng.next(), z + rng.next(), rng.range(0.9, 1.5));
+          if (clump > 0.6 && rng.chance(0.14)) add('bush', x + rng.next(), z + rng.next(), rng.range(0.6, 1));
+        }
         if (rng.chance(0.03)) add('pebbles', x + rng.next(), z + rng.next(), rng.range(0.6, 1.1));
         if (!tile && rng.chance(0.004)) add('deadlog', x + 0.5, z + 0.5, rng.range(0.8, 1.1));
       }
@@ -351,6 +378,7 @@ export class SceneRenderer {
     const tier = TIERS[this.quality];
     const size = Math.min(tier.shadow, this.renderer.capabilities.maxTextureSize);
     this.particles.density = tier.motes;
+    globals.uAir.value.w = this.quality === 'low' ? 0 : 1;
     if (this.shadowTarget && this.shadowTarget.width !== size) {
       this.shadowTarget.dispose();
       this.shadowTarget = null;
@@ -511,6 +539,9 @@ export class SceneRenderer {
     this.cameraRig.update(dt);
     const camera = this.cameraRig.camera;
     globals.uCam.value.copy(camera.position);
+    globals.uAir.value.z = this.cameraRig.distance;
+    const { target } = this.cameraRig;
+    this.rain.update(world.weather, target.x, target.y, target.z, Math.max(globals.uView.value.x, globals.uView.value.y) / this.cameraRig.scale / 2, TIERS[this.quality].motes * this.thrift);
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     this.updateFog(dt);
 
@@ -522,6 +553,7 @@ export class SceneRenderer {
     this.drawUnits(rt, alpha, dt, selection);
     this.drawCritters(running ? dt : 0);
     this.drawProjectiles(alpha);
+    this.drawSites(rt);
     this.drawDecor();
     this.drawMarks(selection);
     if (running) this.emit(dt);
@@ -825,6 +857,8 @@ export class SceneRenderer {
       const chosen = selection.units.has(unit.id);
       if (chosen) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.3, 0.55, 0.95, 0.5, 0.95);
       else if (unit.owner === 1) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.1, 0.95, 0.25, 0.15, 0.45);
+      if (unit.boonUntil > rt) this.marks.add(Mark.Ring, x, y + 0.015, z, radius * (1.55 + 0.1 * Math.sin(rt * 6)), 1, 0.8, 0.3, 0.7);
+      if (unit.holdUntil > rt) this.marks.add(Mark.Ring, x, y + 0.015, z, radius * 1.5, 0.7, 0.6, 1, 0.8);
       const recent = rt - unit.lastDamageAt < 4;
       if (this.showBars && (this.allBars || ((chosen || recent) && (unit.hp < unit.maxHp || recent)))) this.bars.add(x, y + UNIT_RENDER_HEIGHT[unit.kind] * 1.12 + 0.75, z, clamp(px * 0.55 / tier.detail, 16, 34), unit.hp / unit.maxHp, unit.owner === 1);
     }
@@ -910,19 +944,67 @@ export class SceneRenderer {
     return { x: lerp(sx, ex, t), z: lerp(sz, ez, t), y: lerp(from, to, t) + arc * 4 * t * (1 - t) };
   }
 
+  private drawSites(rt: number): void {
+    const { world } = this;
+    for (const { kind, x: tx, z: tz, holder, sway } of world.sites) {
+      if (!world.isTileExplored(tx, tz)) continue;
+      const x = tx * TILE_SIZE;
+      const z = tz * TILE_SIZE;
+      const y = groundHeight(world.map, tx, tz);
+      if (!this.inView(x, y + 2, z, SITE_REACH * TILE_SIZE)) continue;
+      const lod = this.pixels(x, y, z) * TIERS[this.quality].detail * this.thrift > 13 ? 0 : 1;
+      this.put(kind === 'mill' ? 'mill' : `site${kind}`, lod, x, y, z, 0, 1.1, 1, 0, 0, holder === -1 ? 3 : holder, 1, tx, 1);
+      const [r, g, b] = holder === 0 ? [0.35, 0.65, 1] : holder === 1 ? [1, 0.3, 0.2] : [0.95, 0.88, 0.65];
+      this.marks.add(Mark.Ring, x, y + 0.02, z, SITE_REACH * TILE_SIZE, r!, g!, b!, 0.18 + 0.05 * Math.sin(rt * 2));
+      if (Math.abs(sway) > 0.02 && Math.abs(sway) < 1 && world.isTileVisible(tx, tz)) this.bars.add(x, y + 5.4, z, 46, Math.abs(sway), sway < 0);
+    }
+  }
+
+  /** A power has been used: a ring as wide as it reaches, and what comes down or up inside it. */
+  showPower(owner: Owner, tx: number, tz: number): void {
+    const civ = this.world.civs[owner];
+    const power = POWERS[civ];
+    const reach = power.reach * TILE_SIZE;
+    const x = tx * TILE_SIZE;
+    const z = tz * TILE_SIZE;
+    this.casts.push({ x, z, at: this.clock, reach: reach || 7, owner });
+    const { rng, particles } = this;
+    const [r, g, b] = SHADES[civ] ?? [1, 0.82, 0.4];
+    const n = Math.round((power.hurt ? 70 : 46) * particles.density);
+    for (let i = 0; i < n; i++) {
+      const a = rng.range(0, 6.28);
+      const d = Math.sqrt(rng.next()) * (reach || 7);
+      const px = x + Math.sin(a) * d;
+      const pz = z + Math.cos(a) * d;
+      const floor = this.ground.height(px, pz) + 0.05;
+      const tone = rng.range(0.75, 1.1);
+      if (power.hurt) particles.spawn({ x: px, y: floor + rng.range(6, 13), z: pz, vy: -5, gravity: 14, floor, life: rng.range(1.1, 1.7), size: civ === 'elves' ? 0.09 : 0.2, shape: civ === 'elves' ? 3 : 0, r: r * tone, g: g * tone, b: b * tone, spin: rng.range(-9, 9) });
+      else if (civ === 'bureau') particles.spawn({ x: px, y: floor + rng.range(3, 7), z: pz, vx: rng.range(-0.6, 0.6), vy: -0.6, vz: rng.range(-0.6, 0.6), gravity: 0.7, floor, life: rng.range(2, 3.4), size: 0.16, shape: 0, r: tone, g: tone * 0.97, b: tone * 0.86, spin: rng.range(-4, 4) });
+      else particles.spawn({ x: px, y: floor + rng.range(0, 0.8), z: pz, vy: rng.range(0.8, 2.4), life: rng.range(0.8, 1.7), size: power.hold || power.cloud ? 0.34 : 0.14, grow: power.hold || power.cloud ? 0.4 : 0, shape: power.hold || power.cloud ? 1 : 3, r: r * tone, g: g * tone, b: b * tone, alpha: 0.6 });
+    }
+    if (power.hurt || power.boon?.attack) this.cameraRig.shake(0.05);
+  }
+
   private drawDecor(): void {
     if (this.quality === 'low' && this.cameraRig.zoom < 0.7) return;
     const { explored } = this.world;
+    // With a crowd on the field the small things thin out and get simpler.
+    const least = this.quality === 'low' ? 0.5 : (1 - this.thrift) * 1.15;
     for (const item of this.decor) {
-      if (!explored[item.tile] || !this.inView(item.x, item.y, item.z, 1)) continue;
+      if (item.worth < least || !explored[item.tile] || !this.inView(item.x, item.y, item.z, 1)) continue;
       const px = this.pixels(item.x, item.y, item.z);
-      if (px < 12 && item.name === 'grass') continue;
+      if (px < 12 && item.name !== 'boulder' && item.name !== 'deadlog') continue;
       if (this.world.buildingAtTile(item.tile % GRID_SIZE, Math.floor(item.tile / GRID_SIZE))) continue;
-      this.put(item.name, px > 30 ? 0 : 1, item.x, item.y, item.z, item.yaw, 1, 1, 0, 0, 0, item.scale, 0, 0);
+      this.put(item.name, px * this.thrift > 30 ? 0 : 1, item.x, item.y, item.z, item.yaw, 1, 1, 0, 0, 0, item.scale, 0, 0);
     }
   }
 
   private drawMarks(selection: RenderSelection): void {
+    this.casts = this.casts.filter((cast) => this.clock - cast.at < 1.3);
+    for (const { x, z, at, reach, owner } of this.casts) {
+      const t = (this.clock - at) / 1.3;
+      this.marks.add(Mark.Ring, x, this.ground.height(x, z) + 0.05, z, reach * Math.min(1, 0.4 + t * 2.4), owner ? 1 : 1, owner ? 0.35 : 0.85, owner ? 0.2 : 0.45, 1 - t);
+    }
     for (let i = this.pings.length - 1; i >= 0; i--) {
       const ping = this.pings[i]!;
       const age = (this.clock - ping.at) / 0.7;
@@ -979,7 +1061,22 @@ export class SceneRenderer {
         if (rng.chance(step * 3.5 * density)) particles.spawn({ x: fx, y: fy + 0.6, z: fz, vx: 0.4, vy: rng.range(0.9, 1.4), vz: -0.15, life: rng.range(1.8, 3), size: 0.35, grow: 0.5, shape: 1, r: 0.09, g: 0.085, b: 0.08, alpha: 0.55 });
       }
     }
+    for (const cloud of world.clouds) {
+      if (!world.isTileVisible(cloud.x, cloud.z)) continue;
+      const civ = world.civs[cloud.owner];
+      const reach = POWERS[civ].reach * TILE_SIZE;
+      const [r, g, b] = SHADES[civ] ?? [0.9, 0.9, 0.9];
+      for (let i = 0; i < 5; i++) {
+        if (!rng.chance(density)) continue;
+        const a = rng.range(0, 6.28);
+        const d = Math.sqrt(rng.next()) * reach;
+        const x = cloud.x * TILE_SIZE + Math.sin(a) * d;
+        const z = cloud.z * TILE_SIZE + Math.cos(a) * d;
+        particles.spawn({ x, y: this.ground.height(x, z) + rng.range(0.1, 0.8), z, vx: 0.2, vy: rng.range(0.25, 0.7), life: rng.range(1.6, 2.8), size: 0.95, grow: 0.6, shape: 1, r, g, b, alpha: 0.6 });
+      }
+    }
     for (const unit of world.units) {
+      if (world.weather === 'snow' || world.weather === 'rain') break;
       if (unit.speed < 1.4 || unit.garrisonedIn || !rng.chance(step * (unit.kind === 'scout' ? 5 : 1.5) * density) || !world.isTileVisible(unit.x, unit.z)) continue;
       const x = unit.x * TILE_SIZE - Math.sin(unit.facing) * 0.5;
       const z = unit.z * TILE_SIZE - Math.cos(unit.facing) * 0.5;
@@ -994,6 +1091,7 @@ export class SceneRenderer {
     const units = ['villager', 'militia', 'spearman', 'archer', 'scout', 'ram'];
     const names = side ? units : [...units, ...Object.keys(BUILDING_DEFS)];
     this.setPeoples(side ? ['crown', civ] : [civ]);
+    setLight('clear');
     const columns = 5;
     const rows = Math.ceil(names.length / columns);
     const target = new WebGLRenderTarget(size * columns, size * rows, { samples: 4 });
@@ -1078,7 +1176,10 @@ export class SceneRenderer {
     globals.uFow.value = this.fogTexture;
     globals.uShadow.value.x = shadow;
     globals.uShadowMap.value = map;
-    if (this.world) this.setPeoples(this.world.civs);
+    if (this.world) {
+      this.setPeoples(this.world.civs);
+      setLight(this.world.weather);
+    }
     return out;
   }
 

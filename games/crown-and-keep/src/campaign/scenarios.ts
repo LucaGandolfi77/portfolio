@@ -207,6 +207,7 @@ export function createScenarioWorld(scenario: Scenario, pathing: PathingService)
     difficulty: scenario.difficulty,
     aiGrace: scenario.aiGrace,
     scenarioId: scenario.id,
+    powers: !scenario.tutorial,
     mapType: scenario.map,
     ...(scenario.civs ? { civs: scenario.civs } : {}),
   });

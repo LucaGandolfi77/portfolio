@@ -1,9 +1,10 @@
 import type { CivChoice } from './civs';
 import type { AIDifficulty } from './difficulty';
+import type { Weather } from './weather';
 import type { Age, BuildingKind, MapType } from './types';
 
 export type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'ending' | 'matchover';
-export type CommandMode = 'none' | 'attackMove' | 'garrison' | 'rally' | 'box';
+export type CommandMode = 'none' | 'attackMove' | 'garrison' | 'rally' | 'box' | 'power';
 
 export interface PlacementInfo {
   kind: BuildingKind;
@@ -28,7 +29,9 @@ export interface SkirmishSetup {
   /** Peoples of the two sides; the Azure Crown when absent. */
   civ?: CivChoice;
   rival?: CivChoice;
+  /** Drawn by lot when absent. */
+  weather?: Weather | 'random';
 }
 
 /** What is being looked at without being ours to command. */
-export type Inspected = { type: 'unit' | 'building' | 'node'; id: number } | null;
+export type Inspected = { type: 'unit' | 'building' | 'node' | 'site'; id: number } | null;

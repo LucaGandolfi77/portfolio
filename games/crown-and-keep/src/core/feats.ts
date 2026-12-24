@@ -4,7 +4,7 @@ import { CIV_IDS, type CivId } from './civs';
 import type { MapType } from './types';
 import type { World } from '../sim/World';
 
-export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples', 'broth', 'crumbs'] as const;
+export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples', 'broth', 'crumbs', 'power', 'places'] as const;
 export type FeatId = (typeof FEATS)[number];
 
 interface Store {
@@ -67,13 +67,14 @@ export class Feats {
     if (Object.values(stats.razed).reduce((sum, n) => sum + n, 0) >= 3) wins.push('ram');
     if (!this.has('wall') && world.countBuildings(0, 'wall', true) >= 25) wins.push('wall');
     if (world.countBuildings(0, 'monument', true)) wins.push('pride');
+    if (world.powersUsed >= 10) wins.push('power');
     const fresh = this.award(wins);
     if (fresh.length) this.save();
     return fresh;
   }
 
   /** At the end of a match or mission. `tales` are the feats earned by finishing a story, or by earning all its stars. */
-  after(world: World, result: { won: boolean; scenario: string | null; difficulty: AIDifficulty; tales: readonly FeatId[] }): FeatId[] {
+  after(world: World, result: { reason?: string; won: boolean; scenario: string | null; difficulty: AIDifficulty; tales: readonly FeatId[] }): FeatId[] {
     this.data.kills += world.stats[0].unitsKilled;
     const wins: FeatId[] = [];
     if (this.data.kills >= 100) wins.push('hundred');
@@ -81,6 +82,7 @@ export class Feats {
       if (result.scenario === 'tutorial') wins.push('lesson');
       if (!result.scenario) {
         wins.push('first');
+        if (result.reason === 'dominion') wins.push('places');
         if (result.difficulty === 'hard') wins.push('fierce');
         if (world.time <= 720) wins.push('swift');
         if (!this.data.lands.includes(world.map.type)) this.data.lands.push(world.map.type);

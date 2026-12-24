@@ -216,6 +216,22 @@ export class Minimap {
       ctx.drawImage(this.fogCanvas, 0, 0, size, size);
     }
 
+    // The places in the middle are known from the start.
+    for (const site of world.sites) {
+      const p = this.tileToPixel(site.x, site.z, size);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = site.holder === -1 ? '#d9d2bd' : OWNER_CSS[site.holder];
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#14211c';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#14211c';
+      ctx.fill();
+    }
+
     // Camera viewport trapezoid.
     const corners = camera.getViewportCorners();
     ctx.beginPath();

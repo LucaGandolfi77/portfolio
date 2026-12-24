@@ -90,6 +90,23 @@ i, em { font-style: normal; }
 .toast.warn { border-color: var(--red); }
 .toast.gone { opacity: 0; }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+/* a skirmish shows the places in the middle where a mission shows its goals */
+.goals.bare { background: none; border: 0; }
+.sites { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 150px; }
+.goals .sites button { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 11px; background: var(--cloth); border: 1.5px solid var(--edge); overflow: hidden; }
+.goals .sites button::after { inset: -3px; }
+.sites .icon { width: 24px; height: 24px; }
+.sites .ours { border-color: var(--blue); color: var(--blue); } .sites .theirs { border-color: var(--red); color: var(--red); }
+.sites i { position: absolute; left: 0; bottom: 0; height: 4px; }
+.sites b { white-space: nowrap; padding: 5px 9px; border-radius: 9px; background: var(--cloth); font-size: 13px; font-variant-numeric: tabular-nums; }
+.power { position: absolute; right: max(10px, var(--r)); bottom: calc(max(6px, var(--b)) + var(--panel, 0px) + 10px); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); background: radial-gradient(circle, #1b2c25 0 61%, transparent 62%), conic-gradient(var(--brass) calc(var(--full) * 360deg), rgba(20, 33, 28, 0.85) 0); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45); }
+.power .icon { width: 30px; height: 30px; }
+.power em { position: absolute; bottom: 7px; font: 700 12px/1 var(--sans); text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.power.ready { color: var(--brass); }
+.power.on { color: #2a1c05; background: var(--brass); box-shadow: 0 0 0 4px rgba(224, 184, 96, 0.35); }
+.power:active { transform: scale(0.94); }
+.is-placing .power { display: none; }
+.left-handed .power { right: auto; left: max(10px, var(--l)); }
 .frozen { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); min-height: 46px; padding: 0 20px; border-radius: 12px; background: var(--brass); color: #2a1c05; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
 
 .mapbox { position: absolute; bottom: max(4px, var(--b)); left: max(6px, var(--l)); width: var(--map); height: var(--map); }
@@ -277,6 +294,7 @@ p.lore { margin: 8px 0; padding: 9px 12px; border-radius: 12px; background: rgba
 .lands .land-forest { background: repeating-linear-gradient(100deg, #26482b 0 11px, #31592f 11px 19px); }
 .lands .land-classic { background: linear-gradient(135deg, #8c7a4e, #6d8240); }
 .lands .land-random { background: #37473f; }
+.skies .seg { flex-wrap: wrap; } .skies .seg button { flex: 1 0 30%; }
 .seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
 .seg button { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 9px; font-weight: 600; color: var(--dim); }
 .seg .on { background: var(--brass); color: #2a1c05; }
@@ -344,6 +362,10 @@ figcaption { font-size: 12px; color: var(--dim); }
   .has-panel { --map: min(132px, calc(100vw - 226px)); }
   .has-panel .mapbox { bottom: calc(var(--foot) + var(--panel, 208px) + 6px); }
   .has-panel .groups { bottom: calc(var(--foot) + var(--panel, 208px) + 62px); }
+  .power, .left-handed .power { right: max(6px, var(--r)); left: auto; bottom: calc(var(--foot) + 108px); }
+  .has-panel .power, .left-handed .has-panel .power { bottom: calc(var(--foot) + var(--panel, 208px) + 114px); }
+  .left-handed .power { right: auto; left: max(6px, var(--l)); }
+  .goals.bare { max-width: calc(100vw - 122px); }
   .left-handed .mapbox { left: max(6px, var(--l)); right: max(6px, var(--r)); }
   .left-handed .mapclip { inset: 0 0 0 auto; }
   .left-handed .corner { right: auto; }

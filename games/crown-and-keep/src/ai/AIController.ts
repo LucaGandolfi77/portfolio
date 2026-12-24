@@ -1,6 +1,7 @@
 import { AGE_COST, BUILDING_DEFS, GRID_SIZE, TECH_DEFS } from '../core/config';
 import { AI_PROFILES, type AIProfile } from '../core/difficulty';
 import { Rng, clamp, distance, distanceSq } from '../core/math';
+import { SITE_REACH } from '../core/sites';
 import type { Age, Building, BuildingKind, Owner, ResourceNode, ResourceType, TechId, Unit, UnitKind } from '../core/types';
 import type { World } from '../sim/World';
 
@@ -33,6 +34,10 @@ export class AIController {
   /** Soldiers away on an attack, and how many left. */
   private squad: number[] = [];
   private squadSize = 0;
+  /** Soldiers sent to each of the places in the middle, by place. */
+  private guards: number[][] = [];
+  private lastPatrolAt = -99;
+  private readySince = -1;
 
   /** `team` 0 lets the same mind play the user's side: the automated matches use it. */
   constructor(
@@ -77,6 +82,8 @@ export class AIController {
     this.advance();
     this.train();
     this.research();
+    this.usePower();
+    this.holdSites();
     this.attack();
   }
 
@@ -327,7 +334,7 @@ export class AIController {
     }
     if (world.time - this.lastDefenceAt > 5) {
       this.lastDefenceAt = world.time;
-      const home = this.army.filter((unit) => unit.kind !== 'ram' && !this.squad.includes(unit.id) && unit.phase !== 'attack');
+      const home = this.army.filter((unit) => unit.kind !== 'ram' && !this.squad.includes(unit.id) && !this.guarding(unit.id) && unit.phase !== 'attack');
       if (home.length) world.orderMove(home.map((unit) => unit.id), attack.x, attack.z, true);
     }
     const tc = this.townCenter;
@@ -362,7 +369,7 @@ export class AIController {
     const size = Math.max(3, Math.round(WAVES[Math.min(this.wave, WAVES.length - 1)]! * profile.waveSize));
     if (world.time < (200 + this.wave * 40) * profile.waveDelay || world.time - this.lastWaveAt < Math.max(70, 120 - this.wave * 6) * profile.waveDelay) return;
     // Those at home, and those who chased somebody off and stand idle where the chase ended.
-    const ready = this.army.filter((unit) => !this.squad.includes(unit.id) && ((!unit.task && unit.phase === 'idle') || distance(unit.x, unit.z, this.base.x, this.base.z) < 16));
+    const ready = this.army.filter((unit) => !this.squad.includes(unit.id) && !this.guarding(unit.id) && ((!unit.task && unit.phase === 'idle') || distance(unit.x, unit.z, this.base.x, this.base.z) < 16));
     if (ready.length < size) return;
     const group = ready.slice(0, size + 4).map((unit) => unit.id);
     this.squad.push(...group);
@@ -373,6 +380,87 @@ export class AIController {
     if (this.team === 0) return;
     world.alert(this.wave === 1 ? 'sim.wave1' : 'sim.wave', 'warn', { side: `$${world.sideLabel(1)}` });
     world.events.push({ type: 'sfx', name: 'horn', volume: 0.45 });
+  }
+
+  private guarding(id: number): boolean {
+    return this.guards.some((group) => group.includes(id));
+  }
+
+  /** A few soldiers to each place in the middle, nearest first; many more where the enemy is about to win by holding them. */
+  private holdSites(): void {
+    const { world, profile, team, base } = this;
+    const { sites } = world;
+    if (!sites.length || world.time < profile.sites || world.time - this.lastPatrolAt < 4) return;
+    this.lastPatrolAt = world.time;
+    const army = this.army.filter((unit) => unit.kind !== 'ram' && !this.squad.includes(unit.id));
+    const alive = new Set(army.map((unit) => unit.id));
+    const near = (unit: Unit, i: number) => distance(unit.x, unit.z, sites[i]!.x, sites[i]!.z) < SITE_REACH;
+    this.guards = sites.map((_, i) => (this.guards[i] ?? []).filter((id) => alive.has(id)));
+    // After a saved match is resumed, whoever stands there is on guard there.
+    for (const unit of army) sites.forEach((_, i) => !this.guarding(unit.id) && !unit.task && near(unit, i) && this.guards[i]!.push(unit.id));
+    const losing = !!world.dominion && world.dominion.owner !== team;
+    if (this.underAttack() && !losing) return;
+    const order = sites.map((_, i) => i).sort((a, b) => distance(sites[a]!.x, sites[a]!.z, base.x, base.z) - distance(sites[b]!.x, sites[b]!.z, base.x, base.z));
+    const limit = losing ? sites.length : army.length < 6 ? 0 : world.difficulty === 'easy' && team === 1 ? 1 : army.length < 12 ? 1 : army.length < 18 ? 2 : 3;
+    let taken = 0;
+    for (const i of order) {
+      const group = this.guards[i]!;
+      const site = sites[i]!;
+      if (taken++ >= limit) continue;
+      const foes = world.getMilitary(this.foe).filter((unit) => near(unit, i)).length;
+      const want = losing && taken === 1 ? Math.max(8, foes + 4) : site.holder === team ? 2 : Math.max(3, Math.min(9, foes + 2));
+      if (group.length < want) {
+        const free = army.filter((unit) => !this.guarding(unit.id) && unit.phase !== 'attack' && distance(unit.x, unit.z, base.x, base.z) < 20);
+        // Never half a detachment: too few would only die one after the other.
+        if (group.length + free.length >= want) group.push(...free.slice(0, want - group.length).map((unit) => unit.id));
+      }
+      const idle = group.filter((id) => {
+        const unit = world.getUnit(id)!;
+        return !near(unit, i) && unit.phase === 'idle' && !unit.task;
+      });
+      if (idle.length) world.orderMove(idle, site.x + this.front * -1.8, site.z + 1.6, true);
+    }
+  }
+
+  /** The power of its people, where it does most good. */
+  private usePower(): void {
+    const { world, team, profile } = this;
+    if (world.powerWait(team) > 0) {
+      this.readySince = -1;
+      return;
+    }
+    if (this.readySince < 0) this.readySince = world.time;
+    if (world.time - this.readySince < profile.power) return;
+    const power = world.power(team);
+    if (power.use === 'work') {
+      const busy = power.build ? world.buildings.some((b) => b.owner === team && (!b.complete || b.hp < b.maxHp * 0.6)) : world.queuedPopulation(team) > 1;
+      if (busy) world.usePower(team, this.base.x, this.base.z);
+      return;
+    }
+    const mine = this.army;
+    const count = (all: Unit[], at: Unit, reach: number) => all.reduce((n, unit) => n + (distance(unit.x, unit.z, at.x, at.z) <= reach ? 1 : 0), 0);
+    let best = 0;
+    let where: Unit | null = null;
+    const weigh = (at: Unit, value: number) => {
+      if (value > best) [best, where] = [value, at];
+    };
+    if (power.use === 'mend') {
+      for (const at of mine) weigh(at, mine.reduce((sum, unit) => sum + (distance(unit.x, unit.z, at.x, at.z) <= power.reach ? Math.min(power.heal!, unit.maxHp - unit.hp) : 0), 0));
+      if (where && best >= power.heal! * 2.5) world.usePower(team, (where as Unit).x, (where as Unit).z);
+      return;
+    }
+    const foes = world.getMilitary(this.foe).filter((unit) => !unit.garrisonedIn);
+    const fighting = mine.filter((unit) => unit.phase === 'attack' || world.time - unit.lastDamageAt < 3);
+    if (power.raise) {
+      for (const at of world.units) if (at.phase === 'dead' && at.kind !== 'villager' && at.kind !== 'ram') weigh(at, count(world.units.filter((unit) => unit.phase === 'dead' && unit.kind !== 'villager' && unit.kind !== 'ram'), at, power.reach));
+      if (where && best >= 3 && fighting.some((unit) => distance(unit.x, unit.z, where!.x, where!.z) < 9)) world.usePower(team, (where as Unit).x, (where as Unit).z);
+      return;
+    }
+    const hostile = !power.boon && !power.call;
+    if (hostile) {
+      for (const at of foes) if (fighting.some((unit) => distance(unit.x, unit.z, at.x, at.z) < 8)) weigh(at, count(foes, at, power.reach));
+    } else for (const at of fighting) if (count(foes, at, 9) >= 3) weigh(at, count(mine, at, power.reach));
+    if (where && best >= 3) world.usePower(team, (where as Unit).x, (where as Unit).z);
   }
 
   /** Towards the nearest part of the enemy settlement; the keep once the rest has fallen. */

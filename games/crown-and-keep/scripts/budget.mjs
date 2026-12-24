@@ -56,8 +56,8 @@ const asked = [];
 page.on('request', (r) => later(r.url()) && asked.push(r.url().replace(/.*folk_|\.ckp.*/g, '')));
 const battle = await page.evaluate(async () => {
   const g = window.crownKeep;
-  // The two peoples with the most to draw, in the Age with the most armour.
-  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'emus', rival: 'snails' });
+  // The two peoples with the most to draw, in the Age with the most armour, in the rain.
+  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'emus', rival: 'snails', weather: 'rain' });
   while (g.state !== 'playing') await new Promise((r) => setTimeout(r, 50));
   const w = g.world;
   w.silenceAi();

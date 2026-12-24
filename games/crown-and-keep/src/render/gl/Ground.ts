@@ -105,6 +105,16 @@ void main() {
   vec3 dry = toLin(vec3(0.50, 0.53, 0.30)), fresh = toLin(vec3(0.33, 0.45, 0.23));
   vec3 grass = mix(dry, fresh, lush) * (0.66 + 0.68 * mix(mid.g, near.g, 0.55));
   grass = mix(grass, grass * vec3(1.16, 1.06, 0.88), smoothstep(0.55, 0.80, mid.r));
+  // clover in broad patches, tired grass between them, and flowers that vanish into the green from far away
+  float clover = smoothstep(0.56, 0.70, mid.g * 0.6 + far.g * 0.5) * lush;
+  grass = mix(grass, toLin(vec3(0.24, 0.40, 0.20)) * (0.7 + 0.6 * near.g), clover * 0.55);
+  grass = mix(grass, toLin(vec3(0.60, 0.56, 0.33)) * (0.7 + 0.55 * near.b), smoothstep(0.60, 0.74, far.b * 0.35 + mid.b * 0.25 + (1.0 - lush) * 0.42) * 0.6);
+  if (uAir.w > 0.5) {
+    vec4 tiny = texture(uNoise, vP.xz * 0.77 + 0.13);
+    float bloom = smoothstep(0.70, 0.76, tiny.g) * smoothstep(0.46, 0.58, far.r * 0.5 + mid.r * 0.5) * (1.0 - uAir.y);
+    vec3 petal = mix(vec3(0.86, 0.82, 0.70), mix(vec3(0.80, 0.58, 0.12), vec3(0.56, 0.30, 0.56), step(0.5, mid.b)), step(0.5, far.g));
+    grass = mix(grass * (0.90 + 0.22 * tiny.b), petal, bloom * 0.75);
+  }
   vec2 wear = texture(uWear, vP.xz / uWorldSize).rg;
   float dirt = smoothstep(0.36, 0.60, max(vMix.x, wear.r) + (mid.g - 0.5) * 0.55 + (near.g - 0.5) * 0.35);
   vec3 soil = mix(toLin(vec3(0.44, 0.34, 0.23)), toLin(vec3(0.60, 0.49, 0.34)), near.g * 0.6 + mid.r * 0.5);
@@ -118,15 +128,30 @@ void main() {
   float sand = smoothstep(0.30, 0.62, vMix.z + (mid.g - 0.5) * 0.4);
   vec3 bank = toLin(vec3(0.68, 0.59, 0.43)) * (0.75 + 0.45 * near.g);
   float under = smoothstep(-0.30, -0.75, vP.y);
+  // pebbles in the trodden earth; longer, darker grass along its edge
+  soil = mix(soil, toLin(vec3(0.66, 0.62, 0.55)) * (0.8 + 0.4 * mid.g), smoothstep(0.62, 0.86, near.a) * smoothstep(0.52, 0.66, mid.g) * 0.55);
+  grass *= 1.0 - 0.30 * smoothstep(0.02, 0.30, dirt);
   vec3 c = mix(grass, soil, dirt);
   c = mix(c, bank, sand * (1.0 - 0.5 * dirt));
   c = mix(c, stone, rock);
   c *= 1.0 - 0.5 * under;
   c *= 1.0 - 0.30 * smoothstep(-0.18, -0.40, vP.y) * (1.0 - under);
+  float flatness = smoothstep(0.93, 0.99, vN.y);
+  float puddle = uAir.x * flatness * smoothstep(0.60, 0.76, far.g * 0.40 + mid.r * 0.40 + dirt * 0.14 + (near.g - 0.5) * 0.05) * (1.0 - rock) * (1.0 - under);
+  c *= 1.0 - 0.34 * uAir.x * (1.0 - under);
+  float drift = uAir.y * smoothstep(0.62, 0.90, vN.y + (mid.g - 0.5) * 0.25) * smoothstep(-0.32, -0.12, vP.y);
+  drift *= 1.0 - 0.72 * smoothstep(0.25, 0.75, wear.r + dirt * 0.35 + (near.g - 0.5) * 0.5);
+  c = mix(c, vec3(0.66, 0.71, 0.79) * (0.90 + 0.16 * near.g), drift * (0.80 + 0.20 * mid.r));
   N = normalize(N + vec3(near.g - 0.5, 0.0, near.b - 0.5) * 0.35 * (1.0 - rock));
   float cloud = mix(0.80, 1.0, smoothstep(0.36, 0.56, texture(uNoise, vP.xz * 0.0062 + uTime * vec2(0.0021, 0.0013)).r));
   float edge = smoothstep(0.0, 14.0, min(min(vP.x, uWorldSize - vP.x), min(vP.z, uWorldSize - vP.z)) + 14.0);
   vec3 lit = surface(c, 0.0, N, vP, 1.0 - 0.22 * wear.g, sunLight(vP, normalize(vN)) * cloud);
+  if (puddle > 0.0) {
+    vec3 up = normalize(vec3(0.10 * sin(uTime * 5.0 + near.r * 60.0 + vP.x * 7.0), 1.0, 0.10 * cos(uTime * 4.3 + near.a * 50.0 + vP.z * 7.0)));
+    vec3 V = normalize(uCam - vP);
+    float glint = pow(max(dot(up, normalize(V + uSun)), 0.0), 60.0);
+    lit = mix(lit, uSky * (0.34 + 0.55 * pow(1.0 - max(dot(up, V), 0.0), 3.0)) + uSunCol * glint * 0.4, puddle * 0.66);
+  }
   vec2 f = fow(vP);
   gl_FragColor = vec4(finish(lit * edge, vP, f), 1.0);
 }`;

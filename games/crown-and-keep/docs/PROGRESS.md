@@ -1,11 +1,12 @@
 # Progress note (for whoever resumes)
-Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) and 0.5.0 (twenty peoples, The Lost Recipe, almanac) are on branch `claude/crown-and-keep-complete`.
+Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) and 0.5.0 (twenty peoples, The Lost Recipe, almanac) and 0.6.0 (powers, places, weather) are on branch `claude/crown-and-keep-complete`.
 
 - Sources, models and `site/` match. Rebuild with `npm run build` after any change in `src/` or `public/`.
 - A people is one entry in `src/core/civs.ts` (rules, looks, monument), two in `src/core/civText.ts` (words, historical note), one kit in `blender/ck/folk*.py`, one monument in `blender/ck/wonders*.py` and one face in `public/icons/peoples.jpg` (same order as `CIV_IDS`).
 - The packs of the peoples are not precached: `src/render/gl/folkStore.ts` fetches them on demand and keeps them in a cache of its own.
 - Missions: `src/campaign/scenarios.ts` (Forty Bells), `recipe.ts` (The Lost Recipe), words of the latter in `src/core/recipeText.ts`.
 - Scripts play every people against the Azure Crown with `MATCHES=peoples`; with `MATCHES=campaign` all sixteen missions are won when played and lost when ignored.
+- Powers and places are options of `World` (`powers`, `sites`): off, matches are identical to 0.5. Weather is only drawn (`src/render/gl/Sky.ts`), chosen in `src/core/weather.ts`.
 - Never tried: a real iPhone, a person listening to the sound, people playing for balance.
 
 ## Sources of the historical notes

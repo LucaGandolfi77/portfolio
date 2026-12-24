@@ -190,6 +190,13 @@ export interface Unit {
   /** Until when it is held up by paperwork, and whether it has already used its spare life. */
   slowUntil: number;
   spared: boolean;
+  /** Powers: until when it is favoured by its own side's, stands still, runs away (and from where), or when it goes home. 0: not at all. */
+  boonUntil: number;
+  holdUntil: number;
+  fleeUntil: number;
+  fleeX: number;
+  fleeZ: number;
+  leavesAt: number;
 }
 
 export interface QueueItem {
@@ -305,6 +312,8 @@ export type GameEvent =
   | { type: 'popup'; text: string; x: number; z: number; kind: FloatingKind; resource?: ResourceType }
   /** `text` is a key of the dictionary in core/i18n.ts. */
   | { type: 'alert'; text: string; tone: 'info' | 'warn' | 'good'; args?: Record<string, string | number>; x?: number; z?: number }
+  /** A power has been used: `x`, `z` is where. */
+  | { type: 'power'; owner: Owner; x: number; z: number }
   | { type: 'attackPing'; owner: Owner; x: number; z: number }
   | { type: 'underAttack'; owner: Owner; x: number; z: number }
   | { type: 'ageUp'; owner: Owner; age: Age }
@@ -341,6 +350,7 @@ export type SfxName =
   | 'horse'
   | 'coin'
   | 'bell'
+  | 'power'
   | 'achievement';
 
 export type FxName =
@@ -366,7 +376,7 @@ export interface MatchSummary {
   duration: number;
   stats: [PlayerStats, PlayerStats];
   ages: [Age, Age];
-  reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers';
+  reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers' | 'dominion';
 }
 
 export interface SkirmishMap {

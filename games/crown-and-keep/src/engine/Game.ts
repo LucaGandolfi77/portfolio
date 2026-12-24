@@ -255,6 +255,14 @@ export class Game implements TouchGame {
         this.hud.flash();
         this.haptic([35, 55, 55, 35]);
         break;
+      case 'power':
+        if (event.owner === 0 || this.world.isTileVisible(event.x, event.z)) {
+          this.view.showPower(event.owner, event.x, event.z);
+          this.audio.play('power', { x: event.x, z: event.z, volume: 0.6 });
+        }
+        if (event.owner === 0) this.haptic([14, 30, 40]);
+        else if (this.world.isTileVisible(event.x, event.z)) this.hud.toast('sim.enemyPower', 'warn', { name: `$pow.${this.world.civs[1]}` }, event);
+        break;
       case 'ageUp':
         if (event.owner === 0) this.haptic([25, 40, 25, 40, 110]);
         break;
@@ -303,6 +311,7 @@ export class Game implements TouchGame {
       won,
       scenario: scenario?.id ?? null,
       difficulty: this.world.difficulty,
+      reason: summary.reason,
       tales: ([['crown', 'story', 'stars'], ['recipe', 'broth', 'crumbs']] as const).flatMap(([tale, told, starred]) => {
         const records = MISSIONS[tale].map((mission) => this.progress[mission.id]);
         return [...(records.at(-1) ? [told] : []), ...(records.every((r) => r?.stars === 3) ? [starred] : [])];
@@ -338,7 +347,7 @@ export class Game implements TouchGame {
     };
     const mine = civs?.[0] ?? draw(setup.civ);
     const both = [mine, civs?.[1] ?? draw(setup.rival, mine)] as const;
-    this.withPeoples(both, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth, civs: both }), null));
+    this.withPeoples(both, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth, civs: both, powers: true, sites: true }), null, null, setup.weather));
   }
 
   dressed(civ: CivId): boolean {
@@ -412,7 +421,8 @@ export class Game implements TouchGame {
     }
   }
 
-  private begin(world: World, scenario: Scenario | null, save: WorldSave | null = null): void {
+  private begin(world: World, scenario: Scenario | null, save: WorldSave | null = null, weather?: SkirmishSetup['weather']): void {
+    if (weather && weather !== 'random') world.weather = weather;
     this.world = world;
     this.scenario = scenario ? new ScenarioRunner(scenario) : null;
     this.scenarioStatus = null;
@@ -428,6 +438,7 @@ export class Game implements TouchGame {
     this.saveClock = 0;
     this.speed = 1;
     this.view.setWorld(world);
+    this.audio.setWeather(world.weather);
     this.paintPortraits();
     const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
     this.cameraRig.setZoom(this.cameraRig.homeZoom, true);
@@ -439,6 +450,34 @@ export class Game implements TouchGame {
     this.lockLandscape();
     this.haptic(16);
     if (!save) void this.persist();
+  }
+
+  /** The round button: at once for the peoples whose power is everywhere, otherwise the next tap says where. */
+  callPower(): void {
+    if (!this.accepting) return;
+    const wait = this.world.powerWait(0);
+    if (wait === Infinity) return;
+    if (wait > 0) return this.refuse('h.powerWait', { n: Math.ceil(wait) });
+    if (this.mode === 'power') return this.cancelModes();
+    this.cancelModes();
+    if (this.world.power(0).aim === 'all') {
+      this.world.usePower(0, 0, 0);
+      return this.drain();
+    }
+    this.mode = 'power';
+    this.audio.play('click');
+    this.hud.toast('g.power', 'info', { name: `$pow.${this.world.civs[0]}` });
+  }
+
+  /** Looks at one of the places in the middle and tells what it is. */
+  showSite(index: number): void {
+    const site = this.world.sites[index];
+    if (!site || !this.accepting) return;
+    if (!this.selection.units.size) {
+      this.clearSelection();
+      this.inspected = { type: 'site', id: index };
+    }
+    this.cameraRig.focusTile(site.x, site.z);
   }
 
   togglePause(): void {
@@ -474,6 +513,7 @@ export class Game implements TouchGame {
     this.clearSelection();
     this.scenario = null;
     this.world = demoWorld(this.pathing);
+    this.audio.setWeather('clear');
     this.showDemo();
     this.rest = 0;
     this.state = 'menu';
@@ -868,6 +908,12 @@ export class Game implements TouchGame {
     }
     const pick = this.pick(x, y, ground);
     const all = this.ids();
+    const site = this.world.sites.findIndex((s) => distance(s.x, s.z, ground.x, ground.z) < 1.4);
+    if (site >= 0 && this.mode === 'none' && !all.length && !pick.unit) {
+      this.clearSelection();
+      this.inspected = { type: 'site', id: site };
+      return;
+    }
     if (this.mode === 'attackMove') {
       this.mode = 'none';
       if (pick.unit?.owner === 1 || pick.building?.owner === 1) this.attack(all, pick);
@@ -885,6 +931,13 @@ export class Game implements TouchGame {
     if (this.mode === 'rally') {
       this.mode = 'none';
       return this.setRally(ground);
+    }
+    if (this.mode === 'power') {
+      if (order) return this.cancelModes();
+      if (!this.world.isTileExplored(ground.x, ground.z)) return this.refuse('g.powerUnseen');
+      this.mode = 'none';
+      this.world.usePower(0, ground.x, ground.z);
+      return this.drain();
     }
     if (this.mode === 'box') this.mode = 'none';
 
@@ -1033,6 +1086,7 @@ function randomSeed(): number {
 /** A small village at work, shown behind the menus. */
 function demoWorld(pathing: PathClient): World {
   const world = new World(41, pathing, { mapType: 'river', wealth: 4 });
+  world.weather = 'clear';
   world.silenceAi();
   world.setStartingAge(0, 2);
   const { x, z } = world.map.playerStart;

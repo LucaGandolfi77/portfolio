@@ -163,6 +163,11 @@ void main() {
   if (d > uTint.a) discard;
   a = mix(a, uTint.rgb, 0.55);
 #endif
+  if (uAir.y > 0.0 && (vM.x < 1.5 || vM.x > 2.5)) {
+    float lies = smoothstep(0.35, 0.75, N.y + 0.16 * sin(vP.x * 3.1 + vP.z * 2.3)) * vC.a;
+    a = mix(a, vec3(0.70, 0.75, 0.83), uAir.y * lies * (vM.x > 0.5 && vM.x < 3.5 ? 0.25 : 0.86));
+  }
+  a *= 1.0 - 0.22 * uAir.x;
   vec3 c = surface(a, vM.x, N, vP, vC.a, sunLight(vP, N));
   c = mix(c, vec3(1.6, 1.4, 1.2), vM.y * 0.6);
   gl_FragColor = vec4(finish(c, vP, fow(vP)), 1.0);

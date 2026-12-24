@@ -1,4 +1,5 @@
 import { BUILDING_DEFS, TECH_DEFS, UNIT_DEFS } from '../core/config';
+import { POWERS } from '../core/powers';
 import { clockText, hasKey, t } from '../core/i18n';
 import { RESOURCE_ORDER, STANCES, type BuildingKind, type Cost, type FloatingKind, type ResourceType, type Stance, type TechId, type Unit, type UnitKind, type Vec2 } from '../core/types';
 import type { Game } from '../engine/Game';
@@ -64,6 +65,7 @@ export class HUD {
         <button class="corner se" data-a="box" data-p="box"></button>
       </div>
       <div class="groups" data-p="groups"></div>
+      <button class="power" data-a="power" data-p="power" hidden></button>
       <div class="panel" data-p="panel" hidden></div>
       <div class="placing" data-p="placing" hidden></div>
       <div class="tip" data-p="tip" hidden></div>`;
@@ -158,6 +160,7 @@ export class HUD {
       button.classList.toggle('filled', n > 0);
       button.hidden = !n && !(game.selection.units.size > 0) && !game.scenario?.scenario.tutorial;
     }
+    this.drawPower();
     this.drawGoals();
     this.drawPanel();
     this.drawPlacing();
@@ -174,9 +177,54 @@ export class HUD {
     button.classList.toggle('urgent', urgent);
   }
 
+  private powerWasReady = true;
+  private drawPower(): void {
+    const { game } = this;
+    const { power } = this.parts;
+    const civ = game.world.civs[0];
+    const wait = game.world.powerWait(0);
+    power!.hidden = wait === Infinity;
+    if (power!.hidden) return;
+    if (power!.dataset.civ !== civ) {
+      power!.dataset.civ = civ;
+      power!.dataset.tip = `powd.${civ}`;
+      power!.innerHTML = `${icon('power')}<em></em>`;
+    }
+    if (power!.getAttribute('aria-label') !== t(`pow.${civ}`)) power!.setAttribute('aria-label', t(`pow.${civ}`));
+    const ready = wait <= 0;
+    power!.style.setProperty('--full', String(ready ? 1 : Math.max(0, 1 - wait / POWERS[civ].rest).toFixed(3)));
+    power!.classList.toggle('ready', ready);
+    power!.classList.toggle('on', game.mode === 'power');
+    this.write(power!.querySelector('em')!, ready ? '' : String(Math.ceil(wait)));
+    if (ready && !this.powerWasReady) this.toast('g.powerReady', 'good', { name: `$pow.${civ}` });
+    this.powerWasReady = ready;
+  }
+
+  /** In a skirmish the corner of the goals shows the places in the middle. */
+  private drawSites(): void {
+    const { world } = this.game;
+    const { goals } = this.parts;
+    goals!.hidden = !world.sites.length;
+    if (goals!.hidden) return;
+    const { dominion } = world;
+    const html = `<div class="sites" role="group" aria-label="${t('h.sites')}">${world.sites
+      .map(({ kind, holder }, i) => `<button data-a="site:${i}" class="${holder === 0 ? 'ours' : holder === 1 ? 'theirs' : ''}" aria-label="${t(`site.${kind}`)}: ${t(holder === 0 ? 'site.ours' : holder === 1 ? 'site.theirs' : 'site.free')}">${icon(kind)}<i></i></button>`)
+      .join('')}${dominion ? `<b class="${dominion.owner ? 'theirs' : 'ours'}">${t(dominion.owner ? 'h.enemyDominion' : 'h.dominion', { time: clockText(Math.max(0, world.dominionLeft!)) })}</b>` : ''}</div>`;
+    if (html !== this.goalsShown) {
+      this.goalsShown = html;
+      goals!.innerHTML = html;
+    }
+    goals!.querySelectorAll<HTMLElement>('.sites i').forEach((bar, i) => {
+      const { sway } = world.sites[i]!;
+      bar.style.cssText = `width:${Math.abs(sway) * 100}%;background:var(--${sway < 0 ? 'red' : 'blue'})`;
+    });
+  }
+
   private drawGoals(): void {
     const { scenario, scenarioStatus: status } = this.game;
     const { goals } = this.parts;
+    goals!.classList.toggle('bare', !scenario);
+    if (!scenario) return this.drawSites();
     goals!.hidden = !scenario || !status;
     if (!scenario || !status) return;
     const active = status.objectives[status.activeIndex];
@@ -276,13 +324,16 @@ export class HUD {
     else if (game.inspected) {
       const { type, id } = game.inspected;
       const thing = type === 'unit' ? world.getUnit(id) : type === 'building' ? world.getBuilding(id) : undefined;
+      if (type === 'site') [hp, max] = [Math.abs(world.sites[id]?.sway ?? 0), 1];
       const node = type === 'node' ? world.nodes.get(id) : undefined;
-      [hp, max] = thing ? [thing.hp, thing.maxHp] : node ? [node.amount, node.maxAmount] : [0, 1];
+      [hp, max] = thing ? [thing.hp, thing.maxHp] : node ? [node.amount, node.maxAmount] : [hp, max];
     }
     const life = panel!.querySelector<HTMLElement>('[data-life]');
     if (life) {
       life.style.width = `${Math.max(0, Math.min(100, (hp / max) * 100))}%`;
-      life.classList.toggle('low', hp / max < 0.35);
+      const place = game.inspected?.type === 'site' && !units.length && !building ? world.sites[game.inspected.id] : undefined;
+      life.classList.toggle('low', !place && hp / max < 0.35);
+      life.style.background = place ? `var(--${place.sway < 0 ? 'red' : 'blue'})` : '';
     }
     for (const cost of panel!.querySelectorAll<HTMLElement>('[data-cost]')) {
       const [resource, amount] = cost.dataset.cost!.split(':');
@@ -384,6 +435,11 @@ export class HUD {
   private inspectPanel(): string {
     const { inspected, world } = this.game;
     if (!inspected) return '';
+    if (inspected.type === 'site') {
+      const site = world.sites[inspected.id];
+      if (!site) return '';
+      return `${this.header(icon(site.kind, 'big'), t(`site.${site.kind}`), t(site.holder === 0 ? 'site.ours' : site.holder === 1 ? 'site.theirs' : 'site.free'))}<p class="about">${t(`sited.${site.kind}`)}</p>`;
+    }
     if (inspected.type === 'node') {
       const node = world.nodes.get(inspected.id);
       if (!node || node.depleted) return '';
@@ -448,6 +504,8 @@ export class HUD {
       case 'army': return game.selectAllMilitary();
       case 'home': return game.focusOnTownCenter();
       case 'box': return game.setMode('box');
+      case 'power': return game.callPower();
+      case 'site': return game.showSite(Number(what));
       case 'group': return game.recallGroup(Number(what));
       case 'goals':
         this.goalsOpen = !this.goalsOpen;
