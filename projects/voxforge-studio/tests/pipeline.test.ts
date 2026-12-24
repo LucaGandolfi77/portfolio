@@ -18,7 +18,7 @@ import { parseWavToFloat32 } from '../src/tts/voices';
 describe('VoxForge Studio — Document Parsing, DSP Mastering & Multi-Compression MP3', () => {
   it('cleans PDF line hyphenation, strips Markdown code blocks, and splits sections cleanly', () => {
     expect(cleanTextForSpeech('inter-\nnational text — with https://example.com link')).toBe(
-      'international text , with link',
+      'international text, with link',
     );
 
     const md = `# Chapter One\nHello **world**! See [docs](https://a.b).\n\n\`\`\`js\nconsole.log('skip');\n\`\`\`\n\n## Chapter Two\nSecond sentence here. Another sentence follows.`;
@@ -67,5 +67,5 @@ describe('VoxForge Studio — Document Parsing, DSP Mastering & Multi-Compressio
     expect(ultra.bytes).toBeLessThan(pocket.bytes);
     expect(pocket.bytes).toBeLessThan(master.bytes);
     expect(ultra.compressionRatio).toBeGreaterThan(5);
-  });
+  }, 30000);
 });

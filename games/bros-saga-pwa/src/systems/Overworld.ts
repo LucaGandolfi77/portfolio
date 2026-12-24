@@ -9,10 +9,12 @@ export interface WorldInput {
   a: boolean; b: boolean; swap: boolean; menu: boolean; power: boolean;
 }
 
+const NOOP = () => {};
+
 export interface RoamingEnemy { kind: string; x: number; y: number; homeX: number; homeY: number; phase: number }
 
 export interface WorldCallbacks {
-  onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'jump' | 'hammer') => void;
+  onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'kick' | 'pull') => void;
   onExit: (to: string, dir: 'left' | 'right') => void;
   onChest: (item: string, key: string) => void;
   onCache: (coins: number, key: string) => void;
@@ -35,7 +37,7 @@ export interface WorldCallbacks {
   };
 }
 
-const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup', 'winding'];
+const CHEST_ITEMS = ['bun', 'root', 'rewind', 'winding'];
 export const COG_COIN_REWARD = 5;
 export const COG_AREA_BONUS = 25;
 export const COOP_LOCK_REWARD = 15;
@@ -67,7 +69,7 @@ export class Overworld {
   private prevSwap = false;
   private prevPower = false;
   private actionWindow = 0;
-  private lastActionKind: 'jump' | 'hammer' = 'jump';
+  private lastActionKind: 'kick' | 'pull' = 'kick';
   private sealMessageCooldown = 0;
   private encounterGrace = 0;
   private encounterTarget: RoamingEnemy | null = null;
@@ -192,6 +194,45 @@ export class Overworld {
       || this.solid(Math.floor((x + r) / TILE), Math.floor((y + r) / TILE));
   }
 
+  private prevX = 0;
+  private prevY = 0;
+  private prevEnemies: number[] = [];
+  /** Remember the state before a fixed step, for render interpolation. */
+  snapshot() {
+    this.prevX = this.x; this.prevY = this.y;
+    const pe = this.prevEnemies;
+    pe.length = this.enemies.length * 2;
+    for (let i = 0; i < this.enemies.length; i++) { pe[i * 2] = this.enemies[i].x; pe[i * 2 + 1] = this.enemies[i].y; }
+  }
+  /**
+   * Temporarily moves the leader and roaming enemies to the interpolated
+   * position between the last two steps; call the returned function after
+   * drawing to restore the exact simulation state.
+   */
+  interpolate(alpha: number): () => void {
+    const big = Math.abs(this.x - this.prevX) + Math.abs(this.y - this.prevY) > 24;
+    if (alpha >= 1 || big || this.prevEnemies.length !== this.enemies.length * 2) return NOOP;
+    const sx = this.x, sy = this.y;
+    this.x = this.prevX + (sx - this.prevX) * alpha;
+    this.y = this.prevY + (sy - this.prevY) * alpha;
+    const saved = this.savedEnemies; saved.length = this.enemies.length * 2;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      saved[i * 2] = e.x; saved[i * 2 + 1] = e.y;
+      e.x = this.prevEnemies[i * 2] + (e.x - this.prevEnemies[i * 2]) * alpha;
+      e.y = this.prevEnemies[i * 2 + 1] + (e.y - this.prevEnemies[i * 2 + 1]) * alpha;
+    }
+    this.restoreX = sx; this.restoreY = sy;
+    return this.restoreFn;
+  }
+  private savedEnemies: number[] = [];
+  private restoreX = 0;
+  private restoreY = 0;
+  private readonly restoreFn = () => {
+    this.x = this.restoreX; this.y = this.restoreY;
+    for (let i = 0; i < this.enemies.length; i++) { this.enemies[i].x = this.savedEnemies[i * 2]; this.enemies[i].y = this.savedEnemies[i * 2 + 1]; }
+  };
+
   update(dt: number, input: WorldInput) {
     this.time += dt;
     this.actionFlash = Math.max(0, this.actionFlash - dt * 3);
@@ -232,9 +273,9 @@ export class Overworld {
     if (aPress || bPress) {
       this.actionFlash = 1;
       this.actionWindow = 0.25;
-      this.lastActionKind = bPress ? 'hammer' : 'jump';
+      this.lastActionKind = bPress ? 'pull' : 'kick';
       if (aPress) { this.airTimer = 0.42; this.doubleUsed = false; }
-      this.cb.onSound(aPress ? 'jump' : 'hammer');
+      this.cb.onSound(aPress ? 'kick' : 'pull');
       const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
       const chest = this.data.chests.find((c) => !c.opened && Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1);
       if (chest && aPress) {
@@ -256,7 +297,7 @@ export class Overworld {
         this.coopPrimed = true;
         this.coopTimer = COOP_LOCK_WINDOW;
         this.cb.onSound('select');
-        this.cb.onDialogue('Spring socket latched! Swing the hammer socket with B within 5 seconds!');
+        this.cb.onDialogue('Spring socket latched! Tock: pull the magnet socket with B within 5 seconds!');
         return;
       }
       if (nearLock && bPress) {
@@ -268,7 +309,7 @@ export class Overworld {
           this.cb.onCoop?.(`${lock.x},${lock.y}`);
         } else {
           this.cb.onSound('miss');
-          this.cb.onDialogue('The hammer socket needs the spring socket first — press A, then B!');
+          this.cb.onDialogue('The magnet socket needs the spring socket first — press A, then B!');
         }
         return;
       }
@@ -312,7 +353,7 @@ export class Overworld {
       if (this.encounterGrace > 0) continue;
       if (Math.hypot(e.x - this.x, e.y - this.y) < 13) {
         const preemptive = this.actionWindow > 0 || this.shieldTimer > 0;
-        const preemptiveKind = this.shieldTimer > 0 ? 'hammer' : this.lastActionKind;
+        const preemptiveKind = this.shieldTimer > 0 ? 'pull' : this.lastActionKind;
         this.encounterTarget = e;
         this.cb.onEncounter(e.kind, preemptive, preemptive ? preemptiveKind : 'none');
         return;
@@ -336,26 +377,26 @@ export class Overworld {
 
   private usePower(input: WorldInput) {
     const has = (id: string) => this.powers.includes(id);
-    if (this.airTimer > 0 && !this.doubleUsed && has('double_jump')) {
+    if (this.airTimer > 0 && !this.doubleUsed && has('spring_hop')) {
       this.airTimer += 0.5;
       this.doubleUsed = true;
-      this.cb.onDialogue(`${this.leaderName()}'s Spring Jump!`);
-    } else if (this.airTimer > 0 && input.down && has('ground_pound')) {
+      this.cb.onDialogue(`${this.leaderName()}'s Spring Hop!`);
+    } else if (this.airTimer > 0 && input.down && has('anvil_slam')) {
       this.airTimer = 0;
       this.actionWindow = 0.35;
       this.cb.onDialogue('Anvil Drop!');
-    } else if (this.airTimer > 0 && has('hover_spin')) {
+    } else if (this.airTimer > 0 && has('coil_glide')) {
       this.airTimer = 1.2;
       this.cb.onDialogue('Coil Glide!');
     } else if (this.airTimer <= 0 && (has('fire_dash') || has('thunder_dash'))) {
       this.dashTimer = 0.22;
       const fire = has('fire_dash') && (this.leader === 'nib' || !has('thunder_dash'));
       this.cb.onDialogue(fire ? 'Forge Dash!' : 'Volt Dash!');
-    } else if (has('bro_shield')) {
+    } else if (has('link_guard')) {
       this.shieldTimer = 3;
       this.cb.onDialogue('Link Guard ready!');
     }
-    this.cb.onSound('jump');
+    this.cb.onSound('kick');
   }
 
   isOpen(tile: string): boolean { return tile !== '#'; }

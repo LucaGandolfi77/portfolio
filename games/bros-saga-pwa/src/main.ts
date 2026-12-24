@@ -1,6 +1,7 @@
 import './styles.css';
 import { Game } from './game/Game';
-import { preloadArt } from './render/Art';
+import { missing, observe } from './i18n';
+import { preloadArt, warmUpArt } from './render/Art';
 import { preloadSprites } from './render/Sprites';
 import { preloadTiles } from './render/Tiles';
 
@@ -9,10 +10,14 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 
 try {
   const game = new Game(app, canvas);
+  observe(app);
+  (window as unknown as { __TS_I18N_MISSING__?: Set<string> }).__TS_I18N_MISSING__ = missing;
   (window as unknown as { __BROS_GAME__?: Game }).__BROS_GAME__ = game;
   preloadArt(['plains']);
   preloadSprites();
   preloadTiles();
+  // Only the first area up front (mobile data); each area warms the next one on entry.
+  void warmUpArt(['plains']);
 } catch (error) {
   console.error('[TWINSPARK SAGA] failed to start', error);
   app.innerHTML = `<div class="screen"><div class="panel"><h1>UNABLE TO START</h1>

@@ -506,6 +506,13 @@
             line-height: 1.5;
             max-width: 400px;
         }
+        /* Phones: the header row (back, title, two buttons) is wider than the
+           screen; let it wrap instead of widening the page sideways. */
+        @media (max-width: 560px) {
+            .header { flex-wrap: wrap; gap: 12px; padding: 16px; }
+            .header-left, .header-right { flex-wrap: wrap; min-width: 0; }
+            h1 { font-size: 1.5rem; }
+        }
     </style>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="../_kit/a11y.css"></head>
 <body>

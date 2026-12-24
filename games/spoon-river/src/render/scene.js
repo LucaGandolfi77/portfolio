@@ -3,7 +3,9 @@
  * pooled dynamic lighting, pooled animated spirit wisps, perched ravens, and Spoon River valley.
  */
 import * as T from '../../vendor/three.js';
-import { BENCH_BY_ID, BENCHES, DISTRICTS, LANDMARKS, MONUMENTS, MONUMENT_BY_ID } from '../data/anthology.js';
+import { BENCH_BY_ID, BENCHES, LANDMARKS, MONUMENTS, MONUMENT_BY_ID, PATHS, THREADS } from '../data/anthology.js';
+import { VILLAGERS } from '../data/villagers.js';
+import { atmosphereAt, bellStrokes, discAt, PRESET_HOURS, SECONDS_PER_HOUR, windowsAt } from '../world/clock.js';
 import {
   buildColliders,
   buildFencePlacements,
@@ -14,88 +16,94 @@ import {
   SPAWN_POS,
   terrainHeight,
 } from '../world/layout.js';
+import { createWeather } from '../world/weather.js';
 import { loadAnimatedCharacter, loadLibrary } from './assets.js';
-
-const ATMOSPHERES = {
-  dusk: {
-    sky: 0x161b2e,
-    fog: 0x191f33,
-    fogDensity: 0.0135,
-    hemiSky: 0x7a8fc7,
-    hemiGround: 0x2c2520,
-    hemiInt: 0.74,
-    moonCol: 0xffd5a6,
-    moonInt: 1.05,
-    moonPos: [-36, 28, -68],
-    lanternInt: 5.0,
-    riverCol: 0x26344d,
-  },
-  night: {
-    sky: 0x0a0e1b,
-    fog: 0x0c1120,
-    fogDensity: 0.0165,
-    hemiSky: 0x4b6399,
-    hemiGround: 0x171a22,
-    hemiInt: 0.52,
-    moonCol: 0xb9d0ff,
-    moonInt: 0.95,
-    moonPos: [-28, 34, -70],
-    lanternInt: 6.4,
-    riverCol: 0x17243b,
-  },
-  dawn: {
-    sky: 0x3b3348,
-    fog: 0x4b3f52,
-    fogDensity: 0.0115,
-    hemiSky: 0xf4c29f,
-    hemiGround: 0x3d3832,
-    hemiInt: 0.94,
-    moonCol: 0xffc796,
-    moonInt: 1.35,
-    moonPos: [34, 22, -64],
-    lanternInt: 3.5,
-    riverCol: 0x524c64,
-  },
-};
+import {
+  ATMOSPHERES,
+  batchStaticMeshes,
+  createDistantScenery,
+  createFlock,
+  createGrass,
+  createGroundMist,
+  createLiveAtmosphere,
+  createSky,
+  makeGroundDetailTexture,
+  prefersReducedMotion,
+  QUALITY_PRESETS,
+  resolveQuality,
+} from './atmosphere.js';
+import { createEpitaphs } from './epitaphs.js';
+import { createStoryThreads, createVigil } from './lights.js';
+import { createRiver } from './river.js';
+import { weatherize } from './surface.js';
+import { createWeatherFx } from './weather-fx.js';
 
 export async function createCemeteryScene(canvas, state, callbacks = {}) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // --- Quality tier (auto-detected or chosen in the HUD) & motion preference ---
+  let tierKey = resolveQuality(state.quality);
+  let tier = QUALITY_PRESETS[tierKey];
+  const bootTier = tier;
+  let reducedMotion = prefersReducedMotion();
+  const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  motionQuery?.addEventListener?.('change', e => { reducedMotion = e.matches; });
+
+  const renderer = new T.WebGLRenderer({ canvas, antialias: tierKey !== 'low', powerPreference: 'high-performance' });
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, tier.pixelCap);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = tier.shadows;
+  renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.12;
 
   const scene = new T.Scene();
-  const initialAtmo = ATMOSPHERES[state.atmosphere] || ATMOSPHERES.dusk;
-  scene.background = new T.Color(initialAtmo.sky);
+  const cycling = () => state.atmosphere === 'cycle';
+  const bootKey = cycling() ? atmosphereAt(state.hour).key : state.atmosphere;
+  const atmoCtl = createLiveAtmosphere(bootKey);
+  const live = atmoCtl.live;
+  const initialAtmo = ATMOSPHERES[bootKey] || ATMOSPHERES.dusk;
+  const weather = createWeather(state.weather);
+  if (cycling()) {
+    atmoCtl.setBlend(atmosphereAt(state.hour), discAt(state.hour), windowsAt(state.hour));
+    atmoCtl.step(1);
+  }
+  scene.background = new T.Color(initialAtmo.fog);
   scene.fog = new T.FogExp2(initialAtmo.fog, initialAtmo.fogDensity);
 
-  const camera = new T.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.15, 118);
+  const camera = new T.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 520);
 
   // --- Lighting ---
   const hemi = new T.HemisphereLight(initialAtmo.hemiSky, initialAtmo.hemiGround, initialAtmo.hemiInt);
   scene.add(hemi);
 
-  const moonLight = new T.DirectionalLight(initialAtmo.moonCol, initialAtmo.moonInt);
-  moonLight.position.set(...initialAtmo.moonPos);
-  moonLight.castShadow = true;
-  moonLight.shadow.mapSize.set(1024, 1024);
+  // Key light: moonlight at dusk/night, low rising sun at dawn (long raking shadows)
+  const moonLight = new T.DirectionalLight(initialAtmo.keyCol, initialAtmo.keyInt);
+  moonLight.position.set(...initialAtmo.keyPos);
+  moonLight.castShadow = tier.shadows;
+  moonLight.shadow.mapSize.set(tier.shadowSize, tier.shadowSize);
   moonLight.shadow.camera.near = 5;
-  moonLight.shadow.camera.far = 160;
-  const sBound = 42;
-  moonLight.shadow.camera.left = -sBound;
-  moonLight.shadow.camera.right = sBound;
-  moonLight.shadow.camera.top = sBound;
-  moonLight.shadow.camera.bottom = -sBound;
-  moonLight.shadow.bias = -0.0008;
+  moonLight.shadow.camera.far = 170;
+  function fitShadow(bound) {
+    moonLight.shadow.camera.left = -bound;
+    moonLight.shadow.camera.right = bound;
+    moonLight.shadow.camera.top = bound;
+    moonLight.shadow.camera.bottom = -bound;
+    moonLight.shadow.camera.updateProjectionMatrix();
+  }
+  fitShadow(tier.shadowBound);
+  moonLight.shadow.bias = -0.0006;
+  moonLight.shadow.normalBias = 0.02;
   scene.add(moonLight);
   scene.add(moonLight.target);
 
   const rimLight = new T.DirectionalLight(0x88a2d6, 0.30);
   rimLight.position.set(24, 14, 48);
   scene.add(rimLight);
+
+  // Camera-side fill so the dark-coated lantern-bearer and stone faces never read as flat black
+  const fillLight = new T.DirectionalLight(initialAtmo.fillCol, initialAtmo.fillInt);
+  scene.add(fillLight);
+  scene.add(fillLight.target);
 
   // --- Soft Radial Glow Sprite Texture ---
   function makeGlowTexture() {
@@ -115,39 +123,24 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   }
   const glowTex = makeGlowTexture();
 
-  // --- Sky: Crescent Moon & Twinkling Stars ---
-  const moonMesh = new T.Mesh(
-    new T.SphereGeometry(3.4, 20, 14),
-    new T.MeshBasicMaterial({ color: 0xfff1cf, fog: false }),
-  );
-  moonMesh.position.set(-34, 32, -108);
-  scene.add(moonMesh);
+  // --- Sky dome (gradient + afterglow), moon / rising sun, stars & shooting stars ---
+  const sky = createSky(scene, glowTex, live);
 
-  const moonHalo = new T.Mesh(
-    new T.RingGeometry(3.5, 6.8, 32),
-    new T.MeshBasicMaterial({ color: 0xffe4b5, transparent: true, opacity: 0.16, side: T.DoubleSide, fog: false, depthWrite: false }),
-  );
-  moonHalo.position.copy(moonMesh.position);
-  moonHalo.lookAt(0, 4, 0);
-  scene.add(moonHalo);
-
-  const starCount = 320;
-  const starPos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.42;
-    const r = 118 + Math.random() * 18;
-    starPos[i * 3] = Math.cos(theta) * Math.sin(phi) * r;
-    starPos[i * 3 + 1] = Math.cos(phi) * r + 6;
-    starPos[i * 3 + 2] = Math.sin(theta) * Math.sin(phi) * r;
+  // Baked environment light per atmosphere (gives brass, marble and the river a sky reflection)
+  const pmrem = new T.PMREMGenerator(renderer);
+  const envCache = {};
+  function envFor(key) {
+    if (!envCache[key]) {
+      const { envScene, dispose } = sky.makeEnvScene(ATMOSPHERES[key] || ATMOSPHERES.dusk);
+      envCache[key] = pmrem.fromScene(envScene, 0.04).texture;
+      dispose();
+    }
+    return envCache[key];
   }
-  const starGeo = new T.BufferGeometry();
-  starGeo.setAttribute('position', new T.BufferAttribute(starPos, 3));
-  const stars = new T.Points(
-    starGeo,
-    new T.PointsMaterial({ color: 0xe6eaff, size: 0.95, map: glowTex, transparent: true, opacity: 0.84, depthWrite: false, blending: T.AdditiveBlending, fog: false }),
-  );
-  scene.add(stars);
+  function applyEnvironment() {
+    scene.environment = tier.env ? envFor(live.key) : null;
+  }
+  applyEnvironment();
 
   // --- Expanded Oak Hill Terrain with Vertex-Painted Gravel Avenues & Mossy Turf ---
   const terrainGeo = new T.PlaneGeometry(176, 176, 128, 128);
@@ -189,42 +182,26 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   }
   terrainGeo.setAttribute('color', new T.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
-  const terrain = new T.Mesh(terrainGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0 }));
+  const groundDetail = makeGroundDetailTexture();
+  groundDetail.repeat.set(46, 46);
+  groundDetail.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const terrain = new T.Mesh(terrainGeo, weatherize(new T.MeshStandardMaterial({ vertexColors: true, map: groundDetail, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.4 }), { snow: 0.92 }));
   terrain.receiveShadow = true;
   scene.add(terrain);
 
   // --- The Spoon River Shimmering in the Valley Below ---
-  const riverMat = new T.MeshStandardMaterial({
-    color: initialAtmo.riverCol,
-    roughness: 0.22,
-    metalness: 0.55,
-    emissive: 0x162238,
-    emissiveIntensity: 0.45,
-  });
-  const river = new T.Mesh(new T.PlaneGeometry(240, 34), riverMat);
-  river.rotation.x = -Math.PI * 0.5;
-  river.position.set(0, -4.6, -78);
-  scene.add(river);
+  const river = createRiver(scene, glowTex, live);
 
-  const farHillGeo = new T.PlaneGeometry(250, 44, 48, 8);
-  farHillGeo.rotateX(-Math.PI * 0.5);
-  const fPos = farHillGeo.attributes.position;
-  for (let i = 0; i < fPos.count; i++) {
-    const x = fPos.getX(i);
-    const z = fPos.getZ(i);
-    const ridge = Math.max(0, -z * 0.30) + Math.sin(x * 0.045) * 3.0 + Math.cos(x * 0.11) * 1.4;
-    fPos.setY(i, -4.8 + ridge);
-  }
-  farHillGeo.computeVertexNormals();
-  const farHills = new T.Mesh(farHillGeo, new T.MeshStandardMaterial({ color: 0x1c2529, roughness: 0.95 }));
-  farHills.position.set(0, 0, -108);
-  scene.add(farHills);
+  // --- Layered distance: valley treeline, an original prairie town across the river, far ridges ---
+  const distant = createDistantScenery(scene, glowTex, live);
+  const flock = createFlock(scene, live);
 
   // --- Load All Blender GLB Libraries & Rigged Animated Characters ---
-  const [tombsLib, propsLib, walker] = await Promise.all([
+  const [tombsLib, propsLib, walker, ...villagerRigs] = await Promise.all([
     loadLibrary('tombs'),
     loadLibrary('props'),
-    loadAnimatedCharacter('walker'),
+    loadAnimatedCharacter('walker', { rim: 0.8 }),
+    ...VILLAGERS.map(v => loadAnimatedCharacter(v.model)),
   ]);
 
   // --- Place All 246 Monuments ---
@@ -234,11 +211,17 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   const hitArchGeo = new T.CylinderGeometry(0.85, 0.85, 1.15, 8);
   const hitMat = new T.MeshBasicMaterial({ visible: false });
 
+  const staticRoots = [];
   const offeringTemplate = propsLib.clone('candle_offering');
-  const candleHaloGeo = new T.SphereGeometry(0.18, 8, 6);
-  const candleHaloMat = new T.MeshBasicMaterial({
-    color: 0xffc864, transparent: true, opacity: 0.28, depthWrite: false, blending: T.AdditiveBlending,
+  const vigil = createVigil(scene, glowTex, offeringTemplate, MONUMENT_BY_ID, terrainHeight, MONUMENTS.length);
+  const storyThreads = createStoryThreads(scene, THREADS, MONUMENT_BY_ID, terrainHeight);
+  const epitaphs = createEpitaphs(scene, MONUMENTS, terrainHeight, {
+    max: QUALITY_PRESETS.high.epitaphs,
+    anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   });
+  epitaphs.setBudget(tier.epitaphs);
+  const weatherFx = createWeatherFx(scene, { terrainHeight, paths: PATHS, max: QUALITY_PRESETS.high.drops });
+  weatherFx.setBudget(tier.drops, tier.puddles);
 
   // Shared active highlight ring moved dynamically to nearest/guided monument or bench
   const ringGeo = new T.RingGeometry(0.92, 1.10, 32).rotateX(-Math.PI * 0.5);
@@ -258,6 +241,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
     const mesh = tombsLib.clone(m.model) || tombsLib.clone('headstone_arch');
     group.add(mesh);
+    staticRoots.push(mesh);
 
     const hit = new T.Mesh(m.id === 'the-hill' ? hitArchGeo : hitCylGeo, hitMat);
     hit.position.y = m.id === 'the-hill' ? 0.58 : 1.15;
@@ -266,28 +250,19 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     hitMeshes.push(hit);
 
     scene.add(group);
-    monumentEntries.set(m.id, { data: m, group, offering: null, candleHalo: null });
+    monumentEntries.set(m.id, { data: m, group });
   }
 
-  function ensureCandleVisual(id) {
-    const entry = monumentEntries.get(id);
-    if (!entry) return;
-    const lit = state.hasCandle(id);
-    if (lit && !entry.offering) {
-      const off = offeringTemplate.clone(true);
-      off.position.set(id === 'the-hill' ? 0.65 : 0.42, 0.02, id === 'the-hill' ? 0.65 : 0.48);
-      entry.group.add(off);
-      const halo = new T.Mesh(candleHaloGeo, candleHaloMat);
-      halo.position.set(off.position.x, 0.34, off.position.z);
-      entry.group.add(halo);
-      entry.offering = off;
-      entry.candleHalo = halo;
-    } else if (entry.offering) {
-      entry.offering.visible = lit;
-      entry.candleHalo.visible = lit;
-    }
+  // Flames of the vigil: they also feed the pool of real point lights
+  let candleLights = [];
+  let vigilGlow = 0;
+  function syncStoryLights() {
+    const lights = state.vigil();
+    vigilGlow = lights.glow;
+    candleLights = vigil.sync(lights).map((f, i) => ({ x: f.x, y: f.y, z: f.z, color: 0xffa850, base: 1.0, dist: 6, phase: i * 1.3, candle: true }));
+    storyThreads.sync(state.isRead, state.threadsShown);
   }
-  for (const m of MONUMENTS) ensureCandleVisual(m.id);
+  syncStoryLights();
 
   // --- Place All 8 Interactive Sittable Stone Benches ---
   const benchHitGeo = new T.BoxGeometry(2.1, 1.3, 1.2);
@@ -298,7 +273,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     group.rotation.y = b.rotY;
 
     const obj = propsLib.clone('stone_bench');
-    if (obj) group.add(obj);
+    if (obj) { group.add(obj); staticRoots.push(obj); }
 
     const hit = new T.Mesh(benchHitGeo, hitMat);
     hit.position.y = 0.65;
@@ -311,7 +286,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
   // --- Place Named Landmarks, Trees, Lamps, Weeds & Entrance Fences ---
   const lightSources = [
-    { x: 0, y: terrainHeight(0, 44) + 2.2, z: 44, color: 0xffbe66, base: 3.2, dist: 15, phase: 0.4 },
+    { x: 0, y: terrainHeight(0, 44) + 2.2, z: 44, color: 0xffbe66, base: 3.2, dist: 15, phase: 0.4, noGlow: true },
   ];
   for (const p of [...PROP_PLACEMENTS, ...buildFencePlacements()]) {
     const obj = propsLib.clone(p.type);
@@ -324,6 +299,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       obj.traverse(c => { if (c.isMesh) c.castShadow = false; });
     }
     scene.add(obj);
+    staticRoots.push(obj);
     if (p.light) {
       const lx = p.type === 'lantern_post' ? p.x + Math.cos(-(p.rotY || 0)) * 0.52 : p.x;
       const lz = p.type === 'lantern_post' ? p.z + Math.sin(-(p.rotY || 0)) * 0.52 : p.z;
@@ -335,13 +311,32 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         base: p.type === 'hillside_chapel' ? 3.8 : 2.6,
         dist: p.type === 'hillside_chapel' ? 18 : 13,
         phase: Math.random() * Math.PI * 2,
+        glowScale: p.type === 'hillside_chapel' ? 3.0 : (p.type === 'lantern_post' ? 1.0 : 1.2),
       });
     }
   }
 
-  // Pool of 6 dynamic PointLights bound to the 6 nearest lamp/landmark light sources for silky 60fps!
+  // Merge ~1,000 cloned static meshes into a few dozen batches (per material × 24 m chunk):
+  // far fewer draw calls for phones, while groups stay as anchors for candles, ravens and hit areas.
+  const batched = batchStaticMeshes(scene, staticRoots, 24);
+
+  // Soft glow halos on every lamp head, the chapel windows and the fountain (cheap fake bloom)
+  const glowSpriteMat = new T.SpriteMaterial({ map: glowTex, color: 0xffc070, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+  const lampGlows = lightSources.filter(src => !src.noGlow).map(src => {
+    const mat = glowSpriteMat.clone();
+    mat.color.setHex(src.color);
+    const sp = new T.Sprite(mat);
+    sp.position.set(src.x, src.y, src.z);
+    sp.userData.baseScale = src.glowScale || 1.4;
+    sp.scale.setScalar(sp.userData.baseScale);
+    sp.renderOrder = 3;
+    scene.add(sp);
+    return { sprite: sp, src };
+  });
+
+  // Pool of dynamic PointLights bound to the nearest lamp/landmark light sources (count fixed per tier at boot)
   const pooledLights = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < bootTier.lights; i++) {
     const pt = new T.PointLight(0xffb85c, 2.4, 14, 1.5);
     scene.add(pt);
     pooledLights.push({ light: pt, src: null });
@@ -376,6 +371,24 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     ravens.push({ rig: r, x: rp.x, z: rp.z, cooldown: 0 });
   }
 
+  // --- The living: three original townspeople, each at their own spot ---
+  const villagers = VILLAGERS.map((v, i) => {
+    const rig = villagerRigs[i];
+    rig.root.position.set(v.x, terrainHeight(v.x, v.z), v.z);
+    rig.root.scale.setScalar(v.scale);
+    rig.play('idle', { timeScale: 0.85 + i * 0.1 });
+    scene.add(rig.root);
+    const hit = new T.Mesh(hitCylGeo, hitMat);
+    hit.position.set(v.x, terrainHeight(v.x, v.z) + 1.0, v.z);
+    hit.scale.set(0.7, 0.9, 0.7);
+    hit.userData.villagerId = v.id;
+    scene.add(hit);
+    hitMeshes.push(hit);
+    const home = Math.atan2(-v.x, 14 - v.z); // at rest they look towards the heart of the cemetery
+    rig.root.rotation.y = home;
+    return { data: v, rig, home };
+  });
+
   // --- Playable Chronicler (Walker) + Dynamic Brass Lantern Light ---
   const player = {
     x: SPAWN_POS.x,
@@ -386,6 +399,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     walkTarget: null,
     readingId: null,
     sittingBenchId: null,
+    talkingId: null,
     stepTimer: 0,
   };
   walker.root.position.set(player.x, player.y, player.z);
@@ -396,14 +410,33 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   const lanternLight = new T.PointLight(0xffc366, initialAtmo.lanternInt, 14.5, 1.45);
   scene.add(lanternLight);
 
-  const lanternHalo = new T.Mesh(
-    new T.SphereGeometry(0.22, 10, 8),
-    new T.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0.24, depthWrite: false, blending: T.AdditiveBlending }),
-  );
+  const lanternHalo = new T.Sprite(new T.SpriteMaterial({
+    map: glowTex, color: 0xffc45e, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+  }));
+  lanternHalo.renderOrder = 4;
   scene.add(lanternHalo);
 
+  // --- Ground mist & wind-swayed grass (scaled by quality tier) ---
+  const mist = createGroundMist(scene, live, terrainHeight, QUALITY_PRESETS.high.mist);
+  mist.setCount(tier.mist);
+  const tallColliders = [];
+  for (const m of MONUMENTS) tallColliders.push({ x: m.x, z: m.z, r: (m.radius || 1) * 0.55 });
+  const grass = createGrass(scene, {
+    terrainHeight,
+    distanceToPath,
+    avoid: (x, z) => {
+      if (Math.hypot(x, z - 14) < 5.8 || z < -52) return true;
+      for (const c of tallColliders) {
+        if (Math.abs(x - c.x) < c.r && Math.abs(z - c.z) < c.r) return true;
+      }
+      return false;
+    },
+    max: QUALITY_PRESETS.high.grass,
+  });
+  grass.setBudget(tier.grass);
+
   // --- Particles: Drifting Autumn Leaves & Firefly Spirit Motes (follow around player!) ---
-  const leafCount = 110;
+  const leafCount = QUALITY_PRESETS.high.leaves;
   const leafGeo = new T.PlaneGeometry(0.14, 0.09);
   const leafMat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
   const leafMesh = new T.InstancedMesh(leafGeo, leafMat, leafCount);
@@ -426,9 +459,10 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     });
   }
   leafMesh.instanceColor.needsUpdate = true;
+  leafMesh.count = tier.leaves;
   scene.add(leafMesh);
 
-  const moteCount = 120;
+  const moteCount = QUALITY_PRESETS.high.motes;
   const motePos = new Float32Array(moteCount * 3);
   const moteBase = [];
   for (let i = 0; i < moteCount; i++) {
@@ -443,6 +477,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     new T.PointsMaterial({ color: 0xffe094, size: 0.36, map: glowTex, transparent: true, opacity: 0.88, depthWrite: false, blending: T.AdditiveBlending }),
   );
   motes.frustumCulled = false;
+  moteGeo.setDrawRange(0, Math.round(tier.motes * (0.5 + vigilGlow * 0.5)));
   scene.add(motes);
 
   // --- Spirit Guide Firefly Ribbon (only shown when explicitly guiding to a tomb) ---
@@ -468,54 +503,161 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   // --- Camera Orbit & Smooth Follow State ---
   const camState = {
     yaw: 0,
-    pitch: 0.36,
-    dist: 6.4,
+    pitch: 0.3,
+    dist: 6.6,
+    smoothDist: 6.6,
     lookAt: new T.Vector3(player.x, player.y + 1.2, player.z),
   };
 
   const colliders = buildColliders();
+  for (const v of VILLAGERS) colliders.push({ x: v.x, z: v.z, r: 0.42 });
+
+  // Bench framings (0 = free orbit) and photo mode
+  const shot = { view: 0, idle: 0, blend: 0, pos: new T.Vector3(), look: new T.Vector3(), fov: 48 };
+  const photo = { active: false, figure: true };
   const raycaster = new T.Raycaster();
   const pointerNdc = new T.Vector2();
   const tmpVec = new T.Vector3();
 
   state.subscribe(() => {
-    for (const m of MONUMENTS) ensureCandleVisual(m.id);
+    syncStoryLights();
     reassignPools(true);
+    moteGeo.setDrawRange(0, moteBudget());
   });
 
-  // Atmosphere target transition
+  // Atmosphere target transition (all colours, lights, sky and haze glide together)
   let currentAtmoKey = state.atmosphere;
-  const targetSky = new T.Color(initialAtmo.sky);
-  const targetFog = new T.Color(initialAtmo.fog);
-  const targetHemiSky = new T.Color(initialAtmo.hemiSky);
-  const targetHemiGnd = new T.Color(initialAtmo.hemiGround);
-  const targetMoon = new T.Color(initialAtmo.moonCol);
-  const targetRiver = new T.Color(initialAtmo.riverCol);
-
+  let phaseKey = bootKey;
+  let envKey = bootKey;
+  let envSwapTimer = 0;
   function applyAtmosphereTarget(mode) {
-    const a = ATMOSPHERES[mode] || ATMOSPHERES.dusk;
+    if (mode === 'cycle') state.setHour(PRESET_HOURS[currentAtmoKey] ?? state.hour, true);
+    else atmoCtl.setTarget(mode);
     currentAtmoKey = mode;
-    targetSky.setHex(a.sky);
-    targetFog.setHex(a.fog);
-    targetHemiSky.setHex(a.hemiSky);
-    targetHemiGnd.setHex(a.hemiGround);
-    targetMoon.setHex(a.moonCol);
-    targetRiver.setHex(a.riverCol);
   }
+
+  // The living hours: the clock moves, the sky follows, the church counts
+  let hourSaveTimer = 0;
+  function stepClock(dt) {
+    if (cycling()) {
+      const before = state.hour;
+      hourSaveTimer += dt;
+      state.setHour(before + dt / SECONDS_PER_HOUR, hourSaveTimer > 15);
+      if (hourSaveTimer > 15) hourSaveTimer = 0;
+      const strokes = bellStrokes(before, state.hour);
+      if (strokes) callbacks.onBell?.(strokes);
+      atmoCtl.setBlend(atmosphereAt(state.hour), discAt(state.hour), windowsAt(state.hour));
+    }
+    if (live.key !== phaseKey) {
+      phaseKey = live.key;
+      envSwapTimer = 0.7; // swap the baked environment halfway through the cross-fade
+      callbacks.onPhase?.(phaseKey);
+    }
+  }
+  const darkness = () => Math.max(0, Math.min(1, (live.lanternInt - 1.4) / 3.8));
+  const moteBudget = () => Math.round(tier.motes * (0.5 + vigilGlow * 0.5));
+
+  // Camera occluders: only tall things (landmarks, trees, the gate pillars) pull the camera in
+  const camOccluders = [
+    ...PROP_PLACEMENTS.filter(p => p.radius > 0.6).map(p => ({ x: p.x, z: p.z, r: p.radius + 0.35 })),
+  ];
+  const gate = MONUMENT_BY_ID['the-hill'];
+  if (gate) camOccluders.push({ x: gate.x - 1.95, z: gate.z, r: 0.95 }, { x: gate.x + 1.95, z: gate.z, r: 0.95 });
+
+  function occludedDistance(lx, lz, dirX, dirZ, maxDist) {
+    let best = maxDist;
+    for (const c of camOccluders) {
+      // ray-circle intersection on the ground plane
+      const ox = lx - c.x, oz = lz - c.z;
+      const b = ox * dirX + oz * dirZ;
+      const cc = ox * ox + oz * oz - c.r * c.r;
+      if (cc < 0) continue; // the player is inside the radius: ignore
+      const disc = b * b - cc;
+      if (disc < 0) continue;
+      const t = -b - Math.sqrt(disc);
+      if (t > 0 && t < best) best = t;
+    }
+    return Math.max(2.4, best - 0.25);
+  }
+
+  function baseFov() {
+    const aspect = camera.aspect;
+    if (aspect >= 1) return 48;
+    // Portrait phones: keep a comfortable horizontal field of view instead of a 24° keyhole
+    const hTarget = 52 * Math.PI / 180;
+    const v = 2 * Math.atan(Math.tan(hTarget / 2) / aspect) * 180 / Math.PI;
+    return Math.min(74, Math.max(48, v));
+  }
+
+  // Adaptive resolution (only in Auto quality): trade pixels for a steady frame rate
+  const perf = { acc: 0, frames: 0, slow: 0, fast: 0 };
+  function adaptResolution(dt) {
+    if (state.quality !== 'auto') return;
+    perf.acc += dt;
+    perf.frames += 1;
+    if (perf.acc < 1.0) return;
+    const fps = perf.frames / perf.acc;
+    perf.acc = 0;
+    perf.frames = 0;
+    if (document.hidden) return;
+    if (fps < 38) { perf.slow += 1; perf.fast = 0; } else if (fps > 57) { perf.fast += 1; perf.slow = 0; } else { perf.slow = 0; perf.fast = 0; }
+    const cap = Math.min(window.devicePixelRatio || 1, tier.pixelCap);
+    if (perf.slow >= 3 && pixelRatio > 0.75) {
+      pixelRatio = Math.max(0.75, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      perf.slow = 0;
+    } else if (perf.fast >= 6 && pixelRatio < cap) {
+      pixelRatio = Math.min(cap, pixelRatio + 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      perf.fast = 0;
+    }
+  }
+
+  function applyQuality(mode) {
+    const nextKey = resolveQuality(mode);
+    const next = QUALITY_PRESETS[nextKey];
+    const shadowsChanged = next.shadows !== tier.shadows;
+    tierKey = nextKey;
+    tier = next;
+    pixelRatio = Math.min(window.devicePixelRatio || 1, tier.pixelCap);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.shadowMap.enabled = tier.shadows;
+    moonLight.castShadow = tier.shadows;
+    if (moonLight.shadow.mapSize.x !== tier.shadowSize) {
+      moonLight.shadow.mapSize.set(tier.shadowSize, tier.shadowSize);
+      moonLight.shadow.map?.dispose();
+      moonLight.shadow.map = null;
+    }
+    fitShadow(tier.shadowBound);
+    if (shadowsChanged) {
+      scene.traverse(o => {
+        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; });
+      });
+    }
+    grass.setBudget(tier.grass);
+    mist.setCount(tier.mist);
+    leafMesh.count = tier.leaves;
+    moteGeo.setDrawRange(0, moteBudget());
+    weatherFx.setBudget(tier.drops, tier.puddles);
+    epitaphs.setBudget(tier.epitaphs);
+    applyEnvironment();
+  }
+  let appliedQualityMode = state.quality;
 
   let nearestInteract = null; // { kind: 'monument'|'bench', data }
   let activeDistrictId = 'gate';
   let elapsed = 0;
   let poolTimer = 0;
+  let carveTimer = 0;
 
   function reassignPools(force = false) {
-    // 1. Bind 6 pooled lights to 6 nearest lamp/landmark light sources
-    const sortedLights = lightSources
-      .map(s => ({ s, d: (s.x - player.x) ** 2 + (s.z - player.z) ** 2 }))
+    // 1. Bind the pooled lights to the nearest lamps, letting a close candle compete with a far lamp
+    const sortedLights = [...lightSources, ...candleLights]
+      .map(s => ({ s, d: (s.x - player.x) ** 2 + (s.z - player.z) ** 2 + (s.candle ? 40 : 0) }))
       .sort((a, b) => a.d - b.d);
     for (let i = 0; i < pooledLights.length; i++) {
-      const item = sortedLights[i]?.s;
-      if (!item) continue;
+      const item = i < tier.lights ? sortedLights[i]?.s : null;
+      if (!item) { pooledLights[i].src = null; pooledLights[i].light.intensity = 0; continue; }
       pooledLights[i].src = item;
       pooledLights[i].light.position.set(item.x, item.y, item.z);
       pooledLights[i].light.color.setHex(item.color);
@@ -573,6 +715,13 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         bestDist = d - 0.35;
       }
     }
+    for (const v of VILLAGERS) {
+      const d = Math.hypot(player.x - v.x, player.z - v.z);
+      if (d < 2.8 && d - 0.6 < bestDist) {
+        best = { kind: 'villager', data: v };
+        bestDist = d - 0.6;
+      }
+    }
     return best;
   }
 
@@ -614,6 +763,8 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     player.y = terrainHeight(b.x, b.z) + 0.02;
     player.rotY = b.rotY;
     walker.play('sit', { fade: 0.3 });
+    shot.view = 0;
+    shot.idle = 0;
     callbacks.onSitChange?.(b);
   }
 
@@ -621,6 +772,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     if (!player.sittingBenchId) return;
     const b = BENCH_BY_ID[player.sittingBenchId];
     player.sittingBenchId = null;
+    shot.view = 0;
     if (b) {
       // Step cleanly in front of the bench
       const sx = b.x + Math.sin(b.rotY) * 1.15;
@@ -634,31 +786,89 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     callbacks.onSitChange?.(null);
   }
 
+  /** Cinematic framings for whoever rests on a bench; after a moment of stillness the first one opens by itself. */
+  const tmpLook = new T.Vector3();
+  function frameBench(dt) {
+    const b = player.sittingBenchId ? BENCH_BY_ID[player.sittingBenchId] : null;
+    if (b && !photo.active) {
+      shot.idle += dt;
+      if (shot.idle > 4 && shot.idle - dt <= 4 && shot.view === 0 && !reducedMotion) {
+        shot.view = 1;
+        callbacks.onBenchView?.(1);
+      }
+    }
+    const on = Boolean(b) && shot.view > 0 && !photo.active;
+    const goal = on ? 1 : 0;
+    shot.blend = reducedMotion ? goal : shot.blend + (goal - shot.blend) * Math.min(1, dt * 1.6);
+    if (on) {
+      const fx = Math.sin(b.rotY), fz = Math.cos(b.rotY);
+      const y = terrainHeight(b.x, b.z);
+      const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.13) * 0.45;
+      // [back, side, up] of the camera, then [ahead, up] of the point it looks at, then the lens
+      const [back, side, up, ahead, lookUp, fov] = {
+        1: [5.4, 1.6 + drift, 2.7, 16, -0.4, 44],
+        2: [-1.5, 3.3 + drift * 0.4, 1.25, 0.5, 1.0, 38],
+        3: [1.7, 0.75 + drift * 0.3, 1.75, 14, 0.7, 46],
+      }[shot.view];
+      const px = b.x - fx * back + fz * side, pz = b.z - fz * back - fx * side;
+      const ease = shot.blend < 0.05 || reducedMotion ? 1 : Math.min(1, dt * 1.4);
+      shot.pos.lerp(tmpVec.set(px, Math.max(terrainHeight(px, pz) + 0.5, y + up), pz), ease);
+      shot.look.lerp(tmpVec.set(b.x + fx * ahead, y + lookUp, b.z + fz * ahead), ease);
+      shot.fov += (fov - shot.fov) * ease;
+    }
+    if (shot.blend > 0.001) {
+      camera.position.lerp(shot.pos, shot.blend);
+      tmpLook.lerp(shot.look, shot.blend);
+    }
+    const lens = baseFov();
+    const fov = lens + (Math.min(lens, shot.fov * (camera.aspect < 1 ? 1.4 : 1)) - lens) * shot.blend;
+    if (Math.abs(fov - camera.fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   function update(dt, moveInput) {
     const clampedDt = Math.min(dt, 0.10);
     elapsed += clampedDt;
     poolTimer += clampedDt;
 
     if (state.atmosphere !== currentAtmoKey) applyAtmosphereTarget(state.atmosphere);
-    const atmo = ATMOSPHERES[currentAtmoKey] || ATMOSPHERES.dusk;
-    const lerpA = Math.min(1, clampedDt * 2.2);
-    scene.background.lerp(targetSky, lerpA);
-    scene.fog.color.lerp(targetFog, lerpA);
-    scene.fog.density += (atmo.fogDensity - scene.fog.density) * lerpA;
-    hemi.color.lerp(targetHemiSky, lerpA);
-    hemi.groundColor.lerp(targetHemiGnd, lerpA);
-    hemi.intensity += (atmo.hemiInt - hemi.intensity) * lerpA;
-    moonLight.color.lerp(targetMoon, lerpA);
-    moonLight.intensity += (atmo.moonInt - moonLight.intensity) * lerpA;
-    riverMat.color.lerp(targetRiver, lerpA);
+    stepClock(clampedDt);
+    weather.setMode(state.weather);
+    weather.step(clampedDt);
+    const w = weather.now;
+    const dark = darkness();
+    if (state.quality !== appliedQualityMode) {
+      appliedQualityMode = state.quality;
+      applyQuality(state.quality);
+    }
+    atmoCtl.step(Math.min(1, clampedDt * 1.8));
+    if (envSwapTimer > 0) {
+      envSwapTimer -= clampedDt;
+      if (envSwapTimer <= 0 && envKey !== phaseKey) { envKey = phaseKey; applyEnvironment(); }
+    }
+    scene.background.copy(live.fog);
+    scene.fog.color.copy(live.fog);
+    scene.fog.density = live.fogDensity * (1 + w.rain * 0.4 + w.snow * 0.55);
+    hemi.color.copy(live.hemiSky);
+    hemi.groundColor.copy(live.hemiGround);
+    hemi.intensity = live.hemiInt * (tier.env ? 0.82 : 1.0) * (1 + vigilGlow * 0.3 * dark);
+    scene.environmentIntensity = live.envInt;
+    moonLight.color.copy(live.keyCol);
+    moonLight.intensity = live.keyInt * (1 - w.cloud * 0.55);
+    fillLight.color.copy(live.fillCol);
+    fillLight.intensity = live.fillInt;
+    renderer.toneMappingExposure = live.exposure;
 
-    // Keep shadow frustum centered near the player across the expanded 130m hilltop!
+    // Keep shadow frustum centred near the player across the expanded hilltop
     moonLight.target.position.set(player.x, player.y, player.z);
-    moonLight.position.set(player.x + atmo.moonPos[0] * 0.85, player.y + atmo.moonPos[1], player.z + atmo.moonPos[2] * 0.85);
+    const kp = live.keyPos;
+    moonLight.position.set(player.x + kp.x * 0.85, player.y + kp.y, player.z + kp.z * 0.85);
 
     const mx = moveInput.x;
     const mz = moveInput.z;
-    const hasManualInput = Math.hypot(mx, mz) > 0.08;
+    const hasManualInput = !photo.active && Math.hypot(mx, mz) > 0.08;
 
     // Pressing movement keys while seated smoothly stands up from the stone bench!
     if (player.sittingBenchId && hasManualInput) {
@@ -674,7 +884,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     let vz = 0;
     const walkSpeed = 5.1; // brisk, comfortable stroll across the expanded cemetery
 
-    if (!player.readingId && !player.sittingBenchId && !walker.busy) {
+    if (!player.readingId && !player.talkingId && !player.sittingBenchId && !photo.active && !walker.busy) {
       if (hasManualInput) {
         const len = Math.min(1, Math.hypot(mx, mz));
         const nx = mx / (Math.hypot(mx, mz) || 1);
@@ -687,14 +897,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         const dx = player.walkTarget.x - player.x;
         const dz = player.walkTarget.z - player.z;
         const dist = Math.hypot(dx, dz);
-        const stopDist = player.walkTarget.monumentId ? 2.1 : (player.walkTarget.benchId ? 1.85 : 0.35);
+        const stopDist = player.walkTarget.monumentId ? 2.1 : (player.walkTarget.benchId ? 1.85 : (player.walkTarget.villagerId ? 1.7 : 0.35));
         if (dist <= stopDist) {
           const monId = player.walkTarget.monumentId;
           const benchId = player.walkTarget.benchId;
+          const villagerId = player.walkTarget.villagerId;
           player.walkTarget = null;
           destRing.visible = false;
           if (monId && callbacks.onArriveMonument) callbacks.onArriveMonument(monId);
           else if (benchId) sitOnBench(benchId);
+          else if (villagerId) callbacks.onArriveVillager?.(villagerId);
         } else {
           vx = (dx / dist) * walkSpeed;
           vz = (dz / dist) * walkSpeed;
@@ -742,11 +954,12 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     } else {
       tmpVec.set(player.x, player.y + 1.1, player.z);
     }
-    const flicker = 1.0 + Math.sin(elapsed * 7.3) * 0.06 + Math.cos(elapsed * 13.1) * 0.04;
+    const flicker = reducedMotion ? 1.0 : 1.0 + Math.sin(elapsed * 7.3) * 0.06 + Math.cos(elapsed * 13.1) * 0.04;
     lanternLight.position.copy(tmpVec);
-    lanternLight.intensity = atmo.lanternInt * flicker;
+    lanternLight.intensity = live.lanternInt * flicker;
     lanternHalo.position.copy(tmpVec);
-    lanternHalo.scale.setScalar(0.92 + flicker * 0.12);
+    lanternHalo.scale.setScalar((0.5 + flicker * 0.08) * (0.7 + live.lanternInt * 0.06));
+    lanternHalo.material.opacity = Math.min(1, 0.35 + live.lanternInt * 0.1);
 
     // Refresh light & spirit pools periodically as player explores
     if (poolTimer >= 0.45) {
@@ -754,11 +967,38 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       reassignPools(false);
       detectDistrictAndLandmark();
     }
+    carveTimer += clampedDt;
+    if (carveTimer > 0.12) {
+      carveTimer = 0;
+      epitaphs.update(player.x, player.z);
+    }
 
+    // Townspeople turn to whoever comes near, and go back to their thoughts afterwards
+    for (const v of villagers) {
+      const dx = player.x - v.data.x, dz = player.z - v.data.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 45) continue;
+      const talking = player.talkingId === v.data.id;
+      const want = d < 5 || talking ? Math.atan2(dx, dz) : v.home;
+      const diff = Math.atan2(Math.sin(want - v.rig.root.rotation.y), Math.cos(want - v.rig.root.rotation.y));
+      v.rig.root.rotation.y += diff * Math.min(1, clampedDt * 3);
+      v.rig.play(talking ? 'talk' : 'idle');
+      v.rig.update(clampedDt);
+    }
+
+    const lampFlick = reducedMotion ? 0 : 0.06;
     for (const p of pooledLights) {
       if (p.src) {
-        p.light.intensity = p.src.base * (0.94 + Math.sin(elapsed * 4.5 + p.src.phase) * 0.06);
+        p.light.intensity = p.src.base * (1 + Math.sin(elapsed * 4.5 + p.src.phase) * lampFlick) * (0.55 + live.lanternInt * 0.08);
       }
+    }
+    // Lamp halos: brighter in the dark, fading with distance (they ignore fog, so fade by hand)
+    const haloStrength = Math.min(1, 0.25 + live.lanternInt * 0.12);
+    for (const g of lampGlows) {
+      const d = Math.hypot(g.src.x - camera.position.x, g.src.z - camera.position.z);
+      const fade = Math.exp(-Math.pow(d * live.fogDensity * 0.9, 2));
+      g.sprite.material.opacity = haloStrength * fade * (1 + Math.sin(elapsed * 4.5 + g.src.phase) * lampFlick);
+      g.sprite.visible = g.sprite.material.opacity > 0.02;
     }
 
     for (const sp of spiritPool) {
@@ -776,11 +1016,12 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     }
 
     // Drifting autumn leaves recycling gently around the player
+    const leafPace = reducedMotion ? 0.35 : 1;
     for (let i = 0; i < leafCount; i++) {
       const l = leaves[i];
-      l.x += (l.vx + Math.sin(elapsed * 0.9 + l.phase) * 0.25) * clampedDt;
-      l.y += l.vy * clampedDt;
-      l.z += (l.vz + Math.cos(elapsed * 0.7 + l.phase) * 0.18) * clampedDt;
+      l.x += (l.vx * w.wind * w.wind + Math.sin(elapsed * 0.9 + l.phase) * 0.25) * clampedDt * leafPace;
+      l.y += l.vy * clampedDt * leafPace;
+      l.z += (l.vz + Math.cos(elapsed * 0.7 + l.phase) * 0.18) * clampedDt * leafPace;
       const ground = terrainHeight(l.x, l.z);
       if (l.y < ground + 0.05 || Math.abs(l.x - player.x) > 32 || Math.abs(l.z - player.z) > 32) {
         l.x = player.x + (Math.random() - 0.5) * 48;
@@ -807,6 +1048,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       mArr[i * 3 + 2] = mzp;
     }
     moteGeo.attributes.position.needsUpdate = true;
+    motes.material.opacity = (0.15 + dark * 0.73) * (1 - w.rain * 0.6);
 
     // Optional Spirit Guide Firefly Ribbon (only active if user explicitly asked to guide lantern)
     if (state.guidedId && MONUMENT_BY_ID[state.guidedId]) {
@@ -833,7 +1075,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
     // Nearest tomb or bench detection
     const prevKey = nearestInteract ? `${nearestInteract.kind}:${nearestInteract.data.id}` : null;
-    nearestInteract = player.sittingBenchId ? null : findNearestInteractable();
+    nearestInteract = player.sittingBenchId || photo.active ? null : findNearestInteractable();
     const nextKey = nearestInteract ? `${nearestInteract.kind}:${nearestInteract.data.id}` : null;
     if (prevKey !== nextKey) {
       callbacks.onNearInteractable?.(nearestInteract);
@@ -843,7 +1085,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       const d = nearestInteract.data;
       nearRing.position.set(d.x, terrainHeight(d.x, d.z) + 0.08, d.z);
       nearRing.scale.setScalar(d.id === 'the-hill' ? 1.9 : 1.0);
-      nearRingMat.color.setHex(nearestInteract.kind === 'bench' ? 0x9cd8b8 : 0xe9c46a);
+      nearRingMat.color.setHex(nearestInteract.kind === 'monument' ? 0xe9c46a : 0x9cd8b8);
       nearRingMat.opacity = 0.65 + Math.sin(elapsed * 4) * 0.15;
     } else {
       nearRingMat.opacity += (0 - nearRingMat.opacity) * Math.min(1, clampedDt * 8);
@@ -854,22 +1096,53 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     }
 
     // Smooth third-person orbit camera (pulls slightly closer when reading, serene wider view when seated on a bench)
-    const desiredDist = player.readingId ? 4.3 : (player.sittingBenchId ? 5.6 : camState.dist);
-    const desiredLookY = player.y + (player.sittingBenchId ? 1.05 : (player.readingId ? 1.35 : 1.25));
-    camState.lookAt.x += (player.x - camState.lookAt.x) * Math.min(1, clampedDt * 6.5);
-    camState.lookAt.y += (desiredLookY - camState.lookAt.y) * Math.min(1, clampedDt * 6.5);
-    camState.lookAt.z += (player.z - camState.lookAt.z) * Math.min(1, clampedDt * 6.5);
+    const portrait = camera.aspect < 1;
+    const userDist = camState.dist * (portrait ? 1.12 : 1);
+    let desiredDist = photo.active ? camState.dist : (player.readingId ? 4.3 : (player.talkingId ? 4.4 : (player.sittingBenchId ? 5.8 : userDist)));
+    const desiredLookY = player.y + (player.sittingBenchId ? 1.15 : (player.readingId ? 1.35 : 1.4));
+    const follow = Math.min(1, clampedDt * (reducedMotion ? 9 : 6.5));
+    camState.lookAt.x += (player.x - camState.lookAt.x) * follow;
+    camState.lookAt.y += (desiredLookY - camState.lookAt.y) * follow;
+    camState.lookAt.z += (player.z - camState.lookAt.z) * follow;
 
-    const hDist = Math.cos(camState.pitch) * desiredDist;
-    const vDist = Math.sin(camState.pitch) * desiredDist;
-    const cx = camState.lookAt.x + Math.sin(camState.yaw) * hDist;
-    const cz = camState.lookAt.z + Math.cos(camState.yaw) * hDist;
+    // Pull in before passing through tall landmarks and the gate pillars, ease back out slowly
+    const dirX = Math.sin(camState.yaw);
+    const dirZ = Math.cos(camState.yaw);
+    const horiz = Math.cos(camState.pitch);
+    const allowed = occludedDistance(camState.lookAt.x, camState.lookAt.z, dirX, dirZ, desiredDist * horiz) / Math.max(0.2, horiz);
+    desiredDist = Math.min(desiredDist, allowed);
+    const camEase = desiredDist < camState.smoothDist ? 10 : 2.2;
+    camState.smoothDist += (desiredDist - camState.smoothDist) * Math.min(1, clampedDt * camEase);
+
+    const hDist = Math.cos(camState.pitch) * camState.smoothDist;
+    const vDist = Math.sin(camState.pitch) * camState.smoothDist;
+    const cx = camState.lookAt.x + dirX * hDist;
+    const cz = camState.lookAt.z + dirZ * hDist;
     const minGroundY = terrainHeight(cx, cz) + 0.65;
     const cy = Math.max(minGroundY, camState.lookAt.y + vDist);
-
     camera.position.set(cx, cy, cz);
-    camera.lookAt(camState.lookAt);
+    tmpLook.copy(camState.lookAt);
+    frameBench(clampedDt);
+    camera.lookAt(tmpLook);
 
+    // Fill light rides with the camera so faces turned toward the viewer are softly lit
+    fillLight.position.set(cx, cy + 3, cz);
+    fillLight.target.position.copy(camState.lookAt);
+
+    // Sky, distant layers, mist, grass and birds
+    walker.root.visible = !photo.active || photo.figure;
+    lanternHalo.visible = walker.root.visible;
+    sky.update(camera, clampedDt, { reducedMotion, cloud: w.cloud });
+    river.update(clampedDt, elapsed, { reducedMotion, wind: w.wind, cloud: w.cloud });
+    weatherFx.update(clampedDt, elapsed, camera, live, w, { reducedMotion, viewHeight: canvas.height });
+    vigil.update(elapsed, dark, reducedMotion);
+    storyThreads.update(clampedDt, dark, canvas.height, reducedMotion);
+    distant.update(clampedDt, { reducedMotion });
+    mist.update(clampedDt, player.x, player.z, { reducedMotion });
+    grass.update(elapsed, player.x, player.z, { reducedMotion, wind: w.wind, cover: w.cover });
+    flock.update(clampedDt, elapsed, camera.position, { reducedMotion });
+
+    adaptResolution(dt);
     renderer.render(scene, camera);
   }
 
@@ -877,22 +1150,27 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.aspect = w / h;
+    camera.fov = baseFov();
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   }
   window.addEventListener('resize', resize);
+  resize();
 
   return {
     update,
     resize,
     orbit(dx, dy) {
       camState.yaw -= dx * 0.0055;
-      camState.pitch = Math.max(0.14, Math.min(0.95, camState.pitch + dy * 0.0045));
+      camState.pitch = Math.max(photo.active ? -0.12 : 0.14, Math.min(photo.active ? 1.25 : 0.95, camState.pitch + dy * 0.0045));
+      shot.idle = 10; // the player took the camera: no automatic framing
+      if (shot.view) { shot.view = 0; callbacks.onBenchView?.(0); }
     },
     zoom(delta) {
-      camState.dist = Math.max(3.6, Math.min(12.5, camState.dist + delta * 0.004));
+      camState.dist = Math.max(photo.active ? 1.8 : 3.6, Math.min(photo.active ? 18 : 12.5, camState.dist + delta * 0.004));
     },
     handleTap(clientX, clientY) {
+      if (photo.active || player.talkingId) return false;
       if (player.sittingBenchId) standUp();
       const rect = canvas.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -915,6 +1193,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
             }
             return true;
           }
+        }
+        if (ud.villagerId) {
+          const v = VILLAGERS.find(o => o.id === ud.villagerId);
+          if (Math.hypot(player.x - v.x, player.z - v.z) <= 2.8) callbacks.onArriveVillager?.(v.id);
+          else {
+            player.walkTarget = { x: v.x, z: v.z, monumentId: null, benchId: null, villagerId: v.id };
+            destRing.position.set(v.x, terrainHeight(v.x, v.z) + 0.08, v.z);
+            destRing.visible = true;
+          }
+          return true;
         }
         if (ud.benchId) {
           const b = BENCH_BY_ID[ud.benchId];
@@ -959,6 +1247,47 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       player.readingId = null;
       walker.play('idle');
     },
+    startTalking(villagerId) {
+      const v = VILLAGERS.find(o => o.id === villagerId);
+      if (!v) return;
+      if (player.sittingBenchId) standUp();
+      player.talkingId = villagerId;
+      player.walkTarget = null;
+      destRing.visible = false;
+      faceTarget(v.x, v.z);
+    },
+    stopTalking() { player.talkingId = null; },
+    /** Bench framing: 0 = free camera, 1..3 = composed views. Returns the view now shown. */
+    nextBenchView() {
+      if (!player.sittingBenchId) return 0;
+      shot.view = (shot.view + 1) % 4;
+      shot.idle = 10;
+      return shot.view;
+    },
+    setPhotoMode(on) {
+      photo.active = Boolean(on);
+      photo.figure = true;
+      if (!on) {
+        camState.pitch = Math.max(0.14, Math.min(0.95, camState.pitch));
+        camState.dist = Math.max(3.6, Math.min(12.5, camState.dist));
+      } else player.walkTarget = null;
+    },
+    setPhotoFigure(v) { photo.figure = Boolean(v); },
+    get photoFigure() { return photo.figure; },
+    /** Renders one frame and copies it to a 2D canvas at once (the GL buffer is not preserved). */
+    capture() {
+      renderer.render(scene, camera);
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+      return out;
+    },
+    /** What the ears need to know: place, heading, hour, light and weather. */
+    getAmbience() {
+      const n = weather.now;
+      return { x: player.x, z: player.z, yaw: camState.yaw, phase: phaseKey, hour: cycling() ? state.hour : PRESET_HOURS[state.atmosphere], cycling: cycling(), rain: n.rain, snow: n.snow, wind: n.wind, cover: n.cover, kind: n.kind };
+    },
     playBow() {
       walker.play('bow', { once: true });
     },
@@ -990,8 +1319,27 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     getNearestInteractable() {
       return nearestInteract;
     },
-    getDistrictName() {
-      return DISTRICTS.find(d => d.id === activeDistrictId)?.name || 'Oak Hill Cemetery';
+    /** Debug/QA: draw calls, triangles and the active quality tier. */
+    getRenderInfo() {
+      return {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        tier: tierKey,
+        pixelRatio,
+        batchedMeshes: batched.sourceCount,
+        batches: batched.meshes.length,
+        epitaphs: epitaphs.shown,
+        candles: candleLights.length,
+        threadLinks: storyThreads.links,
+        view: shot.view,
+        weather: { ...weather.now },
+        phase: phaseKey,
+      };
     },
+    /** Debug/QA: the Three.js scene graph (only exposed through ?debug). */
+    get debugScene() {
+      return { scene, camera, camState, player, live };
+    },
+    get qualityTier() { return tierKey; },
   };
 }

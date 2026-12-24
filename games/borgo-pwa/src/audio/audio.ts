@@ -8,6 +8,8 @@ export class AudioEngine {
   acoustics?: Acoustics;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private muffle: BiquadFilterNode | null = null;
+  private fogged = false;
   private noise: AudioBuffer | null = null;
   private windGain: GainNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
@@ -60,7 +62,11 @@ export class AudioEngine {
       this.started = true;
       this.master = this.context.createGain();
       this.master.gain.value = this.volume * 0.9;
-      this.master.connect(this.context.destination);
+      // A low-pass at the end of the chain: open, except in the thick fog that muffles the town.
+      this.muffle = this.context.createBiquadFilter();
+      this.muffle.type = 'lowpass';
+      this.muffle.frequency.value = 20000;
+      this.master.connect(this.muffle).connect(this.context.destination);
       this.acoustics=new Acoustics(this.context,this.master);
       this.radioBus=this.context.createGain();this.radioBus.connect(this.master);
 
@@ -212,6 +218,16 @@ export class AudioEngine {
     }
   }
 
+  /** Thick fog: sounds lose their edge and carry less (the Bassa mornings). */
+  setFog(thick: boolean): void {
+    if (thick === this.fogged) return;
+    this.fogged = thick;
+    if (!this.context || !this.muffle) return;
+    const now = this.context.currentTime;
+    this.muffle.frequency.setTargetAtTime(thick ? 1500 : 20000, now, 0.8);
+    this.muffle.Q.setTargetAtTime(thick ? 0.4 : 0.7, now, 0.8);
+  }
+
   setWater(level: number): void {
     this.waterLevel = Math.max(0, Math.min(1, level));
     if (!this.context || !this.waterGain) return;
@@ -297,6 +313,10 @@ export class AudioEngine {
     this.districtMix=mix;this.districtNight=night;this.districtLanguage=language;
   }
 
+  /** What the station voice reads: lines built from the departures board (empty: the generic ones). */
+  private stationLines:string[]=[];
+  setStationLines(lines:string[]):void { this.stationLines=lines; }
+
   private stationAnnouncement(dt:number):void {
     const station=this.districtMix.find(w=>w.id==='stazione'||w.id==='scalo');
     if(!station || station.weight<.7 || this.volume<=.01) {this.announcementTimer=15;return;}
@@ -307,12 +327,14 @@ export class AudioEngine {
     const voice=speech.getVoices().find(v=>v.localService && v.lang.toLowerCase().startsWith(lang));
     // The railway chime remains available when the device has no local voice.
     if(!voice || speech.speaking || speech.pending) {this.announcementTimer=12;return;}
-    const lines=lang==='it'
+    const lines=this.stationLines.length ? this.stationLines : lang==='it'
       ? ['Borgo informa. Il prossimo treno è in arrivo al binario uno.','Si prega di allontanarsi dalla linea gialla.']
       : ['Borgo station. The next train is arriving on platform one.','Please stand behind the yellow line.'];
+    // A three-note chime first, as in Italian stations, then the voice.
+    this.tone(659.3,.5,'sine',.03,0);this.tone(523.3,.5,'sine',.03,.32);this.tone(392,.7,'sine',.03,.64);
     const utterance=new SpeechSynthesisUtterance(lines[this.announcementIndex++%lines.length]);
     utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=this.volume*.35;utterance.rate=.9;
-    speech.speak(utterance);this.announcementTimer=42;
+    utterance.rate=.92;setTimeout(()=>speech.speak(utterance),1300);this.announcementTimer=this.stationLines.length?24:42;
   }
 
   update(dt: number): void {
@@ -359,7 +381,8 @@ export class AudioEngine {
 
   townMotif(notes: readonly number[]): void {
     const scale = [261.63, 329.63, 392, 523.25, 440];
-    notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
+    // A note past the scale (the time mirror's [5,3,0]) used to throw on a non-finite frequency mid-warp.
+    notes.forEach((note, index) => { const f = scale[note]; if (f) this.tone(f, 0.42, 'triangle', 0.032, index * 0.24); });
   }
 
   setStation(station: RadioStation): void {

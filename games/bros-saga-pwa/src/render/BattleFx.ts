@@ -1,3 +1,4 @@
+import { L } from '../i18n';
 import type { CueButton, EnemyAttackKind } from '../game/types';
 
 type G = CanvasRenderingContext2D;
@@ -158,7 +159,7 @@ function drawBanner(g: G, o: EnemyAttackDraw) {
   g.font = 'bold 8px monospace';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const w = Math.min(180, g.measureText(text).width + 14);
+  const w = Math.min(180, g.measureText(L(text)).width + 14);
   const cx = Math.max(120, Math.min(300, o.from.x - 78));
   const cy = 54 + Math.sin(o.time * 10) * 0.8;
   g.globalAlpha = 0.94;
@@ -170,7 +171,7 @@ function drawBanner(g: G, o: EnemyAttackDraw) {
   roundRect(g, cx - w / 2, cy - 6.5, w, 13, 4);
   g.stroke();
   g.fillStyle = col;
-  g.fillText(text, cx, cy + 0.5);
+  g.fillText(L(text), cx, cy + 0.5);
   g.restore();
 }
 

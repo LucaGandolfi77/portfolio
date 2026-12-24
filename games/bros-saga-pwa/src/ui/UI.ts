@@ -25,8 +25,24 @@ const MUSIC_TRACKS = [
   { id: 'battle', label: 'Battle', group: 'BATTLE' },
   { id: 'boss', label: 'Boss', group: 'BATTLE' },
   { id: 'final', label: 'Final Boss', group: 'BATTLE' },
-  { id: 'minigame', label: 'Minigame', group: 'ARCADE' }
+  { id: 'minigame', label: 'Minigame', group: 'ARCADE' },
+  { id: 'ending', label: 'Ending', group: 'STORY' }
 ];
+
+export interface EndingStats { level: number; wins: number; bosses: number; links: number; cogs: number; difficulty: 'relaxed' | 'normal' | 'hard' }
+
+export interface UISettings {
+  difficulty: 'relaxed' | 'normal' | 'hard';
+  timingAssist: boolean;
+  haptics: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+  language: 'it' | 'en';
+  buttonScale: number;
+  leftHanded: boolean;
+  quality: 'auto' | 'high' | 'low';
+  reducedMotion: boolean;
+}
 
 export interface UICallbacks {
   onNew: () => void;
@@ -49,7 +65,8 @@ export interface UICallbacks {
   onSwapActive: () => void;
   onHaptics: (on: boolean) => void;
   onTimingAssist: (on: boolean) => void;
-  getSettings: () => { timingAssist: boolean; haptics: boolean; musicVolume: number; sfxVolume: number };
+  getSettings: () => UISettings;
+  onSetting: (key: keyof UISettings, value: string | number | boolean) => void;
   onLevelStat: (stat: 'power' | 'defense' | 'speed') => void;
   onMinigame: (id: string) => void;
   onMinigamePress: (useA: boolean) => void;
@@ -66,6 +83,15 @@ export interface UICallbacks {
   onSoundPreview: (theme: string) => void;
   onSettingsBack: (fromPause: boolean) => void;
 }
+
+/** DOM writes only when the value changed: avoids style/layout work every frame. */
+const lastValues = new WeakMap<object, string>();
+function setText(el: Element, v: string) { if (lastValues.get(el) !== v) { lastValues.set(el, v); el.textContent = v; } }
+function setHtml(el: Element, v: string): boolean {
+  if (lastValues.get(el) === '<' + v) return false;
+  lastValues.set(el, '<' + v); el.innerHTML = v; return true;
+}
+function setWidth(el: HTMLElement, v: string) { if (lastValues.get(el) !== v) { lastValues.set(el, v); el.style.width = v; } }
 
 export class UI {
   readonly root: HTMLElement;
@@ -157,7 +183,7 @@ export class UI {
           <button class="press-hint hidden" id="ui-press" type="button">A</button>
           <button class="press-hint press-hint--b hidden" id="ui-press-b" type="button">B</button>
         </div>
-        <div class="bp-line"><span id="ui-bp">BP 3/10</span><span id="ui-spark">SPARK 0/100</span></div>
+        <div class="bp-line"><span id="ui-bp">LINK 3/10</span><span id="ui-spark">SPARK 0/100</span></div>
         <div class="spark-track"><i id="ui-spark-fill"></i></div>
       </div>`;
     container.appendChild(this.battle);
@@ -252,7 +278,7 @@ export class UI {
             <h1 class="title">TWINSPARK SAGA</h1>
           </div>
           <div class="key-art" style="background-image:url('${titleArt()}')"></div>
-          <p class="lead">Nib and Tock, two cogmice of the Clockwork Wards, set out when the Clockstar goes dark. Leap, hammer and chain timed Twin Arts together — one leads, the other follows, and every press counts.</p>
+          <p class="lead">Nib and Tock, two cogmice of the Clockwork Wards, set out when the Clockstar goes dark. Kick, pull and chain timed LINK hits and Twin Arts together — one leads, the other follows, and every press counts.</p>
         </div>
         <div class="menu-actions">
           <button class="btn primary" data-a="new">New Adventure <span>CHOOSE MODE</span></button>
@@ -271,7 +297,7 @@ export class UI {
           <button class="btn" data-a="settings">Settings <span>VOLUME · TIMING</span></button>
         </div>
       </div>
-      <div class="footer-note">Mobile: D-pad to move, A for Nib (jump), B for Tock (hammer), SWAP to change leader.<br>
+      <div class="footer-note">Mobile: D-pad to move, A for Nib (spring), B for Tock (magnet), SWAP to change leader.<br>
       In battle: choose a move, then press A or B as the cue asks. Hold and release for charged cues — up to three enemies can share the field.</div>`);
     this.wire({
       new: () => this.cb.onNew(),
@@ -295,14 +321,14 @@ export class UI {
     this.show('howto', `
       <div class="subtitle">FIELD GUIDE</div><h2>How to Play</h2>
       <div class="lead"><b>Overworld</b> — move with the D-pad; the other mouse follows. SWAP changes the leader.
-      A makes Nib jump, open chests and start a fight with a jump opening; B swings Tock's hammer to parry enemies first or smash spark caches.<br><br>
-      <b>Battle</b> — Nib and Tock take turns. Pick JUMP (two A bounces), HAMMER (a timed B swing that can stun), an elemental hand, a Twin Art or a Spark ability. Spend BP on arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
+      A makes Nib spring, open chests and start a fight with a kick opening; B fires Tock's magnet to strike enemies first or crack spark caches.<br><br>
+      <b>Battle</b> — Nib and Tock take turns, each with a verb of their own. Nib's SPRING KICK (A, A) leaves the target STAGGERED; Tock's MAGNET PULL (B) leaves it CHARGED. When the other twin hits a marked enemy it is a <b>LINK</b>: ×1.5 damage and +2 LINK. Spend LINK on Twin Arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
       <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
-      <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to hammer-parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
+      <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
       <b>Bosses &amp; seals</b> — each boss guards the road ahead: the exit stays sealed (🔒) until you defeat it. Below half HP a boss turns <b>ENRAGED</b>: its attack hits harder and its cue chain gets longer and faster.<br><br>
-      <b>Traits &amp; dual attacks</b> — watch enemy tags: SPIKY bounces jumps, HEALER mends allies, BOMBER explodes on defeat, SHIELDED starts with a shield that hammers break twice as fast, and THIEF steals coins you recover on defeat. Dual-target attacks chain an extra cue for the partner cogmouse after the main cue.<br><br>
-      <b>Twin Arts ranks, shop &amp; secrets</b> — repeated Twin Art uses unlock RANK II and RANK III with longer, stronger cues. In Cobble Town the cog shop sells Winding Keys (restore 3 BP) and supplies. Walk over three hidden Clockstar cogs per area, and release each area's twin lock with A at the spring socket then B at the hammer socket within 5 seconds.<br><br>
-      Ember Buns heal, Spark Roots boost power, Second Wind revives, Winding Keys restore BP. Timing Assist in Settings widens every cue window.</div>
+      <b>Traits &amp; dual attacks</b> — watch enemy tags: SPIKY bounces kicks, HEALER mends allies, BOMBER explodes on defeat, SHIELDED starts with a shield that Magnet Pull tears twice as fast, and THIEF steals coins you recover on defeat. Dual-target attacks chain an extra cue for the partner cogmouse after the main cue.<br><br>
+      <b>Twin Arts ranks, shop &amp; secrets</b> — repeated Twin Art uses unlock RANK II and RANK III with longer, stronger cues. In Cobble Town the cog shop sells Winding Keys (restore 3 LINK) and supplies. Walk over three hidden Clockstar cogs per area, and release each area's twin lock with A at the spring socket then B at the magnet socket within 5 seconds.<br><br>
+      Ember Buns heal, Spark Roots boost power, Second Wind revives, Winding Keys restore LINK. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
   }
@@ -310,10 +336,16 @@ export class UI {
   settings(fromPause = false, current = this.cb.getSettings()) {
     this.show('settings', `
       <div class="subtitle">SETTINGS</div><h2>Options</h2>
+      <div class="settings-row"><label>Language</label><select data-opt="language"><option value="it" ${current.language === 'it' ? 'selected' : ''}>Italiano</option><option value="en" ${current.language === 'en' ? 'selected' : ''}>English</option></select></div>
+      <div class="settings-row"><label>Difficulty<small class="setting-note">Relaxed: wider windows, softer hits · Hard: tighter windows, harder hits</small></label><select data-opt="difficulty"><option value="relaxed" ${current.difficulty === 'relaxed' ? 'selected' : ''}>Relaxed</option><option value="normal" ${current.difficulty === 'normal' ? 'selected' : ''}>Normal</option><option value="hard" ${current.difficulty === 'hard' ? 'selected' : ''}>Hard</option></select></div>
       <div class="settings-row"><label>Music</label><input type="range" min="0" max="1" step="0.05" value="${current.musicVolume}" data-vol="music"></div>
       <div class="settings-row"><label>Sound effects</label><input type="range" min="0" max="1" step="0.05" value="${current.sfxVolume}" data-vol="sfx"></div>
       <div class="settings-row"><label>Timing Assist<small class="setting-note">Wider windows for every cue</small></label><input type="checkbox" data-set="timing" ${current.timingAssist ? 'checked' : ''}></div>
       <div class="settings-row"><label>Haptics<small class="setting-note">Vibration on cues (if supported)</small></label><input type="checkbox" data-set="haptics" ${current.haptics ? 'checked' : ''}></div>
+      <div class="settings-row"><label>Button size</label><input type="range" min="0.8" max="1.4" step="0.05" value="${current.buttonScale}" data-num="buttonScale"></div>
+      <div class="settings-row"><label>Left-handed<small class="setting-note">A/B on the left, D-pad on the right</small></label><input type="checkbox" data-flag="leftHanded" ${current.leftHanded ? 'checked' : ''}></div>
+      <div class="settings-row"><label>Graphics<small class="setting-note">Auto lowers resolution if the phone slows down</small></label><select data-opt="quality"><option value="auto" ${current.quality === 'auto' ? 'selected' : ''}>Auto</option><option value="high" ${current.quality === 'high' ? 'selected' : ''}>High</option><option value="low" ${current.quality === 'low' ? 'selected' : ''}>Low</option></select></div>
+      <div class="settings-row"><label>Reduced motion<small class="setting-note">No screen shake, flashes or drifting particles</small></label><input type="checkbox" data-flag="reducedMotion" ${current.reducedMotion ? 'checked' : ''}></div>
       <div class="subtitle sound-room-title">SOUND ROOM</div>
       <p class="small muted sound-room-help">Preview the score. The menu theme resumes when you go back.</p>
       <div class="sound-room">
@@ -331,6 +363,15 @@ export class UI {
     });
     this.root.querySelector<HTMLInputElement>('[data-set="haptics"]')!.addEventListener('change', (e) => {
       this.cb.onHaptics((e.target as HTMLInputElement).checked);
+    });
+    this.root.querySelectorAll<HTMLSelectElement>('[data-opt]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.opt as keyof UISettings, el.value));
+    });
+    this.root.querySelectorAll<HTMLInputElement>('[data-num]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.num as keyof UISettings, Number(el.value)));
+    });
+    this.root.querySelectorAll<HTMLInputElement>('[data-flag]').forEach((el) => {
+      el.addEventListener('change', () => this.cb.onSetting(el.dataset.flag as keyof UISettings, el.checked));
     });
     this.root.querySelectorAll<HTMLElement>('[data-track]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -366,21 +407,28 @@ export class UI {
   hideWorld() { this.hud.classList.add('hidden'); this.dialogueBox.classList.add('hidden'); }
 
   updateWorld(world: Overworld, bros: BroState[], items: Record<string, number>, timer = 0) {
-    this.areaName.textContent = AREA_BY_ID[world.areaId]?.name ?? world.areaId;
-    this.leaderName.textContent = `Leader: ${BRO_BY_ID[world.leader].name}`;
-    const count = Object.values(items).reduce((a, b) => a + b, 0);
-    this.itemsLine.textContent = timer > 0
+    setText(this.areaName, AREA_BY_ID[world.areaId]?.name ?? world.areaId);
+    setText(this.leaderName, `Leader: ${BRO_BY_ID[world.leader].name}`);
+    let count = 0;
+    for (const k in items) count += items[k];
+    setText(this.itemsLine, timer > 0
       ? `Items: ${count} · Time ${Math.floor(timer / 60)}:${String(Math.floor(timer % 60)).padStart(2, '0')}`
-      : `Items: ${count} · Coins: ${this.coinCount ?? 0}`;
+      : `Items: ${count} · Coins: ${this.coinCount ?? 0}`);
     const nib = bros.find((b) => b.id === 'nib')!;
     const tock = bros.find((b) => b.id === 'tock')!;
-    this.hpNib.textContent = `NIB ${nib.hp}/${nib.maxHp}`;
-    this.hpTock.textContent = `TOCK ${tock.hp}/${tock.maxHp}`;
-    (this.hud.querySelector('#ui-fill-nib') as HTMLElement).style.width = `${(nib.hp / nib.maxHp) * 100}%`;
-    (this.hud.querySelector('#ui-fill-tock') as HTMLElement).style.width = `${(tock.hp / tock.maxHp) * 100}%`;
+    setText(this.hpNib, `NIB ${nib.hp}/${nib.maxHp}`);
+    setText(this.hpTock, `TOCK ${tock.hp}/${tock.maxHp}`);
+    this.fillNib ??= this.hud.querySelector('#ui-fill-nib') as HTMLElement;
+    this.fillTock ??= this.hud.querySelector('#ui-fill-tock') as HTMLElement;
+    setWidth(this.fillNib, `${(nib.hp / nib.maxHp) * 100}%`);
+    setWidth(this.fillTock, `${(tock.hp / tock.maxHp) * 100}%`);
   }
 
   private coinCount: number | null = null;
+  private fillNib: HTMLElement | null = null;
+  private fillTock: HTMLElement | null = null;
+  private portraitBro = '';
+  private enemyListBound = false;
   setCoins(n: number) { this.coinCount = n; }
 
   dialogue(text: string, seconds = 4) {
@@ -414,17 +462,23 @@ export class UI {
   }
 
   updateBattle(view: BattleView) {
-    const ctx = this.portrait.getContext('2d')!;
-    ctx.clearRect(0, 0, 20, 28);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(broSprite(BRO_BY_ID[view.activeBro], 0, true), 0, 0);
+    const portraitKey = `${view.activeBro}:${broSprite(BRO_BY_ID[view.activeBro], 0, true).width}`;
+    if (this.portraitBro !== portraitKey) {
+      this.portraitBro = portraitKey;
+      const spr = broSprite(BRO_BY_ID[view.activeBro], 0, true);
+      if (this.portrait.width !== spr.width) { this.portrait.width = spr.width; this.portrait.height = spr.height; }
+      const ctx = this.portrait.getContext('2d')!;
+      ctx.clearRect(0, 0, this.portrait.width, this.portrait.height);
+      ctx.imageSmoothingEnabled = spr.width > 20;
+      ctx.drawImage(spr, 0, 0);
+    }
     const aliveCount = view.enemies.filter((e) => e.alive).length;
     const targetEnemy = view.enemies.find((e) => e.target) ?? view.enemies.find((e) => e.alive) ?? view.enemies[0];
-    this.enemyName.textContent = view.enemies.length > 1
+    setText(this.enemyName, view.enemies.length > 1
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
-      : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
-    this.enemyList.innerHTML = view.enemies.map((e, i) => {
-      const wr = [e.weak ? `WK ${e.weak === 'bros' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'bros' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+      : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`);
+    setHtml(this.enemyList, view.enemies.map((e, i) => {
+      const wr = [e.weak ? `WK ${e.weak === 'twin' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'twin' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
       const traitNames = e.traits.map((t) => TRAIT_INFO[t].name).join(', ');
       const title = `${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${traitNames ? ` · ${traitNames}` : ''}${e.shield > 0 ? ` · SHIELD ${e.shield}` : ''}${wr ? ` — ${wr}` : ''}`;
       const traitsTag = e.alive && e.traits.length ? `<small class="enemy-chip__traits">${e.traits.map((t) => TRAIT_INFO[t].name).join(' · ')}</small>` : '';
@@ -439,18 +493,23 @@ export class UI {
         ${e.alive && wr ? `<small class="enemy-chip__wr">${wr}</small>` : ''}
         ${e.status ? `<small class="enemy-chip__status">${e.status}</small>` : ''}
       </button>`;
-    }).join('');
-    this.enemyList.querySelectorAll<HTMLElement>('[data-enemy]').forEach((el) => {
-      el.addEventListener('click', () => this.cb.onTargetSelect(Number(el.dataset.enemy)));
-    });
-    this.broPanels.innerHTML = view.bros.map((b) => `
-      <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join('');
-    this.battleMsg.textContent = view.message || view.telegraph;
-    this.battleLine.textContent = view.message || view.telegraph;
-    this.bpLine.textContent = `BP ${view.bp}/10`;
-    this.sparkLine.textContent = `SPARK ${view.spark}/100`;
-    this.sparkFill.style.width = `${Math.min(100, Math.max(0, view.spark))}%`;
-    this.targetBtn.textContent = `TARGET: ${targetEnemy?.name ?? '-'}`;
+    }).join(''));
+    if (!this.enemyListBound) {
+      this.enemyListBound = true;
+      // One delegated listener: cards can be re-rendered without losing a tap.
+      this.enemyList.addEventListener('click', (ev) => {
+        const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-enemy]');
+        if (el && !(el as HTMLButtonElement).disabled) this.cb.onTargetSelect(Number(el.dataset.enemy));
+      });
+    }
+    setHtml(this.broPanels, view.bros.map((b) => `
+      <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join(''));
+    setText(this.battleMsg, view.message || view.telegraph);
+    setText(this.battleLine, view.message || view.telegraph);
+    setText(this.bpLine, `LINK ${view.bp}/10`);
+    setText(this.sparkLine, `SPARK ${view.spark}/100`);
+    setWidth(this.sparkFill, `${Math.min(100, Math.max(0, view.spark))}%`);
+    setText(this.targetBtn, `TARGET: ${targetEnemy?.name ?? '-'}`);
     this.targetBtn.disabled = view.phase !== 'command' || aliveCount <= 1;
     this.swapBtn.disabled = !view.canSwap;
 
@@ -487,12 +546,12 @@ export class UI {
       this.pressHint.classList.toggle('partner', cueOnPartner);
       this.pressB.classList.toggle('partner', cueOnPartner);
       const cueLabel = cueOnPartner ? `${BRO_BY_ID[partnerId].name}: ${view.cue.label}` : view.cue.label;
-      const htmlA = `A<span>${activeA ? cueLabel : (view.phase === 'defend' ? 'JUMP' : 'SPRING')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
-      const htmlB = `B<span>${!activeA ? cueLabel : 'HAMMER'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
+      const htmlA = `A<span>${activeA ? cueLabel : (view.phase === 'defend' ? 'HOP' : 'KICK')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
+      const htmlB = `B<span>${!activeA ? cueLabel : 'PULL'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
       if (this.pressHint.dataset.html !== htmlA) { this.pressHint.innerHTML = htmlA; this.pressHint.dataset.html = htmlA; }
       if (this.pressB.dataset.html !== htmlB) { this.pressB.innerHTML = htmlB; this.pressB.dataset.html = htmlB; }
-      this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'jump or spring'}`);
-      this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'hammer'}`);
+      this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'hop or kick'}`);
+      this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'pull'}`);
     }
 
     if (view.pendingLevel && view.phase !== 'victory' && view.phase !== 'defeat') {
@@ -531,7 +590,7 @@ export class UI {
   bestiary(meta: MetaSystem) {
     const seen = meta.data.collected.enemies ?? [];
     const foundCount = ENEMIES.filter((e) => seen.includes(e.id)).length;
-    const wr = (v: string | null) => (v ? (v === 'bros' ? 'TWIN ARTS' : v.toUpperCase()) : '');
+    const wr = (v: string | null) => (v ? (v === 'twin' ? 'TWIN ARTS' : v.toUpperCase()) : '');
     const rows = ENEMIES.map((e) => {
       const found = seen.includes(e.id);
       const weakResist = [e.weak ? `WEAK ${wr(e.weak)}` : '', e.resist ? `RESIST ${wr(e.resist)}` : ''].filter(Boolean).join(' · ');
@@ -594,7 +653,7 @@ export class UI {
   minigames() {
     this.show('minigames', `
       <div class="subtitle">FIVE CHALLENGES</div><h2>Minigames</h2>
-      <p class="lead">Win a challenge to earn coins, BP, items or a badge. The timing bar works just like in battle.</p>
+      <p class="lead">Win a challenge to earn coins, LINK, items or a badge. The timing bar works just like in battle.</p>
       <div class="menu-actions">${MINIGAMES.map((m) => `<button class="btn" data-mg="${m.id}">${m.name}<span>${m.description}</span></button>`).join('')}</div>
       <div class="btn-row"><button class="btn" data-a="back">Back</button></div>`);
     this.root.querySelectorAll<HTMLElement>('[data-mg]').forEach((el) => el.addEventListener('click', () => this.cb.onMinigame(el.dataset.mg!)));
@@ -661,17 +720,61 @@ export class UI {
     (this.miniHud.querySelector('#mini-progress') as HTMLElement).style.width = `${Math.max(0, Math.min(100, (view.score / view.target) * 100))}%`;
   }
 
-  showEnding() {
+  showEnding(stats: EndingStats = { level: 1, wins: 0, bosses: 0, links: 0, cogs: 0, difficulty: 'normal' }) {
     this.hud.classList.add('hidden');
     this.hideBattle();
+    const diff = stats.difficulty === 'relaxed' ? 'Relaxed' : stats.difficulty === 'hard' ? 'Hard' : 'Normal';
     this.show('ending', `
       <div class="subtitle">THE END</div>
-      <h1 class="title">CLOCKSTAR<br>RESTORED</h1>
-      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final spring-and-hammer combo as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.<br><br>
-      Tock adjusted his monocle. "So... second breakfast?"<br>
-      Nib bounced on his tail. "Only if you get the timing right."</p>
-      <div class="btn-row"><button class="btn primary" data-a="menu">Main menu</button></div>`);
-    this.wire({ menu: () => this.cb.onMenu() });
+      <h1 class="title">CLOCKSTAR RESTORED</h1>
+      <canvas class="ending-art" width="480" height="200" aria-label="Nib and Tock under the Clockstar"></canvas>
+      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final kick-and-pull LINK as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.</p>
+      <p class="lead">The Night Emperor was only a lonely old clock that had forgotten how to chime. The twins wound it up, and it rang midnight for the first time in a hundred years.</p>
+      <p class="lead">Back at the workshop, Tock filed the letter under "solved". Nib had already found another one in the gearbox.</p>
+      <div class="ending-stats">
+        <div><b>${stats.level}</b><span>Level</span></div>
+        <div><b>${stats.wins}</b><span>Battles won</span></div>
+        <div><b>${stats.bosses}</b><span>Bosses</span></div>
+        <div><b>${stats.links}</b><span>LINK hits</span></div>
+        <div><b>${stats.cogs}/39</b><span>Clockstar cogs</span></div>
+        <div><b>${diff}</b><span>Difficulty</span></div>
+      </div>
+      <div class="ending-credits small muted">TWINSPARK SAGA · design, code, Blender models and original score made for this game · thank you for playing</div>
+      <div class="btn-row"><button class="btn primary" data-a="ngplus">New Game+</button><button class="btn" data-a="menu">Main menu</button></div>`);
+    this.drawEndingArt(this.root.querySelector<HTMLCanvasElement>('.ending-art'));
+    this.wire({ menu: () => this.cb.onMenu(), ngplus: () => this.cb.onNgPlus() });
+  }
+
+  /** Small illustrated epilogue: the twins cheering on a gear under the relit Clockstar. */
+  private drawEndingArt(c: HTMLCanvasElement | null) {
+    const g = c?.getContext('2d');
+    if (!c || !g) return;
+    const sky = g.createLinearGradient(0, 0, 0, 200);
+    sky.addColorStop(0, '#141a3a'); sky.addColorStop(1, '#3a2c52');
+    g.fillStyle = sky; g.fillRect(0, 0, 480, 200);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + (i % 5) * 0.12})`; g.fillRect((i * 97) % 480, (i * 53) % 120, 1.5, 1.5); }
+    const glow = g.createRadialGradient(240, 58, 4, 240, 58, 90);
+    glow.addColorStop(0, 'rgba(255,233,160,.95)'); glow.addColorStop(0.25, 'rgba(244,197,66,.5)'); glow.addColorStop(1, 'rgba(244,197,66,0)');
+    g.fillStyle = glow; g.fillRect(140, 0, 200, 160);
+    g.save(); g.translate(240, 58); g.fillStyle = '#ffe9a0';
+    for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(0, -30); g.lineTo(5, -10); g.lineTo(-5, -10); g.fill(); }
+    g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill(); g.restore();
+    // the last gear
+    g.save(); g.translate(240, 230); g.fillStyle = '#6a5a3a'; g.strokeStyle = '#2a2014'; g.lineWidth = 3;
+    g.beginPath();
+    const teeth = 14;
+    for (let k = 0; k < teeth; k++) {
+      const a = (k / teeth) * Math.PI * 2; const t = Math.PI / teeth;
+      for (const [da, r] of [[-t, 90], [-t * 0.55, 104], [t * 0.55, 104], [t, 90]] as const) g.lineTo(Math.cos(a + da) * r, Math.sin(a + da) * r);
+    }
+    g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.imageSmoothingEnabled = true;
+    const draw = (id: 'nib' | 'tock', x: number) => {
+      const spr = broSprite(BRO_BY_ID[id], 0, false, 'cheer');
+      const h = 78; const w = (spr.width / spr.height) * h;
+      g.drawImage(spr, x - w / 2, 136 - h, w, h);
+    };
+    draw('nib', 200); draw('tock', 282);
   }
 
   pause() {

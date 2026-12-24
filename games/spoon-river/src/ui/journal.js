@@ -14,6 +14,8 @@ import {
   THREADS,
 } from '../data/anthology.js';
 
+import { actTitle, clueText, districtName, i18n, landmarkShort, t, threadSummary, threadTitle } from './i18n.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function svgEl(tag, attrs = {}) {
@@ -29,6 +31,8 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
   const bookPane = document.getElementById('jtab-book');
   const missionPane = document.getElementById('jtab-mission');
   const mapPane = document.getElementById('jtab-map');
+  const threadsPane = document.getElementById('jtab-threads');
+  const threadsHost = document.getElementById('threads-panel');
   const progressEl = document.getElementById('journal-progress');
 
   // Book tab elements
@@ -49,6 +53,7 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
   let bookQuery = '';
   let activePageIndex = 1; // 1..246
   let selectedMapId = null;
+  let selectedThread = THREADS[0].id;
   let speaking = false;
 
   // Map world coordinates (x: -64..64, z: -56..52) -> SVG viewBox (0..480, 0..440)
@@ -64,8 +69,10 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     bookPane.hidden = tab !== 'book';
     missionPane.hidden = tab !== 'mission';
     mapPane.hidden = tab !== 'map';
+    threadsPane.hidden = tab !== 'threads';
     if (tab === 'book') renderBook();
     else if (tab === 'mission') renderMission();
+    else if (tab === 'threads') renderThreads();
     else if (tab === 'map') {
       renderMap();
       renderMapDetail(selectedMapId);
@@ -90,8 +97,7 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
   });
 
   function updateHeader() {
-    const doneSteps = state.missionComplete ? state.totalCount : Math.max(0, state.missionIndex - 1);
-    progressEl.textContent = `${state.readCount} / ${state.totalCount} Unlocked in Book · Pilgrimage #${Math.min(state.missionIndex, state.totalCount)} · ${state.candleCount} Candles Lit`;
+    progressEl.textContent = t('journal.progress', { n: state.readCount, total: state.totalCount, step: Math.min(state.missionIndex, state.totalCount), candles: state.vigil().total });
   }
 
   // ---- TAB 1: THE COMPLETE SPOON RIVER ANTHOLOGY BOOK (ALL 246 POEMS) ----
@@ -129,7 +135,7 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     if (shown === 0) {
       const p = document.createElement('p');
       p.className = 'muted empty-msg';
-      p.textContent = 'No poems match this filter yet.';
+      p.textContent = t('journal.none');
       frag.appendChild(p);
     }
     bookListEl.appendChild(frag);
@@ -150,23 +156,23 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
         .join('');
       bookPageEl.innerHTML = `
         <div class="page-nav">
-          <button type="button" class="btn small" data-page="${prevIdx || ''}" ${prevIdx ? '' : 'disabled'}>← Prev</button>
-          <span class="page-folio">Page ${m.index} of ${MONUMENTS.length}</span>
-          <button type="button" class="btn small" data-page="${nextIdx || ''}" ${nextIdx ? '' : 'disabled'}>Next →</button>
+          <button type="button" class="btn small" data-page="${prevIdx || ''}" ${prevIdx ? '' : 'disabled'}>${t('journal.prev')}</button>
+          <span class="page-folio">${t('journal.page', { n: m.index, total: MONUMENTS.length })}</span>
+          <button type="button" class="btn small" data-page="${nextIdx || ''}" ${nextIdx ? '' : 'disabled'}>${t('journal.next')}</button>
         </div>
         <div class="page-meta">
-          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">${dist?.name || 'Oak Hill'}</span>
-          ${isTarget ? '<span class="pill mission-pill">Active Pilgrimage Step</span>' : ''}
+          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">${districtName(dist)}</span>
+          ${isTarget ? `<span class="pill mission-pill">${t('journal.active')}</span>` : ''}
         </div>
         <h3 class="page-title">${m.name}</h3>
         <div class="carved-plaque compact">
-          <span class="carved-label">Chiseled on the Stone</span>
+          <span class="carved-label">${t('reader.carved')}</span>
           <p>${m.stoneInscription}</p>
         </div>
         <div class="poem-body book-poem">${stanzas}</div>
         <div class="page-actions">
-          ${'speechSynthesis' in window ? `<button type="button" class="btn small" id="book-speak">${speaking ? '◼ Stop Voice' : '♪ Hear Voice'}</button>` : ''}
-          <button type="button" class="btn small" id="book-walk">Walk to Grave</button>
+          ${'speechSynthesis' in window ? `<button type="button" class="btn small" id="book-speak">${t(speaking ? 'reader.stop' : 'reader.hear')}</button>` : ''}
+          <button type="button" class="btn small" id="book-walk">${t('journal.walk')}</button>
         </div>
       `;
       bookPageEl.querySelector('#book-speak')?.addEventListener('click', () => {
@@ -190,21 +196,21 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     } else {
       bookPageEl.innerHTML = `
         <div class="page-nav">
-          <button type="button" class="btn small" data-page="${prevIdx || ''}" ${prevIdx ? '' : 'disabled'}>← Prev</button>
-          <span class="page-folio">Page ${m.index} of ${MONUMENTS.length}</span>
-          <button type="button" class="btn small" data-page="${nextIdx || ''}" ${nextIdx ? '' : 'disabled'}>Next →</button>
+          <button type="button" class="btn small" data-page="${prevIdx || ''}" ${prevIdx ? '' : 'disabled'}>${t('journal.prev')}</button>
+          <span class="page-folio">${t('journal.page', { n: m.index, total: MONUMENTS.length })}</span>
+          <button type="button" class="btn small" data-page="${nextIdx || ''}" ${nextIdx ? '' : 'disabled'}>${t('journal.next')}</button>
         </div>
         <div class="sealed-page">
           <div class="seal-icon" aria-hidden="true">🔒</div>
-          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">${dist?.name || 'Oak Hill'}</span>
+          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">${districtName(dist)}</span>
           <h3 class="page-title">${m.name}</h3>
-          <p class="sealed-note">This page of the Anthology is sealed. Find and read this grave on Oak Hill to unlock the poem.</p>
+          <p class="sealed-note">${t('journal.sealed')}</p>
           <div class="clue-box">
-            <h4>Where to Seek This Tomb</h4>
-            <p>${m.clues[0]}</p>
-            <p class="muted">${m.clues[1]}</p>
+            <h4>${t('journal.seek')}</h4>
+            <p>${clueText(m, 0)}</p>
+            <p class="muted">${clueText(m, 1)}</p>
           </div>
-          ${!state.pureClueMode ? `<button type="button" class="btn small primary" id="book-guide">Guide Lantern with Spirit Motes →</button>` : '<p class="muted clue-tip">Pure Clue Mode is active — follow the cemetery landmarks by sight, or disable Pure Clue Mode in the Pilgrimage tab for spirit motes.</p>'}
+          ${!state.pureClueMode ? `<button type="button" class="btn small primary" id="book-guide">${t('journal.guide')}</button>` : `<p class="muted clue-tip">${t('journal.pureTip')}</p>`}
         </div>
       `;
       bookPageEl.querySelector('#book-guide')?.addEventListener('click', () => {
@@ -243,24 +249,10 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
       return `
         <div class="act-row${done === total ? ' done' : ''}">
           <div>
-            <strong>${act.title}</strong>
-            <small>Poems #${act.start}–#${act.end}</small>
+            <strong>${actTitle(act)}</strong>
+            <small>${t('journal.poems', { a: act.start, b: act.end })}</small>
           </div>
           <span>${done} / ${total}</span>
-        </div>
-      `;
-    }).join('');
-
-    const threadsHtml = THREADS.map(th => {
-      const found = th.members.filter(id => state.isRead(id)).length;
-      const complete = found === th.members.length;
-      return `
-        <div class="thread-card${complete ? ' complete' : ''}">
-          <div class="thread-top">
-            <strong>${th.title}</strong>
-            <span>${found}/${th.members.length}</span>
-          </div>
-          <p>${complete ? th.summary : 'Walk among the stones to connect every voice in this story.'}</p>
         </div>
       `;
     }).join('');
@@ -268,14 +260,12 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     if (state.missionComplete || !target) {
       missionHost.innerHTML = `
         <div class="mission-hero complete">
-          <span class="pill">Pilgrimage Complete</span>
-          <h3>All ${MONUMENTS.length} Poems Read in Order</h3>
-          <p>You have walked Oak Hill from <em>The Hill</em> through every epitaph to the <em>Epilogue</em>. Rest on any stone bench and open the Book tab to revisit every verse.</p>
+          <span class="pill">${t('journal.complete')}</span>
+          <h3>${t('journal.completeTitle', { total: MONUMENTS.length })}</h3>
+          <p>${t('journal.completeText')}</p>
         </div>
-        <h4 class="section-label">Pilgrimage Acts</h4>
+        <h4 class="section-label">${t('journal.acts')}</h4>
         <div class="acts-list">${actsHtml}</div>
-        <h4 class="section-label">Interwoven Stories</h4>
-        <div class="threads-list">${threadsHtml}</div>
       `;
       return;
     }
@@ -283,29 +273,27 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     const hintLvl = state.missionHintLevel;
     const cluesHtml = target.clues
       .slice(0, hintLvl + 1)
-      .map((c, idx) => `<li class="clue-item"><span class="clue-step">Clue ${idx + 1}</span><span>${c}</span></li>`)
+      .map((_, idx) => `<li class="clue-item"><span class="clue-step">${t('journal.clue', { n: idx + 1 })}</span><span>${clueText(target, idx)}</span></li>`)
       .join('');
 
     missionHost.innerHTML = `
       <div class="mission-hero">
         <div class="mission-hero-top">
-          <span class="pill">Pilgrimage · Step #${target.index} of ${MONUMENTS.length}</span>
-          <span class="mission-pct">${pct}% complete</span>
+          <span class="pill">${t('journal.step', { n: target.index, total: MONUMENTS.length })}</span>
+          <span class="mission-pct">${t('journal.pct', { n: pct })}</span>
         </div>
-        <h3>Seek the Grave of ${target.name}</h3>
-        <p class="muted">Read every poem of <em>Spoon River Anthology</em> in exact book order using only landmark and tombstone suggestions.</p>
+        <h3>${t('journal.seekGrave', { name: target.name })}</h3>
+        <p class="muted">${t('journal.rule')}</p>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         <ul class="clue-list">${cluesHtml}</ul>
         <div class="mission-actions">
-          ${hintLvl < 2 ? `<button type="button" class="btn primary small" id="m-more-hint">+ Reveal Another Suggestion (${hintLvl + 1}/3)</button>` : ''}
-          <button type="button" class="btn small" id="m-pure-toggle">${state.pureClueMode ? '🧭 Pure Clue Mode: ON' : '✨ Spirit Assist: ON'}</button>
-          ${!state.pureClueMode ? `<button type="button" class="btn small" id="m-guide">Summon Spirit Motes →</button>` : ''}
+          ${hintLvl < 2 ? `<button type="button" class="btn primary small" id="m-more-hint">${t('journal.reveal', { n: hintLvl + 1 })}</button>` : ''}
+          <button type="button" class="btn small" id="m-pure-toggle">${t(state.pureClueMode ? 'journal.pureOn' : 'journal.pureOff')}</button>
+          ${!state.pureClueMode ? `<button type="button" class="btn small" id="m-guide">${t('journal.summon')}</button>` : ''}
         </div>
       </div>
-      <h4 class="section-label">Pilgrimage Acts (In Book Order)</h4>
+      <h4 class="section-label">${t('journal.acts')}</h4>
       <div class="acts-list">${actsHtml}</div>
-      <h4 class="section-label">Interwoven Stories of Spoon River</h4>
-      <div class="threads-list">${threadsHtml}</div>
     `;
 
     missionHost.querySelector('#m-more-hint')?.addEventListener('click', () => {
@@ -325,7 +313,7 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
   // ---- TAB 3: INTERACTIVE LANDMARK & BENCH MAP ----
   function renderMapDetail(id) {
     if (!id) {
-      mapDetail.innerHTML = `<p class="muted">Landmarks (◆) and Stone Benches (🪑) help you orient your clue hunt. ${state.pureClueMode ? 'Only unlocked graves are pinned in Pure Clue Mode.' : 'Tap any grave pin to inspect or guide your lantern.'}</p>`;
+      mapDetail.innerHTML = `<p class="muted">${t('journal.mapTip')} ${t(state.pureClueMode ? 'journal.mapPure' : 'journal.mapFree')}</p>`;
       return;
     }
     const m = MONUMENT_BY_ID[id];
@@ -336,14 +324,14 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
     mapDetail.innerHTML = `
       <div class="detail-head">
         <div>
-          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">#${m.index} · ${dist?.name || 'Oak Hill'}</span>
+          <span class="pill" style="--dist-color:${dist?.color || '#e6b86a'}">#${m.index} · ${districtName(dist)}</span>
           <h3>${m.name}</h3>
-          <p class="muted">${read ? m.epithet : m.clues[0]}${lit ? ' · 🕯 Candle lit' : ''}</p>
+          <p class="muted">${read ? m.epithet : clueText(m, 0)}${lit ? ` · 🕯 ${t('journal.candleLit')}` : ''}</p>
         </div>
         <div class="detail-actions">
-          ${read ? `<button type="button" class="btn small primary" data-act="book">Open in Book</button>` : ''}
-          ${read ? `<button type="button" class="btn small" data-act="go">Walk Here</button>` : ''}
-          ${!state.pureClueMode ? `<button type="button" class="btn small" data-act="guide">Guide Lantern →</button>` : ''}
+          ${read ? `<button type="button" class="btn small primary" data-act="book">${t('journal.openBook')}</button>` : ''}
+          ${read ? `<button type="button" class="btn small" data-act="go">${t('journal.walkHere')}</button>` : ''}
+          ${!state.pureClueMode ? `<button type="button" class="btn small" data-act="guide">${t('journal.guideTo')}</button>` : ''}
         </div>
       </div>
     `;
@@ -371,7 +359,7 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
       opacity: '0.88',
     }));
     const riverLbl = svgEl('text', { x: 240, y: 16, 'text-anchor': 'middle', fill: '#94b3d8', 'font-size': 10, 'letter-spacing': '3' });
-    riverLbl.textContent = 'SPOON RIVER';
+    riverLbl.textContent = t('journal.river');
     svg.appendChild(riverLbl);
 
     // Compass rose (N / E / S / W)
@@ -443,17 +431,17 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
         stroke: '#101522',
         'stroke-width': 1.2,
       }));
-      if (drawnLabels.has(lm.short)) continue;
-      drawnLabels.add(lm.short);
-      const t = svgEl('text', {
+      if (drawnLabels.has(landmarkShort(lm))) continue;
+      drawnLabels.add(landmarkShort(lm));
+      const label = svgEl('text', {
         x: lx, y: ly - 8,
         'text-anchor': 'middle',
         fill: '#f7e5bc',
         'font-size': 8.5,
         'font-weight': '600',
       });
-      t.textContent = lm.short;
-      svg.appendChild(t);
+      label.textContent = landmarkShort(lm);
+      svg.appendChild(label);
     }
 
     // Live Chronicler player marker
@@ -462,6 +450,81 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
       const [px, py] = toSvg(pose.x, pose.z);
       svg.appendChild(svgEl('circle', { cx: px, cy: py, r: 9, fill: '#ffcf6e', opacity: '0.28' }));
       svg.appendChild(svgEl('circle', { cx: px, cy: py, r: 4.5, fill: '#fff5d6', stroke: '#d89b44', 'stroke-width': 1.8 }));
+    }
+  }
+
+  // ---- TAB 4: STORY THREADS, a small constellation for each story ----
+  const THREAD_TINTS = ['#ffc36b', '#9cd0ff', '#e6a0c4', '#a8dfa0', '#f0a878', '#c4b2ff', '#ffe39a', '#8fe0d8'];
+  const shortName = name => name.replace(/^The\s+/, '').match(/^(?:Mrs\.\s+)?[^\s,]+/)[0];
+
+  function renderThreads() {
+    const cols = matchMedia('(max-width: 720px)').matches ? 2 : 4;
+    const rows = Math.ceil(THREADS.length / cols);
+    threadsHost.innerHTML = `
+      <p class="muted threads-intro">${t('journal.threadsIntro')}</p>
+      <svg id="threads-map" viewBox="0 0 ${cols * 160} ${rows * 185 + 10}" role="group" aria-label="${t('journal.threadsMap')}"></svg>
+      <div id="thread-detail" class="thread-detail"></div>`;
+    const map = threadsHost.querySelector('#threads-map');
+    THREADS.forEach((th, i) => {
+      const cx = 80 + (i % cols) * 160, cy = 95 + Math.floor(i / cols) * 185;
+      const tint = THREAD_TINTS[i % THREAD_TINTS.length];
+      const found = th.members.filter(id => state.isRead(id)).length;
+      const on = th.id === selectedThread;
+      const g = svgEl('g', { class: `story-node${on ? ' active' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': on, 'aria-label': `${threadTitle(th)} ${found}/${th.members.length}`, 'data-thread': th.id });
+      g.appendChild(svgEl('rect', { x: cx - 76, y: cy - 84, width: 152, height: 172, rx: 14, class: 'story-bg' }));
+      const spots = th.members.map((id, k) => {
+        const a = -Math.PI / 2 + (k / th.members.length) * Math.PI * 2;
+        const r = th.members.length === 2 ? 36 : 48;
+        return { id, x: cx + Math.cos(a) * r, y: cy - 14 + Math.sin(a) * r * 0.9, read: state.isRead(id) };
+      });
+      for (let k = 0; k < spots.length - 1; k++) {
+        const a = spots[k], b = spots[k + 1];
+        const joined = a.read && b.read;
+        g.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: joined ? tint : '#4c5970', 'stroke-width': joined ? 2.4 : 1, 'stroke-dasharray': joined ? 'none' : '3 5' }));
+      }
+      for (const s of spots) {
+        if (s.read) g.appendChild(svgEl('circle', { cx: s.x, cy: s.y, r: 11, fill: tint, opacity: 0.22 }));
+        g.appendChild(svgEl('circle', { cx: s.x, cy: s.y, r: 5.5, fill: s.read ? tint : '#2a3345', stroke: state.hasCandle(s.id) ? '#ffe08c' : '#8a94aa', 'stroke-width': 1.2 }));
+        const name = svgEl('text', { x: s.x, y: s.y + 17, 'text-anchor': 'middle', class: 'story-name' });
+        name.textContent = s.read ? shortName(MONUMENT_BY_ID[s.id].name) : '?';
+        g.appendChild(name);
+      }
+      const count = svgEl('text', { x: cx, y: cy + 76, 'text-anchor': 'middle', fill: tint, 'font-size': 12, 'font-weight': 700 });
+      count.textContent = `${found}/${th.members.length}`;
+      g.appendChild(count);
+      const select = () => {
+        selectedThread = th.id;
+        renderThreads();
+        threadsHost.querySelector(`[data-thread="${th.id}"]`)?.focus();
+      };
+      g.addEventListener('click', select);
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); } });
+      map.appendChild(g);
+    });
+
+    const th = THREADS.find(x => x.id === selectedThread);
+    const complete = th.members.every(id => state.isRead(id));
+    const detail = threadsHost.querySelector('#thread-detail');
+    detail.innerHTML = `<h3>${threadTitle(th)}</h3><p>${complete ? threadSummary(th) : t('journal.threadOpen')}</p><ul class="thread-members"></ul>`;
+    for (const id of th.members) {
+      const m = MONUMENT_BY_ID[id];
+      const read = state.isRead(id);
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `voice-link${read ? ' visited' : ''}`;
+      b.innerHTML = `<span class="voice-dot" aria-hidden="true"></span><span class="voice-meta"><strong>${read ? `#${m.index} ${m.name}` : t('journal.unknown')}</strong><small>${read ? m.epithet : clueText(m, 0)}</small></span><span class="voice-act">${read ? t('reader.openBook') : (state.pureClueMode ? t('reader.clue') : t('reader.follow'))}</span>`;
+      b.addEventListener('click', () => {
+        if (read || state.pureClueMode) {
+          activePageIndex = m.index;
+          switchTab('book');
+        } else {
+          onGuide?.(id);
+          close();
+        }
+      });
+      li.appendChild(b);
+      detail.querySelector('ul').appendChild(li);
     }
   }
 
@@ -494,8 +557,15 @@ export function createJournal(state, { getPlayerPose, onGuide, onTeleport, onSpe
       updateHeader();
       if (activeTab === 'book') renderBook();
       else if (activeTab === 'mission') renderMission();
+      else if (activeTab === 'threads') renderThreads();
       else if (activeTab === 'map') renderMap();
     }
+  });
+
+  i18n.onChange(() => {
+    if (modal.hidden) return;
+    updateHeader();
+    switchTab(activeTab);
   });
 
   return {

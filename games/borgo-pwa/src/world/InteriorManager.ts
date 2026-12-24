@@ -679,7 +679,6 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
       ];
     case 'giacomazzi':
     case 'virgy':
-    case 'dolcevita':
     case 'madeleine':
       return [
         ['sara', cx - 2.6, cz - 5.6, 0.15],
@@ -687,6 +686,9 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
         ['citizen3', cx + 5.2, cz + 2.0, -1.3],
         ['citizen1', cx - 4.4, cz - 1.4, 0.7]
       ];
+    case 'dolcevita':
+      /* Gioia behind the counter; the regulars come and go (DolceVitaLife). */
+      return [['sara', cx - 2.6, cz - 5.6, 0.15], ['citizen3', cx + 5.2, cz + 2.0, -1.3]];
     case 'scarlet':
     case 'lastrega':
     case 'barcavour':

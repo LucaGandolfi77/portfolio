@@ -52,6 +52,8 @@ export const identities: Record<string,DistrictIdentity> = {
   'san-michele':profile(0x8c785f,'bells','civic','candles','courtyard'),
   'parco-degasperi':profile(0x718651,'park','park','bikes','courtyard'),
   parcobaleno:profile(0x81729a,'park','park','skate','bikes'),
+  coduro:profile(0x7d6a52,'shops','shop','bikes','aperitivo'),
+  casella:profile(0x8d8a4e,'farm','farm','tractor','woodland'),
   cavour:profile(0x95633e,'shops','shop','shop','aperitivo')
 };
 

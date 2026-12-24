@@ -2615,3 +2615,19 @@ canvas.blast-shake { animation: blast-shake .55s ease-out; }
   .map-departures td:nth-child(3) { grid-area: track; text-align: right; }
   .map-departures td:nth-child(4) { grid-area: when; }
 }
+
+/* Keyboard controls list means nothing on a phone: the touch buttons carry their own labels. */
+.is-touch .controls-details,
+.is-touch .title-controls {
+  display: none;
+}
+
+/* «Borgo» app: the neighbourhood photo board. */
+.borgo-app { max-width: min(560px, 94vw); }
+.borgo-app-sub { opacity: .75; margin-top: -.4rem; }
+.borgo-app-challenge { font-weight: 600; padding: .5rem .7rem; border-radius: .6rem; background: rgba(217,164,65,.18); }
+.borgo-app-board { display: grid; gap: .9rem; max-height: 58vh; overflow-y: auto; margin: .6rem 0; }
+.borgo-post { display: grid; gap: .25rem; padding: .6rem; border-radius: .7rem; background: rgba(255,255,255,.55); }
+.borgo-post img { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: .45rem; }
+.borgo-post p { margin: 0; font-size: .9rem; }
+.borgo-post small { opacity: .7; }

@@ -14,7 +14,10 @@ import {
 } from './parsers/chunker';
 import { parsePlainText, parseUploadedFile } from './parsers/documentParser';
 import { TtsManager, type SynthesisResult } from './tts/ttsManager';
+import { SystemReader, localVoicesFor } from './tts/systemReader';
+import { guessLanguage } from './parsers/italianNormalizer';
 import {
+  PIPER_VOICES,
   getVoicesForEngine,
   type KokoroDevice,
   type KokoroDtype,
@@ -56,6 +59,12 @@ let activePlaybackPresetId = 'podcast_std';
 let activeAudioUrl: string | null = null;
 let vaultItems: VaultAudiobook[] = [];
 
+const reader =
+  'speechSynthesis' in window
+    ? new SystemReader({ synth: window.speechSynthesis, createUtterance: (t) => new SpeechSynthesisUtterance(t) })
+    : null;
+let readerVoiceUri = '';
+
 async function detectHardwareBadge(): Promise<void> {
   const nav = navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown | null> } };
   if (nav.gpu) {
@@ -89,8 +98,15 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+function currentVoiceLang(): string {
+  return getVoicesForEngine(engine).find((v) => v.id === voiceId)?.lang ?? '';
+}
+
 function sanitizeFileBase(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'voxforge-audio';
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // città -> citta, not citt-
+    .toLowerCase().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'voxforge-audio';
 }
 
 function drawWaveform(canvas: HTMLCanvasElement, peaks: number[], playRatio = 0): void {
@@ -116,7 +132,83 @@ function drawWaveform(canvas: HTMLCanvasElement, peaks: number[], playRatio = 0)
   });
 }
 
+function readerLang(): string {
+  const guess = guessLanguage(currentDoc.sections.map((s) => s.text).join('\n').slice(0, 20000));
+  return guess === 'unknown' ? navigator.language : guess;
+}
+
+function readerVoices(): SpeechSynthesisVoice[] {
+  return reader ? localVoicesFor(window.speechSynthesis.getVoices(), readerLang()) : [];
+}
+
+function selectedReaderVoice(): SpeechSynthesisVoice | undefined {
+  const voices = readerVoices();
+  return voices.find((v) => v.voiceURI === readerVoiceUri) ?? voices[0];
+}
+
+function readerStatus(): string {
+  if (!reader) return '';
+  if (reader.state !== 'idle') {
+    return `${reader.state === 'paused' ? 'In pausa' : 'Lettura'} · brano ${reader.index + 1} di ${reader.total} · ${reader.sectionTitle}`;
+  }
+  return reader.error
+    ? `Lettura interrotta: ${reader.error}`
+    : 'Voci del dispositivo: niente da scaricare, il testo non esce da qui. Non crea un MP3.';
+}
+
+function readerPanelHtml(): string {
+  if (!reader) return '<small>Questo browser non può leggere ad alta voce.</small>';
+  const voices = readerVoices();
+  const chosen = selectedReaderVoice();
+  if (!chosen) {
+    return `<b>🔊 Leggi subito</b><small>Nessuna voce installata sul dispositivo per questa lingua (${escapeHtml(readerLang())}). Puoi aggiungerne una dalle impostazioni di sistema, oppure creare l'MP3 qui sotto.</small>`;
+  }
+  const { state } = reader;
+  return `
+    <div class="reader-row">
+      ${
+        state === 'idle'
+          ? '<button id="read-play">🔊 Leggi subito</button>'
+          : `<button id="read-play">${state === 'playing' ? '⏸ Pausa' : '▶ Riprendi'}</button><button id="read-stop">⏹ Ferma</button>`
+      }
+      <select id="read-voice" aria-label="Voce del dispositivo">
+        ${voices.map((v) => `<option value="${escapeHtml(v.voiceURI)}" ${v === chosen ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
+      </select>
+    </div>
+    <small id="read-status">${escapeHtml(readerStatus())}</small>`;
+}
+
+/** Redraws only the reader panel, so typing and scrolling elsewhere are not disturbed while it reads. */
+function updateReaderDom(): void {
+  const panel = document.getElementById('reader-panel');
+  if (!panel) return;
+  const focusedId = panel.contains(document.activeElement) ? document.activeElement!.id : '';
+  panel.innerHTML = readerPanelHtml();
+  bindReaderEvents();
+  if (focusedId) (document.getElementById(focusedId) ?? document.getElementById('read-play'))?.focus();
+}
+
+function bindReaderEvents(): void {
+  document.getElementById('read-play')?.addEventListener('click', () => {
+    if (!reader) return;
+    if (reader.state === 'playing') return reader.pause();
+    if (reader.state === 'paused') return reader.resume();
+    const voice = selectedReaderVoice();
+    const chunks = splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs, readerLang());
+    if (!voice || chunks.length === 0) return;
+    reader.rate = speed;
+    reader.start(chunks, voice);
+  });
+  document.getElementById('read-stop')?.addEventListener('click', () => reader?.stop());
+  document.getElementById('read-voice')?.addEventListener('change', (e) => {
+    readerVoiceUri = (e.target as HTMLSelectElement).value;
+    const voice = selectedReaderVoice();
+    if (voice) reader?.setVoice(voice);
+  });
+}
+
 async function handleFileLoad(file: File): Promise<void> {
+  reader?.stop();
   isBusy = true;
   statusMessage = `Parsing ${file.name}...`;
   statusProgress = 0.1;
@@ -125,6 +217,12 @@ async function handleFileLoad(file: File): Promise<void> {
     currentDoc = await parseUploadedFile(file);
     directText = currentDoc.sections.map((s) => s.text).join('\n\n');
     statusMessage = `Loaded "${currentDoc.title}" (${currentDoc.sections.length} sections · ${currentDoc.totalWords} words)`;
+    if (guessLanguage(directText) === 'it' && !currentVoiceLang().startsWith('it')) {
+      // Kokoro in the browser has no Italian voice: an Italian book read by an English voice is unintelligible.
+      engine = 'piper';
+      voiceId = PIPER_VOICES.find((v) => v.lang.startsWith('it'))!.id;
+      statusMessage += ' · Testo italiano: voce italiana Piper selezionata';
+    }
     statusProgress = 0;
   } catch (err) {
     statusMessage = `Parse error: ${err instanceof Error ? err.message : String(err)}`;
@@ -135,13 +233,14 @@ async function handleFileLoad(file: File): Promise<void> {
 }
 
 async function runSynthesizeAndEncode(): Promise<void> {
-  const chunks = splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs);
+  const chunks = splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs, currentVoiceLang());
   if (chunks.length === 0) {
     statusMessage = 'Please enter text or select at least one chapter/page.';
     render();
     return;
   }
 
+  reader?.stop();
   isBusy = true;
   encodedVariants.clear();
   if (activeAudioUrl) {
@@ -285,6 +384,7 @@ function renderStudioView(words: number, estDur: number, chunksCount: number, vo
         <div class="dropzone" id="dropzone">
           <strong>📄 Drop PDF, EPUB, Markdown (.md), or Text (.txt) here</strong>
           <small>or click to browse from your phone / computer</small>
+          <small class="rights-note">Carica solo libri che hai il diritto di usare (tuoi, di pubblico dominio o con licenza). I file protetti da DRM non sono supportati. Il testo resta sul tuo dispositivo.</small>
           <input type="file" id="file-input" accept=".pdf,.epub,.md,.markdown,.txt,application/pdf,application/epub+zip,text/plain,text/markdown" hidden />
         </div>
 
@@ -328,6 +428,8 @@ function renderStudioView(words: number, estDur: number, chunksCount: number, vo
           <span class="stat-pill">Est. <b>${formatDuration(estDur)}</b></span>
           <span class="stat-pill"><b>${chunksCount}</b> neural chunks</span>
         </div>
+
+        <div class="reader-panel" id="reader-panel">${readerPanelHtml()}</div>
       </section>
 
       <!-- 2. SOTA NEURAL TTS ENGINE -->
@@ -512,6 +614,7 @@ function renderVaultView(): string {
 }
 
 function bindStudioEvents(): void {
+  bindReaderEvents();
   const dropzone = app.querySelector('#dropzone') as HTMLElement;
   const fileInput = app.querySelector('#file-input') as HTMLInputElement;
 
@@ -549,6 +652,8 @@ function bindStudioEvents(): void {
           <span class="stat-pill">Est. <b>${formatDuration(estimateDurationSeconds(w, speed))}</b></span>
           <span class="stat-pill"><b>${splitIntoSpeechChunks(currentDoc.sections, 230, chapterPauseMs).length}</b> neural chunks</span>`;
       }
+      if (reader?.state === 'idle') updateReaderDom(); // the language may have changed
+      else reader?.stop();
     });
   }
 
@@ -595,6 +700,7 @@ function bindStudioEvents(): void {
   });
   (app.querySelector('#speed-rng') as HTMLInputElement).addEventListener('input', (e) => {
     speed = Number((e.target as HTMLInputElement).value);
+    if (reader) reader.rate = speed; // from the next sentence
     render();
   });
   (app.querySelector('#pause-rng') as HTMLInputElement).addEventListener('input', (e) => {
@@ -716,6 +822,19 @@ function escapeHtml(str: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+if (reader) {
+  let shownState = reader.state;
+  reader.onChange = () => {
+    const statusEl = document.getElementById('read-status');
+    // Between sentences only the status line changes: redrawing the panel would close an open voice menu.
+    if (statusEl && reader.state === shownState) statusEl.textContent = readerStatus();
+    else updateReaderDom();
+    shownState = reader.state;
+  };
+  window.speechSynthesis.addEventListener?.('voiceschanged', updateReaderDom); // voices load late
+  window.addEventListener('pagehide', () => reader.stop());
 }
 
 void detectHardwareBadge();

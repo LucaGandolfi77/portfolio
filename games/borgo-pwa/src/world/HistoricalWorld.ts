@@ -31,6 +31,8 @@ export class HistoricalWorld {
   events:EraEvents|null=null;
   /** The 1944 air-raid shelter, scene-relative centre and half sizes. */
   shelter:{x:number;z:number;hw:number;hd:number}|null=null;
+  /** The Roman marching camp, scene-relative centre and half size. */
+  camp:{x:number;z:number;half:number}|null=null;
   private walkerState:{x:number;z:number;door:boolean}[]=[];
   private lastTime:number|null=null;
   /** Sandbags laid in the 1944 scene (0 elsewhere). */
@@ -409,6 +411,64 @@ export class HistoricalWorld {
       for(let x=26;x<radius*.92;x+=26)for(const sx of [-1,1])for(const sz of [-1,1]){
         cyl(.07,.11,3.6,8,sx*x,1.8,sz*5.2,0x5d584b);
         box(.38,.5,.38,sx*x,3.7,sz*5.2,epoch==='future'?0x9ee8d8:0xf2ce84);
+      }
+    }
+    if(epoch==='roman'){
+      // Milestones along the Via Emilia, one every Roman mile is too far: one at each end of town.
+      for(const [x,z] of [[-30,4.3],[34,-4.3],[64,4.3]] as [number,number][]){
+        if(obstacles.some(c=>overlapsCircle(ox+x,oz+z,.7,c)))continue;
+        cyl(.34,.4,1.7,12,x,.85,z,0xd2c6ad);
+        box(.95,.18,.95,x,.09,z,0xb7aa90);
+        obstacles.push({kind:'circle',x:ox+x,z:oz+z,r:.5});
+      }
+      // A small marching camp (castra) outside the houses: bank, palisade, tents and a standard.
+      const half=10;
+      const free=(x:number,z:number)=>!obstacles.some(c=>overlapsCircle(ox+x,oz+z,half+1.5,c)) &&
+        ![...NOTE_POINTS,HISTORY_SPAWN,HISTORY_GATE].some(q=>Math.hypot(ox+x-q.x,oz+z-q.z)<half+4) &&
+        Math.abs(x)+half<radius-2 && Math.abs(z)+half<radius-2;
+      const spot=([[58,56],[58,-56],[36,58],[36,-58],[-14,60],[-14,-60]] as [number,number][]).find(([x,z])=>free(x,z));
+      if(spot){
+        const [cx,cz]=spot, gateSide=cz>0?-1:1;
+        for(const side of [-1,1]){
+          // East and west walls.
+          box(.5,1.6,half*2,cx+side*half,.8,cz,0x7a5a37);
+          box(1.6,.4,half*2+1.6,cx+side*(half+.9),.2,cz,0x8f7a55);
+          obstacles.push({kind:'box',x:ox+cx+side*half,z:oz+cz,hw:.35,hd:half});
+          // North and south walls; the one facing the road has a gate.
+          const wz=cz+side*half;
+          if(side===gateSide){
+            for(const gx of [-1,1]){
+              box(half-2,1.6,.5,cx+gx*(half/2+1),.8,wz,0x7a5a37);
+              obstacles.push({kind:'box',x:ox+cx+gx*(half/2+1),z:oz+wz,hw:(half-2)/2,hd:.35});
+              box(.7,3.2,.7,cx+gx*2.2,1.6,wz,0x6a4c2e);
+            }
+            box(5.1,.4,.7,cx,3.1,wz,0x6a4c2e);
+          } else {
+            box(half*2,1.6,.5,cx,.8,wz,0x7a5a37);
+            obstacles.push({kind:'box',x:ox+cx,z:oz+wz,hw:half,hd:.35});
+          }
+        }
+        // Pointed stakes along the top of the palisade.
+        for(let t=-half;t<=half;t+=.7){
+          for(const side of [-1,1]){
+            box(.3,.5,.3,cx+side*half,1.85,cz+t,0x6a4c2e,Math.PI/4);
+            if(side!==gateSide || Math.abs(t)>2.6) box(.3,.5,.3,cx+t,1.85,cz+side*half,0x6a4c2e,Math.PI/4);
+          }
+        }
+        // Rows of leather tents.
+        for(let i=0;i<6;i++){
+          const tx=cx-6+(i%3)*6, tz=cz-gateSide*(3+Math.floor(i/3)*4.2);
+          box(2.6,.06,2.2,tx,.03,tz,0x8d7a5a);
+          roof(tx,tz,2.4,2.2,.05,1.55,i%2?0xb59a6c:0xa88c60);
+          obstacles.push({kind:'box',x:ox+tx,z:oz+tz,hw:1.25,hd:1.15});
+        }
+        // The standard and a fire by the gate.
+        cyl(.06,.06,4.2,6,cx,2.1,cz+gateSide*2.5,0x5b4128);
+        box(1.1,1.3,.05,cx,3.4,cz+gateSide*2.5,0xa3302a);
+        sphere(.18,cx,4.3,cz+gateSide*2.5,0xd9b54a);
+        for(let k=0;k<6;k++){const a=k/6*Math.PI*2;box(.32,.22,.32,cx+3.6+Math.cos(a)*.6,.11,cz+gateSide*4.2+Math.sin(a)*.6,0x8a8478);}
+        cyl(.05,.25,.5,6,cx+3.6,.3,cz+gateSide*4.2,0xe0812f);
+        this.camp={x:cx,z:cz,half};
       }
     }
     let flakCount=0;

@@ -144,8 +144,9 @@ test.describe('Shake Me', () => {
     await expect(page.locator('[data-b="ing"][data-id="gin"]')).toHaveClass(/hint/);
     for (const id of ['gin', 'red-bitter', 'sweet-vermouth']) {
       await b(page, 'ing', id).click();
-      // 1.6 s is about 25 ml: close enough, the jigger settles on 30
-      await hold(page, '[data-hold="pour"]', 1600);
+      // 1.8 s is about 28.4 ml (10 ml/s for 0.5 s, then 18 ml/s): within the
+      // easy tier's 2.5 ml snap window, so the jigger settles on 30
+      await hold(page, '[data-hold="pour"]', 1800);
       await expect(page.locator('.readout')).toHaveText('30 ml');
       await b(page, 'addml').click();
     }

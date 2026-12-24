@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bros-saga-pwa";
-const __VERSIONED_APP_VERSION = "0.7.0";
+const __VERSIONED_APP_VERSION = "0.8.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["bros-saga-v1"];
@@ -11,7 +11,7 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './art/ui/title.webp', './art/ui/icon-192.png', './art/ui/icon-512.png',
-  './art/sprites/atlas.png', './art/sprites/atlas.json',
+  './art/sprites/atlas.webp', './art/sprites/atlas.json',
   './art/tiles/atlas.png', './art/tiles/atlas.json',
   './art/areas/plains.webp', './art/areas/forest.webp', './art/areas/town.webp',
   './art/areas/cavern.webp', './art/areas/harbour.webp', './art/areas/keep.webp',

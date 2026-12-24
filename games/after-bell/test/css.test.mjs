@@ -15,3 +15,8 @@ test('click-through battle overlays are re-disabled under .screen.clear', () => 
 test('the base rule that makes overlays click-through still exists', () => {
   assert.ok(/\.b-plates,\.b-floats,\.b-targets\{[^}]*pointer-events:none/.test(css));
 });
+/* The old paper texture was a 9px grid of dots over every screen, the 3D view included. Players read it as a dot grid on the screen. */
+test('no dot-grid overlay over the screens', () => {
+  assert.ok(!/\.screen::(before|after)\{[^}]*radial-gradient/.test(css), 'dot texture on .screen is back');
+  assert.ok(!/radial-gradient\(circle at 1px 1px/.test(css), '1px dot pattern is back');
+});

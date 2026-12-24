@@ -187,6 +187,8 @@ export class StreetMobility {
   drainEvents(){const e={horns:this.horns,startles:this.startles};this.horns=[];this.startles=[];return e;}
   readonly busStops: { position:MapPoint; route:StreetRoute; at:number; period:number; line:number }[]=[];
   readonly crossings: Crossing[]=[];
+  /** Speed factor for vehicles: drivers go slowly in thick fog. */
+  pace=1;
   constructor(graph=mobilityGraph()) {
     this.graph=graph;
     // Pick connected road loops around each district. Disconnected OSM fragments are skipped.
@@ -325,7 +327,7 @@ export class StreetMobility {
         if(at<0.25 && signalPhase(a.crossing.node,a.crossing.axis,minute)!=='green') { a.speed=0; continue; }
       }
       const nearSchool=distance(a,{x:20,z:-342})<240 || distance(a,{x:157,z:401})<240;
-      const target=a.desired*(rush && mode==='car'?(nearSchool?0.48:0.8):1);
+      const target=a.desired*(rush && mode==='car'?(nearSchool?0.48:0.8):1)*(mode==='foot'?1:this.pace);
       let limit=target, nextIndex=-1, nextDistance=Infinity;
       for(const [i,s] of a.route.stops.entries()) {
         const d=mod(s.at-a.at,a.route.length);

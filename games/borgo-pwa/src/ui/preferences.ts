@@ -1,3 +1,4 @@
+import { withKey, touchScreen } from './keyHints';
 import { qualities } from '../game/life';
 import { STREAMED_MODELS } from '../data/streamedModels';
 import { OPTIONAL_MODELS } from '../data/optionalModels';
@@ -43,7 +44,7 @@ export function renderPreferences(
     b.onclick = fn;
     root.append(b);
   }
-  action(t('Mostra o nascondi prestazioni · F3', 'Show or hide performance · F3'), () => {
+  action(withKey(t('Mostra o nascondi prestazioni', 'Show or hide performance'), 'F3', touchScreen()), () => {
     const debug=document.getElementById('life-debug');
     if(debug) debug.hidden=!debug.hidden;
   });

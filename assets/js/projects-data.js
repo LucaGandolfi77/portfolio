@@ -589,6 +589,15 @@ const PROJECTS_DATA = [
     "badgeColor": "#ff9f43"
   },
   {
+    "id": "ombra-fidenza",
+    "title": "Ombra di Fidenza — alberi e calore estivo",
+    "description": "Alberi e calore estivo a Fidenza solo con dati pubblici: temperatura del suolo da 13 passaggi Landsat (2023–2025), chioma dalla mappa delle altezze a 1 m, alberi OpenStreetMap. Mappa a livelli, grafico chioma–calore, strade calde senza ombra, scuole, metodo e limiti dichiarati, Diario di bottega. PWA offline.",
+    "href": "projects/ombra-fidenza/index.html",
+    "emoji": "🌳",
+    "badge": "Data",
+    "badgeColor": "#2f9e5a"
+  },
+  {
     "id": "cabriolo-5am",
     "title": "Cabriolo, 5:00",
     "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle 5 di mattina per vedere l'alba, ascoltare musica e sentirsi immortali. 5 capitoli, 5 minigiochi, 4 finali multipli. PWA offline.",
@@ -618,10 +627,10 @@ const PROJECTS_DATA = [
   {
     "id": "cockpit-arena",
     "title": "Cockpit Arena",
-    "description": "Gestisci un gallo stilizzato: allenalo, compragli l’equipaggiamento e portalo alla vittoria del campionato. Combattimenti a turni con timing Perfect/Good/Miss, scommesse con crediti virtuali (quote, squash, storico), simulazioni AI e sfida giornaliera. PWA offline, EN/IT, zero librerie.",
+    "description": "Lega comica di wrestling tra galli cartoon: otto lottatori originali modellati e animati in Blender, combattimenti in tempo reale con guardia, schivate e Contro!, minigiochi di allenamento, rivali con carattere e un campionato con storia e finale. Sfida del giorno, tre difficoltà, tutorial, comandi touch e mancini. PWA offline, IT/EN.",
     "href": "projects/cock-fight/index.html",
     "emoji": "🐓",
-    "badge": "Sim",
+    "badge": "Game",
     "badgeColor": "#ff5d8f"
   }
 ];

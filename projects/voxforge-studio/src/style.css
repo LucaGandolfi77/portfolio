@@ -399,3 +399,35 @@ audio {
   font-size: 13px;
   cursor: pointer;
 }
+
+.rights-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.reader-panel {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.reader-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reader-row button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+.reader-row select {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 44px;
+}
+.reader-panel small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}

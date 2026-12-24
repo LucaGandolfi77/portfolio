@@ -1,9 +1,11 @@
 /* Procedural Web Audio ambient soundscape & offline Web Speech recital for Spoon River */
 
+import { createSoundscape } from './soundscape.js';
+
 export function createAudio(state) {
   let ctx = null;
   let master = null;
-  let windGain = null;
+  let scape = null;
   let unlocked = false;
 
   function init() {
@@ -15,7 +17,7 @@ export function createAudio(state) {
     master.gain.value = state.sound ? 0.65 : 0.0;
     master.connect(ctx.destination);
 
-    // Subtle whispering pine wind (filtered pink-ish noise with slow LFO)
+    // One pink-ish noise buffer feeds wind, rain, river and the whispers
     const len = ctx.sampleRate * 3;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const ch = buf.getChannelData(0);
@@ -27,26 +29,7 @@ export function createAudio(state) {
       b2 = 0.950 * b2 + white * 0.048;
       ch[i] = (b0 + b1 + b2) * 0.25;
     }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 340;
-    filter.Q.value = 1.6;
-
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.11;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 140;
-    lfo.connect(lfoGain).connect(filter.frequency);
-    lfo.start();
-
-    windGain = ctx.createGain();
-    windGain.gain.value = 0.16;
-    src.connect(filter).connect(windGain).connect(master);
-    src.start();
+    scape = createSoundscape(ctx, master, buf);
     unlocked = true;
   }
 
@@ -140,8 +123,14 @@ export function createAudio(state) {
     }
   }
 
+  const live = () => ctx && scape && state.sound && ctx.state === 'running';
+
   return {
     unlock,
+    /** Called a few times a second with sceneCtrl.getAmbience(). */
+    ambience(amb) { if (live() && !document.hidden) scape.update(amb); },
+    bell(strokes) { if (live()) scape.bell(strokes); },
+    whisper(x, z, syllables) { if (live()) scape.whisper(x, z, syllables); },
     get unlocked() { return unlocked; },
     playFootstep,
     playOpenTomb,

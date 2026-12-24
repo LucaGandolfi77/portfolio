@@ -1,0 +1,138 @@
+[
+ {
+  "id": "pepe",
+  "name": "Pepe Crestafiamma",
+  "colors": {
+   "body": "#e8542f",
+   "belly": "#ffcf8a",
+   "comb": "#d8162e",
+   "beak": "#ffb22c",
+   "legs": "#f29b28",
+   "gear": "#2a5cff",
+   "tail": "#3a2a6a"
+  },
+  "gear": "gloves",
+  "size": 1,
+  "special": "flurry",
+  "boss": false
+ },
+ {
+  "id": "duchessa",
+  "name": "Duchessa Plumà",
+  "colors": {
+   "body": "#f4f1ea",
+   "belly": "#ffffff",
+   "comb": "#e23a6e",
+   "beak": "#f0b43c",
+   "legs": "#e8a83c",
+   "gear": "#7a3cf0",
+   "tail": "#6c4bd8"
+  },
+  "gear": "mask",
+  "size": 0.96,
+  "special": "volley",
+  "boss": false
+ },
+ {
+  "id": "bruno",
+  "name": "Bruno Bargiglio",
+  "colors": {
+   "body": "#7a4a2a",
+   "belly": "#d7a06a",
+   "comb": "#c8102e",
+   "beak": "#e0a030",
+   "legs": "#c88a2a",
+   "gear": "#1f8a4c",
+   "tail": "#2c2c2c"
+  },
+  "gear": "belt",
+  "size": 1.16,
+  "special": "slam",
+  "boss": false
+ },
+ {
+  "id": "kiki",
+  "name": "Kiki Zampalesta",
+  "colors": {
+   "body": "#ffd23c",
+   "belly": "#fff2b0",
+   "comb": "#ff5a3c",
+   "beak": "#ff9a2c",
+   "legs": "#ff9a2c",
+   "gear": "#00b4d8",
+   "tail": "#ff7a00"
+  },
+  "gear": "band",
+  "size": 0.82,
+  "special": "tornado",
+  "boss": false
+ },
+ {
+  "id": "ovidio",
+  "name": "Maestro Ovidio",
+  "colors": {
+   "body": "#bfc3c9",
+   "belly": "#eef0f2",
+   "comb": "#b0303c",
+   "beak": "#d8b060",
+   "legs": "#c8a050",
+   "gear": "#c03a2b",
+   "tail": "#5a6270"
+  },
+  "gear": "robe",
+  "size": 0.94,
+  "special": "palm",
+  "boss": false
+ },
+ {
+  "id": "rocco",
+  "name": "Rocco Banana",
+  "colors": {
+   "body": "#2b2b3a",
+   "belly": "#5a5a74",
+   "comb": "#ff2e88",
+   "beak": "#ffc23c",
+   "legs": "#ffb02c",
+   "gear": "#ffd700",
+   "tail": "#00d1b2"
+  },
+  "gear": "cape",
+  "size": 1.04,
+  "special": "dive",
+  "boss": false
+ },
+ {
+  "id": "nebbia",
+  "name": "Nebbia",
+  "colors": {
+   "body": "#3a3f5c",
+   "belly": "#6a7092",
+   "comb": "#9b5de5",
+   "beak": "#c8c8d8",
+   "legs": "#8a8aa0",
+   "gear": "#14141c",
+   "tail": "#14141c"
+  },
+  "gear": "hood",
+  "size": 0.92,
+  "special": "smoke",
+  "boss": false
+ },
+ {
+  "id": "corona",
+  "name": "Re Corona",
+  "colors": {
+   "body": "#c8901e",
+   "belly": "#ffe08a",
+   "comb": "#e0102a",
+   "beak": "#fff0a0",
+   "legs": "#e8b030",
+   "gear": "#8a1a2a",
+   "tail": "#1a6a4a"
+  },
+  "gear": "crown",
+  "size": 1.1,
+  "special": "dawn",
+  "boss": true
+ }
+]

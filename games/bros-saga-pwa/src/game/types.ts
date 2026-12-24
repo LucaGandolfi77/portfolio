@@ -1,10 +1,10 @@
 export type BroId = 'nib' | 'tock';
 export type Element = 'fire' | 'thunder' | 'none';
-export type MoveKind = 'jump' | 'hammer' | 'hand' | 'bros' | 'power' | 'spark';
+export type MoveKind = 'kick' | 'pull' | 'hand' | 'twin' | 'power' | 'spark';
 export type StatusKind = 'stun' | 'burn' | 'shock' | 'defdown';
 export type CueButton = 'a' | 'b';
 export type CueKind = 'tap' | 'hold';
-export type EnemyTelegraph = 'jump' | 'hammer' | 'blast';
+export type EnemyTelegraph = 'kick' | 'pull' | 'blast';
 export type DefendResult = 'none' | 'dodge' | 'parry' | 'hit';
 /** Accuracy of a single timing press. */
 export type CueGrade = 'ok' | 'good' | 'perfect';

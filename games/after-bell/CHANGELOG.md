@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.10.0] - 2026-12-21
+
+### Added
+
+- Autosave when the app goes to the background (a phone may close it there), progress on the current Afterhours floor included.
+- Battle: a one-time card on how weaknesses work, a fast-battle toggle (⏩, remembered), an Again button that repeats your last attack or skill on the same enemy (or the next one standing).
+- Deadline warnings a week, three days and one day before a deadline and on the day itself; for main deadlines (which end the game) the last three are a card you must acknowledge.
+- Gamepad in menus, dialogue, battle and the tutorial: D-pad or stick moves, A selects, B goes back, Start pauses.
+- Settings: Large text and Vibration (on phones that support it: hits, criticals, team attacks, perfect notes).
+- Rhythm: every lane has its own shape (▲ ■ ● ◆) on notes and pads, not only a colour.
+- Tutorial: a small drawing on every page.
+
+### Changed
+
+- Weaknesses already in the Yearbook (enemy beaten or scanned before) show on the enemy from the first turn.
+- Quitting a song pauses it while you decide.
+- Overlapping enemy name plates are staggered; the duplicate whose-turn name is hidden while the command menu is open.
+
+### Fixed
+
+- On phones held sideways the first letter of the time-of-day title was cut by the diagonal.
+
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- First visit to the Afterhours shows a short controls card (touch or keyboard version); it leaves after a few steps or a tap.
+- Battle: keys 1-9 pick a command or a target, Esc goes back.
+- Rhythm: on a touch screen the whole lane is a pad, not only the button under it.
+
+### Changed
+
+- Phones held sideways: the battle menu moves to the right side so enemies stay visible, the date bar on the town map is compact, the rhythm lanes are wide.
+- Desktop: the battle menu sits on the right instead of across the whole screen.
+- Small phones: compact enemy name plates; the action button sits above SNEAK so it no longer covers the stick.
+- Erasing a save and quitting a song ask with the game's own yes/no sheet instead of the browser dialog.
+- Performance on phones: the 3D view renders at most 1.5x pixels on touch screens, and audio pauses while the app is in the background.
+
+### Fixed
+
+- Notifications covered the slot title on the town map and the menu button in the Afterhours.
+- The HYPE label and value were clipped at both ends of the bar.
+- Text speed showed ON/OFF instead of Fast/Normal.
+- Switching language from Settings on the title screen jumped back to the title.
+- The speaker name tag in dialogue was clipped at the top.
+
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- How to play: a seven-page tutorial (goal and deadlines, the school day, stats and friends, exploring, battles, music, saving) in English and Italian. It opens once before the first new game and can be reopened from the title screen, Settings and Menu → Options. Works with touch (tap or swipe), mouse and keyboard (arrows, Enter, Esc to skip).
+
+### Fixed
+
+- Removed the dot-grid texture that covered every screen, the 3D dungeon view included.
+
 ## [0.7.1] - 2026-12-13
 
 - Fix: the battle menu (Attack, Skill, Item...) could not be clicked or tapped, only used from the keyboard. A full-screen target layer was swallowing every click.

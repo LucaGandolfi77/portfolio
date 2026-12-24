@@ -77,6 +77,30 @@ Dopo la build il comando conta anche `dist`. Usa `--build /percorso/build`
 per una cartella diversa. I conteggi sono byte logici, senza seguire link
 simbolici. Il trasferimento HTTP dipende dalla compressione e dalla cache.
 
+## Alberi a celle e prova a misura di telefono (0.13.0)
+
+Gli alberi dell'ortofoto e dei filari OSM (circa 4.400) erano un'unica geometria
+di circa 350.000 triangoli, disegnata e messa in ombra da qualunque punto della
+città, anche dove non se ne vedeva nessuno. Ora sono divisi in celle di 256 metri:
+vicino al giocatore (raggio di dettaglio del profilo più 50 metri) l'albero
+completo con ombra, più lontano una chioma semplice senza ombra, oltre la nebbia
+niente.
+
+Misura in Eco, vista 375×812 con emulazione touch nel browser di sviluppo
+(non è hardware di un telefono: valgono i triangoli e le draw call, non gli FPS),
+con `window.__borgo` disponibile solo con `npm run dev`:
+
+| Punto | Draw call prima / dopo | Triangoli prima / dopo |
+| --- | --- | --- |
+| Centro (Obelisco) | 295 / 303 | 1,08 M / 0,73 M |
+| Stazione | 104 / 118 | 0,58 M / 0,24 M |
+| Zona est (Dolce Vita) | 46 / 48 | 0,53 M / 0,18 M |
+| Via Coduro | 25 / 24 | 0,51 M / 0,16 M |
+
+Gli edifici lontani erano già semplificati dallo streaming a celle (sagoma e tetto
+oltre il raggio di dettaglio), anche nella zona nuova: il costo fisso veniva dagli
+alberi. Le draw call in più sono le celle di alberi vicine.
+
 ## Abitanti animati e oggetti dinamici
 
 Il renderer raggruppa le parti rigide dei personaggi per geometria, materiale

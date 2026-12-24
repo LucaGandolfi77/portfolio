@@ -2,7 +2,8 @@ import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
 import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
-import { boardDepartures, clock, kindName, platformSpot, projectOnTrack, spotBeside, TRACKS } from '../game/mainline';
+import { boardDepartures, clock, fogDelayNote, kindName, platformSpot, projectOnTrack, spotBeside, TRACKS } from '../game/mainline';
+import { localTime } from '../simulation/Seasons';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -140,10 +141,12 @@ export class MapPanel {
     byId('legend-regional').textContent = kindName('regional', lang);
     byId('legend-highspeed').textContent = kindName('highspeed', lang);
     byId('legend-railcar').textContent = it ? 'Linea Salsomaggiore' : 'Salsomaggiore line';
+    const fog = localTime(last.state).mist >= 1;
     const rows = boardDepartures(last.state.elapsed, 5).map(d => {
       const svc = d.service;
-      const when = d.status === 'boarding' ? (it ? `in partenza · ${clock(d.departsIn)}` : `boarding · ${clock(d.departsIn)}`)
-        : `${it ? 'arriva tra' : 'arrives in'} ${clock(d.arrivesIn)}`;
+      const when = (d.status === 'boarding' ? (it ? `in partenza · ${clock(d.departsIn)}` : `boarding · ${clock(d.departsIn)}`)
+        : `${it ? 'arriva tra' : 'arrives in'} ${clock(d.arrivesIn)}`) +
+        (fog && d.status !== 'boarding' ? ` · <b class="fog-delay">${fogDelayNote(lang)}</b>` : '');
       return `<tr class="${svc.kind}${d.status === 'boarding' ? ' boarding' : ''}"><td><i></i>${kindName(svc.kind, lang)} <small>${svc.number}</small></td>` +
         `<td>${svc.to[lang]}</td><td>${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}</td><td>${when}</td></tr>`;
     }).join('');

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vetralia — Automi a Carica</title>
+<meta name="description" content="Arena 3 contro 3 tra automi a molla in una città di vetrai: ogni colpo scarica la molla, e per ricaricarti devi fermarti. Contro bot, offline.">
+<meta name="theme-color" content="#173f49">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vetralia">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{"imports":{"three":"../_vendor/three.module.js"}}</script>
+</head>
+<body data-screen="loading">
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main id="game" hidden>
+  <h2 class="sr" data-t="mode"></h2>
+  <div id="touch"></div>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="numbers" aria-hidden="true"></div>
+  <div id="score" aria-hidden="true"><div class="gears lapis"></div><div id="clock">3:00</div><div class="gears coral"></div></div>
+  <p id="score-text" class="sr" aria-live="polite"></p>
+  <button id="btn-pause" type="button" aria-label="Pausa"><i></i><i></i></button>
+  <div id="notice" role="status"></div>
+  <div id="lesson" hidden><span></span><button type="button" id="btn-skip" data-t="skip"></button></div>
+  <div id="stick-move" class="stick"><i></i></div>
+  <div id="stick-aim" class="stick"><i></i></div>
+  <button id="btn-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><g><circle cx="15" cy="15" r="8"/><circle cx="33" cy="15" r="8"/><path d="M24 17v24M19 41h10"/></g></svg><b data-t="key"></b></button>
+  <button id="btn-full" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/></svg><b data-t="move"></b></button>
+  <div id="hurt"></div>
+</main>
+
+<section id="title" class="sheet" hidden>
+  <header><p class="plate">N. 1</p><h1>Vetralia</h1><p class="sub" data-t="sub"></p><p class="tag" data-t="tag"></p></header>
+  <ol class="rules"><li data-t="rule1"></li><li data-t="rule2"></li><li data-t="rule3"></li></ol>
+  <nav><button id="btn-play" class="brass" type="button" data-t="play"></button><button id="btn-options" type="button" data-t="options"></button><a href="../../games.html" data-t="home"></a></nav>
+</section>
+
+<section id="choose" class="sheet" hidden>
+  <header><h2 data-t="pick"></h2><p class="sub" data-t="mode"></p></header>
+  <div id="heroes" role="radiogroup"></div>
+  <div id="card" aria-live="polite"></div>
+  <fieldset><legend data-t="level"></legend><div id="levels" role="radiogroup"></div></fieldset>
+  <nav><button id="btn-back" type="button" data-t="back"></button><button id="btn-start" class="brass" type="button" data-t="play"></button></nav>
+</section>
+
+<section id="options" class="sheet small" hidden>
+  <header><h2 data-t="options"></h2></header>
+  <div id="switches"></div>
+  <nav><button id="btn-close" class="brass" type="button" data-t="back"></button></nav>
+</section>
+
+<section id="paused" class="sheet small" hidden>
+  <header><h2 data-t="pause"></h2></header>
+  <nav class="col"><button id="btn-resume" class="brass" type="button" data-t="resume"></button><button id="btn-options2" type="button" data-t="options"></button><button id="btn-quit" type="button" data-t="quit"></button></nav>
+</section>
+
+<section id="result" class="sheet" hidden>
+  <header><h2 id="result-title"></h2><p class="sub" id="result-sub"></p></header>
+  <div id="result-table"></div>
+  <nav><button id="btn-menu" type="button" data-t="menu"></button><button id="btn-again" class="brass" type="button" data-t="again"></button></nav>
+</section>
+
+<p id="loading" role="status">Accendo la fornace…</p>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-/* The arcade: a showcase first, then the main list, then a closed archive. */
-const SHOWCASE = ['ultimo-colore', 'bar-blu', 'shake-me', 'agente-zero', 'italy-3d-flight-sim', 'piano-fall', 'esposta', 'mani-doliva'];
+/* The arcade: a showcase first, then the main list, then a closed archive.
+   The showcase order is owned by assets/js/catalog-data.js (shelves.showcase):
+   the pages must render exactly that list, in that order. */
+const showcaseOf = (page) => page.evaluate(() => window.PORTFOLIO_CATALOG.shelves.showcase.slice());
 const ids = (locator) => locator.evaluateAll((nodes) => nodes.map((n) => n.dataset.cardId));
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -13,6 +15,10 @@ for (const path of ['/games.html', '/games/index.html']) {
     });
 
     test('showcase in order, archive closed, nothing lost', async ({ page }) => {
+      const SHOWCASE = await showcaseOf(page);
+      const archive = await page.evaluate(() => window.PORTFOLIO_CATALOG.shelves.archive);
+      expect(SHOWCASE.length).toBeGreaterThan(0);
+      expect(SHOWCASE.filter((id) => archive.includes(id))).toEqual([]);
       expect(await ids(page.locator('.catalog-showcase .catalog-card'))).toEqual(SHOWCASE);
       const all = await page.evaluate(() => window.PORTFOLIO_CATALOG.games.map((g) => g.id));
       const listed = await ids(page.locator('[data-catalog-grid] a[data-card-id]'));
@@ -55,6 +61,7 @@ for (const path of ['/games.html', '/games/index.html']) {
 
 test('home: the showcase, then the other featured games behind a button', async ({ page }) => {
   await page.goto('/');
+  const SHOWCASE = await showcaseOf(page);
   const cards = page.locator('#gamesFeaturedGrid .catalog-card');
   await expect(cards).toHaveCount(SHOWCASE.length);
   const hrefs = await cards.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('href')));

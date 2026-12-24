@@ -13,6 +13,27 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 const S = (page) => page.evaluate(() => window.__spikeSands.state);
+/* Presses Space from inside the page as soon as the moment comes, in the same task
+   as the check. The game clock moves at most 50 ms a frame while a slow runner can
+   spend a few frames on a CDP round trip, and a tap is judged only up to 0.22 s
+   after contact: waiting here and pressing in a second round trip turned good taps
+   into misses on CI. The key event goes to the focused element, like a real press,
+   and through the game's own keydown handler. */
+const spaceWhen = (page, when) => page.evaluate((w) => new Promise((resolve, reject) => {
+  const t0 = performance.now();
+  const tick = () => {
+    const s = window.__spikeSands.state;
+    if (w === 'toss' ? s.stage === 'toss' : s.stage === 'flight' && s.clock > s.tc - 0.05) {
+      const target = document.activeElement || document.body;
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      target.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }));
+      resolve(); return;
+    }
+    if (performance.now() - t0 > 30000) { reject(new Error(`no ${w} moment within 30 s (stage ${s.stage})`)); return; }
+    setTimeout(tick, 4);
+  };
+  tick();
+}), when);
 const start = async (page) => { await page.click('#btn-drill'); await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 30000 }); };
 
 test('title, language, settings remembered after a reload', async ({ page }) => {
@@ -48,10 +69,8 @@ test('the dig drill end to end with perfect timing: 10 balls, 30 points, 3 stars
 test('timing with the keyboard: an early tap is ignored, a tap near contact is judged, no tap is a miss', async ({ page }) => {
   test.setTimeout(120000);
   await boot(page); await start(page);
-  await page.waitForFunction(() => window.__spikeSands.state.stage === 'toss', null, { timeout: 30000 });
-  await page.keyboard.press('Space');                                              // before the coach even hits: does not count
-  await page.waitForFunction(() => { const s = window.__spikeSands.state; return s.stage === 'flight' && s.clock > s.tc - 0.05; }, null, { timeout: 30000, polling: 'raf' });
-  await page.keyboard.press('Space');
+  await spaceWhen(page, 'toss');                                                   // before the coach even hits: does not count
+  await spaceWhen(page, 'near');                                                   // 50 ms of game time before contact
   await page.waitForFunction(() => window.__spikeSands.state.results.length === 1, null, { timeout: 30000 });
   const r = (await S(page)).results[0]; expect(['perfect', 'good', 'weak']).toContain(r);
   await page.waitForFunction(() => window.__spikeSands.state.results.length === 2, null, { timeout: 30000 });
@@ -198,7 +217,9 @@ test('rebinding: the tap key can be changed, is used in a match and survives a r
   await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-settings'); await page.click('#btn-keys'); await expect(page.locator('#binds .row').first()).toContainText('J');
   await page.click('#btn-keys-back'); await page.click('#btn-back'); await page.click('#btn-play'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
-  await expect(page.locator('#hint')).toContainText('J: tap');
+  // the key hint is only written for a fine pointer (main.js: no key hint under pointer:coarse, i.e. on a phone)
+  if (!(await page.evaluate(() => matchMedia('(pointer:coarse)').matches))) await expect(page.locator('#hint')).toContainText('J: tap');
+  else await expect(page.locator('#hint')).not.toContainText('J: tap');
   await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
   let hit = false;
   for (let i = 0; i < 80 && !hit; i++) { await page.waitForTimeout(250); if (await page.locator('#ring:not(.hidden)').count()) { await page.keyboard.press('KeyJ'); hit = true; } }

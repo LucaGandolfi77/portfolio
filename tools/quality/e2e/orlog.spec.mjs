@@ -32,7 +32,7 @@ test.describe('ORLOG — Cozy Longhouse', () => {
     expect(errors).toEqual([]);
   });
 
-  test('boots the longhouse, starts a duel and offers all 11 favors', async ({ page }) => {
+  test('boots the longhouse, starts a duel and offers all 13 favors and 15 guests (counts from 0.3.0)', async ({ page }) => {
     const errors = await boot(page);
     await expect(page.locator('[data-mode]')).toHaveCount(6);
     await expect(page.locator('#langBtn')).toHaveText('EN');
@@ -52,7 +52,7 @@ test.describe('ORLOG — Cozy Longhouse', () => {
     await page.waitForTimeout(240);
     await page.evaluate(() => document.getElementById('rollBtn').click());
     await expect(page.locator('#favorPanel')).not.toHaveClass(/hidden/);
-    await expect(page.locator('[data-favor]')).toHaveCount(11);
+    await expect(page.locator('[data-favor]')).toHaveCount(13);
 
     const hasFavor = await page.locator('[data-favor]:not([disabled])').count();
     if (hasFavor) {
@@ -61,7 +61,7 @@ test.describe('ORLOG — Cozy Longhouse', () => {
     }
 
     await page.evaluate(() => document.getElementById('gameLoreBtn').click());
-    await expect(page.locator('.lore-card')).toHaveCount(10);
+    await expect(page.locator('.lore-card')).toHaveCount(15);
     await expect(page.locator('.lore-portrait').first()).toBeVisible();
     await page.evaluate(() => document.getElementById('loreClose').click());
 

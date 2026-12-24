@@ -34,3 +34,23 @@ describe('east and south extension', () => {
     expect(Math.hypot(end.x - far.x, end.z - far.z)).toBeLessThan(40);
   });
 });
+
+describe('Coduro and Casella', () => {
+  it('name the hamlet on the Via Emilia and the farms at the end of Via Coduro', async () => {
+    const { districtAt } = await import('../src/world/DistrictManager');
+    const { DISCOVERIES } = await import('../src/data/town');
+    const { buildCityColliders, CollisionWorld } = await import('../src/data/colliders');
+    const world = new CollisionWorld(buildCityColliders());
+    const graph = new MobilityGraph();
+    for (const id of ['coduro', 'casella']) {
+      const place = DISCOVERIES.find(d => d.id === id)!;
+      expect(districtAt(place)?.id, id).toBe(id);
+      const route = graph.route(OBELISK, place, 'foot');
+      const end = route[route.length - 1];
+      expect(Math.hypot(end.x - place.x, end.z - place.z), id).toBeLessThan(place.radius);
+      expect(world.isFree(end.x, end.z, 0.4), id).toBe(true);
+    }
+    // The «FIDENZA Coduro via Emilia» bus stops (OpenStreetMap) are in the hamlet.
+    expect(districtAt({ x: 1752, z: 721 })?.id).toBe('coduro');
+  });
+});
