@@ -9,25 +9,25 @@ Ramo `claude/paris-steampunk-hunt`, worktree `/Volumes/PortableSSD/portfolio-wor
 - `blender/`: modelli, scheletri e clip da script; scrivono `models/*.csp` e `src/data/sockets.js`.
 - `test/_bot.mjs` + `scripts/hunts.mjs`: un finto umano (riflessi 250 ms, mira tremante) che misura le cacce.
 
-## Stato
-- [x] Design, simulazione della caccia, vista provvisoria
-- [ ] Fetta verticale: Colombe, Lampionaia, Lavandaia, Canale
-- [ ] Gioco completo
-- [ ] Rifinitura, prove, catalogo
+## Stato (0.1.0, completo dall'inizio alla fine)
+- [x] Quattro quartieri, tre sale sotterranee, otto specie di macchine e tre grandi, sei persone
+- [x] Dieci missioni con tre finali, cinque incarichi, otto contratti, abilità, migliorie, cappotti, scambi, salvataggi
+- [x] Musica dal vivo, menu, opzioni, due lingue, telefono in orizzontale e verticale, tastiera, mouse, gamepad
+- [x] PWA, catalogo, test
 
-## Ogni meccanica chiesta, e che forma ha qui
-| Richiesta | Qui |
-|---|---|
-| corsa, schivata, accucciarsi, arrampicata, tetti, cavi | fatto nella simulazione: scavalco e salto automatici, pluviali, cavi della posta |
-| branchi, sensi, allarmi, mestieri | lampionaie che riaccendono i lampioni, lavandaie in branco, macchine che bevono agli idranti |
-| scansione | il diapason: voci, percorsi, tubi |
-| componenti staccabili | ogni parte toglie abilità (`off`) e sposta la lancetta |
-| elementi | gelo, olio, brace, scintilla + bagnato; gelo poi brace = sbalzo termico, olio + fuoco = incendio |
-| furtività | luce dei lampioni, vapore che nasconde, rumore; lampioni che si rompono |
-| trappole e lacci | un solo attrezzo, l'Argano: filo fra due punti qualsiasi |
-| mira lenta | mentre si tiene la nota, finché dura il fiato |
-| accordare e cavalcare | gioco di tre note; Staffetta cavalcabile |
-| raccolta, creazione, migliorie, abilità, abiti, mercanti | da fare |
-| missioni, secondarie, contratti, punti d'ascolto, officine | da fare |
-| giorno, notte, meteo | ore del giorno pronte, meteo da fare |
-| difficoltà e modo storia | Storia / Caccia / Virtuosa |
+## Prove
+- `node --test test/*.test.mjs`: campagna intera, cacce e tre grandi combattute da un finto umano, testi nelle due lingue, elenco dei file, e una camminata che controlla che ogni tubo, tetto, cassetta, persona e meta si possa raggiungere.
+- `tools/quality/e2e/citta-scordata.spec.mjs`: prima caccia con i soli pollici, salvataggio e ricarica, menu, senza rete (solo Chromium).
+- Dopo aver aggiunto o tolto file: `node scripts/files.mjs`.
+- Parametri utili nell'indirizzo: `?at=x,z&y=..&yaw=..`, `?m=m4`, `?q=bassa|media|alta`, `?lang=en`, `?fixed`, `?nosw`.
+
+## Trappole già incontrate
+- Mai una proprietà di nome `then` su oggetti restituiti da `page.evaluate`: diventano promesse.
+- I tubi sono solo un dato: se la testa non arriva sopra il bordo, non portano da nessuna parte. Li controlla `reach.test.mjs`.
+- +x è a sinistra sullo schermo quando si guarda verso +z; sottoterra è z > 236.
+
+## Tagliato di proposito
+Nuoto, piantare campi ovunque, più di una macchina cavalcabile, armature a pezzi, macchine doppiate con nomi diversi, conseguenze del finale sulla città giocabile (si vedono nell'epilogo; poi si torna alla sera prima).
+
+## Da verificare con persone vere
+iPhone reale (fotogrammi, calore, audio), ascolto della musica, difficoltà.

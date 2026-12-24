@@ -15,7 +15,7 @@ export class Hud {
   show(on) { this.el.hidden = !on; }
   set(k, v, f) { if (this.last[k] !== v) { this.last[k] = v; f(v); } }
   update(sim, dev) {
-    const p = sim.player; if (this.bossK && sim.boss) this.bossBar(sim.boss.m); this.set('hp', Math.ceil(p.hp / p.hpMax * 40), (v) => { this.pipes.forEach((e, i) => { e.style.height = `${Math.max(0, Math.min(1, (v - i * 4) / 4)) * 100}%`; }); this.el.classList.toggle('low', v <= 12); });
+    const p = sim.player; if (this.bossK && !sim.boss?.on) this.boss(null); if (this.bossK) this.bossBar(sim.boss.m); this.set('hp', Math.ceil(p.hp / p.hpMax * 40), (v) => { this.pipes.forEach((e, i) => { e.style.height = `${Math.max(0, Math.min(1, (v - i * 4) / 4)) * 100}%`; }); this.el.classList.toggle('low', v <= 12); });
     this.set('foc', Math.round(p.focus / 2), (v) => { this.breath.style.width = `${v * 2}%`; });
     this.set('tool', `${p.tool}|${sim.ammo[TOOLS[p.tool].ammo] ?? ''}|${p.essence}|${sim.ammo[p.essence]}|${sim.ammo.tisana}|${dev}`, () => {
       const n = p.tool === 'mantice' ? sim.ammo[p.essence] : sim.ammo[TOOLS[p.tool].ammo]; this.b.fire.innerHTML = ICON[p.tool]; this.b.tool.innerHTML = `${ICON[p.tool]}<em>${n}</em>`; const e = p.tool === 'mantice' || p.tool === 'argano'; this.b.ess.style.display = e ? '' : 'none'; this.b.ess.innerHTML = `${ICON[p.essence]}<em>${sim.ammo[p.essence]}</em>`; this.b.ess.style.setProperty('--e', `#${ESSENCES[p.essence].color.toString(16).padStart(6, '0')}`); this.b.heal.innerHTML = `${ICON.heal}<em>${sim.ammo.tisana}</em>`; document.body.dataset.dev = dev; });
