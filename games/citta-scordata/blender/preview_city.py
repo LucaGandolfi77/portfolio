@@ -1,7 +1,7 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from cs import scene, city
+from cs import scene, city, city2
 from cs.geo import bake_ao
 a = sys.argv[sys.argv.index('--') + 1:]
 out, names = a[0], a[1:]

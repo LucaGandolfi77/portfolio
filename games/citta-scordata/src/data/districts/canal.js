@@ -13,7 +13,7 @@ export function canal(b) {
   // ── east bank ──
   const e1 = b.row(17, 38, W, 12, [[18, 4], [19, 5]], { style: 'stone' });
   const e2 = b.row(46, 63, N, 12, [[17, 5]], { style: 'brick' });
-  const e3 = b.row(63, -8, W, 12, [[18, 5], [8, 0], [20, 6], [19, 5], [18, 6]], { style: 'stone', bare: true });
+  const e3 = b.row(63, -8, W, 12, [[18, 5], [8, 0], [20, 6], [19, 5]], { style: 'stone', bare: true });
   b.building(39, 50.5, 14, 11, 3, { style: 'brick', yaw: N, shop: 'wine' });
 
   // ways up
@@ -56,16 +56,26 @@ export function canal(b) {
   for (const [x, z] of [[-15.5, 19], [20.5, 34], [53, 38], [-31, -30], [15.6, 44]]) { b.prop('barrel', x, z); b.solid(x, z, 0.8, 0.8, 0, 1, { r: 0.4, kind: 'wood' }); }
 
   // ── roads over the roofs ──
-  b.zip({ x: -23, y: w1[3].top + 1.9, z: 6 }, { x: 23, y: e1[0].top - 3.5, z: 44 });
+  b.zip({ x: -21, y: w1[3].top + 2.6, z: 4 }, { x: 22, y: e1[0].top + 2.1, z: 43 });
   b.spot('start', -12, 0, -66, 0);
-  b.spot('roofcamp', -23, w1[3].top, 6, E);
+  b.spot('roofcamp', -20.5, w1[3].top, 6.5, W);
 
   // ── herbs and finds ──
   for (const [x, z] of [[27, 13], [41, 20], [35, 28], [-9, -46], [10, 16], [-10, 30], [24, -30], [48, -48]]) b.herb('salvia', x, z);
 
+  b.wall(75, -75, 75, -30, 4); b.wall(63, 57.5, 66, 57.5, 4);
+  b.wall(18, -75, 75, -75, 4);
+  b.ear('canal', e1[1].x, e1[1].top, e1[1].z + 3, W); b.camp('canal', -23, w1[3].top, 6.5, E);
+  b.pipeOn(w1[3], -4, 'back');
+  b.door('chiuse', 15.4, 0, -44, W, 'chiuse', 'key.chiuse');
+  b.chest('c1', 48, -46); b.chest('c2', e1[0].x, e1[0].z - 3, { y: e1[0].top }); b.chest('c3', w2[3].x, w2[3].z, { y: w2[3].top }); b.chest('c4', -4, -41.5, { y: -0.35 });
+  b.spot('lock', 0, 0.25, 6); b.spot('square', 34, 0, 12); b.spot('gas', 40, 0, -16);
+
   // ── who works here ──
-  b.routes.lampsWest = [[-8.4, -34], [-8.4, -12], [-8.4, 4], [-8.4, 20]];
-  b.spawn('lampionaia', 'lamp1', { x: -11, z: -14, yaw: 0, job: 'lamps', lamps: [[-8.4, -34], [-8.4, -12], [-8.4, 4], [-8.4, 20]] });
-  b.spawn('lampionaia', 'lamp2', { x: 40, z: 10, yaw: 0, job: 'lamps', lamps: [[24, 6], [24, 24], [44, 26], [44, 6]] });
-  for (let i = 0; i < 3; i++) b.spawn('lavandaia', 'lav' + i, { x: 28 + i * 3, z: 20, yaw: 0, herd: 'lavA', job: 'wash', points: [[29, 20], [40, 24], [47, 14], [38, 7], [24, 9], [15.5, 14]] });
+  b.spawn('lampionaia', 'lamp1', { x: -11, z: -14, yaw: 0, lamps: [[-8.4, -34], [-8.4, -12], [-8.4, 4], [-8.4, 20]] });
+  b.spawn('lampionaia', 'lamp2', { x: 40, z: 10, yaw: 0, lamps: [[24, 6], [24, 24], [44, 26], [44, 6]] });
+  b.spawn('lampionaia', 'lamp3', { x: -33, z: -20, yaw: 0, lamps: [[-33, -38], [-33, -10], [-33, 10]] });
+  for (let i = 0; i < 3; i++) b.spawn('lavandaia', 'lav' + i, { x: 28 + i * 3, z: 20, yaw: 0, herd: 'lavA', points: [[29, 20], [40, 24], [47, 14], [38, 7], [24, 9], [15.5, 14]] });
+  b.spawn('strillona', 'str1', { x: 20, z: 30, yaw: W, points: [[20, 30]] });
+  b.spawn('lavandaia', 'lavg', { x: 30, z: -20, yaw: 0, points: [[30, -20], [48, -34], [24, -50]] });
 }

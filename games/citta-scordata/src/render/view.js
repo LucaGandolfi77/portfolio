@@ -1,5 +1,5 @@
 /** Puts the simulation on screen: camera, city, actors, effects, lamps. */
-import { CityView } from './cityview.js';
+import { CityView, UNDER } from './cityview.js';
 import { Actors } from './actors.js';
 import { Fx } from './fx.js';
 import { aimCamera } from '../sim/player.js';
@@ -27,7 +27,7 @@ export class View {
 
   frame(input, dt) {
     const sim = this.sim, E = this.eng; this.camera(input, dt); sim.calm = !!this.opt.calmCam; this.fx.heroTip = this.actors.hero.tip;
-    E.setHour(sim.hour, { fog: sim.fog, rain: sim.rain, night: sim.night, wet: sim.wet ?? 0.55 }); if (this.lampsDirty || Math.abs(sim.night - (this.ln ?? 9)) > 0.05) { if (this.lampsDirty) E.paintLamps(sim.lamps, sim.layout.bounds); this.city.sync(sim); this.lampsDirty = false; this.ln = sim.night; }
+    E.setHour(sim.hour, { fog: sim.fog, rain: sim.rain, night: sim.night, wet: sim.wet ?? 0.55, under: sim.player.z > UNDER }); if (this.lampsDirty || Math.abs(sim.night - (this.ln ?? 9)) > 0.05) { if (this.lampsDirty) E.paintLamps(sim.lamps, sim.layout.bounds); this.city.sync(sim); this.lampsDirty = false; this.ln = sim.night; }
     E.cam.updateMatrixWorld(); this.missing = this.city.update(E.cam.position, E.frustum, E.q, 1); this.actors.update(sim, dt, E.cam.position, { hide: this.hideHero, still: false }); this.fx.update(sim, dt, E.cam.position, this.actors); E.render(sim.player, dt);
   }
 }

@@ -60,7 +60,7 @@ export class Sim {
   // ── sky, light, steam ─────────────────────────────────────────────────────
   updateSky() { const h = this.hour = this.clock / DAY * 24; this.night = 1 - smooth((h - 5.6) / 1.6) * (1 - smooth((h - 18.4) / 1.8)); this.clear = 1 - this.fog * 0.75 - this.rain * 0.15; }
   lampNear(x, z) { let b = null, bd = 3; for (const l of this.lamps) { const d = Math.hypot(l.x - x, l.z - z); if (d < bd) { bd = d; b = l; } } return b; }
-  lightAt(x, y, z) { let s = (1 - this.night) * 0.9 + 0.1; if (this.night > 0.15) for (const l of this.lampCells.get(Math.floor(x / 12) * 4096 + Math.floor(z / 12)) || []) if (l.lit && Math.abs(l.y - y) < 4) { const d = Math.hypot(l.x - x, l.z - z); if (d < l.r) s += (1 - d / l.r) ** 1.3 * 1.1; } return clamp(s); }
+  lightAt(x, y, z) { const night = z > 236 ? 1 : this.night; let s = (1 - night) * 0.9 + 0.1; if (night > 0.15) for (const l of this.lampCells.get(Math.floor(x / 12) * 4096 + Math.floor(z / 12)) || []) if (l.lit && Math.abs(l.y - y) < 4) { const d = Math.hypot(l.x - x, l.z - z); if (d < l.r) s += (1 - d / l.r) ** 1.3 * 1.1; } return clamp(s); }
   grateOn(g) { return !g.period || (this.time + g.phase) % g.period < g.period * 0.7; }
   inSteam(p) { for (const g of this.layout.grates) if (Math.abs(g.x - p.x) < g.r && Math.abs(g.z - p.z) < g.r && Math.abs(g.y - p.y) < 2 && this.grateOn(g)) return true; for (const c of this.clouds) if (Math.hypot(c.x - p.x, c.z - p.z) < c.r && Math.abs(c.y - p.y) < 2.5) return true; return false; }
   cloud(x, z, r, t, y = 0) { this.clouds.push({ x, z, r, t, y }); this.emit('cloud', { x, y, z, r, dur: t }); }

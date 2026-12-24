@@ -47,6 +47,7 @@ export class Engine {
     const mix = (n, u, s = 1) => { u.value.set(lerp(a[n][0], b[n][0], t) * s, lerp(a[n][1], b[n][1], t) * s, lerp(a[n][2], b[n][2], t) * s); };
     const dull = 1 - rain * 0.65 - g * 0.35; mix(1, G.uSunCol, dull); mix(2, G.uSkyCol, 1 - rain * 0.15); mix(3, G.uGroundCol); mix(4, G.uHorizon, 1 - rain * 0.2); mix(5, G.uZenith, 1 - rain * 0.25);
     const day = h > 6 && h < 19.4, u = day ? (h - 6) / 13.4 : ((h + 24 - 19.4) % 24) / 10.6, el = Math.sin(u * Math.PI) * (day ? 1.05 : 0.85) + 0.16, az = lerp(-1.9, 1.5, u); G.uSunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el) * 0.8 + 0.12).normalize();
+    if (w.under) { G.uSunCol.value.set(0.10, 0.085, 0.06); G.uSkyCol.value.set(0.11, 0.105, 0.10); G.uGroundCol.value.set(0.10, 0.06, 0.03); G.uHorizon.value.set(0.05, 0.036, 0.024); G.uZenith.value.set(0.01, 0.009, 0.008); G.uSunDir.value.set(0.2, 0.95, 0.15).normalize(); G.uNight.value = 1; G.uFog.value.set(0.011, 0.05, 0, 0); G.uWet.value = 0.35; G.uExposure.value = 1.45; return; }
     G.uNight.value = w.night; G.uFog.value.set((lerp(0.0055, 0.034, g) + rain * 0.004) * lerp(0.5, 1, w.night), 0.07, 0, 0); G.uWet.value = w.wet; G.uExposure.value = lerp(a[6], b[6], t); this.sky.material.uniforms.uCloud.value = clamp(0.35 + rain * 0.6 + g * 0.3);
   }
 

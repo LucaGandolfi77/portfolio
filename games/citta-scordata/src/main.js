@@ -10,8 +10,8 @@ import { Overlay } from './ui/overlay.js';
 
 const q = new URLSearchParams(location.search), opt = { sense: 1, assist: 1, focus: true, invert: false, left: false, quality: q.get('q') || 'media', fixed: q.has('fixed') };
 const canvas = document.querySelector('#view'), eng = new Engine(canvas, opt), hud = new Hud(opt), over = new Overlay(document.querySelector('#over')), input = new Input(document, canvas, opt);
-const layout = buildCity(), sim = new Sim(layout, { hour: +(q.get('h') || 20.8) }); if (q.has('at')) { const [x, z] = q.get('at').split(',').map(Number); sim.player.x = x; sim.player.z = z; }
-const PACKS = ['hero', 'city', 'lampionaia', 'lavandaia'], packs = {}; await Promise.all(PACKS.map(async (k) => { packs[k] = await loadPack(`models/${k}.csp`); }));
+const layout = buildCity(), sim = new Sim(layout, { hour: +(q.get('h') || 20.8) }); if (q.has('at')) { const [x, z] = q.get('at').split(',').map(Number); sim.player.x = x; sim.player.z = z; if (q.has('y')) sim.player.y = +q.get('y'); }
+const PACKS = ['hero', 'city', 'people', 'lampionaia', 'lavandaia', 'strillona', 'staffetta', 'spazzacamino', 'serra', 'barberia', 'imperiale', 'melma', 'bordone', 'organo'], packs = {}; await Promise.all(PACKS.map(async (k) => { packs[k] = await loadPack(`models/${k}.csp`); }));
 const view = new View(eng, sim, packs, opt); while (view.warm(sim.player.x, sim.player.z) < 1) await new Promise((f) => setTimeout(f));
 let last = performance.now(), acc = 0;
 function frame(now) {

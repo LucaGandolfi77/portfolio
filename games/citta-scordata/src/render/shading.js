@@ -92,7 +92,7 @@ vec3 surface(vec3 base, float mat, vec3 N, vec3 P, float ao, float glow, vec3 L0
   else if (m == 6) { rough = 0.95; spec = 0.02; c *= 0.93 + 0.14 * texture(uDetail, (L0.xy + L0.zz) * 1.7).b; }
   else if (m == 7) { rough = 0.55; spec = 0.03; }
   else if (m == 13) { rough = 0.4; spec = 0.05; }
-  else if (m == 12) { rough = 0.8; }
+  else if (m == 12) { rough = 0.8; if (N.y > 0.98) { float g1 = texture(uDetail, P.xz * 0.31).b, g2 = texture(uDetail, P.xz * 0.05).r; c = mix(c * (0.55 + 0.9 * g1), vec3(0.085, 0.058, 0.034) * (0.7 + 0.6 * g1), smoothstep(0.52, 0.7, g2)); wet *= 0.3; } }
   else if (m == 4 || m == 15) { rough = 0.06; spec = 0.09; }
   else if (m == 16) { rough = 0.18; spec = 0.06; }
   if (m == 10) { // cobbles, laid in courses, with puddles where the noise is low

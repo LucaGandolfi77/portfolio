@@ -96,7 +96,7 @@ def people(name, builders, clips_mod):
 
 
 def city():
-    from cs import city as C
+    from cs import city as C, city2
     p = pack.Pack()
     out = {}
     for kind, table in (('modules', C.MODULES), ('props', C.PROPS)):
