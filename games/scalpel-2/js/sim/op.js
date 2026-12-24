@@ -141,7 +141,7 @@ export class Operation {
     if (e.cut) for (const id of [].concat(e.cut)) this.slits[id].depth.fill(1);
     if (e.surface != null) this.surface = e.surface;
     if (e.dark != null) { this.dark = e.dark || this.def.dark0; this.emit(e.dark ? 'blackout' : 'lights'); }
-    if (e.flicker != null) { this.flicker = e.flicker ? { t: 0, on: true, k: e.flicker === true ? 1 : e.flicker } : null; this.dark = !e.flicker && !!this.def.dark0; }
+    if (e.flicker != null) { this.flicker = e.flicker ? { t: 0, on: true, k: (e.flicker === true ? 1 : e.flicker) * (this.flags.lit ? 1.6 : 1) } : null; this.dark = !e.flicker && !!this.def.dark0; }
     if (e.sway) this.swayK = e.sway;
     if (e.breath) Object.assign(this.breath, e.breath);
     if (e.heartOff != null) { this.heartOff = e.heartOff; this.emit(e.heartOff ? 'flat' : 'beatBack'); }

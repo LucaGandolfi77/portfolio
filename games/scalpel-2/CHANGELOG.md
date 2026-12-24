@@ -14,7 +14,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
-- Volume generale più alto, e gli accordi si sentono anche dall'altoparlante di un telefono.
+- Volume generale più alto, con un limitatore contro le distorsioni. Gli accordi si sentono anche dall'altoparlante di un telefono.
 - Con "lampi ridotti" la luce del Buio sfuma più lentamente.
 
 ### Fixed

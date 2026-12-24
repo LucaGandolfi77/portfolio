@@ -28,7 +28,7 @@ export const VARIANTS = {
     { id: 'tosse', make(d) { fx(ph(d, 'memory'), { flicker: .72 }); say(d, 'memory', 'oria', 'Qui ponte. Il generatore vi dà solo un lampo alla volta. Fateveli bastare.', 'Bridge here. The generator will give you one quick flash at a time. Make them count.'); } },
   ],
   ago: [
-    { id: 'risale', make(d) { Object.assign(d.objects[0], { x: -.10, y: -.42, ang: 1.2, rot: 1.2, gx: .06, gy: .153, drift: { x: .014, y: .040, r: .015 } }); say(d, 'scan', 'teo', 'Stavolta sale dritto. La lastra diceva fianco. Io la lastra la butto.', 'This time it’s going straight up. The X-ray said hip. I’m throwing the X-ray away.'); } },
+    { id: 'risale', make(d) { Object.assign(d.objects[0], { x: -.10, y: -.42, ang: 1.2, rot: 1.2, gx: .06, gy: .153, drift: { x: .014, y: .040, r: .015 }, edge: { ...d.objects[0].edge, x: .28, y: .67 } }); say(d, 'scan', 'teo', 'Stavolta sale dritto. La lastra diceva fianco. Io la lastra la butto.', 'This time it’s going straight up. The X-ray said hip. I’m throwing the X-ray away.'); } },
     { id: 'corre', make(d) { d.objects[0].drift = { x: .046, y: .034, r: -.035 }; say(d, 'scan', 'nives', 'Oggi corre: a ogni respiro fa quasi il doppio. Decidi in fretta.', 'It’s running today: nearly twice as far with each breath. Decide quickly.'); } },
   ],
   bolle: [

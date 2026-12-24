@@ -28,7 +28,8 @@ export function unlock() {
 /** The desk: effects and score into one gentle compressor. */
 export function wire(c) {
   A.ctx = c;
-  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination); A.out = c.createGain(); A.out.gain.value = 2.4; A.out.connect(comp);
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; const lim = c.createDynamicsCompressor(), end = c.createGain(); lim.threshold.value = -8; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .12; end.gain.value = .72; comp.connect(lim); lim.connect(end); end.connect(c.destination); // nothing may clip, even with every slider up
+  A.out = c.createGain(); A.out.gain.value = 2.4; A.out.connect(comp);
   A.sfx = c.createGain(); A.mus = c.createGain(); A.sfx.connect(A.out); A.mus.connect(A.out); setVolumes();
   // a small room, generated
   const n = c.sampleRate * 1.8, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
