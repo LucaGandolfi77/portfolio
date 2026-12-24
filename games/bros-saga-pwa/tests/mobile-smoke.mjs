@@ -36,13 +36,15 @@ const check = (label, ok) => {
 
 const profile = await mkdtemp(join(tmpdir(), 'bros-mobile-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader',
+  '--headless=new', '--no-sandbox', '--lang=en-US', '--enable-unsafe-swiftshader',
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--window-size=900,520', TARGET
 ], { stdio: 'ignore' });
+// Never leave a headless Chrome behind, even when a step throws.
+process.on('exit', () => { try { chrome.kill(); } catch { /* already gone */ } });
 
 let target;
-for (let i = 0; i < 60 && !target; i++) {
+for (let i = 0; i < 150 && !target; i++) {
   await sleep(200);
   try {
     const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
@@ -102,6 +104,9 @@ async function setViewport(width, height) {
 
 await send('Runtime.enable');
 await send('Page.enable');
+// The game follows the browser language; these checks read the English text.
+await waitFor(`location.protocol.startsWith('http')`, 20000);
+await evaluate(`localStorage.setItem('bros-saga:settings', JSON.stringify({ language: 'en' }))`);
 
 console.log('1. Manifest and initial payload');
 await setViewport(844, 390);
@@ -135,9 +140,10 @@ await waitFor(`!!document.querySelector('[data-a="go"]')`);
 await evaluate(`document.querySelector('[data-a="go"]').click()`);
 await waitFor(`!document.querySelector('.hud').classList.contains('hidden')`);
 const beforeX = await evaluate(`window.__BROS_GAME__.world.x`);
-await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}))`);
+// One-zone D-pad: press near its right edge.
+await evaluate(`(()=>{const d=document.querySelector('.dpad');const r=d.getBoundingClientRect();d.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1,clientX:r.right-10,clientY:r.top+r.height/2}));})()`);
 await sleep(450);
-await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
+await evaluate(`document.querySelector('.dpad').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
 const afterX = await evaluate(`window.__BROS_GAME__.world.x`);
 check('touch d-pad moves the leader', afterX > beforeX);
 
@@ -146,7 +152,7 @@ await evaluate(`window.__BROS_GAME__.startBattle('grubbo', false)`);
 await waitFor(`!document.querySelector('#ui-tutorial').classList.contains('hidden')`);
 await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
 await sleep(250);
-check('tutorial tip visible on mobile', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('JUMP')`));
+check('tutorial tip visible on mobile', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('SPRING KICK')`));
 check('tutorial locks other commands on mobile', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).length === 1`));
 const tutLayout = await layout();
 const tip = tutLayout.tip;
@@ -186,13 +192,13 @@ check('two enemy cards visible', await evaluate(`document.querySelectorAll('[dat
 await shot('mobile-02-battle');
 
 console.log('4. Touch A/B cues, pause and resume');
-await evaluate(`document.querySelector('[data-cmd="jump"]').click()`);
+await evaluate(`document.querySelector('[data-cmd="kick"]').click()`);
 await waitFor(`!document.querySelector('#ui-press').classList.contains('hidden')`);
 check('timing bar is visible', await evaluate(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`));
 check('A and B cue buttons are visible', await evaluate(`!document.querySelector('#ui-press').classList.contains('hidden') && !document.querySelector('#ui-press-b').classList.contains('hidden')`));
 check('A cue is active for jump', await evaluate(`document.querySelector('#ui-press').classList.contains('active')`));
 await sleep(240);
-check('Nib jumps toward the enemies during the cue', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'jump' && v.moveProgress > 0.15; })()`));
+check('Nib jumps toward the enemies during the cue', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'kick' && v.moveProgress > 0.15; })()`));
 await shot('mobile-03-timing');
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
 await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; document.querySelector('#ui-press').click(); b.cursor = 0.5; document.querySelector('#ui-press').click(); })()`);
@@ -218,7 +224,7 @@ check('resume restores the battle', await evaluate(`!document.querySelector('.ba
 console.log('4c. Dual-target cue and Twin rank on mobile');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();g.debugStartBattle('emberling',[]);})()`);
 check('dual-target battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command'`, 5000));
-await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('jump');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;if(b.view.activeBro!=='nib')b.swapActive();b.select('kick');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
 check('dual-target defend opens on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
 await sleep(160);
 await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;b.pressButton('a');})()`);
@@ -230,10 +236,10 @@ await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.
 await sleep(160);
 check('partner cue resolves both mobile defenders', await evaluate(`(()=>{const v=window.__BROS_GAME__.battle.view;return v.phase==='resolve' && v.defendResult==='dodge' && v.defendPartnerResult==='parry';})()`));
 
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={bros_blitz:2};g.debugStartBattle('grubbo',[]);})()`);
-check('Twin rank battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="bros_blitz"]')`, 5000));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={cog_combo:2};g.debugStartBattle('grubbo',[]);})()`);
+check('Twin rank battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="cog_combo"]')`, 5000));
 await sleep(160);
-check('RANK II Twin Art label fits mobile menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="bros_blitz"]');const r=btn.getBoundingClientRect();const p=document.querySelector('.battle-panel').getBoundingClientRect();return btn.innerText.includes('RANK II') && r.x >= p.x - 1 && r.right <= p.right + 1;})()`));
+check('RANK II Twin Art label fits mobile menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="cog_combo"]');const r=btn.getBoundingClientRect();const p=document.querySelector('.battle-panel').getBoundingClientRect();return btn.innerText.includes('RANK II') && r.x >= p.x - 1 && r.right <= p.right + 1;})()`));
 await shot('mobile-03d-twin-rank');
 
 console.log('5. Portrait settings');

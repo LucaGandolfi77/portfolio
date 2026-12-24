@@ -12,16 +12,19 @@ const atlasCache = new Map<string, HTMLCanvasElement>();
  * Load the Blender-rendered sprite atlas. Until both the PNG and the JSON
  * frame table are ready, the original procedural sprites are used.
  */
+/** Atlas pixels per logical game pixel (the Blender atlas is rendered at 3x). */
+export let atlasScale = 1;
+
 export function preloadSprites(): void {
   const img = new Image();
   img.decoding = 'async';
-  img.onload = () => { atlas = img; };
-  img.src = new URL('./art/sprites/atlas.png', document.baseURI).href;
+  img.onload = () => { void img.decode?.().catch(() => undefined).then(() => { atlas = img; }); };
+  img.src = new URL('./art/sprites/atlas.webp', document.baseURI).href;
 
   fetch(new URL('./art/sprites/atlas.json', document.baseURI).href)
     .then((res) => (res.ok ? res.json() : null))
-    .then((data: { frames?: Record<string, FrameRect> } | null) => {
-      if (data?.frames) atlasFrames = data.frames;
+    .then((data: { frames?: Record<string, FrameRect>; scale?: number } | null) => {
+      if (data?.frames) { atlasFrames = data.frames; atlasScale = data.scale ?? 1; }
     })
     .catch(() => { /* procedural fallback stays active */ });
 }
@@ -54,9 +57,9 @@ function shade(hex: string, amount: number): string {
 }
 
 /** GBA-like sprite with 4-frame walk, shaded volumes and readable silhouette. */
-export function broSprite(def: BroDef, frame: number, action = false): HTMLCanvasElement {
+export function broSprite(def: BroDef, frame: number, action = false, pose?: 'hurt' | 'cheer' | 'idle'): HTMLCanvasElement {
   const f = frame % 4;
-  const rendered = atlasSprite(`bro/${def.id}/${action ? 'action' : f}`);
+  const rendered = (pose && atlasSprite(`bro/${def.id}/${pose}`)) || atlasSprite(`bro/${def.id}/${action ? 'action' : f}`);
   if (rendered) return rendered;
   const key = `b:${def.id}:${f}:${action}`;
   const found = cache.get(key);

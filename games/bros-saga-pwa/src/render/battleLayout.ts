@@ -17,8 +17,8 @@ export const STAGE_FEET_Y = 164;
 const HERO_Y = STAGE_FEET_Y - 15;
 
 const HERO_SLOTS: StageSlot[] = [
-  { x: 72, y: HERO_Y, scale: 1 },   // Nib
-  { x: 130, y: HERO_Y, scale: 1 }   // Tock
+  { x: 70, y: HERO_Y, scale: 1.55 },   // Nib (drawn 1.55x, anchored at the feet)
+  { x: 132, y: HERO_Y, scale: 1.55 }   // Tock
 ];
 
 /** Enemy sprite is drawn from y-14*scale to y+14*scale, so its feet sit on HERO_Y + 15. */

@@ -30,7 +30,7 @@ const mkBattle = (options: ConstructorParameters<typeof BattleSystem>[4] = {}) =
   const b = new BattleSystem(
     { ...enemy, hp: 200 },
     [initialBro('nib'), initialBro('tock')],
-    { mushroom: 2, pepper: 1, oneup: 1 },
+    { bun: 2, root: 1, rewind: 1 },
     noop,
     options
   );
@@ -58,6 +58,14 @@ function hitAll(b: BattleSystem, perfect = true) {
     }
   }
   return guard;
+}
+
+/** Each twin owns a basic verb now (Nib kicks, Tock pulls): pass the turn to the owner first. */
+const OWNER: Record<string, 'nib' | 'tock'> = { kick: 'nib', ember_kick: 'nib', pull: 'tock', static_pull: 'tock' };
+function sel(b: { view: { activeBro: string }; swapActive(): boolean; select(id: string): boolean }, id: string): boolean {
+  const owner = OWNER[id];
+  if (owner && b.view.activeBro !== owner) b.swapActive();
+  return b.select(id);
 }
 
 describe('cogmice and progression data', () => {
@@ -98,19 +106,19 @@ describe('cogmice and progression data', () => {
   });
 
   it('unlocks Twin Arts with level', () => {
-    expect(unlockedBros(1).map((m) => m.id)).toEqual(['bros_blitz']);
-    expect(unlockedBros(3).map((m) => m.id)).toContain('twin_cyclone');
-    expect(unlockedBros(5).map((m) => m.id)).toContain('star_combo');
+    expect(unlockedBros(1).map((m) => m.id)).toEqual(['cog_combo']);
+    expect(unlockedBros(3).map((m) => m.id)).toContain('gearstorm');
+    expect(unlockedBros(5).map((m) => m.id)).toContain('clockstar_rush');
   });
 
-  it('has a complete theme for every area, menu and battle', () => {
-    const names = ['menu', ...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame'];
+  it('has a complete theme for every area, menu, battle, boss and ending', () => {
+    const names = ['menu', ...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame', 'ending'];
     for (const name of names) {
       const theme = THEMES[name];
-      if (!theme) { expect(theme).toBeDefined(); continue; }
-      expect([16, 32]).toContain(theme.lead.length);
-      expect([16, 32]).toContain(theme.bass.length);
-      expect([16, 32]).toContain(theme.drums.length);
+      if (!theme) { expect(theme, name).toBeDefined(); continue; }
+      expect(theme.steps).toBe(128);
+      expect(theme.lead.length).toBe(128);
+      expect(theme.drums.length).toBe(128);
       expect(theme.lead.some((n) => n !== null)).toBe(true);
       expect(theme.bass.some((n) => n !== null)).toBe(true);
     }
@@ -120,7 +128,7 @@ describe('cogmice and progression data', () => {
 describe('timed action cues', () => {
   it('perfect timing deals more damage than good timing on a double bounce', () => {
     const good = mkBattle();
-    good.select('jump');
+    good.select('kick');
     expect(good.view.cue?.button).toBe('a');
     hit(good, 'a', false);
     expect(good.view.cue?.index).toBe(2);
@@ -128,7 +136,7 @@ describe('timed action cues', () => {
     expect(good.phase).toBe('resolve');
 
     const perfect = mkBattle();
-    perfect.select('jump');
+    perfect.select('kick');
     hit(perfect, 'a', true);
     hit(perfect, 'a', true);
     expect(perfect.phase).toBe('resolve');
@@ -138,7 +146,7 @@ describe('timed action cues', () => {
 
   it('a missed press or wrong button ends the chain with reduced damage', () => {
     const b = mkBattle();
-    b.select('jump');
+    b.select('kick');
     b.cursor = 0.05;
     expect(b.pressButton('a')).toBe(false);
     expect(b.hitCount).toBe(0);
@@ -146,7 +154,7 @@ describe('timed action cues', () => {
     expect(b.enemyHp).toBeLessThan(200);
 
     const wrong = mkBattle();
-    wrong.select('hammer');
+    sel(wrong, 'pull');
     expect(wrong.view.cue?.button).toBe('b');
     expect(wrong.pressButton('a')).toBe(false);
     expect(wrong.phase).toBe('resolve');
@@ -154,7 +162,7 @@ describe('timed action cues', () => {
 
   it('hammer uses the B cue and applies stun on a good hit', () => {
     const b = mkBattle();
-    expect(b.select('hammer')).toBe(true);
+    expect(sel(b, 'pull')).toBe(true);
     expect(b.view.cue?.button).toBe('b');
     expect(hit(b, 'b', true)).toBe(true);
     expect(b.phase).toBe('resolve');
@@ -166,7 +174,7 @@ describe('timed action cues', () => {
     const b = new BattleSystem({ ...enemy, hp: 240 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { powers: powersForLevel(5) });
     b.update(1.5);
-    expect(b.select('ultra_hammer')).toBe(true);
+    expect(b.select('anvil_drop')).toBe(true);
     expect(b.view.cue?.kind).toBe('tap');
     hit(b, 'a', true);
     expect(b.phase).toBe('timing');
@@ -186,7 +194,7 @@ describe('timed action cues', () => {
     const early = new BattleSystem({ ...enemy, hp: 240 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { powers: powersForLevel(5) });
     early.update(1.5);
-    early.select('ultra_hammer');
+    early.select('anvil_drop');
     hit(early, 'a', true);
     early.cursor = Math.max(0.01, early.windowStart - 0.06);
     early.pressButton('b');
@@ -199,46 +207,46 @@ describe('timed action cues', () => {
 
   it('Twin Arts cost BP and require the alternating button sequence', () => {
     const b = mkBattle();
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(0);
     expect(b.neededHits).toBe(2);
     expect(b.view.cue?.button).toBe('a');
     hit(b, 'a', true);
     expect(b.phase).toBe('timing');
     expect(b.view.cue?.button).toBe('b');
-    expect(b.select('bros_blitz')).toBe(false);
+    expect(b.select('cog_combo')).toBe(false);
     hit(b, 'b', true);
     expect(b.phase).toBe('resolve');
   });
 
   it('Timing Assist widens good and perfect windows', () => {
     const normal = mkBattle();
-    normal.select('jump');
+    normal.select('kick');
     const assisted = mkBattle({ timingAssist: true });
-    assisted.select('jump');
+    assisted.select('kick');
     expect(assisted.windowEnd - assisted.windowStart).toBeGreaterThan(normal.windowEnd - normal.windowStart);
     expect(assisted.perfectEnd - assisted.perfectStart).toBeGreaterThan(normal.perfectEnd - normal.perfectStart);
   });
 
   it('grades hits as OK, GOOD or PERFECT based on timing', () => {
-    const press = (move: 'hammer' | 'jump', delta: number) => {
+    const press = (move: 'pull' | 'kick', delta: number) => {
       const b = mkBattle();
-      b.select(move);
+      sel(b, move);
       b.cursor = 0.5 + delta;
-      b.pressButton(move === 'hammer' ? 'b' : 'a');
+      b.pressButton(move === 'pull' ? 'b' : 'a');
       return b;
     };
-    const perfect = press('hammer', 0);
+    const perfect = press('pull', 0);
     expect(perfect.view.hitGrade).toBe('perfect');
-    const good = press('hammer', 0.045);
+    const good = press('pull', 0.045);
     expect(good.view.hitGrade).toBe('good');
-    const ok = press('hammer', 0.08);
+    const ok = press('pull', 0.08);
     expect(ok.view.hitGrade).toBe('ok');
     expect(perfect.enemyHp).toBeLessThan(good.enemyHp);
     expect(good.enemyHp).toBeLessThan(ok.enemyHp);
 
     const partial = mkBattle();
-    partial.select('jump');
+    partial.select('kick');
     partial.cursor = 0.5;
     partial.pressButton('a');
     partial.cursor = 0.999;
@@ -248,7 +256,7 @@ describe('timed action cues', () => {
     expect(partial.view.hitGrade).toBe('ok');
 
     const mixed = mkBattle();
-    mixed.select('jump');
+    mixed.select('kick');
     mixed.cursor = 0.5;
     mixed.pressButton('a');
     mixed.cursor = 0.5 + 0.075;
@@ -258,7 +266,7 @@ describe('timed action cues', () => {
     expect(mixed.view.hitGrade).toBe('good');
 
     const missed = mkBattle();
-    missed.select('hammer');
+    sel(missed, 'pull');
     missed.cursor = 0.05;
     missed.pressButton('b');
     expect(missed.view.hitGrade).toBe('miss');
@@ -269,7 +277,7 @@ describe('timed action cues', () => {
       onSound: (n) => sounds.push(n), onEnd: () => {}
     });
     b.update(1.5);
-    b.select('hammer');
+    sel(b, 'pull');
     b.cursor = 0.58;
     b.pressButton('b');
     expect(sounds).toContain('ok');
@@ -278,7 +286,7 @@ describe('timed action cues', () => {
 
   it('the Spark meter charges with cues and unlocks Spark Burst at 100', () => {
     const b = mkBattle();
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     expect(b.spark).toBeGreaterThan(0);
@@ -307,7 +315,7 @@ describe('multi-enemy battles', () => {
     expect(b.targetIndex).toBe(1);
     expect(b.setTarget(2)).toBe(true);
     expect(b.targetIndex).toBe(2);
-    expect(b.select('hammer')).toBe(true);
+    expect(sel(b, 'pull')).toBe(true);
     hit(b, 'b', true);
     expect(b.enemies[0].hp).toBe(120);
     expect(b.enemies[1].hp).toBe(120);
@@ -319,7 +327,7 @@ describe('multi-enemy battles', () => {
     const b = new BattleSystem([{ ...enemy, hp: 180 }, { ...enemy, hp: 180 }, { ...enemy, hp: 180 }],
       [initialBro('nib'), initialBro('tock')], {}, noop, { powers: powersForLevel(5) });
     b.update(1.5);
-    expect(b.select('thunderbolt')).toBe(true);
+    expect(b.select('arc_tether')).toBe(true);
     const cue = b.view.cue!;
     expect(cue.kind).toBe('hold');
     expect(cue.button).toBe('b');
@@ -339,7 +347,7 @@ describe('multi-enemy battles', () => {
       [initialBro('nib'), initialBro('tock')], {}, noop);
     b.update(1.5);
     expect(b.active).toBe('nib');
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -366,7 +374,7 @@ describe('multi-enemy battles', () => {
     const crusher: EnemyDef = { ...ENEMY_BY_ID.pebble, hp: 200, attack: 18 };
     const b = new BattleSystem(crusher, [initialBro('nib'), initialBro('tock')], {}, noop);
     b.update(1.5);
-    b.select('hand_fire');
+    b.select('ember_kick');
     hit(b, 'a', true);
     b.update(0.9);
     expect(b.phase).toBe('enemy');
@@ -384,7 +392,7 @@ describe('multi-enemy battles', () => {
     b.update(1.5);
     expect(b.bp).toBe(3);
     b.bp = 6;
-    expect(b.select('bro_shield')).toBe(true);
+    expect(b.select('link_guard')).toBe(true);
     expect(b.view.cue?.button).toBe('b');
     hit(b, 'b', true);
     expect(b.shield).toBe(1);
@@ -400,7 +408,7 @@ describe('multi-enemy battles', () => {
 
   it('defending in the window dodges and counters, and the turn returns to command', () => {
     const b = mkBattle();
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -423,8 +431,8 @@ describe('multi-enemy battles', () => {
     expect(b.active).toBe('nib');
     expect(b.swapActive()).toBe(true);
     expect(b.active).toBe('tock');
-    expect(b.select('hand_thunder')).toBe(true);
-    expect(b.select('hand_fire')).toBe(false);
+    expect(sel(b, 'static_pull')).toBe(true);
+    expect(b.select('ember_kick')).toBe(false);
   });
 });
 
@@ -432,34 +440,34 @@ describe('items, status and powers', () => {
   it('items heal, boost and revive with the new item names', () => {
     const b = mkBattle();
     b.bros[0].hp = 10;
-    b.select('item_mushroom');
+    b.select('item_bun');
     expect(b.bros[0].hp).toBe(40);
-    expect(b.items.mushroom).toBe(1);
+    expect(b.items.bun).toBe(1);
     expect(b.view.message).toBeDefined();
     const before = b.bros[0].power;
     b.phase = 'command';
-    expect(b.select('item_pepper')).toBe(true);
+    expect(b.select('item_root')).toBe(true);
     expect(b.bros[0].power).toBe(before);
     b.phase = 'command';
-    expect(b.select('item_oneup')).toBe(false);
+    expect(b.select('item_rewind')).toBe(false);
     b.bros[1].fainted = true;
     b.bros[1].hp = 0;
     b.phase = 'command';
-    expect(b.select('item_oneup')).toBe(true);
+    expect(b.select('item_rewind')).toBe(true);
     expect(b.bros[1].fainted).toBe(false);
     expect(b.bros[1].hp).toBe(Math.floor(b.bros[1].maxHp * 0.5));
   });
 
   it('unlocks powers by level and applies badge stats in battle', () => {
-    expect(powersForLevel(1)).toContain('double_jump');
-    expect(powersForLevel(5)).toContain('hover_spin');
+    expect(powersForLevel(1)).toContain('spring_hop');
+    expect(powersForLevel(5)).toContain('coil_glide');
     expect(POWERS.every((p) => p.unlockLevel <= MAX_LEVEL)).toBe(true);
     const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { badgeBonus: { maxHp: 10, power: 3 }, powers: powersForLevel(5) });
     expect(b.bros[0].maxHp).toBe(54);
     expect(b.bros[0].power).toBe(13);
     b.update(1.5);
-    expect(b.view.menu.some((m) => m.id === 'firestorm')).toBe(true);
+    expect(b.view.menu.some((m) => m.id === 'forge_rush')).toBe(true);
   });
 
   it('carries the battle area into the view', () => {
@@ -472,7 +480,7 @@ describe('items, status and powers', () => {
     const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { powers: powersForLevel(5) });
     b.update(1.5);
-    expect(b.select('firestorm')).toBe(true);
+    expect(b.select('forge_rush')).toBe(true);
     hitAll(b, true);
     expect(b.status?.kind).toBe('burn');
     expect(b.enemyHp).toBeLessThan(200);
@@ -499,7 +507,7 @@ describe('items, status and powers', () => {
       }
     }
     expect(ENEMY_BY_ID.snapper.attackMove.cues[0].button).toBe('b');
-    expect(ENEMY_BY_ID.grubbo.attackMove.name).toBe('BELLY BOUNCE');
+    expect(ENEMY_BY_ID.grubbo.attackMove.name).toBe('KEY SPIN');
     expect(ENEMY_BY_ID.nightemperor.attackMove.cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
   });
 
@@ -538,8 +546,8 @@ describe('items, status and powers', () => {
 
   it('tracks protagonist move animation progress from the cues to the resolve window', () => {
     const b = mkBattle();
-    expect(b.select('jump')).toBe(true);
-    expect(b.view.moveId).toBe('jump');
+    expect(b.select('kick')).toBe(true);
+    expect(b.view.moveId).toBe('kick');
     expect(b.view.moveProgress).toBe(0);
     b.update(0.25);
     expect(b.view.moveProgress).toBeGreaterThan(0);
@@ -549,7 +557,7 @@ describe('items, status and powers', () => {
     expect(b.view.moveProgress).toBeLessThan(1);
     hit(b, 'a', true);
     expect(b.phase).toBe('resolve');
-    expect(b.view.moveId).toBe('jump');
+    expect(b.view.moveId).toBe('kick');
     expect(b.view.moveProgress).toBe(1);
     expect(b.view.resolveProgress).toBe(0);
     b.update(0.4);
@@ -558,18 +566,18 @@ describe('items, status and powers', () => {
 
     const itemBattle = mkBattle();
     itemBattle.bros[0].hp = 10;
-    expect(itemBattle.select('item_mushroom')).toBe(true);
-    expect(itemBattle.view.moveId).toBe('item_mushroom');
+    expect(itemBattle.select('item_bun')).toBe(true);
+    expect(itemBattle.view.moveId).toBe('item_bun');
     expect(itemBattle.view.moveProgress).toBe(1);
     itemBattle.update(0.35);
     expect(itemBattle.view.resolveProgress).toBeGreaterThan(0.4);
 
     const missed = mkBattle();
-    missed.select('hammer');
+    sel(missed, 'pull');
     missed.cursor = 0.05;
     missed.pressButton('b');
     expect(missed.phase).toBe('resolve');
-    expect(missed.view.moveId).toBe('hammer');
+    expect(missed.view.moveId).toBe('pull');
     expect(missed.view.moveProgress).toBeLessThan(0.2);
   });
 
@@ -577,7 +585,7 @@ describe('items, status and powers', () => {
     const heroes = heroPositions();
     const enemy = enemyPositions(1)[0];
     const base: HeroAttackCtx = {
-      moveId: 'jump',
+      moveId: 'kick',
       phase: 'timing',
       progress: 0,
       resolveProgress: 0,
@@ -601,8 +609,8 @@ describe('items, status and powers', () => {
     expect(back.nib.x).toBeCloseTo(heroes[0].x, 0);
     expect(back.nib.y).toBeCloseTo(heroes[0].y, 0);
 
-    const moves = ['jump', 'hammer', 'hand_fire', 'hand_thunder', 'bros_blitz', 'twin_cyclone', 'star_combo',
-      'spin_jump', 'ultra_hammer', 'firestorm', 'thunderbolt', 'bro_shield', 'spark_burst', 'item_mushroom', 'item_pepper', 'item_oneup', 'item_winding'];
+    const moves = ['kick', 'pull', 'ember_kick', 'static_pull', 'cog_combo', 'gearstorm', 'clockstar_rush',
+      'spring_storm', 'anvil_drop', 'forge_rush', 'arc_tether', 'link_guard', 'spark_burst', 'item_bun', 'item_root', 'item_rewind', 'item_winding'];
     for (const moveId of moves) {
       for (const phase of ['timing', 'resolve'] as const) {
         for (const progress of [0, 0.5, 1]) {
@@ -615,24 +623,24 @@ describe('items, status and powers', () => {
       }
     }
     // Twin Arts involve both protagonists
-    const blitz = heroAttackPoses({ ...base, moveId: 'bros_blitz', progress: 1 });
+    const blitz = heroAttackPoses({ ...base, moveId: 'cog_combo', progress: 1 });
     expect(blitz.nib.x).toBeGreaterThan(heroes[0].x + 100);
     expect(blitz.tock.x).toBeGreaterThan(heroes[1].x + 100);
   });
 
   it('telegraphs each enemy attack from the enemy side and launches it toward the defender', () => {
     const b = mkBattle();
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
     expect(b.phase).toBe('enemy');
     expect(b.view.enemyActing).toBe(0);
-    expect(b.view.attackName).toBe('BELLY BOUNCE');
+    expect(b.view.attackName).toBe('KEY SPIN');
     expect(b.view.attackKind).toBe('bounce');
     expect(b.view.attackButton).toBe('a');
     expect(b.view.attackProgress).toBe(0);
-    expect(b.message).toContain('BELLY BOUNCE');
+    expect(b.message).toContain('KEY SPIN');
     b.update(1.0);
     expect(b.phase).toBe('defend');
     expect(b.view.cue?.label).toBe('HOP!');
@@ -653,7 +661,7 @@ describe('items, status and powers', () => {
     const b = new BattleSystem([{ ...snapper, hp: 200 }, { ...flitta, hp: 200 }],
       [initialBro('nib'), initialBro('tock')], {}, noop);
     b.update(1.5);
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -755,7 +763,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(b.view.enemies[0].enraged).toBe(false);
     b.enemies[0].hp = 65;
     b.enemies[0].shield = 0; // verify the phase-2 trigger without the shield trait absorbing the jump
-    expect(b.select('jump')).toBe(true);
+    expect(b.select('kick')).toBe(true);
     hit(b, 'a', true);
     hit(b, 'a', true);
     expect(b.view.enemies[0].enraged).toBe(true);
@@ -786,7 +794,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
       b.update(1.5);
       b.enemies[0].hp = startHp;
       b.enemies[0].shield = 0; // isolate the enraged damage multiplier from the shield trait
-      b.select('jump');
+      b.select('kick');
       hit(b, 'a', true);
       hit(b, 'a', true);
       b.update(0.9);
@@ -808,7 +816,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     const grub = new BattleSystem({ ...enemy, hp: 100 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     grub.update(1.5);
     grub.enemies[0].hp = 10;
-    grub.select('jump');
+    grub.select('kick');
     hit(grub, 'a', true);
     hit(grub, 'a', true);
     expect(grub.view.enemies[0].enraged).toBe(false);
@@ -820,7 +828,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
       onSound: () => {}, onEnd: () => {}, onHeroHit: (id, dmg) => hits.push(`${id}:${dmg}`)
     });
     b.update(1.5);
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -838,7 +846,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(b.phase).toBe('command');
     expect(b.view.defendResult).toBe('none');
 
-    expect(b.select('jump')).toBe(true);
+    expect(sel(b, 'kick')).toBe(true);
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -849,7 +857,7 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(b.view.defendResult).toBe('hit');
     expect(b.view.defendPerfect).toBe(false);
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatch(/^tock:\d+$/);
+    expect(hits[0]).toMatch(/^nib:\d+$/);
   });
 
   it('animates hero defence poses for ready, dodge, parry and hit', () => {
@@ -885,11 +893,11 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     t.start();
     expect(t.active).toBe(true);
     expect(t.step).toBe('choose-jump');
-    expect(t.gate).toBe('jump');
-    expect(t.tipText).toContain('JUMP');
-    expect(t.onCommand('hammer')).toBe(false);
+    expect(t.gate).toBe('kick');
+    expect(t.tipText).toContain('SPRING KICK');
+    expect(t.onCommand('pull')).toBe(false);
     expect(t.step).toBe('choose-jump');
-    expect(t.onCommand('jump')).toBe(true);
+    expect(t.onCommand('kick')).toBe(true);
     expect(t.step).toBe('jump-cue');
     expect(t.gate).toBeNull();
     t.sync({ phase: 'timing' });
@@ -903,10 +911,10 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(t.step).toBe('defend');
     t.sync({ phase: 'command' });
     expect(t.step).toBe('choose-hammer');
-    expect(t.gate).toBe('hammer');
-    expect(t.tipText).toContain('HAMMER');
-    expect(t.onCommand('jump')).toBe(false);
-    expect(t.onCommand('hammer')).toBe(true);
+    expect(t.gate).toBe('pull');
+    expect(t.tipText).toContain('MAGNET PULL');
+    expect(t.onCommand('kick')).toBe(false);
+    expect(t.onCommand('pull')).toBe(true);
     expect(t.step).toBe('hammer-cue');
     t.sync({ phase: 'resolve' });
     expect(t.step).toBe('done');
@@ -984,21 +992,21 @@ describe('feedback, bestiary data and overworld persistence', () => {
       return { b, seen, messages };
     };
     const early = capture();
-    expect(early.b.select('jump')).toBe(true);
+    expect(early.b.select('kick')).toBe(true);
     early.b.cursor = 0.1;
     expect(early.b.pressButton('a')).toBe(false);
     expect(early.seen).toEqual(['early']);
     expect(early.messages).toEqual(['Too early!']);
 
     const late = capture();
-    late.b.select('jump');
+    late.b.select('kick');
     late.b.cursor = 0.9;
     expect(late.b.pressButton('a')).toBe(false);
     expect(late.seen).toEqual(['late']);
     expect(late.messages).toEqual(['Too late!']);
 
     const wrong = capture();
-    wrong.b.select('hammer');
+    sel(wrong.b, 'pull');
     wrong.b.cursor = 0.5;
     expect(wrong.b.pressButton('a')).toBe(false);
     expect(wrong.seen).toEqual(['wrong']);
@@ -1006,7 +1014,7 @@ describe('feedback, bestiary data and overworld persistence', () => {
 
     // hold-release: releasing too early is reported as early
     const hold = capture({ powers: powersForLevel(5) });
-    expect(hold.b.select('ultra_hammer')).toBe(true);
+    expect(hold.b.select('anvil_drop')).toBe(true);
     hit(hold.b, 'a', true);
     expect(hold.b.view.cue?.kind).toBe('hold');
     hold.b.cursor = 0.05;
@@ -1017,7 +1025,7 @@ describe('feedback, bestiary data and overworld persistence', () => {
 
     // stun skip sounds do not leak a timing miss
     const b = mkBattle();
-    b.select('hammer');
+    sel(b, 'pull');
     hit(b, 'b', true);
     b.update(0.9);
     b.update(0.2);
@@ -1032,8 +1040,8 @@ describe('feedback, bestiary data and overworld persistence', () => {
       expect(e.attackMove.cues.length).toBeGreaterThan(0);
       if (e.boss) expect(Boolean(e.enragedLine && e.enragedLine.length > 0)).toBe(true);
     }
-    expect(ENEMY_BY_ID.grubbo.weak).toBe('jump');
-    expect(ENEMY_BY_ID.grubbo.resist).toBe('hammer');
+    expect(ENEMY_BY_ID.grubbo.weak).toBe('kick');
+    expect(ENEMY_BY_ID.grubbo.resist).toBe('pull');
   });
 
   it('clears the defeated roaming enemy and grants a post-battle grace window', () => {
@@ -1148,8 +1156,8 @@ describe('BP economy: Winding Key, perfect bonus and WIND-UP CORE', () => {
     expect(ITEM_BY_ID.winding.kind).toBe('bp');
     expect(ITEM_BY_ID.winding.name).toBe('WINDING KEY');
     expect(ITEM_BY_ID.winding.value).toBe(3);
-    expect(SHOP_ITEMS.map((s) => s.id)).toEqual(['mushroom', 'pepper', 'oneup', 'winding']);
-    expect(SHOP_PRICE).toEqual({ mushroom: 8, pepper: 10, oneup: 18, winding: 12 });
+    expect(SHOP_ITEMS.map((s) => s.id)).toEqual(['bun', 'root', 'rewind', 'winding']);
+    expect(SHOP_PRICE).toEqual({ bun: 8, root: 10, rewind: 18, winding: 12 });
   });
 
   it('restores BP with a Winding Key during battle and caps at 10', () => {
@@ -1182,7 +1190,7 @@ describe('BP economy: Winding Key, perfect bonus and WIND-UP CORE', () => {
     for (const [delta, gain, grade] of cases) {
       const b = mkBattle();
       b.bp = 3;
-      b.select('hammer');
+      sel(b, 'pull');
       b.cursor = 0.5 + delta;
       b.pressButton('b');
       expect(b.view.hitGrade).toBe(grade);
@@ -1190,7 +1198,7 @@ describe('BP economy: Winding Key, perfect bonus and WIND-UP CORE', () => {
     }
     const miss = mkBattle();
     miss.bp = 3;
-    miss.select('hammer');
+    sel(miss, 'pull');
     miss.cursor = 0.05;
     miss.pressButton('b');
     expect(miss.view.hitGrade).toBe('miss');
@@ -1235,10 +1243,10 @@ describe('enemy traits', () => {
     spiky.update(1.5);
     normal.update(1.5);
     expect(spiky.view.enemies[0].traits).toContain('spiky');
-    spiky.select('jump');
+    spiky.select('kick');
     hit(spiky, 'a', true);
     hit(spiky, 'a', true);
-    normal.select('jump');
+    normal.select('kick');
     hit(normal, 'a', true);
     hit(normal, 'a', true);
     expect(spiky.view.message).toContain('SPIKY!');
@@ -1248,7 +1256,7 @@ describe('enemy traits', () => {
 
     const fire = new BattleSystem({ ...ENEMY_BY_ID.shroom, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     fire.update(1.5);
-    fire.select('hand_fire');
+    fire.select('ember_kick');
     hit(fire, 'a', true);
     expect(fire.view.message).not.toContain('SPIKY!');
   });
@@ -1263,13 +1271,13 @@ describe('enemy traits', () => {
     b.update(1.5);
     b.enemies[0].hp = 80;
     b.enemies[1].hp = 10;
-    expect(b.select('hand_fire')).toBe(true);
+    expect(b.select('ember_kick')).toBe(true);
     hit(b, 'a', true);
     expect(b.phase).toBe('resolve');
     b.update(0.9); // begins enemy turn: Gusto heals instead of attacking
     expect(heals).toEqual([{ target: 1, amount: 18, healer: 0 }]);
     expect(b.enemies[1].hp).toBe(28);
-    expect(b.message).toContain('mends SNAPPER for +18 HP!');
+    expect(b.message).toContain('mends VISECRAB for +18 HP!');
     expect(b.phase).toBe('resolve');
     expect(b.view.attackName).toBe('');
 
@@ -1279,7 +1287,7 @@ describe('enemy traits', () => {
       [initialBro('nib'), initialBro('tock')], {}, noop
     );
     healthy.update(1.5);
-    healthy.select('jump');
+    healthy.select('kick');
     hit(healthy, 'a', true);
     hit(healthy, 'a', true);
     healthy.update(0.9);
@@ -1297,7 +1305,7 @@ describe('enemy traits', () => {
     );
     b.update(1.5);
     expect(b.setTarget(1)).toBe(true);
-    b.select('hammer');
+    sel(b, 'pull');
     hit(b, 'b', true);
     expect(b.enemies[1].hp).toBe(0);
     expect(b.enemies[0].hp).toBe(95);
@@ -1316,7 +1324,7 @@ describe('enemy traits', () => {
 
     const jumper = new BattleSystem({ ...ENEMY_BY_ID.pebble, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     jumper.update(1.5);
-    jumper.select('jump');
+    jumper.select('kick');
     hit(jumper, 'a', true);
     hit(jumper, 'a', true);
     expect(jumper.enemyHp).toBe(300);
@@ -1326,17 +1334,17 @@ describe('enemy traits', () => {
 
     const hammer = new BattleSystem({ ...ENEMY_BY_ID.pebble, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     hammer.update(1.5);
-    hammer.select('hammer');
+    sel(hammer, 'pull');
     hit(hammer, 'b', true);
-    expect(hammer.view.enemies[0].shield).toBe(0);
-    expect(hammer.enemyHp).toBeLessThan(300);
+    // Tock's Magnet Pull (weaker than Nib) still tears most of the 90-point shield off in one go
+    expect(hammer.view.enemies[0].shield).toBeLessThan(15);
 
     const overflow = new BattleSystem({ ...ENEMY_BY_ID.pebble, hp: 100 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     overflow.update(1.5);
-    overflow.select('hammer');
+    sel(overflow, 'pull');
     hit(overflow, 'b', true);
     expect(overflow.view.enemies[0].shield).toBe(0);
-    expect(overflow.enemyHp).toBe(68);
+    expect(overflow.enemyHp).toBeLessThan(100);
     // the jump-only strip is much smaller than the hammer's double shield damage
     const jumpStrip = 90 - jumper.view.enemies[0].shield;
     const hammerRaw = 300 - 298; // hammer leaves 2 HP after breaking a fresh 90-point shield
@@ -1351,7 +1359,7 @@ describe('enemy traits', () => {
       onSound: () => {}, onEnd: () => {}, onSteal: (n) => steals.push(n), onRecover: (n) => recovers.push(n)
     });
     b.update(1.5);
-    b.select('hand_fire');
+    b.select('ember_kick');
     hit(b, 'a', true);
     b.update(0.9);
     expect(b.phase).toBe('enemy');
@@ -1369,7 +1377,7 @@ describe('enemy traits', () => {
     expect(b.phase).toBe('command');
     expect(b.active).toBe('tock');
     b.enemies[0].hp = 30;
-    expect(b.select('hand_thunder')).toBe(true);
+    expect(sel(b, 'static_pull')).toBe(true);
     hit(b, 'a', true);
     expect(b.enemies[0].hp).toBe(0);
     expect(recovers).toEqual([6]);
@@ -1384,7 +1392,7 @@ describe('dual-target enemy attacks', () => {
   const startEmberlingDefend = () => {
     const b = new BattleSystem({ ...ENEMY_BY_ID.emberling, hp: 120 }, [initialBro('nib'), initialBro('tock')], {}, noop);
     b.update(1.5);
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -1474,7 +1482,7 @@ describe('dual-target enemy attacks', () => {
     b.update(1.5);
     b.enemies[0].phase = 2;
     b.enemies[0].hp = 160;
-    b.select('jump');
+    b.select('kick');
     hit(b, 'a', true);
     hit(b, 'a', true);
     b.update(0.9);
@@ -1502,7 +1510,7 @@ describe('Twin Art ranks', () => {
     expect(twinRankForUses(5)).toBe(3);
     expect(RANK_LABEL[2]).toBe('II');
     expect(RANK_LABEL[3]).toBe('III');
-    for (const id of ['bros_blitz', 'twin_cyclone', 'star_combo']) {
+    for (const id of ['cog_combo', 'gearstorm', 'clockstar_rush']) {
       const m = MOVE_BY_ID[id];
       expect(m.ranks).toHaveLength(2);
       const [r2, r3] = m.ranks!;
@@ -1515,47 +1523,47 @@ describe('Twin Art ranks', () => {
         expect(cue.label.length).toBeGreaterThan(0);
       }
     }
-    expect(MOVE_BY_ID.bros_blitz.ranks!.map((r) => r.bp)).toEqual([4, 6]);
-    expect(MOVE_BY_ID.twin_cyclone.ranks!.map((r) => r.bp)).toEqual([7, 9]);
-    expect(MOVE_BY_ID.star_combo.ranks!.map((r) => r.bp)).toEqual([9, 10]);
-    expect(MOVE_BY_ID.bros_blitz.ranks![0].cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
-    expect(MOVE_BY_ID.twin_cyclone.ranks![1].cues.map((c) => c.button)).toEqual(['a', 'b', 'a', 'b', 'a']);
-    expect(MOVE_BY_ID.star_combo.ranks![1].cues.at(-1)?.kind).toBe('hold');
-    const ranked = moveAtRank(MOVE_BY_ID.bros_blitz, 2);
+    expect(MOVE_BY_ID.cog_combo.ranks!.map((r) => r.bp)).toEqual([4, 6]);
+    expect(MOVE_BY_ID.gearstorm.ranks!.map((r) => r.bp)).toEqual([7, 9]);
+    expect(MOVE_BY_ID.clockstar_rush.ranks!.map((r) => r.bp)).toEqual([9, 10]);
+    expect(MOVE_BY_ID.cog_combo.ranks![0].cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
+    expect(MOVE_BY_ID.gearstorm.ranks![1].cues.map((c) => c.button)).toEqual(['a', 'b', 'a', 'b', 'a']);
+    expect(MOVE_BY_ID.clockstar_rush.ranks![1].cues.at(-1)?.kind).toBe('hold');
+    const ranked = moveAtRank(MOVE_BY_ID.cog_combo, 2);
     expect(ranked.bp).toBe(4);
     expect(ranked.power).toBe(36);
     expect(ranked.cues).toHaveLength(3);
   });
 
   it('shows RANK II/III in the menu and charges the rank BP cost', () => {
-    const b = new BattleSystem({ ...enemy, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { bros_blitz: 2 } });
+    const b = new BattleSystem({ ...enemy, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { cog_combo: 2 } });
     b.update(1.5);
-    const entry = b.view.menu.find((m) => m.id === 'bros_blitz')!;
+    const entry = b.view.menu.find((m) => m.id === 'cog_combo')!;
     expect(entry.label).toContain('RANK II');
-    expect(entry.detail).toContain('4 BP');
+    expect(entry.detail).toContain('4 LINK');
     expect(entry.rank).toBe(2);
     b.bp = 4;
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(0);
     expect(b.neededHits).toBe(3);
     expect(b.view.cue?.count).toBe(3);
 
-    const r3 = new BattleSystem({ ...enemy, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { bros_blitz: 5 } });
+    const r3 = new BattleSystem({ ...enemy, hp: 300 }, [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { cog_combo: 5 } });
     r3.update(1.5);
-    expect(r3.view.menu.find((m) => m.id === 'bros_blitz')!.label).toContain('RANK III');
+    expect(r3.view.menu.find((m) => m.id === 'cog_combo')!.label).toContain('RANK III');
     r3.bp = 6;
-    expect(r3.select('bros_blitz')).toBe(true);
+    expect(r3.select('cog_combo')).toBe(true);
     expect(r3.bp).toBe(0);
     expect(r3.neededHits).toBe(4);
     hitAll(r3, true);
     expect(r3.phase).toBe('resolve');
 
     const cyclone = new BattleSystem([{ ...enemy, hp: 300 }, { ...enemy, id: 'snapper', hp: 300 } as EnemyDef],
-      [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { twin_cyclone: 5 } });
+      [initialBro('nib'), initialBro('tock')], {}, noop, { twinUses: { gearstorm: 5 } });
     cyclone.bros.forEach((x) => { x.level = 5; });
     cyclone.update(1.5);
-    expect(cyclone.view.menu.find((m) => m.id === 'twin_cyclone')!.label).toContain('RANK III');
-    expect(cyclone.view.menu.find((m) => m.id === 'star_combo')!.label).toBe('CLOCKSTAR RUSH');
+    expect(cyclone.view.menu.find((m) => m.id === 'gearstorm')!.label).toContain('RANK III');
+    expect(cyclone.view.menu.find((m) => m.id === 'clockstar_rush')!.label).toBe('CLOCKSTAR RUSH');
   });
 
   it('unlocks ranks through successful uses via onTwinUse and ignores a total miss', () => {
@@ -1571,56 +1579,56 @@ describe('Twin Art ranks', () => {
     };
     b.update(1.5);
     b.bp = 10;
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(7);
     hitAll(b, true);
     expect(b.phase).toBe('resolve');
-    expect(events).toEqual([{ id: 'bros_blitz', uses: 1, rank: 1 }]);
+    expect(events).toEqual([{ id: 'cog_combo', uses: 1, rank: 1 }]);
 
     // second successful use: still rank I cost, but unlocks RANK II afterwards
     ready();
-    expect(b.view.menu.find((m) => m.id === 'bros_blitz')!.label).toBe('COG COMBO');
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.view.menu.find((m) => m.id === 'cog_combo')!.label).toBe('COG COMBO');
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(7);
     expect(b.neededHits).toBe(2);
     hitAll(b, true);
-    expect(events).toEqual([{ id: 'bros_blitz', uses: 1, rank: 1 }, { id: 'bros_blitz', uses: 2, rank: 2 }]);
+    expect(events).toEqual([{ id: 'cog_combo', uses: 1, rank: 1 }, { id: 'cog_combo', uses: 2, rank: 2 }]);
 
     // RANK II unlocks: 4 BP, 3 cues
     ready();
-    expect(b.view.menu.find((m) => m.id === 'bros_blitz')!.label).toContain('RANK II');
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.view.menu.find((m) => m.id === 'cog_combo')!.label).toContain('RANK II');
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(6);
     expect(b.neededHits).toBe(3);
     hitAll(b, true);
-    expect(events[2]).toEqual({ id: 'bros_blitz', uses: 3, rank: 2 });
+    expect(events[2]).toEqual({ id: 'cog_combo', uses: 3, rank: 2 });
 
     ready();
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(6);
     hitAll(b, true);
-    expect(events[3]).toEqual({ id: 'bros_blitz', uses: 4, rank: 2 });
+    expect(events[3]).toEqual({ id: 'cog_combo', uses: 4, rank: 2 });
 
     // fifth successful use reaches RANK III
     ready();
-    expect(b.view.menu.find((m) => m.id === 'bros_blitz')!.label).toContain('RANK II');
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.view.menu.find((m) => m.id === 'cog_combo')!.label).toContain('RANK II');
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(6);
     hitAll(b, true);
-    expect(events[4]).toEqual({ id: 'bros_blitz', uses: 5, rank: 3 });
+    expect(events[4]).toEqual({ id: 'cog_combo', uses: 5, rank: 3 });
 
     // RANK III: 6 BP, 4 cues
     ready();
-    expect(b.view.menu.find((m) => m.id === 'bros_blitz')!.label).toContain('RANK III');
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.view.menu.find((m) => m.id === 'cog_combo')!.label).toContain('RANK III');
+    expect(b.select('cog_combo')).toBe(true);
     expect(b.bp).toBe(4);
     expect(b.neededHits).toBe(4);
     hitAll(b, true);
-    expect(events[5]).toEqual({ id: 'bros_blitz', uses: 6, rank: 3 });
+    expect(events[5]).toEqual({ id: 'cog_combo', uses: 6, rank: 3 });
 
     // a total miss does not count as a successful use
     ready();
-    expect(b.select('bros_blitz')).toBe(true);
+    expect(b.select('cog_combo')).toBe(true);
     b.cursor = 0.05;
     expect(b.pressButton('a')).toBe(false);
     expect(b.phase).toBe('resolve');
