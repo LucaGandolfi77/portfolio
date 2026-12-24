@@ -4535,6 +4535,26 @@
       }
     },
     {
+      "id": "ombra-fidenza",
+      "type": "project",
+      "title": "Ombra di Fidenza — alberi e calore estivo",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-21",
+      "url": "projects/ombra-fidenza/index.html",
+      "dir": "projects/ombra-fidenza",
+      "source": "projects/ombra-fidenza/version.json",
+      "readme": "projects/ombra-fidenza/README.md",
+      "changelog": "projects/ombra-fidenza/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/ombra-fidenza/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/ombra-fidenza/manifest.json",
+        "serviceWorker": "projects/ombra-fidenza/sw.js"
+      }
+    },
+    {
       "id": "p2p-walkie-talkie",
       "type": "project",
       "title": "📻 P2P Walkie Talkie",
