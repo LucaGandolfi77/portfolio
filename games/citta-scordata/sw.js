@@ -9,6 +9,7 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 
 /* The page downloads in stages and registers this only when it has everything:
    here each file is only checked again (304), then the game works without a network. */
+const CACHE_NAME = __VERSIONED_CACHE_NAME;
 const FILES = [
   // files:start
   './',
@@ -80,14 +81,14 @@ const FILES = [
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(__VERSIONED_CACHE_NAME).then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'no-cache' })))));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'no-cache' })))));
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event, url = new URL(request.url);
   if (request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
-    const cache = await caches.open(__VERSIONED_CACHE_NAME), hit = await cache.match(request, { ignoreSearch: true });
+    const cache = await caches.open(CACHE_NAME), hit = await cache.match(request, { ignoreSearch: true });
     if (hit) return hit;
     try { return await fetch(request); } catch (error) { const page = request.mode === 'navigate' && await cache.match('./index.html'); if (page) return page; throw error; }
   })());

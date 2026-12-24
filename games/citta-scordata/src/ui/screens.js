@@ -89,7 +89,7 @@ export class Screens {
 
   // ── map ───────────────────────────────────────────────────────────────────
   drawMap() {
-    const c = this.el.querySelector('#map'); if (!c) return; const S = this.app.sim, L = S.layout, Q = S.quests, p = S.player, R = c.parentElement.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), H = Math.max(200, R.height - 34), W = R.width - 4; c.width = W * k; c.height = H * k; c.style.width = `${W}px`; c.style.height = `${H}px`; const g = c.getContext('2d'); g.scale(k, k);
+    const c = this.el.querySelector('#map'); if (!c) return; const S = this.app.sim, L = S.layout, Q = S.quests, p = S.player, R = c.parentElement.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), H = Math.max(200, R.height - (R.width < 520 ? 56 : 34)), W = R.width - 8; c.width = W * k; c.height = H * k; c.style.width = `${W}px`; c.style.height = `${H}px`; const g = c.getContext('2d'); g.scale(k, k);
     const under = p.z > 236, A = under ? L.areas.find((a) => a.under && p.x >= a.x0 && p.x <= a.x1) : { x0: -75, x1: 225, z0: -75, z1: 226 }, sc = Math.min(W / (A.x1 - A.x0), H / (A.z1 - A.z0)) * 0.97, ox = (W - (A.x1 - A.x0) * sc) / 2, oy = (H - (A.z1 - A.z0) * sc) / 2;
     const X = (x) => W - ox - (x - A.x0) * sc, Y = (z) => H - oy - (z - A.z0) * sc; // north (+z) up, so +x falls on the left
     g.fillStyle = '#e4d3ad'; g.fillRect(X(A.x1), Y(A.z1), (A.x1 - A.x0) * sc, (A.z1 - A.z0) * sc); const rect = (q, w, d) => { g.save(); g.translate(X(q.x), Y(q.z)); g.rotate(-(q.yaw || 0)); g.fillRect(-w * sc / 2, -d * sc / 2, w * sc, d * sc); g.restore(); };

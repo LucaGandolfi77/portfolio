@@ -66,11 +66,11 @@ export class Quests {
   offer(who) { return SIDE.find((q) => QUESTS[q].giver === who && !this.state[q] && this.done(QUESTS[q].after)); }
   wants(who) { for (const id of [...MAIN, ...SIDE]) { const s = this.stepOf(id); if (s?.k === 'talk' && s.who === who) return id; } return null; }
   talk(who) { const id = this.wants(who); if (id) return this.say(this.stepOf(id).d, () => this.advance(id), who); const o = this.offer(who); if (o) return this.say(`${o}.start`, () => { this.start(o); this.track = o; this.sim.emit('goal'); }, who); this.say(`idle.${who}`, null, who); }
-  say(d, then, who) { const p = this.sim.player; if (p.state === 'ride') this.sim.dismount(); p.held = 0; p.vx = p.vz = p.speed = 0; this.sim.dialog = { d, i: 0, lines: DIALOGUE[d], then, who }; this.sim.emit('say', { d }); }
+  say(d, then, who) { const p = this.sim.player; if (p.state === 'ride') this.sim.dismount(); p.held = 0; p.vx = p.vz = p.speed = 0; this.sim.dialog = { d, i: 0, lines: DIALOGUE[d], after: then, who }; this.sim.emit('say', { d }); }
   /** One tap of the button; `pick` answers a question. */
   next(pick) {
     const D = this.sim.dialog; if (!D) return; const l = D.lines[D.i]; if (l[0] === 'choice') { if (pick === undefined) return; this.flags[l[1 + pick][0]] = true; }
-    D.i++; if (D.i >= D.lines.length) { this.sim.dialog = null; this.sim.emit('sayEnd'); D.then?.(); } else this.sim.emit('sayNext');
+    D.i++; if (D.i >= D.lines.length) { this.sim.dialog = null; this.sim.emit('sayEnd'); D.after?.(); } else this.sim.emit('sayNext');
   }
   finale(which) { this.ending = which; this.flags[`end.${which}`] = true; const id = 'm10'; this.sim.emit('finale', { which }); if (this.stepOf(id)?.k === 'ending') this.advance(id); }
 
