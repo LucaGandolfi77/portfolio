@@ -26,7 +26,7 @@ export const CHAPTERS: Record<string, Chapter> = {
       ['The dwarves claim that whatever lies under the hill is theirs. Dig out the stone, raise the Palace of the Baths, and invite them for a soak. Firmly.', 'I nani sostengono che tutto ciò che sta sotto la collina è loro. Cava la pietra, innalza il Palazzo delle Terme e invitali a fare il bagno. Con fermezza.'],
     ],
     end: ['The dwarves come out of the water pink and very polite. In the towel of the eldest: page two. «Salt: a pinch. Whose hand, I am not saying.»', 'I nani escono dall’acqua rosa e molto educati. Nell’asciugamano del più vecchio c’è la seconda pagina: «Sale, un pizzico. Di chi sia la mano, non lo dico.»'],
-    lore: ['fact', ['The Palazzo Berzieri in Salsomaggiore opened in 1923. Its tiles, frescoes and golden figures are by Galileo Chini, who had also painted a throne hall in Bangkok.', 'Il Palazzo Berzieri di Salsomaggiore aprì nel 1923. Ceramiche, affreschi e figure dorate sono di Galileo Chini, che aveva dipinto anche una sala del trono a Bangkok.']],
+    lore: ['fact', ['The Palazzo Berzieri in Salsomaggiore opened in 1923. It was decorated by Galileo Chini and his workshop. Ten years earlier he had been painting a throne hall in Bangkok.', 'Il Palazzo Berzieri di Salsomaggiore aprì nel 1923. Lo decorarono Galileo Chini e la sua bottega. Una decina d’anni prima Chini dipingeva una sala del trono a Bangkok.']],
   },
   'r-siege': {
     name: ['The City of Victory', 'La città della vittoria'],
@@ -62,7 +62,7 @@ export const CHAPTERS: Record<string, Chapter> = {
       ['The cats of the monastery consider every open book a bed. Line up the lances along the river, and defend the parchment from paws. And from worse.', 'I gatti del monastero considerano letto ogni libro aperto. Schiera le lance lungo il fiume e difendi la pergamena dalle zampe. E da peggio.'],
     ],
     end: ['Page six is safe, but in the middle there is a stain, and next to it a drawing of a cat. «Then add the secret, that is to say the…» The rest cannot be read.', 'La sesta pagina è salva, ma in mezzo c’è una macchia, e accanto il disegno di un gatto. «Poi aggiungi il segreto, cioè il…» Il resto non si legge.'],
-    lore: ['told', ['In 1962 the scholar Lilian Randall suggested that the snails of the margins made fun of the Lombards, who had a poor name as knights. Others have proposed dozens of other explanations.', 'Nel 1962 la studiosa Lilian Randall propose che le lumache dei margini prendessero in giro i Lombardi, che come cavalieri avevano una pessima fama. Altri hanno proposto decine di spiegazioni diverse.']],
+    lore: ['told', ['In 1962 the scholar Lilian Randall suggested that the snails of the margins made fun of the Lombards, who had a poor name as knights. Others have proposed other explanations.', 'Nel 1962 la studiosa Lilian Randall propose che le lumache dei margini prendessero in giro i Lombardi, che come cavalieri avevano una pessima fama. Altri hanno proposto spiegazioni diverse.']],
   },
   'r-flour': {
     name: ['Flour, Eggs and Feathers', 'Farina, uova e piume'],

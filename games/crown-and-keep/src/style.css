@@ -367,7 +367,8 @@ figcaption { font-size: 12px; color: var(--dim); }
 /* the smallest upright phones: with something selected, the goals fold to their title */
 @media (orientation: portrait) and (max-width: 720px) and (max-height: 640px) {
   .has-panel .goals ul, .peoples .about, .peoples details { display: none; }
-  .peoples article { min-height: 170px; font-size: 13px; }
+  .peoples article { min-height: 120px; font-size: 12.5px; line-height: 1.25; padding: 7px 10px; } .peoples dl { margin: 2px 0 0; } .peoples dt, .peoples dd { display: inline; } .peoples dt::after { content: ' · '; } .peoples dd::after { content: '\A'; white-space: pre; } .peoples .models.ready { display: none; }
+  .peoples { gap: 6px; } .tribes .face { width: 40px; } .tribes h3 { margin: 4px 0; }
   .who span { display: none; } .tabs button { min-width: 0; }
   .panel:has(.tabs) .who { max-width: calc(100% - 240px); }
 }

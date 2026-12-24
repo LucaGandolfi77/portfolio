@@ -48,6 +48,9 @@ describe('scenario definitions', () => {
       const status = new ScenarioRunner(s).evaluate(w, ctx());
       expect(status.complete, s.id).toBe(false);
       for (const b of s.start.buildings ?? []) expect(w.countBuildings(0, b, true), `${s.id}:${b}`).toBeGreaterThanOrEqual(1);
+      const theirs = (kind: string) => w.buildings.filter((b) => b.owner === 1 && b.kind === kind).length;
+      for (const b of new Set(s.start.enemyBuildings ?? [])) expect(theirs(b), `${s.id}: rival ${b}`).toBeGreaterThanOrEqual(s.start.enemyBuildings!.filter((x) => x === b).length);
+      for (const o of s.objectives) if (o.kind === 'raze') expect(theirs(o.building), `${s.id}: to raze`).toBeGreaterThanOrEqual(o.count);
       for (const u of s.start.units ?? []) expect(w.getUnits(0).filter((x) => x.kind === u.kind).length).toBeGreaterThanOrEqual(u.count);
       if (s.start.age) expect(w.getBank(0).age).toBe(s.start.age);
       for (const [r, n] of Object.entries(s.start.resources ?? {})) expect(w.getBank(0)[r as 'food']).toBe(n);
@@ -89,6 +92,35 @@ describe('scenario runner', () => {
     const r2 = new ScenarioRunner(raid);
     expect(r2.evaluate(w2, ctx()).complete).toBe(false);
     for (const b of w2.buildings) if (b.owner === 1 && b.kind === 'towncenter') b.destroyedAt = 3;
+    expect(r2.evaluate(w2, ctx()).complete).toBe(true);
+  });
+
+  it('the garden and the flour can be won by doing what they ask', async () => {
+    const garden = findScenario('r-garden')!;
+    const w = createScenarioWorld(garden, new TestPathing());
+    w.silenceAi();
+    const r = new ScenarioRunner(garden);
+    const fell = async (kind: 'mill' | 'house') => {
+      const target = w.buildings.find((b) => b.owner === 1 && b.kind === kind && b.destroyedAt < 0)!;
+      target.hp = 1;
+      const ram = w.placeStartingUnit(0, 'ram', target.x - 3, target.z + 3)!;
+      w.orderAttack([ram.id], target.id);
+      for (let i = 0; i < 40 && target.destroyedAt < 0; i++) await run(w, 1);
+      expect(target.destroyedAt, kind).toBeGreaterThanOrEqual(0);
+      w.units.splice(w.units.indexOf(ram), 1); // before it looks for something else to knock down
+    };
+    await fell('mill');
+    expect(r.evaluate(w, ctx()).complete).toBe(false);
+    while ((w.stats[0].razed.house ?? 0) < 2) await fell('house'); // a ram may take the one next door as well
+    expect(r.evaluate(w, ctx()).complete).toBe(true);
+    expect(w.gameOver).toBe(false);
+
+    const flour = findScenario('r-flour')!;
+    const w2 = createScenarioWorld(flour, new TestPathing());
+    const r2 = new ScenarioRunner(flour);
+    for (let i = 0; i < 6; i++) expect(w2.placeStartingBuilding(0, 'farm'), 'room for the fields').toBeTruthy();
+    expect(r2.evaluate(w2, ctx()).complete).toBe(false);
+    w2.getBank(0).food = 1500;
     expect(r2.evaluate(w2, ctx()).complete).toBe(true);
   });
 
