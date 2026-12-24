@@ -37,14 +37,14 @@ def things():
 
 def person(name, coat, legs, shoes, hair, skirt=0.0, hat=None, bag=None, pose='walk', scarf=None, build=1.0):
     """Parts: 0 trunk and head, 1/2 thighs, 3/4 shins, 5/6 upper arms, 7/8 forearms. Pivots are fixed: see js/render/people.js."""
-    m = Mesh(name); k = build; SK = 0xcf9b7a; body = [((0, 0, .98), (0, 0, 1.12), .145 * k, .135 * k), ((0, 0, 1.12), (0, .0, 1.36), .135 * k, .15 * k), ((-.10 * k, 0, 1.38), (.10 * k, 0, 1.38), .085, .085)]; low = [((0, 0, .98), (0, 0, .92), .15 * k, .15 * k)]
-    if skirt: body += [((0, 0, .98), (0, .0, .98 - skirt), .15 * k, .19 * k)]
+    m = Mesh(name); k = build; SK = 0xc08c6e; body = [((s * .045, 0, .86 if not skirt else .95), (s * .035, 0, 1.12), .118 * k, .100 * k) for s in (-1, 1)] + [((s * .035, 0, 1.12), (s * .055, 0, 1.33), .100 * k, .112 * k) for s in (-1, 1)] + [((-.135 * k, .005, 1.385), (.135 * k, .005, 1.385), .062, .062), ((0, .005, 1.40), (0, 0, 1.45), .075, .058)]; low = [((-.05, 0, .93), (.05, 0, .93), .105 * k, .105 * k)]
+    if skirt: body += [((s * .045, 0, .98), (s * .075, .0, .98 - skirt), .118 * k, .135 * k) for s in (-1, 1)]
     def blob(sh, col, lay, vox=.022, n=420, part=0, tint=False): V, F = solid(sh, vox, n, 3); m.part = part; m.tint = tint; m.add([tuple(v) for v in V], F, (128, 128, 128) if tint else col, lay, smooth=True); m.part = 0; m.tint = False
     blob(body, coat, 'leather', .026, 520, 0, True)
     if not skirt: blob(low, legs, 'leather', .03, 160)
-    blob([((0, 0, 1.44), (0, -.01, 1.50), .052, .05), ((0, -.012, 1.60), (0, -.02, 1.655), .078, .088), ((0, -.095, 1.585), (0, -.10, 1.60), .014, .012), ((0, -.05, 1.56), (0, -.06, 1.565), .05, .045), ((-.088, 0, 1.61), (.088, 0, 1.61), .018, .018)], SK, 'skin', .013, 520)
-    if hair is not None: blob([((0, .018, 1.645), (0, .02, 1.69), .092, .084), ((0, .05, 1.56), (0, .045, 1.64), .06, .08)] + ([((0, .06, 1.46), (0, .055, 1.6), .065, .08)] if skirt or name == 'woman' else []), hair, 'leather', .018, 260)
-    if hat: m.lathe([(.155, 1.70), (.15, 1.71), (.098, 1.715), (.092, 1.79), (.06, 1.805), (.001, 1.80)], 14, hat, 'leather', (0, .005, 0))
+    blob([((0, 0, 1.44), (0, -.01, 1.50), .052, .05), ((0, -.012, 1.585), (0, -.008, 1.655), .064, .082), ((0, -.082, 1.60), (0, -.094, 1.592), .012, .013), ((0, -.045, 1.545), (0, -.05, 1.555), .042, .044), ((-.080, .008, 1.61), (.080, .008, 1.61), .016, .016)], SK, 'skin', .013, 520)
+    if hair is not None: blob([((0, .018, 1.655), (0, .016, 1.678), .084, .080), ((0, .045, 1.565), (0, .036, 1.64), .052, .074)] + ([((0, .06, 1.46), (0, .055, 1.6), .065, .08)] if skirt or name == 'woman' else []), hair, 'leather', .018, 260)
+    if hat: m.lathe([(.145, 1.692), (.14, 1.702), (.092, 1.708), (.086, 1.775), (.055, 1.79), (.001, 1.785)], 14, hat, 'leather', (0, .005, 0))
     if scarf: m.tube([(.085 * math.cos(2 * pi * i / 12), -.005 + .08 * math.sin(2 * pi * i / 12), 1.455 + .01 * math.sin(i)) for i in range(12)], .034, scarf, 'leather', 6, close=True)
     for s, th, sh, ua, fa in ((-1, 1, 3, 5, 7), (1, 2, 4, 6, 8)):
         blob([((s * .085, 0, .93), (s * .09, 0, .50), .082 * k, .055)], legs, 'leather', .022, 200, th); blob([((s * .09, 0, .50), (s * .09, .01, .10), .053, .036)], legs if skirt < .3 else 0x3c3634, 'leather', .018, 170, sh); blob([((s * .09, .035, .045), (s * .092, -.13, .035), .040, .034)], shoes, 'leather', .015, 130, sh)
@@ -62,26 +62,31 @@ def people():
 
 def trees():
     out = []; rnd = random.Random(11)
-    def tree(name, h, crown, trunk, spread, cards, size, low=.32, col=0x6e6152, up=.5, levels=3, far=False):
-        """Trunk and branches in one mesh, leaf cards in another. Leaves are placed on the outer twigs."""
-        w = Mesh(name); L = Mesh(name + '_leaf'); tips = []
-        def grow(p, d, l, r, lv):
-            n = 4 if lv < 2 else 3; pts = [p]; q = d.copy()
-            for i in range(n): q = (q + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.3, 1) * up)) * .16).normalized(); pts.append(pts[-1] + q * l / n)
-            w.tube([tuple(a) for a in pts], [r * (1 - .55 * i / n) for i in range(n + 1)], col, 'plaster', (8 if lv == 0 else 5 if lv == 1 else 3) if not far else 3, caps=False, m=1.2)
-            if lv >= levels - 1: tips.extend(pts[1:]); return
-            k = 7 if lv == 0 else 4
-            for i in range(k): t_ = (.55 if lv else .62) + (.45 if lv else .38) * (i + rnd.random()) / k; j = min(n - 1, int(t_ * n)); o = pts[j].lerp(pts[j + 1], t_ * n - j); a = 2 * pi * (i * .38 + rnd.random() * .2); s = Vector((math.cos(a), math.sin(a), up + rnd.uniform(-.1, .5))); grow(o, (q * .35 + s * spread).normalized(), l * rnd.uniform(.50, .72) * (crown if lv == 0 else 1), r * (.42 if lv == 0 else .5), lv + 1)
-        grow(Vector((0, 0, -.1)), Vector((0, 0, 1)), h * .62, trunk, 0); c = sum(tips, Vector()) / len(tips)
+    def tree(name, h, trunk, low, shape, width, clumps, cards, size, col=0x6e6152, far=False, rise=.55):
+        """The crown is a set of leafy clumps on a chosen outline; a branch reaches for every clump."""
+        w = Mesh(name); L = Mesh(name + '_leaf'); C = []
+        lean = [Vector((0, 0, 0))]
+        for i in range(6): lean.append(lean[-1] + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * h * .008)
+        axis = lambda z: lean[min(5, int(z / h * 6))].lerp(lean[min(6, int(z / h * 6) + 1)], z / h * 6 % 1) + Vector((0, 0, z))
+        w.tube([tuple(axis(h * .93 * i / 8) - Vector((0, 0, .1))) for i in range(9)], [trunk * (1.35 if i == 0 else 1) * (1 - .9 * (i / 8) ** .8) for i in range(9)], col, 'plaster', 9 if not far else 4, caps=False, m=1.2)
+        for i in range(clumps):
+            t = (i + .5) / clumps; z = h * (low + (1 - low) * t); a_ = i * 2.39996 + rnd.uniform(-.3, .3); r = width * shape(t); q = r * (.55 + .4 * rnd.random()); c = axis(min(z, h * .99)) + Vector((q * math.cos(a_), q * math.sin(a_), 0)); C.append((c, max(.5 * size, r * .52)))
+            z0 = max(h * low * .72, z - q * rise - h * .05); p0 = axis(z0); mid = p0.lerp(c, .5) + Vector((0, 0, q * .10)); rr = trunk * (.42 * (1 - t) + .10)
+            w.tube([tuple(p0), tuple(mid), tuple(c)], [rr, rr * .6, rr * .22], col, 'plaster', 5 if not far else 3, caps=False, m=1.2)
+            if not far:
+                for k in range(4): d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.2, 1))).normalized() * C[-1][1] * .9; w.tube([tuple(mid.lerp(c, .4 + .2 * k)), tuple(c + d)], [rr * .32, rr * .08], col, 'plaster', 3, caps=False, m=1.2)
+        top = Vector((0, 0, h * (low + (1 - low) * .45)))
         for i in range(cards):
-            t = tips[(i * 7) % len(tips)]; p = t + Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, .7))) * size * .38; n = (p - c); n.z *= .8; n = (n.normalized() + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * .75).normalized(); a = n.orthogonal().normalized(); b = n.cross(a); th = rnd.uniform(0, 6.28); a, b = a * math.cos(th) + b * math.sin(th), b * math.cos(th) - a * math.sin(th); s = size * rnd.uniform(.7, 1.25) / 2; g = int(105 + rnd.random() * 46); L.part = int(rnd.random() * 250)
-            L.add([tuple(p - a * s - b * s), tuple(p + a * s - b * s), tuple(p + a * s + b * s), tuple(p - a * s + b * s)], [(0, 1, 2, 3)], (g, g, g), 'hedge', [(0, 0), (1, 0), (1, 1), (0, 1)])
-        A = finish(w, ao=False); B = finish(L, ao=False); ext = max((t - c).length for t in tips) + .1
-        for i in range(len(B['pos'])): p = Vector((B['pos'][i][0], -B['pos'][i][2], B['pos'][i][1])); d = (p - c); q = d.normalized(); B['nor'][i] = (q.x, q.z, -q.y); B['col'][i][3] = 255 * min(1, max(.30, (.30 + .70 * (d.length / ext) ** 1.4) * (.72 + .28 * max(-1, min(1, d.z / ext)) + .1)))
+            c, r = C[i % len(C)]; d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, .85))).normalized(); p = c + d * r * (.55 + .5 * rnd.random()); n = (d + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * .6).normalized(); a = n.orthogonal().normalized(); b = n.cross(a); th = rnd.uniform(0, 6.28); a, b = a * math.cos(th) + b * math.sin(th), b * math.cos(th) - a * math.sin(th); q = size * rnd.uniform(.7, 1.2) / 2; g = int(105 + rnd.random() * 46); L.part = int(rnd.random() * 250)
+            L.add([tuple(p - a * q - b * q), tuple(p + a * q - b * q), tuple(p + a * q + b * q), tuple(p - a * q + b * q)], [(0, 1, 2, 3)], (g, g, g), 'hedge', [(0, 0), (1, 0), (1, 1), (0, 1)])
+        A = finish(w, ao=False); B = finish(L, ao=False)
+        for i in range(len(B['pos'])):
+            p = Vector((B['pos'][i][0], -B['pos'][i][2], B['pos'][i][1])); c, r = min(C, key=lambda q: (q[0] - p).length_squared); o = p - top; d = ((p - c).normalized() * .8 + Vector((o.x, o.y, o.z * .35)).normalized()).normalized(); B['nor'][i] = (d.x, d.z, -d.y); inner = min(1, math.hypot(p.x, p.y) / max(.3, width * shape(max(0, min(1, (p.z / h - low) / (1 - low)))))); B['col'][i][3] = 255 * max(.28, min(1, .34 + .34 * inner + .22 * max(-1, min(1, (p.z - c.z) / r)) + .14))
         out.extend([A, B])
-    tree('lime', 8, .62, .15, 1.05, 520, .78); tree('lime_far', 8, .62, .15, 1.05, 85, 1.9, levels=2, far=True)
-    tree('plane', 11, .66, .22, 1.2, 640, 1.0, col=0x9a917d); tree('plane_far', 11, .66, .22, 1.2, 95, 2.5, col=0x9a917d, levels=2, far=True)
-    tree('poplar', 20, .30, .24, .42, 640, 1.05, up=2.2, col=0x7d7564); tree('poplar_far', 20, .30, .24, .42, 90, 2.6, up=2.2, col=0x7d7564, levels=2, far=True)
+    oval = lambda t: math.sqrt(max(.03, 1 - (2 * min(t, .98) ** .8 - 1) ** 2)); dome = lambda t: math.sqrt(max(.04, 1 - max(0, t * 1.02 - .28) ** 2 / .55)); spindle = lambda t: (.45 + .55 * math.sin(pi * min(1, t * 1.1) ** .7)) * (1 - max(0, t - .7) * 1.9)
+    tree('lime', 8, .15, .27, oval, 2.5, 26, 640, .95); tree('lime_far', 8, .15, .27, oval, 2.5, 9, 78, 1.9, far=True)
+    tree('plane', 11, .22, .30, dome, 4.0, 30, 760, 1.25, col=0x9a917d); tree('plane_far', 11, .22, .30, dome, 4.0, 10, 90, 2.6, col=0x9a917d, far=True)
+    tree('poplar', 20, .24, .10, spindle, 1.75, 44, 760, 1.15, col=0x7d7564, rise=2.6); tree('poplar_far', 20, .24, .10, spindle, 1.75, 14, 84, 2.4, col=0x7d7564, far=True, rise=2.6)
     # evergreen: tiers of drooping sprays
     for nm, n, sz in (('fir', 620, 1.5), ('fir_far', 90, 3.2)):
         w = Mesh(nm); L = Mesh(nm + '_leaf'); w.tube([(0, 0, -.1), (0, 0, 13)], [.22, .03], 0x5a483a, 'plaster', 6 if n > 200 else 4, m=1.2)

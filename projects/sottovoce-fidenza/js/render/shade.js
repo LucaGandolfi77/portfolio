@@ -103,7 +103,7 @@ vec3 tint(int L,vec4 t,vec2 p,float big){
   if(L==${G.slab.i}) return mix(vec3(.42,.40,.37),vec3(.33,.30,.27),t.w)*(.85+.3*big);
   if(L==${G.gravel.i}) return mix(vec3(.46,.41,.33),vec3(.33,.28,.21),t.w)*(.85+.3*big);
   if(L==${G.grass.i}) return mix(mix(vec3(.30,.26,.13),vec3(.13,.21,.055),uGreen),mix(vec3(.24,.19,.10),vec3(.24,.27,.08),uGreen),t.w)*(.7+.7*big)*1.25;
-  if(L==${G.soil.i}) return mix(vec3(.25,.18,.12),mix(vec3(.33,.27,.15),vec3(.22,.28,.08),uGreen),clamp(t.w*1.1,0.,1.))*(.8+.4*big)*1.15;
+  if(L==${G.soil.i}) return mix(vec3(.25,.18,.12),mix(vec3(.33,.27,.15),vec3(.22,.28,.08),uGreen),clamp(t.w*1.1,0.,1.)*.55*smoothstep(.35,.7,big))*(.8+.4*big)*1.15;
   if(L==${G.paver.i}) return mix(vec3(.44,.42,.39),vec3(.34,.32,.29),t.w);
   return mix(vec3(.30,.22,.15),vec3(.20,.17,.14),t.w); }
 void main(){ int L=int(vL+.5); vec2 uv=vUv; vec3 mul=vC.rgb*2.; if(L==200){ vec3 g=normalize(vN); vec2 w=vP.xz; float a1=noise(w*2.1+vec2(uTime*.7,uTime*.25))-.5,a2=noise(w*5.3-vec2(uTime*.5,uTime*.9))-.5; vec3 n=normalize(vec3(a1*.10+a2*.07,1.,a2*.10-a1*.06)); vec3 a=vec3(.085,.083,.055)*(1.-.3*uWet); o=vec4(tone(fog(lit(a,n,g,vP,1.,.95,.03),vP)),1.); return; } bool base=L>=100; float big=noise(vP.xz*.17)*.6+noise(vP.xz*.61)*.4;
@@ -114,7 +114,7 @@ void main(){ int L=int(vL+.5); vec2 uv=vUv; vec3 mul=vC.rgb*2.; if(L==200){ vec3
   float m=M[L]; vec2 dx=dFdx(base?mat2(cos(.349),-sin(.349),sin(.349),cos(.349))*vP.xz:vUv)/m, dy=dFdy(base?mat2(cos(.349),-sin(.349),sin(.349),cos(.349))*vP.xz:vUv)/m; vec4 t=textureGrad(uGround,vec3(uv/m,float(L)),dx,dy);
   float d=distance(cameraPosition,vP); vec3 gn=normalize(vN); vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 du1=dFdx(base?vec2(vP.x,vP.z):vUv),du2=dFdy(base?vec2(vP.x,vP.z):vUv); vec3 T=normalize(cross(dp2,gn)*du1.x+cross(gn,dp1)*du2.x+1e-9),B=normalize(cross(dp2,gn)*du1.y+cross(gn,dp1)*du2.y+1e-9);
   vec2 nt=(t.yz-.5)*2.; vec3 n=normalize(gn+(T*nt.x+B*nt.y)*(1./(1.+d*.09)));
-  float lum=(L==${G.setts.i}||L==${G.cobble.i})?mix(.36,t.x,.76/(1.+d*.022)):t.x; vec3 a=tint(L,t,vP.xz,big)*lum*1.75*mul; bool soft=L==${G.grass.i}||L==${G.soil.i}; if(soft)a=mix(a,vec3(.62,.66,.68)*(.4+t.x),uFrost*.55*smoothstep(.2,.6,t.x+big*.3));
+  float lum=(L==${G.setts.i}||L==${G.cobble.i})?mix(.36,t.x,.76/(1.+d*.022)):t.x; vec3 a=tint(L,t,vP.xz,big)*lum*1.75*mul; bool soft=L==${G.grass.i}||L==${G.soil.i}; if(soft){ n=normalize(mix(gn,n,L==${G.grass.i}?.28:.55)); a=tint(L,t,vP.xz,big)*mix(.52,t.x,L==${G.grass.i}?.42:.7)*1.75*mul; } if(soft)a=mix(a,vec3(.62,.66,.68)*(.4+t.x),uFrost*.55*smoothstep(.2,.6,t.x+big*.3));
   float gl=0.; if(uWet>0.){ float low=1.-smoothstep(.25,.6,t.x*.9+(big-.5)*.8); float pud=soft?0.:smoothstep(.60,.70,noise(vP.xz*.42+9.)*.7+big*.3)*uWet*(L==${G.asphalt.i}||L==${G.paver.i}||L==${G.slab.i}?1.:.55); a*=1.-.45*uWet; gl=uWet*(soft?.12:.42+.3*low); gl=mix(gl,1.,pud); n=normalize(mix(n,gn+vec3(noise(vP.xz*22.+uTime*3.)-.5,0.,noise(vP.zx*22.-uTime*3.)-.5)*.03,pud*.94)); }
   else if(L==${G.setts.i}||L==${G.cobble.i}||L==${G.slab.i})gl=.05;
   o=vec4(tone(fog(lit(a,n,gn,vP,vC.a*(.82+.18*smoothstep(.2,.6,t.x)),gl,.04),vP)),1.); }`;
