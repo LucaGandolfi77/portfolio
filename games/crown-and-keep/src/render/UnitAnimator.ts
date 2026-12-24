@@ -7,11 +7,11 @@ import type { ClipMeta, UnitHeader } from './gl/pack';
 
 /** Pieces of the models that can be switched on, in the order used by blender/ck/people.py. */
 export enum Part {
-  VarA = 1, VarB, Axe, Pick, Hammer, Sickle, Basket, Logs, SackGold, SackStone, SeedBag, Tier1, Tier2, Tier3, Weapon, Shield, HelmA, HelmB, Club,
+  VarA = 1, VarB, Axe, Pick, Hammer, Sickle, Basket, Logs, SackGold, SackStone, SeedBag, Tier1, Tier2, Tier3, Weapon, Shield, HelmA, HelmB, Club, HatA, HatB,
+  /** From here on: chosen once and for all when a people is dressed (gl/folk.ts). */
+  Skull, Hair, Helm1, Helm2, Helm3,
 }
 const bit = (part: Part) => 1 << (part - 1);
-/** Weapons and armour of the three Ages. */
-const SOLDIER = [0, bit(Part.Tier1) | bit(Part.Weapon) | bit(Part.HelmA), bit(Part.Tier2) | bit(Part.Weapon) | bit(Part.HelmA), bit(Part.Tier3) | bit(Part.Weapon) | bit(Part.HelmB)];
 const TOOL: Record<string, Part> = { chop: Part.Axe, mine: Part.Pick, hammer: Part.Hammer, hammer_low: Part.Hammer, reap: Part.Sickle, gather: Part.Basket, sow: Part.SeedBag, club: Part.Club };
 
 const PREFIX: Partial<Record<UnitKind, string>> = { militia: 'm_', spearman: 's_', archer: 'a_' };
@@ -99,8 +99,9 @@ export class UnitAnimator {
     }
     state.pace += (unit.speed - state.pace) * Math.min(1, dt * 12);
     if (!world.gameOver && (unit.speed > 0.05 || (state.pace > 0.35 && unit.phase === 'move'))) {
+      const legs = unit.kind === 'ram' ? 1 : world.civ(unit.owner).build[1];
       const metres = (unit.travel - unit.speed * TICK_DT * (1 - alpha)) * TILE_SIZE;
-      const pace = (state.pace * TILE_SIZE) / UNIT_SCALE;
+      const pace = (state.pace * TILE_SIZE) / (UNIT_SCALE * legs);
       let clip: string;
       if (!human) {
         if (unit.kind === 'ram') clip = 'walk';
@@ -112,7 +113,7 @@ export class UnitAnimator {
         clip = unit.carrying === 'wood' ? 'carry_logs' : unit.carrying === 'food' ? 'carry_basket' : 'carry_sack';
       } else clip = prefix + (pace > (state.gait === 'run' ? 2.45 : 2.75) ? 'run' : 'walk');
       state.gait = clip.endsWith('run') ? 'run' : clip;
-      const stride = (clips[clip]!.stride ?? 1.5) * UNIT_SCALE;
+      const stride = (clips[clip]!.stride ?? 1.5) * UNIT_SCALE * legs;
       return { clip, t: metres / stride, fade: 0.2 };
     }
     state.gait = '';
@@ -139,12 +140,9 @@ export class UnitAnimator {
   }
 
   private mask(unit: Unit, world: World, state: State): number {
-    if (unit.kind === 'ram') return -1 >>> 8;
-    if (unit.kind !== 'villager') {
-      const age = world.economies[unit.owner].age;
-      return SOLDIER[age]!;
-    }
-    let mask = unit.id % 2 ? bit(Part.VarA) : bit(Part.VarB);
+    // Soldiers are dressed for their Age: whatever they still have is worn.
+    if (unit.kind !== 'villager') return 0xffffff;
+    let mask = unit.id % 2 ? bit(Part.VarA) | bit(Part.HatA) : bit(Part.VarB) | bit(Part.HatB);
     const loaded = unit.carryAmount > 0.5 && !(unit.act && TOOL[unit.act]) && unit.phase !== 'gather' && !(unit.actKind === 'drop' && unit.actDone);
     if (loaded || (unit.actKind === 'drop' && !unit.actDone)) {
       state.tool = 0;

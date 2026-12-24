@@ -1,7 +1,7 @@
 # Progress note (for whoever resumes)
-Version 0.3.0 is on main and online; 0.3.1 (upright layout) is on branch `claude/crown-and-keep-complete`.
+Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) is on branch `claude/crown-and-keep-complete`.
 
 - Sources, models and `site/` match. Rebuild with `npm run build` after any change in `src/` or `public/`.
-- Checked by script on phone (844x390) and desktop views: the eight missions and an easy skirmish won, an ignored Fierce skirmish lost, no console errors; offline start; save and reload; context loss.
-- Skirmishes between scripts (36, `npm run matches`): all end; easy 12 of 12 for the player, normal 8, Fierce 3; mostly 13 to 23 minutes, the longest 40.
+- A people is one entry in `src/core/civs.ts` (rules, looks, monument), one in `src/core/civText.ts`, one kit in `blender/ck/folk.py`, one monument in `blender/ck/wonders.py` and one face in `public/icons/peoples.jpg` (same order as `CIV_IDS`).
+- Scripts play every people against the Azure Crown with `MATCHES=peoples`; the campaign is still won in all eight missions, and lost when ignored.
 - Never tried: a real iPhone, a person listening to the sound, people playing for balance.

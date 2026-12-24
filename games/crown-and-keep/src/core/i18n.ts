@@ -1,7 +1,10 @@
 /** Every word shown to the player, English and Italian side by side. */
+import { CIV_TEXT } from './civText';
+
 export type Lang = 'en' | 'it';
 
 const D = {
+  ...CIV_TEXT,
   // names
   'u.villager': ['Villager', 'Popolano'],
   'u.militia': ['Militia', 'Miliziano'],
@@ -38,6 +41,7 @@ const D = {
   'b.tower': ['Watchtower', 'Torre di guardia'],
   'b.wall': ['Palisade', 'Palizzata'],
   'b.gate': ['Gate', 'Portone'],
+  'b.monument': ['Monument', 'Monumento'],
   'bd.towncenter': ['Trains villagers, takes in every resource and advances the Ages. People inside shoot arrows.', 'Addestra popolani, riceve ogni risorsa e fa avanzare le Età. Chi è dentro scaglia frecce.'],
   'bd.house': ['Room for 5 more people.', 'Posto per altre 5 persone.'],
   'bd.barracks': ['Trains swords and spears.', 'Addestra spade e lance.'],
@@ -52,6 +56,7 @@ const D = {
   'bd.tower': ['Shoots by itself; up to 5 people inside add arrows.', 'Tira da sola; fino a 5 persone dentro aggiungono frecce.'],
   'bd.wall': ['A cheap barrier. Drag to lay a line.', 'Barriera economica. Trascina per tracciare una linea.'],
   'bd.gate': ['Opens for your people only.', 'Si apre solo per la tua gente.'],
+  'bd.monument': ['The pride of your people, with a power of its own. Only one can stand.', 'L’orgoglio del tuo popolo, con un potere tutto suo. Se ne può avere uno solo.'],
 
   't.loom': ['Quilted Coats', 'Giubbe imbottite'],
   't.wheelbarrow': ['Hand Carts', 'Carretti a mano'],
@@ -113,12 +118,12 @@ const D = {
   'sim.noDropoff': ['Nowhere to deliver.', 'Nessun posto dove consegnare.'],
   'sim.built': ['{name} finished.', '{name}: lavori finiti.'],
   'sim.ageUp': ['The {age} has begun!', 'Comincia l’{age}!'],
-  'sim.enemyAge': ['The Iron Banner enters the {age}.', 'Lo Stendardo di Ferro entra nell’{age}.'],
+  'sim.enemyAge': ['{side}: now in the {age}.', '{side}: comincia l’{age}.'],
   'sim.researched': ['{name}: ready.', '{name}: pronto.'],
   'sim.lost': ['{name} lost.', '{name}: perduto.'],
   'sim.razed': ['Enemy building razed: {name}.', 'Edificio nemico abbattuto: {name}.'],
   'sim.underAttack': ['We are under attack!', 'Siamo sotto attacco!'],
-  'sim.wave1': ['The Iron Banner is marching on us!', 'Lo Stendardo di Ferro marcia su di noi!'],
+  'sim.wave1': ['{side}: marching on us!', '{side}: in marcia verso di noi!'],
   'sim.wave': ['Another warband is coming.', 'Arriva un’altra schiera.'],
   'sim.noHall': ['Our Great Hall has fallen! Raise another within {n} seconds.', 'La Sala Grande è caduta! Ricostruiscila entro {n} secondi.'],
   'sim.enemyNoHall': ['Their Great Hall has fallen! They yield in {n} seconds unless they rebuild.', 'La loro Sala Grande è caduta! Si arrendono fra {n} secondi se non la ricostruiscono.'],
@@ -131,6 +136,7 @@ const D = {
   'no.unfinished': ['The building is not finished.', 'L’edificio non è finito.'],
   'no.unavailable': ['Not possible here.', 'Qui non è possibile.'],
   'no.age': ['Needs a later Age.', 'Serve un’Età successiva.'],
+  'no.monument': ['You already have your monument.', 'Hai già il tuo monumento.'],
   'no.queue': ['The queue is full.', 'La coda è piena.'],
   'no.resources': ['Not enough resources.', 'Risorse insufficienti.'],
   'no.pop': ['No room: build a House.', 'Non c’è posto: costruisci una Casa.'],
@@ -238,6 +244,17 @@ const D = {
   'm.lean': ['Lean', 'Magre'],
   'm.usual': ['Usual', 'Normali'],
   'm.rich': ['Full', 'Piene'],
+  'm.mine': ['Your people', 'Il tuo popolo'],
+  'm.theirs': ['Rival people', 'Popolo avversario'],
+  'm.choose': ['Choose', 'Scegli'],
+  'm.loading': ['They are getting dressed…', 'Si stanno vestendo…'],
+  'm.lot': ['Drawn by lot when the match begins.', 'Estratto a sorte quando comincia la partita.'],
+  'm.gift': ['Gift', 'Dono'],
+  'm.flaw': ['Weakness', 'Debolezza'],
+  'm.craft': ['Skill needed', 'Difficoltà'],
+  'm.g.folk': ['Peoples and species', 'Popoli e specie'],
+  'm.g.local': ['From our hills', 'Di casa nostra'],
+  'm.g.silly': ['Utterly unserious', 'Per niente seri'],
   'm.random': ['By chance', 'A caso'],
   'm.locked': ['Win the previous mission first.', 'Prima vinci la missione precedente.'],
   'm.best': ['Best {time}', 'Migliore {time}'],
@@ -301,6 +318,11 @@ const D = {
   'help.war': [
     'Swords beat spears, spears beat cavalry, cavalry beats archers, archers beat infantry. Rams open buildings but need an escort. Fighting from higher ground hits harder.',
     'La spada batte la lancia, la lancia batte la cavalleria, la cavalleria batte gli arcieri, gli arcieri battono la fanteria. L’ariete apre gli edifici ma va scortato. Dall’alto si colpisce più forte.',
+  ],
+  'help.peoples.h': ['Peoples', 'Popoli'],
+  'help.peoples': [
+    'In a skirmish each people has a gift, a weakness and a monument that no one else can build. The monument opens in the second Age, only one can stand, and its power lasts as long as it does: guard yours and look for theirs.',
+    'Nelle schermaglie ogni popolo ha un dono, una debolezza e un monumento che nessun altro può costruire. Il monumento si apre nella seconda Età, se ne può avere uno solo e il suo potere dura finché resta in piedi: proteggi il tuo e cerca il loro.',
   ],
   'help.win.h': ['Winning', 'Vincere'],
   'help.win': [
@@ -433,6 +455,12 @@ const D = {
   'fd.hundred': ['Fell 100 enemies in all.', 'Abbatti 100 nemici in totale.'],
   'f.harvest': ['Full Granary', 'Granaio pieno'],
   'fd.harvest': ['Gather 3000 food in one match.', 'Raccogli 3000 cibo in una partita.'],
+  'f.derby': ['The Derby', 'Il derby'],
+  'fd.derby': ['Win Salsomaggiore against Fidenza, from either side.', 'Vinci Salsomaggiore contro Fidenza, da una parte o dall’altra.'],
+  'f.peoples': ['Citizen of the World', 'Cittadino del mondo'],
+  'fd.peoples': ['Win skirmishes with six different peoples.', 'Vinci schermaglie con sei popoli diversi.'],
+  'f.pride': ['Local Pride', 'Orgoglio di popolo'],
+  'fd.pride': ['Raise the monument of your people.', 'Innalza il monumento del tuo popolo.'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type Key = keyof typeof D;

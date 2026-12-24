@@ -3,6 +3,7 @@ import { ScenarioRunner } from '../campaign/ScenarioRunner';
 import { type CampaignProgress, loadProgress, recordMissionWin } from '../campaign/progress';
 import { CAMPAIGN, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
 import type { Scenario, ScenarioStatus } from '../campaign/types';
+import { CIV_IDS, type CivId } from '../core/civs';
 import { BUILDING_DEFS, GRID_SIZE, TICK_DT, UNIT_DEFS } from '../core/config';
 import { ControlGroups, GROUP_SLOTS } from '../core/controlGroups';
 import { Feats, type FeatId } from '../core/feats';
@@ -43,6 +44,11 @@ export class Game implements TouchGame {
   readonly audio = new AudioManager();
   readonly feats = new Feats(safeStorage());
   portraits: Record<string, string> = {};
+  /** The same for the soldiers of the other side. */
+  rivalPortraits: Record<string, string> = {};
+  private painted = '';
+  /** The models of a people are on their way. */
+  loading = false;
   placement: PlacementInfo | null = null;
   mode: CommandMode = 'none';
   inspected: Inspected = null;
@@ -103,8 +109,9 @@ export class Game implements TouchGame {
     await new Promise((resolve) => setTimeout(resolve, 20));
     this.view = new SceneRenderer(this.sceneRoot, library, this.settings.quality);
     this.view.allBars = this.settings.allBars;
-    this.portraits = this.view.portraits();
+    await this.view.preparePeoples(['crown']);
     this.showDemo();
+    this.paintPortraits();
     this.save = save;
     this.saveInfo = save ? { time: save.time, age: save.economies[0]?.age ?? 1, scenarioId: save.scenarioId ?? null } : null;
     this.hud = new HUD(this.uiRoot, this.fxRoot, this);
@@ -309,12 +316,41 @@ export class Game implements TouchGame {
 
   // ───────────────────────── screens ─────────────────────────
 
-  startSkirmish(setup: SkirmishSetup): void {
+  /** `civs`: play the same peoples again even when they had been drawn by lot. */
+  startSkirmish(setup: SkirmishSetup, civs?: readonly [CivId, CivId]): void {
+    if (this.loading) return;
     this.settings.setup = setup;
     saveSettings(this.settings);
     const seed = randomSeed();
     const mapType = setup.map === 'random' ? MAP_TYPES[seed % MAP_TYPES.length]! : setup.map;
-    this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth }), null);
+    const draw = (choice: SkirmishSetup['civ'], other?: CivId): CivId => {
+      if (choice !== 'random') return choice ?? 'crown';
+      const lots = CIV_IDS.filter((id) => id !== other);
+      return lots[Math.floor(Math.random() * lots.length)]!;
+    };
+    const mine = civs?.[0] ?? draw(setup.civ);
+    const both = [mine, civs?.[1] ?? draw(setup.rival, mine)] as const;
+    this.withPeoples(both, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth, civs: both }), null));
+  }
+
+  /** At once when the models are here, otherwise as soon as they arrive. */
+  private withPeoples(civs: readonly CivId[], go: () => void): void {
+    if (this.view.hasPeoples(civs)) return go();
+    this.loading = true;
+    this.menus.wait();
+    void this.view.preparePeoples(civs).finally(() => {
+      this.loading = false;
+      go();
+    });
+  }
+
+  private paintPortraits(): void {
+    const { civs } = this.world;
+    const key = civs.join();
+    if (key === this.painted) return;
+    this.painted = key;
+    this.portraits = this.view.portraits(civs[0]);
+    this.rivalPortraits = this.view.portraits(civs[1], 1);
   }
 
   startMission(id: string): void {
@@ -324,7 +360,7 @@ export class Game implements TouchGame {
 
   restart(): void {
     if (this.scenario) this.startMission(this.scenario.scenario.id);
-    else this.startSkirmish(this.settings.setup);
+    else this.startSkirmish(this.settings.setup, [...this.world.civs]);
   }
 
   nextMission(): Scenario | null {
@@ -332,12 +368,12 @@ export class Game implements TouchGame {
   }
 
   continueGame(): void {
-    if (!this.save) return;
+    if (!this.save || this.loading) return;
     const save = this.save;
     try {
       const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic' });
       world.restore(save);
-      this.begin(world, findScenario(world.scenarioId), save);
+      this.withPeoples(world.civs, () => this.begin(world, findScenario(world.scenarioId), save));
     } catch (error) {
       console.warn('[Crown & Keep] this save cannot be opened', error);
       this.save = null;
@@ -363,6 +399,7 @@ export class Game implements TouchGame {
     this.saveClock = 0;
     this.speed = 1;
     this.view.setWorld(world);
+    this.paintPortraits();
     const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
     this.cameraRig.setZoom(this.cameraRig.homeZoom, true);
     this.cameraRig.focusTile(hall.x + 1.5, hall.z - 0.5, true);
@@ -696,7 +733,8 @@ export class Game implements TouchGame {
     const def = BUILDING_DEFS[kind];
     if (this.world.getBank(0).age < def.ageUnlock) return this.refuse('h.needAge', { age: `$age.${def.ageUnlock}` });
     if (!this.ids(true).length) return this.refuse('g.needVillager');
-    if (!this.world.canAfford(0, def.cost)) return this.refuse('no.resources');
+    if (kind === 'monument' && this.world.countBuildings(0, kind) > 0) return this.refuse('no.monument');
+    if (!this.world.canAfford(0, this.world.getBuildCost(kind))) return this.refuse('no.resources');
     this.cancelModes();
     // Start from the middle of the picture, on the nearest place where it fits.
     const { x, z } = this.cameraRig.clearCentre;

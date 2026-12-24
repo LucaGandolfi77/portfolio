@@ -17,7 +17,8 @@ export type BuildingKind =
   | 'market'
   | 'tower'
   | 'wall'
-  | 'gate';
+  | 'gate'
+  | 'monument';
 export type TechId =
   | 'loom'
   | 'wheelbarrow'
@@ -186,6 +187,9 @@ export interface Unit {
   homeX: number;
   homeZ: number;
   retargetTimer: number;
+  /** Until when it is held up by paperwork, and whether it has already used its spare life. */
+  slowUntil: number;
+  spared: boolean;
 }
 
 export interface QueueItem {
@@ -353,7 +357,9 @@ export type FxName =
   | 'collapse'
   | 'death'
   | 'dust'
-  | 'sparkle';
+  | 'sparkle'
+  | 'heal'
+  | 'spores';
 
 export interface MatchSummary {
   winner: Owner | null;

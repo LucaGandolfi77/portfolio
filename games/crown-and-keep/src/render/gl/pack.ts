@@ -30,6 +30,12 @@ export interface UnitHeader {
   rigs: Record<string, { anim: { frames: number; bones: number; scale: number; data: Block }; clips: Record<string, ClipMeta>; rest: [number, number, number][] }>;
 }
 
+/** What one people adds: the kit worn over the common bodies (none for the Azure Crown) and its monument. */
+export interface FolkHeader {
+  kit?: { scale: number; lods: MeshBlocks[] };
+  monument: { scale: number; h: number; lods: MeshBlocks[] };
+}
+
 export interface PropHeader {
   props: Record<string, { scale: number; h: number; lods: MeshBlocks[] }>;
 }

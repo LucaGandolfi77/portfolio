@@ -1,15 +1,17 @@
 /** Feats: small goals remembered on this device. */
 import type { AIDifficulty } from './difficulty';
+import { CIV_IDS, type CivId } from './civs';
 import type { MapType } from './types';
 import type { World } from '../sim/World';
 
-export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest'] as const;
+export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples'] as const;
 export type FeatId = (typeof FEATS)[number];
 
 interface Store {
   won: Partial<Record<FeatId, number>>;
   kills: number;
   lands: MapType[];
+  civs: CivId[];
 }
 
 export const FEATS_KEY = 'crown-and-keep/feats/v1';
@@ -28,6 +30,7 @@ export class Feats {
       won: raw?.won && typeof raw.won === 'object' ? raw.won : {},
       kills: typeof raw?.kills === 'number' ? raw.kills : 0,
       lands: Array.isArray(raw?.lands) ? raw.lands : [],
+      civs: Array.isArray(raw?.civs) ? raw.civs.filter((id) => CIV_IDS.includes(id)) : [],
     };
   }
 
@@ -63,6 +66,7 @@ export class Feats {
     if (stats.gathered.food >= 3000) wins.push('harvest');
     if (Object.values(stats.razed).reduce((sum, n) => sum + n, 0) >= 3) wins.push('ram');
     if (!this.has('wall') && world.countBuildings(0, 'wall', true) >= 25) wins.push('wall');
+    if (world.countBuildings(0, 'monument', true)) wins.push('pride');
     const fresh = this.award(wins);
     if (fresh.length) this.save();
     return fresh;
@@ -81,6 +85,9 @@ export class Feats {
         if (world.time <= 720) wins.push('swift');
         if (!this.data.lands.includes(world.map.type)) this.data.lands.push(world.map.type);
         if (this.data.lands.length >= 5) wins.push('lands');
+        if (!this.data.civs.includes(world.civs[0])) this.data.civs.push(world.civs[0]);
+        if (this.data.civs.length >= 6) wins.push('peoples');
+        if (world.civs.includes('salso') && world.civs.includes('fidenza')) wins.push('derby');
       }
       if (result.story) wins.push('story');
       if (result.stars >= result.maxStars) wins.push('stars');

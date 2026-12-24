@@ -6,6 +6,7 @@ import { CAMPAIGN, createScenarioWorld } from '../src/campaign/scenarios';
 import { TICK_DT } from '../src/core/config';
 import { MAP_TYPES } from '../src/core/map';
 import type { AIDifficulty } from '../src/core/difficulty';
+import { CIV_IDS, parseCiv } from '../src/core/civs';
 import { World } from '../src/sim/World';
 import { TestPathing } from './helpers';
 
@@ -57,5 +58,19 @@ describe.runIf(on.includes('skirmish'))('skirmish', () => {
           const world = new World(seed * 97 + map.length, new TestPathing(), { difficulty: level, mapType: map });
           const ages = await play(world, new Bot(world, (process.env.BOT as AIDifficulty) ?? 'normal'), () => false);
           console.log(`${map} ${level} ${world.gameOver ? (world.winner === 0 ? 'player' : 'rival ') : 'NOBODY'} ${(world.time / 60).toFixed(1)} min  ${line(world)}  ${ages}`);
+        }, 600000);
+});
+
+/** Every people against the Azure Crown, from both sides, or against whoever VERSUS names. */
+describe.runIf(on.includes('peoples'))('peoples', () => {
+  const other = parseCiv(process.env.VERSUS);
+  for (const civ of (process.env.CIVS?.split(',') ?? CIV_IDS).map(parseCiv))
+    for (const side of [0, 1] as const)
+      for (const seed of (process.env.SEEDS ?? '1,2,3').split(',').map(Number))
+        it(`${civ} ${side} ${seed}`, async () => {
+          const world = new World(seed * 131, new TestPathing(), { difficulty: 'normal', mapType: MAP_TYPES[seed % MAP_TYPES.length]!, civs: side ? [other, civ] : [civ, other] });
+          const ages = await play(world, new Bot(world, 'normal'), () => false);
+          const how = !world.gameOver ? 'DRAW' : world.winner === side ? 'WON' : 'lost';
+          console.log(`PEOPLES ${civ} ${side} ${seed} ${how} ${(world.time / 60).toFixed(1)} ${line(world)} ${ages}`);
         }, 600000);
 });

@@ -1,3 +1,4 @@
+import type { CivChoice } from './civs';
 import type { AIDifficulty } from './difficulty';
 import type { Age, BuildingKind, MapType } from './types';
 
@@ -24,6 +25,9 @@ export interface SkirmishSetup {
   difficulty: AIDifficulty;
   /** Multiplies the starting stores of both sides. */
   wealth: number;
+  /** Peoples of the two sides; the Azure Crown when absent. */
+  civ?: CivChoice;
+  rival?: CivChoice;
 }
 
 /** What is being looked at without being ours to command. */

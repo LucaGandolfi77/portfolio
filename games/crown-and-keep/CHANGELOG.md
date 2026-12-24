@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0] - 2026-12-24
+
+### Added
+
+- Twelve peoples for skirmishes, chosen for you and for the rival or left to chance: Azure Crown, Elves, Dwarves, Orcs, Mushroom Folk, Salsomaggiore Terme, Fidenza, and the unserious ones: cats, geese, grannies, anolini and the Ministry of the Stamp. Each has a gift, a weakness, its own names for soldiers and its own look built in Blender.
+- Twelve monuments, one for each people, with a power that lasts while they stand. The rival builds its own.
+- Three feats about the peoples.
+
+### Changed
+
+- The other peoples' models are fetched in the background, so the first download stays under its limit.
+- `npm run budget` checks the large battle with two of the most detailed peoples in the last Age.
+
 ## [0.3.1] - 2026-12-23
 
 ### Changed

@@ -108,6 +108,7 @@ bool place(inout vec3 n, out vec3 P) {
 `;
 
 const VERT = `${COMMON}${MOVE}
+uniform vec3 uTone[4];
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vC;
@@ -122,6 +123,9 @@ void main() {
   vec3 tc = uTeams[int(floor(iLook.x))];
   if (mat > 0.5 && mat < 1.5) c *= tc;
   else if (mat > 5.5 && mat < 6.5) c *= tc * 0.42;
+#ifdef TONED
+  if (mat < 0.5) c *= uTone[int(floor(iLook.x))];
+#endif
 #ifdef NODE
   if (mat > 6.5) c *= mix(vec3(0.86, 0.90, 0.80), vec3(1.22, 1.12, 0.95), hash1(iPos.x * 1.7 + iPos.z));
 #endif
@@ -183,7 +187,7 @@ export class PropBatch {
   private buffer: InstancedInterleavedBuffer;
   private readonly geometry: InstancedBufferGeometry;
 
-  constructor(source: BufferGeometry, scale: number, style: PropStyle, options: { leafy?: boolean; ghost?: boolean; capacity?: number } = {}) {
+  constructor(source: BufferGeometry, scale: number, style: PropStyle, options: { leafy?: boolean; ghost?: boolean; toned?: boolean; capacity?: number } = {}) {
     const geometry = new InstancedBufferGeometry();
     geometry.setAttribute('position4', source.getAttribute('position'));
     for (const name of ['aNor', 'aCol', 'aInfo', 'aPivot']) geometry.setAttribute(name, source.getAttribute(name));
@@ -196,6 +200,7 @@ export class PropBatch {
     const uniforms = { ...globals, uScale: { value: scale }, uTint: { value: this.tint } };
     const defines: Record<string, number> = { [style.toUpperCase()]: 1 };
     if (options.leafy) defines.LEAFY = 1;
+    if (options.toned) defines.TONED = 1;
     if (options.ghost) defines.GHOST = 1;
     const side = options.leafy ? DoubleSide : FrontSide;
     this.mesh = new Mesh(geometry, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, defines, side }));

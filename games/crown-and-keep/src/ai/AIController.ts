@@ -176,7 +176,7 @@ export class AIController {
   }
 
   private place(kind: BuildingKind, x: number, z: number, radius = 11): boolean {
-    if (!this.world.canAfford(this.team, BUILDING_DEFS[kind].cost)) return false;
+    if (!this.world.canAfford(this.team, this.world.getBuildCost(kind, this.team))) return false;
     const spot = this.world.findBuildSpot(this.team, kind, clamp(x, 3, GRID_SIZE - 3), clamp(z, 3, GRID_SIZE - 3), radius);
     if (!spot || !this.world.placeBuilding(this.team, kind, spot.tx, spot.tz, [], false)) return false;
     this.buildCooldown = 2.2;
@@ -222,6 +222,7 @@ export class AIController {
       this.place('archery', base.x + front * 4, base.z - 6);
       return;
     }
+    if (!world.scenarioId && count('monument') === 0 && count('house') > 2 && this.army.length > 4 && this.place('monument', base.x - front * 5, base.z + 2)) return;
     if (count('stable') === 0 && this.place('stable', base.x + front * 2, base.z + 8)) return;
     if (count('tower') < this.profile.towers && this.place('tower', base.x + front * 7, base.z + this.rng.range(-5, 5), 5)) return;
     if (count('workshop') === 0 && (this.wave >= 2 || bank.age >= 3) && this.place('workshop', base.x - front * 5, base.z + 7)) return;
@@ -289,7 +290,8 @@ export class AIController {
       if (unit.kind === 'spearman') weights.militia += 0.4;
       if (unit.kind === 'militia') weights.archer += weights.archer ? 0.4 : 0;
     }
-    if (this.bank.gold < 40) weights.militia = weights.archer = 0.2;
+    for (const [kind, more] of Object.entries(world.civ(this.team).favours) as [UnitKind, number][]) weights[kind] *= more;
+    if (this.bank.gold < 40 && !world.civ(this.team).rules.noGold) weights.militia = weights.archer = 0.2;
     let roll = this.rng.next() * Object.values(weights).reduce((sum, value) => sum + value, 0);
     for (const [kind, weight] of Object.entries(weights) as [UnitKind, number][]) if ((roll -= weight) <= 0) return kind;
     return 'militia';
@@ -301,7 +303,7 @@ export class AIController {
     if (this.nextAgeReady && this.bank.food < 900) return;
     for (const tech of TECH_ORDER) {
       const def = TECH_DEFS[tech];
-      if (this.world.hasTech(this.team, tech) || def.age > this.bank.age || !this.world.canAfford(this.team, def.cost)) continue;
+      if (this.world.hasTech(this.team, tech) || def.age > this.bank.age || !this.world.canAfford(this.team, this.world.getTechCost(tech, this.team))) continue;
       const building = this.world.getCompletedBuildings(this.team, def.building[0]).find((candidate) => !candidate.research);
       if (building && this.world.researchTech(building.id, tech)) return;
     }
@@ -367,7 +369,7 @@ export class AIController {
     this.wave++;
     this.lastWaveAt = world.time;
     if (this.team === 0) return;
-    world.alert(this.wave === 1 ? 'sim.wave1' : 'sim.wave', 'warn');
+    world.alert(this.wave === 1 ? 'sim.wave1' : 'sim.wave', 'warn', { side: `$${world.sideLabel(1)}` });
     world.events.push({ type: 'sfx', name: 'horn', volume: 0.45 });
   }
 

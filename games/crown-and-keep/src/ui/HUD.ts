@@ -6,7 +6,7 @@ import { GARRISON } from '../sim/World';
 import { Minimap } from './Minimap';
 import { type IconName, icon } from './icons';
 
-const VILLAGE: BuildingKind[] = ['house', 'farm', 'lumbercamp', 'miningcamp', 'mill', 'market', 'towncenter'];
+const VILLAGE: BuildingKind[] = ['house', 'farm', 'lumbercamp', 'miningcamp', 'mill', 'market', 'monument', 'towncenter'];
 const WAR: BuildingKind[] = ['barracks', 'archery', 'stable', 'workshop', 'tower', 'wall', 'gate'];
 const TECH_ICON: Record<TechId, IconName> = {
   loom: 'shield', wheelbarrow: 'cart', doublebit: 'wood', forging: 'sword', scalemail: 'shield', fletching: 'bow', heavyplow: 'farm', goldpan: 'pick',
@@ -201,15 +201,14 @@ export class HUD {
     placing!.hidden = !placement;
     this.root.classList.toggle('is-placing', !!placement);
     if (!placement) return;
-    const def = BUILDING_DEFS[placement.kind];
     const n = placement.kind === 'wall' ? placement.tiles.length : 1;
-    const cost = Object.fromEntries(Object.entries(def.cost).map(([r, amount]) => [r, amount * n])) as Cost;
-    const html = `<button class="no" data-a="cancel">${icon('close')}<span>${t('h.cancel')}</span></button><div><b>${t(`b.${placement.kind}`)}${n > 1 ? ` ×${n}` : ''}</b><span class="costs">${costText(cost)}</span></div><button class="yes" data-a="place">${icon('check')}<span>${t('h.confirm')}</span></button>`;
+    const cost = Object.fromEntries(Object.entries(world.getBuildCost(placement.kind)).map(([r, amount]) => [r, amount * n])) as Cost;
+    const html = `<button class="no" data-a="cancel">${icon('close')}<span>${t('h.cancel')}</span></button><div><b>${t(world.buildingLabel(placement.kind))}${n > 1 ? ` ×${n}` : ''}</b><span class="costs">${costText(cost)}</span></div><button class="yes" data-a="place">${icon('check')}<span>${t('h.confirm')}</span></button>`;
     if (placing!.dataset.html !== html) {
       placing!.dataset.html = html;
       placing!.innerHTML = html;
     }
-    (placing!.lastElementChild as HTMLButtonElement).classList.toggle('off', !placement.valid || !world.canAfford(0, n > 1 ? def.cost : cost));
+    (placing!.lastElementChild as HTMLButtonElement).classList.toggle('off', !placement.valid || !world.canAfford(0, n > 1 ? world.getBuildCost(placement.kind) : cost));
   }
 
   // ───────────────────────── panel of what is selected ─────────────────────────
@@ -218,8 +217,8 @@ export class HUD {
     return `<button class="card${off ? ' off' : ''}" data-a="${action}" data-tip="${tip}" aria-label="${name}">${picture}<span class="name">${name}</span>${cost ? `<span class="costs">${costText(cost)}</span>` : ''}${extra}</button>`;
   }
 
-  private picture(name: string): string {
-    const src = this.game.portraits[name];
+  private picture(name: string, owner = 0): string {
+    const src = (owner && this.game.rivalPortraits[name]) || this.game.portraits[name];
     return src ? `<img src="${src}" alt="" draggable="false">` : icon('towncenter');
   }
 
@@ -322,7 +321,7 @@ export class HUD {
           .map((kind) => {
             const def = BUILDING_DEFS[kind];
             const locked = age < def.ageUnlock;
-            return this.card(`build:${kind}`, this.picture(kind), t(`b.${kind}`), locked ? null : def.cost, `bd.${kind}`, locked, locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[def.ageUnlock]! })}</span>` : '');
+            return this.card(`build:${kind}`, this.picture(kind), t(world.buildingLabel(kind)), locked ? null : world.getBuildCost(kind), world.buildingAbout(kind), locked || (kind === 'monument' && world.countBuildings(0, kind) > 0), locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[def.ageUnlock]! })}</span>` : '');
           })
           .join('') +
         '</div>';
@@ -345,13 +344,13 @@ export class HUD {
     const bank = world.getBank(0);
     const max = GARRISON[kind];
     const line = !building.complete ? t('h.building') : max ? t('h.inside', { n: building.garrison.length, max }) : kind === 'farm' ? t('h.stock', { n: Math.ceil(building.farmAmount) }) : `${Math.ceil(building.hp)}/${Math.round(building.maxHp)}`;
-    const head = this.header(this.picture(kind), t(`b.${kind}`), line);
+    const head = this.header(this.picture(kind), t(world.buildingLabel(kind)), line);
     const demolish = kind === 'towncenter' && building.complete ? '' : `<button class="tool danger" data-a="demolish">${icon('hammer')}<span>${t(performance.now() < this.sureUntil ? 'h.sure' : 'h.demolish')}</span></button>`;
     if (!building.complete) return `${head}<div class="work"><i data-progress></i></div><div class="tools">${demolish}</div>`;
     let cards = '';
     for (const unit of def.trains) {
       const locked = bank.age < UNIT_DEFS[unit].ageUnlock;
-      cards += this.card(`train:${unit}`, this.picture(unit), t(world.unitLabel(unit)), locked ? null : UNIT_DEFS[unit].cost, `ud.${unit}`, locked, locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[UNIT_DEFS[unit].ageUnlock]! })}</span>` : '');
+      cards += this.card(`train:${unit}`, this.picture(unit), t(world.unitLabel(unit)), locked ? null : world.getTrainCost(unit), `ud.${unit}`, locked, locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[UNIT_DEFS[unit].ageUnlock]! })}</span>` : '');
     }
     if (def.canAdvanceAge && bank.age < 3 && !building.ageResearch) {
       const need = world.getAgeRequirements(0);
@@ -362,7 +361,7 @@ export class HUD {
       if (world.hasTech(0, tech) || building.research?.id === tech) continue;
       const locked = bank.age < TECH_DEFS[tech].age;
       if (locked && TECH_DEFS[tech].age > bank.age + 1) continue;
-      cards += this.card(`tech:${tech}`, icon(TECH_ICON[tech], 'big'), t(`t.${tech}`), locked ? null : TECH_DEFS[tech].cost, `td.${tech}`, locked || !!building.research, locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[TECH_DEFS[tech].age]! })}</span>` : '');
+      cards += this.card(`tech:${tech}`, icon(TECH_ICON[tech], 'big'), t(`t.${tech}`), locked ? null : world.getTechCost(tech), `td.${tech}`, locked || !!building.research, locked ? `<span class="lock">${t('h.ageN', { n: ROMAN[TECH_DEFS[tech].age]! })}</span>` : '');
     }
     if (kind === 'market')
       for (const resource of ['food', 'wood', 'stone'] as const) {
@@ -392,8 +391,8 @@ export class HUD {
     }
     const thing = inspected.type === 'unit' ? world.getUnit(inspected.id) : world.getBuilding(inspected.id);
     if (!thing || thing.hp <= 0 || (inspected.type === 'unit' && !world.isTileVisible(thing.x, thing.z))) return '';
-    const name = inspected.type === 'unit' ? world.unitLabel(thing.kind as UnitKind, thing.owner) : `b.${thing.kind}`;
-    return this.header(this.picture(thing.kind), t(name), t(`side.${thing.owner}`)) + `<p class="about">${t(inspected.type === 'unit' ? `ud.${thing.kind}` : `bd.${thing.kind}`)}</p>`;
+    const name = inspected.type === 'unit' ? world.unitLabel(thing.kind as UnitKind, thing.owner) : world.buildingLabel(thing.kind as BuildingKind, thing.owner);
+    return this.header(this.picture(thing.kind, thing.owner), t(name), t(world.sideLabel(thing.owner))) + `<p class="about">${t(inspected.type === 'unit' ? `ud.${thing.kind}` : world.buildingAbout(thing.kind as BuildingKind, thing.owner))}</p>`;
   }
 
   // ───────────────────────── fingers ─────────────────────────

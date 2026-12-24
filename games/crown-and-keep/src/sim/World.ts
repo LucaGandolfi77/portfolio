@@ -44,6 +44,7 @@ import type {
   Vec2,
 } from '../core/types';
 import { emptyStats } from '../core/types';
+import { CIVS, type CivDef, type CivId, type MonumentPower, parseCiv } from '../core/civs';
 import { AIController } from '../ai/AIController';
 import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
 import type { PathingService } from './pathing';
@@ -100,6 +101,7 @@ export interface WorldSave {
     garrisonedIn: number;
     homeX: number;
     homeZ: number;
+    spared?: boolean;
   }>;
   buildings: Array<{
     id: number;
@@ -130,6 +132,13 @@ export interface WorldSave {
   aiGrace?: number;
   /** Sticky objective flags of the active mission (optional). */
   scenarioMet?: boolean[];
+  /** Peoples of the two sides. Optional: before 0.4 everybody was human. */
+  civs?: [CivId, CivId];
+}
+
+function scaled(cost: Cost, by: number): Cost {
+  if (by === 1) return cloneCost(cost);
+  return Object.fromEntries(Object.entries(cost).map(([key, value]) => [key, Math.round((value * by) / 5) * 5]));
 }
 
 function cloneCost(cost: Cost): Cost {
@@ -195,12 +204,16 @@ export class World {
   aiGrace: number;
   /** Id of the campaign mission being played, if any (persisted in the save). */
   scenarioId: string | null;
+  readonly civs: [CivId, CivId];
+  /** Powers of the monuments that stand, brought up to date every second. */
+  private readonly powers: [MonumentPower, MonumentPower] = [{}, {}];
 
   constructor(
     seed: number,
     pathing: PathingService,
-    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number } = {},
+    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number; civs?: readonly [CivId, CivId] } = {},
   ) {
+    this.civs = [options.civs?.[0] ?? 'crown', options.civs?.[1] ?? 'crown'];
     this.pathing = pathing;
     this.difficulty = parseDifficulty(options.difficulty);
     this.aiGrace = typeof options.aiGrace === 'number' && options.aiGrace > 0 ? options.aiGrace : 0;
@@ -227,6 +240,15 @@ export class World {
 
   get aiController(): AIController {
     return this.ai!;
+  }
+
+  civ(owner: Owner): CivDef {
+    return CIVS[this.civs[owner]];
+  }
+
+  /** Dictionary key of the name of a side. */
+  sideLabel(owner: Owner): string {
+    return this.civs[owner] === 'crown' ? `side.${owner}` : `civ.${this.civs[owner]}`;
   }
 
   /** Tests and staged scenes: the other side stands still. */
@@ -346,7 +368,7 @@ export class World {
   }
 
   buildingMaxHp(owner: Owner, kind: BuildingKind): number {
-    return BUILDING_DEFS[kind].hp * (this.hasTech(owner, 'masonry') ? 1.25 : 1);
+    return BUILDING_DEFS[kind].hp * (this.civ(owner).rules.buildingHp ?? 1) * (this.hasTech(owner, 'masonry') ? 1.25 : 1);
   }
 
   createUnit(owner: Owner, kind: UnitKind, x: number, z: number, countStats = false): Unit {
@@ -360,7 +382,7 @@ export class World {
       stance: 'aggressive', attackCooldown: this.rng.range(0, 0.4),
       act: '', actKind: null, actAt: 0, actHitAt: 0, actEnd: 0, actDone: false, actTarget: 0, actCount: id,
       spotX: 0, spotZ: 0, spotFor: 0, carrying: null, carryAmount: 0, buildTargetId: 0, autoTargetId: 0, autoTargetType: null,
-      lastDamageAt: -99, hurtFrom: 0, diedAt: -1, deathTimer: 0, garrisonedIn: 0, homeX: x, homeZ: z, retargetTimer: this.rng.range(0, 0.4),
+      lastDamageAt: -99, hurtFrom: 0, diedAt: -1, deathTimer: 0, garrisonedIn: 0, homeX: x, homeZ: z, retargetTimer: this.rng.range(0, 0.4), slowUntil: 0, spared: false,
     };
     this.units.push(unit);
     this.unitById.set(id, unit);
@@ -395,8 +417,18 @@ export class World {
 
   /** Dictionary key of the name: soldiers are renamed as the Ages pass. */
   unitLabel(kind: UnitKind, owner: Owner = 0): string {
+    if (this.civs[owner] !== 'crown') return `u.${this.civs[owner]}.${kind}`;
     const age = this.economies[owner].age;
     return kind === 'villager' || kind === 'ram' || age === 1 ? `u.${kind}` : `u.${kind}.${age}`;
+  }
+
+  buildingLabel(kind: BuildingKind, owner: Owner = 0): string {
+    return kind === 'monument' ? `mon.${this.civs[owner]}` : `b.${kind}`;
+  }
+
+  /** Dictionary key of what a building is for. */
+  buildingAbout(kind: BuildingKind, owner: Owner = 0): string {
+    return kind === 'monument' ? `mond.${this.civs[owner]}` : `bd.${kind}`;
   }
 
   getBank(owner: Owner): PlayerEconomy {
@@ -437,7 +469,7 @@ export class World {
     let cap = 0;
     for (const building of this.buildings) {
       if (building.owner === owner && building.complete && building.destroyedAt < 0) {
-        cap += BUILDING_DEFS[building.kind].popProvided;
+        cap += BUILDING_DEFS[building.kind].popProvided + (building.kind === 'house' ? (this.civ(owner).rules.houseRoom ?? 0) : building.kind === 'monument' ? (this.civ(owner).monument.room ?? 0) : 0);
       }
     }
     return Math.min(POP_CAP_HARD, cap);
@@ -500,11 +532,13 @@ export class World {
   }
 
   getUnitAttack(owner: Owner, kind: UnitKind): number {
+    const { rules } = this.civ(owner);
     let attack = UNIT_DEFS[kind].attack;
-    if (kind === 'villager' || kind === 'ram') return attack;
+    if (kind === 'villager') return attack * (rules.villagerAttack ?? 1);
+    if (kind === 'ram') return attack;
     if (kind === 'archer') attack += (this.hasTech(owner, 'fletching') ? 1 : 0) + (this.hasTech(owner, 'bodkin') ? 2 : 0);
     else if (this.hasTech(owner, 'forging')) attack += 1;
-    return attack + (this.economies[owner].age >= 3 ? 1 : 0);
+    return (attack + (this.economies[owner].age >= 3 ? 1 : 0) + (this.powers[owner].attack ?? 0)) * (rules.attack ?? 1);
   }
 
   getUnitArmor(owner: Owner, kind: UnitKind): number {
@@ -513,38 +547,56 @@ export class World {
     if (kind !== 'archer') armor += (this.hasTech(owner, 'scalemail') ? 1 : 0) + (this.hasTech(owner, 'plate') ? 2 : 0);
     if (kind === 'spearman' && this.hasTech(owner, 'bracing')) armor += 1;
     if (this.economies[owner].age >= 3 && (kind === 'militia' || kind === 'scout')) armor += 1;
-    return armor;
+    return armor + (this.civ(owner).rules.armor ?? 0) + (this.powers[owner].armor ?? 0);
   }
 
   getUnitRange(owner: Owner, kind: UnitKind): number {
-    return UNIT_DEFS[kind].range + (kind === 'archer' && this.hasTech(owner, 'fletching') ? 0.5 : 0);
+    return UNIT_DEFS[kind].range + (kind === 'archer' ? (this.hasTech(owner, 'fletching') ? 0.5 : 0) + (this.civ(owner).rules.archerRange ?? 0) : 0);
   }
 
   getUnitMaxHp(owner: Owner, kind: UnitKind): number {
-    return (
+    const { rules } = this.civ(owner);
+    const hp =
       UNIT_DEFS[kind].hp +
       (kind === 'villager' && this.hasTech(owner, 'loom') ? 15 : 0) +
       (kind === 'scout' && this.hasTech(owner, 'husbandry') ? 15 : 0) +
-      this.ageHpBonus(this.economies[owner].age, kind)
-    );
+      this.ageHpBonus(this.economies[owner].age, kind);
+    return Math.round(hp * (kind === 'villager' ? (rules.villagerHp ?? 1) : kind === 'ram' ? 1 : (rules.soldierHp ?? 1)));
   }
 
   getUnitSpeed(unit: Unit): number {
-    let speed = UNIT_DEFS[unit.kind].speed;
+    const { rules } = this.civ(unit.owner);
+    let speed = UNIT_DEFS[unit.kind].speed * (unit.kind === 'ram' ? 1 : unit.kind === 'scout' ? (rules.ride ?? 1) : unit.kind === 'villager' ? (1 + (rules.walk ?? 1)) / 2 : (rules.walk ?? 1));
+    if (unit.slowUntil > this.time) speed *= 0.6;
     if (unit.kind === 'villager' && this.hasTech(unit.owner, 'wheelbarrow')) speed *= 1.12;
     if (unit.kind === 'scout' && this.hasTech(unit.owner, 'husbandry')) speed *= 1.12;
     return speed;
   }
 
   getGatherMultiplier(owner: Owner, resource: ResourceType): number {
-    let multiplier = this.hasTech(owner, 'wheelbarrow') ? 1.12 : 1;
+    let multiplier = (this.hasTech(owner, 'wheelbarrow') ? 1.12 : 1) * (this.civ(owner).rules.gather?.[resource] ?? 1);
     if (resource === 'wood' && this.hasTech(owner, 'doublebit')) multiplier *= 1.25;
     if ((resource === 'gold' || resource === 'stone') && this.hasTech(owner, 'goldpan')) multiplier *= 1.25;
     return multiplier;
   }
 
-  getTrainCost(kind: UnitKind): Cost {
-    return cloneCost(UNIT_DEFS[kind].cost);
+  getTrainCost(kind: UnitKind, owner: Owner = 0): Cost {
+    const { soldierCost = 1, noGold } = this.civ(owner).rules;
+    const cost = cloneCost(UNIT_DEFS[kind].cost);
+    if (kind === 'villager') return cost;
+    if (noGold && cost.gold) {
+      cost.food = (cost.food ?? 0) + cost.gold;
+      delete cost.gold;
+    }
+    return scaled(cost, soldierCost);
+  }
+
+  getTrainTime(kind: UnitKind, owner: Owner): number {
+    return UNIT_DEFS[kind].trainTime * (this.civ(owner).rules.trainTime ?? 1) * (kind === 'villager' ? 1 : (this.powers[owner].trainTime ?? 1));
+  }
+
+  getTechCost(tech: TechId, owner: Owner = 0): Cost {
+    return scaled(TECH_DEFS[tech].cost, this.civ(owner).rules.techCost ?? 1);
   }
 
   // ─────────────────────────────────── Orders ───────────────────────────────────
@@ -686,6 +738,7 @@ export class World {
     const def = BUILDING_DEFS[kind];
     const line = kind === 'wall' || kind === 'gate' || kind === 'tower';
     if (this.economies[owner].age < def.ageUnlock) return false;
+    if (kind === 'monument' && this.countBuildings(owner, 'monument') > 0) return false;
     for (let z = tz; z < tz + def.size; z++) {
       for (let x = tx; x < tx + def.size; x++) {
         if (x < 1 || z < 1 || x >= GRID_SIZE - 1 || z >= GRID_SIZE - 1) return false;
@@ -720,7 +773,7 @@ export class World {
   ): Building | null {
     const def = BUILDING_DEFS[kind];
     if (!this.canPlace(owner, kind, tx, tz, requireVisible)) return null;
-    if (!this.spend(owner, def.cost)) return null;
+    if (!this.spend(owner, this.getBuildCost(kind, owner))) return null;
     const replaced = this.footprint.get(tz * GRID_SIZE + tx);
     if (replaced) this.removeBuilding(replaced);
     const building = this.createBuilding(owner, kind, tx, tz, false);
@@ -877,11 +930,11 @@ export class World {
       if (building.owner === 0) this.alert('sim.popcap', 'warn');
       return false;
     }
-    if (!this.spend(building.owner, unitDef.cost)) {
+    if (!this.spend(building.owner, this.getTrainCost(kind, building.owner))) {
       if (building.owner === 0) this.alert('sim.poor', 'warn');
       return false;
     }
-    building.queue.push({ unit: kind, progress: 0, time: unitDef.trainTime });
+    building.queue.push({ unit: kind, progress: 0, time: this.getTrainTime(kind, building.owner) });
     if (building.owner === 0) this.events.push({ type: 'sfx', name: 'click' });
     return true;
   }
@@ -891,7 +944,7 @@ export class World {
     if (!this.isBuildingAlive(building)) return;
     const item = building.queue[index];
     if (!item) return;
-    this.refund(building.owner, UNIT_DEFS[item.unit].cost, 0.9);
+    this.refund(building.owner, this.getTrainCost(item.unit, building.owner), 0.9);
     building.queue.splice(index, 1);
   }
 
@@ -902,7 +955,7 @@ export class World {
     if (!BUILDING_DEFS[building.kind].researches.includes(techId)) return false;
     if (this.hasTech(building.owner, techId) || building.research) return false;
     if (this.economies[building.owner].age < tech.age) return false;
-    if (!this.spend(building.owner, tech.cost)) return false;
+    if (!this.spend(building.owner, this.getTechCost(techId, building.owner))) return false;
     building.research = { id: techId, progress: 0, time: tech.researchTime };
     if (building.owner === 0) this.events.push({ type: 'sfx', name: 'click' });
     return true;
@@ -959,7 +1012,7 @@ export class World {
     }
     this.events.push({ type: 'ageUp', owner, age });
     this.events.push({ type: 'sfx', name: owner === 0 ? 'ageUp' : 'horn', volume: owner === 0 ? 0.9 : 0.5 });
-    this.alert(owner === 0 ? 'sim.ageUp' : 'sim.enemyAge', owner === 0 ? 'good' : 'warn', { age: `$age.${age}` });
+    this.alert(owner === 0 ? 'sim.ageUp' : 'sim.enemyAge', owner === 0 ? 'good' : 'warn', { age: `$age.${age}`, side: `$${this.sideLabel(owner)}` });
   }
 
   private completeTech(building: Building): void {
@@ -1064,8 +1117,46 @@ export class World {
       this.fogClock = 0;
       this.updateFog();
     }
+    if (this.tick % 20 === 0) this.gifts();
     if (this.tick % 10 === 0) this.checkVictory();
     if (this.tick % 200 === 0) this.recordHistory();
+  }
+
+  private refreshPowers(): void {
+    for (const owner of [0, 1] as const) this.powers[owner] = this.hasBuilding(owner, 'monument') ? this.civ(owner).monument : {};
+  }
+
+  /** What peoples and monuments give once a second. */
+  private gifts(): void {
+    this.refreshPowers();
+    for (const owner of [0, 1] as const) {
+      const { rules, monument } = this.civ(owner);
+      const stands = this.getCompletedBuildings(owner, 'monument')[0];
+      if (rules.houseGold) this.addResource(owner, 'gold', rules.houseGold * this.countBuildings(owner, 'house', true));
+      if (rules.hallGold && this.hasBuilding(owner, TOWN_CENTER)) this.addResource(owner, 'gold', rules.hallGold);
+      if (!stands) {
+        if (rules.bath) this.mend(owner, rules.bath, (unit) => this.nearHome(unit));
+        continue;
+      }
+      for (const [resource, amount] of Object.entries(monument.yields ?? {}) as [ResourceType, number][]) this.addResource(owner, resource, amount);
+      const { heal = 0, reach = Infinity, mire } = monument;
+      const close = (unit: Unit) => reach === Infinity || distance(unit.x, unit.z, stands.x, stands.z) <= reach;
+      if (rules.bath || heal) this.mend(owner, 0, () => true, (unit) => (rules.bath && this.nearHome(unit) ? rules.bath : 0) + (close(unit) ? heal : 0));
+      if (mire) for (const unit of this.units) if (unit.owner !== owner && this.isUnitAlive(unit) && close(unit)) unit.slowUntil = Math.max(unit.slowUntil, this.time + 1.05);
+    }
+  }
+
+  private nearHome(unit: Unit): boolean {
+    return this.buildings.some((b) => b.owner === unit.owner && b.complete && b.kind !== 'wall' && b.kind !== 'farm' && distanceSq(b.x, b.z, unit.x, unit.z) < 64);
+  }
+
+  /** Closes the wounds of whoever has not been struck for a while. Rams are not alive. */
+  private mend(owner: Owner, amount: number, where: (unit: Unit) => boolean, each: (unit: Unit) => number = () => amount): void {
+    for (const unit of this.units) {
+      if (unit.owner !== owner || unit.kind === 'ram' || !this.isUnitAlive(unit) || unit.hp >= unit.maxHp || this.time - unit.lastDamageAt < 5 || !where(unit)) continue;
+      unit.hp = Math.min(unit.maxHp, unit.hp + each(unit));
+      if (this.isTileVisible(unit.x, unit.z)) this.events.push({ type: 'fx', fx: 'heal', x: unit.x, z: unit.z, h: 1 });
+    }
   }
 
   private recordHistory(): void {
@@ -1445,7 +1536,7 @@ export class World {
   }
 
   private farmYield(owner: Owner): number {
-    return this.hasTech(owner, 'heavyplow') ? 450 : 300;
+    return (this.hasTech(owner, 'heavyplow') ? 450 : 300) * (this.civ(owner).rules.farm ?? 1);
   }
 
   private canWorkAt(unit: Unit, target: number, x: number, z: number, room = 0.5): boolean {
@@ -1619,7 +1710,7 @@ export class World {
     let hands = 0;
     for (const other of this.units) if (other.task?.type === 'build' && other.task.buildingId === building.id && other.phase === 'build') hands++;
     // Each extra pair of hands helps, but less than the first.
-    const share = (dur * (1 + (Math.max(1, hands) - 1) * 0.6)) / Math.max(1, hands) / BUILDING_DEFS[building.kind].buildTime;
+    const share = (dur * (1 + (Math.max(1, hands) - 1) * 0.6)) / Math.max(1, hands) / (BUILDING_DEFS[building.kind].buildTime * (this.civ(building.owner).rules.buildTime ?? 1));
     const at = { x: unit.x + Math.sin(unit.facing) * 0.42, z: unit.z + Math.cos(unit.facing) * 0.42 };
     this.events.push({ type: 'fx', fx: 'build', x: at.x, z: at.z, h: unit.act === 'hammer' ? 0.9 : 0.1 });
     this.events.push({ type: 'sfx', name: 'hammer', x: unit.x, z: unit.z, volume: 0.35 });
@@ -2100,7 +2191,7 @@ export class World {
   private strike(unit: Unit, targetId: number): void {
     const clips = ATTACK_CLIPS[unit.kind];
     this.startAction(unit, clips[unit.actCount % clips.length]!, 'attack', targetId);
-    unit.attackCooldown = ATTACK_PERIOD[unit.kind];
+    unit.attackCooldown = ATTACK_PERIOD[unit.kind] * (unit.slowUntil > this.time ? 1.3 : 1);
   }
 
   /** Damage after armour. Rams shrug off arrows; blows from higher ground hit harder. */
@@ -2110,9 +2201,19 @@ export class World {
     return Math.max(1, attack * factor - armor);
   }
 
+  /** How much harder a soldier strikes out of rage, or because its comrades are close. */
+  private ardour(unit: Unit): number {
+    const { rage, flock } = this.civ(unit.owner).rules;
+    if (unit.kind === 'villager' || unit.kind === 'ram' || (!rage && !flock)) return 1;
+    if (rage) return 1 + rage * (1 - unit.hp / unit.maxHp);
+    let mates = -1;
+    for (const other of this.unitHash.queryCircle(unit.x, unit.z, 3)) if (other.owner === unit.owner && other.kind !== 'villager' && other.kind !== 'ram' && this.isUnitAlive(other)) mates++;
+    return 1 + flock! * clamp(mates, 0, 6);
+  }
+
   private attackHit(unit: Unit): void {
     const def = UNIT_DEFS[unit.kind];
-    const attack = this.getUnitAttack(unit.owner, unit.kind);
+    const attack = this.getUnitAttack(unit.owner, unit.kind) * this.ardour(unit);
     if (unit.autoTargetType === 'building') {
       const target = this.getBuilding(unit.actTarget);
       if (!this.isBuildingAlive(target)) return;
@@ -2135,7 +2236,7 @@ export class World {
     if (this.elevation(unit) - this.elevation(target) > 1) factor *= 1.25;
     if (def.projectile) {
       const dist = distance(unit.x, unit.z, target.x, target.z);
-      const hit = this.rng.chance(target.speed > 1.6 ? 0.68 : 0.85);
+      const hit = !!this.civ(unit.owner).rules.trueShot || this.rng.chance(target.speed > 1.6 ? 0.68 : 0.85);
       const damage = this.damageAgainst(attack, target, 'arrow', factor);
       const miss = hit ? 0 : this.rng.range(0.4, 0.4 + dist * 0.12);
       const a = this.rng.range(0, 6.28);
@@ -2176,7 +2277,9 @@ export class World {
 
   damageUnit(target: Unit, rawDamage: number, attackerOwner: Owner, attacker: Unit | null, source: 'melee' | 'arrow' = 'melee', from = 0): void {
     if (!this.isUnitAlive(target)) return;
-    const damage = Math.max(1, rawDamage);
+    const damage = Math.max(1, rawDamage * (1 - (this.powers[target.owner].ward ?? 0)));
+    const { paperwork } = this.civ(attackerOwner).rules;
+    if (paperwork && attackerOwner !== target.owner) target.slowUntil = Math.max(target.slowUntil, this.time + paperwork);
     target.hp -= damage;
     target.lastDamageAt = this.time;
     target.hurtFrom = from;
@@ -2194,11 +2297,29 @@ export class World {
     }
     void source;
     this.registerAttack(target.owner, target.x, target.z);
-    if (target.hp <= 0) this.killUnit(target, attackerOwner);
+    if (target.hp > 0) return;
+    if (this.getsUp(target)) return;
+    this.killUnit(target, attackerOwner);
+  }
+
+  /** Some fall on their feet, but only once. */
+  private getsUp(unit: Unit): boolean {
+    const chance = Math.max(this.civ(unit.owner).rules.spareLife ?? 0, this.powers[unit.owner].spareLife ?? 0);
+    if (!chance || unit.spared || unit.kind === 'ram' || !this.rng.chance(chance)) return false;
+    unit.spared = true;
+    unit.hp = unit.maxHp * 0.5;
+    this.events.push({ type: 'fx', fx: 'heal', x: unit.x, z: unit.z, h: 1.8 });
+    if (this.isTileVisible(unit.x, unit.z)) this.events.push({ type: 'popup', text: '★', x: unit.x, z: unit.z, kind: 'info' });
+    return true;
   }
 
   private killUnit(unit: Unit, killer: Owner): void {
     if (unit.phase === 'dead') return;
+    const { sprout } = this.civ(unit.owner).rules;
+    if (sprout && unit.kind !== 'villager') {
+      this.refund(unit.owner, this.getTrainCost(unit.kind, unit.owner), sprout);
+      this.events.push({ type: 'fx', fx: 'spores', x: unit.x, z: unit.z });
+    }
     unit.hp = 0;
     unit.phase = 'dead';
     unit.diedAt = this.time;
@@ -2246,7 +2367,7 @@ export class World {
     this.rubble.push({ id: this.nextRubble++, kind: target.kind, owner: target.owner, x: target.x, z: target.z, size: target.size, at: this.time, until: this.time + 22, progress: target.progress });
     this.events.push({ type: 'fx', fx: 'collapse', x: target.x, z: target.z, h: target.size });
     this.events.push({ type: 'sfx', name: 'collapse', x: target.x, z: target.z, volume: target.size > 1 ? 0.7 : 0.35 });
-    if (target.kind !== 'wall') this.alert(target.owner === 0 ? 'sim.lost' : 'sim.razed', target.owner === 0 ? 'warn' : 'good', { name: `$b.${target.kind}` }, target);
+    if (target.kind !== 'wall') this.alert(target.owner === 0 ? 'sim.lost' : 'sim.razed', target.owner === 0 ? 'warn' : 'good', { name: `$${this.buildingLabel(target.kind, target.owner)}` }, target);
     this.checkVictory();
   }
 
@@ -2255,7 +2376,7 @@ export class World {
     const building = this.getBuilding(buildingId);
     if (!this.isBuildingAlive(building)) return;
     if (!building.complete) {
-      this.refund(building.owner, BUILDING_DEFS[building.kind].cost, 1 - building.progress);
+      this.refund(building.owner, this.getBuildCost(building.kind, building.owner), 1 - building.progress);
       this.removeBuilding(building);
       building.destroyedAt = this.time;
       return;
@@ -2548,6 +2669,7 @@ export class World {
       nextProjectile: this.nextProjectile,
       nextRubble: this.nextRubble,
       difficulty: this.difficulty,
+      civs: [...this.civs],
       ...(this.scenarioId ? { scenarioId: this.scenarioId } : {}),
       ...(this.aiGrace > 0 ? { aiGrace: this.aiGrace } : {}),
       economies: this.economies.map((economy) => ({
@@ -2582,6 +2704,7 @@ export class World {
           garrisonedIn: unit.garrisonedIn,
           homeX: unit.homeX,
           homeZ: unit.homeZ,
+          ...(unit.spared ? { spared: true } : {}),
         })),
       buildings: this.buildings
         .filter((building) => this.isBuildingAlive(building))
@@ -2624,6 +2747,8 @@ export class World {
     this.difficulty = parseDifficulty(save.difficulty);
     this.aiGrace = typeof save.aiGrace === 'number' ? save.aiGrace : 0;
     this.scenarioId = save.scenarioId ?? null;
+    this.civs[0] = parseCiv(save.civs?.[0]);
+    this.civs[1] = parseCiv(save.civs?.[1]);
     this.time = save.time;
     this.nextUnit = save.nextUnit;
     this.nextBuilding = save.nextBuilding;
@@ -2704,6 +2829,7 @@ export class World {
       unit.garrisonedIn = saved.garrisonedIn;
       unit.homeX = saved.homeX;
       unit.homeZ = saved.homeZ;
+      unit.spared = saved.spared === true;
       this.unitById.set(unit.id, unit);
     }
     this.explored.fill(0);
@@ -2726,6 +2852,7 @@ export class World {
     this.syncGrid();
     this.nodesDirty = true;
     this.rebuildNodeHash();
+    this.refreshPowers();
     this.ai = new AIController(this);
     this.updateFog(true);
   }
@@ -2747,8 +2874,8 @@ export class World {
     };
   }
 
-  getBuildCost(kind: BuildingKind): Cost {
-    return BUILDING_DEFS[kind].cost;
+  getBuildCost(kind: BuildingKind, owner: Owner = 0): Cost {
+    return scaled(BUILDING_DEFS[kind].cost, this.civ(owner).rules.buildCost ?? 1);
   }
 
   getPlayerStart(): Vec2 {
@@ -2765,7 +2892,7 @@ export class World {
     if (!BUILDING_DEFS[building.kind].trains.includes(kind)) return { ok: false, reason: 'no.unavailable' };
     if (this.economies[building.owner].age < UNIT_DEFS[kind].ageUnlock) return { ok: false, reason: 'no.age' };
     if (building.queue.length >= MAX_QUEUE) return { ok: false, reason: 'no.queue' };
-    if (!this.canAfford(building.owner, UNIT_DEFS[kind].cost)) return { ok: false, reason: 'no.resources' };
+    if (!this.canAfford(building.owner, this.getTrainCost(kind, building.owner))) return { ok: false, reason: 'no.resources' };
     if (this.population(building.owner) + this.queuedPopulation(building.owner) + UNIT_DEFS[kind].pop > this.popCap(building.owner)) {
       return { ok: false, reason: 'no.pop' };
     }

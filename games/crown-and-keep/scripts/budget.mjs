@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const site = resolve(fileURLToPath(import.meta.url), '../../site');
-const LIMIT = { download: 3.0, models: 1.75, textures: 32, triangles: 350_000, calls: 110, cpu: 6, heap: 90 };
+const LIMIT = { download: 3.0, models: 1.75, peoples: 1.1, textures: 32, triangles: 350_000, calls: 110, cpu: 6, heap: 90 };
 let failed = 0;
 const check = (name, value, limit, unit, digits = 2) => {
   const ok = value <= limit;
@@ -20,9 +20,12 @@ const check = (name, value, limit, unit, digits = 2) => {
 
 const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
 const all = files(site);
+/** Models of the other peoples: fetched in the background, or when one is first played. */
+const later = (f) => /folk_(?!crown)/.test(f);
 const packed = (file) => (/\.(ckp|png|jpg)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
-check('first download, compressed', all.filter((f) => !/screenshot/.test(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.download, 'MB');
-check('models and animations', all.filter((f) => f.endsWith('.ckp')).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.models, 'MB');
+check('first download, compressed', all.filter((f) => !/screenshot/.test(f) && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.download, 'MB');
+check('models and animations', all.filter((f) => f.endsWith('.ckp') && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.models, 'MB');
+check('models of the other peoples, fetched later', all.filter(later).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.peoples, 'MB');
 
 const home = [process.env.PLAYWRIGHT, resolve(site, '../../../tools/quality/node_modules/playwright')].find((p) => p && existsSync(p));
 if (!home) {
@@ -49,9 +52,13 @@ await page.goto(url);
 await ready();
 const battle = await page.evaluate(async () => {
   const g = window.crownKeep;
-  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1 });
+  // The two peoples with the most to draw, in the Age with the most armour.
+  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'fungi', rival: 'cats' });
+  while (g.state !== 'playing') await new Promise((r) => setTimeout(r, 50));
   const w = g.world;
   w.silenceAi();
+  w.setStartingAge(0, 3);
+  w.setStartingAge(1, 3);
   const s = w.map.playerStart;
   for (let i = 0; i < 100; i++) {
     const kind = ['militia', 'spearman', 'archer', 'scout'][i % 4];

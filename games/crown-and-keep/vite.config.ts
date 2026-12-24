@@ -54,7 +54,8 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png', 'models/*.ckp'],
       workbox: {
         cacheId: `crown-and-keep-${APP_VERSION}`,
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,ckp}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webmanifest,ckp}'],
+        globIgnores: ['icons/screenshot-*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,

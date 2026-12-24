@@ -1,6 +1,7 @@
 import { CAMPAIGN, TUTORIAL } from '../campaign/scenarios';
 import { objectiveText } from '../campaign/ScenarioRunner';
 import type { Scenario } from '../campaign/types';
+import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice } from '../core/civs';
 import { DIFFICULTIES } from '../core/difficulty';
 import { FEATS } from '../core/feats';
 import { clockText, t } from '../core/i18n';
@@ -11,7 +12,7 @@ import type { Settings } from '../engine/persistence';
 import type { Game } from '../engine/Game';
 import { icon } from './icons';
 
-type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'feats' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
+type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
 
 const stars = (n: number, of = 3) => `<span class="stars" aria-label="${n}/${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
@@ -24,6 +25,8 @@ export class Menus {
   private setup: SkirmishSetup;
   private note = '';
   private confirming = '';
+  /** Whose people is being chosen. */
+  private side: 'civ' | 'rival' = 'civ';
 
   constructor(
     parent: HTMLElement,
@@ -46,6 +49,22 @@ export class Menus {
     this.confirming = '';
     this.trail.length = 0;
     this.show(screen);
+  }
+
+  /** The models of a people are being fetched. */
+  wait(): void {
+    const button = this.root.querySelector<HTMLButtonElement>('.sheet footer .main, .title .main');
+    if (!button) return;
+    button.disabled = true;
+    button.textContent = t('m.loading');
+  }
+
+  private face(id: CivChoice): string {
+    return id === 'random' ? '<i class="face lot">?</i>' : `<i class="face" style="--n:${CIV_IDS.indexOf(id)}"></i>`;
+  }
+
+  private peopleName(id: CivChoice): string {
+    return id === 'random' ? t('m.random') : t(`civ.${id}`);
   }
 
   close(): void {
@@ -140,18 +159,31 @@ export class Menus {
         const maps = [...MAP_TYPES, 'random'] as const;
         return this.frame(
           t('m.skirmish'),
-          `<div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
+          `<div class="versus">${(['civ', 'rival'] as const).map((side) => `<button data-m="side:${side}" class="${side}">${this.face(this.setup[side] ?? 'crown')}<span><small>${t(side === 'civ' ? 'm.mine' : 'm.theirs')}</small><b>${this.peopleName(this.setup[side] ?? 'crown')}</b></span>${icon('chevron')}</button>`).join('')}</div>
+           <div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
            <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p></div><div>
            <h3>${t('m.rival')}</h3>${this.choice('difficulty', DIFFICULTIES.map((d) => [d, t(`m.${d}`)]), difficulty)}<p class="about">${t(`m.${difficulty}d`)}</p>
            <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}</div></div>`,
           this.button('skirmish', t('m.begin'), 'main'),
         );
       }
+      case 'peoples': {
+        const chosen = this.setup[this.side] ?? 'crown';
+        const tile = (id: CivChoice) => `<button data-m="people:${id}" aria-pressed="${id === chosen}" class="${id === chosen ? 'on' : ''}">${this.face(id)}<span>${id === 'random' ? t('m.random') : t(`civ.${id}.short`)}</span></button>`;
+        const card = chosen === 'random'
+          ? `<h3>${t('m.random')}</h3><p>${t('m.lot')}</p>`
+          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>`;
+        return this.frame(
+          t(this.side === 'civ' ? 'm.mine' : 'm.theirs'),
+          `<div class="peoples"><div class="tribes">${CIV_GROUPS.map((group) => `<h3>${t(`m.g.${group}`)}</h3><div>${CIV_IDS.filter((id) => CIVS[id].group === group).map(tile).join('')}${group === 'silly' ? tile('random') : ''}</div>`).join('')}</div><article aria-live="polite">${card}</article></div>`,
+          this.button('back', t('m.choose'), 'main'),
+        );
+      }
       case 'feats':
         return this.frame(`${t('m.feats')} ${game.feats.count}/${FEATS.length}`, `<ul class="feats">${FEATS.map((id) => `<li class="${game.feats.has(id) ? 'on' : ''}">${icon(game.feats.has(id) ? 'star' : 'lock')}<span><b>${t(`f.${id}`)}</b><small>${t(`fd.${id}`)}</small></span></li>`).join('')}</ul>`);
       case 'help': {
         const mouse = matchMedia('(pointer: fine)').matches;
-        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
+        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'peoples', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
       }
       case 'settings': {
         const s = game.settings;
@@ -172,7 +204,7 @@ export class Menus {
         const m = game.scenario?.scenario;
         const sure = (id: string, label: string) => (this.confirming === id ? t('m.tapAgain') : label);
         const goals = game.scenarioStatus?.objectives ?? [];
-        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
+        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${t(game.world.sideLabel(0))} – ${t(game.world.sideLabel(1))} · ${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
           ${goals.length ? `<ul class="aims scroll">${goals.map((o) => `<li class="${o.done ? 'done' : ''}">${icon(o.done ? 'check' : o.optional ? 'star' : 'target')}${o.text}${o.showCount ? ` <b>${o.current}/${o.target}</b>` : ''}</li>`).join('')}</ul>` : ''}
           <nav>${this.button('resume', t('m.resume'), 'main')}${this.button('freeze', t('m.orders'))}
           <div class="row">${this.button('go:settings', t('m.settings'), 'small')}${this.button('go:help', t('m.help'), 'small')}</div>
@@ -197,7 +229,7 @@ export class Menus {
     return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial ? stars(result.stars) : ''}</header>
       <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}
       ${result.feats.map((id) => `<p class="feat">${icon('star')}<b>${t(`f.${id}`)}</b> ${t(`fd.${id}`)}</p>`).join('')}
-      <div class="numbers"><table><thead><tr><th></th><td class="us">${t('side.0')}</td><td class="them">${t('side.1')}</td></tr></thead><tbody>
+      <div class="numbers"><table><thead><tr><th></th><td class="us">${t(this.game.world.sideLabel(0))}</td><td class="them">${t(this.game.world.sideLabel(1))}</td></tr></thead><tbody>
       ${row(t('m.score'), (o) => summary.stats[o].score)}${row(t('m.gathered'), total)}${row(t('m.trained'), (o) => summary.stats[o].unitsTrained)}${row(t('m.killed'), (o) => summary.stats[o].unitsKilled)}${row(t('m.lost'), (o) => summary.stats[o].unitsLost)}${row(t('m.built'), (o) => summary.stats[o].buildingsBuilt)}</tbody></table>
       <div class="charts"><figure><figcaption>${t('m.chartArmy')}</figcaption><canvas data-chart="0"></canvas></figure><figure><figcaption>${t('m.chartWealth')}</figcaption><canvas data-chart="2"></canvas></figure></div></div></div>
       <footer>${last ? this.button('story', t('m.epilogue'), 'main') : next ? this.button(`mission:${next.id}`, t('m.next'), 'main') : this.button('restart!', t('m.again'), 'main')}${next || last ? this.button('restart!', t('m.again')) : ''}${this.button('menu', t('m.toMenu'))}</footer></section>`;
@@ -279,6 +311,12 @@ export class Menus {
       case 'skirmish': return game.startSkirmish({ ...this.setup });
       case 'map':
         this.setup.map = value as SkirmishSetup['map'];
+        return this.again();
+      case 'side':
+        this.side = value as 'civ' | 'rival';
+        return this.go('peoples');
+      case 'people':
+        this.setup[this.side] = value as CivChoice;
         return this.again();
       case 'difficulty':
         this.setup.difficulty = value as SkirmishSetup['difficulty'];

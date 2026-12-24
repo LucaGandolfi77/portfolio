@@ -389,6 +389,23 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: [],
     canAdvanceAge: false,
   },
+  monument: {
+    kind: 'monument',
+    name: 'Monument',
+    size: 3,
+    hp: 1500,
+    armor: 3,
+    cost: { wood: 150, stone: 150, gold: 50 },
+    buildTime: 45,
+    popProvided: 0,
+    ageUnlock: 2,
+    blocksPath: true,
+    dropoff: null,
+    description: 'The pride of a people, with a power of its own. Only one can stand.',
+    trains: [],
+    researches: [],
+    canAdvanceAge: false,
+  },
 };
 
 export const TECH_DEFS: Record<TechId, TechDef> = {
@@ -575,6 +592,7 @@ export const BUILDING_RENDER_HEIGHT: Record<BuildingKind, number> = {
   tower: 5.8,
   wall: 2,
   gate: 3.2,
+  monument: 6,
 };
 
 export const AGE_UP_TRIGGER_TEXT: Record<Age, string> = {

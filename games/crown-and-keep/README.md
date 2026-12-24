@@ -1,9 +1,9 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.3.1`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-23
+**Ultimo aggiornamento:** 2026-12-24
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.1`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -29,13 +29,35 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | | |
 |---|---|
 | **People** | Villager, Militia, Spearman, Archer, Scout, Battering Ram |
-| **Buildings** | Great Hall, House, Lumber Camp, Mining Camp, Mill, Farm, Barracks, Archery Range, Stable, Siege Workshop, Market, Watchtower, Palisade, Gate |
+| **Peoples** | Twelve, see below: humans, elves, dwarves, orcs, mushroom folk, Salsomaggiore Terme, Fidenza, cats, geese, grannies, anolini and a ministry |
+| **Buildings** | A monument for each people, Great Hall, House, Lumber Camp, Mining Camp, Mill, Farm, Barracks, Archery Range, Stable, Siege Workshop, Market, Watchtower, Palisade, Gate |
 | **Ages** | Hamlet, Banner, Keep, with 14 things to research |
 | **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
 | **Campaign** | A lesson and eight missions with a story, up to three stars each, and an ending |
-| **Skirmish** | Land, rival, starting wealth; 14 feats; charts at the end of each match |
+| **Skirmish** | Land, rival, starting wealth; your people and the rival’s, 17 feats; charts at the end of each match |
 
 **Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
+
+### Twelve peoples
+
+In a skirmish both sides choose a people, or let chance decide. Each has a **gift** that changes how it is played, a **weakness**, soldiers with their own look and names, and a **monument** (second Age, only one) with a power that lasts while it stands. The campaign is played with the Azure Crown.
+
+| People | Gift | Weakness | Monument |
+|---|---|---|---|
+| **Azure Crown** | none: the reference for all the others | none | Founder’s Statue: +1 attack |
+| **Elves** | archers never miss and shoot further, quick on foot | frail, light buildings | Moon Tree: wood |
+| **Dwarves** | +1 armour, 30% faster mining, solid buildings | slow | Great Anvil: +1 armour |
+| **Orcs** | the more they are hurt the harder they strike | dear research, shaky buildings | War Drum: faster training |
+| **Mushroom Folk** | the fallen give back part of their price, larger houses | slow | Great Cap: 15 more people |
+| **Salsomaggiore Terme** | wounds close near home, gold from salt | slippers: slow and soft | Palace of the Baths: heals everybody |
+| **Fidenza** | pilgrims’ legs, houses earn gold | slow training | Cathedral of the Borgo: weaker blows |
+| **Empire of the Nap** (cats) | some get up again after a deadly blow | lazy workers | Supreme Ball of Wool: more of them do |
+| **Republic of the Geese** | stronger side by side, cheap and quick | very frail | Golden Egg: gold |
+| **Grand Duchy of the Grannies** | villagers fight like soldiers, richer fields | slow | Sunday Cauldron: food |
+| **County of the Anolini** | soldiers cost no gold and a little less, richer fields | poor miners, softer blows | Broth Fountain: heals nearby |
+| **Ministry of the Stamp** | whoever they strike is slowed by paperwork, cheap research | everything takes longer | One-Stop Desk: enemies nearby queue |
+
+The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: their monuments are inspired by the Terme Berzieri and the cathedral of San Donnino, not copies of them.
 
 **Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
 
@@ -119,6 +141,7 @@ npm run budget     # limits below, offline start and console errors, on the buil
 |---|---|
 | First download, compressed | 3 MB |
 | Models and animations | 1.75 MB |
+| Models of the other peoples, fetched later | 1.1 MB |
 | Draw calls, 200-unit battle, shadows included | 110 |
 | Triangles, same battle | 350,000 |
 | Texture memory | 32 MB |

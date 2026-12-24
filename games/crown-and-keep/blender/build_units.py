@@ -20,8 +20,15 @@ out_dir = argv[argv.index('--out') + 1] if '--out' in argv else 'public/models'
 TOOLS = {people.PART[k] for k in ('axe', 'pick', 'hammer', 'sickle', 'basket', 'logs', 'sackgold', 'sackstone', 'club', 'weapon', 'shield')}
 
 
+HEAD, HAIR = people.PART['skull'], people.PART['hair']
+PAIRS = {people.PART[a]: people.PART[b] for a, b in (('tier1', 'helm1'), ('tier2', 'helm2'), ('tier3', 'helm3'), ('varA', 'hatA'), ('varB', 'hatB'))}
+PAIRS.update({b: a for a, b in PAIRS.items()})
+
+
 def compat(pid):
-    return {pid} if pid in TOOLS else {0, pid}
+    if pid in TOOLS:
+        return {pid}
+    return {0, HEAD} if pid in (0, HEAD) else {0, HEAD, pid, PAIRS.get(pid, pid)}
 
 
 def bake_clips(table, bones, solver, rest):

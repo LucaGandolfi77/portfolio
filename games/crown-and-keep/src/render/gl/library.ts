@@ -3,7 +3,8 @@ import { BoxGeometry, type BufferGeometry, BufferAttribute, ConeGeometry, Cylind
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUILDING_DEFS, TILE_SIZE } from '../../core/config';
 import type { BuildingKind } from '../../core/types';
-import { type ClipMeta, Pack, type PropHeader, type UnitHeader, boneTexture } from './pack';
+import type { CivId } from '../../core/civs';
+import { type ClipMeta, type FolkHeader, Pack, type PropHeader, type UnitHeader, boneTexture } from './pack';
 
 export interface UnitModel {
   rig: string;
@@ -22,6 +23,7 @@ export interface Library {
   rigs: UnitHeader['rigs'];
   bones: Record<string, DataTexture>;
   props: Record<string, PropModel>;
+  kits: Partial<Record<CivId, { lods: BufferGeometry[]; parts: Set<number> }>>;
   /** True when plain shapes stand in for some models. */
   simplified: boolean;
 }
@@ -36,7 +38,7 @@ export async function loadLibrary(base: string, progress: (share: number) => voi
     Pack.load<UnitHeader>(`${base}models/units.ckp`).catch(report).then(step),
     Pack.load<PropHeader>(`${base}models/props.ckp`).catch(report).then(step),
   ]);
-  const library: Library = { units: {}, rigs: {}, bones: {}, props: {}, simplified: !units || !props };
+  const library: Library = { units: {}, rigs: {}, bones: {}, props: {}, kits: {}, simplified: !units || !props };
   if (units) {
     library.rigs = units.header.rigs;
     for (const rig of Object.keys(units.header.rigs)) library.bones[rig] = boneTexture(units, rig);
@@ -45,6 +47,22 @@ export async function loadLibrary(base: string, progress: (share: number) => voi
   if (props) for (const [name, prop] of Object.entries(props.header.props)) library.props[name] = { scale: prop.scale, height: prop.h, lods: prop.lods.map((lod) => props.geometry(lod)) };
   else plainProps(library);
   return library;
+}
+
+/** Models of one people, fetched the first time somebody plays it. Without them it borrows the human ones. */
+export async function loadFolk(library: Library, base: string, civ: CivId): Promise<void> {
+  if (library.props[`monument_${civ}`]) return;
+  const pack = await Pack.load<FolkHeader>(`${base}models/folk_${civ}.ckp`).catch(report);
+  if (!pack) return;
+  const { kit, monument } = pack.header;
+  if (kit && !library.simplified) {
+    const lods = kit.lods.map((lod) => pack.geometry(lod));
+    const parts = new Set<number>();
+    const bone = lods[0]!.getAttribute('aBone').array;
+    for (let i = 3; i < bone.length; i += 4) parts.add(bone[i]!);
+    library.kits[civ] = { lods, parts };
+  }
+  library.props[`monument_${civ}`] = { scale: monument.scale, height: monument.h, lods: monument.lods.map((lod) => pack.geometry(lod)) };
 }
 
 function report(error: unknown): null {

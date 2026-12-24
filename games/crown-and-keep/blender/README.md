@@ -3,7 +3,7 @@
 Headless scripts that build every model, rig, clip and icon in the game from nothing. The results are committed in `public/`, so Blender (5.3) is only needed to change them.
 
 ```bash
-npm run blender    # characters, then buildings and nature
+npm run blender    # characters, buildings and nature, then the peoples
 npm run icons      # app icons
 # one thing at a time, for trying out
 blender --background --factory-startup --python blender/build_units.py -- --out /tmp/try --only villager
@@ -19,11 +19,12 @@ blender --background --factory-startup --python blender/build_props.py -- --out 
 | `ck/people.py`, `horse.py`, `ram.py`, `beasts.py` | characters, their tools and what they carry |
 | `ck/clips.py` | every action as key poses, with the moment of the blow |
 | `ck/kit.py`, `buildings.py`, `nature.py` | timber, stone and roofs; buildings; trees, deposits and crops |
+| `ck/folk.py`, `wonders.py` | what each people wears over the common bodies; the monuments |
 | `ck/pack.py` | the `.ckp` writer |
 
 ## The `.ckp` pack
 
-A compressed file with a JSON header and quantised arrays. `units.ckp` has each character at three levels of detail, plus the clips baked to bone matrices. `props.ckp` has buildings and nature; every piece of a building knows when it appears during construction and to which Age it belongs. The reader is `src/render/gl/pack.ts`.
+A compressed file with a JSON header and quantised arrays. `units.ckp` has each character at three levels of detail, plus the clips baked to bone matrices. `props.ckp` has buildings and nature; every piece of a building knows when it appears during construction and to which Age it belongs. `folk_<people>.ckp` holds the kit and the monument of one people; the game welds the kit to the common body and leaves out what cannot be seen (`src/render/gl/folk.ts`). The reader is `src/render/gl/pack.ts`.
 
 ## Conventions
 

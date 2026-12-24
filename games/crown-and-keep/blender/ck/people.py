@@ -6,7 +6,9 @@ from .rig import HB, REST, SHO_X, SHO_Y, UARM, FARM, KNEE_Y, ANKLE_Y, HIP_Y, rx,
 
 # part bits (mirrored in src/render/parts.ts)
 PART = dict(body=0, varA=1, varB=2, axe=3, pick=4, hammer=5, sickle=6, basket=7, logs=8, sackgold=9, sackstone=10, seedbag=11,
-            tier1=12, tier2=13, tier3=14, weapon=15, shield=16, helmA=17, helmB=18, club=19)
+            tier1=12, tier2=13, tier3=14, weapon=15, shield=16, helmA=17, helmB=18, club=19,
+            # what a people may do without: villagers' hats, head, hair and beard, helms of the three Ages
+            hatA=20, hatB=21, skull=22, hair=23, helm1=24, helm2=25, helm3=26)
 
 SKIN_C, HAIR_C = 0xe0a981, 0x6b4a30
 LINEN, LEATHER, LEATHER_D, WOOD, WOOD_D = 0xd9cbab, 0x8a5a36, 0x5b3b26, 0x9a6b3f, 0x6d4928
@@ -134,8 +136,7 @@ HEAD_XF = np.array([[HEAD_K, 0, 0, 0], [0, HEAD_K, 0, 1.47 * (1 - HEAD_K)], [0, 
 def head(g, hair=True, beard=False, part=None):
     h = w2('head', 'head', 1)
     g.at(HEAD_XF)
-    if part is not None:
-        g.set(part=part)
+    g.set(part=PART['skull'] if part is None else part)
     g.set(SKIN_C, SKIN)
     g.loft([dict(c=(0, 1.43, -.008), r=(.072, .074), bone=w2('chest', 'head', .6)), dict(c=(0, 1.52, 0), r=(.066, .070), bone=h)], n=7, cap0=False, cap1=False)
     g.loft([
@@ -157,6 +158,8 @@ def head(g, hair=True, beard=False, part=None):
         g.set(SKIN_C, SKIN)
         for x in (.106, -.106):
             g.box((x, 1.640, .000), (.020, .046, .032), bone=h)
+    if part is None:
+        g.set(part=PART['hair'])
     if hair:
         g.set(HAIR_C, HAIR)
         g.loft([
@@ -174,7 +177,7 @@ def head(g, hair=True, beard=False, part=None):
             dict(c=(0, 1.560, .044), r=(.088, .082), bone=h),
             dict(c=(0, 1.600, .030), r=(.094, .090), bone=h),
         ], n=8)
-    g.at()
+    g.at().set(part=0)
 
 
 # ───────────────────────────── tools (tool space: +Y along the handle, +Z the working edge) ─────────────────────────────
@@ -292,19 +295,19 @@ def villager(lod=0):
     # A: broad hat and beard. B: headscarf, apron and a longer skirt.
     head(g, hair=True, beard=False)
     h = w2('head', 'head', 1)
-    g.at(HEAD_XF).set(part=vA)
+    g.at(HEAD_XF).set(part=PART['hatA'])
     g.set(HAIR_C, HAIR)
     g.loft([dict(c=(0, 1.470, .066), r=(.024, .022), bone=h), dict(c=(0, 1.510, .060), r=(.060, .054), bone=h), dict(c=(0, 1.565, .042), r=(.090, .084), bone=h), dict(c=(0, 1.600, .028), r=(.096, .092), bone=h)], n=8)
     g.set(0xc9a75e, PLAIN)
     g.loft([dict(c=(0, 1.715, 0), r=(.225, .225), bone=h), dict(c=(0, 1.740, 0), r=(.150, .155), bone=h), dict(c=(0, 1.800, -.005), r=(.122, .128), bone=h), dict(c=(0, 1.865, -.012), r=(.085, .090), bone=h)], n=11)
     g.set(WHITE, TEAMDARK)
     g.loft([dict(c=(0, 1.745, -.001), r=(.152, .157), bone=h), dict(c=(0, 1.775, -.004), r=(.137, .143), bone=h)], n=10)
-    g.at().set(LEATHER, PLAIN)
+    g.at().set(LEATHER, PLAIN, part=vA)
     g.loft([dict(c=(-.02, 1.20, .005), r=(.206, .150), u=(.90, .42, 0), v=(0, 0, 1), bone=w2('chest', 'spine', .7)), dict(c=(-.03, 1.235, .005), r=(.206, .150), u=(.90, .42, 0), v=(0, 0, 1), bone=w2('chest', 'spine', .7))], n=9, power=2.4)
-    g.at(HEAD_XF).set(part=vB)
+    g.at(HEAD_XF).set(part=PART['hatB'])
     g.set(0xe9dfc6, PLAIN)
     g.loft([dict(c=(0, 1.500, -.075), r=(.070, .050), bone=w2('head', 'chest', .7)), dict(c=(0, 1.580, -.040), r=(.120, .100), bone=h), dict(c=(0, 1.690, -.018), r=(.136, .130), bone=h), dict(c=(0, 1.775, -.008), r=(.126, .134), bone=h), dict(c=(0, 1.840, -.008), r=(.070, .078), bone=h)], n=10)
-    g.at().set(0xe6dcc4, PLAIN)
+    g.at().set(0xe6dcc4, PLAIN, part=vB)
     for y0, y1, w, z0, z1, share in ((1.0, .80, .100, .164, .196, .7), (.80, .56, .115, .196, .232, .3)):
         n0 = [g.vert((x, y, z), bone=w2('pelvis', 'thighL' if x > 0 else 'thighR', sh)) for x, y, z, sh in ((-w, y0, z0, 1 if y0 == 1 else .7), (w, y0, z0, 1 if y0 == 1 else .7), (w * 1.1, y1, z1, share), (-w * 1.1, y1, z1, share))]
         g.face(n0[0], n0[3], n0[2], n0[1])
@@ -452,7 +455,7 @@ def cape(g, part, length=.82, width=1.0, color=WHITE, mat=TEAMDARK):
 
 def helm(g, part, kind):
     h = w2('head', 'head', 1)
-    g.at(HEAD_XF).set(part=PART[part])
+    g.at(HEAD_XF).set(part=PART[part.replace('tier', 'helm')])
     if kind == 'cap':       # padded coif
         g.set(0xcbb98e, PLAIN)
         g.loft([dict(c=(0, 1.560, -.045), r=(.112, .086), bone=h), dict(c=(0, 1.690, -.020), r=(.126, .120), bone=h), dict(c=(0, 1.770, -.006), r=(.114, .124), bone=h), dict(c=(0, 1.835, -.006), r=(.050, .054), bone=h)], n=10)

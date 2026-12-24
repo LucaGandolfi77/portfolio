@@ -1,7 +1,7 @@
 {
   "name": "crown-and-keep",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "Crown & Keep: an original medieval real-time strategy game for phones, with animated Blender characters, a campaign and skirmishes, offline.",
   "scripts": {
@@ -12,7 +12,7 @@
     "preview:https": "vite preview --host --port 4443 --mode https",
     "typecheck": "tsc --noEmit",
     "icons": "blender --background --factory-startup --python blender/build_icons.py",
-    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py",
+    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py && blender --background --factory-startup --python blender/build_folk.py",
     "test": "vitest run",
     "matches": "MATCHES=campaign,skirmish vitest run tests/matches.test.ts --disable-console-intercept",
     "budget": "node scripts/budget.mjs"
@@ -39,6 +39,6 @@
     "id": "crown-and-keep",
     "type": "game",
     "status": "beta",
-    "releaseDate": "2026-12-23"
+    "releaseDate": "2026-12-24"
   }
 }

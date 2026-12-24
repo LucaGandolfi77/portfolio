@@ -19,6 +19,12 @@ export const globals = {
   uShadowMap: { value: noShadow as Texture },
   uShadowMat: { value: new Matrix4() },
   uShadow: { value: new Vector2(0, 1 / 1024) },
+  /** For each side: colour of skin and hair (w: 0 the usual human range, 1 this one, 2 coats of fur) and build across and in height. */
+  uSkin: { value: [0, 1, 2, 3].map(() => new Vector4()) },
+  uHair: { value: [0, 1, 2, 3].map(() => new Vector4()) },
+  uBuild: { value: [0, 1, 2, 3].map(() => new Vector2(1, 1)) },
+  /** Tint of walls and timber of each side: every people builds with what it has. */
+  uTone: { value: [0, 1, 2, 3].map(() => new Vector3(1, 1, 1)) },
   uTeams: { value: [0x2a5fae, 0xb5322a, 0xd49a1f, 0x7a7f86].map((hex) => new Color(hex)) },
   uHaze: { value: new Vector4(0.62, 0.72, 0.78, 0) },
   uView: { value: new Vector2(800, 400) },

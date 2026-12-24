@@ -1,5 +1,6 @@
 import { SETTINGS_KEY, SAVE_KEY } from '../core/config';
 import type { WorldSave } from '../sim/World';
+import { parseCivChoice } from '../core/civs';
 import { parseDifficulty } from '../core/difficulty';
 import { type Lang, preferredLanguage } from '../core/i18n';
 import { parseMapType } from '../core/map';
@@ -165,6 +166,8 @@ export function loadSettings(): Settings {
       map: setup.map === 'random' || !setup.map ? 'random' : parseMapType(setup.map),
       difficulty: parseDifficulty(setup.difficulty ?? saved.difficulty),
       wealth: setup.wealth === 0.6 || setup.wealth === 2 ? setup.wealth : 1,
+      civ: parseCivChoice(setup.civ, 'crown'),
+      rival: parseCivChoice(setup.rival, 'random'),
     },
   };
 }

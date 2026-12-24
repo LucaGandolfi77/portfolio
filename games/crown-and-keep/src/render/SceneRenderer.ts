@@ -4,15 +4,17 @@ import {
 import { UNIT_SCALE } from '../core/actions';
 import { BUILDING_DEFS, GRID_SIZE, TICK_DT, TILE_SIZE, UNIT_RENDER_HEIGHT, WORLD_SIZE } from '../core/config';
 import { WATER_LEVEL, groundHeight } from '../core/map';
+import { CIVS, type CivId } from '../core/civs';
 import { Rng, clamp, lerp, shortestAngle } from '../core/math';
-import type { Building, BuildingKind, GameEvent, Projectile, ResourceNode, Unit, Vec2 } from '../core/types';
+import type { Building, BuildingKind, GameEvent, Owner, Projectile, ResourceNode, Unit, UnitKind, Vec2 } from '../core/types';
 import type { World } from '../sim/World';
 import { CameraRig } from './CameraRig';
 import { Part, UnitAnimator } from './UnitAnimator';
 import { Ground } from './gl/Ground';
 import { PropBatch, type PropStyle } from './gl/PropBatch';
 import { UnitBatch } from './gl/UnitBatch';
-import type { Library } from './gl/library';
+import { dress } from './gl/folk';
+import { type Library, loadFolk } from './gl/library';
 import { Bars, Mark, Marks, Particles } from './gl/overlays';
 import { globals } from './gl/shading';
 
@@ -73,6 +75,10 @@ interface Critter {
 
 /** Where smoke leaves the houses (building space, metres). */
 const CHIMNEYS: Record<string, [number, number, number]> = { towncenter: [1.75, 6.6, -1.5], house: [0.8, 3.7, -0.55], house2: [-0.75, 4.35, -0.75] };
+/** Steam, smoke and sparks of the monuments: place, size and shade of grey. */
+const PLUMES: Partial<Record<CivId, readonly [x: number, y: number, z: number, size: number, shade: number]>> = {
+  salso: [0, 0.8, 2.05, 0.34, 0.95], nonne: [0, 3.1, 0, 0.42, 0.92], anolini: [0, 2.4, 0, 0.36, 0.95], dwarves: [2.15, 2.1, -1.9, 0.2, 0.35],
+};
 const LEAFY = new Set(['tree_pine', 'tree_pine2', 'tree_oak', 'tree_oak2', 'tree_birch', 'berry', 'grass', 'flowers', 'reeds', 'farm']);
 const DECOR = new Set(['grass', 'flowers', 'reeds', 'pebbles', 'boulder', 'deadlog']);
 
@@ -106,13 +112,14 @@ export class SceneRenderer {
   private readonly marks = new Marks();
   private readonly bars = new Bars();
   private readonly animator: UnitAnimator;
-  private readonly unitBatches: Record<string, UnitBatch[]> = {};
+  /** One for each kind, level of detail, Age and people; made when first needed. */
+  private readonly unitBatches = new Map<string, UnitBatch>();
   private readonly propBatches: Record<string, PropBatch[]> = {};
   /** Simplest model of each kind, drawn only into the shadow map. */
-  private readonly unitCasters: Record<string, UnitBatch> = {};
+  private readonly unitCasters = new Map<string, UnitBatch>();
   private readonly propCasters: Record<string, PropBatch> = {};
   private readonly ghosts: Record<string, PropBatch> = {};
-  private readonly batches: Array<UnitBatch | PropBatch>;
+  private batches: Array<UnitBatch | PropBatch>;
   private readonly fogData = new Uint8Array(GRID_SIZE * GRID_SIZE * 2);
   private readonly fogNow = new Float32Array(GRID_SIZE * GRID_SIZE * 2);
   private readonly fogTexture = new DataTexture(this.fogData, GRID_SIZE, GRID_SIZE, RGFormat, UnsignedByteType);
@@ -170,53 +177,89 @@ export class SceneRenderer {
     globals.uFow.value = this.fogTexture;
     globals.uWorldSize.value = WORLD_SIZE;
 
-    for (const [name, model] of Object.entries(library.units)) {
-      const rig = library.rigs[model.rig]!;
-      this.unitBatches[name] = model.lods.map((geometry, lod) => {
-        const batch = new UnitBatch(geometry, library.bones[model.rig]!, rig.rest, model.scale, lod > 0, name === 'villager' || name === 'militia' ? 64 : 24);
-        this.scene.add(batch.mesh);
-        return batch;
-      });
-    }
-    for (const [name, model] of Object.entries(library.props)) {
-      const style: PropStyle = name in BUILDING_DEFS || name === 'house2' || name.startsWith('wall') ? 'building' : name === 'arrow' ? 'free' : 'node';
-      this.propBatches[name] = model.lods.map((geometry) => {
-        const batch = new PropBatch(geometry, model.scale, style, { leafy: LEAFY.has(name), capacity: name.startsWith('tree') ? 128 : 16 });
-        this.scene.add(batch.mesh);
-        return batch;
-      });
-      if (style === 'building') {
-        const ghost = new PropBatch(model.lods.at(-1)!, model.scale, style, { leafy: LEAFY.has(name), ghost: true });
-        this.ghosts[name] = ghost;
-        this.scene.add(ghost.mesh);
-      }
-    }
-    for (const [name, model] of Object.entries(library.units)) {
-      const rig = library.rigs[model.rig]!;
-      const caster = new UnitBatch(model.lods.at(-1)!, library.bones[model.rig]!, rig.rest, model.scale, true, 48);
-      this.unitCasters[name] = caster;
-      this.shadowScene.add(caster.shadow);
-    }
-    for (const [name, model] of Object.entries(library.props)) {
-      if (DECOR.has(name) || name === 'arrow') continue;
-      const style: PropStyle = this.ghosts[name] ? 'building' : 'node';
-      const caster = new PropBatch(model.lods.at(-1)!, model.scale, style, { leafy: LEAFY.has(name), capacity: name.startsWith('tree') ? 128 : 16 });
-      this.propCasters[name] = caster;
-      this.shadowScene.add(caster.shadow);
-    }
+    this.batches = [];
+    this.addProps();
     this.scene.add(this.ground.group, this.marks.mesh, this.bars.mesh, this.particles.mesh);
     this.ground.group.renderOrder = 1;
-    this.batches = [...Object.values(this.unitBatches).flat(), ...Object.values(this.propBatches).flat(), ...Object.values(this.ghosts), ...Object.values(this.unitCasters), ...Object.values(this.propCasters)];
     this.setQuality(setting);
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
   }
 
+  /** Batches for the models that do not have one yet: all of them at first, then the monuments as they are fetched. */
+  private addProps(): void {
+    for (const [name, model] of Object.entries(this.library.props)) {
+      if (this.propBatches[name]) continue;
+      const building = name in BUILDING_DEFS || name === 'house2' || name.startsWith('wall') || name.startsWith('monument');
+      const style: PropStyle = building ? 'building' : name === 'arrow' ? 'free' : 'node';
+      const leafy = LEAFY.has(name);
+      const capacity = name.startsWith('tree') ? 128 : name.startsWith('monument') ? 2 : 16;
+      this.propBatches[name] = model.lods.map((geometry) => new PropBatch(geometry, model.scale, style, { leafy, capacity, toned: building && !name.startsWith('monument') }));
+      for (const batch of this.propBatches[name]!) this.scene.add(batch.mesh);
+      this.batches.push(...this.propBatches[name]!);
+      if (building) {
+        const ghost = (this.ghosts[name] = new PropBatch(model.lods.at(-1)!, model.scale, style, { leafy, ghost: true }));
+        this.scene.add(ghost.mesh);
+        this.batches.push(ghost);
+      }
+      if (DECOR.has(name) || name === 'arrow') continue;
+      const caster = (this.propCasters[name] = new PropBatch(model.lods.at(-1)!, model.scale, style === 'free' ? 'node' : style, { leafy, capacity }));
+      this.shadowScene.add(caster.shadow);
+      this.batches.push(caster);
+    }
+  }
+
+  /** `lod` -1: the simplest model, drawn only into the shadow map. */
+  private unitBatch(kind: string, lod: number, age: 1 | 2 | 3, civ: CivId): UnitBatch {
+    const model = this.library.units[kind]!;
+    const level = lod < 0 ? model.lods.length - 1 : Math.min(lod, model.lods.length - 1);
+    const beast = kind === 'deer' || kind === 'sheep' || kind === 'ram';
+    const key = beast ? `${kind}${level}` : `${kind}${level}.${kind === 'villager' ? 1 : age}.${civ}`;
+    const store = lod < 0 ? this.unitCasters : this.unitBatches;
+    let batch = store.get(key);
+    if (!batch) {
+      const geometry = beast ? model.lods[level]! : dress(this.library, kind as UnitKind, age, civ, level);
+      batch = new UnitBatch(geometry, this.library.bones[model.rig]!, this.library.rigs[model.rig]!.rest, model.scale, level > 0, kind === 'villager' || kind === 'militia' ? 48 : 16, beast);
+      if (lod < 0) this.shadowScene.add(batch.shadow);
+      else this.scene.add(batch.mesh);
+      batch.begin();
+      store.set(key, batch);
+      this.batches.push(batch);
+    }
+    return batch;
+  }
+
+  /** Colours and build of the two peoples in play. */
+  private setPeoples(civs: readonly CivId[]): void {
+    const colour = new Color();
+    civs.forEach((id, owner) => {
+      const { skin, hair, coats, build, tone } = CIVS[id];
+      globals.uTone.value[owner]!.set(...tone);
+      for (const [list, hex] of [[globals.uSkin.value, skin], [globals.uHair.value, hair]] as const) {
+        colour.set(hex ?? 0xffffff);
+        list[owner]!.set(colour.r, colour.g, colour.b, coats ? 2 : hex === undefined ? 0 : 1);
+      }
+      globals.uBuild.value[owner]!.set(build[0], build[1]);
+    });
+  }
+
+  hasPeoples(civs: readonly CivId[]): boolean {
+    return civs.every((civ) => this.propBatches[`monument_${civ}`]);
+  }
+
+  /** Fetches the models that the peoples of a match need. */
+  async preparePeoples(civs: readonly CivId[], base = './'): Promise<void> {
+    await Promise.all([...new Set(civs)].map((civ) => loadFolk(this.library, base, civ)));
+    this.addProps();
+  }
+
   // ───────────────────────── world and settings ─────────────────────────
 
   setWorld(world: World): void {
     this.world = world;
+    this.setPeoples(world.civs);
+    this.dropUnused();
     this.ground.setMap(world.map);
     this.cameraRig.ground = (x, z) => Math.max(WATER_LEVEL, this.ground.height(x, z));
     this.animator.reset();
@@ -230,6 +273,20 @@ export class SceneRenderer {
     for (const building of world.buildings) this.raised.set(building.id, building.complete ? 1.1 : building.progress);
     this.scatter();
     this.updateFog(10);
+  }
+
+  /** Characters of peoples that are no longer in play. */
+  private dropUnused(): void {
+    for (const store of [this.unitBatches, this.unitCasters])
+      for (const [key, batch] of store) {
+        const civ = key.split('.')[2];
+        if (!civ || this.world.civs.includes(civ as CivId)) continue;
+        store.delete(key);
+        batch.mesh.removeFromParent();
+        batch.shadow.removeFromParent();
+        batch.dispose();
+        this.batches = this.batches.filter((other) => other !== batch);
+      }
   }
 
   /** Tufts, stones and animals: the same for a given map, out of the way of what matters. */
@@ -423,6 +480,14 @@ export class SceneRenderer {
         for (let i = 0; i < n(14); i++)
           this.particles.spawn({ x: x + this.rng.range(-1.5, 1.5), y: y + this.rng.range(0, 2), z: z + this.rng.range(-1.5, 1.5), vy: this.rng.range(0.6, 1.8), life: this.rng.range(0.6, 1.3), size: 0.12, shape: 3, r: 1, g: 0.8, b: 0.35 });
         break;
+      case 'heal':
+        for (let i = 0; i < n(3); i++)
+          this.particles.spawn({ x: x + this.rng.range(-0.35, 0.35), y: y + this.rng.range(-0.3, 0.5), z: z + this.rng.range(-0.35, 0.35), vy: this.rng.range(0.5, 1), life: this.rng.range(0.5, 1), size: 0.1, shape: 3, r: 0.45, g: 1, b: 0.6 });
+        break;
+      case 'spores':
+        for (let i = 0; i < n(9); i++)
+          this.particles.spawn({ x: x + this.rng.range(-0.5, 0.5), y: y + this.rng.range(0, 0.8), z: z + this.rng.range(-0.5, 0.5), vx: this.rng.range(-0.4, 0.4), vz: this.rng.range(-0.4, 0.4), vy: this.rng.range(0.3, 1.1), life: this.rng.range(1, 2.2), size: 0.13, shape: 1, r: 0.85, g: 0.7, b: 0.95, alpha: 0.7 });
+        break;
       default:
         puff(2, 0.2, 0.1);
     }
@@ -585,8 +650,18 @@ export class SceneRenderer {
     }
   }
 
-  private buildingName(building: { kind: BuildingKind; id: number }): string {
+  private buildingName(building: { kind: BuildingKind; id: number; owner: Owner }): string {
+    if (building.kind === 'monument') return this.monumentName(building.owner);
     return building.kind === 'house' && building.id % 2 ? 'house2' : building.kind;
+  }
+
+  private monumentName(owner: Owner): string {
+    const name = `monument_${this.world.civs[owner]}`;
+    return this.library.props[name] ? name : this.library.props.monument ? 'monument' : 'towncenter';
+  }
+
+  private heightOf(building: Building): number {
+    return this.library.props[this.buildingName(building)]!.height;
   }
 
   private drawWall(x: number, y: number, z: number, tx: number, tz: number, owner: number, lod: number, build: number, look: number, state: number, fall = 0, batchOf?: (name: string) => PropBatch): void {
@@ -655,7 +730,7 @@ export class SceneRenderer {
       const chosen = selection.buildings.has(building.id);
       if (chosen) this.marks.add(Mark.Square, x, y + 0.04, z, size / 2 + 0.25, 0.95, 0.85, 0.5, 1);
       if (building.owner === 1 && !world.isTileVisible(building.x, building.z)) continue;
-      const height = this.library.props[building.kind]!.height;
+      const height = this.heightOf(building);
       const width = clamp(building.size * 15, 20, 56);
       if (!building.complete) this.bars.add(x, y + height * 0.75 + 0.8, z, width, building.progress, false, true);
       else if (chosen || (hurt > 0.01 && rt - building.lastDamageAt < 6)) this.bars.add(x, y + height + 0.5, z, width, building.hp / building.maxHp, building.owner === 1);
@@ -688,7 +763,7 @@ export class SceneRenderer {
         return ghost;
       };
       if (tile.kind === 'wall') this.drawWall(x, y, z, tile.tx, tile.tz, 0, 1, 1.1, 0, 1, 0, batchOf);
-      else batchOf(tile.kind).add(x, y, z, tile.kind === 'gate' ? this.gateYaw(tile.tx, tile.tz) : 0, 1.1, 1, 0, 0, 0, 1, 0, world.economies[0].age);
+      else batchOf(tile.kind === 'monument' ? this.monumentName(0) : tile.kind).add(x, y, z, tile.kind === 'gate' ? this.gateYaw(tile.tx, tile.tz) : 0, 1.1, 1, 0, 0, 0, 1, 0, world.economies[0].age);
       this.marks.add(Mark.Tile, x, y, z, def.size, good ? 0.35 : 0.95, good ? 0.95 : 0.2, good ? 0.4 : 0.15, 0.8);
     }
   }
@@ -718,8 +793,9 @@ export class SceneRenderer {
       const yaw = unit.prevFacing + shortestAngle(unit.prevFacing, unit.facing) * alpha;
       const flash = Math.max(0, 1 - (rt - unit.lastDamageAt) / 0.16) * 0.8;
       const px = this.pixels(x, y, z) * 2 * tier.detail;
-      const batches = this.unitBatches[unit.kind]!;
-      const batch = batches[Math.min(batches.length - 1, px * crowd > 58 ? 0 : px * crowd > 32 ? 1 : 2)]!;
+      const { age } = world.economies[unit.owner];
+      const civ = world.civs[unit.owner];
+      const batch = this.unitBatch(unit.kind, px * crowd > 58 ? 0 : px * crowd > 32 ? 1 : 2, age, civ);
       this.crowd++;
       const o = batch.push();
       const f = batch.floats;
@@ -736,7 +812,7 @@ export class SceneRenderer {
       f[o + 10] = (unit.id * 13) % 97;
       f[o + 11] = fade;
       if (tier.shadow) {
-        const caster = this.unitCasters[unit.kind]!;
+        const caster = this.unitBatch(unit.kind, -1, age, civ);
         const c = caster.push();
         caster.floats.set(f.subarray(o, o + 12), c);
       }
@@ -799,8 +875,7 @@ export class SceneRenderer {
       const clip = clips[name]!;
       const t = c.speed > 0 ? c.travel / (clip.stride ?? 1.7) : (this.clock + c.homeX) / clip.dur;
       const frame = clip.start + Math.min((t % 1) * clip.n, clip.n - 0.001);
-      const batches = this.unitBatches[c.kind]!;
-      const batch = batches[Math.min(batches.length - 1, this.pixels(x, y, z) > 22 ? 0 : 1)]!;
+      const batch = this.unitBatch(c.kind, this.pixels(x, y, z) > 22 ? 0 : 1, 1, 'crown');
       const o = batch.push();
       batch.floats.set([x, y, z, c.yaw, frame, frame, 0, 0xffffff, 0, 1, c.homeX * 7, 0], o);
       this.marks.add(Mark.Blob, x, y, z, 0.6, 0, 0, 0, 0.3);
@@ -882,10 +957,15 @@ export class SceneRenderer {
       const chimney = CHIMNEYS[this.buildingName(building)];
       if (chimney && rng.chance(step * 1.5 * density))
         particles.spawn({ x: x + chimney[0], y: y + chimney[1], z: z + chimney[2], vx: 0.35, vy: rng.range(0.5, 0.8), vz: -0.12, life: rng.range(2.4, 3.6), size: 0.16, grow: 0.26, shape: 1, r: 0.5, g: 0.5, b: 0.52, alpha: 0.3 });
+      const plume = building.kind === 'monument' ? PLUMES[world.civs[building.owner]] : undefined;
+      if (plume && rng.chance(step * 4 * density)) {
+        const [px, py, pz, size, shade] = plume;
+        particles.spawn({ x: x + px + rng.range(-size, size), y: y + py, z: z + pz + rng.range(-size, size), vx: 0.2, vy: rng.range(0.5, 0.9), vz: -0.08, life: rng.range(1.8, 3), size, grow: 0.3, shape: 1, r: shade, g: shade, b: shade, alpha: 0.26 });
+      }
       const health = building.hp / building.maxHp;
       if (health > 0.6 || building.kind === 'wall' || building.kind === 'farm') continue;
       const heat = (0.6 - health) * building.size;
-      const height = this.library.props[building.kind]!.height;
+      const height = this.heightOf(building);
       const fires = Math.min(3, 1 + Math.floor(heat * 1.6));
       for (let i = 0; i < fires; i++) {
         const a = building.id * 1.9 + i * 2.3;
@@ -907,9 +987,10 @@ export class SceneRenderer {
   // ───────────────────────── information ─────────────────────────
 
   /** Small pictures of every unit and building, made from the models themselves for the buttons. */
-  portraits(): Record<string, string> {
-    const size = 112;
-    const names = [...Object.keys(this.library.units), ...Object.keys(BUILDING_DEFS)];
+  portraits(civ: CivId, side: Owner = 0, size = 112): Record<string, string> {
+    const units = ['villager', 'militia', 'spearman', 'archer', 'scout', 'ram'];
+    const names = side ? units : [...units, ...Object.keys(BUILDING_DEFS)];
+    this.setPeoples(side ? ['crown', civ] : [civ]);
     const columns = 5;
     const rows = Math.ceil(names.length / columns);
     const target = new WebGLRenderTarget(size * columns, size * rows, { samples: 4 });
@@ -928,25 +1009,27 @@ export class SceneRenderer {
     renderer.clear();
     const out: Record<string, string> = {};
     names.forEach((name, i) => {
-      const unit = this.library.units[name];
+      const unit = units.includes(name) ? this.library.units[name] : undefined;
       let batch: UnitBatch | PropBatch;
       let height: number;
       let width: number;
       let look = 0;
       if (unit) {
         const rig = this.library.rigs[unit.rig]!;
-        const unitBatch = new UnitBatch(unit.lods[0]!, this.library.bones[unit.rig]!, rig.rest, unit.scale, false, 1);
+        const unitBatch = new UnitBatch(dress(this.library, name as UnitKind, 1, civ, 0), this.library.bones[unit.rig]!, rig.rest, unit.scale, false, 1, name === 'ram');
         const clip = rig.clips[name === 'militia' ? 'm_idle' : name === 'spearman' ? 's_idle' : name === 'archer' ? 'a_idle' : 'idle']!;
-        const mask = name === 'ram' ? 0xffffff : name === 'villager' ? 1 << (Part.VarA - 1) : [Part.Tier1, Part.Weapon, Part.HelmA].reduce((m, part) => m | (1 << (part - 1)), 0);
-        unitBatch.floats.set([0, 0, 0, 0.45, clip.start, clip.start, 0, mask, 0, 1, 1, 0], unitBatch.push());
+        const mask = name === 'villager' ? (1 << (Part.VarA - 1)) | (1 << (Part.HatA - 1)) : 0xffffff;
+        unitBatch.floats.set([0, 0, 0, 0.45, clip.start, clip.start, 0, mask, side, 1, 1, 0], unitBatch.push());
         batch = unitBatch;
         const close = name !== 'ram' && name !== 'scout';
-        height = close ? 1.05 : name === 'scout' ? 1.7 : 1.9;
+        // Long necks and long ears need more room.
+        const tall = civ === 'geese' || civ === 'elves';
+        height = close ? (tall ? 1.2 : 1.05) : name === 'scout' ? 1.7 : 1.9;
         width = height;
-        look = close ? 1.42 : name === 'scout' ? 1.65 : 0.95;
+        look = close ? (tall ? 1.56 : 1.42 + (CIVS[civ].build[1] - 1) * 1.5) : name === 'scout' ? 1.65 : 0.95;
       } else {
-        const model = this.library.props[name === 'wall' ? 'wallpost' : name] ?? this.library.props[name]!;
-        const prop = new PropBatch(model.lods[0]!, model.scale, 'building', { leafy: LEAFY.has(name), capacity: 1 });
+        const model = this.library.props[name === 'wall' ? 'wallpost' : name === 'monument' ? `monument_${civ}` : name] ?? this.library.props[name] ?? this.library.props.towncenter!;
+        const prop = new PropBatch(model.lods[0]!, model.scale, 'building', { leafy: LEAFY.has(name), capacity: 1, toned: name !== 'monument' });
         prop.add(0, 0, 0, 0, 1.1, 1, 0, 0, 0, 1, 0, 1);
         batch = prop;
         width = BUILDING_DEFS[name as BuildingKind].size * TILE_SIZE * 1.18;
@@ -992,6 +1075,7 @@ export class SceneRenderer {
     globals.uFow.value = this.fogTexture;
     globals.uShadow.value.x = shadow;
     globals.uShadowMap.value = map;
+    if (this.world) this.setPeoples(this.world.civs);
     return out;
   }
 
