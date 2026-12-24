@@ -180,9 +180,13 @@ test.describe('Atlas', () => {
     });
     expect(state.scope).toContain('/projects/atlas/');
     expect(state.keys.some((key) => key.startsWith('atlas--') && key.endsWith('-shell'))).toBe(true);
-    expect(state.keys.some((key) => key.startsWith('atlas--') && key.endsWith('-tiles'))).toBe(true);
 
+    // Map tiles reach the tile cache only through the worker, so only once it
+    // controls the page: on the first visit Leaflet may ask for them before
+    // clients.claim(). After a reload the page is controlled from the start.
     await page.reload();
+    await expect.poll(() => page.evaluate(async () => (await caches.keys())
+      .some((key) => key.startsWith('atlas--') && key.endsWith('-tiles')))).toBe(true);
     await context.setOffline(true);
     try {
       await page.reload();

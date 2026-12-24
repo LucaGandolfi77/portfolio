@@ -113,11 +113,25 @@ const swipeAt = (page, tPeak) => page.evaluate((tc) => {
   for (let k = 0; k <= 24; k++) { const u = Math.min(1, k / 12), q = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5; s.push({ t: tc - 200 + k * 33.3, x: 0.9 - 0.4 * q, y: -1.1 + 1.3 * q, vis: 1, noseY: 0.85 }); }
   window.__dbg.feedPointer(s); window.__dbg.feedPointer([{ flush: true, t: tc + 700 }]);
 }, tPeak);
-const nextBall = async (page) => {
-  await page.waitForFunction(() => window.__dbg.game.phase === 'incoming', null, { timeout: 20000 });
-  await page.waitForFunction(() => performance.now() >= window.__dbg.game.tc + 40, null, { timeout: 20000 });
-  return page.evaluate(() => window.__dbg.game.tc);
-};
+/* Waits for the next incoming ball and swings at it inside the page, in one task.
+   The game calls a miss as soon as a frame lands past tc + ~290 ms, so waiting
+   for the moment here and then sending the swing in a second round trip lost
+   the ball on slow CI runners; the swing itself is the same forehand swipe. */
+const swipeNextBall = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const t0 = performance.now();
+  const tick = () => {
+    const g = window.__dbg.game;
+    if (g && g.phase === 'incoming' && performance.now() >= g.tc + 40) {
+      const tc = g.tc, s = [];
+      for (let k = 0; k <= 24; k++) { const u = Math.min(1, k / 12), q = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5; s.push({ t: tc - 200 + k * 33.3, x: 0.9 - 0.4 * q, y: -1.1 + 1.3 * q, vis: 1, noseY: 0.85 }); }
+      window.__dbg.feedPointer(s); window.__dbg.feedPointer([{ flush: true, t: tc + 700 }]);
+      resolve(tc); return;
+    }
+    if (performance.now() - t0 > 20000) { reject(new Error(`no incoming ball within 20 s (phase ${g && g.phase})`)); return; }
+    setTimeout(tick, 4);
+  };
+  tick();
+}));
 const openMarathon = async (page) => {
   await page.click('#btn-pointer');
   await page.click('#tabs [data-tab="train"]');
@@ -128,7 +142,7 @@ const openMarathon = async (page) => {
 test('Wall Marathon (swipes): the menu leads to a court, and well-timed swipes return the ball', async ({ page }) => {
   await openMarathon(page);
   await expect(page.locator('#menu')).toBeHidden();
-  for (let i = 0; i < 3; i++) await swipeAt(page, await nextBall(page));
+  for (let i = 0; i < 3; i++) await swipeNextBall(page);
   await page.waitForFunction(() => window.__dbg.game.shots >= 2, null, { timeout: 20000 });
   expect(await page.evaluate(() => window.__dbg.game.phase)).not.toBe('over');
   await expect(page.locator('#score-n')).not.toHaveText('0');
@@ -241,7 +255,7 @@ test('Fallback: Wall Marathon also works with the models blocked', async ({ page
   await page.route('**/*.glb', (route) => route.abort());
   await openMarathon(page);
   await page.waitForFunction(() => window.__dbg.world.courtSource === 'procedural');
-  for (let i = 0; i < 2; i++) await swipeAt(page, await nextBall(page));
+  for (let i = 0; i < 2; i++) await swipeNextBall(page);
   await page.waitForFunction(() => window.__dbg.game.shots >= 1, null, { timeout: 20000 });
 });
 });
@@ -333,9 +347,24 @@ test('Language: the switch translates the title, the hub and the document langua
 
 test('Keyboard: Space swings the racket (no pointer or camera needed to play the timing)', async ({ page }) => {
   await openMarathon(page);
-  await page.waitForFunction(() => window.__dbg.game.phase === 'incoming', null, { timeout: 20000 });
-  await page.waitForFunction(() => performance.now() >= window.__dbg.game.tc - 30, null, { timeout: 20000 });
-  await page.keyboard.press('Space');
+  // Space is pressed from inside the page at tc - 30 ms, in the same task as the
+  // check, for the reason given at swipeNextBall; it goes through the game's own
+  // keydown handler, sent to the focused element as a real press would be.
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const t0 = performance.now();
+    const tick = () => {
+      const g = window.__dbg.game;
+      if (g && g.phase === 'incoming' && performance.now() >= g.tc - 30) {
+        const target = document.activeElement || document.body;             // where a real key press goes
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+        target.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }));
+        resolve(); return;
+      }
+      if (performance.now() - t0 > 20000) { reject(new Error(`no incoming ball within 20 s (phase ${g && g.phase})`)); return; }
+      setTimeout(tick, 4);
+    };
+    tick();
+  }));
   await page.waitForFunction(() => window.__dbg.game.shots >= 1 || window.__dbg.game.phase === 'outgoing', null, { timeout: 20000 });
 });
 
@@ -393,7 +422,7 @@ test('Tutorial: a new player is offered it, the steps advance from what they do,
   await page.click('#coach-ok');
   await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'marathon', null, { timeout: 30000 });
   await expect(page.locator('#coach-text')).toContainText('Swing once');
-  for (let i = 0; i < 2; i++) { await swipeAt(page, await nextBall(page)); await page.waitForTimeout(200); }
+  for (let i = 0; i < 2; i++) { await swipeNextBall(page); await page.waitForTimeout(200); }
   await expect(page.locator('#coach-text')).toContainText('of 3');
   await page.click('#coach-skip');
   await expect(page.locator('#menu')).toBeVisible();
