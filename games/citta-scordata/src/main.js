@@ -1,4 +1,5 @@
 /** Puts everything together: loading in stages, the frame, saves, menus. */
+import { AFTER_HOUR } from './sim/after.js';
 import { buildCity } from './data/city.js';
 import { Sim } from './sim/sim.js';
 import { Quests, migrate } from './sim/quests.js';
@@ -44,25 +45,30 @@ const pause = (tab) => { if (!app.playing || screens.open || sim.dialog) return;
 app.quit = () => { save(); app.title(); };
 app.changed = (k) => { store.keep(opt); css(); if (k === 'music' || k === 'sound') audio.volumes(); if (k === 'quality') eng.setQuality(opt.quality); if (k === 'lang') { hud.label(); goalLine(); } if (k === 'difficulty' && app.playing) sim.difficulty = opt.difficulty; if (k === 'outfit') coat(); if (k === 'left' || k === 'big') hud.label(); $('#fps').hidden = !opt.fps; };
 app.later = () => { sim.quests.flags.later = true; app.resume(); }; app.revive = () => { sim.revive(); input.yaw = sim.player.yaw; app.resume(); };
-app.after = () => { const d = sim.quests.pack(); fresh(); sim.quests.load(d); coat(); goalLine(); sim.quests.warp('organo_exit'); sim.clock = 17.2 / 24 * 1500; sim.updateSky(); input.yaw = Math.PI; app.resume(); save(true); };
+app.after = () => { const d = sim.quests.pack(); fresh(); sim.quests.load(d); coat(); goalLine(); sim.quests.warp('organo_exit'); sim.clock = AFTER_HOUR[sim.city] / 24 * 1500; view.lampsDirty = true; sim.updateSky(); input.yaw = Math.PI; app.resume(); save(true); };
 
 const goalLine = () => { const g = sim?.quests.goal(); $('#goal').innerHTML = ''; if (!g) return; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t('q.' + g.id); s.textContent = screens.goalText(g); $('#goal').append(b, s); $('#goal').classList.remove('pop'); void $('#goal').offsetWidth; $('#goal').classList.add('pop'); };
 /** Four views of the city, one for each line of the ending. What was decided can be seen in the lamps. */
 const SHOTS = [{ at: [-20.3, 21.9, -12.1], look: [34, 22, 20], to: [-23, 23.4, -14.5], dur: 26, fov: 44 }, { at: [0, 3, -62], look: [6, 14, 60], to: [0, 5.5, -48], dur: 26, fov: 50 }, { at: [26, 25, 120], look: [2, 14, 194], to: [18, 27, 128], dur: 26, fov: 48 }, { at: [6, 24, -60], look: [50, 16, 60], to: [2, 29, -66], dur: 30, fov: 44 }];
 function curtain(which) { const S = sim; S.quests.warp('organo_exit'); S.clock = 17.2 / 24 * 1500; save(); /* whatever happens to the phone now, the story is told */ S.quests.locked = true; Object.assign(S.player, { x: -18.2, y: 19.6, z: -8.5, yaw: 0.95, fallY: 19.6 }); S.clock = (which === 'silenzio' ? 17.9 : 6.5) / 24 * 1500; const K = { la: [0.08, 0], silenzio: [0.55, 0], accordo: [0.15, 0] }[which]; [S.fog, S.rain] = K; Object.assign(S.quests.sky, { t: 400, fog: K[0], rain: 0 }); for (const l of S.lamps) l.lit = !l.broken && which !== 'silenzio'; if (which === 'silenzio') for (const m of S.machines) Object.assign(m, { state: 'stall', held: true, gauge: 0, t: 0 }); S.updateSky(); view.lampsDirty = true; view.shot = { ...SHOTS[0] }; }
 app.line = (i) => { view.shot = { ...SHOTS[i % 4] }; };
-const names = () => { const T = input.device === 'touch', P = input.device === 'pad', i = (k) => (T ? `«${t('btn.' + k)}»` : ''); return { stick: T ? t('k.stick') : P ? t('k.lstick') : 'WASD', look: T ? t('k.look') : P ? t('k.rstick') : 'mouse', listen: i('listen') || (P ? 'LB' : 'Q'), fire: i('fire') || (P ? 'RT' : 'click'), dodge: i('dodge') || (P ? 'B' : 'Space'), tool: i('tool') || (P ? 'RB' : 'X/Tab'), act: T ? `«${t('act.strike')}»` : P ? 'A' : 'E', heal: i('heal') || (P ? '↑' : 'H') }; };
+const names = () => { const T = input.device === 'touch', P = input.device === 'pad', i = (k) => (T ? `«${t('btn.' + k)}»` : ''); return { big: T ? t('k.big') : i('fire') || (P ? 'RT' : t('k.mouse')), stick: T ? t('k.stick') : P ? t('k.lstick') : 'WASD', look: T ? t('k.look') : P ? t('k.rstick') : 'mouse', listen: i('listen') || (P ? 'LB' : 'Q'), fire: i('fire') || (P ? 'RT' : 'click'), dodge: i('dodge') || (P ? 'B' : 'Space'), tool: i('tool') || (P ? 'RB' : 'X/Tab'), act: T ? `«${t('act.strike')}»` : P ? 'A' : 'E', heal: i('heal') || (P ? '↑' : 'H') }; };
 const msg = $('#msg'), queue = []; let msgT = 0;
 function note(k, text, who) {
   text = text[0].toUpperCase() + text.slice(1); const n = { k, text, who }; if (k === 'tip') { for (let i = queue.length; i--;) if (queue[i].k === 'tip') queue.splice(i, 1); if (!msg.hidden && msg.className === 'tip') msgT = 0.01; } // an old lesson is no use any more
-  queue.push(n); if (queue.length > 3) queue.shift();
+  queue.push(n); if (queue.length > 2) queue.shift();
 }
-function messages(dt) { if (sim.dialog) return; if (msgT > 0) { msgT -= dt; if (msgT > 0) return; msg.hidden = true; } const n = queue.shift(); if (!n) return; msg.hidden = false; msg.className = n.k; msg.innerHTML = ''; if (n.who) { const b = document.createElement('b'); b.textContent = n.who; msg.append(b); } msg.append(document.createTextNode(n.text)); msgT = Math.max(3.4, 1.4 + n.text.length * 0.058); }
+/** The lesson stays on screen until it is learnt; a correction takes its place for a moment. */
+let stick = null; const VOICES = ['●', '◆', '▲'];
+function card(text, k) { msg.hidden = false; msg.className = k; msg.textContent = text[0].toUpperCase() + text.slice(1); }
+function messages(dt) { if (sim.dialog || hud.bannerOn) return; // one thing to read at a time
+  if (stick && sim.quests.stepOf('m1')?.k !== 'lesson') { stick = null; document.body.classList.remove('teach'); msg.hidden = true; msgT = 0; } if (stick) { queue.length = 0; if (stick.miss > 0 && (stick.miss -= dt) > 0) return; if (msg.hidden || stick.shown !== stick.text) { stick.shown = stick.text; card(stick.text, 'tip lesson'); } return; } if (msgT > 0) { msgT -= dt; if (msgT > 0) return; msg.hidden = true; } const n = queue.shift(); if (!n) return; msg.hidden = false; msg.className = n.k; msg.innerHTML = ''; if (n.who) { const b = document.createElement('b'); b.textContent = n.who; msg.append(b); } msg.append(document.createTextNode(n.text)); msgT = Math.max(3.4, 1.4 + n.text.length * 0.058); }
 const seen = new Set(), tipOnce = (k) => { if (seen.has(k) || sim.quests.flags['tip.' + k]) return; seen.add(k); sim.quests.flags['tip.' + k] = true; note('tip', t('tip.' + k, names())); };
 
 function news(e) {
   const S = sim, Q = S.quests; switch (e.t) {
     case 'gain': hud.gain(e.k, e.n); break; case 'goal': goalLine(); break; case 'tip': note('tip', t('tip.' + e.k, names())); break; case 'bark': note('bark', pick(BARKS[e.k]), t('who.colombe')); break;
+    case 'lesson': document.body.classList.toggle('teach', e.i < 3); stick = { text: t('lesson.' + e.i, names()), miss: 0 }; break; case 'lessonMiss': if (stick) { stick.miss = 2.2; stick.shown = null; card(t('lesson.' + e.k, { v: VOICES[e.v] }), 'tip miss'); } break;
     case 'say': input.reset(); document.exitPointerLock?.(); msg.hidden = true; msgT = 0; screens.line(); break; case 'sayNext': screens.line(); break; case 'sayEnd': screens.line(); input.reset(); if (input.device === 'keys' && !screens.open) $('#view').requestPointerLock?.()?.catch?.(() => {}); break;
     case 'quest': hud.banner(t(e.k === 'done' ? 'n.done' : 'n.quest'), t('q.' + e.id), e.k === 'done' ? `+${e.xp} xp · +${e.coins} ${t('coins')}` : ''); goalLine(); break; case 'level': hud.feed(t('n.level', { n: e.n }), 'good'); break; case 'contract': hud.feed(t('n.contract', { n: e.coins }), 'good'); break; case 'contractStep': hud.feed(t('n.step', e)); break;
     case 'learn': if (e.full) hud.feed(`${t('m.' + e.kind)}: ${t('n.learn')}`, 'good'); break; case 'got': hud.feed(t('n.' + e.k), 'good'); if (e.k === 'outfit') coat(); break; case 'tuned': hud.feed(t('n.tuned', { k: t('m.' + e.kind) }), 'good'); break; case 'ear': if (e.fresh) hud.feed(t('n.ear'), 'good'); setTimeout(() => app.playing && !screens.open && !S.dialog && pause('map'), 700); break;

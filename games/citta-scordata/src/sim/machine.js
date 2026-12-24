@@ -5,7 +5,7 @@ import { SOCKETS } from '../data/sockets.js';
 import { GAUGE, OPEN_PIPE } from '../data/rules.js';
 
 let uid = 1;
-export const singing = (m, id) => { const q = m.parts[id]; return !q.sealed && (q.on || m.def.parts[id].kind !== 'shell'); };
+export const singing = (m, id) => { const q = m.parts[id]; return !q.sealed && (!m.pupil || m.pupil === id) && (q.on || m.def.parts[id].kind !== 'shell'); };
 export function makeMachine(sim, kind, o) {
   const def = MACHINES[kind], parts = {};
   for (const [id, p] of Object.entries(def.parts)) parts[id] = { id, voice: p.voice, hp: p.hp, max: p.hp, on: true, heard: false, x: 0, y: 0, z: 0, flash: 0 };
@@ -56,10 +56,23 @@ export function breakPart(sim, m, id, how) {
   sim.onBreak(m, id, how);
 }
 
+/** The first machine Colombe takes apart: short of breath, harmless, and it sings one voice at a time. */
+export const LESSON = ['bombola', 'sfiato', 'lente'];
+function lesson(sim, m, part, o) {
+  if (part && part !== m.pupil) return; const P = m.parts[m.pupil], v = P.voice, bare = !part; part = m.pupil; if (bare) o = { ...o, tuned: o.note === v }; // the body will do: this is about the note, not the aim
+  P.flash = 0.18; sim.emit('hit', { x: P.x, y: P.y, z: P.z, part, tuned: o.tuned, m: m.uid, voice: v, left: o.tuned ? 0.5 : P.hp / P.max });
+  if (!o.tuned) { sim.emit('lessonMiss', { k: !(o.note >= 0) ? 'raw' : o.note < v ? 'low' : 'high', v }); return; }
+  P.hp -= P.max * 0.55; if (P.hp > 0) return;
+  const i = LESSON.indexOf(part); m.pupil = null; m.gauge = GAUGE.rest; breakPart(sim, m, part, 'shot'); m.stun = 0; m.gauge = GAUGE.rest;
+  if (LESSON[i + 1]) { m.pupil = LESSON[i + 1]; sim.emit('lesson', { i: i + 1 }); } else { stall(sim, m); m.held = true; sim.emit('lesson', { i: 3 }); }
+}
+
 /** A blow on a part or, with part null, on the plating. */
 export function hit(sim, m, part, dmg, o = {}) {
   if (m.gone || m.state === 'dead') return;
   if (m.tuned && !o.foe) return;
+  if (m.pupil) return lesson(sim, m, part, o);
+  if (o.from) m.hurtOnce = true;
   const frozen = m.frost >= 1;
   if (part) {
     const P = m.parts[part], d = m.def.parts[part];
@@ -73,7 +86,7 @@ export function hit(sim, m, part, dmg, o = {}) {
 
 /** Something happened there: turn to it, or straight to the fight. */
 export function startle(sim, m, at, amount) {
-  if (m.tuned || !hostile(m)) return;
+  if (m.tuned || !hostile(m) || m.pupil || sim.peace && !m.hurtOnce) return;
   m.aware = Math.min(1.2, m.aware + amount); m.last = { x: at.x, y: at.y ?? 0, z: at.z };
   if (m.aware >= 1 && m.state !== 'fight' && m.state !== 'flee') alert(sim, m); else if (m.state === 'work' && m.aware > 0.35) { st(m, 'curious'); m.path = null; sim.emit('curious', { m: m.uid, x: m.x, y: m.y + m.def.height, z: m.z }); }
 }
@@ -87,7 +100,7 @@ export function alert(sim, m, chain = true) {
 
 /** 0..1: how well this machine makes out Colombe right now. */
 export function visibility(sim, m) {
-  const p = sim.player, e = m.def.eye; if (p.state === 'down' || sim.hidden) return 0;
+  const p = sim.player, e = m.def.eye; if (p.state === 'down' || sim.hidden || sim.peace && !m.hurtOnce) return 0;
   const blind = !has(m, 'sight'), range = (blind ? 4 : e.range) * sim.diff.sight * (0.55 + 0.45 * sim.clear), d = dist2(m, p);
   if (d > range || Math.abs(p.y - m.y) > 7 + (m.def.fly ? 4 : 0)) return 0;
   const a = Math.abs(angDiff(yawTo(m, p), m.yaw + m.look)), near = d < e.near * (p.crouch ? 0.55 : 1);
@@ -116,6 +129,9 @@ export function stepMachine(sim, m, dt) {
   if (drift) { const g = m.gauge, c = m.calmT; push(sim, m, drift * dt); m.calmT = c; if (m.calmT > 3.5 && (g - GAUGE.rest) * (m.gauge - GAUGE.rest) < 0) m.gauge = GAUGE.rest; if (m.state === 'stall' || m.state === 'burst') return; }
   if (m.gauge > GAUGE.hot && has(m, 'vent') && m.ventCd <= 0 && m.spark <= 0 && !m.atk) { m.ventCd = 6; push(sim, m, -24 * d.cap); clip(m, 'shake', 0.7); m.stun = Math.max(m.stun, 0.6); sim.emit('vent', { m: m.uid, x: m.x, y: m.y + 1, z: m.z }); sim.blast(m.x, m.y, m.z, d.radius + 2.2, 12, 5, m); sim.cloud(m.x, m.z, d.radius + 2, 4, m.y); }
   m.oil = Math.max(0, m.oil - dt); m.wet = Math.max(0, m.wet - dt); m.spark = Math.max(0, m.spark - dt * 0.6); m.frost = Math.max(0, m.frost - dt * (m.frost >= 1 ? 0.12 : 0.08));
+
+  if (m.pupil) { m.aware = 0; m.look = 0; if (dist2(m, sim.player) < 30) { const q = m.def.parts[m.pupil].pos, back = q[2] < -0.3 ? Math.PI : 0; m.yaw = turnTo(m.yaw, yawTo(m, sim.player) + back, m.def.turn * 0.6 * dt); } // it shows the piece it is singing with
+    move(sim, m, dt, null, 0); clip(m, 'idle'); place(sim, m); return; }
 
   if (m.def.boss && sim.boss) { sim.boss.step(m, dt); lines(sim, m, dt); place(sim, m); return; }
 
@@ -184,6 +200,7 @@ export function follow(sim, m, dt, to, speed, near = 1) {
 // ── jobs ──────────────────────────────────────────────────────────────────────
 function work(sim, m, dt, top) {
   const j = m.job, d = m.def; if (d.still) { move(sim, m, dt, null, 0); m.look = 0; clip(m, m.t % 14 > 11 && m.aware < 0.1 ? 'work' : 'idle'); return; } m.look = damp(m.look, m.clip === 'idle' ? Math.sin(m.t * 0.7 + m.slot * 6) * 0.5 : 0, 2, dt);
+  if (sim.unison > 0) { move(sim, m, dt, null, 0); face(m, { x: 75, z: 75 }, dt, 1.5); clip(m, 'idle'); return; } // all of them, towards the Blower
   // thirsty machines drink first
   if (m.gauge < 32 && has(m, 'refill') && m.calmT > 2) { const h = sim.nearestHydrant(m); if (h && follow(sim, m, dt, h, d.walk * 1.4 * top, 1.9)) { m.gauge = Math.min(GAUGE.rest, m.gauge + 11 * dt); clip(m, 'work'); face(m, h, dt); } return; }
   const lead = m.herd && sim.machines.find((o) => o.herd === m.herd && !o.gone && o.state === 'work');

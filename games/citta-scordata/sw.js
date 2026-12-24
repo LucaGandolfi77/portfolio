@@ -63,6 +63,7 @@ const FILES = [
   './src/render/skinned.js',
   './src/render/static.js',
   './src/render/view.js',
+  './src/sim/after.js',
   './src/sim/boss.js',
   './src/sim/machine.js',
   './src/sim/player.js',

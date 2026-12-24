@@ -1,4 +1,5 @@
 /** The whole game without a single pixel: fixed steps, seeded dice, events out. Runs the same in Node and in the browser. */
+import { answers } from './after.js';
 import { Rng, clamp, damp, angDiff, dist2, yawTo, segPoint, smooth, lerp } from '../core/math.js';
 import { World } from './world.js';
 import { makePlayer, stepPlayer, noteAt, aimCamera, startVault, findLedge } from './player.js';
@@ -43,7 +44,7 @@ export class Sim {
     this.timeScale = damp(this.timeScale, slow && !this.tired ? 0.45 : 1, 14, DT); if (this.timeScale > 0.995) this.timeScale = 1;
     stepPlayer(this, inp, dt);
     if (p.lineA) { p.lineA.t -= dt; const e = this.endPos(p.lineA); if (p.lineA.t <= 0 || p.lineA.m?.gone || Math.hypot(e.x - p.x, e.z - p.z) > 24) { p.lineA = null; this.ammo.fili++; this.emit('lineLost'); } }
-    this.combat = Math.max(0, this.combat - dt); this.attackers = 0;
+    this.combat = Math.max(0, this.combat - dt); this.attackers = 0; if (this.unison > 0) this.unison -= dt;
     for (const m of this.machines) { if (m.gone) continue; const far = dist2(m, p); if (far > 95 && !m.def.boss && m.state === 'work') { if ((m.nap = (m.nap || 0) + dt) < 0.25) continue; stepMachine(this, m, 0.1); m.nap = 0; continue; } if (m.ridden) { rideParts(this, m, dt); continue; } stepMachine(this, m, dt); if ((m.state === 'fight' || m.state === 'flee') && !m.tuned) this.combat = 4; }
     this.stepBolts(dt); this.stepShots(dt);
     this.lines = this.lines.filter((l) => !l.gone && !(l.a.m?.gone || l.b.m?.gone));
@@ -73,7 +74,7 @@ export class Sim {
   /** The part nearest to the reticle, for the sticky aim and for the last nudge of the shot. */
   assist(yaw, pitch, cone = 0.16) {
     const p = this.player, c = aimCamera(p, yaw, pitch, CAM); let best = null, bs = cone;
-    for (const m of this.machines) { if (m.gone || m.tuned || m.state === 'dead') continue; const d0 = Math.hypot(m.x - p.x, m.z - p.z); if (d0 > 46) continue;
+    for (const m of this.machines) { if (m.gone || m.tuned || m.asleep || m.state === 'dead') continue; const d0 = Math.hypot(m.x - p.x, m.z - p.z); if (d0 > 46) continue;
       for (const id in m.parts) { const q = m.parts[id]; if (!singing(m, id)) continue; const dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, l = Math.hypot(dx, dy, dz), dot = (dx * c.dx + dy * c.dy + dz * c.dz) / l; if (dot < 0.9) continue;
         const a = Math.max(0, Math.acos(Math.min(1, dot)) - m.def.parts[id].r * 0.5 / l) + (q.heard ? 0 : 0.012) + (q.on ? 0 : (m.def.parts[id].push > 0) === (m.gauge > GAUGE.rest) ? 0.015 : 0.07); if (a < bs) { const e = { x: p.x, y: p.y + (p.crouch ? 1 : 1.5), z: p.z }, ex = q.x - e.x, ey = q.y - e.y, ez = q.z - e.z, el = Math.hypot(ex, ey, ez); if (el > 1.5 && this.world.ray(e, { x: ex / el, y: ey / el, z: ez / el }, el) < el - 0.7) continue; bs = a; best = { m, id, x: q.x, y: q.y, z: q.z, d: l, a }; } } }
     return best;
@@ -121,10 +122,11 @@ export class Sim {
     const p = this.player;
     if (b.kind === 'cannetta') {
       if (m) {
-        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.parts[part].voice : -1, tuned = part && b.note >= 0 && (b.note === v || b.grace?.includes(v)); // a thumb is a tenth late: that still counts
-        const k = b.note < 0 ? RAW : tuned ? TUNED : UNTUNED; if (part && b.note >= 0 && !tuned) this.emit('sour', { x: at.x, y: at.y, z: at.z });
+        if (this.boss?.mercy && m === this.boss.m && !part) part = this.boss.guide(at);
+        const quiet = m.state === 'work' && m.aware < 0.4, v = part ? m.parts[part].voice : -1, mercy = this.boss?.mercy && m === this.boss.m, tuned = part && (mercy || b.note >= 0 && (b.note === v || b.grace?.includes(v))); // a thumb is a tenth late: that still counts
+        const k = b.note < 0 && !mercy ? RAW : tuned ? TUNED : UNTUNED; if (part && b.note >= 0 && !tuned) this.emit('sour', { x: at.x, y: at.y, z: at.z });
         if (quiet && tuned) this.noise(at.x, at.z, 6); m.hurtOnce = true;
-        hit(this, m, part, TOOLS.cannetta.dmg * k * this.stat.part * (quiet ? 1.5 : 1), { x: at.x, y: at.y, z: at.z, tuned, leak: part ? 2 : b.note < 0 ? 0.7 : 1.6, from: b.from });
+        hit(this, m, part, TOOLS.cannetta.dmg * k * this.stat.part * (quiet ? 1.5 : 1), { x: at.x, y: at.y, z: at.z, tuned, note: b.note, leak: part ? 2 : b.note < 0 ? 0.7 : 1.6, from: b.from });
       } else {
         const l = this.lamps.find((q) => !q.broken && Math.hypot(q.x - at.x, q.z - at.z) < 0.7 && at.y > q.y + q.h - 1.1);
         if (l) { l.broken = true; l.lit = false; this.emit('lamp', { i: l.i, on: false, smash: true, x: l.x, y: l.y + l.h - 0.4, z: l.z }); this.noise(at.x, at.z, 9); } else { const h = this.hydrants.find((q) => Math.hypot(q.x - at.x, q.z - at.z) < 0.6 && at.y < q.y + 1.5); if (h) this.openHydrant(h); else { this.emit('chip', { x: at.x, y: at.y, z: at.z, kind: solid.kind }); this.noise(at.x, at.z, 7); } }
@@ -212,6 +214,7 @@ export class Sim {
   listen() {
     const p = this.player, R = this.stat.listenR; this.emit('listen', { x: p.x, y: p.y + 1.3, z: p.z, r: R });
     for (const m of this.machines) if (!m.gone && dist2(m, p) < R) this.hear(m);
+    if (this.city === 'accordo') this.emit('answers', { list: answers(this) });
     this.quests?.heard('listen', { x: p.x, z: p.z });
   }
   hear(m) { const k = (this.know[m.kind] ??= []); let fresh = 0; for (const id in m.parts) { if (m.parts[id].sealed) continue; m.parts[id].heard = true; if (!k.includes(id)) { k.push(id); fresh++; } } m.heardT = this.stat.listenT; if (fresh) { this.emit('learn', { kind: m.kind, full: this.knows(m.kind) }); this.gainXp?.(5 * fresh); } }
@@ -223,9 +226,9 @@ export class Sim {
     const p = this.player, out = [];
     for (const m of this.machines) { if (m.gone || m.state === 'dead' || m.def.boss) continue; const d = dist2(m, p) - m.def.radius; if (d > 1.5 || Math.abs(m.y - p.y) > 2) continue;
       if (m.tuned) { if (m.def.ride && m.state !== 'stall') out.push({ k: 'ride', m }); continue; }
-      const can = this.canTune(m);
+      const can = this.canTune(m); if (m.pupil) continue; if (m.asleep) { if (can) out.push({ k: 'tune', m }); break; }
       if (m.state === 'stall') { out.push({ k: 'dismantle', m }); if (can) out.push({ k: 'tune', m }); break; }
-      if ((m.state === 'work' || m.state === 'curious' && m.aware < 0.8) && Math.abs(angDiff(yawTo(m, p), m.yaw)) > 1.5) { if (m.def.size === 1) out.push({ k: 'silent', m }); if (can) out.push({ k: 'tune', m }); if (out.length) break; }
+      if ((m.state === 'work' || m.state === 'curious' && m.aware < 0.8) && (Math.abs(angDiff(yawTo(m, p), m.yaw)) > 1.5 || this.city === 'accordo' && !m.hurtOnce)) { if (m.def.size === 1) out.push({ k: 'silent', m }); if (can) out.push({ k: 'tune', m }); if (out.length) break; }
     }
     if (out.length < 2) { const e = this.extraPrompts?.(p); if (e) out.push(...e); }
     if (!out.length) for (const c of this.layout.pipes) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), px = c.x + s * 0.3, pz = c.z + k * 0.3; if (Math.hypot(px - p.x, pz - p.z) < 1.1 && p.y < c.y1 - 1.5 && p.y > c.y0 - 1) { out.push({ k: 'climb', c }); break; } if (Math.abs(p.y - c.y1) < 0.7 && Math.hypot(c.x - s * 0.7 - p.x, c.z - k * 0.7 - p.z) < 1.3) { out.push({ k: 'down', c }); break; } }

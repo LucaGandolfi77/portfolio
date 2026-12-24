@@ -37,7 +37,7 @@ export class Audio {
   // ── music ────────────────────────────────────────────────────────────────
   /** What the music should follow now. */
   mood(sim) {
-    const p = sim.player, u = p.z > 236, area = u ? 'under' : p.z > 75 ? (p.x > 75 ? 'opera' : 'butte') : p.x > 75 ? 'mercati' : 'canal'; const boss = sim.boss?.on && !sim.boss.over, foe = boss ? sim.boss.m : sim.machines.filter((m) => m.state === 'fight' && !m.gone && !m.tuned).sort((a, b) => dist2(a, p) - dist2(b, p))[0];
+    this.city = this.title ? null : sim.city; const p = sim.player, u = p.z > 236, area = u ? 'under' : p.z > 75 ? (p.x > 75 ? 'opera' : 'butte') : p.x > 75 ? 'mercati' : 'canal'; const boss = sim.boss?.on && !sim.boss.over, foe = boss ? sim.boss.m : sim.machines.filter((m) => m.state === 'fight' && !m.gone && !m.tuned).sort((a, b) => dist2(a, p) - dist2(b, p))[0];
     this.fight = foe && sim.combat > 0 ? (boss ? 'boss' : 'street') : null; this.area = this.title ? 'canal' : area; if (foe) { const v = [0, 0, 0]; for (const id in foe.parts) if (foe.parts[id].on) v[foe.parts[id].voice] = 1; this.voices = v; } this.quiet = p.state === 'down' || !!sim.dialog; this.down = p.state === 'down';
   }
   schedule() {
@@ -47,7 +47,7 @@ export class Audio {
     while (this.next < now + AHEAD) this.next += want === 'fight' ? this.fightBar(this.next) : this.exploreBar(this.next);
   }
   exploreBar(t) {
-    const T = TUNES[this.kind], b = 60 / T.bpm, i = this.bar % 16, ch = T.ch[i % T.ch.length], d = this.bus.explore, pass = Math.floor(this.bar / 16) % 3; if (i === 0) this.melAt = 0;
+    const T = TUNES[this.kind], b = 60 / T.bpm, i = this.bar % 16, ch = T.ch[i % T.ch.length], d = this.bus.explore, pass = this.city === 'silenzio' ? 2 : this.city === 'la' ? 0 : Math.floor(this.bar / 16) % 3; if (i === 0) this.melAt = 0;
     // the theme, then its shadow, then only the chords: a street is not a concert
     if (T.pad === 'pluck') { this.play('pluck', ch[0], t, b, 0.5, d); for (const k of [1, 2]) for (const n of ch.slice(1)) this.play('pluck', n, t + k * b, b, 0.3, d); } else if (pass < 2 || i % 2 === 0) for (const n of ch) this.play(T.pad, n, t, b * (pass < 2 ? 3 : 6), pass === 2 ? 0.7 : 0.85, d); if (T.pad === 'strings') this.tone(hz(ch[0] - 12), b * 2.4, 0.13, { t, dst: d, lp: 300, a: 0.04 });
     if (this.kind === 'opera') for (let k = 0; k < 6; k++) this.noise(5200, 0.05, k % 3 ? 0.012 : 0.026, { t: t + k * b / 2, dst: d, q: 3 }); if (this.kind === 'canal' && pass !== 2 && i % 4 === 3) this.play('celesta', ch[2] + 24, t + 2 * b, b, 0.16, d);
@@ -84,6 +84,8 @@ export class Audio {
       case 'enemyShot': this.noise(1100, 0.18, 0.16 * v, P); break; case 'splash': this.noise(700, 0.4, 0.2 * v, { ...P, to: 2400 }); break; case 'zap': case 'shock': if (this.once('zap', 0.08)) this.noise(5200, 0.1, 0.16 * v, { ...P, q: 4 }); break; case 'ignite': this.noise(500, 0.6, 0.24 * v, { ...P, to: 1500 }); break; case 'frozen': this.metal(1500, 0.7, 0.09 * v, P); break;
       case 'hurt': this.tone(150, 0.22, 0.3, { to: 70 }); this.noise(800, 0.14, 0.22); break; case 'golden': this.tone(870, 0.5, 0.12); this.tone(1305, 0.7, 0.1, { t: t + 0.05 }); break; case 'dodge': this.noise(700, 0.22, 0.14, { to: 1700 }); break;
       case 'listen': { this.tone(435, 2.6, 0.2); this.tone(435 * 6.27, 0.5, 0.04); let i = 0; for (const m of sim.machines.filter((q) => dist2(q, sim.player) < e.r && !q.gone && !q.tuned).sort((a, b) => dist2(a, sim.player) - dist2(b, sim.player)).slice(0, 3)) { const w = this.where(m, sim); for (const vo of new Set(Object.values(m.parts).filter((q) => q.on).map((q) => q.voice))) this.tone(VOICE[vo], 0.9, 0.05 + 0.1 * w.v, { t: t + 0.4 + i++ * 0.17, pan: w.pan }); } break; }
+      case 'unison': for (const [k, g] of [[1, 0.13], [2, 0.05], [0.5, 0.1]]) this.held(435 * k, t, 4.2, g, this.sfx, 'triangle', 1600, 0.5); break;
+      case 'answers': e.list.forEach((m, i) => { const w = this.where(m, sim); m.def.chord.forEach((q, j) => this.tone(VOICE[q] * (1 + (m.slot - 0.5) * 0.06), 0.8, 0.05 + 0.12 * w.v, { t: t + 0.7 + i * 0.55 + j * 0.16, pan: w.pan })); }); break;
       case 'learn': case 'level': [0, 4, 7, 12].forEach((n, i) => this.tone(hz(74 + n), 0.8, 0.1, { t: t + i * 0.08 })); break; case 'quest': (e.k === 'done' ? [0, 5, 9, 12, 17] : [0, 5, 7]).forEach((n, i) => { this.tone(hz(69 + n), 1.1, 0.12, { t: t + i * 0.13 }); }); break; case 'contract': [0, 7, 12].forEach((n, i) => this.tone(hz(72 + n), 0.7, 0.1, { t: t + i * 0.1 })); break;
       case 'tuneVoice': this.tone(VOICE[e.v], 0.42, 0.16); break; case 'tuneHit': this.bell(VOICE[e.v], 1, 0.13); break; case 'tuneMiss': this.tone(207, 0.3, 0.12, { type: 'square', lp: 900 }); break; case 'tuned': [0, 5, 9, 12].forEach((n, i) => this.held(hz(62 + n), t + i * 0.09, 1.5, 0.08, this.sfx, 'triangle', 2400, 0.08)); break;
       case 'grab': case 'pickup': case 'got': case 'picked': if (this.once('get', 0.06)) this.tone(1160 + Math.random() * 300, 0.18, 0.08, { type: 'triangle' }); break; case 'coins': this.metal(1700, 0.16, 0.05); this.metal(2100, 0.2, 0.04, { t: t + 0.06 }); break; case 'chest': case 'upgrade': this.metal(330, 0.4, 0.12); this.tone(870, 0.6, 0.1, { t: t + 0.12 }); break; case 'craft': this.metal(820, 0.12, 0.08); this.metal(1100, 0.2, 0.07, { t: t + 0.09 }); break;

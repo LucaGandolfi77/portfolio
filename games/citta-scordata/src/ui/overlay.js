@@ -30,7 +30,7 @@ export class Overlay {
     const held = p.held, note = p.aiming && (p.tool === 'cannetta') ? noteAt(held) : -1, aimed = p.aiming ? sim.assist(p.aimYaw, p.aimPitch, 0.05) : null; this.aimed = aimed; g.lineCap = 'round';
     // machines
     for (const m of sim.machines) {
-      if (m.gone || m.state === 'dead') continue; const d = dist2(m, p), known = m.heardT > 0 || d < 13 || m.state === 'fight' || m === aimed?.m; if (m.heardT > 0) m.heardT -= dt;
+      if (m.gone || m.asleep || m.state === 'dead') continue; const d = dist2(m, p), known = m.heardT > 0 || d < 13 || m.state === 'fight' || m === aimed?.m; if (m.heardT > 0) m.heardT -= dt;
       if (d > 60 || !known && !(m.aware > 0.05)) continue;
       const top = this.project(cam, m.x, m.y + m.def.height * (m.state === 'stall' ? 0.6 : 1) + 0.45, m.z); if (!top || top.x < -80 || top.x > this.w + 80) continue; const fade = clamp(1.4 - d / 45);
       if (m.tuned) { g.globalAlpha = fade * 0.9; this.shape(1, top.x, top.y, 5 * U); g.fillStyle = '#9be0a8'; g.fill(); g.globalAlpha = 1; continue; }

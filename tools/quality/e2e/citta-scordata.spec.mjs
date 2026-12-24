@@ -44,8 +44,8 @@ test('the first hunt, with thumbs only', async ({ page }) => {
     const NOTE = 0.28, LEN = 0.52, note = (h) => (h < NOTE ? -1 : Math.floor((h - NOTE) / LEN) % 3);
     const release = () => { if (fire) { ev('pointerup', 3, 780, 330, $('#b-fire')); fire = false; } };
     const loop = () => {
-      if (S.quests.state.m1.i > 3) { release(); if (stick) ev('pointerup', 1, 150, 280); window.__log.done = true; return; } requestAnimationFrame(loop); n++;
-      const p = S.player, m = S.machines.filter((q) => q.kind === 'lampionaia' && !q.gone).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!m) return;
+      if (S.quests.state.m1.i > 4) { release(); if (stick) ev('pointerup', 1, 150, 280); window.__log.done = true; return; } requestAnimationFrame(loop); n++;
+      const p = S.player, to = S.quests.places()[0] || p, m = S.machines.filter((q) => q.kind === 'lampionaia' && !q.gone).sort((a, b) => Math.hypot(a.x - to.x, a.z - to.z) - Math.hypot(b.x - to.x, b.z - to.z))[0]; if (!m) return;
       const d = Math.hypot(m.x - p.x, m.z - p.z), yaw = Math.atan2(m.x - p.x, m.z - p.z); let off = (yaw - cs.input.yaw) % (Math.PI * 2); if (off > Math.PI) off -= Math.PI * 2; if (off < -Math.PI) off += Math.PI * 2;
       const act = S.prompts[0] && ['dismantle', 'silent'].includes(S.prompts[0].k) && document.querySelector('#prompts button'); if (act) { release(); if (n - last > 20) { last = n; tap(act, 5); } return; }
       if (!look) { ev('pointerdown', 2, lx, ly); look = true; } if (Math.abs(off) > 0.05) { lx -= Math.max(-60, Math.min(60, off / 0.0058 * 0.6)); ev('pointermove', 2, lx, ly); } if (lx < 400 || lx > 700) { ev('pointerup', 2, lx, ly); look = false; lx = 560; }
@@ -59,7 +59,7 @@ test('the first hunt, with thumbs only', async ({ page }) => {
   });
   await page.waitForFunction(() => window.__log.done || window.__cs.sim.player.state === 'down', null, { timeout: 170_000 });
   const r = await page.evaluate(() => ({ step: window.__cs.sim.quests.state.m1.i, shots: window.__log.shots, kills: window.__cs.sim.kills.lampionaia, device: window.__cs.input.device }));
-  expect(r.step).toBeGreaterThan(3); expect(r.shots).toBeGreaterThan(0); expect(r.device).toBe('touch');
+  expect(r.step).toBeGreaterThan(4); expect(r.shots).toBeGreaterThan(0); expect(r.device).toBe('touch');
 });
 
 test('the journey survives a reload', async ({ page }) => {
@@ -82,6 +82,16 @@ test('menus: two languages, left hand, thumbs fit, nothing spills when the phone
   await page.evaluate(() => { const Q = window.__cs.sim.quests; Q.gainXp(500); Q.camps.add('canal'); Q.home = 'canal'; });
   for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) { await page.setViewportSize(size); for (const tab of ['map', 'quests', 'skills', 'book', 'gear', 'workshop', 'trade', 'board', 'coats', 'rest']) { await page.evaluate((t) => window.__cs.screens.book(t), tab); expect(await small(), tab).toEqual([]); expect(await spill(), `${tab} ${size.width}`).toBe(false); } }
   await page.evaluate(() => { const q = window.__cs.sim.quests; q.learn('ear1'); }); expect(await page.evaluate(() => window.__cs.sim.stat.listenT)).toBeGreaterThan(8);
+});
+
+test('the city keeps the ending that was chosen', async ({ page }) => {
+  await open(page); await begin(page);
+  await page.evaluate(() => { const Q = window.__cs.sim.quests; for (let i = 1; i < 10; i++) Q.state[`m${i}`] = { i: 99, done: true }; Q.state.m10 = { i: 3, n: 0, got: [] }; Q.finale('accordo'); });
+  await page.waitForFunction(() => !!document.querySelector('[data-a=finnext]'), null, { timeout: 60_000 });
+  await page.evaluate(() => { for (let i = 0; i < 9; i++) document.querySelector('[data-a=finnext]')?.click(); document.querySelector('[data-a=after]').click(); });
+  // some frames have to go by: the drawing side must not undo what the city has become
+  const calm = () => page.waitForFunction(() => { const s = window.__cs.sim; return s.city === 'accordo' && s.time > 2 && s.peace; }, null, { timeout: 60_000 });
+  await calm(); await page.reload(); await page.waitForFunction(() => window.__cs?.ready, null, { timeout: 120_000 }); await click(page, '[data-a=continue]'); await calm();
 });
 
 test('it plays without a network', async ({ page, context, browserName }) => {

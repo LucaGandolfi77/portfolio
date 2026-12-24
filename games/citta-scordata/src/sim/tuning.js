@@ -19,10 +19,10 @@ export function tuningStep(sim, inp, dt) {
   if (ok) { T.i++; sim.emit('tuneHit', { v: want, i: T.i, n: T.seq.length }); if (T.i >= T.seq.length) done(sim, m); } else { T.miss++; sim.emit('tuneMiss', { n: T.miss }); if (T.miss >= 3) { release(sim, m, true); } }
 }
 
-function release(sim, m, angry) { m.held = false; m.stun = 0.3; sim.tune = null; const p = sim.player; if (p.state === 'busy') { p.busy = null; p.state = 'ground'; } if (angry) { if (m.state === 'stall') m.t = Math.max(m.t, GAUGE.stallT - 1.2); m.aware = 1; sim.emit('tuneFail'); } }
+function release(sim, m, angry) { m.held = !!m.asleep; m.stun = 0.3; sim.tune = null; const p = sim.player; if (p.state === 'busy') { p.busy = null; p.state = 'ground'; } if (angry) { if (m.state === 'stall') m.t = Math.max(m.t, GAUGE.stallT - 1.2); m.aware = 1; sim.emit('tuneFail'); } }
 
 function done(sim, m) {
-  m.held = false; m.stun = 0.9; m.tuned = true; m.tunedT = 0; m.aware = 0; m.gauge = GAUGE.rest; m.atk = null; m.state = 'work'; m.path = null; m.clip = 'rise'; m.clipT = 0; m.clipDur = 0.9; m.herd = null;
+  m.held = m.asleep = false; m.stun = 0.9; m.tuned = true; m.tunedT = 0; m.aware = 0; m.gauge = GAUGE.rest; m.atk = null; m.state = 'work'; m.path = null; m.clip = 'rise'; m.clipT = 0; m.clipDur = 0.9; m.herd = null;
   for (const l of sim.lines) if (l.a.m === m || l.b.m === m) l.gone = true;
   sim.tune = null; const p = sim.player; p.busy = null; p.state = 'ground'; (sim.friends ??= {})[m.kind] = (sim.friends[m.kind] || 0) + 1;
   sim.emit('tuned', { m: m.uid, kind: m.kind, x: m.x, y: m.y, z: m.z }); sim.finish(m, 'tuned');

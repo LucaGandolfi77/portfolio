@@ -21,13 +21,16 @@ Ramo `claude/paris-steampunk-hunt`, worktree `/Volumes/PortableSSD/portfolio-wor
 - Dopo aver aggiunto o tolto file: `node scripts/files.mjs`.
 - Parametri utili nell'indirizzo: `?at=x,z&y=..&yaw=..`, `?m=m4`, `?q=bassa|media|alta`, `?lang=en`, `?fixed`, `?nosw`.
 
+## Dopo il finale
+`src/sim/after.js` (`sim.city`): silenzio spegne i lampioni lontani dalle persone e addormenta le macchine, tranne le specie chieste da contratti e missioni; La e accordo rendono le macchine pacifiche finché non le si colpisce (`sim.peace`; `sim.calm` è un'altra cosa, è l'opzione grafica).
+
 ## Trappole già incontrate
 - Mai una proprietà di nome `then` su oggetti restituiti da `page.evaluate`: diventano promesse.
 - I tubi sono solo un dato: se la testa non arriva sopra il bordo, non portano da nessuna parte. Li controlla `reach.test.mjs`.
 - +x è a sinistra sullo schermo quando si guarda verso +z; sottoterra è z > 236.
 
 ## Tagliato di proposito
-Nuoto, piantare campi ovunque, più di una macchina cavalcabile, armature a pezzi, macchine doppiate con nomi diversi, conseguenze del finale sulla città giocabile (si vedono nell'epilogo; poi si torna alla sera prima).
+Nuoto, piantare campi ovunque, più di una macchina cavalcabile, armature a pezzi, macchine doppiate con nomi diversi.
 
 ## Da verificare con persone vere
 iPhone reale (fotogrammi, calore, audio), ascolto della musica, difficoltà.

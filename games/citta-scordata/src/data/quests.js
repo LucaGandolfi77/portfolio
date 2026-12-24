@@ -17,7 +17,8 @@ export const QUESTS = {
     { k: 'say', d: 'm1.zinc', who: 'zinc' },
     { k: 'goto', at: { x: -12, y: 0, z: -40 }, r: 4, tip: 'move', bark: 'm1.b1' },
     { k: 'hear', kind: 'lampionaia', tip: 'listen', bark: 'm1.b2' },
-    { k: 'hunt', kind: 'lampionaia', n: 1, tip: 'fire', bark: 'm1.b3' },
+    { k: 'lesson', kind: 'lampionaia', bark: 'm1.b3' },
+    { k: 'hunt', kind: 'lampionaia', n: 1, again: 'lamp1', tip: 'fight', bark: 'm1.b5' },
     { k: 'goto', at: { x: -21, y: 16.4, z: 5.5 }, r: 5, dy: 2, tip: 'climb', bark: 'm1.b4', trail: { x: -16, y: 0, z: 10 } },
     { k: 'talk', who: 'marthe', d: 'm1.marthe' } ] },
   m2: { main: 1, next: 'm3', xp: 120, coins: 25, steps: [

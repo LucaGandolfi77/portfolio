@@ -54,7 +54,9 @@ kbd{font:700 13px var(--txt);border:1.5px solid;border-radius:5px;padding:1px 6p
 #msg.tip{border:1.500px solid var(--brass)}
 #banner{position:absolute;left:0;right:0;top:27%;text-align:center;text-shadow:0 2px 8px #000,0 0 2px #000}
 #banner b{display:block;font:600 34px/1.15 var(--dis)}#banner small{display:block;font-size:14px;color:#ffdc93}
-#banner.go{animation:bn 4.200s both}
+#banner.go{animation:bn 3.200s both}
+.quiet #goal,.quiet #msg,.quiet~#msg{opacity:0}#goal{transition:opacity .4s}
+#msg.lesson{font-size:18px;border-width:2px}#msg.miss{border:2px solid #ff9a86}
 #boss:not([hidden])~#msg,#msg.low{top:calc(74px + var(--st))}
 @keyframes bn{0%{opacity:0;transform:translateY(8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 #boss{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);width:min(400px,40vw);text-align:center;text-shadow:0 1px 4px #000}
@@ -108,4 +110,5 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:600}td,
 @media (max-height:420px){.dot{width:78px;padding:5px 4px}.dot svg{width:28px;height:28px}h2{font-size:24px}.title .tag{margin:4px 0 12px}#banner{top:25%}#banner b{font-size:28px}}
 /* held upright: everything still works, controls below, fewer columns */
 @media (orientation:portrait){#goal{max-width:62vw}#feed{max-width:62vw;top:calc(64px + var(--st));right:calc(14px + var(--sr))}#msg{max-width:86vw;width:86vw;top:calc(140px + var(--st))}#prompts{bottom:calc(212px + var(--sb));left:calc(16px + var(--sl));transform:none;flex-direction:column}.lefty #prompts{left:auto;right:16px}#say p{padding-right:44px}#pad{bottom:calc(26px + var(--sb))}#boss{width:62vw;top:calc(60px + var(--st))}.strings,.two,.opts{grid-template-columns:1fr}.picks{grid-auto-flow:row}.mkr{grid-template-columns:1fr 1fr}.book header{flex-wrap:wrap}.book header nav{flex-basis:100%}.dot{width:74px}#screens.over:not(.dim):not(.red){align-items:flex-end;background:linear-gradient(transparent 20%,rgba(8,14,14,.9) 62%)}.opt{flex-wrap:wrap}}
+@keyframes teach{50%{box-shadow:0 0 0 9px rgba(255,220,147,.45)}}.teach #b-fire{animation:teach 1.4s infinite}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#banner.go{animation-duration:4.200s!important}}

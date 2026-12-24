@@ -1,4 +1,6 @@
 /** Everything that lasts longer than a hunt: missions, people, doors, skills, trade, weather, saves. No pixels here either. */
+import { LESSON } from './machine.js';
+import { tend } from './after.js';
 import { QUESTS, MAIN, SIDE, NPCS, CONTRACTS, SKILLS, UPGRADES, OUTFITS, need, ACCORD } from '../data/quests.js';
 import { DIALOGUE } from '../data/story.js';
 import { ITEMS } from '../data/items.js';
@@ -7,10 +9,13 @@ import { clamp, damp, dist2, yawTo } from '../core/math.js';
 import { BASE_STAT } from './sim.js';
 import { hostile } from './machine.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const RARE = ['lente', 'bombola', 'valvola', 'canna'], COMMON = ['ottone', 'ferro', 'vetro', 'gomma', 'legno', 'seta', 'setole'];
 
 const ORGAN = { x: 150, y: 0, z: 301 };
+/** Out of breath and waiting to be taken apart, near enough to matter. */
+const fallen = (m) => m.state === 'stall' && !m.asleep && !m.tuned && !m.def.boss;
+
 export class Quests {
   constructor(sim) {
     this.sim = sim; sim.quests = this; sim.gainXp = (n) => this.gainXp(n); sim.extraPrompts = (p) => this.offers(p); sim.extraAct = (q) => this.act(q); sim.keys = {}; sim.picked = new Map(); sim.friends ??= {};
@@ -28,7 +33,7 @@ export class Quests {
   enter(id) {
     const s = this.stepOf(id), S = this.state[id], sim = this.sim; if (!s) return; S.n = 0; S.got = []; if (s.bark) sim.emit('bark', { k: s.bark }); if (s.tip) sim.emit('tip', { k: s.tip });
     if (s.k === 'say') this.say(s.d, () => this.advance(id), s.who); else if (s.k === 'ending') sim.emit('ending', { n: Object.keys(sim.friends).length, of: ACCORD });
-    else if (s.k === 'boss') this.raise(id, s); else if (s.k === 'hunt' || s.k === 'hear' || s.k === 'break') this.ensure(s.kind); else if (s.k === 'ride') this.ensure('staffetta'); else if (s.k === 'gather') S.n = Math.min(s.n, sim.bag[s.item] || 0);
+    else if (s.k === 'boss') this.raise(id, s); else if (['hunt', 'hear', 'break', 'lesson'].includes(s.k)) this.ensure(s.kind); else if (s.k === 'ride') this.ensure('staffetta'); else if (s.k === 'gather') S.n = Math.min(s.n, sim.bag[s.item] || 0);
     sim.emit('goal');
   }
   raise(id, s) { const p = this.sim.player; if (p.state === 'ground') this.sim.checkpoint = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; if (this.sim.boss && !this.sim.boss.over && this.sim.boss.m.kind === s.kind) return; const { x, z, y, yaw } = s.at; this.sim.machines = this.sim.machines.filter((m) => !m.def.boss); this.sim.bossFight(s.kind, { x, z, y: y || 0, yaw, arena: s.arena, adds: s.adds, points: [[x, z]], onEnd: () => { if (this.stepOf(id) === s) this.advance(id); } }); }
@@ -42,7 +47,7 @@ export class Quests {
   /** News from the hunt. */
   heard(t, d) {
     for (const id in this.state) { const s = this.stepOf(id), S = this.state[id]; if (!s) continue; let hit = false;
-      if (t === 'finish' && s.k === 'hunt') hit = s.kind === d.kind && (!s.how || s.how === d.how);
+      if (t === 'finish' && s.k === 'lesson') hit = s.kind === d.kind; if (t === 'finish' && s.k === 'hunt') hit = s.kind === d.kind && (!s.how || s.how === d.how);
       if (t === 'break' && s.k === 'break') hit = s.kind === d.kind && s.part === d.part;
       if (hit && ++S.n >= (s.n || 1)) this.advance(id); else if (hit) this.sim.emit('goal'); }
     for (const c in this.contracts) { const C = CONTRACTS[c], K = this.contracts[c]; if (K.done || C.kind !== d.kind) continue; const how = t === 'finish' ? d.how : t; if (t === 'finish' && (C.how === 'any' || C.how === how) || t === 'silent' && C.how === 'silent') { if (++K.n >= C.n) { K.done = true; K.times = (K.times || 0) + 1; const k = K.times > 1 ? 0.5 : 1; this.sim.coins += Math.round(C.coins * k); this.gainXp(C.xp * k); this.sim.emit('contract', { id: c, coins: Math.round(C.coins * k) }); this.save(); } else this.sim.emit('contractStep', { id: c, n: K.n, of: C.n }); } }
@@ -52,7 +57,7 @@ export class Quests {
   /** Where a step wants her: a list of points. */
   places(id = this.track) {
     const s = id && this.stepOf(id), S = this.state[id], sim = this.sim, L = sim.layout, under = sim.player.z > 236; if (!s) return []; let out = [];
-    if (s.k === 'goto') out = s.trail && Math.abs(sim.player.y - s.at.y) > 5 ? [s.trail] : [this.at(s.at)]; else if (s.k === 'talk') { const n = this.npc(s.who); if (n) out = [n]; } else if (s.k === 'door') { const d = L.doors.find((q) => q.id === s.id); out = [d]; } else if (s.k === 'ear') out = [L.ears.find((e) => e.id === s.id)]; else if (s.k === 'use') out = this.marks(s).filter((_, i) => !S.got.includes(i)); else if (s.k === 'boss') out = [{ y: 0, ...s.at }]; else if (s.k === 'ending') out = [ORGAN]; else if (['hunt', 'hear', 'break', 'ride'].includes(s.k)) { const kind = s.kind || 'staffetta'; out = sim.machines.filter((m) => m.kind === kind && (s.k === 'ride' ? true : hostile(m)) && !m.gone).sort((a, b) => dist2(a, sim.player) - dist2(b, sim.player)).slice(0, 1).map((m) => ({ x: m.x, y: m.y, z: m.z, r: 12 })); }
+    if (s.k === 'goto') out = s.trail && Math.abs(sim.player.y - s.at.y) > 5 ? [s.trail] : [this.at(s.at)]; else if (s.k === 'talk') { const n = this.npc(s.who); if (n) out = [n]; } else if (s.k === 'door') { const d = L.doors.find((q) => q.id === s.id); out = [d]; } else if (s.k === 'ear') out = [L.ears.find((e) => e.id === s.id)]; else if (s.k === 'use') out = this.marks(s).filter((_, i) => !S.got.includes(i)); else if (s.k === 'boss') out = [{ y: 0, ...s.at }]; else if (s.k === 'ending') out = [ORGAN]; else if (['hunt', 'hear', 'break', 'ride', 'lesson'].includes(s.k)) { const kind = s.kind || 'staffetta'; out = sim.machines.filter((m) => m.kind === kind && (s.k === 'ride' ? true : hostile(m) || fallen(m)) && !m.gone).sort((a, b) => !!b.pupil - !!a.pupil || fallen(b) - fallen(a) || (s.again ? (b.src?.id === s.again) - (a.src?.id === s.again) : 0) || dist2(a, sim.player) - dist2(b, sim.player)).slice(0, 1).map((m) => ({ x: m.x, y: m.y, z: m.z, r: 12 })); }
     // the way in or out, when the goal is on the other side of a door
     return out.filter(Boolean).map((q) => { if ((q.z > 236) === under) return q; const a = under ? L.doors.find((d) => d.z > 236 && L.areas.some((r) => r.under && sim.player.x > r.x0 && sim.player.x < r.x1 && d.x > r.x0 && d.x < r.x1)) : L.doors.find((d) => d.z < 236 && L.areas.some((r) => r.under && r.id === d.to && q.x > r.x0 && q.x < r.x1)); return a || q; });
   }
@@ -60,12 +65,19 @@ export class Quests {
   marks(s) { if (s.at === 'valves') return this.sim.layout.valves; if (s.at === 'boss') { const m = this.sim.boss?.m || this.bossAt; return m ? [{ x: m.x, y: m.y, z: m.z }] : [{ ...this.sim.player }]; } return s.at; }
   goal(id = this.track) { const s = id && this.stepOf(id); if (!s) return null; const S = this.state[id]; return { id, key: `q.${id}.${S.i}`, n: s.k === 'use' ? S.got.length : S.n, of: s.k === 'use' ? this.marks(s).length : s.n || 1 }; }
 
+  /** Picks the pupil and keeps the pins coming. */
+  teach(s, S) {
+    const sim = this.sim, p = sim.player; sim.ammo.spilli = Math.max(sim.ammo.spilli, 8); let m = sim.machines.find((q) => q.uid === S.pupil && !q.gone); if (m) return;
+    m = sim.machines.filter((q) => q.kind === s.kind && q.src && hostile(q)).sort((a, b) => dist2(a, p) - dist2(b, p))[0]; if (!m || dist2(m, p) > 60) return;
+    S.pupil = m.uid; Object.assign(m, { state: 'work', aware: 0, atk: null, path: null, doing: 0, gauge: 50, stun: 0, off: {} }); for (const id in m.parts) Object.assign(m.parts[id], { hp: m.parts[id].max, on: true, heard: true }); const k = sim.know[m.kind] ??= []; for (const id of LESSON) if (!k.includes(id)) k.push(id); m.pupil = LESSON[0]; sim.combat = 0; sim.emit('lesson', { i: 0 });
+  }
+
   // ── people ────────────────────────────────────────────────────────────────
   npc(who) { let r = null; for (const q of NPCS[who]) if ((!q.on || this.state[q.on]) && (!q.after || this.done(q.after))) r = q; return r && !r.hide ? { who, ...r } : null; }
   /** Which side mission somebody has for her. */
   offer(who) { return SIDE.find((q) => QUESTS[q].giver === who && !this.state[q] && this.done(QUESTS[q].after)); }
   wants(who) { for (const id of [...MAIN, ...SIDE]) { const s = this.stepOf(id); if (s?.k === 'talk' && s.who === who) return id; } return null; }
-  talk(who) { const id = this.wants(who); if (id) return this.say(this.stepOf(id).d, () => this.advance(id), who); const o = this.offer(who); if (o) return this.say(`${o}.start`, () => { this.start(o); this.track = o; this.sim.emit('goal'); }, who); this.say(`idle.${who}`, null, who); }
+  talk(who) { const id = this.wants(who); if (id) return this.say(this.stepOf(id).d, () => this.advance(id), who); const own = `idle.${who}.${this.sim.city}`; if (DIALOGUE[own] && !this.flags['said.' + own]) { this.flags['said.' + own] = true; return this.say(own, null, who); } const o = this.offer(who); if (o) return this.say(`${o}.start`, () => { this.start(o); this.track = o; this.sim.emit('goal'); }, who); this.say(DIALOGUE[own] ? own : `idle.${who}`, null, who); }
   say(d, then, who) { const p = this.sim.player; if (p.state === 'ride') this.sim.dismount(); p.held = 0; p.vx = p.vz = p.speed = 0; this.sim.dialog = { d, i: 0, lines: DIALOGUE[d], after: then, who }; this.sim.emit('say', { d }); }
   /** One tap of the button; `pick` answers a question. */
   next(pick) {
@@ -131,6 +143,9 @@ export class Quests {
     const sim = this.sim, p = sim.player; this.playtime += dt;
     for (const id in this.state) { const s = this.stepOf(id); if (!s) continue; const S = this.state[id];
       if (s.k === 'goto') { const q = this.at(s.at); if (Math.hypot(q.x - p.x, q.z - p.z) < s.r && Math.abs(q.y - p.y) < (s.dy || 6) && (p.state === 'ground' || p.state === 'ride') && (!s.ride || p.state === 'ride')) this.advance(id); }
+      else if (s.k === 'lesson') this.teach(s, S);
+      else if (s.again && !S.came) { const d = this.dead.find((q) => q.src.id === s.again); if (d) { // another one comes down the same quay, from the far end
+        S.came = true; this.dead = this.dead.filter((q) => q !== d); const at = d.src.lamps.reduce((a, b) => (Math.hypot(b[0] - p.x, b[1] - p.z) > Math.hypot(a[0] - p.x, a[1] - p.z) ? b : a)), m = sim.spawn(d.src); m.x = at[0] - 1.5; m.z = at[1]; } }
       else if (s.k === 'ride') { if (p.state === 'ride') this.advance(id); }
       else if (s.k === 'craft') { if (this.crafted > (S.base ??= this.crafted)) this.advance(id); }
       else if (s.k === 'gather') { const n = Math.min(s.n, sim.bag[s.item] || 0); if (n !== S.n) { S.n = n; sim.emit('goal'); } if (n >= s.n) this.advance(id); }
@@ -140,8 +155,9 @@ export class Quests {
     // machines come back to their work, out of sight
     for (const d of this.dead) d.t -= 1; const back = this.dead.filter((d) => d.t <= 0 && Math.hypot(d.src.x - p.x, d.src.z - p.z) > (d.src.z > 236 ? 20 : 46)); if (back.length) { this.dead = this.dead.filter((d) => !back.includes(d)); for (const d of back) if (!sim.machines.some((m) => m.src === d.src && hostile(m))) sim.spawn(d.src); }
     for (const [i, t] of sim.picked) if (sim.time - t > 400) { sim.picked.delete(i); sim.emit('picked'); }
+    tend(sim);
     // weather
-    const K = this.sky; K.t -= 1; if (K.t <= 0) { const r = sim.rng.next(); [K.k, K.fog, K.rain] = r < 0.45 ? ['clear', 0.12, 0] : r < 0.68 ? ['fog', 0.75, 0] : r < 0.9 ? ['rain', 0.32, 1] : ['mist', 0.4, 0.15]; K.t = sim.rng.range(150, 300); }
+    const K = this.sky; K.t -= 1; if (K.t <= 0) { const r = sim.rng.next(); [K.k, K.fog, K.rain] = r < 0.45 ? ['clear', 0.12, 0] : r < 0.68 ? ['fog', 0.75, 0] : r < 0.9 ? ['rain', 0.32, 1] : ['mist', 0.4, 0.15]; K.t = sim.rng.range(150, 300); if (sim.city === 'la') [K.k, K.fog, K.rain] = ['clear', 0.06, 0]; if (sim.city === 'silenzio' && K.fog < 0.4) K.fog = 0.42; }
     sim.fog = damp(sim.fog, K.fog, 0.06, 1); sim.rain = damp(sim.rain, K.rain, 0.08, 1); if (sim.rain < 0.01) sim.rain = 0; sim.wet = damp(sim.wet ?? 0.55, 0.35 + K.rain * 0.65 + K.fog * 0.15, 0.03, 1);
   }
 
@@ -157,8 +173,9 @@ export class Quests {
     for (const k of ['state', 'track', 'flags', 'home', 'xp', 'level', 'points', 'up', 'outfit', 'contracts', 'crafted', 'playtime', 'ending']) this[k] = d[k]; for (const k of ['doors', 'ears', 'camps', 'chests', 'skills', 'outfits']) this[k] = new Set(d[k]);
     for (const m of d.tamed) { const q = s.spawn({ kind: m.kind, id: 'tamed', x: m.x, y: m.y, z: m.z, yaw: 0, points: [[m.x, m.z]] }); q.tuned = true; } this.restat(); p.hp = clamp(d.hp, 20, p.hpMax); s.updateSky();
     // a fight, a page half read: those begin again
-    for (const id in this.state) { const st = this.stepOf(id); if (!st) continue; if (st.k === 'boss') this.raise(id, st); else if (st.k === 'say') this.say(st.d, () => this.advance(id), st.who); else if (['hunt', 'hear', 'break'].includes(st.k)) this.ensure(st.kind); if (st.at === 'boss') this.bossAt = { x: p.x, y: p.y, z: p.z }; }
-    if (this.state.m10 && (this.state.m10.i > 1 || this.state.m10.done)) { const m = s.spawn({ kind: 'organo', id: 'organo', x: 150, y: 0, z: 309, yaw: Math.PI, points: [[150, 309]] }); m.state = 'stall'; m.held = true; m.gauge = 0; } s.emit('goal');
+    for (const id in this.state) { const st = this.stepOf(id); if (!st) continue; if (st.k === 'boss') this.raise(id, st); else if (st.k === 'say') this.say(st.d, () => this.advance(id), st.who); else if (['hunt', 'hear', 'break', 'lesson'].includes(st.k)) this.ensure(st.kind); if (st.k === 'lesson') this.state[id].pupil = null; if (st.at === 'boss') this.bossAt = { x: p.x, y: p.y, z: p.z }; }
+    if (this.state.m10 && (this.state.m10.i > 1 || this.state.m10.done)) { const m = s.spawn({ kind: 'organo', id: 'organo', x: 150, y: 0, z: 309, yaw: Math.PI, points: [[150, 309]] }); m.state = 'stall'; m.held = true; m.gauge = 0; }
+    if (this.done('m10') && this.ending) { s.city = this.ending; this.sky.t = 0; tend(s, true); s.fog = { la: 0.06, silenzio: 0.45, accordo: 0.12 }[s.city] ?? s.fog; } s.emit('goal');
   }
 }
-export function migrate(d) { if (!d || typeof d !== 'object' || !d.v || d.v > SAVE_VERSION) throw new Error('save'); return d; }
+export function migrate(d) { if (!d || typeof d !== 'object' || !d.v || d.v > SAVE_VERSION) throw new Error('save'); if (d.v < 2) { d = structuredClone(d); const m = d.state?.m1; if (m && !m.done && m.i >= 3) m.i++; d.v = 2; } return d; }

@@ -129,6 +129,28 @@ export const DIALOGUE = {
   'idle.bastien': [ ['bastien', 'Una volta sapevo tutti gli indirizzi di Parigi. Adesso so solo chi ci abita.', 'I used to know every address in Paris. Now I only know who lives there.'] ],
   'idle.lin': [ ['lin', 'Le Strillone gridano ancora i prezzi del pane di undici anni fa. Dà quasi conforto.', 'The Criers still shout the price of bread from eleven years ago. It’s almost a comfort.'] ],
   'idle.agathe': [ ['agathe', 'Il mulino gira a sol diesis. L’ho lasciato così.', 'The mill turns in G sharp. I’ve left it that way.'] ],
+  // what people say in the city each ending leaves behind
+  'idle.zinc.la': [ ['zinc', 'Dormo benissimo. Otto ore, come tutti. Mi sveglio e ho già i remi in mano.', 'I sleep beautifully. Eight hours, like everyone. I wake up and the oars are already in my hands.'] ],
+  'idle.zinc.silenzio': [ ['zinc', 'Stanotte il canale ha gelato. Ho rotto il ghiaccio a colpi di remo, e tre finestre mi hanno applaudito.', 'The canal froze last night. I broke the ice with an oar, and three windows applauded.'] ],
+  'idle.zinc.accordo': [ ['zinc', 'Una Lavandaia mi ha lavato la barca. Non gliel’avevo chiesto. Le ho detto grazie lo stesso, e ha fischiato.', 'A Washer cleaned my boat. I hadn’t asked. I said thank you all the same, and it whistled.'] ],
+  'idle.marthe.la': [ ['marthe', 'Sto bene. Stiamo bene. Oggi è una bella giornata.', 'I am well. We are well. Today is a fine day.'], ['colombe', 'Marthe, mi stavi raccontando di tua sorella.', 'Marthe, you were telling me about your sister.'], ['marthe', 'Oggi è una bella giornata.', 'Today is a fine day.'] ],
+  'idle.marthe.silenzio': [ ['marthe', 'Quarantuno, stamattina. Ieri erano quarantuno. Conto ad alta voce, così mi correggono.', 'Forty-one this morning. Yesterday it was forty-one. I count out loud, so that they can correct me.'] ],
+  'idle.marthe.accordo': [ ['marthe', 'Ieri mi è tornato in mente il nome di un gatto. Solo il gatto, ma è un inizio.', 'Yesterday I remembered the name of a cat. Only the cat, but it’s a start.'] ],
+  'idle.nour.la': [ ['nour', 'Le Serre fioriscono tutte lo stesso giorno. È bellissimo. Ho provato a farne fiorire una prima, e si è scusata.', 'The Hothouses all bloom on the same day. It’s beautiful. I tried to make one bloom early, and it apologised.'] ],
+  'idle.nour.silenzio': [ ['nour', 'Ho messo le piantine dentro una Serra ferma. Vetro è vetro. In primavera vediamo.', 'I’ve put the seedlings inside a Hothouse that has stopped. Glass is glass. We’ll see in spring.'] ],
+  'idle.nour.accordo': [ ['nour', 'Litigo con una Serra sulle fragole. Lei dice marzo. Quasi quasi ha ragione.', 'I’m quarrelling with a Hothouse over strawberries. It says March. It may even be right.'] ],
+  'idle.bastien.la': [ ['bastien', 'La posta arriva sempre in orario. Le lettere dicono tutte che va tutto bene.', 'The post is always on time. The letters all say that everything is fine.'] ],
+  'idle.bastien.silenzio': [ ['bastien', 'Porto le lettere a piedi. Ci metto tre giorni, e mi fanno entrare in ogni casa.', 'I carry the letters on foot. It takes three days, and every house asks me in.'] ],
+  'idle.bastien.accordo': [ ['bastien', 'Una Staffetta mi ha riportato una lettera sbagliata. Undici anni di ritardo. L’ho consegnata io.', 'A Courier brought me back a wrong letter. Eleven years late. I delivered it myself.'] ],
+  'idle.lin.la': [ ['lin', 'Le Strillone hanno una notizia sola, e la dicono tutte insieme. Ho smesso di scrivere.', 'The Criers have only one piece of news, and they all say it together. I’ve stopped writing.'] ],
+  'idle.lin.silenzio': [ ['lin', 'Stampo a mano, una pagina al giorno. Finisce con l’elenco di chi ha bisogno di legna.', 'I print by hand, one page a day. It ends with the list of who needs firewood.'] ],
+  'idle.lin.accordo': [ ['lin', 'Ho intervistato una Strillona. Ha risposto a tutto con il prezzo del pane. È sceso.', 'I interviewed a Crier. It answered everything with the price of bread. It’s gone down.'] ],
+  'idle.agathe.la': [ ['agathe', 'Il mulino adesso gira in La. Ho provato a rimetterlo com’era. Si corregge da solo.', 'The mill turns in A now. I tried to put it back the way it was. It corrects itself.'] ],
+  'idle.agathe.silenzio': [ ['agathe', 'Ascolta. Niente. Erano undici anni che aspettavo di sentirlo.', 'Listen. Nothing. I’d been waiting eleven years to hear that.'] ],
+  'idle.agathe.accordo': [ ['agathe', 'Batti il diapason, qui, e aspetta. Ognuna risponde come vuole. È insopportabile. È giusto.', 'Strike the fork, here, and wait. Each one answers as it likes. It’s unbearable. It’s right.'] ],
+  'idle.vauquelin.la': [ ['vauquelin', 'Funziona, signora. Funziona perfettamente. Lei ogni tanto si volta a guardarmi: è l’unica.', 'It works, madame. It works perfectly. Now and then you turn and look at me: you are the only one.'] ],
+  'idle.vauquelin.silenzio': [ ['vauquelin', 'Spacco la legna per il civico dodici. Male. Mi hanno detto che domani posso tornare.', 'I chop wood for number twelve. Badly. They tell me I may come back tomorrow.'] ],
+  'idle.vauquelin.accordo': [ ['vauquelin', 'Ho passato la vita a cercare una nota sola. Oggi una Lampionaia mi ha contraddetto, e sono rimasto ad ascoltarla.', 'I spent my life looking for a single note. Today a Lamplighter contradicted me, and I stayed to listen.'] ],
   'idle.vauquelin': [ ['vauquelin', 'La porta è aperta, signora. Lo è sempre stata.', 'The door is open, madame. It always was.'] ],
 };
 
@@ -136,7 +158,8 @@ export const DIALOGUE = {
 export const BARKS = {
   'm1.b1': ['La vecchia banchina. Prima il tetto di qualcuno, poi le domande.', 'The old quay. First somebody’s roof, then the questions.'],
   'm1.b2': ['Un Lampionaio... no, una Lampionaia. Accende lampioni per una strada vuota. Sentiamo che voci ha.', 'A Lamplighter. Lighting lamps for an empty street. Let’s hear what voices it has.'],
-  'm1.b3': ['Tre pezzi, tre note. Tengo premuto finché la canna canta la stessa nota, poi lascio.', 'Three parts, three notes. I hold until the reed sings the same note, then let go.'],
+  'm1.b3': ['Questa ha il fiato corto: non farà male a nessuno. Una voce per volta.', 'This one is short of breath: it won’t hurt anybody. One voice at a time.'],
+  'm1.b5': ['Ce n’è un’altra, e sta benissimo. Vediamo se ho imparato.', 'There is another, and it is in perfect health. Let’s see if I have learnt.'],
   'm1.b4': ['Smontata intera. Ora su: dal tubo di scarico si arriva al tetto.', 'Taken apart in one piece. Now up: that drainpipe goes to the roof.'],
   'm2.b1': ['Lavandaie in piazza. Lavano, scappano, e se le stringi in un angolo bagnano.', 'Washers in the square. They wash, they run, and if you corner them they soak you.'],
   'm2.b2': ['Il manometro sopra la testa: a sinistra restano senza fiato, a destra scoppiano. Le voglio senza fiato.', 'The gauge above its head: on the left it runs out of breath, on the right it bursts. I want it breathless.'],
@@ -163,7 +186,7 @@ export const BARKS = {
 
 export const STORY = {
   'who.colombe': ['Colombe', 'Colombe'], 'who.zinc': ['Zinc', 'Zinc'], 'who.marthe': ['Marthe', 'Marthe'], 'who.nour': ['Nour', 'Nour'], 'who.bastien': ['Bastien', 'Bastien'], 'who.lin': ['Lin', 'Lin'], 'who.agathe': ['Agathe', 'Agathe'], 'who.vauquelin': ['Vauquelin', 'Vauquelin'],
-  'q.m1': ['Orecchio buono', 'A Good Ear'], 'q.m1.1': ['Risali la banchina', 'Walk up the quay'], 'q.m1.2': ['Ascolta una Lampionaia col diapason', 'Listen to a Lamplighter with the tuning fork'], 'q.m1.3': ['Lascia senza fiato una Lampionaia e smontala', 'Leave a Lamplighter breathless and dismantle it'], 'q.m1.4': ['Sali al campo sui tetti', 'Climb to the camp on the roofs'], 'q.m1.5': ['Parla con Marthe', 'Talk to Marthe'],
+  'q.m1': ['Orecchio buono', 'A Good Ear'], 'q.m1.1': ['Risali la banchina', 'Walk up the quay'], 'q.m1.2': ['Ascolta una Lampionaia col diapason', 'Listen to a Lamplighter with the tuning fork'], 'q.m1.3': ['Impara le tre note', 'Learn the three notes'], 'q.m1.4': ['Lascia senza fiato una Lampionaia e smontala', 'Leave a Lamplighter breathless and dismantle it'], 'q.m1.5': ['Sali al campo sui tetti', 'Climb to the camp on the roofs'], 'q.m1.6': ['Parla con Marthe', 'Talk to Marthe'],
   'q.m2': ['Il bucato', 'Laundry Day'], 'q.m2.0': ['Raggiungi la piazza oltre il canale', 'Reach the square across the canal'], 'q.m2.1': ['Ferma una Lavandaia', 'Stop a Washer'], 'q.m2.2': ['Prepara qualcosa dalla ruota degli attrezzi', 'Make something from the tool wheel'], 'q.m2.3': ['Ferma un’altra Lavandaia', 'Stop another Washer'], 'q.m2.4': ['Porta le setole a Marthe', 'Take the brushes to Marthe'],
   'q.m3': ['Il La di ottone', 'The Brass La'], 'q.m3.0': ['Raggiungi l’orecchio d’ottone', 'Reach the brass ear'], 'q.m3.2': ['Incontra l’uomo alla chiusa', 'Meet the man at the lock'],
   'q.m4': ['Madre Melma', 'Mother Mud'], 'q.m4.0': ['Entra nell’Officina delle Chiuse', 'Enter the Lock Works'], 'q.m4.1': ['Esamina il banco dell’officina', 'Look over the workbench'], 'q.m4.2': ['Affronta Madre Melma', 'Face Mother Mud'], 'q.m4.3': ['Prendi la chiave di registro', 'Take the register key'], 'q.m4.4': ['Torna all’aperto', 'Go back outside'], 'q.m4.5': ['Racconta tutto a Marthe', 'Tell Marthe everything'],
