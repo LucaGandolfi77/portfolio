@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CIVS, CIV_IDS, type CivId, parseCiv, parseCivChoice } from '../src/core/civs';
+import { CIVS, CIV_GROUPS, CIV_IDS, type CivId, parseCiv, parseCivChoice } from '../src/core/civs';
 import { TICK_DT, UNIT_DEFS } from '../src/core/config';
 import { hasKey } from '../src/core/i18n';
 import type { UnitKind } from '../src/core/types';
@@ -18,10 +18,11 @@ const run = (world: World, seconds: number) => {
 
 describe('peoples', () => {
   it('are complete: words, models, and a gift paid for with a weakness', () => {
-    expect(CIV_IDS.length).toBe(12);
+    expect(CIV_IDS.length).toBe(20);
+    expect(new Set(CIV_IDS.map((id) => CIVS[id].group))).toEqual(new Set(CIV_GROUPS));
     for (const id of CIV_IDS) {
       for (const key of ['', '.short', '.about', '.gift', '.flaw']) expect(hasKey(`civ.${id}${key}`), id + key).toBe(true);
-      expect(hasKey(`mon.${id}`) && hasKey(`mond.${id}`), id).toBe(true);
+      expect(hasKey(`mon.${id}`) && hasKey(`mond.${id}`) && hasKey(`lore.${id}`), id).toBe(true);
       expect(existsSync(`public/models/folk_${id}.ckp`), id).toBe(true);
       expect(Object.keys(CIVS[id].monument).length, id).toBeGreaterThan(0);
       if (id === 'crown') expect(CIVS[id].rules).toEqual({});

@@ -1,5 +1,6 @@
 import type { World } from '../sim/World';
 import { clockText, t } from '../core/i18n';
+import type { CivId } from '../core/civs';
 import type { ObjectiveSpec, ObjectiveState, Scenario, ScenarioContext, ScenarioStatus } from './types';
 
 function progress(spec: ObjectiveSpec, world: World, ctx: ScenarioContext): { current: number; target: number } {
@@ -44,7 +45,8 @@ function progress(spec: ObjectiveSpec, world: World, ctx: ScenarioContext): { cu
   }
 }
 
-export function objectiveText(spec: ObjectiveSpec): string {
+/** What to do, in the words of the people who has to do it. */
+export function objectiveText(spec: ObjectiveSpec, civ: CivId = 'crown'): string {
   const key = `o.${spec.kind}`;
   switch (spec.kind) {
     case 'selectKind':
@@ -53,8 +55,10 @@ export function objectiveText(spec: ObjectiveSpec): string {
     case 'bank':
       return t(key, { n: spec.amount, res: t(`res.${spec.resource}`).toLowerCase() });
     case 'units':
-      return t(key, { n: spec.count, unit: `$u.${spec.unit}` });
+      return t(key, { n: spec.count, unit: civ === 'crown' ? `$u.${spec.unit}` : `$u.${civ}.${spec.unit}` });
     case 'buildings':
+      if (spec.building === 'monument') return t('o.monument', { building: `$mon.${civ}` });
+      return t(key, { n: spec.count, building: `$b.${spec.building}` });
     case 'raze':
       return t(key, { n: spec.count, building: `$b.${spec.building}` });
     case 'age':
@@ -110,7 +114,7 @@ export class ScenarioRunner {
       const { current, target } = progress(spec, world, ctx);
       if (current >= target) this.met[index] = true;
       return {
-        text: objectiveText(spec),
+        text: objectiveText(spec, world.civs[0]),
         hint: spec.hint && t(spec.hint),
         optional: !!spec.optional,
         showCount: target > 1 && spec.kind !== 'age' && spec.kind !== 'survive',

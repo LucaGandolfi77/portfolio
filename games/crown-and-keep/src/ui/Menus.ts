@@ -1,6 +1,8 @@
-import { CAMPAIGN, TUTORIAL } from '../campaign/scenarios';
+import { ALL_SCENARIOS, CAMPAIGN, MISSIONS, TALES, TUTORIAL, type Tale, taleOf } from '../campaign/scenarios';
 import { objectiveText } from '../campaign/ScenarioRunner';
 import type { Scenario } from '../campaign/types';
+import { LORE, type Trust } from '../core/civText';
+import { CHAPTERS } from '../core/recipeText';
 import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice, type CivId } from '../core/civs';
 import { DIFFICULTIES } from '../core/difficulty';
 import { FEATS } from '../core/feats';
@@ -13,7 +15,7 @@ import type { Game } from '../engine/Game';
 import { packSize } from '../render/gl/folkStore';
 import { icon } from './icons';
 
-type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
+type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'almanac' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
 
 const stars = (n: number, of = 3) => `<span class="stars" aria-label="${n}/${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
@@ -23,6 +25,7 @@ export class Menus {
   private screen: Screen | null = null;
   private readonly trail: Screen[] = [];
   private mission: Scenario = CAMPAIGN[0]!;
+  private tale: Tale = 'crown';
   private setup: SkirmishSetup;
   private note = '';
   private confirming = '';
@@ -136,8 +139,16 @@ export class Menus {
     return `<div class="seg" role="group">${options.map(([value, label]) => `<button data-m="${name}:${value}" aria-pressed="${value === current}" class="${value === current ? 'on' : ''}">${label}</button>`).join('')}</div>`;
   }
 
-  private unlocked(index: number): boolean {
-    return index === 0 || !!this.game.progress[CAMPAIGN[index - 1]!.id];
+  private unlocked(tale: Tale, index: number): boolean {
+    return index === 0 || !!this.game.progress[MISSIONS[tale][index - 1]!.id];
+  }
+
+  private lore(id: string, trust: Trust): string {
+    return `<span class="trust ${trust}">${t(`trust.${trust}`)}</span> ${t(`lore.${id}`)}`;
+  }
+
+  private versus(m: Scenario): string {
+    return m.civs ? `<div class="versus told">${m.civs.map((id, side) => `<div class="${side ? 'rival' : 'civ'}">${this.face(id)}<span><small>${t(side ? 'm.theirs' : 'm.mine')}</small><b>${t(`civ.${id}`)}</b></span></div>`).join('')}</div>` : '';
   }
 
   private page(screen: Screen): string {
@@ -146,34 +157,38 @@ export class Menus {
       case 'title': {
         const { saveInfo } = game;
         const where = saveInfo ? (saveInfo.scenarioId ? t(`s.${saveInfo.scenarioId}`) : t('m.skirmish')) : '';
-        const won = CAMPAIGN.filter((m) => game.progress[m.id]).length;
+        const missions = TALES.flatMap((tale) => MISSIONS[tale]);
+        const won = missions.filter((m) => game.progress[m.id]).length;
         const phone = matchMedia('(pointer: coarse)').matches;
         const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone;
         return `<section class="title"><div class="brand"><h1>Crown <i>&amp;</i> Keep</h1><p>${t('m.sub')}</p>${this.note ? `<p class="note">${this.note}</p>` : ''}</div>
           <nav>
             ${saveInfo ? `<button class="btn main" data-m="continue">${t('m.continue')}<small>${where} · ${clockText(saveInfo.time)}</small></button>` : ''}
-            <button class="btn ${saveInfo ? '' : 'main'}" data-m="go:campaign">${t('m.campaign')}<small>${won}/${CAMPAIGN.length}</small></button>
+            <button class="btn ${saveInfo ? '' : 'main'}" data-m="go:campaign">${t('m.campaign')}<small>${won}/${missions.length}</small></button>
             <button class="btn" data-m="go:skirmish">${t('m.skirmish')}</button>
             <button class="btn ${game.feats.has('lesson') || won ? '' : 'glow'}" data-m="lesson">${t('m.tutorial')}</button>
-            <div class="row"><button class="btn small" data-m="go:feats">${icon('star')}${t('m.feats')}</button><button class="btn small" data-m="go:help">${icon('book')}${t('m.help')}</button><button class="btn small" data-m="go:settings">${icon('settings')}${t('m.settings')}</button></div>
+            <div class="row"><button class="btn small" data-m="go:feats">${icon('star')}${t('m.feats')}</button><button class="btn small" data-m="go:almanac">${icon('info')}${t('m.almanac')}</button><button class="btn small" data-m="go:help">${icon('book')}${t('m.help')}</button><button class="btn small" data-m="go:settings">${icon('settings')}${t('m.settings')}</button></div>
           </nav>
           <p class="foot">v${__APP_VERSION__}${phone && !standalone ? ` · ${t('m.install')}` : ''}</p></section>`;
       }
-      case 'campaign':
+      case 'campaign': {
+        const { tale } = this;
+        const missions = MISSIONS[tale];
         return this.frame(
           t('m.campaign'),
-          `<ol class="missions">${CAMPAIGN.map((m, i) => {
+          `${this.choice('tale', TALES.map((id) => [id, `${t(`m.tale.${id}`)} ${MISSIONS[id].filter((m) => game.progress[m.id]).length}/${MISSIONS[id].length}`]), tale)}<p class="about tale">${t(`m.taled.${tale}`)}</p><ol class="missions">${missions.map((m, i) => {
             const record = game.progress[m.id];
-            const open = this.unlocked(i);
-            return `<li><button data-m="mission:${m.id}" class="${open ? '' : 'locked'}${record ? ' won' : ''}"><em>${open ? i + 1 : icon('lock')}</em><span><b>${t(`s.${m.id}`)}</b><small>${t(`map.${m.map}`)}${record ? ` · ${t('m.best', { time: clockText(record.bestTime) })}` : ''}</small></span>${open ? stars(record?.stars ?? 0) : ''}</button></li>`;
-          }).join('')}</ol>${game.progress[CAMPAIGN.at(-1)!.id] ? this.button('go:epilogue', t('m.epilogue')) : ''}`,
+            const open = this.unlocked(tale, i);
+            return `<li><button data-m="mission:${m.id}" class="${open ? '' : 'locked'}${record ? ' won' : ''}"><em>${open ? i + 1 : icon('lock')}</em><span><b>${t(`s.${m.id}`)}</b><small>${t(`map.${m.map}`)}${record ? ` · ${t('m.best', { time: clockText(record.bestTime) })}` : ''}</small></span>${m.civs ? this.face(m.civs[0]) : ''}${open ? stars(record?.stars ?? 0) : ''}</button></li>`;
+          }).join('')}</ol>${game.progress[missions.at(-1)!.id] ? this.button('go:epilogue', t('m.epilogue')) : ''}`,
         );
+      }
       case 'brief': {
         const m = this.mission;
         const limits = [m.timeLimit ? t('m.limit', { time: clockText(m.timeLimit) }) : '', m.keepVillagers ? t('o.keep', { n: m.keepVillagers }) : ''].filter(Boolean);
         return this.frame(
           t(`s.${m.id}`),
-          `<div class="story"><p>${t(`s.${m.id}.1`)}</p><p>${t(`s.${m.id}.2`)}</p></div><div class="aims"><h3>${t('m.objectives')}</h3><ul>${m.objectives.map((o) => `<li class="${o.optional ? 'extra' : ''}">${icon(o.optional ? 'star' : 'target')}${objectiveText(o)}${o.optional ? ` <small>${t('h.optional')}</small>` : ''}</li>`).join('')}${limits.map((l) => `<li class="limit">${icon('clock')}${l}</li>`).join('')}</ul></div>`,
+          `${this.versus(m)}<div class="story"><p>${t(`s.${m.id}.1`)}</p><p>${t(`s.${m.id}.2`)}</p></div><div class="aims"><h3>${t('m.objectives')}</h3><ul>${m.objectives.map((o) => `<li class="${o.optional ? 'extra' : ''}">${icon(o.optional ? 'star' : 'target')}${objectiveText(o, m.civs?.[0])}${o.optional ? ` <small>${t('h.optional')}</small>` : ''}</li>`).join('')}${limits.map((l) => `<li class="limit">${icon('clock')}${l}</li>`).join('')}</ul></div>`,
           this.button('start', t('m.begin'), 'main'),
         );
       }
@@ -195,7 +210,7 @@ export class Menus {
         const tile = (id: CivChoice) => `<button data-m="people:${id}" aria-pressed="${id === chosen}" class="${id === chosen ? 'on' : ''}">${this.face(id)}<span>${id === 'random' ? t('m.random') : t(`civ.${id}.short`)}</span></button>`;
         const card = chosen === 'random'
           ? `<h3>${t('m.random')}</h3><p>${t('m.lot')}</p>`
-          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}`;
+          : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}<details class="lore"><summary>${t('m.known')}</summary><p>${this.lore(chosen, LORE[chosen][0])}</p></details>`;
         return this.frame(
           t(this.side === 'civ' ? 'm.mine' : 'm.theirs'),
           `<div class="peoples"><div class="tribes">${CIV_GROUPS.map((group) => `<h3>${t(`m.g.${group}`)}</h3><div>${CIV_IDS.filter((id) => CIVS[id].group === group).map(tile).join('')}${group === 'silly' ? tile('random') : ''}</div>`).join('')}</div><article aria-live="polite">${card}</article></div>`,
@@ -204,6 +219,12 @@ export class Menus {
       }
       case 'feats':
         return this.frame(`${t('m.feats')} ${game.feats.count}/${FEATS.length}`, `<ul class="feats">${FEATS.map((id) => `<li class="${game.feats.has(id) ? 'on' : ''}">${icon(game.feats.has(id) ? 'star' : 'lock')}<span><b>${t(`f.${id}`)}</b><small>${t(`fd.${id}`)}</small></span></li>`).join('')}</ul>`);
+      case 'almanac':
+        return this.frame(
+          t('m.almanac'),
+          `<p class="about">${t('m.almanacd')}</p><ul class="almanac">${CIV_IDS.map((id) => `<li>${this.face(id)}<div><b>${t(`civ.${id}`)}</b><p>${this.lore(id, LORE[id][0])}</p></div></li>`).join('')}</ul>
+           <h3>${t('m.chapters')}</h3><ul class="almanac">${MISSIONS.recipe.map((m) => `<li>${this.face(m.civs![0])}<div><b>${t(`s.${m.id}`)}</b><p>${game.progress[m.id] ? this.lore(m.id, CHAPTERS[m.id]!.lore[0]) : `<small>${t('m.chapterLocked')}</small>`}</p></div></li>`).join('')}</ul>`,
+        );
       case 'help': {
         const mouse = matchMedia('(pointer: fine)').matches;
         return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'peoples', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
@@ -237,7 +258,7 @@ export class Menus {
         return this.results();
       case 'epilogue':
       case 'story':
-        return `<section class="sheet tale"><h2>${t('m.epilogue')}</h2><div class="scroll story">${[1, 2, 3].map((n) => `<p>${t(`s.epilogue.${n}`)}</p>`).join('')}</div><footer>${this.button(screen === 'story' ? 'results' : 'back', t('m.back'), 'main')}</footer></section>`;
+        return `<section class="sheet tale"><h2>${t(`m.tale.${this.tale}`)}</h2><div class="scroll story">${[1, 2, 3].map((n) => `<p>${t(`s.${this.tale === 'crown' ? '' : `${this.tale}.`}epilogue.${n}`)}</p>`).join('')}</div><footer>${this.button(screen === 'story' ? 'results' : 'back', t('m.back'), 'main')}</footer></section>`;
     }
   }
 
@@ -245,12 +266,15 @@ export class Menus {
     const result = this.game.result!;
     const { summary, won, scenario } = result;
     const next = won ? this.game.nextMission() : null;
-    const last = won && scenario?.id === CAMPAIGN.at(-1)!.id;
+    const tale = taleOf(scenario?.id);
+    if (tale) this.tale = tale;
+    const last = won && !!tale && !next;
+    const note = scenario && won ? CHAPTERS[scenario.id] : undefined;
     const reason = summary.reason === 'conquest' && !won ? 'lostConquest' : summary.reason;
     const row = (label: string, value: (o: Owner) => number | string) => `<tr><th>${label}</th><td class="us">${value(0)}</td><td class="them">${value(1)}</td></tr>`;
     const total = (o: Owner) => Math.round(Object.values(summary.stats[o].gathered).reduce((a, b) => a + b, 0));
     return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial ? stars(result.stars) : ''}</header>
-      <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}
+      <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}${note ? `<p class="lore">${this.lore(scenario!.id, note.lore[0])}</p>` : ''}
       ${result.feats.map((id) => `<p class="feat">${icon('star')}<b>${t(`f.${id}`)}</b> ${t(`fd.${id}`)}</p>`).join('')}
       <div class="numbers"><table><thead><tr><th></th><td class="us">${t(this.game.world.sideLabel(0))}</td><td class="them">${t(this.game.world.sideLabel(1))}</td></tr></thead><tbody>
       ${row(t('m.score'), (o) => summary.stats[o].score)}${row(t('m.gathered'), total)}${row(t('m.trained'), (o) => summary.stats[o].unitsTrained)}${row(t('m.killed'), (o) => summary.stats[o].unitsKilled)}${row(t('m.lost'), (o) => summary.stats[o].unitsLost)}${row(t('m.built'), (o) => summary.stats[o].buildingsBuilt)}</tbody></table>
@@ -317,19 +341,25 @@ export class Menus {
         this.mission = TUTORIAL;
         return this.go('brief');
       case 'mission': {
-        const index = CAMPAIGN.findIndex((m) => m.id === value);
-        if (!this.unlocked(index)) {
+        const mission = ALL_SCENARIOS.find((m) => m.id === value)!;
+        const tale = taleOf(value)!;
+        if (!this.unlocked(tale, MISSIONS[tale].indexOf(mission))) {
           button.classList.add('shake');
           button.querySelector('small')!.textContent = t('m.locked');
           return;
         }
-        this.mission = CAMPAIGN[index]!;
+        this.mission = mission;
+        this.tale = tale;
+        if (mission.civs) void game.summon(mission.civs);
         if (this.screen === 'over') {
           this.trail.length = 0;
           return this.show('brief');
         }
         return this.go('brief');
       }
+      case 'tale':
+        this.tale = value as Tale;
+        return this.again();
       case 'start': return game.startMission(this.mission.id);
       case 'skirmish': return game.startSkirmish({ ...this.setup });
       case 'map':

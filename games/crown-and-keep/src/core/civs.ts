@@ -142,7 +142,7 @@ export const CIVS: Record<CivId, CivDef> = {
   danse: civ('danse', 'history', 3, { build: [0.92, 1.02], tone: [0.8, 0.8, 0.88], strip: 3, skin: 0xe9e2cc }, { recruit: 0.22, soldierHp: 0.92 }, { recruit: 0.4 }, { spearman: 1.5 }),
   automata: civ('automata', 'history', 2, { build: [1.04, 0.98], tone: [1.1, 0.98, 0.8], strip: 3, skin: 0xc48f45 }, { clockwork: 0.12, gather: { food: 0.94, wood: 0.94 }, walk: 0.96 }, { chime: 30 }, { archer: 1.3 }),
   parma: civ('parma', 'local', 1, { build: [1, 1], tone: [1.2, 0.96, 0.9], strip: 1 }, { homeland: 0.18, farm: 1.2, attack: 0.96 }, { homeland: 0.3 }, { scout: 1.3 }),
-  umarells: civ('umarells', 'local', 2, { build: [1.06, 0.94], tone: [1.06, 1, 0.84], strip: 2, hair: 0xe4e2dc }, { onlookers: 0.12, buildCost: 0.92, houseRoom: 1, walk: 0.95, attack: 0.97 }, { buildCost: 0.75 }, {}),
+  umarells: civ('umarells', 'local', 2, { build: [1.06, 0.94], tone: [1.06, 1, 0.84], strip: 2, hair: 0xe4e2dc }, { onlookers: 0.15, buildCost: 0.85, houseRoom: 1, walk: 0.95 }, { buildCost: 0.75 }, {}),
   snails: civ('snails', 'history', 2, { build: [1.06, 0.96], tone: [1.12, 1.04, 0.84], strip: 3, skin: 0xd2b588 }, { shell: 0.45, buildingHp: 1.1, walk: 0.88, ride: 0.94 }, { study: 1.6 }, { spearman: 1.4 }),
   emus: civ('emus', 'history', 2, { build: [0.98, 1.05], tone: [1.12, 0.86, 0.66], strip: 3, skin: 0x7a6552 }, { dodge: 0.2, walk: 1.08, buildingHp: 0.85, soldierHp: 0.94 }, { dodge: 0.3 }, { militia: 1.3, scout: 1.3 }),
 };

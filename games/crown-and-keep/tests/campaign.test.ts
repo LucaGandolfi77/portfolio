@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hasKey } from '../src/core/i18n';
 import { ScenarioRunner, objectiveText } from '../src/campaign/ScenarioRunner';
 import { CAMPAIGN_KEY, loadProgress, recordMissionWin } from '../src/campaign/progress';
-import { ALL_SCENARIOS, CAMPAIGN, TUTORIAL, createScenarioWorld, findScenario, nextMission } from '../src/campaign/scenarios';
+import { ALL_SCENARIOS, CAMPAIGN, MISSIONS, TALES, TUTORIAL, taleOf, createScenarioWorld, findScenario, nextMission } from '../src/campaign/scenarios';
 import type { ScenarioContext } from '../src/campaign/types';
 import { TestPathing, makeWorld, run } from './helpers';
 import type { UnitKind } from '../src/core/types';
@@ -24,8 +24,15 @@ describe('scenario definitions', () => {
       expect(findScenario(s.id)).toBe(s);
     }
     expect(findScenario('nope')).toBeNull();
-    expect(nextMission(CAMPAIGN[0]!.id)).toBe(CAMPAIGN[1]);
-    expect(nextMission(CAMPAIGN[CAMPAIGN.length - 1]!.id)).toBeNull();
+    for (const tale of TALES) {
+      const missions = MISSIONS[tale];
+      expect(nextMission(missions[0]!.id)).toBe(missions[1]);
+      expect(nextMission(missions.at(-1)!.id)).toBeNull();
+      for (const m of missions) expect(taleOf(m.id)).toBe(tale);
+    }
+    expect(taleOf('tutorial')).toBeNull();
+    expect(new Set(MISSIONS.recipe.map((m) => m.civs![0])).size).toBe(MISSIONS.recipe.length);
+    for (const m of MISSIONS.recipe) expect(hasKey(`lore.${m.id}`) && m.civs!.length === 2, m.id).toBe(true);
   });
 
   it('every tutorial step carries a hint', () => {

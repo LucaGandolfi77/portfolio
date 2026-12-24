@@ -1,7 +1,7 @@
 import { AudioManager } from '../audio/AudioManager';
 import { ScenarioRunner } from '../campaign/ScenarioRunner';
 import { type CampaignProgress, loadProgress, recordMissionWin } from '../campaign/progress';
-import { CAMPAIGN, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
+import { MISSIONS, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
 import type { Scenario, ScenarioStatus } from '../campaign/types';
 import { CIV_IDS, type CivId } from '../core/civs';
 import { BUILDING_DEFS, GRID_SIZE, TICK_DT, UNIT_DEFS } from '../core/config';
@@ -303,9 +303,10 @@ export class Game implements TouchGame {
       won,
       scenario: scenario?.id ?? null,
       difficulty: this.world.difficulty,
-      story: !!this.progress[CAMPAIGN.at(-1)!.id],
-      stars: CAMPAIGN.reduce((sum, mission) => sum + (this.progress[mission.id]?.stars ?? 0), 0),
-      maxStars: CAMPAIGN.length * 3,
+      tales: ([['crown', 'story', 'stars'], ['recipe', 'broth', 'crumbs']] as const).flatMap(([tale, told, starred]) => {
+        const records = MISSIONS[tale].map((mission) => this.progress[mission.id]);
+        return [...(records.at(-1) ? [told] : []), ...(records.every((r) => r?.stars === 3) ? [starred] : [])];
+      }),
     });
     this.result = { summary, won, scenario, stars, feats };
     this.audio.play(won ? 'victory' : 'defeat', { volume: 0.7 });

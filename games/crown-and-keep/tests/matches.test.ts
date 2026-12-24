@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bot } from '../dev/bot';
 import { ScenarioRunner } from '../src/campaign/ScenarioRunner';
-import { CAMPAIGN, createScenarioWorld } from '../src/campaign/scenarios';
+import { MISSIONS, createScenarioWorld } from '../src/campaign/scenarios';
 import { TICK_DT } from '../src/core/config';
 import { MAP_TYPES } from '../src/core/map';
 import type { AIDifficulty } from '../src/core/difficulty';
@@ -11,7 +11,7 @@ import { World } from '../src/sim/World';
 import { TestPathing } from './helpers';
 
 const on = process.env.MATCHES ?? '';
-const LIMIT = 45 * 60;
+const LIMIT = Number(process.env.LIMIT ?? 45) * 60;
 const line = (w: World) =>
   [0, 1].map((o) => `${o ? 'rival' : 'player'} age ${w.getBank(o as 0 | 1).age} people ${w.population(o as 0 | 1)} killed ${w.stats[o as 0 | 1].unitsKilled}`).join(' | ');
 
@@ -30,7 +30,7 @@ async function play(world: World, bot: Bot | null, each: () => boolean, limit = 
 }
 
 describe.runIf(on.includes('campaign'))('campaign', () => {
-  for (const scenario of CAMPAIGN)
+  for (const scenario of (process.env.TALES ?? 'crown,recipe').split(',').flatMap((tale) => MISSIONS[tale as 'crown']).filter((m) => !process.env.ONLY || process.env.ONLY.split(',').includes(m.id)))
     for (const skilled of [true, false])
       it(`${scenario.id} ${skilled ? 'played' : 'ignored'}`, async () => {
         const world = createScenarioWorld(scenario, new TestPathing());

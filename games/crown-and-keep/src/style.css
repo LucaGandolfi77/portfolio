@@ -217,6 +217,18 @@ i, em { font-style: normal; }
 .over .stars { font-size: 34px; margin-left: auto; }
 .shake { animation: shake 0.3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.seg + .tale { margin: 8px 0; }
+.missions .face { width: 38px; }
+.versus.told { margin-bottom: 10px; }
+.trust { display: inline-block; padding: 1px 8px; border-radius: 9px; font: 700 11px/1.5 var(--sans); letter-spacing: 0.02em; color: #14211c; background: var(--green); }
+.trust.told { background: var(--brass); } .trust.myth { background: #f0907f; }
+.lore { font-size: 13.5px; line-height: 1.42; } details.lore { margin-top: 8px; border-top: 1px solid var(--edge); }
+.lore summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--brass); cursor: pointer; }
+.lore summary::before { content: '＋'; } .lore[open] summary::before { content: '－'; }
+p.lore { margin: 8px 0; padding: 9px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.26); border: 1px solid var(--edge); }
+.almanac { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; font-size: 13.5px; line-height: 1.42; }
+.almanac li { display: flex; gap: 11px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.almanac b { font: 600 16px/1.2 var(--serif); } .almanac p { margin-top: 4px; }
 .story { font: 500 17px/1.5 var(--serif); }
 .story p + p { margin-top: 10px; }
 .aims { font-size: 14px; }
@@ -339,7 +351,7 @@ figcaption { font-size: 12px; color: var(--dim); }
   .title { grid-template: 1fr auto auto / 1fr; gap: 14px; }
   .brand { align-self: center; text-align: center; } .brand p { margin-inline: auto; }
   .menus[data-screen='title'] { background: linear-gradient(rgba(8, 14, 12, 0.45), rgba(8, 14, 12, 0.7)); }
-  .missions, .feats, .guide, .numbers, .setup, [data-screen='brief'] .scroll { grid-template-columns: 1fr; }
+  .missions, .almanac, .feats, .guide, .numbers, .setup, [data-screen='brief'] .scroll { grid-template-columns: 1fr; }
   .lands { grid-template-columns: 1fr 1fr; }
   .versus button { padding: 6px; gap: 7px; } .versus .face { width: 42px; } .versus > button > .icon { display: none; }
   .peoples { grid-template-columns: 1fr; gap: 10px; } .peoples article { order: -1; z-index: 1; background: #14211c; padding: 9px 12px; min-height: 236px; }

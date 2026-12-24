@@ -1,5 +1,6 @@
 import type { PathingService } from '../sim/pathing';
 import { World } from '../sim/World';
+import { RECIPE } from './recipe';
 import type { Scenario } from './types';
 
 /** The lesson and the eight missions of the Azure Crown against the Iron Banner. */
@@ -179,15 +180,25 @@ export const CAMPAIGN: Scenario[] = [
   },
 ];
 
-export const ALL_SCENARIOS: Scenario[] = [TUTORIAL, ...CAMPAIGN];
+/** The two stories: the Azure Crown's own, and the one that travels from people to people. */
+export const TALES = ['crown', 'recipe'] as const;
+export type Tale = (typeof TALES)[number];
+export const MISSIONS: Record<Tale, readonly Scenario[]> = { crown: CAMPAIGN, recipe: RECIPE };
+
+export const ALL_SCENARIOS: Scenario[] = [TUTORIAL, ...CAMPAIGN, ...RECIPE];
+
+/** The story a mission belongs to; none for the lesson. */
+export function taleOf(id: string | null | undefined): Tale | null {
+  return TALES.find((tale) => MISSIONS[tale].some((s) => s.id === id)) ?? null;
+}
 
 export function findScenario(id: string | null | undefined): Scenario | null {
   return ALL_SCENARIOS.find((s) => s.id === id) ?? null;
 }
 
 export function nextMission(id: string): Scenario | null {
-  const index = CAMPAIGN.findIndex((s) => s.id === id);
-  return index >= 0 ? (CAMPAIGN[index + 1] ?? null) : null;
+  const tale = taleOf(id);
+  return tale && (MISSIONS[tale][MISSIONS[tale].findIndex((s) => s.id === id) + 1] ?? null);
 }
 
 /** Build a ready-to-play world for a mission, including its starting conditions. */

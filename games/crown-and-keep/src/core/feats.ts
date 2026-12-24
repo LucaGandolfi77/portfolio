@@ -4,7 +4,7 @@ import { CIV_IDS, type CivId } from './civs';
 import type { MapType } from './types';
 import type { World } from '../sim/World';
 
-export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples'] as const;
+export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples', 'broth', 'crumbs'] as const;
 export type FeatId = (typeof FEATS)[number];
 
 interface Store {
@@ -72,8 +72,8 @@ export class Feats {
     return fresh;
   }
 
-  /** At the end of a match or mission. `stars` is the total of the campaign, `story` whether the last mission is won. */
-  after(world: World, result: { won: boolean; scenario: string | null; difficulty: AIDifficulty; story: boolean; stars: number; maxStars: number }): FeatId[] {
+  /** At the end of a match or mission. `tales` are the feats earned by finishing a story, or by earning all its stars. */
+  after(world: World, result: { won: boolean; scenario: string | null; difficulty: AIDifficulty; tales: readonly FeatId[] }): FeatId[] {
     this.data.kills += world.stats[0].unitsKilled;
     const wins: FeatId[] = [];
     if (this.data.kills >= 100) wins.push('hundred');
@@ -89,8 +89,7 @@ export class Feats {
         if (this.data.civs.length >= 6) wins.push('peoples');
         if (world.civs.includes('salso') && world.civs.includes('fidenza')) wins.push('derby');
       }
-      if (result.story) wins.push('story');
-      if (result.stars >= result.maxStars) wins.push('stars');
+      wins.push(...result.tales);
     }
     const fresh = this.award(wins);
     this.save();

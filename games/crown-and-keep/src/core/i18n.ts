@@ -1,10 +1,30 @@
 /** Every word shown to the player, English and Italian side by side. */
 import { CIV_TEXT } from './civText';
+import { RECIPE_TEXT } from './recipeText';
 
 export type Lang = 'en' | 'it';
 
 const D = {
   ...CIV_TEXT,
+  ...RECIPE_TEXT,
+  'm.tale.crown': ['Forty Bells', 'Quaranta campane'],
+  'm.tale.recipe': ['The Lost Recipe', 'La ricetta perduta'],
+  'm.taled.crown': ['The Azure Crown against the Iron Banner.', 'La Corona Azzurra contro lo Stendardo di Ferro.'],
+  'm.taled.recipe': ['A kitchen boy, eight pages, eight peoples. A different one to play in every chapter.', 'Un garzone di cucina, otto pagine, otto popoli. In ogni capitolo ne giochi uno diverso.'],
+  'm.almanac': ['Almanac', 'Almanacco'],
+  'm.almanacd': ['Every people hides a bit of real history. The label says how far to trust it.', 'Ogni popolo nasconde un po’ di storia vera. L’etichetta dice quanto fidarsi.'],
+  'm.chapters': ['From the Lost Recipe', 'Dalla Ricetta perduta'],
+  'm.chapterLocked': ['Win this chapter to read the note.', 'Vinci questo capitolo per leggere la nota.'],
+  'm.known': ['Did you know?', 'Lo sapevi?'],
+  'trust.fact': ['True', 'Vero'],
+  'trust.told': ['So they say', 'Si racconta'],
+  'trust.myth': ['False myth', 'Falso mito'],
+  'm.g.history': ['Out of the history books', 'Usciti dai libri di storia'],
+  'o.monument': ['Raise your monument: {building}', 'Innalza il monumento: {building}'],
+  'f.broth': ['One More Place', 'Un posto in più'],
+  'fd.broth': ['Finish The Lost Recipe.', 'Completa La ricetta perduta.'],
+  'f.crumbs': ['Not a Crumb Left', 'Nemmeno una briciola'],
+  'fd.crumbs': ['Earn every star of The Lost Recipe.', 'Ottieni tutte le stelle della Ricetta perduta.'],
   // names
   'u.villager': ['Villager', 'Popolano'],
   'u.militia': ['Militia', 'Miliziano'],
@@ -441,9 +461,9 @@ const D = {
   'f.swift': ['Before the Soup Cools', 'Prima che si freddi la zuppa'],
   'fd.swift': ['Win a skirmish within 12 minutes.', 'Vinci una schermaglia in meno di 12 minuti.'],
   'f.story': ['Forty Bells', 'Quaranta campane'],
-  'fd.story': ['Finish the campaign.', 'Completa la campagna.'],
+  'fd.story': ['Finish the Forty Bells campaign.', 'Completa la campagna Quaranta campane.'],
   'f.stars': ['Nothing Left Undone', 'Niente lasciato a metà'],
-  'fd.stars': ['Earn every star of the campaign.', 'Ottieni tutte le stelle della campagna.'],
+  'fd.stars': ['Earn every star of Forty Bells.', 'Ottieni tutte le stelle di Quaranta campane.'],
   'f.lands': ['Every Road', 'Ogni strada'],
   'fd.lands': ['Win on five kinds of land.', 'Vinci su cinque terreni diversi.'],
   'f.keep': ['Stone on Stone', 'Pietra su pietra'],
