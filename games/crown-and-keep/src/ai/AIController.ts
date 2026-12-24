@@ -360,7 +360,8 @@ export class AIController {
     if (world.time < world.aiGrace || this.underAttack()) return;
     const size = Math.max(3, Math.round(WAVES[Math.min(this.wave, WAVES.length - 1)]! * profile.waveSize));
     if (world.time < (200 + this.wave * 40) * profile.waveDelay || world.time - this.lastWaveAt < Math.max(70, 120 - this.wave * 6) * profile.waveDelay) return;
-    const ready = this.army.filter((unit) => !this.squad.includes(unit.id) && distance(unit.x, unit.z, this.base.x, this.base.z) < 16);
+    // Those at home, and those who chased somebody off and stand idle where the chase ended.
+    const ready = this.army.filter((unit) => !this.squad.includes(unit.id) && ((!unit.task && unit.phase === 'idle') || distance(unit.x, unit.z, this.base.x, this.base.z) < 16));
     if (ready.length < size) return;
     const group = ready.slice(0, size + 4).map((unit) => unit.id);
     this.squad.push(...group);

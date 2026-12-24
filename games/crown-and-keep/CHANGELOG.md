@@ -13,6 +13,10 @@
 - The other peoples' models are fetched in the background, so the first download stays under its limit.
 - `npm run budget` checks the large battle with two of the most detailed peoples in the last Age.
 
+### Fixed
+
+- The rival's soldiers who had chased an attack far from home no longer stand there for the rest of the match: they join the next warband.
+
 ## [0.3.1] - 2026-12-23
 
 ### Changed

@@ -69,6 +69,15 @@ describe('AI difficulty', () => {
     expect(hard.armyCap).toBeGreaterThan(easy.armyCap);
   });
 
+  it('soldiers left far from home by a chase join the next warband', async () => {
+    const w = new World(1, new TestPathing(), { difficulty: 'normal', mapType: 'meadow' });
+    const hall = w.buildings.find((b) => b.owner === 1 && b.kind === 'towncenter')!;
+    for (let i = 0; i < 10; i++) w.placeStartingUnit(1, 'militia', hall.x - 19, hall.z + 4);
+    w.time = 600;
+    await run(w, 3);
+    expect(w.aiController.wavesSent).toBe(1);
+  });
+
   it('harder levels train more units and never attack less often (summed over three seeds, 9 min)', async () => {
     const totals = { easy: { trained: 0, waves: 0 }, normal: { trained: 0, waves: 0 }, hard: { trained: 0, waves: 0 } };
     for (const level of ['easy', 'normal', 'hard'] as const) {
