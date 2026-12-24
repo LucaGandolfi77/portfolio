@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cockpit Arena — pose sheet (dev tool)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#ffb38a;font:12px monospace}canvas{display:block}</style></head>
+<body><canvas id="c" width="1400" height="900"></canvas>
+<script type="module">
+/* Dev tool: renders every clip of one rooster at a given progress. ?r=pepe&p=0.6 */
+import * as THREE from '../../../games/_vendor/three.module.js';
+import { loadRooster, loadClips } from '../js/view/rooster-glb.js';
+import { byId, ROOSTERS } from '../js/content/roosters.js';
+const q = new URLSearchParams(location.search);
+const p = Number(q.get('p') ?? 0.6);
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#ffd9b0');
+scene.add(new THREE.HemisphereLight(0xffffff, 0x886655, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 5); scene.add(sun);
+const cam = new THREE.OrthographicCamera(-7, 7, 4.5, -4.5, 0.1, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+const clips = await loadClips('../models/');
+const names = q.get('r') === 'all' ? ROOSTERS.map((r) => r.id) : Object.keys(clips);
+const cols = 7;
+const labels = [];
+for (let i = 0; i < names.length; i++) {
+  const def = byId(q.get('r') === 'all' ? names[i] : (q.get('r') || 'pepe'));
+  const v = await loadRooster(def, { base: '../models/' });
+  const x = -6 + (i % cols) * 2, y = 1.6 - Math.floor(i / cols) * 2.9;
+  v.object.position.set(x, y, 0); v.object.rotation.y = q.has('front') ? -Math.PI / 2 : 0; scene.add(v.object);
+  const anim = q.get('r') === 'all' ? (q.get('a') || 'idle') : names[i];
+  v.update({ anim: anim.startsWith('special_') ? 'special' : anim, p, loop: false }, 0.5);
+  if (anim.startsWith('special_')) { v.update({ anim, p, loop: false }, 0.5); }
+  labels.push([anim, x, y]);
+}
+renderer.render(scene, cam);
+const ctx2 = document.createElement('canvas'); // labels drawn as DOM for simplicity
+for (const [n, x, y] of labels) { const d = document.createElement('div'); d.textContent = n; d.style.cssText = `position:absolute;left:${(x + 7) / 14 * 1400 - 40}px;top:${(4.5 - y + 0.15) / 9 * 900}px`; document.body.append(d); }
+window.__done = true;
+</script></body></html>

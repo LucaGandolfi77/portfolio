@@ -1,0 +1,13 @@
+{
+  "name": "cockpit-arena",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Cartoon rooster wrestling league: real-time fights, Blender-made 3D roosters, training minigames, a championship with a story. Static PWA, no build step.",
+  "type": "module",
+  "versioning": {
+    "id": "cockpit-arena",
+    "type": "project",
+    "status": "beta",
+    "releaseDate": "2026-12-23"
+  }
+}

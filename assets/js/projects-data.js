@@ -627,10 +627,10 @@ const PROJECTS_DATA = [
   {
     "id": "cockpit-arena",
     "title": "Cockpit Arena",
-    "description": "Gestisci un gallo stilizzato: allenalo, compragli l’equipaggiamento e portalo alla vittoria del campionato. Combattimenti a turni con timing Perfect/Good/Miss, scommesse con crediti virtuali (quote, squash, storico), simulazioni AI e sfida giornaliera. PWA offline, EN/IT, zero librerie.",
+    "description": "Lega comica di wrestling tra galli cartoon: otto lottatori originali modellati e animati in Blender, combattimenti in tempo reale con guardia, schivate e Contro!, minigiochi di allenamento, rivali con carattere e un campionato con storia e finale. Sfida del giorno, tre difficoltà, tutorial, comandi touch e mancini. PWA offline, IT/EN.",
     "href": "projects/cock-fight/index.html",
     "emoji": "🐓",
-    "badge": "Sim",
+    "badge": "Game",
     "badgeColor": "#ff5d8f"
   }
 ];
