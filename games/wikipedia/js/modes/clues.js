@@ -18,7 +18,7 @@ export function cluesRound(ctx, { article, options, live = null }) {
       live ? h('p', { class: 'muted', text: t('liveTag') + ' · CC BY-SA 4.0' }) : null);
     const more = btn(t('more'), () => { play('tap'); reveal(); }, { ic: 'hint' });
     const foot = h('div', { class: 'row' }, more);
-    const root = h('div', { class: 'play clues-play' }, h('h2', { class: 'q', tabindex: '-1', text: t('cluesQ') }), box, chips, foot);
+    const root = h('div', { class: 'play clues-play' }, h('h2', { class: 'q', 'data-glass': true, tabindex: '-1', text: t('cluesQ') }), box, chips, foot);
     for (const o of options) {
       const c = press(h('button', { class: 'opt', type: 'button', 'data-glass': true, 'data-id': o.id, onclick: () => guess(o, c) }, o[lang].label));
       chips.append(c);

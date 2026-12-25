@@ -38,7 +38,7 @@ vec3 bg(vec2 px, float detail){
   float f=sin(w.x*2.3+t*.07)+cos(w.y*2.0-t*.05)+.6*sin((w.x+w.y)*1.7+t*.04);
   float k=abs(fract(f*3.2)-.5);
   float line=1.-smoothstep(.012,.042,k);
-  c+=detail*line*mix(vec3(-.12,-.11,-.09),vec3(.13,.15,.15),uDark);
+  c+=detail*line*mix(vec3(-.12,-.11,-.09),vec3(.075,.09,.09),uDark);
   return c;
 }
 void main(){

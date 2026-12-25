@@ -54,7 +54,7 @@ function home() {
   const card = (k, img, big) => press(h('button', { class: `card${big ? ' big' : ''}`, type: 'button', 'data-glass': true, 'data-mode': k, onclick: () => { play('tap'); begin(k); } },
     art(img), h('div', {}, h('h2', { text: t(k) }), h('p', { text: k === 'daily' && st.daily[TODAY()] ? t('dailyDone', { s: st.daily[TODAY()].score }) : t(k + 'Sub') }), k === 'daily' ? null : best(k))));
   show(h('section', { class: 'screen home' },
-    h('header', {}, h('h1', { tabindex: '-1', text: NAME }), h('p', { text: t('tagline') })),
+    h('header', {}, h('h1', { tabindex: '-1', text: NAME }), h('p', { 'data-glass': true, text: t('tagline') })),
     h('div', { class: 'cards' }, card('daily', 'daily', true), card('duel', 'everyday'), card('clues', 'history'), card('route', 'space')),
     h('div', { class: 'row' }, btn(t('collection'), () => collection(), { ic: 'grid' }), btn('', () => settings(), { ic: 'gear', aria: t('settings') }), btn('', () => { location.href = '../../games.html'; }, { ic: 'out', aria: t('portfolio') }))));
 }

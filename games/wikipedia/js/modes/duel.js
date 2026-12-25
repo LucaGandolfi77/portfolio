@@ -21,7 +21,7 @@ export function duelRound(ctx, { a, b, winner, ratio }) {
     };
     const cards = { a: card(a, 'a'), b: card(b, 'b') };
     const or = h('span', { class: 'or', 'data-glass': true, 'aria-hidden': 'true', text: t('or') });
-    const root = h('div', { class: 'play duel' }, h('h2', { class: 'q', tabindex: '-1', text: t('duelQ') }), h('div', { class: 'pair' }, cards.a.el, cards.b.el, or));
+    const root = h('div', { class: 'play duel' }, h('h2', { class: 'q', 'data-glass': true, tabindex: '-1', text: t('duelQ') }), h('div', { class: 'pair' }, cards.a.el, cards.b.el, or));
     ctx.mount(root);
     ctx.clock(() => answer(null));
 

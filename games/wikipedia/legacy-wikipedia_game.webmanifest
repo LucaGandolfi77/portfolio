@@ -1,8 +1,8 @@
 {
   "id": "./legacy-wikipedia_game.html",
-  "name": "Wikipedia Game — caricamento…",
-  "short_name": "Wikipedia Game — c",
-  "description": "Legacy URL for Wikipedia Game — caricamento… — opens the full game.",
+  "name": "Lemma — caricamento…",
+  "short_name": "Lemma",
+  "description": "Legacy URL for Lemma — caricamento… — opens the full game.",
   "start_url": "./legacy-wikipedia_game.html",
   "scope": "./",
   "display": "standalone",
