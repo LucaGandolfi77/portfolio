@@ -1,7 +1,7 @@
 /**
  * Boss fights in three phases. Each boss has its own attack cycle per phase; every
  * attack is marked or travels slowly enough to be dodged. Phases only move forward
- * during a fight and are worked out again when the boss gives up and goes home.
+ * during a fight and start over when the boss gives up and goes home.
  */
 import { ALIENS } from './data.js';
 import { clamp, dist } from './ai.js';
@@ -98,7 +98,8 @@ const ATTACKS = {
   walk(engine, a, t, c) { blastWalk(engine, a, Math.atan2(t.y - a.y, t.x - a.x), { dmg: a.dmg * 1.4, color: c }); },
   walk3(engine, a, t, c) {
     const ang = Math.atan2(t.y - a.y, t.x - a.x);
-    for (const off of [-0.55, 0, 0.55]) blastWalk(engine, a, ang + off, { dmg: a.dmg * 1.3, color: c });
+    // Wide enough to leave a clear lane between two lines from about 200 units out
+    for (const off of [-0.85, 0, 0.85]) blastWalk(engine, a, ang + off, { dmg: a.dmg * 1.3, color: c });
   },
   charge(engine, a, t) {
     const ang = Math.atan2(t.y + (t.vy || 0) * 0.4 - a.y, t.x + (t.vx || 0) * 0.4 - a.x);
@@ -168,10 +169,13 @@ export function bossAttack(engine, a, t) {
   return PAUSE[phase - 1];
 }
 
-/** Back home: the next fight starts from the phase that matches the hull. */
+/** Back home: the boss is whole again and the next fight starts from phase 1. */
 export function resetBoss(a) {
-  a.bossPhase = phaseFor(a.hp / a.maxHp);
-  a.enraged = a.bossPhase === 3;
+  a.hp = a.maxHp;
+  a.shield = a.maxShield;
+  a.bossPhase = 1;
+  a.enraged = false;
+  a.broods = 0;
   a.cast = null;
   a.step = 0;
 }
@@ -237,7 +241,7 @@ export function dreadnoughtSpecial(engine, dn, p, dt) {
   dn.step = (dn.step || 0) + 1;
   if (phase === 3 && dn.step % 2 === 0) {
     const ang = Math.atan2(p.y - dn.y, p.x - dn.x);
-    for (const off of [-0.5, 0, 0.5]) blastWalk(engine, dn, ang + off, { steps: 5, dmg: 700, color: '#fb923c' });
+    for (const off of [-0.85, 0, 0.85]) blastWalk(engine, dn, ang + off, { steps: 5, dmg: 700, color: '#fb923c' });
   } else {
     dn.sweepT = 2;
   }

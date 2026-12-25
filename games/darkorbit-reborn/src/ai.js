@@ -2,7 +2,7 @@
  * Steering, perception and combat behaviour shared by aliens and pilots.
  * Pure simulation code: no DOM, and all randomness goes through engine.rng.
  */
-import { bossAttack, isBossType, resetBoss, updateBoss } from './bosses.js';
+import { bossAttack, dismissBrood, isBossType, resetBoss, updateBoss } from './bosses.js';
 import { ALIENS } from './data.js';
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -158,7 +158,10 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
 
   const sep = separation(a, s.aliens, a.size * 1.7 + 50);
   if (!t) {
-    if (a.mode === 'fight' || a.mode === 'flee') a.mode = 'return';
+    if (a.mode === 'fight' || a.mode === 'flee') {
+      a.mode = 'return';
+      if (def.isBoss) dismissBrood(engine, a);
+    }
     idleAlien(engine, a, dt, sep);
     keepInside(a, bounds);
     return;
@@ -281,7 +284,7 @@ function idleAlien(engine, a, dt, sep) {
     const d = dist(a.x, a.y, a.homeX, a.homeY);
     if (d < 160) {
       a.mode = 'idle';
-      if (a.bossPhase) resetBoss(a);
+      if (isBossType(a.typeId)) resetBoss(a);
     }
     a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.06 * dt);
     a.shield = Math.min(a.maxShield, a.shield + a.maxShield * 0.1 * dt);

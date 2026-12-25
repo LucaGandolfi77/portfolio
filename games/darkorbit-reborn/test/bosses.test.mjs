@@ -118,3 +118,31 @@ test('Leviathan and mothership change phase with their armour and core', () => {
   assert.equal(s.dreadnought.bossPhase, 3);
   assert.ok(bolts > 5);
 });
+
+test('a boss that gives up goes home, heals, loses its brood and restarts from phase 1', () => {
+  const { e, s, boss } = arena('emperor_kristallon');
+  boss.hp = boss.maxHp * 0.3;
+  run(e, 14, () => { s.player.x = 3000; s.player.y = 2600; });
+  assert.equal(boss.bossPhase, 3);
+  assert.ok(boss.broods > 0);
+  s.player.x = 300; s.player.y = 300;
+  run(e, 40, () => { s.player.x = 300; s.player.y = 300; });
+  assert.equal(boss.mode, 'idle');
+  assert.deepEqual([boss.bossPhase, boss.enraged, boss.broods, boss.hp], [1, false, 0, boss.maxHp]);
+  assert.equal(s.aliens.filter((a) => a.bossId).length, 0);
+});
+
+test('area damage can kill the boss and its brood together; a dead add frees the target', () => {
+  const { e, s, boss } = arena('emperor_kristallon');
+  const adds = [0, 1, 2].map((i) => e.spawnAlien('protegit', 3050 + i * 20, 2620, { bossId: boss.id }));
+  s.targetId = adds[0].id; s.autoFire = true;
+  e.damageAlien(adds[0], 1e9);
+  assert.equal(s.targetId, null);
+  boss.x = 3100; boss.y = 2600; boss.shield = 0; boss.hp = 1;
+  adds.slice(1).forEach((a) => { a.shield = 0; a.hp = 1; });
+  s.bombCd = 0;
+  assert.notEqual(e.useNovaBurst(true), false);
+  assert.equal(s.aliens.length, 0);
+  run(e, 2);
+  assert.equal(s.boxes.length, 0);
+});
