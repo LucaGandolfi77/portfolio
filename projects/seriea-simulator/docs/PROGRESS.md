@@ -26,16 +26,17 @@ Partita, tutorial, partita veloce, carriera completa, due lingue, vetro, suoni g
 
 | Livello | tutto al vice | pollice maldestro | medio | preciso |
 |---|---|---|---|---|
-| Passeggiata | 33/29/38, 0,88 | 37/34/29, 0,90 | 57/30/13, 1,27 | 62/28/10, 1,27 |
-| Domenica | 20/32/48, 0,77 | 22/32/47, 0,70 | 35/40/25, 0,93 | 48/35/17, 1,08 |
-| Derby | 20/29/52, 0,81 | 12/25/63, 0,62 | 28/30/43, 0,93 | 33/34/32, 0,92 |
-| Campanile | 20/27/53, 0,84 | 12/23/65, 0,57 | 20/28/53, 0,78 | 21/27/52, 0,81 |
+| Passeggiata | 33/29/38, 0,88 | 40/31/29, 0,95 | 55/31/14, 1,27 | 64/27/10, 1,31 |
+| Domenica | 20/32/48, 0,77 | 21/34/45, 0,75 | 35/41/24, 0,93 | 52/32/16, 1,15 |
+| Derby | 20/29/52, 0,81 | 18/20/62, 0,70 | 23/34/43, 0,87 | 34/30/37, 0,92 |
+| Campanile | 20/27/53, 0,84 | 13/19/68, 0,57 | 18/25/57, 0,77 | 19/28/52, 0,78 |
 
   Il vice ha visione 0,3 (0,5 all'inizio; le squadre del computer 0,66 nelle altre partite): il gioco lo dice accanto al pulsante.
-  La bravura pesa più in difesa che in attacco: tra medio e preciso i gol segnati cambiano poco (si equivalgono ovunque tranne a Domenica).
+  La bravura pesa più in difesa che in attacco: tra medio e preciso i gol segnati cambiano poco (la differenza è netta solo a Domenica).
   A Campanile giocare rende quanto affidarsi al vice: resta il livello da ritarare con persone vere.
   `attack.mjs` prova attaccanti diversi sulle stesse azioni: maldestro 12%, medio 15%, preciso 18% di gol.
-- Partite in tempo reale con gesti simulati: 4 min 12 s, 4 min 59 s (Chromium, casa) e 4 min 24 s (WebKit, trasferta); 13-14 azioni, da 2 a 32 s l'una.
+- Partite in tempo reale con gesti simulati: da 4 min 12 s a 5 min 28 s; 13-17 azioni, da 1 a 32 s l'una.
+- Inquadratura dei calci d'angolo e dei palloni vicini al fondo: ora lungo il cross (giocatori visibili battendo un angolo: da 1 a 17 su 22).
 - Rigori di coppa giocati nel gioco vero (WebKit): serie finita 5-6 e registrata in carriera.
 - Fluidità su questo Mac, 390x844 a densità 3: 60 fps, p99 16,8 ms anche con CPU rallentata 6 volte (la GPU resta quella del Mac; misurati i primi 16 s di partita).
   WebKit a densità 2, durante la registrazione video: mediana 17 ms, p95 24 ms.
