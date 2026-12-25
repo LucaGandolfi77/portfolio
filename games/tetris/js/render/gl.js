@@ -78,8 +78,8 @@ void main(){
   back.r=scene(vPx+off*.94,2.).r; back.g=scene(vPx+off,2.).g; back.b=scene(vPx+off*1.07,2.).b;
   float under=l.g; vec3 c;
   bool clear=kind==6;
-  vec3 body=tint*(clear?.16:.40)*(.30+1.25*under)*(1.14-.28*vUv.y*step(.5,edge)-.10*sin(q.x*.9+q.y*.7));
-  c=body+back*mix(vec3(1),tint,.8)*(clear?2.1:1.9);
+  vec3 deep=mix(tint,tint*tint*1.15,clear?0.:.55); vec3 body=deep*(clear?.16:.46)*(.30+1.25*under)*(1.14-.28*vUv.y*step(.5,edge)-.10*sin(q.x*.9+q.y*.7));
+  c=body+back*mix(vec3(1),tint,.8)*(clear?2.1:1.9)+tint*.10*smoothstep(.0,.5,edge);
   // light gathers at the edge away from the lamp
   float far=clamp(dot(n,-normalize(L.xy)),0.,1.); c+=mix(tint,vec3(1),.25)*far*far*(clear?.34:.55);
   float rim=smoothstep(.55,1.,edge); c*=1.-.32*rim*(1.-far);

@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { PUZZLES, TUTORIAL } from '../js/puzzles.js'; import { Game } from '../js/core/game.js'; import { STRINGS } from '../js/i18n.js'; import { place } from './_play.mjs';
+const solve = (p) => { const g = new Game({ mode: 'puzzle', puzzle: p }); for (const [r, x, melt] of p.sol) { assert.equal(g.phase, 'fall', p.id); assert.ok(place(g, { r, x, melt: !!melt }), `${p.id}: move not reachable`); } return g; };
+test('thirty puzzles, six for each chapter, with unique ids', () => { assert.equal(PUZZLES.length, 30); assert.equal(new Set(PUZZLES.map((p) => p.id)).size, 30); for (let c = 0; c < 5; c++) assert.equal(PUZZLES.filter((p) => p.ch === c).length, 6); });
+for (const p of [...PUZZLES, ...TUTORIAL]) test(`${p.id} can be solved in the real game`, () => { const g = solve(p); assert.equal(g.phase, 'won'); });
+test('no puzzle starts solved or with a lit pane', () => { for (const p of [...PUZZLES, ...TUTORIAL]) { const g = new Game({ mode: 'puzzle', puzzle: p }); assert.equal(g.phase, 'fall'); assert.equal(g.board.bridges().length, 0); assert.equal(g.board.clone().settle(), 0, `${p.id} floats`); } });
+test('both languages have the same texts', () => { const keys = (o, a = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${a}${k}.`) : [a + k])).sort(); assert.deepEqual(keys(STRINGS.it), keys(STRINGS.en)); });
