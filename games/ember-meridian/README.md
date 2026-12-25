@@ -26,13 +26,13 @@ A fast 2.5D space shooter: a Three.js renderer over a deterministic, headless en
 - **Crucible trials**, Hollow Regent black-hole sector, Halcite fog field, Last Banner Arena and Comet Ball event.
 - **EN / IT**, desktop (WASD, click to move, hotkeys) and mobile (virtual joystick), with a 2D battery saver.
 
-The folder name and internal ids (`darkorbit-reborn`, `streuner`, `mmo`…) predate the current name. They stay so links and saves keep working, and `test/names.test.mjs` checks that none of them reaches the screen.
+Internal ids (`streuner`, `mmo`…) and save keys (`darkorbit_reborn_*`) predate the current name. They stay so saves keep working, and `test/names.test.mjs` checks that none of them reaches the screen. The old address, `games/darkorbit-reborn/`, only forwards here.
 
 ## Build & Test
 ```bash
-/opt/homebrew/bin/blender --background --python games/darkorbit-reborn/blender/build_all.py
+/opt/homebrew/bin/blender --background --python games/ember-meridian/blender/build_all.py
 # ships only: models, then portraits and 2D sprites
-/opt/homebrew/bin/blender -b --python games/darkorbit-reborn/blender/build_fleet.py
-/opt/homebrew/bin/blender -b --python games/darkorbit-reborn/blender/render_fleet.py -- phoenix goliath
-node --test games/darkorbit-reborn/test/engine.test.mjs
+/opt/homebrew/bin/blender -b --python games/ember-meridian/blender/build_fleet.py
+/opt/homebrew/bin/blender -b --python games/ember-meridian/blender/render_fleet.py -- phoenix goliath
+node --test games/ember-meridian/test/engine.test.mjs
 ```

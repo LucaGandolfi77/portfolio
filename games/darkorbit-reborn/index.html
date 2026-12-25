@@ -1,232 +1,34 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#050816">
-  <meta name="description" content="Ember Meridian — unified 2.5D Three.js space MMO with Blender 3D animated ships, faction AI pilots, drone formations, Black Hole sector, Spark Crucible, and Trade Auction.">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Ember Meridian — 2.5D Space MMO</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="../_kit/a11y.css">
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="This game is now called Ember Meridian and has a new address.">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="3;url=../ember-meridian/index.html">
+<title>Ember Meridian</title>
+<link rel="canonical" href="../ember-meridian/index.html">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 </head>
-<body>
-  <div id="app">
-    <canvas id="glCanvas"></canvas>
-    <canvas id="overlayCanvas"></canvas>
-
-    <!-- Loading Overlay -->
-    <div id="loadingOverlay" class="overlay-screen">
-      <div class="glass-card center-card">
-        <h1 class="brand">EMBER MERIDIAN</h1>
-        <p class="muted" id="loadLabel">Loading Blender 3D Fleet...</p>
-        <div class="progress-bar"><div id="loadFill" class="progress-fill" style="width:0%"></div></div>
-      </div>
-    </div>
-
-    <!-- Start / Pilot Creation Screen -->
-    <div id="startScreen" class="overlay-screen hidden">
-      <div class="glass-card start-card holo-3d">
-        <div class="start-hero-3d">
-          <img src="./assets/ui/start_backdrop.png" alt="Ember Meridian 3D Flagship Vista">
-          <div class="start-hero-overlay">
-            <h1 class="brand" data-i18n="gameTitle">EMBER MERIDIAN</h1>
-            <button id="btnStartLang" class="pill-btn">EN / IT</button>
-          </div>
-        </div>
-        <p class="muted" data-i18n="subtitle">Unified 2.5D Space MMO · Blender 3D</p>
-
-        <div id="resumeBox" class="resume-box hidden">
-          <div id="resumeSummary" class="resume-summary"></div>
-          <button id="btnResume" class="primary-btn" data-i18n="resume">Resume Flight</button>
-        </div>
-
-        <div class="field">
-          <label for="inputCallsign" data-i18n="callsign">Pilot Callsign</label>
-          <input id="inputCallsign" type="text" maxlength="18" value="VegaPilot" autocomplete="off">
-        </div>
-
-        <div class="field">
-          <label data-i18n="chooseFaction">Choose Company</label>
-          <div class="faction-grid" id="factionGrid">
-            <button type="button" class="faction-btn active" data-faction="mmo">
-              <strong style="color:#ef4444">KHF</strong>
-              <small>Kharon Foundry</small>
-            </button>
-            <button type="button" class="faction-btn" data-faction="eic">
-              <strong style="color:#38bdf8">TDL</strong>
-              <small>Tidal League</small>
-            </button>
-            <button type="button" class="faction-btn" data-faction="vru">
-              <strong style="color:#22c55e">VDA</strong>
-              <small>Verdant Accord</small>
-            </button>
-          </div>
-        </div>
-
-        <button id="btnLaunch" class="primary-btn" data-i18n="launch">Launch Ship</button>
-      </div>
-    </div>
-
-    <!-- In-Game HUD -->
-    <div id="hud" class="hidden">
-      <header class="hud-top">
-        <div class="hud-vitals glass-panel holo-chamfer">
-          <div class="vital-row">
-            <span class="badge" id="hudLevel">LVL 1</span>
-            <span id="hudImmortal" class="badge immortal-badge hidden">∞ IMMORTAL</span>
-            <span id="hudPeace" class="badge hidden" style="color:#7dd3fc">🕊 SAFE ZONE</span>
-            <span id="hudAutoRep" class="badge hidden" style="color:#4ade80">🔧 REPAIR</span>
-            <span id="hudPilot" class="pilot-name">Pilot</span>
-            <span id="hudWanted" class="wanted-stars"></span>
-            <span id="hudRank" class="muted">Space Pilot</span>
-          </div>
-          <div class="bars-grid">
-            <div class="bar-wrap"><span data-i18n="hull">Hull</span><div class="bar"><div id="barHp" class="fill hp"></div></div><em id="valHp">0</em></div>
-            <div class="bar-wrap"><span data-i18n="shield">Shield</span><div class="bar"><div id="barShd" class="fill shd"></div></div><em id="valShd">0</em></div>
-            <div class="bar-wrap"><span data-i18n="energy">Energy</span><div class="bar"><div id="barEng" class="fill eng"></div></div><em id="valEng">0</em></div>
-          </div>
-          <div class="cur-row">
-            <span>🪙 <strong id="valCredits">0</strong></span>
-            <span>💎 <strong id="valLumen">0</strong></span>
-            <span>⚡ <strong id="valEnergyHud">20</strong></span>
-          </div>
-        </div>
-
-        <!-- Target Inspector -->
-        <div id="targetInspector" class="target-inspector glass-panel holo-chamfer hidden">
-          <div class="row-between">
-            <strong id="tgtName">Target</strong>
-            <span id="tgtTag" class="badge">NPC</span>
-          </div>
-          <div class="bar-wrap"><span>HP</span><div class="bar"><div id="tgtHpBar" class="fill hp"></div></div><em id="tgtHpVal">0</em></div>
-          <div class="bar-wrap"><span>SHD</span><div class="bar"><div id="tgtShdBar" class="fill shd"></div></div><em id="tgtShdVal">0</em></div>
-        </div>
-
-        <div class="hud-sector glass-panel holo-chamfer">
-          <div id="hudMapName" class="sector-title">K-1</div>
-          <div class="sector-actions">
-            <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
-            <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
-            <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
-            <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
-            <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
-            <button id="btnOptions" class="mini-btn" data-i18n-label="options" aria-label="Options" title="Options (O)" aria-haspopup="true" aria-expanded="false" aria-controls="optionsMenu">⚙️</button>
-          </div>
-        </div>
-
-        <div class="minimap-wrap glass-panel">
-          <canvas id="minimap" width="150" height="108"></canvas>
-          <div id="hudCoords" class="coords-label">X: 000 · Y: 000</div>
-        </div>
-      </header>
-
-      <div id="optionsMenu" class="options-menu glass-panel hidden" role="group" data-i18n-label="options" aria-label="Options">
-        <strong data-i18n="options">Options</strong>
-        <button id="btn2D" class="opt-row"><span data-i18n="optGraphics">Graphics</span><em id="opt2D">3D</em></button>
-        <button id="btnCine" class="opt-row" title="K"><span data-i18n="cineCam">Cine-Cam</span><em id="optCine">Off</em></button>
-        <button id="btnMusic" class="opt-row"><span data-i18n="optMusic">Music</span><em id="optMusic">On</em></button>
-        <button id="btnMute" class="opt-row"><span data-i18n="optSound">Sound</span><em id="optSound">On</em></button>
-        <button id="btnLang" class="opt-row"><span data-i18n="optLanguage">Language</span><em id="optLang">English</em></button>
-      </div>
-
-      <div id="toastStack" class="toast-stack"></div>
-      <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
-      <div id="beaconBar" class="beacon-bar glass-panel holo-chamfer hidden"></div>
-      <div id="warpBanner" class="warp-banner glass-panel holo-chamfer hidden"></div>
-      <div id="streakBanner" class="streak-banner hidden"></div>
-      <div id="radWarning" class="bh-warning hidden">☢ RADIATION ZONE — RETURN TO SECTOR!</div>
-      <button id="portalPrompt" class="portal-prompt hidden" title="Jump Portal [E]">⬡ JUMP</button>
-      <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
-
-      <!-- Comms & Combat Log -->
-      <div id="commsLog" class="comms-log glass-panel"></div>
-
-      <!-- Mobile Joystick -->
-      <div id="joystickZone" class="joystick-zone">
-        <div id="joystickKnob" class="joystick-knob"></div>
-      </div>
-
-      <!-- Quick Attack Floating Button (Mobile Thumb & Desktop Ctrl) -->
-      <button id="btnQuickAttack" class="quick-attack-btn" title="[Ctrl] Quick Attack Nearest Enemy / NPC">
-        <kbd>Ctrl</kbd>
-        <span class="qa-icon">🎯</span>
-        <small>ATTACK</small>
-      </button>
-
-      <!-- Bottom Hotbar -->
-      <footer class="hud-bottom glass-panel holo-chamfer">
-        <div class="ammo-bar" id="ammoBar"></div>
-        <div class="action-bar">
-          <button id="btnShield" class="act-btn" title="[7] Flash Shield"><kbd>7</kbd>🛡️<small id="valShieldCd"></small></button>
-          <button id="btnBomb" class="act-btn" title="[8] Nova Burst (20% HP)"><kbd>8</kbd>☢️<small id="valBombCd"></small></button>
-          <button id="btnEmp" class="act-btn" title="[9] Scrambler Pulse (or X)"><kbd>9</kbd>⚡<small id="valEmpCd"></small></button>
-          <button id="btnMine" class="act-btn" title="[0] Tactical Mine (or G)"><kbd>0</kbd>💣<small id="valMineCd"></small></button>
-          <button id="btnCloak" class="act-btn" title="[Q] Cloak Field"><kbd>Q</kbd>👻<small id="valCloakCd"></small></button>
-          <button id="btnRepair" class="act-btn" title="[R] Repair Bot"><kbd>R</kbd>🔧<small id="valRepairCd"></small></button>
-          <button id="btnAbility" class="act-btn" title="[T] Ship Special Ability"><kbd>T</kbd>✨<small id="valAbilityCd"></small></button>
-          <button id="btnFire" class="act-btn" title="[F] Autofire"><kbd>F</kbd>🔫</button>
-          <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
-          <button id="btnHellstorm" class="act-btn" title="[B] Volley Rack 5-Salvo"><kbd>B</kbd>🔥<small id="valHst">5/5</small></button>
-          <button id="btnAutoRkt" class="act-btn" title="[U] Auto-Rockets"><kbd>U</kbd>🎯<small>AUTO</small></button>
-          <button id="btnJump" class="act-btn" title="[E] Jump Portal (3s)"><kbd>E</kbd>⬡</button>
-          <button id="btnBoost" class="act-btn" title="[Shift] Boost">💨</button>
-        </div>
-      </footer>
-    </div>
-
-    <!-- Command / Station Modal -->
-    <div id="commandModal" class="overlay-screen hidden">
-      <div class="glass-card modal-card holo-chamfer">
-        <div class="modal-head">
-          <div class="modal-brand">
-            <strong>COMMAND DECK</strong>
-            <span id="modalWallet" class="modal-wallet">🪙 0 · 💎 0</span>
-          </div>
-          <button id="btnCloseModal" class="pill-btn" data-i18n="close">Close</button>
-        </div>
-        <div class="modal-layout">
-          <nav class="tabs" id="modalTabs">
-            <button class="tab-btn active" data-tab="hangar">🚀 <span data-i18n="hangar">Hangar</span></button>
-            <button class="tab-btn" data-tab="shop">🛒 <span data-i18n="shop">Shop</span></button>
-            <button class="tab-btn" data-tab="auction">⚖️ <span data-i18n="auction">Auction</span></button>
-            <button class="tab-btn" data-tab="starmap">🗺️ <span data-i18n="starMap">Star Map</span></button>
-            <button class="tab-btn" data-tab="ore">⚙️ <span data-i18n="upgradesSkylab">Upgrades & Orbital Works</span></button>
-            <button class="tab-btn" data-tab="pilot">🤖 <span data-i18n="pilotPet">Pilot & Kite</span></button>
-            <button class="tab-btn" data-tab="cbs">🏰 <span data-i18n="cbsTab">Clan Station</span></button>
-            <button class="tab-btn" data-tab="events">⚔️ <span data-i18n="events">Events</span></button>
-            <button class="tab-btn" data-tab="system">⚙️ <span data-i18n="system">System</span></button>
-          </nav>
-          <div id="modalBody" class="modal-body"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Death Screen -->
-    <div id="deathModal" class="overlay-screen hidden">
-      <div class="glass-card center-card">
-        <h2 style="color:#ef4444" data-i18n="destroyed">SHIP DESTROYED</h2>
-        <button id="btnRespawn" class="primary-btn" data-i18n="respawn">Respawn at Home Station</button>
-      </div>
-    </div>
-
-    <!-- Automated Test Report Overlay -->
-    <div id="testModal" class="overlay-screen hidden">
-      <div class="glass-card modal-card">
-        <div class="modal-head">
-          <strong>Ember Meridian — Self-Test Engine</strong>
-          <button id="btnCloseTest" class="pill-btn">Close</button>
-        </div>
-        <pre id="testOutput" class="test-output"></pre>
-      </div>
-    </div>
-  </div>
-
-  <script src="../../top_buttons.js"></script>
-  <script type="module" src="./src/ui.js"></script>
+<body style="margin:0;background:#050816;color:#e2e8f0;font:600 16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
+<p>This game moved. <a style="color:#7dd3fc" href="../ember-meridian/index.html">Open Ember Meridian</a></p>
+<script>
+// Old address: retire the offline copy installed from this folder, then open the game.
+// Saves live in localStorage, shared by the whole site, so progress carries over.
+(function () {
+  var here = new URL('./', location.href).href;
+  var moved = false;
+  function go() {
+    if (moved) return;
+    moved = true;
+    location.replace('../ember-meridian/index.html' + location.search + location.hash);
+  }
+  setTimeout(go, 1500);
+  if (!('serviceWorker' in navigator)) { go(); return; }
+  navigator.serviceWorker.getRegistrations().then(function (regs) {
+    return Promise.all(regs.filter(function (r) { return r.scope === here; }).map(function (r) { return r.unregister(); }));
+  }).catch(function () {}).then(go);
+})();
+</script>
 </body>
 </html>

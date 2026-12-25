@@ -6,6 +6,7 @@
 - Bosses fight in three phases with their own attacks: pulls, bolt rings, spirals, webs, charges, walking blasts and summoned broods. Boss hulls are larger so fights last about a minute.
 - Options menu for graphics, cine-cam, music, sound and language. It works by keyboard (O) and on phones.
 - Name labels sit above large ships; the radar keeps its corner on medium screens.
+- New address, `games/ember-meridian/`. The old one forwards here and progress carries over.
 - Fixed console errors caused by shared scripts loaded the wrong way.
 
 ## [0.2.0] - 2026-12-25

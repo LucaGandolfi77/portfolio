@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as data from '../src/data.js';
-import { GameEngine } from '../src/engine.js';
+import { GameEngine, SAVE_KEY } from '../src/engine.js';
 
 const BANNED = new RegExp([
   'dark ?orbit', 'streuner', 'lordakia', 'saimon', 'mordon', 'devolarium', 'sibelon', 'kristall[io]n', 'cubikon',
@@ -69,4 +69,11 @@ test('names from an older save do not come back', () => {
   e.loadSerialized(JSON.stringify(save));
   assert.deepEqual(e.state.gateMaterializer.lastSpins, []);
   for (const p of e.state.pilots) noOldNames(p.callsign);
+});
+
+test('the old address forwards here and existing saves keep their key', () => {
+  const old = readFileSync(new URL('../../darkorbit-reborn/index.html', import.meta.url), 'utf8');
+  assert.match(old, /location\.replace\('\.\.\/ember-meridian\/index\.html'/);
+  noOldNames(old.replace(/<script>[\s\S]*<\/script>/, ' ').replace(/<[^>]+>/g, ' '));
+  assert.equal(SAVE_KEY, 'darkorbit_reborn_save_v1');
 });
