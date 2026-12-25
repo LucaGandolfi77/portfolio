@@ -223,6 +223,23 @@
       }
     },
     {
+      "id": "ago-e-fieno",
+      "type": "game",
+      "title": "Ago & Fieno",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-25",
+      "url": "games/ago-e-fieno/",
+      "dir": "games/ago-e-fieno",
+      "source": "games/ago-e-fieno/version.json",
+      "readme": "games/ago-e-fieno/README.md",
+      "changelog": "games/ago-e-fieno/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ago-e-fieno/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
+    },
+    {
       "id": "air-hockey",
       "type": "game",
       "title": "Air Hockey",

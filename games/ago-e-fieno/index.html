@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10382b">
+<title>Ago &amp; Fieno</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="field" aria-label="Pagliaio. Scorri per spostare il fieno e tocca l’ago."></canvas>
+<main>
+<header>
+<div class="row">
+<button id="sound" aria-label="Audio" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<h1>Ago <i>&amp;</i> Fieno</h1>
+<button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+</div>
+<div class="stats"><strong id="level">Livello 1</strong><span id="steps"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg><time>00:00</time></div>
+</header>
+<footer>
+<div id="tip" aria-live="polite">Scorri il fieno e tocca l’ago</div>
+<button id="hint"><svg viewBox="0 0 24 24"><path d="M3 4h6v10a3 3 0 0 0 6 0V4h6v10a9 9 0 0 1-18 0ZM3 9h6m6 0h6"/></svg>Calamita <small>+5 s</small></button>
+</footer>
+</main>
+<dialog>
+<div class="badge"></div>
+<h2></h2>
+<p></p>
+<button id="go"></button>
+<button id="reset">Ricomincia dal primo livello</button>
+</dialog>
+<script src="game.js"></script>
+</body></html>
