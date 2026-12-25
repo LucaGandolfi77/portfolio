@@ -26,14 +26,15 @@ Partita, tutorial, partita veloce, carriera completa, due lingue, vetro, suoni g
 
 | Livello | tutto al vice | pollice maldestro | medio | preciso |
 |---|---|---|---|---|
-| Passeggiata | 33/29/38, 0,88 | 40/31/29, 0,95 | 55/31/14, 1,27 | 64/27/10, 1,31 |
-| Domenica | 20/32/48, 0,77 | 21/34/45, 0,75 | 35/41/24, 0,93 | 52/32/16, 1,15 |
-| Derby | 20/29/52, 0,81 | 18/20/62, 0,70 | 23/34/43, 0,87 | 34/30/37, 0,92 |
-| Campanile | 20/27/53, 0,84 | 13/19/68, 0,57 | 18/25/57, 0,77 | 19/28/52, 0,78 |
+| Passeggiata | 33/29/38, 0,88 | 38/32/30, 0,95 | 53/33/14, 1,25 | 63/27/10, 1,34 |
+| Domenica | 20/32/48, 0,77 | 21/35/45, 0,71 | 39/33/28, 1,02 | 54/31/15, 1,18 |
+| Derby | 20/29/52, 0,81 | 22/21/58, 0,76 | 25/32/43, 0,87 | 37/26/38, 1,01 |
+| Campanile | 20/27/53, 0,84 | 12/20/68, 0,60 | 20/25/55, 0,81 | 25/29/47, 0,86 |
 
   Il vice ha visione 0,3 (0,5 all'inizio; le squadre del computer 0,66 nelle altre partite): il gioco lo dice accanto al pulsante.
-  La bravura pesa più in difesa che in attacco: tra medio e preciso i gol segnati cambiano poco (la differenza è netta solo a Domenica).
-  A Campanile giocare rende quanto affidarsi al vice: resta il livello da ritarare con persone vere.
+  Chi mira meglio segna di più a ogni livello, ma la bravura pesa soprattutto in difesa.
+  A Campanile un giocatore medio rende quanto il vice, uno preciso poco di più: livello da ritarare con persone vere.
+  Corretto: da sinistra metà della porta non era riconosciuta come tiro (finestra calcolata su due angoli). C'è un test.
   `attack.mjs` prova attaccanti diversi sulle stesse azioni: maldestro 12%, medio 15%, preciso 18% di gol.
 - Partite in tempo reale con gesti simulati: da 4 min 12 s a 5 min 28 s; 13-17 azioni, da 1 a 32 s l'una.
 - Inquadratura dei calci d'angolo e dei palloni vicini al fondo: ora lungo il cross (giocatori visibili battendo un angolo: da 1 a 17 su 22).
@@ -43,7 +44,7 @@ Partita, tutorial, partita veloce, carriera completa, due lingue, vetro, suoni g
 - Peso: prima pagina 0,31 MB, con il campo 2,9 MB, tutto offline 3,3 MB (non compressi).
 - Piede a terra: scivola di circa l'8% della velocità di corsa (30% al passo lento).
 - Contrasto dei testi sul vetro: minimo 5,3:1 con nero o bianco puro dietro.
-- `season-e2e.mjs`: stagioni intere dall'interfaccia. Sul codice finale: Chromium it e WebKit en, offline con il server spento. Prima: Chromium it e WebKit it online, Chromium en offline (2 stagioni). Quasi tutte le partite affidate al vice, 3-5 aperte in campo.
+- `season-e2e.mjs`: stagioni intere dall'interfaccia. Sul codice finale: Chromium en, offline con il server spento; WebKit it offline subito prima dell'ultima correzione alla mira. Prima: Chromium it e WebKit it online, Chromium en offline (2 stagioni). Quasi tutte le partite affidate al vice, 3-5 aperte in campo.
 
 ## Non verificato
 iPhone vero, suono ascoltato da una persona, difficoltà con giocatori veri, simulatore iOS (Xcode non installato).
