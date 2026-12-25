@@ -1,5 +1,6 @@
 /** The whole game without a single pixel: fixed steps, seeded dice, events out. Runs the same in Node and in the browser. */
 import { answers } from './after.js';
+import { Crowd } from './crowd.js';
 import { Rng, clamp, damp, angDiff, dist2, yawTo, segPoint, smooth, lerp } from '../core/math.js';
 import { World } from './world.js';
 import { makePlayer, stepPlayer, noteAt, aimCamera, startVault, findLedge } from './player.js';
@@ -26,7 +27,7 @@ export class Sim {
     const s = o.at || layout.spots.start; this.player = makePlayer(s.x, s.y, s.z, s.yaw);
     this.lampCells = new Map(); for (const l of this.lamps) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor(l.x / 12) + a) * 4096 + Math.floor(l.z / 12) + b; (this.lampCells.get(k) || this.lampCells.set(k, []).get(k)).push(l); }
     if (o.spawns !== false) for (const q of layout.spawns) this.spawn(q);
-    this.updateSky();
+    this.updateSky(); if (o.crowd !== false) this.crowd = new Crowd(this);
   }
 
   get diff() { return DIFFICULTY[this.difficulty]; }
@@ -57,6 +58,7 @@ export class Sim {
     if (inp.act && this.prompts[0]) this.act(this.prompts[0]); else if (inp.act2 && this.prompts[1]) this.act(this.prompts[1]);
     this.quests?.step(dt);
     if (this.machines.some((m) => m.gone)) { for (const m of this.machines) if (m.gone) this.quests?.fell(m); this.machines = this.machines.filter((m) => !m.gone); }
+    this.crowd?.step(dt);
   }
 
   // ── sky, light, steam ─────────────────────────────────────────────────────
@@ -202,7 +204,7 @@ export class Sim {
   onStall(m) { this.emit('objective', { k: 'stall', kind: m.kind }); }
   onBreak(m, id, how) { this.stats('break', m.kind, id); this.quests?.heard('break', { kind: m.kind, part: id, m, how }); }
   stats(k, a) { const s = (this.record ??= {}); s[k] = (s[k] || 0) + 1; }
-  finish(m, how) { this.kills[m.kind] = (this.kills[m.kind] || 0) + 1; this.stats(how, m.kind); this.gainXp?.(m.def.xp * (how === 'tuned' ? 1.3 : how === 'burst' ? 0.8 : 1)); this.emit('finish', { kind: m.kind, how, m: m.uid }); this.quests?.heard('finish', { kind: m.kind, how, m }); }
+  finish(m, how) { this.kills[m.kind] = (this.kills[m.kind] || 0) + 1; this.stats(how, m.kind); this.gainXp?.(m.def.xp * (how === 'tuned' ? 1.3 : how === 'burst' ? 0.8 : 1)); this.emit('finish', { kind: m.kind, how, m: m.uid }); this.crowd?.relief(m); this.quests?.heard('finish', { kind: m.kind, how, m }); }
   drop(k, n, x, y, z) { this.pickups.push({ k, n: Math.max(1, Math.round(n)), x, y, z, vx: this.rng.range(-2, 2), vy: this.rng.range(2.5, 4.5), vz: this.rng.range(-2, 2), t: 0 }); }
   gain(k, n) { if (CRAFT[k]) this.ammo[k] = Math.min(this.maxOf(k), (this.ammo[k] || 0) + n); else this.bag[k] = (this.bag[k] || 0) + n; this.emit('gain', { k, n }); }
   stepPickups(dt) { const p = this.player; for (const q of this.pickups) { q.t += dt; const d = Math.hypot(q.x - p.x, q.z - p.z); if (q.t > 0.5 && d < 3.2 && Math.abs(q.y - p.y - 0.8) < 3) { const k = Math.min(1, dt * 9); q.x += (p.x - q.x) * k; q.y += (p.y + 0.9 - q.y) * k; q.z += (p.z - q.z) * k; if (d < 0.7) { q.gone = true; this.gain(q.k, q.n); } continue; } const g = this.world.ground(q.x, q.z, q.y + 0.2, 0.3) + 0.15; if (q.y > g || q.vy > 0) { q.vy -= 14 * dt; q.x += q.vx * dt; q.y = Math.max(g, q.y + q.vy * dt); q.z += q.vz * dt; } if (q.t > 240) q.gone = true; } if (this.pickups.some((q) => q.gone)) this.pickups = this.pickups.filter((q) => !q.gone); }
