@@ -1,0 +1,348 @@
+{
+ "fresh_b1": {
+  "save": {
+   "v": 1,
+   "zone": "isfet",
+   "brazier": "b1",
+   "stats": {
+    "vitality": 1,
+    "endurance": 1,
+    "strength": 1,
+    "maat": 1
+   },
+   "ka": 0,
+   "heart": 3,
+   "deeds": {},
+   "flaskLevel": 0,
+   "extraFlasks": 0,
+   "items": [],
+   "amulets": [],
+   "equipped": [],
+   "leftHand": "buckler",
+   "weapon": "khopesh",
+   "weapons": [
+    "khopesh"
+   ],
+   "spell": null,
+   "spells": [],
+   "flags": {
+    "lit_b1": true
+   },
+   "bosses": [],
+   "altars": [],
+   "pickups": [],
+   "drop": null,
+   "deaths": 0,
+   "playTime": 0,
+   "ng": 0
+  },
+  "secrets": {
+   "senetWon": false,
+   "lotusGiven": false,
+   "scarabFound": false,
+   "endings": []
+  }
+ },
+ "isfet_b2_drop": {
+  "save": {
+   "v": 1,
+   "zone": "isfet",
+   "brazier": "b2",
+   "stats": {
+    "vitality": 1,
+    "endurance": 1,
+    "strength": 1,
+    "maat": 1
+   },
+   "ka": 310,
+   "heart": 5,
+   "deeds": {},
+   "flaskLevel": 0,
+   "extraFlasks": 0,
+   "items": [
+    "papyrus",
+    "lotus_spirit"
+   ],
+   "amulets": [],
+   "equipped": [],
+   "leftHand": "buckler",
+   "weapon": "khopesh",
+   "weapons": [
+    "khopesh"
+   ],
+   "spell": null,
+   "spells": [],
+   "flags": {
+    "lit_b1": true,
+    "met_kharon": true,
+    "ferried": true,
+    "judged": true,
+    "met_b1": true,
+    "lit_b2": true
+   },
+   "bosses": [],
+   "altars": [],
+   "pickups": [
+    "clay_scarab",
+    "lotus_spirit"
+   ],
+   "drop": {
+    "zone": "isfet",
+    "x": 1,
+    "z": 120,
+    "ka": 440
+   },
+   "deaths": 2,
+   "playTime": 0,
+   "ng": 0
+  },
+  "secrets": {
+   "senetWon": false,
+   "lotusGiven": false,
+   "scarabFound": false,
+   "endings": []
+  }
+ },
+ "truths_b3": {
+  "save": {
+   "v": 1,
+   "zone": "truths",
+   "brazier": "b3",
+   "stats": {
+    "vitality": 5,
+    "endurance": 4,
+    "strength": 6,
+    "maat": 3
+   },
+   "ka": 1700,
+   "heart": 1.5,
+   "deeds": {},
+   "flaskLevel": 0,
+   "extraFlasks": 0,
+   "items": [
+    "papyrus",
+    "lotus_spirit"
+   ],
+   "amulets": [
+    "herald_fang",
+    "shen_ring"
+   ],
+   "equipped": [
+    "herald_fang"
+   ],
+   "leftHand": "buckler",
+   "weapon": "glaive",
+   "weapons": [
+    "khopesh",
+    "glaive"
+   ],
+   "spell": null,
+   "spells": [],
+   "flags": {
+    "lit_b1": true,
+    "met_kharon": true,
+    "ferried": true,
+    "judged": true,
+    "met_b1": true,
+    "lit_b2": true,
+    "lit_b3": true
+   },
+   "bosses": [
+    "ammit_herald"
+   ],
+   "altars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "pickups": [
+    "clay_scarab",
+    "lotus_spirit"
+   ],
+   "drop": null,
+   "deaths": 2,
+   "playTime": 0,
+   "ng": 0
+  },
+  "secrets": {
+   "senetWon": false,
+   "lotusGiven": false,
+   "scarabFound": false,
+   "endings": []
+  }
+ },
+ "fire_b5": {
+  "save": {
+   "v": 1,
+   "zone": "fire",
+   "brazier": "b5",
+   "stats": {
+    "vitality": 5,
+    "endurance": 4,
+    "strength": 6,
+    "maat": 3
+   },
+   "ka": 1700,
+   "heart": 1.5,
+   "deeds": {},
+   "flaskLevel": 0,
+   "extraFlasks": 0,
+   "items": [
+    "papyrus",
+    "lotus_spirit"
+   ],
+   "amulets": [
+    "herald_fang",
+    "shen_ring",
+    "pillar_shard",
+    "heart_scarab_30b"
+   ],
+   "equipped": [
+    "herald_fang"
+   ],
+   "leftHand": "buckler",
+   "weapon": "bow",
+   "weapons": [
+    "khopesh",
+    "glaive",
+    "bow"
+   ],
+   "spell": null,
+   "spells": [],
+   "flags": {
+    "lit_b1": true,
+    "met_kharon": true,
+    "ferried": true,
+    "judged": true,
+    "met_b1": true,
+    "lit_b2": true,
+    "lit_b3": true,
+    "lit_b5": true
+   },
+   "bosses": [
+    "ammit_herald",
+    "ulyses"
+   ],
+   "altars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "pickups": [
+    "clay_scarab",
+    "lotus_spirit",
+    "heart_scarab_30b"
+   ],
+   "drop": {
+    "zone": "fire",
+    "x": 0,
+    "z": 80,
+    "ka": 2100
+   },
+   "deaths": 2,
+   "playTime": 0,
+   "ng": 0
+  },
+  "secrets": {
+   "senetWon": false,
+   "lotusGiven": false,
+   "scarabFound": false,
+   "endings": []
+  }
+ },
+ "scales_b4_ng": {
+  "save": {
+   "v": 1,
+   "zone": "scales",
+   "brazier": "b4",
+   "stats": {
+    "vitality": 5,
+    "endurance": 4,
+    "strength": 6,
+    "maat": 3
+   },
+   "ka": 1700,
+   "heart": 0,
+   "deeds": {},
+   "flaskLevel": 0,
+   "extraFlasks": 0,
+   "items": [
+    "papyrus",
+    "lotus_spirit"
+   ],
+   "amulets": [
+    "herald_fang",
+    "shen_ring",
+    "pillar_shard",
+    "heart_scarab_30b"
+   ],
+   "equipped": [
+    "herald_fang"
+   ],
+   "leftHand": "papyrus",
+   "weapon": "bow",
+   "weapons": [
+    "khopesh",
+    "glaive",
+    "bow"
+   ],
+   "spell": "ra_utterance",
+   "spells": [
+    "isfet_flame",
+    "ra_utterance"
+   ],
+   "flags": {
+    "lit_b1": true,
+    "met_kharon": true,
+    "ferried": true,
+    "judged": true,
+    "met_b1": true,
+    "lit_b2": true,
+    "lit_b3": true,
+    "lit_b5": true,
+    "barque": true,
+    "lit_b4": true
+   },
+   "bosses": [
+    "ammit_herald",
+    "ulyses",
+    "apep"
+   ],
+   "altars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "pickups": [
+    "clay_scarab",
+    "lotus_spirit",
+    "heart_scarab_30b"
+   ],
+   "drop": null,
+   "deaths": 2,
+   "playTime": 0,
+   "ng": 1
+  },
+  "secrets": {
+   "senetWon": false,
+   "lotusGiven": false,
+   "scarabFound": false,
+   "endings": []
+  }
+ }
+}
