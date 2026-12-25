@@ -12,8 +12,8 @@ const NAMED = { wernes: /^Tchetbi$/, sobek: /^Teka-hra$/, rosetau: /^Set-em-Maat
 const KIND = [/clay scarab/, /Let me pass/, /Lead the way/, /Refuse/, /keep the scroll/, /Let it go/, /still be alive/, /Sit down and listen/, /Walk with him/, /Somebody\./, /as a witness/, /Write down/, /change a line/, /Take both wrists/, /Speak it truly/, /Goodbye/, /Not now/];
 const CRUEL = [/clay scarab/, /Let me pass/, /Lead the way/, /Take the scroll of/, /Take the scroll\./, /He deserved/, /Give it to me/, /Give me the instrument/, /deserved the sand/, /servant myself/, /they are innocent/, /Put the pen/, /change a line/, /^Walk on/, /Speak it truly/, /Goodbye/, /Not now/];
 
-export function playNight({ seed = 1, mood = 'kind', names = true, altars = 7, scarab = false, sides = true, ulyses = false, finale = 'enter', difficulty = 'classic', state = {}, from = 'shore', until = null, log = false, stats: grow = null, skill = 0.9 } = {}) {
-  const J = newJourney({ seed, zone: from, state: { difficulty, ...(from !== 'shore' ? arrivedAt(from) : {}), ...state } });
+export function playNight({ seed = 1, mood = 'kind', names = true, altars = 7, scarab = false, sides = true, ulyses = false, finale = 'enter', difficulty = 'classic', state = {}, from = 'shore', until = null, log = false, stats: grow = null, skill = 0.9, journey = null } = {}) {
+  const J = journey || newJourney({ seed, zone: from, state: { difficulty, ...(from !== 'shore' ? arrivedAt(from) : {}), ...state } });
   const answers = choose(/ready to be weighed|I am ready/, /Take me to the Hall/, finale === 'secret' ? /lapis scarab/ : /Place my heart/, ...(mood === 'kind' ? KIND : CRUEL));
   const B = createBot(J, { log, skill, prefer: u => { const n = NAMED[J.zone.id], i = n ? u.choices.findIndex(c => n.test(c)) : -1; return i >= 0 ? i : answers(u, J); } });
   const fails = [];

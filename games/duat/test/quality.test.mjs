@@ -13,3 +13,6 @@ test('a steady 30 is a power saver, not slowness: looks come back', () => {
   const g = createGovernor(2); run(g, 30, () => 33.3); assert.equal(g.level, 2); assert.ok(g.capped); assert.equal(run(g, 60, () => 33.3), 0);
 });
 test('really slow at 30 keeps falling', () => { const g = createGovernor(2); run(g, 40, l => [90, 80, 70, 60, 52, 45][l]); assert.equal(g.level, LEVELS.length - 1); });
+test('a slow phone on a 60 Hz screen, where every frame lasts 16.7 or 33.3, is not mistaken for one saving power', () => {
+  const g = createGovernor(2), cost = l => ([50, 40, 32, 29, 24, 14][l] > 16.7 ? 33.3 : 16.7); run(g, 30, cost); assert.equal(g.level, 5); assert.equal(g.capped, false);
+});

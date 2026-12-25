@@ -77,12 +77,16 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
   function journey(state) { return createJourney({ W: G.W, state, secrets: loadSecrets(storage), rng: createRng((Math.random() * 2 ** 31) | 0), zones, brazierZone, settings, save }); }
   G.newGame = async d => { clearGame(storage); const s = newState(); s.difficulty = d; await start(journey(s), J => J.load('shore')); };
   G.play = async saved => { const s = structuredClone(saved); if (s.flags.migrated) s.flags.migrated_seen = true; if (!zones[s.zone]) s.zone = 'shore'; await start(journey(s), J => J.load(s.zone, s.flags[`lit_${s.brazier}`] && brazierZone[s.brazier] === s.zone ? s.brazier : null)); };
-  async function start(J, load) {
+  /* one change of place at a time: a second one waits for the first, or a frame could draw one hour with another's rules */
+  let line = Promise.resolve();
+  const inTurn = fn => (line = line.then(fn, fn));
+  const start = (J, load) => inTurn(() => begin(J, load));
+  async function begin(J, load) {
     if (!await ready(J.state.zone, () => start(J, load))) return;
     G.J = J; J.viewYaw = 0; mode = 'play'; panels.hideAll(); load(J); await enter(); J.persist();
   }
   /* run something that moves you elsewhere: first fetch what that hour needs, behind a curtain */
-  G.go = async (fn, zone) => { if (busy) return; panels.hideAll(); if (!await ready(zone, () => G.go(fn, zone))) return; fn(); await enter(); };
+  G.go = (fn, zone) => (busy ? undefined : inTurn(async () => { panels.hideAll(); if (!await ready(zone, () => G.go(fn, zone))) return; fn(); await enter(); }));
   async function ready(zone, retry) {
     busy = true; curtain(true, G.t('title.loadingZone', { h: zones[zone].hour }));
     try { await Promise.all(castOf(zones[zone], G.W.enemies).map(n => lib.creature(n))); busy = false; return true; } catch (e) { console.error(e); busy = false; curtain(false); panels.failed(retry); return false; }
@@ -105,7 +109,7 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
     /* the next hour, quietly, while you walk through this one */
     const nx = J.zone.exits[0]?.to; if (nx && zones[nx]) setTimeout(() => { for (const n of castOf(zones[nx], G.W.enemies)) lib.creature(n).catch(() => {}); }, 6000);
   }
-  G.toTitle = async () => { G.J?.persist(); mode = 'title'; G.J = null; G.saved = loadGame(storage); await backdrop(); panels.title(); show(); };
+  G.toTitle = () => inTurn(async () => { G.J?.persist(); mode = 'title'; G.J = null; G.saved = loadGame(storage); await backdrop(); panels.title(); show(); });
   async function backdrop() {
     const J = createJourney({ W: G.W, state: newState(), secrets: loadSecrets(storage), rng: createRng(5), zones, brazierZone, settings, save() {} });
     J.load('shore'); J.npcs = []; J.enemies = []; J.ev.length = 0; J.p.x = -1.6; J.p.z = 20; J.p.yaw = 0.2; J.state.flags.lit_b1 = true; G.back = J;
@@ -193,6 +197,9 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
     if (busy) return;
     if (mode === 'title') { const J = G.back; if (!J || !stage.s) return; J.time += dt; const a = 0.2 + Math.sin(time * 0.05) * 0.16, p = J.p, port = cam.aspect < 1; cam.fov = port ? 62 : 46; cam.updateProjectionMatrix(); cam.position.set(p.x - 1.4 + Math.sin(time * 0.05) * 1.2, 2.1 + Math.sin(time * 0.11) * 0.12, p.z - (port ? 6.4 : 5.4)); cam.lookAt(p.x + 1.6 + a * 2, port ? 2.6 : 2.3, p.z + 12); actors.update(J, dt, cam.position, 'third'); stage.update(dt, J, cam, p); fx.update(dt); render(); return; }
     const J = G.J; if (!J) return;
+    /* words can move you too: take what they caused before drawing, or a fast screen shows the old hour with the new one's gates */
+    if (J.ev.length) drain();
+    if (moved) { moved = false; crossed(); return; }
     const inp = input.read(dt), first = settings.view === 'first';
     if (weighing && J.mode === 'play') { weighing.dispose(); weighing = null; view.snap(J.p); show(); } // the verdict was refused: back to the hall
     if (!paused && !J.ui && !weighing && J.mode !== 'ending') {
@@ -215,8 +222,10 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
     moodT -= dt; if (moodT <= 0) { moodT = 0.4; const fight = J.boss ? 2 : J.enemies.some(e => e.alive && e.aggro && !e.dormant && !e.def.passive && !e.def.object && Math.hypot(e.x - J.p.x, e.z - J.p.z) < 22) || J.mech.some(m => m.kind === 'barque' && m.on) ? 1 : 0; mood = J.mode === 'dead' ? 0 : fight; audio.mood(mood); const st = J.mech.find(m => m.kind === 'storm'); audio.wind(st?.inside ? st.k : 0); audio.ears(J.p.x, J.p.z, view.s.yaw); }
     render();
   }
-  async function crossed() {
-    const J = G.J, z = J.zone.id; input.reset(); J.ev.length = 0;
+  const crossed = () => { busy = true; return inTurn(cross); };
+  async function cross() {
+    const J = G.J; if (!J) { busy = false; return; }
+    const z = J.zone.id; input.reset(); J.ev.length = 0;
     if (!await ready(z, () => { panels.hideAll(); crossed(); })) { paused = true; show(); return; }
     await enter();
   }

@@ -98,6 +98,10 @@ node --test games/duat/test/*.test.mjs
 node games/duat/test/browser/phone.mjs webkit
 ```
 
+```bash
+node games/duat/test/browser/night.mjs webkit all enter
+```
+
 After editing `content/`, and after adding any file:
 
 ```bash
