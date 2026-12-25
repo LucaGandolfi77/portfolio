@@ -90,6 +90,8 @@ function resize(){
 let pile, shimmerTimer, removed=0;
 function round(){
   removed=0;
+  charges={fork:4,rake:3,magnet:2};
+  selectTool('hand');
   $('#level').textContent='Livello '+level;
   $('#steps').innerHTML=Array.from({length:rounds},(_,i)=>'<b class="'+(i<level-1?'done':i===level-1?'current':'')+'"></b>').join('');
   const angle=random(0,Math.PI*2), radius=135*Math.sqrt(Math.random());
@@ -139,6 +141,14 @@ function paint(){
     draw(ctx,h.i,h.x+h.vx*t,h.y+h.vy*t+70*t*t,h.w*(1-t*.35),h.a+h.spin*t);
   }
   ctx.globalAlpha=1;
+  if(drag?.end){
+    ctx.save();
+    ctx.strokeStyle='#ffdc7380';
+    ctx.lineWidth=tool==='rake'?90:50;
+    ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(drag.x,drag.y);ctx.lineTo(drag.end.x+.01,drag.end.y);ctx.stroke();
+    ctx.restore();
+  }
   const phase=now%2250;
   if(revealed && phase<430){
     ctx.save();
@@ -164,9 +174,84 @@ function paint(){
 function point(e){
   return {x:(e.clientX-cx)/scale,y:(e.clientY-cy)/scale};
 }
+let tool='hand', charges;
+const instructions={
+  hand:'Un filo per tocco · Cerca il riflesso',
+  fork:'Tocca un ciuffo · Fino a 16 fili',
+  rake:'Trascina in linea retta · Fino a 32 fili'
+};
+function selectTool(id,message=instructions[id]){
+  tool=id;
+  for(const button of document.querySelectorAll('#tools button')){
+    const key=button.id;
+    if(key!=='magnet') button.setAttribute('aria-pressed',key===id);
+    if(key==='hand')continue;
+    button.disabled=charges[key]===0;
+    button.querySelector('span').textContent=charges[key];
+    button.setAttribute('aria-label',button.firstChild.nextSibling.textContent+', usi rimasti '+charges[key]);
+  }
+  tip(message);
+}
+function scatter(stems,angle){
+  const now=performance.now();
+  hay=hay.filter(h=>!stems.has(h));
+  for(const h of stems){
+    const a=angle===null?random(0,Math.PI*2):angle+random(-.28,.28);
+    const speed=random(145,260);
+    flying.push({...h,t:now,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-75,spin:random(-2,2)});
+  }
+  removed+=stems.size;
+  rebuild();
+}
+$('#tools').onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button || button.disabled || drag || !hay || dialog.open)return;
+  if(button.id!=='magnet'){selectTool(button.id);return}
+  // The buried needle dislodges only stalks crossing its centre.
+  const stems=new Set();
+  for(let i=hay.length-1;i>=0 && stems.size<8;i--){
+    if(gap(needle,hay[i])<7)stems.add(hay[i]);
+  }
+  if(!stems.size){selectTool('hand','Cerca il riflesso e tocca l’ago');return}
+  start??=performance.now();
+  charges.magnet--;
+  tone(720,.32);
+  selectTool('hand','Calamita · '+stems.size+(stems.size===1?' filo spostato':' fili spostati'));
+  scatter(stems,null);
+};
+function useTool(from,to){
+  const rake=tool==='rake';
+  const limit=rake?32:16;
+  const length=rake?distance(from,to):0;
+  const angle=Math.atan2(to.y-from.y,to.x-from.x);
+  const zone={x:from.x+Math.cos(angle)*length/2,y:from.y+Math.sin(angle)*length/2,a:angle,w:length/.74};
+  const stems=new Set();
+  // Take the upper layer along the stroke, or the closest stalks under the fork.
+  if(rake){
+    for(let i=hay.length-1;i>=0 && stems.size<limit;i--){
+      if(gap(hay[i],zone)<45)stems.add(hay[i]);
+    }
+  }else{
+    const nearby=hay.filter(h=>gap(from,h)<25).reverse();
+    nearby.sort((a,b)=>gap(from,a)-gap(from,b));
+    for(const h of nearby.slice(0,limit))stems.add(h);
+  }
+  if(!stems.size){tip('Qui non c’è fieno · Riprova');return}
+  charges[tool]--;
+  selectTool('hand');
+  tone(rake?210:320,.12);
+  scatter(stems,rake && length>8?angle:-Math.PI/2);
+}
 field.onpointerdown=e=>{
   if(!hay || drag || !e.isPrimary || e.button!==0 || dialog.open)return;
   const p=point(e);
+  if(tool!=='hand'){
+    field.setPointerCapture(e.pointerId);
+    drag={...p,id:e.pointerId,end:p};
+    start??=performance.now();
+    paint();
+    return;
+  }
   let index=-1,nearest=Math.max(9,12/scale);
   // Pick a single topmost stem under the fingertip. Never retarget during a drag.
   for(let j=hay.length-1;j>=0;j--){
@@ -182,19 +267,22 @@ field.onpointerdown=e=>{
   start??=performance.now();
   drag={...p,id:e.pointerId,index};
 };
+field.onpointermove=e=>{
+  if(e.pointerId!==drag?.id || tool!=='rake')return;
+  drag.end=point(e);
+  paint();
+};
 field.onpointerup=e=>{
   if(e.pointerId!==drag?.id)return;
   const {x,y,index}=drag;
   drag=null;
+  if(tool!=='hand'){useTool({x,y},point(e));paint();return}
   if(index===-2){finish();return}
   const p=point(e);
   const a=Math.hypot(p.y-y,p.x-x)>8?Math.atan2(p.y-y,p.x-x):random(-2.7,-.44);
-  const [h]=hay.splice(index,1);
-  flying.push({...h,t:performance.now(),vx:Math.cos(a)*210,vy:Math.sin(a)*210-75,spin:random(-2,2)});
-  removed++;
-  rebuild();
+  scatter(new Set([hay[index]]),a);
 };
-field.onpointercancel=field.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null};
+field.onpointercancel=field.onlostpointercapture=e=>{if(e.pointerId===drag?.id){drag=null;paint()}};
 $('#sound').onclick=()=>{
   enabled=!enabled;
   $('#sound').setAttribute('aria-pressed',enabled);
@@ -223,7 +311,7 @@ function pause(){
   if(!hay||dialog.open)return;
   const running=start!==null;
   stop();
-  panel('Pausa','Tocca o trascina un filo alla volta. Cerca un bagliore tra le pagliuzze dorate e tocca l’ago.','Riprendi',()=>{if(running)start=performance.now()});
+  panel('Pausa','Tocca l’ago quando scintilla. Il forcone solleva un ciuffo e il rastrello libera una striscia. La calamita scuote fino a 8 fili sopra l’ago. Gli usi si rinnovano a ogni livello.','Riprendi',()=>{if(running)start=performance.now()});
 }
 $('#pause').onclick=pause;
 dialog.oncancel=e=>{e.preventDefault();if($('#go').textContent==='Riprendi')$('#go').click()};
@@ -236,8 +324,8 @@ function finish(){
   }else{
     let best=elapsed;
     try{
-      best=Math.min(elapsed,Number(localStorage.getItem('ago-single-best'))||Infinity);
-      localStorage.setItem('ago-single-best',best);
+      best=Math.min(elapsed,Number(localStorage.getItem('ago-tools-best'))||Infinity);
+      localStorage.setItem('ago-tools-best',best);
     }catch{}
     panel('Cinque su cinque!',summary+'\nRecord personale '+format(best),'Gioca ancora',restart);
     $('#reset').hidden=true;

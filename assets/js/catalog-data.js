@@ -113,7 +113,7 @@
   });
 
   const games = [
-    ['ago-e-fieno', 'Ago & Fieno', 'Togli un filo alla volta e cerca il riflesso dell’ago dorato in cinque pagliai sempre più fitti.', 'games/ago-e-fieno/', '🌾', 'puzzle', ['Puzzle', 'Mobile', 'Blender'], true],
+    ['ago-e-fieno', 'Ago & Fieno', 'Cerca il riflesso dell’ago in cinque pagliai. Togli un filo alla volta o usa forcone, rastrello e calamita.', 'games/ago-e-fieno/', '🌾', 'puzzle', ['Puzzle', 'Mobile', 'Blender'], true],
     ['anolini', 'Casa Anolini', 'Impasta, tira la sfoglia e prepara gli anolini al Parmigiano. Scolali al momento giusto e servili in brodo.', 'games/anolini/', '🍲', 'casual', ['Cucina', 'Blender', 'PWA', 'Offline'], true],
     ['alpine-shred-pwa', 'ALPINE SHRED — Alpenglow Edition', "Discesa libera 3D su neve tra snowpark, rail e salti: carving, spin, flip, grab e boost con medaglie, modalità Endless, Discesa del Giorno con record e serie, Carta della Montagna, linee curate, interfaccia IT/EN e card risultato condivisibili in PNG. PWA offline con controlli touch e tastiera e modelli Blender.", 'games/alpine-shred-pwa/index.html', '🏂', 'arcade', ['3D', 'Three.js', 'Blender', 'Snowboard', 'PWA', 'Offline', 'iPhone'], false],
     ['l-ultimo-bagno', "L'Ultimo Bagno", "Una tragedia idraulica in sei atti: cortometraggio animato 3D in stile Samuel Beckett, con scenografie e prop scolpiti in Blender (lampioni in ferro battuto, fontanelle, Vespa, cinepresa 35mm, albero solitario, gatto notturno), atmosfera notturna, dialoghi e monologhi cinematografici in italiano e 149 sottotitoli sincronizzati.", 'games/l-ultimo-bagno/', '🚽', 'story', ['3D', 'Three.js', 'Blender', 'Story', 'Cinema'], true],
