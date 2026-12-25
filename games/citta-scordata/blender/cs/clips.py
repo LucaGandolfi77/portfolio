@@ -220,6 +220,15 @@ clip('labour', 1.6, [
     (0, dict(tx=-.20, ty=.02, tz=.40, te=40, cy=-6)), (.30, dict(tx=-.24, ty=.16, tz=.30, te=80, cy=-14)), (.44, dict(tx=-.12, ty=.0, tz=.46, te=6, cy=6, cx=10), 'in'), (.56, dict(tx=-.13, ty=.03, tz=.44, te=20)), (.8, dict(tx=-.18, ty=.02, tz=.41, te=34)),
 ], base=dict(rik=1, lik=1, lx=.16, ly=-.04, lz=.42, sx=6, cx=6, lfz=.12, rfz=-.12, rfw=24, hx=6, rpo=.8, lpo=.8))
 
+# ── people in the street ──
+clip('startle', .55, [(0, dict(py=-.02)), (.35, dict(py=-.10, prx=-8, cx=-10, hx=-8, tx=-.26, ty=.14, tz=.34, lx=.26, ly=.16, lz=.32, rfz=-.20), 'out'), (1, dict(py=-.07, prx=-4, cx=-4, hx=-4, tx=-.24, ty=.08, tz=.32, lx=.24, ly=.10, lz=.30, rfz=-.20))],
+     base=dict(rik=1, lik=1, tx=-.24, ty=-.24, tz=.24, lx=.24, ly=-.24, lz=.24, hold=0, rpo=.8, lpo=.8), loop=False)
+clip('cower', 1.4, [(0, dict(hz=0)), (.5, dict(hz=3))], base={**CROUCH, 'cx': 26, 'hx': 16, 'rik': 1, 'lik': 1, 'tx': -.12, 'ty': .22, 'tz': .16, 'lx': .12, 'ly': .22, 'lz': .16, 'hold': 0, 'lfz': .14, 'rfz': -.16, 'rfp': 30}, post=breathe(1.6, .2))
+clip('peek', 2.6, [(0, dict(hy=0, px=0)), (.25, dict(hy=34, px=.05, cy=8)), (.5, dict(hy=8, px=.02)), (.75, dict(hy=-36, px=-.05, cy=-8))], base=dict(py=-.05, prx=8, cx=9, hx=-8, rik=1, tx=-.10, ty=.02, tz=.24, hold=0, rpo=.7, lae=40), post=breathe(.8, .2))
+clip('warm', 3.6, [(0, dict(tx=-.13, lx=.13, ty=-.10, ly=-.08, tz=.40, lz=.40)), (.3, dict(tx=-.05, lx=.05, ty=-.08, ly=-.07, tz=.36, lz=.37, hx=10)), (.45, dict(tx=-.07, lx=.03, ty=-.08, ly=-.07, tz=.36, lz=.37, hx=10)), (.65, dict(tx=-.14, lx=.14, ty=-.10, ly=-.10, tz=.42, lz=.42, hy=10))], base=dict(rik=1, lik=1, hold=0, cx=8, hx=8, py=-.02, rpo=.8, lpo=.8, tx=-.13, lx=.13, tz=.4, lz=.4), post=breathe(.9, .5))
+clip('cheer', 1.0, [(0, dict(tx=-.12, lx=.12, ty=.02, ly=.02, tz=.34, lz=.34, py=0)), (.25, dict(tx=-.03, lx=.03, ty=.05, ly=.04, py=-.015, hx=-4)), (.5, dict(tx=-.12, lx=.12, ty=.03, ly=.03, py=0)), (.75, dict(tx=-.03, lx=.03, ty=.06, ly=.05, py=-.015, hx=2))], base=dict(rik=1, lik=1, hold=0, tz=.34, lz=.34, rpo=.8, lpo=.8, cx=-2), post=breathe(.6, .6))
+STREET = ('startle', 'cower', 'peek', 'warm', 'cheer')
+
 
 def bake(name):
     """-> local rotations (frames x bones x 4) and the few local offsets that move: pelvis, tools."""

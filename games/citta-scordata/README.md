@@ -1,9 +1,9 @@
 # La Città Scordata / The Untuned City
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-24
+**Ultimo aggiornamento:** 2026-12-25
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

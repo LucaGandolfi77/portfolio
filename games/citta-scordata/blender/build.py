@@ -70,7 +70,7 @@ def machine(name):
     print('BUILT', name, len(m0['pos']), 'verts', len(m0['idx']) // 3, '+', len(m1['idx']) // 3, 'tris', raw, '->', os.path.getsize(os.path.join(OUT, name + '.csp')))
 
 
-def people(name, builders, clips_mod):
+def people(name, builders, clips_mod, only=None, crowd=False):
     """builders: {id: fn(lod) -> Geo}. All share one skeleton and one set of clips."""
     from cs.rig import HUMAN_BONES, PARENT, REST
     from cs.human import PART
@@ -79,8 +79,8 @@ def people(name, builders, clips_mod):
     cp = lambda q: ({q} if q in tools else set(range(64)) - tools)
     who = {}
     for k, fn in builders.items():
-        m0 = finish(fn(0), rays=22, dist=.35, compat=cp, ground=lambda q: q not in tools)
-        g1 = thin(fn(1), .55, tiny=.05)
+        m0 = finish(fn(1 if crowd else 0), rays=22, dist=.35, compat=cp, ground=lambda q: q not in tools)
+        g1 = thin(fn(1), .30 if crowd else .55, tiny=.08 if crowd else .05)
         m1 = finish(g1, rays=12, dist=.35, compat=cp, ground=lambda q: q not in tools)
         who[k] = [pack.mesh(p, m0, skinned=True), pack.mesh(p, m1, skinned=True)]
         print('person', k, len(m0['pos']), len(m0['idx']) // 3, len(m1['idx']) // 3)
@@ -88,6 +88,8 @@ def people(name, builders, clips_mod):
     if clips_mod:
         clips = {}
         for cn, c in clips_mod.CLIPS.items():
+            if (cn not in only) if only else (cn in clips_mod.STREET):
+                continue
             Q, T = clips_mod.bake(cn)
             clips[cn] = dict(f=len(Q), dur=c['dur'], loop=int(c['loop']), stride=c['stride'], upper=int(c['upper']), q=pack.quats(p, Q), t=pack.moves(p, T, 3.0))
         p.header.update(bones=HUMAN_BONES, parent=[-1 if PARENT[b] is None else HUMAN_BONES.index(PARENT[b]) for b in HUMAN_BONES], rest=[round(float(x), 4) for b in HUMAN_BONES for x in REST[b]], span=3.0, clips=clips)
@@ -131,6 +133,9 @@ if __name__ == '__main__':
         elif name == 'people':
             from cs import cast
             people('people', {k: (lambda lod, k=k: cast.build(k, lod)) for k in cast.WHO}, None)
+        elif name == 'crowd':
+            from cs import crowd, clips
+            people('crowd', {k: (lambda lod, k=k: crowd.build(k, lod)) for k in crowd.WHO}, clips, only=clips.STREET, crowd=True)
         else:
             machine(name)
         print('  %.1f s' % (time.time() - t0))

@@ -7,7 +7,7 @@ import { MAIN } from '../data/quests.js';
 
 const WALK = 1.25, JOG = 3, RUN = 4.1, FAR = 74, UNDER = 236, TOWER = { x: 75, z: 75 };
 export const BODIES = 5, CROWD = { bassa: 4, media: 8, alta: 12 };
-const TINTS = [[1, 1, 1], [0.72, 0.8, 1], [1.1, 0.86, 0.66], [0.72, 0.95, 0.76], [1.1, 0.72, 0.68], [0.85, 0.78, 0.98], [1.15, 1.05, 0.8], [0.6, 0.62, 0.68]];
+const TINTS = [[0.12, 0.18, 0.32], [0.36, 0.13, 0.08], [0.15, 0.24, 0.16], [0.46, 0.31, 0.11], [0.24, 0.11, 0.17], [0.11, 0.25, 0.27], [0.55, 0.49, 0.4], [0.13, 0.13, 0.15], [0.29, 0.19, 0.12]];
 const places = new WeakMap();
 
 /** Doors, seats, stalls, water, and corners wide enough for a fire: read once from the layout. */
@@ -54,7 +54,7 @@ export class Crowd {
   enter(seed) {
     const s = this.sim, p = s.player, r = this.rng, ring = (R) => this.places.doors.filter((d) => { const l = dist2(d, p); return l > 7 && l < R && Math.abs(d.y - p.y) < 25; }); let near = ring(44); if (near.length < 2) near = ring(66); if (!near.length) return; // the gardens are a long way from any door
     let from = near; if (this.fires.length) { const f = near.filter((d) => this.fires.some((o) => dist2(o, d) < 26)); if (f.length) from = f; } const home = r.pick(from); if (this.list.some((q) => q.home === home && q.st === 'in') || this.threat({ x: home.ox, y: home.y, z: home.oz })) return;
-    if (s.city === 'la') { const to = this.other(home); if (!to) return; const tint = [[0.62, 0.64, 0.68], [0.62, 0.64, 0.68]]; for (let i = 0; i < 4 && this.list.length < this.max; i++) this.make({ home, to, tint, pace: 1, file: 1, x: home.x, y: home.y, z: home.z, t: 0.2 + i * 0.95 }); return; }
+    if (s.city === 'la') { const to = this.other(home); if (!to) return; const tint = [[0.3, 0.32, 0.36], [0.16, 0.17, 0.2]]; for (let i = 0; i < 4 && this.list.length < this.max; i++) this.make({ home, to, tint, pace: 1, file: 1, x: home.x, y: home.y, z: home.z, t: 0.2 + i * 0.95 }); return; }
     const q = this.make({ home, x: home.x, y: home.y, z: home.z, t: 0.1 }); if (!seed) return;
     q.goal = this.errand(q); if (!q.goal || dist2(q.goal, p) < 6 || this.threat(q.goal)) return; const g = q.goal; Object.assign(q, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, st: 'do', t: r.range(2, 9) });
   }
@@ -64,7 +64,7 @@ export class Crowd {
   errand(q) {
     const s = this.sim, r = this.rng, at = { x: q.x, z: q.z }, free = (g) => !this.list.some((o) => o !== q && o.goal && Math.hypot(o.goal.x - g.x, o.goal.z - g.z) < 0.5);
     if (s.city === 'silenzio') { const F = this.fires.filter((f) => dist2(f, at) < 48).sort((a, b) => dist2(a, at) - dist2(b, at)).slice(0, 2); if (F.length && r.chance(0.85)) { const f = F[r.chance(0.75) ? 0 : F.length - 1]; for (let i = 0, a0 = r.int(6); i < 6; i++) { const a = (a0 + i) / 6 * 6.283, g = { x: f.x + Math.sin(a) * 1.25, y: f.y, z: f.z + Math.cos(a) * 1.25, yaw: a + Math.PI, clip: 'warm', dur: r.range(35, 80) }; if (free(g)) return g; } } }
-    if (s.city === 'accordo' && r.chance(0.7)) { const M = s.machines.filter((m) => !m.gone && m.def.size < 3 && !m.lift && !m.ridden && !m.hurtOnce && m.z < UNDER && dist2(m, at) < 40 && !this.list.some((o) => o.goal?.m === m && o !== q && r.chance(0.6))); if (M.length) return this.beside(r.pick(M)); }
+    if (s.city === 'accordo' && r.chance(0.7)) { const M = s.machines.filter((m) => !m.gone && m.def.size < 3 && !m.def.fly && !m.ridden && !m.hurtOnce && m.z < UNDER && dist2(m, at) < 40 && !this.list.some((o) => o.goal?.m === m && o !== q && r.chance(0.6))); if (M.length) return this.beside(r.pick(M)); }
     const J = this.places.jobs.filter((g) => dist2(g, at) < 40 && dist2(g, s.player) < 50 && free(g)); if (J.length && r.chance(0.72)) return { ...r.pick(J), dur: r.range(6, 16) };
     const d = this.other(q.home); return d && { x: d.ox, y: d.y, z: d.oz, yaw: d.yaw + Math.PI, clip: 'talk', dur: r.range(2, 5), door: d };
   }

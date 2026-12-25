@@ -93,10 +93,13 @@ test('the city keeps the ending that was chosen', async ({ page }) => {
   // some frames have to go by: the drawing side must not undo what the city has become
   const calm = () => page.waitForFunction(() => { const s = window.__cs.sim; return s.city === 'accordo' && s.time > 2 && s.peace; }, null, { timeout: 60_000 });
   await calm(); await page.reload(); await page.waitForFunction(() => window.__cs?.ready, null, { timeout: 120_000 }); await click(page, '[data-a=continue]'); await calm();
+  // and people are out in the street, on screen too
+  await page.evaluate(() => { const s = window.__cs.sim; Object.assign(s.player, { x: 20, y: 0, z: 110, fallY: 0 }); });
+  await page.waitForFunction(() => window.__cs.view.crowd.views.size > 0, null, { timeout: 90_000 });
 });
 
 test('it plays without a network', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium can switch the network off under a service worker here');
   await open(page); await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 120_000 }); await context.setOffline(true);
-  await page.reload(); await page.waitForFunction(() => window.__cs?.all, null, { timeout: 120_000 }); await begin(page); expect(await page.evaluate(() => Object.keys(window.__cs.packs).length)).toBe(14); await context.setOffline(false);
+  await page.reload(); await page.waitForFunction(() => window.__cs?.all, null, { timeout: 120_000 }); await begin(page); expect(await page.evaluate(() => Object.keys(window.__cs.packs).length)).toBe(15); await context.setOffline(false);
 });
