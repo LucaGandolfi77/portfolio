@@ -29,5 +29,6 @@
 <section id="match" hidden aria-label="Campanile"><canvas id="pitch"></canvas><div id="hud"></div></section>
 <noscript><p class="boot">Campanile ha bisogno di JavaScript per funzionare. <a href="../../index.html">Torna al portfolio</a></p></noscript>
 <script type="module" src="js/main.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});</script>
 </body>
 </html>

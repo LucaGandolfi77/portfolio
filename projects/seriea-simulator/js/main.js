@@ -118,6 +118,6 @@ addEventListener('resize', () => eng?.stage.resize()); addEventListener('pagesho
 for (const q of ['(prefers-reduced-motion: reduce)', '(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) matchMedia(q).addEventListener?.('change', apply);
 
 apply(); followLight(); { const r = load(); g = r.game || null; paint(); if (r.error) toast(t('save.' + r.error)); } root.dataset.ready = '1';
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast(t('upd')); }); }
+if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast(t('upd')); }); }
 // The browser tests look inside with ?test; it changes nothing in the game.
 if (/[?&]test\b/.test(location.search)) globalThis.campanile = { S, get g() { return g; }, set g(v) { g = v; store(); }, get play() { return play; }, get stage() { return eng?.stage; }, go, opt };

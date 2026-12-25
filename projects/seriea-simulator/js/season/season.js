@@ -56,7 +56,7 @@ export const weatherFor = (g, f) => { const r = rngFor(g, 'sky', f.h), late = g.
 
 /** Everyone else's matches, one per step so the screen never freezes. */
 export function* otherMatches(g) { for (const f of fixtures(g)) if (f.h !== g.me && f.a !== g.me) { applyMatch(g, f, simulate(makeMatch(g, f))); yield f; } }
-export const delegate = (g) => { const f = myFixture(g); if (!f) return null; const m = simulate(makeMatch(g, f, true)); return m; };
+export const delegate = (g) => { const f = myFixture(g); if (!f) return null; const m = makeMatch(g, f, true); m.human = null; return simulate(m); } // with nobody on the bench the assistant reacts like any other coach;
 export function applyMatch(g, f, m) {
   const s = m.score.slice(), res = { h: f.h, a: f.a, s, w: g.week, d: f.d, comp: f.comp }; if (m.pens) res.pens = m.pens.slice(); g.results.push(res);
   m.sides.forEach((q, i) => {

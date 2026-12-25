@@ -48,12 +48,12 @@ export function readAttack(m, g, view, { snap = 0.6, loftMode = 'auto' } = {}) {
       return { kind: 'shot', cmd: { type: 'shot', x, z, curve: c }, from: [src.x, src.y], to: [x, GOAL_Y], z1: z, curve: c, sure: clamp(v * 2.6, 0, 1), chance: v, spread: r, lens: { x, z, r }, by: src.p };
     }
   }
-  const w = view.toPitch(px, py); let x = clamp(w.x, -33, 33), y = clamp(w.y, -44, 50.5);
+  const w = view.toPitch(px, py); const wide = m.kind === 'angolo' && !m.touches ? 33 : 31; let x = clamp(w.x, -wide, wide), y = clamp(w.y, -44, 49.5); // nobody means to put it out
   let d = Math.hypot(x - src.x, y - src.y); const still = m.setPiece && !m.touches;
   let mate = null, md = 4.6; const line = m.offsideLine();
   for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK' || p.stun > 0) continue; const [lx, ly] = lead(m, src, p, loftMode === 'alta'); const q = Math.hypot(lx - x, ly - y); if (q < md) { md = q; mate = p; } }
   // Nobody there and not far: he takes the ball there himself, rather than giving it away.
-  if ((d < 4.5 || (!mate && d < 12)) && !still && !src.early) { const risk = m.pressure(src.p); return { kind: 'carry', cmd: { type: 'carry', x: src.x + ((x - src.x) / (d || 1)) * 7, y: src.y + ((y - src.y) / (d || 1)) * 7 }, from: [src.x, src.y], to: [x, y], curve: 0, sure: clamp(1 - risk * 0.5, 0, 1), chance: null, spread: 0.7, by: src.p }; }
+  if ((d < 4.5 || (!mate && d < 12)) && !still && !src.early) { const risk = m.pressure(src.p); return { kind: 'carry', cmd: { type: 'carry', x: clamp(src.x + ((x - src.x) / (d || 1)) * 7, -31.5, 31.5), y: clamp(src.y + ((y - src.y) / (d || 1)) * 7, -48, 49.5) }, from: [src.x, src.y], to: [x, y], curve: 0, sure: clamp(1 - risk * 0.5, 0, 1), chance: null, spread: 0.7, by: src.p }; }
   const from = { x: src.x, y: src.y, side: 0 };
   if (mate) { // the line leans towards the best ball for the man you mean: to feet, or into the space ahead of him
     const [lx, ly] = lead(m, src, mate, loftMode === 'alta'), high = loftMode !== 'bassa' && d > 11; let bx = lx, by = ly, bv = -9;

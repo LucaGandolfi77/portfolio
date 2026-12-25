@@ -120,7 +120,7 @@ export class Match {
       const poss = this.possession(); this.sides[0].st.poss += poss; this.sides[1].st.poss += 1 - poss;
       this.momentum *= 0.965;
       for (const s of this.sides) if (s.next && this.minute >= s.next.at) { s.plan = s.next.plan; s.next = null; const e = this.say('plan', s.i, { plan: s.plan }); if (this.human === s.i) return { type: 'note', e }; }
-      if (this.minute > 12 && this.minute % 9 === 0) for (const s of this.sides) if (s.i !== this.human) { const n = this.log.length; this.coach(s.i); if (this.human != null && this.log.length > n) return { type: 'note', e: this.log[n] }; }
+      if (this.minute > 12 && this.minute % 15 === 0) for (const s of this.sides) if (s.i !== this.human) { const n = this.log.length; this.coach(s.i); if (this.human != null && this.log.length > n) return { type: 'note', e: this.log[n] }; }
       this.#ambient();
       if (this.queue.length) return this.#moment(this.queue.shift());
       const order = this.rng.chance(0.5) ? [0, 1] : [1, 0];
