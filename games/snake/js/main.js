@@ -1,46 +1,78 @@
-/* Snake Neon — bootstrap */
+/* Snake Cozy — avvio, miglioramento 3D progressivo, service worker */
 (function () {
     'use strict';
+
+    function enhance3D(ui, game, storage, events) {
+        if (!window.WebGLRenderingContext) return;
+        let canvas;
+        try {
+            canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height = 480;
+            canvas.id = 'board';
+            canvas.className = 'board-3d';
+            canvas.setAttribute('aria-label', ui.t('boardAria'));
+        } catch (e) { return; }
+        import('./render3d.js')
+            .then(function (mod) {
+                return mod.createRenderer({ canvas: canvas, game: game, storage: storage, events: events });
+            })
+            .then(function (renderer) {
+                ui.useRenderer(renderer);
+                if (window.__snake) window.__snake.renderer = renderer;
+            })
+            .catch(function (err) {
+                // Il giardino 2D resta: nessun errore visibile al giocatore.
+                console.warn('[Snake Cozy] 3D non disponibile, uso il renderer 2D:', err && err.message ? err.message : err);
+            });
+    }
 
     function boot() {
         const S = window.SnakeStorage;
         S.load();
-
-        const game = new window.SnakeEngine.SnakeGame({});
         const events = window.SnakeEvents;
+        const game = new window.SnakeEngine.SnakeGame({});
         game.events = events;
 
         const ui = window.SnakeUI.init(game, events);
         game.hooks = ui.hooks();
 
-        // Traduzioni condivise del portfolio (se presenti): sovrascrivono il dizionario interno.
-        const lang = S.data.settings.lang || 'it';
-        fetch('../../i18n/' + lang + '.json').then(function (r) {
-            if (r.ok) return r.json();
-            return null;
-        }).then(function (data) {
-            if (data) { window.translations = data; ui.applyLang(); }
-        }).catch(function () { /* dizionario interno già sufficiente */ });
-
-        // Service worker della PWA
+        // PWA
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
             });
         }
 
-        // Avvio rapido via URL: ?mode=classic | ?daily=1
+        const api = {
+            ready: true,
+            ui: ui,
+            game: game,
+            renderer: null,
+            get rendererKind() { return ui.renderer ? ui.renderer.kind : null; },
+            state: function () { return ui.debugState(); },
+            start: function (mode, opts) { ui.start(mode, opts); },
+            startDaily: function () { ui.startDaily(); },
+            goMenu: function () { ui.goMenu(); },
+            retry: function () { ui.retry(); },
+            step: function (ms) {
+                game.tick(ms);
+                ui.renderer.frame(ms / 1000, performance.now());
+                ui.updateHud(true);
+            },
+            burst: function (x, y, color, n) { ui.renderer.burst(x, y, color, n); }
+        };
+        window.__snake = api;
+        document.documentElement.dataset.ready = 'true';
+
         const params = new URLSearchParams(location.search);
-        const mode = params.get('mode');
         const daily = params.get('daily') === '1';
-        if (daily) {
-            const key = S.dailyKey();
-            ui.start('classic', { daily: true, seed: window.SnakeEngine.hashSeed('snake-' + key) });
-        } else if (mode && window.SnakeModes.has(mode)) {
-            ui.start(mode);
-        } else {
-            ui.openModal('menu-modal');
-        }
+        const mode = params.get('mode');
+        if (daily) ui.startDaily();
+        else if (mode && window.SnakeModes.has(mode)) ui.start(mode);
+        else ui.openModal('menu-modal');
+
+        enhance3D(ui, game, S, events);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

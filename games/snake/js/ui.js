@@ -1,757 +1,898 @@
-/* Snake Neon — interfaccia, rendering Canvas, input */
+/* Snake Cozy — interfaccia, HUD, pannelli, input e collegamento ai renderer */
 (function () {
     'use strict';
 
     const DICT = {
         it: {
-            score: 'Punteggio', best: 'Record', length: 'Lunghezza', mode: 'Modalità',
-            play: 'Gioca', daily: 'Sfida giornaliera', skins: 'Skin', stats: 'Statistiche',
-            settings: 'Impostazioni', install: 'Installa app', pause: 'Pausa', resume: 'Riprendi',
-            menu: 'Menu', retry: 'Riprova', gameOver: 'Fine partita', back: 'Portfolio',
-            sound: 'Audio', reduced: 'Effetti ridotti', language: 'Lingua',
-            records: 'Classifica', achievements: 'Obiettivi', noRecords: 'Nessun punteggio registrato.',
-            level: 'Livello', xp: 'XP', games: 'Partite', food: 'Cibo mangiato',
-            reason_muro: 'Hai urtato un muro', reason_corpo: 'Hai morso il tuo corpo',
-            reason_tempo: 'Tempo scaduto!', reason_vittoria: 'Griglia piena — vittoria!',
-            reason_inseguitore: 'Ti ha preso l\'inseguitore',
-            reason_avversario: 'Scontro con l\'avversario',
-            win: 'Hai vinto!', lose: 'La CPU ha vinto!',
-            recordNew: 'Nuovo record!', tapStart: 'Scegli una modalità per iniziare',
-            powerups: 'Power-up', events: 'Eventi live', off: 'Disattivati', on: 'Attivi'
+            tagline: 'Giardino di Luce',
+            kicker: 'Un giardinetto, sette modi di giocare',
+            menuFoot: 'Nessun download: il giardino cresce qui, anche senza rete.',
+            score: 'Punteggio', best: 'Record', length: 'Lunghezza', speed: 'Velocità',
+            daily: 'Sfida giornaliera', dailySub: 'Record {best} · {date}', dailyBanner: '📅 Sfida del {d}',
+            skins: 'Skin', stats: 'Statistiche', records: 'Classifica', install: 'Installa', installApp: 'Installa app',
+            pause: 'Pausa', resume: 'Riprendi', restartRun: 'Ricomincia', menu: 'Menu', retry: 'Riprova',
+            gameOver: 'Fine partita', victory: 'Vittoria!', defeat: 'Sconfitta', draw: 'Pareggio', timeUp: 'Tempo scaduto!',
+            recordNew: '✨ Nuovo record!',
+            pauseTitle: 'Un respiro nel giardino', pauseSub: 'Il serpente aspetta, le lucciole no.',
+            sound: 'Audio', settings: 'Impostazioni', back: 'Torna al portfolio', close: 'Chiudi',
+            keys: 'Frecce o WASD · Spazio pausa · M audio', touchHint: 'Scorri sul prato per sterzare',
+            up: 'Su', down: 'Giù', left: 'Sinistra', right: 'Destra', dpad: 'Controlli direzionali',
+            boardAria: 'Giardino di gioco',
+            battleChip: 'Tu {a} · CPU {b}',
+            battleWin: 'Hai vinto! Tu {a} · CPU {b}', battleLose: 'La CPU ha vinto: {b} a {a}', battleDraw: 'Pareggio: {a} a {b}',
+            levelChip: 'Livello {a}/{b}', levelProgress: '{a}/{b} frutti', levelUp: '🌿 Livello {a} di {b}!',
+            combo: 'Combo ×{n}', shieldChip: 'Scudo ×{n}',
+            reason_muro: 'Hai urtato un ostacolo', reason_corpo: 'Ti sei morso la coda',
+            reason_tempo: 'Tempo scaduto!', reason_vittoria: 'Giardino completato!',
+            reason_inseguitore: 'Lo spiritello ti ha preso', reason_avversario: 'Scontro con la CPU',
+            b_goldRush: '🪙 Gold Rush! Frutti dorati ×5', b_blackout: '🌙 Blackout! Si vede solo attorno a te',
+            b_quake: '🧱 Tremolio! Nuove rocce nel prato', b_chaser: '👾 Arriva lo spiritello: scappa!',
+            b_goldExpired: '⌛ Il miele dorato si è sciolto', b_goldenBonus: '🍯 Miele d’oro! +50',
+            b_powerup: '{icon} {name}!',
+            skinsHint: 'Sbloccale giocando: ogni 100 XP cresci di livello e sblocchi nuovi colori.',
+            skinSelected: 'In uso', skinUnlocked: 'Sbloccata', skinLocked: 'Servono {n} XP',
+            skinLockedToast: '🔒 Servono ancora {n} XP', skinUnlockedToast: '🎨 {name} sbloccata!',
+            setSound: 'Audio', setSoundHint: 'Effetti sintetizzati, nessun file',
+            setReduced: 'Meno effetti', setReducedHint: 'Niente lucciole extra e particelle ridotte',
+            setQuality: 'Qualità grafica', setQualityHint: 'La grafica 3D si adatta da sola al dispositivo',
+            qAuto: 'Automatica', qHigh: 'Alta', qLow: 'Bassa', qualityToast: 'Qualità grafica: {q}',
+            setLang: 'Lingua', langIt: 'Italiano', langEn: 'English',
+            statGames: 'Partite', statFood: 'Frutti mangiati', statLevel: 'Livello', statXp: 'XP totali',
+            statDaily: 'Giorni daily', statPower: 'Power-up', nextLevel: '{a}/100 XP al livello {b}',
+            noRecords: 'Nessun punteggio: gioca la prima partita!',
+            recDaily: 'Sfida {d}', achievements: 'Obiettivi', installIos: 'Su iPhone: Condividi → Aggiungi alla Home',
+            achToast: '🎁 Obiettivo: {name}',
+            dailyChip: 'Sfida di oggi', you: 'Tu', cpu: 'CPU'
         },
         en: {
-            score: 'Score', best: 'Best', length: 'Length', mode: 'Mode',
-            play: 'Play', daily: 'Daily challenge', skins: 'Skins', stats: 'Stats',
-            settings: 'Settings', install: 'Install app', pause: 'Pause', resume: 'Resume',
-            menu: 'Menu', retry: 'Retry', gameOver: 'Game Over', back: 'Portfolio',
-            sound: 'Sound', reduced: 'Reduced effects', language: 'Language',
-            records: 'Leaderboard', achievements: 'Achievements', noRecords: 'No scores yet.',
-            level: 'Level', xp: 'XP', games: 'Games', food: 'Food eaten',
-            reason_muro: 'You hit a wall', reason_corpo: 'You bit yourself',
-            reason_tempo: 'Time is up!', reason_vittoria: 'Board full — you win!',
-            reason_inseguitore: 'The chaser caught you',
-            reason_avversario: 'Collision with the opponent',
-            win: 'You win!', lose: 'CPU wins!',
-            recordNew: 'New record!', tapStart: 'Pick a mode to start',
-            powerups: 'Power-ups', events: 'Live events', off: 'Off', on: 'On'
+            tagline: 'Garden of Light',
+            kicker: 'A tiny garden, seven ways to play',
+            menuFoot: 'Nothing to download: the garden grows right here, even offline.',
+            score: 'Score', best: 'Best', length: 'Length', speed: 'Speed',
+            daily: 'Daily challenge', dailySub: 'Best {best} · {date}', dailyBanner: '📅 Challenge for {d}',
+            skins: 'Skins', stats: 'Stats', records: 'Leaderboard', install: 'Install', installApp: 'Install app',
+            pause: 'Pause', resume: 'Resume', restartRun: 'Restart run', menu: 'Menu', retry: 'Try again',
+            gameOver: 'Game over', victory: 'You win!', defeat: 'Defeat', draw: 'Draw', timeUp: 'Time’s up!',
+            recordNew: '✨ New best!',
+            pauseTitle: 'A breath in the garden', pauseSub: 'The snake waits, the fireflies don’t.',
+            sound: 'Sound', settings: 'Settings', back: 'Back to portfolio', close: 'Close',
+            keys: 'Arrows or WASD · Space pause · M sound', touchHint: 'Swipe on the lawn to steer',
+            up: 'Up', down: 'Down', left: 'Left', right: 'Right', dpad: 'Directional controls',
+            boardAria: 'Play garden',
+            battleChip: 'You {a} · CPU {b}',
+            battleWin: 'You win! You {a} · CPU {b}', battleLose: 'CPU wins: {b} to {a}', battleDraw: 'A draw: {a} to {b}',
+            levelChip: 'Level {a}/{b}', levelProgress: '{a}/{b} fruits', levelUp: '🌿 Level {a} of {b}!',
+            combo: 'Combo ×{n}', shieldChip: 'Shield ×{n}',
+            reason_muro: 'You hit an obstacle', reason_corpo: 'You bit your own tail',
+            reason_tempo: 'Time is up!', reason_vittoria: 'Garden cleared!',
+            reason_inseguitore: 'The wisp caught you', reason_avversario: 'Crash with the CPU',
+            b_goldRush: '🪙 Gold Rush! Golden fruit ×5', b_blackout: '🌙 Blackout! You only see around you',
+            b_quake: '🧱 Quake! New rocks in the lawn', b_chaser: '👾 A wisp is coming: run!',
+            b_goldExpired: '⌛ The golden honey melted away', b_goldenBonus: '🍯 Golden honey! +50',
+            b_powerup: '{icon} {name}!',
+            skinsHint: 'Unlock them by playing: every 100 XP you level up and unlock new colours.',
+            skinSelected: 'In use', skinUnlocked: 'Unlocked', skinLocked: '{n} XP needed',
+            skinLockedToast: '🔒 {n} more XP needed', skinUnlockedToast: '🎨 {name} unlocked!',
+            setSound: 'Sound', setSoundHint: 'Synthesized effects, no files',
+            setReduced: 'Fewer effects', setReducedHint: 'No extra fireflies and fewer particles',
+            setQuality: 'Graphics quality', setQualityHint: 'The 3D garden adapts to your device on its own',
+            qAuto: 'Automatic', qHigh: 'High', qLow: 'Low', qualityToast: 'Graphics quality: {q}',
+            setLang: 'Language', langIt: 'Italiano', langEn: 'English',
+            statGames: 'Games', statFood: 'Fruits eaten', statLevel: 'Level', statXp: 'Total XP',
+            statDaily: 'Daily days', statPower: 'Power-ups', nextLevel: '{a}/100 XP to level {b}',
+            noRecords: 'No scores yet: play your first run!',
+            recDaily: 'Challenge {d}', achievements: 'Achievements', installIos: 'On iPhone: Share → Add to Home Screen',
+            achToast: '🎁 Achievement: {name}',
+            dailyChip: 'Today’s challenge', you: 'You', cpu: 'CPU'
         }
     };
 
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
 
     const SnakeUI = {
         game: null,
         events: null,
-        ctx: null,
+        storage: null,
+        renderer: null,
         canvas: null,
-        particles: [],
-        shake: 0,
+        lang: 'it',
+        modal: null,
+        modalReturn: null,
+        lastFocus: null,
+        lastHud: {},
+        lastFrame: 0,
         bannerTimer: null,
         toastTimer: null,
         deferredPrompt: null,
-        lang: 'it',
-        lastFrame: 0,
-        lastHud: {},
+        swipeBound: null,
+        swipeStart: null,
+        ready: false,
 
         init: function (game, events) {
             this.game = game;
             this.events = events;
+            this.storage = window.SnakeStorage;
             this.canvas = document.getElementById('board');
-            this.ctx = this.canvas.getContext('2d');
-            this.lang = (window.SnakeStorage.data.settings.lang === 'en') ? 'en' : 'it';
-            this.buildMenu();
+            this.renderer = window.SnakeRender2D.create({
+                canvas: this.canvas, game: game, storage: this.storage, events: events
+            });
+            document.documentElement.dataset.renderer = this.renderer.kind;
+            this.lang = this.storage.data.settings.lang === 'en' ? 'en' : 'it';
+            window.SnakeAudio.enabled = this.storage.data.settings.sound !== false;
             this.bind();
-            this.resize();
+            this.bindCanvasSwipe();
             this.applyLang();
+            this.updateHud(true);
             this.loop = this.loop.bind(this);
             requestAnimationFrame(this.loop);
             return this;
         },
 
-        t: function (key) {
-            const parts = key.split('.');
-            let val = window.translations;
-            for (let i = 0; i < parts.length; i++) { val = val && val[parts[i]]; }
-            if (typeof val === 'string') return val;
-            const sub = window.translations && window.translations.games && window.translations.games.snake;
-            if (sub && typeof sub[key] === 'string') return sub[key];
-            return (DICT[this.lang] && DICT[this.lang][key]) || DICT.en[key] || key;
-        },
-
-        applyLang: function () {
-            document.querySelectorAll('[data-i18n]').forEach(function (el) {
-                el.textContent = SnakeUI.t(el.dataset.i18n);
-            });
-            this.buildMenu();
+        t: function (key, vars) {
+            const local = DICT[this.lang] && DICT[this.lang][key];
+            let text = local;
+            if (text == null) {
+                const sub = window.translations && window.translations.games && window.translations.games.snake;
+                if (sub && typeof sub[key] === 'string') text = sub[key];
+            }
+            if (text == null) text = DICT.en[key] != null ? DICT.en[key] : key;
+            if (vars) {
+                text = text.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; });
+            }
+            return text;
         },
 
         el: function (id) { return document.getElementById(id); },
+        currentSkin: function () {
+            return this.storage.SKINS[this.storage.data.settings.skin] || this.storage.SKINS.neon;
+        },
+        bestKey: function (g) { return g && g.daily ? 'daily:' + g.dailyKey : (g && g.mode ? g.mode.id : 'classic'); },
 
-        buildMenu: function () {
-            const grid = this.el('mode-grid');
-            if (!grid) return;
+        /* ------------------------------------------------------------ lingua */
+        applyLang: function () {
+            this.lang = this.storage.data.settings.lang === 'en' ? 'en' : 'it';
+            document.documentElement.lang = this.lang;
+            document.title = this.lang === 'en' ? 'Snake Cozy — Garden of Light' : 'Snake Cozy — Giardino di Luce';
             const self = this;
-            grid.innerHTML = '';
-            window.SnakeModes.list.forEach(function (mode) {
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'mode-card';
-                card.dataset.mode = mode.id;
-                card.innerHTML = '<span class="mode-icon">' + mode.icon + '</span>' +
-                    '<span class="mode-name">' + mode.name + '</span>' +
-                    '<span class="mode-desc">' + mode.desc + '</span>' +
-                    '<span class="mode-best">🏆 ' + window.SnakeStorage.best(mode.id) + '</span>';
-                card.addEventListener('click', function () { self.start(mode.id); });
-                grid.appendChild(card);
-            });
+            document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = self.t(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', self.t(el.dataset.i18nAria)); });
+            if (this.canvas) this.canvas.setAttribute('aria-label', this.t('boardAria'));
+            this.updateSoundButton();
+            this.buildMenu();
+            this.lastHud = {};
+            this.updateHud(true);
         },
 
+        updateSoundButton: function () {
+            const on = this.storage.data.settings.sound !== false;
+            document.documentElement.dataset.sound = on ? 'on' : 'off';
+            const btn = this.el('sound-btn');
+            if (btn) {
+                btn.setAttribute('aria-label', this.t('sound') + (on ? ' — on' : ' — off'));
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            }
+        },
+
+        toggleSound: function () {
+            const on = !(this.storage.data.settings.sound !== false);
+            this.storage.set('sound', on);
+            window.SnakeAudio.enabled = on;
+            if (on) window.SnakeAudio.click();
+            this.updateSoundButton();
+        },
+
+        /* ------------------------------------------------------------ menu */
+        buildMenu: function () {
+            const self = this;
+            const grid = this.el('mode-grid');
+            const S = this.storage;
+            if (grid) {
+                grid.innerHTML = '';
+                window.SnakeModes.list.forEach(function (mode) {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'mode-card mode-' + mode.id;
+                    card.dataset.mode = mode.id;
+                    const name = window.SnakeModes.name(mode, self.lang);
+                    const desc = window.SnakeModes.desc(mode, self.lang);
+                    card.innerHTML =
+                        '<span class="mode-top"><span class="mode-icon" aria-hidden="true">' + mode.icon + '</span>' +
+                        '<span class="mode-best">🏆 ' + (S.best(mode.id) || 0) + '</span></span>' +
+                        '<span class="mode-name">' + escapeHtml(name) + '</span>' +
+                        '<span class="mode-desc">' + escapeHtml(desc) + '</span>';
+                    card.addEventListener('click', function () {
+                        window.SnakeAudio.init();
+                        self.start(mode.id);
+                    });
+                    grid.appendChild(card);
+                });
+            }
+            const dailySub = this.el('daily-sub');
+            if (dailySub) {
+                const key = S.dailyKey();
+                const dateLabel = this.fmtDate(new Date());
+                dailySub.textContent = this.t('dailySub', { best: S.best('daily:' + key) || 0, date: dateLabel });
+            }
+        },
+
+        fmtDate: function (d) {
+            try {
+                return new Date(d).toLocaleDateString(this.lang === 'en' ? 'en-GB' : 'it-IT', { day: '2-digit', month: 'short' });
+            } catch (e) { return String(d); }
+        },
+
+        /* ------------------------------------------------------------ modali */
+        openModal: function (id, opener) {
+            const active = document.activeElement;
+            this.lastFocus = opener || (active instanceof HTMLElement ? active : null);
+            let back = null;
+            if (id === 'panel-modal') {
+                back = this.modal === 'panel-modal' ? this.modalReturn : (this.modal && this.modal !== id ? this.modal : null);
+            }
+            this.modalReturn = back;
+            document.querySelectorAll('.modal').forEach(function (m) {
+                const on = m.id === id;
+                m.hidden = !on;
+                m.setAttribute('aria-hidden', on ? 'false' : 'true');
+            });
+            this.modal = id;
+            const el = this.el(id);
+            if (!el) return;
+            const target = el.querySelector('[data-autofocus]') || el.querySelector('button:not([disabled]), select:not([disabled]), input:not([disabled])');
+            if (target) {
+                setTimeout(function () {
+                    try { target.focus({ preventScroll: true }); } catch (e) { /* niente focus */ }
+                }, 40);
+            }
+        },
+
+        closeModal: function (restore = true) {
+            const back = restore && this.modal === 'panel-modal' ? this.modalReturn : null;
+            document.querySelectorAll('.modal').forEach(function (m) {
+                m.hidden = true;
+                m.setAttribute('aria-hidden', 'true');
+            });
+            this.modal = null;
+            this.modalReturn = null;
+            if (back) {
+                const el = this.el(back);
+                if (el) {
+                    this.modal = back;
+                    el.hidden = false;
+                    el.setAttribute('aria-hidden', 'false');
+                    const target = el.querySelector('[data-autofocus]') || el.querySelector('button:not([disabled]), select:not([disabled]), input:not([disabled])');
+                    if (target) {
+                        setTimeout(function () {
+                            try { target.focus({ preventScroll: true }); } catch (e) { /* niente */ }
+                        }, 40);
+                    }
+                    return;
+                }
+            }
+            const prev = this.lastFocus;
+            this.lastFocus = null;
+            if (prev && prev.isConnected && typeof prev.focus === 'function') {
+                try { prev.focus({ preventScroll: true }); } catch (e) { /* niente */ }
+            }
+        },
+
+        /* ------------------------------------------------------------ avvio partita */
         start: function (modeId, opts) {
             const mode = window.SnakeModes.get(modeId);
-            this.particles = [];
-            this.shake = 0;
-            this.closeAll();
+            this.closeModal(false);
             window.SnakeAudio.init();
             window.SnakeAudio.click();
-            this.game.start(mode, opts);
-            this.el('hud-mode').textContent = mode.icon + ' ' + mode.name;
-            this.el('board-wrap').classList.remove('blurred');
+            this.renderer.reset();
+            this.game.start(mode, opts || {});
+            this.lastHud = {};
+            this.grace(0);
+            this.updateHud(true);
         },
 
-        closeAll: function () {
-            document.querySelectorAll('.modal').forEach(function (m) { m.classList.add('hidden'); });
-        },
-        openModal: function (id) {
-            this.closeAll();
-            this.el(id).classList.remove('hidden');
+        startDaily: function () {
+            const key = this.storage.dailyKey();
+            this.start('classic', {
+                daily: true,
+                dailyKey: key,
+                seed: window.SnakeEngine.hashSeed('snake-' + key)
+            });
+            this.banner(this.t('dailyBanner', { d: key }), 'gold');
         },
 
-        showPanel: function (kind) {
+        retry: function () {
+            const g = this.game;
+            if (!g.mode) return;
+            if (g.daily) this.start(g.mode.id, { daily: true, dailyKey: g.dailyKey, seed: g.seedValue });
+            else this.start(g.mode.id);
+        },
+
+        pauseGame: function () {
+            if (this.game.phase === 'playing') {
+                this.game.pause();
+                window.SnakeAudio.pause();
+                this.openModal('pause-modal', this.el('pause-btn'));
+            }
+        },
+
+        resumeGame: function () {
+            if (this.game.phase === 'paused') {
+                this.game.resume();
+                this.closeModal();
+            }
+        },
+
+        goMenu: function () {
+            const g = this.game;
+            if (g.phase === 'playing' || g.phase === 'paused') {
+                // uscita volontaria: il record della modalità resta, senza premio XP
+                this.storage.setBest(this.bestKey(g), g.score || 0);
+            }
+            g.toMenu();
+            this.renderer.reset();
+            this.buildMenu();
+            this.lastHud = {};
+            this.updateHud(true);
+            this.openModal('menu-modal', this.el('menu-btn'));
+        },
+
+        grace: function () { /* spazio per estensioni */ },
+
+        /* ------------------------------------------------------------ HUD */
+        setText: function (id, val) {
+            const el = this.el(id);
+            if (!el) return;
+            const key = 'txt:' + id;
+            if (this.lastHud[key] !== val) {
+                el.textContent = String(val);
+                this.lastHud[key] = val;
+            }
+        },
+
+        pop: function (id) {
+            const el = this.el(id);
+            if (!el) return;
+            el.classList.remove('pop');
+            void el.offsetWidth;
+            el.classList.add('pop');
+        },
+
+        updateHud: function (force) {
+            const g = this.game, S = this.storage, self = this;
+            if (!g) return;
+            const playing = g.phase === 'playing' || g.phase === 'paused' || g.phase === 'over';
+            this.setText('hud-score', g.score || 0);
+            if (g.mode) {
+                this.setText('hud-best', Math.max(S.best(this.bestKey(g)), g.score || 0));
+                this.setText('hud-length', g.snake ? g.snake.length : 3);
+                const speed = g.currentInterval() > 0 ? g.baseInterval / g.currentInterval() : 1;
+                this.setText('hud-speed', speed.toFixed(1) + '×');
+            }
+
+            // riga modalità
+            let modeText = '—';
+            let extraText = '';
+            if (g.mode) {
+                modeText = g.mode.icon + ' ' + window.SnakeModes.name(g.mode, this.lang);
+                if (g.daily) extraText = this.t('dailyChip') + ' · ' + g.dailyKey;
+                else if (g.mode.id === 'obstacles') {
+                    extraText = this.t('levelChip', { a: g.obstacleLevel || 1, b: window.SnakeModes.OBSTACLE_LEVELS }) +
+                        ' · ' + this.t('levelProgress', { a: g.obstacleEaten || 0, b: g.obstacleGoal || 5 });
+                }
+            }
+            this.setText('hud-mode', modeText);
+            this.setText('hud-extra', extraText);
+
+            const wrap = this.el('timer-wrap');
+            if (wrap) {
+                const hasTimer = !!(g.mode && g.mode.timeLimit && playing);
+                wrap.classList.toggle('hidden', !hasTimer);
+                if (hasTimer) {
+                    const pct = clamp(((g.timeLeft || 0) / g.mode.timeLimit) * 100, 0, 100);
+                    const fill = this.el('timer-fill');
+                    if (fill) fill.style.width = pct + '%';
+                    this.setText('timer-text', Math.ceil(g.timeLeft || 0) + 's');
+                    wrap.classList.toggle('urgent', (g.timeLeft || 0) <= 10);
+                }
+            }
+
+            // chip effetti
+            let html = '';
+            if (g.mode && g.mode.battle && g.ai && playing) {
+                html += '<span class="chip battle-chip">⚔️ ' + escapeHtml(this.t('battleChip', { a: g.score || 0, b: g.ai.score || 0 })) + '</span>';
+            }
+            if ((g.combo || 0) >= 3 && playing) {
+                html += '<span class="chip combo-chip">🔥 ' + escapeHtml(this.t('combo', { n: g.combo })) + '</span>';
+            }
+            if (g.effects) {
+                Object.keys(g.effects).forEach(function (k) {
+                    if (k === 'shield' || k === 'blackout') return;
+                    const left = g.effects[k] || 0;
+                    if (left > 0 && window.SnakeEvents.POWERUPS[k]) {
+                        const def = window.SnakeEvents.POWERUPS[k];
+                        html += '<span class="chip effect-chip" style="--chip:' + def.color + '">' + def.icon + ' ' +
+                            Math.ceil(left / 1000) + 's</span>';
+                    }
+                });
+                if ((g.effects.shield || 0) > 0) {
+                    html += '<span class="chip effect-chip shield-chip">🛡️ ' + escapeHtml(self.t('shieldChip', { n: g.effects.shield })) + '</span>';
+                }
+                if ((g.effects.blackout || 0) > 0) {
+                    html += '<span class="chip effect-chip dark-chip">🌙 ' + Math.ceil(g.effects.blackout / 1000) + 's</span>';
+                }
+            }
+            const eff = this.el('effects');
+            if (eff && (force || this.lastHud.effectsHtml !== html)) {
+                eff.innerHTML = html;
+                this.lastHud.effectsHtml = html;
+            }
+
+            // overlay blackout per il 3D
+            const bo = this.el('blackout');
+            if (bo) {
+                const on = this.renderer && this.renderer.kind === '3d' && g.effects && g.effects.blackout > 0 && playing && g.snake;
+                bo.classList.toggle('is-on', !!on);
+                if (on) {
+                    const p = this.renderer.project(g.snake[0].x, g.snake[0].y);
+                    bo.style.left = this.canvas.offsetLeft + 'px';
+                    bo.style.top = this.canvas.offsetTop + 'px';
+                    bo.style.width = this.canvas.offsetWidth + 'px';
+                    bo.style.height = this.canvas.offsetHeight + 'px';
+                    bo.style.setProperty('--hx', p.x.toFixed(1) + 'px');
+                    bo.style.setProperty('--hy', p.y.toFixed(1) + 'px');
+                }
+            }
+            void self;
+        },
+
+        banner: function (text, kind) {
+            const el = this.el('banner');
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'banner show ' + (kind || '');
+            clearTimeout(this.bannerTimer);
+            this.bannerTimer = setTimeout(function () { el.className = 'banner'; }, 2300);
+        },
+
+        toast: function (text) {
+            const el = this.el('toast');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.add('show');
+            clearTimeout(this.toastTimer);
+            this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2000);
+        },
+
+        floatScore: function (x, y, text, cls) {
+            if (!this.renderer || !this.canvas) return;
+            const p = this.renderer.project(x, y);
+            const wrap = this.el('board-wrap');
+            if (!wrap) return;
+            if (wrap.querySelectorAll('.float-score').length > 8) return;
+            const span = document.createElement('span');
+            span.className = 'float-score ' + (cls || '');
+            span.textContent = text;
+            span.style.left = (this.canvas.offsetLeft + p.x) + 'px';
+            span.style.top = (this.canvas.offsetTop + p.y) + 'px';
+            wrap.appendChild(span);
+            setTimeout(function () { if (span.parentNode) span.parentNode.removeChild(span); }, 950);
+        },
+
+        /* ------------------------------------------------------------ pannelli */
+        showPanel: function (kind, opener) {
+            const S = this.storage, self = this;
             const body = this.el('panel-body');
             const title = this.el('panel-title');
-            const S = window.SnakeStorage;
+            if (!body || !title) return;
             let html = '';
             if (kind === 'settings') {
                 title.textContent = this.t('settings');
-                html = '<label class="switch-row"><span>' + this.t('sound') + '</span><input type="checkbox" id="opt-sound" ' + (S.data.settings.sound ? 'checked' : '') + '></label>' +
-                    '<label class="switch-row"><span>' + this.t('reduced') + '</span><input type="checkbox" id="opt-reduced" ' + (S.data.settings.reducedFx ? 'checked' : '') + '></label>' +
-                    '<label class="switch-row"><span>' + this.t('language') + '</span><select id="opt-lang"><option value="it" ' + (this.lang === 'it' ? 'selected' : '') + '>🇮🇹 Italiano</option><option value="en" ' + (this.lang === 'en' ? 'selected' : '') + '>🇬🇧 English</option></select></label>';
+                const q = S.data.settings.quality || 'auto';
+                html = '<div class="set-list">' +
+                    '<label class="set-row"><span class="set-text"><b>' + this.t('setSound') + '</b><small>' + this.t('setSoundHint') + '</small></span>' +
+                    '<span class="switch"><input type="checkbox" id="opt-sound" ' + (S.data.settings.sound !== false ? 'checked' : '') + '><i></i></span></label>' +
+                    '<label class="set-row"><span class="set-text"><b>' + this.t('setReduced') + '</b><small>' + this.t('setReducedHint') + '</small></span>' +
+                    '<span class="switch"><input type="checkbox" id="opt-reduced" ' + (S.data.settings.reducedFx ? 'checked' : '') + '><i></i></span></label>' +
+                    '<label class="set-row"><span class="set-text"><b>' + this.t('setQuality') + '</b><small>' + this.t('setQualityHint') + '</small></span>' +
+                    '<select id="opt-quality" class="select">' +
+                    '<option value="auto"' + (q === 'auto' ? ' selected' : '') + '>' + this.t('qAuto') + '</option>' +
+                    '<option value="high"' + (q === 'high' ? ' selected' : '') + '>' + this.t('qHigh') + '</option>' +
+                    '<option value="low"' + (q === 'low' ? ' selected' : '') + '>' + this.t('qLow') + '</option>' +
+                    '</select></label>' +
+                    '<label class="set-row"><span class="set-text"><b>' + this.t('setLang') + '</b><small>Italiano / English</small></span>' +
+                    '<select id="opt-lang" class="select">' +
+                    '<option value="it"' + (this.lang === 'it' ? ' selected' : '') + '>' + this.t('langIt') + '</option>' +
+                    '<option value="en"' + (this.lang === 'en' ? ' selected' : '') + '>' + this.t('langEn') + '</option>' +
+                    '</select></label>' +
+                    '</div>';
             } else if (kind === 'skins') {
                 title.textContent = this.t('skins');
-                html = '<div class="skin-grid">';
+                html = '<p class="panel-hint">' + this.t('skinsHint') + '</p><div class="skin-grid">';
                 Object.keys(S.SKINS).forEach(function (id) {
                     const sk = S.SKINS[id];
-                    const unlocked = S.data.unlockedSkins.indexOf(id) >= 0;
+                    const name = self.lang === 'en' && sk.nameEn ? sk.nameEn : sk.name;
+                    const unlocked = S.skinUnlocked(id);
                     const active = S.data.settings.skin === id;
-                    const need = id === 'ice' ? 100 : id === 'ember' ? 250 : id === 'gold' ? 500 : id === 'violet' ? 800 : 0;
-                    html += '<button class="skin-card ' + (active ? 'active' : '') + '" data-skin="' + id + '" ' + (unlocked ? '' : 'data-locked="' + need + '"') + '>' +
-                        '<span class="skin-dot" style="background:' + sk.body + ';box-shadow:0 0 12px ' + sk.glow + '"></span>' +
-                        '<span>' + sk.name + '</span>' +
-                        '<small>' + (unlocked ? (active ? '✓' : 'OK') : need + ' XP') + '</small></button>';
+                    const need = S.skinNeed(id);
+                    html += '<button type="button" class="skin-card' + (active ? ' active' : '') + (unlocked ? '' : ' locked') +
+                        '" data-skin="' + id + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+                        '<span class="skin-swatch" style="--s-head:' + sk.head + ';--s-body:' + sk.body + ';--s-belly:' + sk.belly + ';--s-cheek:' + sk.cheek + '"><i></i><b></b></span>' +
+                        '<span class="skin-copy"><b>' + escapeHtml(name) + '</b><small>' +
+                        (active ? '✓ ' + self.t('skinSelected') : unlocked ? self.t('skinUnlocked') : self.t('skinLocked', { n: need })) +
+                        '</small></span>' +
+                        (unlocked ? '' : '<span class="skin-lock" aria-hidden="true">🔒</span>') +
+                        '</button>';
                 });
                 html += '</div>';
             } else if (kind === 'stats') {
                 title.textContent = this.t('stats');
                 const st = S.data.stats;
-                html = '<div class="stat-list"><div><span>' + this.t('level') + '</span><b>' + S.level() + '</b></div>' +
-                    '<div><span>' + this.t('xp') + '</span><b>' + st.xp + '</b></div>' +
-                    '<div><span>' + this.t('games') + '</span><b>' + st.games + '</b></div>' +
-                    '<div><span>' + this.t('food') + '</span><b>' + st.totalFood + '</b></div></div>';
-                html += '<h4>' + this.t('achievements') + '</h4><div class="ach-grid">';
+                const lvl = S.level();
+                const inLvl = S.xpInLevel();
+                html = '<div class="stat-grid">' +
+                    '<div class="stat-card"><span>' + this.t('statLevel') + '</span><b>' + lvl + '</b></div>' +
+                    '<div class="stat-card"><span>' + this.t('statXp') + '</span><b>' + st.xp + '</b></div>' +
+                    '<div class="stat-card"><span>' + this.t('statGames') + '</span><b>' + st.games + '</b></div>' +
+                    '<div class="stat-card"><span>' + this.t('statFood') + '</span><b>' + st.totalFood + '</b></div>' +
+                    '<div class="stat-card"><span>' + this.t('statPower') + '</span><b>' + (st.powerups || 0) + '</b></div>' +
+                    '<div class="stat-card"><span>' + this.t('statDaily') + '</span><b>' + (st.dailyDays ? st.dailyDays.length : 0) + '</b></div>' +
+                    '</div>' +
+                    '<div class="level-progress"><div class="level-row"><span>Lv. ' + lvl + '</span><small>' + this.t('nextLevel', { a: inLvl, b: lvl + 1 }) + '</small></div>' +
+                    '<div class="level-bar"><i style="width:' + inLvl + '%"></i></div></div>' +
+                    '<h4>' + this.t('achievements') + '</h4><div class="ach-grid">';
                 Object.keys(S.ACHIEVEMENTS).forEach(function (id) {
                     const a = S.ACHIEVEMENTS[id];
                     const got = S.has(id);
-                    html += '<div class="ach ' + (got ? 'got' : '') + '"><span>' + a.icon + '</span><b>' + a.name + '</b><small>' + a.desc + '</small></div>';
+                    const name = self.lang === 'en' && a.nameEn ? a.nameEn : a.name;
+                    const desc = self.lang === 'en' && a.descEn ? a.descEn : a.desc;
+                    html += '<div class="ach' + (got ? ' got' : '') + '"><span aria-hidden="true">' + a.icon + '</span><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(desc) + '</small></div>';
                 });
                 html += '</div>';
             } else if (kind === 'records') {
                 title.textContent = this.t('records');
-                const keys = Object.keys(S.data.leaderboard);
-                if (!keys.length) html = '<p class="empty">' + this.t('noRecords') + '</p>';
-                keys.forEach(function (key) {
-                    html += '<h4>' + key + '</h4><ol class="records-list">';
-                    S.leaderboard(key).forEach(function (e) {
-                        html += '<li><span>' + e.name + '</span><b>' + e.score + '</b></li>';
+                const lb = S.data.leaderboard || {};
+                const groups = [];
+                window.SnakeModes.list.forEach(function (m) {
+                    if (lb[m.id] && lb[m.id].length) groups.push({ title: window.SnakeModes.name(m, self.lang), key: m.id });
+                });
+                Object.keys(lb).filter(function (k) { return k.indexOf('daily-') === 0 && lb[k] && lb[k].length; })
+                    .sort().reverse().forEach(function (k) { groups.push({ title: self.t('recDaily', { d: k.slice(6) }), key: k }); });
+                if (!groups.length) html = '<p class="empty">' + this.t('noRecords') + '</p>';
+                groups.forEach(function (grp) {
+                    html += '<h4>' + escapeHtml(grp.title) + '</h4><ol class="records-list">';
+                    lb[grp.key].forEach(function (e) {
+                        html += '<li><span class="rec-date">' + escapeHtml(self.fmtDate(e.date)) + '</span><b>' + (e.score || 0) + '</b></li>';
                     });
                     html += '</ol>';
                 });
             }
             body.innerHTML = html;
-            this.openModal('panel-modal');
+            this.openModal('panel-modal', opener || null);
+            this.bindPanel(kind);
+        },
 
-            const self = this;
-            const sound = this.el('opt-sound');
-            if (sound) sound.addEventListener('change', function (e) { S.set('sound', e.target.checked); window.SnakeAudio.enabled = e.target.checked; if (e.target.checked) window.SnakeAudio.click(); });
-            const reduced = this.el('opt-reduced');
-            if (reduced) reduced.addEventListener('change', function (e) { S.set('reducedFx', e.target.checked); });
-            const lang = this.el('opt-lang');
-            if (lang) lang.addEventListener('change', function (e) { S.set('lang', e.target.value); self.lang = e.target.value; self.applyLang(); });
-            document.querySelectorAll('.skin-card').forEach(function (card) {
-                card.addEventListener('click', function () {
-                    const id = card.dataset.skin;
-                    const locked = card.dataset.locked;
-                    if (locked && S.data.stats.xp < Number(locked)) { self.toast('🔒 ' + locked + ' XP'); return; }
-                    if (S.data.unlockedSkins.indexOf(id) < 0) S.data.unlockedSkins.push(id);
-                    S.set('skin', id);
-                    window.SnakeAudio.click();
-                    self.showPanel('skins');
+        bindPanel: function (kind) {
+            const S = this.storage, self = this;
+            if (kind === 'settings') {
+                const sound = this.el('opt-sound');
+                if (sound) sound.addEventListener('change', function () {
+                    S.set('sound', sound.checked);
+                    window.SnakeAudio.enabled = sound.checked;
+                    if (sound.checked) window.SnakeAudio.init(), window.SnakeAudio.click();
+                    self.updateSoundButton();
                 });
-            });
-        },
-
-        banner: function (text, kind) {
-            const el = this.el('banner');
-            el.textContent = text;
-            el.className = 'banner show ' + (kind || '');
-            clearTimeout(this.bannerTimer);
-            this.bannerTimer = setTimeout(function () { el.className = 'banner'; }, 2200);
-        },
-
-        toast: function (text) {
-            const el = this.el('toast');
-            el.textContent = text;
-            el.classList.add('show');
-            clearTimeout(this.toastTimer);
-            this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
-        },
-
-        burst: function (x, y, color, n) {
-            if (window.SnakeStorage.data.settings.reducedFx) return;
-            const cell = this.cellSize();
-            for (let i = 0; i < (n || 12); i++) {
-                const a = Math.random() * Math.PI * 2;
-                const sp = 0.8 + Math.random() * 2.4;
-                this.particles.push({
-                    x: (x + 0.5) * cell, y: (y + 0.5) * cell,
-                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                    life: 1, color: color
+                const reduced = this.el('opt-reduced');
+                if (reduced) reduced.addEventListener('change', function () {
+                    S.set('reducedFx', reduced.checked);
+                    self.renderer.setReducedFx(reduced.checked);
+                });
+                const quality = this.el('opt-quality');
+                if (quality) quality.addEventListener('change', function () {
+                    S.set('quality', quality.value);
+                    if (self.renderer.setQuality) self.renderer.setQuality(quality.value);
+                    const label = quality.value === 'high' ? self.t('qHigh') : quality.value === 'low' ? self.t('qLow') : self.t('qAuto');
+                    self.toast(self.t('qualityToast', { q: label }));
+                    self.lastHud = {};
+                });
+                const lang = this.el('opt-lang');
+                if (lang) lang.addEventListener('change', function () {
+                    S.set('lang', lang.value);
+                    self.lang = lang.value;
+                    self.applyLang();
+                    self.showPanel('settings');
+                });
+            } else if (kind === 'skins') {
+                document.querySelectorAll('.skin-card').forEach(function (card) {
+                    card.addEventListener('click', function () {
+                        const id = card.dataset.skin;
+                        const sk = S.SKINS[id];
+                        const name = self.lang === 'en' && sk.nameEn ? sk.nameEn : sk.name;
+                        if (!S.skinUnlocked(id)) {
+                            const need = S.skinNeed(id);
+                            if (S.data.stats.xp >= need) {
+                                S.unlockSkin(id);
+                                self.toast(self.t('skinUnlockedToast', { name: name }));
+                                window.SnakeAudio.power();
+                            } else {
+                                self.toast(self.t('skinLockedToast', { n: Math.max(0, need - S.data.stats.xp) }));
+                                window.SnakeAudio.click();
+                                return;
+                            }
+                        }
+                        S.set('skin', id);
+                        self.renderer.setSkin();
+                        window.SnakeAudio.click();
+                        self.showPanel('skins');
+                    });
                 });
             }
         },
 
-        cellSize: function () { return this.canvas.width / (this.game.cols || 24); },
-
-        resize: function () {
-            const wrap = this.el('board-wrap');
-            if (!wrap) return;
-            const size = Math.floor(Math.min(wrap.clientWidth, window.innerHeight * 0.58, 620));
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            this.canvas.style.width = size + 'px';
-            this.canvas.style.height = size + 'px';
-            this.canvas.width = Math.floor(size * dpr);
-            this.canvas.height = Math.floor(size * dpr);
-        },
-
-        roundRect: function (x, y, w, h, r) {
-            const c = this.ctx;
-            c.beginPath();
-            c.moveTo(x + r, y);
-            c.arcTo(x + w, y, x + w, y + h, r);
-            c.arcTo(x + w, y + h, x, y + h, r);
-            c.arcTo(x, y + h, x, y, r);
-            c.arcTo(x, y, x + w, y, r);
-            c.closePath();
-        },
-
-        drawMeadow: function (c, cols, rows, cs) {
-            for (let y = 0; y < rows; y++) {
-                for (let x = 0; x < cols; x++) {
-                    const even = (x + y) % 2 === 0;
-                    const stripe = (x % 2 === 0) !== (y % 2 === 0);
-                    c.fillStyle = even ? '#d9e7c4' : (stripe ? '#cfe0b7' : '#d2e2bb');
-                    c.fillRect(x * cs, y * cs, cs + 0.5, cs + 0.5);
-                    if ((x * 7 + y * 13) % 19 === 0) {
-                        c.fillStyle = 'rgba(116, 152, 92, 0.28)';
-                        const gx = x * cs + cs * 0.28, gy = y * cs + cs * 0.72;
-                        c.beginPath();
-                        c.moveTo(gx, gy);
-                        c.lineTo(gx - cs * 0.06, gy - cs * 0.16);
-                        c.lineTo(gx + cs * 0.03, gy - cs * 0.04);
-                        c.lineTo(gx + cs * 0.08, gy - cs * 0.18);
-                        c.lineTo(gx + cs * 0.11, gy);
-                        c.fill();
-                    }
-                }
-            }
-        },
-
-        drawCozyFood: function (c, f, cs, now) {
-            const cx = (f.x + 0.5) * cs;
-            const bob = Math.sin(now / 240 + f.x * 0.9 + f.y * 0.5) * cs * 0.04;
-            const cy = (f.y + 0.5) * cs + bob;
-            const r = cs * 0.34;
-
-            // Ombra morbida sul prato
-            c.fillStyle = 'rgba(72, 58, 34, 0.18)';
-            c.beginPath();
-            c.ellipse(cx, (f.y + 0.82) * cs, r * 0.85, r * 0.3, 0, 0, Math.PI * 2);
-            c.fill();
-
-            if (f.type === 'golden') {
-                // Goccia di miele dorata con alone caldo
-                const glow = c.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.75);
-                glow.addColorStop(0, 'rgba(255, 226, 130, 0.75)');
-                glow.addColorStop(1, 'rgba(255, 226, 130, 0)');
-                c.fillStyle = glow;
-                c.beginPath(); c.arc(cx, cy, r * 1.75, 0, Math.PI * 2); c.fill();
-
-                c.fillStyle = '#eeb23b';
-                c.beginPath();
-                c.moveTo(cx, cy - r * 1.05);
-                c.bezierCurveTo(cx + r * 0.95, cy - r * 0.1, cx + r * 0.85, cy + r * 0.95, cx, cy + r * 0.95);
-                c.bezierCurveTo(cx - r * 0.85, cy + r * 0.95, cx - r * 0.95, cy - r * 0.1, cx, cy - r * 1.05);
-                c.fill();
-
-                c.fillStyle = '#fff3b8';
-                c.beginPath();
-                c.ellipse(cx - r * 0.24, cy + r * 0.12, r * 0.18, r * 0.34, -0.3, 0, Math.PI * 2);
-                c.fill();
-                return;
-            }
-
-            const kind = (f.x * 3 + f.y * 5) % 3;
-            if (kind === 0) {
-                // Fragola
-                c.fillStyle = '#e05563';
-                c.beginPath();
-                c.moveTo(cx, cy + r * 0.92);
-                c.bezierCurveTo(cx - r * 1.0, cy + r * 0.35, cx - r * 0.9, cy - r * 0.65, cx, cy - r * 0.55);
-                c.bezierCurveTo(cx + r * 0.9, cy - r * 0.65, cx + r * 1.0, cy + r * 0.35, cx, cy + r * 0.92);
-                c.fill();
-                c.fillStyle = '#fff2d1';
-                [[-0.28, -0.08], [0.26, -0.05], [-0.14, 0.28], [0.16, 0.3], [0, 0.56]].forEach(function (pt) {
-                    c.beginPath(); c.arc(cx + pt[0] * r, cy + pt[1] * r, r * 0.08, 0, Math.PI * 2); c.fill();
-                });
-                c.fillStyle = '#5d9652';
-                c.beginPath();
-                c.ellipse(cx - r * 0.24, cy - r * 0.58, r * 0.28, r * 0.13, -0.35, 0, Math.PI * 2);
-                c.ellipse(cx + r * 0.24, cy - r * 0.58, r * 0.28, r * 0.13, 0.35, 0, Math.PI * 2);
-                c.ellipse(cx, cy - r * 0.64, r * 0.16, r * 0.24, 0, 0, Math.PI * 2);
-                c.fill();
-            } else if (kind === 1) {
-                // Mela
-                c.fillStyle = '#d9534f';
-                c.beginPath();
-                c.arc(cx - r * 0.2, cy + r * 0.08, r * 0.72, 0, Math.PI * 2);
-                c.arc(cx + r * 0.2, cy + r * 0.08, r * 0.72, 0, Math.PI * 2);
-                c.fill();
-                c.fillStyle = 'rgba(255, 245, 225, 0.48)';
-                c.beginPath(); c.ellipse(cx - r * 0.34, cy - r * 0.16, r * 0.16, r * 0.26, -0.4, 0, Math.PI * 2); c.fill();
-                c.strokeStyle = '#7a5230'; c.lineWidth = Math.max(1.5, cs * 0.06); c.lineCap = 'round';
-                c.beginPath(); c.moveTo(cx, cy - r * 0.45); c.lineTo(cx + r * 0.08, cy - r * 0.88); c.stroke();
-                c.fillStyle = '#689f5c';
-                c.beginPath(); c.ellipse(cx + r * 0.3, cy - r * 0.7, r * 0.28, r * 0.14, -0.4, 0, Math.PI * 2); c.fill();
-            } else {
-                // Ghianda
-                c.fillStyle = '#c88b4e';
-                c.beginPath();
-                c.ellipse(cx, cy + r * 0.22, r * 0.64, r * 0.72, 0, 0, Math.PI * 2);
-                c.fill();
-                c.fillStyle = 'rgba(255, 242, 214, 0.35)';
-                c.beginPath(); c.ellipse(cx - r * 0.2, cy + r * 0.22, r * 0.14, r * 0.3, -0.2, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#7b502e';
-                c.beginPath();
-                c.ellipse(cx, cy - r * 0.24, r * 0.76, r * 0.42, 0, Math.PI, Math.PI * 2);
-                c.lineTo(cx + r * 0.76, cy - r * 0.12);
-                c.quadraticCurveTo(cx, cy + r * 0.02, cx - r * 0.76, cy - r * 0.12);
-                c.closePath();
-                c.fill();
-                c.strokeStyle = '#623e21'; c.lineWidth = Math.max(1.5, cs * 0.06); c.lineCap = 'round';
-                c.beginPath(); c.moveTo(cx, cy - r * 0.62); c.lineTo(cx + r * 0.08, cy - r * 0.92); c.stroke();
-            }
-        },
-
-        drawCuteSnake: function (c, body, dir, cs, skin, isPlayer) {
-            const self = this;
-            if (!body || !body.length) return;
-
-            // Ombre morbide sotto il corpo
-            c.fillStyle = 'rgba(72, 58, 34, 0.16)';
-            body.forEach(function (s, i) {
-                const taper = i === 0 ? 0.43 : Math.max(0.28, 0.40 - (i / Math.max(6, body.length)) * 0.1);
-                c.beginPath();
-                c.arc((s.x + 0.5) * cs, (s.y + 0.56) * cs, cs * taper, 0, Math.PI * 2);
-                c.fill();
-            });
-
-            // Disegna dalla coda verso la testa per sovrapposizione pulita
-            for (let i = body.length - 1; i >= 0; i--) {
-                const s = body[i];
-                const cx = (s.x + 0.5) * cs;
-                const cy = (s.y + 0.5) * cs;
-                const isHead = i === 0;
-                const taper = isHead ? 0.44 : Math.max(0.28, 0.40 - (i / Math.max(6, body.length)) * 0.1);
-                const rad = cs * taper;
-
-                // Connettore morbido tra segmenti adiacenti
-                if (i > 0) {
-                    const prev = body[i - 1];
-                    const dx = prev.x - s.x, dy = prev.y - s.y;
-                    if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
-                        c.strokeStyle = skin.body;
-                        c.lineWidth = rad * 1.75;
-                        c.lineCap = 'round';
-                        c.beginPath();
-                        c.moveTo(cx, cy);
-                        c.lineTo((prev.x + 0.5) * cs, (prev.y + 0.5) * cs);
-                        c.stroke();
-                    }
-                }
-
-                c.fillStyle = isHead ? skin.head : skin.body;
-                c.beginPath();
-                c.arc(cx, cy, rad, 0, Math.PI * 2);
-                c.fill();
-
-                if (!isHead && i % 2 === 1 && skin.belly) {
-                    c.fillStyle = skin.belly;
-                    c.globalAlpha = 0.42;
-                    c.beginPath();
-                    c.arc(cx, cy - rad * 0.15, rad * 0.42, 0, Math.PI * 2);
-                    c.fill();
-                    c.globalAlpha = 1;
-                }
-
-                if (isHead) {
-                    const d = dir || { x: 1, y: 0 };
-                    const px = d.y !== 0 ? 1 : 0;
-                    const py = d.x !== 0 ? 1 : 0;
-                    const fwdX = d.x * cs * 0.11;
-                    const fwdY = d.y * cs * 0.11;
-
-                    // Guance rosate
-                    c.fillStyle = skin.cheek || '#f28f96';
-                    c.globalAlpha = 0.75;
-                    const chOff = cs * 0.24;
-                    const chBackX = -d.x * cs * 0.04;
-                    const chBackY = -d.y * cs * 0.04;
-                    c.beginPath();
-                    c.arc(cx + chBackX + px * chOff, cy + chBackY + py * chOff, cs * 0.085, 0, Math.PI * 2);
-                    c.arc(cx + chBackX - px * chOff, cy + chBackY - py * chOff, cs * 0.085, 0, Math.PI * 2);
-                    c.fill();
-                    c.globalAlpha = 1;
-
-                    // Occhi espressivi
-                    const eyeSep = cs * 0.16;
-                    const eyeR = cs * 0.095;
-                    const e1x = cx + fwdX + px * eyeSep, e1y = cy + fwdY + py * eyeSep;
-                    const e2x = cx + fwdX - px * eyeSep, e2y = cy + fwdY - py * eyeSep;
-
-                    c.fillStyle = '#fffdf8';
-                    c.beginPath(); c.arc(e1x, e1y, eyeR, 0, Math.PI * 2); c.fill();
-                    c.beginPath(); c.arc(e2x, e2y, eyeR, 0, Math.PI * 2); c.fill();
-
-                    c.fillStyle = '#3b2b1e';
-                    const pOffX = d.x * cs * 0.028, pOffY = d.y * cs * 0.028;
-                    c.beginPath(); c.arc(e1x + pOffX, e1y + pOffY, eyeR * 0.62, 0, Math.PI * 2); c.fill();
-                    c.beginPath(); c.arc(e2x + pOffX, e2y + pOffY, eyeR * 0.62, 0, Math.PI * 2); c.fill();
-
-                    c.fillStyle = '#ffffff';
-                    c.beginPath(); c.arc(e1x + pOffX - eyeR * 0.2, e1y + pOffY - eyeR * 0.2, eyeR * 0.24, 0, Math.PI * 2); c.fill();
-                    c.beginPath(); c.arc(e2x + pOffX - eyeR * 0.2, e2y + pOffY - eyeR * 0.2, eyeR * 0.24, 0, Math.PI * 2); c.fill();
-                }
-            }
-            void self;
-            void isPlayer;
-        },
-
-        draw: function (now, dt) {
-            const g = this.game, c = this.ctx, S = window.SnakeStorage, self = this;
-            if (!c || !g) return;
-            const size = this.canvas.width;
-            const cols = g.cols || 24, rows = g.rows || 24;
-            const cs = size / cols;
-            c.clearRect(0, 0, size, size);
-
-            c.save();
-            if (this.shake > 0 && !S.data.settings.reducedFx) {
-                c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
-                this.shake *= 0.9;
-                if (this.shake < 0.4) this.shake = 0;
-            }
-
-            // Prato cozy a quadretti / patchwork
-            this.drawMeadow(c, cols, rows, cs);
-
-            // Ostacoli (sassi / tronchetti muschiati)
-            (g.obstacles || []).forEach(function (o) {
-                const ox = o.x * cs + cs * 0.1, oy = o.y * cs + cs * 0.12;
-                const ow = cs * 0.8, oh = cs * 0.78;
-                c.fillStyle = 'rgba(72, 58, 34, 0.2)';
-                self.roundRect(ox, oy + cs * 0.06, ow, oh, cs * 0.24);
-                c.fill();
-                c.fillStyle = '#9c8369';
-                self.roundRect(ox, oy, ow, oh, cs * 0.24);
-                c.fill();
-                c.fillStyle = '#7ca776';
-                self.roundRect(ox + ow * 0.14, oy + oh * 0.08, ow * 0.72, oh * 0.26, cs * 0.12);
-                c.fill();
-            });
-
-            // Cibo cozy (fragole, mele, ghiande, gocce di miele)
-            (g.food || []).forEach(function (f) {
-                self.drawCozyFood(c, f, cs, now);
-            });
-
-            // Power-up
-            (g.powerups || []).forEach(function (p) {
-                const def = window.SnakeEvents.POWERUPS[p.type];
-                const px = (p.x + 0.5) * cs, py = (p.y + 0.5) * cs;
-                c.save();
-                c.fillStyle = 'rgba(72, 58, 34, 0.18)';
-                c.beginPath(); c.arc(px, py + cs * 0.06, cs * 0.37, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#fffaf0';
-                c.strokeStyle = def.color;
-                c.lineWidth = Math.max(2, cs * 0.08);
-                c.beginPath(); c.arc(px, py, cs * 0.37, 0, Math.PI * 2); c.fill(); c.stroke();
-                c.font = cs * 0.42 + 'px sans-serif';
-                c.textAlign = 'center'; c.textBaseline = 'middle';
-                c.fillText(def.icon, px, py + cs * 0.03);
-                c.restore();
-            });
-
-            // Inseguitore (folletto/scarabeo di bosco)
-            if (g.chaser) {
-                const chx = (g.chaser.x + 0.5) * cs, chy = (g.chaser.y + 0.5) * cs;
-                c.save();
-                c.fillStyle = 'rgba(72, 58, 34, 0.22)';
-                c.beginPath(); c.ellipse(chx, chy + cs * 0.28, cs * 0.3, cs * 0.12, 0, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#8d5b8c';
-                c.beginPath(); c.arc(chx, chy, cs * 0.36, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#fffdf8';
-                c.beginPath(); c.arc(chx - cs * 0.12, chy - cs * 0.04, cs * 0.07, 0, Math.PI * 2); c.fill();
-                c.beginPath(); c.arc(chx + cs * 0.12, chy - cs * 0.04, cs * 0.07, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#3b2b1e';
-                c.beginPath(); c.arc(chx - cs * 0.12, chy - cs * 0.03, cs * 0.04, 0, Math.PI * 2); c.fill();
-                c.beginPath(); c.arc(chx + cs * 0.12, chy - cs * 0.03, cs * 0.04, 0, Math.PI * 2); c.fill();
-                c.restore();
-            }
-
-            // Serpente CPU (cannella/pesca)
-            if (g.ai) {
-                this.drawCuteSnake(c, g.ai.snake, g.ai.dir, cs, {
-                    head: '#eba37e', body: '#d8825b', belly: '#fbe0d0', cheek: '#e86a76'
-                }, false);
-            }
-
-            // Serpente giocatore
-            const skin = S.SKINS[S.data.settings.skin] || S.SKINS.neon;
-            const body = (g.snake && g.snake.length) ? g.snake : [{ x: 12, y: 12 }, { x: 11, y: 12 }, { x: 10, y: 12 }];
-            this.drawCuteSnake(c, body, g.dir, cs, skin, true);
-
-            // Particelle scintillanti morbide
-            for (let i = this.particles.length - 1; i >= 0; i--) {
-                const p = this.particles[i];
-                p.x += p.vx * dt * 0.06; p.y += p.vy * dt * 0.06;
-                p.vy += dt * 0.0003; p.life -= dt * 0.0016;
-                if (p.life <= 0) { this.particles.splice(i, 1); continue; }
-                c.save();
-                c.globalAlpha = p.life;
-                c.fillStyle = p.color;
-                const sr = cs * 0.12 * p.life + cs * 0.03;
-                if (i % 2 === 0) {
-                    c.beginPath();
-                    c.moveTo(p.x, p.y - sr * 1.3);
-                    c.lineTo(p.x + sr * 0.45, p.y - sr * 0.45);
-                    c.lineTo(p.x + sr * 1.3, p.y);
-                    c.lineTo(p.x + sr * 0.45, p.y + sr * 0.45);
-                    c.lineTo(p.x, p.y + sr * 1.3);
-                    c.lineTo(p.x - sr * 0.45, p.y + sr * 0.45);
-                    c.lineTo(p.x - sr * 1.3, p.y);
-                    c.lineTo(p.x - sr * 0.45, p.y - sr * 0.45);
-                    c.closePath();
-                    c.fill();
-                } else {
-                    c.beginPath(); c.arc(p.x, p.y, sr * 0.75, 0, Math.PI * 2); c.fill();
-                }
-                c.restore();
-            }
-
-            // Blackout (crepuscolo caldo)
-            if (g.effects && g.effects.blackout > 0) {
-                const hx = (g.snake[0].x + 0.5) * cs, hy = (g.snake[0].y + 0.5) * cs;
-                const grad = c.createRadialGradient(hx, hy, cs * 1.2, hx, hy, cs * 7);
-                grad.addColorStop(0, 'rgba(38,29,44,0)');
-                grad.addColorStop(1, 'rgba(38,29,44,0.84)');
-                c.fillStyle = grad; c.fillRect(0, 0, size, size);
-            }
-            c.restore();
-            this.updateHud();
-        },
-
-        updateHud: function () {
-            const g = this.game, S = window.SnakeStorage;
-            const set = function (id, val) {
-                const el = document.getElementById(id);
-                if (el && SnakeUI.lastHud[id] !== val) { el.textContent = String(val); SnakeUI.lastHud[id] = val; }
-            };
-            set('hud-score', g.score || 0);
-            set('hud-best', Math.max(S.best(g.mode ? g.mode.id : 'classic'), g.score || 0));
-            set('hud-length', (g.snake || []).length);
-            set('hud-level', S.level());
-
-            const wrap = this.el('timer-wrap');
-            if (g.mode && g.mode.timeLimit) {
-                wrap.classList.remove('hidden');
-                const pct = clamp((g.timeLeft / g.mode.timeLimit) * 100, 0, 100);
-                this.el('timer-fill').style.width = pct + '%';
-                set('timer-text', Math.ceil(g.timeLeft || 0) + 's');
-            } else wrap.classList.add('hidden');
-
-            const eff = this.el('effects');
-            let html = '';
-            Object.keys(g.effects || {}).forEach(function (k) {
-                if (g.effects[k] > 0) {
-                    const def = window.SnakeEvents.POWERUPS[k];
-                    const icon = def ? def.icon : (k === 'blackout' ? '🌑' : '✨');
-                    html += '<span class="effect-chip">' + icon + ' ' + Math.ceil(g.effects[k] / 1000) + 's</span>';
-                }
-            });
-            if (g.modifiers && g.modifiers.shield > 0) html += '<span class="effect-chip">🛡️ ×' + g.modifiers.shield + '</span>';
-            if (eff.innerHTML !== html) eff.innerHTML = html;
-        },
-
-        loop: function (now) {
-            const dt = Math.min(50, now - (this.lastFrame || now));
-            this.lastFrame = now;
-            if (this.game) this.game.tick(dt);
-            this.draw(now, dt);
-            requestAnimationFrame(this.loop);
-        },
-
+        /* ------------------------------------------------------------ hooks di gioco */
         hooks: function () {
-            const self = this, S = window.SnakeStorage;
+            const self = this, S = this.storage;
             return {
-                onStart: function () { self.updateHud(); },
+                onStart: function () { self.lastHud = {}; self.updateHud(true); },
+
                 onEat: function (g, food, gained) {
-                    window.SnakeAudio.eat(g.combo);
-                    self.burst(food.x, food.y, food.type === 'golden' ? '#f4b942' : '#f28482', 10);
+                    const skin = self.currentSkin();
+                    if (food.type === 'golden') window.SnakeAudio.golden();
+                    else window.SnakeAudio.eat(g.combo);
+                    self.renderer.burst(food.x, food.y, food.type === 'golden' ? '#ffd36b' : skin.spark, food.type === 'golden' ? 26 : 13);
+                    self.floatScore(food.x, food.y, '+' + gained, food.type === 'golden' ? 'gold' : '');
                     S.addFood(1);
+                    self.pop('hud-score');
                 },
+
                 onEffect: function (g, type) {
-                    if (type === 'golden') window.SnakeAudio.golden();
-                    else if (['scudo', 'avversario-out'].indexOf(type) >= 0) window.SnakeAudio.power();
-                    else window.SnakeAudio.power();
-                    const head = g.snake[0];
-                    self.burst(head.x, head.y, '#fae19c', 16);
+                    const defs = window.SnakeEvents.POWERUPS;
+                    if (type === 'golden') return; // gestito da onEat
+                    if (type === 'avversario-out') {
+                        self.renderer.burst(g.ai && g.ai.snake ? g.ai.snake[0].x : g.snake[0].x, g.ai && g.ai.snake ? g.ai.snake[0].y : g.snake[0].y, '#c7a6ff', 26);
+                        return;
+                    }
+                    if (type === 'scudo') {
+                        window.SnakeAudio.power();
+                        const h = g.snake[0];
+                        self.renderer.burst(h.x, h.y, '#8ec2ff', 18);
+                        self.banner('🛡️', 'power');
+                        return;
+                    }
+                    if (defs[type]) {
+                        window.SnakeAudio.power();
+                        const def = defs[type];
+                        const h = g.snake[0];
+                        self.renderer.burst(h.x, h.y, def.color, 16);
+                        S.data.stats.powerups = (S.data.stats.powerups || 0) + 1;
+                        S.save();
+                        if (S.data.stats.powerups >= 10) {
+                            const a = S.unlock('power');
+                            if (a) {
+                                const name = self.lang === 'en' && a.nameEn ? a.nameEn : a.name;
+                                self.toast(self.t('achToast', { name: name }));
+                            }
+                        }
+                    }
                 },
-                onAiEat: function () { window.SnakeAudio.click(); },
-                onBanner: function (text, kind) { self.banner(text, kind); },
-                onPause: function () { self.el('pause-btn').textContent = self.t('resume'); },
-                onResume: function () { self.el('pause-btn').textContent = self.t('pause'); },
+
+                onAiEat: function (g, food) {
+                    window.SnakeAudio.click();
+                    self.renderer.burst(food.x, food.y, '#ffbe8a', 12);
+                    self.floatScore(food.x, food.y, '+' + (food.value || 10), 'cpu');
+                },
+
+                onBanner: function (key, kind, arg) {
+                    if (key === 'powerup') {
+                        const def = window.SnakeEvents.POWERUPS[arg];
+                        if (!def) return;
+                        const name = self.lang === 'en' && def.nameEn ? def.nameEn : def.name;
+                        self.banner(self.t('b_powerup', { icon: def.icon, name: name }), kind);
+                        return;
+                    }
+                    if (key === 'levelUp') return;
+                    const text = self.t('b_' + key);
+                    if (text && text !== 'b_' + key) self.banner(text, kind);
+                },
+
+                onLevel: function (g, level) {
+                    window.SnakeAudio.levelUp();
+                    const h = g.snake[0];
+                    self.renderer.burst(h.x, h.y, '#ffe08a', 30);
+                    self.banner(self.t('levelUp', { a: level, b: window.SnakeModes.OBSTACLE_LEVELS }), 'gold');
+                    self.pop('hud-score');
+                },
+
+                onPause: function () {
+                    self.lastHud = {};
+                },
+
+                onResume: function () {
+                    self.lastHud = {};
+                },
+
                 onOver: function (g, reason) {
-                    window.SnakeAudio.hit();
-                    self.shake = 14;
-                    const record = S.setBest(g.mode.id, g.score);
+                    const mode = g.mode;
+                    const bestKey = self.bestKey(g);
+                    const record = S.setBest(bestKey, g.score);
                     S.data.stats.games++;
-                    const gainedXp = Math.floor(g.score / 4) + g.foodEaten;
+                    const levelBefore = S.level();
+                    const gainedXp = Math.floor(g.score / 4) + g.foodEaten + (g.result === 'vittoria' ? 25 : 0);
                     S.addXp(gainedXp);
                     const levelNow = S.level();
+
                     const unlocked = [];
-                    if (g.foodEaten >= 1) { const a = S.unlock('first'); if (a) unlocked.push(a); }
-                    if (g.score >= 50) { const a = S.unlock('fifty'); if (a) unlocked.push(a); }
-                    if (g.score >= 100) { const a = S.unlock('hundred'); if (a) unlocked.push(a); }
-                    if (g.combo >= 5) { const a = S.unlock('combo'); if (a) unlocked.push(a); }
-                    if (g.result === 'vittoria' && g.mode.id === 'battle') { const a = S.unlock('battle'); if (a) unlocked.push(a); }
-                    if (g.mode.id === 'obstacles' && reason === 'vittoria') { const a = S.unlock('puzzle'); if (a) unlocked.push(a); }
-                    if (g.daily) { S.data.achievements.dailyCount = (S.data.achievements.dailyCount || 0) + 1; if (S.data.achievements.dailyCount >= 3) { const a = S.unlock('daily'); if (a) unlocked.push(a); } }
+                    function give(id) { const a = S.unlock(id); if (a) unlocked.push(a); }
+                    if (g.foodEaten >= 1) give('first');
+                    if (g.score >= 50) give('fifty');
+                    if (g.score >= 100) give('hundred');
+                    if (g.combo >= 5) give('combo');
+                    if (g.mode.ai && g.result === 'vittoria') give('battle');
+                    if (mode.id === 'obstacles' && g.result === 'vittoria') give('puzzle');
+                    if (g.daily) {
+                        const days = S.markDaily(g.dailyKey);
+                        if (days >= 3) give('daily');
+                    }
                     S.save();
 
-                    S.addLeaderboard(g.daily ? 'daily-' + S.dailyKey() : g.mode.id, {
-                        name: g.daily ? S.dailyKey() : g.mode.name, score: g.score, date: Date.now()
+                    const lbKey = g.daily ? 'daily-' + g.dailyKey : mode.id;
+                    S.addLeaderboard(lbKey, {
+                        name: g.daily ? g.dailyKey : window.SnakeModes.name(mode, self.lang),
+                        score: g.score, date: Date.now()
                     });
 
-                    const title = self.t('gameOver');
-                    let sub = self.t('reason_' + reason) || reason;
-                    if (g.result === 'vittoria' && g.mode.id === 'battle') sub = self.t('win');
-                    self.el('over-title').textContent = title;
-                    self.el('over-sub').textContent = sub;
+                    let titleKey = 'gameOver', subText = self.t('reason_' + reason), emblem = '🍃';
+                    if (g.mode.ai) {
+                        const a = g.score, b = g.ai ? g.ai.score : 0;
+                        if (g.result === 'vittoria') { titleKey = 'victory'; subText = self.t('battleWin', { a: a, b: b }); emblem = '🏆'; }
+                        else if (g.result === 'pareggio') { titleKey = 'draw'; subText = self.t('battleDraw', { a: a, b: b }); emblem = '🤝'; }
+                        else { titleKey = 'defeat'; subText = self.t('battleLose', { a: a, b: b }); emblem = '🍂'; }
+                    } else if (g.result === 'vittoria') {
+                        titleKey = 'victory'; subText = self.t('reason_vittoria'); emblem = '🌿';
+                    } else if (reason === 'tempo') {
+                        titleKey = 'timeUp'; subText = self.t('reason_tempo'); emblem = '⏰';
+                    }
+                    if (g.daily && !g.mode.ai) subText += ' · ' + self.t('dailyChip');
+
+                    self.el('over-emblem').textContent = emblem;
+                    self.el('over-title').textContent = self.t(titleKey);
+                    self.el('over-sub').textContent = subText;
                     self.el('over-score').textContent = g.score;
-                    self.el('over-best').textContent = S.best(g.mode.id);
-                    self.el('over-xp').textContent = '+' + gainedXp + ' XP · ' + self.t('level') + ' ' + levelNow;
+                    self.el('over-best').textContent = S.best(bestKey);
+                    self.el('over-xp').textContent = '+' + gainedXp + ' XP · ' + self.t('statLevel') + ' ' + levelNow;
                     self.el('over-record').classList.toggle('hidden', !record);
-                    const ach = self.el('over-achievements');
-                    ach.innerHTML = unlocked.map(function (a) { return '<span class="ach-pop">' + a.icon + ' ' + a.name + '</span>'; }).join('');
-                    self.el('board-wrap').classList.add('blurred');
+                    self.el('over-record').textContent = self.t('recordNew');
+                    self.el('over-achievements').innerHTML = unlocked.map(function (a) {
+                        const name = self.lang === 'en' && a.nameEn ? a.nameEn : a.name;
+                        return '<span class="ach-pop">' + a.icon + ' ' + escapeHtml(name) + '</span>';
+                    }).join('');
+                    self.lastHud = {};
+                    self.updateHud(true);
                     self.openModal('over-modal');
-                    if (record) window.SnakeAudio.win();
+
+                    if (record || g.result === 'vittoria') window.SnakeAudio.win();
+                    else if (g.mode.ai) window.SnakeAudio.lose();
+                    else window.SnakeAudio.hit();
+                    if (levelNow > levelBefore) self.toast('⭐ ' + self.t('statLevel') + ' ' + levelNow + '!');
                 },
+
                 onMenu: function () { self.buildMenu(); }
             };
         },
 
+        /* ------------------------------------------------------------ input */
         bind: function () {
-            const self = this;
-            const g = this.game;
+            const self = this, g = this.game;
 
-            window.addEventListener('resize', function () { self.resize(); });
+            window.addEventListener('resize', function () { self.renderer.resize(); });
+
             document.addEventListener('visibilitychange', function () {
-                if (document.hidden && g.phase === 'playing') { g.pause(); self.openModal('pause-modal'); }
+                if (document.hidden && g.phase === 'playing') {
+                    g.pause();
+                    self.openModal('pause-modal');
+                }
             });
 
             document.addEventListener('keydown', function (e) {
-                const key = e.key.toLowerCase();
-                if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].indexOf(key) >= 0) e.preventDefault();
-                if (key === 'arrowup' || key === 'w') g.setDirection(0, -1);
-                else if (key === 'arrowdown' || key === 's') g.setDirection(0, 1);
-                else if (key === 'arrowleft' || key === 'a') g.setDirection(-1, 0);
-                else if (key === 'arrowright' || key === 'd') g.setDirection(1, 0);
-                else if (key === ' ') { g.togglePause(); if (g.phase === 'paused') self.openModal('pause-modal'); else self.closeAll(); }
-                else if (key === 'escape') { g.toMenu(); self.openModal('menu-modal'); }
-                else if (key === 'enter' && g.phase === 'over') self.start(g.mode.id);
-            });
+                const target = e.target;
+                const tag = (target && target.tagName) || '';
+                const form = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+                const key = e.key;
+                const lower = key.toLowerCase();
 
-            document.querySelectorAll('[data-dir]').forEach(function (btn) {
-                btn.addEventListener('pointerdown', function (e) {
+                // focus trap nel modale aperto
+                if (key === 'Tab' && self.modal) {
+                    const el = self.el(self.modal);
+                    const focusables = el ? Array.from(el.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex="0"]')).filter(function (x) { return x.offsetParent !== null; }) : [];
+                    if (!focusables.length) return;
+                    const first = focusables[0], last = focusables[focusables.length - 1];
+                    const active = document.activeElement;
+                    if (e.shiftKey && (active === first || !el.contains(active))) { e.preventDefault(); last.focus(); }
+                    else if (!e.shiftKey && (active === last || !el.contains(active))) { e.preventDefault(); first.focus(); }
+                    return;
+                }
+
+                if (key === 'Escape') {
+                    if (self.modal) {
+                        e.preventDefault();
+                        if (self.modal === 'pause-modal') self.resumeGame();
+                        else if (self.modal === 'panel-modal') self.closeModal();
+                        else if (self.modal === 'over-modal') self.goMenu();
+                        return;
+                    }
+                    if (g.phase === 'playing') { e.preventDefault(); self.pauseGame(); }
+                    return;
+                }
+
+                if (form) return;
+
+                if (self.modal) {
+                    if (key === 'Enter' && tag !== 'BUTTON') {
+                        if (self.modal === 'over-modal') { e.preventDefault(); self.retry(); }
+                        else if (self.modal === 'pause-modal') { e.preventDefault(); self.resumeGame(); }
+                    } else if ((key === ' ' || lower === 'p') && self.modal === 'pause-modal' && tag !== 'BUTTON' && !e.repeat) {
+                        e.preventDefault();
+                        self.resumeGame();
+                    }
+                    return;
+                }
+
+                if (key === ' ' || lower === 'p') {
+                    if (tag === 'BUTTON' || tag === 'A') return;
                     e.preventDefault();
-                    const d = btn.dataset.dir;
-                    const map = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-                    g.setDirection(map[d][0], map[d][1]);
-                    window.SnakeAudio.init();
-                });
+                    if (!e.repeat) self.pauseGame();
+                    return;
+                }
+                if (lower === 'm') {
+                    if (!e.repeat) self.toggleSound();
+                    return;
+                }
+                if (e.repeat) return;
+                if (lower === 'arrowup' || lower === 'w') { e.preventDefault(); g.setDirection(0, -1); }
+                else if (lower === 'arrowdown' || lower === 's') { e.preventDefault(); g.setDirection(0, 1); }
+                else if (lower === 'arrowleft' || lower === 'a') { e.preventDefault(); g.setDirection(-1, 0); }
+                else if (lower === 'arrowright' || lower === 'd') { e.preventDefault(); g.setDirection(1, 0); }
+                else if (key === 'Enter' && g.phase === 'over') { e.preventDefault(); self.retry(); }
             });
 
-            let sx = 0, sy = 0;
-            this.canvas.addEventListener('touchstart', function (e) {
-                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-            }, { passive: true });
-            this.canvas.addEventListener('touchend', function (e) {
-                const t = e.changedTouches[0];
-                const dx = t.clientX - sx, dy = t.clientY - sy;
-                if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-                if (Math.abs(dx) > Math.abs(dy)) g.setDirection(Math.sign(dx), 0);
-                else g.setDirection(0, Math.sign(dy));
-            }, { passive: true });
+            // frecce direzionali (touch + tastiera)
+            document.querySelectorAll('[data-dir]').forEach(function (btn) {
+                const map = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+                const go = function () {
+                    const d = map[btn.dataset.dir];
+                    window.SnakeAudio.init();
+                    g.setDirection(d[0], d[1]);
+                };
+                btn.addEventListener('pointerdown', function (e) { e.preventDefault(); go(); });
+                btn.addEventListener('click', function (e) { if (e.detail === 0) go(); });
+            });
 
             this.el('pause-btn').addEventListener('click', function () {
-                g.togglePause();
-                if (g.phase === 'paused') self.openModal('pause-modal'); else self.closeAll();
+                if (g.phase === 'playing') self.pauseGame();
+                else if (g.phase === 'paused') self.resumeGame();
             });
-            this.el('menu-btn').addEventListener('click', function () { g.toMenu(); self.openModal('menu-modal'); });
-            this.el('sound-btn').addEventListener('click', function () {
-                const on = !window.SnakeStorage.data.settings.sound;
-                window.SnakeStorage.set('sound', on);
-                window.SnakeAudio.enabled = on;
-                if (on) window.SnakeAudio.click();
-                self.el('sound-btn').textContent = on ? '🔊' : '🔇';
-            });
-            this.el('sound-btn').textContent = window.SnakeStorage.data.settings.sound ? '🔊' : '🔇';
-            window.SnakeAudio.enabled = window.SnakeStorage.data.settings.sound;
+            this.el('menu-btn').addEventListener('click', function () { self.goMenu(); });
+            this.el('pause-resume').addEventListener('click', function () { self.resumeGame(); });
+            this.el('pause-retry').addEventListener('click', function () { self.retry(); });
+            this.el('pause-menu').addEventListener('click', function () { self.goMenu(); });
+            this.el('over-retry').addEventListener('click', function () { self.retry(); });
+            this.el('over-menu').addEventListener('click', function () { self.goMenu(); });
+            this.el('panel-close').addEventListener('click', function () { self.closeModal(); });
+            this.el('panel-modal').addEventListener('pointerdown', function (e) { if (e.target === self.el('panel-modal')) self.closeModal(); });
 
-            this.el('settings-btn').addEventListener('click', function () { self.showPanel('settings'); });
-            this.el('skins-btn').addEventListener('click', function () { self.showPanel('skins'); });
-            this.el('stats-btn').addEventListener('click', function () { self.showPanel('stats'); });
-            this.el('records-btn').addEventListener('click', function () { self.showPanel('records'); });
-            this.el('panel-close').addEventListener('click', function () { self.closeAll(); });
-            this.el('pause-resume').addEventListener('click', function () { g.resume(); self.closeAll(); });
-            this.el('pause-menu').addEventListener('click', function () { g.toMenu(); self.openModal('menu-modal'); });
-            this.el('over-retry').addEventListener('click', function () { self.start(g.mode.id, { daily: g.daily, seed: g.daily ? g.seedValue : null }); });
-            this.el('over-menu').addEventListener('click', function () { g.toMenu(); self.openModal('menu-modal'); });
-            this.el('daily-btn').addEventListener('click', function () {
-                const key = window.SnakeStorage.dailyKey();
-                self.start('classic', { daily: true, seed: window.SnakeEngine.hashSeed('snake-' + key) });
-                self.banner('📅 ' + key, 'gold');
+            this.el('daily-btn').addEventListener('click', function () { self.startDaily(); });
+            this.el('skins-btn').addEventListener('click', function () { self.showPanel('skins', self.el('skins-btn')); });
+            this.el('stats-btn').addEventListener('click', function () { self.showPanel('stats', self.el('stats-btn')); });
+            this.el('records-btn').addEventListener('click', function () { self.showPanel('records', self.el('records-btn')); });
+            this.el('menu-settings-btn').addEventListener('click', function () { self.showPanel('settings', self.el('menu-settings-btn')); });
+            this.el('settings-btn').addEventListener('click', function () {
+                if (self.modal === 'panel-modal') { self.closeModal(); return; }
+                self.showPanel('settings', self.el('settings-btn'));
             });
+            this.el('sound-btn').addEventListener('click', function () { self.toggleSound(); });
 
             window.addEventListener('beforeinstallprompt', function (e) {
                 e.preventDefault();
@@ -766,6 +907,84 @@
             };
             this.el('install-btn').addEventListener('click', install);
             this.el('menu-install').addEventListener('click', install);
+        },
+
+        bindCanvasSwipe: function () {
+            const self = this, g = this.game;
+            if (this.swipeBound) {
+                this.swipeBound.el.removeEventListener('pointerdown', this.swipeBound.down);
+                this.swipeBound.el.removeEventListener('pointerup', this.swipeBound.up);
+                this.swipeBound.el.removeEventListener('pointercancel', this.swipeBound.cancel);
+            }
+            const down = function (e) {
+                if (self.modal || g.phase !== 'playing') { self.swipeStart = null; return; }
+                self.swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+            };
+            const up = function (e) {
+                const s = self.swipeStart;
+                self.swipeStart = null;
+                if (!s || s.id !== e.pointerId || g.phase !== 'playing') return;
+                const dx = e.clientX - s.x, dy = e.clientY - s.y;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+                if (Math.abs(dx) > Math.abs(dy)) g.setDirection(Math.sign(dx), 0);
+                else g.setDirection(0, Math.sign(dy));
+            };
+            const cancel = function () { self.swipeStart = null; };
+            const canvas = this.canvas;
+            canvas.addEventListener('pointerdown', down);
+            canvas.addEventListener('pointerup', up);
+            canvas.addEventListener('pointercancel', cancel);
+            this.swipeBound = { el: canvas, down: down, up: up, cancel: cancel };
+        },
+
+        useRenderer: function (renderer) {
+            const old = this.canvas;
+            const previous = this.renderer;
+            if (old && old.parentNode) old.replaceWith(renderer.canvas);
+            this.renderer = renderer;
+            this.canvas = renderer.canvas;
+            this.canvas.id = 'board';
+            this.canvas.classList.add('board-3d');
+            this.canvas.setAttribute('aria-label', this.t('boardAria'));
+            document.documentElement.dataset.renderer = renderer.kind;
+            renderer.setReducedFx(this.storage.data.settings.reducedFx);
+            renderer.setSkin();
+            this.bindCanvasSwipe();
+            renderer.resize();
+            renderer.reset();
+            if (previous && previous !== renderer && previous.dispose) previous.dispose();
+            this.lastHud = {};
+        },
+
+        /* ------------------------------------------------------------ loop */
+        loop: function (now) {
+            const dt = Math.min(50, Math.max(0, now - (this.lastFrame || now)));
+            this.lastFrame = now;
+            if (this.game) this.game.tick(dt);
+            if (this.renderer) this.renderer.frame(dt / 1000, now);
+            this.updateHud(false);
+            requestAnimationFrame(this.loop);
+        },
+
+        /* ------------------------------------------------------------ debug */
+        debugState: function () {
+            const g = this.game;
+            return {
+                phase: g.phase,
+                mode: g.mode ? g.mode.id : null,
+                score: g.score,
+                length: g.snake ? g.snake.length : 0,
+                daily: !!g.daily,
+                dailyKey: g.dailyKey || '',
+                obstacleLevel: g.obstacleLevel || 0,
+                obstacleEaten: g.obstacleEaten || 0,
+                ai: g.ai ? { score: g.ai.score, alive: g.ai.alive } : null,
+                result: g.result,
+                overReason: g.overReason,
+                renderer: this.renderer ? this.renderer.kind : null,
+                modal: this.modal,
+                lang: this.lang
+            };
         }
     };
 

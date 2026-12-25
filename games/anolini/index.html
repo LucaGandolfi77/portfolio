@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e1ead5">
+<title>Casa Anolini</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="art/192.png">
+<link rel="icon" href="art/192.png">
+<link rel="stylesheet" href="style.css">
+<body>
+<header>
+<strong><img src="art/192.png" alt="">Casa Anolini</strong>
+<button id="recipe" aria-label="Ricetta"><span>Ricetta</span></button>
+<button id="sound" aria-label="Suoni" aria-pressed="true"></button>
+<button id="reset" aria-label="Ricomincia"></button>
+</header>
+<main>
+<section aria-live="polite">
+<small></small><h1></h1><p id="hint"></p>
+</section>
+<div id="table"><div id="scene"></div></div>
+<div class="controls"><button id="action"></button></div>
+<ol aria-label="Fasi della ricetta"></ol>
+</main>
+<dialog id="book">
+<button class="close" aria-label="Chiudi">×</button>
+<small>La ricetta di casa</small><h2>Anolini in brodo</h2>
+<p>Per 4 persone · Variante al Parmigiano</p>
+<h3>Impasto e sfoglia</h3>
+Con 300 g di farina fai una fontana e rompi al centro 3 uova. Incorpora la farina e lavora fino a ottenere una pasta liscia. Coprila per 30 minuti, poi stendila sottile.
+<h3>Ripieno</h3>
+Scotta 100 g di pangrattato con poco brodo caldo. Lascia intiepidire e unisci 200 g di Parmigiano Reggiano grattugiato, 1 uovo e un pizzico di noce moscata.
+<h3>Taglio e cottura</h3>
+Distribuisci piccole dosi di ripieno sulla sfoglia. Ripiegala, fai uscire l’aria e ritaglia gli anolini con lo stampino tondo. Cuocili in 2 litri di brodo di carne a leggero bollore, assaggia la pasta e servili in brodo.
+<p>Nel gioco i tempi sono accelerati.</p>
+<button class="ok">Torna in cucina</button>
+</dialog>
+<dialog id="confirm">
+<h2>Ricominciare?</h2><p>Perderai i progressi di questa preparazione.</p>
+<button class="ok">Continua a cucinare</button>
+<button id="again">Ricomincia</button>
+</dialog>
+<script src="game.js"></script>
+</body></html>

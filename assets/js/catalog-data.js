@@ -113,6 +113,8 @@
   });
 
   const games = [
+    ['ago-e-fieno', 'Ago & Fieno', 'Togli un filo alla volta e cerca il riflesso dell’ago dorato in cinque pagliai sempre più fitti.', 'games/ago-e-fieno/', '🌾', 'puzzle', ['Puzzle', 'Mobile', 'Blender'], true],
+    ['anolini', 'Casa Anolini', 'Impasta, tira la sfoglia e prepara gli anolini al Parmigiano. Scolali al momento giusto e servili in brodo.', 'games/anolini/', '🍲', 'casual', ['Cucina', 'Blender', 'PWA', 'Offline'], true],
     ['alpine-shred-pwa', 'ALPINE SHRED — Alpenglow Edition', "Discesa libera 3D su neve tra snowpark, rail e salti: carving, spin, flip, grab e boost con medaglie, modalità Endless, Discesa del Giorno con record e serie, Carta della Montagna, linee curate, interfaccia IT/EN e card risultato condivisibili in PNG. PWA offline con controlli touch e tastiera e modelli Blender.", 'games/alpine-shred-pwa/index.html', '🏂', 'arcade', ['3D', 'Three.js', 'Blender', 'Snowboard', 'PWA', 'Offline', 'iPhone'], false],
     ['l-ultimo-bagno', "L'Ultimo Bagno", "Una tragedia idraulica in sei atti: cortometraggio animato 3D in stile Samuel Beckett, con scenografie e prop scolpiti in Blender (lampioni in ferro battuto, fontanelle, Vespa, cinepresa 35mm, albero solitario, gatto notturno), atmosfera notturna, dialoghi e monologhi cinematografici in italiano e 149 sottotitoli sincronizzati.", 'games/l-ultimo-bagno/', '🚽', 'story', ['3D', 'Three.js', 'Blender', 'Story', 'Cinema'], true],
     ['weight-guesser', 'Peso Massimo', "Il gabinetto itinerante dei pesi impossibili: 29 oggetti curiosi, sei modalità, un Museo delle Curiosità e una PWA offline. Indovina, ordina, equilibra e sfida un amico; illustrazioni low-poly pre-renderizzate con Blender.", 'games/weight-guesser/', '⚖️', 'puzzle', ['Puzzle', 'Party', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
@@ -182,7 +184,7 @@
     ['alien-invasion', 'Alien Invasion — Symbiote RPG', '3D Action-Idle RPG PWA with Blender graphics: evolve your venom-spider symbiote, lash multi-tentacles to devour crew, unlock 3 space station sectors, deploy scavenger drones, and defeat Commander Vance in his Exo-Mech.', 'games/alien-invasion/index.html', '👾', 'arcade', ['3D', 'RPG', 'Blender', 'Three.js', 'PWA', 'Offline', 'iPhone'], true],
     ['tower-defense', 'Tower Defense', 'Five modes, seven towers and endless waves in an offline-ready strategy PWA.', 'games/tower-defense/index.html', '🛡️', 'strategy', ['Strategy', 'PWA', 'Offline'], false],
     ['forza4', 'Forza 4', 'Connect four pieces before your opponent.', 'games/forza4/index.html', '4', 'strategy', ['Board'], false],
-    ['snake', 'Snake', 'Classic arcade snake with increasing speed.', 'games/snake/index.html', '●', 'arcade', ['Retro'], false],
+    ['snake', 'Snake Cozy — Giardino di Luce', "Snake pastello in un diorama 3D disegnato con Blender e Three.js: giardino con lucciole, recinto in legno, sette modalità (Classica, Arcade, Sprint 60s, Metro, Zen, Battle contro la CPU, cinque livelli di Ostacoli), power-up, eventi, sfida giornaliera, skin, obiettivi, classifica, audio sintetico, fallback 2D e PWA offline. Nessun asset esterno: frutti, rocce e serpente nascono da un kit GLB procedurale.", 'games/snake/index.html', '🐍', 'arcade', ['Arcade', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['rpg', 'RPG Adventure', 'A browser role-playing game with exploration and combat.', 'games/rpg/index.html', '⚔', 'story', ['RPG'], false],
     ['rpg-game', 'RPG Adventure: Realm Quest', 'Mobile-first action RPG PWA: three zones, combo combat, four skills, loot and equipment, quests, shops, save system, EN/IT and liquid-glass UI.', 'games/rpg-game/index.html', '🗡️', 'story', ['RPG','PWA','Mobile','Offline'], false],
     ['grimm-cenere-e-briciole', 'GRIMM: Cenere e Briciole', "Soulslike 2D fiabesco nella Foresta Nera: esplora il Sentiero dei Rovi, riaccendi la Lanterna di Cenere, affronta il Grande Lupo Nero a due fasi e affacciati alla Capanna di Marzapane. Progressione, parata con deflessione, fiale di miele, briciole da recuperare e PWA offline con sprite 3D renderizzati in Blender.", 'games/grimm-cenere-e-briciole/index.html', '🐺', 'story', ['Soulslike','Action RPG','Grimm','Blender','PWA','Offline'], false],
@@ -300,7 +302,7 @@
     'pokopia-clone', 'taboo', 'guess-who', 'uno-online', 'battleship',
     /* classics and small experiments */
     '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
-    'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'snake', 'memory', 'math-duel', 'tokyo',
+    'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'memory', 'math-duel', 'tokyo',
     'farkle', 'goose', 'visual-novels', 'wikipedia', 'card-games', 'coloring-book',
     'friends-tycoon', 'voidbound', 'arcade-lab', 'neon-kart',
     'city-sim', 'tamagotchi', 'precision-skating',

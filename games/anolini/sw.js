@@ -1,0 +1,34 @@
+// versioning:start
+const __VERSIONED_APP_ID = "anolini";
+const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["casa-anolini-v2"];
+const __VERSIONED_LEGACY_PREFIXES = [];
+// versioning:end
+const cacheName = __VERSIONED_CACHE_NAME;
+const files=['./','index.html','manifest.webmanifest','style.css','game.js','art/192.png','art/512.png',
+ ...'board portrait horizontal roller dough eggs filling pin sheet anolino pot soup'.split(' ').map(name=>'art/'+name+'.webp')];
+self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+self.onfetch=e=>{
+ if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
+ e.respondWith(caches.open(cacheName).then(async cache=>
+   await cache.match(e.request,{ignoreSearch:true}) || fetch(e.request)));
+};
