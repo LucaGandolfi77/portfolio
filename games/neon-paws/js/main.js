@@ -333,7 +333,7 @@ async function loadChapter(id, cp) {
   if (L.mites.some((m) => m.group === 'hall')) hall = createSwarm({ spawns: L.mites, group: 'hall', seed: 5 });
   $('btn-uv').classList.toggle('hidden', !L.mites.length); $('rust').style.opacity = 0; mitesView.update(null, 0); sound.setBed(L.music);
   fanView = L.fans.map((f) => ({ f, angle: 0, blades: res.movable.forId[f.id] || [], on: res.movable.forId[f.id + '_on'] || [], off: res.movable.forId[f.id + '_off'] || [] }));
-  $('warn').classList.add('hidden'); fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) world.scene.remove(n.actor.root); finNpcs = []; lock = null;
+  $('warn').classList.add('hidden'); fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) n.actor.free(); finNpcs = []; lock = null;
   fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 }; world.setShot(null); $('btn-skip').classList.add('hidden'); sound.whirr(0);
   for (const k of TASKS[id] || []) paintTask(k.id, !!story.flags[taskFlag(k.id)], true);
   (res.movable.forId.picnic || []).forEach((m) => { m.visible = tasksDone(id, story.flags); });
@@ -374,7 +374,7 @@ function runAnims(dt) {
 }
 const show_ = (arr) => (arr || []).forEach((m) => { m.visible = true; });
 async function spawnNpcs() {
-  for (const n of npcs) world.scene.remove(n.actor.root); npcs = [];
+  for (const n of npcs) n.actor.free(); npcs = [];
   for (const d of L.npcs) {
     const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.play(d.anim, { fade: 0 });
     a.mixer.setTime(Math.random() * 1.5); world.scene.add(a.root); world.adopt(a.root, { blob: 1.25 }); npcs.push({ id: d.id, actor: a, d, base: d.anim, yaw: d.heading, startle: 0 });

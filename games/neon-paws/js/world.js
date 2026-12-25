@@ -41,7 +41,8 @@ export async function createActor(url, { variant = null, tint = null } = {}) {
     next.reset().play(); if (current && current !== next) current.crossFadeTo(next, fade, false); else next.fadeIn(fade);
     current = next; return true;
   }
-  return { root, mixer, actions, play, get name() { return current?._clip?.name || null; }, names: Object.keys(actions), update: (dt) => mixer.update(dt) };
+  return { root, mixer, actions, play, get name() { return current?._clip?.name || null; }, names: Object.keys(actions), update: (dt) => mixer.update(dt),
+    free() { root.removeFromParent(); mixer.stopAllAction(); mixer.uncacheRoot(root); root.traverse((o) => o.skeleton?.dispose()); } };   // its bones live in a small texture of their own; shapes are shared and stay
 }
 
 

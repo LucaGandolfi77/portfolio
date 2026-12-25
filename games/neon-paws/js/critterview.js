@@ -36,7 +36,7 @@ export async function createCritterView(scene, adopt = (o) => o) {
   return {
     group,
     set({ birdList = [], frogList = [], kit = null }) {
-      for (const m of [...birds, ...frogs]) { group.remove(m.mesh); }
+      for (const m of [...birds, ...frogs]) { group.remove(m.mesh); m.mesh.traverse((o) => o.geometry?.dispose()); }
       birds = birdList.map((b, i) => ({ s: b, mesh: birdMesh(SPARROW[i % SPARROW.length]) })); frogs = frogList.map((f) => ({ s: f, mesh: frogMesh() }));
       for (const m of [...birds, ...frogs]) { group.add(m.mesh); adopt(m.mesh); }
       kitten = kit; if (kit) ensureKitten().then((a) => { a.root.visible = true; }); else if (kitActor) kitActor.root.visible = false;
