@@ -63,7 +63,7 @@ export function createPost(renderer, scene, camera) {
   const qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
 
-  let level = 2, w = 0, h = 0, samples = 4;
+  let shafts = 1, level = 2, w = 0, h = 0, samples = 4;
   const size = new T.Vector2();
   const sunWorld = new T.Vector3(), sunNdc = new T.Vector3(), camDir = new T.Vector3();
 
@@ -80,6 +80,8 @@ export function createPost(renderer, scene, camera) {
   }
 
   return {
+    /* bright hours need less glow, or stone and sky wash out */
+    setGlow(bloom = 0.55, threshold = 1.05, rays = 1) { compMat.uniforms.uBloom.value = bloom; brightMat.uniforms.uThreshold.value = threshold; shafts = rays; },
     get level() { return level; },
     setLevel(l, msaa = 4) {
       level = l;
@@ -131,7 +133,7 @@ export function createPost(renderer, scene, camera) {
         }
       }
       compMat.uniforms.tRays.value = rays > 0.01 ? raysRT.texture : black;
-      compMat.uniforms.uRays.value = rays;
+      compMat.uniforms.uRays.value = rays * shafts;
       compMat.uniforms.tScene.value = sceneRT.texture;
       pass(compMat, null);
     },

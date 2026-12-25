@@ -93,7 +93,7 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
     const J = G.J; busy = true; curtain(true); await nextFrame();
     J.ev.length = 0; weighing?.dispose(); weighing = null;
     stage.build(J.zone, J); actors.load(J); view.snap(J.p); size();
-    renderer.toneMappingExposure = stage.s.L.exposure; last = { x: J.p.x, z: J.p.z };
+    renderer.toneMappingExposure = stage.s.L.exposure; post.setGlow(...(stage.s.L.glow || [])); last = { x: J.p.x, z: J.p.z };
     hud.reset(); acc = 0; stop = slow = 0; mood = 0;
     actors.update(J, 0.016, J.p, settings.view); view.update(0.016, J, { x: 0, y: 0, lx: 0, ly: 0 }, settings.view); stage.update(0.016, J, cam, J.p);
     try { await renderer.compileAsync(scene, cam); } catch { /* compiles on first use instead */ }
@@ -109,7 +109,7 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
   async function backdrop() {
     const J = createJourney({ W: G.W, state: newState(), secrets: loadSecrets(storage), rng: createRng(5), zones, brazierZone, settings, save() {} });
     J.load('shore'); J.npcs = []; J.enemies = []; J.ev.length = 0; J.p.x = -1.6; J.p.z = 20; J.p.yaw = 0.2; J.state.flags.lit_b1 = true; G.back = J;
-    stage.build(J.zone, J); actors.load(J); renderer.toneMappingExposure = stage.s.L.exposure; size(); hud.reset(); $('hud').hidden = true; audio.track('title'); audio.mood(0);
+    stage.build(J.zone, J); actors.load(J); renderer.toneMappingExposure = stage.s.L.exposure; post.setGlow(...(stage.s.L.glow || [])); size(); hud.reset(); $('hud').hidden = true; audio.track('title'); audio.mood(0);
     await nextFrame();
   }
 

@@ -146,7 +146,6 @@ def babi(p):
     H.eyes(p, y=-0.098, z=1.712, x=0.030, sc=0.75, iris='black', white='glow', kohl=False, yaw=0.3, glow=True)
     for s in (1, -1): v, f = tube([(s * 0.026, -0.185, 1.628), (s * 0.030, -0.20, 1.60), (s * 0.030, -0.198, 1.572)], [0.008, 0.007, 0.001], 6); p.add(v, f, 'bone', EYE, 'head')
     H.belt(p, rx=0.20, ry=0.19, h=0.07); H.bands(p, ('arm', 'fore', 'shin'), b=1.4); v, f = tube([(0, 0.12, 1.0), (0, 0.30, 0.92), (0, 0.42, 0.70), (0, 0.40, 0.45)], [0.028, 0.024, 0.02, 0.026], 8); p.add(v, f, (0.17, 0.12, 0.09), FUR, 'hips')
-    v, f = ball((0, 0.02, 1.86), (0.07, 0.07, 0.07), 14, 9); p.add(v, f, 'glowblue', GLOW, 'head')
 
 def scribe_ibis(p):
     k = lambda q, b: (((0.08, 0.10, 0.22) if b in ('head', 'neck') else (0.10, 0.13, 0.34)), FAIENCE)

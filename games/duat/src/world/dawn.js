@@ -24,7 +24,7 @@ export function fire() {
 }
 
 export function apep() {
-  const b = zone('apep', { hour: 11, region: 5, look: 'apep', mat: 'basalt', wall: 'basalt', spawn: { x: 0, z: 2, yaw: N }, below: { kind: 'water', y: -2.2 } });
+  const b = zone('apep', { hour: 11, region: 5, look: 'apep', mat: 'sand', wall: 'basalt', spawn: { x: 0, z: 2, yaw: N }, below: { kind: 'water', y: -2.2 } });
   b.floor(-9, 9, 0, 14).wall(-10, 10, -1, 0, { h: 6 }).brazier('h11', 5, 6).npc('behemoth', 7.2, 7.8, { at: 'h11', yaw: -2.3, r: 0 }).read('sandbank', -4.6, 10);
   /* the barque has run aground on Apep's sandbank: hold it until Isis finishes her spell */
   b.floor(-20, 20, 13.9, 52).put('column_broken', -16, 20, { rot: 1 }).put('column_broken', 16, 46, { rot: 2 }).put('rock_big', -16, 47).put('rock_big', 17, 21);
@@ -35,11 +35,11 @@ export function apep() {
   b.wall(-6.2, 6.2, 32.4, 35.6, { h: 1, hidden: true, low: true });
   b.npc('isis', 9, 34, { yaw: O, range: 3.6, r: 0.7 });
   b.wall(-21, -6.6, 52, 53, { h: 7 }).wall(6.6, 21, 52, 53, { h: 7 }).pylon(0, 52.5, { gate: { id: 'gate_h11', flag: 'barque_safe', closed: 'barque' } }).floor(-6, 6, 51.8, 63);
-  b.gate('gate_h11_in', 0, 64, { arena: true }).wall(-22, -2.2, 63.4, 64.6, { h: 1.2 }).wall(2.2, 22, 63.4, 64.6, { h: 1.2 });
+  b.gate('gate_h11_in', 0, 64, { arena: true }).wall(-22, -3.6, 63.4, 64.6, { h: 1.2 }).wall(3.6, 22, 63.4, 64.6, { h: 1.2 }).wall(-3.6, -2.2, 63.3, 64.7, { h: 5 }).wall(2.2, 3.6, 63.3, 64.7, { h: 5 });
   b.floor(-22, 22, 62.8, 104).row('obelisk', [-17, 17], [72, 96], {}).row('column_broken', [-12, 12], [84], x => ({ rot: x }));
   b.boss('apep', 0, 90, { trigger: { minZ: 67 }, arena: { minX: -21, maxX: 21, minZ: 66, maxZ: 103 } });
   /* the way on: the sun's own boat */
-  b.gate('gate_h11_out', 0, 104.5, { boss: 'apep' }).wall(-22, -2.2, 104, 105, { h: 1.2 }).wall(2.2, 22, 104, 105, { h: 1.2 }).floor(-5, 5, 103.8, 118).npc('ra', 0, 114, { yaw: S, range: 4, r: 0.8, if: { boss: 'apep' } }).put('barque', 8, 112, { y: -1.4, rot: 0 });
+  b.gate('gate_h11_out', 0, 104.5, { boss: 'apep' }).wall(-22, -3.6, 104, 105, { h: 1.2 }).wall(3.6, 22, 104, 105, { h: 1.2 }).wall(-3.6, -2.2, 103.9, 105.1, { h: 5 }).wall(2.2, 3.6, 103.9, 105.1, { h: 5 }).floor(-5, 5, 103.8, 118).npc('ra', 0, 114, { yaw: S, range: 4, r: 0.8, if: { boss: 'apep' } }).put('barque', 8, 112, { y: -1.4, rot: 0 });
   b.ng('broodling', 0, 18).ng('broodling', -8, 46);
   for (const [x, z] of [[0, 34], [0, 80], [0, 112]]) b.light(x, 3, z, { c: 0xffc060, i: 16, r: 20 });
   b.tip('barque', -20, 20, 14, 30);

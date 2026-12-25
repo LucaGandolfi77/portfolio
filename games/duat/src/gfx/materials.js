@@ -78,11 +78,14 @@ vec3 bumped(vec3 n, vec3 vp, float h, float k) {
   return l > 1e-20 ? r * inversesqrt(l) : n;
 }`;
 const FRAG_COLOR = `
+#ifdef SWAY
+{ float near = length(vViewPosition); if (near < 4.2 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > (near - 1.6) / 2.6) discard; } // plants thin out in front of the eye
+#endif
 #ifdef SHELL
 kTex = texture(uAtlas, vec3(vTuv, vLayer + 0.25));
 { float big = texture(uAtlas, vec3(vTuv * 0.171 + 0.37, 1.25)).a; diffuseColor.rgb *= kTex.rgb * (0.78 + 0.42 * big); }
 { int L = int(vLayer + 0.5);
-  if (L == 6) { kRough = 0.32; kBump = 0.35; } else if (L == 9) { kRough = 0.38; kMetal = 0.85; } else if (L == 12) { kRough = 0.25; } else if (L == 5) { kRough = 0.5; kBump = 0.6; } else if (L == 4) kRough = 0.5; else if (L == 1) kBump = 1.5; else if (L == 11 || L == 14) kBump = 2.4; }
+  if (L == 6) { kRough = 0.32; kBump = 0.35; float seam = smoothstep(0.10, 0.45, dot(kTex.rgb, vec3(0.34))), worn = texture(uAtlas, vec3(vTuv * 0.31 + 0.11, 1.25)).a; diffuseColor.rgb *= mix(vec3(1.0 + 1.1 * worn), vec3(0.07 + 0.5 * smoothstep(0.55, 0.8, worn)), seam); } else if (L == 9) { kRough = 0.38; kMetal = 0.85; } else if (L == 12) { kRough = 0.25; } else if (L == 5) { kRough = 0.66; kBump = 0.6; } else if (L == 4) kRough = 0.5; else if (L == 1) kBump = 1.5; else if (L == 11 || L == 14) kBump = 2.4; }
 #else
 int kd = int(vKind * 16.0);
 vec3 an = abs(vObjN); vec2 q = an.y > max(an.x, an.z) ? vObj.xz : an.x > an.z ? vObj.zy : vObj.xy;
