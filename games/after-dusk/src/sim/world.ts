@@ -106,7 +106,7 @@ export class World {
   }
   start(id: string, land = false): void {
     const def = CALLS[id]; if (!def) throw new Error(`no call ${id}`); this.call = { def, node: 'start', line: -1, t: 0, dur: .7, asking: null, askT: 0, tree: true, left: (def.talk ?? 40), weak: 0, land: land || !!def.land, silent: 0, chat: 0 };
-    if (!this.call.land && this.phone.hold !== 'speaker') this.phone.hold = 'ear'; this.ev({ t: 'call', id, who: def.voice }); def.nodes.start.fx?.(this); this.flags.add(`call:${id}`);
+    if (this.call.land) this.phone.hold = 'down'; else if (this.phone.hold !== 'speaker') this.phone.hold = 'ear'; this.ev({ t: 'call', id, who: def.voice }); def.nodes.start.fx?.(this); this.flags.add(`call:${id}`);
     if (def.voice === 'false' && !this.shades.some((s) => s.kind === 'extension')) { const p = this.behind(7); if (p) this.shades.push(makeShade('extension', p[0], p[1])); }
   }
   hang(how = 'you'): void { const c = this.call; if (!c) return; this.call = null; if (this.phone.hold === 'ear') this.phone.hold = 'down'; else if (this.phone.hold === 'speaker') this.phone.hold = 'torch'; this.ev({ t: 'hang', id: c.def.id, text: undefined, who: c.def.voice, v: how === 'you' ? 1 : 0 }); if (how !== 'dead' && how !== 'zone') c.def.onEnd?.(this, how); if (how === 'you' && c.tree) this.beat.hung?.(this, c.def.id); }
@@ -129,7 +129,7 @@ export class World {
   say(who: Voice, text: T2): void { this.lastSay = { who, text, t: LINE(text[1]) + .5 }; this.ev({ t: 'say', who, text }); if (this.phone.hold === 'speaker') this.noiseAt(this.emma.x, this.emma.z, 7); }
   setHold(h: Hold): void { if (this.phone.off && h !== 'down') return; if (h === this.phone.hold) return; this.phone.hold = h; this.ev({ t: 'hold', id: h }); }
   /** the torch button: light on or off, and out of the ear if a call is on */
-  torch(): void { const h = this.phone.hold; if (this.call && !this.call.land) this.setHold(h === 'ear' ? 'speaker' : 'ear'); else this.setHold(h === 'torch' ? 'down' : 'torch'); }
+  torch(): void { const h = this.phone.hold; if (this.call?.land) { this.note(UI.busy); return; } if (this.call) this.setHold(h === 'ear' ? 'speaker' : 'ear'); else this.setHold(h === 'torch' ? 'down' : 'torch'); }
   get lightOn(): boolean { return (this.phone.hold === 'torch' || this.phone.hold === 'speaker') && this.phone.battery > 0 && !this.emma.hidden; }
   get voiced(): boolean { return !!this.call && this.call.def.voice !== 'false'; }
 

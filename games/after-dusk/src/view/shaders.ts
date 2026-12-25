@@ -81,7 +81,7 @@ void main() {
   float rough = layer == 7 || layer == 8 || layer == 6 ? .32 : layer == 11 ? .42 : layer == 4 || layer == 5 ? .5 : layer == 20 ? .45 : .85; rough = mix(rough, .30, wet * .7); rough = mix(rough, .06, pud); alb *= 1. - wet * .35;
   vec3 L = vec3(0.);
   #ifdef LIT
-  vec4 lm; vec2 o = clamp(vL, .002, .998) * .5; lm.x = texture2D(uLm, o).r; lm.y = texture2D(uLm, o + vec2(.5, 0.)).r; lm.z = texture2D(uLm, o + vec2(0., .5)).r; lm.w = texture2D(uLm, o + .5).r; lm *= lm; lm *= uLs; L = uG[0] * lm.x + uG[1] * lm.y + uG[2] * lm.z + uAmb * lm.w; L *= .72 + .5 * h; L *= .8 + .4 * dot(n, N) * dot(n, N) - .2 * abs(q.x + q.y);
+  vec4 lm; vec2 o = clamp(vL, .002, .998) * .5; lm.x = texture2D(uLm, o).r; lm.y = texture2D(uLm, o + vec2(.5, 0.)).r; lm.z = texture2D(uLm, o + vec2(0., .5)).r; lm.w = texture2D(uLm, o + .5).r; lm *= lm; lm *= uLs; L = uG[0] * lm.x + uG[1] * lm.y + uG[2] * lm.z + uAmb * (lm.w + .075 + .045 * n.y); L *= .72 + .5 * h; L *= .8 + .4 * dot(n, N) * dot(n, N) - .2 * abs(q.x + q.y);
   #endif
   #ifdef VLIT
   vec4 lm = vV * vV * uLs; L = uG[0] * lm.x + uG[1] * lm.y + uG[2] * lm.z + uAmb * lm.w; L *= .6 + .7 * h;
@@ -108,11 +108,11 @@ void main() {
   if (em > 0 && em < 4) col = vT * uE[em - 1]; else if (em == 4) col = vT * uSelf;
   #ifdef SHADE
   /* the unanswered: a hole in the light, a thin edge where the fog shows through, a surface that never settles */
-  float rim = pow(1. - max(dot(N, V), 0.), 2.6); float gr = noise(vec3(vW.x * 34., vW.y * 12. - uTime * 1.6, vW.z * 34.)); float ds = distance(uEye, vW);
-  if (gr * .8 + rim * .55 > .06 + uGhost * 1.22) discard; col = vec3(.0016, .0018, .0024) + rim * (uFogC * 1.1 + glow(uEye, -V, ds + 3.) * .5) * (.4 + gr) + uTc * uTorch * cookie(dot(normalize(vW - uTp), uTd)) * rim * .05 / (1. + ds * ds * .1);
+  float rim = pow(1. - max(dot(N, V), 0.), 1.7) * .6; float gr = noise(vec3(vW.x * 34., vW.y * 12. - uTime * 1.6, vW.z * 34.)); float ds = distance(uEye, vW);
+  if (gr * .8 + rim * .55 > .06 + uGhost * 1.22) discard; col = vec3(.0010, .0011, .0014) + .4 * rim * (uFogC * 1.1 + glow(uEye, -V, ds + 3.) * .5) * (.4 + gr) + uTc * uTorch * cookie(dot(normalize(vW - uTp), uTd)) * rim * .05 / (1. + ds * ds * .1);
   #endif
   #ifdef SHADE
-  gl_FragColor = vec4(mix(col, fogged(col, vW), .42), 1.);
+  gl_FragColor = vec4(mix(col, fogged(col, vW), .26), 1.);
   #else
   gl_FragColor = vec4(fogged(col, vW), 1.);
   #endif

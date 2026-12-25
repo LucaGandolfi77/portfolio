@@ -214,7 +214,7 @@ def street():
         z.p('lowwall' if k % 2 else 'fence', x0 + (6 if k not in (0, 2) else 7.6), -6.1, 0, w=11.6 if k not in (0, 2) else 8.4)
         if k not in (5,): z.p('hedge', x0 + 6, 7.0, 0, w=12.2, h=1.7 + (k % 3) * .3)
         for i, (x, zz, s) in enumerate(lamps):
-            if x0 <= x < x1: z.p('streetlamp', x, zz, 90 if s > 0 else -90)
+            if x0 <= x < x1: z.p('streetlamp', x, zz, 0 if s > 0 else 180)
         if k % 2 == 0: z.p('pole', x0 + 10.5, 6.35, 0); z.p('wires', x0 + 10.5, 6.35, 0, y=6.6, w=24 if k < 6 else 6)
         z.p('drain', x0 + 4, 3.35, 0, y=.006)
         z.R.seed(k)
