@@ -15,7 +15,7 @@ export function sayLine(e, M) { // M: { match, name(side), man(side,id) }
 /** Something worth saying in a quiet minute, or ''. */
 export function flowLine(M, me) {
   const { match } = M, m = Math.floor(match.minute), s = match.sides[me], o = match.sides[1 - me];
-  if (m % 6 === 1 && match.edge(me)) return t(match.edge(me) > 0 ? 'say.edge.up' : 'say.edge.down', { p: t('plan.' + s.plan), q: t('plan.' + o.plan).toLowerCase() });
+  if (m % 17 === 7 && match.edge(me)) { const up = match.edge(me) > 0, a = t('plan.' + s.plan), b = t('plan.' + o.plan); return t(up ? 'say.edge.up' : 'say.edge.down', { p: up ? a : a.toLowerCase(), q: up ? b.toLowerCase() : b }); }
   if (m > 52 && m % 6 === 4) { const id = s.lineup.filter((q) => q && s.by.get(q).role !== 'GK').sort((a, b) => s.energy[a] - s.energy[b])[0]; if (id && s.energy[id] < 66) return t('say.tired', { n: M.man(me, id), e: Math.round(s.energy[id]) }); }
   if (m % 7 !== 3) return '';
   const k = match.momentum; if (Math.abs(k) < 0.2) return pick('say.flow.even', m * 7 + match.seed % 5); return pick('say.flow.up', m, { t: M.name(k > 0 ? 0 : 1) });
