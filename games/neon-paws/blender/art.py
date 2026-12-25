@@ -147,7 +147,7 @@ class Art:
         """One folded leaf from p towards d; it takes its light from the point (hu, hv) of its host patch."""
         p, d = np.array(p, float), norm(d); side = norm(np.cross(d, (0, 1, 0.01)) if abs(d[1]) < .95 else (1, 0, 0)); N = norm(np.cross(side, d)) if n is None else norm(n); w = size * wide
         P = [[p, p], [p + d * size * .5 + side * w, p + d * size * .5 - side * w], [p + d * size, p + d * size]]; q = s.add('soft', P, np.broadcast_to(N, (3, 2, 3)), col, layer='moss', scale=1.0, sway=[[0, 0], [sway * .6] * 2, [sway] * 2], host=host); q.lu[:] = hu; q.lv[:] = hv; return q
-    def bush(s, c, r, n=84, cols=('#3f7d4c', '#5b9c56', '#86b85f'), squash=.8, size=.16, flowers=None, nf=0):
+    def bush(s, c, r, n=60, cols=('#3f7d4c', '#5b9c56', '#86b85f'), squash=.8, size=.19, flowers=None, nf=0):
         c = np.array(c, float); core = s.ball(r * .82, c, mix(cols[0], '#2f5a3c', .3), (1, squash, 1), 9, 5, layer='moss', dens=.8, y0=-.75); R = s.rnd
         for i in range(n + nf):
             y = -.35 + 1.3 * R.random(); y = min(y, .98); a = R.random() * 2 * math.pi; q = math.sqrt(max(0, 1 - y * y)); d = np.array([q * math.sin(a), y, q * math.cos(a)]); p = c + d * np.array([r, r * squash, r]) * (.8 + .1 * R.random()); hv = 1 - (math.asin(max(-.75, y)) + .848) / (math.pi / 2 + .848)

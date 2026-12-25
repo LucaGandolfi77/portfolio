@@ -383,9 +383,9 @@ def meadow(n, seed, clear, col='#a8cc78'):
         if R2.random() < .3: A.blossom((x, .13, z), .05, R2.choice(('#fff0d8', '#ffc0d8', '#ffd76a', '#c8b0ff')), g, (x - FLOOR['x0']) / FLOOR['w0'], (z - FLOOR['z0']) / FLOOR['d0'])
 def tree(x, z, h=4.2, r=1.7, cols=('#3f7d4c', '#5b9c56', '#86b85f'), fl=None, seed=1):
     A.tube([(x, -.5, z), (x + .12, h * .4, z), (x - .05, h * .8, z + .1)], .2, '#7a5444', 8, 4, r1=.11, layer='wood'); R = random.Random(seed)
-    for i in range(4): a = i * 1.7 + R.random(); A.bush((x + math.sin(a) * r * .5 * (i > 0), h + (i == 0) * r * .45 + R.random() * .4, z + math.cos(a) * r * .5 * (i > 0)), r * (.62 if i else .75), 42, cols, size=.34, flowers=fl, nf=9 if fl else 0)
+    for i in range(4): a = i * 1.7 + R.random(); A.bush((x + math.sin(a) * r * .5 * (i > 0), h + (i == 0) * r * .45 + R.random() * .4, z + math.cos(a) * r * .5 * (i > 0)), r * (.62 if i else .75), 28, cols, size=.4, flowers=fl, nf=9 if fl else 0)
 def garden():
-    clear = [(-5, -5.4, 1.3), (0, -9.7, 1.3), (6, -12.2, 1.6), (-8, 8.6, 1.1), (0, 9, 1.5), (0, -16.6, 2.0), (-6.4, 5, 2.4)] + [(0, z, 1.0) for z in range(-21, 10)]; meadow(330, 5, clear)
+    clear = [(-5, -5.4, 1.3), (0, -9.7, 1.3), (6, -12.2, 1.6), (-8, 8.6, 1.1), (0, 9, 1.5), (0, -16.6, 2.0), (-6.4, 5, 2.4)] + [(0, z, 1.0) for z in range(-21, 10)]; meadow(230, 5, clear)
     path(((0, 10), (0, 3), (.3, -3), (0, -9), (0, -19)), 1.6); path(((0, 0), (-4.8, -5)), 1.0); path(((0, -10), (5.6, -12)), 1.0); path(((0, 5), (5, 5.4)), 1.0)
     # the pond
     for i in range(22): a = i * 2 * math.pi / 22; sx, sz = 2.13 * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), 1.53 * math.copysign(abs(math.sin(a)) ** .5, math.sin(a)); A.box((.56, .3, .4), (-6.4 + sx, .15, 5 + sz), mix('#c9bca8', '#a898a8', (i * 7 % 5) / 5), 'paving', 1.0, R=roty(-a + math.pi / 2), bevel=.06, skip='y')
@@ -487,7 +487,7 @@ SKY['canal'] = {'zenith': '#8fb8f0', 'horizon': '#ffc8a0', 'ground': '#6a8a78', 
     'look': {'sky': ['#5a80c8', '#f0a8a8', '#ffd890'], 'fog': '#f0bc9c', 'near': 13, 'far': 62, 'ka': 1.05, 'kb': 1.0, 'sun': '#ffd8a0', 'sunI': 1.4, 'water': .2}}
 def canal():
     clear = [(-3, 2, 1.4), (-4.6, -9, 1.2), (-2.6, -4, 1.4), (0, -13.2, 2.0), (-8, 8.4, 1.1), (0, 8, 1.4), (-3, -1, 0)] + [(x, z, 1.0) for x, z in ((0, 6), (0, 4), (3, 3), (5, 2.5), (7, 2.5), (7, -4), (5, -5), (2, -5.5), (0, -8), (0, -10), (0, -12))] + [(x * .7 - 10, z * .7 - 2.8, .7) for x in range(20) for z in range(6)] + [(-7.5 + (i % 3 - 1) * 1.1, -7.2 - i * .4, .9) for i in range(16)] + [(7, z, 1.6) for z in (-3, -2, -1, 0, 1)]
-    meadow(300, 9, clear, '#b4d084'); path(((0, 9), (0, 4), (4, 2.6), (7, 2.4)), 1.5); path(((7, -4.2), (3, -5.2), (0, -8), (0, -13)), 1.5); path(((0, -8.6), (-4.4, -9)), 1.0); path(((0, 4), (-3, 2.2)), 1.0)
+    meadow(210, 9, clear, '#b4d084'); path(((0, 9), (0, 4), (4, 2.6), (7, 2.4)), 1.5); path(((7, -4.2), (3, -5.2), (0, -8), (0, -13)), 1.5); path(((0, -8.6), (-4.4, -9)), 1.0); path(((0, 4), (-3, 2.2)), 1.0)
     def water(x0, x1, z0, z1, y, c='#3f8f9c'): A.quad('solid', (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), c, layer='water', dens=1.2)
     water(-10, 10.0, -2.8, .8, .2); water(-9, -6, -13, -7, .2)
     for z in (-3.0, 1.0): n = 24; [A.box((14.0 / n - .02, .35, .5), (-10 + (i + .5) * 14 / n, .175, z), mix('#d8c8b0', '#a8a0a8', (i * 7 % 5) / 5), 'paving', 1.0, bevel=.045, skip='y') for i in range(n)]

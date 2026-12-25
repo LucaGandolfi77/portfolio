@@ -2,6 +2,25 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.10.0] - 2026-12-25
+
+Nuovo aspetto per tutto il gioco: storia, livelli, collisioni, controlli e salvataggi sono quelli di prima (un test confronta i dati di gioco di ogni livello con quelli della 1.9.0).
+
+### Added
+- **La città dei rammendatori**: i dieci livelli ridisegnati con portici, piastrelle smaltate, rame rappezzato, tende cucite, insegne in «Filo» (una scrittura inventata), tram-campana sui cavi, biancheria stesa, piante e skyline. Ogni luogo ha un'ora e una luce proprie.
+- **Luce precalcolata in Blender** per ogni livello (cielo e lampade separati, così giorno, notte e pioggia restano vivi), pozze e acqua che riflettono la scena, vapore dai tombini, gocce, aloni delle lampade.
+- **Pip** con pelo a pennellate, calzini, mascherina, occhi verde mare e righe più decise; **Dot** è un rocchetto di filo con due bottoni per rotori; i **Tinker** hanno teste da bollitore, cassettiera da cucito, lampada e sveglia, con toppe cucite.
+- Interfaccia cucita (etichette di stoffa, pulsanti-bottone), titolo con un'immagine del gioco e una stanza più ricca per «Il mio angolo».
+
+### Changed
+- La camera si avvicina quando un muro o una cassa coprono Pip.
+- Qualità Bassa, Media e Alta cambiano anche risoluzione delle superfici, riflessi e ombre; un solo livello resta in memoria.
+- `Dot` passa da undici a cinque mesh.
+
+### Fixed
+- L'avviso delle ventole non copre più l'obiettivo appena raggiunto.
+- La cupola del cielo del finale non viene più tagliata dal limite di vista.
+
 ## [1.9.1] - 2026-12-25
 
 ### Fixed

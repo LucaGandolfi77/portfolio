@@ -98,12 +98,12 @@ def hedge(size, c, cols=('#3f7d4c', '#5b9c56', '#7fb35c')):
     o = A.cast; A.cast = False                                                                   # two sheets that are never drawn, just off the hedge: the leaves take their light from them
     with A.at(c, (math.pi / 2 * s if long else (0 if s > 0 else math.pi))): off = min(w, d) / 2; top = A.quad('soft', (-L / 2, h / 2 + .15, -off), (L / 2, h / 2 + .15, -off), (L / 2, h / 2 + .15, off), (-L / 2, h / 2 + .15, off), cols[0], layer='moss', dens=.4); face = A.quad('soft', (-L / 2, h / 2, off + .2), (L / 2, h / 2, off + .2), (L / 2, -h / 2, off + .2), (-L / 2, -h / 2, off + .2), cols[0], layer='moss', dens=.4)
     top.emit = face.emit = -1; A.cast = o
-    for _ in range(min(n, 110)):
+    for _ in range(min(n, 70)):
         up = R.random() < .4; x, y, z = (R.random() - .5) * w, (R.random() - .5) * h, (R.random() - .5) * d; t = z / d if long else x / w; hu = .5 + t * (-s if long else s)
         if up: p, nn = (x, h / 2 - .04, z), (0, 1, 0)
         elif long: p, nn = (s * (w / 2 - .06), y, z), (s, .4, 0)
         else: p, nn = (x, y, s * (d / 2 - .02)), (0, .4, s)
-        A.leaf(np.array(p) + c, np.array(nn) + ((R.random() - .5), R.random() * .5, (R.random() - .5)), .16 + .1 * R.random(), R.choice(cols), top if up else face, hu, .5 if up else .5 - y / h, .3, nn)
+        A.leaf(np.array(p) + c, np.array(nn) + ((R.random() - .5), R.random() * .5, (R.random() - .5)), .2 + .12 * R.random(), R.choice(cols), top if up else face, hu, .5 if up else .5 - y / h, .3, nn)
 def cushion(size, c, col):
     w, h, d = size; A.ball(1, (c[0], c[1] - h * .1, c[2]), col, (w / 2, h * .62, d / 2), 18, 8, layer='cloth', scale=.7, dens=1.4); A.tube([(c[0] + math.cos(a) * w * .5, c[1] - h * .1, c[2] + math.sin(a) * d * .5) for a in np.linspace(0, 2 * math.pi, 17)], .022, mix(col, '#fff3dc', .6), 5, 1, smooth=False, caps=False, layer='cloth', scale=.7)
     A.ball(.045, (c[0], c[1] + h * .5, c[2]), '#ffe2a8', (1, .5, 1), 8, 4)

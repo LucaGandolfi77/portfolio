@@ -8,8 +8,8 @@ const sw = readFileSync(resolve(root, 'sw.js'), 'utf8');
 const assets = [...sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('];', sw.indexOf('const ASSETS'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
 
 test('every cached asset exists on disk', () => { for (const a of assets) if (a !== './') assert.ok(existsSync(resolve(root, a)), a); });
-test('every js module, model and icon is in the offline cache (the game works offline end to end)', () => {
-  for (const [dir, ext] of [['js', '.js'], ['models', '.glb'], ['icons', '.png']]) for (const f of readdirSync(resolve(root, dir)).filter((x) => x.endsWith(ext))) assert.ok(assets.includes(`./${dir}/${f}`), `${dir}/${f} missing from sw.js ASSETS`);
+test('every js module, model, texture and icon is in the offline cache (the game works offline end to end)', () => {
+  for (const [dir, ext] of [['js', '.js'], ['models', '.glb'], ['icons', '.png'], ['textures', '.webp']]) for (const f of readdirSync(resolve(root, dir)).filter((x) => x.endsWith(ext))) assert.ok(assets.includes(`./${dir}/${f}`), `${dir}/${f} missing from sw.js ASSETS`);
 });
 test('every static import of the game modules resolves to a cached file', () => {
   for (const f of readdirSync(resolve(root, 'js')).filter((x) => x.endsWith('.js'))) {
