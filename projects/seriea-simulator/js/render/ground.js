@@ -29,7 +29,7 @@ vec3 pitch(vec2 p){
   if(a.x<34.1&&a.y<52.6){
     L=max(L,ln(a.x-34.)); L=max(L,ln(a.y-52.5)); L=max(L,ln(p.y)); L=max(L,ln(length(p)-9.15)); L=max(L,1.-smoothstep(.16,.2,length(p)));
     float bx=max(a.x-20.16,36.-a.y); L=max(L,ln(bx)); float sb=max(a.x-9.16,47.-a.y); L=max(L,ln(sb));
-    vec2 sp=vec2(p.x,a.y-41.5); L=max(L,1.-smoothstep(.13,.17,length(sp))); if(a.y<36.) L=max(L,ln(length(sp)-9.15));
+    vec2 sp=vec2(p.x,a.y-41.5); L=max(L,.6*(1.-smoothstep(.09,.14,length(sp)))); if(a.y<36.) L=max(L,ln(length(sp)-9.15));
     L=max(L,ln(length(vec2(a.x-34.,a.y-52.5))-1.));
   }
   g=mix(g,vec3(.93,.95,.9),L*(.80+.14*vn(p*6.)));

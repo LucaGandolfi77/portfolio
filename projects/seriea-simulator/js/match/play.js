@@ -65,7 +65,9 @@ export class Play {
   }
   go(p) { this.phase = p; this.pt = 0; this.skip = false; this.hud.phase(this, p); }
   #flow(dt) { const po = this.match.possession(); this.F = this.amb.step(dt, po, this.match.momentum * 0.8); this.F.userSide = this.me; for (const e of this.F.events) this.stage.react(e, this.F); this.stage.put(this.F, null, 1, dt, 1); }
-  on_intro(dt) { this.#flow(dt * 0.4); if (this.pt > 5.2 || this.skip) { this.sound.play('whistle'); this.stage.camera('wide', { cut: this.skip }); this.go('flow'); } }
+  on_intro(dt) { this.#flow(dt * 0.4); if (this.pt > 5.2 || this.skip) { this.sound.play('whistle'); this.stage.camera('wide', { cut: this.skip }); if (this.drills) return this.#drill(0); this.go('flow'); } }
+  // The tutorial: real moments, one skill at a time, repeated until it works.
+  #drill(i) { const q = this.drills[i]; if (!q) { this.go('end'); return this.hud.taught(this).then((v) => { this.dispose(); this.onEnd?.(null, v); }); } if (this.di !== i) this.missed = 0; this.di = i; const M = this.match, side = q.side; M.minute = i * 5 + 1; this.begin({ type: 'moment', side, kind: q.kind, why: 'plan', text: q.text, plans: M.sides.map((s) => s.plan), spec: { kind: q.kind, seed: q.seed + (this.tries = (this.tries || 0) + 1), att: { ...M.team(side), edge: q.edge || 0 }, def: M.team(1 - side), minute: M.minute } }); }
   on_flow(dt) {
     this.#flow(dt); this.stage.camera('wide'); const h = 0.32 + Math.abs(this.match.momentum) * 0.25 + (this.match.minute > 80 ? 0.12 : 0); this.sound.crowd(h); this.stage.ground.u.uHype.value += (h * 0.5 - this.stage.ground.u.uHype.value) * dt;
     this.clock += dt * MIN_PER_SEC * this.fast; if (this.clock < 1) return; this.clock -= 1; this.#next();
@@ -88,7 +90,7 @@ export class Play {
     this.thinkMax = this.lv.think * (0.72 + c * 0.0028 + (e - 70) * 0.004); this.think = this.thinkMax;
     this.#show(1, 0); this.stage.moods(() => null); this.stage.mark && (this.stage.mark.visible = false); this.stage.camera(this.att ? 'attack' : 'defend', { cut: 1 }); this.go('card'); this.hud.card(this, n); this.sound.play('open'); this.sound.crowd(0.55);
   }
-  on_card() { this.#show(1, 0); this.stage.camera(this.att ? 'attack' : 'defend'); if (this.pt > (this.fast > 1 ? 1.1 : 1.9) || this.skip) { this.go('moment'); this.hud.hint(this.#hint()); } }
+  on_card() { this.#show(1, 0); this.stage.camera(this.att ? 'attack' : 'defend'); if (this.pt > (this.n.text ? 6 : this.fast > 1 ? 1.1 : 1.9) || this.skip) { this.go('moment'); this.hud.hint(this.#hint()); } }
   #hint() { const m = this.m; if (!this.hands) return t('card.hands'); if (this.att) return t(m.kind === 'rigore' ? 'hint.pen' : m.kind === 'angolo' ? 'hint.corner' : 'hint.att'); return m.kind === 'rigore' ? t('hint.save') : t('hint.def'); }
   handOver() { if (this.phase === 'moment') { this.hands = false; this.m.manual = false; this.handedOver = true; this.#drop(); this.hud.hint(t('card.hands')); for (const p of this.m.players) p.hold = false; } }
   on_moment(real) {
@@ -120,8 +122,8 @@ export class Play {
   }
   // ------------------------------------------------------------ afterwards
   #over() {
-    const m = this.m, d = m.done; this.#drop(); this.hud.tackle(null); if (this.stage.mark) this.stage.mark.visible = false; this.ts = 1; this.d = d; if (d.type !== 'saved' || !this.saving) { /* keep the view */ }
-    if (this.pens) { this.#kicked(d); } else { this.entry = this.match.resolve(d); this.match.sides[this.n.side].log ??= []; }
+    const m = this.m, d = m.done; this.#drop(); this.hud.tackle(null); if (this.stage.mark) this.stage.mark.visible = false; this.ts = 1; this.d = d; 
+    if (this.pens) this.#kicked(d); else if (this.drills) this.passed = this.drills[this.di].ok(d, m); else { this.entry = this.match.resolve(d); this.match.sides[this.n.side].log ??= []; }
     const nm = this.M.man(this.n.side, d.by) || this.M.man(1 - this.n.side, d.by), goal = d.type === 'goal'; this.hud.score(this);
     if (goal) { this.sound.play('net'); const us = this.n.side; this.sound.play(us === 0 || this.match.neutral ? 'roar' : 'groan', 1); this.sound.peal(this.clubs[us].bell, us === this.me ? 2 : 1); this.hud.goal(this, d, nm); }
     else { this.hud.result(t(m.post && d.type !== 'corner' ? 'res.post' : 'res.' + d.type, { b: nm }), reasonFor(d), this.att === (['foul', 'penalty', 'corner'].includes(d.type))); if (d.shots) this.sound.play('ooh'); if (['foul', 'penalty', 'offside'].includes(d.type)) this.sound.play('whistle'); else if (d.shots && this.n.side === 1) this.sound.play('clap'); }
@@ -143,7 +145,7 @@ export class Play {
     this.stage.camera('replay', { v: r.v, x: this.d.x, cut: !r.on }); r.on = true; if (r.i >= end) { r.v++; r.on = false; r.last = null; r.i = Math.max(this.rec.first, this.goalFrame() - (r.v === 1 ? 26 : 30)); if (r.v > 1) return this.#back(); } if (this.skip) this.#back();
   }
   #back() {
-    this.hud.replay(false); this.hud.result(null); this.hud.hint(''); this.stage.moods(() => null); this.stage.ground.u.uWave.value = -999; this.saving = null; this.m = this.m; if (this.pens) return this.#pens();
+    this.hud.replay(false); this.hud.result(null); this.hud.hint(''); this.stage.moods(() => null); this.stage.ground.u.uWave.value = -999; this.saving = null; this.m = this.m; if (this.pens) return this.#pens(); if (this.drills) return this.#drill(this.di + (this.passed || ++this.missed > 2 ? 1 : 0));
     this.recast(); this.amb.set(this.match.sides.map((s) => s.lineup), this.match.sides.map((s) => s.shape)); this.stage.camera('wide', { cut: 1 }); if (this.stage.rings) this.stage.rings.count = 0; this.go('flow'); if (this.match.queue.length) this.clock = 0.6;
   }
   // ------------------------------------------------------------ penalties
@@ -153,7 +155,8 @@ export class Play {
   assist() { // the assistant finishes the match, by the same rules
     const s = this.match.sides[this.me]; s.vision = ASSISTANT.vision; s.brain = ASSISTANT.brain; if (this.phase === 'moment' || this.phase === 'card') { if (!this.pens) { let g = 0; while (!this.m.done && g++ < 1500) { this.pol.attack(this.m); this.m.step(); } this.match.resolve(this.m.done); } } this.match.human = null; if (this.pens) { this.match.pens = null; this.pens = null; } simulate(this.match); this.match.human = this.me; this.hud.score(this); this.finish();
   }
-  finish() { if (this.phase === 'end') return; this.sound.play('whistle3'); this.sound.play('clap'); this.go('end'); this.stage.camera('wide'); const w = this.match.winner; this.sound.crowd(0.4); this.hud.full(this, w === this.me ? 'win' : w == null ? 'draw' : 'loss').then(() => { this.dispose(); this.onEnd?.(this.match); }); }
+  finish() { if (this.phase === 'end') return; this.onResult?.(this.match); // the week is saved before anyone reads the numbers
+    this.sound.play('whistle3'); this.sound.play('clap'); this.go('end'); this.stage.camera('wide'); const w = this.match.winner; this.sound.crowd(0.4); this.hud.full(this, w === this.me ? 'win' : w == null ? 'draw' : 'loss').then(() => { this.dispose(); this.onEnd?.(this.match); }); }
   on_end(dt) { this.#flow(dt * 0.3); this.stage.camera('wide'); }
   pause(v = !this.paused) { this.paused = v; if (v) this.#drop(); this.sound.crowd(v ? null : 0.35); }
   dispose() { this.running = false; for (const f of this.off || []) f(); this.off = []; this.stage.onEvent = null; this.stage.aim(null); this.stage.lens(null); this.sound.crowd(null); this.hud.stop(); }

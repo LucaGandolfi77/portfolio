@@ -41,7 +41,7 @@ export function makePlayer(rng, id, role, level, age = null) {
   taken ??= new Set();
   const foreign = rng.chance(0.12);
   let first, last, tries = 0;
-  do { if (foreign && tries < 12) [first, last] = rng.pick(ABROAD); else { first = rng.pick(FIRST); last = rng.pick(LAST); } } while (taken.has(last) && tries++ < 60);
+  do { if (foreign && tries < 12) [first, last] = rng.pick(ABROAD); else { first = rng.pick(FIRST); last = rng.pick(LAST); } } while (taken.has(last) && tries++ < 400);
   taken.add(last);
   age ??= Math.round(clamp(rng.gauss(4.2) + 25.5, 17, 35));
   const a = {}; for (const k of KEYS) a[k] = Math.round(clamp(level + SHAPE_OF[role][k] + rng.gauss(4.5), 5, 97));

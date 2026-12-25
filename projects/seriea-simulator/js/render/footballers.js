@@ -6,8 +6,8 @@ import { GLTFLoader } from '../../../../games/_vendor/three-addons/GLTFLoader.js
 
 export const HAIR_STYLES = ['h_short', 'h_side', 'h_quiff', 'h_curly', 'h_afro', 'h_long', 'h_bun', 'h_crest'];
 export const PATTERNS = ['solid', 'stripes', 'hoops', 'halves', 'sash', 'band', 'chevron', 'pinstripes', 'sleeves', 'check'];
-export const SKINS = ['#f3cbae', '#e6b48f', '#d69d74', '#b97a50', '#8d5734', '#5f3a24'];
-export const HAIRS = ['#17120f', '#33211a', '#5a3a22', '#8a5a2c', '#c99a4f', '#a3401f', '#9b9a98'];
+import { SKINS, HAIRS } from '../data/looks.js';
+export { SKINS, HAIRS };
 
 const SIZE = 1.14; // a touch larger than life: they must read on a phone
 const ATLAS = 8, CELL = 128; // 64 faces

@@ -1,28 +1,18 @@
 {
   "id": "./",
-  "name": "Serie A 2025/26 — Simulatore Partita",
-  "short_name": "Serie A 2025/26 — ",
+  "name": "Campanile, il calcio di paese",
+  "short_name": "Campanile",
+  "description": "Allena un paese inventato, gioca le azioni decisive con un dito e fai suonare la campana.",
+  "lang": "it",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#3a1f2c",
+  "theme_color": "#5a2433",
+  "categories": ["games", "sports"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -54,10 +54,12 @@ export const CLUBS = [
 export const club = (id) => CLUBS.find((c) => c.id === id);
 const lum = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
 const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-const far = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / 441 + Math.abs(lum(a) - lum(b)) * 1.2; };
-/** The visitors change when the shirts are close, in hue or in lightness. */
+const apart = (a, b) => { const p = rgb(a), q = rgb(b); return { d: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), l: Math.abs(lum(a) - lum(b)) }; };
+/** The visitors change when the shirts are close in hue or in lightness; if both
+    of their strips are, they borrow a plain light or dark one, as Sunday sides do. */
 export function strips(home, away) {
-  const h = home.kit, a = far(h.a, away.kit.a) + far(h.shorts, away.kit.shorts) * 0.25, b = far(h.a, away.away.a) + far(h.shorts, away.away.shorts) * 0.25;
-  return [h, a > 0.62 || a >= b ? away.kit : away.away];
+  const h = home.kit, far = (k) => { const q = apart(h.a, k.a); return q.d + q.l * 260; }, ok = (k) => { const q = apart(h.a, k.a); return q.d > 125 && q.l > 0.13; };
+  const own = [away.kit, away.away].filter(ok).sort((a, b) => far(b) - far(a)); if (ok(away.kit)) return [h, away.kit]; if (own[0]) return [h, own[0]];
+  const c = away.kit.a; return [h, [{ pattern: 'solid', a: '#f8f5ec', b: c, c, shorts: '#f8f5ec', socks: c }, { pattern: 'solid', a: '#1f2430', b: c, c, shorts: '#1f2430', socks: c }].sort((a, b) => far(b) - far(a))[0]];
 }
 export const luminance = lum;

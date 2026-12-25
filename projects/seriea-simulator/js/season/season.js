@@ -34,6 +34,7 @@ export const strength = (g, id) => { const c = g.clubs[id]; return teamLevel(c.s
 export const news = (g, k, v = {}) => { g.news.unshift({ k, v, s: g.season, w: g.week }); g.news.length = Math.min(g.news.length, 24); };
 
 // ------------------------------------------------------------ the week
+export const WEEKS_TYPE = (w) => WEEKS[w]?.type;
 export const weekOf = (g) => WEEKS[g.week] || null;
 export function fixtures(g, w = g.week) { const k = WEEKS[w]; if (!k) return []; if (k.type === 'L') return [1, 2].flatMap((d) => g.fix[d][k.r].map(([h, a]) => ({ h, a, d, comp: 'L' }))); return (g.cup.rounds[k.r] || []).map(([h, a]) => ({ h, a, d: 0, comp: 'C', neutral: k.r === 3 })); }
 export const myFixture = (g, w = g.week) => fixtures(g, w).find((f) => f.h === g.me || f.a === g.me) || null;
