@@ -121,6 +121,7 @@ void main(){
     vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 gx = vec2(dot(dx, T), dot(dx, B)) * k, gy = vec2(dot(dy, T), dot(dy, B)) * k;
     vec4 s = textureGrad(uSurf, vec3(p * k, layer), gx, gy); vec2 nn = (s.ba - 0.502) * 2.0;
     #ifdef SOFT
+  if (distance(cameraPosition, vW) < 0.8) discard;                   // a leaf or a cloth right on the lens would hide the cat
       nn *= 0.4; s.r = mix(s.r, 0.84, 0.65);
     #endif
     N = normalize(N + (T * nn.x + B * nn.y) * 0.9); base = pow(vCol.rgb * min(1.25, s.r * 1.22), vec3(2.2)); gloss = s.g;
