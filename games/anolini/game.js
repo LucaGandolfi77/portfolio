@@ -15,22 +15,22 @@ const paths = {
 };
 const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>';
 const steps = [
-  ['Impasto','dough','Prepara l’impasto','Lavora le uova e la farina con movimenti circolari.','Impasta','hand',6],
-  ['Sfoglia','roll','Stendi la sfoglia','Fai scorrere il mattarello su e giù sulla pasta.','Stendi','roll',6],
-  ['Ripieno','fill','Aggiungi il ripieno','Tocca i cerchi per distribuire il ripieno al Parmigiano.','Farcisci','fill',6],
-  ['Taglio','cut','Forma gli anolini','La sfoglia è ripiegata. Premi lo stampino su ogni gobbetta.','Ritaglia','cut',6],
-  ['Cottura','cook','Cuoci nel brodo','Versa gli anolini nel brodo caldo.','Versa gli anolini','cook',1],
+  ['Impasto','dough','Prepara l’impasto','Fai 3 giri con il dito. Ogni mezzo giro vale un punto.','Impasta','hand',6],
+  ['Sfoglia','roll','Stendi la sfoglia','Trascina il mattarello su e giù sulla pasta.','Stendi','roll',6],
+  ['Ripieno','fill','Aggiungi il ripieno','Tieni premuto ogni cerchio per dosare il ripieno.','Farcisci','fill',6],
+  ['Taglio','cut','Forma gli anolini','Tocca ogni gobbetta per ritagliare un anolino.','Ritaglia','cut',6],
+  ['Cottura','cook','Cuoci nel brodo','Trascina il vassoio e rilascialo nel brodo.','Versa gli anolini','cook',1],
   ['','','Buon appetito!','I tuoi anolini in brodo sono pronti da servire.','Cucina ancora','reset',0]
 ];
 const positions = [[39,40],[50,40],[61,40],[39,60],[50,60],[61,60]];
 const key = 'casa-anolini-v1';
-let step=0, moves=[], sound=true, audio, cooking=false, heat=0, lastTime, frame;
+let folded=false, step=0, moves=[], sound=true, audio, cooking=false, heat=0, lastTime, frame;
 try {
   const saved=JSON.parse(localStorage.getItem(key));
-  if (saved && steps[saved.step] && Array.isArray(saved.moves)) ({step,moves,sound}=saved);
+  if (saved && steps[saved.step] && Array.isArray(saved.moves)) ({step,moves,sound,folded=moves.length>0}=saved);
 } catch {}
 function save(){
-  try {localStorage.setItem(key,JSON.stringify({step,moves,sound}))} catch {}
+  try {localStorage.setItem(key,JSON.stringify({step,moves,sound,folded}))} catch {}
 }
 function pop(high=false){
   if (!sound || !window.AudioContext) return;
@@ -49,7 +49,12 @@ function spot(x,y,name,active=false){
   return '<div class="spot '+(active?'next':'')+(name?' filled':'')+'" style="left:'+x+'%;top:'+y+'%">'+(name?'<img alt="" src="art/'+name+'.webp">':'')+'</div>';
 }
 function draw(){
-  const n=moves.length, [,,title,help,label,symbol,total]=steps[step];
+  const folding=step===3 && !folded;
+  const n=moves.length, [,,title,help,label,symbol,total]=folding
+    ? ['','','Ripiega la sfoglia','Scorri dal bordo inferiore verso l’alto per coprire il ripieno.','Ripiega','hand',1]
+    : steps[step];
+  scene.dataset.step=step;
+  scene.style.removeProperty('--progress');
   $('small').textContent=step===5?'Piatto servito':'Passo '+(step+1)+' di 5';
   $('h1').textContent=title;
   hint.textContent=help;
@@ -61,99 +66,212 @@ function draw(){
     if(n<3) art+=layer('eggs','transform:scale('+(1-.08*n)+') rotate('+n*28+'deg)');
     else art+=layer('dough','transform:scale('+(1.35-n*.06)+','+(.68+n*.05)+')');
   }
+  if(step===0) art+='<svg class="guide circle" viewBox="0 0 100 100"><path d="M92 50a42 42 0 1 1-9-26"/><path d="M82 10l2 15-15-1"/></svg>';
   if(step===1){
     art+=layer(n?'sheet':'dough','transform:scale('+(n?.47+n*.088:1)+')');
     art+=layer('pin','transform:translateY('+(n%2?17:-17)+'%)');
   }
+  if(step===1)art+='<span class="guide arrow" style="top:'+(n%2?67:33)+'%">'+(n%2?'↑':'↓')+'</span>';
   if(step===2 || step===3){
     art+=layer('sheet');
     positions.forEach(([x,y],i)=>{
       const done=moves.includes(i);
-      art+=spot(x,y,step===2?(done?'filling':''):(done?'anolino':'dough'),!done);
+      art+=folding?spot(x,y,'filling'):spot(x,y,step===2?(done?'filling':''):(done?'anolino':'dough'),!done);
     });
   }
+  if(folding)art+='<span class="guide arrow" style="top:74%">↑</span>';
   if(step===4 || step===5){
     art+=layer(step===4?'pot':'soup');
     for(let i=0;i<16;i++) art+='<i class="bubble" style="left:'+(40+Math.random()*20)+'%;top:'+(37+Math.random()*25)+'%;animation-delay:-'+Math.random()+'s"></i>';
   }
+  if(step===4){
+    art+='<div class="tray">'+Array(6).fill('<img draggable="false" alt="" src="art/anolino.webp">').join('')+'</div><span class="guide arrow" style="top:64%">↑</span>';
+  }
   scene.innerHTML=art;
+  // Decode the next tools before the final gesture of each stage.
+  if(n===0 && !folding){
+    const upcoming=[['dough','pin','sheet'],['filling'],['anolino'],['pot'],['soup'],[]];
+    for(const name of upcoming[step]){
+      const image=new Image();
+      image.src='art/'+name+'.webp';
+      image.decode().catch(()=>{});
+    }
+  }
   save();
 }
 function reset(){
-  cancelAnimationFrame(frame); cooking=false; heat=0; step=0; moves=[]; draw();
+  cancelGesture(); folded=false; cancelAnimationFrame(frame); cooking=false; heat=0; step=0; moves=[]; draw();
 }
 function boil(now){
   if(!cooking)return;
   if(!document.hidden && !$('dialog[open]')) heat+=Math.min(80,now-lastTime)/65;
   lastTime=now;
   $('#needle').style.left=heat+'%';
-  if(heat>=100){retry('Troppo cotti! Riprova e scola nella zona verde.');return}
+  if(heat>=100){retry('Troppo cotti!');return}
   frame=requestAnimationFrame(boil);
 }
 function retry(message){
-  cancelAnimationFrame(frame); cooking=false;draw(); hint.textContent=message;
+  cancelGesture();cancelAnimationFrame(frame); cooking=false;draw();
+  hint.textContent=message+' Trascina di nuovo il vassoio nel brodo.';
 }
 function cook(){
   if(!cooking){
     cooking=true;heat=0;
+    $('.tray').remove();
+    $('.arrow').remove();
     [[42,37],[51,32],[58,41],[43,54],[51,61],[51,46]].forEach(([x,y],i)=>{
       scene.insertAdjacentHTML('beforeend',spot(x,y,'anolino'));
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         scene.lastChild.animate([{translate:'-5% 6%'},{translate:'6% -5%'}],{duration:900+i*120,direction:'alternate',iterations:Infinity});
     });
-    hint.innerHTML='Scola quando la lancetta è nella zona verde.<span id="meter"><i id="needle"></i></span>';
+    hint.innerHTML='Nella zona verde, scorri verso l’alto sulla pentola.<span id="meter"><i id="needle"></i></span>';
     action.innerHTML=icon('cook')+'Scola';
     lastTime=performance.now();frame=requestAnimationFrame(boil);
-  } else if(heat<62) retry('Ancora crudi! Aspetta la zona verde e riprova.');
-  else if(heat>87) retry('Troppo cotti! Riprova e scola nella zona verde.');
+  } else if(heat<62) retry('Ancora crudi!');
+  else if(heat>87) retry('Troppo cotti!');
   else {cooking=false;cancelAnimationFrame(frame);step++;draw();pop(true)}
 }
 function act(index){
+  if(step===3 && !folded){
+    cancelGesture();folded=true;pop(true);draw();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('.sheet').animate([{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],300);
+    return;
+  }
   if(step===5){reset();return}
-  if(step===4){pop();cook();return}
+  if(step===4){cancelGesture();pop();cook();return}
   if(index===undefined) index=positions.findIndex((_,i)=>!moves.includes(i));
   if(moves.includes(index))return;
   moves.push(index);
   const completed=moves.length===steps[step][6];
   pop(completed);
-  if(completed){step++;moves=[]}
+  if(completed){cancelGesture();step++;moves=[]}
   draw();
-  const food=$('.dough,.eggs,.pin');
+  if(drag)return;
+  if(completed)return;
+  const food=step===1?$('.pin'):$('.dough,.eggs');
   if(food && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     if(step===1) food.animate([{translate:'0 '+(moves.length%2?-34:34)+'%'},{translate:'0 0'}],{duration:280,easing:'ease-out'});
     else food.animate([{scale:'1.16 .78'},{scale:'1 1'}],250);
   }
 }
-let drag;
-scene.onpointerdown=e=>{
-  if(!e.isPrimary || e.button!==0 || step===5)return;
+// Use coordinates relative to the rendered work surface, including when cropped.
+function point(e){
   const r=scene.getBoundingClientRect();
-  const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
-  if(step===2||step===3){
-    const i=positions.findIndex(([a,b])=>Math.hypot(a-x,(b-y)*.536)<5.35);
-    if(i>=0)act(i);
-  } else if(step===4) act();
-  else{
-    scene.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,d:0,step,id:e.pointerId};
+  return {x:(e.clientX-r.left)*100/r.width,y:(e.clientY-r.top)*100/r.height};
+}
+function distance(x,y){return Math.hypot(x,y*900/1680)}
+function hit(x,y){
+  return positions.findIndex(([a,b])=>distance(a-x,b-y)<5.4);
+}
+let drag;
+function cancelGesture(){
+  if(!drag)return;
+  clearTimeout(drag.timer);
+  drag=null;
+  scene.classList.remove('moving');
+  for(const node of scene.querySelectorAll('.pin,.eggs,.dough,.sheet,.tray,.pot,.pressing')){
+    node.style.removeProperty('translate');
+    node.style.removeProperty('rotate');
+    node.style.removeProperty('scale');
+    node.classList.remove('pressing');
+  }
+  scene.style.removeProperty('--progress');
+}
+function progress(fraction){
+  scene.style.setProperty('--progress',Math.min(1,Math.max(0,fraction)));
+}
+function grip(e,x,y){
+  scene.setPointerCapture(e.pointerId);
+  scene.classList.add('moving');
+  drag={id:e.pointerId,x,y,angle:Math.atan2((y-50)*.536,x-50),turn:0};
+}
+scene.oncontextmenu=e=>e.preventDefault();
+scene.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0 || step===5 || drag)return;
+  const {x,y}=point(e);
+  if(step===0 && distance(x-50,y-50)>21)return;
+  if(step===1 && (Math.abs(x-50)>24 || Math.abs(y-(moves.length%2?67:33))>13))return;
+  if(step===3 && !folded && (y<62 || y>88 || Math.abs(x-50)>21))return;
+  if(step===4 && (cooking?distance(x-50,y-50)>19:Math.abs(x-50)>17 || Math.abs(y-83)>14))return;
+  grip(e,x,y);
+  if(step===2 || (step===3 && folded)){
+    const index=hit(x,y);
+    if(index<0 || moves.includes(index)){cancelGesture();return}
+    const target=scene.querySelectorAll('.spot')[index];
+    target.classList.add('pressing');
+    drag.index=index;
+    if(step===2) drag.timer=setTimeout(()=>{
+      cancelGesture();
+      act(index);
+    },430);
   }
 };
 scene.onpointermove=e=>{
-  if(!drag||drag.id!==e.pointerId||drag.step!==step)return;
-  const dy=e.clientY-drag.y;
-  drag.d+=step===1?Math.abs(dy):Math.hypot(e.clientX-drag.x,dy);
-  drag.x=e.clientX;drag.y=e.clientY;
-  if(drag.d>scene.clientWidth*.14){drag.d=0;drag.moved=true;act()}
+  if(!drag || drag.id!==e.pointerId)return;
+  const {x,y}=point(e);
+  const dy=y-drag.y;
+  if(drag.index!==undefined){
+    if(hit(x,y)!==drag.index)cancelGesture();
+    return;
+  }
+  if(step===0){
+    const radius=distance(x-50,y-50);
+    const angle=Math.atan2((y-50)*.536,x-50);
+    const diff=angle-drag.angle;
+    drag.angle=angle;
+    if(radius<3 || radius>23)return;
+    const delta=Math.atan2(Math.sin(diff),Math.cos(diff));
+    if(Math.abs(delta)>1.6)return;
+    drag.turn+=delta;
+    const food=$('.dough,.eggs');
+    food.style.rotate=drag.turn*.28+'rad';
+    food.style.translate=(x-50)*.13+'% '+(y-50)*.13+'%';
+    progress(Math.abs(drag.turn)/Math.PI);
+    if(Math.abs(drag.turn)>=Math.PI-.03){
+      drag.turn-=Math.sign(drag.turn)*Math.PI;
+      act();
+    }
+  }else if(step===1){
+    const direction=moves.length%2?-1:1;
+    const travel=Math.min(34,Math.max(0,dy*direction));
+    $('.pin').style.translate='0 '+travel*direction+'%';
+    progress(travel/29);
+    if(travel>=29){
+      drag.y=y;
+      act();
+    }
+  }else if(step===3){
+    $('.sheet').style.scale='1 '+(1-Math.min(.33,Math.max(0,-dy/95)));
+    progress(-dy/32);
+    if(dy<=-32)act();
+  }else if(!cooking){
+    $('.tray').style.translate=(x-drag.x)*100/28+'% '+dy*100/20+'%';
+    progress(-dy/32);
+  }else{
+    $('.pot').style.translate='0 '+Math.max(-12,Math.min(0,dy*.5))+'%';
+    progress(-dy/21);
+    if(dy<=-21)act();
+  }
 };
 scene.onpointerup=e=>{
-  if(drag?.id===e.pointerId && !drag.moved && drag.step===step) act();
-  drag=null;
+  if(!drag || drag.id!==e.pointerId)return;
+  const {x,y}=point(e);
+  const index=drag.index;
+  const pour=step===4 && !cooking && distance(x-50,y-39)<14;
+  cancelGesture();
+  if(pour)act();
+  else if(step===3 && folded && index!==undefined && hit(x,y)===index)act(index);
 };
-scene.onpointercancel=()=>drag=null;
-action.onclick=()=>act();
+scene.onpointercancel=scene.onlostpointercapture=e=>{
+  if(e.pointerId===drag?.id)cancelGesture();
+};
+window.addEventListener('blur',cancelGesture);
+document.addEventListener('visibilitychange',cancelGesture);
+action.onclick=()=>{cancelGesture();act()};
 document.onkeydown=e=>{
   if(e.repeat && [' ','Enter'].includes(e.key))e.preventDefault();
-  if(e.key===' ' && !$('dialog[open]') && document.activeElement===document.body){e.preventDefault();if(!e.repeat)act()}
+  if(e.key===' ' && !$('dialog[open]') && document.activeElement===document.body){e.preventDefault();if(!e.repeat)action.click()}
 };
 $('#recipe').insertAdjacentHTML('afterbegin',icon('book'));
 $('#recipe').onclick=()=>$('#book').showModal();
