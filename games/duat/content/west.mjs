@@ -31,8 +31,8 @@ export default {
       text: L('Wrapped by someone in a hurry, and still holding a grudge about it.', 'Fasciato da qualcuno che aveva fretta, e ancora offeso per questo.'),
     },
     ammit_herald: {
-      model: 'herald', phases: [0.66, 0.33], crash: 2.8, keep: 1.4, hp: 900,
-      summon: { type: 'jackal_sentinel', n: 2, phase: 2 },
+      model: 'herald', phases: [0.66, 0.33], crash: 2.8, keep: 1.4, hp: 820,
+      summon: { type: 'jackal_sentinel', n: 1, phase: 2 },
       attacks: [
         { name: 'bite', windup: 0.8, active: 0.2, recover: 0.8, dmg: 28, range: 2.4, arc: 1, lunge: 3, track: 2 },
         { name: 'tail', kind: 'slam', windup: 1, active: 0.25, recover: 0.9, dmg: 25, range: 3.2, unparryable: true },

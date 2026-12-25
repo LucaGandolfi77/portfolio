@@ -23,6 +23,7 @@ test('English and Italian say the same things in the same places', () => {
 test('every text the code asks for exists', () => {
   const src = fs.readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js')).map(f => (f.endsWith('senet-ui.js') ? file(`src/${f}`).replaceAll("t('", "t('senet.") : file(`src/${f}`))).join('\n'), T = rawText('en'), ui = T.ui || T, bad = [];
   for (const [, k] of src.matchAll(/\bt\('([\w.]+)'/g)) if (k.split('.').reduce((o, q) => o?.[q], ui) === undefined && ui[k] === undefined) bad.push(k);
+  for (const [, k] of src.matchAll(/\b(?:sel|sl|ck)\('([\w.]+)'/g)) if (k !== 'lang' && !k.startsWith('set.') && ui.set?.[k] === undefined) bad.push(`set.${k}`); else if (k === 'lang' && !ui.lang) bad.push(k);
   assert.deepEqual(bad, []);
 });
 test('built data is up to date', async () => { for (const [f, body] of Object.entries(await build())) assert.equal(file(f), body, f); });

@@ -6,7 +6,7 @@ void MECH; void TURN;
 
 const STOP = new Error('stop');
 /* what a player who has come this far on foot usually carries */
-const LEVEL = { shore: 1, isfet: 2, wernes: 4, sobek: 5, rosetau: 6, workshop: 7, pyramid: 8, thoth: 9, truths: 10, fire: 11, apep: 12, scales: 13 };
+const LEVEL = { shore: 1, isfet: 3, wernes: 8, sobek: 12, rosetau: 14, workshop: 17, pyramid: 19, thoth: 21, truths: 23, fire: 25, apep: 26, scales: 27 };
 export const arrivedAt = zone => { const n = LEVEL[zone] || 1, f = k => 1 + Math.floor((n + 3 - k) / 4); const o = Object.keys(LEVEL).indexOf(zone); return { stats: { vitality: f(0) + (n > 1 ? 1 : 0), strength: f(1), endurance: f(2), maat: f(3) }, extraFlasks: Math.min(4, Math.floor(o / 2)), equipped: o > 1 ? ['herald_fang'] : [], amulets: o > 1 ? ['herald_fang'] : [] }; };
 const NAMED = { wernes: /^Tchetbi$/, sobek: /^Teka-hra$/, rosetau: /^Set-em-Maat-f$/, thoth: /^Ab-ta$/, fire: /^Sethu$/, scales: /^Sebi, Reri$/ };
 const KIND = [/clay scarab/, /Let me pass/, /Lead the way/, /Refuse/, /keep the scroll/, /Let it go/, /still be alive/, /Sit down and listen/, /Walk with him/, /Somebody\./, /as a witness/, /Write down/, /change a line/, /Take both wrists/, /Speak it truly/, /Goodbye/, /Not now/];

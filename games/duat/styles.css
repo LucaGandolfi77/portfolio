@@ -78,3 +78,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-height: 480px) { #title { justify-content: center; background: linear-gradient(90deg, rgba(14, 6, 10, .88), transparent 90%); } h1 { font-size: 52px; } #title-sub { margin: 2px 0 8px; } #title-menu { grid-template-columns: 1fr 1fr; max-width: 640px; } #title footer { margin-top: 4px; } .touch #prompt { bottom: calc(9% + var(--b)); } #tip { bottom: calc(24% + var(--b)); } #dialogue { max-height: 76vh; padding: 10px 18px; } #dlg-choices { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } #dlg-text { margin: 4px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { #hurt.low, .empty, #lock-mark.open::before { animation: none; } }
 #lock-mark.boss::after, #lock-mark.boss::before { display: none; }
+#home { text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+input[type="checkbox"] { appearance: none; width: 28px; height: 28px; margin: 0; border: 1px solid var(--gold); border-radius: 4px; background: rgba(0, 0, 0, .35); display: grid; place-items: center; flex: none; } input[type="checkbox"]:checked { background: var(--gold); } input[type="checkbox"]:checked::after { content: "✓"; color: #1a0c10; font: 700 19px/1 system-ui, sans-serif; }
+body:has(#dialogue:not([hidden]), #sheet:not([hidden]), #ending:not([hidden])) :is(#card, #tip, #toast) { visibility: hidden; }

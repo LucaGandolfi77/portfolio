@@ -61,7 +61,7 @@ export function createPanels({ G }) {
     const ck = k => el('label', { class: 'set check' }, el('span', { text: t(`set.${k}`) }), el('input', { type: 'checkbox', checked: S[k] ? true : null, onchange: e => { S[k] = e.target.checked; save(); } }));
     const sel = (k, opts, cur, fn) => el('label', { class: 'set' }, el('span', { text: t(k) }), el('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => el('option', { value: v, selected: v === cur ? true : null, text: n }))));
     sheet(t('set.title'), [
-      sel('ui.lang', [['it', 'Italiano'], ['en', 'English']], G.lang, async v => { await G.setLang(v); settings(back); }),
+      sel('lang', [['it', 'Italiano'], ['en', 'English']], G.lang, async v => { await G.setLang(v); settings(back); }),
       G.J && sel('set.difficulty', ['story', 'gentle', 'classic', 'granite'].map(d => [d, t(`diff.${d}`)]), G.J.state.difficulty, v => G.J.setDifficulty(v)), sl('music', 0, 1, 0.05), sl('sfx', 0, 1, 0.05), sl('sens', 0.4, 2.2, 0.1), ck('invert'),
       sel('set.view', [['third', t('set.third')], ['first', t('set.first')]], S.view, v => { S.view = v; save(); }), sel('set.quality', ['auto', 'low', 'medium', 'high'].map(q => [q, t(`set.q_${q === 'medium' ? 'mid' : q}`)]), S.quality, v => { S.quality = v; save(); }),
       ck('left'), sl('size', 0.75, 1.35, 0.05), sl('pos', 0, 1, 0.05), sl('opacity', 0.25, 1, 0.05), sl('text', 0.85, 1.4, 0.05), sl('shake', 0, 1, 0.1), ck('flash'), ck('contrast'), ck('motion'), ck('assist'), ck('relock'), ck('keepKa'), ck('tips'), ck('haptic'), ck('fps')], { back, wide: true });

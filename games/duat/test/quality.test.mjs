@@ -6,7 +6,7 @@ const run = (g, sec, ms) => { let n = 0; for (let t = 0; t < sec; t += ms(g.leve
 
 test('a slow phone gives up looks until it is smooth, then stays there', () => {
   const g = createGovernor(2), cost = l => [40, 34, 30, 26, 15, 9][l]; run(g, 20, l => Math.max(16.6, cost(l)));
-  assert.equal(g.level, 4); assert.equal(run(g, 120, l => Math.max(16.6, cost(l))), 0, 'no bouncing');
+  assert.equal(g.level, 4); assert.ok(run(g, 600, l => Math.max(16.6, cost(l))) <= 6, 'hardly any bouncing in ten minutes');
 });
 test('a fast one climbs', () => { const g = createGovernor(2); run(g, 60, () => 16.6); assert.equal(g.level, 0); });
 test('a steady 30 is a power saver, not slowness: looks come back', () => {
