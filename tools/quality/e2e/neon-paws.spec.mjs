@@ -47,14 +47,13 @@ test('the cat loads with its 14 animations, walks with the keyboard and the joys
   expect(await page.evaluate(() => window.__neonPaws.actor.names.length)).toBe(14);
   await expect(page.locator('#card-title')).toHaveText('The Fall');
   const z0 = await page.evaluate(() => window.__neonPaws.cat.z);
-  await page.keyboard.down('Shift'); await page.keyboard.down('KeyW'); await page.waitForTimeout(900);
-  const mid = await page.evaluate(() => ({ z: window.__neonPaws.cat.z, anim: window.__neonPaws.cat.anim }));
+  await page.keyboard.down('Shift'); await page.keyboard.down('KeyW');
+  // distance, not seconds: a busy machine runs the game in slow motion
+  await page.waitForFunction((z) => window.__neonPaws.cat.z < z - 0.8 && window.__neonPaws.cat.anim === 'trot', z0, { timeout: 8000 });
   await page.keyboard.up('KeyW'); await page.keyboard.up('Shift');
-  expect(mid.z).toBeLessThan(z0 - 0.8); expect(mid.anim).toBe('trot');
   const box = await page.locator('#ring').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2, z1 = await page.evaluate(() => window.__neonPaws.cat.z);
-  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx, cy - 60, { steps: 4 }); await page.waitForTimeout(700);
-  const z2 = await page.evaluate(() => window.__neonPaws.cat.z); await page.mouse.up();
-  expect(z2).toBeLessThan(z1 - 0.4);
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx, cy - 60, { steps: 4 });
+  await page.waitForFunction((z) => window.__neonPaws.cat.z < z - 0.4, z1, { timeout: 8000 }); await page.mouse.up();
 });
 
 test('the jump button lights up at a crate and jumps onto it', async ({ page }) => {
@@ -294,8 +293,15 @@ test('cosy nights: the title button needs the finale (or ?cozy); garden then caf
   await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy && window.__neonPaws.story.chapter === 'garden', null, { timeout: 40000 });
   await page.evaluate(() => { window.__neonPaws.settings.reduce = true; window.__neonPaws.story.flags.dotAwake = true; });
   const job = async (item, [ix, iy, iz, tx, tz], [ux, uz, uh]) => {       // stand by the item (facing it), take it, stand by the job spot, do it
-    await place(page, ix, iy, iz, Math.atan2(-(tx - ix), -(tz - iz))); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction((i) => window.__neonPaws.story.inv.has(i), item, { timeout: 5000 });
-    await page.waitForTimeout(900); await place(page, ux, 0, uz, uh); await waitHit(page, 'task'); await press(page, 'KeyE'); await page.waitForFunction((i) => !window.__neonPaws.story.inv.has(i), item, { timeout: 5000 }); await page.waitForTimeout(900);
+    // place, wait for the offer, press: tried again as a player would if Pip was still busy with the last thing and the key did nothing
+    const act = (where, kind, done) => expect(async () => {
+      if (await done()) return;
+      await place(page, ...where); await page.waitForFunction((k) => window.__neonPaws.interaction?.kind === k, kind, { timeout: 2000 });
+      await press(page, 'KeyE'); await expect.poll(done, { timeout: 2000 }).toBe(true);
+    }).toPass({ timeout: 15000 });
+    const has = () => page.evaluate((i) => window.__neonPaws.story.inv.has(i), item);
+    await act([ix, iy, iz, Math.atan2(-(tx - ix), -(tz - iz))], 'pick', has); await page.waitForTimeout(900);
+    await act([ux, 0, uz, uh], 'task', async () => !(await has())); await page.waitForTimeout(900);
   };
   const toward = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
   await job('can', [6.6, 0.6, -1.5, 6.6, -2.0], [-5, -5.0, toward(-5, -5.0, -5, -7)]);
