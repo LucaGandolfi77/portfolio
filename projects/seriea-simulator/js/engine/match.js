@@ -107,8 +107,8 @@ export class Match {
   }
 
   // ------------------------------------------------------------ clock
-  /** Runs until something needs the caller. */
-  next() {
+  /** Runs until something needs the caller; with `step` it also stops after every quiet minute. */
+  next(step = false) {
     if (this.over) return { type: 'end' };
     if (this.queue.length) return this.#moment(this.queue.shift());
     if (this.minute === 0) { this.minute = 0.01; this.say('kickoff', 0); }
@@ -129,6 +129,7 @@ export class Match {
         if (s.acc >= 1) { s.acc -= this.rng.range(0.75, 1.25); return this.#moment({ side: i, kind: this.#kind(i) }); }
       }
       if (this.log.length && this.log[this.log.length - 1].m === this.minute && this.human != null) return { type: 'note', e: this.log[this.log.length - 1] };
+      if (step) return { type: 'minute' };
     }
   }
   #tire() {
