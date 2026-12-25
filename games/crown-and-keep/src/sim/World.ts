@@ -3333,7 +3333,7 @@ export class World {
   }
 
   /** Holding everything only wins against somebody who would come and take it back. */
-  private disputed(lord: Owner): boolean {
+  disputed(lord: Owner): boolean {
     return this.standing.some((owner) => owner !== lord && (owner === 0 || this.tempers[owner] !== 'guardian'));
   }
 

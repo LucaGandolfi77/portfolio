@@ -210,7 +210,7 @@ export class Menus {
           `<div class="versus sides">${this.banner(0, 'side:0', t('m.mine'))}${rivals
             .map((rival, i) => `<div class="rival">${this.banner((i + 1) as Owner, `side:${i + 1}`, many ? t('m.rivalN', { n: i + 1 }) : t('m.theirs'))}<div>${this.choice(`temper${i}`, TEMPERS.map((temper) => [temper, t(`m.${temper}`)]), rival.temper)}${many ? `<button class="round" data-m="drop:${i}" aria-label="${t('m.dropRival')}">${icon('close')}</button>` : ''}</div></div>`)
             .join('')}${rivals.length < 3 ? `<button class="more" data-m="add">+ ${t('m.addRival')}</button>` : ''}</div>
-           ${rivals.some((rival) => rival.temper === 'guardian') ? `<p class="about">${t('m.guardiand')}</p>` : ''}${many ? `<p class="about">${t('m.freeForAll')}</p>` : ''}
+           ${rivals.some((rival) => rival.temper === 'guardian') ? `<p class="about">${t('m.guardiand')}</p>` : ''}${rivals.every((rival) => rival.temper === 'guardian') ? `<p class="about">${t('m.allGuardians')}</p>` : many ? `<p class="about">${t('m.freeForAll')}</p>` : ''}
            <div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
            <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p>
            <h3>${t('m.size')}</h3>${this.choice('size', MAP_SIZES.filter((n) => !many || n > 64).map((n) => [String(n), t(`m.size${n}`)]), String(size))}<p class="about">${t(`m.size${size}d`)}</p></div><div>

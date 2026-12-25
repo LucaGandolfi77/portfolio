@@ -37,7 +37,7 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
 | **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
 | **Powers** | One for each people, on the round button (R on a keyboard), ready again after a minute and a half or two |
-| **Places** | In skirmishes two to five away from the villages: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win; with several rivals more than half are enough |
+| **Places** | In skirmishes two to five away from the villages: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win; with several rivals more than half are enough, and against defensive ones only they do not win |
 | **Weather** | Clear, dusk, rain, mist, snow; only for the eye and the ear |
 | **Skirmish** | One, two or three rivals, everyone against everyone; land in three sizes (64, 96 or 128 tiles a side), four levels, starting wealth, weather; a people for each side, 21 feats; charts at the end of each match |
 

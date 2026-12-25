@@ -210,7 +210,7 @@ export class HUD {
     const { dominion } = world;
     const html = `<div class="sites" role="group" aria-label="${t('h.sites')}">${world.sites
       .map(({ kind, holder }, i) => `<button data-a="site:${i}" style="${holder === -1 ? '' : `--side:${OWNER_COLORS[holder]}`}" class="${holder === -1 ? '' : 'held'}" aria-label="${t(`site.${kind}`)}: ${t(holder === 0 ? 'site.ours' : holder > 0 ? 'site.theirs' : 'site.free')}">${icon(kind)}<i></i></button>`)
-      .join('')}${world.placesNeeded < world.sites.length && !dominion ? `<b aria-label="${t('h.tally', { n: world.held(0), of: world.placesNeeded })}">${world.held(0)}/${world.placesNeeded}</b>` : ''}${dominion ? `<b style="color:${OWNER_COLORS[dominion.owner]}">${t(dominion.owner ? 'h.enemyDominion' : 'h.dominion', { time: clockText(Math.max(0, world.dominionLeft!)) })}</b>` : ''}</div>`;
+      .join('')}${world.placesNeeded < world.sites.length && !dominion && world.disputed(0) ? `<b aria-label="${t('h.tally', { n: world.held(0), of: world.placesNeeded })}">${world.held(0)}/${world.placesNeeded}</b>` : ''}${dominion ? `<b style="color:${OWNER_COLORS[dominion.owner]}">${t(dominion.owner ? 'h.enemyDominion' : 'h.dominion', { time: clockText(Math.max(0, world.dominionLeft!)) })}</b>` : ''}</div>`;
     if (html !== this.goalsShown) {
       this.goalsShown = html;
       goals!.innerHTML = html;

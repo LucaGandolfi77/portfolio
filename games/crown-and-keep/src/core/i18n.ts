@@ -288,6 +288,7 @@ const D = {
   'm.size64d': ['For two: soon at each other’s gates.', 'Per due: si arriva presto alle porte dell’altro.'],
   'm.size96d': ['Over twice the land, up to four sides.', 'Più del doppio del terreno, fino a quattro giocatori.'],
   'm.size128d': ['Four times the land: long marches and long wars.', 'Quattro volte il terreno: marce lunghe e guerre lunghe.'],
+  'm.allGuardians': ['With defensive rivals only, holding the places does not win: every Great Hall has to fall. Bring rams.', 'Se sono tutti difensivi tenere i luoghi non basta: bisogna abbattere ogni Sala Grande. Porta gli arieti.'],
   'm.freeForAll': ['Everyone for themselves. Holding more than half of the places for a while also wins.', 'Tutti contro tutti. Si vince anche tenendo per un po’ più della metà dei luoghi.'],
   'm.out': ['beaten', 'sconfitto'],
   'm.choose': ['Choose', 'Scegli'],

@@ -57,8 +57,9 @@ export class AIController {
     level: AIDifficulty | AIProfile = world.difficulty,
   ) {
     this.profile = typeof level === 'string' ? AI_PROFILES[level] : level;
-    // Whoever never marches needs fewer soldiers, or no siege would ever get through.
-    if (this.guardian) this.profile = { ...this.profile, armyCap: this.profile.armyCap * 0.4, trainDelay: this.profile.trainDelay * 1.6 };
+    // Whoever never marches needs fewer soldiers, or no siege would ever get through; fewer still where there are more sieges to lay.
+    const guardians = world.sides.filter((side) => side !== 0 && world.tempers[side] === 'guardian').length;
+    if (this.guardian) this.profile = { ...this.profile, armyCap: this.profile.armyCap * (0.5 - guardians * 0.1), trainDelay: this.profile.trainDelay * (0.6 + guardians) };
     // Among several, each comes a little less often: the others come too.
     else if (world.sides.length > 2) this.profile = { ...this.profile, waveDelay: this.profile.waveDelay * 1.5 };
     this.rng = new Rng((world.seed ^ 0xa17e5eed ^ (team > 1 ? team * 0x9e3779b1 : 0)) >>> 0);
@@ -289,6 +290,11 @@ export class AIController {
     if (tc && !tc.ageResearch && this.world.canResearchAge(this.team).ok) this.world.researchAge(tc.id);
   }
 
+  private get soldiersWanted(): number {
+    const people = this.world.getVillagers(this.team).length;
+    return Math.round((people >= 20 ? 40 : people >= 14 ? 24 : 12) * this.profile.armyCap);
+  }
+
   private train(): void {
     if (this.trainCooldown > 0) return;
     const { world, bank, profile } = this;
@@ -304,7 +310,7 @@ export class AIController {
       return;
     }
     if (people < 9 && !this.underAttack()) return;
-    const cap = Math.round((people >= 20 ? 40 : people >= 14 ? 24 : 12) * profile.armyCap);
+    const cap = this.soldiersWanted;
     if (army >= cap || saving) return;
     const kind = this.pickSoldier();
     const building = world.getCompletedBuildings(this.team).find((candidate) => BUILDING_DEFS[candidate.kind].trains.includes(kind) && candidate.queue.length < 2);
@@ -401,7 +407,9 @@ export class AIController {
       }
     }
     if (world.time < world.aiGrace || this.underAttack()) return;
-    const size = Math.max(3, Math.round(WAVES[Math.min(this.wave, WAVES.length - 1)]! * profile.waveSize));
+    // Never wait for more soldiers than there can be, with some of them away at the places.
+    const most = (this.soldiersWanted - this.guards.reduce((sum, group) => sum + group.length, 0)) * 0.8;
+    const size = Math.max(3, Math.round(Math.min(WAVES[Math.min(this.wave, WAVES.length - 1)]! * profile.waveSize, most)));
     if (world.time < (200 + this.wave * 40) * profile.waveDelay || world.time - this.lastWaveAt < Math.max(70, 120 - this.wave * 6) * profile.waveDelay) return;
     // Those at home, and those who chased somebody off and stand idle where the chase ended.
     const ready = this.army.filter((unit) => !this.squad.includes(unit.id) && !this.guarding(unit.id) && ((!unit.task && unit.phase === 'idle') || distance(unit.x, unit.z, this.base.x, this.base.z) < 16));

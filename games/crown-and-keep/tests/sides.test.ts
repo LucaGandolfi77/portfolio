@@ -1,6 +1,7 @@
 /** Large lands, three or four sides, and rivals that never leave home. */
 import { describe, expect, it } from 'vitest';
-import { BOUNDS } from '../src/ai/AIController';
+import { CASUAL } from '../dev/bot';
+import { AIController, BOUNDS } from '../src/ai/AIController';
 import { TICK_DT } from '../src/core/config';
 import { MAP_TYPES, generateMap } from '../src/core/map';
 import { findSites } from '../src/core/sites';
@@ -138,5 +139,20 @@ describe('a guardian', () => {
       expect(w.sites.every((s) => s.holder === 0)).toBe(true);
       expect(!!w.dominion).toBe(temper === 'warlike');
     }
+  });
+});
+
+describe('a long war', () => {
+  it('never waits for a warband larger than the army it can have', async () => {
+    const w = new World(5, new TestPathing(), { mapType: 'meadow', difficulty: 'normal' });
+    const { x, z } = w.getStart(1);
+    const mind = new AIController(w, 1, CASUAL);
+    // Six attacks done: the next one asks for 31 soldiers, and no more than 32 can ever be had.
+    Object.assign(mind, { wave: 6 });
+    w.time = 3000;
+    for (let i = 0; i < 20; i++) w.debugSpawn(1, 'villager', x + (i % 5) - 2, z + 4 + Math.floor(i / 5));
+    for (let i = 0; i < 28; i++) w.debugSpawn(1, 'militia', x + (i % 7) - 3, z - 4 - Math.floor(i / 7));
+    for (let i = 0; i < 5; i++) mind.update(5);
+    expect(mind.wavesSent).toBe(7);
   });
 });
