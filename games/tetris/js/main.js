@@ -25,11 +25,14 @@ class App {
   // ---- loading
   async image(name) {
     if (this.images[name]) return this.images[name];
-    const im = new Image(); im.decoding = 'async'; im.src = new URL(`../assets/${name}.webp`, import.meta.url).href; await im.decode(); return (this.images[name] = im);
+    const im = new Image(); im.decoding = 'async'; im.src = new URL(`../assets/${name}.webp`, import.meta.url).href; await im.decode();
+    // backgrounds are opaque: a bitmap uploads without decoding on the main thread again
+    return (this.images[name] = name.startsWith('bg') && window.createImageBitmap ? await createImageBitmap(im).catch(() => im) : im);
   }
   async start() {
     if (!this.painter.flat) { const [maps, light, frame] = await Promise.all(['maps', 'light', 'frame'].map((n) => this.image(n))); this.painter.upload({ maps, light, frame }); }
     await this.background(0); this.resize(); this.go('home'); this.last = performance.now(); requestAnimationFrame((n) => this.loop(n)); document.body.dataset.ready = '1';
+    if (!this.painter.flat) setTimeout(() => [1, 2, 3, 4].reduce((q, n) => q.then(() => this.image(`bg${n}`)), Promise.resolve()).catch(() => {}), 600);
     if (!this.rec.tutorial && !this.rec.games && !query.has('notut')) this.tutorial(0);
   }
   async background(n) {
@@ -43,7 +46,7 @@ class App {
   // ---- screens
   go(name, back) {
     const prev = this.screen; if (name === 'settings') this.from = prev; this.screen = name;
-    document.querySelectorAll('.screen').forEach((s) => { const on = s.id === `s-${name}` || (s.id === 's-game' && this.game && ['pause', 'end'].includes(name)); s.classList.toggle('on', on); s.inert = s.id !== `s-${name}`; });
+    document.querySelectorAll('.screen').forEach((s) => { const on = s.id === `s-${name}` || (s.id === 's-game' && this.game && ['pause', 'end'].includes(name)); s.classList.toggle('on', on); s.classList.toggle('under', on && s.id !== `s-${name}`); s.inert = s.id !== `s-${name}`; });
     if (name === 'home') { this.game = null; this.demo = null; this.home(); this.background(0); }
     if (name === 'journey') this.journey();
     if (name === 'records') this.records();
@@ -206,8 +209,8 @@ class App {
   panels(now) {
     const moving = now < this.awake;
     if (!this.lenses || moving) {
-      this.lenses = [...document.querySelectorAll('.screen.on .lens')].filter((n) => !n.hidden && n.offsetParent !== null || n.id === 'hint' && !n.hidden).map((n) => { const scr = n.closest('.screen'), r = n.getBoundingClientRect(); return { n, x: r.x, y: r.y, w: r.width, h: r.height, r: parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0, a: +getComputedStyle(scr).opacity * (n.id === 'bundo' && n.disabled ? 0.5 : 1), tone: n.matches('button') ? 0.25 : 0 }; });
-      if (this.screen === 'game' || this.screen === 'pause' || this.screen === 'end') this.view.slots = [...document.querySelectorAll('.slots i')].map((n, i) => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, a: [1, 0.85, 0.7][i] }; });
+      this.lenses = [...document.querySelectorAll('.screen.on:not(.under) .lens')].filter((n) => !n.hidden && n.offsetParent !== null || n.id === 'hint' && !n.hidden).map((n) => { const scr = n.closest('.screen'), r = n.getBoundingClientRect(); return { n, x: r.x, y: r.y, w: r.width, h: r.height, r: parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0, a: +getComputedStyle(scr).opacity * (n.id === 'bundo' && n.disabled ? 0.5 : 1), tone: n.matches('button') ? 0.25 : 0 }; });
+      if (this.screen === 'game') this.view.slots = [...document.querySelectorAll('.slots i')].map((n, i) => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, a: [1, 0.85, 0.7][i] }; });
     }
     const s = this.scale; for (const l of this.lenses) { l.p = (l.p || 0) + ((l.n === this.pressed ? 1 : 0) - (l.p || 0)) * 0.3; const top = l.h > 200 && l.n.classList.contains('panel') ? 0 : l.tone; this.painter.glass(l.x * s, l.y * s, l.w * s, l.h * s, Math.min(l.r, l.h / 2, l.w / 2) * s, top, l.p, l.a); }
   }
@@ -235,7 +238,7 @@ class App {
     const L = this.aim || [0, 0]; s.light = [s.light[0] + (L[0] - s.light[0]) * 0.12, s.light[1] + (L[1] - s.light[1]) * 0.12]; s.dim = g && this.screen !== 'home' ? 0.8 : 0.92;
     const show = g && ['game', 'pause', 'end'].includes(this.screen) || (g && this.screen === 'settings'); s.board = [v.ox, v.oy, v.cell, show ? 1 : 0]; s.time = v.time;
     if (show) v.frame(g, dt, !run && this.screen !== 'end'); else v.time += dt;
-    s.wall = v.wall; s.glow = v.glow; const under = p.n; this.panels(now); if (show) v.next(g.queue.slice(0, 3)); p.end(under);
+    s.wall = v.wall; s.glow = v.glow; const under = p.n; this.panels(now); if (show && this.screen === 'game') v.next(g.queue.slice(0, 3)); p.end(under);
     if (now > (this.nextSave || 0) && this.toSave) { this.nextSave = now + 700; this.flush(); }
   }
   // lower the drawing resolution only if frames are late and it helps
@@ -252,7 +255,7 @@ class App {
     $('#bpause').onclick = () => this.togglePause(); $('#bundo').onclick = () => { if (this.active) this.act('undo'); $('#stage').focus(); }; $('#presume').onclick = () => this.resume(); $('#prestart').onclick = () => this.again(); $('#psol').onclick = $('#esol').onclick = () => this.solution(); $('#pmenu').onclick = $('#emenu').onclick = () => this.leave(); $('#sback').onclick = () => this.leaveSettings(); $('#eshare').onclick = () => this.share(); $('#form').onsubmit = (e) => e.preventDefault();
     $('#eundo').onclick = () => { this.game.undo(); this.events(); this.endAt = 0; this.resume(); };
     // optional buttons act on press and repeat while held
-    for (const b of document.querySelectorAll('#buttons button')) { const k = b.dataset.act; let id = null; const off = () => { id = null; this.input.keys.delete(k); }; b.addEventListener('pointerdown', (e) => { if (!this.active) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); id = e.pointerId; this.input.press(k, e); if (k === 'left' || k === 'right') this.input.keys.set(k, { at: performance.now(), n: 0 }); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, (e) => { if (e.pointerId === id) off(); }); b.addEventListener('keydown', (e) => { if (e.code === 'Enter' && this.active) this.input.press(k, e); }); }
+    for (const b of document.querySelectorAll('#buttons button')) { const k = b.dataset.act; let id = null; const off = () => { id = null; this.input.keys.delete(k); }; b.addEventListener('pointerdown', (e) => { if (!this.active) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); id = e.pointerId; this.input.press(k, e); if (k === 'left' || k === 'right') this.input.keys.set(k, { held: 0, n: 0 }); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, (e) => { if (e.pointerId === id) off(); }); b.addEventListener('keydown', (e) => { if (e.code === 'Enter' && this.active) this.input.press(k, e); }); }
     addEventListener('pointerdown', (e) => { this.pressed = e.target.closest?.('.lens'); this.wake(500); this.light(e); }, { passive: true }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { this.pressed = null; this.wake(500); }, { passive: true }); addEventListener('pointermove', (e) => this.light(e), { passive: true });
     addEventListener('deviceorientation', (e) => { if (this.settings.tilt && e.gamma !== null) this.aim = [Math.max(-1, Math.min(1, e.gamma / 35)), Math.max(-1, Math.min(1, ((e.beta || 0) - 40) / 35))]; });
     addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());

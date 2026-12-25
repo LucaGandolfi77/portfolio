@@ -133,7 +133,7 @@ export class Game {
     if (to.some((v, k) => v !== idx[k])) { this.hot = { cells: idx, to }; this.phase = 'hot'; this.t = 0; this.emit('hot', { cells: idx }); }
     else { this.phase = 'settle'; this.t = FALL_TICKS; }
   }
-  get hotFor() { return this.rules.gravity ? hotTicks(this.level) : 110; }
+  get hotFor() { return this.rules.gravity ? hotTicks(this.level) : 180; }
   melt() {
     if (this.phase !== 'hot') return false;
     const from = this.hot.cells, to = this.board.pour(from);

@@ -20,7 +20,7 @@ vec3 scene(vec2 px, float lod){
     vec3 blur = bgAt(px, 5.5);
     vec3 well = mix(vec3(.020,.030,.052), blur*.34, .62)*(1.12-.035*q.y);
     float col = abs(fract(q.x)-.5); well += .016*smoothstep(.488,.5,col);
-    well += vec3(.05,.07,.08)*max(0.,wave(q*.55)-.28)*.55*(1.-uCalm*.6);
+    well += vec3(.05,.07,.08)*max(0.,wave(q*.4)-.24)*.22*(1.-uCalm*.6);
     float side = exp(-q.x*1.5)+exp(-(7.-q.x)*1.5); well += vec3(.10,.15,.17)*side*.35;
     c = well;
   }
@@ -65,7 +65,7 @@ void main(){
   float edge=clamp(length(n),0.,1.);
   if(style==1){ float r=smoothstep(.25,.8,edge); o=vec4(mix(tint,vec3(1),.35)*(r*.85+.10)*cov,(r*.5+.05)*cov)*vB.z; return; }
   vec3 L=normalize(vec3(uLight*.9+vec2(-.55,-.62),.75));
-  if(kind>=7){ vec4 t=texture(uLit,tile(5.,kind==7?2.:1.,vUv)); vec3 c=t.rgb; if(kind==7){ c=mix(c*vec3(.62,.70,.80),scene(vPx,5.)*2.2+.08,.25)+.06*hash(floor(vUv*46.)); }
+  if(kind>=7){ vec4 t=texture(uLit,tile(5.,kind==7?2.:1.,vUv)); vec3 c=t.rgb; if(kind==7){ c=c*vec3(.84,.92,1.)+.09*(hash(floor(vUv*40.))-.5); }
     c+=vB.y; o=vec4(c*t.a,t.a)*vB.z; return; }
   // a mark inside the glass tells the colour apart by shape
   vec4 mk=vec4(.5,.5,0,0), ml=vec4(0); float mc=0.;

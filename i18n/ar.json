@@ -413,10 +413,10 @@
       "controls": "التحكم: مفاتيح الأسهم للتحرك، المسافة لإطلاق النار"
     },
     "tetris": {
-      "title": "تتريس",
-      "lead": "لغز تكديس الكتل الكلاسيكي.",
+      "title": "Vitralume",
+      "lead": "Glass that pours, light that crosses.",
       "level": "لغز منطقي",
-      "description": "كدس الكتل!",
+      "description": "Glass that pours, light that crosses.",
       "score": "النتيجة",
       "lines": "الخطوط",
       "next": "التالي",

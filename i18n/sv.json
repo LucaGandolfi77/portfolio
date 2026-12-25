@@ -570,10 +570,10 @@
       "controls": "Controls: Arrow Keys to Move, SPACE to Shoot"
     },
     "tetris": {
-      "title": "Tetris",
-      "lead": "Classic block stacking puzzle.",
+      "title": "Vitralume",
+      "lead": "Glass that pours, light that crosses.",
       "level": "Puzzle Logic",
-      "description": "Stack the blocks!",
+      "description": "Glass that pours, light that crosses.",
       "score": "Score",
       "lines": "Lines",
       "next": "Next",

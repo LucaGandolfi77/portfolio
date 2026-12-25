@@ -33,11 +33,11 @@ test('fused bodies fall as one and hang on whatever holds them', () => {
   const b = board('11.....', '1......', '.......', '.2.....'); b.settle(); assert.deepEqual(rows(b, 3), ['.......', '11.....', '12.....']);
   const l = board('.8.....', '.......'); assert.equal(l.settle(), 0);
 });
-test('interlocked bodies fall together', () => { const b = board('1111...', '1..1...', '12.1...', '.2.....', '22.....', '.......'); const n = b.settle(); assert.equal(n, 1); assert.deepEqual(rows(b, 5), ['1111...', '1..1...', '12.1...', '.2.....', '22.....']); });
+test('interlocked bodies fall together', () => { const b = board('1122...', '2112...', '2222...', '.......'); assert.equal(b.settle(), 1); assert.deepEqual(rows(b, 4), ['.......', '1122...', '2112...', '2222...']); });
 test('pouring sends each cell down its own column and loses none', () => {
   const g = game(['1.1.111'], [{ shape: 'rod', a: 1 }], { type: 'panes', n: 1 }); g.move(-1); g.drop(); assert.equal(g.phase, 'hot'); assert.ok(g.melt()); assert.deepEqual(rows(g.board, 2), ['..1....', '1111111']); rest(g); assert.equal(g.phase, 'won');
 });
-test('without a touch the glass keeps its shape', () => { const g = game(['1.1.111'], [{ shape: 'rod', a: 1 }], { type: 'panes', n: 1 }); g.move(-1); g.drop(); for (let i = 0; i < 120; i++) g.step(); assert.deepEqual(rows(g.board, 2), ['.111...', '1.1.111']); assert.equal(g.phase, 'lost'); });
+test('without a touch the glass keeps its shape', () => { const g = game(['1.1.111'], [{ shape: 'rod', a: 1 }], { type: 'panes', n: 1 }); g.move(-1); g.drop(); for (let i = 0; i < 200; i++) g.step(); assert.deepEqual(rows(g.board, 2), ['.111...', '1.1.111']); assert.equal(g.phase, 'lost'); });
 test('a piece with nothing to pour skips the molten pause', () => { const g = game(['8888888'], [{ shape: 'rod', a: 1 }, { shape: 'duo', a: 1 }], { type: 'panes', n: 1 }); g.drop(); assert.equal(g.phase, 'settle'); });
 test('turning near a wall and near glass always lands in a free place, and turns back', () => {
   for (const shape of SHAPE_IDS) for (let side = -1; side <= 1; side += 2) for (let r = 0; r < 4; r++) {

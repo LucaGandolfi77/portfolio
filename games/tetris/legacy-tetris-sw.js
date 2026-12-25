@@ -1,4 +1,4 @@
-/* Service Worker — Tetris Apocalypse - Portfolio (legacy flat URL) */
+/* Service Worker — Vitralume (old flat address) */
 const CACHE = 'tetris-legacy-v1';
 const ASSETS = ['./legacy-tetris.html', './legacy-tetris.webmanifest'];
 

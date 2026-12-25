@@ -583,10 +583,10 @@
       "controls": "操作: 矢印キーで移動、スペースキーで発射"
     },
     "tetris": {
-      "title": "テトリス",
-      "lead": "古典的なブロック積みパズル。",
+      "title": "Vitralume",
+      "lead": "Glass that pours, light that crosses.",
       "level": "パズルロジック",
-      "description": "ブロックを積み上げろ！",
+      "description": "Glass that pours, light that crosses.",
       "score": "スコア",
       "lines": "ライン",
       "next": "次",

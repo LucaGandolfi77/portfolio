@@ -583,10 +583,10 @@
       "controls": "Contrôles : Flèches pour Bouger, ESPACE pour Tirer"
     },
     "tetris": {
-      "title": "Tetris",
-      "lead": "Puzzle classique d'empilement de blocs.",
+      "title": "Vitralume",
+      "lead": "Du verre fondu qui coule, la lumière qui passe.",
       "level": "Logique Puzzle",
-      "description": "Empilez les blocs !",
+      "description": "Du verre fondu qui coule, la lumière qui passe.",
       "score": "Score",
       "lines": "Lignes",
       "next": "Suivant",

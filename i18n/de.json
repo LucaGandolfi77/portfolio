@@ -583,10 +583,10 @@
       "controls": "Steuerung: Pfeiltasten zum Bewegen, LEERTASTE zum Schießen"
     },
     "tetris": {
-      "title": "Tetris",
-      "lead": "Klassisches Blockstapel-Puzzle.",
+      "title": "Vitralume",
+      "lead": "Glas, das fließt, und Licht, das durchscheint.",
       "level": "Puzzle Logik",
-      "description": "Staple die Blöcke!",
+      "description": "Glas, das fließt, und Licht, das durchscheint.",
       "score": "Punktzahl",
       "lines": "Linien",
       "next": "Nächster",

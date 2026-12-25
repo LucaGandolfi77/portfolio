@@ -52,7 +52,7 @@ export class Input {
     if (k === 'pause') { if (!e.repeat && this.app.togglePause()) e.preventDefault(); return; }
     if (!this.app.active) return;
     e.preventDefault(); if (e.repeat || this.keys.has(k)) return;
-    this.press(k, e); this.keys.set(k, { at: performance.now(), n: 0 });
+    this.press(k, e); this.keys.set(k, { held: 0, n: 0 });
   }
   press(k, e) {
     const g = this.app.game, hot = g.phase === 'hot';
@@ -65,13 +65,16 @@ export class Input {
   }
   // called once per frame: repeats and gamepad
   poll(now) {
+    // held time grows by at most two frames at once: after a stall a short press,
+    // whose release is still waiting in the queue, must not turn into a repeat
+    const dt = Math.min(34, now - (this.last || now)); this.last = now;
     if (!this.app.active) { if (this.keys.size) this.keys.clear(); this.readPad(now, false); return; }
     this.readPad(now, true);
     const { das, arr } = this.app.settings;
     for (const [k, d] of [['left', -1], ['right', 1]]) {
       const s = this.keys.get(k); if (!s) continue;
-      const due = now - s.at < das ? 0 : arr < 5 ? 7 : 1 + Math.floor((now - s.at - das) / arr);
-      if (!this.app.game.canPlay) { s.at = Math.max(s.at, now - das); s.n = 0; continue; }
+      s.held += dt; if (!this.app.game.canPlay) { s.held = Math.min(s.held, das); s.n = 0; continue; }
+      const due = s.held < das ? 0 : arr < 5 ? 7 : 1 + Math.floor((s.held - das) / arr);
       while (s.n < due) { s.n++; if (!this.app.act('move', null, d)) break; }
       if (arr < 5) s.n = 0;
     }
@@ -85,7 +88,7 @@ export class Input {
       const was = this.pad[k]; this.pad[k] = st[k]; if (st[k] === !!was) continue;
       if (!st[k]) { this.keys.delete(k); if (k === 'down') this.app.game && (this.app.game.soft = false); continue; }
       if (k === 'pause') { this.app.togglePause(); continue; }
-      if (live) { this.press(k, null); this.keys.set(k, { at: now, n: 0 }); }
+      if (live) { this.press(k, null); this.keys.set(k, { held: 0, n: 0 }); }
       else if (k === 'turn') document.activeElement?.click?.();
       else if (k === 'down' || k === 'right') this.focus(1); else if (k === 'left') this.focus(-1);
     }

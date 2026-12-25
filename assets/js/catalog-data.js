@@ -208,7 +208,7 @@
     ['marea-viva', 'Marea Viva — Sala Slot', 'Sedici slot arcade originali a crediti finti, con bonus e probabilità specifici, salvataggi separati e cambio macchina a sessione esaurita.', 'games/marea-viva/index.html', '≈', 'arcade', ['Slot', 'Arcade', 'PWA', 'Offline'], false],
     ['geometry-dash', 'Geometry Dash', 'Jump, time, and survive the moving course.', 'games/geom_dash/index.html', '◇', 'arcade', ['Timing'], false],
     ['space-invaders', 'Space Invaders', 'Retro arcade defense against descending enemies.', 'games/space-invaders/index.html', '▦', 'arcade', ['Retro'], false],
-    ['tetris', 'Tetris', 'Fit falling pieces and clear lines.', 'games/tetris/index.html', '▦', 'puzzle', ['Retro'], false],
+    ['tetris', 'Vitralume', 'An original falling-glass puzzle: pieces land molten and can be poured into the gaps, equal colours fuse into panes, and a pane that joins the two walls lets the light through. Endless Furnace, a 30-window Journey, a daily pane and a Calm mode with undo. Glass made in Blender, one-handed touch, EN/IT, offline PWA.', 'games/tetris/index.html', '🪟', 'puzzle', ['Puzzle', 'Blender', 'PWA', 'Offline', 'iPhone', 'EN/IT'], true],
     ['poker', 'Poker', 'Classic poker hands and table play.', 'games/poker/index.html', '♠', 'cards', ['Cards'], false],
     ['blackjack', 'Blackjack', 'Play blackjack against the house.', 'games/blackjack/index.html', '21', 'cards', ['Cards'], false],
     ['chess', 'Chess', 'A classic board for focused strategy.', 'games/chess/index.html', '♞', 'strategy', ['Board'], false],
@@ -298,7 +298,7 @@
     'csi-fidenza-dlc01', 'csi-fidenza-dlc02',
     /* names that belong to commercial games or brands */
     'animal-crossing', 'clash-royale', 'geometry-dash', 'flappy-bird',
-    'space-invaders', 'tetris', 'pokemon', 'pokemon-game', 'pokedex', 'pokedex-game',
+    'space-invaders', 'pokemon', 'pokemon-game', 'pokedex', 'pokedex-game',
     'pokopia-clone', 'taboo', 'guess-who', 'uno-online', 'battleship',
     /* classics and small experiments */
     '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
