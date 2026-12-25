@@ -1,17 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 const APP = '/games/spike-sands/';
 test.use({ video: 'off', viewport: { width: 780, height: 390 } });
 
 let errors;
 const boot = async (page, q = '') => { await page.goto(APP + q); await page.waitForSelector('body[data-ready]'); };
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   errors = [];
+  if (!info.title.includes('screenshot')) await lightGL(page);   // that one keeps a picture: drawn in full
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+/* Reloads until the service worker serves the page. On a busy machine the browser can give up waiting for the
+   worker to start and load that one page from the network: such a page stays without a worker until the next load. */
+const controlled = (page) => expect(async () => {
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}).toPass({ timeout: 90000 });
 const S = (page) => page.evaluate(() => window.__spikeSands.state);
 /* Presses Space from inside the page as soon as the moment comes, in the same task
    as the check. The game clock moves at most 50 ms a frame while a slow runner can
@@ -87,9 +95,10 @@ test('pause stops the game clock and resumes', async ({ page }) => {
 });
 
 test('works offline after the first visit', async ({ page, context }) => {
+  test.setTimeout(150000);                                                         // four page loads
   await boot(page);
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
-  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await controlled(page);
   await context.setOffline(true); await page.reload(); await page.waitForSelector('body[data-ready]');
   await expect(page.locator('h1')).toHaveText('Spike Sands');
   await start(page);
@@ -245,7 +254,7 @@ test('works offline: a match on the night beach starts and plays without a netwo
   test.setTimeout(150000);
   await boot(page);
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
-  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await controlled(page);
   await context.setOffline(true); await page.reload(); await page.waitForSelector('body[data-ready]');
   await page.click('#btn-play'); await page.locator('#o-beach .chip').nth(2).click(); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 60000 });

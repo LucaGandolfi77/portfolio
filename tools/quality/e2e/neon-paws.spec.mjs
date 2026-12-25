@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 const APP = '/games/neon-paws/';
 test.use({ video: 'off', viewport: { width: 780, height: 390 } });
@@ -11,9 +12,10 @@ test.use({ video: 'off', viewport: { width: 780, height: 390 } });
    runner got busier (suite 1.4 h). On CI they get triple time; nothing else changes. */
 const SLOW = process.env.CI ? 3 : 1;
 let errors;
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   test.slow(SLOW > 1, 'WebGL story walk-through on a CI runner without a GPU');
   errors = [];
+  if (!info.title.includes('photo mode')) await lightGL(page);   // the photo is a real picture: drawn in full
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('dialog', (d) => d.accept());
@@ -114,7 +116,8 @@ const toMarket = async (page) => {
 };
 const converse = async (page) => {                       // talk (E), then E through every line until the dialogue ends
   await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.dlg);
-  for (let i = 0; i < 6; i++) { if (!(await page.evaluate(() => !!window.__neonPaws.dlg))) break; await page.waitForTimeout(150); await press(page, 'KeyE'); }
+  // the game reads the key at its next frame: wait for that before looking, or one press too many starts the talk again
+  for (let i = 0; i < 12 && await page.evaluate(() => !!window.__neonPaws.dlg); i++) { await press(page, 'KeyE'); await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); }
   await page.waitForFunction(() => !window.__neonPaws.dlg);
 };
 const fav = (page, k) => page.evaluate((k) => window.__neonPaws.story.favours[k], k);
@@ -147,7 +150,8 @@ test('market: the three favours, collars, memories and the journal, all remember
   await page.locator('#j-collars button', { hasText: 'Mint' }).click(); expect(await page.evaluate(() => window.__neonPaws.story.wardrobe.equipped)).toBe('mint');
   await page.click('#btn-jclose'); await expect(page.locator('#hud')).toBeVisible();
   // a meow startles nearby Tinkers
-  await place(page, 3.5, 0, -4, Math.PI / 2); await press(page, 'KeyQ'); await page.waitForFunction(() => window.__neonPaws.npcs.some((n) => n.actor.name === 'startled'), null, { timeout: 3000 });
+  await place(page, 3.5, 0, -4, Math.PI / 2);
+  await expect(async () => { await press(page, 'KeyQ'); await page.waitForFunction(() => window.__neonPaws.npcs.some((n) => n.actor.name === 'startled'), null, { timeout: 1500 }); }).toPass({ timeout: 12000 });   // Pip does not meow while still busy with the memory: meow again
   // everything is remembered after a reload
   await page.waitForTimeout(500); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
   const s = await page.evaluate(() => ({ ch: window.__neonPaws.story.chapter, f: window.__neonPaws.story.favours, c: window.__neonPaws.story.wardrobe.owned.sort(), eq: window.__neonPaws.story.wardrobe.equipped, m: window.__neonPaws.story.journal.found }));

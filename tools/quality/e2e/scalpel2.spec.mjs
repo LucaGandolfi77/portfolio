@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, test, webkit } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 /* Scalpel 2 is static: no build step, served from the repo. The hands are the game's own Bot, but
    here it only says where a finger should go: every gesture is a real touch on the real page. */
@@ -16,7 +17,7 @@ function collectErrors(page) {
   return errors;
 }
 const ready = (page) => page.waitForFunction(() => window.__scalpel2?.ready, null, { timeout: 40_000 });
-const open = async (page, base = '') => { await page.goto(base + APP); await ready(page); };
+const open = async (page, base = '') => { await lightGL(page); await page.goto(base + APP); await ready(page); };
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('scalpel2_save')));
 
 async function finger(page) {

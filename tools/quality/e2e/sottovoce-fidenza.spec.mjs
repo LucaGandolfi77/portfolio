@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, test, webkit } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 /* Sottovoce: a wander through Fidenza. Software rendering is slow, so the light graphics are used and limits are wide. */
 const APP = '/projects/sottovoce-fidenza/';
@@ -9,6 +10,7 @@ test.setTimeout(300_000);
 test.beforeEach(async ({ page }, info) => { if (info.project.name === 'chromium') await page.setViewportSize({ width: 800, height: 520 }); });
 const state = (page) => page.evaluate(() => sottovoce.s);
 async function open(page, query = '', gfx = 'low') {
+  if (!test.info().title.includes('postcard')) await lightGL(page);   // the postcard is a real picture: drawn in full
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.url().includes('/sottovoce-fidenza/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.addInitScript((g) => { if (!localStorage.getItem('sottovoce-fidenza:v1')) localStorage.setItem('sottovoce-fidenza:v1', JSON.stringify({ gfx: g })); }, gfx);
   await page.goto(APP + query); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); return errors;

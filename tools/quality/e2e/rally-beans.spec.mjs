@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 const APP = '/games/rally-beans/';
 test.use({ video: 'off', viewport: { width: 390, height: 780 } });
@@ -8,6 +9,7 @@ const ALL = JSON.stringify({ cleared: Object.fromEntries(['rooftop-1', 'rooftop-
 const unlockAll = (page) => page.addInitScript((v) => { if (!location.search.includes('fresh') && !localStorage.getItem('rally-beans:v1')) localStorage.setItem('rally-beans:v1', v); }, ALL);
 test.beforeEach(async ({ page }) => {
   errors = [];
+  await lightGL(page);
   await unlockAll(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
