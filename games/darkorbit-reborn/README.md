@@ -1,7 +1,7 @@
 # Ember Meridian
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-25
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

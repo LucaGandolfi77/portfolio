@@ -41,9 +41,45 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     node.textContent = t(node.dataset.i18n);
   });
-  el('btnLang').textContent = getLang().toUpperCase();
+  document.querySelectorAll('[data-i18n-label]').forEach((node) => node.setAttribute('aria-label', t(node.dataset.i18nLabel)));
+  el('btnOptions').title = `${t('options')} (O)`;
+  syncOptions();
   if (!el('commandModal').classList.contains('hidden')) {
     renderModalTab();
+  }
+}
+
+/** Shows the current value of each option. */
+function syncOptions() {
+  const row = (btn, out, on, text) => {
+    el(btn).classList.toggle('active', on);
+    el(btn).setAttribute('aria-pressed', String(on));
+    el(out).textContent = text ?? t(on ? 'on' : 'off');
+  };
+  row('btn2D', 'opt2D', renderer.mode2d, t(renderer.mode2d ? 'opt2D' : 'opt3D'));
+  row('btnCine', 'optCine', !!renderer.cineCam);
+  row('btnMusic', 'optMusic', audio.musicEnabled && !audio.muted);
+  row('btnMute', 'optSound', !audio.muted);
+  el('optLang').textContent = getLang() === 'it' ? 'Italiano' : 'English';
+}
+
+const optionsOpen = () => !el('optionsMenu').classList.contains('hidden');
+
+function toggleOptions(open = !optionsOpen()) {
+  const menu = el('optionsMenu');
+  const btn = el('btnOptions');
+  if (open === optionsOpen()) return;
+  menu.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const r = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 10)}px`;
+    menu.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)))}px`;
+    keys.clear();
+    syncOptions();
+    el('btn2D').focus();
+  } else if (menu.contains(document.activeElement)) {
+    btn.focus();
   }
 }
 
@@ -162,15 +198,12 @@ function updateHUD() {
   el('valCredits').textContent = formatCompact(s.credits);
   el('valLumen').textContent = formatCompact(s.uridium);
   const enHud = el('valEnergyHud');
-  if (enHud) enHud.textContent = `${s.extraEnergy ?? 0}⚡`;
+  if (enHud) enHud.textContent = `${s.extraEnergy ?? 0}`;
   el('hudMapName').textContent = m.name;
 
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
   el('btnForm').textContent = `❖ ${(getLang() === 'it' ? DRONE_FORMATIONS[s.droneFormation].nameIt : DRONE_FORMATIONS[s.droneFormation].nameEn)}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
-  el('btn2D').textContent = renderer.mode2d ? '2D 🔋' : '3D';
-  el('btn2D').classList.toggle('active', renderer.mode2d);
-  el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
   el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
@@ -231,7 +264,6 @@ function updateHUD() {
   el('valAbilityCd').textContent = s.abilityCd > 0 ? `${Math.ceil(s.abilityCd)}s` : '';
   const curShip = engine.getShipDef();
   el('btnAbility').title = `[T] ${curShip.activeName || 'Ship Ability'}`;
-  el('btnMusic').classList.toggle('active', audio.musicEnabled && !audio.muted);
 
   const wb = el('warpBanner');
   if (s.jumpTimer > 0 && s.jumpTarget) {
@@ -393,6 +425,7 @@ function drawMinimap(s, m) {
 // --- Modal Rendering ---
 
 function openModal(tab = 'hangar') {
+  toggleOptions(false);
   activeTab = tab;
   paused = true;
   el('commandModal').classList.remove('hidden');
@@ -872,18 +905,27 @@ function wireEvents() {
     renderer.setMode2D(next);
     el('overlayCanvas').style.pointerEvents = next ? 'auto' : 'none';
     try { localStorage.setItem(MODE2D_KEY, next ? '1' : '0'); } catch {}
+    syncOptions();
   };
-  el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; };
+  el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; syncOptions(); };
   el('btnStarMap').onclick = () => openModal('starmap');
   el('btnLang').onclick = toggleLang;
   el('btnMusic').onclick = () => {
     audio.setMusicEnabled(!audio.musicEnabled);
-    el('btnMusic').classList.toggle('active', audio.musicEnabled && !audio.muted);
+    syncOptions();
   };
   el('btnMute').onclick = () => {
     audio.setMuted(!audio.muted);
-    el('btnMute').textContent = audio.muted ? '🔇' : '🔊';
+    syncOptions();
   };
+  el('btnOptions').onclick = () => toggleOptions();
+  // A tap outside only closes the menu: it must not also steer the ship
+  window.addEventListener('pointerdown', (e) => {
+    if (!optionsOpen() || el('optionsMenu').contains(e.target) || el('btnOptions').contains(e.target)) return;
+    toggleOptions(false);
+    if (e.target.tagName === 'CANVAS') e.stopPropagation();
+  }, true);
+  window.addEventListener('resize', () => toggleOptions(false));
   el('btnCommand').onclick = () => openModal('hangar');
   el('btnCloseModal').onclick = closeModal;
 
@@ -1070,6 +1112,10 @@ function wireEvents() {
 
   window.addEventListener('keydown', (e) => {
     if (document.activeElement?.tagName === 'INPUT') return;
+    if (e.code === 'Escape' && optionsOpen()) { toggleOptions(false); return; }
+    if (e.code === 'KeyO' && running && !paused && !e.repeat) { toggleOptions(); return; }
+    // Inside the menu, Space and Enter press the focused option instead of firing
+    if (optionsOpen() && el('optionsMenu').contains(document.activeElement)) return;
     keys.add(e.code);
     if (!running || !engine.state) return;
     if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !e.metaKey && !e.altKey) {
@@ -1085,7 +1131,8 @@ function wireEvents() {
     if (e.code === 'KeyT') engine.useShipAbility();
     if (e.code === 'KeyU') engine.toggleAutoRocket();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
-    if (e.code === 'KeyK') renderer.cineCam = !renderer.cineCam;
+    if (e.code === 'KeyK') el('btnCine').click();
+    if (e.code === 'KeyV') el('btnForm').click();
     if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');
     if (e.code === 'KeyH') paused ? closeModal() : openModal('hangar');
     if (e.code === 'KeyF') engine.state.autoFire = !engine.state.autoFire;

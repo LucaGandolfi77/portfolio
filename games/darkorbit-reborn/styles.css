@@ -137,8 +137,28 @@ html, body, #app {
 .cur-row { display: flex; justify-content: space-between; font-size: 0.76rem; margin-top: 5px; }
 
 .hud-sector { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.resume-summary { margin-bottom: 8px; }
+.options-menu {
+  position: fixed; z-index: 20; pointer-events: auto;
+  display: flex; flex-direction: column; gap: 4px;
+  width: min(270px, calc(100vw - 16px)); padding: 12px;
+  background: rgba(6, 12, 28, 0.96);
+}
+.options-menu.hidden { display: none; }
+.options-menu > strong { font-size: 0.8rem; color: #7dd3fc; padding: 0 4px 4px; }
+.opt-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 44px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(125, 211, 252, 0.18); background: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0; font: 600 0.85rem system-ui, sans-serif; text-align: left;
+}
+.opt-row:hover { border-color: rgba(125, 211, 252, 0.55); }
+.opt-row:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 1px; }
+.opt-row em { font-style: normal; color: #94a3b8; }
+.opt-row.active em { color: #4ade80; }
+.sector-actions .mini-btn { padding-left: 9px; padding-right: 9px; }
 .sector-title { font-weight: 700; font-size: 0.85rem; color: #7dd3fc; }
-.sector-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 340px; }
+.sector-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 440px; }
 
 .minimap-wrap { padding: 4px; text-align: center; }
 #minimap { display: block; border-radius: 8px; background: #030712; cursor: crosshair; }
@@ -349,7 +369,7 @@ html, body, #app {
   .hud-top { gap: 5px; left: 6px; right: 6px; }
   .hud-vitals { flex: 1 1 0; min-width: 0; max-width: none; padding: 5px 8px; }
   .hud-vitals .vital-row { flex-wrap: wrap; gap: 4px; margin-bottom: 3px; font-size: 0.7rem; }
-  #hudRank, #hudImmortal, .comms-log, .coords-label, #btnLang, #btnCine { display: none; }
+  #hudRank, #hudImmortal, .comms-log, .coords-label { display: none; }
   .bar-wrap { font-size: 0.66rem; grid-template-columns: 38px 1fr 40px; }
   .cur-row { font-size: 0.68rem; margin-top: 3px; }
   .minimap-wrap { order: 1; padding: 3px; }
@@ -368,4 +388,11 @@ html, body, #app {
   .portal-prompt { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); }
   .hud-bottom { gap: 5px; padding: 5px 6px; }
   .quick-attack-btn kbd { display: none; }
+}
+
+/* Medium screens: the target card sits under the sector card, so the minimap keeps its corner */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .hud-top { flex-wrap: nowrap; }
+  .target-inspector { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); width: 260px; padding: 6px 12px; }
+  #hud:has(.target-inspector:not(.hidden)) .toast-stack { margin-top: 26px; }
 }

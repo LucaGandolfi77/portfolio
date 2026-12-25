@@ -4,7 +4,7 @@
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
-import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName } from './data.js';
+import { ALIENS, DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName } from './data.js';
 import { FxBatch, rgb } from './fx.js';
 
 export const WORLD_SCALE = 0.05; // world units -> Three.js units
@@ -45,7 +45,9 @@ const MODEL_PATHS = {
   saboteur:     './assets/models/aliens/saboteur.glb',
   annihilator:  './assets/models/aliens/annihilator.glb',
   battleray:    './assets/models/aliens/battleray.glb',
-  uber_boss:          './assets/models/aliens/uber_boss.glb',
+  umbral_stalker:     './assets/models/aliens/umbral_stalker.glb',
+  umbral_colossus:    './assets/models/aliens/umbral_colossus.glb',
+  rimeshard:          './assets/models/aliens/rimeshard.glb',
   blacklight_invoke:  './assets/models/aliens/blacklight_invoke.glb',
   ice_meteoroid:      './assets/models/aliens/ice_meteoroid.glb',
   emperor_kristallon: './assets/models/aliens/emperor_kristallon.glb',
@@ -954,7 +956,7 @@ export class SpaceRenderer {
       if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
       const face = SPINNING_ALIEN_MODELS.has(a.model) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
-      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, a.size / 24, dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
+      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, Math.max(1.1, a.size / 24), dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
     }
 
     for (const box of state.boxes) {
@@ -1189,8 +1191,8 @@ export class SpaceRenderer {
 
     this._drawSkirmishPointer(ctx, state, w, h);
 
-    const drawUnitHud = (u, label, color) => {
-      const sc = this._project(u.x, u.y, 1.8);
+    const drawUnitHud = (u, label, color, up = 0) => {
+      const sc = this._project(u.x, u.y - up, 1.8); // big bodies push their bar up
       if (!sc.visible || sc.x < -60 || sc.x > w + 60 || sc.y < -40 || sc.y > h + 40) return;
       const bw = 48;
       ctx.fillStyle = 'rgba(15,23,42,0.85)';
@@ -1206,7 +1208,7 @@ export class SpaceRenderer {
     };
 
     for (const a of state.aliens) {
-      drawUnitHud(a, a.name, '#cbd5e1');
+      drawUnitHud(a, a.name, ALIENS[a.typeId]?.isBoss ? '#facc15' : '#cbd5e1', Math.max(0, a.size - 22) * 1.5);
     }
     for (const pl of state.pilots) {
       if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;

@@ -108,18 +108,14 @@
         </div>
 
         <div class="hud-sector glass-panel holo-chamfer">
-          <div id="hudMapName" class="sector-title">1-1 · Mars Sector</div>
+          <div id="hudMapName" class="sector-title">K-1</div>
           <div class="sector-actions">
             <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
             <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
             <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
-            <button id="btn2D" class="mini-btn" title="2D Battery Saver">3D</button>
-            <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
             <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
-            <button id="btnLang" class="mini-btn">EN</button>
-            <button id="btnMusic" class="mini-btn active" title="Space Music">🎵</button>
-            <button id="btnMute" class="mini-btn" title="Mute Audio">🔊</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
+            <button id="btnOptions" class="mini-btn" data-i18n-label="options" aria-label="Options" title="Options (O)" aria-haspopup="true" aria-expanded="false" aria-controls="optionsMenu">⚙️</button>
           </div>
         </div>
 
@@ -128,6 +124,15 @@
           <div id="hudCoords" class="coords-label">X: 000 · Y: 000</div>
         </div>
       </header>
+
+      <div id="optionsMenu" class="options-menu glass-panel hidden" role="group" data-i18n-label="options" aria-label="Options">
+        <strong data-i18n="options">Options</strong>
+        <button id="btn2D" class="opt-row"><span data-i18n="optGraphics">Graphics</span><em id="opt2D">3D</em></button>
+        <button id="btnCine" class="opt-row" title="K"><span data-i18n="cineCam">Cine-Cam</span><em id="optCine">Off</em></button>
+        <button id="btnMusic" class="opt-row"><span data-i18n="optMusic">Music</span><em id="optMusic">On</em></button>
+        <button id="btnMute" class="opt-row"><span data-i18n="optSound">Sound</span><em id="optSound">On</em></button>
+        <button id="btnLang" class="opt-row"><span data-i18n="optLanguage">Language</span><em id="optLang">English</em></button>
+      </div>
 
       <div id="toastStack" class="toast-stack"></div>
       <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
