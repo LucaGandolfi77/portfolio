@@ -71,7 +71,7 @@ export class Stage {
     // the eye: quick to flinch, slow to open
     const at = (d: number) => { const x = w.emma.x - Math.sin(w.emma.yaw) * d, z = w.emma.z - Math.cos(w.emma.yaw) * d; return w.place.sees(w.emma.x, w.emma.z, x, z) ? w.place.light(x, z) : w.emma.lit; };
     // the eye opens for what it looks at, not for the lamp overhead
-    const lum = Math.max(w.emma.lit * .2 + at(2.5) * .28 + at(5) * .3, u.uTorch.value * .38, this.flash), want = 3.5 - 2.55 * Math.min(1, lum * 1.15); this.exposure += (want - this.exposure) * Math.min(1, dt * (want < this.exposure ? 2.2 : .45)); this.rain.visible = e.outdoor && w.rain > .02; this.sky.visible = e.outdoor || this.zone?.id === 'house';
+    const lum = Math.max(w.emma.lit * .2 + at(2.5) * .28 + at(5) * .3, u.uTorch.value * .38, this.flash), want = 4.1 - 3.15 * Math.min(1, lum * 1.15); this.exposure += (want - this.exposure) * Math.min(1, dt * (want < this.exposure ? 2.2 : .45)); this.rain.visible = e.outdoor && w.rain > .02; this.sky.visible = e.outdoor || this.zone?.id === 'house';
   }
   private slots: string[] = [];
   render(dt: number): void {
