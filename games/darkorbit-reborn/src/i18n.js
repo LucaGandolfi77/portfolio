@@ -4,6 +4,15 @@
 
 const STRINGS = {
   en: {
+    ambush: '⚠ Ambush: {name} pack closing in!',
+    packCleared: '✔ Pack destroyed! +{cr} CR, boost energy restored',
+    skirmish: '⚔ Allied squad under attack! Follow the yellow marker',
+    skirmishWon: '🏆 Battle won! +{cr} CR · +{uri} URI',
+    skirmishLost: 'Battle lost: the enemy squad withdrew',
+    skirmishOver: 'The battle ended without you',
+    victory: 'VICTORY!',
+    bossEnraged: '🔥 {name} is enraged!',
+    dodge: 'DODGED',
     gameTitle: 'DARKORBIT REBORN',
     subtitle: 'Unified 2.5D Space MMO · Blender 3D',
     callsign: 'Pilot Callsign',
@@ -94,6 +103,15 @@ const STRINGS = {
     shipAbility: 'Ship Ability',
   },
   it: {
+    ambush: '⚠ Imboscata: branco di {name} in arrivo!',
+    packCleared: '✔ Branco distrutto! +{cr} CR, energia boost ripristinata',
+    skirmish: '⚔ Squadra alleata sotto attacco! Segui il segnale giallo',
+    skirmishWon: '🏆 Battaglia vinta! +{cr} CR · +{uri} URI',
+    skirmishLost: 'Battaglia persa: la squadra nemica si è ritirata',
+    skirmishOver: 'La battaglia è finita senza di te',
+    victory: 'VITTORIA!',
+    bossEnraged: '🔥 {name} è furioso!',
+    dodge: 'SCHIVATO',
     gameTitle: 'DARKORBIT REBORN',
     subtitle: 'Space MMO 2.5D Unificato · Blender 3D',
     callsign: 'Nome Pilota',

@@ -25,6 +25,7 @@ let activeTab = 'hangar';
 let paused = false;
 let running = false;
 let lastSave = 0;
+let lastHud = 0;
 
 const keys = new Set();
 const joyVec = { x: 0, y: 0, active: false };
@@ -125,6 +126,14 @@ function buildAmmoBar() {
     btn.onclick = () => engine.selectAmmo(a.id);
     bar.appendChild(btn);
   });
+}
+
+const htmlCache = new Map();
+/** Writes innerHTML only when it changed, so the browser does not re-layout every frame. */
+function setHtml(id, html) {
+  if (htmlCache.get(id) === html) return;
+  htmlCache.set(id, html);
+  el(id).innerHTML = html;
 }
 
 function updateHUD() {
@@ -267,8 +276,8 @@ function updateHUD() {
   }
   el('deathModal').classList.toggle('hidden', p.alive);
 
-  el('toastStack').innerHTML = engine.toasts.map((x) => `<div class="toast-item">${x.msg}</div>`).join('');
-  el('commsLog').innerHTML = s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join('');
+  setHtml('toastStack', engine.toasts.map((x) => `<div class="toast-item">${x.msg}</div>`).join(''));
+  setHtml('commsLog', s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join(''));
 
   el('hudCoords').textContent = `X: ${String(Math.round(p.x / 10)).padStart(3, '0')} · Y: ${String(Math.round(p.y / 10)).padStart(3, '0')}`;
   const jpBar = el('jackpotBar');
@@ -1136,12 +1145,16 @@ function loop(now) {
       || s.event?.type === 'jackpot'
       || (s.dreadnought?.alive && Math.hypot(s.player.x - s.dreadnought.x, s.player.y - s.dreadnought.y) < 820)
       || (s.leviathan?.alive && Math.hypot(s.player.x - s.leviathan.x, s.player.y - s.leviathan.y) < 820)
-      || s.aliens.some((a) => a.aggro)
+      || s.aliens.some((a) => a.mode === 'fight')
     );
     audio.updateMusicIntensity(inCombat, dt);
     renderer.handleEvents(events);
     renderer.render(s, dt, now / 1000);
-    updateHUD();
+    // HUD and minimap do not need 60 Hz
+    if (now - lastHud > 70) {
+      lastHud = now;
+      updateHUD();
+    }
 
     if (now - lastSave > 15000) {
       lastSave = now;
@@ -1175,7 +1188,10 @@ async function boot() {
     initStartScreen();
   }
 
-  if ('serviceWorker' in navigator) {
+  // ?debug=1 exposes the live game for playtests and skips the offline cache
+  if (params.get('debug') === '1') {
+    window.__game = { engine, renderer, updateHUD };
+  } else if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
   requestAnimationFrame(loop);

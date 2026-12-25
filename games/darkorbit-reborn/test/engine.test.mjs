@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameEngine } from '../src/engine.js';
-import { MAPS } from '../src/data.js';
+import { MAPS, MAP_SCALE, SPEED_SCALE, WORLD } from '../src/data.js';
 import { setLang, t } from '../src/i18n.js';
 
 test('pilot creation places each faction on its home map', () => {
@@ -20,15 +20,16 @@ test('movement, boosting, and Black Hole gravity in 4-4', () => {
   assert.ok(e.state.player.energy < e.state.player.maxEnergy);
 
   e.buildMapEntities('4-4');
-  e.state.player.x = 1800 + 240;
-  e.state.player.y = 1300;
+  const bh = MAPS['4-4'].blackHole;
+  e.state.player.x = bh.x + 240;
+  e.state.player.y = bh.y;
   const bx0 = e.state.player.x;
   e.step(0.1, {});
   assert.ok(e.state.player.x < bx0, 'Black hole pulls ship inward');
 
   // Event horizon destroys ship
-  e.state.player.x = 1800 + 50;
-  e.state.player.y = 1300;
+  e.state.player.x = bh.x + 50;
+  e.state.player.y = bh.y;
   e.step(0.05, {});
   assert.equal(e.state.player.alive, false);
 });
@@ -95,16 +96,16 @@ test('events (Galaxy Gate, Spaceball, Jackpot) & 3s Portal Jump countdown', () =
   e.state.level = 5;
 
   // 3s portal jump cancels if leaving portal, succeeds if staying
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  e.state.player.x = 3180 * MAP_SCALE;
+  e.state.player.y = 420 * MAP_SCALE;
   assert.equal(e.tryJumpPortal(), true);
   assert.equal(e.state.jumpTimer, 3.0);
-  e.state.player.x = 2600; // leave portal (>190 units)
+  e.state.player.x = 2600 * MAP_SCALE; // leave portal (>190 units)
   e.step(0.1, {});
   assert.equal(e.state.jumpTimer, 0, 'Leaving portal cancels jump');
 
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  e.state.player.x = 3180 * MAP_SCALE;
+  e.state.player.y = 420 * MAP_SCALE;
   assert.equal(e.tryJumpPortal(), true);
   for (let i = 0; i < 65; i++) e.step(0.05, {});
   assert.equal(e.state.mapId, '3-2', 'Staying at portal completes jump from 3-1 to 3-2 after 3s');
@@ -295,7 +296,7 @@ test('IMMORTAL code restores HP at <=1, quickbar shield/bomb/EMP/mine, and RSB-7
 test('stationary auto-repair, halved speed, and max-upgraded laser beamScale', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Steady', 'mmo');
-  assert.equal(e.getComputedStats().speed, 120, 'Phoenix + G3N-1010 halved speed is 120');
+  assert.equal(e.getComputedStats().speed, 120 * SPEED_SCALE, 'Phoenix + starter engine speed');
 
   // Auto-repair when stationary & out of combat
   e.state.player.hp = 1000;
@@ -341,7 +342,7 @@ test('Pirate maps (5-1, 5-3), Strange sectors (M-1, V-0), and Multi-Part Dreadno
 test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('HomeGuard', 'mmo'); // Home map is 1-1 (MMO)
-  const portal11 = { x: 3180, y: 420 };
+  const portal11 = { x: 3180 * MAP_SCALE, y: 420 * MAP_SCALE };
 
   // MMO player near portal on 1-1 is in Peace Zone -> takes 0 damage
   e.state.player.x = portal11.x;
@@ -360,10 +361,10 @@ test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => 
 
   // MMO player near portal on 2-1 (EIC map) is NOT in Peace Zone -> takes damage!
   e.buildMapEntities('2-1');
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  e.state.player.x = 3180 * MAP_SCALE;
+  e.state.player.y = 420 * MAP_SCALE;
   const hp21 = e.state.player.hp + e.state.player.shield;
-  assert.equal(e.isInPeaceZone(3180, 420, 'mmo'), false);
+  assert.equal(e.isInPeaceZone(3180 * MAP_SCALE, 420 * MAP_SCALE, 'mmo'), false);
   e.damagePlayer(500);
   assert.ok(e.state.player.hp + e.state.player.shield < hp21, 'Invader is NOT protected on enemy map portal');
 });
@@ -406,6 +407,7 @@ test('Ship Active Special Abilities (Vengeance Afterburner, Citadel Fortress, Go
 test('Quick Attack targets nearest hostile enemy pilot, NPC, or Dreadnought generator and enables autofire', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('QuickDraw', 'mmo');
+  e.state.level = 5; // beginners are steered toward aliens instead
   e.state.player.x = 1200;
   e.state.player.y = 1200;
   e.state.aliens = [];
@@ -567,8 +569,8 @@ test('DarkOrbit Battlegrounds (4-1..4-3), Blacklight (4-5), Ice Meteoroid (B-1),
   assert.ok(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), 'Invasion spawns Emperor Kristallon');
 
   // Portal Proximity prompt detects nearby portal
-  e.state.player.x = 360;
-  e.state.player.y = 2220;
+  e.state.player.x = 360 * MAP_SCALE;
+  e.state.player.y = 2220 * MAP_SCALE;
   e.step(0.05, {});
   assert.equal(e.state.nearbyPortal?.to, '1-1', 'Nearby portal detected for quick jump prompt');
 });
@@ -581,8 +583,8 @@ test('HST-2 Hellstorm 5-Salvo, Aegis Repair Pod, Spearhead JAMX, Magnetic Tracto
 
   // Upper company sector 1-3 has MMO safe portals & Ace Bounty commander
   e.buildMapEntities('1-3');
-  assert.equal(e.isInPeaceZone(360, 2220, 'mmo'), true, '1-3 MMO portal has No-Combat Zone');
-  assert.equal(e.isInPeaceZone(360, 2220, 'eic'), false, '1-3 MMO portal does NOT protect enemies');
+  assert.equal(e.isInPeaceZone(360 * MAP_SCALE, 2220 * MAP_SCALE, 'mmo'), true, '1-3 MMO portal has No-Combat Zone');
+  assert.equal(e.isInPeaceZone(360 * MAP_SCALE, 2220 * MAP_SCALE, 'eic'), false, '1-3 MMO portal does NOT protect enemies');
   const ace = e.state.pilots.find((pl) => pl.isAceBounty);
   assert.ok(ace, 'High-Value Ace Bounty commander spawned');
 
@@ -675,11 +677,11 @@ test('Full DarkOrbit galaxy tiers (Lowers, Uppers NO safe zone, Battle 4-1..4-5,
   e.state.level = 12;
 
   // 1. Lowers (X-1..X-4) HAVE safe zones for home company; Uppers (X-5..X-8) have NO safe zones even near X-8 station!
-  assert.equal(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']), true, '1-1 Home Station is safe for MMO');
-  assert.equal(e.isInPeaceZone(360, 2220, 'mmo', MAPS['1-4']), true, '1-4 Lower portal is safe for MMO');
-  assert.equal(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']), false, '1-8 Upper Outpost has NO safe zone (constant PvP)');
-  assert.equal(e.isInPeaceZone(360, 2220, 'eic', MAPS['2-5']), false, '2-5 Upper portal has NO safe zone');
-  assert.equal(e.isInPeaceZone(360, 380, 'mmo', MAPS['4-1']), false, '4-1 Battleground has NO safe zone');
+  assert.equal(e.isInPeaceZone(420 * MAP_SCALE, 2180 * MAP_SCALE, 'mmo', MAPS['1-1']), true, '1-1 Home Station is safe for MMO');
+  assert.equal(e.isInPeaceZone(360 * MAP_SCALE, 2220 * MAP_SCALE, 'mmo', MAPS['1-4']), true, '1-4 Lower portal is safe for MMO');
+  assert.equal(e.isInPeaceZone(2920 * MAP_SCALE, 1300 * MAP_SCALE, 'mmo', MAPS['1-8']), false, '1-8 Upper Outpost has NO safe zone (constant PvP)');
+  assert.equal(e.isInPeaceZone(360 * MAP_SCALE, 2220 * MAP_SCALE, 'eic', MAPS['2-5']), false, '2-5 Upper portal has NO safe zone');
+  assert.equal(e.isInPeaceZone(360 * MAP_SCALE, 380 * MAP_SCALE, 'mmo', MAPS['4-1']), false, '4-1 Battleground has NO safe zone');
 
   // 2. 4-5 connects to Cubikon Graveyard (CG-1) with 5 Cubikon nests
   assert.ok(MAPS['4-5'].portals.some((p) => p.to === 'CG-1'), '4-5 connects to Cubikon Graveyard (CG-1)');
@@ -763,4 +765,152 @@ test('enemy kills leave no crates or booty boxes on the ground', () => {
   assert.equal(killed.length, 3);
   const crates = e.state.boxes.filter((b) => b.kind === 'cargoBox' || b.kind === 'pirateBootyBox');
   assert.equal(crates.length, 0, 'no enemy-dropped crates on the field');
+});
+
+// Small deterministic RNG so behaviour tests exercise varied but repeatable rolls
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function emptySector(rng = seeded(1), map = '1-4') {
+  const e = new GameEngine(rng);
+  e.createPilot('Probe', 'mmo');
+  e.buildMapEntities(map);
+  Object.assign(e.state, { aliens: [], pilots: [], boxes: [] });
+  e.state.director.cd = 1e9;
+  e.state.director.skirmishCd = 1e9;
+  e.state.player.x = WORLD.WIDTH / 2;
+  e.state.player.y = WORLD.HEIGHT / 2;
+  return e;
+}
+
+test('sectors are larger and every fixed object and spawn stays inside them', () => {
+  for (const id of Object.keys(MAPS)) {
+    const e = new GameEngine(seeded(id.length + 3));
+    e.createPilot('Scout', 'mmo');
+    e.buildMapEntities(id);
+    const b = e.getMapBounds(id);
+    const m = MAPS[id];
+    for (const o of [m.station, m.blackHole, ...m.portals, ...e.state.aliens, ...e.state.boxes, ...e.state.pilots]) {
+      if (!o) continue;
+      assert.ok(o.x > 0 && o.y > 0 && o.x < b.width && o.y < b.height, `${id}: object inside sector`);
+    }
+  }
+  assert.equal(WORLD.WIDTH, 7200);
+});
+
+test('movement does not depend on the frame rate', () => {
+  const run = (fps) => {
+    const e = emptySector();
+    for (let i = 0; i < fps * 2; i++) e.step(1 / fps, { moveX: 1, moveY: 0 });
+    for (let i = 0; i < fps; i++) e.step(1 / fps, {});
+    return e.state.player.x;
+  };
+  assert.ok(Math.abs(run(30) - run(120)) < 14, `30 fps ${run(30)} vs 120 fps ${run(120)}`);
+});
+
+test('alien packs alert together, keep apart, and turn without snapping', () => {
+  const e = emptySector();
+  const { x, y } = e.state.player;
+  e.state.immortalMode = true;
+  const pack = [0, 1, 2, 3].map((i) => e.spawnAlien('lordakia', x + 380 + i * 6, y + i * 4, { packId: 'p', homeX: x + 380, homeY: y }));
+  pack[3].x = x + 700; // out of its own sight range
+  e.step(1 / 60, {});
+  assert.ok(pack.every((a) => a.mode === 'fight'), 'whole pack reacts, not only the one that saw the player');
+  let maxTurn = 0;
+  for (let i = 0; i < 360; i++) {
+    const before = pack.map((a) => a.angle);
+    e.step(1 / 60, {});
+    pack.forEach((a, k) => { maxTurn = Math.max(maxTurn, Math.abs(Math.atan2(Math.sin(a.angle - before[k]), Math.cos(a.angle - before[k])))); });
+  }
+  let closest = Infinity;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) closest = Math.min(closest, Math.hypot(pack[i].x - pack[j].x, pack[i].y - pack[j].y));
+  assert.ok(closest > 18, `aliens do not stack (closest ${closest.toFixed(1)})`);
+  assert.ok(maxTurn < 0.45, `smooth turning (max ${maxTurn.toFixed(2)} rad per frame)`);
+});
+
+test('marked strikes can be dodged, hit those who stay, and die with their caster', () => {
+  const e = emptySector();
+  const p = e.state.player;
+  const strike = () => e.addHazard({ kind: 'circle', x: p.x, y: p.y, r: 105, dur: 1.0, dmg: 400, color: '#f43f5e', ownerId: 'x' });
+  const total = () => p.hp + p.shield;
+  strike();
+  let before = total();
+  for (let i = 0; i < 70; i++) e.step(1 / 60, {});
+  assert.ok(total() < before - 200, 'standing still takes the hit');
+  strike();
+  before = total();
+  p.energy = 50;
+  for (let i = 0; i < 70; i++) e.step(1 / 60, { moveX: 1 });
+  assert.ok(total() >= before, 'flying out avoids it');
+  assert.ok(e.state.hazards.length === 0 && p.energy > 65, 'dodging pays back boost energy');
+
+  const brute = e.spawnAlien('sibelon', p.x + 150, p.y);
+  e.addHazard({ kind: 'circle', x: p.x, y: p.y, r: 105, dur: 1, dmg: 400, color: '#fff', ownerId: brute.id });
+  while (e.state.aliens.includes(brute)) e.damageAlien(brute, 99999);
+  assert.equal(e.state.hazards.length, 0, 'killing the caster cancels its strike');
+});
+
+test('kills made by other pilots do not pay the player', () => {
+  const e = emptySector();
+  const ally = e.spawnRivalPilot('mmo', 'hunter', 1000, 1000, true);
+  const a = e.spawnAlien('streuner', 1100, 1000);
+  const cr = e.state.credits;
+  while (e.state.aliens.includes(a)) e.damageAlien(a, 5000, 'laser', 0, ally);
+  assert.equal(e.state.credits, cr);
+});
+
+test('director sends an ambush to an idle player and cleans it up afterwards', () => {
+  const e = emptySector();
+  e.state.director.cd = 0;
+  e.state.immortalMode = true;
+  for (let i = 0; i < 60 * 10; i++) e.step(1 / 60, {});
+  assert.ok(e.state.aliens.some((a) => a.ambush), 'ambush arrived');
+  e.state.director.cd = 1e9;
+  e.state.player.x = 600;
+  e.state.player.y = 600;
+  e.step(1 / 60, {});
+  assert.ok(!e.state.aliens.some((a) => a.ambush), 'ambushers leave when far away');
+});
+
+test('squad skirmish resolves, rewards a win, and leaves no extra pilots behind', () => {
+  const e = emptySector(seeded(5));
+  e.state.level = 5;
+  e.state.immortalMode = true;
+  e.state.director.skirmishCd = 0;
+  e.step(1 / 60, {});
+  const k = e.state.skirmish;
+  assert.ok(k && e.state.pilots.length === 7, '3 allies against 4 enemies');
+  e.state.player.x = k.x;
+  e.state.player.y = k.y;
+  const cr = e.state.credits;
+  for (const foe of e.state.pilots.filter((x) => x.faction === k.foeFaction)) {
+    foe.invulnTimer = 0;
+    while (e.state.pilots.includes(foe)) { foe.invulnTimer = 0; e.damageRivalPilot(foe, 99999); }
+  }
+  e.state.director.skirmishCd = 1e9;
+  e.step(1 / 60, {});
+  assert.equal(e.state.skirmish, null);
+  assert.ok(e.state.credits > cr + 20000, 'victory reward');
+  for (let i = 0; i < 60 * 40; i++) e.step(1 / 60, {});
+  assert.equal(e.state.pilots.length, 0, 'survivors warped out');
+});
+
+test('beginners are left alone by enemy pilots until they shoot first', () => {
+  const e = emptySector();
+  e.state.level = 1;
+  const p = e.state.player;
+  const foe = e.spawnRivalPilot('eic', 'hunter', p.x + 200, p.y, true);
+  for (let i = 0; i < 120; i++) e.step(1 / 60, {});
+  assert.notEqual(foe.tgtId, 'player');
+  foe.invulnTimer = 0;
+  e.damageRivalPilot(foe, 50);
+  for (let i = 0; i < 60; i++) e.step(1 / 60, {});
+  assert.equal(foe.tgtId, 'player', 'answers when provoked');
 });

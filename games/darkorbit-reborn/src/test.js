@@ -2,7 +2,7 @@
  * DarkOrbit Reborn — Browser Self-Test Engine (?test=1)
  */
 import { GameEngine } from './engine.js';
-import { MAPS } from './data.js';
+import { MAPS, MAP_SCALE } from './data.js';
 import { setLang, t } from './i18n.js';
 
 export function runSelfTests() {
@@ -80,8 +80,8 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
     e.buildMapEntities('4-4');
-    e.state.player.x = 1800 + 250;
-    e.state.player.y = 1300;
+    e.state.player.x = MAPS['4-4'].blackHole.x + 250;
+    e.state.player.y = MAPS['4-4'].blackHole.y;
     const x0 = e.state.player.x;
     e.step(0.05, {});
     assert(e.state.player.x < x0, 'Pulled toward Black Hole');
@@ -98,8 +98,8 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Jumper', 'mmo');
     e.state.level = 5;
-    e.state.player.x = 3180;
-    e.state.player.y = 420;
+    e.state.player.x = 3180 * MAP_SCALE;
+    e.state.player.y = 420 * MAP_SCALE;
     assert(e.tryJumpPortal(), 'Started 3s portal jump');
     assert(e.state.jumpTimer === 3.0 && e.state.jumpTarget === '1-2', 'Countdown set to 3s');
     for (let i = 0; i < 65; i++) e.step(0.05, {});
@@ -182,8 +182,8 @@ export function runSelfTests() {
   check('16. Portal No-Combat Zone (home only, not enemies)', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('NAZ', 'mmo');
-    assert(e.isInPeaceZone(3180, 420, 'mmo') === true, 'MMO protected at 1-1 portal');
-    assert(e.isInPeaceZone(3180, 420, 'eic') === false, 'EIC NOT protected at 1-1 portal');
+    assert(e.isInPeaceZone(3180 * MAP_SCALE, 420 * MAP_SCALE, 'mmo') === true, 'MMO protected at 1-1 portal');
+    assert(e.isInPeaceZone(3180 * MAP_SCALE, 420 * MAP_SCALE, 'eic') === false, 'EIC NOT protected at 1-1 portal');
   });
 
   check('17. Gate Materializer, Space Leviathan (W-1), Beacons & Streaks', () => {
@@ -268,8 +268,8 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Galactic', 'mmo');
     e.state.level = 12;
-    assert(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
-    assert(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
+    assert(e.isInPeaceZone(420 * MAP_SCALE, 2180 * MAP_SCALE, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
+    assert(e.isInPeaceZone(2920 * MAP_SCALE, 1300 * MAP_SCALE, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
     e.buildMapEntities('5-3');
     assert(e.state.boxes.some((b) => b.kind === 'palladium'), '5-3 spawns Palladium crystals');
     e.buildMapEntities('4-4');

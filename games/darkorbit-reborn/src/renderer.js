@@ -5,8 +5,16 @@ import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
 import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD } from './data.js';
+import { FxBatch, rgb } from './fx.js';
 
-export const WORLD_SCALE = 0.05; // 3600x2600 -> 180x130 Three.js units
+export const WORLD_SCALE = 0.05; // world units -> Three.js units
+const SHIP_VIS = 1.3; // ships are drawn slightly larger than their hitbox so the hulls read well
+const CULL_DIST = 1500; // entities further than this from the camera are hidden and not animated
+const STAR_TILE = 300;
+
+const mapSize = (m) => ({ w: m?.width || WORLD.WIDTH, h: m?.height || WORLD.HEIGHT });
+/** Frame-rate independent smoothing factor. */
+const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 const MODEL_PATHS = {
   phoenix:      './assets/models/ships/phoenix.glb',
@@ -92,8 +100,6 @@ export class SpaceRenderer {
     this.tintedSprites2d = new Map();
     this.sprites2dStarted = false;
     this.dmgNums = [];
-    this.particles = [];
-    this.shockwaves = [];
     this.vfxModels = [];
     this.fx2dParticles = [];
     this.fx2dRings = [];
@@ -128,7 +134,14 @@ export class SpaceRenderer {
     this.scene.add(this.worldGroup);
     this.scene.add(this.vfxGroup);
 
-    this.laserPool = [];
+    this.fx = new FxBatch(this.scene, WORLD_SCALE);
+    this.tintedMats = new Map();
+    this.focus = new THREE.Vector3();
+    this.lead = new THREE.Vector3();
+    this.focusReady = false;
+    this.tmpV = new THREE.Vector3();
+    this.zoom = 1;
+    this.perf = { avg: 16, frames: 0, ratio: Math.min(window.devicePixelRatio || 1, 2) };
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -192,33 +205,93 @@ export class SpaceRenderer {
   }
 
   _setupEnvironment() {
-    const count = 1500;
+    // Stars wrap around the camera in the vertex shader, so any map size is covered
+    const count = 1700;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 280 + (WORLD.WIDTH * WORLD_SCALE) / 2;
-      pos[i * 3 + 1] = -4 - Math.random() * 52;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 240 + (WORLD.HEIGHT * WORLD_SCALE) / 2;
-      const b = 0.55 + Math.random() * 0.45;
-      col[i * 3] = b * (0.85 + Math.random() * 0.15);
-      col[i * 3 + 1] = b * (0.88 + Math.random() * 0.12);
-      col[i * 3 + 2] = b;
+      pos[i * 3] = Math.random() * STAR_TILE;
+      pos[i * 3 + 1] = -5 - Math.random() * 52;
+      pos[i * 3 + 2] = Math.random() * STAR_TILE;
+      const b = 0.45 + Math.random() ** 2 * 0.55;
+      const warm = Math.random();
+      col[i * 3] = b * (0.75 + warm * 0.25);
+      col[i * 3 + 1] = b * 0.9;
+      col[i * 3 + 2] = b * (1 - warm * 0.2);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.45, vertexColors: true, transparent: true, opacity: 0.9 })));
+    const mat = new THREE.PointsMaterial({ size: 0.42, vertexColors: true, transparent: true, opacity: 0.9, fog: false });
+    this.starCenter = { value: new THREE.Vector3() };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uCenter = this.starCenter;
+      sh.vertexShader = `uniform vec3 uCenter;\n${sh.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `vec3 transformed = position;
+         transformed.xz = mod(position.xz - uCenter.xz + ${(STAR_TILE / 2).toFixed(1)}, ${STAR_TILE.toFixed(1)}) - ${(STAR_TILE / 2).toFixed(1)} + uCenter.xz;`
+      );
+    };
+    const stars = new THREE.Points(geo, mat);
+    stars.frustumCulled = false;
+    this.scene.add(stars);
 
-    const w = WORLD.WIDTH * WORLD_SCALE;
-    const h = WORLD.HEIGHT * WORLD_SCALE;
-    const pts = [
-      new THREE.Vector3(0, 0, 0), new THREE.Vector3(w, 0, 0),
-      new THREE.Vector3(w, 0, h), new THREE.Vector3(0, 0, h), new THREE.Vector3(0, 0, 0),
-    ];
-    this.scene.add(new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.7 })
-    ));
+    // Nebula backdrop: painted once per sector, scrolled for parallax
+    this.nebulaCanvas = document.createElement('canvas');
+    this.nebulaCanvas.width = this.nebulaCanvas.height = 512;
+    this.nebulaTex = new THREE.CanvasTexture(this.nebulaCanvas);
+    this.nebulaTex.wrapS = this.nebulaTex.wrapT = THREE.RepeatWrapping;
+    this.nebulaTex.colorSpace = THREE.SRGBColorSpace;
+    const plane = new THREE.PlaneGeometry(520, 520);
+    plane.rotateX(-Math.PI / 2);
+    this.nebula = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: this.nebulaTex, fog: false, depthWrite: false, toneMapped: false }));
+    this.nebula.renderOrder = -10;
+    this.nebula.position.y = -62;
+    this.scene.add(this.nebula);
+
+    this.borderLine = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(1, 0, 1), new THREE.Vector3(0, 0, 1),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.55, fog: false })
+    );
+    this.borderLine.frustumCulled = false;
+    this.scene.add(this.borderLine);
+  }
+
+  _paintNebula(m) {
+    const g = this.nebulaCanvas.getContext('2d');
+    const S = 512;
+    const tint = new THREE.Color(m.bgTint || 0x050816);
+    const hsl = { h: 0, s: 0, l: 0 };
+    tint.getHSL(hsl);
+    let seed = 7;
+    for (const ch of m.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `hsl(${hsl.h * 360}, 45%, 4%)`;
+    g.fillRect(0, 0, S, S);
+    g.globalCompositeOperation = 'lighter';
+    const alt = (hsl.h + 0.12 + rnd() * 0.18) % 1;
+    for (let i = 0; i < 46; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const r = 40 + rnd() * 130;
+      const hue = (rnd() < 0.68 ? hsl.h : alt) * 360 + (rnd() - 0.5) * 24;
+      const a = 0.05 + rnd() * 0.09;
+      // Draw each cloud 9 times so the texture tiles without seams
+      for (let ox = -S; ox <= S; ox += S) {
+        for (let oy = -S; oy <= S; oy += S) {
+          if (x + ox + r < 0 || x + ox - r > S || y + oy + r < 0 || y + oy - r > S) continue;
+          const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+          gr.addColorStop(0, `hsla(${hue}, 72%, 46%, ${a})`);
+          gr.addColorStop(1, `hsla(${hue}, 72%, 30%, 0)`);
+          g.fillStyle = gr;
+          g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+        }
+      }
+    }
+    this.nebulaTex.needsUpdate = true;
   }
 
   _build2DStarLayers() {
@@ -311,13 +384,30 @@ export class SpaceRenderer {
     const ref = this.mode2d ? this.overlay : this.canvas;
     const w = ref.clientWidth || window.innerWidth;
     const h = ref.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(this.perf ? this.perf.ratio : Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    // Narrow (portrait) screens pull the camera back so the fight stays in view
+    const aspect = w / Math.max(1, h);
+    this.zoom = aspect < 1.25 ? Math.min(1.75, (1.25 / aspect) ** 0.62) : 1;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.overlay.width = Math.floor(w * dpr);
     this.overlay.height = Math.floor(h * dpr);
     this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /** Lowers the render resolution step by step if the device cannot hold the frame rate. */
+  _governQuality(dt) {
+    if (dt > 0.09 || dt <= 0) return; // hidden tab or hitch, not a trend
+    const q = this.perf;
+    q.avg += (dt * 1000 - q.avg) * 0.03;
+    q.frames++;
+    if (q.frames > 150 && q.avg > 22 && q.ratio > 1) {
+      q.ratio = Math.max(1, q.ratio - 0.25);
+      q.frames = 0;
+      this.resize();
+    }
   }
 
   setMode2D(enabled) {
@@ -345,17 +435,26 @@ export class SpaceRenderer {
     return null;
   }
 
+  _tinted(mat, hex) {
+    const key = `${mat.uuid}|${hex}`;
+    let t = this.tintedMats.get(key);
+    if (!t) {
+      t = mat.clone();
+      t.color.set(hex);
+      this.tintedMats.set(key, t);
+    }
+    return t;
+  }
+
   _applyTint(group, primaryHex, accentHex) {
     if (!primaryHex && !accentHex) return;
     group.traverse((obj) => {
       if (!obj.isMesh || !obj.material) return;
       const m = obj.material;
       if (primaryHex && m.name === 'MAT_Primary') {
-        obj.material = m.clone();
-        obj.material.color.set(primaryHex);
+        obj.material = this._tinted(m, primaryHex);
       } else if (accentHex && m.name === 'MAT_Accent') {
-        obj.material = m.clone();
-        obj.material.color.set(accentHex);
+        obj.material = this._tinted(m, accentHex);
       }
     });
   }
@@ -396,6 +495,7 @@ export class SpaceRenderer {
       }
       rec = this._spawnInstance(id, modelKey, scale, tintKey, primaryHex, accentHex);
     }
+    rec.group.visible = true;
     rec.group.position.set(x * WORLD_SCALE, 0, y * WORLD_SCALE);
     rec.group.rotation.set(0, -angle - Math.PI / 2, bank);
     if (rec.mixer) {
@@ -403,6 +503,17 @@ export class SpaceRenderer {
       rec.mixer.update(dt);
     }
     return rec;
+  }
+
+  /** True when an entity is worth drawing. Far ones keep their instance, hidden. */
+  _inView(id, x, y, activeIds) {
+    const dx = x * WORLD_SCALE - this.focus.x;
+    const dz = y * WORLD_SCALE - this.focus.z;
+    const lim = CULL_DIST * WORLD_SCALE;
+    if (dx * dx + dz * dz <= lim * lim) return true;
+    const rec = this.instances.get(id);
+    if (rec) { rec.group.visible = false; activeIds.add(id); }
+    return false;
   }
 
   _droneOffset(formation, idx, count, baseAngle, shipAngle) {
@@ -432,24 +543,25 @@ export class SpaceRenderer {
   handleEvents(events) {
     for (const ev of events) {
       if (ev.type === 'explosion') {
-        this.shake = Math.min(1.2, this.shake + 0.45);
-        this._spawnBurst(ev.x, ev.y, 0xf97316, 22);
+        this._shakeAt(ev.x, ev.y, 0.55);
+        if (!this.mode2d) this.fx.explosion(ev.x, ev.y, ev.size || 30);
+        else this._spawnBurst(ev.x, ev.y, 0xf97316, 22);
         if (this.mode2d) {
           this.fx2dExplosions.push({ x: ev.x, y: ev.y, r: 10, maxR: 54, life: 0.65, maxLife: 0.65, color: '#fb923c' });
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 6, maxR: 72, life: 0.55, maxLife: 0.55, color: '#facc15', width: 2.5 });
         }
       } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
-        this.shake = 1.6;
+        this._shakeAt(ev.x, ev.y, 1.5);
         this._spawnBurst(ev.x, ev.y, 0xf43f5e, 34);
-        this._spawnShockwave(ev.x, ev.y, 0xfb923c, (ev.radius || 280) * WORLD_SCALE);
+        this._spawnShockwave(ev.x, ev.y, 0xfb923c, ev.radius || 280);
         this._spawnBlenderVfx('smart_bomb', ev.x, ev.y, 1.0, 1.0);
         if (this.mode2d) {
           this.fx2dExplosions.push({ x: ev.x, y: ev.y, r: 18, maxR: Math.min(260, (ev.radius || 260) * 0.7), life: 0.85, maxLife: 0.85, color: '#f43f5e' });
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 14, maxR: ev.radius || 320, life: 0.85, maxLife: 0.85, color: '#fb923c', width: 5 });
         }
       } else if (ev.type === 'empPulse') {
-        this.shake = 1.2;
-        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, (ev.radius || 340) * WORLD_SCALE);
+        this._shakeAt(ev.x, ev.y, 1.1);
+        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, ev.radius || 340);
         this._spawnBlenderVfx('emp_pulse', ev.x, ev.y, 1.0, 1.0);
         if (this.mode2d) {
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 12, maxR: ev.radius || 360, life: 0.8, maxLife: 0.8, color: '#38bdf8', width: 4.5 });
@@ -463,15 +575,34 @@ export class SpaceRenderer {
       } else if (ev.type === 'shieldHit') {
         this.shieldFlash = 0.28;
       } else if (ev.type === 'pulsar') {
-        this.shake = 1.1;
-        this._spawnShockwave(ev.x, ev.y, 0xc084fc, 38);
+        this._shakeAt(ev.x, ev.y, 1.0);
+        this._spawnShockwave(ev.x, ev.y, 0xc084fc, 760);
         if (this.mode2d) {
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 22, maxR: 520, life: 0.95, maxLife: 0.95, color: '#c084fc', width: 4 });
         }
+      } else if (ev.type === 'impact') {
+        this._spawnBurst(ev.x, ev.y, ev.color || 0xf97316, 16);
+        this._spawnShockwave(ev.x, ev.y, ev.color || 0xf97316, ev.radius || 90);
+        this._shakeAt(ev.x, ev.y, 0.5);
+        if (this.mode2d) this.fx2dRings.push({ x: ev.x, y: ev.y, r: 8, maxR: ev.radius || 90, life: 0.4, maxLife: 0.4, color: ev.color || '#f97316', width: 4 });
       } else if (ev.type === 'dmgNum') {
-        this.dmgNums.push({ x: ev.x, y: ev.y, txt: `${ev.amount}`, color: ev.color || '#fff', life: 0.9 });
+        // Rapid hits on the same unit merge into one number instead of stacking
+        const big = typeof ev.amount === 'number' ? ev.amount : 0;
+        const near = big && this.dmgNums.find((d) => d.sum && d.color === (ev.color || '#fff') && d.life > 0.72 && Math.abs(d.x - ev.x) < 30 && Math.abs(d.y0 - ev.y) < 30);
+        if (near) {
+          near.sum += big; near.txt = near.sum.toLocaleString();
+        } else {
+          if (this.dmgNums.length > 60) this.dmgNums.shift();
+          this.dmgNums.push({ x: ev.x + (Math.random() - 0.5) * 14, y: ev.y, y0: ev.y, sum: big, txt: big ? big.toLocaleString() : `${ev.amount}`, color: ev.color || '#fff', life: 0.9 });
+        }
       }
     }
+  }
+
+  /** Camera shake that fades with distance, so far-away fights do not rattle the screen. */
+  _shakeAt(x, y, power) {
+    const d = Math.hypot(x * WORLD_SCALE - this.focus.x, y * WORLD_SCALE - this.focus.z) / WORLD_SCALE;
+    this.shake = Math.min(1.5, Math.max(this.shake, power * Math.max(0, 1 - d / 900)));
   }
 
   _spawnBlenderVfx(modelKey, wx, wy, scale = 1.0, life = 1.0) {
@@ -491,16 +622,7 @@ export class SpaceRenderer {
   }
 
   _spawnShockwave(wx, wy, color, maxRadius) {
-    if (this.mode2d) return;
-    const geo = new THREE.RingGeometry(0.7, 1.0, 48);
-    geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-    );
-    mesh.position.set(wx * WORLD_SCALE, 0.12, wy * WORLD_SCALE);
-    this.vfxGroup.add(mesh);
-    this.shockwaves.push({ mesh, maxRadius, life: 0.9, maxLife: 0.9 });
+    if (!this.mode2d) this.fx.shock(wx, wy, color, maxRadius);
   }
 
   _spawnBurst(wx, wy, color, count) {
@@ -522,17 +644,7 @@ export class SpaceRenderer {
       if (this.fx2dParticles.length > 220) this.fx2dParticles.splice(0, this.fx2dParticles.length - 220);
       return;
     }
-    for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 2 + Math.random() * 8;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.24, 0.24),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 })
-      );
-      mesh.position.set(wx * WORLD_SCALE, 0.2, wy * WORLD_SCALE);
-      this.vfxGroup.add(mesh);
-      this.particles.push({ mesh, vx: Math.cos(ang) * spd, vz: Math.sin(ang) * spd, vy: (Math.random() - 0.5) * 3, life: 0.6 });
-    }
+    this.fx.burst(wx, wy, color, count);
   }
 
   render(state, dt, timeNow) {
@@ -545,21 +657,31 @@ export class SpaceRenderer {
       return;
     }
 
+    this._governQuality(dt);
+    const size = mapSize(m);
     if (this.currentMapId !== state.mapId) {
       this.currentMapId = state.mapId;
+      this.focusReady = false;
+      this.trails.clear();
+      this._paintNebula(m);
+      this.borderLine.scale.set(size.w * WORLD_SCALE, 1, size.h * WORLD_SCALE);
       const tint = m.bgTint || 0x050816;
       this.scene.background.setHex(tint);
       this.scene.fog.color.setHex(tint);
     }
 
     const activeIds = new Set();
+    this._moveFocus(state, dt);
 
     // Background 3D Planet
     if (m.planet) {
       const pid = `planet_${m.id}`;
       activeIds.add(pid);
-      const rec = this._syncEntity(pid, m.planet, WORLD.WIDTH * 0.52, WORLD.HEIGHT * 0.45, 0, 0, 2.6, dt, 0.35);
-      rec.group.position.y = -28;
+      const rec = this._syncEntity(pid, m.planet, 0, 0, 0, 0, 2.6, dt, 0.35);
+      // Strong parallax: the planet drifts slowly across the view over the whole sector
+      const cx = size.w * WORLD_SCALE * 0.5;
+      const cz = size.h * WORLD_SCALE * 0.45;
+      rec.group.position.set(this.focus.x + (cx - this.focus.x) * 0.22, -30, this.focus.z - 8 + (cz - this.focus.z) * 0.22);
     }
 
     // Player Ship + Skin
@@ -567,18 +689,18 @@ export class SpaceRenderer {
     const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
     if (p.alive) {
       activeIds.add('player');
-      const rec = this._syncEntity('player', state.shipId, p.x, p.y, p.angle, p.bank, 1.0, dt, p.boosting ? 2.2 : 1.0, skin.primary, skin.accent);
+      const rec = this._syncEntity('player', state.shipId, p.x, p.y, p.angle, p.bank, SHIP_VIS, dt, p.boosting ? 2.2 : 1.0, skin.primary, skin.accent);
       rec.group.visible = p.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
       if (state.jumpTimer > 0) {
         const prog = 1 - Math.min(1, state.jumpTimer / 3.0);
-        rec.group.scale.set(1 - prog * 0.25, 1, 1 + prog * 1.1);
+        rec.group.scale.set((1 - prog * 0.25) * SHIP_VIS, SHIP_VIS, (1 + prog * 1.1) * SHIP_VIS);
         this.warpRing.visible = true;
         this.warpRing.position.set(p.x * WORLD_SCALE, 0.25, p.y * WORLD_SCALE);
         this.warpRing.rotation.z = timeNow * 6;
         const s = 1.6 - prog * 0.9;
         this.warpRing.scale.setScalar(Math.max(0.35, s));
       } else {
-        rec.group.scale.setScalar(1.0);
+        rec.group.scale.setScalar(SHIP_VIS);
         this.warpRing.visible = false;
       }
 
@@ -604,10 +726,11 @@ export class SpaceRenderer {
     // Rival & Allied AI Pilots (with unique skins, cloak shimmer & PRO drone formations!)
     for (const pl of state.pilots) {
       if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
+      if (!this._inView(pl.id, pl.x, pl.y, activeIds)) continue;
       activeIds.add(pl.id);
       const skin = SHIP_SKINS[pl.skinId] || SHIP_SKINS.default;
       const facColor = FACTIONS[pl.faction]?.color || '#e2e8f0';
-      const rec = this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank, 1.0, dt, pl.cfg === 2 ? 1.8 : 1.0, skin.primary, skin.accent || facColor);
+      const rec = this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank || 0, SHIP_VIS, dt, pl.cfg === 2 ? 1.8 : 1.0, skin.primary, skin.accent || facColor);
       rec.group.visible = pl.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
       if (pl.isPro && pl.drones > 0 && state.pilots.length <= 24) {
         const dCount = Math.min(3, pl.drones);
@@ -694,11 +817,13 @@ export class SpaceRenderer {
     }
 
     for (const a of state.aliens) {
+      if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
-      this._syncEntity(a.id, a.model, a.x, a.y, a.angle, 0, a.size / 22, dt, a.attackAnim > 0 ? 2.4 : 1.0);
+      this._syncEntity(a.id, a.model, a.x, a.y, a.angle, a.bank || 0, a.size / 20, dt, a.attackAnim > 0 ? 2.4 : 1.0);
     }
 
     for (const box of state.boxes) {
+      if (!this._inView(box.id, box.x, box.y, activeIds)) continue;
       activeIds.add(box.id);
       const mKey = box.kind === 'cargoBox' ? 'cargo_box' : 'bonus_box';
       const tint = box.kind === 'palladium' ? '#c084fc' : box.kind === 'pirateBootyBox' ? '#facc15' : null;
@@ -746,92 +871,7 @@ export class SpaceRenderer {
       this.waypointMesh.visible = false;
     }
 
-    while (this.laserPool.length) {
-      this.vfxGroup.remove(this.laserPool.pop());
-    }
-
-    // Update & render glowing thruster engine trails + low-HP hull smoke/sparks
-    this._updateTrailsAndSparks(state, dt, true);
-    for (const [, pts] of this.trails.entries()) {
-      if (pts.length < 2) continue;
-      const vecs = pts.map((pt) => new THREE.Vector3(pt.x * WORLD_SCALE, 0.08, pt.y * WORLD_SCALE));
-      const last = pts[pts.length - 1];
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(vecs),
-        new THREE.LineBasicMaterial({ color: last.color, transparent: true, opacity: last.boost ? 0.9 : 0.55 })
-      );
-      this.vfxGroup.add(line);
-      this.laserPool.push(line);
-    }
-    const fatLevel = state.skills?.fatLaser || 0;
-    for (const l of state.lasers) {
-      const v0 = new THREE.Vector3(l.x0 * WORLD_SCALE, 0.25, l.y0 * WORLD_SCALE);
-      const v1 = new THREE.Vector3(l.x1 * WORLD_SCALE, 0.25, l.y1 * WORLD_SCALE);
-      const scale = l.scale || (fatLevel > 0 ? 1 + fatLevel * 0.25 : 1.0);
-      if (scale > 1.15) {
-        const dir = new THREE.Vector3().subVectors(v1, v0);
-        const len = dir.length();
-        if (len > 0.01) {
-          const radius = 0.045 * scale;
-          const beam = new THREE.Mesh(
-            new THREE.CylinderGeometry(radius, radius, len, 6),
-            new THREE.MeshBasicMaterial({ color: l.color })
-          );
-          beam.position.copy(v0).addScaledVector(dir, 0.5);
-          beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-          this.vfxGroup.add(beam);
-          this.laserPool.push(beam);
-          if (scale >= 2.1) {
-            const glow = new THREE.Mesh(
-              new THREE.CylinderGeometry(radius * 2.1, radius * 2.1, len, 6),
-              new THREE.MeshBasicMaterial({ color: l.color, transparent: true, opacity: 0.28 })
-            );
-            glow.position.copy(beam.position);
-            glow.quaternion.copy(beam.quaternion);
-            this.vfxGroup.add(glow);
-            this.laserPool.push(glow);
-          }
-        }
-      } else {
-        const line = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([v0, v1]),
-          new THREE.LineBasicMaterial({ color: l.color })
-        );
-        this.vfxGroup.add(line);
-        this.laserPool.push(line);
-      }
-    }
-
-    // Magnetic Tractor Beams pulling Bonus Boxes
-    for (const tb of state.tractorBeams || []) {
-      const v0 = new THREE.Vector3(tb.x0 * WORLD_SCALE, 0.2, tb.y0 * WORLD_SCALE);
-      const v1 = new THREE.Vector3(tb.x1 * WORLD_SCALE, 0.2, tb.y1 * WORLD_SCALE);
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([v0, v1]),
-        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.75 })
-      );
-      this.vfxGroup.add(line);
-      this.laserPool.push(line);
-    }
-
-    for (const pr of state.projectiles) {
-      const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(pr.isHellstorm ? 0.32 : 0.28, 6, 6),
-        new THREE.MeshBasicMaterial({ color: pr.color })
-      );
-      dot.position.set(pr.x * WORLD_SCALE, 0.3, pr.y * WORLD_SCALE);
-      this.vfxGroup.add(dot);
-      this.laserPool.push(dot);
-      if (pr.trail && pr.trail.length >= 2) {
-        const vecs = pr.trail.map((pt) => new THREE.Vector3(pt.x * WORLD_SCALE, 0.28, pt.y * WORLD_SCALE));
-        const tLine = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(vecs),
-          new THREE.LineBasicMaterial({ color: pr.color, transparent: true, opacity: 0.72 })
-        );
-        this.vfxGroup.add(tLine);
-        this.laserPool.push(tLine);
-      }
-    }
+    this._drawFx(state, dt, timeNow);
 
     for (let i = this.vfxModels.length - 1; i >= 0; i--) {
       const vm = this.vfxModels[i];
@@ -844,57 +884,124 @@ export class SpaceRenderer {
       }
     }
 
-    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      const sw = this.shockwaves[i];
-      sw.life -= dt;
-      if (sw.life <= 0) {
-        this.vfxGroup.remove(sw.mesh);
-        this.shockwaves.splice(i, 1);
-      } else {
-        const t = 1 - sw.life / sw.maxLife;
-        sw.mesh.scale.setScalar(1 + t * sw.maxRadius);
-        sw.mesh.material.opacity = 1 - t;
-      }
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.life -= dt;
-      if (pt.life <= 0) {
-        this.vfxGroup.remove(pt.mesh);
-        this.particles.splice(i, 1);
-      } else {
-        pt.mesh.position.x += pt.vx * dt;
-        pt.mesh.position.y += pt.vy * dt;
-        pt.mesh.position.z += pt.vz * dt;
-        pt.mesh.material.opacity = pt.life / 0.6;
-      }
-    }
-
-    // Camera: Classic 2.5D OR Cine-Cam behind thrusters!
-    const camX = p.x * WORLD_SCALE;
-    const camZ = p.y * WORLD_SCALE;
-    this.shake = Math.max(0, this.shake - dt * 3.5);
-    const sx = (Math.random() - 0.5) * this.shake;
-    const sz = (Math.random() - 0.5) * this.shake;
-
+    // Camera: classic tilted view or chase cam
+    this.shake = Math.max(0, this.shake - dt * 3.2);
+    const jolt = this.shake * this.shake * 0.7;
+    const sx = (Math.random() - 0.5) * jolt;
+    const sz = (Math.random() - 0.5) * jolt;
+    const f = this.focus;
     if (this.cineCam) {
-      const backX = camX - Math.cos(p.angle) * 9.5;
-      const backZ = camZ - Math.sin(p.angle) * 9.5;
-      this.camera.position.lerp(new THREE.Vector3(backX + sx, 4.2, backZ + sz), Math.min(1, dt * 7));
-      this.camera.lookAt(camX + Math.cos(p.angle) * 10, 0.4, camZ + Math.sin(p.angle) * 10);
+      this.tmpV.set(f.x - Math.cos(p.angle) * 11 + sx, 4.8, f.z - Math.sin(p.angle) * 11 + sz);
+      this.camera.position.lerp(this.tmpV, damp(6, dt));
+      this.camera.lookAt(f.x + Math.cos(p.angle) * 10, 0.4, f.z + Math.sin(p.angle) * 10);
     } else {
-      const zoom = p.boosting ? 38 : 34;
-      this.camera.position.lerp(new THREE.Vector3(camX + sx, zoom, camZ + 22 + sz), Math.min(1, dt * 8));
-      this.camera.lookAt(camX, 0, camZ);
+      // Position and look-at share one smoothed focus, so the horizon never swings
+      this.boostZoom = (this.boostZoom || 0) + ((p.boosting ? 1 : 0) - (this.boostZoom || 0)) * damp(3, dt);
+      const z = this.zoom * (1 + this.boostZoom * 0.08);
+      this.camera.position.set(f.x + sx, 38 * z, f.z + 24 * z + sz);
+      this.camera.lookAt(f.x + sx, 0, f.z + sz);
     }
+    this.starCenter.value.copy(f);
+    this.nebula.position.x = f.x;
+    this.nebula.position.z = f.z;
+    this.nebulaTex.offset.set(f.x * 0.0011, -f.z * 0.0011);
 
     this.renderer.render(this.scene, this.camera);
     this._renderOverlay(state, m, dt);
   }
 
+  _moveFocus(state, dt) {
+    const p = state.player;
+    const tx = p.x * WORLD_SCALE;
+    const tz = p.y * WORLD_SCALE;
+    if (!this.focusReady || Math.hypot(tx - this.focus.x, tz - this.focus.z) > 60) {
+      this.focus.set(tx, 0, tz);
+      this.lead.set(0, 0, 0);
+      this.focusReady = true;
+      return;
+    }
+    // Look ahead of the ship, so incoming threats are seen earlier
+    const k = damp(2.2, dt);
+    this.lead.x += ((p.vx || 0) * WORLD_SCALE * 0.42 - this.lead.x) * k;
+    this.lead.z += ((p.vy || 0) * WORLD_SCALE * 0.34 - this.lead.z) * k;
+    this.focus.set(tx + this.lead.x, 0, tz + this.lead.z);
+  }
+
+  /** Writes every transient effect of the frame into the shared batch. */
+  _drawFx(state, dt, timeNow) {
+    const fx = this.fx;
+    fx.begin();
+    this._updateTrailsAndSparks(state, dt, true);
+    for (const pts of this.trails.values()) {
+      const n = pts.length;
+      if (n < 2) continue;
+      const last = pts[n - 1];
+      const c = rgb(last.color);
+      const w = last.boost ? 13 : 9;
+      for (let i = 1; i < n; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        fx.beam(a.x, a.y, b.x, b.y, w * ((i - 1) / n), w * (i / n), c, 0.75 * ((i - 1) / n), 0.75 * (i / n), 0.05);
+      }
+      fx.dot(last.x, last.y, last.boost ? 24 : 16, c, 0.8, 0.1);
+    }
+
+    for (const l of state.lasers) {
+      const width = 2.6 + (l.scale || 1) * 1.5;
+      const a = Math.min(1, l.life / 0.1);
+      const c = rgb(l.color);
+      fx.laser(l.x0, l.y0, l.x1, l.y1, width, c, a);
+      fx.dot(l.x0, l.y0, width * 5, c, a, 0.4);
+      fx.dot(l.x1, l.y1, width * 7, c, a * 0.9, 0.5);
+    }
+    for (const tb of state.tractorBeams || []) {
+      fx.beam(tb.x0, tb.y0, tb.x1, tb.y1, 4, 12, rgb(0x22d3ee), 0.7, 0.35);
+    }
+    for (const pr of state.projectiles) {
+      const c = rgb(pr.color);
+      const tr = pr.trail;
+      if (tr) {
+        for (let i = 1; i < tr.length; i++) {
+          fx.beam(tr[i - 1].x, tr[i - 1].y, tr[i].x, tr[i].y, 7 * (i - 1) / tr.length, 7 * i / tr.length, c, 0.8 * (i - 1) / tr.length, 0.8 * i / tr.length);
+        }
+      }
+      fx.dot(pr.x, pr.y, 16, c, 1);
+      fx.dot(pr.x, pr.y, 7, rgb(0xffffff), 1);
+    }
+
+    // Enemy plasma bolts: slow enough to be dodged
+    for (const b of state.bolts || []) {
+      const c = rgb(b.color);
+      fx.beam(b.x - b.vx * 0.12, b.y - b.vy * 0.12, b.x, b.y, 2, 9, c, 0, 0.9);
+      fx.dot(b.x, b.y, 22, c, 1.1);
+      fx.dot(b.x, b.y, 9, rgb(0xffffff), 1);
+    }
+    // Telegraphs: the inner ring closes in; when it meets the outer one, the hit lands
+    for (const h of state.hazards || []) {
+      const c = rgb(h.color);
+      const t = 1 - Math.max(0, h.t) / h.dur;
+      if (h.kind === 'line') {
+        const w = h.r * (0.35 + t * 0.65);
+        fx.beam(h.x, h.y, h.x2, h.y2, w, w, c, 0.25 + t * 0.5, 0.25 + t * 0.5, 0.08);
+      } else {
+        fx.dot(h.x, h.y, h.r * 1.15, c, 0.22 + t * 0.4, 0.06);
+        fx.ring(h.x, h.y, h.r, 5, c, 0.9, 40);
+        fx.ring(h.x, h.y, h.r * t, 3.5, c, 0.7, 32);
+      }
+    }
+    if (state.skirmish) {
+      const k = state.skirmish;
+      fx.ring(k.x, k.y, 520, 4, rgb(0xfacc15), 0.35 + Math.sin(timeNow * 3) * 0.12, 72, 0.05, timeNow * 0.2, timeNow * 0.2 + Math.PI * 1.7);
+    }
+    for (const a of state.aliens) {
+      if (a.elite) fx.ring(a.x, a.y, a.size * 1.7, 3.5, rgb(0xfacc15), 0.7, 28, 0.06, timeNow * 1.6, timeNow * 1.6 + Math.PI * 1.4);
+    }
+    fx.update(dt);
+    fx.end();
+  }
+
   _project(wx, wy, heightOffset = 1.2) {
-    const v = new THREE.Vector3(wx * WORLD_SCALE, heightOffset, wy * WORLD_SCALE);
+    const v = this.tmpV.set(wx * WORLD_SCALE, heightOffset, wy * WORLD_SCALE);
     v.project(this.camera);
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
@@ -1044,8 +1151,9 @@ export class SpaceRenderer {
     const w = this.overlay.clientWidth || window.innerWidth;
     const h = this.overlay.clientHeight || window.innerHeight;
     const p = state.player;
-    this.cam2d.x += (p.x - this.cam2d.x) * Math.min(1, dt * 10);
-    this.cam2d.y += (p.y - this.cam2d.y) * Math.min(1, dt * 10);
+    const size = mapSize(m);
+    this.cam2d.x += (p.x - this.cam2d.x) * damp(12, dt);
+    this.cam2d.y += (p.y - this.cam2d.y) * damp(12, dt);
     this.shake = Math.max(0, this.shake - dt * 3.5);
     const sx = (Math.random() - 0.5) * this.shake * 8;
     const sy = (Math.random() - 0.5) * this.shake * 8;
@@ -1062,8 +1170,8 @@ export class SpaceRenderer {
     ctx.fillRect(0, 0, w, h);
 
     // 2. Classic DarkOrbit 2D soft parallax sector nebula clouds
-    const nebX1 = w * 0.5 + (WORLD.WIDTH * 0.35 - this.cam2d.x) * 0.12;
-    const nebY1 = h * 0.5 + (WORLD.HEIGHT * 0.32 - this.cam2d.y) * 0.12;
+    const nebX1 = w * 0.5 + (size.w * 0.35 - this.cam2d.x) * 0.12;
+    const nebY1 = h * 0.5 + (size.h * 0.32 - this.cam2d.y) * 0.12;
     const nebR1 = Math.max(w, h) * 0.62;
     const ng1 = ctx.createRadialGradient(nebX1, nebY1, 10, nebX1, nebY1, nebR1);
     ng1.addColorStop(0, `rgba(${Math.min(255, tr * 2 + 24)},${Math.min(255, tg * 2 + 28)},${Math.min(255, tb * 2 + 52)},0.34)`);
@@ -1072,8 +1180,8 @@ export class SpaceRenderer {
     ctx.fillStyle = ng1;
     ctx.fillRect(0, 0, w, h);
 
-    const nebX2 = w * 0.5 + (WORLD.WIDTH * 0.72 - this.cam2d.x) * 0.16;
-    const nebY2 = h * 0.5 + (WORLD.HEIGHT * 0.72 - this.cam2d.y) * 0.16;
+    const nebX2 = w * 0.5 + (size.w * 0.72 - this.cam2d.x) * 0.16;
+    const nebY2 = h * 0.5 + (size.h * 0.72 - this.cam2d.y) * 0.16;
     const ng2 = ctx.createRadialGradient(nebX2, nebY2, 10, nebX2, nebY2, nebR1 * 0.78);
     ng2.addColorStop(0, `rgba(${Math.min(255, tr + 40)},${Math.min(255, tg + 55)},${Math.min(255, tb + 95)},0.22)`);
     ng2.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1104,8 +1212,8 @@ export class SpaceRenderer {
     // 4. Parallax Blender background planet (iconic DarkOrbit 2D vista!)
     const planetImg = this._get2DSprite(m.planet || 'planet_earth');
     if (planetImg) {
-      const plX = w * 0.5 + (WORLD.WIDTH * 0.54 - this.cam2d.x) * 0.18;
-      const plY = h * 0.5 + (WORLD.HEIGHT * 0.44 - this.cam2d.y) * 0.18;
+      const plX = w * 0.5 + (size.w * 0.54 - this.cam2d.x) * 0.18;
+      const plY = h * 0.5 + (size.h * 0.44 - this.cam2d.y) * 0.18;
       const plSize = Math.min(440, Math.max(270, Math.min(w, h) * 0.48));
       ctx.save();
       ctx.globalAlpha = 0.86;
@@ -1132,37 +1240,37 @@ export class SpaceRenderer {
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.38)';
     ctx.lineWidth = 2.2;
     ctx.setLineDash([12, 10]);
-    ctx.strokeRect(radPad, radPad, WORLD.WIDTH - radPad * 2, WORLD.HEIGHT - radPad * 2);
+    ctx.strokeRect(radPad, radPad, size.w - radPad * 2, size.h - radPad * 2);
     ctx.setLineDash([]);
 
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(0, 0, WORLD.WIDTH, WORLD.HEIGHT);
+    ctx.strokeRect(0, 0, size.w, size.h);
 
     // Subtle red radiation danger wash along outer margin
     ctx.fillStyle = 'rgba(220, 38, 38, 0.08)';
-    ctx.fillRect(0, 0, WORLD.WIDTH, radPad);
-    ctx.fillRect(0, WORLD.HEIGHT - radPad, WORLD.WIDTH, radPad);
-    ctx.fillRect(0, radPad, radPad, WORLD.HEIGHT - radPad * 2);
-    ctx.fillRect(WORLD.WIDTH - radPad, radPad, radPad, WORLD.HEIGHT - radPad * 2);
+    ctx.fillRect(0, 0, size.w, radPad);
+    ctx.fillRect(0, size.h - radPad, size.w, radPad);
+    ctx.fillRect(0, radPad, radPad, size.h - radPad * 2);
+    ctx.fillRect(size.w - radPad, radPad, radPad, size.h - radPad * 2);
 
     // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
     if (m.palladiumField) {
-      const pf = ctx.createLinearGradient(0, 1600, 0, WORLD.HEIGHT - 85);
+      const pf = ctx.createLinearGradient(0, 1600, 0, size.h - 85);
       pf.addColorStop(0, 'rgba(168, 85, 247, 0.02)');
       pf.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
       pf.addColorStop(1, 'rgba(192, 132, 252, 0.22)');
       ctx.fillStyle = pf;
-      ctx.fillRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
+      ctx.fillRect(100, 1600, size.w - 200, size.h - 1685);
       ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
       ctx.setLineDash([12, 8]);
       ctx.lineWidth = 1.8;
-      ctx.strokeRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
+      ctx.strokeRect(100, 1600, size.w - 200, size.h - 1685);
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', WORLD.WIDTH / 2, 1626);
+      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', size.w / 2, 1626);
     }
 
     if (m.station) {
@@ -1821,6 +1929,37 @@ export class SpaceRenderer {
         ctx.lineTo(l.x1, l.y1);
         ctx.stroke();
       }
+    }
+
+    // 15b. Enemy bolts, telegraphed strikes, skirmish zone and elite markers
+    for (const hz of state.hazards || []) {
+      const t = 1 - Math.max(0, hz.t) / hz.dur;
+      ctx.strokeStyle = hz.color;
+      ctx.fillStyle = hz.color;
+      ctx.lineWidth = 2;
+      if (hz.kind === 'line') {
+        ctx.globalAlpha = 0.18 + t * 0.4;
+        ctx.lineWidth = hz.r * 2 * (0.35 + t * 0.65);
+        ctx.beginPath(); ctx.moveTo(hz.x, hz.y); ctx.lineTo(hz.x2, hz.y2); ctx.stroke();
+      } else {
+        ctx.globalAlpha = 0.12 + t * 0.25;
+        ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r * t, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (const b of state.bolts || []) {
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(250,204,21,0.75)';
+    ctx.lineWidth = 1.8;
+    for (const a of state.aliens) {
+      if (!a.elite) continue;
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.size * 1.5, timeNow * 1.6, timeNow * 1.6 + Math.PI * 1.4); ctx.stroke();
     }
 
     // 16. Rockets & Curved Hellstorm Salvo Trails

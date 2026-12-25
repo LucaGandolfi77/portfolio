@@ -4,10 +4,14 @@
  * BlackHole Orbit (Singularity Sector & Dual Configs), and Space Universe (Slot Hangar).
  */
 
+// Sector coordinates below are authored on a 3600x2600 grid and stretched by MAP_SCALE.
+export const MAP_SCALE = 2;
 export const WORLD = {
-  WIDTH: 3600,
-  HEIGHT: 2600,
+  WIDTH: 3600 * MAP_SCALE,
+  HEIGHT: 2600 * MAP_SCALE,
 };
+/** Travel speed grew with the maps, so crossing a sector does not take longer. */
+export const SPEED_SCALE = 1.5;
 
 export const FACTIONS = {
   mmo: { id: 'mmo', name: 'MMO', full: 'Mars Mining Operations', color: '#ef4444', home: '1-1' },
@@ -690,6 +694,23 @@ export const MAPS = {
     portals: [],
   },
 };
+
+// Only positions are stretched: ranges and radii stay the same, so fights keep their scale.
+for (const m of Object.values(MAPS)) {
+  if (m.width) continue; // authored at full size
+  if (m.isGate) { m.width = 3600; m.height = 2600; continue; } // gates stay tight arenas
+  const spots = [
+    m.station, m.blackHole, m.mindfireSpot, m.emperorSpot, m.dreadnought, m.leviathan,
+    ...(m.portals || []), ...(m.cubikonSpots || []), ...(m.battleraySpots || []),
+    ...(m.beacons || []), ...(m.vortices || []),
+  ];
+  for (const o of spots) {
+    if (!o) continue;
+    o.x *= MAP_SCALE;
+    o.y *= MAP_SCALE;
+  }
+  m.alienCount = Math.round(m.alienCount * 1.6);
+}
 
 export const SKYLAB = [
   { level: 1, name: 'Skylab Mk I',   cost: 5000,   rate: 25,  reqLevel: 1 },
