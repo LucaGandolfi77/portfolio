@@ -3,6 +3,7 @@
 export const EMPTY = 0;
 export const CLEAR = 6; // clear glass: carries the light of every colour
 export const FROST = 7; // frosted: no light; polished to clear glass by a pane lit next to it
+export const SPLINTER = 3;
 export const LEAD = 8;  // lead: fixed, never moves, never lights
 
 export class Board {
@@ -77,14 +78,9 @@ export class Board {
   // Panes that carry light from the left wall to the right wall. Each one is
   // { colour, cells, dist } where dist is the path length from the left wall.
   bridges() {
-    const { w, h, c } = this; const out = [];
-    const colours = new Set(c); let clearSeen = false;
-    for (const k of [1, 2, 3, 4, 5]) {
-      if (!colours.has(k)) continue;
-      const res = this.flood(k);
-      for (const p of res) { out.push(p); }
-    }
-    if (!out.length && colours.has(CLEAR)) for (const p of this.flood(CLEAR)) { out.push(p); clearSeen = true; }
+    const out = [], seen = new Set(this.c);
+    for (const k of [1, 2, 3, 4, 5]) if (seen.has(k)) out.push(...this.flood(k));
+    if (!out.length && seen.has(CLEAR)) out.push(...this.flood(CLEAR));
     return out;
   }
   flood(k) {
@@ -120,16 +116,48 @@ export class Board {
     return found;
   }
 
-  // Remove lit panes; polish the frosted cells touching them.
-  shatter(panes) {
-    const { w, c } = this; const gone = new Set(), polished = new Set();
-    for (const p of panes) for (const i of p.cells) gone.add(i);
-    for (const i of gone) {
-      const x = i % w;
-      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < c.length && c[j] === FROST) polished.add(j);
+  // Splinters: small bodies (up to three cells) that touch a lit pane. The light
+  // takes them too. Returns [{ i, dist }].
+  splinters(panes) {
+    const { c } = this; const { id, n } = this.bodies();
+    const size = new Int16Array(n), lit = new Map();
+    for (const b of id) if (b >= 0) size[b]++;
+    for (const p of panes) p.cells.forEach((i, k) => lit.set(i, Math.min(p.dist[k], lit.get(i) ?? 999)));
+    const when = new Map();
+    for (const [i, d] of lit) for (const j of this.near(i)) {
+      if (lit.has(j) || id[j] < 0 || c[j] === FROST || size[id[j]] > SPLINTER) continue;
+      when.set(id[j], Math.min(d + 1, when.get(id[j]) ?? 999));
     }
+    const out = [];
+    id.forEach((b, i) => { if (when.has(b) && !lit.has(i)) out.push({ i, dist: when.get(b) }); });
+    return out;
+  }
+  near(i) {
+    const { w, c } = this, x = i % w, out = [];
+    if (x > 0) out.push(i - 1);
+    if (x < w - 1) out.push(i + 1);
+    if (i >= w) out.push(i - w);
+    if (i + w < c.length) out.push(i + w);
+    return out;
+  }
+
+  // Remove the given cells; frosted cells touching a lit pane become clear glass.
+  shatter(panes, extra = []) {
+    const { c } = this; const lit = new Set(panes.flatMap((p) => p.cells)), polished = new Set();
+    for (const i of lit) for (const j of this.near(i)) if (c[j] === FROST) polished.add(j);
+    const gone = [...lit, ...extra];
     for (const i of gone) c[i] = EMPTY;
     for (const i of polished) c[i] = CLEAR;
-    return { gone: [...gone], polished: [...polished] };
+    return { gone, polished: [...polished] };
+  }
+
+  // Everything that follows a landing, without animation.
+  resolve() {
+    let chain = 0, cells = 0, panes = 0; this.settle();
+    for (let p = this.bridges(); p.length; p = this.bridges()) {
+      const ex = this.splinters(p).map((e) => e.i);
+      chain++; panes += p.length; cells += this.shatter(p, ex).gone.length; this.settle();
+    }
+    return { chain, cells, panes };
   }
 }
