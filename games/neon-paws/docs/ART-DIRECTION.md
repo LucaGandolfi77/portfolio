@@ -38,5 +38,21 @@ Lumen Below è costruita da chi **aggiusta**. Non è una metropoli decaduta: è 
 ## Budget
 - Livello: in media 1,1 MB di GLB e 40 mila triangoli, mai oltre 1,55 MB e 50 mila (il Giardino, per via dell'erba), più 0,35 MB al massimo di luce precalcolata.
 - Texture condivise: al massimo 0,8 MB in tutto. Totale grafica: al massimo 15 MB (prima 5,3). Il primo tetto, 14 MB, è stato alzato di un megabyte a lavoro finito.
-- Draw call: al massimo 80 (Alta, riflessi compresi). Un solo livello in memoria alla volta.
+- Draw call: in media 60, al massimo 91 (la Torre; Alta, riflessi compresi). Il tetto iniziale era 80: lo superano Torre, Vicolo e Giardino. Un solo livello in memoria alla volta.
 - Collisioni, percorsi e dati di gioco identici alla 1.9.0, verificati da un confronto automatico.
+
+## Misure finali (1.10.0)
+Mac M1, qualità Alta, 1280×720; "tri" conta anche riflessi e ombre. Nessuna misura su un telefono vero.
+
+| | 1.9.0 | 1.10.0 |
+|---|---|---|
+| Tempo per fotogramma | 1,1-1,9 ms | 1,8-2,9 ms |
+| Draw call | 19-78 | 28-91 |
+| Triangoli disegnati | 20-46 mila | 50-123 mila |
+| Modelli e texture | 5,3 MB | 14,2 MB |
+
+In Bassa il Vicolo scende a 33 draw call e 56 mila triangoli. Passando da un livello all'altro texture e geometrie in memoria restano costanti.
+
+## Avanzamento
+- Fatto: dieci livelli, Pip, Dot, Tinker, interfaccia, angolo cozy, elenco offline.
+- Da fare: prova su un iPhone vero (fluidità, calore, leggibilità al sole).
