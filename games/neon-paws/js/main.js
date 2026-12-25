@@ -341,7 +341,7 @@ async function loadChapter(id, cp) {
   applyHatch();
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
-  Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0)); world.cam.yaw = p.heading || 0; world.cam.pitch = 0.42;     // the camera starts behind the cat, never in a wall left over from the last chapter
+  Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0)); world.cam.yaw = p.heading || 0; world.cam.pitch = innerWidth < innerHeight ? 0.22 : 0.33;     // the camera starts behind the cat, never in a wall left over from the last chapter; low enough to see the place and not just its floor
   dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes }); setupCritters();
   if (!cp) save.write(story.snapshot(), { id: 'start', x: L.spawn.x, y: L.spawn.y, z: L.spawn.z, heading: L.spawn.heading });
   $('card-sub').textContent = t('ch.' + id + '.sub'); $('card-title').textContent = t('ch.' + id);

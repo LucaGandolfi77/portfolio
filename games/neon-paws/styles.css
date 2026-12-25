@@ -449,3 +449,5 @@ body.contrast .round{background:#000;color:#fff}body.contrast #btn-jump.ready,bo
 #title .card>.btn::before{border-radius:15px}#title .card>.btn.primary::before{border-radius:999px}
 #title .logo{width:72px;height:72px;font-size:42px}
 #title .sub{margin:0 0 2px;font-size:14px}
+/* upright phones: captions sit above the stick and the buttons, never on them */
+@media (max-aspect-ratio:1/1){#caption{bottom:calc(env(safe-area-inset-bottom) + 172px)}}
