@@ -41,6 +41,7 @@ export function commandState(faction, level = 1, saved = {}) {
     gpsRoute: [],
     killFeed: [],
     jumpIsHome: false,
+    returnFireId: null,
     liveEvent: null,
     liveEventCd: EVENT_GAP,
     lowHpCd: 0,
@@ -246,9 +247,16 @@ export const commandMethods = {
     if (s.mapId === home) { this.toast(this.tr('homeAlready')); return false; }
     if (p.inCombatTimer > 0) { this.toast(this.tr('homeCombat', { n: Math.ceil(p.inCombatTimer) })); return false; }
     if (s.jumpTimer > 0) return true;
+    this._holdCourse();
     this._startJump(home, HOME_JUMP, true);
     this.toast(this.tr('homeStart', { map: mapCode(home) }));
     return true;
+  },
+
+  /** A jump away from a portal needs a ship that stays put. */
+  _holdCourse() {
+    this.cancelGps(true);
+    Object.assign(this.state, { waypoint: null, autopilot: false, autoOrbit: false });
   },
 
   _startJump(mapId, secs, isHome = false) {
@@ -415,7 +423,7 @@ export const commandMethods = {
     if (s.level < MAPS[ev.mapId].reqLevel) { this.toast(this.tr('navLevel', { n: MAPS[ev.mapId].reqLevel })); return false; }
     if (p.inCombatTimer > 0) return this.setGpsDestination(ev.mapId);
     if (s.jumpTimer > 0) return true;
-    this.cancelGps(true);
+    this._holdCourse();
     this._startJump(ev.mapId, EVENT_JUMP);
     return true;
   },
@@ -466,6 +474,16 @@ export const commandMethods = {
     } else if (!m.isGate && !m.isJackpot) {
       s.liveEventCd -= dt;
       if (s.liveEventCd <= 0) this.triggerLiveEvent();
+    }
+    // A lock taken by return fire is let go once the attacker is left behind
+    if (s.returnFireId) {
+      const foe = s.targetId === s.returnFireId ? this.getLockedUnit() : null;
+      if (!foe) s.returnFireId = null;
+      else if (!s.autoOrbit && dist(p.x, p.y, foe.x, foe.y) > st.maxRange + 200) {
+        s.returnFireId = null;
+        s.targetId = null;
+        s.autoFire = false;
+      }
     }
     s.lowHpCd = Math.max(0, s.lowHpCd - dt);
     if (p.alive && p.hp < st.maxHp * 0.25 && s.lowHpCd <= 0) {

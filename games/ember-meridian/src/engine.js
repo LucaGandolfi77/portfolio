@@ -2465,6 +2465,7 @@ export class GameEngine {
         this.addXp(55000);
         this.emit('smartbomb', { x: lv.x, y: lv.y, radius: 420 });
         this.registerKill('🐉 LEVIATHAN SLAYER!', '#c084fc');
+        this.recordBountyProgress('boss');
         this.toast(`🏆 ${lv.name} SLAIN! +350k CR · +3,500 LUM · +12 Charge!`);
         this.log(`Slain ${lv.name} (+3,500 LUM, +12 Energy)`, '#c084fc');
       }
@@ -2657,6 +2658,7 @@ export class GameEngine {
       this.emit('smartbomb', { x: dn.x, y: dn.y, radius: 520 });
       this.toast(`🏆 ${dn.name} DESTROYED! +250k CR, +6,000 LUM, +12 Cores!`);
       this.log(`Destroyed ${dn.name}! +6,000 Lumen`, '#facc15');
+      this.recordBountyProgress('boss');
     }
   }
 
@@ -2745,7 +2747,7 @@ export class GameEngine {
       alien.shield -= absorbed;
       rem -= absorbed;
     }
-    if (rem < rawDmg && alien.shield <= 0) this.emit('shieldBreak', { x: alien.x, y: alien.y, size: alien.size });
+    if (!attacker && rem < rawDmg && alien.shield <= 0) this.emit('shieldBreak', { x: alien.x, y: alien.y, size: alien.size });
     alien.hp -= rem;
     alien.lastHitTimer = 0;
     if (!attacker) this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
@@ -2959,7 +2961,7 @@ export class GameEngine {
     // Answer fire on its own when nothing is locked
     if (s.autoRetaliate && attackerId && !s.targetId && !s.gpsDest && s.empLockTimer <= 0 && p.hp > 0) {
       s.targetId = attackerId;
-      if (this.getLockedUnit()) s.autoFire = true;
+      if (this.getLockedUnit()) { s.autoFire = true; s.returnFireId = attackerId; }
       else s.targetId = null;
     }
 
@@ -3579,6 +3581,7 @@ export class GameEngine {
 
       if (!s.event.ffa && aliveFactions.size <= 1) {
         s.event.ffa = true;
+        s.groupIds = [];
         this.toast('LAST COMPANY STANDING — ALL VS ALL!');
         this.log('Last Banner Phase 2: FREE FOR ALL!', '#f43f5e');
       }

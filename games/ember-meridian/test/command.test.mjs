@@ -305,3 +305,72 @@ test('shields announce when they break, and a dead pilot loses every automatic c
   e.respawnPlayer();
   assert.ok([1, null].includes(e.getReserveShieldRatio()));
 });
+
+test('home and event jumps work from a moving ship and replace the navigator', () => {
+  for (const start of ['waypoint', 'gps', 'orbit']) {
+    for (const jump of ['home', 'event']) {
+      const e = pilot();
+      openSpace(e);
+      const s = e.state;
+      if (start === 'waypoint') s.waypoint = { x: 7000, y: 4000 };
+      if (start === 'gps') e.setGpsDestination('4-1');
+      if (start === 'orbit') { s.targetId = e.spawnAlien('streuner', 4000, 2600).id; s.autoOrbit = true; }
+      for (let i = 0; i < 5; i++) e.step(0.05);
+      if (start === 'orbit') clear(e);
+      s.player.inCombatTimer = 0;
+      if (jump === 'home') assert.equal(e.startHomeJump(), true);
+      else { e.triggerLiveEvent('empress'); assert.equal(e.joinLiveEvent(), true); }
+      run(e, jump === 'home' ? 5.3 : 3.3);
+      assert.equal(s.mapId, jump === 'home' ? '1-1' : '4-4', `${start} → ${jump}`);
+      assert.equal(s.gpsDest, null);
+    }
+  }
+});
+
+test('return fire lets go of an attacker left behind, manual locks stay', () => {
+  const e = pilot();
+  openSpace(e);
+  const p = e.state.player;
+  const a = e.spawnAlien('streuner', p.x + 200, p.y);
+  e.damagePlayer(1, a.id);
+  assert.equal(e.state.targetId, a.id);
+  a.x = p.x + 1500;
+  e.step(0.05);
+  assert.equal(e.state.targetId, null);
+  assert.equal(e.state.autoFire, false);
+  e.state.targetId = a.id;
+  e.state.autoFire = true;
+  e.step(0.05);
+  assert.equal(e.state.targetId, a.id);
+});
+
+test('the giant bosses count for a boss bounty; the arena finale ends the squad', () => {
+  for (const kind of ['leviathan', 'dreadnought']) {
+    const e = pilot();
+    openSpace(e);
+    const s = e.state;
+    if (kind === 'leviathan') e.spawnLeviathan({ x: 4000, y: 2600 }); else e.spawnDreadnought({ name: 'Test', x: 4000, y: 2600, hp: 1e6, nodeHp: 1000, nodeShield: 0 });
+    s.activeBounty = { ...s.activeBounty, kind: 'boss', goal: 1, progress: 0 };
+    const st = { ...e.getComputedStats(), baseLaserDmg: 1e9 };
+    const b = s[kind];
+    if (kind === 'leviathan') {
+      for (let i = 0; i < 40 && b.alive; i++) {
+        const seg = b.segments.find((g) => g.alive);
+        e.fireLaserAtLeviathan(seg || b, st, !seg);
+      }
+    } else {
+      for (const n of b.nodes) while (n.alive) e.fireLaserAtDreadNode(n, st);
+      for (let i = 0; i < 40 && b.alive; i++) e.fireLaserAtDreadCore(b, st);
+    }
+    assert.equal(b.alive, false, kind);
+    assert.equal(s.activeBounty.progress, 1, kind);
+  }
+  const e = pilot();
+  e.startJackpot();
+  e.toggleGroup();
+  assert.equal(e.state.groupIds.length, 2);
+  e.state.pilots = e.state.pilots.filter((x) => x.faction === 'mmo');
+  e.step(0.05);
+  assert.equal(e.state.event.ffa, true);
+  assert.equal(e.state.groupIds.length, 0);
+});

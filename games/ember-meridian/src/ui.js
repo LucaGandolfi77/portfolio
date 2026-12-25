@@ -1169,7 +1169,7 @@ function wireEvents() {
   }
 
   const handleCanvasPointer = (e) => {
-    if (!running || paused || !engine.state || touches.size > 1) return;
+    if (!running || paused || !engine.state) return;
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
@@ -1221,8 +1221,18 @@ function wireEvents() {
     s.waypoint = { x: wp.x, y: wp.y };
     s.autopilot = false;
   };
-  el('glCanvas').addEventListener('pointerdown', handleCanvasPointer);
-  el('overlayCanvas').addEventListener('pointerdown', handleCanvasPointer);
+  // A mouse acts at once; a finger acts when lifted, unless a second one made it a pinch
+  let tapId = null;
+  for (const id of ['glCanvas', 'overlayCanvas']) {
+    el(id).addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') handleCanvasPointer(e);
+      else tapId = touches.size > 1 ? null : e.pointerId;
+    });
+    el(id).addEventListener('pointerup', (e) => {
+      if (e.pointerId === tapId) { tapId = null; handleCanvasPointer(e); }
+    });
+    el(id).addEventListener('pointercancel', () => { tapId = null; });
+  }
 
   el('minimap').addEventListener('pointerdown', (e) => {
     if (!engine.state) return;
