@@ -18,6 +18,19 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(e.request);
+        if (response.ok) await cache.put(e.request, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return await cache.match(e.request) || cache.match('./index.html');
+      }
+    })());
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });
 

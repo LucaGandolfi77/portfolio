@@ -1,4 +1,17 @@
 window.MiniGames = (() => {
+  // A chapter change must also cancel delayed feedback from the previous page.
+  const pending = new Set();
+  let timer;
+  function later(fn, ms) {
+    const id = setTimeout(() => { pending.delete(id); fn(); }, ms);
+    pending.add(id);
+  }
+  function stop() {
+    clearInterval(timer);
+    pending.forEach(id => clearTimeout(id));
+    pending.clear();
+  }
+
   function pickRandom(a) { return a[Math.floor(Math.random() * a.length)]; }
   function shuffle(a) { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
 
@@ -36,7 +49,7 @@ window.MiniGames = (() => {
 
   // ===================== 1. TOKENIZZA =====================
   function startTokeni(area, onComplete) {
-    let round = 0, maxRounds = 5, score = 0, timer, timeLeft = 20;
+    let round = 0, maxRounds = 5, score = 0, timeLeft = 20;
 
     function render() {
       if (round >= maxRounds) return finish();
@@ -70,7 +83,8 @@ window.MiniGames = (() => {
         };
       });
 
-      document.getElementById('tok-submit').onclick = () => {
+      document.getElementById('tok-submit').onclick = event => {
+        event.currentTarget.disabled = true;
         clearInterval(timer);
         const correct = s.tokens.length;
         const sel = selected.size;
@@ -83,8 +97,8 @@ window.MiniGames = (() => {
         });
 
         const msg = exact ? 'Token perfetti! 🌸' : `Servivano ${correct} token, ne hai selezionati ${sel}`;
-        setTimeout(() => { area.querySelector('.mg-card').insertAdjacentHTML('beforeend', `<div style="text-align:center;padding:8px;font-size:13px;font-weight:700;color:${exact ? 'var(--sage-dark)' : 'var(--pink-dark)'}">${msg} (+${pts})</div>`); }, 300);
-        setTimeout(() => { round++; render(); }, 1200);
+        later(() => { area.querySelector('.mg-card').insertAdjacentHTML('beforeend', `<div style="text-align:center;padding:8px;font-size:13px;font-weight:700;color:${exact ? 'var(--sage-dark)' : 'var(--pink-dark)'}">${msg} (+${pts})</div>`); }, 300);
+        later(() => { round++; render(); }, 1200);
       };
 
       clearInterval(timer);
@@ -107,7 +121,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Hai imparato a seminare i token!' : 'I semi sono ancora nel fiore... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -153,7 +167,7 @@ window.MiniGames = (() => {
             bar.querySelector('.p-fill').style.background = '#e57373';
             area.querySelectorAll('.prob-bar')[maxIdx].style.border = '2px solid var(--sage)';
           }
-          setTimeout(() => { round++; render(); }, 1000);
+          later(() => { round++; render(); }, 1000);
         };
       });
     }
@@ -168,7 +182,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Il fiume delle probabilità scorre per te!' : 'Le correnti sono turbolente... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -205,7 +219,7 @@ window.MiniGames = (() => {
             btn.classList.add('wrong');
             area.querySelectorAll('.mg-btn')[s.correct].classList.add('correct');
           }
-          setTimeout(() => { round++; render(); }, 1200);
+          later(() => { round++; render(); }, 1200);
         };
       });
     }
@@ -220,7 +234,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'La danza dell\'attenzione è perfetta!' : 'Le parole si confondono... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -291,7 +305,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Hai trovato la temperatura perfetta!' : 'O troppo caldo o troppo freddo... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -399,7 +413,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Hai preservato i ricordi più importanti!' : 'La finestra ha dimenticato troppo... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -495,7 +509,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Sei un maestro del prompt engineering!' : 'Il prompt era confuso... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -552,7 +566,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim)">Punti: ${score} ${correct ? '+15' : '+0'}</div>
         </div>
       `;
-      setTimeout(() => { round++; render(); }, 2000);
+      later(() => { round++; render(); }, 2000);
     }
 
     function finish() {
@@ -565,7 +579,7 @@ window.MiniGames = (() => {
           <div style="font-size:13px;color:var(--dim);margin:6px 0">${passed ? 'Distingui la verità dalle allucinazioni!' : 'Le illusioni ti ingannano... riprova!'}</div>
         </div>
       `;
-      setTimeout(() => onComplete(passed, score), 1500);
+      later(() => onComplete(passed, score), 1500);
     }
     render();
   }
@@ -643,7 +657,7 @@ window.MiniGames = (() => {
           Il giocatore è il modello. L'amore è il prompt. 🌸
         </div>
       `;
-      setTimeout(() => onComplete(true, 100), 4000);
+      later(() => onComplete(true, 100), 4000);
     };
 
     function generateFarewell(sel) {
@@ -698,5 +712,5 @@ window.MiniGames = (() => {
     document.getElementById('mg-fallback-ok').onclick = () => onComplete(true, 0);
   }
 
-  return { start };
+  return { start, stop };
 })();
