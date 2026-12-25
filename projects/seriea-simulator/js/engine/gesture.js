@@ -50,11 +50,17 @@ export function readAttack(m, g, view, { snap = 0.6, loftMode = 'auto' } = {}) {
   }
   const w = view.toPitch(px, py); let x = clamp(w.x, -33, 33), y = clamp(w.y, -44, 50.5);
   let d = Math.hypot(x - src.x, y - src.y); const still = m.setPiece && !m.touches;
-  if (d < 6.2 && !still && !src.early) { const risk = m.pressure(src.p); return { kind: 'carry', cmd: { type: 'carry', x: src.x + ((x - src.x) / (d || 1)) * 7, y: src.y + ((y - src.y) / (d || 1)) * 7 }, from: [src.x, src.y], to: [x, y], curve: 0, sure: clamp(1 - risk * 0.5, 0, 1), chance: null, spread: 0.7, by: src.p }; }
   let mate = null, md = 4.6; const line = m.offsideLine();
   for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK' || p.stun > 0) continue; const [lx, ly] = lead(m, src, p, loftMode === 'alta'); const q = Math.hypot(lx - x, ly - y); if (q < md) { md = q; mate = p; } }
-  if (mate) { const [lx, ly] = lead(m, src, mate, loftMode === 'alta'), k = snap * clamp(1.5 - md / 3.1, 0, 1); x += (lx - x) * k; y += (ly - y) * k; d = Math.hypot(x - src.x, y - src.y); }
-  const from = { x: src.x, y: src.y, side: 0 }, low = passChance(m, from, x, y, false), high = d > 11 ? passChance(m, from, x, y, true) : 0;
+  // Nobody there and not far: he takes the ball there himself, rather than giving it away.
+  if ((d < 4.5 || (!mate && d < 12)) && !still && !src.early) { const risk = m.pressure(src.p); return { kind: 'carry', cmd: { type: 'carry', x: src.x + ((x - src.x) / (d || 1)) * 7, y: src.y + ((y - src.y) / (d || 1)) * 7 }, from: [src.x, src.y], to: [x, y], curve: 0, sure: clamp(1 - risk * 0.5, 0, 1), chance: null, spread: 0.7, by: src.p }; }
+  const from = { x: src.x, y: src.y, side: 0 };
+  if (mate) { // the line leans towards the best ball for the man you mean: to feet, or into the space ahead of him
+    const [lx, ly] = lead(m, src, mate, loftMode === 'alta'), high = loftMode !== 'bassa' && d > 11; let bx = lx, by = ly, bv = -9;
+    for (const [ax, ay] of [[0, 0], [0, 2.5], [0, 5], [-2, 1], [2, 1], [0, -2]]) { const qx = clamp(lx + ax, -32, 32), qy = clamp(ly + ay, -44, 49.5), v = Math.max(loftMode === 'alta' ? 0 : passChance(m, from, qx, qy, false), high ? passChance(m, from, qx, qy, true) - 0.05 : 0) * (ay === 5 ? 0.9 : 1) - Math.hypot(qx - x, qy - y) * 0.075; if (v > bv) { bv = v; bx = qx; by = qy; } }
+    const k = snap * clamp(1.6 - md / 4.6, 0, 1); x += (bx - x) * k; y += (by - y) * k; d = Math.hypot(x - src.x, y - src.y);
+  }
+  const low = passChance(m, from, x, y, false), high = d > 11 ? passChance(m, from, x, y, true) : 0;
   const loft = loftMode === 'alta' ? d > 7 : loftMode === 'bassa' ? false : high > low + 0.07, c = curve * d * 0.75, bent = Math.abs(c) > 1.2 ? 0.1 : 0;
   return { kind: 'pass', cmd: { type: 'pass', x, y, loft, curve: c }, from: [src.x, src.y], to: [x, y], loft, curve: c, sure: clamp((loft ? high : low) + (low < 0.6 && !loft ? bent : 0), 0, 1), chance: loft ? high : low, spread: Math.max(0.6, m.spread(src.p, 'pass', d) * d), mate: mate?.id, offside: !!mate && mate.y > line + 0.25 && m.kind !== 'angolo', by: src.p };
 }

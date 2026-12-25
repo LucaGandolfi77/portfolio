@@ -37,7 +37,7 @@ vec3 pitch(vec2 p){
 }`;
 
 export class Ground {
-  constructor(scene, renderer) { this.scene = scene; this.r = renderer; this.cache = {}; this.u = { uT: { value: 0 }, uHype: { value: 0.2 }, uA: { value: col('#c33') }, uB: { value: col('#fff') }, uLamp: { value: 0 }, uWet: { value: 0 }, uG1: { value: col('#4d8a3c') }, uG2: { value: col('#5d9c47') }, uWave: { value: -999 } }; this.group = new THREE.Group(); scene.add(this.group); this.#lights(); this.#sky(); }
+  constructor(scene, renderer) { renderer.localClippingEnabled = true; this.clip = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e4); this.scene = scene; this.r = renderer; this.cache = {}; this.u = { uT: { value: 0 }, uHype: { value: 0.2 }, uA: { value: col('#c33') }, uB: { value: col('#fff') }, uLamp: { value: 0 }, uWet: { value: 0 }, uG1: { value: col('#4d8a3c') }, uG2: { value: col('#5d9c47') }, uWave: { value: -999 } }; this.group = new THREE.Group(); scene.add(this.group); this.#lights(); this.#sky(); }
 
   #lights() {
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.03;
@@ -72,7 +72,7 @@ export class Ground {
       s.fragmentShader = s.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${PITCH_FRAG}`)
         .replace('#include <color_fragment>', 'diffuseColor.rgb=pitch(vP);')
         .replace('#include <opaque_fragment>', 'float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),4.); outgoingLight+=vec3(.62,.7,.76)*fr*uWet*.55;\n#include <opaque_fragment>'); };
-    const g = new THREE.PlaneGeometry(82, 118).rotateX(-Math.PI / 2); const p = new THREE.Mesh(g, m); p.receiveShadow = true; return p;
+    const g = new THREE.PlaneGeometry(82, 138).rotateX(-Math.PI / 2); const p = new THREE.Mesh(g, m); p.receiveShadow = true; return p;
   }
   #stadiumMaterial() {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, flatShading: true }); const u = this.u;
@@ -109,7 +109,7 @@ export class Ground {
     if (this.name === name) return; this.name = name;
     const g = await this.#load(name); this.group.clear();
     let mesh; g.scene.traverse((o) => { if (o.isMesh) mesh = o; });
-    this.mat ??= this.#stadiumMaterial();
+    this.mat ??= this.#stadiumMaterial(); this.mat.clippingPlanes = [this.clip];
     const st = new THREE.Mesh(mesh.geometry, this.mat); st.matrixAutoUpdate = false; this.group.add(st);
     this.rows = JSON.parse(mesh.userData.rows);
   }
@@ -138,7 +138,7 @@ export class Ground {
           vCol=part<.5?shirt:part<1.5?skin:part<2.5?(iK.w>.82?uA:hair):mix(shirt,skin,step(.5,up)*.8); vCol*=.72+.28*smoothstep(.3,1.1,position.y);`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;').replace('#include <color_fragment>', 'diffuseColor.rgb=vCol;'); }; return m; })();
-    this.people = new THREE.Mesh(g, this.pmat); this.people.frustumCulled = false; this.group.add(this.people); this.count = seats.length;
+    this.pmat.clippingPlanes = [this.clip]; this.people = new THREE.Mesh(g, this.pmat); this.people.frustumCulled = false; this.group.add(this.people); this.count = seats.length;
   }
   colours(a, b) { this.u.uA.value.set(a); this.u.uB.value.set(b); }
 

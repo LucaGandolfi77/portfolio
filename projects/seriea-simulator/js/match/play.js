@@ -53,15 +53,15 @@ export class Play {
     if (!this.hands) return this.handedOver ? 2 : 1.25;
     if (this.saving) return this.saving === 'done' ? 0.85 : L.dive;
     if (this.att && m.setPiece && !m.touches && !m.carrier?.wind) { this.free = true; return 0; } // the ball is still: take your time
-    if (this.g && this.think > 0) { want = L.slow; this.think -= real; if (this.think <= 0) this.sound.play('slow'); }
+    if (this.g) { if (!this.spent) { want = L.slow; this.think -= real; if (this.think <= 0) { this.think = 0; this.spent = true; this.sound.play('slow'); } } } // once it is gone it stays gone until the finger lifts
     else if (this.att && m.carrier?.side === 0 && this.settle > 0) { this.settle -= real; want = Math.max(L.slow * 2.2, 0.3); }
-    else this.think = Math.min(this.thinkMax, this.think + real * 0.22);
+    else { this.spent = false; this.think = Math.min(this.thinkMax, this.think + real * 0.22); }
     return want;
   }
   // ------------------------------------------------------------ frame
   frame(real) {
-    if (!this.running) return; real = Math.min(real, 0.06); this.#keys(); const f = this['on_' + this.phase]; if (this.paused) { this.stage.render(0.0001, this.F); return; }
-    this.pt += real; f?.call(this, real); this.hud.tick(this, real); this.stage.render(real * (this.phase === 'moment' ? Math.max(this.ts || 0.05, 0.25) : 1), this.F);
+    if (!this.running) return; real = Math.min(real, 0.06); this.#keys(); const f = this['on_' + this.phase]; if (this.paused) { this.stage.render(0.0001, this.F, real); return; }
+    this.pt += real; f?.call(this, real); this.hud.tick(this, real); this.stage.render(real * (this.phase === 'moment' ? Math.max(this.ts || 0.05, 0.25) : 1), this.F, real);
   }
   go(p) { this.phase = p; this.pt = 0; this.skip = false; this.hud.phase(this, p); }
   #flow(dt) { const po = this.match.possession(); this.F = this.amb.step(dt, po, this.match.momentum * 0.8); this.F.userSide = this.me; for (const e of this.F.events) this.stage.react(e, this.F); this.stage.put(this.F, null, 1, dt, 1); }
@@ -83,19 +83,19 @@ export class Play {
   // ------------------------------------------------------------ a key moment
   begin(n) {
     this.recast(); this.n = n; this.att = n.side === this.me; this.hands = !this.handed && (this.att || this.defend !== false); this.handedOver = false; const m = this.m = new Moment(n.spec), v = this.match.sides[n.side].vision;
-    this.pol = new Policy(new Rng(n.spec.seed ^ 0x5bd1), this.att ? ASSISTANT.vision : v); this.ev = 0; this.acts = 0; this.sel = null; this.saving = null; this.acc = 0; this.settle = this.lv.settle + 0.5; this.rec.start(m.players); this.rec.push(m); this.goalAt = 0; this.#drop();
+    this.pol = new Policy(new Rng(n.spec.seed ^ 0x5bd1), this.att ? ASSISTANT.vision : v); this.ev = 0; this.acts = 0; this.sel = null; this.saving = null; this.spent = false; m.manual = !this.att && this.hands; this.acc = 0; this.settle = this.lv.settle + 0.5; this.rec.start(m.players); this.rec.push(m); this.goalAt = 0; this.#drop();
     const s = this.match.sides[this.me], ids = s.lineup.filter(Boolean), e = ids.reduce((a, id) => a + s.energy[id], 0) / ids.length, c = ids.reduce((a, id) => a + s.by.get(id).a.com, 0) / ids.length;
     this.thinkMax = this.lv.think * (0.72 + c * 0.0028 + (e - 70) * 0.004); this.think = this.thinkMax;
     this.#show(1, 0); this.stage.moods(() => null); this.stage.mark && (this.stage.mark.visible = false); this.stage.camera(this.att ? 'attack' : 'defend', { cut: 1 }); this.go('card'); this.hud.card(this, n); this.sound.play('open'); this.sound.crowd(0.55);
   }
   on_card() { this.#show(1, 0); this.stage.camera(this.att ? 'attack' : 'defend'); if (this.pt > (this.fast > 1 ? 1.1 : 1.9) || this.skip) { this.go('moment'); this.hud.hint(this.#hint()); } }
   #hint() { const m = this.m; if (!this.hands) return t('card.hands'); if (this.att) return t(m.kind === 'rigore' ? 'hint.pen' : m.kind === 'angolo' ? 'hint.corner' : 'hint.att'); return m.kind === 'rigore' ? t('hint.save') : t('hint.def'); }
-  handOver() { if (this.phase === 'moment') { this.hands = false; this.handedOver = true; this.#drop(); this.hud.hint(t('card.hands')); for (const p of this.m.players) p.hold = false; } }
+  handOver() { if (this.phase === 'moment') { this.hands = false; this.m.manual = false; this.handedOver = true; this.#drop(); this.hud.hint(t('card.hands')); for (const p of this.m.players) p.hold = false; } }
   on_moment(real) {
     const m = this.m; const ts = this.#think(real); this.ts = this.ts == null ? ts : this.ts + (ts - this.ts) * Math.min(1, real * (ts < this.ts ? 16 : 7)); this.acc += real * this.ts; let k = 0;
     while (this.acc >= DT && k++ < 5) { this.acc -= DT; this.#step(); if (this.phase !== 'moment') return; }
     this.#show(clamp(this.acc / DT, 0, 1), real); this.#aim(); const b = m.ball, risk = clamp((b.y - 8) / 44, 0, 1); this.sound.crowd(0.35 + risk * 0.55); this.stage.ground.u.uHype.value += (risk * 0.55 - this.stage.ground.u.uHype.value) * real * 2;
-    this.stage.camera(this.saving ? 'save' : this.att ? 'attack' : 'defend', { lift: this.g && !this.g.goal ? 0.55 : 0 });
+    this.stage.camera(this.saving ? 'save' : this.att ? 'attack' : 'defend', { with: this.att ? null : this.sel, lift: this.g && !this.g.goal ? 0.55 : 0 });
   }
   #step() {
     const m = this.m, held = m.carrier; if (this.att ? !this.hands : true) this.pol.attack(m); m.step(); this.rec.push(m);
@@ -114,7 +114,8 @@ export class Play {
     if (this.att) { const a = g && readAttack(m, g, this.stage, { snap: this.lv.snap, loftMode: this.loft }); this.aim = a; this.stage.aim(a || null); this.stage.lens(a?.lens || null); this.hud.aim(a); this.edges = m.kind === 'rigore' ? [] : offscreen(m, this.stage, this.stage.w, this.stage.h); this.hud.mates(this.edges, this); if (!a && !g && source(m)?.early && this.acts) this.hud.hint(t('hint.first')); return; }
     const M = this.stage.mark, s = this.sel;
     if (this.saving === 'ready') { if (M) M.visible = false; if (g) { const d = readDive(m, g), q = this.stage.toScreen(d.x, d.z, GOAL_Y - 0.4); this.hud.glove(q, true); } else { const k = m.keeper(1), q = this.stage.toScreen(k.x, 1.2, k.y); this.hud.glove(q, false); } return; }
-    if (M) { M.visible = !!s && !this.saving; if (s) { M.position.set(s.x, 0.04, -s.y); const c = m.carrier, near = c && Math.hypot(s.x - c.x, s.y - c.y) <= 2.1; M.material.color.set(near ? (m.exposed(c) ? '#7dffa8' : '#ff9a80') : '#ffe27a'); M.scale.setScalar(near && m.exposed(c) ? 1.35 : 1); this.hud.tackle(near ? (m.exposed(c) ? 'go' : 'wait') : null); } else this.hud.tackle(null); }
+    if (M) { M.visible = !!s && !this.saving; if (s) { M.position.set(s.x, 0.04, -s.y); const c = m.carrier, near = c && Math.hypot(s.x - c.x, s.y - c.y) <= 2.1; this.stage.tick.material.color.copy(M.material.color); M.material.color.set(near ? (m.exposed(c) ? '#7dffa8' : '#ff9a80') : '#ffe27a'); M.scale.setScalar(near && m.exposed(c) ? 1.35 : 1); this.hud.tackle(near ? (m.exposed(c) ? 'go' : 'wait') : null); } else this.hud.tackle(null); }
+    { const q = s && this.stage.toScreen(s.x, 0.9, s.y), W = this.stage.w, H = this.stage.h; this.hud.mates(q && !this.saving && (q.x < 0 || q.x > W || q.y < 80 || q.y > H) ? [{ id: s.id, x: clamp(q.x, 26, W - 26), y: clamp(q.y, 150, H - 130), a: Math.atan2(q.y - H / 2, q.x - W / 2) }] : [], this); }
     const a = g && !this.saving && readRun(m, s, g, this.stage); this.stage.aim(a || null); this.hud.aim(a ? { kind: 'run' } : null);
   }
   // ------------------------------------------------------------ afterwards

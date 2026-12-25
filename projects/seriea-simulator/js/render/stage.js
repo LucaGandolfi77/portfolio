@@ -43,6 +43,7 @@ export class Stage {
       const g = new THREE.RingGeometry(0.46, 0.56, 28).rotateX(-Math.PI / 2);
       this.rings = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.62, depthWrite: false }), 12); this.rings.frustumCulled = false; this.rings.renderOrder = 2; this.scene.add(this.rings);
       this.mark = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.86, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.95, depthWrite: false })); this.mark.renderOrder = 2; this.mark.visible = false; this.scene.add(this.mark);
+      this.tick = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.42, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffe27a' })); this.tick.position.y = 2.75; this.mark.add(this.tick);
     }
   }
   clearCast() { this.cast([]); if (this.rings) this.rings.count = 0; if (this.mark) this.mark.visible = false; }
@@ -133,8 +134,8 @@ export class Stage {
       const back = lerp(12, 10.5, tall) + lift * 6 + clamp(far - 26, 0, 30) * 0.10, h = lerp(9.5, 13.5, tall) + lift * 7 + clamp(far - 24, 0, 40) * 0.08, ahead = clamp(far * lerp(0.46, 0.36, tall), 5, 17) + lift * 2;
       P.set(b.x - sx * back, h, b.z - sz * back); L.set(b.x + sx * ahead, 0, b.z + sz * ahead); fov = lerp(46, 62, tall); k = 3.4;
     } else if (this.mode === 'defend' && tall > 0.35) { // the mirror of the attack view: they come down the screen towards our goal
-      const y = -b.z, far = clamp(52.5 - y, 0, 62), a = clamp(Math.atan2(-b.x, Math.max(6, 52.5 - y)), -1.0, 1.0) * 0.85, sx = Math.sin(a), sz = -Math.cos(a), D = Math.min(19, far + 10) + (o.lift || 0) * 5;
-      P.set(b.x + sx * D, 13.5 + (o.lift || 0) * 5, b.z + sz * D); L.set(b.x + sx * 5.5, 0, b.z + sz * 5.5); fov = 60; k = 3.2;
+      const q = this._q ??= new V3(); q.copy(b); if (o.with) { q.x = lerp(b.x, clamp(o.with.x, b.x - 14, b.x + 14), 0.5); } const y = -b.z, far = clamp(52.5 - y, 0, 62), a = clamp(Math.atan2(-q.x, Math.max(6, 52.5 - y)), -1.0, 1.0) * 0.85, sx = Math.sin(a), sz = -Math.cos(a), D = Math.min(19, far + 10) + (o.lift || 0) * 5;
+      P.set(q.x + sx * D, 13.5 + (o.lift || 0) * 5, b.z + sz * D); L.set(q.x + sx * 5.5, 0, b.z + sz * 5.5); fov = 60; k = 3.2;
     } else if (this.mode === 'defend') { // behind our goal, the attack comes towards us
       const y = -b.z, dist = 52.5 - y, lift = o.lift || 0; P.set(b.x * 0.78, lerp(10, 13.5, tall) + clamp(dist, 0, 50) * 0.17 + lift * 6, Math.min(-52.5 - 9, b.z - 26) - lift * 3); if (P.z > -61.5) P.z = -61.5; if (dist > 34) P.z = b.z - 40; L.set(b.x * 0.8, 0, b.z + lerp(-7, -3, tall) + 3); fov = lerp(46, 62, tall); k = 3;
     } else if (this.mode === 'save') { P.set((o.x || 0) * 0.15, 3.6, -52.5 - 13.6); L.set(b.x * 0.10, lerp(1.2, 3.3, tall), -46); fov = lerp(34, 58, tall); k = 7;
@@ -145,8 +146,8 @@ export class Stage {
     } else if (this.mode === 'intro') { const a = clamp(this.modeT / 7, 0, 1), e = a * a * (3 - 2 * a); P.set(lerp(38, 5, e), lerp(30, 9, e), lerp(30, 14, e)); L.set(0, lerp(12, 5, e), lerp(-62, -50, e)); fov = lerp(44, 58, tall); k = 30;
     } else if (this.mode === 'lineup') { const s = o.s || 0; P.set(Math.sin(T * 0.12) * 1.2 + s, 1.55, 6.6); L.set(s * 0.8, 1.02, 0); fov = lerp(34, 46, tall); k = 4;
     } else if (this.mode === 'free') { P.set(...o.p); L.set(...o.l); fov = o.f || 45; k = o.k || 8; }
-    // Behind the goal the near plane cuts away the stand we are looking through.
-    const near = this.mode === 'save' ? 10.7 : this.mode === 'defend' ? (P.z < -56 ? 9 : 3) : 0.3; if (this.cam.near !== near) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
+    // Seen from behind the goal, the stand we would be looking through is cut away.
+    this.ground.clip.constant = this.mode === 'save' || (this.mode === 'defend' && P.z < -56) ? 56.6 : 1e4;
     const s = this.cut ? 1 : 1 - Math.exp(-dt * k * (this.calm ? 0.8 : 1)); this.cut = false; this.pos.lerp(P, s); this.look.lerp(L, s); this.fov += (fov - this.fov) * s; const c = this.cam; c.position.copy(this.pos);
     if (this.shake > 0.002 && !this.calm) { c.position.x += Math.sin(T * 61) * this.shake * 0.16; c.position.y += Math.sin(T * 47 + 1) * this.shake * 0.12; this.shake *= Math.exp(-dt * 6); }
     c.lookAt(this.look); if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
@@ -158,8 +159,8 @@ export class Stage {
   toGoal(px, py) { const r = this.ray(px, py), t = (-52.5 - r.origin.z) / r.direction.z; return { x: r.origin.x + r.direction.x * t, z: r.origin.y + r.direction.y * t }; }
   toScreen(x, z, y) { const v = this._sv ??= new V3(); v.set(x, z, -y).project(this.cam); return { x: (v.x * 0.5 + 0.5) * this.w, y: (0.5 - v.y * 0.5) * this.h, on: v.z < 1 }; }
 
-  render(dt, F) {
-    this.t += dt; this.aimU.t.value += dt; this.ground.update(dt, this.cam); this.#camera(dt, F); this.ground.sky.position.copy(this.cam.position); this.r.info.reset(); this.r.render(this.scene, this.cam); this.#drawLens(dt); this.#watch(dt);
+  render(dt, F, real = dt) {
+    this.t += dt; this.aimU.t.value += dt; this.ground.update(dt, this.cam); this.#camera(dt, F); this.ground.sky.position.copy(this.cam.position); this.r.info.reset(); this.r.render(this.scene, this.cam); this.#drawLens(dt); this.#watch(real);
   }
   // Resolution gives way before smoothness does.
   #watch(dt) { if (this.locked || document.hidden) return; this.avg = (this.avg ?? 0.0167) * 0.97 + Math.min(dt, 0.1) * 0.03; this.since = (this.since || 0) + dt; if (this.since < 2.5) return; if (this.avg > 0.0222 && this.quality > 0.55) { this.quality = Math.max(0.55, this.quality - 0.15); this.since = 0; this.resize(); } }

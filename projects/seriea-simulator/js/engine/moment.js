@@ -60,7 +60,7 @@ export class Moment {
     const B = {
       manovra: [side * rng.range(3, 14), rng.range(22, 27)],
       recupero: [side * rng.range(4, 17), rng.range(17, 23)],
-      contropiede: [side * rng.range(4, 15), rng.range(-9, -1)],
+      contropiede: [side * rng.range(4, 15), rng.range(2, 10)],
       lancio: [side * rng.range(2, 9), rng.range(27, 32)],
       fascia: [side * rng.range(24, 28), rng.range(28, 35)],
       angolo: [side * 33.6, 52.1],
@@ -72,7 +72,7 @@ export class Moment {
     const push = MENTALITY[att.mentality] ?? 0;
     // Where the defending block stands.
     const defLine = {
-      manovra: 37, recupero: 34, contropiede: 21, lancio: 38, fascia: 42, angolo: 47, punizione: 39, rigore: 38,
+      manovra: 37, recupero: 34, contropiede: 27, lancio: 38, fascia: 42, angolo: 47, punizione: 39, rigore: 38,
     }[kind] - PLANS[def.plan].line * 0.45 - (MENTALITY[def.mentality] ?? 0) * 1.6;
     this.line = defLine;
     // A plan that is beaten leaves its men a step out of place.
@@ -470,7 +470,7 @@ export class Moment {
       if (wood && f?.type === 'shot') {
         this.#emit('post', null, { x: gx, z: gz });
         b.y = GOAL_Y - 0.1; b.vy *= -0.42; b.vx = b.vx * 0.5 + this.rng.range(-3, 3); b.vz *= 0.4; b.bend = 0;
-        b.flight = { type: 'loose', side: 0, by: f.by, t0: this.t, off: [] }; b.tried.clear(); this.post = true;
+        b.flight = { type: 'loose', side: 0, by: f.by, t0: this.t, off: [] }; b.tried.clear(); this.post = true; if (this.spec.shootout) this.#end('wide', { by: f.by, x: gx });
         return;
       }
       this.#end(f?.type === 'shot' ? 'wide' : 'out', { by: f?.by, x: gx }); return;
@@ -525,23 +525,24 @@ export class Moment {
   #keeperSave(px, py, pz) {
     const b = this.ball, f = b.flight, k = this.keeper(1), rng = this.rng;
     // The keeper reads the shot by himself unless someone sent a dive.
-    if (!this.dive) {
+    // A person at the gloves gets the first word; if none comes, he goes late.
+    if (!this.dive && !(this.manual && this.t < f.t0 + Math.min(0.42, f.T * 0.5))) {
       const err = (0.32 + (100 - k.a.gk) * 0.0115) * (0.75 + Math.min(1.2, 8 / Math.max(4, hyp(f.tx - b.x, GOAL_Y - f.by.y))));
       this.dive = { x: this.#cross(k, f).x + rng.gauss(err), z: f.tz + rng.gauss(err * 0.6), at: f.t0 + 0.31 - k.a.gk * 0.0013, by: 'self' };
       if (this.kind === 'rigore' && !this.passes) { // on a penalty he has to guess
         const right = rng.chance(0.24 + k.a.gk * 0.0014);
-        this.dive.x = (right ? Math.sign(f.tx || 1) : rng.pick([-Math.sign(f.tx || 1), -Math.sign(f.tx || 1), 0])) * rng.range(1.2, 2.7); this.dive.z = rng.range(0.2, 1.4); this.dive.at = f.t0 + 0.05;
+        this.dive.x = (right ? Math.sign(f.tx || 1) : rng.pick([-Math.sign(f.tx || 1), -Math.sign(f.tx || 1), 0])) * rng.range(1.2, 2.7); this.dive.z = rng.range(0.2, 1.4); this.dive.at = Math.max(this.t, f.t0 + 0.05);
       }
     }
     const D = this.dive;
-    if (this.t >= D.at) {
+    if (D && this.t >= D.at) {
       if (!D.go) { D.go = true; this.#emit('dive', k, { dx: D.x - k.x, z: D.z }); D.x0 = k.x; }
       const v = (4.4 + k.a.gk * 0.022) * (D.by === 'order' ? 1.06 : 1) * DT;
       k.x += clamp(D.x - k.x, -v, v); k.diving = true;
     }
     if (py < k.y && b.y >= k.y) {
       const q = (k.y - py) / (b.y - py), cx = px + (b.x - px) * q, cz = pz + (b.z - pz) * q;
-      const dx = Math.abs(cx - k.x), go = D.go ? 1 : 0;
+      const dx = Math.abs(cx - k.x), go = D?.go ? 1 : 0;
       const reach = 0.72 + go * (0.42 + k.a.gk * 0.0022);
       const dz = cz > 2.65 ? 9 : Math.abs(cz - (go ? clamp(D.z, 0.3, 2.2) : 1.1)) * 0.45;
       const miss = hyp(dx, dz) - reach;
@@ -549,7 +550,7 @@ export class Moment {
         const clean = miss < -0.62 || (miss < -0.35 && rng.chance(k.a.gk / 130));
         this.#emit('save', k, { clean, z: cz, dx: cx - k.x });
         if (clean) { b.x = k.x; b.y = k.y; this.#own(k); this.#end('saved', { by: k, from: f.by }); return; }
-        if (rng.chance(0.55)) { b.vx = Math.sign(cx || 1) * rng.range(5, 10); b.vy = rng.range(3, 6); b.vz = 2; b.bend = 0; b.flight = null; this.#end('corner', { by: k, from: f.by }); return; }
+        if (this.spec.shootout || rng.chance(0.55)) { b.vx = Math.sign(cx || 1) * rng.range(5, 10); b.vy = rng.range(3, 6); b.vz = 2; b.bend = 0; b.flight = null; this.#end(this.spec.shootout ? 'saved' : 'corner', { by: k, from: f.by }); return; }
         b.y = k.y - 0.2; b.vy = -rng.range(3, 8); b.vx = Math.sign(cx - k.x || rng.sign()) * rng.range(1, 7); b.vz = rng.range(0, 3); b.bend = 0;
         k.stun = 0.75; b.tried.clear();
         b.flight = { type: 'loose', side: 0, by: k, t0: this.t, off: [] };

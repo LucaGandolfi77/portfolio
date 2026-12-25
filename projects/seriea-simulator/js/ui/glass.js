@@ -19,7 +19,7 @@ function map(w, h, r) {
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
 function build(el) {
-  const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (w < 8 || h < 8 || w * h > 420000) return; const key = w + 'x' + h; if (el.dataset.lk === key) return; el.dataset.lk = key;
+  const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (w < 8 || h < 8 || w * h > 700000) return; const key = w + 'x' + h; if (el.dataset.lk === key) return; el.dataset.lk = key;
   let host = document.getElementById('lensDefs'); if (!host) { host = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); host.id = 'lensDefs'; host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'position:absolute;width:0;height:0'; document.body.append(host); }
   const id = (el.dataset.li ||= 'lens' + ++maps); let f = document.getElementById(id); if (!f) { f = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); f.id = id; host.append(f); }
   for (const [a, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(a, v);
