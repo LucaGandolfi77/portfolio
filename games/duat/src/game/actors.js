@@ -153,7 +153,7 @@ export function createActors({ scene, lib, stage }) {
   return {
     load, clear, update,
     get hero() { return hero; }, foe: e => foes.get(e),
-    hitFoe(e, strong) { const f = foes.get(e); if (!f) return; f.a.u.uFlash.value = strong ? 1 : 0.75; f.shake = strong ? 0.22 : 0.14; if (!strong || !e.def.boss) f.hurt = e.def.boss ? 0 : 0.3; },
+    hitFoe(e, strong) { const f = foes.get(e); if (!f) return; f.a.u.uFlashC.value.set(0xffe2b0); f.a.u.uFlash.value = e.def.boss ? (strong ? 0.5 : 0.3) : strong ? 0.8 : 0.55; f.shake = strong ? 0.22 : 0.14; if (!strong || !e.def.boss) f.hurt = e.def.boss ? 0 : 0.3; },
     height(e) { const f = foes.get(e); if (!f) return 2; const h = f.a.bones.head; return h ? f.a.bonePos('head', v).y - e.y + 0.35 : 2; },
   };
 }

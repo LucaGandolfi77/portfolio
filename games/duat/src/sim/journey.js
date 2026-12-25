@@ -92,6 +92,9 @@ export function createJourney({ W, state, secrets, rng, zones, brazierZone, sett
     const ng = J.state.ng || 0, r = J.rules();
     let def = ngDef(base, object ? 0 : ng);
     if (r.hp !== 1 && !def.passive) def = { ...def, hp: Math.round(def.hp * r.hp) };
+    /* the later the hour, the harder its creatures: you have grown as well */
+    const late = Math.max(0, (J.zone?.hour || 1) - 2);
+    if (late && !def.passive && !object) def = { ...def, hp: Math.round(def.hp * (1 + (def.boss ? 0.03 : 0.055) * late)), attacks: def.attacks.map(a => ({ ...a, dmg: Math.round(a.dmg * (1 + 0.035 * late)) })) };
     if (r.ka !== 1) def = { ...def, ka: Math.round(def.ka * r.ka) };
     const e = createEnemy(def, s.x, s.z, s.yaw ?? 0);
     e.y = s.y ?? groundAt(J.world, s.x, s.z) ?? 0;
@@ -197,6 +200,13 @@ export function createJourney({ W, state, secrets, rng, zones, brazierZone, sett
     ambush: g => { for (const s of J.zone.ambush?.[g] || []) J.spawn(s, { aggro: true }); emit('roar'); },
     burn: () => { hurt(J.p, 18, J.ev); emit('serpent-fire'); },
     defend: id => { const m = J.mech.find(q => q.id === id); if (m) MECH.barque.start(J, m); },
+    /* the three drowned, all of them ashore, tie a knot for whoever pulled them out */
+    saved: () => {
+      const s = J.state;
+      emit('sistrum');
+      if (!['a', 'b', 'c'].every(k => s.flags[`saved_${k}`]) || s.amulets.includes('shore_knot')) return;
+      s.amulets.push('shore_knot'); toast('received', { name: amulets.shore_knot.name }, true);
+    },
     weigh: () => startWeighing(),
     barque: () => { J.setFlag('barque'); J.travel('scales', true); },
     end: o => ending(o),

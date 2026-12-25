@@ -1,7 +1,7 @@
 /* Hours I and II: names, inscriptions, souls, enemies. */
 import { L } from './core.mjs';
-const T = 'thrust', no = false;
-void T; void no;
+
+
 export default {
   zones: {
     shore: { name: L('The Western Shore', 'La Riva d’Occidente'), card: L('THE WESTERN SHORE', 'LA RIVA D’OCCIDENTE'), lore: L('Every evening the sun goes under here, and whoever died that day goes with it. The river is molten gold for a few minutes. Then it is only a river, and the night begins.', 'Ogni sera il sole va sotto in questo punto, e chi è morto quel giorno lo segue. Per qualche minuto il fiume è oro fuso. Poi è solo un fiume, e comincia la notte.') },
@@ -31,15 +31,15 @@ export default {
       text: L('Wrapped by someone in a hurry, and still holding a grudge about it.', 'Fasciato da qualcuno che aveva fretta, e ancora offeso per questo.'),
     },
     ammit_herald: {
-      model: 'herald', phases: [0.66, 0.33], crash: 2.8, keep: 1.4, hp: 1050,
+      model: 'herald', phases: [0.66, 0.33], crash: 2.8, keep: 1.4, hp: 900,
       summon: { type: 'jackal_sentinel', n: 2, phase: 2 },
       attacks: [
-        { name: 'bite', windup: 0.8, active: 0.2, recover: 0.8, dmg: 32, range: 2.4, arc: 1, lunge: 3, track: 2 },
-        { name: 'tail', kind: 'slam', windup: 1, active: 0.25, recover: 0.9, dmg: 28, range: 3.2, unparryable: true },
-        { name: 'charge', kind: 'charge', windup: 1.15, active: 1.5, recover: 0.9, dmg: 32, range: 24, minRange: 5, speed: 14, track: 4, weight: 1.7 },
+        { name: 'bite', windup: 0.8, active: 0.2, recover: 0.8, dmg: 28, range: 2.4, arc: 1, lunge: 3, track: 2 },
+        { name: 'tail', kind: 'slam', windup: 1, active: 0.25, recover: 0.9, dmg: 25, range: 3.2, unparryable: true },
+        { name: 'charge', kind: 'charge', windup: 1.15, active: 1.5, recover: 0.9, dmg: 28, range: 24, minRange: 5, speed: 14, track: 4, weight: 1.7 },
         { name: 'snap', windup: 0.55, active: 0.15, recover: 0.5, dmg: 22, range: 2.2, arc: 1.4, combo: 0.6, phase: 2 },
         { name: 'quake', kind: 'pulse', windup: 1.2, active: 0.2, recover: 1, dmg: 30, range: 5.5, phase: 2, weight: 0.8 },
-        { name: 'pounce', windup: 0.9, active: 0.35, recover: 1, dmg: 34, range: 9, minRange: 4.5, arc: 1.2, lunge: 8, hitAt: 0.3, track: 3, phase: 3, weight: 1.4 },
+        { name: 'pounce', windup: 0.9, active: 0.35, recover: 1, dmg: 30, range: 9, minRange: 4.5, arc: 1.2, lunge: 8, hitAt: 0.3, track: 3, phase: 3, weight: 1.4 },
       ],
     },
   },

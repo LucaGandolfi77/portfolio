@@ -1,7 +1,11 @@
 /* The twelve hours in order, and which hour each brazier burns in. Pure data. */
 import * as west from './west.js';
+import * as delta from './delta.js';
+import * as deep from './deep.js';
+import * as heights from './heights.js';
+import * as dawn from './dawn.js';
 
-const MODULES = [west];
+const MODULES = [west, delta, deep, heights, dawn];
 export const ORDER = ['shore', 'isfet', 'wernes', 'sobek', 'rosetau', 'workshop', 'pyramid', 'thoth', 'truths', 'fire', 'apep', 'scales'];
 export function buildZones() {
   const zones = {};

@@ -6,9 +6,10 @@ import { sheltered } from '../src/sim/mechanics.js';
 import { createJourney } from '../src/sim/journey.js';
 import { createRng } from '../src/sim/rng.js';
 import { newState, newSecrets } from '../src/sim/save.js';
-import { ZONES, BRAZIER_ZONE } from '../src/world/index.js';
+import { buildZones } from '../src/world/index.js';
 import { loadWorld } from './load.mjs';
 
+const { zones: ZONES, brazierZone: BRAZIER_ZONE } = buildZones();
 const DT = 1 / 60;
 export function newJourney({ seed = 7, state = {}, secrets = {}, zone = 'shore', at = null, settings = {}, lang = 'en' } = {}) {
   const J = createJourney({ W: loadWorld(lang), state: { ...newState(), ...state }, secrets: { ...newSecrets(), ...secrets }, rng: createRng(seed), zones: ZONES, brazierZone: BRAZIER_ZONE, settings });
@@ -16,7 +17,7 @@ export function newJourney({ seed = 7, state = {}, secrets = {}, zone = 'shore',
   return J;
 }
 
-export function createBot(J, { fight = true, log = false, prefer = null, hook = null } = {}) {
+export function createBot(J, { fight = true, log = false, prefer = null, hook = null, skill = 0.9 } = {}) {
   const inp = { mx: 0, mz: 0, guard: false, aim: 0, free: true };
   const stats = { time: 0, deaths: 0, kills: 0, hits: 0, log: [], events: {} };
   const rnd = createRng(99);
@@ -77,10 +78,10 @@ export function createBot(J, { fight = true, log = false, prefer = null, hook = 
         planned = e.uid + ':' + e.t.toFixed(0) + a.name; setTimeout0 = stats.time;
         const s = rnd.next() < 0.5 ? 1 : -1, an = angleTo(p, e) + s * 1.25;
         inp.mx = Math.sin(an); inp.mz = Math.cos(an);
-        if (rnd.next() < 0.9) { J.act('dodge'); react = 0.05; }
+        if (rnd.next() < skill) { J.act('dodge'); react = 0.05; }
         return true;
       }
-      if (e.state === 'windup' && !far && left < 0.62 && left > 0.1) wary = true;
+      if (e.state === 'windup' && !far && left < 0.62 && left > 0.1 && skill > 0.7) wary = true;
       if (e.state === 'active' && a.kind === 'charge' && dist(p, e) < 6 && planned !== `c${e.uid}`) { planned = `c${e.uid}`; const an = angleTo(e, p) + 1.4; inp.mx = Math.sin(an); inp.mz = Math.cos(an); J.act('dodge'); return true; }
     }
     if (p.hp < p.d.maxHp * 0.42 && p.flasks > 0 && (d > 4 || foe.state === 'recover' || foe.state === 'stagger')) { J.act('flask'); inp.mx = inp.mz = 0; return true; }
@@ -96,6 +97,7 @@ export function createBot(J, { fight = true, log = false, prefer = null, hook = 
       inp.mx = Math.sin(a); inp.mz = Math.cos(a);
     } else {
       inp.mx = inp.mz = 0;
+      if (foe.def.object) { inp.mx = Math.sin(toward) * 0.3; inp.mz = Math.cos(toward) * 0.3; }
       if (react <= 0 && !wary && p.stamina > 24 && (p.state === 'idle' || p.state === 'light')) { J.act(foe.state === 'stagger' && !foe.parried && p.stamina > 40 ? 'heavy' : 'light'); react = 0.22; }
       else if (p.stamina < 16) { inp.mx = -Math.sin(toward); inp.mz = -Math.cos(toward); }
     }
@@ -127,11 +129,14 @@ export function createBot(J, { fight = true, log = false, prefer = null, hook = 
         const sand = J.mech.filter(m => m.kind === 'quicksand').flatMap(m => m.rects);
         const vents = J.mech.filter(m => m.kind === 'geysers').flatMap(m => m.vents);
         const avoid = (ax, az) => (sand.some(r => ax > r.minX - 0.3 && ax < r.maxX + 0.3 && az > r.minZ - 0.3 && az < r.maxZ + 0.3) ? 8 : 0) + (vents.some(h => Math.hypot(h.x - ax, h.z - az) < h.r + 0.4) ? 3 : 0);
+        const stars = J.mech.filter(m => m.kind === 'pulse').flatMap(m => m.f.flatMap(q => q.floors)).filter(f => f.off);
+        for (const f of stars) f.off = false;
         const r = findPath(J.world, p.x, p.z, x, z, { cell: 0.8, reach: reach * 0.6, avoid });
+        for (const f of stars) f.off = true;
         path = r.path; B.complete = r.complete; if (!r.complete) pt = 4;
       }
       while (path.length > 1 && Math.hypot(path[0].x - p.x, path[0].z - p.z) < 0.55) path.shift();
-      const q = path[0] || { x, z };
+      const q = path.length > 1 || !B.complete ? path[0] || { x, z } : path[0] && Math.hypot(path[0].x - p.x, path[0].z - p.z) >= 0.55 ? path[0] : { x, z };
       let a = Math.atan2(q.x - p.x, q.z - p.z), k = 1;
       /* shelter from a gust */
       const st = J.mech.find(m => m.kind === 'storm' && m.inside);
@@ -147,6 +152,11 @@ export function createBot(J, { fight = true, log = false, prefer = null, hook = 
       for (const m of J.mech) if (m.kind === 'geysers') for (const h of m.vents) {
         const ph = ((J.time + h.offset) % h.period + h.period) % h.period, d = Math.hypot(h.x - p.x, h.z - p.z);
         if (d < h.r + 1.3 && d > h.r && (ph > h.period - 1.1 || ph < 0.4)) k = 0;
+      }
+      /* a bridge of stars: step on only while it is young */
+      for (const m of J.mech) if (m.kind === 'pulse') for (const q of m.f) {
+        const ph = ((J.time + (q.offset || 0)) % q.period + q.period) % q.period, young = ph > 0.05 && ph < q.on - 2.9;
+        for (const f of q.floors) { const inn = (x, z) => x > f.minX && x < f.maxX && z > f.minZ && z < f.maxZ; if (!inn(p.x, p.z) && !young && (inn(p.x + Math.sin(a) * 0.9, p.z + Math.cos(a) * 0.9) || inn(p.x + Math.sin(a) * 0.4, p.z + Math.cos(a) * 0.4))) k = 0; }
       }
       if (k && J.world.waters.length === 0 || k) { const nx = p.x + Math.sin(a) * 0.6, nz = p.z + Math.cos(a) * 0.6, f = groundAt(J.world, nx, nz); if (f === null || depthAt(J.world, nx, nz, f) > 1.15) pt = Math.min(pt, 0.15); }
       B.tick(Math.sin(a) * k, Math.cos(a) * k);

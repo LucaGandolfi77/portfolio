@@ -10,20 +10,22 @@ export const DEEDS = {
   stealScroll: 2,
   takeIsfetScroll: 1,
   confession: -0.25,
-  mercy: -1.5,
+  mercy: -1,
   honestFare: -0.5,
-  nameGiven: -0.5,
-  freed: -1,
+  nameGiven: -0.35,
+  freed: -0.75,
   abandon: 1.5,
 };
 
+export const LIGHTEST = -4;
 export const FEATHER_MASS = 1;
 export const BALANCE_TOLERANCE = 0.03;
 
 export function addDeed(state, deed) {
   const w = DEEDS[deed];
   if (w === undefined) throw new Error(`unknown deed ${deed}`);
-  state.heart = Math.round((state.heart + w) * 100) / 100;
+  /* kindness is not a purse: past a point it stops paying for what you do next */
+  state.heart = Math.max(LIGHTEST, Math.round((state.heart + w) * 100) / 100);
   state.deeds = state.deeds || {};
   state.deeds[deed] = (state.deeds[deed] || 0) + 1;
   return state.heart;

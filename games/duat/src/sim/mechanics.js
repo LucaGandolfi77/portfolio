@@ -145,7 +145,7 @@ const lamps = {
 /* ---------------------------------------------------------------- sluices */
 /* wheels set the height of the water; rafts float on it between two stops */
 const sluice = {
-  init(J, m) { m.level = J.state.flags[`${m.id}_level`] ?? m.start; m.y = m.levels[m.level]; J.world.waterY = m.y; sluice.rafts(J, m); },
+  init(J, m) { m.level = J.state.flags[`${m.id}_level`] ?? m.start; if (m.calm !== undefined && m.level > m.calm) m.level = m.calm; /* a flood ends with the fight */ m.y = m.levels[m.level]; J.world.waterY = m.y; sluice.rafts(J, m); },
   rafts(J, m) { for (const r of m.rafts || []) for (const f of floorById(J, r.id)) { f.y0 = f.y1 = Math.max(r.lo, Math.min(r.hi, J.world.waterY + 0.18)); f.raft = true; } },
   set(J, m, level) { m.level = level; J.state.flags[`${m.id}_level`] = level; J.ev.push({ type: 'sluice', m, up: m.levels[level] > m.y }); },
   step(J, m, dt) {
@@ -199,14 +199,14 @@ const moulds = {
   init(J, m) {
     m.t = m.first ?? 2;
     m.list = m.spots.map((s, i) => {
-      const gone = J.flag(m.flag) || J.flag(`${m.id}_${i}`);
+      const gone = J.flag(m.flag) || (m.bossOff && J.state.bosses.includes(m.bossOff)) || J.flag(`${m.id}_${i}`);
       const e = gone ? null : J.spawn({ type: 'mould', x: s.x, z: s.z, y: s.y || 0, yaw: s.yaw ?? Math.PI }, { object: true });
       return { ...s, e, i };
     });
     m.awake = !m.sleep;
   },
   step(J, m, dt) {
-    if (J.flag(m.flag)) { for (const s of m.list) if (s.e?.alive) { s.e.alive = false; s.e.state = 'dead'; s.e.t = 0; } return; }
+    if (J.flag(m.flag) || (m.bossOff && J.state.bosses.includes(m.bossOff))) { for (const s of m.list) if (s.e?.alive) { s.e.alive = false; s.e.state = 'dead'; s.e.t = 0; } return; }
     for (const s of m.list) if (s.e && !s.e.alive && !s.done) { s.done = true; if (m.keep) J.setFlag(`${m.id}_${s.i}`); }
     const live = m.list.filter(s => s.e?.alive);
     if (!live.length) { if (m.flag) { J.setFlag(m.flag); J.ev.push({ type: 'solved', m }); } return; }

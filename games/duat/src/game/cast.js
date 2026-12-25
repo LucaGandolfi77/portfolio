@@ -11,6 +11,7 @@ export const NPC = {
   osiris: { model: 'osiris', clip: 'sit', scale: 1.7, prop: 'throne', lift: 0.6, back: 0.2 },
   anubis: { model: 'anubis', clip: 'staff', talk: 'talk', scale: 1.35 },
   thoth: { model: 'thoth', clip: 'staff', talk: 'talk', scale: 1.3 },
+  refuser: { model: 'ushabti', clip: 'idle', talk: 'talk' },
   isis: { model: 'isis', clip: 'chant', scale: 1.35 },
   soul_f: { model: 'soul_f', clip: 'idle', talk: 'talk' }, soul_m: { model: 'soul_m', clip: 'idle', talk: 'talk' }, soul_old: { model: 'soul_old', clip: 'staff', talk: 'talk' },
   musician: { model: 'musician', clip: 'harp' }, scribe: { model: 'ibis_scribe', clip: 'scribe', scale: 1.05 }, gate: { model: 'serpent_gate', clip: 'ready', scale: 2.0 },
