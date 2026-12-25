@@ -25,7 +25,7 @@ Contenuto: 168 voci scelte (niente stragi, cronaca, persone viventi), 96 con ind
 
 ## Il vetro
 
-Una sola tela WebGL disegna lo sfondo e lo rifrange sotto i pannelli: funziona anche in Safari, dove i filtri SVG in `backdrop-filter` non si vedono. Le gocce vicine si fondono, la luce segue il dito (o l'inclinazione, a scelta). Le schermate che scorrono usano un vetro CSS. Nove oggetti di vetro fatti in Blender indicano le categorie.
+Una sola tela WebGL disegna lo sfondo e lo rifrange sotto i pannelli: funziona anche in Safari, dove i filtri SVG in `backdrop-filter` non si vedono. Le gocce vicine si fondono, la luce segue il dito (o l'inclinazione, a scelta). Le schermate che scorrono usano un vetro CSS, e così i dispositivi senza accelerazione grafica o che restano sotto i 22 fps. Nove oggetti di vetro fatti in Blender indicano le categorie.
 
 ## Titolo (da scegliere)
 
@@ -39,7 +39,8 @@ Cartella `games/wikipedia/` e id `wikipedia` non cambiano.
 
 ## Verifiche (25/12/2026)
 
-- Test: 20 di logica e contenuto; 17 nel browser, passati in Chromium e in WebKit (tutte le modalità dall'inizio alla fine, in italiano e inglese; Identikit anche con testo dal vivo e con la rete caduta).
+- Giro del giorno: 730 giorni simulati, sempre 4 duelli, 2 identikit e 1 percorso, con la stessa voce più letta in italiano e in inglese; nessun giorno ripetuto.
+- Test: 20 di logica e contenuto; 18 nel browser, passati in Chromium (con e senza scheda grafica) e in WebKit: tutte le modalità dall'inizio alla fine, in italiano e inglese. Nei test Wikipedia è simulata, presente o irraggiungibile.
 - Senza rete: dopo una visita e con il server spento, tutte le modalità partono in entrambi i motori.
 - Formati: 320×568, 375×667, 390×844, 667×375, 844×390, 1280×800; ogni titolo dell'elenco, nelle due lingue, sta nel suo riquadro.
 - Contrasto misurato sui pixel in WebKit, chiaro e scuro: testo almeno 6,4:1, titolo grande almeno 4,3:1.

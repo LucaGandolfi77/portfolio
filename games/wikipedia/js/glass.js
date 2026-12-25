@@ -10,7 +10,7 @@
 // trail behind it on a phone. Screens that scroll, and overlays, use the CSS
 // glass in app.css instead.
 
-import { stepSprings, springsActive } from './spring.js';
+import { onSpring, stepSprings, springsActive } from './spring.js';
 
 const MAX = 16;
 const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -90,7 +90,7 @@ void main(){
 }`;
 
 let gl, canvas, U = {}, els = [], running = false, dark = 1, darkTo = 1, dirty = 2;
-let time = 0, last = 0, still = false, slow = 0, scale = 1.5, enabled = false, idleSkip = 0;
+let time = 0, last = 0, still = false, slow = 0, crawl = 0, scale = 1.5, enabled = false, idleSkip = 0;
 const light = { x: -0.55, y: -0.83, tx: -0.55, ty: -0.83 };
 const touch = { x: -999, y: -999, z: 0, to: 0 };
 const mood = [0.5, 0.7, 0.7], moodTo = [0.5, 0.7, 0.7];
@@ -123,14 +123,23 @@ function size() {
   dirty = 2;
 }
 
+/** No usable WebGL (none, or drawn by the processor): the CSS glass takes over. */
+function drop() { gl = null; if (canvas) canvas.hidden = true; document.documentElement.classList.add('no-gl'); }
+
 export function initGlass(cv) {
   canvas = cv;
-  try { gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch { gl = null; }
+  onSpring(wake);
+  try { gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true }); } catch { gl = null; }
+  if (gl) {
+    // some browsers accept a processor-drawn WebGL without saying so: far too slow for this shader
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (/swiftshader|llvmpipe|softpipe|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) gl = null;
+  }
   if (gl && !compile()) gl = null;
-  document.documentElement.classList.toggle('no-gl', !gl);
+  if (!gl) drop();
   addEventListener('resize', size);
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.documentElement.classList.add('no-gl'); running = false; });
-  cv.addEventListener('webglcontextrestored', () => { if (compile()) { document.documentElement.classList.remove('no-gl'); size(); wake(); } });
+  cv.addEventListener('webglcontextrestored', () => { if (gl && compile()) { document.documentElement.classList.remove('no-gl'); size(); wake(); } });
   addEventListener('pointermove', (e) => point(e, 1), { passive: true });
   addEventListener('pointerdown', (e) => point(e, 1), { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { touch.to = 0; wake(); }, { passive: true });
@@ -157,7 +166,7 @@ export function setTheme(isDark) { darkTo = isDark ? 1 : 0; wake(); }
 export function setMood(rgb) { rgb.forEach((v, i) => { moodTo[i] = v; }); wake(); }
 /** still = reduced motion: draw only when something changes. */
 export function setStill(v) { still = v; wake(); }
-export function setEnabled(v) { enabled = v; if (canvas) canvas.hidden = !v; if (v) wake(); }
+export function setEnabled(v) { enabled = v; if (canvas) canvas.hidden = !v || !gl; if (v) wake(); }
 
 /** Collect the glass elements of the current screen. */
 export function scan(root) {
@@ -173,7 +182,7 @@ function frame(now) {
   if (last && now - last > 22) stats.long++;
   const c0 = performance.now();
   stepSprings(dt / 1000);
-  const busy = springsActive() || dirty > 0 || touch.z > 0.01 || Math.abs(dark - darkTo) > 0.005 || Math.hypot(light.tx - light.x, light.ty - light.y) > 0.01;
+  const busy = springsActive() || (gl && enabled && (dirty > 0 || touch.z > 0.01 || Math.abs(dark - darkTo) > 0.005 || Math.hypot(light.tx - light.x, light.ty - light.y) > 0.01));
   if (dirty > 0) dirty--;
   last = now;
   // at rest the background drifts at half rate to spare the battery
@@ -181,6 +190,8 @@ function frame(now) {
   stats.frames++; stats.cpu += performance.now() - c0;
   // adaptive resolution: drop once if the phone cannot keep up
   if (dt > 24) { if (++slow > 40 && scale > 1) { scale = Math.max(1, scale - 0.25); slow = 0; size(); } } else if (slow > 0) slow -= 0.5;
+  // still under 22 fps at the lowest resolution (30 fps in low-power mode is fine): CSS glass from here on
+  if (dt > 45 && scale <= 1) { if (gl && ++crawl > 30) drop(); } else if (crawl > 0) crawl--;
   if (!busy && (still || !gl || !enabled)) { running = false; return; }
   requestAnimationFrame(frame);
 }

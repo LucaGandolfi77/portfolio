@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // Lemma (games/wikipedia): every mode from start to end, both languages.
 // Wikipedia is mocked: the suite never calls the real API.
-const URL_ = '/games/wikipedia/index.html?nosw';
+const APP = '/games/wikipedia'; // read by scripts/ci-e2e-scope.mjs
+const URL_ = APP + '/index.html?nosw';
 const EXTRACT = (t) => `${t} is described here in a first sentence that is long enough. It has a second sentence with several details about its history. A third sentence adds something curious about how people use it today.`;
 
 async function open(page, { lang = 'it', settings = {}, online = true, extra = {} } = {}) {
@@ -94,6 +95,20 @@ for (const lang of ['it', 'en']) {
     expect(calls).toEqual([]); expect(errors).toEqual([]);
   });
 }
+test('without WebGL, and with calm glass, entrances still finish and the loop rests', async ({ page }) => {
+  await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl' ? null : g.call(this, k, ...a); }; });
+  for (const glass of ['full', 'calm']) {
+    await open(page, { settings: { glass } });
+    await page.waitForTimeout(1500); // everything at rest
+    await page.click('[data-mode=duel]'); await page.waitForTimeout(1500);
+    await duel(page, 'it');
+    await expect.poll(() => page.locator('.verdict').evaluate((el) => el.style.transform + el.style.opacity)).toBe('');
+    await page.waitForTimeout(3500); // the read counts roll for about two seconds
+    const frames = () => page.evaluate(async () => (await import('/games/wikipedia/js/glass.js')).stats.frames);
+    const a = await frames(); await page.waitForTimeout(600); expect(await frames()).toBe(a);
+    await page.evaluate(() => sessionStorage.clear());
+  }
+});
 test('a tap during the entrance is not lost', async ({ page }) => {
   await open(page);
   await page.click('[data-mode=clues]');
@@ -148,7 +163,9 @@ for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375]
           if (r.left < -1 || r.right > W + 1) out.push(`cut ${el.className}`);
         }
         const s = document.querySelector('.screen');
-        if (s.classList.contains('game') && s.scrollHeight > s.clientHeight + 2 && innerHeight >= 660) out.push(`scrolls ${s.scrollHeight}/${s.clientHeight}`);
+        // where the content really ends: scrollHeight can keep the extent of a finished animation
+        const end = Math.max(...[...s.querySelectorAll('[data-glass]')].map((el) => el.getBoundingClientRect().bottom));
+        if (s.classList.contains('game') && innerHeight >= 660 && (s.classList.contains('css-glass') || end > s.clientHeight + 2)) out.push(`scrolls ${Math.round(end)}/${s.clientHeight}`);
         for (const el of document.querySelectorAll('.pick h3, .here h3, .opt')) if (el.scrollWidth > el.clientWidth + 2) out.push(`text cut: ${el.textContent}`);
         for (const el of document.querySelectorAll('.pick h3, .pick b:not([hidden]), .here h3, .bar .mid > span, .goal h2, .verdict h2, .verdict .solid')) {
           const r = el.getBoundingClientRect(), box = el.closest('[data-glass]').getBoundingClientRect();

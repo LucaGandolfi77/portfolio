@@ -2,7 +2,9 @@
 // and run inside the glass frame loop so glass and text move together.
 
 const live = new Set();
-let reduced = false;
+let reduced = false, onStart = () => {};
+/** The frame loop sleeps when nothing moves: a new spring wakes it. */
+export function onSpring(fn) { onStart = fn; }
 export function setReduced(v) { reduced = v; }
 export function isReduced() { return reduced; }
 
@@ -18,6 +20,7 @@ export function spring(from, to, apply, { stiffness = 260, damping = 24, delay =
     if (reduced) { apply(to); done(); return; }
     apply(cur);
     live.add({ cur, vel, to, apply, stiffness, damping, delay, key, done });
+    onStart();
   });
 }
 export function springsActive() { return live.size > 0; }
