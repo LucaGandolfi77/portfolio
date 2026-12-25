@@ -9,7 +9,7 @@
  * rasteriser. Use it for tests about what happens in a game, not about how it
  * looks: screenshots and pixel checks need the full picture.
  */
-export const lightGL = (target, every = 12) => target.addInitScript((step) => {
+export const lightGL = (target, every = 40) => target.addInitScript((step) => {
   let frame = 0;
   const count = () => { frame++; requestAnimationFrame(count); };
   requestAnimationFrame(count);

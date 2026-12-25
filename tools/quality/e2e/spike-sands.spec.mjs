@@ -105,10 +105,11 @@ test('works offline after the first visit', async ({ page, context }) => {
 });
 
 test('phone portrait: a rally plays in a tall viewport (screenshot kept)', async ({ page }) => {
+  test.setTimeout(120000);                                                         // drawn in full
   await page.setViewportSize({ width: 390, height: 780 });
   await boot(page, '?bot=good'); await page.click('#btn-drill'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 30000 });
-  await page.waitForFunction(() => window.__spikeSands.state.stage === 'flight', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__spikeSands.state.stage === 'flight', null, { timeout: 60000 });
   await page.screenshot({ path: test.info().outputPath('portrait.png') });
 });
 

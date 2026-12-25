@@ -7,9 +7,9 @@ test.use({ video: 'off', viewport: { width: 390, height: 780 } });
 let errors;
 const ALL = JSON.stringify({ cleared: Object.fromEntries(['rooftop-1', 'rooftop-2', 'piazza-1', 'piazza-2', 'beach-1', 'beach-2', 'neon-1', 'neon-2', 'chalet-1', 'chalet-2', 'moon-1', 'moon-2', 'final'].map((k) => [k, 2])) });
 const unlockAll = (page) => page.addInitScript((v) => { if (!location.search.includes('fresh') && !localStorage.getItem('rally-beans:v1')) localStorage.setItem('rally-beans:v1', v); }, ALL);
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   errors = [];
-  await lightGL(page);
+  if (!info.title.startsWith('camera:')) await lightGL(page);   // the body tracker computes with WebGL draws: they must all run
   await unlockAll(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -83,8 +83,9 @@ test('camera denied: shows the message and offers swipes', async ({ page }) => {
 });
 
 test('camera: the tracker loads offline-capable assets, and raising a hand then swinging calibrates and classifies', async ({ page }) => {
+  test.setTimeout(120000);
   await page.click('#btn-camera');
-  await page.waitForFunction(() => window.__dbg.mode === 'camera' && !document.querySelector('#hud').classList.contains('hidden'), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__dbg.mode === 'camera' && !document.querySelector('#hud').classList.contains('hidden'), null, { timeout: 90000 });
   await page.evaluate(() => window.__dbg.session.restart());
   const out = await page.evaluate(({ a, b, c, d }) => {
     const dbg = window.__dbg;

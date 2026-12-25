@@ -23,10 +23,12 @@ vanno al rallentatore: una partita da un minuto ne dura dieci, le attese scadono
 e il test accanto, sulla stessa macchina, resta senza CPU. Contromisure:
 
 - **`e2e/helpers/light-gl.mjs`**: `await lightGL(page)` prima di `page.goto`
-  manda al disegno un fotogramma su dodici. Logica, input, suoni, interfaccia e
+  manda al disegno un fotogramma su quaranta. Logica, input, suoni, interfaccia e
   shader restano quelli veri. Va usato nei test che controllano che cosa succede
   in un gioco 3D; **non** in quelli che guardano l'immagine (screenshot, foto,
   cartoline, letture di pixel).
+- **Densità 1 al posto di 3** (`deviceScaleFactor: 1`) nei test su telefono emulato
+  più pesanti: nove volte meno pixel, stessa pagina in punti CSS.
 - **Limiti in tempo di gioco**: un ciclo che aspetta un personaggio si ferma
   dopo N secondi dell'orologio del gioco, non dell'orologio di parete. Se il
   bersaglio si muove, si rilegge la sua posizione a ogni passo.
