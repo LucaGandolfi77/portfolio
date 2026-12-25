@@ -111,7 +111,11 @@ void main() {
   float rim = pow(1. - max(dot(N, V), 0.), 2.6); float gr = noise(vec3(vW.x * 34., vW.y * 12. - uTime * 1.6, vW.z * 34.)); float ds = distance(uEye, vW);
   if (gr * .8 + rim * .55 > .06 + uGhost * 1.22) discard; col = vec3(.0016, .0018, .0024) + rim * (uFogC * 1.1 + glow(uEye, -V, ds + 3.) * .5) * (.4 + gr) + uTc * uTorch * cookie(dot(normalize(vW - uTp), uTd)) * rim * .05 / (1. + ds * ds * .1);
   #endif
+  #ifdef SHADE
+  gl_FragColor = vec4(mix(col, fogged(col, vW), .42), 1.);
+  #else
   gl_FragColor = vec4(fogged(col, vW), 1.);
+  #endif
 }`;
 
 export const SKY_FRAG = /* glsl */ `

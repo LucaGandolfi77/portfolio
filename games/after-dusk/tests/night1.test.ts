@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+declare const process: { env: Record<string, string | undefined> };
 import { newRun, World } from '../src/sim/world';
 import { Bot, play } from './bot';
 describe('night one', () => {

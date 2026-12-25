@@ -4,7 +4,7 @@ import type { World } from '../sim/world';
 
 const lampX = [6, 18, 30, 42, 54, 66, 78];
 export const night1: Night = {
-  n: 1, title: ['I lampioni', 'The lamps'], zone: 'house', spawn: 'start', rain: 0, tags: { street: { t1: 'bench1', t2: 'booth' } },
+  n: 1, title: ['I lampioni', 'The lamps'], zone: 'house', spawn: 'start', rain: 0, after: ['Il fisso è muto. Emma ha provato tre volte a sentire il segnale di linea. Domani passerà dal signor Orsi a chiedere se lo sente anche lui.', 'The hall phone is dead. Emma has listened for a dial tone three times. Tomorrow she’ll ask Mr Orsi if he hears it too.'], tags: { street: { t1: 'bench1', t2: 'booth' } },
   furnish: { house: (w) => home(w, { lamps: ['living', 'hall', 'kitchen', 'hood'] }), street: () => {} },
   dial: (w, who) => (who === 'sophie' ? (w.place.id === 'street' ? 'sophie1b' : 'sophie_n1') : who === 'mum' ? 'mum_n1' : who === 'daniel' ? 'daniel_n1' : null),
   beats: [
