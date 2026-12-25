@@ -12,6 +12,9 @@ export const DEEDS = {
   confession: -0.25,
   mercy: -1.5,
   honestFare: -0.5,
+  nameGiven: -0.5,
+  freed: -1,
+  abandon: 1.5,
 };
 
 export const FEATHER_MASS = 1;
