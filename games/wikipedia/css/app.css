@@ -77,7 +77,8 @@ a.btn { text-decoration: none; }
 .art { display: block; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 
 /* home */
-.home { gap: 12px; justify-content: center; }
+.home { gap: 12px; }
+.home::before, .home::after { content: ""; flex: 1 0 0; margin-bottom: -12px; }
 .home header { text-align: center; padding: 4px 0 2px; }
 .home h1 { font-size: clamp(54px, 17vw, 84px); letter-spacing: -.035em; line-height: .95; }
 .home header p { color: var(--text); font-size: 16px; margin-top: 10px; display: inline-block; padding: 6px 18px; border-radius: 18px; }
@@ -96,7 +97,7 @@ a.btn { text-decoration: none; }
 .pick { flex: 1 1 0; min-height: 0; width: 100%; border-radius: 34px; padding: 12px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; overflow: hidden; }
 .pick .art { flex: 0 1 132px; min-height: 0; width: auto; max-width: 70%; }
 .pick h3 { font-size: clamp(25px, 7.4vw, 34px); } .pick p { color: var(--text-2); font-size: 16px; }
-.answered .pick p { display: none; } .answered .pick .art { min-height: 54px; }
+.answered .pick p { display: none; } .answered .pick { min-height: min-content; } .answered .pick .art { flex: 0 1 84px; height: 84px; min-height: 0; }
 .pick b { font-size: 24px; font-variant-numeric: tabular-nums; } .pick b small { font: 500 14px var(--sans); }
 .or { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 23px !important; display: grid; place-items: center; font: italic 600 19px var(--serif); pointer-events: none; }
 .verdict { padding: 16px 18px; border-radius: 30px !important; flex: none; display: flex; flex-direction: column; gap: 10px; }
@@ -129,7 +130,7 @@ a.btn { text-decoration: none; }
 .entry .art { width: 40px; height: 40px; } .entry span { font: 600 17px/1.2 var(--serif); } .entry em { font: 600 12px var(--sans); background: var(--goal); color: var(--text); border-radius: 8px; padding: 2px 7px; margin-left: 6px; white-space: nowrap; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
 .shelf button, .shelf div { min-height: 58px; border-radius: 16px; border: 1px solid var(--line); padding: 6px; text-align: center; font: 600 14.5px/1.15 var(--serif); display: grid; place-items: center; overflow-wrap: anywhere; hyphens: auto; }
-.shelf div { border-style: dashed; color: var(--text-2); }
+.shelf div { hyphens: none; font: 500 13px/1.2 var(--sans); border-style: dashed; color: var(--text-2); }
 .shelf-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .shelf-head .art { width: 48px; height: 48px; } .shelf-head h2 { flex: 1; margin: 0; }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-height: 60px; flex-wrap: wrap; } .set:first-child { border: 0; }
 .set small { display: block; color: var(--text-2); font-size: 14px; } .set > span { flex: 1 1 150px; font-weight: 600; } .set > span small { font-weight: 400; }
@@ -138,8 +139,8 @@ a.btn { text-decoration: none; }
 .switch[aria-checked="true"] i { background: var(--primary); border-color: var(--primary); } .switch[aria-checked="true"] i::after { transform: translateX(24px); background: var(--on-primary); }
 
 /* sheets */
-.sheet { color: var(--text); border-radius: 32px; padding: 0; width: min(560px, calc(100vw - 20px)); max-width: none; max-height: min(86dvh, 760px); margin: auto auto calc(var(--sb) + 10px); --fill: rgba(255, 253, 249, .93); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); overflow: hidden; }
-.sheet[open] { display: flex; flex-direction: column; } [data-theme="dark"] .sheet { --fill: rgba(12, 27, 34, .93); }
+.sheet { color: var(--text); border-radius: 32px; padding: 0; width: min(560px, calc(100vw - 20px)); max-width: none; max-height: min(86dvh, 760px); margin: auto auto calc(var(--sb) + 10px); --fill: rgba(255, 253, 249, .97); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; } [data-theme="dark"] .sheet { --fill: rgba(12, 27, 34, .97); }
 .sheet::backdrop { background: rgba(6, 16, 20, .42); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px 22px; } .sheet-head h2 { font-size: 26px; }
 .sheet-body { overflow-y: auto; padding: 4px 22px 20px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; } .sheet-foot { padding: 0 18px 18px; display: flex; gap: 10px; } .sheet-foot .btn { flex: 1; }
@@ -149,17 +150,28 @@ a.btn { text-decoration: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; font-size: 14px; }
 
 /* short or wide screens */
+@media (max-width: 360px) {
+  .bar { gap: 8px; } .bar .mid { padding: 0 12px; gap: 8px; } .dots { gap: 3px; } .dots i { width: 7px; height: 7px; } .dots i.now { width: 11px; }
+  .home header p { font-size: 14px; padding: 5px 12px; } .card { padding-right: 12px; gap: 10px; } .opt { hyphens: none; }
+}
 @media (max-height: 700px) and (orientation: portrait) {
   .card, .card.big { min-height: 84px; grid-template-columns: 68px 1fr; } .card .art, .card.big .art { width: 68px; height: 68px; } .home h1 { font-size: 52px; } .card h2 { font-size: 22px; }
   .q { font-size: 19px; padding: 5px 18px 6px; } .opt { min-height: 48px; font-size: 15px; } .clue-box li { font-size: 17px; } .clue-box li:not(:last-child) { font-size: 15px; }
+  .answered .pick .art { display: none; }
   .verdict { padding: 12px 16px; gap: 7px; } .verdict p { font-size: 15px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .home { gap: 8px; } .home h1 { font-size: 40px; } .cards { gap: 8px; } .card, .card.big { min-height: 72px; padding-block: 6px; grid-template-columns: 52px 1fr; } .card .art, .card.big .art { width: 52px; height: 52px; } .card p { font-size: 13.5px; margin-top: 1px; } .card h2 { font-size: 20px; } .card small { margin-top: 1px; font-size: 13px; }
+  .screen { padding-top: calc(var(--st) + 8px); padding-bottom: calc(var(--sb) + 10px); --gap: 8px; } .duel .pair { gap: 10px; }
+  .answered .pick { padding: 6px 14px; gap: 0; } .answered .pick .art { display: none; } .pick h3 { font-size: 22px; } .pick b { font-size: 19px; }
+  .answered > .q { display: none; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .screen { gap: 8px; padding-top: calc(var(--st) + 8px); padding-bottom: calc(var(--sb) + 10px); }
   .home header { padding: 0; } .home h1 { font-size: 40px; } .home header p { font-size: 14px; margin-top: 4px; padding: 3px 14px; }
   .cards { grid-template-columns: 1fr 1fr; gap: 10px; } .card, .card.big { min-height: 82px; grid-template-columns: 62px 1fr; } .card .art, .card.big .art { width: 62px; height: 62px; } .card h2 { font-size: 21px; } .card p { font-size: 14px; }
   .q { font-size: 17px; padding: 4px 16px 5px; } .duel .pair { flex-direction: row; }
-  .play.answered { flex-direction: row; } .play.answered > .q { display: none; } .play.answered > .verdict { width: 40%; overflow-y: auto; justify-content: center; }
+  .play.answered { flex-direction: row; } .answered .pick { min-width: min-content; padding: 8px 10px; } .answered .pick h3 { font-size: 20px; } .answered .pick b { font-size: 20px; } .answered .pick b small { display: block; } .answered .pick .art { flex-basis: 64px; height: 64px; } .play.answered > .q { display: none; } .play.answered > .verdict { width: 40%; overflow-y: auto; justify-content: center; }
   .play.clues-play, .play.route-play { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 8px 12px; }
   .clues-play .q { display: none; } .clues-play .clue-box { grid-column: 1; grid-row: 1 / 4; } .clues-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .clues-play .row { grid-column: 2; grid-row: 3; } .play.clues-play > .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }
   .route-play .goal { grid-column: 1; grid-row: 1; } .route-play .here { grid-column: 1; grid-row: 2 / 4; } .route-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .route-play .row { grid-column: 2; grid-row: 3; } .play.route-play > .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }

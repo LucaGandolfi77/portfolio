@@ -146,6 +146,11 @@ for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375]
         const s = document.querySelector('.screen');
         if (s.classList.contains('game') && s.scrollHeight > s.clientHeight + 2 && innerHeight >= 660) out.push(`scrolls ${s.scrollHeight}/${s.clientHeight}`);
         for (const el of document.querySelectorAll('.pick h3, .here h3, .opt')) if (el.scrollWidth > el.clientWidth + 2) out.push(`text cut: ${el.textContent}`);
+        for (const el of document.querySelectorAll('.pick h3, .pick b:not([hidden]), .here h3, .bar .mid > span, .goal h2, .verdict h2, .verdict .solid')) {
+          const r = el.getBoundingClientRect(), box = el.closest('[data-glass]').getBoundingClientRect();
+          if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) out.push(`out of its glass: ${el.textContent}`);
+        }
+        if (s.firstElementChild.getBoundingClientRect().top < 0) out.push('top cut');
         return out;
       });
       expect(bad, where).toEqual([]);
