@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { loadWorld } from './load.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { brokenLinks, entryNode, textOf, choicesOf, check } from '../src/sim/dialogue.js';
@@ -9,7 +10,7 @@ import { createRng } from '../src/sim/rng.js';
 import { newState, saveGame, loadGame, memoryStorage, loadSecrets, saveSecrets, clearGame } from '../src/sim/save.js';
 import { derive } from '../src/sim/stats.js';
 
-const W = JSON.parse(fs.readFileSync(new URL('../data/duat_world.json', import.meta.url), 'utf8'));
+const W = loadWorld('en');
 const MANIFEST = JSON.parse(fs.readFileSync(new URL('../assets/models/manifest.json', import.meta.url), 'utf8'));
 const ctx = (patch = {}) => ({ state: { ...newState(), ...patch }, secrets: {}, at: 'b1' });
 

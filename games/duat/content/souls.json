@@ -1,0 +1,2683 @@
+{
+ "title": {
+  "en": "DUAT // THE TWELVE GATES",
+  "it": "DUAT // I DODICI CANCELLI"
+ },
+ "about": {
+  "en": "All words, lore, amulets, enemies and dialogue trees of the game. Original writing; the souls are Egyptianized from Dante's Divine Comedy and the guide from Bulgakov's Behemoth, both in the public domain.",
+  "it": "Testi, storia, modelli e suoni sono originali. L'Inferno, il Purgatorio e il Paradiso di Dante e il gatto di Bulgakov sono qui reinventati come mito egizio."
+ },
+ "zones": {
+  "isfet": {
+   "name": {
+    "en": "The Sunken Colonnade of Isfet",
+    "it": "Il Colonnato Sommerso di Isfet"
+   },
+   "dante": {
+    "en": "Inferno",
+    "it": "Inferno"
+   },
+   "card": {
+    "en": "THE SUNKEN COLONNADE OF ISFET",
+    "it": "IL COLONNATO SOMMERSO DI ISFET"
+   },
+   "lore": {
+    "en": "Before creation there was Isfet: the noise, the grab, the lie. When the sun-god set the world in order he swept the leftovers into a sunken hall and paved it with light. It is very beautiful. Everything in it is trying to get out.",
+    "it": "Prima della creazione c'era Isfet: il chiasso, l'arraffare, la menzogna. Quando il dio sole mise ordine nel mondo, spazzò gli avanzi in una sala sprofondata e la lastricò di luce. È bellissima. Tutto ciò che contiene cerca di uscirne."
+   }
+  },
+  "truths": {
+   "name": {
+    "en": "The Terraces of Two Truths",
+    "it": "Le Terrazze delle Due Verità"
+   },
+   "dante": {
+    "en": "Purgatorio",
+    "it": "Purgatorio"
+   },
+   "card": {
+    "en": "THE TERRACES OF TWO TRUTHS",
+    "it": "LE TERRAZZE DELLE DUE VERITÀ"
+   },
+   "lore": {
+    "en": "White marble climbs toward noon in six terraces. On each, altars wait with a sentence folded inside them: I have not. Say it, mean it, and the stone gets lighter. So, oddly, do you.",
+    "it": "Il marmo bianco sale verso il mezzogiorno in sei terrazze. Su ognuna attendono altari con una frase ripiegata dentro: io non ho. Dilla, credici, e la pietra si alleggerisce. E così, stranamente, anche tu."
+   }
+  },
+  "fire": {
+   "name": {
+    "en": "The Lake of Fire",
+    "it": "Il Lago di Fuoco"
+   },
+   "dante": {
+    "en": "Purgatorio XXVII",
+    "it": "Purgatorio XXVII"
+   },
+   "card": {
+    "en": "THE LAKE OF FIRE",
+    "it": "IL LAGO DI FUOCO"
+   },
+   "lore": {
+    "en": "Between the last confession and the first light there is a lake that burns without smoke. It does not punish: it purifies, which is the same heat with better manners. A causeway crosses it. Something long lies coiled across the causeway, waiting for the sun.",
+    "it": "Tra l'ultima confessione e la prima luce c'è un lago che brucia senza fumo. Non punisce: purifica, che è lo stesso calore con maniere migliori. Lo attraversa una strada rialzata. Qualcosa di lungo ci sta arrotolato sopra e aspetta il sole."
+   }
+  },
+  "scales": {
+   "name": {
+    "en": "The Hall of the Golden Scales",
+    "it": "La Sala della Bilancia d'Oro"
+   },
+   "dante": {
+    "en": "Paradiso",
+    "it": "Paradiso"
+   },
+   "card": {
+    "en": "THE HALL OF THE GOLDEN SCALES",
+    "it": "LA SALA DELLA BILANCIA D'ORO"
+   },
+   "lore": {
+    "en": "At the end of the twelfth gate the light stops arriving from the sky and starts arriving from everything. Osiris sits enthroned. Beside him a beam of gold waits for two things: your heart, and the truth.",
+    "it": "Alla fine del dodicesimo cancello la luce smette di arrivare dal cielo e comincia ad arrivare da ogni cosa. Osiride siede in trono. Accanto a lui una trave d'oro aspetta due cose: il tuo cuore e la verità."
+   }
+  }
+ },
+ "items": {
+  "clay_scarab": {
+   "name": {
+    "en": "Clay Heart Scarab",
+    "it": "Scarabeo del cuore in argilla"
+   },
+   "text": {
+    "en": "A heart scarab of river clay, cheap and honest. The ferryman accepts them.",
+    "it": "Uno scarabeo del cuore in argilla di fiume, povero e onesto. Il traghettatore lo accetta."
+   }
+  },
+  "lotus_spirit": {
+   "name": {
+    "en": "Jar of Pure Lotus Spirit",
+    "it": "Giara di Puro Spirito di Loto"
+   },
+   "text": {
+    "en": "A sealed jar that smells of blue lotus and something much stronger. Somebody hid it very carefully. Somebody else would very much like it.",
+    "it": "Una giara sigillata che sa di loto azzurro e di qualcosa di molto più forte. Qualcuno l'ha nascosta con gran cura. Qualcun altro la vorrebbe moltissimo."
+   }
+  },
+  "isfet_scroll": {
+   "name": {
+    "en": "Scroll of Isfet",
+    "it": "Rotolo di Isfet"
+   },
+   "text": {
+    "en": "Chaos before creation, written in a hand that refuses to stay on the line. Teaches the Isfet Flame.",
+    "it": "Il caos prima della creazione, scritto da una mano che non vuole saperne di stare sulla riga. Insegna la Fiamma di Isfet."
+   }
+  },
+  "papyrus": {
+   "name": {
+    "en": "Book of the Dead",
+    "it": "Libro dei Morti"
+   },
+   "text": {
+    "en": "Your own spells on papyrus. In the left hand it guards poorly but speaks the Utterance of Ra.",
+    "it": "Le tue formule su papiro. Nella mano sinistra protegge poco, ma pronuncia la Parola di Ra."
+   }
+  }
+ },
+ "spells": {
+  "isfet_flame": {
+   "name": {
+    "en": "Isfet Flame",
+    "it": "Fiamma di Isfet"
+   },
+   "text": {
+    "en": "Hurls a ball of pre-creation fire. Strong, fast, and every cast makes your heart heavier.",
+    "it": "Scaglia una palla di fuoco anteriore alla creazione. Forte, rapida, e ogni lancio appesantisce il cuore."
+   },
+   "chaos": true
+  },
+  "ra_utterance": {
+   "name": {
+    "en": "Utterance of Ra",
+    "it": "Parola di Ra"
+   },
+   "text": {
+    "en": "Speaks one true word of the sun: a burst of light around you that staggers and burns. Needs the Book of the Dead in the left hand. Grows with Ma'at.",
+    "it": "Pronuncia una sola parola vera del sole: un'esplosione di luce intorno a te che brucia e fa barcollare. Richiede il Libro dei Morti nella mano sinistra. Cresce con la Ma'at."
+   },
+   "chaos": false,
+   "needs": "papyrus"
+  }
+ },
+ "weapons": {
+  "khopesh": {
+   "cost": null,
+   "text": {
+    "en": "The sickle-sword you woke up holding. Quick, honest, and it goes with the buckler.",
+    "it": "La spada a falce che stringevi al risveglio. Rapida, onesta, e va d'accordo con lo scudo."
+   }
+  },
+  "glaive": {
+   "cost": 900,
+   "text": {
+    "en": "A crescent blade on a was-sceptre shaft. Slow, but it reaches: a thrust, then a wide sweep; the heavy blow is a long overhead cleave.",
+    "it": "Una lama a mezzaluna su un'asta di scettro was. Lenta, ma arriva lontano: un affondo, poi un'ampia spazzata; il colpo pesante è un lungo fendente dall'alto."
+   }
+  },
+  "twin": {
+   "cost": 1100,
+   "text": {
+    "en": "Two light khopeshes of the war god. Four quick cuts and a whirling heavy; a roll cuts any swing short. No hand left for a shield.",
+    "it": "Due khopesh leggere del dio della guerra. Quattro tagli rapidi e un colpo pesante a vortice; una capriola interrompe qualsiasi fendente. Nessuna mano libera per lo scudo."
+   }
+  },
+  "bow": {
+   "cost": null,
+   "text": {
+    "en": "A composite bow of gold and red, warm to the touch. Light: an arrow. Heavy: three burning arrows in a fan. A leap backward looses one more.",
+    "it": "Un arco composito d'oro e di rosso, caldo al tatto. Leggero: una freccia. Pesante: tre frecce infuocate a ventaglio. Il balzo all'indietro ne scocca un'altra."
+   }
+  }
+ },
+ "amulets": {
+  "shen_ring": {
+   "name": {
+    "en": "Shen Ring",
+    "it": "Anello Shen"
+   },
+   "cost": 400,
+   "effect": {
+    "hp": 0.12
+   },
+   "text": {
+    "en": "A loop of gold rope with no ends. Holds a little more of you together.",
+    "it": "Un cappio di corda d'oro senza capi. Tiene insieme un po' più di te."
+   }
+  },
+  "tyet_of_isis": {
+   "name": {
+    "en": "Tyet of Isis",
+    "it": "Tyet di Iside"
+   },
+   "cost": 450,
+   "effect": {
+    "flask": 0.3
+   },
+   "text": {
+    "en": "A knot of red jasper. Canopic Flasks heal more.",
+    "it": "Un nodo di diaspro rosso. I vasi canopi curano di più."
+   }
+  },
+  "eye_of_horus": {
+   "name": {
+    "en": "Eye of Horus",
+    "it": "Occhio di Horus"
+   },
+   "cost": 500,
+   "effect": {
+    "lockDamage": 0.15
+   },
+   "text": {
+    "en": "Whatever you look at steadily, you strike harder.",
+    "it": "Ciò che guardi con fermezza, lo colpisci più forte."
+   }
+  },
+  "djed_pillar": {
+   "name": {
+    "en": "Djed Pillar",
+    "it": "Pilastro Djed"
+   },
+   "cost": 650,
+   "effect": {
+    "guard": 0.35
+   },
+   "text": {
+    "en": "The backbone of Osiris. Guarding costs less stamina.",
+    "it": "La spina dorsale di Osiride. Stare in guardia consuma meno vigore."
+   }
+  },
+  "was_sceptre": {
+   "name": {
+    "en": "Was Sceptre",
+    "it": "Scettro Was"
+   },
+   "cost": 700,
+   "effect": {
+    "heavy": 0.25
+   },
+   "text": {
+    "en": "A forked staff of dominion. Heavy attacks hit harder.",
+    "it": "Un bastone biforcuto di dominio. Gli attacchi pesanti fanno più male."
+   }
+  },
+  "khepri_scarab": {
+   "name": {
+    "en": "Scarab of Khepri",
+    "it": "Scarabeo di Khepri"
+   },
+   "cost": 800,
+   "effect": {
+    "stamRegen": 0.3
+   },
+   "text": {
+    "en": "The beetle that rolls the morning sun. Stamina returns faster.",
+    "it": "Lo scarabeo che fa rotolare il sole del mattino. Il vigore torna più in fretta."
+   }
+  },
+  "primus": {
+   "name": {
+    "en": "Amulet of the Primus",
+    "it": "Amuleto del Primus"
+   },
+   "cost": null,
+   "effect": {
+    "damage": 0.18
+   },
+   "text": {
+    "en": "Won from Behemoth at Senet. It belonged, he says, to the first player who ever beat him, 'a scribe with terrible handwriting and perfect timing'. All solar damage is stronger.",
+    "it": "Vinto a Behemoth giocando a Senet. Apparteneva, dice lui, alla prima persona che lo abbia mai battuto, «uno scriba con una grafia tremenda e un tempismo perfetto». Tutti i danni solari aumentano."
+   }
+  },
+  "herald_fang": {
+   "name": {
+    "en": "Herald's Fang",
+    "it": "Zanna dell'Araldo"
+   },
+   "cost": null,
+   "effect": {
+    "damage": 0.08,
+    "hp": 0.05
+   },
+   "text": {
+    "en": "A tooth of Ammit's Herald, still warm. A little more bite, a little more life.",
+    "it": "Un dente dell'Araldo di Ammit, ancora caldo. Un po' più di morso, un po' più di vita."
+   }
+  },
+  "pillar_shard": {
+   "name": {
+    "en": "Shard of the Sun Pillar",
+    "it": "Scheggia del Pilastro di Sole"
+   },
+   "cost": null,
+   "effect": {
+    "parry": 0.06
+   },
+   "text": {
+    "en": "A splinter of Uly-Ses' prison. It remembers how to say no to the sun: the Golden Parry window is wider.",
+    "it": "Una scheggia della prigione di Uly-Ses. Ricorda come si dice di no al sole: la finestra della Parata d'Oro è più ampia."
+   }
+  },
+  "feather_amulet": {
+   "name": {
+    "en": "Feather of Ma'at",
+    "it": "Piuma di Ma'at"
+   },
+   "cost": null,
+   "effect": {
+    "heart": -2
+   },
+   "text": {
+    "en": "Given by the forty-second altar. Your heart is judged as if it were a little lighter, because you told the truth forty-two times in a row.",
+    "it": "Dono del quarantaduesimo altare. Il tuo cuore viene giudicato come se fosse un po' più leggero, perché hai detto la verità quarantadue volte di fila."
+   }
+  },
+  "heart_scarab_30b": {
+   "name": {
+    "en": "Lapis Heart Scarab",
+    "it": "Scarabeo del cuore in lapislazzuli"
+   },
+   "cost": null,
+   "effect": {
+    "spell30b": true
+   },
+   "text": {
+    "en": "A scarab of deep lapis with Spell 30B cut into its belly: a plea to your own heart not to testify against you. Wear it to the Weighing and see what happens.",
+    "it": "Uno scarabeo di lapislazzuli profondo con la Formula 30B incisa sul ventre: una supplica al proprio cuore perché non testimoni contro di te. Portalo alla Pesatura e guarda che cosa succede."
+   }
+  },
+  "ember_ankh": {
+   "name": {
+    "en": "Ember Ankh",
+    "it": "Ankh di Brace"
+   },
+   "cost": null,
+   "effect": {
+    "stamRegen": 0.15,
+    "hp": 0.05
+   },
+   "text": {
+    "en": "An ankh fired in the lake until it learned to hold heat. It hums in your hand. Stamina returns faster, and there is a little more of you.",
+    "it": "Un ankh cotto nel lago finché ha imparato a trattenere il calore. Ti ronza in mano. Il vigore torna più in fretta, e c'è un po' più di te."
+   }
+  },
+  "apep_scale": {
+   "name": {
+    "en": "Scale of Apep",
+    "it": "Scaglia di Apep"
+   },
+   "cost": null,
+   "effect": {
+    "damage": 0.1,
+    "guard": 0.15
+   },
+   "text": {
+    "en": "A scale of the night serpent, black with a gold rim, cold even here. Every night the sun cuts the serpent down and every night it grows back. Some of that stubbornness rubs off: harder blows, a firmer guard.",
+    "it": "Una scaglia del serpente della notte, nera con un bordo d'oro, fredda perfino qui. Ogni notte il sole abbatte il serpente e ogni notte il serpente ricresce. Un po' di quella testardaggine è contagiosa: colpi più duri, guardia più salda."
+   }
+  }
+ },
+ "enemies": {
+  "jackal_sentinel": {
+   "name": {
+    "en": "Jackal Sentinel",
+    "it": "Sentinella sciacallo"
+   },
+   "model": "jackal_sentinel",
+   "hp": 110,
+   "poise": 28,
+   "radius": 0.5,
+   "speed": 3.4,
+   "turn": 5,
+   "aggro": 13,
+   "leash": 26,
+   "cooldown": 1.3,
+   "ka": 70,
+   "delay": 0.3,
+   "feint": 0.18,
+   "attacks": [
+    {
+     "name": "thrust",
+     "windup": 0.55,
+     "active": 0.14,
+     "recover": 0.55,
+     "dmg": 18,
+     "range": 2.0,
+     "arc": 0.9,
+     "lunge": 1.2,
+     "combo": 0.3
+    },
+    {
+     "name": "sweep",
+     "windup": 0.75,
+     "active": 0.16,
+     "recover": 0.7,
+     "dmg": 22,
+     "range": 1.9,
+     "arc": 2.4
+    }
+   ],
+   "text": {
+    "en": "Gatekeepers with a jackal's patience and a glaive's opinion. They crouch before they lunge.",
+    "it": "Guardiani dei cancelli con la pazienza di uno sciacallo e le opinioni di una lancia. Si accucciano prima di scattare."
+   }
+  },
+  "anubis_guardian": {
+   "name": {
+    "en": "Guardian of Anubis",
+    "it": "Guardiano di Anubi"
+   },
+   "model": "anubis_guardian",
+   "hp": 340,
+   "poise": 70,
+   "radius": 0.6,
+   "speed": 2.8,
+   "turn": 3.5,
+   "aggro": 15,
+   "leash": 30,
+   "cooldown": 1.6,
+   "ka": 260,
+   "armor": 0.9,
+   "parryStagger": 1.4,
+   "delay": 0.28,
+   "feint": 0.08,
+   "attacks": [
+    {
+     "name": "cleave",
+     "windup": 1.0,
+     "active": 0.18,
+     "recover": 0.9,
+     "dmg": 38,
+     "range": 2.6,
+     "arc": 1.2,
+     "lunge": 0.8
+    },
+    {
+     "name": "double sweep",
+     "windup": 0.7,
+     "active": 0.2,
+     "recover": 0.8,
+     "dmg": 26,
+     "range": 2.4,
+     "arc": 2.6,
+     "combo": 0.5
+    },
+    {
+     "name": "stomp",
+     "kind": "slam",
+     "windup": 1.1,
+     "active": 0.15,
+     "recover": 1.0,
+     "dmg": 30,
+     "range": 2.2,
+     "unparryable": true,
+     "weight": 0.6
+    }
+   ],
+   "text": {
+    "en": "Black and gold, three heads taller than anyone. They do not chase far; they do not need to.",
+    "it": "Nero e oro, più alto di chiunque di tre teste. Non insegue lontano; non ne ha bisogno."
+   }
+  },
+  "ushabti_warden": {
+   "name": {
+    "en": "Ushabti Warden",
+    "it": "Custode ushabti"
+   },
+   "model": "ushabti_warden",
+   "hp": 170,
+   "poise": 45,
+   "radius": 0.55,
+   "speed": 2.6,
+   "turn": 4,
+   "aggro": 12,
+   "leash": 22,
+   "cooldown": 1.4,
+   "ka": 120,
+   "delay": 0.2,
+   "feint": 0.1,
+   "attacks": [
+    {
+     "name": "hoe chop",
+     "windup": 0.65,
+     "active": 0.14,
+     "recover": 0.6,
+     "dmg": 24,
+     "range": 2.0,
+     "arc": 1.0,
+     "lunge": 0.6
+    },
+    {
+     "name": "flail spin",
+     "kind": "slam",
+     "windup": 0.9,
+     "active": 0.4,
+     "recover": 0.8,
+     "dmg": 20,
+     "range": 1.9,
+     "unparryable": true,
+     "weight": 0.7
+    }
+   ],
+   "text": {
+    "en": "Faience servants made to do the afterlife's chores for their masters. Nobody ever told them to stop.",
+    "it": "Servitori di faience fatti per sbrigare le faccende dell'aldilà al posto dei padroni. Nessuno ha mai detto loro di smettere."
+   }
+  },
+  "wandering_shade": {
+   "name": {
+    "en": "Wandering Ba",
+    "it": "Ba errante"
+   },
+   "model": "wandering_shade",
+   "hp": 40,
+   "poise": 10,
+   "radius": 0.45,
+   "speed": 1.4,
+   "turn": 3,
+   "aggro": 0,
+   "leash": 10,
+   "cooldown": 9,
+   "ka": 15,
+   "passive": true,
+   "attacks": [],
+   "text": {
+    "en": "A human-headed bird of light, lost on its way somewhere. It means no harm. Harming it weighs on the heart.",
+    "it": "Un uccello di luce dal volto umano, smarrito lungo la strada. Non vuole fare del male. Fargliene pesa sul cuore."
+   }
+  },
+  "kharon": {
+   "name": {
+    "en": "Khar-On, Ferryman of Gold",
+    "it": "Khar-On, Traghettatore dell'Oro"
+   },
+   "model": "kharon_skiff",
+   "hp": 300,
+   "poise": 60,
+   "radius": 0.7,
+   "speed": 3.0,
+   "turn": 4,
+   "aggro": 30,
+   "leash": 40,
+   "cooldown": 1.2,
+   "ka": 300,
+   "yields": true,
+   "duel": true,
+   "attacks": [
+    {
+     "name": "oar sweep",
+     "windup": 0.8,
+     "active": 0.18,
+     "recover": 0.7,
+     "dmg": 24,
+     "range": 3.0,
+     "arc": 2.2
+    },
+    {
+     "name": "oar jab",
+     "windup": 0.5,
+     "active": 0.12,
+     "recover": 0.55,
+     "dmg": 18,
+     "range": 3.2,
+     "arc": 0.7,
+     "lunge": 1.5,
+     "combo": 0.35
+    }
+   ],
+   "text": {
+    "en": "He fights the way he rows: in long, patient strokes, and always toward the far bank.",
+    "it": "Combatte come rema: a bracciate lunghe e pazienti, e sempre verso l'altra riva."
+   }
+  },
+  "apep": {
+   "name": {
+    "en": "Apep, Coil of Night",
+    "it": "Apep, Spira della Notte"
+   },
+   "model": "apep_serpent",
+   "hp": 1450,
+   "poise": 170,
+   "radius": 1.9,
+   "speed": 2.3,
+   "turn": 2.2,
+   "aggro": 40,
+   "leash": 60,
+   "cooldown": 1.35,
+   "ka": 3200,
+   "boss": true,
+   "parryStagger": 1.8,
+   "keep": 2.2,
+   "drop": "apep_scale",
+   "summon": {
+    "type": "ushabti_warden",
+    "n": 2
+   },
+   "attacks": [
+    {
+     "name": "strike",
+     "windup": 0.75,
+     "active": 0.2,
+     "recover": 0.85,
+     "dmg": 36,
+     "range": 3.4,
+     "arc": 1.0,
+     "lunge": 2.6,
+     "track": 2.4
+    },
+    {
+     "name": "coil lash",
+     "kind": "slam",
+     "windup": 1.0,
+     "active": 0.25,
+     "recover": 0.9,
+     "dmg": 32,
+     "range": 4.2,
+     "unparryable": true
+    },
+    {
+     "name": "venom spit",
+     "kind": "volley",
+     "windup": 0.8,
+     "active": 0.1,
+     "recover": 0.7,
+     "dmg": 22,
+     "range": 20,
+     "minRange": 4,
+     "count": 3,
+     "spread": 0.26,
+     "speed": 13,
+     "projectile": "venom"
+    },
+    {
+     "name": "double strike",
+     "windup": 0.5,
+     "active": 0.15,
+     "recover": 0.55,
+     "dmg": 26,
+     "range": 3.2,
+     "arc": 1.2,
+     "lunge": 1.6,
+     "combo": 0.6,
+     "phase": 2
+    },
+    {
+     "name": "night tide",
+     "kind": "pulse",
+     "windup": 1.1,
+     "active": 0.2,
+     "recover": 1.0,
+     "dmg": 34,
+     "range": 6.5,
+     "phase": 2,
+     "weight": 0.8
+    },
+    {
+     "name": "eclipse",
+     "kind": "sweep",
+     "windup": 1.0,
+     "active": 1.4,
+     "recover": 1.0,
+     "dmg": 30,
+     "range": 18,
+     "minRange": 3.5,
+     "width": 0.9,
+     "spanA": 1.1,
+     "track": 1.6,
+     "phase": 2,
+     "weight": 1.1
+    }
+   ],
+   "text": {
+    "en": "The serpent of the night: every evening it lies across the sun's road and drinks the river so the barque runs aground. Every evening it is cut down. It has never once taken the hint.",
+    "it": "Il serpente della notte: ogni sera si stende sulla strada del sole e beve il fiume, perché la barca s'incagli. Ogni sera viene abbattuto. Non ha mai colto il messaggio."
+   }
+  },
+  "ammit_herald": {
+   "name": {
+    "en": "Ammit's Herald",
+    "it": "L'Araldo di Ammit"
+   },
+   "model": "ammit_herald",
+   "hp": 950,
+   "poise": 140,
+   "radius": 1.4,
+   "speed": 3.4,
+   "turn": 2.6,
+   "aggro": 40,
+   "leash": 60,
+   "cooldown": 1.5,
+   "ka": 1500,
+   "boss": true,
+   "parryStagger": 2.0,
+   "keep": 1.2,
+   "drop": "herald_fang",
+   "summon": {
+    "type": "jackal_sentinel",
+    "n": 2
+   },
+   "attacks": [
+    {
+     "name": "bite",
+     "windup": 0.8,
+     "active": 0.2,
+     "recover": 0.8,
+     "dmg": 34,
+     "range": 2.4,
+     "arc": 1.0,
+     "lunge": 3.0,
+     "track": 2.0
+    },
+    {
+     "name": "tail sweep",
+     "kind": "slam",
+     "windup": 1.0,
+     "active": 0.25,
+     "recover": 0.9,
+     "dmg": 30,
+     "range": 3.2,
+     "unparryable": true
+    },
+    {
+     "name": "double snap",
+     "windup": 0.55,
+     "active": 0.15,
+     "recover": 0.5,
+     "dmg": 24,
+     "range": 2.2,
+     "arc": 1.4,
+     "combo": 0.6,
+     "phase": 2
+    },
+    {
+     "name": "devourer's quake",
+     "kind": "pulse",
+     "windup": 1.2,
+     "active": 0.2,
+     "recover": 1.0,
+     "dmg": 32,
+     "range": 5.5,
+     "phase": 2,
+     "weight": 0.7
+    },
+    {
+     "name": "pounce",
+     "windup": 0.9,
+     "active": 0.35,
+     "recover": 1.0,
+     "dmg": 36,
+     "range": 9,
+     "minRange": 4.5,
+     "arc": 1.2,
+     "lunge": 8,
+     "hitAt": 0.3,
+     "track": 3,
+     "phase": 2,
+     "weight": 1.2
+    }
+   ],
+   "text": {
+    "en": "Crocodile jaw, lion's mane, hippopotamus bulk: a voice sent ahead of the Devourer to announce that she is hungry.",
+    "it": "Fauci di coccodrillo, criniera di leone, mole d'ippopotamo: una voce mandata avanti dalla Divoratrice per annunciare che ha fame."
+   }
+  },
+  "ulyses": {
+   "name": {
+    "en": "Uly-Ses, Pillar of Sun",
+    "it": "Uly-Ses, Pilastro di Sole"
+   },
+   "model": "ulyses_pillar",
+   "hp": 1100,
+   "poise": 999,
+   "radius": 1.6,
+   "speed": 0,
+   "turn": 1.8,
+   "aggro": 30,
+   "leash": 60,
+   "cooldown": 1.2,
+   "ka": 2400,
+   "boss": true,
+   "static": true,
+   "parryStagger": 2.2,
+   "drop": "pillar_shard",
+   "optional": true,
+   "weapon": "bow",
+   "attacks": [
+    {
+     "name": "sun beam",
+     "kind": "beam",
+     "windup": 1.1,
+     "active": 0.2,
+     "recover": 0.8,
+     "dmg": 40,
+     "range": 26,
+     "minRange": 3,
+     "width": 1.0,
+     "track": 1.2
+    },
+    {
+     "name": "counsel volley",
+     "kind": "volley",
+     "windup": 0.8,
+     "active": 0.1,
+     "recover": 0.7,
+     "dmg": 22,
+     "range": 24,
+     "minRange": 2,
+     "count": 3,
+     "spread": 0.3,
+     "speed": 12
+    },
+    {
+     "name": "five-word volley",
+     "kind": "volley",
+     "windup": 0.7,
+     "active": 0.1,
+     "recover": 0.6,
+     "dmg": 20,
+     "range": 24,
+     "minRange": 2,
+     "count": 5,
+     "spread": 0.26,
+     "speed": 13,
+     "phase": 2
+    },
+    {
+     "name": "sweeping noon",
+     "kind": "sweep",
+     "windup": 1.0,
+     "active": 1.3,
+     "recover": 0.9,
+     "dmg": 34,
+     "range": 22,
+     "minRange": 3,
+     "width": 0.8,
+     "spanA": 1.0,
+     "track": 1.5,
+     "phase": 2,
+     "weight": 1.4
+    },
+    {
+     "name": "solar pulse",
+     "kind": "pulse",
+     "windup": 0.9,
+     "active": 0.2,
+     "recover": 0.9,
+     "dmg": 30,
+     "range": 5.5,
+     "weight": 2
+    },
+    {
+     "name": "oar of light",
+     "windup": 0.5,
+     "active": 0.15,
+     "recover": 0.6,
+     "dmg": 28,
+     "range": 2.4,
+     "arc": 1.6,
+     "weight": 1.5
+    }
+   ],
+   "text": {
+    "en": "A navigator who talked his crew over the edge of the world, set inside a column of liquid sunlight that cannot stop shining.",
+    "it": "Un navigatore che a parole portò il suo equipaggio oltre il bordo del mondo, chiuso in una colonna di luce liquida che non può smettere di splendere."
+   }
+  }
+ },
+ "confessions": [
+  {
+   "en": "I have not done wrong to any person.",
+   "it": "Non ho fatto torto a nessuno."
+  },
+  {
+   "en": "I have not mistreated an animal.",
+   "it": "Non ho maltrattato gli animali."
+  },
+  {
+   "en": "I have not stolen what was set apart for the gods.",
+   "it": "Non ho rubato ciò che era riservato agli dèi."
+  },
+  {
+   "en": "I have not told a lie in a hall of truth.",
+   "it": "Non ho mentito in una sala di verità."
+  },
+  {
+   "en": "I have not taken food from the mouth of a child.",
+   "it": "Non ho tolto il cibo di bocca a un bambino."
+  },
+  {
+   "en": "I have not caused another to weep.",
+   "it": "Non ho fatto piangere nessuno."
+  },
+  {
+   "en": "I have not killed in anger.",
+   "it": "Non ho ucciso per ira."
+  },
+  {
+   "en": "I have not given orders to kill.",
+   "it": "Non ho ordinato di uccidere."
+  },
+  {
+   "en": "I have not added weight to the scale of the market.",
+   "it": "Non ho aggiunto peso alla bilancia del mercato."
+  },
+  {
+   "en": "I have not stolen land with a moved boundary stone.",
+   "it": "Non ho rubato terra spostando la pietra di confine."
+  },
+  {
+   "en": "I have not dammed water that belonged to others.",
+   "it": "Non ho sbarrato l'acqua che era di altri."
+  },
+  {
+   "en": "I have not put out a fire that should burn.",
+   "it": "Non ho spento un fuoco che doveva ardere."
+  },
+  {
+   "en": "I have not driven cattle from a temple's field.",
+   "it": "Non ho scacciato il bestiame dal campo di un tempio."
+  },
+  {
+   "en": "I have not turned away a stranger at noon.",
+   "it": "Non ho cacciato uno straniero a mezzogiorno."
+  },
+  {
+   "en": "I have not cursed a god in secret.",
+   "it": "Non ho maledetto un dio in segreto."
+  },
+  {
+   "en": "I have not eavesdropped to do harm.",
+   "it": "Non ho origliato per fare del male."
+  },
+  {
+   "en": "I have not slandered a servant to their master.",
+   "it": "Non ho calunniato un servo davanti al suo padrone."
+  },
+  {
+   "en": "I have not been deaf to words of truth.",
+   "it": "Non sono stato sordo alle parole di verità."
+  },
+  {
+   "en": "I have not stirred up a quarrel for my own amusement.",
+   "it": "Non ho attizzato una lite per divertimento."
+  },
+  {
+   "en": "I have not made anyone afraid on purpose.",
+   "it": "Non ho spaventato nessuno di proposito."
+  },
+  {
+   "en": "I have not let my temper be the master of my mouth.",
+   "it": "Non ho lasciato che la rabbia comandasse la mia bocca."
+  },
+  {
+   "en": "I have not spoken more than was needed when silence would have healed.",
+   "it": "Non ho parlato più del necessario quando il silenzio avrebbe guarito."
+  },
+  {
+   "en": "I have not been greedy for what was not mine.",
+   "it": "Non ho bramato ciò che non era mio."
+  },
+  {
+   "en": "I have not puffed up my name above my deeds.",
+   "it": "Non ho gonfiato il mio nome oltre le mie opere."
+  },
+  {
+   "en": "I have not cheated the poor of their wages.",
+   "it": "Non ho frodato i poveri della loro paga."
+  },
+  {
+   "en": "I have not stolen the offerings of the dead.",
+   "it": "Non ho rubato le offerte dei morti."
+  },
+  {
+   "en": "I have not fished with bait made from the sacred.",
+   "it": "Non ho pescato usando come esca ciò che è sacro."
+  },
+  {
+   "en": "I have not been the cause of anyone's hunger.",
+   "it": "Non sono stato causa della fame di nessuno."
+  },
+  {
+   "en": "I have not stopped the flow of a feast for the gods.",
+   "it": "Non ho interrotto una festa per gli dèi."
+  },
+  {
+   "en": "I have not acted with deceit toward a friend.",
+   "it": "Non ho ingannato un amico."
+  },
+  {
+   "en": "I have not been impatient with the old.",
+   "it": "Non sono stato impaziente con i vecchi."
+  },
+  {
+   "en": "I have not laughed at the grieving.",
+   "it": "Non ho riso di chi era in lutto."
+  },
+  {
+   "en": "I have not judged in haste.",
+   "it": "Non ho giudicato in fretta."
+  },
+  {
+   "en": "I have not made my heart hard against good counsel.",
+   "it": "Non ho indurito il cuore contro i buoni consigli."
+  },
+  {
+   "en": "I have not gone about with a heavy hand.",
+   "it": "Non ho avuto la mano pesante."
+  },
+  {
+   "en": "I have not been a man of noise when the hall asked for quiet.",
+   "it": "Non ho fatto chiasso quando la sala chiedeva quiete."
+  },
+  {
+   "en": "I have not polluted the river.",
+   "it": "Non ho sporcato il fiume."
+  },
+  {
+   "en": "I have not taken more than my share of the sun.",
+   "it": "Non ho preso più della mia parte di sole."
+  },
+  {
+   "en": "I have not despised the god of my town.",
+   "it": "Non ho disprezzato il dio della mia città."
+  },
+  {
+   "en": "I have not made a false oath to save my skin.",
+   "it": "Non ho giurato il falso per salvarmi la pelle."
+  },
+  {
+   "en": "I have not taken what the night left unguarded.",
+   "it": "Non ho preso ciò che la notte aveva lasciato incustodito."
+  },
+  {
+   "en": "I have not forgotten that I am mortal.",
+   "it": "Non ho dimenticato che sono mortale."
+  }
+ ],
+ "behemoth": {
+  "name": {
+   "en": "Behemoth",
+   "it": "Behemoth"
+  },
+  "interrupted": {
+   "en": "I am not bothering anyone, I am merely fixing the Solar Brazier.",
+   "it": "Non do fastidio a nessuno, sto soltanto aggiustando il Braciere Solare."
+  },
+  "deathMocks": [
+   {
+    "en": "Back already? I had barely got comfortable on your corpse's reputation.",
+    "it": "Già di ritorno? Mi ero appena messo comodo sulla reputazione del tuo cadavere."
+   },
+   {
+    "en": "Dead again. You make it look so effortless, which is the only thing you make look effortless.",
+    "it": "Di nuovo fra i morti. Lo fai sembrare così facile, che è l'unica cosa che tu faccia sembrare facile."
+   },
+   {
+    "en": "The jackals send their regards. They also sent you, rather quickly.",
+    "it": "Gli sciacalli ti mandano i loro saluti. Hanno mandato anche te, piuttosto in fretta."
+   },
+   {
+    "en": "I have kept a tally of your deaths on the side of this obelisk. I am running out of obelisk.",
+    "it": "Tengo il conto delle tue morti sul fianco di questo obelisco. Sta finendo l'obelisco."
+   },
+   {
+    "en": "In my professional opinion, the pointy end goes toward the enemy.",
+    "it": "Secondo il mio parere professionale, la parte appuntita va verso il nemico."
+   },
+   {
+    "en": "Do you know what I admire about you? Your stubbornness. Do you know what I do not admire? Everything else, at the moment.",
+    "it": "Sai che cosa ammiro in te? La testardaggine. Sai che cosa non ammiro? Al momento, tutto il resto."
+   },
+   {
+    "en": "Some souls cross the Duat in a day. You seem to be aiming for a dynasty.",
+    "it": "Ci sono anime che attraversano il Duat in un giorno. Tu sembri puntare a una dinastia."
+   },
+   {
+    "en": "You died beautifully. Nobody saw it except me, and I have decided to remember it differently.",
+    "it": "Una morte bellissima. Non l'ha vista nessuno tranne me, e ho deciso di ricordarla in un altro modo."
+   },
+   {
+    "en": "The brazier is warm, the flasks are full, and your dignity is still lying wherever you dropped it.",
+    "it": "Il braciere è caldo, i vasi sono pieni, e la tua dignità è ancora dove l'hai lasciata cadere."
+   },
+   {
+    "en": "Ammit will be so disappointed if you arrive at the scales this tenderised.",
+    "it": "Ammit resterà delusissima se arrivi alla bilancia così frollato."
+   },
+   {
+    "en": "Rest. Drink. Think, if it would not be too much of a novelty.",
+    "it": "Riposa. Bevi. Pensa, se non è una novità eccessiva."
+   },
+   {
+    "en": "Again? Splendid. Repetition is the mother of learning and the grandmother of comedy.",
+    "it": "Ancora? Splendido. La ripetizione è la madre della scienza e la nonna della commedia."
+   }
+  ],
+  "restLines": [
+   {
+    "en": "The sun takes your fatigue and gives it to the sand. The sand doesn't mind; it has seen worse.",
+    "it": "Il sole prende la tua stanchezza e la dà alla sabbia. La sabbia non se la prende; ha visto di peggio."
+   },
+   {
+    "en": "Every horror you killed is getting up again, yawning. Don't take it personally. The Duat dislikes empty rooms.",
+    "it": "Ogni orrore che hai ucciso si sta rialzando, sbadigliando. Niente di personale. Al Duat non piacciono le stanze vuote."
+   },
+   {
+    "en": "Your flasks are full. I sniffed them. Purely for quality control.",
+    "it": "I tuoi vasi sono pieni. Li ho annusati. Puro controllo di qualità."
+   },
+   {
+    "en": "Sit. The brazier remembers you now. That's more than most people manage.",
+    "it": "Siediti. Adesso il braciere si ricorda di te. È più di quanto riesca a quasi tutti."
+   },
+   {
+    "en": "I fixed the brazier while you were gone. It was not broken. That is the best time to fix things.",
+    "it": "Ho aggiustato il braciere mentre non c'eri. Non era rotto. È il momento migliore per aggiustare le cose."
+   },
+   {
+    "en": "Rest is the only spell in the Duat that never weighs on the heart.",
+    "it": "Il riposo è l'unico incantesimo del Duat che non pesa mai sul cuore."
+   }
+  ],
+  "senet": {
+   "offer": {
+    "en": "Three times in a row. You keep returning like a tide with no sense of dignity. Very well: a game. Senet. If you win, I give you something that belonged to a better player than either of us. If you lose, you never mention this.",
+    "it": "Tre volte di fila. Continui a tornare come una marea senza senso del decoro. E va bene: una partita. Senet. Se vinci, ti do una cosa appartenuta a chi giocava meglio di noi due. Se perdi, non ne parlerai mai."
+   },
+   "win": {
+    "en": "You... threw the sticks with intent. Fine. FINE. Take the Amulet of the Primus. It belonged to the first person who ever beat me, a scribe with terrible handwriting and perfect timing. Now it belongs to the second. I will be in a mood for a hundred years.",
+    "it": "Hai... lanciato i bastoncini con intenzione. Con tempismo. Con una punta di crudeltà. Benissimo. L'Amuleto del Primus. Apparteneva alla prima persona che mi abbia mai battuto, uno scriba con una grafia tremenda e un tempismo perfetto. Ora appartiene alla seconda. Sarò di cattivo umore per cent'anni."
+   },
+   "lose": {
+    "en": "And that is why they paint me on tomb walls and not you. Come back when you can count to five without moving your lips.",
+    "it": "Ed ecco perché sulle pareti delle tombe dipingono me e non te. Torna quando saprai contare fino a cinque senza muovere le labbra."
+   },
+   "again": {
+    "en": "Another game? I could play Senet against myself all day. I usually do; I'm the only opponent worth the effort.",
+    "it": "Un'altra partita? Potrei giocare a Senet contro me stesso tutto il giorno. Di solito lo faccio; sono l'unico avversario che valga la fatica."
+   },
+   "quit": {
+    "en": "Conceding to a cat. Write it on your sarcophagus.",
+    "it": "Arrendersi a un gatto. Fattelo scrivere sul sarcofago."
+   }
+  },
+  "lotus": {
+   "en": "Do you know what is wrong with the living? They water everything down. Their wine, their oaths, their prayers, even their grief: one drop of truth in a jug of convenience, and they call it a drink. But this. This is a pure, unadulterated spirit. Like a soul before it learns manners. Like the first light on the river, before anyone has had the chance to sell it. I propose a toast: to the only honest thing in the Duat, which is about to be inside a cat.\n\n... There. Hold your flasks to the brazier. They will carry more now, and heal more, forever. I may have been generous. Do not spread it around; I have a reputation for spite to maintain.",
+   "it": "Sai che cosa c'è che non va nei vivi? Annacquano tutto. Il vino, i giuramenti, le preghiere, perfino il dolore: una goccia di verità in una brocca di comodità, e la chiamano bevanda. Ma questo. Questo è spirito puro, senza aggiunte. Come un'anima prima che impari le buone maniere. Come la prima luce sul fiume, prima che qualcuno abbia avuto il tempo di venderla. Propongo un brindisi: all'unica cosa onesta del Duat, che sta per finire dentro un gatto.\n\n... Ecco. Avvicina i tuoi vasi al braciere. D'ora in poi conterranno di più e cureranno di più, per sempre. Forse ho esagerato con la generosità. Non dirlo in giro; ho una fama di dispettoso da difendere."
+  },
+  "ngDeathMocks": [
+   {
+    "en": "Again? We did this already. All of it. You died here last time too, in exactly that undignified posture.",
+    "it": "Ancora? L'abbiamo già fatto. Tutto quanto. Anche l'altra volta la tua fine è stata qui, in questa identica posa indecorosa."
+   },
+   {
+    "en": "A second lap and you still lead with your face. Admirable consistency.",
+    "it": "Secondo giro, e continui ad andare avanti di faccia. Coerenza ammirevole."
+   },
+   {
+    "en": "The guardians remember you. They have been practising. You, apparently, have not.",
+    "it": "I guardiani si ricordano di te. Si sono esercitati. Tu, a quanto pare, no."
+   },
+   {
+    "en": "I had money on you this cycle. Metaphorical money. I am a cat.",
+    "it": "Avevo puntato dei soldi su di te, stavolta. Soldi metaforici. Sono un gatto."
+   }
+  ],
+  "ngRestLines": [
+   {
+    "en": "Round we go. The sun does this every night and never complains, so neither will you.",
+    "it": "E si ricomincia. Il sole lo fa ogni notte e non si lamenta mai, perciò non lo farai nemmeno tu."
+   },
+   {
+    "en": "Everything is harder the second time, except my opinion of you, which was already very hard.",
+    "it": "La seconda volta è tutto più duro, tranne la mia opinione di te, che era già durissima."
+   },
+   {
+    "en": "The Duat has rearranged the furniture for you. More jackals. Bigger jackals. You're welcome.",
+    "it": "Il Duat ha spostato i mobili per te. Più sciacalli. Sciacalli più grossi. Non c'è di che."
+   }
+  ],
+  "blades": {
+   "en": "And for the discerning soul, blades. I keep them under the counter, because cats do not trust anything longer than a tail.",
+   "it": "E per l'anima esigente, le lame. Le tengo sotto il banco, perché i gatti non si fidano di niente che sia più lungo di una coda."
+  },
+  "shop": {
+   "en": "Amulets. Each one blessed, polished, and only slightly stolen. Prices are in Ka, and they are non-negotiable, like gravity and my opinion of you.",
+   "it": "Amuleti. Tutti benedetti, lucidati e rubati solo un pochino. I prezzi sono in Ka e non si trattano, come la gravità e la mia opinione di te."
+  }
+ },
+ "npcs": {
+  "behemoth": {
+   "name": {
+    "en": "Behemoth",
+    "it": "Behemoth"
+   },
+   "entry": [
+    {
+     "if": {
+      "at": "b1",
+      "notFlag": "met_b1",
+      "ng": true
+     },
+     "node": "ng_b1"
+    },
+    {
+     "if": {
+      "at": "b3",
+      "notFlag": "met_b3",
+      "ng": true
+     },
+     "node": "ng_b3"
+    },
+    {
+     "if": {
+      "at": "b5",
+      "notFlag": "met_b5",
+      "ng": true
+     },
+     "node": "ng_b5"
+    },
+    {
+     "if": {
+      "at": "b4",
+      "notFlag": "met_b4",
+      "ng": true
+     },
+     "node": "ng_b4"
+    },
+    {
+     "if": {
+      "at": "b1",
+      "notFlag": "met_b1"
+     },
+     "node": "fixing"
+    },
+    {
+     "if": {
+      "at": "b2",
+      "notFlag": "met_b2"
+     },
+     "node": "b2_first"
+    },
+    {
+     "if": {
+      "at": "b3",
+      "notFlag": "met_b3"
+     },
+     "node": "b3_first"
+    },
+    {
+     "if": {
+      "at": "b5",
+      "notFlag": "met_b5"
+     },
+     "node": "b5_first"
+    },
+    {
+     "if": {
+      "at": "b4",
+      "notFlag": "met_b4"
+     },
+     "node": "b4_first"
+    },
+    {
+     "node": "hub"
+    }
+   ],
+   "nodes": {
+    "fixing": {
+     "text": {
+      "en": "I am not bothering anyone, I am merely fixing the Solar Brazier.",
+      "it": "Non do fastidio a nessuno, sto soltanto aggiustando il Braciere Solare."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Who are you?",
+        "it": "Chi sei?"
+       },
+       "next": "who"
+      },
+      {
+       "label": {
+        "en": "Fixing it? It's on fire.",
+        "it": "Aggiustando? Sta bruciando."
+       },
+       "next": "fire"
+      }
+     ]
+    },
+    "fire": {
+     "text": {
+      "en": "Precisely. A brazier that is on fire is a brazier that works, and a brazier that works is the most suspicious object in the entire Duat. I was checking it for honesty. It passed. Barely.",
+      "it": "Appunto. Un braciere che brucia è un braciere che funziona, e un braciere che funziona è l'oggetto più sospetto di tutto il Duat. Ne controllavo l'onestà. Ha passato l'esame. Per un pelo."
+     },
+     "next": "who"
+    },
+    "who": {
+     "text": {
+      "en": "Behemoth. Cat by profession and by conviction. Bastet lends me to the recently deceased the way a temple lends out a donkey: grudgingly, and with a list of complaints already prepared. You are a Ba. You died this morning, which is the best time for it. The queues are shorter.",
+      "it": "Behemoth. Gatto di professione e per convinzione. Bastet mi presta ai morti recenti come un tempio presta un asino: malvolentieri, e con un elenco di lamentele già pronto. Tu sei un Ba. La tua morte è di stamattina, che è il momento migliore. Le file sono più corte."
+     },
+     "next": "rules"
+    },
+    "rules": {
+     "text": {
+      "en": "Here are the rules, since nobody else will bother. Rest at a Solar Brazier and you are remembered: the light refills your flasks and wakes every small horror you killed, because the Duat hates an empty room. The Ka you take from the fallen can be spent here to make you sturdier. And at the end of all this, Osiris will put your heart on a scale against a feather.",
+      "it": "Ecco le regole, visto che nessun altro si prenderà il disturbo. Riposa a un Braciere Solare e sarai ricordato: la luce riempie i tuoi vasi e risveglia ogni piccolo orrore che hai ucciso, perché il Duat odia le stanze vuote. Il Ka che prendi ai caduti si può spendere qui per renderti più robusto. E alla fine di tutto, Osiride metterà il tuo cuore su una bilancia, contro una piuma."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "A feather?",
+        "it": "Una piuma?"
+       },
+       "next": "feather"
+      },
+      {
+       "label": {
+        "en": "Lead the way.",
+        "it": "Fai strada."
+       },
+       "next": "lead"
+      }
+     ]
+    },
+    "feather": {
+     "text": {
+      "en": "The Feather of Ma'at. It weighs exactly what the truth weighs, which is nothing to the honest and a great deal to everyone else. Every cruelty, every spell of chaos, every harmless soul you cut down lands in your chest like a pebble. Confess, be kind, or at least be clever.",
+      "it": "La Piuma di Ma'at. Pesa esattamente quanto la verità, cioè niente per gli onesti e moltissimo per tutti gli altri. Ogni crudeltà, ogni incantesimo del caos, ogni anima innocua che abbatti ti cade nel petto come un sassolino. Confessa, sii gentile, o almeno sii furbo."
+     },
+     "next": "lead"
+    },
+    "lead": {
+     "text": {
+      "en": "I never lead. I precede. There is a scarab of clay under the palm by the water; the ferryman will want it. And try not to die before lunch. I have a reputation.",
+      "it": "Io non faccio mai strada. Io precedo. C'è uno scarabeo d'argilla sotto la palma vicino all'acqua; il traghettatore lo vorrà. E cerca di non morire prima di pranzo. Ho una reputazione."
+     },
+     "set": "met_b1"
+    },
+    "b2_first": {
+     "text": {
+      "en": "You crossed the gold and stood before Min-Os, and he did not eat you. I had a small wager on the opposite outcome, so your survival is, in a sense, expensive for me. Congratulations anyway.",
+      "it": "Hai attraversato l'oro, ti sei messo davanti a Min-Os e lui non ti ha mangiato. Avevo fatto una piccola scommessa sull'esito contrario, quindi la tua sopravvivenza, in un certo senso, mi costa cara. Congratulazioni lo stesso."
+     },
+     "next": "b2_lore"
+    },
+    "b2_lore": {
+     "text": {
+      "en": "Ahead are the sarcophagi of people who were very sure of themselves, and at the bottom, in salt, the coldest sin there is. Past that, a herald with a crocodile's manners guards the stairs up. Rest here. Buy something shiny. Talk to me; I am told I am delightful in small doses and transformative in large ones.",
+      "it": "Più avanti ci sono i sarcofagi di gente molto sicura di sé, e in fondo, nel sale, il peccato più freddo che ci sia. Oltre, un araldo con le maniere di un coccodrillo sorveglia la via. Riposa qui. Compra qualcosa di luccicante. Parlami; mi dicono che sono delizioso a piccole dosi e trasformativo a dosi grandi."
+     },
+     "set": "met_b2"
+    },
+    "b3_first": {
+     "text": {
+      "en": "Marble. Stairs. Forty-two altars, each with an accusation folded inside it like a letter. Here you say what you have not done, and the stone decides whether you mean it. I find the whole arrangement very restful. I have done everything.",
+      "it": "Marmo. Scale. Quarantadue altari, ciascuno con un'accusa ripiegata dentro come una lettera. Qui dici ciò che non hai fatto, e la pietra decide se lo pensi davvero. Trovo tutto l'insieme molto riposante. Io ho fatto tutto."
+     },
+     "next": "b3_tip"
+    },
+    "b3_tip": {
+     "text": {
+      "en": "Speak at seven altars and the upper gate opens. Speak at all forty-two and someone very old will notice. On the eastern terrace a man stands inside a pillar of sunlight because he talked his friends off the edge of the world. He is optional. So, frankly, are you.",
+      "it": "Parla a sette altari e il cancello superiore si aprirà. Parla a tutti e quarantadue e qualcuno di molto antico se ne accorgerà. Sulla terrazza orientale c'è un uomo dentro un pilastro di sole, perché a parole ha portato gli amici oltre il bordo del mondo. È facoltativo. Anche tu, a dirla tutta."
+     },
+     "set": "met_b3"
+    },
+    "b4_first": {
+     "text": {
+      "en": "The Hall of the Golden Scales. Look at the ceiling. No, don't, you'll walk into a guardian. At the far end Osiris sits, green as a good harvest, and beside him the scales. I will be honest because it costs me nothing now: I do not know what your heart weighs. Nobody does until it is on the pan. Not even you. Especially not you.",
+      "it": "La Sala della Bilancia d'Oro. Guarda il soffitto. No, non farlo, sbatteresti contro un guardiano. In fondo siede Osiride, verde come un buon raccolto, e accanto a lui la bilancia. Sarò onesto, perché ormai non mi costa niente: non so quanto pesi il tuo cuore. Nessuno lo sa finché non è sul piatto. Nemmeno tu. Soprattutto tu."
+     },
+     "next": "b4_ready"
+    },
+    "b4_ready": {
+     "text": {
+      "light": {
+       "en": "Light as you are, you might find the Weighing rather dull. Dull is good. Dull is the Field of Reeds.",
+       "it": "Con quel cuore così leggero, la Pesatura potrebbe sembrarti noiosa. Noioso è bello. Noioso è il Campo dei Giunchi."
+      },
+      "clouded": {
+       "en": "You could still lighten it. There are altars behind you and honesty in front of you. Either will do. Both would be showing off.",
+       "it": "Potresti ancora alleggerirlo. Alle tue spalle ci sono altari, davanti a te c'è l'onestà. Basta l'una o l'altra cosa. Tutte e due sarebbe esibizionismo."
+      },
+      "heavy": {
+       "en": "If I were you, and thank every god that I am not, I would go back to the Terraces and say some true things out loud before anyone puts you on a pan.",
+       "it": "Se fossi in te, e ringrazio ogni dio di non esserlo, tornerei alle Terrazze a dire ad alta voce qualche cosa vera, prima che qualcuno ti metta su un piatto."
+      }
+     },
+     "set": "met_b4"
+    },
+    "b5_first": {
+     "text": {
+      "en": "Don't touch the water. I know, I know, you've touched every other thing in the Duat. This lake burns the lie out of whatever falls in; the trouble is that most things are mostly lie, so there is very little left to climb out. The causeway is safe, except where it isn't: when the stones glow, step aside. The fire comes up a moment later, punctual as a tax collector.",
+      "it": "Non toccare l'acqua. Lo so, lo so, nel Duat hai toccato tutto il resto. Questo lago brucia via la menzogna da chi ci cade dentro; il guaio è che quasi tutto è quasi solo menzogna, quindi resta ben poco che possa risalire. La strada è sicura, tranne dove non lo è: quando le pietre brillano, spostati. Il fuoco arriva un momento dopo, puntuale come un esattore."
+     },
+     "next": "b5_tip"
+    },
+    "b5_tip": {
+     "text": {
+      "en": "On the island lies Apep. Every night he coils across the sun's road, and every night he is cut to pieces and doesn't learn. You and he will get on. Beyond him the barque of Ra is moored, waiting for a passenger with good timing. It sails to the Hall.",
+      "it": "Oltre quel cancello c'è Apep. Ogni notte si arrotola sulla strada del sole, e ogni notte viene fatto a pezzi e non impara. Andrete d'accordo. Dopo di lui è ormeggiata la barca di Ra, in attesa di un passeggero dal buon tempismo. Va fino alla Sala."
+     },
+     "set": "met_b5"
+    },
+    "advice_b5": {
+     "text": {
+      "en": "Fire geysers: watch the stones, not your feet. Enemies are as flammable as you are, so lead them over a glowing stone and let the lake do the work. As for the serpent: he spits from afar, he lashes the ground close in, and you can parry neither. When the sun goes out of his eyes, roll through the dark beam. Do not stand and admire it. It is not admiring you.",
+      "it": "Getti di fuoco: guarda le pietre, non i tuoi piedi. I nemici sono infiammabili quanto te, quindi portali sopra una pietra che brilla e lascia fare al lago. Quanto al serpente: sputa da lontano, frusta il suolo da vicino, e non puoi parare nessuna delle due cose. Quando il sole gli esce dagli occhi, rotola attraverso il raggio scuro. Non restare lì ad ammirarlo. Lui non sta ammirando te."
+     }
+    },
+    "ng_b1": {
+     "text": {
+      "light": {
+       "en": "You again. Lighter, wiser and back at the start, which is the Duat's idea of a joke. The guardians have been told about you. They have trained. They have new friends. I, as ever, have the brazier.",
+       "it": "Di nuovo tu. Con più leggerezza, più saggezza e di nuovo all'inizio, che è l'idea di umorismo del Duat. Ai guardiani hanno parlato di te. Si sono allenati. Hanno nuovi amici. Io, come sempre, ho il braciere."
+      },
+      "clouded": {
+       "en": "Round two. Everything you killed has got up, had a stretch, and brought a cousin. You kept your strength, I see. Keep your wits too; you'll need them more than last time, and you barely had enough then.",
+       "it": "Secondo giro. Tutto quello che hai ucciso si è rialzato, si è stiracchiato e ha portato un cugino. Vedo che la forza l'hai tenuta. Tieni anche il cervello; te ne servirà più dell'altra volta, e l'altra volta bastava appena."
+      },
+      "heavy": {
+       "en": "Back to the river with a heart like a millstone and a sword arm to match. The Duat is harder this cycle. It is a kindness: it's trying to make you work it off.",
+       "it": "Di nuovo al fiume, con un cuore come una macina e un braccio che gli somiglia. In questo ciclo il Duat è più duro. È una gentilezza: cerca di fartelo smaltire."
+      }
+     },
+     "set": "met_b1",
+     "next": "hub"
+    },
+    "ng_b3": {
+     "text": {
+      "en": "The altars are the same forty-two. The ushabti are not. They have been promoted. Speak your truths quickly; the stone listens no slower, but the floor is fuller.",
+      "it": "Gli altari sono gli stessi quarantadue. Gli ushabti no. Hanno avuto una promozione. Di' le tue verità in fretta; la pietra ascolta come prima, ma il pavimento è più affollato."
+     },
+     "set": "met_b3"
+    },
+    "ng_b5": {
+     "text": {
+      "en": "The lake runs hotter this cycle and the serpent woke up hungrier. He has learnt nothing, of course. He has only got larger, which in his family is the same thing.",
+      "it": "In questo ciclo il lago è più caldo e il serpente si è svegliato più affamato. Non ha imparato niente, naturalmente. È solo cresciuto, che nella sua famiglia è la stessa cosa."
+     },
+     "set": "met_b5"
+    },
+    "ng_b4": {
+     "text": {
+      "en": "Second Weighing. The scales have no memory, which is the only mercy in this place. Whatever your heart weighed last time, it weighs what it weighs now. Go and find out.",
+      "it": "Seconda Pesatura. La bilancia non ha memoria, ed è l'unica misericordia di questo posto. Qualunque peso avesse il tuo cuore l'altra volta, adesso pesa quel che pesa. Va' a scoprirlo."
+     },
+     "set": "met_b4"
+    },
+    "hub": {
+     "text": {
+      "light": {
+       "en": "Your heart is so light today I could balance it on a whisker. Suspicious. What do you want?",
+       "it": "Oggi il tuo cuore è così leggero che potrei tenerlo in equilibrio su un baffo. Sospetto. Che cosa vuoi?"
+      },
+      "clouded": {
+       "en": "The Ba returns. Do you want sunlight on your bones, a trinket, or simply my company? The last one is free and worth more than the others.",
+       "it": "Il Ba ritorna. Vuoi sole sulle ossa, un ninnolo, o semplicemente la mia compagnia? L'ultima è gratis e vale più delle altre."
+      },
+      "heavy": {
+       "en": "You clank when you walk. That is your heart, I'm afraid. Sit down, have a flask, and think about your choices.",
+       "it": "Quando cammini fai rumore di ferraglia. È il cuore, temo. Siediti, bevi un sorso e pensa alle tue scelte."
+      }
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Show me your amulets.",
+        "it": "Fammi vedere gli amuleti."
+       },
+       "action": "shop"
+      },
+      {
+       "label": {
+        "en": "Any advice?",
+        "it": "Qualche consiglio?"
+       },
+       "next": "advice_b1",
+       "if": {
+        "at": "b1"
+       }
+      },
+      {
+       "label": {
+        "en": "Any advice?",
+        "it": "Qualche consiglio?"
+       },
+       "next": "advice_b2",
+       "if": {
+        "at": "b2"
+       }
+      },
+      {
+       "label": {
+        "en": "Any advice?",
+        "it": "Qualche consiglio?"
+       },
+       "next": "advice_b3",
+       "if": {
+        "at": "b3"
+       }
+      },
+      {
+       "label": {
+        "en": "Any advice?",
+        "it": "Qualche consiglio?"
+       },
+       "next": "advice_b4",
+       "if": {
+        "at": "b4"
+       }
+      },
+      {
+       "label": {
+        "en": "Any advice?",
+        "it": "Qualche consiglio?"
+       },
+       "next": "advice_b5",
+       "if": {
+        "at": "b5"
+       }
+      },
+      {
+       "label": {
+        "en": "What do you think of me?",
+        "it": "Che cosa pensi di me?"
+       },
+       "next": "opinion"
+      },
+      {
+       "label": {
+        "en": "Another game of Senet?",
+        "it": "Un'altra partita a Senet?"
+       },
+       "action": "senet",
+       "if": {
+        "at": "b2",
+        "flag": "senet_played"
+       }
+      },
+      {
+       "label": {
+        "en": "I found a jar of Pure Lotus Spirit...",
+        "it": "Ho trovato una giara di Puro Spirito di Loto..."
+       },
+       "next": "lotus",
+       "if": {
+        "item": "lotus_spirit"
+       }
+      },
+      {
+       "label": {
+        "en": "Goodbye.",
+        "it": "Arrivederci."
+       },
+       "end": true
+      }
+     ]
+    },
+    "advice_b1": {
+     "text": {
+      "en": "Jackal sentinels crouch before they lunge. When the blade flashes, raise your buckler at the very last breath and the sun will do the rest. People call that a Golden Parry. I call it paying attention. Then strike while they reel: a riposte hurts three times as much and is three times as satisfying.",
+      "it": "Le sentinelle sciacallo si accucciano prima di scattare. Quando la lama lampeggia, alza lo scudo all'ultimissimo respiro e il sole farà il resto. La gente la chiama Parata d'Oro. Io la chiamo stare attenti. Poi colpisci mentre barcollano: una risposta fa il triplo del male e dà il triplo della soddisfazione."
+     }
+    },
+    "advice_b2": {
+     "text": {
+      "en": "Ammit's Herald bites forward and sweeps with its tail. The tail cannot be parried, only dodged; roll toward it, not away, and you'll come out behind it with time to be rude. When the floor starts to tremble, leave. That's not advice, that's physics.",
+      "it": "L'Araldo di Ammit morde in avanti e spazza con la coda. La coda non si para, si schiva; rotola verso di lei, non via, e ti ritroverai alle sue spalle con il tempo di essere scortese. Quando il pavimento comincia a tremare, vattene. Questo non è un consiglio, è fisica."
+     }
+    },
+    "advice_b3": {
+     "text": {
+      "en": "Ushabti swing their flails in a circle, which is unparryable and, frankly, unattractive. Step back, then step in. As for Uly-Ses: he shines brightest at a distance. Get close, and he'll pulse; dodge through the pulse. Never stand in a straight line with a man who sold sunsets.",
+      "it": "Gli ushabti fanno roteare i flagelli in cerchio: imparabile e, francamente, sgraziato. Fai un passo indietro, poi uno avanti. Quanto a Uly-Ses: brilla di più da lontano. Se ti avvicini, pulserà; schiva attraverso l'onda. Mai mettersi in linea retta con un uomo che vendeva tramonti."
+     }
+    },
+    "advice_b4": {
+     "text": {
+      "en": "The guardians here are Anubis's own. Big, slow, proud. When one lifts a foot, it's going to stomp, and you cannot parry a floor. Beyond them, the throne. Whatever happens at the scales, remember: it is only the truth. It has never killed anyone who wasn't already lying down.",
+      "it": "I guardiani qui sono quelli di Anubi. Grossi, lenti, orgogliosi. Quando uno alza il piede sta per pestare, e un pavimento non si para. Oltre loro, il trono. Qualunque cosa accada alla bilancia, ricorda: è soltanto la verità. Non ha mai ucciso nessuno che non fosse già steso."
+     }
+    },
+    "opinion": {
+     "text": {
+      "light": {
+       "en": "I think you are walking toward the light with your eyes open, which is unusual and slightly irritating. Carry on.",
+       "it": "Penso che tu stia camminando verso la luce a occhi aperti, il che è insolito e vagamente irritante. Continua."
+      },
+      "clouded": {
+       "en": "I think you are a perfectly ordinary soul: a bit of gold, a bit of sand, and a great deal of 'I was going to'. That's not an insult. That's a population.",
+       "it": "Penso che la tua sia un'anima perfettamente ordinaria: un po' d'oro, un po' di sabbia e una gran quantità di «stavo per». Non è un insulto. È una popolazione."
+      },
+      "heavy": {
+       "en": "I think the scale is going to make a noise when you step near it. I think you should not let it. There is still time; there is always slightly less of it than you think.",
+       "it": "Penso che la bilancia farà un rumore quando ti avvicinerai. Penso che non dovresti permetterglielo. C'è ancora tempo; ce n'è sempre un po' meno di quanto credi."
+      }
+     }
+    },
+    "lotus": {
+     "text": {
+      "en": "Is that... Pure Lotus Spirit? Give it here. No. Give it here slowly, the way one hands a crown to a king.",
+      "it": "È... Puro Spirito di Loto? Dammelo. No. Dammelo piano, come si porge una corona a un re."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Give him the jar.",
+        "it": "Dagli la giara."
+       },
+       "action": "giveLotus"
+      },
+      {
+       "label": {
+        "en": "Keep it.",
+        "it": "Tienila."
+       },
+       "end": true
+      }
+     ]
+    },
+    "senet_offer": {
+     "text": {
+      "en": "Three times in a row. You keep returning like a tide with no sense of dignity. Very well: a game. Senet. If you win, I give you something that belonged to a better player than either of us. If you lose, you never mention this.",
+      "it": "Tre volte di fila. Continui a tornare come una marea senza senso del decoro. E va bene: una partita. Senet. Se vinci, ti do una cosa appartenuta a chi giocava meglio di noi due. Se perdi, non ne parlerai mai."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Throw the sticks.",
+        "it": "Lancia i bastoncini."
+       },
+       "action": "senet"
+      },
+      {
+       "label": {
+        "en": "Not now.",
+        "it": "Non ora."
+       },
+       "end": true
+      }
+     ]
+    }
+   }
+  },
+  "kharon": {
+   "name": {
+    "en": "Khar-On",
+    "it": "Khar-On"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "ferried"
+     },
+     "node": "after"
+    },
+    {
+     "if": {
+      "flag": "kharon_yielded"
+     },
+     "node": "yield"
+    },
+    {
+     "if": {
+      "flag": "met_kharon"
+     },
+     "node": "ask"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "text": {
+      "en": "Another Ba with wet feet and a dry mouth. This is the river of molten gold. It is very beautiful and it will strip you down to the idea of a skeleton in the time it takes to say 'beautiful'. I ferry. I am paid. Both of those things were true before your gods were carved.",
+      "it": "Un altro Ba con i piedi bagnati e la bocca asciutta. Questo è il fiume d'oro fuso. È bellissimo, e ti ridurrà all'idea di uno scheletro nel tempo che ci vuole a dire «bellissimo». Io traghetto. Io vengo pagato. Erano vere tutte e due le cose prima che scolpissero i tuoi dèi."
+     },
+     "set": "met_kharon",
+     "next": "fare"
+    },
+    "fare": {
+     "text": {
+      "en": "The fare is a heart scarab. Clay will do; I am not proud, only punctual. Or fight me on the bank for the privilege, and when you lose, come back with the scarab.",
+      "it": "Il prezzo è uno scarabeo del cuore. L'argilla va bene; non sono orgoglioso, solo puntuale. Oppure battiti con me sulla riva per il privilegio, e quando avrai perso torna con lo scarabeo."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Give him the clay scarab.",
+        "it": "Dagli lo scarabeo d'argilla."
+       },
+       "next": "paid",
+       "if": {
+        "item": "clay_scarab"
+       }
+      },
+      {
+       "label": {
+        "en": "Offer the lapis scarab.",
+        "it": "Offri lo scarabeo di lapislazzuli."
+       },
+       "next": "refuse30b",
+       "if": {
+        "item": "heart_scarab_30b"
+       }
+      },
+      {
+       "label": {
+        "en": "I'll fight you for passage.",
+        "it": "Mi batterò per passare."
+       },
+       "next": "duel"
+      },
+      {
+       "label": {
+        "en": "I'll come back.",
+        "it": "Tornerò."
+       },
+       "end": true
+      }
+     ]
+    },
+    "ask": {
+     "text": {
+      "en": "Back again. Scarab, or sword?",
+      "it": "Di nuovo qui. Scarabeo o spada?"
+     },
+     "next": "fare"
+    },
+    "refuse30b": {
+     "text": {
+      "en": "Put that away. That one has a spell on it with your name in the margin. I do not carry other people's luck; it unbalances the boat.",
+      "it": "Mettilo via. Quello ha sopra una formula con il tuo nome a margine. Io non trasporto la fortuna degli altri; sbilancia la barca."
+     },
+     "next": "fare"
+    },
+    "paid": {
+     "text": {
+      "en": "Fair. Sit in the middle. Do not trail your fingers in the gold; you'll want them later for pointing at things.",
+      "it": "Giusto. Siediti al centro. Non lasciare che le dita sfiorino l'oro; più tardi ti serviranno per indicare le cose."
+     },
+     "take": "clay_scarab",
+     "deed": "honestFare",
+     "action": "ferry"
+    },
+    "duel": {
+     "text": {
+      "en": "Good. I get so few conversations.",
+      "it": "Bene. Ho così poche conversazioni."
+     },
+     "action": "duel"
+    },
+    "yield": {
+     "text": {
+      "en": "Enough. Enough! You have made your point, and several holes in my oar. Get in. I take payment in respect as well, though the exchange rate is poor.",
+      "it": "Basta. Basta! Hai fatto valere le tue ragioni, e parecchi buchi nel mio remo. Sali. Accetto pagamenti anche in rispetto, benché il cambio sia pessimo."
+     },
+     "action": "ferry"
+    },
+    "after": {
+     "text": {
+      "en": "I don't do return trips. Nobody has ever asked for one. Behind you is the Colonnade; go and be judged.",
+      "it": "Non faccio viaggi di ritorno. Nessuno me ne ha mai chiesto uno. Dietro di te c'è il giudice; va' a farti giudicare."
+     }
+    }
+   }
+  },
+  "minos": {
+   "name": {
+    "en": "Min-Os",
+    "it": "Min-Os"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "judged"
+     },
+     "node": "after"
+    },
+    {
+     "node": "judge"
+    }
+   ],
+   "nodes": {
+    "judge": {
+     "text": {
+      "light": {
+       "en": "Stand still. Let the tail count. ... One coil. Barely. You belong near the light, little Ba, though you seem to have taken the scenic route to it.",
+       "it": "Non muoverti. Lascia contare la coda. ... Una spira. A malapena. Il tuo posto è vicino alla luce, piccolo Ba, anche se per arrivarci sembri aver preso la strada panoramica."
+      },
+      "clouded": {
+       "en": "Stand still. Let the tail count. ... Three coils. The middle gates for you: enough sun to see by, enough sand to sting.",
+       "it": "Non muoverti. Lascia contare la coda. ... Tre spire. Per te i cancelli di mezzo: abbastanza sole per vederci, abbastanza sabbia per pungere."
+      },
+      "heavy": {
+       "en": "Stand still. Let the tail count. ... Seven coils, and it wants an eighth. Your heart drags at your ribs like an anchor in the mud. Go in. Walk carefully.",
+       "it": "Non muoverti. Lascia contare la coda. ... Sette spire, e ne vorrebbe un'ottava. Il cuore ti trascina le costole come un'ancora nel fango. Entra. Cammina con prudenza."
+      }
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "What do the coils mean?",
+        "it": "Che cosa significano le spire?"
+       },
+       "next": "coils"
+      },
+      {
+       "label": {
+        "en": "Can a heart be lightened?",
+        "it": "Un cuore si può alleggerire?"
+       },
+       "next": "lighten"
+      },
+      {
+       "label": {
+        "en": "Let me pass.",
+        "it": "Lasciami passare."
+       },
+       "next": "pass"
+      }
+     ]
+    },
+    "coils": {
+     "text": {
+      "en": "Each coil is a gate. The tail goes round once for every gate a soul must walk through before it can be weighed honestly. It is not a punishment. It is a distance. Some of you live very far from yourselves.",
+      "it": "Ogni spira è un cancello. La coda gira una volta per ogni cancello che un'anima deve attraversare prima di poter essere pesata onestamente. Non è una punizione. È una distanza. Alcuni di voi abitano molto lontano da se stessi."
+     },
+     "next": "judge2"
+    },
+    "lighten": {
+     "text": {
+      "en": "By saying true things where stone can hear them. On the Terraces above there are forty-two altars. Mercy helps. Chaos does not. That is all the law I am permitted to give away for free.",
+      "it": "Dicendo cose vere dove la pietra può sentirle. Sulle Terrazze, molto più avanti, ci sono quarantadue altari. La misericordia aiuta. Il caos no. È tutta la legge che mi è permesso regalare."
+     },
+     "next": "judge2"
+    },
+    "judge2": {
+     "text": {
+      "en": "Anything else? The tail is getting cramp.",
+      "it": "Altro? Alla coda sta venendo un crampo."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "What do the coils mean?",
+        "it": "Che cosa significano le spire?"
+       },
+       "next": "coils"
+      },
+      {
+       "label": {
+        "en": "Can a heart be lightened?",
+        "it": "Un cuore si può alleggerire?"
+       },
+       "next": "lighten"
+      },
+      {
+       "label": {
+        "en": "Let me pass.",
+        "it": "Lasciami passare."
+       },
+       "next": "pass"
+      }
+     ]
+    },
+    "pass": {
+     "text": {
+      "en": "Then take this: a papyrus with your own spells written on it. Every soul is given one; almost none read it. In your left hand it will not stop a blade as well as a buckler, but it will speak the Utterance of Ra. Change hands at any brazier. Pass.",
+      "it": "Allora prendi questo: un papiro con sopra le tue formule. Ne danno uno a ogni anima; quasi nessuna lo legge. Nella mano sinistra non ferma una lama bene come uno scudo, ma pronuncia la Parola di Ra. Cambia mano a qualsiasi braciere. Passa."
+     },
+     "set": "judged",
+     "give": "papyrus",
+     "learn": "ra_utterance",
+     "action": "openGate:gate_minos",
+     "next": "bc"
+    },
+    "bc": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "He has judged every soul since the first one tripped over the threshold, and he still counts on his tail. I count on my claws. Both methods are reliable; only one of us is honest about why.",
+      "it": "Ha giudicato ogni anima da quando la prima è inciampata sulla soglia, e conta ancora sulla coda. Io conto sugli artigli. Sono metodi affidabili entrambi; solo uno di noi è onesto sul perché."
+     }
+    },
+    "after": {
+     "text": {
+      "en": "Judged is judged. Go on. The tail needs its rest.",
+      "it": "Chi è giudicato è giudicato. Va'. La coda ha bisogno di riposo."
+     }
+    }
+   }
+  },
+  "lovers": {
+   "name": {
+    "en": "Pa-Hotep & Fran-Seshet",
+    "it": "Pa-Hotep e Fran-Seshet"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "lovers_done"
+     },
+     "node": "after"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "speaker": {
+      "en": "Pa-Hotep",
+      "it": "Pa-Hotep"
+     },
+     "text": {
+      "en": "Don't come closer; the storm will take your eyes. We can't see either. We've stopped minding.",
+      "it": "Non avvicinarti troppo; la tempesta ti prenderà gli occhi. Nemmeno noi ci vediamo. Abbiamo smesso di farci caso."
+     },
+     "next": "fran1"
+    },
+    "fran1": {
+     "speaker": {
+      "en": "Fran-Seshet",
+      "it": "Fran-Seshet"
+     },
+     "text": {
+      "en": "We were scribes in the same office. Every day we copied the same story: a love poem about two people who should not have loved each other. One afternoon we stopped copying and started reading. That was the day. We have been in this golden wind ever since, holding the scroll between us.",
+      "it": "Eravamo scribi nello stesso ufficio. Ogni giorno copiavamo la stessa storia: un poema d'amore su due persone che non avrebbero dovuto amarsi. Un pomeriggio abbiamo smesso di copiare e cominciato a leggere. Quello fu il giorno. Da allora siamo in questo vento d'oro, e reggiamo il rotolo tra noi."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Is the wind a punishment?",
+        "it": "Il vento è una punizione?"
+       },
+       "next": "wind"
+      },
+      {
+       "label": {
+        "en": "May I see the scroll?",
+        "it": "Posso vedere il rotolo?"
+       },
+       "next": "scroll"
+      }
+     ]
+    },
+    "wind": {
+     "speaker": {
+      "en": "Pa-Hotep",
+      "it": "Pa-Hotep"
+     },
+     "text": {
+      "en": "It is the same wind that blew through us when we were alive. The gods didn't invent it. They only stopped it from ending.",
+      "it": "È lo stesso vento che ci attraversava da vivi. Gli dèi non l'hanno inventato. Gli hanno solo impedito di finire."
+     },
+     "next": "scroll"
+    },
+    "scroll": {
+     "speaker": {
+      "en": "Fran-Seshet",
+      "it": "Fran-Seshet"
+     },
+     "text": {
+      "en": "Here. It is only the first page; we never reached the second.\n\n'Your name is a boat I cannot stop rowing.\nThe river is a lie I tell the reeds.\nIf the gods weigh this, let them weigh it gently:\nit was only the afternoon, and we were only reading.'",
+      "it": "Ecco. È solo la prima pagina; alla seconda non siamo mai arrivati.\n\n«Il tuo nome è una barca che non so smettere di remare.\nIl fiume è una bugia che racconto alle canne.\nSe gli dèi pesano questo, lo pesino piano:\nera solo il pomeriggio, e stavamo solo leggendo.»"
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Let them keep the scroll.",
+        "it": "Lascia loro il rotolo."
+       },
+       "next": "keep"
+      },
+      {
+       "label": {
+        "en": "Take the scroll. It's worth a fortune in Ka.",
+        "it": "Prendi il rotolo. Vale una fortuna in Ka."
+       },
+       "next": "steal"
+      }
+     ]
+    },
+    "keep": {
+     "speaker": {
+      "en": "Pa-Hotep",
+      "it": "Pa-Hotep"
+     },
+     "text": {
+      "en": "Thank you. We would have let you take it, you know. That is rather the problem with us.",
+      "it": "Grazie. Te l'avremmo lasciato prendere, sai. In fondo è questo il nostro problema."
+     },
+     "set": "lovers_done",
+     "deed": "mercy",
+     "next": "bc"
+    },
+    "steal": {
+     "speaker": {
+      "en": "Fran-Seshet",
+      "it": "Fran-Seshet"
+     },
+     "text": {
+      "en": "Oh. Well. Perhaps someone will finish it.",
+      "it": "Oh. Beh. Forse qualcuno lo finirà."
+     },
+     "set": "lovers_done",
+     "deed": "stealScroll",
+     "ka": 400,
+     "next": "bc_steal"
+    },
+    "bc": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "Lust, the priests call it, because they have a word for everything they could not afford. Two scribes who read the wrong poem at the right moment. I have seen far worse sins committed with far less literature.",
+      "it": "Lussuria, la chiamano i sacerdoti, che hanno una parola per tutto ciò che non potevano permettersi. Due scribi che hanno letto la poesia sbagliata al momento giusto. Ho visto peccati molto peggiori commessi con molta meno letteratura."
+     }
+    },
+    "bc_steal": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "You robbed two blind lovers of their only page. I want you to know that I will be telling this story at parties. Unflatteringly. With gestures.",
+      "it": "Hai derubato due amanti ciechi della loro unica pagina. Voglio che tu sappia che racconterò questa storia alle feste. In modo poco lusinghiero. Con i gesti."
+     }
+    },
+    "after": {
+     "speaker": {
+      "en": "Pa-Hotep",
+      "it": "Pa-Hotep"
+     },
+     "text": {
+      "en": "Is someone there? The wind sounds different when somebody listens.",
+      "it": "C'è qualcuno? Il vento ha un altro suono quando qualcuno ascolta."
+     }
+    }
+   }
+  },
+  "farinata": {
+   "name": {
+    "en": "Fari-Nata",
+    "it": "Fari-Nata"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "farinata_done"
+     },
+     "node": "after"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "text": {
+      "en": "So. Another one walks past my tomb without bowing. Who were your fathers? ... No, never mind, you'd lie. Everyone here lies except me, which is why they buried me in alabaster: so the world could see straight through to my opinions.",
+      "it": "Ecco. Un altro che passa davanti alla mia tomba senza inchinarsi. Chi furono i tuoi padri? ... No, lascia stare, mentiresti. Qui mentono tutti tranne me, ed è per questo che mi hanno sepolto nell'alabastro: perché il mondo potesse vedere le mie opinioni in trasparenza."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Why are you in a sarcophagus?",
+        "it": "Perché sei in un sarcofago?"
+       },
+       "next": "why"
+      },
+      {
+       "label": {
+        "en": "What was your heresy?",
+        "it": "Qual è stata la tua eresia?"
+       },
+       "next": "heresy"
+      }
+     ]
+    },
+    "heresy": {
+     "text": {
+      "en": "Heresy is a disagreement that lost. Mine lost to the entire afterlife. Still, I hold my head up. It is the only part of me they left out of the box.",
+      "it": "L'eresia è un disaccordo che ha perso. Il mio ha perso contro l'intero aldilà. Eppure tengo alta la testa. È l'unica parte di me che hanno lasciato fuori dalla cassa."
+     },
+     "next": "why"
+    },
+    "why": {
+     "text": {
+      "en": "I told the priests the soul ends with the body. No Duat, no scales, no feather. I said it on the temple steps in a loud voice, and then I died and woke up waist-deep in proof that I was wrong. It is very embarrassing. I have decided to remain defiant about it.",
+      "it": "Dissi ai sacerdoti che l'anima finisce con il corpo. Niente Duat, niente bilancia, niente piuma. Lo dissi a gran voce sui gradini del tempio, e poi morii e mi svegliai immerso fino alla cintola nella prova che avevo torto. È molto imbarazzante. Ho deciso di continuare a sfidarla."
+     },
+     "next": "offer"
+    },
+    "offer": {
+     "text": {
+      "en": "Here. Take this. A scroll of Isfet, the chaos before creation. It burns. The gods hate it because it works without asking them. Every time you use it, your heart will remember. Most people find that a fair price.",
+      "it": "Ecco. Prendi questo. Un rotolo di Isfet, il caos prima della creazione. Brucia. Gli dèi lo odiano perché funziona senza chiedere loro il permesso. Ogni volta che lo userai, il tuo cuore se ne ricorderà. Per quasi tutti è un prezzo onesto."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Take the scroll of Isfet.",
+        "it": "Prendi il rotolo di Isfet."
+       },
+       "next": "take"
+      },
+      {
+       "label": {
+        "en": "Refuse it.",
+        "it": "Rifiutalo."
+       },
+       "next": "refuse"
+      }
+     ]
+    },
+    "take": {
+     "text": "Good. Now at least one of us will cause some trouble. Press F, or the Spell button, and think of every priest who ever told you to wait your turn.",
+     "set": "farinata_done",
+     "give": "isfet_scroll",
+     "learn": "isfet_flame",
+     "deed": "takeIsfetScroll",
+     "next": "bc"
+    },
+    "refuse": {
+     "text": {
+      "en": "Coward. Or wise. From in here they look exactly the same.",
+      "it": "Vigliaccheria. O saggezza. Da qui dentro sono identiche."
+     },
+     "set": "farinata_done",
+     "next": "bc"
+    },
+    "bc": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "Fari-Nata. Too proud to sit up, too proud to lie down, so the gods let him do neither. Heresy is a lonely sin; you need a whole crowd to disagree with. Notice that he still gives directions to a Duat he doesn't believe in.",
+      "it": "Fari-Nata. Troppo orgoglioso per alzarsi, troppo orgoglioso per sdraiarsi, così gli dèi non gli permettono né l'uno né l'altro. L'eresia è un peccato solitario; ci vuole una folla intera con cui non essere d'accordo. Nota che dà ancora indicazioni per un Duat in cui non crede."
+     }
+    },
+    "after": {
+     "text": {
+      "en": "Still here. Still right, in all the ways that matter to me.",
+      "it": "Ancora qui. Ancora nel giusto, in tutti i modi che m'importano."
+     }
+    }
+   }
+  },
+  "ugonebu": {
+   "name": {
+    "en": "Ugo-Nebu",
+    "it": "Ugo-Nebu"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "ugo_done"
+     },
+     "node": "after"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "text": {
+      "en": "Mm. Don't look. Don't watch me eat. This is the funerary mask of Vizier Rag-Heru. Solid gold. When the Nile failed, he sealed me and my sons in a granary and told the Pharaoh we had stolen the grain. We had not. ... We had not.",
+      "it": "Mm. Non guardare. Non guardarmi mangiare. Questa è la maschera funeraria del visir Rag-Heru. Oro massiccio. Quando il Nilo mancò, chiuse me e i miei figli in un granaio e disse al Faraone che avevamo rubato il grano. Non era vero. ... Non era vero."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "What happened to your sons?",
+        "it": "Che ne è stato dei tuoi figli?"
+       },
+       "next": "sons"
+      },
+      {
+       "label": {
+        "en": "Why gnaw the mask?",
+        "it": "Perché rosicchi la maschera?"
+       },
+       "next": "mask"
+      }
+     ]
+    },
+    "sons": {
+     "text": {
+      "en": "Don't. The salt keeps that part. The salt keeps everything; that is what salt is for. I will tell you only that I was the last one to stop talking.",
+      "it": "No. Quella parte la tiene il sale. Il sale conserva tutto; è a questo che serve. Ti dirò solo che fui l'ultimo a smettere di parlare."
+     },
+     "next": "mask"
+    },
+    "mask": {
+     "text": {
+      "en": "Because his face is here and he is not. Because gold does not bleed, so I may chew forever. Because if I stop, I will have to think about what I would rather be doing, and there is nothing I would rather be doing.",
+      "it": "Perché la sua faccia è qui e lui no. Perché l'oro non sanguina, e così posso masticare per sempre. Perché se smetto dovrò pensare a che cosa preferirei fare, e non c'è niente che preferirei fare."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Put the mask down. Let it go.",
+        "it": "Metti giù la maschera. Lascia andare."
+       },
+       "next": "mercy"
+      },
+      {
+       "label": {
+        "en": "He deserved it. Keep chewing.",
+        "it": "Se lo meritava. Continua a masticare."
+       },
+       "next": "cruel"
+      },
+      {
+       "label": {
+        "en": "Say nothing and leave.",
+        "it": "Non dire nulla e vattene."
+       },
+       "next": "leave"
+      }
+     ]
+    },
+    "mercy": {
+     "text": {
+      "en": "...Let it go. Ha. You say it as if it were a stone and not a tooth. ... I'll hold it a while instead of biting it. Holding is different. Go on, little light.",
+      "it": "...Lascia andare. Ah. Lo dici come se fosse una pietra e non un dente. ... La terrò in mano un po', invece di morderla. Tenere è un'altra cosa. Va', piccola luce."
+     },
+     "set": "ugo_done",
+     "deed": "mercy",
+     "next": "bc"
+    },
+    "cruel": {
+     "text": {
+      "en": "Yes. Yes, he did. Thank you. Thank you. (He bites down. Somewhere in your chest, something settles a little lower.)",
+      "it": "Sì. Sì, se lo meritava. Grazie. Grazie. (Affonda i denti. Da qualche parte nel tuo petto, qualcosa si posa un po' più in basso.)"
+     },
+     "set": "ugo_done",
+     "deed": "cruelWords",
+     "next": "bc"
+    },
+    "leave": {
+     "text": {
+      "en": "Go, then. Everyone does.",
+      "it": "Va', allora. Lo fanno tutti."
+     },
+     "set": "ugo_done",
+     "next": "bc"
+    },
+    "bc": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "Treachery: the deepest of the old sins and the coldest. They keep it in salt so it won't spoil. He was betrayed, and now he betrays himself forever, one mouthful at a time. If you want a lesson from him, here it is: revenge is the only meal that leaves you hungrier.",
+      "it": "Tradimento: il più profondo dei vecchi peccati, e il più freddo. Lo tengono nel sale perché non vada a male. Fu tradito, e ora tradisce se stesso per sempre, un boccone alla volta. Se vuoi una lezione da lui, eccola: la vendetta è l'unico pasto che ti lascia più fame di prima."
+     }
+    },
+    "after": {
+     "text": {
+      "en": "Mm.",
+      "it": "Mm."
+     }
+    }
+   }
+  },
+  "ulyses": {
+   "name": {
+    "en": "Uly-Ses",
+    "it": "Uly-Ses"
+   },
+   "entry": [
+    {
+     "if": {
+      "boss": "ulyses"
+     },
+     "node": "defeated"
+    },
+    {
+     "if": {
+      "flag": "met_ulyses"
+     },
+     "node": "challenge"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "text": {
+      "en": "Ah, a traveller! Come closer, closer, I'll tell you about the edge of the world. I sailed there, you know. Past the last temple, past the last star the priests had a name for. My crew wanted to turn back. I gave them a speech. It was a very good speech. I am still inside it.",
+      "it": "Ah, qualcuno che viaggia! Avvicinati, avvicinati, ti racconto del bordo del mondo. Ci sono arrivato in barca, sai. Oltre l'ultimo tempio, oltre l'ultima stella a cui i sacerdoti avessero dato un nome. Il mio equipaggio voleva tornare indietro. Io feci loro un discorso. Era un discorso bellissimo. Ci sono ancora dentro."
+     },
+     "set": "met_ulyses",
+     "choices": [
+      {
+       "label": {
+        "en": "Where is your crew?",
+        "it": "Dov'è il tuo equipaggio?"
+       },
+       "next": "crew"
+      },
+      {
+       "label": {
+        "en": "Why are you in a pillar?",
+        "it": "Perché sei in un pilastro?"
+       },
+       "next": "pillar"
+      }
+     ]
+    },
+    "crew": {
+     "text": {
+      "en": "Following me, as they always did. Into the light at the end of the sea. It was beautiful. It was the last beautiful thing. I persuaded them with eleven words, and I have had eternity to count them.",
+      "it": "Mi seguono, come hanno sempre fatto. Nella luce in fondo al mare. Era bella. Fu l'ultima cosa bella. Li convinsi con undici parole, e ho avuto l'eternità per contarle."
+     },
+     "next": "pillar"
+    },
+    "pillar": {
+     "text": {
+      "en": "This is what a clever tongue becomes when the gods are tired of it: a column of sunlight that cannot stop shining. I burn whoever comes near. Not out of malice. Out of habit. ... Would you like to find out whether you are faster than a habit?",
+      "it": "Ecco che cosa diventa una lingua abile quando gli dèi ne sono stanchi: una colonna di sole che non può smettere di splendere. Brucio chiunque si avvicini. Non per cattiveria. Per abitudine. ... Ti va di scoprire se sei più veloce di un'abitudine?"
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Fight Uly-Ses.",
+        "it": "Combatti Uly-Ses."
+       },
+       "action": "boss:ulyses"
+      },
+      {
+       "label": {
+        "en": "Not today.",
+        "it": "Non oggi."
+       },
+       "end": true
+      }
+     ]
+    },
+    "challenge": {
+     "text": {
+      "en": "Back to be persuaded? Come, come. The sea is right here.",
+      "it": "Di nuovo qui a farti convincere? Vieni, vieni. Il mare è proprio qui."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Fight Uly-Ses.",
+        "it": "Combatti Uly-Ses."
+       },
+       "action": "boss:ulyses"
+      },
+      {
+       "label": {
+        "en": "Leave.",
+        "it": "Vattene."
+       },
+       "end": true
+      }
+     ]
+    },
+    "defeated": {
+     "text": {
+      "en": "Ahh. Dark. Dark, finally, a little. Thank you, traveller. Take this shard; it remembers how to say no to the sun. Better than I ever did.",
+      "it": "Ahh. Buio. Finalmente un po' di buio. Grazie, chiunque tu sia. Prendi questa scheggia; ricorda come si dice di no al sole. Meglio di quanto abbia mai saputo fare io."
+     },
+     "next": "bc"
+    },
+    "bc": {
+     "speaker": {
+      "en": "Behemoth",
+      "it": "Behemoth"
+     },
+     "text": {
+      "en": "Fraudulent counsel. He talked good people into a beautiful death and called it adventure, so the gods made him a lighthouse that sinks ships. I admire the craftsmanship of the punishment, if not the man.",
+      "it": "Consiglio fraudolento. Ha convinto della brava gente ad andare verso una morte bellissima e l'ha chiamata avventura, così gli dèi ne hanno fatto un faro che affonda le navi. Ammiro la fattura della punizione, se non l'uomo."
+     }
+    }
+   }
+  },
+  "ra": {
+   "name": {
+    "en": "The Barque of Ra",
+    "it": "La Barca di Ra"
+   },
+   "entry": [
+    {
+     "if": {
+      "flag": "met_ra"
+     },
+     "node": "again"
+    },
+    {
+     "node": "meet"
+    }
+   ],
+   "nodes": {
+    "meet": {
+     "speaker": {
+      "en": "Ra, the Night Sun",
+      "it": "Ra, il Sole di Notte"
+     },
+     "text": {
+      "en": "Ram-headed and very tired, the sun sits in his shrine with his eyes half shut. 'So you are the one who cut the serpent. Every night someone has to. Usually it is my crew, and my crew is three gods, a cat-headed knife and a navigator who is mostly a hymn. They are grateful. I am grateful. The serpent will be back tomorrow; he is grateful for nothing.'",
+      "it": "Con la testa d'ariete e una grande stanchezza, il sole siede nel suo sacrario a occhi socchiusi. «Dunque sei tu ad aver tagliato il serpente. Ogni notte qualcuno deve farlo. Di solito è il mio equipaggio, e il mio equipaggio sono tre dèi, un coltello con la testa di gatto e un timoniere che è più che altro un inno. Ti sono grati. Io ti sono grato. Il serpente tornerà domani; lui non è grato di nulla.»"
+     },
+     "set": "met_ra",
+     "next": "offer"
+    },
+    "offer": {
+     "speaker": {
+      "en": "Ra, the Night Sun",
+      "it": "Ra, il Sole di Notte"
+     },
+     "text": {
+      "light": {
+       "en": "'Your heart is light. You will be no trouble to the hull. Come aboard: the Hall is at the end of the twelfth hour, and we are nearly there.'",
+       "it": "«Il tuo cuore è leggero. Non darai pensieri allo scafo. Sali a bordo: la Sala è alla fine della dodicesima ora, e ci siamo quasi.»"
+      },
+      "clouded": {
+       "en": "'Your heart sits low in you, like a boat with something in the bilge. That is not my business; it is the scales'. Come aboard. I carry everyone to the Hall. What happens there is between you and the feather.'",
+       "it": "«Il cuore ti sta basso dentro, come una barca con qualcosa in sentina. Non è affar mio; è affare della bilancia. Sali a bordo. Io porto tutti alla Sala. Ciò che accade là è tra te e la piuma.»"
+      },
+      "heavy": {
+       "en": "'Your heart is heavy enough to sink a smaller boat. Luckily this one carries the sun. Come aboard, if you are ready to be weighed. If not, the altars are behind you. They never close.'",
+       "it": "«Il tuo cuore è così pesante che affonderebbe una barca più piccola. Per fortuna questa porta il sole. Sali a bordo, se vuoi farti pesare. Altrimenti, gli altari sono dietro di te. Non chiudono mai.»"
+      }
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Take me to the Hall.",
+        "it": "Portami alla Sala."
+       },
+       "action": "barque"
+      },
+      {
+       "label": {
+        "en": "Not yet.",
+        "it": "Non ancora."
+       },
+       "end": true
+      }
+     ]
+    },
+    "again": {
+     "speaker": {
+      "en": "Ra, the Night Sun",
+      "it": "Ra, il Sole di Notte"
+     },
+     "next": "offer",
+     "text": {
+      "en": "'Still here? The night does not wait, but I do. It is the one privilege of being the sun.'",
+      "it": "«Ancora qui? La notte non aspetta, ma io sì. È l'unico privilegio di essere il sole.»"
+     }
+    }
+   }
+  },
+  "osiris": {
+   "name": {
+    "en": "Osiris",
+    "it": "Osiride"
+   },
+   "entry": [
+    {
+     "node": "throne"
+    }
+   ],
+   "nodes": {
+    "throne": {
+     "text": {
+      "en": "Ba of the morning. You have walked the sun's long throat and arrived at noon. Behind you the twelve gates close. Before you, the scales. Lay down your sword. Nobody has ever needed one here, and very few have believed it.",
+      "it": "Ba del mattino. Hai percorso la lunga gola del sole e sei giunto all'alba. Alle tue spalle i dodici cancelli si chiudono. Davanti a te, la bilancia. Deponi la spada. Qui non è mai servita a nessuno, e pochissimi ci hanno creduto."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Tell me about the scales.",
+        "it": "Parlami della bilancia."
+       },
+       "next": "scales"
+      },
+      {
+       "label": {
+        "en": "I am ready to be weighed.",
+        "it": "Voglio essere pesato."
+       },
+       "next": "ready"
+      },
+      {
+       "label": {
+        "en": "Not yet.",
+        "it": "Non ancora."
+       },
+       "end": true
+      }
+     ]
+    },
+    "scales": {
+     "text": {
+      "en": "On the left pan, your heart. On the right, the Feather of Ma'at. Anubis reads the beam; Thoth writes down what it says. If the heart is heavier, Ammit eats it, and you begin again in the dark. If they balance, you walk into the Field of Reeds, where the barley is taller than a man and nobody is ever in a hurry.",
+      "it": "Sul piatto sinistro, il tuo cuore. Sul destro, la Piuma di Ma'at. Anubi legge la trave; Thoth scrive quello che dice. Se il cuore è più pesante, Ammit lo divora e tu ricominci nel buio. Se si equilibrano, entri nel Campo dei Giunchi, dove l'orzo è più alto di un uomo e nessuno ha mai fretta."
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "I am ready.",
+        "it": "Sono qui per questo."
+       },
+       "next": "ready"
+      },
+      {
+       "label": {
+        "en": "Not yet.",
+        "it": "Non ancora."
+       },
+       "end": true
+      }
+     ]
+    },
+    "ready": {
+     "text": {
+      "light": {
+       "en": "Then come. It will be quick, and it will be kind.",
+       "it": "Vieni, allora. Sarà breve, e sarà gentile."
+      },
+      "clouded": {
+       "en": "Then come. Whatever it says, it will say it truly.",
+       "it": "Vieni, allora. Qualunque cosa dirà, la dirà con verità."
+      },
+      "heavy": {
+       "en": "Then come. I will not look away, and neither should you.",
+       "it": "Vieni, allora. Io non distoglierò lo sguardo, e non dovresti farlo nemmeno tu."
+      }
+     },
+     "choices": [
+      {
+       "label": {
+        "en": "Place my heart on the scale.",
+        "it": "Posa il mio cuore sulla bilancia."
+       },
+       "action": "weigh"
+      },
+      {
+       "label": {
+        "en": "Speak the words cut into the lapis scarab.",
+        "it": "Pronuncia le parole incise nello scarabeo di lapislazzuli."
+       },
+       "action": "weigh",
+       "if": {
+        "equipped": "heart_scarab_30b"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "endings": {
+  "aaru": {
+   "title": {
+    "en": "THE FIELD OF REEDS",
+    "it": "IL CAMPO DEI GIUNCHI"
+   },
+   "text": {
+    "en": "The beam trembles, and holds: level as a horizon at noon.\n\nThoth lowers his pen. Anubis takes your hand. The far wall of the hall is not a wall at all but a field of barley taller than a man, gold on gold, with a river through it the colour of lapis.\n\nNobody in the Field of Reeds is ever in a hurry. You will learn this slowly, which is the point.",
+    "it": "La trave trema, e si ferma: piatta come un orizzonte.\n\nThoth abbassa il calamo. Anubi ti prende per mano. La parete in fondo alla sala non è affatto una parete, ma un campo d'orzo più alto di un uomo, oro su oro, attraversato da un fiume del colore del lapislazzuli.\n\nNel Campo dei Giunchi nessuno ha mai fretta. Lo imparerai lentamente, che è poi il punto."
+   },
+   "behemoth": {
+    "en": "Well. You were lighter than a feather and heavier than my expectations. Go on, then. I'll stay here and fix the brazier. Someone has to.",
+    "it": "Ecco. Eri più leggero di una piuma e più pesante delle mie aspettative. Va', allora. Io resto qui ad aggiustare il braciere. Qualcuno deve pur farlo."
+   }
+  },
+  "devoured": {
+   "title": {
+    "en": "THE DEVOURER'S SUPPER",
+    "it": "LA CENA DELLA DIVORATRICE"
+   },
+   "text": {
+    "en": "The left pan sinks, and keeps sinking.\n\nAmmit is not cruel. She is hungry, and hunger is honest. There is a sound like a door closing in a warm house, and then sunlight on your face.\n\nYou wake on the riverbank at dawn with sand in your hair and the faint taste of a second chance. The Duat is patient. It will weigh you again.",
+    "it": "Il piatto sinistro scende, e continua a scendere.\n\nAmmit non è crudele. Ha fame, e la fame è onesta. C'è un suono come di porta che si chiude in una casa calda, e poi il sole sulla tua faccia.\n\nTi svegli sulla riva con la sabbia nei capelli e il lieve sapore di una seconda occasione. Il Duat è paziente. Ti peserà di nuovo."
+   },
+   "behemoth": {
+    "en": "Again, then. Don't look at me like that; I tried to warn you in at least eleven sarcastic ways. I'll warm up the brazier.",
+    "it": "Di nuovo, allora. Non guardarmi così; ho cercato di avvertirti in almeno undici modi sarcastici. Vado a scaldare il braciere."
+   }
+  },
+  "secret": {
+   "title": {
+    "en": "SPELL 30B: THE HEART THAT KEPT SILENT",
+    "it": "FORMULA 30B: IL CUORE CHE TACQUE"
+   },
+   "text": {
+    "en": "You speak the words cut into the lapis scarab:\n\n'Heart of my mother, heart of all my shapes, do not stand up against me. Do not bear witness before the keeper of the balance.'\n\nOn the left pan, your heart says nothing at all. The beam settles perfectly level, more level than any honest heart has ever managed. Thoth's pen hesitates over the papyrus. Anubis glances at Osiris. Osiris, very slowly, begins to laugh.\n\nThe gate to the Field of Reeds opens anyway. Some say the gods admire a good loophole. Others say the scarab was always part of the law.",
+    "it": "Pronunci le parole incise nello scarabeo di lapislazzuli:\n\n«Cuore di mia madre, cuore di tutte le mie forme, non levarti contro di me. Non testimoniare davanti al custode della bilancia.»\n\nSul piatto sinistro il tuo cuore non dice assolutamente nulla. La trave si ferma in piano perfetto, più in piano di quanto sia mai riuscito a un cuore onesto. Il calamo di Thoth esita sul papiro. Anubi lancia un'occhiata a Osiride. Osiride, molto lentamente, comincia a ridere.\n\nIl cancello del Campo dei Giunchi si apre lo stesso. C'è chi dice che gli dèi ammirino una buona scappatoia. Altri dicono che lo scarabeo abbia sempre fatto parte della legge."
+   },
+   "behemoth": {
+    "en": "A clever ending. Not an honest one, but a clever one. You and I are going to get along famously. Come and sit on my obelisk; I'll teach you to mock the newly dead.",
+    "it": "Un finale furbo. Non onesto, ma furbo. Noi due andremo d'accordissimo. Vieni a sederti sul mio obelisco; ti insegno a prendere in giro i morti freschi."
+   }
+  }
+ },
+ "pickups": {
+  "ember_ankh": {
+   "en": "Half-sunk in the warm ash of the island, an ankh glowing like a coal: the Ember Ankh. It is warm, not hot, as if it had decided you were a friend.",
+   "it": "Mezzo affondato nella cenere tiepida, un ankh che brilla come un tizzone: l'Ankh di Brace. È caldo, non rovente, come se avesse deciso che sei dei suoi."
+  },
+  "clay_scarab": {
+   "en": "You find a Clay Heart Scarab half-buried under the palm.",
+   "it": "Trovi uno scarabeo del cuore in argilla, mezzo sepolto sotto la palma."
+  },
+  "lotus_spirit": {
+   "en": "Behind the sphinx, wrapped in linen, a sealed jar: Pure Lotus Spirit. It sloshes meaningfully.",
+   "it": "Dietro la sfinge, avvolta nel lino, una giara sigillata: Puro Spirito di Loto. Sciaborda in modo eloquente."
+  },
+  "heart_scarab_30b": {
+   "en": "In a hidden niche, a scarab of deep lapis with writing cut into its belly. Spell 30B. Equip it at a brazier before the Weighing.",
+   "it": "In una nicchia nascosta, uno scarabeo di lapislazzuli profondo con una scritta incisa sul ventre. Formula 30B. Indossalo a un braciere prima della Pesatura."
+  },
+  "flask_shard": {
+   "en": "A shard of a canopic jar, still glowing. Your flasks will hold one more draught.",
+   "it": "Un coccio di vaso canopo, ancora luminoso. I tuoi vasi conterranno un sorso in più."
+  }
+ },
+ "inscriptions": {
+  "lake": {
+   "en": "The lake burns what is false and leaves what is true. Walk the causeway. Step aside when the stones speak.",
+   "it": "Il lago brucia ciò che è falso e lascia ciò che è vero. Percorri la strada. Fatti da parte quando le pietre parlano."
+  },
+  "apep": {
+   "en": "Every night the serpent drinks the river. Every night the sun goes on. Both have been doing it for a very long time.",
+   "it": "Ogni notte il serpente beve il fiume. Ogni notte il sole prosegue. Lo fanno entrambi da moltissimo tempo."
+  },
+  "riverbank": {
+   "en": "Here the Ba wakes. Here the sun begins its night journey through the twelve gates. Walk with it.",
+   "it": "Qui si sveglia il Ba. Qui il sole comincia il suo viaggio notturno attraverso i dodici cancelli. Cammina con lui."
+  },
+  "colonnade": {
+   "en": "Isfet does not rage. It glitters. Mind the wind.",
+   "it": "Isfet non infuria. Luccica. Attento al vento."
+  },
+  "sarcophagi": {
+   "en": "Those who were certain are kept where everyone can see them.",
+   "it": "Chi era certo viene tenuto dove tutti possano vederlo."
+  },
+  "herald": {
+   "en": "Beyond this gate, the Herald of the Devourer announces the appetite of the scales.",
+   "it": "Oltre questo cancello, l'Araldo della Divoratrice annuncia l'appetito della bilancia."
+  },
+  "terraces": {
+   "en": "Speak what you have not done. The stone listens.",
+   "it": "Di' ciò che non hai fatto. La pietra ascolta."
+  },
+  "pillar": {
+   "en": "He sold the sea a sunset. The sun kept the receipt.",
+   "it": "Vendette al mare un tramonto. Il sole conservò la ricevuta."
+  },
+  "hall": {
+   "en": "Here all light arrives from within.",
+   "it": "Qui tutta la luce viene da dentro."
+  }
+ }
+}
