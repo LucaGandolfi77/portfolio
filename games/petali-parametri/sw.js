@@ -20,6 +20,9 @@ const urlsToCache = [
   './js/minigames.js',
   './js/garden.js',
   './js/main.js',
+  './studio.css', './art/fraunces.woff2', './art/cover.webp',
+  './art/musa.webp', './art/primo.webp', './art/aurelio.webp',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- Up to four sides in a skirmish: you and one, two or three rivals, everyone against everyone. A beaten rival leaves the field and the others go on. Each side has a colour of its own on the field, on the map and in the results.
+- Two larger sizes for every land: Large has over twice the ground of before, Huge four times as much, with crossing rivers, more hills, lakes and deposits. Three and four sides need one of them.
+- Defensive rivals, chosen one by one: they never attack, never leave their own bounds and hold no places.
+- Defensive rivals only: places still give their goods, but every Great Hall has to fall.
+- Relentless, a fourth level, for who found Fierce too easy.
+
+### Changed
+
+- The rival builds and trains at a pace that follows the level. Before, all levels raised buildings equally fast, three at a time.
+- Calm, Fair and Fierce are gentler: first attack after about seven, five and four minutes, with fewer buildings and soldiers. Border Watch asks for the new Fierce, so that it can still be lost.
+- On large lands, holding two places is enough to win after twenty-five minutes if nobody else holds as many. With three or four sides more than half of the places are enough before that.
+
+### Fixed
+
+- After a few attacks a rival could wait for ever for a warband larger than the army it can have, idle with full stores.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

@@ -108,7 +108,7 @@ bool place(inout vec3 n, out vec3 P) {
 `;
 
 const VERT = `${COMMON}${MOVE}
-uniform vec3 uTone[4];
+uniform vec3 uTone[5];
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vC;

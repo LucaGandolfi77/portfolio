@@ -1,13 +1,42 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b1f">
-<meta name="description" content="Watermelon Merge: a deeper, offline-ready browser game.">
+<meta name="theme-color" content="#75dbf2">
+<meta name="description" content="Watermelon Merge · Unisci i frutti e crea l’anguria!">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="../_kit/arcade.css">
+<link rel="icon" href="icons/icon.svg">
 <link rel="stylesheet" href="styles.css">
-<title>Watermelon Merge 🍉</title></head>
-<body><div id="app"></div>
+<title>Watermelon Merge</title>
+</head>
+<body>
+<header>
+  <a href="../../games.html" data-label="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg></a>
+  <button id="mode"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button id="sound" data-label="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+  <button id="help" data-label="help">?</button>
+  <button id="pause" data-label="pause"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5V19M16 5V19"/></svg></button>
+</header>
+<main>
+ <section class="left">
+  <h1 aria-label="Watermelon Merge"><span>Watermelon</span><strong>Merge</strong></h1>
+  <div class="panel scores">
+   <div><small data-t="score"></small><output id="score">0</output></div>
+   <div class="best"><small><svg viewBox="0 0 24 24"><path fill="#ffcb34" stroke="#a46318" stroke-width="1.6" d="M6 4H2Q2 12 8 12M18 4H22Q22 12 16 12M6 2H18Q18 14 12 15Q6 14 6 2M12 15V20M7 21H17"/></svg><span data-t="best"></span></small><span id="best">0</span></div>
+   <div id="remaining" hidden><small data-t="left"></small><span id="left"></span></div>
+  </div>
+ </section>
+ <section class="center">
+  <canvas id="board" tabindex="0" width="920" height="1240"></canvas>
+  <div id="hint" data-t="hint"></div>
+ </section>
+ <section class="right">
+  <div class="panel next"><small data-t="next"></small><canvas id="next" width="200" height="200"></canvas></div>
+  <div class="panel wheel"><small data-t="evolve"></small><canvas id="wheel" width="420" height="420"></canvas></div>
+ </section>
+</main>
+<dialog><h2></h2><div id="content"></div></dialog>
+<script src="../miraggio-pass/js/bridge.js"></script>
 <script type="module" src="js/main.js"></script>
-<script src="../../top_buttons.js"></script><script src="../miraggio-pass/js/bridge.js"></script>
 </body></html>

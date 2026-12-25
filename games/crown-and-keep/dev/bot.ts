@@ -2,9 +2,14 @@
 import { AIController } from '../src/ai/AIController';
 import type { Scenario } from '../src/campaign/types';
 import { BUILDING_DEFS, TECH_DEFS } from '../src/core/config';
-import type { AIDifficulty as Difficulty } from '../src/core/difficulty';
+import type { AIDifficulty as Difficulty, AIProfile } from '../src/core/difficulty';
 import type { BuildingKind, UnitKind } from '../src/core/types';
 import type { World } from '../src/sim/World';
+
+/** As slow as somebody with a phone in their hands: one thing at a time, a few seconds apart. */
+export const CASUAL: AIProfile = {
+  thinkInterval: 4, trainDelay: 2.4, villagers: 0.8, armyCap: 0.8, waveDelay: 1.5, waveSize: 1.2, buildEvery: 14, crews: 1, towers: 0, research: 60, retreats: false, power: 30, sites: 300,
+};
 
 export class Bot {
   private readonly mind: AIController;
@@ -12,7 +17,7 @@ export class Bot {
 
   constructor(
     private readonly world: World,
-    level: Difficulty = 'normal',
+    level: Difficulty | AIProfile = 'normal',
     private readonly scenario: Scenario | null = null,
   ) {
     this.mind = new AIController(world, 0, level);
@@ -38,7 +43,7 @@ export class Bot {
     const { world } = this;
     if (world.countBuildings(0, kind) >= count || world.buildings.some((b) => b.owner === 0 && !b.complete && b.kind === kind)) return;
     if (!world.canAfford(0, BUILDING_DEFS[kind].cost) || BUILDING_DEFS[kind].ageUnlock > world.getBank(0).age) return;
-    const at = world.getPlayerStart();
+    const at = world.getStart(0);
     const spot = world.findBuildSpot(0, kind, at.x + 4, at.z - 3, 14);
     if (spot) world.placeBuilding(0, kind, spot.tx, spot.tz, [], false);
   }
@@ -62,7 +67,7 @@ export class Bot {
     const { world } = this;
     const on = world.getVillagers(0).filter((u) => u.task?.type === 'gather' && world.nodes.get(u.task.nodeId)?.resource === resource);
     if (on.length >= hands) return;
-    const at = world.getPlayerStart();
+    const at = world.getStart(0);
     const node = world.findNearestResource(0, resource, at.x, at.z, 40);
     const who = world.getVillagers(0).find((u) => u.task?.type !== 'build' && !on.includes(u) && u.carryAmount < 1);
     if (node && who) world.orderGather([who.id], node.id);

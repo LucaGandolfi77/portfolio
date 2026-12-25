@@ -1,5 +1,9 @@
 node_modules
 dist
-blender/*.raw.glb
-tests/screenshots
+bake
+*.blend
+*.blend1
+__pycache__
+tests/captures
 .DS_Store
+._*

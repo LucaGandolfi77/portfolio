@@ -8,7 +8,7 @@ import { findPath } from '../src/worker/pathfinder';
 export class TestPathing implements PathingService {
   private grid = new Uint8Array(64 * 64);
   async findPath(sx: number, sz: number, gx: number, gz: number, owner: number): Promise<Vec2[]> {
-    return findPath(this.grid, 64, sx, sz, gx, gz, { owner, partial: true });
+    return findPath(this.grid, Math.sqrt(this.grid.length), sx, sz, gx, gz, { owner, partial: true });
   }
   syncGrid(blocked: Uint8Array): void {
     this.grid = blocked.slice();

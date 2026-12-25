@@ -1,137 +1,128 @@
-/* Watermelon Merge — pure grid merge logic */
+import { clamp, dailySeed, seededRandom } from '../../_kit/core.js';
 
-import { COLS, ROWS, LEVELS, COLORS, FRUITS } from './config.js';
-import { seededRandom, dailySeed } from '../../_kit/core.js';
+export const radii = [19,25,32,40,49,59,70,83,98];
+export const W = 420, floor = 592, line = 130, spawn = 54, dt = 1/120;
+export const modes = ['classic','limited','daily'];
+export const fruit = (level,x,y) => ({ level,x,y,r:radii[level],vx:0,vy:0,age:0,angle:0 });
 
-export const emptyGrid = () => Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-export const value = level => level * level * 10;
-
-export function resolve(grid) {
-  let merges = 0, gained = 0;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (let r = ROWS - 1; r >= 0; r--) {
-      for (let c = 0; c < COLS; c++) {
-        const v = grid[r][c];
-        if (!v) continue;
-        const group = [[r, c]];
-        const seen = new Set([`${r},${c}`]);
-        for (let i = 0; i < group.length; i++) {
-          const [gr, gc] = group[i];
-          [[gr - 1, gc], [gr + 1, gc], [gr, gc - 1], [gr, gc + 1]].forEach(([nr, nc]) => {
-            const k = `${nr},${nc}`;
-            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !seen.has(k) && grid[nr][nc] === v) {
-              seen.add(k); group.push([nr, nc]);
-            }
-          });
-        }
-        if (group.length >= 2) {
-          const [br, bc] = group.reduce((a, b) => (a[0] >= b[0] ? a : b));
-          group.forEach(([gr, gc]) => { grid[gr][gc] = 0; });
-          grid[br][bc] = Math.min(FRUITS.length, v + 1);
-          merges++;
-          gained += value(v + 1);
-          changed = true;
-        }
-      }
-    }
-  }
-  // gravity
-  for (let c = 0; c < COLS; c++) {
-    const stack = [];
-    for (let r = ROWS - 1; r >= 0; r--) if (grid[r][c]) stack.push(grid[r][c]);
-    for (let r = ROWS - 1, i = 0; r >= 0; r--, i++) grid[r][c] = stack[i] || 0;
-  }
-  return { merges, gained };
-}
-
-export function drop(grid, col, level = 1) {
-  if (col < 0 || col >= COLS) return null;
-  for (let r = ROWS - 1; r >= 0; r--) {
-    if (!grid[r][col]) {
-      grid[r][col] = level;
-      return r;
-    }
-  }
-  return null;
-}
-
-export function setup(game) {
-  const level = 0;
-  const cfg = LEVELS[level];
-  game.data = {
-    grid: emptyGrid(), level, target: cfg.target,
-    moves: game.mode === 'classic' ? 999 : cfg.moves,
-    drops: 0, lastGain: 0,
-    rng: game.mode === 'daily' ? seededRandom(dailySeed()) : Math.random
+export function start(mode='classic', seed=dailySeed()) {
+  const g = {
+    mode, random:mode==='daily' ? seededRandom(seed) : Math.random,
+    balls:[], score:0, combo:0, chain:0, current:0, next:1, drops:0,
+    left:mode==='classic'?Infinity:mode==='daily'?50:30,
+    danger:0,cool:0,quiet:0,result:'',events:[],won:false
   };
-  game.combo = 0;
-}
-
-export function playColumn(game, col) {
-  const d = game.data;
-  if (game.status !== 'playing' || d.moves <= 0) return;
-  const row = drop(d.grid, col, 1 + (d.rng() < 0.12 ? 1 : 0));
-  if (row === null) return;
-  d.drops++;
-  d.moves--;
-  const result = resolve(d.grid);
-  d.lastGain = result.gained;
-  if (result.merges > 0) {
-    game.combo += result.merges;
-    game.addScore(result.gained * game.combo);
-    game.fx.float(game.view.w / 2, 120, `+${result.gained * game.combo}`, '#ffd166');
-    game.fx.burst(game.view.w / 2, game.view.h / 2, '#ffd166', 12 + result.merges * 4);
-  } else {
-    game.combo = 0;
+  // Starting arrangement teaches the first match without a tutorial screen.
+  for(const [l,x,y] of [[4,50,540],[2,130,555],[5,220,530],[1,305,562],[3,376,550],
+      [1,26,450],[3,110,453],[0,212,437],[2,315,470],[4,369,439]]) {
+    g.balls.push(fruit(l,x,y));
   }
-  if (game.score >= d.target) {
-    if (d.level >= LEVELS.length - 1) game.end('victory');
-    else {
-      d.level++;
-      const cfg = LEVELS[d.level];
-      d.target = cfg.target;
-      if (game.mode !== 'classic') d.moves += cfg.moves;
-      game.data.grid = emptyGrid();
-      game.fx.blink(0.3, '#5ef0a8');
-    }
-  } else if (d.moves <= 0) game.end('gameover');
+  for(let i=0;i<220;i++) step(g);
+  return g;
 }
 
-export function update() {}
-export function draw(ctx, game, view) {
-  const { w, h } = view;
-  ctx.fillStyle = '#0a0c22'; ctx.fillRect(0, 0, w, h);
-  const cell = Math.min((w - 40) / COLS, (h - 130) / ROWS, 64);
-  const gx = (w - cell * COLS) / 2, gy = 60;
-  const d = game.data;
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const x = gx + c * cell, y = gy + r * cell;
-      ctx.fillStyle = 'rgba(255,255,255,.04)';
-      ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-      const v = d.grid[r][c];
-      if (v) {
-        ctx.fillStyle = COLORS[Math.min(v - 1, COLORS.length - 1)];
-        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
-        ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, cell * 0.36, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.font = `${cell * 0.36}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(FRUITS[Math.min(v - 1, FRUITS.length - 1)], x + cell / 2, y + cell / 2);
+export function aim(g,x) {
+  const r=radii[g.current];
+  return clamp(x,r,W-r);
+}
+export function landing(g,x) {
+  const r=radii[g.current];
+  let y=floor-r;
+  for(const b of g.balls) {
+    const h=(b.r+r)**2-(x-b.x)**2;
+    if(h>0) y=Math.min(y,b.y-Math.sqrt(h));
+  }
+  return y;
+}
+export function release(g,x) {
+  if(g.result || g.cool>0 || !g.left) return false;
+  x=aim(g,x);
+  if(landing(g,x)<spawn) return false;
+  const b=fruit(g.current,x,spawn);
+  b.vy=160;
+  g.balls.push(b);
+  g.current=g.next;
+  g.next=g.drops===0?2:Math.floor(g.random()*4);
+  g.drops++;
+  g.left--;
+  g.cool=.43;
+  g.quiet=0;
+  return true;
+}
+
+function merge(g,a,b,i,j) {
+  const level=a.level+1;
+  const x=(a.x+b.x)/2, y=(a.y+b.y)/2;
+  g.balls.splice(j,1);
+  g.balls.splice(i,1);
+  if(level<radii.length) {
+    const c=fruit(level,x,y);
+    c.vy=-110;
+    c.vx=(a.vx+b.vx)*.25;
+    g.balls.push(c);
+  }
+  g.combo=g.chain>0?Math.min(5,g.combo+1):1;
+  g.chain=1.6;
+  g.quiet=0;
+  const points=10*level*level*g.combo;
+  g.score+=points;
+  g.events.push({x,y,level,points,combo:g.combo});
+  if(level===radii.length-1 && !g.won) {
+    g.won=true;
+    g.result='win';
+  }
+}
+
+function contacts(g) {
+  const balls=g.balls;
+  for(let i=0;i<balls.length;i++) {
+    const a=balls[i];
+    for(let j=i+1;j<balls.length;j++) {
+      const b=balls[j], dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;
+      const d2=dx*dx+dy*dy;
+      if(d2>rr*rr) continue;
+      if(a.level===b.level) {
+        merge(g,a,b,i,j);
+        return;
       }
+      const d=Math.sqrt(d2), nx=d?dx/d:1, ny=d?dy/d:0;
+      const k=b.r*b.r/(a.r*a.r+b.r*b.r);
+      const push=rr-d;
+      const impulse=Math.max(0,((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)*1.12);
+      a.x-=nx*push*k; a.y-=ny*push*k;
+      b.x+=nx*push*(1-k); b.y+=ny*push*(1-k);
+      a.vx-=nx*impulse*k; a.vy-=ny*impulse*k;
+      b.vx+=nx*impulse*(1-k); b.vy+=ny*impulse*(1-k);
+    }
+    if(a.x<a.r || a.x>W-a.r) {
+      a.x=clamp(a.x,a.r,W-a.r);
+      a.vx*=-.24;
+    }
+    if(a.y>floor-a.r) {
+      a.y=floor-a.r;
+      a.vy=-Math.abs(a.vy)*.16;
+      a.vx*=.93;
     }
   }
-  ctx.fillStyle = '#9fb3d9'; ctx.font = '800 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`${game.t('level')} ${d.level + 1} · ${game.t('target')} ${d.target} · ${game.t('moves')} ${d.moves === 999 ? '∞' : d.moves}`, w / 2, 36);
 }
-export function onTap(game, x, y) {
-  const cell = Math.min((game.view.w - 40) / COLS, (game.view.h - 130) / ROWS, 64);
-  const gx = (game.view.w - cell * COLS) / 2;
-  playColumn(game, Math.floor((x - gx) / cell));
+
+export function step(g) {
+  if(g.result) return;
+  g.cool=Math.max(0,g.cool-dt);
+  g.chain=Math.max(0,g.chain-dt);
+  g.quiet+=dt;
+  for(const b of g.balls) {
+    b.age+=dt;
+    b.vx*=.988;
+    b.vy+=1750*dt;
+    b.x+=b.vx*dt;
+    b.y+=b.vy*dt;
+    b.angle=clamp(b.angle*.996+b.vx*dt/b.r*.48,-.62,.62);
+  }
+  for(let i=0;i<6 && !g.result;i++) contacts(g);
+  if(g.result) return;
+  const high=g.balls.some(b=>b.age>.6 && b.y-b.r<line);
+  g.danger=high?g.danger+dt:0;
+  if(g.danger>=2.5) g.result='full';
+  if(!g.left && g.quiet>1 && (g.quiet>4 || g.balls.every(b=>Math.abs(b.vx)+Math.abs(b.vy)<30))) g.result='done';
 }
-export function onKey(game, code) {
-  const n = Number(code.replace('Digit', ''));
-  if (n >= 1 && n <= COLS) playColumn(game, n - 1);
-}
-export const api = { setup, update, draw, onTap, onKey, resolve, drop, emptyGrid, value, playColumn };

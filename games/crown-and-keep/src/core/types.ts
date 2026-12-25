@@ -1,4 +1,9 @@
-export type Owner = 0 | 1;
+/** 0 is the player, the others are rivals. */
+export type Owner = 0 | 1 | 2 | 3;
+/** One entry for each possible side; those beyond the sides in play stay idle. */
+export type PerSide<T> = [T, T, T, T];
+export const OWNERS: readonly Owner[] = [0, 1, 2, 3];
+export const perSide = <T>(make: (owner: Owner) => T): PerSide<T> => [make(0), make(1), make(2), make(3)];
 export type Age = 1 | 2 | 3;
 export type ResourceType = 'food' | 'wood' | 'gold' | 'stone';
 export type ResourceNodeKind = 'tree_pine' | 'tree_oak' | 'tree_birch' | 'berry' | 'gold' | 'stone';
@@ -193,6 +198,8 @@ export interface Unit {
   /** Powers: until when it is favoured by its own side's, stands still, runs away (and from where), or when it goes home. 0: not at all. */
   boonUntil: number;
   holdUntil: number;
+  /** Held by sleep: a blow ends it. */
+  dozes: boolean;
   fleeUntil: number;
   fleeX: number;
   fleeZ: number;
@@ -374,8 +381,10 @@ export type FxName =
 export interface MatchSummary {
   winner: Owner | null;
   duration: number;
-  stats: [PlayerStats, PlayerStats];
-  ages: [Age, Age];
+  /** Sides that took part. */
+  sides: Owner[];
+  stats: PerSide<PlayerStats>;
+  ages: PerSide<Age>;
   reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers' | 'dominion';
 }
 
@@ -389,10 +398,9 @@ export interface SkirmishMap {
   /** 0 grass, 1 lush grass, 2 dirt, 3 water, 4 ford, 5 cliff, 6 ramp. */
   terrain: Uint8Array;
   nodes: ResourceNode[];
-  playerStart: Vec2;
-  aiStart: Vec2;
-  playerTownCenter: { tx: number; tz: number };
-  aiTownCenter: { tx: number; tz: number };
+  /** Where each side begins: the middle of its Great Hall, and its corner tile. */
+  starts: Vec2[];
+  halls: Array<{ tx: number; tz: number }>;
 }
 
 export const RESOURCE_ORDER: ResourceType[] = ['food', 'wood', 'gold', 'stone'];
@@ -400,19 +408,10 @@ export const UNIT_KINDS: UnitKind[] = ['villager', 'militia', 'spearman', 'arche
 export const AGES: Age[] = [1, 2, 3];
 export const STANCES: Stance[] = ['aggressive', 'defensive', 'standground'];
 
-export const OWNER_COLORS: Record<Owner, string> = {
-  0: '#4f9cf5',
-  1: '#e35d4f',
-};
-
-export const OWNER_COLORS_DARK: Record<Owner, string> = {
-  0: '#173b70',
-  1: '#61231f',
-};
-
-export function isOwner(value: number): value is Owner {
-  return value === 0 || value === 1;
-}
+/** Blue, red, gold and violet, as on the banners. */
+/** The same as 0 to 1, for rings on the ground. */
+export const OWNER_LIGHT: PerSide<readonly [number, number, number]> = [[0.35, 0.65, 1], [1, 0.3, 0.2], [1, 0.72, 0.15], [0.72, 0.45, 1]];
+export const OWNER_COLORS: PerSide<string> = ['#4f9cf5', '#e35d4f', '#f0b429', '#b07cf0'];
 
 export function emptyStats(): PlayerStats {
   return {

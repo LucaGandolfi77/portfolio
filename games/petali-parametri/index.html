@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" content="#e8a0b4"/>
+<meta name="theme-color" content="#20172d"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Petali & Parametri"/>
-<meta name="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
 <meta name="description" content="Una storia d'amore tra una gatta e un fiore che esplora l'anima umana attraverso la filosofia e gli LLM. PWA installabile.">
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
 <title>Petali & Parametri 🌸</title>
+<link rel="preload" href="art/cover.webp" as="image">
+<link rel="preload" href="art/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root {
   --bg:#fdf6ec; --card:#ffffff; --card2:#fff5f7; --line:#f0dde3;
@@ -169,48 +171,40 @@ body{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;background:var
 .modal-box .modal-title{font-size:18px;font-weight:700;margin-bottom:8px}
 .modal-box .modal-txt{font-size:13px;color:#555;line-height:1.5;margin-bottom:16px}
 
-/* MENU */
-#menu-view{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px 0}
-#menu-view .menu-art{font-size:72px;line-height:1}
-#menu-view h1{font-size:26px;font-weight:700;line-height:1.2;font-style:italic}
-#menu-view h1 span{color:var(--pink-dark)}
-#menu-view .menu-sub{font-size:13px;color:var(--dim);max-width:300px;line-height:1.6;font-style:italic}
-#menu-view .menu-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
-
-/* FLOATING PETALS */
-@keyframes petalFall{0%{transform:translateY(-20px) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(100vh) rotate(360deg);opacity:0}}
-.petal{position:fixed;font-size:16px;pointer-events:none;z-index:0;animation:petalFall linear infinite;color:var(--pink)}
-
 /* ANIMATIONS */
 @keyframes pop{0%{transform:scale(0)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .pop{animation:pop .3s ease}
 .fade-in{animation:fadeIn .4s ease}
 
-/* CONTINUE */
-.continue-banner{background:var(--pink-light);border:2px solid var(--pink);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
-.continue-banner .cb-text{flex:1;text-align:left;font-size:13px;font-weight:600}
-.continue-banner .cb-text small{display:block;font-size:11px;color:var(--dim);font-weight:400;margin-top:2px}
-
 /* RESPONSIVE */
 @media(min-width:600px){#app{max-width:520px}.story-box,.concept-box,.modal-box{max-width:480px}}
 @media(max-width:360px){.hdr .money{font-size:11px;padding:3px 8px}.mg-card{padding:10px}}
 </style>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
+<div class="study" aria-hidden="true"></div>
 <div id="app">
   <!-- MENU -->
   <div id="menu-view">
-    <div class="menu-art">🐱🌸</div>
-    <h1>Petali &<br><span>Parametri</span></h1>
-    <p class="menu-sub">Una gatta, un fiore, e l'anima di un poeta che vive nei numeri.</p>
+    <a class="exit" href="../../games.html">← &nbsp; Giochi</a>
+    <div class="book-title">
+      <div class="ornament" aria-hidden="true"><svg viewBox="-24 -24 48 48"><defs><ellipse id="petal" cy="-13" rx="4.3" ry="9"/></defs>
+        <use href="#petal"/><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(225)"/><use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/><circle r="3.5"/></svg></div>
+      <h1>Petali <i>&amp;</i><br><span>Parametri</span></h1>
+      <p class="menu-sub">Una gatta, un fiore e l’anima di un poeta<br>che vive nei numeri.</p>
+    </div>
     <div class="menu-actions" id="menu-actions"></div>
   </div>
+  <dialog id="chapters" aria-labelledby="index-title">
+    <button class="close" aria-label="Chiudi" onclick="this.parentNode.close()">×</button>
+    <h2 id="index-title">Capitoli</h2><div id="chapter-list"></div>
+  </dialog>
   <!-- GAME -->
   <div id="game-view" style="display:none">
     <div class="hdr">
-      <button class="back" id="btn-menu" title="Menu">🏠</button>
-      <div class="logo">🌸</div>
+      <button class="back" id="btn-menu" title="Menu">←</button>
       <div class="title" id="chapter-title"></div>
     </div>
     <div class="chbar" id="chbar"></div>
@@ -221,9 +215,11 @@ body{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;background:var
     <div id="game-area"></div>
   </div>
 </div>
-<div id="story-overlay">
+<div id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-chapter">
+  <div class="scene" aria-hidden="true"></div>
   <div class="story-box">
-    <div class="portrait" id="story-portrait">🐱</div>
+    <div class="story-head"><button class="exit" id="story-back">← &nbsp; Menu</button><span id="story-chapter"></span></div>
+
     <div class="speaker" id="story-speaker">Musa</div>
     <div class="txt" id="story-text"></div>
     <div class="acts" id="story-acts"></div>

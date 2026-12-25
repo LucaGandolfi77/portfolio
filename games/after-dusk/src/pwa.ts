@@ -1,92 +1,19 @@
-/**
- * PWA lifecycle helper: service worker registration, install prompt capture,
- * iOS detection, wake lock, and haptic feedback.
- */
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+/** Offline play and installing. The worker never swaps the game under a player: updates wait for the title screen. */
+import { registerSW } from 'virtual:pwa-register';
+import { asset, assetNames } from './view/assets';
+interface Prompt extends Event { prompt(): Promise<void> }
+export const VERSION = __APP_VERSION__; const NS = `after-dusk-${VERSION}`; export const ZONES = `${NS}-places`;
+let ask: Prompt | null = null; export const ios = (): boolean => (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !matchMedia('(display-mode: standalone)').matches;
+export function pwa(on: { install(go: (() => void) | null): void; update(go: () => void): void }): void {
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e as Prompt; on.install(() => { void ask?.prompt(); }); }); addEventListener('appinstalled', () => { ask = null; on.install(null); });
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return; const go = registerSW({ onNeedRefresh: () => on.update(() => void go(true)), onRegisterError: () => { /* the game still plays online */ } });
+  // only this game's own older caches, and only once this version's worker is in charge
+  void navigator.serviceWorker.ready.then(async (r) => { if (r.waiting || !('caches' in window)) return; for (const k of await caches.keys()) if (k.startsWith('after-dusk-') && !k.startsWith(NS)) await caches.delete(k); });
 }
-
-let deferredPrompt: BeforeInstallPromptEvent | null = null;
-let wakeLock: WakeLockSentinel | null = null;
-const installListeners = new Set<(available: boolean) => void>();
-
-export function isIOS(): boolean {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** brings the remaining places down quietly, one at a time */
+export async function fetchPlaces(status: (s: 'busy' | 'yes' | 'no') => void): Promise<void> {
+  if (!import.meta.env.PROD || !('caches' in window) || !('serviceWorker' in navigator)) return;
+  try { await navigator.serviceWorker.ready; const c = await caches.open(ZONES); let told = false; for (const n of assetNames()) { const u = new URL(asset(n), location.href).href; if (await caches.match(u, { ignoreSearch: true })) continue; if (!told) { told = true; status('busy'); } await c.add(u); } status('yes'); } catch { status('no'); }
 }
-
-export function isStandalone(): boolean {
-  return matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
-
-export function canInstall(): boolean {
-  return deferredPrompt !== null || (isIOS() && !isStandalone());
-}
-
-export function onInstallChange(cb: (available: boolean) => void): () => void {
-  installListeners.add(cb);
-  cb(canInstall());
-  return () => installListeners.delete(cb);
-}
-
-export async function triggerInstall(): Promise<'prompted' | 'ios' | 'unavailable'> {
-  if (deferredPrompt) {
-    await deferredPrompt.prompt();
-    const res = await deferredPrompt.userChoice;
-    if (res.outcome === 'accepted') deferredPrompt = null;
-    installListeners.forEach((cb) => cb(canInstall()));
-    return 'prompted';
-  }
-  if (isIOS() && !isStandalone()) return 'ios';
-  return 'unavailable';
-}
-
-export function registerPWA() {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e as BeforeInstallPromptEvent;
-    installListeners.forEach((cb) => cb(canInstall()));
-  });
-
-  window.addEventListener('appinstalled', () => {
-    deferredPrompt = null;
-    installListeners.forEach((cb) => cb(false));
-  });
-
-  if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-    });
-  }
-}
-
-export async function requestWakeLock() {
-  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
-  try {
-    wakeLock = await navigator.wakeLock.request('screen');
-  } catch {
-    // Ignore when battery saver or permission blocks wake lock.
-  }
-}
-
-export async function releaseWakeLock() {
-  if (!wakeLock) return;
-  try {
-    await wakeLock.release();
-  } catch {
-    // Ignore release errors.
-  }
-  wakeLock = null;
-}
-
-export function vibrate(pattern: number | number[]) {
-  if ('vibrate' in navigator) {
-    try {
-      navigator.vibrate(pattern);
-    } catch {
-      // Ignore on unsupported browsers.
-    }
-  }
-}
+let lock: { release(): Promise<void> } | null = null;
+export async function awake(on: boolean): Promise<void> { try { if (on && !lock) lock = await (navigator as unknown as { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen') ?? null; else if (!on && lock) { await lock.release(); lock = null; } } catch { lock = null; } }

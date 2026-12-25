@@ -1,35 +1,26 @@
-export const STR = {
-  en: {
-    title: 'WATERMELON MERGE', subtitle: 'Tap a column to drop. Match fruits to evolve them.',
-    play: 'PLAY', retry: 'RETRY', menu: 'MENU', score: 'SCORE', combo: 'COMBO',
-    best: 'BEST', lang: 'IT / EN', win: 'LEVEL CLEAR', lose: 'OUT OF MOVES',
-    easy: 'ROOKIE', normal: 'ACE', hard: 'LEGEND',
-    modes: { classic: 'CLASSIC', limited: 'LIMITED', daily: 'DAILY' },
-    moves: 'MOVES', level: 'LEVEL', target: 'TARGET'
+export const STR={
+  it:{
+    classic:'Classica',limited:'30 lanci',daily:'Giornaliera',score:'Punti',best:'Record',next:'Prossimo',evolve:'Evoluzione',
+    hint:'Mira e rilascia per unire i frutti uguali',goal:'Unisci i frutti fino all’anguria!',
+    help:'Come si gioca',pause:'Pausa',resume:'Continua',restart:'Ricomincia',sound:'Suoni',mode:'Modalità',home:'Tutti i giochi',
+    win:'Hai creato l’anguria!',full:'Cesto pieno!',done:'Lanci finiti!',left:'Lanci rimasti',
+    rules:'Trascina e rilascia nel cesto, oppure tocca dove vuoi lanciare. Con la tastiera usa ← → e Spazio.',
+    chain:'Due frutti uguali diventano un frutto più grande. Uniscili in rapida successione per moltiplicare i punti fino a ×5.',
+    limit:'Se la frutta resta sopra la linea per 2,5 secondi, la partita finisce.',
+    choose:'Scegli una modalità',reset:'La partita in corso verrà sostituita.',again:'Gioca ancora',
+    descriptions:['Crea l’anguria senza limiti di lanci','Fai più punti possibile in 30 lanci','50 lanci uguali per tutti, nuovi ogni giorno'],
+    names:['Ciliegia','Mirtillo','Fragola','Arancia','Mela','Pera','Pesca','Ananas','Anguria']
   },
-  it: {
-    title: 'FUSIONE ANGURIA', subtitle: 'Tocca una colonna per cadere. Unisci i frutti per evolwerli.',
-    play: 'GIOCA', retry: 'RIPROVA', menu: 'MENU', score: 'PUNTEGGIO', combo: 'COMBO',
-    best: 'RECORD', lang: 'IT / EN', win: 'LIVELLO COMPLETATO', lose: 'MOSSE FINITE',
-    easy: 'ESORDIENTE', normal: 'ASSO', hard: 'LEGGENDA',
-    modes: { classic: 'CLASSICA', limited: 'LIMITATA', daily: 'GIORNALIERA' },
-    moves: 'MOSSE', level: 'LIVELLO', target: 'OBIETTIVO'
+  en:{
+    classic:'Classic',limited:'30 drops',daily:'Daily',score:'Score',best:'Best',next:'Next',evolve:'Evolution',
+    hint:'Aim and release to merge matching fruit',goal:'Merge your way to a watermelon!',
+    help:'How to play',pause:'Paused',resume:'Continue',restart:'Restart',sound:'Sound',mode:'Mode',home:'All games',
+    win:'You grew a watermelon!',full:'Basket full!',done:'Out of drops!',left:'Drops left',
+    rules:'Drag and release in the basket or tap to drop. On a keyboard use ← → and Space.',
+    chain:'Two matching fruits grow into a bigger one. Merge quickly to multiply your points up to ×5.',
+    limit:'If fruit stays above the line for 2.5 seconds, the game ends.',
+    choose:'Choose a mode',reset:'This will replace your current game.',again:'Play again',
+    descriptions:['Grow a watermelon with unlimited drops','Score as much as you can in 30 drops','The same 50 drops for everyone, refreshed daily'],
+    names:['Cherry','Blueberry','Strawberry','Orange','Apple','Pear','Peach','Pineapple','Watermelon']
   }
 };
-
-export const MODES = [
-  { id: 'classic', label: 'modes.classic' },
-  { id: 'limited', label: 'modes.limited' },
-  { id: 'daily', label: 'modes.daily' }
-];
-
-export const FRUITS = ['🍒', '🍊', '🍋', '🍏', '🍑', '🍍', '🍉'];
-export const COLORS = ['#ff6b9d', '#ff9f68', '#ffd166', '#5ef0a8', '#4de8ff', '#a98bff', '#7bd95b'];
-export const COLS = 5, ROWS = 6;
-export const LEVELS = [
-  { target: 120, moves: 22 },
-  { target: 260, moves: 20 },
-  { target: 480, moves: 18 },
-  { target: 800, moves: 16 },
-  { target: 1300, moves: 14 }
-];

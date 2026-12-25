@@ -59,3 +59,13 @@ Ogni capitolo include una scheda esaustiva con:
 - Vanilla JS, zero dipendenze
 - Mobile-first iPhone-optimized
 - Persistenza in localStorage
+
+## Lo studio di Aurelio
+
+La copertina e le inquadrature di Musa, Primo e del computer sono render originali di Blender Cycles. Il browser usa i quattro WebP locali anche offline. Per ricostruire la scena e rigenerare le immagini dalla cartella del gioco con Blender 5.3:
+
+```sh
+blender -b -t 8 -P blender/studio.py -- cover musa primo aurelio
+```
+
+Per una singola inquadratura basta specificarne il nome dopo `--`. Il carattere Fraunces è incluso con [licenza SIL OFL](art/OFL.txt).
