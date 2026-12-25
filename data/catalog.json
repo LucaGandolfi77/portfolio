@@ -340,6 +340,26 @@
       }
     },
     {
+      "id": "anolini",
+      "type": "game",
+      "title": "Casa Anolini",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-25",
+      "url": "games/anolini/",
+      "dir": "games/anolini",
+      "source": "games/anolini/version.json",
+      "readme": "games/anolini/README.md",
+      "changelog": "games/anolini/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/anolini/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/anolini/manifest.webmanifest",
+        "serviceWorker": "games/anolini/sw.js"
+      }
+    },
+    {
       "id": "arcade-lab",
       "type": "game",
       "title": "Arcade Lab",
