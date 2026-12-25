@@ -1,0 +1,5 @@
+/* What a phone has to download and hold. node scripts/budget.mjs, after a build */
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
+const dist = fileURLToPath(new URL('../dist/', import.meta.url)), files = fs.readdirSync(dist, { recursive: true }).filter((f) => fs.statSync(path.join(dist, f)).isFile() && !/^screens|\.map$/.test(f)); const size = (re, zip = false) => files.filter((f) => re.test(f)).reduce((n, f) => { const b = fs.readFileSync(path.join(dist, f)); return n + (zip ? zlib.gzipSync(b).length : b.length); }, 0) / 1048576;
+const rows = [['code and styles, gzipped', size(/\.(js|css|html)$/, true), .45], ['before the title', size(/\.(js|css|html)$/, true) + size(/assets\/(house|models|surface)/), 3.8], ['largest place after that', Math.max(...['street', 'orsi', 'woods', 'exchange'].map((z) => size(new RegExp(`assets/${z}`)))), 2.8], ['everything', size(/./), 11]];
+let bad = 0; for (const [n, v, max] of rows) { const ok = v <= max; bad += ok ? 0 : 1; console.log(ok ? 'ok  ' : 'OVER', n.padEnd(28), v.toFixed(2), 'of', max, 'MB'); } process.exit(bad ? 1 : 0);
