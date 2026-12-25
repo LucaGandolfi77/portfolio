@@ -14,7 +14,7 @@ const CRUEL = [/clay scarab/, /Let me pass/, /Lead the way/, /Take the scroll of
 
 export function playNight({ seed = 1, mood = 'kind', names = true, altars = 7, scarab = false, sides = true, ulyses = false, finale = 'enter', difficulty = 'classic', state = {}, from = 'shore', until = null, log = false, stats: grow = null, skill = 0.9 } = {}) {
   const J = newJourney({ seed, zone: from, state: { difficulty, ...(from !== 'shore' ? arrivedAt(from) : {}), ...state } });
-  const answers = choose(/ready to be weighed|I am ready/, /aboard/i, finale === 'secret' ? /lapis scarab/ : /Place my heart/, ...(mood === 'kind' ? KIND : CRUEL));
+  const answers = choose(/ready to be weighed|I am ready/, /Take me to the Hall/, finale === 'secret' ? /lapis scarab/ : /Place my heart/, ...(mood === 'kind' ? KIND : CRUEL));
   const B = createBot(J, { log, skill, prefer: u => { const n = NAMED[J.zone.id], i = n ? u.choices.findIndex(c => n.test(c)) : -1; return i >= 0 ? i : answers(u, J); } });
   const fails = [];
   const must = (what, ok) => { if (!ok && J.mode !== 'ending') { fails.push(`${J.zone.id}: ${what} (at ${J.p.x.toFixed(1)}, ${J.p.z.toFixed(1)}, hp ${J.p.hp | 0})`); if (log) console.log('  FAILED', fails.at(-1)); throw STOP; } return ok; };

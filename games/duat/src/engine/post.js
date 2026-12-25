@@ -9,6 +9,7 @@ const quadVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(po
 
 const brightFrag = `uniform sampler2D tSrc; uniform float uThreshold; varying vec2 vUv;
 void main(){ vec3 c = texture2D(tSrc, vUv).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  if (!(l < 1.0e4)) { c = vec3(0.0); l = 0.0; } // one broken pixel must not spread
   float k = smoothstep(uThreshold, uThreshold * 1.8, l); gl_FragColor = vec4(c * k, 1.0); }`;
 
 /* 13-tap downsample / 9-tap tent upsample (the "dual filter" family): cheap and steady */

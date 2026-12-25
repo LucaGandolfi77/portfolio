@@ -73,7 +73,9 @@ float kRough = 0.85, kMetal = 0.0, kBump = 1.0; vec3 kEmit = vec3(0.0); vec4 kTe
 vec3 bumped(vec3 n, vec3 vp, float h, float k) {
   vec3 sx = dFdx(vp), sy = dFdy(vp); vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1);
   vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * k;
-  return normalize(abs(det) * n - g);
+  /* a triangle seen exactly edge-on has no area here, and a zero vector has no direction */
+  vec3 r = abs(det) * n - g; float l = dot(r, r);
+  return l > 1e-20 ? r * inversesqrt(l) : n;
 }`;
 const FRAG_COLOR = `
 #ifdef SHELL
