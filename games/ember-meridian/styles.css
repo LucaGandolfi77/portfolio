@@ -396,3 +396,68 @@ html, body, #app {
   .target-inspector { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); width: 260px; padding: 6px 12px; }
   #hud:has(.target-inspector:not(.hidden)) .toast-stack { margin-top: 26px; }
 }
+
+/* Command panels: bounty, squad, radar, notices, kill feed */
+.ops-panel {
+  position: fixed; left: 8px; top: calc(var(--site-top-bar-height, 0px) + 178px); width: 212px; z-index: 12;
+  display: flex; flex-direction: column; gap: 5px; pointer-events: none;
+}
+.ops-card { padding: 6px 8px; font-size: 0.72rem; pointer-events: auto; }
+.ops-card.ready { border-color: #facc15; }
+.ops-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 20px; }
+.ops-head {
+  display: flex; justify-content: space-between; width: 100%; padding: 2px 0; border: 0; background: none;
+  color: #7dd3fc; font: 700 0.72rem system-ui, sans-serif; cursor: pointer;
+}
+.ops-head em { font-style: normal; }
+#radarCard.closed .radar-list { display: none; }
+.radar-list p { margin: 2px 0; }
+.radar-row {
+  display: grid; grid-template-columns: 1fr 42px 28px; gap: 6px; align-items: center; width: 100%; min-height: 24px;
+  padding: 0 4px; border: 0; border-left: 2px solid #ef4444; background: none; color: #e2e8f0;
+  font: 0.7rem system-ui, sans-serif; text-align: left; cursor: pointer;
+}
+.radar-row:hover, .radar-row.active { background: rgba(56, 189, 248, 0.16); }
+.radar-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radar-row em { font-style: normal; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.radar-row.pilot { border-color: #fb923c; }
+.radar-row.boss { border-color: #c084fc; }
+.radar-row.ace { border-color: #facc15; }
+.mini-bar { display: flex; flex-direction: column; gap: 1px; width: 42px; background: rgba(148, 163, 184, 0.2); }
+.mini-bar b { display: block; height: 3px; background: #4ade80; }
+.mini-bar b.shd { background: #38bdf8; }
+.faction-counts { display: flex; justify-content: center; gap: 7px; font-size: 0.66rem; font-weight: 700; margin-top: 2px; }
+.kill-feed {
+  position: fixed; right: 10px; top: calc(var(--site-top-bar-height, 0px) + 186px); z-index: 11;
+  font-size: 0.7rem; text-align: right; pointer-events: none; text-shadow: 0 1px 3px #000;
+}
+.notice-stack {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(122px, calc(env(safe-area-inset-bottom) + 114px));
+  display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 14; pointer-events: none; width: max-content; max-width: 94vw;
+}
+.notice { display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-size: 0.76rem; font-weight: 600; pointer-events: auto; }
+.notice.hidden { display: none; }
+.reserve { color: #7dd3fc; font-size: 0.62rem; }
+.reserve.low { color: #fb7185; }
+.act-btn::after {
+  content: ''; position: absolute; inset: 0; border-radius: 7px; pointer-events: none;
+  background: conic-gradient(rgba(2, 6, 23, 0.72) var(--cd, 0deg), transparent 0);
+}
+.act-btn small { position: relative; z-index: 1; }
+
+@media (max-width: 640px) {
+  /* Phones keep the view open: the radar lives on the minimap, the bounty becomes one line */
+  #radarCard, #squadCard, .kill-feed, #bountyCard .ops-row > span:first-child { display: none; }
+  .ops-panel { left: 6px; top: calc(var(--site-top-bar-height, 0px) + 196px); width: auto; }
+  #bountyCard { display: flex; gap: 10px; }
+  .toast-stack { top: calc(var(--site-top-bar-height, 0px) + 292px); }
+  .jackpot-bar, .beacon-bar { top: calc(var(--site-top-bar-height, 0px) + 288px); }
+  .warp-banner, .bh-warning { top: calc(var(--site-top-bar-height, 0px) + 324px); }
+  .streak-banner { top: calc(var(--site-top-bar-height, 0px) + 362px); }
+  .ops-card { padding: 4px 7px; font-size: 0.68rem; }
+  .ops-card .mini-btn { min-height: 32px; }
+  #hud:has(.target-inspector:not(.hidden)) .ops-panel { top: calc(var(--site-top-bar-height, 0px) + 246px); }
+  .notice-stack { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 262px); }
+  .notice { font-size: 0.7rem; }
+  .notice .mini-btn { min-height: 34px; }
+}

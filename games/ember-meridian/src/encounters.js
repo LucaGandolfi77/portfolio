@@ -33,7 +33,7 @@ export function shootAt(engine, from, t, dmg, color, scale = 1) {
   }
   s.lasers.push({ x0: from.x, y0: from.y, x1, y1, color, life: 0.15, scale });
   if (miss) return false;
-  if (t.isPlayer) engine.damagePlayer(Math.round(dmg));
+  if (t.isPlayer) engine.damagePlayer(Math.round(dmg), from.id);
   else if (t.ref) engine._damageAiVsAi(t.ref, Math.round(dmg), from);
   return true;
 }
@@ -49,7 +49,7 @@ export function updateHazards(engine, dt) {
       if (!owner) { s.hazards.splice(i, 1); continue; }
       if (owner.dashT > 0 && !h.hit && p.alive && dist(owner.x, owner.y, p.x, p.y) < owner.size + 26) {
         h.hit = true;
-        engine.damagePlayer(h.dmg);
+        engine.damagePlayer(h.dmg, h.ownerId);
         engine.emit('impact', { x: p.x, y: p.y, radius: 80, color: h.color });
       }
       h.t = Math.max(0, h.t - dt);
@@ -66,7 +66,7 @@ export function updateHazards(engine, dt) {
     if (h.t > 0) continue;
     s.hazards.splice(i, 1);
     engine.emit('impact', { x: h.x, y: h.y, radius: h.r, color: h.color });
-    if (inside) engine.damagePlayer(h.dmg);
+    if (inside) engine.damagePlayer(h.dmg, h.ownerId);
     else if (h.wasIn && p.alive) rewardDodge(engine);
     for (const pl of [...s.pilots]) {
       if (inHazard(h, pl.x, pl.y, 6)) engine._damageAiVsAi(pl, h.dmg, { id: h.ownerId });
@@ -92,7 +92,7 @@ export function updateBolts(engine, dt) {
     let hit = false;
     if (p.alive && dist(b.x, b.y, p.x, p.y) < 24) {
       hit = true;
-      engine.damagePlayer(b.dmg);
+      engine.damagePlayer(b.dmg, b.ownerId);
     } else {
       const pl = s.pilots.find((o) => Math.abs(o.x - b.x) < 24 && Math.abs(o.y - b.y) < 24);
       if (pl) { hit = true; engine._damageAiVsAi(pl, b.dmg, { id: b.ownerId }); }

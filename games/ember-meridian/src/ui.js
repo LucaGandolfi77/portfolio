@@ -58,6 +58,8 @@ function syncOptions() {
   };
   row('btn2D', 'opt2D', renderer.mode2d, t(renderer.mode2d ? 'opt2D' : 'opt3D'));
   row('btnCine', 'optCine', !!renderer.cineCam);
+  row('btnCombo', 'optCombo', !!engine.state?.rsbCombo);
+  row('btnRetaliate', 'optRetaliate', !!engine.state?.autoRetaliate);
   row('btnMusic', 'optMusic', audio.musicEnabled && !audio.muted);
   row('btnMute', 'optSound', !audio.muted);
   el('optLang').textContent = getLang() === 'it' ? 'Italiano' : 'English';
@@ -201,10 +203,16 @@ function updateHUD() {
   if (enHud) enHud.textContent = `${s.extraEnergy ?? 0}`;
   el('hudMapName').textContent = m.name;
 
-  el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
+  const ratio = engine.getReserveShieldRatio();
+  const reserve = Math.round(ratio * 100);
+  setHtml('btnCfg', `${t('config')} ${s.activeConfig}${ratio === null ? '' : ` <small class="reserve${reserve < 35 ? ' low' : ''}">${s.activeConfig === 1 ? 2 : 1}: ${reserve}%</small>`}`);
   el('btnForm').textContent = `❖ ${(getLang() === 'it' ? DRONE_FORMATIONS[s.droneFormation].nameIt : DRONE_FORMATIONS[s.droneFormation].nameEn)}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
   el('btnFire').classList.toggle('active', s.autoFire);
+  el('btnOrbit').classList.toggle('active', s.autoOrbit);
+  el('btnSquad').classList.toggle('active', s.groupIds.length > 0);
+  el('btnHome').classList.toggle('active', s.jumpIsHome && s.jumpTimer > 0);
+  updateOps(s);
   el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
 
@@ -323,11 +331,61 @@ function updateHUD() {
       <span style="color:#38bdf8">TDL ${counts.eic}</span>
       <span style="color:#22c55e">VDA ${counts.vru}</span>
       <span class="badge">${s.event.ffa ? '🔥 ALL VS ALL' : '⚔️ FACTION WAR'}</span>
+      <span style="color:#fb7185">${t('storm')} ${Math.round((s.event.zone?.r || 0) / 10)}</span>
     `;
   } else {
     jpBar.classList.add('hidden');
   }
   drawMinimap(s, m);
+}
+
+const COOLDOWNS = [
+  ['btnShield', 'shieldCd'], ['btnBomb', 'bombCd'], ['btnEmp', 'empCd'], ['btnMine', 'mineCd'],
+  ['btnCloak', 'cloakCd'], ['btnRepair', 'repairCd'], ['btnAbility', 'abilityCd'], ['btnRocket', 'rocketCd'],
+];
+const cdPeak = {};
+
+/** Bounty, squad, radar, navigator, live event, kill feed and cooldown sweeps. */
+function updateOps(s) {
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const colorOf = (f) => FACTIONS[f]?.color || '#94a3b8';
+  const pct = (v, max) => Math.round(Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100)));
+
+  const b = s.activeBounty;
+  const done = b.progress >= b.goal;
+  el('bountyCard').classList.toggle('ready', done);
+  setHtml('bountyCard', `<div class="ops-row"><strong>🎯 ${t('bounty')} #${b.chain}</strong><span>${b.progress}/${b.goal}</span></div>
+    <div class="ops-row"><span>${t(`bounty_${b.kind}`)}</span>${done
+      ? `<button class="mini-btn accent" data-cmd="claim">${t('claim')}</button>`
+      : s.mapId === b.hint || s.gpsDest === b.hint ? '' : `<button class="mini-btn" data-cmd="gps" data-arg="${b.hint}">🧭 ${mapCode(b.hint)}</button>`}</div>`);
+
+  const mates = engine.getGroupMembers();
+  if (s.groupIds.length !== mates.length) s.groupIds = mates.map((x) => x.id);
+  el('squadCard').classList.toggle('hidden', !mates.length);
+  setHtml('squadCard', mates.map((x) => `<div class="ops-row"><span>👥 ${esc(x.baseName)}</span><i class="mini-bar"><b style="width:${pct(x.hp, x.maxHp)}%"></b><b class="shd" style="width:${pct(x.shield, x.maxShield)}%"></b></i></div>`).join(''));
+
+  const near = engine.getNearbyTargets(6, 1100);
+  el('radarCount').textContent = near.length;
+  setHtml('radarList', near.length
+    ? near.map((x) => `<button class="radar-row ${x.kind}${x.id === s.targetId ? ' active' : ''}" data-cmd="lock" data-arg="${x.id}"><span>${esc(x.name)}</span><i class="mini-bar"><b style="width:${pct(x.hp, x.maxHp)}%"></b></i><em>${Math.round(x.d / 10)}</em></button>`).join('')
+    : `<p class="muted">${t('radarClear')}</p>`);
+
+  el('gpsBar').classList.toggle('hidden', !s.gpsDest);
+  if (s.gpsDest) setHtml('gpsBar', `<span>🧭 ${s.gpsRoute.map(mapCode).join(' › ')}</span><button class="mini-btn" data-cmd="gpsOff">${t('cancel')}</button>`);
+  const here = MAPS[s.mapId];
+  const ev = here.isGate || here.isJackpot ? null : s.liveEvent;
+  el('liveBar').classList.toggle('hidden', !ev);
+  if (ev) setHtml('liveBar', `<span>${ev.icon} ${t(`live_${ev.id}`)} · ${mapCode(ev.mapId)} · ×${ev.rewardMult} · ${Math.max(0, Math.ceil(ev.timeLeft))}s</span><button class="mini-btn accent" data-cmd="join">${t(s.mapId === ev.mapId ? 'goHere' : 'join')}</button>`);
+
+  const c = engine.getSectorFactionCounts();
+  setHtml('factionCounts', Object.keys(c).map((f) => `<span style="color:${colorOf(f)}">${factionName(f)} ${c[f]}</span>`).join(''));
+  setHtml('killFeed', s.killFeed.map((k) => `<div><b style="color:${colorOf(k.killerFaction)}">${esc(k.killer)}</b> ${k.weapon} <b style="color:${colorOf(k.victimFaction)}">${esc(k.victim)}</b></div>`).join(''));
+
+  for (const [id, key] of COOLDOWNS) {
+    const v = s[key] || 0;
+    cdPeak[key] = v > 0 ? Math.max(cdPeak[key] || 0, v) : 0;
+    el(id).style.setProperty('--cd', v > 0 ? `${Math.round((v / cdPeak[key]) * 360)}deg` : '0deg');
+  }
 }
 
 function drawMinimap(s, m) {
@@ -405,6 +463,12 @@ function drawMinimap(s, m) {
       ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
       ctx.fillRect(pl.x * sx - 1.5, pl.y * sy - 1.5, 3, 3);
     }
+  }
+  if (s.event?.zone) {
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.ellipse(s.event.zone.x * sx, s.event.zone.y * sy, s.event.zone.r * sx, s.event.zone.r * sy, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   if (s.waypoint) {
     ctx.strokeStyle = 'rgba(56,189,248,0.65)';
@@ -690,6 +754,7 @@ function renderModalTab() {
                 <strong>${m.name} ${cur ? '📍' : ''}</strong>
                 <p>Req Lvl ${m.reqLevel} · ${zoneTag}</p>
                 <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
+                ${cur ? '' : `<button class="mini-btn" data-gps="${m.id}">🧭 ${t('navigate')}</button>`}
               </div>`;
             }).join('')}
           </div>
@@ -908,6 +973,31 @@ function wireEvents() {
     syncOptions();
   };
   el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; syncOptions(); };
+  el('btnCombo').onclick = () => { engine.toggleRsbCombo(); syncOptions(); };
+  el('btnRetaliate').onclick = () => { engine.toggleAutoRetaliate(); syncOptions(); };
+  el('btnOrbit').onclick = () => engine.toggleAutoOrbit();
+  el('btnSquad').onclick = () => engine.toggleGroup();
+  el('btnHome').onclick = () => engine.startHomeJump();
+  el('btnRadar').onclick = () => {
+    const open = el('radarCard').classList.toggle('closed') === false;
+    el('btnRadar').setAttribute('aria-expanded', String(open));
+  };
+  // Panels redraw often, so presses are caught on the way down, not as full clicks
+  const command = (e) => {
+    const b = e.target.closest('[data-cmd]');
+    if (!b || (e.type === 'click' && e.detail > 0)) return; // detail 0 = keyboard
+    e.preventDefault();
+    const { cmd, arg } = b.dataset;
+    if (cmd === 'claim') { engine.claimActiveBounty(); saveNow(); }
+    if (cmd === 'gps') engine.setGpsDestination(arg);
+    if (cmd === 'gpsOff') engine.cancelGps();
+    if (cmd === 'join') engine.joinLiveEvent();
+    if (cmd === 'lock') { engine.state.targetId = arg; engine.state.autoFire = true; }
+  };
+  for (const id of ['opsPanel', 'noticeStack']) {
+    el(id).addEventListener('pointerdown', command);
+    el(id).addEventListener('click', command);
+  }
   el('btnStarMap').onclick = () => openModal('starmap');
   el('btnLang').onclick = toggleLang;
   el('btnMusic').onclick = () => {
@@ -948,6 +1038,10 @@ function wireEvents() {
     }
     const btn = e.target.closest('button');
     if (!btn) return;
+    if (btn.dataset.gps) {
+      if (engine.setGpsDestination(btn.dataset.gps)) closeModal();
+      return;
+    }
     if (btn.dataset.switchCfg) engine.switchConfig(Number(btn.dataset.switchCfg));
     if (btn.dataset.buyShip) engine.buyShip(btn.dataset.buyShip);
     if (btn.dataset.buyForm) engine.buyFormation(btn.dataset.buyForm);
@@ -1045,8 +1139,37 @@ function wireEvents() {
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
   window.addEventListener('pointerup', () => { boostHeld = false; });
 
+  // Wheel and two-finger zoom
+  const touches = new Map();
+  let pinch = 0;
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  for (const id of ['glCanvas', 'overlayCanvas']) {
+    const cv = el(id);
+    cv.style.touchAction = 'none';
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      renderer.setZoom(renderer.userZoom * Math.exp(-e.deltaY * 0.0012));
+    }, { passive: false });
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pinch = touches.size === 2 ? spread() : 0;
+    });
+  }
+  window.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size !== 2 || !pinch) return;
+    const now = spread();
+    renderer.setZoom(renderer.userZoom * (now / pinch));
+    pinch = now;
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => { touches.delete(e.pointerId); pinch = 0; });
+  }
+
   const handleCanvasPointer = (e) => {
-    if (!running || paused || !engine.state) return;
+    if (!running || paused || !engine.state || touches.size > 1) return;
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
@@ -1082,15 +1205,16 @@ function wireEvents() {
       return;
     }
     const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
-    const hitPilot = s.pilots.find((pl) => (isFfa || pl.faction !== s.faction) && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
-    if (hitPilot) {
-      s.targetId = hitPilot.id;
-      s.autoFire = true;
-      return;
+    // Nearest unit under the tap; fingers get a wider catch than the mouse
+    let hitUnit = null;
+    let best = (e.pointerType === 'touch' ? 78 : 46) / renderer.userZoom;
+    for (const u of [...s.pilots, ...s.aliens]) {
+      if (u.isPilot && !isFfa && u.faction === s.faction) continue;
+      const d = Math.hypot(u.x - wp.x, u.y - wp.y) - Math.max(0, (u.size || 0) - 30);
+      if (d < best) { best = d; hitUnit = u; }
     }
-    const hitAlien = s.aliens.find((a) => Math.hypot(a.x - wp.x, a.y - wp.y) < 42);
-    if (hitAlien) {
-      s.targetId = hitAlien.id;
+    if (hitUnit) {
+      s.targetId = hitUnit.id;
       s.autoFire = true;
       return;
     }
@@ -1113,7 +1237,7 @@ function wireEvents() {
   window.addEventListener('keydown', (e) => {
     if (document.activeElement?.tagName === 'INPUT') return;
     if (e.code === 'Escape' && optionsOpen()) { toggleOptions(false); return; }
-    if (e.code === 'KeyO' && running && !paused && !e.repeat) { toggleOptions(); return; }
+    if (e.code === 'KeyP' && running && !paused && !e.repeat) { toggleOptions(); return; }
     // Inside the menu, Space and Enter press the focused option instead of firing
     if (optionsOpen() && el('optionsMenu').contains(document.activeElement)) return;
     keys.add(e.code);
@@ -1130,6 +1254,12 @@ function wireEvents() {
     if (e.code === 'KeyR') engine.useRepairBot();
     if (e.code === 'KeyT') engine.useShipAbility();
     if (e.code === 'KeyU') engine.toggleAutoRocket();
+    if (!e.repeat && !paused) {
+      if (e.code === 'KeyO') engine.toggleAutoOrbit();
+      if (e.code === 'KeyY') el('btnCombo').click();
+      if (e.code === 'KeyN') engine.toggleGroup();
+      if (e.code === 'KeyL') engine.startHomeJump();
+    }
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     if (e.code === 'KeyK') el('btnCine').click();
     if (e.code === 'KeyV') el('btnForm').click();
@@ -1176,6 +1306,7 @@ function showTestReport() {
   el('testModal').classList.remove('hidden');
 }
 
+let lastLock = null;
 let prevTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
@@ -1194,6 +1325,10 @@ function loop(now) {
 
     engine.step(dt, { moveX: mx, moveY: my, boost }, Date.now());
     const events = engine.drainEvents();
+    if (engine.state.targetId !== lastLock) {
+      lastLock = engine.state.targetId;
+      if (lastLock) events.push({ type: 'targetLock' });
+    }
     audio.handleEvents(events);
     const s = engine.state;
     const inCombat = !!(

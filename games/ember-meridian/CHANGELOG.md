@@ -1,5 +1,14 @@
 # Changelog — Ember Meridian
 
+## [0.4.0] - 2026-12-25
+- Navigator: pick a sector in the star map and the ship flies there portal by portal, around the black hole.
+- Auto-orbit (O), Flare combo (Y), squad of two allies (N), home jump (L) and automatic return fire. Options moved to P.
+- Each configuration keeps its own shield; the one in reserve recharges outside combat.
+- Chain bounties, wanted pilots, kill feed, radar list and company counts.
+- Live events in rotation (Brood surge, Comet Ball, Empress hunt) with higher rewards in their sector.
+- A portal in C-4 leads to the Last Banner Arena, where a storm closes in.
+- The home station repairs ships docked nearby. Wheel and pinch zoom, easier target taps, arrows for distant targets.
+
 ## [0.3.0] - 2026-12-25
 - New title, Ember Meridian, and original names for companies, ships, aliens, gear, currencies and sectors. Existing saves still load.
 - 22 redesigned alien and pirate models with matching 2D sprites; new cover and app icons.

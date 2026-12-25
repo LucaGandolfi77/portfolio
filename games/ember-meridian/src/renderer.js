@@ -85,6 +85,9 @@ const SPRITE_2D_KEYS = [
 // Only bodies without a front turn on themselves; everything else faces where it flies
 const SPINNING_ALIEN_MODELS = new Set(['cubikon', 'ice_meteoroid']);
 
+/** Damage numbers pop in large and settle. */
+const hitSize = (life) => 13 + Math.round(8 * Math.max(0, (life - 0.65) / 0.25));
+
 export class SpaceRenderer {
   constructor(canvas, overlayCanvas) {
     this.canvas = canvas;
@@ -137,6 +140,7 @@ export class SpaceRenderer {
     this.focusReady = false;
     this.tmpV = new THREE.Vector3();
     this.zoom = 1;
+    this.userZoom = 1; // wheel or pinch; above 1 is closer
     this.perf = { avg: 16, frames: 0, ratio: Math.min(window.devicePixelRatio || 1, 2) };
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -184,6 +188,9 @@ export class SpaceRenderer {
     );
     this.rangeRing.visible = false;
     this.scene.add(this.rangeRing);
+    this.stormRing = new THREE.Mesh(rngGeo, new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.8, fog: false }));
+    this.stormRing.visible = false;
+    this.scene.add(this.stormRing);
 
     this.shieldFlash = 0;
     this.turntable = null;
@@ -552,12 +559,14 @@ export class SpaceRenderer {
     if (this.mode2d) this._preload2DSprites();
   }
 
+  setZoom(z) { this.userZoom = Math.max(0.62, Math.min(1.65, z)); }
+
   screenToWorld(clientX, clientY) {
     const rect = (this.mode2d ? this.overlay : this.canvas).getBoundingClientRect();
     if (this.mode2d) {
       const dx = (clientX - rect.left) - rect.width / 2;
       const dy = (clientY - rect.top) - rect.height / 2;
-      return { x: this.cam2d.x + dx, y: this.cam2d.y + dy };
+      return { x: this.cam2d.x + dx / this.userZoom, y: this.cam2d.y + dy / this.userZoom };
     }
     const ndc = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -645,7 +654,7 @@ export class SpaceRenderer {
   _inView(id, x, y, activeIds) {
     const dx = x * WORLD_SCALE - this.focus.x;
     const dz = y * WORLD_SCALE - this.focus.z;
-    const lim = CULL_DIST * WORLD_SCALE;
+    const lim = CULL_DIST * WORLD_SCALE * Math.max(1, 1 / this.userZoom);
     if (dx * dx + dz * dz <= lim * lim) return true;
     const rec = this.instances.get(id);
     if (rec) { rec.group.visible = false; activeIds.add(id); }
@@ -710,6 +719,10 @@ export class SpaceRenderer {
         }
       } else if (ev.type === 'shieldHit') {
         this.shieldFlash = 0.28;
+      } else if (ev.type === 'shieldBreak') {
+        this._spawnBurst(ev.x, ev.y, 0x7dd3fc, 20);
+        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, 40 + (ev.size || 30) * 1.4);
+        if (this.mode2d) this.fx2dRings.push({ x: ev.x, y: ev.y, r: 12, maxR: 40 + (ev.size || 30) * 1.4, life: 0.4, maxLife: 0.4, color: '#7dd3fc', width: 3 });
       } else if (ev.type === 'pulsar') {
         this._shakeAt(ev.x, ev.y, 1.0);
         this._spawnShockwave(ev.x, ev.y, 0xc084fc, 760);
@@ -993,10 +1006,16 @@ export class SpaceRenderer {
       this.rangeRing.visible = p.alive;
       this.rangeRing.position.set(p.x * WORLD_SCALE, 0.04, p.y * WORLD_SCALE);
       this.rangeRing.scale.setScalar(effRange * WORLD_SCALE);
-      this.rangeRing.material.color.setHex(inRange ? 0x4ade80 : 0xf59e0b);
+      this.rangeRing.material.color.setHex(state.autoOrbit ? 0x38bdf8 : inRange ? 0x4ade80 : 0xf59e0b);
     } else {
       this.reticle.visible = false;
       this.rangeRing.visible = false;
+    }
+    const zone = state.event?.zone;
+    this.stormRing.visible = !!zone;
+    if (zone) {
+      this.stormRing.position.set(zone.x * WORLD_SCALE, 0.1, zone.y * WORLD_SCALE);
+      this.stormRing.scale.setScalar(zone.r * WORLD_SCALE);
     }
 
     if (state.waypoint) {
@@ -1034,7 +1053,7 @@ export class SpaceRenderer {
     } else {
       // Position and look-at share one smoothed focus, so the horizon never swings
       this.boostZoom = (this.boostZoom || 0) + ((p.boosting ? 1 : 0) - (this.boostZoom || 0)) * damp(3, dt);
-      const z = this.zoom * (1 + this.boostZoom * 0.08);
+      const z = (this.zoom / this.userZoom) * (1 + this.boostZoom * 0.08);
       this.camera.position.set(f.x + sx, 38 * z, f.z + 24 * z + sz);
       this.camera.lookAt(f.x + sx, 0, f.z + sz);
     }
@@ -1149,19 +1168,34 @@ export class SpaceRenderer {
     };
   }
 
-  /** Yellow arrow at the edge of the view that leads to a squad battle out of sight. */
-  _drawSkirmishPointer(ctx, state, w, h) {
-    const k = state.skirmish;
+  /** Arrows for what matters out of sight: squad battle, navigator gate, locked target, boss or ace. */
+  _drawPointers(ctx, state, w, h) {
+    const dn = state.dreadnought?.alive ? state.dreadnought : null;
+    const lv = state.leviathan?.alive ? state.leviathan : null;
+    const id = state.targetId;
+    const locked = id && (dn?.nodes.find((n) => n.id === id) || lv?.segments.find((g) => g.id === id)
+      || (dn?.id === id && dn) || (lv?.id === id && lv)
+      || state.aliens.find((a) => a.id === id) || state.pilots.find((p) => p.id === id));
+    const gate = state.gpsDest && MAPS[state.mapId].portals.find((pt) => pt.to === state.gpsRoute[1]);
+    const big = dn || lv || state.pilots.find((p) => p.isAceBounty && p.faction !== state.faction)
+      || state.aliens.find((a) => a.typeId === 'singularitas' || a.typeId === 'mindfire' || a.typeId === 'emperor_kristallon');
+    this._drawPointer(ctx, state, w, h, state.skirmish, '#facc15');
+    this._drawPointer(ctx, state, w, h, gate, '#38bdf8');
+    this._drawPointer(ctx, state, w, h, locked, '#fb7185');
+    if (big && big !== locked) this._drawPointer(ctx, state, w, h, big, '#c084fc');
+  }
+
+  _drawPointer(ctx, state, w, h, k, color) {
     if (!k) return;
     const dx = k.x - state.player.x;
     const dy = k.y - state.player.y;
     const d = Math.hypot(dx, dy);
-    if (d < 520) return;
+    if (d < 520 / this.userZoom) return;
     const ang = Math.atan2(dy, dx);
     const r = Math.min(w, h) * 0.3;
     ctx.save();
     ctx.translate(w / 2 + Math.cos(ang) * r, h / 2 + Math.sin(ang) * r);
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = color;
     ctx.fillText(`${Math.round(d / 10)}`, 0, 24);
     ctx.rotate(ang);
     ctx.beginPath();
@@ -1189,7 +1223,7 @@ export class SpaceRenderer {
       ctx.fillText(`⬡ ${portal.label}`, sc.x, sc.y);
     }
 
-    this._drawSkirmishPointer(ctx, state, w, h);
+    this._drawPointers(ctx, state, w, h);
 
     const drawUnitHud = (u, label, color, up = 0) => {
       const sc = this._project(u.x, u.y - up, 1.8); // big bodies push their bar up
@@ -1293,6 +1327,7 @@ export class SpaceRenderer {
       if (!sc.visible) continue;
       ctx.globalAlpha = Math.max(0, d.life / 0.9);
       ctx.fillStyle = d.color;
+      ctx.font = `700 ${hitSize(d.life)}px system-ui, sans-serif`;
       ctx.fillText(d.txt, sc.x, sc.y);
     }
     ctx.globalAlpha = 1;
@@ -1322,8 +1357,6 @@ export class SpaceRenderer {
     const sx = (Math.random() - 0.5) * this.shake * 8;
     const sy = (Math.random() - 0.5) * this.shake * 8;
 
-    const cx = w / 2 - this.cam2d.x + sx;
-    const cy = h / 2 - this.cam2d.y + sy;
 
     // 1. Deep space backdrop tinted by sector bgTint
     const tint = m.bgTint || 0x050816;
@@ -1397,7 +1430,9 @@ export class SpaceRenderer {
     };
 
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(w / 2 + sx, h / 2 + sy);
+    ctx.scale(this.userZoom, this.userZoom);
+    ctx.translate(-this.cam2d.x, -this.cam2d.y);
 
     // 5. Sector Map Borders & Red Radiation Zone Warning Perimeter
     const radPad = 85;
@@ -2052,7 +2087,7 @@ export class SpaceRenderer {
           ? (state.playerRangeHint || 330) + 130
           : (state.playerRangeHint || 330);
         const inRange = Math.hypot(tgt.x - p.x, tgt.y - p.y) <= effRange;
-        ctx.strokeStyle = inRange ? 'rgba(74,222,128,0.28)' : 'rgba(245,158,11,0.28)';
+        ctx.strokeStyle = state.autoOrbit ? 'rgba(56,189,248,0.5)' : inRange ? 'rgba(74,222,128,0.28)' : 'rgba(245,158,11,0.28)';
         ctx.setLineDash([8, 6]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -2060,6 +2095,15 @@ export class SpaceRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
       }
+    }
+
+    if (state.event?.zone) {
+      const z = state.event.zone;
+      ctx.strokeStyle = 'rgba(244,63,94,0.85)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     if (state.waypoint) {
@@ -2206,6 +2250,7 @@ export class SpaceRenderer {
       if (d.life <= 0) { this.dmgNums.splice(i, 1); continue; }
       ctx.globalAlpha = Math.max(0, d.life / 0.9);
       ctx.fillStyle = d.color;
+      ctx.font = `700 ${hitSize(d.life)}px system-ui, sans-serif`;
       ctx.fillText(d.txt, d.x, d.y);
     }
     ctx.globalAlpha = 1;
@@ -2213,7 +2258,7 @@ export class SpaceRenderer {
 
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    this._drawSkirmishPointer(ctx, state, w, h);
+    this._drawPointers(ctx, state, w, h);
 
     // 19. Screen-Space 2D Shield Hit Flash & Low-HP / Radiation Warning Vignette
     if (this.shieldFlash > 0) {

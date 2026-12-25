@@ -115,12 +115,13 @@
             <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
             <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
-            <button id="btnOptions" class="mini-btn" data-i18n-label="options" aria-label="Options" title="Options (O)" aria-haspopup="true" aria-expanded="false" aria-controls="optionsMenu">⚙️</button>
+            <button id="btnOptions" class="mini-btn" data-i18n-label="options" aria-label="Options" title="Options (P)" aria-haspopup="true" aria-expanded="false" aria-controls="optionsMenu">⚙️</button>
           </div>
         </div>
 
         <div class="minimap-wrap glass-panel">
           <canvas id="minimap" width="150" height="108"></canvas>
+          <div id="factionCounts" class="faction-counts"></div>
           <div id="hudCoords" class="coords-label">X: 000 · Y: 000</div>
         </div>
       </header>
@@ -129,9 +130,26 @@
         <strong data-i18n="options">Options</strong>
         <button id="btn2D" class="opt-row"><span data-i18n="optGraphics">Graphics</span><em id="opt2D">3D</em></button>
         <button id="btnCine" class="opt-row" title="K"><span data-i18n="cineCam">Cine-Cam</span><em id="optCine">Off</em></button>
+        <button id="btnCombo" class="opt-row" title="Y"><span data-i18n="flareCombo">Flare combo</span><em id="optCombo">Off</em></button>
+        <button id="btnRetaliate" class="opt-row"><span data-i18n="retaliate">Return fire</span><em id="optRetaliate">On</em></button>
         <button id="btnMusic" class="opt-row"><span data-i18n="optMusic">Music</span><em id="optMusic">On</em></button>
         <button id="btnMute" class="opt-row"><span data-i18n="optSound">Sound</span><em id="optSound">On</em></button>
         <button id="btnLang" class="opt-row"><span data-i18n="optLanguage">Language</span><em id="optLang">English</em></button>
+      </div>
+
+      <!-- Bounty, squad and radar -->
+      <aside id="opsPanel" class="ops-panel">
+        <div id="bountyCard" class="ops-card glass-panel"></div>
+        <div id="squadCard" class="ops-card glass-panel hidden"></div>
+        <div id="radarCard" class="ops-card glass-panel">
+          <button id="btnRadar" class="ops-head" aria-expanded="true" aria-controls="radarList"><span data-i18n="radar">Radar</span><em id="radarCount">0</em></button>
+          <div id="radarList" class="radar-list"></div>
+        </div>
+      </aside>
+      <div id="killFeed" class="kill-feed" aria-hidden="true"></div>
+      <div id="noticeStack" class="notice-stack">
+        <div id="gpsBar" class="notice glass-panel hidden"></div>
+        <div id="liveBar" class="notice glass-panel hidden"></div>
       </div>
 
       <div id="toastStack" class="toast-stack"></div>
@@ -169,6 +187,9 @@
           <button id="btnCloak" class="act-btn" title="[Q] Cloak Field"><kbd>Q</kbd>👻<small id="valCloakCd"></small></button>
           <button id="btnRepair" class="act-btn" title="[R] Repair Bot"><kbd>R</kbd>🔧<small id="valRepairCd"></small></button>
           <button id="btnAbility" class="act-btn" title="[T] Ship Special Ability"><kbd>T</kbd>✨<small id="valAbilityCd"></small></button>
+          <button id="btnOrbit" class="act-btn" data-i18n-label="autoOrbit" aria-label="Auto-orbit" title="[O] Auto-orbit"><kbd>O</kbd>🛰️</button>
+          <button id="btnSquad" class="act-btn" data-i18n-label="squadBtn" aria-label="Squad" title="[N] Squad"><kbd>N</kbd>👥</button>
+          <button id="btnHome" class="act-btn" data-i18n-label="homeJump" aria-label="Home jump" title="[L] Home jump"><kbd>L</kbd>🏠</button>
           <button id="btnFire" class="act-btn" title="[F] Autofire"><kbd>F</kbd>🔫</button>
           <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
           <button id="btnHellstorm" class="act-btn" title="[B] Volley Rack 5-Salvo"><kbd>B</kbd>🔥<small id="valHst">5/5</small></button>

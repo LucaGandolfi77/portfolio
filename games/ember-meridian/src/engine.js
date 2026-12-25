@@ -16,6 +16,7 @@ import {
   addBolt, addHazard, chainTarget, onPackKill, populatePacks, shootAt, updateBolts, updateDirector, updateHazards,
 } from './encounters.js';
 import { bossSpeed, dismissBrood, dreadnoughtPhase, dreadnoughtSpecial, enterPhase, leviathanPhase, leviathanSpecial } from './bosses.js';
+import { commandMethods, commandState } from './command.js';
 import { t } from './i18n.js';
 
 const BOSS_HULL = { singularitas: 1.7, mindfire: 2, emperor_kristallon: 2.8 };
@@ -119,6 +120,7 @@ export class GameEngine {
       jumpTimer: 0,
       jumpTarget: null,
       jumpOrigin: null,
+      ...commandState(faction),
       immortalMode: false,
       empLockTimer: 0,
       slowTimer: 0,
@@ -275,6 +277,10 @@ export class GameEngine {
       redeemedCodes: s.redeemedCodes,
       immortalMode: !!s.immortalMode,
       autoRocket: !!s.autoRocket,
+      autoRetaliate: s.autoRetaliate,
+      rsbCombo: s.rsbCombo,
+      bountyChain: s.bountyChain,
+      activeBounty: s.activeBounty,
       extraEnergy: s.extraEnergy ?? 20,
       palladium: s.palladium ?? 0,
       gateMaterializer: s.gateMaterializer,
@@ -322,6 +328,7 @@ export class GameEngine {
       redeemedCodes: data.redeemedCodes || {},
       immortalMode: !!data.immortalMode,
       autoRocket: !!data.autoRocket,
+      ...commandState(data.faction || 'mmo', data.level || 1, data),
       extraEnergy: data.extraEnergy ?? 20,
       palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
@@ -347,12 +354,12 @@ export class GameEngine {
     return DRONE_FORMATIONS[this.state.droneFormation] || DRONE_FORMATIONS.standard;
   }
 
-  getComputedStats(now = Date.now()) {
+  getComputedStats(now = Date.now(), cfgNum = this.state.activeConfig) {
     const s = this.state;
     const ship = this.getShipDef();
     const form = this.getFormationDef();
     const design = DRONE_DESIGNS[s.droneDesign] || DRONE_DESIGNS.none;
-    const cfg = s.configs[s.activeConfig] || s.configs[1];
+    const cfg = s.configs[cfgNum] || s.configs[1];
 
     let maxHp = ship.hp * (1 + s.upgrades.hull * UPGRADE_COSTS.hull.bonusPerLvl);
     let maxShield = 0;
@@ -435,6 +442,7 @@ export class GameEngine {
     if (full) {
       p.hp = st.maxHp;
       p.shield = st.maxShield;
+      this.state.configShields = { 1: null, 2: null }; // null = fully charged
       p.energy = p.maxEnergy;
       p.alive = true;
     } else {
@@ -454,7 +462,7 @@ export class GameEngine {
     return false;
   }
 
-  findMapRoute(fromId, toId) {
+  findMapRoute(fromId, toId, level = Infinity) {
     if (!MAPS[fromId] || !MAPS[toId]) return [fromId];
     if (fromId === toId) return [fromId];
     const queue = [[fromId]];
@@ -465,7 +473,7 @@ export class GameEngine {
       const m = MAPS[cur];
       for (const pt of m?.portals || []) {
         const nxt = pt.to;
-        if (!MAPS[nxt] || visited.has(nxt)) continue;
+        if (!MAPS[nxt] || visited.has(nxt) || MAPS[nxt].reqLevel > level) continue;
         const nextPath = [...path, nxt];
         if (nxt === toId) return nextPath;
         visited.add(nxt);
@@ -496,6 +504,10 @@ export class GameEngine {
     s.bolts = [];
     s.packs = {};
     s.skirmish = null;
+    s.spaceball = null;
+    s.jumpTimer = 0;
+    s.jumpTarget = null;
+    s.jumpOrigin = null;
     s.director = { calm: 0, cd: 8, skirmishCd: 40 };
     s.cruise = 0;
     s.lasers = [];
@@ -597,6 +609,11 @@ export class GameEngine {
     if (m.isGate) {
       this.startGateWave(1);
     }
+    s.groupIds = [];
+    s.jumpIsHome = false;
+    this._gpsArrived(mapId);
+    if (s.liveEvent) s.liveEvent.placed = false;
+    this._populateLiveEvent();
   }
 
   _populateMapPilots(m) {
@@ -788,6 +805,9 @@ export class GameEngine {
       route,
       routeIdx: 0,
       aiState: 'repairing_at_base',
+      killStreak: 0,
+      wantedLevel: 0,
+      callsign: deadPilot.cleanCallsign || deadPilot.callsign,
     };
 
     if (s.mapId === homeMap) {
@@ -1073,12 +1093,6 @@ export class GameEngine {
 
   // --- Player Actions ---
 
-  switchConfig(cfgNum) {
-    this.state.activeConfig = cfgNum === 2 ? 2 : 1;
-    this.reclampPlayerVitals(false);
-    return this.state.activeConfig;
-  }
-
   selectAmmo(ammoId) {
     if (AMMO.some((a) => a.id === ammoId)) {
       this.state.ammoId = ammoId;
@@ -1302,10 +1316,8 @@ export class GameEngine {
           this.toast(`Requires Level ${dest.reqLevel}`);
           return false;
         }
-        s.jumpTimer = 3.0;
-        s.jumpTarget = dest.id;
+        this._startJump(dest.id, 3);
         s.jumpOrigin = { x: portal.x, y: portal.y };
-        this.emit('warp', { to: dest.id });
         this.toast(`⬡ Jump sequence started → ${dest.name} (3s)`);
         return true;
       }
@@ -1687,7 +1699,10 @@ export class GameEngine {
     const owned = s.inventory[kind][itemId] || 0;
     const equippedCount = cfg[kind].filter((id) => id === itemId).length;
     if (equippedCount >= owned) return false;
+    const before = kind === 'shields' ? this.getComputedStats().maxShield : 0;
     cfg[kind].push(itemId);
+    // A shield fitted outside combat arrives charged
+    if (kind === 'shields' && s.player.inCombatTimer <= 0) s.player.shield += this.getComputedStats().maxShield - before;
     this.reclampPlayerVitals(false);
     return true;
   }
@@ -1883,6 +1898,7 @@ export class GameEngine {
       won: false,
     };
     const bounds = this.getMapBounds('jackpot');
+    this._startStorm(bounds);
     const spawns = {
       mmo: { x: 900, y: bounds.height - 900 },
       eic: { x: bounds.width * 0.5, y: 800 },
@@ -1954,6 +1970,7 @@ export class GameEngine {
     s.empLockTimer = Math.max(0, s.empLockTimer - dt);
     s.slowTimer = Math.max(0, s.slowTimer - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
+    this._tickCommand(dt, st);
 
     // Volley Rack 5-rocket auto-loader
     if (p.alive && s.launcherLoaded < s.launcherMax && (s.launcherAmmo[s.launcherId] || 0) > 0) {
@@ -1981,13 +1998,14 @@ export class GameEngine {
       if (s.repairPod.life <= 0) s.repairPod = null;
     }
 
-    // 3-second Portal Jump countdown
+    // Portal jump, home jump and event jump countdown
     if (s.jumpTimer > 0 && s.jumpTarget && s.jumpOrigin) {
-      if (!p.alive || dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190) {
+      const attacked = s.jumpIsHome && p.inCombatTimer > 0;
+      if (!p.alive || attacked || dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190) {
         s.jumpTimer = 0;
         s.jumpTarget = null;
         s.jumpOrigin = null;
-        this.toast('Jump cancelled (left portal zone)');
+        this.toast(this.tr(attacked ? 'homeAttacked' : 'jumpLeft'));
       } else {
         s.jumpTimer -= dt;
         if (s.jumpTimer <= 0) {
@@ -1995,7 +2013,9 @@ export class GameEngine {
           s.jumpTimer = 0;
           s.jumpTarget = null;
           s.jumpOrigin = null;
+          if (destId === 'jackpot') { this.startJackpot(); return; }
           s.event = null;
+          s.spaceball = null;
           this.buildMapEntities(destId);
           return;
         }
@@ -2013,6 +2033,7 @@ export class GameEngine {
     if (p.alive && p.inCombatTimer <= 0 && p.shield < st.maxShield) {
       p.shield = Math.min(st.maxShield, p.shield + st.shieldRegen * dt);
     }
+    this._rechargeReserve(dt, now);
 
     if (p.alive) {
       let mx = input.moveX || 0;
@@ -2020,8 +2041,18 @@ export class GameEngine {
       if (Math.hypot(mx, my) > 0.05) {
         s.waypoint = null;
         s.autopilot = false;
-      } else if (s.autopilot) {
-        this._runAutopilot(st);
+        s.autoOrbit = false;
+        this.cancelGps(true);
+      } else {
+        if (s.gpsDest && (s.waypoint || s.autopilot)) this.cancelGps();
+        if (s.autopilot) this._runAutopilot(st);
+        let course = null;
+        if (s.gpsDest) course = s.jumpTimer > 0 ? null : this._gpsHeading(m);
+        else if (s.autoOrbit && !s.waypoint) course = this._orbitHeading(st);
+        if (course != null) {
+          mx = Math.cos(course);
+          my = Math.sin(course);
+        }
       }
 
       if (s.waypoint) {
@@ -2128,7 +2159,13 @@ export class GameEngine {
       // Auto-repair hull automatically when stationary & out of combat
       p.inPeaceZone = this.isInPeaceZone(p.x, p.y, s.faction, m);
       const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
-      if (isStopped && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
+      const docked = m.hasSafeZone && m.faction === s.faction && m.station && dist(p.x, p.y, m.station.x, m.station.y) <= 240;
+      if (docked && (p.hp < st.maxHp || p.shield < st.maxShield)) {
+        // The home station repairs even a moving ship, much faster
+        p.autoRepairing = true;
+        p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.42 * dt);
+        p.shield = Math.min(st.maxShield, p.shield + st.maxShield * 0.5 * dt);
+      } else if (isStopped && !s.inRadiation && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
         p.autoRepairing = true;
         p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.065 * dt);
       } else {
@@ -2145,7 +2182,7 @@ export class GameEngine {
       if (bd < 42) {
         s.boxes.splice(i, 1);
         this.collectBox(b);
-        if (!m.isGate && !m.isJackpot) this.spawnBonusBox();
+        if (!m.isGate && !m.isJackpot && b.kind !== 'palladium') this.spawnBonusBox();
       } else if (bd < 145) {
         const pull = Math.min(bd, 280 * dt);
         b.x += ((p.x - b.x) / bd) * pull;
@@ -2337,7 +2374,9 @@ export class GameEngine {
   _consumeAmmoAndCalcDmg(st, isPve = false) {
     const s = this.state;
     let ammo = AMMO.find((a) => a.id === s.ammoId) || AMMO[0];
-    if (ammo.id === 'rsb75' && s.rsbCd > 0) {
+    if (s.rsbCombo && s.rsbCd <= 0 && (s.ammo.rsb75 || 0) > 0) {
+      ammo = AMMO.find((a) => a.id === 'rsb75'); // Flare burst woven between normal shots
+    } else if (ammo.id === 'rsb75' && s.rsbCd > 0) {
       ammo = ['ucb100', 'mcb50', 'mcb25', 'lcb10']
         .map((id) => AMMO.find((a) => a.id === id))
         .find((a) => a && (s.ammo[a.id] || 0) > 0) || AMMO[0];
@@ -2356,7 +2395,8 @@ export class GameEngine {
 
   _getSectorRewardMult() {
     const s = this.state;
-    return s.beaconController && s.beaconController === s.faction ? 1.25 : 1.0;
+    const live = s.liveEvent?.mapId === s.mapId ? s.liveEvent.rewardMult : 1;
+    return (s.beaconController && s.beaconController === s.faction ? 1.25 : 1.0) * live;
   }
 
   registerKill(customTitle = null, customColor = '#facc15') {
@@ -2705,6 +2745,7 @@ export class GameEngine {
       alien.shield -= absorbed;
       rem -= absorbed;
     }
+    if (rem < rawDmg && alien.shield <= 0) this.emit('shieldBreak', { x: alien.x, y: alien.y, size: alien.size });
     alien.hp -= rem;
     alien.lastHitTimer = 0;
     if (!attacker) this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
@@ -2784,6 +2825,8 @@ export class GameEngine {
       this.addXp(Math.round(def.xp * this._getSectorRewardMult()));
       this.registerKill();
       s.questProgress.kill[def.id] = (s.questProgress.kill[def.id] || 0) + 1;
+      this.recordBountyProgress('alien');
+      if (def.isBoss || def.id === 'cubikon' || def.id === 'battleray') this.recordBountyProgress('boss');
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
 
@@ -2847,6 +2890,7 @@ export class GameEngine {
       rival.shield -= absorbed;
       rem -= absorbed;
     }
+    if (rem < rawDmg && rival.shield <= 0) this.emit('shieldBreak', { x: rival.x, y: rival.y, size: 30 });
     rival.hp -= rem;
     this.emit('dmgNum', { x: rival.x, y: rival.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#38bdf8' });
 
@@ -2865,6 +2909,9 @@ export class GameEngine {
       s.wanted = Math.min(5, s.wanted + 1);
       s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
       this.addXp(Math.round(rival.xp * secBonus));
+      this.recordBountyProgress('pilot');
+      this.pushKillFeed(s.callsign, s.faction, rival.baseName, rival.faction, src === 'rocket' ? '🚀' : src === 'nuke' ? '☢️' : '⚡');
+      this._claimWanted(rival);
       if (rival.isAceBounty) {
         s.logDisks += 3;
         s.extraEnergy += 5;
@@ -2885,7 +2932,7 @@ export class GameEngine {
     }
   }
 
-  damagePlayer(rawDmg) {
+  damagePlayer(rawDmg, attackerId = null) {
     const s = this.state;
     const p = s.player;
     const m = MAPS[s.mapId];
@@ -2904,9 +2951,17 @@ export class GameEngine {
       p.shield -= absorbed;
       rem -= absorbed;
       this.emit('shieldHit', { x: p.x, y: p.y });
+      if (p.shield <= 0) this.emit('shieldBreak', { x: p.x, y: p.y, size: 32 });
     }
     p.hp -= rem;
     this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ef4444' });
+
+    // Answer fire on its own when nothing is locked
+    if (s.autoRetaliate && attackerId && !s.targetId && !s.gpsDest && s.empLockTimer <= 0 && p.hp > 0) {
+      s.targetId = attackerId;
+      if (this.getLockedUnit()) s.autoFire = true;
+      else s.targetId = null;
+    }
 
     // IMMORTAL mode: instantly restore full HP & Shield whenever HP reaches <= 1
     if (s.immortalMode && p.hp <= 1) {
@@ -2923,6 +2978,9 @@ export class GameEngine {
       p.alive = false;
       s.autoFire = false;
       s.autopilot = false;
+      s.autoOrbit = false;
+      s.jumpTimer = 0;
+      this.cancelGps(true);
       this.emit('explosion', { x: p.x, y: p.y, size: 42 });
       this.log('Ship destroyed in combat!', '#ef4444');
     }
@@ -2939,6 +2997,7 @@ export class GameEngine {
       return;
     }
     s.questProgress.box += 1;
+    this.recordBountyProgress('box');
     if (box.kind === 'pirateBootyBox') {
       s.uridium += 25 + Math.floor(this.rng() * 35);
       s.credits += 2500;
@@ -3015,7 +3074,7 @@ export class GameEngine {
           a.fireCd = 1.6;
           a.attackAnim = 0.4;
           s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.16 });
-          this.damagePlayer(a.dmg);
+          this.damagePlayer(a.dmg, a.id);
         }
         continue;
       }
@@ -3258,7 +3317,7 @@ export class GameEngine {
           pl.abilityCd = pl.isPro ? 18 : 26;
           const burst = Math.round(pl.dmg * 2.4);
           s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: '#facc15', life: 0.25, scale: 2.8 });
-          if (bestTarget.isPlayer) this.damagePlayer(Math.round(burst * vsPlayer));
+          if (bestTarget.isPlayer) this.damagePlayer(Math.round(burst * vsPlayer), pl.id);
           else if (bestTarget.ref) this._damageAiVsAi(bestTarget.ref, burst, pl);
         }
       }
@@ -3268,7 +3327,7 @@ export class GameEngine {
         pl.bombCd = pl.isPro ? 20 : 28;
         this.emit('smartbomb', { x: pl.x, y: pl.y, radius: 320 });
         if (p.alive && !playerSafe && !isAlly && dist(pl.x, pl.y, p.x, p.y) <= 320) {
-          this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20 * vsPlayer)));
+          this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20 * vsPlayer)), pl.id);
         }
         for (const other of [...s.pilots]) {
           if (other.id !== pl.id && (isFfa || other.faction !== pl.faction) && dist(pl.x, pl.y, other.x, other.y) <= 320) {
@@ -3277,7 +3336,13 @@ export class GameEngine {
         }
       }
 
-      if (bestTarget) {
+      // Squad mates never drift away from their leader
+      const mate = isAlly && s.groupIds.includes(pl.id);
+      const fromLeader = mate && p.alive ? dist(pl.x, pl.y, p.x, p.y) : 0;
+      if (fromLeader > 650) {
+        const back = Math.atan2(p.y - pl.y, p.x - pl.x);
+        steer(pl, Math.cos(back) * moveSpd * 1.35, Math.sin(back) * moveSpd * 1.35, dt);
+      } else if (bestTarget) {
         flyPilotCombat(this, pl, bestTarget, moveSpd, dt, ctx);
         if (!s.pilots.includes(pl)) continue;
 
@@ -3340,14 +3405,14 @@ export class GameEngine {
           if (missed) {
             // beam already drawn past the target
           } else if (bestTarget.isPlayer) {
-            this.damagePlayer(Math.round(shotDmg * vsPlayer));
+            this.damagePlayer(Math.round(shotDmg * vsPlayer), pl.id);
           } else if (bestTarget.ref) {
             this._damageAiVsAi(bestTarget.ref, shotDmg, pl, bypass);
           }
         }
       } else {
         // Allies help attack player's locked alien/boss, otherwise hunt nearby aliens or contest beacons!
-        const playerAlienTgt = isAlly && s.targetId ? s.aliens.find((a) => a.id === s.targetId && dist(pl.x, pl.y, a.x, a.y) < 620) : null;
+        const playerAlienTgt = isAlly && s.targetId ? s.aliens.find((a) => a.id === s.targetId && dist(pl.x, pl.y, a.x, a.y) < (mate ? 1200 : 620)) : null;
         let nearAlien = playerAlienTgt;
         if (!nearAlien) {
           let nd = 520;
@@ -3375,7 +3440,7 @@ export class GameEngine {
           } else if (pl.skirmish && s.skirmish) {
             const kang = Math.atan2(s.skirmish.y - pl.y, s.skirmish.x - pl.x);
             steer(pl, Math.cos(kang) * moveSpd * 0.7, Math.sin(kang) * moveSpd * 0.7, dt);
-          } else if (isAlly && pl.role === 'defender' && p.alive && dist(pl.x, pl.y, p.x, p.y) < 700) {
+          } else if (isAlly && (mate || pl.role === 'defender') && p.alive && dist(pl.x, pl.y, p.x, p.y) < 700) {
             // Friendly defenders escort the player while they are close
             const slot = p.angle + Math.PI + (pl.orbitDir > 0 ? 0.6 : -0.6);
             const ex = p.x + Math.cos(slot) * 130 - pl.x;
@@ -3389,6 +3454,12 @@ export class GameEngine {
         }
       }
 
+      const zone = isJackpot ? s.event.zone : null;
+      if (zone && dist(pl.x, pl.y, zone.x, zone.y) > zone.r - 180) {
+        const inward = Math.atan2(zone.y - pl.y, zone.x - pl.x);
+        pl.x += Math.cos(inward) * moveSpd * 1.1 * dt;
+        pl.y += Math.sin(inward) * moveSpd * 1.1 * dt;
+      }
       if (keepInside(pl, bounds)) pl.orbitDir *= -1;
     }
   }
@@ -3413,6 +3484,7 @@ export class GameEngine {
         s.targetId = null;
         s.autoFire = false;
       }
+      this._pilotKill(attacker, target);
       this.emit('explosion', { x: target.x, y: target.y, size: 34 });
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot && !target.skirmish) {
@@ -3499,6 +3571,7 @@ export class GameEngine {
       }
     }
 
+    this._updateStorm(dt);
     if (s.event?.type === 'jackpot' && !s.event.won) {
       const aliveFactions = new Set();
       if (s.player.alive) aliveFactions.add(s.faction);
@@ -3710,3 +3783,5 @@ export class GameEngine {
     }
   }
 }
+
+Object.assign(GameEngine.prototype, commandMethods);

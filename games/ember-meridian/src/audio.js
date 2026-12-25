@@ -229,6 +229,13 @@ class SoundFX {
       } else if (ev.type === 'levelUp') {
         this.tone(440, 660, 0.12, 'triangle', 0.10, 0, 2800);
         this.tone(660, 880, 0.18, 'triangle', 0.10, 0.11, 2800);
+      } else if (ev.type === 'shieldBreak') {
+        this.tone(1500, 240, 0.22, 'triangle', 0.09, 0, 4200);
+      } else if (ev.type === 'targetLock') {
+        this.tone(880, 1180, 0.06, 'sine', 0.05, 0, 3600);
+      } else if (ev.type === 'lowHp') {
+        this.tone(520, 520, 0.11, 'square', 0.05, 0, 1800);
+        this.tone(410, 410, 0.14, 'square', 0.05, 0.15, 1800);
       } else if (ev.type === 'streak') {
         const base = 523.25 + Math.min(4, (ev.count || 2) - 2) * 55;
         this.tone(base, base * 1.25, 0.10, 'triangle', 0.11, 0, 3200);

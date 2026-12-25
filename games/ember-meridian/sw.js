@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "ember-meridian";
-const __VERSIONED_APP_VERSION = "0.3.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -18,6 +18,7 @@ const ASSETS = [
   './src/encounters.js',
   './src/bosses.js',
   './src/engine.js',
+  './src/command.js',
   './src/fx.js',
   './src/renderer.js',
   './src/audio.js',

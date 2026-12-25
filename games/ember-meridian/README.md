@@ -1,7 +1,7 @@
 # Ember Meridian
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-25
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -24,6 +24,7 @@ A fast 2.5D space shooter: a Three.js renderer over a deterministic, headless en
 - **Alien packs with roles** (swarm, charger, gunner, brute), elites, ambushes, and allied skirmishes to join.
 - **Bosses in three phases**, each with its own telegraphed attacks.
 - **Crucible trials**, Hollow Regent black-hole sector, Halcite fog field, Last Banner Arena and Comet Ball event.
+- **Ship command** (`src/command.js`): star-map navigator, auto-orbit (O), Flare combo (Y), squad (N), home jump (L), twin shields (C), chain bounties, live events and the arena storm. Options open with P.
 - **EN / IT**, desktop (WASD, click to move, hotkeys) and mobile (virtual joystick), with a 2D battery saver.
 
 Internal ids (`streuner`, `mmo`…) and save keys (`darkorbit_reborn_*`) predate the current name. They stay so saves keep working, and `test/names.test.mjs` checks that none of them reaches the screen. The old address, `games/darkorbit-reborn/`, only forwards here.
