@@ -1,25 +1,27 @@
 {
   "id": "./",
-  "name": "Snake Cozy — 7 modalità PWA",
+  "name": "Snake Cozy — Giardino di Luce",
   "short_name": "Snake Cozy",
-  "description": "Snake cozy nel giardino: 7 modalità, power-up, eventi live, sfida giornaliera, classifica e gioco offline.",
+  "description": "Un serpente pastello in un giardino 3D: sette modalità, power-up, eventi, sfida giornaliera e classifica. PWA offline, senza download.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f6efe0",
-  "theme_color": "#f6efe0",
+  "background_color": "#f5efe2",
+  "theme_color": "#f5efe2",
   "lang": "it",
+  "dir": "ltr",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
     { "name": "Classica", "short_name": "Classica", "url": "./index.html?mode=classic", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Sprint 60s", "short_name": "Sprint", "url": "./index.html?mode=sprint", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Sfida giornaliera", "short_name": "Daily", "url": "./index.html?daily=1", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Battle vs CPU", "short_name": "Battle", "url": "./index.html?mode=battle", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Sfida giornaliera", "short_name": "Daily", "url": "./index.html?daily=1", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Ostacoli", "short_name": "Ostacoli", "url": "./index.html?mode=obstacles", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

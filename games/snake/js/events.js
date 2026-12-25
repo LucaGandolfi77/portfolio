@@ -1,15 +1,15 @@
-/* Snake Neon — power-up ed eventi live */
+/* Snake Cozy — power-up ed eventi live */
 (function () {
     'use strict';
 
     const POWERUPS = {
-        slow:     { icon: '🐢', name: 'Slow-mo', color: '#38bdf8', ms: 6000 },
-        turbo:    { icon: '⚡', name: 'Turbo ×2', color: '#facc15', ms: 8000 },
-        shield:   { icon: '🛡️', name: 'Scudo', color: '#60a5fa', ms: 0 },
-        magnet:   { icon: '🧲', name: 'Magnete', color: '#f472b6', ms: 7000 },
-        grow:     { icon: '📈', name: 'Crescita', color: '#4ade80', ms: 0 },
-        ghost:    { icon: '👻', name: 'Fantasma', color: '#c084fc', ms: 6000 },
-        teleport: { icon: '🌀', name: 'Teleport', color: '#22d3ee', ms: 0 }
+        slow:     { icon: '🐢', name: 'Rallenta', nameEn: 'Slow-mo', color: '#4aa8ec', ms: 6000 },
+        turbo:    { icon: '⚡', name: 'Turbo ×2', nameEn: 'Turbo ×2', color: '#f2b52e', ms: 8000 },
+        shield:   { icon: '🛡️', name: 'Scudo', nameEn: 'Shield', color: '#6ea8f5', ms: 0 },
+        magnet:   { icon: '🧲', name: 'Magnete', nameEn: 'Magnet', color: '#ec6fa8', ms: 7000 },
+        grow:     { icon: '🌱', name: 'Crescita', nameEn: 'Growth', color: '#5cc47c', ms: 0 },
+        ghost:    { icon: '👻', name: 'Fantasma', nameEn: 'Ghost', color: '#b184ea', ms: 6000 },
+        teleport: { icon: '🌀', name: 'Teletrasporto', nameEn: 'Teleport', color: '#2fc5d9', ms: 0 }
     };
 
     function recompute(game) {
@@ -54,8 +54,9 @@
         });
         if (!best) return;
         const dx = Math.sign(head.x - best.x), dy = Math.sign(head.y - best.y);
-        const options = dx ? [{ x: best.x + dx, y: best.y }, { x: best.x, y: best.y + dy }]
-                           : [{ x: best.x, y: best.y + dy }, { x: best.x + dx, y: best.y }];
+        const options = dx
+            ? [{ x: best.x + dx, y: best.y }, { x: best.x, y: best.y + dy }]
+            : [{ x: best.x, y: best.y + dy }, { x: best.x + dx, y: best.y }];
         options.forEach(function (p) {
             if (best.moved) return;
             if (game.mode.wrap) { p.x = (p.x + game.cols) % game.cols; p.y = (p.y + game.rows) % game.rows; }
@@ -70,10 +71,10 @@
         if (roll < 0.30) {
             game.spawnFood('golden');
             game.spawnFood('golden');
-            game.emit('onBanner', '🪙 GOLD RUSH — cibo ×5!', 'gold');
+            game.emit('onBanner', 'goldRush', 'gold');
         } else if (roll < 0.55) {
             game.effects.blackout = 8000;
-            game.emit('onBanner', '🌑 BLACKOUT — visione ridotta', 'dark');
+            game.emit('onBanner', 'blackout', 'dark');
         } else if (roll < 0.80) {
             let placed = 0, guard = 0;
             while (placed < 5 && guard++ < 120) {
@@ -82,7 +83,7 @@
                 game.obstacles.push(cell);
                 placed++;
             }
-            game.emit('onBanner', '🌋 TERREMOTO — nuovi muri!', 'quake');
+            game.emit('onBanner', 'quake', 'quake');
         } else {
             let far = null, farDist = -1;
             for (let y = 0; y < game.rows; y++) {
@@ -91,8 +92,10 @@
                     if (d > farDist && !game.occupied(x, y)) { farDist = d; far = { x: x, y: y }; }
                 }
             }
-            if (far) { game.chaser = { x: far.x, y: far.y, moveTimer: 0 }; }
-            game.emit('onBanner', '👾 INSEGUITORE — scappa!', 'chase');
+            if (far) {
+                game.chaser = { x: far.x, y: far.y, moveTimer: 0 };
+                game.emit('onBanner', 'chaser', 'chase');
+            }
         }
         recompute(game);
     }
@@ -108,6 +111,7 @@
         update: function (game, dtMs) {
             let changed = false;
             Object.keys(game.effects).forEach(function (k) {
+                if (k === 'shield') return; // lo scudo è un numero di cariche, non un timer
                 if (game.effects[k] > 0) {
                     game.effects[k] = Math.max(0, game.effects[k] - dtMs);
                     if (game.effects[k] === 0) changed = true;
@@ -116,12 +120,16 @@
             if (game.chaser) {
                 game.chaser.moveTimer += dtMs;
                 if (game.chaser.moveTimer >= 320) { game.chaser.moveTimer = 0; moveChaser(game); }
+                if (game.phase !== 'playing') return;
             }
             for (let i = game.food.length - 1; i >= 0; i--) {
                 const f = game.food[i];
                 if (f.ttl > 0) {
                     f.ttl -= dtMs;
-                    if (f.ttl <= 0) { game.food.splice(i, 1); game.emit('onBanner', '🕐 Cibo dorato scaduto', 'gold'); }
+                    if (f.ttl <= 0) {
+                        game.food.splice(i, 1);
+                        game.emit('onBanner', 'goldExpired', 'gold');
+                    }
                 }
             }
             if (game.effects.magnet > 0) {
@@ -141,9 +149,8 @@
         },
         onEat: function (game, food) {
             if (food.type === 'golden') {
-                game.score += 40;
                 game.emit('onEffect', game, 'golden');
-                game.emit('onBanner', '🪙 +50 BONUS!', 'gold');
+                game.emit('onBanner', 'goldenBonus', 'gold');
             }
         },
         onPowerup: function (game, power) {
@@ -159,14 +166,14 @@
                     break;
                 case 'teleport': {
                     const cell = game.findFreeCell();
-                    if (cell) game.snake[0] = cell;
+                    if (cell) game.snake[0] = { x: cell.x, y: cell.y };
                     break;
                 }
                 default: game.effects[power.type] = def.ms;
             }
             recompute(game);
             game.emit('onEffect', game, power.type);
-            game.emit('onBanner', def.icon + ' ' + def.name + '!', 'power');
+            game.emit('onBanner', 'powerup', 'power', power.type);
         },
         recompute: recompute
     };
