@@ -14,7 +14,7 @@ const FRICTION = 3.4;
 const REACT = 0.42;      // seconds before a defender reads a pass
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const hyp = Math.hypot;
+const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is several times slower
 
 export const KINDS = ['manovra', 'recupero', 'contropiede', 'lancio', 'fascia', 'angolo', 'punizione', 'rigore'];
 
@@ -46,7 +46,7 @@ export class Moment {
     this.assist = null;
     this.lastShot = null;
     this.setPiece = ['angolo', 'punizione', 'rigore'].includes(this.kind);
-    this.ball = { x: 0, y: 0, z: 0.11, vx: 0, vy: 0, vz: 0, bend: 0, bendT: 0, owner: null, kicker: null, flight: null, tried: new Set() };
+    this.ball = { x: 0, y: 0, z: 0.11, vx: 0, vy: 0, vz: 0, bend: 0, bendT: 0, bnx: 0, bny: 0, owner: null, kicker: null, flight: null, tried: new Set() };
     this.dive = null;
     this.limit = this.kind === 'contropiede' ? 17 : 15;
     this.#place();
@@ -80,6 +80,7 @@ export class Moment {
       + Math.max(0, att.edge || 0) * 1.5 - Math.max(0, -(att.edge || 0)) * 0.5;
 
     att.lineup.forEach((p, i) => {
+      if (!p) return;
       const [slot, sx, sy] = SHAPES[att.shape][i];
       let x, y;
       const wide = slot[0] === 'W' || slot === 'DL' || slot === 'DR';
@@ -108,6 +109,7 @@ export class Moment {
     });
 
     def.lineup.forEach((p, i) => {
+      if (!p) return;
       const [slot, sx, sy] = SHAPES[def.shape][i];
       let x, y;
       if (slot === 'GK') { x = clamp(bx * 0.09, -2, 2); y = GOAL_Y - 1.4; }
@@ -145,7 +147,7 @@ export class Moment {
     if (kind === 'rigore' || kind === 'punizione') c = mates.reduce((m, p) => (p.a.sho + p.a.com * 0.6 > m.a.sho + m.a.com * 0.6 ? p : m));
     else if (kind === 'angolo') c = mates.filter((p) => p.y < 40 || p.slot[0] === 'W').reduce((m, p) => (p.a.pas > m.a.pas ? p : m));
     else {
-      const pool = mates.filter((p) => want.includes(p.slot));
+      let pool = mates.filter((p) => want.includes(p.slot)); if (!pool.length) pool = mates;
       c = pool.reduce((m, p) => (hyp(p.x - bx, p.y - by) < hyp(m.x - bx, m.y - by) ? p : m));
     }
     c.x = bx; c.y = by - (this.setPiece ? 0.5 : 0);
@@ -153,7 +155,7 @@ export class Moment {
     c.h = Math.atan2(-c.x, GOAL_Y - c.y);
     this.#own(c, true);
     if (kind === 'lancio') { // a marker leans on the target man
-      const m = this.players.filter((p) => p.side === 1 && p.slot === 'DC')[0];
+      const m = this.players.filter((p) => p.side === 1 && p.slot === 'DC')[0] || this.players.filter((p) => p.side === 1 && p.slot !== 'GK')[0];
       m.x = bx + rng.range(-0.8, 0.8); m.y = by + 1.9;
       c.h = Math.PI; c.got = 0.5; // back to goal, shielding it
     }
@@ -187,10 +189,12 @@ export class Moment {
   }
 
   #add(src, side, slot, x, y) {
-    const p = {
-      id: src.id, side, slot, a: src.a, foul: src.foul ?? 0.1, src,
-      x: clamp(x, -33.5, 33.5), y: clamp(y, -50, 52), vx: 0, vy: 0, h: side ? Math.PI : 0,
+    const a = src.a, p = {
+      id: src.id, side, slot, a: { pas: +a.pas, sho: +a.sho, dri: +a.dri, spd: +a.spd, def: +a.def, hea: +a.hea, gk: +a.gk, com: +a.com }, foul: src.foul ?? 0.1, src,
+      x: clamp(x, -33.5, 33.5), y: clamp(y, -50, 52), vx: 0.0001, vy: 0.0001, h: side ? Math.PI : 0.0001,
       tx: x, ty: y, urge: 0.6, think: this.rng.next() * 0.3, stun: 0, order: null, cool: 0.5, wind: null, down: 0,
+      // every field exists from the start: same hidden class, twice the speed
+      got: 0, mark: null, wall: false, caught: false, late: 0, diving: false, hold: false,
       top: 5.7 + src.a.spd * 0.031, acc: 7 + src.a.spd * 0.03, pose: 'idle',
     };
     this.players.push(p);
@@ -414,7 +418,8 @@ export class Moment {
       b.z = 0.11;
       if (b.y > GOAL_Y || Math.abs(b.x) > HALF_W) this.#end('out', { by: c });
     } else this.#fly();
-    if (!this.done && this.t > this.limit && !(b.flight?.type === 'shot')) this.#end('faded', {});
+    if (b.flight?.type === 'shot' && this.t - b.flight.t0 > 2.5) b.flight.type = 'loose';
+    if (!this.done && this.t > this.limit && (b.flight?.type !== 'shot' || this.t > this.limit + 4)) this.#end('faded', {});
   }
 
   #coast() { // after the whistle bodies slow down, the ball settles in the net

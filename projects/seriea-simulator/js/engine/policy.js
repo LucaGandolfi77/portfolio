@@ -3,7 +3,7 @@
 // like a finger on the screen. `quality` (0..1) is how well it judges.
 import { shotValue, GOAL_Y, GOAL_W } from './moment.js';
 
-const hyp = Math.hypot;
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /** Chance that a pass from a to (x,y) gets there, read from the lanes. */
