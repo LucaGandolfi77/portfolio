@@ -149,9 +149,9 @@ export class Match {
     if (straight || s.cards[id] >= 2) { s.st.red++; s.lineup[s.lineup.indexOf(id)] = null; s.off.add(id); s.rate[id] -= 1.2; s.sent = [...(s.sent || []), id]; this.say('red', i, { id }); this.momentum = clamp(this.momentum + (i ? 0.4 : -0.4), -1, 1); if (!s.lineup[0]) this.reshape(i, s.shape); } else { s.st.yellow++; this.say('yellow', i, { id }); }
   }
   #kind(i) {
-    const s = this.sides[i], o = this.sides[1 - i], w = { ...PLANS[s.plan].moments };
-    if (o.mentality === 'offensiva') w.contropiede = (w.contropiede || 0) + 1.6; if (o.plan === 'pressing') w.contropiede += 0.7; if (o.mentality === 'prudente') { w.contropiede *= 0.4; w.manovra += 0.8; }
-    const last = s.lastKind; if (last) w[last] *= 0.55; const k = this.rng.weighted([...Object.entries(w), ['punizione', 0.3]]); s.lastKind = k; return k;
+    const s = this.sides[i], o = this.sides[1 - i], w = { manovra: 0, contropiede: 0, ...PLANS[s.plan].moments, punizione: 0.4 };
+    if (o.mentality === 'offensiva') w.contropiede += 1.6; if (o.plan === 'pressing') w.contropiede += 0.7; if (o.mentality === 'prudente') { w.contropiede *= 0.4; w.manovra += 0.8; }
+    const last = s.lastKind; if (last) w[last] *= 0.55; const k = this.rng.weighted(Object.entries(w)); s.lastKind = k; return k;
   }
   #moment({ side, kind, seq }) {
     const s = this.sides[side], e = this.edge(side); this.count++;

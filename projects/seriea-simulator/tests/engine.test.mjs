@@ -22,6 +22,11 @@ test('matches: believable scores, stronger teams win more, numbers agree', () =>
   for (let s = 1; s <= N; s++) { const m = play(s, 68, 58, {}, {}, { neutral: true }); goals += m.score[0] + m.score[1]; if (m.winner === 0) strong++; if (m.winner === 1) weak++; m.sides.forEach((q, i) => { assert.equal(q.goals, m.score[i]); assert.ok(q.st.on <= q.st.shots); assert.ok(q.scorers.length <= q.goals); assert.ok(q.lineup.filter(Boolean).length >= 7); assert.ok(q.subs <= 5); }); }
   assert.ok(goals / N > 1.5 && goals / N < 4, `${goals / N}`); assert.ok(strong > weak * 2, `${strong} ${weak}`);
 });
+test('the plan decides the kind of attack, free kicks never take over', () => { // a missing weight once became NaN and left only free kicks
+  const main = { palleggio: 'manovra', pressing: 'recupero', ripartenza: 'contropiede', lanci: 'lancio', fasce: 'fascia' };
+  for (const plan of PLAN_IDS) { const k = {}; let n = 0; for (let s = 1; s <= 24; s++) { const st = play(s, 62, 62, { plan }, { plan: PLAN_IDS[s % 5] }).sides[0].st; for (const [q, v] of Object.entries(st.kinds)) { k[q] = (k[q] || 0) + v; n += v; } assert.ok(!(st.kinds.punizione > 5), `${plan} ${s}: ${st.kinds.punizione}`); } assert.ok((k.punizione || 0) / n < 0.12, `${plan} ${k.punizione}/${n}`); assert.equal(Object.entries(k).sort((a, b) => b[1] - a[1])[0][0], main[plan]); // coaches may change plan, so only the most frequent kind is certain
+  }
+});
 test('knock-out matches always have a winner', () => { for (let s = 1; s <= 25; s++) { const m = play(s, 62, 62, {}, {}, { knockout: true }); assert.ok(m.winner === 0 || m.winner === 1); if (m.score[0] === m.score[1]) assert.notEqual(m.pens[0], m.pens[1]); } });
 test('shoot-out ends as soon as it is decided', () => { assert.ok(!shootoutDone([1, 1], [2, 2])); assert.ok(shootoutDone([3, 0], [3, 3])); assert.ok(!shootoutDone([5, 5], [5, 5])); assert.ok(shootoutDone([6, 5], [6, 6])); assert.ok(!shootoutDone([6, 5], [6, 5])); });
 test('moments: always finish, stay finite, skill matters', () => {
