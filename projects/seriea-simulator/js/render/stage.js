@@ -126,6 +126,11 @@ export class Stage {
 
   // ------------------------------------------------------------ camera
   camera(mode, o = {}) { if (mode !== this.mode || o.cut) { this.mode = mode; this.modeT = 0; if (o.cut) this.cut = true; } this.opt = { ...o }; }
+  /** How much to look along the cross, and in which direction. It holds still while a finger is drawing, so the aim does not slide under it. */
+  #cross(b, y, to, near, held) {
+    const c = this._cross ??= { e: 0, ux: 0, uy: 1 }; if (held && c.held && !this.cut) return c; const w = clamp((Math.abs(b.x) - 13) / 11, 0, 1) * near, l = Math.hypot(b.x, y - to) || 1;
+    c.held = held; c.e = w * w * (3 - 2 * w); c.ux = -b.x / l; c.uy = (to - y) / l; return c;
+  }
   #camera(dt, F) {
     this.modeT = (this.modeT || 0) + dt; const o = this.opt || {}, b = this.lastBall, P = this._cp ??= new V3(), L = this._cl ??= new V3(); let fov = 56, k = 3.2; const tall = clamp(1.25 - this.w / this.h, 0, 0.8) / 0.8, T = this.t;
     if (this.mode === 'attack') { // behind the play, high enough to read lanes, always with the goal in view
@@ -134,12 +139,12 @@ export class Stage {
       const back = lerp(12, 10.5, tall) + lift * 6 + clamp(far - 26, 0, 30) * 0.10, h = lerp(9.5, 13.5, tall) + lift * 7 + clamp(far - 24, 0, 40) * 0.08, ahead = clamp(far * lerp(0.46, 0.36, tall), 5, 17) + lift * 2;
       P.set(b.x - sx * back, h, b.z - sz * back); L.set(b.x + sx * ahead, 0, b.z + sz * ahead); fov = lerp(46, 62, tall); k = 3.4;
       // Near the goal line and wide, looking at the goal would hide the box: look along the cross instead.
-      const w = clamp((Math.abs(b.x) - 13) / 11, 0, 1) * clamp((20 - far) / 12, 0, 1); if (w > 0) { const e = w * w * (3 - 2 * w), q = this._q ??= new V3(), l = Math.hypot(b.x, y - 44) || 1, ux = -b.x / l, uy = (44 - y) / l, B = 12 + lift * 5, A = 10.5 + lift * 2; P.lerp(q.set(b.x - ux * B, 14 + lift * 5, -(y - uy * B)), e); L.lerp(q.set(b.x + ux * A, 0, -(y + uy * A)), e); }
+      const c = this.#cross(b, y, 44, clamp((20 - far) / 12, 0, 1), lift > 0); if (c.e > 0) { const { e, ux, uy } = c, q = this._q ??= new V3(), B = 12 + lift * 5, A = 10.5 + lift * 2; P.lerp(q.set(b.x - ux * B, 14 + lift * 5, -(y - uy * B)), e); L.lerp(q.set(b.x + ux * A, 0, -(y + uy * A)), e); }
     } else if (this.mode === 'defend' && tall > 0.35) { // the mirror of the attack view: they come down the screen towards our goal
       const q = this._q ??= new V3(); q.copy(b); if (o.with) { q.x = lerp(b.x, clamp(o.with.x, b.x - 14, b.x + 14), 0.5); } const y = -b.z, far = clamp(52.5 - y, 0, 62), a = clamp(Math.atan2(-q.x, Math.max(6, 52.5 - y)), -1.0, 1.0) * 0.85, sx = Math.sin(a), sz = -Math.cos(a), D = Math.min(19, far + 10) + (o.lift || 0) * 5;
       P.set(q.x + sx * D, 13.5 + (o.lift || 0) * 5, b.z + sz * D); L.set(q.x + sx * 5.5, 0, b.z + sz * 5.5); fov = 60; k = 3.2;
       // From the wing or the corner flag the danger is in the box: look along the cross, with the ball at the top and our goal area below.
-      const w = clamp((Math.abs(b.x) - 13) / 11, 0, 1) * clamp((24 - far) / 13, 0, 1); if (w > 0) { const e = w * w * (3 - 2 * w), l = Math.hypot(b.x, y - 45) || 1, ux = -b.x / l, uy = (45 - y) / l, C = 13 + (o.lift || 0) * 4; P.lerp(q.set(ux * C, 16.5 + (o.lift || 0) * 4, -(45 + uy * C)), e); L.lerp(q.set(b.x * 0.34, 0, -(45 + (y - 45) * 0.34)), e); }
+      const c = this.#cross(b, y, 45, clamp((24 - far) / 13, 0, 1), o.lift > 0); if (c.e > 0) { const { e, ux, uy } = c, C = 13 + (o.lift || 0) * 4; P.lerp(q.set(ux * C, 16.5 + (o.lift || 0) * 4, -(45 + uy * C)), e); L.lerp(q.set(b.x * 0.34, 0, -(45 + (y - 45) * 0.34)), e); }
     } else if (this.mode === 'defend') { // behind our goal, the attack comes towards us
       const y = -b.z, dist = 52.5 - y, lift = o.lift || 0; P.set(b.x * 0.78, lerp(10, 13.5, tall) + clamp(dist, 0, 50) * 0.17 + lift * 6, Math.min(-52.5 - 9, b.z - 26) - lift * 3); if (P.z > -61.5) P.z = -61.5; if (dist > 34) P.z = b.z - 40; L.set(b.x * 0.8, 0, b.z + lerp(-7, -3, tall) + 3); fov = lerp(46, 62, tall); k = 3;
     } else if (this.mode === 'save') { P.set((o.x || 0) * 0.15, 3.6, -52.5 - 13.6); L.set(b.x * 0.10, lerp(1.2, 3.3, tall), -46); fov = lerp(34, 58, tall); k = 7;

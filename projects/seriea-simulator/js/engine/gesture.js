@@ -36,7 +36,8 @@ export function readAttack(m, g, view, { snap = 0.6, loftMode = 'auto' } = {}) {
   const moved = Math.hypot(g.x - g.x0, g.y - g.y0); if (moved < 12) { g.goal = null; return null; }
   const s = view.toScreen(src.x, 0.1, src.y), curve = bow(g.path);
   let px = s.x + (g.x - g.x0) * GAIN, py = s.y + (g.y - g.y0) * GAIN;
-  const L = view.toScreen(-GOAL_W, GOAL_H, GOAL_Y), R = view.toScreen(GOAL_W, 0, GOAL_Y), far = Math.hypot(src.x, GOAL_Y - src.y);
+  const post = [[-GOAL_W, 0], [-GOAL_W, GOAL_H], [GOAL_W, 0], [GOAL_W, GOAL_H]].map(([x, z]) => view.toScreen(x, z, GOAL_Y)), X = post.map((q) => q.x), Y = post.map((q) => q.y); // all four corners: seen from the wing the goal leans
+  const L = { x: Math.min(...X), y: Math.min(...Y) }, R = { x: Math.max(...X), y: Math.max(...Y) }, far = Math.hypot(src.x, GOAL_Y - src.y);
   const can = far < 42 && !(m.kind === 'angolo' && !m.touches);
   if (can && !g.goal && px > L.x - 24 && px < R.x + 24 && py < R.y + 8 && py > L.y - 70) { const q = view.toGoal(px, py); g.goal = { x: g.x, y: g.y, ax: clamp(q.x, -3.2, 3.2), az: 0.9 }; }
   if (g.goal) {

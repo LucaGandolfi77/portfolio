@@ -10,7 +10,7 @@ import { club } from '../js/data/clubs.js';
 import { LEVELS, ASSISTANT } from '../js/engine/levels.js';
 import { readAttack, readTap, readRun, readDefTap, readDive, chooseDefender, source, GAIN } from '../js/engine/gesture.js';
 const N = +process.argv[2] || 60, only = process.argv[3], W = 390, H = 844, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function view(P, L, fov) { // a pinhole camera in world space (x, up, -y)
+export function view(P, L, fov) { // a pinhole camera in world space (x, up, -y)
   const n = (v) => { const l = Math.hypot(...v); return v.map((q) => q / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], f = n([L[0] - P[0], L[1] - P[1], L[2] - P[2]]), r = n(X(f, [0, 1, 0])), u = X(r, f), t = Math.tan((fov * Math.PI) / 360), k = H / 2 / t;
   const ray = (px, py) => { const a = (px - W / 2) / k, b = (H / 2 - py) / k; return [0, 1, 2].map((i) => f[i] + r[i] * a + u[i] * b); };
   return { toScreen: (x, z, y) => { const d = [x - P[0], z - P[1], -y - P[2]], q = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], w = Math.max(0.1, q); return { x: W / 2 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / w) * k, y: H / 2 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / w) * k, on: q > 0 }; },
@@ -18,7 +18,7 @@ function view(P, L, fov) { // a pinhole camera in world space (x, up, -y)
 }
 const mix = (a, b, e) => a.map((v, i) => v + (b[i] - v) * e), wing = (b, far, F, D) => { const w = clamp((Math.abs(b.x) - 13) / 11, 0, 1) * clamp((F - far) / D, 0, 1); return w * w * (3 - 2 * w); };
 // The two portrait cameras of render/stage.js, along the cross near the goal line.
-function attackView(b, lift) { const far = clamp(52.5 - b.y, 0, 62), a = clamp(Math.atan2(-b.x, Math.max(4, 52.5 - b.y)), -1.12, 1.12) * 0.94, sx = Math.sin(a), sz = -Math.cos(a), back = 10.5 + lift * 6 + clamp(far - 26, 0, 30) * 0.1, h = 13.5 + lift * 7 + clamp(far - 24, 0, 40) * 0.08, ah = clamp(far * 0.36, 5, 17) + lift * 2, e = wing(b, far, 20, 12), l = Math.hypot(b.x, b.y - 44) || 1, ux = -b.x / l, uy = (44 - b.y) / l, B = 12 + lift * 5, A = 10.5 + lift * 2;
+export function attackView(b, lift) { const far = clamp(52.5 - b.y, 0, 62), a = clamp(Math.atan2(-b.x, Math.max(4, 52.5 - b.y)), -1.12, 1.12) * 0.94, sx = Math.sin(a), sz = -Math.cos(a), back = 10.5 + lift * 6 + clamp(far - 26, 0, 30) * 0.1, h = 13.5 + lift * 7 + clamp(far - 24, 0, 40) * 0.08, ah = clamp(far * 0.36, 5, 17) + lift * 2, e = wing(b, far, 20, 12), l = Math.hypot(b.x, b.y - 44) || 1, ux = -b.x / l, uy = (44 - b.y) / l, B = 12 + lift * 5, A = 10.5 + lift * 2;
   return view(mix([b.x - sx * back, h, -b.y - sz * back], [b.x - ux * B, 14 + lift * 5, -(b.y - uy * B)], e), mix([b.x + sx * ah, 0, -b.y + sz * ah], [b.x + ux * A, 0, -(b.y + uy * A)], e), 62); }
 function defendView(b, s, lift) { const x = s ? (b.x + clamp(s.x, b.x - 14, b.x + 14)) / 2 : b.x, far = clamp(52.5 - b.y, 0, 62), a = clamp(Math.atan2(-x, Math.max(6, 52.5 - b.y)), -1, 1) * 0.85, sx = Math.sin(a), sz = -Math.cos(a), D = Math.min(19, far + 10) + lift * 5, e = wing(b, far, 24, 13), l = Math.hypot(b.x, b.y - 45) || 1, ux = -b.x / l, uy = (45 - b.y) / l, C = 13 + lift * 4;
   return view(mix([x + sx * D, 13.5 + lift * 5, -b.y + sz * D], [ux * C, 16.5 + lift * 4, -(45 + uy * C)], e), mix([x + sx * 5.5, 0, -b.y + sz * 5.5], [b.x * 0.34, 0, -(45 + (b.y - 45) * 0.34)], e), 60); }
@@ -50,4 +50,4 @@ export function table(n, level) {
       const s = M.score[me], o = M.score[1 - me]; r.f += s; r.c += o; r.w += s > o; r.d += s === o; }
     console.log(level.padEnd(12), `attacco ${a}`.padEnd(17), `difesa ${d}`.padEnd(16), 'gol', (r.f / n).toFixed(2), 'per attacco', (r.f / r.a * 100).toFixed(1) + '%', 'subiti', (r.c / n).toFixed(2), 'V/N/P', [r.w, r.d, n - r.w - r.d].map((v) => Math.round((v / n) * 100)).join('/'), T.n ? `azione ${(T.real / T.n).toFixed(1)} s, ${(T.acts / T.n).toFixed(1)} gesti` : ''); }
 }
-if (process.argv[1].endsWith('thumb.mjs')) for (const l of only ? [only] : Object.keys(LEVELS)) table(N, l);
+if (process.argv[1]?.endsWith('thumb.mjs')) for (const l of only ? [only] : Object.keys(LEVELS)) table(N, l);

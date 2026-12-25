@@ -7,11 +7,14 @@ import { Match, simulate, shootoutDone } from '../js/engine/match.js';
 import { makeSquad, pickEleven, overall, resetNames } from '../js/engine/people.js';
 import { PLANS, PLAN_IDS, SHAPES, SHAPE_IDS, planEdge } from '../js/engine/tactics.js';
 import { Policy, autoplay } from '../js/engine/policy.js';
+import { readAttack, GAIN } from '../js/engine/gesture.js';
+import { attackView } from '../tools/thumb.mjs';
 import { quickMatch, LESSONS } from '../js/quick.js';
 import { CLUBS, strips } from '../js/data/clubs.js';
 import { TABLE } from '../js/ui/i18n.js';
 
 const sideOf = (seed, lv, o = {}) => { resetNames(); const squad = makeSquad(new Rng(seed), 's' + seed, lv), shape = o.shape || '4-3-3'; return { club: 's' + seed, squad, shape, plan: o.plan || 'palleggio', lineup: pickEleven(squad, shape), brain: o.brain ?? 0.6 }; };
+const teams = new Match({ seed: 5, home: sideOf(10, 60), away: sideOf(11, 60) }), sideTeam = (i) => teams.team(i);
 const play = (seed, a = 62, b = 62, oa, ob, m = {}) => simulate(new Match({ seed, home: sideOf(seed * 2, a, oa), away: sideOf(seed * 2 + 1, b, ob), ...m }));
 
 test('plans: each beats two and loses to two', () => { for (const p of PLAN_IDS) { assert.equal(PLANS[p].beats.length, 2); assert.equal(PLAN_IDS.filter((q) => PLANS[q].beats.includes(p)).length, 2); assert.equal(planEdge(p, p), 0); for (const q of PLAN_IDS) assert.equal(planEdge(p, q) + planEdge(q, p), 0); } });
@@ -47,3 +50,8 @@ test('offline list: every file exists and every module is listed', () => {
   const root = new URL('../', import.meta.url), sw = readFileSync(new URL('sw.js', root), 'utf8'), list = [...sw.matchAll(/^ {2}'([^']+)',$/gm)].map((m) => m[1]); for (const f of list) assert.ok(existsSync(new URL(f === './' ? 'index.html' : f, root)), f); for (const dir of ['js', 'assets', 'icons']) for (const f of readdirSync(new URL(dir + '/', root), { recursive: true })) if (/\.\w+$/.test(f)) assert.ok(list.includes(`./${dir}/${f}`), f);
 });
 test('no real names left in the page', () => { for (const f of ['index.html', 'manifest.webmanifest']) assert.ok(!/serie a\b|juventus|inter\b|milan\b|napoli/i.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), f); });
+test('shots: the whole goal can be aimed at, the same from both wings and from the front', () => {
+  const kind = (x, y, gx, z) => { const m = new Moment({ kind: 'manovra', seed: 5, att: sideTeam(0), def: sideTeam(1), minute: 20 }); m.carrier.x = m.ball.x = x; m.carrier.y = m.ball.y = y;
+    const v = attackView(m.ball, 0.55), a = v.toScreen(x, 0.1, y), b = v.toScreen(gx, z, 52.5), g = { x0: 195, y0: 690, x: 195, y: 690, path: [[195, 690]], goal: null }; let r; for (let i = 1; i <= 8; i++) { g.x = 195 + (b.x - a.x) / GAIN * i / 8; g.y = 690 + (b.y - a.y) / GAIN * i / 8; g.path.push([g.x, g.y]); r = readAttack(m, g, v); } return r.kind; };
+  for (const x of [0, 14, 22, -14, -22]) for (const y of [36, 44, 50]) for (const gx of [-3, 0, 3]) for (const z of [0.4, 1.8]) assert.equal(kind(x, y, gx, z), 'shot', `${x},${y} -> ${gx},${z}`);
+});
