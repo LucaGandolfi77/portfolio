@@ -1,76 +1,28 @@
-/* DUAT // THE TWELVE GATES: boot. Loads the world data and the models (with procedural fallbacks),
-   starts the renderer, input and audio, and runs the frame loop with automatic quality scaling. */
-import { createRenderer } from './engine/renderer.js';
-import { AssetManager } from './engine/assets.js';
-import { createInput } from './engine/input.js';
-import { createAudio } from './engine/audio.js';
-import { createUI } from './ui/ui.js';
+/* DUAT // THE TWELVE GATES: boot. */
 import { createGame } from './game/game.js';
-import { createGovernor, startLevel, LEVELS } from './sim/quality.js';
+import { createAudio } from './audio/audio.js';
+import { pickLang } from './sim/text.js';
 
-const canvas = document.getElementById('view');
+const it = pickLang((() => { try { return JSON.parse(localStorage.getItem('duat.settings.v2') || '{}').lang; } catch { return null; } })(), navigator.language) === 'it';
 const storage = (() => { try { localStorage.setItem('duat.probe', '1'); localStorage.removeItem('duat.probe'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
+const base = new URL('../', import.meta.url).href, boot = document.getElementById('boot'), bar = document.getElementById('boot-bar'), msg = document.getElementById('boot-text');
 
-async function boot() {
-  const ui = createUI();
-  const select = document.getElementById('quality-select');
-  const pref = storage.getItem('duat.quality') || 'auto';
-  select.value = pref;
-  const mobile = matchMedia('(pointer: coarse)').matches;
-  const governor = createGovernor(startLevel(pref, { mobile, dpr: devicePixelRatio || 1 }), { auto: pref === 'auto' });
-  const renderer = createRenderer(canvas, governor.level);
-  renderer.applyQuality(governor.settings);
-  select.addEventListener('change', () => {
-    storage.setItem('duat.quality', select.value);
-    governor.set(startLevel(select.value, { mobile, dpr: devicePixelRatio || 1 }));
-    renderer.applyQuality(LEVELS[governor.level]);
-  });
-  addEventListener('resize', () => renderer.resize());
-
-  const W = await fetch(new URL('../data/duat_world.json', import.meta.url)).then(r => r.json());
-  const assets = await new AssetManager().init();
-  const status = document.querySelector('.tagline');
-  const keep = status.textContent;
-  await assets.load(undefined, k => { status.textContent = `Gathering the gods... ${Math.round(k * 100)}%`; });
-  status.textContent = keep;
-
-  const audio = createAudio();
-  const input = createInput(canvas, document.getElementById('touch'));
-  const game = createGame({ W, assets, renderer, audio, input, ui, storage, canvas, quality: governor });
-
-  /* drop a .glb named like a model id (e.g. behemoth_cat.glb) onto the page to hot-swap it */
-  addEventListener('dragover', e => e.preventDefault());
-  addEventListener('drop', async e => {
-    e.preventDefault();
-    for (const f of e.dataTransfer?.files || []) {
-      const id = f.name.replace(/\.glb$/i, '');
-      if (!assets.manifest.models[id]) { ui.toast(`No model called ${id}`); continue; }
-      const ok = await assets.swap(id, await f.arrayBuffer());
-      ui.toast(ok ? `Hot-swapped ${id}` : `Could not load ${f.name}`);
-    }
-  });
-
-  /* debug handle; step(dt) advances one frame when the page is in the background */
-  window.duat = Object.assign(game.hooks, { assets, renderer, step(dt = 1 / 60) { game.frame(dt); renderer.render(); } });
-
-  let last = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    const q = governor.sample((now - (loop.prev ?? now)) / 1000);
-    loop.prev = now;
-    if (q) renderer.applyQuality(q);
-    game.frame(dt);
-    renderer.render();
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-
-boot().catch(err => {
+function fail(err) {
   console.error(err);
-  const t = document.querySelector('.tagline');
-  if (t) t.textContent = `The gates are stuck: ${err.message}`;
-});
+  const gl = /WebGL|context/i.test(String(err?.message));
+  msg.textContent = gl ? (it ? 'Questo gioco ha bisogno di WebGL 2 e questo browser non lo offre.' : 'This game needs WebGL 2, and this browser cannot provide it.') : (it ? 'Non riesco a caricare il gioco. Controlla la connessione e riprova.' : 'The game could not be loaded. Check the connection and try again.');
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = it ? 'Riprova' : 'Try again'; b.onclick = () => location.reload(); boot.append(b); bar.parentElement.hidden = true;
+}
+msg.textContent = it ? 'Il sole sta tramontando…' : 'The sun is going down…';
+createGame({ base, canvas: document.getElementById('view'), storage, audio: createAudio(), progress: k => { bar.style.transform = `scaleX(${k})`; } }).then(G => {
+  boot.remove(); G.run();
+  if (/[?&]dev\b/.test(location.search)) window.duat = G;
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:' || /[?&]nosw\b/.test(location.search)) return;
+  /* a new version waits until the player says so: nothing changes under a running night */
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    const offer = () => { if (!reg.waiting || !had) return; const u = document.getElementById('update'); u.querySelector('span').textContent = G.t('title.update'); const b = u.querySelector('button'); b.textContent = G.t('title.reload'); b.onclick = () => { G.J?.persist(); reg.waiting?.postMessage('update'); }; u.hidden = false; };
+    offer(); reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', offer));
+    let once = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once) { once = true; location.reload(); } });
+  }).catch(() => {});
+}).catch(fail);

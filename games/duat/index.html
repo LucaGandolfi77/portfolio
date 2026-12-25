@@ -3,121 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#c99a2e">
-<meta name="description" content="DUAT // THE TWELVE GATES: a sunlit first-person soulslike through an Egyptian afterlife that retells Dante, guided by a sarcastic black cat. Offline PWA.">
+<meta name="theme-color" content="#140c10">
+<meta name="description" content="DUAT // THE TWELVE GATES: a 3D action adventure through the twelve hours of the Egyptian night, from sunset to dawn, with a sarcastic black cat. English and Italian, plays offline.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duat">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="vendor/three.js">
 <title>DUAT // THE TWELVE GATES</title>
 </head>
 <body>
-<canvas id="view" aria-label="The Duat, seen through the eyes of your Ba"></canvas>
-<div id="glare" aria-hidden="true"></div>
-<div id="flash" aria-hidden="true"></div>
+<canvas id="view" aria-label="DUAT"></canvas>
+<div id="hurt" aria-hidden="true"></div><div id="flash" aria-hidden="true"></div>
 
-<!-- Title -->
-<main id="title" class="screen">
-  <div class="title-card">
-    <p class="eyebrow">A journey through the Duat</p>
-    <h1>DUAT <span>// THE TWELVE GATES</span></h1>
-    <p class="tagline">Your heart will be weighed at noon. A cat will be judging you sooner.</p>
-    <div class="title-buttons">
-      <button type="button" id="btn-continue" hidden>Continue the journey</button>
-      <button type="button" id="btn-new">New journey</button>
-    </div>
-    <details class="controls-help">
-      <summary>Controls</summary>
-      <dl>
-        <dt>Move / look</dt><dd>WASD, mouse (click the view to capture it)</dd>
-        <dt>Light / heavy attack</dt><dd>Left click / Shift + left click</dd>
-        <dt>Parry and guard</dt><dd>Right click (tap it just before a blow lands for a Golden Parry)</dd>
-        <dt>Dodge</dt><dd>Space (heavy right after it: leap attack)</dd>
-        <dt>Interact, talk</dt><dd>E</dd>
-        <dt>Lock on</dt><dd>Q</dd>
-        <dt>Canopic Flask</dt><dd>R</dd>
-        <dt>Spell</dt><dd>F</dd>
-        <dt>First / third person</dt><dd>V, or the 3P button</dd>
-        <dt>Pause</dt><dd>Esc or P</dd>
-        <dt>Touch</dt><dd>Left thumb moves, right thumb looks, buttons fight</dd>
-      </dl>
-    </details>
-    <label class="quality">Graphics
-      <select id="quality-select">
-        <option value="auto" selected>Auto</option>
-        <option value="high">High</option>
-        <option value="medium">Medium</option>
-        <option value="low">Low</option>
-      </select>
-    </label>
-    <p class="fineprint">An original game. Dante and Bulgakov lent the souls and the cat; the Egyptians lent everything else.</p>
+<div id="hud" hidden>
+  <div id="bars">
+    <div class="bar" id="bar-hp"><i id="hplag"></i><i id="hp"></i></div>
+    <div class="bar thin" id="bar-st"><i id="st"></i></div>
+    <p id="purse"><span><svg><use href="#i-ka"/></svg><b id="ka">0</b></span><span data-tier="light"><svg><use href="#i-heart"/></svg><em id="heart"></em></span></p>
   </div>
+  <div id="boss" hidden><strong id="boss-name"></strong><div class="bar"><i id="boss-lag"></i><i id="boss-hp"></i></div></div>
+  <div id="hull" hidden><span id="hull-label"></span><div class="bar"><i id="hull-fill"></i></div></div>
+  <div id="card" role="status"></div>
+  <div id="toast" role="status"></div>
+  <div id="tip" role="status"></div>
+  <div id="edge" hidden aria-hidden="true"><i></i></div>
+  <div id="marks" aria-hidden="true"><div id="lock-mark" hidden><i></i></div></div>
+  <button type="button" id="prompt" hidden></button>
+  <div id="fps" hidden></div>
+</div>
+
+<div id="touch">
+  <div id="stick" aria-hidden="true"><i id="knob"></i></div>
+  <button type="button" class="tb pause" data-act="pause" data-label="act.pause"><svg><use href="#i-pause"/></svg></button>
+  <div id="pad">
+    <button type="button" class="tb attack" data-act="attack" data-label="act.attack"><svg class="sw"><use href="#i-blade"/></svg><svg class="bw"><use href="#i-bow"/></svg></button>
+    <button type="button" class="tb dodge" data-act="dodge" data-label="act.dodge"><svg><use href="#i-dodge"/></svg></button>
+    <button type="button" class="tb guard" data-act="guard" data-label="act.guard"><svg><use href="#i-shield"/></svg></button>
+    <button type="button" class="tb flask" data-act="flask" data-label="act.flask"><svg><use href="#i-flask"/></svg><b class="flask-n">3</b></button>
+    <button type="button" class="tb spell" data-act="spell" data-label="act.spell"><svg><use href="#i-spell"/></svg></button>
+    <button type="button" class="tb lock" data-act="lock" data-label="act.lock"><svg><use href="#i-eye"/></svg></button>
+  </div>
+</div>
+<div id="desk" aria-hidden="true"><svg><use href="#i-flask"/></svg><b class="flask-n">3</b></div>
+
+<section id="dialogue" hidden aria-live="polite"><strong id="dlg-name"></strong><p id="dlg-text"></p><div id="dlg-choices"></div></section>
+
+<main id="title" class="screen" hidden tabindex="-1">
+  <h1><span>DUAT</span> <small>THE TWELVE GATES</small></h1>
+  <p id="title-sub"></p>
+  <nav id="title-menu"></nav>
+  <p id="title-note"></p>
+  <footer><div id="lang"></div><a id="home" href="../../index.html"></a></footer>
 </main>
 
-<!-- HUD -->
-<section id="hud" hidden aria-live="off">
-  <div id="bars">
-    <div class="bar hp"><i id="hp-fill"></i><b id="hp-lag"></b></div>
-    <div class="bar st"><i id="st-fill"></i></div>
-  </div>
-  <div id="belt">
-    <span id="flasks" title="Canopic Flasks">⚱ <b>3</b></span>
-    <span id="ka" title="Ka (Solar Essence)">☀ <b>0</b></span>
-    <span id="heart" title="Heart Weight">♥ <b>light</b></span>
-  </div>
-  <div id="zone-name" aria-live="polite"></div>
-  <div id="crosshair" aria-hidden="true"></div>
-  <div id="lock-mark" aria-hidden="true"></div>
-  <div id="prompt" aria-live="polite"></div>
-  <div id="toast" aria-live="polite"></div>
-  <div id="boss" hidden><p id="boss-name"></p><div class="bar boss-bar"><i id="boss-fill"></i></div></div>
-  <button type="button" id="view-btn" aria-label="Switch first or third person view">3P</button>
-  <button type="button" id="pause-btn" aria-label="Pause">II</button>
+<section id="sheet" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="panel"><header><button type="button" id="sheet-back" data-label="btn.back"><svg><use href="#i-back"/></svg></button><h2 id="sheet-title"></h2></header><div id="sheet-body"></div></div>
 </section>
 
-<!-- Touch controls -->
-<section id="touch" hidden>
-  <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
-  <div id="look-zone"></div>
-  <div id="touch-buttons">
-    <button type="button" data-act="attack" class="big">Attack</button>
-    <button type="button" data-act="parry">Parry</button>
-    <button type="button" data-act="dodge">Dodge</button>
-    <button type="button" data-act="flask">Flask</button>
-    <button type="button" data-act="interact" class="small">Talk</button>
-    <button type="button" data-act="lock" class="small">Lock</button>
-    <button type="button" data-act="spell" class="small">Spell</button>
-    <button type="button" data-act="heavy" class="small">Heavy</button>
-  </div>
+<section id="senet" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="senet-title">
+  <div class="panel"><header><h2 id="senet-title"></h2></header><p id="senet-rules"></p><div id="senet-board"></div><div id="senet-sticks" aria-hidden="true"></div><p id="senet-status" role="status"></p><div class="menu line"><button type="button" class="main" id="senet-throw"></button><button type="button" id="senet-quit"></button></div></div>
 </section>
 
-<!-- Dialogue -->
-<section id="dialogue" hidden role="dialog" aria-labelledby="dlg-name">
-  <p id="dlg-name"></p>
-  <p id="dlg-text"></p>
-  <div id="dlg-choices"></div>
-</section>
+<section id="ending" class="screen" hidden><h2 id="ending-title"></h2><div id="ending-text"></div><div id="ending-buttons" class="menu line"></div></section>
 
-<!-- Generic panel: brazier, shop, pause, death, endings -->
-<section id="panel" hidden role="dialog" aria-labelledby="panel-title">
-  <h2 id="panel-title"></h2>
-  <div id="panel-body"></div>
-</section>
+<div id="curtain" aria-live="polite"><p id="curtain-text"></p></div>
+<div id="update" hidden><span></span><button type="button"></button></div>
+<div id="boot"><h1><span>DUAT</span></h1><p id="boot-text"></p><div class="bar"><i id="boot-bar"></i></div></div>
+<noscript>DUAT needs JavaScript. DUAT ha bisogno di JavaScript.</noscript>
 
-<!-- Senet -->
-<section id="senet" hidden role="dialog" aria-labelledby="senet-title">
-  <h2 id="senet-title">Senet with Behemoth</h2>
-  <p id="senet-status"></p>
-  <div id="senet-board"></div>
-  <div class="senet-row">
-    <span id="senet-sticks"></span>
-    <button type="button" id="senet-throw">Throw the sticks</button>
-    <button type="button" id="senet-quit">Concede</button>
-  </div>
-</section>
-
-<noscript>DUAT needs JavaScript and WebGL.</noscript>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="i-blade" viewBox="0 0 48 48"><path d="M10 40l9-9m-5 9l-6-6M19 31c3-5 2-9 6-14 5-6 12-8 14-7 1 8-4 9-9 13-4 3-5 8-9 10z"/></symbol>
+  <symbol id="i-bow" viewBox="0 0 48 48"><path d="M14 6c18 4 24 18 22 36M14 6l22 36M8 38l26-26m0 0h-8m8 0v8"/></symbol>
+  <symbol id="i-dodge" viewBox="0 0 48 48"><path d="M8 24h22m-9-10l11 10-11 10M36 12c5 8 5 16 0 24"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 48 48"><path d="M24 6c6 3 11 4 15 4 0 16-4 25-15 32C13 35 9 26 9 10c4 0 9-1 15-4z"/><circle cx="24" cy="21" r="5"/><path d="M24 26v8M20 30h8"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 48 48"><path d="M18 14c-6 5-8 12-6 19 2 6 7 9 12 9s10-3 12-9c2-7 0-14-6-19zM17 14h14M19 14c-2-5 1-8 5-8s7 3 5 8M13 27h22"/></symbol>
+  <symbol id="i-spell" viewBox="0 0 48 48"><path d="M24 6c2 9 12 12 11 23-1 8-6 13-11 13s-11-5-11-12c0-6 4-7 5-13 3 2 4 5 4 8 3-4 4-10 2-19z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 48 48"><path d="M5 22c9-11 27-11 38-1M6 23c9 10 25 11 35-1M20 31l-3 9M26 31c2 6 8 8 12 4"/><circle cx="24" cy="21" r="6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 48 48"><path d="M17 12v24M31 12v24"/></symbol>
+  <symbol id="i-back" viewBox="0 0 48 48"><path d="M28 12L16 24l12 12"/></symbol>
+  <symbol id="i-ka" viewBox="0 0 48 48"><path d="M10 8v18c0 6 5 9 14 9s14-3 14-9V8M24 35v6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 48 48"><path d="M17 12h14c8 4 9 12 5 19-3 6-7 9-12 9s-9-3-12-9c-4-7-3-15 5-19zM17 12V8h14v4M10 20H6m32 0h4"/></symbol>
+</defs></svg>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

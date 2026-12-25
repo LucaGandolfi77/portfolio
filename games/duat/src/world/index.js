@@ -1,7 +1,12 @@
-/* The twelve hours, in order, and which brazier stands where. */
-import { shore, isfet } from './west.js';
+/* The twelve hours in order, and which hour each brazier burns in. Pure data. */
+import * as west from './west.js';
 
-const list = [shore(), isfet()];
-export const ZONES = Object.fromEntries(list.map(z => [z.id, z]));
-export const ZONE_ORDER = list.map(z => z.id);
-export const BRAZIER_ZONE = Object.fromEntries(list.flatMap(z => z.braziers.map(b => [b.id, z.id])));
+const MODULES = [west];
+export const ORDER = ['shore', 'isfet', 'wernes', 'sobek', 'rosetau', 'workshop', 'pyramid', 'thoth', 'truths', 'fire', 'apep', 'scales'];
+export function buildZones() {
+  const zones = {};
+  for (const id of ORDER) for (const m of MODULES) if (m[id]) zones[id] = m[id]();
+  const brazierZone = {};
+  for (const id of ORDER) for (const b of zones[id]?.braziers || []) brazierZone[b.id] = id;
+  return { zones, brazierZone, order: ORDER.filter(i => zones[i]) };
+}
