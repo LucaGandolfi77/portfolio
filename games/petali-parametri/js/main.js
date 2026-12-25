@@ -8,21 +8,16 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Falling petals
-  function createPetals() {
-    for (let i = 0; i < 6; i++) {
-      const p = document.createElement('div');
-      p.className = 'petal';
-      p.textContent = pickRandom(['🌸','🌺','🌷','🌼','💮','🏵️']);
-      p.style.left = Math.random() * 100 + '%';
-      p.style.animationDuration = (8 + Math.random() * 12) + 's';
-      p.style.animationDelay = Math.random() * 10 + 's';
-      p.style.fontSize = (10 + Math.random() * 10) + 'px';
-      document.body.appendChild(p);
-    }
+  // Drifting petals share the cover's palette.
+  for (let i = 0; i < 13; i++) {
+    const petal = document.createElement('i');
+    petal.className = 'petal';
+    petal.style.left = (i * 37 % 100) + '%';
+    petal.style.animationDuration = (11 + i % 7) + 's';
+    petal.style.animationDelay = -i * 2.3 + 's';
+    petal.style.scale = .5 + i % 4 * .25;
+    $('menu-view').appendChild(petal);
   }
-  function pickRandom(a) { return a[Math.floor(Math.random() * a.length)]; }
-  createPetals();
 
   // Save system
   const SAVE_KEY = 'pp_save_v1';
@@ -36,27 +31,41 @@
 
   // Menu
   function renderMenu() {
+    MiniGames.stop();
+    $('story-overlay').classList.remove('on');
+    $('game-view').inert = false;
     currentView = 'menu';
+    document.body.classList.remove('playing');
     $('menu-view').style.display = '';
     $('game-view').style.display = 'none';
     const d = loadSave();
-    let html = '';
-    if (d.completedChapters.length > 0) {
-      html += `<div class="continue-banner"><div class="cb-text">🌸 Continua il viaggio<small>Progresso: ${progress(d)}%</small></div><button class="btn small green" id="btn-continue">Continua →</button></div>`;
-    }
-    html += `<button class="btn primary" id="btn-new">🐱 Nuovo Viaggio</button>`;
-    if (d.completedChapters.length >= chapters.length) {
-      html += `<button class="btn" id="btn-garden-menu" style="border-color:var(--sage);background:linear-gradient(135deg,#e8f5e9,#c8e6c9)">🌸 Giardino Infinito</button>`;
-    }
-    $('menu-actions').innerHTML = html;
-    $('btn-new').onclick = () => {
-      const hasProgress = d.completedChapters.length > 0;
-      if (hasProgress && !confirm('Vuoi ricominciare da capo? Il progresso attuale verrà cancellato.')) return;
+    const count = d.completedChapters.length;
+    const finished = count >= chapters.length;
+    const action = finished ? 'btn-garden-menu' : count ? 'btn-continue' : 'btn-new';
+    const label = finished ? 'Giardino infinito' : count ? 'Continua il viaggio' : 'Inizia il viaggio';
+    $('menu-actions').innerHTML = `
+      <button class="journey" id="${action}">${label} <span>→</span></button>
+      <button class="index" id="open-index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>Capitoli · ${count}/${chapters.length}</button>`;
+    $('open-index').onclick = () => {
+      $('chapter-list').innerHTML = chapters.map((ch,i) => `
+        <button data-ch="${i}" ${isChapterUnlocked(d,i) ? '' : 'disabled'}>
+          <b>0${i+1}</b>${ch.title}<span>${isChapterDone(d,i) ? '✓' : isChapterUnlocked(d,i) ? '→' : '·'}</span>
+        </button>`).join('') + (count ? '<button id="restart">Ricomincia il viaggio</button>' : '');
+      $('chapter-list').querySelectorAll('[data-ch]').forEach(btn => btn.onclick = () => {
+        $('chapters').close();
+        startChapter(+btn.dataset.ch);
+      });
+      if (count) $('restart').onclick = newJourney;
+      $('chapters').showModal();
+    };
+    if (!count) $('btn-new').onclick = newJourney;
+    function newJourney() {
+      if (count && !confirm('Vuoi ricominciare da capo? Il progresso attuale verrà cancellato.')) return;
+      $('chapters').close();
       saveSave({ completedChapters: [], money: 0 });
       startChapter(0);
-    };
-    const cb = document.getElementById('btn-continue');
-    if (cb) cb.onclick = () => startChapter(d.completedChapters.length > 0 ? Math.min(d.completedChapters.length, chapters.length - 1) : 0);
+    }
+    if ($('btn-continue')) $('btn-continue').onclick = () => startChapter(count);
     const gb = document.getElementById('btn-garden-menu');
     if (gb) gb.onclick = startGarden;
   }
@@ -88,8 +97,10 @@
   // Start chapter
   function startChapter(idx) {
     if (idx >= chapters.length) { renderMenu(); return; }
+    MiniGames.stop();
     currentChapter = idx;
     currentView = 'game';
+    document.body.classList.add('playing');
     $('menu-view').style.display = 'none';
     $('game-view').style.display = '';
     $('chapter-title').textContent = chapters[idx].icon + ' ' + chapters[idx].title;
@@ -100,27 +111,37 @@
     showDialogue(chapters[idx]);
   }
 
+  function showScene(who) {
+    $('game-view').inert = true;
+    $('story-overlay').dataset.scene = who;
+    $('story-chapter').textContent = `Capitolo ${currentChapter + 1} · ${chapters[currentChapter].title}`;
+  }
+  $('story-back').onclick = renderMenu;
+
   // Dialogue
   function showDialogue(ch) {
     const overlay = $('story-overlay');
     const d = ch.dialogue[dialogueIdx];
     if (!d) { overlay.classList.remove('on'); startMinigame(ch); return; }
     overlay.classList.add('on');
-    const portraits = { musa: '🐱', primo: '🌼', aurelio: '📜', narratore: '📖' };
-    $('story-portrait').textContent = portraits[d.who] || '💬';
+    showScene(d.who);
     $('story-speaker').textContent = d.who.charAt(0).toUpperCase() + d.who.slice(1);
     $('story-speaker').className = 'speaker ' + d.who;
-    $('story-text').textContent = '';
-    let ti = 0;
-    const timer = setInterval(() => { if (ti < d.text.length) { $('story-text').textContent += d.text[ti]; ti++; } else clearInterval(timer); }, 18);
+    const text = $('story-text');
+    text.scrollTop = 0;
+    text.textContent = d.text;
+    text.getAnimations().forEach(animation => animation.cancel());
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      text.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:270});
     const isLast = dialogueIdx >= ch.dialogue.length - 1;
     $('story-acts').innerHTML = `
-      <button class="btn small ghost" id="story-skip">⏭️ Salta</button>
-      <button class="btn primary" id="story-next">${isLast ? '🎮 Gioca!' : '→ Avanti'}</button>
+      <button class="btn small ghost" id="story-skip">Salta dialogo</button>
+      <button class="btn primary" id="story-next">${isLast ? 'Gioca →' : 'Avanti →'}</button>
     `;
-    document.getElementById('story-next').onclick = () => { clearInterval(timer); dialogueIdx++; showDialogue(ch); };
+    $('story-next').focus({preventScroll:true});
+    document.getElementById('story-next').onclick = () => { dialogueIdx++; showDialogue(ch); };
     document.getElementById('story-skip').onclick = () => {
-      clearInterval(timer); skipping = true; dialogueIdx = ch.dialogue.length;
+      skipping = true; dialogueIdx = ch.dialogue.length;
       $('story-overlay').classList.remove('on');
       startMinigame(ch);
     };
@@ -128,15 +149,19 @@
 
   // Minigame
   function startMinigame(ch) {
+    $('game-view').inert = false;
     const area = $('game-area');
+    area.scrollTop = 0;
     MiniGames.start(ch.minigame, area, (passed, score) => {
       if (ch.lesson && !skipping) {
         $('story-overlay').classList.add('on');
-        $('story-portrait').textContent = '📖';
+        showScene('aurelio');
+        $('story-text').scrollTop = 0;
         $('story-speaker').textContent = 'Il Sapere di Aurelio';
         $('story-speaker').className = 'speaker aurelio';
         $('story-text').textContent = ch.lesson;
         $('story-acts').innerHTML = `<button class="btn primary" id="lesson-ok">${passed ? '✅ Prossimo capitolo' : '🔄 Riprova'}</button>`;
+        $('lesson-ok').focus({preventScroll:true});
         document.getElementById('lesson-ok').onclick = () => {
           $('story-overlay').classList.remove('on');
           if (passed) {
@@ -168,6 +193,7 @@
   // Garden
   function startGarden() {
     currentView = 'garden';
+    document.body.classList.add('playing');
     $('menu-view').style.display = 'none';
     $('game-view').style.display = '';
     $('chapter-title').textContent = '🌸 Giardino Infinito';

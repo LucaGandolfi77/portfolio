@@ -1,0 +1,13 @@
+{
+  "name": "citta-scordata",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "versioning": {
+    "id": "citta-scordata",
+    "name": "La Città Scordata",
+    "type": "game",
+    "status": "beta",
+    "releaseDate": "2026-12-25"
+  }
+}

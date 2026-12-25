@@ -3,22 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#06131d">
-    <title>Offline — Snake Neon</title>
+    <meta name="theme-color" content="#f5efe2">
+    <title>Offline — Snake Cozy</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 50% 0%, #0b2230, #06131d 70%); color: #e6f7f1; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; }
-        .card { background: rgba(8,28,40,.8); border: 1px solid rgba(0,255,136,.25); border-radius: 20px; padding: 32px 26px; max-width: 380px; }
-        h1 { color: #00ff88; font-size: 1.6rem; margin-bottom: 8px; }
-        p { color: #86a9b8; font-size: .9rem; line-height: 1.5; margin-bottom: 20px; }
-        button { padding: 11px 22px; border: none; border-radius: 99px; background: linear-gradient(135deg, #00ff88, #38bdf8); color: #04140d; font-weight: 800; cursor: pointer; }
+        body { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; background: radial-gradient(circle at 50% 20%, #fdf8ec, #e7f1de 60%, #dcebd2); color: #3b3127; display: grid; place-items: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; }
+        .card { background: rgba(255, 253, 247, 0.86); border: 1px solid rgba(125, 96, 64, 0.18); border-radius: 26px; padding: 30px 24px; max-width: 380px; box-shadow: 0 22px 60px rgba(90, 66, 40, 0.18); }
+        .orb { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; background: radial-gradient(circle at 35% 28%, #f4fbf1, #d9efd7 72%); box-shadow: 0 8px 20px rgba(94, 130, 82, 0.2); }
+        h1 { color: #4a8050; font-family: Georgia, serif; font-size: 1.55rem; margin: 0 0 8px; }
+        p { color: #7c6c59; font-size: 0.88rem; line-height: 1.55; margin: 0 0 18px; }
+        button { padding: 11px 22px; border: none; border-radius: 99px; background: linear-gradient(160deg, #85bd7e, #5d9a61); color: #fffdf6; font-weight: 800; cursor: pointer; font-size: 0.82rem; }
     </style>
 </head>
 <body>
     <div class="card">
-        <h1>📡 Sei offline</h1>
-        <p>Questa pagina non è ancora stata salvata. Torna online una volta per scaricare Snake Neon, poi potrai giocare senza connessione.</p>
-        <button type="button" onclick="location.replace('./index.html')">Riprova</button>
+        <div class="orb" aria-hidden="true">🐍</div>
+        <h1>Sei offline</h1>
+        <p>Questa pagina non era ancora nel giardino. Torna online una volta per scaricare Snake Cozy, poi potrai giocare senza connessione.</p>
+        <button type="button" id="retry">Riprova</button>
     </div>
+    <script>
+        document.getElementById('retry').addEventListener('click', function () { location.replace('./index.html'); });
+    </script>
 </body>
 </html>

@@ -1,0 +1,14 @@
+{
+  "name":"Casa Anolini",
+  "short_name":"Anolini",
+  "lang":"it",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#e1ead5",
+  "theme_color":"#e1ead5",
+  "icons":[
+    {"src":"art/192.png","sizes":"192x192","type":"image/png"},
+    {"src":"art/512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

@@ -26,6 +26,7 @@
             background: var(--bg);
             font-family: 'Inter', sans-serif;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
             user-select: none;
             -webkit-user-select: none;
@@ -36,11 +37,13 @@
         #gameContainer {
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
             position: relative;
             background: radial-gradient(circle at center, #1a2940 0%, #07101b 100%);
         }
 
         #gameCanvas {
+            touch-action: none;
             width: 100%;
             height: 100%;
             display: block;
@@ -85,6 +88,7 @@
         }
 
         .goal {
+            pointer-events: none;
             position: absolute;
             width: 140px;
             height: 8px;
@@ -183,10 +187,21 @@
             }
 
             resizeCanvas() {
-                this.canvas.width = window.innerWidth;
-                this.canvas.height = window.innerHeight;
+                const oldWidth = this.width, oldHeight = this.height;
+                this.canvas.width = this.canvas.clientWidth;
+                this.canvas.height = this.canvas.clientHeight;
                 this.width = this.canvas.width;
                 this.height = this.canvas.height;
+                if (!oldWidth || !oldHeight) return;
+
+                // Safari can resize the visible court when its bars change.
+                for (const player of [this.topPlayer, this.bottomPlayer]) {
+                    this.movePlayer(player, player.x * this.width / oldWidth, player.y * this.height / oldHeight);
+                    player.vx = player.vy = 0;
+                }
+                this.ball.x *= this.width / oldWidth;
+                this.ball.y *= this.height / oldHeight;
+                this.ball.trail = [];
             }
 
             initGame() {
@@ -229,100 +244,48 @@
                     trail: []
                 };
 
-                // Touch tracking
-                this.touches = new Map();
+                this.grips = new Map();
             }
 
             setupControls() {
-                // Touch events
-                this.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e));
-                this.canvas.addEventListener('touchmove', (e) => this.handleTouchMove(e));
-                this.canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e));
+                const canvas = this.canvas;
+                const position = e => {
+                    const rect = canvas.getBoundingClientRect();
+                    return {
+                        x: (e.clientX - rect.left) * this.width / rect.width,
+                        y: (e.clientY - rect.top) * this.height / rect.height
+                    };
+                };
 
-                // Mouse events
-                this.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
-                this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
-                this.canvas.addEventListener('mouseup', (e) => this.handleMouseUp(e));
-
-                this.isDragging = null;
-            }
-
-            handleTouchStart(e) {
-                e.preventDefault();
-                for (let touch of e.changedTouches) {
-                    const rect = this.canvas.getBoundingClientRect();
-                    const x = touch.clientX - rect.left;
-                    const y = touch.clientY - rect.top;
-                    
-                    const player = this.getPlayerAt(x, y);
-                    if (player) {
-                        if (this.gameMode === 'pvc' && player === this.topPlayer) continue;
-                        this.touches.set(touch.identifier, player);
-                    }
-                }
-            }
-
-            handleTouchMove(e) {
-                e.preventDefault();
-                for (let touch of e.changedTouches) {
-                    if (this.touches.has(touch.identifier)) {
-                        const rect = this.canvas.getBoundingClientRect();
-                        const x = touch.clientX - rect.left;
-                        const y = touch.clientY - rect.top;
-                        
-                        const player = this.touches.get(touch.identifier);
-                        this.movePlayer(player, x, y);
-                    }
-                }
-            }
-
-            handleTouchEnd(e) {
-                e.preventDefault();
-                for (let touch of e.changedTouches) {
-                    this.touches.delete(touch.identifier);
-                }
-            }
-
-            handleMouseDown(e) {
-                const rect = this.canvas.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                
-                const player = this.getPlayerAt(x, y);
-                if (player) {
+                canvas.addEventListener('pointerdown', e => {
+                    if (e.button !== 0) return;
+                    const { x, y } = position(e);
+                    // The 20px grab margins overlap near midfield. Resolve the
+                    // side only at pickup, never when the fingers cross.
+                    const player = y < this.height / 2 ? this.topPlayer : this.bottomPlayer;
                     if (this.gameMode === 'pvc' && player === this.topPlayer) return;
-                    this.isDragging = player;
-                }
-            }
+                    if (Math.hypot(x - player.x, y - player.y) > player.radius + 20) return;
+                    if ([...this.grips.values()].includes(player)) return;
 
-            handleMouseMove(e) {
-                if (this.isDragging) {
-                    e.preventDefault();
-                    const rect = this.canvas.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
-                    const y = e.clientY - rect.top;
-                    
-                    this.movePlayer(this.isDragging, x, y);
-                }
-            }
+                    this.grips.set(e.pointerId, player);
+                    canvas.setPointerCapture(e.pointerId);
+                });
 
-            handleMouseUp(e) {
-                this.isDragging = null;
-            }
+                canvas.addEventListener('pointermove', e => {
+                    const player = this.grips.get(e.pointerId);
+                    if (!player) return;
+                    const { x, y } = position(e);
+                    this.movePlayer(player, x, y);
+                });
 
-            getPlayerAt(x, y) {
-                // Increase hit area slightly for better touch response
-                const hitBuffer = 20;
-                const distTop = Math.sqrt((x - this.topPlayer.x) ** 2 + (y - this.topPlayer.y) ** 2);
-                const distBottom = Math.sqrt((x - this.bottomPlayer.x) ** 2 + (y - this.bottomPlayer.y) ** 2);
-                
-                if (distTop < this.topPlayer.radius + hitBuffer) {
-                    return this.topPlayer;
+                const release = e => this.grips.delete(e.pointerId);
+                for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+                    canvas.addEventListener(name, release);
                 }
-                if (distBottom < this.bottomPlayer.radius + hitBuffer) {
-                    return this.bottomPlayer;
-                }
-                return null;
+                window.addEventListener('blur', () => this.grips.clear());
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) this.grips.clear();
+                });
             }
 
             movePlayer(player, x, y) {
@@ -353,6 +316,10 @@
                 }
                 this.updateBall();
                 this.checkCollisions();
+                // Only count motion from this frame towards a hit.
+                for (const player of [this.topPlayer, this.bottomPlayer]) {
+                    player.vx = player.vy = 0;
+                }
                 this.checkGoals();
             }
 
@@ -591,9 +558,6 @@
             new AirHockeyGame();
         });
 
-        document.addEventListener('touchmove', function(e) {
-            e.preventDefault();
-        }, { passive: false });
     </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:mobile_air_hockey)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
 </body>

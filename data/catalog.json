@@ -189,10 +189,10 @@
       "id": "after-dusk",
       "type": "game",
       "title": "After Dusk",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "version": "0.9.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-25",
       "url": "games/after-dusk/",
       "dir": "games/after-dusk",
       "source": "games/after-dusk/package.json",
@@ -221,6 +221,23 @@
         "manifest": "games/agente-zero/manifest.webmanifest",
         "serviceWorker": "games/agente-zero/sw.js"
       }
+    },
+    {
+      "id": "ago-e-fieno",
+      "type": "game",
+      "title": "Ago & Fieno",
+      "version": "3.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-25",
+      "url": "games/ago-e-fieno/",
+      "dir": "games/ago-e-fieno",
+      "source": "games/ago-e-fieno/version.json",
+      "readme": "games/ago-e-fieno/README.md",
+      "changelog": "games/ago-e-fieno/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ago-e-fieno/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
     },
     {
       "id": "air-hockey",
@@ -337,6 +354,26 @@
       "pwa": {
         "manifest": "games/anime-fishing/manifest.json",
         "serviceWorker": "games/anime-fishing/sw.js"
+      }
+    },
+    {
+      "id": "anolini",
+      "type": "game",
+      "title": "Casa Anolini",
+      "version": "1.1.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-25",
+      "url": "games/anolini/",
+      "dir": "games/anolini",
+      "source": "games/anolini/version.json",
+      "readme": "games/anolini/README.md",
+      "changelog": "games/anolini/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/anolini/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/anolini/manifest.webmanifest",
+        "serviceWorker": "games/anolini/sw.js"
       }
     },
     {
@@ -854,6 +891,26 @@
       "pwa": {
         "manifest": "games/chronodrone/manifest.webmanifest",
         "serviceWorker": "games/chronodrone/sw.js"
+      }
+    },
+    {
+      "id": "citta-scordata",
+      "type": "game",
+      "title": "La Città Scordata",
+      "version": "0.2.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-25",
+      "url": "games/citta-scordata/index.html",
+      "dir": "games/citta-scordata",
+      "source": "games/citta-scordata/package.json",
+      "readme": "games/citta-scordata/README.md",
+      "changelog": "games/citta-scordata/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/citta-scordata/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/citta-scordata/manifest.webmanifest",
+        "serviceWorker": "games/citta-scordata/sw.js"
       }
     },
     {
@@ -2724,11 +2781,11 @@
     {
       "id": "snake",
       "type": "game",
-      "title": "Snake",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
+      "title": "Snake Cozy — Giardino di Luce",
+      "version": "0.2.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-25",
       "url": "games/snake/index.html",
       "dir": "games/snake",
       "source": "games/snake/version.json",

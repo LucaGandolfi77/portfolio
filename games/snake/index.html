@@ -2,27 +2,72 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-    <meta name="theme-color" content="#f6efe0">
-    <meta name="description" content="Snake Cozy — 7 modalità, power-up, eventi live, sfida giornaliera e classifica. PWA giocabile offline.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f5eedf">
+    <title>Snake Cozy — Giardino di Luce</title>
+    <meta name="description" content="Snake Cozy — Giardino di Luce: un serpente pastello in un diorama 3D con 7 modalità, power-up, eventi, sfida giornaliera e classifica. PWA offline, disegnata con Blender e Three.js.">
+    <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/snake/">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Snake Cozy">
-    <title>Snake Cozy — PWA</title>
+    <meta property="og:title" content="Snake Cozy — Giardino di Luce">
+    <meta property="og:description" content="Sette modalità, power-up e un giardino 3D sotto le lucciole. PWA offline.">
+    <meta property="og:type" content="website">
     <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
     <link rel="icon" type="image/png" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <link rel="stylesheet" href="./style.css">
+    <script type="importmap">{"imports":{"three":"../_vendor/three.module.js"}}</script>
 </head>
 <body>
     <div class="app">
         <header class="topbar">
-            <a href="../../index.html#games" class="tb back" aria-label="Torna al portfolio">←</a>
-            <div class="brand">🐍 <strong>SNAKE</strong><span class="brand-sub">COZY</span></div>
+            <a href="../../index.html#games" class="tb back" id="back-btn" aria-label="Torna al portfolio" data-i18n-aria="back">
+                <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" width="34" height="34">
+                        <circle cx="24" cy="26" r="15" fill="#9ed8ad"/>
+                        <ellipse cx="19" cy="24" rx="5.4" ry="5.8" fill="#fffdf8"/>
+                        <ellipse cx="29" cy="24" rx="5.4" ry="5.8" fill="#fffdf8"/>
+                        <circle cx="19.6" cy="24.6" r="2.8" fill="#2c211b"/>
+                        <circle cx="29.6" cy="24.6" r="2.8" fill="#2c211b"/>
+                        <circle cx="18.6" cy="23.4" r="1" fill="#ffffff"/>
+                        <circle cx="28.6" cy="23.4" r="1" fill="#ffffff"/>
+                        <ellipse cx="12.4" cy="30.4" rx="2.7" ry="1.7" fill="#ff9aa1" opacity=".85"/>
+                        <ellipse cx="35.6" cy="30.4" rx="2.7" ry="1.7" fill="#ff9aa1" opacity=".85"/>
+                        <path d="M24 13.5c.6-5 4.6-7.4 8.8-4.4-.7 5-4.7 7.3-8.8 4.4z" fill="#6fb469"/>
+                        <path d="M24 14.5V9.6" fill="none" stroke="#6fb469" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <strong>Snake Cozy</strong>
+                    <small data-i18n="tagline">Giardino di Luce</small>
+                </span>
+            </div>
             <div class="top-actions">
-                <button type="button" id="install-btn" class="tb install hidden">Installa</button>
-                <button type="button" id="sound-btn" class="tb icon" aria-label="Audio">🔊</button>
-                <button type="button" id="settings-btn" class="tb icon" aria-label="Impostazioni">⚙️</button>
+                <button type="button" id="install-btn" class="tb ghost install hidden" data-i18n="install">Installa</button>
+                <button type="button" id="sound-btn" class="iconbtn" aria-label="Audio" title="Audio (M)" data-i18n-aria="sound">
+                    <svg class="ico-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                        <path d="M4 9.4h3.3L12 5.6v12.8L7.3 14.6H4z" fill="currentColor"/>
+                        <path d="M15.2 9a4.3 4.3 0 0 1 0 6M17.8 6.6a7.8 7.8 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <svg class="ico-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                        <path d="M4 9.4h3.3L12 5.6v12.8L7.3 14.6H4z" fill="currentColor"/>
+                        <path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                </button>
+                <button type="button" id="settings-btn" class="iconbtn" aria-label="Impostazioni" title="Impostazioni" data-i18n-aria="settings">
+                    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                        <path d="M4 7h8M17 7h3M4 12h3M12 12h8M4 17h10M19 17h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="14.5" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="9.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="17" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    </svg>
+                </button>
             </div>
         </header>
 
@@ -31,65 +76,100 @@
                 <div class="hud-item"><span class="hud-label" data-i18n="score">Punteggio</span><strong id="hud-score">0</strong></div>
                 <div class="hud-item"><span class="hud-label" data-i18n="best">Record</span><strong id="hud-best">0</strong></div>
                 <div class="hud-item"><span class="hud-label" data-i18n="length">Lunghezza</span><strong id="hud-length">3</strong></div>
-                <div class="hud-item"><span class="hud-label" data-i18n="level">Livello</span><strong id="hud-level">1</strong></div>
+                <div class="hud-item"><span class="hud-label" data-i18n="speed">Velocità</span><strong id="hud-speed">1.0×</strong></div>
             </section>
 
-            <div class="mode-strip"><span id="hud-mode">—</span></div>
+            <div class="mode-line">
+                <div class="mode-chip" id="hud-mode">—</div>
+                <div class="mode-extra" id="hud-extra"></div>
+            </div>
             <div class="timer-wrap hidden" id="timer-wrap"><div class="timer-bar"><i id="timer-fill"></i></div><span id="timer-text">60s</span></div>
             <div class="effects" id="effects"></div>
-            <div class="banner" id="banner"></div>
 
-            <section class="board-wrap" id="board-wrap">
-                <canvas id="board" width="480" height="480" aria-label="Campo di gioco"></canvas>
+            <section class="board-wrap" id="board-wrap" aria-label="Campo di gioco">
+                <canvas id="board" width="480" height="480" aria-label="Giardino di gioco"></canvas>
+                <div id="blackout" class="blackout" aria-hidden="true"></div>
             </section>
 
-            <section class="dpad" id="dpad" aria-label="Controlli">
-                <button type="button" class="dpad-btn up" data-dir="up" aria-label="Su">▲</button>
-                <button type="button" class="dpad-btn left" data-dir="left" aria-label="Sinistra">◀</button>
-                <button type="button" class="dpad-btn down" data-dir="down" aria-label="Giù">▼</button>
-                <button type="button" class="dpad-btn right" data-dir="right" aria-label="Destra">▶</button>
-                <span class="dpad-center">⌘</span>
-            </section>
+            <div class="board-foot">
+                <section class="dpad" id="dpad" aria-label="Controlli" data-i18n-aria="dpad">
+                    <button type="button" class="dpad-btn up" data-dir="up" aria-label="Su" data-i18n-aria="up">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button type="button" class="dpad-btn left" data-dir="left" aria-label="Sinistra" data-i18n-aria="left">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button type="button" class="dpad-btn right" data-dir="right" aria-label="Destra" data-i18n-aria="right">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button type="button" class="dpad-btn down" data-dir="down" aria-label="Giù" data-i18n-aria="down">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <span class="dpad-center" aria-hidden="true"><i></i></span>
+                </section>
+                <p class="key-hint" data-i18n="keys">Frecce o WASD · Spazio pausa · M audio</p>
+                <p class="touch-hint" data-i18n="touchHint">Scorri sul prato per sterzare</p>
+            </div>
 
             <div class="quick-actions">
-                <button type="button" id="pause-btn" class="tb" data-i18n="pause">Pausa</button>
-                <button type="button" id="menu-btn" class="tb" data-i18n="menu">Menu</button>
+                <button type="button" id="pause-btn" class="tb">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" fill="currentColor"/></svg>
+                    <span data-i18n="pause">Pausa</span>
+                </button>
+                <button type="button" id="menu-btn" class="tb">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+                    <span data-i18n="menu">Menu</span>
+                </button>
             </div>
         </main>
     </div>
 
+    <div class="banner" id="banner" role="status" aria-live="polite"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <!-- Menu principale -->
-    <div class="modal" id="menu-modal">
-        <div class="modal-card wide">
-            <h2>🐍 Snake Cozy</h2>
-            <p class="sub" data-i18n="tapStart">Scegli una modalità per iniziare</p>
+    <div class="modal" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+        <div class="modal-card wide menu-card">
+            <div class="hero">
+                <p class="hero-kicker" data-i18n="kicker">Un giardinetto, sette modi di giocare</p>
+                <h1 class="hero-title" id="menu-title">Snake Cozy</h1>
+                <p class="hero-sub" data-i18n="tagline">Giardino di Luce</p>
+            </div>
+            <button type="button" class="daily-card" id="daily-btn">
+                <span class="daily-icon" aria-hidden="true">📅</span>
+                <span class="daily-text"><b data-i18n="daily">Sfida giornaliera</b><small id="daily-sub"></small></span>
+                <span class="daily-go" aria-hidden="true">→</span>
+            </button>
             <div class="mode-grid" id="mode-grid"></div>
             <div class="menu-actions">
-                <button type="button" id="daily-btn" class="tb primary">📅 <span data-i18n="daily">Sfida giornaliera</span></button>
                 <button type="button" id="skins-btn" class="tb">🎨 <span data-i18n="skins">Skin</span></button>
                 <button type="button" id="stats-btn" class="tb">📊 <span data-i18n="stats">Statistiche</span></button>
                 <button type="button" id="records-btn" class="tb">🏆 <span data-i18n="records">Classifica</span></button>
-                <button type="button" id="menu-install" class="tb primary hidden">⬇️ <span data-i18n="install">Installa app</span></button>
+                <button type="button" id="menu-settings-btn" class="tb">⚙️ <span data-i18n="settings">Impostazioni</span></button>
+                <button type="button" id="menu-install" class="tb primary hidden">⬇ <span data-i18n="install">Installa app</span></button>
             </div>
+            <p class="menu-foot" data-i18n="menuFoot">Nessun download: il giardino cresce qui, anche senza rete.</p>
         </div>
     </div>
 
     <!-- Pausa -->
-    <div class="modal hidden" id="pause-modal">
-        <div class="modal-card">
-            <h2>⏸ <span data-i18n="pause">Pausa</span></h2>
-            <div class="menu-actions">
-                <button type="button" id="pause-resume" class="tb primary" data-i18n="resume">Riprendi</button>
-                <button type="button" id="pause-menu" class="tb" data-i18n="menu">Menu</button>
+    <div class="modal" id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="modal-card small-card">
+            <div class="modal-icon" aria-hidden="true">⏸</div>
+            <h2 id="pause-title" data-i18n="pauseTitle">Un respiro nel giardino</h2>
+            <p class="sub" data-i18n="pauseSub">Il serpente aspetta, le lucciole no.</p>
+            <div class="menu-actions vertical">
+                <button type="button" id="pause-resume" class="tb primary big" data-i18n="resume">Riprendi</button>
+                <button type="button" id="pause-retry" class="tb" data-i18n="restartRun">Ricomincia</button>
+                <button type="button" id="pause-menu" class="tb ghost" data-i18n="menu">Menu</button>
             </div>
         </div>
     </div>
 
     <!-- Fine partita -->
-    <div class="modal hidden" id="over-modal">
-        <div class="modal-card">
+    <div class="modal" id="over-modal" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+        <div class="modal-card small-card over-card">
+            <div class="over-emblem" id="over-emblem" aria-hidden="true">🍃</div>
             <h2 id="over-title" data-i18n="gameOver">Fine partita</h2>
             <p class="sub" id="over-sub"></p>
             <div class="over-score"><span id="over-score">0</span><small data-i18n="score">Punteggio</small></div>
@@ -97,29 +177,36 @@
                 <span>🏆 <b id="over-best">0</b></span>
                 <span id="over-xp">+0 XP</span>
             </div>
-            <div id="over-record" class="record-badge hidden">✨ Nuovo record!</div>
+            <div id="over-record" class="record-badge hidden" data-i18n="recordNew">✨ Nuovo record!</div>
             <div id="over-achievements" class="ach-pop-list"></div>
-            <div class="menu-actions">
-                <button type="button" id="over-retry" class="tb primary" data-i18n="retry">Riprova</button>
-                <button type="button" id="over-menu" class="tb" data-i18n="menu">Menu</button>
+            <div class="menu-actions vertical">
+                <button type="button" id="over-retry" class="tb primary big" data-i18n="retry">Riprova</button>
+                <button type="button" id="over-menu" class="tb ghost" data-i18n="menu">Menu</button>
             </div>
         </div>
     </div>
 
     <!-- Pannello generico (impostazioni, skin, stats, classifica) -->
-    <div class="modal hidden" id="panel-modal">
-        <div class="modal-card wide">
-            <h2 id="panel-title"></h2>
+    <div class="modal" id="panel-modal" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+        <div class="modal-card wide panel-card">
+            <div class="panel-head">
+                <h2 id="panel-title"></h2>
+                <button type="button" id="panel-close" class="iconbtn" aria-label="Chiudi" data-i18n-aria="close">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
             <div id="panel-body" class="panel-body"></div>
-            <div class="menu-actions"><button type="button" id="panel-close" class="tb primary">OK</button></div>
         </div>
     </div>
+
+    <noscript><p class="noscript">Snake Cozy ha bisogno di JavaScript per far crescere il giardino.</p></noscript>
 
     <script src="./js/engine.js"></script>
     <script src="./js/modes.js"></script>
     <script src="./js/events.js"></script>
     <script src="./js/audio.js"></script>
     <script src="./js/storage.js"></script>
+    <script src="./js/render2d.js"></script>
     <script src="./js/ui.js"></script>
     <script src="./js/main.js"></script>
 </body>
