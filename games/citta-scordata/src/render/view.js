@@ -1,12 +1,13 @@
 /** Puts the simulation on screen: camera, city, actors, effects, lamps. */
 import { CityView, UNDER } from './cityview.js';
 import { Actors } from './actors.js';
+import { CrowdView } from './crowdview.js';
 import { Fx } from './fx.js';
 import { aimCamera } from '../sim/player.js';
 import { clamp, damp, lerp, angDiff } from '../core/math.js';
 
 export class View {
-  constructor(engine, sim, packs, opt) { this.eng = engine; this.sim = sim; this.opt = opt; this.city = new CityView(engine, sim.layout, packs.city, sim.world); this.actors = new Actors(engine, packs); this.fx = new Fx(engine, opt); this.cam = { k: 0, dist: 4.3, ox: 0, oy: 0, oz: 0 }; this.A = {}; this.lampsDirty = true; this.shot = null; }
+  constructor(engine, sim, packs, opt) { this.eng = engine; this.sim = sim; this.opt = opt; this.city = new CityView(engine, sim.layout, packs.city, sim.world); this.actors = new Actors(engine, packs); this.fx = new Fx(engine, opt); this.crowd = new CrowdView(engine, packs.city); this.cam = { k: 0, dist: 4.3, ox: 0, oy: 0, oz: 0 }; this.A = {}; this.lampsDirty = true; this.shot = null; }
   /** Builds what is around before the first frame, a slice at a time. Returns the share done. */
   warm(cx, cz) { const left = this.city.update({ x: cx, y: 2, z: cz }, null, this.eng.q, 3); return 1 / (1 + left); }
   event(e) { if (e.t === 'lamp') this.lampsDirty = true; this.actors.event(e, this.sim); this.fx.event(e, this.sim); }
@@ -35,8 +36,8 @@ export class View {
 
   frame(input, dt) {
     const sim = this.sim, E = this.eng; this.camera(input, dt); sim.calm = !!this.opt.calmCam; this.fx.heroTip = this.actors.hero.tip;
-    E.setHour(sim.hour, { fog: sim.fog, rain: sim.rain, night: sim.night, wet: sim.wet ?? 0.55, under: sim.player.z > UNDER }); if (this.lampsDirty || Math.abs(sim.night - (this.ln ?? 9)) > 0.05) { if (this.lampsDirty) E.paintLamps(sim.lamps, sim.layout.bounds); this.city.sync(sim); this.lampsDirty = false; this.ln = sim.night; }
-    E.cam.updateMatrixWorld(); this.missing = this.city.update(E.cam.position, E.frustum, E.q, 1); this.actors.update(sim, dt, E.cam.position, { hide: this.hideHero, still: false }); this.fx.update(sim, dt, E.cam.position, this.actors); E.render(sim.player, dt);
+    E.setHour(sim.hour, { fog: sim.fog, rain: sim.rain, night: sim.night, wet: sim.wet ?? 0.55, under: sim.player.z > UNDER }); if (this.lampsDirty || Math.abs(sim.night - (this.ln ?? 9)) > 0.05) { if (this.lampsDirty) E.paintLamps(sim.city === 'silenzio' && sim.crowd ? [...sim.lamps, ...sim.crowd.places.fires.map((f) => ({ x: f.x, y: f.y, z: f.z, h: 0.8, lit: true }))] : sim.lamps, sim.layout.bounds); this.city.sync(sim); this.lampsDirty = false; this.ln = sim.night; }
+    E.cam.updateMatrixWorld(); this.missing = this.city.update(E.cam.position, E.frustum, E.q, 1); this.actors.update(sim, dt, E.cam.position, { hide: this.hideHero, still: false }); this.crowd.update(sim, dt, E.cam.position, this.actors.packs); this.fx.update(sim, dt, E.cam.position, this.actors); E.render(sim.player, dt);
   }
 }
 void angDiff;

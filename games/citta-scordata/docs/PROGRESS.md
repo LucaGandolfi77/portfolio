@@ -9,7 +9,7 @@ Ramo `claude/paris-steampunk-hunt`, worktree `/Volumes/PortableSSD/portfolio-wor
 - `blender/`: modelli, scheletri e clip da script; scrivono `models/*.csp` e `src/data/sockets.js`.
 - `test/_bot.mjs` + `scripts/hunts.mjs`: un finto umano (riflessi 250 ms, mira tremante) che misura le cacce.
 
-## Stato (0.1.0, completo dall'inizio alla fine)
+## Stato (0.2.0, completo dall'inizio alla fine)
 - [x] Quattro quartieri, tre sale sotterranee, otto specie di macchine e tre grandi, sei persone
 - [x] Dieci missioni con tre finali, cinque incarichi, otto contratti, abilità, migliorie, cappotti, scambi, salvataggi
 - [x] Musica dal vivo, menu, opzioni, due lingue, telefono in orizzontale e verticale, tastiera, mouse, gamepad
@@ -23,6 +23,9 @@ Ramo `claude/paris-steampunk-hunt`, worktree `/Volumes/PortableSSD/portfolio-wor
 
 ## Dopo il finale
 `src/sim/after.js` (`sim.city`): silenzio spegne i lampioni lontani dalle persone e addormenta le macchine, tranne le specie chieste da contratti e missioni; La e accordo rendono le macchine pacifiche finché non le si colpisce (`sim.peace`; `sim.calm` è un'altra cosa, è l'opzione grafica).
+
+## Abitanti
+`src/sim/crowd.js` (regole, dadi propri: con o senza folla la caccia è identica, c'è un test), `src/data/doors.js` (portoni usabili: stesso calcolo della facciata), `src/render/crowdview.js` (disegno), `blender/cs/crowd.py` (cinque corpi, vestiti sulle parti 10 e 11 ricolorate dal gioco). Numero massimo per qualità: 4, 8, 12. Si può salire se un iPhone vero regge.
 
 ## Trappole già incontrate
 - Mai una proprietà di nome `then` su oggetti restituiti da `page.evaluate`: diventano promesse.

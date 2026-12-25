@@ -2,6 +2,7 @@
 import { Merge, PropBatch, boxModule } from './static.js';
 import { GROUND_FLOOR, FLOOR } from '../data/city.js';
 import { Rng } from '../core/math.js';
+import { doorBay } from '../data/doors.js';
 
 const CELL = 25, WATER = 18, KEY = (a, b) => a * 4096 + b;
 const M = { zinc: boxModule(0x76828c, 9), stone: boxModule(0xb4a78c, 1), coping: boxModule(0xc4b79c, 1), brick: boxModule(0x8a4f3c, 11), wood: boxModule(0x7a5a3a, 8), iron: boxModule(0x2e3c3a, 3), dark: boxModule(0x4a443c, 1), slab: boxModule(0x958c7c, 1, 4), cobble: boxModule(0x6f6b66, 10, 4), water: boxModule(0x1d3a3a, WATER, 4), roof: boxModule(0x76828c, 9, 4), glass: boxModule(0x9fc4c0, 15), copper: boxModule(0x5d8d7e, 14), earth: boxModule(0x5a4d3a, 0, 4), grass: boxModule(0x56683a, 12, 4), flag: boxModule(0x5f574c, 1, 4) };
@@ -24,7 +25,7 @@ export class CityView {
       const r = new Rng(b.seed), brick = b.style === 'brick', works = b.style === 'works', tint = { 1: STONES[r.int(STONES.length)], 11: BRICKS[r.int(BRICKS.length)], 8: WOODS[r.int(WOODS.length)], 9: [0.94 + r.next() * 0.14, 0.96 + r.next() * 0.1, 1] };
       const pre = brick ? 'br' : 'st', seed = r.int(1000);
       [[0, b.w, b.d], [Math.PI, b.w, b.d], [-Math.PI / 2, b.d, b.w], [Math.PI / 2, b.d, b.w]].forEach(([a, len, dep], side) => {
-        const yaw = b.yaw + a, c = Math.cos(yaw), s = Math.sin(yaw), n = Math.max(1, Math.round(len / 3)), sx = len / n / 3, door = side ? -1 : r.int(n), shops = !side && (b.shop || r.chance(brick ? 0.25 : 0.5));
+        const yaw = b.yaw + a, c = Math.cos(yaw), s = Math.sin(yaw), n = Math.max(1, Math.round(len / 3)), sx = len / n / 3, door = side ? -1 : (r.next(), doorBay(b)), shops = !side && (b.shop || r.chance(brick ? 0.25 : 0.5));
         const put = (mod, lx, lz, y, kx = sx, ky = 1) => { const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c; this.cell(x + s * 0.2, z + c * 0.2).bays.push([mod, x, y, z, yaw, kx, ky, tint, seed + this.cells.size]); };
         const roofed = b.roof === 'mansard';
         for (let i = 0; i < n; i++) {

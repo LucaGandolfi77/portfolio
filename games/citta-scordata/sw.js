@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "citta-scordata";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -23,6 +23,7 @@ const FILES = [
   './models/barberia.csp',
   './models/bordone.csp',
   './models/city.csp',
+  './models/crowd.csp',
   './models/hero.csp',
   './models/imperiale.csp',
   './models/lampionaia.csp',
@@ -44,6 +45,7 @@ const FILES = [
   './src/data/districts/mercati.js',
   './src/data/districts/opera.js',
   './src/data/districts/under.js',
+  './src/data/doors.js',
   './src/data/items.js',
   './src/data/machines.js',
   './src/data/quests.js',
@@ -55,6 +57,7 @@ const FILES = [
   './src/main.js',
   './src/render/actors.js',
   './src/render/cityview.js',
+  './src/render/crowdview.js',
   './src/render/engine.js',
   './src/render/fx.js',
   './src/render/pack.js',
@@ -65,6 +68,7 @@ const FILES = [
   './src/render/view.js',
   './src/sim/after.js',
   './src/sim/boss.js',
+  './src/sim/crowd.js',
   './src/sim/machine.js',
   './src/sim/player.js',
   './src/sim/quests.js',

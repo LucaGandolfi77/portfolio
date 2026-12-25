@@ -10,6 +10,18 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Abitanti in strada dopo la prima missione, sempre di più andando avanti: escono dai portoni, si siedono, fanno provviste, prendono acqua, vanno a trovare i vicini.
+- Scappano in casa quando si avvicina una macchina ostile, spiano dal portone e, quando la si ferma, qualcuno esce a vedere e applaude.
+- Tre comportamenti diversi dopo i tre finali: attorno ai fuochi, in fila a passo uguale, in compagnia delle macchine.
+
+### Fixed
+
+- La fiammata della Lampionaia non sbianca più lo schermo da vicino.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

@@ -23,7 +23,7 @@ if (q.has('q')) opt.quality = q.get('q'); if (q.has('lang')) opt.lang = q.get('l
 const audio = new Audio(opt), later = [], app = { opt, audio, sim: null, playing: false, device: () => input.device, yaw: () => input.yaw };
 let eng, view, over, hud, input, screens, sim, world, layout, packs = {}, last = 0, acc = 0, saveT = 0, slowed = 0, padWas = {};
 const wait = (ms = 0) => new Promise((f) => setTimeout(f, ms));
-const FIRST = ['hero', 'city', 'people', 'lampionaia', 'lavandaia', 'spazzacamino', 'staffetta'], REST = ['strillona', 'serra', 'barberia', 'melma', 'imperiale', 'bordone', 'organo'];
+const FIRST = ['hero', 'city', 'people', 'lampionaia', 'lavandaia', 'spazzacamino', 'staffetta'], REST = ['crowd', 'strillona', 'serra', 'barberia', 'melma', 'imperiale', 'bordone', 'organo'];
 
 const css = () => { const c = document.documentElement.classList; c.toggle('lefty', opt.left); c.toggle('bigui', opt.big); document.documentElement.lang = opt.lang; document.title = t('title'); };
 const coat = () => { const k = sim?.quests.outfit || 'lavoro'; OUTFITS[k].pal.forEach((c, i) => view.actors.hero.skin.u.uPal.value[i].set(...c)); };
