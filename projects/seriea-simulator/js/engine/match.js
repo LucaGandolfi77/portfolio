@@ -146,7 +146,7 @@ export class Match {
   }
   #card(i, id, straight = false) {
     const s = this.sides[i]; if (!s.lineup.includes(id)) return; s.cards[id] = (s.cards[id] || 0) + 1; s.rate[id] -= 0.4;
-    if (straight || s.cards[id] >= 2) { s.st.red++; s.lineup[s.lineup.indexOf(id)] = null; s.off.add(id); s.rate[id] -= 1.2; s.sent = [...(s.sent || []), id]; this.say('red', i, { id }); this.momentum = clamp(this.momentum + (i ? 0.4 : -0.4), -1, 1); if (id && s.by.get(id).role === 'GK') this.reshape(i, s.shape); } else { s.st.yellow++; this.say('yellow', i, { id }); }
+    if (straight || s.cards[id] >= 2) { s.st.red++; s.lineup[s.lineup.indexOf(id)] = null; s.off.add(id); s.rate[id] -= 1.2; s.sent = [...(s.sent || []), id]; this.say('red', i, { id }); this.momentum = clamp(this.momentum + (i ? 0.4 : -0.4), -1, 1); if (!s.lineup[0]) this.reshape(i, s.shape); } else { s.st.yellow++; this.say('yellow', i, { id }); }
   }
   #kind(i) {
     const s = this.sides[i], o = this.sides[1 - i], w = { ...PLANS[s.plan].moments };
