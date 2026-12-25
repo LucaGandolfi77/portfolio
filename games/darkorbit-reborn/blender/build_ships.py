@@ -367,14 +367,8 @@ SHIP_SPECS = [
 
 
 def build_all_ships(base_dir):
-    out_dir = os.path.join(base_dir, "ships")
-    build_phoenix(out_dir)
-    build_liberator(out_dir)
-    build_piranha(out_dir)
-    build_vengeance(out_dir)
-    build_bigboy(out_dir)
-    build_hecate(out_dir)
-    build_goliath(out_dir)
-    build_citadel(out_dir)
-    build_drone(out_dir)
-    print(f"[blender] Built 8 accurately sculpted unique ships + Iris drone -> {out_dir}")
+    # Player ships come from build_fleet.py; the builders above are the first-generation hulls
+    from build_fleet import FLEET
+    for build in FLEET:
+        build()
+    build_drone(os.path.join(base_dir, "ships"))

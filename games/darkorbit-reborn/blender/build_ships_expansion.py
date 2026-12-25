@@ -196,8 +196,7 @@ def render_portrait(ship_id):
 
 
 if __name__ == "__main__":
-    build_aegis(SHIPS_DIR)
-    build_spearhead(SHIPS_DIR)
+    # aegis and spearhead hulls now come from build_fleet.py
     build_repair_pod(VFX_DIR)
     render_portrait("aegis")
     render_portrait("spearhead")
