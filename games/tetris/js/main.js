@@ -85,7 +85,8 @@ class App {
   flush() { if (this.toSave) { store.saveGame(this.toSave.mode, this.toSave.save()); this.toSave = null; } }
 
   togglePause(force) {
-    if (this.screen === 'game' && this.game && !this.game.done) { this.paused = true; this.demo = null; this.input.release(); const g = this.game; $('#pinfo').textContent = g.puzzle ? this.goal(g.puzzle) : t(g.mode); $('#psol').hidden = !g.puzzle?.sol || !!g.puzzle.tut; $('#prestart').hidden = false; $('#pmenu').textContent = t(g.puzzle?.tut ? 'skip' : g.puzzle ? 'journey' : 'menu'); this.go('pause'); this.flush(); return true; }
+    if (this.screen === 'game' && this.demo) { this.puzzle(this.game.puzzle); return true; } // leaving a shown solution starts the puzzle afresh
+    if (this.screen === 'game' && this.game && !this.game.done) { this.paused = true; this.input.release(); const g = this.game; $('#pinfo').textContent = g.puzzle ? this.goal(g.puzzle) : t(g.mode); $('#psol').hidden = !g.puzzle?.sol || !!g.puzzle.tut; $('#prestart').hidden = false; $('#pmenu').textContent = t(g.puzzle?.tut ? 'skip' : g.puzzle ? 'journey' : 'menu'); this.go('pause'); this.flush(); return true; }
     if (this.screen === 'pause' && !force) { this.resume(); return true; }
     if (this.screen === 'settings') { this.leaveSettings(); return true; }
     if (['records', 'start', 'journey'].includes(this.screen)) { this.go('home'); return true; }
@@ -142,7 +143,7 @@ class App {
   }
 
   finish() {
-    const g = this.game; this.endAt = 0; this.toSave = null; if (this.demo) { this.demo = null; this.togglePauseAfterDemo(); return; }
+    const g = this.game; this.endAt = 0; this.toSave = null; if (this.demo) { this.demo = null; this.puzzle(this.game.puzzle); return; }
     const n = (v) => v.toLocaleString(lang()), p = g.puzzle;
     if (p?.tut) { if (g.phase === 'won') { const k = TUTORIAL.indexOf(p) + 1; if (k < TUTORIAL.length) return this.tutorial(k); this.rec.tutorial = true; store.saveRecords(this.rec); this.go('home'); $('#live').textContent = t('tutDone'); return; } return this.again(); }
     const r = store.record(this.rec, g, Date.now()); store.saveRecords(this.rec); if (g.mode !== 'puzzle') store.dropGame(g.mode);
@@ -156,11 +157,10 @@ class App {
   }
   // shows the stored solution, one move at a time; it does not count as solved
   solution() { const p = this.game.puzzle; this.puzzle(p); this.demo = { k: 0, wait: 0.9 }; this.say(t('demo'), 0); }
-  togglePauseAfterDemo() { const p = this.game.puzzle; this.puzzle(p); }
-  stepDemo(dt) {
+    stepDemo(dt) {
     const d = this.demo, g = this.game, m = g.puzzle.sol[d.k]; d.wait -= dt; if (d.wait > 0 || !m || g.done) return; d.wait = 0.24;
     if (g.phase === 'hot') { this.act(m[2] ? 'melt' : 'cool'); d.k++; d.wait = 0.7; return; }
-    if (!g.canPlay) return; if (d.dropped) { d.dropped = false; }
+    if (!g.canPlay) return;
     if (g.piece.r !== m[0]) { this.act('rotate', null, 1); return; } if (g.piece.x !== m[1]) { this.act('move', null, Math.sign(m[1] - g.piece.x)); return; }
     this.act('drop'); if (g.phase !== 'hot') d.k++; d.wait = 0.7;
   }

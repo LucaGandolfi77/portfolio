@@ -52,6 +52,12 @@ test('every puzzle can be won through the page', async ({ page }) => {
     const { app, PUZZLES } = window.vitralume, out = []; for (const p of PUZZLES) { app.puzzle(p); const g = app.game; for (const [r, x, m] of p.sol) { while (g.piece.r !== r) app.act('rotate', null, 1); while (g.piece.x !== x) if (!app.act('move', null, Math.sign(x - g.piece.x))) break; app.act('drop'); if (g.phase === 'hot') app.act(m ? 'melt' : 'cool'); let n = 0; while (!g.done && g.phase !== 'fall' && n++ < 4000) g.step(); app.events(); app.draw(performance.now(), 0.016, true); } if (g.phase !== 'won') out.push(p.id); app.finish(); await new Promise((q) => setTimeout(q, 20)); } return out; });
   expect(bad).toEqual([]); await page.click('#emenu'); await expect(page.locator('#jcount')).toHaveText('30/30');
 });
+test('after two failures the solution can be shown; it does not count as solved', async ({ page }) => {
+  await open(page); await page.click('[data-mode=journey]'); await page.click('#jgrid button');
+  for (let k = 0; k < 2; k++) { for (let i = 0; i < 40 && !(await page.evaluate(() => window.vitralume.app.game.done)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(80); } await expect(page.locator('#s-end')).toHaveClass(/on/); await expect(page.locator('#et')).toHaveText('Pezzi finiti'); if (!k) await page.click('#eagain'); }
+  await page.click('#esol'); await expect(page.locator('#hint')).toHaveText('Soluzione'); await expect.poll(() => page.evaluate(() => window.vitralume.app.demo?.k ?? 'end'), { timeout: 25000, intervals: [100] }).toBe('end');
+  const s = await state(page); expect(s.phase).toBe('fall'); expect(s.placed).toBe(0); expect(await page.evaluate(() => Object.keys(window.vitralume.app.rec.puzzles).length)).toBe(0);
+});
 test('endless: an unfinished match is there after a reload; the result enters the records', async ({ page }) => {
   await open(page); await page.click('[data-mode=endless]'); await page.keyboard.press('Space'); await expect.poll(async () => (await state(page)).phase).toBe('fall'); await page.keyboard.press('Space'); await expect.poll(async () => (await state(page)).placed + ((await state(page)).phase === 'fall' ? 10 : 0)).toBe(12);
   await page.waitForTimeout(900); await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('[data-mode=endless]'); await page.click('#scont'); expect((await state(page)).placed).toBe(2);

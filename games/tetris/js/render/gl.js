@@ -12,7 +12,6 @@ vec3 bgAt(vec2 px, float lod){
   vec3 a = textureLod(uBg, uv, lod).rgb, b = textureLod(uBg2, uv, lod).rgb;
   return mix(a, b, uFade);
 }
-float wave(vec2 p){ float t=uTime*.35*(1.-uCalm); float s=0.; for(int i=0;i<3;i++){ p+=vec2(sin(p.y*1.7+t),cos(p.x*1.4-t*1.2)); s+=1./length(vec2(sin(p.x+t),cos(p.y*1.1))+.0001*float(i+1)+.12); } return s*.1; }
 vec3 scene(vec2 px, float lod){
   vec3 c = bgAt(px, lod)*uDim;
   vec2 q = (px-uBoard.xy)/uBoard.z; // cells
@@ -20,7 +19,6 @@ vec3 scene(vec2 px, float lod){
     vec3 blur = bgAt(px, 5.5);
     vec3 well = mix(vec3(.020,.030,.052), blur*.34, .62)*(1.12-.035*q.y);
     float col = abs(fract(q.x)-.5); well += .016*smoothstep(.488,.5,col);
-    well += vec3(.05,.07,.08)*max(0.,wave(q*.4)-.24)*.22*(1.-uCalm*.6);
     float side = exp(-q.x*1.5)+exp(-(7.-q.x)*1.5); well += vec3(.10,.15,.17)*side*.35;
     c = well;
   }
@@ -79,7 +77,7 @@ void main(){
   float under=l.g; vec3 c;
   bool clear=kind==6;
   vec3 deep=mix(tint,tint*tint*1.15,clear?0.:.55); vec3 body=deep*(clear?.16:.46)*(.30+1.25*under)*(1.14-.28*vUv.y*step(.5,edge)-.10*sin(q.x*.9+q.y*.7));
-  c=body+back*mix(vec3(1),tint,.8)*(clear?2.1:1.9)+tint*.10*smoothstep(.0,.5,edge);
+  c=body+back*mix(vec3(1),tint,.8)*(clear?2.1:1.9)+tint*.10*smoothstep(.0,.5,edge); if(clear) c+=vec3(.05,.11,.15)+vec3(.16,.22,.26)*smoothstep(.15,.7,edge);
   // light gathers at the edge away from the lamp
   float far=clamp(dot(n,-normalize(L.xy)),0.,1.); c+=mix(tint,vec3(1),.25)*far*far*(clear?.34:.55);
   float rim=smoothstep(.55,1.,edge); c*=1.-.32*rim*(1.-far);
