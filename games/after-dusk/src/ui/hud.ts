@@ -21,7 +21,10 @@ export class Hud {
   reset(): void { this.goal.classList.remove('on'); this.sub.replaceChildren(); this.key = ''; this.ask.replaceChildren(); this.askKey = null; this.banner.replaceChildren(); this.banKey = ''; this.noteT = this.capT = 0; this.contacts.classList.remove('on'); this.queue = []; }
   hint(id: string, t: T2, force = false): void { if (!this.hints || (this.told.has(id) && !force)) return; this.told.add(id); this.queue.push(t); }
   note(t: T2): void { this.noteE.textContent = tr(t); this.noteT = 2.8; this.noteE.classList.add('on'); }
-  phone(on: boolean): void { if (on) this.contacts.replaceChildren(h('div', { class: 'ph' }, h('b', {}, tr(S.call)), h('button', { type: 'button', class: 'x', 'aria-label': tr(S.back), onclick: () => this.acts.closePhone() }, '×')), ...(['sophie', 'mum', 'daniel', 'operator'] as const).map((k) => h('button', { type: 'button', class: 'who', onclick: () => this.acts.dial(k) }, h('i', {}, tr(CONTACTS[k]!.name)[0]), h('span', {}, h('b', {}, tr(CONTACTS[k]!.name)), h('small', {}, tr(CONTACTS[k]!.sub)))))); this.contacts.classList.toggle('on', on); }
+  private openT = 0;
+  /** the tap that opens the contacts must not also ring one of them */
+  private ring1(k: string): void { if (performance.now() - this.openT > 380) this.acts.dial(k); }
+  phone(on: boolean): void { if (on) this.openT = performance.now(); if (on) this.contacts.replaceChildren(h('div', { class: 'ph' }, h('b', {}, tr(S.call)), h('button', { type: 'button', class: 'x', 'aria-label': tr(S.back), onclick: () => this.acts.closePhone() }, '×')), ...(['sophie', 'mum', 'daniel', 'operator'] as const).map((k) => h('button', { type: 'button', class: 'who', onclick: () => this.ring1(k) }, h('i', {}, tr(CONTACTS[k]!.name)[0]), h('span', {}, h('b', {}, tr(CONTACTS[k]!.name)), h('small', {}, tr(CONTACTS[k]!.sub)))))); this.contacts.classList.toggle('on', on); }
   get phoneOpen(): boolean { return this.contacts.classList.contains('on'); }
   on(e: Ev, w: World): void {
     if (e.t === 'goal') { this.goal.textContent = tr(e.text!); this.goalT = 9; this.goal.classList.add('on'); } else if (e.t === 'note') this.note(e.text!);

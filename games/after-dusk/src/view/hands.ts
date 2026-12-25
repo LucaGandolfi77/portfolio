@@ -41,7 +41,7 @@ export class Hands {
   }
   update(dt: number, o: { right: keyof typeof RIGHT; left: keyof typeof LEFT; land: boolean; bob: number; bobAmp: number; panic: number; time: number; lagX: number; lagY: number; narrow: boolean }): void {
     this.sway.set(Math.sin(o.bob) * .006 * o.bobAmp + o.lagX * .05, -Math.abs(Math.cos(o.bob)) * .009 * o.bobAmp + o.lagY * .04 + Math.sin(o.time * 1.4) * .002, 0); const tr = Math.max(0, o.panic - .35) * 1.6; this.sway.x += Math.sin(o.time * 23) * .0012 * tr; this.sway.y += Math.sin(o.time * 27 + 1) * .0012 * tr; const k = Math.min(1, dt * 7);
-    this.r.to(RIGHT[o.right], k, this.sway, tr, o.time); this.l.to(LEFT[o.left], Math.min(1, dt * 5.5), this.sway, tr, o.time + 5); this.phone.visible = !o.land; this.set.visible = o.land; this.group.scale.set(this.mirror ? -1 : 1, 1, 1); this.group.position.x = o.narrow ? (o.right === 'ear' || o.right === 'land' ? 0 : -.115) : 0;
+    this.r.to(RIGHT[o.right], k, this.sway, tr, o.time); this.l.to(LEFT[o.left], Math.min(1, dt * 5.5), this.sway, tr, o.time + 5); this.phone.visible = !o.land; this.set.visible = o.land; this.group.scale.set(this.mirror ? -1 : 1, 1, 1); this.group.position.x = o.narrow ? (o.right === 'ear' || o.right === 'land' ? 0 : o.right === 'torch' ? -.16 : -.125) : 0;
   }
   screen(s: ScreenState): void {
     const key = JSON.stringify(s); if (key === this.last) return; this.last = key; const x = this.cv.getContext('2d')!, W = 160, H = 340; x.fillStyle = s.ringing ? '#0f2a24' : '#0a0f16'; x.fillRect(0, 0, W, H); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(120,150,170,.28)'); g.addColorStop(1, 'rgba(20,30,40,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
