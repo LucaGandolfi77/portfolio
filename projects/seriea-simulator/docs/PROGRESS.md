@@ -14,24 +14,27 @@ Partita, tutorial, partita veloce, carriera completa, due lingue, vetro, suoni g
 | C schema disegnato prima dell'azione | 8,8% | si subisce, non si reagisce |
 
 ## Numeri misurati (25-12-2026)
-- `matches.mjs 300 lv`: squadre pari 2,55 gol, 1X2 46/26/28 con il fattore campo, 0-0 5%; +6 di forza in casa 66% vittorie, −6 19%.
-- Piano contro piano (130 partite a coppia, pari forze): medie da 1,28 a 1,55 punti; ogni piano ne batte due e perde contro due.
-- `seasons.mjs`: 2,6 gol, circa 25% pareggi, 4-6% scarti oltre 3; primi 30-31 punti, ultimi 8-9.
-  Peso delle scelte fuori dal campo, partite tutte al vice, stessi semi, 10 carriere da 4 stagioni:
-  scelte sensate 12 promozioni su 40 stagioni, nessuna scelta 2. Nella sola prima stagione (30 carriere) la differenza è piccola: 19,5 punti contro 18,2.
-  Scelte a caso (formazione compresa): sempre ultimi (misurato prima degli ultimi ritocchi).
+- `matches.mjs 300 lv`: squadre pari 2,49 gol, 1X2 44/26/30 con il fattore campo, 0-0 6%; +6 di forza in casa 68% vittorie, −6 17%, +12 90%.
+- Tipi di azione: quello del piano scelto è il 39-40% del totale, le punizioni il 5-6%.
+  Corretto qui un errore: dopo la prima punizione una squadra poteva ricevere solo punizioni (peso mancante, NaN). C'è un test.
+- Piano contro piano (130 partite a coppia, pari forze): medie da 1,29 a 1,54 punti; ogni piano ne batte due e perde contro due.
+- `seasons.mjs`: 2,6 gol, 23-26% pareggi, 4-6% scarti oltre 3; primi 30-31 punti, ultimi 8-10.
+  Peso delle scelte fuori dal campo, Borgorivo, partite tutte al vice, stessi semi:
+  prima stagione (30 carriere) 20,9 punti con scelte sensate, 17,2 senza scelte; in 10 carriere da 4 stagioni 12 promozioni contro 2.
+  Scelte a caso, formazione compresa: sempre ultimi (1,6 punti). Cimadoro, la più forte, con scelte sensate: 11 titoli su 18 stagioni.
 - `thumb.mjs 260`, vittorie/pari/sconfitte e gol segnati a partita:
 
 | Livello | tutto al vice | pollice maldestro | medio | preciso |
 |---|---|---|---|---|
-| Passeggiata | 30/30/39, 0,87 | 37/32/31, 0,86 | 57/29/14, 1,27 | 65/25/10, 1,38 |
-| Domenica | 23/27/50, 0,78 | 22/29/48, 0,73 | 39/27/35, 1,00 | 47/32/21, 1,07 |
-| Derby | 17/22/61, 0,73 | 17/23/60, 0,67 | 33/24/43, 0,98 | 37/28/35, 0,93 |
-| Campanile | 15/26/58, 0,72 | 13/21/66, 0,56 | 17/27/56, 0,69 | 24/25/51, 0,78 |
+| Passeggiata | 33/29/38, 0,88 | 37/34/29, 0,90 | 57/30/13, 1,27 | 62/28/10, 1,27 |
+| Domenica | 20/32/48, 0,77 | 22/32/47, 0,70 | 35/40/25, 0,93 | 48/35/17, 1,08 |
+| Derby | 20/29/52, 0,81 | 12/25/63, 0,62 | 28/30/43, 0,93 | 33/34/32, 0,92 |
+| Campanile | 20/27/53, 0,84 | 12/23/65, 0,57 | 20/28/53, 0,78 | 21/27/52, 0,81 |
 
   Il vice ha visione 0,3 (0,5 all'inizio; le squadre del computer 0,66 nelle altre partite): il gioco lo dice accanto al pulsante.
-  La bravura pesa più in difesa che in attacco: tra medio e preciso i gol segnati cambiano poco (nel Derby si equivalgono).
-  `attack.mjs` prova attaccanti diversi sulle stesse azioni: maldestro 12%, medio 16%, preciso 18% di gol.
+  La bravura pesa più in difesa che in attacco: tra medio e preciso i gol segnati cambiano poco (si equivalgono ovunque tranne a Domenica).
+  A Campanile giocare rende quanto affidarsi al vice: resta il livello da ritarare con persone vere.
+  `attack.mjs` prova attaccanti diversi sulle stesse azioni: maldestro 12%, medio 15%, preciso 18% di gol.
 - Partite in tempo reale con gesti simulati: 4 min 12 s, 4 min 59 s (Chromium, casa) e 4 min 24 s (WebKit, trasferta); 13-14 azioni, da 2 a 32 s l'una.
 - Rigori di coppa giocati nel gioco vero (WebKit): serie finita 5-6 e registrata in carriera.
 - Fluidità su questo Mac, 390x844 a densità 3: 60 fps, p99 16,8 ms anche con CPU rallentata 6 volte (la GPU resta quella del Mac; misurati i primi 16 s di partita).
