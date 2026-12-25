@@ -18,7 +18,7 @@ vec3 scene(vec2 px, float lod){
   vec2 q = (px-uBoard.xy)/uBoard.z; // cells
   if(uBoard.w>0. && q.x>-.02 && q.y>-.02 && q.x<7.02 && q.y<13.02){
     vec3 blur = bgAt(px, 5.5);
-    vec3 well = mix(vec3(.022,.032,.055), blur*.16, .75);
+    vec3 well = mix(vec3(.020,.030,.052), blur*.34, .62)*(1.12-.035*q.y);
     float col = abs(fract(q.x)-.5); well += .016*smoothstep(.488,.5,col);
     well += vec3(.05,.07,.08)*max(0.,wave(q*.55)-.28)*.55*(1.-uCalm*.6);
     float side = exp(-q.x*1.5)+exp(-(7.-q.x)*1.5); well += vec3(.10,.15,.17)*side*.35;
@@ -78,8 +78,8 @@ void main(){
   back.r=scene(vPx+off*.94,2.).r; back.g=scene(vPx+off,2.).g; back.b=scene(vPx+off*1.07,2.).b;
   float under=l.g; vec3 c;
   bool clear=kind==6;
-  vec3 body=tint*(clear?.20:.46)*(.45+1.0*under);
-  c=body+back*mix(vec3(1),tint,.8)*(clear?1.5:1.5);
+  vec3 body=tint*(clear?.16:.40)*(.30+1.25*under)*(1.14-.28*vUv.y*step(.5,edge)-.10*sin(q.x*.9+q.y*.7));
+  c=body+back*mix(vec3(1),tint,.8)*(clear?2.1:1.9);
   // light gathers at the edge away from the lamp
   float far=clamp(dot(n,-normalize(L.xy)),0.,1.); c+=mix(tint,vec3(1),.25)*far*far*(clear?.34:.55);
   float rim=smoothstep(.55,1.,edge); c*=1.-.32*rim*(1.-far);
@@ -114,7 +114,7 @@ void main(){ vec2 h=vR.zw*.5,c=vR.xy+h,p=vP-c; float r=min(vQ.x,min(h.x,h.y)); f
   s.r=bgAt(vP+off*.92,lod).r; s.g=bgAt(vP+off,lod).g; s.b=bgAt(vP+off*1.1,lod).b;
   vec2 L=normalize(uLight+vec2(-.5,-.7)); float f=dot(g,L);
   vec3 base=mix(s*uDim*.62+vec3(.008,.014,.026),s*uDim*.85+vec3(.10,.13,.16),vQ.y*.55); // dark enough for white text
-  base=min(base,vec3(mix(.27,.34,vQ.y)));
+  float lm=dot(base,vec3(.3,.59,.11)); base*=min(1.,mix(.25,.31,vQ.y)/max(lm,.001)); // keeps the hue, caps the brightness: white text stays above 4.5:1
   base+=k*.12*s; float line=smoothstep(-2.6,-.9,d)*smoothstep(.6,-.4,d); base+=line*(.16+.75*pow(max(f,0.),2.)+.38*pow(max(-f,0.),3.));
   vec2 lp=(vP-uRes*.5)/uRes.y-uLight*.35; base+=.05*exp(-dot(lp,lp)*5.)*(1.-uCalm);
   base+=vQ.z*.12; o=vec4(base*a,a)*vQ.w+vec4(0,0,0,sh*(1.-a)*vQ.w); }`;
