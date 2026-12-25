@@ -22,7 +22,7 @@ const ASSETS = [
 ];
 const HEAVY = /\.(wasm|task|glb|webp|tflite)(\?|$)/;
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));   // no skipWaiting: a page still open on the last version keeps its own files until it is closed, or it would be handed art it cannot read
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (HEAVY.test(e.request.url)) { // big and immutable: cache first, never re-download in the background
-    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
       if (r.ok) c.put(e.request, r.clone());
       return r;
     }))));

@@ -4,7 +4,7 @@
 import * as THREE from '../../_vendor/three.module.js';
 
 const LAYERS = 14, SCALES = [0.7, 1.0, 1.6, 2.6];      // the same lists as LAYER and SCALES in blender/art.py
-const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image ' + url)); i.src = url; });
+const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image ' + url)); i.src = THREE.DefaultLoadingManager.resolveURL(url); });
 
 /** surfaces.webp: 14 rows of three squares (brightness | gloss | height). Packs each row into one RGBA layer: brightness, gloss, slope x, slope y. */
 async function loadSurfaces(size) {

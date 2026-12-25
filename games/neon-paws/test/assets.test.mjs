@@ -28,3 +28,9 @@ test('the "not affiliated" notice is on the title screen in both languages', asy
   assert.match(STRINGS.en.notice, /not affiliated/i); assert.match(STRINGS.it.notice, /non affiliato/i);
   assert.match(readFileSync(resolve(root, 'index.html'), 'utf8'), /data-i18n="notice"/);
 });
+
+test('the version in the address of models and pictures is the version of the game, and a new worker waits for the old page to close', () => {
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  assert.equal(read('js/world.js').match(/export const ART = '([^']+)'/)[1], JSON.parse(read('version.json')).version);
+  assert.doesNotMatch(read('sw.js'), /self\.skipWaiting\(/); assert.match(read('sw.js'), /ignoreSearch: true/);
+});

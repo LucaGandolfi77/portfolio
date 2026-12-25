@@ -440,7 +440,7 @@ h1{text-shadow:0 2px 0 #b83a50,0 4px 0 #8f2f48,0 8px 20px rgba(120,40,70,.4)}
 #hud::before{background:radial-gradient(ellipse at center,transparent 62%,rgba(60,28,62,.22) 100%)}
 body.contrast .btn::before,body.contrast .round{border-color:#fff}
 body.contrast #hint,body.contrast #toast,body.contrast #bubble{outline:none}
-body.contrast .round{background:#000;color:#fff}body.contrast #btn-jump.ready,body.contrast #btn-purr.on{background:#fff;color:#000}
+body.contrast .round,body.contrast #btn-meow,body.contrast #btn-purr{background:#000;color:#fff}body.contrast #btn-jump.ready,body.contrast #btn-purr.on{background:#fff;color:#000}
 /* the title: the street above, the sewn card below; the smaller choices sit side by side so the picture can be seen */
 #title.screen{align-items:flex-end}
 #title .card{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:420px;padding:16px 16px 14px;margin:auto 0 0}

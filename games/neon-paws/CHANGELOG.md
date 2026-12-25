@@ -21,6 +21,8 @@ Nuovo aspetto per tutto il gioco: storia, livelli, collisioni, controlli e salva
 ### Fixed
 - L'avviso delle ventole non copre più l'obiettivo appena raggiunto.
 - Col telefono in verticale le didascalie non coprono più i pulsanti.
+- Un aggiornamento scaricato mentre si gioca aspetta che il gioco venga chiuso, invece di mescolare file vecchi e nuovi.
+- Col contrasto alto anche i pulsanti del miagolio e delle fusa diventano neri.
 - Cambiando livello si liberano anche le ossa dei Tinker e le forme degli animaletti: la memoria non cresce più giocando a lungo.
 - La cupola del cielo del finale non viene più tagliata dal limite di vista.
 

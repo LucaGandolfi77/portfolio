@@ -14,6 +14,9 @@ export const QUALITY = {
 };
 const ONCE = new Set(['jump_up', 'land', 'meow', 'knock', 'sit', 'idle_look', 'startled']);
 
+/** Goes into the address of every model and picture, so that new scripts can never be handed last version's art by a worker that is not yet replaced (a test keeps it equal to version.json). */
+export const ART = '1.10.0';
+THREE.DefaultLoadingManager.setURLModifier((u) => (/\.(glb|webp)$/.test(u) ? `${u}?v=${ART}` : u));
 const loader = new GLTFLoader(), cache = new Map();
 export function loadModel(url) { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); }
 
