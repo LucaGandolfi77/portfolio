@@ -9,4 +9,4 @@ export const LEVELS = {
 };
 export const LEVEL_IDS = Object.keys(LEVELS);
 /** The assistant who takes over when you hand him a moment or a match. */
-export const ASSISTANT = { vision: 0.5, brain: 0.55 };
+export const ASSISTANT = { vision: 0.3, brain: 0.55 };

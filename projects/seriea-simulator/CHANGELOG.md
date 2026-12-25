@@ -6,6 +6,14 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.2.0] - 2026-12-25
+
+### Added
+
 - Partita in 3D con azioni decisive da giocare con un dito, tattiche, cambi, intervallo e replay.
 - Carriera con due leghe, coppa, mercato, allenamento, storie, promozione e retrocessione.
 - Partita veloce, lezioni, quattro livelli, italiano e inglese, volumi separati, movimento e trasparenze ridotti.

@@ -91,7 +91,7 @@ export class Play {
     this.#show(1, 0); this.stage.moods(() => null); this.stage.mark && (this.stage.mark.visible = false); this.stage.camera(this.att ? 'attack' : 'defend', { cut: 1 }); this.go('card'); this.hud.card(this, n); this.sound.play('open'); this.sound.crowd(0.55);
   }
   on_card() { this.#show(1, 0); this.stage.camera(this.att ? 'attack' : 'defend'); if (this.pt > (this.n.text ? 6 : this.fast > 1 ? 1.1 : 1.9) || this.skip) { this.go('moment'); this.hud.hint(this.#hint()); } }
-  #hint() { const m = this.m; if (!this.hands) return t('card.hands'); if (this.att) return t(m.kind === 'rigore' ? 'hint.pen' : m.kind === 'angolo' ? 'hint.corner' : 'hint.att'); return m.kind === 'rigore' ? t('hint.save') : t('hint.def'); }
+  #hint() { const m = this.m; if (!this.hands) return t('card.hands'); if (this.drills) return t(this.n.text); if (this.att) return t(m.kind === 'rigore' ? 'hint.pen' : m.kind === 'angolo' ? 'hint.corner' : 'hint.att'); return m.kind === 'rigore' ? t('hint.save') : t('hint.def'); }
   handOver() { if (this.phase === 'moment') { this.hands = false; this.m.manual = false; this.handedOver = true; this.#drop(); this.hud.hint(t('card.hands')); for (const p of this.m.players) p.hold = false; } }
   on_moment(real) {
     const m = this.m; const ts = this.#think(real); this.ts = this.ts == null ? ts : this.ts + (ts - this.ts) * Math.min(1, real * (ts < this.ts ? 16 : 7)); this.acc += real * this.ts; let k = 0;

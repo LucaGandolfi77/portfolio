@@ -67,7 +67,7 @@ export function readAttack(m, g, view, { snap = 0.6, loftMode = 'auto' } = {}) {
 /** Free team-mates the camera cannot see, pinned to the edge of the screen. */
 export function offscreen(m, view, w, h) {
   const src = source(m), out = []; if (!src) return out; const line = m.offsideLine();
-  for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK' || p.stun > 0 || p.y < src.y - 22 || p.y > line + 0.3) continue; const s = view.toScreen(p.x, 0.9, p.y); if (s.on && s.x > 6 && s.x < w - 6 && s.y > 80 && s.y < h - 20) continue; const c = view.toScreen(src.x, 0.9, src.y); let dx = s.x - c.x, dy = s.y - c.y; if (!s.on) { dx = -dx; dy = -dy; } const k = Math.min((dx > 0 ? w - 26 - c.x : c.x - 26) / Math.max(1, Math.abs(dx)), (dy > 0 ? h - 110 - c.y : c.y - 130) / Math.max(1, Math.abs(dy))); out.push({ id: p.id, num: p.src?.num, x: c.x + dx * k, y: c.y + dy * k, a: Math.atan2(dy, dx) }); }
+  for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK' || p.stun > 0 || p.y < src.y - 22 || p.y > line + 0.3) continue; const s = view.toScreen(p.x, 0.9, p.y); if (s.on && s.x > 6 && s.x < w - 6 && s.y > 80 && s.y < h - 20) continue; const c = view.toScreen(src.x, 0.9, src.y); let dx = s.x - c.x, dy = s.y - c.y; if (!s.on) { dx = -dx; dy = -dy; } const k = Math.min((dx > 0 ? w - 26 - c.x : c.x - 26) / Math.max(1, Math.abs(dx)), (dy > 0 ? h - 146 - c.y : c.y - 130) / Math.max(1, Math.abs(dy))); out.push({ id: p.id, num: p.src?.num, x: c.x + dx * k, y: c.y + dy * k, a: Math.atan2(dy, dx) }); }
   return out;
 }
 /** A tap: to a team-mate's feet, or into space where he is running. */
