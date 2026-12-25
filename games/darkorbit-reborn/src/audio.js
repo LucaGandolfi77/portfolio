@@ -1,5 +1,5 @@
 /**
- * DarkOrbit Reborn — Rich Multi-Layer Procedural WebAudio Synth
+ * Ember Meridian — Rich Multi-Layer Procedural WebAudio Synth
  */
 
 class SoundFX {
@@ -147,7 +147,7 @@ class SoundFX {
   playLaser(ammoId = 'lcb10', beamScale = 1.0) {
     const heavy = beamScale >= 2.1;
     if (ammoId === 'rsb75') {
-      // Iconic RSB-75 triple heavy burst!
+      // Iconic Flare triple heavy burst!
       for (let i = 0; i < 3; i++) {
         this.tone(1350 - i * 80, 240, 0.075, 'sawtooth', 0.09, i * 0.032, 3600);
         this.tone(220, 72, 0.085, 'triangle', 0.08, i * 0.032, 900);
@@ -169,7 +169,7 @@ class SoundFX {
       this.tone(1160, 310, 0.08, 'sawtooth', 0.06, 0, 3200);
       this.tone(1160, 310, 0.06, 'triangle', 0.04, 0.025, 2400);
     } else {
-      // Crisp LCB-10 pew
+      // Crisp Cinder pew
       this.tone(980, 270, 0.075, 'sawtooth', 0.055, 0, 2600);
     }
     if (heavy) {

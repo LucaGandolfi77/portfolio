@@ -199,7 +199,7 @@ export function updateDirector(engine, dt, m, bounds) {
   const n = role === 'swarm' ? 4 + Math.floor(engine.rng() * 2) : role === 'brute' ? 1 : 2 + Math.floor(engine.rng() * 2);
   spawnPack(engine, pick, n, x, y, { ambush: true, mode: 'fight' }, 0.3);
   engine.emit('alert', { x, y });
-  engine.toast(engine.tr('ambush', { name: ALIENS[pick].name.replace(/[-=[\]]/g, '').trim() }));
+  engine.toast(engine.tr('ambush', { name: ALIENS[pick].name }));
 }
 
 // --- Squad skirmish: 3 allies against 4 enemies; the player tips the balance ---

@@ -1,4 +1,4 @@
-# Changelog — DarkOrbit Reborn
+# Changelog — Ember Meridian
 
 ## [0.2.0] - 2026-12-25
 - Sectors are four times larger in area (7200x5200), with faster ships and a cruise drive outside combat.

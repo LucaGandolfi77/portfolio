@@ -97,7 +97,7 @@ export const roleOf = (typeId) => ALIEN_ROLES[typeId] || 'brute';
 const ROLE_SPEED = { swarm: 2.7, charger: 2.1, gunner: 2.4, brute: 1.9 };
 export const alienSpeed = (def) => Math.min(185, Math.round(def.speed * ROLE_SPEED[roleOf(def.id)]));
 
-const beamColor = (def) => (def.isBlacklight ? '#22d3ee' : def.splitsIcy || def.slows ? '#7dd3fc' : '#f43f5e');
+const beamColor = (def) => (def.isUmbral ? '#22d3ee' : def.splitsIcy || def.slows ? '#7dd3fc' : '#f43f5e');
 
 /** Where the target will be after `t` seconds, slightly under-led so sharp turns win. */
 const predict = (t, time) => ({ x: t.x + (t.vx || 0) * time * 0.85, y: t.y + (t.vy || 0) * time * 0.85 });
@@ -248,9 +248,9 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
     const speed = 340;
     const aim = predict(t, t.d / speed);
     const base = Math.atan2(aim.y - a.y, aim.x - a.x);
-    const n = a.elite || def.isBlacklight ? 5 : 3;
+    const n = a.elite || def.isUmbral ? 5 : 3;
     for (let i = 0; i < n; i++) {
-      engine.addBolt(a, base + (i - (n - 1) / 2) * 0.17, speed, a.dmg * 0.75, def.isBlacklight ? '#22d3ee' : '#a3e635');
+      engine.addBolt(a, base + (i - (n - 1) / 2) * 0.17, speed, a.dmg * 0.75, def.isUmbral ? '#22d3ee' : '#a3e635');
     }
   } else if (role === 'brute') {
     a.specialCd = (def.isBoss ? 4.2 : 5.4) * haste;
@@ -263,7 +263,7 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
       const ang = engine.rng() * Math.PI * 2;
       engine.addHazard({
         kind: 'circle', x: aim.x + Math.cos(ang) * off, y: aim.y + Math.sin(ang) * off,
-        r: 105, dur: 1.15 + i * 0.28, dmg: a.dmg * 1.6, color: def.isBlacklight ? '#22d3ee' : def.splitsIcy ? '#7dd3fc' : '#f43f5e', ownerId: a.id,
+        r: 105, dur: 1.15 + i * 0.28, dmg: a.dmg * 1.6, color: def.isUmbral ? '#22d3ee' : def.splitsIcy ? '#7dd3fc' : '#f43f5e', ownerId: a.id,
       });
     }
   } else {

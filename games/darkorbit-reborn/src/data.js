@@ -1,7 +1,6 @@
 /**
- * DarkOrbit Reborn — Unified Game Data
- * Merges classic DarkOrbit (Kalaazu), War Universe (War Orbit),
- * BlackHole Orbit (Singularity Sector & Dual Configs), and Space Universe (Slot Hangar).
+ * Ember Meridian — unified game data.
+ * Ids are kept stable because saves store them; only display names are shown.
  */
 
 // Sector coordinates below are authored on a 3600x2600 grid and stretched by MAP_SCALE.
@@ -14,68 +13,68 @@ export const WORLD = {
 export const SPEED_SCALE = 1.5;
 
 export const FACTIONS = {
-  mmo: { id: 'mmo', name: 'MMO', full: 'Mars Mining Operations', color: '#ef4444', home: '1-1' },
-  eic: { id: 'eic', name: 'EIC', full: 'Earth Industries Corp.', color: '#38bdf8', home: '2-1' },
-  vru: { id: 'vru', name: 'VRU', full: 'Venus Resources Unlimited', color: '#22c55e', home: '3-1' },
+  mmo: { id: 'mmo', name: 'KHF', full: 'Kharon Foundry', color: '#ef4444', home: '1-1' },
+  eic: { id: 'eic', name: 'TDL', full: 'Tidal League', color: '#38bdf8', home: '2-1' },
+  vru: { id: 'vru', name: 'VDA', full: 'Verdant Accord', color: '#22c55e', home: '3-1' },
 };
 
 export const SHIPS = [
-  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, activeName: 'Shield Surge', descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
-  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, activeName: 'Shield Surge', descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
-  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, activeName: 'Afterburner', descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
-  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Lightning (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
-  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
-  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
-  { id: 'spearhead', name: 'Spearhead', hp: 20000,  speed: 144, cargo: 240,  laserSlots: 4, genSlots: 6, cost: 12000,  cur: 'uridium', level: 6, model: 'spearhead', ability: 'speed+10',   activeName: 'JAMX Disruption', descEn: 'Ultra-fast stealth recon (JAMX breaks enemy shields/cloaks).', descIt: 'Ricognitore stealth ultra-veloce (JAMX disattiva scudi/occultamento).' },
-  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15',  activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
-  { id: 'aegis',     name: 'Aegis',     hp: 46000,  speed: 104, cargo: 520,  laserSlots: 5, genSlots: 8, cost: 22000,  cur: 'uridium', level: 7, model: 'aegis',     ability: 'alienRes35', activeName: 'Repair Pod Buoy', descEn: 'Support cruiser (deploys 3D orbital Repair Buoy).', descIt: 'Incrociatore di supporto (schiera Boa di Riparazione 3D).' },
-  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
+  { id: 'phoenix',   name: 'Wren',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, activeName: 'Shield Surge', descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
+  { id: 'liberator', name: 'Twinfork', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, activeName: 'Shield Surge', descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
+  { id: 'piranha',   name: 'Sicklewing',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, activeName: 'Afterburner', descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
+  { id: 'vengeance', name: 'Nightshrike', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Slipstream (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
+  { id: 'bigboy',    name: 'Oxhaul',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
+  { id: 'hecate',    name: 'Basalt',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
+  { id: 'spearhead', name: 'Quillon', hp: 20000,  speed: 144, cargo: 240,  laserSlots: 4, genSlots: 6, cost: 12000,  cur: 'uridium', level: 6, model: 'spearhead', ability: 'speed+10',   activeName: 'Signal Scour', descEn: 'Ultra-fast stealth recon (Signal Scour breaks enemy shields/cloaks).', descIt: 'Ricognitore stealth ultra-veloce (Signal Scour disattiva scudi/occultamento).' },
+  { id: 'goliath',   name: 'Halberdier',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15',  activeName: 'Gravity Maul', descEn: 'Heavy flagship (+15% combat rewards).', descIt: 'Ammiraglia pesante (+15% ricompense).' },
+  { id: 'aegis',     name: 'Lantern',     hp: 46000,  speed: 104, cargo: 520,  laserSlots: 5, genSlots: 8, cost: 22000,  cur: 'uridium', level: 7, model: 'aegis',     ability: 'alienRes35', activeName: 'Repair Pod Buoy', descEn: 'Support cruiser (deploys 3D orbital Repair Buoy).', descIt: 'Incrociatore di supporto (schiera Boa di Riparazione 3D).' },
+  { id: 'citadel',   name: 'Monolith',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
 ];
 
 export const LASERS = [
-  { id: 'lf1', name: 'LF-1', dmg: 65,  rate: 2.2, range: 330, cost: 0,      cur: 'credits', color: '#ef4444' },
-  { id: 'lf2', name: 'LF-2', dmg: 110, rate: 2.5, range: 355, cost: 18000,  cur: 'credits', color: '#fb923c' },
-  { id: 'lf3', name: 'LF-3', dmg: 165, rate: 2.8, range: 380, cost: 75000,  cur: 'credits', color: '#38bdf8' },
-  { id: 'lf4', name: 'LF-4', dmg: 240, rate: 3.1, range: 415, cost: 6000,   cur: 'uridium', color: '#a855f7' },
+  { id: 'lf1', name: 'Lance Mk1', dmg: 65,  rate: 2.2, range: 330, cost: 0,      cur: 'credits', color: '#ef4444' },
+  { id: 'lf2', name: 'Lance Mk2', dmg: 110, rate: 2.5, range: 355, cost: 18000,  cur: 'credits', color: '#fb923c' },
+  { id: 'lf3', name: 'Lance Mk3', dmg: 165, rate: 2.8, range: 380, cost: 75000,  cur: 'credits', color: '#38bdf8' },
+  { id: 'lf4', name: 'Lance Mk4', dmg: 240, rate: 3.1, range: 415, cost: 6000,   cur: 'uridium', color: '#a855f7' },
 ];
 
 export const SHIELDS = [
-  { id: 'sg1', name: 'SG3N-A01', shield: 2000,  regen: 80,  absorb: 0.65, cost: 0,      cur: 'credits' },
-  { id: 'sg2', name: 'SG3N-A02', shield: 4500,  regen: 150, absorb: 0.72, cost: 20000,  cur: 'credits' },
-  { id: 'sg3', name: 'SG3N-B01', shield: 8500,  regen: 260, absorb: 0.78, cost: 85000,  cur: 'credits' },
-  { id: 'sg4', name: 'SG3N-B02', shield: 14000, regen: 420, absorb: 0.85, cost: 5000,   cur: 'uridium' },
+  { id: 'sg1', name: 'Veil 20', shield: 2000,  regen: 80,  absorb: 0.65, cost: 0,      cur: 'credits' },
+  { id: 'sg2', name: 'Veil 45', shield: 4500,  regen: 150, absorb: 0.72, cost: 20000,  cur: 'credits' },
+  { id: 'sg3', name: 'Veil 85', shield: 8500,  regen: 260, absorb: 0.78, cost: 85000,  cur: 'credits' },
+  { id: 'sg4', name: 'Veil 140', shield: 14000, regen: 420, absorb: 0.85, cost: 5000,   cur: 'uridium' },
 ];
 
 export const ENGINES = [
-  { id: 'g3n1', name: 'G3N-1010', speed: 10, cost: 0,      cur: 'credits' },
-  { id: 'g3n2', name: 'G3N-3210', speed: 20, cost: 15000,  cur: 'credits' },
-  { id: 'g3n3', name: 'G3N-6900', speed: 32, cost: 60000,  cur: 'credits' },
-  { id: 'g3n4', name: 'G3N-7900', speed: 48, cost: 4000,   cur: 'uridium' },
+  { id: 'g3n1', name: 'Drift 10', speed: 10, cost: 0,      cur: 'credits' },
+  { id: 'g3n2', name: 'Drift 20', speed: 20, cost: 15000,  cur: 'credits' },
+  { id: 'g3n3', name: 'Drift 32', speed: 32, cost: 60000,  cur: 'credits' },
+  { id: 'g3n4', name: 'Drift 48', speed: 48, cost: 4000,   cur: 'uridium' },
 ];
 
 export const AMMO = [
-  { id: 'lcb10',  name: 'LCB-10',  mult: 1, color: '#ef4444', pack: 250, cost: 500,   cur: 'credits', leech: 0 },
-  { id: 'mcb25',  name: 'MCB-25',  mult: 2, color: '#38bdf8', pack: 200, cost: 1800,  cur: 'credits', leech: 0 },
-  { id: 'mcb50',  name: 'MCB-50',  mult: 3, color: '#22c55e', pack: 150, cost: 4200,  cur: 'credits', leech: 0 },
-  { id: 'ucb100', name: 'UCB-100', mult: 4, color: '#f8fafc', pack: 100, cost: 350,   cur: 'uridium', leech: 0 },
-  { id: 'sab50',  name: 'SAB-50',  mult: 1, color: '#a855f7', pack: 120, cost: 250,   cur: 'uridium', leech: 0.65 },
-  { id: 'rsb75',  name: 'RSB-75',  mult: 6, color: '#fb7185', pack: 80,  cost: 600,   cur: 'uridium', leech: 0, cd: 3.0 },
+  { id: 'lcb10',  name: 'Cinder',  mult: 1, color: '#ef4444', pack: 250, cost: 500,   cur: 'credits', leech: 0 },
+  { id: 'mcb25',  name: 'Tide',  mult: 2, color: '#38bdf8', pack: 200, cost: 1800,  cur: 'credits', leech: 0 },
+  { id: 'mcb50',  name: 'Thorn',  mult: 3, color: '#22c55e', pack: 150, cost: 4200,  cur: 'credits', leech: 0 },
+  { id: 'ucb100', name: 'Halo', mult: 4, color: '#f8fafc', pack: 100, cost: 350,   cur: 'uridium', leech: 0 },
+  { id: 'sab50',  name: 'Siphon',  mult: 1, color: '#a855f7', pack: 120, cost: 250,   cur: 'uridium', leech: 0.65 },
+  { id: 'rsb75',  name: 'Flare',  mult: 6, color: '#fb7185', pack: 80,  cost: 600,   cur: 'uridium', leech: 0, cd: 3.0 },
 ];
 
 export const ROCKETS = {
-  plt2026: { id: 'plt2026', name: 'PLT-2026', dmg: 1200, cd: 3.5, pack: 25, cost: 2500, cur: 'credits', color: '#f59e0b' },
-  plt2021: { id: 'plt2021', name: 'PLT-2021', dmg: 2600, cd: 3.5, pack: 20, cost: 300,  cur: 'uridium', color: '#f43f5e' },
+  plt2026: { id: 'plt2026', name: 'Dart', dmg: 1200, cd: 3.5, pack: 25, cost: 2500, cur: 'credits', color: '#f59e0b' },
+  plt2021: { id: 'plt2021', name: 'Harpoon', dmg: 2600, cd: 3.5, pack: 20, cost: 300,  cur: 'uridium', color: '#f43f5e' },
 };
 
 export const LAUNCHER_ROCKETS = {
-  hstrm01: { id: 'hstrm01', name: 'HSTRM-01 (5× Salvo)', dmg: 950,  shieldDrain: 0,    pack: 25, cost: 350, cur: 'uridium', color: '#fb923c' },
-  sar02:   { id: 'sar02',   name: 'SAR-02 (5× Shield)',  dmg: 450,  shieldDrain: 1100, pack: 25, cost: 300, cur: 'uridium', color: '#38bdf8' },
+  hstrm01: { id: 'hstrm01', name: 'Hailstorm (5× Salvo)', dmg: 950,  shieldDrain: 0,    pack: 25, cost: 350, cur: 'uridium', color: '#fb923c' },
+  sar02:   { id: 'sar02',   name: 'Shieldbreaker (5× Shield)',  dmg: 450,  shieldDrain: 1100, pack: 25, cost: 300, cur: 'uridium', color: '#38bdf8' },
 };
 
 export const DRONE_DESIGNS = {
   none:     { id: 'none',     name: 'Standard', dmgMult: 1.0,  shdMult: 1.0,  color: null,      cost: 0 },
-  havoc:    { id: 'havoc',    name: 'Havoc',    dmgMult: 1.12, shdMult: 1.0,  color: '#ef4444', cost: 8000 },
-  hercules: { id: 'hercules', name: 'Hercules', dmgMult: 1.0,  shdMult: 1.18, color: '#38bdf8', cost: 8000 },
+  havoc:    { id: 'havoc',    name: 'Fang',    dmgMult: 1.12, shdMult: 1.0,  color: '#ef4444', cost: 8000 },
+  hercules: { id: 'hercules', name: 'Carapace', dmgMult: 1.0,  shdMult: 1.18, color: '#38bdf8', cost: 8000 },
 };
 
 export const PILOT_SKILLS = [
@@ -92,13 +91,13 @@ export const PET_GEARS = [
 ];
 
 export const GALAXY_GATES = {
-  alpha:   { id: 'alpha',   name: 'Galaxy Gate Alpha',   parts: 34, scale: 1.0, rewardCr: 80000,  rewardUri: 800,  disks: 3,  unlockDesign: null,       waveSet: 'classic', color: '#38bdf8' },
-  beta:    { id: 'beta',    name: 'Galaxy Gate Beta',    parts: 48, scale: 1.6, rewardCr: 160000, rewardUri: 1600, disks: 6,  unlockDesign: null,       waveSet: 'classic', color: '#60a5fa' },
-  gamma:   { id: 'gamma',   name: 'Galaxy Gate Gamma',   parts: 82, scale: 2.3, rewardCr: 300000, rewardUri: 3000, disks: 10, unlockDesign: null,       waveSet: 'classic', color: '#818cf8' },
-  delta:   { id: 'delta',   name: 'Galaxy Gate Delta',   parts: 64, scale: 2.0, rewardCr: 260000, rewardUri: 2800, disks: 8,  unlockDesign: null,       waveSet: 'pirate',  color: '#f43f5e' },
-  epsilon: { id: 'epsilon', name: 'Galaxy Gate Epsilon', parts: 55, scale: 2.4, rewardCr: 360000, rewardUri: 3800, disks: 12, unlockDesign: 'hercules', waveSet: 'pirate',  color: '#22d3ee' },
-  zeta:    { id: 'zeta',    name: 'Galaxy Gate Zeta',    parts: 60, scale: 2.8, rewardCr: 450000, rewardUri: 5000, disks: 15, unlockDesign: 'havoc',    waveSet: 'classic', color: '#f97316' },
-  kronos:  { id: 'kronos',  name: 'Galaxy Gate Kronos',  parts: 45, scale: 3.2, rewardCr: 750000, rewardUri: 9000, disks: 25, unlockDesign: null,       waveSet: 'kronos',  color: '#facc15' },
+  alpha:   { id: 'alpha',   name: 'Spark Crucible',   parts: 34, scale: 1.0, rewardCr: 80000,  rewardUri: 800,  disks: 3,  unlockDesign: null,       waveSet: 'classic', color: '#38bdf8' },
+  beta:    { id: 'beta',    name: 'Kiln Crucible',    parts: 48, scale: 1.6, rewardCr: 160000, rewardUri: 1600, disks: 6,  unlockDesign: null,       waveSet: 'classic', color: '#60a5fa' },
+  gamma:   { id: 'gamma',   name: 'Anvil Crucible',   parts: 82, scale: 2.3, rewardCr: 300000, rewardUri: 3000, disks: 10, unlockDesign: null,       waveSet: 'classic', color: '#818cf8' },
+  delta:   { id: 'delta',   name: 'Corsair Crucible',   parts: 64, scale: 2.0, rewardCr: 260000, rewardUri: 2800, disks: 8,  unlockDesign: null,       waveSet: 'pirate',  color: '#f43f5e' },
+  epsilon: { id: 'epsilon', name: 'Tempest Crucible', parts: 55, scale: 2.4, rewardCr: 360000, rewardUri: 3800, disks: 12, unlockDesign: 'hercules', waveSet: 'pirate',  color: '#22d3ee' },
+  zeta:    { id: 'zeta',    name: 'Furnace Crucible',    parts: 60, scale: 2.8, rewardCr: 450000, rewardUri: 5000, disks: 15, unlockDesign: 'havoc',    waveSet: 'classic', color: '#f97316' },
+  kronos:  { id: 'kronos',  name: 'Eclipse Crucible',  parts: 45, scale: 3.2, rewardCr: 750000, rewardUri: 9000, disks: 25, unlockDesign: null,       waveSet: 'kronos',  color: '#facc15' },
 };
 
 export const AI_ROLES = ['ACE', 'HUNTER', 'SNIPER', 'TANK'];
@@ -107,75 +106,75 @@ export const DRONE_DEF = { max: 4, baseCost: 1500, cur: 'uridium', dmg: 90, rate
 
 export const DRONE_FORMATIONS = {
   standard: { id: 'standard', nameEn: 'Standard', nameIt: 'Standard', dmgMult: 1.0,  shdMult: 1.0,  spdMult: 1.0,  shdRegen: 0,  bypass: 0,    cost: 0 },
-  arrow:    { id: 'arrow',    nameEn: 'Arrow',    nameIt: 'Freccia',  dmgMult: 1.20, shdMult: 0.90, spdMult: 1.0,  shdRegen: 0,  bypass: 0,    cost: 4000 },
-  turtle:   { id: 'turtle',   nameEn: 'Turtle',   nameIt: 'Tartaruga',dmgMult: 0.92, shdMult: 1.35, spdMult: 0.90, shdRegen: 0,  bypass: 0,    cost: 4500 },
-  diamond:  { id: 'diamond',  nameEn: 'Diamond',  nameIt: 'Diamante', dmgMult: 1.0,  shdMult: 0.85, spdMult: 1.0,  shdRegen: 90, bypass: 0,    cost: 6000 },
-  moth:     { id: 'moth',     nameEn: 'Moth',     nameIt: 'Falena',   dmgMult: 1.05, shdMult: 0.85, spdMult: 1.05, shdRegen: 0,  bypass: 0.25, cost: 7500 },
+  arrow:    { id: 'arrow',    nameEn: 'Wedge',    nameIt: 'Cuneo',  dmgMult: 1.20, shdMult: 0.90, spdMult: 1.0,  shdRegen: 0,  bypass: 0,    cost: 4000 },
+  turtle:   { id: 'turtle',   nameEn: 'Shell',   nameIt: 'Guscio',dmgMult: 0.92, shdMult: 1.35, spdMult: 0.90, shdRegen: 0,  bypass: 0,    cost: 4500 },
+  diamond:  { id: 'diamond',  nameEn: 'Prism',  nameIt: 'Prisma', dmgMult: 1.0,  shdMult: 0.85, spdMult: 1.0,  shdRegen: 90, bypass: 0,    cost: 6000 },
+  moth:     { id: 'moth',     nameEn: 'Needle',     nameIt: 'Ago',   dmgMult: 1.05, shdMult: 0.85, spdMult: 1.05, shdRegen: 0,  bypass: 0.25, cost: 7500 },
 };
 
 export const SHIP_SKINS = {
   default:   { id: 'default',   name: 'Standard',  primary: null,      accent: null,      cost: 0 },
-  enforcer:  { id: 'enforcer',  name: 'Enforcer',  primary: '#f8fafc', accent: '#ef4444', cost: 2500 },
-  bastion:   { id: 'bastion',   name: 'Bastion',   primary: '#1e3a8a', accent: '#38bdf8', cost: 2500 },
-  venom:     { id: 'venom',     name: 'Venom',     primary: '#14532d', accent: '#4ade80', cost: 3500 },
-  lightning: { id: 'lightning', name: 'Lightning', primary: '#312e81', accent: '#facc15', cost: 4500 },
+  enforcer:  { id: 'enforcer',  name: 'Vermilion',  primary: '#f8fafc', accent: '#ef4444', cost: 2500 },
+  bastion:   { id: 'bastion',   name: 'Cobalt',   primary: '#1e3a8a', accent: '#38bdf8', cost: 2500 },
+  venom:     { id: 'venom',     name: 'Jade',     primary: '#14532d', accent: '#4ade80', cost: 3500 },
+  lightning: { id: 'lightning', name: 'Volt', primary: '#312e81', accent: '#facc15', cost: 4500 },
 };
 
 export const AUCTION_ITEMS = [
-  { id: 'auc_lf4',     kind: 'lasers',  itemId: 'lf4',     name: 'LF-4 Laser Cannon',   startBid: 250000 },
-  { id: 'auc_sg4',     kind: 'shields', itemId: 'sg4',     name: 'SG3N-B02 Shield',     startBid: 220000 },
-  { id: 'auc_g3n4',    kind: 'engines', itemId: 'g3n4',    name: 'G3N-7900 Thruster',   startBid: 180000 },
-  { id: 'auc_goliath', kind: 'ship',    itemId: 'goliath', name: 'Goliath Flagship',    startBid: 900000 },
-  { id: 'auc_drone',   kind: 'drone',   itemId: 'iris',    name: 'Iris Combat Drone',   startBid: 350000 },
+  { id: 'auc_lf4',     kind: 'lasers',  itemId: 'lf4',     name: 'Lance Mk4 Cannon',   startBid: 250000 },
+  { id: 'auc_sg4',     kind: 'shields', itemId: 'sg4',     name: 'Veil 140 Shield',     startBid: 220000 },
+  { id: 'auc_g3n4',    kind: 'engines', itemId: 'g3n4',    name: 'Drift 48 Thruster',   startBid: 180000 },
+  { id: 'auc_goliath', kind: 'ship',    itemId: 'goliath', name: 'Halberdier Flagship',    startBid: 900000 },
+  { id: 'auc_drone',   kind: 'drone',   itemId: 'iris',    name: 'Wisp Combat Drone',   startBid: 350000 },
 ];
 
 export const REDEEM_CODES = {
-  INFINITY: { credits: 1_000_000_000, uridium: 1_000_000_000, label: 'INFINITY (1B Credits + 1B Uridium)' },
+  INFINITY: { credits: 1_000_000_000, uridium: 1_000_000_000, label: 'INFINITY (1B Credits + 1B Lumen)' },
   IMMORTAL: { immortal: true, label: 'IMMORTAL (Never Die — Instant Full Restore at ≤1 HP)' },
   EXP:      { xp: 1_000_000, label: 'EXP (+1,000,000 Experience)' },
 };
 
 export const RIVAL_CALLSIGNS = [
-  'ShadowViper', 'KronosX', 'NovaStrike', 'AegisPrime', 'Valkyrie', 'ZeroCool',
+  'ShadowViper', 'KorvaX', 'NovaStrike', 'AshPrime', 'Valkyrie', 'ColdZero',
   'HyperionAce', 'OrionFury', 'SolarFlare', 'VegaGhost', 'CobaltWolf', 'RiftWalker',
-  'DarkReaper', 'StarLord99', 'Kestrel', 'PhantomX', 'VoidHunter', 'ApexPredator',
-  'CyberHawk', 'NebulaKing', 'RedComet', 'FrostBite', 'Helios', 'Spectre07',
+  'DarkReaper', 'StarSailor', 'Kestrel', 'PhantomX', 'VoidHunter', 'ApexPredator',
+  'CyberHawk', 'NebulaKing', 'RustComet', 'FrostBite', 'Helios', 'Spectre07',
   'VortexPro', 'IronClad', 'NightBlade', 'PulseRider',
 ];
 
 export const ALIENS = {
-  streuner:    { id: 'streuner',    name: '-=[ Streuner ]=-',    hp: 900,    shield: 150,   speed: 38,  dmg: 45,  size: 22, credits: 900,    uridium: 4,   xp: 120,  honor: 25,  model: 'streuner' },
-  lordakia:    { id: 'lordakia',    name: '-=[ Lordakia ]=-',    hp: 1600,   shield: 400,   speed: 48,  dmg: 75,  size: 25, credits: 1800,   uridium: 8,   xp: 240,  honor: 50,  model: 'lordakia' },
-  saimon:      { id: 'saimon',      name: '-=[ Saimon ]=-',      hp: 3200,   shield: 1000,  speed: 52,  dmg: 125, size: 28, credits: 3800,   uridium: 16,  xp: 520,  honor: 110, model: 'saimon' },
-  mordon:      { id: 'mordon',      name: '-=[ Mordon ]=-',      hp: 5800,   shield: 2200,  speed: 42,  dmg: 180, size: 32, credits: 7200,   uridium: 28,  xp: 980,  honor: 220, model: 'mordon' },
-  devolarium:  { id: 'devolarium',  name: '-=[ Devolarium ]=-',  hp: 11000,  shield: 4800,  speed: 45,  dmg: 260, size: 36, credits: 14500,  uridium: 55,  xp: 2100, honor: 450, model: 'devolarium' },
-  sibelon:     { id: 'sibelon',     name: '-=[ Sibelon ]=-',     hp: 19000,  shield: 8500,  speed: 39,  dmg: 360, size: 42, credits: 26000,  uridium: 95,  xp: 3800, honor: 800, model: 'sibelon' },
-  kristallin:  { id: 'kristallin',  name: '-=[ Kristallin ]=-',  hp: 14000,  shield: 7000,  speed: 62,  dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
-  kristallon:  { id: 'kristallon',  name: '-=[ Kristallon ]=-',  hp: 36000,  shield: 18000, speed: 44,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
-  cubikon:     { id: 'cubikon',     name: '-=[ Cubikon ]=-',     hp: 70000,  shield: 36000, speed: 18,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
-  protegit:    { id: 'protegit',    name: '-=[ Protegit ]=-',    hp: 2400,   shield: 800,   speed: 88,  dmg: 140, size: 18, credits: 2500,   uridium: 15,  xp: 350,  honor: 75,  model: 'protegit' },
-  singularitas:{ id: 'singularitas',name: 'SINGULARITAS',        hp: 95000,  shield: 45000, speed: 48,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
-  interceptor: { id: 'interceptor', name: '☠ Interceptor',       hp: 4200,   shield: 1600,  speed: 78,  dmg: 165, size: 22, credits: 6500,   uridium: 28,  xp: 700,  honor: 160, model: 'interceptor', isPirate: true },
-  barracuda:   { id: 'barracuda',   name: '☠ Barracuda',         hp: 9500,   shield: 3800,  speed: 62,  dmg: 260, size: 26, credits: 14000,  uridium: 65,  xp: 1600, honor: 380, model: 'barracuda',   isPirate: true, kamikaze: true },
-  saboteur:    { id: 'saboteur',    name: '☠ Saboteur',          hp: 15000,  shield: 7500,  speed: 54,  dmg: 310, size: 30, credits: 22000,  uridium: 95,  xp: 2600, honor: 620, model: 'saboteur',    isPirate: true, slows: true },
-  annihilator: { id: 'annihilator', name: '☠ Annihilator',       hp: 38000,  shield: 22000, speed: 42,  dmg: 540, size: 42, credits: 58000,  uridium: 240, xp: 8200, honor: 1900,model: 'annihilator', isPirate: true },
-  battleray:   { id: 'battleray',   name: '☠ Battleray Carrier', hp: 82000,  shield: 44000, speed: 24,  dmg: 620, size: 54, credits: 135000, uridium: 520, xp: 19000,honor: 4200,model: 'battleray',   isPirate: true },
-  uber_saimon:     { id: 'uber_saimon',     name: '★ Über Saimon',       hp: 16000,  shield: 7000,  speed: 58, dmg: 260, size: 34, credits: 26000,  uridium: 110, xp: 3400,  honor: 720,  model: 'uber_boss', isUber: true },
-  uber_sibelon:    { id: 'uber_sibelon',    name: '★ Über Sibelon',      hp: 48000,  shield: 24000, speed: 44, dmg: 520, size: 46, credits: 76000,  uridium: 310, xp: 11000, honor: 2400, model: 'uber_boss', isUber: true },
-  uber_kristallon: { id: 'uber_kristallon', name: '★ Über Kristallon',   hp: 88000,  shield: 48000, speed: 48, dmg: 720, size: 52, credits: 145000, uridium: 620, xp: 22000, honor: 4800, model: 'uber_boss', isUber: true },
-  impulse2:        { id: 'impulse2',        name: '⚡ Impulse II',        hp: 26000,  shield: 18000, speed: 60, dmg: 420, size: 34, credits: 42000,  uridium: 180, xp: 5800,  honor: 1300, model: 'blacklight_invoke', isBlacklight: true },
-  invoke16:        { id: 'invoke16',        name: '⚡ Invoke XVI',        hp: 76000,  shield: 46000, speed: 42, dmg: 640, size: 48, credits: 130000, uridium: 540, xp: 19000, honor: 4200, model: 'blacklight_invoke', isBlacklight: true, shockwave: true },
-  mindfire:        { id: 'mindfire',        name: '⚡ Mindfire Behemoth', hp: 165000, shield: 95000, speed: 34, dmg: 840, size: 58, credits: 290000, uridium: 1350,xp: 42000, honor: 9200, model: 'blacklight_invoke', isBlacklight: true, isBoss: true, shockwave: true },
-  ice_meteoroid:   { id: 'ice_meteoroid',   name: '❄️ Ice Meteoroid',     hp: 62000,  shield: 28000, speed: 24, dmg: 480, size: 50, credits: 95000,  uridium: 420, xp: 14000, honor: 3000, model: 'ice_meteoroid', splitsIcy: true },
-  icy:             { id: 'icy',             name: '❄️ Icy',               hp: 3800,   shield: 1600,  speed: 74, dmg: 165, size: 22, credits: 5500,   uridium: 28,  xp: 650,   honor: 140,  model: 'ice_meteoroid', slows: true },
-  emperor_kristallon: { id: 'emperor_kristallon', name: '👑 Emperor Kristallon', hp: 185000, shield: 110000, speed: 40, dmg: 880, size: 62, credits: 360000, uridium: 1800, xp: 52000, honor: 11500, model: 'emperor_kristallon', isBoss: true, shockwave: true },
+  streuner:    { id: 'streuner',    name: 'Skitterling',    hp: 900,    shield: 150,   speed: 38,  dmg: 45,  size: 22, credits: 900,    uridium: 4,   xp: 120,  honor: 25,  model: 'streuner' },
+  lordakia:    { id: 'lordakia',    name: 'Lanternjaw',    hp: 1600,   shield: 400,   speed: 48,  dmg: 75,  size: 25, credits: 1800,   uridium: 8,   xp: 240,  honor: 50,  model: 'lordakia' },
+  saimon:      { id: 'saimon',      name: 'Glassray',      hp: 3200,   shield: 1000,  speed: 52,  dmg: 125, size: 28, credits: 3800,   uridium: 16,  xp: 520,  honor: 110, model: 'saimon' },
+  mordon:      { id: 'mordon',      name: 'Ironmaw',      hp: 5800,   shield: 2200,  speed: 42,  dmg: 180, size: 32, credits: 7200,   uridium: 28,  xp: 980,  honor: 220, model: 'mordon' },
+  devolarium:  { id: 'devolarium',  name: 'Thornback',  hp: 11000,  shield: 4800,  speed: 45,  dmg: 260, size: 36, credits: 14500,  uridium: 55,  xp: 2100, honor: 450, model: 'devolarium' },
+  sibelon:     { id: 'sibelon',     name: 'Gravehulk',     hp: 19000,  shield: 8500,  speed: 39,  dmg: 360, size: 42, credits: 26000,  uridium: 95,  xp: 3800, honor: 800, model: 'sibelon' },
+  kristallin:  { id: 'kristallin',  name: 'Needlewing',  hp: 14000,  shield: 7000,  speed: 62,  dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
+  kristallon:  { id: 'kristallon',  name: 'Spinneret',  hp: 36000,  shield: 18000, speed: 44,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
+  cubikon:     { id: 'cubikon',     name: 'Brood Spire',     hp: 70000,  shield: 36000, speed: 18,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
+  protegit:    { id: 'protegit',    name: 'Broodling',    hp: 2400,   shield: 800,   speed: 88,  dmg: 140, size: 18, credits: 2500,   uridium: 15,  xp: 350,  honor: 75,  model: 'protegit' },
+  singularitas:{ id: 'singularitas',name: 'Hollow Regent',        hp: 95000,  shield: 45000, speed: 48,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
+  interceptor: { id: 'interceptor', name: '☠ Cutlass',       hp: 4200,   shield: 1600,  speed: 78,  dmg: 165, size: 22, credits: 6500,   uridium: 28,  xp: 700,  honor: 160, model: 'interceptor', isPirate: true },
+  barracuda:   { id: 'barracuda',   name: '☠ Ramhook',         hp: 9500,   shield: 3800,  speed: 62,  dmg: 260, size: 26, credits: 14000,  uridium: 65,  xp: 1600, honor: 380, model: 'barracuda',   isPirate: true, kamikaze: true },
+  saboteur:    { id: 'saboteur',    name: '☠ Snarejack',          hp: 15000,  shield: 7500,  speed: 54,  dmg: 310, size: 30, credits: 22000,  uridium: 95,  xp: 2600, honor: 620, model: 'saboteur',    isPirate: true, slows: true },
+  annihilator: { id: 'annihilator', name: '☠ Blackmast',       hp: 38000,  shield: 22000, speed: 42,  dmg: 540, size: 42, credits: 58000,  uridium: 240, xp: 8200, honor: 1900,model: 'annihilator', isPirate: true },
+  battleray:   { id: 'battleray',   name: '☠ Corsair Carrack', hp: 82000,  shield: 44000, speed: 24,  dmg: 620, size: 54, credits: 135000, uridium: 520, xp: 19000,honor: 4200,model: 'battleray',   isPirate: true },
+  uber_saimon:     { id: 'uber_saimon',     name: '★ Prime Glassray',       hp: 16000,  shield: 7000,  speed: 58, dmg: 260, size: 34, credits: 26000,  uridium: 110, xp: 3400,  honor: 720,  model: 'uber_boss', isUber: true },
+  uber_sibelon:    { id: 'uber_sibelon',    name: '★ Prime Gravehulk',      hp: 48000,  shield: 24000, speed: 44, dmg: 520, size: 46, credits: 76000,  uridium: 310, xp: 11000, honor: 2400, model: 'uber_boss', isUber: true },
+  uber_kristallon: { id: 'uber_kristallon', name: '★ Prime Spinneret',   hp: 88000,  shield: 48000, speed: 48, dmg: 720, size: 52, credits: 145000, uridium: 620, xp: 22000, honor: 4800, model: 'uber_boss', isUber: true },
+  impulse2:        { id: 'impulse2',        name: '◈ Umbral Stalker',        hp: 26000,  shield: 18000, speed: 60, dmg: 420, size: 34, credits: 42000,  uridium: 180, xp: 5800,  honor: 1300, model: 'blacklight_invoke', isUmbral: true },
+  invoke16:        { id: 'invoke16',        name: '◈ Umbral Herald',        hp: 76000,  shield: 46000, speed: 42, dmg: 640, size: 48, credits: 130000, uridium: 540, xp: 19000, honor: 4200, model: 'blacklight_invoke', isUmbral: true, shockwave: true },
+  mindfire:        { id: 'mindfire',        name: '◈ Umbral Colossus', hp: 165000, shield: 95000, speed: 34, dmg: 840, size: 58, credits: 290000, uridium: 1350,xp: 42000, honor: 9200, model: 'blacklight_invoke', isUmbral: true, isBoss: true, shockwave: true },
+  ice_meteoroid:   { id: 'ice_meteoroid',   name: '❄️ Rimeheart',     hp: 62000,  shield: 28000, speed: 24, dmg: 480, size: 50, credits: 95000,  uridium: 420, xp: 14000, honor: 3000, model: 'ice_meteoroid', splitsIcy: true },
+  icy:             { id: 'icy',             name: '❄️ Rimeshard',               hp: 3800,   shield: 1600,  speed: 74, dmg: 165, size: 22, credits: 5500,   uridium: 28,  xp: 650,   honor: 140,  model: 'ice_meteoroid', slows: true },
+  emperor_kristallon: { id: 'emperor_kristallon', name: '👑 Spinneret Empress', hp: 185000, shield: 110000, speed: 40, dmg: 880, size: 62, credits: 360000, uridium: 1800, xp: 52000, honor: 11500, model: 'emperor_kristallon', isBoss: true, shockwave: true },
 };
 
 export const MAPS = {
   // === LOWERS (X-1 – X-4): Safe zones near bases & portals for home-company ships ===
   // MMO (Mars) Lowers
   '1-1': {
-    id: '1-1', name: '1-1 · Mars Home Base', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    id: '1-1', name: '1-1 · Khar Home Base', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x1a0b0e,
@@ -184,7 +183,7 @@ export const MAPS = {
     ],
   },
   '1-2': {
-    id: '1-2', name: '1-2 · Mars Frontier', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    id: '1-2', name: '1-2 · Khar Frontier', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
     aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x1c0c10,
@@ -195,7 +194,7 @@ export const MAPS = {
     ],
   },
   '1-3': {
-    id: '1-3', name: '1-3 · Mars Ridge', tier: 'lower', reqLevel: 2, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    id: '1-3', name: '1-3 · Khar Ridge', tier: 'lower', reqLevel: 2, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
     aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
     bgTint: 0x1f0d12,
@@ -206,7 +205,7 @@ export const MAPS = {
     ],
   },
   '1-4': {
-    id: '1-4', name: '1-4 · Mars Border', tier: 'lower', reqLevel: 3, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    id: '1-4', name: '1-4 · Khar Border', tier: 'lower', reqLevel: 3, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
     aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x220c14,
@@ -220,7 +219,7 @@ export const MAPS = {
 
   // EIC (Earth) Lowers
   '2-1': {
-    id: '2-1', name: '2-1 · Earth Home Base', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    id: '2-1', name: '2-1 · Tethra Home Base', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x091628,
@@ -229,7 +228,7 @@ export const MAPS = {
     ],
   },
   '2-2': {
-    id: '2-2', name: '2-2 · Earth Frontier', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    id: '2-2', name: '2-2 · Tethra Frontier', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
     aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x09182c,
@@ -240,7 +239,7 @@ export const MAPS = {
     ],
   },
   '2-3': {
-    id: '2-3', name: '2-3 · Earth Orbit', tier: 'lower', reqLevel: 2, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    id: '2-3', name: '2-3 · Tethra Orbit', tier: 'lower', reqLevel: 2, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
     aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
     bgTint: 0x081b32,
@@ -251,7 +250,7 @@ export const MAPS = {
     ],
   },
   '2-4': {
-    id: '2-4', name: '2-4 · Earth Border', tier: 'lower', reqLevel: 3, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    id: '2-4', name: '2-4 · Tethra Border', tier: 'lower', reqLevel: 3, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
     aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x071e38,
@@ -265,7 +264,7 @@ export const MAPS = {
 
   // VRU (Venus) Lowers
   '3-1': {
-    id: '3-1', name: '3-1 · Venus Home Base', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    id: '3-1', name: '3-1 · Viridia Home Base', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x091e14,
@@ -274,7 +273,7 @@ export const MAPS = {
     ],
   },
   '3-2': {
-    id: '3-2', name: '3-2 · Venus Frontier', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    id: '3-2', name: '3-2 · Viridia Frontier', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
     aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x092116,
@@ -285,7 +284,7 @@ export const MAPS = {
     ],
   },
   '3-3': {
-    id: '3-3', name: '3-3 · Venus Expanse', tier: 'lower', reqLevel: 2, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    id: '3-3', name: '3-3 · Viridia Expanse', tier: 'lower', reqLevel: 2, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
     aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
     bgTint: 0x092418,
@@ -296,7 +295,7 @@ export const MAPS = {
     ],
   },
   '3-4': {
-    id: '3-4', name: '3-4 · Venus Border', tier: 'lower', reqLevel: 3, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    id: '3-4', name: '3-4 · Viridia Border', tier: 'lower', reqLevel: 3, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
     aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x08281a,
@@ -311,7 +310,7 @@ export const MAPS = {
   // === UPPERS (X-5 – X-8): Stronger aliens, higher levels, NO safe zones (constant PvP risk!) ===
   // MMO Uppers
   '1-5': {
-    id: '1-5', name: '1-5 · Mars Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    id: '1-5', name: '1-5 · Khar Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
     station: null,
     aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x260b10,
@@ -322,7 +321,7 @@ export const MAPS = {
     ],
   },
   '1-6': {
-    id: '1-6', name: '1-6 · Mars Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    id: '1-6', name: '1-6 · Khar Brood Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
     station: null,
     aliens: ['kristallin', 'kristallon'], alienCount: 14,
     cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
@@ -333,7 +332,7 @@ export const MAPS = {
     ],
   },
   '1-7': {
-    id: '1-7', name: '1-7 · Mars Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    id: '1-7', name: '1-7 · Khar Spinneret Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
     bgTint: 0x2c0d16,
@@ -343,7 +342,7 @@ export const MAPS = {
     ],
   },
   '1-8': {
-    id: '1-8', name: '1-8 · Mars Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    id: '1-8', name: '1-8 · Khar Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
     station: { x: 2920, y: 1300 },
     aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
     bgTint: 0x300e18,
@@ -356,7 +355,7 @@ export const MAPS = {
 
   // EIC Uppers
   '2-5': {
-    id: '2-5', name: '2-5 · Earth Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    id: '2-5', name: '2-5 · Tethra Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
     station: null,
     aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x071a38,
@@ -367,7 +366,7 @@ export const MAPS = {
     ],
   },
   '2-6': {
-    id: '2-6', name: '2-6 · Earth Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    id: '2-6', name: '2-6 · Tethra Brood Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
     station: null,
     aliens: ['kristallin', 'kristallon'], alienCount: 14,
     cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
@@ -378,7 +377,7 @@ export const MAPS = {
     ],
   },
   '2-7': {
-    id: '2-7', name: '2-7 · Earth Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    id: '2-7', name: '2-7 · Tethra Spinneret Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
     bgTint: 0x062048,
@@ -388,7 +387,7 @@ export const MAPS = {
     ],
   },
   '2-8': {
-    id: '2-8', name: '2-8 · Earth Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    id: '2-8', name: '2-8 · Tethra Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
     station: { x: 2920, y: 1300 },
     aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
     bgTint: 0x052450,
@@ -401,7 +400,7 @@ export const MAPS = {
 
   // VRU Uppers
   '3-5': {
-    id: '3-5', name: '3-5 · Venus Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    id: '3-5', name: '3-5 · Viridia Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
     station: null,
     aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
     bgTint: 0x082a18,
@@ -412,7 +411,7 @@ export const MAPS = {
     ],
   },
   '3-6': {
-    id: '3-6', name: '3-6 · Venus Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    id: '3-6', name: '3-6 · Viridia Brood Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
     station: null,
     aliens: ['kristallin', 'kristallon'], alienCount: 14,
     cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
@@ -423,7 +422,7 @@ export const MAPS = {
     ],
   },
   '3-7': {
-    id: '3-7', name: '3-7 · Venus Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    id: '3-7', name: '3-7 · Viridia Spinneret Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
     bgTint: 0x06321c,
@@ -433,7 +432,7 @@ export const MAPS = {
     ],
   },
   '3-8': {
-    id: '3-8', name: '3-8 · Venus Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    id: '3-8', name: '3-8 · Viridia Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
     station: { x: 2920, y: 1300 },
     aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
     bgTint: 0x05361e,
@@ -446,7 +445,7 @@ export const MAPS = {
 
   // === BATTLE MAPS (4-1 – 4-5): Open PvP, NO safe zones ===
   '4-1': {
-    id: '4-1', name: '4-1 · MMO Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_mars',
+    id: '4-1', name: '4-1 · Foundry Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_mars',
     station: null,
     aliens: ['saimon', 'mordon', 'uber_saimon'], alienCount: 15,
     bgTint: 0x20090d,
@@ -458,7 +457,7 @@ export const MAPS = {
     ],
   },
   '4-2': {
-    id: '4-2', name: '4-2 · EIC Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_earth',
+    id: '4-2', name: '4-2 · League Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_earth',
     station: null,
     aliens: ['devolarium', 'sibelon', 'uber_sibelon'], alienCount: 15,
     bgTint: 0x07152e,
@@ -470,7 +469,7 @@ export const MAPS = {
     ],
   },
   '4-3': {
-    id: '4-3', name: '4-3 · VRU Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_venus',
+    id: '4-3', name: '4-3 · Accord Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_venus',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_kristallon'], alienCount: 15,
     bgTint: 0x082216,
@@ -504,14 +503,14 @@ export const MAPS = {
     ],
   },
   '4-5': {
-    id: '4-5', name: '4-5 · Über Nexus & Boss Hub 👑', tier: 'battle', reqLevel: 5, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_nebula',
+    id: '4-5', name: '4-5 · Prime Nexus & Boss Hub 👑', tier: 'battle', reqLevel: 5, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_nebula',
     station: null,
     aliens: ['uber_saimon', 'uber_sibelon', 'uber_kristallon'], alienCount: 14,
     emperorSpot: { x: 1850, y: 1250 },
     bgTint: 0x180726,
     portals: [
       { id: 'p-45-44', x: 360,  y: 2220, to: '4-4',  label: '4-4 ⚔️' },
-      { id: 'p-45-cg1',x: 1800, y: 260,  to: 'CG-1', label: 'CG-1 CUBI' },
+      { id: 'p-45-cg1',x: 1800, y: 260,  to: 'CG-1', label: 'CG-1 HIVE' },
       { id: 'p-45-51', x: 360,  y: 380,  to: '5-1',  label: '5-1 ☠' },
       { id: 'p-45-x9', x: 3240, y: 380,  to: 'X-9',  label: 'X-9 TITAN' },
       { id: 'p-45-b1', x: 3240, y: 2220, to: 'B-1',  label: 'B-1 ❄️' },
@@ -520,7 +519,7 @@ export const MAPS = {
     ],
   },
 
-  // === PIRATE MAPS (5-1 – 5-3): Pirate Aliens & Palladium Collection ===
+  // === PIRATE MAPS (5-1 – 5-3): Pirate Aliens & Halcite Collection ===
   '5-1': {
     id: '5-1', name: '5-1 · Pirate Outskirts ☠', tier: 'pirate', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_mars',
     station: null,
@@ -532,7 +531,7 @@ export const MAPS = {
     ],
   },
   '5-2': {
-    id: '5-2', name: '5-2 · Pirate Haven (Palladium Exchange) ☠', tier: 'pirate', reqLevel: 5, faction: null, hasSafeZone: false, palladiumExchange: true, planet: 'planet_mars',
+    id: '5-2', name: '5-2 · Pirate Haven (Halcite Exchange) ☠', tier: 'pirate', reqLevel: 5, faction: null, hasSafeZone: false, palladiumExchange: true, planet: 'planet_mars',
     station: { x: 1800, y: 1300 },
     aliens: ['interceptor', 'barracuda', 'saboteur'], alienCount: 12,
     bgTint: 0x200c14,
@@ -542,7 +541,7 @@ export const MAPS = {
     ],
   },
   '5-3': {
-    id: '5-3', name: '5-3 · Pirate Fortress & Palladium Fog 💎', tier: 'pirate', reqLevel: 6, faction: null, hasSafeZone: false, palladiumField: true, planet: 'planet_nebula',
+    id: '5-3', name: '5-3 · Pirate Fortress & Halcite Fog 💎', tier: 'pirate', reqLevel: 6, faction: null, hasSafeZone: false, palladiumField: true, planet: 'planet_nebula',
     station: null,
     aliens: ['interceptor', 'barracuda', 'saboteur', 'annihilator'], alienCount: 14,
     battleraySpots: [{ x: 1100, y: 800 }, { x: 2500, y: 1800 }],
@@ -553,9 +552,9 @@ export const MAPS = {
     ],
   },
 
-  // === BLACKLIGHT MAPS (1-BL, 2-BL, 3-BL): Endgame Equipped Pilots ===
+  // === UMBRAL MAPS (1-BL, 2-BL, 3-BL): Endgame Equipped Pilots ===
   '1-BL': {
-    id: '1-BL', name: '1-BL · MMO Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'mmo', hasSafeZone: false, planet: 'planet_nebula',
+    id: '1-BL', name: '1-BL · Foundry Umbral Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'mmo', hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     aliens: ['impulse2', 'invoke16'], alienCount: 14,
     mindfireSpot: { x: 1850, y: 1250 },
@@ -567,7 +566,7 @@ export const MAPS = {
     ],
   },
   '2-BL': {
-    id: '2-BL', name: '2-BL · EIC Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'eic', hasSafeZone: false, planet: 'planet_nebula',
+    id: '2-BL', name: '2-BL · League Umbral Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'eic', hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     aliens: ['impulse2', 'invoke16'], alienCount: 14,
     mindfireSpot: { x: 1850, y: 1250 },
@@ -579,7 +578,7 @@ export const MAPS = {
     ],
   },
   '3-BL': {
-    id: '3-BL', name: '3-BL · VRU Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'vru', hasSafeZone: false, planet: 'planet_nebula',
+    id: '3-BL', name: '3-BL · Accord Umbral Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'vru', hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     aliens: ['impulse2', 'invoke16'], alienCount: 14,
     mindfireSpot: { x: 1850, y: 1250 },
@@ -593,7 +592,7 @@ export const MAPS = {
 
   // === SPECIAL & EVENT MAPS ===
   'CG-1': {
-    id: 'CG-1', name: 'CG-1 · Cubikon Graveyard ☠', tier: 'special', reqLevel: 6, faction: null, hasSafeZone: false, planet: 'planet_nebula',
+    id: 'CG-1', name: 'CG-1 · Brood Graveyard ☠', tier: 'special', reqLevel: 6, faction: null, hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     aliens: ['kristallin', 'kristallon'], alienCount: 10,
     cubikonSpots: [
@@ -632,7 +631,7 @@ export const MAPS = {
     ],
   },
   'B-1': {
-    id: 'B-1', name: 'B-1 · Ice Meteoroid Frost Event ❄️', tier: 'special', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_earth',
+    id: 'B-1', name: 'B-1 · Rimeheart Frost Event ❄️', tier: 'special', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_earth',
     station: null,
     aliens: ['ice_meteoroid', 'icy', 'kristallin'], alienCount: 12,
     bgTint: 0x071a2d,
@@ -679,14 +678,14 @@ export const MAPS = {
     ],
   },
   'gg-alpha': {
-    id: 'gg-alpha', name: 'Galaxy Gate Instance', tier: 'gate', reqLevel: 4, faction: null, hasSafeZone: false, isGate: true, planet: 'planet_nebula',
+    id: 'gg-alpha', name: 'Crucible Instance', tier: 'gate', reqLevel: 4, faction: null, hasSafeZone: false, isGate: true, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
     bgTint: 0x05091a,
     portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '4-4', label: 'EXIT' }],
   },
   'jackpot': {
-    id: 'jackpot', name: 'Jackpot Arena (6400x4800)', tier: 'event', reqLevel: 1, faction: null, hasSafeZone: false, isJackpot: true,
+    id: 'jackpot', name: 'Last Banner Arena', tier: 'event', reqLevel: 1, faction: null, hasSafeZone: false, isJackpot: true,
     width: 6400, height: 4800, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
@@ -694,6 +693,27 @@ export const MAPS = {
     portals: [],
   },
 };
+
+/** Sector codes on screen; the ids stay as they are in saves and portal links. */
+const CODE_PREFIX = { 1: 'K', 2: 'T', 3: 'V', 4: 'C', 5: 'P' };
+export function mapCode(id) {
+  if (id === 'CG-1') return 'H-1';
+  if (id === 'V-0') return 'R-0';
+  const m = /^([1-5])-(\d|BL)$/.exec(id || '');
+  return m ? `${CODE_PREFIX[m[1]]}-${m[2] === 'BL' ? '9' : m[2]}` : id;
+}
+for (const m of Object.values(MAPS)) {
+  if (m.name.startsWith(m.id)) m.name = mapCode(m.id) + m.name.slice(m.id.length);
+  for (const pt of m.portals || []) {
+    if (pt.label.startsWith(pt.to)) pt.label = mapCode(pt.to) + pt.label.slice(pt.to.length);
+  }
+}
+
+const ALL_ITEMS = () => [...SHIPS, ...LASERS, ...SHIELDS, ...ENGINES, ...AMMO, ...Object.values(DRONE_DESIGNS)];
+/** Display name of a ship, module, ammo or drone design. */
+export const itemName = (id) => ALL_ITEMS().find((x) => x.id === id)?.name || id;
+export const factionName = (id) => FACTIONS[id]?.name || '—';
+export const gateShort = (g) => g.name.split(' ')[0].toUpperCase();
 
 // Only positions are stretched: ranges and radii stay the same, so fights keep their scale.
 for (const m of Object.values(MAPS)) {
@@ -713,11 +733,11 @@ for (const m of Object.values(MAPS)) {
 }
 
 export const SKYLAB = [
-  { level: 1, name: 'Skylab Mk I',   cost: 5000,   rate: 25,  reqLevel: 1 },
-  { level: 2, name: 'Skylab Mk II',  cost: 22000,  rate: 60,  reqLevel: 3 },
-  { level: 3, name: 'Skylab Mk III', cost: 75000,  rate: 130, reqLevel: 5 },
-  { level: 4, name: 'Skylab Mk IV',  cost: 180000, rate: 240, reqLevel: 8 },
-  { level: 5, name: 'Skylab Mk V',   cost: 400000, rate: 420, reqLevel: 11 },
+  { level: 1, name: 'Orbital Works Mk I',   cost: 5000,   rate: 25,  reqLevel: 1 },
+  { level: 2, name: 'Orbital Works Mk II',  cost: 22000,  rate: 60,  reqLevel: 3 },
+  { level: 3, name: 'Orbital Works Mk III', cost: 75000,  rate: 130, reqLevel: 5 },
+  { level: 4, name: 'Orbital Works Mk IV',  cost: 180000, rate: 240, reqLevel: 8 },
+  { level: 5, name: 'Orbital Works Mk V',   cost: 400000, rate: 420, reqLevel: 11 },
 ];
 
 export const BOOSTERS = [
@@ -741,22 +761,22 @@ export const STARMAP_LAYOUT = {
   // Special & Event Maps (bottom-center & center-top)
   'CG-1': { x: 418, y: 112 }, 'M-1': { x: 356, y: 318 }, 'B-1': { x: 428, y: 318 },
   'X-9':  { x: 500, y: 112 }, 'V-0': { x: 500, y: 272 }, 'W-1': { x: 500, y: 348 }, '???': { x: 428, y: 392 },
-  // MMO Uppers + Blacklight (top-right)
+  // MMO Uppers + Umbral (top-right)
   '1-5': { x: 590, y: 66  }, '1-6': { x: 656, y: 38  }, '1-7': { x: 656, y: 94  }, '1-8': { x: 722, y: 66  }, '1-BL': { x: 796, y: 66  },
-  // EIC Uppers + Blacklight (mid-right)
+  // EIC Uppers + Umbral (mid-right)
   '2-5': { x: 590, y: 192 }, '2-6': { x: 656, y: 164 }, '2-7': { x: 656, y: 220 }, '2-8': { x: 722, y: 192 }, '2-BL': { x: 796, y: 192 },
-  // VRU Uppers + Blacklight (bottom-right)
+  // VRU Uppers + Umbral (bottom-right)
   '3-5': { x: 590, y: 318 }, '3-6': { x: 656, y: 290 }, '3-7': { x: 656, y: 346 }, '3-8': { x: 722, y: 318 }, '3-BL': { x: 796, y: 318 },
 };
 
 export const QUESTS = [
-  { id: 'q1', type: 'kill', target: 'streuner',    goal: 4, reward: { credits: 5000,   uridium: 40,   xp: 600 },   titleEn: 'First Flight: Hunt 4 Streuners',        titleIt: 'Primo Volo: Elimina 4 Streuner' },
-  { id: 'q2', type: 'kill', target: 'interceptor', goal: 6, reward: { credits: 12000,  uridium: 90,   xp: 1400 },  titleEn: 'Pirate Sweep: Destroy 6 Interceptors',  titleIt: 'Caccia Pirata: Distruggi 6 Interceptor' },
-  { id: 'q3', type: 'box',  target: null,          goal: 4, reward: { credits: 8000,   uridium: 80,   xp: 900 },   titleEn: 'Salvage Run: Collect 4 Bonus Boxes',    titleIt: 'Recupero: Raccogli 4 Bonus Box' },
-  { id: 'q4', type: 'kill', target: 'lordakia',    goal: 5, reward: { credits: 14000,  uridium: 120,  xp: 1500 },  titleEn: 'Sector Patrol: Eliminate 5 Lordakia',   titleIt: 'Pattuglia: Elimina 5 Lordakia' },
-  { id: 'q5', type: 'kill', target: 'saimon',      goal: 5, reward: { credits: 28000,  uridium: 220,  xp: 3200 },  titleEn: 'Crossroads Sweep: Destroy 5 Saimon',    titleIt: 'Crocevia: Distruggi 5 Saimon' },
-  { id: 'q6', type: 'gate', target: null,          goal: 1, reward: { credits: 80000,  uridium: 600,  xp: 9000 },  titleEn: 'Conquer Galaxy Gate Alpha',             titleIt: 'Completa il Galaxy Gate Alpha' },
-  { id: 'q7', type: 'kill', target: 'cubikon',     goal: 1, reward: { credits: 150000, uridium: 1000, xp: 18000 }, titleEn: 'Hive Breaker: Destroy 1 Cubikon',       titleIt: 'Cacciatore di Cubikon: Distruggi 1 Cubikon' },
+  { id: 'q1', type: 'kill', target: 'streuner',    goal: 4, reward: { credits: 5000,   uridium: 40,   xp: 600 },   titleEn: 'First Flight: Hunt 4 Skitterlings',        titleIt: 'Primo Volo: Elimina 4 Skitterling' },
+  { id: 'q2', type: 'kill', target: 'interceptor', goal: 6, reward: { credits: 12000,  uridium: 90,   xp: 1400 },  titleEn: 'Pirate Sweep: Destroy 6 Cutlasses',  titleIt: 'Caccia Pirata: Distruggi 6 Cutlass' },
+  { id: 'q3', type: 'box',  target: null,          goal: 4, reward: { credits: 8000,   uridium: 80,   xp: 900 },   titleEn: 'Salvage Run: Collect 4 Supply Pods',    titleIt: 'Recupero: Raccogli 4 Supply Pod' },
+  { id: 'q4', type: 'kill', target: 'lordakia',    goal: 5, reward: { credits: 14000,  uridium: 120,  xp: 1500 },  titleEn: 'Sector Patrol: Eliminate 5 Lanternjaw',   titleIt: 'Pattuglia: Elimina 5 Lanternjaw' },
+  { id: 'q5', type: 'kill', target: 'saimon',      goal: 5, reward: { credits: 28000,  uridium: 220,  xp: 3200 },  titleEn: 'Crossroads Sweep: Destroy 5 Glassray',    titleIt: 'Crocevia: Distruggi 5 Glassray' },
+  { id: 'q6', type: 'gate', target: null,          goal: 1, reward: { credits: 80000,  uridium: 600,  xp: 9000 },  titleEn: 'Conquer Spark Crucible',             titleIt: 'Completa il Spark Crucible' },
+  { id: 'q7', type: 'kill', target: 'cubikon',     goal: 1, reward: { credits: 150000, uridium: 1000, xp: 18000 }, titleEn: 'Hive Breaker: Destroy 1 Brood Spire',       titleIt: 'Cacciatore di Brood Spire: Distruggi 1 Brood Spire' },
 ];
 
 export const RANKS = [

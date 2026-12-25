@@ -1,10 +1,10 @@
 /**
- * DarkOrbit Reborn — 2.5D Three.js Renderer + Blender GLB Animation Engine
+ * Ember Meridian — 2.5D Three.js Renderer + Blender GLB Animation Engine
  */
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
-import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD } from './data.js';
+import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName } from './data.js';
 import { FxBatch, rgb } from './fx.js';
 
 export const WORLD_SCALE = 0.05; // world units -> Three.js units
@@ -375,7 +375,7 @@ export class SpaceRenderer {
   }
 
   _build2DStarLayers() {
-    // Deterministic 3-depth irregular parallax starfield (authentic DarkOrbit 2D space feel, zero grid artifacts)
+    // Deterministic 3-depth irregular parallax starfield
     const layers = [
       { parallax: 0.14, tile: 960, count: 72, stars: [] },
       { parallax: 0.30, tile: 860, count: 54, stars: [] },
@@ -1261,14 +1261,14 @@ export class SpaceRenderer {
       if (!sc.visible) continue;
       const col = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
       ctx.fillStyle = col;
-      ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
+      ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? factionName(bc.owner) : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
     }
 
     // Player Pilot Nameplate underneath the ship
     if (state.player?.alive) {
       const pSc = this._project(state.player.x, state.player.y, -0.35);
       if (pSc.visible) {
-        const tag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
+        const tag = `[${factionName(state.faction)}] ${state.callsign}`;
         ctx.font = '700 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         const tw = ctx.measureText(tag).width + 12;
@@ -1332,7 +1332,7 @@ export class SpaceRenderer {
     ctx.fillStyle = `rgb(${Math.max(4, Math.floor(tr * 0.48))},${Math.max(7, Math.floor(tg * 0.48))},${Math.max(18, Math.floor(tb * 0.52))})`;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Classic DarkOrbit 2D soft parallax sector nebula clouds
+    // 2. Classic 2D soft parallax sector nebula clouds
     const nebX1 = w * 0.5 + (size.w * 0.35 - this.cam2d.x) * 0.12;
     const nebY1 = h * 0.5 + (size.h * 0.32 - this.cam2d.y) * 0.12;
     const nebR1 = Math.max(w, h) * 0.62;
@@ -1372,7 +1372,7 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // 4. Parallax Blender background planet (iconic DarkOrbit 2D vista!)
+    // 4. Parallax Blender background planet
     const planetImg = this._get2DSprite(m.planet || 'planet_earth');
     if (planetImg) {
       const plX = w * 0.5 + (size.w * 0.54 - this.cam2d.x) * 0.18;
@@ -1417,7 +1417,7 @@ export class SpaceRenderer {
     ctx.fillRect(0, radPad, radPad, size.h - radPad * 2);
     ctx.fillRect(size.w - radPad, radPad, radPad, size.h - radPad * 2);
 
-    // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
+    // 6. Station, Portals, Black Hole, CBS, Comet Ball, Vortices, 5-3 Halcite Fog
     if (m.palladiumField) {
       const fogTop = size.h * 0.62; // crystals spawn from 64% down
       const pf = ctx.createLinearGradient(0, fogTop, 0, size.h - 85);
@@ -1434,7 +1434,7 @@ export class SpaceRenderer {
       ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', size.w / 2, fogTop + 26);
+      ctx.fillText('💎 HALCITE FOG FIELD · COLLECT 15 FOR +1 CHARGE', size.w / 2, fogTop + 26);
     }
 
     if (m.station) {
@@ -1471,7 +1471,7 @@ export class SpaceRenderer {
       const stLabel = m.hasSafeZone
         ? '⛨ HOME STATION · SAFE ZONE'
         : m.palladiumExchange
-          ? '💎 PIRATE HAVEN · PALLADIUM EXCHANGE (NO SAFE ZONE)'
+          ? '💎 PIRATE HAVEN · HALCITE EXCHANGE (NO SAFE ZONE)'
           : '⚔️ UPPER OUTPOST · NO SAFE ZONE (PVP)';
       ctx.fillText(stLabel, m.station.x, m.station.y - 68);
     }
@@ -1667,7 +1667,7 @@ export class SpaceRenderer {
       ctx.fillStyle = col;
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🚩 ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 32);
+      ctx.fillText(`🚩 ${bc.owner ? factionName(bc.owner) : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 32);
     }
 
     // 8. 2D Articulated Space Leviathan (Blender head & segment sprites)
@@ -1720,7 +1720,7 @@ export class SpaceRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // 10. Bonus Boxes, Cargo Boxes, Palladium Crystals (5-3), Mines, Repair Pod, Tractor Beams
+    // 10. Supply Pods, Cargo Boxes, Halcite Crystals (5-3), Mines, Repair Pod, Tractor Beams
     for (const b of state.boxes) {
       if (b.kind === 'palladium') {
         const pulse = 0.8 + Math.sin(timeNow * 6 + b.x * 0.04) * 0.2;
@@ -1846,7 +1846,7 @@ export class SpaceRenderer {
       ctx.restore();
     };
 
-    // Classic DarkOrbit HP + Shield bars & Nameplate
+    // Classic HP + Shield bars & Nameplate
     const drawBars = (u, label, color, yOff = 30) => {
       const bw = 48;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
@@ -1940,7 +1940,7 @@ export class SpaceRenderer {
       drawBars(pl, plLabel, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'), 34);
     }
 
-    // 13. Player Ship (Blender sprite + skin tint + cloak alpha + drones + P.E.T. + nameplate)
+    // 13. Player Ship (Blender sprite + skin tint + cloak alpha + drones + Kite + nameplate)
     if (p.alive) {
       const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
       const trimCol = skin.accent || FACTIONS[state.faction].color;
@@ -1992,7 +1992,7 @@ export class SpaceRenderer {
         }
       }
 
-      // Classic DarkOrbit mini HP + Shield bar above your ship + [FACTION] Callsign nameplate underneath
+      // Classic mini HP + Shield bar above your ship + [FACTION] Callsign nameplate underneath
       const maxHp = state.playerMaxHpHint || Math.max(1, p.hp);
       const maxSh = state.playerMaxShieldHint || 0;
       const pbw = 50;
@@ -2005,7 +2005,7 @@ export class SpaceRenderer {
         ctx.fillRect(p.x - pbw / 2, p.y - 31, pbw * Math.max(0, Math.min(1, p.shield / maxSh)), 2.5);
       }
 
-      const pTag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
+      const pTag = `[${factionName(state.faction)}] ${state.callsign}`;
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       const tw = ctx.measureText(pTag).width + 12;
@@ -2015,7 +2015,7 @@ export class SpaceRenderer {
       ctx.fillText(pTag, p.x, p.y + 38);
     }
 
-    // 14. Classic DarkOrbit Rotating 4-Corner Bracket Target Lock Reticle + Range Ring
+    // 14. Classic Rotating 4-Corner Bracket Target Lock Reticle + Range Ring
     const dn = state.dreadnought?.alive ? state.dreadnought : null;
     const lv = state.leviathan?.alive ? state.leviathan : null;
     const tgt = (dn && state.targetId === dn.id ? dn : null)
@@ -2126,7 +2126,7 @@ export class SpaceRenderer {
       ctx.beginPath(); ctx.arc(a.x, a.y, a.size * 1.5, timeNow * 1.6, timeNow * 1.6 + Math.PI * 1.4); ctx.stroke();
     }
 
-    // 16. Rockets & Curved Hellstorm Salvo Trails
+    // 16. Rockets & Curved Volley Rack Salvo Trails
     for (const pr of state.projectiles) {
       if (pr.trail && pr.trail.length >= 2) {
         ctx.strokeStyle = pr.color;
@@ -2146,7 +2146,7 @@ export class SpaceRenderer {
       ctx.fill();
     }
 
-    // 17. Classic DarkOrbit 2D Explosions, Shockwaves & Sparks/Smoke
+    // 17. Classic 2D Explosions, Shockwaves & Sparks/Smoke
     for (let i = this.fx2dExplosions.length - 1; i >= 0; i--) {
       const ex = this.fx2dExplosions[i];
       ex.life -= dt;

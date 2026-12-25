@@ -1,11 +1,11 @@
 /**
- * DarkOrbit Reborn — UI, Input, Minimap, Target Inspector, Star Map, Auction & INFINITY Redeem
+ * Ember Meridian — UI, Input, Minimap, Target Inspector, Star Map, Auction & INFINITY Redeem
  */
 import {
   AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
   ENGINES, FACTIONS, GALAXY_GATES, LASERS, LAUNCHER_ROCKETS, MAPS,
   PET_GEARS, PILOT_SKILLS, QUESTS, ROCKETS, SHIELDS, SHIPS,
-  SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, rankForHonor,
+  SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, factionName, gateShort, itemName, mapCode, rankForHonor,
 } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
@@ -66,7 +66,7 @@ function initStartScreen() {
     if (raw) {
       const parsed = JSON.parse(raw);
       el('resumeBox').classList.remove('hidden');
-      el('resumeSummary').textContent = `${parsed.callsign} · ${parsed.faction?.toUpperCase()} · LVL ${parsed.level || 1} · ${(parsed.shipId || 'phoenix').toUpperCase()}`;
+      el('resumeSummary').textContent = `${parsed.callsign} · ${factionName(parsed.faction)} · LVL ${parsed.level || 1} · ${itemName(parsed.shipId || 'phoenix')}`;
     }
   } catch {}
 
@@ -147,7 +147,7 @@ function updateHUD() {
   el('hudImmortal').classList.toggle('hidden', !s.immortalMode);
   el('hudPeace').classList.toggle('hidden', !p.inPeaceZone);
   el('hudAutoRep').classList.toggle('hidden', !p.autoRepairing);
-  el('hudPilot').textContent = `[${s.faction.toUpperCase()}] ${s.callsign}`;
+  el('hudPilot').textContent = `[${factionName(s.faction)}] ${s.callsign}`;
   el('hudWanted').textContent = s.wanted > 0 ? '★'.repeat(s.wanted) : '';
   const rk = rankForHonor(s.honor);
   el('hudRank').textContent = getLang() === 'it' ? rk.it : rk.en;
@@ -160,13 +160,13 @@ function updateHUD() {
   el('valEng').textContent = Math.round(p.energy);
 
   el('valCredits').textContent = formatCompact(s.credits);
-  el('valUridium').textContent = formatCompact(s.uridium);
+  el('valLumen').textContent = formatCompact(s.uridium);
   const enHud = el('valEnergyHud');
-  if (enHud) enHud.textContent = `${s.extraEnergy ?? 0} EE`;
+  if (enHud) enHud.textContent = `${s.extraEnergy ?? 0}⚡`;
   el('hudMapName').textContent = m.name;
 
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
-  el('btnForm').textContent = `❖ ${s.droneFormation.slice(0, 3).toUpperCase()}`;
+  el('btnForm').textContent = `❖ ${(getLang() === 'it' ? DRONE_FORMATIONS[s.droneFormation].nameIt : DRONE_FORMATIONS[s.droneFormation].nameEn)}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
   el('btn2D').textContent = renderer.mode2d ? '2D 🔋' : '3D';
   el('btn2D').classList.toggle('active', renderer.mode2d);
@@ -197,7 +197,7 @@ function updateHUD() {
           : tgt.id === 'lev_head'
             ? 'LEVIATHAN'
             : tgt.isPilot
-              ? `${tgt.isPro ? '★ PRO · ' : ''}${(tgt.shipId || '').toUpperCase()} · ${(tgt.activeAmmo || 'MCB25').toUpperCase()}`
+              ? `${tgt.isPro ? '★ PRO · ' : ''}${itemName(tgt.shipId)} · ${itemName(tgt.activeAmmo || 'mcb25')}`
               : 'ALIEN';
     el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
     el('tgtHpVal').textContent = formatCompact(tgt.hp);
@@ -247,10 +247,10 @@ function updateHUD() {
     bb.classList.remove('hidden');
     const pills = s.beacons.map((b) => {
       const col = b.owner ? (FACTIONS[b.owner]?.color || '#38bdf8') : '#94a3b8';
-      return `<span style="color:${col}">🚩 ${b.owner ? b.owner.toUpperCase() : '—'} ${Math.round(b.progress)}%</span>`;
+      return `<span style="color:${col}">🚩 ${b.owner ? factionName(b.owner) : '—'} ${Math.round(b.progress)}%</span>`;
     }).join('');
     const bonusTag = s.beaconController
-      ? `<span class="badge" style="color:${FACTIONS[s.beaconController]?.color || '#facc15'}">${s.beaconController.toUpperCase()} +25%</span>`
+      ? `<span class="badge" style="color:${FACTIONS[s.beaconController]?.color || '#facc15'}">${factionName(s.beaconController)} +25%</span>`
       : '<span class="muted">CONTESTED</span>';
     bb.innerHTML = `${pills} ${bonusTag}`;
   } else {
@@ -287,9 +287,9 @@ function updateHUD() {
     for (const pl of s.pilots) counts[pl.faction] = (counts[pl.faction] || 0) + 1;
     jpBar.classList.remove('hidden');
     jpBar.innerHTML = `
-      <span style="color:#ef4444">MMO ${counts.mmo}</span>
-      <span style="color:#38bdf8">EIC ${counts.eic}</span>
-      <span style="color:#22c55e">VRU ${counts.vru}</span>
+      <span style="color:#ef4444">KHF ${counts.mmo}</span>
+      <span style="color:#38bdf8">TDL ${counts.eic}</span>
+      <span style="color:#22c55e">VDA ${counts.vru}</span>
       <span class="badge">${s.event.ffa ? '🔥 ALL VS ALL' : '⚔️ FACTION WAR'}</span>
     `;
   } else {
@@ -416,7 +416,7 @@ function renderModalTab() {
   if (activeTab === 'hangar') {
     const ship = engine.getShipDef();
     const cfg = s.configs[s.activeConfig];
-    const renderSlotChips = (kind, arr) => arr.map((id, i) => `<button class="slot-pill" data-unequip="${kind}:${i}">${id.toUpperCase()} ✕</button>`).join('') || '<span class="muted">—</span>';
+    const renderSlotChips = (kind, arr) => arr.map((id, i) => `<button class="slot-pill" data-unequip="${kind}:${i}">${itemName(id)} ✕</button>`).join('') || '<span class="muted">—</span>';
     const renderInvButtons = (kind, list) => list.map((item) => {
       const owned = s.inventory[kind][item.id] || 0;
       const used = cfg[kind].filter((x) => x === item.id).length;
@@ -425,7 +425,7 @@ function renderModalTab() {
         <strong>${item.name}</strong>
         <p>Owned: ${owned} · Free: ${free}</p>
         <div class="row-between">
-          <button class="mini-btn" data-buy-eq="${kind}:${item.id}">${t('buy')} (${item.cost.toLocaleString()} ${item.cur === 'uridium' ? 'URI' : 'CR'})</button>
+          <button class="mini-btn" data-buy-eq="${kind}:${item.id}">${t('buy')} (${item.cost.toLocaleString()} ${item.cur === 'uridium' ? 'LUM' : 'CR'})</button>
           ${free > 0 ? `<button class="mini-btn accent" data-equip="${kind}:${item.id}">${t('equip')}</button>` : ''}
         </div>
       </div>`;
@@ -455,7 +455,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong>❖ ${isIt ? f.nameIt : f.nameEn}</strong>
             <p>DMG ${Math.round(f.dmgMult * 100)}% · SHD ${Math.round(f.shdMult * 100)}% · SPD ${Math.round(f.spdMult * 100)}%</p>
-            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-form="${f.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${f.cost} URI)`}</button>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-form="${f.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${f.cost} LUM)`}</button>
           </div>`;
         }).join('')}
         ${Object.values(DRONE_DESIGNS).map((d) => {
@@ -464,7 +464,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong style="color:${d.color || '#e2e8f0'}">💠 ${d.name}</strong>
             <p>DMG ${Math.round(d.dmgMult * 100)}% · SHD ${Math.round(d.shdMult * 100)}%</p>
-            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-design="${d.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${d.cost} URI)`}</button>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-design="${d.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${d.cost} LUM)`}</button>
           </div>`;
         }).join('')}
         ${Object.values(SHIP_SKINS).map((sk) => {
@@ -472,14 +472,14 @@ function renderModalTab() {
           const act = s.skinId === sk.id;
           return `<div class="item-card">
             <strong>🎨 ${sk.name}</strong>
-            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-skin="${sk.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${sk.cost} URI)`}</button>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-skin="${sk.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${sk.cost} LUM)`}</button>
           </div>`;
         }).join('')}
       </div>
       <strong>${t('shipsTab')} (${t('dronesCount', { n: s.drones })})</strong>
       <div class="row-between">
-        <span class="muted">Iris Drone (+54 DMG each)</span>
-        <button class="mini-btn accent" data-buy-drone="1">${t('buy')} (${DRONE_DEF.baseCost * (s.drones + 1)} URI)</button>
+        <span class="muted">Wisp Drone (+54 DMG each)</span>
+        <button class="mini-btn accent" data-buy-drone="1">${t('buy')} (${DRONE_DEF.baseCost * (s.drones + 1)} LUM)</button>
       </div>
       <div class="grid-cards">
         ${SHIPS.map((sh) => {
@@ -491,7 +491,7 @@ function renderModalTab() {
             <p>${isIt ? sh.descIt : sh.descEn}</p>
             <p>HP ${sh.hp} · SPD ${sh.speed} · Slots ${sh.laserSlots}/${sh.genSlots}</p>
             <button class="mini-btn ${cur ? 'active' : 'accent'}" data-buy-ship="${sh.id}">
-              ${cur ? t('equipped') : owned ? t('equip') : `${t('buy')} (${sh.cost.toLocaleString()} ${sh.cur === 'uridium' ? 'URI' : 'CR'} · Lvl ${sh.level})`}
+              ${cur ? t('equipped') : owned ? t('equip') : `${t('buy')} (${sh.cost.toLocaleString()} ${sh.cur === 'uridium' ? 'LUM' : 'CR'} · Lvl ${sh.level})`}
             </button>
           </div>`;
         }).join('')}
@@ -522,12 +522,12 @@ function renderModalTab() {
         ${AMMO.map((a) => `<div class="item-card">
           <strong style="color:${a.color}">${a.name} (${a.mult}x)</strong>
           <p>+${a.pack} · Owned: ${s.ammo[a.id] || 0}</p>
-          <button class="mini-btn accent" data-buy-ammo="${a.id}">${t('buy')} (${a.cost} ${a.cur === 'uridium' ? 'URI' : 'CR'})</button>
+          <button class="mini-btn accent" data-buy-ammo="${a.id}">${t('buy')} (${a.cost} ${a.cur === 'uridium' ? 'LUM' : 'CR'})</button>
         </div>`).join('')}
         ${Object.values(ROCKETS).map((r) => `<div class="item-card">
           <strong>${r.name} (${r.dmg} DMG)</strong>
           <p>+${r.pack} · Owned: ${s.rockets[r.id] || 0}</p>
-          <button class="mini-btn accent" data-buy-rkt="${r.id}">${t('buy')} (${r.cost} ${r.cur === 'uridium' ? 'URI' : 'CR'})</button>
+          <button class="mini-btn accent" data-buy-rkt="${r.id}">${t('buy')} (${r.cost} ${r.cur === 'uridium' ? 'LUM' : 'CR'})</button>
         </div>`).join('')}
         ${Object.values(LAUNCHER_ROCKETS).map((lr) => {
           const act = s.launcherId === lr.id;
@@ -535,7 +535,7 @@ function renderModalTab() {
             <strong style="color:${lr.color}">🔥 ${lr.name}</strong>
             <p>+${lr.pack} · Owned: ${s.launcherAmmo[lr.id] || 0}</p>
             <div class="row-between">
-              <button class="mini-btn accent" data-buy-lrkt="${lr.id}">${t('buy')} (${lr.cost} URI)</button>
+              <button class="mini-btn accent" data-buy-lrkt="${lr.id}">${t('buy')} (${lr.cost} LUM)</button>
               <button class="mini-btn ${act ? 'active' : ''}" data-sel-lrkt="${lr.id}">${act ? t('equipped') : t('equip')}</button>
             </div>
           </div>`;
@@ -546,7 +546,7 @@ function renderModalTab() {
         ${BOOSTERS.map((b) => `<div class="item-card">
           <strong style="color:${b.color}">${isIt ? b.nameIt : b.nameEn}</strong>
           <p>${engine.hasBooster(b.id) ? t('active') : '1h'}</p>
-          <button class="mini-btn accent" data-buy-boost="${b.id}">${t('buy')} (${b.uridium} URI)</button>
+          <button class="mini-btn accent" data-buy-boost="${b.id}">${t('buy')} (${b.uridium} LUM)</button>
         </div>`).join('')}
       </div>
     `;
@@ -604,18 +604,18 @@ function renderModalTab() {
       const cur = s.mapId === id;
       const locked = s.level < m.reqLevel;
       const col = nodeColor(m);
-      const sub = m.tier === 'lower' ? `${m.faction.toUpperCase()}·SAFE`
-        : m.tier === 'upper' ? `${m.faction.toUpperCase()}·PVP`
-          : m.tier === 'blacklight' ? 'BL⚡'
-            : m.tier === 'pirate' ? (id === '5-3' ? '💎5-3' : '☠')
+      const sub = m.tier === 'lower' ? `${factionName(m.faction)}·SAFE`
+        : m.tier === 'upper' ? `${factionName(m.faction)}·PVP`
+          : m.tier === 'blacklight' ? 'UMBRA'
+            : m.tier === 'pirate' ? (id === '5-3' ? '💎' : '☠')
               : m.id === '4-5' ? '👑BOSS'
-                : m.id === 'CG-1' ? 'CUBI'
+                : m.id === 'CG-1' ? 'HIVE'
                   : `L${m.reqLevel}`;
       return `<g class="starmap-node" data-jump-map="${id}">
         ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="20" fill="none" stroke="#facc15" stroke-width="2.4" stroke-dasharray="4 3"/>` : ''}
         ${m.tier === 'upper' ? `<circle cx="${pos.x}" cy="${pos.y}" r="16" fill="none" stroke="rgba(239,68,68,0.45)" stroke-width="1.2" stroke-dasharray="2 2"/>` : ''}
         <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="13" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 2.8 : 1.8}"/>
-        <text x="${pos.x}" y="${pos.y + 3.5}" text-anchor="middle" fill="${locked ? '#64748b' : '#f8fafc'}" font-size="9" font-weight="700">${id}</text>
+        <text x="${pos.x}" y="${pos.y + 3.5}" text-anchor="middle" fill="${locked ? '#64748b' : '#f8fafc'}" font-size="9" font-weight="700">${mapCode(id)}</text>
         <text x="${pos.x}" y="${pos.y + 23}" text-anchor="middle" fill="${col}" font-size="7.5" font-weight="600">${sub}</text>
       </g>`;
     }).join('');
@@ -623,10 +623,10 @@ function renderModalTab() {
     const tiers = [
       { key: 'lower',      title: '🛡 Lowers (X-1 – X-4 · Safe Zones near Bases & Portals)' },
       { key: 'upper',      title: '⚔️ Uppers (X-5 – X-8 · High Level, NO Safe Zones · Constant PvP)' },
-      { key: 'battle',     title: '🔥 Battle Maps (4-1 – 4-5 · Open PvP, Boss/Über Hub & Special Portals)' },
-      { key: 'pirate',     title: '☠ Pirate Sectors (5-1 – 5-3 · Pirates & Palladium Fog Field)' },
-      { key: 'blacklight', title: '⚡ Blacklight Sectors (1-BL – 3-BL · Endgame High-Gear Zone)' },
-      { key: 'special',    title: '🌌 Special & Event Sectors (Cubikon Graveyard, Dreadnought, Leviathan)' },
+      { key: 'battle',     title: '🔥 Battle Maps (C-1 – C-5 · Open PvP, Boss/Prime Hub & Special Portals)' },
+      { key: 'pirate',     title: '☠ Pirate Sectors (P-1 – P-3 · Pirates & Halcite Fog Field)' },
+      { key: 'blacklight', title: '⚡ Umbral Sectors (K-9, T-9, V-9 · Endgame High-Gear Zone)' },
+      { key: 'special',    title: '🌌 Special & Event Sectors (Brood Spire Graveyard, Dreadnought, Leviathan)' },
     ];
     const allMaps = Object.values(MAPS).filter((m) => !m.isGate && !m.isJackpot);
 
@@ -634,12 +634,12 @@ function renderModalTab() {
       <div class="starmap-svg-wrap">
         <div class="row-between" style="margin-bottom:6px">
           <strong>🌌 Galactic Star Chart (${allMaps.length} Sectors)</strong>
-          <span class="muted">Click any node to Jump CPU (50 URI)</span>
+          <span class="muted">Click any node to use the Jump Drive (50 LUM)</span>
         </div>
         <svg class="starmap-svg" viewBox="0 0 840 420" xmlns="http://www.w3.org/2000/svg">
           <text x="102" y="14" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="700">LOWERS (SAFE)</text>
           <text x="332" y="14" text-anchor="middle" fill="#fb923c" font-size="9" font-weight="700">BATTLE &amp; PIRATE</text>
-          <text x="688" y="14" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">UPPERS (NO SAFE) &amp; BLACKLIGHT</text>
+          <text x="688" y="14" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">UPPERS (NO SAFE) &amp; UMBRAL</text>
           ${edgeLines.join('')}
           ${svgNodes}
         </svg>
@@ -652,7 +652,7 @@ function renderModalTab() {
           <div class="grid-cards">
             ${list.map((m) => {
               const cur = s.mapId === m.id;
-              const zoneTag = m.hasSafeZone ? `${m.faction.toUpperCase()} Safe Zones` : (m.palladiumField ? 'Palladium Field · PvP' : 'NO Safe Zone · PvP');
+              const zoneTag = m.hasSafeZone ? `${factionName(m.faction)} Safe Zones` : (m.palladiumField ? 'Halcite Field · PvP' : 'NO Safe Zone · PvP');
               return `<div class="item-card">
                 <strong>${m.name} ${cur ? '📍' : ''}</strong>
                 <p>Req Lvl ${m.reqLevel} · ${zoneTag}</p>
@@ -672,7 +672,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong>${k.toUpperCase()} Lv.${lvl}/${u.max}</strong>
             <p>+${Math.round(u.bonusPerLvl * 100)}% per level</p>
-            <button class="mini-btn accent" data-up-stat="${k}">${t('upgrade')} (${u.credits * (lvl + 1)} CR + ${u.uridium * (lvl + 1)} URI)</button>
+            <button class="mini-btn accent" data-up-stat="${k}">${t('upgrade')} (${u.credits * (lvl + 1)} CR + ${u.uridium * (lvl + 1)} LUM)</button>
           </div>`;
         }).join('')}
       </div>
@@ -695,7 +695,7 @@ function renderModalTab() {
       <strong>🤖 ${t('petTab')}</strong>
       ${pet.owned ? `
         <div class="item-card">
-          <strong>🤖 P.E.T. 10 · LVL ${pet.level}/15</strong>
+          <strong>🤖 Kite · LVL ${pet.level}/15</strong>
           <p>HP: ${pet.hp}/${pet.maxHp} · Active Gear: ${pet.gear.toUpperCase()} · ${pet.respawnTimer > 0 ? `Respawning (${Math.ceil(pet.respawnTimer)}s)` : 'Online'}</p>
         </div>
         <div class="grid-cards">
@@ -707,9 +707,9 @@ function renderModalTab() {
         </div>
       ` : `
         <div class="item-card">
-          <strong>🤖 P.E.T. 10 Companion</strong>
-          <p>3D AI companion with Auto-Looter, Guard Mode, and Kamikaze AOE (great for Cubikon Protegits!).</p>
-          <button class="mini-btn accent" data-buy-pet="1">${t('buy')} (5,000 URI)</button>
+          <strong>🤖 Kite Companion</strong>
+          <p>3D AI companion with Auto-Looter, Guard Mode, and Kamikaze AOE (great for Brood Spire Broodlings!).</p>
+          <button class="mini-btn accent" data-buy-pet="1">${t('buy')} (5,000 LUM)</button>
         </div>
       `}
       <div class="row-between">
@@ -722,7 +722,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong>${isIt ? sk.nameIt : sk.nameEn}</strong>
             <p>Lv. ${lvl} / ${sk.max}</p>
-            <button class="mini-btn accent" data-up-skill="${sk.id}">${lvl >= sk.max ? 'MAX' : `${t('upgrade')} (${sk.costDisks} Disks)`}</button>
+            <button class="mini-btn accent" data-up-skill="${sk.id}">${lvl >= sk.max ? 'MAX' : `${t('upgrade')} (${sk.costDisks} Cores)`}</button>
           </div>`;
         }).join('')}
       </div>
@@ -734,7 +734,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong>${isIt ? q.titleIt : q.titleEn}</strong>
             <p>${done ? '✓ Completed' : `${Math.min(cur, q.goal)} / ${q.goal}`}</p>
-            <p>+${q.reward.credits} CR · +${q.reward.uridium} URI · +${q.reward.xp} XP</p>
+            <p>+${q.reward.credits} CR · +${q.reward.uridium} LUM · +${q.reward.xp} XP</p>
           </div>`;
         }).join('')}
       </div>
@@ -743,8 +743,8 @@ function renderModalTab() {
     const cbs = s.cbs;
     body.innerHTML = cbs.built ? `
       <div class="item-card">
-        <strong>🏰 Clan Battle Station (Sector 4-4 · ${cbs.faction.toUpperCase()})</strong>
-        <p>Automatically fires at hostile pilots & aliens and repairs allied shields in 4-4.</p>
+        <strong>🏰 Clan Outpost (Sector C-4 · ${factionName(cbs.faction)})</strong>
+        <p>Automatically fires at hostile pilots & aliens and repairs allied shields in C-4.</p>
       </div>
       <div class="grid-cards">
         ${Object.entries(cbs.modules).map(([mod, lvl]) => `<div class="item-card">
@@ -754,7 +754,7 @@ function renderModalTab() {
       </div>
     ` : `
       <div class="item-card">
-        <strong>🏰 Build Clan Battle Station in Sector 4-4</strong>
+        <strong>🏰 Build Clan Outpost in Sector C-4</strong>
         <p>Install a permanent fortified 3D station with defensive laser turrets & shield repair modules.</p>
         <button class="mini-btn accent" data-build-cbs="1">${t('buy')} (100,000 CR)</button>
       </div>
@@ -769,12 +769,12 @@ function renderModalTab() {
 
     body.innerHTML = `
       <div class="gate-machine">
-        <img class="gate-banner-3d" src="./assets/ui/gate_machine_3d.png" alt="3D Galaxy Gate Materializer Reactor">
+        <img class="gate-banner-3d" src="./assets/ui/gate_machine_3d.png" alt="3D Crucible Forge Reactor">
         <div class="row-between">
-          <strong style="color:#facc15">🎰 GALAXY GATE MATERIALIZER</strong>
+          <strong style="color:#facc15">🎰 CRUCIBLE FORGE</strong>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="badge">⚡ Energy: ${s.extraEnergy}</span>
-            <span class="badge" style="color:#c084fc">💎 Palladium: ${s.palladium || 0}</span>
+            <span class="badge" style="color:#c084fc">💎 Halcite: ${s.palladium || 0}</span>
             <span class="badge" style="color:#e879f9">Mult ×${gm.multiplier}</span>
           </div>
         </div>
@@ -784,7 +784,7 @@ function renderModalTab() {
             const rdy = gm.built[g.id] || 0;
             const prt = gm.parts[g.id] || 0;
             return `<button class="mini-btn ${act ? 'active' : ''}" data-select-gate="${g.id}" style="border-color:${act ? g.color : ''}">
-              ${g.id.toUpperCase()} (${prt}/${g.parts})${rdy > 0 ? ` · ✓${rdy}` : ''}
+              ${gateShort(g)} (${prt}/${g.parts})${rdy > 0 ? ` · ✓${rdy}` : ''}
             </button>`;
           }).join('')}
         </div>
@@ -793,19 +793,19 @@ function renderModalTab() {
           <span class="badge">${readyCount > 0 ? `✓ ${readyCount} READY` : 'NOT BUILT YET'}</span>
         </div>
         <div class="progress-bar" style="margin-top:0"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <p class="muted">Scale ${selGate.scale}× · Reward: +${selGate.rewardUri.toLocaleString()} URI · +${selGate.disks} Disks${selGate.unlockDesign ? ` · Unlocks ${selGate.unlockDesign.toUpperCase()}!` : ''}${selGate.waveSet === 'kronos' ? ' · Final Boss: Kronos Leviathan!' : ''}</p>
+        <p class="muted">Scale ${selGate.scale}× · Reward: +${selGate.rewardUri.toLocaleString()} LUM · +${selGate.disks} Cores${selGate.unlockDesign ? ` · Unlocks ${itemName(selGate.unlockDesign)}!` : ''}${selGate.waveSet === 'kronos' ? ' · Final Boss: Kronos Leviathan!' : ''}</p>
         <div class="spin-actions">
-          <button class="mini-btn accent" data-spin-gate="1">🎰 Spin ×1 (${s.extraEnergy > 0 ? '1⚡' : '100 URI'})</button>
+          <button class="mini-btn accent" data-spin-gate="1">🎰 Spin ×1 (${s.extraEnergy > 0 ? '1⚡' : '100 LUM'})</button>
           <button class="mini-btn accent" data-spin-gate="10">🎰 Spin ×10</button>
           <button class="mini-btn accent" data-spin-gate="100">🎰 Spin ×100</button>
           <button class="mini-btn ${readyCount > 0 ? 'active' : ''}" data-enter-gate="${selId}" ${readyCount > 0 ? '' : 'disabled'}>
-            ${readyCount > 0 ? `🌀 Enter ${selGate.id.toUpperCase()} (${readyCount})` : '🔒 Spin to Build'}
+            ${readyCount > 0 ? `🌀 Enter ${gateShort(selGate)} (${readyCount})` : '🔒 Spin to Build'}
           </button>
           <button class="mini-btn" data-exchange-palladium="1" style="border-color:#c084fc;color:#e879f9">
-            💎 Trade Palladium (${Math.floor((s.palladium || 0) / 15)}⚡)
+            💎 Trade Halcite (${Math.floor((s.palladium || 0) / 15)}⚡)
           </button>
         </div>
-        ${gm.lastSpins.length ? `<div class="spin-log">${gm.lastSpins.map((sp) => `<span class="spin-pill ${sp.kind}">${sp.label}</span>`).join('')}</div>` : '<p class="muted">Spin with Extra Energy (from Bonus Boxes & Bosses) or 100 Uridium to assemble Galaxy Gates!</p>'}
+        ${gm.lastSpins.length ? `<div class="spin-log">${gm.lastSpins.map((sp) => `<span class="spin-pill ${sp.kind}">${sp.label}</span>`).join('')}</div>` : '<p class="muted">Spin with Charge (from Supply Pods & Bosses) or 100 Lumen to assemble Crucibles!</p>'}
       </div>
 
       <div class="grid-cards">
@@ -815,7 +815,7 @@ function renderModalTab() {
           return `<div class="item-card">
             <strong style="color:${g.color}">🌀 ${g.name}</strong>
             <p>Parts: ${prt}/${g.parts} · Built: ${rdy} · Scale ${g.scale}×</p>
-            <p>+${g.rewardUri.toLocaleString()} URI · +${g.disks} Disks${g.unlockDesign ? ` · ${g.unlockDesign.toUpperCase()}` : ''}</p>
+            <p>+${g.rewardUri.toLocaleString()} LUM · +${g.disks} Cores${g.unlockDesign ? ` · ${itemName(g.unlockDesign)}` : ''}</p>
             <div class="row-between">
               <button class="mini-btn" data-select-gate="${g.id}">Select</button>
               <button class="mini-btn ${rdy > 0 ? 'accent' : ''}" data-enter-gate="${g.id}" ${rdy > 0 ? '' : 'disabled'}>${rdy > 0 ? 'Enter Gate' : 'Locked'}</button>
@@ -946,7 +946,7 @@ function wireEvents() {
     if (btn.dataset.buyBoost) engine.buyBooster(btn.dataset.buyBoost);
     if (btn.dataset.bid) engine.placeAuctionBid(btn.dataset.bid);
     if (btn.dataset.jumpMap) { if (engine.jumpToMap(btn.dataset.jumpMap)) { closeModal(); return; } }
-    if (btn.dataset.exchangePalladium) engine.exchangePalladium();
+    if (btn.dataset.exchangeHalcite) engine.exchangeHalcite();
     if (btn.dataset.redeemSrc) {
       const inp = el(btn.dataset.redeemSrc);
       if (inp) {
@@ -959,7 +959,7 @@ function wireEvents() {
     if (btn.dataset.startEv) {
       if (btn.dataset.startEv === 'gate') engine.startGalaxyGate();
       if (btn.dataset.startEv === 'jackpot') engine.startJackpot();
-      if (btn.dataset.startEv === 'spaceball') engine.startSpaceball();
+      if (btn.dataset.startEv === 'spaceball') engine.startCometBall();
       closeModal();
       return;
     }
@@ -991,7 +991,7 @@ function wireEvents() {
   el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
   el('portalPrompt').onclick = () => engine.tryJumpPortal();
   el('btnShield').onclick = () => engine.useInstantShield();
-  el('btnBomb').onclick = () => engine.useSmartbomb();
+  el('btnBomb').onclick = () => engine.useNovaBurst();
   el('btnCloak').onclick = () => engine.useCloak();
   el('btnAbility').onclick = () => engine.useShipAbility();
   el('btnEmp').onclick = () => engine.fireEmp();
@@ -1096,7 +1096,7 @@ function wireEvents() {
     if (e.code === 'Digit5') engine.selectAmmo('sab50');
     if (e.code === 'Digit6') engine.selectAmmo('rsb75');
     if (e.code === 'Digit7') engine.useInstantShield();
-    if (e.code === 'Digit8') engine.useSmartbomb();
+    if (e.code === 'Digit8') engine.useNovaBurst();
     if (e.code === 'Digit9') engine.fireEmp();
     if (e.code === 'Digit0') engine.dropMine('acm01');
   });

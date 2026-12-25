@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#050816">
-  <meta name="description" content="DarkOrbit Reborn — unified 2.5D Three.js space MMO with Blender 3D animated ships, faction AI pilots, drone formations, Black Hole sector, Galaxy Gate Alpha, and Trade Auction.">
+  <meta name="description" content="Ember Meridian — unified 2.5D Three.js space MMO with Blender 3D animated ships, faction AI pilots, drone formations, Black Hole sector, Spark Crucible, and Trade Auction.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>DarkOrbit Reborn — 2.5D Space MMO</title>
+  <title>Ember Meridian — 2.5D Space MMO</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -22,7 +22,7 @@
     <!-- Loading Overlay -->
     <div id="loadingOverlay" class="overlay-screen">
       <div class="glass-card center-card">
-        <h1 class="brand">DARKORBIT REBORN</h1>
+        <h1 class="brand">EMBER MERIDIAN</h1>
         <p class="muted" id="loadLabel">Loading Blender 3D Fleet...</p>
         <div class="progress-bar"><div id="loadFill" class="progress-fill" style="width:0%"></div></div>
       </div>
@@ -32,9 +32,9 @@
     <div id="startScreen" class="overlay-screen hidden">
       <div class="glass-card start-card holo-3d">
         <div class="start-hero-3d">
-          <img src="./assets/ui/start_backdrop.png" alt="DarkOrbit Reborn 3D Flagship Vista">
+          <img src="./assets/ui/start_backdrop.png" alt="Ember Meridian 3D Flagship Vista">
           <div class="start-hero-overlay">
-            <h1 class="brand" data-i18n="gameTitle">DARKORBIT REBORN</h1>
+            <h1 class="brand" data-i18n="gameTitle">EMBER MERIDIAN</h1>
             <button id="btnStartLang" class="pill-btn">EN / IT</button>
           </div>
         </div>
@@ -54,16 +54,16 @@
           <label data-i18n="chooseFaction">Choose Company</label>
           <div class="faction-grid" id="factionGrid">
             <button type="button" class="faction-btn active" data-faction="mmo">
-              <strong style="color:#ef4444">MMO</strong>
-              <small>Mars Mining</small>
+              <strong style="color:#ef4444">KHF</strong>
+              <small>Kharon Foundry</small>
             </button>
             <button type="button" class="faction-btn" data-faction="eic">
-              <strong style="color:#38bdf8">EIC</strong>
-              <small>Earth Industries</small>
+              <strong style="color:#38bdf8">TDL</strong>
+              <small>Tidal League</small>
             </button>
             <button type="button" class="faction-btn" data-faction="vru">
-              <strong style="color:#22c55e">VRU</strong>
-              <small>Venus Resources</small>
+              <strong style="color:#22c55e">VDA</strong>
+              <small>Verdant Accord</small>
             </button>
           </div>
         </div>
@@ -92,7 +92,7 @@
           </div>
           <div class="cur-row">
             <span>🪙 <strong id="valCredits">0</strong></span>
-            <span>💎 <strong id="valUridium">0</strong></span>
+            <span>💎 <strong id="valLumen">0</strong></span>
             <span>⚡ <strong id="valEnergyHud">20</strong></span>
           </div>
         </div>
@@ -157,17 +157,17 @@
       <footer class="hud-bottom glass-panel holo-chamfer">
         <div class="ammo-bar" id="ammoBar"></div>
         <div class="action-bar">
-          <button id="btnShield" class="act-btn" title="[7] Instant Shield"><kbd>7</kbd>🛡️<small id="valShieldCd"></small></button>
-          <button id="btnBomb" class="act-btn" title="[8] Smartbomb (20% HP)"><kbd>8</kbd>☢️<small id="valBombCd"></small></button>
-          <button id="btnEmp" class="act-btn" title="[9] EMP-01 (or X)"><kbd>9</kbd>⚡<small id="valEmpCd"></small></button>
+          <button id="btnShield" class="act-btn" title="[7] Flash Shield"><kbd>7</kbd>🛡️<small id="valShieldCd"></small></button>
+          <button id="btnBomb" class="act-btn" title="[8] Nova Burst (20% HP)"><kbd>8</kbd>☢️<small id="valBombCd"></small></button>
+          <button id="btnEmp" class="act-btn" title="[9] Scrambler Pulse (or X)"><kbd>9</kbd>⚡<small id="valEmpCd"></small></button>
           <button id="btnMine" class="act-btn" title="[0] Tactical Mine (or G)"><kbd>0</kbd>💣<small id="valMineCd"></small></button>
           <button id="btnCloak" class="act-btn" title="[Q] Cloak Field"><kbd>Q</kbd>👻<small id="valCloakCd"></small></button>
           <button id="btnRepair" class="act-btn" title="[R] Repair Bot"><kbd>R</kbd>🔧<small id="valRepairCd"></small></button>
           <button id="btnAbility" class="act-btn" title="[T] Ship Special Ability"><kbd>T</kbd>✨<small id="valAbilityCd"></small></button>
           <button id="btnFire" class="act-btn" title="[F] Autofire"><kbd>F</kbd>🔫</button>
           <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
-          <button id="btnHellstorm" class="act-btn" title="[B] HST-2 Hellstorm 5-Salvo"><kbd>B</kbd>🔥<small id="valHst">5/5</small></button>
-          <button id="btnAutoRkt" class="act-btn" title="[U] Auto-Rocket CPU"><kbd>U</kbd>🎯<small>AUTO</small></button>
+          <button id="btnHellstorm" class="act-btn" title="[B] Volley Rack 5-Salvo"><kbd>B</kbd>🔥<small id="valHst">5/5</small></button>
+          <button id="btnAutoRkt" class="act-btn" title="[U] Auto-Rockets"><kbd>U</kbd>🎯<small>AUTO</small></button>
           <button id="btnJump" class="act-btn" title="[E] Jump Portal (3s)"><kbd>E</kbd>⬡</button>
           <button id="btnBoost" class="act-btn" title="[Shift] Boost">💨</button>
         </div>
@@ -190,8 +190,8 @@
             <button class="tab-btn" data-tab="shop">🛒 <span data-i18n="shop">Shop</span></button>
             <button class="tab-btn" data-tab="auction">⚖️ <span data-i18n="auction">Auction</span></button>
             <button class="tab-btn" data-tab="starmap">🗺️ <span data-i18n="starMap">Star Map</span></button>
-            <button class="tab-btn" data-tab="ore">⚙️ <span data-i18n="upgradesSkylab">Upgrades & Skylab</span></button>
-            <button class="tab-btn" data-tab="pilot">🤖 <span data-i18n="pilotPet">Pilot & P.E.T.</span></button>
+            <button class="tab-btn" data-tab="ore">⚙️ <span data-i18n="upgradesSkylab">Upgrades & Orbital Works</span></button>
+            <button class="tab-btn" data-tab="pilot">🤖 <span data-i18n="pilotPet">Pilot & Kite</span></button>
             <button class="tab-btn" data-tab="cbs">🏰 <span data-i18n="cbsTab">Clan Station</span></button>
             <button class="tab-btn" data-tab="events">⚔️ <span data-i18n="events">Events</span></button>
             <button class="tab-btn" data-tab="system">⚙️ <span data-i18n="system">System</span></button>
@@ -213,7 +213,7 @@
     <div id="testModal" class="overlay-screen hidden">
       <div class="glass-card modal-card">
         <div class="modal-head">
-          <strong>DarkOrbit Reborn — Self-Test Engine</strong>
+          <strong>Ember Meridian — Self-Test Engine</strong>
           <button id="btnCloseTest" class="pill-btn">Close</button>
         </div>
         <pre id="testOutput" class="test-output"></pre>
@@ -222,9 +222,6 @@
   </div>
 
   <script src="../../top_buttons.js"></script>
-  <script src="../_kit/storage.js"></script>
-  <script src="../_kit/progression.js"></script>
-  <script src="../_kit/meta-layer.js"></script>
   <script type="module" src="./src/ui.js"></script>
 </body>
 </html>

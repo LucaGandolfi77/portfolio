@@ -1,7 +1,7 @@
 {
-  "name": "DarkOrbit Reborn",
-  "short_name": "DarkOrbit",
-  "description": "Unified 2.5D Three.js space MMO with Blender 3D animated ships, aliens, Black Hole sector, and Galaxy Gate Alpha.",
+  "name": "Ember Meridian",
+  "short_name": "Ember Meridian",
+  "description": "Unified 2.5D Three.js space MMO with Blender 3D animated ships, aliens, Black Hole sector, and Spark Crucible.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",

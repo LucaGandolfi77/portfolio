@@ -1,5 +1,5 @@
 /**
- * DarkOrbit Reborn — Browser Self-Test Engine (?test=1)
+ * Ember Meridian — Browser Self-Test Engine (?test=1)
  */
 import { GameEngine } from './engine.js';
 import { MAPS, MAP_SCALE } from './data.js';
@@ -62,15 +62,15 @@ export function runSelfTests() {
     assert(s2.speed > s1.speed, 'Config 2 has more speed');
   });
 
-  check('5. Direct abilities (Smartbomb, Cloak, Repair Bot & Ship Ability)', () => {
+  check('5. Direct abilities (Nova Burst, Cloak, Repair Bot & Ship Ability)', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
     e.state.player.x = 1200;
     e.state.player.y = 1200;
     const a = e.spawnAlien('streuner', e.state.player.x + 50, e.state.player.y);
     const hp0 = a.hp;
-    assert(e.useSmartbomb(), 'Activated Smartbomb');
-    assert(a.hp < hp0, 'Smartbomb damaged alien');
+    assert(e.useNovaBurst(), 'Activated Nova Burst');
+    assert(a.hp < hp0, 'Nova Burst damaged alien');
     assert(e.useCloak() && e.state.player.cloakTimer > 0, 'Cloak Field works');
     assert(e.useRepairBot() && e.state.player.repairTimer > 0, 'Repair Bot works');
     assert(e.useShipAbility() && e.state.abilityCd > 0, 'Ship Ability works');
@@ -87,7 +87,7 @@ export function runSelfTests() {
     assert(e.state.player.x < x0, 'Pulled toward Black Hole');
   });
 
-  check('7. Galaxy Gate Alpha waves', () => {
+  check('7. Spark Crucible waves', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
     e.startGalaxyGate();
@@ -124,11 +124,11 @@ export function runSelfTests() {
     e.createPilot('Ace', 'mmo');
     assert(e.state.pilots.some((p) => p.faction !== 'mmo'), 'Rival AI pilots spawned');
     const r = e.redeemCode('INFINITY');
-    assert(r.ok && e.state.uridium >= 1_000_000_000 && e.state.credits >= 1_000_000_000, 'INFINITY grants 1B URI + 1B CR');
+    assert(r.ok && e.state.uridium >= 1_000_000_000 && e.state.credits >= 1_000_000_000, 'INFINITY grants 1B LUM + 1B CR');
     assert(e.buyFormation('arrow'), 'Bought Arrow formation');
   });
 
-  check('11. Smartbomb 20% HP & Jackpot 30x3 FFA', () => {
+  check('11. Nova Burst 20% HP & Jackpot 30x3 FFA', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('JP', 'mmo');
     e.startJackpot();
@@ -138,23 +138,23 @@ export function runSelfTests() {
     assert(e.state.event.ffa === true, 'Jackpot switched to All vs All');
   });
 
-  check('12. EMP-01, Mines, P.E.T. 10, Bio, CBS, Spaceball & GG Zeta', () => {
+  check('12. Scrambler Pulse, Mines, Kite, Bio, CBS, Comet Ball & GG Zeta', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Pro', 'mmo');
     e.redeemCode('INFINITY');
     assert(e.fireEmp() && e.dropMine('acm01'), 'EMP & Mine work');
-    assert(e.buyPet() && e.setPetGear('looter'), 'P.E.T. 10 works');
+    assert(e.buyPet() && e.setPetGear('looter'), 'Kite works');
     assert(e.upgradeSkill('fatLaser') && e.buyDroneDesign('havoc'), 'Bio & Havoc work');
-    assert(e.buildCbs() && e.startSpaceball() && e.startGalaxyGate('zeta'), 'CBS, Spaceball & GG Zeta work');
+    assert(e.buildCbs() && e.startCometBall() && e.startGalaxyGate('zeta'), 'CBS, Comet Ball & GG Zeta work');
   });
 
-  check('13. IMMORTAL mode & RSB-75 x6 3s CD & 1-0 quickbar', () => {
+  check('13. IMMORTAL mode & Flare x6 3s CD & 1-0 quickbar', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('God', 'mmo');
     assert(e.redeemCode('IMMORTAL').ok && e.state.immortalMode, 'IMMORTAL activated');
     e.damagePlayer(999999);
     assert(e.state.player.alive && e.state.player.hp === e.getComputedStats().maxHp, 'Restored at <=1 HP');
-    assert(e.useInstantShield() && e.useSmartbomb(), 'Direct 7/8 quickbar actions work');
+    assert(e.useInstantShield() && e.useNovaBurst(), 'Direct 7/8 quickbar actions work');
   });
 
   check('14. Stationary auto-repair & thick upgraded lasers', () => {
@@ -171,7 +171,7 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('TitanKiller', 'mmo');
     e.buildMapEntities('5-3');
-    assert(e.state.aliens.some((a) => a.typeId === 'battleray'), '5-3 has Pirate Battleray');
+    assert(e.state.aliens.some((a) => a.typeId === 'battleray'), '5-3 has Pirate Corsair Carrack');
     e.buildMapEntities('X-9');
     const dn = e.state.dreadnought;
     assert(dn && dn.nodes.length === 4 && !dn.shieldsDown, 'X-9 Dreadnought spawned with 4 generators');
@@ -186,12 +186,12 @@ export function runSelfTests() {
     assert(e.isInPeaceZone(3180 * MAP_SCALE, 420 * MAP_SCALE, 'eic') === false, 'EIC NOT protected at 1-1 portal');
   });
 
-  check('17. Gate Materializer, Space Leviathan (W-1), Beacons & Streaks', () => {
+  check('17. Crucible Forge, Space Leviathan (W-1), Beacons & Streaks', () => {
     const e = new GameEngine(() => 0.25);
     e.createPilot('Legend', 'mmo');
     e.redeemCode('INFINITY');
     const sp = e.spinGateMachine('kronos', 45, true);
-    assert(sp.gatesBuilt === 1 && e.enterBuiltGate('kronos'), 'Gate Materializer builds & enters Kronos');
+    assert(sp.gatesBuilt === 1 && e.enterBuiltGate('kronos'), 'Crucible Forge builds & enters Kronos');
     e.buildMapEntities('W-1');
     assert(e.state.leviathan && e.state.leviathan.segments.length === 6, 'W-1 spawns 6-segment Space Leviathan');
     e.buildMapEntities('4-4');
@@ -213,24 +213,24 @@ export function runSelfTests() {
     assert(Math.abs(e.state.player.angle) < 0.35, 'Ship rotates to face attacked target even while moving');
   });
 
-  check('19. Battlegrounds (4-1..4-5), Ice Meteoroid (B-1), Radiation & Auto-Rocket', () => {
+  check('19. Battlegrounds (4-1..4-5), Rimeheart (B-1), Radiation & Auto-Rocket', () => {
     const e = new GameEngine(() => 0.4);
     e.createPilot('DOVet', 'mmo');
     e.buildMapEntities('4-1');
-    assert(e.state.boxes.length === 24, '4-1 PvP Battleground has 24 Bonus Boxes');
+    assert(e.state.boxes.length === 24, '4-1 PvP Battleground has 24 Supply Pods');
     e.buildMapEntities('4-5');
-    assert(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), '4-5 has Emperor Kristallon');
+    assert(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), '4-5 has Spinneret Empress');
     e.buildMapEntities('1-BL');
-    assert(e.state.aliens.some((a) => a.typeId === 'mindfire'), '1-BL Blacklight has Mindfire Behemoth');
+    assert(e.state.aliens.some((a) => a.typeId === 'mindfire'), '1-BL Umbral has Umbral Colossus');
     e.buildMapEntities('B-1');
     e.state.aliens = [];
     const met = e.spawnAlien('ice_meteoroid', 1500, 1200);
     e.damageAlien(met, 500, 'laser');
-    assert(e.state.aliens.filter((a) => a.typeId === 'icy').length === 4, 'Ice Meteoroid splits into Icy shards');
-    assert(e.triggerSectorEvent('invasion') === 'invasion', 'Emperor Kristallon invasion works');
+    assert(e.state.aliens.filter((a) => a.typeId === 'icy').length === 4, 'Rimeheart splits into Rimeshards');
+    assert(e.triggerSectorEvent('invasion') === 'invasion', 'Spinneret Empress invasion works');
   });
 
-  check('20. HST-2 Hellstorm 5-Salvo, Aegis Pod, Spearhead JAMX & Tractor Beam', () => {
+  check('20. Volley Rack 5-Salvo, Aegis Pod, Spearhead Signal Scour & Tractor Beam', () => {
     const e = new GameEngine(() => 0.45);
     e.createPilot('Elite', 'mmo');
     e.redeemCode('INFINITY');
@@ -242,12 +242,12 @@ export function runSelfTests() {
     const t = e.spawnAlien('kristallon', 1420, 1200);
     e.state.targetId = t.id;
     assert(e.fireHellstorm() && e.state.projectiles.length === 5, 'HST-2 fires 5-missile salvo');
-    assert(e.buyShip('aegis') && e.useShipAbility() && e.state.repairPod, 'Aegis Repair Pod works');
+    assert(e.buyShip('aegis') && e.useShipAbility() && e.state.repairPod, 'Lantern Repair Pod works');
     e.state.abilityCd = 0;
-    assert(e.buyShip('spearhead') && e.useShipAbility(), 'Spearhead JAMX works');
+    assert(e.buyShip('spearhead') && e.useShipAbility(), 'Spearhead Signal Scour works');
   });
 
-  check('21. 50% PRO AI players, unique loadouts, SAB-50 & Allied Aegis heal', () => {
+  check('21. 50% PRO AI players, unique loadouts, Siphon & Allied Aegis heal', () => {
     const e = new GameEngine(() => 0.45);
     e.createPilot('SquadLead', 'mmo');
     e.buildMapEntities('1-2');
@@ -264,14 +264,14 @@ export function runSelfTests() {
     assert(e.state.player.hp > 1000, 'Allied Aegis heals injured player');
   });
 
-  check('22. Full DarkOrbit galaxy tiers, Palladium 5-3 & Home-Base AI respawn/return', () => {
+  check('22. Full galaxy tiers, Halcite 5-3 & Home-Base AI respawn/return', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Galactic', 'mmo');
     e.state.level = 12;
     assert(e.isInPeaceZone(420 * MAP_SCALE, 2180 * MAP_SCALE, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
     assert(e.isInPeaceZone(2920 * MAP_SCALE, 1300 * MAP_SCALE, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
     e.buildMapEntities('5-3');
-    assert(e.state.boxes.some((b) => b.kind === 'palladium'), '5-3 spawns Palladium crystals');
+    assert(e.state.boxes.some((b) => b.kind === 'palladium'), '5-3 spawns Halcite crystals');
     e.buildMapEntities('4-4');
     e.state.pilots = [];
     e.state.pilotTransit = [];
