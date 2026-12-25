@@ -1045,6 +1045,8 @@ export class GameEngine {
       speed: alienSpeed(def),
       dmg: def.dmg,
       size: def.size,
+      tint: def.tint,
+      tint2: def.tint2,
       mode: 'idle',
       bank: 0,
       aggro: 420,

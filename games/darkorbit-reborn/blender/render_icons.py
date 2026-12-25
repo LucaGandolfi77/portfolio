@@ -1,9 +1,10 @@
-"""Render dramatic Blender EEVEE PWA icons for DarkOrbit Reborn."""
-import math
+"""Render dramatic Blender EEVEE PWA icons for Ember Meridian."""
 import os
+import sys
 import bpy
-from build_ships import SHIP_SPECS
-from common import add_box, add_cone, add_ring, add_sphere, make_empty, make_mesh_obj, mat_glow, mat_hull, reset_scene
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import add_ring, make_mesh_obj, mat_glow, reset_scene
 import bmesh
 
 
@@ -13,8 +14,8 @@ def render_icons(icons_dir, thumbs_dir=None):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 16
-    scene.cycles.use_denoising = False
+    scene.cycles.samples = 64
+    scene.cycles.use_denoising = True
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
 
@@ -32,27 +33,15 @@ def render_icons(icons_dir, thumbs_dir=None):
     add_ring(bm_gate, (0, 2.2, -0.4), radius=2.6, thick=0.14, segments=32, sides=6, axis="Y")
     make_mesh_obj("IconGate", bm_gate, gate_mat)
 
-    # Hero Goliath silhouette
-    hull = mat_hull("#e2e8f0", "IconHull", metallic=0.8, roughness=0.25)
-    trim = mat_hull("#b91c1c", "IconTrim", metallic=0.7, roughness=0.3)
-    glow = mat_glow("#f59e0b", "IconThruster", strength=8.0)
-
-    ship = make_empty("HeroShip", location=(0, -0.4, 0.1))
-    ship.rotation_euler = (0.35, -0.35, -0.55)
-    bm_h = bmesh.new()
-    add_cone(bm_h, (0, -1.2, 0), (0, 1.6, 0), 0.55, 0.08, segments=6)
-    add_box(bm_h, (0, -0.2, 0), (0.8, 1.4, 0.35), bevel=0.05)
-    make_mesh_obj("HeroBody", bm_h, hull, parent=ship)
-
-    bm_w = bmesh.new()
-    for s in (-1, 1):
-        add_box(bm_w, (s * 1.1, -0.2, -0.04), (1.4, 0.65, 0.09), bevel=0.02, rot_euler=(0, 0, s * -0.22))
-    make_mesh_obj("HeroWings", bm_w, trim, parent=ship)
-
-    bm_t = bmesh.new()
-    for tx in (-0.35, 0, 0.35):
-        add_cone(bm_t, (tx, -1.0, 0), (tx, -1.9, 0), 0.14, 0.02, segments=8)
-    make_mesh_obj("HeroThrusters", bm_t, glow, parent=ship)
+    # Hero ship: the current flagship model
+    glb = os.path.join(os.path.dirname(icons_dir), "assets", "models", "ships", "goliath.glb")
+    bpy.ops.import_scene.gltf(filepath=glb)
+    for obj in list(bpy.context.selected_objects):
+        if obj.parent is None:
+            obj.location = (0, -0.3, 0.05)
+            obj.rotation_mode = "XYZ"
+            obj.rotation_euler = (0.75, -0.3, -0.5)
+            obj.scale = (0.95, 0.95, 0.95)
 
     # Lighting
     key = bpy.data.lights.new("KeyLight", type="AREA")
@@ -86,3 +75,7 @@ def render_icons(icons_dir, thumbs_dir=None):
         scene.render.filepath = os.path.join(icons_dir, fname)
         bpy.ops.render.render(write_still=True)
     print(f"[blender] Rendered PWA icons -> {icons_dir}")
+
+
+if __name__ == "__main__":
+    render_icons(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "icons"))

@@ -1,4 +1,4 @@
-"""Build 3D Hangar Bay Pedestal GLB & Cycles-rendered 3D UI studio assets for DarkOrbit Reborn."""
+"""Build 3D Hangar Bay Pedestal GLB & Cycles-rendered 3D UI studio assets for Ember Meridian."""
 import math
 import os
 import sys
@@ -193,24 +193,21 @@ def render_start_backdrop():
     reset_scene()
     _setup_cycles(640, 320, samples=16, bg_rgb=(0.01, 0.018, 0.052))
 
-    # Import Goliath + Portal for hero 3D start banner
-    goliath_path = os.path.join(SHIPS_DIR, "goliath.glb")
-    portal_path = os.path.join(STRUCT_DIR, "portal.glb")
-    if os.path.exists(portal_path):
-        bpy.ops.import_scene.gltf(filepath=portal_path)
-        for obj in list(bpy.context.selected_objects):
-            if obj.parent is None:
-                obj.location = (-2.4, 3.2, 0.4)
-                obj.scale = (1.1, 1.1, 1.1)
-                obj.rotation_euler = (1.2, 0.2, 0.4)
-
-    if os.path.exists(goliath_path):
-        bpy.ops.import_scene.gltf(filepath=goliath_path)
-        for obj in list(bpy.context.selected_objects):
-            if obj.parent is None:
-                obj.location = (1.1, 0.2, -0.1)
-                obj.rotation_euler = (0.14, -0.16, -0.65)
-                obj.scale = (1.05, 1.05, 1.05)
+    # The flagship meets the Spinneret Empress in front of a jump gate
+    cast = [
+        (os.path.join(STRUCT_DIR, "portal.glb"), (-0.2, 5.4, 0.6), (1.45, 0.0, 0.15), 0.8),
+        (os.path.join(SHIPS_DIR, "goliath.glb"), (-2.1, -0.6, -0.2), (0.35, 0.25, -0.85), 0.95),
+        (os.path.join(SHIPS_DIR, "vengeance.glb"), (-3.6, 1.8, 0.7), (0.3, 0.3, -0.95), 0.6),
+        (os.path.join(BASE_DIR, "assets", "models", "aliens", "emperor_kristallon.glb"), (2.3, 1.3, 0.1), (0.75, -0.1, 2.35), 0.8),
+    ]
+    for path, loc, rot, k in cast:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        holder = bpy.data.objects.new("Cast", None)
+        bpy.context.scene.collection.objects.link(holder)
+        for obj in [o for o in bpy.data.objects if o not in before and o is not holder and o.parent is None]:
+            obj.parent = holder
+        holder.location, holder.rotation_euler, holder.scale = loc, rot, (k, k, k)
 
     # Glowing cosmic star ring behind
     bm_r = bmesh.new()

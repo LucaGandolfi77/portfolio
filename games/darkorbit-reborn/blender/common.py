@@ -1,4 +1,4 @@
-"""Shared Blender 5.3 helpers for DarkOrbit Reborn 3D models, materials & animations."""
+"""Shared Blender 5.3 helpers for Ember Meridian 3D models, materials & animations."""
 import math
 import os
 import bmesh

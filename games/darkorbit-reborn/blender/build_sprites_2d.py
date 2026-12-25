@@ -1,4 +1,4 @@
-"""Render crisp orthographic top-down transparent 2D sprites from all DarkOrbit Reborn GLB models.
+"""Render crisp orthographic top-down transparent 2D sprites from all Ember Meridian GLB models.
 
 Orientation convention:
 - In Blender, ships/aliens face +Y with dorsal +Z.
@@ -47,7 +47,9 @@ SPRITE_SPECS = [
     ("saboteur",           "aliens/saboteur.glb",            128, "top"),
     ("annihilator",        "aliens/annihilator.glb",         144, "top"),
     ("battleray",          "aliens/battleray.glb",           160, "top"),
-    ("uber_boss",          "aliens/uber_boss.glb",           144, "top"),
+    ("umbral_stalker",     "aliens/umbral_stalker.glb",      160, "top"),
+    ("umbral_colossus",    "aliens/umbral_colossus.glb",     192, "top"),
+    ("rimeshard",          "aliens/rimeshard.glb",           160, "top"),
     ("blacklight_invoke",  "aliens/blacklight_invoke.glb",   160, "top"),
     ("ice_meteoroid",      "aliens/ice_meteoroid.glb",       144, "top"),
     ("emperor_kristallon", "aliens/emperor_kristallon.glb",  160, "top"),
@@ -192,7 +194,7 @@ def render_sprite(key, rel_glb, size):
 
 
 def render_planet(key, col_a, col_b, rim_col, has_ring, noise_scale):
-    """Render high-detail smooth procedural DarkOrbit-style parallax space planets."""
+    """Render high-detail smooth procedural parallax space planets."""
     _reset_scene()
     _setup_cycles(256, samples=24, exposure=-0.1)
 
@@ -221,7 +223,7 @@ def render_planet(key, col_a, col_b, rim_col, has_ring, noise_scale):
     ramp.color_ramp.elements[1].position = 0.64
     ramp.color_ramp.elements[1].color = (*col_b, 1.0)
 
-    # Atmospheric Fresnel rim glow (classic DarkOrbit planet halo)
+    # Atmospheric Fresnel rim glow (planet halo)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.38
     rim_mix = nt.nodes.new("ShaderNodeMix")

@@ -74,16 +74,14 @@ const SPRITE_2D_KEYS = [
   'drone_iris', 'pet10',
   'streuner', 'lordakia', 'saimon', 'mordon', 'devolarium', 'sibelon', 'kristallin', 'kristallon',
   'cubikon', 'protegit', 'singularitas', 'interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray',
-  'uber_boss', 'blacklight_invoke', 'ice_meteoroid', 'emperor_kristallon', 'leviathan_head', 'leviathan_segment',
+  'umbral_stalker', 'blacklight_invoke', 'umbral_colossus', 'ice_meteoroid', 'rimeshard', 'emperor_kristallon', 'leviathan_head', 'leviathan_segment',
   'station', 'portal', 'cbs_station', 'spaceball', 'beacon', 'dreadnought_titan', 'dreadnought_node',
   'bonus_box', 'cargo_box', 'repair_pod',
   'planet_mars', 'planet_earth', 'planet_venus', 'planet_nebula',
 ];
 
-const SPINNING_ALIEN_MODELS = new Set([
-  'streuner', 'saimon', 'sibelon', 'kristallin', 'kristallon', 'cubikon', 'protegit',
-  'singularitas', 'uber_boss', 'blacklight_invoke', 'ice_meteoroid', 'emperor_kristallon',
-]);
+// Only bodies without a front turn on themselves; everything else faces where it flies
+const SPINNING_ALIEN_MODELS = new Set(['cubikon', 'ice_meteoroid']);
 
 export class SpaceRenderer {
   constructor(canvas, overlayCanvas) {
@@ -955,7 +953,8 @@ export class SpaceRenderer {
     for (const a of state.aliens) {
       if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
-      this._syncEntity(a.id, a.model, a.x, a.y, a.angle, a.bank || 0, a.size / 24, dt, a.attackAnim > 0 ? 2.4 : 1.0);
+      const face = SPINNING_ALIEN_MODELS.has(a.model) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
+      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, a.size / 24, dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
     }
 
     for (const box of state.boxes) {
@@ -1867,8 +1866,8 @@ export class SpaceRenderer {
     for (const a of state.aliens) {
       const spriteKey = a.model || a.typeId;
       const drawSize = Math.max(36, a.size * 2.15);
-      const rot = SPINNING_ALIEN_MODELS.has(spriteKey) ? timeNow * (a.isBoss ? 0.55 : 0.9) + a.x * 0.01 : a.angle;
-      if (!drawSprite(spriteKey, a.x, a.y, drawSize, rot)) {
+      const rot = SPINNING_ALIEN_MODELS.has(spriteKey) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
+      if (!drawSprite(spriteKey, a.x, a.y, drawSize, rot, a.tint)) {
         ctx.save();
         ctx.translate(a.x, a.y);
         ctx.fillStyle = a.isBoss ? '#f43f5e' : '#38bdf8';
