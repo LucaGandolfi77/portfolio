@@ -2,6 +2,7 @@
  * Steering, perception and combat behaviour shared by aliens and pilots.
  * Pure simulation code: no DOM, and all randomness goes through engine.rng.
  */
+import { bossAttack, isBossType, resetBoss, updateBoss } from './bosses.js';
 import { ALIENS } from './data.js';
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -188,10 +189,10 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
     return;
   }
 
-  if (!a.enraged && (def.isBoss || a.elite) && a.hp < a.maxHp * 0.35) {
+  if (def.isBoss) updateBoss(engine, a, t, dt);
+  else if (!a.enraged && a.elite && a.hp < a.maxHp * 0.35) {
     a.enraged = true;
     engine.emit('impact', { x: a.x, y: a.y, radius: 200, color: '#f43f5e' });
-    if (def.isBoss) engine.toast(engine.tr('bossEnraged', { name: a.name }));
   }
 
   // --- Movement: blend of closing in / backing off, circling and spacing ---
@@ -233,7 +234,10 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
   a.specialCd = (a.specialCd ?? 3) - dt;
   if (a.specialCd > 0 || t.d > 520) return;
   const haste = a.enraged ? 0.62 : 1;
-  if (role === 'charger') {
+  if (isBossType(a.typeId)) {
+    a.attackAnim = 0.6;
+    a.specialCd = bossAttack(engine, a, t);
+  } else if (role === 'charger') {
     a.specialCd = (5 + engine.rng() * 2.5) * haste;
     const aim = predict(t, 0.5);
     a.dashAng = Math.atan2(aim.y - a.y, aim.x - a.x);
@@ -253,9 +257,9 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
       engine.addBolt(a, base + (i - (n - 1) / 2) * 0.17, speed, a.dmg * 0.75, def.isUmbral ? '#22d3ee' : '#a3e635');
     }
   } else if (role === 'brute') {
-    a.specialCd = (def.isBoss ? 4.2 : 5.4) * haste;
+    a.specialCd = 5.4 * haste;
     a.attackAnim = 0.6;
-    const n = def.isBoss ? 4 : a.elite || def.isUber ? 2 : 1;
+    const n = a.elite || def.isUber ? 2 : 1;
     for (let i = 0; i < n; i++) {
       // First shell on the predicted position, the others cut off the way out
       const aim = predict(t, 0.6 + i * 0.5);
@@ -275,7 +279,10 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
 function idleAlien(engine, a, dt, sep) {
   if (a.mode === 'return') {
     const d = dist(a.x, a.y, a.homeX, a.homeY);
-    if (d < 160) a.mode = 'idle';
+    if (d < 160) {
+      a.mode = 'idle';
+      if (a.bossPhase) resetBoss(a);
+    }
     a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.06 * dt);
     a.shield = Math.min(a.maxShield, a.shield + a.maxShield * 0.1 * dt);
     const ang = Math.atan2(a.homeY - a.y, a.homeX - a.x);

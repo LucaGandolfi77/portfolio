@@ -15,7 +15,10 @@ import {
 import {
   addBolt, addHazard, chainTarget, onPackKill, populatePacks, shootAt, updateBolts, updateDirector, updateHazards,
 } from './encounters.js';
+import { bossSpeed, dismissBrood, dreadnoughtPhase, dreadnoughtSpecial, enterPhase, leviathanPhase, leviathanSpecial } from './bosses.js';
 import { t } from './i18n.js';
+
+const BOSS_HULL = { singularitas: 1.7, mindfire: 2, emperor_kristallon: 2.8 };
 
 export const SAVE_KEY = 'darkorbit_reborn_save_v1';
 
@@ -1027,7 +1030,8 @@ export class GameEngine {
       sy = spot.y;
     }
     // Pack aliens have lighter hulls: they come in groups and should fall quickly
-    const bulk = def.isBoss || def.id === 'cubikon' ? 1 : 0.62;
+    // Bosses last long enough to show all three phases
+    const bulk = BOSS_HULL[def.id] || (def.id === 'cubikon' ? 1 : 0.62);
     const alien = {
       id: `npc_${this.nextId++}`,
       typeId: def.id,
@@ -2447,14 +2451,15 @@ export class GameEngine {
     const p = s.player;
     if (!lv || !lv.alive) return;
 
-    lv.phase += dt * 0.55;
+    enterPhase(this, lv, leviathanPhase(lv), 'leviathan', '#e879f9');
+    lv.phase += dt * 0.55 * (lv.bossPhase >= 3 ? 1.35 : 1);
     const targetX = lv.homeX + Math.sin(lv.phase) * 520;
     const targetY = lv.homeY + Math.sin(lv.phase * 2) * 320;
     const dx = targetX - lv.x;
     const dy = targetY - lv.y;
     const d = Math.hypot(dx, dy);
     if (d > 4) {
-      const spd = 72;
+      const spd = bossSpeed(lv.bossPhase || 1, 72);
       lv.angle = Math.atan2(dy, dx);
       lv.x += (dx / d) * spd * dt;
       lv.y += (dy / d) * spd * dt;
@@ -2488,6 +2493,7 @@ export class GameEngine {
 
     // Head plasma breath
     if (p.alive && !p.inPeaceZone && p.cloakTimer <= 0) {
+      leviathanSpecial(this, lv, p, dt);
       lv.fireCd -= dt;
       if (lv.fireCd <= 0 && dist(lv.x, lv.y, p.x, p.y) < 380) {
         lv.fireCd = 2.6;
@@ -2619,6 +2625,8 @@ export class GameEngine {
     const dn = s.dreadnought;
     const p = s.player;
     if (!dn || !dn.alive || !p.alive || p.cloakTimer > 0) return;
+    enterPhase(this, dn, dreadnoughtPhase(dn), 'dreadnought', '#fb923c');
+    dreadnoughtSpecial(this, dn, p, dt);
     dn.fireCd = Math.max(0, dn.fireCd - dt);
     const d = dist(dn.x, dn.y, p.x, p.y);
     if (d < 520 && dn.fireCd <= 0) {
@@ -2754,6 +2762,12 @@ export class GameEngine {
       // Killing the attacker cancels the strikes it was preparing
       s.hazards = s.hazards.filter((h) => h.ownerId !== alien.id);
       const def = ALIENS[alien.typeId] || ALIENS.streuner;
+      if (alien.bossId) {
+        // Summoned by a boss: no rewards, no replacement
+        this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
+        return;
+      }
+      if (def.isBoss) dismissBrood(this, alien);
       // Kills made by other pilots only pay if the player did a fair share of the damage
       const credited = !attacker || (alien.playerDmg || 0) >= (alien.maxHp + alien.maxShield) * 0.25;
       onPackKill(this, alien, credited, def.credits);
@@ -2782,8 +2796,8 @@ export class GameEngine {
       if (alien.typeId === 'cubikon' || alien.typeId === 'battleray') {
         s.logDisks += 2;
         s.extraEnergy += 3;
-        this.toast('Brood Spire destroyed! +3 Charge!');
-        this.log('Brood Spire hive destroyed! +420 LUM', '#f472b6');
+        this.toast(`${def.name} destroyed! +3 Charge!`);
+        this.log(`${def.name} destroyed! +${def.uridium} LUM`, '#f472b6');
       } else if (def.isUber || def.isBoss || def.splitsIcy) {
         s.logDisks += def.isBoss ? 6 : 2;
         s.extraEnergy += def.isBoss ? 8 : 3;

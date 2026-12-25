@@ -2,7 +2,7 @@
  * Ember Meridian — UI, Input, Minimap, Target Inspector, Star Map, Auction & INFINITY Redeem
  */
 import {
-  AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
+  ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
   ENGINES, FACTIONS, GALAXY_GATES, LASERS, LAUNCHER_ROCKETS, MAPS,
   PET_GEARS, PILOT_SKILLS, QUESTS, ROCKETS, SHIELDS, SHIPS,
   SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, factionName, gateShort, itemName, mapCode, rankForHonor,
@@ -191,14 +191,14 @@ function updateHUD() {
     el('tgtTag').textContent = tgt.id?.startsWith('dread_node')
       ? 'SHIELD GEN'
       : tgt.id === 'dread_core'
-        ? (dn.shieldsDown ? 'VULNERABLE' : 'SHIELDED')
+        ? `${t('bossPhase', { n: dn.bossPhase || 1 })}/3`
         : tgt.id?.startsWith('lev_seg')
           ? 'SEGMENT'
           : tgt.id === 'lev_head'
-            ? 'LEVIATHAN'
+            ? `${t('bossPhase', { n: lv.bossPhase || 1 })}/3`
             : tgt.isPilot
               ? `${tgt.isPro ? '★ PRO · ' : ''}${itemName(tgt.shipId)} · ${itemName(tgt.activeAmmo || 'mcb25')}`
-              : 'ALIEN';
+              : tgt.isBoss || ALIENS[tgt.typeId]?.isBoss ? `BOSS · ${t('bossPhase', { n: tgt.bossPhase || 1 })}/3` : 'ALIEN';
     el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
     el('tgtHpVal').textContent = formatCompact(tgt.hp);
     el('tgtShdBar').style.width = `${(tgt.maxShield || 0) > 0 ? Math.max(0, Math.min(100, (tgt.shield / tgt.maxShield) * 100)) : 0}%`;

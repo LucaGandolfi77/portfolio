@@ -16,6 +16,7 @@ const ASSETS = [
   './src/i18n.js',
   './src/ai.js',
   './src/encounters.js',
+  './src/bosses.js',
   './src/engine.js',
   './src/fx.js',
   './src/renderer.js',
