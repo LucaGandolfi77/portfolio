@@ -1,9 +1,19 @@
 # DarkOrbit Reborn
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-04
+**Ultimo aggiornamento:** 2026-12-25
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.2.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 A unified 2.5D Three.js + Blender 3D space MMO PWA merging the best mechanics of `kalaazu`, `warorbit`, `blackhole-orbit`, and `space-universe`.
@@ -19,5 +29,8 @@ A unified 2.5D Three.js + Blender 3D space MMO PWA merging the best mechanics of
 ## Build & Test
 ```bash
 /opt/homebrew/bin/blender --background --python games/darkorbit-reborn/blender/build_all.py
+# ships only: models, then portraits and 2D sprites
+/opt/homebrew/bin/blender -b --python games/darkorbit-reborn/blender/build_fleet.py
+/opt/homebrew/bin/blender -b --python games/darkorbit-reborn/blender/render_fleet.py -- phoenix goliath
 node --test games/darkorbit-reborn/test/engine.test.mjs
 ```

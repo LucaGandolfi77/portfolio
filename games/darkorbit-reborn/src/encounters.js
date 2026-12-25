@@ -120,7 +120,7 @@ export function spawnPack(engine, typeId, count, x, y, extra = {}, eliteChance =
   const out = [];
   for (let i = 0; i < count; i++) {
     const ang = (i / count) * Math.PI * 2;
-    const r = i === 0 ? 0 : 75;
+    const r = i === 0 ? 0 : 60 + ALIENS[typeId].size * 1.8;
     const a = engine.spawnAlien(typeId, x + Math.cos(ang) * r, y + Math.sin(ang) * r, { packId, homeX: x, homeY: y, ...extra });
     out.push(a);
   }

@@ -8,7 +8,7 @@ import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD } from './data.js';
 import { FxBatch, rgb } from './fx.js';
 
 export const WORLD_SCALE = 0.05; // world units -> Three.js units
-const SHIP_VIS = 1.3; // ships are drawn slightly larger than their hitbox so the hulls read well
+const SHIP_VIS = 1.6; // ships are drawn slightly larger than their hitbox so the hulls read well
 const CULL_DIST = 1500; // entities further than this from the camera are hidden and not animated
 const STAR_TILE = 300;
 
@@ -59,10 +59,6 @@ const MODEL_PATHS = {
   leviathan_head:    './assets/models/aliens/leviathan_head.glb',
   leviathan_segment: './assets/models/aliens/leviathan_segment.glb',
   beacon:            './assets/models/structures/beacon.glb',
-  planet_mars:  './assets/models/structures/planet_mars.glb',
-  planet_earth: './assets/models/structures/planet_earth.glb',
-  planet_venus: './assets/models/structures/planet_venus.glb',
-  planet_nebula:'./assets/models/structures/planet_nebula.glb',
   hangar_bay:   './assets/models/structures/hangar_bay.glb',
   bonus_box:          './assets/models/props/bonus_box.glb',
   cargo_box:          './assets/models/props/cargo_box.glb',
@@ -236,6 +232,9 @@ export class SpaceRenderer {
     stars.frustumCulled = false;
     this.scene.add(stars);
 
+    this._buildPlanet();
+    this._setupReflections();
+
     // Nebula backdrop: painted once per sector, scrolled for parallax
     this.nebulaCanvas = document.createElement('canvas');
     this.nebulaCanvas.width = this.nebulaCanvas.height = 512;
@@ -259,8 +258,80 @@ export class SpaceRenderer {
     this.scene.add(this.borderLine);
   }
 
+  /** Procedural planet with day side, clouds and a thin atmosphere. */
+  _buildPlanet() {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uSeed: { value: 0 }, uBands: { value: 0 },
+        uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uAir: { value: new THREE.Color() },
+      },
+      vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
+        void main() { vP = normalize(position); vN = normalize(mat3(modelMatrix) * normal);
+          vec4 w = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - w.xyz);
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
+        uniform float uTime, uSeed, uBands; uniform vec3 uLow, uHigh, uAir;
+        float h(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        float fbm(vec3 p) { return n(p) * 0.52 + n(p * 2.1) * 0.27 + n(p * 4.3) * 0.14 + n(p * 8.7) * 0.07; }
+        void main() {
+          float a = uTime * 0.006;
+          vec3 p = vec3(vP.x * cos(a) - vP.z * sin(a), vP.y, vP.x * sin(a) + vP.z * cos(a)) + uSeed + 20.0;
+          float land = fbm(p * 3.2 + vec3(0.0, p.y * uBands, 0.0));
+          vec3 col = mix(uLow, uHigh, smoothstep(0.38, 0.62, land));
+          col *= 0.7 + 0.6 * n(p * 14.0);
+          float cloud = smoothstep(0.52, 0.74, fbm(p * 4.6 + 7.0 + a * 2.0));
+          col = mix(col, vec3(0.9), cloud * 0.35);
+          float sun = dot(vN, normalize(vec3(-0.62, 0.55, -0.42)));
+          col *= smoothstep(-0.12, 0.75, sun) * 0.62 + 0.02;
+          float rim = pow(1.0 - max(0.0, dot(vN, vV)), 3.0);
+          col += uAir * rim * smoothstep(-0.25, 0.4, sun) * 0.9;
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.planet = new THREE.Mesh(new THREE.SphereGeometry(17, 64, 40), mat);
+    this.scene.add(this.planet);
+  }
+
+  _paintPlanet(m) {
+    const [low, high, air, bands] = {
+      planet_mars: ['#3a1410', '#b5562c', '#ff9a62', 0],
+      planet_earth: ['#0b2c5e', '#3f7a45', '#6fc3ff', 0],
+      planet_venus: ['#6b4a1c', '#d8b063', '#ffe2a0', 3],
+      planet_nebula: ['#2a1450', '#8a48b8', '#d79bff', 2],
+    }[m.planet] || ['#1e293b', '#64748b', '#93c5fd', 0];
+    const u = this.planet.material.uniforms;
+    u.uLow.value.set(low);
+    u.uHigh.value.set(high);
+    u.uAir.value.set(air);
+    u.uBands.value = bands;
+    u.uSeed.value = [...m.id].reduce((a, c) => (a * 7 + c.charCodeAt(0)) % 50, 0);
+  }
+
+  /** Small studio environment, so metal hulls catch moving highlights when they turn. */
+  _setupReflections() {
+    const env = new THREE.Scene();
+    const panel = (color, k, x, y, z, w, h) => {
+      const c = new THREE.Color(color).multiplyScalar(k);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+      mesh.position.set(x, y, z);
+      mesh.lookAt(0, 0, 0);
+      env.add(mesh);
+    };
+    env.background = new THREE.Color(0x0b1220);
+    panel('#ffffff', 5, -6, 7, -4, 5, 3);
+    panel('#9cc7ff', 2.2, 7, 5, 2, 3, 6);
+    panel('#ffc890', 1.8, 1, 3, 8, 8, 2);
+    const gen = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = gen.fromScene(env, 0.03).texture;
+    gen.dispose();
+  }
+
   _paintNebula(m) {
-    const g = this.nebulaCanvas.getContext('2d');
+    const g = this.nebulaCanvas.getContext('2d', { willReadFrequently: true });
     const S = 512;
     const tint = new THREE.Color(m.bgTint || 0x050816);
     const hsl = { h: 0, s: 0, l: 0 };
@@ -291,6 +362,15 @@ export class SpaceRenderer {
         }
       }
     }
+    // A little grain hides the colour steps of such dark gradients
+    const img = g.getImageData(0, 0, S, S);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const k = (rnd() - 0.5) * 7;
+      img.data[i] += k;
+      img.data[i + 1] += k;
+      img.data[i + 2] += k;
+    }
+    g.putImageData(img, 0, 0);
     this.nebulaTex.needsUpdate = true;
   }
 
@@ -369,6 +449,10 @@ export class SpaceRenderer {
       entries.map(async ([key, url]) => {
         try {
           const gltf = await loader.loadAsync(url);
+          // Tame glowing parts: past ~1 they bleach to white and hide the shape
+          gltf.scene.traverse((o) => {
+            if (o.material?.emissiveIntensity > 0.4) o.material.emissiveIntensity = 0.4;
+          });
           this.templates.set(key, gltf);
         } catch (err) {
           console.warn(`[renderer] Fallback for ${key}:`, err);
@@ -378,6 +462,20 @@ export class SpaceRenderer {
         }
       })
     );
+    this._prewarm();
+  }
+
+  /** Uploads every model and compiles its shaders behind the lobby, not in the first fight. */
+  _prewarm() {
+    const all = new THREE.Group();
+    for (const gltf of this.templates.values()) all.add(gltf.scene);
+    all.scale.setScalar(0.2);
+    this.scene.add(all);
+    this.camera.position.set(0, 38, 24);
+    this.camera.lookAt(0, 0, 0);
+    this.renderer.render(this.scene, this.camera);
+    this.scene.remove(all);
+    for (const gltf of this.templates.values()) all.remove(gltf.scene);
   }
 
   resize() {
@@ -664,6 +762,7 @@ export class SpaceRenderer {
       this.focusReady = false;
       this.trails.clear();
       this._paintNebula(m);
+      this._paintPlanet(m);
       this.borderLine.scale.set(size.w * WORLD_SCALE, 1, size.h * WORLD_SCALE);
       const tint = m.bgTint || 0x050816;
       this.scene.background.setHex(tint);
@@ -674,14 +773,13 @@ export class SpaceRenderer {
     this._moveFocus(state, dt);
 
     // Background 3D Planet
+    this.planet.visible = !!m.planet;
     if (m.planet) {
-      const pid = `planet_${m.id}`;
-      activeIds.add(pid);
-      const rec = this._syncEntity(pid, m.planet, 0, 0, 0, 0, 2.6, dt, 0.35);
       // Strong parallax: the planet drifts slowly across the view over the whole sector
       const cx = size.w * WORLD_SCALE * 0.5;
       const cz = size.h * WORLD_SCALE * 0.45;
-      rec.group.position.set(this.focus.x + (cx - this.focus.x) * 0.22, -30, this.focus.z - 8 + (cz - this.focus.z) * 0.22);
+      this.planet.position.set(this.focus.x + 16 + (cx - this.focus.x) * 0.2, -46, this.focus.z - 14 + (cz - this.focus.z) * 0.2);
+      this.planet.material.uniforms.uTime.value = timeNow;
     }
 
     // Player Ship + Skin
@@ -819,7 +917,7 @@ export class SpaceRenderer {
     for (const a of state.aliens) {
       if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
-      this._syncEntity(a.id, a.model, a.x, a.y, a.angle, a.bank || 0, a.size / 20, dt, a.attackAnim > 0 ? 2.4 : 1.0);
+      this._syncEntity(a.id, a.model, a.x, a.y, a.angle, a.bank || 0, a.size / 24, dt, a.attackAnim > 0 ? 2.4 : 1.0);
     }
 
     for (const box of state.boxes) {
@@ -951,8 +1049,8 @@ export class SpaceRenderer {
       const a = Math.min(1, l.life / 0.1);
       const c = rgb(l.color);
       fx.laser(l.x0, l.y0, l.x1, l.y1, width, c, a);
-      fx.dot(l.x0, l.y0, width * 5, c, a, 0.4);
-      fx.dot(l.x1, l.y1, width * 7, c, a * 0.9, 0.5);
+      fx.dot(l.x0, l.y0, width * 3, c, a * 0.8, 0.4);
+      fx.dot(l.x1, l.y1, width * 5, c, a * 0.8, 0.5);
     }
     for (const tb of state.tractorBeams || []) {
       fx.beam(tb.x0, tb.y0, tb.x1, tb.y1, 4, 12, rgb(0x22d3ee), 0.7, 0.35);
@@ -973,8 +1071,8 @@ export class SpaceRenderer {
     for (const b of state.bolts || []) {
       const c = rgb(b.color);
       fx.beam(b.x - b.vx * 0.12, b.y - b.vy * 0.12, b.x, b.y, 2, 9, c, 0, 0.9);
-      fx.dot(b.x, b.y, 22, c, 1.1);
-      fx.dot(b.x, b.y, 9, rgb(0xffffff), 1);
+      fx.dot(b.x, b.y, 17, c, 0.9);
+      fx.dot(b.x, b.y, 6, rgb(0xffffff), 0.9);
     }
     // Telegraphs: the inner ring closes in; when it meets the outer one, the hit lands
     for (const h of state.hazards || []) {
@@ -1012,6 +1110,31 @@ export class SpaceRenderer {
     };
   }
 
+  /** Yellow arrow at the edge of the view that leads to a squad battle out of sight. */
+  _drawSkirmishPointer(ctx, state, w, h) {
+    const k = state.skirmish;
+    if (!k) return;
+    const dx = k.x - state.player.x;
+    const dy = k.y - state.player.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 520) return;
+    const ang = Math.atan2(dy, dx);
+    const r = Math.min(w, h) * 0.3;
+    ctx.save();
+    ctx.translate(w / 2 + Math.cos(ang) * r, h / 2 + Math.sin(ang) * r);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(`${Math.round(d / 10)}`, 0, 24);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-9, 10);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-9, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   _renderOverlay(state, m, dt) {
     const ctx = this.ctx2d;
     const w = this.canvas.clientWidth || window.innerWidth;
@@ -1026,6 +1149,8 @@ export class SpaceRenderer {
       ctx.fillStyle = '#38bdf8';
       ctx.fillText(`⬡ ${portal.label}`, sc.x, sc.y);
     }
+
+    this._drawSkirmishPointer(ctx, state, w, h);
 
     const drawUnitHud = (u, label, color) => {
       const sc = this._project(u.x, u.y, 1.8);
@@ -2045,6 +2170,10 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    this._drawSkirmishPointer(ctx, state, w, h);
 
     // 19. Screen-Space 2D Shield Hit Flash & Low-HP / Radiation Warning Vignette
     if (this.shieldFlash > 0) {

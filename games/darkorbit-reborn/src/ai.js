@@ -155,7 +155,7 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
     alertPack(engine, a);
   }
 
-  const sep = separation(a, s.aliens, a.size + 46);
+  const sep = separation(a, s.aliens, a.size * 1.7 + 50);
   if (!t) {
     if (a.mode === 'fight' || a.mode === 'flee') a.mode = 'return';
     idleAlien(engine, a, dt, sep);
@@ -358,7 +358,7 @@ export function choosePilotTarget(engine, pl, dt, ctx) {
 export function flyPilotCombat(engine, pl, t, spd, dt, ctx) {
   const s = engine.state;
   const toT = Math.atan2(t.y - pl.y, t.x - pl.x);
-  const sep = separation(pl, s.pilots, 85);
+  const sep = separation(pl, [...s.pilots, s.player], 95);
 
   if (!ctx.isJackpot && !pl.retreatT && !pl.recovering && pl.hp < pl.maxHp * 0.26) pl.retreatT = 5.5;
   if (pl.retreatT > 0 || pl.cloakTimer > 0) {

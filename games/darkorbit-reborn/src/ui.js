@@ -339,6 +339,14 @@ function drawMinimap(s, m) {
     ctx.fillStyle = '#f43f5e';
     ctx.fillRect(s.leviathan.x * sx - 4, s.leviathan.y * sy - 4, 8, 8);
   }
+  if (s.skirmish) {
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.skirmish.x * sx, s.skirmish.y * sy, 7 + Math.sin(performance.now() / 180) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
   for (const bc of s.beacons || []) {
     ctx.fillStyle = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
     ctx.fillRect(bc.x * sx - 3, bc.y * sy - 3, 6, 6);

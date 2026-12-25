@@ -1406,12 +1406,8 @@ export class GameEngine {
       return null;
     }
 
-    const changed = s.targetId !== best.id;
     s.targetId = best.id;
     s.autoFire = true;
-    if (changed) {
-      this.toast(`🎯 Locked: ${best.label}`);
-    }
     return best;
   }
 
