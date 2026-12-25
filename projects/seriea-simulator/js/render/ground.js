@@ -7,7 +7,7 @@ import { GLTFLoader } from '../../../../games/_vendor/three-addons/GLTFLoader.js
 const col = (c) => new THREE.Color(c);
 export const WEATHER = {
   day: { sky: ['#3f8fd6', '#a9d6f0', '#e9f3ee'], sun: '#fff0d2', power: 3.0, hemi: ['#cfe8ff', '#7f9468', 1.55], dir: [46, 62, 26], fog: ['#cfe3ea', 190, 560], lamp: 0, expo: 1.0, wet: 0, rim: 0.3 },
-  evening: { sky: ['#1c2c63', '#e07a5f', '#ffc98a'], sun: '#ffb27a', power: 2.0, hemi: ['#8c9be0', '#5a4a4e', 1.35], dir: [-58, 26, 34], fog: ['#d99a86', 130, 520], lamp: 1, expo: 1.05, wet: 0, rim: 0.55 },
+  evening: { sky: ['#1c2c63', '#e07a5f', '#ffc98a'], sun: '#ffd2a6', power: 2.9, hemi: ['#b3bdf0', '#6a6a55', 2.3], dir: [-58, 26, 34], fog: ['#d99a86', 130, 520], lamp: 1, expo: 1.05, wet: 0, rim: 0.55 },
   rain: { sky: ['#5f7183', '#93a3ad', '#b9c3c4'], sun: '#dfe8f0', power: 1.25, hemi: ['#c9d6e0', '#5f6b5c', 1.9], dir: [20, 70, 20], fog: ['#a3b0b6', 70, 330], lamp: 0.85, expo: 0.98, wet: 1, rim: 0.4 },
   fog: { sky: ['#c3c9c9', '#d3d6d1', '#dcdcd4'], sun: '#fff3df', power: 1.2, hemi: ['#e6eaea', '#8b917f', 1.9], dir: [30, 60, 20], fog: ['#cfd3ce', 26, 125], lamp: 0.7, expo: 1.0, wet: 0.3, rim: 0.25 },
 };
@@ -59,7 +59,7 @@ export class Ground {
         void main(){ vec3 q=normalize(d); float y=max(q.y,0.); vec3 k=mix(c,b,smoothstep(0.,.22,y)); k=mix(k,a,smoothstep(.12,.75,y));
           float sd=max(dot(q,normalize(s)),0.); k+=sc*(pow(sd,260.)*1.4+pow(sd,10.)*.16)*cl;
           vec2 p=q.xz/(y+.16)*1.5+t*.004; float f=n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17; k=mix(k,mix(vec3(1.),sc,.35)*.97,smoothstep(.52,.80,f)*smoothstep(.02,.2,y)*.75*cl);
-          gl_FragColor=vec4(k,1.);
+          k=mix(k,mix(c*.55,vec3(.10,.22,.07),.7),(1.-smoothstep(-.06,-.01,q.y))); gl_FragColor=vec4(k,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });

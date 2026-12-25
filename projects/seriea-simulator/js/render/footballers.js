@@ -9,6 +9,7 @@ export const PATTERNS = ['solid', 'stripes', 'hoops', 'halves', 'sash', 'band', 
 export const SKINS = ['#f3cbae', '#e6b48f', '#d69d74', '#b97a50', '#8d5734', '#5f3a24'];
 export const HAIRS = ['#17120f', '#33211a', '#5a3a22', '#8a5a2c', '#c99a4f', '#a3401f', '#9b9a98'];
 
+const SIZE = 1.14; // a touch larger than life: they must read on a phone
 const ATLAS = 8, CELL = 128; // 64 faces
 let kit = null;
 
@@ -102,7 +103,7 @@ vec3 kitColor(vec3 p,vec3 n){
       float x=two>.5?q.x+.5:q.x*1.; float d=two>.5?(q.x<0.?t:u):u; vec2 c2=two>.5?vec2(fract(q.x+1.),q.y+.5):vec2(q.x+.5,q.y+.5);
       bool in1=two>.5?abs(q.x)<1.:abs(q.x)<.5; 
       if(in1&&c2.y>0.&&c2.y<1.){ float a=texture2D(tDigits,vec2((d+c2.x)/10.,1.-c2.y)).a; vec3 lum=vec3(.2126,.7152,.0722); 
-        vec3 ink=uC; float base=dot(c,lum); if(abs(dot(ink,lum)-base)<.22) ink=base>.32?vec3(.02):vec3(1.); c=mix(c,ink,a); } } }
+        float la=dot(uA,lum),lb=uPattern<.5?la:dot(uB,lum),li=dot(uC,lum); vec3 ink=min(abs(li-la),abs(li-lb))>.16?uC:(la+lb)*.5>.24?vec3(.02):vec3(1.); c=mix(c,ink,a); } } }
   return c;
 }
 `;
@@ -194,7 +195,7 @@ export class Footballer {
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7);
     this.rig.add(this.mesh);
     // Build: height and breadth, the same rig.
-    const h = f.height / 1.82, w = h * f.build; this.scale = h; this.root.scale.set(w, h, w);
+    const h = f.height / 1.82, w = h * f.build; this.scale = h * SIZE; this.root.scale.set(w * SIZE, h * SIZE, w * SIZE);
     this.mixer = new THREE.AnimationMixer(this.rig); this.act = {};
     for (const [n, c] of Object.entries(kit.clips)) { const a = this.mixer.clipAction(c); this.act[n] = a; a.enabled = true; if (!kit.info[n].loop) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } }
     this.phase = Math.random(); this.w = { idle: 1, jog: 0, run: 0, back: 0 }; this.once = null; this.base = 'idle'; this.speed = 0;
