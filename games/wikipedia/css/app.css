@@ -110,7 +110,7 @@ a.btn { text-decoration: none; }
 .clue-box li::before { content: attr(data-n); position: absolute; left: 0; top: .28em; font: 700 13px var(--sans); }
 .clue-box li:not(:last-child) { font-size: 17px; color: var(--text-2); }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
-.opt { min-height: 54px; border-radius: 22px !important; padding: 6px 12px; font-weight: 600; font-size: 16px; line-height: 1.18; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.opt { min-height: 54px; border-radius: 22px !important; padding: 6px 12px; font-weight: 600; font-size: 16px; line-height: 1.18; text-align: center; overflow-wrap: anywhere; hyphens: manual; }
 .opt.gone { visibility: hidden; }
 .goal { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; flex: none; }
 .goal .art { width: 52px; height: 52px; } .goal small { font-size: 14px; font-weight: 600; } .goal h2 { font-size: 22px; } .goal > div { flex: 1; min-width: 0; }
@@ -129,7 +129,7 @@ a.btn { text-decoration: none; }
 .entry { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; text-align: left; border-radius: 14px; }
 .entry .art { width: 40px; height: 40px; } .entry span { font: 600 17px/1.2 var(--serif); } .entry em { font: 600 12px var(--sans); background: var(--goal); color: var(--text); border-radius: 8px; padding: 2px 7px; margin-left: 6px; white-space: nowrap; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
-.shelf button, .shelf div { min-height: 58px; border-radius: 16px; border: 1px solid var(--line); padding: 6px; text-align: center; font: 600 14.5px/1.15 var(--serif); display: grid; place-items: center; overflow-wrap: anywhere; hyphens: auto; }
+.shelf button, .shelf div { min-height: 58px; border-radius: 16px; border: 1px solid var(--line); padding: 6px; text-align: center; font: 600 14.5px/1.15 var(--serif); display: grid; place-items: center; overflow-wrap: anywhere; hyphens: manual; }
 .shelf div { hyphens: none; font: 500 13px/1.2 var(--sans); border-style: dashed; color: var(--text-2); }
 .shelf-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .shelf-head .art { width: 48px; height: 48px; } .shelf-head h2 { flex: 1; margin: 0; }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-height: 60px; flex-wrap: wrap; } .set:first-child { border: 0; }
@@ -152,7 +152,7 @@ a.btn { text-decoration: none; }
 /* short or wide screens */
 @media (max-width: 360px) {
   .bar { gap: 8px; } .bar .mid { padding: 0 12px; gap: 8px; } .dots { gap: 3px; } .dots i { width: 7px; height: 7px; } .dots i.now { width: 11px; }
-  .home header p { font-size: 14px; padding: 5px 12px; } .card { padding-right: 12px; gap: 10px; } .opt { hyphens: none; }
+  .home header p { font-size: 14px; padding: 5px 12px; } .card { padding-right: 12px; gap: 10px; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .card, .card.big { min-height: 84px; grid-template-columns: 68px 1fr; } .card .art, .card.big .art { width: 68px; height: 68px; } .home h1 { font-size: 52px; } .card h2 { font-size: 22px; }

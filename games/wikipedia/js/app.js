@@ -131,6 +131,11 @@ async function start(kind) {
         me.stop = () => clearInterval(tick);
       },
       stop() { clearInterval(tick); const r = cd ? cd.ratio() : 0; cd?.pause(); return r; },
+      /** Shows points and the dot at once, together with the answer. */
+      mark(right, score) {
+        sum.textContent = num(me.results.reduce((s, x) => s + x.score, score));
+        dots.children[i].className = right ? 'now on' : 'now miss';
+      },
       verdict(right, title, body, a, next) {
         const lang = getLang();
         const go = btn(i + 1 < list.length ? t('next') : t('finish'), next, { ic: 'next', glass: false, cls: 'solid' });
@@ -145,7 +150,6 @@ async function start(kind) {
     if (me.over) return;
     me.results.push(r);
     me.added.push(...S.discover(st, r.ids, TODAY())); save();
-    sum.textContent = num(me.results.reduce((s, x) => s + x.score, 0));
   }
   results(me);
 }

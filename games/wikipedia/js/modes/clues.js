@@ -55,6 +55,7 @@ export function cluesRound(ctx, { article, options, live = null }) {
       if (locked) return;
       locked = true;
       const left = ctx.stop(), score = right ? clueScore(used, left) : 0;
+      ctx.mark(right, score);
       play(right ? 'good' : 'bad');
       chips.remove(); foot.remove();
       tint(box, right ? 'good' : null);

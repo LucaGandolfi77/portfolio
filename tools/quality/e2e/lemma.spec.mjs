@@ -68,7 +68,11 @@ for (const lang of ['it', 'en']) {
   test(`more read and route from start to end, ${lang}`, async ({ page }) => {
     const { errors, calls } = await open(page, { lang, settings: { motion: 'reduced' } });
     await page.click('[data-mode=duel]');
-    for (let i = 0; i < 10; i++) { await duel(page, lang, i !== 3); await next(page); }
+    for (let i = 0; i < 10; i++) {
+      await duel(page, lang, i !== 3);
+      await expect(page.locator('.bar .mid > span').last()).toHaveText(String((i + 1 - (i >= 3)) * 100)); // points arrive with the answer
+      await next(page);
+    }
     await home(page); await expect(page.locator('.score b')).toHaveText('900');
     await page.locator('.row .btn').first().click();
     await page.click('[data-mode=route]');

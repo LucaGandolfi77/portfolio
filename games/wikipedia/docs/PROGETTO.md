@@ -36,3 +36,13 @@ Una sola tela WebGL disegna lo sfondo e lo rifrange sotto i pannelli: funziona a
 5. **Vetrario / Glasswork**
 
 Cartella `games/wikipedia/` e id `wikipedia` non cambiano.
+
+## Verifiche (25/12/2026)
+
+- Test: 20 di logica e contenuto; 17 nel browser, passati in Chromium e in WebKit (tutte le modalità dall'inizio alla fine, in italiano e inglese; Identikit anche con testo dal vivo e con la rete caduta).
+- Senza rete: dopo una visita e con il server spento, tutte le modalità partono in entrambi i motori.
+- Formati: 320×568, 375×667, 390×844, 667×375, 844×390, 1280×800; ogni titolo dell'elenco, nelle due lingue, sta nel suo riquadro.
+- Contrasto misurato sui pixel in WebKit, chiaro e scuro: testo almeno 6,4:1, titolo grande almeno 4,3:1.
+- Fluidità su Mac a 390×844 @3x: circa 60 fps in Chromium (anche con CPU rallentata 4 volte) e in WebKit; fotogramma peggiore 87 ms.
+- Fatti: numeri e nomi confrontati in automatico con le voci; il senso di ogni frase non è stato riletto da una seconda persona.
+- **Non verificato:** iPhone reale, Safari del simulatore (Xcode non installato), luce con l'inclinazione su un dispositivo vero.

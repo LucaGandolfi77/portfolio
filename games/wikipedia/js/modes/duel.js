@@ -30,6 +30,7 @@ export function duelRound(ctx, { a, b, winner, ratio }) {
       locked = true;
       const left = ctx.stop(), right = side === win, lose = win === 'a' ? 'b' : 'a';
       const score = duelScore(right, left);
+      ctx.mark(right, score);
       play(right ? 'good' : 'bad');
       or.remove();
       cards.a.el.disabled = cards.b.el.disabled = true;

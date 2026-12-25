@@ -56,6 +56,7 @@ if (!isReduced()) springEl(here, { s: 0.86, o: 0.4 }, {}, { stiffness: 260, damp
       if (locked) return;
       locked = true;
       const left = ctx.stop(), score = right ? routeScore(moves, par, hints, left) : 0;
+      ctx.mark(right, score);
       play(right ? 'good' : 'bad');
       const best = shortestPath(graph, from, to);
       chips.remove(); foot.remove(); count.textContent = moves;
