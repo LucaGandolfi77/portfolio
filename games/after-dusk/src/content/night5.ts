@@ -12,7 +12,7 @@ const lit = (w: World) => ROOMS.filter((r) => w.place.lamp(r).on).length;
 
 export const night5: Night = {
   n: 5, title: ['La linea', 'The line'], zone: 'house', spawn: 'hall', rain: 1, tags: {},
-  furnish: { house: (w) => home(w, { wall: !w.flags.has('open5'), coat: [.7, 6.0, 90] }) },
+  furnish: { house: (w) => home(w, { wall: !w.flags.has('open5'), coat: [.7, 4.2, 90] }) },
   dial: () => null,
   beats: [
     { id: 'n5_ring', at: 22.8, place: ['house', 'hall'], goal: ['Il telefono dell’ingresso', 'The hall phone'],

@@ -12,7 +12,8 @@ float cookie(float c) { float r = acos(clamp(c, -1., 1.)); return smoothstep(.46
 vec3 glow(vec3 ro, vec3 rd, float d) {
   vec3 s = vec3(0.);
   for (int i = 0; i < LAMPS; i++) { vec3 q = ro - uLp[i].xyz; float b = dot(rd, q), c = dot(q, q) + .12; float k = 1. / sqrt(max(c - b * b, .05)); float a = k * (atan((d + b) * k) - atan(b * k)); s += uLc[i] * a * uLp[i].w; }
-  return s * uFog;
+  /* sodium goes grey in thick air, or the whole street turns pink */
+  return mix(s, vec3(dot(s, vec3(.3, .59, .11))), .34) * uFog;
 }
 vec3 fogged(vec3 col, vec3 wp) {
   vec3 v = wp - uEye; float d = length(v); vec3 rd = v / max(d, 1e-3); float n = noise(wp * .22 + vec3(uTime * .05, 0., uTime * .03));
@@ -76,7 +77,7 @@ void main() {
   /* tangent frame from derivatives, so no tangents are stored */
   vec3 dp1 = dFdx(vW), dp2 = dFdy(vW); vec2 du1 = dFdx(vU), du2 = dFdy(vU); vec3 a2 = cross(dp2, N), a1 = cross(N, dp1); vec3 T = a2 * du1.x + a1 * du2.x, B = a2 * du1.y + a1 * du2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); vec2 q = texture(uNrm, uvw).rg * 2. - 1.;
   bool ground = layer == 12 || layer == 13; float up = clamp(N.y, 0., 1.); float wet = ground ? uRain * up : 0.; float pud = wet * smoothstep(.34, .10, h); q *= 1. - pud;
-  if (pud > .01 && uRain > .9) { vec2 rp = vW.xz * 5.; q += pud * .16 * vec2(sin(rp.x * 3. + uTime * 9. + noise(vec3(rp, uTime * 3.)) * 9.), cos(rp.y * 3. - uTime * 8. + noise(vec3(rp.yx, uTime * 3.)) * 9.)); }
+  if (pud > .01 && uRain > .9) { vec2 rp = vW.xz * 11.; q += pud * .045 * exp(-length(vW - uEye) * .12) * vec2(sin(rp.x * 3. + uTime * 9. + noise(vec3(rp, uTime * 3.)) * 9.), cos(rp.y * 3. - uTime * 8. + noise(vec3(rp.yx, uTime * 3.)) * 9.)); }
   vec3 n = normalize(T * im * q.x + B * im * q.y + N * 1.1); 
   float rough = layer == 7 || layer == 8 || layer == 6 ? .32 : layer == 11 ? .42 : layer == 4 || layer == 5 ? .5 : layer == 20 ? .45 : .85; rough = mix(rough, .30, wet * .7); rough = mix(rough, .06, pud); alb *= 1. - wet * .35;
   vec3 L = vec3(0.);

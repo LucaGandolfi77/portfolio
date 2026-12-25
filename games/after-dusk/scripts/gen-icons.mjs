@@ -1,79 +1,15 @@
-/**
- * Generates PWA icons (192/512 normal + maskable + favicon.svg) and initial
- * wide/tall screenshots from deterministic SVG art via sharp.
- */
-import sharp from 'sharp';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const outIcons = join(root, 'public', 'icons');
-const outScreens = join(root, 'public', 'screens');
-
-function iconSvg(size, maskable = false) {
-  const pad = maskable ? size * 0.14 : 0;
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = (size - pad * 2) * 0.34;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <defs>
-    <radialGradient id="sky" cx="50%" cy="42%" r="70%">
-      <stop offset="0%" stop-color="#19253f"/>
-      <stop offset="55%" stop-color="#0b101d"/>
-      <stop offset="100%" stop-color="#05070c"/>
-    </radialGradient>
-    <radialGradient id="lamp" cx="50%" cy="38%" r="48%">
-      <stop offset="0%" stop-color="#ffd99a" stop-opacity="0.9"/>
-      <stop offset="45%" stop-color="#e59b52" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="${size}" height="${size}" fill="url(#sky)"/>
-  <circle cx="${cx}" cy="${cy * 0.85}" r="${r * 1.45}" fill="url(#lamp)"/>
-  <!-- Phone silhouette -->
-  <rect x="${(cx - r * 0.56).toFixed(1)}" y="${(cy - r * 0.92).toFixed(1)}" width="${(r * 1.12).toFixed(1)}" height="${(r * 1.84).toFixed(1)}" rx="${(r * 0.2).toFixed(1)}" fill="#0e1422" stroke="#ffd99a" stroke-width="${(size * 0.018).toFixed(1)}"/>
-  <rect x="${(cx - r * 0.44).toFixed(1)}" y="${(cy - r * 0.7).toFixed(1)}" width="${(r * 0.88).toFixed(1)}" height="${(r * 1.38).toFixed(1)}" rx="${(r * 0.08).toFixed(1)}" fill="#142338"/>
-  <!-- Glowing call pulse -->
-  <circle cx="${cx}" cy="${(cy - r * 0.06).toFixed(1)}" r="${(r * 0.22).toFixed(1)}" fill="#ffcf86"/>
-  <circle cx="${cx}" cy="${(cy - r * 0.06).toFixed(1)}" r="${(r * 0.34).toFixed(1)}" fill="none" stroke="#ffcf86" stroke-width="${(size * 0.01).toFixed(1)}" opacity="0.5"/>
-  <!-- Shadow eyes peeking from bottom corner -->
-  <ellipse cx="${(cx - r * 0.72).toFixed(1)}" cy="${(cy + r * 0.52).toFixed(1)}" rx="${(r * 0.07).toFixed(1)}" ry="${(r * 0.045).toFixed(1)}" fill="#ff3b52"/>
-  <ellipse cx="${(cx - r * 0.5).toFixed(1)}" cy="${(cy + r * 0.52).toFixed(1)}" rx="${(r * 0.07).toFixed(1)}" ry="${(r * 0.045).toFixed(1)}" fill="#ff3b52"/>
-</svg>`;
-}
-
-function screenSvg(w, h) {
-  const cx = w / 2;
-  const cy = h * 0.46;
-  const u = Math.min(w, h);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs>
-    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#080c17"/>
-      <stop offset="55%" stop-color="#172038"/>
-      <stop offset="100%" stop-color="#2b1e2c"/>
-    </linearGradient>
-    <radialGradient id="cone" cx="50%" cy="42%" r="48%">
-      <stop offset="0%" stop-color="#ffd594" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#070910" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="${w}" height="${h}" fill="url(#dusk)"/>
-  <circle cx="${cx}" cy="${cy}" r="${u * 0.42}" fill="url(#cone)"/>
-  <text x="${cx}" y="${(h * 0.44).toFixed(0)}" text-anchor="middle" font-family="Georgia,serif" font-size="${(u * 0.11).toFixed(0)}" fill="#f6efe2" letter-spacing="4">AFTER DUSK</text>
-  <text x="${cx}" y="${(h * 0.52).toFixed(0)}" text-anchor="middle" font-family="Inter,sans-serif" font-size="${(u * 0.036).toFixed(0)}" fill="#ffd594" letter-spacing="3">KEEP THE LINE OPEN</text>
-</svg>`;
-}
-
-await mkdir(outIcons, { recursive: true });
-await mkdir(outScreens, { recursive: true });
-
-await writeFile(join(outIcons, 'favicon.svg'), iconSvg(128, false));
-for (const size of [192, 512]) {
-  await sharp(Buffer.from(iconSvg(size, false))).png().toFile(join(outIcons, `icon-${size}.png`));
-  await sharp(Buffer.from(iconSvg(size, true))).png().toFile(join(outIcons, `maskable-${size}.png`));
-}
-await sharp(Buffer.from(screenSvg(1280, 720))).png().toFile(join(outScreens, 'shot-wide.png'));
-await sharp(Buffer.from(screenSvg(750, 1334))).png().toFile(join(outScreens, 'shot-tall.png'));
-console.log('Generated After Dusk PWA icons and initial screenshots.');
+/* Icons from one drawing: a hallway, one lamp, and a receiver left off the hook. node scripts/gen-icons.mjs [wide capture] [tall capture] */
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import sharp from 'sharp';
+const pub = fileURLToPath(new URL('../public/', import.meta.url)); fs.mkdirSync(path.join(pub, 'icons'), { recursive: true }); fs.mkdirSync(path.join(pub, 'screens'), { recursive: true });
+const cord = Array.from({ length: 46 }, (_, i) => { const t = i / 45, a = t * Math.PI * 13; return `${(318 + t * 64 + Math.cos(a) * 13).toFixed(1)},${(372 + t * 140 + Math.sin(a) * 7).toFixed(1)}`; }).join(' ');
+const art = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="l" cx="256" cy="150" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f6cf86"/><stop offset=".22" stop-color="#b98a45"/><stop offset=".6" stop-color="#3a3222"/><stop offset="1" stop-color="#0a1110"/></radialGradient>
+<linearGradient id="f" x1="0" y1="330" x2="0" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1a0f0b"/><stop offset="1" stop-color="#5a2417"/></linearGradient></defs>
+<rect width="512" height="512" fill="#0a1110"/><g transform="translate(256 256) scale(${k}) translate(-256 -256)">
+<path d="M-90-90H602V602H-90z" fill="url(#l)"/><path d="M-90 602 196 336H316L602 602z" fill="url(#f)"/><path d="M-90-90 196 176H316L602-90z" fill="#c69a55" opacity=".32"/>
+<path d="M196 176H316V336H196z" fill="#070b0b"/><path d="M196 176-90-90M316 176 602-90M196 336-90 602M316 336 602 602" stroke="#0a1110" stroke-width="5" opacity=".7"/>
+<path d="M241 336V262q-7-34 15-40 22 6 15 40v74z" fill="#010202"/><ellipse cx="256" cy="112" rx="46" ry="15" fill="#ffe9b8"/>
+<polyline points="${cord}" fill="none" stroke="#0a0d0d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="rotate(-24 236 392)"><path d="M118 382q118-66 236 0l8 34q2 16-14 18l-44 4q-14 0-17-14l-4-17q-47-14-94 0l-4 17q-3 14-17 14l-44-4q-16-2-14-18z" fill="#0b0f0f" stroke="#e2ab55" stroke-width="5"/></g></g></svg>`;
+fs.writeFileSync(path.join(pub, 'icons/favicon.svg'), art(1)); for (const s of [192, 512]) for (const [n, k] of [['icon', 1], ['maskable', .82]]) await sharp(Buffer.from(art(k)), { density: 144 }).resize(s, s).png({ compressionLevel: 9 }).toFile(path.join(pub, `icons/${n}-${s}.png`));
+for (const [f, n, w, h] of [[process.argv[2], 'wide', 1280, 720], [process.argv[3], 'tall', 750, 1334]]) if (f) await sharp(f).resize(w, h).png({ compressionLevel: 9, palette: true, quality: 85 }).toFile(path.join(pub, `screens/shot-${n}.png`));

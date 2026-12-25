@@ -1,15 +1,16 @@
 {
   "name": "after-dusk",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0",
   "type": "module",
-  "description": "After Dusk — A first-person 3D psychological thriller PWA about overcoming the fear of dark shadows at night.",
+  "description": "After Dusk: a first-person horror story about keeping the line open until six.",
   "scripts": {
     "icons": "node scripts/gen-icons.mjs",
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host --port 4173",
     "test": "vitest run",
+    "budget": "node scripts/budget.mjs",
     "typecheck": "tsc --noEmit",
     "kit": "python3 blender/layout.py && ${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python blender/build.py -- ${BAKE:-bake} && node scripts/pack.mjs ${BAKE:-bake}"
   },
@@ -33,7 +34,7 @@
   "versioning": {
     "id": "after-dusk",
     "type": "game",
-    "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "status": "beta",
+    "releaseDate": "2026-12-25"
   }
 }

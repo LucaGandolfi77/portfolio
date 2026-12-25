@@ -69,7 +69,9 @@ export class Stage {
     for (let i = 0; i < 4; i++) { const n = near[i]; const p = u.uLp.value[i] as THREE.Vector4, c = u.uLc.value[i] as THREE.Vector3; if (!n) { c.set(0, 0, 0); p.set(0, -99, 0, 0); continue; } const seen = e.outdoor || w.place.sees(w.emma.x, w.emma.z, n.l.def.p[0], n.l.def.p[2]) ? 1 : 0; const key = n.l.def.id; const old = p.w; if (this.slots[i] !== key) { this.slots[i] = key; p.w = seen; } else p.w = old + (seen - old) * Math.min(1, dt * 5); p.set(...n.l.def.p, p.w); this.lampColour(n.l, c, n.l.def.power * .0062 * (e.outdoor ? 1 : 1.6)); }
     this.flash = Math.max(0, this.flash - dt * 1.6); u.uFlash.value = this.flash; u.uTorch.value += (torch.on - u.uTorch.value) * Math.min(1, dt * 14); (u.uTp.value as THREE.Vector3).copy(torch.p); (u.uTd.value as THREE.Vector3).copy(torch.d);
     // the eye: quick to flinch, slow to open
-    const lum = Math.max(w.emma.lit * .9, u.uTorch.value * .38, this.flash), want = 3.5 - 2.55 * Math.min(1, lum * 1.15); this.exposure += (want - this.exposure) * Math.min(1, dt * (want < this.exposure ? 2.2 : .45)); this.rain.visible = e.outdoor && w.rain > .02; this.sky.visible = e.outdoor || this.zone?.id === 'house';
+    const at = (d: number) => { const x = w.emma.x - Math.sin(w.emma.yaw) * d, z = w.emma.z - Math.cos(w.emma.yaw) * d; return w.place.sees(w.emma.x, w.emma.z, x, z) ? w.place.light(x, z) : w.emma.lit; };
+    // the eye opens for what it looks at, not for the lamp overhead
+    const lum = Math.max(w.emma.lit * .2 + at(2.5) * .28 + at(5) * .3, u.uTorch.value * .38, this.flash), want = 3.5 - 2.55 * Math.min(1, lum * 1.15); this.exposure += (want - this.exposure) * Math.min(1, dt * (want < this.exposure ? 2.2 : .45)); this.rain.visible = e.outdoor && w.rain > .02; this.sky.visible = e.outdoor || this.zone?.id === 'house';
   }
   private slots: string[] = [];
   render(dt: number): void {

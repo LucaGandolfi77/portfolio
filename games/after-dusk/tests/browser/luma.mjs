@@ -1,0 +1,4 @@
+// node tests/browser/luma.mjs <shots dir>... : is the dark still readable? the brightest twentieth of each picture, away from the buttons
+import fs from 'node:fs'; import sharp from 'sharp'; let n = 0, low = 0; const all = [];
+for (const d of process.argv.slice(2)) for (const f of fs.readdirSync(d).filter((x) => /^\d+-n?.*\.jpg$/.test(x) && !/^(00|99)/.test(x))) { const m = await sharp(`${d}/${f}`).metadata(); const b = await sharp(`${d}/${f}`).extract({ left: 0, top: Math.round(m.height * .17), width: Math.round(m.width * .62), height: Math.round(m.height * .27) }).greyscale().raw().toBuffer(); const s = [...b].sort((a, c) => a - c), hi = s[Math.floor(s.length * .95)], mid = s[s.length >> 1]; n++; all.push(mid); if (hi < 26) { low++; console.log('dark', d.split('/').pop(), f, 'p95', hi, 'median', mid); } }
+all.sort((a, b) => a - b); console.log(`${n} pictures, ${low} too dark to read, median grey ${all[n >> 1]}/255`); process.exit(low > n * .06 ? 1 : 0);
