@@ -37,7 +37,7 @@ try {
       J.step = (I, dt) => { if (inFrame) { stepped++; return real(want, dt); } want = I; stepped = 0; if (D.busy) { out++; return real(I, dt); } let n = 0; while (!stepped && n++ < 240) { if (J.ui || J.mode !== 'play') { frame(); break; } frame(); } longest = Math.max(longest, n); if (n >= 240) { jams.push(`${J.mode} at ${J.p.x.toFixed(1)},${J.p.z.toFixed(1)}`); throw new Error(`the game stopped: ${jams[0]}`); } };
       J.afterWeighing = () => { if (inFrame) return aw(); for (let n = 0; n < 1500 && !J.ui; n++) frame(); if (!J.ui) throw new Error('the scales never gave a verdict'); };
       const talks = ['interact', 'choose', 'close'].map(k => [k, J[k]]); for (const [k, f] of talks) J[k] = (...a) => { const r = f(...a); if (!inFrame && J.ev.length && !D.busy) frame(); return r; };
-      let res, err = ''; try { res = playNight({ journey: J, seed: 5, from: zone, until: next, finale, mood: 'kind', difficulty: 'story' }); } catch (e) { err = e.message; }
+      let res, err = ''; try { res = playNight({ journey: J, seed: 5, from: zone, until: next, finale, scarab: finale === 'secret', mood: 'kind', difficulty: 'story' }); } catch (e) { err = e.message; }
       if (J.mode === 'ending') { duat.ui(); }
       const o = { fails: res?.fails || [], err, to: J.zone.id, outcome: J.outcome, shown: !document.getElementById('ending').hidden && document.getElementById('ending-title').textContent, sec: Math.round(res?.B.stats.time || 0), frames, longest, out, boss: J.state.bosses.join() };
       D.renderer.render = draw; J.step = real; J.afterWeighing = aw; for (const [k, f] of talks) J[k] = f; duat.hold = false; return o;
