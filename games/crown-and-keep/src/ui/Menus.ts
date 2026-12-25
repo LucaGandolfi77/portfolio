@@ -4,11 +4,11 @@ import type { Scenario } from '../campaign/types';
 import { LORE, type Trust } from '../core/civText';
 import { CHAPTERS } from '../core/recipeText';
 import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice, type CivId } from '../core/civs';
-import { DIFFICULTIES } from '../core/difficulty';
+import { DIFFICULTIES, TEMPERS, type Temper } from '../core/difficulty';
 import { FEATS } from '../core/feats';
 import { clockText, t } from '../core/i18n';
-import { MAP_TYPES } from '../core/map';
-import type { MatchSummary, Owner } from '../core/types';
+import { MAP_SIZES, MAP_TYPES, type MapSize } from '../core/map';
+import { type MatchSummary, OWNER_COLORS, type Owner } from '../core/types';
 import type { SkirmishSetup } from '../core/uiTypes';
 import { WEATHERS, parseWeather } from '../core/weather';
 import type { Settings } from '../engine/persistence';
@@ -31,13 +31,13 @@ export class Menus {
   private note = '';
   private confirming = '';
   /** Whose people is being chosen. */
-  private side: 'civ' | 'rival' = 'civ';
+  private side: Owner = 0;
 
   constructor(
     parent: HTMLElement,
     private readonly game: Game,
   ) {
-    this.setup = { ...game.settings.setup };
+    this.setup = structuredClone(game.settings.setup);
     this.root.className = 'menus';
     this.root.hidden = true;
     parent.append(this.root);
@@ -72,6 +72,14 @@ export class Menus {
   }
 
   /** Where the models of the chosen people are. */
+  private chosen(side: Owner): CivChoice {
+    return (side ? this.setup.rivals[side - 1]?.civ : this.setup.civ) ?? 'crown';
+  }
+
+  private banner(side: Owner, action: string, label: string): string {
+    return `<button data-m="${action}" class="side" style="--side:${OWNER_COLORS[side]}">${this.face(this.chosen(side))}<span><small>${label}</small><b>${this.peopleName(this.chosen(side))}</b></span>${icon('chevron')}</button>`;
+  }
+
   private models(id: CivId): string {
     const { game } = this;
     const [key, look] = game.dressed(id) ? (['ready', 'check'] as const) : game.arriving.has(id) ? (['coming', 'clock'] as const) : game.missing.has(id) ? (['away', 'lock'] as const) : (['asleep', 'clock'] as const);
@@ -194,13 +202,18 @@ export class Menus {
         );
       }
       case 'skirmish': {
-        const { map, difficulty, wealth } = this.setup;
+        const { map, difficulty, wealth, rivals, size } = this.setup;
         const maps = [...MAP_TYPES, 'random'] as const;
+        const many = rivals.length > 1;
         return this.frame(
           t('m.skirmish'),
-          `<div class="versus">${(['civ', 'rival'] as const).map((side) => `<button data-m="side:${side}" class="${side}">${this.face(this.setup[side] ?? 'crown')}<span><small>${t(side === 'civ' ? 'm.mine' : 'm.theirs')}</small><b>${this.peopleName(this.setup[side] ?? 'crown')}</b></span>${icon('chevron')}</button>`).join('')}</div>
+          `<div class="versus sides">${this.banner(0, 'side:0', t('m.mine'))}${rivals
+            .map((rival, i) => `<div class="rival">${this.banner((i + 1) as Owner, `side:${i + 1}`, many ? t('m.rivalN', { n: i + 1 }) : t('m.theirs'))}<div>${this.choice(`temper${i}`, TEMPERS.map((temper) => [temper, t(`m.${temper}`)]), rival.temper)}${many ? `<button class="round" data-m="drop:${i}" aria-label="${t('m.dropRival')}">${icon('close')}</button>` : ''}</div></div>`)
+            .join('')}${rivals.length < 3 ? `<button class="more" data-m="add">+ ${t('m.addRival')}</button>` : ''}</div>
+           ${rivals.some((rival) => rival.temper === 'guardian') ? `<p class="about">${t('m.guardiand')}</p>` : ''}${many ? `<p class="about">${t('m.freeForAll')}</p>` : ''}
            <div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
-           <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p></div><div>
+           <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p>
+           <h3>${t('m.size')}</h3>${this.choice('size', MAP_SIZES.filter((n) => !many || n > 64).map((n) => [String(n), t(`m.size${n}`)]), String(size))}<p class="about">${t(`m.size${size}d`)}</p></div><div>
            <h3>${t('m.rival')}</h3>${this.choice('difficulty', DIFFICULTIES.map((d) => [d, t(`m.${d}`)]), difficulty)}<p class="about">${t(`m.${difficulty}d`)}</p>
            <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}
            <h3>${t('m.weather')}</h3><div class="skies">${this.choice('weather', (['random', ...WEATHERS] as const).map((w) => [w, t(`w.${w}`)]), this.setup.weather ?? 'random')}</div></div></div>`,
@@ -208,13 +221,13 @@ export class Menus {
         );
       }
       case 'peoples': {
-        const chosen = this.setup[this.side] ?? 'crown';
+        const chosen = this.chosen(this.side);
         const tile = (id: CivChoice) => `<button data-m="people:${id}" aria-pressed="${id === chosen}" class="${id === chosen ? 'on' : ''}">${this.face(id)}<span>${id === 'random' ? t('m.random') : t(`civ.${id}.short`)}</span></button>`;
         const card = chosen === 'random'
           ? `<h3>${t('m.random')}</h3><p>${t('m.lot')}</p>`
           : `<h3>${t(`civ.${chosen}`)}</h3><p class="about">${t(`civ.${chosen}.about`)}</p><dl><dt class="gift">${t('m.gift')}</dt><dd>${t(`civ.${chosen}.gift`)}</dd><dt class="flaw">${t('m.flaw')}</dt><dd>${t(`civ.${chosen}.flaw`)}</dd><dt class="wonder">${t('m.power')}: ${t(`pow.${chosen}`)}</dt><dd>${t(`powd.${chosen}`)}</dd><dt class="wonder">${t(`mon.${chosen}`)}</dt><dd>${t(`mond.${chosen}`)}</dd></dl><p class="about">${t('m.craft')} ${stars(CIVS[chosen].craft)}</p>${this.models(chosen)}<details class="lore"><summary>${t('m.known')}</summary><p>${this.lore(chosen, LORE[chosen][0])}</p></details>`;
         return this.frame(
-          t(this.side === 'civ' ? 'm.mine' : 'm.theirs'),
+          t(this.side ? 'm.theirs' : 'm.mine'),
           `<div class="peoples"><div class="tribes">${CIV_GROUPS.map((group) => `<h3>${t(`m.g.${group}`)}</h3><div>${CIV_IDS.filter((id) => CIVS[id].group === group).map(tile).join('')}${group === 'silly' ? tile('random') : ''}</div>`).join('')}</div><article aria-live="polite">${card}</article></div>`,
           this.button('back', t('m.choose'), 'main'),
         );
@@ -250,7 +263,7 @@ export class Menus {
         const m = game.scenario?.scenario;
         const sure = (id: string, label: string) => (this.confirming === id ? t('m.tapAgain') : label);
         const goals = game.scenarioStatus?.objectives ?? [];
-        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${t(game.world.sideLabel(0))} – ${t(game.world.sideLabel(1))} · ${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
+        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${game.world.sides.map((o) => `<b style="color:${OWNER_COLORS[o]}">${t(game.world.sideLabel(o))}</b>${game.world.fallen.has(o) ? ` (${t('m.out')})` : ''}`).join(' – ')} · ${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
           ${goals.length ? `<ul class="aims scroll">${goals.map((o) => `<li class="${o.done ? 'done' : ''}">${icon(o.done ? 'check' : o.optional ? 'star' : 'target')}${o.text}${o.showCount ? ` <b>${o.current}/${o.target}</b>` : ''}</li>`).join('')}</ul>` : ''}
           <nav>${this.button('resume', t('m.resume'), 'main')}${this.button('freeze', t('m.orders'))}
           <div class="row">${this.button('go:settings', t('m.settings'), 'small')}${this.button('go:help', t('m.help'), 'small')}</div>
@@ -273,12 +286,12 @@ export class Menus {
     const last = won && !!tale && !next;
     const note = scenario && won ? CHAPTERS[scenario.id] : undefined;
     const reason = summary.reason === 'conquest' && !won ? 'lostConquest' : summary.reason;
-    const row = (label: string, value: (o: Owner) => number | string) => `<tr><th>${label}</th><td class="us">${value(0)}</td><td class="them">${value(1)}</td></tr>`;
+    const row = (label: string, value: (o: Owner) => number | string) => `<tr><th>${label}</th>${summary.sides.map((o) => `<td style="color:${OWNER_COLORS[o]}">${value(o)}</td>`).join('')}</tr>`;
     const total = (o: Owner) => Math.round(Object.values(summary.stats[o].gathered).reduce((a, b) => a + b, 0));
     return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial ? stars(result.stars) : ''}</header>
       <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}${note ? `<p class="lore">${this.lore(scenario!.id, note.lore[0])}</p>` : ''}
       ${result.feats.map((id) => `<p class="feat">${icon('star')}<b>${t(`f.${id}`)}</b> ${t(`fd.${id}`)}</p>`).join('')}
-      <div class="numbers"><table><thead><tr><th></th><td class="us">${t(this.game.world.sideLabel(0))}</td><td class="them">${t(this.game.world.sideLabel(1))}</td></tr></thead><tbody>
+      <div class="numbers"><table><thead><tr><th></th>${summary.sides.map((o) => `<td style="color:${OWNER_COLORS[o]}">${summary.sides.length > 2 ? `${this.face(this.game.world.civs[o])}<span class="sr">${t(this.game.world.sideLabel(o))}</span>` : t(this.game.world.sideLabel(o))}</td>`).join('')}</tr></thead><tbody>
       ${row(t('m.score'), (o) => summary.stats[o].score)}${row(t('m.gathered'), total)}${row(t('m.trained'), (o) => summary.stats[o].unitsTrained)}${row(t('m.killed'), (o) => summary.stats[o].unitsKilled)}${row(t('m.lost'), (o) => summary.stats[o].unitsLost)}${row(t('m.built'), (o) => summary.stats[o].buildingsBuilt)}</tbody></table>
       <div class="charts"><figure><figcaption>${t('m.chartArmy')}</figcaption><canvas data-chart="0"></canvas></figure><figure><figcaption>${t('m.chartWealth')}</figcaption><canvas data-chart="2"></canvas></figure></div></div></div>
       <footer>${last ? this.button('story', t('m.epilogue'), 'main') : next ? this.button(`mission:${next.id}`, t('m.next'), 'main') : this.button('restart!', t('m.again'), 'main')}${next || last ? this.button('restart!', t('m.again')) : ''}${this.button('menu', t('m.toMenu'))}</footer></section>`;
@@ -295,7 +308,7 @@ export class Menus {
       canvas.height = height * ratio;
       const ctx = canvas.getContext('2d')!;
       ctx.scale(ratio, ratio);
-      const lines = summary.stats.map((side) => side.history.map((entry) => entry[column]));
+      const lines = summary.sides.map((owner) => summary.stats[owner].history.map((entry) => entry[column]));
       const top = Math.max(1, ...lines.flat());
       ctx.font = '11px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(240,230,205,.65)';
@@ -308,9 +321,9 @@ export class Menus {
       ctx.lineTo(width, height - 14.5);
       ctx.stroke();
       lines.forEach((line, owner) => {
-        ctx.strokeStyle = owner ? '#e8705f' : '#6fb0ff';
+        ctx.strokeStyle = OWNER_COLORS[owner as Owner];
         ctx.lineWidth = 2;
-        ctx.setLineDash(owner ? [5, 3] : []);
+        ctx.setLineDash([[], [5, 3], [2, 3], [9, 3, 2, 3]][owner]!);
         ctx.beginPath();
         line.forEach((value, i) => ctx.lineTo((i / Math.max(1, line.length - 1)) * (width - 2) + 1, height - 15 - (value / top) * (height - 32)));
         ctx.stroke();
@@ -363,17 +376,34 @@ export class Menus {
         this.tale = value as Tale;
         return this.again();
       case 'start': return game.startMission(this.mission.id);
-      case 'skirmish': return game.startSkirmish({ ...this.setup });
+      case 'skirmish': return game.startSkirmish(structuredClone(this.setup));
       case 'map':
         this.setup.map = value as SkirmishSetup['map'];
         return this.again();
       case 'side':
-        this.side = value as 'civ' | 'rival';
-        this.summon(this.setup[this.side] ?? 'crown');
+        this.side = Number(value) as Owner;
+        this.summon(this.chosen(this.side));
         return this.go('peoples');
       case 'people':
-        this.setup[this.side] = value as CivChoice;
+        if (this.side) this.setup.rivals[this.side - 1]!.civ = value as CivChoice;
+        else this.setup.civ = value as CivChoice;
         this.summon(value as CivChoice);
+        return this.again();
+      case 'temper0':
+      case 'temper1':
+      case 'temper2':
+        this.setup.rivals[Number(action.at(-1))]!.temper = value as Temper;
+        return this.again();
+      case 'add':
+        this.setup.rivals.push({ civ: 'random', temper: 'warlike' });
+        // Three or four need room.
+        if (this.setup.size === 64) this.setup.size = 96;
+        return this.again();
+      case 'drop':
+        this.setup.rivals.splice(Number(value), 1);
+        return this.again();
+      case 'size':
+        this.setup.size = Number(value) as MapSize;
         return this.again();
       case 'difficulty':
         this.setup.difficulty = value as SkirmishSetup['difficulty'];

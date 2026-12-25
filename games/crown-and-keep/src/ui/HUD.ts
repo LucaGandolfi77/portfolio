@@ -2,6 +2,7 @@ import { BUILDING_DEFS, TECH_DEFS, UNIT_DEFS } from '../core/config';
 import { POWERS } from '../core/powers';
 import { clockText, hasKey, t } from '../core/i18n';
 import { RESOURCE_ORDER, STANCES, type BuildingKind, type Cost, type FloatingKind, type ResourceType, type Stance, type TechId, type Unit, type UnitKind, type Vec2 } from '../core/types';
+import { OWNER_COLORS } from '../core/types';
 import type { Game } from '../engine/Game';
 import { GARRISON } from '../sim/World';
 import { Minimap } from './Minimap';
@@ -208,15 +209,15 @@ export class HUD {
     if (goals!.hidden) return;
     const { dominion } = world;
     const html = `<div class="sites" role="group" aria-label="${t('h.sites')}">${world.sites
-      .map(({ kind, holder }, i) => `<button data-a="site:${i}" class="${holder === 0 ? 'ours' : holder === 1 ? 'theirs' : ''}" aria-label="${t(`site.${kind}`)}: ${t(holder === 0 ? 'site.ours' : holder === 1 ? 'site.theirs' : 'site.free')}">${icon(kind)}<i></i></button>`)
-      .join('')}${dominion ? `<b class="${dominion.owner ? 'theirs' : 'ours'}">${t(dominion.owner ? 'h.enemyDominion' : 'h.dominion', { time: clockText(Math.max(0, world.dominionLeft!)) })}</b>` : ''}</div>`;
+      .map(({ kind, holder }, i) => `<button data-a="site:${i}" style="${holder === -1 ? '' : `--side:${OWNER_COLORS[holder]}`}" class="${holder === -1 ? '' : 'held'}" aria-label="${t(`site.${kind}`)}: ${t(holder === 0 ? 'site.ours' : holder > 0 ? 'site.theirs' : 'site.free')}">${icon(kind)}<i></i></button>`)
+      .join('')}${world.placesNeeded < world.sites.length && !dominion ? `<b aria-label="${t('h.tally', { n: world.held(0), of: world.placesNeeded })}">${world.held(0)}/${world.placesNeeded}</b>` : ''}${dominion ? `<b style="color:${OWNER_COLORS[dominion.owner]}">${t(dominion.owner ? 'h.enemyDominion' : 'h.dominion', { time: clockText(Math.max(0, world.dominionLeft!)) })}</b>` : ''}</div>`;
     if (html !== this.goalsShown) {
       this.goalsShown = html;
       goals!.innerHTML = html;
     }
     goals!.querySelectorAll<HTMLElement>('.sites i').forEach((bar, i) => {
-      const { sway } = world.sites[i]!;
-      bar.style.cssText = `width:${Math.abs(sway) * 100}%;background:var(--${sway < 0 ? 'red' : 'blue'})`;
+      const { sway, by } = world.sites[i]!;
+      bar.style.cssText = `width:${sway * 100}%;background:${OWNER_COLORS[by]}`;
     });
   }
 
@@ -266,7 +267,7 @@ export class HUD {
   }
 
   private picture(name: string, owner = 0): string {
-    const src = (owner && this.game.rivalPortraits[name]) || this.game.portraits[name];
+    const src = (owner && this.game.rivalPortraits[owner]?.[name]) || this.game.portraits[name];
     return src ? `<img src="${src}" alt="" draggable="false">` : icon('towncenter');
   }
 
@@ -324,7 +325,7 @@ export class HUD {
     else if (game.inspected) {
       const { type, id } = game.inspected;
       const thing = type === 'unit' ? world.getUnit(id) : type === 'building' ? world.getBuilding(id) : undefined;
-      if (type === 'site') [hp, max] = [Math.abs(world.sites[id]?.sway ?? 0), 1];
+      if (type === 'site') [hp, max] = [world.sites[id]?.sway ?? 0, 1];
       const node = type === 'node' ? world.nodes.get(id) : undefined;
       [hp, max] = thing ? [thing.hp, thing.maxHp] : node ? [node.amount, node.maxAmount] : [hp, max];
     }
@@ -333,7 +334,7 @@ export class HUD {
       life.style.width = `${Math.max(0, Math.min(100, (hp / max) * 100))}%`;
       const place = game.inspected?.type === 'site' && !units.length && !building ? world.sites[game.inspected.id] : undefined;
       life.classList.toggle('low', !place && hp / max < 0.35);
-      life.style.background = place ? `var(--${place.sway < 0 ? 'red' : 'blue'})` : '';
+      life.style.background = place ? OWNER_COLORS[place.by] : '';
     }
     for (const cost of panel!.querySelectorAll<HTMLElement>('[data-cost]')) {
       const [resource, amount] = cost.dataset.cost!.split(':');
@@ -438,7 +439,7 @@ export class HUD {
     if (inspected.type === 'site') {
       const site = world.sites[inspected.id];
       if (!site) return '';
-      return `${this.header(icon(site.kind, 'big'), t(`site.${site.kind}`), t(site.holder === 0 ? 'site.ours' : site.holder === 1 ? 'site.theirs' : 'site.free'))}<p class="about">${t(`sited.${site.kind}`)}</p>`;
+      return `${this.header(icon(site.kind, 'big'), t(`site.${site.kind}`), t(site.holder === 0 ? 'site.ours' : site.holder > 0 ? 'site.theirs' : 'site.free'))}<p class="about">${t(`sited.${site.kind}`)}</p>`;
     }
     if (inspected.type === 'node') {
       const node = world.nodes.get(inspected.id);

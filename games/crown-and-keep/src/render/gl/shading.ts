@@ -24,8 +24,9 @@ export const globals = {
   uHair: { value: [0, 1, 2, 3].map(() => new Vector4()) },
   uBuild: { value: [0, 1, 2, 3].map(() => new Vector2(1, 1)) },
   /** Tint of walls and timber of each side: every people builds with what it has. */
-  uTone: { value: [0, 1, 2, 3].map(() => new Vector3(1, 1, 1)) },
-  uTeams: { value: [0x2a5fae, 0xb5322a, 0xd49a1f, 0x7a7f86].map((hex) => new Color(hex)) },
+  uTone: { value: [0, 1, 2, 3, 4].map(() => new Vector3(1, 1, 1)) },
+  /** The four sides and, last, what belongs to nobody. */
+  uTeams: { value: [0x2a5fae, 0xb5322a, 0xd49a1f, 0x7b45b8, 0x7a7f86].map((hex) => new Color(hex)) },
   uHaze: { value: new Vector4(0.62, 0.72, 0.78, 0) },
   /** Wet, snowed over, metres from the eye to the middle of the picture, fine detail on the ground. */
   uAir: { value: new Vector4(0, 0, 40, 1) },
@@ -44,7 +45,7 @@ uniform float uWorldSize;
 uniform sampler2DShadow uShadowMap;
 uniform mat4 uShadowMat;
 uniform vec2 uShadow;
-uniform vec3 uTeams[4];
+uniform vec3 uTeams[5];
 uniform vec4 uHaze, uAir;
 vec3 toLin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 qrot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }

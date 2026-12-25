@@ -193,10 +193,11 @@ void main() {
 export class Ground {
   readonly group = new Group();
   readonly noise = noiseTexture();
-  private readonly wearData = new Uint8Array(GRID_SIZE * GRID_SIZE * 16);
-  readonly textureBytes = NOISE * NOISE * 4 * (4 / 3) + (GRID_SIZE * 2) ** 2 * 4;
-  private readonly wear = new DataTexture(this.wearData, GRID_SIZE * 2, GRID_SIZE * 2, RGBAFormat, UnsignedByteType);
-  private readonly wearLevel = new Float32Array(GRID_SIZE * GRID_SIZE * 4);
+  private size = GRID_SIZE;
+  private wearData = new Uint8Array(GRID_SIZE * GRID_SIZE * 16);
+  private wear = new DataTexture(this.wearData, GRID_SIZE * 2, GRID_SIZE * 2, RGBAFormat, UnsignedByteType);
+  private wearLevel = new Float32Array(GRID_SIZE * GRID_SIZE * 4);
+  private readonly worn: { value: DataTexture };
   private readonly material: ShaderMaterial;
   private readonly waterMaterial: ShaderMaterial;
   private chunks = new Map<number, Mesh>();
@@ -205,18 +206,31 @@ export class Ground {
 
   constructor() {
     this.wear.magFilter = this.wear.minFilter = LinearFilter;
-    const uniforms = { ...globals, uNoise: { value: this.noise }, uWear: { value: this.wear } };
+    const uniforms = { ...globals, uNoise: { value: this.noise }, uWear: (this.worn = { value: this.wear }) };
     this.material = new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms });
     this.waterMaterial = new ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, uniforms, transparent: true, depthWrite: false });
+  }
+
+  get textureBytes(): number {
+    return NOISE * NOISE * 4 * (4 / 3) + this.wearData.length;
   }
 
   setMap(map: SkirmishMap): void {
     this.clear();
     this.map = map;
+    if (map.size !== this.size) {
+      this.size = map.size;
+      this.wear.dispose();
+      this.wearData = new Uint8Array(this.size * this.size * 16);
+      this.wearLevel = new Float32Array(this.size * this.size * 4);
+      this.wear = new DataTexture(this.wearData, this.size * 2, this.size * 2, RGBAFormat, UnsignedByteType);
+      this.wear.magFilter = this.wear.minFilter = LinearFilter;
+      this.worn.value = this.wear;
+    }
     this.steps = map.type === 'highland' ? 3 : 2;
     this.wearLevel.fill(0);
     this.wear.needsUpdate = true;
-    for (let cz = -1; cz <= GRID_SIZE / CHUNK; cz++) for (let cx = -1; cx <= GRID_SIZE / CHUNK; cx++) this.buildChunk(cx, cz);
+    for (let cz = -1; cz <= this.size / CHUNK; cz++) for (let cx = -1; cx <= this.size / CHUNK; cx++) this.buildChunk(cx, cz);
     this.buildWater();
   }
 
@@ -226,7 +240,7 @@ export class Ground {
   }
 
   private terrainAt(x: number, z: number): number {
-    return this.map.terrain[clamp(Math.floor(z), 0, GRID_SIZE - 1) * GRID_SIZE + clamp(Math.floor(x), 0, GRID_SIZE - 1)]!;
+    return this.map.terrain[clamp(Math.floor(z), 0, this.size - 1) * this.size + clamp(Math.floor(x), 0, this.size - 1)]!;
   }
 
   /** Smooth share of tiles of some kinds around a point. */
@@ -306,8 +320,8 @@ export class Ground {
   refresh(tiles: number[]): void {
     const seen = new Set<number>();
     for (const tile of tiles) {
-      const tx = tile % GRID_SIZE;
-      const tz = Math.floor(tile / GRID_SIZE);
+      const tx = tile % this.size;
+      const tz = Math.floor(tile / this.size);
       for (const x of [tx - 1, tx + 2]) for (const z of [tz - 1, tz + 2]) seen.add((Math.floor(z / CHUNK) + 1) * 100 + Math.floor(x / CHUNK) + 1);
     }
     for (const key of seen) this.buildChunk((key % 100) - 1, Math.floor(key / 100) - 1);
@@ -333,8 +347,8 @@ export class Ground {
       }
       return id;
     };
-    for (let z = 0; z < GRID_SIZE; z++)
-      for (let x = 0; x < GRID_SIZE; x++) {
+    for (let z = 0; z < this.size; z++)
+      for (let x = 0; x < this.size; x++) {
         if (!wet(x, z)) continue;
         for (let j = 0; j < 2; j++)
           for (let i = 0; i < 2; i++) {
@@ -357,14 +371,14 @@ export class Ground {
 
   /** Feet and wheels wear the grass away; it grows back slowly. */
   tread(x: number, z: number, amount: number): void {
-    const n = GRID_SIZE * 2;
+    const n = this.size * 2;
     const i = clamp(Math.floor(z), 0, n - 1) * n + clamp(Math.floor(x), 0, n - 1);
     this.wearLevel[i] = Math.min(0.72, this.wearLevel[i]! + amount);
   }
 
   /** `yards`: x, z, half size of the trodden ground around buildings (world units). */
   updateWear(yards: Array<[number, number, number]>, dt: number): void {
-    const n = GRID_SIZE * 2;
+    const n = this.size * 2;
     const keep = 1 - dt * 0.004;
     for (let i = 0; i < n * n; i++) {
       this.wearLevel[i]! *= keep;

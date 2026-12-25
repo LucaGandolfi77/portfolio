@@ -1,14 +1,15 @@
+import type { Temper } from '../core/difficulty';
 import { AudioManager } from '../audio/AudioManager';
 import { ScenarioRunner } from '../campaign/ScenarioRunner';
 import { type CampaignProgress, loadProgress, recordMissionWin } from '../campaign/progress';
 import { MISSIONS, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
 import type { Scenario, ScenarioStatus } from '../campaign/types';
 import { CIV_IDS, type CivId } from '../core/civs';
-import { BUILDING_DEFS, GRID_SIZE, TICK_DT, UNIT_DEFS } from '../core/config';
+import { BUILDING_DEFS, TICK_DT, UNIT_DEFS } from '../core/config';
 import { ControlGroups, GROUP_SLOTS } from '../core/controlGroups';
 import { Feats, type FeatId } from '../core/feats';
 import { type Lang, setLanguage, t } from '../core/i18n';
-import { MAP_TYPES } from '../core/map';
+import { parseMapSize, MAP_TYPES } from '../core/map';
 import { clamp, distance } from '../core/math';
 import type { Building, BuildingKind, GameEvent, MatchSummary, ResourceNode, Stance, TechId, Unit, UnitKind, Vec2 } from '../core/types';
 import type { CommandMode, GameState, Inspected, PlacementInfo, SaveInfo, SkirmishSetup } from '../core/uiTypes';
@@ -46,7 +47,8 @@ export class Game implements TouchGame {
   readonly feats = new Feats(safeStorage());
   portraits: Record<string, string> = {};
   /** The same for the soldiers of the other side. */
-  rivalPortraits: Record<string, string> = {};
+  /** By side. */
+  rivalPortraits: Array<Record<string, string>> = [];
   private painted = '';
   /** The models of a people are on their way. */
   loading = false;
@@ -150,9 +152,9 @@ export class Game implements TouchGame {
 
   private showDemo(): void {
     this.view.setWorld(this.world);
-    const { playerStart } = this.world.map;
+    const start = this.world.getStart(0);
     this.cameraRig.setZoom(1.25, true);
-    this.cameraRig.focusTile(playerStart.x + 1, playerStart.z + 1, true);
+    this.cameraRig.focusTile(start.x + 1, start.z + 1, true);
   }
 
   // ───────────────────────── frame ─────────────────────────
@@ -214,15 +216,14 @@ export class Game implements TouchGame {
       this.rest -= TICK_DT;
     }
     this.menuClock += dt;
-    const { playerStart } = this.world.map;
-    this.cameraRig.focusTile(playerStart.x + 1 + Math.sin(this.menuClock * 0.05) * 5, playerStart.z + 1 + Math.sin(this.menuClock * 0.037) * 4);
+    const start = this.world.getStart(0);
+    this.cameraRig.focusTile(start.x + 1 + Math.sin(this.menuClock * 0.05) * 5, start.z + 1 + Math.sin(this.menuClock * 0.037) * 4);
   }
 
   /** 0 calm, 1 battle: drives the music. */
   private tension(): number {
     const attack = this.world.getRecentAttackOn(0);
-    const strike = this.world.getRecentAttackOn(1);
-    const since = this.world.time - Math.max(attack?.at ?? -99, strike?.at ?? -99);
+    const since = this.world.time - Math.max(attack?.at ?? -99, this.world.lastStrikeAt);
     return clamp(1 - (since - 6) / 10, 0, 1);
   }
 
@@ -261,7 +262,7 @@ export class Game implements TouchGame {
           this.audio.play('power', { x: event.x, z: event.z, volume: 0.6 });
         }
         if (event.owner === 0) this.haptic([14, 30, 40]);
-        else if (this.world.isTileVisible(event.x, event.z)) this.hud.toast('sim.enemyPower', 'warn', { name: `$pow.${this.world.civs[1]}` }, event);
+        else if (this.world.isTileVisible(event.x, event.z)) this.hud.toast('sim.enemyPower', 'warn', { name: `$pow.${this.world.civs[event.owner]}` }, event);
         break;
       case 'ageUp':
         if (event.owner === 0) this.haptic([25, 40, 25, 40, 110]);
@@ -333,21 +334,29 @@ export class Game implements TouchGame {
   // ───────────────────────── screens ─────────────────────────
 
   /** `civs`: play the same peoples again even when they had been drawn by lot. */
-  startSkirmish(setup: SkirmishSetup, civs?: readonly [CivId, CivId]): void {
+  startSkirmish(setup: SkirmishSetup, civs?: readonly CivId[]): void {
     if (this.loading) return;
     this.settings.setup = setup;
     saveSettings(this.settings);
     const seed = randomSeed();
     const mapType = setup.map === 'random' ? MAP_TYPES[seed % MAP_TYPES.length]! : setup.map;
-    const draw = (choice: SkirmishSetup['civ'], other?: CivId): CivId => {
+    const taken: CivId[] = [];
+    const draw = (choice: SkirmishSetup['civ']): CivId => {
       if (choice !== 'random') return choice ?? 'crown';
       // Without a network, only those already here can turn up.
-      const lots = CIV_IDS.filter((id) => id !== other && (navigator.onLine || this.dressed(id) || this.kept.has(id)));
-      return lots[Math.floor(Math.random() * lots.length)]!;
+      const lots = CIV_IDS.filter((id) => !taken.includes(id) && (navigator.onLine || this.dressed(id) || this.kept.has(id)));
+      return lots[Math.floor(Math.random() * lots.length)] ?? 'crown';
     };
-    const mine = civs?.[0] ?? draw(setup.civ);
-    const both = [mine, civs?.[1] ?? draw(setup.rival, mine)] as const;
-    this.withPeoples(both, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, wealth: setup.wealth, civs: both, powers: true, sites: true }), null, null, setup.weather));
+    const choices = [setup.civ, ...setup.rivals.map((rival) => rival.civ)];
+    // Whoever is drawn by lot is a people that nobody has chosen.
+    for (const choice of choices) if (choice && choice !== 'random') taken.push(choice);
+    const all = civs ?? choices.map((choice) => {
+      const civ = draw(choice);
+      taken.push(civ);
+      return civ;
+    });
+    const tempers: Temper[] = ['warlike', ...setup.rivals.map((rival) => rival.temper)];
+    this.withPeoples(all, () => this.begin(new World(seed, this.pathing, { difficulty: setup.difficulty, mapType, size: setup.size, players: all.length, tempers, wealth: setup.wealth, civs: all, powers: true, sites: true }), null, null, setup.weather));
   }
 
   dressed(civ: CivId): boolean {
@@ -383,11 +392,11 @@ export class Game implements TouchGame {
 
   private paintPortraits(): void {
     const { civs } = this.world;
-    const key = civs.join();
+    const key = this.world.sides.map((owner) => civs[owner]).join();
     if (key === this.painted) return;
     this.painted = key;
     this.portraits = this.view.portraits(civs[0]);
-    this.rivalPortraits = this.view.portraits(civs[1], 1);
+    this.rivalPortraits = this.world.sides.map((owner) => (owner ? this.view.portraits(civs[owner], owner) : {}));
   }
 
   startMission(id: string): void {
@@ -398,7 +407,7 @@ export class Game implements TouchGame {
 
   restart(): void {
     if (this.scenario) this.startMission(this.scenario.scenario.id);
-    else this.startSkirmish(this.settings.setup, [...this.world.civs]);
+    else this.startSkirmish(this.settings.setup, this.settings.setup.rivals.length + 1 === this.world.sides.length ? this.world.sides.map((owner) => this.world.civs[owner]) : undefined);
   }
 
   nextMission(): Scenario | null {
@@ -409,7 +418,7 @@ export class Game implements TouchGame {
     if (!this.save || this.loading) return;
     const save = this.save;
     try {
-      const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic' });
+      const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic', size: parseMapSize(save.size), players: save.players ?? 2 });
       world.restore(save);
       this.withPeoples(world.civs, () => this.begin(world, findScenario(world.scenarioId), save), true);
     } catch (error) {
@@ -440,7 +449,7 @@ export class Game implements TouchGame {
     this.view.setWorld(world);
     this.audio.setWeather(world.weather);
     this.paintPortraits();
-    const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getPlayerStart();
+    const hall = world.buildings.find((b) => b.owner === 0 && b.kind === 'towncenter') ?? world.getStart(0);
     this.cameraRig.setZoom(this.cameraRig.homeZoom, true);
     this.cameraRig.focusTile(hall.x + 1.5, hall.z - 0.5, true);
     this.menus.close();
@@ -832,7 +841,7 @@ export class Game implements TouchGame {
 
   private tileFor(kind: BuildingKind, x: number, z: number): { tx: number; tz: number } {
     const { size } = BUILDING_DEFS[kind];
-    return { tx: clamp(Math.round(x - size / 2), 1, GRID_SIZE - size - 1), tz: clamp(Math.round(z - size / 2), 1, GRID_SIZE - size - 1) };
+    return { tx: clamp(Math.round(x - size / 2), 1, this.world.size - size - 1), tz: clamp(Math.round(z - size / 2), 1, this.world.size - size - 1) };
   }
 
   grabPlacement(x: number, y: number): boolean {
@@ -916,7 +925,7 @@ export class Game implements TouchGame {
     }
     if (this.mode === 'attackMove') {
       this.mode = 'none';
-      if (pick.unit?.owner === 1 || pick.building?.owner === 1) this.attack(all, pick);
+      if (pick.unit?.owner || pick.building?.owner) this.attack(all, pick);
       else this.move(all, ground, true);
       return;
     }
@@ -941,7 +950,7 @@ export class Game implements TouchGame {
     }
     if (this.mode === 'box') this.mode = 'none';
 
-    if (all.length && (pick.unit?.owner === 1 || pick.building?.owner === 1)) return this.attack(all, pick);
+    if (all.length && (pick.unit?.owner || pick.building?.owner)) return this.attack(all, pick);
     const villagers = this.ids(true);
     if (villagers.length && pick.node && !(pick.unit && !order)) {
       this.world.orderGather(villagers, pick.node.id);
@@ -981,7 +990,7 @@ export class Game implements TouchGame {
   }
 
   private attack(ids: number[], pick: { unit: Unit | null; building: Building | null }): void {
-    if (pick.unit?.owner === 1) {
+    if (pick.unit?.owner) {
       this.world.orderAttack(ids, 'unit', pick.unit.id);
       this.acknowledge(pick.unit, true);
     } else if (pick.building) {
@@ -992,8 +1001,8 @@ export class Game implements TouchGame {
 
   private move(ids: number[], to: Vec2, fighting: boolean): void {
     if (!ids.length) return;
-    const x = clamp(to.x, 0.5, GRID_SIZE - 0.5);
-    const z = clamp(to.z, 0.5, GRID_SIZE - 0.5);
+    const x = clamp(to.x, 0.5, this.world.size - 0.5);
+    const z = clamp(to.z, 0.5, this.world.size - 0.5);
     this.world.orderMove(ids, x, z, fighting);
     this.acknowledge({ x, z }, fighting);
   }
@@ -1022,7 +1031,7 @@ export class Game implements TouchGame {
     let unit: Unit | null = null;
     let best = reach;
     for (const other of world.units) {
-      if (other.phase === 'dead' || other.garrisonedIn || (other.owner === 1 && !world.isTileVisible(other.x, other.z))) continue;
+      if (other.phase === 'dead' || other.garrisonedIn || (other.owner !== 0 && !world.isTileVisible(other.x, other.z))) continue;
       const p = rig.tileToScreen(other.x, other.z, other.kind === 'scout' ? 1.3 : 0.9);
       if (!p.visible) continue;
       const wide = other.kind === 'scout' || other.kind === 'ram' ? 0.75 : 1;
@@ -1089,7 +1098,7 @@ function demoWorld(pathing: PathClient): World {
   world.weather = 'clear';
   world.silenceAi();
   world.setStartingAge(0, 2);
-  const { x, z } = world.map.playerStart;
+  const { x, z } = world.getStart(0);
   for (const kind of ['house', 'house', 'mill', 'lumbercamp', 'barracks', 'farm', 'farm'] as const) world.placeStartingBuilding(0, kind);
   for (let i = 0; i < 9; i++) world.placeStartingUnit(0, 'villager', x + 4 - (i % 3), z + 3 + Math.floor(i / 3));
   for (const kind of ['militia', 'militia', 'spearman', 'spearman', 'archer', 'archer'] as const) world.placeStartingUnit(0, kind, x + 5.5, z - 2);

@@ -1,7 +1,7 @@
 {
   "name": "crown-and-keep",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "Crown & Keep: an original medieval real-time strategy game for phones, with animated Blender characters, a campaign and skirmishes, offline.",
   "scripts": {
