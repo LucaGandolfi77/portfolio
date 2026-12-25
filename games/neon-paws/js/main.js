@@ -243,9 +243,10 @@ async function start(mode) {
     if (!world) {
       curQ = pickQuality(); world = createWorld($('game'), curQ); pfx = createFx(world.scene, world.renderer);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
-      world.scene.add(actor.root, dotActor.root); critters = await createCritterView(world.scene); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, extrasSnap()));
+      world.scene.add(actor.root, dotActor.root); critters = await createCritterView(world.scene, world.adopt); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, extrasSnap()));
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
+      world.adopt(actor.root); world.adopt(dotActor.root); world.adopt(mitesView.group, { at: () => cat });
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
@@ -376,7 +377,7 @@ async function spawnNpcs() {
   for (const n of npcs) world.scene.remove(n.actor.root); npcs = [];
   for (const d of L.npcs) {
     const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.play(d.anim, { fade: 0 });
-    a.mixer.setTime(Math.random() * 1.5); world.scene.add(a.root); npcs.push({ id: d.id, actor: a, d, base: d.anim, yaw: d.heading, startle: 0 });
+    a.mixer.setTime(Math.random() * 1.5); world.scene.add(a.root); world.adopt(a.root, { blob: 1.25 }); npcs.push({ id: d.id, actor: a, d, base: d.anim, yaw: d.heading, startle: 0 });
   }
 }
 function updateNpcs(dt) {
@@ -483,7 +484,7 @@ async function finaleEvent(id) {
   if (id === 'dot1' || id === 'dot2' || id === 'dot3') speech.say('dot.fin' + id.slice(3), 3.4);
   else if (id === 'hatch') { fx.hatchTo = 1; sound.door(); } else if (id === 'sky') { fx.skyTo = 1; P.sparkleBurst(pfx.ps, -6.5, 19, 3, { n: 40, speed: 4, size: 0.3 }); } else if (id === 'beam') fx.beamTo = 1;
   else if (id === 'tinkers') {
-    for (const d of L.finale) { const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.root.scale.setScalar(0.01); a.play(['bolt', 'pim'].includes(d.id) ? 'wave' : 'idle', { fade: 0 }); world.scene.add(a.root); finNpcs.push({ actor: a, k: 0 }); }
+    for (const d of L.finale) { const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.root.scale.setScalar(0.01); a.play(['bolt', 'pim'].includes(d.id) ? 'wave' : 'idle', { fade: 0 }); world.scene.add(a.root); world.adopt(a.root); finNpcs.push({ actor: a, k: 0 }); }
     sound.success(); for (const d of L.finale) P.confetti(pfx.ps, d.x, d.y + 1.5, d.z, { n: 12 });
   } else if (id === 'credits') endFinale();
 }
@@ -768,8 +769,9 @@ function frame(now) {
       if (bowNow && !wxWas.bow) note(t('wx.bow'), 3200); wxWas.bow = bowNow;
     }
   }
+  if (!fin) P.breath(pfx.ps, res.steam, res.drips, cat.x, cat.z, dt, settings.reduce);
   runAnims(dt); pfx.update(dt, world.camera);
-  world.render();
+  world.animate(dt, settings.reduce); world.render();
   if (dev) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { const i = world.info(); $('dev').textContent = `${Math.round(fpsN / fpsAcc)} ${t('dev.fps')} · ${i.calls} ${t('dev.calls')} · ${(i.tris / 1000).toFixed(1)}k ${t('dev.tris')} · ${i.quality}`; fpsAcc = fpsN = 0; } }
   requestAnimationFrame(frame);
 }

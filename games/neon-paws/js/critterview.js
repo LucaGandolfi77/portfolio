@@ -1,40 +1,44 @@
 /* Draws the animal friends (critters.js) with a few soft primitives, plus the kitten as a small Pip (the same model, another coat). */
 import * as THREE from '../../_vendor/three.module.js';
+import { mergeGeometries } from '../../_vendor/three-addons/BufferGeometryUtils.js';
 import { createActor, setHat } from './world.js';
 import { applyLook } from './look.js';
 
-const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
-const ball = (r, c, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), mat(c)); m.scale.set(sx, sy, sz); m.castShadow = true; m.frustumCulled = false; return m; };
-
+const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+/** Each friend is a couple of welded meshes with painted vertices, so a flock costs next to nothing. part: [geometry, colour, x, y, z, sx, sy, sz, rx] */
+function weld(parts) {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), geos = parts.map(([g, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0]) => {
+    g.applyMatrix4(M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, 0, 0)), new THREE.Vector3(sx, sy, sz))); const n = g.attributes.position.count, col = new Float32Array(n * 3), p = g.attributes.position; C.set(c);
+    for (let i = 0; i < n; i++) { const k = 0.82 + 0.18 * Math.min(1, Math.max(0, p.getY(i) * 6)); col.set([C.r * k, C.g * k, C.b * k], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+  });
+  const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; m.frustumCulled = false; return m;
+}
+const ball = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h), cone = (r, h) => new THREE.ConeGeometry(r, h, 6);
 function birdMesh(tint) {
-  const g = new THREE.Group(); const body = ball(0.09, tint, 1, 0.9, 1.25); body.position.y = 0.1; g.add(body);
-  const head = ball(0.055, tint); head.position.set(0, 0.19, 0.09); g.add(head);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), mat('#ffb347')); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.19, 0.15); g.add(beak);
-  const eye = ball(0.012, '#2a1f3a'); eye.position.set(0.035, 0.2, 0.12); const eye2 = eye.clone(); eye2.position.x = -0.035; g.add(eye, eye2);
-  const tail = ball(0.04, '#8a6a52', 0.5, 0.3, 1.6); tail.position.set(0, 0.11, -0.17); g.add(tail);
-  const wl = ball(0.07, '#a98b73', 0.25, 0.7, 1.2), wr = wl.clone(); wl.position.set(0.09, 0.12, 0); wr.position.set(-0.09, 0.12, 0); g.add(wl, wr); g.userData.wings = [wl, wr];
+  const g = new THREE.Group(), dark = '#8a6a52', eyes = [-1, 1].map((s) => [ball(0.012, 6, 5), '#2a1f3a', 0.036 * s, 0.2, 0.122]);
+  g.add(weld([[ball(0.09), tint, 0, 0.1, 0, 1, 0.9, 1.25], [ball(0.066), '#fbe9d2', 0, 0.082, 0.045, 1, 0.9, 1.05], [ball(0.055), tint, 0, 0.19, 0.09], [ball(0.04), dark, 0, 0.215, 0.078, 1.05, 0.6, 1.1], [cone(0.016, 0.045), '#ffb347', 0, 0.187, 0.15, 1, 1, 1, Math.PI / 2], ...eyes, [ball(0.04, 8, 5), dark, 0, 0.115, -0.17, 0.5, 0.3, 1.6]]));
+  g.userData.wings = [-1, 1].map((s) => { const w = weld([[ball(0.07, 8, 6), '#a98b73', 0, 0, 0, 0.25, 0.7, 1.2], [ball(0.05, 7, 5), dark, 0.004 * s, -0.012, -0.045, 0.3, 0.55, 1.2]]); w.position.set(-0.09 * s, 0.12, 0); g.add(w); return w; });
   return g;
 }
 function frogMesh() {
-  const g = new THREE.Group(); const body = ball(0.11, '#6fcf86', 1.1, 0.8, 1); body.position.y = 0.08; g.add(body);
-  for (const s of [-1, 1]) { const e = ball(0.04, '#8be09e'); e.position.set(0.06 * s, 0.17, 0.07); g.add(e); const p = ball(0.018, '#2a1f3a'); p.position.set(0.06 * s, 0.18, 0.105); g.add(p); const l = ball(0.045, '#58b872', 0.6, 0.5, 1.3); l.position.set(0.1 * s, 0.04, -0.05); g.add(l); }
-  const cheek = ball(0.02, '#ffb3c6'); cheek.position.set(0, 0.07, 0.12); g.add(cheek);
-  return g;
+  const g = new THREE.Group(), parts = [[ball(0.11, 12, 9), '#6fcf86', 0, 0.08, 0, 1.1, 0.8, 1], [ball(0.085, 10, 7), '#e6f5c8', 0, 0.062, 0.035, 1.05, 0.72, 0.98]];
+  for (const s of [-1, 1]) parts.push([ball(0.04, 8, 6), '#8be09e', 0.06 * s, 0.17, 0.07], [ball(0.02, 7, 5), '#2a1f3a', 0.062 * s, 0.178, 0.1], [ball(0.007, 5, 4), '#ffffff', 0.056 * s, 0.186, 0.118], [ball(0.045, 8, 6), '#58b872', 0.1 * s, 0.04, -0.02, 0.6, 0.5, 1.3], [ball(0.016, 6, 5), '#ffb3c6', 0.07 * s, 0.085, 0.098]);
+  g.add(weld(parts)); return g;
 }
 const SPARROW = ['#c9a27c', '#b98e6c', '#d8b48f', '#a98b73'];
 
-export async function createCritterView(scene) {
+export async function createCritterView(scene, adopt = (o) => o) {
   const group = new THREE.Group(); scene.add(group); let birds = [], frogs = [], kitten = null, kitActor = null;
   async function ensureKitten() {
     if (kitActor) return kitActor;
-    kitActor = await createActor('models/pip.glb'); kitActor.root.scale.setScalar(0.55); applyLook(kitActor.root, { coat: '#b4bccb', stripes: true, marks: true, body: 0.5, fur: 0.35 }); kitActor.play('sit'); group.add(kitActor.root); return kitActor;
+    kitActor = await createActor('models/pip.glb'); kitActor.root.scale.setScalar(0.55); applyLook(kitActor.root, { coat: '#b4bccb', stripes: true, marks: true, body: 0.5, fur: 0.35 }); kitActor.play('sit'); group.add(kitActor.root); adopt(kitActor.root); return kitActor;
   }
   return {
     group,
     set({ birdList = [], frogList = [], kit = null }) {
       for (const m of [...birds, ...frogs]) { group.remove(m.mesh); }
       birds = birdList.map((b, i) => ({ s: b, mesh: birdMesh(SPARROW[i % SPARROW.length]) })); frogs = frogList.map((f) => ({ s: f, mesh: frogMesh() }));
-      for (const m of [...birds, ...frogs]) group.add(m.mesh);
+      for (const m of [...birds, ...frogs]) { group.add(m.mesh); adopt(m.mesh); }
       kitten = kit; if (kit) ensureKitten().then((a) => { a.root.visible = true; }); else if (kitActor) kitActor.root.visible = false;
     },
     update(dt, { clock = 0, show = { birds: true, frogs: true } } = {}) {

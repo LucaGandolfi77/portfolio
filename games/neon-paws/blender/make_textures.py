@@ -24,8 +24,8 @@ fine, mid, big = noise(40, 200, 1), noise(8, 40, 2), noise(1, 7, 3)
 def plaster():
     cr = np.abs(noise(2, 12, 11) - 0.5); crack = 1 - ss(0.0, 0.006, cr) * 1.0; crack *= ss(0.55, 0.7, noise(1, 4, 12))
     patch = ss(0.64, 0.72, noise(2, 9, 13))                                       # flaked paint: a step down to rougher render
-    h = 0.6 + 0.12 * (mid - .5) + 0.1 * (fine - .5) - 0.22 * patch - 0.4 * crack
-    return 0.86 + 0.16 * (big - .5) + 0.1 * (fine - .5) - 0.09 * patch - 0.3 * crack, 0.18 + 0.1 * mid, h
+    h = 0.6 + 0.12 * (mid - .5) + 0.1 * (fine - .5) - 0.12 * patch - 0.4 * crack
+    return 0.86 + 0.16 * (big - .5) + 0.1 * (fine - .5) - 0.035 * patch - 0.22 * crack, 0.18 + 0.1 * mid, h
 def brick():
     i, d, fu, fv = grid(4, 8, 0.5); m = ss(0.004, 0.013, d + (mid - .5) * 0.008)
     tone = cells(i, 21, 0.62, 1.0); chip = ss(0.74, 0.82, noise(10, 60, 22))
@@ -52,7 +52,7 @@ def metal():
     for k in range(8):
         for p, q in ((k / 8 + 1 / 16, 0.032), (k / 8 + 1 / 16, 0.968), (0.032, k / 8 + 1 / 16), (0.968, k / 8 + 1 / 16)): riv = np.maximum(riv, ss(0.011, 0.004, np.hypot(X - p, Y - q)))
     streak = noise(3, 90, 61, ax=1.0, ay=9.0); chip = ss(0.7, 0.75, noise(3, 50, 62)) ; scr = ss(0.8, 0.88, noise(20, 200, 63, ax=0.5, ay=6.0))
-    lum = 0.9 + 0.12 * (big - .5) + 0.2 * (streak - .5) - 0.24 * chip + 0.1 * riv + 0.1 * scr * (1 - chip); return lum * (0.45 + 0.55 * seam), 0.55 + 0.25 * scr - 0.4 * chip + 0.1 * (fine - .5), 0.4 + 0.2 * seam + 0.3 * riv - 0.1 * chip
+    lum = 0.9 + 0.12 * (big - .5) + 0.2 * (streak - .5) - 0.1 * chip + 0.1 * riv + 0.1 * scr * (1 - chip); return lum * (0.45 + 0.55 * seam), 0.55 + 0.25 * scr - 0.4 * chip + 0.1 * (fine - .5), 0.4 + 0.2 * seam + 0.3 * riv - 0.1 * chip
 def paving():
     """Worn flagstones: rows of different heights, stones of different widths."""
     r = np.random.default_rng(71); hs = [0, .16, .30, .50, .64, .84, 1.0]; idm = np.zeros((N, N)); d = np.ones((N, N)); n = 0
@@ -88,7 +88,7 @@ def hexa():
             cx, cy = (c + .5 * (c % 2 * 0)) / nx, (r_ + (.5 if c % 2 else 0)) / ny; dx = (X - cx) * nx * 0.866; dy = (Y - cy) * ny
             q = np.maximum(np.abs(dy), np.abs(dy) * .5 + np.abs(dx) * .866); s = q < best; sec = np.where(s, best, np.minimum(sec, q)); best = np.where(s, q, best); idm = np.where(s, (r_ % ny) * nx + c % nx, idm)
     m = ss(0.0, 0.06, sec - best); t = cells(idm, 121, 0.8, 1.0); dark = np.isin(idm % nx, (3, 10)) & np.isin(idm // nx, (1, 5)); dark2 = np.isin(idm % nx, (6, 13)) & np.isin(idm // nx, (3, 7))
-    return m * (t * np.where(dark | dark2, 0.5, 1.0) + 0.08 * (mid - .5)) + (1 - m) * 0.42, 0.15 + 0.5 * m, 0.3 + 0.45 * m
+    return m * (t * np.where(dark | dark2, 0.78, 1.0) + 0.08 * (mid - .5)) + (1 - m) * 0.42, 0.15 + 0.5 * m, 0.3 + 0.45 * m
 def scales():
     """Rounded roof tiles, each row overlapping the next."""
     ny, nx = 8, 8; lum = np.zeros((N, N)); h = np.zeros((N, N)); done = np.zeros((N, N), bool)
@@ -107,5 +107,6 @@ def png(path, a):
     open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 0, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 6)) + ch(b'IEND', b''))
 if __name__ == '__main__':
     tmp = sys.argv[1] if len(sys.argv) > 1 else '/tmp'; out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'textures', 'surfaces.webp'); os.makedirs(os.path.dirname(out), exist_ok=True)
-    rows = [np.hstack(f()) for f in FN]; p = os.path.join(tmp, 'surfaces.png'); png(p, np.vstack(rows))
+    soft = lambda f: (lambda a: (0.52 + 0.45 * a[0], a[1], a[2]))(f()) if f is moss else f()          # grass stays calm from afar
+    rows = [np.hstack(soft(f)) for f in FN]; p = os.path.join(tmp, 'surfaces.png'); png(p, np.vstack(rows))
     subprocess.run(['cwebp', '-quiet', '-q', '62', '-m', '6', p, '-o', out], check=True); print('surfaces.webp', os.path.getsize(out), 'bytes,', len(FN), 'layers')
