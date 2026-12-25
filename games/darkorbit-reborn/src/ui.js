@@ -1132,6 +1132,7 @@ function showTestReport() {
 let prevTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
+  renderer.frameMs = now - prevTime;
   const dt = Math.min(0.05, (now - prevTime) / 1000);
   prevTime = now;
 

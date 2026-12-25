@@ -179,7 +179,7 @@ html, body, #app {
 }
 
 .bh-warning {
-  position: fixed; top: 156px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(var(--site-top-bar-height, 0px) + 156px); left: 50%; transform: translateX(-50%);
   background: rgba(239, 68, 68, 0.25); border: 1px solid #ef4444; color: #fecaca;
   padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem;
 }
@@ -227,13 +227,13 @@ html, body, #app {
 }
 
 .jackpot-bar {
-  position: fixed; top: 112px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(var(--site-top-bar-height, 0px) + 112px); left: 50%; transform: translateX(-50%);
   padding: 6px 14px; font-size: 0.78rem; font-weight: 700; display: flex; gap: 12px; align-items: center;
   z-index: 14; white-space: nowrap;
 }
 
 .warp-banner {
-  position: fixed; top: 148px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(var(--site-top-bar-height, 0px) + 148px); left: 50%; transform: translateX(-50%);
   padding: 8px 18px; font-size: 0.85rem; font-weight: 700; color: #7dd3fc;
   border-color: rgba(56, 189, 248, 0.8);
   box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
@@ -241,13 +241,13 @@ html, body, #app {
 }
 
 .beacon-bar {
-  position: fixed; top: 112px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(var(--site-top-bar-height, 0px) + 112px); left: 50%; transform: translateX(-50%);
   padding: 5px 12px; font-size: 0.74rem; font-weight: 700;
   display: flex; gap: 10px; align-items: center; z-index: 13; white-space: nowrap;
 }
 
 .streak-banner {
-  position: fixed; top: 184px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(var(--site-top-bar-height, 0px) + 184px); left: 50%; transform: translateX(-50%);
   text-align: center; pointer-events: none; z-index: 17;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
 }
@@ -359,8 +359,11 @@ html, body, #app {
   .sector-actions { flex-wrap: nowrap; max-width: 100%; }
   .sector-actions .mini-btn { padding: 6px 8px; font-size: 0.66rem; min-height: 32px; }
   .target-inspector { order: 3; flex: 1 0 100%; max-width: none; padding: 4px 10px; font-size: 0.74rem; }
-  .toast-stack { top: calc(var(--site-top-bar-height, 0px) + 232px); width: max-content; max-width: 92vw; }
+  .toast-stack { top: calc(var(--site-top-bar-height, 0px) + 244px); width: max-content; max-width: 92vw; }
   .toast-item { font-size: 0.72rem; }
+  .jackpot-bar, .beacon-bar { top: calc(var(--site-top-bar-height, 0px) + 244px); max-width: 94vw; overflow: hidden; }
+  .warp-banner, .bh-warning { top: calc(var(--site-top-bar-height, 0px) + 280px); width: max-content; max-width: 92vw; }
+  .streak-banner { top: calc(var(--site-top-bar-height, 0px) + 318px); }
   .joystick-zone, .quick-attack-btn { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 112px); }
   .portal-prompt { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); }
   .hud-bottom { gap: 5px; padding: 5px 6px; }

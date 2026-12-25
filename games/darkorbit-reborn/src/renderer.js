@@ -451,7 +451,9 @@ export class SpaceRenderer {
           const gltf = await loader.loadAsync(url);
           // Tame glowing parts: past ~1 they bleach to white and hide the shape
           gltf.scene.traverse((o) => {
-            if (o.material?.emissiveIntensity > 0.4) o.material.emissiveIntensity = 0.4;
+            if (!o.material) return;
+            if (/^Thruster/.test(o.name)) o.material = this._flameMaterial(o.material);
+            else if (o.material.emissiveIntensity > 0.4) o.material.emissiveIntensity = 0.4;
           });
           this.templates.set(key, gltf);
         } catch (err) {
@@ -463,6 +465,29 @@ export class SpaceRenderer {
       })
     );
     this._prewarm();
+  }
+
+  /** Engine exhaust: additive light that fades toward the tip instead of a solid cone. */
+  _flameMaterial(src) {
+    const key = `flame|${src.emissive?.getHexString() || src.color.getHexString()}`;
+    let mat = this.tintedMats.get(key);
+    if (!mat) {
+      const color = (src.emissive?.getHex() ? src.emissive : src.color).clone();
+      mat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: color } },
+        vertexShader: `varying float vT; varying float vF;
+          void main() { vT = clamp(position.z / 0.75, 0.0, 1.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vF = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+            gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform vec3 uColor; varying float vT; varying float vF;
+          void main() { float a = pow(1.0 - vT, 1.6) * (0.25 + 0.75 * vF);
+            gl_FragColor = vec4(mix(uColor, vec3(1.0), a * 0.45) * a * 1.3, a); }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      this.tintedMats.set(key, mat);
+    }
+    return mat;
   }
 
   /** Uploads every model and compiles its shaders behind the lobby, not in the first fight. */
@@ -495,15 +520,28 @@ export class SpaceRenderer {
     this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  /** Lowers the render resolution step by step if the device cannot hold the frame rate. */
-  _governQuality(dt) {
-    if (dt > 0.09 || dt <= 0) return; // hidden tab or hitch, not a trend
+  /**
+   * Lowers the render resolution step by step if the device cannot hold the frame rate.
+   * If a step brings nothing (a 30 Hz power-save cap, say), sharpness is restored for good.
+   */
+  _governQuality(ms) {
     const q = this.perf;
-    q.avg += (dt * 1000 - q.avg) * 0.03;
-    q.frames++;
-    if (q.frames > 150 && q.avg > 22 && q.ratio > 1) {
-      q.ratio = Math.max(1, q.ratio - 0.25);
-      q.frames = 0;
+    if (q.locked || !(ms > 0) || ms > 100) return; // hidden tab or hitch, not a trend
+    q.avg += (ms - q.avg) * 0.03;
+    if (++q.frames < 150) return;
+    q.frames = 0;
+    if (q.before) {
+      if (q.avg > q.before * 0.92) {
+        q.ratio = Math.min(window.devicePixelRatio || 1, 2);
+        q.locked = true;
+        this.resize();
+        return;
+      }
+      q.before = 0;
+    }
+    if (q.avg > 22 && q.ratio > 1) {
+      q.before = q.avg;
+      q.ratio = Math.max(1, q.ratio - 0.5);
       this.resize();
     }
   }
@@ -755,7 +793,7 @@ export class SpaceRenderer {
       return;
     }
 
-    this._governQuality(dt);
+    this._governQuality(this.frameMs);
     const size = mapSize(m);
     if (this.currentMapId !== state.mapId) {
       this.currentMapId = state.mapId;
@@ -1381,21 +1419,22 @@ export class SpaceRenderer {
 
     // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
     if (m.palladiumField) {
-      const pf = ctx.createLinearGradient(0, 1600, 0, size.h - 85);
+      const fogTop = size.h * 0.62; // crystals spawn from 64% down
+      const pf = ctx.createLinearGradient(0, fogTop, 0, size.h - 85);
       pf.addColorStop(0, 'rgba(168, 85, 247, 0.02)');
       pf.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
       pf.addColorStop(1, 'rgba(192, 132, 252, 0.22)');
       ctx.fillStyle = pf;
-      ctx.fillRect(100, 1600, size.w - 200, size.h - 1685);
+      ctx.fillRect(100, fogTop, size.w - 200, size.h - fogTop - 85);
       ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
       ctx.setLineDash([12, 8]);
       ctx.lineWidth = 1.8;
-      ctx.strokeRect(100, 1600, size.w - 200, size.h - 1685);
+      ctx.strokeRect(100, fogTop, size.w - 200, size.h - fogTop - 85);
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', size.w / 2, 1626);
+      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', size.w / 2, fogTop + 26);
     }
 
     if (m.station) {

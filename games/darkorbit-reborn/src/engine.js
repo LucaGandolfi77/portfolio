@@ -2761,7 +2761,7 @@ export class GameEngine {
         return;
       }
       const ship = this.getShipDef();
-      const bonus = (ship.ability === 'reward+15' ? 1.15 : 1.0) * this._getSectorRewardMult() * (alien.rewardMult || 1);
+      const bonus = (ship.ability === 'reward+15' ? 1.15 : 1.0) * this._getSectorRewardMult() * (alien.rewardMult || 1) * (s.level < NOVICE_LEVEL ? 2 : 1); // starter bonus
       s.credits += Math.round(def.credits * bonus);
       s.uridium += Math.round(def.uridium * bonus);
       s.honor += def.honor;
@@ -3050,9 +3050,9 @@ export class GameEngine {
       if (o.tgtId === 'player') onPlayer++;
       else if (o.tgtId) focus.set(o.tgtId, (focus.get(o.tgtId) || 0) + 1);
     }
-    // New pilots face softer fire; full strength from level 8
+    // New pilots face softer fire; full strength from level 10
     const playerMaxHp = this.getComputedStats().maxHp;
-    const vsPlayer = clamp(0.3 + s.level * 0.09, 0.3, 1);
+    const vsPlayer = clamp(0.3 + s.level * 0.07, 0.3, 1);
 
     for (const pl of [...s.pilots]) {
       if (!s.pilots.includes(pl)) continue;
