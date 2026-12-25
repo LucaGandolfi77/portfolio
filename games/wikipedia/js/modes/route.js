@@ -1,5 +1,5 @@
 // Route: reach the goal through real links between articles.
-import { h, art, btn, say, press, tint } from '../ui.js';
+import { h, art, btn, say, press, tint, enter } from '../ui.js';
 import { t, getLang } from '../i18n.js';
 import { springEl, isReduced } from '../spring.js';
 import { routeScore, distancesTo, shortestPath } from '../core/game.js';
@@ -34,7 +34,8 @@ export function routeRound(ctx, { from, to, par, graph }) {
       undo.disabled = path.length < 2; count.textContent = moves;
       if (anim) {
         ctx.rescan();
-        if (!isReduced()) { springEl(here, { s: 0.86, o: 0.4 }, { s: 1, o: 1 }, { stiffness: 260, damping: 17 }); [...chips.children].forEach((c, i) => springEl(c, { y: -40, s: 0.5, o: 0 }, { y: 0, s: 1, o: 1 }, { delay: i * 0.03, stiffness: 230, damping: 19 })); }
+if (!isReduced()) springEl(here, { s: 0.86, o: 0.4 }, {}, { stiffness: 260, damping: 17 });
+        enter([...chips.children]);
       }
     }
     function go(n) {

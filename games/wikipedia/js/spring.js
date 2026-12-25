@@ -37,11 +37,19 @@ export function stepSprings(dt) {
     if (rest) { live.delete(s); s.apply(s.to); s.done(); } else s.apply(s.cur);
   }
 }
-/** Spring an element's transform and opacity; the glass reads _o for its own fade. */
+const REST = { x: 0, y: 0, s: 1, o: 1 };
+/**
+ * Spring an element's transform and opacity; the glass reads _o for its own fade.
+ * A new spring replaces the running one and starts from where the element is
+ * now, so a tap during an entrance never leaves it half way. from = null means
+ * "from the current state"; anything not in `to` returns to rest.
+ */
 export function springEl(el, from, to, opts = {}) {
-  return spring(from, to, (v) => {
-    const x = v.x ?? 0, y = v.y ?? 0, s = v.s ?? 1;
-    el.style.transform = x || y || s !== 1 ? `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${Math.max(0, s).toFixed(4)})` : '';
-    if (v.o != null) { const o = Math.max(0, Math.min(1, v.o)); el._o = o; el.style.opacity = o === 1 ? '' : o.toFixed(3); }
+  const start = { ...REST, ...(from || el._v || {}) };
+  return spring(start, { ...REST, ...to }, (v) => {
+    el._v = { x: v.x, y: v.y, s: v.s, o: v.o };
+    const o = Math.max(0, Math.min(1, v.o));
+    el._o = o; el.style.opacity = o === 1 ? '' : o.toFixed(3);
+    el.style.transform = v.x || v.y || v.s !== 1 ? `translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) scale(${Math.max(0, v.s).toFixed(4)})` : '';
   }, { key: el, ...opts });
 }

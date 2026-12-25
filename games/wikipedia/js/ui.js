@@ -43,8 +43,8 @@ export function refreshTints(root = document) { for (const el of root.querySelec
 
 /** Glass button with a springy press. */
 export function press(el) {
-  el.addEventListener('pointerdown', () => { if (!el.disabled) { el._press = 1; springEl(el, { s: 1 }, { s: 0.965 }, { stiffness: 600, damping: 30, key: el }); } });
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { if (el._press) { el._press = 0; springEl(el, { s: 0.965 }, { s: 1 }, { stiffness: 420, damping: 14, key: el }); } });
+  el.addEventListener('pointerdown', () => { if (!el.disabled) { el._press = 1; springEl(el, null, { s: 0.965 }, { stiffness: 600, damping: 30 }); } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { if (el._press) { el._press = 0; springEl(el, null, { s: 1 }, { stiffness: 420, damping: 14 }); } });
   return el;
 }
 export function btn(label, onclick, { ic = null, kind = '', glass = true, aria = null, cls = '' } = {}) {
@@ -54,13 +54,21 @@ export function btn(label, onclick, { ic = null, kind = '', glass = true, aria =
 
 // ---------- screens ----------
 const app = () => document.getElementById('app');
+/**
+ * Panels rise into place one after another. Things you can tap only grow and
+ * fade in: they never slide away from under a finger.
+ */
+export function enter(list) {
+  if (isReduced()) return;
+  list.forEach((el, i) => springEl(el, el.tagName === 'BUTTON' ? { s: 0.86, o: 0 } : { y: 28, s: 0.94, o: 0 }, {}, { delay: i * 0.03, stiffness: 220, damping: 19 }));
+}
 /** Swap the current screen; glass panels arrive one after another. */
 export function show(screen, { focus = null, stagger = true } = {}) {
   app().replaceChildren(screen);
   refit(screen);
   refreshTints(screen);
   const list = [...screen.querySelectorAll('[data-glass]')];
-  if (stagger && !isReduced()) list.forEach((el, i) => springEl(el, { y: 26, s: 0.94, o: 0 }, { y: 0, s: 1, o: 1 }, { delay: i * 0.035, stiffness: 210, damping: 20 }));
+  if (stagger) enter(list);
   (focus || screen.querySelector('h1,h2'))?.focus?.({ preventScroll: true });
 }
 /** Layout overflow only: offsets ignore the transforms of running springs. */

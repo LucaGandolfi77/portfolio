@@ -161,8 +161,9 @@ a.btn { text-decoration: none; }
   .q { font-size: 19px; } .duel .pair { flex-direction: row; }
   .play.answered { flex-direction: row; } .play.answered > .q { display: none; } .play.answered > .verdict { width: 40%; overflow-y: auto; justify-content: center; }
   .play.clues-play, .play.route-play { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 8px 12px; }
-  .clues-play .q { display: none; } .clues-play .clue-box { grid-column: 1; grid-row: 1 / 4; } .clues-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .clues-play .row { grid-column: 2; grid-row: 3; } .clues-play .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }
-  .route-play .goal { grid-column: 1; grid-row: 1; } .route-play .here { grid-column: 1; grid-row: 2 / 4; } .route-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .route-play .row { grid-column: 2; grid-row: 3; } .route-play .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }
+  .clues-play .q { display: none; } .clues-play .clue-box { grid-column: 1; grid-row: 1 / 4; } .clues-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .clues-play .row { grid-column: 2; grid-row: 3; } .play.clues-play > .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }
+  .route-play .goal { grid-column: 1; grid-row: 1; } .route-play .here { grid-column: 1; grid-row: 2 / 4; } .route-play .opts { grid-column: 2; grid-row: 1 / 3; align-content: center; } .route-play .row { grid-column: 2; grid-row: 3; } .play.route-play > .verdict { grid-column: 2; grid-row: 1 / 4; width: auto; overflow-y: auto; }
+  .verdict .row { flex-wrap: wrap; } .verdict .row .btn { flex: 1 1 auto; }
   .opt { min-height: 48px; } .clue-box li { font-size: 17px; } .clue-box li:not(:last-child) { font-size: 15px; }
 }
 @media (min-width: 760px) and (min-height: 561px) {

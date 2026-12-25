@@ -6,7 +6,7 @@ import { Countdown } from './core/timer.js';
 import { liveClues } from './core/text.js';
 import { fetchExtracts, articleUrl, BATCH } from './live.js';
 import { t, num, setLang, getLang } from './i18n.js';
-import { h, icon, art, btn, press, tint, refreshTints, show, refit, sheet, closeSheet, sheetOpen, say } from './ui.js';
+import { h, icon, art, btn, press, tint, refreshTints, show, refit, sheet, closeSheet, sheetOpen, say, enter } from './ui.js';
 import { initGlass, scan, setTheme, setStill, setEnabled, setMood, tilt, stats, wake } from './glass.js';
 import { setReduced, springEl, isReduced } from './spring.js';
 import { setSound, play } from './sound.js';
@@ -118,7 +118,7 @@ async function start(kind) {
     setMood(MOODS[k]);
     let cd = null, tick = 0;
     const ctx = {
-      mount(el) { stage.replaceChildren(el); if (screen.isConnected) { refit(screen); refreshTints(screen); if (!isReduced()) [...el.querySelectorAll('[data-glass]')].forEach((e, n) => springEl(e, { y: 30, s: 0.9, o: 0 }, { y: 0, s: 1, o: 1 }, { delay: n * 0.03, stiffness: 220, damping: 19 })); } else show(screen); el.querySelector('h2')?.focus({ preventScroll: true }); },
+      mount(el) { stage.replaceChildren(el); if (screen.isConnected) { refit(screen); refreshTints(screen); enter([...el.querySelectorAll('[data-glass]')]); } else show(screen); el.querySelector('h2')?.focus({ preventScroll: true }); },
       rescan() { refit(screen); },
       clock(late) {
         if (!me.timed) return;

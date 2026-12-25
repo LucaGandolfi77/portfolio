@@ -196,7 +196,7 @@ function draw(dt) {
   for (const el of els) {
     if (!el.isConnected) continue;
     const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) continue;
+    if (r.width < 2 || r.height < 2 || el._o < 0.02) continue;
     const j = n * 4, sc = r.width / (el.offsetWidth || r.width), t = el._tint;
     box[j] = r.left + r.width / 2; box[j + 1] = r.top + r.height / 2; box[j + 2] = r.width / 2; box[j + 3] = r.height / 2;
     sty[j] = Math.min((el._r || 0) * sc, r.width / 2, r.height / 2); sty[j + 1] = el._o ?? 1; sty[j + 2] = el._press || 0;

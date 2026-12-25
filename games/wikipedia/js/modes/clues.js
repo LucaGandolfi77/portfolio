@@ -45,7 +45,7 @@ export function cluesRound(ctx, { article, options, live = null }) {
       if (o.id === article.id) return finish(true, false, chip);
       play('bad'); chip._gone = true; chip.disabled = true;
       // the drop shrinks and flows into its neighbours
-      springEl(chip, { s: 1, o: 1 }, { s: 0.2, o: 0 }, { stiffness: 170, damping: 22 }).then(() => { chip.classList.add('gone'); ctx.rescan(); });
+      springEl(chip, null, { s: 0.2, o: 0 }, { stiffness: 170, damping: 22 }).then(() => { chip.classList.add('gone'); ctx.rescan(); });
       say(t('notThis', { a: o[lang].label }));
       const left = [...chips.children].filter((c) => !c._gone).length;
       if (open < clues.length) reveal();

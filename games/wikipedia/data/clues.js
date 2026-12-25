@@ -440,7 +440,7 @@ en|It is found in the regular pentagon, between diagonal and side.
 it|Corrisponde a −273,15 gradi Celsius e non si può raggiungere del tutto.
 en|It equals −273.15 degrees Celsius and can never quite be reached.
 @rosalind-franklin
-it|La sua Fotografia 51 fu decisiva per capire la doppia elica.
+it|La Fotografia 51 del suo gruppo fu decisiva per capire la doppia elica.
 en|Her group’s Photo 51 was crucial to understanding the double helix.
 @monty-hall
 it|Cambiare porta raddoppia le probabilità: da un terzo a due terzi.
