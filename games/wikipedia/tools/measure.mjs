@@ -76,7 +76,8 @@ async function language(lang) {
   for (const [t, id] of canon) {
     if (hub.has(id)) continue; // junctions are never compared by reads
     const v = ((await get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/${lang}.wikipedia/all-access/user/${encodeURIComponent(t.replace(/ /g, '_'))}/monthly/${START}/${END}`))?.items || []).map((x) => x.views).sort((x, y) => x - y);
-    if (v.length < 10) { problems.push(`${lang} ${id}: only ${v.length} months`); continue; }
+    if (v.length < 12) problems.push(`${lang} ${id}: only ${v.length} months`);
+    if (v.length < 9) continue;
     out[id][lang].v = Math.round(v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2);
   }
 }

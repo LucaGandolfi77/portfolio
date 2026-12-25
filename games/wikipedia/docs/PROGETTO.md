@@ -15,7 +15,7 @@
 
 ## Il gioco nuovo
 
-- **Più letta** — due voci, tocca la più letta. Letture reali (mediana di 12 mesi). Dopo la risposta il vetro diventa il grafico.
+- **Più letta** — due voci, tocca la più letta. Letture reali (mediana di 12 mesi, dicembre 2025 – novembre 2026; per «ʻOumuamua» in italiano 9 mesi, perché la voce ha cambiato nome a marzo 2026). Dopo la risposta il vetro diventa il grafico.
 - **Identikit** — indizi dal più difficile; 100, 80, 60, 40, 20 punti. Risposte della stessa categoria. Con la rete, due turni su cinque usano il testo vero della voce, con titolo nascosto.
 - **Percorso** — da una voce all'altra con link veri. Il grafo contiene solo voci che si raggiungono tutte a vicenda: nessun vicolo cieco.
 - **Giro del giorno** — 4 duelli, 2 identikit, 1 percorso, uguali per tutti e in entrambe le lingue; risultato condivisibile senza titoli. Cambia a mezzanotte locale.
