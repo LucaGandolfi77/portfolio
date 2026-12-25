@@ -5,9 +5,9 @@
 <meta name="theme-color" content="#10382b">
 <title>Ago &amp; Fieno</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <body>
-<canvas id="field" aria-label="Pagliaio. Scorri per spostare il fieno e tocca l’ago."></canvas>
+<canvas id="field" aria-label="Pagliaio. Togli un filo per volta e cerca il riflesso dell’ago."></canvas>
 <main>
 <header>
 <div class="row">
@@ -18,8 +18,9 @@
 <div class="stats"><strong id="level">Livello 1</strong><span id="steps"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg><time>00:00</time></div>
 </header>
 <footer>
-<div id="tip" aria-live="polite">Scorri il fieno e tocca l’ago</div>
-<button id="hint"><svg viewBox="0 0 24 24"><path d="M3 4h6v10a3 3 0 0 0 6 0V4h6v10a9 9 0 0 1-18 0ZM3 9h6m6 0h6"/></svg>Calamita <small>+5 s</small></button>
+<div id="tip" aria-live="polite">Tocca un filo alla volta</div>
+<div id="count">0 fili tolti</div>
+<small>Cerca il riflesso dell’ago</small>
 </footer>
 </main>
 <dialog>
@@ -29,5 +30,5 @@
 <button id="go"></button>
 <button id="reset">Ricomincia dal primo livello</button>
 </dialog>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body></html>
