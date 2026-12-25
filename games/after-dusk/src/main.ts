@@ -1,7 +1,5 @@
 import './styles.css';
 import { Audio } from './audio/audio';
-import { CALLS } from './content/calls';
-import { CONTACTS } from './content/texts';
 import { NIGHTS } from './content/nights';
 import { awake, fetchPlaces, ios, pwa, VERSION } from './pwa';
 import { newRun, STEP, World } from './sim/world';
@@ -24,7 +22,7 @@ class Game implements Host {
 
   constructor() {
     const acts = { use: () => this.world && this.state === 'play' && this.world.use(), release: () => this.world?.release(), torch: () => this.live((w) => { w.torch(); this.audio.play('click'); if (w.call && !w.call.land) this.hud.hint('call', S.hCall); }), phone: () => this.live(() => { this.hud.phone(!this.hud.phoneOpen); }), hang: () => this.live((w) => w.hang()), answer: () => this.live((w) => w.answer()), decline: () => this.live((w) => w.decline()), choose: (i: number) => this.live((w) => w.choose(i)), pause: () => (this.state === 'play' ? this.pause() : this.state === 'pause' && this.resume()), any: () => this.audio.unlock(), dial: (who: string) => this.live((w) => { this.hud.phone(false); w.dial(who); }), closePhone: () => this.hud.phone(false), crouch: () => { this.controls.crouch = !this.controls.crouch; }, breath: (on: boolean | 'toggle') => { if (this.save.settings.holdToggle) { if (on) this.controls.breathe = !this.controls.breathe; } else this.controls.breathe = !!on; } };
-    this.hud = new Hud(acts as never); this.hud.voiceOf = (c) => (CALLS[c]?.name ? null : (CALLS[c]?.voice as never) ?? null); this.menus = new Menus(this); this.app.replaceChildren(this.stageEl, this.zone, this.hud.root, this.nub, this.menus.root, this.load, this.fpsE); this.controls = new Controls(this.zone, this.nub, acts as never); this.scene = this.backdrop();
+    this.hud = new Hud(acts as never); this.menus = new Menus(this); this.app.replaceChildren(this.stageEl, this.zone, this.hud.root, this.nub, this.menus.root, this.load, this.fpsE); this.controls = new Controls(this.zone, this.nub, acts as never); this.scene = this.backdrop();
   }
   private live(f: (w: World) => void): void { if (this.world && this.state === 'play' && !this.world.over) f(this.world); }
   unlock(): void { this.audio.unlock(); }
@@ -88,4 +86,4 @@ class Game implements Host {
     if (!this.fpsE.hidden) this.fpsE.textContent = `${this.view.stage.rate.toFixed(0)} fps, ${this.view.stage.info.calls} draws, ${Math.round(this.view.stage.info.tris / 1000)}k`; void this.breathHeld;
   };
 }
-const game = new Game(); (window as unknown as { dusk: Game }).dusk = game; void game.boot(); void CONTACTS;
+const game = new Game(); (window as unknown as { dusk: Game }).dusk = game; void game.boot();

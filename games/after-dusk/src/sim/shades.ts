@@ -10,7 +10,7 @@ let NEXT = 1;
 export function makeShade(kind: ShadeKind, x: number, z: number, scripted = false): Shade {
   return { id: NEXT++, kind, x, z, yaw: 0, mode: 'idle', t: 0, seen: 0, unseen: 0, home: [x, z], goal: null, speed: 0, near: 99, burn: 0, alive: 0, life: 75, scripted, reach: 0, moving: 0, heard: 0 };
 }
-export const RULES = { waiting: { speed: 1.05, back: 1.3, reach: 1.15 }, receiver: { walk: .75, hunt: 2.35, reach: .85 }, spill: { speed: 1.85, reach: .55, light: .34 }, extension: { speed: 1.0, reach: 1.1 } };
+export const RULES = { waiting: { speed: 1.05, back: 1.3, reach: 1.15 }, receiver: { walk: .75, hunt: 2.35, reach: .85 }, spill: { speed: 1.85, reach: .55, light: .34 }, extension: { speed: .72, reach: 1.1 } };
 
 function walk(w: World, s: Shade, gx: number, gz: number, v: number, dt: number, ghost = false): boolean {
   const dir = w.place.way(s.x, s.z, gx, gz, true); if (!dir) { s.moving = 0; return true; }
@@ -36,9 +36,12 @@ export function stepShade(w: World, s: Shade, dt: number): void {
     s.reach = s.near < RULES.waiting.reach && (looked || s.seen > .4) ? s.reach + dt : Math.max(0, s.reach - dt); if (s.reach > .5) w.lose(s);
   } else if (s.kind === 'receiver') {
     if (s.goal && s.mode === 'hunt') { if (walk(w, s, s.goal[0], s.goal[1], RULES.receiver.hunt * k, dt) || s.alive - s.heard > 14) { s.mode = 'listen'; s.t = 0; s.goal = null; w.ev({ t: 'cry', id: 'receiver', x: s.x, z: s.z }); } }
+    else if (s.mode === 'sniff') { s.t += dt; if (s.t > 2.6) { s.mode = 'idle'; s.t = 0; const from = w.place.distance(s.x, s.z, p.x, p.z); for (let i = 0; i < 12; i++) { const g = w.roam(s), way = w.place.way(s.x, s.z, g[0], g[1], true); if (way && w.place.distance(s.x + way[0] * .5, s.z + way[1] * .5, p.x, p.z) > from) { s.goal = g; break; } } s.t = -4; } }
     else if (s.mode === 'listen') { s.t += dt; if (s.t > 4.2) { s.mode = 'idle'; s.t = 0; } }
     else { if (!s.goal) { s.t += dt; if (s.t > 2.4) { s.t = 0; s.goal = w.roam(s); } } else if (walk(w, s, s.goal[0], s.goal[1], RULES.receiver.walk * k, dt)) { s.goal = null; s.t = 0; } }
-    const quiet = p.noise < .5; s.reach = s.near < RULES.receiver.reach * (quiet ? .62 : 1.25) ? s.reach + dt * (quiet ? .6 : 2) : Math.max(0, s.reach - dt); if (s.reach > .5) w.lose(s);
+    // it cannot see: someone who keeps still and quiet is only a place where it stops, listens, and turns back
+    const quiet = p.noise < .35 && p.panic < 88; if (quiet) { s.reach = Math.max(0, s.reach - dt); if (s.near < 1.35 && s.mode !== 'sniff' && s.moving) { s.mode = 'sniff'; s.t = 0; s.goal = null; w.ev({ t: 'cry', id: 'receiver', x: s.x, z: s.z }); } }
+    else { s.reach = s.near < RULES.receiver.reach * 1.25 ? s.reach + dt * 2 : Math.max(0, s.reach - dt); if (s.reach > .5) w.lose(s); }
   } else if (s.kind === 'spill') {
     const lit = w.place.light(s.x, s.z), beam = w.beam(s.x, s.z);
     if (beam > .3) { s.burn += dt * beam; s.mode = 'burn'; } else s.burn = Math.max(0, s.burn - dt * .12);

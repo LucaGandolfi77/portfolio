@@ -20,17 +20,17 @@ export class Bot {
     if (w.call?.asking && w.call.askT > .8) w.choose(this.choice(w));
     if (w.call && !w.call.land && w.call.def.voice === 'false' && !w.call.asking && !this.policy.believe && w.call.t > 1 && w.call.line >= 1) w.hang();
     const dark = e.lit < .25 && !e.hidden;
-    if (this.wait <= 0 && w.phone.battery > 3) { const want = dark, on = w.phone.hold === 'torch' || w.phone.hold === 'speaker'; const quiet = w.shades.some((s) => s.kind === 'receiver'); if (want !== on && !(w.call && quiet)) { w.torch(); this.wait = 1.5; } }
+    if (this.wait <= 0 && w.phone.battery > 3) { const want = dark, on = w.phone.hold === 'torch' || w.phone.hold === 'speaker'; const quiet = w.shades.some((s) => s.kind === 'receiver'); if (want !== on && !(w.call && quiet) && !(w.call?.land && !w.flags.has('cord'))) { w.torch(); this.wait = 1.5; } }
     if (e.panic > 74) this.calmT = 7; if (this.calmT > 0) { this.calmT -= dt; i.breathe = true; }
     // the rules of the unanswered
-    const rec = w.shades.find((s) => s.kind === 'receiver' && s.near < 9); if (rec) { i.crouch = true; if (rec.near < 1.9 && e.noise < 1) { this.why = 'still'; return this.turn(i, this.yaw, 0, dt); } }
+    const rec = w.shades.find((s) => s.kind === 'receiver' && s.near < 9); if (rec) { i.crouch = true; if (rec.near < 2.3) { this.why = 'still'; return this.turn(i, this.yaw, 0, dt); } }
     const spill = w.shades.find((s) => s.kind === 'spill' && s.near < 7 && w.place.sees(e.x, e.z, s.x, s.z)); if (spill && dark) { if (!w.lightOn) w.torch(); this.why = 'burn'; return this.turn(i, Math.atan2(-(spill.x - e.x), -(spill.z - e.z)), -.2, dt); }
     const t = this.target(w); if (!t) { this.why = 'wait'; return this.turn(i, this.yaw, this.shy(w) ? -.8 : 0, dt); }
     const u = typeof t === 'string' ? w.uses.get(t) ?? null : null; if (typeof t === 'string' && !u) { this.why = `no ${t}`; return this.turn(i, this.yaw, this.shy(w) ? -.8 : 0, dt); }
     const key = String(t); if (key !== this.aim) { this.aim = key; this.aimT = 0; } this.aimT += dt; if (this.aimT > 90 && typeof t === 'string' && /^t\d/.test(t)) this.skip.add(t);
     const gx = u ? u.pos[0] : (t as number[])[0], gz = u ? u.pos[2] : (t as number[])[1], d = Math.hypot(gx - e.x, gz - e.z); this.why = `go ${key} ${d.toFixed(1)}`;
     if (e.hidden) { if (key !== `hide_${e.hidden}`) { i.my = 1; return i; } return i; }
-    if (u && d < Math.min(u.r - .15, 1.45) && w.place.sees(e.x, e.z, gx + (e.x - gx) * .22, gz + (e.z - gz) * .22)) {
+    if (u && d < Math.min(u.r - .15, 1.45) && w.place.sees(e.x, e.z, gx, gz, true)) {
       const py = Math.atan2(u.pos[1] - e.eye, Math.max(.2, d)); this.turn(i, Math.atan2(-(gx - e.x), -(gz - e.z)), py, dt); this.pitch = i.pitch = py;
       if (w.focus?.id === u.id) { if (!w.using && this.wait <= 0) { w.use(); this.wait = u.hold ? .1 : .7; } } else if (d > .55) i.my = .35; else i.my = -.3;
       return i;
@@ -45,7 +45,7 @@ export class Bot {
   private choice(w: World): number {
     const c = w.call!, a = c.asking!, p = this.policy.pick?.(w, c.def.id, c.node); if (p !== undefined && p < a.length) return p;
     const sure = a.findIndex((q) => q.believe); if (sure >= 0) return this.policy.believe ? sure : a.findIndex((q) => !q.believe);
-    const honest = a.findIndex((q) => /honest\(/.test(String(q.fx))); if (honest >= 0) return this.policy.honest === false ? a.findIndex((q) => !/honest\(/.test(String(q.fx))) : honest; return 0;
+    const honest = a.findIndex((q) => /honest\(/.test(String(q.fx))); if (honest >= 0) return this.policy.honest === false ? a.findIndex((q) => !/honest\(/.test(String(q.fx))) : honest; const ok = a.findIndex((q) => (this.policy.final === 'deadline' && w.run.night === 5 ? q.bad : !q.bad)); return Math.max(0, ok);
   }
   private target(w: World): Target {
     if (this.policy.tags !== false && !w.shades.some((s) => s.near < 6)) for (const [k, u] of w.uses) if (u.kind === 'tag' && !this.skip.has(k) && w.place.distance(w.emma.x, w.emma.z, u.pos[0], u.pos[2]) < 1e8) return k;

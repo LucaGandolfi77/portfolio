@@ -9,9 +9,9 @@ import { CONTACTS, UI } from '../content/texts';
 
 export const STEP = 1 / 60;
 export interface Ev { t: string; id?: string; x?: number; z?: number; text?: T2; who?: Voice; v?: number }
-export interface Choice { t: T2; to?: string | null; fx?: (w: World) => void; if?: (w: World) => boolean; believe?: boolean }
+export interface Choice { t: T2; to?: string | null; fx?: (w: World) => void; if?: (w: World) => boolean; believe?: boolean; /** a wrong number, or a word that hurts */ bad?: boolean }
 export interface Node { say: readonly T2[]; ask?: Choice[]; to?: string | null; silent?: number; wait?: number; fx?: (w: World) => void }
-export interface CallDef { id: string; voice: Voice; name?: string; nodes: Record<string, Node>; chat?: T2[]; talk?: number; land?: boolean; calm?: number; onEnd?: (w: World, how: string) => void }
+export interface CallDef { id: string; voice: Voice; name?: T2; nodes: Record<string, Node>; chat?: T2[]; talk?: number; land?: boolean; calm?: number; onEnd?: (w: World, how: string) => void }
 export interface Live { def: CallDef; node: string; line: number; t: number; dur: number; asking: Choice[] | null; askT: number; tree: boolean; left: number; weak: number; land: boolean; silent: number; chat: number }
 export interface Use { id: string; label: T2; hold: number; do: (w: World) => void; pos: [number, number, number]; r: number; kind: string; keep: boolean; quiet?: boolean }
 export interface Thing { model: string; x: number; y: number; z: number; rot: number; on: boolean; v: number }
@@ -28,7 +28,7 @@ export class World {
   phone = { hold: 'down' as Hold, battery: 100, signal: 1, ring: null as null | { call: string; t: number; land: boolean }, off: false };
   call: Live | null = null; shades: Shade[] = []; uses = new Map<string, Use>(); things = new Map<string, Thing>(); curtains = new Set<string>();
   time = 0; beatTime = 0; clock = 19.5; beat!: Beat; beatNo = 0; goal: T2 | null = null; goalAt: [number, number] | null = null; safe = false; frozen = 0; over: null | 'night' | 'ending' = null; pending: null | (() => void) = null;
-  using: { id: string; t: number } | null = null; focus: Use | null = null; events: Ev[] = []; stats = { burned: 0, breaths: 0, looked: 0 }; talked = new Map<string, number>(); line = 0; rain = 0;
+  using: { id: string; t: number } | null = null; focus: Use | null = null; events: Ev[] = []; stats = { burned: 0, breaths: 0, looked: 0 }; talked = new Map<string, number>(); rain = 0; /** the last night: how worn the child's line is, and two clocks for the beat being played */ strain = 0; timer = 0; low = 0;
   director = { mode: 'calm' as 'calm' | 'build' | 'peak' | 'release', t: 0, tension: 0, need: 20, cue: 8, roster: [] as ShadeKind[], max: 1, pace: 1 };
   private snap!: Snap; private timers: { t: number; fn: (w: World) => void }[] = []; lastSay: { who: Voice; text: T2; t: number } | null = null; blackout = 0; private touchdown = 0;
 
@@ -54,7 +54,7 @@ export class World {
   after(t: number, fn: (w: World) => void): void { this.timers.push({ t, fn }); }
   private take(): Snap { return { zone: this.place.id, x: this.emma.x, z: this.emma.z, yaw: this.emma.yaw, battery: Math.max(25, this.phone.battery), doors: this.place.doors.map((d) => d.open), lamps: [...this.place.lamps].map(([k, l]) => [k, l.on, l.broken]), things: [...this.things].map(([k, v]) => [k, { ...v }]), curtains: [...this.curtains] }; }
   /** the line goes dead: back to where this part of the night began */
-  lose(s: Shade): void { if (this.over || this.blackout > 0) return; this.run.lost++; this.blackout = 3.4; this.hang('dead'); this.phone.ring = null; this.ev({ t: 'lost', id: s.kind, x: s.x, z: s.z }); }
+  lose(s: Shade): void { if (this.over || this.blackout > 0) return; this.run.lost++; if (this.run.night === 5) this.strain++; this.blackout = 3.4; this.hang('dead'); this.phone.ring = null; this.ev({ t: 'lost', id: s.kind, x: s.x, z: s.z }); }
   private retry(): void {
     const s = this.snap; this.shades = []; this.setZone(s.zone, null, true); Object.assign(this.emma, { x: s.x, z: s.z, yaw: s.yaw, panic: Math.min(this.emma.panic, 35), hidden: '', vx: 0, vz: 0, crouch: false }); this.phone.battery = s.battery; this.phone.hold = 'down'; this.things = new Map(s.things.map(([k, v]) => [k, { ...v }])); this.curtains = new Set(s.curtains);
     this.place.doors.forEach((d, i) => { d.open = s.doors[i]; d.angle = d.open ? 1 : 0; }); for (const [k, on, br] of s.lamps) Object.assign(this.place.lamp(k), { on, broken: br, level: on ? 1 : 0 }); this.place.changed(); this.ev({ t: 'retry' }); this.enter(this.beatNo);
@@ -93,7 +93,7 @@ export class World {
   sound(id: string, spot?: string | [number, number]): void { const p = !spot ? undefined : typeof spot === 'string' ? [this.spot(spot)[0], this.spot(spot)[2]] : spot; this.ev({ t: 'sfx', id, x: p?.[0], z: p?.[1] }); }
 
   // ---- noise
-  noiseAt(x: number, z: number, r: number): void { if (r <= 0) return; for (const s of this.shades) if (s.kind === 'receiver') { const d = Math.min(Math.hypot(s.x - x, s.z - z) * 1.6, this.place.distance(s.x, s.z, x, z)); if (d < r * 1.35) { if (s.mode !== 'hunt') this.ev({ t: 'cry', id: 'receiver', x: s.x, z: s.z }); s.mode = 'hunt'; s.goal = [x, z]; s.heard = s.alive; } } }
+  noiseAt(x: number, z: number, r: number): void { if (r <= 0) return; if (this.place.id === 'orsi' && this.flags.has('clocks_stopped')) r *= 1.3; for (const s of this.shades) if (s.kind === 'receiver') { const d = Math.min(Math.hypot(s.x - x, s.z - z) * 1.6, this.place.distance(s.x, s.z, x, z)); if (d < r * 1.35) { if (s.mode !== 'hunt') this.ev({ t: 'cry', id: 'receiver', x: s.x, z: s.z }); s.mode = 'hunt'; s.goal = [x, z]; s.heard = s.alive; } } }
 
   // ---- the telephone
   ring(call: string, land = false): void { if (this.phone.ring || this.call) { this.after(4, (w) => w.ring(call, land)); return; } this.phone.ring = { call, t: 0, land }; this.ev({ t: 'ring', id: call, v: land ? 1 : 0, x: land ? this.spot('landline')[0] : undefined, z: land ? this.spot('landline')[2] : undefined }); if (land) this.offer('answer', UI.answer, (w) => w.answer(), { at: 'landline', kind: 'phone' }); }
@@ -106,8 +106,8 @@ export class World {
   }
   start(id: string, land = false): void {
     const def = CALLS[id]; if (!def) throw new Error(`no call ${id}`); this.call = { def, node: 'start', line: -1, t: 0, dur: .7, asking: null, askT: 0, tree: true, left: (def.talk ?? 40), weak: 0, land: land || !!def.land, silent: 0, chat: 0 };
-    if (this.call.land) this.phone.hold = 'down'; else if (this.phone.hold !== 'speaker') this.phone.hold = 'ear'; this.ev({ t: 'call', id, who: def.voice }); def.nodes.start.fx?.(this); this.flags.add(`call:${id}`);
-    if (def.voice === 'false' && !this.shades.some((s) => s.kind === 'extension')) { const p = this.behind(7); if (p) this.shades.push(makeShade('extension', p[0], p[1])); }
+    if (this.call.land) { if (!this.flags.has('cord') || this.phone.hold !== 'torch') this.phone.hold = 'down'; } else if (this.phone.hold !== 'speaker') this.phone.hold = 'ear'; this.ev({ t: 'call', id, who: def.voice }); def.nodes.start.fx?.(this); this.flags.add(`call:${id}`);
+    if (def.voice === 'false' && !this.shades.some((s) => s.kind === 'extension')) { const p = this.behind(9); if (p) this.shades.push(makeShade('extension', p[0], p[1])); }
   }
   hang(how = 'you'): void { const c = this.call; if (!c) return; this.call = null; if (this.phone.hold === 'ear') this.phone.hold = 'down'; else if (this.phone.hold === 'speaker') this.phone.hold = 'torch'; this.ev({ t: 'hang', id: c.def.id, text: undefined, who: c.def.voice, v: how === 'you' ? 1 : 0 }); if (how !== 'dead' && how !== 'zone') c.def.onEnd?.(this, how); if (how === 'you' && c.tree) this.beat.hung?.(this, c.def.id); }
   choose(i: number): void { const c = this.call; if (!c?.asking) return; const o = c.asking[i]; if (!o) return; c.asking = null; c.silent = 0; this.ev({ t: 'said', text: o.t, who: 'emma' }); this.noiseAt(this.emma.x, this.emma.z, 2.6); if (o.believe) this.believe(c.def.id); o.fx?.(this); if (this.call === c) this.goto(o.to ?? null, .35); }
@@ -116,7 +116,7 @@ export class World {
   private goto(n: string | null, pause = .2): void { const c = this.call!; if (n === null) { c.tree = false; c.t = 0; c.dur = 3.5; if (!c.def.chat?.length) { this.hang('end'); } return; } c.node = n; c.line = -1; c.t = 0; c.dur = pause + (c.def.nodes[n].wait ?? 0); c.def.nodes[n].fx?.(this); }
   private stepCall(dt: number): void {
     const c = this.call; if (!c) return; const voice = c.def.voice;
-    if (c.land) { const s = this.spot('landline'); if (this.place.id === 'house' && !this.flags.has('cord') && Math.hypot(this.emma.x - s[0], this.emma.z - s[2]) > 1.9) { this.hang('left'); return; } }
+    if (c.land) { const s = this.spot(this.place.id === 'exchange' ? 'board' : 'landline'); if (!this.flags.has('cord') && Math.hypot(this.emma.x - s[0], this.emma.z - s[2]) > 2.1) { this.hang('left'); return; } }
     else if (voice !== 'false') { c.weak = this.phone.signal < .22 ? c.weak + dt : Math.max(0, c.weak - dt * 2); if (c.weak > 3.2) { this.ev({ t: 'sfx', id: 'cut' }); this.hang('signal'); this.note(UI.dropped); return; } if (this.phone.battery <= 0) { this.hang('battery'); return; } }
     c.t += dt;
     if (c.asking) { const n = c.def.nodes[c.node]; c.askT += dt; const lim = n.wait ? 14 : 22; if (c.askT > lim) { c.asking = null; c.silent++; this.ev({ t: 'said', text: ['…', '…'], who: 'emma' }); const o = n.ask!.filter((q) => !q.if || q.if(this)); this.goto(c.silent > 1 ? null : (o[n.silent ?? o.length - 1].to ?? null)); if (n.silent !== undefined && this.call) o[n.silent].fx?.(this); } return; }
@@ -129,7 +129,7 @@ export class World {
   say(who: Voice, text: T2): void { this.lastSay = { who, text, t: LINE(text[1]) + .5 }; this.ev({ t: 'say', who, text }); if (this.phone.hold === 'speaker') this.noiseAt(this.emma.x, this.emma.z, 7); }
   setHold(h: Hold): void { if (this.phone.off && h !== 'down') return; if (h === this.phone.hold) return; this.phone.hold = h; this.ev({ t: 'hold', id: h }); }
   /** the torch button: light on or off, and out of the ear if a call is on */
-  torch(): void { const h = this.phone.hold; if (this.call?.land) { this.note(UI.busy); return; } if (this.call) this.setHold(h === 'ear' ? 'speaker' : 'ear'); else this.setHold(h === 'torch' ? 'down' : 'torch'); }
+  torch(): void { const h = this.phone.hold; if (this.call?.land && !this.flags.has('cord')) { this.note(UI.busy); return; } if (this.call && !this.call.land) this.setHold(h === 'ear' ? 'speaker' : 'ear'); else this.setHold(h === 'torch' ? 'down' : 'torch'); }
   get lightOn(): boolean { return (this.phone.hold === 'torch' || this.phone.hold === 'speaker') && this.phone.battery > 0 && !this.emma.hidden; }
   get voiced(): boolean { return !!this.call && this.call.def.voice !== 'false'; }
 
@@ -161,7 +161,7 @@ export class World {
   // ---- one step
   step(inp: Input = NO_INPUT, dt = STEP): void {
     if (this.over) return; this.time += dt; if (this.lastSay && (this.lastSay.t -= dt) <= 0) this.lastSay = null;
-    if (this.blackout > 0) { this.blackout -= dt; if (this.blackout <= 0) { this.blackout = 0; this.retry(); } return; }
+    if (this.blackout > 0) { this.blackout -= dt; if (this.blackout <= 0) { this.blackout = 0; if (this.strain >= 5) { this.flags.add('childlost'); this.end('deadline'); return; } this.retry(); } return; }
     if (this.pending && this.frozen <= .55) { const f = this.pending; this.pending = null; f(); } if (this.frozen > 0) { this.frozen -= dt; return; }
     this.beatTime += dt; for (const q of [...this.timers]) if ((q.t -= dt) <= 0) { this.timers.splice(this.timers.indexOf(q), 1); q.fn(this); if (this.over || this.pending) return; }
     const nextAt = this.night.beats[this.beatNo + 1]?.at ?? 6; const T = (h: number) => (h < 12 ? h + 24 : h); const a = T(this.beat.at), b = T(nextAt); this.clock = (a + (b - a) * .85 * (1 - Math.exp(-this.beatTime / 110))) % 24;
@@ -193,7 +193,7 @@ export class World {
   private find(): void {
     const e = this.emma; if (e.hidden) { this.focus = this.uses.get(`hide_${e.hidden}`) ?? null; return; } let best: Use | null = null, bs = .60; const cy = Math.cos(e.pitch), fx = -Math.sin(e.yaw) * cy, fy = Math.sin(e.pitch), fz = -Math.cos(e.yaw) * cy;
     const score = (x: number, y: number, z: number, r: number, bias: number): number => { const dx = x - e.x, dy = y - e.eye, dz = z - e.z, h = Math.hypot(dx, dz); if (h > r) return 0; const d = Math.hypot(dx, dy, dz) || 1; return (dx * fx + dy * fy * .6 + dz * fz) / d + bias - h * .07; };
-    for (const u of this.uses.values()) { const s = score(...u.pos, u.r, u.kind === 'use' ? .1 : u.kind === 'phone' || u.kind === 'tag' ? .12 : 0); if (s > bs && this.place.sees(e.x, e.z, u.pos[0] + (e.x - u.pos[0]) * .22, u.pos[2] + (e.z - u.pos[2]) * .22)) { bs = s; best = u; } }
+    for (const u of this.uses.values()) { const s = score(...u.pos, u.r, u.kind === 'use' ? .1 : u.kind === 'phone' || u.kind === 'tag' ? .12 : 0); if (s > bs && this.place.sees(e.x, e.z, u.pos[0], u.pos[2], true)) { bs = s; best = u; } }
     for (const d of this.place.doors) { const cx = d.x + (d.axis === 'x' ? d.w / 2 : 0), cz = d.z + (d.axis === 'z' ? d.w / 2 : 0); const s = score(cx, 1.15, cz, 1.55, .03); if (s > bs) { bs = s; best = { id: d.id, label: d.open ? UI.close : UI.open, hold: 0, do: (w) => w.toggleDoor(d), pos: [cx, 1.1, cz], r: 1.5, kind: 'door', keep: true }; } }
     this.focus = best;
   }

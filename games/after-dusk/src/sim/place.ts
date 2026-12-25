@@ -57,10 +57,10 @@ export class Place {
     }
   }
   /** true when nothing taller than a person's chest stands between */
-  sees(ax: number, az: number, bx: number, bz: number): boolean {
+  sees(ax: number, az: number, bx: number, bz: number, into = false): boolean {
     const dx = bx - ax, dz = bz - az;
     for (const b of this.solids(true)) {
-      if (b[4] < 1.35) continue; let t0 = 0, t1 = 1;
+      if (b[4] < 1.35 || (into && bx > b[0] - .12 && bx < b[2] + .12 && bz > b[1] - .12 && bz < b[3] + .12)) continue; let t0 = 0, t1 = 1;
       for (let k = 0; k < 2; k++) { const o = k ? az : ax, d = k ? dz : dx, lo = b[k], hi = b[k + 2]; if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { t0 = 2; break; } } else { let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } }
       if (t0 < t1 && t0 < .999 && t1 > .001) return false;
     }
