@@ -58,3 +58,6 @@ export function castOf(z, enemies) {
   for (const e of z.extras || []) npc(e.look);
   return [...s];
 }
+
+/* which skeleton each creature wears; the rest share the human one */
+export const RIGS = { croc: 'croc', maga: 'maga', herald: 'herald', ammit: 'ammit', cobra: 'cobra', broodling: 'cobra', serpent_gate: 'cobra', apep: 'apep', scorpion: 'scorpion', ba: 'ba', behemoth: 'cat' };

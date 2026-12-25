@@ -1,13 +1,12 @@
 /* Loads creatures, clip libraries and the box of props, once each, and animates characters. */
 import * as T from '../../vendor/three.js';
 import { makeMaterial } from './materials.js';
+import { RIGS } from '../game/cast.js';
 
 const loader = new T.GLTFLoader();
 loader.setMeshoptDecoder(T.MeshoptDecoder);
 
-/* which skeleton each creature wears (four-legged rigs differ only in size) */
-export const RIG = { croc: 'croc', maga: 'maga', herald: 'herald', ammit: 'ammit', cobra: 'cobra', broodling: 'cobra', serpent_gate: 'cobra', apep: 'apep', scorpion: 'scorpion', ba: 'ba', behemoth: 'cat' };
-export const rigOf = m => RIG[m] || 'human';
+export const rigOf = m => RIGS[m] || 'human';
 
 export function createLibrary(base) {
   const cache = new Map();

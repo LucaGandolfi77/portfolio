@@ -22,8 +22,11 @@ export function merge(a, b) {
   return out;
 }
 
+/* one kind of apostrophe everywhere */
+const curly = v => (typeof v === 'string' ? v.replace(/(\p{L})'(?=[\p{L}\s,.;:!?)»]|$)/gu, '$1’') : Array.isArray(v) ? v.map(curly) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, curly(q)])) : v);
+
 export function split(node, lang) {
-  if (isText(node)) return { world: undefined, text: node[lang] };
+  if (isText(node)) return { world: undefined, text: curly(node[lang]) };
   if (typeof node !== 'object' || node === null) return { world: node, text: undefined };
   const world = Array.isArray(node) ? [] : {}, text = {};
   for (const [k, v] of Object.entries(node)) {

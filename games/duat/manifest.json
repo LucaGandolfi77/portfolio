@@ -1,18 +1,35 @@
 {
   "name": "DUAT // THE TWELVE GATES",
   "short_name": "Duat",
-  "description": "A sunlit first-person soulslike through an Egyptian afterlife, retelling Dante with a sarcastic black cat as your guide.",
+  "description": "A 3D action adventure through the twelve hours of the Egyptian night, from sunset to dawn, with a sarcastic black cat. English and Italian, plays offline.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#f3e2b8",
-  "theme_color": "#c99a2e",
-  "categories": ["games"],
+  "background_color": "#140c10",
+  "theme_color": "#140c10",
+  "categories": [
+    "games"
+  ],
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

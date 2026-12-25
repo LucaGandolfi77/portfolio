@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { check, inspect } from '../scripts/budgets.mjs';
-import { FOE, NPC } from '../src/game/cast.js';
+import { FOE, NPC, RIGS } from '../src/game/cast.js';
 import { loadWorld } from './load.mjs';
 
 const dir = new URL('../assets/models/', import.meta.url), file = f => new URL(f, dir).pathname;
 const CLIPS = Object.fromEntries(fs.readdirSync(dir).filter(f => f.startsWith('a_')).map(f => [f.slice(2, -4), new Set(inspect(file(f)).clips)]));
-const rig = model => (CLIPS[model] ? model : { behemoth: 'cat', broodling: 'cobra', serpent_gate: 'cobra' }[model] || 'human');
+const rig = model => RIGS[model] || 'human';
 
 test('every model and texture is within its budget', () => assert.deepEqual(check().problems, []));
 

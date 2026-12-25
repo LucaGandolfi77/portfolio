@@ -20,6 +20,9 @@ createGame({ base, canvas: document.getElementById('view'), storage, audio: crea
   if (!('serviceWorker' in navigator) || location.protocol === 'file:' || /[?&]nosw\b/.test(location.search)) return;
   /* a new version waits until the player says so: nothing changes under a running night */
   const had = !!navigator.serviceWorker.controller;
+  /* the other regions are stored while you play, unless the phone asks to save data */
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data?.offline !== undefined) G.offline = e.data.offline; });
+  if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then(r => setTimeout(() => r.active?.postMessage('fill'), 12000));
   navigator.serviceWorker.register('./sw.js').then(reg => {
     const offer = () => { if (!reg.waiting || !had) return; const u = document.getElementById('update'); u.querySelector('span').textContent = G.t('title.update'); const b = u.querySelector('button'); b.textContent = G.t('title.reload'); b.onclick = () => { G.J?.persist(); reg.waiting?.postMessage('update'); }; u.hidden = false; };
     offer(); reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', offer));

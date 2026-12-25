@@ -17,9 +17,11 @@ export function startLevel(pref, { mobile = false, dpr = 1 } = {}) {
 }
 
 export function createGovernor(level = 2, { auto = true } = {}) {
-  let time = 0, frames = 0, good = 0;
+  let time = 0, frames = 0, good = 0, best = 0, capped = false, tries = 0, before = 0;
+  const start = level;
   return {
     get level() { return level; },
+    get capped() { return capped; },
     get settings() { return LEVELS[level]; },
     set(l) { level = Math.max(0, Math.min(LEVELS.length - 1, l)); },
     /* returns the new settings when they change, otherwise null */
@@ -29,9 +31,14 @@ export function createGovernor(level = 2, { auto = true } = {}) {
       if (time < 2) return null;
       const avg = time / frames;
       time = 0; frames = 0;
-      if (avg > 1 / 42 && level < LEVELS.length - 1) { good = 0; return LEVELS[++level]; }
+      /* a phone saving power draws at a steady 30: giving up looks would gain nothing */
+      const thirty = avg > 0.0318 && avg < 0.0348;
+      if (!capped && thirty && before && Math.abs(avg - before) < 0.0012) { if (++tries >= 2) { capped = true; best = 0; level = start; good = 0; before = 0; return LEVELS[level]; } } else if (!thirty) tries = 0;
+      if (avg > (capped ? 1 / 27 : 1 / 42) && level < LEVELS.length - 1) { good = 0; best = level + 1; before = avg; return LEVELS[++level]; } // and never climb back to what failed
+      before = 0;
+      if (capped && avg < 1 / 42) capped = false;
       good = avg < 1 / 57 ? good + 1 : 0;
-      if (good >= 6 && level > 0) { good = 0; return LEVELS[--level]; }
+      if (good >= 6 && level > best) { good = 0; return LEVELS[--level]; }
       return null;
     },
   };

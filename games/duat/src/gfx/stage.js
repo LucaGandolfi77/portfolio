@@ -173,7 +173,7 @@ export function createStage({ renderer, scene, lib, quality }) {
       const im = new T.InstancedMesh(geo, sway ? matSway : matProp, list.length);
       list.forEach(([x, y, zz, rot, s], i) => { im.setMatrixAt(i, M.compose(V.set(x, y, zz), Q.setFromAxisAngle(UP, rot), SC.setScalar(s))); t.set(torch(x, y + 1.6, zz, null), i * 3); });
       geo.setAttribute('torch', new T.InstancedBufferAttribute(t, 3)); im.computeBoundingSphere();
-      im.castShadow = !['lotus_pads', 'rubble', 'bones'].includes(model); im.receiveShadow = true; group.add(im);
+      im.castShadow = !['reeds', 'barley', 'lotus_pads', 'rubble', 'bones'].includes(model); im.receiveShadow = true; group.add(im);
     }
     function prop(name, o = {}) { const m = new T.Mesh(lib.props[name], o.mat || matLoose); m.castShadow = true; m.receiveShadow = true; group.add(m); return m; }
 
@@ -212,6 +212,7 @@ export function createStage({ renderer, scene, lib, quality }) {
   /* moving parts */
   function mechanics(J) {
     const { prop, flame, dyn, group, z, L } = S;
+    if (z.weighing) { const w = z.weighing, g = S.scales = new T.Group(); g.position.set(w.x, w.y || 0, w.z); g.rotation.y = Math.PI; g.scale.setScalar(w.s || 1.5); group.add(g); const b = prop('scales_beam'); g.add(b); b.position.y = 3.05; for (const s of [-1.7, 1.7]) { const q = prop('scales_pan'); g.add(q); q.position.set(s, 2.99, 0); } }
     for (const m of J.mech) {
       if (m.kind === 'deck') { const o = prop(m.model || 'skiff'); if (m.turned) o.rotation.y = Math.PI / 2; dyn.push(() => { const t = shared.uTime.value; o.position.set(m.x, (m.y ?? 0) - (m.model === 'serpent_barque' || m.model === 'barque' ? 0.22 : 0.3) + Math.sin(t * 1.4) * 0.03, m.z); o.rotation.z = Math.sin(t * 0.9) * 0.012; }); }
       if (m.kind === 'lamps') m.spots.forEach((s, i) => { const o = prop(m.model || 'star_lamp'); o.position.set(s.x, s.y || 0, s.z); const top = m.model === 'brazier' ? 1.02 : 1.35, f = flame(s.x, (s.y || 0) + top, s.z, 0.8, m.tint || [0.8, 0.95, 1.2]); dyn.push(() => { f.off = !m.lit[i]; }); });

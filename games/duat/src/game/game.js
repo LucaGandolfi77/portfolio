@@ -120,7 +120,7 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
   function show() {
     const J = G.J, playing = mode === 'play' && J && !busy, talk = playing && (J.ui || paused || J.mode === 'weighing' || J.mode === 'ending');
     if (playing && !paused) panels.show();
-    input.enable(!!playing && !talk); document.body.classList.toggle('playing', !!playing && !talk); $('hud').hidden = !playing;
+    input.enable(!!playing && !talk); document.body.classList.toggle('playing', !!playing && !talk); $('hud').hidden = !playing || J.mode === 'weighing' || J.mode === 'ending';
   }
   function on(a, e) {
     const J = G.J; audio.unlock();
@@ -194,6 +194,7 @@ export async function createGame({ base, canvas, storage, audio, progress }) {
     if (mode === 'title') { const J = G.back; if (!J || !stage.s) return; J.time += dt; const a = 0.2 + Math.sin(time * 0.05) * 0.16, p = J.p, port = cam.aspect < 1; cam.fov = port ? 62 : 46; cam.updateProjectionMatrix(); cam.position.set(p.x - 1.4 + Math.sin(time * 0.05) * 1.2, 2.1 + Math.sin(time * 0.11) * 0.12, p.z - (port ? 6.4 : 5.4)); cam.lookAt(p.x + 1.6 + a * 2, port ? 2.6 : 2.3, p.z + 12); actors.update(J, dt, cam.position, 'third'); stage.update(dt, J, cam, p); fx.update(dt); render(); return; }
     const J = G.J; if (!J) return;
     const inp = input.read(dt), first = settings.view === 'first';
+    if (weighing && J.mode === 'play') { weighing.dispose(); weighing = null; view.snap(J.p); show(); } // the verdict was refused: back to the hall
     if (!paused && !J.ui && !weighing && J.mode !== 'ending') {
       let k = 1; if (stop > 0) { stop -= dt; k = 0; } else if (slow > 0) { slow -= dt; k = 0.35; }
       acc = Math.min(acc + dt * k, 0.1);
