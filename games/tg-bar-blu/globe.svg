@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 300">
+<defs>
+ <radialGradient id="sea" cx=".35" cy=".27" r=".72">
+  <stop stop-color="#57dfff"/><stop offset=".48" stop-color="#006bff"/><stop offset=".86" stop-color="#001788"/><stop offset="1" stop-color="#38caff"/>
+ </radialGradient>
+ <linearGradient id="land" x2=".6" y2="1">
+  <stop stop-color="white"/><stop offset=".6" stop-color="#77cbff"/><stop offset="1" stop-color="#295af1"/>
+ </linearGradient>
+ <linearGradient id="ring">
+  <stop stop-color="#ffab09"/><stop offset=".27" stop-color="#fffdd5"/><stop offset=".7" stop-color="#ffbf00"/><stop offset="1" stop-color="#fff999"/>
+ </linearGradient>
+ <clipPath id="disk"><circle r="126"/></clipPath>
+ <path id="star" d="M0 -24 3 -3 24 0 3 3 0 24 -3 3 -24 0 -3 -3Z" fill="white"/>
+</defs>
+<g transform="translate(215 150) rotate(-17)">
+ <ellipse rx="216" ry="51" fill="none" stroke="url(#ring)" stroke-width="6"/>
+ <ellipse rx="203" ry="44" fill="none" stroke="white"/>
+ <circle r="126" fill="url(#sea)" stroke="#c6fcff" stroke-width="3"/>
+ <g clip-path="url(#disk)">
+  <path fill="url(#land)" d="M-67 -15 -45 -27 -22 -23 -15 -13 8 -11 16 -14 27 9 44 14 31 30 23 35 26 52 15 62 12 76 -7 95 -18 94 -28 64 -26 39 -36 24 -63 24 -80 9 -78 -6Z
+  M-58 -36 -39 -37 -39 -48 -45 -51 -22 -62 -7 -61 -5 -72 -17 -70 -23 -81 -3 -101 20 -110 52 -109 72 -123 140 -90 142 -22 121 -26 101 -16 91 -26 78 2 72 3 62 -20 36 -28 51 -4 33 4 19 -16 13 -27 -3 -33 -11 -47 1 -47 9 -52 5 -57 -10 -54 -18 -46 -15 -34 -21 -34 -31 -47 -36 -44 -28 -32 -37 -34 -46 -28 -60 -28Z
+  M-49 -76 -44 -67 -48 -59 -58 -60 -54 -66 -56 -74Z M-62 -70 -60 -62 -68 -63Z M33 58 38 51 35 69 29 73Z M-140 -99 -75 -121 -56 -100 -85 -85 -102 -62 -113 -68 -108 -43 -134 -25Z"/>
+  <g fill="none" stroke="#dcfaff" opacity=".55">
+   <ellipse rx="43" ry="126"/><ellipse rx="81" ry="126"/><ellipse rx="112" ry="126"/>
+   <path d="M0 -126V126M-126 0H126M-126 -36Q0 -18 126 -36M-126 -70Q0 -42 126 -70M-126 -103Q0 -69 126 -103M-126 36Q0 18 126 36M-126 70Q0 42 126 70M-126 103Q0 69 126 103"/>
+  </g>
+ </g>
+ <path d="M-216 0A216 51 0 0 0 216 0" fill="none" stroke="url(#ring)" stroke-width="7"/>
+ <path d="M-203 0A203 44 0 0 0 203 0" fill="none" stroke="white"/>
+ <use href="#star" transform="translate(-116 42)"/>
+ <use href="#star" transform="translate(93 -84) scale(.8)"/>
+</g>
+</svg>

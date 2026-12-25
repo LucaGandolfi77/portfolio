@@ -19,9 +19,10 @@ import {
   PROPS,
   TILES
 } from '../data/town';
-import type { QuestId } from '../data/types';
+import type { PropSpec, QuestId } from '../data/types';
 import { FRANCIGENA_STONES } from '../data/francigena';
 import { GeoBatch, glowMaterial, staticMaterial } from './batch';
+import { createTreeCells, type TreeCells } from './treeCells';
 import { buildCity } from './city';
 import { createLighting } from '../rendering/LightingSystem';
 import { createNpcActor, type NpcActor } from './npcs';
@@ -51,6 +52,7 @@ export interface World {
   homes:ReturnType<typeof buildCity>['homes'];
   colliders: CollisionWorld;
   cityMeshes: THREE.Mesh[];
+  treeCells: TreeCells;
   stream: ReturnType<typeof buildCity>['stream'];
   renderQuality:RenderQuality;
   setRenderQuality(q:RenderQuality):void;
@@ -69,6 +71,7 @@ export interface World {
   shopLights: ShopLights;
   tables: CafeTable[];
   setDusk(t: number): void;
+  setFogLamps(on: boolean): void;
   setWaypoint(x: number, z: number, visible: boolean): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
   nearbyBench(p: THREE.Vector3): { x: number; z: number; facing: number } | undefined;
@@ -123,10 +126,11 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   const water: THREE.Object3D[] = [];
 
   const trees = new StreetDetails();
+  const canopies: PropSpec[] = [];
   for (const [index, tree] of city.trees.entries()) {
     const scale = THREE.MathUtils.clamp(tree.h / 7.5, 0.7, 1.55);
     if (tree.kind === 'plane' && trees.place('platano', tree.x, 0, tree.z, index * 2.4, scale)) continue;
-    addProp(batch, glow, {
+    canopies.push({
       id: `tree-${index}`,
       kind: tree.kind,
       x: tree.x,
@@ -136,6 +140,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   }
 
   trees.mount(scene);
+  const treeCells = createTreeCells(scene, canopies);
   const fountainSpots: Array<{ x: number; z: number }> = [];
   const street = streetFurniture(scene, city, glow);
   for (const [index, item] of street.pending.entries()) {
@@ -195,6 +200,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   const waypoint = createWaypoint(scene);
 
   let dusk = 0;
+  let fogLamps = false;
   let bellSwing = 0;
 
   const benches = [
@@ -210,6 +216,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     climate: city.climate,
     lamps: city.lamps,
     cityMeshes: city.buildings,
+    treeCells,
     stream:city.stream,
     homes:city.homes,
     renderQuality:'normal',
@@ -232,7 +239,13 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       shopLights.setDusk(dusk);
       lighting.setDusk(dusk);
       sky.setDusk(dusk);
-      if (glowMesh) glowMesh.visible = dusk > 0.12;
+      if (glowMesh) glowMesh.visible = dusk > 0.12 || fogLamps;
+    },
+    setFogLamps(on: boolean): void {
+      // In the thick Bassa fog the street lamps stay lit well into the morning.
+      fogLamps = on;
+      if (glowMesh) glowMesh.visible = dusk > 0.12 || on;
+      if (on) for (const light of lighting.lanterns) light.intensity = Math.max(light.intensity, 22);
     },
     setWaypoint(x: number, z: number, visible: boolean): void {
       waypoint.group.position.set(x, 0, z);

@@ -10,7 +10,9 @@ import { createRun, step, chooseCard, runSummary, STEP, FX } from './sim/run.js'
 import { botInput, botPick } from './sim/bot.js';
 import { createInput } from './ui/input.js';
 import { createJuice } from './ui/juice.js';
-import { createGovernor } from './render/quality.js';
+import { createGovernor, chooseProfile } from './render/quality.js';
+import { createCoach } from './game/coach.js';
+import { fillCoach, hideCoach, renderHelp } from './ui/coach.js';
 import { unlock, setVolumes, suspend, play, music } from './audio/sound.js';
 import { CREW_COST, ACHIEVEMENTS } from './data/meta.js';
 import { ABILITIES, UNLOCK } from './data/abilities.js';
@@ -50,12 +52,16 @@ const telling = () => mode.startsWith('story');
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
 const dpr = window.devicePixelRatio || 1;
-const quality = coarse || Math.min(innerWidth, innerHeight) < 600
-  ? { tier: 'medium', pixelRatio: Math.min(dpr, 1.5), antialias: false, maxEnemies: 320 }
-  : { tier: 'high', pixelRatio: Math.min(dpr, 2), antialias: true, maxEnemies: 400 };
+const quality = chooseProfile({
+  coarse, width: innerWidth, height: innerHeight, dpr,
+  memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency,
+});
+const baseMaxEnemies = quality.maxEnemies;
 
 let tale = null, storyArmed = false, war = null, view = null, run = null, mode = 'menu', last = 0, acc = 0, time = 0, hintT = 0;
 const input = createInput($('zone'), $('stick'), $('knob'));
+const coach = createCoach(save.coach);
+let coachTip = null;
 
 async function ensureView() {
   if (view) return view;
@@ -80,7 +86,9 @@ addEventListener('resize', resize);
 function abilityIcon(id, img) {
   import('./render/portraits.js').then(m => m.abilityPortrait(id)).then(url => { if (url) img.src = url; }).catch(err => console.warn('icon', err.message));
 }
+let abilityKey = '';
 function buildAbilityBar() {
+  abilityKey = '';
   $('abilities').replaceChildren(...run.abilities.map((a, i) => {
     const b = document.createElement('button'), img = document.createElement('img');
     b.type = 'button';
@@ -95,18 +103,64 @@ function buildAbilityBar() {
   }));
 }
 function updateAbilityBar() {
+  if (!run) return;
+  const pct = v => Math.round(Math.max(0, Math.min(1, v)) * 100);
+  const key = `${pct(run.mana / run.maxMana)}|` + run.abilities.map((a, i) => {
+    const total = Math.max(0.01, a.def.cd * run.stats.cooldown);
+    return `${abilityState(run, i)}:${pct(a.cd / total)}`;
+  }).join(',');
+  if (key === abilityKey) return;
+  abilityKey = key;
   $('manabar').firstElementChild.style.width = `${(run.mana / run.maxMana) * 100}%`;
   [...$('abilities').children].forEach((b, i) => {
     const a = run.abilities[i], state = abilityState(run, i);
     const total = a.def.cd * run.stats.cooldown;
     b.dataset.state = state;
-    b.setAttribute('aria-label', t(`abilities.${a.def.id}.name`));
+    const label = t(`abilities.${a.def.id}.name`);
+    if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
     b.children[1].style.setProperty('--cd', state === 'cooldown' ? (a.cd / total).toFixed(3) : '0');
     const mid = state === 'locked' ? `🔒${a.unlock}` : state === 'cooldown' ? String(Math.ceil(a.cd)) : '';
     if (b.children[2].textContent !== mid) b.children[2].textContent = mid;
     const cost = String(a.def.mana);
     if (b.children[3].textContent !== cost) b.children[3].textContent = cost;
   });
+}
+
+/* First-run tips: a compact non-modal card, gated by what is happening in the run. */
+function syncCoach() {
+  const el = $('coach');
+  if (!el) return;
+  if (!run || (mode !== 'play' && mode !== 'levelup')) {
+    if (coachTip !== null) { hideCoach(el); coachTip = null; }
+    return;
+  }
+  const id = coach.poll({
+    offer: !!run.offer,
+    level: run.player.level,
+    ultReady: run.player.ult >= run.player.ultMax,
+    bossSpawned: run.bossSpawned,
+  });
+  if (id === coachTip) return;
+  coachTip = id;
+  if (!id) { hideCoach(el); return; }
+  const finishTip = () => {
+    save.coach = coach.snapshot();
+    persist();
+    syncCoach();
+  };
+  fillCoach(el, id, t, () => { coach.dismiss(); finishTip(); }, () => { coach.skipAll(); finishTip(); });
+}
+
+function openHelp(on) {
+  if (on) {
+    renderHelp($('help-body'), t);
+    i18n.apply($('help'));
+    $('help').hidden = false;
+    $('help-close').focus({ preventScroll: true });
+  } else {
+    $('help').hidden = true;
+    $('helpbtn')?.focus({ preventScroll: true });
+  }
 }
 
 /* ---------- menu ---------- */
@@ -202,7 +256,9 @@ function renderMenu() {
     b.type = 'button';
     b.className = isl.ready ? '' : 'locked';
     b.setAttribute('aria-pressed', String(save.island === isl.id));
-    b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${isl.ready ? t(`bosses.${isl.boss}`) : t('soon')}</small>`;
+    const detail = isl.ready ? `${t(`bosses.${isl.boss}`)} · ${t('threat', { n: isl.threat })}` : t('soon');
+    b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${detail}</small>`;
+    b.dataset.threat = String(isl.threat ?? 0);
     b.onclick = () => { if (isl.ready) { save.island = isl.id; persist(); renderMenu(); if (mode === 'attract') attract(); } };
     return b;
   }));
@@ -237,6 +293,15 @@ function renderMenu() {
     : save.runs ? t('best', { t: fmt(save.bestTime), k: save.bestKills }) : t('noBest');
 }
 $('lang').onclick = () => { i18n.setLang(i18n.getLang() === 'it' ? 'en' : 'it'); renderMenu(); };
+$('helpbtn').onclick = () => openHelp(true);
+$('help-close').onclick = () => openHelp(false);
+$('guidebtn').onclick = () => {
+  coach.reset();
+  save.coach = [];
+  persist();
+  renderMenu();
+  $('best').textContent = t('guideReset');
+};
 $('play').onclick = () => start();
 for (const b of $('tabs').children) b.onclick = () => { tab = b.dataset.tab; resetArmed = false; $('menu').scrollTop = 0; renderMenu(); };
 $('reset').onclick = () => {
@@ -259,6 +324,9 @@ function hudFor(isWar) {
 }
 
 async function startWar() {
+  hideCoach($('coach'));
+  coachTip = null;
+  coach.clear();
   if (!war) {
     const { createWar } = await import('./moba/game.js');
     war = createWar({ $, t, input, quality, settings: () => save.settings, sound: play, music, abilityIcon, onOver: finishWar });
@@ -314,6 +382,9 @@ function showEnd(title, rows, earned) {
 }
 
 async function startStory() {
+  hideCoach($('coach'));
+  coachTip = null;
+  coach.clear();
   if (!tale) {
     const { createStoryGame } = await import('./story/game.js');
     tale = createStoryGame({
@@ -340,7 +411,10 @@ async function start() {
   await ensureView();
   hudFor(false);
   war?.stop();
-  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: DEMO && params.get('dur') ? Number(params.get('dur')) : save.voyage, maxEnemies: quality.maxEnemies, upgrades: bonuses(save) });
+  coach.clear();
+  coachTip = null;
+  hideCoach($('coach'));
+  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: DEMO && params.get('dur') ? Number(params.get('dur')) : save.voyage, maxEnemies: baseMaxEnemies, upgrades: bonuses(save) });
   view.setIsland(save.island);
   view.setCaptain(run.crew);
   $('banner').hidden = $('bossbar').hidden = true;
@@ -374,6 +448,9 @@ function attract(seed = (Math.random() * 1e6) | 0) {
 function toMenu() {
   war?.stop();
   tale?.stop();
+  hideCoach($('coach'));
+  coachTip = null;
+  coach.clear();
   hudFor(false);
   $('banner').hidden = true;
   attract();
@@ -395,6 +472,7 @@ function gearList(el) {
 }
 
 function setPaused(on) {
+  if (on) { hideCoach($('coach')); coachTip = null; }
   if (mode === 'story' || mode === 'storypause') {
     tale.openShop(false);
     tale.openMap(false);
@@ -440,7 +518,18 @@ $('story-reset').onclick = () => {
 $('again').onclick = () => start();
 $('tomenu').onclick = () => toMenu();
 $('ult').onclick = () => input.queueUlt();
+$('view').addEventListener('webglcontextlost', ev => {
+  ev.preventDefault();
+  $('banner').textContent = t('contextLost');
+  $('banner').hidden = false;
+  bannerT = 999;
+});
+$('view').addEventListener('webglcontextrestored', () => {
+  $('banner').hidden = true;
+  bannerT = 0;
+});
 addEventListener('keydown', ev => {
+  if (!$('help').hidden && (ev.code === 'Escape' || ev.code === 'KeyH')) { openHelp(false); return; }
   if (mode === 'story' && tale.key(ev.code)) { ev.preventDefault(); return; }
   if (mode === 'storypause' && (ev.code === 'Escape' || ev.code === 'KeyP')) { setPaused(false); return; }
   if (mode === 'story' && (ev.code === 'Escape' || ev.code === 'KeyP')) { setPaused(true); return; }
@@ -493,6 +582,9 @@ function pick(i) {
 function finish(quit = false) {
   if (!quit && !run.over) return;
   mode = 'end';
+  hideCoach($('coach'));
+  coachTip = null;
+  coach.clear();
   juice.clear();
   play(run.won ? 'win' : 'lose');
   music('harbor');
@@ -553,6 +645,8 @@ function announce() {
 /* ---------- loop ---------- */
 function frame(now) {
   requestAnimationFrame(frame);
+  /* hidden tabs do no work; on return the clamped dt avoids a simulation jump */
+  if (document.hidden) { last = now; return; }
   const dt = Math.min(0.1, (now - (last || now)) / 1000);
   last = now;
   time += dt;
@@ -588,7 +682,11 @@ function frame(now) {
     juice.read(run);
     music(run.island.id, !!run.boss);
     const q = governor.sample(dt);
-    if (q) { view.setPixelRatio(q.ratio); view.setOutlines(q.outlines); resize(); }
+    if (q) {
+      view.setPixelRatio(q.ratio); view.setOutlines(q.outlines); resize();
+      /* when the 3D tier drops, trim the crowd budget as well */
+      run.maxEnemies = q.outlines ? baseMaxEnemies : Math.min(baseMaxEnemies, 240);
+    }
     if (run.offer) {
       if (DEMO) { chooseCard(run, botPick(run.offer)); updateHud(true); }
       else showOffer();
@@ -602,6 +700,7 @@ function frame(now) {
     updateAbilityBar();
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').style.opacity = 0; }
   }
+  if (mode === 'play' || mode === 'levelup') syncCoach();
   const moving = mode === 'play' || mode === 'ending' || mode === 'attract' ? dt : 0;
   view.render(run, moving, time);
   if (mode === 'play' || mode === 'ending') juice.draw(view, moving, innerWidth, innerHeight);
@@ -620,4 +719,8 @@ else ensureView().then(() => {
   attract(7);
 });
 
-window.__stormtide = { get story() { return tale; }, get war() { return war?.match; }, get run() { return run; }, get mode() { return mode; }, get quality() { return governor.level; }, FX };
+window.__stormtide = {
+  get story() { return tale; }, get war() { return war?.match; }, get run() { return run; },
+  get mode() { return mode; }, get quality() { return governor.level; },
+  get profile() { return quality; }, get coach() { return { current: coach.current, seen: coach.snapshot() }; }, FX,
+};

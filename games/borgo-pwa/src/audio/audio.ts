@@ -8,6 +8,8 @@ export class AudioEngine {
   acoustics?: Acoustics;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private muffle: BiquadFilterNode | null = null;
+  private fogged = false;
   private noise: AudioBuffer | null = null;
   private windGain: GainNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
@@ -60,7 +62,11 @@ export class AudioEngine {
       this.started = true;
       this.master = this.context.createGain();
       this.master.gain.value = this.volume * 0.9;
-      this.master.connect(this.context.destination);
+      // A low-pass at the end of the chain: open, except in the thick fog that muffles the town.
+      this.muffle = this.context.createBiquadFilter();
+      this.muffle.type = 'lowpass';
+      this.muffle.frequency.value = 20000;
+      this.master.connect(this.muffle).connect(this.context.destination);
       this.acoustics=new Acoustics(this.context,this.master);
       this.radioBus=this.context.createGain();this.radioBus.connect(this.master);
 
@@ -212,6 +218,16 @@ export class AudioEngine {
     }
   }
 
+  /** Thick fog: sounds lose their edge and carry less (the Bassa mornings). */
+  setFog(thick: boolean): void {
+    if (thick === this.fogged) return;
+    this.fogged = thick;
+    if (!this.context || !this.muffle) return;
+    const now = this.context.currentTime;
+    this.muffle.frequency.setTargetAtTime(thick ? 1500 : 20000, now, 0.8);
+    this.muffle.Q.setTargetAtTime(thick ? 0.4 : 0.7, now, 0.8);
+  }
+
   setWater(level: number): void {
     this.waterLevel = Math.max(0, Math.min(1, level));
     if (!this.context || !this.waterGain) return;
@@ -297,6 +313,10 @@ export class AudioEngine {
     this.districtMix=mix;this.districtNight=night;this.districtLanguage=language;
   }
 
+  /** What the station voice reads: lines built from the departures board (empty: the generic ones). */
+  private stationLines:string[]=[];
+  setStationLines(lines:string[]):void { this.stationLines=lines; }
+
   private stationAnnouncement(dt:number):void {
     const station=this.districtMix.find(w=>w.id==='stazione'||w.id==='scalo');
     if(!station || station.weight<.7 || this.volume<=.01) {this.announcementTimer=15;return;}
@@ -307,12 +327,14 @@ export class AudioEngine {
     const voice=speech.getVoices().find(v=>v.localService && v.lang.toLowerCase().startsWith(lang));
     // The railway chime remains available when the device has no local voice.
     if(!voice || speech.speaking || speech.pending) {this.announcementTimer=12;return;}
-    const lines=lang==='it'
+    const lines=this.stationLines.length ? this.stationLines : lang==='it'
       ? ['Borgo informa. Il prossimo treno è in arrivo al binario uno.','Si prega di allontanarsi dalla linea gialla.']
       : ['Borgo station. The next train is arriving on platform one.','Please stand behind the yellow line.'];
+    // A three-note chime first, as in Italian stations, then the voice.
+    this.tone(659.3,.5,'sine',.03,0);this.tone(523.3,.5,'sine',.03,.32);this.tone(392,.7,'sine',.03,.64);
     const utterance=new SpeechSynthesisUtterance(lines[this.announcementIndex++%lines.length]);
     utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=this.volume*.35;utterance.rate=.9;
-    speech.speak(utterance);this.announcementTimer=42;
+    utterance.rate=.92;setTimeout(()=>speech.speak(utterance),1300);this.announcementTimer=this.stationLines.length?24:42;
   }
 
   update(dt: number): void {
@@ -359,7 +381,8 @@ export class AudioEngine {
 
   townMotif(notes: readonly number[]): void {
     const scale = [261.63, 329.63, 392, 523.25, 440];
-    notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
+    // A note past the scale (the time mirror's [5,3,0]) used to throw on a non-finite frequency mid-warp.
+    notes.forEach((note, index) => { const f = scale[note]; if (f) this.tone(f, 0.42, 'triangle', 0.032, index * 0.24); });
   }
 
   setStation(station: RadioStation): void {
@@ -422,6 +445,173 @@ export class AudioEngine {
       source.start(now + burst * 0.18);
       source.stop(now + burst * 0.18 + 0.75);
     }
+  }
+
+  /** Air-raid siren: a slow rising and falling wail. */
+  airRaidSiren(): void {
+    if (!this.context || !this.master) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(380, now);
+    for (let i = 0; i < 3; i++) {
+      osc.frequency.linearRampToValueAtTime(640, now + 1 + i * 2.6);
+      osc.frequency.linearRampToValueAtTime(380, now + 2.3 + i * 2.6);
+    }
+    filter.type = 'lowpass'; filter.frequency.value = 1100;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.03, now + 0.8);
+    gain.gain.setValueAtTime(0.03, now + 7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 8.2);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 8.3);
+  }
+
+  /** Era set pieces: bell strokes, steam whistle, horns and a drone hum, quieter with distance. */
+  eraSound(kind: 'horn'|'bell'|'whistle'|'hum', variant: string, distance: number): void {
+    const level = 1 / (1 + distance / 45);
+    if (!(level > 0.02) || !this.context || !this.master) return;
+    if (kind === 'bell') {
+      this.tone(196, 2.6, 'sine', 0.11 * level, 0);
+      this.tone(196 * 2.76, 1.4, 'sine', 0.04 * level, 0);
+      this.tone(196 * 5.4, 0.7, 'sine', 0.014 * level, 0);
+    } else if (kind === 'whistle') {
+      this.tone(523.25, 1.7, 'triangle', 0.07 * level, 0);
+      this.tone(659.25, 1.7, 'triangle', 0.055 * level, 0);
+      this.tone(262, 1.7, 'sine', 0.05 * level, 0);
+    } else if (kind === 'hum') {
+      this.tone(150, 3, 'sine', 0.05 * level, 0);
+      this.tone(153, 3, 'sine', 0.04 * level, 0);
+      this.tone(600, 2.4, 'triangle', 0.008 * level, 0);
+    } else if (variant === 'buccina') {
+      this.tone(147, 1.3, 'sawtooth', 0.05 * level, 0);
+      this.tone(220, 1.1, 'sawtooth', 0.03 * level, 0.5);
+    } else if (variant === 'scooter') {
+      this.tone(720, 0.16, 'square', 0.022 * level, 0);
+      this.tone(720, 0.16, 'square', 0.022 * level, 0.24);
+    } else {
+      this.tone(420, 0.34, 'square', 0.03 * level, 0);
+      this.tone(525, 0.34, 'square', 0.025 * level, 0);
+    }
+  }
+
+  /** Fighter flyby: a droning engine that swells and falls away, quieter with distance. */
+  fighterPass(distance: number): void {
+    if (!this.context || !this.master) return;
+    const level = 0.045 / (1 + distance / 70);
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.linearRampToValueAtTime(150, now + 1.6);
+    osc.frequency.linearRampToValueAtTime(82, now + 4.2);
+    filter.type = 'lowpass'; filter.frequency.value = 700;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 1.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 4.4);
+  }
+
+  /** Falling-bomb whistle, quieter with distance. */
+  bombWhistle(distance: number): void {
+    if (!this.context || !this.master) return;
+    const level = 0.05 / (1 + distance / 50);
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1900, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 3.2);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.3);
+    osc.connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 3.4);
+  }
+
+  /** Short tyre squeal for hard braking or a slide; level 0..1. */
+  screech(level: number): void {
+    if (!this.context || !this.noise || !this.master || !(level > 0.05)) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass'; band.Q.value = 9;
+    band.frequency.setValueAtTime(2300, now);
+    band.frequency.linearRampToValueAtTime(1900, now + 0.4);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09 * Math.min(1, level), now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    source.connect(band).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 0.45);
+  }
+
+  /** Two-tone horn of a modern train (high speed: brighter), quieter with distance. */
+  railHorn(highspeed: boolean, distance: number): void {
+    const level = 1 / (1 + distance / 60);
+    if (!(level > 0.04)) return;
+    const [a, b] = highspeed ? [554, 698] : [440, 523];
+    this.tone(a, 0.55, 'sawtooth', 0.02 * level, 0);
+    this.tone(b, 0.55, 'sawtooth', 0.018 * level, 0);
+    this.tone(a * 0.98, 0.7, 'sawtooth', 0.02 * level, 0.7);
+  }
+
+  /** Rolling wheels and air of a passing train; call about twice a second while one is close. */
+  railRumble(level: number, highspeed: boolean): void {
+    if (!this.context || !this.noise || !this.master || !(level > 0.03)) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.playbackRate.value = highspeed ? 0.9 : 0.6;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = highspeed ? 1400 : 650;
+    const gain = ctx.createGain();
+    const peak = Math.min(0.12, 0.12 * level);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.12);
+    gain.gain.setValueAtTime(peak, now + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 0.65);
+  }
+
+  /** Level-crossing bell: one "ding", repeated by the caller. */
+  crossingBell(distance: number): void {
+    const level = 1 / (1 + distance / 25);
+    if (!(level > 0.05)) return;
+    this.tone(1318, 0.22, 'triangle', 0.03 * level, 0);
+    this.tone(2637, 0.14, 'sine', 0.008 * level, 0);
+  }
+
+  /** A startled passer-by: a quick rising "ehi!" made of two short tones, quieter with distance. */
+  startle(distance: number): void {
+    const level = 1 / (1 + distance / 12);
+    if (!(level > 0.05)) return;
+    this.tone(330, 0.12, 'triangle', 0.035 * level, 0);
+    this.tone(495, 0.18, 'triangle', 0.03 * level, 0.1);
+  }
+
+  /** Explosion: low thump and a rumbling noise tail, attenuated by distance. */
+  blast(distance: number): void {
+    const level = Math.min(1, 1.3 / (1 + distance / 40));
+    this.tone(48, 1.3, 'sine', 0.16 * level, 0);
+    if (!this.context || !this.noise || !this.master) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.playbackRate.value = 0.5;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(140, now + 2.2);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.24 * level, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 2.5);
   }
 
   firework(): void {

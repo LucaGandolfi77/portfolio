@@ -288,3 +288,31 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ── 0.3.0 — accessibilità, target touch, contrasto elevato ───── */
+.icon-btn { min-width: 44px; height: 44px; }
+.lang-btn { min-height: 44px; }
+.dice { min-width: 44px; min-height: 44px; }
+.favor-btn, .mode-card, .rules summary { min-height: 44px; }
+.sheet-list > [role="button"] { min-height: 44px; cursor: pointer; }
+button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--gold); outline-offset: 2px;
+}
+.sheet-list > [role="button"]:focus-visible { outline-offset: -2px; }
+@media (max-width: 520px) {
+  .dice { width: 44px; height: 44px; }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #fffaf0; --muted: #f3dcc0; --gold: #ffd08a; --gold-soft: #ffe7bd;
+    --stroke: rgba(255, 230, 190, .78); --stroke-soft: rgba(255, 230, 190, .55);
+    --glass: rgba(20, 11, 6, .97); --glass-2: rgba(38, 22, 13, .98);
+  }
+  .dice, .favor-btn, .mode-card, .icon-btn, .btn-primary, .btn-ghost, .lang-btn,
+  .glass-sheet, .fighter, .start-card, .end-card {
+    border-width: 2px; border-color: var(--stroke);
+  }
+  button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline-width: 4px; outline-color: #ffffff;
+  }
+}

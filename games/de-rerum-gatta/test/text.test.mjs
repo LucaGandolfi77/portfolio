@@ -82,11 +82,14 @@ test('the service worker and the Capacitor copy stay in sync', () => {
   const sw = read('sw.js');
   const wwwIndex = read('www/index.html');
   const wwwSw = read('www/sw.js');
-  assert.match(sw, /__VERSIONED_APP_VERSION = "0\.2\.0"/);
+  assert.match(sw, /__VERSIONED_APP_VERSION = "0\.3\.0"/);
   assert.match(sw, /models\/garden\.glb/);
   assert.match(sw, /vendor\/three\.js/);
+  assert.match(sw, /js\/data-en\.js/);
+  assert.match(sw, /js\/i18n\.js/);
   assert.match(wwwIndex, /js\/3d\/index\.js/);
   assert.match(wwwIndex, /src="monetization\.js"/);
+  assert.match(wwwIndex, /js\/data-en\.js/);
   assert.doesNotMatch(wwwIndex, /\.\.\/_kit\//);
-  assert.match(wwwSw, /__VERSIONED_APP_VERSION = "0\.2\.0"/);
+  assert.match(wwwSw, /__VERSIONED_APP_VERSION = "0\.3\.0"/);
 });

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CARDS } from '../src/data/cards.ts';
+import { ABILITY_BEHAVIOR_IDS, ABILITY_TRIGGERS } from '../src/core/abilities.ts';
 import { CARD_CODEX } from '../src/data/codex.ts';
 import { LOCATIONS } from '../src/data/locations.ts';
 import { AI_PERSONAS } from '../src/data/campaign.ts';
@@ -28,14 +29,75 @@ function sentences(value: string): number {
 }
 
 describe('mythos content', () => {
-  it('keeps the full 60-card / 18-location set', () => {
-    expect(CARDS).toHaveLength(60);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(60);
+  it('keeps the expanded 92-card / 18-location set', () => {
+    expect(CARDS).toHaveLength(92);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(92);
     expect(LOCATIONS).toHaveLength(18);
     expect(new Set(LOCATIONS.map((l) => l.id)).size).toBe(18);
     for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
-      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(15);
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(23);
     }
+    for (const id of ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong']) {
+      expect(CARDS.some((c) => c.id === id), id).toBe(true);
+    }
+  });
+
+  it('keeps the Lost Folios expansion localised and playable', () => {
+    const extra = ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong'];
+    for (const id of extra) {
+      const card = CARDS.find((c) => c.id === id)!;
+      expect(card.artSeed, id).toBeGreaterThanOrEqual(501);
+      expect(card.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card.power, id).toBeGreaterThanOrEqual(2);
+      expect(card.title.it, id).not.toBe(card.title.en);
+      expect(CARD_CODEX[id], id).toBeTruthy();
+    }
+    const vanilla = CARDS.filter((c) => c.abilityId === 'vanilla');
+    expect(vanilla.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('adds the Moonlit Archive expansion (12 cards, three per pantheon)', () => {
+    const moonlit = ['oly_hebe', 'oly_persephone', 'oly_nike', 'asg_njord', 'asg_bragi', 'asg_hel',
+      'dua_khonsu', 'dua_nephthys', 'dua_amun', 'jad_mazu', 'jad_houyi', 'jad_nuwa'];
+    for (const id of moonlit) {
+      const card = CARDS.find((c) => c.id === id);
+      expect(card, id).toBeTruthy();
+      expect(card!.artSeed, id).toBeGreaterThanOrEqual(601);
+      expect(card!.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card!.power, id).toBeGreaterThanOrEqual(2);
+      expect(CARD_CODEX[id], `codex ${id}`).toBeTruthy();
+      expect(card!.lore.it, `${id} lore IT`).not.toBe(card!.lore.en);
+    }
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(moonlit.filter((id) => CARDS.find((c) => c.id === id)!.pantheon === pantheon)).toHaveLength(3);
+    }
+    expect(CARDS.filter((c) => c.rarity === 'mythic')).toHaveLength(4);
+    expect(CARDS.filter((c) => c.rarity === 'bronze').length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('adds the Amber Reliquary expansion (12 cards, three per pantheon)', () => {
+    const amber = ['oly_hestia', 'oly_eros', 'oly_hera', 'asg_sol', 'asg_eir', 'asg_frigg',
+      'dua_khepri', 'dua_wepwawet', 'dua_hathor', 'jad_jingwei', 'jad_bai_suzhen', 'jad_susanoo'];
+    for (const id of amber) {
+      const card = CARDS.find((c) => c.id === id);
+      expect(card, id).toBeTruthy();
+      expect(card!.artSeed, id).toBeGreaterThanOrEqual(701);
+      expect(card!.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card!.power, id).toBeGreaterThanOrEqual(2);
+      expect(CARD_CODEX[id], `codex ${id}`).toBeTruthy();
+      expect(card!.lore.it, `${id} lore IT`).not.toBe(card!.lore.en);
+      expect(card!.abilityId, `${id} ability`).not.toBe('vanilla');
+      expect(card!.trigger, `${id} trigger`).not.toBe('none');
+      expect(card!.title.it, `${id} title IT`).not.toBe(card!.title.en);
+    }
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(amber.filter((id) => CARDS.find((c) => c.id === id)!.pantheon === pantheon)).toHaveLength(3);
+    }
+    expect(CARDS).toHaveLength(92);
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(23);
+    }
+    expect(new Set(CARDS.map((c) => c.artSeed)).size).toBe(92);
   });
 
   it('has complete EN/IT card copy and no placeholders', () => {
@@ -142,14 +204,31 @@ describe('mythos content', () => {
     expect(byId.get('dua_anubis')!.abilityText.en).toContain('anywhere');
   });
 
-  it('has an implementation for every non-vanilla ability id', () => {
-    const source = readFileSync(path.join(ROOT, 'src/core/abilities.ts'), 'utf8');
-    const implemented = new Set(
-      [...source.matchAll(/(?:case|abilityId ===) '([a-z0-9_]+)'/g)].map((match) => match[1])
-    );
+  it('documents every trigger keyword in the EN/IT glossary', () => {
+    for (const trigger of ['none', 'onReveal', 'ongoing', 'onMove', 'endTurn', 'onSacrifice'] as const) {
+      expect(isNonEmpty(EN_DICT.glossary[trigger]), `EN glossary ${trigger}`).toBe(true);
+      expect(isNonEmpty(IT_DICT.glossary[trigger]), `IT glossary ${trigger}`).toBe(true);
+      expect(isNonEmpty(EN_DICT.glossary.triggers[trigger]), `EN trigger ${trigger}`).toBe(true);
+      expect(isNonEmpty(IT_DICT.glossary.triggers[trigger]), `IT trigger ${trigger}`).toBe(true);
+    }
     for (const card of CARDS) {
+      expect(EN_DICT.glossary[card.trigger], card.id).toBeTruthy();
+      expect(IT_DICT.glossary.triggers[card.trigger], card.id).toBeTruthy();
+    }
+  });
+
+  it('has a typed, implemented ability registry and matching triggers for every card', () => {
+    for (const card of CARDS) {
+      expect(ABILITY_TRIGGERS[card.abilityId], `${card.id}: ${card.abilityId}`).toBeTruthy();
+      expect(ABILITY_TRIGGERS[card.abilityId], `${card.id} trigger`).toBe(card.trigger);
       if (card.abilityId === 'vanilla') continue;
-      expect(implemented.has(card.abilityId), `${card.id}: ${card.abilityId}`).toBe(true);
+      expect(ABILITY_BEHAVIOR_IDS.has(card.abilityId), `${card.id}: ${card.abilityId}`).toBe(true);
+    }
+    expect(ABILITY_BEHAVIOR_IDS.has('vanilla')).toBe(false);
+    expect(ABILITY_TRIGGERS.vanilla).toBe('none');
+    const usedIds = new Set(CARDS.map((c) => c.abilityId));
+    for (const id of usedIds) {
+      expect(ABILITY_BEHAVIOR_IDS.has(id) || id === 'vanilla', `used ability ${id}`).toBe(true);
     }
   });
 

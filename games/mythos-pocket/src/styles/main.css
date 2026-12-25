@@ -210,8 +210,8 @@ input {
 }
 
 .icon-btn {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(78, 51, 34, 0.95), rgba(48, 31, 21, 0.95));
@@ -487,6 +487,7 @@ input {
 }
 
 .lane-col {
+  position: relative;
   background: linear-gradient(
     180deg,
     rgba(37, 24, 15, 0.2) 0%,
@@ -964,6 +965,213 @@ input {
   opacity: 0.35;
 }
 
+/* Battle feedback, daily missions & glossary */
+.mission-row {
+  padding: 7px 8px;
+  margin-top: 5px;
+  border-radius: 9px;
+  background: rgba(14, 9, 6, 0.42);
+  border: 1px solid rgba(224, 179, 90, 0.18);
+  font-family: var(--font-ui);
+}
+
+.mission-row.done {
+  border-color: rgba(134, 239, 172, 0.45);
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.mission-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--parchment);
+}
+
+.mission-state {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.mission-row.done .mission-state {
+  color: #86efac;
+}
+
+.mission-desc {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.mission-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 5px 0 3px;
+  overflow: hidden;
+}
+
+.mission-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--gold));
+  border-radius: 999px;
+}
+
+.mission-reward {
+  font-size: 0.62rem;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.mission-result {
+  margin: 5px 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.act-banner {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(224, 179, 90, 0.16), rgba(12, 8, 5, 0.4));
+}
+
+.lane-fx {
+  position: absolute;
+  top: 26%;
+  left: 2px;
+  right: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.power-delta {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  background: rgba(14, 9, 6, 0.88);
+  border: 1px solid rgba(224, 179, 90, 0.5);
+  color: var(--gold);
+  animation: floatFade 2.2s ease-out both;
+}
+
+.power-delta.up {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.55);
+}
+
+.power-delta.down,
+.power-delta.bad {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.5);
+}
+
+.trigger-chip {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--parchment);
+  background: rgba(12, 8, 5, 0.9);
+  border: 1px solid rgba(224, 179, 90, 0.42);
+  animation: triggerPop 2.4s ease-out both;
+}
+
+.trigger-chip.ai {
+  border-color: rgba(252, 165, 165, 0.5);
+  color: #fecaca;
+}
+
+.card-delta {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 0.54rem;
+  font-weight: 800;
+  animation: deltaPop 1.6s ease-out both;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.card-delta.up {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.2);
+}
+
+.card-delta.down {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.2);
+}
+
+.glossary {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(12, 8, 5, 0.42);
+  border: 1px solid rgba(224, 179, 90, 0.28);
+  color: var(--text);
+}
+
+.glossary summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--gold);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+}
+
+.glossary-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.glossary-row strong {
+  color: var(--cyan);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+}
+
+.glossary-row p {
+  margin: 2px 0 0;
+  color: var(--parchment);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+@keyframes floatFade {
+  0% { opacity: 0.92; transform: translateY(2px) scale(1.02); }
+  12% { opacity: 1; transform: translateY(0) scale(1.04); }
+  70% { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-24px) scale(0.96); }
+}
+
+@keyframes triggerPop {
+  0% { opacity: 0.92; transform: translateY(2px) scale(0.98); }
+  10% { opacity: 1; transform: translateY(0) scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes deltaPop {
+  0% { opacity: 0.9; transform: scale(0.9); }
+  15% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+
 button:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--gold);
@@ -977,7 +1185,7 @@ summary:focus-visible {
   .brand-sub { font-size: 0.54rem; letter-spacing: 0.04em; }
   .hud-pills { gap: 4px; }
   .pill { padding: 4px 6px; font-size: 0.66rem; }
-  .icon-btn { min-width: 32px; min-height: 34px; font-size: 0.7rem; }
+  .icon-btn { min-width: 40px; min-height: 40px; font-size: 0.7rem; }
   .topbar { padding-left: 8px; padding-right: 8px; }
 }
 
@@ -987,5 +1195,24 @@ summary:focus-visible {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(236, 198, 118, 0.82);
+    --border-strong: #f8dda0;
+    --muted: #ecd9b8;
+    --surface: rgba(26, 16, 10, 0.97);
+    --surface-strong: #2c1b11;
+  }
+  button:focus-visible,
+  summary:focus-visible {
+    outline-width: 4px;
+  }
+  .nav-btn.active,
+  .btn-primary {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

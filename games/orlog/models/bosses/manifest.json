@@ -1,42 +1,17 @@
 [
-  {
-    "id": "b1",
-    "name": "Sven the Bold"
-  },
-  {
-    "id": "b2",
-    "name": "Freydis"
-  },
-  {
-    "id": "b3",
-    "name": "Bjorn"
-  },
-  {
-    "id": "b4",
-    "name": "Eirik Bloodaxe"
-  },
-  {
-    "id": "b5",
-    "name": "Sigrid"
-  },
-  {
-    "id": "b6",
-    "name": "Ragnar"
-  },
-  {
-    "id": "b7",
-    "name": "Ivar"
-  },
-  {
-    "id": "b8",
-    "name": "Skadi"
-  },
-  {
-    "id": "b9",
-    "name": "Thor"
-  },
-  {
-    "id": "b10",
-    "name": "Odin"
-  }
+  { "id": "b1", "name": "Sven the Bold" },
+  { "id": "b2", "name": "Freydis" },
+  { "id": "b3", "name": "Bjorn" },
+  { "id": "b4", "name": "Eirik Bloodaxe" },
+  { "id": "b5", "name": "Sigrid" },
+  { "id": "b6", "name": "Ragnar" },
+  { "id": "b7", "name": "Ivar" },
+  { "id": "b8", "name": "Skadi" },
+  { "id": "b9", "name": "Thor" },
+  { "id": "b10", "name": "Odin" },
+  { "id": "b11", "name": "Hakon the Frostbound", "art": "b3" },
+  { "id": "b12", "name": "Ylva", "art": "b8" },
+  { "id": "b13", "name": "Fenrir", "art": "b6" },
+  { "id": "b14", "name": "Aegir", "art": "b2" },
+  { "id": "b15", "name": "Surtr", "art": "b10" }
 ]

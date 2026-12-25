@@ -34,18 +34,33 @@ test('every game registry has localized copy', () => {
   for (const boss of BOSSES) {
     for (const lang of ['en', 'it']) {
       const entry = STRINGS[lang].bosses[boss.id];
-      assert.ok(entry?.title && entry.lore, `${lang}.${boss.id}`);
+      assert.ok(entry?.name && entry?.title && entry?.lore, `${lang}.${boss.id}`);
       for (const kind of ['intro', 'taunt', 'hit', 'win', 'lose']) {
         assert.ok(entry[kind]?.length, `${lang}.${boss.id}.${kind}`);
       }
     }
+    assert.notEqual(STRINGS.en.bosses[boss.id].name, '', boss.id);
   }
 });
 
-test('cozy favors are present in the registry', () => {
-  assert.equal(FAVORS.length, 11);
+test('La Saga del Gelo is present in the registry and localised', () => {
+  assert.equal(FAVORS.length, 13);
+  assert.equal(BOSSES.length, 15);
+  assert.equal(RELICS.length, 7);
+  assert.equal(TALENTS.length, 7);
   assert.ok(FAVORS.some((favor) => favor.id === 'frigg' && favor.kind === 'healGain'));
   assert.ok(FAVORS.some((favor) => favor.id === 'njord' && favor.kind === 'blockRanged'));
+  assert.ok(FAVORS.some((favor) => favor.id === 'bragi' && favor.kind === 'healGain'));
+  assert.ok(FAVORS.some((favor) => favor.id === 'forseti' && favor.kind === 'blockAll'));
+  assert.ok(RELICS.some((relic) => relic.id === 'ring'));
+  assert.ok(TALENTS.some((talent) => talent.id === 'skald'));
+  for (const id of ['b11', 'b12', 'b13', 'b14', 'b15']) {
+    assert.ok(BOSSES.some((boss) => boss.id === id), id);
+    assert.ok(STRINGS.en.bosses[id].name && STRINGS.it.bosses[id].name, `${id} name`);
+  }
+  assert.match(STRINGS.it.bosses.b11.name, /Hakon/);
+  assert.match(STRINGS.it.modes.campaign.desc, /Quindici/);
+  assert.match(STRINGS.en.modes.campaign.desc, /Fifteen/);
 });
 
 test('share text distinguishes victory and defeat', async () => {

@@ -12,7 +12,14 @@ import { HEROES, HERO_LIST, OUTFITS, WEAPON_MODES, WEAPON_MODE_LIST } from '../d
 import { COMMUNITY_QUESTS, HOUSE_ADDONS, HUB_PLOTS, PLOT_THEMES, THEME_LIST } from '../data/hubPlots';
 import { ACHIEVEMENTS, FINALE_CLUES, FORGE_WEAPONS, MATERIAL_ITEMS } from '../data/multiverseAndLibrary';
 import { OPEN_WORLD_NPCS } from '../data/openWorldContent';
-import type { ElementType, HouseAddonId, SaveDataV1, WeaponModeId } from '../data/types';
+import type {
+  ElementType,
+  HouseAddonId,
+  HudScaleValue,
+  SaveDataV1,
+  TouchControlsMode,
+  WeaponModeId,
+} from '../data/types';
 import type { DamageNumberEvent, Game, HudSnapshot } from '../game/Game';
 import { getLang, setLang, t } from '../i18n';
 
@@ -51,6 +58,16 @@ function elementBadge(el: ElementType): string {
   return '⚪ Kinetic';
 }
 
+function pulseHaptic(ms = 12): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // Ignore unsupported platforms (e.g. iOS Safari)
+    }
+  }
+}
+
 export class UIManager {
   private readonly root: HTMLElement;
   private readonly game: Game;
@@ -61,6 +78,20 @@ export class UIManager {
   private bannerTimeout = 0;
   private tiltShiftOn = false;
 
+  // Persistent expandable UI state (never wiped by 60Hz HUD ticks)
+  private menuOpen = false;
+  private wheelOpen = false;
+  private minimapOpen = typeof window !== 'undefined' ? window.innerWidth > 820 : true;
+  private lastSnap: HudSnapshot | null = null;
+  private lastPlayersKey = '';
+  private lastStageKey = '';
+  private lastBossKey = '';
+  private lastDrawerKey = '';
+  private lastWheelKey = '';
+  private lastMinimapHeaderKey = '';
+  private lastMinimapDotsAt = 0;
+  private resetStickVisuals: (() => void) | null = null;
+
   // Brick-Lab Editor draft state
   private labVoxels: SculptureVoxel[] = [];
   private labLayer = 0;
@@ -68,12 +99,25 @@ export class UIManager {
 
   private readonly titleEl: HTMLElement;
   private readonly hudEl: HTMLElement;
+  private readonly minimapEl: HTMLElement;
+  private readonly drawerEl: HTMLElement;
+  private readonly wheelEl: HTMLElement;
   private readonly dmgLayerEl: HTMLElement;
   private readonly photoEl: HTMLElement;
   private readonly cutsceneEl: HTMLElement;
   private readonly modalEl: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly touchEl: HTMLElement;
+
+  // Persistent HUD sub-slots (updated in-place without destroying interactive controls)
+  private playersSlotEl!: HTMLElement;
+  private stageSlotEl!: HTMLElement;
+  private bossSlotEl!: HTMLElement;
+  private pipsValEl!: HTMLElement;
+  private cubesValEl!: HTMLElement;
+  private topAutoBtnEl!: HTMLButtonElement;
+  private menuToggleBtnEl!: HTMLButtonElement;
+  private promptBtnEl!: HTMLButtonElement;
 
   onInstallClick: (() => void) | null = null;
   canInstall = false;
@@ -86,7 +130,16 @@ export class UIManager {
     this.titleEl.className = 'bw-title-overlay';
 
     this.hudEl = document.createElement('div');
-    this.hudEl.className = 'bw-hud';
+    this.hudEl.className = 'bw-hud hidden';
+
+    this.minimapEl = document.createElement('div');
+    this.minimapEl.className = 'bw-minimap-dock hidden';
+
+    this.drawerEl = document.createElement('div');
+    this.drawerEl.className = 'bw-menu-drawer hidden';
+
+    this.wheelEl = document.createElement('div');
+    this.wheelEl.className = 'bw-wheel-dock hidden';
 
     this.dmgLayerEl = document.createElement('div');
     this.dmgLayerEl.className = 'bw-dmg-layer';
@@ -104,11 +157,14 @@ export class UIManager {
     this.modalEl.className = 'bw-modal-backdrop hidden';
 
     this.touchEl = document.createElement('div');
-    this.touchEl.className = 'bw-touch-layer';
+    this.touchEl.className = 'bw-touch-layer touch-auto hidden';
 
     this.root.append(
       this.dmgLayerEl,
       this.hudEl,
+      this.minimapEl,
+      this.drawerEl,
+      this.wheelEl,
       this.touchEl,
       this.photoEl,
       this.cutsceneEl,
@@ -117,8 +173,24 @@ export class UIManager {
       this.titleEl,
     );
 
-    this.renderTitle();
+    this.setupHudShell();
+    this.setupMinimapShell();
+    this.setupWeaponWheel();
     this.setupTouchControls();
+    this.root.style.setProperty('--bw-hud-scale', String(this.game.state.data.settings.hudScale));
+    this.renderTitle();
+
+    // Tap anywhere outside the expandable menu or radial wheel to collapse them cleanly
+    window.addEventListener('pointerdown', (e) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (this.menuOpen && !this.drawerEl.contains(target) && !this.menuToggleBtnEl.contains(target)) {
+        this.setMenuOpen(false);
+      }
+      if (this.wheelOpen && !this.wheelEl.contains(target)) {
+        this.setWheelOpen(false);
+      }
+    });
 
     this.game.onHudUpdate = (snap) => this.renderHud(snap);
     this.game.onBanner = (text, tone) => this.showBanner(text, tone);
@@ -126,6 +198,10 @@ export class UIManager {
     this.game.onRogueliteOffer = (perks) => this.showRoguelitePicker(perks);
     this.game.onOpenPanel = (panel, plotId) => this.openPanel(panel, plotId);
     this.game.onPauseToggle = () => {
+      if (this.menuOpen || this.wheelOpen) {
+        this.setMenuOpen(false);
+        this.setWheelOpen(false);
+      }
       if (this.activePanel) this.openPanel(null);
       else this.openPanel('pause');
     };
@@ -221,7 +297,8 @@ export class UIManager {
             : ''
         }
         <div class="bw-controls-hint">
-          <span><strong>P1:</strong> WASD + Mouse · <strong>Shift/RClick Dash</strong> · <strong>E Special</strong> · <strong>1-4</strong> Element · <strong>Z/X/C</strong> Quick-Build · <strong>ESC</strong> Pause</span>
+          <span><strong>Mobile:</strong> 🕹️ Left Stick Move · 🎯 Right Stick Aim &amp; Shoot · 🎡 Weapon Wheel · ☰ Expandable Menu</span>
+          <span><strong>PC P1:</strong> WASD + Mouse · <strong>Shift/RClick Dash</strong> · <strong>E Special</strong> · <strong>1-4</strong> Element · <strong>Z/X/C</strong> Quick-Build · <strong>ESC</strong> Pause</span>
           <span><strong>P2 Co-op:</strong> Arrows + Enter · RCtrl Dash · / Special · \ Element · or 2nd Gamepad</span>
         </div>
         <div class="bw-lang-row">
@@ -263,6 +340,7 @@ export class UIManager {
         const lang = (btn as HTMLElement).dataset.lang as 'en' | 'it';
         setLang(lang);
         this.renderTitle();
+        this.invalidateUiCaches();
       });
     });
   }
@@ -363,9 +441,524 @@ export class UIManager {
     this.cutsceneEl.querySelector('[data-cut="skip"]')?.addEventListener('click', () => this.game.skipCutscene());
   }
 
+  private invalidateUiCaches(): void {
+    this.lastPlayersKey = '';
+    this.lastStageKey = '';
+    this.lastBossKey = '';
+    this.lastDrawerKey = '';
+    this.lastWheelKey = '';
+    this.lastMinimapHeaderKey = '';
+    this.updateStickLabels();
+    if (this.lastSnap) this.renderHud(this.lastSnap);
+  }
+
+  private setMenuOpen(open: boolean): void {
+    if (this.menuOpen === open) return;
+    this.menuOpen = open;
+    if (open) this.setWheelOpen(false);
+    this.drawerEl.classList.toggle('open', open);
+    this.drawerEl.classList.toggle('hidden', !open);
+    this.menuToggleBtnEl.classList.toggle('active', open);
+    this.menuToggleBtnEl.textContent = open ? '✕' : '☰';
+  }
+
+  private setWheelOpen(open: boolean): void {
+    if (this.wheelOpen === open) return;
+    this.wheelOpen = open;
+    if (open) this.setMenuOpen(false);
+    this.wheelEl.classList.toggle('open', open);
+  }
+
+  private setupHudShell(): void {
+    this.hudEl.innerHTML = `
+      <div class="bw-top-row">
+        <div class="bw-players" id="bw-players-slot"></div>
+        <div class="bw-stage-wrap">
+          <div class="bw-stage-pill" id="bw-stage-slot"></div>
+          <div id="bw-boss-slot"></div>
+        </div>
+        <div class="bw-top-right">
+          <div class="bw-economy-compact">
+            <span class="bw-stat-pill">🪙 <strong id="bw-pips-val">0</strong></span>
+            <span class="bw-stat-pill">🟨 <strong id="bw-cubes-val">0</strong></span>
+          </div>
+          <div class="bw-quick-bar">
+            <button class="bw-icon-pill" id="bw-top-auto" type="button" title="${t('hud.autoFire')}">🎯</button>
+            <button class="bw-icon-pill" id="bw-top-pause" type="button" title="${t('hud.pause')}">⚙️</button>
+            <button class="bw-icon-pill menu-toggle" id="bw-menu-toggle" type="button" aria-label="${t('hud.menu')}">☰</button>
+          </div>
+        </div>
+      </div>
+      <button class="bw-prompt hidden" id="bw-prompt-btn" type="button"></button>
+    `;
+
+    this.playersSlotEl = this.hudEl.querySelector('#bw-players-slot') as HTMLElement;
+    this.stageSlotEl = this.hudEl.querySelector('#bw-stage-slot') as HTMLElement;
+    this.bossSlotEl = this.hudEl.querySelector('#bw-boss-slot') as HTMLElement;
+    this.pipsValEl = this.hudEl.querySelector('#bw-pips-val') as HTMLElement;
+    this.cubesValEl = this.hudEl.querySelector('#bw-cubes-val') as HTMLElement;
+    this.topAutoBtnEl = this.hudEl.querySelector('#bw-top-auto') as HTMLButtonElement;
+    this.menuToggleBtnEl = this.hudEl.querySelector('#bw-menu-toggle') as HTMLButtonElement;
+    this.promptBtnEl = this.hudEl.querySelector('#bw-prompt-btn') as HTMLButtonElement;
+
+    this.topAutoBtnEl.addEventListener('click', () => {
+      pulseHaptic(10);
+      this.game.toggleAutoFire();
+    });
+    this.hudEl.querySelector('#bw-top-pause')?.addEventListener('click', () => {
+      pulseHaptic(10);
+      this.openPanel('pause');
+    });
+    this.menuToggleBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pulseHaptic(8);
+      this.setMenuOpen(!this.menuOpen);
+      if (this.lastSnap) this.syncDrawer(this.lastSnap);
+    });
+    this.promptBtnEl.addEventListener('click', () => {
+      pulseHaptic(12);
+      this.game.input.touchState.interactPulse = true;
+    });
+  }
+
+  private setupMinimapShell(): void {
+    this.minimapEl.innerHTML = `
+      <div class="bw-minimap-card ${this.minimapOpen ? 'expanded' : 'collapsed'}">
+        <button class="bw-minimap-toggle" id="bw-minimap-toggle" type="button">
+          <span class="bw-minimap-label" id="bw-minimap-label">🧭 Radar</span>
+          <span class="bw-minimap-caret" id="bw-minimap-caret">${this.minimapOpen ? '▴' : '▾'}</span>
+        </button>
+        <div class="bw-minimap-body" id="bw-minimap-body">
+          <div class="bw-minimap-radar-wrap">
+            <div class="bw-minimap-radar" id="bw-minimap-dots"></div>
+            <button class="bw-radar-ping" id="bw-radar-ping" type="button" title="${t('hud.visor')}">👁️</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const card = this.minimapEl.querySelector('.bw-minimap-card') as HTMLElement;
+    const caret = this.minimapEl.querySelector('#bw-minimap-caret') as HTMLElement;
+    this.minimapEl.querySelector('#bw-minimap-toggle')?.addEventListener('click', () => {
+      pulseHaptic(8);
+      this.minimapOpen = !this.minimapOpen;
+      card.classList.toggle('expanded', this.minimapOpen);
+      card.classList.toggle('collapsed', !this.minimapOpen);
+      caret.textContent = this.minimapOpen ? '▴' : '▾';
+    });
+    this.minimapEl.querySelector('#bw-radar-ping')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pulseHaptic(12);
+      this.game.input.touchState.visorPulse = true;
+    });
+  }
+
+  private syncMinimap(snap: HudSnapshot): void {
+    const m = snap.openWorldMap;
+    if (!m) {
+      this.minimapEl.classList.add('hidden');
+      return;
+    }
+    this.minimapEl.classList.remove('hidden');
+
+    const headerKey = `${m.regionName}|${m.collectedCount}/${m.collectiblesTotal}`;
+    if (headerKey !== this.lastMinimapHeaderKey) {
+      this.lastMinimapHeaderKey = headerKey;
+      const labelEl = this.minimapEl.querySelector('#bw-minimap-label');
+      if (labelEl) {
+        labelEl.textContent = `🧭 ${m.regionName} · 💎 ${m.collectedCount}/${m.collectiblesTotal}`;
+      }
+    }
+
+    const now = performance.now();
+    if (!this.minimapOpen || now - this.lastMinimapDotsAt < 90) return;
+    this.lastMinimapDotsAt = now;
+
+    const toPct = (v: number) => Math.max(4, Math.min(96, ((v / m.worldRadius) * 0.5 + 0.5) * 100));
+    const dotsEl = this.minimapEl.querySelector('#bw-minimap-dots');
+    if (!dotsEl) return;
+
+    dotsEl.innerHTML =
+      m.towers
+        .map(
+          (tw) =>
+            `<span class="bw-map-dot ${tw.activated ? 'tower-on' : 'tower-off'}" style="left:${toPct(tw.x)}%;top:${toPct(tw.z)}%"></span>`,
+        )
+        .join('') +
+      m.chests
+        .filter((c) => !c.opened)
+        .map((c) => `<span class="bw-map-dot chest" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`)
+        .join('') +
+      m.caves.map((c) => `<span class="bw-map-dot cave" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`).join('') +
+      m.npcs.map((n) => `<span class="bw-map-dot npc" style="left:${toPct(n.x)}%;top:${toPct(n.z)}%"></span>`).join('') +
+      m.collectibles
+        .map((c) => `<span class="bw-map-dot relic" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`)
+        .join('') +
+      m.beasts
+        .map(
+          (b) =>
+            `<span class="bw-map-dot ${b.isBoss ? 'boss' : 'enemy'}" style="left:${toPct(b.x)}%;top:${toPct(b.z)}%"></span>`,
+        )
+        .join('') +
+      `<span class="bw-map-dot player" style="left:${toPct(m.playerX)}%;top:${toPct(m.playerZ)}%"></span>`;
+  }
+
+  private syncDrawer(snap: HudSnapshot): void {
+    const lang = getLang();
+    const drawerKey = `${lang}|${snap.mode}|${snap.autoFire}|${snap.touchControls}|${snap.floatingJoysticks}|${snap.leftHanded}|${snap.hudScale}|${snap.dayPhase}|${snap.musicEnabled}|${snap.coopActive}`;
+    if (drawerKey === this.lastDrawerKey) return;
+    this.lastDrawerKey = drawerKey;
+
+    const actionsHtml =
+      snap.mode === 'hub'
+        ? `
+          <button class="bw-drawer-item primary" data-panel="story"><span>🎬</span><span>${t('hud.story')}</span></button>
+          <button class="bw-drawer-item accent" data-action="go-openworld"><span>🌍</span><span>${t('hud.openWorld')}</span></button>
+          <button class="bw-drawer-item" data-panel="expeditions"><span>🗺️</span><span>${t('hud.expeditions')}</span></button>
+          <button class="bw-drawer-item" data-panel="village"><span>🏘️</span><span>${t('hud.village')}</span></button>
+          <button class="bw-drawer-item" data-panel="wardrobe"><span>🎭</span><span>${t('hud.wardrobe')}</span></button>
+          <button class="bw-drawer-item" data-panel="library"><span>📚</span><span>${t('hud.library')}</span></button>
+          <button class="bw-drawer-item" data-panel="codex"><span>📖</span><span>${t('hud.codex')}</span></button>
+          <button class="bw-drawer-item" data-panel="brick-lab"><span>🧱</span><span>${t('hud.brickLab')}</span></button>
+          <button class="bw-drawer-item" data-panel="quests"><span>📋</span><span>${t('hud.quests')}</span></button>
+          <button class="bw-drawer-item" data-panel="mods"><span>🟥</span><span>${t('hud.mods')}</span></button>
+        `
+        : `
+          <button class="bw-drawer-item accent" data-action="return-hub"><span>🏘️</span><span>${t('hud.returnHub')}</span></button>
+          <button class="bw-drawer-item" data-action="visor"><span>👁️</span><span>${t('hud.visor')}</span></button>
+          <button class="bw-drawer-item" data-panel="quests"><span>📋</span><span>${t('hud.quests')}</span></button>
+          <button class="bw-drawer-item" data-panel="codex"><span>📖</span><span>${t('hud.codex')}</span></button>
+          <button class="bw-drawer-item" data-panel="library"><span>📚</span><span>${t('hud.library')}</span></button>
+          <button class="bw-drawer-item" data-panel="wardrobe"><span>🎭</span><span>${t('hud.wardrobe')}</span></button>
+        `;
+
+    const stickLabel =
+      snap.touchControls === 'on' ? '🕹️ ON' : snap.touchControls === 'off' ? '🕹️ OFF' : '🕹️ AUTO';
+
+    this.drawerEl.innerHTML = `
+      <div class="bw-drawer-head">
+        <span>☰ ${t('hud.menu')}</span>
+        <button class="bw-drawer-close" data-drawer-close="1" type="button">✕</button>
+      </div>
+      <div class="bw-drawer-grid">${actionsHtml}</div>
+      <div class="bw-drawer-utils">
+        <button class="bw-chip ${snap.autoFire ? 'active' : ''}" data-action="autofire" type="button">🎯 ${snap.autoFire ? 'ON' : 'OFF'}</button>
+        <button class="bw-chip ${snap.touchControls === 'on' ? 'active' : ''}" data-action="cycle-sticks" type="button" title="${t('pause.touchControls')}">${stickLabel}</button>
+        <button class="bw-chip ${snap.floatingJoysticks ? 'active' : ''}" data-action="toggle-float" type="button" title="${t('pause.floatingSticks')}">🖐️ ${t('hud.floating')}</button>
+        <button class="bw-chip ${snap.leftHanded ? 'active' : ''}" data-action="toggle-lefty" type="button" title="${t('pause.leftHanded')}">🔁 ${t('hud.leftHandedShort')}</button>
+        <button class="bw-chip" data-action="photo" type="button" title="${t('hud.photoMode')}">📸</button>
+        <button class="bw-chip" data-action="day" type="button">${snap.dayPhase}</button>
+        <button class="bw-chip ${snap.musicEnabled ? 'active' : ''}" data-action="music" type="button">🎵</button>
+        <button class="bw-chip ${snap.coopActive ? 'active' : ''}" data-action="coop" type="button">${snap.coopActive ? '👥2P' : '+2P'}</button>
+      </div>
+    `;
+
+    this.drawerEl.querySelector('[data-drawer-close]')?.addEventListener('click', () => this.setMenuOpen(false));
+    this.drawerEl.querySelectorAll('[data-panel]').forEach((el) => {
+      el.addEventListener('click', () => {
+        pulseHaptic(10);
+        this.setMenuOpen(false);
+        this.openPanel((el as HTMLElement).dataset.panel as PanelKind);
+      });
+    });
+    this.drawerEl.querySelector('[data-action="return-hub"]')?.addEventListener('click', () => {
+      this.setMenuOpen(false);
+      this.game.enterHub();
+    });
+    this.drawerEl.querySelector('[data-action="go-openworld"]')?.addEventListener('click', () => {
+      this.setMenuOpen(false);
+      this.game.startOpenWorld();
+    });
+    this.drawerEl.querySelector('[data-action="visor"]')?.addEventListener('click', () => {
+      this.setMenuOpen(false);
+      this.game.input.touchState.visorPulse = true;
+    });
+    this.drawerEl.querySelector('[data-action="autofire"]')?.addEventListener('click', () => {
+      pulseHaptic(10);
+      this.game.toggleAutoFire();
+    });
+    this.drawerEl.querySelector('[data-action="cycle-sticks"]')?.addEventListener('click', () => {
+      pulseHaptic(10);
+      const order: TouchControlsMode[] = ['auto', 'on', 'off'];
+      const cur = this.game.state.data.settings.touchControls;
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      this.game.applySettings({ touchControls: next });
+    });
+    this.drawerEl.querySelector('[data-action="toggle-float"]')?.addEventListener('click', () => {
+      pulseHaptic(10);
+      this.game.applySettings({ floatingJoysticks: !this.game.state.data.settings.floatingJoysticks });
+    });
+    this.drawerEl.querySelector('[data-action="toggle-lefty"]')?.addEventListener('click', () => {
+      pulseHaptic(10);
+      this.game.applySettings({ leftHanded: !this.game.state.data.settings.leftHanded });
+    });
+    this.drawerEl.querySelector('[data-action="photo"]')?.addEventListener('click', () => {
+      this.setMenuOpen(false);
+      this.game.togglePhotoMode();
+    });
+    this.drawerEl.querySelector('[data-action="day"]')?.addEventListener('click', () => this.game.cycleDayNight());
+    this.drawerEl.querySelector('[data-action="music"]')?.addEventListener('click', () => this.game.toggleMusic());
+    this.drawerEl.querySelector('[data-action="coop"]')?.addEventListener('click', () => this.game.toggleCoop());
+  }
+
+  private setupWeaponWheel(): void {
+    this.wheelEl.innerHTML = `
+      <div class="bw-wheel-panel" id="bw-wheel-panel">
+        <div class="bw-wheel-caption" id="bw-wheel-caption">${t('wheel.title')} · ${t('wheel.hint')}</div>
+        <div class="bw-wheel-ring">
+          <svg class="bw-wheel-svg" viewBox="0 0 220 220" aria-hidden="true">
+            <path class="bw-slice-path standard" data-slice-path="standard" d="M 38.6 38.6 A 101 101 0 0 1 181.4 38.6 L 138.3 81.7 A 40 40 0 0 0 81.7 81.7 Z" />
+            <path class="bw-slice-path fire" data-slice-path="fire" d="M 181.4 38.6 A 101 101 0 0 1 181.4 181.4 L 138.3 138.3 A 40 40 0 0 0 138.3 81.7 Z" />
+            <path class="bw-slice-path frost" data-slice-path="frost" d="M 181.4 181.4 A 101 101 0 0 1 38.6 181.4 L 81.7 138.3 A 40 40 0 0 0 138.3 138.3 Z" />
+            <path class="bw-slice-path shock" data-slice-path="shock" d="M 38.6 181.4 A 101 101 0 0 1 38.6 38.6 L 81.7 81.7 A 40 40 0 0 0 81.7 138.3 Z" />
+            <circle cx="110" cy="110" r="101" class="bw-wheel-outline" />
+            <circle cx="110" cy="110" r="40" class="bw-wheel-inner-outline" />
+          </svg>
+          <button class="bw-wheel-wedge pos-top standard" data-wheel-mode="standard" type="button">
+            <span class="bw-wedge-ico">⚪</span>
+            <span class="bw-wedge-name" data-wlabel="standard"></span>
+            <span class="bw-wedge-hint" data-whint="standard"></span>
+          </button>
+          <button class="bw-wheel-wedge pos-right fire" data-wheel-mode="fire" type="button">
+            <span class="bw-wedge-ico">🔥</span>
+            <span class="bw-wedge-name" data-wlabel="fire"></span>
+            <span class="bw-wedge-hint" data-whint="fire"></span>
+          </button>
+          <button class="bw-wheel-wedge pos-bottom frost" data-wheel-mode="frost" type="button">
+            <span class="bw-wedge-ico">❄️</span>
+            <span class="bw-wedge-name" data-wlabel="frost"></span>
+            <span class="bw-wedge-hint" data-whint="frost"></span>
+          </button>
+          <button class="bw-wheel-wedge pos-left shock" data-wheel-mode="shock" type="button">
+            <span class="bw-wedge-ico">⚡</span>
+            <span class="bw-wedge-name" data-wlabel="shock"></span>
+            <span class="bw-wedge-hint" data-whint="shock"></span>
+          </button>
+          <button class="bw-wheel-center" id="bw-wheel-auto" type="button">
+            <span class="bw-center-ico">🎯</span>
+            <span class="bw-center-txt" id="bw-wheel-center-txt">AUTO</span>
+          </button>
+        </div>
+        <div class="bw-wheel-qb" id="bw-wheel-qb"></div>
+      </div>
+      <button class="bw-wheel-trigger standard" id="bw-wheel-trigger" type="button" aria-label="${t('wheel.title')}">
+        <span class="bw-wheel-trig-ico" id="bw-wheel-trig-ico">⚪</span>
+        <span class="bw-wheel-trig-lbl" id="bw-wheel-trig-lbl">${t('hud.weapons')}</span>
+      </button>
+    `;
+
+    const triggerBtn = this.wheelEl.querySelector('#bw-wheel-trigger') as HTMLButtonElement;
+    const centerTxt = this.wheelEl.querySelector('#bw-wheel-center-txt') as HTMLElement;
+
+    const setHoveredSlice = (mode: WeaponModeId | null) => {
+      this.wheelEl.querySelectorAll('[data-slice-path]').forEach((el) => {
+        el.classList.toggle('hovered', (el as HTMLElement).dataset.slicePath === mode);
+      });
+      this.wheelEl.querySelectorAll('[data-wheel-mode]').forEach((el) => {
+        el.classList.toggle('hovered', (el as HTMLElement).dataset.wheelMode === mode);
+      });
+      if (mode) {
+        centerTxt.textContent = t(`wheel.${mode}Short`).toUpperCase();
+      } else {
+        centerTxt.textContent = this.lastSnap?.autoFire ? 'AUTO ON' : 'AUTO';
+      }
+    };
+
+    // Supports BOTH quick tap (open/close) AND press-drag-release radial flick!
+    let dragPointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let dragged = false;
+    let wasOpenOnDown = false;
+    let hoveredMode: WeaponModeId | null = null;
+
+    triggerBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragPointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      dragged = false;
+      hoveredMode = null;
+      wasOpenOnDown = this.wheelOpen;
+      triggerBtn.setPointerCapture(e.pointerId);
+    });
+
+    triggerBtn.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= 22) {
+        if (!dragged) {
+          dragged = true;
+          this.setWheelOpen(true);
+        }
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        let mode: WeaponModeId = 'shock';
+        if (deg >= -135 && deg < -45) mode = 'standard';
+        else if (deg >= -45 && deg < 45) mode = 'fire';
+        else if (deg >= 45 && deg < 135) mode = 'frost';
+        if (mode !== hoveredMode) {
+          hoveredMode = mode;
+          setHoveredSlice(mode);
+          pulseHaptic(6);
+        }
+      } else if (dragged) {
+        hoveredMode = null;
+        setHoveredSlice(null);
+      }
+    });
+
+    const finishDrag = (e: PointerEvent) => {
+      if (e.pointerId !== dragPointerId) return;
+      dragPointerId = null;
+      if (dragged) {
+        if (hoveredMode) {
+          this.game.selectP1WeaponMode(hoveredMode);
+          pulseHaptic(14);
+        }
+        setHoveredSlice(null);
+        this.setWheelOpen(false);
+      } else {
+        pulseHaptic(8);
+        this.setWheelOpen(!wasOpenOnDown);
+      }
+    };
+    triggerBtn.addEventListener('pointerup', finishDrag);
+    triggerBtn.addEventListener('pointercancel', finishDrag);
+
+    this.wheelEl.querySelectorAll('[data-wheel-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mode = (btn as HTMLElement).dataset.wheelMode as WeaponModeId;
+        pulseHaptic(14);
+        this.game.selectP1WeaponMode(mode);
+        this.setWheelOpen(false);
+      });
+    });
+
+    this.wheelEl.querySelector('#bw-wheel-auto')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pulseHaptic(12);
+      this.game.toggleAutoFire();
+    });
+  }
+
+  private syncWeaponWheel(snap: HudSnapshot): void {
+    const showWheel = snap.mode !== 'title' && snap.mode !== 'cutscene' && !snap.photoMode && snap.mode !== 'titan-hunt';
+    this.wheelEl.classList.toggle('hidden', !showWheel);
+    if (!showWheel) {
+      this.setWheelOpen(false);
+      return;
+    }
+
+    const p1Mode = snap.players[0]?.weaponMode ?? 'standard';
+    const showQb = snap.mode !== 'hub';
+    const lang = getLang();
+    const affordMask = QUICK_BUILD_LIST.map((qb) => (snap.pips >= qb.costPips ? '1' : '0')).join('');
+    const wheelKey = `${lang}|${p1Mode}|${snap.autoFire}|${showQb}|${affordMask}`;
+    if (wheelKey === this.lastWheelKey) return;
+    this.lastWheelKey = wheelKey;
+
+    const wDef = WEAPON_MODES[p1Mode];
+    const trigBtn = this.wheelEl.querySelector('#bw-wheel-trigger') as HTMLElement;
+    const trigIco = this.wheelEl.querySelector('#bw-wheel-trig-ico') as HTMLElement;
+    const trigLbl = this.wheelEl.querySelector('#bw-wheel-trig-lbl') as HTMLElement;
+    const captionEl = this.wheelEl.querySelector('#bw-wheel-caption') as HTMLElement;
+    const centerBtn = this.wheelEl.querySelector('#bw-wheel-auto') as HTMLElement;
+    const centerTxt = this.wheelEl.querySelector('#bw-wheel-center-txt') as HTMLElement;
+
+    trigBtn.className = `bw-wheel-trigger ${p1Mode}`;
+    trigIco.textContent = wDef.icon;
+    trigLbl.textContent = t('hud.weapons');
+    captionEl.textContent = `${t('wheel.title')} · ${t('wheel.hint')}`;
+    centerBtn.classList.toggle('active', snap.autoFire);
+    centerTxt.textContent = snap.autoFire ? 'AUTO ON' : 'AUTO';
+
+    for (const mode of WEAPON_MODE_LIST) {
+      const isAct = mode.id === p1Mode;
+      this.wheelEl.querySelector(`[data-slice-path="${mode.id}"]`)?.classList.toggle('active', isAct);
+      this.wheelEl.querySelector(`[data-wheel-mode="${mode.id}"]`)?.classList.toggle('active', isAct);
+      const lbl = this.wheelEl.querySelector(`[data-wlabel="${mode.id}"]`);
+      const hnt = this.wheelEl.querySelector(`[data-whint="${mode.id}"]`);
+      if (lbl) lbl.textContent = t(`wheel.${mode.id}Short`);
+      if (hnt) hnt.textContent = t(`wheel.${mode.id}Hint`);
+    }
+
+    const qbEl = this.wheelEl.querySelector('#bw-wheel-qb') as HTMLElement;
+    if (!showQb) {
+      qbEl.innerHTML = '';
+      qbEl.classList.add('hidden');
+    } else {
+      qbEl.classList.remove('hidden');
+      const isIt = lang === 'it';
+      qbEl.innerHTML = QUICK_BUILD_LIST.map((qb) => {
+        const canAfford = snap.pips >= qb.costPips;
+        return `
+          <button class="bw-qb-pill ${canAfford ? '' : 'cant-afford'}" data-wqb="${qb.id}" type="button" ${canAfford ? '' : 'disabled'}>
+            <span>${qb.icon}</span>
+            <span>${isIt ? qb.nameIt : qb.nameEn}</span>
+            <small>${qb.costPips}🪙</small>
+          </button>
+        `;
+      }).join('');
+      qbEl.querySelectorAll('[data-wqb]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pulseHaptic(12);
+          this.game.triggerP1QuickBuild((btn as HTMLElement).dataset.wqb as QuickBuildId);
+          this.setWheelOpen(false);
+        });
+      });
+    }
+  }
+
+  private syncTouchControls(snap: HudSnapshot): void {
+    const visibleMode = snap.mode !== 'title' && snap.mode !== 'cutscene' && !snap.photoMode;
+    this.touchEl.classList.toggle('hidden', !visibleMode);
+    this.touchEl.classList.remove('touch-auto', 'touch-on', 'touch-off');
+    this.touchEl.classList.add(`touch-${snap.touchControls}`);
+    this.touchEl.classList.toggle('floating-on', snap.floatingJoysticks);
+    this.touchEl.classList.toggle('left-handed', snap.leftHanded);
+    this.root.style.setProperty('--bw-hud-scale', String(snap.hudScale));
+
+    const p1 = snap.players[0];
+    if (!p1) return;
+    const hero = HEROES[p1.heroId];
+    const dashBtn = this.touchEl.querySelector('[data-t="dash"]') as HTMLElement | null;
+    const specBtn = this.touchEl.querySelector('[data-t="special"]') as HTMLElement | null;
+    const intBtn = this.touchEl.querySelector('[data-t="interact"]') as HTMLElement | null;
+
+    if (dashBtn) {
+      const ready = p1.dashCooldown <= 0.05;
+      dashBtn.classList.toggle('ready', ready);
+      dashBtn.classList.toggle('cooling', !ready);
+      const badge = dashBtn.querySelector('.bw-t-cd');
+      if (badge) badge.textContent = ready ? '' : `${p1.dashCooldown.toFixed(1)}`;
+    }
+    if (specBtn) {
+      const ready = p1.specialCooldown <= 0.05;
+      specBtn.classList.toggle('ready', ready);
+      specBtn.classList.toggle('cooling', !ready);
+      const ico = specBtn.querySelector('.bw-t-ico');
+      const badge = specBtn.querySelector('.bw-t-cd');
+      if (ico && ico.textContent !== hero.special.icon) ico.textContent = hero.special.icon;
+      if (badge) badge.textContent = ready ? '' : `${Math.ceil(p1.specialCooldown)}`;
+    }
+    if (intBtn) {
+      intBtn.classList.toggle('prompt-hot', Boolean(snap.promptText));
+    }
+  }
+
   private renderHud(snap: HudSnapshot): void {
+    this.lastSnap = snap;
+
     if (snap.photoMode) {
-      this.hudEl.innerHTML = '';
+      this.hudEl.classList.add('hidden');
+      this.minimapEl.classList.add('hidden');
+      this.drawerEl.classList.add('hidden');
+      this.wheelEl.classList.add('hidden');
       this.touchEl.classList.add('hidden');
       this.renderPhotoBar(true);
       return;
@@ -373,7 +966,10 @@ export class UIManager {
     this.renderPhotoBar(false);
 
     if (snap.mode === 'cutscene') {
-      this.hudEl.innerHTML = '';
+      this.hudEl.classList.add('hidden');
+      this.minimapEl.classList.add('hidden');
+      this.drawerEl.classList.add('hidden');
+      this.wheelEl.classList.add('hidden');
       this.touchEl.classList.add('hidden');
       this.renderCutscene(snap);
       return;
@@ -381,222 +977,129 @@ export class UIManager {
     this.cutsceneEl.classList.add('hidden');
 
     if (snap.mode === 'title') {
-      this.hudEl.innerHTML = '';
+      this.hudEl.classList.add('hidden');
+      this.minimapEl.classList.add('hidden');
+      this.drawerEl.classList.add('hidden');
+      this.wheelEl.classList.add('hidden');
       this.touchEl.classList.add('hidden');
       return;
     }
-    this.touchEl.classList.remove('hidden');
+
+    this.hudEl.classList.remove('hidden');
 
     const isIt = getLang() === 'it';
-    const playersHtml = snap.players
-      .map((p, idx) => {
-        const hero = HEROES[p.heroId];
-        const hearts = '❤️'.repeat(p.hearts) + '🖤'.repeat(Math.max(0, p.maxHearts - p.hearts));
-        const dashReady = p.dashCooldown <= 0.05;
-        const specReady = p.specialCooldown <= 0.05;
-        const wMode = WEAPON_MODES[p.weaponMode];
-        return `
-          <div class="bw-player-card p${idx + 1} ${p.downed ? 'downed' : ''}">
-            <div class="bw-player-top">
-              <strong>P${idx + 1} · ${hero.name}</strong>
-              <span class="bw-hearts">${hearts}</span>
-            </div>
-            <div class="bw-player-sub">
-              <span>${wMode.icon} ${isIt ? wMode.nameIt : wMode.nameEn} ${p.perfectDodgeBuff ? '⚡2×' : ''}</span>
-              <div class="bw-cd-row">
-                <span class="bw-cd-pill ${dashReady ? 'ready' : ''}">💨 ${dashReady ? t('hud.ready') : `${p.dashCooldown.toFixed(1)}s`}</span>
-                <span class="bw-cd-pill ${specReady ? 'ready' : ''}">${hero.special.icon} [E] ${specReady ? t('hud.ready') : `${p.specialCooldown.toFixed(1)}s`}</span>
+
+    // Update economy numbers in-place (zero DOM churn)
+    const pipsText = snap.pips.toLocaleString();
+    if (this.pipsValEl.textContent !== pipsText) this.pipsValEl.textContent = pipsText;
+    const cubesText = String(snap.coreCubes);
+    if (this.cubesValEl.textContent !== cubesText) this.cubesValEl.textContent = cubesText;
+    this.topAutoBtnEl.classList.toggle('active', snap.autoFire);
+
+    // Diff-update player card(s)
+    const playersKey = snap.players
+      .map(
+        (p) =>
+          `${p.heroId}:${p.hearts}/${p.maxHearts}:${p.downed ? 1 : 0}:${p.weaponMode}:${p.dashCooldown <= 0.05 ? 'R' : p.dashCooldown.toFixed(1)}:${p.specialCooldown <= 0.05 ? 'R' : p.specialCooldown.toFixed(1)}:${p.heavyAmmo}:${p.mountName ?? ''}:${Math.ceil(p.mountTimer)}:${p.perfectDodgeBuff ? 1 : 0}`,
+      )
+      .join('|');
+    if (playersKey !== this.lastPlayersKey) {
+      this.lastPlayersKey = playersKey;
+      this.playersSlotEl.innerHTML = snap.players
+        .map((p, idx) => {
+          const hero = HEROES[p.heroId];
+          const hearts = '❤️'.repeat(p.hearts) + '🖤'.repeat(Math.max(0, p.maxHearts - p.hearts));
+          const dashReady = p.dashCooldown <= 0.05;
+          const specReady = p.specialCooldown <= 0.05;
+          const wMode = WEAPON_MODES[p.weaponMode];
+          return `
+            <div class="bw-player-card p${idx + 1} ${p.downed ? 'downed' : ''}">
+              <div class="bw-player-top">
+                <strong>${hero.name}</strong>
+                <span class="bw-hearts" aria-label="${p.hearts}/${p.maxHearts}">${hearts}</span>
               </div>
-              ${p.mountName ? `<span class="bw-heavy">🦖 ${p.mountName} (${p.mountTimer.toFixed(0)}s)</span>` : ''}
-              ${p.heavyAmmo > 0 ? `<span class="bw-heavy">🔥 ${t('hud.heavy')} (${p.heavyAmmo})</span>` : ''}
+              <div class="bw-player-sub">
+                <span class="bw-weapon-tag">${wMode.icon} ${isIt ? wMode.nameIt : wMode.nameEn} ${p.perfectDodgeBuff ? '⚡2×' : ''}</span>
+                <div class="bw-cd-row">
+                  <span class="bw-cd-pill ${dashReady ? 'ready' : ''}">💨 ${dashReady ? t('hud.ready') : `${p.dashCooldown.toFixed(1)}s`}</span>
+                  <span class="bw-cd-pill ${specReady ? 'ready' : ''}">${hero.special.icon} ${specReady ? t('hud.ready') : `${p.specialCooldown.toFixed(1)}s`}</span>
+                </div>
+                ${p.mountName ? `<span class="bw-heavy">🦖 ${p.mountName} (${p.mountTimer.toFixed(0)}s)</span>` : ''}
+                ${p.heavyAmmo > 0 ? `<span class="bw-heavy">🔥 ${t('hud.heavy')} (${p.heavyAmmo})</span>` : ''}
+              </div>
             </div>
-          </div>
-        `;
-      })
-      .join('');
+          `;
+        })
+        .join('');
+    }
 
-    const bossHtml = snap.bossName
-      ? `
-        <div class="bw-boss-bar">
-          <div class="bw-boss-label">🦖 ${snap.bossName} (${snap.bossHp}/${snap.bossMaxHp})</div>
-          <div class="bw-boss-track"><div class="bw-boss-fill" style="width:${Math.max(0, (snap.bossHp / Math.max(1, snap.bossMaxHp)) * 100)}%"></div></div>
-        </div>
-      `
+    // Diff-update stage pill
+    const stageSub = snap.titanProgress
+      ? `🟨 ${snap.titanProgress.collected}/${snap.titanProgress.total} · ⏱️ ${snap.titanProgress.elapsed.toFixed(1)}s`
+      : snap.mode === 'expedition'
+        ? `${t('hud.wave')} ${snap.waveIndex}/${snap.waveTotal}`
+        : snap.mode === 'roguelite'
+          ? `♾️ ${t('hud.wave')} ${snap.waveIndex} · Perks: ${snap.activePerks.length}`
+          : '';
+    const questKey = snap.trackedQuest
+      ? `${snap.trackedQuest.titleKey}:${snap.trackedQuest.current}/${snap.trackedQuest.target}:${snap.trackedQuest.completed}`
       : '';
-
-    const p1Mode = snap.players[0]?.weaponMode ?? 'standard';
-    const weaponAndBuildBar = `
-      <div class="bw-weapon-bar">
-        ${WEAPON_MODE_LIST.map(
-          (w, idx) => `
-            <button class="bw-weapon-btn ${p1Mode === w.id ? 'active' : ''} ${w.id}" data-wmode="${w.id}">
-              <span>${idx + 1}</span> ${w.icon} ${isIt ? w.nameIt : w.nameEn}
-            </button>
-          `,
-        ).join('')}
-        ${QUICK_BUILD_LIST.map(
-          (qb) => `
-            <button class="bw-weapon-btn qb" data-qbuild="${qb.id}">
-              [${qb.key}] ${qb.icon} ${isIt ? qb.nameIt : qb.nameEn} (${qb.costPips})
-            </button>
-          `,
-        ).join('')}
-      </div>
-    `;
-
-    const hubActions =
-      snap.mode === 'hub'
-        ? `
-          <div class="bw-hub-bar">
-            <button class="bw-btn primary" data-panel="story">🎬 ${t('hud.story')}</button>
-            <button class="bw-btn accent" data-action="go-openworld">🌍 ${t('hud.openWorld')}</button>
-            <button class="bw-btn" data-panel="expeditions">🗺️ ${t('hud.expeditions')}</button>
-            <button class="bw-btn" data-panel="village">🏘️ ${t('hud.village')}</button>
-            <button class="bw-btn" data-panel="wardrobe">🎭 ${t('hud.wardrobe')}</button>
-            <button class="bw-btn" data-panel="library">📚 ${t('hud.library')}</button>
-            <button class="bw-btn" data-panel="codex">📖 ${t('hud.codex')}</button>
-            <button class="bw-btn" data-panel="brick-lab">🧱 ${t('hud.brickLab')}</button>
-            <button class="bw-btn" data-panel="quests">📋 ${t('hud.quests')}</button>
-            <button class="bw-btn" data-panel="mods">🟥 ${t('hud.mods')}</button>
-          </div>
-        `
-        : `
-          <div class="bw-bottom-stack">
-            ${snap.mode !== 'titan-hunt' ? weaponAndBuildBar : ''}
-            <div class="bw-hub-bar">
-              <button class="bw-btn" data-action="return-hub">🏘️ ${t('hud.returnHub')}</button>
-              <button class="bw-btn ${snap.autoFire ? 'primary' : ''}" data-action="autofire">🎯 ${t('hud.autoFire')}: ${snap.autoFire ? 'ON' : 'OFF'}</button>
-              <button class="bw-btn accent" data-action="visor">👁️ ${t('hud.visor')}</button>
-              <button class="bw-btn" data-panel="quests">📋 ${t('hud.quests')}</button>
-              <button class="bw-btn" data-panel="codex">📖 ${t('hud.codex')}</button>
-            </div>
-          </div>
-        `;
-
-    const questTrackerHtml = snap.trackedQuest
-      ? `<div class="bw-quest-tracker ${snap.trackedQuest.completed ? 'done' : ''}">📋 ${t(snap.trackedQuest.titleKey)}: <strong>${snap.trackedQuest.current}/${snap.trackedQuest.target}</strong></div>`
-      : '';
-
-    let minimapHtml = '';
-    if (snap.openWorldMap) {
-      const m = snap.openWorldMap;
-      const toPct = (v: number) => Math.max(4, Math.min(96, ((v / m.worldRadius) * 0.5 + 0.5) * 100));
-      const towerDots = m.towers
-        .map(
-          (tw) =>
-            `<span class="bw-map-dot ${tw.activated ? 'tower-on' : 'tower-off'}" style="left:${toPct(tw.x)}%;top:${toPct(tw.z)}%"></span>`,
-        )
-        .join('');
-      const chestDots = m.chests
-        .filter((c) => !c.opened)
-        .map((c) => `<span class="bw-map-dot chest" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`)
-        .join('');
-      const beastDots = m.beasts
-        .map(
-          (b) =>
-            `<span class="bw-map-dot ${b.isBoss ? 'boss' : 'enemy'}" style="left:${toPct(b.x)}%;top:${toPct(b.z)}%"></span>`,
-        )
-        .join('');
-      const caveDots = m.caves
-        .map((c) => `<span class="bw-map-dot cave" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`)
-        .join('');
-      const npcDots = m.npcs
-        .map((n) => `<span class="bw-map-dot npc" style="left:${toPct(n.x)}%;top:${toPct(n.z)}%"></span>`)
-        .join('');
-      const colDots = m.collectibles
-        .map((c) => `<span class="bw-map-dot relic" style="left:${toPct(c.x)}%;top:${toPct(c.z)}%"></span>`)
-        .join('');
-      minimapHtml = `
-        <div class="bw-minimap">
-          <div class="bw-minimap-title">🧭 ${m.regionName}</div>
-          <div class="bw-minimap-sub">💎 ${m.collectedCount}/${m.collectiblesTotal} · [Q] Radar</div>
-          <div class="bw-minimap-radar">
-            ${towerDots}${chestDots}${caveDots}${npcDots}${colDots}${beastDots}
-            <span class="bw-map-dot player" style="left:${toPct(m.playerX)}%;top:${toPct(m.playerZ)}%"></span>
-          </div>
-        </div>
+    const stageKey = `${snap.biomeName}|${stageSub}|${questKey}|${snap.comboCount >= 3 ? snap.comboCount : 0}|${snap.swimmingActive}|${snap.stealthActive}`;
+    if (stageKey !== this.lastStageKey) {
+      this.lastStageKey = stageKey;
+      const questTrackerHtml = snap.trackedQuest
+        ? `<div class="bw-quest-tracker ${snap.trackedQuest.completed ? 'done' : ''}">📋 ${t(snap.trackedQuest.titleKey)}: <strong>${snap.trackedQuest.current}/${snap.trackedQuest.target}</strong></div>`
+        : '';
+      this.stageSlotEl.innerHTML = `
+        <div class="bw-stage-title">${snap.biomeName}</div>
+        ${stageSub ? `<div class="bw-wave">${stageSub}</div>` : ''}
+        ${questTrackerHtml}
+        ${snap.comboCount >= 3 ? `<div class="bw-combo">🔥 COMBO x${snap.comboCount}</div>` : ''}
+        ${snap.swimmingActive ? `<div class="bw-swim">🏊 ${t('hud.swimming')}</div>` : ''}
+        ${snap.stealthActive ? `<div class="bw-stealth">🌿 ${t('hud.stealth')}</div>` : ''}
       `;
     }
 
-    const stageSub = snap.titanProgress
-      ? `<div class="bw-wave">🟨 ${snap.titanProgress.collected}/${snap.titanProgress.total} · ⏱️ ${snap.titanProgress.elapsed.toFixed(1)}s</div>`
-      : snap.mode === 'expedition'
-        ? `<div class="bw-wave">${t('hud.wave')} ${snap.waveIndex}/${snap.waveTotal}</div>`
-        : snap.mode === 'roguelite'
-          ? `<div class="bw-wave">♾️ ${t('hud.wave')} ${snap.waveIndex} · Perks: ${snap.activePerks.length}</div>`
-          : '';
-
-    this.hudEl.innerHTML = `
-      <div class="bw-top-row">
-        <div class="bw-players">${playersHtml}</div>
-        <div class="bw-stage-pill">
-          <div class="bw-stage-title">${snap.biomeName}</div>
-          ${stageSub}
-          ${questTrackerHtml}
-          ${snap.comboCount >= 3 ? `<div class="bw-combo">🔥 COMBO x${snap.comboCount}</div>` : ''}
-          ${snap.swimmingActive ? `<div class="bw-swim">🏊 ${t('hud.swimming')}</div>` : ''}
-          ${snap.stealthActive ? `<div class="bw-stealth">🌿 ${t('hud.stealth')}</div>` : ''}
-        </div>
-        <div class="bw-economy">
-          <div class="bw-stat">🪙 <strong>${snap.pips.toLocaleString()}</strong> ${t('hud.pips')}</div>
-          <div class="bw-stat">🟨 <strong>${snap.coreCubes}</strong> ${t('hud.cubes')}</div>
-          <div class="bw-mini-btns">
-            <button class="bw-chip" data-panel="pause" title="${t('hud.pause')}">⚙️ ESC</button>
-            <button class="bw-chip ${snap.autoFire ? 'active' : ''}" data-action="autofire" title="${t('hud.autoFire')}">🎯 AUTO</button>
-            <button class="bw-chip" data-action="photo" title="${t('hud.photoMode')}">📸</button>
-            <button class="bw-chip" data-action="day">${snap.dayPhase}</button>
-            <button class="bw-chip ${snap.musicEnabled ? 'active' : ''}" data-action="music">🎵</button>
-            <button class="bw-chip ${snap.coopActive ? 'active' : ''}" data-action="coop">${snap.coopActive ? '👥2P' : '+2P'}</button>
+    // Diff-update boss bar
+    const bossKey = snap.bossName ? `${snap.bossName}:${snap.bossHp}/${snap.bossMaxHp}` : '';
+    if (bossKey !== this.lastBossKey) {
+      this.lastBossKey = bossKey;
+      this.bossSlotEl.innerHTML = snap.bossName
+        ? `
+          <div class="bw-boss-bar">
+            <div class="bw-boss-label">🦖 ${snap.bossName} (${snap.bossHp}/${snap.bossMaxHp})</div>
+            <div class="bw-boss-track"><div class="bw-boss-fill" style="width:${Math.max(0, (snap.bossHp / Math.max(1, snap.bossMaxHp)) * 100)}%"></div></div>
           </div>
-          ${minimapHtml}
-        </div>
-      </div>
-      ${bossHtml}
-      ${snap.promptText ? `<div class="bw-prompt">${snap.promptText}</div>` : ''}
-      ${hubActions}
-    `;
+        `
+        : '';
+    }
 
-    this.hudEl.querySelectorAll('[data-panel]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this.openPanel((el as HTMLElement).dataset.panel as PanelKind);
-      });
-    });
-    this.hudEl.querySelectorAll('[data-wmode]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this.game.selectP1WeaponMode((el as HTMLElement).dataset.wmode as WeaponModeId);
-      });
-    });
-    this.hudEl.querySelectorAll('[data-qbuild]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this.game.triggerP1QuickBuild((el as HTMLElement).dataset.qbuild as QuickBuildId);
-      });
-    });
-    this.hudEl.querySelector('[data-action="return-hub"]')?.addEventListener('click', () => this.game.enterHub());
-    this.hudEl.querySelector('[data-action="go-openworld"]')?.addEventListener('click', () => this.game.startOpenWorld());
-    this.hudEl.querySelector('[data-action="visor"]')?.addEventListener('click', () => {
-      this.game.input.touchState.visorPulse = true;
-    });
-    this.hudEl.querySelectorAll('[data-action="autofire"]').forEach((el) => {
-      el.addEventListener('click', () => this.game.toggleAutoFire());
-    });
-    this.hudEl.querySelector('[data-action="photo"]')?.addEventListener('click', () => this.game.togglePhotoMode());
-    this.hudEl.querySelector('[data-action="day"]')?.addEventListener('click', () => this.game.cycleDayNight());
-    this.hudEl.querySelector('[data-action="music"]')?.addEventListener('click', () => this.game.toggleMusic());
-    this.hudEl.querySelector('[data-action="coop"]')?.addEventListener('click', () => this.game.toggleCoop());
-    this.hudEl.querySelector('[data-action="mute"]')?.addEventListener('click', () => {
-      this.game.sound.muted = !this.game.sound.muted;
-      this.renderHud(snap);
-    });
-    this.hudEl.querySelector('[data-action="lang"]')?.addEventListener('click', () => {
-      setLang(getLang() === 'en' ? 'it' : 'en');
-      this.renderTitle();
-      this.renderHud(snap);
-    });
+    // Update tappable context prompt button in-place
+    if (snap.promptText) {
+      this.promptBtnEl.classList.remove('hidden');
+      if (this.promptBtnEl.textContent !== snap.promptText) {
+        this.promptBtnEl.textContent = snap.promptText;
+      }
+    } else {
+      this.promptBtnEl.classList.add('hidden');
+    }
+
+    // Sync persistent collapsible panels & controls
+    this.syncMinimap(snap);
+    this.syncDrawer(snap);
+    this.syncWeaponWheel(snap);
+    this.syncTouchControls(snap);
   }
 
   openPanel(panel: PanelKind, plotId?: string): void {
     this.activePanel = panel;
     this.activePlotId = plotId;
+    if (panel) {
+      this.setMenuOpen(false);
+      this.setWheelOpen(false);
+      this.game.input.resetTouchSticks();
+      this.resetStickVisuals?.();
+    }
     if (panel === 'brick-lab') {
       this.labVoxels = this.game.state.data.sculpture.map((v) => ({ ...v }));
     }
@@ -1035,6 +1538,34 @@ export class UIManager {
               <button class="bw-chip ${s.damageNumbers ? 'active' : ''}" data-set-toggle="damageNumbers">${t('pause.dmgNums')}: ${s.damageNumbers ? 'ON' : 'OFF'}</button>
             </div>
           </div>
+          <div class="bw-card highlight">
+            <h3>🕹️ ${t('pause.touchControls')}</h3>
+            <div class="bw-row">
+              ${(['auto', 'on', 'off'] as const)
+                .map(
+                  (tm) =>
+                    `<button class="bw-chip ${s.touchControls === tm ? 'active' : ''}" data-set-touch="${tm}">${t(
+                      tm === 'auto' ? 'pause.touchAuto' : tm === 'on' ? 'pause.touchOn' : 'pause.touchOff',
+                    )}</button>`,
+                )
+                .join('')}
+            </div>
+            <div class="bw-row" style="margin-top:6px;">
+              <button class="bw-chip ${s.floatingJoysticks ? 'active' : ''}" data-set-toggle="floatingJoysticks">🖐️ ${t('pause.floatingSticks')}: ${s.floatingJoysticks ? t('pause.floatingMode') : t('pause.fixedSticks')}</button>
+              <button class="bw-chip ${s.leftHanded ? 'active' : ''}" data-set-toggle="leftHanded">🔁 ${t('pause.leftHanded')}: ${s.leftHanded ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>
+          <div class="bw-card">
+            <h3>📐 ${t('pause.hudScale')}</h3>
+            <div class="bw-row">
+              ${([0.85, 1, 1.15] as const)
+                .map(
+                  (sc) =>
+                    `<button class="bw-chip ${s.hudScale === sc ? 'active' : ''}" data-set-hudscale="${sc}">${Math.round(sc * 100)}%</button>`,
+                )
+                .join('')}
+            </div>
+          </div>
           <div class="bw-card">
             <h3>Language / Lingua</h3>
             <div class="bw-row">
@@ -1310,7 +1841,9 @@ export class UIManager {
           | 'musicEnabled'
           | 'screenShake'
           | 'damageNumbers'
-          | 'autoFire';
+          | 'autoFire'
+          | 'floatingJoysticks'
+          | 'leftHanded';
         this.game.applySettings({ [key]: !this.game.state.data.settings[key] });
         if (key === 'autoFire' && this.game.state.data.settings.autoFire) {
           // Starts immediately when enabled from Pause menu!
@@ -1321,10 +1854,26 @@ export class UIManager {
         this.renderPanel();
       });
     });
+    this.modalEl.querySelectorAll('[data-set-touch]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const mode = (el as HTMLElement).dataset.setTouch as TouchControlsMode;
+        this.game.applySettings({ touchControls: mode });
+        this.renderPanel();
+      });
+    });
+    this.modalEl.querySelectorAll('[data-set-hudscale]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const scale = Number((el as HTMLElement).dataset.setHudscale) as HudScaleValue;
+        this.game.applySettings({ hudScale: scale });
+        this.root.style.setProperty('--bw-hud-scale', String(scale));
+        this.renderPanel();
+      });
+    });
     this.modalEl.querySelectorAll('[data-set-lang]').forEach((el) => {
       el.addEventListener('click', () => {
         setLang((el as HTMLElement).dataset.setLang as 'en' | 'it');
         this.renderTitle();
+        this.invalidateUiCaches();
         this.renderPanel();
       });
     });
@@ -1354,92 +1903,289 @@ export class UIManager {
     });
   }
 
+  private updateStickLabels(): void {
+    const moveLbl = this.touchEl.querySelector('#bw-move-lbl');
+    const aimLbl = this.touchEl.querySelector('#bw-aim-lbl');
+    if (moveLbl) moveLbl.textContent = t('hud.moveStick');
+    if (aimLbl) aimLbl.textContent = t('hud.aimStick');
+  }
+
   private setupTouchControls(): void {
     this.touchEl.innerHTML = `
-      <div class="bw-stick" id="bw-move-stick"><div class="bw-stick-knob"></div></div>
-      <div class="bw-touch-btns">
-        <button class="bw-touch-btn fire" data-t="attack">🎯</button>
-        <button class="bw-touch-btn dash" data-t="dash">💨</button>
-        <button class="bw-touch-btn" data-t="special">⚡</button>
-        <button class="bw-touch-btn" data-t="weapon">🔄</button>
-        <button class="bw-touch-btn" data-t="jump">⬆️</button>
-        <button class="bw-touch-btn" data-t="interact">✋</button>
+      <div class="bw-float-zone move-zone" id="bw-float-move"></div>
+      <div class="bw-float-zone aim-zone" id="bw-float-aim"></div>
+
+      <div class="bw-touch-left-arc">
+        <button class="bw-sat-btn jump" data-t="jump" type="button" aria-label="Jump">
+          <span class="bw-t-ico">⬆️</span>
+        </button>
+        <button class="bw-sat-btn interact" data-t="interact" type="button" aria-label="Interact">
+          <span class="bw-t-ico">✋</span>
+        </button>
+      </div>
+
+      <div class="bw-stick move-stick" id="bw-move-stick">
+        <div class="bw-stick-ticks"></div>
+        <div class="bw-stick-dir" id="bw-move-dir"></div>
+        <div class="bw-stick-knob" id="bw-move-knob"></div>
+        <span class="bw-stick-lbl" id="bw-move-lbl">${t('hud.moveStick')}</span>
+      </div>
+
+      <div class="bw-touch-right-arc">
+        <button class="bw-sat-btn dash ready" data-t="dash" type="button" aria-label="Dash">
+          <span class="bw-t-ico">💨</span>
+          <span class="bw-t-cd"></span>
+        </button>
+        <button class="bw-sat-btn special ready" data-t="special" type="button" aria-label="Special">
+          <span class="bw-t-ico">⚡</span>
+          <span class="bw-t-cd"></span>
+        </button>
+      </div>
+
+      <div class="bw-stick aim-stick" id="bw-aim-stick">
+        <div class="bw-stick-ticks aim"></div>
+        <div class="bw-stick-dir aim" id="bw-aim-dir"></div>
+        <div class="bw-stick-knob aim" id="bw-aim-knob">🎯</div>
+        <span class="bw-stick-lbl" id="bw-aim-lbl">${t('hud.aimStick')}</span>
       </div>
     `;
 
-    const stick = this.touchEl.querySelector('#bw-move-stick') as HTMLElement;
-    const knob = stick.querySelector('.bw-stick-knob') as HTMLElement;
-    let activeTouchId: number | null = null;
+    // Helper: clamp floating stick spawn center safely inside viewport bounds
+    const placeFloatingStick = (stick: HTMLElement, clientX: number, clientY: number) => {
+      const rect = stick.getBoundingClientRect();
+      const half = Math.max(42, rect.width / 2);
+      const cx = Math.max(half + 8, Math.min(window.innerWidth - half - 8, clientX));
+      const cy = Math.max(half + 56, Math.min(window.innerHeight - half - 8, clientY));
+      stick.classList.add('floating-live');
+      stick.style.left = `${cx - half}px`;
+      stick.style.top = `${cy - half}px`;
+      stick.style.right = 'auto';
+      stick.style.bottom = 'auto';
+      return { cx, cy, maxR: Math.max(30, rect.width * 0.39) };
+    };
 
-    stick.addEventListener('pointerdown', (e) => {
-      activeTouchId = e.pointerId;
-      stick.setPointerCapture(e.pointerId);
-      updateStick(e);
-    });
-    stick.addEventListener('pointermove', (e) => {
-      if (e.pointerId === activeTouchId) updateStick(e);
-    });
-    const resetStick = () => {
-      activeTouchId = null;
+    const clearFloatingStyle = (stick: HTMLElement) => {
+      stick.classList.remove('floating-live');
+      stick.style.left = '';
+      stick.style.top = '';
+      stick.style.right = '';
+      stick.style.bottom = '';
+    };
+
+    // Move Virtual Joystick (Left half by default, Right half in Left-Handed mode)
+    const floatMoveZone = this.touchEl.querySelector('#bw-float-move') as HTMLElement;
+    const moveStick = this.touchEl.querySelector('#bw-move-stick') as HTMLElement;
+    const moveKnob = this.touchEl.querySelector('#bw-move-knob') as HTMLElement;
+    const moveDirEl = this.touchEl.querySelector('#bw-move-dir') as HTMLElement;
+    let movePointerId: number | null = null;
+    let moveOriginX = 0;
+    let moveOriginY = 0;
+    let moveMaxR = 44;
+
+    const updateMoveStick = (e: PointerEvent) => {
+      let dx = e.clientX - moveOriginX;
+      let dy = e.clientY - moveOriginY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > moveMaxR) {
+        dx = (dx / dist) * moveMaxR;
+        dy = (dy / dist) * moveMaxR;
+      }
+      moveKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const normX = dx / moveMaxR;
+      const normZ = dy / moveMaxR;
+      if (Math.hypot(normX, normZ) > 0.1) {
+        this.game.input.touchState.moveX = normX;
+        this.game.input.touchState.moveZ = normZ;
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        moveDirEl.style.transform = `rotate(${deg}deg)`;
+        moveStick.classList.add('active');
+      } else {
+        this.game.input.touchState.moveX = 0;
+        this.game.input.touchState.moveZ = 0;
+      }
+    };
+
+    const resetMoveStick = () => {
+      movePointerId = null;
       this.game.input.touchState.moveX = 0;
       this.game.input.touchState.moveZ = 0;
-      knob.style.transform = 'translate(0px, 0px)';
+      moveKnob.style.transform = 'translate(0px, 0px)';
+      moveStick.classList.remove('active');
+      clearFloatingStyle(moveStick);
     };
-    stick.addEventListener('pointerup', resetStick);
-    stick.addEventListener('pointercancel', resetStick);
 
-    const updateStick = (e: PointerEvent) => {
-      const rect = stick.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const maxR = rect.width * 0.38;
-      let dx = e.clientX - cx;
-      let dy = e.clientY - cy;
+    const bindMoveSurface = (el: HTMLElement) => {
+      el.addEventListener('pointerdown', (e) => {
+        if (movePointerId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.setMenuOpen(false);
+        this.setWheelOpen(false);
+        this.game.input.noteTouchActivity();
+        movePointerId = e.pointerId;
+        el.setPointerCapture(e.pointerId);
+        if (this.game.state.data.settings.floatingJoysticks) {
+          const placed = placeFloatingStick(moveStick, e.clientX, e.clientY);
+          moveOriginX = placed.cx;
+          moveOriginY = placed.cy;
+          moveMaxR = placed.maxR;
+        } else {
+          const rect = moveStick.getBoundingClientRect();
+          moveOriginX = rect.left + rect.width / 2;
+          moveOriginY = rect.top + rect.height / 2;
+          moveMaxR = Math.max(30, rect.width * 0.39);
+        }
+        moveStick.classList.add('active');
+        updateMoveStick(e);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId === movePointerId) updateMoveStick(e);
+      });
+      el.addEventListener('pointerup', (e) => {
+        if (e.pointerId === movePointerId) resetMoveStick();
+      });
+      el.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === movePointerId) resetMoveStick();
+      });
+      el.addEventListener('lostpointercapture', () => {
+        if (movePointerId !== null) resetMoveStick();
+      });
+    };
+    bindMoveSurface(floatMoveZone);
+    bindMoveSurface(moveStick);
+
+    // Aim & Shoot Virtual Joystick (Right half by default, Left half in Left-Handed mode)
+    const floatAimZone = this.touchEl.querySelector('#bw-float-aim') as HTMLElement;
+    const aimStick = this.touchEl.querySelector('#bw-aim-stick') as HTMLElement;
+    const aimKnob = this.touchEl.querySelector('#bw-aim-knob') as HTMLElement;
+    const aimDirEl = this.touchEl.querySelector('#bw-aim-dir') as HTMLElement;
+    let aimPointerId: number | null = null;
+    let aimOriginX = 0;
+    let aimOriginY = 0;
+    let aimMaxR = 44;
+    let aimDownAt = 0;
+    let aimMovedPastDeadzone = false;
+
+    const updateAimStick = (e: PointerEvent) => {
+      const dx = e.clientX - aimOriginX;
+      const dy = e.clientY - aimOriginY;
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
+      const clampedDist = Math.min(dist, aimMaxR);
+      const clampedX = dist > 0.001 ? (dx / dist) * clampedDist : 0;
+      const clampedY = dist > 0.001 ? (dy / dist) * clampedDist : 0;
+      aimKnob.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+
+      if (dist > aimMaxR * 0.1) {
+        this.game.input.touchState.aimActive = true;
+        this.game.input.touchState.aimX = dx / dist;
+        this.game.input.touchState.aimZ = dy / dist;
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        aimDirEl.style.transform = `rotate(${deg}deg)`;
+        aimStick.classList.add('aiming');
+
+        if (dist > aimMaxR * 0.22) {
+          aimMovedPastDeadzone = true;
+          if (!this.game.input.touchState.attackHeld) {
+            this.game.input.touchState.attackPulse = true;
+          }
+          this.game.input.touchState.attackHeld = true;
+          aimStick.classList.add('firing');
+        } else {
+          this.game.input.touchState.attackHeld = false;
+          aimStick.classList.remove('firing');
+        }
+      } else {
+        this.game.input.touchState.aimActive = false;
+        this.game.input.touchState.aimX = 0;
+        this.game.input.touchState.aimZ = 0;
+        this.game.input.touchState.attackHeld = false;
+        aimStick.classList.remove('aiming', 'firing');
       }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      this.game.input.touchState.moveX = dx / maxR;
-      this.game.input.touchState.moveZ = dy / maxR;
     };
 
-    const bindBtn = (name: string, onDown: () => void, onUp?: () => void) => {
+    const resetAimStick = (allowQuickTap: boolean) => {
+      if (allowQuickTap && !aimMovedPastDeadzone && performance.now() - aimDownAt < 230) {
+        this.game.input.touchState.attackPulse = true;
+      }
+      aimPointerId = null;
+      aimMovedPastDeadzone = false;
+      this.game.input.touchState.aimActive = false;
+      this.game.input.touchState.aimX = 0;
+      this.game.input.touchState.aimZ = 0;
+      this.game.input.touchState.attackHeld = false;
+      aimKnob.style.transform = 'translate(0px, 0px)';
+      aimStick.classList.remove('active', 'aiming', 'firing');
+      clearFloatingStyle(aimStick);
+    };
+
+    const bindAimSurface = (el: HTMLElement) => {
+      el.addEventListener('pointerdown', (e) => {
+        if (aimPointerId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.setMenuOpen(false);
+        this.setWheelOpen(false);
+        this.game.input.noteTouchActivity();
+        aimPointerId = e.pointerId;
+        aimDownAt = performance.now();
+        aimMovedPastDeadzone = false;
+        el.setPointerCapture(e.pointerId);
+        if (this.game.state.data.settings.floatingJoysticks) {
+          const placed = placeFloatingStick(aimStick, e.clientX, e.clientY);
+          aimOriginX = placed.cx;
+          aimOriginY = placed.cy;
+          aimMaxR = placed.maxR;
+        } else {
+          const rect = aimStick.getBoundingClientRect();
+          aimOriginX = rect.left + rect.width / 2;
+          aimOriginY = rect.top + rect.height / 2;
+          aimMaxR = Math.max(30, rect.width * 0.39);
+        }
+        aimStick.classList.add('active');
+        updateAimStick(e);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId === aimPointerId) updateAimStick(e);
+      });
+      el.addEventListener('pointerup', (e) => {
+        if (e.pointerId === aimPointerId) resetAimStick(true);
+      });
+      el.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === aimPointerId) resetAimStick(false);
+      });
+      el.addEventListener('lostpointercapture', () => {
+        if (aimPointerId !== null) resetAimStick(false);
+      });
+    };
+    bindAimSurface(floatAimZone);
+    bindAimSurface(aimStick);
+
+    this.resetStickVisuals = () => {
+      resetMoveStick();
+      resetAimStick(false);
+    };
+
+    const bindSatBtn = (name: string, onDown: () => void) => {
       const btn = this.touchEl.querySelector(`[data-t="${name}"]`);
       btn?.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
+        this.game.input.noteTouchActivity();
+        pulseHaptic(10);
         onDown();
       });
-      if (onUp) {
-        btn?.addEventListener('pointerup', onUp);
-        btn?.addEventListener('pointercancel', onUp);
-      }
     };
 
-    bindBtn(
-      'attack',
-      () => {
-        this.game.input.touchState.attackHeld = true;
-        this.game.input.touchState.attackPulse = true;
-      },
-      () => {
-        this.game.input.touchState.attackHeld = false;
-      },
-    );
-    bindBtn('dash', () => {
+    bindSatBtn('dash', () => {
       this.game.input.touchState.dashPulse = true;
     });
-    bindBtn('special', () => {
+    bindSatBtn('special', () => {
       this.game.input.touchState.specialPulse = true;
     });
-    bindBtn('weapon', () => {
-      this.game.input.touchState.cycleWeaponPulse = true;
-    });
-    bindBtn('jump', () => {
+    bindSatBtn('jump', () => {
       this.game.input.touchState.jumpPulse = true;
     });
-    bindBtn('interact', () => {
+    bindSatBtn('interact', () => {
       this.game.input.touchState.interactPulse = true;
     });
   }

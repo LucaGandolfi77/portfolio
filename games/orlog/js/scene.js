@@ -4,6 +4,7 @@
  */
 
 import * as THREE from '../vendor/three.js';
+import { bossArtId } from './config.js';
 
 const MODEL_BASE = new URL('../models/', import.meta.url).href;
 
@@ -199,9 +200,10 @@ export function createScene(canvas, { lite = false } = {}) {
     if (!id || id === bossId) return Promise.resolve();
     bossId = id;
     const token = ++loadToken;
-    const file = `${MODEL_BASE}bosses/${id}.glb`;
-    const promise = bossCache.has(id) ? bossCache.get(id) : loader.loadAsync(file);
-    bossCache.set(id, promise);
+    const artId = bossArtId(id);
+    const file = `${MODEL_BASE}bosses/${artId}.glb`;
+    const promise = bossCache.has(artId) ? bossCache.get(artId) : loader.loadAsync(file);
+    bossCache.set(artId, promise);
     return promise.then((gltf) => {
       if (token !== loadToken || disposed) return;
       if (boss) {

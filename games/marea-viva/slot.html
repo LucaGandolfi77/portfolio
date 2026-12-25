@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07141b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/collection.css">
+  <link rel="stylesheet" href="css/machine.css">
+  <link rel="stylesheet" href="css/transitions.css">
+  <link rel="stylesheet" href="css/stories.css">
+  <title>Slot — Marea Viva</title>
+  <link rel="stylesheet" href="css/scenes.css">
+</head>
+<body class="machine-page">
+  <main id="machine" class="machine" data-game="">
+    <header class="machine-header">
+      <a class="machine-back" id="lobby-back" href="index.html" aria-label="Torna alla sala slot">←</a>
+      <a class="machine-icon slot-picker" id="slot-picker" href="index.html" aria-label="Cambia slot">SLOT</a>
+      <div class="machine-brand"><span id="machine-mark" aria-hidden="true">≈</span><div><small id="machine-eyebrow">SLOT ARCADE</small><h1 id="machine-title">Slot</h1></div></div>
+      <button class="machine-icon" id="sound-toggle" type="button" aria-label="Attiva o disattiva audio" aria-pressed="true">♫</button>
+      <button class="machine-icon speed-toggle" id="speed-toggle" type="button" aria-label="Velocità animazioni: Normale. Cambia velocità">NORM</button>
+      <button class="machine-icon" id="rules-open" type="button" aria-label="Regole e probabilità">?</button>
+    </header>
+    <p class="simulation-note">Gioco di simulazione · solo crediti finti · nessun acquisto o premio</p>
+    <section class="machine-meter" aria-label="Statistiche della sessione">
+      <div><span>Saldo</span><strong id="credits">10.000</strong></div>
+      <div><span>Vincita</span><strong id="win">0</strong></div>
+      <div><span>Volatilità</span><strong id="volatility">—</strong></div>
+    </section>
+    <section class="reel-wrap">
+      <div class="reel-heading"><span id="mechanic-label">GIOCO</span><span id="free-label" hidden></span></div>
+      <div id="board" class="reel-board" role="img" aria-label="Rulli slot"></div>
+      <div id="effect-layer" aria-hidden="true"></div>
+    </section>
+    <p id="status" class="machine-status" role="status" aria-live="polite">Scegli la puntata e fai il tuo giro.</p>
+    <section class="machine-controls" aria-label="Controlli">
+      <div id="gear-control" class="gear-control" hidden>
+        <div class="gear-heading"><strong>Cambio marcia</strong><span id="gear-odds"></span></div>
+        <div class="gear-selector" role="group" aria-label="Seleziona la marcia">
+          <button type="button" data-gear="1" aria-pressed="false">1 · PISTA</button>
+          <button type="button" data-gear="2" aria-pressed="false">2 · SPORT</button>
+          <button type="button" data-gear="3" aria-pressed="false">3 · TURBO</button>
+        </div>
+      </div>
+      <div class="bet-control"><button id="bet-down" type="button" aria-label="Riduci puntata">−</button><div><span>Puntata</span><strong id="bet">100</strong></div><button id="bet-up" type="button" aria-label="Aumenta puntata">+</button></div>
+    <button type="button" id="auto-spin" aria-pressed="false">↻ Auto</button>
+      <div class="spin-actions">
+      <button id="fast-forward" class="fast-forward" type="button" hidden>Accelera</button>
+      <button class="spin-button" id="spin" type="button"><span aria-hidden="true">✦</span> GIRA</button>
+      </div>
+    </section>
+    <button class="switch-button" id="switch-slot" type="button" disabled><span id="switch-label">Termina i crediti e i giri gratis per cambiare macchina</span></button>
+  </main>
+  <dialog id="rules-dialog" class="slot-dialog"><form method="dialog"><button class="dialog-close" aria-label="Chiudi">×</button></form><div id="rules-content"></div></dialog>
+  <dialog id="bonus-dialog" class="slot-dialog bonus-dialog">
+    <p class="eyebrow">MAPPA DEL TESORO</p><h2>Scegli una rotta</h2><p>Ogni percorso nasconde un premio diverso. La scelta non costa crediti.</p>
+    <div class="route-options">
+      <button type="button" data-route="calm">Rotta calma <small>Premio stabile</small></button>
+      <button type="button" data-route="deep">Mare aperto <small>Premio bilanciato</small></button>
+      <button type="button" data-route="storm">Tempesta <small>Premio più raro, più alto</small></button>
+    </div>
+  </dialog>
+  <script type="module" src="js/slot.mjs"></script>
+</body>
+</html>

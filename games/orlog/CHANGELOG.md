@@ -4,6 +4,22 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18 — La Saga del Gelo
+
+### Added
+
+- **La Saga del Gelo — 5 nuovi ospiti**: Hakon il Glaciale (L’Orso di Ghiaccio, 30 HP), Ylva (La Cacciatrice di Neve, 32 HP), Fenrir (Il Lupo Incatenato, 34 HP), Aegir (Il Birraio del Mare, 36 HP) e Surtr (L’Ultima Fiamma, 40 HP), con nome, titolo, lore e battute intro/taunt/hit/win/lose in italiano e inglese. La campagna passa da 10 a 15 ospiti; `BOSS_ART` / `bossArtId()` riusano modelli e ritratti di b3, b8, b6, b2, b10 in attesa di render dedicati.
+- **Nuovi favori**: **Bragi** (cura 1 HP e guadagna 3 gettoni) e **Forseti** (nuovo tipo `blockAll`: blocca corpo a corpo e distanza per il round), portando il registro a 13 favori.
+- **Nuova reliquia Draupnir** (+1 gettone con Furto) e **nuovo talento Scaldi** (cura 1 HP quando invochi un favore), con effetti implementati in `engine.js`.
+- **Localizzazione completa**: nomi localizzati per tutti i 15 ospiti (`STRINGS.*.bosses[].name`), nomi usati in battaglia, ritratti, lore e risultati; aggiornati `campaign` e `lore.intro` a 15 ospiti; etichette `aria-label` IT/EN per menu, lingua, audio, condivisione, chiusura e pannelli.
+- **Accessibilità**: viewport zoomabile; overlay (`tutorial`, `lore`, `talent`) con `role="dialog"`, `aria-modal`, `aria-labelledby`, focus automatico all’apertura e ritorno del focus alla chiusura (anche con Escape); elenco talenti/reliquie con `role="button"` e attivazione da tastiera; `role="log"` sul registro, `role="status"` sul dialogo dei boss, `aria-live` sul risultato; target touch da 44px; focus visibile; `prefers-contrast: more`.
+- **Test**: aggiornati `tests/engine.test.mjs` e `tests/i18n.test.mjs`, nuovo `tests/a11y.test.mjs` (15 test totali), e `scripts/smoke-e2e.mjs` (Chrome headless/CDP, `?scene=off`, 390×844) con screenshot `screenshots/qa-*.png`.
+
+### Changed
+
+- `js/main.js`, `js/ui.js` e `js/scene.js` usano `bossName()` e `bossArtId()`; il cambio lingua aggiorna anche il nome del nemico e i metadati.
+- `models/bosses/manifest.json` elenca i 15 ospiti; versione 0.3.0 in `version.json`, `manifest.webmanifest`, `sw.js`, README e CHANGELOG.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

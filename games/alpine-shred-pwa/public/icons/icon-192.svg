@@ -1,22 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0b2d5c"/>
-      <stop offset="65%" stop-color="#1e78c8"/>
-      <stop offset="100%" stop-color="#87d8ff"/>
+      <stop offset="0%" stop-color="#0b1430"/>
+      <stop offset="44%" stop-color="#3a2a66"/>
+      <stop offset="72%" stop-color="#e0584f"/>
+      <stop offset="100%" stop-color="#ffb347"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff6b2b"/>
-      <stop offset="100%" stop-color="#ff2e63"/>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff7d6"/>
+      <stop offset="52%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bfe0f5"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff7a2e"/>
+      <stop offset="100%" stop-color="#ffd166"/>
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="38" fill="url(#sky)"/>
-  <circle cx="144" cy="48" r="18" fill="#ffe794"/>
-  <polygon points="10,162 76,66 138,162" fill="#e9f6ff"/>
-  <polygon points="76,66 106,162 138,162" fill="#b7d9f2"/>
-  <polygon points="82,162 138,84 188,162" fill="#ffffff"/>
-  <polygon points="138,84 164,162 188,162" fill="#9bc5e8"/>
-  <path d="M22,158 Q74,116 118,128 T176,108" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="118" cy="100" r="9" fill="#0d1b2a"/>
-  <path d="M110,108 L126,118 L114,126 Z" fill="#00e5ff"/>
+  <rect width="512" height="512" rx="104" fill="url(#sky)"/>
+  <circle cx="332" cy="196" r="122" fill="url(#sun)" opacity="0.92"/>
+  <circle cx="332" cy="196" r="46" fill="#fff3c4"/>
+  <path d="M0 300 L88 218 L156 268 L238 196 L322 272 L398 214 L512 296 L512 512 L0 512 Z" fill="#5b3f7a" opacity="0.9"/>
+  <path d="M0 356 L96 282 L176 334 L270 248 L356 336 L448 276 L512 328 L512 512 L0 512 Z" fill="#2a3766"/>
+  <path d="M238 196 L270 248 L238 240 L214 252 Z" fill="#fff4e4" opacity="0.92"/>
+  <path d="M96 282 L176 334 L144 322 L118 330 Z" fill="#fff4e4" opacity="0.86"/>
+  <path d="M398 214 L448 276 L414 260 L386 268 Z" fill="#fff4e4" opacity="0.86"/>
+  <path d="M0 404 Q146 348 292 392 T512 376 L512 512 L0 512 Z" fill="url(#snow)"/>
+  <path d="M32 462 Q192 420 300 388 Q382 364 452 320" fill="none" stroke="url(#trail)" stroke-width="20" stroke-linecap="round"/>
+  <g transform="translate(336 286) rotate(-22)">
+    <circle cx="34" cy="-38" r="22" fill="#101828"/>
+    <path d="M8 -10 Q34 -22 62 -8 L70 46 Q36 58 4 44 Z" fill="#101828"/>
+    <rect x="2" y="-26" width="70" height="12" rx="6" fill="#ff7a2e"/>
+    <path d="M-24 62 Q34 44 92 58 L96 72 Q36 60 -22 78 Z" fill="#ff7a2e"/>
+    <path d="M-22 76 Q36 62 96 72 L94 80 Q36 70 -20 84 Z" fill="#101828"/>
+  </g>
 </svg>

@@ -2,13 +2,13 @@
 <html lang="it">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#ff2e88" />
 <meta name="color-scheme" content="dark" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="description" content="Scarlius — La Notte di Fidenza: avventura grafica punta-e-clicca in un bar di Fidenza, con stanze e personaggi 3D Blender, cinque bicchieri, tre minigiochi e il leggendario Free Beer Party alla Playa del cortile. PWA offline IT/EN." />
+<meta name="description" content="Scarlius — La Notte di Fidenza: avventura grafica punta-e-clicca in un bar di Fidenza, con stanze e personaggi 3D Blender, cinque bicchieri, tre minigiochi, i cinque indovinelli de L'Enigma del Duomo e il leggendario Free Beer Party alla Playa del cortile. PWA offline IT/EN." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -23,6 +23,14 @@
   #game{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;background:#0c0716}
   #game canvas{max-width:100%;max-height:100%;margin:auto}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  #game canvas:focus{outline:3px solid #ffd166;outline-offset:2px}
+  @media (prefers-contrast: more){
+    html,body,#game{background:#05030a;color:#ffffff}
+    #game canvas{outline:2px solid #ffffff;outline-offset:-2px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important}
+  }
 </style>
 </head>
 <body>
@@ -37,6 +45,7 @@
 <script src="js/main.js"></script>
 <script src="js/dialogue.js"></script>
 <script src="js/minigames.js"></script>
+<script src="js/riddles.js"></script>
 <script src="js/rooms.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
@@ -45,6 +54,6 @@
     });
   }
 </script>
-<noscript>Scarlius richiede JavaScript e WebGL per accendere le luci del bar.</noscript>
+<noscript>Scarlius richiede JavaScript e WebGL per accendere le luci del bar. / Scarlius needs JavaScript and WebGL to light up the bar.</noscript>
 </body>
 </html>

@@ -73,9 +73,9 @@ export function createAlpineSnowMaterial(): {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        // Slope-based snow vs exposed alpine cliff rock blending
+        // Slope-based snow vs exposed alpine cliff rock blending (only steep cliffs)
         float slopeUp = clamp(vAlpineWorldNormal.y, 0.0, 1.0);
-        float rockMask = smoothstep(0.76, 0.56, slopeUp);
+        float rockMask = smoothstep(0.58, 0.40, slopeUp);
 
         // Subtle corduroy grooming lines in snow
         float corduroy = sin(vAlpineWorldPos.x * 3.5) * 0.018;
@@ -91,17 +91,19 @@ export function createAlpineSnowMaterial(): {
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        // Subtle sunlit snow-sparkle glitter (disabled on rock cliffs)
+        // Subtle sunlit snow-sparkle glints (tiny diamond dots, never flat tiles)
         float isSnow = smoothstep(0.62, 0.80, vAlpineWorldNormal.y);
         vec3 viewDirW = normalize(cameraPosition - vAlpineWorldPos);
-        vec2 sparkCell = floor(vAlpineWorldPos.xz * 2.4 + viewDirW.xz * 1.1);
+        vec2 sparkCoord = vAlpineWorldPos.xz * 2.6 + viewDirW.xz * 1.1;
+        vec2 sparkCell = floor(sparkCoord);
         float h = snowHash(sparkCell);
-        float glint = step(0.986, h) * max(0.0, dot(normalize(vAlpineWorldNormal), normalize(uSunDir + viewDirW)));
-        totalEmissiveRadiance += vec3(0.85, 0.95, 1.0) * glint * uSparkleIntensity * isSnow * 1.35;`
+        float sparkDot = smoothstep(0.16, 0.01, length(fract(sparkCoord) - 0.5));
+        float glint = step(0.972, h) * sparkDot * max(0.0, dot(normalize(vAlpineWorldNormal), normalize(uSunDir + viewDirW)));
+        totalEmissiveRadiance += vec3(0.85, 0.95, 1.0) * glint * uSparkleIntensity * isSnow * 0.85;`
       );
   };
 
-  material.customProgramCacheKey = () => 'alpine-snow-v1';
+  material.customProgramCacheKey = () => 'alpine-snow-v2';
 
   return { material, uniforms };
 }

@@ -5,12 +5,15 @@
 const Minigames = (() => {
   let current = null;
 
+  const DEFS = {
+    petali, lira, forme, crescita, media, pendolo, mele, orbita, prisma, calamita,
+    scatola, crivello, scommessa, stati, vasca, farfalla, collina, viaggio,
+    incompletezza, macchina,
+  };
+
   function run(id, el, onWin, onLose) {
     destroy();
-    const def = {
-      petali, lira, forme, crescita, media, pendolo, mele, orbita, prisma, calamita,
-      scatola, crivello, scommessa, stati, vasca, farfalla, collina, viaggio,
-    }[id];
+    const def = DEFS[id];
     if (!def) return;
     current = def(el, () => { destroy(); onWin(); }, () => { destroy(); onLose(); });
   }
@@ -33,7 +36,7 @@ const Minigames = (() => {
     el.classList.add('shake');
   }
   function fmt(x, digits = 0) {
-    return x.toLocaleString('it-IT', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+    return x.toLocaleString(I18n.lang === 'en' ? 'en-GB' : 'it-IT', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
   }
 
   /* ================================================================
@@ -44,17 +47,17 @@ const Minigames = (() => {
     const shuffled = [...seq].sort(() => Math.random() - 0.5);
     let idx = 0;
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Tocca i petali uno dopo l\'altro, in ordine di sequenza.';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Tocca i petali uno dopo l\'altro, in ordine di sequenza.', 'Tap the petals one after another, in sequence order.');
     const need = mk('div', 'mg-need', box);
     const garden = mk('div', 'mg-petals', box);
     const tips = mk('div', 'mg-tips', box);
     const ref = mk('div', 'mg-ref', box);
-    ref.textContent = 'Sequenza: 1 · 1 · 2 · 3 · 5 · 8 · 13 · 21';
+    ref.textContent = I18n.L('Sequenza: 1 · 1 · 2 · 3 · 5 · 8 · 13 · 21', 'Sequence: 1 · 1 · 2 · 3 · 5 · 8 · 13 · 21');
 
     function renderNeed() {
       need.textContent = idx < seq.length
-        ? `Ora tocca il petalo con il numero: ${seq[idx]}`
-        : 'Completato!';
+        ? I18n.L(`Ora tocca il petalo con il numero: ${seq[idx]}`, `Now tap the petal with the number: ${seq[idx]}`)
+        : I18n.L('Completato!', 'Completed!');
     }
     renderNeed();
 
@@ -71,21 +74,21 @@ const Minigames = (() => {
           idx++;
           renderNeed();
           if (idx >= 3) {
-            tips.textContent = seq[idx - 1] + ' = ' + seq[idx - 3] + ' + ' + seq[idx - 2] + '. Ogni petalo ricorda i due che lo precedono.';
+            tips.textContent = seq[idx - 1] + ' = ' + seq[idx - 3] + ' + ' + seq[idx - 2] + I18n.L('. Ogni petalo ricorda i due che lo precedono.', '. Each petal remembers the two before it.');
           } else if (idx === 2) {
-            tips.textContent = '1 + 1 = 2. La sequenza è cominciata.';
+            tips.textContent = I18n.L('1 + 1 = 2. La sequenza è cominciata.', '1 + 1 = 2. The sequence has begun.');
           } else {
-            tips.textContent = 'La sequenza comincia con due uno: 1, 1, 2, 3, 5…';
+            tips.textContent = I18n.L('La sequenza comincia con due uno: 1, 1, 2, 3, 5…', 'The sequence starts with two ones: 1, 1, 2, 3, 5…');
           }
           if (idx === seq.length) {
-            tips.textContent = '21 = 13 + 8. Il girasole ha imparato a contare.';
+            tips.textContent = I18n.L('21 = 13 + 8. Il girasole ha imparato a contare.', '21 = 13 + 8. The sunflower has learned to count.');
             AudioSys.chime();
             setTimeout(win, 450);
           }
         } else {
           AudioSys.wrong();
           shake(p);
-          tips.textContent = 'No: il prossimo petalo è ' + seq[idx] + '. Riprova.';
+          tips.textContent = I18n.L('No: il prossimo petalo è ', 'No: the next petal is ') + seq[idx] + I18n.L('. Riprova.', '. Try again.');
         }
       });
     });
@@ -98,23 +101,23 @@ const Minigames = (() => {
   function lira(el, win, lose) {
     // stringhe con rapporto di frequenza: base * ratio
     const strings = [
-      { ratio: 2,   name: 'Ottava (2:1)',   label: 'corda corta' },
-      { ratio: 1.5, name: 'Quinta (3:2)',   label: 'corda media' },
-      { ratio: 4/3, name: 'Quarta (4:3)',   label: 'corda lunga' },
-      { ratio: 1,   name: 'Fondamentale (1:1)', label: 'corda lunghissima' },
+      { ratio: 2,   name: I18n.L('Ottava (2:1)', 'Octave (2:1)'),   label: I18n.L('corda corta', 'short string') },
+      { ratio: 1.5, name: I18n.L('Quinta (3:2)', 'Fifth (3:2)'),   label: I18n.L('corda media', 'medium string') },
+      { ratio: 4/3, name: I18n.L('Quarta (4:3)', 'Fourth (4:3)'),   label: I18n.L('corda lunga', 'long string') },
+      { ratio: 1,   name: I18n.L('Fondamentale (1:1)', 'Fundamental (1:1)'), label: I18n.L('corda lunghissima', 'very long string') },
     ];
     const base = 220;
     let round = 0;
     const targets = [
-      { text: 'Trova la corda che suona un\'OTTava (il doppio della nota base)', ratio: 2, hint: 'OTTava = 2:1' },
-      { text: 'Trova la corda che suona una QUINTA (tre mezzi della base)', ratio: 1.5, hint: 'QUINTA = 3:2' },
-      { text: 'Trova la corda che suona una QUARTA (quattro terzi della base)', ratio: 4/3, hint: 'QUARTA = 4:3' },
+      { text: I18n.L('Trova la corda che suona un\'OTTava (il doppio della nota base)', 'Find the string that sounds an OCTAVE (twice the base note)'), ratio: 2, hint: I18n.L('OTTava = 2:1', 'OCTAVE = 2:1') },
+      { text: I18n.L('Trova la corda che suona una QUINTA (tre mezzi della base)', 'Find the string that sounds a FIFTH (three halves of the base)'), ratio: 1.5, hint: I18n.L('QUINTA = 3:2', 'FIFTH = 3:2') },
+      { text: I18n.L('Trova la corda che suona una QUARTA (quattro terzi della base)', 'Find the string that sounds a FOURTH (four thirds of the base)'), ratio: 4/3, hint: I18n.L('QUARTA = 4:3', 'FOURTH = 4:3') },
     ];
 
     const box = mk('div', 'mg-box', el);
     const task = mk('div', 'mg-hint', box); task.textContent = targets[0].text;
     const hint = mk('div', 'mg-sub2', box); hint.textContent = targets[0].hint;
-    mk('div', 'mg-sub2', box).textContent = 'Tocca una corda per ascoltarla: poi scegli quella giusta.';
+    mk('div', 'mg-sub2', box).textContent = I18n.L('Tocca una corda per ascoltarla: poi scegli quella giusta.', 'Tap a string to hear it, then choose the right one.');
     const stage = mk('div', 'mg-stage', box);
     const prog = mk('div', 'mg-tips', box);
 
@@ -123,7 +126,7 @@ const Minigames = (() => {
       if (round >= targets.length) { AudioSys.chime(); setTimeout(win, 300); return; }
       task.textContent = targets[round].text;
       hint.textContent = targets[round].hint;
-      prog.textContent = 'Rapporti trovati: ' + round + ' / 3';
+      prog.textContent = I18n.L('Rapporti trovati: ', 'Ratios found: ') + round + ' / 3';
     }
 
     strings.forEach((s, i) => {
@@ -142,7 +145,7 @@ const Minigames = (() => {
         }
       });
     });
-    prog.textContent = 'Rapporti trovati: 0 / 3';
+    prog.textContent = I18n.L('Rapporti trovati: 0 / 3', 'Ratios found: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -152,15 +155,15 @@ const Minigames = (() => {
   function forme(el, win, lose) {
     const rounds = [
       {
-        q: 'Quale figura è un triangolo EQUILATERO (tutti i lati uguali)?',
+        q: I18n.L('Quale figura è un triangolo EQUILATERO (tutti i lati uguali)?', 'Which shape is an EQUILATERAL triangle (all sides equal)?'),
         shapes: ['scaleno', 'equilatero', 'isoscele'], correct: 'equilatero',
       },
       {
-        q: 'Quale triangolo è RETTANGOLO (ha un angolo di 90°)?',
+        q: I18n.L('Quale triangolo è RETTANGOLO (ha un angolo di 90°)?', 'Which triangle is RIGHT-ANGLED (has a 90° angle)?'),
         shapes: ['acutangolo', 'rettangolo', 'ottusangolo'], correct: 'rettangolo',
       },
       {
-        q: 'Quale figura ha tutti i punti a uguale distanza dal centro?',
+        q: I18n.L('Quale figura ha tutti i punti a uguale distanza dal centro?', 'Which shape has all points the same distance from the centre?'),
         shapes: ['quadrato', 'cerchio', 'triangolo'], correct: 'cerchio',
       },
     ];
@@ -245,19 +248,19 @@ const Minigames = (() => {
             b.classList.add('correct');
             AudioSys.meow();
             round++;
-            prog.textContent = 'Figure riconosciute: ' + round + ' / 3';
+            prog.textContent = I18n.L('Figure riconosciute: ', 'Shapes recognised: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             renderOpts();
           } else {
             AudioSys.wrong(); shake(b);
-            prog.textContent = 'No: osserva bene le proprietà. Riprova.';
+            prog.textContent = I18n.L('No: osserva bene le proprietà. Riprova.', 'No: look closely at the properties. Try again.');
           }
         });
       });
     }
     renderOpts();
-    prog.textContent = 'Figure riconosciute: 0 / 3';
+    prog.textContent = I18n.L('Figure riconosciute: 0 / 3', 'Shapes recognised: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -267,19 +270,19 @@ const Minigames = (() => {
   function crescita(el, win, lose) {
     const rounds = [
       {
-        q: '🌱 Una violetta cresce 3 cm al giorno per 5 giorni. Quanto è alta in totale?',
+        q: I18n.L('🌱 Una violetta cresce 3 cm al giorno per 5 giorni. Quanto è alta in totale?', '🌱 A violet grows 3 cm a day for 5 days. How tall is it in total?'),
         opts: ['8 cm', '15 cm', '35 cm'], correct: 1,
-        expl: 'Integrale = somma delle crescite: 3×5 = 15 cm.',
+        expl: I18n.L('Integrale = somma delle crescite: 3×5 = 15 cm.', 'Integral = sum of the growths: 3×5 = 15 cm.'),
       },
       {
-        q: '🌱 Cresce 2 cm/giorno per 3 giorni, poi 4 cm per 1 giorno. Totale?',
+        q: I18n.L('🌱 Cresce 2 cm/giorno per 3 giorni, poi 4 cm per 1 giorno. Totale?', '🌱 It grows 2 cm/day for 3 days, then 4 cm for 1 day. Total?'),
         opts: ['9 cm', '10 cm', '24 cm'], correct: 1,
-        expl: 'Somma: 2×3 + 4×1 = 10 cm.',
+        expl: I18n.L('Somma: 2×3 + 4×1 = 10 cm.', 'Sum: 2×3 + 4×1 = 10 cm.'),
       },
       {
-        q: '🌱 Velocità di crescita: 1, 2, 4, 8 cm/giorno nei quattro giorni. Totale?',
+        q: I18n.L('🌱 Velocità di crescita: 1, 2, 4, 8 cm/giorno nei quattro giorni. Totale?', '🌱 Growth speeds: 1, 2, 4, 8 cm/day over the four days. Total?'),
         opts: ['15 cm', '8 cm', '24 cm'], correct: 0,
-        expl: 'Somma delle velocità (integrale): 1+2+4+8 = 15 cm.',
+        expl: I18n.L('Somma delle velocità (integrale): 1+2+4+8 = 15 cm.', 'Sum of the speeds (integral): 1+2+4+8 = 15 cm.'),
       },
     ];
     let round = 0;
@@ -309,19 +312,19 @@ const Minigames = (() => {
             AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Crescite sommate: ' + round + ' / 3';
+            prog.textContent = I18n.L('Crescite sommate: ', 'Growths added: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: somma le crescite di ogni giorno (è l\'integrale!).';
+            expl.textContent = I18n.L('Suggerimento: somma le crescite di ogni giorno (è l\'integrale!).', 'Hint: add up each day\'s growth (that\'s the integral!).');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Crescite sommate: 0 / 3';
+    prog.textContent = I18n.L('Crescite sommate: 0 / 3', 'Growths added: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -336,7 +339,7 @@ const Minigames = (() => {
     const START_X = cx + 130, START_Y = cy;
     const vCirc = Math.sqrt(GM / 130); // ≈ 21.8 px/s
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Trascina dal cerchietto per dare la spinta alla palla di lana: la velocità per un\'orbita circolare è ≈ ' + vCirc.toFixed(1) + ' px/s. Completa un giro!';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Trascina dal cerchietto per dare la spinta alla palla di lana: la velocità per un\'orbita circolare è ≈ ', 'Drag from the little circle to give the ball of yarn a push: the speed for a circular orbit is ≈ ') + vCirc.toFixed(1) + I18n.L(' px/s. Completa un giro!', ' px/s. Complete one lap!');
     const canvas = mk('canvas', 'mg-canvas', box);
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -388,8 +391,8 @@ const Minigames = (() => {
     function physics(dt) {
       const dx = cx - ball.x, dy = cy - ball.y;
       const r = Math.hypot(dx, dy);
-      if (r < R_STAR + 6) { endGame(false, '💥 La palla è caduta nella stella!'); return; }
-      if (r > W) { endGame(false, '🚀 La palla è fuggita nello spazio! Troppo veloce.'); return; }
+      if (r < R_STAR + 6) { endGame(false, I18n.L('💥 La palla è caduta nella stella!', '💥 The ball fell into the star!')); return; }
+      if (r > W) { endGame(false, I18n.L('🚀 La palla è fuggita nello spazio! Troppo veloce.', '🚀 The ball escaped into space! Too fast.')); return; }
       const a = GM / (r * r);
       ball.vx += (dx / r) * a * dt;
       ball.vy += (dy / r) * a * dt;
@@ -407,9 +410,9 @@ const Minigames = (() => {
       }
       prevAngle = ang;
       const sp = Math.hypot(ball.vx, ball.vy);
-      if (angleAcc >= Math.PI * 2) { endGame(true, '🪐 ORBITA COMPLETATA! La gravità è un abbraccio.'); return; }
-      prog.textContent = 'Velocità: ' + sp.toFixed(0) + ' px/s · giro: ' + Math.min(100, (angleAcc / (Math.PI * 2) * 100)).toFixed(0) + '%' +
-        (sp < vCirc * 0.7 ? ' — troppo lenta: cadrà!' : sp > vCirc * 1.7 ? ' — troppo veloce: fuggirà!' : ' — ben calibrata');
+      if (angleAcc >= Math.PI * 2) { endGame(true, I18n.L('🪐 ORBITA COMPLETATA! La gravità è un abbraccio.', '🪐 ORBIT COMPLETE! Gravity is a hug.')); return; }
+      prog.textContent = I18n.L('Velocità: ', 'Speed: ') + sp.toFixed(0) + I18n.L(' px/s · giro: ', ' px/s · lap: ') + Math.min(100, (angleAcc / (Math.PI * 2) * 100)).toFixed(0) + '%' +
+        (sp < vCirc * 0.7 ? I18n.L(' — troppo lenta: cadrà!', ' — too slow: it will fall!') : sp > vCirc * 1.7 ? I18n.L(' — troppo veloce: fuggirà!', ' — too fast: it will escape!') : I18n.L(' — ben calibrata', ' — well calibrated'));
     }
 
     function endGame(ok, msg) {
@@ -421,7 +424,7 @@ const Minigames = (() => {
       else {
         AudioSys.wrong();
         const retry = mk('button', 'btn primary small', box);
-        retry.textContent = '🔄 Riprova il lancio';
+        retry.textContent = I18n.L('🔄 Riprova il lancio', '🔄 Try the launch again');
         retry.addEventListener('click', () => { box.remove(); orbita(el, win, lose); });
       }
     }
@@ -465,7 +468,7 @@ const Minigames = (() => {
     canvas.addEventListener('mousemove', move);
     canvas.addEventListener('mouseup', up);
 
-    prog.textContent = 'Trascina per lanciare. Velocità circolare: ' + vCirc.toFixed(1) + ' px/s';
+    prog.textContent = I18n.L('Trascina per lanciare. Velocità circolare: ', 'Drag to launch. Circular speed: ') + vCirc.toFixed(1) + ' px/s';
     lastT = performance.now();
     raf = requestAnimationFrame(loop);
     return { destroy() { alive = false; cancelAnimationFrame(raf); box.remove(); } };
@@ -480,17 +483,23 @@ const Minigames = (() => {
       rosso: '#e05b4d', arancione: '#f0913c', giallo: '#ecc53b', verde: '#6b9e5e',
       azzurro: '#5aa7c9', indaco: '#5b6bb5', violetto: '#8b5aa8',
     };
+    const colorLabels = {
+      rosso: I18n.L('rosso', 'red'), arancione: I18n.L('arancione', 'orange'),
+      giallo: I18n.L('giallo', 'yellow'), verde: I18n.L('verde', 'green'),
+      azzurro: I18n.L('azzurro', 'light blue'), indaco: I18n.L('indaco', 'indigo'),
+      violetto: I18n.L('violetto', 'violet'),
+    };
     const shuffled = [...order].sort(() => Math.random() - 0.5);
     let idx = 0;
 
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'La luce bianca si scompone nel prisma. Tocca i colori dal ROSSO (lunghezza d\'onda più lunga) al VIOLETTO (la più corta).';
+    mk('div', 'mg-hint', box).textContent = I18n.L('La luce bianca si scompone nel prisma. Tocca i colori dal ROSSO (lunghezza d\'onda più lunga) al VIOLETTO (la più corta).', 'White light splits in the prism. Tap the colours from RED (longest wavelength) to VIOLET (the shortest).');
     const chips = mk('div', 'mg-chips', box);
     const prog = mk('div', 'mg-tips', box);
 
     shuffled.forEach(c => {
       const b = mk('button', 'chip', chips);
-      b.textContent = c;
+      b.textContent = colorLabels[c];
       b.style.background = colors[c];
       b.addEventListener('click', () => {
         if (b.classList.contains('ok')) return;
@@ -498,15 +507,15 @@ const Minigames = (() => {
           b.classList.add('ok');
           AudioSys.tone(440 + idx * 60, 0.15, 'sine', 0.08);
           idx++;
-          prog.textContent = 'Colori ordinati: ' + idx + ' / 7';
+          prog.textContent = I18n.L('Colori ordinati: ', 'Colours sorted: ') + idx + ' / 7';
           if (idx >= order.length) { AudioSys.chime(); setTimeout(win, 450); }
         } else {
           AudioSys.wrong(); shake(b);
-          prog.textContent = 'Non è il prossimo colore. Riprova: dal più "lento" (rosso) al più "veloce" (violetto).';
+          prog.textContent = I18n.L('Non è il prossimo colore. Riprova: dal più "lento" (rosso) al più "veloce" (violetto).', 'That is not the next colour. Try again: from the "slowest" (red) to the "fastest" (violet).');
         }
       });
     });
-    prog.textContent = 'Colori ordinati: 0 / 7';
+    prog.textContent = I18n.L('Colori ordinati: 0 / 7', 'Colours sorted: 0 / 7');
     return { destroy() { box.remove(); } };
   }
 
@@ -516,19 +525,19 @@ const Minigames = (() => {
   function scommessa(el, win, lose) {
     const rounds = [
       {
-        q: '🪙 Lanci una moneta. Qual è la probabilità di TESTA?',
+        q: I18n.L('🪙 Lanci una moneta. Qual è la probabilità di TESTA?', '🪙 You flip a coin. What is the probability of HEADS?'),
         opts: ['1/3', '1/2', '2/3'], correct: 1,
-        expl: 'Casi favorevoli: 1 (testa). Casi possibili: 2. P = 1/2.',
+        expl: I18n.L('Casi favorevoli: 1 (testa). Casi possibili: 2. P = 1/2.', 'Favourable outcomes: 1 (heads). Possible outcomes: 2. P = 1/2.'),
       },
       {
-        q: '🎲 Lanci un dado. Qual è la probabilità di ottenere 6?',
+        q: I18n.L('🎲 Lanci un dado. Qual è la probabilità di ottenere 6?', '🎲 You roll a die. What is the probability of getting 6?'),
         opts: ['1/6', '1/2', '1/3'], correct: 0,
-        expl: 'Casi favorevoli: 1. Casi possibili: 6. P = 1/6.',
+        expl: I18n.L('Casi favorevoli: 1. Casi possibili: 6. P = 1/6.', 'Favourable outcomes: 1. Possible outcomes: 6. P = 1/6.'),
       },
       {
-        q: '🃏 Da un mazzo di 52 carte estrai un asso. Probabilità?',
+        q: I18n.L('🃏 Da un mazzo di 52 carte estrai un asso. Probabilità?', '🃏 You draw a card from a 52-card deck. Probability of an ace?'),
         opts: ['4/52 = 1/13', '1/52', '4/13'], correct: 0,
-        expl: 'Ci sono 4 assi su 52 carte: P = 4/52 = 1/13.',
+        expl: I18n.L('Ci sono 4 assi su 52 carte: P = 4/52 = 1/13.', 'There are 4 aces in 52 cards: P = 4/52 = 1/13.'),
       },
     ];
     let round = 0;
@@ -558,19 +567,19 @@ const Minigames = (() => {
             AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Probabilità azzeccate: ' + round + ' / 3';
+            prog.textContent = I18n.L('Probabilità azzeccate: ', 'Probabilities right: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: conta i casi favorevoli e dividi per i casi possibili.';
+            expl.textContent = I18n.L('Suggerimento: conta i casi favorevoli e dividi per i casi possibili.', 'Hint: count the favourable outcomes and divide by the possible outcomes.');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Probabilità azzeccate: 0 / 3';
+    prog.textContent = I18n.L('Probabilità azzeccate: 0 / 3', 'Probabilities right: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -581,21 +590,21 @@ const Minigames = (() => {
     const rounds = [
       {
         type: 'order',
-        q: '❄️ Ordina gli stati della materia per ENERGIA crescente: solido, liquido, gas.',
-        order: ['🧊 solido', '💧 liquido', '♨️ gas'],
-        correct: ['🧊 solido', '💧 liquido', '♨️ gas'],
+        q: I18n.L('❄️ Ordina gli stati della materia per ENERGIA crescente: solido, liquido, gas.', '❄️ Order the states of matter by INCREASING energy: solid, liquid, gas.'),
+        order: [I18n.L('🧊 solido', '🧊 solid'), I18n.L('💧 liquido', '💧 liquid'), I18n.L('♨️ gas', '♨️ gas')],
+        correct: [I18n.L('🧊 solido', '🧊 solid'), I18n.L('💧 liquido', '💧 liquid'), I18n.L('♨️ gas', '♨️ gas')],
       },
       {
         type: 'pick',
-        q: '🔥 Quale trasformazione richiede PIÙ energia?',
-        opts: ['Fusione (ghiaccio → acqua)', 'Evaporazione (acqua → vapore)'], correct: 1,
-        expl: 'L\'evaporazione richiede il calore latente maggiore: rompe del tutto i legami molecolari.',
+        q: I18n.L('🔥 Quale trasformazione richiede PIÙ energia?', '🔥 Which transformation requires MORE energy?'),
+        opts: [I18n.L('Fusione (ghiaccio → acqua)', 'Melting (ice → water)'), I18n.L('Evaporazione (acqua → vapore)', 'Evaporation (water → vapour)')], correct: 1,
+        expl: I18n.L('L\'evaporazione richiede il calore latente maggiore: rompe del tutto i legami molecolari.', 'Evaporation requires the greater latent heat: it fully breaks the molecular bonds.'),
       },
       {
         type: 'pick',
-        q: '🍳 Quale processo è IRREVERSIBILE (l\'entropia cresce)?',
-        opts: ['Sciogliere un cubetto di ghiaccio', 'Sbriciolare una frittata'], correct: 1,
-        expl: 'Puoi ricongelare l\'acqua, ma non ricomporre la frittata: la freccia del tempo è una sola.',
+        q: I18n.L('🍳 Quale processo è IRREVERSIBILE (l\'entropia cresce)?', '🍳 Which process is IRREVERSIBLE (entropy increases)?'),
+        opts: [I18n.L('Sciogliere un cubetto di ghiaccio', 'Melting an ice cube'), I18n.L('Sbriciolare una frittata', 'Crumbling an omelette')], correct: 1,
+        expl: I18n.L('Puoi ricongelare l\'acqua, ma non ricomporre la frittata: la freccia del tempo è una sola.', 'You can refreeze the water, but not un-crumble the omelette: the arrow of time points one way only.'),
       },
     ];
     let round = 0;
@@ -629,19 +638,19 @@ const Minigames = (() => {
               b.classList.add('correct');
               AudioSys.tone(500 + idx * 100, 0.15, 'sine', 0.08);
               idx++;
-              prog.textContent = 'Ordine: ' + idx + ' / 3';
+              prog.textContent = I18n.L('Ordine: ', 'Order: ') + idx + ' / 3';
               if (idx >= 3) {
-                expl.textContent = 'Solido < liquido < gas: l\'energia interna cresce, l\'ordine diminuisce.';
+                expl.textContent = I18n.L('Solido < liquido < gas: l\'energia interna cresce, l\'ordine diminuisce.', 'Solid < liquid < gas: internal energy increases, order decreases.');
                 AudioSys.meow();
                 round++;
-                prog.textContent = 'Sfide superate: ' + round + ' / 3';
+                prog.textContent = I18n.L('Sfide superate: ', 'Challenges completed: ') + round + ' / 3';
                 if (round >= rounds.length) { finish(); return; }
                 qEl.textContent = rounds[round].q;
                 render();
               }
             } else {
               AudioSys.wrong(); shake(b);
-              prog.textContent = 'No: da meno energia a più energia. Riprova.';
+              prog.textContent = I18n.L('No: da meno energia a più energia. Riprova.', 'No: from less energy to more energy. Try again.');
             }
           });
         });
@@ -656,20 +665,20 @@ const Minigames = (() => {
               AudioSys.meow();
               expl.textContent = r.expl;
               round++;
-              prog.textContent = 'Sfide superate: ' + round + ' / 3';
+              prog.textContent = I18n.L('Sfide superate: ', 'Challenges completed: ') + round + ' / 3';
               if (round >= rounds.length) { finish(); return; }
               qEl.textContent = rounds[round].q;
               render();
             } else {
               AudioSys.wrong(); shake(b);
-              expl.textContent = 'Suggerimento: pensa a ciò che non puoi disfare.';
+              expl.textContent = I18n.L('Suggerimento: pensa a ciò che non puoi disfare.', 'Hint: think of what you cannot undo.');
             }
           });
         });
       }
     }
     render();
-    prog.textContent = 'Sfide superate: 0 / 3';
+    prog.textContent = I18n.L('Sfide superate: 0 / 3', 'Challenges completed: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -678,9 +687,9 @@ const Minigames = (() => {
      ================================================================ */
   function media(el, win, lose) {
     const rounds = [
-      { q: '🌼 3 margherite, 5 girasoli e 4 rose: quanti fiori in MEDIA per tipo?', opts: ['3', '4', '12'], correct: 1, expl: 'Media = (3+5+4)/3 = 12/3 = 4.' },
-      { q: '🌼 Petali raccolti: 2, 6, 8, 4. Quanti petali in media?', opts: ['5', '20', '4'], correct: 0, expl: 'Media = (2+6+8+4)/4 = 20/4 = 5.' },
-      { q: '🌼 Gattini in 5 case: 1, 2, 2, 3, 2. Media?', opts: ['1', '2', '3'], correct: 1, expl: 'Media = (1+2+2+3+2)/5 = 10/5 = 2. (La moda è anch\'essa 2!)' },
+      { q: I18n.L('🌼 3 margherite, 5 girasoli e 4 rose: quanti fiori in MEDIA per tipo?', '🌼 3 daisies, 5 sunflowers and 4 roses: how many flowers on AVERAGE per type?'), opts: ['3', '4', '12'], correct: 1, expl: I18n.L('Media = (3+5+4)/3 = 12/3 = 4.', 'Average = (3+5+4)/3 = 12/3 = 4.') },
+      { q: I18n.L('🌼 Petali raccolti: 2, 6, 8, 4. Quanti petali in media?', '🌼 Petals collected: 2, 6, 8, 4. How many petals on average?'), opts: ['5', '20', '4'], correct: 0, expl: I18n.L('Media = (2+6+8+4)/4 = 20/4 = 5.', 'Average = (2+6+8+4)/4 = 20/4 = 5.') },
+      { q: I18n.L('🌼 Gattini in 5 case: 1, 2, 2, 3, 2. Media?', '🌼 Kittens in 5 houses: 1, 2, 2, 3, 2. Average?'), opts: ['1', '2', '3'], correct: 1, expl: I18n.L('Media = (1+2+2+3+2)/5 = 10/5 = 2. (La moda è anch\'essa 2!)', 'Average = (1+2+2+3+2)/5 = 10/5 = 2. (The mode is also 2!)') },
     ];
     let round = 0, done = false;
     const box = mk('div', 'mg-box', el);
@@ -701,19 +710,19 @@ const Minigames = (() => {
             b.classList.add('correct'); AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Medie calcolate: ' + round + ' / 3';
+            prog.textContent = I18n.L('Medie calcolate: ', 'Averages calculated: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: somma tutti i valori, poi dividi per quanti sono.';
+            expl.textContent = I18n.L('Suggerimento: somma tutti i valori, poi dividi per quanti sono.', 'Hint: add up all the values, then divide by how many there are.');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Medie calcolate: 0 / 3';
+    prog.textContent = I18n.L('Medie calcolate: 0 / 3', 'Averages calculated: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -722,9 +731,9 @@ const Minigames = (() => {
      ================================================================ */
   function calamita(el, win, lose) {
     const rounds = [
-      { q: '🧲 Quale oggetto è attratto dalla calamita?', opts: ['🍴 Forchetta d\'acciaio', '✏️ Matita', '🍞 Pane'], correct: 0, expl: 'L\'acciaio contiene ferro (Fe), materiale ferromagnetico: la calamita lo attrae.' },
-      { q: '🧲 Quale oggetto è attratto dalla calamita?', opts: ['🪶 Piuma', '🧷 Graffetta', '🧻 Fazzoletto'], correct: 1, expl: 'La graffetta è d\'acciaio: il ferro si allinea ai domini magnetici.' },
-      { q: '🧲 Quale oggetto è attratto dalla calamita?', opts: ['🍊 Arancia', '🧦 Calzino', '🔩 Vite'], correct: 2, expl: 'La vite è di ferro o acciaio: i materiali ferromagnetici (Fe, Co, Ni) rispondono al campo.' },
+      { q: I18n.L('🧲 Quale oggetto è attratto dalla calamita?', '🧲 Which object is attracted by the magnet?'), opts: [I18n.L('🍴 Forchetta d\'acciaio', '🍴 Steel fork'), I18n.L('✏️ Matita', '✏️ Pencil'), I18n.L('🍞 Pane', '🍞 Bread')], correct: 0, expl: I18n.L('L\'acciaio contiene ferro (Fe), materiale ferromagnetico: la calamita lo attrae.', 'Steel contains iron (Fe), a ferromagnetic material: the magnet attracts it.') },
+      { q: I18n.L('🧲 Quale oggetto è attratto dalla calamita?', '🧲 Which object is attracted by the magnet?'), opts: [I18n.L('🪶 Piuma', '🪶 Feather'), I18n.L('🧷 Graffetta', '🧷 Paper clip'), I18n.L('🧻 Fazzoletto', '🧻 Tissue')], correct: 1, expl: I18n.L('La graffetta è d\'acciaio: il ferro si allinea ai domini magnetici.', 'The paper clip is steel: the iron aligns with the magnetic domains.') },
+      { q: I18n.L('🧲 Quale oggetto è attratto dalla calamita?', '🧲 Which object is attracted by the magnet?'), opts: [I18n.L('🍊 Arancia', '🍊 Orange'), I18n.L('🧦 Calzino', '🧦 Sock'), I18n.L('🔩 Vite', '🔩 Screw')], correct: 2, expl: I18n.L('La vite è di ferro o acciaio: i materiali ferromagnetici (Fe, Co, Ni) rispondono al campo.', 'The screw is iron or steel: ferromagnetic materials (Fe, Co, Ni) respond to the field.') },
     ];
     let round = 0, done = false;
     const box = mk('div', 'mg-box', el);
@@ -745,19 +754,19 @@ const Minigames = (() => {
             b.classList.add('correct'); AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Oggetti trovati: ' + round + ' / 3';
+            prog.textContent = I18n.L('Oggetti trovati: ', 'Objects found: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: solo i materiali ferromagnetici (ferro, acciaio, cobalto, nichel) sono attratti.';
+            expl.textContent = I18n.L('Suggerimento: solo i materiali ferromagnetici (ferro, acciaio, cobalto, nichel) sono attratti.', 'Hint: only ferromagnetic materials (iron, steel, cobalt, nickel) are attracted.');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Oggetti trovati: 0 / 3';
+    prog.textContent = I18n.L('Oggetti trovati: 0 / 3', 'Objects found: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -766,9 +775,9 @@ const Minigames = (() => {
      ================================================================ */
   function vasca(el, win, lose) {
     const rounds = [
-      { q: '🛁 Un tronco di legno nell\'acqua: galleggia o affonda?', opts: ['Galleggia', 'Affonda'], correct: 0, expl: 'Il legno ha densità < 1 g/cm³: la spinta di Archimede lo sostiene.' },
-      { q: '🛁 Una pietra nell\'acqua: galleggia o affonda?', opts: ['Galleggia', 'Affonda'], correct: 1, expl: 'La pietra ha densità maggiore dell\'acqua: il suo peso vince la spinta.' },
-      { q: '🛁 Una nave d\'acciaio piena d\'aria: galleggia o affonda?', opts: ['Galleggia', 'Affonda'], correct: 0, expl: 'La densità media (acciaio + aria) è minore di quella dell\'acqua: Eureka!' },
+      { q: I18n.L('🛁 Un tronco di legno nell\'acqua: galleggia o affonda?', '🛁 A wooden log in the water: does it float or sink?'), opts: [I18n.L('Galleggia', 'Floats'), I18n.L('Affonda', 'Sinks')], correct: 0, expl: I18n.L('Il legno ha densità < 1 g/cm³: la spinta di Archimede lo sostiene.', 'Wood has density < 1 g/cm³: Archimedes\' buoyancy holds it up.') },
+      { q: I18n.L('🛁 Una pietra nell\'acqua: galleggia o affonda?', '🛁 A stone in the water: does it float or sink?'), opts: [I18n.L('Galleggia', 'Floats'), I18n.L('Affonda', 'Sinks')], correct: 1, expl: I18n.L('La pietra ha densità maggiore dell\'acqua: il suo peso vince la spinta.', 'The stone is denser than water: its weight overcomes the buoyancy.') },
+      { q: I18n.L('🛁 Una nave d\'acciaio piena d\'aria: galleggia o affonda?', '🛁 A steel ship full of air: does it float or sink?'), opts: [I18n.L('Galleggia', 'Floats'), I18n.L('Affonda', 'Sinks')], correct: 0, expl: I18n.L('La densità media (acciaio + aria) è minore di quella dell\'acqua: Eureka!', 'The average density (steel + air) is less than that of water: Eureka!') },
     ];
     let round = 0, done = false;
     const box = mk('div', 'mg-box', el);
@@ -789,19 +798,19 @@ const Minigames = (() => {
             b.classList.add('correct'); AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Previsioni giuste: ' + round + ' / 3';
+            prog.textContent = I18n.L('Previsioni giuste: ', 'Predictions right: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: confronta la densità dell\'oggetto con quella dell\'acqua (1 g/cm³).';
+            expl.textContent = I18n.L('Suggerimento: confronta la densità dell\'oggetto con quella dell\'acqua (1 g/cm³).', 'Hint: compare the object\'s density with that of water (1 g/cm³).');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Previsioni giuste: 0 / 3';
+    prog.textContent = I18n.L('Previsioni giuste: 0 / 3', 'Predictions right: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -811,19 +820,19 @@ const Minigames = (() => {
   function farfalla(el, win, lose) {
     const rounds = [
       {
-        q: '🦋 Un battito d\'ali in Brasile può cambiare il tempo a migliaia di km? L\'atmosfera è un sistema…',
-        opts: ['Caotico: sensibile alle condizioni iniziali', 'Del tutto casuale', 'Prevedibile per sempre'], correct: 0,
-        expl: 'È l\'effetto farfalla di Lorenz (1963): dipendenza sensibile dalle condizioni iniziali.',
+        q: I18n.L('🦋 Un battito d\'ali in Brasile può cambiare il tempo a migliaia di km? L\'atmosfera è un sistema…', '🦋 Can a flap of wings in Brazil change the weather thousands of km away? The atmosphere is a system…'),
+        opts: [I18n.L('Caotico: sensibile alle condizioni iniziali', 'Chaotic: sensitive to initial conditions'), I18n.L('Del tutto casuale', 'Completely random'), I18n.L('Prevedibile per sempre', 'Forever predictable')], correct: 0,
+        expl: I18n.L('È l\'effetto farfalla di Lorenz (1963): dipendenza sensibile dalle condizioni iniziali.', 'It is Lorenz\'s butterfly effect (1963): sensitive dependence on initial conditions.'),
       },
       {
-        q: '🦋 Nel caos deterministico, la differenza tra due previsioni molto vicine…',
-        opts: ['Resta piccola per sempre', 'Cresce esponenzialmente nel tempo', 'Scompare da sola'], correct: 1,
-        expl: 'Piccole differenze iniziali si amplificano: ecco perché il tempo a lungo termine è imprevedibile.',
+        q: I18n.L('🦋 Nel caos deterministico, la differenza tra due previsioni molto vicine…', '🦋 In deterministic chaos, the difference between two very close forecasts…'),
+        opts: [I18n.L('Resta piccola per sempre', 'Stays small forever'), I18n.L('Cresce esponenzialmente nel tempo', 'Grows exponentially over time'), I18n.L('Scompare da sola', 'Disappears on its own')], correct: 1,
+        expl: I18n.L('Piccole differenze iniziali si amplificano: ecco perché il tempo a lungo termine è imprevedibile.', 'Small initial differences amplify: that is why long-term weather is unpredictable.'),
       },
       {
-        q: '🦋 Per prevedere a lungo termine un sistema caotico servirebbe…',
-        opts: ['Un supercomputer qualunque', 'Conoscere le condizioni iniziali con precisione infinita', 'Non serve nulla'], correct: 1,
-        expl: 'La precisione infinita è impossibile per principio: il caos pone un limite fondamentale alla previsione.',
+        q: I18n.L('🦋 Per prevedere a lungo termine un sistema caotico servirebbe…', '🦋 To predict a chaotic system long-term, you would need…'),
+        opts: [I18n.L('Un supercomputer qualunque', 'Any supercomputer'), I18n.L('Conoscere le condizioni iniziali con precisione infinita', 'To know the initial conditions with infinite precision'), I18n.L('Non serve nulla', 'Nothing is needed')], correct: 1,
+        expl: I18n.L('La precisione infinita è impossibile per principio: il caos pone un limite fondamentale alla previsione.', 'Infinite precision is impossible in principle: chaos sets a fundamental limit on prediction.'),
       },
     ];
     let round = 0, done = false;
@@ -845,19 +854,19 @@ const Minigames = (() => {
             b.classList.add('correct'); AudioSys.meow();
             expl.textContent = rounds[round].expl;
             round++;
-            prog.textContent = 'Battiti compresi: ' + round + ' / 3';
+            prog.textContent = I18n.L('Battiti compresi: ', 'Wingbeats understood: ') + round + ' / 3';
             if (round >= rounds.length) { finish(); return; }
             qEl.textContent = rounds[round].q;
             render();
           } else {
             AudioSys.wrong(); shake(b);
-            expl.textContent = 'Suggerimento: pensa a come una minima differenza iniziale possa cambiare tutto.';
+            expl.textContent = I18n.L('Suggerimento: pensa a come una minima differenza iniziale possa cambiare tutto.', 'Hint: think about how a tiny initial difference can change everything.');
           }
         });
       });
     }
     render();
-    prog.textContent = 'Battiti compresi: 0 / 3';
+    prog.textContent = I18n.L('Battiti compresi: 0 / 3', 'Wingbeats understood: 0 / 3');
     return { destroy() { box.remove(); } };
   }
 
@@ -866,7 +875,7 @@ const Minigames = (() => {
      ================================================================ */
   function pendolo(el, win, lose) {
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Tocca quando il gattino passa dal CENTRO. 8 colpi giusti e il pendolo si sblocca.';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Tocca quando il gattino passa dal CENTRO. 8 colpi giusti e il pendolo si sblocca.', 'Tap when the kitten passes through the CENTRE. 8 good taps and the pendulum unlocks.');
     const canvas = mk('canvas', 'mg-canvas', box);
     canvas.width = 300; canvas.height = 220;
     const ctx = canvas.getContext('2d');
@@ -910,12 +919,12 @@ const Minigames = (() => {
       if (Math.abs(theta) < zone) {
         hits++;
         AudioSys.tone(600 + hits * 20, 0.12, 'sine', 0.08);
-        prog.textContent = 'Colpi al centro: ' + hits + ' / 8' + (hits >= 4 ? ' — il ritmo si sente!' : '');
+        prog.textContent = I18n.L('Colpi al centro: ', 'Centre hits: ') + hits + ' / 8' + (hits >= 4 ? I18n.L(' — il ritmo si sente!', ' — you can feel the rhythm!') : '');
         if (hits >= 8) { alive = false; AudioSys.chime(); setTimeout(win, 400); }
       } else {
         wrongs++;
         AudioSys.wrong();
-        prog.textContent = 'Troppo presto o troppo tardi (' + wrongs + '). Il periodo non dipende dall\'ampiezza: aspetta il centro!';
+        prog.textContent = I18n.L('Troppo presto o troppo tardi (', 'Too early or too late (') + wrongs + I18n.L('). Il periodo non dipende dall\'ampiezza: aspetta il centro!', '). The period does not depend on amplitude: wait for the centre!');
       }
     }
     canvas.addEventListener('pointerdown', tap);
@@ -928,7 +937,7 @@ const Minigames = (() => {
      ================================================================ */
   function mele(el, win, lose) {
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Trascina il cesto e cattura 8 mele. Ogni mela segue una parabola.';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Trascina il cesto e cattura 8 mele. Ogni mela segue una parabola.', 'Drag the basket and catch 8 apples. Each apple follows a parabola.');
     const wrap = mk('div', 'mg-mele-wrap', box);
     const canvas = mk('canvas', 'mg-canvas', wrap);
     const W = 300, H = 320;
@@ -963,12 +972,12 @@ const Minigames = (() => {
         if (a.y > basketY - 12 && Math.abs(a.x - basketX) < basketW / 2 + a.r) {
           apples.splice(i, 1); caught++;
           AudioSys.tone(700 + caught * 30, 0.15, 'sine', 0.1);
-          prog.textContent = 'Mele catturate: ' + caught + ' / 8';
+          prog.textContent = I18n.L('Mele catturate: ', 'Apples caught: ') + caught + ' / 8';
           if (caught >= 8) { alive = false; AudioSys.chime(); setTimeout(win, 400); }
         } else if (a.y > H + 20) {
           apples.splice(i, 1); missed++;
           AudioSys.wrong();
-          prog.textContent = 'Persa una mela! (' + missed + ' su 3)';
+          prog.textContent = I18n.L('Persa una mela! (', 'Lost an apple! (') + missed + I18n.L(' su 3)', ' of 3)');
           if (missed >= 3) { alive = false; lose(); }
         }
       }
@@ -1007,7 +1016,7 @@ const Minigames = (() => {
     canvas.addEventListener('touchstart', move, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('mousemove', move);
-    prog.textContent = 'Mele catturate: 0 / 8';
+    prog.textContent = I18n.L('Mele catturate: 0 / 8', 'Apples caught: 0 / 8');
     tick(1 / 60);
     return { destroy() { alive = false; cancelAnimationFrame(raf); box.remove(); } };
   }
@@ -1022,14 +1031,14 @@ const Minigames = (() => {
     for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [states[i], states[j]] = [states[j], states[i]]; }
 
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Guarda: tutti i gattini sono addormentati E svegli insieme (sovrapposizione!).';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Guarda: tutti i gattini sono addormentati E svegli insieme (sovrapposizione!).', 'Watch: all the kittens are asleep AND awake at once (superposition!).');
     const preview = mk('div', 'mg-preview', box);
     for (let i = 0; i < N; i++) {
       const c = mk('div', 'preview-card', preview);
       c.textContent = states[i] ? '😺' : '😴';
     }
     const after = mk('div', 'mg-hint', box);
-    after.textContent = 'Ora si sono addormentati davvero… o no? Trova i 3 gattini SVEGLI in ' + TRIES + ' osservazioni.';
+    after.textContent = I18n.L('Ora si sono addormentati davvero… o no? Trova i 3 gattini SVEGLI in ', 'Now they are really asleep… or are they? Find the 3 AWAKE kittens in ') + TRIES + I18n.L(' osservazioni.', ' observations.');
     const grid = mk('div', 'mg-grid cards', box);
     const prog = mk('div', 'mg-tips', box);
     let found = 0, tries = 0, locked = false;
@@ -1045,11 +1054,11 @@ const Minigames = (() => {
         if (states[i]) {
           found++;
           AudioSys.tone(700 + found * 40, 0.15, 'sine', 0.1);
-          prog.textContent = 'Svegli trovati: ' + found + ' / 3 (osservazioni: ' + tries + ')';
+          prog.textContent = I18n.L('Svegli trovati: ', 'Awake found: ') + found + ' / 3 (' + I18n.L('osservazioni: ', 'observations: ') + tries + ')';
           if (found >= AWAKE) { locked = true; AudioSys.chime(); setTimeout(win, 400); }
         } else {
           AudioSys.wrong();
-          prog.textContent = 'Addormentato! L\'osservazione ha deciso. Svegli trovati: ' + found + ' / 3 (osservazioni: ' + tries + ')';
+          prog.textContent = I18n.L('Addormentato! L\'osservazione ha deciso. Svegli trovati: ', 'Asleep! The observation has decided. Awake found: ') + found + ' / 3 (' + I18n.L('osservazioni: ', 'observations: ') + tries + ')';
           if (tries >= TRIES) { locked = true; setTimeout(lose, 400); }
         }
       });
@@ -1072,14 +1081,14 @@ const Minigames = (() => {
     const m_el = {};
 
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Tocca il prossimo numero primo: i suoi multipli cadranno da soli. È il crivello!';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Tocca il prossimo numero primo: i suoi multipli cadranno da soli. È il crivello!', 'Tap the next prime number: its multiples will fall away on their own. It\'s the sieve!');
     const need = mk('div', 'mg-need', box);
     const grid = mk('div', 'mg-grid sieve', box);
     const prog = mk('div', 'mg-tips', box);
 
     function updateNeed() {
-      if (sieveIdx < primes.length) need.textContent = 'Tocca il prossimo primo: ' + primes[sieveIdx];
-      else need.textContent = 'Hai crivellato tutto!';
+      if (sieveIdx < primes.length) need.textContent = I18n.L('Tocca il prossimo primo: ', 'Tap the next prime: ') + primes[sieveIdx];
+      else need.textContent = I18n.L('Hai crivellato tutto!', 'You have sieved everything!');
     }
     updateNeed();
 
@@ -1101,17 +1110,17 @@ const Minigames = (() => {
           AudioSys.meow();
           sieveIdx++;
           updateNeed();
-          prog.textContent = 'Composti eliminati: ' + crossed + ' / ' + total;
+          prog.textContent = I18n.L('Composti eliminati: ', 'Composites eliminated: ') + crossed + ' / ' + total;
           if (crossed >= total) { AudioSys.chime(); setTimeout(win, 400); }
         } else if (!isPrime(n)) {
           b.classList.add('crossed');
           crossed++;
           AudioSys.click();
-          prog.textContent = 'Composto! Anche questo cade. Composti eliminati: ' + crossed + ' / ' + total;
+          prog.textContent = I18n.L('Composto! Anche questo cade. Composti eliminati: ', 'Composite! This one falls too. Composites eliminated: ') + crossed + ' / ' + total;
           if (crossed >= total) { AudioSys.chime(); setTimeout(win, 400); }
         } else {
           AudioSys.wrong(); shake(b);
-          prog.textContent = 'Quello è un primo, ma non è il prossimo da crivellare. Riprova.';
+          prog.textContent = I18n.L('Quello è un primo, ma non è il prossimo da crivellare. Riprova.', 'That is a prime, but it is not the next one to sieve. Try again.');
         }
       });
     });
@@ -1125,7 +1134,7 @@ const Minigames = (() => {
   function collina(el, win, lose) {
     let total = 0, remaining = 1, steps = 0;
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'La farfalla è a 100 passi. Ogni passo del gatto copre METÀ della distanza che resta. Tocca per avanzare.';
+    mk('div', 'mg-hint', box).textContent = I18n.L('La farfalla è a 100 passi. Ogni passo del gatto copre METÀ della distanza che resta. Tocca per avanzare.', 'The butterfly is 100 steps away. Each step of the cat covers HALF the remaining distance. Tap to advance.');
     const barWrap = mk('div', 'mg-bar', box);
     const bar = mk('div', 'mg-bar-fill', barWrap);
     const dist = mk('div', 'mg-need', box);
@@ -1135,11 +1144,11 @@ const Minigames = (() => {
     function update() {
       const pct = total * 100;
       bar.style.width = Math.min(100, pct) + '%';
-      dist.textContent = 'Distanza percorsa: ' + (total * 100).toFixed(1) + ' su 100 · passi: ' + steps;
+      dist.textContent = I18n.L('Distanza percorsa: ', 'Distance covered: ') + (total * 100).toFixed(1) + I18n.L(' su 100 · passi: ', ' of 100 · steps: ') + steps;
       const parts = [];
       let acc = 0;
       for (let i = 1; i <= steps; i++) { const p = 1 / Math.pow(2, i); acc += p; parts.push(pctFrac(p)); }
-      sumFrac.textContent = 'Somma: ' + parts.join(' + ') + (steps ? ' = ' + (acc * 100).toFixed(1) + ' %' : '');
+      sumFrac.textContent = I18n.L('Somma: ', 'Sum: ') + parts.join(' + ') + (steps ? ' = ' + (acc * 100).toFixed(1) + ' %' : '');
     }
     function pctFrac(p) {
       if (p === 0.5) return '½';
@@ -1150,7 +1159,7 @@ const Minigames = (() => {
     }
 
     const stepBtn = mk('button', 'btn primary small', box);
-    stepBtn.textContent = '🐾 Fai un passo (metà della strada che resta)';
+    stepBtn.textContent = I18n.L('🐾 Fai un passo (metà della strada che resta)', '🐾 Take a step (half the remaining distance)');
     stepBtn.addEventListener('click', () => {
       if (steps >= 10) return;
       AudioSys.tone(440 + steps * 60, 0.12, 'sine', 0.07);
@@ -1160,15 +1169,15 @@ const Minigames = (() => {
       if (steps === 10) {
         stepBtn.disabled = true;
         const qNo = mk('button', 'btn', questionBox);
-        qNo.textContent = 'Non arriva mai';
+        qNo.textContent = I18n.L('Non arriva mai', 'Never gets there');
         const qSi = mk('button', 'btn primary', questionBox);
-        qSi.textContent = 'Arriva: la somma tende a 1';
+        qSi.textContent = I18n.L('Arriva: la somma tende a 1', 'It gets there: the sum tends to 1');
         qNo.addEventListener('click', () => {
           AudioSys.wrong();
           questionBox.innerHTML = '';
-          mk('div', 'mg-hint', questionBox).textContent = 'Hmm… pensaci: ogni passo copre metà di quel che resta. La somma ½+¼+⅛+… continua ad avvicinarsi a 1. Il limite esiste!';
+          mk('div', 'mg-hint', questionBox).textContent = I18n.L('Hmm… pensaci: ogni passo copre metà di quel che resta. La somma ½+¼+⅛+… continua ad avvicinarsi a 1. Il limite esiste!', 'Hmm… think about it: each step covers half of what remains. The sum ½+¼+⅛+… keeps getting closer to 1. The limit exists!');
           const retry = mk('button', 'btn primary', questionBox);
-          retry.textContent = 'Riprova';
+          retry.textContent = I18n.L('Riprova', 'Try again');
           retry.addEventListener('click', () => {
             steps = 0; total = 0; remaining = 1;
             questionBox.innerHTML = '';
@@ -1179,9 +1188,9 @@ const Minigames = (() => {
         qSi.addEventListener('click', () => {
           AudioSys.chime();
           questionBox.innerHTML = '';
-          mk('div', 'mg-hint', questionBox).textContent = 'Esatto! La somma infinita ½+¼+⅛+… converge a 1: infinite tappe, ma una distanza finita. Il paradosso di Zenone si scioglie nel limite. 🐱✨';
+          mk('div', 'mg-hint', questionBox).textContent = I18n.L('Esatto! La somma infinita ½+¼+⅛+… converge a 1: infinite tappe, ma una distanza finita. Il paradosso di Zenone si scioglie nel limite. 🐱✨', 'Exactly! The infinite sum ½+¼+⅛+… converges to 1: infinitely many steps, yet a finite distance. Zeno\'s paradox dissolves in the limit. 🐱✨');
           const doneBtn = mk('button', 'btn primary', questionBox);
-          doneBtn.textContent = 'Meraviglioso!';
+          doneBtn.textContent = I18n.L('Meraviglioso!', 'Wonderful!');
           doneBtn.addEventListener('click', win);
         });
       }
@@ -1195,9 +1204,9 @@ const Minigames = (() => {
      ================================================================ */
   function viaggio(el, win, lose) {
     const box = mk('div', 'mg-box', el);
-    mk('div', 'mg-hint', box).textContent = 'Regola la velocità della navicella (in frazione di c) finché un anno a bordo vale 10 anni sulla Terra.';
+    mk('div', 'mg-hint', box).textContent = I18n.L('Regola la velocità della navicella (in frazione di c) finché un anno a bordo vale 10 anni sulla Terra.', 'Adjust the spaceship\'s speed (as a fraction of c) until one year on board equals 10 years on Earth.');
     const sliderWrap = mk('div', 'slider-wrap', box);
-    const label = mk('label', '', sliderWrap); label.textContent = 'Velocità';
+    const label = mk('label', '', sliderWrap); label.textContent = I18n.L('Velocità', 'Speed');
     const slider = mk('input', '', sliderWrap);
     slider.type = 'range'; slider.min = 0; slider.max = 0.9995; slider.step = 0.0005; slider.value = 0;
     const val = mk('div', 'val', sliderWrap);
@@ -1212,18 +1221,18 @@ const Minigames = (() => {
       const g = gamma(beta);
       const earthYears = g * 1;
       val.textContent = (beta * 100).toFixed(1) + '% c';
-      readout.textContent = 'γ = ' + g.toFixed(2) + ' → 1 anno a bordo = ' + earthYears.toFixed(2) + ' anni sulla Terra';
+      readout.textContent = 'γ = ' + g.toFixed(2) + I18n.L(' → 1 anno a bordo = ', ' → 1 year on board = ') + earthYears.toFixed(2) + I18n.L(' anni sulla Terra', ' years on Earth');
       if (Math.abs(g - 10) < 0.35 && !done) {
         done = true;
-        status.textContent = '✨ Perfetto: γ ≈ 10! Il tempo a bordo scorre 10 volte più lento.';
+        status.textContent = I18n.L('✨ Perfetto: γ ≈ 10! Il tempo a bordo scorre 10 volte più lento.', '✨ Perfect: γ ≈ 10! Time on board runs 10 times slower.');
         AudioSys.chime();
         const ok = mk('button', 'btn primary', box);
-        ok.textContent = 'Capito! Il tempo è relativo';
+        ok.textContent = I18n.L('Capito! Il tempo è relativo', 'Got it! Time is relative');
         ok.addEventListener('click', win);
       } else if (!done) {
         status.textContent = Math.abs(g - 10) < 1.5
-          ? 'Vicino! Ancora un filo di velocità in più.'
-          : 'Cerca γ = 10: spingi la navicella più vicina a c.';
+          ? I18n.L('Vicino! Ancora un filo di velocità in più.', 'Close! Just a little more speed.')
+          : I18n.L('Cerca γ = 10: spingi la navicella più vicina a c.', 'Aim for γ = 10: push the spaceship closer to c.');
       }
     }
     slider.addEventListener('input', () => { AudioSys.click(); update(); });
@@ -1231,5 +1240,193 @@ const Minigames = (() => {
     return { destroy() { box.remove(); } };
   }
 
-  return { run, destroy };
+  /* ================================================================
+     19. LA FRASE DI GÖDEL — teoremi di incompletezza
+     ================================================================ */
+  function incompletezza(el, win, lose) {
+    const rounds = [
+      {
+        q: I18n.L(
+          'In un sistema coerente e abbastanza potente da parlare di aritmetica, il primo teorema di Gödel garantisce che esiste…',
+          'In a consistent system strong enough to talk about arithmetic, Gödel\'s first theorem guarantees that there exists…'
+        ),
+        opts: [
+          I18n.L('un enunciato vero ma non dimostrabile nel sistema', 'a true statement that cannot be proved in the system'),
+          I18n.L('un enunciato falso che il sistema dimostra', 'a false statement the system can prove'),
+          I18n.L('nessun enunciato vero', 'no true statement at all'),
+        ],
+        correct: 0,
+        expl: I18n.L(
+          'Giusto: il sistema è coerente, quindi dimostra solo verità, ma non tutte. G resta vero e indimostrabile.',
+          'Right: the system is consistent, so it proves only truths — but not all of them. G stays true and unprovable.'
+        ),
+      },
+      {
+        q: I18n.L(
+          'La frase G dice: «G non è dimostrabile». Se G fosse dimostrabile in un sistema coerente, allora…',
+          'The sentence G says: "G is not provable". If G were provable in a consistent system, then…'
+        ),
+        opts: [
+          I18n.L('G sarebbe falsa, ma un sistema coerente non dimostra il falso', 'G would be false, but a consistent system cannot prove falsehoods'),
+          I18n.L('G sarebbe vera e dimostrata', 'G would be true and proved'),
+          I18n.L('il sistema diventerebbe completo', 'the system would become complete'),
+        ],
+        correct: 0,
+        expl: I18n.L(
+          'Esatto: se il sistema dimostrasse G, G sarebbe falsa. Non può, dunque G è vera e indimostrabile.',
+          'Exactly: if the system proved G, then G would be false. It cannot, so G is true and unprovable.'
+        ),
+      },
+      {
+        q: I18n.L('Che cosa afferma il secondo teorema di incompletezza?', 'What does the second incompleteness theorem state?'),
+        opts: [
+          I18n.L('Un sistema coerente non può dimostrare la propria coerenza', 'A consistent system cannot prove its own consistency'),
+          I18n.L('Ogni sistema è incoerente', 'Every system is inconsistent'),
+          I18n.L('Ogni verità è dimostrabile', 'Every truth is provable'),
+        ],
+        correct: 0,
+        expl: I18n.L(
+          'Sì: la coerenza di una teoria coerente e potente non si dimostra al suo interno. Il bordo della mappa resta visibile.',
+          'Yes: the consistency of a consistent, strong theory cannot be proved inside it. The edge of the map stays visible.'
+        ),
+      },
+    ];
+    let round = 0, done = false;
+    const box = mk('div', 'mg-box', el);
+    const qEl = mk('div', 'mg-hint', box); qEl.textContent = rounds[0].q;
+    const opts = mk('div', 'mg-opt-area', box);
+    const prog = mk('div', 'mg-tips', box);
+    const expl = mk('div', 'mg-sub2', box);
+
+    function finish() {
+      if (done) return;
+      done = true;
+      expl.textContent = I18n.L(
+        'Hai visto il bordo della mappa: ogni sistema coerente ha verità che gli sfuggono.',
+        'You have seen the edge of the map: every consistent system has truths that escape it.'
+      );
+      AudioSys.chime();
+      setTimeout(win, 600);
+    }
+
+    function render() {
+      opts.innerHTML = '';
+      rounds[round].opts.forEach((o, i) => {
+        const b = mk('button', 'mg-btn', opts);
+        b.textContent = o;
+        b.addEventListener('click', () => {
+          if (done) return;
+          if (i === rounds[round].correct) {
+            b.classList.add('correct');
+            AudioSys.meow();
+            expl.textContent = rounds[round].expl;
+            round++;
+            prog.textContent = I18n.L('Frasi comprese: ', 'Statements understood: ') + round + ' / ' + rounds.length;
+            if (round >= rounds.length) { finish(); return; }
+            qEl.textContent = rounds[round].q;
+            render();
+          } else {
+            AudioSys.wrong(); shake(b);
+            expl.textContent = I18n.L(
+              'Suggerimento: segui la frase che parla di sé stessa. Un sistema coerente non può dimostrare il falso.',
+              'Hint: follow the sentence that speaks about itself. A consistent system cannot prove falsehoods.'
+            );
+          }
+        });
+      });
+    }
+    render();
+    prog.textContent = I18n.L('Frasi comprese: 0 / 3', 'Statements understood: 0 / 3');
+    return { destroy() { box.remove(); } };
+  }
+
+  /* ================================================================
+     20. IL NASTRO DI TURING — leggere, scrivere, muoversi
+     ================================================================ */
+  function macchina(el, win, lose) {
+    const tape = [0, 0, 0, 0, 0];
+    let head = 0, steps = 0, done = false, won = false;
+    const box = mk('div', 'mg-box', el);
+    mk('div', 'mg-hint', box).textContent = I18n.L(
+      'La testina legge la cella illuminata. Segui la tabella: stato q0, leggi 0 → scrivi 1, muoviti a DESTRA, resta q0. Porta il nastro da 00000 a 11111.',
+      'The head reads the highlighted cell. Follow the table: state q0, read 0 → write 1, move RIGHT, stay q0. Take the tape from 00000 to 11111.'
+    );
+    const rule = mk('div', 'mg-sub2', box);
+    rule.textContent = I18n.L(
+      'Tabella q0:  0 → scrivi 1, vai a destra, q0  ·  1 → fermati',
+      'Table q0:  0 → write 1, go right, q0  ·  1 → halt'
+    );
+    const strip = mk('div', 'mg-tape', box);
+    const cells = tape.map(() => {
+      const c = mk('div', 'tape-cell', strip);
+      c.textContent = '0';
+      return c;
+    });
+    const readout = mk('div', 'mg-need', box);
+    const acts = mk('div', 'mg-opt-area', box);
+    const prog = mk('div', 'mg-tips', box);
+
+    function draw() {
+      cells.forEach((c, i) => {
+        c.textContent = String(tape[i]);
+        c.classList.toggle('on', tape[i] === 1);
+        c.classList.toggle('read', i === head);
+      });
+    }
+
+    function render() {
+      draw();
+      acts.innerHTML = '';
+      const written = tape.filter(v => v === 1).length;
+      prog.textContent = I18n.L('Celle scritte: ', 'Cells written: ') + written + ' / ' + tape.length +
+        ' · ' + I18n.L('passi: ', 'steps: ') + steps;
+      if (done) {
+        readout.textContent = I18n.L(
+          'La testina esce dal nastro: la macchina si ferma. Nastro finale: 11111.',
+          'The head runs off the tape: the machine halts. Final tape: 11111.'
+        );
+        const ok = mk('button', 'btn primary', acts);
+        ok.textContent = I18n.L('✨ Calcolato! Il nastro è 11111', '✨ Computed! The tape is 11111');
+        ok.addEventListener('click', () => {
+          if (won) return;
+          won = true;
+          AudioSys.chime();
+          win();
+        });
+        return;
+      }
+      readout.textContent = I18n.L('Testina sulla cella ', 'Head on cell ') + (head + 1) +
+        I18n.L(' · stato q0 · legge ', ' · state q0 · reads ') + tape[head];
+      const choices = [
+        { label: I18n.L('✍️ Scrivi 1 e muoviti a DESTRA', '✍️ Write 1 and move RIGHT'), kind: 'right' },
+        { label: I18n.L('↩️ Scrivi 1 e muoviti a SINISTRA', '↩️ Write 1 and move LEFT'), kind: 'left' },
+        { label: I18n.L('⏹️ Scrivi 0 e FERMATI', '⏹️ Write 0 and HALT'), kind: 'stop' },
+      ];
+      choices.forEach(choice => {
+        const b = mk('button', 'mg-btn', acts);
+        b.textContent = choice.label;
+        b.addEventListener('click', () => {
+          if (done) return;
+          if (choice.kind === 'right') {
+            AudioSys.click();
+            tape[head] = 1;
+            steps++;
+            head++;
+            if (head >= tape.length) done = true;
+            render();
+          } else {
+            AudioSys.wrong(); shake(b);
+            readout.textContent = I18n.L(
+              'La tabella dice: leggi 0 → scrivi 1 e vai a destra.',
+              'The table says: read 0 → write 1 and go right.'
+            );
+          }
+        });
+      });
+    }
+    render();
+    return { destroy() { box.remove(); } };
+  }
+
+  return { run, destroy, ids: Object.keys(DEFS) };
 })();

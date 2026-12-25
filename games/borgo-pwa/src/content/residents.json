@@ -14,6 +14,10 @@
     "virgy": {"x": 157.9, "z": 80.41, "opens": 7, "closes": 22, "cafe": true},
     "caffenuovo": {"x": -32.8, "z": 26.8, "opens": 7, "closes": 22, "cafe": true},
     "barcavour": {"x": -96.5, "z": -24.1, "opens": 7, "closes": 22, "cafe": true},
+    "dolcevita": {"x": 2022, "z": 769.6, "opens": 6, "closes": 24, "cafe": true},
+    "lastrega": {"x": -4.1, "z": 43.7, "opens": 16, "closes": 24, "cafe": true},
+    "obelisco": {"x": -28.3, "z": 15.6, "opens": 6, "closes": 21, "cafe": true},
+    "meridiana": {"x": -37.6, "z": 36.6, "opens": 7, "closes": 20, "cafe": true},
     "giacomazzi": {"x": 59.53, "z": 37.89, "opens": 8, "closes": 20},
     "casa-alba": {"x": -304, "z": 11},
     "casa-dario": {"x": -12, "z": 26},
@@ -74,7 +78,7 @@
       "occupation": "fotografo",
       "personality": ["curioso", "riservato"],
       "home": "casa-paolo",
-      "favoriteCafe": "caffenuovo",
+      "favoriteCafe": "obelisco",
       "interests": ["fotografia", "cinema"],
       "look": "citizen3",
       "dog": false,
@@ -85,7 +89,8 @@
         {"time": "12:15", "action": "rest"},
         {"time": "15:00", "action": "work", "place": "caffenuovo"},
         {"time": "17:15", "action": "meetFriends", "place": "angolo"},
-        {"time": "20:45", "action": "rest"}
+        {"time": "19:30", "action": "drinkCoffee", "place": "lastrega"},
+        {"time": "21:30", "action": "rest"}
       ]
     },
     {
@@ -133,7 +138,7 @@
       "occupation": "panettiere",
       "personality": ["tranquillo"],
       "home": "casa-dario",
-      "favoriteCafe": "barcavour",
+      "favoriteCafe": "obelisco",
       "interests": ["musica", "fotografia"],
       "look": "citizen3",
       "dog": false,
@@ -153,7 +158,7 @@
       "occupation": "illustratrice",
       "personality": ["curioso"],
       "home": "casa-ines",
-      "favoriteCafe": "caffenuovo",
+      "favoriteCafe": "meridiana",
       "interests": ["fiori", "cinema"],
       "look": "citizen4",
       "dog": false,

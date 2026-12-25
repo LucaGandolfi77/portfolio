@@ -1,3 +1,4 @@
+import { formatNumber, t } from '../i18n';
 import { GrabType, TrickPopupEvent } from '../types';
 
 const GRAB_NAMES: Record<Exclude<GrabType, 'none'>, string> = {
@@ -209,7 +210,7 @@ export class TrickEngine {
   public onSlalomGate(): void {
     const bonus = 300;
     this.bankedScore += bonus;
-    this.onPopup?.({ text: 'SLALOM GATE +300', tone: 'bonus' });
+    this.onPopup?.({ text: t('trick.gate'), tone: 'bonus' });
     this.onComboChime?.(2);
   }
 
@@ -250,7 +251,7 @@ export class TrickEngine {
     this.bannerState = 'stomp';
     this.bannerFlashTimer = 1.45;
 
-    this.onPopup?.({ text: `STOMPED! +${banked.toLocaleString()}`, tone: 'stomp' });
+    this.onPopup?.({ text: t('trick.stomped', { points: formatNumber(banked) }), tone: 'stomp' });
     this.clearActiveCombo();
     return banked;
   }
@@ -258,13 +259,13 @@ export class TrickEngine {
   /** Called on wipeout or rail bail — shatters unbanked combo */
   public breakCombo(): void {
     if (this.pendingPoints > 0) {
-      this.lastBannerLabel = 'COMBO BROKEN';
+      this.lastBannerLabel = t('combo.broken');
       this.lastBannerMult = this.multiplier;
       this.lastBannerTotal = 0;
       this.bannerState = 'wipeout';
       this.bannerFlashTimer = 1.3;
     }
-    this.onPopup?.({ text: 'WIPEOUT!', tone: 'wipeout' });
+    this.onPopup?.({ text: t('trick.wipeout'), tone: 'wipeout' });
     this.clearActiveCombo();
   }
 

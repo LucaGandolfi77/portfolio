@@ -1,141 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#06101d">
-  <meta name="description" content="Scalpel-2 — a cinematic surgical story game. Operate, suture and save lives in a holographic operating theatre.">
-  <title>Scalpel-2 — Surgical Stories</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="preload" as="image" href="assets/generated/bg/menu.webp">
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/menu.css">
-  <link rel="stylesheet" href="css/surgery.css">
-  <link rel="stylesheet" href="css/effects.css">
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function() {
-        navigator.serviceWorker.register('sw.js').catch(function() {});
-      });
-    }
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scalpel 2">
+<meta name="theme-color" content="#06171c">
+<meta name="description" content="Scalpel 2: nove operazioni a bordo di una nave ospedale. Tutto si muove con il respiro del paziente, e ogni secondo di calma è preso in prestito.">
+<title>Scalpel 2 — Il respiro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-  <!-- Game Canvas -->
-  <canvas id="gameCanvas"></canvas>
-  <div id="scene-fx" aria-hidden="true"></div>
+<main id="app">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-label="Campo operatorio" role="img"></canvas>
 
-  <!-- ECG Mini Display -->
-  <canvas id="ecg-mini" width="120" height="44"></canvas>
-
-  <!-- HUD -->
-  <div id="hud" class="hidden">
-    <div class="hud-top">
-      <div class="hud-score-wrap">
-        <div class="hud-kicker">SCORE</div>
-        <div id="hud-score">0</div>
-        <div id="hud-combo">x1</div>
+  <section id="hud" hidden>
+    <header id="top">
+      <div id="mon" aria-label="Monitor">
+        <canvas id="ecg" width="220" height="64" aria-hidden="true"></canvas>
+        <div class="num"><b id="hr">74</b><small>♥</small></div>
+        <div class="num o2"><b id="o2">98</b><small>O₂</small></div>
+        <div id="lifebar"><i id="life"></i><u id="cap"></u></div>
       </div>
-      <div class="hud-step-wrap">
-        <div id="hud-step-index">STEP 1 / 8</div>
-        <div id="hud-step-name">Make incision</div>
-        <div id="step-dots"></div>
-      </div>
-      <div class="hud-right">
-        <button id="hud-pause" class="hud-pause" type="button" aria-label="Pause surgery">❚❚</button>
-        <div id="hud-accuracy" class="good">100%</div>
-        <div id="hud-vitals"><span class="vital-dot"></span><span id="hud-hr">74</span> BPM</div>
-      </div>
-    </div>
-  </div>
+      <button id="pause" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    </header>
+    <div id="goalbox"><p id="goal" aria-live="polite"></p><i id="prog"></i></div>
+    <div id="line" hidden><img id="lineface" alt=""><p><b id="linename"></b><span id="linetext" aria-live="polite"></span></p></div>
+    <button id="bed" type="button" hidden><img id="bedface" alt=""><i><u id="bedlife"></u></i></button>
+    <div id="toast" role="status"></div>
+    <button id="hold" type="button" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle id="o2ring" cx="50" cy="50" r="44"/><circle id="lung" cx="50" cy="50" r="38"/></svg><span id="holdlabel">Fermo</span></button>
+    <nav id="tray" aria-label="Strumenti"></nav>
+    <div id="choice" hidden role="dialog" aria-modal="true" aria-labelledby="choiceask"><div class="card"><div class="ask"><img id="choiceface" alt=""><p id="choiceask"></p></div><div id="choiceopts"></div></div></div>
+    <div id="crisis" hidden><p id="crisistext"></p><div class="heart"><i id="crisisring"></i><i class="core"></i></div><p id="crisisdots" aria-hidden="true"></p></div>
+  </section>
 
-  <!-- Timer Bar -->
-  <div id="timer-bar" class="hidden">
-    <div id="timer-fill"></div>
-    <div id="timer-text">30s</div>
-  </div>
-
-  <!-- Accuracy Indicator -->
-  <div id="accuracy-indicator"></div>
-
-  <!-- Dialogue Box -->
-  <div id="dialogue" class="hidden">
-    <div id="dialogue-speaker"></div>
-    <div id="dialogue-text"></div>
-    <div id="dialogue-continue">tap to continue</div>
-  </div>
-
-  <!-- Instrument Bar -->
-  <div id="instrument-bar" class="hidden"></div>
-
-  <!-- Power-up Bar -->
-  <div id="powerup-bar" class="hidden"></div>
-
-  <!-- Overlay (Menus, Results, etc.) -->
-  <div id="overlay">
-    <div id="overlay-content"></div>
-  </div>
-
-  <!-- Toast Notifications -->
-  <div id="toast-container"></div>
-
-  <!-- Loading Screen -->
-  <div id="loading-screen">
-    <div class="loading-logo">
-      <img src="assets/icons/icon-192.png" alt="" draggable="false">
-    </div>
-    <div class="loading-title">SCALPEL<span>2</span></div>
-    <div class="loading-text" id="loading-status">PREPARING THEATRE</div>
-    <div class="loading-bar">
-      <div class="loading-fill" id="loading-fill"></div>
-    </div>
-    <div class="loading-hint">Best experienced with sound</div>
-  </div>
-
-  <!-- Scripts (order matters) -->
-  <script src="js/save.js"></script>
-  <script src="js/data/instruments.js"></script>
-  <script src="js/data/patients.js"></script>
-  <script src="js/data/chapters.js"></script>
-  <script src="js/data/procedures.js"></script>
-  <script src="js/data/organs.js"></script>
-  <script src="js/data/difficulty.js"></script>
-  <script src="js/data/sounds.js"></script>
-  <script src="js/engine/state.js"></script>
-  <script src="js/engine/renderer.js"></script>
-  <script src="js/engine/assets.js"></script>
-  <script src="js/engine/scene.js"></script>
-  <script src="js/engine/input.js"></script>
-  <script src="js/engine/audio.js"></script>
-  <script src="js/engine/timer.js"></script>
-  <script src="js/engine/particles.js"></script>
-  <script src="js/gameplay/steps.js"></script>
-  <script src="js/gameplay/scoring.js"></script>
-  <script src="js/gameplay/complications.js"></script>
-  <script src="js/gameplay/powerups.js"></script>
-  <script src="js/gameplay/progression.js"></script>
-  <script src="js/ui/overlay.js"></script>
-  <script src="js/ui/hud.js"></script>
-  <script src="js/ui/dialogue.js"></script>
-  <script src="js/ui/menu.js"></script>
-  <script src="js/ui/toast.js"></script>
-  <script src="js/modes/story.js"></script>
-  <script src="js/modes/sandbox.js"></script>
-  <script src="js/modes/daily.js"></script>
-  <script src="js/modes/speed.js"></script>
-  <script src="js/modes/bossrush.js"></script>
-  <script src="js/modes/endless.js"></script>
-  <script src="js/modes/veterinary.js"></script>
-  <script src="js/modes/anatomy.js"></script>
-  <script src="js/modes/tutorial.js"></script>
-  <script src="js/modes/zombie.js"></script>
-  <script src="js/modes/alien.js"></script>
-  <script src="js/modes/pandemic.js"></script>
-  <script src="js/app.js"></script>
+  <section id="screen" hidden></section>
+  <div id="boot"><p>Scalpel 2</p><i></i><small id="bootmsg"></small></div>
+</main>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

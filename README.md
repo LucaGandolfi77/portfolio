@@ -36,7 +36,7 @@ portfolio/
 ├── i18n/                                   # homepage translations (11 languages)
 ├── pages/                                  # content pages (blog, books, music, …)
 ├── projects/<slug>/                        # one self-contained app per folder
-│   └── _shared/                            # project kit: tokens, base, shell
+│   └── _shared/                            # project kit (CSS/shell) + narrative library (TS/Blender)
 ├── games/<slug>/                           # one self-contained game per folder
 │   ├── _kit/                               # game kit: loop, storage, i18n, PWA, tests
 │   └── _vendor/                            # shared libraries (three, pixi, …)
@@ -68,24 +68,34 @@ npm run e2e          # Playwright suites in tools/quality
 `npm run serve` mounts the site under `/portfolio/`, exactly like GitHub Pages, so
 root-relative paths (`/sw.js`, `/icons/…`) fail locally instead of only online.
 
-## How deployment works
+## How deployment and CI work
 
-`.github/workflows/deploy.yml` runs on every push to `main`:
-
-1. **Quality gate** (`quality.yml`, also on every PR): runs in parallel with
-   the build so it does not delay a push to `main`:
-   - `node --check` on every tracked JS file;
-   - all app tests;
-   - the projects audit against `tools/quality/audit-baseline.json`;
-   - the Pages audit (catalog paths, manifests, service workers);
-   - Playwright E2E.
-2. **Build** (`scripts/build-site.mjs`) creates `_site/`:
-   - it copies only files tracked in git: root files, `assets/`, `i18n/`, `pages/`, `projects/`, `games/`;
-   - it leaves out package files, TS/Vite/Capacitor config, tests, `android/`, `ios/`, `www/`, keystores, scripts and `*.md`;
-   - it builds the apps that declare a `"portfolio"` block in their `package.json`;
-   - it replaces `__BUILD_ID__` in every service worker with the commit SHA, or adds a build comment;
-   - it generates `sitemap.xml` from `config/seo.json` and the whole catalog.
-3. **Deploy** uploads `_site/` to GitHub Pages.
+- **Push to `main`** → `.github/workflows/deploy.yml`: only **Build**
+  (`scripts/build-site.mjs`, which runs each app's tests and builds the Vite
+  apps) + **Deploy** to GitHub Pages. No Playwright suite and no extra copy of
+  the quality gate on merge pushes.
+- **Pull request / manual dispatch** → `.github/workflows/quality.yml`:
+  - **static-and-unit**: syntax check on every tracked JS file, all app tests,
+    projects audit against `tools/quality/audit-baseline.json`, Pages audit
+    (catalog paths, manifests, service workers);
+  - **changes** (`scripts/ci-e2e-scope.mjs`): reads the PR diff and decides the
+    E2E scope — a PR touching only `games/bucio` runs just
+    `e2e/bucio.spec.mjs` and builds only BUCIO; a spec change runs that spec;
+    shared site files, E2E harness or workflow changes run the full suite;
+    docs-only or non-E2E apps skip the browser job entirely; manual dispatch
+    always runs the full suite;
+  - **browser-e2e** (skipped when scope is empty): installs Chromium once,
+    builds only the Vite apps in scope, then runs the selected Playwright specs.
+- **Push and PR** → `.github/workflows/version-validation.yml`: catalog
+  freshness, SemVer/README/CHANGELOG validation, PWA cache check, versioning
+  tests.
+- **Build** (`scripts/build-site.mjs`) creates `_site/`:
+  - it copies only files tracked in git: root files, `assets/`, `i18n/`, `pages/`, `projects/`, `games/`;
+  - it leaves out package files, TS/Vite/Capacitor config, tests, `android/`, `ios/`, `www/`, keystores, scripts and `*.md`;
+  - it builds the apps that declare a `"portfolio"` block in their `package.json`;
+  - it replaces `__BUILD_ID__` in every service worker with the commit SHA, or adds a build comment;
+  - it generates `sitemap.xml` from `config/seo.json` and the whole catalog.
+- **Deploy** uploads `_site/` to GitHub Pages.
 
 > **Repository setting:** in Settings → Pages → Build and deployment, the
 > source must be **GitHub Actions**. If it is “Deploy from a branch”, Pages

@@ -1,24 +1,48 @@
 /* Cena della Ditta 2026 — DOM UI, copy IT/EN, hub, HUD and panels */
 
-import { GAMES, OUTFITS, Save } from './state.js';
+import { GAMES, OUTFITS, Save, gameById } from './state.js';
+import { Settings } from './settings.js';
 
 const DICT = {
   it: {
-    'loading': 'APPARECCHIAMO LA TAVOLA…',
-    'hub.kicker': '19 DICEMBRE 2026 · FIDENZA',
+    'loading': 'ALZIAMO IL SIPARIO…',
+    'hub.kicker': "FIDENZA · 19 DICEMBRE 2026 · ANNO '26",
     'hub.title': 'CENA DELLA DITTA',
-    'hub.sub': 'Cinque minigiochi ufficiali. Più o meno.',
+    'hub.sub': 'Posto nuovo, stessa ricetta. Cinque portate e quattro giochi del dopocena.',
+    'hub.tagline': '«Non voglio mica la luna…»',
     'hub.ruleLabel': 'REGOLA #1',
     'hub.rule': 'NON SALTARE SUI TAVOLI',
     'hub.outfit': 'OUTFIT',
     'hub.changeOutfit': 'CAMBIA OUTFIT',
-    'hub.footer': 'Un gioco per la cena aziendale · Fidenza',
+    'hub.footer': 'Un gioco per la Cena della Ditta · Fidenza',
     'hub.best': 'RECORD',
     'hub.locked': 'BLOCCATO',
     'hub.lockedHint': 'Gioca gli altri 4 minigiochi',
     'hub.pagella': 'PAGELLA DELLA CENA',
     'hub.info': 'INFO',
     'hub.close': 'CHIUDI',
+    'btn.share': 'CONDIVIDI',
+    'share.done': 'Immagine pronta!',
+    'share.fail': 'Impossibile creare l\'immagine.',
+    'info.venue': 'Via Michele Leoni 12 · Fidenza',
+    'results.dailyDone': 'SFIDA DELLA SERATA COMPLETATA',
+    'pagella.streak': 'SERIE DI SERATE',
+    'pagella.bestStreak': 'RECORD SERIE',
+    'aria.loading': 'Caricamento',
+    'aria.gameArea': 'Area di gioco',
+    'aria.settings': 'Impostazioni',
+    'aria.minigames': 'Minigiochi',
+    'aria.outfit': 'Cambia outfit',
+    'aria.info': 'Informazioni',
+    'aria.pause': 'Pausa',
+    'aria.leftLane': 'Corsia sinistra',
+    'aria.rightLane': 'Corsia destra',
+    'aria.throwPlate': 'Lancia piatto',
+    'aria.mute': 'Muta audio',
+    'aria.unmute': 'Attiva audio',
+    'live.playing': 'In gioco:',
+    'live.resumed': 'Gioco ripreso.',
+    'live.results': 'Risultati',
     'hud.score': 'PUNTI',
     'hud.pause': 'PAUSA',
     'ctrl.jump': 'SALTA',
@@ -49,7 +73,7 @@ const DICT = {
     'info.title': 'CENA DELLA DITTA 2026',
     'info.date': '19 DICEMBRE 2026',
     'info.place': 'Fidenza',
-    'info.about': 'Cinque minigiochi per sopravvivere alla cena aziendale: dai tavoli alla riffa, dal miglior outfit al DJ set.',
+    'info.about': 'Nove minigiochi per sopravvivere alla cena aziendale: dal palco di Fidenza alla pista da ballo, dal tavolo alla riffa. Posto nuovo, stessa ricetta.',
     'info.rules': 'REGOLAMENTO',
     'info.rule1': 'Non saltare sui tavoli.',
     'info.after': 'Dopo cena: DJ set & bar.',
@@ -67,7 +91,7 @@ const DICT = {
     'outfit.sub': 'Scegli il look per la cena. Ogni outfit dà un bonus nel runner.',
     'outfit.choose': 'INDOSSA',
     'outfit.worn': 'INDOSSATO',
-    'toast.locked': 'Prima gioca gli altri 4 minigiochi.',
+    'toast.locked': 'Prima gioca le prime 4 portate.',
     'toast.record': 'Nuovo record!',
     'toast.djUnlocked': 'DJ SET sbloccato!',
     'toast.reset': 'Progressi azzerati.',
@@ -82,6 +106,46 @@ const DICT = {
     'game.outfit.sub': 'Scegli il look giusto per la situazione.',
     'game.dj.title': 'DJ SET',
     'game.dj.sub': 'Segui il beat. Riempi la pista.',
+    'hub.new': 'NUOVO',
+    'hub.final': 'FINALE',
+    'hub.more': 'DOPOCENA',
+    'hub.coreLabel': 'LA CENA',
+    'btn.play': 'GIOCA',
+    'btn.howto': 'COME SI GIOCA',
+    'btn.settings': 'IMPOSTAZIONI',
+    'howto.kicker': 'COME SI GIOCA',
+    'howto.goal': 'MEDAGLIE',
+    'howto.keys': 'TASTIERA',
+    'howto.again': 'Lo rivedi da Pausa → Come si gioca.',
+    'settings.title': 'IMPOSTAZIONI',
+    'settings.music': 'Musica',
+    'settings.sfx': 'Effetti',
+    'settings.vibrate': 'Vibrazione',
+    'settings.motion': 'Movimento',
+    'settings.motion.auto': 'Come il sistema',
+    'settings.motion.reduce': 'Ridotto',
+    'settings.motion.full': 'Completo',
+    'settings.howtoReset': 'MOSTRA DI NUOVO I TUTORIAL',
+    'settings.howtoDone': 'I tutorial riappariranno.',
+    'settings.on': 'Sì',
+    'settings.off': 'No',
+    'aria.settingsBtn': 'Impostazioni',
+    'results.glasses': 'FLÛTE PERFETTE',
+    'results.spills': 'TRABOCCATE',
+    'results.pairs': 'COPPIE',
+    'results.moves': 'MOSSE',
+    'results.photos': 'FOTO PERFETTE',
+    'results.smiles': 'SORRISI',
+    'results.caught': 'PRESI AL VOLO',
+    'results.served': 'VASSOI SERVITI',
+    'game.toast.title': 'BRINDISI',
+    'game.toast.sub': 'Tieni premuto per versare. Fermati sulla riga d\'oro.',
+    'game.gifts.title': 'SCAMBIO DI REGALI',
+    'game.gifts.sub': 'Gira due pacchetti: trova le coppie.',
+    'game.photo.title': 'FOTO DI GRUPPO',
+    'game.photo.sub': 'Scatta quando tutti hanno la ★.',
+    'game.tortelli.title': 'TORTELLI AL VOLO',
+    'game.tortelli.sub': 'Prendi i piatti, schiva le bottiglie.',
     'game.time': 'TEMPO',
     'game.plates': 'PIATTI',
     'game.draws': 'ESTRAZIONI',
@@ -92,21 +156,44 @@ const DICT = {
     'game.tickets': 'BIGLIETTI'
   },
   en: {
-    'loading': 'SETTING THE TABLE…',
-    'hub.kicker': '19 DECEMBER 2026 · FIDENZA',
+    'loading': 'RAISING THE CURTAIN…',
+    'hub.kicker': "FIDENZA · 19 DECEMBER 2026 · YEAR '26",
     'hub.title': 'COMPANY DINNER',
-    'hub.sub': 'Five official minigames. More or less.',
+    'hub.sub': 'New venue, same recipe. Five courses and four after-dinner games.',
+    'hub.tagline': '“We don’t want the moon…”',
     'hub.ruleLabel': 'RULE #1',
     'hub.rule': 'DO NOT JUMP ON THE TABLES',
     'hub.outfit': 'OUTFIT',
     'hub.changeOutfit': 'CHANGE OUTFIT',
-    'hub.footer': 'A game for the company dinner · Fidenza',
+    'hub.footer': 'A game for the Company Dinner · Fidenza',
     'hub.best': 'BEST',
     'hub.locked': 'LOCKED',
     'hub.lockedHint': 'Play the other 4 minigames',
     'hub.pagella': 'DINNER REPORT CARD',
     'hub.info': 'INFO',
     'hub.close': 'CLOSE',
+    'btn.share': 'SHARE',
+    'share.done': 'Image ready!',
+    'share.fail': 'Could not create the image.',
+    'info.venue': 'Via Michele Leoni 12 · Fidenza',
+    'results.dailyDone': 'DAILY CHALLENGE COMPLETE',
+    'pagella.streak': 'NIGHT STREAK',
+    'pagella.bestStreak': 'BEST STREAK',
+    'aria.loading': 'Loading',
+    'aria.gameArea': 'Game area',
+    'aria.settings': 'Settings',
+    'aria.minigames': 'Minigames',
+    'aria.outfit': 'Change outfit',
+    'aria.info': 'Info',
+    'aria.pause': 'Pause',
+    'aria.leftLane': 'Left lane',
+    'aria.rightLane': 'Right lane',
+    'aria.throwPlate': 'Throw plate',
+    'aria.mute': 'Mute audio',
+    'aria.unmute': 'Unmute audio',
+    'live.playing': 'Now playing:',
+    'live.resumed': 'Game resumed.',
+    'live.results': 'Results',
     'hud.score': 'SCORE',
     'hud.pause': 'PAUSE',
     'ctrl.jump': 'JUMP',
@@ -137,7 +224,7 @@ const DICT = {
     'info.title': 'COMPANY DINNER 2026',
     'info.date': '19 DECEMBER 2026',
     'info.place': 'Fidenza',
-    'info.about': 'Five minigames to survive the company dinner: from tables to raffle, from best outfit to the DJ set.',
+    'info.about': 'Nine minigames to survive the company dinner: from the Fidenza stage to the dance floor, from the table to the raffle. New venue, same recipe.',
     'info.rules': 'HOUSE RULES',
     'info.rule1': 'Do not jump on the tables.',
     'info.after': 'After dinner: DJ set & bar.',
@@ -155,7 +242,7 @@ const DICT = {
     'outfit.sub': 'Choose your dinner look. Each outfit grants a runner perk.',
     'outfit.choose': 'WEAR IT',
     'outfit.worn': 'WORN',
-    'toast.locked': 'Play the other 4 minigames first.',
+    'toast.locked': 'Play the first 4 courses first.',
     'toast.record': 'New record!',
     'toast.djUnlocked': 'DJ SET unlocked!',
     'toast.reset': 'Progress reset.',
@@ -170,6 +257,46 @@ const DICT = {
     'game.outfit.sub': 'Pick the right look for the situation.',
     'game.dj.title': 'DJ SET',
     'game.dj.sub': 'Follow the beat. Fill the floor.',
+    'hub.new': 'NEW',
+    'hub.final': 'FINALE',
+    'hub.more': 'AFTER DINNER',
+    'hub.coreLabel': 'THE DINNER',
+    'btn.play': 'PLAY',
+    'btn.howto': 'HOW TO PLAY',
+    'btn.settings': 'SETTINGS',
+    'howto.kicker': 'HOW TO PLAY',
+    'howto.goal': 'MEDALS',
+    'howto.keys': 'KEYBOARD',
+    'howto.again': 'See it again from Pause → How to play.',
+    'settings.title': 'SETTINGS',
+    'settings.music': 'Music',
+    'settings.sfx': 'Effects',
+    'settings.vibrate': 'Vibration',
+    'settings.motion': 'Motion',
+    'settings.motion.auto': 'Follow system',
+    'settings.motion.reduce': 'Reduced',
+    'settings.motion.full': 'Full',
+    'settings.howtoReset': 'SHOW TUTORIALS AGAIN',
+    'settings.howtoDone': 'Tutorials will show again.',
+    'settings.on': 'On',
+    'settings.off': 'Off',
+    'aria.settingsBtn': 'Settings',
+    'results.glasses': 'PERFECT FLUTES',
+    'results.spills': 'SPILLS',
+    'results.pairs': 'PAIRS',
+    'results.moves': 'MOVES',
+    'results.photos': 'PERFECT PHOTOS',
+    'results.smiles': 'SMILES',
+    'results.caught': 'CAUGHT',
+    'results.served': 'TRAYS SERVED',
+    'game.toast.title': 'THE TOAST',
+    'game.toast.sub': 'Hold to pour. Stop on the gold line.',
+    'game.gifts.title': 'GIFT SWAP',
+    'game.gifts.sub': 'Turn two parcels: find the pairs.',
+    'game.photo.title': 'GROUP PHOTO',
+    'game.photo.sub': 'Snap when everyone shows a ★.',
+    'game.tortelli.title': 'FLYING TORTELLI',
+    'game.tortelli.sub': 'Catch the dishes, dodge the bottles.',
     'game.time': 'TIME',
     'game.plates': 'PLATES',
     'game.draws': 'DRAWS',
@@ -187,20 +314,73 @@ function esc(value) {
   }[c]));
 }
 
+/* Two-line poster title ("CENA DELLA" / "DITTA", "COMPANY" / "DINNER") rendered as
+   three stacked sticker-text layers: white outer outline, ink outline, yellow fill. */
+function marqueeTitleHtml(title) {
+  const words = String(title || '').trim().split(/\s+/).filter(Boolean);
+  let first = title || '';
+  let second = '';
+  if (words.length >= 3) {
+    first = words.slice(0, words.length - 1).join(' ');
+    second = words[words.length - 1];
+  } else if (words.length === 2) {
+    first = words[0];
+    second = words[1];
+  }
+  const layer = (cls, hidden) => `<span class="mt-layer ${cls}"${hidden ? ' aria-hidden="true"' : ''}>` +
+    [first, second].filter(Boolean).map((line) => `<span class="mt-word">${esc(line)}</span>`).join(' ') +
+    '</span>';
+  return `${layer('mt-outer', true)} ${layer('mt-ink', true)} ${layer('mt-fill', false)}`;
+}
+
 export const UI = {
   lang: 'it',
   el: {},
+  _lastFocus: null,
+  _muted: false,
+  _liveTimer: 0,
   init() {
     const ids = ['loading', 'loadingFill', 'loadingText', 'hub', 'gameHud', 'ghLabel', 'ghScore',
       'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'ctrlJump', 'ctrlThrow', 'djControls',
-      'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'langBtn', 'muteBtn', 'infoBtn',
+      'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'srLive', 'langBtn', 'muteBtn', 'infoBtn',
       'outfitBtn', 'outfitLabel', 'outfitAvatar', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle',
-      'hubSub', 'hubKicker', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
+      'hubSub', 'hubKicker', 'hubTagline', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus', 'hubDaily'];
     for (const id of ids) this.el[id] = document.getElementById(id);
+    this.el.actionBtn = document.getElementById('actionBtn');
+    this.renderCards();
     this.lang = Save.data.lang;
     this.applyLang(this.lang);
     this.el.loadingFill.style.width = '0%';
     this.el.loadingText.textContent = this.t('loading');
+  },
+  /* Hub cards are generated from the GAMES registry: the five dinner
+   * "courses" first, then the after-dinner games. */
+  renderCards() {
+    const grid = document.getElementById('menuGrid');
+    if (!grid) return;
+    const card = (game) => `
+        <button class="game-card${game.final ? ' card-final' : ''}${game.core ? '' : ' card-extra'}" data-game="${game.id}" type="button">
+          <span class="card-no" aria-hidden="true">${game.no}</span>
+          <span class="card-art"><img src="./${game.art}" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="${game.id}">${esc(game.title.it)}</strong>
+            <small data-game-desc="${game.id}">${esc(game.desc.it)}</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="${game.id}">—</span>
+              <span class="card-best"><b data-best="${game.id}">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          ${game.isNew ? '<span class="card-new" data-new data-i18n="hub.new">NUOVO</span>' : ''}
+          ${game.requiresCore ? '<span class="card-lock hidden" data-lock data-i18n="hub.locked">BLOCCATO</span>' : ''}
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>`;
+    const core = GAMES.filter((g) => g.core);
+    const extra = GAMES.filter((g) => !g.core);
+    grid.innerHTML = `
+      <h2 class="menu-section" data-i18n="hub.coreLabel">LA CENA</h2>
+      ${core.map(card).join('')}
+      <h2 class="menu-section" data-i18n="hub.more">DOPOCENA</h2>
+      ${extra.map(card).join('')}`;
   },
   t(key) {
     return (DICT[this.lang] && DICT[this.lang][key]) || DICT.it[key] || key;
@@ -210,9 +390,15 @@ export const UI = {
     Save.data.lang = this.lang;
     Save.save();
     document.documentElement.lang = this.lang;
+    document.title = this.lang === 'en'
+      ? 'Company Dinner 2026 — Red Curtain Edition'
+      : 'Cena della Ditta 2026 — Red Curtain Edition';
     if (this.el.langLabel) this.el.langLabel.textContent = this.lang === 'it' ? 'IT' : 'EN';
     for (const node of document.querySelectorAll('[data-i18n]')) {
       node.textContent = this.t(node.getAttribute('data-i18n'));
+    }
+    for (const node of document.querySelectorAll('[data-i18n-aria]')) {
+      node.setAttribute('aria-label', this.t(node.getAttribute('data-i18n-aria')));
     }
     for (const card of document.querySelectorAll('[data-game]')) {
       const id = card.getAttribute('data-game');
@@ -223,13 +409,19 @@ export const UI = {
       if (title) title.textContent = game.title[this.lang];
       if (desc) desc.textContent = game.desc[this.lang];
     }
-    if (this.el.hubTitle) this.el.hubTitle.innerHTML = esc(this.t('hub.title')) + ' <em>2026</em>';
+    if (this.el.hubTitle) {
+      const title = this.t('hub.title');
+      this.el.hubTitle.setAttribute('aria-label', title);
+      this.el.hubTitle.innerHTML = marqueeTitleHtml(title);
+    }
     if (this.el.hubSub) this.el.hubSub.textContent = this.t('hub.sub');
     if (this.el.hubKicker) this.el.hubKicker.textContent = this.t('hub.kicker');
+    if (this.el.hubTagline) this.el.hubTagline.textContent = this.t('hub.tagline');
     if (this.el.hubFooter) this.el.hubFooter.textContent = this.t('hub.footer');
     if (this.el.ruleLabel) this.el.ruleLabel.textContent = this.t('hub.ruleLabel');
     if (this.el.ruleText) this.el.ruleText.textContent = this.t('hub.rule');
     if (this.el.ctrlJump) this.el.ctrlJump.textContent = this.t('ctrl.jump');
+    this.setMuted(this._muted);
     this.updateHub();
     this.updateOutfitLabel();
   },
@@ -242,7 +434,7 @@ export const UI = {
     this.el.loading.classList.add('fade');
     setTimeout(() => { this.el.loading.style.display = 'none'; }, 500);
   },
-  showHub() {
+  showHub(focusCardId) {
     this.hideToast();
     this.hideOverlay();
     this.el.hub.classList.remove('hidden');
@@ -253,9 +445,22 @@ export const UI = {
     document.body.dataset.screen = 'hub';
     this.updateHub();
     this.updateOutfitLabel();
+    this.focusHub(focusCardId);
   },
   hideHub() {
     this.el.hub.classList.add('hidden');
+  },
+  focusEl(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { /* noop */ } }
+  },
+  focusHub(cardId) {
+    if (!this.el.hub || this.el.hub.classList.contains('hidden')) return;
+    const card = cardId ? this.el.hub.querySelector(`[data-game="${cardId}"]`) : null;
+    this.focusEl(card || this.el.hubTitle || this.el.hub);
+  },
+  focusGame() {
+    this.focusEl(document.getElementById('game'));
   },
   updateHub() {
     const basePlayed = Save.basePlayedCount();
@@ -269,7 +474,9 @@ export const UI = {
       if (best) best.textContent = String(score);
       if (medalEl) medalEl.textContent = Save.medalLabel(medal);
       if (card) {
-        const locked = game.id === 'dj' && !Save.isDjUnlocked();
+        const locked = Save.isLocked(game.id);
+        const fresh = card.querySelector('[data-new]');
+        if (fresh) fresh.classList.toggle('hidden', played);
         card.classList.toggle('locked', locked);
         card.classList.toggle('played', played && !locked);
         const lock = card.querySelector('[data-lock]');
@@ -280,7 +487,7 @@ export const UI = {
       }
     }
     if (this.el.hubMedals) {
-      this.el.hubMedals.textContent = `🏅 ${Save.earnedMedalsCount()}/5`;
+      this.el.hubMedals.textContent = `🏅 ${Save.earnedMedalsCount()}/${GAMES.length}`;
     }
     if (this.el.hubTotal) {
       this.el.hubTotal.textContent = `${Save.total()} ${this.lang === 'en' ? 'PTS' : 'PT'}`;
@@ -289,6 +496,17 @@ export const UI = {
       this.el.hubDjStatus.textContent = Save.isDjUnlocked()
         ? (this.lang === 'en' ? 'DJ SET READY ★' : 'DJ SET PRONTO ★')
         : `DJ SET ${basePlayed}/4`;
+    }
+    if (this.el.hubDaily) {
+      const daily = Save.dailyProgress();
+      const streak = daily.streak > 0 ? ` 🔥${daily.streak}` : '';
+      if (daily.done) {
+        this.el.hubDaily.textContent = `${this.lang === 'en' ? '★ FULL NIGHT' : '★ SERATA COMPLETA'}${streak}`;
+        this.el.hubDaily.classList.add('daily-done');
+      } else {
+        this.el.hubDaily.textContent = `${this.lang === 'en' ? 'DAILY' : 'SFIDA'} ${daily.played}/${daily.total}${streak}`;
+        this.el.hubDaily.classList.remove('daily-done');
+      }
     }
     if (this.el.pagellaBtn) {
       this.el.pagellaBtn.classList.toggle('hidden', !Save.allPlayed());
@@ -303,9 +521,10 @@ export const UI = {
     }
   },
   setMuted(muted) {
+    this._muted = !!muted;
     if (this.el.muteBtn) {
       this.el.muteBtn.textContent = muted ? '🔇' : '🔊';
-      this.el.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+      this.el.muteBtn.setAttribute('aria-label', this.t(muted ? 'aria.unmute' : 'aria.mute'));
     }
   },
   showGameHud(config) {
@@ -329,13 +548,18 @@ export const UI = {
     this.el.ctrlThrow.classList.toggle('hidden', n <= 0);
     this.el.ctrlThrow.textContent = `🍽 ${n}`;
   },
-  showControls(game) {
-    this.el.runnerControls.classList.toggle('hidden', game !== 'runner');
-    this.el.djControls.classList.toggle('hidden', game !== 'dj');
-    this.el.actionBar.classList.toggle('hidden', game !== 'raffle');
+  showControls(id) {
+    const game = gameById(id);
+    const kind = game ? game.controls : 'none';
+    this.el.runnerControls.classList.toggle('hidden', kind !== 'runner');
+    this.el.djControls.classList.toggle('hidden', kind !== 'dj');
+    const bar = kind === 'action' || kind === 'hold';
+    this.el.actionBar.classList.toggle('hidden', !bar);
+    this.el.actionBar.dataset.kind = bar ? kind : '';
     if (this.el.ctrlJump) this.el.ctrlJump.textContent = this.t('ctrl.jump');
     if (this.el.actionBtn) {
-      this.el.actionBtn.textContent = game === 'raffle' ? (this.lang === 'it' ? 'FERMA' : 'STOP') : '';
+      this.el.actionBtn.textContent = bar && game.actionLabel ? game.actionLabel[this.lang] : '';
+      this.el.actionBtn.classList.remove('is-held');
     }
   },
   hideGameHud() {
@@ -347,17 +571,73 @@ export const UI = {
   },
   showOverlay(html, options = {}) {
     this.hideToast();
+    const wasOpen = this.overlayVisible();
+    if (!wasOpen) {
+      const act = document.activeElement;
+      this._lastFocus = act && act !== document.body ? act : null;
+    }
     this.el.overlayPanel.innerHTML = html;
+    const heading = this.el.overlayPanel.querySelector('h2');
+    if (heading) {
+      heading.id = 'panelTitle';
+      this.el.overlayPanel.setAttribute('aria-labelledby', 'panelTitle');
+    } else {
+      this.el.overlayPanel.removeAttribute('aria-labelledby');
+    }
     this.el.overlay.classList.remove('hidden');
     this.el.overlay.scrollTop = 0;
     this.el.overlay.dataset.kind = options.kind || 'panel';
     document.body.dataset.screen = 'overlay';
+    this.focusEl(this.el.overlayPanel);
   },
   hideOverlay() {
     if (!this.el.overlay) return;
     this.el.overlay.classList.add('hidden');
     this.el.overlayPanel.innerHTML = '';
     this.el.overlay.dataset.kind = '';
+    this.el.overlayPanel.removeAttribute('aria-labelledby');
+    const back = this._lastFocus;
+    this._lastFocus = null;
+    if (back && typeof back.focus === 'function' && back.isConnected && back.getClientRects().length > 0) {
+      this.focusEl(back);
+    }
+  },
+  focusables() {
+    const panel = this.el.overlayPanel;
+    return Array.from(panel.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.getClientRects().length > 0);
+  },
+  trapFocus(event) {
+    if (!this.overlayVisible()) return;
+    const panel = this.el.overlayPanel;
+    const items = this.focusables();
+    const active = document.activeElement;
+    if (!items.length) {
+      event.preventDefault();
+      this.focusEl(panel);
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const inside = panel.contains(active);
+    if (event.shiftKey) {
+      if (!inside || active === panel || active === first) {
+        event.preventDefault();
+        this.focusEl(last);
+      }
+    } else if (!inside || active === panel || active === last) {
+      event.preventDefault();
+      this.focusEl(first);
+    }
+  },
+  announce(text) {
+    if (!this.el.srLive) return;
+    this.el.srLive.textContent = '';
+    clearTimeout(this._liveTimer);
+    this._liveTimer = setTimeout(() => {
+      if (this.el.srLive) this.el.srLive.textContent = String(text || '');
+    }, 40);
   },
   overlayVisible() {
     return this.el.overlay && !this.el.overlay.classList.contains('hidden');
@@ -400,6 +680,9 @@ export const UI = {
     if (result.maxCombo) {
       lines.push(`<div class="result-line"><span>${this.t('results.maxCombo')}</span><b>×${result.maxCombo}</b></div>`);
     }
+    for (const line of this.extraLines(result)) {
+      lines.push(`<div class="result-line"><span>${esc(line.label)}</span><b>${esc(line.value)}</b></div>`);
+    }
     const nextHint = result.nextMedal
       ? `<div class="result-next">${this.t('results.nextMedal')}: ${result.nextMedal.medal} <b>${result.nextMedal.target}</b></div>`
       : `<div class="result-next result-next-gold">🥇 ${this.t('results.goldEarned')}</div>`;
@@ -412,9 +695,74 @@ export const UI = {
       ${result.message ? `<p class="result-message">${esc(result.message)}</p>` : ''}
       <div class="result-lines">${lines.join('')}</div>
       ${result.unlocked ? `<div class="unlock">★ ${this.t('results.unlock')} ★</div>` : ''}
+      ${result.daily ? `<div class="unlock daily-unlock">★ ${this.t('results.dailyDone')}${result.daily.streak > 0 ? ` · 🔥 ×${result.daily.streak}` : ''} ★</div>` : ''}
       <div class="panel-actions">
         <button class="btn btn-red" data-action="retry">${this.t('btn.restart')}</button>
         <button class="btn btn-cream" data-action="hub">${this.t('btn.hub')}</button>
+        <button class="btn btn-ghost btn-share" data-action="share-result">📸 ${this.t('btn.share')}</button>
+      </div>`;
+  },
+  /* New games report stats as { stats: [[dictKey, value], ...] }. */
+  extraLines(result) {
+    if (!result || !Array.isArray(result.stats)) return [];
+    return result.stats.map(([key, value]) => ({ label: this.t(key), value: String(value) }));
+  },
+  howtoHtml(id, fromPause = false) {
+    const game = gameById(id);
+    if (!game) return '';
+    const lang = this.lang;
+    const steps = (game.howto && game.howto[lang]) || [];
+    const medals = game.thresholds.map((v, i) => `<span>${Save.medalLabel(i + 1)} ${v}</span>`).join('');
+    return `
+      <div class="panel-kicker">${this.t('howto.kicker')} · ${game.no}</div>
+      <h2>${esc(game.title[lang])}</h2>
+      <div class="howto-art"><img src="./${game.art}" alt="" draggable="false"></div>
+      <ol class="howto-steps">${steps.map((line) => `<li>${esc(line)}</li>`).join('')}</ol>
+      <div class="howto-meta">
+        <div><small>${this.t('howto.goal')}</small><p class="howto-medals">${medals}</p></div>
+        ${game.keys ? `<div class="howto-keys"><small>${this.t('howto.keys')}</small><p>${esc(game.keys[lang])}</p></div>` : ''}
+      </div>
+      ${fromPause ? '' : `<p class="panel-note">${this.t('howto.again')}</p>`}
+      <div class="panel-actions">
+        ${fromPause
+          ? `<button class="btn btn-red" data-action="resume">${this.t('btn.resume')}</button>`
+          : `<button class="btn btn-red" data-action="howto-play" data-id="${game.id}">▶ ${this.t('btn.play')}</button>
+             <button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button>`}
+      </div>`;
+  },
+  settingsHtml() {
+    const s = Settings.data;
+    const pct = (v) => Math.round(v * 100);
+    const motion = ['auto', 'reduce', 'full'].map((m) =>
+      `<option value="${m}"${s.motion === m ? ' selected' : ''}>${this.t('settings.motion.' + m)}</option>`).join('');
+    const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    return `
+      <div class="panel-kicker">${this.t('info.title')}</div>
+      <h2>${this.t('settings.title')}</h2>
+      <div class="settings-list">
+        <label class="setting">
+          <span>🎵 ${this.t('settings.music')}</span>
+          <input type="range" min="0" max="100" step="5" value="${pct(s.music)}" data-setting="music" aria-valuetext="${pct(s.music)}%">
+          <output>${pct(s.music)}%</output>
+        </label>
+        <label class="setting">
+          <span>🔔 ${this.t('settings.sfx')}</span>
+          <input type="range" min="0" max="100" step="5" value="${pct(s.sfx)}" data-setting="sfx" aria-valuetext="${pct(s.sfx)}%">
+          <output>${pct(s.sfx)}%</output>
+        </label>
+        <label class="setting${canVibrate ? '' : ' setting-off'}">
+          <span>📳 ${this.t('settings.vibrate')}</span>
+          <input type="checkbox" data-setting="vibrate"${s.vibrate ? ' checked' : ''}${canVibrate ? '' : ' disabled'}>
+          <output>${s.vibrate ? this.t('settings.on') : this.t('settings.off')}</output>
+        </label>
+        <label class="setting">
+          <span>✨ ${this.t('settings.motion')}</span>
+          <select data-setting="motion">${motion}</select>
+        </label>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-ghost" data-action="howto-reset">${this.t('settings.howtoReset')}</button>
+        <button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button>
       </div>`;
   },
   infoHtml(confirmReset = false) {
@@ -422,6 +770,7 @@ export const UI = {
       <div class="panel-kicker">${this.t('info.date')} · ${this.t('info.place')}</div>
       <h2>${this.t('info.title')}</h2>
       <p class="panel-copy">${this.t('info.about')}</p>
+      <p class="panel-venue"><span aria-hidden="true">📍</span> ${this.t('info.venue')} · <a href="https://www.instagram.com/cena_della_ditta/" target="_blank" rel="noopener noreferrer">@cena_della_ditta</a></p>
       <h3>${this.t('info.rules')}</h3>
       <ul class="rules-list">
         <li>${this.t('info.rule1')}</li>
@@ -450,11 +799,72 @@ export const UI = {
       <div class="result-score">${Save.total()}<small>${this.t('pagella.total')}</small></div>
       <h3>${this.t('pagella.medals')}</h3>
       <div class="pagella-table">${rows}</div>
+      <div class="result-line"><span>${this.t('pagella.streak')}</span><b>🔥 ${Save.data.streak || 0}</b></div>
+      <div class="result-line"><span>${this.t('pagella.bestStreak')}</span><b>🔥 ${Save.data.bestStreak || 0}</b></div>
       <div class="result-line"><span>${this.t('pagella.tables')}</span><b>${Save.data.tableViolations}</b></div>
       <div class="result-line"><span>${this.t('pagella.panettone')}</span><b>${Save.data.panettone}</b></div>
       <div class="result-line"><span>${this.t('pagella.tickets')}</span><b>${Save.data.tickets}</b></div>
       <p class="panel-note">${this.t('pagella.seeYou')}</p>
-      <div class="panel-actions"><button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button></div>`;
+      <div class="panel-actions">
+        <button class="btn btn-ghost btn-share" data-action="share-pagella">📸 ${this.t('btn.share')}</button>
+        <button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button>
+      </div>`;
+  },
+  shareResultPayload(result) {
+    const lines = [];
+    if (result.best !== undefined) lines.push({ label: this.t('results.best'), value: `${Save.medalLabel(result.bestMedal || result.medal)} ${result.best}` });
+    if (result.tableViolations) lines.push({ label: this.t('results.tables'), value: String(result.tableViolations) });
+    if (result.panettone) lines.push({ label: this.t('results.panettone'), value: String(result.panettone) });
+    if (result.tickets) lines.push({ label: this.t('results.tickets'), value: String(result.tickets) });
+    if (result.hits !== undefined && result.thrown !== undefined) lines.push({ label: this.t('results.hits'), value: `${result.hits}/${result.thrown}` });
+    if (result.accuracy !== undefined) lines.push({ label: this.t('results.accuracy'), value: `${result.accuracy}%` });
+    if (result.tris !== undefined) lines.push({ label: this.t('results.tris'), value: String(result.tris) });
+    if (result.perfects !== undefined && result.id === 'outfit') lines.push({ label: this.t('results.perfects'), value: `${result.perfects}/8` });
+    if (result.maxCombo) lines.push({ label: this.t('results.maxCombo'), value: `×${result.maxCombo}` });
+    lines.push(...this.extraLines(result));
+    const next = result.nextMedal
+      ? `${this.t('results.nextMedal')}: ${result.nextMedal.medal} ${result.nextMedal.target}`
+      : `🥇 ${this.t('results.goldEarned')}`;
+    return {
+      kind: 'result',
+      lang: this.lang,
+      slug: result.id || 'result',
+      title: result.title || this.t('results.title'),
+      score: result.score,
+      scoreLabel: this.t('results.score'),
+      medal: Save.medalLabel(result.medal),
+      record: !!result.record,
+      recordLabel: this.t('results.newRecord'),
+      next,
+      message: result.message || '',
+      lines,
+      unlockText: result.unlocked ? this.t('results.unlock') : '',
+      dailyText: result.daily
+        ? `${this.t('results.dailyDone')}${result.daily.streak > 0 ? ` · 🔥 ×${result.daily.streak}` : ''}`
+        : ''
+    };
+  },
+  sharePagellaPayload() {
+    const rows = GAMES.map((game) => ({
+      name: game.title[this.lang],
+      score: Save.data.scores[game.id] || 0,
+      medal: Save.medalLabel(Save.data.medals[game.id] || 0)
+    }));
+    return {
+      kind: 'pagella',
+      lang: this.lang,
+      kicker: `${this.t('info.date')} · ${this.t('info.place')}`,
+      title: this.t('pagella.title'),
+      rank: Save.dinnerRank(this.lang),
+      total: Save.total(),
+      totalLabel: this.t('pagella.total'),
+      rows,
+      streak: Save.data.streak || 0,
+      bestStreak: Save.data.bestStreak || 0,
+      streakLabel: this.t('pagella.streak'),
+      bestLabel: this.t('pagella.bestStreak'),
+      seeYou: this.t('pagella.seeYou')
+    };
   },
   pauseHtml() {
     return `
@@ -465,6 +875,7 @@ export const UI = {
         <button class="btn btn-red" data-action="resume">${this.t('btn.resume')}</button>
         <button class="btn btn-cream" data-action="retry">${this.t('btn.restart')}</button>
         <button class="btn btn-cream" data-action="hub">${this.t('btn.hub')}</button>
+        <button class="btn btn-ghost" data-action="howto-pause">? ${this.t('btn.howto')}</button>
       </div>`;
   },
   outfitHtml() {

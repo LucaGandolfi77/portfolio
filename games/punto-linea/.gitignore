@@ -1,0 +1,7 @@
+node_modules/
+dist/
+blender/kit.raw.glb
+blender/textures/
+blender/__pycache__/
+playwright-report/
+test-results/

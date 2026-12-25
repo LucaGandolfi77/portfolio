@@ -52,7 +52,6 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
 
   addAreas(groundBatch);
   addWaterways(groundBatch);
-  addRailways(groundBatch);
   addRoads(groundBatch);
   addPiazzas(groundBatch);
 
@@ -322,14 +321,6 @@ function stironeBand(flat: number[], westBase: number, eastBase: number): number
   return poly;
 }
 
-function addRailways(batch: TriBatch): void {
-  for (const railway of FIDENZA.railways) {
-    ribbon(batch, railway.pts, 0.55, 0.018, 0x8d8371);
-    ribbon(batch, railway.pts, 0.1, 0.029, 0x494844);
-    ribbon(batch, railway.pts, 0.1, 0.03, 0x6a6860);
-  }
-}
-
 const ROAD_COLORS: Record<string, number> = {
   primary: 0x69665e,
   secondary: 0x716d63,
@@ -355,36 +346,66 @@ function addRoads(batch: TriBatch): void {
   });
 }
 
+/* A flat triangle on the ground, wound so it faces up. */
+function groundTri(batch: TriBatch, y: number, ax: number, az: number, bx: number, bz: number, cx: number, cz: number, color: number): void {
+  const ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+  if (ny >= 0) batch.tri(ax, y, az, bx, y, bz, cx, y, cz, color);
+  else batch.tri(ax, y, az, cx, y, cz, bx, y, bz, color);
+}
+
+/* A fan around (x, z) from angle `from` to angle `to` (radians, |to - from| <= PI). */
+function groundArc(batch: TriBatch, y: number, x: number, z: number, radius: number, from: number, to: number, color: number): void {
+  const steps = Math.max(1, Math.ceil(Math.abs(to - from) / (Math.PI / 6)));
+  for (let k = 0; k < steps; k++) {
+    const a = from + ((to - from) * k) / steps, b = from + ((to - from) * (k + 1)) / steps;
+    groundTri(batch, y, x, z, x + Math.cos(a) * radius, z + Math.sin(a) * radius, x + Math.cos(b) * radius, z + Math.sin(b) * radius, color);
+  }
+}
+
+/**
+ * A strip along a polyline. Each segment is its own quad; where the line turns, a round join
+ * fills the wedge on the outer side, and both ends are rounded, so streets that bend or meet at
+ * a junction show no gaps.
+ */
 function ribbon(batch: TriBatch, flat: number[], width: number, y: number, color: number): void {
-  const count = flat.length / 2;
+  /* Drop repeated points, so every segment has a direction. */
+  const pts: number[] = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) {
+    const n = pts.length;
+    if (n && Math.hypot(flat[i] - pts[n - 2], flat[i + 1] - pts[n - 1]) < 0.01) continue;
+    pts.push(flat[i], flat[i + 1]);
+  }
+  const count = pts.length / 2;
   if (count < 2) return;
   const half = width / 2;
+  const dirs: Array<[number, number]> = [];
   for (let i = 0; i < count - 1; i++) {
-    const ax = flat[i * 2];
-    const az = flat[i * 2 + 1];
-    const bx = flat[i * 2 + 2];
-    const bz = flat[i * 2 + 3];
-    const dx = bx - ax;
-    const dz = bz - az;
+    const dx = pts[i * 2 + 2] - pts[i * 2], dz = pts[i * 2 + 3] - pts[i * 2 + 1];
     const length = Math.hypot(dx, dz);
-    if (length < 0.01) continue;
-    const nx = (dz / length) * half;
-    const nz = (-dx / length) * half;
-    batch.quadUp(
-      ax + nx,
-      y,
-      az + nz,
-      bx + nx,
-      y,
-      bz + nz,
-      bx - nx,
-      y,
-      bz - nz,
-      ax - nx,
-      y,
-      az - nz,
-      color
-    );
+    dirs.push([dx / length, dz / length]);
+  }
+  for (let i = 0; i < count - 1; i++) {
+    const ax = pts[i * 2], az = pts[i * 2 + 1], bx = pts[i * 2 + 2], bz = pts[i * 2 + 3];
+    const nx = dirs[i][1] * half, nz = -dirs[i][0] * half;
+    batch.quadUp(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz, ax - nx, y, az - nz, color);
+  }
+  /* Joins: only on the outer side of the turn, where the two quads leave a wedge open. */
+  for (let i = 1; i < count - 1; i++) {
+    const [d1x, d1z] = dirs[i - 1], [d2x, d2z] = dirs[i];
+    const turn = Math.atan2(d1x * d2z - d1z * d2x, d1x * d2x + d1z * d2z);
+    if (Math.abs(turn) < 0.04) continue;
+    const side = (d1z * (d2x - d1x) - d1x * (d2z - d1z)) < 0 ? 1 : -1;
+    const from = Math.atan2(-d1x * side, d1z * side);
+    groundArc(batch, y, pts[i * 2], pts[i * 2 + 1], half, from, from + turn, color);
+  }
+  /* Round ends: half a disc beyond each end of the line. */
+  const caps: Array<[number, number, number, number]> = [
+    [pts[0], pts[1], -dirs[0][0], -dirs[0][1]],
+    [pts[count * 2 - 2], pts[count * 2 - 1], dirs[count - 2][0], dirs[count - 2][1]]
+  ];
+  for (const [x, z, ox, oz] of caps) {
+    const out = Math.atan2(oz, ox);
+    groundArc(batch, y, x, z, half, out - Math.PI / 2, out + Math.PI / 2, color);
   }
 }
 
@@ -450,6 +471,7 @@ interface EdgeCandidate {
 }
 
 function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld, details: StreetDetails, windows:WindowPlacement[], detailed:boolean): void {
+  if (building.kind === 'roof') { addCanopy(batch, building); return; }
   const pts = building.poly;
   const count = pts.length / 2;
   const ccw = signedArea(pts) > 0;
@@ -506,7 +528,43 @@ function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collisio
 }
 
 // Distant buildings retain their surveyed footprint, height and roof silhouette.
+/** Station and market shelters: a thin roof on slender pillars that people walk under. */
+function addCanopy(batch: TriBatch, b: FidenzaBuilding): void {
+  const pts = b.poly, h = Math.max(3.4, Math.min(4.6, b.h + 0.8));
+  batch.polygonTop(pts, h + 0.22, 0x8f8b84);
+  const ccw = signedArea(pts) > 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    const j = (i + 2) % pts.length, ax = pts[i], az = pts[i + 1], bx = pts[j], bz = pts[j + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < .1) continue;
+    const ox = (ccw ? 1 : -1) * (bz - az) / len, oz = (ccw ? -1 : 1) * (bx - ax) / len;
+    batch.wallQuad(ax, az, bx, bz, h, h + 0.22, ox, oz, 0x6f6b64);
+    batch.wallQuad(ax, az, bx, bz, h - 0.01, h, -ox, -oz, 0x5d5a54);
+  }
+  // Pillars down the middle of the roof, every 9 m along its longest axis.
+  let cx = 0, cz = 0;
+  for (let i = 0; i < pts.length; i += 2) { cx += pts[i]; cz += pts[i + 1]; }
+  cx /= pts.length / 2; cz /= pts.length / 2;
+  let best = 0, ux = 1, uz = 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    const j = (i + 2) % pts.length, len = Math.hypot(pts[j] - pts[i], pts[j + 1] - pts[i + 1]);
+    if (len > best) { best = len; ux = (pts[j] - pts[i]) / len; uz = (pts[j + 1] - pts[i + 1]) / len; }
+  }
+  const inside = (x: number, z: number) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+      if ((pts[i + 1] > z) !== (pts[j + 1] > z) && x < (pts[j] - pts[i]) * (z - pts[i + 1]) / (pts[j + 1] - pts[i + 1]) + pts[i]) hit = !hit;
+    }
+    return hit;
+  };
+  for (let d = -best; d <= best; d += 9) {
+    const x = cx + ux * d, z = cz + uz * d;
+    if (inside(x, z)) batch.box(0.26, h, 0.26, x, h / 2, z, 0x7d7a73, Math.atan2(ux, uz));
+  }
+}
+
 function addDistantBuilding(batch:TriBatch,b:FidenzaBuilding) {
+  if (b.kind === 'roof') { addCanopy(batch, b); return; }
   const pts=b.poly, ccw=signedArea(pts)>0, wall=isTower(b)?0xd8c8ac:wallColor(b);
   for(let i=0;i<pts.length;i+=2){
     const j=(i+2)%pts.length, ax=pts[i],az=pts[i+1],bx=pts[j],bz=pts[j+1];

@@ -224,7 +224,7 @@
     var text = who + ': ' + fmt(node.t);
     if (extra) text += ' ' + extra;
     if (node.opts && node.opts.length) {
-      text += ' Opzioni: ' + node.opts.map(function (o) { return fmt(o.l); }).join(' / ') + '.';
+      text += (SC.lang === 'en' ? ' Options: ' : ' Opzioni: ') + node.opts.map(function (o) { return fmt(o.l); }).join(' / ') + '.';
     }
     setTranscript(text);
   };

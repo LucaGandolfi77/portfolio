@@ -1,0 +1,137 @@
+{
+  "scene": "Abisso300_Studio",
+  "engine": "CYCLES",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "frame_range": [
+    1,
+    240
+  ],
+  "collections": {
+    "WATCH_ABISSO": 385,
+    "STUDIO": 8,
+    "LIGHTS": 15,
+    "CAMERAS": 7,
+    "ANIMATION": 5
+  },
+  "cameras": {
+    "CAM_Hero_Front": true,
+    "CAM_Dial_Macro": true,
+    "CAM_Bezel_Crown": true,
+    "CAM_Bracelet_Clasp": true,
+    "CAM_Lume_Night": true,
+    "CAM_Wide_Studio": true,
+    "ANIM_Cam_Hero": true,
+    "ANIM_Cam_Macro": true
+  },
+  "markers": [
+    [
+      "S1_Wide",
+      1,
+      "CAM_Wide_Studio"
+    ],
+    [
+      "S2_HeroOrbit",
+      43,
+      "ANIM_Cam_Hero"
+    ],
+    [
+      "S3_DialMacro",
+      85,
+      "ANIM_Cam_Macro"
+    ],
+    [
+      "S4_Bracelet",
+      109,
+      "CAM_Bracelet_Clasp"
+    ],
+    [
+      "S5_LumeNight",
+      145,
+      "CAM_Lume_Night"
+    ],
+    [
+      "S6_HeroFinal",
+      181,
+      "CAM_Hero_Front"
+    ]
+  ],
+  "animation": {
+    "ANIM_Cam_Hero": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Hero": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Cam_Macro": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Macro": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Hand_Chrono": {
+      "action": true,
+      "fcurves": 1
+    },
+    "Hand_SmallSeconds": {
+      "action": true,
+      "fcurves": 1
+    },
+    "Hand_MinCounter": {
+      "action": true,
+      "fcurves": 1
+    },
+    "Bezel_Root": {
+      "action": true,
+      "fcurves": 1
+    },
+    "Pusher_2H_Moving": {
+      "action": true,
+      "fcurves": 1
+    }
+  },
+  "root_location": [
+    0.0,
+    -0.001,
+    0.1289
+  ],
+  "root_tilt_deg": 58.0,
+  "watch_bounds": {
+    "x": [
+      -0.0225,
+      0.0265
+    ],
+    "y": [
+      -0.0163,
+      0.0633
+    ],
+    "z": [
+      0.0752,
+      0.1511
+    ],
+    "height_m": 0.0759
+  },
+  "fonts": [
+    {
+      "name": "Liberation Sans Bold",
+      "packed": true
+    }
+  ],
+  "unpacked_images": [],
+  "object_count": 505,
+  "mesh_count": 425,
+  "material_count": 27,
+  "text_count": 28,
+  "light_count": 15,
+  "camera_count": 9,
+  "approx_base_tris": 56066,
+  "errors": [],
+  "warnings": []
+}

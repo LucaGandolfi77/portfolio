@@ -1,3 +1,4 @@
+/// <reference types="vite-plugin-pwa/client" />
 /**
  * PWA: registrazione del service worker, prompt d'installazione, stato
  * offline e Wake Lock (lo schermo non si deve spegnere mentre si gioca).
@@ -7,7 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 export function initPwa({ onInstallAvailable, onInstalled, onOffline, onToast }) {
   /* ------------------------------------------------------ service worker */
   if ('serviceWorker' in navigator) {
-    window.__bucioUpdate = registerSW({
+    /** @type {any} */ (window).__bucioUpdate = registerSW({
       immediate: true,
       onNeedRefresh() {
         onToast?.('Aggiornamento pronto: ricarica la pagina 🕳️');
@@ -36,7 +37,7 @@ export function initPwa({ onInstallAvailable, onInstalled, onOffline, onToast })
   const isIos = () =>
     /iphone|ipad|ipod/i.test(navigator.userAgent) && !('standalone' in navigator);
   const standalone =
-    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    window.matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone === true;
 
   onInstallAvailable?.(!standalone && (deferred !== null || !isIos()));
 

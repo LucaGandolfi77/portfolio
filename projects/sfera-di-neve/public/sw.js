@@ -1,0 +1,96 @@
+// versioning:start
+const __VERSIONED_APP_ID = "sfera-di-neve";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["sfera-di-neve-"];
+// versioning:end
+
+/* Sfera di Neve — service worker offline.
+   Precacha la shell e la prima visita; poi cache-first per gli asset con hash
+   di Vite. La navigazione prova la rete e ripiega su index.html in cache. */
+
+const CACHE = __VERSIONED_CACHE_NAME;
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/favicon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  const scope = new URL('./', self.location.href);
+  if (!url.href.startsWith(scope.href)) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((hit) => hit || caches.match('./index.html')),
+        ),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request));
+    }),
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
+});

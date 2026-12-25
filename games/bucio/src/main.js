@@ -8,7 +8,8 @@ import { makeRng, isTouchDevice, store } from './core/utils.js';
 
 import { THEMES, THEME_IDS, currentTheme, setTheme, randomTheme, setScale } from './world/themes.js';
 import { applyLayout, MAP, groundY } from './world/layout.js';
-import { applyPalette } from './world/palette.js';
+import { applyPalette, P } from './world/palette.js';
+import { buildWeather, updateWeather } from './world/weather.js';
 import {
   buildTerrain,
   buildSea,
@@ -21,7 +22,7 @@ import {
 import { buildSky, buildClouds, buildLights, animateSky, aimSun } from './world/sky.js';
 import { cloudUniforms } from './world/cloudlight.js';
 import { PropWorld } from './world/propworld.js';
-import { loadKit, kitReady, kitSize } from './world/kit.js';
+import { loadKit, kitReady, kitSize, kitGeometry } from './world/kit.js';
 import { SPAWNS } from './world/layout.js';
 
 import { createHoles, R0, TIERS } from './game/hole.js';
@@ -29,8 +30,16 @@ import { createBrain } from './game/ai.js';
 import { HoleCamera } from './game/camera.js';
 import { Effects } from './game/effects.js';
 import { Director } from './game/director.js';
-import { PowerUps, applyPower } from './game/powerups.js';
+import { PowerUps, applyPower, POWERS } from './game/powerups.js';
 import { MODES, MODE_IDS, DEFAULT_MODE, mode, propDensity } from './game/modes.js';
+import {
+  loadProfile,
+  skinById,
+  skinState,
+  setSkin as saveSkin,
+  missionState,
+  recordRun,
+} from './game/progression.js';
 
 import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
@@ -69,6 +78,7 @@ scene.add(visuals, lightRig);
 let sea = null;
 let clouds = null;
 let lights = null;
+let weather = null;
 
 function disposeChildren(group) {
   const dead = [];
@@ -106,6 +116,8 @@ function buildVisuals() {
   visuals.add(buildSidewalks());
   visuals.add(buildPonds());
   visuals.add(buildSky());
+  weather = buildWeather(themeId);
+  visuals.add(weather);
   clouds = buildClouds();
   visuals.add(clouds);
   lights = buildLights(lightRig);
@@ -132,12 +144,39 @@ const powers = new PowerUps(scene, { rng: makeRng(5150) });
 let world = null;
 let director = null;
 
+/* ------------------------------------------------------ profilo e skin */
+let profile = loadProfile();
+let missions = missionState();
+let skin = skinById(profile.skin);
+
+function refreshProgress() {
+  profile = loadProfile();
+  missions = missionState();
+  skin = skinById(profile.skin);
+  screens.setProgress(profile, missions);
+}
+
+function chooseSkin(id) {
+  if (!saveSkin(id, profile)) {
+    hud.toast('Skin bloccata: cresci di livello per sbloccarla');
+    screens.setProgress(loadProfile(), missions);
+    return false;
+  }
+  profile = loadProfile();
+  skin = skinById(profile.skin);
+  player.setSkin(skin);
+  screens.setProgress(profile, missions);
+  hud.toast(`Skin del buco: ${skin.name} — ${skin.desc}`, 2200);
+  return true;
+}
+
 const screens = new Screens({
   onPlay: () => startMatch(),
   onResume: () => resume(),
   onQuit: () => toMenu(),
   onTheme: (id) => chooseTheme(id),
   onMode: (id) => chooseMode(id),
+  onSkin: (id) => chooseSkin(id),
   onQuality: (q) => {
     store.set('bucio.quality', q);
     engine.applyQuality(q);
@@ -184,14 +223,22 @@ const debug = {
   director: null,
   clouds: cloudUniforms,
   autopilot: null,
+  powerKitMeshes: 0,
   start: () => startMatch(),
   theme: (id) => chooseTheme(id, { silent: true }),
   themeId: () => currentTheme().id,
   themes: THEME_IDS,
   power: (id) => applyPower(player, id, { rivals: holes }),
+  pickup: (id) => director?.onPickup(player, { id, ...POWERS[id] }, { x: player.x, z: player.z, y: 0 }),
   mode: () => modeId,
   modes: MODE_IDS,
   setMode: (id) => chooseMode(id, { silent: true }),
+  profile: () => loadProfile(),
+  missions: () => missionState(),
+  skin: () => skin.id,
+  skill: (id) => chooseSkin(id),
+  skins: () => skinState(),
+  weather: () => weather?.children[0]?.name ?? null,
   /** Avanza la simulazione senza renderizzare: utilissimo per i test. */
   ff(seconds, dtStep = 1 / 60) {
     const n = Math.round(seconds / dtStep);
@@ -203,7 +250,7 @@ const debug = {
     return engine.time;
   },
 };
-window.__bucio = debug;
+/** @type {any} */ (window).__bucio = debug;
 
 /* ========================================================== mondo e match */
 
@@ -231,8 +278,20 @@ function buildWorld(density) {
         if (!h.isPlayer) return;
         audio.tier();
         cam.shake(0.35);
-        hud.toast(`Livello ${tier}: ${TIERS[tier].name} — ${TIERS[tier].perk}`);
+        cam.kick(0.6);
+        hud.banner(
+          `LIVELLO ${tier}: ${TIERS[tier].name.toUpperCase()}`,
+          TIERS[tier].perk,
+          '#ffd15c'
+        );
+        fx.ring(h.x, h.z, h.r * 0.5, h.r * 4.2, 0.8, P.gold);
+        fx.confetti(h.x, 1.2, h.z, [P.gold, P.coral, P.mint, P.lemon], 36, 1.8);
         buzz([20, 60, 30]);
+      },
+      onCombo: (h) => {
+        if (h.combo === 9 || h.combo === 15 || h.combo === 21) {
+          hud.banner(`COMBO x${h.combo}`, 'Punti bonus in crescita!', '#ffb04a');
+        }
       },
       onGoldSpawn: (g) => {
         cam.shake(0.25);
@@ -244,12 +303,18 @@ function buildWorld(density) {
       },
       onPower: (h, info) => {
         hud.toast(`${info.label}: ${info.desc}${info.amount ? ` (+${info.amount})` : ''}`);
+        hud.banner(info.label, info.desc, `#${(info.color ?? 0xffd15c).toString(16).padStart(6, '0')}`);
+        if (info.label === 'GELO') audio.freeze();
+        else audio.power();
         buzz([18, 40, 18]);
         cam.shake(0.45);
+        cam.kick(0.35);
+        fx.confetti(h.x, 1.2, h.z, [info.color ?? 0xffd15c, P.white, P.lemon], 22, 1.4);
       },
       onBite: (h) => {
         if (h.isPlayer) {
           cam.shake(0.9);
+          cam.kick(1.1);
           buzz([60, 40, 90]);
           flashHurt();
         }
@@ -257,17 +322,36 @@ function buildWorld(density) {
       onEliminate: (win, lose) => {
         if (win.isPlayer) {
           buzz([80, 50, 120]);
+          cam.kick(1.2);
           const left = holes.filter((h) => !h.out).length;
-          if (left === 1) hud.toast("Sei l'ultimo buco in piedi! 🕳️", 2800);
+          fx.confetti(lose.x, 1.4, lose.z, [P.gold, P.coral, P.lemon], 48, 2.1);
+          if (left === 1) {
+            hud.banner('ULTIMO IN PIEDI!', 'Hai divorato tutti gli altri', '#ffd15c');
+          } else {
+            hud.banner(`${lose.name.toUpperCase()} ELIMINATO`, `Restano ${left - 1} rivali`, '#ff9d9d');
+          }
         } else if (lose.isPlayer) {
           hud.toast(`${win.name} ti ha divorato: partita finita`, 2400);
         }
       },
       onEnd: (res) => {
+        const theme = currentTheme().id;
+        const key = `bucio.best.${res.mode}.${theme}`;
+        const old = res.mode === DEFAULT_MODE ? store.get(`bucio.best.${theme}`, 0) : 0;
+        const rec = Math.max(store.get(key, 0), old, store.get('bucio.best', 0));
+        res.record = res.player.score > rec;
+        const summary = recordRun(res);
+        refreshProgress();
         setState('results');
         touchCtl.show(false);
         wake.release();
-        screens.showResults(res);
+        screens.showResults(res, summary);
+        if (summary.leveledUp) {
+          audio.levelUp();
+          hud.toast(`Livello ${summary.levelAfter}! Nuove skin sbloccate`, 2600);
+        } else if (summary.xp.missions > 0) {
+          audio.mission();
+        }
       },
     },
   });
@@ -331,7 +415,12 @@ function chooseMode(id, { silent = false } = {}) {
   screens.refreshBest();
   if (!silent) {
     const m = mode(modeId);
-    hud.toast(`${m.emoji} ${m.name} — ${m.knockout ? 'il morso è definitivo' : 'i rivali si rimettono in gioco'}`);
+    const rule = m.knockout
+      ? 'il morso è definitivo'
+      : m.id === 'oro'
+        ? 'caccia al tesoro, oro ogni 10 secondi'
+        : 'i rivali si rimettono in gioco';
+    hud.toast(`${m.emoji} ${m.name} — ${rule}`);
   }
 }
 
@@ -358,6 +447,7 @@ function resetHoles() {
     h.pulse = null;
     h.invuln = 1;
     h.stun = 0;
+    h.frozen = 0;
     h.eaten = 0;
     h.kills = 0;
     h.bestR = R0;
@@ -365,8 +455,13 @@ function resetHoles() {
     h.satiety = 0;
     h.lastVictim = null;
     h.idleT = 0;
+    h.comboT = 0;
+    h._chomp = 0;
+    h._tierPop = 0;
+    h.justPulsed = false;
     h.resetPowers();
     h.input.mag = 0;
+    if (h.isPlayer) h.setSkin(skin);
     h.group.position.set(h.x, groundY(h.x, h.z), h.z);
     h.group.scale.setScalar(R0);
   });
@@ -470,6 +565,7 @@ let hudAcc = 0;
 function step(dt, t) {
   if (sea) animateSea(sea, t);
   if (clouds) animateSky(clouds, dt);
+  if (weather) updateWeather(weather, dt, state === 'playing' ? player : null);
   cloudUniforms.uCloudTime.value = t;
 
   if (state === 'playing' && director) {
@@ -479,7 +575,9 @@ function step(dt, t) {
     cam.update(dt, player);
 
     const sp = Math.hypot(player.vx, player.vz);
-    if (sp > player.speed * 0.72 && rng() < dt * 26) fx.trail(player.x, player.z, player.r * 0.85);
+    if (sp > player.speed * 0.72 && rng() < dt * 26) {
+      fx.trail(player.x, player.z, player.r * 0.85, player.powers.turbo > 0 ? skin.accent : P.sandDark);
+    }
 
     hudAcc += dt;
     if (hudAcc > 0.08) {
@@ -489,7 +587,7 @@ function step(dt, t) {
       hud.setTier(player.tier);
       hud.setSize(player.r);
       hud.setBoard(director.board());
-      hud.setCombo(player.combo);
+      hud.setCombo(player.combo, player.comboT / 1.5);
       hud.setPowers(player.powers);
       hud.setPulseReady(player.pulseReady);
       touchCtl.setPulseReady(player.pulseReady);
@@ -508,7 +606,7 @@ function step(dt, t) {
   if (world && state !== 'paused') world.update(dt, t, holes);
   fx.update(dt);
   hud.update(dt);
-  if (world && state === 'playing') minimap.update(dt, holes, world.golds, t);
+  if (world && state === 'playing') minimap.update(dt, holes, world.golds, t, powers.active);
   const q = QUALITY[engine.quality];
   aimSun(lights, cam.look, cam.dist, { size: q.shadowSize, soft: q.soft ?? 1.5 });
 }
@@ -555,6 +653,7 @@ async function doInstall() {
 
 function boot() {
   screens.setMode(modeId);
+  refreshProgress();
   screens.show('menu');
   screens.refreshBest();
   screens.hideLoader();
@@ -571,6 +670,10 @@ kitReady(themeId).then(() => {
   resetHoles();
   cam.orbit(0, { x: 0, y: 0, z: 0 }, orbitRadius());
   engine.start(step);
+  // le gemme dei potenziamenti scolpite in Blender arrivano in sottofondo
+  loadKit('powers').then((ok) => {
+    if (ok) debug.powerKitMeshes = powers.applyKit((id) => kitGeometry(`power-${id}`, 'powers'));
+  });
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(boot, 40)));
   // gli altri kit si scaricano dopo, uno alla volta, per i cambi di scena
   setTimeout(async () => {

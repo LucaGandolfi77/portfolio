@@ -204,3 +204,57 @@ dl#end-stats dd { margin: 0; text-align: right; font-weight: 800; }
 #dialog button { float: right; padding: 0.5em 1.4em; font-size: 1rem; }
 #map-canvas { width: 100%; height: auto; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.3); margin-top: 8px; }
 #map-quests { list-style: none; padding: 0; text-align: left; font-size: 0.88rem; margin: 6px 0; }
+
+/* ---------- onboarding, help & mobile polish ---------- */
+#menu footer { flex-wrap: wrap; justify-content: center; }
+#menu footer button, #menu #tabs button { min-height: 44px; }
+#menu footer button { font-size: 0.78rem; padding: 0.5em 0.9em; }
+#coach {
+  position: fixed; left: 50%; top: calc(46px + env(safe-area-inset-top)); transform: translateX(-50%);
+  z-index: 8; width: min(430px, calc(100vw - 20px)); display: flex; gap: 10px; align-items: flex-start;
+  padding: 9px 11px; border-radius: 16px; border: 2px solid var(--gold);
+  background: linear-gradient(180deg, rgba(14, 50, 72, 0.97), rgba(7, 28, 45, 0.97));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); pointer-events: auto; text-align: left;
+}
+#coach .coach-icon { font-size: 1.6rem; line-height: 1.1; flex: none; }
+#coach .coach-copy { flex: 1; min-width: 0; }
+#coach small { display: block; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); opacity: 0.9; }
+#coach b { display: block; font-size: 0.95rem; margin: 1px 0 2px; }
+#coach p { margin: 0 0 6px; font-size: 0.78rem; line-height: 1.32; opacity: 0.92; }
+.coach-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.coach-actions button { min-height: 36px; padding: 0.45em 0.9em; font-size: 0.78rem; font-weight: 800; }
+#coach-next { background: linear-gradient(180deg, #ffd66b, #f0a52c); color: #3a2200; }
+#coach-skip { background: transparent; opacity: 0.75; text-decoration: underline; padding-inline: 0.5em; }
+#help .panel { text-align: left; }
+#help .panel h2 { text-align: center; }
+.help-topic { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 8px 10px; margin: 7px 0; }
+.help-topic h3 { margin: 0 0 3px; font-size: 0.9rem; color: var(--gold); }
+.help-topic p { margin: 0; font-size: 0.8rem; line-height: 1.4; opacity: 0.9; }
+#help .row { justify-content: center; }
+#pausebtn, #shopbtn, #mapbtn { min-width: 44px; min-height: 44px; }
+#ult, .ability { touch-action: manipulation; }
+#help, #pause, #end, #levelup, #shop, #storymap { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+@media (max-width: 560px) {
+  #menu { padding-inline: 10px; gap: 8px; }
+  #menu footer { gap: 6px; }
+  #menu footer button { font-size: 0.72rem; }
+  #coach { top: calc(38px + env(safe-area-inset-top)); padding: 7px 9px; gap: 7px; }
+  #coach .coach-icon { font-size: 1.25rem; }
+  #coach p { font-size: 0.72rem; }
+  #pausebtn, #shopbtn, #mapbtn { min-width: 40px; min-height: 40px; }
+  #top { gap: 8px; }
+  #timer { font-size: 1.15rem; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .cards.small { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
+@media (max-height: 430px) {
+  #menu header h1 { font-size: clamp(1.7rem, 7vw, 2.4rem); }
+  #menu header p { font-size: 0.8rem; margin: 2px auto; }
+  #coach { top: calc(30px + env(safe-area-inset-top)); }
+  #coach p { margin-bottom: 4px; }
+  .coach-actions button { min-height: 32px; padding-block: 0.35em; }
+  #hint { font-size: 0.72rem; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #coach { top: auto; bottom: calc(210px + env(safe-area-inset-bottom)); }
+}

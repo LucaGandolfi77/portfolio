@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FIDENZA } from '../data/fidenza';
 import { pointInPolygon, type CollisionWorld, type CircleCollider } from '../data/colliders';
 import { VEHICLES, ZONES, STREET_LABELS } from '../data/town';
+import { TICKET_MACHINE } from '../game/station';
 import { cavour, cavourDistance, cavourPoint, identities, sceneActive, type SceneKind } from '../data/districtIdentities';
 import { districtAt } from './DistrictManager';
 import { GeoBatch, staticMaterial, glowMaterial } from './batch';
@@ -32,7 +33,7 @@ export function districtSites(world:Pick<CollisionWorld,'isFree'>):DistrictSite[
   for(const road of FIDENZA.roads) index(road.pts,road.w/2+1.15);
   for(const water of FIDENZA.waterways??[]) index(water.pts,water.w/2+1.3);
   const wet=FIDENZA.areas.filter(a=>/water|river|reservoir|basin|canal/i.test(a.kind));
-  const fixtures=[...VEHICLES,...STREET_LABELS,...FIDENZA.furniture,...FIDENZA.trees];
+  const fixtures=[...VEHICLES,...STREET_LABELS,...FIDENZA.furniture,...FIDENZA.trees,TICKET_MACHINE];
   const sites:DistrictSite[]=[];
   for(const zone of [...ZONES,cavour]) {
     const identity=identities[zone.id]; if(!identity) continue;

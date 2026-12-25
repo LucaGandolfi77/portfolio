@@ -1,0 +1,12 @@
+{
+  "duration_s": 10.0,
+  "codec": "h264",
+  "pix_fmt": "yuv420p",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24.0,
+  "size_bytes": 2254362,
+  "frames": 240,
+  "seconds": 10.0
+}
+VIDEO_VALID {'duration_s': 10.0, 'codec': 'h264', 'pix_fmt': 'yuv420p', 'width': 1920, 'height': 1080, 'fps': 24.0, 'size_bytes': 2254362, 'frames': 240, 'seconds': 10.0}

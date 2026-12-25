@@ -130,9 +130,9 @@ export function rainEffects(scene: THREE.Scene, world: World) {
     if (!room || (!rain && !autumn) || outside) return;
     const { x, z, w } = room.room;
     const home = room.id === 'casa',
-      both = ['giacomazzi', 'virgy', 'madeleine'].includes(room.id);
-    const left = ['scarlet', 'barcavour'].includes(room.id);
-    const right = ['incontro', 'palta', 'caffenuovo'].includes(room.id);
+      both = ['giacomazzi', 'virgy', 'madeleine', 'dolcevita'].includes(room.id);
+    const left = ['scarlet', 'barcavour', 'lastrega'].includes(room.id);
+    const right = ['incontro', 'palta', 'caffenuovo', 'obelisco', 'meridiana'].includes(room.id);
     if (!home && !left && !right && !both) return;
     pane.visible = true;
     pane.rotation.y = Math.PI / 2;

@@ -1,0 +1,6 @@
+/** Writes into sw.js the list of what the game needs offline. `--check` only compares. */
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)), walk = (d) => readdirSync(root + d, { withFileTypes: true }).filter((e) => !e.name.startsWith('.')).flatMap((e) => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
+export const wanted = () => ['./', './index.html', './styles.css', './manifest.webmanifest', ...['icons/', 'vendor/', 'models/', 'src/'].flatMap(walk).filter((f) => /\.(png|js|csp)$/.test(f)).sort().map((f) => './' + f)];
+export const listed = () => [...readFileSync(root + 'sw.js', 'utf8').split('// files:start')[1].split('// files:end')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const w = wanted(); if (process.argv.includes('--check')) process.exit(JSON.stringify(w) === JSON.stringify(listed()) ? 0 : 1); const s = readFileSync(root + 'sw.js', 'utf8'); writeFileSync(root + 'sw.js', s.replace(/\/\/ files:start[\s\S]*?\/\/ files:end/, `// files:start\n${w.map((f) => `  '${f}',`).join('\n')}\n  // files:end`)); console.log(w.length, 'files'); }

@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "CARTA E SALE — Le parole che il mare riporta",
+  "short_name": "Carta e Sale",
+  "description": "Cinque episodi sull'Isola di Sale in 3D low-poly o edizione manga a inchiostro: un faro, nove barattoli di sale, una madre senza parole e una lingua fatta di luce.",
+  "lang": "it",
+  "display_override": ["standalone", "minimal-ui"],
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape-primary",
+  "background_color": "#06161d",
+  "theme_color": "#06161d",
+  "categories": ["games", "story", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

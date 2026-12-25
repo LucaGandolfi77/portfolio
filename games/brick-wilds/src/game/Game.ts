@@ -24,10 +24,12 @@ import type {
   GameSettings,
   HeroId,
   HouseAddonId,
+  HudScaleValue,
   ModBlockId,
   OutfitId,
   PlotThemeId,
   StoryChapterDef,
+  TouchControlsMode,
   WeaponModeId,
 } from '../data/types';
 import { HeroController } from '../entities/HeroController';
@@ -89,6 +91,10 @@ export interface HudSnapshot {
   swimmingActive: boolean;
   photoMode: boolean;
   autoFire: boolean;
+  touchControls: TouchControlsMode;
+  floatingJoysticks: boolean;
+  leftHanded: boolean;
+  hudScale: HudScaleValue;
   dayPhase: '☀️' | '🌅' | '🌙';
   musicEnabled: boolean;
   comboCount: number;
@@ -1347,7 +1353,11 @@ export class Game {
       const inGrass = this.stage ? this.stage.isInsideStealthGrass(hero.pos) : false;
 
       // Auto-Fire Mode: automatically aim & shoot at the nearest living Synth-Beast!
-      if (this.state.data.settings.autoFire && !hero.downed) {
+      // Manual right-stick aiming always takes priority while dragging the aim joystick.
+      const manualRightStickActive =
+        hero.playerIndex === 0 &&
+        (this.input.touchState.aimActive || Math.hypot(this.input.touchState.aimX, this.input.touchState.aimZ) > 0.2);
+      if (this.state.data.settings.autoFire && !hero.downed && !manualRightStickActive) {
         let nearest: SynthBeast | null = null;
         let bestDist = 24;
         for (const b of this.beasts) {
@@ -1870,6 +1880,10 @@ export class Game {
       swimmingActive: this.heroes.some((h) => h.isSwimming),
       photoMode: this.photoMode,
       autoFire: this.state.data.settings.autoFire,
+      touchControls: this.state.data.settings.touchControls,
+      floatingJoysticks: this.state.data.settings.floatingJoysticks,
+      leftHanded: this.state.data.settings.leftHanded,
+      hudScale: this.state.data.settings.hudScale,
       dayPhase: this.weather.getPhaseLabel(),
       musicEnabled: this.sound.musicEnabled,
       comboCount: this.comboCount,

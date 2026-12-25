@@ -533,3 +533,66 @@ body.night #screen-menu { background: rgba(20, 20, 40, .80); }
   .screen.on { animation: none; }
   * { scroll-behavior: auto !important; }
 }
+
+/* ============================ 0.3.0 — accessibilità, tocco, nuovi giochi ============================ */
+.hdr .back { width: 44px; height: 44px; min-width: 44px; font-size: 20px; }
+.btn.small { min-height: 44px; }
+#menu-actions > .full-game-btn { min-height: 44px; }
+.sky-tab { min-height: 48px; }
+.season-tab { min-height: 56px; }
+.sieve-num { min-height: 42px; }
+.mg-card-box { min-width: 72px; min-height: 72px; }
+.cal-flower { min-height: 38px; }
+.quad-ta:focus-visible, .slider-wrap input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Base dei pulsanti dei minigiochi (prima dipendevano solo dal foglio di stile del browser) */
+.mg-btn {
+  appearance: none; min-height: 44px; padding: 12px 10px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--card2); color: var(--txt);
+  font: inherit; font-weight: 700; font-size: 13px; line-height: 1.35;
+  cursor: pointer; transition: transform .12s, border-color .12s, background .12s;
+}
+.mg-btn:active { transform: scale(.96); }
+.mg-btn.correct { border-color: var(--sage); background: #eef4ec; color: var(--sage-dark); }
+.mg-opt-area .mg-btn { text-align: left; padding: 12px 14px; }
+
+/* Nastro di Turing */
+.mg-tape { display: flex; justify-content: center; gap: 6px; padding: 14px 0 26px; flex-wrap: nowrap; }
+.tape-cell {
+  position: relative; width: 46px; height: 52px; flex: 0 0 46px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--card2);
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; font-size: 20px; color: var(--dim);
+}
+.tape-cell.on { background: #fbe3ea; border-color: var(--pink); color: var(--pink-dark); }
+.tape-cell.read { outline: 3px solid var(--gold); outline-offset: 2px; }
+.tape-cell.read::after {
+  content: '🐾'; position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%); font-size: 16px; line-height: 1;
+}
+body.night .mg-btn { background: var(--card2); }
+body.night .tape-cell { background: var(--card2); }
+body.night .tape-cell.on { background: #40243a; }
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: #6b5545; --dim: #5a473b; --txt: #2b201b;
+    --pink-dark: #8a2743; --gold-dark: #6f5008; --sage-dark: #365234;
+  }
+  body.night {
+    --line: #9a9ad2; --dim: #d6cff2; --txt: #ffffff;
+    --pink-dark: #ffc4d9; --gold-dark: #ffe18f; --sage-dark: #c4e6bf;
+  }
+  .btn, .season-tab, .sky-tab, .flower-card, .letter-card, .chapter-card,
+  .erb-card, .serra-card, .mg-btn, .cal-day, .tape-cell { border-width: 3px; }
+  .btn:focus-visible, .season-tab:focus-visible, .sky-tab:focus-visible,
+  .flower-card:focus-visible, .letter-card:focus-visible, .chapter-card:focus-visible,
+  .erb-card:focus-visible, .serra-card:focus-visible, .petal:focus-visible,
+  .mg-btn:focus-visible, .chip:focus-visible, .sieve-num:focus-visible {
+    outline-width: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .mg-btn:active, .season-tab, .sky-tab, .flower-card:active,
+  .chip:active, .sieve-num:active, .mg-card-box:active { transform: none !important; transition: none !important; }
+}

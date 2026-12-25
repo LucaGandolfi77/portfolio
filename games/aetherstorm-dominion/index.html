@@ -1,26 +1,96 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#d97706" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta
-      name="description"
-      content="Aetherstorm: Dominion — Squad-based 3D tactical RTS PWA with cover, morale, Blender Sync-Kills, Air Superiority, Army Painter, and Planetary Conquest."
-    />
-    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <title>Aetherstorm: Dominion</title>
-  </head>
-  <body>
-    <div id="app">
-      <div id="scene"></div>
-      <div id="ui"></div>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14112b">
+<meta name="description" content="Aetherstorm: La Tessitrice di Tempeste — difendi l'ultimo Faro disegnando la tempesta con i parafulmini. Gioco 3D originale, PWA offline, IT/EN.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="modulepreload" href="../_vendor/three.module.js">
+<link rel="stylesheet" href="style.css">
+<title>Aetherstorm: The Stormweaver</title>
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<main id="ui">
+  <button id="langBtn" class="corner" type="button" aria-label="Language">EN</button>
+
+  <section class="screen" data-screen="title">
+    <header class="logo">
+      <h1 data-i18n="title">AETHERSTORM</h1>
+      <p class="sub" data-i18n="subtitle">La Tessitrice di Tempeste</p>
+    </header>
+    <nav class="menu"></nav>
+    <button id="veteran" class="note" type="button" hidden></button>
+  </section>
+
+  <section class="screen panel" data-screen="map" hidden>
+    <div class="bar"><button class="btn small" data-back="title" data-i18n="back">Indietro</button><span id="mapSparks" class="sparks"></span></div>
+    <div class="diff"><div id="diffSel" class="chips"></div><p id="diffDesc" class="fine"></p></div>
+    <div class="islands"></div>
+  </section>
+
+  <section class="screen panel" data-screen="shop" hidden>
+    <div class="bar"><button class="btn small" data-back="title" data-i18n="back">Indietro</button><h2 data-i18n="shop">Bottega</h2><span id="shopSparks" class="sparks"></span></div>
+    <div class="shopItems"></div>
+  </section>
+
+  <section class="screen panel" data-screen="diary" hidden>
+    <div class="bar"><button class="btn small" data-back="title" data-i18n="back">Indietro</button><h2 data-i18n="diaryTitle">Diario</h2></div>
+    <div class="pages"></div>
+  </section>
+
+  <section class="screen panel" data-screen="settings" hidden>
+    <div class="bar"><button class="btn small" data-back="title" data-i18n="back">Indietro</button><h2 data-i18n="settings">Impostazioni</h2></div>
+    <div class="settingsList"></div>
+  </section>
+
+  <section class="screen story" data-screen="story" hidden>
+    <div class="storyText"></div>
+    <button id="storyNext" class="btn primary" type="button">›</button>
+  </section>
+
+  <section class="screen" data-screen="game" hidden></section>
+</main>
+
+<div id="hud" hidden>
+  <div class="top">
+    <div class="left">
+      <div id="hudTitle" class="hudTitle"></div>
+      <div id="hudWave" class="hudWave"></div>
     </div>
-    <noscript>Aetherstorm: Dominion requires JavaScript and WebGL 2.</noscript>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+    <div class="beacon" aria-label="Beacon">
+      <div class="bfill"><i id="beaconFill"></i></div><b id="beaconTxt"></b>
+    </div>
+    <button id="pauseBtn" class="iconBtn" type="button" aria-label="Pause">❚❚</button>
+  </div>
+  <div id="bossBar" hidden><span id="bossName"></span><div class="bfill boss"><i id="bossFill"></i></div></div>
+  <div id="banner" hidden><span id="bannerTxt"></span><button id="readyBtn" class="btn small" type="button" data-i18n="ready">Pronta!</button></div>
+  <div id="coach" hidden></div>
+  <div id="finger" hidden></div>
+  <div id="toast" hidden></div>
+  <div class="bottom">
+    <div class="charge"><span data-i18n="charge">Carica</span><div id="chargePips"></div><b id="chargeNum"></b></div>
+  </div>
+  <div id="draft" class="overlay" hidden>
+    <h2 id="draftTitle"></h2>
+    <p class="fine" data-i18n="glyphHint"></p>
+    <div id="draftCards"></div>
+    <button id="rerollBtn" class="btn small" type="button" data-i18n="reroll" hidden>Rimescola</button>
+  </div>
+  <div id="pauseMenu" class="overlay" hidden>
+    <h2 data-i18n="pause">Pausa</h2>
+    <button id="resumeBtn" class="btn primary" type="button" data-i18n="resume">Riprendi</button>
+    <button id="restartBtn" class="btn" type="button" data-i18n="restart">Ricomincia</button>
+    <button id="quitBtn" class="btn" type="button" data-i18n="quit">Esci</button>
+  </div>
+  <div id="result" class="overlay" hidden></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
 </html>

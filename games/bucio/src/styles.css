@@ -1149,3 +1149,386 @@ body {
     transition-duration: 0.05s !important;
   }
 }
+
+/* ============================================================ v0.2 — HUD vivo */
+
+.chip-value {
+  display: inline-block;
+  transform-origin: left center;
+}
+
+.chip-value.pop {
+  animation: scorePop 0.28s ease-out;
+}
+
+@keyframes scorePop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.24);
+    color: #fff3c4;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.combo {
+  top: 32%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 13px;
+  border-radius: 18px;
+  background: rgba(10, 18, 30, 0.58);
+  border: 1px solid rgba(255, 209, 92, 0.38);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.combo em {
+  font-style: normal;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  color: var(--mint);
+  text-shadow: none;
+}
+
+.combo i {
+  position: absolute;
+  left: 12px;
+  bottom: 5px;
+  height: 3px;
+  width: 0%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lemon), var(--coral));
+  opacity: 0.95;
+}
+
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 86vw;
+  padding: 11px 26px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(10, 18, 30, 0.86), rgba(10, 18, 30, 0.58));
+  border: 2px solid var(--banner-accent, var(--lemon));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  pointer-events: none;
+  animation: bannerIn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+.banner b {
+  font-size: clamp(20px, 3.4vw, 34px);
+  letter-spacing: 0.12em;
+  color: var(--banner-accent, var(--lemon));
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.banner span {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--cream);
+  opacity: 0.92;
+}
+
+@keyframes bannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.8);
+  }
+}
+
+/* ====================================================== v0.2 — menu e profilo */
+
+.menu-inner {
+  width: min(680px, 100%);
+  padding: 22px 24px 20px;
+}
+
+.menu-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 10px;
+  margin: 0 0 14px;
+  text-align: left;
+}
+
+.menu-panel {
+  background: rgba(6, 14, 24, 0.55);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.profile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.profile-level {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--lemon);
+  text-transform: uppercase;
+}
+
+.profile-head small {
+  font-size: 10.5px;
+  opacity: 0.72;
+  letter-spacing: 0.05em;
+}
+
+.xpbar {
+  margin: 7px 0 6px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.xpbar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--lemon), var(--coral));
+  transition: width 0.5s ease;
+}
+
+.profile-stats {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  opacity: 0.72;
+  line-height: 1.45;
+}
+
+.menu-panel-title {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+
+.daily-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.daily-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.daily-check {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid var(--stroke);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #0d1b2a;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.daily-item.done .daily-check {
+  background: var(--mint);
+  border-color: var(--mint);
+  font-weight: 800;
+}
+
+.daily-item.done .daily-text {
+  opacity: 0.68;
+}
+
+.daily-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily-text i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.daily-text i b {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+  border-radius: inherit;
+}
+
+.daily-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+/* =================================================== v0.2 — risultati e XP */
+
+.res-progress {
+  margin: 0 auto 16px;
+  max-width: 30rem;
+  text-align: left;
+}
+
+.res-xp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+
+.res-xp-head b {
+  color: var(--lemon);
+  font-size: 16px;
+}
+
+.res-xp-head span {
+  color: var(--mint);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.res-progress .xpbar {
+  height: 10px;
+  margin: 6px 0;
+}
+
+.res-xp-detail {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  opacity: 0.65;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.res-unlock {
+  margin: 4px 0 6px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--lemon);
+}
+
+.res-missions {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.res-mission {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  font-size: 11.5px;
+  opacity: 0.75;
+}
+
+.res-mission em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.res-mission.done {
+  opacity: 0.95;
+}
+
+.res-mission.just {
+  color: var(--lemon);
+  font-weight: 700;
+}
+
+.res-mission.just em {
+  color: var(--lemon);
+}
+
+@media (max-width: 560px) {
+  .menu-panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 760px) {
+  .menu-inner {
+    padding: 16px 20px 14px;
+  }
+  .logo-hole {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 5px;
+  }
+  .logo-text {
+    font-size: clamp(38px, 9vh, 58px);
+  }
+  .pitch {
+    margin: 8px auto 10px;
+    font-size: 13px;
+  }
+  .mode-note {
+    margin: -4px auto 10px;
+  }
+  .menu-actions {
+    margin-bottom: 9px;
+    gap: 8px;
+  }
+  .btn-primary {
+    font-size: 18px;
+    padding: 13px 44px;
+  }
+  .best-line {
+    margin-bottom: 9px;
+  }
+  .menu-panels {
+    margin-bottom: 9px;
+  }
+  .menu-panel {
+    padding: 8px 10px;
+  }
+  .settings {
+    padding-top: 10px;
+  }
+  .menu-foot {
+    margin-top: 9px;
+  }
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { PantheonId } from '../data/pantheons.ts';
 
 const BASE = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -10,6 +11,12 @@ const models = new Map<string, GLTF>();
 const pending = new Map<string, Promise<GLTF | null>>();
 const failed = new Set<string>();
 
+export type CardsModelName =
+  | 'cards_olympus'
+  | 'cards_asgard'
+  | 'cards_duat'
+  | 'cards_jade';
+
 export type ModelName =
   | 'study'
   | 'keeper_owl'
@@ -18,7 +25,13 @@ export type ModelName =
   | 'relics'
   | 'shrines'
   | 'table'
-  | 'locations';
+  | 'locations'
+  | CardsModelName;
+
+/** Each pantheon ships its own smaller cards GLB, loaded on demand. */
+export function cardsModelName(pantheon: PantheonId): CardsModelName {
+  return `cards_${pantheon}`;
+}
 
 export function modelUrl(name: ModelName): string {
   return `${BASE}models/${name}.glb`;

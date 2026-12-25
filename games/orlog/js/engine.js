@@ -106,6 +106,7 @@ export function applyFavor(match, side, favorId) {
       break;
     }
     case 'blockRanged': actor.blockAllRanged = true; events.push({ type: 'block', side, kind: 'ranged' }); break;
+    case 'blockAll': actor.blockAllMelee = true; actor.blockAllRanged = true; break;
   }
   return events;
 }
@@ -158,6 +159,12 @@ export function resolve(match, { playerFavor = null, aiFavor = null } = {}) {
     applyFavorEffect(match, 'enemy', favor, events);
   }
 
+  /* Skald: invoking a favor mends 1 HP. */
+  if (playerFavor && player.talents.includes('skald')) {
+    player.hp = Math.min(match.maxHp, player.hp + 1);
+    events.push({ type: 'heal', side: 'player', amount: 1 });
+  }
+
   const p = countFaces(player.dice), a = countFaces(enemy.dice);
   const damageMultiplier = match.mutators.includes('double') ? 2 : 1;
   const meleeBonus = player.talents.includes('warrior') ? 1 : 0;
@@ -179,7 +186,7 @@ export function resolve(match, { playerFavor = null, aiFavor = null } = {}) {
   if (aMelee) events.push({ type: 'damage', side: 'enemy', amount: aMelee });
   if (aRanged) events.push({ type: 'damage', side: 'enemy', amount: aRanged });
 
-  let pSteal = p.steal + (player.talents.includes('trader') ? 1 : 0);
+  let pSteal = p.steal + (player.talents.includes('trader') ? 1 : 0) + (player.relics.includes('ring') ? 1 : 0);
   const pStolen = Math.min(pSteal, enemy.tokens);
   enemy.tokens -= pStolen; player.tokens += pStolen;
   if (pStolen) events.push({ type: 'steal', side: 'player', amount: pStolen });
@@ -236,5 +243,6 @@ function applyFavorEffect(match, side, favor, events) {
       events.push({ type: 'gain', side, amount: favor.extra || favor.value });
       break;
     case 'blockRanged': actor.blockAllRanged = true; events.push({ type: 'block', side, kind: 'ranged' }); break;
+    case 'blockAll': actor.blockAllMelee = true; actor.blockAllRanged = true; break;
   }
 }

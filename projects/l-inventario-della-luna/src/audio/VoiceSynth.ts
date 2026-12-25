@@ -1,4 +1,6 @@
 import type { SpeakerId } from '../data/types';
+import { t } from '../i18n';
+import type { Lang } from '../i18n';
 
 interface VoicePreset {
   rate: number;
@@ -24,6 +26,7 @@ export class VoiceSynth {
   private voices: SpeechSynthesisVoice[] = [];
   private available = false;
   private selectedVoice: SpeechSynthesisVoice | null = null;
+  private lang: Lang = 'it';
 
   constructor() {
     this.refresh();
@@ -47,31 +50,34 @@ export class VoiceSynth {
     if (muted) this.cancel();
   }
 
+  setLanguage(lang: Lang): void {
+    if (this.lang === lang) return;
+    this.lang = lang;
+    this.cancel();
+    this.refresh();
+  }
+
   get isAvailable(): boolean {
     return this.available;
   }
 
   get status(): string {
-    if (!this.available) {
-      return 'Sintesi vocale non disponibile: i sottotitoli restano attivi.';
-    }
-    if (!this.enabled) return 'Voci disattivate.';
-    return this.selectedVoice
-      ? `Voce: ${this.selectedVoice.name}`
-      : 'Voce italiana di sistema.';
+    if (!this.available) return t('voice.unavailable');
+    if (!this.enabled) return t('voice.disabled');
+    return this.selectedVoice ? t('voice.selected', { name: this.selectedVoice.name }) : t('voice.system');
   }
 
-  speak(text: string, speaker: SpeakerId): void {
-    if (speaker === 'CORO') return; // the chorus is carried by music & crowd sound
+  speak(text: string, speaker: SpeakerId): boolean {
+    if (speaker === 'CORO') return false; // the chorus is carried by music & crowd sound
     if (!this.enabled || this.muted || !this.available || typeof window === 'undefined') {
-      return;
+      return false;
     }
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) return false;
     this.cancel();
 
     const preset = PRESETS[speaker];
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'it-IT';
+    utterance.lang = this.lang === 'it' ? 'it-IT' : 'en-US';
     utterance.rate = preset.rate;
     utterance.pitch = preset.pitch;
     utterance.volume = Math.min(1, preset.volume * this.volume);
@@ -87,8 +93,10 @@ export class VoiceSynth {
     this.current = utterance;
     try {
       window.speechSynthesis.speak(utterance);
+      return true;
     } catch {
       this.current = null;
+      return false;
     }
   }
 
@@ -112,12 +120,9 @@ export class VoiceSynth {
     this.voices = voices;
     this.available = voices.length > 0;
 
-    const italian = voices.filter((voice) => voice.lang.toLowerCase().startsWith('it'));
-    if (italian.length) {
-      this.selectedVoice =
-        italian.find((voice) => voice.localService) ?? italian[0] ?? null;
-    } else {
-      this.selectedVoice = null;
-    }
+    const matching = voices.filter((voice) => voice.lang.toLowerCase().startsWith(this.lang));
+    this.selectedVoice = matching.length
+      ? (matching.find((voice) => voice.localService) ?? matching[0] ?? null)
+      : null;
   }
 }

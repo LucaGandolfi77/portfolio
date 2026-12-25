@@ -4,7 +4,7 @@ import type { CardFlair } from '../core/pack-sim.ts';
 import { PANTHEONS } from '../data/pantheons.ts';
 import { getCardArtTexture } from './card-art-gen.ts';
 import { createProceduralRelicMesh } from './fallback-meshes.ts';
-import { cachedModel, prepareModelMaterials } from './assets.ts';
+import { cachedModel, cardsModelName, loadModel, prepareModelMaterials } from './assets.ts';
 
 const HOLO_VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -16,13 +16,16 @@ void main() {
 }
 `;
 
+/* Transparent holographic film laid over the Blender bas-relief card. Commons
+   (bronze, no flair) get no film at all; silver/gold/mythic and fancy flairs
+   receive progressively stronger spectral sheen on top of their glossier
+   Blender materials. */
 const HOLO_FRAGMENT = /* glsl */ `
-uniform sampler2D uMap;
 uniform float uTime;
 uniform vec2 uTilt;
 uniform float uHoloStrength;
 uniform float uFlairMode; // 0=standard, 1=prismatic, 2=solar, 3=void
-uniform float uPortal;
+uniform float uPortal;    // 1 = discard the mythic portal window
 varying vec2 vUv;
 varying vec3 vNormalView;
 
@@ -32,13 +35,12 @@ vec3 spectral(float x) {
 
 void main() {
   if (uPortal > 0.5) {
-    vec2 p = abs(vUv - vec2(0.5, 0.61));
-    vec2 q = max(p - vec2(0.31, 0.2), 0.0);
-    if (length(q) < 0.055) discard;
+    vec2 p = abs(vUv - vec2(0.5, 0.598));
+    vec2 q = max(p - vec2(0.305, 0.218), 0.0);
+    if (length(q) < 0.022) discard;
   }
-  vec4 base = texture2D(uMap, vUv);
   float angle = dot(vUv - 0.5, vec2(1.0, 0.65)) * 4.5 + uTilt.x * 2.2 + uTilt.y * 1.6;
-  float band = smoothstep(0.15, 0.85, sin(angle + uTime * 0.9) * 0.5 + 0.5);
+  float band = smoothstep(0.45, 0.92, sin(angle + uTime * 0.9) * 0.5 + 0.5);
 
   vec3 holo = spectral(angle * 0.45 + uTime * 0.12);
   if (uFlairMode > 1.5 && uFlairMode < 2.5) {
@@ -48,9 +50,8 @@ void main() {
   }
 
   float fresnel = pow(1.0 - max(0.0, vNormalView.z), 2.2);
-  float mask = smoothstep(0.2, 0.9, max(base.r, max(base.g, base.b)));
-  vec3 finalCol = base.rgb + holo * band * uHoloStrength * (0.35 + 0.65 * mask) + fresnel * uHoloStrength * 0.25;
-  gl_FragColor = vec4(finalCol, base.a);
+  float alpha = clamp((band * 0.38 + fresnel * 0.26 + 0.06) * uHoloStrength, 0.0, 0.55);
+  gl_FragColor = vec4(holo * (0.6 + 0.4 * band) + fresnel * 0.2, alpha);
 }
 `;
 
@@ -61,107 +62,131 @@ export interface Card3DInstance {
   dispose(): void;
 }
 
-export function createCard3D(card: CardDef, flair: CardFlair = 'standard'): Card3DInstance {
+const TIER_HOLO: Record<CardDef['rarity'], number> = {
+  bronze: 0,
+  silver: 0.42,
+  gold: 0.6,
+  mythic: 0.74,
+};
+
+function flairModeOf(flair: CardFlair): number {
+  return flair === 'prismatic' ? 1 : flair === 'solar' ? 2 : flair === 'void' ? 3 : 0;
+}
+
+function createTiltDriver(
+  group: THREE.Group
+): { setTilt(pitch: number, roll: number): void; apply(dt: number): { roll: number; pitch: number } } {
+  let targetPitch = 0;
+  let targetRoll = 0;
+  let curPitch = 0;
+  let curRoll = 0;
+  return {
+    setTilt(pitchDeg: number, rollDeg: number) {
+      targetPitch = Math.max(-22, Math.min(22, pitchDeg));
+      targetRoll = Math.max(-22, Math.min(22, rollDeg));
+    },
+    apply(dt: number) {
+      const lerp = 1 - Math.exp(-10 * dt);
+      curPitch += (targetPitch - curPitch) * lerp;
+      curRoll += (targetRoll - curRoll) * lerp;
+      group.rotation.x = THREE.MathUtils.degToRad(curPitch);
+      group.rotation.y = THREE.MathUtils.degToRad(curRoll);
+      return { roll: curRoll, pitch: curPitch };
+    },
+  };
+}
+
+function createReliefCard3D(card: CardDef, flair: CardFlair, modelRoot: THREE.Object3D): Card3DInstance {
   const group = new THREE.Group();
-  const pal = PANTHEONS[card.pantheon];
-  const tex = getCardArtTexture(card);
+  group.userData = { cardId: card.id, rarity: card.rarity, relief: true, source: 'blender' };
+  const ownedMaterials: THREE.Material[] = [];
+  const ownedGeometries: THREE.BufferGeometry[] = [];
 
-  const tierHolo: Record<CardDef['rarity'], number> = {
-    bronze: 0.08,
-    silver: 0.26,
-    gold: 0.48,
-    mythic: 0.58,
-  };
-  const flairBonus = flair === 'standard' ? 0 : 0.22;
-  const flairMode =
-    flair === 'prismatic' ? 1 : flair === 'solar' ? 2 : flair === 'void' ? 3 : 0;
-
-  const uniforms = {
-    uMap: { value: tex },
-    uTime: { value: 0 },
-    uTilt: { value: new THREE.Vector2(0, 0) },
-    uHoloStrength: { value: tierHolo[card.rarity] + flairBonus },
-    uFlairMode: { value: flairMode },
-    uPortal: { value: card.rarity === 'mythic' ? 1 : 0 },
-  };
-
-  // Card backing: a frame around the mythic window, or a solid slab.
-  const slabMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(pal.darkHex),
-    metalness: 0.85,
-    roughness: 0.22,
+  // Blender bas-relief clone. Geometry stays shared with the cached GLB; only
+  // the standard materials are cloned so every instance can be disposed cleanly.
+  const relief = modelRoot.clone(true);
+  relief.position.set(0, 0, 0);
+  relief.rotation.set(0, 0, 0);
+  relief.scale.set(1, 1, 1);
+  relief.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    const source = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => {
+      const cloned = material.clone();
+      ownedMaterials.push(cloned);
+      return cloned;
+    });
+    mesh.material = source.length === 1 ? source[0] : source;
   });
-  if (card.rarity === 'mythic') {
-    const bars: [number, number, number, number, number, number][] = [
-      // width, height, x, y, z, depth
-      [0.21, 2.12, -0.655, 0, 0, 0.05],
-      [0.21, 2.12, 0.655, 0, 0, 0.05],
-      [1.1, 0.315, 0, 0.9025, 0, 0.05],
-      [1.1, 0.755, 0, -0.6825, 0, 0.05],
-    ];
-    for (const [w, h, x, y, z, d] of bars) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), slabMat);
-      bar.position.set(x, y, z);
-      group.add(bar);
-    }
-  } else {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.52, 2.12, 0.05), slabMat);
-    group.add(slab);
+  group.add(relief);
+
+  // Optional holographic film on higher rarities / fancy flairs.
+  const strength = TIER_HOLO[card.rarity] + (flair === 'standard' ? 0 : 0.45);
+  let uniforms: {
+    uTime: { value: number };
+    uTilt: { value: THREE.Vector2 };
+    uHoloStrength: { value: number };
+    uFlairMode: { value: number };
+    uPortal: { value: number };
+  } | null = null;
+  if (strength > 0.01) {
+    uniforms = {
+      uTime: { value: 0 },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uHoloStrength: { value: strength },
+      uFlairMode: { value: flairModeOf(flair) },
+      uPortal: { value: card.rarity === 'mythic' ? 1 : 0 },
+    };
+    const overlayGeo = new THREE.PlaneGeometry(1.44, 2.04);
+    const overlayMat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: HOLO_VERTEX,
+      fragmentShader: HOLO_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+    });
+    const overlay = new THREE.Mesh(overlayGeo, overlayMat);
+    overlay.position.set(0, 0, 0.15);
+    overlay.renderOrder = 4;
+    group.add(overlay);
+    ownedGeometries.push(overlayGeo);
+    ownedMaterials.push(overlayMat);
   }
 
-  // Front holo shader plane
-  const frontGeo = new THREE.PlaneGeometry(1.46, 2.04);
-  const frontMat = new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader: HOLO_VERTEX,
-    fragmentShader: HOLO_FRAGMENT,
-  });
-  const front = new THREE.Mesh(frontGeo, frontMat);
-  front.position.z = 0.028;
-  group.add(front);
-
-  // Tier 4 Mythic Stencil-Portal 3D Diorama interior
+  // Tier 4 Mythic: the Blender card frame has an open central portal window.
+  // Fill it with the glowing room, pantheon shrine and floating emblem relic.
   let relic: THREE.Object3D | null = null;
   if (card.rarity === 'mythic') {
-    const portalMaskGeo = new THREE.PlaneGeometry(1.1, 1.05);
-    const portalMaskMat = new THREE.MeshBasicMaterial({
-      colorWrite: false,
-      depthWrite: false,
-      stencilWrite: true,
-      stencilRef: 1,
-      stencilFunc: THREE.AlwaysStencilFunc,
-      stencilZPass: THREE.ReplaceStencilOp,
-    });
-    const portalMask = new THREE.Mesh(portalMaskGeo, portalMaskMat);
-    portalMask.position.set(0, 0.22, 0.032);
-    portalMask.renderOrder = 1;
-    group.add(portalMask);
-
-    // Deep room box inside portal
-    const roomGeo = new THREE.BoxGeometry(1.16, 1.12, 0.9);
+    const roomGeo = new THREE.BoxGeometry(0.9, 0.9, 0.5);
     const roomMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#160d08'),
       side: THREE.BackSide,
       emissive: new THREE.Color('#2a160c'),
-      emissiveIntensity: 0.18,
-      stencilWrite: true,
-      stencilRef: 1,
-      stencilFunc: THREE.EqualStencilFunc,
+      emissiveIntensity: 0.22,
+      roughness: 0.9,
+      metalness: 0,
     });
     const room = new THREE.Mesh(roomGeo, roomMat);
-    room.position.set(0, 0.22, -0.42);
-    room.renderOrder = 2;
+    room.position.set(0, 0.2, -0.2);
     group.add(room);
+    ownedGeometries.push(roomGeo);
+    ownedMaterials.push(roomMat);
 
-    // Floating 3D Relic centerpiece inside stencil portal
     const shrineRoot = cachedModel('shrines')?.scene.getObjectByName(`shrine_${card.pantheon}`);
     if (shrineRoot) {
       const shrine = shrineRoot.clone(true);
-      shrine.position.set(0, 0.18, -0.38);
-      shrine.scale.setScalar(0.5);
-      prepareModelMaterials(shrine, { stencilRef: 1 });
+      shrine.position.set(0, 0.16, -0.27);
+      shrine.scale.setScalar(0.38);
+      prepareModelMaterials(shrine);
       shrine.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) child.renderOrder = 3;
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        ownedMaterials.push(...mats);
       });
       group.add(shrine);
     }
@@ -169,68 +194,116 @@ export function createCard3D(card: CardDef, flair: CardFlair = 'standard'): Card
     const relicRoot = cachedModel('relics')?.scene.getObjectByName(`relic_${card.emblemType}`);
     if (relicRoot) {
       relic = relicRoot.clone(true);
-      relic.position.set(0, 0.16, -0.12);
-      relic.scale.setScalar(0.38);
-      prepareModelMaterials(relic, { stencilRef: 1 });
-    } else {
-      relic = createProceduralRelicMesh(card.pantheon);
-      relic.position.set(0, 0.16, -0.18);
-      relic.scale.setScalar(0.62);
+      relic.position.set(0, 0.2, 0.01);
+      relic.scale.setScalar(0.27);
+      prepareModelMaterials(relic);
       relic.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (!mesh.isMesh) return;
-        mesh.renderOrder = 3;
-        const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-        mat.stencilWrite = true;
-        mat.stencilRef = 1;
-        mat.stencilFunc = THREE.EqualStencilFunc;
-        mesh.material = mat;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        ownedMaterials.push(...mats);
+      });
+    } else {
+      relic = createProceduralRelicMesh(card.pantheon);
+      relic.position.set(0, 0.2, -0.01);
+      relic.scale.setScalar(0.34);
+      relic.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        ownedGeometries.push(mesh.geometry);
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        ownedMaterials.push(...mats);
       });
     }
-    relic.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) child.renderOrder = 3;
-    });
     group.add(relic);
   }
 
-  let targetPitch = 0;
-  let targetRoll = 0;
-  let curPitch = 0;
-  let curRoll = 0;
+  const tilt = createTiltDriver(group);
 
   return {
     group,
     setTilt(pitchDeg: number, rollDeg: number) {
-      targetPitch = Math.max(-22, Math.min(22, pitchDeg));
-      targetRoll = Math.max(-22, Math.min(22, rollDeg));
+      tilt.setTilt(pitchDeg, rollDeg);
     },
     update(dt: number, elapsed: number) {
-      const lerp = 1 - Math.exp(-10 * dt);
-      curPitch += (targetPitch - curPitch) * lerp;
-      curRoll += (targetRoll - curRoll) * lerp;
-      group.rotation.x = THREE.MathUtils.degToRad(curPitch);
-      group.rotation.y = THREE.MathUtils.degToRad(curRoll);
-
-      uniforms.uTime.value = elapsed;
-      uniforms.uTilt.value.set(curRoll / 22, curPitch / 22);
-
+      const { roll, pitch } = tilt.apply(dt);
+      if (uniforms) {
+        uniforms.uTime.value = elapsed;
+        uniforms.uTilt.value.set(roll / 22, pitch / 22);
+      }
       if (relic) {
         relic.rotation.y = elapsed * 1.1;
-        relic.position.y = 0.16 + Math.sin(elapsed * 2.2) * 0.02;
+        relic.position.y = 0.2 + Math.sin(elapsed * 2.2) * 0.018;
       }
     },
     dispose() {
-      group.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry.dispose();
-          if (Array.isArray(mesh.material)) {
-            mesh.material.forEach((m) => m.dispose());
-          } else {
-            mesh.material.dispose();
-          }
-        }
-      });
+      ownedGeometries.forEach((geometry) => geometry.dispose());
+      ownedMaterials.forEach((material) => material.dispose());
+      ownedGeometries.length = 0;
+      ownedMaterials.length = 0;
     },
   };
+}
+
+/* Procedural fallback used only while `cards.glb` is still loading or when a
+   card model is missing: keeps the classic textured slab, with roughness also
+   matched to rarity (matte bronze, glossier higher tiers). */
+function createFallbackCard3D(card: CardDef, flair: CardFlair): Card3DInstance {
+  const group = new THREE.Group();
+  group.userData = { cardId: card.id, rarity: card.rarity, relief: false, source: 'fallback' };
+  const pal = PANTHEONS[card.pantheon];
+  const matte = card.rarity === 'bronze' && flair === 'standard';
+
+  const slabGeo = new THREE.BoxGeometry(1.52, 2.12, 0.14);
+  const slabMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(pal.darkHex),
+    metalness: matte ? 0 : 0.55,
+    roughness: matte ? 0.94 : 0.3,
+  });
+  group.add(new THREE.Mesh(slabGeo, slabMat));
+
+  const frontGeo = new THREE.PlaneGeometry(1.46, 2.04);
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: getCardArtTexture(card),
+    roughness: matte ? 0.92 : 0.34,
+    metalness: matte ? 0 : 0.25,
+  });
+  const front = new THREE.Mesh(frontGeo, frontMat);
+  front.position.z = 0.075;
+  group.add(front);
+
+  const tilt = createTiltDriver(group);
+  return {
+    group,
+    setTilt(pitchDeg: number, rollDeg: number) {
+      tilt.setTilt(pitchDeg, rollDeg);
+    },
+    update(dt: number) {
+      tilt.apply(dt);
+    },
+    dispose() {
+      slabGeo.dispose();
+      frontGeo.dispose();
+      slabMat.dispose();
+      frontMat.dispose();
+    },
+  };
+}
+
+export function createCard3D(
+  card: CardDef,
+  flair: CardFlair = 'standard',
+  onReady?: (instance: Card3DInstance) => void
+): Card3DInstance {
+  const modelName = cardsModelName(card.pantheon);
+  const root = cachedModel(modelName)?.scene.getObjectByName(`card_${card.id}`) ?? null;
+  if (root) return createReliefCard3D(card, flair, root);
+  // Only the card's pantheon GLB is fetched, the first time one of its cards
+  // is shown; the slab fallback upgrades in place when the model lands.
+  void loadModel(modelName).then((gltf) => {
+    if (!gltf) return;
+    const loadedRoot = gltf.scene.getObjectByName(`card_${card.id}`) ?? null;
+    if (loadedRoot) onReady?.(createReliefCard3D(card, flair, loadedRoot));
+  });
+  return createFallbackCard3D(card, flair);
 }

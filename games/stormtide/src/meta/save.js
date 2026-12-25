@@ -2,10 +2,11 @@
 import { UPGRADES, CREW_COST, ACHIEVEMENTS } from '../data/meta.js';
 import { ENEMY_TYPES, ISLANDS } from '../data/islands.js';
 import { cleanProgress } from '../story/sim.js';
+import { sanitizeCoach } from '../game/coach.js';
 
 export const DEFAULT_SAVE = {
   v: 2, crew: 'marla', island: 'shoals', voyage: 300, runs: 0, doubloons: 0, bestTime: 0, bestKills: 0, totalKills: 0,
-  mode: 'voyage', story: null, difficulty: 'normal', warRuns: 0, warWins: 0,
+  mode: 'voyage', story: null, difficulty: 'normal', warRuns: 0, warWins: 0, coach: [],
   upgrades: {}, unlocked: [], bestiary: {}, wins: {}, winners: {}, achievements: {},
   settings: { sfx: true, music: true, numbers: true, shake: true },
 };
@@ -30,6 +31,7 @@ export function migrate(raw) {
   s.wins = table(raw?.wins, Object.keys(ISLANDS));
   s.winners = table(raw?.winners, Object.keys(CREW_COST));
   s.achievements = table(raw?.achievements, ACHIEVEMENTS.map(a => a.id), 1);
+  s.coach = sanitizeCoach(raw?.coach);
   s.settings = {};
   for (const [k, v] of Object.entries(DEFAULT_SAVE.settings)) s.settings[k] = typeof raw?.settings?.[k] === 'boolean' ? raw.settings[k] : v;
   if (!s.unlocked.includes(s.crew)) s.crew = 'marla';

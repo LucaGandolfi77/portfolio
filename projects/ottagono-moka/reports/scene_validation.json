@@ -1,0 +1,126 @@
+{
+  "scene": "Ottagono_Kitchen",
+  "engine": "CYCLES",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "frame_range": [
+    1,
+    240
+  ],
+  "collections": {
+    "MOKA_OTTAGONO": 35,
+    "KITCHEN_SET": 29,
+    "KITCHEN_PROPS": 27,
+    "LIGHTS": 7,
+    "CAMERAS": 7,
+    "ANIMATION": 5
+  },
+  "cameras": {
+    "CAM_Hero_Front": true,
+    "CAM_Octagon_Macro": true,
+    "CAM_Handle_Lid": true,
+    "CAM_Open_Lid_Coffee": true,
+    "CAM_Breakfast_Set": true,
+    "CAM_Kitchen_Wide": true,
+    "ANIM_Cam_Orbit": true,
+    "ANIM_Cam_Coffee": true
+  },
+  "markers": [
+    [
+      "S1_Wide",
+      1,
+      "CAM_Kitchen_Wide"
+    ],
+    [
+      "S2_HeroOrbit",
+      43,
+      "ANIM_Cam_Orbit"
+    ],
+    [
+      "S3_Octagon",
+      85,
+      "CAM_Octagon_Macro"
+    ],
+    [
+      "S4_CoffeeRise",
+      115,
+      "ANIM_Cam_Coffee"
+    ],
+    [
+      "S5_Breakfast",
+      145,
+      "CAM_Breakfast_Set"
+    ],
+    [
+      "S6_HeroFinal",
+      181,
+      "CAM_Hero_Front"
+    ]
+  ],
+  "animation": {
+    "ANIM_Cam_Orbit": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Orbit": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Cam_Coffee": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Coffee": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Lid_Root": {
+      "action": true,
+      "fcurves": 1
+    },
+    "Coffee_Root": {
+      "action": true,
+      "fcurves": 5
+    }
+  },
+  "root_location": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "root_rot_z_deg": 10.0,
+  "moka_bounds": {
+    "x": [
+      -0.0621,
+      0.1038
+    ],
+    "y": [
+      -0.0531,
+      0.0531
+    ],
+    "z": [
+      0.0,
+      0.1812
+    ],
+    "height_m": 0.1812
+  },
+  "fonts": [
+    {
+      "name": "Liberation Sans Bold",
+      "packed": true
+    }
+  ],
+  "unpacked_images": [],
+  "object_count": 110,
+  "mesh_count": 67,
+  "material_count": 16,
+  "text_count": 2,
+  "light_count": 7,
+  "camera_count": 9,
+  "approx_base_tris": 25680,
+  "errors": [],
+  "warnings": []
+}

@@ -30,7 +30,10 @@ export function inspectGlb(filePath) {
 }
 
 export const EXPECTED = {
-  'walker.glb': { maxKB: 420, clips: ['idle', 'walk', 'read', 'bow', 'sit'], minSkins: 1 },
+  'walker.glb': { maxKB: 820, clips: ['idle', 'walk', 'read', 'bow', 'sit'], minSkins: 1 },
+  'sexton.glb': { maxKB: 200, clips: ['idle', 'talk'], minSkins: 1 },
+  'widow.glb': { maxKB: 200, clips: ['idle', 'talk'], minSkins: 1 },
+  'boy.glb': { maxKB: 200, clips: ['idle', 'talk'], minSkins: 1 },
   'spirit.glb': { maxKB: 120, clips: ['hover', 'rise'], minSkins: 1 },
   'raven.glb': { maxKB: 120, clips: ['idle', 'caw'], minSkins: 1 },
   'tombs.glb': {
@@ -80,7 +83,7 @@ export function checkBudgets(dirPath = modelsDir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const script of ['build_characters.py', 'build_cemetery.py']) {
+  for (const script of ['build_walker.py', 'build_characters.py', 'build_villagers.py', 'build_cemetery.py']) {
     console.log(`Running Blender: ${script}...`);
     execFileSync(
       blender,

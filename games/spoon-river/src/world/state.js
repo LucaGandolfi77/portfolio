@@ -3,6 +3,9 @@
  * hint levels, Pure Clue Mode, and atmosphere/audio preferences.
  */
 import { load, store } from '../../../_kit/storage.js';
+import { DEFAULT_HOUR, wrapHour } from './clock.js';
+import { vigilLights } from './vigil.js';
+import { WEATHER_MODES } from './weather.js';
 import { MONUMENTS, MONUMENT_BY_INDEX, THREADS } from '../data/anthology.js';
 
 const KEY = 'spoon-river-hill-v2';
@@ -13,11 +16,20 @@ const DEFAULTS = {
   missionIndex: 1,       // Next sequential poem # in the Pilgrimage Mission (1..246)
   missionComplete: false,
   pureClueMode: true,    // When true, Mission relies on environmental suggestions (no spirit mote arrow)
-  atmosphere: 'dusk',    // 'dusk' | 'night' | 'dawn'
+  atmosphere: 'dusk',    // 'dusk' | 'night' | 'dawn' | 'cycle' (living hours)
+  hour: DEFAULT_HOUR,    // clock hour of the living cycle
+  weather: 'auto',       // 'auto' | 'clear' | 'wind' | 'rain' | 'snow'
+  whispers: true,        // voices near unread stones
+  threads: true,         // luminous threads between connected graves
+  met: {},               // villager id -> number of conversations finished
   sound: true,
   voice: false,
   started: false,
+  quality: 'auto',       // 'auto' | 'high' | 'medium' | 'low'
 };
+
+const ATMOSPHERE_MODES = ['dusk', 'night', 'dawn', 'cycle'];
+const QUALITY_MODES = ['auto', 'high', 'medium', 'low'];
 
 export function createState() {
   const data = load(KEY, DEFAULTS);
@@ -27,10 +39,16 @@ export function createState() {
   let missionComplete = Boolean(data.missionComplete);
   let pureClueMode = data.pureClueMode !== false;
   let missionHintLevel = 0; // 0 = clue 1, 1 = clues 1-2, 2 = all 3 clues
-  let atmosphere = ['dusk', 'night', 'dawn'].includes(data.atmosphere) ? data.atmosphere : 'dusk';
+  let atmosphere = ATMOSPHERE_MODES.includes(data.atmosphere) ? data.atmosphere : 'dusk';
   let sound = data.sound !== false;
   let voice = Boolean(data.voice);
   let started = Boolean(data.started);
+  let quality = QUALITY_MODES.includes(data.quality) ? data.quality : 'auto';
+  let hour = Number.isFinite(data.hour) ? wrapHour(data.hour) : DEFAULT_HOUR;
+  let weather = WEATHER_MODES.includes(data.weather) ? data.weather : 'auto';
+  let whispers = data.whispers !== false;
+  let threadsShown = data.threads !== false;
+  const met = data.met && typeof data.met === 'object' && !Array.isArray(data.met) ? { ...data.met } : {};
   let guidedId = null;
 
   const listeners = new Set();
@@ -49,6 +67,12 @@ export function createState() {
       sound,
       voice,
       started,
+      quality,
+      hour,
+      weather,
+      whispers,
+      threads: threadsShown,
+      met,
     });
   };
 
@@ -71,7 +95,14 @@ export function createState() {
     get sound() { return sound; },
     get voice() { return voice; },
     get started() { return started; },
+    get quality() { return quality; },
+    get hour() { return hour; },
+    get weather() { return weather; },
+    get whispers() { return whispers; },
+    get threadsShown() { return threadsShown; },
     get guidedId() { return guidedId; },
+    metCount: id => Number(met[id]) || 0,
+    vigil: () => vigilLights({ read: [...readSet], candles: [...candleSet], threads: THREADS, total: MONUMENTS.length }),
 
     markStarted() {
       started = true;
@@ -127,8 +158,40 @@ export function createState() {
       return placed;
     },
     setAtmosphere(mode) {
-      if (!['dusk', 'night', 'dawn'].includes(mode)) return;
+      if (!ATMOSPHERE_MODES.includes(mode)) return;
       atmosphere = mode;
+      persist();
+      emit();
+    },
+    /** The scene moves the clock every frame: keep the value, save it only now and then, never emit. */
+    setHour(h, save = false) {
+      hour = wrapHour(h);
+      if (save) persist();
+    },
+    setWeather(mode) {
+      if (!WEATHER_MODES.includes(mode)) return;
+      weather = mode;
+      persist();
+      emit();
+    },
+    setWhispers(v) {
+      whispers = Boolean(v);
+      persist();
+      emit();
+    },
+    setThreadsShown(v) {
+      threadsShown = Boolean(v);
+      persist();
+      emit();
+    },
+    markMet(id) {
+      met[id] = (Number(met[id]) || 0) + 1;
+      persist();
+      emit();
+    },
+    setQuality(mode) {
+      if (!QUALITY_MODES.includes(mode)) return;
+      quality = mode;
       persist();
       emit();
     },

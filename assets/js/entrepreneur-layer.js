@@ -214,7 +214,6 @@
       { icon: '🎮', title: 'Games Archive', sub: 'Browse all 150+ browser games & simulations', badge: 'Page', href: SITE_ROOT + 'games.html' },
       { icon: '📄', title: 'Download CV (PDF)', sub: 'Luca Gandolfi — Full-Stack, Embedded & AI', badge: 'CV', href: SITE_ROOT + 'assets/CV_Gandolfi_Luca.pdf', external: true },
       { icon: '📝', title: 'Blog', sub: 'Articles on web development, AI & engineering', badge: 'Page', href: SITE_ROOT + 'pages/main/blog.html' },
-      { icon: '🛒', title: 'Shop', sub: 'Digital drops & studio creations', badge: 'Page', href: SITE_ROOT + 'pages/main/shop.html' },
       { icon: '🎹', title: 'Piano Studio', sub: 'Metronome, sheet music & practice tools', badge: 'Page', href: SITE_ROOT + 'pages/main/piano.html' },
       { icon: '⚛️', title: 'Quantum Lab', sub: 'Quantum visualizations & simulations', badge: 'Page', href: SITE_ROOT + 'pages/main/quantum_lab.html' },
       { icon: '📚', title: 'Books & Reading Notes', sub: 'Curated library & highlights', badge: 'Page', href: SITE_ROOT + 'pages/main/books.html' },

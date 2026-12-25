@@ -168,10 +168,25 @@ export class PackCeremonyController implements SceneSubscriber {
     }
 
     const pull = this.pulls[this.revealIndex];
-    this.activeCard3D = createCard3D(pull.card, 'standard');
-    this.activeCard3D.group.position.set(0, 0.12, 0.4);
-    this.activeCard3D.group.scale.setScalar(0.58);
-    this.root.add(this.activeCard3D.group);
+    let active: Card3DInstance;
+    active = createCard3D(pull.card, 'standard', (upgraded) => {
+      if (this.activeCard3D !== active) {
+        upgraded.dispose();
+        return;
+      }
+      const pos = active.group.position.clone();
+      const scale = active.group.scale.clone();
+      this.root.remove(active.group);
+      active.dispose();
+      upgraded.group.position.copy(pos);
+      upgraded.group.scale.copy(scale);
+      this.activeCard3D = upgraded;
+      this.root.add(upgraded.group);
+    });
+    this.activeCard3D = active;
+    active.group.position.set(0, 0.12, 0.4);
+    active.group.scale.setScalar(0.58);
+    this.root.add(active.group);
 
     if (pull.card.rarity === 'mythic' || pull.card.rarity === 'gold') {
       nativeBridge.hapticImpact('success');

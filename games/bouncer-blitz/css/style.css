@@ -613,6 +613,70 @@ body {
   color: var(--text-muted);
 }
 
+/* ==================== ADAPTIVE GRAPHICS QUALITY PICKER ==================== */
+.quality-wrap {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.pause-quality {
+  margin: 0 0 14px;
+}
+
+.quality-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.quality-title {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.quality-status {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--accent-gold);
+}
+
+.quality-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.qual-btn {
+  appearance: none;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(11, 15, 30, 0.78);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.qual-btn:active {
+  transform: scale(0.95);
+}
+
+.qual-btn.active {
+  border-color: var(--accent-gold);
+  background: rgba(250, 204, 21, 0.20);
+  color: #fef08a;
+}
+
 .best-row {
   margin: 14px auto 12px;
   display: inline-flex;
@@ -805,5 +869,267 @@ body {
   }
   .controls-guide {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== ARSENAL, SWAP, DIFFICULTY, UPGRADES ==================== */
+.arsenal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 300px;
+  pointer-events: auto;
+}
+
+.arsenal-chip {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(11, 15, 30, 0.72);
+  color: var(--text-muted);
+  border-radius: 7px;
+  padding: 2px 3px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  min-width: 32px;
+}
+
+.arsenal-chip b {
+  display: block;
+  color: #e2e8f0;
+  font-size: 9px;
+}
+
+.arsenal-chip.active {
+  border-color: var(--accent-gold);
+  background: rgba(250, 204, 21, 0.18);
+  color: #fef08a;
+}
+
+.arsenal-chip.empty {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.arsenal-chip.empty b {
+  color: var(--accent-red);
+}
+
+.swap-btn {
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+}
+
+.swap-btn .action-sub {
+  font-size: 9px;
+  color: var(--accent-gold);
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ammo-reserve {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ammo-count.empty {
+  color: var(--accent-red);
+  font-size: 11px;
+}
+
+.buff-pill.sh { color: #93c5fd; }
+.buff-pill.mg { color: #f0abfc; }
+.buff-pill.dd { color: #fca5a5; }
+.buff-pill.sm { color: #c7d2fe; }
+
+.diff-wrap {
+  margin-top: 10px;
+}
+
+.diff-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.diff-btn {
+  appearance: none;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(11, 15, 30, 0.78);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.diff-btn.active {
+  border-color: var(--diff-color, var(--accent-gold));
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--diff-color, var(--accent-gold));
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.upgrade-card {
+  width: min(560px, 94vw);
+}
+
+.upgrade-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.upgrade-btn {
+  appearance: none;
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--text-main);
+  border-radius: 14px;
+  padding: 12px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 120px;
+  transition: transform 0.1s ease, border-color 0.14s ease;
+}
+
+.upgrade-btn:hover,
+.upgrade-btn:focus-visible {
+  border-color: var(--accent-gold);
+  outline: none;
+}
+
+.upgrade-btn:active {
+  transform: scale(0.96);
+}
+
+.upgrade-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.upgrade-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.upgrade-name {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--accent-gold);
+}
+
+.upgrade-desc {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+
+.upgrade-rank {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.stat-box.wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .upgrade-choices {
+    grid-template-columns: 1fr;
+  }
+  .upgrade-btn {
+    min-height: 0;
+    flex-direction: row;
+    text-align: left;
+    padding: 10px 12px;
+  }
+  .upgrade-btn .upgrade-text {
+    align-items: flex-start;
+    gap: 2px;
+  }
+}
+
+@media (max-height: 460px) {
+  .upgrade-btn {
+    min-height: 0;
+    padding: 8px 6px;
+  }
+  .upgrade-icon {
+    font-size: 20px;
+  }
+  .diff-wrap {
+    margin-top: 6px;
+  }
+  .swap-btn {
+    width: 50px;
+    height: 50px;
+  }
+  .arsenal {
+    max-width: 210px;
+  }
+}
+
+/* Short landscape phones: the start card splits in two columns so PLAY stays on screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .start-card {
+    width: min(800px, 96vw);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row dense;
+    column-gap: 16px;
+    align-items: start;
+    padding: 12px 16px;
+  }
+  .start-card > * {
+    grid-column: 1;
+  }
+  .start-card > .badge-pill {
+    justify-self: center;
+  }
+  .start-card > .quality-wrap:not(.diff-wrap),
+  .start-card > .best-row,
+  .start-card > .loading-wrap,
+  .start-card > .btn-stack {
+    grid-column: 2;
+  }
+  .start-card > .best-row {
+    justify-self: center;
+  }
+  .start-card > .quality-wrap:not(.diff-wrap) {
+    margin-top: 0;
+  }
+  .start-card .controls-guide,
+  .start-card > .subtitle,
+  .start-card > .badge-pill {
+    display: none;
+  }
+  .start-card > .game-title {
+    margin-bottom: 4px;
+  }
+  .start-card .mode-btn {
+    padding: 6px 4px;
+  }
+  .start-card .mode-icon {
+    display: none;
   }
 }

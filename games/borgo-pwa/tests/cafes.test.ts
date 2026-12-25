@@ -20,7 +20,7 @@ it('leaves room for approaching every café', () => {
   const details = new StreetDetails();
   const { tables, obstacles } = terraces(new CollisionWorld(base), details);
   const city = new CollisionWorld([...base, ...obstacles]);
-  expect(tables).toHaveLength(20);
+  expect(tables).toHaveLength(28);
   for (const shop of INTERIORS.filter((s) => s.isBar)) {
     expect(
       tables.some((t) => t.id === shop.id),

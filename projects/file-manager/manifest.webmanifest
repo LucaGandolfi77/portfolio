@@ -1,28 +1,19 @@
 {
   "id": "./",
-  "name": "File Manager &amp; Reader — Luca Gandolfi",
-  "short_name": "File Manager &amp;",
+  "name": "File Manager & Reader — Luca Gandolfi",
+  "short_name": "File",
+  "description": "Offline file manager: import, organise, read and edit your files in the browser. No account, no server.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "orientation": "any",
+  "background_color": "#eef1f6",
+  "theme_color": "#eef1f6",
+  "categories": ["productivity", "utilities"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

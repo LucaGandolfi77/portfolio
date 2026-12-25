@@ -15,6 +15,12 @@
  *
  * Results are written into src/data/fidenza.json (buildings[].roof,
  * trees[] with source 'osm' | 'osm-row' | 'ortho').
+ *
+ *   node scripts/ortho-features.mjs --extension
+ *
+ * Only for the ground added by extend-fidenza.mjs: roofs are sampled for the
+ * buildings that have none yet, the trees already in the data are kept, and
+ * canopy trees are planted only outside the first map's view.
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -25,6 +31,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataFile = join(root, 'src', 'data', 'fidenza.json');
 const data = JSON.parse(readFileSync(dataFile, 'utf8'));
 const { origin, view } = data.meta;
+const EXTENSION = process.argv.includes('--extension');
+const OLD_VIEW = { minX: -1510, maxX: 1450, minZ: -660, maxZ: 1460 };
+const inOldView = (x, z) => x >= OLD_VIEW.minX && x <= OLD_VIEW.maxX && z >= OLD_VIEW.minZ && z <= OLD_VIEW.maxZ;
 
 const orto = await mosaic('orto', origin, view);
 const edifici = await mosaic('edifici', origin, view);
@@ -35,6 +44,7 @@ const idx = (px, pz) => pz * W + px;
 /* ---------- roof colours ---------- */
 let roofs = 0;
 for (const b of data.buildings) {
+  if (EXTENSION && b.roof !== undefined) { roofs++; continue; }
   const samples = [];
   rasterize(b.poly, orto, (px, pz) => {
     const o = idx(px, pz) * 4;
@@ -139,7 +149,9 @@ for (const a of data.areas) if (['farmland', 'grass'].includes(a.kind)) rasteriz
 let seed = 20231;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-const trees = data.trees.filter((t) => t.source !== 'ortho' && t.source !== 'osm-row').map((t) => ({ ...t, source: 'osm' }));
+const trees = EXTENSION
+  ? data.trees.map((t) => ({ ...t }))
+  : data.trees.filter((t) => t.source !== 'ortho' && t.source !== 'osm-row').map((t) => ({ ...t, source: 'osm' }));
 const grid = new Map();
 const cellKey = (x, z) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
 function tooClose(x, z, min) {
@@ -169,7 +181,8 @@ const free = (x, z) => {
 /* OSM tree rows: one tree every 7 m along the line. */
 const rowsCache = join(root, '.cache', 'osm-tree-rows.json');
 let rows = null;
-if (existsSync(rowsCache)) rows = JSON.parse(readFileSync(rowsCache, 'utf8'));
+if (EXTENSION) rows = { elements: [] };
+else if (existsSync(rowsCache)) rows = JSON.parse(readFileSync(rowsCache, 'utf8'));
 else {
   const proj = projection(origin);
   const bbox = `${proj.lat(view.maxZ)},${proj.lon(view.minX)},${proj.lat(view.minZ)},${proj.lon(view.maxX)}`;
@@ -220,13 +233,14 @@ for (const way of rows.elements || []) {
 }
 
 /* Canopy: scan 3 m cells, plant where the crown covers most of a 5x5 m window. */
-const MAX_TREES = 3000;
+const MAX_TREES = EXTENSION ? trees.length + 1500 : 3000;
 const candidates = [];
 for (let pz = 2; pz < H - 2; pz += 3) {
   for (let px = 2; px < W - 2; px += 3) {
     let c = 0;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) c += canopy[idx(px + dx, pz + dz)];
     if (c < 12) continue;
+    if (EXTENSION && inOldView(orto.x0 + px, orto.z0 + pz)) continue;
     let wide = 0;
     for (let dz = -5; dz <= 5; dz += 1) for (let dx = -5; dx <= 5; dx += 1) {
       const x = px + dx, z = pz + dz;
@@ -264,7 +278,9 @@ data.meta.ortho = {
   source: 'Ortofoto AGEA 2023 (WMS Regione Emilia-Romagna)',
   attribution: 'Ortofoto AGEA 2023 via Regione Emilia-Romagna',
   roofs,
-  trees: { osm: trees.filter((t) => t.source === 'osm').length, rows: rowTrees, canopy: orthoTrees }
+  trees: EXTENSION
+    ? { ...data.meta.ortho?.trees, canopy: (data.meta.ortho?.trees?.canopy ?? 0) + orthoTrees }
+    : { osm: trees.filter((t) => t.source === 'osm').length, rows: rowTrees, canopy: orthoTrees }
 };
 writeFileSync(dataFile, JSON.stringify(data));
 console.log(`[ortho] roofs ${roofs}/${data.buildings.length}; trees ${trees.length} (osm ${data.meta.ortho.trees.osm}, rows ${rowTrees}, canopy ${orthoTrees})`);

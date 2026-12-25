@@ -2,7 +2,8 @@ import { FIDENZA, type FidenzaRoad } from '../data/fidenza';
 
 export type MobilityMode = 'car' | 'bike' | 'foot';
 export type MapPoint = { x: number; z: number };
-export type Closure = MapPoint & { radius: number };
+/** A closed stretch of road. `hold`: only for a moment (a level crossing) — wait, don't detour. */
+export type Closure = MapPoint & { radius: number; hold?: boolean };
 export type RoutePoint = MapPoint & { node?: number; width: number };
 type Node = MapPoint & { edges: number[] };
 type Edge = { a: number; b: number; length: number; width: number; mask: number; road: string };

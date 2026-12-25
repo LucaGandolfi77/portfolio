@@ -1,144 +1,141 @@
-import { expect, test } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { expect, test, webkit } from '@playwright/test';
 
-/* Scalpel-2 is a static canvas game: no build step, served from the repo. */
+/* Scalpel 2 is static: no build step, served from the repo. The hands are the game's own Bot, but
+   here it only says where a finger should go: every gesture is a real touch on the real page. */
 const APP = '/games/scalpel-2/';
-test.use({ video: 'off', viewport: { width: 390, height: 844 } });
-test.setTimeout(90_000);
+test.use({ video: 'off', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' });
+test.setTimeout(150_000);
+test.describe.configure({ mode: 'default' }); // one at a time: every page is a full 3D scene
 
 function collectErrors(page) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  page.on('response', (r) => {
-    if (r.url().includes('/games/scalpel-2/') && r.status() >= 400) {
-      errors.push(`${r.status()} ${r.url()}`);
-    }
-  });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('response', (r) => { if (r.url().includes(APP) && r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   return errors;
 }
+const ready = (page) => page.waitForFunction(() => window.__scalpel2?.ready, null, { timeout: 40_000 });
+const open = async (page, base = '') => { await page.goto(base + APP); await ready(page); };
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('scalpel2_save')));
 
-async function open(page) {
-  await page.goto(APP);
-  await page.waitForFunction(() => window.S2 && window.S2.App && window.S2.App.isLoaded(), null, { timeout: 25_000 });
-  await expect(page.locator('#overlay')).toBeVisible();
-  await expect(page.locator('.hero-title')).toContainText('SCALPEL');
-}
-
-async function dismissDialogue(page) {
-  for (let i = 0; i < 12; i++) {
-    if (await page.locator('#dialogue').isHidden()) return;
-    await page.locator('#dialogue').click();
-    await page.waitForTimeout(420);
+async function finger(page) {
+  if (page.context().browser().browserType().name() === 'chromium') {
+    const cdp = await page.context().newCDPSession(page), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    return { down: (x, y) => send('touchStart', [{ x, y }]), move: (x, y) => send('touchMove', [{ x, y }]), up: () => send('touchEnd', []) };
   }
-  await expect(page.locator('#dialogue')).toBeHidden();
+  const fire = (type) => (x = null, y = null) => page.evaluate(([t, px, py]) => {
+    const [cx, cy] = window.__fingerAt = px === null ? window.__fingerAt : [px, py];
+    const el = window.__fingerOn && t !== 'pointerdown' ? window.__fingerOn : document.elementFromPoint(cx, cy);
+    window.__fingerOn = el; el?.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy }));
+  }, [type, x, y]);
+  return { down: fire('pointerdown'), move: fire('pointermove'), up: fire('pointerup') };
 }
 
-async function openFirstChapter(page) {
-  await open(page);
-  await page.getByText('CHAPTER SELECT', { exact: true }).click();
-  await expect(page.locator('.chapter-card').first()).toBeVisible();
-  await page.locator('.chapter-card:not(.locked)').first().click();
-  await expect(page.getByText('BEGIN OPERATION', { exact: true })).toBeVisible();
-  await page.getByText('BEGIN OPERATION', { exact: true }).click();
-  await dismissDialogue(page);
-  await expect(page.locator('#hud')).toBeVisible();
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('surgery');
+/** From the title to the first incision, as a new player. */
+async function firstSteps(page) {
+  await page.locator('.main').first().tap();
+  for (let i = 0; i < 40 && !(await page.evaluate(() => window.__scalpel2.s.running)); i++) {
+    const skip = page.locator('#screen .thin:visible, #screen .main:visible').first();
+    if (await skip.count()) await skip.tap({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  await page.waitForFunction(() => window.__scalpel2.s.running, null, { timeout: 30_000 });
 }
 
-function overflow(page) {
-  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** Plays the running operation with one finger until `until` says so. */
+async function operate(page, { until = () => false, pick = 0 } = {}) {
+  await page.evaluate(async (choice) => {
+    const { Bot } = await import('/games/scalpel-2/js/sim/bot.js');
+    const app = window.__scalpel2; let bot; let op; let t = 0;
+    window.__want = () => {
+      const s = app.s; if (app.at !== 'op' || !s.op || !s.running) return { at: app.at };
+      if (s.op !== op) { op = s.op; t = op.t; bot = new Bot(op, { pick: choice }); }
+      let c = {}; const n = Math.max(1, Math.round((op.t - t) * 60)); t = op.t;
+      for (let i = 0; i < n; i++) c = { ...bot.step(1 / 60) };
+      if (c.down) { const q = s.stage.toScreen(c.x, c.y, s.field.workZ), f = s.offset(); c.px = q.x - f.x; c.py = q.y - f.y; }
+      return { ...c, cur: op.tool, phase: op.pi, at: app.at };
+    };
+  }, pick);
+  const f = await finger(page), end = Date.now() + 120_000; let down = false;
+  while (Date.now() < end) {
+    const w = await page.evaluate(() => window.__want());
+    if (w.at !== 'op' || until(w)) break;
+    if (w.choose != null) { await page.locator('.opt').nth(w.choose).tap({ timeout: 3000 }).catch(() => {}); continue; }
+    if (w.tool && w.tool !== w.cur) { if (down) { await f.up(); down = false; } await page.locator(`[data-tool=${w.tool}]`).tap(); continue; }
+    if (w.hold != null && !down) await page.locator('#hold').tap();
+    if (w.down) { await (down ? f.move : f.down)(w.px, w.py); down = true; } else if (down) { await f.up(); down = false; } else await page.waitForTimeout(8);
+  }
+  if (down) await f.up();
 }
 
-test('title menu is playable and hides unfinished modes', async ({ page }) => {
+async function wholeOperation(page, base) {
   const errors = collectErrors(page);
-  await open(page);
-
-  await expect(page.locator('.hero-title')).toContainText('2');
-  for (const label of ['CONTINUE STORY', 'CHAPTER SELECT', 'DAILY SURGERY', 'SANDBOX', 'ANATOMY VIEWER', 'HOW TO PLAY']) {
-    await expect(page.getByText(label, { exact: true })).toBeVisible();
-  }
-  for (const hidden of ['BOSS RUSH', 'ENDLESS', 'ZOMBIE', 'ALIEN AUTOPSY', 'PANDEMIC', 'VETERINARY']) {
-    await expect(page.getByText(hidden, { exact: true })).toHaveCount(0);
-  }
-  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await open(page, base); await expect(page.locator('#screen')).toContainText(/fantasia/i);
+  await firstSteps(page); await operate(page);
+  await expect(page.locator('.tot')).toBeVisible({ timeout: 15_000 });
+  const s = await saved(page); expect(s.done.vetro.total).toBeGreaterThan(50); expect(s.open).toBe(2); expect(s.choices.length).toBe(1);
+  await page.reload(); await ready(page); expect((await saved(page)).done.vetro.total).toBe(s.done.vetro.total);
+  await page.evaluate(() => window.__scalpel2.go('log')); await expect(page.locator('#screen')).toContainText('Il nodo');
   expect(errors).toEqual([]);
+}
+
+test('a new player completes the first operation by touch, and it is still there after a reload', async ({ page }, info) => { test.skip(info.project.name !== 'mobile-chromium', 'once is enough'); test.setTimeout(300_000); await wholeOperation(page); });
+
+test('same operation in WebKit', async ({ baseURL }, info) => {
+  test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');
+  const browser = await webkit.launch(); try { const c = await browser.newContext({ permissions: [], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' }); await wholeOperation(await c.newPage(), baseURL); } finally { await browser.close(); }
 });
 
-test('story chapter starts, incision advances the step, pause resumes', async ({ page }) => {
+test('page hidden: the operation waits, and resumes where it was', async ({ page }) => {
+  await open(page); await firstSteps(page);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  expect(await page.evaluate(() => window.__scalpel2.at)).toBe('pause');
+  const t = await page.evaluate(() => window.__scalpel2.s.op.t); await page.waitForTimeout(700); expect(await page.evaluate(() => window.__scalpel2.s.op.t)).toBe(t);
+  await page.evaluate(() => { delete document.hidden; }); await page.locator('#screen .main').first().tap();
+  await expect.poll(() => page.evaluate(() => window.__scalpel2.s.op.t)).toBeGreaterThan(t);
+});
+
+test('lost operation: it can be resumed from the phase where it went wrong', async ({ page }) => {
+  await open(page); await firstSteps(page); await operate(page, { until: (w) => w.phase >= 2 });
+  const phase = await page.evaluate(() => { const { op } = window.__scalpel2.s; const { pi } = op; op.st = 0.01; op.addBleeder({ x: 0, y: 0, rate: 9 }); return pi; });
+  await page.waitForFunction(() => window.__scalpel2.at === 'failed', null, { timeout: 60_000 });
+  await page.locator('#screen .main').first().tap();
+  await page.waitForFunction(() => window.__scalpel2.s.running, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__scalpel2.s.op.pi)).toBeLessThanOrEqual(phase); expect(await page.evaluate(() => window.__scalpel2.s.op.st)).toBeGreaterThan(20);
+});
+
+test('playing again brings a different case, kept when the operation is restarted', async ({ page }) => {
   const errors = collectErrors(page);
-  await openFirstChapter(page);
+  await page.addInitScript(() => { if (!localStorage.getItem('scalpel2_save')) localStorage.setItem('scalpel2_save', JSON.stringify({ v: 2, open: 2, scene: { prologue: 1, vetro: 1 }, done: { vetro: { total: 80, rank: 2, level: 'mosso', plays: 1 } } })); });
+  await open(page); const running = () => page.waitForFunction(() => window.__scalpel2.s.running, null, { timeout: 30_000 }), which = () => page.evaluate(() => window.__scalpel2.s.def.vid);
+  await page.evaluate(() => { window.__scalpel2.play('vetro'); }); await running(); const first = await which(); expect(['altra', 'pipa']).toContain(first); expect((await saved(page)).vary.vetro).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__scalpel2.restart(); }); await running(); expect(await which()).toBe(first);
+  await page.evaluate(() => { window.__scalpel2.s.stop(); window.__scalpel2.play('vetro'); }); await running(); expect(await which()).not.toBe(first); expect(errors).toEqual([]);
+});
 
-  await expect(page.locator('#hud-step-index')).toContainText('STEP 1');
-  await expect(page.locator('#hud-step-name')).toContainText('incision');
+test('save of the old game: kept intact, and the player is told', async ({ page }) => {
+  const old = JSON.stringify({ chapter: 3, completed: ['a'], settings: { lang: 'en' } });
+  await page.addInitScript((s) => { if (!localStorage.getItem('scalpel2_save_v0')) localStorage.setItem('scalpel2_save', s); }, old);
+  await open(page); expect(await page.evaluate(() => localStorage.getItem('scalpel2_save_v0'))).toBe(old);
+  await page.locator('.main').first().tap(); await expect(page.locator('#screen')).toBeVisible();
+});
 
-  const box = await page.locator('#gameCanvas').boundingBox();
-  const y = box.y + box.height / 2;
-  const x0 = box.x + box.width * 0.21;
-  const x1 = box.x + box.width * 0.79;
-  /* Dispatch the gesture in-page: real CDP mouse moves are slow enough on
-     mobile emulation to hit the 8s step timer. */
-  await page.evaluate(({ start, end, py }) => {
-    const canvas = document.getElementById('gameCanvas');
-    const base = { bubbles: true, cancelable: true, clientY: py, button: 0 };
-    canvas.dispatchEvent(new MouseEvent('mousedown', { ...base, clientX: start }));
-    const steps = 24;
-    for (let i = 1; i <= steps; i++) {
-      const x = start + (end - start) * (i / steps);
-      canvas.dispatchEvent(new MouseEvent('mousemove', { ...base, clientX: x }));
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('after the first visit the game opens and plays without network', async ({ page, context }) => {
+    await open(page); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30_000 });
+    await context.setOffline(true); await page.reload(); await ready(page); await firstSteps(page);
+    expect(await page.evaluate(() => window.__scalpel2.s.op.def.id)).toBe('vetro'); await context.setOffline(false);
+  });
+});
+
+for (const [name, size] of Object.entries({ portrait: { width: 375, height: 667 }, landscape: { width: 844, height: 390 } })) {
+  test(`${name}: controls stay on screen and are big enough for a thumb`, async ({ page }) => {
+    await page.setViewportSize(size); await open(page); await firstSteps(page);
+    for (const left of [false, true]) {
+      await page.evaluate((v) => window.__scalpel2.set('left', v), left);
+      for (const el of await page.locator('.tool, #hold, #pause').all()) { const b = await el.boundingBox(); expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(38); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(size.width); expect(b.y + b.height).toBeLessThanOrEqual(size.height); }
     }
-    canvas.dispatchEvent(new MouseEvent('mouseup', { ...base, clientX: end }));
-  }, { start: x0, end: x1, py: y });
-
-  await expect(page.locator('#hud-step-index')).toContainText('STEP 2', { timeout: 5_000 });
-  const accuracy = parseInt(await page.locator('#hud-accuracy').innerText(), 10);
-  expect(accuracy).toBeGreaterThanOrEqual(90);
-  expect(await page.locator('#hud-score').innerText()).not.toBe('0');
-  expect(await overflow(page)).toBeLessThanOrEqual(0);
-
-  await page.locator('#hud-pause').click();
-  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('paused');
-  /* Longer than the 6s step timer: pausing must freeze it. */
-  await page.waitForTimeout(7_000);
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('paused');
-  await expect(page.locator('#hud-step-index')).toContainText('STEP 2');
-  await page.getByText('RESUME OPERATION', { exact: true }).click();
-  await expect(page.locator('#overlay')).toBeHidden();
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('surgery');
-  await expect(page.locator('#hud-step-index')).toContainText('STEP 2');
-  expect(errors).toEqual([]);
-});
-
-test('sandbox selection enters the theatre', async ({ page }) => {
-  const errors = collectErrors(page);
-  await open(page);
-  await page.getByText('SANDBOX', { exact: true }).click();
-  await expect(page.getByText(/select an organ to practice/i)).toBeVisible();
-  await page.locator('.chapter-card').first().click();
-  await expect(page.locator('#overlay')).toBeHidden();
-  await expect(page.locator('#hud')).toBeVisible();
-  await expect(page.locator('#hud-pause')).toBeVisible();
-  await expect(page.locator('#instrument-bar .instrument-btn')).toHaveCount(4);
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('sandbox');
-
-  await page.locator('#hud-pause').click();
-  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
-  await page.getByText('RESUME PRACTICE', { exact: true }).click();
-  await expect(page.locator('#overlay')).toBeHidden();
-  await expect(page.evaluate(() => S2.StateMachine.getState())).resolves.toBe('sandbox');
-  expect(errors).toEqual([]);
-});
-
-test('anatomy viewer opens an organ and its quiz', async ({ page }) => {
-  const errors = collectErrors(page);
-  await open(page);
-  await page.getByText('ANATOMY VIEWER', { exact: true }).click();
-  await expect(page.getByText(/explore 8 human organs/i)).toBeVisible();
-  await page.locator('.chapter-card').first().click();
-  await expect(page.getByText('FACTS', { exact: true })).toBeVisible();
-  await page.getByText('START QUIZ', { exact: true }).click();
-  await expect(page.getByText(/QUESTION 1\/\d+/)).toBeVisible();
-  expect(errors).toEqual([]);
-});
+  });
+}

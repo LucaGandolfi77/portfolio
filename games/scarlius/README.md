@@ -1,13 +1,13 @@
 # SCARLIUS — La Notte di Fidenza 🍺
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
-Avventura grafica **punta-e-clicca** (stile Monkey Island / Thimbleweed Park moderno) in una notte folle dentro lo **Scarlius**, storico bar di **Fidenza**. Stanze, personaggi e oggetti sono modellati e renderizzati in **Blender** come diorami 2.5D; la logica resta in **Phaser 3**, con PWA offline, tap a una mano e inventario a comparsa.
+Avventura grafica **punta-e-clicca** (stile Monkey Island / Thimbleweed Park moderno) in una notte folle dentro lo **Scarlius**, storico bar di **Fidenza**. Stanze, personaggi e oggetti sono modellati e renderizzati in **Blender** come diorami 2.5D; la logica resta in **Phaser 3**, con PWA offline, tap a una mano, inventario a comparsa, testi IT/EN e l'espansione **L'Enigma del Duomo** con cinque indovinelli.
 
 ## La storia
 
@@ -22,6 +22,14 @@ L'obiettivo: sbloccare i bisogni di tutti e accendere il leggendario **Free Beer
 3. **Sala** — usa lo Scarlius Inferno su **Davide**, il proprietario in coma davanti agli highlights. Risvegliato, ti sfida a **Trash Can Basketball**: 3 canestri di fila per i **Fusti di Birra**.
 4. **Bagno** — entra con la chiave: **Ercole**, il DJ mitologico, fa la doccia cantando. Sincronizza il suo deck (**DJ Deck Sync**) e, con i fusti approvati… **FREE BEER FOR EVERYONE!**
 5. **La Playa del Scarlius** — epilogo nel cortile: Ercole alla console, Davide che passa i fusti, Luca che lancia bottiglie illuminate, Thomas che finalmente si rilassa.
+6. **L'Enigma del Duomo (bonus)** — nella Sala, tocca la targa dorata e risolvi **5 indovinelli** su Fidenza, il Duomo e il caos da bar: guadagni la **Targa del Duomo** nello zaino e una battuta in più nel finale. Si può giocare in qualunque momento, anche dopo il finale.
+
+## L'Enigma del Duomo
+
+- **Dove**: targa «🏛️ L'Enigma del Duomo» sulla parete della Sala (anche nel fallback 2D).
+- **Cosa**: 5 indovinelli a scelta multipla (storia di Fidenza, Via Francigena, Scarlius Inferno, Fibonacci, il classico indovinello del gallo), con suggerimento sugli errori e spiegazione alla risposta giusta.
+- **Premio**: `Targa del Duomo` nell'inventario, contatore nello zaino, stato `riddlesDone` nel salvataggio e una card dedicata nel finale. La targa permette di rigiocare gli indovinelli.
+- **Accessibilità**: il testo di ogni domanda viene annunciato nella regione `aria-live`; `prefers-reduced-motion` disattiva le scosse, `prefers-contrast: more` rafforza bordi e contrasto; il canvas riceve `aria-label` localizzato.
 
 ## Asset Blender
 
@@ -47,6 +55,7 @@ node scripts/build-assets.mjs --check  # solo verifica
 - `js/rooms.js` — stanze, parallax, personaggi animati, hotspot e inventario.
 - `js/dialogue.js` — dialoghi a scelta multipla con ritratti, typewriter e trascrizione accessibile.
 - `js/minigames.js` — i 3 minigiochi touch.
+- `js/riddles.js` — la scena Phaser de L'Enigma del Duomo (dati IT/EN in `SC.RIDDLES`).
 - `js/audio.js` — sintetizzatore WebAudio.
 - `blender/` — `common.py`, `build_rooms.py`, `build_characters.py`, `build_props.py`.
 

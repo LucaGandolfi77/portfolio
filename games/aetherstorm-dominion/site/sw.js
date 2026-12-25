@@ -1,1 +1,42 @@
-if(!self.define){let e,s={};const n=(n,i)=>(n=new URL(n+".js",i).href,s[n]||new Promise(s=>{if("document"in self){const e=document.createElement("script");e.src=n,e.onload=s,document.head.appendChild(e)}else e=n,importScripts(n),s()}).then(()=>{let e=s[n];if(!e)throw new Error(`Module ${n} didn’t register its module`);return e}));self.define=(i,r)=>{const o=e||("document"in self?document.currentScript.src:"")||location.href;if(s[o])return;let c={};const a=e=>n(e,o),d={module:{uri:o},exports:c,require:a};s[o]=Promise.all(i.map(e=>d[e]||a(e))).then(e=>(r(...e),c))}}define(["./workbox-1b66a1dc"],function(e){"use strict";e.setCacheNameDetails({prefix:"aetherstorm-dominion-0.1.0"}),self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"manifest.webmanifest",revision:"ff750515098d8917e364421d2db018bc"},{url:"index.html",revision:"758382dca443ad6ff111077f13b21001"},{url:"icons/maskable-512.png",revision:"33b3f05b4a1b40e9e0af1074fe5c23b4"},{url:"icons/maskable-192.png",revision:"9220cc2aaf3cd8d7fcdf48a8dc957788"},{url:"icons/icon-512.png",revision:"2e41578236a5788a1f1d515e22d1b2ef"},{url:"icons/icon-192.png",revision:"c23e2276967039d84d8ace12d690c25e"},{url:"icons/favicon.svg",revision:"be7cc0ac56b7fd73cd1d4560022b2629"},{url:"assets/three-BZSJvKni.js",revision:null},{url:"assets/index-D8bXDXnD.js",revision:null},{url:"assets/index-COzM-gan.css",revision:null},{url:"assets/draco_wasm_wrapper-fZCQGLGb.js",revision:null},{url:"assets/draco_wasm_wrapper-DxJM36Ib.js",revision:null},{url:"assets/draco_decoder-fzg4nYZr.js",revision:null},{url:"icons/icon-192.png",revision:"c23e2276967039d84d8ace12d690c25e"},{url:"icons/icon-512.png",revision:"2e41578236a5788a1f1d515e22d1b2ef"},{url:"icons/maskable-192.png",revision:"9220cc2aaf3cd8d7fcdf48a8dc957788"},{url:"icons/maskable-512.png",revision:"33b3f05b4a1b40e9e0af1074fe5c23b4"},{url:"manifest.webmanifest",revision:"ff750515098d8917e364421d2db018bc"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("index.html"))),e.registerRoute(/models\/.*\.glb$/i,new e.CacheFirst({cacheName:"aetherstorm-models-0.1.0",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:2592e3})]}),"GET")});
+// versioning:start
+const __VERSIONED_APP_ID = "aetherstorm-dominion";
+const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["aetherstorm-"];
+// versioning:end
+
+/* Retired service worker. Aetherstorm moved from site/ to the game folder in
+   1.0.0. This worker caches nothing: the scoped cleanup below removes the old
+   0.x caches, then it unregisters and sends open pages to the new address. */
+"use strict";
+
+const CACHE = __VERSIONED_CACHE_NAME; // never opened; kept for the versioning check
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    await self.registration.unregister();
+    const clients = await self.clients.matchAll({ type: "window" });
+    for (const c of clients) c.navigate(new URL("../", self.registration.scope).href);
+  })());
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
+});

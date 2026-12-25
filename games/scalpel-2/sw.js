@@ -1,201 +1,158 @@
 // versioning:start
 const __VERSIONED_APP_ID = "scalpel-2";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "1.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["scalpel2-v2"];
 const __VERSIONED_LEGACY_PREFIXES = ["scalpel2-"];
 // versioning:end
 
-// Scalpel-2 service worker.
-// Strategy: network-first for code/HTML so a deployed fix reaches returning
-// players immediately; cache-first for immutable generated art. Only caches
-// belonging to this app are touched (the origin hosts many independent PWAs).
-var CACHE_NAME = __VERSIONED_CACHE_NAME;
-var CACHE_PREFIX = 'scalpel2-';
-
-var CORE = [
+// Scalpel 2 service worker. The whole game is one consistent set of files per build: it is
+// installed all together or not at all, and served from its own cache. A new build is fetched
+// in the background and used at the next launch. Only caches of this app are ever removed:
+// every PWA of the portfolio shares one origin.
+const CACHE = __VERSIONED_CACHE_NAME;
+const DEV = __VERSIONED_BUILD_ID.startsWith('__'); // not built: prefer the network, so edits show up
+const ASSETS = [
+  // list:start
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/icon.svg',
+  './css/game.css',
+  './js/audio/sound.js',
+  './js/data/crew.js',
+  './js/data/ops/ago.js',
+  './js/data/ops/bolle.js',
+  './js/data/ops/buio.js',
+  './js/data/ops/cantante.js',
+  './js/data/ops/gatta.js',
+  './js/data/ops/index.js',
+  './js/data/ops/letti.js',
+  './js/data/ops/nives.js',
+  './js/data/ops/nodo.js',
+  './js/data/ops/vetro.js',
+  './js/data/story.js',
+  './js/data/variants.js',
+  './js/main.js',
+  './js/session.js',
+  './js/sim/bot.js',
+  './js/sim/breath.js',
+  './js/sim/debrief.js',
+  './js/sim/duo.js',
+  './js/sim/fluid.js',
+  './js/sim/geom.js',
+  './js/sim/goals.js',
+  './js/sim/levels.js',
+  './js/sim/op.js',
+  './js/store.js',
+  './js/ui/dom.js',
+  './js/ui/hud.js',
+  './js/ui/i18n.js',
+  './js/ui/lessons.js',
+  './js/ui/overlay.js',
+  './js/ui/screens.js',
+  './js/view/assets.js',
+  './js/view/field.js',
+  './js/view/sheet.js',
+  './js/view/stage.js',
+  './js/watch.js',
+  './vendor/three.js',
+  './assets/art/bg_sea_dawn.webp',
+  './assets/art/bg_sea_dusk.webp',
+  './assets/art/bg_sea_storm.webp',
+  './assets/art/bg_theatre.webp',
+  './assets/art/bg_theatre_dark.webp',
+  './assets/art/bg_ward.webp',
+  './assets/art/face_amalia.webp',
+  './assets/art/face_baldo.webp',
+  './assets/art/face_elio.webp',
+  './assets/art/face_frisia.webp',
+  './assets/art/face_gomena.webp',
+  './assets/art/face_ines.webp',
+  './assets/art/face_nives.webp',
+  './assets/art/face_oria.webp',
+  './assets/art/face_pino.webp',
+  './assets/art/face_teo.webp',
+  './assets/art/face_zita.webp',
+  './assets/art/tool_cautery.webp',
+  './assets/art/tool_clamp.webp',
+  './assets/art/tool_fingers.webp',
+  './assets/art/tool_forceps.webp',
+  './assets/art/tool_gauze.webp',
+  './assets/art/tool_needle.webp',
+  './assets/art/tool_probe.webp',
+  './assets/art/tool_retractor.webp',
+  './assets/art/tool_scalpel.webp',
+  './assets/art/tool_suction.webp',
+  './assets/art/tool_syringe.webp',
+  './assets/icons/icon-180.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
-  './css/main.css',
-  './css/menu.css',
-  './css/surgery.css',
-  './css/effects.css',
-  './js/save.js',
-  './js/data/instruments.js',
-  './js/data/patients.js',
-  './js/data/chapters.js',
-  './js/data/procedures.js',
-  './js/data/organs.js',
-  './js/data/difficulty.js',
-  './js/data/sounds.js',
-  './js/engine/state.js',
-  './js/engine/renderer.js',
-  './js/engine/assets.js',
-  './js/engine/scene.js',
-  './js/engine/input.js',
-  './js/engine/audio.js',
-  './js/engine/timer.js',
-  './js/engine/particles.js',
-  './js/gameplay/steps.js',
-  './js/gameplay/scoring.js',
-  './js/gameplay/complications.js',
-  './js/gameplay/powerups.js',
-  './js/gameplay/progression.js',
-  './js/ui/overlay.js',
-  './js/ui/hud.js',
-  './js/ui/dialogue.js',
-  './js/ui/menu.js',
-  './js/ui/toast.js',
-  './js/modes/story.js',
-  './js/modes/sandbox.js',
-  './js/modes/daily.js',
-  './js/modes/speed.js',
-  './js/modes/bossrush.js',
-  './js/modes/endless.js',
-  './js/modes/veterinary.js',
-  './js/modes/anatomy.js',
-  './js/modes/tutorial.js',
-  './js/modes/zombie.js',
-  './js/modes/alien.js',
-  './js/modes/pandemic.js',
-  './js/app.js',
-  './assets/generated/bg/menu.webp',
-  './assets/generated/bg/field.webp',
-  './assets/generated/organs/appendix.webp',
-  './assets/generated/organs/esophagus.webp',
-  './assets/generated/organs/heart.webp',
-  './assets/generated/organs/brain.webp',
-  './assets/generated/organs/alien_lungs.webp',
-  './assets/generated/organs/bones.webp',
-  './assets/generated/organs/airway.webp',
-  './assets/generated/organs/bloodstream.webp',
-  './assets/generated/organs/uterus.webp',
-  './assets/generated/organs/hip.webp',
-  './assets/generated/organs/chest.webp',
-  './assets/generated/organs/knee.webp',
-  './assets/generated/organs/kidney.webp',
-  './assets/generated/organs/gallbladder.webp',
-  './assets/generated/instruments/scalpel.webp',
-  './assets/generated/instruments/sutures.webp',
-  './assets/generated/instruments/endoscope.webp',
-  './assets/generated/instruments/forceps.webp',
-  './assets/generated/instruments/defib.webp',
-  './assets/generated/instruments/clamps.webp',
-  './assets/generated/instruments/laser.webp',
-  './assets/generated/instruments/retractor.webp',
-  './assets/generated/instruments/bonesaw.webp',
-  './assets/generated/instruments/castapp.webp',
-  './assets/generated/instruments/epiinject.webp',
-  './assets/generated/instruments/antihist.webp',
-  './assets/generated/instruments/ultrasound.webp',
-  './assets/generated/instruments/hyperbaric.webp',
-  './assets/generated/instruments/fetalmon.webp',
-  './assets/generated/instruments/csection.webp'
+  './assets/models/costole.glb',
+  './assets/models/drape.glb',
+  './assets/models/gola.glb',
+  './assets/models/nodo.glb',
+  './assets/models/schegge.glb',
+  './assets/models/tools.glb',
+  './assets/models/vasi.glb',
+  './assets/tex/bowel_c.webp',
+  './assets/tex/bowel_h.bin',
+  './assets/tex/bowel_n.webp',
+  './assets/tex/fat_c.webp',
+  './assets/tex/fat_h.bin',
+  './assets/tex/fat_n.webp',
+  './assets/tex/heart_c.webp',
+  './assets/tex/heart_h.bin',
+  './assets/tex/heart_n.webp',
+  './assets/tex/lung_c.webp',
+  './assets/tex/lung_h.bin',
+  './assets/tex/lung_n.webp',
+  './assets/tex/muscle_c.webp',
+  './assets/tex/muscle_h.bin',
+  './assets/tex/muscle_n.webp',
+  './assets/tex/neck_c.webp',
+  './assets/tex/neck_h.bin',
+  './assets/tex/neck_n.webp',
+  './assets/tex/skin_a_c.webp',
+  './assets/tex/skin_a_h.bin',
+  './assets/tex/skin_a_n.webp',
+  './assets/tex/skin_b_c.webp',
+  './assets/tex/skin_b_h.bin',
+  './assets/tex/skin_b_n.webp',
+  './assets/tex/skin_c_c.webp',
+  './assets/tex/skin_c_h.bin',
+  './assets/tex/skin_c_n.webp',
+  './assets/tex/skin_cat_c.webp',
+  './assets/tex/skin_cat_h.bin',
+  './assets/tex/skin_cat_n.webp',
+  './assets/tex/spleen_c.webp',
+  './assets/tex/spleen_h.bin',
+  './assets/tex/spleen_n.webp',
+  './assets/tex/stomach_c.webp',
+  './assets/tex/stomach_h.bin',
+  './assets/tex/stomach_n.webp',
+  './assets/tex/veil_c.webp',
+  './assets/tex/veil_h.bin',
+  './assets/tex/veil_n.webp',
+  // list:end
 ];
 
-self.addEventListener('install', function(event) {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(function(cache) {
-      return Promise.all(CORE.map(function(url) {
-        return cache.add(url).catch(function() {
-          console.warn('[SW] Optional asset missing:', url);
-        });
-      }));
-    }).then(function() {
-      return self.skipWaiting();
-    })
-  );
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', function(event) {
-  event.waitUntil(
-    caches.keys().then(function(names) {
-      var hadV1 = names.indexOf('scalpel2-v1') !== -1;
-      return Promise.all(names.filter(function(name) {
-        return name.indexOf(CACHE_PREFIX) === 0 && name !== CACHE_NAME;
-      }).map(function(name) {
-        return caches.delete(name);
-      })).then(function() {
-        return hadV1;
-      });
-    }).then(function(hadV1) {
-      return self.clients.claim().then(function() {
-        if (!hadV1) return;
-        return self.clients.matchAll({ type: 'window' }).then(function(clients) {
-          clients.forEach(function(client) {
-            try {
-              /* The v1 worker served broken JS from cache. Force one reload
-                 so returning players get the fixed bundle immediately. */
-              if (client.navigate) client.navigate(client.url);
-            } catch (err) { /* client may be gone */ }
-          });
-        });
-      });
-    })
-  );
-});
-
-self.addEventListener('fetch', function(event) {
-  var request = event.request;
-  if (request.method !== 'GET') return;
-
-  var url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  var isArt = request.destination === 'image' || url.pathname.indexOf('/assets/generated/') !== -1;
-  var isDocument = request.mode === 'navigate';
-
-  if (isArt) {
-    event.respondWith(
-      caches.match(request).then(function(cached) {
-        return cached || fetch(request).then(function(response) {
-          if (response && response.ok) {
-            var copy = response.clone();
-            caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
-          }
-          return response;
-        }).catch(function() {
-          return caches.match('./index.html');
-        });
-      })
-    );
-    return;
-  }
-
-  if (isDocument) {
-    event.respondWith(
-      fetch(request).then(function(response) {
-        if (response && response.ok) {
-          var copy = response.clone();
-          caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
-        }
-        return response;
-      }).catch(function() {
-        return caches.match(request).then(function(cached) {
-          return cached || caches.match('./index.html');
-        });
-      })
-    );
-    return;
-  }
-
-  event.respondWith(
-    fetch(request).then(function(response) {
-      if (response && response.ok) {
-        var copy = response.clone();
-        caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
-      }
-      return response;
-    }).catch(function() {
-      return caches.match(request);
-    })
-  );
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = () => cache.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true });
+    if (DEV) { try { return await fetch(req); } catch (err) { return (await hit()) || Response.error(); } }
+    return (await hit()) || fetch(req).catch(() => Response.error());
+  })());
 });
 
 // versioning:cleanup

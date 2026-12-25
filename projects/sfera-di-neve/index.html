@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05080f" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Sfera di Neve — Un mondo sotto il vetro: una sfera di neve 3D interattiva con modellazione procedurale, materiali PBR, vetro in trasmissione, fulmini emissivi, neve a particelle, depth of field, bloom e color grading. PWA offline."
+    />
+    <title>Sfera di Neve — Un mondo sotto il vetro</title>
+    <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/sfera-di-neve/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sfera di Neve" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sfera di Neve — Un mondo sotto il vetro" />
+    <meta
+      property="og:description"
+      content="Una sfera di neve 3D interattiva generata dal codice: PBR, vetro in trasmissione, fulmini emissivi, neve, depth of field, bloom e color grading."
+    />
+    <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/sfera-di-neve/" />
+  </head>
+  <body>
+    <div id="app" data-mode="loading">
+      <div id="stage">
+        <canvas id="scene" aria-label="Sfera di neve 3D interattiva"></canvas>
+        <div class="stage__vignette" aria-hidden="true"></div>
+        <div id="flash" class="flash" aria-hidden="true"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34">
+              <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M24 6v36M8.4 15l31.2 18M8.4 33l31.2-18" />
+                <path d="M24 11l-3.4 3M24 11l3.4 3M24 37l-3.4-3M24 37l3.4-3M12.6 18.4l4.6.3M12.6 18.4l.8-4.4M35.4 29.6l-4.6-.3M35.4 29.6l-.8 4.4M35.4 18.4l-4.6.3M35.4 18.4l-.8-4.4M12.6 29.6l4.6-.3M12.6 29.6l.8 4.4" />
+              </g>
+            </svg>
+          </div>
+          <div class="brand__text">
+            <p class="brand__kicker">Oggetto n. 001 · Edizione invernale</p>
+            <h1 class="brand__title">Sfera di Neve</h1>
+            <p class="brand__sub">Un mondo sotto il vetro</p>
+          </div>
+        </div>
+        <nav class="top-actions" aria-label="Azioni">
+          <button id="btn-audio" class="pillbtn" type="button" aria-pressed="false" title="Attiva o disattiva l'audio (M)">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor" />
+              <path class="audio-waves" d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.6a7.7 7.7 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span id="audio-label">Audio</span>
+          </button>
+          <button id="btn-about" class="pillbtn" type="button" aria-haspopup="dialog" aria-controls="about">Dettagli</button>
+          <button id="btn-settings" class="pillbtn pillbtn--icon" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="Impostazioni" title="Impostazioni">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            <span class="sr-only">Impostazioni</span>
+          </button>
+        </nav>
+      </header>
+
+      <aside class="side-note" aria-hidden="true">
+        <span>Alpine Storm · MMXXVI — Procedural Study</span>
+      </aside>
+
+      <p class="hint" id="hint">
+        Trascina per ruotare <span>·</span> Scorri per avvicinare <span>·</span> Tocca la sfera per scuoterla
+      </p>
+
+      <div class="dock" role="toolbar" aria-label="Comandi della sfera di neve">
+        <button id="btn-shake" class="btn btn--primary" type="button" title="Scuoti la sfera (Spazio)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+          <span>Scuoti</span>
+        </button>
+        <button id="btn-lightning" class="btn btn--ghost" type="button" title="Evoca un fulmine (L)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M13.2 2.8L5.6 13h5.2l-1 8.2L18.4 10h-5.6z" fill="currentColor" />
+          </svg>
+          <span>Fulmine</span>
+        </button>
+        <button id="btn-photo" class="btn btn--ghost" type="button" title="Salva una foto PNG (P)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 8.5h3.2L8.6 6h6.8l1.4 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <circle cx="12" cy="13.2" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+          <span>Foto</span>
+        </button>
+        <span class="dock__sep" aria-hidden="true"></span>
+        <button id="btn-reset" class="iconbtn" type="button" title="Reinquadra (R)" aria-label="Reinquadra la vista">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 5a7 7 0 1 1-6.5 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M4.2 4.6l1.5 4.7 4.6-1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Loader -->
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader__orb" aria-hidden="true"><span></span></div>
+        <p class="loader__kicker">Sfera di Neve</p>
+        <p id="loader-status" class="loader__status">Scolpisco la montagna…</p>
+        <div class="loader__bar"><i id="loader-fill"></i></div>
+      </div>
+
+      <!-- Settings -->
+      <div id="settings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+        <div class="sheet__card">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__kicker">Atelier</p>
+              <h2 id="settings-title">Impostazioni</h2>
+            </div>
+            <button id="btn-close-settings" class="iconbtn" type="button" aria-label="Chiudi impostazioni">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="sheet__body">
+            <label class="field">
+              <span class="field__label">Qualità grafica</span>
+              <select id="sel-quality">
+                <option value="auto">Automatica</option>
+                <option value="high">Alta</option>
+                <option value="med">Media</option>
+                <option value="low">Bassa</option>
+              </select>
+              <small id="quality-hint" class="field__hint"></small>
+            </label>
+
+            <div class="field">
+              <span class="field__label">Color grading</span>
+              <div id="grade-grid" class="grade-grid" role="radiogroup" aria-label="Preset di color grading"></div>
+              <small id="grade-desc" class="field__hint"></small>
+            </div>
+
+            <label class="switch">
+              <span class="switch__text">
+                <b>Bloom</b>
+                <small>Bagliore morbido su fulmini, lampioni e finestre</small>
+              </span>
+              <input id="chk-bloom" type="checkbox" checked />
+              <i class="switch__track" aria-hidden="true"></i>
+            </label>
+            <label class="switch">
+              <span class="switch__text">
+                <b>Profondità di campo</b>
+                <small>Fuoco sulla sfera, luci dello sfondo sfocate</small>
+              </span>
+              <input id="chk-dof" type="checkbox" checked />
+              <i class="switch__track" aria-hidden="true"></i>
+            </label>
+            <label class="switch">
+              <span class="switch__text">
+                <b>Rotazione lenta</b>
+                <small>La sfera gira da sola quando non la tocchi</small>
+              </span>
+              <input id="chk-rotate" type="checkbox" checked />
+              <i class="switch__track" aria-hidden="true"></i>
+            </label>
+            <p class="sheet__note">
+              <kbd>Spazio</kbd> scuoti · <kbd>L</kbd> fulmine · <kbd>P</kbd> foto · <kbd>R</kbd> reinquadra · <kbd>M</kbd> audio
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- About -->
+      <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden>
+        <div class="sheet__card sheet__card--wide">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__kicker">Dentro la sfera</p>
+              <h2 id="about-title">Un piccolo studio di grafica in tempo reale</h2>
+            </div>
+            <button id="btn-close-about" class="iconbtn" type="button" aria-label="Chiudi dettagli">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="sheet__body about">
+            <p class="about__lead">
+              Tutto quello che vedi e senti nasce dal codice: nessun modello, texture, immagine o suono esterno.
+              Una sfera di neve da guardare, scuotere e fotografare.
+            </p>
+            <ul class="feature-grid">
+              <li>
+                <b>Modellazione procedurale</b>
+                <span>Pedestal in legno tornito, villaggio alpino, pini, trenino, ghiaccio e nuvole nascono da profili, matrici e rumore deterministico.</span>
+              </li>
+              <li>
+                <b>Bevel &amp; suddivisione</b>
+                <span>Spigoli arrotondati su case, targhetta e binari, raccordi sui profili torniti e doppia Loop subdivision sul terreno innevato.</span>
+              </li>
+              <li>
+                <b>Materiali PBR</b>
+                <span>Legno con venatura procedurale, ottone spazzolato, neve con sheen e clearcoat, ghiaccio e smalti lucidi.</span>
+              </li>
+              <li>
+                <b>Vetro in trasmissione</b>
+                <span>MeshPhysicalMaterial con transmission 1, IOR 1.46, spessore, attenuazione azzurra e clearcoat.</span>
+              </li>
+              <li>
+                <b>Fulmini emissivi</b>
+                <span>Canali ramificati generati proceduralmente, luce puntiforme fredda e nuvole illuminate a ogni scarica.</span>
+              </li>
+              <li>
+                <b>Ombre morbide</b>
+                <span>VSM shadow map con blur e radius, più un'ombra di contatto sotto la base e il bagliore del tavolo.</span>
+              </li>
+              <li>
+                <b>Neve a particelle</b>
+                <span>Fino a 2.600 fiocchi in un unico Points con shader dedicato: vortice, contenimento nella sfera e risveglio quando scuoti.</span>
+              </li>
+              <li>
+                <b>Depth of field</b>
+                <span>BokehPass con fuoco dinamico sulla sfera e luci dello sfondo trasformate in sfere sfocate.</span>
+              </li>
+              <li>
+                <b>Bloom &amp; color grading</b>
+                <span>UnrealBloomPass e OutputPass ACES, poi lift/gamma/gain, temperatura, contrasto, saturazione, vignetta, grana e aberrazione cromatica.</span>
+              </li>
+              <li>
+                <b>PWA offline &amp; audio</b>
+                <span>Installabile e funzionante senza rete; vento, campanelline e tuoni sintetizzati in Web Audio.</span>
+              </li>
+            </ul>
+            <p class="about__foot">
+              PWA offline · audio sintetico · nessuna risorsa esterna · <span id="about-stats"></span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">Sfera di Neve richiede JavaScript e WebGL per funzionare.</div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

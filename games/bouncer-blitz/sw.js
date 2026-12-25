@@ -1,13 +1,13 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bouncer-blitz";
-const __VERSIONED_APP_VERSION = "4.0.0";
+const __VERSIONED_APP_VERSION = "7.0.1";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["bouncer-blitz-"];
 // versioning:end
 
-// Bouncer Blitz offline service worker (v4.0.0: Vitto vs 10 detailed Lucone outfits in 2.5D & 3D).
+// Bouncer Blitz offline service worker (v6.0.0: Seamless realistic Blender characters + 3-tier adaptive Low/Medium/High graphics).
 const PREFIX = 'bouncer-blitz-';
 const CACHE = __VERSIONED_CACHE_NAME;
 
@@ -18,6 +18,8 @@ const PRECACHE_URLS = [
   './css/style.css',
   './js/main.js',
   './js/config.js',
+  './js/balance.js',
+  './js/quality.js',
   './js/assets.js',
   './js/audio.js',
   './js/world.js',
@@ -49,6 +51,9 @@ const PRECACHE_URLS = [
   './assets/pickups.png',
   './assets/prop_bollard.png',
   './assets/prop_crate.png',
+  './assets/prop_barrel.png',
+  './assets/prop_table.png',
+  './assets/prop_planter.png',
   './assets/prop_velvet_h.png',
   './assets/prop_velvet_v.png',
   './assets/prop_van_h.png',
@@ -66,6 +71,9 @@ const PRECACHE_URLS = [
   './models/bouncer_boss.glb',
   './models/prop_bollard.glb',
   './models/prop_crate.glb',
+  './models/prop_barrel.glb',
+  './models/prop_table.glb',
+  './models/prop_planter.glb',
   './models/prop_velvet.glb',
   './models/prop_van.glb',
   './models/pickup_medkit.glb',

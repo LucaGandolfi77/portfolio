@@ -1,0 +1,42 @@
+# Note di lavoro
+
+Per riprendere il lavoro dopo una pausa. Ultimo aggiornamento: 24 dicembre 2026.
+
+## A che punto è
+
+Tutto il giro è percorribile: centro, stazione, Via Emilia, Stirone, campi. Mappa, luci, stagioni, tempo, cartoline,
+giri accompagnati, due lingue, uso senza rete. Le prove stanno in `test/` e in `tools/quality/e2e/sottovoce-fidenza.spec.mjs`.
+
+## Come si lavora
+
+- Dati: `node scripts/build-data.mjs` (legge `projects/fidenza-3d` e le altre fonti già nel repo, non le modifica).
+- Modelli: `cd blender && blender -b --factory-startup -P landmarks.py -- duomo` (anche `life.py -- people`, `bike.py`).
+- Superfici: `node scripts/build-textures.mjs`. three.js ridotto: `MODULES=… node scripts/vendor.mjs`.
+- `window.sottovoce` nella pagina dà lo stato (`.s`) e sposta la bici (`.put`, `.mood`, `.ride`).
+- Indirizzi di prova: `?p=porta&s=winter&t=morning&w=fog&lang=en`.
+
+## Convenzioni
+
+Metri; x est, z sud; direzione 0 = nord, in senso orario. Nei vertici `aDat` = superficie, seme, luce, parte del corpo.
+Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
+
+## Idee aperte
+
+- Il rilievo del terreno: non c'è nei dati del repo. Servirebbe una fonte aperta, da scaricare con il consenso dell'utente.
+- Colori veri delle case principali: li può indicare solo chi conosce le strade.
+- Provare su un iPhone vero: fluidità, calore, audio, inclinazione.
+
+## Mezzi, visuale, locali (0.2.0)
+
+- `js/sim/modes.js` ha i numeri di ogni mezzo, `ride.js` li muove (ruote, passi, volo). `js/render/body.js` calcola le
+  giunture della figura; quelle dei passanti sono nella parte `PEOPLE` di `shade.js`. `test/gait.test.mjs` impedisce che
+  il passo torni al contrario.
+- Le figure sono modellate rivolte a -y e girate da `forward()` in `blender/life.py`. Mezzi e figura: `blender/mezzi.py`.
+- I locali veri stanno in `town.json` (`v`), scritti da `build-data.mjs` dai dati OSM già nel repo (1 dicembre 2026).
+  Nessuna storia inventata deve parlare di loro.
+- Indirizzi di prova: `?m=jet&v=third`.
+
+## Stato al 24 dicembre 2026
+
+Versione 0.1.0 online (LucaGandolfi77/portfolio#30). Versione 0.2.0 pronta sul ramo `claude/sottovoce-mezzi`, da pubblicare
+solo con un nuovo consenso. Restano: titolo definitivo, prova su un iPhone vero, ascolto dei suoni da parte di una persona.

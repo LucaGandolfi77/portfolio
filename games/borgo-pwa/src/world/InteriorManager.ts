@@ -1,3 +1,4 @@
+import { SQUARE_BARS, SQUARE_BAR_BY_ID, type SquareBar } from '../data/squareBars';
 import { detachCathedralRoom, installCathedral, releaseCathedral, updateCathedral } from './CathedralAssets';
 import type { RenderQuality } from '../rendering/RenderProfiles';
 import { catalogById, catalogProps, type PropId, type CatalogInteriorId } from '../data/interiorCatalog';
@@ -58,7 +59,8 @@ const FLOOR: Record<InteriorId, number> = {
   sanpietro: 0xbcae95,
   caffenuovo: 0xd8ccb4,
   madeleine: 0xe7dcc6,
-  barcavour: 0x7d654d
+  barcavour: 0x7d654d,
+  ...Object.fromEntries(SQUARE_BARS.map(bar => [bar.id, bar.floor])) as Record<SquareBar['id'], number>
 };
 
 const WALL: Record<InteriorId, number> = {
@@ -81,7 +83,8 @@ const WALL: Record<InteriorId, number> = {
   sanpietro: 0xebdec4,
   caffenuovo: 0xe7d8bc,
   madeleine: 0xe4eadc,
-  barcavour: 0xc58662
+  barcavour: 0xc58662,
+  ...Object.fromEntries(SQUARE_BARS.map(bar => [bar.id, bar.wall])) as Record<SquareBar['id'], number>
 };
 
 const CEILING: Record<InteriorId, number> = {
@@ -104,7 +107,8 @@ const CEILING: Record<InteriorId, number> = {
   sanpietro: 0xf2e7d2,
   caffenuovo: 0xf4e8d2,
   madeleine: 0xf8f3e7,
-  barcavour: 0xe2d2ba
+  barcavour: 0xe2d2ba,
+  ...Object.fromEntries(SQUARE_BARS.map(bar => [bar.id, bar.ceiling])) as Record<SquareBar['id'], number>
 };
 
 export function createInteriors(scene: THREE.Scene): InteriorWorld {
@@ -251,6 +255,20 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
 
       mount('barcavour', 'EspressoMachine', 5400 - 2.2, 1.18, -4.4, 0, 1.05);
       mount('barcavour', 'PastryCase', 5400 + 3.4, 0.12, -4.4, 0, 0.96);
+
+      mount('dolcevita', 'EspressoMachine', 6200 - 3.2, 1.18, -4.4, 0, 1.05);
+      mount('dolcevita', 'PastryCase', 6200 + 1.2, 0.12, -4.4, 0, 1.0);
+      mount('dolcevita', 'PastryCase', 6200 + 3.5, 0.12, -4.4, 0, 1.0);
+      mount('dolcevita', 'Chandelier', 6200, 3.05, 0.4, 0, 0.6);
+
+      mount('lastrega', 'EspressoMachine', 6300 - 2.2, 1.18, -4.4, 0, 1.05);
+      mount('lastrega', 'Chandelier', 6300, 3.05, 0.4, 0, 0.55);
+
+      for (const id of ['obelisco', 'meridiana'] as const) {
+        const rx = SQUARE_BAR_BY_ID.get(id)!.roomX;
+        mount(id, 'EspressoMachine', rx - 2.2, 1.18, -4.4, 0, 1.05);
+        mount(id, 'PastryCase', rx + 3.4, 0.12, -4.4, 0, 1.0);
+      }
 
       mount('bar', 'EspressoMachine', 4800 - 2.2, 1.18, -4.6, 0, 1.05);
       mount('bar', 'PastryCase', 4800 + 3.4, 0.12, -4.6, 0, 1.0);
@@ -435,8 +453,8 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   }
   else if (spec.id === 'granmadre') buildGranMadre(batch, box, cx, cz, w, d, h);
   else if (spec.id === 'sanpietro') buildSanPietro(batch, box, cx, cz, w, d, h);
-  else if (spec.id === 'caffenuovo') buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
-  else if (spec.id === 'madeleine') buildMadeleine(batch, box, colliders, cx, cz, w, d);
+  else if (spec.id === 'caffenuovo' || spec.id === 'obelisco' || spec.id === 'meridiana') buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
+  else if (spec.id === 'madeleine' || spec.id === 'dolcevita') buildMadeleine(batch, box, colliders, cx, cz, w, d);
   else buildBarCavour(batch, box, colliders, cx, cz, w, d);
 
   /* Warm interior lighting tuned to room scale and atmosphere. */
@@ -480,7 +498,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     const fire = new THREE.PointLight(0xff9b4a, 14, 10, 2);
     fire.position.set(cx - 5, 1.5, cz - 6.2);
     group.add(fire);
-  } else if (spec.id === 'bar' || spec.id === 'caffenuovo' || spec.id === 'madeleine' || spec.id === 'barcavour') {
+  } else if (spec.id === 'bar' || spec.id === 'caffenuovo' || spec.id === 'madeleine' || spec.id === 'barcavour' || SQUARE_BAR_BY_ID.has(spec.id as never)) {
     const daylight = new THREE.PointLight(0xffe9c8, 11, 14, 1.8);
     daylight.position.set(cx, 2.8, cz - 3.6);
     group.add(daylight);
@@ -650,6 +668,8 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
       ];
     case 'incontro':
     case 'palta':
+    case 'obelisco':
+    case 'meridiana':
     case 'caffenuovo':
       return [
         ['beppe', cx - 1.5, cz - 5.6, 0.05],
@@ -666,7 +686,11 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
         ['citizen3', cx + 5.2, cz + 2.0, -1.3],
         ['citizen1', cx - 4.4, cz - 1.4, 0.7]
       ];
+    case 'dolcevita':
+      /* Gioia behind the counter; the regulars come and go (DolceVitaLife). */
+      return [['sara', cx - 2.6, cz - 5.6, 0.15], ['citizen3', cx + 5.2, cz + 2.0, -1.3]];
     case 'scarlet':
+    case 'lastrega':
     case 'barcavour':
       return [
         ['sara', cx - 1.5, cz - 5.6, 0.0],
@@ -1531,7 +1555,7 @@ function buildCatalogRoom(group: THREE.Group, batch: TriBatch, colliders: Collid
 
 function addItalianDetails(group: THREE.Group, batch: TriBatch, colliders: Collider[], id: InteriorId, cx: number, cz: number,
   w: number, d: number, h: number) {
-  const bar = ['bar','caffenuovo','madeleine','barcavour','scarlet','incontro','virgy','palta','giacomazzi','taverna'].includes(id);
+  const bar = ['bar','caffenuovo','madeleine','barcavour',...SQUARE_BARS.map(bar => bar.id),'scarlet','incontro','virgy','palta','giacomazzi','taverna'].includes(id);
   const sets: Partial<Record<InteriorId, PropId[]>> = {
     casa: ['moka','doily','family','telephone','fridge','rug','shutters','radio'],
     scarlet: ['scale','crates','salumi','bags','labels','awning']

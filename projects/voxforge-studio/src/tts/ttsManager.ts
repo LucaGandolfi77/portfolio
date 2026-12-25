@@ -23,6 +23,7 @@ export interface SynthesisResult {
 export class TtsManager {
   private worker: Worker | null = null;
   private cancelled = false;
+  private piperVoiceLoaded: string | null = null;
 
   cancel(): void {
     this.cancelled = true;
@@ -90,8 +91,16 @@ export class TtsManager {
     opts.onStatus(`Loading Piper VITS voice (${opts.voice})...`, 0.02, 'WASM');
     const piper = await import('@mintplex-labs/piper-tts-web');
 
+    // piper-tts-web keeps a singleton session: a later create() with another voiceId
+    // silently reuses the first model. Drop it so a voice change really loads the new voice.
+    const sessionClass = piper.TtsSession as unknown as { _instance?: unknown };
+    if (this.piperVoiceLoaded && this.piperVoiceLoaded !== opts.voice) {
+      sessionClass._instance = undefined;
+    }
+
     const session = await piper.TtsSession.create({
       voiceId: opts.voice,
+      wasmPaths: piperWasmPaths(),
       progress: (p) => {
         if (p.total > 0) {
           const ratio = p.loaded / p.total;
@@ -99,6 +108,8 @@ export class TtsManager {
         }
       },
     });
+
+    this.piperVoiceLoaded = opts.voice;
 
     const segments: AudioChunkSegment[] = [];
     let sampleRate = 22050;
@@ -124,4 +135,21 @@ export class TtsManager {
       chunkCount: segments.length,
     };
   }
+}
+
+/**
+ * piper-tts-web defaults onnxWasm to cdnjs onnxruntime-web 1.18.0, but the bundled
+ * onnxruntime-web is newer and asks that folder for a .mjs file that 1.18.0 never had,
+ * so every Piper voice failed with "no available backend found" (404).
+ * Leaving onnxWasm undefined lets the bundled runtime load its own wasm, served from this site.
+ * The espeak-ng phonemizer (piperData/piperWasm) still comes from jsDelivr: only static files
+ * are downloaded, the book text never leaves the device.
+ */
+export function piperWasmPaths(): { onnxWasm: string; piperData: string; piperWasm: string } {
+  const base = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+  return {
+    onnxWasm: undefined as unknown as string,
+    piperData: `${base}.data`,
+    piperWasm: `${base}.wasm`,
+  };
 }

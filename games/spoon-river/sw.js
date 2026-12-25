@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "spoon-river";
-const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_APP_VERSION = "1.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -22,7 +22,24 @@ const ASSETS = [
   './src/data/poems-data.js',
   './src/world/layout.js',
   './src/world/state.js',
+  './src/data/villagers.js',
+  './src/world/clock.js',
+  './src/world/vigil.js',
+  './src/world/weather.js',
   './src/render/assets.js',
+  './src/render/epitaphs.js',
+  './src/render/lights.js',
+  './src/render/river.js',
+  './src/render/surface.js',
+  './src/render/weather-fx.js',
+  './src/audio/soundscape.js',
+  './src/ui/dialogue.js',
+  './src/ui/i18n.js',
+  './src/ui/photo.js',
+  './src/ui/photo-filters.js',
+  './src/ui/settings.js',
+  './src/ui/whispers.js',
+  './src/render/atmosphere.js',
   './src/render/scene.js',
   './src/audio/sound.js',
   './src/ui/input.js',
@@ -31,9 +48,13 @@ const ASSETS = [
   './models/walker.glb',
   './models/spirit.glb',
   './models/raven.glb',
+  './models/sexton.glb',
+  './models/widow.glb',
+  './models/boy.glb',
   './models/tombs.glb',
   './models/props.glb',
   './vendor/three.js',
+  '../_kit/i18n.js',
   '../_kit/pwa.js',
   '../_kit/storage.js',
 ];

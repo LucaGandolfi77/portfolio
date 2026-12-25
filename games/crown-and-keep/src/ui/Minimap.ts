@@ -5,9 +5,9 @@ import type { CameraRig } from '../render/CameraRig';
 import type { World } from '../sim/World';
 
 export interface MinimapSources {
-  world: () => World;
-  camera: () => CameraRig;
-  selection: () => { units: Set<number>; buildings: Set<number> };
+  readonly world: World;
+  readonly cameraRig: CameraRig;
+  readonly selection: { units: Set<number>; buildings: Set<number> };
 }
 
 interface Ping {
@@ -17,7 +17,7 @@ interface Ping {
   hostile: boolean;
 }
 
-const TERRAIN_COLORS = [0x4f7040, 0x727c4c, 0x79684e];
+const TERRAIN_COLORS = [0x6d7c42, 0x4f7038, 0x8a6e4a, 0x35607c, 0x6f8c8c, 0x5e5a52, 0x8f7f5e];
 const OWNER_CSS = ['#4f9cf5', '#e35d4f'] as const;
 
 function hash(x: number, z: number, seed: number): number {
@@ -62,10 +62,14 @@ export class Minimap {
 
   private bindInput(): void {
     const jump = (event: PointerEvent) => {
+      // The map is turned by an eighth so that its top is the top of the screen.
       const rect = this.canvas.getBoundingClientRect();
-      const tx = clamp(((event.clientX - rect.left) / rect.width) * GRID_SIZE, 0, GRID_SIZE - 1);
-      const tz = clamp(((event.clientY - rect.top) / rect.height) * GRID_SIZE, 0, GRID_SIZE - 1);
-      this.sources.camera().focusTile(tx, tz, true);
+      const side = this.canvas.offsetWidth;
+      const dx = (event.clientX - rect.left - rect.width / 2) / side;
+      const dy = (event.clientY - rect.top - rect.height / 2) / side;
+      const tx = clamp((0.5 + (dx - dy) * Math.SQRT1_2) * GRID_SIZE, 0, GRID_SIZE - 1);
+      const tz = clamp((0.5 + (dx + dy) * Math.SQRT1_2) * GRID_SIZE, 0, GRID_SIZE - 1);
+      this.sources.cameraRig.focusTile(tx, tz, true);
     };
     this.canvas.addEventListener('pointerdown', (event) => {
       event.preventDefault();
@@ -107,9 +111,9 @@ export class Minimap {
         const height = world.map.heights[index] ?? 0;
         const noise = hash(x, z, world.seed) * 0.12;
         const base = TERRAIN_COLORS[terrain] ?? TERRAIN_COLORS[0]!;
-        const r = ((base >> 16) & 255) * (0.9 + noise + height * 0.25);
-        const g = ((base >> 8) & 255) * (0.9 + noise + height * 0.25);
-        const b = (base & 255) * (0.9 + noise + height * 0.25);
+        const r = ((base >> 16) & 255) * (0.9 + noise + clamp(height, -1, 3) * 0.08);
+        const g = ((base >> 8) & 255) * (0.9 + noise + clamp(height, -1, 3) * 0.08);
+        const b = (base & 255) * (0.9 + noise + clamp(height, -1, 3) * 0.08);
         const pixel = index * 4;
         image.data[pixel] = clamp(r, 0, 255);
         image.data[pixel + 1] = clamp(g, 0, 255);
@@ -125,9 +129,9 @@ export class Minimap {
   }
 
   render(now: number): void {
-    const world = this.sources.world();
-    const camera = this.sources.camera();
-    const selection = this.sources.selection();
+    const world = this.sources.world;
+    const camera = this.sources.cameraRig;
+    const selection = this.sources.selection;
     this.rebuildBase(world);
     const size = this.canvas.width;
     const ctx = this.ctx;
@@ -181,7 +185,7 @@ export class Minimap {
       if (unit.owner === 1 && !world.isTileVisible(unit.x, unit.z)) continue;
       const p = this.tileToPixel(unit.x, unit.z, size);
       const selected = selection.units.has(unit.id);
-      const radius = unit.kind === 'scout' ? 2.4 : 1.7;
+      const radius = unit.kind === 'scout' || unit.kind === 'ram' ? 4.2 : 3.4;
       ctx.fillStyle = OWNER_CSS[unit.owner];
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -210,6 +214,22 @@ export class Minimap {
       fogCtx.putImageData(this.fogImage, 0, 0);
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(this.fogCanvas, 0, 0, size, size);
+    }
+
+    // The places in the middle are known from the start.
+    for (const site of world.sites) {
+      const p = this.tileToPixel(site.x, site.z, size);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = site.holder === -1 ? '#d9d2bd' : OWNER_CSS[site.holder];
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#14211c';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#14211c';
+      ctx.fill();
     }
 
     // Camera viewport trapezoid.

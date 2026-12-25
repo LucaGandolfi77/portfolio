@@ -50,6 +50,18 @@ export const ICONS = {
   zoomIn: svg('<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/>'),
   zoomOut: svg('<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/>'),
   eye: svg('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  cart: svg('<path d="M3 6h3l3 9h9l3-7H7"/><circle cx="10" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>'),
+  pick: svg('<path d="M3 8c5-5 13-5 18 0M12 5v16"/>'),
+  frame: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.2"/>'),
+  flag: svg('<path d="M5 21V3M5 4h13l-3 4 3 4H5"/>'),
+  star: svg('<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.300l1.200-6.300L3 9.600l6.300-.8z"/>'),
+  anchor: svg('<path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/><circle cx="12" cy="5" r="2"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  book: svg('<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'),
+  power: svg('<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.500 2.500M16.500 16.500 19 19M19 5l-2.500 2.500M7.500 16.500 5 19"/><path d="m12 8 1.200 2.800L16 12l-2.800 1.200L12 16l-1.200-2.800L8 12l2.800-1.200z"/>'),
+  bell: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 3v2"/>'),
+  mill: svg('<path d="M9 21l1.500-9h3L15 21zM12 10 5 4M12 10l7-6M12 10l-7 5M12 10l7 5"/>'),
+  toll: svg('<path d="M4 21V9l4-4 4 4v12zM12 14h9M7 21v-5h2v5M20 14v7"/><circle cx="17" cy="7" r="3"/>'),
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -57,58 +69,4 @@ export type IconName = keyof typeof ICONS;
 export function icon(name: IconName, className = ''): string {
   const markup = ICONS[name] ?? ICONS.info;
   return `<span class="icon ${className}">${markup}</span>`;
-}
-
-export function unitIcon(kind: string): string {
-  switch (kind) {
-    case 'villager':
-      return icon('idle');
-    case 'militia':
-      return icon('sword');
-    case 'spearman':
-      return icon('spear');
-    case 'archer':
-      return icon('bow');
-    case 'scout':
-      return icon('horse');
-    default:
-      return icon('army');
-  }
-}
-
-export function buildingIcon(kind: string): string {
-  switch (kind) {
-    case 'towncenter':
-      return icon('towncenter');
-    case 'house':
-      return icon('house');
-    case 'barracks':
-      return icon('barracks');
-    case 'archery':
-      return icon('archery');
-    case 'stable':
-      return icon('stable');
-    case 'farm':
-      return icon('farm');
-    case 'lumbercamp':
-    case 'miningcamp':
-      return icon('camp');
-    default:
-      return icon('build');
-  }
-}
-
-export function resourceIcon(resource: string): string {
-  switch (resource) {
-    case 'food':
-      return icon('food');
-    case 'wood':
-      return icon('wood');
-    case 'gold':
-      return icon('gold');
-    case 'stone':
-      return icon('stone');
-    default:
-      return icon('info');
-  }
 }

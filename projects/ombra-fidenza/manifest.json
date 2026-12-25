@@ -1,0 +1,14 @@
+{
+  "name": "Ombra di Fidenza — alberi e calore estivo",
+  "short_name": "Ombra Fidenza",
+  "description": "Alberi e calore estivo a Fidenza da dati satellitari e OpenStreetMap, con metodo e limiti dichiarati.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1714",
+  "theme_color": "#0f1714",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

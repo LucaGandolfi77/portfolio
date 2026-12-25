@@ -1,7 +1,7 @@
 {
   "name": "Miraggio Hotel",
   "short_name": "Miraggio",
-  "description": "Il piccolo hotel sociale colorato: stanze, ospiti parlanti, missioni, minigiochi e monete.",
+  "description": "Un piccolo hotel sul mare che non compare sulle mappe: ospiti, desideri, un mistero e un vero finale.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

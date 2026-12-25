@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07141b">
+  <meta name="description" content="Una collezione di slot arcade originali a crediti finti, ognuna con regole e bonus distinti.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/collection.css">
+  <link rel="stylesheet" href="css/transitions.css">
+  <link rel="stylesheet" href="css/stories.css">
+  <title>Marea Viva — Sala delle slot</title>
+</head>
+<body class="lobby-page">
+  <main class="lobby">
+    <header class="lobby-header">
+      <a class="brand" href="../" aria-label="Torna ai giochi">
+        <span class="brand-mark" aria-hidden="true">MV</span>
+        <span><small>ARCADE COLLECTION</small><strong>MAREA VIVA</strong></span>
+      </a>
+      <div class="wallet" aria-live="polite"><span class="wallet-dot" aria-hidden="true"></span><span id="wallet-label">Crediti totali</span><strong id="wallet-total">—</strong></div>
+    </header>
+
+    <section class="lobby-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SEDICI MONDI · SEDICI MODI DI GIOCARE</p>
+        <h1 id="page-title">Scegli la tua<br><em>prossima avventura.</em></h1>
+        <p class="hero-lede">Entra in una macchina, scopri le sue regole e porta a termine la sessione prima di cambiare mondo.</p>
+        <div class="hero-note"><span aria-hidden="true">ⓘ</span> Solo crediti virtuali. Nessun acquisto e nessun premio.</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        <div class="hero-pearl">✦</div><div class="hero-ray"></div>
+        <span class="hero-caption">LA FORTUNA<br>CAMBIA MAREA</span>
+      </div>
+    </section>
+
+    <section class="collection-head" aria-labelledby="collection-title">
+      <div><p class="eyebrow">LA COLLEZIONE</p><h2 id="collection-title">Macchine disponibili</h2></div>
+      <p class="collection-hint">Frequenza bonus stimata sulla griglia iniziale, diversa per ogni slot.</p>
+    </section>
+    <div id="slot-grid" class="slot-grid" aria-live="polite"></div>
+    <p class="switch-rule" id="switch-rule"><span aria-hidden="true">↗</span> Puoi tornare alla sala quando il saldo non copre più la puntata minima e non restano giri gratis o bonus in corso.</p>
+  <footer class="lobby-footer"><span>Esperienza arcade originale</span><span>Versione 0.7.1</span><a href="marea.html">Gioca subito a Marea Viva</a></footer>
+  </main>
+  <script type="module" src="js/lobby.mjs"></script>
+</body>
+</html>

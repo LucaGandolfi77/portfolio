@@ -1,9 +1,11 @@
-# Court Clash — NBA Chest Collector
+# Dunk Deck
+
+> Cartella: `games/court-clash/` (resta così finché non scegli il titolo definitivo; il nome mostrato è in `js/i18n.js` → `TITLE`).
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-22
 
 ## Stato del progetto
 
@@ -11,131 +13,148 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-A **single-player, offline-first** collectible card game inspired by Clash Royale's chest loop. Bet virtual coins on simulated NBA matchups, earn XP and levels, build a 5-card lineup, win chests, collect 300 cards and climb the arenas.
+Basket tattico a carte, **originale**, giocabile su telefono in verticale con un pollice. Le partite durano 2 minuti: non muovi i giocatori, **li schieri**. Scegli chi entra, dove e quando, e poi giocano da soli.
 
 - **Live:** https://lucagandolfi77.github.io/portfolio/games/court-clash/
-- **No real money. No server. No PvP.**
+- PWA installabile, funziona offline. Nessun acquisto, nessuna pubblicità, nessun dato inviato.
 
-## Core loop
+## Come si gioca
 
-1. Pick 1 of 3 quick-match offers.
-2. Choose a market: **Winner**, **Margin** (10+ or under 10) or **Total** (over/under).
-3. Pick a stake: 50 / 100 / 250 coins.
-4. On Winner bets you can **cash out at half-time or Q3**. Cash-out pays coins but no chest.
-5. A full win pays coins and awards a chest.
-6. Open chests, collect cards, use duplicates as copies and upgrade cards.
-7. Build a 5-card lineup. Its power and chemistry boost Winner and Margin picks.
-8. Earn XP from every match, chest and mission. Levels never go down and grant coins or wildcards.
-9. Climb Rookie → Pro → All-Star → Elite → Legend.
+| | |
+|---|---|
+| Campo | Verticale: difendi il canestro in basso e attacchi quello in alto. |
+| Carica | Parte da 4, va da 0 a 10 e sale di +1 ogni 2,6 s. Negli ultimi 30 s ("Finale caldo") sale 1,5 volte più veloce. Ogni stop in difesa (rubata, stoppata, rimbalzo difensivo) dà **+1 Carica**. |
+| Mazzo | 8 carte, 4 in mano, con l'anteprima della prossima. La carta giocata torna in fondo al mazzo. |
+| Giocatori | Entrano nella tua metà campo e restano per un turno (10-20 s, anello bianco). Al massimo 3 per squadra più il capitano ★. **Gambe fresche**: per 2,6 s chi entra ruba palla 4 volte più facilmente, quindi conta dove e quando lo fai entrare. |
+| Giocate | Contropiede, Blocco, Pressing (ad area), Time-out, Alzata (solo con la palla). |
+| Punti | 2, oppure 3 da lontano. Con 3 canestri di fila si accende la **Fiamma**: il canestro successivo vale +1. |
+| Pareggio | Supplementare: vince chi segna per primo 2 punti (al massimo 60 s, poi pareggio). |
+| Controlli | Tocca la carta e poi il campo, oppure trascina la carta sul campo. Da tastiera: 1-4 per scegliere, clic per giocare, Esc per annullare o mettere in pausa. |
 
-## Match 2.0
+**Ruoli:**
 
-- Three matchup offers with different odds and underdog opportunities.
-- Winner, margin and total markets with calculated odds.
-- Live quarter-by-quarter reveal.
-- Cash-out offer based on live win probability; no chest if you take it.
-- Final result with score, quarters, top performer, payout and chest.
-- Winner / margin picks get the lineup boost; close/total picks do not.
+| Ruolo | Cosa fa |
+|---|---|
+| Regista | passa e dà +3% ai tiri dei compagni |
+| Cecchino | tira da tre |
+| Pivot | rimbalzi, stoppate, tiri vicino |
+| Mastino | ruba palla |
+| Fulmine | velocità |
+| Jolly | un po' di tutto |
 
-## Lineup
+## Progressione
 
-- 5 slots; 3 unlocked at Rookie, 4 at Pro (400 trophies), 5 at All-Star (900).
-- Chemistry:
-  - +1 per extra position represented;
-  - +1 per pair from the same NBA team (max 3);
-  - +1 per pair from the same set (max 2).
-- `lineupPower = sum of card power + chemistry × 25`
-- `boost = min(5, floor(lineupPower / 120))`
-- Auto-fill picks the strongest legal lineup.
-- The boost applies to the top eight players of the backed team in the simulation.
+- **Coppe e campi**:
 
-## Player levels
+  | Campo | Coppe | Livello massimo delle carte |
+  |---|---:|---:|
+  | Cortile | 0 | 3 |
+  | Palestra | 300 | 4 |
+  | Molo | 700 | 5 |
+  | Tetto | 1200 | 6 |
+  | Hangar | 1800 | 7 |
+  | Arena Aurora | 2600 | 9 |
 
-- 20 permanent levels. XP never decreases, so every match and chest moves you forward.
-- XP sources: match played +20, win +30, cash-out +10, chest opened +15, mission claimed +20, daily bonus +50, Daily Challenge +50, tournament win step +40, tournament complete +100.
-- Every level grants coins; levels 5, 10 and 15 also grant rare/epic wildcards, and level 20 grants a legendary wildcard.
-- Level 1 → 2 needs 80 XP; each following level needs 20 more XP than the previous one.
-- Existing v1/v2 saves get a level derived from their match, chest, cash-out and tournament history.
-- No level reward grants a chest.
+  Le coppe per partita dipendono dalla difficoltà:
 
-## Arenas and trophies
+  | Difficoltà | Vittoria | Sconfitta | Coppe attese per partita |
+  |---|---:|---:|---:|
+  | Facile | +14 | -14 | circa 5,6 |
+  | Normale | +30 | -18 | circa 8,4 |
+  | Difficile | +44 | -14 | circa 12 |
 
-| Arena | Trophies | Unlocks |
-|---|---:|---|
-| Rookie | 0 | 3 lineup slots |
-| Pro | 400 | 4th slot, Tournament |
-| All-Star | 900 | 5th slot |
-| Elite | 1600 | Elite badge |
-| Legend | 2500 | Legend badge |
+  Una difficoltà più alta rende di più in coppe (verificato da un test).
 
-- Wins award trophies; losses remove them.
-- Underdog wins award more.
-- Trophy Road milestones grant coins and wildcards.
+  Non si scende mai sotto il campo già raggiunto.
+- **Sentiero delle coppe**: premi fissi e visibili (monete, carte precise, scelte al draft).
+- **Draft**: scegli 1 tra 3 giocatori mostrati. Non ci sono scatole casuali.
+- **Potenziamenti**:
+  - servono esperienza della carta (si ottiene schierandola) e monete (`40 × livello^1,7`);
+  - ogni livello dà +6% alle abilità.
+- **Stagioni** (mese di calendario):
+  - 4 obiettivi visibili;
+  - le coppe restano tue;
+  - a fine stagione ricevi un premio per il campo migliore, proporzionale alle partite giocate (pieno da 10 in su, zero se non hai giocato).
+- **Avversari**: 9 allenatori con stili diversi (muro, corsa, tiro da tre, pivot, gemelle veloci, equilibrato, pressing, tattiche, finale).
+- **Difficoltà**: misurata con 100 partite simulate per riga; il "giocatore" è il bot equilibrato, con mazzo e livelli pari.
 
-## Chests
+  | Difficoltà | Vittorie del giocatore |
+  |---|---:|
+  | Facile | circa 78% |
+  | Normale | circa 50% |
+  | Difficile | circa 42% |
 
-| Chest | Timer | Cards | Guarantee |
-|---|---:|---:|---|
-| Wood | 30 s | 3 | common/rare |
-| Silver | 2 min | 3 | at least 1 rare |
-| Gold | 10 min | 4 | at least 1 epic |
-| Legendary | 30 min | 5 | at least 1 legendary |
+  Sul Difficile l'avversario ha anche un livello in più, quindi la quota reale è più bassa.
+- **Quanto contano le scelte** (200 partite simulate a Normale contro Nonna Ines):
 
-- Stake 50/100/250 → Wood/Silver/Gold.
-- Underdog win (odds ≥ 1.80) or 3-win streak → +1 tier, up to Legendary.
-- 4 slots, one active unlock, speed-up with coins.
-- Pity: legendary guaranteed within 40 chests.
-- Every 10 chests opened grants a wildcard milestone bonus.
-- Chests are earned only by winning bets or the tournament. The tutorial chest is the only free one.
+  | Strategia | Vittorie |
+  |---|---:|
+  | Non schierare nessuno | 5,5% |
+  | Carte e posizioni casuali | 48,5% |
+  | Strategia mirata | 58% |
 
-## Cards and economy
+  La strategia mirata mette i difensori davanti a chi porta palla, il Pressing sul portatore e i tiratori negli angoli. Il margine tra caso e strategia è di circa 10 punti: le scelte contano, ma la partita resta veloce e con una buona dose di imprevisto.
 
-- 300 NBA players, 4 rarities, 5 sets.
-- Levels 1–5; copies required 2 / 4 / 8 / 16; coin costs 100 / 250 / 500 / 1000.
-- Duplicates add copies; extra copies at max level become coins.
-- Set completion grants a one-time coin reward.
-- **Card Lab**: 3 rotating cards per day, purchasable with coins.
-- **Wildcards**: add a copy to an owned card of the same rarity.
-- **Daily login**: 7-day coin/wildcard track. No free chests.
-- Start: 1,000 coins, daily 500 coins, comeback bonus below 50 coins once/day.
+## Pronostici (monete di gioco)
 
-## Missions and achievements
+- **Le monete**:
+  - si guadagnano **solo giocando**;
+  - non si comprano;
+  - non si convertono in nulla;
+  - non danno premi reali.
+- **Partita tua**:
+  - probabilità stimata (modello di livello + tuoi risultati recenti) e quota con margine dichiarato del 5%;
+  - pareggio = rimborso.
+- **Lega Ombra**:
+  - 8 squadre inventate giocano col motore vero;
+  - le probabilità vengono da 60 simulazioni per coppia (`tools/gen-league-odds.mjs`);
+  - la giornata si gioca dopo 2 tue partite: non c'è un orologio da inseguire;
+  - ogni partita della Lega si può rivedere.
+- **Tetto**: il 20% del saldo, al massimo 200 (per la Lega, in totale per giornata).
+- **Rimbalzo**: con meno di 50 monete, ogni partita ti riporta ad almeno 60.
+- **Interruttore** nelle Impostazioni: con i pronostici spenti la progressione resta identica (verificato in `docs/ECONOMIA.md`).
+- **Cosa non c'è**: conti alla rovescia, offerte, effetti "quasi vinto" e cash-out.
 
-- Daily: play 2 matches, win 1, open 1 chest, win a 2.00+ bet. All 4 → bonus.
-- Weekly: win 10, open 10 chests, upgrade 3 cards.
-- 21 permanent achievements with coin/wildcard rewards.
-- **Progress** tab with level, XP, arena, next rewards, trophy road, missions, achievements and stats.
-- Guided Play: suggested next goal, one primary Quick Match card, Winner + 50 coins by default, and advanced markets behind "More markets".
-- Compact Today strip for Daily Challenge, Tournament and next chest; recent matches collapse.
-- Fast match reveal option in Settings.
+## Architettura
 
-## Special goals
-
-- **Daily Challenge**: win a Winner bet at odds ≥ 2.00 for +100 coins and +1 chest tier.
-- **Tournament**: unlock at Pro, pay 250 coins, win 3 consecutive matches for a Gold chest and 500 coins. A loss ends the run.
-
-## Tech
-
-- Static ES modules, no build step.
-- Reuses the NBA simulation engine, rosters, mini avatars and Three.js chest model.
-- Versioned storage: `pf.courtclash.v3`, with automatic migration from v1 and v2.
-- PWA: manifest, service worker (`court-clash-v3`), offline page and generated icons.
-- EN/IT interface, reduced-motion fallback and mobile-first layout.
-
-## Tests
-
-```bash
-node games/court-clash/test/logic-test.mjs
-node games/court-clash/test/v1-features-test.mjs
-node games/court-clash/test/levels-test.mjs
+```
+js/core/rng.js         RNG mulberry32 con seme, hash, chiavi giorno/mese
+js/data/               carte, bot, campi, percorso, quote Lega (generate)
+js/sim/match.js        simulazione pura a passo fisso 20 Hz (nessun DOM, nessun Math.random)
+js/sim/bot.js          controller dei bot (stile + difficoltà), con seme
+js/sim/headless.js     partite intere senza grafica: quote, Lega, test
+js/meta/               salvataggio v4 + migrazione, economia, progressione, Lega Ombra
+js/render/court.js     renderer canvas (prospettiva, figure, effetti)
+js/render/portrait.js  ritratti delle carte disegnati a runtime
+js/ui/match-view.js    ciclo a passo fisso, input, HUD, tutorial
+js/main.js             schermate, modali, collegamenti
+tools/                 generatore quote Lega, simulazione economica
 ```
 
-- 17 core tests: odds, payouts, chest tiers, draws, pity, upgrades, slots, timers.
-- 20 v1.0/v1.1 tests: lineup chemistry/boost, markets/cash-out, arenas/trophy road, achievements, missions, Card Lab, wildcards, login, challenge, tournament and v1/v2 storage migration.
-- 10 level tests: XP curve, level derivation, rewards, multi-level ups, migration and sanitisation.
-- Playwright smoke tests cover the guided Play flow, next goal, cash-out, chest opening, lineups, filters, Progress tab, level-up modal, mobile/desktop and offline.
+## Comandi
+
+```bash
+node --test games/court-clash/test/*.test.mjs        # test (dalla radice del repo)
+node games/court-clash/tools/gen-league-odds.mjs      # rigenera le quote dopo modifiche al motore
+node games/court-clash/tools/economy-sim.mjs --write  # rigenera docs/ECONOMIA.md
+```
+
+## Online (passo futuro facoltativo)
+
+L'hosting statico non può ospitare partite tra persone. Per giocare online servirebbero:
+- un server autoritativo che esegua `sim/match.js`, già deterministico (lockstep o server che invia lo stato);
+- account e matchmaking per coppe;
+- anti-cheat e salvataggi sul server;
+- moderazione e una nuova informativa privacy;
+- un rating per età aggiornato.
+
+Stima: un piccolo server Node/WebSocket più un database, con costi mensili e manutenzione. Non è incluso.
+
+## Documenti
+
+[Design](./docs/DESIGN.md) · [Economia](./docs/ECONOMIA.md) · [Distribuzione](./docs/DISTRIBUZIONE.md)

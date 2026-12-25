@@ -67,9 +67,10 @@ This checklist applies to the website and to every item. Replace
 
 ## CI rules
 
-- `.github/workflows/version-validation.yml` runs on pull requests, pushes and
-  as a reusable workflow.
+- `.github/workflows/version-validation.yml` runs on pull requests and pushes.
 - It runs `versions:generate -- --check`, `versions:validate`,
   `versions:check-caches` and `versions:test`.
 - It has read-only permissions, does not publish and does not modify files.
-- The Pages deploy uses `quality.yml`, which includes the versioning gate.
+- The Pages deploy (`deploy.yml`) no longer runs the E2E quality gate: that
+  gate (`quality.yml`) runs on pull requests and manual dispatch, with the
+  Playwright scope computed from the PR diff by `scripts/ci-e2e-scope.mjs`.

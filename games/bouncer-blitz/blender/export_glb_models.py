@@ -13,7 +13,9 @@ from common import (
 )
 from render_player import build_player
 from render_enemies import build_bouncer
-from render_props_and_icons import build_bollard, build_crate, build_velvet, build_van
+from render_props_and_icons import (
+    build_bollard, build_crate, build_barrel, build_table, build_planter, build_velvet, build_van
+)
 
 MODELS_DIR = os.path.join(SCRIPT_DIR, "..", "models")
 
@@ -80,24 +82,37 @@ def build_pickup_speed():
 def main():
     os.makedirs(MODELS_DIR, exist_ok=True)
 
-    # 1. Protagonist with ALL 3 upgradeable weapons (Bat, Katana, AK-47) inside GunMount!
-    clear_scene()
-    parts = build_player(weapon="all")
-    parts["torso"].rotation_euler = (math.radians(4), 0, 0)
-    export_glb(os.path.join(MODELS_DIR, "player.glb"))
+    # Optional filter: blender -b -P export_glb_models.py -- bouncer_titan bouncer_boss
+    only = set(sys.argv[sys.argv.index("--") + 1:]) if "--" in sys.argv else set()
 
-    # 2. All 9 detailed Lucone bouncer outfits + Colossal Snorlax Lucone Boss!
+    # 1. Protagonist with ALL 3 upgradeable weapons (Bat, Katana, AK-47) inside GunMount!
+    if not only or "player" in only:
+        clear_scene()
+        parts = build_player(weapon="all")
+        parts["torso"].rotation_euler = (math.radians(4), 0, 0)
+        export_glb(os.path.join(MODELS_DIR, "player.glb"))
+
+    # 2. All 9 Lucone bouncer outfits + the Lucone Colossus doorman boss
     for variant in ("classic", "enforcer", "master", "vip", "tracksuit", "chef", "biker", "samurai", "titan", "boss"):
+        if only and f"bouncer_{variant}" not in only:
+            continue
         clear_scene()
         parts = build_bouncer(variant)
         parts["torso"].rotation_euler = (math.radians(6), 0, 0)
         parts["head"].rotation_euler = (math.radians(-6), 0, 0)
         export_glb(os.path.join(MODELS_DIR, f"bouncer_{variant}.glb"))
 
-    # 3. 3D Urban Courtyard Props
+    if only:
+        print("[SELECTED GLB EXPORTS COMPLETE]")
+        return
+
+    # 3. 3D Urban Courtyard Props (including new breakable Barrel, Cocktail Table & Terrace Planter!)
     for fname, fn in [
         ("prop_bollard.glb", build_bollard),
         ("prop_crate.glb", build_crate),
+        ("prop_barrel.glb", build_barrel),
+        ("prop_table.glb", build_table),
+        ("prop_planter.glb", build_planter),
         ("prop_velvet.glb", lambda: build_velvet(False)),
         ("prop_van.glb", lambda: build_van(False)),
     ]:

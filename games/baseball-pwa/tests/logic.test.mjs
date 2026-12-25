@@ -67,7 +67,8 @@ describe("Diamond & Oval Poly '99 — Cricket Physics", () => {
     const d = createCricketDelivery(1.0);
     assert.ok(d.kph >= d.spec.kphMin && d.kph <= d.spec.kphMax);
     const before = sampleCricketDeliveryPos({ ...d, elapsed: d.flightTime * (d.bounceU - 0.1) });
-    const atBounce = sampleCricketDeliveryPos({ ...d, elapsed: d.flightTime * d.bounceU });
+    // A hair past bounceU: (flightTime * bounceU) / flightTime can round to just below bounceU.
+    const atBounce = sampleCricketDeliveryPos({ ...d, elapsed: d.flightTime * (d.bounceU + 1e-6) });
     const atCrease = sampleCricketDeliveryPos({ ...d, elapsed: d.flightTime });
     assert.equal(before.bounced, false);
     assert.equal(atBounce.bounced, true);

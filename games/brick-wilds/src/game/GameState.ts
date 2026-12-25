@@ -94,6 +94,10 @@ export function createDefaultSave(): SaveDataV1 {
       screenShake: true,
       damageNumbers: true,
       autoFire: false,
+      touchControls: 'auto',
+      floatingJoysticks: true,
+      leftHanded: false,
+      hudScale: 1,
     },
   };
 }

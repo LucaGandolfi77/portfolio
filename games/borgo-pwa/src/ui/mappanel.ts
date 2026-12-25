@@ -2,6 +2,8 @@ import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
 import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
+import { boardDepartures, clock, fogDelayNote, kindName, platformSpot, projectOnTrack, spotBeside, TRACKS } from '../game/mainline';
+import { localTime } from '../simulation/Seasons';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -10,6 +12,7 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 import { shops } from '../data/shops';
+import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 
 const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Binario 1 · 18:42', en: 'Platform 1 · 18:42' }, x: 230, z: -150 },
@@ -22,8 +25,11 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Teatro Magnani', en: 'Teatro Magnani' }, x: -71.8, z: 86.6 },
   { label: { it: 'Caffè Nuovo', en: 'Caffè Nuovo' }, x: -32.8, z: 26.8 },
   { label: { it: 'Bar Cavour', en: 'Bar Cavour' }, x: -96.5, z: -24.1 },
+  ...SQUARE_BARS.map(bar => ({ label: bar.name, ...squareBarDoor(bar) })),
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
+  { label: { it: 'Binario 2 · treni', en: 'Platform 2 · trains' }, ...platformSpot(TRACKS.A, -6) },
+  { label: { it: 'Fermata Fidenza Ovest', en: 'Fidenza West halt' }, ...spotBeside(TRACKS.C, projectOnTrack(TRACKS.C, TRACKS.C.halt!.centre).s, 3.6) },
   ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
   { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
 ];
@@ -126,8 +132,30 @@ export class MapPanel {
     if (this.last) this.draw();
   }
 
+  private renderDepartures(): void {
+    const box = byId<HTMLElement>('map-departures');
+    const last = this.last;
+    if (!last || last.state.life.epoch !== 'present') { box.hidden = true; return; }
+    box.hidden = false;
+    const lang = last.lang, it = lang === 'it';
+    byId('legend-regional').textContent = kindName('regional', lang);
+    byId('legend-highspeed').textContent = kindName('highspeed', lang);
+    byId('legend-railcar').textContent = it ? 'Linea Salsomaggiore' : 'Salsomaggiore line';
+    const fog = localTime(last.state).mist >= 1;
+    const rows = boardDepartures(last.state.elapsed, 5).map(d => {
+      const svc = d.service;
+      const when = (d.status === 'boarding' ? (it ? `in partenza · ${clock(d.departsIn)}` : `boarding · ${clock(d.departsIn)}`)
+        : `${it ? 'arriva tra' : 'arrives in'} ${clock(d.arrivesIn)}`) +
+        (fog && d.status !== 'boarding' ? ` · <b class="fog-delay">${fogDelayNote(lang)}</b>` : '');
+      return `<tr class="${svc.kind}${d.status === 'boarding' ? ' boarding' : ''}"><td><i></i>${kindName(svc.kind, lang)} <small>${svc.number}</small></td>` +
+        `<td>${svc.to[lang]}</td><td>${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}</td><td>${when}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<h3>${it ? 'Partenze da Fidenza' : 'Departures from Fidenza'}</h3><table>${rows}</table>`;
+  }
+
   private draw(): void {
     if (!this.last) return;
+    this.renderDepartures();
     byId<HTMLButtonElement>('map-zoom').setAttribute('aria-pressed', String(this.detail));
     drawFullMap(
       this.canvas,

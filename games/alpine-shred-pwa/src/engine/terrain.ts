@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ChunkFeatures,
+  CuratedLineId,
   GameMode,
   KickerData,
   PropPlacement,
@@ -12,6 +13,14 @@ import {
 export const CHUNK_LENGTH = 80;
 export const CHUNK_WIDTH = 136;
 export const SLOPESTYLE_FINISH_DIST = 2500;
+export const DAILY_FINISH_DIST = 1500;
+
+/** Finish line distance for modes that end at the arch (Infinity = endless). */
+export function finishDistanceFor(mode: GameMode): number {
+  if (mode === 'slopestyle') return SLOPESTYLE_FINISH_DIST;
+  if (mode === 'daily') return DAILY_FINISH_DIST;
+  return Infinity;
+}
 
 /** Deterministic fast hash -> [0, 1) */
 function hash2(a: number, b: number): number {
@@ -78,10 +87,10 @@ export class MountainTerrain {
     const pisteHalf = 19.5;
     if (absDx > pisteHalf) {
       const excess = absDx - pisteHalf;
-      // Smooth snow banks rising into dramatic rocky valley walls
-      y += Math.min(48.0, excess * excess * 0.036 + excess * 0.42);
-      // Craggy side-wall ridge modulation outside piste
-      y += Math.sin(x * 0.14 + z * 0.09) * Math.min(3.5, excess * 0.14);
+      // Rolling snowfields rising into open alpine slopes (mountains stay visible)
+      y += Math.min(30.0, excess * excess * 0.016 + excess * 0.26);
+      // Soft natural ridges outside the piste
+      y += Math.sin(x * 0.14 + z * 0.09) * Math.min(2.8, excess * 0.1);
     } else {
       // Subtle groomed half-pipe banking inside piste
       const u = dx / pisteHalf;
@@ -185,8 +194,13 @@ export class MountainTerrain {
     };
   }
 
-  /** Deterministically populate a chunk with snow park features, gates, trees, boulders & fences */
-  public generateChunkFeatures(chunkIndex: number, mode: GameMode): ChunkFeatures {
+  /**
+   * Deterministically populate a chunk with curated lines: snow park combos,
+   * slalom gates, glade corridors, cliff drops, trees, boulders & fences.
+   * A non-zero `seed` (Daily Descent) reshuffles lanes, feature kinds and
+   * props while keeping every curated line readable and deterministic.
+   */
+  public generateChunkFeatures(chunkIndex: number, mode: GameMode, seed = 0): ChunkFeatures {
     const zStart = -chunkIndex * CHUNK_LENGTH;
     const zEnd = -(chunkIndex + 1) * CHUNK_LENGTH;
     const zMid = (zStart + zEnd) * 0.5;
@@ -199,35 +213,50 @@ export class MountainTerrain {
     const boulders: PropPlacement[] = [];
     const fences: PropPlacement[] = [];
 
-    // Check Finish Arch for Slopestyle Run at 2,500m
+    // Check Finish Arch for Slopestyle (2,500m) and Daily Descent (1,500m)
+    const finishDist = finishDistanceFor(mode);
     let hasFinishArch = false;
     let finishArchX = 0;
-    let finishArchZ = -SLOPESTYLE_FINISH_DIST;
-    if (mode === 'slopestyle' && zStart >= finishArchZ && zEnd < finishArchZ) {
+    let finishArchZ = Number.isFinite(finishDist) ? -finishDist : -SLOPESTYLE_FINISH_DIST;
+    if (Number.isFinite(finishDist) && zStart >= finishArchZ && zEnd < finishArchZ) {
       hasFinishArch = true;
       finishArchX = this.getPisteCenterX(finishArchZ);
     }
 
     // Keep the immediate spawn chunk clean so the rider drops in smoothly
+    let lineId: CuratedLineId = 'spawn';
     if (chunkIndex >= 1) {
-      const r1 = hash2(chunkIndex, 11);
-      const r2 = hash2(chunkIndex, 23);
-      const r3 = hash2(chunkIndex, 37);
+      const seedOffset = seed === 0 ? 0 : (seed % 99991) * 0.137;
+      const r1 = hash2(chunkIndex + seedOffset, 11);
+      const r2 = hash2(chunkIndex + seedOffset, 23);
+      const r3 = hash2(chunkIndex + seedOffset, 37);
 
-      // 1. Snow Park features (Kickers, Tabletops, Quarterpipes, Grind Rails & Funboxes)
-      if (zone === 'SNOW PARK' || r1 > 0.42) {
-        const kZ = zStart - 24 - r2 * 14;
-        const laneOffset = (r3 - 0.5) * 14;
+      const isPark = zone === 'SNOW PARK';
+      const isSlalom = zone === 'SLALOM CURVES';
+      const isGlades = zone === 'PINE GLADES';
+      const isCliffs = zone === 'CLIFF DROPS';
+
+      // Curated zone signature:
+      //  · Snow Park: always a paired kicker/tabletop/quarterpipe + rail combo
+      //  · Cliff Drops: always a launch feature, optional rail
+      //  · Slalom Curves: triple gates (+ seeded kicker/rail)
+      //  · Pine Glades: inside-piste glade trees (+ seeded kicker/rail)
+      const variant = (seed === 0 ? chunkIndex : Math.abs(chunkIndex + seed)) % 3;
+      const parkKind: KickerData['kind'] =
+        variant === 0 ? 'tabletop' : variant === 1 ? 'kicker' : 'quarterpipe';
+
+      const wantsKicker = isPark || isCliffs || r1 > 0.42;
+      const wantsRail = isPark || (isCliffs ? r2 > 0.42 : isGlades ? r2 > 0.4 : r2 > 0.48);
+
+      // 1. Curated line: primary launch feature
+      let parkKicker: KickerData | null = null;
+      if (wantsKicker) {
+        const kZ = zStart - 24 - r2 * (isPark ? 10 : 14);
+        const laneMax = isPark ? (parkKind === 'tabletop' ? 10 : 8) : 14;
+        const laneOffset = (r3 - 0.5) * laneMax;
         const kX = this.getPisteCenterX(kZ) + laneOffset;
-        const kind: KickerData['kind'] =
-          zone === 'SNOW PARK'
-            ? chunkIndex % 3 === 0
-              ? 'tabletop'
-              : chunkIndex % 3 === 1
-                ? 'kicker'
-                : 'quarterpipe'
-            : 'kicker';
-        kickers.push({
+        const kind: KickerData['kind'] = isPark ? parkKind : 'kicker';
+        const kicker: KickerData = {
           id: `k_${chunkIndex}_0`,
           kind,
           x: kX,
@@ -236,18 +265,29 @@ export class MountainTerrain {
           length: kind === 'tabletop' ? 19.0 : 11.2,
           height: kind === 'quarterpipe' ? 3.8 : kind === 'tabletop' ? 2.6 : 3.2,
           yaw: this.getPisteYaw(kZ)
-        });
+        };
+        kickers.push(kicker);
+        parkKicker = kicker;
       }
 
-      // Pair kicker -> rail combo lines inside Snow Park and alternating chunks!
-      if (zone === 'SNOW PARK' || r2 > 0.48) {
+      // 2. Curated line: rail / funbox aligned with the kicker's landing lane
+      if (wantsRail) {
         const railStartZ = zStart - 46 - r1 * 8;
         const railLen = 17.5;
         const railEndZ = railStartZ - railLen;
-        const sideOffset = (r1 > 0.5 ? 1 : -1) * (zone === 'SNOW PARK' ? 5.5 : 8.5);
+        let sideOffset: number;
+        if (isPark && parkKicker) {
+          const kickerLateral = parkKicker.x - this.getPisteCenterX(railStartZ);
+          const nudge = r1 > 0.5 ? 2.2 : -2.2;
+          sideOffset = Math.max(-11.5, Math.min(11.5, kickerLateral * 0.6 + nudge));
+        } else if (isPark) {
+          sideOffset = (r1 > 0.5 ? 1 : -1) * 5.5;
+        } else {
+          sideOffset = (r1 > 0.5 ? 1 : -1) * (isGlades ? 8.5 : isCliffs ? 6.5 : 8.5);
+        }
         const startX = this.getPisteCenterX(railStartZ) + sideOffset;
         const endX = this.getPisteCenterX(railEndZ) + sideOffset * 0.85;
-        const isFunbox = chunkIndex % 2 === 0 && zone === 'SNOW PARK';
+        const isFunbox = chunkIndex % 2 === 0 && isPark;
         rails.push({
           id: `r_${chunkIndex}_0`,
           kind: isFunbox ? 'funbox' : 'rail',
@@ -261,11 +301,28 @@ export class MountainTerrain {
         });
       }
 
-      // 2. Slalom Gates (featured heavily in Slalom Curves zone)
-      if (zone === 'SLALOM CURVES') {
+      if (isPark) {
+        lineId =
+          parkKind === 'tabletop'
+            ? 'park-tabletop-line'
+            : parkKind === 'kicker'
+              ? 'park-kicker-rail'
+              : 'park-quarterpipe-rail';
+      } else if (isSlalom) {
+        lineId = 'slalom-gates';
+      } else if (isGlades) {
+        lineId = 'glade-corridor';
+      } else if (isCliffs) {
+        lineId = 'cliff-drop';
+      } else {
+        lineId = 'open-piste';
+      }
+
+      // 3. Slalom Gates (triple gates in every Slalom Curves chunk)
+      if (isSlalom) {
         for (let g = 0; g < 3; g++) {
           const gz = zStart - 14 - g * 24;
-          const side = (chunkIndex * 3 + g) % 2 === 0 ? -1 : 1;
+          const side = (chunkIndex * 3 + g + (seed % 2)) % 2 === 0 ? -1 : 1;
           const gx = this.getPisteCenterX(gz) + side * 6.8;
           gates.push({
             id: `g_${chunkIndex}_${g}`,
@@ -304,9 +361,9 @@ export class MountainTerrain {
       // 3. Snow-Laden Pine Trees (border forest + navigable Pine Glades)
       const treeCount = zone === 'PINE GLADES' ? 28 : 20;
       for (let i = 0; i < treeCount; i++) {
-        const hA = hash2(chunkIndex * 41 + i, 3);
-        const hB = hash2(chunkIndex * 41 + i, 7);
-        const hC = hash2(chunkIndex * 41 + i, 13);
+        const hA = hash2(chunkIndex * 41 + i + seedOffset, 3);
+        const hB = hash2(chunkIndex * 41 + i + seedOffset, 7);
+        const hC = hash2(chunkIndex * 41 + i + seedOffset, 13);
         const tz = zStart - hA * CHUNK_LENGTH;
         const centerX = this.getPisteCenterX(tz);
 
@@ -337,9 +394,9 @@ export class MountainTerrain {
       // 4. Alpine Boulders (concentrated in Cliff Drops + flanks)
       const boulderCount = zone === 'CLIFF DROPS' ? 10 : 6;
       for (let i = 0; i < boulderCount; i++) {
-        const hA = hash2(chunkIndex * 67 + i, 19);
-        const hB = hash2(chunkIndex * 67 + i, 29);
-        const hC = hash2(chunkIndex * 67 + i, 43);
+        const hA = hash2(chunkIndex * 67 + i + seedOffset, 19);
+        const hB = hash2(chunkIndex * 67 + i + seedOffset, 29);
+        const hC = hash2(chunkIndex * 67 + i + seedOffset, 43);
         const bz = zStart - hA * CHUNK_LENGTH;
         const centerX = this.getPisteCenterX(bz);
         const side = i % 2 === 0 ? -1 : 1;
@@ -380,6 +437,7 @@ export class MountainTerrain {
       zStart,
       zEnd,
       zone,
+      lineId,
       kickers,
       rails,
       gates,

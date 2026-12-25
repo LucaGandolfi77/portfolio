@@ -1,94 +1,22 @@
 /* The Senet board against Behemoth. Rules live in sim/senet.js. */
-import { createSenet, throwSticks, legalMoves, applyMove, aiMove, pass, SQUARES, WATER, REBIRTH, PAWNS } from '../sim/senet.js';
+import { createSenet, throwSticks, legalMoves, applyMove, aiMove, pass, WATER, REBIRTH, PAWNS } from '../sim/senet.js';
 import { createRng } from '../sim/rng.js';
-import { el } from './ui.js';
-
-const order = () => {
-  /* the board snakes: 1-10 left to right, 11-20 right to left, 21-30 left to right */
-  const rows = [];
-  for (let r = 0; r < 3; r++) {
-    const row = Array.from({ length: 10 }, (_, i) => r * 10 + i + 1);
-    rows.push(r === 1 ? row.reverse() : row);
-  }
-  return rows.flat();
-};
-
-export function playSenet(audio, onEnd) {
-  const root = document.getElementById('senet');
-  const board = document.getElementById('senet-board');
-  const status = document.getElementById('senet-status');
-  const sticks = document.getElementById('senet-sticks');
-  const throwBtn = document.getElementById('senet-throw');
-  const quitBtn = document.getElementById('senet-quit');
-  const s = createSenet(createRng((Date.now() ^ 0x5e7e7) >>> 0));
-  let busy = false, done = false;
-  root.hidden = false;
-
+import { $, el } from './dom.js';
+/* the board snakes: 1-10, 20-11, 21-30 */
+const ORDER = [0, 1, 2].flatMap(r => { const row = Array.from({ length: 10 }, (_, i) => r * 10 + i + 1); return r === 1 ? row.reverse() : row; });
+export function playSenet({ G, onEnd }) {
+  const t = (k, v) => G.t(`senet.${k}`, v), S = createSenet(createRng((Math.random() * 1e9) >>> 0)), root = $('senet'); let busy = false, over = false, msg = t('your');
+  root.hidden = false; $('senet-title').textContent = t('title'); $('senet-rules').textContent = t('rules'); $('senet-throw').textContent = t('throw'); $('senet-quit').textContent = t('concede');
+  const after = (ms, f) => setTimeout(() => { if (!over) f(); }, ms);
   function draw() {
-    const can = s.turn === 'you' && s.roll ? legalMoves(s) : [];
-    board.replaceChildren(...order().map(i => {
-      const who = s.board[i];
-      const cls = `sq${i === WATER ? ' water' : ''}${i === REBIRTH || i >= 26 ? ' special' : ''}`;
-      const sq = el('div', { class: cls, title: i === WATER ? 'House of Water' : i === REBIRTH ? 'House of Rebirth' : `Square ${i}` },
-        el('span', { class: 'n', text: i === WATER ? '≈' : i === REBIRTH ? '☥' : String(i) }));
-      if (who) {
-        const pawn = el('div', { class: `p ${who}${can.includes(i) ? ' can' : ''}`, text: who === 'cat' ? '🐾' : '' });
-        if (can.includes(i)) pawn.addEventListener('click', () => move(i));
-        sq.append(pawn);
-      }
-      return sq;
-    }));
-    sticks.textContent = s.sticks.map(v => (v ? '▮' : '▯')).join(' ') + (s.roll ? `  → ${s.roll}` : '');
-    status.textContent = s.winner ? (s.winner === 'you' ? 'You win!' : 'Behemoth wins.')
-      : `Off the board: you ${s.off.you}/${PAWNS}, Behemoth ${s.off.cat}/${PAWNS}. ` + (s.turn === 'you' ? (s.roll ? (can.length ? 'Choose a glowing pawn.' : 'No legal move.') : 'Your throw.') : 'Behemoth is thinking. Loudly.');
-    throwBtn.disabled = s.turn !== 'you' || !!s.roll || !!s.winner || busy;
+    const can = S.turn === 'you' && S.roll && !busy ? legalMoves(S) : [];
+    $('senet-board').replaceChildren(...ORDER.map(i => { const who = S.board[i], ok = can.includes(i); return el(ok ? 'button' : 'div', { class: `sq${i === WATER ? ' water' : ''}${i >= 26 || i === REBIRTH ? ' house' : ''}${ok ? ' can' : ''}`, type: ok ? 'button' : null, 'aria-label': ok ? `${i}` : null, onclick: ok ? () => { applyMove(S, i); G.audio.sfx.ui(); msg = t('your'); next(); } : null }, el('span', { class: 'n', text: i === WATER ? '𓈗' : i === REBIRTH ? '𓋹' : i }), who && el('i', { class: `pawn ${who}` })); }));
+    $('senet-sticks').replaceChildren(...S.sticks.map(v => el('i', { class: v ? 'flat' : '' }))); $('senet-status').textContent = `${msg}  ${t('you')} ${S.off.you}/${PAWNS} · ${t('cat')} ${S.off.cat}/${PAWNS}`; $('senet-throw').disabled = S.turn !== 'you' || !!S.roll || busy || !!S.winner;
   }
-
-  function finish() {
-    if (done) return;
-    done = true;
-    setTimeout(() => { root.hidden = true; onEnd(s.winner); }, 1200);
-  }
-
-  function move(from) {
-    applyMove(s, from);
-    audio.ui();
-    afterMove();
-  }
-
-  function afterMove() {
-    draw();
-    if (s.winner) { finish(); return; }
-    if (s.turn === 'cat') catTurn();
-  }
-
-  function catTurn() {
-    busy = true;
-    draw();
-    setTimeout(() => {
-      if (done) return;
-      throwSticks(s);
-      draw();
-      setTimeout(() => {
-        if (done) return;
-        const m = aiMove(s);
-        if (m === null) pass(s); else applyMove(s, m);
-        if (m !== null) audio.ui();
-        busy = false;
-        afterMove();
-      }, 650);
-    }, 550);
-  }
-
-  throwBtn.onclick = () => {
-    if (s.turn !== 'you' || s.roll || s.winner) return;
-    throwSticks(s);
-    audio.sistrum(0.3);
-    draw();
-    if (!legalMoves(s).length) setTimeout(() => { pass(s); afterMove(); }, 900);
-  };
-  quitBtn.onclick = () => { if (done) return; done = true; root.hidden = true; onEnd('quit'); };
-  draw();
-  throwBtn.focus();
-  void SQUARES;
+  function end(w) { over = true; root.hidden = true; onEnd(w); }
+  function next() { draw(); if (S.winner) { over = false; setTimeout(() => end(S.winner), 900); busy = true; draw(); return; } if (S.turn === 'cat') cat(); }
+  function cat() { busy = true; draw(); after(650, () => { throwSticks(S); G.audio.sfx.sistrum(0.15); msg = t('his', { n: S.roll }); draw(); after(900, () => { const m = aiMove(S); if (m === null) pass(S); else { applyMove(S, m); G.audio.sfx.ui(); } busy = false; if (S.turn === 'you' && !S.winner) msg = t('your'); next(); }); }); }
+  $('senet-throw').onclick = () => { if (S.turn !== 'you' || S.roll || busy) return; throwSticks(S); G.audio.sfx.sistrum(0.3); if (legalMoves(S).length) { msg = t('pick', { n: S.roll }); draw(); $('senet-board').querySelector('button')?.focus(); } else { msg = t('none', { n: S.roll }); busy = true; draw(); after(1100, () => { busy = false; pass(S); msg = t('your'); next(); }); } };
+  $('senet-quit').onclick = () => end('quit');
+  draw(); $('senet-throw').focus();
 }

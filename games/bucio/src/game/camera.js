@@ -18,6 +18,13 @@ export class HoleCamera {
     this._lead = new THREE.Vector3();
     this._lookTarget = new THREE.Vector3();
     this.intro = 0; // 0..1, dal menu alla partita
+    this.turbo = 0;
+    this.punch = 0;
+  }
+
+  /** Colpo di camera (morso, eliminazione): stringe leggermente il FOV. */
+  kick(amount = 1) {
+    this.punch = Math.min(1.4, this.punch + amount);
   }
 
   distFor(r) {
@@ -73,12 +80,20 @@ export class HoleCamera {
 
     this.cam.position.set(this.pos.x + sx, this.pos.y + sy, this.pos.z);
     this.cam.lookAt(this.look.x, this.look.y + sy * 0.4, this.look.z);
+    this.punch = Math.max(0, this.punch - dt * 3.2);
+    const turboOn = hole.powers?.turbo > 0 ? 1 : 0;
+    this.turbo = damp(this.turbo, turboOn, 4, dt);
     if (this.intro > 0) {
       // apertura: parte alta e lontana, poi si avvicina
       const e = 1 - this.intro;
       this.cam.position.y += e * 34;
       this.cam.position.z += e * 26;
       this.cam.fov = lerp(38, 52, this.intro);
+      this.cam.updateProjectionMatrix();
+    } else {
+      // il FOV si allarga col turbo e si stringe di scatto sui colpi
+      const fov = 52 + this.turbo * 6.5 - Math.min(5, this.punch * 5);
+      this.cam.fov = damp(this.cam.fov, fov, 5, dt);
       this.cam.updateProjectionMatrix();
     }
   }

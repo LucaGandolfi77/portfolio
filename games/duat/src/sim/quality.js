@@ -1,25 +1,27 @@
 /* Automatic quality scaling: give away looks one step at a time to keep the frame rate up,
    and take them back when there is headroom. Pure logic. */
 export const LEVELS = [
-  { name: 'high', ratio: 2, shadows: 2048, dust: 900, rays: true, shadowsOn: true, post: 2, msaa: 4, mirror: 0.5 },
-  { name: 'high', ratio: 1.5, shadows: 2048, dust: 700, rays: true, shadowsOn: true, post: 2, msaa: 4, mirror: 0.5 },
-  { name: 'medium', ratio: 1.25, shadows: 1024, dust: 500, rays: true, shadowsOn: true, post: 2, msaa: 2, mirror: 0.35 },
-  { name: 'medium', ratio: 1, shadows: 1024, dust: 350, rays: true, shadowsOn: true, post: 1, msaa: 0, mirror: 0.25 },
-  { name: 'low', ratio: 0.85, shadows: 512, dust: 200, rays: false, shadowsOn: true, post: 0, msaa: 0, mirror: 0 },
-  { name: 'low', ratio: 0.7, shadows: 512, dust: 120, rays: false, shadowsOn: false, post: 0, msaa: 0, mirror: 0 },
+  { name: 'high', ratio: 2, shadows: 2048, dust: 700, rays: true, shadowsOn: true, post: 2, msaa: 4, bump: true },
+  { name: 'high', ratio: 1.6, shadows: 2048, dust: 600, rays: true, shadowsOn: true, post: 2, msaa: 4, bump: true },
+  { name: 'medium', ratio: 1.4, shadows: 1024, dust: 450, rays: true, shadowsOn: true, post: 2, msaa: 2, bump: true },
+  { name: 'medium', ratio: 1.15, shadows: 1024, dust: 300, rays: true, shadowsOn: true, shadowEvery: 2, post: 1, msaa: 2, bump: true },
+  { name: 'low', ratio: 1, shadows: 512, dust: 180, rays: false, shadowsOn: true, shadowEvery: 2, shadowR: 16, post: 0, msaa: 0, bump: false },
+  { name: 'low', ratio: 0.75, shadows: 512, dust: 100, rays: false, shadowsOn: false, post: 0, msaa: 0, bump: false },
 ];
 
 export function startLevel(pref, { mobile = false, dpr = 1 } = {}) {
   if (pref === 'high') return 0;
   if (pref === 'medium') return 3;
   if (pref === 'low') return 5;
-  return mobile ? 3 : dpr > 1.5 ? 1 : 2;
+  return mobile ? 2 : dpr > 1.5 ? 1 : 2;
 }
 
 export function createGovernor(level = 2, { auto = true } = {}) {
-  let time = 0, frames = 0, good = 0;
+  let time = 0, frames = 0, good = 0, best = 0, capped = false, wait = 6;
+  const start = level;
   return {
     get level() { return level; },
+    get capped() { return capped; },
     get settings() { return LEVELS[level]; },
     set(l) { level = Math.max(0, Math.min(LEVELS.length - 1, l)); },
     /* returns the new settings when they change, otherwise null */
@@ -29,9 +31,14 @@ export function createGovernor(level = 2, { auto = true } = {}) {
       if (time < 2) return null;
       const avg = time / frames;
       time = 0; frames = 0;
-      if (avg > 1 / 42 && level < LEVELS.length - 1) { good = 0; return LEVELS[++level]; }
+      /* still a steady 30 with every look given up: the phone is saving power, not struggling, so take them back */
+      const thirty = avg > 0.0318 && avg < 0.0348;
+      if (!capped && thirty && level === LEVELS.length - 1) { capped = true; best = 0; level = start; good = 0; return LEVELS[level]; }
+      if (avg > (capped ? 1 / 27 : 1 / 42) && level < LEVELS.length - 1) { if (level < best) wait = Math.min(960, wait * 5); good = 0; best = level + 1; return LEVELS[++level]; }
+      if (capped && avg < 1 / 42) capped = false;
       good = avg < 1 / 57 ? good + 1 : 0;
-      if (good >= 6 && level > 0) { good = 0; return LEVELS[--level]; }
+      /* what failed once is tried again later and later */
+      if (good >= (level > best ? 6 : wait) && level > 0) { good = 0; return LEVELS[--level]; }
       return null;
     },
   };

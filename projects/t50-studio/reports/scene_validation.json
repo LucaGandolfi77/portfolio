@@ -1,0 +1,127 @@
+{
+  "scene": "T50_Studio",
+  "engine": "CYCLES",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "frame_range": [
+    1,
+    240
+  ],
+  "collections": {
+    "CAMERA_T50": 332,
+    "STUDIO": 8,
+    "LIGHTS": 12,
+    "CAMERAS": 7,
+    "ANIMATION": 5
+  },
+  "cameras": {
+    "CAM_Hero_Front": true,
+    "CAM_Top_Plate": true,
+    "CAM_Detail_Knurl": true,
+    "CAM_Rear_LCD": true,
+    "CAM_Lens_Macro": true,
+    "CAM_Wide_Studio": true,
+    "ANIM_Cam_Hero": true,
+    "ANIM_Cam_Lens": true
+  },
+  "markers": [
+    [
+      "S1_Wide",
+      1,
+      "CAM_Wide_Studio"
+    ],
+    [
+      "S2_HeroOrbit",
+      43,
+      "ANIM_Cam_Hero"
+    ],
+    [
+      "S3_TopPlate",
+      85,
+      "CAM_Top_Plate"
+    ],
+    [
+      "S4_RearLCD",
+      121,
+      "CAM_Rear_LCD"
+    ],
+    [
+      "S5_LensMacro",
+      157,
+      "ANIM_Cam_Lens"
+    ],
+    [
+      "S6_HeroFinal",
+      181,
+      "CAM_Hero_Front"
+    ]
+  ],
+  "animation": {
+    "ANIM_Cam_Hero": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Hero": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Cam_Lens": {
+      "action": true,
+      "fcurves": 3
+    },
+    "ANIM_Target_Lens": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Focus_Ring": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Aperture_Ring": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Zoom_Ring": {
+      "action": true,
+      "fcurves": 3
+    },
+    "Dial_FilmSim": {
+      "action": true,
+      "fcurves": 3
+    }
+  },
+  "t50_root_location": [
+    0.0,
+    0.012,
+    0.075
+  ],
+  "camera_bounds": {
+    "x": [
+      -0.0713,
+      0.0713
+    ],
+    "z": [
+      0.072,
+      0.1653
+    ]
+  },
+  "fonts": [
+    {
+      "name": "Liberation Sans Bold",
+      "packed": true
+    }
+  ],
+  "unpacked_images": [],
+  "object_count": 449,
+  "mesh_count": 278,
+  "material_count": 50,
+  "text_count": 129,
+  "light_count": 12,
+  "camera_count": 9,
+  "approx_base_tris": 120428,
+  "errors": [],
+  "warnings": []
+}

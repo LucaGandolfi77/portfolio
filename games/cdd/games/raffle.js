@@ -102,8 +102,8 @@ export function createRaffle(api) {
     state.spin[idx] = false;
     state.bounce[idx] = 1;
     Audio.sfx('stop');
-    FX.burst(reelCenterX(idx), Renderer.h * 0.40, '#d9a441', 10, 85);
-    FX.ring(reelCenterX(idx), Renderer.h * 0.40, '#f0c96b', 48);
+    FX.burst(reelCenterX(idx), Renderer.h * 0.40, '#f4cf7a', 10, 85);
+    FX.ring(reelCenterX(idx), Renderer.h * 0.40, '#ffdc3d', 48);
     if (state.spin.every((v) => !v)) {
       evaluate();
     }
@@ -128,7 +128,7 @@ export function createRaffle(api) {
         ? `TRIPLE ${topSym.name.en}! The raffle is yours!`
         : `TRIS DI ${topSym.name.it}! La riffa è tua!`;
       Audio.sfx('jackpot');
-      FX.flash('#d9a441', 0.32);
+      FX.flash('#f4cf7a', 0.32);
       FX.confetti(Renderer.w / 2, Renderer.h * 0.34, 42);
       FX.shake(0.5);
     } else if (max === 2) {
@@ -139,7 +139,7 @@ export function createRaffle(api) {
         ? `Two of a kind: ${topSym.name.en}! Almost a jackpot.`
         : `Coppia di ${topSym.name.it}! Ci sei quasi.`;
       Audio.sfx('win');
-      FX.burst(Renderer.w / 2, Renderer.h * 0.36, '#f0c96b', 16, 150);
+      FX.burst(Renderer.w / 2, Renderer.h * 0.36, '#ffdc3d', 16, 150);
     } else {
       state.celebrating = false;
       state.prizeLine = '';
@@ -154,7 +154,7 @@ export function createRaffle(api) {
     state.drawHistory.push(max);
     state.phase = 'result';
     state.resultTimer = max === 3 ? 1.85 : 1.35;
-    FX.floatText(Renderer.w / 2, Renderer.h * 0.21, '+' + win, max === 3 ? '#f0c96b' : '#f7ecd8', max === 3 ? 30 : 24);
+    FX.floatText(Renderer.w / 2, Renderer.h * 0.21, '+' + win, max === 3 ? '#ffdc3d' : '#fff3dc', max === 3 ? 30 : 24);
     hud();
   }
 
@@ -163,13 +163,13 @@ export function createRaffle(api) {
     if (state.draws <= 0) {
       state.over = true;
       Audio.sfx(state.tris ? 'jackpot' : 'win');
-      setTimeout(() => api.end({
+      api.finish({
         score: Math.floor(state.score),
         tris: state.tris,
         message: api.lang === 'en'
           ? `THREE OF A KIND: ${state.tris}/${DRAWS}`
           : `TRIS OTTENUTI: ${state.tris}/${DRAWS}`
-      }), 480);
+      }, 0.48);
       return;
     }
     startDraw();
@@ -203,19 +203,33 @@ export function createRaffle(api) {
     }
   }
 
+  /* Reel box. Short landscape phones pull the reels up under the HUD so the
+   * hint and speech bubble fit below them instead of covering them. */
+  function reelBox() {
+    const h = Renderer.h;
+    const short = h < 500;
+    return {
+      top: short ? 96 : Math.max(122, h * 0.22),
+      height: Math.min(h * 0.34, 290),
+      pipY: short ? 84 : Math.max(96, h * 0.165),
+      short
+    };
+  }
+
   function drawReel(ctx, index, suspense) {
     const w = Renderer.w;
     const h = Renderer.h;
     const cardW = Math.min(w * 0.25, 168);
-    const cardH = Math.min(h * 0.34, 290);
+    const box = reelBox();
+    const cardH = box.height;
     const cx = reelCenterX(index);
     const x = cx - cardW / 2;
-    const y = Math.max(122, h * 0.22);
+    const y = box.top;
     const locked = !state.spin[index];
     const glowGold = (suspense && index === 2) || (state.phase === 'result' && state.celebrating);
 
-    const stroke = glowGold ? '#f0c96b' : locked ? 'rgba(30,90,56,0.9)' : 'rgba(168,29,42,0.88)';
-    Renderer.panel(x, y, cardW, cardH, 'rgba(247,236,216,0.98)', stroke);
+    const stroke = glowGold ? '#ffdc3d' : locked ? 'rgba(57, 169, 107, 0.75)' : 'rgba(244, 207, 122, 0.42)';
+    Renderer.panel(x, y, cardW, cardH, 'rgba(24, 8, 13, 0.95)', stroke);
 
     // Inner clipped drum window
     const pad = 10;
@@ -227,6 +241,13 @@ export function createRaffle(api) {
     ctx.save();
     Renderer.roundRect(wx, wy, ww, wh, 10);
     ctx.clip();
+
+    const windowBg = ctx.createRadialGradient(cx, wy + wh / 2, 4, cx, wy + wh / 2, Math.max(ww, wh) * 0.62);
+    windowBg.addColorStop(0, 'rgba(128, 22, 38, 0.96)');
+    windowBg.addColorStop(0.55, 'rgba(58, 10, 20, 0.97)');
+    windowBg.addColorStop(1, 'rgba(16, 4, 9, 0.99)');
+    ctx.fillStyle = windowBg;
+    ctx.fillRect(wx, wy, ww, wh);
 
     const basePos = state.pos[index];
     const centerIdx = Math.floor(basePos);
@@ -247,7 +268,7 @@ export function createRaffle(api) {
     }
 
     // Center payline highlight
-    ctx.strokeStyle = glowGold ? 'rgba(217,164,65,0.65)' : 'rgba(168,29,42,0.22)';
+    ctx.strokeStyle = glowGold ? 'rgba(255, 220, 61, 0.72)' : 'rgba(244, 207, 122, 0.3)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(wx + 6, wy + wh / 2);
@@ -256,17 +277,17 @@ export function createRaffle(api) {
 
     // Top and bottom drum curvature shade
     const shade = ctx.createLinearGradient(0, wy, 0, wy + wh);
-    shade.addColorStop(0, 'rgba(43, 26, 18, 0.32)');
-    shade.addColorStop(0.22, 'rgba(43, 26, 18, 0)');
-    shade.addColorStop(0.78, 'rgba(43, 26, 18, 0)');
-    shade.addColorStop(1, 'rgba(43, 26, 18, 0.34)');
+    shade.addColorStop(0, 'rgba(8, 2, 5, 0.62)');
+    shade.addColorStop(0.24, 'rgba(8, 2, 5, 0)');
+    shade.addColorStop(0.76, 'rgba(8, 2, 5, 0)');
+    shade.addColorStop(1, 'rgba(8, 2, 5, 0.66)');
     ctx.fillStyle = shade;
     ctx.fillRect(wx, wy, ww, wh);
     ctx.restore();
 
     // Inner gold frame
     ctx.save();
-    ctx.strokeStyle = glowGold ? '#d9a441' : 'rgba(217,164,65,0.65)';
+    ctx.strokeStyle = glowGold ? '#ffdc3d' : 'rgba(244, 207, 122, 0.5)';
     ctx.lineWidth = glowGold ? 2.5 : 1.5;
     Renderer.roundRect(wx, wy, ww, wh, 10);
     ctx.stroke();
@@ -275,12 +296,12 @@ export function createRaffle(api) {
     // Status footer under drum
     const footerY = y + cardH - 17;
     if (locked) {
-      Renderer.text('✓ ' + (index + 1), cx, footerY, Math.min(13, cardW * 0.11), '#1e5a38', 'center', 800);
+      Renderer.text('✓ ' + (index + 1), cx, footerY, Math.min(13, cardW * 0.11), '#39a96b', 'center', 800);
     } else if (suspense && index === 2) {
-      const blink = Math.sin(state.time * 14) > 0 ? '#a81d2a' : '#d9a441';
-      Renderer.text('TRIS?!', cx, footerY, Math.min(14, cardW * 0.12), blink, 'center', 800);
+      const blink = Math.sin(state.time * 14) > 0 ? '#ff5a68' : '#ffdc3d';
+      Renderer.text(api.lang === 'en' ? 'MATCH 3?!' : 'TRIS?!', cx, footerY, Math.min(13, cardW * 0.11), blink, 'center', 800);
     } else {
-      Renderer.text('• • •', cx, footerY, Math.min(14, cardW * 0.12), '#a81d2a', 'center', 700);
+      Renderer.text('• • •', cx, footerY, Math.min(14, cardW * 0.12), '#f4cf7a', 'center', 700);
     }
   }
 
@@ -293,7 +314,8 @@ export function createRaffle(api) {
     const suspense = isSuspense();
 
     // Draw progress pips above reels
-    const pipY = Math.max(96, h * 0.165);
+    const box = reelBox();
+    const pipY = box.pipY;
     const pipGap = 24;
     const pipStart = w / 2 - ((DRAWS - 1) * pipGap) / 2;
     for (let i = 0; i < DRAWS; i++) {
@@ -304,11 +326,11 @@ export function createRaffle(api) {
       ctx.beginPath();
       ctx.arc(pipStart + i * pipGap, pipY, current ? 7 : 5.5, 0, Math.PI * 2);
       ctx.fillStyle = done
-        ? (val === 3 ? '#f0c96b' : val === 2 ? '#39a96b' : 'rgba(247,236,216,0.45)')
-        : current ? '#a81d2a' : 'rgba(247,236,216,0.22)';
+        ? (val === 3 ? '#ffdc3d' : val === 2 ? '#39a96b' : 'rgba(255,243,220,0.45)')
+        : current ? '#e0263a' : 'rgba(255,243,220,0.22)';
       ctx.fill();
       if (current) {
-        ctx.strokeStyle = '#f0c96b';
+        ctx.strokeStyle = '#ffdc3d';
         ctx.lineWidth = 2;
         ctx.stroke();
       }
@@ -333,22 +355,22 @@ export function createRaffle(api) {
     }
 
     // Center info / speech bubble cleanly positioned between reels and #actionBar
-    const cardBottom = Math.max(122, h * 0.22) + Math.min(h * 0.34, 290);
-    const bubbleY = Math.min(h - 168, cardBottom + 18);
+    const cardBottom = box.top + box.height;
+    const bubbleY = box.short ? cardBottom + 10 : Math.min(h - 168, cardBottom + 18);
     const bw = Math.min(w * 0.64, 380);
 
     if (state.comment) {
       const bh = 74;
-      Renderer.panel(w / 2 - bw / 2, bubbleY, bw, bh, 'rgba(247,236,216,0.97)', state.celebrating ? '#d9a441' : 'rgba(168,29,42,0.85)');
-      Renderer.wrapText(state.comment, w / 2, bubbleY + 14, bw - 26, 20, Math.min(15, w * 0.038), '#2b1a12');
+      Renderer.panel(w / 2 - bw / 2, bubbleY, bw, bh, 'rgba(22, 7, 12, 0.96)', state.celebrating ? '#ffdc3d' : 'rgba(244, 207, 122, 0.5)');
+      Renderer.wrapText(state.comment, w / 2, bubbleY + 14, bw - 26, 20, Math.min(15, w * 0.038), '#fff3dc');
     } else if (suspense) {
       const pulse = 0.78 + Math.sin(state.time * 10) * 0.22;
       ctx.save();
       ctx.globalAlpha = pulse;
-      Renderer.panel(w / 2 - bw / 2, bubbleY, bw, 46, 'rgba(217,164,65,0.95)', '#f7ecd8');
+      Renderer.panel(w / 2 - bw / 2, bubbleY, bw, 46, '#ffdc3d', '#140608');
       Renderer.text(
         api.lang === 'en' ? '✨ MATCH THE 3RD REEL FOR TRIS! ✨' : '✨ FERMA IL 3° RULLO PER IL TRIS! ✨',
-        w / 2, bubbleY + 23, Math.min(13, w * 0.033), '#2b1a12', 'center', 800
+        w / 2, bubbleY + 23, Math.min(13, w * 0.033), '#140608', 'center', 800
       );
       ctx.restore();
     } else {
@@ -356,7 +378,7 @@ export function createRaffle(api) {
       const label = api.lang === 'en'
         ? `REEL ${nextReel}/3 · 3× = 320–400 · 2× = 115`
         : `RULLO ${nextReel}/3 · TRIS = 320–400 · COPPIA = 115`;
-      Renderer.outlinedText(label, w / 2, bubbleY + 22, Math.min(13, w * 0.032), '#f7ecd8');
+      Renderer.outlinedText(label, w / 2, bubbleY + 22, Math.min(13, w * 0.032), '#fff3dc');
     }
 
     FX.draw(ctx);

@@ -1,7 +1,7 @@
 {
   "name": "Scarlius — La Notte di Fidenza",
   "short_name": "Scarlius",
-  "description": "Avventura grafica punta-e-clicca in una notte folle allo Scarlius, storico bar di Fidenza: stanze e personaggi Blender, 5 bicchieri, il cocktail di Luca, i canestri di Davide, il deck di Ercole e il leggendario Free Beer Party alla Playa del cortile. IT/EN, offline.",
+  "description": "Avventura grafica punta-e-clicca in una notte folle allo Scarlius, storico bar di Fidenza: stanze e personaggi Blender, 5 bicchieri, il cocktail di Luca, i canestri di Davide, il deck di Ercole, i 5 indovinelli de L'Enigma del Duomo e il leggendario Free Beer Party alla Playa del cortile. IT/EN, offline.",
   "lang": "it",
   "start_url": "./index.html",
   "scope": "./",

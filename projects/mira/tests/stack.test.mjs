@@ -1,45 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { parseRecipe, buildRecipe, recipeUrl, stackTitle, isDefaultRecipe, sameRecipe } from '../js/stack.js';
-import { findLens } from '../js/lenses.js';
-import { findLook } from '../js/looks.js';
+import { parseRecipe, buildRecipe, recipeUrl, stackTitle, isDefaultRecipe, sameRecipe, effectFrom } from '../js/stack.js';
 
 test('recipe: default, valid values and fallbacks', () => {
   const empty = parseRecipe('');
-  assert.equal(empty.lens, 'none');
-  assert.equal(empty.look, 'none');
-  assert.equal(empty.intensity, 1);
-  assert.deepEqual(empty.stickers, []);
-  assert.equal(empty.mirror, true);
+  assert.deepEqual(empty, { lens: 'none', intensity: 1, mirror: true });
+  const valid = parseRecipe('?lens=dog&intensity=0.42&mirror=0');
+  assert.deepEqual(valid, { lens: 'dog', intensity: 0.42, mirror: false });
+  assert.equal(parseRecipe('?lens=nope&intensity=9').lens, 'none');
+  assert.equal(parseRecipe('?lens=nope&intensity=9').intensity, 1);
+});
 
-  const valid = parseRecipe('?lens=dog&look=vangogh&intensity=0.42&stickers=crown,glasses,bogus&mirror=0');
-  assert.equal(valid.lens, 'dog');
-  assert.equal(valid.look, 'vangogh');
-  assert.equal(valid.intensity, 0.42);
-  assert.deepEqual(valid.stickers, ['crown', 'glasses']);
-  assert.equal(valid.mirror, false);
+test('recipe: one effect — filters and stickers are effects too', () => {
+  assert.equal(parseRecipe('?lens=vangogh').lens, 'vangogh');
+  assert.equal(parseRecipe('?lens=crown').lens, 'crown');
+  assert.equal(buildRecipe({ lens: 'cyber', intensity: 0.5 }), 'lens=cyber&intensity=0.5');
+  assert.equal(buildRecipe({ lens: 'dog', intensity: 0.5 }), 'lens=dog', 'intensity only matters for filters');
+});
 
-  const fallback = parseRecipe('?lens=nope&look=nope&intensity=9');
-  assert.equal(fallback.lens, findLens('none').id);
-  assert.equal(fallback.look, findLook('none').id);
-  assert.equal(fallback.intensity, 1);
+test('recipe: 0.6.0 stacked links still open, with one effect', () => {
+  assert.equal(parseRecipe('?lens=cat&look=cyber&stickers=crown').lens, 'cat', 'the lens wins');
+  assert.equal(parseRecipe('?look=cyber&stickers=crown').lens, 'cyber', 'then the look');
+  assert.equal(parseRecipe('?stickers=bogus,crown,glasses').lens, 'crown', 'then the first valid sticker');
+  assert.equal(effectFrom({ lens: 'none', look: 'none', stickers: [] }), 'none');
+  assert.equal(effectFrom({ look: 'none', stickers: ['halo'] }), 'halo');
 });
 
 test('recipe: build and round-trip', () => {
-  const recipe = { lens: 'cat', look: 'cyber', intensity: 0.5, stickers: ['crown', 'bogus'], mirror: false };
-  const query = buildRecipe(recipe);
-  const parsed = parseRecipe(query);
-  assert.equal(parsed.lens, 'cat');
-  assert.equal(parsed.look, 'cyber');
-  assert.equal(parsed.intensity, 0.5);
-  assert.deepEqual(parsed.stickers, ['crown']);
-  assert.equal(parsed.mirror, false);
+  const recipe = { lens: 'sepia', intensity: 0.5, mirror: false };
+  const parsed = parseRecipe(buildRecipe(recipe));
+  assert.deepEqual(parsed, recipe);
   assert.equal(sameRecipe(recipe, parsed), true);
 });
 
-test('recipe: clean stack produces an empty query', () => {
-  const clean = { lens: 'none', look: 'none', intensity: 1, stickers: [], mirror: true };
+test('recipe: clean camera produces an empty query', () => {
+  const clean = { lens: 'none', intensity: 1, mirror: true };
   assert.equal(buildRecipe(clean), '');
   assert.equal(recipeUrl('https://example.test/mira/', clean), 'https://example.test/mira/');
   assert.equal(isDefaultRecipe(clean), true);
@@ -47,10 +43,10 @@ test('recipe: clean stack produces an empty query', () => {
 });
 
 test('recipe: human title', () => {
-  assert.equal(stackTitle({ lens: 'none', look: 'none' }), 'Clean camera');
-  assert.equal(stackTitle({ lens: 'dog', look: 'none' }), 'Doggo');
-  assert.equal(stackTitle({ lens: 'dog', look: 'vangogh' }), 'Doggo + Van Gogh');
-  assert.equal(stackTitle(parseRecipe('?lens=cat&look=cyber')), 'Kitty + Cyberpunk');
+  assert.equal(stackTitle({ lens: 'none' }), 'No effect');
+  assert.equal(stackTitle({ lens: 'dog' }), 'Doggo');
+  assert.equal(stackTitle(parseRecipe('?lens=cat&look=cyber')), 'Kitty');
+  assert.equal(stackTitle({ lens: 'vangogh' }), 'Van Gogh');
 });
 
 test('recipe: intensity is clamped to 0..1', () => {

@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-18
+
+### Added
+- **Coach di primo avvio**: cinque consigli contestuali non modali (benvenuto/movimento, scelta carte, abilità al livello 3, Ultimate carica, arrivo del boss). I consigli visti sono salvati in `coach` dentro `stormtide.v1`; il pulsante **Rivedi i consigli** nel porto li azzera. Nuovi testi EN/IT.
+- **Pannello Come si gioca**: sette sezioni (navigazione, carte/evoluzioni, abilità/Ultimate, ondate/boss, porto, Guerra delle Maree, storia) accessibile dal porto, con layout verificato anche in portrait.
+- **Profilo dispositivo**: `chooseProfile()` sceglie low/medium/high in base a puntatore, viewport, DPR, memoria e core; DPR mobile limitato a 1.15–1.5 e budget nemici 240–320. Il governor adattivo riduce anche `maxEnemies` quando disattiva gli outline; le schede in background non eseguono frame; la barra abilità aggiorna il DOM solo quando cambia; il contesto WebGL perso mostra un avviso ripristinabile.
+- **QA mobile automatizzata**: `scripts/mobile-smoke.mjs` (CDP + Chrome headless, touch emulato) verifica menu 844×390 e 390×844, overflow, target touch 40–44px, pannelli help/coach dentro il viewport, pulsanti abilità 44px+, trascinamento touch reale, pausa/ripresa, persistenza coach e zero errori console; screenshot `screenshots/qa-*.png`.
+- **Bilancio**: ogni isola ha una valutazione di minaccia 1–5 mostrata nel menu e parametri `tune` (`hp`, `damage`, `rate`). Ember Reef, Frostmast e Fortezza ammorbidite dopo simulazioni col bot; buff mirati a Kenji, Pip, Ines, Otto, Rhea e Sable; la passiva di Ines dà un piccolo critico anche in movimento. Nuovi test `coach.test.mjs`, `profile.test.mjs`, `balance.test.mjs` (94 test totali).
+
+### Changed
+- `save.js` migra e valida `coach`; il menu mostra `Threat n/5` sulle isole; `sw.js` precache i nuovi moduli coach e versione 0.13.0.
+
 ## [0.12.0] - 2026-12-05
 
 Non ancora provata su dispositivi reali.

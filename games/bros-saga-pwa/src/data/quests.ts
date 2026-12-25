@@ -16,11 +16,11 @@ export const QUESTS: QuestDef[] = [
     id: 'q_sand', areaId: 'dune', npc: 'OLD MINER', title: 'A BITE IN THE SAND',
     intro: 'Something down here has been eating my tools. Bring me three sandworm shells.',
     objective: 'Defeat 3 SANDWORM enemies', targetKind: 'enemy', target: 'sandworm', needed: 3,
-    reward: { coins: 20, item: 'mushroom' }
+    reward: { coins: 20, item: 'bun' }
   },
   {
-    id: 'q_ice', areaId: 'frost', npc: 'PEAK SCOUT', title: 'WARM BOOTS',
-    intro: 'My boots froze solid. Knock two icelings around and I will hand over my spare badge.',
+    id: 'q_ice', areaId: 'frost', npc: 'PEAK SCOUT', title: 'WARM PAWS',
+    intro: 'My paws froze solid. Knock two icelings around and I will hand over my spare badge.',
     objective: 'Defeat 2 ICELING enemies', targetKind: 'enemy', target: 'iceling', needed: 2,
     reward: { coins: 24, badge: 'guard_charm' }
   },
@@ -34,7 +34,7 @@ export const QUESTS: QuestDef[] = [
     id: 'q_light', areaId: 'sunken', npc: 'LAMPKEEPER', title: 'LIGHT THE ROAD',
     intro: 'The drowned road needs a light. Bring two tide wraith lanterns.',
     objective: 'Defeat 2 TIDE WRAITH enemies', targetKind: 'enemy', target: 'tidewraith', needed: 2,
-    reward: { coins: 28, item: 'oneup' }
+    reward: { coins: 28, item: 'rewind' }
   },
   {
     id: 'q_storm', areaId: 'stormpeak', npc: 'STORM WATCHER', title: 'QUIET SKY',

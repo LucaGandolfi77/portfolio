@@ -1,3 +1,4 @@
+import { SQUARE_BARS } from '../data/squareBars';
 import { shops } from '../data/shops';
 import { VILLAGE_URL } from './village';
 import * as THREE from 'three';
@@ -142,6 +143,15 @@ export const BAR_DEHORS: BarDehorsPlacement[] = [
     frontZ: 0.939,
     awningTint: 0xd9e8d4
   },
+  /* Original bars around Piazza Garibaldi (see data/squareBars.ts). */
+  ...SQUARE_BARS.map(bar => ({
+    id: bar.id,
+    x: bar.facade.x,
+    z: bar.facade.z,
+    frontX: bar.front.x,
+    frontZ: bar.front.z,
+    awningTint: bar.awning
+  })),
   {
     /* Bar Diana — southern historic centre. */
     id: 'bar',

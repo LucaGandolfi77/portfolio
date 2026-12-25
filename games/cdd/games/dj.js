@@ -8,7 +8,7 @@ import { Save } from '../state.js';
 
 const TIME = 45;
 const LANES = 4;
-const LANE_COLORS = ['#d9a441', '#a81d2a', '#1e5a38', '#f7ecd8'];
+const LANE_COLORS = ['#ffdc3d', '#ff5f70', '#fff3dc', '#ffb04a'];
 const LANE_KEYS = ['D', 'F', 'J', 'K'];
 const BEAT_SEC = 0.5; // 120 BPM synced with Audio dj mode
 
@@ -106,9 +106,9 @@ export function createDj(api) {
     const totalNotes = state.hits + state.misses;
     const accuracy = totalNotes ? Math.round((state.hits / totalNotes) * 100) : 0;
     Audio.sfx(state.score > 0 ? 'jackpot' : 'fail');
-    FX.flash('#d9a441', 0.32);
+    FX.flash('#f4cf7a', 0.32);
     if (state.score > 0) FX.confetti(Renderer.w / 2, Renderer.h * 0.38, 42);
-    setTimeout(() => api.end({
+    api.finish({
       score: Math.floor(state.score),
       maxCombo: state.maxCombo,
       hits: state.hits,
@@ -118,7 +118,7 @@ export function createDj(api) {
       message: api.lang === 'en'
         ? `ACCURACY ${accuracy}% · MAX COMBO ${state.maxCombo}`
         : `PRECISIONE ${accuracy}% · COMBO MAX ${state.maxCombo}`
-    }), 550);
+    }, 0.55);
   }
 
   function update(dt) {
@@ -157,7 +157,7 @@ export function createDj(api) {
         state.hype = Math.max(0, state.hype - 0.1);
         state.feedback = 0.25;
         Audio.sfx('miss');
-        FX.floatText(laneX(note.lane), line - 26, 'MISS', '#a81d2a', 14);
+        FX.floatText(laneX(note.lane), line - 26, 'MISS', '#e0263a', 14);
       }
       if (note.y > Renderer.h + 50) state.notes.splice(i, 1);
     }
@@ -195,19 +195,19 @@ export function createDj(api) {
 
       let base = 60;
       let grade = 'OK';
-      let color = '#f7ecd8';
+      let color = '#fff3dc';
       if (bestDist <= perfectWindow) {
         base = 150;
         grade = 'PERFECT!';
-        color = '#f0c96b';
+        color = '#ffdc3d';
         state.perfects++;
         Audio.sfx('perfect');
-        FX.burst(laneX(lane), line, '#f0c96b', 18, 190);
-        FX.ring(laneX(lane), line, '#f0c96b', 62);
+        FX.burst(laneX(lane), line, '#ffdc3d', 18, 190);
+        FX.ring(laneX(lane), line, '#ffdc3d', 62);
       } else if (bestDist <= goodWindow) {
         base = 100;
         grade = 'GOOD';
-        color = '#f7ecd8';
+        color = '#fff3dc';
         Audio.sfx('good');
         FX.burst(laneX(lane), line, LANE_COLORS[lane], 13, 155);
         FX.ring(laneX(lane), line, LANE_COLORS[lane], 48);
@@ -224,7 +224,7 @@ export function createDj(api) {
       state.hype = Math.max(0, state.hype - 0.05);
       state.feedback = 0.2;
       Audio.sfx('click');
-      FX.floatText(laneX(lane), line - 26, 'MISS', '#a87a5a', 13);
+      FX.floatText(laneX(lane), line - 26, 'MISS', '#ff8f9c', 13);
     }
     hud();
   }
@@ -248,8 +248,8 @@ export function createDj(api) {
       ctx.translate(sx, 0);
       ctx.rotate(angle);
       const beam = ctx.createLinearGradient(0, 0, 0, h * 0.85);
-      beam.addColorStop(0, fever ? 'rgba(240,201,107,0.22)' : 'rgba(217,164,65,0.13)');
-      beam.addColorStop(1, 'rgba(217,164,65,0)');
+      beam.addColorStop(0, fever ? 'rgba(255,220,61,0.22)' : 'rgba(244,207,122,0.13)');
+      beam.addColorStop(1, 'rgba(244,207,122,0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
       ctx.moveTo(-18, 0);
@@ -288,9 +288,9 @@ export function createDj(api) {
     // Hype / Dance floor fill meter
     const barW = Math.min(w * 0.52, 260);
     const barY = Math.max(82, h * 0.105);
-    Renderer.progress(w / 2 - barW / 2, barY, barW, state.hype, fever ? '#f0c96b' : '#d9a441', 'rgba(22,13,9,0.55)', 7);
+    Renderer.progress(w / 2 - barW / 2, barY, barW, state.hype, fever ? '#ffdc3d' : '#f4cf7a', 'rgba(16, 5, 10,0.55)', 7);
     if (fever) {
-      Renderer.outlinedText('★ FEVER ★', w / 2, barY + 18, 12, '#f0c96b');
+      Renderer.outlinedText('★ FEVER ★', w / 2, barY + 18, 12, '#ffdc3d');
     }
 
     const size = noteSize();
@@ -303,9 +303,9 @@ export function createDj(api) {
       const flash = state.laneFlash[i];
       ctx.save();
       const grad = ctx.createLinearGradient(0, h * 0.24, 0, h);
-      grad.addColorStop(0, 'rgba(20,9,5,0)');
-      grad.addColorStop(0.5, 'rgba(20,9,5,0.34)');
-      grad.addColorStop(1, 'rgba(20,9,5,0.72)');
+      grad.addColorStop(0, 'rgba(8, 2, 5,0)');
+      grad.addColorStop(0.5, 'rgba(8, 2, 5,0.34)');
+      grad.addColorStop(1, 'rgba(8, 2, 5,0.72)');
       ctx.fillStyle = grad;
       ctx.fillRect(x - laneW / 2, h * 0.24, laneW, h * 0.76);
 
@@ -336,13 +336,13 @@ export function createDj(api) {
 
       ctx.beginPath();
       ctx.arc(x, line, size * (0.48 + flash * 0.14), 0, Math.PI * 2);
-      ctx.fillStyle = flash > 0.05 ? LANE_COLORS[i] + '55' : 'rgba(22,13,9,0.55)';
+      ctx.fillStyle = flash > 0.05 ? LANE_COLORS[i] + '55' : 'rgba(16, 5, 10,0.55)';
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
       if (w >= 720) {
-        Renderer.text(LANE_KEYS[i], x, line, 12, 'rgba(247,236,216,0.72)', 'center', 800, 'system-ui, sans-serif');
+        Renderer.text(LANE_KEYS[i], x, line, 12, 'rgba(255,243,220,0.72)', 'center', 800, 'system-ui, sans-serif');
       }
     }
 
@@ -361,18 +361,18 @@ export function createDj(api) {
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      ctx.strokeStyle = 'rgba(247,236,216,0.95)';
+      ctx.strokeStyle = 'rgba(255,243,220,0.95)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(x, note.y, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#160d09';
+      ctx.fillStyle = '#140608';
       ctx.beginPath();
       ctx.arc(x, note.y, r * 0.34, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#f7ecd8';
+      ctx.fillStyle = '#fff3dc';
       ctx.beginPath();
       ctx.arc(x, note.y, r * 0.12, 0, Math.PI * 2);
       ctx.fill();
@@ -385,7 +385,7 @@ export function createDj(api) {
       const hint = w >= 720
         ? (api.lang === 'en' ? 'PRESS D F J K OR 1 2 3 4 ON THE BEAT!' : 'PREMI D F J K O 1 2 3 4 A TEMPO!')
         : (api.lang === 'en' ? 'TAP THE 4 PADS ON THE LINE!' : 'TOCCA I 4 TASTI SULLA LINEA!');
-      Renderer.outlinedText(hint, w / 2, line - 54, Math.min(14, w * 0.036), '#f7ecd8');
+      Renderer.outlinedText(hint, w / 2, line - 54, Math.min(14, w * 0.036), '#fff3dc');
       ctx.restore();
     }
 
@@ -417,7 +417,7 @@ export function createDj(api) {
     reset();
     hud();
     Audio.startMusic('dj');
-    FX.floatText(Renderer.w / 2, Renderer.h * 0.44, 'DJ SET!', '#f0c96b', 26);
+    FX.floatText(Renderer.w / 2, Renderer.h * 0.44, 'DJ SET!', '#ffdc3d', 26);
   }
 
   function destroy() {}

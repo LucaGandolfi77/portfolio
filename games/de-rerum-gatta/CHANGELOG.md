@@ -10,6 +10,27 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.3.0] - 2026-12-18 — Lost Folios d'inverno, IT/EN completo
+
+### Added
+
+- **Due nuovi fiori e gatti d'inverno**: *Il Glicine di Gödel* (Gatto Gödel, teoremi di incompletezza) e *Il Papavero di Turing* (Gatto Turing, macchina di Turing e problema della fermata). Il giardino passa a 20 fiori (5 per stagione), 20 gatti e 20 minigiochi; percorso Passeggiata a 26 passi.
+- **Due nuovi minigiochi giocabili IT/EN**: *La Frase di Gödel* (`incompletezza`, tre domande con spiegazioni) e *Il Nastro di Turing* (`macchina`, nastro a 5 celle da 00000 a 11111 con testina, regola q0 e stato di arresto).
+- **Localizzazione inglese completa**: `js/data-en.js` traduce fiori, battute, lettere, domande, capitoli, fiori del calendario, costellazioni, FAQ, nota sulle citazioni, onboarding e informazioni dei 20 minigiochi; `js/i18n.js` applica l'overlay ai dati, traduce i testi statici (`data-i18n-en*`), espone `I18n.L(it, en)` e il pulsante lingua nel menu (preferenza in `lang` del salvataggio e in `lang`/`site_lang`). Tutti i 18 minigiochi esistenti e `main.js` usano testi bilingui.
+- **Contenuti editoriali**: 4 nuove domande filosofiche nel Quaderno (12 totali, costellazione dei Pensieri a 12 stelle) e 2 nuove FAQ formali su Gödel e Turing (14 totali).
+- **Accessibilità**: dialoghi (`story`, `concept`, `cal-flower`) con `role="dialog"`, `aria-modal`, `aria-labelledby`, gestione focus e chiusura con Escape; target touch da 44px (bottoni indietro, `.btn.small`, `.mg-btn`, tab, siepe), base CSS per `.mg-btn`, `prefers-contrast: more` con bordi/focus rafforzati, `prefers-reduced-motion` esteso, `aria-live` su cielo e testi, `aria-label` per i controlli.
+- **Test**: nuovi `test/i18n.test.mjs` e `test/data.test.mjs` aggiornati (24 test Node), più `scripts/smoke-e2e.mjs` (Chrome headless/CDP, 390×844, touch) con screenshot `screenshots/qa-menu-en.png`, `qa-garden-en.png`, `qa-godel-win.png`, `qa-turing-tape.png`, `qa-calendar-en.png`.
+
+### Changed
+
+- `js/3d/garden.js` e `js/3d/assets.js`: i due nuovi fiori d'inverno sono nell'aiuola e riusano i modelli 3D di Leopardi/Lorenz ed Einstein (in attesa di GLB dedicati), con guardia sui template mancanti.
+- `js/save.js`: aggiunto `lang` ai default (compatibile con i salvataggi esistenti); versione 0.3.0 in `package.json`, `package-lock.json`, `manifest.webmanifest`, `sw.js` (precache di `data-en.js` e `i18n.js`), README e `www/` sincronizzato.
+- Metriche e descrizioni aggiornate a 20 gatti, 20 minigiochi, 14 FAQ, 12 domande.
+
+### Fixed
+
+- `main.js`: `showConcept` chiude con Escape/focus ripristinato; la selezione delle costellazioni e i testi dinamici seguono la lingua; il quaderno esportato è localizzato.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

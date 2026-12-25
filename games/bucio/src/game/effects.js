@@ -86,7 +86,7 @@ export class Effects {
       sprite.renderOrder = 20;
       sprite.scale.set(2.4, 1.2, 1);
       this.group.add(sprite);
-      this.texts.push({ sprite, canvas, ctx: canvas.getContext('2d'), tex, t: 0, dur: 1 });
+      this.texts.push({ sprite, canvas, ctx: canvas.getContext('2d'), tex, t: 0, dur: 1, size: 1 });
     }
   }
 
@@ -111,8 +111,28 @@ export class Effects {
     }
   }
 
+  /** Coriandoli multicolore per livelli, missioni e potenziamenti speciali. */
+  confetti(x, y, z, colors = [P.gold, P.coral, P.mint, P.lemon, P.rose], count = 36, power = 1.7) {
+    for (let i = 0; i < count; i++) {
+      const p = this.parts.find((q) => q.life <= 0);
+      if (!p) return;
+      const a = Math.random() * Math.PI * 2;
+      const sp = (3 + Math.random() * 9) * power;
+      p.life = p.max = 0.55 + Math.random() * 0.65;
+      p.x = x + (Math.random() - 0.5) * 1.2;
+      p.y = y + Math.random() * 0.8;
+      p.z = z + (Math.random() - 0.5) * 1.2;
+      p.vx = Math.cos(a) * sp;
+      p.vz = Math.sin(a) * sp;
+      p.vy = 5 + Math.random() * 9 * power;
+      p.s = 0.45 + Math.random() * 0.9;
+      p.g = 13;
+      p.col.copy(c(colors[i % colors.length]));
+    }
+  }
+
   /** Soffio di polvere quando il buco si muove veloce. */
-  trail(x, z, r) {
+  trail(x, z, r, color = P.sandDark) {
     const p = this.parts.find((q) => q.life <= 0);
     if (!p) return;
     const a = Math.random() * Math.PI * 2;
@@ -125,7 +145,7 @@ export class Effects {
     p.vy = 0.7;
     p.s = 0.35;
     p.g = 3;
-    p.col.copy(c(P.sandDark));
+    p.col.copy(typeof color === 'number' ? c(color) : color);
   }
 
   ring(x, z, r0, r1, dur = 0.6, color = 0xffffff) {

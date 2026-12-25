@@ -4,6 +4,33 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+Il gioco rifatto: dal tramonto all’alba, le dodici ore della notte egizia. Provato in Chromium e WebKit a misura di telefono e con un giocatore automatico; non ancora su un iPhone vero, né ascoltato da una persona.
+
+### Added
+
+- Dodici ore in cinque regioni al posto di quattro regni, ognuna con la propria regola, luce, nemici e luogo simbolo: canneti e lampade a stella, un tempio con le chiuse, sabbie mobili e una barca serpente, una bottega di servitori d’argilla, una piramide di specchi e blocchi, ponti di stelle, 42 altari su tre terrazze, un lago di fuoco, la difesa della barca del sole, la Bilancia.
+- Tre boss nuovi e un ultimo scontro facoltativo; tutti i boss hanno fasi con attacchi propri.
+- Due finali nuovi (cinque in tutto), nuove storie di anime lungo la strada e otto nomi da ricordare.
+- Serpenti guardiani che chiedono il loro nome: lo trovi esplorando.
+- Quattro difficoltà, da Racconto (non si muore mai) a Granito, cambiabili in ogni momento.
+- Comandi per due pollici con altezza, grandezza e opacità regolabili, modo per mancini, verticale e orizzontale; testo ingrandibile, segnali più evidenti, lampi e scosse riducibili.
+- Italiano e inglese completi; musica composta mentre giochi, diversa per ogni ora e attenta a pericolo e boss.
+
+### Changed
+
+- Personaggi, creature, architettura e oggetti rifatti in Blender con scheletri e animazioni vere; superfici dipinte e scolpite disegnate dal codice.
+- Terza persona come vista predefinita (la prima resta tra le impostazioni).
+- Primo scaricamento di circa 3,4 MB, il resto arriva mentre giochi; poi tutto funziona senza rete.
+- I salvataggi della 0.1.0 continuano da soli dal braciere corrispondente; l’originale resta intatto.
+
+### Fixed
+
+- Passando dalla 0.1.0 la pagina nuova non viene più mescolata con i file vecchi.
+
+### Contenuto della 0.1.0 dopo la pubblicazione
+
 ### Added
 
 - Visuale in terza persona (tasto V o bottone 3P, ricordata tra le partite): il Ba con ali d’oro ripiegate, modello Blender, khopesh e scudo nelle mani, animazioni di passo, attacchi, parata, capriola, fiasca, incantesimo e morte; la camera sopra la spalla si avvicina quando un muro o una colonna è in mezzo.

@@ -58,7 +58,7 @@ function showPanel(type){
   }else if(type==='map'){
     c.innerHTML='<p class="badge">VIALETTO → SALA SPORT → SALONE → CORRIDOIO</p>'+['MANSARDA','CAMERA SIR','BAGNO','CAMERA LEXEL','CUCINA','GIARDINO','ORTO','LEGNAIA'].map(x=>`<div class="badge">⌖ &nbsp; ${x}${x==='CUCINA'&&state.mascots.risdora?' <b>· RISDORA ✿</b>':''}${x==='GIARDINO'&&state.mascots.cammo?' <b>· CAMMO ♣</b>':''}</div>`).join('');
   }else if(type==='furnish'){
-    c.innerHTML=`<p class="badge editor-copy">Scegli un mobile, trascinalo nella stanza e ruotalo. Ora puoi anche creare quadri e graffiti personalizzati.</p><div class="furniture-catalog">${catalog.map(item=>`<button class="furniture-card" data-item="${item.id}"><span>＋</span><b>${item.name}</b><small>${item.room}</small></button>`).join('')}</div><h3 class="editor-subhead">COLORI PARETI</h3><div class="paint-palette">${paintColors.map(([color,name])=>`<button class="paint-swatch" data-color="${color}" aria-label="Dipingi di ${name}" title="${name}" style="--swatch:${color}"></button>`).join('')}</div><h3 class="editor-subhead">ARTE A PARETE</h3><p class="art-note">Disegna con mouse o dito, poi tocca una parete per appendere la tua opera.</p><div class="art-create-grid"><button class="art-create" id="createFrame">▣ CREA UN QUADRO</button><button class="art-create graffiti" id="createGraffiti">✦ DISEGNA UN GRAFFITO</button></div><button class="buy editor-action" id="repairMode">RIPARA LE CREPE · ${state.cracksFixed.length}/3</button>`;
+    c.innerHTML=`<p class="badge editor-copy">Scegli un mobile, clicca o trascinalo nella stanza; R ruota e Invio conferma. Puoi creare quadri e graffiti personalizzati.</p><div class="furniture-catalog">${catalog.map(item=>`<button class="furniture-card" data-item="${item.id}"><span>＋</span><b>${item.name}</b><small>${item.room}</small></button>`).join('')}</div><h3 class="editor-subhead">COLORI PARETI</h3><div class="paint-palette">${paintColors.map(([color,name])=>`<button class="paint-swatch" data-color="${color}" aria-label="Dipingi di ${name}" title="${name}" style="--swatch:${color}"></button>`).join('')}</div><h3 class="editor-subhead">ARTE A PARETE</h3><p class="art-note">Disegna con mouse o dito, poi clicca o tocca una parete per appendere la tua opera.</p><div class="art-create-grid"><button class="art-create" id="createFrame">▣ CREA UN QUADRO</button><button class="art-create graffiti" id="createGraffiti">✦ DISEGNA UN GRAFFITO</button></div><button class="buy editor-action" id="repairMode">RIPARA LE CREPE · ${state.cracksFixed.length}/3</button>`;
     if(state.furniture.length){
       c.insertAdjacentHTML('afterbegin','<h3 class="editor-subhead">IN CASA · SPOSTA E PERSONALIZZA</h3><div class="placed-list">'+state.furniture.map((item,index)=>
        `<div class="placed-row"><button data-edit="${index}">${catalog.find(x=>x.id===item.id)?.name||'Arredo'} · ${index+1} ↗</button><button class="finish-trigger" data-finish-trigger="${index}" aria-label="Cambia colore arredo ${index+1}">◉</button><div class="finish-swatches" data-finish-row="${index}" hidden>${furnitureFinishes.map(([color,name])=>`<button data-finish="${index}" data-color="${color}" title="${name}" aria-label="${name}" style="--swatch:${color}" class="${item.finish===color?'active':''}"></button>`).join('')}</div></div>`).join('')+'</div>');
@@ -72,17 +72,17 @@ function showPanel(type){
     }
     if(state.artworks.length){
       c.insertAdjacentHTML('beforeend',`<h3 class="editor-subhead">LE TUE OPERE · ${state.artworks.length}</h3><div class="art-list">${state.artworks.map(art=>`<div class="art-row"><div class="art-row-copy"><b>${escapeHtml(art.title||'Senza titolo')}</b><small>${art.type==='graffiti'?'GRAFFITO':'QUADRO'} · ${art.position?'APPESO':'DA APPENDERE'}</small></div><button data-art-place="${art.id}">${art.position?'SPOSTA':'APPENDI'}</button><button data-art-edit="${art.id}">RIDISEGNA</button><button data-art-remove="${art.id}" aria-label="Rimuovi opera">✕</button></div>`).join('')}</div>`);
-      c.querySelectorAll('[data-art-place]').forEach(button=>button.onclick=()=>{const artwork=state.artworks.find(item=>item.id===button.dataset.artPlace);if(!artwork)return;$('#drawer').classList.remove('open');window.dispatchEvent(new CustomEvent('casa:art-place-start',{detail:{artwork}}));toast('TOCCA UNA PARETE PER SCEGLIERE DOVE APPENDERLA');});
+      c.querySelectorAll('[data-art-place]').forEach(button=>button.onclick=()=>{const artwork=state.artworks.find(item=>item.id===button.dataset.artPlace);if(!artwork)return;$('#drawer').classList.remove('open');window.dispatchEvent(new CustomEvent('casa:art-place-start',{detail:{artwork}}));toast('CLICCA O TOCCA UNA PARETE PER APPENDERLA');});
       c.querySelectorAll('[data-art-edit]').forEach(button=>button.onclick=()=>{const artwork=state.artworks.find(item=>item.id===button.dataset.artEdit);if(artwork)editArtwork(artwork);});
       c.querySelectorAll('[data-art-remove]').forEach(button=>button.onclick=()=>{state.artworks=state.artworks.filter(item=>item.id!==button.dataset.artRemove);save();window.dispatchEvent(new CustomEvent('casa:artwork-removed',{detail:{id:button.dataset.artRemove}}));showPanel('furnish');});
     }
-    c.querySelectorAll('[data-item]').forEach(button=>button.onclick=()=>{window.dispatchEvent(new CustomEvent('casa:catalog-select',{detail:{id:button.dataset.item}}));$('#drawer').classList.remove('open');toast('TOCCA LA STANZA PER SCEGLIERE DOVE METTERLO');});
-      c.querySelectorAll('.paint-palette [data-color]').forEach(button=>button.onclick=()=>{window.dispatchEvent(new CustomEvent('casa:paint-color',{detail:{color:button.dataset.color}}));$('#drawer').classList.remove('open');toast('TOCCA UNA PARETE PER DIPINGERLA');});
-    $('#repairMode').onclick=()=>{window.dispatchEvent(new CustomEvent('casa:editor-mode',{detail:{mode:'repair'}}));$('#drawer').classList.remove('open');toast('TOCCA LE CREPE SULLE PARETI');};
+    c.querySelectorAll('[data-item]').forEach(button=>button.onclick=()=>{window.dispatchEvent(new CustomEvent('casa:catalog-select',{detail:{id:button.dataset.item}}));$('#drawer').classList.remove('open');toast('CLICCA O TOCCA LA STANZA PER POSIZIONARLO');});
+      c.querySelectorAll('.paint-palette [data-color]').forEach(button=>button.onclick=()=>{window.dispatchEvent(new CustomEvent('casa:paint-color',{detail:{color:button.dataset.color}}));$('#drawer').classList.remove('open');toast('CLICCA O TOCCA UNA PARETE PER DIPINGERLA');});
+    $('#repairMode').onclick=()=>{window.dispatchEvent(new CustomEvent('casa:editor-mode',{detail:{mode:'repair'}}));$('#drawer').classList.remove('open');toast('CLICCA O TOCCA LE CREPE SULLE PARETI');};
     const createArtwork=type=>openArtworkEditor({type,onSave:drawing=>{
       if(state.artworks.length>=16){toast('HAI GIÀ 16 OPERE · RIMUOVINE UNA PER CREARNE ALTRE');return;}
       const artwork={id:`art-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,title:drawing.title,type:drawing.type,image:drawing.image,position:null,normal:null,rotation:0,wall:null};
-      state.artworks.push(artwork);save();$('#drawer').classList.remove('open');window.dispatchEvent(new CustomEvent('casa:art-place-start',{detail:{artwork}}));toast('OPERA SALVATA · TOCCA UNA PARETE PER APPENDERLA');
+      state.artworks.push(artwork);save();$('#drawer').classList.remove('open');window.dispatchEvent(new CustomEvent('casa:art-place-start',{detail:{artwork}}));toast('OPERA SALVATA · CLICCA O TOCCA UNA PARETE PER APPENDERLA');
     }});
     $('#createFrame').onclick=()=>createArtwork('frame');$('#createGraffiti').onclick=()=>createArtwork('graffiti');
   }else if(type==='phone'){
@@ -110,5 +110,18 @@ $('#switchBtn').onclick=()=>{state.character=state.character==='LEXEL'?'SIR':'LE
 function editArtwork(artwork){openArtworkEditor({type:artwork.type,artwork,onSave:drawing=>{Object.assign(artwork,drawing);save();window.dispatchEvent(new CustomEvent('casa:artwork-changed',{detail:{artwork}}));showPanel('furnish');toast('OPERA AGGIORNATA');}});}
 $('#menuBtn').onclick=()=>showPanel('missions');$('#closeBtn').onclick=()=>$('#drawer').classList.remove('open');$('#mapBtn').onclick=()=>showPanel('map');
 document.querySelectorAll('.nav-item').forEach(button=>button.onclick=()=>{document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('selected'));button.classList.add('selected');showPanel(button.dataset.panel);});
-window.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();$('#switchBtn').click();}if(e.key.toLowerCase()==='m')showPanel('map');if(e.key==='Escape')window.dispatchEvent(new Event('casa:editor-cancel'));});
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!$('#artModal').hidden){$('#artCancel').click();return;}
+    if(!$('#minigameModal').hidden){$('#miniClose').click();return;}
+    if($('#drawer').classList.contains('open')){$('#closeBtn').click();return;}
+    window.dispatchEvent(new Event('casa:editor-cancel'));return;
+  }
+  if(!$('#artModal').hidden||!$('#minigameModal').hidden)return;
+  if(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+  const key=e.key.toLowerCase();
+  if(key==='c'){$('#switchBtn').click();return;}
+  if(key==='m'){e.preventDefault();$('#mapBtn').click();return;}
+  if(/^[1-6]$/.test(e.key)){document.querySelectorAll('.nav-item')[Number(e.key)-1]?.click();}
+});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});update();showPanel('missions');$('#drawer').classList.remove('open');if(!state.album.some(photo=>photo.milestone===0))setTimeout(()=>captureAlbum('0% · CASA DA RESTAURARE',0),900);

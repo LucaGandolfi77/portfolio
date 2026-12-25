@@ -497,6 +497,265 @@ export const CARD_CODEX: Record<string, CardCodexEntry> = {
       it: 'Il Sovrano di Giada governa il mare di nuvole facendo spazio perché ognuno sia esattamente grande quanto è. Sotto quel sigillo calmo, persino le carte più piccole si ergono un po’ di più.',
     },
   },
+  // ===================== LOST FOLIOS EXPANSION =====================
+  oly_demeter: {
+    domain: { en: 'Harvest & Seasons', it: 'Raccolto e Stagioni' },
+    symbol: { en: 'Sheaf of Wheat', it: 'Fascio di Grano' },
+    myth: {
+      en: 'Demeter walks the field at dusk and every stalk turns toward her quiet footsteps. When allies gather beside her, the harvest grows heavier for each willing hand.',
+      it: 'Demetra attraversa il campo al crepuscolo e ogni stelo si volge verso i suoi passi silenziosi. Quando gli alleati si radunano accanto a lei, il raccolto si fa più ricco per ogni mano disponibile.',
+    },
+  },
+  oly_dionysus: {
+    domain: { en: 'Feasts & Theatre', it: 'Feste e Teatro' },
+    symbol: { en: 'Ivy Cup', it: 'Coppa d\'Edera' },
+    myth: {
+      en: 'Dionysus fills one cup and suddenly the whole table is singing. The next champion to arrive finds the room warmer and their courage a little larger.',
+      it: 'Dioniso riempie una coppa e all\'improvviso tutto il tavolo canta. Il prossimo campione che arriva trova la sala più calda e il proprio coraggio un poco più grande.',
+    },
+  },
+  asg_idun: {
+    domain: { en: 'Youth & Renewal', it: 'Giovinezza e Rinnovamento' },
+    symbol: { en: 'Golden Apple', it: 'Mela d\'Oro' },
+    myth: {
+      en: 'Idun keeps her apples in a basket that never quite empties. Those who remember to visit her orchard leave with one more story than they carried in.',
+      it: 'Idun custodisce le sue mele in un cesto che non si svuota mai del tutto. Chi ricorda di visitare il suo frutteto esce con una storia in più di quella con cui è entrato.',
+    },
+  },
+  asg_freyr: {
+    domain: { en: 'Summer & Plenty', it: 'Estate e Abbondanza' },
+    symbol: { en: 'Golden Boar', it: 'Cinghiale d\'Oro' },
+    myth: {
+      en: 'Freyr gave away his sword and discovered that a gentle summer needs no blade. His fields feed every guest who arrives at the longhouse before the frost.',
+      it: 'Freyr regalò la propria spada e scoprì che un\'estate mite non ha bisogno di lame. I suoi campi nutrono ogni ospite che giunge alla longhouse prima del gelo.',
+    },
+  },
+  dua_ptah: {
+    domain: { en: 'Craft & Creation', it: 'Arte e Creazione' },
+    symbol: { en: 'Architect\'s Square', it: 'Squadra dell\'Architetto' },
+    myth: {
+      en: 'Ptah draws a doorway on the dark and the morning steps through it. Every tool in the workshop wakes a heartbeat stronger when his name is spoken.',
+      it: 'Ptah disegna una porta sul buio e il mattino la attraversa. Ogni attrezzo della bottega si risveglia un battito più forte quando viene pronunciato il suo nome.',
+    },
+  },
+  dua_neith: {
+    domain: { en: 'Weaving & Beginnings', it: 'Tessitura e Inizi' },
+    symbol: { en: 'First Shuttle', it: 'Prima Navetta' },
+    myth: {
+      en: 'Neith wove the sky before there were dawns to stretch it across. Alone at the edge of the loom she is strongest, with every thread answering her hand.',
+      it: 'Neith tessé il cielo prima che esistessero albe su cui tenderlo. Sola ai bordi del telaio è più forte, con ogni filo che risponde alla sua mano.',
+    },
+  },
+  jad_mengpo: {
+    domain: { en: 'Memory & Mercy', it: 'Memoria e Misericordia' },
+    symbol: { en: 'Bowl of Broth', it: 'Ciotola di Brodo' },
+    myth: {
+      en: 'Meng Po ladles a warm bowl for every traveler who has carried too many names. One sip makes room for the next page, and the next companion on the road.',
+      it: 'Meng Po versa una ciotola calda per ogni viandante che ha portato troppi nomi. Un sorso fa spazio alla pagina seguente e al prossimo compagno di strada.',
+    },
+  },
+  jad_shennong: {
+    domain: { en: 'Herbs & Agriculture', it: 'Erbe e Agricoltura' },
+    symbol: { en: 'Red Plough', it: 'Aratro Rosso' },
+    myth: {
+      en: 'Shennong tasted a hundred plants so that no field would poison a hungry village. His steady furrow holds the soil through storm and plenty alike.',
+      it: 'Shennong assaggiò cento piante perché nessun campo avvelenasse un villaggio affamato. Il suo solco paziente trattiene la terra tra tempesta e abbondanza.',
+    },
+  },
+  // ===================== MOONLIT ARCHIVE EXPANSION =====================
+  oly_hebe: {
+    domain: { en: 'Youth & Service', it: 'Giovinezza e Servizio' },
+    symbol: { en: 'Golden Cup', it: 'Coppa d’Oro' },
+    myth: {
+      en: 'Hebe fills every cup at the feast and never lets a guest sit thirsty. When the hall grows loud, she is already gliding toward the seat that needs her.',
+      it: 'Ebe riempie ogni coppa al banchetto e non lascia mai un ospite a bocca asciutta. Quando la sala si fa chiassosa, è già scivolata verso il posto che ha bisogno di lei.',
+    },
+  },
+  oly_persephone: {
+    domain: { en: 'Seasons & Thresholds', it: 'Stagioni e Soglie' },
+    symbol: { en: 'Pomegranate', it: 'Melagrana' },
+    myth: {
+      en: 'Persephone carries the blossom of spring and the quiet crown of the deep earth in the same hand. Every seed she accepts becomes a promise, and every promise brings her back to the table.',
+      it: 'Persefone porta nello stesso palmo il fiore di primavera e la corona silenziosa della terra profonda. Ogni seme che accetta diventa una promessa, e ogni promessa la riporta al tavolo.',
+    },
+  },
+  oly_nike: {
+    domain: { en: 'Victory & Triumph', it: 'Vittoria e Trionfo' },
+    symbol: { en: 'Laurel Wreath', it: 'Corona d’Alloro' },
+    myth: {
+      en: 'Nike flies low over the field and lifts the courage of every hand around her. Her laurel never rests on one brow for long, because victory is a warmth meant to be passed on.',
+      it: 'Nike vola bassa sul campo e solleva il coraggio di ogni mano intorno a lei. Il suo alloro non si posa a lungo su una sola fronte, perché la vittoria è un calore fatto per essere passato.',
+    },
+  },
+  asg_njord: {
+    domain: { en: 'Sea & Plenty', it: 'Mare e Abbondanza' },
+    symbol: { en: 'Tide Anchor', it: 'Ancora di Marea' },
+    myth: {
+      en: 'Njord keeps the harbours open and the tide honest, asking only that the nets come home full. Those who sail with patience find that his winds arrive exactly when the sails are ready.',
+      it: 'Njord tiene aperti i porti e onesta la marea, chiedendo solo che le reti tornino piene. Chi naviga con pazienza scopre che i suoi venti arrivano proprio quando le vele sono pronte.',
+    },
+  },
+  asg_bragi: {
+    domain: { en: 'Poetry & Song', it: 'Poesia e Canto' },
+    symbol: { en: 'Rune Harp', it: 'Arpa di Rune' },
+    myth: {
+      en: 'Bragi tunes his harp and the whole hall leans in to listen. The next hero to step forward finds a melody of courage already waiting in their chest.',
+      it: 'Bragi accorda l’arpa e l’intera sala si china ad ascoltare. Il prossimo eroe che avanza trova una melodia di coraggio già pronta nel petto.',
+    },
+  },
+  asg_hel: {
+    domain: { en: 'Remembrance & the Grave', it: 'Ricordo e Tomba' },
+    symbol: { en: 'Crown of Ash', it: 'Corona di Cenere' },
+    myth: {
+      en: 'Hel welcomes every name that falls out of the game and writes it carefully on her winter ledger. Each sacrifice remembered becomes one more quiet voice standing beside her.',
+      it: 'Hel accoglie ogni nome che cade fuori dalla partita e lo scrive con cura sul registro d’inverno. Ogni sacrificio ricordato diventa una voce silenziosa in più che le sta accanto.',
+    },
+  },
+  dua_khonsu: {
+    domain: { en: 'Moon & Time', it: 'Luna e Tempo' },
+    symbol: { en: 'Crescent Disc', it: 'Disco Crescente' },
+    myth: {
+      en: 'Khonsu measures the night in patient steps and waxes stronger wherever the light is winning. A traveller who keeps the moon in sight never loses the road home.',
+      it: 'Khonsu misura la notte con passi pazienti e cresce ovunque la luce stia vincendo. Un viaggiatore che tiene la luna in vista non perde mai la strada di casa.',
+    },
+  },
+  dua_nephthys: {
+    domain: { en: 'Mourning & Rebirth', it: 'Lutto e Rinascita' },
+    symbol: { en: 'Kite Feather', it: 'Piuma dell’Aquilone' },
+    myth: {
+      en: 'Nephthys watches over the fallen and never lets a kind deed go unrewarded. Where a gift has been given, she calls a gentle shade to stand in its place.',
+      it: 'Nephthys veglia sui caduti e non lascia mai che un gesto gentile resti senza premio. Dove un dono è stato offerto, chiama un’ombra gentile a prenderne il posto.',
+    },
+  },
+  dua_amun: {
+    domain: { en: 'Air & Kingship', it: 'Aria e Regalità' },
+    symbol: { en: 'Ram Crown', it: 'Corona d’Ariete' },
+    myth: {
+      en: 'Amun hides the noon sun behind a veil of desert air and lets others shine in his warmth. Two lanes near his throne find their strength doubled before they even ask.',
+      it: 'Amun nasconde il sole di mezzogiorno dietro un velo d’aria del deserto e lascia che siano gli altri a brillare nel suo calore. Due luoghi vicino al suo trono vedono raddoppiata la forza prima ancora di chiederla.',
+    },
+  },
+  jad_mazu: {
+    domain: { en: 'Seafaring & Protection', it: 'Navigazione e Protezione' },
+    symbol: { en: 'Harbour Lantern', it: 'Lanterna del Porto' },
+    myth: {
+      en: 'Mazu lights a lamp for every boat that has not yet come home. When the crew gathers close around her flame, the next morning arrives with one more breath of favour.',
+      it: 'Mazu accende una lampada per ogni barca che non è ancora tornata. Quando l’equipaggio si stringe vicino alla sua fiamma, il mattino seguente arriva con un soffio di favore in più.',
+    },
+  },
+  jad_houyi: {
+    domain: { en: 'Archery & Daring', it: 'Tiro con l’Arco e Audacia' },
+    symbol: { en: 'Red Bow', it: 'Arco Rosso' },
+    myth: {
+      en: 'Houyi bends the red bow and every stray spark of enemy strength goes quiet. He wastes no arrow on the mighty when a single careful shot can tip the whole sky.',
+      it: 'Houyi tende l’arco rosso e ogni scintilla vagante della forza nemica si spegne. Non spreca frecce contro i potenti quando un solo tiro misurato può inclinare l’intero cielo.',
+    },
+  },
+  jad_nuwa: {
+    domain: { en: 'Creation & Repair', it: 'Creazione e Riparazione' },
+    symbol: { en: 'Five-Coloured Stone', it: 'Pietra dai Cinque Colori' },
+    myth: {
+      en: 'Nüwa gathers the five-coloured stones and melts them back into a sky that will hold. Those beside her feel every crack mend, rising with one more measure of strength.',
+      it: 'Nuwa raccoglie le pietre dai cinque colori e le fonde di nuovo in un cielo che reggerà. Chi le sta accanto sente ogni crepa richiudersi e si rialza con una misura di forza in più.',
+    },
+  },
+  // ===================== AMBER RELIQUARY EXPANSION =====================
+  oly_hestia: {
+    domain: { en: 'Home & Hearth', it: 'Casa e Focolare' },
+    symbol: { en: 'Hearth Flame', it: 'Fiamma del Focolare' },
+    myth: {
+      en: 'Hestia gives the first flame of every household a quiet place to rest and asks for no throne in return. When the hall empties, her ember alone holds the warmth that calls the others home.',
+      it: 'Estia dà al primo fuoco di ogni casa un posto tranquillo dove riposare e non chiede alcun trono in cambio. Quando la sala si svuota, il suo tizzone trattiene da solo il calore che richiama gli altri a casa.',
+    },
+  },
+  oly_eros: {
+    domain: { en: 'Love & Desire', it: 'Amore e Desiderio' },
+    symbol: { en: 'Golden Arrow', it: 'Freccia Dorata' },
+    myth: {
+      en: 'Eros fits a golden arrow to his bow and every heart nearby remembers what it truly wants. The next champion to step into the light carries a spark of that longing into battle.',
+      it: 'Eros incocca una freccia dorata e ogni cuore vicino ricorda ciò che desidera davvero. Il prossimo campione che entra nella luce porta in battaglia una scintilla di quel desiderio.',
+    },
+  },
+  oly_hera: {
+    domain: { en: 'Marriage & Sovereignty', it: 'Matrimonio e Sovranità' },
+    symbol: { en: 'Peacock Scepter', it: 'Scettro di Pavone' },
+    myth: {
+      en: 'Hera watches every vow made beneath her sky and remembers which ones were kept. When a contest stands even or turns against her, the Queen of Heaven draws herself up and doubles the weight of her crown.',
+      it: 'Era osserva ogni voto pronunciato sotto il suo cielo e ricorda quali sono stati mantenuti. Quando una sfida è in pari o le si volge contro, la Regina del Cielo si erge e raddoppia il peso della sua corona.',
+    },
+  },
+  asg_sol: {
+    domain: { en: 'Sun & Daylight', it: 'Sole e Luce del Giorno' },
+    symbol: { en: 'Sun Chariot', it: 'Carro del Sole' },
+    myth: {
+      en: 'Sól rides ahead of the morning and pours first light over the sleeping world. Where her warmth reaches the cabinet, the next champion finds a little more breath for the road.',
+      it: 'Sól cavalca davanti al mattino e versa la prima luce sul mondo addormentato. Dove il suo calore raggiunge il gabinetto, il prossimo campione trova un respiro in più per il cammino.',
+    },
+  },
+  asg_eir: {
+    domain: { en: 'Healing & Mercy', it: 'Guarigione e Misericordia' },
+    symbol: { en: 'Healing Basin', it: 'Bacinella di Cura' },
+    myth: {
+      en: 'Eir walks the quiet hall after the horns have sounded and washes the dust of battle from every shoulder. Those who stand beside her find their old strength returning as if the morning were new.',
+      it: 'Eir percorre la sala silenziosa dopo il suono dei corni e lava la polvere della battaglia da ogni spalla. Chi le sta accanto sente tornare la forza di un tempo, come se il mattino fosse nuovo.',
+    },
+  },
+  asg_frigg: {
+    domain: { en: 'Foresight & Household', it: 'Prescienza e Casa' },
+    symbol: { en: 'Spinning Distaff', it: 'Conocchia' },
+    myth: {
+      en: 'Frigg sits at her wheel and sees the threads of what is to come, yet her hands work only for the living. Whichever halls lie beside her own receive her blessing before the battle begins.',
+      it: 'Frigg siede alla sua conocchia e vede i fili di ciò che verrà, ma le sue mani lavorano solo per i vivi. Le sale che sorgono accanto alla sua ricevono la sua benedizione prima che la battaglia cominci.',
+    },
+  },
+  dua_khepri: {
+    domain: { en: 'Dawn & Renewal', it: 'Alba e Rinnovamento' },
+    symbol: { en: 'Winged Scarab', it: 'Scarabeo Alato' },
+    myth: {
+      en: 'Khepri rises before the sun and pushes the morning up over the dunes with patient feet. Each time the night ends, the world finds itself moved one step closer to the light.',
+      it: 'Khepri si alza prima del sole e spinge il mattino sopra le dune con passi pazienti. Ogni volta che la notte finisce, il mondo si ritrova spostato di un passo più vicino alla luce.',
+    },
+  },
+  dua_wepwawet: {
+    domain: { en: 'Paths & Passage', it: 'Sentieri e Passaggi' },
+    symbol: { en: 'Jackal Standard', it: 'Stendardo di Sciacallo' },
+    myth: {
+      en: 'Wepwawet goes ahead of the procession and points out the one road that will hold. The weakest rival at the gate is gently but firmly turned toward another path.',
+      it: 'Wepwawet precede il corteo e indica l’unica strada che terrà. Il rivale più debole al cancello viene con dolcezza ma fermezza volto verso un altro sentiero.',
+    },
+  },
+  dua_hathor: {
+    domain: { en: 'Joy & Music', it: 'Gioia e Musica' },
+    symbol: { en: 'Horned Sun Disk', it: 'Disco Solare Cornuto' },
+    myth: {
+      en: 'Hathor shakes her sistrum and the whole hall forgets its bruises for a moment. Every ally beside her takes up the rhythm and finds one more measure of strength to dance with.',
+      it: 'Hathor scuote il suo sistro e l’intera sala dimentica per un momento i lividi. Ogni alleato accanto a lei riprende il ritmo e trova una misura di forza in più per danzare.',
+    },
+  },
+  jad_jingwei: {
+    domain: { en: 'Persistence & Resolve', it: 'Perseveranza e Fermezza' },
+    symbol: { en: 'White Pebble', it: 'Pietra Bianca' },
+    myth: {
+      en: 'Jingwei flies out over the endless water with a single pebble held tight in her beak. She does not ask whether one bird can fill the sea; she simply drops her stone where it will matter most.',
+      it: 'Jingwei vola sopra l’acqua senza fine con una sola pietra stretta nel becco. Non si chiede se un solo uccello possa colmare il mare; lascia semplicemente cadere la sua pietra dove conterà di più.',
+    },
+  },
+  jad_bai_suzhen: {
+    domain: { en: 'Rain & Devotion', it: 'Pioggia e Devozione' },
+    symbol: { en: 'White Silk Umbrella', it: 'Ombrello di Seta Bianca' },
+    myth: {
+      en: 'Bai Suzhen learned to walk among mortals and brought gentle rain to the fields she loved. Whenever she slips from one place to another, the river remembers her old power and lends it back.',
+      it: 'Bai Suzhen imparò a camminare tra i mortali e portò pioggia gentile ai campi che amava. Ogni volta che scivola da un luogo all’altro, il fiume ricorda il suo antico potere e glielo restituisce.',
+    },
+  },
+  jad_susanoo: {
+    domain: { en: 'Storms & Sea', it: 'Tempeste e Mare' },
+    symbol: { en: 'Storm Sword', it: 'Spada della Tempesta' },
+    myth: {
+      en: 'Susanoo climbs out of the sea with the weather still tangled in his hair and a blade across his back. Where he stands, the skies on either side darken and the enemy feels the weight of the coming squall.',
+      it: 'Susanoo emerge dal mare con il tempo ancora impigliato nei capelli e una lama sulla schiena. Dove si ferma, i cieli ai due lati si oscurano e il nemico sente il peso del temporale in arrivo.',
+    },
+  },
 };
 
 export const CODEX_IDS = Object.keys(CARD_CODEX);

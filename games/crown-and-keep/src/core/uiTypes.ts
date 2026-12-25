@@ -1,62 +1,37 @@
-import type { Age, BuildingKind, MatchSummary } from './types';
+import type { CivChoice } from './civs';
+import type { AIDifficulty } from './difficulty';
+import type { Weather } from './weather';
+import type { Age, BuildingKind, MapType } from './types';
 
-export type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'matchover';
-export type CommandMode = 'none' | 'attackMove' | 'garrison' | 'rally';
+export type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'ending' | 'matchover';
+export type CommandMode = 'none' | 'attackMove' | 'garrison' | 'rally' | 'box' | 'power';
 
 export interface PlacementInfo {
   kind: BuildingKind;
-  tx: number;
-  tz: number;
+  /** One tile, or a whole line for a palisade. */
+  tiles: Array<{ tx: number; tz: number }>;
   valid: boolean;
+  /** A palisade has been traced and waits for confirmation. */
+  traced: boolean;
 }
 
 export interface SaveInfo {
   time: number;
   age: Age;
-  savedAt: number;
+  scenarioId: string | null;
 }
 
-export interface HudGame {
-  state: GameState;
-  world: import('../sim/World').World;
-  selection: { units: Set<number>; buildings: Set<number> };
-  settings: import('../engine/persistence').Settings;
-  placement: PlacementInfo | null;
-  commandMode: CommandMode;
-  marqueeMode: boolean;
-  hasSave: boolean;
-  saveInfo: SaveInfo | null;
-  summary: MatchSummary | null;
-  readonly cameraRig: import('../render/CameraRig').CameraRig;
-
-  togglePause(): void;
-  resume(): void;
-  setQuality(quality: 'low' | 'medium' | 'high'): void;
-  toggleAudio(): void;
-  toggleHaptics(): void;
-  setVolume(value: number): void;
-  cycleIdleVillager(): void;
-  selectAllMilitary(): void;
-  toggleAttackMove(): void;
-  toggleMarquee(): void;
-  stopSelected(): void;
-  clearSelection(): void;
-  startPlacement(kind: BuildingKind): void;
-  confirmPlacement(): void;
-  cancelPlacement(): void;
-  cancelCommandMode(): void;
-  train(kind: import('./types').UnitKind): void;
-  research(tech: import('./types').TechId): void;
-  advanceAge(): void;
-  setStance(stance: import('./types').Stance): void;
-  beginGarrison(): void;
-  ungarrisonSelected(): void;
-  beginRally(): void;
-  cancelQueue(index: number): void;
-  newGame(): void;
-  continueGame(): void;
-  restart(): void;
-  surrender(): void;
-  returnToMenu(): void;
-  focusOnTownCenter(): void;
+export interface SkirmishSetup {
+  map: MapType | 'random';
+  difficulty: AIDifficulty;
+  /** Multiplies the starting stores of both sides. */
+  wealth: number;
+  /** Peoples of the two sides; the Azure Crown when absent. */
+  civ?: CivChoice;
+  rival?: CivChoice;
+  /** Drawn by lot when absent. */
+  weather?: Weather | 'random';
 }
+
+/** What is being looked at without being ours to command. */
+export type Inspected = { type: 'unit' | 'building' | 'node' | 'site'; id: number } | null;

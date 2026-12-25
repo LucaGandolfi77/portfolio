@@ -14,6 +14,8 @@ import { BELVEDERE_SPOTS } from '../data/belvedere';
 import type { Language } from '../data/types';
 import { pick } from '../data/strings';
 import type { GameState } from '../core/GameState';
+import { carPose, CONSISTS, mainlineStates, onLine, projectOnTrack, stopsOf, trackPoint, TRACKS, type Track } from '../game/mainline';
+import { pointAlongTrack, railwayTime, trainStatus } from '../simulation/TrafficSystem';
 
 export interface MapPoint {
   x: number;
@@ -113,6 +115,7 @@ export function drawFullMap(
   drawPhotoSpots(ctx, view);
   drawBelvedereSpots(ctx, view);
   drawPlaceLabels(ctx, view, lang, detail, player);
+  drawRailLabels(ctx, view, lang);
   drawPlayer(ctx, player, heading, view, 9);
 
   ctx.fillStyle = INK;
@@ -222,6 +225,8 @@ function drawTown(
     }
   }
 
+  drawTrains(ctx, view, state, full);
+
   if (waypoint) {
     marker(ctx, view, waypoint.x, waypoint.z, full ? 7 : 4.5);
   }
@@ -243,6 +248,10 @@ function drawPlaceLabels(
   player: MapPoint
 ): void {
   const size = ctx.canvas.width;
+  /* On a phone the 720 px canvas is shown about 320 px wide: grow the labels
+     so they stay readable (about 10 css px). The collision check then keeps
+     fewer of them, which also keeps the small map uncluttered. */
+  const k = labelScale(ctx.canvas);
   const at = (p: { x: number; z: number }): [number, number] => [
     view.ox + p.x * view.scale,
     view.oy + p.z * view.scale
@@ -258,6 +267,7 @@ function drawPlaceLabels(
   reserve(player, 12);
   /* The north arrow in the top-right corner. */
   reserved.push({ x: size - 46, y: 6, w: 40, h: 40 });
+  reserved.push(...railLabelRects(ctx, view, lang));
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -271,25 +281,25 @@ function drawPlaceLabels(
     !placed.some(o => overlaps(r, o)) &&
     !reserved.some(o => overlaps(r, o));
 
-  ctx.font = 'italic 11px Georgia, "Times New Roman", serif';
+  ctx.font = `italic ${Math.round(11 * k)}px Georgia, "Times New Roman", serif`;
   for (const street of STREET_LABELS) {
     const [x, y] = at(street);
     const w = ctx.measureText(street.name).width + 4;
-    const rect = { x: x - w / 2, y: y - 7, w, h: 14 };
+    const rect = { x: x - w / 2, y: y - 7 * k, w, h: 14 * k };
     if (!free(rect)) continue;
     placed.push(rect);
     ctx.fillStyle = 'rgba(58,47,35,0.5)';
     ctx.fillText(street.name, x, y);
   }
 
-  ctx.font = '600 14px Georgia, "Times New Roman", serif';
+  ctx.font = `600 ${Math.round(14 * k)}px Georgia, "Times New Roman", serif`;
   for (const place of DISCOVERIES) {
     if (place.interior) continue;
     if (!detail && FULL_MAP_MINOR.has(place.id)) continue;
     const [px, py] = at(place);
     const label = pick(place.name, lang);
-    const w = ctx.measureText(label).width + 10;
-    const h = 18;
+    const w = ctx.measureText(label).width + 10 * k;
+    const h = 18 * k;
     /* Above, below, right, left, then further out. */
     const options: Array<[number, number]> = [
       [0, -h / 2 - 9],
@@ -764,22 +774,148 @@ function drawBase(ctx: CanvasRenderingContext2D, view: View, full: boolean) {
     ctx.stroke();
   }
 
-  /* Train tracks. */
-  for (const railway of FIDENZA.railways) {
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < railway.pts.length; i += 2) {
-      const x = view.ox + railway.pts[i] * view.scale;
-      const y = view.oy + railway.pts[i + 1] * view.scale;
-      if (!started) {
-        ctx.moveTo(x, y);
-        started = true;
-      } else {
-        ctx.lineTo(x, y);
+  /* Train tracks: the classic railway line, dark casing with light dashes when zoomed in. */
+  const railWidth = Math.max(1.4, 2.6 * view.scale);
+  for (const pass of [0, 1]) {
+    if (pass === 1 && railWidth < 2.2) break;
+    for (const railway of RAIL_LINES) {
+      ctx.beginPath();
+      for (let i = 0; i < railway.pts.length; i += 2) {
+        const x = view.ox + railway.pts[i] * view.scale;
+        const y = view.oy + railway.pts[i + 1] * view.scale;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      if (pass === 0) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(62,56,48,0.8)';
+        ctx.lineWidth = railWidth;
+      } else {
+        ctx.setLineDash([railWidth * 2.2, railWidth * 2.2]);
+        ctx.strokeStyle = 'rgba(246,238,219,0.9)';
+        ctx.lineWidth = railWidth * 0.45;
+      }
+      ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(70,68,62,0.55)';
-    ctx.lineWidth = Math.max(1, 2.4 * view.scale);
+  }
+  ctx.setLineDash([]);
+  /* Platforms beside the running tracks, the bay and the halt on the Salsomaggiore branch. */
+  for (const track of Object.values(TRACKS)) for (const stop of stopsOf(track)) {
+    const centre = stop.centre;
+    if (!visible(centre.x - 90, centre.x + 90, centre.z - 90, centre.z + 90)) continue;
+    const half = stop.half;
+    const mid = projectS(track, centre);
+    const p0 = trackPoint(track, mid - half), p1 = trackPoint(track, mid + half);
+    const side = sideOf(track, centre);
+    const off = 3.2;
+    const nx0 = Math.cos(p0.heading) * side * off, nz0 = -Math.sin(p0.heading) * side * off;
+    const nx1 = Math.cos(p1.heading) * side * off, nz1 = -Math.sin(p1.heading) * side * off;
+    ctx.beginPath();
+    ctx.moveTo(view.ox + (p0.x + nx0) * view.scale, view.oy + (p0.z + nz0) * view.scale);
+    ctx.lineTo(view.ox + (p1.x + nx1) * view.scale, view.oy + (p1.z + nz1) * view.scale);
+    ctx.strokeStyle = 'rgba(185,168,135,0.95)';
+    ctx.lineWidth = Math.max(1.5, 3.4 * view.scale);
     ctx.stroke();
   }
+}
+
+function projectS(track: Track, p: MapPoint): number {
+  return projectOnTrack(track, p).s;
+}
+
+function sideOf(track: Track, p: MapPoint): number {
+  return projectOnTrack(track, p).side;
+}
+
+const TRAIN_COLORS = { regional: '#2f8a5a', highspeed: '#c4161c', railcar: '#2d5f9a' } as const;
+
+/** OSM railway ways plus the stretches the timetable adds (track B's eastern run, beyond the map). */
+const RAIL_LINES: Array<{ pts: number[] }> = [
+  ...FIDENZA.railways,
+  ...Object.values(TRACKS).flatMap(t => t.extra.map(line => ({ pts: line.flatMap(p => [p.x, p.z]) })))
+];
+
+/** Live trains: the main-line services and the shuttle on its siding, as coloured bars. */
+function drawTrains(ctx: CanvasRenderingContext2D, view: View, state: GameState, full: boolean): void {
+  if (state.life.epoch !== 'present') return;
+  const bar = (ax: number, az: number, bx: number, bz: number, color: string) => {
+    if (!(Math.max(ax, bx) >= view.minX && Math.min(ax, bx) <= view.maxX && Math.max(az, bz) >= view.minZ && Math.min(az, bz) <= view.maxZ)) return;
+    const w = Math.max(full ? 4.2 : 3.4, 3.3 * view.scale);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(view.ox + ax * view.scale, view.oy + az * view.scale);
+    ctx.lineTo(view.ox + bx * view.scale, view.oy + bz * view.scale);
+    ctx.strokeStyle = '#f6eedb';
+    ctx.lineWidth = w + 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  };
+  for (const st of mainlineStates(state.elapsed)) {
+    if (!onLine(st)) continue;
+    const c = CONSISTS[st.service.kind];
+    const front = carPose(st, 0), back = carPose(st, c.cars - 1);
+    // Stretch to the ends of the first and last car.
+    const fx = Math.sin(front.heading) * c.carLength / 2, fz = Math.cos(front.heading) * c.carLength / 2;
+    const bx = Math.sin(back.heading) * c.carLength / 2, bz = Math.cos(back.heading) * c.carLength / 2;
+    bar(back.x - bx, back.z - bz, front.x + fx, front.z + fz, TRAIN_COLORS[st.service.kind]);
+  }
+  const shuttle = trainStatus(railwayTime(state.elapsed, state.life.offset));
+  if (shuttle.phase !== 'away') {
+    const a = pointAlongTrack(shuttle.distance - 20), b = pointAlongTrack(shuttle.distance + 20);
+    bar(a.x, a.z, b.x, b.z, '#4f7f6a');
+  }
+}
+
+/** How much to grow canvas text so a 14 px label shows at about 10 css px. */
+export function labelScale(canvas: HTMLCanvasElement): number {
+  const shown = typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect().width : 0;
+  return shown > 0 ? Math.min(1.9, Math.max(1, (10 * canvas.width) / (14 * shown))) : 1;
+}
+
+/** Where each line leads, written at the edges of the full map. */
+function railLabels(lang: Language): Array<{ x: number; z: number; text: string }> {
+  return [
+    { x: -760, z: -470, text: lang === 'it' ? '← Piacenza · Milano' : '← Piacenza · Milan' },
+    { x: 2200, z: 575, text: lang === 'it' ? 'Parma · Bologna →' : 'Parma · Bologna →' },
+    { x: 2260, z: 790, text: lang === 'it' ? 'Fornovo ↘' : 'Fornovo ↘' },
+    { x: -1180, z: 640, text: lang === 'it' ? '↓ Salsomaggiore' : '↓ Salsomaggiore' },
+    { x: -420, z: -585, text: lang === 'it' ? '↑ Cremona' : '↑ Cremona' },
+    { x: -905, z: -108, text: lang === 'it' ? 'Fermata Fidenza Ovest' : 'Fidenza West halt' }
+  ];
+}
+const railFont = (canvas: HTMLCanvasElement): string => `italic 600 ${Math.round(12 * labelScale(canvas))}px Georgia, serif`;
+
+/** Boxes the rail labels will take, so place names keep clear of them. */
+function railLabelRects(ctx: CanvasRenderingContext2D, view: View, lang: Language): Rect[] {
+  ctx.save();
+  ctx.font = railFont(ctx.canvas);
+  const h = 14 * labelScale(ctx.canvas);
+  const rects = railLabels(lang)
+    .filter(l => l.x >= view.minX && l.x <= view.maxX && l.z >= view.minZ && l.z <= view.maxZ)
+    .map(l => {
+      const w = ctx.measureText(l.text).width + 4;
+      return { x: view.ox + l.x * view.scale - w / 2, y: view.oy + l.z * view.scale - h * 0.75, w, h };
+    });
+  ctx.restore();
+  return rects;
+}
+
+function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Language): void {
+  const labels = railLabels(lang);
+  ctx.save();
+  ctx.font = railFont(ctx.canvas);
+  ctx.textAlign = 'center';
+  for (const label of labels) {
+    if (label.x < view.minX || label.x > view.maxX || label.z < view.minZ || label.z > view.maxZ) continue;
+    const x = view.ox + label.x * view.scale, y = view.oy + label.z * view.scale;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(242,230,206,0.95)';
+    ctx.strokeText(label.text, x, y);
+    ctx.fillStyle = '#4a3f33';
+    ctx.fillText(label.text, x, y);
+  }
+  ctx.restore();
 }

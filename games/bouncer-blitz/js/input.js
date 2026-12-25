@@ -22,6 +22,7 @@ export class InputManager {
 
     this._dashQueued = false;
     this._reloadQueued = false;
+    this._weaponSelect = null; // { slot } or { cycle: +1/-1 }
 
     // Desktop state
     this.keys = new Set();
@@ -80,6 +81,16 @@ export class InputManager {
     this._reloadQueued = true;
   }
 
+  queueWeaponSelect(sel) {
+    this._weaponSelect = sel;
+  }
+
+  consumeWeaponSelect() {
+    const sel = this._weaponSelect;
+    this._weaponSelect = null;
+    return sel;
+  }
+
   consumeDash() {
     const v = this._dashQueued;
     this._dashQueued = false;
@@ -109,6 +120,7 @@ export class InputManager {
     this.aimActive = false;
     this._dashQueued = false;
     this._reloadQueued = false;
+    this._weaponSelect = null; // { slot } or { cycle: +1/-1 }
   }
 
   _bindEvents() {
@@ -125,8 +137,21 @@ export class InputManager {
         this._dashQueued = true;
       } else if (e.code === 'KeyR') {
         this._reloadQueued = true;
+      } else if (this.isPlaying && /^Digit[1-8]$/.test(e.code)) {
+        this._weaponSelect = { slot: Number(e.code.slice(5)) };
+      } else if (this.isPlaying && (e.code === 'Tab' || e.code === 'KeyF')) {
+        e.preventDefault();
+        this._weaponSelect = { cycle: e.shiftKey ? -1 : 1 };
       }
     });
+
+    // Mouse wheel cycles weapons.
+    this.canvas.addEventListener('wheel', (e) => {
+      if (!this.isPlaying) return;
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 4) return;
+      this._weaponSelect = { cycle: e.deltaY > 0 ? 1 : -1 };
+    }, { passive: false });
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
@@ -144,7 +169,10 @@ export class InputManager {
           this.mouseDown = true;
           // In 3D TPS mode, optionally request Pointer Lock for full 360° mouse look
           if (this.viewMode === 'tps3d' && this.isPlaying && document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
-            try { this.canvas.requestPointerLock(); } catch (_) {}
+            try {
+              const p = this.canvas.requestPointerLock();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
           }
         }
         return;

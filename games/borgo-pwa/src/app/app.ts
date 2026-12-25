@@ -34,7 +34,7 @@ import { AnimatedPeople } from '../rendering/AnimatedPeople';
 import { DistrictScenes } from '../world/DistrictScenes';
 import { EpochWorld } from '../world/EpochWorld';
 import { inHistoricCentre, isAlternateEpoch, epochNames, nearestGate, type Epoch } from '../game/epochs';
-import { HistoricalWorld, HISTORY_SPAWN } from '../world/HistoricalWorld';
+import { HistoricalWorld, HISTORY_ORIGIN, HISTORY_SPAWN } from '../world/HistoricalWorld';
 import { prepareHistoricalAssets, activateHistoricalAssets, releaseHistoricalAssets } from '../world/HistoricalAssets';
 import { historicalEras } from '../data/historicalEras';
 import { chooseEpoch, playTimeWarp } from '../ui/timeWarp';
@@ -65,6 +65,7 @@ import { closedAt, grip, localTime, nightAt, previewMinutes, seasonalAction, sta
 import { districtAt } from '../world/DistrictManager';
 import { GameEngine } from '../core/GameEngine';
 import { GameLoop } from '../core/GameLoop';
+import { portraitZoom } from '../rendering/viewport';
 import { QualityManager } from '../rendering/QualityManager';
 import { ContentLayer, inFrame } from '../rendering/ContentLayer';
 import { catalog, currentObjective, nearestEntity, objectiveText } from '../gameplay/QuestSystem';
@@ -82,6 +83,11 @@ import { liveAnnualEvent } from '../simulation/AnnualCalendar';
 import { AnnualEventWorld } from '../world/annualEvents';
 import { Fairground } from '../world/fairground';
 import { StreetTraffic } from '../world/StreetTraffic';
+import { SkidMarks } from '../world/SkidMarks';
+import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
+import { MainlineTrains } from '../world/MainlineTrains';
+import { BEYOND, CROSSINGS, mainlineStates, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, boardDepartures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
+import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
 import { cabinets, type CabinetId } from '../gameplay/MinigameSystem';
@@ -169,6 +175,16 @@ import { JournalPanel } from '../ui/journal';
 import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
+import { withKey } from '../ui/keyHints';
+import { StationLife } from '../world/StationLife';
+import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/station';
+import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
+import { DolceVitaLife } from '../world/DolceVitaLife';
+import { fromRoman, toRoman } from '../game/viaEmilia';
+import { clearBoard, loadBoard, photoTags, postToBoard, recordPost } from '../game/borgoApp';
+import { boardThumbnail, openBorgoApp } from '../ui/borgoApp';
+import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
+const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
 import { loadBlenderModels, type LoadedModels } from '../world/models';
@@ -205,6 +221,7 @@ type Mode =
   | 'finale'
   | 'festivalEnd'
   | 'trainRide'
+  | 'railRide'
   | 'fairRide'
   | 'framing'
   | 'photo'
@@ -298,12 +315,30 @@ export class BorgoApp {
   );
   private activeVehicle: VehicleActor | null = null;
   private currentInterior: InteriorSpec | null = null;
+  private dolceVita: DolceVitaLife | null = null;
+  private dolceCheer = false;
+  private dolceSeen = '';
+  private inCamp = false;
   private cryptReturnX = 4908.1;
   private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null =
     null;
   private lastTrainPhase: TrainPhase | null = null;
+  private rail!: RailInfrastructure;
+  private mainline!: MainlineTrains;
+  private stationLife!: StationLife;
+  private stationVoiceAt = -1;
+  private railRide: { id: string; track: TrackId; fov: number; view: 'out' | 'window'; yaw: number; pitch: number; departed: boolean; fade: number; away: number; inspected?: boolean } | null = null;
+  private railAudio = { tick: 0, warned: -10, phases: new Map<string, string>() };
+  private railFade!: HTMLDivElement;
+  private railViewButton!: HTMLButtonElement;
   private trainRide: { fov: number; along: number; pitch: number; evening: boolean; departed: boolean; canExit: boolean } | null = null;
   private bumpCooldown = 0;
+  /** Driving feel: body pitch and roll, the speed-widened field of view, tyre marks and squeal. */
+  private drive = { lastSpeed: 0, pitch: 0, roll: 0, fovBoost: 0, skidStep: 0, screechCooldown: 0 };
+  private skids!: SkidMarks;
+  private streets!: StreetStoryDirector;
+  /** A bump happened since the street story last looked. */
+  private storyBump = false;
   private readonly headlamp = new THREE.SpotLight(0xffe6af, 0, 38, 0.47, 0.52, 1.45);
 
   private updateHeadlamp(): void {
@@ -414,6 +449,24 @@ export class BorgoApp {
     this.tableau = makeMemories(this.scene);
     this.street = streetLife(this.scene, this.world);
     this.traffic = new StreetTraffic(this.scene, this.world.colliders);
+    this.skids = new SkidMarks(this.scene);
+    this.streets = new StreetStoryDirector(this.scene, this.traffic.simulation.graph, {
+      toast: text => this.hud.toast(text),
+      sound: kind => { if (kind === 'fail') this.audio.bump(); else this.audio.checkpoint(); },
+      save: () => this.persist(),
+      cutscene: on => {
+        this.input.setEnabled(!on);this.hud.setVisible(!on);
+        if (on && this.activeVehicle) this.activeVehicle.motion.speed = 0;
+        if (!on) {this.input.consumeLook();this.loop.reset();}
+      },
+      provideCar: (at, heading) => {
+        const free=this.fleet.actors.filter(a=>a.kind==='car'&&!a.occupied&&!a.spec.model);
+        if(free.some(a=>Math.hypot(a.motion.x-at.x,a.motion.z-at.z)<25))return;
+        const p=this.player.position;
+        const car=free.sort((a,b)=>Math.hypot(a.motion.x-p.x,a.motion.z-p.z)-Math.hypot(b.motion.x-p.x,b.motion.z-p.z))[0];
+        if(car && this.world.colliders.isFree(at.x,at.z,1.2))car.setPose(at.x,at.z,heading);
+      }
+    });
     this.climate = atmosphere(this.scene,this.world,makeTabby());
     this.world.lighting.setupEnvironment(this.renderer);
     this.interiors = createInteriors(this.scene);
@@ -422,6 +475,11 @@ export class BorgoApp {
     this.world.colliders.setDynamic(this.fleet.parkedObstacles());
     this.syncJobFinishes();
     this.train = createTrain(this.scene);
+    this.rail = buildRailInfrastructure();
+    this.scene.add(this.rail.group);
+    this.mainline = new MainlineTrains();
+    this.scene.add(this.mainline.group);
+    this.stationLife = new StationLife(this.scene, this.world.colliders);
     this.festival = createFestival(this.scene, this.isMobile);
     this.annual = new AnnualEventWorld(this.scene, this.world.colliders, this.isMobile);
     this.fairground = new Fairground(this.scene, this.isMobile, this.world.colliders);
@@ -555,6 +613,7 @@ export class BorgoApp {
       }
       if (e.code === 'KeyB' && !e.repeat && this.mode === 'playing') this.togglePerspective();
       if (e.code === 'KeyV' && !e.repeat && this.mode === 'playing') void this.openTimeMirror();
+      if (e.code === 'KeyV' && !e.repeat && this.mode === 'railRide') this.toggleRailView();
       if (e.code === 'F4' && !e.repeat && !e.altKey && !e.metaKey && this.freeRoamOnFoot()) {
         e.preventDefault();
         if (this.mode === 'playing') this.openPause();
@@ -606,13 +665,43 @@ export class BorgoApp {
       this.world.shopLights.register(models.landmarksGroup);
       this.renderer.shadowMap.needsUpdate = true;
     });
+    // Development probe for the performance walk in PERFORMANCE.md (not in the production build).
+    if (import.meta.env.DEV) (window as unknown as { __borgo: unknown }).__borgo = {
+      go: (x: number, z: number, facing = 0) => {
+        const safe = resolveCircle({ x, z }, this.player.radius + 0.05, this.world.colliders);
+        this.player.teleport(safe.x, safe.z, facing);
+        this.cameraRig.snapTo(this.player.position);
+        this.currentZone = '';
+        this.updateZone(true);
+      },
+      render: () => ({ ...this.renderer.info.render, geometries: this.renderer.info.memory.geometries,
+        dpr: this.renderer.getPixelRatio(), quality: this.state.life.quality }),
+      state: () => this.state,
+      enter: (id: string) => { const spec = INTERIORS.find(room => room.id === id); if (spec) this.enterInterior(spec); },
+      leave: () => this.exitInterior(),
+      history: () => this.historyWorld,
+      warp: (epoch: Epoch) => this.warpToEpoch(epoch),
+      scene: () => this.scene,
+      camera: () => this.camera
+    };
     requestAnimationFrame(this.frame);
   }
 
   private bindDom(): void {
     byId('touch-horn').onclick = () => this.handleHorn();
     byId('train-wait').onclick = () => this.waitForTrain();
-    byId('train-ride-exit').onclick = () => this.mode === 'fairRide' ? this.leaveFairRide() : this.leaveTrain();
+    byId('train-ride-exit').onclick = () => this.mode === 'fairRide' ? this.leaveFairRide() : this.mode === 'railRide' ? this.leaveMainline() : this.leaveTrain();
+    this.railViewButton = document.createElement('button');
+    this.railViewButton.id = 'rail-view';
+    this.railViewButton.className = 'btn';
+    this.railViewButton.type = 'button';
+    this.railViewButton.hidden = true;
+    this.railViewButton.onclick = () => this.toggleRailView();
+    byId('train-ride').querySelector('.train-ride-controls')?.append(this.railViewButton);
+    this.railFade = document.createElement('div');
+    this.railFade.className = 'rail-fade';
+    this.railFade.hidden = true;
+    byId('train-ride').append(this.railFade);
     byId('life-wait').onclick = () => {
       if (this.race.active) {
         this.stopRace();
@@ -716,7 +805,7 @@ export class BorgoApp {
     const eco = this.state.life.quality === 'eco';
     if (document.hidden || this.renderer.getContext().isContextLost()) return;
     if(this.mode!=='playing' && this.foSpeech)this.stopFuoriSpeech();
-    if (!['title', 'playing', 'dialogue', 'belvedere', 'framing', 'trainRide', 'fairRide', 'cinematic', 'campaignRide'].includes(this.mode)) {
+    if (!['title', 'playing', 'dialogue', 'belvedere', 'framing', 'trainRide', 'railRide', 'fairRide', 'cinematic', 'campaignRide'].includes(this.mode)) {
       this.loop.reset();
       this.audio.setEngine(false, 0, 'car');
       this.audio.setFlight(false, 0);
@@ -753,6 +842,11 @@ export class BorgoApp {
         this.renderScene();this.foRecording?.frame();
       },this.currentInterior ? undefined : (x,z)=>this.world.colliders.isFree(x,z,.25),
         shot.view ? undefined : this.campaignWorld.sceneFocus(shot.frame,shot.cue ?? shot.title));
+      return;
+    }
+    if(this.mode === 'playing' && this.streets.cinema.active) {
+      this.streets.cinema.tick(dt);
+      this.streets.cinema.render(this.camera,()=>this.renderScene());
       return;
     }
     if(this.mode === 'playing') {
@@ -858,6 +952,12 @@ export class BorgoApp {
         if(this.travel==='walk') this.updateFootsteps();
       } else this.input.consumeLook();
       this.historyWorld.update(this.time,this.camera,this.state.settings.reducedMotion);
+      const camp=this.historyWorld.camp;
+      const inCamp=!!camp && Math.abs(this.player.position.x-HISTORY_ORIGIN.x-camp.x)<camp.half && Math.abs(this.player.position.z-HISTORY_ORIGIN.z-camp.z)<camp.half;
+      if(inCamp && !this.inCamp) this.hud.toast(this.lang==='it'
+        ? 'Accampamento romano: vallo, palizzata e tende di cuoio in file ordinate. Ricostruzione evocativa.'
+        : 'Roman camp: bank, palisade and leather tents in neat rows. An evocative reconstruction.');
+      this.inCamp=inCamp;
       this.historyWorld.donninoJourney?.update(this.state.life.donninoJourney.stage,this.time,this.state.settings.reducedMotion,this.player.position);
       this.renderer.render(this.historyWorld.scene,this.camera);
       return;
@@ -881,15 +981,24 @@ export class BorgoApp {
       ...(annualEvent?.event.pedestrian && annualLocation ? [{...annualLocation,radius:10}] : []),
       ...(fairOpen && this.mode !== 'title'
         ? [35,65,95,125,155,185,215,240].map(d=>({...fairRoadPose(d),radius:9})) : []),
-      ...(motionWeather.season===3 ? stalls.map(s=>({...s,radius:4})) : [])
+      ...(motionWeather.season===3 ? stalls.map(s=>({...s,radius:4})) : []),
+      ...(this.state.life.epoch==='present' ? closedCrossings(this.state.elapsed).map(c=>({...c.at,radius:c.radius,hold:true})) : [])
     ];
     this.roadClosures=roadClosures;
+    this.traffic.setFog(motionWeather.mist>=1 && this.state.life.epoch==='present');
     this.traffic.update(this.mode==='playing' ? dt : 0,1020+this.state.elapsed+this.state.life.offset,
       this.player.position,!this.currentInterior && this.mode!=='title' && this.state.life.epoch!=='eighties',
-      this.state.life.quality==='eco',roadClosures);
+      this.state.life.quality==='eco',roadClosures,this.trafficThreat());
+    {
+      const {horns,startles}=this.traffic.simulation.drainEvents();
+      const here=this.player.position;
+      for(const h of horns.slice(0,2))this.audio.eraSound('horn','car',Math.hypot(h.x-here.x,h.z-here.z));
+      if(startles.length)this.audio.startle(Math.hypot(startles[0].x-here.x,startles[0].z-here.z));
+    }
+    this.skids.update(this.time);
     if (this.annual.update(dt, this.time, this.player.position, this.mode === 'playing' && !this.currentInterior,
       this.state.settings.reducedMotion) && annualEvent) this.audio.townMotif(annualEvent.event.notes);
-    if (['playing', 'dialogue', 'framing', 'belvedere', 'trainRide'].includes(this.mode)) {
+    if (['playing', 'dialogue', 'framing', 'belvedere', 'trainRide', 'railRide'].includes(this.mode)) {
       this.world.updateResidents(this.state.life.residents, 1020 + this.state.elapsed + this.state.life.offset,
         motionWeather.rain, this.time, this.player.position, this.state.settings.reducedMotion,
         annualEvent && annualLocation ? { event: annualEvent.event, x: annualLocation.x, z: annualLocation.z + 6 } : null);
@@ -901,9 +1010,10 @@ export class BorgoApp {
     this.player.motionContext = motionContext;
     this.audio.update(dt);
     this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
-    if (this.mode === 'trainRide' || this.mode === 'fairRide') this.engine.advance(this.state, dt, 'ride');
+    if (this.mode === 'trainRide' || this.mode === 'railRide' || this.mode === 'fairRide') this.engine.advance(this.state, dt, 'ride');
     const train = this.mode === 'title' ? trainStatus(this.time) : this.engine.train(this.state);
     this.train.update(dt, this.time, train, this.lang, this.mode === 'trainRide');
+    this.updateMainline(dt);
     this.festival.update(dt, this.time);
 
     if (this.mode === 'title') {
@@ -962,11 +1072,13 @@ export class BorgoApp {
       if (this.state.festival.phase === 'procession') this.updateProcession(dt);
       this.world.update(dt, this.time, this.player.position);
       if (this.currentInterior) this.interiors.update(this.time, this.quality.effectiveQuality(this.state.life.quality), this.player.position);
+      this.updateDolceVita();
       this.engine.advance(this.state, dt, 'walk');
       this.updateDay();
       this.updatePlayerVisibility();
       this.updateInteraction();
       this.checkDiscoveries();
+      this.updateStreetStory(dt);
       if (!this.currentInterior) {
         this.updateZone();
         this.updateRace(dt);
@@ -1012,6 +1124,8 @@ export class BorgoApp {
       );
     } else if (this.mode === 'trainRide') {
       this.updateTrainRide(train, dt);
+    } else if (this.mode === 'railRide') {
+      this.updateRailRide(dt);
     } else if (this.mode === 'fairRide') {
       this.updateFairRide(dt);
     } else if (this.mode === 'framing') {
@@ -1073,10 +1187,10 @@ export class BorgoApp {
     const moving = this.engine.stepCompanion(this.player.position,
       this.mode === 'playing' ? dt : 0, this.world.colliders,
       !this.currentInterior && this.mode !== 'title' && this.travel === 'walk' &&
-      this.mode !== 'trainRide' && !this.race.active);
+      this.mode !== 'trainRide' && this.mode !== 'railRide' && !this.race.active);
     this.street.update(
       this.state,
-      this.mode === 'trainRide' || this.balcony.visible ? this.camera.position : this.player.position,
+      this.mode === 'trainRide' || this.mode === 'railRide' || this.balcony.visible ? this.camera.position : this.player.position,
       this.time,
       dt,
       (!this.currentInterior || this.balcony.visible) && this.mode !== 'title',
@@ -1091,14 +1205,14 @@ export class BorgoApp {
     this.wildlife.update(this.time,this.player.position,this.state.life.ecology,weather.hour,weather.season,weather.rain,
       this.currentInterior?.id??null,this.mode!=='title',this.state.settings.reducedMotion,this.lang);
     const exterior = (!this.currentInterior || this.balcony.visible) && this.mode !== 'title';
-    const passenger = this.mode === 'trainRide';
+    const passenger = this.mode === 'trainRide' || this.mode === 'railRide';
     const eye = passenger || this.balcony.visible ? this.camera.position : this.player.position;
     this.climate(this.state,eye,this.player.facing,this.time,this.dusk,this.currentInterior,exterior,
       this.travel==='walk' && !passenger && !this.currentInterior,this.activeVehicle);
     const nearbyHome=this.world.homes.update(eye,weather,this.time,renderQuality!=='eco',this.state.settings.reducedMotion);
     this.audio.acoustics?.update(eye,this.camera.quaternion,exterior?null:this.currentInterior,
       pointAlongTrack(train.distance),weather.hour,renderQuality==='eco',
-      ['playing','dialogue','framing','belvedere','trainRide'].includes(this.mode),
+      ['playing','dialogue','framing','belvedere','trainRide','railRide'].includes(this.mode),
       this.mode==='playing' && outdoors && this.travel==='walk' ? nearbyHome : undefined);
     const audible=this.mode!=='title';
     this.audio.setWeather(audible&&weather.rain,!exterior||passenger,audible&&nightAt(weather.hour),
@@ -1112,6 +1226,7 @@ export class BorgoApp {
     }
     this.world.sky.mesh.position.copy(this.camera.position);
     this.content.render(this.state, this.camera.position);
+    this.updateSpeedFov(dt);
     this.renderScene();
   };
 
@@ -1120,6 +1235,55 @@ export class BorgoApp {
     this.renderer.render(this.scene,this.camera);
     if(this.mode==='playing')this.foBenchmark?.sample(performance.now(),this.renderer);
     if(this.mode==='playing')this.foGameplay?.capture.frame();
+  }
+
+  /** The player's car as seen by walkers: only motorised vehicles make people jump aside. */
+  private trafficThreat() {
+    const v=this.activeVehicle;
+    if(!v || v.kind!=='car' || this.mode!=='playing')return null;
+    const {x,z,heading,speed}=v.motion;
+    return {x,z,vx:Math.sin(heading)*speed,vz:Math.cos(heading)*speed};
+  }
+
+  /** Nose dives under braking, squats under throttle and leans out of corners; tyres mark the road. */
+  private driveFeel(dt: number, oldHeading: number): void {
+    const vehicle=this.activeVehicle, d=this.drive;
+    if(!vehicle || vehicle.kind!=='car' || dt<=0) return;
+    const {speed,heading,x,z}=vehicle.motion;
+    const accel=(speed-d.lastSpeed)/dt; d.lastSpeed=speed;
+    const yawRate=Math.atan2(Math.sin(heading-oldHeading),Math.cos(heading-oldHeading))/dt;
+    const calm=this.state.settings.reducedMotion;
+    const pitch=calm?0:THREE.MathUtils.clamp(-accel*.006,-.045,.06);
+    const roll=calm?0:THREE.MathUtils.clamp(speed*yawRate*.0065,-.065,.065);
+    d.pitch=THREE.MathUtils.damp(d.pitch,pitch,6,dt);d.roll=THREE.MathUtils.damp(d.roll,roll,6,dt);
+    vehicle.group.rotation.order='YXZ';
+    vehicle.group.rotation.x=d.pitch;vehicle.group.rotation.z=d.roll;
+    // Hard braking or a tight turn at speed leaves marks under the rear wheels.
+    const hardBrake=this.input.isBraking && Math.abs(speed)>7;
+    const slide=Math.abs(speed)>9 && Math.abs(vehicle.motion.steering??0)>.72;
+    d.screechCooldown=Math.max(0,d.screechCooldown-dt);
+    if(hardBrake||slide){
+      d.skidStep+=Math.abs(speed)*dt;
+      while(d.skidStep>.55){
+        d.skidStep-=.55;
+        const fx=Math.sin(heading),fz=Math.cos(heading);
+        for(const side of [-.72,.72])this.skids.add(x-fx*1.15+fz*side,z-fz*1.15-fx*side,heading,this.time);
+      }
+      if(d.screechCooldown<=0){this.audio.screech(Math.min(1,Math.abs(speed)/15));d.screechCooldown=.38;}
+    } else d.skidStep=0;
+  }
+
+  /** Field of view widens a little with speed while driving in third person. */
+  private updateSpeedFov(dt: number): void {
+    const v=this.activeVehicle;
+    const max=v?(v.spec.model?transportCatalog[v.spec.model].speed:VEHICLE_CONFIG[v.kind].maxSpeed):1;
+    const target=v && v.kind==='car' && !this.state.life.cockpit && this.mode==='playing' && !this.state.settings.reducedMotion
+      ? Math.min(1,Math.abs(v.motion.speed)/max)*9 : 0;
+    let next=THREE.MathUtils.damp(this.drive.fovBoost,target,3,dt);
+    if(target===0&&Math.abs(next)<1e-3)next=0;
+    if(next===this.drive.fovBoost)return;
+    this.camera.fov+=next-this.drive.fovBoost;this.drive.fovBoost=next;
+    this.camera.updateProjectionMatrix();
   }
 
   private updateDriving(dt: number): void {
@@ -1147,6 +1311,7 @@ export class BorgoApp {
       }
     }
     vehicle.syncVisual(dt);
+    this.driveFeel(dt, oldHeading);
     if (vehicle.kind === 'bike') {
       const speed = Math.min(1, Math.abs(vehicle.motion.speed) / 7);
       const lean = this.state.settings.reducedMotion ? 0 : this.input.moveX * speed * 0.22;
@@ -1167,6 +1332,7 @@ export class BorgoApp {
       this.cameraRig.yaw += delta * Math.min(1, dt * 3.2);
     }
     if (collided && this.bumpCooldown <= 0 && Math.abs(vehicle.motion.speed) > 0.4) {
+      this.storyBump = true;
       this.audio.bump();
       this.bumpCooldown = 0.85;
     }
@@ -1355,6 +1521,32 @@ export class BorgoApp {
     this.clearHistoryWorld();
     this.historyWorld=next;
     this.setHistoryControls(true);
+    let shelterToastAt=-99;
+    if(next.raid) next.raid.onEvent=(kind,distance)=>{
+      if(kind==='siren'){
+        this.audio.airRaidSiren();
+        this.hud.toast(next.shelter
+          ? (this.lang==='it'?'Allarme aereo! Corri al rifugio: segui la luce blu.':'Air raid! Run to the shelter: follow the blue light.')
+          : (this.lang==='it'?'Allarme aereo! I bombardieri sono sopra il borgo.':'Air raid! Bombers are over the borgo.'));
+      } else if(kind==='fighter') this.audio.fighterPass(distance);
+      else if(kind==='drop') this.audio.bombWhistle(distance);
+      else {
+        const sheltered=next.inShelter(this.player.group.position);
+        this.audio.blast(sheltered?distance*3:distance);
+        if(sheltered&&distance<90&&this.time-shelterToastAt>30){shelterToastAt=this.time;this.hud.toast(this.lang==='it'?'Il rifugio regge: sei al sicuro.':'The shelter holds: you are safe.');}
+        if(!sheltered && !this.state.settings.reducedMotion && distance<90){
+          const canvas=this.renderer.domElement;
+          canvas.classList.remove('blast-shake');void canvas.offsetWidth;canvas.classList.add('blast-shake');
+        }
+      }
+    };
+    if(next.events){
+      const title=next.events.plan.title;
+      next.events.onEvent=(kind,variant,distance,announce)=>{
+        this.audio.eraSound(kind,variant,distance);
+        if(announce)this.hud.toast(title[this.lang]);
+      };
+    }
     next.scene.add(this.player.group,this.player.shadow);
     this.cameraRig.setColliders(next.collision);
     this.hud.setMinimapVisible(false);
@@ -1381,12 +1573,21 @@ export class BorgoApp {
           x:this.player.position.x,z:this.player.position.z,rot:this.player.facing,
           yaw:this.cameraRig.yaw,pitch:this.cameraRig.pitch
         };
+        const emilia=epoch==='roman' && !wasHistorical ? toRoman(this.player.position,this.player.facing,this.cameraRig.yaw) : null;
         this.installHistoryWorld(epoch);
-        this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
-        this.cameraRig.reset(0,.3);
+        if(emilia){
+          const pos=resolveCircle({x:HISTORY_ORIGIN.x+emilia.x,z:HISTORY_ORIGIN.z+emilia.z},this.player.radius,this.historyWorld!.collision);
+          this.player.teleport(pos.x,pos.z,emilia.facing);
+          this.cameraRig.reset(emilia.yaw,this.cameraRig.pitch);
+          window.setTimeout(()=>this.hud.toast(this.lang==='it'?'Stesso punto della Via Emilia, duemila anni fa.':'Same spot on the Via Emilia, two thousand years ago.'),900);
+        } else {
+          this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
+          this.cameraRig.reset(0,.3);
+        }
       } else if(wasHistorical) {
+        const road=this.state.life.epoch==='roman' ? fromRoman({x:this.player.position.x-HISTORY_ORIGIN.x,z:this.player.position.z-HISTORY_ORIGIN.z},this.player.facing,this.cameraRig.yaw) : null;
         this.clearHistoryWorld();
-        const r=this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
+        const r=road ? {x:road.x,z:road.z,rot:road.facing,yaw:road.yaw,pitch:this.cameraRig.pitch} : this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
         const pos=resolveCircle(r,this.player.radius,this.world.colliders);
         this.player.teleport(pos.x,pos.z,r.rot);
         this.cameraRig.reset(r.yaw,r.pitch);
@@ -1765,14 +1966,284 @@ export class BorgoApp {
     this.persist();
   }
 
+  private departureLine(d: ReturnType<typeof departures>[number]): string {
+    const it = this.lang === 'it', svc = d.service;
+    const name = `${kindName(svc.kind, this.lang)} ${it ? 'per' : 'to'} ${svc.to[this.lang]}`;
+    const track = `${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}`;
+    const when = d.status === 'boarding' ? (it ? `parte tra ${clock(d.departsIn)}` : `leaves in ${clock(d.departsIn)}`)
+      : (it ? `in arrivo tra ${clock(d.arrivesIn)}` : `arriving in ${clock(d.arrivesIn)}`);
+    const fog = d.status !== 'boarding' && localTime(this.state).mist >= 1 ? ` · ${fogDelayNote(this.lang)}` : '';
+    return `${track} · ${name} · ${when}${fog}`;
+  }
+
+  private updateMainline(dt: number): void {
+    const t = this.mode === 'title' ? this.time : this.state.elapsed;
+    const outdoors = !this.currentInterior || this.balcony.visible;
+    const visible = outdoors && (this.mode === 'title' || this.state.life.epoch === 'present');
+    this.rail.group.visible = outdoors;
+    const hour = localTime(this.state).hour;
+    const eco = this.state.life.quality === 'eco';
+    this.rail.catenary.visible = !eco;
+    const states = this.mainline.update(t, this.camera.position, nightAt(hour) ? 1 : 0, visible, eco);
+    const station = Math.hypot(this.camera.position.x - TRACKS.A.platform.centre.x, this.camera.position.z - TRACKS.A.platform.centre.z) < 320;
+    this.stationLife.update(dt, hour, states, eco, visible && this.mode !== 'title' && station, this.state.settings.reducedMotion);
+    if (visible && station && this.mode !== 'title' && Math.floor(t / 3) !== this.stationVoiceAt) {
+      // The announcements read the real board: next arrivals and departures, the Salsomaggiore railcar included.
+      this.stationVoiceAt = Math.floor(t / 3);
+      const fog = localTime(this.state).mist >= 1;
+      this.audio.setStationLines(boardDepartures(t, 3).slice(0, 2).map(d => announcement(d, this.lang, fog)));
+    }
+    const down = visible ? closedCrossings(t) : [];
+    CROSSINGS.forEach((c, i) => this.rail.crossings[i].update(down.includes(c), this.time));
+    if (this.mode === 'title' || !visible) return;
+    const ear = this.mode === 'railRide' || this.mode === 'trainRide' ? this.camera.position : this.player.position;
+    for (const st of states) {
+      if (this.railAudio.phases.get(st.service.id) === 'dwell' && st.phase === 'departing') {
+        const p = trackPoint(TRACKS[st.service.track], st.s);
+        this.audio.railHorn(st.service.kind === 'highspeed', Math.hypot(p.x - ear.x, p.z - ear.z));
+      }
+      this.railAudio.phases.set(st.service.id, st.phase);
+    }
+    this.railAudio.tick -= dt;
+    if (this.railAudio.tick <= 0) {
+      this.railAudio.tick = 0.5;
+      const riding = this.railRide && states.find(s => s.service.id === this.railRide!.id);
+      if (riding) {
+        if (riding.speed > 1) this.audio.railRumble(0.4 * riding.speed / CONSISTS[riding.service.kind].cruise, riding.service.kind === 'highspeed');
+      } else {
+        const near = this.mainline.nearest(ear);
+        if (near.state && near.state.speed > 1) {
+          this.audio.railRumble(near.state.speed / CONSISTS[near.state.service.kind].cruise / (1 + near.distance / 25), near.state.service.kind === 'highspeed');
+        }
+      }
+      for (const c of down) this.audio.crossingBell(Math.hypot(c.at.x - ear.x, c.at.z - ear.z));
+    }
+    if (this.mode === 'playing' && this.travel === 'walk' && !this.currentInterior) this.clearTrack(states);
+  }
+
+  /** Nobody stands in front of (or inside) a moving train: step the walker aside, sound the horn. */
+  private clearTrack(states: ServiceState[]): void {
+    const p = this.player.position;
+    for (const st of states) {
+      if (!onLine(st) || st.speed < 0.5) continue;
+      const kind = st.service.kind, track = TRACKS[st.service.track];
+      const at = projectOnTrack(track, p);
+      const width = CONSISTS[kind].width / 2 + 0.35, half = trainLength(kind) / 2;
+      const ahead = (at.s - st.s) * (st.dir || 1);
+      if (at.distance >= width || ahead < -half || ahead > half + st.speed * 1.5 + 2) continue;
+      const tp = trackPoint(track, at.s), side = at.side || 1;
+      const nx = Math.cos(tp.heading) * side, nz = -Math.sin(tp.heading) * side;
+      const push = width + 0.25 - at.distance;
+      p.x += nx * push; p.z += nz * push;
+      if (this.time - this.railAudio.warned > 3) {
+        this.railAudio.warned = this.time;
+        this.audio.railHorn(kind === 'highspeed', 10);
+        this.hud.toast(this.lang === 'it' ? 'Attento al treno!' : 'Mind the train!');
+      }
+    }
+  }
+
+  /** Index of the underpass head the walker stands at (0: platform 2, 1: platform 3), or -1. */
+  private nearTicketMachine(): boolean {
+    if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' ||
+      this.state.life.epoch !== 'present' || this.boarding) return false;
+    const p = this.player.position;
+    return Math.hypot(TICKET_MACHINE.x - p.x, TICKET_MACHINE.z - p.z) < 1.7;
+  }
+
+  private underpassHead(): number {
+    if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' || this.race.active ||
+      this.state.life.epoch !== 'present' || this.boarding) return -1;
+    const p = this.player.position;
+    return underpassHeads().findIndex(h => Math.hypot(h.x - p.x, h.z - p.z) < 2.4);
+  }
+
+  /** Down the stairs, under the tracks and up on the other platform. */
+  private crossUnderpass(from: number): void {
+    const heads = underpassHeads(), to = heads[1 - from], track = TRACKS[from === 0 ? 'B' : 'A'];
+    // Come up beside the stairs, a few steps along the platform.
+    const s = projectOnTrack(track, to).s + 3.5;
+    const spot = spotBeside(track, s, 3.3);
+    this.player.position.set(spot.x, 0, spot.z);
+    this.player.group.position.copy(this.player.position);
+    this.player.velocity.set(0, 0, 0);
+    this.cameraRig.snapTo(this.player.position);
+    this.audio.ui();
+    this.hud.toast(this.lang === 'it' ? `Dal sottopassaggio risali al binario ${from === 0 ? 3 : 2}.` : `Through the underpass, up to platform ${from === 0 ? 3 : 2}.`);
+    this.updateInteraction();
+  }
+
+  private mainlineDoor(): ServiceState | null {
+    if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' || this.race.active ||
+      this.state.life.epoch !== 'present' || this.boarding) return null;
+    return this.mainline.states.find(st => besideDoors(st, this.player.position)) ?? null;
+  }
+
+  private boardMainline(st: ServiceState): void {
+    const svc = st.service;
+    // Both views look out on the side away from the platform the ride starts from.
+    const away = -stopNear(TRACKS[svc.track], st.s).side;
+    this.railRide = { id: svc.id, track: svc.track, fov: this.camera.fov, view: 'out', yaw: 0, pitch: 0, departed: false, fade: -1, away };
+    this.mode = 'railRide';
+    this.camera.fov = 58;
+    this.camera.updateProjectionMatrix();
+    this.player.velocity.set(0, 0, 0);
+    this.player.group.visible = false;
+    this.player.shadow.visible = false;
+    this.hud.setVisible(false);
+    this.hud.setPrompt(null);
+    this.world.setWaypoint(0, 0, false);
+    this.input.consumeLook();
+    const overlay = byId('train-ride');
+    overlay.hidden = false;
+    overlay.classList.add('rail-outside');
+    byId('train-ride-memory').hidden = true;
+    byId('train-ride-hint').textContent = this.lang === 'it' ? 'Trascina per guardarti intorno' : 'Drag to look around';
+    this.railViewButton.hidden = false;
+    this.railViewButton.textContent = this.lang === 'it' ? 'Finestrino' : 'Window';
+    this.railFade.hidden = true;
+    this.updateRailRide(0);
+    this.audio.ui();
+  }
+
+  private toggleRailView(): void {
+    const ride = this.railRide;
+    if (!ride) return;
+    ride.view = ride.view === 'out' ? 'window' : 'out';
+    ride.yaw = 0; ride.pitch = 0;
+    byId('train-ride').classList.toggle('rail-outside', ride.view === 'out');
+    this.railViewButton.textContent = ride.view === 'out' ? (this.lang === 'it' ? 'Finestrino' : 'Window') : (this.lang === 'it' ? 'Esterno' : 'Outside');
+  }
+
+  private updateRailRide(dt: number): void {
+    const ride = this.railRide;
+    if (!ride) return;
+    const st = this.mainline.states.find(s => s.service.id === ride.id);
+    if (!st) return;
+    const svc = st.service, it = this.lang === 'it';
+    const look = this.input.consumeLook();
+    ride.yaw = ride.view === 'out' ? ride.yaw - look.x * 0.004 : THREE.MathUtils.clamp(ride.yaw - look.x * 0.004, -1.2, 1.2);
+    ride.pitch = THREE.MathUtils.clamp(ride.pitch + look.y * 0.003, -0.35, 0.6);
+    if (onLine(st)) {
+      // Both views look out on the side away from the platform (and the station building).
+      const away = ride.away;
+      if (ride.view === 'out') {
+        const lead = carPose(st, 0), second = carPose(st, 1), h = second.heading;
+        const bx = -Math.sin(h), bz = -Math.cos(h), nx = Math.cos(h) * away, nz = -Math.sin(h) * away;
+        const b = 0.42 + ride.yaw, dist = svc.kind === 'highspeed' ? 26 : 21;
+        this.camera.position.set(second.x + (bx * Math.cos(b) + nx * Math.sin(b)) * dist, 8.6 + ride.pitch * 12,
+          second.z + (bz * Math.cos(b) + nz * Math.sin(b)) * dist);
+        this.camera.lookAt(lead.x + Math.sin(lead.heading) * 8, 2.2, lead.z + Math.cos(lead.heading) * 8);
+      } else {
+        const car = carPose(st, 1), h = car.heading;
+        const nx = Math.cos(h) * away, nz = -Math.sin(h) * away, fx = Math.sin(h), fz = Math.cos(h);
+        this.camera.position.set(car.x + nx * 1.62, 2.45, car.z + nz * 1.62);
+        // Slightly towards the front, drag to look further ahead or back.
+        const yaw = 0.35 - ride.yaw;
+        this.camera.lookAt(this.camera.position.x + (nx * Math.cos(yaw) + fx * Math.sin(yaw)) * 10, 2.45 + ride.pitch * 6,
+          this.camera.position.z + (nz * Math.cos(yaw) + fz * Math.sin(yaw)) * 10);
+      }
+    }
+    this.updateDusk(dt);
+    this.world.update(dt, this.time, this.camera.position);
+    if (st.phase !== 'dwell') ride.departed = true;
+    if (ride.departed && !ride.inspected && st.speed > 6) {
+      ride.inspected = true;
+      const check = inspect(this.state.life.rail, this.lang);
+      byId('train-ride-hint').textContent = check.lines.join(' ');
+      this.audio.ui();
+      this.persist();
+    }
+    const name = `${kindName(svc.kind, this.lang)} ${svc.number} ${it ? 'per' : 'to'} ${destination(st)[this.lang]}`;
+    const stopName = st.at && st.at !== TRACKS[ride.track].platform ? `${st.at.name[this.lang]} · ` : '';
+    const message = st.phase === 'dwell'
+      ? `${stopName}${name} · ${it ? 'parte tra' : 'leaves in'} ${clock(st.nextIn)}`
+      : `${name} · ${Math.round(st.speed * 3.6)} km/h`;
+    const label = byId('train-ride-status');
+    if (label.textContent !== message) label.textContent = message;
+    byId<HTMLButtonElement>('train-ride-exit').disabled = !(st.phase === 'dwell' && ride.fade < 0);
+    // The line runs on BEYOND metres past the map: fade out where the mapped town ends.
+    const nearEnd = st.toExit < BEYOND + 170 || st.phase === 'away';
+    if (ride.departed && ride.fade < 0 && nearEnd) {
+      ride.fade = 0;
+      this.railFade.hidden = false;
+      this.railFade.textContent = it ? `In viaggio verso ${svc.to.it}…` : `On the way to ${svc.to.en}…`;
+    }
+    if (ride.fade >= 0) {
+      ride.fade += dt;
+      this.railFade.style.opacity = String(Math.min(1, ride.fade / 0.8));
+      if (ride.fade > 3.4) this.finishMainlineTrip();
+    }
+  }
+
+  /** The trip goes off the map: come back to the same platform on a later train. */
+  private finishMainlineTrip(): void {
+    const ride = this.railRide;
+    if (!ride) return;
+    const svc = this.mainline.states.find(s => s.service.id === ride.id)!.service;
+    const track = TRACKS[ride.track], spot = platformSpot(track, track.id === 'C' ? 0 : svc.westbound ? 6 : -6);
+    this.player.position.set(spot.x, 0, spot.z);
+    this.player.group.position.copy(this.player.position);
+    this.state.life.offset += 50;
+    this.closeRailRide();
+    this.hud.toast(this.lang === 'it'
+      ? `Una corsa fino a ${svc.to.it} e ritorno: sei di nuovo a Fidenza, binario ${track.platform.number}.`
+      : `A trip to ${svc.to.en} and back: you are at Fidenza again, platform ${track.platform.number}.`);
+    this.audio.ui();
+  }
+
+  private leaveMainline(): void {
+    const ride = this.railRide;
+    if (this.mode !== 'railRide' || !ride) return;
+    const st = this.mainline.states.find(s => s.service.id === ride.id);
+    if (st && st.phase !== 'dwell') return;
+    if (st) {
+      // Step out onto the platform beside the doors, wherever the train is standing.
+      const spot = spotBeside(TRACKS[ride.track], st.s, 3.2);
+      this.player.position.set(spot.x, 0, spot.z);
+      this.player.group.position.copy(this.player.position);
+      if (st.at && st.at !== TRACKS[ride.track].platform) {
+        this.hud.toast(this.lang === 'it' ? `Scendi alla fermata ${st.at.name.it}.` : `You get off at ${st.at.name.en}.`);
+      }
+    }
+    this.closeRailRide();
+  }
+
+  private closeRailRide(): void {
+    const ride = this.railRide;
+    if (!ride) return;
+    this.railRide = null;
+    this.mode = 'playing';
+    this.camera.fov = ride.fov;
+    this.camera.updateProjectionMatrix();
+    this.cameraRig.snapTo(this.player.position);
+    this.input.consumeLook();
+    const overlay = byId('train-ride');
+    overlay.hidden = true;
+    overlay.classList.remove('rail-outside');
+    this.railViewButton.hidden = true;
+    this.railFade.hidden = true;
+    this.railFade.style.opacity = '0';
+    byId('train-ride-hint').textContent = this.lang === 'it' ? 'Trascina per guardare dal finestrino' : 'Drag to look out the window';
+    this.hud.setVisible(true);
+    this.updatePlayerVisibility();
+    this.refreshUi();
+    this.updateDay();
+    this.updateInteraction();
+    this.persist();
+  }
+
   private updateStation(status: TrainStatus): void {
     byId('train-wait').hidden = !this.nearTrainDoor();
     const distance = Math.hypot(
       TRAIN_PLATFORM.x - this.player.position.x,
       TRAIN_PLATFORM.z - this.player.position.z
     );
+    const nearMain = Math.hypot(TRACKS.A.platform.centre.x - this.player.position.x, TRACKS.A.platform.centre.z - this.player.position.z) < 110;
+    const next = nearMain && this.state.life.epoch === 'present' ? departures(this.state.elapsed, 1)[0] : null;
+    const mainLine = next ? this.departureLine(next) : null;
     this.hud.setTrain(
-      distance <= TRAIN_PLATFORM.radius ? this.train.statusLine(status, this.lang) : null
+      [distance <= TRAIN_PLATFORM.radius ? this.train.statusLine(status, this.lang) : null, mainLine].filter(Boolean).join('  ·  ') || null
     );
 
     const arriving = this.lastTrainPhase !== status.phase && status.phase === 'dwell';
@@ -2275,6 +2746,7 @@ export class BorgoApp {
           (this.lang==='it'?' · Spazio foto non disponibile':' · Photo storage unavailable');
       }
       const image = createPostcard(this.renderer.domElement, photoTitle, this.lang, Date.now(), false, this.photoFilter());
+      if(!this.original) atlasNote+=this.postPhoto(photoTitle);
       if(this.photoJob){
         this.photoJob=false;document.getElementById('job-photo-hint')?.remove();
         const pay=completeShift(this.state.life.jobs,'fotografo',0);
@@ -2306,6 +2778,24 @@ export class BorgoApp {
       this.player.group.visible = playerVisible;
       this.player.shadow.visible = shadowVisible;
     }
+  }
+
+  /** Posts the shot on the «Borgo» board and checks the weekly challenge. Returns a note for the preview. */
+  private postPhoto(title:string):string {
+    const it=this.lang==='it';
+    if(this.state.life.epoch!=='present') return '';
+    const c=localTime(this.state), p=this.player.position;
+    const train=mainlineStates(this.state.elapsed).some(st=>onLine(st) &&
+      [0,2].some(i=>{const car=carPose(st,i);return Math.hypot(car.x-p.x,car.z-p.z)<140;}));
+    const tags=photoTags({zone:this.currentZone,hour:c.hour,mist:c.mist,rain:c.rain,snow:c.snow,train});
+    const image=boardThumbnail(this.renderer.domElement,this.photoFilter());
+    if(!image) return '';
+    const won=recordPost(this.state.life.board,c.day,tags);
+    const posted=postToBoard({id:'p'+Date.now().toString(36),image,title,day:c.day,tags,challenge:won?.id ?? null});
+    this.persist();
+    if(!posted) return it?' · Bacheca Borgo piena':' · Borgo board full';
+    if(won){this.audio.applause();return it?' · 🏆 Sfida della settimana vinta: '+won.title.it:' · 🏆 Weekly challenge won: '+won.title.en;}
+    return it?' · Pubblicata sull’app Borgo':' · Posted on the Borgo app';
   }
 
   private capturePhoto(spot: PhotoSpot): void {
@@ -2411,6 +2901,10 @@ export class BorgoApp {
     }
     if (this.mode === 'trainRide') {
       this.leaveTrain();
+      return;
+    }
+    if (this.mode === 'railRide') {
+      this.leaveMainline();
       return;
     }
     if (this.mode === 'dialogue') {
@@ -2536,8 +3030,25 @@ export class BorgoApp {
       this.updateInteraction();
       return;
     }
+    if (this.nearTicketMachine()) {
+      this.hud.toast(buyTicket(this.state.life.rail, this.lang));
+      this.audio.ui();
+      this.persist();
+      this.updateInteraction();
+      return;
+    }
     if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
       this.boardTrain();
+      return;
+    }
+    const underpass = this.underpassHead();
+    if (underpass >= 0) {
+      this.crossUnderpass(underpass);
+      return;
+    }
+    const mainline = this.mainlineDoor();
+    if (mainline) {
+      this.boardMainline(mainline);
       return;
     }
     const target = this.findInteraction();
@@ -2848,6 +3359,9 @@ export class BorgoApp {
       case 'trainRide':
         this.leaveTrain();
         break;
+      case 'railRide':
+        this.leaveMainline();
+        break;
       case 'fairRide':
         this.leaveFairRide();
         break;
@@ -2909,8 +3423,8 @@ export class BorgoApp {
     const cameraButton = byId('pause-camera');
     cameraButton.hidden = this.travel === 'fly' || this.state.festival.phase === 'procession';
     cameraButton.textContent = (this.activeVehicle ? this.state.life.cockpit : this.state.life.firstPerson)
-      ? this.lang === 'it' ? 'Terza persona · B' : 'Third person · B'
-      : this.lang === 'it' ? 'Prima persona · B' : 'First person · B';
+      ? withKey(this.lang === 'it' ? 'Terza persona' : 'Third person', 'B', this.input.isTouch)
+      : withKey(this.lang === 'it' ? 'Prima persona' : 'First person', 'B', this.input.isTouch);
     this.mode = 'paused';
     byId('save-warning').textContent =
       this.lang === 'it'
@@ -3001,6 +3515,7 @@ export class BorgoApp {
     }
     clearPhotos();
     clearWildlifePhotos();
+    clearBoard();
     this.photoPreview.hidden = true;
     this.photoCompletionPending = false;
     const settings = { ...this.state.settings };
@@ -3095,7 +3610,7 @@ export class BorgoApp {
 
     this.mode = 'playing';
     byId('preview-badge').hidden = !this.original;
-    byId('preview-badge').textContent = this.lang === 'it' ? 'Prova temporanea · F4' : 'Preview · F4';
+    byId('preview-badge').textContent = withKey(this.lang === 'it' ? 'Prova temporanea' : 'Preview', 'F4', this.input.isTouch);
     this.engine.reset();
     this.engine.companion.reset();
     this.audio.setSounds(this.state.life.sounds);
@@ -3548,6 +4063,17 @@ export class BorgoApp {
         this.boostTimer = 60;
         this.hud.setBoost(this.boostTimer);
       }
+      if (act.interiorId === 'dolcevita') {
+        const stamp = stampCard(this.state.life.card, calendar(this.state.elapsed, this.state.life.offset).day);
+        this.persist();
+        if (stamp.story) {
+          // The tenth stamp: Gioia sits down and tells it, in a dialog that stays until it is read.
+          await this.openTownService(this.lang === 'it' ? 'Tessera completa · Gioia racconta' : 'Card complete · Gioia’s story', [stamp.story], []);
+        } else {
+          const note = cardNote(stamp, this.lang);
+          if (note) window.setTimeout(() => { if (this.mode === 'playing') this.hud.toast(note); }, 2600);
+        }
+      }
       if (advanceTicket(this.state.life, 'taste')) {
         this.persist();
         this.hud.toast(ticketNote('photo', this.lang));
@@ -3687,6 +4213,7 @@ export class BorgoApp {
     const p=this.state.campaign;
     const active=episodes.find(e=>e.id===p.active);
     const options:ServiceChoice[]=[
+      {id:'borgo',label:this.lang==='it'?'App Borgo · bacheca e sfida della settimana':'Borgo app · board and weekly challenge'},
       {id:'story',label:active ? 'Missione · '+active.title : 'Campagna · scegli episodio'},
       {id:'radio',label:'Radio e trascrizioni'},
       {id:'news',label:'Notizie e messaggi'},
@@ -3700,7 +4227,8 @@ export class BorgoApp {
       L(active ? active.id+' · '+active.steps[p.step].text : 'Radio Borgo ha ricevuto una cassetta del 1986. Il primo invito parte dallo Scarlet.'),
       L('Episodi completati · '+p.done.length+' / '+episodes.length+' · '+clamorLevel(p.clamor.score))
     ],options);
-    if(selected==='story') await this.openCampaignStory();
+    if(selected==='borgo') await openBorgoApp(this.lang,loadBoard(),this.state.life.board,localTime(this.state).day);
+    else if(selected==='story') await this.openCampaignStory();
     else if(selected==='radio') await this.openFuoriRadio();
     else if(selected==='news') {
       await this.openTownService('Notizie · Radio Borgo',news(p).map(L),[]);
@@ -3857,7 +4385,7 @@ export class BorgoApp {
   private startCampaignRide(place:string):void {
     if(this.mode!=='playing' || this.travel!=='walk' || this.foRide)return;
     const target=campaignPlace(place);
-    const route=makeStreetRoute(mobilityGraph(),[this.player.position,target],'car',this.roadClosures,65);
+    const route=makeStreetRoute(mobilityGraph(),[this.player.position,target],'car',this.roadClosures.filter(c=>!c.hold),65);
     if(!route || !nearPlace(place,route.points[route.points.length-1])) {
       this.hud.toast('Passaggio non disponibile su questo percorso. Puoi consegnare a piedi.');return;
     }
@@ -4022,6 +4550,37 @@ export class BorgoApp {
     }
   }
 
+  /** Regulars at their hours, the Sunday match, and cheers heard from the car park. */
+  private updateDolceVita(): void {
+    const c = calendar(this.state.elapsed, this.state.life.offset);
+    const cheer = cheering(c.day, c.minute);
+    if (this.currentInterior?.id === 'dolcevita') {
+      if (!this.dolceVita) {
+        const spec = this.currentInterior;
+        this.dolceVita = new DolceVitaLife(this.interiors.rooms.dolcevita.group, spec.room.x, spec.room.z);
+      }
+      this.dolceVita.sync(c.day, c.hour);
+      this.dolceVita.update(this.time, cheer);
+      const who = regularsAt(c.day, c.hour).map(r => r.id).join(',');
+      if (who !== this.dolceSeen) {
+        this.dolceSeen = who;
+        const first = regularsAt(c.day, c.hour).at(-1);
+        if (first) this.hud.toast(first.line[this.lang]);
+      }
+    } else this.dolceSeen = '';
+    if (cheer && !this.dolceCheer && this.state.life.epoch === 'present') {
+      const door = squareBarDoor(SQUARE_BARS.find(bar => bar.id === 'dolcevita')!);
+      const inside = this.currentInterior?.id === 'dolcevita';
+      const near = !this.currentInterior && Math.hypot(this.player.position.x - door.x, this.player.position.z - door.z) < 70;
+      if (inside || near) {
+        this.audio.applause();
+        window.setTimeout(() => this.audio.applause(), 650);
+        this.hud.toast(this.lang === 'it' ? (inside ? 'GOOOL! Il bar salta in piedi.' : 'Dal Dolce Vita: «GOOOL!»') : (inside ? 'GOAL! The whole bar jumps up.' : 'From the Dolce Vita: “GOAL!”'));
+      }
+    }
+    this.dolceCheer = cheer;
+  }
+
   private async visitCounter(id: string) {
     const memory = this.state.life.townMemory;
     const now = calendar(this.state.elapsed, this.state.life.offset);
@@ -4053,6 +4612,12 @@ export class BorgoApp {
       const salute=this.state.campaign.choices['01-2']==='Un saluto alla piazza';
       greeting.push(salute ? {it:'Sara: «Il tuo saluto l’hanno sentito anche in piazza!»',en:'Sara: “They heard your greeting all the way to the square!”'} :
         {it:'Sara: «Quella sigla ormai la canticchiano tutti.»',en:'Sara: “Everyone hums that theme now.”'});
+    }
+    if (id === 'dolcevita') {
+      const card = this.state.life.card;
+      greeting.push(matchOn(now.day, now.hour)
+        ? {it:'Gioia: «Shh, c’è la partita! Caffè al volo?»',en:'Gioia: “Shh, the match is on! Quick coffee?”'}
+        : {it:`Gioia: «La tessera? Sei a ${card.stamps} timbri su 10.»`,en:`Gioia: “Your card? You’re on ${card.stamps} stamps out of 10.”`});
     }
     const selected = await this.openTownService(staff.name, [barGreeting(memory, id), ...greeting, ...(remark ? [remark] : [])], choices);
     if(selected==='fuori-invite'){await this.openCampaignStory();return null;}
@@ -4341,7 +4906,44 @@ export class BorgoApp {
     else this.world.setWaypoint(0, 0, false);
   }
 
+  private storyFrame() {
+    const v=this.activeVehicle, p=this.player.position;
+    return {
+      progress:this.state.life.streets, lang:this.lang, pos:{x:p.x,z:p.z},
+      inCar:v?.kind==='car', speed:v?Math.abs(v.motion.speed):this.player.speed, bumped:this.storyBump,
+      reduced:this.state.settings.reducedMotion,
+      hour:localTime(this.state).hour,
+      subject:this.storySubject(),
+      available:this.mode==='playing' && !this.currentInterior && !this.historyWorld && this.state.life.epoch==='present' &&
+        !this.race.active && !this.state.campaign.active && this.travel!=='fly' && !this.boarding,
+      nearestCar:()=>{
+        let best:{x:number;z:number}|null=null,d=Infinity;
+        for(const a of this.fleet.actors){
+          if(a.kind!=='car'||a.occupied)continue;
+          const g=Math.hypot(a.motion.x-p.x,a.motion.z-p.z);
+          if(g<d){d=g;best={x:a.motion.x,z:a.motion.z};}
+        }
+        return best;
+      }
+    };
+  }
+
+  /** For a photo step: the high-speed train passing close to the spot. */
+  private storySubject(): boolean {
+    const run=this.streets?.run, step=run ? run.mission.steps[run.step] : null;
+    return step?.kind==='photo' ? highspeedNear(this.state.elapsed, step.at, 75) : false;
+  }
+
+  private updateStreetStory(dt: number): void {
+    const before=this.streets.run?.step ?? -1, active=!!this.streets.run;
+    this.streets.update(dt,this.storyFrame());
+    this.storyBump=false;
+    if((this.streets.run?.step ?? -1)!==before || !!this.streets.run!==active || this.streets.run)this.updateWaypoint();
+  }
+
   private currentWaypoint(): { x: number; z: number } | null {
+    const story=this.streets?.waypoint(this.storyFrame());
+    if(story)return story;
     if(this.state.campaign.active==='04' && this.state.campaign.step===1 && this.state.campaign.chorusRun.status==='running')
       return chorusGates[this.state.campaign.chorusRun.checkpoint] ?? null;
     const ep=episodes.find(e=>e.id===this.state.campaign.active);
@@ -4593,9 +5195,32 @@ export class BorgoApp {
       this.hud.setPrompt(seasonal.label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
       return;
     }
+    if (this.nearTicketMachine()) {
+      const label = this.state.life.rail.ticket ? (this.lang === 'it' ? 'Biglietto già convalidato' : 'Ticket already stamped')
+        : (this.lang === 'it' ? 'Compra il biglietto' : 'Buy a ticket');
+      this.touch.setActionLabel(this.lang === 'it' ? 'Biglietto' : 'Ticket');
+      this.hud.setPrompt(label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
     if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
       this.touch.setActionLabel(this.lang === 'it' ? 'Sali' : 'Board');
       this.hud.setPrompt(this.lang === 'it' ? 'Sali sul treno' : 'Board the train', this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
+    const underpass = this.underpassHead();
+    if (underpass >= 0) {
+      this.touch.setActionLabel(this.lang === 'it' ? 'Scendi' : 'Go down');
+      const to = underpass === 0 ? 3 : 2;
+      this.hud.setPrompt(this.lang === 'it' ? `Sottopassaggio · binario ${to}` : `Underpass · platform ${to}`, this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
+    const mainline = this.mainlineDoor();
+    if (mainline) {
+      const svc = mainline.service;
+      this.touch.setActionLabel(this.lang === 'it' ? 'Sali' : 'Board');
+      const verb = this.lang === 'it' ? (svc.kind === 'highspeed' ? "Sali sull'" : 'Sali sul') : 'Board the';
+      this.hud.setPrompt(`${verb}${verb.endsWith("'") ? '' : ' '}${kindName(svc.kind, this.lang)} ${this.lang === 'it' ? 'per' : 'to'} ${destination(mainline)[this.lang]}`,
+        this.input.isTouch ? t('tapHint', this.lang) : 'E');
       return;
     }
     const target = this.findInteraction();
@@ -4726,6 +5351,15 @@ export class BorgoApp {
       this.applyDusk(this.dusk);
     }
     this.world.lighting.setDusk(this.dusk,outside?night:0,cloud);
+    // The Bassa fog: a pale wall at 60–80 m instead of the sky, lamps lit, sounds muffled.
+    const thick = outside && sky.mist >= 1 && this.state.life.epoch === 'present';
+    this.world.setFogLamps(thick);
+    this.world.sky.mesh.visible = !thick;
+    if (thick && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.lerp(night > .5 ? BASSA_NIGHT : BASSA_DAY, .8);
+      if (this.scene.background instanceof THREE.Color) this.scene.background.copy(this.scene.fog.color);
+    }
+    this.audio.setFog(thick);
   }
 
   private applyDusk(value: number, immediate = false): void {
@@ -4877,7 +5511,7 @@ export class BorgoApp {
     byId('framing-opt-mono').textContent = italianPhoto ? 'Bianco e nero' : 'Black and white';
     byId('framing-filter').setAttribute('aria-label', italianPhoto ? 'Filtro' : 'Filter');
     byId('pause-ghosts').textContent = this.lang === 'it' ? 'Fantasmi delle gare' : 'Race ghosts';
-    byId('pause-editor').textContent = this.lang === 'it' ? 'Officina del borgo · F4' : 'Borgo workshop · F4';
+    byId('pause-editor').textContent = withKey(this.lang === 'it' ? 'Officina del borgo' : 'Borgo workshop', 'F4', this.input.isTouch);
     byId('btn-past').setAttribute('aria-label', this.lang === 'it' ? 'Specchio temporale' : 'Time mirror');
     this.updateTitleNote();
     if (this.journal.isOpen) this.journal.refresh(this.state, this.lang);
@@ -4933,6 +5567,7 @@ export class BorgoApp {
     const width = window.innerWidth;
     const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height;
+    this.camera.zoom = portraitZoom(width / height);
     this.camera.updateProjectionMatrix();
     this.applyQuality();
     this.renderer.setSize(width, height, false);

@@ -166,7 +166,7 @@
             const desc = (q.desc&&(q.desc[lang]||q.desc.en)) || '';
             const card = document.createElement('a');
             card.className = 'card';
-            card.href = 'quizzes/'+q.slug+'.html';
+            card.href = '../quizzes/'+q.slug+'.html';
             card.setAttribute('aria-label', title);
             let badges = '';
             if(q.difficulty) badges += '<span class="badge diff">'+(SEC_WORD[q.difficulty]||q.difficulty)+'</span>';

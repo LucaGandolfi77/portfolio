@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { PROP_DEFS, pointsFor } from './props.js';
 import { PROP_DEFS_EXTRA } from './props-extra.js';
 import { PROP_DEFS_NEW } from './props-new.js';
+import { PROP_DEFS_SHOW } from './props-show.js';
 import { currentTheme, THEMES } from './themes.js';
 import { propMaterial } from './palette.js';
-import { kitGeometry, kitMaterial } from './kit.js';
+import { kitGeometry, kitParts, kitMaterial } from './kit.js';
 import {
   MAP,
   shoreZ,
@@ -51,9 +52,17 @@ export class PropWorld {
     this._bobT = 0;
     this._time = 0;
     this._m4 = new THREE.Matrix4();
+    this._partM4 = new THREE.Matrix4();
+    this._partOut = new THREE.Matrix4();
+    this._partQ = new THREE.Quaternion();
+    this._swayQ = new THREE.Quaternion();
+    this._partV = new THREE.Vector3();
+    this._partOne = new THREE.Vector3(1, 1, 1);
     this._pos = new THREE.Vector3();
     this._quat = new THREE.Quaternion();
+    this._euler = new THREE.Euler();
     this._scl = new THREE.Vector3();
+    this.animRecs = [];
 
     this.themeId = currentTheme().id;
     this._build();
@@ -66,7 +75,7 @@ export class PropWorld {
   /** Tutti i prop disponibili nel tema corrente (quelli senza etichetta sono universali). */
   static defsFor(themeId) {
     const t = THEMES[themeId] ?? {};
-    return [...PROP_DEFS, ...PROP_DEFS_EXTRA, ...PROP_DEFS_NEW].filter((d) => {
+    return [...PROP_DEFS, ...PROP_DEFS_EXTRA, ...PROP_DEFS_NEW, ...PROP_DEFS_SHOW].filter((d) => {
       if (d.themes) return d.themes.includes(themeId);
       // gli oggetti universali: alcuni temi ne escludono qualcuno, o quasi tutti
       if (t.onlyUniversal) return t.onlyUniversal.includes(d.id);
@@ -87,7 +96,42 @@ export class PropWorld {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.group.add(mesh);
 
-      const rec = { def: d, mesh, items: [], points: pointsFor(d), placed: 0 };
+      // Parti animate del kit di Blender (pale, ruote, lancette...): ogni parte
+      // è un InstancedMesh con la stessa matrice del prop più la sua rotazione.
+      const parts = [];
+      const kitPartsList = kitParts(d.id, this.themeId);
+      if (kitPartsList?.length) {
+        const partMat = kitMaterial();
+        for (const part of kitPartsList) {
+          const pm = new THREE.InstancedMesh(part.geometry, partMat, count);
+          pm.castShadow = true;
+          pm.receiveShadow = true;
+          pm.frustumCulled = false;
+          pm.count = count;
+          pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          this.group.add(pm);
+          const anim = d.anim?.[part.name] ?? {};
+          parts.push({
+            mesh: pm,
+            pivot: new THREE.Vector3(part.pivot[0], part.pivot[1], part.pivot[2]),
+            axis: anim.axis === 'x' ? AX : anim.axis === 'z' ? AZ : AY,
+            speed: anim.speed ?? 0,
+            sway: anim.sway ?? 0,
+            phase: parts.length * 1.7,
+          });
+        }
+      }
+
+      const rec = {
+        def: d,
+        mesh,
+        parts,
+        animated: parts.length > 0 || Boolean(d.motion || d.spin || d.float),
+        items: [],
+        points: pointsFor(d),
+        placed: 0,
+      };
+      if (rec.animated) this.animRecs.push(rec);
       this.byDef.set(d.id, rec);
 
       for (let i = 0; i < count; i++) {
@@ -284,7 +328,8 @@ export class PropWorld {
     item.z = z;
     item.y =
       (d.zone === 'sea' ? MAP.seaLevel + 0.28 : groundY(x, z)) + (d.lift ?? 0);
-    item.ry = this.rng() * Math.PI * 2;
+    // le attrazioni con parti rotanti guardano verso la camera (fronte +z)
+    item.ry = d.facing ? this.rng.range(-0.35, 0.35) : this.rng() * Math.PI * 2;
     item.s = 1 + (d.scaleVar ? this.rng.range(-d.scaleVar, d.scaleVar) : this.rng.range(-0.09, 0.09));
     item.alive = true;
     item.respawn = 0;
@@ -293,24 +338,58 @@ export class PropWorld {
   }
 
   _write(item) {
-    const bob = item.float ? Math.sin(this._bobT * 1.3 + item.phase) * item.float * 0.14 : 0;
+    const d = item.def;
+    const t = this._bobT;
+    const bob = item.float ? Math.sin(t * 1.3 + item.phase) * item.float * 0.14 : 0;
     this._pos.set(item.x, item.y + bob, item.z);
-    this._quat.setFromAxisAngle(UP, item.ry);
+    const ry = item.ry + (d.spin ? (t + item.phase) * d.spin : 0);
+    if (d.motion === 'sway') {
+      const amp = d.sway ?? 0.09;
+      this._euler.set(
+        Math.sin(t * 1.6 + item.phase) * amp,
+        ry,
+        Math.cos(t * 1.3 + item.phase * 1.4) * amp
+      );
+      this._quat.setFromEuler(this._euler);
+    } else {
+      this._quat.setFromAxisAngle(UP, ry);
+    }
     // un prop "morto" sparisce davvero, non si ferma a schermo acceso
     this._scl.setScalar(item.alive ? item.s : 0);
     this._m4.compose(this._pos, this._quat, this._scl);
     item.rec.mesh.setMatrixAt(item.i, this._m4);
+
+    // parti animate del kit: stessa matrice del prop, ruotate attorno al perno
+    if (item.rec.parts.length) {
+      for (const part of item.rec.parts) {
+        const angle = part.speed ? (t + item.phase + part.phase) * part.speed : 0;
+        const sway = part.sway ? Math.sin(t * 1.5 + item.phase + part.phase) * part.sway : 0;
+        if (angle) this._partQ.setFromAxisAngle(part.axis, angle);
+        else this._partQ.identity();
+        if (sway) {
+          this._swayQ.setFromAxisAngle(part.axis === AX ? AZ : AX, sway);
+          this._partQ.premultiply(this._swayQ);
+        }
+        this._partM4.compose(part.pivot, this._partQ, this._partOne);
+        this._partOut.multiplyMatrices(this._m4, this._partM4);
+        part.mesh.setMatrixAt(item.i, this._partOut);
+      }
+    }
     this._dirty.add(item.rec);
   }
 
   _flush(rec) {
     if (!rec || !this._dirty.has(rec)) return;
     rec.mesh.instanceMatrix.needsUpdate = true;
+    for (const part of rec.parts) part.mesh.instanceMatrix.needsUpdate = true;
     this._dirty.delete(rec);
   }
 
   flushAll() {
-    for (const rec of this._dirty) rec.mesh.instanceMatrix.needsUpdate = true;
+    for (const rec of this._dirty) {
+      rec.mesh.instanceMatrix.needsUpdate = true;
+      for (const part of rec.parts) part.mesh.instanceMatrix.needsUpdate = true;
+    }
     this._dirty.clear();
   }
 
@@ -412,8 +491,8 @@ export class PropWorld {
     }
   }
 
-  /** Oro: un evento raro, vale 500 punti e sparisce in fretta. */
-  spawnGold(now) {
+  /** Oro: un evento raro, vale 500 punti (o di più nella Corsa all'Oro). */
+  spawnGold(now, life = 16) {
     const candidates = this.golds.filter((g) => !g.active);
     if (!candidates.length) return null;
     const pick = candidates[Math.floor(this.rng() * candidates.length)];
@@ -425,7 +504,7 @@ export class PropWorld {
       if (isSeaDeep(x, z) || isRoad(x, z)) continue;
       if (!this.canPlace(x, z, 3.5)) continue;
       pick.active = true;
-      pick.until = now + 16;
+      pick.until = now + life;
       pick.spin = 0;
       pick.x = x;
       pick.z = z;
@@ -507,13 +586,15 @@ export class PropWorld {
       if (this.rng.chance(0.92)) this._place(item);
     }
 
-    // moto ondoso sui prop galleggianti
-    for (const rec of this.byDef.values()) {
-      if (rec.def.zone !== 'sea' && !rec.def.float) continue;
+    // prop animati: galleggianti, oscillanti, con parti rotanti (pale, ruote...)
+    for (const rec of this.animRecs) {
       for (const item of rec.items) if (item.alive) this._write(item);
     }
 
-    for (const rec of this._dirty) rec.mesh.instanceMatrix.needsUpdate = true;
+    for (const rec of this._dirty) {
+      rec.mesh.instanceMatrix.needsUpdate = true;
+      for (const part of rec.parts) part.mesh.instanceMatrix.needsUpdate = true;
+    }
     this._dirty.clear();
   }
 
@@ -544,4 +625,7 @@ export class PropWorld {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const AX = new THREE.Vector3(1, 0, 0);
+const AY = new THREE.Vector3(0, 1, 0);
+const AZ = new THREE.Vector3(0, 0, 1);
 const TINY_GEO = new THREE.BoxGeometry(0.01, 0.01, 0.01);

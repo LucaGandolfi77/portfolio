@@ -1,12 +1,12 @@
 """
-BROS. SAGA — Blender art pipeline.
+TWINSPARK SAGA — Blender art pipeline.
 
 Builds one low-poly, front-facing diorama per area, renders it at the game's
-native 480x270, then renders the title/key art and the PWA icons.
+native 480x270, then renders the title/key art (Nib & Tock under the Clockstar
+gear) and the PWA icons.
 
 Run headless:
-    /Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
-        --background --factory-startup --python blender/build_art.py
+    blender --background --factory-startup --python blender/build_art.py
 
 The script is deterministic: every area has its own seed, so re-running it
 produces the same art.
@@ -701,20 +701,42 @@ for area_id, config in AREAS.items():
 # title / key art
 # ---------------------------------------------------------------------------
 
-def bro_figure(x, z, s, cap, overalls, y=6, flip=1):
-    """Low-poly brother seen from behind, used only in the key art."""
-    cube("bro_leg_l", (x - 0.17 * s, y, z + 0.32 * s), (0.24 * s, 0.3 * s, 0.64 * s), "#4a3020")
-    cube("bro_leg_r", (x + 0.17 * s, y, z + 0.32 * s), (0.24 * s, 0.3 * s, 0.64 * s), "#4a3020")
-    cube("bro_body", (x, y, z + 0.95 * s), (0.72 * s, 0.46 * s, 0.8 * s), "#f2f2f2")
-    cube("bro_overalls", (x, y - 0.02, z + 0.72 * s), (0.6 * s, 0.5 * s, 0.5 * s), overalls)
-    cube("strap_l", (x - 0.2 * s, y - 0.25, z + 1.18 * s), (0.1 * s, 0.05 * s, 0.42 * s), overalls)
-    cube("strap_r", (x + 0.2 * s, y - 0.25, z + 1.18 * s), (0.1 * s, 0.05 * s, 0.42 * s), overalls)
-    cube("arm_l", (x - 0.48 * s, y, z + 0.95 * s), (0.16 * s, 0.3 * s, 0.7 * s), "#f2f2f2")
-    cube("arm_r", (x + 0.48 * s, y, z + 0.95 * s), (0.16 * s, 0.3 * s, 0.7 * s), "#f2f2f2")
-    sphere("head", (x, y, z + 1.62 * s), 0.4 * s, "#f6d8b8", subdiv=2)
-    uvsphere("cap", (x, y, z + 1.8 * s), 0.44 * s, cap, scale=(1, 1, 0.55))
-    cube("brim", (x + 0.28 * s * flip, y - 0.06, z + 1.7 * s),
-         (0.42 * s, 0.5 * s, 0.08 * s), cap)
+def mouse_figure(x, z, s, kind, y=6, flip=1):
+    """Low-poly cogmouse (Nib or Tock) used in the key art."""
+    fur = "#b66a3c" if kind == "nib" else "#4f9aa8"
+    belly = "#f1d7b0" if kind == "nib" else "#e7f2e9"
+    accent = "#f28a3a" if kind == "nib" else "#8fe6ef"
+    cloth = "#6d3b24" if kind == "nib" else "#274a65"
+    metal = "#e8b455" if kind == "nib" else "#c9a44c"
+    tall = 1.12 if kind == "tock" else 1.0
+    cube("bro_leg_l", (x - 0.2 * s, y, z + 0.26 * s * tall), (0.24 * s, 0.3 * s, 0.52 * s * tall), cloth)
+    cube("bro_leg_r", (x + 0.2 * s, y, z + 0.26 * s * tall), (0.24 * s, 0.3 * s, 0.52 * s * tall), cloth)
+    sphere("bro_body", (x, y, z + 0.84 * s * tall), 0.5 * s, fur, subdiv=2)
+    cube("bro_belly", (x, y - 0.36 * s, z + 0.78 * s * tall), (0.38 * s, 0.14 * s, 0.5 * s * tall), belly)
+    cube("bro_apron", (x, y - 0.32 * s, z + 0.66 * s * tall), (0.5 * s, 0.2 * s, 0.42 * s * tall), cloth)
+    cube("bro_scarf", (x, y - 0.04 * s, z + 1.28 * s * tall), (0.72 * s, 0.46 * s, 0.14 * s), accent)
+    cube("bro_arm_l", (x - 0.56 * s, y, z + 0.88 * s * tall), (0.16 * s, 0.28 * s, 0.58 * s), fur)
+    if kind == "nib":
+        uvsphere("bro_hand_r", (x + 0.6 * s, y - 0.06 * s, z + 0.68 * s * tall), 0.24 * s, metal)
+        cube("bro_hand_rim", (x + 0.6 * s, y - 0.24 * s, z + 0.68 * s * tall), (0.28 * s, 0.08 * s, 0.28 * s), shade(metal, -34))
+    else:
+        cube("bro_hand_r", (x + 0.58 * s, y, z + 0.9 * s * tall), (0.22 * s, 0.28 * s, 0.4 * s), metal)
+        cube("bro_pack", (x - 0.62 * s * flip, y + 0.1 * s, z + 1.05 * s * tall), (0.22 * s, 0.32 * s, 0.58 * s), metal)
+    sphere("bro_head", (x, y - 0.02 * s, z + 1.62 * s * tall), 0.4 * s, fur, subdiv=2)
+    sphere("bro_snout", (x, y - 0.34 * s, z + 1.5 * s * tall), 0.2 * s, belly, subdiv=1)
+    if kind == "nib":
+        for ex in (-0.34, 0.34):
+            uvsphere("bro_ear", (x + ex * s, y, z + 2.04 * s), 0.25 * s, fur, scale=(1, 0.35, 1))
+            cube("bro_goggle", (x + ex * 0.42 * s, y - 0.3 * s, z + 1.86 * s), (0.2 * s, 0.1 * s, 0.16 * s), metal)
+        cube("bro_band", (x, y - 0.29 * s, z + 1.86 * s), (0.62 * s, 0.08 * s, 0.07 * s), metal)
+        cube("bro_tail", (x + 0.5 * s * flip, y + 0.18 * s, z + 0.42 * s), (0.2 * s, 0.2 * s, 0.5 * s), fur)
+    else:
+        for ex in (-0.2, 0.2):
+            cube("bro_ear", (x + ex * s, y, z + 2.34 * s), (0.16 * s, 0.22 * s, 0.62 * s), fur)
+            cube("bro_ear_in", (x + ex * s, y - 0.13 * s, z + 2.34 * s), (0.08 * s, 0.05 * s, 0.44 * s), accent)
+        cube("bro_monocle", (x + 0.16 * s, y - 0.38 * s, z + 1.68 * s * tall), (0.2 * s, 0.06 * s, 0.2 * s), metal)
+        cube("bro_tail", (x + 0.42 * s * flip, y + 0.18 * s, z + 0.34 * s), (0.16 * s, 0.16 * s, 0.68 * s), metal)
+        cube("bro_tail_tip", (x + 0.42 * s * flip, y + 0.18 * s, z + 0.68 * s), (0.18 * s, 0.18 * s, 0.16 * s), accent)
 
 
 def render_title():
@@ -759,16 +781,20 @@ def render_title():
              rot=(0, math.radians(a), 0))
     cube("blade_hub", (8.0, 18.0, 3.0), (0.3, 0.15, 0.3), "#4a2e18")
 
-    # the two brothers on a small rise, looking at the sunset
+    # the Clockstar gear glowing in the sunset sky
+    gear(5.6, 5.6, 0.95, "#f4c542", y=28, teeth=8)
+    gear(5.6, 5.6, 0.5, "#fff0b0", y=27.6, teeth=8)
+    star(5.6, 5.6, 0.12, "#ffffff", y=27.2)
+
+    # Nib & Tock on a small rise, looking toward the dark Clockstar
     cone("hero_mound", (-0.8, 8.0, 0.42), 6.4, 0.0, 1.0, "#5f8f4c", verts=9)
     cube("hero_mound_top", (-0.8, 7.7, 0.72), (7.2, 0.7, 0.18), "#7a9a52")
-    for x, s, cap, overalls, flip in ((-2.4, 2.5, "#e05a52", "#3d63b8", 1),
-                                      (0.5, 2.35, "#59c46f", "#2f8b4c", -1)):
+    for x, s, kind, flip in ((-2.4, 2.4, "nib", 1), (0.55, 2.25, "tock", -1)):
         cube("contact_shadow", (x, 3.45, 0.78), (0.9 * s, 0.4, 0.06), "#4a6a3a")
-        bro_figure(x, 0.0, s, cap, overalls, y=3.6, flip=flip)
-    # raise the brother group onto the rise
+        mouse_figure(x, 0.0, s, kind, y=3.6, flip=flip)
+    # raise the cogmouse group onto the rise
     for obj in bpy.data.objects:
-        if obj.name.startswith(("bro_", "strap_", "arm_", "head", "cap", "brim")):
+        if obj.name.startswith("bro_"):
             obj.location.z += 0.78
 
     # foreground trees, fence, sign and flowers
@@ -843,19 +869,45 @@ def render_icon():
     cylinder("ring_inner", (0, 9.8, 1.55), 1.65, 0.35, "#1d2c4a", verts=32,
              rot=(math.radians(90), 0, 0))
 
-    # two busts
-    for x, cap, overalls in ((-0.55, "#e05a52", "#3d63b8"), (0.55, "#59c46f", "#2f8b4c")):
-        uvsphere("head", (x, 6, 1.42), 0.5, "#f6d8b8", scale=(1, 1, 1.05))
-        uvsphere("cap", (x, 6, 1.78), 0.55, cap, scale=(1, 1, 0.55))
-        cube("brim", (x, 5.45, 1.7), (0.58, 0.55, 0.09), cap)
-        cube("body", (x, 6, 0.5), (0.85, 0.55, 0.95), overalls)
-        cube("shirt", (x, 6, 0.92), (0.62, 0.56, 0.24), "#f2f2f2")
-        cube("strap_l", (x - 0.22, 5.68, 0.95), (0.12, 0.06, 0.5), overalls)
-        cube("strap_r", (x + 0.22, 5.68, 0.95), (0.12, 0.06, 0.5), overalls)
-        sphere("nose", (x, 5.5, 1.38), 0.09, "#e8b898", subdiv=1)
-        cube("eye_l", (x - 0.17, 5.5, 1.56), (0.08, 0.05, 0.11), "#20202a")
-        cube("eye_r", (x + 0.17, 5.5, 1.56), (0.08, 0.05, 0.11), "#20202a")
-        cube("mouth", (x, 5.5, 1.18), (0.16, 0.05, 0.05), "#8a4a3a")
+    # Nib (round forge-mouse) and Tock (tall storm-rat) busts
+    # Nib
+    uvsphere("nib_body", (-0.55, 6, 0.45), 0.56, "#b66a3c", scale=(1.0, 0.8, 0.9))
+    cube("nib_apron", (-0.55, 5.55, 0.45), (0.62, 0.12, 0.56), "#6d3b24")
+    cube("nib_scarf", (-0.55, 5.9, 0.96), (0.86, 0.5, 0.18), "#f28a3a")
+    uvsphere("nib_head", (-0.55, 6, 1.42), 0.5, "#b66a3c", scale=(1, 1, 1.02))
+    uvsphere("nib_snout", (-0.55, 5.48, 1.3), 0.25, "#f1d7b0", scale=(1.1, 0.8, 0.72))
+    for ex in (-0.48, 0.48):
+        uvsphere("nib_ear", (-0.55 + ex, 6, 1.9), 0.32, "#b66a3c", scale=(1, 0.35, 1))
+        uvsphere("nib_ear_in", (-0.55 + ex, 5.86, 1.9), 0.2, "#f28a3a", scale=(1, 0.25, 1))
+    for ex in (-0.18, 0.18):
+        cylinder("nib_goggle", (-0.55 + ex, 5.42, 1.68), 0.13, 0.08, "#e8b455", verts=14, rot=(math.radians(90), 0, 0))
+        cylinder("nib_lens", (-0.55 + ex, 5.36, 1.68), 0.085, 0.05, "#253040", verts=14, rot=(math.radians(90), 0, 0))
+    cube("nib_goggle_band", (-0.55, 5.62, 1.68), (0.62, 0.1, 0.1), "#e8b455")
+    uvsphere("nib_eye_l", (-0.71, 5.45, 1.4), 0.07, "#20161a", scale=(1, 0.7, 1.2))
+    uvsphere("nib_eye_r", (-0.39, 5.45, 1.4), 0.07, "#20161a", scale=(1, 0.7, 1.2))
+    uvsphere("nib_nose", (-0.55, 5.3, 1.36), 0.065, "#3a2620")
+    uvsphere("nib_gauntlet", (0.05, 5.9, 0.55), 0.28, "#e8b455")
+
+    # Tock
+    uvsphere("tock_body", (0.55, 6, 0.62), 0.46, "#4f9aa8", scale=(0.82, 0.72, 1.2))
+    cube("tock_coat", (0.55, 5.62, 0.6), (0.62, 0.12, 0.62), "#274a65")
+    cube("tock_coat_l", (0.3, 5.6, 0.48), (0.2, 0.14, 0.85), "#274a65")
+    cube("tock_coat_r", (0.8, 5.6, 0.48), (0.2, 0.14, 0.85), "#274a65")
+    cube("tock_scarf", (0.55, 5.9, 1.02), (0.74, 0.46, 0.16), "#8fe6ef")
+    cube("tock_scarf_tail", (0.18, 5.9, 0.72), (0.18, 0.28, 0.55), "#8fe6ef")
+    uvsphere("tock_head", (0.55, 6, 1.56), 0.43, "#4f9aa8", scale=(0.92, 0.9, 1))
+    uvsphere("tock_snout", (0.55, 5.55, 1.44), 0.22, "#e7f2e9", scale=(1.05, 0.85, 0.72))
+    for ex in (-0.28, 0.28):
+        uvsphere("tock_ear", (0.55 + ex, 6, 2.18), 0.28, "#4f9aa8", scale=(0.42, 0.28, 1.32))
+        uvsphere("tock_ear_in", (0.55 + ex, 5.87, 2.18), 0.18, "#8fe6ef", scale=(0.38, 0.18, 1.2))
+    uvsphere("tock_eye_l", (0.43, 5.44, 1.6), 0.065, "#12222a", scale=(1, 0.7, 1.2))
+    uvsphere("tock_eye_r", (0.67, 5.44, 1.6), 0.065, "#12222a", scale=(1, 0.7, 1.2))
+    cylinder("tock_monocle", (0.68, 5.4, 1.6), 0.17, 0.06, "#c9a44c", verts=14, rot=(math.radians(90), 0, 0))
+    cylinder("tock_monocle_lens", (0.68, 5.34, 1.6), 0.12, 0.04, "#9fe8f0", verts=14, rot=(math.radians(90), 0, 0))
+    uvsphere("tock_nose", (0.55, 5.35, 1.5), 0.06, "#1c3038")
+    cylinder("tock_pack", (0.03, 6.1, 0.95), 0.2, 0.7, "#c9a44c", verts=12)
+    cylinder("tock_pack_ring", (0.03, 6.1, 1.14), 0.27, 0.07, "#8fe6ef", verts=14)
+    cube("tock_glove", (1.08, 5.85, 0.62), (0.32, 0.36, 0.4), "#c9a44c")
 
     scene.render.filepath = os.path.join(OUT_UI, "icon-512.png")
     bpy.ops.render.render(write_still=True)

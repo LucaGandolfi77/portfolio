@@ -1,301 +1,253 @@
-import type { GameState } from '../core/uiTypes';
 import type { CameraRig } from '../render/CameraRig';
+import { slotFromKeyCode } from '../core/controlGroups';
 
 export interface TouchGame {
-  readonly state: GameState;
-  readonly marqueeMode: boolean;
+  readonly accepting: boolean;
+  /** The next drag frames units instead of moving the view. */
+  readonly framing: boolean;
   readonly cameraRig: CameraRig;
-  tapAt(screenX: number, screenY: number): void;
+  tapAt(x: number, y: number, order: boolean): void;
+  /** A finger lands on the building being placed: from now on it follows the finger. */
+  grabPlacement(x: number, y: number): boolean;
+  dragPlacement(x: number, y: number): void;
   marqueeSelect(left: number, top: number, right: number, bottom: number): void;
+  hapticTick(): void;
   cancelModes(): void;
   togglePause(): void;
   cycleIdleVillager(): void;
   selectAllMilitary(): void;
+  assignGroup(slot: number, add?: boolean): void;
+  recallGroup(slot: number): void;
   toggleAttackMove(): void;
-  toggleMarquee(): void;
+  callPower(): void;
   stopSelected(): void;
   focusOnTownCenter(): void;
-  visibleUnitPositions(): Array<{ id: number; x: number; y: number }>;
 }
 
-interface PointerState {
-  x: number;
-  y: number;
-}
+type Gesture = 'none' | 'tap' | 'pan' | 'frame' | 'place' | 'pinch' | 'spent';
+const SLOP = 10;
+const HOLD_MS = 280;
 
-type Gesture = 'none' | 'tap' | 'pan' | 'marquee' | 'pinch' | 'wait';
-
-/** Pointer Events camera / selection controller. Multi-touch safe, no page scrolling or zoom. */
+/**
+ * One finger: tap, drag to pan, hold then drag to frame. Two fingers: pinch and pan together.
+ * Mouse: left drag frames, right click orders, right or middle drag pans, wheel zooms at the pointer.
+ */
 export class TouchControls {
-  private readonly element: HTMLElement;
-  private readonly game: TouchGame;
-  private readonly pointers = new Map<number, PointerState>();
-  private readonly selectionBox: HTMLDivElement;
+  private readonly pointers = new Map<number, { x: number; y: number }>();
+  private readonly box = document.createElement('div');
   private gesture: Gesture = 'none';
-  private primaryId = -1;
+  private primary = -1;
+  private button = 0;
+  private mouse = false;
   private startX = 0;
   private startY = 0;
-  private lastX = 0;
-  private lastY = 0;
   private lastTime = 0;
-  private startTime = 0;
-  private moved = false;
-  private pinchDistance = 0;
-  private velocityX = 0;
-  private velocityY = 0;
-  private suppressUntil = 0;
-  private keys = new Set<string>();
-  private disposed = false;
+  private vx = 0;
+  private vy = 0;
+  private spread = 0;
+  private midX = 0;
+  private midY = 0;
+  private hold = 0;
+  private readonly keys = new Set<string>();
 
-  constructor(element: HTMLElement, game: TouchGame) {
-    this.element = element;
-    this.game = game;
-    this.selectionBox = document.createElement('div');
-    this.selectionBox.className = 'marquee-box';
-    this.selectionBox.hidden = true;
-    document.body.appendChild(this.selectionBox);
-    this.bind();
+  constructor(
+    private readonly element: HTMLElement,
+    private readonly game: TouchGame,
+  ) {
+    this.box.className = 'frame-box';
+    this.box.hidden = true;
+    document.body.append(this.box);
+    const active = { passive: false };
+    element.addEventListener('pointerdown', this.down, active);
+    element.addEventListener('pointermove', this.move, active);
+    element.addEventListener('pointerup', this.up, active);
+    element.addEventListener('pointercancel', this.cancel, active);
+    element.addEventListener('wheel', this.wheel, active);
+    element.addEventListener('contextmenu', (event) => event.preventDefault());
+    window.addEventListener('keydown', this.keyDown);
+    window.addEventListener('keyup', (event) => this.keys.delete(event.code));
+    window.addEventListener('blur', () => this.reset());
   }
 
-  private get inputAllowed(): boolean {
-    if (this.game.state !== 'playing') return false;
-    if (window.innerHeight > window.innerWidth * 1.02) return false;
-    return true;
+  private local(event: PointerEvent | WheelEvent): { x: number; y: number } {
+    const rect = this.element.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
-  private bind(): void {
-    const options: AddEventListenerOptions = { passive: false };
-    this.element.addEventListener('pointerdown', this.onPointerDown, options);
-    this.element.addEventListener('pointermove', this.onPointerMove, options);
-    this.element.addEventListener('pointerup', this.onPointerUp, options);
-    this.element.addEventListener('pointercancel', this.onPointerUp, options);
-    this.element.addEventListener('wheel', this.onWheel, options);
-    this.element.addEventListener('contextmenu', (event) => event.preventDefault());
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.clearKeys);
+  private reset(): void {
+    this.keys.clear();
+    this.pointers.clear();
+    this.finish();
   }
 
-  private onPointerDown = (event: PointerEvent): void => {
-    if (!this.inputAllowed) return;
+  private finish(): void {
+    window.clearTimeout(this.hold);
+    this.box.hidden = true;
+    this.gesture = 'none';
+    this.primary = -1;
+  }
+
+  private down = (event: PointerEvent): void => {
+    if (!this.game.accepting) return;
     event.preventDefault();
     try {
       this.element.setPointerCapture(event.pointerId);
     } catch {
-      // Ignore.
+      // Synthetic pointers cannot be captured.
     }
-    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    this.keys.clear();
-    if (this.pointers.size === 1) {
-      this.primaryId = event.pointerId;
-      this.startX = event.clientX;
-      this.startY = event.clientY;
-      this.lastX = event.clientX;
-      this.lastY = event.clientY;
-      this.lastTime = performance.now();
-      this.startTime = performance.now();
-      this.moved = false;
-      this.velocityX = 0;
-      this.velocityY = 0;
-      this.gesture = this.game.marqueeMode ? 'marquee' : 'tap';
-      this.game.cameraRig.startPan();
-    } else if (this.pointers.size === 2) {
+    const p = this.local(event);
+    this.pointers.set(event.pointerId, p);
+    window.clearTimeout(this.hold);
+    if (this.pointers.size === 2 && !this.mouse) {
+      this.box.hidden = true;
       this.gesture = 'pinch';
-      this.suppressUntil = performance.now() + 320;
-      this.hideSelectionBox();
-      const [a, b] = [...this.pointers.values()];
-      if (a && b) this.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
-    }
-  };
-
-  private onPointerMove = (event: PointerEvent): void => {
-    if (!this.pointers.has(event.pointerId)) return;
-    event.preventDefault();
-    const previous = this.pointers.get(event.pointerId)!;
-    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-
-    if (this.gesture === 'pinch' && this.pointers.size >= 2) {
-      if (!this.inputAllowed) return;
-      const [a, b] = [...this.pointers.values()];
-      if (!a || !b) return;
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (this.pinchDistance > 0 && distance > 0) {
-        this.game.cameraRig.zoomBy(distance / this.pinchDistance);
-      }
-      this.pinchDistance = distance;
+      this.measure(true);
       return;
     }
-
-    if (event.pointerId !== this.primaryId) return;
-    const totalMove = Math.hypot(event.clientX - this.startX, event.clientY - this.startY);
-    if (totalMove > 9) this.moved = true;
-
-    if (this.gesture === 'marquee') {
-      if (this.moved) this.updateSelectionBox(this.startX, this.startY, event.clientX, event.clientY);
-      this.lastX = event.clientX;
-      this.lastY = event.clientY;
+    if (this.pointers.size > 1) return;
+    this.primary = event.pointerId;
+    this.mouse = event.pointerType === 'mouse';
+    this.button = event.button;
+    this.startX = p.x;
+    this.startY = p.y;
+    this.vx = this.vy = 0;
+    this.lastTime = performance.now();
+    this.game.cameraRig.startPan();
+    if (this.button === 0 && this.game.grabPlacement(p.x, p.y)) {
+      this.gesture = 'place';
       return;
     }
-
-    if (this.gesture === 'tap' && totalMove > 11) this.gesture = 'pan';
-
-    if (this.gesture === 'pan') {
-      const dx = event.clientX - previous.x;
-      const dy = event.clientY - previous.y;
-      this.game.cameraRig.panByScreen(dx, dy);
-      const now = performance.now();
-      const elapsed = Math.max(1, now - this.lastTime) / 1000;
-      const blend = 0.55;
-      this.velocityX = this.velocityX * (1 - blend) + (dx / elapsed) * blend;
-      this.velocityY = this.velocityY * (1 - blend) + (dy / elapsed) * blend;
-      this.lastX = event.clientX;
-      this.lastY = event.clientY;
-      this.lastTime = now;
-    }
+    this.gesture = this.game.framing && this.button === 0 ? 'frame' : 'tap';
+    if (!this.mouse && this.gesture === 'tap')
+      this.hold = window.setTimeout(() => {
+        if (this.gesture !== 'tap') return;
+        this.gesture = 'frame';
+        this.game.hapticTick();
+        this.drawBox(this.startX - 16, this.startY - 16, this.startX + 16, this.startY + 16);
+      }, HOLD_MS);
   };
 
-  private onPointerUp = (event: PointerEvent): void => {
-    if (!this.pointers.has(event.pointerId)) return;
-    event.preventDefault();
-    const pointer = this.pointers.get(event.pointerId)!;
-    this.pointers.delete(event.pointerId);
-    try {
-      this.element.releasePointerCapture(event.pointerId);
-    } catch {
-      // Ignore.
+  private measure(first: boolean): void {
+    const [a, b] = [...this.pointers.values()];
+    if (!a || !b) return;
+    const spread = Math.max(20, Math.hypot(a.x - b.x, a.y - b.y));
+    const x = (a.x + b.x) / 2;
+    const y = (a.y + b.y) / 2;
+    if (!first) {
+      const rig = this.game.cameraRig;
+      rig.panByScreen(x - this.midX, y - this.midY);
+      rig.zoomBy(spread / this.spread, x, y);
     }
-    const now = performance.now();
+    this.spread = spread;
+    this.midX = x;
+    this.midY = y;
+  }
 
+  private move = (event: PointerEvent): void => {
+    const before = this.pointers.get(event.pointerId);
+    if (!before) return;
+    event.preventDefault();
+    const p = this.local(event);
+    this.pointers.set(event.pointerId, p);
     if (this.gesture === 'pinch') {
-      if (this.pointers.size < 2) {
-        this.gesture = this.pointers.size === 0 ? 'none' : 'wait';
-        this.suppressUntil = now + 260;
-      }
-      if (this.pointers.size === 0) this.gesture = 'none';
-      this.hideSelectionBox();
+      this.measure(false);
       return;
     }
-
-    if (event.pointerId !== this.primaryId) {
-      if (this.pointers.size === 0) this.gesture = 'none';
-      return;
+    if (event.pointerId !== this.primary) return;
+    const far = Math.hypot(p.x - this.startX, p.y - this.startY) > (this.mouse ? 5 : SLOP);
+    if (this.gesture === 'place') this.game.dragPlacement(p.x, p.y);
+    else if (this.gesture === 'frame') {
+      if (far) this.drawBox(this.startX, this.startY, p.x, p.y);
+    } else if (this.gesture === 'tap' && far) {
+      window.clearTimeout(this.hold);
+      this.gesture = this.mouse && this.button === 0 ? 'frame' : 'pan';
     }
-
-    if (this.gesture === 'marquee' && this.moved) {
-      this.hideSelectionBox();
-      this.game.marqueeSelect(
-        Math.min(this.startX, pointer.x),
-        Math.min(this.startY, pointer.y),
-        Math.max(this.startX, pointer.x),
-        Math.max(this.startY, pointer.y),
-      );
-    } else if (this.gesture === 'pan') {
-      if (now - this.lastTime < 110) {
-        this.game.cameraRig.fling(this.velocityX * 0.9, this.velocityY * 0.9);
-      }
-    } else if (this.gesture === 'tap' && now - this.startTime < 520 && !this.moved && now > this.suppressUntil) {
-      const rect = this.element.getBoundingClientRect();
-      this.game.tapAt(pointer.x - rect.left, pointer.y - rect.top);
-    }
-    this.hideSelectionBox();
-    this.primaryId = -1;
-    if (this.pointers.size === 0) this.gesture = 'none';
+    if (this.gesture !== 'pan') return;
+    const dx = p.x - before.x;
+    const dy = p.y - before.y;
+    this.game.cameraRig.panByScreen(dx, dy);
+    const now = performance.now();
+    const elapsed = Math.max(4, now - this.lastTime) / 1000;
+    this.vx = this.vx * 0.5 + (dx / elapsed) * 0.5;
+    this.vy = this.vy * 0.5 + (dy / elapsed) * 0.5;
+    this.lastTime = now;
   };
 
-  private onWheel = (event: WheelEvent): void => {
-    if (!this.inputAllowed) return;
+  private up = (event: PointerEvent): void => {
+    if (!this.pointers.delete(event.pointerId)) return;
     event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
-    this.game.cameraRig.zoomBy(factor);
-  };
-
-  private updateSelectionBox(ax: number, ay: number, bx: number, by: number): void {
-    const left = Math.min(ax, bx);
-    const top = Math.min(ay, by);
-    this.selectionBox.hidden = false;
-    this.selectionBox.style.left = `${left}px`;
-    this.selectionBox.style.top = `${top}px`;
-    this.selectionBox.style.width = `${Math.abs(bx - ax)}px`;
-    this.selectionBox.style.height = `${Math.abs(by - ay)}px`;
-  }
-
-  private hideSelectionBox(): void {
-    this.selectionBox.hidden = true;
-  }
-
-  private onKeyDown = (event: KeyboardEvent): void => {
-    const target = event.target as HTMLElement | null;
-    if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-    if (event.repeat) return;
-    this.keys.add(event.code);
-    switch (event.code) {
-      case 'Space':
-        event.preventDefault();
-        this.game.togglePause();
-        break;
-      case 'Escape':
-        this.game.cancelModes();
-        break;
-      case 'KeyQ':
-        this.game.cycleIdleVillager();
-        break;
-      case 'KeyV':
-        this.game.toggleMarquee();
-        break;
-      case 'KeyM':
-        this.game.toggleAttackMove();
-        break;
-      case 'KeyX':
-        this.game.stopSelected();
-        break;
-      case 'KeyH':
-        this.game.focusOnTownCenter();
-        break;
-      case 'Delete':
-        this.game.stopSelected();
-        break;
-      case 'Equal':
-      case 'NumpadAdd':
-        this.game.cameraRig.zoomBy(1.12);
-        break;
-      case 'Minus':
-      case 'NumpadSubtract':
-        this.game.cameraRig.zoomBy(1 / 1.12);
-        break;
-      default:
-        break;
+    if (this.gesture === 'pinch') this.gesture = 'spent';
+    if (event.pointerId === this.primary) {
+      const p = this.local(event);
+      if (this.gesture === 'tap') this.game.tapAt(p.x, p.y, this.button === 2);
+      else if (this.gesture === 'pan' && performance.now() - this.lastTime < 90) this.game.cameraRig.fling(this.vx, this.vy);
+      else if (this.gesture === 'frame') {
+        if (Math.hypot(p.x - this.startX, p.y - this.startY) > SLOP) this.game.marqueeSelect(Math.min(this.startX, p.x), Math.min(this.startY, p.y), Math.max(this.startX, p.x), Math.max(this.startY, p.y));
+        else this.game.tapAt(p.x, p.y, false);
+      }
     }
+    if (this.pointers.size === 0) this.finish();
   };
 
-  private onKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.code);
+  /** The system took the finger (notification, home gesture): nothing is ordered. */
+  private cancel = (event: PointerEvent): void => {
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size === 0) this.finish();
+    else this.gesture = 'spent';
   };
 
-  private clearKeys = (): void => {
-    this.keys.clear();
+  private wheel = (event: WheelEvent): void => {
+    if (!this.game.accepting) return;
+    event.preventDefault();
+    const p = this.local(event);
+    this.game.cameraRig.zoomBy(Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * 0.0016), p.x, p.y);
+  };
+
+  private drawBox(ax: number, ay: number, bx: number, by: number): void {
+    const rect = this.element.getBoundingClientRect();
+    this.box.hidden = false;
+    this.box.style.cssText = `left:${rect.left + Math.min(ax, bx)}px;top:${rect.top + Math.min(ay, by)}px;width:${Math.abs(bx - ax)}px;height:${Math.abs(by - ay)}px`;
+  }
+
+  private keyDown = (event: KeyboardEvent): void => {
+    if ((event.target as HTMLElement | null)?.closest?.('input,select,textarea')) return;
+    if (event.code === 'Space' && !(event.target as HTMLElement | null)?.closest?.('button')) {
+      event.preventDefault();
+      if (!event.repeat) this.game.togglePause();
+      return;
+    }
+    if (!this.game.accepting) return;
+    if (event.code === 'Escape') {
+      this.game.cancelModes();
+      return;
+    }
+    const slot = slotFromKeyCode(event.code);
+    if (slot > 0) {
+      event.preventDefault();
+      if (event.ctrlKey || event.metaKey || event.shiftKey) this.game.assignGroup(slot);
+      else if (event.altKey) this.game.assignGroup(slot, true);
+      else this.game.recallGroup(slot);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) return;
+    this.keys.add(event.code);
+    if (event.repeat) return;
+    if (event.code === 'KeyQ') this.game.cycleIdleVillager();
+    else if (event.code === 'KeyE') this.game.selectAllMilitary();
+    else if (event.code === 'KeyF') this.game.toggleAttackMove();
+    else if (event.code === 'KeyR') this.game.callPower();
+    else if (event.code === 'KeyX') this.game.stopSelected();
+    else if (event.code === 'KeyH') this.game.focusOnTownCenter();
+    else if (event.code === 'Equal' || event.code === 'NumpadAdd') this.game.cameraRig.zoomBy(1.15);
+    else if (event.code === 'Minus' || event.code === 'NumpadSubtract') this.game.cameraRig.zoomBy(1 / 1.15);
   };
 
   update(dt: number): void {
-    if (!this.inputAllowed || this.keys.size === 0) return;
-    let dx = 0;
-    let dy = 0;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) dx -= 640 * dt;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dx += 640 * dt;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) dy -= 640 * dt;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) dy += 640 * dt;
-    if (dx !== 0 || dy !== 0) this.game.cameraRig.panByScreen(dx, dy);
-  }
-
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.element.removeEventListener('pointerdown', this.onPointerDown);
-    this.element.removeEventListener('pointermove', this.onPointerMove);
-    this.element.removeEventListener('pointerup', this.onPointerUp);
-    this.element.removeEventListener('pointercancel', this.onPointerUp);
-    this.element.removeEventListener('wheel', this.onWheel);
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
-    this.selectionBox.remove();
+    if (!this.game.accepting || this.keys.size === 0) return;
+    const held = (...codes: string[]) => codes.some((code) => this.keys.has(code));
+    const step = 760 * dt;
+    const dx = (held('KeyA', 'ArrowLeft') ? step : 0) - (held('KeyD', 'ArrowRight') ? step : 0);
+    const dy = (held('KeyW', 'ArrowUp') ? step : 0) - (held('KeyS', 'ArrowDown') ? step : 0);
+    if (dx || dy) this.game.cameraRig.panByScreen(dx, dy);
   }
 }

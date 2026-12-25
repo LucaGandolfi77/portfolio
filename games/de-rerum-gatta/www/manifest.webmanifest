@@ -1,7 +1,7 @@
 {
   "name": "De Rerum Gatta — Il Giardino dell'Universo",
   "short_name": "De Rerum Gatta",
-  "description": "Un giardino segreto, 18 gatti filosofi e l'universo che fa le fusa. Un diorama 3D cozy, 18 minigiochi, citazioni letterarie e filosofia. PWA offline.",
+  "description": "A secret garden, 20 philosopher cats and a purring universe. A cozy 3D diorama, 20 minigames, literary quotations and philosophy. Offline IT/EN PWA.",
   "lang": "it",
   "categories": ["education", "games", "books"],
   "start_url": "./index.html",

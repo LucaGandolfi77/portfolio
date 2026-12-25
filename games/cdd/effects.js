@@ -7,10 +7,12 @@ let flashColor = null;
 let flashAlpha = 0;
 let shakePower = 0;
 
-const CONFETTI_COLORS = ['#d9a441', '#a81d2a', '#1e5a38', '#f7ecd8', '#f0c96b'];
+const CONFETTI_COLORS = ['#f4cf7a', '#e0263a', '#39a96b', '#fff3dc', '#ffdc3d'];
+
+import { Settings } from './settings.js';
 
 function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return Settings.reducedMotion();
 }
 
 export const FX = {
@@ -135,7 +137,7 @@ export const FX = {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = Math.max(3, t.size * 0.18);
-      ctx.strokeStyle = 'rgba(22, 13, 9, 0.85)';
+      ctx.strokeStyle = 'rgba(8, 2, 4, 0.92)';
       ctx.lineJoin = 'round';
       ctx.strokeText(t.text, 0, 0);
       ctx.fillStyle = t.color;

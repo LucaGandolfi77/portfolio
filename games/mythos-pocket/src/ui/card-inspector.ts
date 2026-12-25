@@ -112,10 +112,46 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
   const previousMode = ctx.sceneManager.getMode();
   ctx.sceneManager.setMode('card');
 
-  let card3d: Card3DInstance | null = createCard3D(card, equippedFlair);
-  card3d.group.position.set(0, 0.35, 0.9);
-  card3d.group.scale.setScalar(1.05);
-  ctx.sceneManager.scene.add(card3d.group);
+  const appEl = document.getElementById('app');
+  appEl?.classList.add('inspecting');
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay card-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', `${card.name[lang]} - ${card.title[lang]}`);
+  modal.dataset.cardSource = 'loading';
+  modal.style.background =
+    'linear-gradient(180deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.42) 56%, rgba(12, 8, 5, 0.94) 100%)';
+
+  let closed = false;
+  let card3d: Card3DInstance | null = null;
+  const mountCard3D = (next: Card3DInstance) => {
+    if (closed) {
+      next.dispose();
+      return;
+    }
+    if (card3d) {
+      ctx.sceneManager.scene.remove(card3d.group);
+      card3d.dispose();
+    }
+    card3d = next;
+    card3d.group.position.set(0, 0.35, 0.9);
+    card3d.group.scale.setScalar(1.05);
+    ctx.sceneManager.scene.add(card3d.group);
+    modal.dataset.cardSource = String(card3d.group.userData.source ?? 'unknown');
+  };
+  const spawnCard3D = (flair: CardFlair) => {
+    let initial: Card3DInstance;
+    initial = createCard3D(card, flair, (upgraded) => {
+      if (closed || card3d !== initial) {
+        upgraded.dispose();
+        return;
+      }
+      mountCard3D(upgraded);
+    });
+    mountCard3D(initial);
+  };
+  spawnCard3D(equippedFlair);
 
   const unsubScene = ctx.sceneManager.subscribe({
     update(dt, elapsed) {
@@ -125,13 +161,6 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
 
   let stopGyro: (() => void) | null = null;
   let gyroEnabled = false;
-
-  const appEl = document.getElementById('app');
-  appEl?.classList.add('inspecting');
-  const modal = document.createElement('div');
-  modal.className = 'modal-overlay card-modal';
-  modal.style.background =
-    'linear-gradient(180deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.42) 56%, rgba(12, 8, 5, 0.94) 100%)';
 
   const renderModal = () => {
     const curFlair = ctx.profile.equippedFlair[cardId] ?? 'standard';
@@ -174,6 +203,27 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
           </div>`
             : `<p style="font-size:0.72rem;color:var(--muted);margin:0 0 8px;font-style:italic">${card.lore[lang]}</p>`
         }
+        <details class="glossary" id="cardGlossary" data-trigger="${card.trigger}">
+          <summary>📖 ${t('glossary.title')}</summary>
+          <div class="glossary-body">
+            <div class="glossary-row">
+              <strong>${t('glossary.triggerTitle')}: ${t(`glossary.triggers.${card.trigger}`)}</strong>
+              <p>${t(`glossary.${card.trigger}`)}</p>
+            </div>
+            <div class="glossary-row">
+              <strong>${t('battle.ambrosia')}</strong>
+              <p>${t('glossary.ambrosia')}</p>
+            </div>
+            <div class="glossary-row">
+              <strong>${t('common.power')}</strong>
+              <p>${t('glossary.power')}</p>
+            </div>
+            <div class="glossary-row">
+              <strong>${t('glossary.surgeTitle')}</strong>
+              <p>${t('glossary.surge')}</p>
+            </div>
+          </div>
+        </details>
         ${card.rarity === 'mythic' ? keeperWhisper('mythicPull') : ''}
 
         ${
@@ -242,14 +292,7 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
         const fl = b.dataset.flair as CardFlair;
         if (unlockOrEquipFlair(ctx.profile, cardId, fl)) {
           ctx.saveProfile();
-          if (card3d) {
-            ctx.sceneManager.scene.remove(card3d.group);
-            card3d.dispose();
-          }
-          card3d = createCard3D(card, fl);
-          card3d.group.position.set(0, 0.35, 0.9);
-          card3d.group.scale.setScalar(1.05);
-          ctx.sceneManager.scene.add(card3d.group);
+          spawnCard3D(fl);
           renderModal();
         }
       });
@@ -269,6 +312,7 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
     });
 
     modal.querySelector('#closeModalBtn')?.addEventListener('click', () => {
+      closed = true;
       stopGyro?.();
       unsubScene();
       if (card3d) {

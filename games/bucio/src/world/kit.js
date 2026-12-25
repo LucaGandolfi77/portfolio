@@ -8,12 +8,17 @@ import { withCloudShadows } from './cloudlight.js';
  * ogni ambientazione ha il suo file, con gli oggetti cotti nei colori di quel
  * tema, spigoli smussati e occlusione ambientale nei colori dei vertici.
  *
+ * Un kit può anche avere parti animate: i nodi chiamati `<oggetto>__<parte>`
+ * (es. `ruota-panoramica__ruota`) vengono caricati a parte con il loro perno,
+ * così il gioco li fa ruotare attorno all'asse giusto. C'è poi un kit
+ * speciale `kit-powers.glb` con le gemme dei potenziamenti.
+ *
  * Sono facoltativi, ed è questo il backup: finché il kit non arriva, se non
  * si carica o se un oggetto non c'è, il prop usa la sua geometria procedurale
- * (props.js, props-extra.js, props-new.js). Il gioco funziona sempre.
+ * (props.js, props-extra.js, props-new.js, props-show.js). Il gioco funziona sempre.
  */
-const kits = new Map(); // tema → Map(id → BufferGeometry)
-const loading = new Map(); // tema → Promise<boolean>
+const kits = new Map(); // tema -> { statics: Map(id -> BufferGeometry), parts: Map(id -> [{name, geometry, pivot}]) }
+const loading = new Map(); // tema -> Promise<boolean>
 
 /** Copia un attributo in float semplici (il kit è quantizzato). */
 function floats(a) {
@@ -25,7 +30,9 @@ function floats(a) {
 }
 
 function readParts(gltf) {
-  const parts = new Map();
+  const statics = new Map();
+  const partMaps = new Map();
+  const worldPos = new THREE.Vector3();
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -36,7 +43,6 @@ function readParts(gltf) {
       if (a) geo.setAttribute(name, floats(a));
     }
     if (src.index) geo.setIndex(src.index.clone());
-    geo.applyMatrix4(o.matrixWorld);
     const col = geo.getAttribute('color');
     if (!col) return; // senza colori cotti l'oggetto resta procedurale
     // L'alfa del colore cotto dice cosa brilla di luce propria (lampade,
@@ -53,16 +59,46 @@ function readParts(gltf) {
       geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
     }
     geo.setAttribute('glow', new THREE.BufferAttribute(glow, 1));
+    // gltfpack tiene i nomi sui nodi e chiama le mesh mesh_N
+    let name = !o.name || /^mesh_\d+$/.test(o.name) ? o.parent?.name ?? '' : o.name;
+    if (!name || /^mesh_\d+$/.test(name)) name = o.parent?.name ?? '';
+    const sep = name.indexOf('__');
+    if (sep > 0) {
+      // parte animata: geometria locale al perno e perno in coordinate mondo.
+      // gltfpack aggiunge un nodo mesh quantizzato sotto il nodo con il nome:
+      // il perno è la posizione del nodo con il nome, non del suo figlio mesh.
+      const id = name.slice(0, sep);
+      const partName = name.slice(sep + 2);
+      let holder = o;
+      for (let cur = o; cur; cur = cur.parent) {
+        if (cur.name === name) {
+          holder = cur;
+          break;
+        }
+      }
+      holder.getWorldPosition(worldPos);
+      geo.applyMatrix4(o.matrixWorld);
+      geo.translate(-worldPos.x, -worldPos.y, -worldPos.z);
+      let map = partMaps.get(id);
+      if (!map) partMaps.set(id, (map = new Map()));
+      map.set(partName, {
+        name: partName,
+        geometry: geo,
+        pivot: [worldPos.x, worldPos.y, worldPos.z],
+      });
+    } else {
+      geo.applyMatrix4(o.matrixWorld);
+      statics.set(name, geo);
+    }
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
-    // gltfpack tiene i nomi sui nodi e chiama le mesh mesh_N
-    const name = !o.name || /^mesh_\d+$/.test(o.name) ? o.parent?.name ?? '' : o.name;
-    parts.set(name, geo);
   });
-  return parts;
+  const parts = new Map();
+  for (const [id, map] of partMaps) parts.set(id, [...map.values()]);
+  return { statics, parts };
 }
 
-/** Carica il kit di un'ambientazione (una volta sola). Risolve sempre: true se c'è. */
+/** Carica il kit di un'ambientazione (o 'powers') una volta sola. Risolve sempre: true se c'è. */
 export function loadKit(themeId) {
   let p = loading.get(themeId);
   if (!p) {
@@ -72,9 +108,9 @@ export function loadKit(themeId) {
     p = loader
       .loadAsync(url)
       .then((gltf) => {
-        const parts = readParts(gltf);
-        kits.set(themeId, parts);
-        return parts.size > 0;
+        const read = readParts(gltf);
+        kits.set(themeId, read);
+        return read.statics.size + read.parts.size > 0;
       })
       .catch((err) => {
         console.warn(`[bucio] kit "${themeId}" non caricato, uso i modelli procedurali:`, err);
@@ -93,12 +129,19 @@ export function kitReady(themeId, ms = 4000) {
 
 /** Quanti oggetti del kit sono pronti per un tema (lo legge anche il test E2E). */
 export function kitSize(themeId) {
-  return kits.get(themeId)?.size ?? 0;
+  const kit = kits.get(themeId);
+  if (!kit) return 0;
+  return new Set([...kit.statics.keys(), ...kit.parts.keys()]).size;
 }
 
 /** La geometria scolpita di un prop in un tema, se il kit c'è. */
 export function kitGeometry(id, themeId) {
-  return kits.get(themeId)?.get(id);
+  return kits.get(themeId)?.statics.get(id);
+}
+
+/** Le parti animate (pale, ruote, lancette...) di un prop, se il kit le ha. */
+export function kitParts(id, themeId) {
+  return kits.get(themeId)?.parts.get(id) ?? null;
 }
 
 let material = null;

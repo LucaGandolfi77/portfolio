@@ -1,9 +1,9 @@
 {
   "name": "crown-and-keep",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.6.0",
   "type": "module",
-  "description": "Crown & Keep — a mobile-first medieval RTS PWA with a fixed-step simulation, worker pathfinding, instanced Three.js rendering, GPU fog of war and Blender-authored low-poly assets.",
+  "description": "Crown & Keep: an original medieval real-time strategy game for phones, with animated Blender characters, a campaign and skirmishes, offline.",
   "scripts": {
     "dev": "vite --host",
     "dev:https": "vite --host --mode https",
@@ -11,8 +11,11 @@
     "preview": "vite preview --host --port 4443",
     "preview:https": "vite preview --host --port 4443 --mode https",
     "typecheck": "tsc --noEmit",
-    "icons": "node scripts/gen-icons.mjs",
-    "blender": "blender --background --python blender/generate_pack.py -- --out public/models"
+    "icons": "blender --background --factory-startup --python blender/build_icons.py",
+    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py && blender --background --factory-startup --python blender/build_folk.py",
+    "test": "vitest run",
+    "matches": "MATCHES=campaign,skirmish vitest run tests/matches.test.ts --disable-console-intercept",
+    "budget": "node scripts/budget.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"
@@ -23,17 +26,19 @@
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "typescript": "^5.9.2",
     "vite": "^8.3.4",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "portfolio": {
     "build": "build",
     "out": "site",
-    "publishAt": "games/crown-and-keep/site"
+    "publishAt": "games/crown-and-keep/site",
+    "test": "test"
   },
   "versioning": {
     "id": "crown-and-keep",
     "type": "game",
-    "status": "alpha",
-    "releaseDate": "2026-12-10"
+    "status": "beta",
+    "releaseDate": "2026-12-24"
   }
 }

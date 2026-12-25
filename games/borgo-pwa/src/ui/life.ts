@@ -1,7 +1,7 @@
 import { journeyStops } from '../game/donninoJourney';
 import { donninoHints, donninoMemoryLabel } from '../game/donnino';
 import { localTime } from '../simulation/Seasons';
-import { historicalEras } from '../data/historicalEras';
+import { historicalEras, historyNoteIds } from '../data/historicalEras';
 import { epochOrder, isAlternateEpoch } from '../game/epochs';
 import { renderJobs } from '../jobs/panels';
 import { barStaff, paperHeadline } from '../game/townMemory';
@@ -277,7 +277,7 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
   memories.forEach((m, j) => {
     if (l.memories.includes(m)) line(postcards[j][i], cards);
   });
-  const history=section(t('Taccuino delle epoche','Era journal')+' · '+l.historyRead.length+'/30');
+  const history=section(t('Taccuino delle epoche','Era journal')+' · '+l.historyRead.length+'/'+historyNoteIds.length);
   line(t('Esplora i punti dorati negli scenari dello Specchio temporale.',
     'Explore the golden markers in the Time Mirror scenes.'),history);
   for(const epoch of epochOrder){

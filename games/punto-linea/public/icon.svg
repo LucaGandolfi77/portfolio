@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d3850"/><stop offset="1" stop-color="#0a1421"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".44" r=".55">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7dc95"/><stop offset="1" stop-color="#b58a3c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="230" r="210" fill="url(#glow)"/>
+  <g fill="#eef4f7" opacity=".55">
+    <circle cx="92" cy="110" r="5"/><circle cx="146" cy="72" r="3"/><circle cx="418" cy="118" r="4"/>
+    <circle cx="392" cy="70" r="3"/><circle cx="78" cy="196" r="3"/><circle cx="440" cy="204" r="4"/>
+  </g>
+  <!-- signal arcs -->
+  <g fill="none" stroke="#ffd27a" stroke-width="12" stroke-linecap="round" opacity=".85">
+    <path d="M352 104 Q392 144 352 184"/>
+    <path d="M378 78 Q438 144 378 210" opacity=".55"/>
+  </g>
+  <!-- morse marks -->
+  <g fill="#f4e6c8">
+    <circle cx="118" cy="126" r="13"/>
+    <rect x="152" y="114" width="48" height="24" rx="12"/>
+    <circle cx="226" cy="126" r="13"/>
+    <circle cx="258" cy="126" r="13"/>
+    <rect x="292" y="114" width="48" height="24" rx="12" opacity=".55"/>
+  </g>
+  <!-- telegraph key -->
+  <rect x="74" y="352" width="364" height="58" rx="22" fill="#6d4d33" stroke="#241c17" stroke-width="14"/>
+  <rect x="100" y="330" width="88" height="30" rx="11" fill="url(#brass)" stroke="#241c17" stroke-width="12"/>
+  <rect x="322" y="330" width="76" height="30" rx="11" fill="url(#brass)" stroke="#241c17" stroke-width="12"/>
+  <path d="M126 332 L392 250" stroke="#241c17" stroke-width="46" stroke-linecap="round"/>
+  <path d="M126 332 L392 250" stroke="url(#brass)" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="394" cy="222" r="62" fill="#241c17"/>
+  <circle cx="394" cy="222" r="50" fill="#333c47"/>
+  <circle cx="380" cy="204" r="16" fill="#8da0b4" opacity=".6"/>
+  <circle cx="126" cy="332" r="18" fill="#f7dc95" stroke="#241c17" stroke-width="10"/>
+  <!-- scarf ribbon -->
+  <path d="M96 424 Q160 450 226 428 Q300 404 384 430" fill="none" stroke="#c8553d" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="430" cy="318" r="12" fill="#ffd27a"/>
+</svg>

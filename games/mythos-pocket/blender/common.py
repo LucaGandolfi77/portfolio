@@ -112,9 +112,13 @@ def parent(obj, root):
 class Piece:
     """Collects sculpted vertex-coloured primitives into one mesh."""
 
-    def __init__(self, name, default_mat="stone"):
+    def __init__(self, name, default_mat="stone", materials=None):
         self.name = name
         self.default_mat = default_mat
+        self.materials = materials
+        self.mat_index = (
+            {m.name: i for i, m in enumerate(materials)} if materials is not None else MAT_INDEX
+        )
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.color.new("Col")
         self.deform = self.bm.verts.layers.deform.verify()
@@ -137,7 +141,7 @@ class Piece:
             bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
         c = (*rgb(color), 1.0)
         mkey = "glow" if glow else (mat or self.default_mat)
-        mi = MAT_INDEX.get(mkey, 0)
+        mi = self.mat_index.get(mkey, 0)
         g = self._group(bone) if bone else None
         vmap = {}
         for v in tmp.verts:
@@ -299,7 +303,7 @@ class Piece:
         mesh = bpy.data.meshes.new(name or self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
-        for m in ensure_materials():
+        for m in (self.materials if self.materials is not None else ensure_materials()):
             mesh.materials.append(m)
         obj = bpy.data.objects.new(name or self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)

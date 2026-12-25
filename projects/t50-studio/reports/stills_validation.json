@@ -1,0 +1,63 @@
+{
+  "files": {
+    "01_hero_front.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1667684
+    },
+    "02_top_plate.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1718388
+    },
+    "03_detail_knurling.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1809974
+    },
+    "04_rear_lcd.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1640885
+    },
+    "05_lens_macro.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1863283
+    },
+    "06_studio_wide.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1541624
+    },
+    "contact_sheet.jpg": {
+      "exists": true,
+      "bytes": 242402
+    }
+  },
+  "ok": true
+}

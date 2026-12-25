@@ -1,0 +1,8 @@
+node_modules/
+dist/
+blender/kit.raw.glb
+blender/textures/
+blender/__pycache__/
+__pycache__/
+*.pyc
+.DS_Store

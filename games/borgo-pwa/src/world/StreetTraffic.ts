@@ -7,9 +7,9 @@ import { createCar, createBike } from './vehicles';
 import { animateWalk, createPerson, type PersonRig } from './person';
 import type { CollisionWorld } from '../data/colliders';
 import { distance, mobilityGraph, type Closure, type MapPoint } from '../simulation/MobilityGraph';
-import { StreetMobility, signalPhase, type Axis, type StreetActor, type StreetKind } from '../simulation/StreetMobility';
+import { StreetMobility, signalPhase, type Axis, type StreetActor, type StreetKind, type Threat } from '../simulation/StreetMobility';
 
-type Visual={group:THREE.Group; rig?:PersonRig; pedal?:(d:number)=>void; wheels?:THREE.Group[]};
+type Visual={group:THREE.Group; rig?:PersonRig; pedal?:(d:number)=>void; wheels?:THREE.Group[]; brake?:THREE.Mesh; fog?:THREE.Object3D};
 type Lamp={node:number; axis:Axis; position:THREE.Vector3; heading:number};
 
 export function utilityVehicle(bus:boolean) {
@@ -35,9 +35,33 @@ export function utilityVehicle(bus:boolean) {
   return {group};
 }
 
+/** Two tail lamps that glow when the vehicle brakes; owned by the vehicle and disposed with it. */
+function brakeLights(group:THREE.Group,kind:StreetKind){
+  const length=kind==='bus'?9:kind==='van'?4.7:3.6, width=kind==='bus'?2.35:kind==='van'?1.9:1.6, y=kind==='car'?.74:.82;
+  const geo=new THREE.BoxGeometry(.34,.16,.05), mat=new THREE.MeshBasicMaterial({color:0xff2a1a});
+  const lamps=new THREE.Mesh(geo,mat);
+  lamps.position.set(-width*.34,y,-length/2-.08);
+  const twin=new THREE.Mesh(geo,mat);twin.position.x=width*.68;lamps.add(twin);
+  lamps.visible=false;group.add(lamps);
+  return lamps;
+}
+
+/** Two soft cones of light ahead of a vehicle: fog lamps, shown only in thick fog. */
+function fogBeams(group:THREE.Group,kind:StreetKind):THREE.Object3D {
+  const beams=new THREE.Group();
+  const front=kind==='bus'?5.4:kind==='van'?2.6:1.9, half=kind==='car'?0.58:0.8;
+  const material=new THREE.MeshBasicMaterial({color:0xfff1c4,transparent:true,opacity:.16,depthWrite:false,
+    blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+  const cone=new THREE.ConeGeometry(1.25,7,10,1,true).rotateX(-Math.PI/2).translate(0,0,3.5);
+  for(const x of [-half,half]){
+    const beam=new THREE.Mesh(cone,material);beam.position.set(x,0.5,front);beam.scale.set(1,.42,1);beams.add(beam);
+  }
+  beams.visible=false;beams.name='fog-beams';group.add(beams);
+  return beams;
+}
 function visual(kind:StreetKind,index:number):Visual {
-  if(kind==='bus'||kind==='van')return utilityVehicle(kind==='bus');
-  if(kind==='car')return createCar([0x8e5145,0x526d7d,0xc7b68f,0x58705a,0xb3b6b4][index%5],index%2===0);
+  if(kind==='bus'||kind==='van'){const v:Visual=utilityVehicle(kind==='bus');v.brake=brakeLights(v.group,kind);v.fog=fogBeams(v.group,kind);return v;}
+  if(kind==='car'){const v:Visual=createCar([0x8e5145,0x526d7d,0xc7b68f,0x58705a,0xb3b6b4][index%5],index%2===0);v.brake=brakeLights(v.group,kind);v.fog=fogBeams(v.group,kind);return v;}
   if(kind==='bike') {
     const model=createBike([0x9d503b,0x52766d,0x607a9c][index%3]);
     if(model.rider) {
@@ -70,6 +94,9 @@ export class StreetTraffic {
   private lamps:Lamp[]=[];
   private lights:THREE.InstancedMesh;
   private lastLight=-1;
+  private foggy=false;
+  /** Thick fog: drivers slow down to about half speed and switch on their fog lamps. */
+  setFog(thick:boolean){this.foggy=thick;this.simulation.pace=thick?.55:1;}
   constructor(scene:THREE.Scene, collision:CollisionWorld) {
     this.scene=scene;
     const graph=mobilityGraph();
@@ -138,12 +165,12 @@ export class StreetTraffic {
     }
     this.lights.frustumCulled=false;scene.add(this.lights);
   }
-  update(dt:number,minute:number,observer:MapPoint,visible:boolean,eco:boolean,closures:Closure[]) {
+  update(dt:number,minute:number,observer:MapPoint,visible:boolean,eco:boolean,closures:Closure[],threat:Threat|null=null) {
     for(const m of this.models)if(m)m.group.visible=false;
     this.lights.visible=visible;
     if(visible){
       this.simulation.setClosures(closures);
-      this.simulation.update(dt,minute,observer);
+      this.simulation.update(dt,minute,observer,threat);
     }
     const radius=eco?65:155;
     const pending:{i:number;d:number}[]=[];
@@ -179,6 +206,14 @@ export class StreetTraffic {
       const m=this.models[i];
       if(!m || !a.visible || distance(a,observer)>radius)return;
       m.group.visible=true;m.group.position.set(a.x,0.025,a.z);m.group.rotation.y=a.heading;
+      if(m.brake)m.brake.visible=!!a.braking;
+      if(m.fog)m.fog.visible=this.foggy;
+      if(a.kind==='walker' && (a.dodge??0)>.01){
+        // Step aside with a small startled hop, then drift back to the path.
+        const k=a.dodge!;
+        m.group.position.x+=(a.dodgeX??0)*1.9*k;m.group.position.z+=(a.dodgeZ??0)*1.9*k;
+        m.group.position.y+=a.hop??0;
+      }
       if(m.rig)animateWalk(m.rig,minute*6+i,0.8,dt);
       m.pedal?.(a.speed*dt);
       for(const wheel of m.wheels??[])wheel.rotation.x+=a.speed*dt/0.35;

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Morfalia">
-  <meta name="description" content="MORFALIA — Avventura cozy mobile PWA: risveglia un mondo sopito, copia i poteri dei Biomini, costruisci 30 habitat e svela il segreto dei Custodi.">
+  <meta name="description" content="MORFALIA — Avventura cozy mobile PWA: risveglia un mondo sopito, ricevi gli innesti dei Biomini, costruisci 50 habitat e svela il segreto dei Custodi.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.svg">
@@ -29,8 +29,8 @@
         <p class="title-eyebrow">Cronache della Valle Silente</p>
         <h1 class="title-logo">MORFALIA</h1>
         <p class="title-tagline">
-          Risvegliati nei panni di <strong>Mimo</strong> in una terra addormentata.
-          Impara i poteri dei <strong>Biomini</strong>, plasma 5 immense regioni 3D, crea 50 habitat e scopri cosa accadde agli antichi Custodi.
+          Sei <strong>Gemma</strong>, un seme di porcellana in una valle dove le campane tacciono.
+          Fai amicizia con i <strong>Biomini</strong>, ricevi i loro innesti, plasma 5 immense regioni 3D, crea 50 habitat e scopri cosa accadde agli antichi Custodi.
         </p>
         <div class="title-actions">
           <button id="btn-continue" class="btn-primary hidden" type="button">
@@ -45,7 +45,7 @@
           </div>
         </div>
         <p class="title-footnote">6 Capitoli + Epilogo · 56 Biomini · 50 Habitat · 100% Offline 3D PWA</p>
-        <p class="title-footnote">Personaggi: <a href="https://kenney.nl/assets/mini-characters" target="_blank" rel="noopener">Mini Characters di Kenney</a> (CC0) · three.js (MIT)</p>
+        <p class="title-footnote">Gemma, Orsola e i 7 Custodi: modelli originali in Blender · three.js (MIT)</p>
       </div>
     </div>
 
@@ -69,7 +69,7 @@
           <span id="hud-weather-icon">☀️</span>
           <span id="hud-clock">G1 · 08:00</span>
         </div>
-        <div class="glass-pill energy-pill" title="Energia di Mimo">
+        <div class="glass-pill energy-pill" title="Energia di Gemma">
           <span>⚡</span>
           <div class="energy-bar"><div id="hud-energy-fill"></div></div>
           <span id="hud-energy-text">100</span>
@@ -83,7 +83,10 @@
     <!-- Active Quest Tracker Banner -->
     <button id="quest-banner" class="quest-banner hidden" type="button" title="Apri Diario Storia">
       <span class="quest-badge" id="quest-chapter-badge">Cap. 1</span>
-      <span class="quest-text" id="quest-objective-text">Parla col Prof. Intreccio</span>
+      <span class="quest-lines">
+        <span class="quest-text" id="quest-objective-text">Parla con Orsola</span>
+        <span class="quest-hint" id="quest-hint"></span>
+      </span>
       <span class="quest-arrow">›</span>
     </button>
 
@@ -100,7 +103,7 @@
     <footer id="hud-bottom" class="hud hidden">
       <!-- Mimic Powers Hotbar -->
       <div class="power-bar-wrap">
-        <div id="power-bar" class="power-bar" role="toolbar" aria-label="Poteri di Mimo"></div>
+        <div id="power-bar" class="power-bar" role="toolbar" aria-label="Innesti di Gemma"></div>
       </div>
 
       <!-- Main Action & Navigation Dock -->
@@ -124,7 +127,7 @@
         </button>
         <button class="dock-btn" data-panel="dex" type="button">
           <span class="dock-icon">🐾</span>
-          <span class="dock-label">Biopedex</span>
+          <span class="dock-label">Canti</span>
           <span class="dock-dot hidden" id="dot-dex"></span>
         </button>
         <button class="dock-btn" data-panel="habitats" type="button">
@@ -140,11 +143,11 @@
 
     <!-- Dialog Box Overlay -->
     <div id="dialog-box" class="dialog-box hidden" role="dialog" aria-live="polite">
-      <div class="dialog-portrait" id="dialog-portrait">🌿</div>
+      <div class="dialog-portrait" id="dialog-portrait">🔔</div>
       <div class="dialog-body">
         <div class="dialog-header">
-          <strong id="dialog-speaker">Prof. Intreccio</strong>
-          <span id="dialog-role" class="dialog-role">Custode Botanico</span>
+          <strong id="dialog-speaker">Orsola</strong>
+          <span id="dialog-role" class="dialog-role">Campanaia della Valle</span>
         </div>
         <p id="dialog-text"></p>
         <div id="dialog-choices" class="dialog-choices"></div>

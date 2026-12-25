@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040e2b">
+  <title>TG Bar Blu</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <strong id="logo"></strong>
+      <div class="live">IN DIRETTA</div>
+      <time></time>
+    </header>
+    <div class="strip"><b></b><span></span></div>
+    <section id="screen" tabindex="-1"></section>
+    <p id="error" role="alert"></p>
+    <footer><small id="offline"></small><button id="reset">Azzera serata</button></footer>
+  </main>
+</body>
+</html>

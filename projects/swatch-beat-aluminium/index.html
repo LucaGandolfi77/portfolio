@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1013">
+  <meta name="description" content="Beat Aluminium: omaggio PWA interattivo al leggendario Swatch Beat Aluminium. Display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, fusi orari, calendario, metronomo, calcolatrice, vista 3D Blender, easter egg e funzionamento offline.">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Beat Aluminium — Swatch .beat · Internet Time PWA">
+  <meta property="og:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium con LCD a segmenti, 9 modalità più una segreta, vista 3D generata con Blender ed easter egg.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Beat Aluminium — Swatch .beat · Internet Time PWA">
+  <meta name="twitter:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium.">
+  <meta name="twitter:image" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/icons/og-image.png">
+  <title>Beat Aluminium — Swatch .beat · Internet Time PWA</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="backdrop__glow backdrop__glow--a"></span>
+    <span class="backdrop__glow backdrop__glow--b"></span>
+    <span class="backdrop__grid"></span>
+    <span class="backdrop__grain"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="topbar__back" href="../../projects.html" aria-label="Torna ai progetti del portfolio">← Projects</a>
+    <div class="topbar__mark" aria-hidden="true"><span>@</span> internet time</div>
+    <div class="topbar__actions">
+      <button class="icon-btn" id="btnStudioTop" type="button" aria-label="Apri la vista 3D" title="Vista 3D — V">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.2 3.6 6.8v10.4L12 21.8l8.4-4.6V6.8L12 2.2zm0 2.3 5.9 3.2L12 10.9 6.1 7.7 12 4.5zM5.6 9.4l5.4 3v6.5l-5.4-3V9.4zm7.4 9.5v-6.5l5.4-3v6.5l-5.4 3z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHeaderSound" type="button" aria-label="Attiva o disattiva i suoni" aria-pressed="true" title="Suoni (S)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-8.7v2.1a6.5 6.5 0 0 1 0 13.2v2.1a8.5 8.5 0 0 0 0-17.4z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHeaderSettings" type="button" aria-label="Apri impostazioni" title="Impostazioni">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-2-3.5-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.7 7.7 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="watch-stage" aria-label="Orologio Beat Aluminium">
+      <div class="watch-tilt" id="watchTilt">
+        <div class="watch" id="watch" data-mode="beat" data-light="off" data-ringing="off" data-edit="none">
+          <div class="bracelet bracelet--top" aria-hidden="true">
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+          </div>
+
+          <div class="watch-body">
+            <div class="lugs lugs--top" aria-hidden="true"></div>
+            <div class="lugs lugs--bottom" aria-hidden="true"></div>
+            <div class="case" id="case">
+              <span class="case__rim" aria-hidden="true"></span>
+              <svg class="bezel-print" viewBox="0 0 400 400" aria-hidden="true">
+                <defs>
+                  <path id="bezelArcTop" d="M 82 89 A 172 172 0 0 1 318 89"></path>
+                  <path id="bezelArcBottom" d="M 48 271 A 168 168 0 0 0 352 271"></path>
+                </defs>
+                <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"></circle>
+                <circle cx="200" cy="200" r="183" fill="none" stroke="rgba(18,22,26,.28)" stroke-width="1"></circle>
+                <circle cx="200" cy="200" r="143" fill="none" stroke="rgba(18,22,26,.34)" stroke-width="1.2"></circle>
+                <circle cx="200" cy="200" r="138" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"></circle>
+                <g class="bezel-ticks" id="bezelTicks" stroke="rgba(24,28,33,.5)" stroke-width="1.5" stroke-linecap="round"></g>
+                <text class="bezel-logo" text-anchor="middle">
+                  <textPath href="#bezelArcTop" startOffset="50%">swatch</textPath>
+                </text>
+                <text class="bezel-sub" text-anchor="middle">
+                  <textPath href="#bezelArcBottom" startOffset="50%">.beat · aluminium</textPath>
+                </text>
+              </svg>
+
+              <div class="dial-mask" aria-hidden="true">
+                <div class="lcd-frame">
+                  <div class="lcd" id="lcd">
+                    <div class="lcd__top">
+                      <span class="ann ann-mode" id="annMode">INTERNET TIME</span>
+                      <span class="ann-group">
+                        <span class="ann" id="annRun">RUN</span>
+                        <span class="ann" id="annPm">PM</span>
+                        <span class="ann ann-bell" id="annBell">
+                          <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 1.5a4 4 0 0 0-4 4v2.6L2.6 10v1h10.8v-1L12 8.1V5.5a4 4 0 0 0-4-4zm0 13a1.8 1.8 0 0 0 1.7-1.2H6.3A1.8 1.8 0 0 0 8 14.5z" fill="currentColor"/></svg>
+                        </span>
+                      </span>
+                    </div>
+                    <div class="lcd__center">
+                      <div class="lcd__main" id="lcdMain"></div>
+                      <canvas class="lcd-game" id="lcdGame" width="124" height="56" hidden aria-hidden="true"></canvas>
+                    </div>
+                    <div class="lcd__sub" id="lcdSub">BMT 00:00:00</div>
+                    <div class="lcd__scan" aria-hidden="true"></div>
+                    <div class="lcd__glow" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass" aria-hidden="true">
+                <span class="glass__streak"></span>
+                <span class="glass__streak glass__streak--b"></span>
+                <span class="glass__vignette"></span>
+              </div>
+
+              <button class="side-btn side-btn--lt" id="btnMode" data-action="mode" type="button" aria-label="Modalità (M)" title="Modalità — M"><span class="side-btn__cap"></span></button>
+              <button class="side-btn side-btn--lb" id="btnLight" data-action="light" type="button" aria-label="Retroilluminazione (L)" title="Luce — L"><span class="side-btn__cap"></span></button>
+              <button class="side-btn side-btn--rt" id="btnStart" data-action="start" type="button" aria-label="Avvia o conferma (Spazio)" title="Start — Spazio"><span class="side-btn__cap"></span></button>
+              <button class="side-btn side-btn--rb" id="btnReset" data-action="reset" type="button" aria-label="Azzera o cambia campo (R)" title="Reset — R"><span class="side-btn__cap"></span></button>
+              <span class="case-mark case-mark--lt" aria-hidden="true">MODE</span>
+              <span class="case-mark case-mark--lb" aria-hidden="true">LIGHT</span>
+              <span class="case-mark case-mark--rt" aria-hidden="true">START</span>
+              <span class="case-mark case-mark--rb" aria-hidden="true">RESET</span>
+            </div>
+            <div class="case-shadow" aria-hidden="true"></div>
+          </div>
+
+          <div class="bracelet bracelet--bottom" aria-hidden="true">
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+            <div class="link-row"><span class="link link--side"></span><span class="link link--center"></span><span class="link link--side"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Manuale e controlli">
+      <p class="panel__kicker">Swatch .beat · 1998 → 2026</p>
+      <h1 class="panel__title">Beat <span>Aluminium</span></h1>
+      <p class="panel__lead">Il tempo di Internet in <strong>1000 .beat</strong> al giorno: nessun fuso orario, nessuna ambiguità. Un omaggio interattivo al leggendario orologio digitale in alluminio.</p>
+
+      <div class="readings" aria-label="Letture in tempo reale">
+        <div class="reading reading--primary"><span class="reading__label">Ora Internet</span><span class="reading__value" id="readBeat">@000</span></div>
+        <div class="reading"><span class="reading__label">BMT · UTC+1</span><span class="reading__value" id="readBmt">00:00:00</span></div>
+        <div class="reading"><span class="reading__label">Ora locale</span><span class="reading__value" id="readLocal">00:00:00</span></div>
+        <div class="reading"><span class="reading__label">Data</span><span class="reading__value" id="readDate">—</span></div>
+      </div>
+
+      <div class="beat-meter" aria-label="Progresso dei beat nella giornata">
+        <div class="beat-meter__head"><span>@000</span><span id="readBeatFraction">000.0</span><span>@999</span></div>
+        <div class="beat-meter__track" id="beatProgress" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><div class="beat-meter__fill" id="beatFill"></div><div class="beat-meter__marker" id="beatMarker"></div></div>
+        <div class="beat-meter__ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      </div>
+
+      <div class="dock" aria-label="Comandi dell'orologio">
+        <div class="dock__head"><span>Comandi</span><span class="dock__mode" id="dockMode">BEAT</span></div>
+        <div class="dock__grid">
+          <button class="dock-btn" id="dockModeBtn" data-action="mode" type="button"><span class="dock-btn__name">MODE<kbd>M</kbd></span><span class="dock-btn__hint" id="hintMode">cambia schermata</span></button>
+          <button class="dock-btn" id="dockLightBtn" data-action="light" type="button"><span class="dock-btn__name">LIGHT<kbd>L</kbd></span><span class="dock-btn__hint" id="hintLight">retroilluminazione</span></button>
+          <button class="dock-btn dock-btn--accent" id="dockStartBtn" data-action="start" type="button"><span class="dock-btn__name">START<kbd>Spazio</kbd></span><span class="dock-btn__hint" id="hintStart">avvia chrono</span></button>
+          <button class="dock-btn" id="dockResetBtn" data-action="reset" type="button"><span class="dock-btn__name">RESET<kbd>R</kbd></span><span class="dock-btn__hint" id="hintReset">azzera chrono</span></button>
+        </div>
+        <div class="context-row" id="contextRow" hidden>
+          <button class="chip-btn" id="ctxMinus" type="button" aria-label="Diminuisci">−</button>
+          <span class="context-row__label" id="contextLabel">MODIFICA ORE</span>
+          <button class="chip-btn" id="ctxPlus" type="button" aria-label="Aumenta">+</button>
+        </div>
+        <div class="keypad" id="calcPad" hidden aria-label="Tastiera calcolatrice">
+          <button class="keypad__key" type="button" data-calc="7">7</button>
+          <button class="keypad__key" type="button" data-calc="8">8</button>
+          <button class="keypad__key" type="button" data-calc="9">9</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="/" aria-label="Diviso">÷</button>
+          <button class="keypad__key" type="button" data-calc="4">4</button>
+          <button class="keypad__key" type="button" data-calc="5">5</button>
+          <button class="keypad__key" type="button" data-calc="6">6</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="*" aria-label="Per">×</button>
+          <button class="keypad__key" type="button" data-calc="1">1</button>
+          <button class="keypad__key" type="button" data-calc="2">2</button>
+          <button class="keypad__key" type="button" data-calc="3">3</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="-" aria-label="Meno">−</button>
+          <button class="keypad__key keypad__key--clear" type="button" data-calc="C" aria-label="Cancella">C</button>
+          <button class="keypad__key" type="button" data-calc="0">0</button>
+          <button class="keypad__key" type="button" data-calc=".">.</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="+" aria-label="Più">+</button>
+          <button class="keypad__key keypad__key--equals" type="button" data-calc="=" aria-label="Uguale">=</button>
+        </div>
+      </div>
+
+      <div class="panel__foot">
+        <button class="install-btn" id="btnInstall" type="button" hidden>Installa app</button>
+        <button class="ghost-btn" id="btnStudio" type="button">Vista 3D</button>
+        <span class="offline-pill" id="offlinePill"><i aria-hidden="true"></i><span id="offlineText">Pronta offline</span></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footnote">Tribute PWA non ufficiale · offline · tastiera: M / L / Spazio / R / V / ↑ ↓</footer>
+
+  <div class="studio" id="studio" hidden>
+    <div class="studio__backdrop" id="studioBackdrop"></div>
+    <div class="studio__panel" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+      <button class="icon-btn studio__close" id="btnCloseStudio" type="button" aria-label="Chiudi vista 3D">×</button>
+      <div class="studio__stage" id="studioStage" tabindex="0" role="slider" aria-label="Ruota il modello 3D" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0">
+        <span class="studio__halo" aria-hidden="true"></span>
+        <img id="studioFrame" src="./models3d/frames/beat-00.png" alt="Modello 3D dello Swatch Beat Aluminium renderizzato con Blender" width="360" height="360" draggable="false">
+        <span class="studio__badge" id="studioBadge">BLENDER · 24 FRAME</span>
+      </div>
+      <div class="studio__info">
+        <p class="studio__kicker">Beat Lab · Modello 3D</p>
+        <h2 id="studioTitle">Beat Aluminium</h2>
+        <p class="studio__lead" id="studioDesc">Cassa in alluminio, lunetta incisa, bracciale a maglie e LCD: modello procedurale generato con Blender 5.3 e renderizzato in 24 frame. Trascina per ruotarlo.</p>
+        <div class="studio__controls">
+          <button class="studio__btn" id="btnStudioPrev" type="button" aria-label="Frame precedente">←</button>
+          <button class="studio__btn studio__btn--accent" id="btnStudioSpin" type="button" aria-pressed="true">Auto-rotazione</button>
+          <button class="studio__btn" id="btnStudioNext" type="button" aria-label="Frame successivo">→</button>
+        </div>
+        <p class="studio__hint" id="studioHint">Trascina o usa ← → per ruotare · tocca 5 volte il modello per un segreto</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <aside class="sheet" id="sheet" aria-label="Impostazioni" aria-hidden="true">
+    <div class="sheet__head">
+      <h2>Impostazioni</h2>
+      <button class="icon-btn" id="btnCloseSheet" type="button" aria-label="Chiudi impostazioni">×</button>
+    </div>
+    <label class="setting">
+      <span><b>Formato 24 ore</b><small>Orologio locale su 24h o 12h AM/PM</small></span>
+      <input type="checkbox" id="setUse24h" role="switch" checked>
+    </label>
+    <label class="setting">
+      <span><b>Suoni</b><small>Bip del quadrante, sveglia e timer</small></span>
+      <input type="checkbox" id="setSound" role="switch" checked>
+    </label>
+    <label class="setting">
+      <span><b>Vibrazione</b><small>Feedback aptico su mobile, se supportato</small></span>
+      <input type="checkbox" id="setHaptics" role="switch" checked>
+    </label>
+    <label class="setting">
+      <span><b>Inclinazione 3D</b><small>Riflesso del vetro che segue il puntatore</small></span>
+      <input type="checkbox" id="setTilt" role="switch" checked>
+    </label>
+    <div class="sheet__about">
+      <p><b>.beat</b> divide il giorno in 1000 parti da 1 minuto e 26,4 secondi, contate dalla mezzanotte di BMT (UTC+1).</p>
+      <p>Nessun dato lascia il dispositivo. Modelli 3D e render generati con Blender. Versione <span id="appVersion">2.0.0</span>.</p>
+    </div>
+    <p class="sheet__tip">Segreti: ↑↑↓↓←→←→BA · tocca 7 volte la lunetta · imposta la sveglia alle 04:20 · 5 tocchi sul modello 3D.</p>
+    <button class="install-btn install-btn--wide" id="btnInstallSheet" type="button" hidden>Installa Beat Aluminium</button>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/beat-core.js" defer></script>
+  <script src="./js/app.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

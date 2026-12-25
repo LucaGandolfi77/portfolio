@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="it" data-skin="calm">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1714">
+  <meta name="description" content="Alberi e calore estivo a Fidenza: temperatura del suolo da 13 passaggi Landsat, chioma dalla mappa a 1 m, alberi di OpenStreetMap. Dati pubblici, metodo e limiti dichiarati.">
+  <title>Ombra di Fidenza — alberi e calore estivo — Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/ombra-fidenza/">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="pf-skip" href="#app">Vai al contenuto</a>
+
+  <header
+    data-project-shell
+    data-title="Ombra di Fidenza"
+    data-id="ombra-fidenza"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it"
+    data-heading="div"></header>
+
+  <main id="app" class="page" data-app="ombra-fidenza">
+    <section class="intro">
+      <p class="eyebrow">Alberi e calore estivo · dati pubblici</p>
+      <h1>Dove c'è chioma, a mezzogiorno d'estate il suolo è più fresco. Di quanto, e dove manca?</h1>
+      <p class="lede">Qui sono incrociati 13 passaggi estivi del satellite Landsat (2023–2025, tutti verso le 12:00), la mappa
+        dell'altezza delle chiome a 1 m e gli alberi mappati su OpenStreetMap. È un primo sguardo, non una perizia:
+        i limiti sono scritti <a href="#metodo">qui sotto</a>.</p>
+      <div class="tiles" id="tiles" aria-live="polite"></div>
+    </section>
+
+    <section class="pf-card map-card" aria-labelledby="map-title">
+      <div class="map-head">
+        <h3 id="map-title">La mappa</h3>
+        <div class="layers" role="group" aria-label="Livelli della mappa">
+          <button class="chip" data-layer="heat" aria-pressed="true">Calore del suolo</button>
+          <button class="chip" data-layer="canopy" aria-pressed="true">Chioma ≥ 3 m</button>
+          <button class="chip" data-layer="trees" aria-pressed="true">Alberi OSM</button>
+          <button class="chip" data-layer="cells" aria-pressed="false">Riquadri 250 m</button>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <canvas id="map" role="img" aria-label="Mappa di Fidenza con il calore del suolo in estate e la chioma degli alberi"></canvas>
+        <div class="map-tip" id="tip" hidden></div>
+        <div class="map-ctrl">
+          <button class="pf-icon-btn" id="zin" aria-label="Avvicina">+</button>
+          <button class="pf-icon-btn" id="zout" aria-label="Allontana">−</button>
+          <button class="pf-icon-btn" id="zreset" aria-label="Torna al centro">⌂</button>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="pf-small pf-muted">Trascina per spostarti, rotella o pizzico per lo zoom, passa sopra un punto per leggere i valori.
+        Il calore è la differenza dalla temperatura mediana del suolo di tutta l'area nello stesso passaggio: così
+        giornate più o meno calde si confrontano tra loro.</p>
+    </section>
+
+    <section class="pf-card" aria-labelledby="scatter-title">
+      <h3 id="scatter-title">Più chioma, meno calore?</h3>
+      <p class="pf-muted" id="scatter-lede"></p>
+      <div class="scatter-wrap"><svg id="scatter" role="img" aria-labelledby="scatter-title scatter-lede"></svg>
+        <div class="map-tip" id="stip" hidden></div></div>
+      <details class="table-view">
+        <summary>Vedi i dati in tabella</summary>
+        <div class="table-scroll"><table id="cells-table"></table></div>
+      </details>
+    </section>
+
+    <section class="pf-card" aria-labelledby="streets-title">
+      <h3 id="streets-title">Strade calde e quasi senza ombra</h3>
+      <p class="pf-muted">Strade con nome lunghe almeno 150 m, ordinate per calore del suolo meno ombra: la chioma conta come
+        6 °C ogni 100% di copertura entro circa 8 m dall'asse. Tocca una riga per vederla sulla mappa.</p>
+      <div class="table-scroll"><table id="streets-table" class="clickable"></table></div>
+    </section>
+
+    <section class="pf-card" aria-labelledby="schools-title">
+      <h3 id="schools-title">Intorno alle scuole</h3>
+      <p class="pf-muted">Calore medio e chioma entro 150 m da ogni scuola mappata su OpenStreetMap.</p>
+      <div class="table-scroll"><table id="schools-table" class="clickable"></table></div>
+    </section>
+
+    <section class="pf-card prose" id="metodo" aria-labelledby="method-title">
+      <h3 id="method-title">Metodo e limiti</h3>
+      <ul>
+        <li><strong>È il suolo, non l'aria.</strong> Landsat misura la temperatura della superficie (tetti, asfalto, prati) verso le
+          12:00 ora legale. Un asfalto a 50 °C non vuol dire aria a 50 °C; la sensazione di caldo dipende anche da aria,
+          vento e umidità.</li>
+        <li><strong>La risoluzione è grossolana.</strong> La banda termica nasce a 100 m e arriva ricampionata a 30 m: vede quartieri
+          e grandi parchi, non il singolo albero né il lato in ombra di una strada.</li>
+        <li><strong>Correlazione non è causalità.</strong> Dove ci sono meno alberi spesso ci sono più tetti, asfalto e capannoni.
+          Per questo stimo anche l'effetto della chioma a parità di quota costruita (ESA WorldCover): l'effetto si
+          riduce ma resta.</li>
+        <li><strong>La chioma è una stima.</strong> La mappa delle altezze di Meta e WRI è prodotta da un modello addestrato su
+          immagini e lidar: sbaglia su alberi piccoli, potature recenti e ombre. Conto come chioma i pixel alti
+          almeno 3 m. Le immagini da cui è stimata sono più vecchie dei dati di calore (i metadati della tessera indicano
+          acquisizioni come il 2019): alberi piantati o abbattuti dopo non compaiono.</li>
+        <li><strong>Gli alberi di OSM sono pochissimi.</strong> Nell'area ne sono mappati circa 220 singoli: è il lavoro dei
+          volontari, non il patrimonio verde della città. Un censimento comunale, se pubblicato, sarebbe la fonte giusta.</li>
+        <li><strong>Riquadri "urbani"</strong> sono quelli con almeno il 40% di suolo costruito secondo WorldCover 2021.</li>
+      </ul>
+      <p class="pf-muted" id="method-numbers"></p>
+    </section>
+
+    <section class="pf-card prose" aria-labelledby="diary-title">
+      <h3 id="diary-title">Diario di bottega: chi ha fatto cosa</h3>
+      <ul>
+        <li><strong>Scelte mie:</strong> l'idea di mappare gli alberi con dati pubblici, la domanda (alberi e calore),
+          l'area (Fidenza), il via libera alle fonti e a ogni download. La revisione finale di testi e numeri prima della pubblicazione è ancora da fare.</li>
+        <li><strong>Con un assistente AI (Claude Code):</strong> la ricerca delle fonti, gli script Python che scaricano e
+          ritagliano i dati, il calcolo delle statistiche e il codice di questa pagina. I numeri li calcola il codice
+          sui dati, non il modello: gli script sono nel repository e si possono rieseguire.</li>
+        <li><strong>Ancora da fare a mano:</strong> camminare le strade in cima alla lista in un pomeriggio di luglio, controllare
+          la chioma sul posto e mappare su OpenStreetMap gli alberi che mancano, uno per uno.</li>
+        <li><strong>Costo di questo progetto:</strong> le fonti sono dati aperti e gratuiti; per questo progetto non sono stati
+          usati servizi né dati a pagamento. Per scriverlo è stato usato l'assistente AI in abbonamento. L'elaborazione
+          gira in locale in pochi secondi.</li>
+      </ul>
+    </section>
+
+    <section class="pf-card prose" aria-labelledby="sources-title">
+      <h3 id="sources-title">Fonti e licenze</h3>
+      <ul id="sources">
+        <li>Temperatura del suolo: Landsat 8 e 9 Collection 2 Level-2, USGS/NASA (pubblico dominio), tramite Microsoft
+          Planetary Computer. <span id="scene-list" class="pf-muted"></span></li>
+        <li>Indice di vegetazione: contiene dati Copernicus Sentinel modificati (2025), ESA, tramite Microsoft Planetary Computer.</li>
+        <li>Copertura del suolo: © ESA WorldCover project 2021 / contiene dati Copernicus Sentinel modificati (2021), CC BY 4.0.</li>
+        <li>Altezza delle chiome: Meta e World Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0.</li>
+        <li>Edifici, strade, scuole e alberi: © OpenStreetMap contributors, ODbL 1.0. Altezze degli edifici in centro: DBTR
+          © Regione Emilia-Romagna, CC BY 4.0 (dalla base di <a href="../fidenza-3d/index.html">Fidenza 3D</a>).</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="../_shared/shell.js" defer></script>
+  <script src="./js/app.js" type="module"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>

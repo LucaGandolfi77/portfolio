@@ -16,6 +16,7 @@ export interface ActiveMatchContext {
   draftWins?: number;
   draftLosses?: number;
   draftDeckIds?: string[];
+  playerDeckIds?: string[];
   state: BattleState;
 }
 

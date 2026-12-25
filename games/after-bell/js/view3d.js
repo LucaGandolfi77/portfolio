@@ -68,7 +68,8 @@ export const charModel = (id) => (id === 'you' || id === 'me') ? 'me' : id;
 /* ---------- the view ---------- */
 export function createView(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const touch = matchMedia('(pointer:coarse)').matches;          // phones: 1.5x is sharp enough and much cheaper than 3x
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
   const V = { R, mode: 'explore', frameFns: new Set(), running: false, t: 0 };
   const mkScene = () => { const s = new THREE.Scene(); const hemi = new THREE.HemisphereLight(0xffffff, 0x44485a, 1.1), sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-4, 9, 5); s.add(hemi, sun, sun.target); s.userData = { hemi, sun }; return s; };
   const ex = mkScene(), bt = mkScene();
@@ -83,7 +84,7 @@ export function createView(canvas) {
   };
   V.resize = () => {
     const w = innerWidth, hgt = innerHeight; R.setSize(w, hgt, false); cam.aspect = bcam.aspect = w / hgt;
-    cam.fov = w / hgt < 0.8 ? 60 : 48; bcam.fov = w / hgt < 0.8 ? 56 : 40; cam.updateProjectionMatrix(); bcam.updateProjectionMatrix();
+    cam.fov = w / hgt < 0.8 ? 60 : 48; bcam.fov = w / hgt < 0.62 ? 50 : w / hgt < 0.8 ? 56 : 40; cam.updateProjectionMatrix(); bcam.updateProjectionMatrix();
   };
   addEventListener('resize', V.resize); V.resize();
 

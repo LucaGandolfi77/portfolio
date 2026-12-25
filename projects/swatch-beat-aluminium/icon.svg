@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Beat Aluminium watch">
+  <defs>
+    <radialGradient id="bg" cx="32%" cy="22%" r="95%">
+      <stop offset="0" stop-color="#232b33"/>
+      <stop offset="0.55" stop-color="#101418"/>
+      <stop offset="1" stop-color="#07090b"/>
+    </radialGradient>
+    <linearGradient id="strap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b6268"/>
+      <stop offset="0.16" stop-color="#b3b8bc"/>
+      <stop offset="0.32" stop-color="#f2f3f4"/>
+      <stop offset="0.5" stop-color="#8f969b"/>
+      <stop offset="0.68" stop-color="#dfe2e3"/>
+      <stop offset="0.86" stop-color="#9aa1a6"/>
+      <stop offset="1" stop-color="#565d63"/>
+    </linearGradient>
+    <linearGradient id="bezel" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0" stop-color="#f6f7f7"/>
+      <stop offset="0.26" stop-color="#b1b7bb"/>
+      <stop offset="0.52" stop-color="#e4e6e7"/>
+      <stop offset="0.76" stop-color="#878e94"/>
+      <stop offset="1" stop-color="#cfd3d5"/>
+    </linearGradient>
+    <radialGradient id="dial" cx="38%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#2e363d"/>
+      <stop offset="0.6" stop-color="#12161a"/>
+      <stop offset="1" stop-color="#050709"/>
+    </radialGradient>
+    <linearGradient id="lcd" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#d7f4fb"/>
+      <stop offset="0.45" stop-color="#9adfee"/>
+      <stop offset="1" stop-color="#5dbbd8"/>
+    </linearGradient>
+    <linearGradient id="pusher" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f5f5"/>
+      <stop offset="0.5" stop-color="#a9afb4"/>
+      <stop offset="1" stop-color="#5a6167"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+
+  <!-- aluminium link bracelet -->
+  <g>
+    <rect x="196" y="16" width="120" height="480" rx="30" fill="#3b4147" opacity="0.55"/>
+    <g>
+      <rect x="200" y="22" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="72" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="122" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="172" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="346" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="396" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+      <rect x="200" y="446" width="112" height="42" rx="9" fill="url(#strap)" stroke="#2e3338" stroke-width="2"/>
+    </g>
+    <g stroke="#2b3035" stroke-width="2" opacity="0.65">
+      <line x1="237" y1="22" x2="237" y2="214"/>
+      <line x1="275" y1="22" x2="275" y2="214"/>
+      <line x1="237" y1="346" x2="237" y2="488"/>
+      <line x1="275" y1="346" x2="275" y2="488"/>
+    </g>
+  </g>
+
+  <!-- lugs -->
+  <rect x="186" y="140" width="140" height="44" rx="22" fill="url(#strap)" stroke="#2c3136" stroke-width="3"/>
+  <rect x="186" y="328" width="140" height="44" rx="22" fill="url(#strap)" stroke="#2c3136" stroke-width="3"/>
+
+  <!-- side pushers -->
+  <rect x="20" y="212" width="56" height="30" rx="12" fill="url(#pusher)" stroke="#2c3136" stroke-width="3"/>
+  <rect x="24" y="272" width="54" height="30" rx="12" fill="url(#pusher)" stroke="#2c3136" stroke-width="3"/>
+  <rect x="436" y="212" width="56" height="30" rx="12" fill="url(#pusher)" stroke="#2c3136" stroke-width="3"/>
+  <rect x="434" y="272" width="54" height="30" rx="12" fill="url(#pusher)" stroke="#2c3136" stroke-width="3"/>
+
+  <!-- brushed aluminium case -->
+  <circle cx="256" cy="256" r="170" fill="#575e64"/>
+  <circle cx="256" cy="256" r="164" fill="url(#bezel)"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4"/>
+  <circle cx="256" cy="256" r="152" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="256" cy="256" r="128" fill="none" stroke="#1d2227" stroke-opacity="0.32" stroke-width="2"/>
+
+  <!-- bezel engraving -->
+  <defs>
+    <path d="M 129 206 A 138 138 0 0 1 383 206" fill="none" id="arcTop"/>
+    <path d="M 126 308 A 140 140 0 0 0 386 308" fill="none" id="arcBottom"/>
+  </defs>
+  <text font-family="Helvetica Neue, Arial, sans-serif" font-size="35" font-weight="800" fill="#1e2429" fill-opacity="0.82" letter-spacing="0.5">
+    <textPath href="#arcTop" startOffset="50%" text-anchor="middle">swatch</textPath>
+  </text>
+  <text font-family="Consolas, monospace" font-size="14.5" font-weight="700" fill="#1e2429" fill-opacity="0.72" letter-spacing="2.6">
+    <textPath href="#arcBottom" startOffset="50%" text-anchor="middle">.beat · aluminium</textPath>
+  </text>
+
+  <!-- dial + LCD -->
+  <circle cx="256" cy="256" r="116" fill="url(#dial)" stroke="#e9ebec" stroke-opacity="0.4" stroke-width="2"/>
+  <rect x="146" y="210" width="220" height="92" rx="20" fill="#1c2227" stroke="#5a636b" stroke-width="4"/>
+  <rect x="154" y="218" width="204" height="76" rx="14" fill="url(#lcd)"/>
+  <g fill="#0b2b36">
+    <!-- pixel @ -->
+    <g>
+      <rect x="190.5" y="234" width="17.4" height="6" rx="1"/>
+      <rect x="184.5" y="240.6" width="5.4" height="6" rx="1"/>
+      <rect x="208.5" y="240.6" width="5.4" height="6" rx="1"/>
+      <rect x="184.5" y="247.2" width="5.4" height="6" rx="1"/>
+      <rect x="196.5" y="247.2" width="17.4" height="6" rx="1"/>
+      <rect x="184.5" y="253.8" width="5.4" height="6" rx="1"/>
+      <rect x="196.5" y="253.8" width="5.4" height="6" rx="1"/>
+      <rect x="208.5" y="253.8" width="5.4" height="6" rx="1"/>
+      <rect x="184.5" y="260.4" width="5.4" height="6" rx="1"/>
+      <rect x="196.5" y="260.4" width="17.4" height="6" rx="1"/>
+      <rect x="184.5" y="267" width="5.4" height="6" rx="1"/>
+      <rect x="190.5" y="273.6" width="23.4" height="6" rx="1"/>
+    </g>
+    <!-- 7-segment digits 1 2 3 -->
+    <g transform="translate(218 232) scale(0.56)">
+      <polygon points="54,11 59,17 59,43 54,49 47,42 47,18"/>
+      <polygon points="54,55 59,60 59,82 54,88 47,81 47,62"/>
+    </g>
+    <g transform="translate(255 232) scale(0.56)">
+      <polygon points="12,4 48,4 42,12 18,12"/>
+      <polygon points="54,11 59,17 59,43 54,49 47,42 47,18"/>
+      <polygon points="13,50 19,44 41,44 47,50 41,56 19,56"/>
+      <polygon points="6,55 13,62 13,81 6,88 1,82 1,60"/>
+      <polygon points="12,95 48,95 42,87 18,87"/>
+    </g>
+    <g transform="translate(292 232) scale(0.56)">
+      <polygon points="12,4 48,4 42,12 18,12"/>
+      <polygon points="54,11 59,17 59,43 54,49 47,42 47,18"/>
+      <polygon points="13,50 19,44 41,44 47,50 41,56 19,56"/>
+      <polygon points="54,55 59,60 59,82 54,88 47,81 47,62"/>
+      <polygon points="12,95 48,95 42,87 18,87"/>
+    </g>
+  </g>
+  <rect x="160" y="224" width="192" height="16" rx="8" fill="#ffffff" opacity="0.26"/>
+
+  <!-- glass highlight -->
+  <path d="M 154 180 A 140 140 0 0 1 330 154 A 190 190 0 0 0 170 236 Z" fill="#ffffff" opacity="0.16"/>
+</svg>

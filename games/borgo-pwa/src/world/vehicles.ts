@@ -70,6 +70,7 @@ export class VehicleFleet {
           actor.motion.heading = heading;
           actor.motion.speed = 0;
           actor.group.rotation.z = 0;
+          actor.group.rotation.x = 0;
           actor.group.position.set(x, 0.02, z);
           actor.group.rotation.y = heading;
           actor.setRiderVisible(actor.occupied && (actor.kind === 'bike' || !!actor.spec.model));

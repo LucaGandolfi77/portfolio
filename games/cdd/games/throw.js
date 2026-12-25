@@ -118,14 +118,14 @@ export function createThrow(api) {
       : `COLPI ${state.hits}/${state.thrown} (${accuracy}%)`;
     Audio.sfx(state.hits ? 'win' : 'fail');
     if (state.hits >= 5) FX.confetti(Renderer.w / 2, Renderer.h * 0.4, 28);
-    setTimeout(() => api.end({
+    api.finish({
       score: Math.floor(state.score),
       hits: state.hits,
       thrown: state.thrown,
       accuracy,
       maxCombo: state.maxCombo,
       message: state.message
-    }), 520);
+    }, 0.52);
   }
 
   function start() {
@@ -153,7 +153,7 @@ export function createThrow(api) {
     state.aim = null;
     state.hintAlpha = 0;
     Audio.sfx('throw');
-    FX.burst(sx, sy, '#f7ecd8', 7, 60);
+    FX.burst(sx, sy, '#fff3dc', 7, 60);
     hud();
   }
 
@@ -204,9 +204,9 @@ export function createThrow(api) {
           const mult = Math.min(4, 1 + Math.floor((state.combo - 1) / 2));
           const pts = t.value * mult;
           state.score += pts;
-          FX.burst(pos.x, pos.y, t.isBonus ? '#f0c96b' : '#d9a441', 22, 210);
-          FX.ring(pos.x, pos.y, '#f0c96b', pos.r * 1.6);
-          FX.floatText(pos.x, pos.y - pos.r * 0.4, (mult > 1 ? `×${mult} ` : '') + '+' + pts, '#f7ecd8', 21);
+          FX.burst(pos.x, pos.y, t.isBonus ? '#ffdc3d' : '#f4cf7a', 22, 210);
+          FX.ring(pos.x, pos.y, '#ffdc3d', pos.r * 1.6);
+          FX.floatText(pos.x, pos.y - pos.r * 0.4, (mult > 1 ? `×${mult} ` : '') + '+' + pts, '#fff3dc', 21);
           Audio.sfx(t.isBonus ? 'power' : 'coin');
           consumed = true;
           break;
@@ -231,7 +231,7 @@ export function createThrow(api) {
         Renderer.w / 2,
         Renderer.h * 0.34,
         api.lang === 'en' ? `WAVE CLEAR! +200 · +2 🍽` : `ONDATA PULITA! +200 · +2 🍽`,
-        '#f0c96b',
+        '#ffdc3d',
         20
       );
       spawnTargets();
@@ -258,18 +258,18 @@ export function createThrow(api) {
       const isSelected = selectedTarget === t;
 
       ctx.save();
-      ctx.fillStyle = t.isBonus ? 'rgba(217,164,65,0.22)' : 'rgba(22,13,9,0.28)';
+      ctx.fillStyle = t.isBonus ? 'rgba(244,207,122,0.22)' : 'rgba(16, 5, 10,0.28)';
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, pos.r * 1.05, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = t.isBonus ? '#f0c96b' : isSelected ? 'rgba(247,236,216,0.9)' : 'rgba(217,164,65,0.78)';
+      ctx.strokeStyle = t.isBonus ? '#ffdc3d' : isSelected ? 'rgba(255,243,220,0.9)' : 'rgba(244,207,122,0.78)';
       ctx.lineWidth = t.isBonus ? 3.5 : 2.5;
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, pos.r * 1.05, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(247,236,216,0.3)';
+      ctx.strokeStyle = 'rgba(255,243,220,0.3)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, pos.r * 1.2, 0, Math.PI * 2);
@@ -277,7 +277,7 @@ export function createThrow(api) {
       ctx.restore();
 
       Renderer.spriteFit(img, pos.x, pos.y, size * 0.84, size * 0.84, 1, 0.5);
-      Renderer.outlinedText(String(t.value), pos.x, pos.y + pos.r * 1.32, Math.max(11, pos.r * 0.34), t.isBonus ? '#f0c96b' : '#f7ecd8');
+      Renderer.outlinedText(String(t.value), pos.x, pos.y + pos.r * 1.32, Math.max(11, pos.r * 0.34), t.isBonus ? '#ffdc3d' : '#fff3dc');
     }
 
     // Parabolic trajectory preview while aiming
@@ -291,12 +291,12 @@ export function createThrow(api) {
         const px = sx + vx * tt;
         const py = sy + vy * tt + 0.5 * GRAVITY * tt * tt;
         const a = 0.25 + (i / steps) * 0.65;
-        ctx.fillStyle = `rgba(247, 236, 216, ${a})`;
+        ctx.fillStyle = `rgba(255, 243, 220, ${a})`;
         ctx.beginPath();
         ctx.arc(px, py, 3 + (i / steps) * 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(240, 201, 107, 0.95)';
+      ctx.strokeStyle = 'rgba(255, 220, 61, 0.95)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(state.aim.x, state.aim.y, 16, 0, Math.PI * 2);
@@ -313,7 +313,7 @@ export function createThrow(api) {
     // Combo badge
     if (state.combo >= 2) {
       const mult = Math.min(4, 1 + Math.floor((state.combo - 1) / 2));
-      Renderer.outlinedText(`COMBO ×${mult} (${state.combo})`, w / 2, Math.max(100, h * 0.13), 16, '#f0c96b');
+      Renderer.outlinedText(`COMBO ×${mult} (${state.combo})`, w / 2, Math.max(100, h * 0.13), 16, '#ffdc3d');
     }
 
     // Visual stack of remaining plates at bottom
@@ -344,7 +344,7 @@ export function createThrow(api) {
       const hint = api.lang === 'en'
         ? 'DRAG OR TAP A TARGET TO THROW!'
         : 'TRASCINA O TOCCA UN BERSAGLIO PER LANCIARE!';
-      Renderer.outlinedText(hint, w / 2, h * 0.72, Math.min(14, w * 0.034), '#f7ecd8');
+      Renderer.outlinedText(hint, w / 2, h * 0.72, Math.min(14, w * 0.034), '#fff3dc');
       ctx.restore();
     }
 

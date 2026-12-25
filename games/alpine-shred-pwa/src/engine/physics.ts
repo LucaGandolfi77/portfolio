@@ -10,7 +10,7 @@ import {
   RiderSnapshot,
   RiderStateKind
 } from '../types';
-import { MountainTerrain, SLOPESTYLE_FINISH_DIST } from './terrain';
+import { MountainTerrain, finishDistanceFor } from './terrain';
 import { TrickEngine } from './tricks';
 
 export interface PhysicsCallbacks {
@@ -140,8 +140,9 @@ export class RiderPhysics {
     if (this.whooshCooldown > 0) this.whooshCooldown -= step;
     if (this.landCompress > 0) this.landCompress = Math.max(0, this.landCompress - step * 3.8);
 
-    // Check Slopestyle finish crossing
-    if (this.mode === 'slopestyle' && this.state !== 'finished' && -this.pos.z >= SLOPESTYLE_FINISH_DIST) {
+    // Check finish line crossing (Slopestyle 2,500m / Daily Descent 1,500m)
+    const finishDist = finishDistanceFor(this.mode);
+    if (Number.isFinite(finishDist) && this.state !== 'finished' && -this.pos.z >= finishDist) {
       if (this.state === 'airborne' || this.state === 'grinding') {
         this.tricks.stompLanding();
       }

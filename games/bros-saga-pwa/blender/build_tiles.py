@@ -1,17 +1,16 @@
 """
-BROS. SAGA - overworld tile atlas.
+TWINSPARK SAGA - overworld tile atlas.
 
 Builds 16x16 ground and wall tiles for every area plus a 16x22 exit arch, then
 packs them into one PNG atlas with a JSON frame table.
 
 Run:
-    /Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
-        --background --factory-startup --python blender/build_tiles.py
+    blender --background --factory-startup --python blender/build_tiles.py
 
 Outputs:
     public/art/tiles/atlas.png
     public/art/tiles/atlas.json
-    /tmp/bros-tiles-preview/{ground,walls,doors}.png
+    <temp>/bros-tiles-preview/{ground,walls,doors}.png
 """
 import bpy
 import json

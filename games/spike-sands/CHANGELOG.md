@@ -2,6 +2,53 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- Modalità **Re della spiaggia** (set a 5 contro coppie sempre più forti) e **Sfida del giorno** (uguale per tutti, con punteggio da condividere).
+- **Slancio** e schiacciata di fuoco; alzata larga con lo swipe; lato del muro da indovinare; uno stile di gioco per ogni atleta della CPU.
+- Segni sulla sabbia per la mira e per il punto di caduta, scia, impronte, coriandoli, primo piano dopo il punto, spiaggia viva dietro i menu, ritratti degli atleti, indicazione «presto» o «tardi».
+
+### Changed
+- Atleti, pallone e tre spiagge rimodellati; mare, cielo, sabbia, rete, luci e pubblico animato nuovi.
+- Qualità iniziale media sui telefoni (prima bassa su molti iPhone); qualità bassa più leggera.
+
+### Fixed
+- Un tocco in ritardo ma valido poteva perdersi perché la palla cadeva prima della fine della finestra: ora la palla rallenta e il tocco conta. Le partite sono più facili di prima.
+- Colori dei modelli convertiti due volte, quindi troppo scuri.
+
+## [1.1.0] - 2026-12-22
+
+### Added
+- Scelta del compagno: una riga «Compagno» nella schermata di scelta elenca gli atleti sbloccati diversi da te. Vale per partita rapida, Tour e allenamento; se il compagno salvato non è più valido, si usa il primo sbloccato, come prima.
+- Statistiche di fine partita: ace, muri, tocchi perfetti ed errori (rete, antenna, fuori) della partita appena giocata.
+
+### Changed
+- La statistica Salto ora conta: ogni punto di Salto sopra 3 allunga di 0,15 m la portata del muro (Salto 4 e 5). Salto 3 non cambia nulla.
+- Ombra a macchia sotto ogni atleta nelle qualità media e bassa; in alta resta l'ombra reale.
+- Qualità media a 1,5x invece di 1x. Non misurata su un telefono reale: il regolatore automatico continua a scendere se gli fps calano.
+
+### Fixed
+- Il giudizio del tocco restava sullo schermo con l'animazione disattivata (per «Riduci movimento» o per l'impostazione del sistema).
+
+## [1.0.1] - 2026-12-22
+
+### Added
+- Test e2e con tocchi veri (`tools/quality/e2e/spike-sands-touch.spec.mjs`): il campo riceve i tocchi, e un tocco durante l'allenamento viene registrato.
+
+### Changed
+- Su telefono i pulsanti Inizia e Indietro restano sempre visibili in fondo alla scelta dell'atleta e al Tour; i pulsanti sono alti almeno 44 px (40 px in orizzontale basso).
+- Il suggerimento si alza sopra le frecce dello swipe; i margini tengono conto del notch in orizzontale.
+
+### Fixed
+- Il campo non riceveva nessun tocco su telefono e iPhone (né clic col mouse): il livello dei tocchi aveva `aria-hidden`, e la regola condivisa di accessibilità lo rendeva insensibile. Ora ogni tocco arriva al gioco.
+- Menu in verticale: la scelta dell'atleta non è più tagliata in alto (titolo e primi atleti raggiungibili).
+- Il riquadro centrale del punteggio non compare più vuoto nelle partite a un set.
+- In rotazione il campo si adatta subito e il messaggio «gira il telefono» sparisce.
+- L'audio riparte dopo un'interruzione di iOS e alla ripresa dalla pausa.
+- Perdita del contesto grafico: il gioco non resta più nero dopo il ripristino.
+- Su iOS la pressione lunga non apre più la lente né il menu.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

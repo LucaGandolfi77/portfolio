@@ -24,16 +24,20 @@ test.describe('Split the G 3D PWA', () => {
     await expect(modal).toBeHidden();
     await expect(page.locator('#drink-dock')).toBeVisible();
 
-    // Hold drink button for ~1.1s then release to straighten & inspect the G
+    // Hold the drink button until the pint is tipped well past the rim (the
+    // game reads its own clock, capped at 50 ms a frame, so a slow software-GL
+    // runner needs more wall time than a phone), keep drinking a moment, then
+    // release to straighten and inspect the G
     const btn = page.locator('#btn-drink');
     const box = await btn.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(1150);
+    await expect.poll(async () => parseInt(await page.locator('#tilt-deg').textContent(), 10), { timeout: 15000 }).toBeGreaterThanOrEqual(60);
+    await page.waitForTimeout(300);
     await page.mouse.up();
 
-    // Result card appears after pint settles
-    await expect(page.locator('#result-card')).toBeVisible({ timeout: 6000 });
+    // Result card appears after pint settles (0.42 s of calm game time)
+    await expect(page.locator('#result-card')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('#res-mm')).toContainText('mm');
 
     // Pour another pint cleanly

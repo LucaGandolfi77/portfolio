@@ -1,5 +1,10 @@
 import { planAiTurn } from '../core/ai.ts';
 import {
+  captureBattleSnapshot,
+  diffBattleFeedback,
+  type TurnFeedback,
+} from '../core/battle-feedback.ts';
+import {
   canStageCard,
   createBattleState,
   getCardCurrentPower,
@@ -12,6 +17,13 @@ import {
   unstageLastCard,
 } from '../core/battle-state.ts';
 import { generateDraftOffers, STARTER_DECK_IDS, validateDeck } from '../core/collection.ts';
+import {
+  ensureDailyMissions,
+  missionDescription,
+  missionTitle,
+  recordMissionResult,
+  type MissionRewardSummary,
+} from '../core/missions.ts';
 import { getDailyDateKey } from '../core/rng.ts';
 import { AI_PERSONAS, type AiPersonaId } from '../data/campaign.ts';
 import { CARD_MAP, type CardDef } from '../data/cards.ts';
@@ -28,9 +40,13 @@ let selectedPersona: AiPersonaId = 'strategos';
 let selectedHandCardId: string | null = null;
 let draftState: { offers: CardDef[][]; picked: string[] } | null = null;
 let rewardGrantedForMatch = false;
+let lastMissionReward: MissionRewardSummary | null = null;
+let lastTurnFeedback: TurnFeedback | null = null;
 
 export function resetBattleRewardFlag(): void {
   rewardGrantedForMatch = false;
+  lastMissionReward = null;
+  lastTurnFeedback = null;
 }
 
 export function renderBattleScreen(container: HTMLElement, ctx: AppContext): void {
@@ -80,6 +96,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         draftWins: 0,
         draftLosses: 0,
         draftDeckIds: draftedDeck,
+        playerDeckIds: draftedDeck,
         state,
       });
       return;
@@ -95,6 +112,9 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
     const playerDeckIds = deckOk ? activeDeck : STARTER_DECK_IDS;
     const today = getDailyDateKey();
     const dailyDone = ctx.profile.dailyCompletedDates.includes(today);
+    const previousMissionDate = ctx.profile.dailyMissions?.date;
+    const missionState = ensureDailyMissions(ctx.profile, today);
+    if (previousMissionDate !== today) ctx.saveProfile();
 
     container.innerHTML = `
       <div class="panel">
@@ -126,6 +146,27 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         <button class="btn" id="startDailyBtn" style="width:100%">${t('battle.dailyOracle')}</button>
       </div>
 
+      <div class="panel" id="dailyMissions">
+        <div style="font-weight:800;color:var(--cyan);margin-bottom:4px">📜 ${t('battle.dailyMissions')}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:6px">${t('battle.dailyMissionsHint')}</div>
+        ${missionState.missions
+          .map((m) => {
+            const done = m.completed && m.claimed;
+            const pct = Math.round((m.progress / m.target) * 100);
+            return `
+              <div class="mission-row ${done ? 'done' : ''}" data-mission="${m.id}" data-done="${done ? 'true' : 'false'}">
+                <div class="mission-head">
+                  <strong>${missionTitle(m, lang)}</strong>
+                  <span class="mission-state">${done ? `✓ ${t('battle.missionComplete')}` : `${m.progress}/${m.target}`}</span>
+                </div>
+                <div class="mission-desc">${missionDescription(m, lang)}</div>
+                <div class="mission-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
+                <div class="mission-reward">${t('battle.missionReward', { dust: m.rewardDust })}</div>
+              </div>`;
+          })
+          .join('')}
+      </div>
+
       ${keeperPanel(keeperMomentForTab('battle', ctx))}
     `;
 
@@ -142,7 +183,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         playerDeckIds,
         aiDeckIds: STARTER_DECK_IDS,
       });
-      ctx.startMatch({ mode: 'quick', persona: selectedPersona, state });
+      ctx.startMatch({ mode: 'quick', persona: selectedPersona, state, playerDeckIds });
     });
 
     container.querySelector('#startDraftBtn')?.addEventListener('click', () => {
@@ -162,6 +203,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         mode: 'daily',
         persona: 'oracle',
         dailyDate: today,
+        playerDeckIds,
         state,
       });
     });
@@ -203,6 +245,21 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
     } else {
       synthSfx.playVictory(false);
     }
+    const matchDeckIds =
+      match.playerDeckIds ??
+      (match.mode === 'draft' && match.draftDeckIds
+        ? match.draftDeckIds
+        : ctx.profile.decks[ctx.profile.activeDeckIndex]);
+    lastMissionReward = recordMissionResult(
+      ctx.profile,
+      {
+        mode: match.mode,
+        winner: st.result.winner,
+        deckIds: matchDeckIds,
+        surged: st.players.player.hasSurged,
+      },
+      getDailyDateKey()
+    );
     ctx.saveProfile();
   }
 
@@ -210,6 +267,28 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
   const availEnergy = st.players.player.energy - spent;
   const nextStakes = Math.min(8, st.stakes * 2);
   const anyAffordable = st.players.player.hand.some((card) => card.cost <= availEnergy);
+
+  const feedback = lastTurnFeedback;
+  const deltaByUid = new Map<string, number>();
+  feedback?.cardDeltas.forEach((d) => deltaByUid.set(d.uid, d.delta));
+  const triggerText = (trigger: string) => t(`glossary.triggers.${trigger}`);
+  const fmtDelta = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+  const cardDeltaHtml = (uid: string) => {
+    const d = deltaByUid.get(uid);
+    if (d === undefined || d === 0) return '';
+    return `<span class="card-delta ${d > 0 ? 'up' : 'down'}">${fmtDelta(d)}</span>`;
+  };
+  const announceFeedback = (fb: TurnFeedback) =>
+    fb.lanes
+      .map((lf) => {
+        const bits: string[] = [];
+        if (lf.playerDelta !== 0) bits.push(`${t('battle.yourSide')} ${fmtDelta(lf.playerDelta)}`);
+        if (lf.aiDelta !== 0) bits.push(`${t('battle.rivalSide')} ${fmtDelta(lf.aiDelta)}`);
+        for (const rev of lf.reveals) bits.push(`${rev.name[lang]} ${triggerText(rev.trigger)}`);
+        return bits.length ? `${t('battle.lane', { n: lf.lane + 1 })}: ${bits.join(', ')}` : '';
+      })
+      .filter(Boolean)
+      .join('; ');
 
   container.innerHTML = `
     <div class="panel" style="padding:8px 10px;margin-bottom:6px">
@@ -259,6 +338,11 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
               : t('battle.sealsLost', { n: Math.abs(st.result.sealsDelta) })
           }
         </div>
+        ${
+          lastMissionReward && lastMissionReward.dust > 0
+            ? `<div class="mission-result" data-mission-reward="${lastMissionReward.dust}">📜 ${t('battle.missionsClaimed', { n: lastMissionReward.completedIds.length, dust: lastMissionReward.dust })}</div>`
+            : ''
+        }
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-primary" id="backHubBtn" style="flex:1">${t('battle.backToHub')}</button>
         </div>
@@ -274,7 +358,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
 
     <div class="panel chronicle-panel">${renderChronicle(st.log, st.phase !== 'finished', st.lanes.map((lane) => lane.effectiveLocationId))}</div>
 
-    <div class="battle-lanes">
+    <div class="battle-lanes" data-last-turn-feedback="${feedback ? feedback.turn : ''}">
       ${st.lanes
         .map((lane, lIdx) => {
           const loc = LOCATION_MAP[lane.effectiveLocationId];
@@ -284,16 +368,42 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
           const canDrop =
             selectedHandCardId !== null &&
             canStageCard(st, 'player', selectedHandCardId, lIdx).ok;
+          const laneFb = feedback?.lanes[lIdx];
+          const hasLaneFx =
+            !!laneFb &&
+            (laneFb.playerDelta !== 0 || laneFb.aiDelta !== 0 || laneFb.reveals.length > 0);
 
           return `
             <div class="lane-col ${canDrop ? 'selectable' : ''}" data-lane="${lIdx}">
+              ${
+                hasLaneFx && laneFb
+                  ? `<div class="lane-fx" data-lane-feedback="${lIdx}">
+                      ${
+                        laneFb.playerDelta !== 0
+                          ? `<span class="power-delta ${laneFb.playerDelta > 0 ? 'up' : 'down'}">${t('battle.yourSide')} ${fmtDelta(laneFb.playerDelta)}</span>`
+                          : ''
+                      }
+                      ${
+                        laneFb.aiDelta !== 0
+                          ? `<span class="power-delta ${laneFb.aiDelta > 0 ? 'bad' : 'up'}">${t('battle.rivalSide')} ${fmtDelta(laneFb.aiDelta)}</span>`
+                          : ''
+                      }
+                      ${laneFb.reveals
+                        .map(
+                          (rev) =>
+                            `<span class="trigger-chip ${rev.owner}">${triggerText(rev.trigger)} · ${rev.name[lang]}</span>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
               <div class="lane-slots">
                 ${lane.cards.ai
                   .map(
                     (c) => `
                   <div class="mini-card">
                     <span>${(c.displayName?.[lang] ?? c.def.name[lang]).slice(0, 14)}</span>
-                    <span style="color:var(--gold)">${getCardCurrentPower(st, c)}⚔</span>
+                    <span style="color:var(--gold)">${getCardCurrentPower(st, c)}⚔${cardDeltaHtml(c.uid)}</span>
                   </div>`
                   )
                   .join('')}
@@ -320,7 +430,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
                     (c) => `
                   <div class="mini-card">
                     <span>${(c.displayName?.[lang] ?? c.def.name[lang]).slice(0, 14)}</span>
-                    <span style="color:var(--success)">${getCardCurrentPower(st, c)}⚔</span>
+                    <span style="color:var(--success)">${getCardCurrentPower(st, c)}⚔${cardDeltaHtml(c.uid)}</span>
                   </div>`
                   )
                   .join('')}
@@ -340,6 +450,12 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         })
         .join('')}
     </div>
+
+    ${
+      feedback
+        ? `<div class="sr-only" id="battleAnnouncer" role="status" aria-live="polite">${t('battle.feedbackTurn', { turn: feedback.turn })} ${announceFeedback(feedback)}</div>`
+        : ''
+    }
 
     ${
       st.phase === 'planning'
@@ -427,15 +543,25 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
 
   container.querySelector('#endTurnBtn')?.addEventListener('click', () => {
     selectedHandCardId = null;
+    lastTurnFeedback = null;
+    const before = captureBattleSnapshot(st);
     planAiTurn(st, match.persona);
     if (st.phase === 'planning') {
       resolveTurn(st);
+      const feedback = diffBattleFeedback(before, st);
+      lastTurnFeedback = feedback;
+      for (const lane of feedback.lanes) {
+        if (lane.playerDelta !== 0 || lane.aiDelta !== 0 || lane.reveals.length > 0) {
+          ctx.board3D.pulseLane(lane.lane, lane.aiDelta > lane.playerDelta ? 'ai' : 'player');
+        }
+      }
     }
     renderBattleScreen(container, ctx);
   });
 
   container.querySelector('#backHubBtn')?.addEventListener('click', () => {
     ctx.match = null;
+    lastTurnFeedback = null;
     ctx.board3D.setVisible(false);
     ctx.sanctum.setVisible(true);
     ctx.sceneManager.setMode('packs');

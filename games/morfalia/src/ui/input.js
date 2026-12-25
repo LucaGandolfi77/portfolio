@@ -71,7 +71,9 @@ export class InputController {
       if (wasTap && !this.isBlocked()) {
         // Prefer a real object mesh under the finger; the ground-plane
         // projection puts tall objects a few tiles closer to the camera.
-        const picked = this.renderer.pickObjectAt?.(x, y);
+        // Characters first: they are drawn over the ground a tile further back.
+        const actor = this.sim.state.buildItemId ? null : this.renderer.pickActorAt?.(x, y, this.sim);
+        const picked = actor || this.renderer.pickObjectAt?.(x, y);
         if (picked) {
           this.sim.setTapTarget(picked.x, picked.y);
         } else {
@@ -82,6 +84,11 @@ export class InputController {
     };
     this.canvas.addEventListener('pointerup', endPointer);
     this.canvas.addEventListener('pointercancel', endPointer);
+
+    // Safari on iPhone: its own double-tap and pinch zoom, wherever the fingers land
+    for (const type of ['dblclick', 'gesturestart']) {
+      document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    }
 
     // Keyboard controls for desktop
     window.addEventListener('keydown', (e) => {

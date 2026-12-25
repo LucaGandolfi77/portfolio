@@ -1,7 +1,7 @@
 {
   "name": "de-rerum-gatta",
-  "version": "0.2.0",
-  "description": "De Rerum Gatta — Il Giardino dell'Universo. Cozy 3D garden, 18 cats, 18 minigames. Educational puzzle/narrative PWA.",
+  "version": "0.3.0",
+  "description": "De Rerum Gatta — Il Giardino dell'Universo. Cozy 3D garden, 20 cats, 20 minigames, full IT/EN localization. Educational puzzle/narrative PWA.",
   "author": "Luca Gandolfi",
   "license": "MIT",
   "scripts": {
@@ -33,6 +33,6 @@
     "id": "de-rerum-gatta",
     "type": "game",
     "status": "beta",
-    "releaseDate": "2026-12-05"
+    "releaseDate": "2026-12-18"
   }
 }

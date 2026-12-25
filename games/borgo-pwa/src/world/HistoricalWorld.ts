@@ -5,6 +5,9 @@ import { historicalEras } from '../data/historicalEras';
 import type { AlternateEpoch } from '../game/epochs';
 import { GeoBatch, TriBatch, staticMaterial } from './batch';
 import { createSky } from './sky';
+import { AirRaid, type RaidSafety } from './AirRaid';
+import { EraEvents, eraEventPlan } from './EraEvents';
+import { sandbags, buildWarCathedral, buildRuin, buildFlakPit, searchlights, buildShelter } from './WarScenery';
 import { createHistoricalWalker, placeHistoricalModel, type HistoricalModelId, type HistoricalWalker } from './HistoricalAssets';
 
 export const HISTORY_ORIGIN = {x:-300,z:0};
@@ -23,6 +26,18 @@ export class HistoricalWorld {
   private walkers:THREE.Object3D[]=[];
   private walkerRigs:(HistoricalWalker|null)[]=[];
   private rings:THREE.Group[]=[];
+  /** Bombers and explosions of the 1944 scene. */
+  raid:AirRaid|null=null;
+  events:EraEvents|null=null;
+  /** The 1944 air-raid shelter, scene-relative centre and half sizes. */
+  shelter:{x:number;z:number;hw:number;hd:number}|null=null;
+  /** The Roman marching camp, scene-relative centre and half size. */
+  camp:{x:number;z:number;half:number}|null=null;
+  private walkerState:{x:number;z:number;door:boolean}[]=[];
+  private lastTime:number|null=null;
+  /** Sandbags laid in the 1944 scene (0 elsewhere). */
+  sandbagCount=0;
+  private extras:{dispose():void}[]=[];
   private flightRoofs:{x:number;z:number;hw:number;hd:number;top:number}[]=[];
   canFlyAt=(x:number,y:number,z:number)=>{
     const r=.55;
@@ -36,7 +51,8 @@ export class HistoricalWorld {
     const ancient=['bronze','iron','roman','donnino','medieval'].includes(epoch);
     const timber=epoch==='bronze'||epoch==='iron'||epoch==='donnino';
     const modern=!ancient;
-    const palette=epoch==='future'?[0xc3e0d0,0x88b6ae,0xe5e3d2,0x80a1b7]:
+    const palette=epoch==='ww2'?[0xb9ad98,0xa59a86,0xc4b8a2,0x9b9382]:
+      epoch==='future'?[0xc3e0d0,0x88b6ae,0xe5e3d2,0x80a1b7]:
       epoch==='seventies'?[0xd39252,0xc0ad77,0xa96850,0xdbc38c]:
       epoch==='nineties'?[0xcebba4,0xa7bab8,0xc69e89,0xe0cdb6]:
       epoch==='fifties'?[0xd9b78e,0xe5d0ae,0xbca18c,0xc7c5a6]:
@@ -52,7 +68,7 @@ export class HistoricalWorld {
     box(1400,.18,1400,0,-.21,0,grass);
     // Unbuilt land remains visible outside the settlement.
     for(let i=0;i<36;i++){
-      const a=i/36*Math.PI*2, r=180+seed(i+2)*95;
+      const a=i/36*Math.PI*2, r=Math.max(180,radius*1.55)+seed(i+2)*95;
       const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),
         new THREE.MeshStandardMaterial({color:i%2?0x758866:0x829370,flatShading:true}));
       hill.scale.set(35+seed(i)*45,8+seed(i+7)*19,32+seed(i+4)*38);
@@ -120,14 +136,21 @@ export class HistoricalWorld {
     const houseModel:Record<AlternateEpoch,HistoricalModelId>={
       bronze:'bronze_hut',iron:'iron_hut',roman:'roman_domus',donnino:'donnino_cottage',
       medieval:'medieval_cottage',ottocento:'ottocento_shop',fifties:'fifties_shop',
-      seventies:'seventies_shop',nineties:'nineties_shop',future:'future_hall'
+      seventies:'seventies_shop',nineties:'nineties_shop',future:'future_hall',ww2:'ottocento_shop'
     };
     const alternateHouse:Record<AlternateEpoch,HistoricalModelId>={
       bronze:'bronze_store',iron:'iron_workshop',roman:'roman_taberna',donnino:'donnino_hospice',
       medieval:'medieval_hall',ottocento:'ottocento_palazzo',fifties:'fifties_bar',
-      seventies:'seventies_cinema',nineties:'nineties_video',future:'future_garden'
+      seventies:'seventies_cinema',nineties:'nineties_video',future:'future_garden',ww2:'ottocento_palazzo'
     };
+    let bags=0;
     const house=(x:number,z:number,w:number,d:number,h:number,i:number,stilt=false)=>{
+      if(epoch==='ww2'&&i%5===4){
+        buildRuin(batch,ox,oz,x,z,w,d,h,i);
+        obstacles.push({kind:'box',x:ox+x,z:oz+z,hw:w/2,hd:d/2});
+        this.flightRoofs.push({x:ox+x,z:oz+z,hw:(w+.5)/2,hd:(d+.5)/2,top:h});
+        return;
+      }
       this.flightRoofs.push({x:ox+x,z:oz+z,hw:(w+.5)/2,hd:(d+.5)/2,
         top:h+(stilt?2.45:modern?.25:1.15)});
       if(placeHistoricalModel(this.scene,i%3===0 ? alternateHouse[epoch] : houseModel[epoch],ox+x,oz+z,w+.5,d+.5,
@@ -183,10 +206,15 @@ export class HistoricalWorld {
         }
         for(let f=1;f*2.7+1<h;f++)for(const dx of [-w*.28,w*.28])
           box(.9,1.05,.10,x+dx,f*2.7+1,z+d/2+.07,0x49616a);
-        if(i%2===0 && epoch!=='future'){
+        if(i%2===0 && epoch!=='future' && epoch!=='ww2'){
           cyl(.035,.035,1.8,5,x,h+.9,z,0x716d61);
           box(1.3,.04,.05,x,h+1.5,z,0x716d61);
         }
+      }
+      if(epoch==='ww2'){
+        // Sandbags against the door and a taped-over shop window.
+        bags+=sandbags(batch,{x:ox+x,z:oz+z+d/2+.45,len:Math.min(w,3.4),h:1.1,layers:2,alongX:true,dir:1,taper:2,seed:40+i});
+        box(w*.5,1.1,.05,x+w*.18,1.6,z+d/2+.1,0x2c302f);
       }
       obstacles.push({kind:'box',x:ox+x,z:oz+z,hw:w/2,hd:d/2});
     };
@@ -213,6 +241,13 @@ export class HistoricalWorld {
       const model=landmark[epoch];
       if(model && placeHistoricalModel(this.scene,model[0],ox,landmarkZ,model[1],model[2],model[3])){
         // Footprint is registered below, as for the procedural landmark.
+      } else if(epoch==='ww2'){
+        const duomo=buildWarCathedral(batch,detail,ox,oz,landmarkZ);
+        bags+=duomo.bags;
+        for(const f of duomo.footprints){
+          obstacles.push({kind:'box',x:ox+f.x,z:oz+f.z,hw:f.hw,hd:f.hd});
+          this.flightRoofs.push({x:ox+f.x,z:oz+f.z,hw:f.hw,hd:f.hd,top:f.top});
+        }
       } else if(epoch==='roman'){
         box(15,4,8,0,2,landmarkZ,0xd4b68e);
         roof(0,landmarkZ,16,9,4,1.6,0xa96242);
@@ -258,7 +293,7 @@ export class HistoricalWorld {
     }
     if(modern || epoch==='medieval' || epoch==='roman'){
       for(const x of [-12,12])for(const z of [-6,6]){
-        if(epoch==='roman'||epoch==='medieval')continue;
+        if(epoch==='roman'||epoch==='medieval'||epoch==='ww2')continue;
         cyl(.08,.14,3.4,8,x,1.7,z,0x5d584b);
         box(.43,.58,.43,x,3.4,z,0xf2ce84);
         cyl(.05,.4,.24,8,x,3.8,z,0x5d584b);
@@ -331,7 +366,7 @@ export class HistoricalWorld {
         }
       }
     }
-    if(modern){
+    if(modern && epoch!=='ww2'){
       // Painted shop signs, posters and period street furniture.
       const colors=epoch==='future'?[0x61dfc7,0x4b8599]:epoch==='seventies'?[0xd46e3d,0xe1b84e]:[0xa04e48,0x527c8d];
       for(const x of [-13,13]){
@@ -371,17 +406,122 @@ export class HistoricalWorld {
         break;
       }
     }
+    // Longer roads need more light: lamp posts march out toward the edge of the larger towns.
+    if(epoch==='ottocento'||epoch==='fifties'||epoch==='seventies'||epoch==='nineties'||epoch==='future'){
+      for(let x=26;x<radius*.92;x+=26)for(const sx of [-1,1])for(const sz of [-1,1]){
+        cyl(.07,.11,3.6,8,sx*x,1.8,sz*5.2,0x5d584b);
+        box(.38,.5,.38,sx*x,3.7,sz*5.2,epoch==='future'?0x9ee8d8:0xf2ce84);
+      }
+    }
+    if(epoch==='roman'){
+      // Milestones along the Via Emilia, one every Roman mile is too far: one at each end of town.
+      for(const [x,z] of [[-30,4.3],[34,-4.3],[64,4.3]] as [number,number][]){
+        if(obstacles.some(c=>overlapsCircle(ox+x,oz+z,.7,c)))continue;
+        cyl(.34,.4,1.7,12,x,.85,z,0xd2c6ad);
+        box(.95,.18,.95,x,.09,z,0xb7aa90);
+        obstacles.push({kind:'circle',x:ox+x,z:oz+z,r:.5});
+      }
+      // A small marching camp (castra) outside the houses: bank, palisade, tents and a standard.
+      const half=10;
+      const free=(x:number,z:number)=>!obstacles.some(c=>overlapsCircle(ox+x,oz+z,half+1.5,c)) &&
+        ![...NOTE_POINTS,HISTORY_SPAWN,HISTORY_GATE].some(q=>Math.hypot(ox+x-q.x,oz+z-q.z)<half+4) &&
+        Math.abs(x)+half<radius-2 && Math.abs(z)+half<radius-2;
+      const spot=([[58,56],[58,-56],[36,58],[36,-58],[-14,60],[-14,-60]] as [number,number][]).find(([x,z])=>free(x,z));
+      if(spot){
+        const [cx,cz]=spot, gateSide=cz>0?-1:1;
+        for(const side of [-1,1]){
+          // East and west walls.
+          box(.5,1.6,half*2,cx+side*half,.8,cz,0x7a5a37);
+          box(1.6,.4,half*2+1.6,cx+side*(half+.9),.2,cz,0x8f7a55);
+          obstacles.push({kind:'box',x:ox+cx+side*half,z:oz+cz,hw:.35,hd:half});
+          // North and south walls; the one facing the road has a gate.
+          const wz=cz+side*half;
+          if(side===gateSide){
+            for(const gx of [-1,1]){
+              box(half-2,1.6,.5,cx+gx*(half/2+1),.8,wz,0x7a5a37);
+              obstacles.push({kind:'box',x:ox+cx+gx*(half/2+1),z:oz+wz,hw:(half-2)/2,hd:.35});
+              box(.7,3.2,.7,cx+gx*2.2,1.6,wz,0x6a4c2e);
+            }
+            box(5.1,.4,.7,cx,3.1,wz,0x6a4c2e);
+          } else {
+            box(half*2,1.6,.5,cx,.8,wz,0x7a5a37);
+            obstacles.push({kind:'box',x:ox+cx,z:oz+wz,hw:half,hd:.35});
+          }
+        }
+        // Pointed stakes along the top of the palisade.
+        for(let t=-half;t<=half;t+=.7){
+          for(const side of [-1,1]){
+            box(.3,.5,.3,cx+side*half,1.85,cz+t,0x6a4c2e,Math.PI/4);
+            if(side!==gateSide || Math.abs(t)>2.6) box(.3,.5,.3,cx+t,1.85,cz+side*half,0x6a4c2e,Math.PI/4);
+          }
+        }
+        // Rows of leather tents.
+        for(let i=0;i<6;i++){
+          const tx=cx-6+(i%3)*6, tz=cz-gateSide*(3+Math.floor(i/3)*4.2);
+          box(2.6,.06,2.2,tx,.03,tz,0x8d7a5a);
+          roof(tx,tz,2.4,2.2,.05,1.55,i%2?0xb59a6c:0xa88c60);
+          obstacles.push({kind:'box',x:ox+tx,z:oz+tz,hw:1.25,hd:1.15});
+        }
+        // The standard and a fire by the gate.
+        cyl(.06,.06,4.2,6,cx,2.1,cz+gateSide*2.5,0x5b4128);
+        box(1.1,1.3,.05,cx,3.4,cz+gateSide*2.5,0xa3302a);
+        sphere(.18,cx,4.3,cz+gateSide*2.5,0xd9b54a);
+        for(let k=0;k<6;k++){const a=k/6*Math.PI*2;box(.32,.22,.32,cx+3.6+Math.cos(a)*.6,.11,cz+gateSide*4.2+Math.sin(a)*.6,0x8a8478);}
+        cyl(.05,.25,.5,6,cx+3.6,.3,cz+gateSide*4.2,0xe0812f);
+        this.camp={x:cx,z:cz,half};
+      }
+    }
+    let flakCount=0;
+    if(epoch==='ww2'){
+      const free=(x:number,z:number,r:number)=>
+        !obstacles.some(c=>overlapsCircle(ox+x,oz+z,r,c)) &&
+        ![...NOTE_POINTS,HISTORY_SPAWN,HISTORY_GATE].some(q=>Math.hypot(ox+x-q.x,oz+z-q.z)<r+3) &&
+        Math.abs(x)>=1 && Math.hypot(x,z)<radius*.9;
+      // Sandbag barricades across the side lanes.
+      for(const [x,z,alongX] of [[-30,8.4,true],[30,-8.4,true],[-52,-9,true],[52,9,true],[14,-30,false],[-18,34,false],[24,40,false]] as [number,number,boolean][]){
+        const len=5.8;
+        const hw=alongX?len/2:1.2, hd=alongX?1.2:len/2;
+        if(!free(x,z,Math.max(hw,hd)+.6))continue;
+        bags+=sandbags(batch,{x:ox+x,z:oz+z,len,h:1.5,layers:3,alongX,dir:1,taper:3,seed:60+x});
+        obstacles.push({kind:'box',x:ox+x+(alongX?0:.4),z:oz+z+(alongX?.4:0),hw,hd});
+      }
+      // Anti-aircraft pits at the edge of the square, and crossing searchlights.
+      for(const [x,z] of [[-44,-24],[46,-20],[-48,28],[50,32],[-70,4],[72,-6]] as [number,number][]){
+        if(flakCount>=4)break;
+        if(!free(x,z,3.4))continue;
+        const half=buildFlakPit(batch,detail,ox,oz,x,z,flakCount);
+        obstacles.push({kind:'box',x:ox+x,z:oz+z,hw:half,hd:half});
+        flakCount++;
+      }
+      // Nearest free plot north of the main road, so the door faces the walkers' side.
+      const plots:[number,number][]=[];
+      for(let x=-84;x<=84;x+=6)for(let z=-14;z>=-46;z-=4)if(Math.abs(x)>=18)plots.push([x,z]);
+      plots.sort((p,q)=>Math.hypot(p[0],p[1]+6)-Math.hypot(q[0],q[1]+6));
+      for(const [x,z] of plots){
+        if(!free(x,z,7.5))continue;
+        const sh=buildShelter(batch,detail,ox,oz,x,z);
+        obstacles.push(...sh.obstacles);
+        this.flightRoofs.push({x:ox+x,z:oz+z,hw:sh.hw+.5,hd:sh.hd+.5,top:3.3});
+        this.shelter={x,z,hw:sh.hw,hd:sh.hd};
+        break;
+      }
+      const lights=searchlights(this.scene,ox,oz,[
+        {x:-40,z:50,lean:.5,yaw:.5},{x:42,z:46,lean:.5,yaw:-.45},{x:60,z:-40,lean:.4,yaw:2.7}]);
+      this.extras.push(lights);
+      this.sandbagCount=bags;
+    }
     const detailMesh=detail.build(staticMaterial());
     if(detailMesh){this.scene.add(detailMesh);this.meshes.push(detailMesh);}
     const mesh=batch.build(staticMaterial());
     if(mesh){mesh.receiveShadow=true;this.scene.add(mesh);this.meshes.push(mesh);}
     this.collision=new CollisionWorld(obstacles,{minX:ox-radius,maxX:ox+radius,minZ:-radius,maxZ:radius});
     this.donninoJourney=epoch==='donnino'?new DonninoJourneyWorld(this.scene,this.collision):null;
-    const fog=epoch==='bronze'?0xd4d8b5:epoch==='future'?0xb3d5d3:0xe2cda7;
+    const fog=epoch==='bronze'?0xd4d8b5:epoch==='future'?0xb3d5d3:epoch==='ww2'?0xb8a08c:0xe2cda7;
+    if(epoch==='ww2')this.sky.setDusk(.9);
     this.scene.background=new THREE.Color(fog);
     this.scene.fog=new THREE.Fog(fog,Math.max(28,radius*.65),Math.max(125,radius*2.4));
-    this.scene.add(new THREE.HemisphereLight(0xffead1,0xa5ad87,1.9));
-    const sun=new THREE.DirectionalLight(0xffe2ae,2.1);sun.position.set(ox-30,55,18);this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(epoch==='ww2'?0xe6cdb5:0xffead1,epoch==='ww2'?0x8d8a78:0xa5ad87,epoch==='ww2'?1.35:1.9));
+    const sun=new THREE.DirectionalLight(epoch==='ww2'?0xffbb82:0xffe2ae,epoch==='ww2'?1.5:2.1);sun.position.set(ox-30,55,18);this.scene.add(sun);
     for(const [i,p] of NOTE_POINTS.entries()) {
       const group=new THREE.Group();
       const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.55,32),new THREE.MeshBasicMaterial({color:0xf6c66e,side:THREE.DoubleSide}));
@@ -393,6 +533,19 @@ export class HistoricalWorld {
     const portal=new THREE.Mesh(new THREE.TorusGeometry(1.3,.045,8,48),
       new THREE.MeshBasicMaterial({color:0x77dfff}));
     portal.position.set(HISTORY_GATE.x,1.4,HISTORY_GATE.z);this.scene.add(portal);
+    if(epoch==='ww2'){
+      const rel=(q:{x:number;z:number})=>({x:q.x-ox,z:q.z-oz,r:21});
+      const safety:RaidSafety={
+        keepClear:[...[HISTORY_SPAWN,HISTORY_GATE,...NOTE_POINTS].map(rel),...(this.shelter?[{x:this.shelter.x,z:this.shelter.z,r:17}]:[])],
+        duomo:{x:0,z:-radius*.38,hw:16,hd:13,margin:14},radius
+      };
+      this.raid=new AirRaid(HISTORY_ORIGIN,safety);
+      this.scene.add(this.raid.group);
+    }
+    if(eraEventPlan(epoch,radius)){
+      this.events=new EraEvents(epoch,radius,HISTORY_ORIGIN);
+      this.scene.add(this.events.group);
+    }
     for(let i=0;i<6;i++){
       const rig=createHistoricalWalker(epoch,i%2===1);
       this.walkerRigs.push(rig);
@@ -422,12 +575,17 @@ export class HistoricalWorld {
     NOTE_POINTS.forEach((n,i)=>{const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<distance){index=i;distance=d;}});
     return index;
   }
+  /** Is this world position under the shelter roof? */
+  inShelter(p:{x:number;z:number}){
+    const s=this.shelter;if(!s)return false;
+    return Math.abs(p.x-(HISTORY_ORIGIN.x+s.x))<s.hw-.3&&Math.abs(p.z-(HISTORY_ORIGIN.z+s.z))<s.hd-.3;
+  }
   nearGate(p:{x:number;z:number}) {return Math.hypot(p.x-HISTORY_GATE.x,p.z-HISTORY_GATE.z)<3;}
   update(time:number,camera:THREE.PerspectiveCamera,reduced:boolean){
     this.sky.mesh.scale.setScalar((camera.far-10)/900);this.sky.mesh.position.copy(camera.position);this.sky.update(time);
     for(const [i,g] of this.walkers.entries()){
       const a=reduced?i:time*.10+i*1.1;
-      this.walkerRigs[i]?.pose(time*(this.epoch==='bronze'?1.8:2.7)+i*1.7,reduced);
+      this.walkerRigs[i]?.pose(time*(this.epoch==='bronze'?1.8:this.raid?.alerting?4.6:2.7)+i*1.7,reduced);
       if(this.epoch==='bronze'){
         // Keep villagers on the boardwalk instead of crossing the marsh.
         const walk=(a*2+i*7)%92;
@@ -435,13 +593,40 @@ export class HistoricalWorld {
         g.rotation.y=walk<46?0:Math.PI;
         continue;
       }
-      g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*5.6,0,3+Math.cos(a)*1.1);
-      g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
+      if(!this.shelter){
+        g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*5.6,0,3+Math.cos(a)*1.1);
+        g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
+        continue;
+      }
+      const ox=HISTORY_ORIGIN.x, orbitX=ox+Math.sin(a)*5.6, orbitZ=3+Math.cos(a)*1.1;
+      const st=this.walkerState[i]??(this.walkerState[i]={x:orbitX,z:orbitZ,door:false});
+      const dt=this.lastTime===null?0:Math.min(.25,Math.max(0,time-this.lastTime));
+      const run=!!this.raid?.alerting;
+      let tx=orbitX,tz=orbitZ,speed=3.2;
+      if(run){
+        const sh=this.shelter,sx=ox+sh.x,sz=HISTORY_ORIGIN.z+sh.z;
+        speed=5.6;
+        if(!st.door&&Math.hypot(st.x-sx,st.z-(sz+sh.hd+1.6))<1.3)st.door=true;
+        if(st.door){tx=sx+(i-2.5)*1.05;tz=sz-sh.hd+1.6+(i%2)*1.1;}
+        else{tx=sx;tz=sz+sh.hd+1.6;}
+      } else st.door=false;
+      const dx=tx-st.x,dz=tz-st.z,dist=Math.hypot(dx,dz),step=Math.min(dist,speed*dt);
+      if(dist>.001&&(run||dist>.2)){st.x+=dx/dist*step;st.z+=dz/dist*step;}
+      if(!run&&dist<=.2){st.x=orbitX;st.z=orbitZ;}
+      g.position.set(st.x,0,st.z);
+      if(run||dist>.2){if(dist>.05)g.rotation.y=Math.atan2(dx,dz);}
+      else g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
     }
+    this.lastTime=time;
+    this.raid?.update(time,camera.position,reduced);
+    this.events?.update(time,camera.position,reduced);
     for(const g of this.rings)g.children[1].position.y=1.65+(reduced?0:Math.sin(time*2+g.userData.index)*.12);
   }
   dispose(){
     this.donninoJourney?.dispose();
+    this.raid?.dispose();this.raid=null;
+    this.events?.dispose();this.events=null;
+    for(const e of this.extras)e.dispose();this.extras.length=0;
     this.scene.traverse(o=>{
       if(o instanceof THREE.Mesh && !o.userData.sharedHistoricalAsset){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.dispose();}
     });

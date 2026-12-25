@@ -8,6 +8,8 @@ export interface PlayerInputState {
   aimX: number;
   aimZ: number;
   hasExplicitAim: boolean;
+  aimArcActive: boolean;
+  aimArcFiring: boolean;
   attackHeld: boolean;
   attackJustPressed: boolean;
   jumpJustPressed: boolean;
@@ -27,6 +29,8 @@ function emptyInput(): PlayerInputState {
     aimX: 0,
     aimZ: 1,
     hasExplicitAim: false,
+    aimArcActive: false,
+    aimArcFiring: false,
     attackHeld: false,
     attackJustPressed: false,
     jumpJustPressed: false,
@@ -54,6 +58,7 @@ export class InputManager {
   private wheelCyclePulse = false;
   readonly mouseClient = { x: 0, y: 0, moved: false };
   private readonly prevPadButtons: [boolean[], boolean[]] = [[], []];
+  private lastTouchAt = -10000;
 
   // Touch & HUD button state for P1
   readonly touchState = {
@@ -61,6 +66,7 @@ export class InputManager {
     moveZ: 0,
     aimX: 0,
     aimZ: 0,
+    aimActive: false,
     attackHeld: false,
     attackPulse: false,
     jumpPulse: false,
@@ -81,6 +87,7 @@ export class InputManager {
   private readonly onMouseUpBound: () => void;
   private readonly onContextMenuBound: (e: MouseEvent) => void;
   private readonly onWheelBound: (e: WheelEvent) => void;
+  private readonly onTouchStartBound: () => void;
 
   constructor(targetEl: HTMLElement) {
     this.targetEl = targetEl;
@@ -97,13 +104,18 @@ export class InputManager {
     this.onKeyUpBound = (e: KeyboardEvent) => {
       this.keys.delete(e.code);
     };
+    this.onTouchStartBound = () => {
+      this.noteTouchActivity();
+    };
     this.onMouseMoveBound = (e: MouseEvent) => {
+      if (performance.now() - this.lastTouchAt < 700) return;
       const rect = this.targetEl.getBoundingClientRect();
       this.mouseClient.x = e.clientX - rect.left;
       this.mouseClient.y = e.clientY - rect.top;
       this.mouseClient.moved = true;
     };
     this.onMouseDownBound = (e: MouseEvent) => {
+      if (performance.now() - this.lastTouchAt < 700) return;
       if (e.button === 0) {
         this.mouseDown = true;
         this.mouseJustPressed = true;
@@ -125,11 +137,27 @@ export class InputManager {
 
     window.addEventListener('keydown', this.onKeyDownBound);
     window.addEventListener('keyup', this.onKeyUpBound);
+    this.targetEl.addEventListener('touchstart', this.onTouchStartBound, { passive: true });
     this.targetEl.addEventListener('mousemove', this.onMouseMoveBound);
     this.targetEl.addEventListener('mousedown', this.onMouseDownBound);
     this.targetEl.addEventListener('contextmenu', this.onContextMenuBound);
     this.targetEl.addEventListener('wheel', this.onWheelBound, { passive: true });
     window.addEventListener('mouseup', this.onMouseUpBound);
+  }
+
+  noteTouchActivity(): void {
+    this.lastTouchAt = performance.now();
+    this.mouseClient.moved = false;
+    this.mouseDown = false;
+  }
+
+  resetTouchSticks(): void {
+    this.touchState.moveX = 0;
+    this.touchState.moveZ = 0;
+    this.touchState.aimX = 0;
+    this.touchState.aimZ = 0;
+    this.touchState.aimActive = false;
+    this.touchState.attackHeld = false;
   }
 
   pollPlayer(
@@ -148,6 +176,7 @@ export class InputManager {
       if (Math.abs(this.touchState.moveX) > 0.08 || Math.abs(this.touchState.moveZ) > 0.08) {
         out.moveX = this.touchState.moveX;
         out.moveZ = this.touchState.moveZ;
+        this.mouseClient.moved = false;
       }
 
       if (this.mouseClient.moved && mouseWorldPos) {
@@ -161,10 +190,14 @@ export class InputManager {
         }
       }
 
-      if (Math.hypot(this.touchState.aimX, this.touchState.aimZ) > 0.2) {
-        out.aimX = this.touchState.aimX;
-        out.aimZ = this.touchState.aimZ;
+      const touchAimMag = Math.hypot(this.touchState.aimX, this.touchState.aimZ);
+      if (touchAimMag > 0.2 || (this.touchState.aimActive && touchAimMag > 0.08)) {
+        out.aimX = this.touchState.aimX / touchAimMag;
+        out.aimZ = this.touchState.aimZ / touchAimMag;
         out.hasExplicitAim = true;
+        out.aimArcActive = true;
+        out.aimArcFiring = this.touchState.attackHeld;
+        this.mouseClient.moved = false;
       }
 
       out.attackHeld = this.mouseDown || this.keys.has('KeyJ') || this.touchState.attackHeld;
@@ -285,6 +318,7 @@ export class InputManager {
   dispose(): void {
     window.removeEventListener('keydown', this.onKeyDownBound);
     window.removeEventListener('keyup', this.onKeyUpBound);
+    this.targetEl.removeEventListener('touchstart', this.onTouchStartBound);
     this.targetEl.removeEventListener('mousemove', this.onMouseMoveBound);
     this.targetEl.removeEventListener('mousedown', this.onMouseDownBound);
     this.targetEl.removeEventListener('contextmenu', this.onContextMenuBound);

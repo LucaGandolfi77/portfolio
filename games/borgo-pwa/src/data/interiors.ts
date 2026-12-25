@@ -2,6 +2,7 @@ import { styleShops } from './styleShops';
 import { catalogRooms, catalogActivityId, type CatalogInteriorId } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { cabinets } from '../gameplay/MinigameSystem';
+import { SQUARE_BARS, squareBarDoor, type SquareBar } from './squareBars';
 import type { Localized } from './types';
 
 export type InteriorId = CatalogInteriorId
@@ -22,6 +23,7 @@ export type InteriorId = CatalogInteriorId
   | 'caffenuovo'
   | 'madeleine'
   | 'barcavour'
+  | SquareBar['id']
   | 'casa'
   | 'arcade'
   | 'salone'
@@ -262,7 +264,17 @@ export const INTERIORS: InteriorSpec[] = [
     spawn: { x: 5400, z: 3.8, rot: 0, yaw: 0 },
     exit: { x: 5400, z: 6.0, radius: 1.7 },
     isBar: true
-  }
+  },
+  ...SQUARE_BARS.map((bar): InteriorSpec => ({
+    id: bar.id,
+    name: bar.name,
+    discoveryId: bar.id + '-interno',
+    exterior: squareBarDoor(bar),
+    room: { x: bar.roomX, z: 0, w: 18, d: 14, h: 3.8 },
+    spawn: { x: bar.roomX, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: bar.roomX, z: 6.0, radius: 1.7 },
+    isBar: true
+  }))
 ];
 
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
@@ -385,6 +397,21 @@ export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
       en: 'Word at the bar: “Walk west down Via Cavour and pass right under the Gothic arch of Porta San Donnino.”'
     }
   },
+  ...SQUARE_BARS.map((bar): InteriorActivitySpec => ({
+    id: 'tasting-' + bar.id,
+    interiorId: bar.id,
+    kind: 'tasting',
+    x: bar.roomX,
+    z: -3.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: bar.order,
+    feedback: {
+      it: bar.flavor.it + ' · Passo veloce per 60 s',
+      en: bar.flavor.en + ' · Speed boost for 60 s'
+    },
+    tip: bar.tip
+  })),
   {
     id: 'tasting-diana',
     interiorId: 'bar',

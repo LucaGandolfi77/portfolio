@@ -1,0 +1,37 @@
+/* 9 · Nives — the one who holds everyone's breath is on the table. Teo has the bag. */
+export default {
+  id: 'nives', n: 9, hr: 84, mood: 'last', heartAmp: .022,
+  title: ['Nives', 'Nives'],
+  patient: { name: 'Nives Altamura', age: 64, job: ['anestesista', 'anaesthetist'], face: 'nives' },
+  tools: ['scalpel', 'retractor', 'suction', 'forceps', 'needle', 'fingers', 'cautery', 'gauze'],
+  breath: { period: 4.6, clumsy: .75, drop: 1.15 }, motion: { dy: .07, dx: .016, dz: .055 },
+  sheets: [
+    { id: 'skin', tex: 'skin_c', tint: 0xf6e6dc, z: 0, thick: .15, slit: { half: .66, rot: 1.42, bow: 0, max: .50, cx: 0, cy: 0 } },
+    { id: 'sac', tex: 'veil', z: -.24, thick: .03, lips: ['#f6e3c8', '#f0d6b8', '#eac8a6', '#e0b08f', '#d19a7c', '#c08468'], slit: { half: .48, rot: 1.05, bow: .04, max: .42, cx: 0, cy: 0, blood: .05, scar: false } },
+    { id: 'heart', tex: 'heart', z: -.42, thick: .09, lips: ['#e8a08c', '#d9705f', '#c44b41', '#a8322f', '#8a2426', '#6a181c'], slit: { half: .19, rot: .75, bow: 0, max: .09, cx: .04, cy: -.02, cut: true, open: .22, scar: false } },
+    { id: 'floor', tex: 'muscle', tint: 0x7a3a34, z: -.70 },
+  ],
+  workZ: -.34, poolZ: -.37, poolOn: 'heart', models: ['schegge'],
+  objects: [{ id: 'relic', kind: 'wood', model: 'relic', x: .04, y: -.02, z: -.34, ang: .75, rot: .75, len: .48, gx: .15, gy: .14, rise: .24, tol: .055, drag: 2.2, give: .20, pulse: true }],
+  phases: [
+    { id: 'skin', type: 'cut', slit: 'skin', on: 'skin', tool: 'scalpel', par: 9, goal: ['Incidi. È solo un’altra paziente', 'Cut. She is just another patient'], say: ['teo', 'Il pallone lo tengo io. Me l’ha insegnato lei. Mi ha detto: conta piano e non guardarla in faccia.', 'I’ve got the bag. She taught me. She said: count slowly and don’t look at her face.'] },
+    { id: 'open', type: 'retract', slit: 'skin', on: 'skin', tool: 'retractor', to: .85, par: 7, goal: ['Apri', 'Open'] },
+    { id: 'sac', type: 'cut', slit: 'sac', on: 'sac', tool: 'scalpel', par: 8, zoom: 1.2, fx: { surface: false }, goal: ['Il velo intorno al cuore: sfioralo appena', 'The veil around the heart: barely touch it'], say: ['oria', 'Trentun anni fa ci tirarono fuori dalla stessa scialuppa. Mi disse che non si era fatta niente.', 'Thirty-one years ago they pulled us from the same lifeboat. She told me she wasn’t hurt.'] },
+    { id: 'sopen', type: 'retract', slit: 'sac', on: 'sac', tool: 'retractor', to: .8, par: 6, zoom: 1.2, goal: ['Scosta il velo', 'Draw the veil aside'] },
+    { id: 'pool', type: 'drain', on: 'heart', tool: 'suction', par: 8, to: .10, zoom: 1.3, keep: 0, fx: { flood: { x: 0, y: 0, a: 90 }, breath: {} }, goal: ['Aspira intorno al cuore', 'Suction around the heart'] },
+    { id: 'relic', type: 'extract', ids: ['relic'], on: 'heart', tool: 'forceps', par: 12, zoom: 1.5, goal: ['Una scheggia di fasciame, vecchia di trentun anni', 'A splinter of planking, thirty-one years old'], say: ['teo', 'È legno. È legno della nave vecchia. Se l’è portato dentro per tutto questo tempo e non l’ha detto a nessuno.', 'It’s wood. Wood from the old ship. She’s carried it all this time and told no one.'], end: { bleed: { id: 'hole', x: .04, y: -.02, rate: 1.0, vessel: 'hole' }, open: { heart: .6 } } },
+    { id: 'heart', type: 'choice', on: 'heart', zoom: 1.5, who: 'teo',
+      ask: ['C’è un taglio nel cuore. Lei… lei cosa farebbe? Il farmaco per fermarlo è qui. Oppure cuciamo mentre batte.', 'There’s a cut in her heart. What… what would she do? The drug to stop it is right here. Or we sew while it beats.'],
+      options: [
+        { id: 'stop', label: ['Fermiamo il cuore', 'Stop the heart'], detail: ['Tutto immobile, ma cede in fretta. Poi dovrai farlo ripartire tu.', 'Everything still, but she fades fast. Then you must bring it back yourself.'], fx: { flag: 'stop', heartOff: true, damp: { hole: .3 } } },
+        { id: 'beat', label: ['Cucio mentre batte', 'Sew while it beats'], detail: ['Un punto fra un battito e l’altro. Nessuna rete.', 'One stitch between one beat and the next. No net.'], fx: { flag: 'beating' } },
+      ] },
+    { id: 'sewstop', type: 'suture', if: 'stop', slit: 'heart', on: 'heart', tool: 'needle', n: 4, par: 11, gape: .8, zoom: 1.65, fx: { damp: { hole: .3 } }, end: { occlude: ['hole'] }, goal: ['Quattro punti. In silenzio', 'Four stitches. In silence'] },
+    { id: 'massage', type: 'massage', if: 'stop', x: .0, y: .02, n: 12, beat: .62, on: 'heart', tool: 'fingers', par: 12, zoom: 1.35, end: { heartOff: false, st: 14 }, goal: ['Premi col ritmo dell’anello: fallo ripartire', 'Press with the ring: bring it back'], say: ['oria', 'Nives. Non mi fare scherzi. Nives.', 'Nives. Don’t you play games with me. Nives.'] },
+    { id: 'sewbeat', type: 'suture', if: 'beating', slit: 'heart', on: 'heart', tool: 'needle', n: 4, par: 14, gape: .8, zoom: 1.65, heart: true, end: { occlude: ['hole'] }, goal: ['Quattro punti, fra un battito e l’altro', 'Four stitches, between the beats'] },
+    { id: 'dry', type: 'seal', on: 'heart', tool: 'cautery', par: 9, zoom: 1.3, fx: { bleed: [{ x: -.24, y: .18, rate: .6 }, { x: .26, y: .20, rate: .5 }] }, goal: ['Gli ultimi due vasi', 'The last two vessels'], say: ['teo', 'Sto contando. Uno di mare, due di mare. È così che dice lei.', 'I’m counting. One of sea, two of sea. That’s how she says it.'] },
+    { id: 'count', type: 'count', on: 'heart', tool: 'forceps', par: 4, goal: ['Conta delle garze. Due volte', 'Gauze count. Twice'] },
+    { id: 'last', type: 'suture', slit: 'sac', on: 'sac', tool: 'needle', n: 3, par: 10, gape: .28, zoom: 1.25, fx: { breath: { clumsy: .25 } }, goal: ['Richiudi il velo', 'Close the veil'], say: ['teo', 'Ho capito come si fa. Non sei tu che la fai respirare. Le fai compagnia.', 'I get it now. You don’t make her breathe. You keep her company.'] },
+    { id: 'close', type: 'suture', slit: 'skin', on: 'skin', tool: 'needle', n: 7, par: 20, gape: .24, dry: true, fx: { breath: { clumsy: 0 } }, goal: ['Chiudi. Lei controllerà ogni punto', 'Close. She will check every stitch'] },
+  ],
+};

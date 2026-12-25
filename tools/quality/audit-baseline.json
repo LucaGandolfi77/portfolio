@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-10T23:05:15.973Z",
+  "generatedAt": "2026-12-20T15:05:06.008Z",
   "totals": {
-    "errors": 17,
-    "warnings": 108,
-    "info": 213
+    "errors": 16,
+    "warnings": 107,
+    "info": 211
   },
   "issues": [
     "projects/_shared/_template.html::canonical::Link canonical mancante",
@@ -97,6 +97,7 @@
     "projects/fashion-detect/index.html::img-alt::Immagine senza attributo alt",
     "projects/file-manager/index.html::canonical::Link canonical mancante",
     "projects/file-manager/index.html::h1::Nessun <h1>",
+    "projects/file-manager/index.html::pwa-sw::Manifest senza registrazione service worker",
     "projects/file-manager/index.html::storage-key::Chiave localStorage fuori convenzione: fm_tree_v2",
     "projects/flashcards-studio/index.html::canonical::Link canonical mancante",
     "projects/flashcards-studio/index.html::pwa-sw::Manifest senza registrazione service worker",
@@ -296,7 +297,6 @@
     "projects/solar-system-tracker/index.html::canonical::Link canonical mancante",
     "projects/solar-system-tracker/index.html::h1::Nessun <h1>",
     "projects/solar-system-tracker/index.html::zoom-blocked::Viewport blocca lo zoom (user-scalable=no / maximum-scale=1)",
-    "projects/solaris-9/index.html::missing-ref::Riferimento locale non trovato: ./manifest.webmanifest",
     "projects/soundscape-studio/index.html::canonical::Link canonical mancante",
     "projects/soundscape-studio/index.html::pwa-sw::Manifest senza registrazione service worker",
     "projects/soundscape-studio/index.html::zoom-blocked::Viewport blocca lo zoom (user-scalable=no / maximum-scale=1)",

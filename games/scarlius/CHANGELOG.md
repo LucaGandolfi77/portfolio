@@ -2,6 +2,25 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-18 — L'Enigma del Duomo
+
+### Added
+
+- **L'Enigma del Duomo**: nuovo minigioco bonus (scena Phaser `Riddles`, `js/riddles.js`) con 5 indovinelli IT/EN su Fidenza, Via Francigena, Scarlius Inferno, Fibonacci e il classico indovinello del gallo. Targa hotspot nella Sala (anche nel fallback 2D), suggerimenti sugli errori, progressione salvata (`riddles`), premio `Targa del Duomo` nello zaino (`duomo`), card dedicata nel finale e possibilità di rigiocare.
+- **Localizzazione completa**: tutti i nuovi testi sono IT/EN; titolo pagina, `meta description`, `h1` accessibile e `aria-label` del canvas seguono la lingua; annuncio della stanza e dell'obiettivo nella regione `aria-live`; toggling lingua aggiorna anche la targa e i metadati.
+- **Accessibilità**: viewport zoomabile (rimosso `user-scalable=no`), `prefers-contrast: more` per bordo canvas/opzioni rafforzate, `prefers-reduced-motion` rispettato in sala e negli indovinelli, trascrizione degli indovinelli per screen reader.
+- **Test**: `test/data.test.mjs` copre dati, salvataggi v1/v2, migrazione dei nuovi campi, localizzazione IT/EN, indovinelli e quiz; `scripts/smoke-e2e.mjs` guida Chrome headless su mobile 390×844 attraverso toggle lingua, hotspot, risposta errata/corretta a tutti e 5 gli indovinelli, premio, replay, dialogo e screenshot in `screenshots/qa-*.png`.
+
+### Changed
+
+- `SC.S` aggiunge `riddles` e `riddlesDone` (retrocompatibili con i salvataggi v2); `reset()` li azzera.
+- Service worker 0.3.0 con `js/riddles.js` nel precache; manifest e README aggiornati a 5 indovinelli; scena `Riddles` registrata in `main.js`.
+- Salvataggi: `save()` forza `version: 2` (prima un salvataggio v1 migrato poteva riscrivere `version: 1`) e `load()` non copia più `version` dentro lo stato.
+
+### Fixed
+
+- Swipe involontario di stanza: il `pointerup` del pulsante chiudi degli indovinelli poteva essere letto dalla Sala come trascinamento e cambiare stanza. Il rilevamento swipe ora azzera `startT` su pausa/ripresa e ignora i gesti iniziati in un'altra scena o troppo vecchi (coperto da e2e).
+
 ## [0.2.0] - 2026-12-05 — La Notte di Fidenza
 
 ### Added

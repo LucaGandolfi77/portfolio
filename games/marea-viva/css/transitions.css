@@ -1,0 +1,52 @@
+@view-transition { navigation: auto; }
+:root { view-transition-name: none; }
+body { view-transition-name: slot-page; }
+::view-transition-group(slot-page) { animation-duration: 480ms; animation-timing-function: cubic-bezier(.22,.75,.22,1); }
+::view-transition-old(slot-page) { animation: screen-away 420ms ease both; }
+::view-transition-new(slot-page) { animation: screen-here 480ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes screen-away { to { opacity: 0; filter: blur(7px); transform: scale(.975); } }
+@keyframes screen-here { from { opacity: 0; filter: blur(7px); transform: scale(1.025); } }
+.slot-card .slot-art { view-transition-name: var(--slot-scene); }
+.machine-header .scenery { view-transition-name: var(--slot-scene); }
+::view-transition-group(*) { animation-duration: 480ms; }
+::view-transition-image-pair(*) { overflow: clip; }
+#slot-grid .slot-card { animation: card-arrive 440ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--card-index,0) * 24ms); }
+@keyframes card-arrive { from { opacity:0; transform:translateY(14px) scale(.98); } }
+.slot-dialog[open] { animation: dialog-arrive 220ms cubic-bezier(.2,.8,.2,1); }
+.slot-dialog::backdrop { transition: background-color 220ms, backdrop-filter 220ms; }
+@keyframes dialog-arrive { from { opacity:0; transform:translateY(10px) scale(.98); } }
+.machine .reel-wrap { transition: transform 320ms cubic-bezier(.2,.8,.2,1), opacity 260ms, box-shadow 380ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none!important; }
+  #slot-grid .slot-card { animation:none; }
+  .slot-dialog[open] { animation:none; }
+}
+
+#stage { view-transition-name: scene-marea-viva; }
+@media (prefers-reduced-motion: reduce) { #stage { view-transition-name: none; } }
+
+#app .controls,.machine .machine-controls {
+  grid-template-columns:auto minmax(68px,.65fr) minmax(0,1.35fr);
+  gap:8px;
+}
+#auto-spin {
+  min-height:54px;padding:0 6px;border-radius:20px;
+  color:#e7faff;background:#132d3d;border:1px solid #93d4e4a6;
+  font:800 14px system-ui;cursor:pointer;white-space:nowrap;touch-action:manipulation;
+}
+#auto-spin[aria-pressed=true] {color:#361615;background:#ffb19a;border-color:#ffe8df}
+#auto-spin:disabled {opacity:.5;cursor:default}
+#auto-spin:focus-visible {outline:3px solid #fff3a4;outline-offset:2px}
+@media(max-width:480px),(orientation:landscape) and (max-height:560px){
+  #app .controls,.machine .machine-controls {gap:5px}
+  .machine .bet-control {gap:2px;padding:3px}
+  .machine .bet-control button,#app .bet button {width:36px;height:42px}
+  #app .bet {gap:1px}
+  #app .bet div {min-width:42px}
+  .machine .spin-button,#app #spin,#app #refill,.machine .fast-forward {font-size:13px;letter-spacing:0;padding:4px;line-height:1.15}
+  .machine .spin-button span {display:none}
+}
+@media(max-width:355px),(orientation:landscape) and (max-width:620px){
+  #app .controls,.machine .machine-controls {grid-template-columns:1fr 1.4fr}
+  #app .bet,.machine .bet-control {grid-column:1/-1;justify-content:space-between}
+}

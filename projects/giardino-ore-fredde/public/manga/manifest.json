@@ -1,0 +1,32 @@
+{
+  "edition": "manga-ink",
+  "paper": "#f4f0e4",
+  "ink": "#121213",
+  "plates": {
+    "plate-title": "manga/plate-title.webp",
+    "plate-ultimaEstate": "manga/plate-ultimaEstate.webp",
+    "plate-vendemmiaApi": "manga/plate-vendemmiaApi.webp",
+    "plate-oraFredda": "manga/plate-oraFredda.webp",
+    "plate-primaGelata": "manga/plate-primaGelata.webp",
+    "plate-disgelo": "manga/plate-disgelo.webp",
+    "plate-insert-tazze": "manga/plate-insert-tazze.webp",
+    "plate-insert-semi": "manga/plate-insert-semi.webp",
+    "plate-insert-arnie": "manga/plate-insert-arnie.webp",
+    "plate-insert-gelo": "manga/plate-insert-gelo.webp",
+    "plate-ending-open": "manga/plate-ending-open.webp",
+    "plate-ending-rest": "manga/plate-ending-rest.webp",
+    "plate-ending-sown": "manga/plate-ending-sown.webp"
+  },
+  "sprites": {
+    "sprite-nella-neutral": "manga/sprites/sprite-nella-neutral.webp",
+    "sprite-nella-warm": "manga/sprites/sprite-nella-warm.webp",
+    "sprite-sami-neutral": "manga/sprites/sprite-sami-neutral.webp",
+    "sprite-sami-warm": "manga/sprites/sprite-sami-warm.webp",
+    "sprite-rosa-neutral": "manga/sprites/sprite-rosa-neutral.webp",
+    "sprite-rosa-warm": "manga/sprites/sprite-rosa-warm.webp",
+    "sprite-mira-neutral": "manga/sprites/sprite-mira-neutral.webp",
+    "sprite-mira-warm": "manga/sprites/sprite-mira-warm.webp",
+    "sprite-teo-neutral": "manga/sprites/sprite-teo-neutral.webp",
+    "sprite-teo-warm": "manga/sprites/sprite-teo-warm.webp"
+  }
+}

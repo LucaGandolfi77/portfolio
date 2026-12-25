@@ -1,7 +1,7 @@
 /* ===== MORFALIA · I Custodi di ritorno: 7 sottotrame e la Biblioteca delle Vele =====
- * Ogni Santuario riparato fa da faro: una chiatta solare torna nella valle e
+ * Ogni campana riaccesa chiama lontano: una chiatta solare torna nella valle e
  * scende uno dei Custodi che avevano scritto i Diari. Ognuno porta un libro
- * della biblioteca di bordo e una storia in tre tappe; alla fine lascia a Mimo
+ * della biblioteca di bordo e una storia in tre tappe; alla fine lascia a Gemma
  * una Pagina. Con tutte e 7 le Pagine nasce la Biblioteca delle Vele.
  *
  * Le citazioni sono brevi e da opere di pubblico dominio; il resto è parafrasi.
@@ -21,11 +21,11 @@ export const VISITORS = [
     id: 'marco', name: 'Mastro Marco', role: 'Ingegnere dei Custodi', portrait: '🛠️', region: 'landa',
     book: { title: 'Le avventure di Pinocchio', author: 'Carlo Collodi', year: 1883 },
     arrival: 'Dalla prima chiatta solare scende un uomo con il casco da cantiere e un taccuino pieno di schizzi.',
-    page: '«C\'era una volta... un pezzo di legno.» Mastro Marco ha cancellato «burattino» dal progetto Mimo e ha scritto sopra: «amico».',
+    page: '«C\'era una volta... un pezzo di legno.» Mastro Marco ha cancellato «burattino» dal progetto Gemma e ha scritto sopra: «amica».',
     steps: [
       {
         intro: [
-          'Mimo! Sei proprio tu? Ti ho disegnato su questo taccuino tanti anni fa, nel terrario del Santuario. Sono Marco, quello del Diario #2.',
+          'Gemma! Sei proprio tu? Ti ho disegnata su questo taccuino tanti anni fa, accanto alla teca del Campanile. Sono Marco, quello del Diario #2.',
           'Sulla chiatta leggevo ogni sera un vecchio libro: comincia con «C\'era una volta... un pezzo di legno». Un falegname intaglia un burattino, e il burattino scappa via per diventare un ragazzo vero.',
           'Ho sempre avuto paura di aver fatto come quel falegname: costruito qualcosa che sarebbe scappato. Mi aiuti a rimettere in piedi il mio vecchio banco? Mi servono 6 Rami di Legno.'
         ],
@@ -57,7 +57,7 @@ export const VISITORS = [
         goal: 'Porta 3 Assi di Legno a Mastro Marco (si creano al Banco da Lavoro).',
         need: { lumber: 3 },
         thanks: [
-          'Ecco fatto. Nel libro il burattino non aveva fili, eppure tutti cercavano di tirarlo da una parte o dall\'altra. Tu non hai fili, Mimo: ti muovi per affetto. È la cosa migliore che abbia mai costruito... anzi, che si sia costruita da sola.',
+          'Ecco fatto. Nel libro il burattino non aveva fili, eppure tutti cercavano di tirarlo da una parte o dall\'altra. Tu non hai fili, Gemma: ti muovi per affetto. È la cosa migliore che abbia mai costruito... anzi, che si sia costruita da sola.',
           'Tieni questa Pagina del mio libro. E se passi dalla Costa di Cenere, porta questa lettera a Nives. (Ricevuta: Lettera per Nives)'
         ],
         reward: { golden_bread: 2 }
@@ -67,30 +67,30 @@ export const VISITORS = [
   {
     id: 'chiara', name: 'Botanica Chiara', role: 'Studiosa delle forme', portrait: '🌺', region: 'landa',
     book: { title: 'Le Metamorfosi', author: 'Ovidio', year: 8 },
-    arrival: 'Una donna con una cartella di erbari scende dalla chiatta e saluta il Prof. Intreccio come un vecchio amico.',
-    page: '«In nova fert animus mutatas dicere formas corpora.» Chiara ha aggiunto a matita: «Mimo cambia forma per avvicinarsi, non per fuggire.»',
+    arrival: 'Una donna con una cartella di erbari scende dalla chiatta e abbraccia Orsola, che fa un rintocco di gioia.',
+    page: '«In nova fert animus mutatas dicere formas corpora.» Chiara ha aggiunto a matita: «Gemma cresce per avvicinarsi, non per fuggire.»',
     steps: [
       {
         intro: [
           'Sono Chiara, ho scritto i Diari sull\'Arca di Clorofilla. Ho portato con me un poema antichissimo, di un poeta latino: comincia dicendo che vuole cantare i corpi mutati in forme nuove.',
-          'Lì le trasformazioni sono quasi sempre una fuga o una punizione. Tu invece cambi forma per imparare dai Biomini. Voglio vederlo con i miei occhi: impara almeno un potere di Morfomimosi.'
+          'Lì le trasformazioni sono quasi sempre una fuga o una punizione. Tu invece cresci: ogni amico ti lascia un innesto. Voglio vederlo con i miei occhi: ricevine almeno uno.'
         ],
-        goal: 'Impara un potere di Morfomimosi da un Biomino.',
+        goal: 'Ricevi un innesto da un Biomino.',
         cond: (s) => s.unlockedPowers.length >= 2,
-        progress: (s) => `Poteri ${Math.min(2, s.unlockedPowers.length)}/2`,
+        progress: (s) => `Innesti ${Math.min(2, s.unlockedPowers.length)}/2`,
         thanks: [
-          'Meraviglioso! Nel poema una ninfa diventa alloro per non essere presa. Tu sei diventato un po\' Biomino per essere accolto. È lo stesso gesto, al contrario.'
+          'Meraviglioso! Nel poema una ninfa diventa alloro per non essere presa. A te è spuntata una foglia nuova per aver accolto qualcuno. È lo stesso gesto, al contrario.'
         ],
         reward: { seed_berry: 3 }
       },
       {
         intro: [
-          'Vorrei intrecciare una corona per il Prof. Intreccio, come quelle d\'alloro dei poeti. Mi servono 4 Erbe Profumate e 3 Bacche Dolci per il colore.'
+          'Vorrei intrecciare una corona per Orsola, come quelle d\'alloro dei poeti. Mi servono 4 Erbe Profumate e 3 Bacche Dolci per il colore.'
         ],
         goal: 'Porta 4 Erbe Profumate e 3 Bacche Dolci a Chiara.',
         need: { herb: 4, berry: 3 },
         thanks: [
-          'Guarda come gli sta bene! Il Professore dice che è la prima corona che indossa senza averla fatta crescere da solo.'
+          'Guarda come le sta bene! Orsola dice che di solito in testa le fanno solo il nido.'
         ],
         reward: { flower_bed: 2 }
       },
@@ -149,7 +149,7 @@ export const VISITORS = [
         cond: (s) => isDone(s, 'marco'),
         progress: (s) => isDone(s, 'marco') ? 'Hai la lettera di Marco!' : 'Aiuta Mastro Marco nella Landa',
         thanks: [
-          '(Nives legge la lettera in silenzio, due volte.) Dice che ha intagliato una panchina rivolta verso il mare. Posso smettere di disfare la mia tela, Mimo.',
+          '(Nives legge la lettera in silenzio, due volte.) Dice che ha intagliato una panchina rivolta verso il mare. Posso smettere di disfare la mia tela, Gemma.',
           'Tieni questa Pagina: l\'ho letta così tante volte che si è consumata ai bordi.'
         ],
         reward: { harmony_elixir: 1 }
@@ -164,7 +164,7 @@ export const VISITORS = [
     steps: [
       {
         intro: [
-          'All\'attacco, giganti! ...Ah. Sono turbine. Scusa, piccolo Mimo: sono Leo, il Capo Tecnico del Diario #5.',
+          'All\'attacco, giganti! ...Ah. Sono turbine. Scusa, piccola: sono Leo, il Capo Tecnico del Diario #5.',
           'Sulla chiatta ho letto di un cavaliere che caricava i mulini a vento convinto che fossero giganti. Ridevo, ma poi mi sono accorto che anch\'io trattavo queste pale come nemiche da domare.',
           'Voglio chiedere scusa a modo mio: riparandole bene. Portami 3 Lingotti di Ferro.'
         ],
@@ -210,7 +210,7 @@ export const VISITORS = [
     steps: [
       {
         intro: [
-          '«Nel mezzo del cammin di nostra vita, mi ritrovai per una selva oscura...» Scusa, Mimo, è più forte di me: ogni volta che entro in questo bosco mi tornano in mente quei versi.',
+          '«Nel mezzo del cammin di nostra vita, mi ritrovai per una selva oscura...» Scusa, Gemma, è più forte di me: ogni volta che entro in questo bosco mi tornano in mente quei versi.',
           'Sono Silvia, la Guardaboschi del Diario #7. Il poeta nella selva aveva una guida; io ho solo questa lanterna spenta. Portami 4 Funghi Luminosi per riaccenderla.'
         ],
         goal: 'Porta 4 Funghi Luminosi a Silvia.',
@@ -288,7 +288,7 @@ export const VISITORS = [
         progress: (s) => `Pagine ${Math.min(6, (s.library || []).filter((id) => id !== 'elena').length)}/6`,
         thanks: [
           'Sette libri, sette Pagine, sette viaggi. Da oggi questa è la Biblioteca delle Vele: chiunque torni a Morfalia troverà una storia ad aspettarlo.',
-          'L\'ultima Pagina è la mia. E il primo nome nel registro dei lettori è il tuo, Mimo.'
+          'L\'ultima Pagina è la mia. E il primo nome nel registro dei lettori è il tuo, Gemma.'
         ],
         reward: { harmony_elixir: 2 },
         finale: true
@@ -299,7 +299,7 @@ export const VISITORS = [
     id: 'tobia', name: 'Tobia', role: 'Mozzo delle chiatte', portrait: '🧭', region: 'isole',
     book: { title: 'I viaggi di Gulliver', author: 'Jonathan Swift', year: 1726 },
     arrival: 'Un ragazzo salta giù dalla chiatta prima ancora che tocchi terra, con una mappa arrotolata sotto il braccio.',
-    page: 'Gulliver trova un\'isola che vola, abitata da sapienti tanto distratti da avere bisogno di qualcuno che li riporti con i piedi per terra. Tobia ha disegnato accanto una piccola chiatta e un Mimo.',
+    page: 'Gulliver trova un\'isola che vola, abitata da sapienti tanto distratti da avere bisogno di qualcuno che li riporti con i piedi per terra. Tobia ha disegnato accanto una piccola chiatta e una Gemma.',
     steps: [
       {
         intro: [
@@ -335,7 +335,7 @@ export const VISITORS = [
         cond: (s) => (s.library || []).length >= 4,
         progress: (s) => `Pagine ${Math.min(4, (s.library || []).length)}/4`,
         thanks: [
-          'Il segreto è questo: le chiatte non sono mai andate davvero lontano. Giravano attorno alla valle, aspettando che qualcuno riaccendesse i Santuari. Aspettavamo te.',
+          'Il segreto è questo: le chiatte non sono mai andate davvero lontano. Giravano attorno alla valle, aspettando che qualcuno facesse suonare le campane. Aspettavamo te.',
           'Tieni la mia Pagina: un mozzo non ha molto, ma questa è la più bella che ho.'
         ],
         reward: { golden_bread: 2, strawberry_cake: 1 }
@@ -354,7 +354,7 @@ export function visitorLines(v, texts) {
 /** What a Custode says once their story is over. */
 export const VISITOR_CHATTER = {
   marco: 'La panchina verso il mare è pronta. Nives dice che ci verrà a leggere ogni sera.',
-  chiara: 'Il Professore non si toglie più la corona. Dice che fa ombra alle radici.',
+  chiara: 'Orsola non si toglie più la corona. Dice che attutisce i rintocchi del mattino.',
   nives: 'Il Faro e la mia tela sono finiti. Ora finalmente posso leggere un libro fino in fondo.',
   leo: 'Le turbine girano piano. Le ho ringraziate, sai? Una per una.',
   silvia: 'Questa selva non è più oscura. Ma i versi me li ripeto lo stesso: fanno compagnia.',

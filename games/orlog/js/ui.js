@@ -1,6 +1,6 @@
 /** ui.js — interfaccia di Orlog (localizzata EN/IT). */
 
-import { MODES, FACES, FAVORS, TALENTS, RELICS, BOSSES } from './config.js';
+import { MODES, FACES, FAVORS, TALENTS, RELICS, BOSSES, bossArtId } from './config.js';
 import { canBuyTalent } from './progression.js';
 import { t, tx } from './i18n.js';
 import { favorFlavor } from './dialogue.js';
@@ -16,6 +16,7 @@ const relicDesc = (relic) => tx(`relics.${relic.id}.desc`, relic.desc);
 const talentName = (talent) => tx(`talentsList.${talent.id}.name`, talent.name);
 const talentDesc = (talent) => tx(`talentsList.${talent.id}.desc`, talent.desc);
 const bossTitle = (boss) => tx(`bosses.${boss.id}.title`, '');
+const bossName = (boss) => tx(`bosses.${boss.id}.name`, boss.name);
 
 export function toast(message, ms = 2200) {
   const node = $('toast');
@@ -32,9 +33,24 @@ export function showScreen(name) {
   });
 }
 
+let overlayReturnFocus = null;
+
 export function showOverlay(id, visible) {
   const node = $(id);
-  if (node) node.classList.toggle('hidden', !visible);
+  if (!node) return;
+  const wasHidden = node.classList.contains('hidden');
+  node.classList.toggle('hidden', !visible);
+  node.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (visible && wasHidden) {
+    overlayReturnFocus = document.activeElement;
+    const focusable = node.querySelector('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 20);
+  } else if (!visible && !wasHidden) {
+    if (overlayReturnFocus && typeof overlayReturnFocus.focus === 'function') {
+      try { overlayReturnFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
+    overlayReturnFocus = null;
+  }
 }
 
 export function showDialogue(text, ms = 4200) {
@@ -109,7 +125,7 @@ export function renderFavors(match, onChoose) {
   const cost = (favor) => match.mutators.includes('free') ? 1 : (match.player.relics.includes('runes') ? Math.max(1, favor.cost - 1) : favor.cost);
   holder.innerHTML = FAVORS.map((favor) => {
     const price = cost(favor);
-    return `<button class="favor-btn" data-favor="${favor.id}" ${match.player.tokens < price ? 'disabled' : ''} title="${favorName(favor)} — ${favorDesc(favor)}">
+    return `<button class="favor-btn" data-favor="${favor.id}" ${match.player.tokens < price ? 'disabled' : ''} title="${favorName(favor)} — ${favorDesc(favor)}" aria-label="${favorName(favor)}: ${favorDesc(favor)} · ${price} ⌘">
       ${favor.icon} <b>${favorName(favor)}</b> · ${price}⌘<br><small>${favorDesc(favor)}</small></button>`;
   }).join('');
   holder.querySelectorAll('[data-favor]').forEach((button) => button.addEventListener('click', () => onChoose(button.dataset.favor)));
@@ -145,8 +161,8 @@ export function renderLog(events, sideNames = {}) {
 
 export function renderLore() {
   $('loreList').innerHTML = BOSSES.map((boss) => `<div class="lore-card" data-boss="${boss.id}">
-    <img class="lore-portrait" src="./models/portraits/${boss.id}.png" alt="${boss.name}" loading="lazy" />
-    <span class="lore-main"><b>${boss.name}</b>${bossTitle(boss) ? ` <small class="lore-title">${bossTitle(boss)}</small>` : ''}
+    <img class="lore-portrait" src="./models/portraits/${bossArtId(boss.id)}.png" alt="${bossName(boss)}" loading="lazy" />
+    <span class="lore-main"><b>${bossName(boss)}</b>${bossTitle(boss) ? ` <small class="lore-title">${bossTitle(boss)}</small>` : ''}
     <small>${tx(`bosses.${boss.id}.lore`, boss.lore)}</small></span>
   </div>`).join('');
 }
@@ -158,13 +174,19 @@ export function renderTalents(progress, handlers) {
     TALENTS.map((talent) => {
       const owned = (progress.talents || []).includes(talent.id);
       const available = canBuyTalent(progress, talent.id);
-      return `<div class="${owned ? 'owned' : available ? '' : 'locked'}" data-talent="${talent.id}">${talent.emoji} <b>${talentName(talent)}</b> · ${talent.cost}★<small>${talentDesc(talent)}${owned ? t('talents.owned') : ''}</small></div>`;
+      return `<div class="${owned ? 'owned' : available ? '' : 'locked'}" data-talent="${talent.id}" role="button" tabindex="0" aria-label="${talentName(talent)} · ${talent.cost}★ — ${talentDesc(talent)}${owned ? ' ✓' : ''}">${talent.emoji} <b>${talentName(talent)}</b> · ${talent.cost}★<small>${talentDesc(talent)}${owned ? t('talents.owned') : ''}</small></div>`;
     }).join('') +
     `<div><b>${t('talents.relicTitle')}</b></div>` +
     RELICS.map((relic) => {
       const equipped = (progress.relics || []).includes(relic.id);
-      return `<div class="${equipped ? 'owned' : ''} ${stars < RELICS.indexOf(relic) * 3 ? 'locked' : ''}" data-relic="${relic.id}">${relic.emoji} <b>${relicName(relic)}</b><small>${relicDesc(relic)}${equipped ? t('talents.equipped') : ''}</small></div>`;
+      return `<div class="${equipped ? 'owned' : ''} ${stars < RELICS.indexOf(relic) * 3 ? 'locked' : ''}" data-relic="${relic.id}" role="button" tabindex="0" aria-label="${relicName(relic)} — ${relicDesc(relic)}${equipped ? ' ✓' : ''}">${relic.emoji} <b>${relicName(relic)}</b><small>${relicDesc(relic)}${equipped ? t('talents.equipped') : ''}</small></div>`;
     }).join('');
-  holder.querySelectorAll('[data-talent]').forEach((node) => node.addEventListener('click', () => handlers.onTalent(node.dataset.talent)));
-  holder.querySelectorAll('[data-relic]').forEach((node) => node.addEventListener('click', () => handlers.onRelic(node.dataset.relic)));
+  const activate = (node, handler) => {
+    node.addEventListener('click', handler);
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handler(); }
+    });
+  };
+  holder.querySelectorAll('[data-talent]').forEach((node) => activate(node, () => handlers.onTalent(node.dataset.talent)));
+  holder.querySelectorAll('[data-relic]').forEach((node) => activate(node, () => handlers.onRelic(node.dataset.relic)));
 }

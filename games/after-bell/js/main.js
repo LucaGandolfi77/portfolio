@@ -25,9 +25,16 @@ import * as RH from './rhythm.js';
 import * as DAILY from './daily.js';
 import { EVENT_REPLY, GIG_REPLY, BOSS_SAY, REMIX_LINE, CRANE_REPLY, CLUE_LINES } from './data/story-extra.js';
 import { nextDig, clueFlag } from './data/clues.js';
+import { openTutorial } from './tutorial.js';
+import { installPadNav } from './padnav.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
+/* A phone may close the app while it is in the background: autosave then, dungeon floor progress included. */
+let flushDungeon = null;
+const saveOnHide = () => { if (!document.hidden || !S || S.over) return; try { flushDungeon?.(); SAVE.write(0, S); } catch (e) { /* storage full: nothing to do */ } };
+document.addEventListener('visibilitychange', saveOnHide);
+addEventListener('pagehide', () => { if (S && !S.over) { try { flushDungeon?.(); SAVE.write(0, S); } catch (e) { /* ignore */ } } });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const press = (label = t('ok')) => new Promise((r) => { const b = h('button', { class: 'btn alt', style: { position: 'absolute', left: '10%', right: '10%', bottom: '14%', width: 'auto', zIndex: 40 }, onclick: () => { b.remove(); r(); } }, label); $('#ui').append(b); });
 
@@ -55,7 +62,15 @@ async function title() {
     onPlus: () => { AUDIO.init(); AUDIO.sfx('pick'); S = SIM.newGamePlus(legacy); S.settings = settings; applyDifficulty(); run(); },
     onContinue: () => { AUDIO.init(); AUDIO.sfx('pick'); slotSheet('load', (i) => { S = SAVE.read(i); S.settings = settings; run(); }, () => title()); },
     onSettings: () => settingsPanel(() => title()),
+    onHelp: () => { AUDIO.init(); AUDIO.sfx('tap'); howToPlay(() => title()); },
   }), { instant: true });
+}
+/** The tutorial. `again` re-renders the screen underneath when the language was switched inside it. */
+async function howToPlay(again) {
+  let langChanged = false;
+  await openTutorial({ onLang: () => { langChanged = true; } });
+  if (!settings.tutorialSeen) { settings.tutorialSeen = true; SAVE.saveSettings(settings); }
+  if (langChanged) again?.();
 }
 const applyDifficulty = () => setDifficulty(settings.difficulty, S?.plus || 0);
 const slotName = (i) => (i === 0 ? t('svslot.auto') : t('svslot.n', { n: i }));
@@ -78,26 +93,30 @@ function importSave() {
   inp.click();
 }
 function settingsPanel(back) {
-  const body = optionsBody(() => back());
+  const body = optionsBody(() => settingsPanel(back));   // a language switch re-renders Settings, not the title
   UI.screen(h('section', { class: 'screen' }, h('div', { class: 'panelhead' }, h('h2', null, t('settings')), h('button', { class: 'x', onclick: back }, '✕')), h('div', { class: 'panelbody' }, body)));
 }
 function optionsBody(rerender) {
   const wrap = h('div', { class: 'stack' });
   const tog = (label, get, set) => { const b = h('button', { class: 'btn' + (get() ? '' : ' pale') }, `${label}: ${get() ? 'ON' : 'OFF'}`); b.onclick = () => { set(!get()); SAVE.saveSettings(settings); b.className = 'btn' + (get() ? '' : ' pale'); b.textContent = `${label}: ${get() ? 'ON' : 'OFF'}`; AUDIO.sfx('tap'); }; return b; };
   wrap.append(h('button', { class: 'btn', onclick: () => { i18n.setLang(i18n.getLang() === 'en' ? 'it' : 'en'); rerender(); } }, `${t('language')}: ${i18n.getLang() === 'en' ? 'English' : 'Italiano'}`));
+  wrap.append(h('button', { class: 'btn alt', onclick: () => { AUDIO.sfx('tap'); howToPlay(rerender); } }, t('tut.open')));
   wrap.append(tog(t('settings_.sound'), () => settings.sound !== false, (v) => { settings.sound = v; AUDIO.setOn(v); }));
-  wrap.append(tog(t('settings_.text'), () => !!settings.fast, (v) => { settings.fast = v; if (S) S.settings = settings; }));
+  wrap.append(tog(t('settings_.bigtext'), () => !!settings.bigText, (v) => { settings.bigText = v; applyLook(); }));
+  if (AUDIO.canVibrate()) wrap.append(tog(t('settings_.vibrate'), () => settings.vibrate !== false, (v) => { settings.vibrate = v; applyLook(); if (v) AUDIO.buzz(30); }));
+  const speed = h('button', { class: 'btn' }, ''); const showSpeed = () => { speed.textContent = `${t('settings_.text')}: ${t(settings.fast ? 'settings_.fast' : 'settings_.slow')}`; };
+  speed.onclick = () => { settings.fast = !settings.fast; if (S) S.settings = settings; SAVE.saveSettings(settings); showSpeed(); AUDIO.sfx('tap'); }; showSpeed(); wrap.append(speed);
   const modes = ['easy', 'normal', 'hard'];
   const diff = h('button', { class: 'btn' }, ''); const showDiff = () => { diff.textContent = `${t('settings_.difficulty')}: ${t('diff.' + (settings.difficulty || 'normal'))}`; };
   diff.onclick = () => { settings.difficulty = modes[(modes.indexOf(settings.difficulty || 'normal') + 1) % 3]; SAVE.saveSettings(settings); applyDifficulty(); showDiff(); AUDIO.sfx('tap'); }; showDiff(); wrap.append(diff);
   wrap.append(h('button', { class: 'btn', onclick: exportSave }, t('save.export')), h('button', { class: 'btn', onclick: importSave }, t('save.import')));
-  wrap.append(h('button', { class: 'btn alt', onclick: () => { if (confirm(t('settings_.confirm'))) { SAVE.wipeAll(); location.reload(); } } }, t('settings_.reset')));
+  wrap.append(h('button', { class: 'btn alt', onclick: async () => { if (await UI.ask(t('settings_.confirm'))) { SAVE.wipeAll(); location.reload(); } } }, t('settings_.reset')));
   return wrap;
 }
 
 /* ---------- new game ---------- */
 async function newGame() {
-  await UI.screen(UI.nameScreen(async (name) => { S = SIM.newGame(name); S.settings = settings; applyDifficulty(); AUDIO.sfx('bell'); run(); }));
+  await UI.screen(UI.nameScreen(async (name) => { if (!settings.tutorialSeen) await howToPlay(); S = SIM.newGame(name); S.settings = settings; applyDifficulty(); AUDIO.sfx('bell'); run(); }));
 }
 
 /* ---------- the main loop ---------- */
@@ -172,6 +191,15 @@ async function dayStart() {
   if (S.over) return;
   SIM.startDay(S);
   AUDIO.sfx('bell');
+  await deadlineWarnings();
+}
+/** A week, three days and one day before a deadline, and on the day itself. Main deadlines end the run, so 3 days and less stop the player with a card. */
+async function deadlineWarnings() {
+  for (const [id, d] of Object.entries(UI.deadlines(S))) {
+    if (![7, 3, 1, 0].includes(d.days)) continue;
+    const name = t('dg.' + id), msg = d.days > 1 ? t('dl.warn', { name, n: d.days }) : d.days === 1 ? t('dl.one', { name }) : t('dl.last', { name });
+    if (!DUNGEONS[id].soft && d.days <= 3) { AUDIO.sfx('alert'); await UI.noticeScreen('⏳', `${msg} ${t('dl.why')}`); } else UI.toast(msg, 'gold');
+  }
 }
 async function classTime(inf) {
   if (inf.exam) return examDay(inf);
@@ -289,6 +317,7 @@ async function goDungeon(id, forced = false) {
     const F = DG.genFloor(id, floor, daily ? daily.seed : S.seed), E = DG.createExplore(F, D[id][floor] || {}, makeRng(S.seed + floor * 17 + (S.day || 0)));
     window.__E = E; await V.loadFloor(F, E);
     const ctx = {
+      coach: !S.flags.coach_seen && !daily ? () => { S.flags.coach_seen = true; } : null,
       save: () => { D[id][floor] = DG.progOf(E); },
       pause: (F2) => new Promise((res) => UI.sheet(t('fl.pause'), [{ label: t('fl.resume'), run: () => res(null) }, { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } }], () => res(null))),
       fight: async (mob, adv) => {
@@ -316,7 +345,8 @@ async function goDungeon(id, forced = false) {
         res(r.result === 'win' ? 'win' : r.result === 'lose' ? 'lose' : null);
       } }], () => res(null))),
     };
-    result = await runFloor({ V, F, E, ctx }); ctx.save();
+    flushDungeon = ctx.save;
+    result = await runFloor({ V, F, E, ctx }); ctx.save(); flushDungeon = null;
     if (result.t === 'stairs') { floor++; AUDIO.sfx('door'); continue; }
     break;
   }
@@ -356,6 +386,8 @@ async function gameOver() {
 window.AfterBell = { get state() { return S; }, SIM, CAL, goDungeon: (...a) => goDungeon(...a), view: () => VIEW };
 if (!/[?&]nosw\b/.test(location.search)) registerSW('./sw.js');   // ?nosw: development, no offline cache
 if (settings.lang) i18n.setLang(settings.lang);
+function applyLook() { document.body.classList.toggle('big-text', !!settings.bigText); AUDIO.setVibrate(settings.vibrate !== false); }
+applyLook(); installPadNav();
 i18n.onChange(() => { /* screens re-render on next navigation */ });
 title();
 if (/[?&]dev\b/.test(location.search)) import('./devtools.js').then((m) => m.install());

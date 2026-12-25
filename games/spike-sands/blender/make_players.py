@@ -43,36 +43,83 @@ for side, sx in (('L', -1), ('R', 1)):
 GROUPS = list(BONES.keys())
 
 def gcoord(co): return V((co.x, co.z, -co.y))
+def lerp_rows(rows, y):
+    """Interpolates a table of rows [y, a, b, ...] sorted by y."""
+    if y <= rows[0][0]: return rows[0][1:]
+    for p, q in zip(rows, rows[1:]):
+        if y <= q[0]:
+            t = (y - p[0]) / (q[0] - p[0]); t = t * t * (3 - 2 * t) * 0.4 + t * 0.6
+            return tuple(p[i] + (q[i] - p[i]) * t for i in range(1, len(p)))
+    return rows[-1][1:]
+def chain(*stops):
+    """Smooth skin weights along the height: stops = (y, bone) from low to high; each joint blends over `w` metres."""
+    def f(p):
+        y = p.y
+        for (y0, b0), (y1, b1) in zip(stops, stops[1:]):
+            if y <= y0: return {b0: 1.0}
+            if y < y1:
+                t = (y - y0) / (y1 - y0); t = t * t * (3 - 2 * t); return {b0: 1 - t, b1: t}
+        return {stops[-1][1]: 1.0}
+    return f
+rigid = lambda b: (lambda p: {b: 1.0})
 
 class MB:
-    """One body: a single bmesh in which every vertex belongs to exactly one bone (rigid segments); faces carry a material slot (0 skin, 1 kit)."""
+    """One body: a single bmesh of lofted shells. wf(point) gives the bone weights, cf(point) the colour of a face corner, slot 0 = skin (and trims), 1 = kit."""
     def __init__(s, name):
         s.name = name; s.bm = bmesh.new(); s.dl = s.bm.verts.layers.deform.verify(); s.cl = color_layer(s.bm)
-    def _add(s, fn, bone, cf, kit):
-        before_v, before_f = set(s.bm.verts), set(s.bm.faces); fn()
-        vs = set(v for v in s.bm.verts if v not in before_v); idx = GROUPS.index(bone)
-        for v in vs: v[s.dl][idx] = 1.0
-        for f in s.bm.faces:
-            if f in before_f: continue
-            f.material_index = 1 if kit else 0
-            for l in f.loops: l[s.cl] = cf(gcoord(l.vert.co))
-    def blob(s, c, r, bone, cf, seg=(12, 8), kit=False):
-        def go():
-            res = bmesh.ops.create_uvsphere(s.bm, u_segments=seg[0], v_segments=seg[1], radius=1.0)
-            for v in res['verts']: v.co = V((v.co.x * r[0], v.co.y * r[2], v.co.z * r[1])) + V(G(*c))
-        s._add(go, bone, cf, kit)
-    def box(s, c, size, bone, cf, kit=False):
-        def go():
-            res = bmesh.ops.create_cube(s.bm, size=1.0)
-            for v in res['verts']: v.co = V((v.co.x * size[0], v.co.y * size[2], v.co.z * size[1])) + V(G(*c))
-        s._add(go, bone, cf, kit)
-    def limb(s, p0, p1, r0, r1, bone, cf, seg=8, kit=False):
-        a, b = V(G(*p0)), V(G(*p1)); d = b - a
-        def go():
-            res = bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length)
-            q = d.to_track_quat('Z', 'Y')
-            for v in res['verts']: v.co = q @ v.co + (a + b) / 2
-        s._add(go, bone, cf, kit)
+    def grid(s, rows, wf, cf, kit=False, cap=(False, False), face_color=False, closed=True):
+        """rows: rings of game-space points, all of the same length. Neighbouring rings are joined; cap closes the first / last ring."""
+        W = lambda p: {GROUPS.index(b): w for b, w in (wf(p) if callable(wf) else {wf: 1.0}).items() if w > 0.001}
+        vr = []
+        for row in rows:
+            r = []
+            for p in row:
+                v = s.bm.verts.new(G(*p))
+                for i, w in W(V(p)).items(): v[s.dl][i] = w
+                r.append(v)
+            vr.append(r)
+        fs = []; n = len(rows[0])
+        for a, b in zip(vr, vr[1:]):
+            for i in range(n if closed else n - 1):
+                j = (i + 1) % n; fs.append(s.bm.faces.new((a[i], a[j], b[j], b[i])))
+        for flag, r, order in ((cap[0], vr[0], -1), (cap[1], vr[-1], 1)):
+            if not flag: continue
+            c = sum((v.co for v in r), V((0, 0, 0))) / n; cv = s.bm.verts.new(c)
+            for i, w in W(gcoord(c)).items(): cv[s.dl][i] = w
+            for i in range(n):
+                q = (r[i], r[(i + 1) % n], cv); fs.append(s.bm.faces.new(q if order > 0 else q[::-1]))
+        for f in fs:
+            f.material_index = 1 if kit else 0; fc = cf(gcoord(f.calc_center_median())) if face_color else None
+            for l in f.loops: l[s.cl] = fc or cf(gcoord(l.vert.co))
+        return fs
+    def tube(s, rows, wf, cf, seg=12, kit=False, cap=(True, True), axis='y', power=2.0, face_color=False, grow=0.0):
+        """rows along y: (y, cx, cz, rx, r_front, r_back); along z: (z, cx, cy, rx, r_up, r_down). power > 2 makes a squarer section."""
+        out = []
+        for h, cx, co, rx, ra, rb in rows:
+            ring = []
+            for i in range(seg):
+                a = math.tau * i / seg; c, d = math.cos(a), math.sin(a); e = 2 / power
+                u = math.copysign(abs(c) ** e, c) * (rx + grow); w = math.copysign(abs(d) ** e, d); w *= (ra if d > 0 else rb) + grow
+                ring.append((cx + u, h, co - w) if axis == 'y' else (cx + u, co + w, h))
+            out.append(ring)
+        return s.grid(out, wf, cf, kit, cap, face_color)
+    def blob(s, c, r, bone, cf, seg=(10, 6), kit=False, tilt=0.0):
+        """An ellipsoid; tilt turns it round the z axis (eyebrows, leaves of hair)."""
+        rows = []
+        for j in range(1, seg[1]):
+            t = math.pi * j / seg[1]; y, k = -math.cos(t), math.sin(t); ring = []
+            for i in range(seg[0]):
+                a = math.tau * i / seg[0]; x0, y0, z0 = math.cos(a) * k * r[0], y * r[1], -math.sin(a) * k * r[2]
+                ring.append((c[0] + x0 * math.cos(tilt) - y0 * math.sin(tilt), c[1] + x0 * math.sin(tilt) + y0 * math.cos(tilt), c[2] + z0))
+            rows.append(ring)
+        return s.grid(rows, bone, cf, kit, (True, True))
+    def limb(s, p0, p1, r0, r1, bone, cf, seg=6, kit=False):
+        """A rounded stick between two points (fingers, ponytails)."""
+        a, b = V(p0), V(p1); d = b - a; q = d.to_track_quat('Z', 'Y'); rows = []
+        for t, k in ((-0.02, 0.45), (0.06, 0.9), (0.5, 1.0), (0.92, 0.92), (1.02, 0.45)):
+            r = (r0 + (r1 - r0) * max(0, min(1, t))) * k
+            rows.append([tuple(a + d * t + q @ V((math.cos(math.tau * i / seg) * r, math.sin(math.tau * i / seg) * r, 0))) for i in range(seg)])
+        return s.grid(rows, bone, cf, kit, (True, True))
     def finish(s, extras):
         bmesh.ops.recalc_face_normals(s.bm, faces=s.bm.faces)
         o = make(s.name, s.bm, SKIN_M, (0, 0, 0), extras=extras, smooth=True)
@@ -81,55 +128,160 @@ class MB:
 
 # ------------------------------------------------------------------ the six athletes (original characters)
 ATHLETES = [
-    # name, skin, hair colour, hair style, build (width), accent (caps and visors)
-    ('Kai', '#c98b5e', '#1c1410', 'short', 1.0, None),
-    ('Noa', '#f0c8a0', '#e8c25a', 'bun', 0.92, None),
-    ('Rina', '#8a5a3c', '#221510', 'curly', 0.95, None),
-    ('Teo', '#e8b890', '#5a3820', 'cap', 1.05, '#d23a3a'),
-    ('Lulu', '#ffd9b8', '#c2452a', 'pony', 0.9, None),
-    ('Marlo', '#5e3b26', '#0e0a08', 'visor', 1.1, '#f4f4f4'),
+    # name, skin, hair, hair style, build (width), cut (m / w), eyes, accent (caps, visors, wristbands)
+    ('Kai', '#c98b5e', '#2a1a12', 'short', 1.0, 'm', '#4a2c18', '#ffffff'),
+    ('Noa', '#f0c8a0', '#f0c860', 'bun', 0.92, 'w', '#2f7ab8', '#ffffff'),
+    ('Rina', '#9a6644', '#2b1a12', 'curly', 0.95, 'w', '#3a2214', '#ffd23c'),
+    ('Teo', '#eabf98', '#6a4224', 'cap', 1.1, 'm', '#3f7a52', '#e23c3c'),
+    ('Lulu', '#ffd9b8', '#d9562f', 'pony', 0.9, 'w', '#3f8a4a', '#7be0d0'),
+    ('Marlo', '#74492f', '#17100c', 'visor', 1.12, 'm', '#24160e', '#f7f7f7'),
 ]
+# body profiles, bottom to top: y, half width, depth in front, depth behind
+TORSO = {
+    'm': [(0.84, 0.12, 0.085, 0.10), (0.92, 0.158, 0.10, 0.122), (1.0, 0.155, 0.10, 0.108), (1.1, 0.14, 0.096, 0.092), (1.2, 0.153, 0.104, 0.098), (1.3, 0.176, 0.118, 0.112),
+          (1.39, 0.193, 0.126, 0.118), (1.44, 0.198, 0.112, 0.11), (1.485, 0.188, 0.088, 0.092), (1.515, 0.150, 0.07, 0.078), (1.545, 0.098, 0.058, 0.066), (1.57, 0.06, 0.05, 0.056)],
+    'w': [(0.84, 0.125, 0.085, 0.105), (0.92, 0.172, 0.10, 0.13), (1.0, 0.158, 0.096, 0.112), (1.1, 0.126, 0.086, 0.084), (1.2, 0.134, 0.09, 0.088), (1.3, 0.156, 0.118, 0.10),
+          (1.37, 0.170, 0.134, 0.106), (1.44, 0.178, 0.104, 0.10), (1.485, 0.172, 0.08, 0.084), (1.515, 0.136, 0.064, 0.07), (1.545, 0.084, 0.052, 0.058), (1.57, 0.05, 0.044, 0.05)],
+}
+LEG = [(0.07, 0.034, 0.036, 0.040), (0.12, 0.034, 0.034, 0.037), (0.2, 0.040, 0.037, 0.046), (0.3, 0.052, 0.043, 0.065), (0.38, 0.056, 0.046, 0.069), (0.46, 0.050, 0.050, 0.052),
+       (0.52, 0.055, 0.062, 0.049), (0.58, 0.058, 0.063, 0.055), (0.68, 0.071, 0.075, 0.068), (0.8, 0.083, 0.086, 0.084), (0.9, 0.088, 0.088, 0.096), (0.97, 0.08, 0.08, 0.09)]
+ARM = [(0.915, 0.0205, 0.026, 0.026), (0.96, 0.026, 0.028, 0.028), (1.04, 0.036, 0.037, 0.037), (1.11, 0.043, 0.043, 0.041), (1.17, 0.040, 0.040, 0.042), (1.24, 0.043, 0.049, 0.047),
+       (1.32, 0.049, 0.056, 0.053), (1.4, 0.056, 0.062, 0.062), (1.45, 0.060, 0.065, 0.065), (1.485, 0.054, 0.058, 0.058), (1.508, 0.036, 0.040, 0.040), (1.516, 0.014, 0.016, 0.016)]
+HEAD = [(1.6, 0.022, 0.082, -0.03), (1.615, 0.046, 0.094, 0.0), (1.645, 0.069, 0.1, 0.045), (1.68, 0.085, 0.103, 0.08), (1.72, 0.096, 0.107, 0.106), (1.76, 0.102, 0.11, 0.121),
+        (1.8, 0.102, 0.108, 0.124), (1.84, 0.092, 0.096, 0.111), (1.868, 0.072, 0.075, 0.088), (1.885, 0.049, 0.051, 0.061), (1.895, 0.025, 0.026, 0.032), (1.899, 0.003, 0.003, 0.004)]
+def head_pt(y, a, grow=0.0):
+    rx, rf, rb = lerp_rows(HEAD, y); c, d = math.cos(a), math.sin(a)
+    mid = (rf - rb) / 2; r = (rf + rb) / 2                                    # the chin rows sit entirely in front of the neck
+    return (c * (rx + grow), y, -(mid + d * (r + grow)))
 
-def athlete(name, skin, hair, style, b, accent):
-    m = MB('Athlete_' + name); S = flat(skin); H = flat(hair)
-    S_dark = shade('#000000', skin, -0.4, 1.0)                                 # a touch of baked shade towards the feet
-    # legs (barefoot on the sand) and shorts
-    m.blob((0, 0.95, 0), (0.17 * b, 0.12, 0.12 * b), 'hips', KIT_SHADE, kit=True)
+def athlete(name, skin, hair, style, b, cut, eyes, accent):
+    m = MB('Athlete_' + name); H = col(hair); A = col(accent); WHITE = (1, 1, 1, 1)
+    sk = col(skin); mul = lambda c, k: (c[0] * k, c[1] * k, c[2] * k, 1)
+    warm = lambda c, k: (min(1, c[0] * (1 + 0.10 * k)), c[1] * (1 - 0.16 * k), c[2] * (1 - 0.22 * k), 1)
+    S = lambda p: mul(sk, 0.80 + 0.20 * max(0, min(1, (p.y - 0.1) / 1.2)))         # a touch of baked shade towards the feet
+    def leg_skin(p): return warm(S(p), 1.0) if 0.49 < p.y < 0.56 and p.z < 0 else S(p)
+    def kit_c(p):                                                              # kit in near-white: darker side panels, a soft fold shade towards the hem
+        k = 0.86 + 0.14 * max(0, min(1, (p.y - 0.7) / 0.7)); return (k, k, k, 1)
+    def panel(p): return mul(kit_c(p), 0.62) if abs(math.cos(math.atan2(p.z * 1.5, p.x))) > 0.93 and p.y < 1.43 else kit_c(p)
+    torso_w = chain((1.02, 'hips'), (1.16, 'spine'), (1.26, 'spine'), (1.38, 'chest'))
+    body = lambda y: lerp_rows(TORSO[cut], y)
+    def trunk(y0, y1, n, grow):
+        rows = []
+        for i in range(n + 1):
+            y = y0 + (y1 - y0) * i / n; rx, rf, rb = body(y); rows.append((y, 0, 0, rx * b, rf * (0.5 + b / 2), rb * (0.5 + b / 2)))
+        return rows
+    # ---- trunk (skin) and neck
+    m.tube(trunk(1.0, 1.57, 12, 0), torso_w, S, 18, cap=(False, False), power=2.25)
+    nk = 0.052 if cut == 'm' else 0.042
+    m.tube([(1.49, 0, 0.012, nk * 1.7, nk * 1.25, nk * 1.3), (1.54, 0, 0.008, nk * 1.15, nk * 1.05, nk * 1.15), (1.6, 0, -0.002, nk, nk, nk * 1.05), (1.68, 0, -0.004, nk, nk, nk)],
+           chain((1.5, 'chest'), (1.56, 'neck'), (1.6, 'neck'), (1.66, 'head')), S, 12, cap=(False, False))
+    # ---- top: a tank for the men, a sports top for the women, with white trims
+    y0 = 0.965 if cut == 'm' else 1.225; hem = 0.018 if cut == 'm' else 0.006; NECK = 1.532
+    rows = trunk(y0, NECK, 14 if cut == 'm' else 10, 0); m.tube([(r[0], 0, 0, r[3] + hem * (1 - i / len(rows)), r[4] + hem * (1 - i / len(rows)), r[5] + hem * (1 - i / len(rows))) for i, r in enumerate(rows)],
+           torso_w, panel, 24, kit=True, cap=(False, False), power=2.25, face_color=True, grow=0.008)
+    for yy, g0 in ((NECK - 0.004, 0.011), (y0 + 0.012, 0.011 + hem)): m.tube(trunk(yy - 0.007, yy + 0.009, 1, 0), torso_w, lambda p: WHITE, 24, cap=(False, False), power=2.25, grow=g0)
+    # ---- shorts: a waistband over the hips and two legs
+    hipw = chain((0.9, 'hips'), (1.1, 'hips'), (1.2, 'spine'))
+    m.tube(trunk(0.85, 1.03, 4, 0), hipw, kit_c, 20, kit=True, cap=(True, False), power=2.2, grow=0.014)
+    if cut == 'w': m.tube(trunk(1.005, 1.035, 1, 0), hipw, lambda p: WHITE, 20, cap=(False, False), power=2.2, grow=0.018)
+    end = 0.64 if cut == 'm' else 0.8; loose = 0.026 if cut == 'm' else 0.008
     for side, sx in (('L', -1), ('R', 1)):
-        m.limb((sx * 0.11, 0.97, 0), (sx * 0.115, 0.74, 0), 0.088 * b, 0.082 * b, f'leg_u_{side}', KIT_SHADE, kit=True)
-        m.limb((sx * 0.115, 0.76, 0), (sx * 0.11, 0.52, 0), 0.07 * b, 0.06 * b, f'leg_u_{side}', S)
-        m.blob((sx * 0.11, 0.52, -0.01), (0.058 * b, 0.06, 0.058 * b), f'leg_l_{side}', S, (8, 6))
-        m.limb((sx * 0.11, 0.52, 0), (sx * 0.11, 0.08, 0), 0.056 * b, 0.04, f'leg_l_{side}', S_dark)
-        m.box((sx * 0.11, 0.035, -0.05), (0.08, 0.06, 0.21), f'foot_{side}', S)
-    # torso: tank top
-    m.limb((0, 0.98, 0), (0, 1.34, 0), 0.145 * b, 0.165 * b, 'spine', KIT_SHADE, 10, kit=True)
-    m.blob((0, 1.4, 0), (0.195 * b, 0.135, 0.115 * b), 'chest', KIT_SHADE, kit=True)
-    for sx in (-1, 1): m.blob((sx * 0.2 * b, 1.47, 0), (0.065, 0.06, 0.065), 'chest', S, (8, 6))
-    m.limb((0, 1.5, 0), (0, 1.65, 0), 0.052, 0.048, 'neck', S, 8)
-    # head and face
-    m.blob((0, 1.74, -0.005), (0.105, 0.125, 0.115), 'head', S, (14, 10))
-    for sx in (-1, 1): m.blob((sx * 0.037, 1.755, -0.103), (0.014, 0.016, 0.01), 'head', flat('#1a1410'), (6, 4))
-    m.blob((0, 1.72, -0.115), (0.016, 0.022, 0.018), 'head', S, (6, 4))
-    for sx in (-1, 1): m.blob((sx * 0.108, 1.74, 0.0), (0.02, 0.032, 0.02), 'head', S, (6, 4))      # ears
-    # hair (and caps)
-    if style in ('short', 'bun', 'pony', 'visor', 'cap'):
-        m.blob((0, 1.785, 0.012), (0.113, 0.092, 0.122), 'head', H, (12, 7))
-    if style == 'bun': m.blob((0, 1.84, 0.085), (0.06, 0.055, 0.06), 'head', H, (8, 6))
-    if style == 'curly': m.blob((0, 1.8, 0.012), (0.145, 0.12, 0.145), 'head', H, (10, 7))
+        lw = chain((0.49, f'leg_l_{side}'), (0.57, f'leg_u_{side}'), (0.88, f'leg_u_{side}'), (1.0, 'hips'))
+        cx = sx * 0.105; thick = 0.5 + b / 2
+        def rows_leg(a0, a1, n, g0=0.0, g1=0.0):
+            out = []
+            for i in range(n + 1):
+                t = i / n; y = a0 + (a1 - a0) * t; rx, rf, rb = lerp_rows(LEG, y); g = g0 + (g1 - g0) * t; out.append((y, cx, 0.004, rx * thick + g, rf * thick + g, rb * thick + g))
+            return out
+        m.tube(rows_leg(0.07, 0.95, 20), lw, leg_skin, 14, cap=(True, False))
+        m.tube(rows_leg(end, 0.96, 6, loose, 0.012), lw, lambda p: mul(kit_c(p), 0.62) if abs(p.x) > 0.105 + 0.05 * b else kit_c(p), 16, kit=True, cap=(False, True), face_color=True)
+        m.tube(rows_leg(end - 0.004, end + 0.014, 1, loose + 0.003, loose + 0.003), lw, lambda p: WHITE, 16, cap=(False, False))
+        # bare foot with a hint of toes
+        fw = rigid(f'foot_{side}'); fx = sx * 0.112
+        m.tube([(0.062, fx, 0.034, 0.016, 0.016, 0.016), (0.05, fx, 0.036, 0.031, 0.034, 0.03), (0.02, fx, 0.044, 0.036, 0.05, 0.038), (-0.02, fx, 0.044, 0.036, 0.042, 0.04), (-0.07, fx + sx * 0.003, 0.034, 0.042, 0.028, 0.032), (-0.115, fx + sx * 0.005, 0.024, 0.047, 0.02, 0.022)][::-1],
+               fw, S, 10, axis='z')
+        for q in range(5): m.blob((fx - sx * (0.034 - q * 0.0175), 0.02 - q * 0.001, -0.13 + q * q * 0.0022), (0.0125 - q * 0.0012, 0.013, 0.022 - q * 0.002), f'foot_{side}', S, (6, 4))
+        # ---- arm, wrist and a real hand (palm, four fingers, thumb)
+        aw = chain((0.905, f'hand_{side}'), (0.945, f'arm_l_{side}'), (1.13, f'arm_l_{side}'), (1.23, f'arm_u_{side}'), (1.45, f'arm_u_{side}'), (1.56, 'chest'))
+        ab = (0.35 + 0.65 * b) * (1.0 if cut == 'm' else 0.88); rows = []
+        for y, rx, rf, rb in ARM: rows.append((y, sx * (0.25 - 0.044 * max(0, (y - 1.18) / 0.3) if y > 1.18 else 0.25 - 0.01 * (y - 0.92) / 0.26), 0, rx * ab, rf * ab, rb * ab))
+        m.tube(rows, aw, S, 12)
+        hx = sx * 0.25; palm = lambda p: warm(S(p), 0.5) if p.x * sx < 0.25 else S(p)
+        m.tube([(0.835, hx, -0.002, 0.012, 0.036, 0.034), (0.85, hx, -0.002, 0.0155, 0.042, 0.038), (0.88, hx, -0.001, 0.0175, 0.04, 0.035), (0.905, hx, 0, 0.019, 0.029, 0.028), (0.92, hx, 0, 0.0195, 0.025, 0.025)], f'hand_{side}', palm, 10)
+        for q in range(4):
+            z = -0.030 + q * 0.0195; ln = (0.062, 0.071, 0.066, 0.052)[q]; m.limb((hx, 0.845, z), (hx - sx * 0.008, 0.845 - ln, z * 1.12), 0.0105, 0.0085, f'hand_{side}', S, 6)
+        m.limb((hx - sx * 0.004, 0.885, -0.030), (hx - sx * 0.012, 0.835, -0.066), 0.0125, 0.009, f'hand_{side}', S, 6)
+        if style in ('short', 'cap', 'visor', 'pony') and side == 'R' or style == 'curly': m.tube([(y, hx, 0, 0.034 * ab, 0.037 * ab, 0.037 * ab) for y in (0.935, 0.975)], f'arm_l_{side}', lambda p: A, 12, cap=(False, False))
+    # ---- head
+    rh = 'head'; SEG = 20
+    face = lambda p: warm(sk, 0.9) if abs(abs(p.x) - 0.058) < 0.022 and 1.695 < p.y < 1.73 and p.z < -0.05 else (mul(sk, 0.86) if p.y < 1.625 else sk)
+    ys = [1.6, 1.612, 1.63, 1.655, 1.685, 1.71, 1.735, 1.76, 1.785, 1.81, 1.84, 1.865, 1.885, 1.895]
+    m.grid([[head_pt(y, math.tau * i / SEG) for i in range(SEG)] for y in ys], rh, face, cap=(True, True))
+    W_ = lambda c: (lambda p: c)
+    lips = warm(mul(sk, 0.72), 1.6); brow = mul(H, 0.8) if style != 'bun' else col('#b08a3c')
+    for sx in (-1, 1):
+        m.blob((sx * 0.0385, 1.752, -0.0985), (0.0195, 0.0145, 0.0105), rh, W_(col('#fbfaf6')), (10, 6))
+        m.blob((sx * 0.0375, 1.752, -0.1055), (0.0105, 0.0118, 0.0052), rh, W_(col(eyes)), (8, 5))
+        m.blob((sx * 0.0375, 1.752, -0.1090), (0.0056, 0.0065, 0.0028), rh, W_(col('#0c0806')), (6, 4))
+        m.blob((sx * 0.0345, 1.7565, -0.1112), (0.0022, 0.0024, 0.0012), rh, W_(WHITE), (5, 3))
+        m.blob((sx * 0.0385, 1.7675, -0.1015), (0.0215, 0.0042, 0.0085), rh, W_(mul(H, 0.4) if cut == 'w' else mul(sk, 0.62)), (8, 4), tilt=sx * 0.06)     # upper lid
+        m.blob((sx * 0.041, 1.785, -0.1005), (0.0235, 0.0052 if cut == 'm' else 0.0036, 0.0085), rh, W_(brow), (8, 4), tilt=sx * 0.03)
+        m.blob((sx * 0.102, 1.742, 0.010), (0.013, 0.028, 0.02), rh, W_(warm(sk, 0.8)), (8, 5)); m.blob((sx * 0.106, 1.742, 0.005), (0.009, 0.016, 0.01), rh, W_(mul(warm(sk, 1), 0.75)), (6, 4))
+    m.blob((0, 1.737, -0.107), (0.0105, 0.026, 0.013), rh, W_(sk), (8, 6)); m.blob((0, 1.717, -0.1125), (0.0155, 0.0105, 0.0145), rh, W_(warm(sk, 0.45)), (8, 5))
+    m.blob((0, 1.679, -0.0985), (0.0255, 0.0052, 0.008), rh, W_(mul(lips, 0.55)), (10, 4)); m.blob((0, 1.673, -0.0985), (0.0195, 0.0058, 0.0078), rh, W_(lips), (8, 4))
+    for sx in (-1, 1): m.blob((sx * 0.0245, 1.6815, -0.095), (0.0055, 0.0036, 0.006), rh, W_(mul(lips, 0.55)), (6, 4), tilt=sx * 0.6)    # the corners go up: a hint of a smile
+    # ---- hair: a shell that starts exactly at the hairline, so its edge is clean
+    rnd = random.Random(len(name) * 7 + ord(name[0]))
+    def shell(line, thick, color, rows=9, seg=26, lump=0.0, top=1.8975):
+        L = [[rnd.uniform(-1, 1) for _ in range(seg)] for _ in range(rows + 1)]; out = []
+        for j in range(rows + 1):
+            t = j / rows; k = math.sin(t * math.pi / 2); ring = []                       # rows gather towards the crown, which stays round
+            for i in range(seg):
+                a = math.tau * i / seg; y = line(a) + (top - line(a)) * k; g = (thick * (0.35 + 0.65 * min(1, t * 4)) + lump * L[j][i] * min(1, t * 3)) * (1 - t ** 5 * 0.55)
+                p = head_pt(y, a, g); ring.append((p[0], y + thick * k + (lump * 0.6 * L[j][i] if t > 0.2 else 0), p[2]))
+            out.append(ring)
+        c0 = mul(color, 0.72); shade_ = lambda p: tuple(c0[i] + (min(1, color[i] * 1.12) - c0[i]) * max(0, min(1, (p.y - 1.72) / 0.17)) for i in range(3)) + (1,)
+        m.grid(out, rh, shade_, cap=(False, True), face_color=lump > 0)
+    front = lambda a: max(0.0, math.sin(a)); back = lambda a: max(0.0, -math.sin(a))
+    hairline = lambda hi, side_, lo: (lambda a: side_ + (hi - side_) * front(a) ** 0.7 - (side_ - lo) * back(a) ** 0.6)
+    if style == 'short':
+        shell(hairline(1.822, 1.762, 1.665), 0.016, H, lump=0.005)
+        for q in range(9): a = math.pi * (0.2 + 0.6 * q / 8); p = head_pt(1.86, a, 0.012); m.limb((p[0] * 0.8, 1.868, p[2] * 0.75), (p[0] * 1.08 + 0.014, 1.884 + rnd.uniform(0, 0.012), p[2] * 1.16 - 0.012), 0.021, 0.008, rh, W_(mul(H, 1.15)), 5)   # a swept fringe
+    if style == 'bun':
+        shell(hairline(1.828, 1.77, 1.668), 0.013, H, lump=0.0015)
+        m.blob((0, 1.9, 0.075), (0.05, 0.046, 0.05), rh, lambda p: mul(H, 0.8 + 0.25 * (p.y - 1.85) / 0.09), (12, 8)); m.tube([(1.862, 0, 0.066, 0.036, 0.036, 0.036), (1.876, 0, 0.068, 0.036, 0.036, 0.036)], rh, W_(A), 12, cap=(False, False))
+        for sx in (-1, 1): m.limb((sx * 0.094, 1.80, -0.052), (sx * 0.101, 1.70, -0.058), 0.009, 0.004, rh, W_(H), 5)
+    if style == 'curly':
+        shell(hairline(1.83, 1.765, 1.655), 0.034, H, rows=9, seg=26, lump=0.012)
+        for q in range(46):
+            a = rnd.uniform(0, math.tau); y = rnd.uniform(1.76, 1.90) if math.sin(a) < 0.35 else rnd.uniform(1.855, 1.905); p = head_pt(min(y, 1.872), a, 0.040); r = rnd.uniform(0.017, 0.028)
+            m.blob((p[0], y + 0.012, p[2]), (r, r, r), rh, W_(mul(H, rnd.uniform(0.85, 1.5))), (7, 5))
+        band = [(1.832, 0.0), (1.852, 0.0)]; m.grid([[(lambda p: (p[0], y + 0.012 * -math.sin(a_), p[2]))(head_pt(y, a_, 0.043)) for a_ in [math.tau * i / 24 for i in range(24)]] for y, _ in band], rh, W_(A), cap=(False, False))
     if style == 'pony':
-        m.blob((0, 1.79, 0.11), (0.035, 0.035, 0.035), 'head', H, (6, 4)); m.limb((0, 1.79, 0.12), (0, 1.58, 0.19), 0.04, 0.018, 'head', H, 6)
+        shell(hairline(1.826, 1.765, 1.668), 0.014, H, lump=0.002)
+        m.blob((0, 1.835, 0.125), (0.026, 0.026, 0.022), rh, W_(A), (8, 6))
+        pts = [(0, 1.845, 0.14), (0, 1.80, 0.195), (0, 1.70, 0.205), (0, 1.60, 0.185), (0.01, 1.53, 0.2)]; rr = [0.024, 0.036, 0.034, 0.024, 0.006]
+        for (p, r0), (q, r1) in zip(zip(pts, rr), zip(pts[1:], rr[1:])): m.limb(p, q, r0, r1, rh, W_(H), 8)
+        for sx in (-1, 1): m.limb((sx * 0.092, 1.81, -0.056), (sx * 0.104, 1.715, -0.052), 0.012, 0.004, rh, W_(H), 5)
     if style == 'cap':
-        m.blob((0, 1.815, 0.0), (0.118, 0.065, 0.125), 'head', flat(accent), (12, 6))
-        m.box((0, 1.79, -0.155), (0.17, 0.018, 0.11), 'head', flat(accent))
+        shell(hairline(1.775, 1.745, 1.665), 0.011, H)
+        shell(lambda a: 1.808 + 0.012 * math.sin(a), 0.024, A, rows=7, seg=24)
+        brim = []
+        for j in range(4):
+            t = j / 3; brim.append([(math.cos(a) * (0.112 + 0.004 * t), 1.822 - 0.022 * t * t - 0.010 * abs(math.cos(a)), -(0.055 + (0.085 + 0.095 * t) * math.sin(a))) for a in [math.pi * (0.06 + 0.88 * i / 12) for i in range(13)]])
+        m.grid(brim, rh, W_(mul(A, 0.8)), closed=False); m.grid([[(x, y - 0.007, z) for x, y, z in r] for r in brim[::-1]], rh, W_(mul(A, 0.5)), closed=False); m.blob((0, 1.922, 0), (0.012, 0.007, 0.012), rh, W_(WHITE), (6, 4))
+        # a short beard follows the jaw
+        jaw = [[head_pt(y, a, 0.004) for a in [math.pi * (-0.02 + 1.04 * i / 14) for i in range(15)]] for y in (1.6, 1.612, 1.63, 1.65, 1.664)]; m.grid(jaw, rh, W_(mul(H, 1.15)), closed=False)
     if style == 'visor':
-        m.blob((0, 1.785, 0.0), (0.12, 0.026, 0.127), 'head', flat(accent), (12, 4))
-        m.box((0, 1.78, -0.16), (0.18, 0.014, 0.1), 'head', flat(accent))
-    # arms
-    for side, sx in (('L', -1), ('R', 1)):
-        m.limb((sx * 0.21, 1.48, 0), (sx * 0.24, 1.18, 0), 0.054 * b, 0.044 * b, f'arm_u_{side}', S)
-        m.blob((sx * 0.24, 1.18, 0), (0.045, 0.045, 0.045), f'arm_l_{side}', S, (8, 6))
-        m.limb((sx * 0.24, 1.18, 0), (sx * 0.25, 0.92, 0), 0.044 * b, 0.036, f'arm_l_{side}', S)
-        m.blob((sx * 0.25, 0.87, 0), (0.036, 0.055, 0.03), f'hand_{side}', S, (8, 6))
+        shell(hairline(1.825, 1.765, 1.675), 0.008, H, lump=0.0015)
+        m.grid([[(lambda p: (p[0], y, p[2]))(head_pt(y, math.tau * i / 24, 0.017)) for i in range(24)] for y in (1.798, 1.826)], rh, W_(A), cap=(False, False))
+        brim = []
+        for j in range(4):
+            t = j / 3; brim.append([(math.cos(a) * (0.116 + 0.008 * t), 1.803 - 0.016 * t * t - 0.012 * abs(math.cos(a)), -(0.055 + (0.075 + 0.098 * t) * math.sin(a))) for a in [math.pi * (0.06 + 0.88 * i / 12) for i in range(13)]])
+        m.grid(brim, rh, W_(A), closed=False); m.grid([[(x, y - 0.007, z) for x, y, z in r] for r in brim[::-1]], rh, W_(col('#2f8fe0')), closed=False)
+        goatee = [[head_pt(y, a, 0.004) for a in [math.pi * (0.36 + 0.28 * i / 6) for i in range(7)]] for y in (1.6, 1.612, 1.63, 1.652)]; m.grid(goatee, rh, W_(H), closed=False)
+    for v in m.bm.verts:                                                       # a slightly larger head reads better from the broadcast camera
+        if v[m.dl].get(GROUPS.index('head'), 0) > 0.99: q = gcoord(v.co); v.co = V(G(q.x * 1.12, 1.62 + (q.y - 1.62) * 1.07, q.z * 1.07))
     return m.finish({'role': 'athlete', 'athlete': name.lower()})
 
 bodies = [athlete(*a) for a in ATHLETES]
@@ -162,7 +314,7 @@ def pose(name, rx=0.0, ry=0.0, rz=0.0, move=None):
     PB[name].rotation_quaternion = (M.inverted() @ R @ M).to_quaternion()
     if move is not None: PB[name].location = M.inverted() @ V(move)
 TAU, PI = 2 * math.pi, math.pi
-LEG = 0.44
+SHIN = 0.44
 def ease(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
 def seg(t, a, b): return ease((t - a) / (b - a)) if b > a else float(t >= a)
 def mix(a, b, k): return a + (b - a) * k
@@ -170,7 +322,7 @@ def legs(a, b, spread=0.12, side=None, fwd=0.0):
     """Both legs: hip flexion a, knee bend b (shin = a - b), feet kept flat; returns how much the hips drop."""
     for s, sx in (('L', 1), ('R', -1)):
         pose(f'leg_u_{s}', rx=a, ry=sx * spread); pose(f'leg_l_{s}', rx=-b); pose(f'foot_{s}', rx=b - a)
-    return LEG * 2 - LEG * (math.cos(a) + math.cos(a - b))
+    return SHIN * 2 - SHIN * (math.cos(a) + math.cos(a - b))
 def ready(k=1.0, bounce=0.0):
     """The volleyball ready stance: knees bent, chest forward, arms loose in front."""
     drop = legs(0.45 * k, 0.8 * k, 0.16)

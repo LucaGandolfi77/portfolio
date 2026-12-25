@@ -1,13 +1,13 @@
 {
-  "name": "CSI: Fidenza",
-  "short_name": "CSI: Fidenza",
-  "description": "Stessa squadra di CSI: Milano, trasferita in provincia di Parma: dalla balena dello Stirone alla testa di San Donnino.",
+  "name": "Voci di Nebbia",
+  "short_name": "Voci di Nebbia",
+  "description": "Indagini scientifiche a Fidenza: quattro casi in cui le voci del paese vanno verificate in laboratorio.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b3d4d",
-  "theme_color": "#0b3d4d",
+  "background_color": "#1f2326",
+  "theme_color": "#2f3a33",
   "lang": "it",
   "categories": [
     "games"

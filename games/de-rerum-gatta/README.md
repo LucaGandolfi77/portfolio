@@ -1,17 +1,17 @@
 # De Rerum Gatta 🌸🐈
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
-Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x. La 0.3.0 aggiunge due nuovi fiori/gatti d'inverno (Gödel e Turing), due nuovi minigiochi, 4 domande filosofiche, 2 FAQ, la localizzazione completa IT/EN dei testi e delle citazioni, accessibilità e smoke test e2e.
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0` — Lost Folios d'inverno: 20 fiori e 20 gatti, 20 minigiochi, IT/EN completo, accessibilità e QA.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -80,9 +80,11 @@ Ogni gatto incarna uno scienziato o un poeta, con carattere e vizi riconoscibili
 | **Gatto Clausius** | Rudolf Clausius | Il Fiore di Ghiaccio | Malinconico, attento all'entropia |
 | **Gatto Archimede** | Archimede | Il Fiore di Archimede | Esuberante, sempre bagnato |
 | **Gatto Einstein** | Albert Einstein | Il Tulipano del Tempo | Allunga il tempo delle pennichelle |
+| **Gatto Gödel** | Kurt Gödel | Il Glicine di Gödel | Scrive verità indimostrabili su un taccuino |
+| **Gatto Turing** | Alan Turing | Il Papavero di Turing | Cammina su un nastro di zeri e di uno |
 | **Micio Lorenz** | Edward Lorenz | Il Farfallone di Lorenz | Imprevedibile come il tempo |
 
-*18 gatti, uno per fiore. La Gatta Filosofa è anche la narratrice e vive sulla panchina del giardino.*
+*20 gatti, uno per fiore (i due nuovi fiori d'inverno riusano i modelli 3D di Leopardi e Lorenz in attesa di GLB dedicati). La Gatta Filosofa è anche la narratrice e vive sulla panchina del giardino.*
 
 ---
 
@@ -295,7 +297,7 @@ Il P.S. dell'ultima lettera chiarisce il mistero: le lettere sono di Lui; la Gat
 - **Cartella**: `games/de-rerum-gatta/`
 - **Stack**: HTML/CSS/vanilla JavaScript per il gioco; **Three.js vendorizzato** e modelli GLB **solo per il diorama 3D**, con fallback automatico al layout 2D (emoji + card) quando WebGL o i modelli non sono disponibili.
 - **Blender**: tutti gli asset 3D sono generati in modo riproducibile da script headless in `blender/`; i GLB sono versionati in `models/`. Vedi `npm run build:models` e `npm run check:models`.
-- **3D**: la Gatta Filosofa e 17 gatti (uno per fiore, caricati lazy), il giardino con albero, panchina, serra, stagno, fontana, cancello, lanterne, 4 aiuole, 18 fiori bud/bloom, props cozy; clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `stretch`, `walk`, `wave`, `reading` per la Gatta.
+- **3D**: la Gatta Filosofa e 19 gatti (uno per fiore, caricati lazy; Gödel e Turing riusano i modelli di Einstein e Lorenz), il giardino con albero, panchina, serra, stagno, fontana, cancello, lanterne, 4 aiuole, 18 fiori modellati in bud/bloom (i due nuovi fiori riusano due modelli d'inverno), props cozy; clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `stretch`, `walk`, `wave`, `reading` per la Gatta.
 - **Installabile**: `manifest.webmanifest` (nome, short_name, `display: standalone`, `orientation: portrait`, colore tema crema/rosa salvia) + icone 192/512/maskable + apple-touch-icon
 - **Offline totale**: `sw.js` con cache-first di tutti gli asset core (inclusi `vendor/three.js` e i GLB del giardino, dei fiori, della Gatta e dei props); i gatti delle altre stagioni vengono caricati e messi in cache on demand.
 - **Salvataggi**: `localStorage` (giardino, Erbario, Biblioteca, Lettere, Purrometro, Quaderno dei pensieri, modalità notte/lettura)
@@ -308,17 +310,17 @@ Il P.S. dell'ultima lettera chiarisce il mistero: le lettere sono di Lui; la Gat
 
 ## 13. Struttura della cartella
 
-```
+```text
 games/de-rerum-gatta/
-├── index.html              ← la pagina-giardino
-├── style.css               ← l'estetica: crema, salvia, rosa, lavanda
+├── index.html              ← la pagina-giardino (IT/EN, data-i18n-en)
+├── style.css               ← l'estetica: crema, salvia, rosa, lavanda + a11y
 ├── manifest.webmanifest    ← installazione
 ├── sw.js                   ← offline-first
 ├── TEXT-AUDIT.md           ← revisione editoriale e tabella delle citazioni
 ├── make_icons.py           ← genera le icone (solo stdlib Python)
 ├── blender/                ← sorgenti Blender headless
 │   ├── common.py           ← primitive, materiali, rig, export
-│   ├── cat_common.py       ← un rig per 18 gatti, palette e accessori
+│   ├── cat_common.py       ← un rig condiviso per i gatti, palette e accessori
 │   ├── build_gatta.py
 │   ├── build_cats.py
 │   ├── build_garden.py
@@ -334,9 +336,12 @@ games/de-rerum-gatta/
 │   └── three.js            ← bundle Three.js con GLTFLoader
 ├── scripts/
 │   ├── build-models.mjs    ← rigenera e verifica i GLB
-│   └── sync-www.mjs        ← allinea www/ per Capacitor
+│   ├── sync-www.mjs        ← allinea www/ per Capacitor
+│   └── smoke-e2e.mjs       ← smoke test e2e mobile (Chrome headless/CDP)
+├── screenshots/            ← qa-menu-en.png, qa-garden-en.png, qa-*.png
 ├── test/
 │   ├── data.test.mjs
+│   ├── i18n.test.mjs
 │   ├── text.test.mjs
 │   └── models.test.mjs
 ├── icons/
@@ -346,8 +351,10 @@ games/de-rerum-gatta/
 │   └── apple-touch-icon.png
 └── js/
     ├── main.js             ← ciclo di gioco, schermate, bridge 3D
-    ├── data.js             ← fiori, gatti, stagioni, lettere, domande
-    ├── minigames.js        ← i 18 minigiochi veri
+    ├── data.js             ← fiori, gatti, stagioni, lettere, domande (IT)
+    ├── data-en.js          ← overlay inglese completo
+    ├── i18n.js             ← L(it,en), switch lingua, testi statici
+    ├── minigames.js        ← i 20 minigiochi veri, IT/EN
     ├── save.js             ← localStorage
     ├── audio.js            ← purring, pioggia, carillon in WebAudio
     └── 3d/
@@ -361,7 +368,7 @@ games/de-rerum-gatta/
 
 Il gioco è implementato e funzionante:
 
-- **18 minigiochi veri e giocabili** (non descritti: giocabili):
+- **20 minigiochi veri e giocabili** (non descritti: giocabili):
   1. **I Petali di Fibonacci** — tocca i petali in ordine di sequenza 1,1,2,3,5,8,13,21
   2. **La Lira del Gatto** — trova l'ottava (2:1), la quinta (3:2), la quarta (4:3) ascoltando le corde
   3. **Il Giardino Geometrico** — riconosci triangoli e cerchi dalle proprietà (Euclide)
@@ -380,10 +387,12 @@ Il gioco è implementato e funzionante:
   16. **La Farfalla di Lorenz** — caos deterministico in tre domande (effetto farfalla)
   17. **La Collina di Leopardi** — serie ½+¼+⅛+…: converge a 1, il paradosso di Zenone
   18. **Il Viaggio di Einstein** — regola la velocità finché γ = 10 (dilatazione del tempo)
+  19. **La Frase di Gödel** — teoremi di incompletezza: scegli l'enunciato vero ma indimostrabile in tre domande
+  20. **Il Nastro di Turing** — guida la testina su un nastro di 5 celle: leggi, scrivi 1, muoviti a destra fino a 11111
 - **Il diorama 3D “Il Giardino che Respira”** 🏡: menu e giardino viventi in Three.js, con albero, panchina, serra, stagno, fontana, cancello, lanterne, 4 aiuole, fiori bud/bloom, particelle stagionali, giorno/notte, lucciole, stelle e una vista lettura 2D.
-- **18 gatti Blender** 🐈: un rig condiviso, palette e accessori unici (occhiali di Fibonacci, lira di Pitagora, bussola di Euclide, piuma di Leibniz, taccuino di Gauss, pendolo di Galilea, mela di Newton, stella di Keplero, prisma di Maxwell, magnete di Faraday, scatola di Schrödinger, cappello di Eratostene, dado di Pascal, ghiacciolo di Clausius, ninfea di Archimede, orologio di Einstein, farfalla di Lorenz). Si sbloccano con i fiori e si siedono su cuscini davanti alle aiuole.
-- **Ritratto 3D nel dialogo** 🎭: la Gatta e i 17 gatti recitano le battute in una nicchia cozy, con clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `reading` per le lettere.
-- **Modalità Passeggiata 🚶**: la storia completa come libro da leggere, senza minigiochi (24 passi, prologo → epilogo); sblocca tutte le lettere
+- **20 gatti** 🐈: 18 modellati in Blender con rig condiviso, palette e accessori unici, più Gödel e Turing che riusano i modelli di Einstein e Lorenz. Si sbloccano con i fiori e si siedono su cuscini davanti alle aiuole.
+- **Ritratto 3D nel dialogo** 🎭: la Gatta e i gatti recitano le battute in una nicchia cozy, con clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `reading` per le lettere.
+- **Modalità Passeggiata 🚶**: la storia completa come libro da leggere, senza minigiochi (26 passi, prologo → epilogo); sblocca tutte le lettere
 - **I Capitoli 📕**: il romanzo del giardino in 6 capitoli (Prologo, I–IV, Epilogo) con stato di avanzamento
 - **Modalità notturna 🌙 + Il Cielo 🌌**: toggle notte/giorno (palette scura su tutte le schermate) e schermata del cielo con **7 costellazioni** a schede:
   - 4 di stagione: **Numeri** (🌷), **Movimento** (☀️), **Misteri** (🍂), **Infinito** (❄️) — ogni fiore sbocciato accende una stella
@@ -391,28 +400,36 @@ Il gioco è implementato e funzionante:
 - **Il Calendario del Giardiniere 📅** (stile Animal Crossing): 12 fiori mensili legati a date reali (Bucaneve di gennaio, Rosa di San Valentino, Pi Day, Giornata della Terra, Solstizi, San Lorenzo, Halloween, Natale…). Ogni fiore sboccia nel suo giorno — una volta sbocciato resta con te per sempre — e si raccoglie rispondendo a una domanda sul concetto. Navigazione mese per mese, evidenziazione di oggi.
 - **La Serra 🏡**: tutti i 12 fiori del calendario in un unico sguardo, organizzati per mese — quelli raccolti in fiore (oro), quelli sbloccati e pronti da raccogliere (verde, toccali per rispondere alla domanda), quelli futuri ancora chiusi (🔒 con la data). Contatore dei fiori raccolti e accesso diretto alla raccolta dalla serra stessa.
 - **Esportazione del Quaderno 📤**: scarica le tue risposte filosofiche come file .txt (con fiori sbocciati, purrometro e data)
-- **FAQ formali ❓**: 12 domande con spiegazioni in stile manuale universitario e riferimenti bibliografici (Courant-Robbins, Halliday-Resnick-Walker, Rudin, Griffiths, Knuth, Hardy-Wright, Fermi, Einstein…)
+- **FAQ formali ❓**: 14 domande con spiegazioni in stile manuale universitario e riferimenti bibliografici (Courant-Robbins, Halliday-Resnick-Walker, Rudin, Griffiths, Knuth, Hardy-Wright, Fermi, Einstein, Gödel, Turing…)
 - **Approfondimenti**: ogni fiore dell'Erbario ha una scheda con *Approfondimento* formale
 - **Storia a 4 stagioni** + prologo + 6 lettere d'amore (la storia dei due innamorati)
-- **Purrometro**: le fusa crescono a ogni fiore sbocciato (5 livelli, su 18 fiori)
-- **L'Erbario**: 18 schede concetto (formula, citazione, pratica, filosofia, approfondimento)
+- **Purrometro**: le fusa crescono a ogni fiore sbocciato (5 livelli, su 20 fiori)
+- **L'Erbario**: 20 schede concetto (formula, citazione, pratica, filosofia, approfondimento)
 - **Biblioteca dei Versi**: citazioni raccolte dai fiori
-- **Il Quaderno dei Pensieri**: 8 domande filosofiche con risposte salvate ed esportabili
-- **PWA completa**: manifest, service worker offline, icone, WebAudio (fusa + carillon), localStorage
+- **Il Quaderno dei Pensieri**: 12 domande filosofiche con risposte salvate ed esportabili
+- **Localizzazione IT/EN completa**: `js/i18n.js` + `js/data-en.js` traducono tutti i testi (fiori, lettere, domande, FAQ, calendario, minigiochi, citazioni e metadati); pulsante lingua nel menu, preferenza salvata (`lang`) e sincronizzata con `lang`/`site_lang` del sito. Tutte le stringhe statiche di `index.html` hanno `data-i18n-en`.
+- **Accessibilità**: dialoghi con `role="dialog"`, `aria-modal`, `aria-labelledby`, focus gestito ed Escape per chiudere; target touch da 44px (back, bottoni piccoli, minigiochi), `prefers-contrast: more`, `prefers-reduced-motion` esteso, `aria-live` per cielo e testi.
+- **PWA completa**: manifest, service worker offline (include `data-en.js` e `i18n.js`), icone, WebAudio (fusa + carillon), localStorage, `www/` Capacitor sincronizzato.
 
 ### Test
 
-I contenuti, i modelli e il flusso narrativo sono coperti da test Node:
+I contenuti, i modelli, la localizzazione e il flusso narrativo sono coperti da test Node ed e2e:
 
-- `data.test.mjs` verifica 18 fiori, 18 gatti, 18 minigiochi, 4 stagioni, le 6 lettere, il percorso a 24 passi, le 7 costellazioni, i 12 fiori del calendario, le FAQ e la nota sulle citazioni.
-- `text.test.mjs` verifica le correzioni editoriali: niente citazioni apocrife, P.S. del finale coerente, battute del dialogo, viewport accessibile, correzione di Fibonacci/pendolo, fallback 3D e modalità lettura.
+- `data.test.mjs` verifica 20 fiori (5 per stagione), 20 gatti, 20 minigiochi, 4 stagioni, le 6 lettere, il percorso a 26 passi, le 7 costellazioni, i 12 fiori del calendario, 14 FAQ, 12 domande, la nota sulle citazioni e la parità strutturale dell'overlay inglese (con ripristino italiano).
+- `i18n.test.mjs` verifica il registro dei minigiochi (inclusi `incompletezza` e `macchina`), il rilevamento lingua, l'ordine degli script, i dialoghi accessibili, i target 44px, il contrasto elevato e le regole reduced-motion.
+- `text.test.mjs` verifica le correzioni editoriali: niente citazioni apocrife, P.S. del finale coerente, battute del dialogo, viewport accessibile, correzione di Fibonacci/pendolo, fallback 3D, modalità lettura e sincronia `www/`.
 - `models.test.mjs` ispeziona i GLB senza Blender: root, clip, skin, bud/bloom, budget; `npm run check:models` rigenera e verifica con Blender 5.3.
-- Playwright è stato usato per il giro completo mobile: menu → prologo → giardino → battute → minigioco → fioritura → gatta/cat 3D, giorno/notte, FAQ, lettura e nessun errore di console.
-- I minigiochi canvas (pendolo, mele, orbita) richiedono ancora interazione fisica reale per la verifica del tocco.
+- `scripts/smoke-e2e.mjs` (Chrome headless/CDP, mobile 390×844, touch) attraversa menu IT→EN, «Come si gioca», Full Game, i nuovi fiori invernali, i minigiochi **La Frase di Gödel** e **Il Nastro di Turing**, Erbario, Quaderno, FAQ, Calendario e Cielo in inglese, persistenza lingua/salvataggio e zero errori console; screenshot in `screenshots/qa-*.png`.
 
 ---
 
 ## 14. Roadmap
+
+**Fatto in 0.3.0**
+- Espansione invernale: Il Glicine di Gödel e Il Papavero di Turing con due nuovi minigiochi giocabili (La Frase di Gödel, Il Nastro di Turing), 4 nuove domande filosofiche, 2 nuove FAQ, costellazione dei Pensieri a 12 stelle.
+- Localizzazione inglese completa di testi, citazioni, FAQ, calendario e minigiochi; switch lingua IT/EN persistente.
+- Accessibilità: dialoghi modali, focus, Escape, target 44px, alto contrasto, riduzione del movimento.
+- Test e2e mobile con screenshot e nuovi test unitari (24 test Node).
 
 **Fatto in 0.2.0**
 - 3D cozy diorama con menu, giardino, stagioni, notte, particelle e modalità lettura.
@@ -424,8 +441,8 @@ I contenuti, i modelli e il flusso narrativo sono coperti da test Node:
 **Prossimo**
 - Qualità 3D adattiva esplicita (Auto/Alta/Bassa/Off) e misura FPS in-app.
 - Più varianti di accessorio per i gatti e un editor di palette.
-- Localizzazione inglese dei testi e delle citazioni.
 - L'Officina del Giardiniere con esperimenti a casa e un diario stampabile.
+- GLB dedicati per i fiori e i gatti di Gödel e Turing.
 
 ---
 

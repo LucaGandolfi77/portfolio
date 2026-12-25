@@ -41,15 +41,149 @@ for x,y in [(-6.72,3),(6.72,3),(-6.72,-2),(6.72,-2)]:
  cube('Traverso finestra',(x,y,2.38),(.2,1.3,.12),cream,.035);cube('Davanzale',(x,y,1.22),(.27,1.35,.13),cream,.035)
  for side in [-1,1]:cube('Montante finestra',(x,y+side*.59,1.8),(.2,.1,1.02),cream,.025)
 cube('Porta ingresso',(2.3,4.87,1.25),(1.05,.12,2.35),wood,.06);cube('Inserto porta',(2.3,4.78,1.42),(.72,.055,1.32),teal,.035);sphere('Pomello porta',(2.66,4.69,1.25),(.055,.055,.055),brass,20,12)
-for x,y,sx,sy in [(-5.4,-.08,3.2,.08),(-1.35,2.2,.16,4.7),(-4,-2.35,5.8,.08),(4,-2.35,5.8,.08),(1.2,-1.9,.08,2.3),(0,3.15,.08,3.4)]:cube('Battiscopa interno',(x,y,.27),(sx,sy,.14),wood,.025)
+for x,y,sx,sy in [(-5.4,-.08,3.2,.08),(-4,-2.35,5.8,.08),(4,-2.35,5.8,.08),(1.2,-1.9,.08,2.3),(0,3.15,.08,3.4)]:cube('Battiscopa interno',(x,y,.27),(sx,sy,.14),wood,.025)
+# The M16 wall has a real, visible gap at its mission marker. Keep the two
+# installed lengths in place and let the mission props show the broken ends.
+cube('Battiscopa interno',(-1.35,2.62,.27),(.16,3.86,.14),wood,.025)
 # Subtle paving joints, stepping stones and leafy shrubs break up the large lawn.
 for i in range(7):cube('Giunto pavé',(0,5.25+i*.58,.125),(13.7,.025,.02),cream,.009)
 for x,y in [(-10,6.2),(-9,4.7),(9,6.5),(10,4.8),(10,-1.2)]:
  cylinder('Vaso giardino',(x,y,.25),.34,.48,roof);sphere('Arbusto',(x,y,.74),(.55,.48,.62),fabric)
  for dx,dy in [(-.22,0),(.18,.1),(0,-.2)]:sphere('Foglia arbusto',(x+dx,y+dy,.95),(.27,.25,.32),grass,24,16)
 for x,y in [(-8,6),(-6.6,6),(-5.2,6),(-3.8,6),(4.5,6),(6,6)]:sphere('Pietra vialetto',(x,y,.16),(.38,.28,.1),path,24,16)
-for i in range(5):cube('Catasta legna',(-8.2+i*.5,1,.45),(.45,2,.35),wood,.05)
-for i in range(5):cube('Mattonella da raccogliere',(8+i*.35,-4,.16),(.3,.35,.12),roof,.02)
+for i in range(5):cube(f'MISSION_M07_Catasta legna {i+1}',(-8.2+i*.5,1,.45),(.45,2,.35),wood,.05)
+for i in range(5):cube(f'MISSION_M06_Mattonella da raccogliere {i+1}',(8+i*.35,-4,.16),(.3,.35,.12),roof,.02)
+# Mission dressing: small, themed Blender props point to every nearby task.
+# Coordinates here use Three.js world space (x, z); Blender stores depth on Y.
+rust=mat('ferro ossidato',(.30,.20,.13),.42);steel=mat('acciaio opaco',(.40,.47,.47),.36);dust=mat('polvere chiara',(.66,.56,.42));paperbox=mat('cartone avana',(.53,.36,.19));rubber=mat('gomma grafite',(.08,.095,.085));greenpaint=mat('vernice verde salvia',(.39,.55,.31));stain=mat('aloni grigi',(.34,.34,.29));
+def mloc(x,z,h):return (x,-z,h)
+def mbox(mid,part,x,z,h,size,material,bevel=.025):return cube(f'MISSION_{mid}_{part}',mloc(x,z,h),size,material,bevel)
+def msphere(mid,part,x,z,h,size,material):return sphere(f'MISSION_{mid}_{part}',mloc(x,z,h),size,material,20,12)
+def mcylinder(mid,part,x,z,h,radius,depth,material,vertices=20):return cylinder(f'MISSION_{mid}_{part}',mloc(x,z,h),radius,depth,material,vertices)
+
+# Camera di Sir: a folded sheet pack and a labelled linen box, without placing the bed.
+mbox('M01','scatola-biancheria',-4,-2,.19,(.78,.6,.36),paperbox)
+mbox('M01','pacco-lenzuola',-3.98,-2,.42,(.55,.46,.12),cream,.07)
+for dx in (-.22,.22):mbox('M01',f'etichetta-{dx}',-4+dx,-2.31,.2,(.1,.015,.1),brass,.008)
+
+# Bagno: replacement U-trap, worn faucet handles and a service wrench.
+mcylinder('M02','scarico',-5,1.4,.28,.045,.58,steel)
+for dz in (.04,.19):mbox('M02',f'tubo-{dz}',-5,1.4+dz,.26,(.44,.05,.05),steel,.02)
+mbox('M02','rubinetto',-5,1.4,.5,(.22,.1,.07),brass,.025)
+mbox('M02','chiave',-4.62,1.26,.11,(.38,.07,.045),steel,.025)
+
+# Sala sport: a rolled mat and two compact weights near the equipment area.
+mcylinder('M03','tappetino-arrotolato',4,-4,.16,.13,.62,teal)
+for i,x in enumerate((3.55,4.38),1):
+ mcylinder('M03',f'manubrio-{i}',x,-4.55,.16,.12,.17,steel)
+ mcylinder('M03',f'impugnatura-{i}',x,-4.55,.16,.045,.28,rubber)
+
+# Cucina: open compressor grille, loose screw and an unplugged connector.
+mbox('M04','griglia-frigo',5,4,.13,(.6,.38,.08),steel,.025)
+for i in range(4):mbox('M04',f'aletta-{i}',4.78+i*.14,4,.18,(.035,.33,.045),rubber,.01)
+mcylinder('M04','connettore',5.38,4.22,.12,.075,.09,brass)
+
+# Vialetto: compact pressure washer with hose, lance and a dirty tile patch.
+mbox('M05','pulivapor-corpo',0,-7,.35,(.58,.42,.55),teal,.08)
+for x in (-.21,.21):mcylinder('M05',f'ruota-{x}',x,-7.12,.13,.13,.09,rubber)
+mbox('M05','serbatoio',0,-7,.67,(.31,.27,.15),cream,.04)
+mcylinder('M05','tubo-arrotolato',.4,-7,.18,.23,.06,rubber)
+mbox('M05','lancia',.57,-6.82,.35,(.06,.42,.055),steel,.025)
+for i in range(5):mbox('M05',f'alone-pavimento-{i}',-.55+i*.23,-7.53,.115,(.19,.12,.012),stain,.018)
+
+# Giardino: a few cracked, irregular tile pieces beside the existing tile pile.
+for i,(dx,dz,rot) in enumerate([(-.18,0,.2),(.12,.06,-.3),(.28,-.12,.4),(-.08,-.2,-.18)],1):
+ shard=mbox('M06',f'mattonella-rotta-{i}',8+dx,4+dz,.1+i*.012,(.34,.27,.07),roof,.012);shard.rotation_euler[2]=rot
+mbox('M06','polvere',8.18,4.12,.07,(.42,.3,.035),dust,.04)
+
+# Legnaia: a strap and cut ends make the existing stack read as a pickup task.
+mbox('M07','cinghia',-8.2,-1,.48,(.08,1.92,.025),brass,.01)
+for i in range(3):mcylinder('M07',f'anello-legno-{i}',-8.35+i*.32,-2.05,.47,.11,.015,oak,16)
+
+# Mansarda: labelled storage cartons, a folded cloth and dust motes.
+for i,(x,z,w,h) in enumerate([(-4.42,-4,.58,.48),(-3.78,-4,.48,.4),(-4.08,-3.48,.45,.36)],1):
+ mbox('M08',f'scatola-{i}',x,z,.2+h/2,(w,.52,h),paperbox,.04)
+ mbox('M08',f'nastro-{i}',x,z-.27,.2+h/2,(.045,.012,h*.86),cream,.006)
+for i in range(4):msphere('M08',f'polvere-{i}',-4.55+i*.28,-3.63,.37+(i%2)*.13,(.035,.025,.025),dust)
+
+# Ferrivecchi: bent pipe, old hub and a scuffed enamel can.
+mcylinder('M09','tubo-ruggine',6.82,2,.14,.075,.82,rust,16).rotation_euler[1]=math.pi/2
+mcylinder('M09','cerchione',7.4,2,.22,.3,.12,steel,28)
+mcylinder('M09','mozzo',7.4,2,.22,.12,.14,rust,20)
+mbox('M09','latta-schiacciata',6.96,2.42,.16,(.38,.28,.25),rust,.055)
+for i in range(3):mcylinder('M09',f'vite-{i}',7.05+i*.17,1.79,.08,.028,.045,steel,12)
+
+# Fumetti: bright spines and numbered issue tabs near the sorting point.
+for i,(x,z,c) in enumerate([(-4,3.7,'comicred'),(-3.96,3.7,'comicblue'),(-3.92,3.7,'comicgold'),(-3.88,3.7,'comicpurple')],1):
+ mbox('M10',f'fumetto-{i}',x,z,.14+i*.11,(.52,.38,.08),[paper,roof,teal,brass][i-1],.012)
+ mbox('M10',f'dorso-{i}',x-.24,z,.19+i*.11,(.025,.34,.035),cream,.006)
+
+# Mobili antichi: a small carved side table with brass pulls, set beside the attic boxes.
+mbox('M11','tavolino-antico',-2.95,-4,.43,(.72,.5,.13),wood,.055)
+for x in (-3.22,-2.68):mbox('M11',f'gamba-{x}',x,-4,.22,(.07,.42,.42),wood,.025)
+mbox('M11','cassetto',-2.95,-4.27,.39,(.43,.04,.16),oak,.02)
+mcylinder('M11','pomello',-2.95,-4.31,.39,.035,.06,brass,16)
+mbox('M11','targhetta-lotto',-2.7,-3.68,.54,(.27,.12,.035),cream,.012)
+
+# Orto: leaf clusters along the existing raised beds, with flowers kept separate.
+for i,x in enumerate((-5.42,-5.08,-4.75),1):
+ leaf=msphere('M12',f'erbaccia-{i}',x,7,.35,(.07,.06,.22),grass);leaf.rotation_euler[1]=(-1)**i*.4
+ rodstart=mloc(x,7,.13);rodend=mloc(x+.12,7,.49)
+ a=tuple((rodstart[k]+rodend[k])/2 for k in range(3));vec=tuple(rodend[k]-rodstart[k] for k in range(3));weed=cylinder(f'MISSION_M12_gambo-{i}',a,.024,math.sqrt(sum(v*v for v in vec)),greenpaint,12);weed.rotation_euler[1]=math.atan2(vec[0],vec[2])
+
+# Tapparella: dusty louvres and a small cleaning brush near the window.
+for i in range(5):mbox('M13',f'louvre-{i}',-6,1,.35+i*.12,(.08,.72,.035),teal,.012)
+mbox('M13','spazzola',-5.62,1.13,.14,(.38,.12,.1),wood,.035)
+for i in range(5):mbox('M13',f'filo-spazzola-{i}',-5.45+i*.07,1.13,.085,(.025,.08,.06),cream,.006)
+
+# Corridoio: a paint pot, lid and a ready roller; the empty can signals the work.
+mcylinder('M14','barattolo-vernice',.58,0,.23,.18,.42,greenpaint,24)
+mcylinder('M14','coperchio',.58,0,.45,.19,.035,steel,24)
+mbox('M14','rullo-pronto',.95,.2,.3,(.38,.07,.08),cream,.04)
+mcylinder('M14','manico-rullo',1.1,.2,.18,.025,.23,wood,12)
+
+# Crepe: a plaster chip board with a fine zig-zag crack and fallen dust.
+mbox('M15','intonaco-scheggiato',2,0,.61,(.78,.1,.92),plaster,.035)
+for i,(dx,dz) in enumerate([(-.08,0),(.04,.13),(-.03,.25),(.1,.4),(.02,.55)],1):
+ mbox('M15',f'crepa-{i}',2+dx,0,.3+dz,(.018,.045,.17),stain,.004)
+for i in range(4):msphere('M15',f'calcinaccio-{i}',1.72+i*.14,.16,.09,(.07,.07,.045),dust)
+
+# Battiscopa: an unmistakable broken section, two cracked ends and wood splinters.
+for i,(y,length,angle) in enumerate([(.02,.42,-.16),(.48,.34,.2)],1):
+ piece=cube(f'MISSION_M16_battiscopa-rotto-{i}',(-1.35,y,.27),(.16,length,.14),oak,.018);piece.rotation_euler[0]=angle
+ chip=cube(f'MISSION_M16_scheggia-{i}',(-1.23,y,.35),(.11,.18,.065),cream,.008);chip.rotation_euler[2]=(-1)**i*.42
+for i,(x,y,scale) in enumerate([(-1.08,.12,.14),(-1.2,.3,.11),(-1.02,.46,.12),(-1.32,.56,.09)],1):
+ chip=msphere('M16',f'frammento-{i}',x,-y,.075,(scale,scale*.78,.035),oak);chip.rotation_euler[2]=i*.42
+# A snapped length lies on the floor, making the repair point visible from a distance.
+fallen=cube('MISSION_M16_tratto-a-terra',(-1.9,-.08,.055),(.14,.9,.07),oak,.015);fallen.rotation_euler[2]=-.12
+for i in range(3):cube(f'MISSION_M16_scheggia-chiara-{i}',(-1.8+i*.1,.02+i*.06,.045),(.08,.15,.025),cream,.006)
+# This replacement piece appears only after the baseboard mission is complete.
+restored=cube('RESTORED_M16_battiscopa',(-1.35,.24,.27),(.16,.76,.14),oak,.02)
+
+# Esterno: a camera kit, cable clips and a small weatherproof mount at the gate.
+mbox('M17','scatola-camera',7,6,.17,(.52,.38,.3),paperbox,.035)
+mbox('M17','supporto-muro',6.72,6,.62,(.16,.22,.5),steel,.04)
+mcylinder('M17','obiettivo',6.68,6,.63,.085,.12,glass,20)
+for i in range(3):mcylinder('M17',f'clip-cavo-{i}',7.25+i*.12,5.85,.13,.035,.07,brass,12)
+mbox('M17','cavo',7.38,6.08,.13,(.52,.035,.035),rubber,.015)
+
+# Lampadario: polish spray and folded cloth directly below the fixture.
+mbox('M18','flacone-lucidante',3,-1,.22,(.16,.16,.38),glass,.045)
+mcylinder('M18','spruzzino',3,-1,.44,.07,.07,cream,16)
+mbox('M18','panno',3.3,-1,.095,(.42,.32,.045),cream,.035)
+mbox('M18','scala-pedana',3.75,-1,.12,(.52,.36,.18),wood,.035)
+# Join each mission's set dressing into a compact mesh while retaining its
+# separate material slots. The runtime can then hide one whole clue per task.
+for index in range(1,19):
+ mission=f'M{index:02d}'
+ parts=[ob for ob in bpy.context.scene.objects if ob.type=='MESH' and ob.name.startswith(f'MISSION_{mission}_')]
+ if len(parts)<2:continue
+ for ob in parts:
+  bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob
+  for modifier in list(ob.modifiers):bpy.ops.object.modifier_apply(modifier=modifier.name)
+ bpy.ops.object.select_all(action='DESELECT')
+ for ob in parts:ob.select_set(True)
+ bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join();bpy.context.object.name=f'MISSION_{mission}_CLUSTER'
 # Garden avenue and terracotta rooftops beyond the lot
 leaf=mat('cipresso',(.038,.125,.065))
 olive=mat('olivo',(.135,.262,.122))

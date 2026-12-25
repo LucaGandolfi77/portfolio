@@ -1,3 +1,4 @@
+import { SQUARE_BARS } from '../data/squareBars';
 import type { Localized } from '../data/types';
 
 const l = (it: string, en: string): Localized => ({ it, en });
@@ -24,6 +25,7 @@ export const barStaff: Record<string, { name: string; special: string }> = {
   virgy: { name: 'Viola', special: 'cappuccino' }, diana: { name: 'Diana', special: 'cappuccino' }, palta: { name: 'Elena', special: 'espresso' },
   caffenuovo: { name: 'Dario', special: 'espresso' }, madeleine: { name: 'Madeleine', special: 'cioccolata' },
   barcavour: { name: 'Carlo', special: 'orzo' },
+  ...Object.fromEntries(SQUARE_BARS.map(bar => [bar.id, bar.staff])),
   taverna: { name: 'Teresa', special: 'espresso' }, stazione: { name: 'Enzo', special: 'macchiato' },
   centro: { name: 'Mila', special: 'cappuccino' }, bar: { name: 'Clara', special: 'espresso' }
 };

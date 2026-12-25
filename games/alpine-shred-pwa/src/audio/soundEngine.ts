@@ -20,6 +20,15 @@ export class AlpineAudioEngine {
   private grindOsc: OscillatorNode | null = null;
   private grindFilter: BiquadFilterNode | null = null;
 
+  // Procedural alpine soundtrack layer (pad + plucks + bass)
+  private musicGain: GainNode | null = null;
+  private musicFilter: BiquadFilterNode | null = null;
+  private musicNextTime = 0;
+  private musicStep = 0;
+  private musicActive = false;
+  private musicSpeedNorm = 0;
+  private musicBoosting = false;
+
   public muted = false;
   private unlocked = false;
   private lastRumbleAt = 0;
@@ -94,7 +103,123 @@ export class AlpineAudioEngine {
     this.grindOsc.start();
     grindNoise.start();
 
+    this.initMusic();
     this.unlocked = true;
+  }
+
+  /** Soft alpine soundtrack: warm pad, bell plucks and a subtle bass pulse. */
+  private initMusic(): void {
+    if (!this.ctx || !this.masterGain) return;
+    this.musicFilter = this.ctx.createBiquadFilter();
+    this.musicFilter.type = 'lowpass';
+    this.musicFilter.frequency.value = 1100;
+    this.musicFilter.Q.value = 0.4;
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = 0.85;
+    this.musicGain.connect(this.musicFilter).connect(this.masterGain);
+    this.musicNextTime = this.ctx.currentTime + 0.12;
+    window.setInterval(() => this.pumpMusic(), 90);
+  }
+
+  private pumpMusic(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicGain || ctx.state !== 'running') return;
+    const horizon = ctx.currentTime + 0.28;
+    if (this.musicNextTime < ctx.currentTime - 0.5) this.musicNextTime = ctx.currentTime + 0.06;
+    while (this.musicNextTime < horizon) {
+      this.scheduleMusicStep(this.musicStep, this.musicNextTime);
+      this.musicNextTime += 0.15;
+      this.musicStep = (this.musicStep + 1) % 64;
+    }
+  }
+
+  private scheduleMusicStep(step: number, time: number): void {
+    const ctx = this.ctx;
+    const out = this.musicGain;
+    if (!ctx || !out) return;
+    // Four-bar progression: Am7 · Fmaj7 · Cmaj7 · G6
+    const chords: number[][] = [
+      [220.0, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63],
+      [261.63, 329.63, 392.0, 493.88],
+      [196.0, 246.94, 293.66, 329.63]
+    ];
+    const chord = chords[Math.floor(step / 16) % chords.length]!;
+    const inBar = step % 16;
+    const intensity = this.musicActive ? 0.65 + this.musicSpeedNorm * 0.35 + (this.musicBoosting ? 0.25 : 0) : 0.45;
+
+    // Warm pad at each bar start
+    if (inBar === 0) {
+      for (const freq of chord) this.musicPad(freq, time, 2.45, 0.022);
+    }
+    // Bass pulse on beats 1 and 3
+    if (inBar === 0 || inBar === 8) {
+      this.musicBass(chord[0]! * 0.5, time, 0.52, 0.075 * intensity);
+    }
+    // Bell/pluck arpeggio: sparser in the menu, denser at speed
+    const pattern = this.musicActive
+      ? [0, 2, 4, 6, 7, 8, 10, 12, 14]
+      : [0, 4, 8, 12];
+    if (pattern.includes(inBar) && (this.musicActive || inBar % 4 === 0)) {
+      const idx = (inBar / 2 + Math.floor(step / 16)) % chord.length;
+      const octave = inBar % 8 === 0 ? 2 : 2;
+      const freq = chord[Math.floor(idx)]! * octave;
+      this.musicPluck(freq, time, 0.052 * intensity);
+      if (this.musicActive && inBar % 8 === 4) {
+        this.musicPluck(chord[(Math.floor(idx) + 2) % chord.length]! * 2, time + 0.075, 0.032 * intensity);
+      }
+    }
+  }
+
+  private musicPad(freq: number, time: number, dur: number, gain: number): void {
+    const ctx = this.ctx;
+    const out = this.musicGain;
+    if (!ctx || !out) return;
+    for (const [detune, wave] of [[-5, 'triangle'], [5, 'sine']] as const) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, time);
+      osc.detune.setValueAtTime(detune, time);
+      g.gain.setValueAtTime(0, time);
+      g.gain.linearRampToValueAtTime(gain, time + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+      osc.connect(g).connect(out);
+      osc.start(time);
+      osc.stop(time + dur + 0.05);
+    }
+  }
+
+  private musicPluck(freq: number, time: number, gain: number): void {
+    const ctx = this.ctx;
+    const out = this.musicGain;
+    if (!ctx || !out) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gain, time + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0006, time + 0.42);
+    osc.connect(g).connect(out);
+    osc.start(time);
+    osc.stop(time + 0.45);
+  }
+
+  private musicBass(freq: number, time: number, dur: number, gain: number): void {
+    const ctx = this.ctx;
+    const out = this.musicGain;
+    if (!ctx || !out) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(gain, time + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0006, time + dur);
+    osc.connect(g).connect(out);
+    osc.start(time);
+    osc.stop(time + dur + 0.05);
   }
 
   public setMuted(muted: boolean): void {
@@ -105,6 +230,16 @@ export class AlpineAudioEngine {
   }
 
   public updateContinuous(snap: RiderSnapshot, active: boolean): void {
+    this.musicActive = active && snap.state !== 'finished';
+    this.musicSpeedNorm = Math.max(0, Math.min(1, snap.speed / 36));
+    this.musicBoosting = snap.boosting;
+    if (this.ctx && this.musicFilter && this.musicGain) {
+      const targetCutoff = this.musicActive
+        ? 950 + this.musicSpeedNorm * 1500 + (snap.boosting ? 1600 : 0)
+        : 780;
+      this.musicFilter.frequency.setTargetAtTime(this.muted ? 780 : targetCutoff, this.ctx.currentTime, 0.18);
+      this.musicGain.gain.setTargetAtTime(this.musicActive ? 0.95 : 0.8, this.ctx.currentTime, 0.2);
+    }
     if (!this.ctx || !this.carveGain || !this.carveFilter || !this.windGain || !this.windFilter || !this.grindGain) {
       return;
     }

@@ -223,15 +223,6 @@ dialog.portrait::backdrop {
     margin-inline: 2px;
   }
 }
-#title-portrait {
-  color: #ffe7bd;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid #e8c79388;
-  font: italic 1.12rem var(--serif);
-  padding: 0.35rem 0;
-  letter-spacing: 0.015em;
-}
 .portrait-grid select {
   min-height: 38px;
   max-width: 100%;

@@ -10,7 +10,7 @@ const readJson = (relative: string) =>
 
 const screenplay = readJson('src/data/screenplay.json') as ScreenplayData;
 const cues = readJson('src/data/camera-cues.json') as CameraCuesData;
-const captionsFile = readJson('src/subtitles/captions.it.json') as {
+interface CaptionsFixture {
   language: string;
   title: string;
   duration: number;
@@ -22,7 +22,9 @@ const captionsFile = readJson('src/subtitles/captions.it.json') as {
     beatId: string;
     actId: string;
   }>;
-};
+}
+const captionsFile = readJson('src/subtitles/captions.it.json') as CaptionsFixture;
+const captionsEn = readJson('src/subtitles/captions.en.json') as CaptionsFixture;
 
 const film = compileScreenplay(screenplay, cues);
 
@@ -65,8 +67,44 @@ describe('file captions generato', () => {
     const corpus = captionsFile.captions.map((c) => c.text).join('\n');
     expect(corpus).toContain('Mi chiamo Astolfo');
     expect(corpus).toContain('Catalogo tutto');
-    expect(corpus).toContain('Ho perso l\'ombrello in mezzo al mare');
-    expect(corpus).toContain('La Luna me l\'ha messo via!');
+    expect(corpus).toContain("Ho perso l'ombrello in mezzo al mare");
+    expect(corpus).toContain("La Luna me l'ha messo via!");
     expect(corpus).toContain('Il senno non si ritrova, amici miei');
+  });
+});
+
+describe('sottotitoli inglesi', () => {
+  it('hanno la stessa struttura, timing e parlanti della versione italiana', () => {
+    expect(captionsEn.language).toBe('en');
+    expect(captionsEn.title).toBe("L'INVENTARIO DELLA LUNA");
+    expect(captionsEn.duration).toBeCloseTo(film.duration, 2);
+    expect(captionsEn.captions).toHaveLength(film.captions.length);
+    captionsEn.captions.forEach((caption, index) => {
+      const source = film.captions[index];
+      expect(caption.speaker).toBe(source.speaker);
+      expect(caption.actId).toBe(source.actId);
+      expect(caption.beatId).toBe(source.beatId);
+      expect(caption.start).toBeCloseTo(source.start, 3);
+      expect(caption.end).toBeCloseTo(source.end, 3);
+      expect(caption.text.trim().length).toBeGreaterThan(0);
+    });
+  });
+
+  it('traduce i passaggi chiave del film', () => {
+    const corpus = captionsEn.captions.map((c) => c.text).join('\n');
+    expect(corpus).toContain('My name is Astolfo');
+    expect(corpus).toContain('Inventory never closes.');
+    expect(corpus).toContain("I lost my umbrella in the middle of the sea");
+    expect(corpus).toContain('The Moon put it away for me!');
+    expect(corpus).toContain("Wits aren't found again, my friends");
+  });
+
+  it('non lascia intere battute in italiano', () => {
+    let identical = 0;
+    captionsFile.captions.forEach((caption, index) => {
+      if (captionsEn.captions[index]!.text === caption.text) identical += 1;
+    });
+    // Solo nomi propri / esclamazioni corte restano identici.
+    expect(identical).toBeLessThan(12);
   });
 });

@@ -1,9 +1,9 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
-**Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-10
+**Versione:** `0.6.0`<br>
+**Stato:** Beta<br>
+**Ultimo aggiornamento:** 2026-12-24
 
 ## Stato del progetto
 
@@ -11,38 +11,89 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.6.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-**A playable, mobile-first medieval RTS PWA** — a compact love letter to the classic Age of Empires loop. Gather four resources, raise a timber-and-stone settlement, advance through three Ages, and out-command the Iron Banner skirmish AI under real fog of war.
+**A complete medieval real-time strategy game that lives in a phone browser.** Gather, build, hold the Great Hall and win back a broken crown, in single matches or in two eight-mission campaigns. Installable, offline, English and Italian.
 
-![Crown & Keep](public/icons/screenshot-wide.png)
+![A battle at the edge of the village](public/icons/screenshot-wide.jpg)
 
-- **Genre:** single-player real-time strategy
-- **Platform:** installable PWA, landscape-first mobile layout, desktop-friendly too
-- **Stack:** TypeScript (strict), Vite, Three.js, `vite-plugin-pwa`
-- **Assets:** procedurally authored and exported from Blender 5.3
-- **Offline:** complete skirmish, worker pathfinding, models, polishes and all generated assets are precached
+- **Platform:** PWA for iPhone and other phones, tablets and desktop. Made for both landscape and portrait: turn it whenever you like.
+- **Stack:** TypeScript (strict), Vite, three.js, `vite-plugin-pwa`, Blender 5.3 for every model and animation.
+- **Everything is original:** models, clips, icons, sounds and music are made by the code in this folder.
 
----
+## The game
 
-## Quick start
+| | |
+|---|---|
+| **People** | Villager, Militia, Spearman, Archer, Scout, Battering Ram |
+| **Peoples** | Twenty, see below: from elves, legionaries and Vikings to Salsomaggiore Terme, Fidenza, grannies, snail knights and emus |
+| **Buildings** | A monument for each people, Great Hall, House, Lumber Camp, Mining Camp, Mill, Farm, Barracks, Archery Range, Stable, Siege Workshop, Market, Watchtower, Palisade, Gate |
+| **Ages** | Hamlet, Banner, Keep, with 14 things to research |
+| **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
+| **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
+| **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
+| **Powers** | One for each people, on the round button (R on a keyboard), ready again after a minute and a half or two |
+| **Places** | In skirmishes two or three in the middle: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win |
+| **Weather** | Clear, dusk, rain, mist, snow; only for the eye and the ear |
+| **Skirmish** | Land, rival, starting wealth, weather; your people and the rival’s, 21 feats; charts at the end of each match |
+
+**Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
+
+### Twenty peoples
+
+In a skirmish both sides choose a people, or let chance decide. Each has a **gift** that changes how it is played, a **weakness**, soldiers with their own look and names, and a **monument** (second Age, only one) with a power that lasts while it stands. *Forty Bells* is played with the Azure Crown, *The Lost Recipe* with a different people every time. The models of a people are fetched when somebody first chooses it, and kept for playing offline.
+
+| People | Gift | Weakness | Monument |
+|---|---|---|---|
+| **Azure Crown** | none: the reference for all the others | none | Founder’s Statue: +1 attack |
+| **Elves** | archers never miss and shoot further, quick on foot | frail, light buildings | Moon Tree: wood |
+| **Dwarves** | +1 armour, 30% faster mining, solid buildings | slow | Great Anvil: +1 armour |
+| **Orcs** | the more they are hurt the harder they strike | dear research, shaky buildings | War Drum: faster training |
+| **Mushroom Folk** | the fallen give back part of their price, larger houses | slow | Great Cap: 15 more people |
+| **Salsomaggiore Terme** | wounds close near home, gold from salt | slippers: slow and soft | Palace of the Baths: heals everybody |
+| **Fidenza** | pilgrims’ legs, houses earn gold | slow training | Cathedral of the Borgo: weaker blows |
+| **Empire of the Nap** (cats) | some get up again after a deadly blow | lazy workers | Supreme Ball of Wool: more of them do |
+| **Republic of the Geese** | stronger side by side, cheap and quick | very frail | Golden Egg: gold |
+| **Grand Duchy of the Grannies** | villagers fight like soldiers, richer fields | slow | Sunday Cauldron: food |
+| **County of the Anolini** | soldiers cost no gold and a little less, richer fields | poor miners, softer blows | Broth Fountain: heals nearby |
+| **Ministry of the Stamp** | whoever they strike is slowed by paperwork, cheap research | everything takes longer | One-Stop Desk: enemies nearby queue |
+| **Lost Legion** (Rome) | shields side by side halve the arrows, +1 armour | dearer soldiers | Aqueduct: more work done |
+| **Vikings** | plunder from every enemy and building felled | poor farmers, wooden walls | Longship on land: quicker march |
+| **Danse Macabre** | one fallen enemy in five or so joins the dance | bones: fragile | Midnight Bell: two in five |
+| **Clockwork Court** | wound tighter with every Age: faster work and training | slow to gather, slow on foot | Elephant Clock: training leaps ahead |
+| **Duchy of Parma** | stronger near its own buildings, rich fields | weaker far from home | Pink Baptistery: stronger still at home |
+| **Umarells** | villagers standing by speed up building sites, cheaper buildings | slow walkers | Eternal Building Site: cheaper again |
+| **Snail Knights** | below half strength they withdraw into the shell | they are snails | Illuminated Codex: faster research |
+| **Undefeated Emus** | one blow in five misses them, quick on foot | thin walls, light bones | Podium of 1932: almost one in three |
+
+The powers are in `src/core/powers.ts`, the places in `src/core/sites.ts`. `PLAIN=1` leaves both out of the scripted matches. The numbers are in `src/core/civs.ts`, the words in `src/core/civText.ts`. `MATCHES=peoples npx vitest run tests/matches.test.ts --disable-console-intercept` plays every people against the Crown from both sides. Salsomaggiore and Fidenza are affectionate jokes: so is Parma; their monuments are inspired by the Terme Berzieri, the cathedral of San Donnino and the baptistery of Parma, not copies of them.
+
+**Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
+
+**The rival plays fair.** At every level it pays the same prices, gathers at the same speed and obeys the same population limit. Levels change how quickly it decides, how many people and soldiers it aims for and how big its warbands are. Its one advantage is that it knows where your village stands from the start.
+
+### Characters that do what they are doing
+
+Every action is a skeletal clip authored in `blender/ck/clips.py`: a wind-up, a blow and a recovery. The simulation reads the moment of the blow from the same file (`src/core/clipTimes.json`), so the axe, the sound, the chips and the wood arrive together. Villagers fell trees, swing picks, pick berries, sow and reap, carry logs, sacks and stone in sight, hammer and repair; soldiers march, stand guard, strike, block, recoil and fall; archers draw and loose; horses walk, trot and gallop; rams are pushed and swung. Steps follow the ground covered, so feet do not slide. Buildings rise piece by piece, smoke, burn and collapse; trees fall; deposits shrink.
+
+## Controls
+
+**Touch:** tap to select or give an order, drag to move the view, pinch to zoom, double tap for all soldiers of a kind, hold and drag to draw a selection box. The buttons beside the map call idle villagers, the whole army, the build menu and the hall. Tap a numbered chip to recall a group, hold it to store one. Settings has a left-handed layout, picture quality, sound and music volume, vibration and language.
+
+**Keyboard:** `WASD`/arrows and wheel move and zoom, `Space` pause, `Q` idle villager, `E` army, `F` attack-move, `X` stop, `H` hall, `Esc` cancel, `1`–`9` groups (`Shift` or `Ctrl`/`Cmd` stores, `Alt` adds).
+
+The game saves itself while you play, when you pause and when the app goes to the background. Saves from 0.1 and 0.2 open.
+
+## Run it
 
 ```bash
-cd games/crown-and-keep
 npm install
-npm run dev
-# http://localhost:5180
-```
-
-Build and preview locally:
-
-```bash
-npm run build
-npm run preview
-# http://localhost:4443
+npm run dev        # http://localhost:5180
+npm run build      # writes site/, which is what the portfolio publishes
+npm run preview    # http://localhost:4443
 ```
 
 ### Mobile / PWA over LAN HTTPS
@@ -88,230 +139,48 @@ cloudflared tunnel --url http://localhost:4443
 
 `ngrok http 4443` works equally well. The game itself never depends on a server after the service worker has precached the build.
 
-Blender is only needed to regenerate the art pack:
+## Checks
 
 ```bash
-npm run blender
-# or, explicitly:
-"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" \
-  --background --python blender/generate_pack.py -- --out public/models
+npm test           # rules, AI, maps, paths, campaign, saves, languages
+npm run matches    # a scripted player plays every mission and 36 skirmishes (minutes)
+npm run budget     # limits below, offline start and console errors, on the built game
 ```
 
----
+`npm run budget` needs Playwright for the running checks; set `PLAYWRIGHT` to its folder if it is not in `tools/quality`.
 
-## What is in the prototype
+| Limit | Value |
+|---|---|
+| First download, compressed | 3 MB |
+| Models and animations | 1.75 MB |
+| Models of the other peoples, one people, fetched when chosen | 0.12 MB |
+| Draw calls, 200-unit battle, shadows included | 110 |
+| Triangles, same battle | 350,000 |
+| Texture memory | 32 MB |
+| Script time per frame, same battle | 6 ms |
 
-### Economy & base building
-- Food, Wood, Gold, Stone and population (`current / cap`).
-- Villagers autonomously walk to berries/trees/gold/stone, carry 10, choose the nearest compatible drop-off, deposit, and resume; when a node dies they auto-seek the nearest same resource.
-- Farms, Lumber Camps and Mining Camps extend the resource loop.
-- Grid-snapped translucent green/red placement ghost; validates terrain, resource obstruction, building overlap and current fog visibility.
-- Foundations start at 10% HP. Assigned villagers hammer them to 100%; extra builders accelerate with diminishing returns. Damaged buildings can be repaired.
-- Houses provide +5 population; Town Centers provide +10 and can garrison villagers (which enables defensive arrows).
+Script time is measured on a desktop computer. The limits leave room for phones but are not a measurement on one; the picture quality lowers itself when frames take too long.
 
-### Ages & tech tree
-- **Dark Age → Feudal Age → Castle Age** at the Town Center.
-- Feudal: 500 food, 2 completed structures. Castle: 800 food, 200 gold, a Barracks and an Archery Range.
-- Unlocks: Archery Range, Stable, Archers, Scout Cavalry and Castle-Age unit upgrades.
-- Research: Loom, Wheelbarrow, Double-Bit Axe, Forging, Scale Mail Armor, Fletching.
-- The Town Center gains additional banner visual upgrades at Feudal and Castle.
-- Full research/production UI with radial queue progress and Age cost/requirement cards.
-
-### Tactical combat
-| Unit | Role | Strong against | Counterplay |
-|---|---|---|---|
-| Villager | economy / weak melee | trees, gold, stone | vulnerable to every soldier |
-| Militia / Man-at-Arms | heavy infantry | Spearmen 1.25×, buildings 1.5× | Archers |
-| Spearman / Pikeman | anti-cavalry | Cavalry 2.6× | Archers, Militia |
-| Archer / Crossbowman | ranged, parabolic arrows, 82% accuracy | Infantry ~1.45× | Cavalry |
-| Scout / Knight | fast melee cavalry | Archers 1.75×, villagers 1.5× | Spearmen |
-
-- Stances: Aggressive, Defensive, Stand Ground.
-- Attack-move arms a map tap; units engage targets along the way.
-- Explicit attack commands show a red pulse marker; move commands show a green chevron.
-- Archer arrows are simulated projectiles with a miss/accuracy roll; Town Center arrows fire while garrisoned.
-- Attack cooldowns, unit death animations, projectiles, floating damage, particle bursts and pooled effects.
-
-### Fog of war
-- Classic three-state fog: **unexplored (black)**, **explored (dimmed)**, **visible (bright)**.
-- Visibility is stamped on the simulation grid from player units/buildings.
-- Uploaded as a filtered `THREE.DataTexture`; the terrain fragment shader samples and blurs it directly on the GPU.
-- Enemy units disappear in fog; explored enemy buildings remain visible as last-seen intel.
-- The minimap mirrors the three fog states and shows attack pings.
-
-### Skirmish AI
-- Same resource, population and construction rules as the player.
-- Builds a village economy, houses, Barracks, Lumber Camp, Mining Camp, Archery Range, Stable and farms.
-- Advances Ages, researches relevant techs, trains a mixed army, sets a muster rally, defends when attacked, garrisons some villagers under pressure and sends escalating warbands.
-- Natural AI progression was soak-tested: Feudal Age around four minutes and a ten-unit mixed fighting force by the five-minute mark; a forced-resource test reached Castle Age correctly.
-
-### UX, audio & persistence
-- 844×390 and 568×320 layout checks pass with no page overflow; all primary controls are at least 44×44 px.
-- Pointer Events controls: single-finger pan with inertial fling, two-finger pinch zoom, tap selection, double-tap type selection, toggle-drag marquee, Attack-Move toggle, idle-villager cycling, army select, minimap jump.
-- Safe-area inset support for notches and gesture bars; rotating to portrait shows a friendly gate.
-- Procedural Web Audio SFX (chops, axes, hammers, bow twangs, sword/spear hits, horn fanfare, alerts, UI chimes, ambience), a compressor, per-sound rate limits and a voice cap. Haptics are opt-in and permission-aware.
-- Auto-save to IndexedDB (localStorage fallback) every ~14 s, on pause and when the page is hidden. Fog exploration, resources, techs, Age research, production queues, units, buildings and match stats persist. Settings and a compact match history live in localStorage.
-- Pauses, resumes, restarts, surrenders and shows a post-match chronicle with score, gathered resources, kills/losses, structures, and time-to-Age metrics.
-
----
-
-## Architecture
+## How it is made
 
 ```
-games/crown-and-keep/
-├─ index.html                    app shell, boot screen, portrait gate
-├─ vite.config.ts                Vite + PWA manifest + HTTPS mode
-├─ src/
-│  ├─ main.ts                    bootstrap, service worker registration
-│  ├─ style.css                  HUD, overlays, responsive/safe-area system
-│  ├─ core/
-│  │  ├─ config.ts               unit/building/tech stats, budgets, tooltips
-│  │  ├─ types.ts                shared domain types
-│  │  ├─ map.ts                  deterministic symmetric 64×64 map generator
-│  │  ├─ math.ts                 seeded RNG, costs, formatting
-│  │  ├─ spatialHash.ts          uniform-grid neighbor queries
-│  │  └─ uiTypes.ts              HUD-facing contracts
-│  ├─ sim/
-│  │  ├─ World.ts                fixed-step authoritative simulation
-│  │  └─ pathing.ts              pathing service interface
-│  ├─ worker/
-│  │  ├─ pathfinder.ts           A* + flow-field implementation
-│  │  ├─ pathWorker.ts           dedicated worker entrypoint
-│  │  └─ protocol.ts             worker message contracts
-│  ├─ engine/
-│  │  ├─ Game.ts                 lifecycle, commands, selection, autosave, loop
-│  │  ├─ PathClient.ts           worker façade + local fallback + batching
-│  │  └─ persistence.ts          IndexedDB/localStorage saves & settings
-│  ├─ render/
-│  │  ├─ SceneRenderer.ts        instanced scene, pools, health bars, markers
-│  │  ├─ Terrain.ts              terrain mesh and fog DataTexture
-│  │  ├─ CameraRig.ts            orthographic isometric touch/pinch camera
-│  │  ├─ assets.ts               GLB loading/merging + procedural fallback
-│  │  ├─ procedural.ts           full fallback asset kit (team masks included)
-│  │  └─ materials.ts            team-color Lambert shader, fog terrain shader
-│  ├─ ai/
-│  │  └─ AIController.ts         economy, build order, tech, army, waves
-│  ├─ ui/
-│  │  ├─ HUD.ts                  responsive HUD, panels, overlays, summary
-│  │  ├─ Minimap.ts              canvas minimap (fog, units, camera trapezoid)
-│  │  ├─ TouchControls.ts        multi-pointer gestures and keyboard
-│  │  └─ icons.ts                inline SVG iconography
-│  ├─ audio/
-│  │  └─ AudioManager.ts         procedural Web Audio synth
-│  └─ (PWA is configured in vite.config.ts and src/main.ts)
-├─ blender/
-│  ├─ generate_pack.py           complete bpy starter-pack generator
-│  └─ README.md                  asset spec and export guide
-├─ public/
-│  ├─ models/                    43 generated .glb files + manifest + atlas
-│  ├─ draco/                     local Draco decoder (offline safe)
-│  └─ icons/                     PWA icons + wide screenshot
-├─ scripts/gen-icons.mjs         dependency-free icon renderer
-└─ site/                         `npm run build` output
+src/core/      numbers, texts (EN/IT), maps, difficulty, feats, clip times
+src/sim/       World: the whole match at a fixed 20 steps per second, no drawing
+src/worker/    A* and flow fields in a Web Worker
+src/ai/        the rival, on the same orders the player has
+src/campaign/  the two campaigns: missions, objectives, progress
+src/engine/    loop, commands, saving, quality
+src/render/    scene, terrain, instanced crowd, fog, effects
+src/ui/        HUD, menus, gestures, minimap
+src/audio/     synthesised sounds and adaptive music
+blender/       models, rigs, clips and icons (see blender/README.md)
+dev/           model viewer, stage and the scripted player
 ```
 
-### Simulation / rendering split
+- **Crowds:** bone matrices of every clip are baked into a texture. Each kind of character is drawn with instancing; the GPU picks and blends the frames, and people far away or in large crowds use simpler meshes.
+- **Safe starts:** if a model pack cannot be read the game starts with plain shapes. If the phone takes the 3D context away, the clock stops and the scene is rebuilt when it returns.
+- Add `?debug` to the address to reach the running game as `window.crownKeep`.
 
-- The simulation runs at a fixed **20 Hz** (`TICK_DT = 0.05`) on the main thread, but no O(grid) pathfinding runs there.
-- A dedicated Web Worker owns **A\*** and **reverse-BFS flow fields**. The main thread batches path requests per microtask, uses flow fields for groups of 8+ units, and falls back to synchronous local A* if workers are unavailable.
-- Units carry `prevX/prevZ` and the renderer interpolates between snapshots with the tick remainder, so motion is smooth at 60 FPS despite the 20 Hz authority.
-- A **uniform spatial hash** (`SpatialHash`) supplies neighbor queries for boids separation and target acquisition.
-- Collision is a custom 2D tile check with radius sampling and axis-splitting; no physics engine is imported.
+## Limits
 
-### Instancing, team color and fog
-
-- Trees, resource nodes, walls, projectiles, building stages, and every unit type are drawn via `InstancedMesh`; prop/node rendering is a handful of draw calls even with hundreds of trees.
-- A single shared `MeshLambertMaterial` receives a custom `onBeforeCompile` shader:
-  - `teamMask` vertex attribute from the Blender `M_Team` material (baked by the asset importer).
-  - `aTeamColor` per-instance attribute selects Player blue, AI red, or neutral.
-  - `aTint` per-instance attribute applies fog dimming and shader selection without extra draw calls.
-- Fog is a 64×64 `DataTexture`; the terrain shader applies a five-tap blurred sample and mixes unexplored/shrouded/visible colours. The minimap reads the same simulation state.
-- Blob shadows are a single instanced decal pass. A single directional sun plus a hemisphere fill illuminates the scene; no shadow-map cost on mobile.
-- Pixel ratio is clamped to `min(devicePixelRatio, 1.5)` and further reduced by quality preset.
-
-### Object/effect pooling
-
-- Arrow, marker, particle, health-bar and floating-text systems are bounded and reused; the renderer updates fixed instance buffers instead of allocating meshes per effect.
-- Orders are batched; path responses are token-checked so stale answers are discarded.
-- Draw-call measurements: **13 calls / ~60k triangles with 98 units** on the automated Chromium run; typical early game is 10–21 calls. Mobile Chromium at 844×390 held 60 FPS in the test harness.
-
----
-
-## Asset pipeline
-
-The complete Blender generator lives in [`blender/generate_pack.py`](blender/generate_pack.py) and the detailed specification is in [`blender/README.md`](blender/README.md).
-
-Summary:
-- **43 assets** (5 units, 8 buildings × 4 construction stages, 5 environment props, 1 Age banner).
-- **Origin** at ground center, **forward -Z after glTF conversion** (built facing +Y in Blender).
-- **Rig:** 7-bone armature; clips `Idle`, `Walk`, `Work`, `Attack`, `Death`; procedural distance-based skinning is baked into each `.glb`.
-- **Stage hierarchy:** `*_foundation`, `*_scaffold`, `*_complete`, `*_rubble` are separate GLBs.
-- **Materials:** named palette materials + `M_Team`; shared **512² colour atlas** and **512² packed ORM** atlas (R=AO, G=Roughness, B=Metallic). UVs are box-projected into their material's atlas swatch.
-- **Export:** glTF 2.0 `.glb`, Y-up, Draco mesh compression, WebP textures; Draco geometry and manifests are verified by the runtime loader.
-- **Team mask:** the runtime converts `M_Team` primitives into a per-vertex team mask and drives the instanced team shader. No duplicated team meshes.
-- **Fallback:** every asset key has a hand-built procedural Three.js geometry. If any GLB is missing, corrupt, or the manifest is unavailable, the game starts immediately with those meshes and matching team colours.
-
-**Measured triangle budgets (complete models):**
-| Asset | tris | budget |
-|---|---:|---|
-| Villager / Militia / Spearman / Archer / Scout | 448 / 466 / 464 / 424 / 506 | 400–800 |
-| Town Center / House / Barracks / Archery Range / Stable | 1610 / 860 / 978 / 810 / 920 | 800–2000 |
-| Lumber Camp / Mining Camp / Farm | 864 / 856 / 1564 | 800–2000 |
-| Pine / Oak / Berry / Gold / Stone | 174 / 204 / 296 / 264 / 168 | 150–400 |
-
-GLBs total **~1.4 MB** including embedded WebP atlases. The GLB `manifest.json` is precached by the service worker.
-
----
-
-## Gameplay commands
-
-### Touch
-- **Drag** empty ground: pan the camera (inertial release).
-- **Pinch**: zoom within tactical limits.
-- **Tap** unit/building: select; **double-tap** a unit: select all visible units of that type.
-- **Tap ground** with units selected: move.
-- **Tap resource** with villagers selected: gather; with military selected: move.
-- **Tap enemy** with units selected: attack.
-- **Tap foundation or damaged friendly building** with villagers: build/repair.
-- **Attack** button: arm attack-move, then tap a destination.
-- **Marquee** button: arm, then drag a select box.
-- **Build** → tab → structure → tap field → **Place**.
-- **Set rally** on selected production buildings; then tap the field.
-- **Garrison** with units selected → tap the Town Center.
-- Minimap: tap or drag to jump instantly. Buttons: jump home, zoom out/in.
-
-### Keyboard (desktop)
-`WASD` / arrows pan, wheel / `+` / `-` zoom, `Space` pause, `Q` idle villager, `M` attack-move, `V` marquee, `X`/`Delete` stop, `H` Town Center, `Esc` cancel command modes.
-
----
-
-## Persistence & PWA notes
-
-- Service worker registration is manual and only in production builds (`import.meta.env.PROD`). Dev HTTPS is intended for layout/input testing; install/offline testing uses `npm run build && npm run preview:https`.
-- Workbox precaches the app shell, worker JS chunk, Draco `.wasm`/decoder, all 43 `.glb` files, `models/manifest.json`, the atlases, icons and the manifest (JSON is explicitly included in `globPatterns`).
-- The PWA manifest uses `display: "fullscreen"`, `display_override: ["fullscreen","standalone","minimal-ui"]`, `orientation: "landscape"`, 192/512 any + maskable icons and a 1280×720 screenshot.
-- Runtime autosaves every 14 s while playing, plus on pause and `pagehide`. IndexedDB is preferred with localStorage fallback. Settings are stored in localStorage; match chronicles are kept separately.
-- The service worker and all model fetches are same-origin (`base: './'`), so deployments under a subpath work.
-
----
-
-## Verification performed
-
-- `npm run build` (strict TypeScript + Vite + PWA generation) passes.
-- Generated 43 GLBs with Draco + WebP; verified every unit has a 7-joint skin and five animation clips.
-- Automated browser checks at **844×390, 667×375, 568×320** and portrait: no scroll overflow; all primary buttons ≥44×44; stone counter visible; portrait gate active.
-- Touch gather command, pinch zoom (1.2 → 2.0), pan, minimap jump, Build menu, placement ghost and confirmation exercised.
-- AI soak: reaches Feudal, builds economy/military infrastructure, trains armies; forced-state test reaches Castle Age.
-- Save → reload → Continue restored time, age, resources and explored fog; victory overlay and match summary confirmed.
-- Production service worker: scope active, manifest valid, **offline reload works**; after rebuild the asset manifest is now precached too, so GLBs/Draco load offline rather than falling back.
-- Renderer stress: 98 units, 64×64 map, 250+ trees; 13 draw calls and 60k triangles, 60 FPS in the automated browser.
-
-*FPS figures are from Chromium running on the development machine; actual phone performance depends on GPU and thermal state. The budgets are chosen to leave headroom (instancing, no realtime shadows, no post-processing).*
-
----
-
-## Deliberate prototype choices / limits
-- No multiplayer, naval units, market/trade, or more than three Ages.
-- The Blender atlas/ORM is retained in the assets, but at runtime the vertex-palette + instanced team-mask path is used to keep draw calls and textures low. UVs and the PBR atlas are present for a future higher-material-fidelity pass.
-- Unit animation in the running instanced renderer is procedural (bob/lean/lunge/death topple) rather than skeletal playback, preserving one draw call per unit type. The exported `.glb` rigs and clips are complete for a future skinned-render path.
-- No external art, fonts, audio files or proprietary names are used. Everything is generated by the included tools.
+One player against one rival; no online play. The balance comes from scripted matches, not from many people playing.

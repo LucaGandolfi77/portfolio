@@ -243,6 +243,18 @@ kbd {
   color: rgba(245, 236, 217, 0.82);
 }
 
+/* Lives here, not in portrait.css: that sheet only loads with the editor. */
+#title-portrait {
+  color: #ffe7bd;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #e8c79388;
+  font: italic 1.12rem var(--serif);
+  padding: 0.35rem 0;
+  min-height: 44px;
+  cursor: pointer;
+  letter-spacing: 0.015em;
+}
 .title-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2070,8 +2082,13 @@ output {
     bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px));
   }
 
+  /* Short landscape phone: the right edge is taken by CORRI / OK, so the
+     map sits low, just left of the VOLO button. */
   .is-touch .minimap-wrap {
-    bottom: max(140px, calc(env(safe-area-inset-bottom) + 130px));
+    width: 96px;
+    height: 96px;
+    right: max(196px, calc(env(safe-area-inset-right) + 186px));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
   }
 }
 
@@ -2212,6 +2229,8 @@ output {
   .hud-buttons { gap: 5px }
   .hud-buttons .icon-btn { width: 36px; height: 38px }
   .hud-topright { max-width: 52vw }
+  .hud-buttons { flex-wrap: wrap; justify-content: flex-end }
+  .zone { top: max(104px, calc(env(safe-area-inset-top) + 94px)) }
   #touch-horn:not([hidden]) { position:fixed; right:12px; top:132px }
   #life-clock { font-size:11px; max-width:42vw }
   #compass { width:40vw }
@@ -2541,3 +2560,74 @@ canvas.epoch-eighties { filter: sepia(.13) saturate(1.12) contrast(1.04); }
 .miracle-viewport { width:100%; min-height:100px; background:#302a29; color:#f7e3bd; border-radius:8px; overflow:hidden; }
 .miracle-viewport canvas { display:block; width:100%; height:auto; }
 .donnino-miracle nav { gap:.5rem; }
+
+canvas.blast-shake { animation: blast-shake .55s ease-out; }
+@keyframes blast-shake {
+  0% { transform: translate(0,0); } 12% { transform: translate(-5px,3px); } 26% { transform: translate(4px,-4px); }
+  42% { transform: translate(-3px,2px); } 64% { transform: translate(2px,-1px); } 100% { transform: translate(0,0); }
+}
+@media (prefers-reduced-motion: reduce) { canvas.blast-shake { animation: none; } }
+
+/* Storie di strada: current mission and its clock. */
+.street-story-hud { position:fixed; top:calc(env(safe-area-inset-top,0px) + 58px); left:50%; transform:translateX(-50%); z-index:40;
+  max-width:min(92vw,640px); padding:.45rem 1rem; border-radius:999px; background:rgba(28,24,20,.78); color:#fff4dc;
+  font:600 .92rem/1.25 system-ui,sans-serif; text-align:center; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+.street-story-hud[hidden] { display:none; }
+.street-story-hud.urgent { background:rgba(140,32,24,.86); }
+
+/* Main-line train ride: outside view drops the window frame; a fade covers the trip off the map. */
+#train-ride.rail-outside .train-window-frame { display: none; }
+#rail-view { grid-column: 3; grid-row: 1 / span 2; pointer-events: auto; min-height: 44px; }
+#train-ride .train-ride-controls:has(#rail-view:not([hidden])) { grid-template-columns: 1fr auto auto; }
+.rail-fade {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: #120e0b; color: #f2e3c9; font: 600 1.25rem Georgia, serif; letter-spacing: 0.02em;
+  opacity: 0; pointer-events: none;
+}
+.rail-fade[hidden] { display: none; }
+
+/* Main-line trains on the map: legend chips and the departure board. */
+.dot-rail-regional { border-radius: 2px; width: 16px; height: 6px; background: #2f8a5a; }
+.dot-rail-highspeed { border-radius: 2px; width: 16px; height: 6px; background: #c4161c; }
+.dot-rail-railcar { border-radius: 2px; width: 16px; height: 6px; background: #2d5f9a; }
+.map-departures { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #23201c; color: #f2e6ce; font-size: 0.78rem; }
+.map-departures[hidden] { display: none; }
+.map-departures h3 { margin: 0 0 6px; font: 600 0.72rem/1.2 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #e7c341; }
+.map-departures table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.map-departures td { padding: 3px 6px 3px 0; white-space: nowrap; }
+.map-departures td:nth-child(2) { white-space: normal; }
+.map-departures td:last-child { text-align: right; color: #d8cdb6; }
+.map-departures tr.boarding td:last-child { color: #e7c341; }
+.map-departures i { display: inline-block; width: 4px; height: 0.9em; margin-right: 6px; vertical-align: -1px; border-radius: 1px; }
+.map-departures tr.regional i { background: #3fae74; }
+.map-departures tr.highspeed i { background: #e0262d; }
+.map-departures tr.railcar i { background: #4a86c8; }
+.map-departures small { opacity: 0.6; }
+/* Phone: each departure takes two lines (train · platform / destination · time)
+   so the status column is never cut off. */
+@media (max-width: 520px) {
+  .map-departures table, .map-departures tbody { display: block; }
+  .map-departures tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "train track" "dest when"; column-gap: 10px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .map-departures tr:first-child { border-top: 0; }
+  .map-departures td { padding: 0; }
+  .map-departures td:nth-child(1) { grid-area: train; }
+  .map-departures td:nth-child(2) { grid-area: dest; color: #f7efdc; }
+  .map-departures td:nth-child(3) { grid-area: track; text-align: right; }
+  .map-departures td:nth-child(4) { grid-area: when; }
+}
+
+/* Keyboard controls list means nothing on a phone: the touch buttons carry their own labels. */
+.is-touch .controls-details,
+.is-touch .title-controls {
+  display: none;
+}
+
+/* «Borgo» app: the neighbourhood photo board. */
+.borgo-app { max-width: min(560px, 94vw); }
+.borgo-app-sub { opacity: .75; margin-top: -.4rem; }
+.borgo-app-challenge { font-weight: 600; padding: .5rem .7rem; border-radius: .6rem; background: rgba(217,164,65,.18); }
+.borgo-app-board { display: grid; gap: .9rem; max-height: 58vh; overflow-y: auto; margin: .6rem 0; }
+.borgo-post { display: grid; gap: .25rem; padding: .6rem; border-radius: .7rem; background: rgba(255,255,255,.55); }
+.borgo-post img { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: .45rem; }
+.borgo-post p { margin: 0; font-size: .9rem; }
+.borgo-post small { opacity: .7; }

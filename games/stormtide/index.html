@@ -74,6 +74,8 @@
   </div>
   <footer>
     <a href="../../index.html" data-i18n="home"></a>
+    <button type="button" id="helpbtn" data-i18n="helpOpen"></button>
+    <button type="button" id="guidebtn" data-i18n="guide"></button>
     <button type="button" id="lang"></button>
   </footer>
 </main>
@@ -102,6 +104,26 @@
 </div>
 <div id="zone" hidden></div>
 <div id="stick" hidden aria-hidden="true"><div id="knob"></div></div>
+<aside id="coach" hidden aria-live="polite" aria-labelledby="coach-title">
+  <span class="coach-icon" aria-hidden="true">🧭</span>
+  <div class="coach-copy">
+    <small id="coach-step"></small>
+    <b id="coach-title"></b>
+    <p id="coach-text"></p>
+    <div class="coach-actions">
+      <button type="button" id="coach-next"></button>
+      <button type="button" id="coach-skip"></button>
+    </div>
+  </div>
+</aside>
+
+<div id="help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="panel">
+    <h2 id="help-title" data-i18n="help.title"></h2>
+    <div id="help-body"></div>
+    <div class="row"><button type="button" id="help-close" class="big" data-i18n="help.close"></button></div>
+  </div>
+</div>
 
 <div id="levelup" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="lu-title">
   <div class="panel">

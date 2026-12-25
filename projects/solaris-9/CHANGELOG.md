@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2026-12-20
+
+### Fixed
+- The page had two `<link rel="manifest">` tags: one written in the source `index.html` and one injected by vite-plugin-pwa at build. The source one is removed, so the built page has exactly one (the audit flagged the source link as a missing file, since the manifest only exists in the build).
+
 ## [0.1.0] - 2026-12-04
 - Initial release of **SOLARIS-9: The Last Gardener** interactive 3D film universe PWA.
 - Added `src/platform/native-bridge.ts` and `capacitor.config.json` (`com.lucagandolfi.solaris9`).

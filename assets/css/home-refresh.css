@@ -336,8 +336,9 @@
         scroll-behavior: smooth !important;
         flex-wrap: nowrap !important;
     }
-    #projectsContainer .catalog-card,
-    #gamesFeaturedGrid .catalog-card,
+    /* L'elemento della riga è .catalog-item: la scheda dentro lo riempie */
+    #projectsContainer > .catalog-item,
+    #gamesFeaturedGrid > .catalog-item,
     #interestsContainer .showcase-card {
         flex: 0 0 auto !important;
         width: calc(100vw - 80px) !important;

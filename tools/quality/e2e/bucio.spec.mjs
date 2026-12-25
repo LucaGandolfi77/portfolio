@@ -32,13 +32,80 @@ test.describe('BUCIO', () => {
     await page.locator('#btn-play').click();
     await expect(page.locator('#hud')).toBeVisible();
     /* Drive the hole for a few seconds of game time, then check it ate something. */
-    await page.evaluate(() => {
+    const wheelBefore = await page.evaluate(() => {
       window.__bucio.autopilot = { x: 0.7, y: -0.5, mag: 1 };
-      window.__bucio.ff(6);
+      return Array.from(window.__bucio.world.byDef.get('ruota-panoramica').parts[0].mesh.instanceMatrix.array.slice(0, 16));
     });
+    await page.evaluate(() => window.__bucio.ff(6));
     const score = Number((await page.locator('#hud-score').textContent()).replace(/\D/g, ''));
     expect(score).toBeGreaterThan(0);
     await expect.poll(() => page.locator('#hud-minimap').evaluate((c) => c.width)).toBeGreaterThan(0);
+    /* v0.2: animated Blender parts turn, Blender power gems load, new pickups work. */
+    await expect.poll(() => page.evaluate(() => window.__bucio.powerKitMeshes), { timeout: 20_000 }).toBe(8);
+    const v02 = await page.evaluate(() => {
+      const b = window.__bucio;
+      const wheelAfter = Array.from(b.world.byDef.get('ruota-panoramica').parts[0].mesh.instanceMatrix.array.slice(0, 16));
+      b.pickup('scudo');
+      b.pickup('gelo');
+      const beforeTime = b.director.timeTotal;
+      b.pickup('tempo');
+      return {
+        wheelAfter,
+        weather: b.weather(),
+        scudo: b.player.powers.scudo,
+        timeGain: b.director.timeTotal - beforeTime,
+        frozen: b.holes.slice(1).filter((h) => h.frozen > 0).length,
+      };
+    });
+    expect(v02.wheelAfter).not.toEqual(wheelBefore);
+    expect(v02.weather).toMatch(/^meteo-/);
+    expect(v02.scudo).toBeGreaterThan(0);
+    expect(v02.timeGain).toBe(8);
+    expect(v02.frozen).toBeGreaterThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('v0.2: profile, daily missions, skins, Corsa all’Oro and XP results', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 180)));
+    await page.goto(`${APP}?q=low&t=portomarina&m=citta`);
+    await expect(page.locator('#btn-play')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#menu-level')).toHaveText('Liv. 1');
+    await expect(page.locator('#menu-daily-list .daily-item')).toHaveCount(3);
+    await expect(page.locator('#sel-mode option')).toHaveCount(3);
+    expect(await page.locator('#sel-skin option').count()).toBeGreaterThanOrEqual(6);
+    expect(await page.evaluate(() => window.__bucio.skill('oro'))).toBe(false);
+
+    await page.locator('#sel-mode').selectOption('oro');
+    await expect.poll(() => page.evaluate(() => window.__bucio.mode())).toBe('oro');
+    await expect(page.locator('#menu-pitch-time')).toContainText('1 min 40');
+    await page.locator('#btn-play').click();
+    await expect(page.locator('#hud')).toBeVisible();
+    const mid = await page.evaluate(() => {
+      const b = window.__bucio;
+      b.autopilot = { x: 0.6, y: -0.4, mag: 1 };
+      b.ff(11, 1 / 30);
+      return {
+        mode: b.mode(),
+        golds: b.world.golds.filter((g) => g.active).length,
+        remaining: b.director.time,
+      };
+    });
+    expect(mid.mode).toBe('oro');
+    expect(mid.golds).toBeGreaterThanOrEqual(1);
+    expect(mid.remaining).toBeLessThan(90);
+
+    await page.evaluate(() => window.__bucio.ff(115, 1 / 20));
+    await expect(page.locator('#results')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#res-progress')).toContainText('XP');
+    await expect(page.locator('.res-mission')).toHaveCount(3);
+    const prof = await page.evaluate(() => window.__bucio.profile());
+    expect(prof.runs).toBeGreaterThanOrEqual(1);
+    expect(prof.xp).toBeGreaterThan(0);
+    await page.locator('#btn-menu').click();
+    await expect(page.locator('#menu')).toBeVisible();
+    await expect(page.locator('#menu-stats')).toContainText('partite');
     expect(errors).toEqual([]);
   });
 

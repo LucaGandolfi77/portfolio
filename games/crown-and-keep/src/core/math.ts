@@ -46,6 +46,12 @@ export function shortestAngle(from: number, to: number): number {
   return delta;
 }
 
+/** Turns `from` towards `to` by at most `step` radians. */
+export function turnTowards(from: number, to: number, step: number): number {
+  const delta = shortestAngle(from, to);
+  return Math.abs(delta) <= step ? to : from + Math.sign(delta) * step;
+}
+
 /** Small, fast, deterministic 32-bit PRNG. */
 export class Rng {
   private state: number;
@@ -116,14 +122,6 @@ export function refundCost(bank: Record<ResourceType, number>, cost: Cost, ratio
   for (const [key, amount] of Object.entries(cost) as [ResourceType, number][]) {
     bank[key] += amount * ratio;
   }
-}
-
-export function tileKey(tx: number, tz: number): number {
-  return tz * 64 + tx;
-}
-
-export function directionTo(x: number, z: number): number {
-  return Math.atan2(-x, -z);
 }
 
 export function randomPointInCircle(rng: Rng, radius: number): Vec2 {
