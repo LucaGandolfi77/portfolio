@@ -9,6 +9,11 @@ const SCENE = `
 vec3 bgAt(vec2 px, float lod){
   vec2 uv = (px - uRes*.5)*uCover.xy + uCover.zw;
   uv += uLight*.006*(1.-uCalm);
+  if(lod>3.){ // a coarse mip alone shows its square texels
+    vec2 e = exp2(lod)*.5/vec2(textureSize(uBg,0)); vec3 s = vec3(0);
+    for(int i=0;i<4;i++){ vec2 u = uv + e*vec2((i&1)==1?1.:-1., (i&2)==2?1.:-1.); s += mix(textureLod(uBg,u,lod-.5).rgb, textureLod(uBg2,u,lod-.5).rgb, uFade); }
+    return s*.25;
+  }
   vec3 a = textureLod(uBg, uv, lod).rgb, b = textureLod(uBg2, uv, lod).rgb;
   return mix(a, b, uFade);
 }
@@ -84,6 +89,8 @@ void main(){
   // marks
   vec3 N=normalize(vec3(nn,sqrt(max(.05,1.-min(.95,dot(nn,nn))))));
   c=mix(c,mix(c*.72,tint*1.35+.12,clamp(ml.g*1.15-.25,0.,1.)),mc*.75); c+=ml.r*mc*.55;
+  // strong marks: flat ink, dark on light glass and white on dark glass
+  if(uMarks>1.05&&style==0) c=mix(c,vec3(dot(tint,vec3(.21,.72,.07))>.62?.03:1.),smoothstep(.25,.6,mk.a));
   // reflections: the Blender softbox plus one that follows touch or tilt
   c+=l.r*vec3(1.,.98,.94)*.62;
   float sp=pow(max(dot(reflect(vec3(0,0,-1),N),L),0.),26.); c+=sp*.75;
