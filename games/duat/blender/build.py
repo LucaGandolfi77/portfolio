@@ -26,18 +26,20 @@ for k in kinds.MODELS:
     if want(k): creature(k)
 for k in kinds.RIGS:
     if want('clips') or want('a_' + k): clips(k)
-if want('weapons'):
+if want('props'):
+    """weapons and set pieces travel together in one file, one named mesh each"""
+    import props
+    reset(); objs = []
     for w in ('khopesh', 'glaive', 'bow', 'buckler', 'scroll', 'arrow'):
-        reset(); p = Part()
+        p = Part()
         if w == 'arrow':
             v, f = tube([(0, 0, -.4), (0, 0, .4)], .010, 5); p.add(v, f, 'wood', WOOD, 'x'); v, f = tube([(0, 0, .38), (0, 0, .5)], [.028, .001], 5); p.add(v, f, 'gold', GOLD, 'x')
             for t in range(3): v, f = box((0, 0, -.33), (.075, .004, .12), rot=t * 1.047); p.add(v, f, 'carnelian', LINEN, 'x')
         else:
             for (v, f, c, k) in H.weapon_parts(w): p.add(v, f, c, k, 'x')
-        stats['w_' + w] = sum(len(q) - 2 for q in p.f); export(f'{out}/w_{w}.glb', [make_mesh(w, p)])
-if want('props'):
-    import props
+        stats['w_' + w] = sum(len(q) - 2 for q in p.f); objs.append(make_mesh('w_' + w, p))
     for n, fn in props.PROPS.items():
-        reset(); p = Part(); fn(p); stats['p_' + n] = sum(len(q) - 2 for q in p.f); export(f'{out}/p_{n}.glb', [make_mesh(n, p)])
+        p = Part(); fn(p); stats['p_' + n] = sum(len(q) - 2 for q in p.f); objs.append(make_mesh('p_' + n, p))
+    export(f'{out}/props.glb', objs)
 json.dump(stats, open(f'{out}/stats{"_" + only[0] if only else ""}.json', 'w'), indent=1)
 print('BUILT', json.dumps(stats))
