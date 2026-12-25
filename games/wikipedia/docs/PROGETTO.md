@@ -41,6 +41,7 @@ Cartella `games/wikipedia/` e id `wikipedia` non cambiano.
 
 - Giro del giorno: 730 giorni simulati, sempre 4 duelli, 2 identikit e 1 percorso, con la stessa voce più letta in italiano e in inglese; nessun giorno ripetuto.
 - Test: 20 di logica e contenuto; 18 nel browser, passati in Chromium (con e senza scheda grafica) e in WebKit: tutte le modalità dall'inizio alla fine, in italiano e inglese. Nei test Wikipedia è simulata, presente o irraggiungibile.
+- Con la Wikipedia vera (una partita di Identikit in italiano, WebKit): una sola richiesta, primo turno dopo 0,4 s, titolo nascosto, licenza e link presenti.
 - Senza rete: dopo una visita e con il server spento, tutte le modalità partono in entrambi i motori.
 - Formati: 320×568, 375×667, 390×844, 667×375, 844×390, 1280×800; ogni titolo dell'elenco, nelle due lingue, sta nel suo riquadro.
 - Contrasto misurato sui pixel in WebKit, chiaro e scuro: testo almeno 6,4:1, titolo grande almeno 4,3:1.
