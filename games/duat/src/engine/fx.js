@@ -48,7 +48,7 @@ export function createFx(scene) {
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
   const sparkGeo = new T.BufferGeometry();
   sparkGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const sparks = new T.Points(sparkGeo, new T.PointsMaterial({ color: 0xffd36a, size: 0.09, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+  const sparks = new T.Points(sparkGeo, new T.PointsMaterial({ map: glowTexture(), color: 0xffd36a, size: 0.2, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
   sparks.frustumCulled = false;
   group.add(sparks);
   let sparkHead = 0;

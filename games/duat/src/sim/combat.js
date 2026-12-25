@@ -2,7 +2,16 @@
    spells), enemy AI with telegraphed attacks, and hit resolution. Pure logic: positions are
    plain numbers on the ground plane, and everything that should make a sound or a flash is
    pushed to an `ev` array the game reads after each step. Yaw 0 faces +Z. */
-import { move, spawnProjectile, blocked } from './world.js';
+import { move, spawnProjectile, blocked, depthAt, findPath } from './world.js';
+
+/* Difficulty and assists: plain multipliers read by the fights. `floor` keeps the last breath of
+   life in the most forgiving mode. */
+export const RULES = {
+  gentle:  { dmgIn: 0.5, windup: 1.3, parry: 0.1, hp: 0.8, feints: 0, cooldown: 1.35, ka: 1.2, floor: false },
+  classic: { dmgIn: 1, windup: 1.06, parry: 0.02, hp: 1, feints: 1, cooldown: 1, ka: 1, floor: false },
+  granite: { dmgIn: 1.35, windup: 0.95, parry: -0.02, hp: 1.2, feints: 1.3, cooldown: 0.85, ka: 1.3, floor: false },
+  story:   { dmgIn: 0.35, windup: 1.45, parry: 0.14, hp: 0.6, feints: 0, cooldown: 1.6, ka: 1.4, floor: true },
+};
 
 export const P = {
   radius: 0.42,
@@ -77,6 +86,7 @@ export function createPlayer(d, x = 0, z = 0, yaw = 0) {
     buffer: null, bufferT: 0, lock: null, spell: null,
     vx: 0, vz: 0, dodgeX: 0, dodgeZ: 1, target: null, lastHurt: -10,
     weapon: 'khopesh', move: null, lastDodge: -10,
+    rules: RULES.classic, slow: 1, hidden: false, lit: false, swims: false,
   };
 }
 
@@ -208,20 +218,24 @@ function strike(p, a, enemies, ev, riposte = false, world = null) {
     if (!e.alive) continue;
     if (riposte && e !== p.target) continue;
     const d = dist(p, e);
-    if (d > a.range + e.radius) continue;
+    if (d > a.range + e.radius || Math.abs(e.y - p.y) > 2.2 || e.submerged) continue;
     const off = Math.abs(wrap(angleTo(p, e) - fwdYaw));
     if (off > a.arc / 2 + Math.atan2(e.radius, Math.max(d, 0.1)) && !(riposte && e === p.target)) continue;
     let dmg = a.dmg * p.d.damage;
     if (p.state === 'heavy' || p.state === 'leap') dmg *= p.d.heavyBonus;
     if (p.lock === e) dmg *= p.d.lockBonus;
     if (riposte) dmg *= P.riposte.mult;
+    /* a blow out of hiding, on someone who has not seen you */
+    if (!e.aggro && !e.def.passive && !e.def.boss && !e.def.object) { dmg *= 2.2; ev.push({ type: 'ambush', target: e }); }
     damageEnemy(e, dmg, a.poise, ev, riposte ? 'riposte' : p.state === 'leap' ? 'heavy' : p.state);
   }
 }
 
 export function damageEnemy(e, dmg, poise, ev, how = 'hit') {
   if (!e.alive) return;
-  dmg = Math.round(dmg * (e.def.armor ?? 1));
+  /* things of the dark are smoke until light touches them */
+  if (e.def.umbral && !e.lit) { dmg *= 0.2; poise = 0; ev.push({ type: 'smoke', target: e }); }
+  dmg = Math.max(1, Math.round(dmg * (e.def.armor ?? 1) * (e.guardUp ? 0.5 : 1)));
   e.hp -= dmg;
   e.aggro = true;
   ev.push({ type: 'hit', target: e, dmg, how });
@@ -231,11 +245,16 @@ export function damageEnemy(e, dmg, poise, ev, how = 'hit') {
     ev.push({ type: 'kill', target: e });
     return;
   }
+  if (e.def.object) return;
   if (e.def.passive) { e.state = 'flee'; e.t = 0; return; }
+  if (e.state === 'chase') { e.cd = Math.min(e.cd, 0.35); e.pressed = (e.pressed || 0) + 1; }
+  /* just out of a stagger: a moment of footing before it can be broken again */
+  if (e.steady > 0) return;
   e.poise -= poise;
   if (e.poise <= 0 && e.state !== 'stagger') {
     e.poise = e.def.poise;
     e.state = 'stagger'; e.t = 0; e.staggerDur = e.def.boss ? 0.8 : 1.0; e.parried = how === 'heavy';
+    e.steady = e.staggerDur + (e.def.boss ? 5 : 2.2);
     ev.push({ type: 'poise-break', target: e });
   }
 }
@@ -270,7 +289,7 @@ export function updatePlayer(p, dt, mx, mz, world, enemies, ev) {
       break;
     case 'parry':
       speed = P.guardWalk;
-      if (p.t > p.d.parryWindow + 0.12) { p.state = p.guardHeld ? 'guard' : 'idle'; p.t = 0; }
+      if (p.t > p.d.parryWindow + p.rules.parry + 0.12) { p.state = p.guardHeld ? 'guard' : 'idle'; p.t = 0; }
       break;
     case 'light': case 'heavy': case 'riposte': case 'leap': {
       const a = moveOf(p);
@@ -321,8 +340,11 @@ export function updatePlayer(p, dt, mx, mz, world, enemies, ev) {
       break;
   }
   if (p.state !== 'dodge') p.iframes = false;
-  if (speed > 0 && (mx || mz)) move(world, p, mx * speed * dt, mz * speed * dt, p.radius);
-  else p.y = p.y; // height kept by move(); stationary players stay put
+  if (speed > 0 && (mx || mz)) {
+    const wade = depthAt(world, p.x, p.z) > 0.3 ? 0.68 : 1;
+    speed *= p.slow * wade;
+    move(world, p, mx * speed * dt, mz * speed * dt, p.radius);
+  }
 }
 
 function castSpell(p, world, enemies, ev) {
@@ -346,7 +368,7 @@ export function hitPlayer(p, dmg, src, ev, attacker = null, unparryable = false)
   if (p.state === 'dead') return 'none';
   if (p.iframes) { ev.push({ type: 'dodged' }); return 'dodged'; }
   const front = Math.abs(wrap(angleTo(p, src) - p.yaw)) < 1.15;
-  if (front && p.state === 'parry' && p.t <= p.d.parryWindow && !unparryable) {
+  if (front && p.state === 'parry' && p.t <= p.d.parryWindow + p.rules.parry && !unparryable) {
     p.stamina = Math.min(p.d.maxStamina, p.stamina + 12);
     if (attacker && attacker.alive) {
       attacker.state = 'stagger'; attacker.t = 0; attacker.parried = true;
@@ -374,10 +396,12 @@ export function hitPlayer(p, dmg, src, ev, attacker = null, unparryable = false)
   return 'hurt';
 }
 
-function hurt(p, dmg, ev, stagger = true) {
-  dmg = Math.round(dmg);
+export function hurt(p, dmg, ev, stagger = true) {
+  if (p.state === 'dead') return;
+  dmg = Math.round(dmg * p.rules.dmgIn);
   if (dmg <= 0) return;
   p.hp -= dmg;
+  if (p.rules.floor && p.hp < 1) p.hp = 1;
   p.lastHurt = p.clock;
   ev.push({ type: 'hurt', dmg });
   if (p.hp <= 0) {
@@ -397,7 +421,7 @@ export function createEnemy(def, x, z, yaw = 0) {
     hp: def.hp, maxHp: def.hp, poise: def.poise, alive: true, aggro: false,
     state: 'idle', t: 0, cd: 0.8, attack: null, hitDone: false, staggerDur: 1,
     parried: false, home: { x, z, yaw }, wander: { x, z }, phase: 1, tx: 0, tz: 0, strafe: 1,
-    token: true, rest: 0, hold: 0, sweep: 0,
+    token: true, rest: 0, hold: 0, sweep: 0, steady: 0, lit: false, submerged: !!def.lurk, swims: !!def.swims, path: null, pathT: 0, fed: false,
   };
 }
 
@@ -443,6 +467,7 @@ function chooseAttack(e, d, rng) {
 const speedOf = e => e.def.speed * (e.phase > 1 ? 1.2 : 1);
 const windOf = (e, a) => a.windup * (e.phase > 1 ? 0.85 : 1);
 
+const HALF = [0.5];
 export function updateEnemy(e, dt, p, world, rng, ev) {
   e.t += dt;
   if (!e.alive) return;
@@ -450,11 +475,13 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
   const face = angleTo(e, p);
   const def = e.def;
 
-  if (def.boss && e.phase === 1 && e.hp < e.maxHp * 0.5 && e.state !== 'windup' && e.state !== 'active') {
-    e.phase = 2;
+  e.steady -= dt;
+  const marks = def.phases || HALF;
+  if (def.boss && e.phase <= marks.length && e.hp < e.maxHp * marks[e.phase - 1] && e.state !== 'windup' && e.state !== 'active') {
+    e.phase++;
     e.state = 'roar'; e.t = 0; e.hitDone = false; e.poise = def.poise;
     ev.push({ type: 'phase', target: e });
-    if (def.summon) ev.push({ type: 'summon', target: e, kind: def.summon.type, n: def.summon.n });
+    if (def.summon && !(def.summon.phase > e.phase)) ev.push({ type: 'summon', target: e, kind: def.summon.type, n: def.summon.n });
   }
 
   if (def.passive) {
@@ -480,16 +507,24 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
   switch (e.state) {
     case 'idle': {
       e.yaw = turnToward(e.yaw, e.home.yaw, dt);
-      if (p.state !== 'dead' && (d < def.aggro || e.aggro)) { e.state = 'chase'; e.t = 0; e.aggro = true; ev.push({ type: 'alert', target: e }); }
+      /* standing in the reeds, or behind a wall, you are hard to notice */
+      const sight = def.aggro * (p.hidden ? 0.28 : 1);
+      if (p.state !== 'dead' && Math.abs(e.y - p.y) < 3.5 && ((d < sight && (d < 4 || !blocked(world, e.x, e.z, p.x, p.z))) || e.aggro)) { e.state = 'chase'; e.t = 0; e.aggro = true;
+        if (e.submerged) { e.submerged = false; e.state = 'emerge'; ev.push({ type: 'emerge', target: e }); }
+        ev.push({ type: 'alert', target: e });
+      }
       break;
     }
+    case 'emerge':
+      if (e.t >= 0.55) { e.state = 'chase'; e.t = 0; e.cd = 0.05; }
+      break;
     case 'return': {
       const hd = Math.hypot(e.home.x - e.x, e.home.z - e.z);
       const a = Math.atan2(e.home.x - e.x, e.home.z - e.z);
       e.yaw = turnToward(e.yaw, a, 4 * dt);
       move(world, e, Math.sin(a) * speedOf(e) * dt, Math.cos(a) * speedOf(e) * dt);
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt);
-      if (hd < 0.6) { e.state = 'idle'; e.t = 0; e.aggro = false; }
+      if (hd < 0.6 || e.t > 12) { e.x = e.home.x; e.z = e.home.z; e.state = 'idle'; e.t = 0; e.aggro = false; e.submerged = !!def.lurk; }
       break;
     }
     case 'chase': {
@@ -505,7 +540,7 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
         e.attack = a; e.state = 'windup'; e.t = 0; e.hitDone = false;
         e.tx = p.x; e.tz = p.z;
         /* a held wind-up: the blow comes late, to catch an early parry or dodge */
-        e.hold = !def.boss && a.kind !== 'slam' && rng.next() < (def.delay ?? 0.22) ? 0.22 + rng.next() * 0.3 : 0;
+        e.hold = !def.boss && a.kind !== 'slam' && rng.next() < (def.delay ?? 0.22) * p.rules.feints ? 0.22 + rng.next() * 0.3 : 0;
         if (def.boss && e.phase > 1 && rng.next() < 0.25) e.hold = 0.3;
         ev.push({ type: 'telegraph', target: e, attack: a });
         break;
@@ -525,7 +560,10 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
       }
       const want = (def.keep ?? 2.0) + e.radius + p.radius;
       if (d > want) {
-        move(world, e, Math.sin(face) * speedOf(e) * dt, Math.cos(face) * speedOf(e) * dt);
+        const a = steer(e, dt, p, world, face, d);
+        move(world, e, Math.sin(a) * speedOf(e) * dt, Math.cos(a) * speedOf(e) * dt);
+      } else if (def.kite && d < want * 0.6) {
+        move(world, e, -Math.sin(face) * speedOf(e) * 0.8 * dt, -Math.cos(face) * speedOf(e) * 0.8 * dt);
       } else {
         /* circle the player while the attack cools down */
         if (rng.next() < dt * 0.4) e.strafe = -e.strafe;
@@ -538,9 +576,9 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
       const a = e.attack;
       e.yaw = turnToward(e.yaw, face, (a.track ?? 2.5) * dt);
       if (a.kind === 'beam' || a.kind === 'volley' || a.kind === 'sweep') { e.tx = p.x; e.tz = p.z; }
-      if (e.t >= windOf(e, a) + e.hold) {
+      if (e.t >= windOf(e, a) * p.rules.windup + e.hold) {
         /* a feint: the blow is pulled, a quick step back, and the real one follows at once */
-        if (!def.boss && a.kind !== 'slam' && rng.next() < (def.feint ?? 0.12)) {
+        if (!def.boss && a.kind !== 'slam' && !a.nofeint && rng.next() < (def.feint ?? 0.12) * p.rules.feints) {
           e.state = 'feint'; e.t = 0;
           ev.push({ type: 'feint', target: e });
           break;
@@ -572,6 +610,7 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
     case 'active': {
       const a = e.attack;
       if (a.lunge) move(world, e, Math.sin(e.yaw) * a.lunge / a.active * dt, Math.cos(e.yaw) * a.lunge / a.active * dt);
+      if (a.kind === 'charge') { charge(e, a, p, world, ev, dt); break; }
       if (a.kind === 'sweep') { sweepBeam(e, a, p, world, ev, dt); if (e.t >= a.active) { e.state = 'recover'; e.t = 0; } break; }
       if (!e.hitDone && e.t >= Math.min(a.active, a.hitAt ?? 0)) {
         e.hitDone = true;
@@ -583,7 +622,7 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
     case 'recover':
       if (e.t >= e.attack.recover) {
         e.state = 'chase'; e.t = 0;
-        e.cd = def.cooldown * (0.6 + rng.next() * 0.8) * (e.phase > 1 ? 0.7 : 1);
+        e.cd = def.cooldown * p.rules.cooldown * (0.6 + rng.next() * 0.8) * (e.phase > 1 ? 0.7 : 1);
         e.rest = 1.4;
         if (e.attack.combo && rng.next() < e.attack.combo) e.cd = 0;
       }
@@ -593,6 +632,35 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
       break;
   }
 }
+
+/* Walks around walls: straight when it can see you, along a short path when it cannot. */
+function steer(e, dt, p, world, face, d) {
+  e.pathT -= dt;
+  if (!blocked(world, e.x, e.z, p.x, p.z)) { e.path = null; return face; }
+  if (e.pathT <= 0 && d < 24) {
+    e.pathT = 0.9;
+    e.path = findPath(world, e.x, e.z, p.x, p.z, { cell: 1, radius: Math.min(e.radius, 0.7), limit: 700 }).path;
+  }
+  while (e.path?.length && Math.hypot(e.path[0].x - e.x, e.path[0].z - e.z) < 0.8) e.path.shift();
+  return e.path?.length ? angleTo(e, e.path[0]) : face;
+}
+
+/* A straight rush: it hurts whoever it runs into, and a wall or a column stops it cold (dazed). */
+function charge(e, a, p, world, ev, dt) {
+  const x0 = e.x, z0 = e.z, v = a.speed ?? 12;
+  move(world, e, Math.sin(e.yaw) * v * dt, Math.cos(e.yaw) * v * dt);
+  if (!e.hitDone && dist(e, p) < e.radius + p.radius + 0.5 && Math.abs(e.y - p.y) < 1.5) {
+    const r = hitPlayer(p, a.dmg * (e.phase > 1 ? 1.15 : 1), { x: x0, z: z0 }, ev, null, true);
+    if (r !== 'dodged') { e.hitDone = true; if (r === 'hurt') knock(p, e.yaw, 9, world); }
+  }
+  if (Math.hypot(e.x - x0, e.z - z0) < v * dt * 0.35 && e.t > 0.15) {
+    e.state = 'stagger'; e.t = 0; e.parried = true; e.staggerDur = def3(e, 'crash', 2.4); e.steady = 5;
+    ev.push({ type: 'crash', target: e });
+    return;
+  }
+  if (e.t >= a.active) { e.state = 'recover'; e.t = 0; }
+}
+const def3 = (e, k, v) => e.def[k] ?? v;
 
 const ROAR = { name: 'roar', kind: 'pulse', range: 4.5, dmg: 10 };
 
@@ -683,6 +751,7 @@ export function ngDef(def, ng) {
 export const GEYSER = { warn: 1.0, burst: 0.35, dmg: 26, enemyDmg: 40 };
 export function updateHazards(hazards, clock, dt, p, enemies, ev) {
   for (const h of hazards) {
+    if (h.off) continue;
     const ph = ((clock + h.offset) % h.period + h.period) % h.period;
     const prev = ph - dt;
     if (ph >= h.period - GEYSER.warn && prev < h.period - GEYSER.warn) ev.push({ type: 'geyser-warn', h });
@@ -712,11 +781,14 @@ export function updateProjectiles(world, dt, p, enemies, ev) {
     if (q.owner === 'enemy') {
       if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.radius) {
         const r = hitPlayer(p, q.dmg, { x: q.x - q.vx, z: q.z - q.vz }, ev, null, false);
-        if (r !== 'dodged') q.on = false;
+        if (r === 'parry') {
+          /* a Golden Parry sends the light back where it came from */
+          q.owner = 'player'; q.vx = -q.vx * 1.5; q.vz = -q.vz * 1.5; q.dmg *= 2.5; q.life = 2; q.poise = 40;
+        } else if (r !== 'dodged') q.on = false;
       }
     } else {
       for (const e of enemies) {
-        if (!e.alive || Math.hypot(q.x - e.x, q.z - e.z) > q.r + e.radius) continue;
+        if (!e.alive || e.submerged || Math.hypot(q.x - e.x, q.z - e.z) > q.r + e.radius) continue;
         damageEnemy(e, q.dmg, q.poise ?? 30, ev, q.kind);
         q.on = false;
         ev.push({ type: 'fizzle', x: q.x, y: q.y, z: q.z, kind: q.kind });
@@ -727,7 +799,7 @@ export function updateProjectiles(world, dt, p, enemies, ev) {
 }
 
 function blockedPoint(world, x, z) {
-  for (const b of world.boxes) if (!b.off && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return true;
+  for (const b of world.boxes) if (!b.off && !b.low && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return true;
   return false;
 }
 
@@ -737,11 +809,11 @@ function blockedPoint(world, x, z) {
 export function pickLockTarget(p, enemies, skip = null, maxDist = 22) {
   let best = null, score = Infinity;
   for (const e of enemies) {
-    if (!e.alive || e === skip || e.def.passive) continue;
+    if (!e.alive || e === skip || e.def.passive || e.submerged || e.dormant || Math.abs(e.y - p.y) > 4) continue;
     const d = dist(p, e);
     if (d > maxDist) continue;
     const off = Math.abs(wrap(angleTo(p, e) - p.yaw));
-    if (off > 1.1) continue;
+    if (off > (d < 7 ? 2.4 : 1.1)) continue;
     const s = off * 8 + d;
     if (s < score) { score = s; best = e; }
   }

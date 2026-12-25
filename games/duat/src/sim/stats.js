@@ -9,7 +9,7 @@ export const STAT_INFO = {
 
 export const baseStats = () => ({ vitality: 1, endurance: 1, strength: 1, maat: 1 });
 export const levelOf = s => STAT_KEYS.reduce((n, k) => n + s[k], 0) - STAT_KEYS.length + 1;
-export const levelCost = level => Math.round(80 * Math.pow(1.13, level - 1) + 20 * level);
+export const levelCost = level => Math.round(90 * Math.pow(1.155, level - 1) + 25 * level);
 
 export function canLevel(stats, ka) {
   return ka >= levelCost(levelOf(stats));

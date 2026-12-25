@@ -382,18 +382,3 @@ test('New Game+ makes enemies tougher and bosses call more help', () => {
   const shade = { ...SWORDSMAN, passive: true };
   assert.equal(ngDef(shade, 2), shade);
 });
-
-test('the Lake of Fire: a causeway runs from shore to shore, and the lake stops you', async () => {
-  const { ZONES, buildWorld, LAKE } = await import('../src/game/zones.js');
-  const z = ZONES.fire;
-  const world = buildWorld(z, { gate_apep_in: true, gate_apep_out: true });
-  const p = createPlayer(derive(state()), 0, -2, 0);
-  for (let i = 0; i < 2000 && p.z < 115; i++) move(world, p, 0, 0.1, p.radius);
-  assert.ok(p.z > 114, `walked the causeway to ${p.z}`);
-  const q = createPlayer(derive(state()), 0, 30, 0);
-  for (let i = 0; i < 200; i++) move(world, q, 0.1, 0, q.radius);
-  assert.ok(q.x < LAKE.causeway, `stopped at the lake edge: ${q.x}`);
-  /* the barque is in reach of the causeway */
-  const ra = z.npcs.find(n => n.id === 'ra');
-  assert.ok(Math.hypot(ra.x - LAKE.causeway, 0) < ra.range);
-});

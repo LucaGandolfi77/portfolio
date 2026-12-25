@@ -1,102 +1,32 @@
-/* The Weighing of the Heart: the camera turns to the Golden Scales, the Feather of Ma'at goes on one
-   pan and your heart on the other, and the beam is driven by the physics in sim/scales.js. */
+/* The Weighing of the Heart: the camera turns to the scales, the feather goes on one pan and your
+   heart on the other; the beam moves by the physics in sim/scales.js, not by a script. */
 import * as T from '../../vendor/three.js';
 import { createScales, place, step } from '../sim/scales.js';
-import { mat, PALETTE as C } from '../engine/materials.js';
 import { glowSprite } from '../engine/fx.js';
 
-function heartModel() {
-  const g = new T.Group();
-  const red = mat('glaze', 0xc8323a);
-  const a = new T.Mesh(new T.SphereGeometry(0.16, 16, 10), red); a.position.set(-0.09, 0.1, 0);
-  const b = new T.Mesh(new T.SphereGeometry(0.16, 16, 10), red); b.position.set(0.09, 0.1, 0);
-  const c = new T.Mesh(new T.ConeGeometry(0.22, 0.32, 16), red); c.rotation.z = Math.PI; c.position.y = -0.08;
-  const band = new T.Mesh(new T.TorusGeometry(0.17, 0.02, 6, 20), mat('gold', C.gold)); band.position.y = 0.12; band.rotation.x = Math.PI / 2;
-  g.add(a, b, c, band);
-  const glow = glowSprite(0xff7a6a, 0.9, 0.6); glow.position.y = 0.05; g.add(glow);
-  g.position.y = 0.3;
-  return g;
-}
-function featherModel() {
-  const g = new T.Group();
-  const white = mat('cloth', C.white);
-  const shaft = new T.Mesh(new T.CylinderGeometry(0.01, 0.012, 0.7, 6), mat('gold', C.gold));
-  shaft.position.y = 0.35;
-  const vane = new T.Mesh(new T.SphereGeometry(0.5, 12, 8), white);
-  vane.scale.set(0.22, 0.6, 0.03); vane.position.y = 0.42;
-  g.add(shaft, vane);
-  const glow = glowSprite(0xfff6d8, 1.1, 0.6); glow.position.y = 0.4; g.add(glow);
-  g.rotation.z = 0.15;
-  return g;
-}
-
-export function createWeighing({ scene, camera, audio, view, zone, verdict, fx }) {
-  const sc = view.scales;
-  const rig = sc.userData.rig;
-  sc.rotation.y = Math.PI; /* the heart's pan on the viewer's left */
-  const sim = createScales();
-  const heart = heartModel(), feather = featherModel();
-  const vmRoot = camera.getObjectByName('viewmodel');
-  if (vmRoot) vmRoot.visible = false;
-  const W = zone.weighing;
-  const from = camera.position.clone();
-  const target = new T.Vector3(W.scales.x, 4.0, W.scales.z);
-  const camTo = new T.Vector3(W.cam.x, W.cam.y, W.cam.z);
-  const look = new T.Vector3();
-  const spot = new T.PointLight(0xfff0c0, 25, 14, 1.5);
-  spot.position.set(W.scales.x, 7, W.scales.z - 2);
-  scene.add(spot);
-  let t = 0, placedF = false, placedH = false, beats = 0, finished = false, verdictShown = false;
-
-  const api = {
-    onDone: null,
+export function createWeighing({ scene, cam, audio, stage, zone, verdict, fx, onDone }) {
+  const Z = zone.weighing, sim = createScales(), g = new T.Group(), P = stage.s.prop, lib = [];
+  const add = (n, x, y, z, parent = g) => { const m = P(n); parent.add(m); m.position.set(x, y, z); lib.push(m); return m; };
+  g.position.set(Z.x, Z.y || 0, Z.z); g.rotation.y = Math.PI; g.scale.setScalar(Z.s || 1.5); scene.add(g);
+  const beam = new T.Group(); beam.position.y = 3.05; g.add(beam); add('scales_beam', 0, 0, 0, beam);
+  const pans = [1, -1].map(s => { const q = new T.Group(); q.position.set(-1.7 * s, -0.06, 0); beam.add(q); add('scales_pan', 0, 0, 0, q); return q; }); // [0] left = heart, [1] right = feather, seen from the hall
+  const feather = add('feather', 0, 5, 0, pans[1]), heart = add('heart', 0, 5, 0, pans[0]), gf = glowSprite(0xfff6d8, 1.4, 0.55), gh = glowSprite(0xff7050, 1.2, 0.5); feather.add(gf); heart.add(gh); gh.position.y = 0.25; heart.scale.setScalar(1.25);
+  feather.visible = heart.visible = false; if (stage.s.scales) stage.s.scales.visible = false;
+  const from = cam.position.clone(), look0 = cam.getWorldDirection(new T.Vector3()).multiplyScalar(6).add(from), to = new T.Vector3(), aim = new T.Vector3(), v = new T.Vector3(); let t = 0, f = false, h = false, beats = 0, shown = false, done = false;
+  return {
     update(dt) {
-      t += dt;
-      /* camera glide */
-      const k = Math.min(1, t / 2);
-      const e = k * k * (3 - 2 * k);
-      camera.position.lerpVectors(from, camTo, e);
-      look.copy(target);
-      camera.lookAt(look);
-      if (t > 1.2 && !placedF) {
-        placedF = true;
-        (rig.panR?.getObjectByName('seat') || rig.panR)?.add(feather);
-        place(sim, 'right', verdict.feather);
-        audio.sistrum(0.8);
-      }
-      if (t > 2.4 + beats * 0.9 && beats < 3) { beats++; audio.heartbeat(); }
-      if (t > 4.6 && !placedH) {
-        placedH = true;
-        (rig.panL?.getObjectByName('seat') || rig.panL)?.add(heart);
-        place(sim, 'left', verdict.heart, 0.4);
-        audio.heartbeat();
-      }
-      if (placedF) {
-        step(sim, dt);
-        if (rig.beam) rig.beam.rotation.z = sim.angle;
-        if (rig.panL) rig.panL.rotation.z = -sim.angle + sim.swingL * 0.3;
-        if (rig.panR) rig.panR.rotation.z = -sim.angle + sim.swingR * 0.3;
-      }
-      if (placedH && t > 9 && !verdictShown) {
-        verdictShown = true;
-        if (verdict.outcome === 'devoured') {
-          audio.roar();
-          heart.getWorldPosition(look);
-          fx.flash(look.x, look.y, look.z, 0xff5a3a, 4, 0.8);
-          heart.visible = false;
-        } else {
-          audio.fanfare();
-          feather.getWorldPosition(look);
-          fx.flash(look.x, look.y, look.z, 0xfff6d8, 5, 1.0);
-        }
-      }
-      if (t > 11 && !finished) { finished = true; api.onDone?.(); }
+      t += dt; const k = Math.min(1, t / 2.6), e = k * k * (3 - 2 * k), portrait = cam.aspect < 1;
+      to.set(Z.x + Math.sin(t * 0.12) * 0.7, (Z.y || 0) + 3.1 * (Z.s || 1.5) * 0.72, Z.z - (portrait ? 11.5 : 7.4) + Math.min(1.2, t * 0.1));
+      cam.position.lerpVectors(from, to, e); aim.set(Z.x, (Z.y || 0) + 2.1 * (Z.s || 1.5), Z.z).lerp(look0, 1 - e); cam.lookAt(aim);
+      if (t > 1.4 && !f) { f = true; feather.visible = true; audio.sfx.sistrum(0.3); place(sim, 'right', verdict.feather); }
+      if (t > 2.6 + beats * 0.85 && beats < 4) { beats++; audio.sfx.hull(null); }
+      if (t > 4.4 && !h) { h = true; heart.visible = true; place(sim, 'left', verdict.outcome === 'devoured' ? verdict.heart : verdict.feather, 0.4); audio.sfx.hull(null); }
+      feather.position.y = -1.42 + 0.45 + Math.max(0, 1.6 - (t - 1.4)) ** 2 * (t > 1.4 ? 0.8 : 0); feather.rotation.z = Math.sin(t * 1.4) * 0.12; heart.position.y = -1.44 + Math.max(0, 0.9 - (t - 4.4)) ** 2 * (t > 4.4 ? 2 : 0); gh.material.opacity = 0.35 + 0.3 * Math.max(0, Math.sin(t * 7.2)) ** 4;
+      if (f) { step(sim, dt); if (h && verdict.outcome !== 'devoured') { const q = Math.exp(-dt * 1.3); sim.angle *= q; sim.omega *= q; } beam.rotation.z = sim.angle; pans[0].rotation.z = -sim.angle + sim.swingL * 0.3; pans[1].rotation.z = -sim.angle + sim.swingR * 0.3; }
+      if (t > 8.2 && !shown) { shown = true; heart.getWorldPosition(v); if (verdict.outcome === 'devoured') { audio.sfx.roar(null, 0.8); fx.flash(v.x, v.y, v.z, 0xff5a3a, 4, 0.8); } else { audio.sfx.fanfare(); feather.getWorldPosition(v); fx.flash(v.x, v.y, v.z, 0xfff6d8, 6, 1.2); } }
+      if (t > 9.8 && !done) { done = true; onDone(); }
     },
-    get angle() { return sim.angle; },
-    dispose() {
-      heart.removeFromParent(); feather.removeFromParent(); spot.removeFromParent();
-      if (vmRoot) vmRoot.visible = true;
-    },
+    skip() { if (t < 8) { t = Math.max(t, 4.5); while (t < 8 && f && h) { t += 1 / 30; step(sim, 1 / 30); } } },
+    dispose() { if (stage.s.scales) stage.s.scales.visible = true; g.removeFromParent(); gf.material.dispose(); gh.material.dispose(); },
   };
-  return api;
 }

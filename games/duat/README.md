@@ -1,84 +1,92 @@
 # DUAT // THE TWELVE GATES
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `1.0.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-08
+**Ultimo aggiornamento:** 2026-12-25
 
 ## Stato del progetto
 
-Prima versione giocabile dall’inizio al finale su desktop e mobile. Non è ancora stata provata su dispositivi reali.
+Giocabile dal primo cancello a tutti e cinque i finali, su telefono e desktop. Non è ancora stato provato su un iPhone vero.
 
 ## Versione corrente
 
-`0.1.0`
+`1.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 ## The game
 
-A sunlit first-person soulslike through the Egyptian afterlife that retells Dante's
-journey. You are a Ba crossing four realms toward the Hall of the Golden Scales, where
-Osiris weighs your heart against the feather of Ma'at.
+You have died at sunset. The sun has too, and like the sun you have one night, twelve hours
+and twelve gates, to reach the morning. It is a third-person action adventure with exploration, puzzles
+of light and water, a handful of bosses, and a black cat named **Behemoth** who has an opinion
+about all of it. What you do and say changes the weight of your heart; in the last hour the heart
+goes on the scales.
 
-- **The Sunken Colonnade of Isfet**: flooded lotus columns, jackal sentinels and
-  wandering shades; boss **Ammit's Herald**.
-- **The Terraces of Two Truths**: 42 altars of the Negative Confession; optional boss
-  **Uly-Ses, Pillar of Sun**.
-- **The Lake of Fire** (Dante's wall of fire): a causeway over a burning lake, flame
-  geysers that burn enemies as well as you; boss **Apep, Coil of Night**; the barque of
-  Ra carries you on.
-- **The Hall of the Golden Scales**: Osiris and the Weighing, a physics-driven balance.
+| Region | Hours | What is particular to them |
+| --- | --- | --- |
+| The West | I shore, II Isfet | the ferry; a flooded colonnade |
+| The water country | III Wernes, IV Sobek's temple | reeds to hide in and star lamps; sluices that raise and lower the water |
+| The deep | V Rosetau, VI workshop, VII unfinished pyramid | quicksand and a serpent boat; clay servants poured from moulds; mirrors, blocks and beams |
+| The heights | VIII house of books, IX Two Truths | bridges that exist only while their stars shine; forty-two altars |
+| Toward dawn | X lake of fire, XI Apep's shoal, XII the scales | geysers and drowned souls; the defence of the sun's boat; the Weighing |
 
-After an ending, **New Game+** starts the journey again with your growth: tougher and
-more numerous enemies (some jackals come back as guardians of Anubis), bosses with a
-bigger escort, and Behemoth with new things to say about it.
-
-Your guide is **Behemoth**, a sarcastic black cat with a golden pectoral, who mocks
-your deaths, comments on every sinner and sells amulets for Ka. The souls you meet,
-Khar-On, Min-Os, Pa-Hotep and Fran-Seshet, Fari-Nata, Uly-Ses and Ugo-Nebu, are
-Egyptian echoes of Dante's. Everything you say and confess changes the weight of your
-heart, and the weight decides the ending.
-
-Dante and Bulgakov are in the public domain; all writing, models and sounds here are
-original. The game borrows the genre and the mood, not any existing game.
+Five endings, four difficulties (Story never kills you), Senet against the cat, New Game+.
 
 ## Controls
 
-| | Desktop | Touch |
+| | Touch | Keyboard and mouse |
 | --- | --- | --- |
-| Move / look | WASD, mouse (click to capture) | left stick, drag on the right |
-| Light / heavy attack | LMB / Shift+LMB | Attack / Heavy |
-| Parry, hold to guard | RMB | Parry |
-| Dodge (i-frames) | Space | Dodge |
-| Canopic Flask | R | Flask |
-| Interact / talk | E | Use |
-| Lock-on | Q | Lock |
-| Spell (papyrus) | F | Spell |
-| First / third person | V | 3P button |
-| Leap attack | Shift+LMB right after a dodge | Heavy after Dodge |
+| Move / look | left thumb / right thumb | WASD / mouse |
+| Strike, hold for a heavy blow | big button | left button |
+| Dodge through a blow | arrow | Space |
+| Guard; raise it at the last moment to parry | shield | right button |
+| Drink / spell | flask / scroll | R / F |
+| Lock on | eye, or tap the enemy | Q or Tab |
+| Speak, read, open | tap the words | E |
+| First or third person | settings | V |
 
-A parry at the right moment is a **Golden Parry**: a solar flash, the enemy staggers,
-and your next attack is a riposte.
+A controller works too. Buttons can be moved, resized, faded and mirrored for left-handed play.
 
-**Weapons** (chosen at a brazier under Equipment): the Golden Khopesh you start with; the
-**Glaive of Waset** (slow, long reach, thrust then sweep) and the **Twin Khopesh of
-Montu** (four quick cuts, a whirling heavy, no shield), sold by Behemoth; the **Bow of
-Sekhmet** (arrows, a fan of three burning ones on heavy), Uly-Ses' reward. Every weapon has
-a leap attack (heavy at the end of a roll), and a dodge can pull a blow early in its
-wind-up.
+## Myth: what is attested and what is invented
+
+The frame is the ancient one: in the royal Underworld Books the sun god crosses the night in twelve hours.
+
+**From the sources:** the twelve hours; Wernes as a fertile land of the early night; Sokar's sand
+and Rosetau in the middle of it; serpents that guard the gates; the drowned saved from the water; the
+lake of fire; Apep attacking the barque from a sandbank and Isis working magic against him; the
+Negative Confession before forty-two judges, the heart against the feather of Ma'at, Thoth writing,
+Ammit (crocodile, lion, hippopotamus) waiting; Spell 30B, cut on heart scarabs; shabtis made to answer
+in your place; Babi, the violent baboon; Maga, a crocodile called a son of Seth.
+
+**The names of the gate serpents** (Tchetbi, Teka-hra, Set-em-Maat-f, Ab-ta, Sethu, Sebi and Reri) are
+in old transcriptions of the Book of Gates. Sources do not agree on which hour each belongs to, and the
+pages consulted give no meanings: where they stand here, the wrong names offered beside the right one, and
+asking for a name with several choices, are inventions of this game.
+
+**Invented:** Behemoth in Egypt; the souls and their stories; the overseer of the workshop, the unfinished
+pyramid and its machinery, the star bridges, Ammit's Herald, the drinkable flask, Ka as something you
+spend, the two endings in which you refuse to be weighed or take an oar. The mix of the Amduat, the Book of Gates and
+the Book of the Dead in one night is a liberty too: they are separate works.
+
+**Hieroglyphs:** short, common words set with a standard font, repeated as decoration on walls; they are not running texts.
+Marks on painted friezes and small props are ornament only.
+
+Sources read: [Amduat](https://en.wikipedia.org/wiki/Amduat),
+[Book of Gates](https://en.wikipedia.org/wiki/Book_of_Gates),
+[Gate deities](https://en.wikipedia.org/wiki/Gate_deities_of_the_underworld),
+[the Book of Gates hour by hour](https://ancientegyptonline.co.uk/bookgates4/),
+[the Amduat hour by hour](https://maat.sofiatopia.org/hidden_chamber03.htm).
+Several souls echo Dante's (Charon, Minos, Francesca, Farinata, Ulysses, Ugolino) and the cat nods to Bulgakov's. All writing, models and music
+are original; three.js and its license are in `vendor/`.
 
 ## Structure
 
-- `data/duat_world.json`: every zone, enemy, item, amulet, dialogue, confession and ending.
-- `src/sim/`: the simulation (combat, stats, world, heart, scales, Senet, saves), pure
-  and tested in Node.
-- `src/engine/`: three.js (vendored in `vendor/`) renderer, assets, input, audio, effects.
-- `src/game/`: zones, enemies, the Weighing and the game loop. `src/ui/`: HUD and panels.
-- `assets/models/`: the `.glb` models listed in `manifest.json`. Each has a procedural
-  fallback; drop a `.glb` on the page to hot-swap it.
-- `blender/`: headless scripts that build every model.
+- `content/`: every word in Italian and English, enemies, items; built into `data/` by `scripts/build-data.mjs`.
+- `src/world/`: the twelve hours as plain data. `src/sim/`: the whole game without a screen, tested in Node.
+- `src/gfx/`, `src/engine/`: rendering. `src/game/`, `src/ui/`, `src/audio/`: loop, controls, panels, sound.
+- `blender/`: headless scripts for every model and animation. `docs/`: design and progress notes.
 
 ## Development
 
@@ -87,18 +95,32 @@ node --test games/duat/test/*.test.mjs
 ```
 
 ```bash
-node games/duat/scripts/build-models.mjs
+node games/duat/test/browser/phone.mjs webkit
 ```
 
 ```bash
-node games/duat/scripts/make-icons.mjs
+node games/duat/test/browser/night.mjs webkit all enter
+```
+
+After editing `content/`, and after adding any file:
+
+```bash
+node games/duat/scripts/build-data.mjs
 ```
 
 ```bash
 node games/duat/scripts/update-sw.mjs
 ```
 
-`build-models.mjs` needs Blender (`BLENDER=/path/to/blender` if it is not on the PATH)
-and checks the triangle and size budgets. `update-sw.mjs` rewrites the service worker's
-precache list; run it after adding or removing files. Add `?nosw` to the URL to skip the
-service worker while developing.
+Models need Blender 5 and [gltfpack](https://github.com/zeux/meshoptimizer); surfaces need the Noto Sans Egyptian Hieroglyphs font
+(both only to rebuild, never to play):
+
+```bash
+node games/duat/scripts/build-models.mjs
+```
+
+```bash
+node games/duat/scripts/make-textures.mjs
+```
+
+`?dev` in the address exposes the running game as `window.duat`; `?nosw` skips the offline worker.

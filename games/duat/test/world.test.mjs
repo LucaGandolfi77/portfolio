@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { loadWorld } from './load.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { brokenLinks, entryNode, textOf, choicesOf, check } from '../src/sim/dialogue.js';
@@ -9,8 +10,7 @@ import { createRng } from '../src/sim/rng.js';
 import { newState, saveGame, loadGame, memoryStorage, loadSecrets, saveSecrets, clearGame } from '../src/sim/save.js';
 import { derive } from '../src/sim/stats.js';
 
-const W = JSON.parse(fs.readFileSync(new URL('../data/duat_world.json', import.meta.url), 'utf8'));
-const MANIFEST = JSON.parse(fs.readFileSync(new URL('../assets/models/manifest.json', import.meta.url), 'utf8'));
+const W = loadWorld('en');
 const ctx = (patch = {}) => ({ state: { ...newState(), ...patch }, secrets: {}, at: 'b1' });
 
 test('world data: every dialogue link resolves', () => {
@@ -24,12 +24,12 @@ test('world data: the souls, the guide and the bosses are all there', () => {
   assert.equal(new Set(W.confessions).size, 42);
   assert.equal(W.npcs.behemoth.nodes.fixing.text, 'I am not bothering anyone, I am merely fixing the Solar Brazier.');
   assert.ok(W.behemoth.deathMocks.length >= 8);
-  for (const e of ['aaru', 'devoured', 'secret']) assert.ok(W.endings[e].text && W.endings[e].behemoth, e);
+  for (const e of ['aaru', 'devoured', 'secret', 'rowers', 'unweighed']) assert.ok(W.endings[e].text && W.endings[e].behemoth, e);
 });
 
-test('world data: every enemy model exists in the glb manifest, and attacks are sane', () => {
+test('world data: attacks are telegraphed and sane', () => {
   for (const [id, e] of Object.entries(W.enemies)) {
-    assert.ok(MANIFEST.models[e.model], `${id} -> ${e.model}`);
+    void id;
     for (const a of e.attacks) {
       assert.ok(a.windup >= 0.45, `${id}/${a.name} is telegraphed (${a.windup}s)`);
       assert.ok(a.dmg > 0 && a.range > 0 && a.recover > 0, `${id}/${a.name}`);

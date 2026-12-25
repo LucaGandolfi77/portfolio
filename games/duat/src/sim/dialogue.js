@@ -1,4 +1,4 @@
-/* Dialogue trees from data/duat_world.json. A node has `text` (a string, or one per heart tier:
+/* Dialogue trees from content/. A node has `text` (a string, or one per heart tier:
    { light, clouded, heavy }), an optional `speaker`, and `choices`. Choices and node entries can be
    gated with `if` conditions; their effects are returned for the game to apply. Pure logic. */
 import { tier } from './heart.js';
