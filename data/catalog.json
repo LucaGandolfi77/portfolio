@@ -857,6 +857,26 @@
       }
     },
     {
+      "id": "citta-scordata",
+      "type": "game",
+      "title": "La Città Scordata",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-24",
+      "url": "games/citta-scordata/index.html",
+      "dir": "games/citta-scordata",
+      "source": "games/citta-scordata/package.json",
+      "readme": "games/citta-scordata/README.md",
+      "changelog": "games/citta-scordata/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/citta-scordata/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/citta-scordata/manifest.webmanifest",
+        "serviceWorker": "games/citta-scordata/sw.js"
+      }
+    },
+    {
       "id": "city-sim",
       "type": "game",
       "title": "City Sim",

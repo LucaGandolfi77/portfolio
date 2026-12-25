@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Città Scordata</title>
+<meta name="description" content="Caccia a orecchio alle macchine di una Parigi a vapore: avventura d'azione originale in terza persona, offline, in italiano e inglese.">
+<meta name="theme-color" content="#14201f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Città Scordata">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="La Città Scordata"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+  <div id="touch">
+    <div id="stick" aria-hidden="true"><i id="nub"></i></div>
+    <div id="pad">
+      <button type="button" data-k="fire" id="b-fire"></button>
+      <button type="button" data-k="dodge" id="b-dodge"></button>
+      <button type="button" data-k="melee" id="b-melee"></button>
+      <button type="button" data-k="crouch" id="b-crouch"></button>
+      <button type="button" data-k="listen" id="b-listen"></button>
+      <button type="button" data-k="tool" id="b-tool"></button>
+      <button type="button" data-k="cycleEss" id="b-ess"></button>
+      <button type="button" data-k="heal" id="b-heal"></button>
+    </div>
+    <div id="prompts"></div>
+    <button type="button" data-k="pause" id="b-pause" aria-label="Menu"></button>
+  </div>
+  <div id="vitals" aria-hidden="true"></div>
+  <div id="goal" aria-live="polite"></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="banner" aria-live="polite" hidden></div>
+  <div id="boss" hidden></div>
+  <div id="msg" aria-live="polite" hidden></div>
+</div>
+<div id="say" aria-live="polite" hidden></div>
+<div id="dazzle" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+<output id="fps" hidden></output>
+<div id="screens"></div>
+<noscript>La Città Scordata ha bisogno di JavaScript. The Untuned City needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

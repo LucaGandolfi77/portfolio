@@ -1,0 +1,17 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { buildCity } from '../src/data/city.js'; import { World } from '../src/sim/world.js'; import { Sim } from '../src/sim/sim.js'; import { NPCS, QUESTS } from '../src/data/quests.js';
+const L = buildCity(), W = new World(L); W.buildNav();
+/** Climbs a pipe the way a thumb does, and tells where she ends up. */
+function climb(c) { const s = new Sim(L, { world: W }), p = s.player; s.machines = []; const ox = Math.sin(c.yaw), oz = Math.cos(c.yaw); Object.assign(p, { x: c.x + ox * 0.8, z: c.z + oz * 0.8, y: W.ground(c.x + ox * 0.8, c.z + oz * 0.8, c.y0 + 0.5) }); s.step({}); const i = s.prompts.findIndex((q) => q.k === 'climb'); if (i < 0) return null; s.step(i ? { act2: true } : { act: true }); for (let k = 0; k < 1500; k++) { s.step({ mx: -ox, mz: -oz }); if (p.state === 'ground' && k > 30) return { x: p.x, y: p.y, z: p.z }; } return null; }
+const tops = L.pipes.map(climb);
+test('every pipe on the walls can be climbed to the top', () => { tops.forEach((t, i) => assert.ok(t && t.y > L.pipes[i].y1 - 1.6, `pipe ${i} at ${L.pipes[i].x.toFixed(1)},${L.pipes[i].z.toFixed(1)}: ${JSON.stringify(t)}`)); });
+test('roofs, lockers, ears, camps, people and errands can all be reached on foot, by pipe and by cable', () => {
+  const seen = new Map(), key = (x, y, z) => `${Math.round(x)},${Math.round(y / 1.2)},${Math.round(z)}`, q = [], add = (x, y, z) => { const k = key(x, y, z); if (!seen.has(k)) { seen.set(k, { x, y, z }); q.push(seen.get(k)); } }, fits = (x, y, z) => { const t = { x, y, z }; W.resolve(t, 0.3, 1.6); return Math.hypot(t.x - x, t.z - z) < 0.45; };
+  const s = L.spots.start; add(s.x, s.y, s.z); const doors = L.doors.map((d) => ({ d, to: L.spots[d.to] }));
+  while (q.length) { const a = q.pop();
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = a.x + dx, z = a.z + dz; for (const up of [0.5, 2, 3.4]) { const y = W.ground(x, z, a.y + up, 0); if (y > a.y + up + 0.05 || y < a.y - 8 || y < -1) continue; if (fits(x, y, z)) add(x, y, z); } }
+    L.pipes.forEach((c, i) => { if (tops[i] && Math.hypot(a.x - c.x, a.z - c.z) < 1.7 && Math.abs(a.y - c.y0) < 1) add(tops[i].x, tops[i].y, tops[i].z); });
+    for (const c of L.zips) if (Math.hypot(a.x - c.a.x, a.z - c.a.z) < 1.8 && Math.abs(a.y + 2 - c.a.y) < 1.2) { const y = W.ground(c.b.x, c.b.z, c.b.y - 1, 0); add(c.b.x, y, c.b.z); }
+    for (const { d, to } of doors) if (Math.hypot(a.x - d.x, a.z - d.z) < 2.5 && Math.abs(a.y - d.y) < 1.5) add(to.x, to.y, to.z); }
+  const T = [...L.chests.map((c) => ['locker ' + c.id, c, 1.7]), ...L.ears.map((c) => ['ear ' + c.id, c, 2]), ...L.camps.map((c) => ['camp ' + c.id, c, 4]), ...L.zips.map((z, i) => ['cable ' + i, { x: z.a.x, y: z.a.y - 2, z: z.a.z }, 2])]; for (const w in NPCS) for (const n of NPCS[w]) if (!n.hide) T.push([w, n, 2.5]); for (const id in QUESTS) QUESTS[id].steps.forEach((st, i) => { for (const a of [].concat(st.k === 'goto' ? st.at : Array.isArray(st.at) ? st.at : [])) { const b = typeof a === 'string' ? L.spots[a] : a; T.push([`${id}.${i}`, b, st.r]); } });
+  const no = T.filter(([, t, r]) => { for (const v of seen.values()) if (Math.hypot(v.x - t.x, v.z - t.z) < r && Math.abs(v.y - (t.y || 0)) < 1.6) return false; return true; }).map(([n, t]) => `${n} (${t.x.toFixed(0)},${(t.y || 0).toFixed(1)},${t.z.toFixed(0)})`); assert.deepEqual(no, []); });
