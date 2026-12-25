@@ -149,7 +149,7 @@ export function createWorld(canvas, quality = 'medium') {
     setLook(res);
   }
   function setLook(res) {
-    const k = res.look; scene.background = null; scene.fog.near = k.near; scene.fog.far = Math.min(k.far, QUALITY[q].fog); base.bg.set(k.fog); k.sky.forEach((c, i) => base.sky[i].set(c)); base.ka = k.ka; base.kb = k.kb; base.wet = res.wet; base.indoor = !!k.indoor;
+    const k = res.look; scene.background = scene.fog.color; scene.fog.near = k.near; scene.fog.far = Math.min(k.far, QUALITY[q].fog); base.bg.set(k.fog); k.sky.forEach((c, i) => base.sky[i].set(c)); base.ka = k.ka; base.kb = k.kb; base.wet = res.wet; base.indoor = !!k.indoor;
     sunBase.set(k.sun); hemi.color.set(k.sky[0]); hemi.groundColor.set(k.sky[2]); base.hemiC.copy(hemi.color); base.hemiG.copy(hemi.groundColor); base.hemiI = 0.12; base.sunI = k.sunI; applyGrade();
   }
   /* characters stand in the baked light of the spot where they are */

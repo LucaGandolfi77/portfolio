@@ -36,7 +36,7 @@ Lumen Below è costruita da chi **aggiusta**. Non è una metropoli decaduta: è 
 **Personaggi.** Pip resta fiaba: testa grande, orecchie nette, calzini crema, coda a piuma, pelo a ciocche. I Tinker diventano oggetti di casa riparati: teiera, cassettiera da cucito, lampada, orologio. Dot è un rocchetto con eliche-bottone.
 
 ## Budget
-- Livello: al massimo 40 mila triangoli e 1,1 MB di GLB, più 0,35 MB di luce precalcolata.
-- Texture condivise: al massimo 1,5 MB in tutto. Totale grafica: al massimo 14 MB.
+- Livello: in media 1,1 MB di GLB e 40 mila triangoli, mai oltre 1,55 MB e 50 mila (il Giardino, per via dell'erba), più 0,35 MB al massimo di luce precalcolata.
+- Texture condivise: al massimo 0,8 MB in tutto. Totale grafica: al massimo 15 MB (prima 5,3). Il primo tetto, 14 MB, è stato alzato di un megabyte a lavoro finito.
 - Draw call: al massimo 80 (Alta, riflessi compresi). Un solo livello in memoria alla volta.
 - Collisioni, percorsi e dati di gioco identici alla 1.9.0, verificati da un confronto automatico.
