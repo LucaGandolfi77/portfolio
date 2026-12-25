@@ -6,7 +6,7 @@ import { Rng } from '../engine/rng.js';
 
 import { shootoutDone, simulate } from '../engine/match.js';
 import { LEVELS, ASSISTANT } from '../engine/levels.js';
-import { readAttack, readTap, chooseDefender, readRun, readDefTap, readDive, source } from '../engine/gesture.js';
+import { readAttack, readTap, chooseDefender, readRun, readDefTap, readDive, source, offscreen } from '../engine/gesture.js';
 import { Ambient } from '../render/ambient.js';
 import { strips } from '../data/clubs.js';
 import { Recorder } from './record.js';
@@ -38,12 +38,12 @@ export class Play {
     on('pointermove', (e) => { const g = this.g; if (!g || e.pointerId !== g.id) return; e.preventDefault(); g.x = e.clientX; g.y = e.clientY; const l = g.path[g.path.length - 1]; if (Math.hypot(g.x - l[0], g.y - l[1]) > 5) { g.path.push([g.x, g.y]); if (g.path.length > 90) g.path.splice(1, 1); } });
     on('pointerup', (e) => { if (this.g?.id === e.pointerId) this.#release(); }); on('pointercancel', (e) => { if (this.g?.id === e.pointerId) this.#drop(); });
   }
-  #drop() { this.g = null; this.aim = null; this.stage.aim(null); this.stage.lens(null); this.hud.aim(null); this.hud.glove(null); }
+  #drop() { this.g = null; this.edges = []; this.hud.mates?.([], this); this.aim = null; this.stage.aim(null); this.stage.lens(null); this.hud.aim(null); this.hud.glove(null); }
   get mine() { return this.phase === 'moment' && this.hands && this.att; }
   #release() {
     const g = this.g, m = this.m; if (this.phase !== 'moment' || !this.hands) return this.#drop(); const tap = Math.hypot(g.x - g.sx, g.y - g.sy) < 11 && g.path.length < 6;
     let ok = false;
-    if (this.att) { const c = tap ? readTap(m, g.x, g.y, this.stage) : readAttack(m, g, this.stage, { snap: this.lv.snap, loftMode: this.loft })?.cmd; if (c) { ok = m.act(c); if (ok) this.acts++; } }
+    if (this.att) { const c = tap ? readTap(m, g.x, g.y, this.stage, this.edges) : readAttack(m, g, this.stage, { snap: this.lv.snap, loftMode: this.loft })?.cmd; if (c) { ok = m.act(c); if (ok) this.acts++; } }
     else if (this.saving) { if (!tap) { ok = m.act(readDive(m, g)); if (ok) this.saving = 'done'; } }
     else { const c = tap ? readDefTap(m, this.sel, g.x, g.y, this.stage) : readRun(m, this.sel, g, this.stage)?.cmd; if (c) { ok = m.act(c); this.acts++; const p = m.players.find((q) => q.id === c.id); if (p && c.type === 'run') { p.hold = true; this.holdT = 1.6; } } }
     if (ok) this.sound.play('tap'); this.#drop();
@@ -95,7 +95,7 @@ export class Play {
     const m = this.m; const ts = this.#think(real); this.ts = this.ts == null ? ts : this.ts + (ts - this.ts) * Math.min(1, real * (ts < this.ts ? 16 : 7)); this.acc += real * this.ts; let k = 0;
     while (this.acc >= DT && k++ < 5) { this.acc -= DT; this.#step(); if (this.phase !== 'moment') return; }
     this.#show(clamp(this.acc / DT, 0, 1), real); this.#aim(); const b = m.ball, risk = clamp((b.y - 8) / 44, 0, 1); this.sound.crowd(0.35 + risk * 0.55); this.stage.ground.u.uHype.value += (risk * 0.55 - this.stage.ground.u.uHype.value) * real * 2;
-    this.stage.camera(this.saving ? 'save' : this.att ? 'attack' : 'defend', { lift: this.att && this.g && !this.g.goal ? 0.55 : 0 });
+    this.stage.camera(this.saving ? 'save' : this.att ? 'attack' : 'defend', { lift: this.g && !this.g.goal ? 0.55 : 0 });
   }
   #step() {
     const m = this.m, held = m.carrier; if (this.att ? !this.hands : true) this.pol.attack(m); m.step(); this.rec.push(m);
@@ -111,7 +111,7 @@ export class Play {
   #show(k, real) { const n = this.rec.n; if (!n) return; this._a = this.rec.read(Math.max(0, n - 2), this._a?.who === this.rec.who ? this._a : null); this._b = this.rec.read(n - 1, this._b?.who === this.rec.who ? this._b : null); this._a.who = this._b.who = this.rec.who; const F = this.F = this._b; F.live = !this.m.done; F.userSide = this.att ? 0 : 1; this.stage.put(F, this._a, k, real, this.phase === 'moment' ? this.ts ?? 1 : 1); }
   #aim() {
     const m = this.m, g = this.g; if (!this.hands) return;
-    if (this.att) { const a = g && readAttack(m, g, this.stage, { snap: this.lv.snap, loftMode: this.loft }); this.aim = a; this.stage.aim(a || null); this.stage.lens(a?.lens || null); this.hud.aim(a); if (!a && !g && source(m)?.early && this.acts) this.hud.hint(t('hint.first')); return; }
+    if (this.att) { const a = g && readAttack(m, g, this.stage, { snap: this.lv.snap, loftMode: this.loft }); this.aim = a; this.stage.aim(a || null); this.stage.lens(a?.lens || null); this.hud.aim(a); this.edges = m.kind === 'rigore' ? [] : offscreen(m, this.stage, this.stage.w, this.stage.h); this.hud.mates(this.edges, this); if (!a && !g && source(m)?.early && this.acts) this.hud.hint(t('hint.first')); return; }
     const M = this.stage.mark, s = this.sel;
     if (this.saving === 'ready') { if (M) M.visible = false; if (g) { const d = readDive(m, g), q = this.stage.toScreen(d.x, d.z, GOAL_Y - 0.4); this.hud.glove(q, true); } else { const k = m.keeper(1), q = this.stage.toScreen(k.x, 1.2, k.y); this.hud.glove(q, false); } return; }
     if (M) { M.visible = !!s && !this.saving; if (s) { M.position.set(s.x, 0.04, -s.y); const c = m.carrier, near = c && Math.hypot(s.x - c.x, s.y - c.y) <= 2.1; M.material.color.set(near ? (m.exposed(c) ? '#7dffa8' : '#ff9a80') : '#ffe27a'); M.scale.setScalar(near && m.exposed(c) ? 1.35 : 1); this.hud.tackle(near ? (m.exposed(c) ? 'go' : 'wait') : null); } else this.hud.tackle(null); }
@@ -129,7 +129,7 @@ export class Play {
   on_after(dt) {
     const m = this.m, d = this.d; this.acc += dt; let k = 0; if (d.type === 'goal') this.#party(); while (this.acc >= DT && k++ < 4) { this.acc -= DT; m.step(); this.rec.push(m); } this.#show(this.acc / DT, dt);
     if (d.type === 'goal') {
-      this.stage.ground.u.uWave.value = 1; this.stage.ground.u.uHype.value = 1; this.sound.crowd(1.1); if (this.pt > 1.05 && !this.party) { this.party = true; const a = this.n.side; this.stage.moods((id, q) => (q.sideTag === a ? (id === d.shooter ? 'joy' : q.keeper ? 'fist' : 'joy') : 'grief')); this.stage.camera('celebrate', { id: d.shooter, cut: 1 }); }
+      this.stage.ground.u.uWave.value = -95 + this.pt * 62; this.stage.ground.u.uHype.value = 1; this.sound.crowd(1.1); if (this.pt > 1.05 && !this.party) { this.party = true; const a = this.n.side; this.stage.moods((id, q) => (q.sideTag === a ? (id === d.shooter ? 'joy' : q.keeper ? 'fist' : 'joy') : 'grief')); this.stage.camera('celebrate', { id: d.shooter, cut: 1 }); }
       if ((this.pt > 4.4 || (this.skip && this.pt > 0.8))) { this.party = false; this.stage.moods(() => null); if (this.skip || this.fast > 1 || this.pens) return this.#back(); this.rp = { v: 0, i: Math.max(this.rec.first, this.goalFrame() - 62) }; this.stage.shake = 0; this.go('replay'); this.hud.replay(true); } this.skip &&= this.pt > 0.8; return;
     }
     this.stage.camera(this.saving ? 'save' : this.att ? 'attack' : 'defend'); if (this.pt > (this.fast > 1 ? 0.9 : 1.7) || this.skip) this.#back();
@@ -142,7 +142,7 @@ export class Play {
     this.stage.camera('replay', { v: r.v, x: this.d.x, cut: !r.on }); r.on = true; if (r.i >= end) { r.v++; r.on = false; r.last = null; r.i = Math.max(this.rec.first, this.goalFrame() - (r.v === 1 ? 26 : 30)); if (r.v > 1) return this.#back(); } if (this.skip) this.#back();
   }
   #back() {
-    this.hud.replay(false); this.hud.result(null); this.hud.hint(''); this.stage.moods(() => null); this.stage.ground.u.uWave.value = 0; this.saving = null; this.m = this.m; if (this.pens) return this.#pens();
+    this.hud.replay(false); this.hud.result(null); this.hud.hint(''); this.stage.moods(() => null); this.stage.ground.u.uWave.value = -999; this.saving = null; this.m = this.m; if (this.pens) return this.#pens();
     this.recast(); this.amb.set(this.match.sides.map((s) => s.lineup), this.match.sides.map((s) => s.shape)); this.stage.camera('wide', { cut: 1 }); if (this.stage.rings) this.stage.rings.count = 0; this.go('flow'); if (this.match.queue.length) this.clock = 0.6;
   }
   // ------------------------------------------------------------ penalties

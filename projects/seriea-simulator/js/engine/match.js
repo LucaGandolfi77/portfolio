@@ -8,7 +8,7 @@ import { SHAPES, PLANS, PLAN_IDS, MENTALITY, INTENSITY, planEdge, roleFit } from
 import { overall } from './people.js';
 
 export const MAX_SUBS = 5;
-const PER_SIDE = 6.7; // open-play moments per side in an even match
+const PER_SIDE = 7.4; // open-play moments per side in an even match
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export class Match {

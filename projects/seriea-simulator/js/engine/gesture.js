@@ -58,10 +58,17 @@ export function readAttack(m, g, view, { snap = 0.6, loftMode = 'auto' } = {}) {
   const loft = loftMode === 'alta' ? d > 7 : loftMode === 'bassa' ? false : high > low + 0.07, c = curve * d * 0.75, bent = Math.abs(c) > 1.2 ? 0.1 : 0;
   return { kind: 'pass', cmd: { type: 'pass', x, y, loft, curve: c }, from: [src.x, src.y], to: [x, y], loft, curve: c, sure: clamp((loft ? high : low) + (low < 0.6 && !loft ? bent : 0), 0, 1), chance: loft ? high : low, spread: Math.max(0.6, m.spread(src.p, 'pass', d) * d), mate: mate?.id, offside: !!mate && mate.y > line + 0.25 && m.kind !== 'angolo', by: src.p };
 }
+/** Free team-mates the camera cannot see, pinned to the edge of the screen. */
+export function offscreen(m, view, w, h) {
+  const src = source(m), out = []; if (!src) return out; const line = m.offsideLine();
+  for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK' || p.stun > 0 || p.y < src.y - 22 || p.y > line + 0.3) continue; const s = view.toScreen(p.x, 0.9, p.y); if (s.on && s.x > 6 && s.x < w - 6 && s.y > 80 && s.y < h - 20) continue; const c = view.toScreen(src.x, 0.9, src.y); let dx = s.x - c.x, dy = s.y - c.y; if (!s.on) { dx = -dx; dy = -dy; } const k = Math.min((dx > 0 ? w - 26 - c.x : c.x - 26) / Math.max(1, Math.abs(dx)), (dy > 0 ? h - 110 - c.y : c.y - 130) / Math.max(1, Math.abs(dy))); out.push({ id: p.id, num: p.src?.num, x: c.x + dx * k, y: c.y + dy * k, a: Math.atan2(dy, dx) }); }
+  return out;
+}
 /** A tap: to a team-mate's feet, or into space where he is running. */
-export function readTap(m, px, py, view) {
+export function readTap(m, px, py, view, edge = []) {
   const src = source(m); if (!src) return null; let best = null, bd = 46;
   for (const p of m.players) { if (p.side || p === src.p || p.slot === 'GK') continue; const s = view.toScreen(p.x, 0.9, p.y), d = Math.hypot(s.x - px, s.y - py); if (d < bd) { bd = d; best = p; } }
+  for (const e of edge) { const d = Math.hypot(e.x - px, e.y - py); if (d < bd) { bd = d; best = m.players.find((p) => p.id === e.id); } }
   if (!best) return null; const from = { x: src.x, y: src.y, side: 0 }, L = Math.hypot(best.x - src.x, best.y - src.y); let [x, y] = lead(m, src, best, false); const loft = L > 13 && passChance(m, from, x, y, true) > passChance(m, from, x, y) + 0.07; if (loft) [x, y] = lead(m, src, best, true);
   return { type: 'pass', x, y, loft, curve: 0 };
 }

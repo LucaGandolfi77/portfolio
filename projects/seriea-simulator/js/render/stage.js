@@ -128,19 +128,25 @@ export class Stage {
   #camera(dt, F) {
     this.modeT = (this.modeT || 0) + dt; const o = this.opt || {}, b = this.lastBall, P = this._cp ??= new V3(), L = this._cl ??= new V3(); let fov = 56, k = 3.2; const tall = clamp(1.25 - this.w / this.h, 0, 0.8) / 0.8, T = this.t;
     if (this.mode === 'attack') { // behind the play, high enough to read lanes, always with the goal in view
-      const lift = o.lift || 0, y = -b.z, toGoal = clamp(52.5 - y, 0, 60), back = lerp(14, 12.5, tall) + lift * 6 + clamp(toGoal - 26, 0, 30) * 0.10, h = lerp(11.5, 16, tall) + lift * 8 + clamp(toGoal - 24, 0, 40) * 0.06;
-      P.set(b.x * 0.80, h, b.z + back); L.set(b.x * lerp(0.62, 0.45, tall), 0, Math.max(-51, b.z - lerp(12, 10.5, tall) - lift * 1.5)); fov = lerp(48, 64, tall); k = 3.4;
+      // The ball stays low in the middle, under the thumb; the goal stays at the top.
+      const lift = o.lift || 0, y = -b.z, far = clamp(52.5 - y, 0, 62), a = clamp(Math.atan2(-b.x, Math.max(4, 52.5 - y)), -1.12, 1.12) * lerp(0.75, 0.94, tall), sx = Math.sin(a), sz = -Math.cos(a);
+      const back = lerp(12, 10.5, tall) + lift * 6 + clamp(far - 26, 0, 30) * 0.10, h = lerp(9.5, 13.5, tall) + lift * 7 + clamp(far - 24, 0, 40) * 0.08, ahead = clamp(far * lerp(0.46, 0.36, tall), 5, 17) + lift * 2;
+      P.set(b.x - sx * back, h, b.z - sz * back); L.set(b.x + sx * ahead, 0, b.z + sz * ahead); fov = lerp(46, 62, tall); k = 3.4;
+    } else if (this.mode === 'defend' && tall > 0.35) { // the mirror of the attack view: they come down the screen towards our goal
+      const y = -b.z, far = clamp(52.5 - y, 0, 62), a = clamp(Math.atan2(-b.x, Math.max(6, 52.5 - y)), -1.0, 1.0) * 0.85, sx = Math.sin(a), sz = -Math.cos(a), D = Math.min(19, far + 10) + (o.lift || 0) * 5;
+      P.set(b.x + sx * D, 13.5 + (o.lift || 0) * 5, b.z + sz * D); L.set(b.x + sx * 5.5, 0, b.z + sz * 5.5); fov = 60; k = 3.2;
     } else if (this.mode === 'defend') { // behind our goal, the attack comes towards us
       const y = -b.z, dist = 52.5 - y, lift = o.lift || 0; P.set(b.x * 0.78, lerp(10, 13.5, tall) + clamp(dist, 0, 50) * 0.17 + lift * 6, Math.min(-52.5 - 9, b.z - 26) - lift * 3); if (P.z > -61.5) P.z = -61.5; if (dist > 34) P.z = b.z - 40; L.set(b.x * 0.8, 0, b.z + lerp(-7, -3, tall) + 3); fov = lerp(46, 62, tall); k = 3;
-    } else if (this.mode === 'save') { P.set((o.x || 0) * 0.15, 3.6, -52.5 - 13.6); L.set(b.x * 0.10, 1.2, -44); fov = lerp(34, 58, tall); k = 7;
-    } else if (this.mode === 'celebrate') { const m = this.men.get(o.id)?.root.position || b, a = this.modeT * 0.35 + (o.a || 0.6); P.set(m.x + Math.sin(a) * 5.6, 1.7 + this.modeT * 0.16, m.z + Math.cos(a) * 5.6); L.set(m.x, 1.25, m.z); fov = lerp(38, 48, tall); k = 5;
+    } else if (this.mode === 'save') { P.set((o.x || 0) * 0.15, 3.6, -52.5 - 13.6); L.set(b.x * 0.10, lerp(1.2, 3.3, tall), -46); fov = lerp(34, 58, tall); k = 7;
+    } else if (this.mode === 'celebrate') { const m = this.men.get(o.id)?.root.position || b, a = this.modeT * 0.35 + (o.a || 0.6); P.set(m.x + Math.sin(a) * 5.6, 1.7 + this.modeT * 0.16, m.z + Math.cos(a) * 5.6); L.set(m.x, lerp(1.25, 1.85, tall), m.z); fov = lerp(38, 48, tall); k = 5;
     } else if (this.mode === 'replay') { const v = o.v || 0, m = b; if (v === 0) { P.set(Math.sign(o.x || 1) * -15, 3.4, -40); L.set(m.x, 0.9, m.z); fov = 36; } else if (v === 1) { P.set(m.x * 0.5 + 1, 1.6, -52.5 - 6.5); L.set(m.x, 1.2, m.z); fov = 50; } else { P.set(m.x + 7, 8, m.z + 14); L.set(m.x * 0.6, 0.4, Math.max(-50, m.z - 7)); fov = 46; } k = 6;
+    } else if (this.mode === 'wide' && tall > 0.5) { const a = Math.sin(T * 0.07) * 5; P.set(b.x * 0.5 + a, 27, b.z * 0.72 + 30); L.set(b.x * 0.62, 0, b.z * 0.72 - 5); fov = 58; k = 1.5;
     } else if (this.mode === 'wide') { const a = 0.5 + Math.sin(T * 0.045) * 0.42; P.set(Math.sin(a) * 62, lerp(27, 34, tall), Math.cos(a) * 58 + b.z * 0.25); L.set(b.x * 0.35, 0, b.z * 0.5 - 9); fov = lerp(40, 54, tall); k = 1.4;
     } else if (this.mode === 'intro') { const a = clamp(this.modeT / 7, 0, 1), e = a * a * (3 - 2 * a); P.set(lerp(38, 5, e), lerp(30, 9, e), lerp(30, 14, e)); L.set(0, lerp(12, 5, e), lerp(-62, -50, e)); fov = lerp(44, 58, tall); k = 30;
     } else if (this.mode === 'lineup') { const s = o.s || 0; P.set(Math.sin(T * 0.12) * 1.2 + s, 1.55, 6.6); L.set(s * 0.8, 1.02, 0); fov = lerp(34, 46, tall); k = 4;
     } else if (this.mode === 'free') { P.set(...o.p); L.set(...o.l); fov = o.f || 45; k = o.k || 8; }
     // Behind the goal the near plane cuts away the stand we are looking through.
-    const near = this.mode === 'save' ? 6.3 : this.mode === 'defend' ? 4 : 0.3; if (this.cam.near !== near) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
+    const near = this.mode === 'save' ? 10.7 : this.mode === 'defend' ? (P.z < -56 ? 9 : 3) : 0.3; if (this.cam.near !== near) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
     const s = this.cut ? 1 : 1 - Math.exp(-dt * k * (this.calm ? 0.8 : 1)); this.cut = false; this.pos.lerp(P, s); this.look.lerp(L, s); this.fov += (fov - this.fov) * s; const c = this.cam; c.position.copy(this.pos);
     if (this.shake > 0.002 && !this.calm) { c.position.x += Math.sin(T * 61) * this.shake * 0.16; c.position.y += Math.sin(T * 47 + 1) * this.shake * 0.12; this.shake *= Math.exp(-dt * 6); }
     c.lookAt(this.look); if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();

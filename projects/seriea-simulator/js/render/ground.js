@@ -37,7 +37,7 @@ vec3 pitch(vec2 p){
 }`;
 
 export class Ground {
-  constructor(scene, renderer) { this.scene = scene; this.r = renderer; this.cache = {}; this.u = { uT: { value: 0 }, uHype: { value: 0.2 }, uA: { value: col('#c33') }, uB: { value: col('#fff') }, uLamp: { value: 0 }, uWet: { value: 0 }, uG1: { value: col('#4d8a3c') }, uG2: { value: col('#5d9c47') }, uWave: { value: -99 } }; this.group = new THREE.Group(); scene.add(this.group); this.#lights(); this.#sky(); }
+  constructor(scene, renderer) { this.scene = scene; this.r = renderer; this.cache = {}; this.u = { uT: { value: 0 }, uHype: { value: 0.2 }, uA: { value: col('#c33') }, uB: { value: col('#fff') }, uLamp: { value: 0 }, uWet: { value: 0 }, uG1: { value: col('#4d8a3c') }, uG2: { value: col('#5d9c47') }, uWave: { value: -999 } }; this.group = new THREE.Group(); scene.add(this.group); this.#lights(); this.#sky(); }
 
   #lights() {
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.03;
@@ -59,7 +59,7 @@ export class Ground {
         void main(){ vec3 q=normalize(d); float y=max(q.y,0.); vec3 k=mix(c,b,smoothstep(0.,.22,y)); k=mix(k,a,smoothstep(.12,.75,y));
           float sd=max(dot(q,normalize(s)),0.); k+=sc*(pow(sd,260.)*1.4+pow(sd,10.)*.16)*cl;
           vec2 p=q.xz/(y+.16)*1.5+t*.004; float f=n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17; k=mix(k,mix(vec3(1.),sc,.35)*.97,smoothstep(.52,.80,f)*smoothstep(.02,.2,y)*.75*cl);
-          k=mix(k,mix(c*.55,vec3(.10,.22,.07),.7),(1.-smoothstep(-.06,-.01,q.y))); gl_FragColor=vec4(k,1.);
+          k=mix(k,mix(c*.4,vec3(.12,.31,.06),.9),(1.-smoothstep(-.06,-.01,q.y))); gl_FragColor=vec4(k,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
