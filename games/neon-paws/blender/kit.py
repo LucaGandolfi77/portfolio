@@ -94,13 +94,16 @@ def barrel(size, c, col='#a8573c'):
     for y in (-.3, .3): A.lathe([(r * .985, y * h - .03), (r * 1.01, y * h - .03), (r * 1.01, y * h + .03), (r * .985, y * h + .03)], c, '#4f5f6b', 14, 'metal', .7)
     A.lathe([(r * .7, h / 2), (r * .9, h / 2 + .005), (r * .92, h / 2 - .03)], c, LEDGE, 14, 'wood', .7)
 def hedge(size, c, cols=('#3f7d4c', '#5b9c56', '#7fb35c')):
-    w, h, d = size; A.box((w - .1, h - .06, d + .02), (c[0], c[1] - .03, c[2]), '#2f5f45', 'moss', 1.0, bevel=.12, skip='y'); core = A.p[-1]; R = A.rnd; n = int((w * d + 2 * h * (w + d)) * 9)
-    for _ in range(min(n, 90)):
-        f = R.random(); x, y, z = (R.random() - .5) * w, (R.random() - .5) * h, (R.random() - .5) * d
-        if f < .4: p, nn = (x, h / 2 - .04, z), (0, 1, 0)
-        elif w < d: s = -1 if c[0] > 0 else 1; p, nn = (s * (w / 2 - .06), y, z), (s, .4, 0)
-        else: s = -1 if c[2] > 0 else 1; p, nn = (x, y, s * (d / 2 - .02)), (0, .4, s)
-        host = A.p[-1] if False else core; A.leaf(np.array(p) + c, np.array(nn) + ((R.random() - .5), R.random() * .5, (R.random() - .5)), .16 + .1 * R.random(), R.choice(cols), host, .5, .5, .3, nn)
+    w, h, d = size; A.box((w - .1, h - .06, d + .02), (c[0], c[1] - .03, c[2]), '#3f7a50', 'moss', 1.0, bevel=.12, skip='y'); R = A.rnd; n = int((w * d + 2 * h * (w + d)) * 9); long = w < d; L = max(w, d); s = (-1 if c[0] > 0 else 1) if long else (-1 if c[2] > 0 else 1)
+    o = A.cast; A.cast = False                                                                   # two sheets that are never drawn, just off the hedge: the leaves take their light from them
+    with A.at(c, (math.pi / 2 * s if long else (0 if s > 0 else math.pi))): off = min(w, d) / 2; top = A.quad('soft', (-L / 2, h / 2 + .15, -off), (L / 2, h / 2 + .15, -off), (L / 2, h / 2 + .15, off), (-L / 2, h / 2 + .15, off), cols[0], layer='moss', dens=.4); face = A.quad('soft', (-L / 2, h / 2, off + .2), (L / 2, h / 2, off + .2), (L / 2, -h / 2, off + .2), (-L / 2, -h / 2, off + .2), cols[0], layer='moss', dens=.4)
+    top.emit = face.emit = -1; A.cast = o
+    for _ in range(min(n, 110)):
+        up = R.random() < .4; x, y, z = (R.random() - .5) * w, (R.random() - .5) * h, (R.random() - .5) * d; t = z / d if long else x / w; hu = .5 + t * (-s if long else s)
+        if up: p, nn = (x, h / 2 - .04, z), (0, 1, 0)
+        elif long: p, nn = (s * (w / 2 - .06), y, z), (s, .4, 0)
+        else: p, nn = (x, y, s * (d / 2 - .02)), (0, .4, s)
+        A.leaf(np.array(p) + c, np.array(nn) + ((R.random() - .5), R.random() * .5, (R.random() - .5)), .16 + .1 * R.random(), R.choice(cols), top if up else face, hu, .5 if up else .5 - y / h, .3, nn)
 def cushion(size, c, col):
     w, h, d = size; A.ball(1, (c[0], c[1] - h * .1, c[2]), col, (w / 2, h * .62, d / 2), 18, 8, layer='cloth', scale=.7, dens=1.4); A.tube([(c[0] + math.cos(a) * w * .5, c[1] - h * .1, c[2] + math.sin(a) * d * .5) for a in np.linspace(0, 2 * math.pi, 17)], .022, mix(col, '#fff3dc', .6), 5, 1, smooth=False, caps=False, layer='cloth', scale=.7)
     A.ball(.045, (c[0], c[1] + h * .5, c[2]), '#ffe2a8', (1, .5, 1), 8, 4)

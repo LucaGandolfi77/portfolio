@@ -144,6 +144,7 @@ void main(){
   #ifdef USE_SHADOWMAP
     A *= mix(0.42, 1.0, getShadowMask());
   #endif
+  A += uKA * 0.05;                                                                                    // light that has bounced too often to be baked: no corner is ever pitch black
   vec3 bump = N - Ng; float rel = 1.0 + dot(bump, normalize(vec3(0.35, 0.75, 0.45))) * 0.9;          // the baked light has no direction: relief reads it as coming from above
   vec3 dif = (A + L) * max(0.25, rel), spec = vec3(0.0); float sh = mix(14.0, 220.0, gloss * gloss), sk = mix(0.04, 0.5, gloss) * (1.0 + metal);
   #if NUM_POINT_LIGHTS > 0

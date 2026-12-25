@@ -252,7 +252,7 @@ def rooftop():
 # ------------------------------------------------ 3. Mercato delle Lanterne: a covered square, evening of a feast
 SKIP['market'] = {'Wall*', 'Mural*', 'Balcony', 'Arch*'}
 SKY['market'] = {'zenith': '#8fa8f0', 'horizon': '#ffc0a0', 'ground': '#8a7888', 'power': .95, 'sun': ((.5, -.7, -.6), '#ffd0a0', 1.1, .25), 'lamps': 4.2, 'neon': 10, 'panes': 1.6,
-    'look': {'sky': ['#3a56a8', '#b888b8', '#ffb890'], 'fog': '#c090a0', 'near': 16, 'far': 74, 'ka': 1.15, 'kb': 1.0, 'sun': '#ffd8b0', 'sunI': .9}}
+    'look': {'sky': ['#3a56a8', '#b888b8', '#ffb890'], 'fog': '#d4a498', 'near': 16, 'far': 74, 'ka': 1.15, 'kb': 1.0, 'sun': '#ffd8b0', 'sunI': .9}}
 def market():
     ground('paving', 2.6, '#dcc4a4', (4, 4), 1.2)
     for r0, r1, c in ((2.5, 2.9, '#e8c89a'), (4.6, 4.8, '#2f8f96')): [A.quad('solid', (r1 * math.sin(b), .006, 3 + r1 * math.cos(b)), (r1 * math.sin(a), .006, 3 + r1 * math.cos(a)), (r0 * math.sin(a), .006, 3 + r0 * math.cos(a)), (r0 * math.sin(b), .006, 3 + r0 * math.cos(b)), c, layer='majolica', scale=.7, n=(0, 1, 0)) for a, b in ((i * math.pi / 14, (i + 1) * math.pi / 14) for i in range(28))]
@@ -350,6 +350,7 @@ def tower():
     # in the well: a great hanging mobile of buttons and a spool, seen from every floor
     A.tube([(0, 22, 0), (0, 5.2, 0)], .02, '#e8b45a', 5, 1, smooth=False, dens=.2)
     for i in range(7): y = 6 + i * 2.2; a = i * 1.1; r = 1.5 - (i % 3) * .3; c = ('#e0607e', '#eab04a', '#2f8f96', '#8f6fb8')[i % 4]; q = (math.cos(a) * r, y, math.sin(a) * r); A.tube([(0, y + .5, 0), q], .012, '#e8b45a', 4, 1, smooth=False, dens=.3); A.lathe([(0, -.06), (.42, -.06), (.48, 0), (.42, .06), (.3, .03), (0, .03)], q, c, 16, 'glaze', .7, R=rotx(1.2) @ rotz(a)); A.bulb((-q[0] * .7, y + .2, -q[2] * .7), ('cyan', 'violet', 'pink')[min(2, i // 3)], .12, 1.3); A.lamp((-q[0] * .7, y + .2, -q[2] * .7), ('cyan', 'violet', 'pink')[min(2, i // 3)], 90, .3)
+    for x, z in ((7.4, 0), (0, 7.4), (0, -7.4), (6.9, 6.9), (6.9, -6.9), (-6.9, -6.9), (-7.4, 0)): A.lamp((x, 1.5, z), '#ffc890', 70, .3); A.ball(.09, (x * 1.09, 1.5, z * 1.09), '#ffd48a', seg=9, rings=6, group='neon'); A.glow((x * 1.07, 1.5, z * 1.07), 'yellow', 1.2, .7)          # wall lights under the stairs
     for i, y in enumerate((2, 6, 10, 14, 18)): A.lamp((-7.4, y, 0), ('cyan', 'pink')[i % 2], 90, .4)
     for y, (x, z) in ((2.6, (0, 3)), (2.6, (-2.5, -2.5)), (6.5, (6.5, 6.5)), (10.5, (6.5, -6.5)), (14.5, (-6.5, -6.5)), (18.8, (-6.5, 5))): lantern(f'TLan{y}{x}', x, y, z, 'yellow'); A.lamp((x, y - .25, z), 'yellow', 75, .2)
     for x, z in ((-4.2, 4.2), (4.2, 4.2), (4.4, -4.4)): A.lathe([(.3, 0), (.4, .42), (.44, .44), (0, .42)], (x, 0, z), '#cf6a45', 12, 'glaze', .7); A.bush((x, .85, z), .45, 34, flowers=('#ff9ab8', '#fff0d8'), nf=7)
@@ -358,18 +359,21 @@ def tower():
 SKIP['garden'] = {'Gh*', 'Gate', 'GateBar', 'Water', 'PondRim', 'LampPost', 'LampArm'}
 SKY['garden'] = {'zenith': '#7a86d8', 'horizon': '#ffb090', 'ground': '#4a6a58', 'power': .8, 'sun': ((-.7, -.55, .5), '#ffb880', 1.9, .12), 'lamps': 4.0, 'neon': 9, 'panes': 1.5,
     'look': {'sky': ['#3a4a98', '#b880a8', '#ffb888'], 'fog': '#b8888c', 'near': 14, 'far': 66, 'ka': 1.3, 'kb': 1.1, 'sun': '#ffd0a0', 'sunI': 1.2, 'water': .27, 'waterAt': [-6.4, 5, 7]}}
+STONES = []
 def path(pts, w=1.5, col='#e8d4b4'):
     """Flat stepping stones, a hand's breadth apart."""
     R = random.Random(3)
     for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-        L = math.hypot(x1 - x0, z1 - z0); n = max(1, round(L / .62)); ux, uz = (x1 - x0) / L, (z1 - z0) / L
+        L = math.hypot(x1 - x0, z1 - z0); n = max(1, round(L / .7)); ux, uz = (x1 - x0) / L, (z1 - z0) / L
         for i in range(n):
-            for s in (-1, 1): t = (i + .5) / n; r = .3 + R.random() * .07; x, z = x0 + (x1 - x0) * t - uz * s * w * .25, z0 + (z1 - z0) * t + ux * s * w * .25; A.box((r * 1.7, .036, r * 1.55), (x + (R.random() - .5) * .1, .012, z + (R.random() - .5) * .1), mix(col, '#b8a8b0', R.random() * .5), 'paving', 1.6, R=roty(R.random() * .5 + math.atan2(ux, uz)), bevel=0, skip='y', dens=.8)
+            for s in (-1, 1): t = (i + .5) / n; r = .3 + R.random() * .07; x, z = x0 + (x1 - x0) * t - uz * s * w * .25, z0 + (z1 - z0) * t + ux * s * w * .25; STONES.append((x, z)) or A.box((r * 1.5, .036, r * 1.45), (x, .012, z), mix(col, '#b8a8b0', R.random() * .5), 'plaster', 1.6, R=roty((R.random() - .5) * .4 + math.atan2(ux, uz)), bevel=0, skip='y', dens=.8) if all(math.hypot(x - a, z - b) > .56 for a, b in STONES) else None
 def tuft(R, x, z, n=5, cols=('#7fb35c', '#9cc86a', '#b8d878'), host=None):
     for _ in range(n): A.leaf((x + (R.random() - .5) * .2, 0, z + (R.random() - .5) * .2), (R.random() - .5, 1.6, R.random() - .5), .2 + R.random() * .2, R.choice(cols), host, min(1, max(0, (x - FLOOR['x0']) / FLOOR['w0'])), min(1, max(0, (z - FLOOR['z0']) / FLOOR['d0'])), .7, (0, 1, .3), .15)
 def meadow(n, seed, clear, col='#a8cc78'):
     """Grass: one lawn, tufts that take their light from it, and nothing where it would hide a job or a path."""
-    ground('moss', 1.6, col, (1, 1), 1.0); g = A.p[-1]; FLOOR.update(x0=FLOOR['c'][0] - FLOOR['w'] / 2, z0=FLOOR['c'][2] - FLOOR['d'] / 2, w0=FLOOR['w'], d0=FLOOR['d']); R = random.Random(seed); k = 0; R2 = random.Random(seed + 1)
+    ground('moss', 1.6, col, (1, 1), 1.0); FLOOR.update(x0=FLOOR['c'][0] - FLOOR['w'] / 2, z0=FLOOR['c'][2] - FLOOR['d'] / 2, w0=FLOOR['w'], d0=FLOOR['d']); x1, z1 = FLOOR['x0'] + FLOOR['w0'], FLOOR['z0'] + FLOOR['d0']
+    o = A.cast; A.cast = False; g = A.quad('soft', (FLOOR['x0'], .45, FLOOR['z0']), (x1, .45, FLOOR['z0']), (x1, .45, z1), (FLOOR['x0'], .45, z1), col, layer='moss', dens=.5); g.emit = -1; A.cast = o; FLOOR['host'] = g; STONES.clear()          # never drawn: it only holds the light for the grass, above stones and water
+    R = random.Random(seed); k = 0; R2 = random.Random(seed + 1)
     boxes = [(p[0] - s[0] / 2 - .1, p[0] + s[0] / 2 + .1, p[2] - s[2] / 2 - .1, p[2] + s[2] / 2 + .1) for _, p, s, e in COLL]
     for _ in range(n * 4):
         if k >= n: break
@@ -385,7 +389,7 @@ def garden():
     path(((0, 10), (0, 3), (.3, -3), (0, -9), (0, -19)), 1.6); path(((0, 0), (-4.8, -5)), 1.0); path(((0, -10), (5.6, -12)), 1.0); path(((0, 5), (5, 5.4)), 1.0)
     # the pond
     for i in range(22): a = i * 2 * math.pi / 22; sx, sz = 2.13 * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), 1.53 * math.copysign(abs(math.sin(a)) ** .5, math.sin(a)); A.box((.56, .3, .4), (-6.4 + sx, .15, 5 + sz), mix('#c9bca8', '#a898a8', (i * 7 % 5) / 5), 'paving', 1.0, R=roty(-a + math.pi / 2), bevel=.06, skip='y')
-    A.quad('solid', (-8.5, .27, 3.5), (-4.3, .27, 3.5), (-4.3, .27, 6.5), (-8.5, .27, 6.5), '#2f7f86', layer='water'); [A.leaf((-8.2 + k * .16, .25, 3.75 + (k % 3) * .1), (.1 * (k % 3 - 1), 1, .05), .75 + .1 * (k % 4), '#6fa858', A.p[-1] if k == 0 else host, .1, .1, .6) for k in range(8) for host in (next(p for p in A.p[::-1] if p.group == 'solid'),)]
+    A.quad('solid', (-8.5, .27, 3.5), (-4.3, .27, 3.5), (-4.3, .27, 6.5), (-8.5, .27, 6.5), '#2f7f86', layer='water'); [A.leaf((-8.2 + k * .16, .25, 3.75 + (k % 3) * .1), (.1 * (k % 3 - 1), 1, .05), .75 + .1 * (k % 4), '#8fc070', FLOOR['host'], (-8.2 - FLOOR['x0']) / FLOOR['w0'], (4.2 - FLOOR['z0']) / FLOOR['d0'], .6, wide=.06) for k in range(8)]
     # the green house: arched iron ribs and glass, its door is the gate
     for s in (-1, 1):
         A.box((6.8, .9, .5), (s * 6.8, .45, -19.4), '#c98d6a', 'brick', 1.6, bevel=.02, skip='y'); A.box((6.9, .1, .6), (s * 6.8, .92, -19.4), '#e8d0b0', bevel=.02)
@@ -496,9 +500,9 @@ def canal():
     for x, z in ((5.6, -3.4), (8.4, -3.4), (5.6, 1.4), (8.4, 1.4)): A.box((.22, 1.0, .22), (x, .5, z), '#d8c8b0', 'paving', .7, skip='y'); A.lathe([(.09, 0), (.12, .1), (.1, .24), (.03, .3)], (x, 1.02, z), '#ffc86a', 9, group='neon'); A.glow((x, 1.15, z), 'yellow', 1.0); A.lamp((x, 1.3, z), 'yellow', 16, .15)
     # floating candles, reeds, a mill wheel far off, the sun
     for i, (x, z) in enumerate(((-9, -.3), (-7.4, -1.9), (-5.2, -.2), (-1.2, -.4), (.8, -2.0), (2.6, -.5), (-7.2, -11.6), (-8.2, -7.8))): A.lathe([(0, 0), (.13, 0), (.17, .05), (.0, .03)], (x, .2, z), ('#ffb0c8', '#fff0d8', '#ffd08a')[i % 3], 9); A.lathe([(0, .04), (.035, .07), (0, .16)], (x, .2, z), '#ffc060', 6, group='neon'); A.glow((x, .32, z), 'yellow', .7); A.lamp((x, .55, z), 'yellow', 5, .1)
-    R = random.Random(8); host = next(p for p in A.p if p.group == 'solid')
+    R = random.Random(8); host = FLOOR['host']
     for x, z in ((-9.6, -2.5), (-9.5, .5), (1.6, -2.55), (3.6, .55), (-8.7, -12.6), (-6.3, -12.7), (3.7, -2.5), (-6.4, -7.3)):
-        for k in range(9): xx, zz = x + (R.random() - .5) * .5, z + (R.random() - .5) * .3; A.leaf((xx, .15, zz), ((R.random() - .5) * .3, 1, (R.random() - .5) * .3), .7 + R.random() * .5, R.choice(('#6fa858', '#94bf62', '#4f8a5c')), host, (xx - FLOOR['x0']) / FLOOR['w0'], (zz - FLOOR['z0']) / FLOOR['d0'], .7)
+        for k in range(9): xx, zz = x + (R.random() - .5) * .5, z + (R.random() - .5) * .3; A.leaf((xx, .15, zz), ((R.random() - .5) * .3, 1, (R.random() - .5) * .3), .7 + R.random() * .5, R.choice(('#6fa858', '#94bf62', '#4f8a5c')), host, (xx - FLOOR['x0']) / FLOOR['w0'], (zz - FLOOR['z0']) / FLOOR['d0'], .7, wide=.06)
         A.lathe([(.0, 0), (.035, .02), (.035, .2), (0, .22)], (x + .1, 1.0, z), '#8a5a3a', 7, sway=.5, group='soft')
     A.lathe([(6, 0), (0, .01)], (-6, 7, -58), '#ffe0a0', 30, R=rotx(math.pi / 2), group='neon'); A.glow((-3, 5, -40), '#ffc890', 16, .6)
     for i, (x, z, f) in enumerate(((-13, 6, None), (13, 5, '#ffb8d0'), (-13, -6, '#ffb8d0'), (13, -9, None), (12.6, -17, '#fff0d8'), (-12.8, -17, None), (5.5, -20.5, '#ffb8d0'), (-4, 14, None), (8, 14, '#ffb8d0'))): tree(x, z, 2.6 + i % 3 * .5, 1.7, ('#5b9c56', '#86b85f', '#b0cf7a'), (f,) if f else None, i + 20)
