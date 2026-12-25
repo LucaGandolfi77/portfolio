@@ -11,14 +11,13 @@
     "preview": "vite preview --host --port 4173",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "kit": "node scripts/kit-manifest.mjs && ${BLENDER:-blender} -b --factory-startup --python blender/build_all.py && node scripts/pack-kit.mjs"
+    "kit": "python3 blender/layout.py && ${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python blender/build.py -- ${BAKE:-bake} && node scripts/pack.mjs ${BAKE:-bake}"
   },
   "dependencies": {
     "three": "^0.186.1"
   },
   "devDependencies": {
     "@types/three": "^0.186.0",
-    "gltfpack": "^0.25.0",
     "sharp": "^0.35.5",
     "typescript": "^5.9.2",
     "vite": "^8.3.4",
