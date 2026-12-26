@@ -131,6 +131,8 @@ let later;
 async function start() {
   speak(); snd.setSound(game.s.sound); const canvas = $('#scene');
   try { stage = new Stage(canvas); } catch { canvas.remove(); $('#paper').hidden = true; const p = document.createElement('p'); p.id = 'fail'; p.textContent = t().fail; document.body.append(p); return; }
+  /* a browser without a graphics chip starts with fewer pixels */
+  try { const gl = stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) game.cap = 0.5; } catch { /* hidden by the browser */ }
   await loadModels('models/table.bin'); geo.box = makeBox(); bench = new Bench(stage, game); globalThis.__casa = { game, stage, bench, get cur() { return cur; }, get busy() { return Boolean(ghost); }, help, L };
   later = loadModels('models/supper.bin').then(() => { game.supper = new Supper(bench, game); game.supper.pose(game.s); const g = region(); game.supper.stove.visible = g === STOVE; game.supper.table.visible = g === SUPPER; for (const o of [game.supper.stamp, game.supper.wheel]) if (game.s.step < 3) o.visible = false; wake = 1; });
   if (game.s.step > 1) await later; bench.pose(game.s); layout(); open(true); addEventListener('resize', layout); new ResizeObserver(layout).observe($('#paper'));
