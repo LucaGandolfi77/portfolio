@@ -11,7 +11,7 @@ export const STOVE = 14, SUPPER = 28;
 const FORM = {
   anolino: { fz: 0.47, cut: 0.47, r: 0.415, hole: [0.47, 0.412, 1], at: 0.47, lump: [0.27, 0.27, 0.17] },
   mezzaluna: { fz: 0.27, cut: 0.10, r: 0.46, hole: [0.10, 0.455, 1], at: 0.24, lump: [0.27, 0.2, 0.17] },
-  tortello: { fz: 0.48, cut: 0.48, r: 0.42, hole: [0, 0.42, 3], at: 0.5, lump: [0.27, 0.36, 0.17] }
+  tortello: { fz: 0.48, cut: 0.48, r: 0.42, hole: [0, 0.4235, 3], at: 0.5, lump: [0.27, 0.36, 0.17] }
 };
 const X = (i) => (i - 2) * 0.845;
 
