@@ -54,7 +54,7 @@
     snake_highScore:'snake', si_high:'invaders', pb_high:'pinball', pixelRunnerHighScore:'pixelrunner',
     geom_dash_bestScore:'geomdash', 'sinibbio.best':'sinibbio', scalpel_save:'scalpel',
     'flappy-neon-v1':'flappy', 'memory-garden-v1':'memory', 'royale-lab-v1':'clashroyale',
-    'city-sim-v3':'citysim', 'tetris_apocalypse_best_':'tetris', forza4_scores:'forza4',
+    'city-sim-v3':'citysim', 'vitralume.best':'tetris', forza4_scores:'forza4',
     'laguna.save.v1':'laguna', 'yatzee.save.v1':'yatzee', 'yatzee.solo.save.v1':'yatzeesolo',
     pk_chips:'poker', bj_chips:'blackjack', slot_wins:'slot', av_balance:'aviator'
   };

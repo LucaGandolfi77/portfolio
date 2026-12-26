@@ -1,8 +1,8 @@
 {
   "id": "./legacy-tetris.html",
-  "name": "Tetris Apocalypse - Portfolio",
-  "short_name": "Tetris Apocalypse ",
-  "description": "Legacy URL for Tetris Apocalypse - Portfolio — opens the full game.",
+  "name": "Lucevetro",
+  "short_name": "Lucevetro",
+  "description": "Lucevetro",
   "start_url": "./legacy-tetris.html",
   "scope": "./",
   "display": "standalone",

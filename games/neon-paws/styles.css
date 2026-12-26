@@ -405,3 +405,49 @@ body.bigtext .card,body.bigtext #bubble,body.bigtext #toast,body.bigtext #hint,b
 .dy-pages{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;margin:8px 0;padding-right:4px}
 .dy-page{background:#fffdf7;border:2px dashed #f2c9d6;border-radius:14px;padding:10px 14px;text-align:left;background-image:repeating-linear-gradient(transparent,transparent 25px,#f6e3d8 26px)}
 .dy-page.today{border-style:solid;border-color:#ff8fb0}.dy-page h3{margin:0 0 6px;font-size:14px;text-transform:capitalize;color:#a0426a}.dy-page p{margin:4px 0;font-size:14px;line-height:1.5;font-style:italic;color:#4a3340}
+
+
+/* v1.10.0 - the mended look: sewn cloth labels, coat-button controls, coral, teal and brass like the city (contrast is never lower than before) */
+:root{--acc:#c23f5c;--pink:#e8746c;--mint:#4fb3a6;--stitch:rgba(176,92,84,.42);--shade:rgba(150,86,84,.32);--lift:0 3px 0 rgba(140,80,78,.32),0 10px 22px rgba(92,48,70,.2);--lift-s:0 2px 0 rgba(140,80,78,.26),0 6px 12px -4px rgba(92,48,70,.18)}
+.screen{background:linear-gradient(rgba(255,226,204,.18),rgba(86,52,104,.34)),#e9b9a6 url(textures/title.webp) center 40%/cover no-repeat}
+.screen .card{background:rgba(255,248,238,.93)}
+#title .card{background:rgba(255,248,238,.8)}
+h1{text-shadow:0 2px 0 #b83a50,0 4px 0 #8f2f48,0 8px 20px rgba(120,40,70,.4)}
+.sub{color:#7d3f62}
+.logo{background:radial-gradient(circle at 34% 28%,#ffb09a,#e8685c 62%,#c0404e);box-shadow:0 0 0 6px #fff3e2,0 0 0 9px #e0a24a,var(--lift)}
+.btn,.row,.chip{border-color:#fff8ee}
+.btn{background:linear-gradient(#fffaf1,#fbe8d4)}
+.btn::before{left:7px;right:7px;top:5px;bottom:5px;height:auto;background:none;border:1.5px dashed var(--stitch)}
+.btn.primary{background:linear-gradient(#d9525a,#bf3c50);box-shadow:var(--lift)}
+.btn.primary::before{background:none;border-color:rgba(255,236,214,.75)}
+.screen .btn.primary{box-shadow:var(--lift-s)}
+.row[aria-pressed="true"]>b{background:linear-gradient(#2f8f86,#24776f)}
+#hint{border-radius:14px;padding:8px 18px;background:#fff6e8;outline:1.5px dashed var(--stitch);outline-offset:-5px}
+#toast{border-radius:16px;border-color:#e0a24a;outline:1.5px dashed var(--stitch);outline-offset:-6px;padding:11px 18px}
+#warn{top:calc(env(safe-area-inset-top) + 142px);z-index:1}
+@media (max-width:640px){#toast{top:calc(env(safe-area-inset-top) + 116px)}#warn{top:calc(env(safe-area-inset-top) + 196px)}}
+.round{border-color:#fff8ee;background:radial-gradient(circle at 50% 42%,#fffaf1 58%,#f3d9c0 60%,#fff2e2 66%,#f6dfc8);color:#5a3458}
+#btn-meow{background:radial-gradient(circle at 50% 42%,#ffd9cf 58%,#e79a8e 60%,#ffc6b8 66%,#f3a899);color:#7d2742}
+#btn-purr{background:radial-gradient(circle at 50% 42%,#ffe4da 58%,#eeb0a4 60%,#ffd5c9 66%,#f6bcae);color:#a83450}
+#btn-act{background:radial-gradient(circle at 50% 42%,#cf4a5a 58%,#9f2f45 60%,#d9525a 66%,#b83a50)}
+#btn-jump.ready{background:radial-gradient(circle at 50% 42%,#2f8f86 58%,#1f655f 60%,#3aa096 66%,#2a8078)}
+#knob{background:radial-gradient(circle at 35% 30%,#fff6e6,#f0a894)}
+#bubble{background:linear-gradient(#fffaf1,#fdeedd);outline:1.5px dashed var(--stitch);outline-offset:-8px;padding:14px 20px}
+#bubble b{color:var(--acc)}
+.stage{background:radial-gradient(circle at 50% 38%,#fff4e2,#f6c9ae 62%,#c9a0b8)}
+.closet h2,.lbl,.card.wide h3,#settings h3{color:#7d3f62}
+#nk-room{border-radius:16px;box-shadow:0 0 0 4px #8a5a3a,0 0 0 6px #e0a24a,0 8px 18px #6a3a5a44;margin:10px 6px}
+#hud::before{background:radial-gradient(ellipse at center,transparent 62%,rgba(60,28,62,.22) 100%)}
+body.contrast .btn::before,body.contrast .round{border-color:#fff}
+body.contrast #hint,body.contrast #toast,body.contrast #bubble{outline:none}
+body.contrast .round,body.contrast #btn-meow,body.contrast #btn-purr{background:#000;color:#fff}body.contrast #btn-jump.ready,body.contrast #btn-purr.on{background:#fff;color:#000}
+/* the title: the street above, the sewn card below; the smaller choices sit side by side so the picture can be seen */
+#title.screen{align-items:flex-end}
+#title .card{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:420px;padding:16px 16px 14px;margin:auto 0 0}
+#title .card>*{grid-column:1/-1}#title .card>.chip{grid-column:auto;align-self:stretch;justify-content:center}
+#title .card>.btn:not(.primary){grid-column:auto;padding:12px 10px;font-size:14.5px;line-height:1.15;border-radius:20px}
+#title .card>.btn::before{border-radius:15px}#title .card>.btn.primary::before{border-radius:999px}
+#title .logo{width:72px;height:72px;font-size:42px}
+#title .sub{margin:0 0 2px;font-size:14px}
+/* upright phones: captions sit above the stick and the buttons, never on them */
+@media (max-aspect-ratio:1/1){#caption{bottom:calc(env(safe-area-inset-bottom) + 172px)}}

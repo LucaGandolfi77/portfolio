@@ -115,3 +115,10 @@ export function seasonal(ps, kind, cx, cy, cz, dt, rate = 1, sparkle = false) {
 export function attract(ps, x, y, z, dt, k = 14) {
   for (const p of ps.list) if (p.fly) { p.vx += (x - p.x) * k * dt; p.vy += (y - p.y) * k * dt; p.vz += (z - p.z) * k * dt; p.drag = 5; }
 }
+
+/** The breath of a place: steam from the grates and drops from the gutters near the cat. steam and drips are flat lists x, y, z; calm = less motion. */
+export function breath(ps, steam, drips, cx, cz, dt, calm = false) {
+  for (let i = 0; i < steam.length; i += 3) if (Math.hypot(steam[i] - cx, steam[i + 2] - cz) < 14 && ps.r() < dt * (calm ? 0.8 : 3.2)) emit(ps, { x: steam[i] + jit(ps, 0.18), y: steam[i + 1], z: steam[i + 2] + jit(ps, 0.18), vx: jit(ps, 0.05) + 0.05, vy: 0.42, life: 2.6 + ps.r(), size: 0.25, size1: 1.15, color: [0.78, 0.74, 0.92], a0: 0.13, a1: 0, shape: SHAPE.puff });
+  if (calm) return;
+  for (let i = 0; i < drips.length; i += 3) if (Math.hypot(drips[i] - cx, drips[i + 2] - cz) < 9 && ps.r() < dt * 1.6) for (let k = 0; k < 3; k++) emit(ps, { x: drips[i], y: drips[i + 1] * 0.2 + 0.02, z: drips[i + 2], vx: jit(ps, 0.7), vy: 0.7 + ps.r() * 0.5, vz: jit(ps, 0.7), grav: 5, life: 0.28, size: 0.035, size1: 0.015, color: PALETTE.sky, a0: 0.8, a1: 0.1, shape: SHAPE.glow });
+}

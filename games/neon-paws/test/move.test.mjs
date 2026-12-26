@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CFG, createCat, step, offerJump, startJump, groundAt, camRelative, dirOf, headingOf, angleDiff } from '../js/move.js';
+import { CFG, createCat, step, offerJump, startJump, groundAt, camRelative, dirOf, headingOf, angleDiff, clearView } from '../js/move.js';
 
 const run = (cat, input, secs, world, dt = 1 / 60) => { for (let i = 0; i < secs / dt; i++) step(cat, input, dt, world); return cat; };
 const flat = { boxes: [] };
@@ -68,4 +68,10 @@ test('walking off a ledge makes the cat fall and land, and the edge offers a dow
 test('no jump offer while already jumping or in the air', () => {
   const cat = createCat(); cat.grounded = false; assert.equal(offerJump(cat, [{ minx: -1, maxx: 1, minz: -2, maxz: -0.5, top: 1 }]), null);
   assert.equal(startJump(createCat(), null), false);
+});
+test('the camera comes closer when something solid is in the way, and never closer than its minimum', () => {
+  const cat = { x: 0, y: 0.4, z: 0 }, cam = { x: 0, y: 1.4, z: 4 }, wall = { minx: -2, maxx: 2, minz: 2, maxz: 2.4, top: 5 };
+  assert.equal(clearView(cat, cam, []), 1); const k = clearView(cat, cam, [wall]); assert.ok(k > 0.4 && k < 0.5, String(k));
+  assert.equal(clearView(cat, cam, [{ ...wall, top: 0.3 }]), 1, 'a low step under both does not count'); assert.equal(clearView(cat, cam, [{ ...wall, minx: 3, maxx: 5 }]), 1, 'nor does a wall beside the view');
+  assert.equal(clearView(cat, cam, [{ ...wall, minz: 0.3, maxz: 0.6 }]), 0.34); assert.equal(clearView(cat, cam, [{ minx: -1, maxx: 1, minz: -1, maxz: 1, top: 3 }]), 1, 'a box around the cat (a tunnel) is ignored');
 });

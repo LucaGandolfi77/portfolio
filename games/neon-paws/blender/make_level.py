@@ -1,13 +1,12 @@
-"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower|garden|cafe|bakery|library|canal
-Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
-import sys, math
-import sys, os
+"""Builds a Neon Paws chapter as one GLB and its light map:  blender -b --factory-startup -P make_level.py -- [--quick] --chapter rooftop|alley|market|undercroft|tower|garden|cafe|bakery|library|canal
+This file is the GAMEPLAY layout: colliders (kind=solid) and data nodes. How things look is in kit.py (props) and dress.py (each place)."""
+import sys, math, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import reset, opt, export, tri_count, empty, G
+def opt(name, default=None): a = sys.argv; return a[a.index(name) + 1] if name in a else default
 CH = opt('--chapter', 'rooftop')
-reset()
-import kit                       # after reset(): the kit creates its materials on import
+import kit, dress
 from kit import *
+kit.SKIP |= set(dress.SKIP.get(CH, ()))          # these names keep their collider, but dress.py draws them
 
 def rooftop():
     floor('Floor', 20, 30, (0, 0, -4), '#d9b3a2', 0.14, 3)
@@ -455,4 +454,5 @@ def canal():
     point('Fog', (0, 0, 0), 'fog', {'color': '#f6d8c4', 'near': 14.0, 'far': 64.0}); point('Music', (0, 0, 0), 'music', {'mood': 'canal'})
 
 {'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower, 'garden': garden, 'cafe': cafe, 'bakery': bakery, 'library': library, 'canal': canal}[CH]()
-export(opt('--out', f'../models/level-{CH}.glb'))
+getattr(dress, CH)()
+finish(opt('--out', os.path.join(HERE, '..', 'models', f'level-{CH}.glb')), dress.SKY[CH], dress.WET.get(CH, 0), quick='--quick' in sys.argv)

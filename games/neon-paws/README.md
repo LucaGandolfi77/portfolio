@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.9.1`<br>
+**Versione:** `1.10.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-25
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.9.1`
+`1.10.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -59,17 +59,21 @@ I tasti della tastiera (salto, azione, miao, UV, pausa) si possono cambiare da *
 
 ## Prestazioni
 
-Qualità `Auto`, `Bassa`, `Media`, `Alta`. In `Auto` il gioco parte dal livello adatto al dispositivo e, se per qualche secondo non regge i 50 fps, scende di un livello (mai in salita, per non oscillare). Apri `?dev` per vedere fps, draw call, triangoli e qualità attuale.
+Qualità `Auto`, `Bassa`, `Media`, `Alta`. In `Auto` il gioco parte dal livello adatto al dispositivo e, se per qualche secondo non regge i 50 fps, scende di un livello (mai in salita, per non oscillare).  Se il browser disegna senza scheda grafica, `Auto` usa un livello essenziale (`bare`) che non compare nelle impostazioni.
+
+Ogni livello è un GLB con la geometria saldata in quattro mesh e una mappa di luce WebP; le superfici e le insegne sono due texture condivise. Bassa: superfici a 256 px, niente riflessi. Media: riflessi e risoluzione ridotti. Alta: riflessi pieni e ombre dei personaggi. Budget e scelte in [docs/ART-DIRECTION.md](docs/ART-DIRECTION.md).
+
+Apri `?dev` per vedere fps, draw call, triangoli e qualità attuale.
 
 ## Sviluppo
 
 ```bash
 python3 -m http.server 8137          # dalla radice del portfolio
 node --test games/neon-paws/test/*.test.mjs
-cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip install bpy)
+cd games/neon-paws/blender && ./build_all.sh   # rigenera modelli, texture e luci (richiede Blender 5 e cwebp)
 ```
 
-- `blender/` – script `bpy` headless: Pip (scheletro e 14 animazioni), Dot, i Tinker, i Ruggimiti e i cinque livelli. Dati di gioco (collisioni, checkpoint, interazioni, ventole…) come *extras* glTF.
+- `blender/` – script `bpy` headless: Pip (scheletro e 14 animazioni), Dot, i Tinker, i Ruggimiti e i dieci livelli. `make_level.py` contiene la disposizione e la logica, `kit.py` gli oggetti, `dress.py` l'aspetto di ogni luogo, `art.py` la cottura della luce. Dati di gioco (collisioni, checkpoint, interazioni, ventole…) come *extras* glTF.
 - `js/` – moduli puri testati con `node --test` (movimento, salti, storia, sciame, ventole, cutscene, tasti, qualità…) più un sottile livello DOM/Three.js (`main.js`, `world.js`).
 - `test/` – 90+ test, tra cui simulazioni di equità (un bot percorre davvero il livello con la fisica reale) e controllo che ogni file sia nella cache offline.
 
@@ -78,6 +82,10 @@ cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip i
 Idea, codice, modelli e suoni procedurali: progetto del portfolio. Three.js (MIT) è incluso in `games/_vendor`.
 
 Dopo le notti si sblocca anche **Mattine tranquille** (1.6.0): la Panetteria dell'Alba, la Biblioteca delle Lanterne e il Canale dei Lumini, con nove lavoretti e un'alba finale.
+
+## La città dei rammendatori (1.10.0)
+
+Tutto il gioco ha un nuovo aspetto, originale e generato con script: vedi [docs/ART-DIRECTION.md](docs/ART-DIRECTION.md). Il gioco non cambia: `test/samegame.test.mjs` verifica che collisioni, checkpoint, interazioni e pericoli siano identici alla 1.9.0.
 
 ## Tè, gatti famosi e memoria (1.9.0)
 

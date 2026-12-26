@@ -77,7 +77,7 @@ from mathutils import Euler
 # torso: chest, belly, hips, a little chest tuft
 ell((0, 0.40, -0.16), (0.145, 0.15, 0.15)); ell((0, 0.385, 0.07), (0.16, 0.165, 0.17)); ell((0, 0.37, 0.22), (0.14, 0.145, 0.13))
 ell((0, 0.35, -0.29), (0.075, 0.075, 0.055))
-cap((0, 0.43, -0.25), (0, 0.5, -0.33), 0.07)                                                  # neck
+cap((0, 0.43, -0.25), (0, 0.5, -0.33), 0.058)                                                  # neck
 # head: big and round, soft cheeks, muzzle, round ears
 ell((0, 0.58, -0.43), (0.165, 0.135, 0.135), stiff=3.0)
 for sx in (-1, 1):
@@ -89,9 +89,9 @@ for sx in (-1, 1):
     cap((sx * S2, 0.36, -0.22), (sx * S2, 0.09, -0.235), 0.058); ell((sx * S2, 0.04, -0.25), (0.058, 0.045, 0.068))
     ell((sx * (S2 + 0.012), 0.28, 0.23), (0.085, 0.1, 0.1)); cap((sx * (S2 + 0.012), 0.24, 0.24), (sx * S2, 0.09, 0.2), 0.05); ell((sx * S2, 0.04, 0.16), (0.058, 0.045, 0.07))
 # tail: a plump fluffy plume
-for a_, b_, r_ in (((0, 0.37, 0.28), (0, 0.4, 0.4), 0.052), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.052), ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.05), ((0, 0.57, 0.55), (0, 0.67, 0.55), 0.048)):
+for a_, b_, r_ in (((0, 0.37, 0.28), (0, 0.4, 0.4), 0.046), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.054), ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.062), ((0, 0.57, 0.55), (0, 0.67, 0.55), 0.06)):
     cap(a_, b_, r_, stiff=2.0)
-ell((0, 0.685, 0.55), (0.055, 0.055, 0.055))
+ell((0, 0.7, 0.55), (0.05, 0.075, 0.05))
 meta_obj = bpy.data.objects.new('PipMeta', mb); bpy.context.scene.collection.objects.link(meta_obj)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = meta_obj; meta_obj.select_set(True)
 bpy.ops.object.convert(target='MESH')
@@ -120,9 +120,10 @@ def masks(p):
     chest = sstep(-0.2, -0.31, p.z) * sstep(0.46, 0.4, p.y) * sstep(0.27, 0.33, p.y) * sstep(0.1, 0.06, abs(p.x))
     muzzle = sstep(-0.47, -0.51, p.z) * sstep(0.60, 0.55, p.y) * sstep(0.09, 0.05, abs(p.x))
     cheek = sstep(0.095, 0.12, abs(p.x)) * sstep(0.585, 0.54, p.y) * sstep(-0.34, -0.40, p.z) * sstep(-0.54, -0.48, p.z)
-    paws = sstep(0.085, 0.05, p.y)
-    tip = sstep(0.62, 0.66, p.y) if p.z > 0.45 else 0.0
-    cream = max(belly, chest, muzzle, cheek, paws, tip)
+    paws = sstep(0.16, 0.135, p.y + 0.008 * math.sin(p.x * 90 + p.z * 70)) if p.z < 0 else sstep(0.105, 0.08, p.y + 0.008 * math.sin(p.x * 90 + p.z * 70))      # long socks in front, short ones behind
+    blaze = sstep(-0.47, -0.51, p.z) * sstep(0.034, 0.016, abs(p.x) + 0.25 * max(0, p.y - 0.6)) * sstep(0.7, 0.66, p.y)
+    tip = sstep(0.63, 0.65, p.y + 0.012 * math.sin(p.x * 80 + p.z * 60)) if p.z > 0.45 else 0.0
+    cream = max(belly, chest, muzzle, cheek, paws, tip, blaze)
     s = 0.0
     if -0.3 < p.z < 0.3 and p.y > 0.3: s = max(s, sstep(0.15, 0.55, math.sin(p.z * 44.0)) * sstep(0.33, 0.4, p.y))
     if p.y < 0.3 and abs(p.x) > 0.04 and p.y > 0.1: s = max(s, sstep(0.3, 0.7, math.sin(p.y * 70.0)))
@@ -132,11 +133,11 @@ def masks(p):
     s *= (1 - cream)
     return s, cream
 bm = bmesh.new(); bm.from_mesh(mesh_obj.data)
-cl = color_layer(bm)
+cl = color_layer(bm); bm.verts.ensure_lookup_table(); OCC = occlusion(bm, 0.2)
 for f in bm.faces:
     for l in f.loops:
         s, c = masks(V((l.vert.co.x, l.vert.co.z / YS, -l.vert.co.y)))
-        l[cl] = (s, c, 0.0, 1.0)
+        l[cl] = (s, c, OCC[l.vert.index], 1.0)                                                       # b = how hidden the skin is (contact shadows)
 bm.to_mesh(mesh_obj.data); bm.free()
 mesh_obj.data.color_attributes.active_color = mesh_obj.data.color_attributes['Col']
 mesh_obj.data.color_attributes.render_color_index = 0
@@ -215,9 +216,9 @@ def surf(x, y):
 for sx in (-1, 1):
     ex, ey = sx * 0.072, 0.6; ez = surf(ex, ey)
     ez -= 0.003
-    fblob((ex, ey, ez), (0.034, 0.042, 0.017), '#2a1a22', seg=(16, 12))                                            # big dark glossy eyes
-    fblob((ex - sx * 0.011, ey + 0.015, ez - 0.0162), (0.0125, 0.015, 0.005), '#ffffff', seg=(8, 6))               # big highlight
-    fblob((ex + sx * 0.012, ey - 0.014, ez - 0.0162), (0.0065, 0.0075, 0.004), '#ffffff', seg=(6, 4))              # small highlight
+    fblob((ex, ey, ez), (0.036, 0.043, 0.016), '#2a1a22', seg=(16, 10)); fblob((ex, ey - 0.001, ez - 0.0035), (0.0315, 0.0375, 0.0155), '#3fae96', seg=(14, 10)); fblob((ex, ey + 0.001, ez - 0.0075), (0.0185, 0.0285, 0.0135), '#16121c', seg=(12, 8))                                            # big dark glossy eyes
+    fblob((ex - sx * 0.011, ey + 0.015, ez - 0.0195), (0.0125, 0.015, 0.005), '#ffffff', seg=(8, 6))               # big highlight
+    fblob((ex + sx * 0.012, ey - 0.014, ez - 0.0195), (0.0065, 0.0075, 0.004), '#ffffff', seg=(6, 4))              # small highlight
     cx, cy = sx * 0.108, 0.545
     fblob((cx, cy, surf(cx, cy) + 0.0005), (0.03, 0.017, 0.008), '#ff9fb4', rot_y=sx * 0.5, seg=(10, 6))            # rosy cheeks
     ear_x, ear_y = sx * 0.098, 0.705

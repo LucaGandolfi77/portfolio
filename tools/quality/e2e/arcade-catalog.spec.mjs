@@ -43,8 +43,8 @@ for (const path of ['/games.html', '/games/index.html']) {
     });
 
     test('search and favourites reach into the archive', async ({ page }) => {
-      await page.locator('[data-catalog-search]').fill('tetris');
-      await expect(page.locator('.catalog-archive a[data-card-id="tetris"]')).toBeVisible();
+      await page.locator('[data-catalog-search]').fill('flappy');
+      await expect(page.locator('.catalog-archive a[data-card-id="flappy-bird"]')).toBeVisible();
       await expect(page.locator('.catalog-showcase')).toHaveCount(0);
       await page.locator('[data-catalog-clear]').click();
       await expect(page.locator('.catalog-showcase')).toBeVisible();

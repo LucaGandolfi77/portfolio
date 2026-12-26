@@ -1,4 +1,4 @@
-/* Service Worker — Wikipedia Game — caricamento… (legacy flat URL) */
+/* Service Worker — Lemma — caricamento… (legacy flat URL) */
 const CACHE = 'wikipedia_game-legacy-v1';
 const ASSETS = ['./legacy-wikipedia_game.html', './legacy-wikipedia_game.webmanifest'];
 
