@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-const url = process.env.ANOLINI_URL || '/games/anolini/';
+const APP = '/games/anolini/'; // also tells scripts/ci-e2e-scope.mjs which game this spec covers
+const url = process.env.ANOLINI_URL || APP;
 
 test('Casa Anolini — preparazione interamente touch', async ({page,browserName}) => {
   test.skip(browserName!=='chromium','Sequenze touch tramite CDP');
