@@ -84,6 +84,8 @@ function overflows(screen) {
 /** Screens that scroll use CSS glass: a canvas cannot keep up with scrolling. */
 export function refit(screen = app().firstElementChild) {
   if (!screen) return;
+  // a picture squeezed to a speck is worse than none
+  for (const el of screen.querySelectorAll('.pick .art, .here .art')) el.style.visibility = el.offsetHeight < 28 ? 'hidden' : '';
   const scrolls = screen.classList.contains('long') || overflows(screen);
   screen.classList.toggle('css-glass', scrolls);
   scan(scrolls ? null : screen);

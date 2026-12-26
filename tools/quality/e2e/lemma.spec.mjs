@@ -148,15 +148,23 @@ test('first visit explains the game; old records are shown; article text is cred
   await expect(page.locator('.sheet a', { hasText: 'Leggi la voce' })).toHaveAttribute('href', /it\.wikipedia\.org/);
 });
 
-// tall: the answer panel with much taller text, as with other system fonts or longer facts
-for (const [w, h, tall] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [1280, 800], [667, 375, true], [844, 390, true]]) {
-  test(`fits ${w}x${h}${tall ? ' with tall text' : ''}: nothing cut, targets of 44 px`, async ({ page }) => {
+// Other systems have wider fonts (DejaVu on Linux, larger text on phones): every size is
+// also checked with a wide face, 8% larger. tall: the answer panel with much taller text.
+const WIDE = `@font-face { font-family: Wide; src: local('Verdana'), local('DejaVu Sans'); size-adjust: 108%; }
+  @font-face { font-family: Wide; font-weight: 600 700; src: local('Verdana Bold'), local('Verdana-Bold'), local('DejaVu Sans Bold'); size-adjust: 108%; }
+  :root { --sans: Wide, sans-serif; --serif: Georgia, 'DejaVu Serif', serif; }`;
+const TALL = '.verdict p, .verdict .path { line-height: 2.6 !important; }';
+const SIZES = [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [1280, 800]];
+const FITS = [...SIZES.map((s) => [...s, 'it', '', '']), ...SIZES.flatMap((s) => [[...s, 'it', 'wide', WIDE], [...s, 'en', 'wide', WIDE]]), [667, 375, 'it', 'tall', TALL], [844, 390, 'it', 'tall', TALL]];
+for (const [w, h, lang, text, css] of FITS) {
+  test(`fits ${w}x${h}${text && ` with ${text} text, ${lang}`}: nothing cut, targets of 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await open(page, { online: false });
-    if (tall) await page.addStyleTag({ content: '.verdict p, .verdict .path { line-height: 2.6 !important; }' });
+    await page.addInitScript((c) => { if (c) addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = c; document.head.append(s); }); }, css);
+    await open(page, { online: false, lang });
+    if (text === 'wide') await page.evaluate(() => Promise.all([document.fonts.load('16px Wide'), document.fonts.load('600 16px Wide')]));
     const check = async (where) => {
       await page.waitForTimeout(700);
-      const bad = await page.evaluate(() => {
+      const bad = await page.evaluate((wide) => {
         const out = [], W = innerWidth;
         if (document.documentElement.scrollWidth > W + 1) out.push('page wider than screen');
         for (const el of document.querySelectorAll('#app button, #app a')) {
@@ -167,22 +175,30 @@ for (const [w, h, tall] of [[390, 844], [375, 667], [320, 568], [844, 390], [667
         const s = document.querySelector('.screen');
         // where the content really ends: scrollHeight can keep the extent of a finished animation
         const end = Math.max(...[...s.querySelectorAll('[data-glass]')].map((el) => el.getBoundingClientRect().bottom));
-        if (s.classList.contains('game') && innerHeight >= 660 && (s.classList.contains('css-glass') || end > s.clientHeight + 2)) out.push(`scrolls ${Math.round(end)}/${s.clientHeight}`);
-        for (const el of document.querySelectorAll('.pick h3, .here h3, .opt')) if (el.scrollWidth > el.clientWidth + 2) out.push(`text cut: ${el.textContent}`);
-        for (const el of document.querySelectorAll('.pick h3, .pick b:not([hidden]), .here h3, .bar .mid > span, .goal h2, .verdict h2, .verdict .solid')) {
-          const r = el.getBoundingClientRect(), box = el.closest('[data-glass]').getBoundingClientRect();
+        if (!wide && s.classList.contains('game') && innerHeight >= 660 && (s.classList.contains('css-glass') || end > s.clientHeight + 2)) out.push(`scrolls ${Math.round(end)}/${s.clientHeight}`);
+        for (const el of document.querySelectorAll('.pick h3, .here h3, .opt, .btn, .card p')) if (el.scrollWidth > el.clientWidth + 2) out.push(`text cut: ${el.textContent}`);
+        for (const el of document.querySelectorAll('.card h2, .card p, .q h2, .pick h3, .pick p, .pick b:not([hidden]), .here h3, .here p, .here small, .bar .mid > span, .goal h2, .goal small, .verdict h2, .verdict .btn, .clue-box .head')) {
+          const r = el.getBoundingClientRect(), box = el.closest('[data-glass]')?.getBoundingClientRect(); if (!box || !r.width) continue;
           if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) out.push(`out of its glass: ${el.textContent}`);
         }
+        // the goal's name and the count of moves share a line: compare the words, not the boxes
+        const words = (q) => { const el = document.querySelector(q); if (!el?.offsetHeight) return []; const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()]; };
+        for (const p of words('.goal h2')) for (const q of words('.goal .count')) if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) { out.push(`goal over count: ${document.querySelector('.goal').textContent}`); break; }
+        // panels never cover each other, and what is below the fold can be reached
+        const panels = [...s.querySelectorAll('[data-glass]:not(.or)')].filter((el) => el.offsetHeight && getComputedStyle(el).visibility !== 'hidden').map((el) => [el, el.getBoundingClientRect()]);
+        panels.forEach(([a, p], i) => panels.slice(i + 1).forEach(([b, q]) => { if (!a.contains(b) && p.left < q.right - 2 && q.left < p.right - 2 && p.top < q.bottom - 2 && q.top < p.bottom - 2) out.push(`${a.className} covers ${b.className}`); }));
+        if (end > s.clientHeight + 2 && getComputedStyle(s).overflowY !== 'auto') out.push('content below the screen, no scrolling');
+        for (const el of document.querySelectorAll('.clue-box')) if (el.scrollHeight > el.clientHeight + 1 && el.clientHeight < 100) out.push(`clues squeezed to ${el.clientHeight}`);
         const why = document.querySelector('.why');
         if (why && why.scrollHeight > why.clientHeight + 1 && why.clientHeight < 40) out.push(`answer text squeezed to ${why.clientHeight}`);
         if (s.firstElementChild.getBoundingClientRect().top < 0) out.push('top cut');
         return out;
-      });
-      expect(bad, where).toEqual([]);
+      }, text === 'wide');
+      expect.soft(bad, where).toEqual([]);
     };
     await check('home');
-    await page.click('[data-mode=duel]'); await check('duel'); await duel(page, 'it'); await check('duel answered');
-    await page.locator('.bar .btn').first().click(); await page.click('[data-mode=clues]'); await check('clues'); await clues(page, 'it'); await check('clues answered');
+    await page.click('[data-mode=duel]'); await check('duel'); await duel(page, lang); await check('duel answered');
+    await page.locator('.bar .btn').first().click(); await page.click('[data-mode=clues]'); await check('clues'); await clues(page, lang); await check('clues answered');
     await page.locator('.bar .btn').first().click(); await page.click('[data-mode=route]'); await check('route'); await route(page); await check('route answered');
   });
 }

@@ -14,7 +14,7 @@ export function routeRound(ctx, { from, to, par, graph }) {
     let moves = 0, hints = 0, locked = false, hinted = null;
     const count = h('b', { text: '0' });
     const top = h('div', { class: 'goal', 'data-glass': true, 'data-tint': 'goal' }, art(goal.cat), h('div', {}, h('small', { text: t('routeQ') }), h('h2', { tabindex: '-1', text: name(to) })),
-      h('div', { class: 'count' }, count, h('small', { text: `${t('moves')} · ${t('par', { n: par })}` })));
+      h('div', { class: 'count' }, count, h('small', { text: `${t('moves')} · ${t('par', { n: par }).replace(' ', '\u00a0')}` })));
     const here = h('section', { class: 'here', 'data-glass': true, 'aria-live': 'polite' });
     const chips = h('div', { class: 'opts' });
     const undo = btn('', () => back(), { ic: 'undo', aria: t('undo') });

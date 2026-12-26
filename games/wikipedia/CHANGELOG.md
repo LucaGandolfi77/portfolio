@@ -8,6 +8,10 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Telefono in orizzontale: nel pannello della risposta il titolo e i pulsanti
   restano sempre visibili, scorre solo il testo.
+- Schermi piccoli e caratteri più larghi: i pannelli non tagliano più il loro
+  testo (si riduce solo l'immagine, poi scorre la schermata), la meta del
+  Percorso non finisce sopra il numero di mosse e in "Più letta" il pannello
+  della risposta non esce più dal bordo destro.
 
 ## [0.2.0] - 2026-12-25
 
