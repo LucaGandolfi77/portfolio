@@ -5,8 +5,8 @@ import { analyse, isWin, isLoss } from './engine.js';
 
 export const PERSONAS = [
   // sees: chance of noticing a rival line of 3 (straight / diagonal), before every move
-  { id: 'ghiro', depth: 1, noise: 60, sees: [.8, .3], own: .85, style: 'near', w: 26 },
-  { id: 'marmotta', depth: 2, noise: 42, sees: [1, .8], own: 1, style: 'wall', w: 16 },
+  { id: 'ghiro', depth: 1, noise: 60, sees: [.8, .3], own: .85, fear: 25, style: 'near', w: 26 },
+  { id: 'marmotta', depth: 2, noise: 42, sees: [1, .8], own: 1, fear: 110, style: 'wall', w: 16 },
   { id: 'stambecco', depth: 4, noise: 26, sees: [1, 1], own: 1, style: 'climb', w: 12 },
   { id: 'volpe', depth: 8, noise: 14, sees: [1, 1], own: 1, style: 'trap', w: 14 },
   { id: 'gracchio', depth: 11, noise: 6, sees: [1, 1], own: 1, style: 'quiet', w: 8 },
@@ -57,7 +57,7 @@ export function chooseMove(state, id, { rnd = Math.random, ms = 900 } = {}) {
   let best = null, top = -Infinity;
   for (const { move, score } of a.moves) {
     let v = score;
-    if (p.depth < 4 && isLoss(v)) v = -120;    // the first two feel the danger, but only a little
+    if (p.fear && isLoss(v)) v = -p.fear;     // the first two do not fully grasp a danger they missed
     v += taste(p.style, state, play(state, move), move) * p.w * (isWin(score) || isLoss(score) ? 0 : 1);
     if (!isWin(score) && !isLoss(score)) v += (rnd() + rnd() - 1) * p.noise;
     if (v > top) { top = v; best = { move, score }; }

@@ -57,6 +57,9 @@ for name in only:
         z0 = -7 + k * 1.45
         for s in (-1, 1): box('pl', (9, .3, 1.41), (s * (W + 4.5), 0, z0 + .7), wallw, .06, 2)
         if z0 + 1.4 < B or z0 > T: box('pl', (2 * W + .1, .3, 1.41), (0, 0, z0 + .7), wallw, .06, 2)
+    dark = mat('dark', '#1a0f0a', .9)
+    for s in (-1, 1): box('bk', (12, .1, 32), (s * (W + 6), .25, 7), dark, 0)
+    for z0, z1 in ((-9, B), (T, 23)): box('bk', (2 * W + .4, .1, z1 - z0), (0, .25, (z0 + z1) / 2), dark, 0)
     for s in (-1, 0, 1): box('m', (.42 if s else .26, .5, T - B + .4), (s * W, -.05, (T + B) / 2), post, .06, 2)
     for z in (B, T, 9.9): box('m', (2 * W + .8, .55 if z != 9.9 else .3, .46 if z != 9.9 else .22), (0, -.08, z), beamw, .06, 2)
     box('sill', (2 * W + 1.6, 1.2, .2), (0, -.5, B + .2), beamw, .05, 2)

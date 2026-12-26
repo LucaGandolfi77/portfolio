@@ -4,7 +4,7 @@ import * as R from '../js/core/rules.js';
 import * as E from '../js/core/engine.js';
 import { chooseMove, PERSONAS } from '../js/core/ai.js';
 import { explain, turningPoint, gifts, movesToWin } from '../js/core/explain.js';
-const rng = seed => { const f = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < 9; i++) f(); return f; };
+const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const why = (moves, col, variant) => { const s = R.replay({ variant }, moves); E.clearTable(); return explain(s, E.analyse(s, { depth: 10 }), col); };
 
 test('every opponent plays legal games to the end in both variants', () => {
@@ -21,9 +21,8 @@ test('from the marmot up, straight wins are taken and straight threats blocked',
   }
 });
 test('the first opponent misses some diagonal threats but not all', () => {
-  const s = R.replay({}, [0, 1, 1, 2, 2, 3, 2, 3, 3, 6]);          // 1 threatens column 3
-  const t = R.play(R.replay({}, [0, 1, 1, 2, 2, 3, 2, 3, 3]), 6); assert.deepEqual([...t.cells], [...s.cells]);
-  const r = R.replay({}, [0, 1, 1, 2, 2, 3, 2, 3, 3]); let hit = 0;
+  const r = R.fromCells('1221020' + '0121000' + '0012000' + '0'.repeat(21), 2); let hit = 0;
+  assert.deepEqual([R.winningCells(r.cells, 1).filter(i => R.isPlayable(r.cells, i)), R.winningCells(r.cells, 2).filter(i => R.isPlayable(r.cells, i))], [[24], []]);
   for (let k = 0; k < 200; k++) if (chooseMove(r, 'ghiro', { rnd: rng(k * 31 + 1) }).move === 3) hit++;
   assert.ok(hit > 50 && hit < 170, String(hit));
 });

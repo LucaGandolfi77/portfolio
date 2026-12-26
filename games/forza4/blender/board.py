@@ -32,8 +32,8 @@ def pierced(y0, y1, material):
                     fs.append((ring[i][0], ring[j % SEG][0], add((cx + .5 * sx, y0, cz + .5 * sz))))
     return mesh('plate', vs, fs, material)
 
-walnut = wood('walnut', '#2b1a12', '#5d3a25', 1.0, grain='Z')
-deep = wood('deep', '#140d0a', '#2a1a13', 1.0, grain='Z')
+walnut = wood('walnut', '#3a2318', '#74492f', 1.0, grain='Z')
+deep = wood('deep', '#38231a', '#5a3b2b', 1.0, grain='Z')
 larch = wood('larch', '#7a4c2a', '#b98151', .8, grain='Z')
 larchx = wood('larchx', '#7a4c2a', '#b98151', .8, grain='X')
 brass = mat('brass', '#c79a4e', .3, 1)
@@ -120,17 +120,18 @@ e.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))
 export([q, e], 'pieces.glb')
 
 # --- table with a felt runner, lantern and two bowls ------------------------------------------
-top = wood('top', '#4a2e1d', '#8a5a37', .5, .6, 'X')
+top = wood('top', '#5a3924', '#83573a', .42, .6, 'X')
 felt = mat('felt', '#5b2f3a', .97)
 felt2 = mat('felt2', '#d8c7a4', .97)
-planks = [box('plank', (26, 2.36, .3), (0, -8.2 + i * 2.4, -.17), top, .04, 2) for i in range(6)]
+planks = [box('plank', (40, 2.36, .3), (0, -8.2 + i * 2.4, -.17), top, .04, 2) for i in range(6)]
 for i, p in enumerate(planks): p.data.transform(Matrix.Translation((i * 3.7 % 2, 0, 0)))
 run = [box('runner', (9.6, 4.6, .05), (0, -.6, 0), felt, .02, 1)]
 for y in (-2.62, -2.42, 1.42): run.append(box('stripe', (9.6, .07, .056), (0, y, .001), felt2, .01, 1))
 bowls = []
 for s in (1,):
-    b = lathe('bowl', [(0, .06), (.42, .08), (.72, .3), (.86, .62), (.93, .62), (.82, .24), (.5, 0), (0, 0)], 40, larch); b.data.transform(Matrix.Translation((s * 2.75, -3.5, .03))); bowls.append(b)
-tab = join(planks + run + bowls, 'table'); sharp(tab, 40)
+    b = lathe('bowl', [(0, .06), (.42, .08), (.72, .3), (.86, .62), (.93, .62), (.82, .24), (.5, 0), (0, 0)], 40, larch); b.data.transform(Matrix.Translation((0, 0, .02))); bowls.append(b)
+bowl = bowls[0]; bowl.location = (0, -30, 0); bpy.context.view_layer.update()
+tab = join(planks + run, 'table'); sharp(tab, 40)
 helper = [bpy.data.objects['board']]; 
 im = bake_albedo(tab, 2048, 'table-albedo', .9)
 im.scale(1024, 1024); set_mat(tab, textured('table', im, .72))
@@ -142,5 +143,6 @@ L.append(lathe('l', [(0, .16), (.24, .16), (.24, .78), (.19, .82), (0, .78)], 20
 lan = join(L, 'lantern'); sharp(lan, 40)
 fl = lathe('flame', [(0, 0), (.07, .08), (.085, .16), (.05, .3), (0, .46)], 12, flame); fl.location = (0, 0, .84); fl.parent = lan
 lan.location = (-6, 1.6, .02)
-export([tab, lan], 'table.glb', q=80)
+bowl.name = 'bowl'; bowl.location = (2.75, -3.5, 0); set_mat(bowl, mat('bowlwood', '#8a5a37', .5)); sharp(bowl, 40)
+export([tab, lan, bowl], 'table.glb', q=80)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, 'board.blend'))
