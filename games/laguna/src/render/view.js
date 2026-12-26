@@ -143,7 +143,7 @@ export class View {
       if (a.stool) { a.stool.visible = seated; a.stool.position.copy(a.root.position); a.stool.position.y = y; a.stool.scale.setScalar(a.root.scale.x); }
       a.root.rotation.y = ang(a.root.rotation.y, f.dir, Math.min(1, dt * 7));
       if (!far) { a.play(act, { speed: act === 'row' ? (f.speed ? 0.9 : 0.25) : act === 'walk' ? 1.05 : act === 'gather' ? 0.4 : 1 }); a.mixer.update(dt); }
-      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
+      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo && this.focus?.id !== id; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
       if (a.mark) { a.mark.visible = up; a.mark.position.set(a.root.position.x, y + 2.5 * a.root.scale.y + Math.sin(this.t * 2.2) * 0.07 - (seated ? 0.4 : 0), a.root.position.z); }
       a.hold(this.geo.remo, solid, 'handR', act === 'row'); a.hold(this.geo.rastrello, solid, 'handR', act === 'rake');
       if (a.boat.visible) { a.boat.position.set(a.root.position.x, sim.waterY - 0.06, a.root.position.z); a.boat.rotation.y = a.root.rotation.y; }

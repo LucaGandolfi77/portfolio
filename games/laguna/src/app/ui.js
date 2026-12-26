@@ -39,7 +39,7 @@ export class UI {
     this.say = $('#say'); this.sheet = $('#sheet'); this.labels();
   }
   labels() {
-    $('#bag span').textContent = t('bag'); $('#book span').textContent = t('book'); $('#menu').setAttribute('aria-label', t('menu')); $('#knotsL').textContent = t('knots'); document.documentElement.lang = code(); this.hudKey = ''; this.actKey = '';
+    $('#bag span').textContent = t('bag'); $('#book span').textContent = t('book'); $('#menu').setAttribute('aria-label', t('menu')); $('#knotsL').textContent = t('knots'); document.documentElement.lang = code(); this.hudKey = ''; this.actKey = ''; if (this.g.coachK) this.coach(this.g.coachK);
   }
   get busy() { return !!(this.panel || this.talk); }
 

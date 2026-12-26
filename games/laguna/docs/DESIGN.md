@@ -39,3 +39,16 @@ Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e mod
 
 ## Com'era prima
 Strada grigia e un pupazzo a pillola; la barra del sito copriva le risorse in alto; three.js caricato da un sito esterno, quindi il gioco senza rete non era garantito; nomi Pokémon oltre a quelli Nintendo. Salvataggio in `animal_crossing_save_v1`: viene convertito in un dono di benvenuto e non cancellato. Da tenere: joystick, raccolta, piazzamento, giorno e notte, come idee.
+
+## Prototipo rivale: marea automatica
+
+Prima di continuare ho confrontato la ruota girata da chi gioca con una marea che va da sola (alta, mezza, bassa, mezza). Lo stesso giocatore automatico finisce la storia con 12 semi diversi (`node test/marea.mjs`):
+
+| | ruota | marea automatica |
+|---|---|---|
+| giorni di gioco | 4,0 | 7,1 |
+| attese fino alla campana | 13,3 | 20,3 |
+| minuti attivi | 8,0 | 12,1 |
+| scelte sull'acqua | 4,0 | 0 |
+
+Con la marea automatica si aspetta di più e non si decide niente: è tenuta la ruota. È una misura fatta da un programma, non un giudizio di divertimento dato da persone.

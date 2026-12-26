@@ -70,3 +70,7 @@ svg { display:block } button svg,.ok svg { fill:none; stroke:currentColor; strok
 @media (max-height:480px) { .say { min-height:6rem; padding:1.1rem 1.1rem .8rem } .gauge { height:92px; top:calc(var(--st) + 8.6rem) } #title { padding-top:calc(var(--st) + 3vh) } .thread { max-width:46vw } .coach { bottom:calc(var(--sb) + 1.2rem) } #toasts { top:calc(var(--st) + .6rem) } .act { width:92px; height:92px } .act .ring { width:110px; height:110px } }
 @media (max-width:360px) { .clock svg { width:56px } .act { width:94px; height:94px } .act .ring { width:112px; height:112px } }
 :root[data-calm="1"] * { animation:none!important; transition:none!important }
+/* larger text: stack what no longer fits side by side */
+.clock span { font-size:min(1rem,18px) } .clock small { font-size:min(.8rem,15px) } .seg button { min-width:0; overflow-wrap:anywhere } .pact { grid-template-columns:repeat(4,minmax(0,1fr)) } .pact b,.pact button { font-size:min(.88rem,15px) }
+:root:not([data-text="0"]) .set { grid-template-columns:1fr; gap:.2rem } :root:not([data-text="0"]) .set label { margin-top:.6rem } :root:not([data-text="0"]) .wish { grid-template-columns:40px 1fr 18px auto } :root:not([data-text="0"]) .wish>b { grid-column:1/-1 } :root:not([data-text="0"]) .wish small { grid-column:2/-1 }
+:root[data-text="2"] .clock svg { width:54px } :root[data-text="2"] .mats { grid-template-columns:repeat(3,1fr) } :root[data-text="2"] .gauge { top:calc(var(--st) + 11.5rem) }
