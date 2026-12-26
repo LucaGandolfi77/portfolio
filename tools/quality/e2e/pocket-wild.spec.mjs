@@ -1,28 +1,35 @@
 import { test, expect } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
-const URL = '/projects/pocket-wild/';
+const APP = '/projects/pocket-wild/';
 test.describe.configure({ mode: 'serial', timeout: 150000 });
 
 const open = async (page, q = '?nosw') => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(URL + q);
+  await lightGL(page);
+  await page.goto(APP + q);
   await page.waitForSelector('body.ready', { timeout: 90000 });
   return errors;
 };
 const hit = async (page, sel) => { const b = await page.locator(sel).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
-/** Walks with the same stick values a thumb would give. */
+/** Walks with the same stick values a thumb would give, to a point or (x = 'friend') to the first friend, which moves:
+ *  towards it the stick is eased when close, because it runs away from a player who rushes in. The limit is 40 s of game
+ *  time: a slow machine plays in slow motion, and a wall clock would stop the walk half way. */
 const walk = (page, x, z, near = 1.6) => page.evaluate(async ([x, z, near]) => {
-  const a = window.__pw, t = performance.now();
-  while (performance.now() - t < 40000) {
+  const a = window.__pw, t = a.sim.S.time, live = x === 'friend', to = () => { const m = live && a.sim.mobs.find((q) => q.first); return m ? [m.x, m.z] : [x, z]; };
+  const gap = () => { const [tx, tz] = to(); return [tx - a.sim.P.x, tz - a.sim.P.z]; };
+  while (a.sim.S.time - t < 40) {
     if (a.talking) a.panels.endScene();
-    const P = a.sim.P, dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < near) break;
-    const s = Math.sin(a.view.camYaw), k = Math.cos(a.view.camYaw); a.input.sx = (-dx * k + dz * s) / d; a.input.sy = (dx * s + dz * k) / d;
+    const [dx, dz] = gap(), d = Math.hypot(dx, dz); if (d < near) break;
+    const s = Math.sin(a.view.camYaw), k = Math.cos(a.view.camYaw), push = live && d < 8 ? 0.45 : 1; a.input.sx = (-dx * k + dz * s) / d * push; a.input.sy = (dx * s + dz * k) / d * push;
     await new Promise((r) => setTimeout(r, 30));
   }
-  a.input.sx = a.input.sy = 0; return Math.hypot(x - a.sim.P.x, z - a.sim.P.z);
+  a.input.sx = a.input.sy = 0; return Math.hypot(...gap());
 }, [x, z, near]);
+/** Walks up to the first friend and presses the action button once it is offered. */
+const greet = async (page) => { await expect(async () => { await walk(page, 'friend', 0, 1.7); await expect(page.locator('#b-act')).toBeVisible({ timeout: 1500 }); await hit(page, '#b-act'); }).toPass({ timeout: 60000 }); };
 
 test('from a new game to the first drawn friend, then reload', async ({ page }) => {
   const errors = await open(page);
@@ -38,11 +45,9 @@ test('from a new game to the first drawn friend, then reload', async ({ page }) 
   await expect.poll(() => page.evaluate(() => { if (__pw.talking) __pw.panels.endScene(); return !!__pw.sim.mobs.find((m) => m.first); })).toBe(true);
   await page.evaluate(() => { __pw.sim.S.inv.bacca = 6; });
   for (let i = 0; i < 6 && await page.evaluate(() => __pw.sim.mobs.find((m) => m.first).calm < 1); i++) {
-    const m = await page.evaluate(() => { const m = __pw.sim.mobs.find((q) => q.first); return [m.x, m.z]; });
-    await walk(page, ...m, 1.7); await page.waitForTimeout(300); await hit(page, '#b-act'); await page.waitForTimeout(3300);
+    await greet(page); await page.waitForTimeout(3300);
   }
-  const m = await page.evaluate(() => { const m = __pw.sim.mobs.find((q) => q.first); return [m.x, m.z]; });
-  await walk(page, ...m, 1.7); await page.waitForTimeout(300); await hit(page, '#b-act');
+  await greet(page);
   await expect.poll(() => page.evaluate(() => !!__pw.sim.draw && __pw.hud.box?.s > 0)).toBe(true);
   await page.waitForTimeout(500);
   const pts = await page.evaluate(() => { const d = __pw.sim.draw, b = __pw.hud.box; return Array.from({ length: d.n + 1 }, (_, i) => d.at(i)).map((q) => [b.x + q[0] * b.s, b.y + q[1] * b.s]); });
@@ -90,6 +95,6 @@ test('starts without a network after the first visit', async ({ page, context })
 });
 
 test('the old address leads to the new game', async ({ page }) => {
-  await page.goto(URL + 'legacy-pocket-wild.html');
+  await page.goto(APP + 'legacy-pocket-wild.html');
   await page.waitForURL(/pocket-wild\/index\.html/);
 });
