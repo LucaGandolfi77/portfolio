@@ -33,7 +33,7 @@ test('Casa Anolini — una cena intera con le dita', async ({ page, browserName 
   await tap(page.locator('.go').first()); await expect(page.locator('#book')).toBeHidden(); await expect(title(page)).toHaveText('Mescola farina e uova');
   /* un tocco fermo non impasta */
   await h.drag([[0.4, 0.4]]); expect(await percent(page)).toBe(0);
-  await h.drag(circle(0.75)); await expect.poll(() => percent(page)).toBeGreaterThan(15); const before = await percent(page);
+  await h.drag(circle(0.75)); await expect.poll(() => percent(page)).toBeGreaterThan(15); const before = await page.evaluate(() => Math.round(globalThis.__casa.game.s.work * 100)); // the pencil line follows a frame later
   /* ricaricando a metà del passo il lavoro resta */
   await page.reload(); await expect(title(page)).toHaveText('Mescola farina e uova'); await expect.poll(() => percent(page)).toBe(before);
   const h2 = await hand(page, browserName);
