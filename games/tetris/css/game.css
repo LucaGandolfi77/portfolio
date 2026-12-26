@@ -29,7 +29,7 @@ h2 { font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; }
 .bar { display: flex; align-items: center; gap: 12px; } .bar h2 { flex: 1; text-shadow: 0 1px 10px #001019; } #jcount { font-weight: 700; text-shadow: 0 1px 8px #001019, 0 0 3px #001019; }
 .round { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; flex: none; }
 #s-journey { display: flex; flex-direction: column; gap: 14px; align-items: center; } #s-journey > * { width: min(100%, 560px); }
-.tabs { display: flex; padding: 4px; border-radius: 26px; } .tabs button { flex: 1 0 auto; min-width: 44px; min-height: 44px; border-radius: 22px; padding: 0 2px; font-weight: 600; font-size: min(.84rem, 3.8vw); } .tabs [aria-selected=true] { background: rgba(255,255,255,.93); color: #10202c; }
+.tabs { display: flex; padding: 4px; border-radius: 26px; } .tabs button { flex: 1 0 auto; min-width: 44px; min-height: 44px; border-radius: 22px; padding: 0 2px; font-weight: 600; font-size: min(.84rem, 3.4vw); } .tabs [aria-selected=true] { background: rgba(255,255,255,.93); color: #10202c; }
 .note { padding: 14px 18px; font-size: .97rem; }
 .grid { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); gap: 12px; min-height: 0; max-height: 440px; }
 .grid button { position: relative; padding: 10px 14px; text-align: left; display: flex; align-items: center; gap: 12px; min-height: 0; } .grid b { font-size: 1.05rem; } .grid small { display: block; color: var(--soft); font-size: .82rem; line-height: 1.25; }
