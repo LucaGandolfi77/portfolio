@@ -217,7 +217,7 @@
     ['backgammon', 'Backgammon', 'Classic race and capture board game.', 'games/backgammon/index.html', '◌', 'strategy', ['Board'], false],
     ['goose', 'Game of the Goose', 'A light classic board game.', 'games/goose/index.html', '◉', 'strategy', ['Board'], false],
     ['flappy-bird', 'Flappy Bird', 'Navigate the gaps and chase a high score.', 'games/flappy-bird/index.html', '🐦', 'arcade', ['Retro'], false],
-    ['wikipedia', 'Wikipedia Game', 'A quiz whose difficulty grows with each article’s fame, from iconic to obscure.', 'games/wikipedia/index.html', 'W', 'quiz', ['Knowledge', 'Quiz'], false],
+    ['wikipedia', 'Lemma', 'Three liquid glass games on Wikipedia articles: which is read more, identikit by clues, routes through links. Daily tour, plays offline.', 'games/wikipedia/index.html', 'L', 'quiz', ['Knowledge', 'Quiz', 'Daily', 'Offline'], false],
     ['pixel-runner', 'Pixel Runner', 'Five stages, four bosses, four modes, six power-ups, daily challenge, stage select, local leaderboard and liquid-glass UI. Offline mobile PWA.', 'games/pixel-runner/index.html', '▸', 'arcade', ['Retro','PWA','Mobile'], false],
     ['tamagotchi', 'Tamagotchi', 'Care for a small digital companion.', 'games/tamagotchi/index.html', '♥', 'simulation', ['Casual'], false],
     ['coloring-book', 'Coloring Book', 'Relax and color figures in the browser.', 'games/coloring_book/index.html', '✎', 'creative', ['Canvas'], false],
@@ -303,7 +303,7 @@
     /* classics and small experiments */
     '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
     'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'memory', 'math-duel', 'tokyo',
-    'farkle', 'goose', 'visual-novels', 'wikipedia', 'card-games', 'coloring-book',
+    'farkle', 'goose', 'visual-novels', 'card-games', 'coloring-book',
     'friends-tycoon', 'voidbound', 'arcade-lab', 'neon-kart',
     'city-sim', 'tamagotchi', 'precision-skating',
     /* medieval RTS: Crown & Keep is the maintained one */

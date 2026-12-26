@@ -1,16 +1,17 @@
 {
-  "name": "Wikipedia Game",
-  "short_name": "Wikipedia Ga",
-  "description": "A quiz whose difficulty grows with each article’s fame, from iconic to obscure.",
+  "name": "Lemma — il gioco delle voci",
+  "short_name": "Lemma",
+  "description": "Tre giochi sulle voci di Wikipedia, dalle più lette alle più curiose. In italiano e inglese, anche senza rete.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0f1c",
-  "theme_color": "#0a0f1c",
+  "background_color": "#071a21",
+  "theme_color": "#071a21",
   "lang": "it",
   "categories": [
-    "games"
+    "games",
+    "education"
   ],
   "icons": [
     {
@@ -29,5 +30,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "orientation": "any"
 }

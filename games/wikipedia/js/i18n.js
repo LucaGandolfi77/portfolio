@@ -1,210 +1,67 @@
-/* Dizionario bilingue autonomo del gioco (non dipende dai file i18n globali). */
-
-const DICT = {
+export const T = {
   it: {
-    'app.title': 'Wikipedia Game',
-    'app.subtitle': 'Quanto conosci davvero il mondo?',
-    'nav.games': '🎮 Giochi',
-    'nav.home': '← Home',
-
-    'menu.title': 'WIKIPEDIA GAME',
-    'menu.tagline': 'Dagli articoli più famosi ai più oscuri.',
-    'menu.subtitle': 'La difficoltà cresce con la famosità: parti dalle icone globali e finisci nei meandri dell’enciclopedia.',
-    'menu.mode': 'SCEGLI LA MODALITÀ',
-    'menu.mode.quiz': 'Quiz',
-    'menu.mode.quiz.desc': 'Leggi l’estratto e scegli il titolo corretto tra 4 opzioni della stessa fascia.',
-    'menu.mode.classic': 'Classico',
-    'menu.mode.classic.desc': 'Il vecchio “So / Non so”, ma ora con famosità, timer, vite e punteggio pesato.',
-    'menu.preset': 'LIVELLO DI DIFFICOLTÀ',
-    'preset.explorer.name': 'Esploratore',
-    'preset.explorer.desc': '15 round · da Iconica a Nota · tempo extra',
-    'preset.normal.name': 'Medio',
-    'preset.normal.desc': '12 round · da Iconica a Oscura',
-    'preset.expert.name': 'Esperto',
-    'preset.expert.desc': '10 round · da Famosissima a Profonda',
-    'preset.masochist.name': 'Mazochista',
-    'preset.masochist.desc': '10 round · da Nicchia a Profonda · timer ridotto',
-    'menu.start': 'INIZIA LA PARTITA',
-    'menu.best': 'Miglior punteggio: {score}',
-    'menu.noBest': 'Nessun record: gioca la tua prima partita!',
-    'menu.lang': 'Lingua',
-    'menu.loading': 'Caricamento articoli…',
-
-    'hud.score': 'Punteggio',
-    'hud.streak': 'Serie',
-    'hud.lives': 'Vite',
-    'hud.round': 'Round',
-    'hud.time': 'Tempo',
-    'hud.of': '/',
-    'hud.fame': 'Indice di fama',
-
-    'tier.iconic': 'Iconica',
-    'tier.famous': 'Famosissima',
-    'tier.known': 'Nota',
-    'tier.niche': 'Nicchia',
-    'tier.obscure': 'Oscura',
-    'tier.deep': 'Profonda',
-
-    'quiz.prompt': 'Di quale articolo parla questo estratto?',
-    'classic.prompt': 'Conosci questo articolo?',
-    'classic.know': '✅ So che cos’è',
-    'classic.dontknow': '❌ Non lo so',
-    'feedback.correct': 'Corretto!',
-    'feedback.wrong': 'Sbagliato!',
-    'feedback.timeout': 'Tempo scaduto!',
-    'feedback.skipped': 'Onestà intellettuale',
-    'feedback.next': 'Prossimo articolo…',
-
-    'hint.title': 'INDIZI',
-    'hint.first': 'Prima lettera',
-    'hint.eliminate': 'Elimina una',
-    'hint.cost': '−{n} punti',
-    'hint.first.reveal': 'Inizia con: {letter}',
-    'hint.eliminate.done': 'Opzione rimossa',
-    'hint.disabled': 'Nessun indizio disponibile',
-
-    'results.title': 'RISULTATI',
-    'results.score': 'Punteggio finale',
-    'results.best': 'Record',
-    'results.newBest': 'NUOVO RECORD!',
-    'results.rank': 'Il tuo livello',
-    'results.rank.1': 'Enciclopedia vivente',
-    'results.rank.2': 'Cultore illuminato',
-    'results.rank.3': 'Esploratore curioso',
-    'results.rank.4': 'Apprendista',
-    'results.rank.5': 'Nuovo studente',
-    'results.byTier': 'dettaglio per fascia',
-    'results.correct': 'corrette',
-    'results.wrong': 'sbagliate',
-    'results.skipped': 'saltate',
-    'results.playAgain': 'RIGIOCA',
-    'results.menu': 'MENU',
-    'results.open': 'Apri su Wikipedia ↗',
-
-    'status.loading': 'Caricamento articoli…',
-    'status.offlineNotice': 'API non raggiungibile: sto usando un pool locale di articoli.',
-    'status.error': 'Si è verificato un problema. Riprova.',
-    'common.seconds': '{s}s'
+    tagline: 'Le voci dell’enciclopedia, viste controluce.',
+    daily: 'Giro del giorno', dailySub: '4 duelli, 2 identikit e un percorso. Gli stessi per tutti.', dailyDone: 'Fatto: {s} punti. Torna domani o rigiocalo.',
+    duel: 'Più letta', duelSub: 'Quale delle due voci si legge di più?',
+    clues: 'Identikit', cluesSub: 'Riconosci la voce dagli indizi.',
+    route: 'Percorso', routeSub: 'Da una voce all’altra, un link alla volta.',
+    collection: 'Raccolta', settings: 'Impostazioni', back: 'Indietro', close: 'Chiudi', next: 'Avanti', finish: 'Risultato', again: 'Ancora', home: 'Inizio', share: 'Condividi', copied: 'Copiato', portfolio: 'Tutti i giochi',
+    best: 'Migliore {s}', of: 'di', points: 'punti', step: '{a} di {b}',
+    duelQ: 'Quale si legge di più?', perMonth: 'letture al mese', times: '{n} volte', duelRight: 'Esatto', duelWrong: 'Era l’altra', duelWhy: '«{a}» ha {n} volte le letture dell’altra.', or: 'o',
+    period: 'Letture mensili tipiche (mediana) su Wikipedia in italiano, dicembre 2025 – novembre 2026.',
+    cluesQ: 'Di quale voce si parla?', clueN: 'Indizio {n}', more: 'Altro indizio', worth: 'vale {n}', cluesRight: 'Trovata', cluesWrong: 'Era {a}', notThis: 'Non è {a}', noMore: 'Ultimo indizio', liveTag: 'Testo da Wikipedia, titolo nascosto', liveCredit: 'Indizi tratti da Wikipedia, CC BY-SA 4.0, accorciati e con il titolo nascosto.',
+    routeQ: 'Arriva a', from: 'Parti da', here: 'Sei qui', moves: 'Mosse', par: 'minimo {n}', undo: 'Torna indietro', hint: 'Indica un link', giveUp: 'Mostra la strada', routeDone: 'Arrivo in {n}', routeGave: 'Ecco la strada', perfect: 'la via più breve', linkNote: 'Link davvero presenti nelle voci di Wikipedia.', routeBest: 'Via più breve',
+    timeUp: 'Tempo finito', read: 'Leggi la voce', time: 'Tempo',
+    results: 'Risultato', newBest: 'Nuovo primato', discovered: 'Voci scoperte', newOnes: '{n} nuove nella raccolta',
+    r0: 'Ogni voce letta è una in più.', r1: 'Buona passeggiata tra le voci.', r2: 'Bella memoria enciclopedica.', r3: 'Quasi un’enciclopedia vivente.',
+    found: '{a} voci su {b}', unknown: 'Da scoprire', collectionSub: 'Le voci entrano qui quando le incontri giocando.',
+    extract: 'Dalla voce di Wikipedia', load: 'Leggi l’inizio della voce', loading: 'Un momento…', offline: 'Senza rete: il testo non è disponibile ora.',
+    credit: 'Testo di Wikipedia, licenza CC BY-SA 4.0, accorciato.', authors: 'Autori e storia', views: '{n} letture al mese', foundOn: 'Scoperta il {d}', linksTo: 'Collegata a',
+    sLang: 'Lingua', sTheme: 'Tema', auto: 'Auto', light: 'Chiaro', dark: 'Scuro', sGlass: 'Vetro', full: 'Pieno', calm: 'Opaco', sMotion: 'Movimento', reduced: 'Ridotto',
+    sTimer: 'Gioca a tempo', sTimerSub: 'Spento: nessuna fretta. Acceso: punti in più se rispondi presto.', sLive: 'Testi freschi da Wikipedia', sLiveSub: 'Con la rete, alcuni identikit usano il testo della voce.', sTilt: 'Luce con l’inclinazione', sTiltSub: 'Muovi il telefono per spostare i riflessi.', sSound: 'Suoni', tiltNo: 'Il telefono non ha dato il permesso.',
+    old: 'Primati della versione 0.1', oldSub: 'Punteggi con le regole di prima, non confrontabili.', about: 'Informazioni',
+    aboutText: 'Gioco indipendente: usa contenuti di Wikipedia ma non è affiliato a Wikimedia Foundation né approvato da essa. Wikipedia è un marchio di Wikimedia Foundation. Gli indizi e le curiosità sono scritti per il gioco; i testi presi da Wikipedia sono segnalati, con licenza CC BY-SA 4.0. I tuoi dati restano su questo dispositivo.',
+    how: 'Come si gioca', start: 'Comincia',
+    duelHow: ['Vedi due voci di Wikipedia.', 'Tocca quella che secondo te si legge di più.', 'All’inizio la differenza è grande, poi si assottiglia.'],
+    cluesHow: ['Leggi il primo indizio, il più difficile.', 'Tocca una risposta, oppure chiedi un altro indizio.', 'Prima indovini, più punti prendi: 100, 80, 60, 40, 20.'],
+    routeHow: ['Ogni voce ha dei link verso altre voci.', 'Toccali uno dopo l’altro fino alla meta.', 'Una strada c’è sempre. Meno mosse, più punti.'],
+    catalog: { nature: 'Natura', space: 'Spazio', places: 'Luoghi', history: 'Storia', arts: 'Arti', science: 'Scienza', tech: 'Tecnica', everyday: 'Ogni giorno' }
   },
-
   en: {
-    'app.title': 'Wikipedia Game',
-    'app.subtitle': 'How much do you really know about the world?',
-    'nav.games': '🎮 Games',
-    'nav.home': '← Home',
-
-    'menu.title': 'WIKIPEDIA GAME',
-    'menu.tagline': 'From the most famous articles to the obscure ones.',
-    'menu.subtitle': 'Difficulty grows with fame: start from global icons and end up deep in the encyclopedia.',
-    'menu.mode': 'CHOOSE A MODE',
-    'menu.mode.quiz': 'Quiz',
-    'menu.mode.quiz.desc': 'Read the extract and pick the right title among 4 options from the same tier.',
-    'menu.mode.classic': 'Classic',
-    'menu.mode.classic.desc': 'The old “Know / Don’t know”, now with fame, timer, lives and weighted score.',
-    'menu.preset': 'DIFFICULTY LEVEL',
-    'preset.explorer.name': 'Explorer',
-    'preset.explorer.desc': '15 rounds · Iconic → Known · extra time',
-    'preset.normal.name': 'Normal',
-    'preset.normal.desc': '12 rounds · Iconic → Obscure',
-    'preset.expert.name': 'Expert',
-    'preset.expert.desc': '10 rounds · Famous → Deep',
-    'preset.masochist.name': 'Masochist',
-    'preset.masochist.desc': '10 rounds · Niche → Deep · shorter timer',
-    'menu.start': 'START GAME',
-    'menu.best': 'Best score: {score}',
-    'menu.noBest': 'No record yet: play your first match!',
-    'menu.lang': 'Language',
-    'menu.loading': 'Loading articles…',
-
-    'hud.score': 'Score',
-    'hud.streak': 'Streak',
-    'hud.lives': 'Lives',
-    'hud.round': 'Round',
-    'hud.time': 'Time',
-    'hud.of': '/',
-    'hud.fame': 'Fame index',
-
-    'tier.iconic': 'Iconic',
-    'tier.famous': 'Famous',
-    'tier.known': 'Known',
-    'tier.niche': 'Niche',
-    'tier.obscure': 'Obscure',
-    'tier.deep': 'Deep cut',
-
-    'quiz.prompt': 'Which article is this extract about?',
-    'classic.prompt': 'Do you know this article?',
-    'classic.know': '✅ I know it',
-    'classic.dontknow': '❌ I don’t know',
-    'feedback.correct': 'Correct!',
-    'feedback.wrong': 'Wrong!',
-    'feedback.timeout': 'Time is up!',
-    'feedback.skipped': 'Intellectual honesty',
-    'feedback.next': 'Next article…',
-
-    'hint.title': 'HINTS',
-    'hint.first': 'First letter',
-    'hint.eliminate': 'Remove one',
-    'hint.cost': '−{n} pts',
-    'hint.first.reveal': 'Starts with: {letter}',
-    'hint.eliminate.done': 'Option removed',
-    'hint.disabled': 'No hints left',
-
-    'results.title': 'RESULTS',
-    'results.score': 'Final score',
-    'results.best': 'Best',
-    'results.newBest': 'NEW RECORD!',
-    'results.rank': 'Your level',
-    'results.rank.1': 'Living encyclopedia',
-    'results.rank.2': 'Enlightened scholar',
-    'results.rank.3': 'Curious explorer',
-    'results.rank.4': 'Apprentice',
-    'results.rank.5': 'Freshman',
-    'results.byTier': 'breakdown by tier',
-    'results.correct': 'correct',
-    'results.wrong': 'wrong',
-    'results.skipped': 'skipped',
-    'results.playAgain': 'PLAY AGAIN',
-    'results.menu': 'MENU',
-    'results.open': 'Open on Wikipedia ↗',
-
-    'status.loading': 'Loading articles…',
-    'status.offlineNotice': 'API unreachable: using a local pool of articles.',
-    'status.error': 'Something went wrong. Please retry.',
-    'common.seconds': '{s}s'
+    tagline: 'Encyclopedia articles, held up to the light.',
+    daily: 'Tour of the day', dailySub: '4 duels, 2 identikits and a route. The same for everyone.', dailyDone: 'Done: {s} points. Come back tomorrow, or replay it.',
+    duel: 'More read', duelSub: 'Which of two articles is read more?',
+    clues: 'Identikit', cluesSub: 'Recognise the article from its clues.',
+    route: 'Route', routeSub: 'From one article to another, link by link.',
+    collection: 'Collection', settings: 'Settings', back: 'Back', close: 'Close', next: 'Next', finish: 'Result', again: 'Again', home: 'Home', share: 'Share', copied: 'Copied', portfolio: 'All games',
+    best: 'Best {s}', of: 'of', points: 'points', step: '{a} of {b}',
+    duelQ: 'Which one is read more?', perMonth: 'reads a month', times: '{n} times', duelRight: 'Right', duelWrong: 'It was the other one', duelWhy: '“{a}” gets {n} times as many reads.', or: 'or',
+    period: 'Typical (median) monthly reads on English Wikipedia, December 2025 – November 2026.',
+    cluesQ: 'Which article is this?', clueN: 'Clue {n}', more: 'Another clue', worth: 'worth {n}', cluesRight: 'Found', cluesWrong: 'It was {a}', notThis: 'Not {a}', noMore: 'Last clue', liveTag: 'Text from Wikipedia, title hidden', liveCredit: 'Clues taken from Wikipedia, CC BY-SA 4.0, shortened and with the title hidden.',
+    routeQ: 'Get to', from: 'Start from', here: 'You are at', moves: 'Moves', par: 'shortest {n}', undo: 'Go back', hint: 'Point to a link', giveUp: 'Show the way', routeDone: 'There in {n}', routeGave: 'Here is the way', perfect: 'the shortest way', linkNote: 'Links that really appear in the Wikipedia articles.', routeBest: 'Shortest way',
+    timeUp: 'Time is up', read: 'Read the article', time: 'Time',
+    results: 'Result', newBest: 'New best', discovered: 'Articles discovered', newOnes: '{n} new in your collection',
+    r0: 'Every article read is one more.', r1: 'A good walk among the articles.', r2: 'A fine encyclopedic memory.', r3: 'Almost a living encyclopedia.',
+    found: '{a} of {b} articles', unknown: 'Undiscovered', collectionSub: 'Articles land here when you meet them in play.',
+    extract: 'From the Wikipedia article', load: 'Read how the article begins', loading: 'One moment…', offline: 'No network: the text is not available now.',
+    credit: 'Text from Wikipedia, CC BY-SA 4.0 licence, shortened.', authors: 'Authors and history', views: '{n} reads a month', foundOn: 'Discovered on {d}', linksTo: 'Linked to',
+    sLang: 'Language', sTheme: 'Theme', auto: 'Auto', light: 'Light', dark: 'Dark', sGlass: 'Glass', full: 'Full', calm: 'Solid', sMotion: 'Motion', reduced: 'Reduced',
+    sTimer: 'Play against the clock', sTimerSub: 'Off: no hurry. On: extra points for quick answers.', sLive: 'Fresh text from Wikipedia', sLiveSub: 'When online, some identikits use the article’s own text.', sTilt: 'Light follows tilt', sTiltSub: 'Move the phone to shift the reflections.', sSound: 'Sounds', tiltNo: 'The phone did not give permission.',
+    old: 'Version 0.1 records', oldSub: 'Scores under the old rules, not comparable.', about: 'About',
+    aboutText: 'An independent game: it uses Wikipedia content but is not affiliated with or endorsed by the Wikimedia Foundation. Wikipedia is a trademark of the Wikimedia Foundation. Clues and curiosities are written for the game; text taken from Wikipedia is marked, under the CC BY-SA 4.0 licence. Your data stays on this device.',
+    how: 'How to play', start: 'Start',
+    duelHow: ['You see two Wikipedia articles.', 'Tap the one you think is read more.', 'The gap is wide at first, then it narrows.'],
+    cluesHow: ['Read the first clue, the hardest one.', 'Tap an answer, or ask for another clue.', 'The sooner you guess, the more you score: 100, 80, 60, 40, 20.'],
+    routeHow: ['Every article has links to other articles.', 'Tap them one after another until you reach the goal.', 'There is always a way. Fewer moves, more points.'],
+    catalog: { nature: 'Nature', space: 'Space', places: 'Places', history: 'History', arts: 'Arts', science: 'Science', tech: 'Technology', everyday: 'Everyday' }
   }
 };
-
-const listeners = new Set();
-
-function storedLang() {
-  try {
-    const v = localStorage.getItem('site_lang') || localStorage.getItem('lang');
-    if (v === 'it' || v === 'en') return v;
-  } catch (e) { /* ignore */ }
-  try { return (navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'; }
-  catch (e) { return 'en'; }
+let lang = 'it';
+export function setLang(l) { lang = l; document.documentElement.lang = l; }
+export function getLang() { return lang; }
+export function t(key, vars = {}) {
+  let s = T[lang][key] ?? key;
+  if (typeof s === 'string') for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+  return s;
 }
-
-let current = storedLang();
-
-export function getLang() { return current; }
-
-export function setLang(lang) {
-  if (lang !== 'it' && lang !== 'en') return;
-  current = lang;
-  try {
-    localStorage.setItem('site_lang', lang);
-    localStorage.setItem('lang', lang);
-  } catch (e) { /* ignore */ }
-  listeners.forEach(fn => { try { fn(lang); } catch (e) { /* ignore */ } });
-}
-
-export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-
-export function t(key, vars) {
-  let value = (DICT[current] && DICT[current][key]) || DICT.en[key] || key;
-  if (vars) Object.keys(vars).forEach(k => {
-    value = value.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
-  });
-  return value;
-}
+export function num(n, digits = 0) { return new Intl.NumberFormat(lang, { maximumFractionDigits: digits, minimumFractionDigits: 0, useGrouping: 'always' }).format(n); }
