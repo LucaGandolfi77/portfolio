@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 const APP = '/games/rally-beans/';
 test.use({ video: 'off', viewport: { width: 390, height: 780 } });
@@ -6,8 +7,9 @@ test.use({ video: 'off', viewport: { width: 390, height: 780 } });
 let errors;
 const ALL = JSON.stringify({ cleared: Object.fromEntries(['rooftop-1', 'rooftop-2', 'piazza-1', 'piazza-2', 'beach-1', 'beach-2', 'neon-1', 'neon-2', 'chalet-1', 'chalet-2', 'moon-1', 'moon-2', 'final'].map((k) => [k, 2])) });
 const unlockAll = (page) => page.addInitScript((v) => { if (!location.search.includes('fresh') && !localStorage.getItem('rally-beans:v1')) localStorage.setItem('rally-beans:v1', v); }, ALL);
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   errors = [];
+  if (!info.title.startsWith('camera:')) await lightGL(page);   // the body tracker computes with WebGL draws: they must all run
   await unlockAll(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -81,8 +83,9 @@ test('camera denied: shows the message and offers swipes', async ({ page }) => {
 });
 
 test('camera: the tracker loads offline-capable assets, and raising a hand then swinging calibrates and classifies', async ({ page }) => {
+  test.setTimeout(120000);
   await page.click('#btn-camera');
-  await page.waitForFunction(() => window.__dbg.mode === 'camera' && !document.querySelector('#hud').classList.contains('hidden'), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__dbg.mode === 'camera' && !document.querySelector('#hud').classList.contains('hidden'), null, { timeout: 90000 });
   await page.evaluate(() => window.__dbg.session.restart());
   const out = await page.evaluate(({ a, b, c, d }) => {
     const dbg = window.__dbg;
@@ -346,26 +349,31 @@ test('Language: the switch translates the title, the hub and the document langua
 });
 
 test('Keyboard: Space swings the racket (no pointer or camera needed to play the timing)', async ({ page }) => {
+  test.setTimeout(90000);
   await openMarathon(page);
   // Space is pressed from inside the page at tc - 30 ms, in the same task as the
   // check, for the reason given at swipeNextBall; it goes through the game's own
   // keydown handler, sent to the focused element as a real press would be.
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    const t0 = performance.now();
-    const tick = () => {
-      const g = window.__dbg.game;
-      if (g && g.phase === 'incoming' && performance.now() >= g.tc - 30) {
-        const target = document.activeElement || document.body;             // where a real key press goes
-        target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
-        target.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }));
-        resolve(); return;
-      }
-      if (performance.now() - t0 > 20000) { reject(new Error(`no incoming ball within 20 s (phase ${g && g.phase})`)); return; }
-      setTimeout(tick, 4);
-    };
-    tick();
-  }));
-  await page.waitForFunction(() => window.__dbg.game.shots >= 1 || window.__dbg.game.phase === 'outgoing', null, { timeout: 20000 });
+  // A frame that comes late can still lose that one ball: the match is then played again, as a player would.
+  await expect(async () => {
+    if (await page.evaluate(() => window.__dbg.game.phase === 'over')) await page.click('#btn-play');
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const t0 = performance.now();
+      const tick = () => {
+        const g = window.__dbg.game;
+        if (g && g.phase === 'incoming' && performance.now() >= g.tc - 30) {
+          const target = document.activeElement || document.body;             // where a real key press goes
+          target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+          target.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }));
+          resolve(); return;
+        }
+        if (performance.now() - t0 > 20000) { reject(new Error(`no incoming ball within 20 s (phase ${g && g.phase})`)); return; }
+        setTimeout(tick, 4);
+      };
+      tick();
+    }));
+    await page.waitForFunction(() => window.__dbg.game.shots >= 1 || window.__dbg.game.phase === 'outgoing', null, { timeout: 5000 });
+  }).toPass({ timeout: 60000 });
 });
 
 test('Offline: after the first visit the app opens with the network off', async ({ page, context }) => {

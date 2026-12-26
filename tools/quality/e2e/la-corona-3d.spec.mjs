@@ -10,7 +10,8 @@ const DIST = join(ROOT, 'projects', 'la-corona-e-la-testa-v2', 'dist', 'index.ht
 const APP = '/projects/la-corona-e-la-testa-v2/dist/';
 
 test.skip(!existsSync(DIST), 'build the film first: cd projects/la-corona-e-la-testa-v2 && npm run build');
-test.use({ video: 'off' });
+/* One pixel per CSS point also on the emulated phone: every shot is still drawn, with a ninth of the pixels. */
+test.use({ video: 'off', deviceScaleFactor: 1 });
 /* Every set is built and rendered in software (SwiftShader) here: slow, so generous. */
 test.setTimeout(360_000);
 

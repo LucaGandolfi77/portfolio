@@ -227,7 +227,9 @@ async function boot() {
     b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); FX[key]?.(); }); paint(); b.paint = paint;
   }
   $('set-reset').addEventListener('click', () => { keymap = sanitize(null); settings.keys = null; saveSettings(); input?.setMap(keymap); paintKeys(); paintBinds(); $('bind-msg').textContent = ''; });
-  sound.onCaption((k) => { if (!settings.captions) return; const n = performance.now(); if (n - (capT[k] || 0) < 1800) return; capT[k] = n; const c = $('caption'); c.textContent = t('cap.' + k); c.classList.remove('hidden'); clearTimeout(c.h); c.h = setTimeout(() => c.classList.add('hidden'), 1600); });
+  // one caption at a time, each readable: a sound that follows closely (the chime of an achievement after a meow) waits its turn instead of wiping the first
+  const capQ = [], capNext = () => { const c = $('caption'), k = capQ.shift(); if (!k) { c.classList.add('hidden'); c.h = 0; return; } c.textContent = t('cap.' + k); c.classList.remove('hidden'); c.h = setTimeout(capNext, capQ.length ? 1200 : 1600); };
+  sound.onCaption((k) => { if (!settings.captions) return; const n = performance.now(); if (n - (capT[k] || 0) < 1800) return; capT[k] = n; if (capQ.length < 3) capQ.push(k); if (!$('caption').h) capNext(); });
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : (sound.unlock(), closet.open({ start: () => start('new') }))); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
   const guest = decodeVisit(location.hash); if (guest && isWorth(guest)) visitRoom.open(guest); else show('title');
