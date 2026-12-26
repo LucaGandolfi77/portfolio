@@ -1,0 +1,81 @@
+// All sound is made here: water, wind, bells, a slow music in a lagoon mode, one short motif per resident.
+const N = (m) => 440 * 2 ** ((m - 69) / 12);
+const MODE = [0, 2, 3, 5, 7, 9, 10]; // dorian on D
+const deg = (d, base = 50) => base + MODE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+const VOICE = { // instrument, motif in scale degrees, register
+  bruna: ['legno', [0, 0, 4], 50], ettore: ['mantice', [4, 5, 4, 7], 50], olmo: ['flauto', [7, 9, 8, 11, 9], 62], ide: ['corda', [4, 2, 1, 0], 50],
+  vasco: ['vetro', [9, 7, 8], 62], mirta: ['corda', [0, 2, 4, 2], 50], nives: ['vetro', [4, 0, 1, -3], 62], tu: ['aria', [0, 4], 50]
+};
+const CHORDS = [[0, 4, 9], [3, 7, 12], [-1, 3, 8], [1, 5, 10], [0, 4, 9], [-2, 2, 7]];
+
+export class Audio {
+  constructor(o) { this.o = o; this.ctx = null; }
+  unlock() {
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.().catch(() => {}); return; }
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not offered here */ }
+    const c = this.ctx = new C(); c.resume?.().catch(() => {});
+    this.master = c.createDynamicsCompressor(); this.master.threshold.value = -16; this.master.ratio.value = 5; this.master.connect(c.destination);
+    this.mus = c.createGain(); this.sfx = c.createGain(); this.mus.connect(this.master); this.sfx.connect(this.master);
+    // small room: two feedback delays
+    this.wet = c.createGain(); this.wet.gain.value = 0.32; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300; this.wet.connect(lp);
+    for (const [dt, fb] of [[0.19, 0.42], [0.31, 0.36]]) { const d = c.createDelay(1), g = c.createGain(); d.delayTime.value = dt; g.gain.value = fb; lp.connect(d); d.connect(g); g.connect(d); d.connect(this.mus); }
+    const b = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) { q = q * 0.96 + (Math.random() * 2 - 1) * 0.12; d[i] = q; }
+    this.beds = {}; for (const [k, type, f, Q] of [['acqua', 'bandpass', 420, 0.7], ['vento', 'bandpass', 900, 0.5], ['pioggia', 'highpass', 2600, 0.3]]) { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = k === 'pioggia' ? 1.6 : 0.8; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = Q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.sfx); s.start(); this.beds[k] = { g, fl }; }
+    this.volumes(); this.next = c.currentTime + 1.5; this.bar = 0; this.beat = 0;
+  }
+  volumes() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mus.gain.setTargetAtTime(this.o().music / 100 * 0.5, t, 0.1); this.sfx.gain.setTargetAtTime(this.o().sound / 100 * 0.8, t, 0.1); }
+  tone(f, t, dur, vol, type = 'corda', out = this.mus, send = 1) {
+    const c = this.ctx, g = c.createGain(); g.connect(out); if (send) { const w = c.createGain(); w.gain.value = send; g.connect(w); w.connect(this.wet); }
+    const osc = (ty, r, v, det = 0) => { const o = c.createOscillator(), a = c.createGain(); o.type = ty; o.frequency.value = f * r; o.detune.value = det; a.gain.value = v; o.connect(a); a.connect(g); o.start(t); o.stop(t + dur + 0.1); return [o, a]; };
+    const env = (at, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(at + 0.05, dec)); };
+    if (type === 'corda') { env(0.006, dur); osc('triangle', 1, 0.8); const [, a] = osc('sine', 2, 0.35); a.gain.setTargetAtTime(0, t, 0.12); const [, b] = osc('sine', 3.01, 0.18); b.gain.setTargetAtTime(0, t, 0.05); }
+    else if (type === 'vetro') { env(0.004, dur); osc('sine', 1, 0.8); const [, a] = osc('sine', 2.76, 0.3); a.gain.setTargetAtTime(0, t, 0.25); const [, b] = osc('sine', 5.4, 0.12); b.gain.setTargetAtTime(0, t, 0.08); }
+    else if (type === 'legno') { env(0.003, Math.min(dur, 0.35)); osc('sine', 1, 1); const [, a] = osc('sine', 3.9, 0.4); a.gain.setTargetAtTime(0, t, 0.02); }
+    else if (type === 'flat') { env(0.005, dur); osc('sine', 1, 1); }
+    else { // sustained: mantice, flauto, aria
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (type === 'aria' ? dur * 0.4 : 0.05)); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      if (type === 'mantice') { osc('sawtooth', 1, 0.16, -5); osc('square', 1, 0.1, 5); osc('sine', 2, 0.3); } else if (type === 'flauto') { osc('sine', 1, 0.8); osc('triangle', 2, 0.08); } else { osc('sine', 1, 0.7, -4); osc('triangle', 1, 0.22, 6); osc('sine', 1.5, 0.12); }
+    }
+    setTimeout(() => g.disconnect(), (t - c.currentTime + dur + 1.5) * 1000);
+  }
+  hit(t, dur, vol, f0, f1, Q = 1, type = 'bandpass') { const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.playbackRate.value = 1.4; fl.type = type; fl.Q.value = Q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.sfx); s.start(t, Math.random() * 2, dur + 0.1); }
+  /** Called every frame. */
+  update(sim, near) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const s = sim.s, t = c.currentTime, inn = s.player.in ? 0.25 : 1;
+    if (t - (this.bedT || 0) > 0.4) { this.bedT = t; const flow = sim.waterY !== [-1.4, 0, 0.9][s.level] ? 1 : 0; this.beds.acqua.g.gain.setTargetAtTime((0.1 + near * 0.35 + flow * 0.7) * inn, t, 0.6); this.beds.acqua.fl.frequency.setTargetAtTime(420 + flow * 260 + Math.sin(t * 0.7) * 90, t, 0.5); this.beds.vento.g.gain.setTargetAtTime((s.weather === 'vento' ? 0.5 : 0.09) * inn * (0.7 + 0.3 * Math.sin(t * 0.4)), t, 1); this.beds.pioggia.g.gain.setTargetAtTime(s.weather === 'pioggia' ? 0.5 * inn : 0, t, 1);
+      if (!s.player.in && Math.random() < 0.05) this.wild(s, t); }
+    while (this.next < t + 0.3) this.music(s, this.next);
+  }
+  wild(s, t) { // far-off calls
+    if (s.phase === 3) { if (s.season < 3) for (let i = 0; i < 3; i++) this.tone(2100 + Math.random() * 60, t + i * 0.09, 0.06, 0.02, 'flauto', this.sfx, 0); return; }
+    const b = 1300 + Math.random() * 900; for (let i = 0; i < 2 + Math.random() * 3; i++) this.tone(b * (1 + 0.12 * (i % 2)), t + i * 0.16, 0.11, 0.022, 'flauto', this.sfx, 0.4);
+  }
+  music(s, t) {
+    const spb = s.phase === 3 ? 0.62 : s.phase === 1 ? 0.46 : 0.53, R = Math.random, ch = CHORDS[this.bar % CHORDS.length], b = this.beat;
+    if (b === 0) { this.rest = R() < 0.18; for (const d of ch.slice(0, 2)) this.tone(N(deg(d, 38 + (s.phase === 3 ? 0 : 12))), t, spb * 6.4, 0.075, 'aria', this.mus, 0.5); }
+    if (!this.rest) {
+      if ([0, 2, 3, 5].includes(b) && R() < 0.86) this.tone(N(deg(ch[b % 3], 50)), t, 1.7, 0.12, 'corda', this.mus, 0.5);
+      if (R() < (s.phase === 1 ? 0.42 : 0.3) && b !== 1) { this.mel = Math.max(4, Math.min(13, (this.mel ?? 7) + [-2, -1, -1, 1, 1, 2, 3][R() * 7 | 0])); this.tone(N(deg(this.mel, 50)), t, 2, 0.085, s.phase === 3 ? 'vetro' : s.season === 2 ? 'mantice' : 'corda', this.mus, 0.9); }
+    }
+    this.next = t + spb; this.beat = (b + 1) % 6; if (!this.beat) this.bar++;
+  }
+  motif(who) { if (!this.ctx) return; const v = VOICE[who] || VOICE.tu, t = this.ctx.currentTime + 0.02; v[1].forEach((d, i) => this.tone(N(deg(d, v[2])), t + i * 0.135, v[0] === 'mantice' || v[0] === 'flauto' ? 0.2 : 0.8, v[0] === 'legno' ? 0.4 : 0.17, v[0], this.sfx, 0.4)); }
+  play(k, n = 0) {
+    if (!this.ctx) return; const t = this.ctx.currentTime + 0.005, S = this.sfx, T = (f, d, dur, v, ty, w = 0.3) => this.tone(f, t + d, dur, v, ty, S, w);
+    if (k === 'bell') { for (let i = 0; i <= n; i++) for (const [r, v, dd] of [[1, 0.22, 3.4], [2.01, 0.14, 2.2], [2.42, 0.1, 1.6], [3.02, 0.07, 1], [0.5, 0.12, 3.8]]) this.tone(294 * r, t + i * 0.85, dd, v, 'flat', S, 0.6); }
+    else if (k === 'got') { T(N(deg(7 + n % 3)), 0, 0.4, 0.2, 'legno'); T(N(deg(11)), 0.08, 0.5, 0.14, 'corda'); }
+    else if (k === 'knot') [7, 9, 11, 14].forEach((d, i) => T(N(deg(d)), i * 0.09, 1.1, 0.15, 'corda', 0.8));
+    else if (k === 'drew') [4, 7, 8, 11].forEach((d, i) => T(N(deg(d, 62)), i * 0.12, 1.3, 0.1, 'vetro', 0.8));
+    else if (k === 'pencil') this.hit(t, 0.16, 0.13, 3000 + Math.random() * 1500, 4600, 2);
+    else if (k === 'place') { T(130, 0, 0.3, 0.5, 'legno'); this.hit(t, 0.14, 0.3, 700, 200); }
+    else if (k === 'tick') T(620, 0, 0.12, 0.13, 'legno', 0);
+    else if (k === 'click') { T(180 + n * 14, 0, 0.12, 0.3, 'legno', 0); this.hit(t, 0.05, 0.25, 1900, 900, 2); }
+    else if (k === 'gate') { this.hit(t, 2.6, 0.9, 260, 900, 0.6); T(73, 0, 1.4, 0.3, 'mantice'); }
+    else if (k === 'no') { T(N(deg(1)), 0, 0.2, 0.14, 'legno'); T(N(deg(0)), 0.1, 0.3, 0.14, 'legno'); }
+    else if (k === 'flap') for (let i = 0; i < 5; i++) this.hit(t + i * 0.09, 0.08, 0.35, 900, 400);
+    else if (k === 'acqua') this.hit(t, 0.16, 0.3, 500, 1500, 1.2); else if (k === 'terra') this.hit(t, 0.07, 0.12, 500, 240); else if (k === 'legno') T(150 + Math.random() * 40, 0, 0.09, 0.13, 'legno', 0);
+    else if (k === 'remo') this.hit(t, 0.5, 0.3, 380, 1100, 0.8); else if (k === 'door') { T(110, 0, 0.2, 0.4, 'legno'); T(92, 0.14, 0.3, 0.4, 'legno'); }
+    else if (k === 'fine') [0, 4, 7, 9, 11, 14, 16].forEach((d, i) => T(N(deg(d)), i * 0.2, 2.6, 0.16, i % 2 ? 'vetro' : 'corda', 0.9));
+  }
+}

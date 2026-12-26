@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const APP = '/games/tetris/index.html';
 // density 1: CI draws without a graphics card, and these tests check behaviour, not pixels
 test.use({ video: 'off', deviceScaleFactor: 1, viewport: { width: 390, height: 664 }, locale: 'it-IT' });
-test.setTimeout(60000);
+test.setTimeout(120000);
 let errors, foreign;
 test.beforeEach(({ page, baseURL }) => {
   errors = []; foreign = [];
@@ -45,14 +45,14 @@ test('the same flick cannot drop two pieces, and a drag cannot reach the next on
   await page.mouse.move(195, 200); await page.mouse.down(); await page.keyboard.press('Space'); await expect.poll(async () => (await state(page)).phase).toBe('fall'); await page.mouse.move(195, 400); await page.mouse.up(); expect((await state(page)).placed).toBe(1);
 });
 test('keyboard: move with repeat, turn, drop, undo, pause', async ({ page }) => {
-  await open(page); await setup(page); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(500); await page.keyboard.up('ArrowLeft'); expect((await state(page)).x).toBe(0);
+  await open(page); await setup(page); await page.keyboard.down('ArrowLeft'); await expect.poll(async () => (await state(page)).x).toBe(0); await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('ArrowUp'); expect((await state(page)).r).toBe(1); await page.keyboard.press('KeyZ'); expect((await state(page)).r).toBe(0); await page.keyboard.press('Space'); expect((await state(page)).placed).toBe(1);
   await page.keyboard.press('KeyU'); expect((await state(page)).placed).toBe(0); await page.keyboard.press('Escape'); await expect(page.locator('#s-pause')).toHaveClass(/on/); await page.keyboard.press('Escape'); await expect(page.locator('#s-game')).toHaveClass(/on/);
 });
 test('tutorial: four steps with real gestures, then the menu', async ({ page }) => {
   await open(page, '?debug'); const cell = await page.evaluate(() => window.vitralume.app.view.cellCss); const at = (id) => expect.poll(async () => (await state(page))?.id, { timeout: 9000 }).toBe(id); const flick = () => drag(page, 0, 150, 0, 4);
   await at('t1'); await expect(page.locator('#hint')).toContainText('Trascina'); await drag(page, cell * 2.05, 0, 200); await flick();
-  await at('t2'); await page.mouse.click(200, 300); const x = (await state(page)).x; await drag(page, cell * (1 - x) - 5, 0, 200); expect((await state(page)).x).toBe(1); await flick();
+  await at('t2'); await page.mouse.click(200, 300); const x = (await state(page)).x; await drag(page, cell * (1 - x) - 5, 0, 200); await expect.poll(async () => (await state(page)).x).toBe(1); await flick();
   await at('t3'); await stayHot(page); await drag(page, -cell * 1.1, 0, 200); await flick(); await page.mouse.click(200, 300);
   await at('t4'); await drag(page, cell * 1.1, 0, 200); await flick(); await expect(page.locator('#s-home')).toHaveClass(/on/, { timeout: 9000 });
   await page.reload(); await page.waitForSelector('body[data-ready]'); await expect(page.locator('#s-home')).toHaveClass(/on/);

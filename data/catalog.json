@@ -318,26 +318,6 @@
       "pwa": null
     },
     {
-      "id": "animal-crossing",
-      "type": "game",
-      "title": "Animal Crossing Experiment",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
-      "url": "games/animal-crossing/index.html",
-      "dir": "games/animal-crossing",
-      "source": "games/animal-crossing/version.json",
-      "readme": "games/animal-crossing/README.md",
-      "changelog": "games/animal-crossing/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/animal-crossing/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/animal-crossing/manifest.webmanifest",
-        "serviceWorker": "games/animal-crossing/sw.js"
-      }
-    },
-    {
       "id": "anime-fishing",
       "type": "game",
       "title": "Sakura Tide — Anime Fishing",
@@ -1649,6 +1629,26 @@
       "pwa": {
         "manifest": "games/la-pittura-mai-finita/manifest.webmanifest",
         "serviceWorker": "games/la-pittura-mai-finita/sw.js"
+      }
+    },
+    {
+      "id": "laguna",
+      "type": "game",
+      "title": "Mezzacqua",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-26",
+      "url": "games/laguna/index.html",
+      "dir": "games/laguna",
+      "source": "games/laguna/version.json",
+      "readme": "games/laguna/README.md",
+      "changelog": "games/laguna/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/laguna/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/laguna/manifest.webmanifest",
+        "serviceWorker": "games/laguna/sw.js"
       }
     },
     {

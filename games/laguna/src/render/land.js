@@ -1,0 +1,155 @@
+// The lagoon itself: height field, water at any level, boardwalks and everything that grows.
+import * as THREE from '../../vendor/three.js';
+import { U, solid, leaf } from './shade.js';
+import { heights, GRID, HALF, ground, zoneAt, DECKS, DECK_Y, BUILDINGS, BRICOLE, PLACES, inBox, onDeck, MUD } from '../sim/world.js';
+import { hash2, noise2 } from '../sim/rng.js';
+
+const NOISE = `float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }\n`;
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const PATHS = [['molo', 'ide'], ['molo', 'piazza'], ['piazza', 'lavagna'], ['piazza', 'tavolo'], ['tavolo', 'mirta'], ['piazza', 'posta'], ['posta', 'bruna'], ['lavagna', 'nord'], ['casa', 'ruota'], ['nord2', 'ruota'], ['fornoRiva', 'forno'], ['piazza', 'pozzo']];
+
+export function terrain() {
+  const col = { grass: new THREE.Color('#a7a862'), grass2: new THREE.Color('#8a9a54'), path: new THREE.Color('#d8c39a'), shore: new THREE.Color('#cbb68c'), mud: new THREE.Color('#9c8f74'), deep: new THREE.Color('#5f6f62'), marsh: new THREE.Color('#9c8f58'), marsh2: new THREE.Color('#a8694a'), salt: new THREE.Color('#ebe4d6'), bank: new THREE.Color('#a08a68'), soft: new THREE.Color('#6f6252'), reed: new THREE.Color('#8d8a55') };
+  const P = { ...PLACES, nord: [-9, -11], nord2: [-14, -19.5] };
+  const seg = PATHS.map(([a, b]) => [P[a], P[b]]), sd = (x, z) => { let m = 9; for (const [a, b] of seg) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; };
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uTime: U.time, uWater: U.water, uWet: U.wet, uGrass: U.grass, uCau: U.caustic });
+    s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(position,1.)).xyz;');
+    s.fragmentShader = 'varying vec3 vW; uniform float uTime,uWater,uWet,uCau; uniform vec3 uGrass;\n' + NOISE + s.fragmentShader.replace('#include <color_fragment>', `
+      vec3 c = vColor.rgb; float gr = vColor.a;
+      float n = n2(vW.xz * 1.7), f = n2(vW.xz * 9.);
+      c *= .9 + .16 * n + .1 * f;
+      c = mix(c, c * uGrass, gr);
+      c = mix(c, c * (.82 + .3 * step(.62, n2(vW.xz * vec2(16., 5.)))), gr * .55);           // brushed grass
+      float rib = sin((vW.y * 46. + n * 5. + vW.x * 1.1 + vW.z * 1.7) );                       // sand ribs left by the tide
+      float low = smoothstep(-.35, -.7, vW.y) * (1. - gr);
+      c *= 1. - low * .13 * smoothstep(.2, .8, rib);
+      float wet = smoothstep(uWet + .06, uWet - .1, vW.y + (n - .5) * .16) * (1. - gr * .4);
+      c *= mix(vec3(1.), vec3(.62, .66, .68), wet);
+      float d = uWater - vW.y;
+      if (d > 0.) { vec2 q = vW.xz * 1.5; float a = abs(sin(q.x + 1.7 * sin(q.y * .8 + uTime * .7)) + sin(q.y * 1.2 - 1.4 * sin(q.x * .7 - uTime * .6)));
+        c += vec3(.5, .55, .42) * smoothstep(.16, .0, a) * exp(-d * 1.1) * smoothstep(0., .25, d) * .5 * uCau; }
+      diffuseColor.rgb = c;`);
+  };
+  const g = new THREE.Group(), CH = 6, S = (GRID - 1) / CH;
+  const nx = (i, j) => heights[Math.min(GRID - 1, Math.max(0, j)) * GRID + Math.min(GRID - 1, Math.max(0, i))];
+  const c = new THREE.Color(), v = new THREE.Vector3();
+  for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) {
+    const n = S + 1, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), cl = new Float32Array(n * n * 4), idx = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const gi = ci * S + i, gj = cj * S + j, x = gi / 2 - HALF, z = gj / 2 - HALF, h = nx(gi, gj), k = j * n + i;
+      pos.set([x, h, z], k * 3);
+      v.set(nx(gi - 1, gj) - nx(gi + 1, gj), 2, nx(gi, gj - 1) - nx(gi, gj + 1)).normalize(); nor.set([v.x, v.y, v.z], k * 3);
+      const zone = zoneAt(x, z), w = noise2(x * 0.3, z * 0.3);
+      c.copy(col.deep).lerp(col.mud, smooth(-1.9, -1.1, h)).lerp(col.shore, smooth(-0.75, 0.25, h));
+      let gr = 0;
+      if (zone === 'saline' && Math.abs(x - 28) < 11 && Math.abs(z + 9) < 9) c.lerp(h > -0.12 ? col.bank : col.salt, 0.92);
+      else if (zone === 'barena') { const t = smooth(-0.05, 0.12, h); c.lerp(col.marsh, t).lerp(col.marsh2, t * smooth(0.5, 0.7, w) * 0.7); gr = t * 0.75; }
+      else if (zone === 'canneto') { const t = smooth(-0.35, 0, h); c.lerp(col.reed, t * 0.8); gr = t * 0.5; }
+      const md = Math.hypot(x - MUD.x, z - MUD.z); if (md > MUD.r0 - 1 && md < MUD.r1 + 1) c.lerp(col.soft, 0.8);
+      const t = smooth(0.95, 1.25, h + (w - 0.5) * 0.3);
+      if (t > 0) { c.lerp(w > 0.5 ? col.grass : col.grass2, t); gr = Math.max(gr, t); const p = smooth(1.25, 0.6, sd(x, z) + (noise2(x * 1.1, z * 1.1) - 0.5) * 0.7); c.lerp(col.path, p * 0.9 * t); gr *= 1 - p; }
+      cl.set([c.r, c.g, c.b, gr], k * 4);
+      if (i < S && j < S) idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+    }
+    const ge = new THREE.BufferGeometry();
+    ge.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ge.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ge.setAttribute('color', new THREE.BufferAttribute(cl, 4)); ge.setIndex(idx);
+    const m = new THREE.Mesh(ge, mat); m.receiveShadow = true; g.add(m);
+  }
+  return g;
+}
+
+function half(v) { // float to half float, enough for heights
+  if (v === 0) return 0; const s = v < 0 ? 0x8000 : 0; v = Math.abs(v); let e = Math.floor(Math.log2(v)); if (e < -14) return s; return s | ((e + 15) << 10) | Math.round((v / 2 ** e - 1) * 1024) % 1024;
+}
+export function water(sky) {
+  const data = new Uint16Array(GRID * GRID); for (let i = 0; i < data.length; i++) data[i] = half(heights[i]);
+  const tex = new THREE.DataTexture(data, GRID, GRID, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: true,
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uH: { value: tex }, uTime: U.time, uWater: U.water, uWind: U.wind, uFlow: { value: 0 }, deep: { value: sky.deep }, shallow: { value: sky.shallow }, hor: { value: sky.hor }, top: { value: sky.top }, sunC: { value: sky.sun.color }, dir: { value: sky.dir }, uPl: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: U.glow },
+    vertexShader: `varying vec3 vW; #include <fog_pars_vertex>
+      void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>
+      }`.replace(/ #include/g, '\n#include').replace(/>\n?\s*void/g, '>\nvoid'),
+    fragmentShader: `uniform sampler2D uH; uniform float uTime,uWater,uWind,uFlow,uLamp; uniform vec3 deep,shallow,hor,top,sunC,dir; uniform vec4 uPl; varying vec3 vW;
+#include <fog_pars_fragment>
+${NOISE}
+void main(){
+  vec2 uv = (vW.xz + ${HALF.toFixed(1)}) * 2. / ${GRID.toFixed(1)} + .5 / ${GRID.toFixed(1)};
+  float h = texture2D(uH, uv).r; vec2 o = abs(vW.xz); float out1 = smoothstep(44., 48., max(o.x, o.y)); h = mix(h, -3., out1);
+  float d = uWater - h; if (d < .004) discard;
+  float t = uTime;
+  vec3 V = normalize(cameraPosition - vW);
+  float w1 = n2(vW.xz * .55 + vec2(t * .22, t * .1)), w2 = n2(vW.xz * 1.6 - vec2(t * .3, -t * .16));
+  vec3 N = normalize(vec3((w1 - .5) * .22 + (w2 - .5) * .16, 1., (w2 - .5) * .22 + (w1 - .5) * .1));
+  float fr = pow(1. - max(dot(N, V), 0.), 3.);
+  float k = 1. - exp(-d * 1.15);
+  vec3 c = mix(shallow, deep, k);
+  c = mix(c, mix(hor, top, .35), .16 + fr * .75);
+  // horizontal brush strokes of light, denser towards the sun
+  float st = n2(vec2(vW.x * .55 + t * .12, vW.z * 3.4 - t * .25)) * .65 + n2(vec2(vW.x * 1.5 - t * .2, vW.z * 8. + t * .2)) * .35;
+  vec3 H = normalize(dir + V); float sp = pow(max(dot(N, H), 0.), 60.);
+  c += mix(hor, sunC, .6) * smoothstep(.66, .7, st) * (.1 + sp * .9);
+  c -= .045 * smoothstep(.34, .3, st);
+  // engraved lines following the shore, moving with the level
+  float e = d + (w2 - .5) * .1;
+  float ln = smoothstep(.75, .95, sin(e * 26. - t * (1.1 + uFlow * 5.) )) * smoothstep(.62, .08, e) * .5;
+  float foam = smoothstep(.075, .03, e) + ln;
+  c = mix(c, mix(vec3(1.), hor, .35) * (.55 + .45 * clamp(sunC.g, .5, 1.)) , clamp(foam, 0., 1.) * .85);
+  // rings around the player
+  if (uPl.w > 0.) { float r = length(vW.xz - uPl.xy); c += hor * smoothstep(.8, 1., sin(r * 9. - t * 7.)) * smoothstep(uPl.w, .3, r) * .35 * uPl.z; }
+  gl_FragColor = vec4(c, clamp(.38 + k * .62 + foam * .4 + fr * .3, 0., .97) * smoothstep(0., .05, d));
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`
+  });
+  const geo = new THREE.PlaneGeometry(500, 500, 1, 1).rotateX(-Math.PI / 2), m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.frustumCulled = false;
+  return m;
+}
+
+/** Things that never move: buildings, posts, boardwalks. */
+export function fixed(geo, group) {
+  const add = (n, x, y, z, r = 0, s = 1, mat = solid) => { const m = new THREE.Mesh(geo[n], mat); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; group.add(m); return m; };
+  const NAME = { casa: 'casa', chiusa: 'chiusa', ide: 'casaide', posta: 'posta', mirta: 'casamirta', bruna: 'casabruna', forno: 'forno', nives: 'casanives', relitto: 'relitto', pozzo: 'pozzo', lavagna: 'lavagna' };
+  for (const b of BUILDINGS) { const y = b.id === 'chiusa' ? 0.55 : b.id === 'relitto' ? -1.05 : Math.min(ground(b.x, b.z), 1.6) - 0.06; add(NAME[b.id], b.x, y, b.z, b.r, b.id === 'relitto' ? 0.95 : 1); }
+  add('tavolata', -4.2, ground(-4.2, 0.9), 0.95, 0.06); add('ortosalato', -13, ground(-12, 2.4) - 0.1, 2.6, 0.2, 0.9); add('campana', 1.2, ground(1.2, -6.6), -6.8);
+  add('sasso', 13.6, ground(13.6, 1.4), 1.4, 1); add('sasso', -14, ground(-14, -7), -7, 2, 1.3); add('sasso', 26, ground(26, 26), 26.4, 0.4, 1.2); add('sasso', -25.5, ground(-25.5, -21), -21, 3);
+  const inst = (n, list, mat = solid, cast = true) => { const m = new THREE.InstancedMesh(geo[n], mat, list.length), o = new THREE.Object3D(); list.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.rotation.set(0, p[3] || 0, 0); o.scale.setScalar(p[4] || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); return m; };
+  inst('bricola', BRICOLE.map(([x, z], i) => [x, 0.45, z, i * 1.3, 1]));
+  const boards = [], posts = [];
+  for (const d of DECKS) { const L = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) + 0.8, r = Math.atan2(d.b[0] - d.a[0], d.b[1] - d.a[1]), n = Math.round(L); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * L - 0.4, x = d.a[0] + Math.sin(r) * t, z = d.a[1] + Math.cos(r) * t; if (ground(x, z) > DECK_Y - 0.06) continue; boards.push([x, DECK_Y, z, r]); if (i % 2 === 0) for (const s of [-1, 1]) posts.push([x + Math.cos(r) * s * (d.w + 0.02), DECK_Y, z - Math.sin(r) * s * (d.w + 0.02), i]); } }
+  inst('passerella', boards); inst('palo', posts);
+  return { inst };
+}
+
+/** Plants. density 0..1 follows the quality level. */
+export function plants(geo, group, inst) {
+  const spots = (n, x0, z0, x1, z1, ok, seed) => { const out = []; for (let i = 0; i < n * 12 && out.length < n; i++) { const x = x0 + hash2(i, seed) * (x1 - x0), z = z0 + hash2(seed, i + 77) * (z1 - z0), h = ground(x, z); if (ok(h, x, z)) out.push([x, h - 0.02, z, hash2(i, 5) * 6.28, 0.75 + hash2(9, i) * 0.5]); } return out; };
+  const clear = (x, z, r = 0.8) => !onDeck(x, z) && !BUILDINGS.some((b) => inBox(b, x, z, r)) && !Object.values(PLACES).some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.3);
+  const lane = (x, z) => Math.abs(z - 2 - Math.sin(x * 0.4) * 2) > 1.5 && Math.abs(x + 26.5 - Math.sin(z * 0.35) * 1.6) > 1.3; // paths through the reeds
+  const out = {};
+  out.canne = [inst('canne', spots(120, -39, -12, -19, 3, (h, x, z) => h > -0.25 && h < 0.5 && lane(x, z) && clear(x, z), 11), leaf, false), inst('canne', spots(90, -39, 3, -19, 15, (h, x, z) => h > -0.3 && h < 0.5 && lane(x, z) && clear(x, z), 12), leaf, false), inst('canne', spots(26, -16, -12, 17, 9, (h, x, z) => h > -0.3 && h < 0.7 && clear(x, z, 1.5) && Math.abs(x - 4) > 3, 13), leaf, false)];
+  out.erbetta = [inst('erbetta', spots(420, -16, -15, 16, 8, (h, x, z) => h > 1.12 && clear(x, z, 0.2) && noise2(x * 0.5, z * 0.5) > 0.42, 21), leaf, false), inst('erbetta', spots(170, -28, -32, -6, -17, (h, x, z) => h > 1.12 && clear(x, z, 0.2), 22), leaf, false), inst('erbetta', spots(120, 22, 15, 39, 29, (h, x, z) => h > 1.12 && clear(x, z, 0.2), 23), leaf, false), inst('erbetta', spots(70, -40, 26, -26, 40, (h, x, z) => h > 1.12 && clear(x, z, 0.2), 24), leaf, false)];
+  out.salicornia = [inst('salicornia', spots(64, -16, 19, 18, 39, (h, x, z) => h > 0.1 && h < 0.6, 31), leaf, false)];
+  out.limonio = [inst('limonio', [...spots(46, -15, 20, 17, 38, (h) => h > 0.14 && h < 0.6, 41), [10.4, ground(10.4, 25.4), 25.4, 0, 1.5]], leaf, false)];
+  out.astro = [inst('astro', [...spots(16, -15, 20, 17, 38, (h) => h > 0.14 && h < 0.6, 43), [1.4, ground(1.4, 24.2), 24.2, 0, 1.4]], leaf, false)];
+  out.zostera = [inst('zostera', [...spots(130, -30, 8, 40, 40, (h, x, z) => h < -0.75 && h > -1.7 && noise2(x * 0.2 + 3, z * 0.2) > 0.5, 51), ...[0, 1, 2, 3, 4].map((i) => [-5.5 + Math.sin(i * 2) * 0.5, ground(-5.5, 17.6), 17.6 + Math.cos(i * 2) * 0.5, i, 1.3])], leaf, false)];
+  const T = (list) => list.map(([x, z, s = 1, r = 0]) => [x, ground(x, z) - 0.05, z, r, s]);
+  inst('tamerice', T([[-11.6, -21.6, 1.1], [-26.4, -23.4, 1, 0.5], [12.4, 3.4, 0.9, 2.4], [-12.8, -9, 1.1, 0.4], [36, 24, 1, 1], [-29, 34.6, 0.9, 3], [-4.8, -13, 1, 2]]), leaf);
+  inst('pioppo', T([[-23.9, -30, 1.1], [-26.4, -28.4, 0.9, 1], [-6.4, -11.6, 1, 2], [5, -13.6, 1.15, 3], [13.4, -10.4, 0.9, 1], [-14.4, -5.4, 0.95, 4], [27, 17, 0.9], [36.4, 19.4, 1.1, 2], [-36.6, 30.4, 0.85, 1]]), leaf);
+  return out;
+}
+
+/** Mainland on the horizon: a painted strip, no more. */
+export function horizon() {
+  const g = new THREE.BufferGeometry(), p = [], id = []; const N = 160;
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2, r = 150; let h = 1.5 + noise2(i * 0.17, 3) * 4 + noise2(i * 0.6, 8) * 1.6;
+    if (i % 23 === 7) h += 7; if (i % 23 === 8) h += 7.4; // bell towers
+    p.push(Math.sin(a) * r, -2, Math.cos(a) * r, Math.sin(a) * r, h, Math.cos(a) * r); if (i < N) { const k = i * 2; id.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(id);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#5f7f8a', side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.renderOrder = -5; return m;
+}

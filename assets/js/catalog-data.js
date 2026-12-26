@@ -248,7 +248,7 @@
     ['pokopia-clone', 'Pokopia Clone', 'A browser world-building experiment.', 'games/pokopia-clone/index.html', '⌂', 'simulation', ['Canvas'], false],
     ['3d-game', 'Lumina 3D', 'Lumina — Il Cristallo dell\'Alba: esplora il prato, raccogli i 5 frammenti del Cristallo, parla con i cittadini (dialoghi e scelte) e ridai luce alla città.', 'games/3dgame/index.html', '◇', 'arcade', ['3D', 'Story', 'Dialoghi'] , false],
     ['airhockey-classic', 'Air Hockey Classic', 'A classic air hockey game entry point.', 'games/airhockey/index.html', '🏒', 'multiplayer', ['Touch', 'Multiplayer'], false],
-    ['animal-crossing', 'Animal Crossing Experiment', 'Sandbox 3D stile Animal Crossing: raccogli legno/pietra/sabbia, costruisci panchine/pozzi/fontane, cattura creature nei biomi, ciclo giorno/notte. Controlli touch a sticker (joystick 🐾, azione ✋, rotazione camera ↺↻), box info impaginati per iPhone (bottom-sheet) e modalità landscape automatica quando inclini il telefono: la visuale si allarga e icone/box si riadattano. Salvataggio progressi.', 'games/animal-crossing/index.html', '🌿', 'simulation', ['Simulation', '3D', 'iPhone'], false],
+    ['laguna', 'Mezzacqua', "Un villaggio di laguna, quattro campane al giorno e una ruota: a ogni campana decidi se l'acqua è bassa, mezza o alta, e con lei cambia dove puoi andare, cosa trovi e chi incontri. Sei abitanti con orari, caratteri e una vecchia lite, sei lettere in bottiglia e un Patto dell'acqua da scrivere insieme. Raccogli, costruisci, arreda, disegna gli animali stando fermo. Grafica in Blender, suoni dal vivo, IT/EN, PWA offline. Gioco originale.", 'games/laguna/index.html', '🌾', 'simulation', ['3D', 'Story', 'Blender', 'PWA', 'Offline', 'iPhone'], false],
     ['city-sim', 'City Sim', 'Build and observe a small city simulation.', 'games/city-sim/index.html', '▦', 'simulation', ['Simulation'], false],
     ['pinball-game', 'Neon Pinball — Space Cadet', 'Four themed tables with skill shots, multiball, portals, combos, jackpots and an unbeatable AUTO AI. Daily challenge, local leaderboard, liquid glass and offline mobile PWA.', 'games/pinball/index.html', '🚀', 'arcade', ['Retro','4 Tables','AUTO AI','PWA','Mobile'], false],
     ['pokedex-game', 'Pokédex Game', 'Direct games-folder Pokédex entry point.', 'games/pokedex/index.html', '●', 'quiz', ['Database'], false],
@@ -297,7 +297,7 @@
     'watermelon-classic', 'watermelon-fall', 'watermelon', 'scalpel', 'slot-machine', 'yatzee-solo',
     'csi-fidenza-dlc01', 'csi-fidenza-dlc02',
     /* names that belong to commercial games or brands */
-    'animal-crossing', 'clash-royale', 'geometry-dash', 'flappy-bird',
+    'clash-royale', 'geometry-dash', 'flappy-bird',
     'space-invaders', 'pokemon', 'pokemon-game', 'pokedex', 'pokedex-game',
     'pokopia-clone', 'taboo', 'guess-who', 'uno-online', 'battleship',
     /* classics and small experiments */

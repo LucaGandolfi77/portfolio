@@ -107,7 +107,7 @@
     /* ── Avventura / Sim ── */
     G('scalpel','Scalpel — Surgical Stories','🔪','avventura','scalpel/index.html','games',scalpel,'Capi chirurgici',7),
     G('scalpel2','Scalpel 2','🩺','avventura','scalpel-2/index.html','games',exists(['scalpel2_quiz','scalpel2_save']),'Giocato',6),
-    G('animalcrossing','Animal Crossing','🏝️','avventura','animal-crossing/index.html','games',jsonFields('animal_crossing_save_v1',['days','bells','day','score']),'Progresso',5),
+    G('laguna','Mezzacqua','🌾','avventura','laguna/index.html','games',jsonFields('laguna.save.v1',['day']),'Giorno',5),
     G('goose','Goose Game','🪿','avventura','goose/index.html','games',exists(['gg_ext_v1','gg_muted','gg_save_v1']),'Giocato',4),
     G('tamagotchi','Tamagotchi','🥚','avventura','tamagotchi/index.html','games',exists(['tama_v3','tama_music_off','tama_sfx_off']),'Giocato',4),
     G('rpg','Mystic Quest','🗡️','avventura','rpg/index.html','games',exists(['rpg_save','mystic_quest_save']),'Giocato',5),
@@ -203,7 +203,6 @@
     G('tetris3','Lucevetro (classico)','🧱','puzzle','tetris/index.html','games',exists(['tetris.campaign.v1']),'Campagna',5)
 
     /* ── Wave P4: simulazione / narrativa ── */
-    G('animal4','Animal Crossing','🌿','simulazione','animal_crossing.html','games',exists(['animal_crossing.campaign.v1']),'Campagna',5),
     G('tama4','Tamagotchi','♥','simulazione','tamagotchi.html','games',exists(['tamagotchi.campaign.v1']),'Campagna',5),
     G('city4','City Sim','▦','simulazione','city_sim.html','games',exists(['city_sim.campaign.v1']),'Campagna',5),
     G('universe4','Space Universe','🪐','simulazione','space_universe.html','games',exists(['space_universe.meta.v1']),'Giocato',4),
