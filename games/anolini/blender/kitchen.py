@@ -1,6 +1,6 @@
 """Casa Anolini: every object of the kitchen, modelled from scratch.
 
-blender -b -P kitchen.py -- models      writes ../models/kitchen.bin
+blender -b -P kitchen.py -- models      writes ../models/table.bin and supper.bin
 blender -b -P kitchen.py -- look DIR    renders the table with Cycles, for comparison
 
 One unit is about 10 cm. Blender is Z-up; the export turns it into Y-up.
@@ -322,6 +322,13 @@ def make():
             hs.append(ball((sx * 1.5, y, .9), (.09, .12, .12), 3, 14, 8))
     model('pot', join(pot, *hs))
 
+    # Cast iron hob, a ring and five fingers
+    fingers = []
+    for i in range(5):
+        a = 2 * pi * i / 5 + .3
+        fingers.append(tube([(cos(a) * r, sin(a) * r, .1 - .05 * (r > 1.9)) for r in (.5, 1.0, 1.5, 1.95, 2.1)], .075, 0, 8))
+    model('hob', join(lathe([(1.2, 0), (2.25, 0), (2.33, .03), (2.3, .07), (2.0, .05), (1.2, .03), (1.2, 0)], 72), *fingers))
+
     # Skimmer
     cup = lathe([(.001, -.13), (.25, -.105), (.42, -.04), (.52, .05), (.54, .07), (.52, .075), (.41, -.015), (.25, -.08), (.001, -.105)], 56)
     stem = tube([(0, .5, .05), (0, .62, .16), (0, .8, .42), (0, 1.1, .8), (0, 1.9, 1.75), (0, 2.02, 1.86)], lambda t: .045 + .02 * t, 0, 10)
@@ -389,16 +396,17 @@ def make():
                   (.1, 1.12, .04), (.3, .95, .02), (.37, .7, 0), (.37, 0, 0), (.37, -.68, 0), (0, -.72, 0)], .035, 1, 8, True)
     model('grater', join(plate_, frame), False)
 
-    # Bread: two horns crossed, as on an Emilian table
+    # A round loaf, floured, with a cross cut in the crust
     def crust(c):
-        return .05 * noise.noise(c * 2.2)
-    parts = []
-    for s_ in (-1, 1):
-        for e in (-1, 1):
-            pts = [(e * .1 + e * .78 * t, s_ * (.12 + .5 * t ** 1.6), .24 - .04 * t) for t in [i / 9 for i in range(10)]]
-            parts.append(tube(pts, lambda t: max(.02, .24 * (1 - t ** 2.2) + .035), 0, 16))
-    parts.append(ball((0, 0, .24), (.36, .27, .25), 1, 26, 14, bump=crust))
-    model('bread', join(*parts))
+        cut = min(abs(c.x + c.y * .25), abs(c.y - c.x * .25))
+        k = max(0, 1 - cut / .13) * max(0, c.z) ** .6 * max(0, 1 - (c.x ** 2 + c.y ** 2) / .72)
+        return .05 * noise.noise(c * 2.2) + .02 * noise.noise(c * 7) - .13 * k + .05 * max(0, 1 - abs(cut - .17) / .09) * max(0, c.z)
+    o = ball((0, 0, .36), (.86, .8, .42), 0, 72, 40, bump=crust)
+    for f in o.data.polygons:
+        c = Vector((f.center.x / .86, f.center.y / .8, 0))
+        if min(abs(c.x + c.y * .25), abs(c.y - c.x * .25)) < .1 and f.center.z > .55:
+            f.material_index = 1
+    model('bread', o)
 
     # Bay leaves
     def leaf(x, y, a, l=.36, w=.11):
@@ -468,9 +476,10 @@ def make():
     model('cloth', o)
 
 
-def export(path):
+def export(path, names):
     head, blob, tot = {}, bytearray(), 0
-    for name, o in MODELS.items():
+    for name in names:
+        o = MODELS[name]
         m = o.data
         m.calc_loop_triangles()
         uvl = m.uv_layers.active
@@ -516,7 +525,10 @@ def export(path):
 
 make()
 if ARGS[0] == 'models':
-    export(os.path.join(HERE, '..', 'models', 'kitchen.bin'))
+    # the first step loads alone, the rest follows while the hands are in the flour
+    first = ['board', 'pin', 'egg', 'shell', 'yolk', 'bowl', 'bay', 'cloth']
+    export(os.path.join(HERE, '..', 'models', 'table.bin'), first)
+    export(os.path.join(HERE, '..', 'models', 'supper.bin'), [n for n in MODELS if n not in first])
 if ARGS[0] == 'look':
     sys.path.insert(0, HERE)
     import look

@@ -7,8 +7,7 @@ const __VERSIONED_LEGACY_NAMES = ["casa-anolini-v2"];
 const __VERSIONED_LEGACY_PREFIXES = [];
 // versioning:end
 const cacheName = __VERSIONED_CACHE_NAME;
-const files=['./','index.html','manifest.webmanifest','style.css','game.js','art/192.png','art/512.png',
- ...'board portrait horizontal roller dough eggs filling pin sheet anolino pot soup'.split(' ').map(name=>'art/'+name+'.webp')];
+const files=['./','index.html','manifest.webmanifest','style.css','vendor/three.js','src/audio.js','src/dough.js','src/engine.js','src/kitchen.js','src/logic.js','src/main.js','src/steps.js','src/supper.js','src/text.js','models/supper.bin','models/table.bin','art/192.png','art/512.png','art/erbetta.webp','art/parma.webp','art/piacenza.webp'];
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
 // versioning:cleanup
 self.addEventListener("activate", (event) => {

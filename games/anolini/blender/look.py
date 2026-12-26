@@ -61,6 +61,10 @@ def run(S, M, PAINT, out):
     put('bowl', (-1.35, 3.6, 0)); put('egg', (-1.5, 3.55, .22), .6); put('egg', (-1.1, 3.75, .22), 2.2); put('egg', (-1.25, 3.3, .24), 3.9)
     put('bay', (1.75, 3.7, 0), -.5, 1.15); put('shell', (1.72, 1.15, .27), .5); put('shell', (1.5, .72, .27), 2.4)
     floor = bpy.ops.mesh.primitive_plane_add(size=60); f = bpy.context.object; f.data.materials.append(mat('fl', 'ece5d8', .9))
+    import json, glob
+    frames = sorted(glob.glob(os.path.join(out, 'dough-*.json')))
+    if frames:
+        return sequence(S, frames, out)
     # flour well
     dough, n, R = [], 220, 1.45
     v, fc = [], []
@@ -80,6 +84,29 @@ def run(S, M, PAINT, out):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=20, location=(0, 0, .33)); w = bpy.context.object; w.scale = (.62, .6, .09); w.data.materials.append(mat('white', 'f7d98a', .12, sss=.3))
     for p in w.data.polygons: p.use_smooth = True
     for x, y in ((-.24, .12), (.25, .17), (.02, -.25)): put('yolk', (x, y, .42), 0, .95)
+    sun_and_camera(S)
+    S.render.filepath = os.path.join(out, 'look.png')
+    bpy.ops.render.render(write_still=True)
+
+
+def sequence(S, frames, out):
+    """the same dough the game is showing, frame by frame, rendered with Cycles"""
+    import json
+    sun_and_camera(S)
+    S.render.resolution_y = 1100; S.render.resolution_percentage = 100; S.cycles.samples = 48
+    S.render.use_border = S.render.use_crop_to_border = True
+    S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = .24, .76, .33, .68
+    dough = mat('dough', 'e3ac68', .58, sss=.25); old = None
+    for i, f in enumerate(frames):
+        d = json.load(open(f)); v = [(d['pos'][k], -d['pos'][k + 2], d['pos'][k + 1] + .27) for k in range(0, len(d['pos']), 3)]
+        ix = d['ix']; m = bpy.data.meshes.new('d'); m.from_pydata(v, [], [tuple(ix[k:k + 3]) for k in range(0, len(ix), 3)]); m.materials.append(dough)
+        for p in m.polygons: p.use_smooth = True
+        if old: bpy.data.objects.remove(old, do_unlink=True)
+        old = bpy.data.objects.new('d', m); S.collection.objects.link(old)
+        S.render.filepath = os.path.join(out, f'frame-{i:02}.png'); bpy.ops.render.render(write_still=True)
+
+
+def sun_and_camera(S):
     # winter window light
     bpy.ops.object.light_add(type='SUN', rotation=(radians(52), 0, radians(-128))); L = bpy.context.object.data; L.energy = 3.4; L.angle = radians(7); L.color = (1, .93, .82)
     S.world.use_nodes = True; bg = S.world.node_tree.nodes.get('Background') or S.world.node_tree.nodes.new('ShaderNodeBackground')
@@ -101,5 +128,4 @@ def run(S, M, PAINT, out):
     S.render.resolution_x, S.render.resolution_y = 780, 1100
     S.cycles.samples = 96; S.cycles.use_denoising = True
     S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .25
-    S.render.image_settings.file_format = 'PNG'; S.render.filepath = os.path.join(out, 'look.png')
-    bpy.ops.render.render(write_still=True)
+    S.render.image_settings.file_format = 'PNG'
