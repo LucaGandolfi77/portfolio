@@ -1,7 +1,7 @@
 # Avanzamento: Campanile (titolo provvisorio, ex Serie A Simulator)
 
 Branch `claude/italian-football-game-8acb6d`, da origin/main d59fe6c5. Nessun push senza OK.
-File pesanti in `/Volumes/PortableSSD/portfolio-italian-football-tmp` (before/, blend/, render/, video/).
+File pesanti (before/, blend/, render/, video/) su un disco esterno, fuori dal repository.
 
 ## Fatto (0.2.0)
 Partita, tutorial, partita veloce, carriera completa, due lingue, vetro, suoni generati, offline, test.
