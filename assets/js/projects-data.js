@@ -400,11 +400,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "serie-a-simulator",
-    "title": "Serie A Simulator",
-    "description": "Simulatore di partite di Serie A 2025/26 con commento live, statistiche avanzate (xG, possesso, tiri, parate, falli, corner, fuorigioco), VAR, rigori, cartellini, legni, voti dei giocatori, migliore in campo, formazioni e risultato condivisibile. Rose e squadre aggiornate alla stagione 2025/26 (promosse: Sassuolo, Pisa, Cremonese). Ottimizzato per iPhone.",
+    "title": "Campanile",
+    "description": "Gioco di calcio originale in 3D: allena un paese inventato, scegli tra cinque piani di gioco che si battono a vicenda e gioca con un dito le azioni decisive. Partite di circa quattro minuti, due leghe da otto squadre, coppa, mercato, allenamento, storie di paese e promozione da conquistare. Modelli creati in Blender, interfaccia di vetro, italiano e inglese, offline.",
     "href": "projects/seriea-simulator/index.html",
     "emoji": "⚽",
-    "badge": "Sim",
+    "badge": "Calcio · 3D",
     "badgeColor": "#00d4ff"
   },
   {
