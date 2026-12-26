@@ -38,7 +38,7 @@ import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './phot
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
 import { ACTIONS, sanitize, rebind, label } from './keymap.js';
-import { createGovernor, defaultReduce } from './perf.js';
+import { createGovernor, defaultReduce, softwareGL } from './perf.js';
 import { profileOf, progressOf, DEFS } from './achievements.js';
 import { createSwarm, stepSwarm, createUv, fireUv, stepUv, uvCharge, createRust, stepRust, lit } from './mites.js';
 import { findInteraction } from './interact.js';
@@ -156,6 +156,7 @@ function show(id) {
 function saveSettings() { store(KEY, settings); }
 function pickQuality() {
   if (settings.quality !== 'auto') return settings.quality;
+  if (softwareGL()) return 'bare';
   const small = Math.min(screen.width, screen.height) < 700, weak = (navigator.hardwareConcurrency || 4) <= 4;
   return small || weak ? 'medium' : 'high';
 }
@@ -717,8 +718,8 @@ function frame(now) {
   if (hit && (!lastHit || lastHit.id !== hit.id)) punch(juPip, 1.04, 0.96);
   lastHit = hit;
   if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
-  P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
-  { const sn = resolveSeason(settings.season); if (sn && !INDOOR[story.chapter] && !fin) P.seasonal(pfx.ps, LOOKS[sn].kind, cat.x, cat.y, cat.z, dt, (curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1) * (weather.rain > 0.3 && sn === 'winter' ? 0.5 : 1), sn === 'winter' && festive()); }
+  P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'bare' ? 0.2 : curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
+  { const sn = resolveSeason(settings.season); if (sn && !INDOOR[story.chapter] && !fin) P.seasonal(pfx.ps, LOOKS[sn].kind, cat.x, cat.y, cat.z, dt, (curQ === 'bare' ? 0.2 : curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1) * (weather.rain > 0.3 && sn === 'winter' ? 0.5 : 1), sn === 'winter' && festive()); }
   if (dlg) $('act-label').textContent = t('ctx.next');
   else if (hit) { const key = hit.kind === 'task' ? hit.kind + hit.id : hit.kind; $('act-label').textContent = hit.kind === 'task' ? t('task.' + hit.id + '.label') : t('ctx.' + hit.kind); if (key !== lastIco) { lastIco = key; $('act-ico').innerHTML = icon(hit.kind === 'task' ? hit.id : hit.kind === 'dream' ? 'nap' : hit.kind); } if (inp.act) doAct(hit); }
   trigCool -= dt;

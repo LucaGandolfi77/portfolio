@@ -59,7 +59,7 @@ I tasti della tastiera (salto, azione, miao, UV, pausa) si possono cambiare da *
 
 ## Prestazioni
 
-Qualità `Auto`, `Bassa`, `Media`, `Alta`. In `Auto` il gioco parte dal livello adatto al dispositivo e, se per qualche secondo non regge i 50 fps, scende di un livello (mai in salita, per non oscillare). 
+Qualità `Auto`, `Bassa`, `Media`, `Alta`. In `Auto` il gioco parte dal livello adatto al dispositivo e, se per qualche secondo non regge i 50 fps, scende di un livello (mai in salita, per non oscillare).  Se il browser disegna senza scheda grafica, `Auto` usa un livello essenziale (`bare`) che non compare nelle impostazioni.
 
 Ogni livello è un GLB con la geometria saldata in quattro mesh e una mappa di luce WebP; le superfici e le insegne sono due texture condivise. Bassa: superfici a 256 px, niente riflessi. Media: riflessi e risoluzione ridotti. Alta: riflessi pieni e ombre dei personaggi. Budget e scelte in [docs/ART-DIRECTION.md](docs/ART-DIRECTION.md).
 

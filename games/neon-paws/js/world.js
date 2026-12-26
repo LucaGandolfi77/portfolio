@@ -8,6 +8,7 @@ import { buildLevel } from './level-data.js';
 import { U, loadShared, loadLight, levelMaterial, setDetail, drawOrder, createSkyDome, probeLit } from './surface.js';
 
 export const QUALITY = {
+  bare: { pr: 0.75, shadow: false, fog: 40, mites: 16, rain: 160, shine: false, mirror: 0, bare: true },   // the browser draws with the processor (no graphics chip, or acceleration switched off): picked by itself, never offered in the settings
   low: { pr: 0.75, shadow: false, fog: 40, mites: 16, rain: 320, shine: false, mirror: 0 },
   medium: { pr: 1.25, shadow: false, fog: 60, mites: 28, rain: 700, shine: true, mirror: 0.3 },
   high: { pr: 2, shadow: true, fog: 80, mites: 40, rain: 1100, shine: true, mirror: 0.5 },
@@ -106,7 +107,7 @@ export function setHat(root, id) {
 export const HAT_FIT = { x: 0, y: 0.1, z: 0.098, rx: 1.143, s: 1.7 };
 
 export function createWorld(canvas, quality = 'medium') {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'bare', powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
   scene.background = new THREE.Color(0xf2c4b0); scene.fog = new THREE.Fog(0xf2c4b0, 10, 60);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -139,7 +140,7 @@ export function createWorld(canvas, quality = 'medium') {
   function setQuality(name) {
     q = QUALITY[name] ? name : 'medium'; const Q = QUALITY[q];
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow;
-    setDetail({ shine: Q.shine, mirror: Q.mirror > 0 }); if (current) setLook(current); resize(size.w, size.h);
+    setDetail({ shine: Q.shine, mirror: Q.mirror > 0, bare: !!Q.bare }); if (current) setLook(current); resize(size.w, size.h);
   }
   function resize(w = innerWidth, h = innerHeight) { size = { w, h }; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 68 : 55; camera.updateProjectionMatrix(); const k = QUALITY[q].mirror * renderer.getPixelRatio(); if (k) mirrorRT.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); }
   setQuality(q);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT, ACTIONS, sanitize, rebind, actionOf, label } from '../js/keymap.js';
-import { createGovernor, defaultReduce } from '../js/perf.js';
+import { createGovernor, defaultReduce, isSoftware, softwareGL } from '../js/perf.js';
 
 test('keymap: defaults cover every action and never share a key', () => {
   const all = ACTIONS.flatMap((a) => DEFAULT[a]); assert.equal(new Set(all).size, all.length);
@@ -40,6 +40,11 @@ test('governor: a healthy device keeps its quality, a single stall or short dip 
   for (let i = 0; i < 40; i++) assert.equal(g.frame(1 / 25, 'high'), null);        // one slow window is not enough
   for (let i = 0; i < 120; i++) g.frame(1 / 60, 'high');                           // recovery resets the strikes
   for (let i = 0; i < 40; i++) assert.equal(g.frame(1 / 25, 'high'), null);
+});
+test('a browser that draws with the processor is recognised, a graphics chip is not', () => {
+  for (const n of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)', 'Apple Software Renderer']) assert.equal(isSoftware(n), true, n);
+  for (const n of ['Apple GPU', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'Adreno (TM) 640', 'Mali-G78', 'WebKit WebGL', '', null]) assert.equal(isSoftware(n), false, String(n));
+  assert.equal(softwareGL(() => null), false);                                     // no WebGL to ask: the usual choice
 });
 test('reduce motion follows the system preference when asked', () => {
   assert.equal(defaultReduce(() => ({ matches: true })), true); assert.equal(defaultReduce(() => ({ matches: false })), false); assert.equal(defaultReduce(null), false);

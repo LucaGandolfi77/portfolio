@@ -16,5 +16,13 @@ export function createGovernor({ target = 50, window = 2, strikes = 3 } = {}) {
     },
   };
 }
+/** True when the browser draws WebGL with the processor instead of a graphics chip (SwiftShader, llvmpipe, Windows' basic driver). */
+export const isSoftware = (name) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name || '');
+let soft = null;
+export function softwareGL(make = () => document.createElement('canvas').getContext('webgl2')) {
+  if (soft !== null) return soft;
+  try { const gl = make(), x = gl.getExtension('WEBGL_debug_renderer_info'); soft = isSoftware(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { soft = false; }
+  return soft;
+}
 /** The first-run value of "reduce motion": the system preference. */
 export const defaultReduce = (mm = typeof matchMedia === 'function' ? matchMedia : null) => { try { return !!mm?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };

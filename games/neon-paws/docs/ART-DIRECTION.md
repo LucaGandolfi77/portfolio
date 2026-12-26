@@ -51,7 +51,7 @@ Mac M1, qualità Alta, 1280×720; "tri" conta anche riflessi e ombre. Nessuna mi
 | Triangoli disegnati | 20-46 mila | 50-123 mila |
 | Modelli e texture | 5,3 MB | 14,2 MB |
 
-In Bassa il Vicolo scende a 33 draw call e 56 mila triangoli. Passando da un livello all'altro texture e geometrie in memoria restano costanti.
+In Bassa il Vicolo scende a 33 draw call e 56 mila triangoli. Senza scheda grafica (WebGL disegnato dal processore) `Auto` sceglie il livello `bare`: 30-47 ms a immagine a 780×390 contro 74-96 della Media (la 1.9.1 in Media: 12-17), misurati su un Mac M1 occupato anche da altri programmi. Passando da un livello all'altro texture e geometrie in memoria restano costanti.
 
 ## Avanzamento
 - Fatto: dieci livelli, Pip, Dot, Tinker, interfaccia, angolo cozy, elenco offline.

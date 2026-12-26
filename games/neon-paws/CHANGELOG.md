@@ -17,6 +17,7 @@ Nuovo aspetto per tutto il gioco: storia, livelli, collisioni, controlli e salva
 - La camera si avvicina quando un muro o una cassa coprono Pip.
 - Qualità Bassa, Media e Alta cambiano anche risoluzione delle superfici, riflessi e ombre; un solo livello resta in memoria.
 - `Dot` passa da undici a cinque mesh.
+- Con la qualità `Auto`, se il browser disegna senza scheda grafica il gioco sceglie da solo un livello essenziale: restano luce e colori, spariscono rilievi, pozze e riflessi.
 
 ### Fixed
 - L'avviso delle ventole non copre più l'obiettivo appena raggiunto.

@@ -91,6 +91,9 @@ vec3 skyAt(vec3 d){ float h = d.y; return mix(mix(uSkyLow, uSkyMid, smoothstep(-
 vec3 hazed(vec3 c){ vec3 v = vW - cameraPosition; float d = length(v), f = smoothstep(fogNear, fogFar, d); f = f * 0.86; vec3 h = mix(fogColor, skyAt(v / d), 0.45); return mix(c, h, f); }
 `;
 const FRAG = HEAD + `
+#if defined(SOLID) && !defined(BARE)
+#define RICH
+#endif
 uniform sampler2DArray uSurf; uniform sampler2D uSigns, uLight, uRefl; uniform mat4 uReflM; uniform float uWet, uReflOn;
 varying vec2 vLm;
 #ifdef DECAL
@@ -115,6 +118,11 @@ void main(){
       if (r > 0.0) { vec2 e = q - h + r; float d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r; al = 1.0 - smoothstep(-0.012, 0.012, d); }
     }
     if (al < 0.02) discard; base = tx.rgb * pow(vCol.rgb, vec3(2.2)); emit = vCol.a; gloss = 0.35;
+  #elif defined(BARE)
+    #ifdef SOFT
+      if (distance(cameraPosition, vW) < 0.8) discard;
+    #endif
+    base = pow(vCol.rgb * (vCol.a > 0.202 ? 0.86 : 1.0), vec3(2.2)); gloss = 0.0;                    // no relief, no pictures of wood or tile: colour and baked light only (water a little darker)
   #else
     float code = floor(vCol.a * 255.0 + 0.5), layer = floor(code / 4.0), k = SC[int(code - layer * 4.0)];
     vec3 an = abs(N); vec2 p; vec3 T, B; if (an.y > max(an.x, an.z)) { p = vW.xz; T = vec3(1, 0, 0); B = vec3(0, 0, 1); } else if (an.x > an.z) { p = vec2(vW.z, -vW.y); T = vec3(0, 0, 1); B = vec3(0, -1, 0); } else { p = vec2(vW.x, -vW.y); T = vec3(1, 0, 0); B = vec3(0, -1, 0); }
@@ -128,17 +136,17 @@ void main(){
     metal = (layer == 5.0 || layer == 10.0) ? 1.0 : 0.0;
   #endif
   vec3 V = normalize(cameraPosition - vW); float water = 0.0;
-  #ifdef SOLID
+  #ifdef RICH
     if (layer > 12.5) {                                                                              // the thirteenth layer is water: slow ripples, a deep colour, the mirror
       vec2 q = vW.xz; vec2 r1 = texture(uSurf, vec3(q * 0.21 + vec2(uTime * 0.012, uTime * 0.007), 13.0)).rb, r2 = texture(uSurf, vec3(q * 0.33 - vec2(uTime * 0.009, uTime * 0.013), 13.0)).br;
       water = 1.0; N = normalize(vec3((r1.x + r2.x - 1.0) * 0.35, 1.0, (r1.y + r2.y - 1.0) * 0.35)); base = pow(vCol.rgb, vec3(2.2)) * (0.7 + 0.6 * r1.x); gloss = 1.0; metal = 0.0; }
   #endif
   /* water: low spots of the paving hold puddles, the rest is just damp */
   float wet = 0.0, pud = 0.0;
-  #ifdef SOLID
+  #ifdef RICH
     if (uWet > 0.01 && water < 0.5 && Ng.y > 0.7 && vW.y < 0.12) { float g = puddle(vW.xz); pud = smoothstep(0.60 - 0.26 * uWet, 0.50 - 0.26 * uWet, g) * smoothstep(0.0, 0.3, uWet); wet = max(pud, uWet * 0.55); base *= mix(1.0, 0.55, wet); gloss = mix(gloss, 0.95, wet); N = normalize(mix(N, Ng, pud * 0.96)); }
   #endif
-  #ifdef SOLID
+  #ifdef RICH
     if (water > 0.5) { wet = 1.0; pud = 0.75; }
   #endif
   vec3 A = texture2D(uLight, vec2(vLm.x * 0.5, vLm.y)).rgb * uKA, L = texture2D(uLight, vec2(vLm.x * 0.5 + 0.5, vLm.y)).rgb * uKB;
@@ -160,7 +168,7 @@ void main(){
   #endif
   vec3 col = base * dif;
   float fr = pow(1.0 - max(0.0, dot(N, V)), 4.0);
-  #ifdef SOLID
+  #ifdef RICH
     vec3 R = reflect(-V, N); vec3 env = skyAt(vec3(R.x, abs(R.y), R.z)) * (0.25 + 0.75 * clamp(dot(A, vec3(0.9)), 0.0, 1.0)) + L * 0.35;
     #ifdef MIRROR
       if (wet > 0.0 && uReflOn > 0.5) { vec4 q = uReflM * vec4(vW, 1.0); vec2 r = q.xy / q.w + (N.xz - Ng.xz) * mix(0.14, 0.02, pud); vec3 m = texture2D(uRefl, r).rgb; if (pud < 0.9) { vec2 o = vec2(0.0, 0.012); m = (m + texture2D(uRefl, r + o).rgb + texture2D(uRefl, r - o).rgb + texture2D(uRefl, r + o * 2.2).rgb) * 0.25; } env = m; }
@@ -200,9 +208,13 @@ export function levelMaterial(group) {
   if (group === 'glass') return (materials.glass = make({ transparent: true, opacity: 0.4, side: THREE.DoubleSide }, { SHINE: 1 }));
   return (materials.solid = make({}, { SOLID: 1, SHINE: 1 }));
 }
-/** Low quality drops the highlights and the mirror; medium and high keep them. */
-export function setDetail({ shine, mirror }) {
-  for (const g of ['solid', 'decal']) { const d = levelMaterial(g).defines; const was = JSON.stringify(d); if (shine) d.SHINE = 1; else delete d.SHINE; if (g === 'solid') { if (mirror) d.MIRROR = 1; else delete d.MIRROR; } if (JSON.stringify(d) !== was) levelMaterial(g).needsUpdate = true; }
+/** Low quality drops the highlights and the mirror; medium and high keep them; `bare` (no graphics chip at all) also drops relief, puddles and reflections. */
+export function setDetail({ shine, mirror, bare }) {
+  for (const g of ['solid', 'decal', 'soft', 'glass']) {
+    const m = levelMaterial(g), d = m.defines, was = JSON.stringify(d), set = (k, on) => { if (on) d[k] = 1; else delete d[k]; };
+    if (g === 'solid' || g === 'decal') set('SHINE', shine); if (g === 'solid') set('MIRROR', mirror); set('BARE', bare);
+    if (JSON.stringify(d) !== was) m.needsUpdate = true;
+  }
 }
 export const drawOrder = (group) => ORDER[group[0].toUpperCase() + group.slice(1)] ?? 0;
 
