@@ -54,11 +54,12 @@ class Game {
     sim.tick(dt, !still); if (!this.playing) sim.drain(); else this.events();
     const f = this.playing && !still ? sim.focus(this.keep) : null; this.view.focus = f; if (this.playing) { this.ui.frame(f); this.hints(f, dt); $('#hud').classList.toggle('quiet', !!this.ui.talk); }
     if (sim.act?.type === 'draw' && (this.pen = (this.pen || 0) - dt) < 0) { this.pen = 0.19; this.audio.play('pencil'); }
-    if (this.edit) this.ghost(); this.view.render(dt); this.audio.update(sim, this.near()); this.view.adapt(ms);
+    if (this.edit) this.ghost(); this.view.render(dt); this.audio.update(sim, this.near()); if (this.playing && !still) this.view.adapt(ms); else this.view.frames.length = 0;
     if (this.playing && now - (this.saved || 0) > 20000) this.save();
   }
   near() { const p = this.sim.s.player; if (p.in) return 0; if ((this.nT = (this.nT || 0) - 1) < 0) { this.nT = 20; let n = 0; for (let i = 0; i < 8; i++) { const a = i * 0.785; if (this.sim.waterY > W.ground(p.x + Math.sin(a) * 5, p.z + Math.cos(a) * 5)) n++; } this.nV = n / 8; } return this.nV; }
   hints(f, dt) {
+    const need = { act: 'talk', gather: 'gather', draw: 'draw' }[this.coachK]; if (need && f?.type !== need && this.sim.act?.type !== need) { this.coachK = null; this.ui.coach(null); return; }
     if (this.coachK) { this.coachT += dt; if (this.coachK === 'walk' && this.sim.s.player.speed > 1 && this.coachT > 1.2) this.learnt('walk'); else if (this.coachT > 9 && this.coachK !== 'walk') this.learnt(this.coachK); return; }
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
@@ -70,7 +71,9 @@ class Game {
   leadTo() { const p = this.sim.s.player, L = SIX.filter((w) => ['new', 'ready'].includes(this.sim.lead(w)) && !this.sim.folk[w].hidden).map((w) => this.sim.folk[w]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); return L[0] ? [L[0].x, L[0].z] : null; }
   events() {
     const U = this.ui, A = this.audio, sim = this.sim, name = (w) => PEOPLE[w].name;
-    for (const e of sim.drain()) {
+    const batch = sim.drain(), night = batch.some((e) => e.type === 'slept'), last = batch.filter((e) => e.type === 'bell').pop();
+    for (const e of batch) {
+      if (night && ((e.type === 'bell' && e !== last) || e.type === 'wish' || e.type === 'water')) continue;
       if (e.type === 'bell') { A.play('bell', e.phase); U.toast(t('bell', { x: t(`phases.${e.phase}`) })); this.save(); }
       else if (e.type === 'water') { this.view.wheelSpin += (e.to - e.from) * 3.4; A.play('gate'); }
       else if (e.type === 'got') { A.play('got', e.n); this.learnt('gather'); this.view.puff(e.x, W.ground(e.x, e.z) + 0.4, e.z, '#fff3cf', 7, 1.2, 0.22); this.view.icon(`g:${e.mat}`).then((i) => U.toast(t('got', { n: e.n, x: l(MATERIALS[e.mat]) }), i)); }
@@ -81,7 +84,7 @@ class Game {
       else if (e.type === 'placed') { A.play('place'); this.save(); } else if (e.type === 'picked') A.play('place'); else if (e.type === 'undone') { A.play('tick'); U.toast(t('undone')); }
       else if (e.type === 'sit') U.toast(t('seated')); else if (e.type === 'door') { A.play('door'); this.save(); }
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
-      else if (e.type === 'scene') this.scene(e); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
+      else if (e.type === 'scene') this.scene(e); else if (e.type === 'say') U.said(e.who).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
     }
     if (!U.busy && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
   }

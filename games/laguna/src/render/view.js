@@ -22,7 +22,7 @@ export class View {
     this.out = new THREE.Group(); this.inn = new THREE.Group(); this.inn.visible = false; this.scene.add(this.out, this.inn);
     this.sky = new Sky(this.scene);
     this.yaw = 0; this.zoom = 1; this.at = new V(sim.s.player.x, 1.5, sim.s.player.z); this.dist = 20; this.pitch = 0.66; this.shiftY = 0;
-    this.tier = 2; this.frames = []; this.cine = null; this.talkTo = null; this.t = 0; this.ray = new THREE.Raycaster();
+    this.tier = 2; this.frames = []; this.good = 0; this.cine = null; this.talkTo = null; this.t = 0; this.ray = new THREE.Raycaster();
     this.wheelSpin = 0; this.fx = []; this.haloTex = haloTexture();
   }
   async start(onStep) {
@@ -88,11 +88,15 @@ export class View {
     const w = this.o.w?.() ?? innerWidth, h = this.o.h?.() ?? innerHeight; this.w = w; this.h = h;
     this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 46 : 34; this.cam.updateProjectionMatrix(); U.aspect.value = w / h;
   }
+  /** Lowers the quality only if that really helps: a phone in low power mode is capped at 30 fps whatever we draw. */
   adapt(ms) {
-    if (this.o.fixedTier || document.hidden) return;
+    if (this.o.fixedTier || document.hidden || this.settled) return;
+    this.played = (this.played || 0) + ms; if (this.played < 4000 || ms > 250) return;
     this.frames.push(ms); if (this.frames.length < 90) return;
-    const s = this.frames.sort((a, b) => a - b), m = s[60]; this.frames = [];
-    if (m > 22 && this.tier > 0) { this.setTier(this.tier - 1); this.up = 0; this.slow = (this.slow || 0) + 1; } else if (m < 14 && this.tier < 3) { this.up = (this.up || 0) + 1; if (this.up > 5 + (this.slow || 0) * 20) { this.up = 0; this.setTier(this.tier + 1); } } else this.up = 0;
+    const m = [...this.frames].sort((a, b) => a - b)[60]; this.frames = [];
+    if (this.trial) { const { from, was } = this.trial; this.trial = null; if (m > was * 0.88) { this.setTier(from); this.settled = true; return; } }
+    if (m > 22 && this.tier > 0) { this.trial = { from: this.tier, was: m }; this.fell = this.tier; this.setTier(this.tier - 1); this.good = 0; }
+    else if (m < 18 && this.tier < 3 && this.tier + 1 !== this.fell) { if (++this.good > 4) { this.good = 0; this.setTier(this.tier + 1); } } else this.good = 0;
   }
   footY(x, z, boat) { const c = W.cellOf(x, z); if (W.onDeck(x, z) && W.deck[c]) return W.DECK_Y; if (W.onDeck(x, z)) return W.DECK_Y; const g = W.ground(x, z); return boat ? Math.max(g, this.sim.waterY) : W.deck[c] ? Math.max(g, W.DECK_Y - 0.02) : g; }
 

@@ -42,13 +42,14 @@ Strada grigia e un pupazzo a pillola; la barra del sito copriva le risorse in al
 
 ## Prototipo rivale: marea automatica
 
-Prima di continuare ho confrontato la ruota girata da chi gioca con una marea che va da sola (alta, mezza, bassa, mezza). Lo stesso giocatore automatico finisce la storia con 12 semi diversi (`node test/marea.mjs`):
+Ho confrontato la ruota girata da chi gioca con una marea che va da sola e che, come quelle vere, slitta di una campana al giorno. Lo stesso giocatore automatico finisce la storia con 12 semi (`node test/marea.mjs`):
 
 | | ruota | marea automatica |
 |---|---|---|
-| giorni di gioco | 4,0 | 7,1 |
-| attese fino alla campana | 13,3 | 20,3 |
-| minuti attivi | 8,0 | 12,1 |
-| scelte sull'acqua | 4,0 | 0 |
+| storia finita | 12 su 12 | 12 su 12 |
+| giorni di gioco | 4,0 | 5,0 |
+| attese fino alla campana | 14,0 | 18,0 |
+| minuti attivi | 9,9 | 7,7 |
+| scelte sull'acqua | 8,0 | 0 |
 
-Con la marea automatica si aspetta di più e non si decide niente: è tenuta la ruota. È una misura fatta da un programma, non un giudizio di divertimento dato da persone.
+La marea automatica chiede di camminare meno ma di aspettare di più, e toglie l'unica decisione che dà senso ai desideri del paese e al Patto. È tenuta la ruota. Una marea fissa, uguale tutti i giorni, rende invece la storia impossibile: il fenicottero non arriva mai. È una misura fatta da un programma, non un giudizio di divertimento dato da persone.

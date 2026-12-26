@@ -364,6 +364,7 @@ export class Sim {
     if (st === 'bottiglie') {
       const arc = ARCS[who], a = s.arcs[who] || 0;
       if (arc && a === 0 && this.arcOpen(who)) { s.arcs[who] = 1; return scene(who + '1'); }
+      if (arc && a === 1 && this.arcReady(who) && !this.waterOk(who)) return this.emit('say', { who });
       if (arc && a === 1 && this.arcReady(who)) {
         if (arc.bring) this.pay(arc.bring);
         s.arcs[who] = 2; s.flags['need_' + who] = 1; s.arcDay = s.day; this.gainKnots(3); this.like(who, 5); this.bottle(who); return scene(who + '2');
@@ -392,11 +393,15 @@ export class Sim {
     if (one) return one === who ? 'new' : null;
     if (st === 'festa') return s.phase === 3 && who === 'ide' ? 'new' : null;
     if (st === 'dopo' && who === 'nives' && !s.flags.dono) return 'new';
-    if (st === 'bottiglie' && ARCS[who]) { const a = s.arcs[who] || 0; if (a === 1) return this.arcReady(who) ? 'ready' : 'wait'; if (a === 0 && this.arcOpen(who)) return 'new'; }
+    if (st === 'bottiglie' && ARCS[who]) { const a = s.arcs[who] || 0; if (a === 1) return !this.arcReady(who) ? 'wait' : this.waterOk(who) ? 'ready' : 'water'; if (a === 0 && this.arcOpen(who)) return 'new'; }
     if (st === 'bottiglie' && this.peace()) { if (who === 'bruna' && (!s.flags.sale || (s.flags.lettere && !s.flags.fratelli))) return 'new'; if (who === 'ettore' && s.flags.sale && !s.flags.lettere) return 'new'; }
     const e = s.errands.find((q) => q.who === who); return e && this.errandReady(e) ? 'ready' : null;
   }
-  arcReady(who) { const a = ARCS[who]; return a.draw ? Object.keys(this.s.journal).filter((k) => SPECIES[k]).length >= a.draw : this.has(a.bring); }
+  arcReady(who) { const a = ARCS[who]; return a.draw ? this.drawn() >= a.draw && !!this.s.journal[a.must] : this.has(a.bring); }
+  drawn() { return Object.keys(this.s.journal).filter((k) => SPECIES[k]).length; }
+  waterOk(who) { const L = ARCS[who].level; return !L || L.includes(this.s.level); }
+  /** Next bell at which a resident is outdoors, with the water as it is now. */
+  nextSeen(who) { const s = this.s, p = s.phase; let out = null; for (let i = 1; i < 4 && out === null; i++) { s.phase = (p + i) % 4; if (this.spotFor(who)) out = s.phase; } s.phase = p; return out; }
   dawnWishesNow() { const log = this.s.log, w = this.s.weather, t = this.s.talked; this.dawn(true); this.s.log = log; this.s.weather = w; this.s.talked = t; for (let p = 0; p < this.s.phase; p++) this.s.wishes[p].past = true; }
   matches(c, who) {
     const s = this.s;
@@ -474,28 +479,35 @@ export class Sim {
     }
     return null;
   }
-  snapshot() { this.undoStack.push(JSON.stringify([this.s.placed, this.s.inv, this.s.store])); if (this.undoStack.length > 20) this.undoStack.shift(); }
+  /** What to do to take the last building action back; the rest of the bag is never touched. */
+  remember(u) { this.undoStack.push(u); if (this.undoStack.length > 20) this.undoStack.shift(); }
   affordable(k) { return (this.s.store[k] || 0) > 0 || (OBJECTS[k].cost && this.s.known.includes(k) && this.has(OBJECTS[k].cost)); }
   place(k, x, z, r, inside = this.s.player.in) {
     const s = this.s;
     if (!this.affordable(k) || this.canPlace(k, x, z, inside)) return false;
-    this.snapshot();
-    if (s.store[k] > 0) s.store[k]--; else this.pay(OBJECTS[k].cost);
-    s.placed.push({ id: s.nid++, k, x: +x.toFixed(2), z: +z.toFixed(2), r: +r.toFixed(3), in: !!inside });
+    const stored = s.store[k] > 0, id = s.nid++;
+    if (stored) s.store[k]--; else this.pay(OBJECTS[k].cost);
+    this.remember({ op: 'place', id, stored });
+    s.placed.push({ id, k, x: +x.toFixed(2), z: +z.toFixed(2), r: +r.toFixed(3), in: !!inside });
     s.stats.built++; this.log('built'); this.reblock(); this.emit('placed', { k }); this.populateSoon = true;
     return true;
   }
   movePlaced(id, x, z, r) {
     const o = this.s.placed.find((q) => q.id === id); if (!o || this.canPlace(o.k, x, z, o.in, id)) return false;
-    this.snapshot(); Object.assign(o, { x: +x.toFixed(2), z: +z.toFixed(2), r: +r.toFixed(3) }); this.reblock(); this.emit('placed', { k: o.k, moved: true }); return true;
+    this.remember({ op: 'move', id, x: o.x, z: o.z, r: o.r }); Object.assign(o, { x: +x.toFixed(2), z: +z.toFixed(2), r: +r.toFixed(3) }); this.reblock(); this.emit('placed', { k: o.k, moved: true }); return true;
   }
   pick(id) {
     const s = this.s, i = s.placed.findIndex((q) => q.id === id); if (i < 0) return false;
-    this.snapshot(); const [o] = s.placed.splice(i, 1); s.store[o.k] = (s.store[o.k] || 0) + 1; if (s.player.sit === id) s.player.sit = null; this.reblock(); this.emit('picked', { k: o.k }); return true;
+    const [o] = s.placed.splice(i, 1); this.remember({ op: 'pick', o: { ...o } }); s.store[o.k] = (s.store[o.k] || 0) + 1; if (s.player.sit === id) s.player.sit = null; this.reblock(); this.emit('picked', { k: o.k }); return true;
   }
   undo() {
-    const u = this.undoStack.pop(); if (!u) return false;
-    const [placed, inv, store] = JSON.parse(u); Object.assign(this.s, { placed, inv, store }); this.s.player.sit = null; this.reblock();
+    const s = this.s, u = this.undoStack.pop(); if (!u) return false;
+    if (u.op === 'place') {
+      const i = s.placed.findIndex((q) => q.id === u.id); if (i < 0) return false; const [o] = s.placed.splice(i, 1);
+      if (u.stored) s.store[o.k] = (s.store[o.k] || 0) + 1; else for (const [k, n] of Object.entries(OBJECTS[o.k].cost)) s.inv[k] = (s.inv[k] || 0) + n;
+    } else if (u.op === 'move') { const o = s.placed.find((q) => q.id === u.id); if (!o || this.canPlace(o.k, u.x, u.z, o.in, o.id)) return false; Object.assign(o, { x: u.x, z: u.z, r: u.r }); }
+    else { if (!(s.store[u.o.k] > 0) || this.canPlace(u.o.k, u.o.x, u.o.z, u.o.in)) return false; s.store[u.o.k]--; s.placed.push(u.o); }
+    s.player.sit = null; this.reblock();
     if (!this.s.player.in) { const p = this.s.player, c = W.cellOf(p.x, p.z); if (this.blocked.has(c)) { const b = W.nearestOpen(p.x, p.z, this.s.level, this.blocked); p.x = W.cellX(b); p.z = W.cellZ(b); } }
     this.emit('undone'); return true;
   }

@@ -70,7 +70,7 @@ export const SCENES = {
   ],
   olmo1: [
     ['olmo', 'Tu sai disegnare? Io sì ma mi vengono tutti granchio. Anche la nonna.', 'Can you draw? I can, but everything comes out as a crab. Even my gran.'],
-    ['olmo', "Se disegni tre animali della laguna ti faccio vedere una cosa. Devi andare piano e poi stare senza muovere un dito. Loro lo sentono se hai fretta.", ('If you draw three lagoon animals I will show you something. You have to go slowly and then keep perfectly still. They can tell when you are in a hurry.')]
+    ['olmo', "Se disegni tre animali ti faccio vedere una cosa. Però uno dev'essere il fenicottero! Viene nelle saline con l'acqua a metà, all'alba o al vespro. Devi andare piano e poi stare senza muovere un dito. Loro lo sentono se hai fretta.", ('If you draw three animals I will show you something. But one has to be the flamingo! It comes to the salt pans at half water, at dawn or vespers. You have to go slowly and then keep perfectly still. They can tell when you are in a hurry.')]
   ],
   olmo2: [
     ['olmo', 'Tre! E nessuno è un granchio! Cioè, può essere un granchio, ma un granchio voluto.', 'Three! And none of them is a crab! I mean, it can be a crab, but on purpose.'],
@@ -162,8 +162,9 @@ export const pactObjections = (p) => [
 
 /** What each resident asks for before handing over a bottle. */
 export const ARCS = {
-  bruna: { bring: { sale: 4 } }, ettore: { bring: { rete: 2 } }, olmo: { draw: 3 },
-  mirta: { bring: { erba: 3, sale: 2 } }, vasco: { bring: { vetro: 4 } }
+  bruna: { bring: { sale: 4 } }, ettore: { bring: { rete: 2 } }, olmo: { draw: 3, must: 'fenicottero' },
+  mirta: { bring: { erba: 3, sale: 2 }, level: [1], say: ["Hai tutto? Bene. Ma si cucina con l'acqua a metà: la barena deve bere, prima di mangiare noi.", 'Got everything? Good. But we cook at half water: the marsh drinks before we eat.'] },
+  vasco: { bring: { vetro: 4 }, level: [1, 2], say: ["Sono... sono proprio quelli. Ma il canale è vuoto, e senz'acqua il forno non lo accendo. Mezza, o alta. Quando puoi.", 'These are... these are the ones. But the channel is empty, and I will not light the kiln without water. Half, or high. When you can.'] }
 };
 
 /** Bottles needed before each resident brings the matter up: the story opens over several mornings. */
