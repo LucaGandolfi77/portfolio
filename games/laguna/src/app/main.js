@@ -8,7 +8,7 @@ import { Audio } from './audio.js';
 import { t, l, setLang } from './i18n.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
 import { entry } from '../data/species.js';
-import { PEOPLE } from '../data/people.js';
+import { PEOPLE, DOOR, SIX } from '../data/people.js';
 
 const $ = (s) => document.querySelector(s), SET = 'laguna.settings.v1', store = (() => { try { localStorage.setItem('laguna.t', '1'); localStorage.removeItem('laguna.t'); return localStorage; } catch { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), fake: 1 }; } })();
 const q = new URLSearchParams(location.search);
@@ -63,9 +63,11 @@ class Game {
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
   target() {
-    const s = this.sim.s, F = this.sim.folk, st = this.sim.step, f = (id) => (F[id].hidden ? W.PLACES[id] : [F[id].x, F[id].z]);
-    return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: s.level === 0 ? WRECK : W.PLACES.ruota, lettera: f('ide'), ide2: f('ide'), isola: s.level === 2 ? W.PLACES.nives : W.PLACES.ruota, patto: [-2.6, -6], festa: W.PLACES.piazza }[st] || null;
+    const s = this.sim.s, F = this.sim.folk, st = this.sim.step, f = (id) => (F[id].hidden ? W.PLACES[DOOR[id]] : [F[id].x, F[id].z]);
+    return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: s.level === 0 ? WRECK : W.PLACES.ruota, lettera: f('ide'), ide2: f('ide'), isola: s.level === 2 ? W.PLACES.nives : W.PLACES.ruota, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
   }
+  /** Nearest resident the story is waiting for. */
+  leadTo() { const p = this.sim.s.player, L = SIX.filter((w) => ['new', 'ready'].includes(this.sim.lead(w)) && !this.sim.folk[w].hidden).map((w) => this.sim.folk[w]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); return L[0] ? [L[0].x, L[0].z] : null; }
   events() {
     const U = this.ui, A = this.audio, sim = this.sim, name = (w) => PEOPLE[w].name;
     for (const e of sim.drain()) {

@@ -166,6 +166,9 @@ export const ARCS = {
   mirta: { bring: { erba: 3, sale: 2 } }, vasco: { bring: { vetro: 4 } }
 };
 
+/** Bottles needed before each resident brings the matter up: the story opens over several mornings. */
+export const OPENS = { bruna: 1, olmo: 1, mirta: 2, ettore: 3, vasco: 4 };
+
 /** Openers for small errands, one is picked for each request. {x} = what is asked. */
 export const ERRANDS = {
   bring: {

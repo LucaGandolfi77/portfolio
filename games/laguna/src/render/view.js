@@ -133,7 +133,7 @@ export class View {
   folk(dt) {
     const sim = this.sim, map = { gather: 'gather', rake: 'rake', mend: 'mend', sit: 'sit', look: 'look', idle: 'idle', talk: 'talk', react: 'react', walk: 'walk' };
     for (const id of FOLK) {
-      const f = sim.folk[id], a = this.actors[id]; a.root.visible = !f.hidden; a.boat.visible = !f.hidden && f.boat; if (f.hidden) { a.fresh = true; continue; }
+      const f = sim.folk[id], a = this.actors[id]; a.root.visible = !f.hidden; a.boat.visible = !f.hidden && f.boat; if (f.hidden) { a.fresh = true; if (a.mark) a.mark.visible = false; if (a.stool) a.stool.visible = false; continue; }
       const y = this.footY(f.x, f.z, f.boat) + (f.boat ? 0.12 : 0), far = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 26;
       if (a.fresh || Math.hypot(a.root.position.x - f.x, a.root.position.z - f.z) > 4) { a.root.position.set(f.x, y, f.z); a.fresh = false; }
       a.root.position.x = lerp(a.root.position.x, f.x, Math.min(1, dt * 14)); a.root.position.z = lerp(a.root.position.z, f.z, Math.min(1, dt * 14)); a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 9));
@@ -143,10 +143,16 @@ export class View {
       if (a.stool) { a.stool.visible = seated; a.stool.position.copy(a.root.position); a.stool.position.y = y; a.stool.scale.setScalar(a.root.scale.x); }
       a.root.rotation.y = ang(a.root.rotation.y, f.dir, Math.min(1, dt * 7));
       if (!far) { a.play(act, { speed: act === 'row' ? (f.speed ? 0.9 : 0.25) : act === 'walk' ? 1.05 : act === 'gather' ? 0.4 : 1 }); a.mixer.update(dt); }
+      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
+      if (a.mark) { a.mark.visible = up; a.mark.position.set(a.root.position.x, y + 2.5 * a.root.scale.y + Math.sin(this.t * 2.2) * 0.07 - (seated ? 0.4 : 0), a.root.position.z); }
       a.hold(this.geo.remo, solid, 'handR', act === 'row'); a.hold(this.geo.rastrello, solid, 'handR', act === 'rake');
       if (a.boat.visible) { a.boat.position.set(a.root.position.x, sim.waterY - 0.06, a.root.position.z); a.boat.rotation.y = a.root.rotation.y; }
     }
     const e = sim.folk.ettore, free = !e.boat; this.mailboat.visible = free; const by = Math.max(sim.waterY - 0.06, W.ground(6.9, 10.6) + 0.02); this.mailboat.position.set(6.9, by, 10.6); this.mailboat.rotation.set(0, 0.2, sim.waterY < -1 ? 0.2 : Math.sin(this.t * 1.3) * 0.03);
+  }
+  makeMark() { // a knot on a cord: somebody has something for you
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#f5efe0'; g.strokeStyle = '#a5412c'; g.lineWidth = 5; g.beginPath(); g.arc(48, 44, 36, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(38, 76); g.lineTo(48, 94); g.lineTo(58, 76); g.fillStyle = '#a5412c'; g.fill();
+    g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 46); g.bezierCurveTo(38, 46, 36, 24, 52, 26); g.bezierCurveTo(70, 28, 66, 56, 50, 58); g.bezierCurveTo(32, 60, 34, 38, 54, 42); g.bezierCurveTo(64, 44, 62, 48, 76, 46); g.stroke(); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
   }
   makeStool() { const g = new THREE.BoxGeometry(0.42, 0.44, 0.36).toNonIndexed(); g.translate(0, 0.22, -0.02); const n = g.attributes.position.count, c = new Float32Array(n * 4), k = new THREE.Color('#8a6547'); for (let i = 0; i < n; i++) c.set([k.r, k.g, k.b, 1], i * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g; }
   animals(dt) {

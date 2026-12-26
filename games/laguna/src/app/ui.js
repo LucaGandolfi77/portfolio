@@ -49,17 +49,21 @@ export class UI {
     const g = this.g, s = g.sim.s, q = (s.phase + s.t / BELL) / 4, a = Math.PI * (1 - q);
     $('#sun').setAttribute('cx', (60 + 48 * Math.cos(a)).toFixed(1)); $('#sun').setAttribute('cy', (50 - 48 * Math.sin(a)).toFixed(1));
     $('#gauge .fill').style.height = `${((g.sim.waterY + 1.9) / 3.2 * 100).toFixed(1)}%`;
-    const key = [s.day, s.phase, s.weather, s.season, s.knots, s.level, s.step, s.wheel, code()].join();
+    const key = [s.day, s.phase, s.weather, s.season, s.knots, s.level, s.step, s.wheel, code(), g.sim.step === 'bottiglie' ? this.thread() : ''].join();
     if (key !== this.hudKey) {
       this.hudKey = key; $('#when').textContent = t(`phases.${s.phase}`); $('#sky').textContent = `${t(`seasons.${s.season}`)}, ${t(`weather.${s.weather}`)}`; $('#clock').setAttribute('aria-label', `${t('day', { n: s.day })}, ${t(`phases.${s.phase}`)}. ${t('wait')}`);
       $('#ticks').innerHTML = [0, 1, 2, 3, 4].map((i) => { const b = Math.PI * (1 - i / 4), c = Math.cos(b), d = Math.sin(b); return `<path d="M${60 + 43 * c} ${50 - 43 * d}L${60 + 53 * c} ${50 - 53 * d}"/>`; }).join('');
       $('#sun').setAttribute('class', s.phase === 3 ? 'moon' : ''); $('#knots').textContent = s.knots; $('#cord').hidden = s.step < STEPS.indexOf('bottiglie'); $('#gauge').dataset.l = s.level; $('#gauge').setAttribute('aria-label', t(`levels.${s.level}`)); $('#gauge').classList.toggle('ready', g.sim.canTurn());
-      $('#thread span').textContent = l(THREAD[g.sim.step]) + (g.sim.step === 'bottiglie' ? ` ${s.bottles.length}/6` : ''); $('#thread').hidden = g.sim.step === 'dopo';
+      $('#thread span').textContent = this.thread(); $('#thread').hidden = g.sim.step === 'dopo';
     }
     const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? 'visible' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
     const act = g.sim.act, b = $('#act'); b.hidden = !f && !act; b.classList.toggle('busy', !!act);
     if (act) $('.ring circle', b).style.strokeDashoffset = 289 * (1 - act.t / act.dur);
     if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle' }[f.type] || 'door'); b.dataset.k = f.type; } }
+  }
+  thread() { // the letters hunt has several open ends: name the people, best news first
+    const S = this.g.sim; if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], wait: [] }; for (const w of SIX) { const k = S.lead(w); if (k && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(PEOPLE[w].name); }
+    const k = Object.keys(by).find((q) => by[q].length); return `${t('bottleN', { n: S.s.bottles.length })}. ${k ? t(`leads.${k}`, { x: by[k].slice(0, 2).join(t('leads.and')) }) : t('leads.rest')}`;
   }
   toast(msg, icon = '') {
     const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = `${icon ? `<img alt="" src="${icon}">` : ''}<span></span>`; $('span', e).textContent = msg; const box = $('#toasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(e); setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => e.remove(), 3000);
@@ -98,7 +102,7 @@ export class UI {
     if (tab === 'animali') h = `<p class="note">${t('strokes')}</p><div class="pages">${Object.entries(SPECIES).map(([k, E]) => page(k, E)).join('')}</div>`;
     if (tab === 'piante') h = `<div class="pages">${Object.entries(PLANTS).map(([k, E]) => page(k, { ...E, home: k === 'tamerice' ? 'barena' : undefined })).join('')}</div>`;
     if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : []).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? t('drawN', { n: `${Math.min(a.draw, Object.keys(s.journal).filter((k) => SPECIES[k]).length)}/${a.draw}` }) : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}</p>` : ''}</div></div>`; }).join('');
-    if (tab === 'mappa') h = `<div class="step"><small>${t('step')}</small><p>${l(THREAD[this.g.sim.step])}</p></div><canvas id="map" width="384" height="384"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
+    if (tab === 'mappa') h = `<div class="step"><small>${t('step')}</small><p>${this.thread()}</p></div><canvas id="map" width="384" height="384"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
     const e = this.open(t('book'), `<nav class="tabs">${Object.keys({ animali: 1, piante: 1, paese: 1, mappa: 1 }).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${t(`tabs.${k}`)}</button>`).join('')}</nav>${h}`, { cls: 'book' });
     this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); if (tab === 'mappa') this.map($('#map', e));
   }

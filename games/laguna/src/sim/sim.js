@@ -6,8 +6,8 @@ import { Rng } from './rng.js';
 import * as W from './world.js';
 import { MATERIALS, OBJECTS, KNOWN } from '../data/items.js';
 import { SPECIES, PLANTS } from '../data/species.js';
-import { PEOPLE, FOLK, SIX, LINES } from '../data/people.js';
-import { ARCS, STEPS, pactObjections } from '../data/story.js';
+import { PEOPLE, FOLK, SIX, LINES, DOOR } from '../data/people.js';
+import { ARCS, OPENS, STEPS, pactObjections } from '../data/story.js';
 
 export const BELL = 110;               // seconds between two bells
 export const SEASON_DAYS = 4;
@@ -36,7 +36,7 @@ const floor = (h, x, z) => h > -1.25 && h < -0.6 && W.zoneAt(x, z) === 'fondale'
 const SPOTS = {
   canna: scatter(MATERIALS.canna.spots, -40, -12, -18, 14, (h) => h > -0.2, 2.6),
   legno: scatter(MATERIALS.legno.spots, -26, 8, 40, 40, floor, 4),
-  creta: scatter(MATERIALS.creta.spots, -24, -15, 26, 32, (h, x, z) => h > -1.72 && h < -1.35 && reach0[W.cellOf(x, z)], 4),
+  creta: scatter(MATERIALS.creta.spots, -24, -15, 26, 32, (h, x, z) => h > -1.72 && h < -1.35 && W.cellH[W.cellOf(x, z)] > W.LEVEL_Y[0] - W.WADE && reach0[W.cellOf(x, z)], 4),
   vetro: scatter(MATERIALS.vetro.spots, -14, 8, 40, 36, floor, 4),
   sale: scatter(MATERIALS.sale.spots, 18.5, -16.5, 37.5, -1.5, (h) => h < -0.18, 2.6),
   erba: scatter(MATERIALS.erba.spots, -15, 20, 17, 39, (h) => h > 0.08, 3),
@@ -315,10 +315,10 @@ export class Sim {
       if (f.key === key && !snap) continue;
       const wasHidden = f.hidden || !f.key;
       f.key = key;
-      if (!t) { f.goHome = !snap && !f.hidden; if (!f.goHome) f.hidden = true; const home = W.PLACES[id === 'vasco' ? 'forno' : id === 'nives' ? 'nives' : id]; f.to = home; f.next = 'idle'; if (f.goHome) this.sendFolk(f); continue; }
+      if (!t) { f.goHome = !snap && !f.hidden; if (!f.goHome) f.hidden = true; const home = W.PLACES[DOOR[id]]; f.to = home; f.next = 'idle'; if (f.goHome) this.sendFolk(f); continue; }
       f.goHome = false; f.to = t[0]; f.next = t[1];
       if (snap || f.x === 0) { this.land(f); }
-      else { if (wasHidden) { const h = W.PLACES[id === 'vasco' ? 'forno' : id === 'nives' ? 'nives' : id]; f.x = h[0]; f.z = h[1]; f.hidden = false; } this.sendFolk(f); }
+      else { if (wasHidden) { const h = W.PLACES[DOOR[id]]; f.x = h[0]; f.z = h[1]; f.hidden = false; } this.sendFolk(f); }
     }
   }
   land(f) {
@@ -363,12 +363,12 @@ export class Sim {
     if (st === 'dopo' && who === 'nives' && !s.flags.dono) { s.flags.dono = 1; s.store.cannocchiale = 1; return scene('dono'); }
     if (st === 'bottiglie') {
       const arc = ARCS[who], a = s.arcs[who] || 0;
-      if (arc && a === 0) { s.arcs[who] = 1; return scene(who + '1'); }
+      if (arc && a === 0 && this.arcOpen(who)) { s.arcs[who] = 1; return scene(who + '1'); }
       if (arc && a === 1 && this.arcReady(who)) {
         if (arc.bring) this.pay(arc.bring);
-        s.arcs[who] = 2; s.flags['need_' + who] = 1; this.gainKnots(3); this.like(who, 5); this.bottle(who); return scene(who + '2');
+        s.arcs[who] = 2; s.flags['need_' + who] = 1; s.arcDay = s.day; this.gainKnots(3); this.like(who, 5); this.bottle(who); return scene(who + '2');
       }
-      if (s.arcs.bruna === 2 && s.arcs.ettore === 2 && s.bottles.length >= 5) {
+      if (this.peace()) {
         if (who === 'bruna' && !s.flags.sale) { s.flags.sale = 1; return scene('sale'); }
         if (who === 'ettore' && s.flags.sale && !s.flags.lettere) { s.flags.lettere = 1; return scene('saleDato'); }
         if (who === 'bruna' && s.flags.lettere && !s.flags.fratelli) { s.flags.fratelli = 1; this.gainKnots(3); this.like('bruna', 5); this.like('ettore', 5); this.bottle('relitto'); this.assignFolk(); return scene('lettereDate'); }
@@ -382,6 +382,19 @@ export class Sim {
     }
     if (e && !e.told) { e.told = 1; return this.emit('errand', { who, e, done: false }); }
     this.emit('line', { who, i: this.pickLine(who) });
+  }
+  arcOpen(who) { const s = this.s; return s.bottles.length >= OPENS[who] && !(s.arcDay === s.day && s.bottles.length > 2 && !Object.values(s.arcs).includes(1) && s.bottles.length % 2); }
+  /** All five letters are out: brother and sister can talk, from the next morning. */
+  peace() { const s = this.s; return s.bottles.length >= 6 && s.day > (s.arcDay || 0); }
+  /** Who has something for the player now: 'new' to tell, 'ready' to receive, 'wait' = still gathering. */
+  lead(who) {
+    const s = this.s, st = this.step, one = { arrivo: 'ettore', perno: 'ide', lettera: 'ide', ide2: 'ide', isola: 'nives' }[st];
+    if (one) return one === who ? 'new' : null;
+    if (st === 'festa') return s.phase === 3 && who === 'ide' ? 'new' : null;
+    if (st === 'dopo' && who === 'nives' && !s.flags.dono) return 'new';
+    if (st === 'bottiglie' && ARCS[who]) { const a = s.arcs[who] || 0; if (a === 1) return this.arcReady(who) ? 'ready' : 'wait'; if (a === 0 && this.arcOpen(who)) return 'new'; }
+    if (st === 'bottiglie' && this.peace()) { if (who === 'bruna' && (!s.flags.sale || (s.flags.lettere && !s.flags.fratelli))) return 'new'; if (who === 'ettore' && s.flags.sale && !s.flags.lettere) return 'new'; }
+    const e = s.errands.find((q) => q.who === who); return e && this.errandReady(e) ? 'ready' : null;
   }
   arcReady(who) { const a = ARCS[who]; return a.draw ? Object.keys(this.s.journal).filter((k) => SPECIES[k]).length >= a.draw : this.has(a.bring); }
   dawnWishesNow() { const log = this.s.log, w = this.s.weather, t = this.s.talked; this.dawn(true); this.s.log = log; this.s.weather = w; this.s.talked = t; for (let p = 0; p < this.s.phase; p++) this.s.wishes[p].past = true; }

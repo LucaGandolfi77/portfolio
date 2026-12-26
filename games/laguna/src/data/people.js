@@ -41,6 +41,8 @@ export const PEOPLE = {
   }
 };
 export const FOLK = Object.keys(PEOPLE);
+/** Door each one goes home to (a key of PLACES). */
+export const DOOR = { bruna: 'piazza', ettore: 'posta', olmo: 'olmo', ide: 'ide', vasco: 'forno', mirta: 'mirta', nives: 'nives' };
 export const SIX = FOLK.filter((k) => k !== 'nives');
 
 /**
