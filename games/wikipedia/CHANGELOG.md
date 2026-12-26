@@ -4,6 +4,11 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Telefono in orizzontale: nel pannello della risposta il titolo e i pulsanti
+  restano sempre visibili, scorre solo il testo.
+
 ## [0.2.0] - 2026-12-25
 
 Il gioco è stato rifatto da capo e si chiama, per ora, **Lemma**.

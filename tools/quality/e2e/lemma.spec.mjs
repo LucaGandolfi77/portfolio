@@ -148,10 +148,12 @@ test('first visit explains the game; old records are shown; article text is cred
   await expect(page.locator('.sheet a', { hasText: 'Leggi la voce' })).toHaveAttribute('href', /it\.wikipedia\.org/);
 });
 
-for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [1280, 800]]) {
-  test(`fits ${w}x${h}: nothing cut, targets of 44 px`, async ({ page }) => {
+// tall: the answer panel with much taller text, as with other system fonts or longer facts
+for (const [w, h, tall] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [1280, 800], [667, 375, true], [844, 390, true]]) {
+  test(`fits ${w}x${h}${tall ? ' with tall text' : ''}: nothing cut, targets of 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, { online: false });
+    if (tall) await page.addStyleTag({ content: '.verdict p, .verdict .path { line-height: 2.6 !important; }' });
     const check = async (where) => {
       await page.waitForTimeout(700);
       const bad = await page.evaluate(() => {
@@ -171,6 +173,8 @@ for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375]
           const r = el.getBoundingClientRect(), box = el.closest('[data-glass]').getBoundingClientRect();
           if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) out.push(`out of its glass: ${el.textContent}`);
         }
+        const why = document.querySelector('.why');
+        if (why && why.scrollHeight > why.clientHeight + 1 && why.clientHeight < 40) out.push(`answer text squeezed to ${why.clientHeight}`);
         if (s.firstElementChild.getBoundingClientRect().top < 0) out.push('top cut');
         return out;
       });

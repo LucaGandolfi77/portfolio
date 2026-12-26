@@ -139,10 +139,16 @@ async function start(kind) {
       verdict(right, title, body, a, next) {
         const lang = getLang();
         const go = btn(i + 1 < list.length ? t('next') : t('finish'), next, { ic: 'next', glass: false, cls: 'solid' });
-        const el = h('section', { class: 'verdict', 'data-glass': true }, h('h2', {}, icon(right ? 'check' : 'cross'), title), body,
+        // on short screens only the text scrolls: the title and the buttons always stay in view
+        const why = h('div', { class: 'why' }, body);
+        const el = h('section', { class: 'verdict', 'data-glass': true }, h('h2', {}, icon(right ? 'check' : 'cross'), title), why,
           h('div', { class: 'row' }, h('a', { class: 'btn plain', href: articleUrl(lang, C.articleTitle(a.id, lang)), target: '_blank', rel: 'noopener' }, t('read')), go));
         if (!isReduced()) springEl(el, { y: 60, o: 0 }, { y: 0, o: 1 }, { stiffness: 220, damping: 20 });
-        setTimeout(() => go.isConnected && go.focus({ preventScroll: true }), 60);
+        setTimeout(() => {
+          if (!go.isConnected) return;
+          if (why.scrollHeight > why.clientHeight + 1) why.tabIndex = 0; // reachable from the keyboard
+          go.focus({ preventScroll: true });
+        }, 60);
         return el;
       }
     };
