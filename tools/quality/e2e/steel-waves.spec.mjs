@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 test.use({
   launchOptions: {
@@ -39,6 +40,7 @@ async function hudBoxes(page) {
 }
 
 async function startBattle(page) {
+  await lightGL(page);
   await page.goto('/games/steel-waves/index.html', { waitUntil: 'load' });
   await expect(page.locator('#scr-menu')).toBeVisible();
   await page.locator('#battle-btn').click();

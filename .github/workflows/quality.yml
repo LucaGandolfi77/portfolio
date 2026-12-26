@@ -7,6 +7,12 @@ on:
 permissions:
   contents: read
 
+# Un nuovo push sulla stessa PR annulla il giro precedente, ormai superato:
+# prima i giri vecchi restavano in coda per ore accanto a quello buono.
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   static-and-unit:
     name: Syntax, unit tests, audits
@@ -52,6 +58,7 @@ jobs:
       full: ${{ steps.scope.outputs.full }}
       apps: ${{ steps.scope.outputs.apps }}
       specs: ${{ steps.scope.outputs.specs }}
+      shards: ${{ steps.scope.outputs.shards }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -74,10 +81,17 @@ jobs:
         run: node scripts/ci-e2e-scope.mjs >> "$GITHUB_OUTPUT"
 
   browser-e2e:
-    name: Playwright (Chromium, fake camera)
+    # La suite completa si divide in parti su macchine separate (una sola se le
+    # spec sono poche): un gioco 3D pesante rallenta solo i test della sua parte.
+    name: Playwright (Chromium, fake camera) ${{ matrix.shard }}
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,21 +130,22 @@ jobs:
           CI: 'true'
           E2E_FULL: ${{ needs.changes.outputs.full }}
           E2E_SPECS: ${{ needs.changes.outputs.specs }}
+          SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           if [ "$E2E_FULL" = "true" ]; then
             echo "Suite e2e completa"
-            npm test
+            npm test -- --shard="$SHARD"
           else
             echo "Suite e2e mirata: $E2E_SPECS"
-            npm test -- $E2E_SPECS
+            npm test -- $E2E_SPECS --shard="$SHARD"
           fi
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: |
             tools/quality/playwright-report
             tools/quality/test-results

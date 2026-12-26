@@ -14,6 +14,36 @@ e a richiesta (non più a ogni push su `main`, che ora fa solo build + deploy):
   audit e i test di logica restano nel job `static-and-unit` delle PR e in
   `version-validation.yml` su push.
 
+## Tempi e affidabilità in CI
+
+I runner di GitHub non hanno scheda grafica: Chromium disegna WebGL con la CPU
+(SwiftShader) e un gioco 3D scende a pochi fotogrammi al secondo. Quasi tutti i
+giochi limitano il tempo che avanza a ogni fotogramma (50-100 ms), quindi lì
+vanno al rallentatore: una partita da un minuto ne dura dieci, le attese scadono
+e il test accanto, sulla stessa macchina, resta senza CPU. Contromisure:
+
+- **`e2e/helpers/light-gl.mjs`**: `await lightGL(page)` prima di `page.goto`
+  manda al disegno un fotogramma su quaranta. Logica, input, suoni, interfaccia e
+  shader restano quelli veri. Va usato nei test che controllano che cosa succede
+  in un gioco 3D; **non** in quelli che guardano l'immagine (screenshot, foto,
+  cartoline, letture di pixel).
+- **Densità 1 al posto di 3** (`deviceScaleFactor: 1`) nei test su telefono emulato
+  più pesanti: nove volte meno pixel, stessa pagina in punti CSS.
+- **Limiti in tempo di gioco**: un ciclo che aspetta un personaggio si ferma
+  dopo N secondi dell'orologio del gioco, non dell'orologio di parete. Se il
+  bersaglio si muove, si rilegge la sua posizione a ogni passo.
+- **Suite divisa**: `scripts/ci-e2e-scope.mjs` calcola le parti (`shards`), otto
+  per la suite completa, e il workflow le esegue su macchine separate. In locale:
+  `npm test -- --shard=3/8`.
+- **Traccia e video** in CI solo al secondo tentativo di un test fallito.
+- Un nuovo push annulla il giro precedente della stessa PR.
+
+Per cercare test instabili in locale, senza il secondo tentativo che li nasconde:
+
+```bash
+CI=true npx playwright test spike-sands.spec --retries=0 --repeat-each=3
+```
+
 ## Contenuto
 
 | File | Scopo |

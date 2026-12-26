@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 /*
  * Smoke test for every game in the catalog: the page opens, runs for a few
@@ -59,6 +60,8 @@ test.describe('games smoke', () => {
     const { path, skip } = target(game.href);
     test(`${game.id} (${game.href})`, async ({ page, baseURL }) => {
       test.skip(!!skip, skip);
+      /* Only errors and missing files are checked: no need to draw every frame of ninety games. */
+      await lightGL(page);
       const problems = [];
       const origin = new URL(baseURL).origin;
       page.on('pageerror', (error) => problems.push(`JS error: ${error.message}`));

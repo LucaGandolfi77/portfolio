@@ -31,12 +31,14 @@ for (const path of ['/games.html', '/games/index.html']) {
 
     test('the archive opens and stays open after a favourite', async ({ page }) => {
       await page.locator('.catalog-archive > summary').click();
-      const snake = page.locator('.catalog-archive a[data-card-id="snake"]');
-      await expect(snake).toBeVisible();
-      await expect(snake).toHaveAttribute('href', /games\/snake\/index\.html$/);
-      await page.locator('.catalog-archive [data-favorite-id="snake"]').click();
-      await expect(page.locator('.catalog-archive [data-favorite-id="snake"]')).toHaveAttribute('aria-pressed', 'true');
-      await expect(snake).toBeVisible();
+      /* Any archived game will do: which ones are there is decided by catalog-data.js. */
+      const old = await page.evaluate(() => window.PORTFOLIO_CATALOG.games.find((g) => window.PORTFOLIO_CATALOG.shelves.archive.includes(g.id)));
+      const card = page.locator(`.catalog-archive a[data-card-id="${old.id}"]`), star = page.locator(`.catalog-archive [data-favorite-id="${old.id}"]`);
+      await expect(card).toBeVisible();
+      expect(await card.evaluate((a) => a.href)).toContain(`/${old.href}`);
+      await star.click();
+      await expect(star).toHaveAttribute('aria-pressed', 'true');
+      await expect(card).toBeVisible();
       expect(await overflow(page)).toBeLessThanOrEqual(0);
     });
 

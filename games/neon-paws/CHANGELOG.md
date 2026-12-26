@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.9.1] - 2026-12-25
+
+### Fixed
+- **Didascalie sonore**: due suoni ravvicinati non si cancellano più a vicenda. Al primo miagolio il rintocco del traguardo copriva «[Pip miagola]» dopo meno di un secondo; ora ogni didascalia resta leggibile e la successiva aspetta il suo turno.
+
 ## [1.9.0] - 2026-12-12
 
 ### Added

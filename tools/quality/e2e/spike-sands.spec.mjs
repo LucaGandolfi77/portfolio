@@ -1,17 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 const APP = '/games/spike-sands/';
 test.use({ video: 'off', viewport: { width: 780, height: 390 } });
 
 let errors;
 const boot = async (page, q = '') => { await page.goto(APP + q); await page.waitForSelector('body[data-ready]'); };
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   errors = [];
+  if (!info.title.includes('screenshot')) await lightGL(page);   // that one keeps a picture: drawn in full
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+/* Reloads until the service worker serves the page. On a busy machine the browser can give up waiting for the
+   worker to start and load that one page from the network: such a page stays without a worker until the next load. */
+const controlled = (page) => expect(async () => {
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}).toPass({ timeout: 90000 });
 const S = (page) => page.evaluate(() => window.__spikeSands.state);
 /* Presses Space from inside the page as soon as the moment comes, in the same task
    as the check. The game clock moves at most 50 ms a frame while a slow runner can
@@ -87,19 +95,21 @@ test('pause stops the game clock and resumes', async ({ page }) => {
 });
 
 test('works offline after the first visit', async ({ page, context }) => {
+  test.setTimeout(150000);                                                         // four page loads
   await boot(page);
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
-  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await controlled(page);
   await context.setOffline(true); await page.reload(); await page.waitForSelector('body[data-ready]');
   await expect(page.locator('h1')).toHaveText('Spike Sands');
   await start(page);
 });
 
 test('phone portrait: a rally plays in a tall viewport (screenshot kept)', async ({ page }) => {
+  test.setTimeout(120000);                                                         // drawn in full
   await page.setViewportSize({ width: 390, height: 780 });
   await boot(page, '?bot=good'); await page.click('#btn-drill'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 30000 });
-  await page.waitForFunction(() => window.__spikeSands.state.stage === 'flight', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__spikeSands.state.stage === 'flight', null, { timeout: 60000 });
   await page.screenshot({ path: test.info().outputPath('portrait.png') });
 });
 
@@ -169,14 +179,30 @@ test('jump serve by keyboard (ArrowUp + Space before the toss) and a block ring 
   test.setTimeout(240000);
   await boot(page); await page.click('#btn-play'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
-  await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
-  await page.keyboard.down('ArrowUp'); await page.keyboard.press('Space'); await page.keyboard.up('ArrowUp');
+  // in the same task as the check, for the reason given at spaceWhen: the window closes when the toss goes up
+  await page.waitForFunction(() => {
+    if (window.__spikeSands.match?.stage !== 'prep') return false;
+    const target = document.activeElement || document.body, key = (type, k, code) => target.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }));
+    key('keydown', 'ArrowUp', 'ArrowUp'); key('keydown', ' ', 'Space'); key('keyup', ' ', 'Space'); key('keyup', 'ArrowUp', 'ArrowUp');
+    return true;
+  });
   await expect(page.locator('#hint')).toHaveText('Jump serve!');
-  let sawBlock = false;
-  for (let i = 0; i < 640 && !sawBlock; i++) {                                    // keep tapping rings until the CPU attacks and a BLOCK ring shows
-    await page.waitForTimeout(250);
-    if (await page.locator('#ring:not(.hidden)').count()) { if (await page.locator('#swipe').innerText() === 'BLOCK') { sawBlock = true; await page.keyboard.press('Space'); } else await page.keyboard.press('Space'); }
-  }
+  // Keep tapping rings until the CPU attacks and a BLOCK ring shows. Watched from inside the page: the ring is short
+  // and a look every quarter of a second from outside can miss it. A match that ends without one is played again.
+  const sawBlock = await page.evaluate(() => new Promise((resolve) => {
+    const t0 = performance.now(), $ = (id) => document.getElementById(id); let last = 0;
+    const tick = () => {
+      const now = performance.now(), ring = $('ring').classList, shown = !ring.contains('hidden'), block = shown && $('swipe').textContent === 'BLOCK';
+      if (!window.__spikeSands.state.running && !$('result').classList.contains('hidden')) $('btn-again').click();
+      if (shown && (block || ring.contains('hot')) && now - last > 250) {          // when the ring closes, as a player would: early taps lose the ball and the CPU never gets to attack
+        last = now; const target = document.activeElement || document.body;
+        for (const type of ['keydown', 'keyup']) target.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      }
+      if (block || now - t0 > 180000) { resolve(block); return; }
+      setTimeout(tick, 16);
+    };
+    tick();
+  }));
   expect(sawBlock).toBe(true);
 });
 
@@ -215,11 +241,14 @@ test('rebinding: the tap key can be changed, is used in a match and survives a r
   await page.keyboard.press('ShiftLeft'); await expect(page.locator('#bind-msg')).toHaveText('That key cannot be used.');
   await page.locator('#binds .row').first().click(); await page.keyboard.press('KeyJ'); await expect(page.locator('#binds .row').first()).toContainText('J');
   await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-settings'); await page.click('#btn-keys'); await expect(page.locator('#binds .row').first()).toContainText('J');
-  await page.click('#btn-keys-back'); await page.click('#btn-back'); await page.click('#btn-play'); await page.click('#btn-go');
-  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await page.click('#btn-keys-back'); await page.click('#btn-back'); await page.click('#btn-play');
+  // the hint is on screen for a moment only: note every text it shows, so that a slow machine cannot look too late
+  await page.evaluate(() => { const h = document.getElementById('hint'); window.__hints = []; new MutationObserver(() => window.__hints.push(h.textContent)).observe(h, { childList: true, characterData: true, subtree: true }); });
+  await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  const hints = () => page.evaluate(() => window.__hints.join('\n'));
   // the key hint is only written for a fine pointer (main.js: no key hint under pointer:coarse, i.e. on a phone)
-  if (!(await page.evaluate(() => matchMedia('(pointer:coarse)').matches))) await expect(page.locator('#hint')).toContainText('J: tap');
-  else await expect(page.locator('#hint')).not.toContainText('J: tap');
+  if (!(await page.evaluate(() => matchMedia('(pointer:coarse)').matches))) await expect.poll(hints).toContain('J: tap');
+  else expect(await hints()).not.toContain('J: tap');
   await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
   let hit = false;
   for (let i = 0; i < 80 && !hit; i++) { await page.waitForTimeout(250); if (await page.locator('#ring:not(.hidden)').count()) { await page.keyboard.press('KeyJ'); hit = true; } }
@@ -245,7 +274,7 @@ test('works offline: a match on the night beach starts and plays without a netwo
   test.setTimeout(150000);
   await boot(page);
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
-  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await controlled(page);
   await context.setOffline(true); await page.reload(); await page.waitForSelector('body[data-ready]');
   await page.click('#btn-play'); await page.locator('#o-beach .chip').nth(2).click(); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 60000 });

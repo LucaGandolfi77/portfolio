@@ -102,7 +102,7 @@
     G('warship','Warship','⚓','strategia','warship/index.html','games',exists(['warship_save','warship_high']),'Giocato',4),
     G('pocketwild','Pocket Wild','🌿','strategia','../projects/pocket-wild/index.html','projects',num('pocketwild_speedrun_best'),'Record',5),
     G('nba','NBA Simulator','🏀','strategia','../projects/nba_simulator/index.html','projects',exists(['pf.nba.v2','nba.sim.v1']),'Giocato',4),
-    G('seriea','Serie A Simulator','⚽','strategia','../projects/seriea-simulator/index.html','projects',exists(['seriea_save','seriea_sim']),'Giocato',4),
+    G('seriea','Campanile','⚽','strategia','../projects/seriea-simulator/index.html','projects',exists(['seriea_save','seriea_sim']),'Giocato',4),
 
     /* ── Avventura / Sim ── */
     G('scalpel','Scalpel — Surgical Stories','🔪','avventura','scalpel/index.html','games',scalpel,'Capi chirurgici',7),
