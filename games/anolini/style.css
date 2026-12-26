@@ -70,3 +70,5 @@ header{right:min(42vw,400px)}
 @media (max-height:600px) and (orientation:portrait){.sheet{padding-top:20px}#hint{min-height:0;font-size:.94rem}#title{font-size:1.35rem}#action{min-height:46px}#pencil{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .calm *{transition:none!important;animation:none!important}
+/* a low, wide screen: the photograph beside the words, so the button is in view */
+@media (orientation:landscape) and (max-height:560px){#book{width:min(94vw,640px)}.leaf{padding-top:16px}.leaf>img{float:left;width:36%;margin:4px 24px 14px 6px}.leaf .go{width:auto;min-width:52%;display:inline-block}.leaf .memo{clear:left}}

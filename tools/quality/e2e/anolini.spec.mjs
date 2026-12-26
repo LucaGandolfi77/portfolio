@@ -97,6 +97,11 @@ for (const [name, viewport, save] of [['320x568', { width: 320, height: 568 }, a
     expect(bad).toEqual([]);
   });
 }
+for (const [width, height] of [[320, 568], [844, 390], [667, 375], [568, 320]]) test(`Casa Anolini — il quaderno mostra subito il pulsante, ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await page.goto(url); await expect(page.locator('#book')).toBeVisible(); await page.waitForTimeout(400);
+  const go = await page.locator('.leaf .go').first().boundingBox(), box = await page.locator('.pages').boundingBox();
+  expect(go.height).toBeGreaterThanOrEqual(43); expect(go.y).toBeGreaterThanOrEqual(box.y); expect(go.y + go.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+});
 test.describe('senza rete', () => {
   test.use({ serviceWorkers: 'allow' });
   test('Casa Anolini — si apre e si gioca offline', async ({ page, context, browserName }) => {
