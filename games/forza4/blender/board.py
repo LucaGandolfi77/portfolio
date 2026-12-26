@@ -123,7 +123,7 @@ export([q, e], 'pieces.glb')
 top = wood('top', '#5a3924', '#83573a', .42, .6, 'X')
 felt = mat('felt', '#5b2f3a', .97)
 felt2 = mat('felt2', '#d8c7a4', .97)
-planks = [box('plank', (40, 2.36, .3), (0, -8.2 + i * 2.4, -.17), top, .04, 2) for i in range(6)]
+planks = [box('plank', (40, 2.36, .3), (0, -8.2 + i * 2.4, -.17), top, .04, 2) for i in range(-4, 6)]
 for i, p in enumerate(planks): p.data.transform(Matrix.Translation((i * 3.7 % 2, 0, 0)))
 run = [box('runner', (9.6, 4.6, .05), (0, -.6, 0), felt, .02, 1)]
 for y in (-2.62, -2.42, 1.42): run.append(box('stripe', (9.6, .07, .056), (0, y, .001), felt2, .01, 1))

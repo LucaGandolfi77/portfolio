@@ -93,7 +93,7 @@ async function ending(id) {
   $('eF').replaceChildren(...(g.got || []).map(i => Object.assign(document.createElement('li'), { textContent: t('flakes')[i] }))); if (g.got?.length) A.chord('flake');
   const nxt = ids[ids.indexOf(g.persona) + 1], hasNext = m === 'climb' && won && nxt;
   g.next = m === 'daily' ? 'more' : hasNext ? 'next' : 'again'; $('eNext').textContent = t(m === 'daily' ? 'dMore' : hasNext ? 'next' : 'again'); $('eAgain').hidden = !hasNext; $('eRev').hidden = m === 'daily';
-  document.body.classList.add('over'); $('end').classList.add('on'); $('eT').focus({ preventScroll: true }); live(title + '. ' + $('eP').textContent);
+  document.body.classList.add('over'); $('end').classList.add('on'); if (lay.board.b > $('end').getBoundingClientRect().top - 4 && innerHeight > innerWidth) relayout(); $('eT').focus({ preventScroll: true }); live(title + '. ' + $('eP').textContent);
   if (m !== 'daily') study(id);
 }
 function undo() {
@@ -147,8 +147,8 @@ let toastT; function toast(x) { const e = $('toast'); e.textContent = x; e.class
 const cols = $('cols'), btns = Array.from({ length: 7 }, (_, c) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; cols.append(b); return b; }); let lay = null;
 function relayout() {
   const p = getComputedStyle($('safe')), T = parseFloat(p.paddingTop), Rr = parseFloat(p.paddingRight), B = parseFloat(p.paddingBottom), Ll = parseFloat(p.paddingLeft), W = innerWidth, H = innerHeight;
-  const wide = W > H, card = document.body.classList.contains('rev');
-  if (screen === 'game') view.setArea(wide ? { x: Ll + 6, y: T + (H > 560 ? 40 : 4), w: W - Ll - Rr - (H > 560 ? 40 : 104), h: H - T - B - (H > 560 ? 60 : 8) } : { x: 0, y: T + 50, w: W, h: H - T - B - 50 - (card ? 150 : 78) });
+  const wide = W > H, card = document.querySelector('.card.on');
+  if (screen === 'game') view.setArea(wide ? { x: Ll + 6, y: T + (H > 560 ? 40 : 4), w: W - Ll - Rr - (H > 560 ? 40 : 104), h: H - T - B - (H > 560 ? 60 : 8) } : { x: 0, y: T + 50, w: W, h: H - T - B - 50 - (card ? card.offsetHeight + 20 : 78), board: !!card });
   else view.setArea(wide ? { x: Ll, y: 10, w: W * (H > 560 ? 1 : .62), h: H - 20 } : { x: 0, y: T + 92, w: W, h: screen === 'home' ? Math.max(230, $('home').querySelector('nav').getBoundingClientRect().top - T - 100) : H * .62 });
 }
 function placed(l) {
@@ -161,7 +161,7 @@ function placeBubble() {
   else { const w = Math.min(300, W - l.board.r - 24 - (H <= 560 ? 100 : 20)); const x = Math.max(l.board.r + 8, Math.min(l.head.x - w / 2, W - w - (H <= 560 ? 104 : 16))); b.style.maxWidth = Math.max(170, w) + 'px'; Object.assign(b.style, { left: x + 'px', right: 'auto', bottom: 'auto', top: Math.max(58, l.head.y - b.offsetHeight - 14) + 'px' }); b.style.setProperty('--tail', Math.max(14, Math.min(w - 40, l.head.x - x - 10)) + 'px'); }
 }
 function colAt(x) { for (let i = 0; i < 7; i++) if (x < lay.columns[i + 1]) return i; return 6; }
-let drag = null, tapped = 0;
+let drag = null, tapped = -1e9;
 function hover(c) { if (!mine()) return; const full = !R.legalMoves(g.state).includes(c); if (c !== focusCol || !drag?.shown) { focusCol = c; if (drag) drag.shown = true; view.hold(full ? null : g.state.turn, c); } }
 cols.addEventListener('pointerdown', e => { if (e.button) return; drag = { id: e.pointerId }; try { cols.setPointerCapture(e.pointerId); } catch { /* already gone */ } hover(colAt(e.clientX)); });
 cols.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) { const c = colAt(e.clientX); if (c !== focusCol) { hover(c); if (mine()) A.slide(); } } else if (!drag && e.pointerType === 'mouse') hover(colAt(e.clientX)); });
@@ -194,7 +194,7 @@ const nameKind = k => t(k === 1 ? 'quartz' : 'enamel');
 function armIdle() { clearTimeout(idleT); idleT = setTimeout(() => { if (screen === 'game' && !document.hidden && g && !g.state.over && !document.querySelector('.dim.on')) view.gesture('idle'); armIdle(); }, 5000 + Math.random() * 4500); }
 
 // ---- screens --------------------------------------------------------------------------------------------
-function closeCards() { $('end').classList.remove('on'); $('rev').classList.remove('on'); document.body.classList.remove('over', 'rev'); }
+function closeCards() { const was = document.querySelector('.card.on'); $('end').classList.remove('on'); $('rev').classList.remove('on'); document.body.classList.remove('over', 'rev'); if (was && screen === 'game') relayout(); }
 function go(name) {
   document.querySelectorAll('.screen.on').forEach(e => e.classList.remove('on')); back = []; screen = name; document.body.dataset.screen = name;
   if (name === 'home' || name === 'climb') { run++; g = null; closeCards(); hush(); clearTimeout(idleT); $(name).classList.add('on'); if (name === 'home') home(); else huts(); demo(); }

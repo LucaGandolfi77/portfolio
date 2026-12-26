@@ -70,7 +70,7 @@ export class Table {
     this.shadow(); this.wake();
   }
   setLevel(n) {
-    this.level = n; const size = [512, 1024, 2048][n]; this.r.shadowMap.enabled = true;
+    this.level = n; const size = [512, 1024, 2048][n]; if (this.key.castShadow !== n > 0) this.key.castShadow = n > 0; // no moving shadows on the lightest level
     if (this.key.shadow.mapSize.x !== size) { this.key.shadow.mapSize.set(size, size); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
     this.resize(true);
   }
@@ -78,13 +78,13 @@ export class Table {
 
   // --- framing ---------------------------------------------------------------------------------
   /** area: the free rectangle in CSS pixels { x, y, w, h } between the top bar and the buttons. */
-  setArea(area) { this.area = area; this.resize(true); }
+  setArea(area) { if (this.area && Object.keys(area).every(k => area[k] === this.area[k]) && innerWidth === this.w && innerHeight === this.h) return; this.area = area; this.resize(true); }
   resize(force) {
     const w = innerWidth, h = innerHeight; if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h;
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.5, 2][this.level])); this.r.setSize(w, h, false);
     const a = this.area || { x: 0, y: 0, w, h }, tall = a.w / a.h < 1.05; this.tall = tall;
     // Choose the angle so that the wanted box fills the free area, then slide the picture onto it.
-    const D = 19, need = tall ? { w: 8.7, h: 12.4, cy: 3.1 } : { w: 14.6, h: 9.6, cy: 4.05 };
+    const D = 19, need = tall ? a.board ? { w: 8.7, h: 9.6, cy: 4.2 } : { w: 8.7, h: 12.4, cy: 3.1 } : { w: 14.6, h: 9.6, cy: 4.05 };
     const unit = Math.max(need.w / a.w, need.h / a.h);                 // world units per pixel at the board
     this.cam.fov = 2 * Math.atan(unit * h / 2 / D) * 180 / Math.PI; this.cam.aspect = w / h;
     this.cam.position.set(0, 9.2, 18); this.cam.lookAt(0, need.cy, 0);
@@ -108,14 +108,16 @@ export class Table {
   // --- drawing only when needed ------------------------------------------------------------------
   wake() { if (!this.raf && !this.lost && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this.tick); } }
   tick(now) {
-    this.raf = 0; const raw = this.last ? now - this.last : 16, dt = Math.min(raw, 50) / 1000; this.last = now;
+    this.raf = 0; const raw = this.last ? now - this.last : 16, dt = Math.min(raw, 120) / 1000; this.last = now;
     for (const t of [...this.tweens]) { t.t += dt; if (t.step(Math.min(t.t / t.d, 1), t.t, dt) === false || t.t >= t.d) { this.tweens.delete(t); t.end?.(); } }
     this.r.render(this.scene, this.cam); this.stats.frames++;
     if (this.tweens.size) { this.measureSpeed(raw); this.raf = requestAnimationFrame(this.tick); }
   }
   measureSpeed(ms) {
-    if (!this.auto || ms > 200) return; this.frames.push(ms); if (this.frames.length < 50) return;
-    const m = this.frames.sort((a, b) => a - b)[25]; this.frames = []; if (m > 21 && this.level > 0) this.setLevel(this.level - 1);
+    if (!this.auto || !this.level || ms > 2000) return; this.frames.push(ms); const n = this.frames.length;
+    const slow = n >= 6 && this.frames.slice(-6).every(x => x > 70);          // hopeless: go straight to the lightest
+    if (!slow && n < 50) return;
+    const m = this.frames.sort((a, b) => a - b)[n >> 1]; this.frames = []; if (slow) this.setLevel(0); else if (m > 21) this.setLevel(this.level - 1);
   }
   tween(d, step, end) {
     if (this.lost) { step(1, d, 0); end?.(); return Promise.resolve(); }

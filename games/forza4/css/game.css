@@ -63,7 +63,7 @@ body.flat #flat td.on { box-shadow: inset 0 0 0 4px var(--brass); border-radius:
 #home nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(430px, 100%); }
 #home nav > button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; padding: 8px; } #home small { color: var(--dim); font-weight: 500; font-size: 13.5px; } #home .main small { color: #ffe3d8; }
 #home .big, #hClimb { grid-column: 1 / -1; } #home .big { min-height: 68px; } #home .big b { font-size: 21px; }
-.minor { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; } .minor > * { padding: 11px 10px; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink); }
+.minor { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; } .minor > * { padding: 11px 7px; min-height: 44px; font-size: 14.5px; font-weight: 600; text-decoration: none; color: var(--ink); }
 #climb { flex-direction: column; background: rgb(18 10 7 / .72); padding: calc(env(safe-area-inset-top) + 6px) 12px 0; } .bar { display: flex; align-items: center; gap: 12px; width: min(560px, 100%); margin: 0 auto; } .bar h2 { flex: 1; font-size: 25px; } #cN { font-weight: 650; color: var(--brass); padding-right: 6px; }
 #huts { list-style: none; padding: 12px 0 calc(env(safe-area-inset-bottom) + 16px); overflow: auto; width: min(560px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 9px; flex: 1; }
 #huts button { width: 100%; text-align: left; background: rgb(48 30 20 / .94); border: 1px solid var(--line); border-radius: 16px; padding: 11px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 13px; align-items: center; }
@@ -78,7 +78,7 @@ body.flat #flat td.on { box-shadow: inset 0 0 0 4px var(--brass); border-radius:
 
 @media (orientation: landscape) and (max-height: 560px) {
   #home { flex-direction: row; align-items: center; gap: 24px; padding: 12px calc(env(safe-area-inset-right) + 18px) 12px calc(env(safe-area-inset-left) + 18px); background: linear-gradient(90deg, rgb(22 12 8 / .35), rgb(22 12 8 / .88) 58%); }
-  #home header { flex: 1; } #home nav { flex: 0 0 390px; gap: 7px; } #home nav > button { min-height: 50px; } #home .big { min-height: 54px; }
+  #home header { flex: 1; align-self: flex-start; } #home h1 { font-size: min(38px, 4.6vw); white-space: nowrap; } #home nav { flex: 0 0 390px; gap: 7px; } #home nav > button { min-height: 50px; } #home .big { min-height: 54px; }
   .panel { width: min(600px, 100%); padding: 14px 18px; gap: 7px; } .panel button { min-height: 44px; }
 }
 @media (orientation: landscape) {
