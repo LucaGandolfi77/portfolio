@@ -11,10 +11,10 @@ const E = (x, y, rx, ry, f, e = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx=
 
 /** Each piece: (x, y) = bottom centre. */
 export const PIECES = {
-  cushion: (x, y) => `<g>${E(x, y - 4, 13, 5, '#f6a8bf')}${E(x, y - 6, 11, 3.5, '#ffd0de')}</g>`,
+  cushion: (x, y) => `<g>${E(x, y - 0.4, 14, 1.8, '#00000022')}${E(x, y - 4, 13, 4.6, '#d96a86')}${E(x, y - 5, 12, 3.8, '#f08aa6')}<ellipse cx="${x}" cy="${y - 5}" rx="10" ry="2.9" fill="none" stroke="#ffe0e8" stroke-width=".6" stroke-dasharray="1.4 1"/>${E(x, y - 5.4, 1.2, 0.6, '#ffe2a8')}</g>`,
   lamp: (x, y) => `<g>${R(x - 1, y - 20, 2, 20, '#7a5668')}${E(x, y, 6, 1.6, '#7a5668')}<path d="M${x - 8} ${y - 20}L${x - 5} ${y - 30}H${x + 5}L${x + 8} ${y - 20}Z" fill="#ffd36b"/>${C(x, y - 25, 14, '#ffe9a8', 'opacity=".22"')}</g>`,
   plant: (x, y) => `<g>${R(x - 5, y - 9, 10, 9, '#c6785a', 'rx="2"')}<path d="M${x} ${y - 9}C${x - 12} ${y - 14} ${x - 10} ${y - 26} ${x - 3} ${y - 28}C${x - 4} ${y - 20} ${x - 1} ${y - 16} ${x} ${y - 9}Z" fill="#4fae6d"/><path d="M${x} ${y - 9}C${x + 12} ${y - 14} ${x + 10} ${y - 26} ${x + 3} ${y - 28}C${x + 4} ${y - 20} ${x + 1} ${y - 16} ${x} ${y - 9}Z" fill="#6fcf86"/><path d="M${x} ${y - 9}V${y - 30}" stroke="#3d9a5c" stroke-width="1.4" fill="none"/></g>`,
-  rug: (x, y) => `<g>${E(x, y - 2, 20, 4.4, '#b79bff')}${E(x, y - 2, 14, 2.8, '#ffcf6b')}${E(x, y - 2, 8, 1.5, '#ff8fb4')}</g>`,
+  rug: (x, y) => `<g>${E(x, y - 2, 21, 4.6, '#2f7f86')}${E(x, y - 2, 18, 3.8, '#fff0d8')}${E(x, y - 2, 15, 3.1, '#e0607e')}${E(x, y - 2, 9, 1.8, '#eab04a')}${E(x, y - 2, 4, 0.8, '#fff0d8')}</g>`,
   musicbox: (x, y) => `<g>${R(x - 8, y - 10, 16, 10, '#c98b5a', 'rx="2"')}${R(x - 8, y - 12, 16, 3, '#e0a574', 'rx="1.5"')}<path d="M${x + 8} ${y - 6}h4v-4" stroke="#7a5668" stroke-width="1.2" fill="none"/>${C(x, y - 5, 1.6, '#ffe08a')}</g>`,
   radio: (x, y) => `<g>${R(x - 10, y - 14, 20, 14, '#7fc7c2', 'rx="3"')}${C(x - 4, y - 7, 4, '#fff6e0')}${R(x + 2, y - 11, 6, 1.6, '#fff6e0')}${R(x + 2, y - 7, 6, 1.6, '#fff6e0')}<path d="M${x + 6} ${y - 14}l5-8" stroke="#5a8a86" stroke-width="1.2"/></g>`,
   painting: (x, y) => `<g>${R(x - 11, y - 38, 22, 18, '#8a5a3c', 'rx="1.5"')}${R(x - 9, y - 36, 18, 14, '#9bd7ff')}<path d="M${x - 9} ${y - 22}l6-8 5 5 4-4 4 7z" fill="#ff9a6b"/>${C(x + 4, y - 32, 2, '#fff1c4')}</g>`,
@@ -46,12 +46,26 @@ function skyBits(v) {
   const cloud = v.rain || v.snow ? `<g opacity=".85">${E(76, 14, 7, 3, '#e8eef7')}${E(85, 15, 6, 2.6, '#dde6f2')}</g>` : '';
   return stars + body + cloud + rain + snow;
 }
+/** Walls and floor: wallpaper with small sewn crosses, a beam with a string of thread, a tiled dado, boards that run towards us. */
+function room(th) {
+  let o = R(0, 0, 160, 72, 'url(#nkw)');
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) { const x = 6 + i * 11.6 + (j % 2) * 5.8, y = 11 + j * 9; o += `<path d="M${n1(x - 1)} ${y - 1}l2 2m0-2l-2 2" stroke="${th.rail}" stroke-width=".5" stroke-linecap="round" opacity=".2"/>`; }
+  o += R(0, 0, 160, 5, th.rail) + R(0, 4.2, 160, 1, '#00000022') + [20, 62, 104, 146].map((x) => `<path d="M${x} 5l5 0l-5 6z" fill="${th.rail}"/>`).join('');
+  o += R(0, 54, 160, 17, th.floorA, 'opacity=".55"') + R(0, 53, 160, 1.6, th.rail);
+  for (let i = 0; i < 20; i++) o += R(i * 8 + 0.5, 55.4, 7, 6.6, '#fff8ec', `opacity="${i % 3 ? 0.34 : 0.5}" rx=".6"`) + R(i * 8 + 0.5, 62.8, 7, 6.6, '#fff8ec', `opacity="${(i + 1) % 3 ? 0.34 : 0.5}" rx=".6"`) + (i % 3 === 0 ? C(i * 8 + 4, 58.7, 1.5, th.rail, 'opacity=".35"') : '');
+  o += R(0, 70, 160, 2.4, th.rail) + R(0, 72, 160, 28, 'url(#nkf)');
+  for (let i = -6; i < 16; i++) o += `<path d="M${n1(80 + (i - 5) * 10)} 72.4L${n1(80 + (i - 5) * 19)} 100" stroke="${th.rail}" stroke-width=".5" opacity=".38"/>`;
+  for (const [y, k] of [[78, 0], [86, 1], [94, 0]]) for (let i = 0; i < 9; i++) o += `<path d="M${i * 19 + k * 9} ${y}h7" stroke="${th.rail}" stroke-width=".4" opacity=".3"/>`;
+  return o + R(0, 72.4, 160, 2.6, '#00000018');
+}
+const windowFrame = (th) => R(65, 7.4, 30, 31, th.rail, 'rx="2.4"') + R(67, 9.2, 26, 27.6, '#fff1e6', 'rx="1.4"') + R(62.5, 37.6, 35, 2.4, th.rail, 'rx="1"') + R(63.5, 40, 33, 1, '#00000022');
+const curtains = (th) => [[-1, 66], [1, 94]].map(([s, x]) => `<path d="M${x - s * 3} 8.5H${x + s * 7}Q${x + s * 7} 22 ${x - s * 1.5} 27Q${x + s * 1.5} 32 ${x} 37.5H${x - s * 4.5}Q${x - s * 5} 22 ${x - s * 3} 8.5Z" fill="${th.wallB}" stroke="#fff8ec" stroke-width=".7" stroke-dasharray="1.6 1"/><path d="M${x - s * 4} 27h${s * 3.4}" stroke="#e0607e" stroke-width="1.3"/>`).join('') + `<path d="M59 8.4H101" stroke="${'#7a4a34'}" stroke-width="1.2" stroke-linecap="round"/>`;
 /** The whole room: placed = SLOTS ids (null = empty), visitors = ids, colours = Pip's coat colours. */
 export function roomArt(placed = [], visitorIds = [], colours = { coat: '#f7b866', stripe: '#d98a2c', trim: '#fff1de' }, look = {}) {
   const th = themeOf(look.theme), view = look.view || null, list = Array.from({ length: SLOTS }, (_, i) => (placed || [])[i] || null);
   const wall = `<defs><linearGradient id="nkw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.wallA}"/><stop offset="1" stop-color="${th.wallB}"/></linearGradient><linearGradient id="nkf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.floorA}"/><stop offset="1" stop-color="${th.floorB}"/></linearGradient>${view ? `<linearGradient id="nks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${view.top}"/><stop offset="1" stop-color="${view.bottom}"/></linearGradient>` : ''}</defs>`
-    + R(0, 0, 160, 72, 'url(#nkw)') + R(0, 72, 160, 28, 'url(#nkf)') + R(0, 70.5, 160, 2, th.rail)
-    + `<g>${R(66, 8, 28, 30, '#fff1e6', 'rx="3"')}${R(69, 11, 22, 24, view ? 'url(#nks)' : '#9bd7ff')}${view ? skyBits(view) : C(76, 17, 2.4, '#fff6c0')}${R(79, 11, 2, 24, '#fff1e6')}${R(69, 22, 22, 2, '#fff1e6')}</g>`;
+    + room(th) + `<g>${windowFrame(th)}${R(69, 11, 22, 24, view ? 'url(#nks)' : '#9bd7ff')}${view ? skyBits(view) : C(76, 17, 2.4, '#fff6c0')}${R(79.3, 11, 1.4, 24, '#fff1e6')}${R(69, 22.3, 22, 1.4, '#fff1e6')}${curtains(th)}</g>`
+    + (!view || view.phase !== 'night' ? `<path d="M66 74L94 74L108 99L58 99Z" fill="#fff3c4" opacity="${view && (view.rain || view.snow) ? 0.1 : 0.26}"/>` : '');
   const back = list.map((f, i) => (f && i < 4 && ['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1]) : '')).join('');
   const items = list.map((f, i) => (f && PIECES[f] && !['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1]) : '')).join('');
   const floorItems = list.map((f, i) => (f && i >= 4 && ['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1] - 22) : '')).join('');

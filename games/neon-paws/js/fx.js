@@ -31,7 +31,7 @@ export function createFx(scene, renderer, max = 700) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('pcol', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('size', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('shape', new THREE.BufferAttribute(shape, 1).setUsage(THREE.DynamicDrawUsage));
     const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
-    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = additive ? 11 : 10; scene.add(pts); layers.push({ additive, geo, pos, col, size, shape, mat, pts });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = additive ? 11 : 10; pts.layers.set(1); scene.add(pts); layers.push({ additive, geo, pos, col, size, shape, mat, pts });
   }
   // static glows: halos that sit on the lanterns, signs and lamps of the level (one more additive layer, pulsing slowly)
   const GMAX = 256, gg = { n: 0, list: [], geo: new THREE.BufferGeometry(), pos: new Float32Array(GMAX * 3), col: new Float32Array(GMAX * 4), size: new Float32Array(GMAX), shape: new Float32Array(GMAX) };

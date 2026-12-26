@@ -163,6 +163,19 @@ def tri_count():
         if o.type == 'MESH': n += sum(max(1, len(p.vertices) - 2) for p in o.data.polygons)
     return n
 
+def occlusion(bm, reach=0.25, rays=40, sink=0.004):
+    """How much of the sky around each vertex is hidden by the mesh itself (0 open .. 1 closed): soft contact shadows baked into the colours."""
+    from mathutils.bvhtree import BVHTree
+    bm.normal_update(); tree = BVHTree.FromBMesh(bm); g = math.pi * (3 - math.sqrt(5)); dirs = [Vector((math.cos(i * g) * math.sqrt(1 - z * z), math.sin(i * g) * math.sqrt(1 - z * z), z)) for i in range(rays * 2) for z in (1 - (2 * i + 1) / (rays * 2),)]; out = {}
+    for v in bm.verts:
+        n = v.normal; w = hit = 0.0
+        for d in dirs:
+            c = d.dot(n)
+            if c <= 0.08: continue
+            w += c; h = tree.ray_cast(v.co + n * sink, d, reach)
+            if h[0] is not None: hit += c * (1 - h[3] / reach) ** 0.5
+        out[v.index] = hit / max(w, 1e-6)
+    return out
 def export(path, morph=False):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     bpy.ops.export_scene.gltf(

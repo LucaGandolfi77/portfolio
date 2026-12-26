@@ -125,3 +125,18 @@ export function pushOut(p, boxes, r = 0.25) {
   }
   return p;
 }
+
+/** How much of the way from `a` (the cat) to `b` (the camera) is free: 1 when nothing solid is in between, less when a box cuts the view. */
+export function clearView(a, b, boxes, r = 0.16, min = 0.34) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; let best = 1;
+  for (const o of boxes) {
+    if (o.top + r <= Math.min(a.y, b.y) || inBox(o, a.x, a.z, r) && a.y < o.top + r) continue;
+    let t0 = 0, t1 = 1;
+    for (const [p, d, lo, hi] of [[a.x, dx, o.minx - r, o.maxx + r], [a.z, dz, o.minz - r, o.maxz + r], [a.y, dy, -Infinity, o.top + r]]) {
+      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) t0 = 2; continue; }
+      const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (t0 <= t1 && t0 < best) best = t0;
+  }
+  return Math.max(min, best);
+}

@@ -64,9 +64,9 @@ class MB:
             for v in res['verts']: v.co = V((v.co.x * size[0], v.co.y * size[2], v.co.z * size[1])) + V(G(*c))
             rr = min(size) * 0.38 if r is None else r
             edges = list({e for v in res['verts'] for e in v.link_edges})
-            bmesh.ops.bevel(s.bm, geom=edges, offset=rr, segments=2, profile=0.7, affect='EDGES')
+            bmesh.ops.bevel(s.bm, geom=edges, offset=rr, segments=2 if min(size) > 0.3 else 1, profile=0.7, affect='EDGES')
         s._fin(s._new(go), bone, cf)
-    def limb(s, p0, p1, r0, r1, bone, cf, seg=8):
+    def limb(s, p0, p1, r0, r1, bone, cf, seg=7):
         a, b = V(G(*p0)), V(G(*p1)); d = b - a
         def go():
             res = bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length)
@@ -74,7 +74,9 @@ class MB:
             for v in res['verts']: v.co = q @ v.co + (a + b) / 2
         s._fin(s._new(go), bone, cf)
     def finish(s):
-        bmesh.ops.recalc_face_normals(s.bm, faces=s.bm.faces)
+        bmesh.ops.recalc_face_normals(s.bm, faces=s.bm.faces); s.bm.verts.ensure_lookup_table(); s.bm.verts.index_update(); occ = occlusion(s.bm, 0.3, 28)
+        for f in s.bm.faces:
+            for l in f.loops: k = 1 - 0.62 * occ[l.vert.index]; c = l[s.cl]; l[s.cl] = (c[0] * k, c[1] * k * 0.96, c[2] * k, 1)          # contact shadows
         return make(s.name, s.bm, SKIN, (0, 0, 0), extras={'role': 'tinker', 'variant': s.name.split('_')[1].lower()}, smooth=True)
 
 def limbs(m, arm_r=0.07, leg_r=0.09, arm_c=BODY, leg_c=RUST, hand=0.1, foot=(0.12, 0.07, 0.2), longer=0.0):
@@ -82,45 +84,63 @@ def limbs(m, arm_r=0.07, leg_r=0.09, arm_c=BODY, leg_c=RUST, hand=0.1, foot=(0.1
     for side, sx in (('L', -1), ('R', 1)):
         m.limb((sx * 0.38, 1.2, 0), (sx * 0.42, 0.9, 0), arm_r * 1.1, arm_r, f'arm_u_{side}', flat(arm_c))
         m.limb((sx * 0.42, 0.9, 0), (sx * 0.42, 0.65 - longer, 0), arm_r, arm_r * 0.9, f'arm_l_{side}', flat(arm_c))
-        m.blob((sx * 0.42, 0.6 - longer, 0), (hand, hand, hand), f'arm_l_{side}', flat(DARK), (8, 6))
+        m.blob((sx * 0.42, 0.6 - longer, 0), (hand, hand, hand), f'arm_l_{side}', flat(DARK), (7, 5))
         m.limb((sx * 0.18, 0.8, 0), (sx * 0.18, 0.42, 0), leg_r * 1.1, leg_r, f'leg_u_{side}', flat(leg_c))
         m.limb((sx * 0.18, 0.42, 0), (sx * 0.18, 0.1, 0), leg_r, leg_r * 0.9, f'leg_l_{side}', flat(leg_c))
         m.box((sx * 0.18, 0.04, -0.04), foot, f'foot_{side}', flat(DARK))
 def face(m, y=1.43, z=-0.19, w=0.2, bone='head', col_=EYE):
     """A dark face plate with two big glossy eyes and rosy cheeks (z = the front of the head)."""
-    m.blob((0, y - 0.005, z + 0.012), (w * 0.9, 0.092, 0.035), bone, flat(PLATE), (12, 6))
+    m.blob((0, y - 0.005, z + 0.012), (w * 0.9, 0.092, 0.035), bone, flat(PLATE), (12, 5))
     for sx in (-1, 1):
         m.blob((sx * w * 0.5, y + 0.012, z - 0.012), (0.05, 0.058, 0.026), bone, flat(col_), (8, 6))
         m.blob((sx * w * 0.5 - 0.016, y + 0.036, z - 0.028), (0.016, 0.018, 0.008), bone, flat(WHITE), (5, 3))
-        m.blob((sx * w * 0.85, y - 0.058, z - 0.004), (0.036, 0.02, 0.014), bone, flat(BLUSH), (6, 4))
+        m.blob((sx * w * 0.85, y - 0.058, z - 0.004), (0.036, 0.02, 0.014), bone, flat(BLUSH), (5, 3))
 
+def patch(m, c, size, bone, colr):
+    """A sewn-on patch with four stitches: Tinkers mend themselves."""
+    m.box(c, (size, size, 0.014), bone, flat(colr), 0.005)
+    for sx in (-1, 1):
+        for sy in (-1, 1): m.box((c[0] + sx * size * 0.46, c[1] + sy * size * 0.24, c[2] - 0.009), (0.05, 0.012, 0.008), bone, flat(WHITE), 0.002)
 def barrel():
+    """The kettle: a round enamel pot for a head, with a lid, a spout and a hoop handle."""
     m = MB('Tinker_Barrel')
-    m.limb((0, 0.78, 0), (0, 1.22, 0), 0.4, 0.36, 'spine', rusty(BODY, RUST), 14)           # a big round barrel torso
-    m.limb((0, 0.72, 0), (0, 0.84, 0), 0.34, 0.4, 'hips', flat(DARK), 14)
-    m.box((0, 1.47, 0), (0.58, 0.44, 0.48), 'head', shade(BODY, '#ffffff', 1.3, 1.7), 0.14); face(m, 1.47, -0.245, 0.27)
-    m.limb((0, 1.68, 0), (0, 1.8, 0.0), 0.014, 0.014, 'head', flat(BRASS), 5); m.blob((0, 1.83, 0), (0.05, 0.05, 0.05), 'head', flat(CLOTH), (8, 6))
-    limbs(m, arm_r=0.09, leg_r=0.11, foot=(0.17, 0.08, 0.26)); return m.finish()
+    m.limb((0, 0.78, 0), (0, 1.0, 0), 0.34, 0.41, 'spine', shade(BODY, WHITE, 0.7, 1.2), 16); m.limb((0, 1.0, 0), (0, 1.23, 0), 0.41, 0.3, 'spine', flat(WHITE), 16)
+    for y in (0.8, 1.0): m.limb((0, y - 0.018, 0), (0, y + 0.018, 0), 0.425 if y > 0.9 else 0.36, 0.425 if y > 0.9 else 0.36, 'spine', flat(BRASS), 12)
+    m.limb((0, 0.72, 0), (0, 0.8, 0), 0.3, 0.34, 'hips', flat(DARK), 14); patch(m, (0.14, 0.93, -0.385), 0.17, 'spine', CLOTH)
+    m.blob((0, 1.45, 0), (0.31, 0.225, 0.27), 'head', shade(BODY, WHITE, 1.25, 1.6), (14, 8)); face(m, 1.46, -0.25, 0.24)
+    m.limb((0, 1.62, 0), (0, 1.67, 0), 0.19, 0.15, 'head', flat(RUST), 14); m.blob((0, 1.71, 0), (0.04, 0.04, 0.04), 'head', flat(BRASS), (8, 6))
+    m.limb((0.26, 1.42, 0), (0.45, 1.6, 0), 0.06, 0.035, 'head', flat(BODY), 9); m.limb((0.45, 1.6, 0), (0.5, 1.6, 0), 0.038, 0.045, 'head', flat(BRASS), 9)
+    arc = [(-0.3 * math.cos(a), 1.5 + 0.36 * math.sin(a), 0) for a in (0.35, 0.95, 1.57, 2.19, 2.79)]
+    for a, b in zip(arc, arc[1:]): m.limb(a, b, 0.016, 0.016, 'head', flat(BRASS), 6)
+    limbs(m, arm_r=0.085, leg_r=0.105, foot=(0.17, 0.08, 0.26)); return m.finish()
 def boxy():
+    """The sewing chest: little drawers in the chest and a pincushion on the head."""
     m = MB('Tinker_Boxy')
-    m.box((0, 1.05, 0), (0.72, 0.62, 0.5), 'spine', rusty(BODY, RUST)); m.box((0, 0.84, 0), (0.6, 0.2, 0.44), 'hips', flat(DARK))
-    m.box((0, 1.05, -0.255), (0.5, 0.42, 0.03), 'spine', flat(CLOTH))                          # the shopkeeper's apron
-    m.box((0, 1.48, 0), (0.6, 0.44, 0.5), 'head', flat(BODY), 0.14); face(m, 1.49, -0.255, 0.27)
-    m.box((0, 1.72, 0), (0.62, 0.09, 0.54), 'head', flat(RUST), 0.04)                                  # a flat cap
-    limbs(m, arm_r=0.075, leg_r=0.09); return m.finish()
+    m.box((0, 1.05, 0), (0.7, 0.56, 0.46), 'spine', shade(RUST, BODY, 0.7, 1.4), 0.05); m.box((0, 0.8, 0), (0.58, 0.14, 0.4), 'hips', flat(DARK), 0.04)
+    for y in (0.93, 1.15): m.box((0, y, -0.235), (0.56, 0.17, 0.03), 'spine', flat(BODY), 0.012); [m.blob((x, y, -0.262), (0.026, 0.026, 0.02), 'spine', flat(BRASS), (8, 5)) for x in (-0.14, 0.14)]
+    m.box((0, 1.47, 0), (0.6, 0.38, 0.46), 'head', shade(RUST, BODY, 1.0, 1.7), 0.06); face(m, 1.48, -0.235, 0.27); m.box((0, 1.67, 0), (0.66, 0.05, 0.52), 'head', flat(BRASS), 0.02)
+    m.blob((0, 1.73, 0), (0.17, 0.1, 0.15), 'head', flat(CLOTH), (10, 6))
+    for x, z, c in ((-0.07, 0.03, EYE), (0.05, -0.05, BRASS), (0.09, 0.06, WHITE)): m.limb((x * 0.7, 1.78, z * 0.7), (x * 1.5, 1.93, z * 1.5), 0.006, 0.006, 'head', flat(BRASS), 4); m.blob((x * 1.55, 1.94, z * 1.55), (0.02, 0.02, 0.02), 'head', flat(c), (6, 4))
+    limbs(m, arm_r=0.07, leg_r=0.085); return m.finish()
 def slim():
+    """The lamp: a pleated shade over a round glass head."""
     m = MB('Tinker_Slim')
-    m.limb((0, 0.8, 0), (0, 1.25, 0), 0.17, 0.2, 'spine', shade('#8a90a8', BODY, 0.8, 1.25), 10); m.blob((0, 0.82, 0), (0.17, 0.12, 0.13), 'hips', flat(DARK))
-    m.blob((0, 1.45, 0), (0.21, 0.21, 0.19), 'head', flat(BODY), (14, 10)); face(m, 1.46, -0.182, 0.15)
-    m.limb((0.06, 1.64, 0), (0.1, 1.88, 0), 0.012, 0.012, 'head', flat(BRASS), 5); m.blob((0.1, 1.9, 0), (0.045, 0.045, 0.045), 'head', flat(EYE), (8, 6))
-    m.box((0, 1.24, 0), (0.4, 0.05, 0.22), 'spine', flat(CLOTH))                                # a scarf
-    limbs(m, arm_r=0.05, leg_r=0.065, hand=0.07, longer=0.08, foot=(0.1, 0.06, 0.18)); return m.finish()
+    m.limb((0, 0.8, 0), (0, 1.02, 0), 0.19, 0.12, 'spine', flat(RUST), 12); m.limb((0, 1.02, 0), (0, 1.25, 0), 0.12, 0.2, 'spine', flat(BODY), 12); m.limb((0, 1.005, 0), (0, 1.035, 0), 0.135, 0.135, 'spine', flat(BRASS), 12); m.blob((0, 0.8, 0), (0.17, 0.1, 0.13), 'hips', flat(DARK))
+    m.blob((0, 1.43, 0), (0.19, 0.18, 0.18), 'head', flat(WHITE), (12, 7)); face(m, 1.42, -0.168, 0.14)
+    for i in range(12):
+        a = i * math.pi / 6; b = a + math.pi / 6; q = lambda r, y, t: (r * math.sin(t), y, r * math.cos(t)); m.limb(q(0.29, 1.53, (a + b) / 2), q(0.14, 1.79, (a + b) / 2), 0.082, 0.04, 'head', flat(CLOTH if i % 2 else BODY), 4)
+    m.limb((0, 1.78, 0), (0, 1.83, 0), 0.15, 0.1, 'head', flat(BRASS), 12); m.limb((0.12, 1.5, -0.27), (0.12, 1.34, -0.28), 0.005, 0.005, 'head', flat(BRASS), 4); m.blob((0.12, 1.33, -0.28), (0.018, 0.022, 0.018), 'head', flat(EYE), (6, 4))
+    limbs(m, arm_r=0.05, leg_r=0.062, hand=0.07, longer=0.08, foot=(0.1, 0.06, 0.18)); return m.finish()
 def elder():
-    m = MB('Tinker_Elder')
-    m.limb((0, 0.8, 0.02), (0, 1.2, -0.08), 0.26, 0.24, 'spine', rusty('#e6dccf', RUST, 13), 10); m.blob((0, 0.84, 0), (0.24, 0.14, 0.2), 'hips', flat(DARK))
-    m.blob((0, 1.36, -0.14), (0.23, 0.21, 0.2), 'head', flat('#e6dccf'), (14, 10)); face(m, 1.37, -0.335, 0.17, 'head', '#ffd98a')
-    m.box((0.3, 0.74, 0.1), (0.2, 0.26, 0.14), 'hips', flat(CLOTH)); m.limb((0.3, 0.88, 0.1), (0.05, 1.28, -0.02), 0.012, 0.012, 'hips', flat(BRASS), 4)   # a satchel and its strap
-    limbs(m, arm_r=0.065, leg_r=0.085, arm_c='#e6dccf'); return m.finish()
+    """The clock: a round alarm clock with two bells, a shawl and a satchel."""
+    m = MB('Tinker_Elder'); E = '#e6dccf'
+    m.limb((0, 0.8, 0.02), (0, 1.2, -0.06), 0.27, 0.22, 'spine', shade(RUST, E, 0.7, 1.3), 12); m.blob((0, 0.84, 0), (0.24, 0.12, 0.2), 'hips', flat(DARK)); m.limb((0, 1.1, -0.04), (0, 1.26, -0.08), 0.33, 0.14, 'spine', flat(CLOTH), 12)
+    m.limb((0, 1.44, 0.02), (0, 1.44, -0.24), 0.25, 0.25, 'head', flat(E), 16); m.limb((0, 1.44, -0.22), (0, 1.44, -0.27), 0.275, 0.265, 'head', flat(BRASS), 16); m.limb((0, 1.44, -0.262), (0, 1.44, -0.278), 0.235, 0.235, 'head', flat(WHITE), 16)
+    for i in range(12): a = i * math.pi / 6; m.box((0.205 * math.sin(a), 1.44 + 0.205 * math.cos(a), -0.282), (0.018, 0.018, 0.012), 'head', flat(DARK), 0.003)
+    face(m, 1.45, -0.288, 0.13, 'head', '#ffd98a')
+    for sx in (-1, 1): m.blob((sx * 0.13, 1.7, -0.12), (0.09, 0.065, 0.09), 'head', flat(BRASS), (8, 5)); m.limb((sx * 0.1, 1.62, -0.12), (sx * 0.13, 1.69, -0.12), 0.014, 0.014, 'head', flat(DARK), 5)
+    m.box((0.3, 0.74, 0.1), (0.2, 0.26, 0.14), 'hips', flat(RUST)); m.limb((0.3, 0.88, 0.1), (0.05, 1.28, -0.02), 0.012, 0.012, 'hips', flat(BRASS), 4); patch(m, (-0.05, 0.93, -0.262), 0.13, 'spine', EYE)
+    limbs(m, arm_r=0.062, leg_r=0.08, arm_c=E); return m.finish()
 
 variants = [barrel(), boxy(), slim(), elder()]
 
