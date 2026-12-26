@@ -20,6 +20,7 @@
     "bros-karamazov": "website",
     "cinghiale-quiz": "quiz-lab",
     "collega-quiz": "quiz-lab",
+    "darkorbit-reborn": "ember-meridian",
     "engineer-quiz": "quiz-lab",
     "fast-food-quiz": "quiz-lab",
     "gabbiano-quiz": "quiz-lab",
@@ -1154,26 +1155,6 @@
       }
     },
     {
-      "id": "darkorbit-reborn",
-      "type": "game",
-      "title": "DarkOrbit Reborn",
-      "version": "0.1.1",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-20",
-      "url": "games/darkorbit-reborn/index.html",
-      "dir": "games/darkorbit-reborn",
-      "source": "games/darkorbit-reborn/version.json",
-      "readme": "games/darkorbit-reborn/README.md",
-      "changelog": "games/darkorbit-reborn/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/darkorbit-reborn/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/darkorbit-reborn/manifest.webmanifest",
-        "serviceWorker": "games/darkorbit-reborn/sw.js"
-      }
-    },
-    {
       "id": "de-rerum-gatta",
       "type": "game",
       "title": "De Rerum Gatta",
@@ -1271,6 +1252,26 @@
       "pwa": {
         "manifest": "games/echoes-of-the-last-dawn/manifest.webmanifest",
         "serviceWorker": "games/echoes-of-the-last-dawn/sw.js"
+      }
+    },
+    {
+      "id": "ember-meridian",
+      "type": "game",
+      "title": "Ember Meridian",
+      "version": "0.4.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-25",
+      "url": "games/ember-meridian/index.html",
+      "dir": "games/ember-meridian",
+      "source": "games/ember-meridian/version.json",
+      "readme": "games/ember-meridian/README.md",
+      "changelog": "games/ember-meridian/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ember-meridian/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/ember-meridian/manifest.webmanifest",
+        "serviceWorker": "games/ember-meridian/sw.js"
       }
     },
     {
