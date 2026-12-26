@@ -90,10 +90,11 @@ export class Sim {
   log(k, n = 1) { this.s.log[k] = (this.s.log[k] || 0) + n; }
 
   /* ---------- time ---------- */
-  tick(dt) {
+  /** clock false: the world moves but the bell does not come nearer (dialogues, panels, building). */
+  tick(dt, clock = true) {
     const s = this.s;
     s.stats.time += dt;
-    s.t += dt;
+    if (clock) s.t += dt;
     if (s.t >= BELL) { s.t -= BELL; this.bell(); }
     const ty = W.LEVEL_Y[s.level], dy = ty - this.waterY;
     if (dy) this.waterY = Math.abs(dy) < 0.28 * dt ? ty : this.waterY + Math.sign(dy) * 0.28 * dt;
