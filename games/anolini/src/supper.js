@@ -25,8 +25,9 @@ const steamMat = () => raw('uniform float uSeed; out vec2 vUv; out vec3 vP,vN,vL
   'uniform float uSeed, uAmt; void main(){ vec2 u=vec2(vUv.x-.5,1.-vUv.y); float t=uTime*.22+uSeed; vec3 q=vec3(u.x*3.+sin(u.y*4.+t*3.)*.5,u.y*2.2-t*2.,t*.7+uSeed*9.); float n=fbm(q)*.75+fbm(q*2.3)*.4; float w=.12+u.y*.42; float a=smoothstep(.40,.95,n)*smoothstep(w,.0,abs(u.x))*smoothstep(0.,.18,u.y)*smoothstep(1.,.35,u.y); outColor=vec4(mix(vec3(1.),vec3(1.,.9,.78),uEve),a*uAmt); }',
   { uSeed: { value: random() * 9 }, uAmt: { value: 0.0 } }, { transparent: true, depthWrite: false });
 export function steam(parent, at, w, h) { const g = plane(1, 1); const m = put(parent, g, steamMat(), { at, cast: false }); m.scale.set(w, h, 1); m.renderOrder = 6; return m; }
-let rip = 0;
-export function ripple(x, z, amp) { light.uRip.value[rip++ % 8].set(x, z, light.uTime.value, amp); }
+let rip = 0, calm = false; /* with less motion steam, boiling and snow hold still */
+const flow = (game, dt) => { calm = game.still; if (!calm) light.uTime.value += dt; };
+export function ripple(x, z, amp) { if (!calm) light.uRip.value[rip++ % 8].set(x, z, light.uTime.value, amp); }
 
 export class Supper {
   constructor(bench, game) {
@@ -177,7 +178,7 @@ export class Cook extends Step {
   pour() { this.phase = 'boil'; this.mode = 'none'; this.held = false; snd.hush(); this.t = 0; this.u.swim.forEach((q, i) => { q.state = 'fly'; q.f = -i * 0.07; q.a = q.position.clone(); const a = i * 2.4, r = 0.32 + 0.1 * i; q.to = [r * cos(a), CZ + r * sin(a) * 0.9]; q.rise = 5 + (i * 0.7) % 3.4; }); this.sk = { x: 1.72, z: 2.3 }; this.game.say(); }
   lift() { if (this.phase === 'done') return; this.phase = 'done'; this.held = false; this.mode = 'none'; this.s.cooked = L.drain(this.afloat, this.floatT) || 'firm'; this.u.swim.forEach((q) => { q.state = 'cup'; }); this.liftT = 0; snd.splash(); buzz(18); this.game.done(1100); }
   update(dt) {
-    const u = this.u, T = u.tray; light.uTime.value += dt; this.t += dt; const goal = this.phase === 'tray' ? 0.5 : 0.85; light.uBoil.value += (goal - light.uBoil.value) * dt; if (random() < dt * 2.2) snd.bubble();
+    const u = this.u, T = u.tray; flow(this.game, dt); this.t += dt; const goal = this.phase === 'tray' ? 0.5 : 0.85; light.uBoil.value += (goal - light.uBoil.value) * dt; if (random() < dt * 2.2) snd.bubble();
     if (this.phase === 'tray') { const up = this.mode === 'tray' ? 1 : 0, k = 1 - exp(-dt * 14); T.position.x += (this.tp.x - T.position.x) * k; T.position.z += (this.tp.z - T.position.z) * k; T.position.y += (0.02 + up * (0.3 + 1.4 * clamp((2.75 - this.tp.z) / 0.5, 0, 1)) - T.position.y) * k; this.onTray(); }
     else if (T.visible) { T.rotation.x += (-0.7 - T.rotation.x) * min(1, dt * 7); if (this.t > 0.7) { T.position.z += dt * 7; T.position.y += dt; if (T.position.z > 7) T.visible = false; } }
     let all = true; const N = u.swim;
@@ -224,7 +225,7 @@ export class Serve extends Step {
   up() { this.held = false; snd.hush(); this.u.glass.last = null; }
   window(now) { this.b.stage.look({ x: SUPPER, y: 1.75, z: -2.3, w: 6.2, d: 0.1, h: 7.6, el: 13 }, now); }
   update(dt) {
-    light.uTime.value += dt; const u = this.u, k = this.game.still ? 1 : 1 - exp(-dt * 1.4); this.eve += ((this.s.served ? 1 : 0) - this.eve) * k; light.uEve.value = this.eve; M.lamp().uniforms.uGlow.value = 0.1 + this.eve * 2.4; if (this.s.served) u.glass.update(dt);
+    flow(this.game, dt); const u = this.u, k = this.game.still ? 1 : 1 - exp(-dt * 1.4); this.eve += ((this.s.served ? 1 : 0) - this.eve) * k; light.uEve.value = this.eve; M.lamp().uniforms.uGlow.value = 0.1 + this.eve * 2.4; if (this.s.served) u.glass.update(dt);
     this.on += ((this.held && !this.s.served ? 1 : 0) - this.on) * (1 - exp(-dt * 10)); const o = this.on, G = u.grater, C = u.cheese, sl = sin((this.slide || 0) * 7) * 0.28;
     G.position.set(-0.95 * (1 - o) + (this.gp.x) * o, 0.12 + 1.0 * o, 3.0 * (1 - o) + (this.gp.z + 0.1) * o); G.rotation.set(0.35 * o, 0.3 + 0.5 * o, 0); C.position.set(0.9 * (1 - o) + (this.gp.x + sl * 0.6) * o, 0.05 + 1.3 * o, 3.0 * (1 - o) + (this.gp.z - sl) * o); C.rotation.y = -0.5 + o * 0.9;
     u.flakes.update(dt); return true;

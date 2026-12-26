@@ -8,7 +8,9 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 // versioning:end
 const cacheName = __VERSIONED_CACHE_NAME;
 const files=['./','index.html','manifest.webmanifest','style.css','vendor/three.js','src/audio.js','src/dough.js','src/engine.js','src/kitchen.js','src/logic.js','src/main.js','src/steps.js','src/supper.js','src/text.js','models/supper.bin','models/table.bin','art/192.png','art/512.png','art/erbetta.webp','art/parma.webp','art/piacenza.webp'];
-self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
+// Straight from the network, or a new version could store old files.
+// No skipWaiting: an open page keeps the files of its own version until it is closed.
+self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'})))));
 // versioning:cleanup
 self.addEventListener("activate", (event) => {
   event.waitUntil(

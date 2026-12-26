@@ -35,6 +35,12 @@ test('a save survives the round trip and is still legible to 1.1', () => {
   const s = L.normalise({ step: 3, moves: [0, 1, 2], sound: false, folded: true }); s.recipe = 'erbetta'; s.cloth = 'pois'; const back = L.normalise(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(back, s); assert.ok(Array.isArray(back.moves) && back.step < 6);
 });
+test('closed between a finished step and the next, the game reopens on something to do', () => {
+  const full = [true, true, true, true, true];
+  for (const [step, more] of [[0, { work: 1 }], [1, { work: 1 }], [2, { filled: full }], [3, { folded: true, cut: full }], [4, { cooked: 'soft' }]]) {
+    const s = L.normalise({ v: 2, step, ...more }); assert.equal(s.step, step + 1); assert.equal(L.complete(s), false);
+  }
+});
 test('broken saves become a new evening and keep what can be kept', () => {
   for (const bad of [null, 7, 'x', [], {}, { step: 42 }, { step: 1.5 }, { step: -1 }, { v: 2, step: 'a' }]) assert.equal(L.normalise(bad).step, 0);
   const s = L.normalise({ v: 2, step: 5, cloth: 'seta', plate: 3, pot: null, recipe: 'pizza', cooked: 'burnt', cheese: 1e9, book: { parma: { times: 2, last: { day: '<b>' } }, x: { times: 1 } } });

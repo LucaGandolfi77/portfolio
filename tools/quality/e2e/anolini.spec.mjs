@@ -72,7 +72,7 @@ test('Casa Anolini — una cena intera con le dita', async ({ page, browserName 
 });
 
 test('Casa Anolini — «Dammi una mano» porta a tavola i tortelli', async ({ page }) => {
-  test.setTimeout(240000); await seed(page, at(0, { recipe: 'erbetta', work: 0.4 })); await page.goto(url);
+  test.setTimeout(240000); await seed(page, at(0, { recipe: 'erbetta', work: 0.4, calm: true })); await page.goto(url);
   const action = page.locator('#action'), seen = new Set();
   await expect.poll(async () => { seen.add(await title(page).textContent()); if (await action.textContent() === 'Dammi una mano') await action.click(); return page.evaluate(() => globalThis.__casa?.game.s.served); }, { timeout: 200000, intervals: [250] }).toBe(true);
   for (const step of ['Lavora la pasta', 'Tira la sfoglia', 'Posa il ripieno', 'Copri con il lembo', 'Passa la rotella', 'Versa nell’acqua', 'Una grattugiata']) expect([...seen]).toContain(step);
@@ -88,7 +88,7 @@ test('Casa Anolini — tastiera e salvataggi vecchi', async ({ page }) => {
   await page.locator('#options').focus(); await page.keyboard.press('Enter'); await page.locator('[data-lang="en"]').focus(); await page.keyboard.press('Enter'); await expect(title(page)).toHaveText(/Let them go|They are floating/); await page.keyboard.press('Escape'); await expect(page.locator('#settings')).toBeHidden();
 });
 
-for (const [name, viewport, save] of [['320x568', { width: 320, height: 568 }, at(5, { cheese: 0.4 })], ['320x568 grande', { width: 320, height: 568 }, at(5, { cheese: 0.4, big: true })], ['667x375', { width: 667, height: 375 }, at(4)], ['844x390 grande', { width: 844, height: 390 }, at(5, { cheese: 0.4, big: true })]]) {
+for (const [name, viewport, save] of [['320x568', { width: 320, height: 568 }, at(5, { cheese: 0.4 })], ['320x568 grande', { width: 320, height: 568 }, at(5, { cheese: 0.4, big: true })], ['667x375', { width: 667, height: 375 }, at(4)], ['667x375 grande', { width: 667, height: 375 }, at(5, { cheese: 0.4, big: true })], ['568x320', { width: 568, height: 320 }, at(5, { cheese: 0.4 })], ['844x390 grande', { width: 844, height: 390 }, at(5, { cheese: 0.4, big: true })]]) {
   test(`Casa Anolini — tutto a portata di dito, ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport); await seed(page, save); await page.goto(url); await expect(title(page)).not.toBeEmpty();
     /* un carattere più largo di quello del Mac, come può capitare su altri dispositivi */

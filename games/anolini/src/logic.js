@@ -55,6 +55,8 @@ export function normalise(raw) {
   if (s.step > 3) { s.folded = true; s.cut.fill(true); }
   if (s.step === 3 && !s.folded) s.cut.fill(false);
   if (s.step === 5 && !s.cooked) s.cooked = 'right';
+  /* closed in the moment between a finished step and the next one */
+  while (advance(s));
   return s;
 }
 /* continuous work of the hands; true when the step is complete */

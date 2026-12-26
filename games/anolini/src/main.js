@@ -1,4 +1,4 @@
-import { Stage, geo, loadModels } from './engine.js';
+import { Stage, geo, loadModels, quality } from './engine.js';
 import { Bench, Knead, Roll, buzz } from './steps.js';
 import { Close, Cook, Fill, STOVE, SUPPER, Serve, Supper, makeBox } from './supper.js';
 import { CLOTH, PLATE, POT } from './kitchen.js';
@@ -40,7 +40,8 @@ function speak() {
 const KIND = { knead: Knead, roll: Roll, fill: Fill, close: Close, cook: Cook, serve: Serve };
 const region = () => (game.s.step < 4 ? 0 : game.s.step === 4 ? STOVE : SUPPER);
 function open(first) {
-  const s = game.s, far = Math.round(stage.goal.x / 14) * 14 !== region(), go = () => {
+  const s = game.s, my = token, far = Math.round(stage.goal.x / 14) * 14 !== region(), go = () => {
+    if (my !== token) return; ghost = null; pointer = null;
     if (s.step > 1 && !game.supper) { set($('#hint'), t().wait); return void later.then(() => open(first)); }
     if (first || far) { bench.pose(s); game.supper?.pose(s); }
     const g = region(); bench.g.visible = true; if (game.supper) { game.supper.stove.visible = g === STOVE; game.supper.table.visible = g === SUPPER; bench.props(g === 0); for (const o of [game.supper.fbowl, game.supper.heap, game.supper.spoon]) o.visible = s.step < 3; if (s.step !== 3) game.supper.stamp.visible = game.supper.wheel.visible = false; if (s.step !== 2 && s.step !== 3) { game.supper.rings.forEach((r) => { r.visible = false; }); game.supper.pieces.forEach((r) => { r.visible = false; }); } if (g === 0) game.supper.dollops.forEach((d, i) => { d.visible = s.filled[i] && !s.folded && s.step > 1; }); }
@@ -114,7 +115,7 @@ function book() {
   $('#book').setAttribute('aria-label', T.book); $('#book .close')?.remove(); if (s.open) { const c = closer(); $('#book').append(c); }
   let tabs = $('#book nav'); if (!tabs) { tabs = document.createElement('nav'); $('#book').append(tabs); } tabs.innerHTML = Object.keys(L.RECIPES).map((id, i) => `<button data-tab="${i}" aria-label="${T.recipes[id].name}"><i></i></button>`).join('');
   const box = $('#book .pages'), mark = () => { const i = Math.round(box.scrollLeft / box.clientWidth); tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === i))); }; box.onscroll = mark; tabs.querySelectorAll('button').forEach((b) => press(b, () => { box.scrollTo({ left: b.dataset.tab * box.clientWidth, behavior: game.still ? 'auto' : 'smooth' }); snd.page(); }));
-  box.querySelectorAll('.go').forEach((b) => press(b, () => { const id = b.dataset.go; later0(() => $('#book').close()); if (!(s.open && !s.served && s.recipe === id)) begin(id); else { s.open = true; save(); } snd.page(); }));
+  box.querySelectorAll('.go').forEach((b) => press(b, () => { const id = b.dataset.go, other = s.open && !s.served && s.recipe !== id && (s.step > 0 || s.work > 0); if (other && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = T.sure; return; } later0(() => $('#book').close()); if (!(s.open && !s.served && s.recipe === id)) begin(id); else { s.open = true; save(); } snd.page(); }));
   if (!$('#book').open) $('#book').showModal(); box.scrollLeft = Object.keys(L.RECIPES).indexOf(s.recipe) * box.clientWidth; mark();
 }
 function closer() { const c = document.createElement('button'); c.className = 'close round'; c.innerHTML = icon('close'); c.setAttribute('aria-label', t().close); press(c, () => later0(() => c.closest('dialog').close())); return c; }
@@ -132,7 +133,7 @@ async function start() {
   speak(); snd.setSound(game.s.sound); const canvas = $('#scene');
   try { stage = new Stage(canvas); } catch { canvas.remove(); $('#paper').hidden = true; const p = document.createElement('p'); p.id = 'fail'; p.textContent = t().fail; document.body.append(p); return; }
   /* a browser without a graphics chip starts with fewer pixels */
-  try { const gl = stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) game.cap = 0.5; } catch { /* hidden by the browser */ }
+  try { const gl = stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) { game.cap = 0.5; quality.lite = true; } } catch { /* hidden by the browser */ }
   await loadModels('models/table.bin'); geo.box = makeBox(); bench = new Bench(stage, game); globalThis.__casa = { game, stage, bench, get cur() { return cur; }, get busy() { return Boolean(ghost); }, help, L };
   later = loadModels('models/supper.bin').then(() => { game.supper = new Supper(bench, game); game.supper.pose(game.s); const g = region(); game.supper.stove.visible = g === STOVE; game.supper.table.visible = g === SUPPER; for (const o of [game.supper.stamp, game.supper.wheel]) if (game.s.step < 3) o.visible = false; wake = 1; });
   if (game.s.step > 1) await later; bench.pose(game.s); layout(); open(true); addEventListener('resize', layout); new ResizeObserver(layout).observe($('#paper'));
@@ -143,7 +144,7 @@ async function start() {
   canvas.addEventListener('keydown', key); canvas.addEventListener('keyup', keyup); canvas.addEventListener('blur', () => { if (hand) stop(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); }); canvas.addEventListener('webglcontextrestored', () => { wake = 1; });
   press($('#action'), () => { if (game.s.served) { begin(); return; } help(); }); press($('#recipe'), () => { snd.page(); later0(book); }); press($('#options'), () => later0(settings)); press($('#sound'), () => { game.s.sound = !game.s.sound; snd.setSound(game.s.sound); speak(); save(); });
-  addEventListener('pagehide', save); addEventListener('blur', () => { if (pointer !== null) { pointer = null; cur.up({ x: 0, z: 0, px: 0, py: 0 }); } });
+  for (const k of ['touchend', 'click']) document.addEventListener(k, snd.unlock, { capture: true, passive: true }); addEventListener('pagehide', save); addEventListener('blur', () => { if (pointer !== null) { pointer = null; cur.up({ x: 0, z: 0, px: 0, py: 0 }); } });
   document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); cancelAnimationFrame(raf); if (document.hidden) save(); else { last = performance.now(); raf = requestAnimationFrame(frame); wake = 1; } });
   document.body.classList.add('ready'); last = performance.now(); raf = requestAnimationFrame(frame); if (!game.s.open) book();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

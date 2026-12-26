@@ -21,6 +21,9 @@ const shared = {
 };
 export const light = shared;
 
+/* set before the first material when there is no graphics chip */
+export const quality = { lite: false };
+const head = () => (quality.lite ? '#define LITE\n' : '');
 const COMMON = /* glsl */`
 precision highp float; precision highp sampler2D;
 uniform float uTime, uShadowTexel, uEve, uBoil; uniform vec3 uOrg, uLamp; uniform vec4 uRip[8]; uniform vec3 uSun, uSide, uUp, uSunCol, uSky, uBounce; uniform sampler2D uShadow; uniform mat4 uShadowM; uniform vec4 uPane, uOcc[8];
@@ -30,7 +33,11 @@ float hash3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p
 float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+#ifdef LITE
+float fbm(vec3 p){ return .22+.56*vnoise(p*1.3); }
+#else
 float fbm(vec3 p){ return vnoise(p)*.55+vnoise(p*2.1+7.)*.28+vnoise(p*4.3+3.)*.17; }
+#endif
 /* the window: two columns, two rows of panes, soft with distance */
 float panes(vec2 q, float s){
   vec2 a=abs(q)-uPane.z*vec2(3.1,3.4); float o=(1.-smoothstep(-s,s,a.x))*(1.-smoothstep(-s,s,a.y));
@@ -43,6 +50,9 @@ const vec2 DISC[16]=vec2[16](vec2(-.94,-.40),vec2(.95,-.77),vec2(-.09,-.93),vec2
 float shade(vec3 P, vec3 N){
   vec4 s=uShadowM*vec4(P+N*.055,1.); vec3 c=s.xyz/s.w*.5+.5;
   if(c.x<.01||c.y<.01||c.x>.99||c.y>.99) return 1.;
+#ifdef LITE
+  float q=0.; for(int i=0;i<16;i+=4) q+=step(c.z-.002,texture(uShadow,c.xy+DISC[i]*.004).r); return q/4.;
+#else
   float a=fract(52.98*fract(.06711*gl_FragCoord.x+.00584*gl_FragCoord.y))*6.283; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a));
   float zb=0., n=0.; float bias=.0016;
   for(int i=0;i<16;i+=2){ float d=texture(uShadow,c.xy+R*DISC[i]*.022).r; if(d<c.z-bias){ zb+=d; n++; } }
@@ -50,6 +60,7 @@ float shade(vec3 P, vec3 N){
   float w=clamp((c.z-zb/n)*.30,.0012,.03), lit=0.;
   for(int i=0;i<16;i++) lit+=step(c.z-bias-w*.04,texture(uShadow,c.xy+R*DISC[i]*w).r);
   return lit/16.;
+#endif
 }
 float occl(vec3 P, vec3 N){ float o=1.;
   for(int i=0;i<8;i++){ vec4 q=uOcc[i]; if(q.w<=0.) continue; vec3 d=q.xyz-P; float r=length(d.xz)/q.w; o*=1.-.42*(1.-smoothstep(.55,1.45,r))*step(P.y,q.y)*clamp(N.y,0.,1.); }
@@ -117,14 +128,14 @@ export function material(kind, pal, mat = [], extra = {}) {
   const m = new ShaderMaterial({
     glslVersion: GLSL3, side: ['cloth', 'plain', 'dough'].includes(kind) ? DoubleSide : FrontSide,
     vertexShader: dough ? VERT.replace('out float vAo;', 'out float vAo; out float vPaintF;').replace('vPaint=int(paint+.5);', 'vPaint=0; vPaintF=paint;') : VERT,
-    fragmentShader: COMMON + (dough ? 'in float vPaintF;' : '') + `uniform vec3 uPal[8]; uniform vec4 uMat[8], uHole[6]; uniform vec2 uPat; uniform float uKnead, uDust, uSpeck, uGlow; void main(){ float alpha=1.; ${BODY[kind]} vec3 c=lit(s,N,vP); c+=uGlow*(vPaint==1?1.:0.)*uPal[1]; outColor=vec4(finish(c),alpha); }`,
+    fragmentShader: head() + COMMON + (dough ? 'in float vPaintF;' : '') + `uniform vec3 uPal[8]; uniform vec4 uMat[8], uHole[6]; uniform vec2 uPat; uniform float uKnead, uDust, uSpeck, uGlow; void main(){ float alpha=1.; ${BODY[kind]} vec3 c=lit(s,N,vP); c+=uGlow*(vPaint==1?1.:0.)*uPal[1]; outColor=vec4(finish(c),alpha); }`,
     transparent: kind === 'broth', depthWrite: kind !== 'broth',
     uniforms: { ...shared, uPal: { value: P }, uMat: { value: M }, uPat: { value: new Vector2(0, 9) }, uKnead: { value: 0 }, uDust: { value: 0 }, uSpeck: { value: 0 }, uGlow: { value: 0 }, uHole: { value: Array.from({ length: 6 }, () => new Vector4()) }, ...extra }
   });
   cache.set(m, 1);
   return m;
 }
-export const raw = (vertexShader, fragmentShader, uniforms, opts = {}) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader: COMMON + fragmentShader, uniforms: { ...shared, ...uniforms }, ...opts });
+export const raw = (vertexShader, fragmentShader, uniforms, opts = {}) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader: head() + COMMON + fragmentShader, uniforms: { ...shared, ...uniforms }, ...opts });
 
 export const geo = {};
 export async function loadModels(url) {
