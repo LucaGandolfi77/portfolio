@@ -1,0 +1,199 @@
+// Everything drawn over the lagoon. Talks to the game through `g` (see main.js).
+import { t, l, fill, code } from './i18n.js';
+import { svg } from './icons.js';
+import { BELL, SEASON_DAYS } from '../sim/sim.js';
+import * as W from '../sim/world.js';
+import { MATERIALS, OBJECTS } from '../data/items.js';
+import { SPECIES, PLANTS, entry } from '../data/species.js';
+import { PEOPLE, SIX, FOLK, LINES } from '../data/people.js';
+import { SCENES, THREAD, OBJECTIONS, ARCS, ERRANDS, STEPS } from '../data/story.js';
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const LV = ['low', 'mid', 'high'];
+const lvl = (n) => `<i class="lv ${LV[n]}" aria-hidden="true"><b></b></i>`;
+const thing = (e) => (e.kind === 'draw' ? t('sketchOf', { x: l(entry(e.x)) }) : `${l(MATERIALS[e.x]).toLowerCase()} (${e.n})`);
+
+export class UI {
+  constructor(g) {
+    this.g = g; this.root = $('#ui'); this.panel = null; this.talk = null; this.toasts = []; this.hudKey = '';
+    this.root.innerHTML = `
+      <div id="hud" hidden>
+        <div class="top"><button id="clock" class="clock"><svg viewBox="0 0 120 58" aria-hidden="true"><path class="arc" d="M12 50A48 48 0 0 1 108 50"/><g id="ticks"></g><circle id="sun" r="7"/></svg><span id="when"></span><small id="sky"></small></button>
+          <button id="cord" class="cord"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M1 10c6 0 7-7 13-7s8 7 3 9-9 1-8-3 7-6 12-1 4 2 8 2"/></svg><b id="knots">0</b><span class="sr" id="knotsL"></span></button>
+          <button id="menu" class="round small">${svg('menu')}</button></div>
+        <button id="thread" class="thread"><i id="needle">${svg('arrow')}</i><span></span></button>
+        <div id="gauge" class="gauge" role="img"><i class="fill"></i><i class="mk a"></i><i class="mk b"></i><i class="mk c"></i></div>
+        <div class="dock"><button id="bag" class="round">${svg('bag')}<span></span></button><button id="book" class="round">${svg('book')}<span></span></button></div>
+        <button id="act" class="act" hidden><i></i><b></b><small></small><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg></button>
+      </div>
+      <div id="stick" hidden><i></i></div>
+      <div id="coach" class="coach" hidden></div>
+      <div id="toasts" role="status" aria-live="polite"></div>
+      <div id="say" class="say" hidden></div>
+      <div id="edit" class="edit" hidden></div>
+      <div id="shade" hidden></div><div id="sheet" class="sheet" role="dialog" aria-modal="true" tabindex="-1" hidden></div>`;
+    const on = (id, f) => $(id).addEventListener('click', () => { g.audio.unlock(); g.audio.play('tick'); f(); });
+    on('#clock', () => this.waitPanel()); on('#cord', () => this.board()); on('#menu', () => this.menu()); on('#thread', () => (this.g.sim.step === 'bottiglie' ? this.book('paese') : this.book('mappa')));
+    on('#bag', () => this.bag()); on('#book', () => this.book()); $('#act').addEventListener('click', () => { g.audio.unlock(); g.act(); });
+    $('#shade').addEventListener('click', () => { if (!this.sticky) this.close(); });
+    this.say = $('#say'); this.sheet = $('#sheet'); this.labels();
+  }
+  labels() {
+    $('#bag span').textContent = t('bag'); $('#book span').textContent = t('book'); $('#menu').setAttribute('aria-label', t('menu')); $('#knotsL').textContent = t('knots'); document.documentElement.lang = code(); this.hudKey = ''; this.actKey = ''; if (this.g.coachK) this.coach(this.g.coachK);
+  }
+  get busy() { return !!(this.panel || this.talk); }
+
+  /* ---------- hud ---------- */
+  hud(show) { $('#hud').hidden = !show; }
+  frame(f) {
+    const g = this.g, s = g.sim.s, q = (s.phase + s.t / BELL) / 4, a = Math.PI * (1 - q);
+    $('#sun').setAttribute('cx', (60 + 48 * Math.cos(a)).toFixed(1)); $('#sun').setAttribute('cy', (50 - 48 * Math.sin(a)).toFixed(1));
+    $('#gauge .fill').style.height = `${((g.sim.waterY + 1.9) / 3.2 * 100).toFixed(1)}%`;
+    const key = [s.day, s.phase, s.weather, s.season, s.knots, s.level, s.step, s.wheel, code(), s.bottles.length, g.sim.step === 'bottiglie' ? this.thread() : ''].join();
+    if (key !== this.hudKey) {
+      this.hudKey = key; $('#when').textContent = t(`phases.${s.phase}`); $('#sky').textContent = `${t(`seasons.${s.season}`)}, ${t(`weather.${s.weather}`)}`; $('#clock').setAttribute('aria-label', `${t('day', { n: s.day })}, ${t(`phases.${s.phase}`)}. ${t('wait')}`);
+      $('#ticks').innerHTML = [0, 1, 2, 3, 4].map((i) => { const b = Math.PI * (1 - i / 4), c = Math.cos(b), d = Math.sin(b); return `<path d="M${60 + 43 * c} ${50 - 43 * d}L${60 + 53 * c} ${50 - 53 * d}"/>`; }).join('');
+      $('#sun').setAttribute('class', s.phase === 3 ? 'moon' : ''); $('#knots').textContent = s.knots; $('#cord').hidden = s.step < STEPS.indexOf('bottiglie'); $('#gauge').dataset.l = s.level; $('#gauge').setAttribute('aria-label', t(`levels.${s.level}`)); $('#gauge').classList.toggle('ready', g.sim.canTurn());
+      $('#thread span').textContent = this.thread(); $('#thread').hidden = g.sim.step === 'dopo';
+    }
+    const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? '' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
+    const act = g.sim.act, b = $('#act'); b.hidden = !f && !act; b.classList.toggle('busy', !!act);
+    if (act) $('.ring circle', b).style.strokeDashoffset = 289 * (1 - act.t / act.dur);
+    if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle' }[f.type] || 'door'); b.dataset.k = f.type; } }
+  }
+  thread() { // the letters hunt has several open ends: name the people, best news first
+    const S = this.g.sim; if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], water: [], wait: [] }, head = `${t('bottleN', { n: S.s.bottles.length })}. `;
+    for (const w of SIX) { const k = S.lead(w); if (k && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(w); }
+    const out = (w) => !S.spotFor(w), nm = (L) => L.slice(0, 2).map((w) => PEOPLE[w].name).join(t('leads.and'));
+    for (const k of ['ready', 'new']) { const near = by[k].filter((w) => !out(w)); if (near.length) return head + t(`leads.${k}`, { x: nm(near) }); }
+    if (by.water.length) { const w = by.water[0]; return head + t('leads.water', { x: PEOPLE[w].name, l: ARCS[w].level.map((n) => t(`levels.${n}`).toLowerCase()).join(t('or')) }); }
+    if (by.wait.length) return head + t('leads.wait', { x: nm(by.wait) });
+    const w = by.ready[0] || by.new[0]; if (w) { const p = S.nextSeen(w); return head + (p === null ? t('leads.new', { x: PEOPLE[w].name }) : t('leads.away', { x: PEOPLE[w].name, p: t(`at.${p}`) })); }
+    return head + t('leads.rest');
+  }
+  toast(msg, icon = '') {
+    const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = `${icon ? `<img alt="" src="${icon}">` : ''}<span></span>`; $('span', e).textContent = msg; const box = $('#toasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(e); setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => e.remove(), 3000);
+  }
+  coach(k) { const c = $('#coach'); c.hidden = !k; if (k) { c.textContent = t(`coach.${k}`); c.dataset.k = k; } }
+
+  /* ---------- panels ---------- */
+  open(title, html, { cls = '', sticky = false } = {}) {
+    this.panel = title; this.sticky = sticky; this.back ??= document.activeElement; const e = this.sheet;
+    e.className = `sheet ${cls}`; e.setAttribute('aria-label', title); e.innerHTML = `<header><h2>${title}</h2>${sticky ? '' : `<button class="x" aria-label="${t('close')}">${svg('close')}</button>`}</header><div class="in">${html}</div>`;
+    e.hidden = false; $('#shade').hidden = false; $('.x', e)?.addEventListener('click', () => { this.g.audio.play('tick'); this.close(); }); this.icons(e); e.focus({ preventScroll: true }); $('.in', e).scrollTop = 0; return e;
+  }
+  close() { this.panel = null; this.sticky = false; this.sheet.hidden = true; $('#shade').hidden = true; this.back?.focus?.({ preventScroll: true }); this.back = null; const f = this.onClose; this.onClose = null; f?.(); }
+  icons(r) { for (const e of $$('[data-i]', r)) this.g.view.icon(e.dataset.i, +e.dataset.s || 0).then((u) => { if (u) e.style.backgroundImage = `url(${u})`; }); }
+  click(sel, f, r = this.sheet) { for (const e of $$(sel, r)) e.addEventListener('click', () => { this.g.audio.play('tick'); f(e); }); }
+
+  waitPanel() {
+    const s = this.g.sim.s, r = BELL - s.t, e = this.open(`${t(`phases.${s.phase}`)}, ${t('day', { n: s.day }).toLowerCase()}`, `<p class="lead">${t(`seasons.${s.season}`)} ${1 + (s.day - 1) % SEASON_DAYS}/${SEASON_DAYS}, ${t(`weather.${s.weather}`)}.</p><p>${t('waitNote', { n: r > 90 ? t('almost') : r > 45 ? t('oneMin') : t('less') })}</p><button class="btn" id="w">${t('wait')}</button>`, { cls: 'low' });
+    this.click('#w', () => { this.close(); this.g.wait(); }, e);
+  }
+  bag() {
+    const s = this.g.sim.s, sim = this.g.sim, mats = Object.keys(MATERIALS);
+    const cost = (k) => Object.entries(OBJECTS[k].cost || {}).map(([m, n]) => `<span class="c ${(s.inv[m] || 0) >= n ? '' : 'no'}"><i data-i="g:${m}"></i>${n}</span>`).join('');
+    const card = (k, st) => `<button class="card ${sim.affordable(k) ? '' : 'dim'}" data-k="${k}"><i class="pic" data-i="o:${k}"></i><b>${l(OBJECTS[k])}</b>${st ? `<em>×${s.store[k]}</em>` : `<span class="cost">${cost(k)}</span>`}</button>`;
+    const st = Object.keys(s.store).filter((k) => s.store[k] > 0);
+    const e = this.open(t('bag'), `<h3>${t('materials')}</h3><div class="mats">${mats.map((k) => `<button class="mat ${s.inv[k] ? '' : 'zero'}" data-m="${k}"><i data-i="g:${k}"></i><b>${s.inv[k] || 0}</b><span>${l(MATERIALS[k])}</span></button>`).join('')}</div><p id="tip" class="tip" aria-live="polite"></p>
+      ${st.length ? `<h3>${t('stored')}</h3><div class="cards">${st.map((k) => card(k, 1)).join('')}</div>` : ''}<h3>${t('build')}</h3><p class="note">${t('buildHint')}</p><div class="cards">${s.known.map((k) => card(k)).join('')}</div>${s.placed.length ? `<button class="btn soft" id="arr">${t('arrange')}</button>` : ''}`);
+    this.click('.mat', (b) => { const m = MATERIALS[b.dataset.m]; $('#tip', e).textContent = `${l(m)}: ${l(m.tip)}`; $$('.mat', e).forEach((q) => q.classList.toggle('on', q === b)); });
+    this.click('.card', (b) => { const k = b.dataset.k; if (sim.affordable(k)) { this.close(); this.g.build(k); } else { const miss = Object.entries(OBJECTS[k].cost).filter(([m, n]) => (s.inv[m] || 0) < n).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} (${n - (s.inv[m] || 0)})`).join(', '); this.toast(t('missing', { x: miss })); } });
+    this.click('#arr', () => { this.close(); this.g.arrange(); });
+  }
+  book(tab = this.tab || 'animali') {
+    this.tab = tab; const s = this.g.sim.s; let h = '';
+    const page = (k, E) => { const j = s.journal[k]; const cond = `${t(`homes.${E.home || { canna: 'canneto', tamerice: 'basso' }[k] || (k === 'zostera' ? 'secca' : 'barena')}`)}`;
+      return `<button class="page ${j ? '' : 'blank'}" data-k="${k}">${j ? `<i class="pic" data-i="${k}" data-s="${j.strokes}"></i>` : '<i class="pic q">?</i>'}<b>${j ? l(E) : t('unseen')}</b>${j ? `<em>${'<u></u>'.repeat(j.strokes)}</em>` : `<small>${cond}</small>`}</button>`; };
+    if (tab === 'animali') h = `<p class="note">${t('strokes')}</p><div class="pages">${Object.entries(SPECIES).map(([k, E]) => page(k, E)).join('')}</div>`;
+    if (tab === 'piante') h = `<div class="pages">${Object.entries(PLANTS).map(([k, E]) => page(k, { ...E, home: k === 'tamerice' ? 'barena' : undefined })).join('')}</div>`;
+    if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : []).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? `${t('drawN', { n: `${Math.min(a.draw, this.g.sim.drawn())}/${a.draw}` })}, ${l(entry(a.must)).toLowerCase()} ${s.journal[a.must] ? 1 : 0}/1` : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}</p>` : ''}</div></div>`; }).join('');
+    if (tab === 'mappa') h = `<div class="step"><small>${t('step')}</small><p>${this.thread()}</p></div><canvas id="map" width="384" height="384"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
+    const e = this.open(t('book'), `<nav class="tabs">${Object.keys({ animali: 1, piante: 1, paese: 1, mappa: 1 }).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${t(`tabs.${k}`)}</button>`).join('')}</nav>${h}`, { cls: 'book' });
+    this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); if (tab === 'mappa') this.map($('#map', e));
+  }
+  pageView(k) {
+    const j = this.g.sim.s.journal[k], E = entry(k), hint = E.phases ? `${E.levels.map((n) => t(`levels.${n}`)).join(', ')}. ${E.phases.map((n) => t(`phases.${n}`)).join(', ')}.${E.seasons ? ` ${E.seasons.map((n) => t(`seasons.${n}`)).join(', ')}.` : ''}` : E.levels.map((n) => t(`levels.${n}`)).join(', ');
+    const e = this.open(j ? l(E) : t('unseen'), `<div class="big">${j ? `<i class="pic" data-i="${k}" data-s="${j.strokes}"></i><p class="hand">${l(E.note)}</p><p class="note">${t('seenOn', { d: j.day })}. ${t('strokes')}</p>` : '<i class="pic q">?</i>'}<h3>${t('when')}</h3><p>${E.home ? `${t(`homes.${E.home}`)}. ` : ''}${hint}</p></div><button class="btn soft" id="b">${t('book')}</button>`, { cls: 'book' }); this.click('#b', () => this.book(), e);
+  }
+  map(c) {
+    const x = c.getContext('2d'), n = W.N, im = x.createImageData(n, n), s = this.g.sim.s, Y = W.LEVEL_Y[s.level];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, h = W.cellH[k], d = Y - h; let r; if (d > 0.95) r = [98, 143, 150]; else if (d > 0.45) r = [126, 168, 170]; else if (d > 0) r = [166, 194, 184]; else r = h > 1 ? [176, 178, 112] : h > 0.1 ? [178, 160, 104] : [214, 196, 158]; if (W.deck[k]) r = [140, 98, 66]; const e = Math.abs(d) < 0.08 ? 24 : 0; im.data.set([r[0] + e, r[1] + e, r[2] + e, 255], k * 4); }
+    const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(o, 0, 0, 384, 384); const P = (a) => (a + 48) * 4;
+    for (const b of W.BUILDINGS) { x.save(); x.translate(P(b.x), P(b.z)); x.rotate(-b.r); x.fillStyle = b.id === 'casa' ? '#a5412c' : '#6b4b35'; x.fillRect(-b.w * 2, -b.d * 2, b.w * 4, b.d * 4); x.restore(); }
+    x.textAlign = 'center'; x.font = '600 13px Palatino, serif';
+    for (const id of FOLK) { const f = this.g.sim.folk[id]; if (f.hidden || (id === 'nives' && !s.flags.nives)) continue; x.fillStyle = PEOPLE[id].colour; x.strokeStyle = '#f7f1e2'; x.lineWidth = 2; x.beginPath(); x.arc(P(f.x), P(f.z), 6, 0, 7); x.fill(); x.stroke(); x.lineWidth = 3; x.strokeText(PEOPLE[id].name, P(f.x), P(f.z) - 10); x.fillStyle = '#2b3438'; x.fillText(PEOPLE[id].name, P(f.x), P(f.z) - 10); }
+    const to = this.g.target(); if (to) { x.strokeStyle = '#a5412c'; x.lineWidth = 3; x.beginPath(); x.arc(P(to[0]), P(to[1]), 13, 0, 7); x.stroke(); }
+    const p = s.player.in ? { x: W.PLACES.casa[0], z: W.PLACES.casa[1], dir: 0 } : s.player; x.save(); x.translate(P(p.x), P(p.z)); x.rotate(Math.PI - p.dir); x.fillStyle = '#fff'; x.strokeStyle = '#2b3438'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 7); x.lineTo(0, 3); x.lineTo(-7, 7); x.closePath(); x.fill(); x.stroke(); x.restore();
+  }
+  board() {
+    const g = this.g, s = g.sim.s, step = g.sim.step; let h = '';
+    if (step === 'patto') h += `<h3>${t('pact')}</h3><p class="note">${t('pactNote')}</p><div class="pact">${[0, 1, 2, 3].map((p) => `<div><b>${t(`phases.${p}`)}</b>${[2, 1, 0].map((n) => `<button data-p="${p}" data-n="${n}" aria-pressed="${(this.draft ||= [1, 1, 1, 1])[p] === n}">${lvl(n)}${t(`levels.${n}`)}</button>`).join('')}</div>`).join('')}</div><ul class="needs">${SIX.map((w) => `<li><i class="face" data-i="p:${w}"></i><span>${l(PEOPLE[w].need)}</span></li>`).join('')}</ul><div id="no" class="no" aria-live="polite"></div><button class="btn" id="sign">${t('sign')}</button>`;
+    else {
+      if (s.pact) h += `<h3>${t('pact')}</h3><div class="wishes">${s.pact.map((n, p) => `<div class="wish"><b>${t(`phases.${p}`)}</b>${lvl(n)}<span>${t(`levels.${n}`)}</span></div>`).join('')}</div><p class="note">${t('kept')}</p>`;
+      h += `<h3>${t('wishes')}</h3>`; h += s.wishes.length ? `<div class="wishes">${s.wishes.map((w, p) => `<div class="wish ${w.met ? 'met' : p < s.phase ? 'past' : p === s.phase ? 'now' : ''}"><b>${t(`phases.${p}`)}</b><i class="face" data-i="p:${w.who}"></i><span>${PEOPLE[w.who].name}</span>${lvl(w.level)}<span>${t(`levels.${w.level}`)}</span><small>${w.met ? t('granted') : p < s.phase ? t('gone') : p === s.phase ? t('now') : ''}</small></div>`).join('')}</div><p class="note">${t('wishNote')}</p>` : `<p>${t('none')}</p>`;
+      if (s.step >= STEPS.indexOf('bottiglie')) h += `<h3>${t('errands')}</h3>${s.errands.length ? s.errands.map((e) => `<div class="who" style="--c:${PEOPLE[e.who].colour}"><i class="face" data-i="p:${e.who}"></i><div><b>${PEOPLE[e.who].name}</b><p>${thing(e)}${g.sim.errandReady(e) ? ` <span class="ok">${svg('check')}</span>` : ''}</p></div></div>`).join('') : `<p>${t('noErrands')}</p>`}`;
+    }
+    const e = this.open(t('board'), h, { cls: 'boardp' });
+    this.click('.pact button', (b) => { this.draft[+b.dataset.p] = +b.dataset.n; $$(`.pact [data-p="${b.dataset.p}"]`, e).forEach((q) => q.setAttribute('aria-pressed', q === b)); });
+    this.click('#sign', () => { const no = g.sim.signPact(this.draft); if (no && no.length) { $('#no', e).innerHTML = no.map((w) => `<p>${l(OBJECTIONS[w])}</p>`).join(''); g.audio.play('no'); $('#no', e).scrollIntoView({ block: 'nearest' }); } else this.close(); });
+  }
+  wheel() {
+    const g = this.g, sim = g.sim, s = sim.s; if (s.step < STEPS.indexOf('ruota')) { this.open(t('wheel'), `<p class="lead">${t('locked')}</p>`, { cls: 'low' }); return; }
+    const can = sim.canTurn(); let pick = s.level, ang = (s.level - 1) * 120, drag = null, notch = 0;
+    const spokes = Array.from({ length: 8 }, (_, i) => `<g transform="rotate(${i * 45})"><path d="M0-22V-96" class="sp"/><path d="M0-92V-116" class="gr"/></g>`).join('');
+    const e = this.open(t('wheel'), `<div class="wh"><svg id="wheelS" viewBox="-124 -124 248 248"><g id="rot">${spokes}<circle r="84" class="rim"/><circle r="66" class="rim2"/><circle r="24" class="hub"/><circle r="7" class="pin"/></g></svg><div class="lvls">${[2, 1, 0].map((n) => `<button data-n="${n}">${lvl(n)}<b>${t(`levels.${n}`)}</b></button>`).join('')}</div></div><p id="eff" aria-live="polite"></p><p id="wsh" class="ask"></p><p class="note">${can ? t(sim.step === 'ruota' ? 'first' : 'wheelHint') : t('used')}</p><button class="btn" id="go"></button>`, { cls: 'wheelp' });
+    const show = () => { $('#rot', e).setAttribute('transform', `rotate(${ang})`); $$('.lvls button', e).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === pick)); $('#eff', e).textContent = t(`effect.${pick}`); const w = s.wishes[s.phase], ww = w && !w.met && w.level === pick; $('#wsh', e).textContent = ww ? t('wishHere', { x: PEOPLE[w.who].name }) : ''; const go = $('#go', e); go.disabled = !can || pick === s.level || (sim.step === 'ruota' && pick !== 0); go.textContent = pick === s.level ? t('same') : t('turn'); };
+    const set = (n) => { pick = n; const to = (n - 1) * 120, from = ang, t0 = performance.now(); const an = (now) => { const k = Math.min(1, (now - t0) / 260); ang = from + (to - from) * (1 - (1 - k) ** 3); show(); if (k < 1 && !drag) requestAnimationFrame(an); }; requestAnimationFrame(an); };
+    const S = $('#wheelS', e), at = (ev) => { const r = S.getBoundingClientRect(); return Math.atan2(ev.clientY - r.top - r.height / 2, ev.clientX - r.left - r.width / 2) * 57.2958; };
+    if (can) { S.addEventListener('pointerdown', (ev) => { drag = at(ev); S.setPointerCapture(ev.pointerId); }); S.addEventListener('pointermove', (ev) => { if (drag === null) return; const a = at(ev); let d = a - drag; if (d > 180) d -= 360; if (d < -180) d += 360; drag = a; ang = Math.max(-140, Math.min(140, ang + d)); const nn = Math.round(ang / 20); if (nn !== notch) { notch = nn; g.audio.play('click', Math.abs(nn)); } pick = Math.max(0, Math.min(2, Math.round(ang / 120) + 1)); show(); });
+      const up = () => { if (drag === null) return; drag = null; set(pick); }; S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up); this.click('.lvls button', (b) => set(+b.dataset.n)); }
+    this.click('#go', () => { this.close(); g.turn(pick); }); show();
+  }
+  sleepAsk() { const e = this.open(t('objects.bed'), `<p class="lead">${t('sleepQ')}</p><div class="two"><button class="btn soft" id="n">${t('notYet')}</button><button class="btn" id="y">${t('sleep')}</button></div>`, { cls: 'low' }); this.click('#n', () => this.close(), e); this.click('#y', () => { this.close(); this.g.sleep(); }, e); }
+  summary(log, day) {
+    const s = this.g.sim.s, k = Object.keys(log).filter((q) => log[q]), e = this.open(t('morning'), `<p class="lead">${t('day', { n: s.day })}. ${t(`seasons.${s.season}`)}, ${t(`weather.${s.weather}`)}.</p><h3>${t('summary')}</h3>${k.length ? `<ul class="sum">${k.map((q) => `<li><b>${log[q]}</b> ${t(`logs.${q}`)}</li>`).join('')}</ul>` : `<p>${t('quiet')}</p>`}<button class="btn" id="o">${t('next')}</button>`, { cls: 'low' }); this.click('#o', () => this.close(), e);
+  }
+  settings(o = {}) {
+    const S = this.g.set, seg = (k, opts, v) => `<div class="seg" role="group" aria-label="${t(k === 'lang' ? 'lang' : k)}">${opts.map(([a, b]) => `<button data-k="${k}" data-v="${a}" aria-pressed="${String(v) === String(a)}">${b}</button>`).join('')}</div>`, yn = [[1, t('on')], [0, t('off')]];
+    return `<div class="set"><label>${t('lang')}</label>${seg('lang', [['it', 'Italiano'], ['en', 'English']], S.lang)}<label>${t('text')}</label>${seg('text', [0, 1, 2].map((i) => [i, t(`sizes.${i}`)]), S.text)}<label for="vm">${t('music')}</label><input id="vm" type="range" min="0" max="100" data-k="music" value="${S.music}"><label for="vs">${t('sounds')}</label><input id="vs" type="range" min="0" max="100" data-k="sound" value="${S.sound}"><label>${t('motion')}</label>${seg('motion', yn, S.motion)}<label>${t('left')}</label>${seg('left', yn, S.left)}<label>${t('quality')}</label>${seg('quality', [0, 1, 2].map((i) => [i, t(`q.${i}`)]), S.quality)}</div>`;
+  }
+  bindSettings(e, again) { this.click('.seg button', (b) => { const v = b.dataset.v; this.g.setting(b.dataset.k, b.dataset.k === 'lang' ? v : +v); again(); }, e); for (const r of $$('input[type=range]', e)) r.addEventListener('input', () => this.g.setting(r.dataset.k, +r.value)); }
+  menu() {
+    const e = this.open(t('menu'), `${this.settings()}<h3>${t('how')}</h3><ul class="how">${t('howT').split('|').map((q) => `<li>${q}</li>`).join('')}</ul><h3>${t('credits')}</h3><p class="note">${t('creditsT')}</p><p class="note" id="off">${this.g.offline ? t('offline') : ''}</p><div class="two"><a class="btn soft" href="../../index.html">${t('home')}</a><button class="btn soft warn" id="rs">${t('reset')}</button></div>`);
+    this.bindSettings(e, () => { const y = $('.in', e).scrollTop; this.menu(); $('.in', this.sheet).scrollTop = y; });
+    this.click('#rs', () => { const q = this.open(t('reset'), `<p class="lead">${t('resetQ')}</p><div class="two"><button class="btn" id="k">${t('keep')}</button><button class="btn soft warn" id="y">${t('resetY')}</button></div>`, { cls: 'low' }); this.click('#k', () => this.close(), q); this.click('#y', () => this.g.reset(), q); }, e);
+  }
+
+  /* ---------- talking ---------- */
+  scene(id, who) { return new Promise((ok) => { const L = SCENES[id].map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] }); }); }
+  line(who, i) { return new Promise((ok) => this.run([{ w: who, s: l(LINES[who][i]) }], who, ok, { ask: 1 })); }
+  said(who) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who].say[code() === 'en' ? 1 : 0] }], who, ok)); }
+  errand(who, e, done) { const pick = (o) => o[who][code() === 'en' ? 1 : 0]; return new Promise((ok) => this.run([{ w: who, s: done ? pick(ERRANDS.thanks) : fill(pick(ERRANDS[e.kind]), { x: e.kind === 'draw' ? l(entry(e.x)).toLowerCase() : thing(e) }).replace(/^./, (c) => c.toUpperCase()) }], who, ok, { ask: 1 })); }
+  run(lines, who, ok, o = {}) {
+    let i = -1, typed = 0, tm = 0; const e = this.say; this.talk = who || 'tu';
+    const end = () => { clearInterval(tm); e.hidden = true; e.onclick = null; this.talk = null; this.g.speaking(null, null); this.skip = null; ok(); };
+    const next = () => {
+      const cur = $('.tx', e); if (i >= 0 && typed < lines[i].s.length) { typed = lines[i].s.length; cur.textContent = lines[i].s; return; }
+      i++; if (i >= lines.length) { const pats = o.ask && who && this.g.sim.s.step >= STEPS.indexOf('bottiglie') ? this.g.sim.patterns(who) : []; if (pats.length && !this.asked) { this.asked = 1; return choices(); } this.asked = 0; return end(); }
+      const { w, s } = lines[i], letter = w === 'nives' && o.letters, nar = w === 'tu', P = PEOPLE[w]; typed = 0;
+      e.className = `say ${letter ? 'letter' : nar ? 'nar' : ''}`; e.style.setProperty('--c', P?.colour || '#4a5a60'); e.innerHTML = `${nar || letter ? '' : `<b class="nm">${P.name}<small>${l(P.role)}</small></b>`}<p class="tx"></p><p class="sr" aria-live="polite"></p><button class="nx" aria-label="${t('next')}">${svg('arrow')}</button>`; e.hidden = false; $('.sr', e).textContent = s;
+      this.g.speaking(nar || letter ? null : w, nar || letter ? this.lastWho || who : w); if (!nar && !letter) this.lastWho = w; this.g.audio.motif(letter ? 'nives' : w);
+      clearInterval(tm); const tx = $('.tx', e); if (this.g.set.motion) { typed = s.length; tx.textContent = s; } else tm = setInterval(() => { typed = Math.min(s.length, typed + 2); tx.textContent = s.slice(0, typed); if (typed >= s.length) { clearInterval(tm); this.g.speaking(null, undefined); } }, 34);
+      $('.nx', e).focus({ preventScroll: true });
+    };
+    const choices = () => {
+      const S = this.g.sim, list = S.patterns(who), P = PEOPLE[who]; e.className = 'say pick'; e.innerHTML = `<b class="nm">${P.name}<small>${S.s.knots} ${S.s.knots === 1 ? t('knot') : t('knots')}</small></b><p class="tx">${t('teachT', { x: P.name })}:</p><div class="cards">${list.map((k) => `<button class="card ${S.s.knots >= OBJECTS[k].knots ? '' : 'dim'}" data-k="${k}"><i class="pic" data-i="o:${k}"></i><b>${l(OBJECTS[k])}</b><em>${svg('knot')}${OBJECTS[k].knots}</em></button>`).join('')}</div><button class="btn soft" id="bye">${t('bye')}</button>`;
+      this.icons(e); this.click('.card', (b) => { if (S.learn(b.dataset.k)) { if (S.patterns(who).length) choices(); else { this.asked = 0; end(); } } else { this.g.audio.play('no'); this.toast(`${OBJECTS[b.dataset.k].knots} ${t('knots')}`); } }, e); this.click('#bye', () => { this.asked = 0; end(); }, e); e.onclick = null;
+    };
+    this.asked = 0; this.skip = next; e.onclick = (ev) => { if (!ev.target.closest('.card,#bye')) next(); }; next();
+  }
+
+  /* ---------- placing ---------- */
+  editBar(st) {
+    const e = $('#edit'); e.hidden = !st; if (!st) { this.editKey = ''; return; }
+    const key = `${st.k}|${st.id || ''}|${st.why || ''}|${this.g.sim.undoStack.length > 0}|${code()}`; if (key === this.editKey) return; this.editKey = key;
+    e.innerHTML = `<p>${st.k ? (st.why ? t(`why.${st.why}`) : l(OBJECTS[st.k])) : t('arrangeHint')}</p><div>${`<button class="round" data-a="end" aria-label="${t('done')}">${svg('close')}<span>${t('done')}</span></button>`}${this.g.sim.undoStack.length ? `<button class="round" data-a="undo">${svg('undo')}<span>${t('undo')}</span></button>` : ''}${st.k ? `${st.id ? `<button class="round" data-a="store">${svg('store')}<span>${t('store')}</span></button>` : ''}<button class="round" data-a="rot">${svg('rotate')}<span>${t('rotate')}</span></button><button class="round main" data-a="ok" ${st.why ? 'disabled' : ''}>${svg('check')}<span>${t('place')}</span></button>` : ''}</div>`; e.classList.toggle('bad', !!st.why);
+    this.click('button', (b) => this.g.editAct(b.dataset.a), e);
+  }
+}

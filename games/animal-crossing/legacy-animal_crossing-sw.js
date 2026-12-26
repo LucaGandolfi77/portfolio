@@ -1,18 +1,9 @@
-/* Service Worker — Animal Crossing Clone - Town Builder 3D (legacy flat URL) */
-const CACHE = 'animal_crossing-legacy-v1';
-const ASSETS = ['./legacy-animal_crossing.html', './legacy-animal_crossing.webmanifest'];
-
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(k => k.startsWith('animal_crossing-legacy-') && k !== CACHE).map(k => caches.delete(k))
-  )).then(() => self.clients.claim()));
-});
-
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+// The game moved to games/laguna. This worker only cleans up after the old one, then retires.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((names) => Promise.all(names.filter((n) => n.startsWith("animal-crossing--") || n.startsWith("animal_crossing-")).map((n) => caches.delete(n))))
+    .then(() => self.registration.unregister())
+    .then(() => self.clients.matchAll({ type: 'window' }))
+    .then((all) => Promise.all(all.map((c) => c.navigate(c.url).catch(() => {})))));
 });
