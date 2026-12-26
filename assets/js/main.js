@@ -1202,7 +1202,7 @@ const commands = [
     // Games
     { id: 'game-plane', title: 'Play Sky Ace', desc: 'Side-scrolling shooter game', icon: '✈️', action: () => window.location.href = 'games/plane/index.html' },
     { id: 'game-snake', title: 'Play Snake', desc: 'Classic Snake game', icon: '🐍', action: () => window.location.href = 'games/snake/index.html' },
-    { id: 'game-tetris', title: 'Play Tetris', desc: 'Classic Tetris game', icon: '🧱', action: () => window.location.href = 'games/tetris/index.html' },
+    { id: 'game-tetris', title: 'Play Lucevetro', desc: 'Falling glass and light puzzle', icon: '🪟', action: () => window.location.href = 'games/tetris/index.html' },
     { id: 'game-chess', title: 'Play Chess', desc: 'Classic Chess game', icon: '♟️', action: () => window.location.href = 'games/chess/index.html' },
     { id: 'game-poker', title: 'Play Poker', desc: "Texas Hold'em", icon: '🃏', action: () => window.location.href = 'games/poker/index.html' },
     

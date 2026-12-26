@@ -74,7 +74,7 @@
   var CATALOG = [
     /* ── Arcade ── */
     G('snake','Snake Neon','🐍','arcade','snake/index.html','games',num('snake_highScore'),'Punteggio',5),
-    G('tetris','Tetris Apocalypse','🧱','arcade','tetris/index.html','games',prefMax('tetris_apocalypse_best_'),'Record',5),
+    G('tetris','Lucevetro','🪟','puzzle','tetris/index.html','games',num('vitralume.best'),'Record',5),
     G('invaders','Space Invaders','👾','arcade','space-invaders/index.html','games',num('si_high'),'Record',5),
     G('pinball','Pinball','🎯','arcade','pinball/index.html','games',num('pb_high'),'Record',5),
     G('pixelrunner','Pixel Runner','🏃','arcade','pixel-runner/index.html','games',num('pixelRunnerHighScore'),'Record',5),
@@ -200,7 +200,7 @@
     G('clash3','Clash Royale','♜','strategia','clash_royale.html','games',exists(['clash_royale.meta.v1']),'Giocato',3),
     G('battlelands3','Battlelands','🪖','arcade','battlelands_royale.html','games',exists(['battlelands_royale.campaign.v1']),'Campagna',5),
     G('pinball3','Pinball','🎯','arcade','pinball.html','games',exists(['pinball.campaign.v1']),'Campagna',5),
-    G('tetris3','Tetris','🧱','puzzle','tetris.html','games',exists(['tetris.campaign.v1']),'Campagna',5)
+    G('tetris3','Lucevetro (classico)','🧱','puzzle','tetris/index.html','games',exists(['tetris.campaign.v1']),'Campagna',5)
 
     /* ── Wave P4: simulazione / narrativa ── */
     G('tama4','Tamagotchi','♥','simulazione','tamagotchi.html','games',exists(['tamagotchi.campaign.v1']),'Campagna',5),

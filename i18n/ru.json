@@ -583,10 +583,10 @@
       "controls": "Управление: Стрелки для движения, ПРОБЕЛ для стрельбы"
     },
     "tetris": {
-      "title": "Тетрис",
-      "lead": "Классическая головоломка с блоками.",
+      "title": "Lucevetro",
+      "lead": "Glass that pours, light that crosses.",
       "level": "Логика Пазл",
-      "description": "Складывайте блоки!",
+      "description": "Glass that pours, light that crosses.",
       "score": "Счет",
       "lines": "Линии",
       "next": "След.",

@@ -718,10 +718,10 @@
       "controls": "Comandi: Frecce per Muovere, SPAZIO per Sparare"
     },
     "tetris": {
-      "title": "Tetris",
-      "lead": "Classico puzzle a blocchi.",
+      "title": "Lucevetro",
+      "lead": "Vetro fuso che cola, luce che passa.",
       "level": "Logica Puzzle",
-      "description": "Impila i blocchi!",
+      "description": "Vetro fuso che cola, luce che passa.",
       "score": "Punteggio",
       "lines": "Linee",
       "next": "Prossimo",
