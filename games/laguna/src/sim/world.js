@@ -192,14 +192,14 @@ export function route(x0, z0, x1, z1, level, blocked, near = 0) {
   let end = -1;
   while (heap.length) {
     const [f, c] = pop();
-    if (c === g || est(c) <= near) { end = c; break; }
+    if (c === g || Math.hypot(cellX(c) - x1, cellZ(c) - z1) <= near) { end = c; break; }
     if (f - est(c) > cost[c] + 1e-3) continue;
     for (let k = 0; k < 8; k++) {
       const b = c + DIRS[k];
       if (b < 0 || b >= N * N || !canStep(c, b, level, blocked)) continue;
       if (k > 3) { // no cutting corners
         const s = DIRS[k] > 0 ? N : -N, e = DIRS[k] - s;
-        if (!canStep(c, c + s, level, blocked) || !canStep(c, c + e, level, blocked)) continue;
+        if (!canStep(c, c + s, level, blocked) || !canStep(c, c + e, level, blocked) || !canStep(c + s, b, level, blocked) || !canStep(c + e, b, level, blocked)) continue;
       }
       const n = cost[c] + (k > 3 ? 1.414 : 1) * (deck[b] ? 0.9 : afloat(b, level) ? 1.15 : 1);
       if (n < cost[b]) { cost[b] = n; from[b] = c; push(n + est(b), b); }

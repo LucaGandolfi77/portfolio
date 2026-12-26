@@ -1,7 +1,0 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;height:100%;background:#234}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
-<script type="module">
-import { Sim } from '../sim/sim.js'; import { View } from './view.js';
-const q = new URLSearchParams(location.search); const sim = new Sim(5); const v = new View(document.getElementById('c'), sim, { fixedTier: true });
-window.sim = sim; window.view = v; await v.start(); await v.rest(); let l = performance.now(); window.ready = true;
-const f = (n) => { const dt = Math.min(0.05, (n - l) / 1000); l = n; if (!window.stop) sim.tick(dt); v.focus = sim.focus(); v.render(dt); requestAnimationFrame(f); }; requestAnimationFrame(f);
-</script>

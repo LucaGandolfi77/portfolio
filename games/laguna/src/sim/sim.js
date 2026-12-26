@@ -198,7 +198,6 @@ export class Sim {
       const [tx, tz] = this.path[0], d = dist(p.x, p.z, tx, tz);
       if (d < 0.22) { this.path.shift(); if (!this.path.length) { this.path = null; this.arrived(); } return; }
       x = (tx - p.x) / d; z = (tz - p.z) / d; m = 1;
-      this.stuck = (this.stuck || 0) + dt; if (this.stuck > 14) { this.path = null; this.goal = null; }
     } else { p.speed = 0; return; }
     if (this.act) { this.act = null; this.emit('cancel'); }
     p.sit = null;
@@ -212,6 +211,7 @@ export class Sim {
     else if (this.free(p.x, nz, c0)) p.z = nz;
     p.speed = dist(ox, oz, p.x, p.z) / Math.max(dt, 1e-4);
     p.dir = Math.atan2(x, z);
+    if (this.path) { this.stuck = p.speed < v * 0.3 ? (this.stuck || 0) + dt : 0; if (this.stuck > 0.8) { this.path = null; this.goal = null; } } // against something: give up
   }
   /** Tap to walk. goal: optional focus to use on arrival. */
   walkTo(x, z, goal = null) {
@@ -220,9 +220,10 @@ export class Sim {
     if (goal && this.inReach(goal)) { this.path = null; this.arrived(); return true; }
     if (p.in) { this.path = [[Math.max(-ROOM.w + 0.4, Math.min(ROOM.w - 0.4, x)), Math.max(-ROOM.d + 0.4, Math.min(ROOM.d - 0.3, z))]]; return true; }
     this.path = W.route(p.x, p.z, x, z, this.s.level, this.blocked, goal ? 1.1 : 0);
+    if (this.path && !this.path.length) { this.path = null; this.arrived(); return true; } // already next to it
     return !!this.path;
   }
-  inReach(f) { const g = this.focus(); return g && g.type === f.type && g.id === f.id; }
+  inReach(f) { const g = this.focus(f); return g && g.type === f.type && g.id === f.id; }
   arrived() { const g = this.goal; this.goal = null; if (g) { const f = this.focus(g); if (f && f.type === g.type && f.id === g.id) this.use(f); } }
 
   /** The one thing the action button would do now. */

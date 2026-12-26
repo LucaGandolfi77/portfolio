@@ -56,7 +56,7 @@ export class UI {
       $('#sun').setAttribute('class', s.phase === 3 ? 'moon' : ''); $('#knots').textContent = s.knots; $('#cord').hidden = s.step < STEPS.indexOf('bottiglie'); $('#gauge').dataset.l = s.level; $('#gauge').setAttribute('aria-label', t(`levels.${s.level}`)); $('#gauge').classList.toggle('ready', g.sim.canTurn());
       $('#thread span').textContent = this.thread(); $('#thread').hidden = g.sim.step === 'dopo';
     }
-    const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? 'visible' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
+    const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? '' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
     const act = g.sim.act, b = $('#act'); b.hidden = !f && !act; b.classList.toggle('busy', !!act);
     if (act) $('.ring circle', b).style.strokeDashoffset = 289 * (1 - act.t / act.dur);
     if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle' }[f.type] || 'door'); b.dataset.k = f.type; } }

@@ -1,5 +1,5 @@
 // Puts simulation, picture, sound and interface together.
-import { Sim, WRECK } from '../sim/sim.js';
+import { Sim, WRECK, NODES, nodeReady } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import * as Save from '../sim/save.js';
 import { View } from '../render/view.js';
@@ -35,7 +35,7 @@ class Game {
     try { await this.view.start(step); } catch (e) { console.error(e); $('#t-load span').textContent = t('failed'); $('#t-load').classList.add('bad'); const b = $('#t-go'); b.hidden = false; b.textContent = t('retry'); b.onclick = () => location.reload(); return; }
     this.quality(); $('#title').classList.add('ready'); $('#t-load').hidden = true; const go = $('#t-go'); go.hidden = false; go.onclick = () => this.play();
     this.input(); requestAnimationFrame((x) => { this.last = x; this.loop(x); });
-    this.view.cine = { t: 0, dur: 1e9, keys: [[4, 5, 1.5, 24, 0.33, 0.35], [4, 5, 1.5, 24, 0.33, 0.36]] }; this.view.jump = true;
+    this.view.cine = { t: 0, dur: 1e9, get sh() { return innerWidth > innerHeight ? -0.2 : -0.07; }, keys: [[4, 5, 1.5, 24, 0.33, 0.35], [4, 5, 1.5, 24, 0.33, 0.36]] }; this.view.jump = true;
     this.view.rest().then(() => { this.full = true; }).catch(() => setTimeout(() => this.view.rest().catch(() => {}), 8000)); this.worker(); document.documentElement.dataset.ready = '1';
   }
   play() {
@@ -51,7 +51,7 @@ class Game {
   loop(now) {
     requestAnimationFrame((x) => this.loop(x)); const ms = now - this.last; this.last = now; const dt = Math.min(0.05, ms / 1000), sim = this.sim, still = this.ui.busy || !!this.edit || !!this.view.cine || !this.playing;
     sim.input = still ? { x: 0, z: 0 } : this.dir(); if (still && this.ui.talk) { sim.path = null; const f = sim.folk[this.ui.talk]; if (f) { f.talking = 0.6; f.dir = Math.atan2(sim.s.player.x - f.x, sim.s.player.z - f.z); } }
-    sim.tick(dt, !still); if (!this.playing) sim.drain(); else this.events();
+    for (let i = 0; i < (this.fast || 1); i++) sim.tick(dt, !still); /* fast: only the browser test sets it */ if (!this.playing) sim.drain(); else this.events();
     const f = this.playing && !still ? sim.focus(this.keep) : null; this.view.focus = f; if (this.playing) { this.ui.frame(f); this.hints(f, dt); $('#hud').classList.toggle('quiet', !!this.ui.talk); }
     if (sim.act?.type === 'draw' && (this.pen = (this.pen || 0) - dt) < 0) { this.pen = 0.19; this.audio.play('pencil'); }
     if (this.edit) this.ghost(); this.view.render(dt); this.audio.update(sim, this.near()); if (this.playing && !still) this.view.adapt(ms); else this.view.frames.length = 0;
@@ -165,4 +165,4 @@ class Game {
     nw.register('./sw.js').then((r) => { const ask = () => (r.active || nw.controller)?.postMessage('laguna:fill'); if (r.active) ask(); else nw.ready.then(() => { setTimeout(() => nw.ready.then((x) => x.active.postMessage('laguna:fill')), 400); }); }).catch(() => {});
   }
 }
-const game = new Game(); globalThis.__laguna = game; game.boot();
+const game = new Game(); globalThis.__laguna = Object.assign(game, { nodes: NODES, ready: nodeReady }); game.boot();

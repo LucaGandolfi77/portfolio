@@ -147,7 +147,7 @@ export class View {
       if (a.stool) { a.stool.visible = seated; a.stool.position.copy(a.root.position); a.stool.position.y = y; a.stool.scale.setScalar(a.root.scale.x); }
       a.root.rotation.y = ang(a.root.rotation.y, f.dir, Math.min(1, dt * 7));
       if (!far) { a.play(act, { speed: act === 'row' ? (f.speed ? 0.9 : 0.25) : act === 'walk' ? 1.05 : act === 'gather' ? 0.4 : 1 }); a.mixer.update(dt); }
-      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo && this.focus?.id !== id; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
+      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo && !this.cine && this.focus?.id !== id; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
       if (a.mark) { a.mark.visible = up; a.mark.position.set(a.root.position.x, y + 2.5 * a.root.scale.y + Math.sin(this.t * 2.2) * 0.07 - (seated ? 0.4 : 0), a.root.position.z); }
       a.hold(this.geo.remo, solid, 'handR', act === 'row'); a.hold(this.geo.rastrello, solid, 'handR', act === 'rake');
       if (a.boat.visible) { a.boat.position.set(a.root.position.x, sim.waterY - 0.06, a.root.position.z); a.boat.rotation.y = a.root.rotation.y; }
@@ -210,9 +210,9 @@ export class View {
     const sim = this.sim, p = sim.s.player, port = this.w < this.h; let tx = p.x, tz = p.z, ty, dist = (port ? 16.5 : 16) * this.zoom, pitch = 0.62 + (this.zoom - 1) * 0.12, yaw = this.yaw, sh = port ? 0.07 : 0.03, sp = 4.5;
     ty = this.me.root.position.y + 1; if (this.wide > 0) { this.wide -= dt; dist *= 1.75; sp = 1.8; }
     if (p.in) { tx = p.x * 0.25; tz = p.z * 0.3 - 0.2; ty = 0.9; dist = port ? 19.5 : 13.5; pitch = 0.72; yaw = 0; sh = 0; }
-    if (this.talkTo) { const f = this.folkAt(this.talkTo); tx = lerp(p.x, f.x, 0.6); tz = lerp(p.z, f.z, 0.6); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; const a = Math.atan2(f.x - p.x, f.z - p.z) + Math.PI; yaw = a + (Math.sin(a) > 0 ? -0.95 : 0.95); sh = port ? -0.17 : -0.12; sp = 3.2; }
+    if (this.talkTo) { const f = this.folkAt(this.talkTo); tx = lerp(p.x, f.x, 0.6); tz = lerp(p.z, f.z, 0.6); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; const a = Math.atan2(f.x - p.x, f.z - p.z) + Math.PI; yaw = a + (Math.sin(a) > 0 ? -0.95 : 0.95); sh = port ? 0.1 : 0.06; sp = 3.2; }
     if (this.edit) { dist *= p.in ? 0.95 : 0.8; tx = this.edit.x; tz = this.edit.z; if (p.in) { tx *= 0.3; tz *= 0.3; } else ty = W.ground(tx, tz) + 0.6; pitch = 0.85; }
-    if (this.cine) { const c = this.cine; c.t += dt; const k = Math.min(1, c.t / c.dur), e = k * k * (3 - 2 * k), n = c.keys.length - 1, i = Math.min(n - 1, Math.floor(e * n)), q = e * n - i, A = c.keys[i], B = c.keys[i + 1]; tx = lerp(A[0], B[0], q); tz = lerp(A[1], B[1], q); ty = lerp(A[2], B[2], q); dist = lerp(A[3], B[3], q); pitch = lerp(A[4], B[4], q); yaw = lerp(A[5], B[5], q); sh = 0; sp = 3; if (c.t >= c.dur) { this.cine = null; c.done?.(); } }
+    if (this.cine) { const c = this.cine; c.t += dt; const k = Math.min(1, c.t / c.dur), e = k * k * (3 - 2 * k), n = c.keys.length - 1, i = Math.min(n - 1, Math.floor(e * n)), q = e * n - i, A = c.keys[i], B = c.keys[i + 1]; tx = lerp(A[0], B[0], q); tz = lerp(A[1], B[1], q); ty = lerp(A[2], B[2], q); dist = lerp(A[3], B[3], q); pitch = lerp(A[4], B[4], q); yaw = lerp(A[5], B[5], q); sh = c.sh || 0; sp = 3; if (c.t >= c.dur) { this.cine = null; c.done?.(); } }
     const k = this.jump ? 1 : Math.min(1, dt * sp); this.jump = false;
     this.at.x = lerp(this.at.x, tx, k); this.at.z = lerp(this.at.z, tz, k); this.at.y = lerp(this.at.y, ty, k); this.dist = lerp(this.dist, dist, k * 0.8); this.pitch = lerp(this.pitch, pitch, k * 0.8); this.cy = ang(this.cy || 0, yaw, k * 0.8); this.shiftY = lerp(this.shiftY, sh, k);
     const c = this.cam, d = this.dist; c.position.set(this.at.x + Math.sin(this.cy) * Math.cos(this.pitch) * d, this.at.y + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.cy) * Math.cos(this.pitch) * d);
@@ -221,7 +221,7 @@ export class View {
     const v = this.tmp ||= new V(); v.copy(this.me.root.position); v.y += 1; const z = -v.applyMatrix4(c.matrixWorldInverse).z; v.copy(this.me.root.position); v.y += 1; v.project(c); U.peek.value.set(v.x, v.y, z, p.in || this.cine ? 0 : 0.2 * 16.5 / d);
   }
   folkAt(id) { return this.actors[id].root.position; }
-  reveal(done) { this.cine = { t: 0, dur: 11.5, done, keys: [[-13.5, -27, 2.5, 11, 0.3, 0.3], [-4, -8, 2, 30, 0.45, 0.1], [4, 12, 0, 40, 0.5, -0.2], [10, 17, -1, 27, 0.42, -0.35]] }; }
+  reveal(done) { this.cine = { t: 0, dur: 11.5, done, keys: [[-13.5, -27, 2.5, 11, 0.3, -0.35], [2, 6, 0, 34, 0.5, -0.25], [5, 13, -0.5, 36, 0.5, 0], [9, 15, -1, 24, 0.42, 0.25]] }; }
   /** Small picture of a model, drawn with the game's own renderer. sketch 1..3: ink only, light wash, full colour. */
   async icon(id, sketch = 0) {
     this.icons ||= new Map(); const key = id + sketch; if (this.icons.has(key)) return this.icons.get(key);

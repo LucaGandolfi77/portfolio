@@ -5,7 +5,7 @@ import { U } from './shade.js';
 const C = (h) => new THREE.Color(h);
 const K = [
   // u, zenith, horizon, sun, sunI, hemi sky, hemi ground, hemiI, deep, shallow, glow
-  [0.0, '#7f9cc0', '#f6c3a4', '#ffc79c', 2.5, '#e6d2d6', '#8c766a', 1.7, '#2d5a6e', '#9db8ae', 0.45],
+  [0.0, '#7f9cc0', '#f6c3a4', '#ffc79c', 2.9, '#ecdadc', '#9a8478', 2.05, '#2d5a6e', '#9db8ae', 0.45],
   [0.5, '#86b6cf', '#f7e2c4', '#ffe2b4', 2.7, '#d5e4ea', '#8c8168', 1.45, '#2f7480', '#a4c9b6', 0],
   [1.5, '#6fb0d2', '#e3eee6', '#fff2d8', 3.2, '#dcebf0', '#9a9074', 1.55, '#2b7f8c', '#a9d3bd', 0],
   [2.25, '#7fa6c0', '#f8d49a', '#ffcf86', 2.9, '#e6d8c8', '#8e7a60', 1.35, '#2f6f7c', '#b9c9a0', 0],
@@ -13,7 +13,7 @@ const K = [
   [3.1, '#2c3a66', '#8f6f92', '#a9b4e8', 1.2, '#8f97c6', '#4c4a62', 1.6, '#1e3352', '#54688a', 0.95],
   [3.5, '#182349', '#44537f', '#a8bdf0', 1.5, '#7f90c8', '#42466a', 1.6, '#152a48', '#40597c', 1],
   [3.85, '#33446f', '#a5829a', '#c4b8e0', 1.0, '#8f90b8', '#4c465a', 1.2, '#22405c', '#6d7f94', 0.85],
-  [4.0, '#7f9cc0', '#f6c3a4', '#ffc79c', 2.5, '#e6d2d6', '#8c766a', 1.7, '#2d5a6e', '#9db8ae', 0.45]
+  [4.0, '#7f9cc0', '#f6c3a4', '#ffc79c', 2.9, '#ecdadc', '#9a8478', 2.05, '#2d5a6e', '#9db8ae', 0.45]
 ].map((k) => k.map((v) => (typeof v === 'string' ? C(v) : v)));
 const GRASS = ['#e6f0cc', '#fff3cc', '#ffd9b4', '#e9ecf0'];
 const DULL = { sereno: 0, velato: 0.35, pioggia: 0.75, nebbia: 0.6, vento: 0.12 };
