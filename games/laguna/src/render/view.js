@@ -74,7 +74,9 @@ export class View {
     this.motes.frustumCulled = false; this.motes.renderOrder = 6; this.out.add(this.motes);
   }
   lumi() { // paper lights on the water for the feast
-    this.lum = new THREE.Group(); for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(this.geo.lume, plain); const a = i * 0.7; m.userData = { x: 4 + Math.sin(a) * (3 + i * 0.7), z: 15 + Math.cos(a) * 3.6, p: i }; this.lum.add(m); const h = this.halo(0, 0.3, 0, 1.5, '#ffbf6a', m); h.ground = false; } this.lum.visible = false; this.out.add(this.lum);
+    this.lum = new THREE.Group(); for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(this.geo.lume, plain); const a = i * 0.7; m.userData = { x: 4 + Math.sin(a) * (3 + i * 0.7), z: 15 + Math.cos(a) * 3.6, p: i }; this.lum.add(m); const h = this.halo(0, 0.3, 0, 1.5, '#ffbf6a', m); h.ground = false; } 
+    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(this.geo.lume, plain), a = i / 9 * 6.283; m.userData = { land: 1, x: Math.sin(a) * 4.6, z: -2.4 + Math.cos(a) * 3.9 }; m.position.set(m.userData.x, W.ground(m.userData.x, m.userData.z), m.userData.z); this.lum.add(m); const h = this.halo(0, 0.4, 0, 2.6, '#ffb45e', m); h.g.position.y = 0.06; }
+    this.lum.visible = false; this.out.add(this.lum);
   }
 
   /* ---------- frame ---------- */
@@ -180,7 +182,7 @@ export class View {
     this.bottle.visible = sim.step === 'relitto';
     if (this.flora.limonio[0].userData.s !== s.season) { this.flora.limonio[0].userData.s = s.season; this.flora.limonio[0].visible = s.season !== 3; this.flora.astro[0].visible = s.season === 2 || s.season === 1; }
     this.wheel.rotation.z = lerp(this.wheel.rotation.z, this.wheelSpin, Math.min(1, dt * 1.4));
-    this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
+    this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
     if (this.ready2) {
       const keep = new Set();
       for (const o of s.placed) {
@@ -249,6 +251,8 @@ export class View {
     })().catch(() => { this.icons.delete(key); return ''; });
     this.icons.set(key, job); return job;
   }
+  /** Lanterns going out on the water, at the end of the story. */
+  lanterns() { this.cine = { t: 0, dur: 14, feast: 1, keys: [[4, 11, 0.6, 15, 0.42, 0.5], [4.5, 14, 0.3, 19, 0.3, -0.35]] }; }
   toScreen(x, y, z) { const v = new V(x, y, z).project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   /** Ground point under a finger. */
   pick(px, py) {

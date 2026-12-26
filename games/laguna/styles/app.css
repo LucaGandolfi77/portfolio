@@ -75,3 +75,5 @@ svg { display:block } button svg,.ok svg { fill:none; stroke:currentColor; strok
 .clock span { font-size:min(1rem,18px) } .clock small { font-size:min(.8rem,15px) } .seg button { min-width:0; font-size:.84rem; padding:.2rem .15rem } .pact { grid-template-columns:repeat(4,minmax(0,1fr)) } .pact b,.pact button { font-size:min(.88rem,15px) }
 :root:not([data-text="0"]) .set { grid-template-columns:1fr; gap:.2rem } :root:not([data-text="0"]) .set label { margin-top:.6rem } :root:not([data-text="0"]) .wish { grid-template-columns:40px 1fr 18px auto } :root:not([data-text="0"]) .wish>b { grid-column:1/-1 } :root:not([data-text="0"]) .wish small { grid-column:2/-1 }
 :root[data-text="2"] .clock svg { width:54px } :root[data-text="2"] .mats { grid-template-columns:repeat(3,1fr) } :root[data-text="2"] .gauge { top:calc(var(--st) + 11.5rem) }
+/* long words in narrow columns: "Mezzogiorno" on the board, "Automatica" in the settings */
+@media (max-width:480px) { .pact { gap:.3rem; grid-template-columns:repeat(4,minmax(0,1fr)) } .pact b { font-size:min(.88rem,3.3vw) } .seg button { font-size:min(.84rem,3.6vw); padding:.2rem .1rem; min-width:0 } }

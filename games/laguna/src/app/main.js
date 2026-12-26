@@ -91,10 +91,10 @@ class Game {
   after() { this.save(); }
   async scene(e) {
     this.learnt('act'); if (e.reveal && !this.set.motion) { this.ui.hud(false); this.view.reveal(() => { this.ui.hud(true); }); }
-    if (e.end) { this.audio.play('fine'); this.view.cine = null; }
+    if (e.end) { this.audio.play('fine'); if (!this.set.motion) this.view.lanterns(); }
     await this.ui.scene(e.id, e.who); if (e.id === 'lettera') this.coach('build'); this.after();
   }
-  speaking(who, cam) { if (cam !== undefined) { const f = cam && this.sim.folk[cam]; this.view.talkTo = f && !f.hidden && Math.hypot(f.x - this.sim.s.player.x, f.z - this.sim.s.player.z) < 9 ? cam : cam === null ? null : this.view.talkTo; } this.view.speaking = who; }
+  speaking(who, cam) { if (who && this.view.cine?.feast) this.view.cine = null; if (cam !== undefined) { const f = cam && this.sim.folk[cam]; this.view.talkTo = f && !f.hidden && Math.hypot(f.x - this.sim.s.player.x, f.z - this.sim.s.player.z) < 9 ? cam : cam === null ? null : this.view.talkTo; } this.view.speaking = who; }
   act() { if (this.ui.busy || this.edit) return; if (this.sim.act) return; const f = this.sim.focus(); if (f) { this.keep = null; this.sim.use(f); } }
   turn(n) { if (!this.sim.turn(n)) return; this.learnt('wheel'); this.view.pose = null; if (this.sim.step !== 'relitto' || !this.view.cine) { if (!this.set.motion) this.view.wide = 5; } this.save(); }
   fade(f) { const e = $('#fade'); e.classList.add('on'); setTimeout(() => { f(); this.view.jump = true; setTimeout(() => e.classList.remove('on'), 120); }, this.set.motion ? 60 : 480); }

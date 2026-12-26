@@ -166,7 +166,7 @@ export class UI {
   }
 
   /* ---------- talking ---------- */
-  scene(id, who) { return new Promise((ok) => { const L = SCENES[id].map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), story: 1 }); }); }
+  scene(id, who) { return new Promise((ok) => { const L = SCENES[id].map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] }); }); }
   line(who, i) { return new Promise((ok) => this.run([{ w: who, s: l(LINES[who][i]) }], who, ok, { ask: 1 })); }
   said(who) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who].say[code() === 'en' ? 1 : 0] }], who, ok)); }
   errand(who, e, done) { const pick = (o) => o[who][code() === 'en' ? 1 : 0]; return new Promise((ok) => this.run([{ w: who, s: done ? pick(ERRANDS.thanks) : fill(pick(ERRANDS[e.kind]), { x: e.kind === 'draw' ? l(entry(e.x)).toLowerCase() : thing(e) }).replace(/^./, (c) => c.toUpperCase()) }], who, ok, { ask: 1 })); }

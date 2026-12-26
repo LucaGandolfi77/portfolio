@@ -101,6 +101,7 @@ export class Sim {
     this.movePlayer(dt);
     this.moveFolk(dt);
     this.moveFauna(dt);
+    this.makeRoom();
     if (this.act) this.runAct(dt);
     if (s.auto && s.pact && s.level !== s.pact[s.phase] && !s.held) {
       this.autoT = (this.autoT || 0) + dt;
@@ -213,6 +214,11 @@ export class Sim {
     p.dir = Math.atan2(x, z);
     if (this.path) { this.stuck = p.speed < v * 0.3 ? (this.stuck || 0) + dt : 0; if (this.stuck > 0.8) { this.path = null; this.goal = null; } } // against something: give up
   }
+  /** Standing still on top of somebody: step aside. */
+  makeRoom() {
+    const p = this.s.player; if (p.in || p.speed || p.sit || this.path) return;
+    for (const id of FOLK) { const f = this.folk[id]; if (f.hidden) continue; let dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz); if (d > 0.75) continue; if (d < 0.01) { dx = 0; dz = d = 1; } const x = p.x + dx / d * 0.04, z = p.z + dz / d * 0.04; if (this.free(x, z, W.cellOf(p.x, p.z))) { p.x = x; p.z = z; } }
+  }
   /** Tap to walk. goal: optional focus to use on arrival. */
   walkTo(x, z, goal = null) {
     const p = this.s.player;
@@ -301,7 +307,8 @@ export class Sim {
   spotFor(id) {
     const s = this.s, P = PEOPLE[id];
     if (id === 'nives' && !s.flags.nives && this.step !== 'isola') return null;
-    if (this.step === 'festa' && s.phase === 3 && (id !== 'nives')) { const i = SIX.indexOf(id), a = i / 6 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], i % 2 ? 'react' : 'talk']; }
+    const after = s.flags.fineDay === s.day; // the night of the feast, before and after the last scene
+    if (s.phase === 3 && (after || (this.step === 'festa' && id !== 'nives'))) { const i = FOLK.indexOf(id), a = i / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], after && id === 'nives' ? 'look' : i % 2 ? 'react' : 'talk']; }
     if (this.step === 'arrivo' && id === 'ettore') return [W.PLACES.moloAlto, 'idle'];
     if (id === 'nives' && s.flags.fine && s.day % 2 === 0 && s.phase === 2) return [W.PLACES.ide, 'sit'];
     if (s.flags.fratelli && (id === 'bruna' || id === 'ettore') && s.phase === 2) return [id === 'bruna' ? W.PLACES.tavolo : [W.PLACES.tavolo[0] + 1.5, W.PLACES.tavolo[1]], 'sit'];
@@ -445,7 +452,7 @@ export class Sim {
     if (!no.length) { this.s.pact = [...p]; this.advance('festa'); this.emit('scene', { id: 'pattoOk' }); this.assignFolk(); }
     return no;
   }
-  finish() { const s = this.s; s.flags.fine = 1; s.flags.nives = 1; s.auto = true; this.advance('dopo'); this.assignFolk(); }
+  finish() { const s = this.s; s.flags.fine = 1; s.flags.fineDay = s.day; s.flags.nives = 1; s.auto = true; this.advance('dopo'); this.assignFolk(true); }
 
   /* ---------- building ---------- */
   reblock() {

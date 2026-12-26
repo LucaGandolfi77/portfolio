@@ -50,3 +50,7 @@ test('all texts exist in both languages', () => {
 });
 test('an unattended village stays healthy for thirty days', () => { const s = new Sim(12); new Bot(s).story(); for (let i = 0; i < 30 * 4; i++) { s.wait(); for (let k = 0; k < 40; k++) s.tick(0.25, false); for (const id of FOLK) { const f = s.folk[id]; assert.ok(Number.isFinite(f.x + f.z)); } assert.ok(s.fauna.length <= 11); assert.ok(s.s.errands.length <= 3); } assert.ok(JSON.stringify(s.save()).length < 40000); });
 test('nothing in the published files names other games', () => { const bad = /nintendo|animal crossing|nook|isabelle|\bbells?\b.{0,12}\bcurrency|villager|pok[eé](mon|dex|ball)/i, walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (['vendor', 'models', 'test', 'blender', 'scripts'].includes(e.name) ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)])); for (const f of walk(ROOT)) if (/\.(js|css|html|json|webmanifest)$/.test(f)) assert.ok(!bad.test(fs.readFileSync(f, 'utf8').replace(/animal_crossing_save_v1/g, '')), f); });
+test('the offline list names every shipped file', async () => {
+  const { execFileSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/sw-list.mjs', import.meta.url)), '--check'], { stdio: 'pipe' });
+});
