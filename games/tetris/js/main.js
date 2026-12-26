@@ -16,7 +16,7 @@ class App {
   constructor() {
     this.settings = store.loadSettings(); this.rec = store.loadRecords(); this.sound = new Sound(); this.game = null; this.screen = null; this.paused = false; this.acc = 0; this.chapter = 0; this.fails = {}; this.images = {}; this.bgNow = -1; this.stats = { frames: [], input: [], pending: [] };
     const canvas = $('#gl');
-    try { if (query.has('flat')) throw new Error('flat'); this.painter = new Painter(canvas); } catch (e) { console.warn('Vitralume: 2D fallback', e.message); const c = canvas.cloneNode(); canvas.replaceWith(c); this.painter = new FlatPainter(c); root.classList.add('nogl'); }
+    try { if (query.has('flat')) throw new Error('flat'); this.painter = new Painter(canvas); } catch (e) { console.warn('Lucevetro: 2D fallback', e.message); const c = canvas.cloneNode(); canvas.replaceWith(c); this.painter = new FlatPainter(c); root.classList.add('nogl'); }
     this.view = new View(this.painter); this.view.onFuse = (n) => this.sound.fuse(n);
     this.input = new Input(this, $('#stage')); this.wire(); this.apply(); this.scale = Math.min(devicePixelRatio || 1, 2.5);
   }
@@ -164,7 +164,7 @@ class App {
     if (g.piece.r !== m[0]) { this.act('rotate', null, 1); return; } if (g.piece.x !== m[1]) { this.act('move', null, Math.sign(m[1] - g.piece.x)); return; }
     this.act('drop'); if (g.phase !== 'hot') d.k++; d.wait = 0.7;
   }
-  async share() { const g = this.game, text = `Vitralume · ${t('daily')} ${g.day}\n${t('score')} ${g.score} · ${t('panes')} ${g.panes} · ×${g.best}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $('#einfo').textContent = t('shared'); } } catch { /* closed by the player */ } }
+  async share() { const g = this.game, text = `Lucevetro · ${t('daily')} ${g.day}\n${t('score')} ${g.score} · ${t('panes')} ${g.panes} · ×${g.best}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $('#einfo').textContent = t('shared'); } } catch { /* closed by the player */ } }
 
   // ---- lists
   journey() {
@@ -197,7 +197,7 @@ class App {
   apply() {
     const s = this.settings; setLang(s.lang); this.sound.volumes(s.sfx, s.music); const calm = s.motion === 'less' || (s.motion === 'auto' && media.motion.matches), solid = s.glass === 'less' || (s.glass === 'auto' && media.glass.matches);
     root.classList.toggle('less', calm); root.classList.toggle('btns', s.buttons); root.classList.toggle('lefty', s.left); this.view.calm = calm; const st = this.painter.state; st.calm = calm ? 1 : 0; st.solid = solid ? 1 : 0; st.marks = s.marks === 'strong' ? 1.35 : 0.85;
-    const p = PALETTES[s.palette] || PALETTES.glass; this.view.pal = p; st.pal = new Float32Array([0, 0, 0, ...p.flat()]); document.title = `Vitralume — ${t('sub')}`; if (this.game) this.hud(true); if (this.painter.w) this.resize();
+    const p = PALETTES[s.palette] || PALETTES.glass; this.view.pal = p; st.pal = new Float32Array([0, 0, 0, ...p.flat()]); document.title = `Lucevetro — ${t('sub')}`; if (this.game) this.hud(true); if (this.painter.w) this.resize();
   }
   async askTilt() { try { if (DeviceOrientationEvent.requestPermission) return (await DeviceOrientationEvent.requestPermission()) === 'granted'; return true; } catch { return false; } }
 

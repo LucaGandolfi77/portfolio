@@ -1,6 +1,6 @@
-# Vitralume: progetto
+# Lucevetro: progetto
 
-Titolo provvisorio. Alternative: Lucevetro, Lumivetro, Colata. Nel portfolio esiste già **Vetralia**, un nome simile: da valutare.
+Titolo scelto il 2026-12-26. Il titolo di lavoro era Vitralume: resta solo nel prefisso dei salvataggi (`vitralume.`) e nel nome interno per le prove.
 
 ## Regole
 1. Pezzi da 2, 3 e 5 celle (mai 4) su una griglia 7×13. Alcuni sono di due colori, uno su dieci è di vetro chiaro.

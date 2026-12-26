@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const APP = '/games/tetris/index.html';
-test.use({ video: 'off', viewport: { width: 390, height: 664 }, locale: 'it-IT' });
+// density 1: CI draws without a graphics card, and these tests check behaviour, not pixels
+test.use({ video: 'off', deviceScaleFactor: 1, viewport: { width: 390, height: 664 }, locale: 'it-IT' });
 test.setTimeout(60000);
 let errors, foreign;
 test.beforeEach(({ page, baseURL }) => {
@@ -14,7 +15,16 @@ const open = async (page, q = '?debug&notut') => { await page.goto(APP + q); awa
 const state = (page) => page.evaluate(() => { const g = window.vitralume.app.game; return g && { x: g.piece?.x, y: g.piece?.y, r: g.piece?.r, phase: g.phase, placed: g.placed, mode: g.mode, score: g.score, id: g.puzzle?.id, soft: g.soft }; });
 // a match with a known piece and a grid that needs pouring
 const setup = (page, board = ['1.1.111'], pieces = [{ shape: 'rod', a: 1 }, { shape: 'flag', a: 2 }], goal = { type: 'panes', n: 2 }) => page.evaluate(([board, pieces, goal]) => { const { app, Game } = window.vitralume; app.begin(new Game({ mode: 'puzzle', puzzle: { id: 'test', ch: 0, n: 1, board, pieces, goal } })); }, [board, pieces, goal]);
-const drag = async (page, dx, dy, ms, steps = 8) => { const x = 195, y = 330; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= steps; i++) { await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps); if (ms) await page.waitForTimeout(ms / steps); } await page.mouse.up(); };
+// glass cools after a few seconds: on a slow machine that would race the test's next gesture
+const stayHot = (page) => page.evaluate(() => { Object.defineProperty(window.vitralume.app.game, 'hotFor', { value: 1e9 }); });
+// a flick is judged by its speed, so it is sent in one go: moving the real mouse waits for a frame at every step,
+// and without a graphics card that alone turns a flick into a slow pull
+const flickBy = (page, dx, dy, steps) => page.evaluate(([dx, dy, steps]) => {
+  const x = 195, y = 330, el = document.elementFromPoint(x, y);
+  const send = (type, k) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx * k, clientY: y + dy * k }));
+  send('pointerdown', 0); for (let i = 1; i <= steps; i++) send('pointermove', i / steps); send('pointerup', 1);
+}, [dx, dy, steps]);
+const drag = async (page, dx, dy, ms, steps = 8) => { if (!ms) return flickBy(page, dx, dy, steps); const x = 195, y = 330; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= steps; i++) { await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps); if (ms) await page.waitForTimeout(ms / steps); } await page.mouse.up(); };
 
 test('touch: drag moves, tap turns, a slow pull never drops, a flick does', async ({ page }) => {
   await open(page); await setup(page); const cell = await page.evaluate(() => window.vitralume.app.view.cellCss);
@@ -26,9 +36,9 @@ test('touch: drag moves, tap turns, a slow pull never drops, a flick does', asyn
   await drag(page, 3, 150, 0, 4); expect((await state(page)).placed).toBe(1);
 });
 test('touch: a tap on molten glass pours it, a drag keeps the shape', async ({ page }) => {
-  await open(page); await setup(page); await page.keyboard.press('ArrowLeft'); await drag(page, 0, 150, 0, 4); expect((await state(page)).phase).toBe('hot'); await expect(page.locator('#hint')).toContainText('cola');
+  await open(page); await setup(page); await stayHot(page); await page.keyboard.press('ArrowLeft'); await drag(page, 0, 150, 0, 4); expect((await state(page)).phase).toBe('hot'); await expect(page.locator('#hint')).toContainText('cola');
   await page.mouse.click(200, 300); await expect.poll(() => page.evaluate(() => window.vitralume.app.game.panes)).toBe(1);
-  await setup(page); await page.keyboard.press('ArrowLeft'); await drag(page, 0, 150, 0, 4); await drag(page, 40, 0, 0, 4); await expect.poll(async () => (await state(page)).phase).toBe('fall'); expect(await page.evaluate(() => window.vitralume.app.game.panes)).toBe(0);
+  await setup(page); await stayHot(page); await page.keyboard.press('ArrowLeft'); await drag(page, 0, 150, 0, 4); await drag(page, 40, 0, 0, 4); await expect.poll(async () => (await state(page)).phase).toBe('fall'); expect(await page.evaluate(() => window.vitralume.app.game.panes)).toBe(0);
 });
 test('the same flick cannot drop two pieces, and a drag cannot reach the next one by accident', async ({ page }) => {
   await open(page); await setup(page, ['8888888'], [{ shape: 'rod', a: 1 }, { shape: 'rod', a: 2 }, { shape: 'rod', a: 3 }]);
@@ -43,7 +53,7 @@ test('tutorial: four steps with real gestures, then the menu', async ({ page }) 
   await open(page, '?debug'); const cell = await page.evaluate(() => window.vitralume.app.view.cellCss); const at = (id) => expect.poll(async () => (await state(page))?.id, { timeout: 9000 }).toBe(id); const flick = () => drag(page, 0, 150, 0, 4);
   await at('t1'); await expect(page.locator('#hint')).toContainText('Trascina'); await drag(page, cell * 2.05, 0, 200); await flick();
   await at('t2'); await page.mouse.click(200, 300); const x = (await state(page)).x; await drag(page, cell * (1 - x) - 5, 0, 200); expect((await state(page)).x).toBe(1); await flick();
-  await at('t3'); await drag(page, -cell * 1.1, 0, 200); await flick(); await page.mouse.click(200, 300);
+  await at('t3'); await stayHot(page); await drag(page, -cell * 1.1, 0, 200); await flick(); await page.mouse.click(200, 300);
   await at('t4'); await drag(page, cell * 1.1, 0, 200); await flick(); await expect(page.locator('#s-home')).toHaveClass(/on/, { timeout: 9000 });
   await page.reload(); await page.waitForSelector('body[data-ready]'); await expect(page.locator('#s-home')).toHaveClass(/on/);
 });
@@ -72,11 +82,11 @@ for (const [w, h] of [[320, 568], [390, 664], [844, 342], [1280, 800]]) for (con
   test.use({ viewport: { width: w, height: h }, locale });
   test('everything fits and buttons are large enough', async ({ page }) => {
     await open(page); const check = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} button, ${s} a, ${s} select`)].filter((n) => n.offsetParent && !n.closest('.scroll')).map((n) => { const r = n.getBoundingClientRect(); return { t: n.id || n.textContent.trim().slice(0, 20), ok: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width >= 44 && r.height >= 43.5, r: [r.x, r.y, r.width, r.height].map(Math.round), cut: n.scrollWidth > n.clientWidth + 1 }; }).filter((q) => !q.ok || q.cut), sel);
-    await page.waitForTimeout(600); expect(await check('#s-home')).toEqual([]);
-    await page.click('[data-mode=journey]'); await page.waitForTimeout(600); for (let c = 1; c <= 5; c++) { await page.click(`#jtabs button:nth-child(${c})`); await page.waitForTimeout(60); expect(await check('#s-journey')).toEqual([]); }
-    await page.click('#jgrid button'); await page.waitForTimeout(600); expect(await check('#s-game')).toEqual([]);
-    for (const btns of [false, true]) { const o = await page.evaluate((b) => { const { app } = window.vitralume; app.settings.buttons = b; app.apply(); const r = app.boardRect, hud = [...document.querySelectorAll('#hud > *, #buttons button')].filter((n) => n.offsetParent).map((n) => n.getBoundingClientRect()); const L = r.x - r.cell / 2, R = r.x + r.cell * 7.5, T = r.y - r.cell / 2, B = r.y + r.cell * 13.5; return { inside: L >= -1 && T >= -1 && R <= innerWidth + 1 && B <= innerHeight + 1, hits: hud.filter((q) => q.right > L + 1 && q.left < R - 1 && q.bottom > T + 1 && q.top < B - 1).length, cell: r.cell }; }, btns); expect(o.inside).toBe(true); expect(o.hits).toBe(0); expect(o.cell).toBeGreaterThan(20); expect(await check('#s-game')).toEqual([]); }
-    await page.click('#bpause'); await page.waitForTimeout(600); expect(await check('#s-pause')).toEqual([]); await page.click('#s-pause [data-go=settings]'); await page.waitForTimeout(600); expect(await check('#s-settings')).toEqual([]);
+    await page.waitForTimeout(600); await expect.poll(() => check('#s-home')).toEqual([]);
+    await page.click('[data-mode=journey]'); await page.waitForTimeout(600); for (let c = 1; c <= 5; c++) { await page.click(`#jtabs button:nth-child(${c})`); await page.waitForTimeout(60); await expect.poll(() => check('#s-journey')).toEqual([]); }
+    await page.click('#jgrid button'); await page.waitForTimeout(600); await expect.poll(() => check('#s-game')).toEqual([]);
+    for (const btns of [false, true]) { const o = await page.evaluate((b) => { const { app } = window.vitralume; app.settings.buttons = b; app.apply(); const r = app.boardRect, hud = [...document.querySelectorAll('#hud > *, #buttons button')].filter((n) => n.offsetParent).map((n) => n.getBoundingClientRect()); const L = r.x - r.cell / 2, R = r.x + r.cell * 7.5, T = r.y - r.cell / 2, B = r.y + r.cell * 13.5; return { inside: L >= -1 && T >= -1 && R <= innerWidth + 1 && B <= innerHeight + 1, hits: hud.filter((q) => q.right > L + 1 && q.left < R - 1 && q.bottom > T + 1 && q.top < B - 1).length, cell: r.cell }; }, btns); expect(o.inside).toBe(true); expect(o.hits).toBe(0); expect(o.cell).toBeGreaterThan(20); await expect.poll(() => check('#s-game')).toEqual([]); }
+    await page.click('#bpause'); await page.waitForTimeout(600); await expect.poll(() => check('#s-pause')).toEqual([]); await page.click('#s-pause [data-go=settings]'); await page.waitForTimeout(600); await expect.poll(() => check('#s-settings')).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });

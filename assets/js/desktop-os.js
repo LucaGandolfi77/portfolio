@@ -997,7 +997,7 @@
       rm(args) { if (args.join(' ').indexOf('-rf') >= 0) return print('rm: permission denied: this portfolio is load-bearing.', 'is-err'); print('rm: use the Trash, like a civilised person.'); },
       exit() { closeWin(win); },
       coffee() { print('☕ Brewing… done. Productivity +20%.'); },
-      hello() { print('Hello, human. Try “open vitralume” or “sudo hire luca”.'); }
+      hello() { print('Hello, human. Try “open lucevetro” or “sudo hire luca”.'); }
     };
     const run = (line) => {
       printNodes([h('span', { class: 'los-term__ps', text: ps.textContent }), document.createTextNode(line)]);

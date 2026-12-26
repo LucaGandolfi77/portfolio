@@ -1,6 +1,6 @@
-# Vitralume
+# Lucevetro
 
-Rompicapo originale di vetro e luce per iPhone e computer. Il titolo è provvisorio.
+Rompicapo originale di vetro e luce per iPhone e computer.
 La cartella e l'indirizzo restano `games/tetris/` per non rompere i collegamenti.
 
 - **Fondi:** i vetri dello stesso colore che si toccano diventano una lastra.
@@ -11,7 +11,7 @@ Modalità: Fornace (senza fine), Viaggio (30 vetrate), Vetro del giorno (45 pezz
 Comandi: trascina, tocca, colpo rapido in giù; tastiera, gamepad e pulsanti facoltativi.
 
 Documenti: [progetto](./docs/DESIGN.md) · [avanzamento e misure](./docs/PROGRESS.md).
-Prove: `node scripts/run-tests.mjs games/tetris` e `tools/quality/e2e/vitralume.spec.mjs`.
+Prove: `node scripts/run-tests.mjs games/tetris` e `tools/quality/e2e/lucevetro.spec.mjs`.
 
 <!-- versioning:start -->
 **Versione:** `0.2.0`<br>

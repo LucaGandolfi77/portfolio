@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Vitralume",
-  "short_name": "Vitralume",
+  "name": "Lucevetro",
+  "short_name": "Lucevetro",
   "description": "Falling glass puzzle: pour, fuse and let the light cross. Rompicapo di vetro e luce, anche senza rete.",
   "lang": "it",
   "start_url": "./index.html",

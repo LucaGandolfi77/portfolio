@@ -1,6 +1,7 @@
 // Everything saved on the device. New keys only: the records of the old game
 // (tetris_apocalypse_best_*, tetris.meta.v1, tetris.campaign.v1) are left alone,
 // because its rules were different and the scores cannot be compared.
+// The prefix is the working title; it stays so that no save is lost.
 const P = 'vitralume.';
 const mem = new Map();
 const read = (k, d) => { try { const v = localStorage.getItem(P + k); return v === null ? mem.get(k) ?? d : JSON.parse(v); } catch { return mem.get(k) ?? d; } };

@@ -1,8 +1,8 @@
 {
   "id": "./legacy-tetris.html",
-  "name": "Vitralume",
-  "short_name": "Vitralume",
-  "description": "Vitralume",
+  "name": "Lucevetro",
+  "short_name": "Lucevetro",
+  "description": "Lucevetro",
   "start_url": "./legacy-tetris.html",
   "scope": "./",
   "display": "standalone",

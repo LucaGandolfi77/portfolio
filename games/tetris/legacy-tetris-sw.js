@@ -1,4 +1,4 @@
-/* Service Worker — Vitralume (old flat address) */
+/* Service Worker — Lucevetro (old flat address) */
 const CACHE = 'tetris-legacy-v1';
 const ASSETS = ['./legacy-tetris.html', './legacy-tetris.webmanifest'];
 

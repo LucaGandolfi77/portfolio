@@ -6,7 +6,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
-- Gioco nuovo e originale, titolo provvisorio Vitralume: pezzi da 2, 3 e 5 celle, griglia 7×13, vetro fuso da colare, lastre che si fondono e luce da parete a parete.
+- Gioco nuovo e originale, Lucevetro: pezzi da 2, 3 e 5 celle, griglia 7×13, vetro fuso da colare, lastre che si fondono e luce da parete a parete.
 - Fornace, Viaggio con 30 vetrate, Vetro del giorno, Calma con Annulla, tutorial in quattro passi.
 - Vetro, cornice e sfondi fatti con Blender; rifrazione in WebGL anche in Safari.
 - Gesti a una mano, pulsanti facoltativi, disposizione per mancini, tastiera e gamepad.
