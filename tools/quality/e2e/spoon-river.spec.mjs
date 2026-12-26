@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 /*
  * Spoon River: the hill opens, a grave can be read, graphics and language change at runtime,
@@ -12,8 +13,9 @@ test.describe('Spoon River', () => {
   test.setTimeout(120_000);
 
   let errors;
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, info) => {
     errors = [];
+    if (!info.title.includes('photograph')) await lightGL(page);   // the photograph is a real picture: drawn in full
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(key => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ quality: 'low', weather: 'clear', sound: false }));

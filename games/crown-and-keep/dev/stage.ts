@@ -26,7 +26,7 @@ const stage = {
 };
 if (q.has('quiet')) stage.world.silenceAi();
 view.setWorld(stage.world);
-view.cameraRig.focusTile(stage.world.map.playerStart.x + 2, stage.world.map.playerStart.z + 1, true);
+view.cameraRig.focusTile(stage.world.map.starts[0]!.x + 2, stage.world.map.starts[0]!.z + 1, true);
 let last = performance.now();
 let rest = 0;
 const loop = (now: number) => {

@@ -57,7 +57,7 @@ describe('peoples', () => {
 
   it('raise one monument, and its power lasts as long as it stands', () => {
     const world = land('crown');
-    const { x, z } = world.getPlayerStart();
+    const { x, z } = world.getStart(0);
     const plain = world.getUnitAttack(0, 'militia');
     expect(world.findBuildSpot(0, 'monument', x + 6, z, 14)).toBeNull();
     world.setStartingAge(0, 2);
@@ -159,7 +159,7 @@ describe('peoples', () => {
 
   it('fight better at home, and work faster with every Age', () => {
     const home = land('parma');
-    const { x, z } = home.getPlayerStart();
+    const { x, z } = home.getStart(0);
     const lost = (px: number, pz: number) => {
       const unit = home.placeStartingUnit(0, 'militia', px, pz)!;
       home.update(TICK_DT);
@@ -177,7 +177,7 @@ describe('peoples', () => {
   it('build faster under the eyes of the onlookers', () => {
     const time = (watchers: number) => {
       const world = land('umarells');
-      const { x, z } = world.getPlayerStart();
+      const { x, z } = world.getStart(0);
       const spot = world.findBuildSpot(0, 'house', x + 7, z, 14)!;
       const mason = world.placeStartingUnit(0, 'villager', spot.tx - 1, spot.tz)!;
       for (let i = 0; i < watchers; i++) world.placeStartingUnit(0, 'villager', spot.tx + i, spot.tz - 1.5);

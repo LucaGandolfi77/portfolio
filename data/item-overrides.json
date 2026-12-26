@@ -4,6 +4,9 @@
     "status": "alpha",
     "updated": "2026-12-03"
   },
+  "aliases": {
+    "darkorbit-reborn": "ember-meridian"
+  },
   "canonicalIds": {
     "projects/coloring": "coloring-studio",
     "games/slot-collect": "slot-collect"

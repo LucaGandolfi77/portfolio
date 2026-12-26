@@ -1,6 +1,5 @@
-import { GRID_SIZE } from '../core/config';
 import { clamp } from '../core/math';
-import type { Vec2 } from '../core/types';
+import { OWNER_COLORS, type Vec2 } from '../core/types';
 import type { CameraRig } from '../render/CameraRig';
 import type { World } from '../sim/World';
 
@@ -18,7 +17,6 @@ interface Ping {
 }
 
 const TERRAIN_COLORS = [0x6d7c42, 0x4f7038, 0x8a6e4a, 0x35607c, 0x6f8c8c, 0x5e5a52, 0x8f7f5e];
-const OWNER_CSS = ['#4f9cf5', '#e35d4f'] as const;
 
 function hash(x: number, z: number, seed: number): number {
   let h = seed ^ Math.imul(x, 0x27d4eb2d) ^ Math.imul(z, 0x165667b1);
@@ -33,7 +31,7 @@ export class Minimap {
   private readonly sources: MinimapSources;
   private readonly baseCanvas = document.createElement('canvas');
   private readonly fogCanvas = document.createElement('canvas');
-  private readonly fogImage: ImageData;
+  private fogImage = new ImageData(1, 1);
   private baseSeed = -1;
   private lastWorld: World | null = null;
   private readonly pings: Ping[] = [];
@@ -47,11 +45,6 @@ export class Minimap {
     this.ctx = context;
     this.canvas.width = 288;
     this.canvas.height = 288;
-    this.baseCanvas.width = GRID_SIZE;
-    this.baseCanvas.height = GRID_SIZE;
-    this.fogCanvas.width = GRID_SIZE;
-    this.fogCanvas.height = GRID_SIZE;
-    this.fogImage = new ImageData(GRID_SIZE, GRID_SIZE);
     this.bindInput();
   }
 
@@ -67,8 +60,8 @@ export class Minimap {
       const side = this.canvas.offsetWidth;
       const dx = (event.clientX - rect.left - rect.width / 2) / side;
       const dy = (event.clientY - rect.top - rect.height / 2) / side;
-      const tx = clamp((0.5 + (dx - dy) * Math.SQRT1_2) * GRID_SIZE, 0, GRID_SIZE - 1);
-      const tz = clamp((0.5 + (dx + dy) * Math.SQRT1_2) * GRID_SIZE, 0, GRID_SIZE - 1);
+      const tx = clamp((0.5 + (dx - dy) * Math.SQRT1_2) * this.sources.world.size, 0, this.sources.world.size - 1);
+      const tz = clamp((0.5 + (dx + dy) * Math.SQRT1_2) * this.sources.world.size, 0, this.sources.world.size - 1);
       this.sources.cameraRig.focusTile(tx, tz, true);
     };
     this.canvas.addEventListener('pointerdown', (event) => {
@@ -101,12 +94,17 @@ export class Minimap {
     if (this.baseSeed === world.seed && this.lastWorld === world) return;
     this.baseSeed = world.seed;
     this.lastWorld = world;
+    const { size } = world;
+    if (this.fogImage.width !== size) {
+      this.baseCanvas.width = this.baseCanvas.height = this.fogCanvas.width = this.fogCanvas.height = size;
+      this.fogImage = new ImageData(size, size);
+    }
     const context = this.baseCanvas.getContext('2d');
     if (!context) return;
-    const image = context.createImageData(GRID_SIZE, GRID_SIZE);
-    for (let z = 0; z < GRID_SIZE; z++) {
-      for (let x = 0; x < GRID_SIZE; x++) {
-        const index = z * GRID_SIZE + x;
+    const image = context.createImageData(size, size);
+    for (let z = 0; z < size; z++) {
+      for (let x = 0; x < size; x++) {
+        const index = z * size + x;
         const terrain = world.map.terrain[index] ?? 0;
         const height = world.map.heights[index] ?? 0;
         const noise = hash(x, z, world.seed) * 0.12;
@@ -125,7 +123,7 @@ export class Minimap {
   }
 
   private tileToPixel(x: number, z: number, size: number): { x: number; y: number } {
-    return { x: (x / GRID_SIZE) * size, y: (z / GRID_SIZE) * size };
+    return { x: (x / this.sources.world.size) * size, y: (z / this.sources.world.size) * size };
   }
 
   render(now: number): void {
@@ -140,7 +138,7 @@ export class Minimap {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.baseCanvas, 0, 0, size, size);
 
-    const scale = size / GRID_SIZE;
+    const scale = size / this.sources.world.size;
 
     // Resources give the minimap its "strategic read".
     for (const node of world.nodes.values()) {
@@ -148,7 +146,7 @@ export class Minimap {
       if (node.resource === 'wood') {
         if (!world.isTileExplored(node.x, node.z)) continue;
         ctx.fillStyle = 'rgba(28, 55, 30, 0.56)';
-        ctx.fillRect((node.x / GRID_SIZE) * size - 0.35, (node.z / GRID_SIZE) * size - 0.35, 0.9, 0.9);
+        ctx.fillRect((node.x / this.sources.world.size) * size - 0.35, (node.z / this.sources.world.size) * size - 0.35, 0.9, 0.9);
         continue;
       }
       if (!world.isTileExplored(node.x, node.z)) continue;
@@ -156,16 +154,16 @@ export class Minimap {
         node.resource === 'gold' ? '#ecc552' : node.resource === 'stone' ? '#b6b7ad' : '#d94f4f';
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc((node.x / GRID_SIZE) * size, (node.z / GRID_SIZE) * size, node.resource === 'food' ? 1.5 : 2, 0, Math.PI * 2);
+      ctx.arc((node.x / this.sources.world.size) * size, (node.z / this.sources.world.size) * size, node.resource === 'food' ? 1.5 : 2, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Buildings.
     for (const building of world.buildings) {
-      if (building.owner === 1 && !world.isTileExplored(building.x, building.z)) continue;
+      if (building.owner !== 0 && !world.isTileExplored(building.x, building.z)) continue;
       const p = this.tileToPixel(building.x, building.z, size);
       const w = Math.max(3, building.size * scale * 0.94);
-      ctx.fillStyle = OWNER_CSS[building.owner];
+      ctx.fillStyle = OWNER_COLORS[building.owner];
       ctx.globalAlpha = building.complete ? 1 : 0.65;
       ctx.fillRect(p.x - w / 2, p.y - w / 2, w, w);
       ctx.strokeStyle = 'rgba(0,0,0,0.65)';
@@ -182,11 +180,11 @@ export class Minimap {
     // Units. Enemies only appear while actually visible.
     for (const unit of world.units) {
       if (unit.phase === 'dead' || unit.garrisonedIn) continue;
-      if (unit.owner === 1 && !world.isTileVisible(unit.x, unit.z)) continue;
+      if (unit.owner !== 0 && !world.isTileVisible(unit.x, unit.z)) continue;
       const p = this.tileToPixel(unit.x, unit.z, size);
       const selected = selection.units.has(unit.id);
       const radius = unit.kind === 'scout' || unit.kind === 'ram' ? 4.2 : 3.4;
-      ctx.fillStyle = OWNER_CSS[unit.owner];
+      ctx.fillStyle = OWNER_COLORS[unit.owner];
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -199,7 +197,7 @@ export class Minimap {
       }
     }
 
-    // Fog: an actual 64×64 alpha mask, softly scaled.
+    // Fog: an actual alpha mask, one pixel a tile, softly scaled.
     const data = this.fogImage.data;
     for (let i = 0; i < world.fogState.length; i++) {
       const state = world.fogState[i] ?? 0;
@@ -221,7 +219,7 @@ export class Minimap {
       const p = this.tileToPixel(site.x, site.z, size);
       ctx.beginPath();
       ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
-      ctx.fillStyle = site.holder === -1 ? '#d9d2bd' : OWNER_CSS[site.holder];
+      ctx.fillStyle = site.holder === -1 ? '#d9d2bd' : OWNER_COLORS[site.holder];
       ctx.fill();
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = '#14211c';
@@ -236,7 +234,7 @@ export class Minimap {
     const corners = camera.getViewportCorners();
     ctx.beginPath();
     corners.forEach((corner: Vec2, index: number) => {
-      const p = this.tileToPixel(clamp(corner.x, 0, GRID_SIZE), clamp(corner.z, 0, GRID_SIZE), size);
+      const p = this.tileToPixel(clamp(corner.x, 0, this.sources.world.size), clamp(corner.z, 0, this.sources.world.size), size);
       if (index === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     });

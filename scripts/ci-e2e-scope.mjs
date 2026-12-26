@@ -13,6 +13,7 @@
  *
  * Scrive coppie `chiave=valore` per $GITHUB_OUTPUT:
  *   e2e=true|false  full=true|false  apps=<dir> …  specs=e2e/<file>.spec.mjs …
+ *   shards=["1/8",…]  le parti in cui il workflow divide i test, una per macchina
  *
  * Uso locale:
  *   node scripts/ci-e2e-scope.mjs --files games/bucio/src/main.js
@@ -173,4 +174,7 @@ function scope(files, specs) {
 
 const specs = discoverSpecs();
 const result = scope(readChangedFiles(), specs);
+// Quante macchine: 8 per la suite completa, una ogni 4 spec per quella mirata.
+const count = result.full === 'true' ? 8 : Math.min(8, Math.max(1, Math.ceil(result.specs.split(' ').length / 4)));
+result.shards = JSON.stringify(Array.from({ length: count }, (_, i) => `${i + 1}/${count}`));
 for (const [key, value] of Object.entries(result)) console.log(`${key}=${value}`);

@@ -1,9 +1,9 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.7.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-24
+**Ultimo aggiornamento:** 2026-12-25
 
 ## Stato del progetto
 
@@ -31,14 +31,15 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | **People** | Villager, Militia, Spearman, Archer, Scout, Battering Ram |
 | **Peoples** | Twenty, see below: from elves, legionaries and Vikings to Salsomaggiore Terme, Fidenza, grannies, snail knights and emus |
 | **Buildings** | A monument for each people, Great Hall, House, Lumber Camp, Mining Camp, Mill, Farm, Barracks, Archery Range, Stable, Siege Workshop, Market, Watchtower, Palisade, Gate |
+| **Rivals** | Warlike, or defensive: the latter never attack, never leave their bounds and hold no places |
 | **Ages** | Hamlet, Banner, Keep, with 14 things to research |
 | **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
 | **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
 | **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
 | **Powers** | One for each people, on the round button (R on a keyboard), ready again after a minute and a half or two |
-| **Places** | In skirmishes two or three in the middle: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win |
+| **Places** | In skirmishes two to five away from the villages: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win; with several rivals more than half are enough, and against defensive ones only they do not win |
 | **Weather** | Clear, dusk, rain, mist, snow; only for the eye and the ear |
-| **Skirmish** | Land, rival, starting wealth, weather; your people and the rival’s, 21 feats; charts at the end of each match |
+| **Skirmish** | One, two or three rivals, everyone against everyone; land in three sizes (64, 96 or 128 tiles a side), four levels, starting wealth, weather; a people for each side, 21 feats; charts at the end of each match |
 
 **Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
 
@@ -73,7 +74,7 @@ The powers are in `src/core/powers.ts`, the places in `src/core/sites.ts`. `PLAI
 
 **Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
 
-**The rival plays fair.** At every level it pays the same prices, gathers at the same speed and obeys the same population limit. Levels change how quickly it decides, how many people and soldiers it aims for and how big its warbands are. Its one advantage is that it knows where your village stands from the start.
+**The rival plays fair.** At every level it pays the same prices, gathers at the same speed and obeys the same population limit. Levels change how quickly it decides, builds and trains, how many people and soldiers it aims for and how big its warbands are. Its one advantage is that it knows where your village stands from the start.
 
 ### Characters that do what they are doing
 
@@ -144,6 +145,8 @@ cloudflared tunnel --url http://localhost:4443
 ```bash
 npm test           # rules, AI, maps, paths, campaign, saves, languages
 npm run matches    # a scripted player plays every mission and 36 skirmishes (minutes)
+                   # SIZE=128 PLAYERS=4 TEMPERS=guardian,warlike,warlike: larger lands, more sides
+                   # BOT=casual: a player as slow as somebody with a phone
 npm run budget     # limits below, offline start and console errors, on the built game
 ```
 
@@ -183,4 +186,4 @@ dev/           model viewer, stage and the scripted player
 
 ## Limits
 
-One player against one rival; no online play. The balance comes from scripted matches, not from many people playing.
+One player against up to three rivals; no online play, no alliances. The balance comes from scripted matches, not from many people playing.

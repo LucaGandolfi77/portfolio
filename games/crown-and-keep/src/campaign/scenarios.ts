@@ -47,7 +47,7 @@ export const CAMPAIGN: Scenario[] = [
     id: 'border-watch',
     seed: 77213,
     map: 'classic',
-    difficulty: 'normal',
+    difficulty: 'hard',
     aiGrace: 160,
     keepVillagers: 2,
     par: 430,

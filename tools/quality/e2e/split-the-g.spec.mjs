@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 test.describe('Split the G 3D PWA', () => {
   test('renders 3D pint in first person, drinks on hold, straightens and scores the G', async ({ page, baseURL }) => {
@@ -12,6 +13,7 @@ test.describe('Split the G 3D PWA', () => {
       }
     });
 
+    await lightGL(page);
     await page.goto('/games/split-the-g/index.html', { waitUntil: 'load' });
 
     const modal = page.locator('#menu-modal');

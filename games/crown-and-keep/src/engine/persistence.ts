@@ -1,9 +1,9 @@
 import { SETTINGS_KEY, SAVE_KEY } from '../core/config';
 import type { WorldSave } from '../sim/World';
 import { parseCivChoice } from '../core/civs';
-import { parseDifficulty } from '../core/difficulty';
+import { parseDifficulty, parseTemper } from '../core/difficulty';
 import { type Lang, preferredLanguage } from '../core/i18n';
-import { parseMapType } from '../core/map';
+import { parseMapSize, parseMapType } from '../core/map';
 import { parseWeather } from '../core/weather';
 import type { SkirmishSetup } from '../core/uiTypes';
 import type { QualitySetting } from '../render/SceneRenderer';
@@ -153,7 +153,10 @@ export function loadSettings(): Settings {
   } catch {
     // Damaged or unavailable storage: start from the usual values.
   }
-  const setup = (saved.setup ?? {}) as Partial<SkirmishSetup>;
+  const setup = (saved.setup ?? {}) as Partial<SkirmishSetup> & { rival?: unknown };
+  // Up to 0.6 there was one rival and one size.
+  const rivals = (Array.isArray(setup.rivals) && setup.rivals.length ? setup.rivals.slice(0, 3) : [{ civ: setup.rival, temper: 'warlike' }]).map((one) => ({ civ: parseCivChoice(one?.civ, 'random'), temper: parseTemper(one?.temper) }));
+  const size = parseMapSize(setup.size);
   const old = saved.audio === false ? 0 : share(saved.volume, 0.75);
   return {
     language: saved.language === 'it' || saved.language === 'en' ? saved.language : preferredLanguage(),
@@ -169,7 +172,8 @@ export function loadSettings(): Settings {
       wealth: setup.wealth === 0.6 || setup.wealth === 2 ? setup.wealth : 1,
       weather: parseWeather(setup.weather),
       civ: parseCivChoice(setup.civ, 'crown'),
-      rival: parseCivChoice(setup.rival, 'random'),
+      rivals,
+      size: rivals.length > 1 && size === 64 ? 96 : size,
     },
   };
 }

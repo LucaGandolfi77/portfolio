@@ -119,7 +119,7 @@ describe('places in the middle', () => {
         for (const site of world.sites) {
           const { x, z } = site;
           expect(world.canPlace(0, 'house', x + SITE_YARD - 2, z, false)).toBe(false);
-          for (const from of [world.getPlayerStart(), world.getAiStart()]) {
+          for (const from of [world.getStart(0), world.getStart(1)]) {
             const end = findPath(grid, 64, from.x + 4 * Math.sign(32 - from.x), from.z, x, z + 1.5, { partial: true }).at(-1)!;
             expect(Math.hypot(end.x - x, end.z - z), `${mapType} ${seed} ${site.kind}`).toBeLessThan(3);
           }

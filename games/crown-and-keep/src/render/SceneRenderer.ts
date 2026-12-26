@@ -2,13 +2,14 @@ import {
   Color, DataTexture, DepthTexture, Frustum, LessEqualCompare, LinearFilter, Matrix4, OrthographicCamera, PerspectiveCamera, RGFormat, Scene, UnsignedByteType, UnsignedIntType, Vector3, WebGLRenderTarget, WebGLRenderer,
 } from 'three';
 import { UNIT_SCALE } from '../core/actions';
-import { BUILDING_DEFS, GRID_SIZE, TICK_DT, TILE_SIZE, UNIT_RENDER_HEIGHT, WORLD_SIZE } from '../core/config';
+import { BUILDING_DEFS, GRID_SIZE, TICK_DT, TILE_SIZE, UNIT_RENDER_HEIGHT } from '../core/config';
 import { WATER_LEVEL, groundHeight } from '../core/map';
 import { CIVS, type CivId } from '../core/civs';
 import { POWERS } from '../core/powers';
 import { SITE_REACH } from '../core/sites';
 import { Rng, clamp, lerp, shortestAngle } from '../core/math';
 import type { Building, BuildingKind, GameEvent, Owner, Projectile, ResourceNode, Unit, UnitKind, Vec2 } from '../core/types';
+import { OWNER_LIGHT } from '../core/types';
 import type { World } from '../sim/World';
 import { CameraRig } from './CameraRig';
 import { Part, UnitAnimator } from './UnitAnimator';
@@ -136,12 +137,14 @@ export class SceneRenderer {
   private readonly propCasters: Record<string, PropBatch> = {};
   private readonly ghosts: Record<string, PropBatch> = {};
   private batches: Array<UnitBatch | PropBatch>;
-  private readonly fogData = new Uint8Array(GRID_SIZE * GRID_SIZE * 2);
-  private readonly fogNow = new Float32Array(GRID_SIZE * GRID_SIZE * 2);
-  private readonly fogTexture = new DataTexture(this.fogData, GRID_SIZE, GRID_SIZE, RGFormat, UnsignedByteType);
+  private size = GRID_SIZE;
+  private fogData = new Uint8Array(GRID_SIZE * GRID_SIZE * 2);
+  private fogNow = new Float32Array(GRID_SIZE * GRID_SIZE * 2);
+  private fogTexture = new DataTexture(this.fogData, GRID_SIZE, GRID_SIZE, RGFormat, UnsignedByteType);
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
-  private decor: Decor[] = [];
+  /** In patches of eight tiles: on large lands most of them are out of the picture. */
+  private decor = new Map<number, Decor[]>();
   private critters: Critter[] = [];
   private ghostTiles: GhostTile[] = [];
   private pings: Array<{ x: number; z: number; at: number; attack: boolean }> = [];
@@ -191,7 +194,7 @@ export class SceneRenderer {
     this.animator = new UnitAnimator(library.rigs);
     this.fogTexture.magFilter = this.fogTexture.minFilter = LinearFilter;
     globals.uFow.value = this.fogTexture;
-    globals.uWorldSize.value = WORLD_SIZE;
+    globals.uWorldSize.value = GRID_SIZE * TILE_SIZE;
 
     this.batches = [];
     this.addProps();
@@ -272,8 +275,23 @@ export class SceneRenderer {
 
   // ───────────────────────── world and settings ─────────────────────────
 
+  /** Fog of war and wear have one texel for each piece of land. */
+  private resizeLand(size: number): void {
+    this.cameraRig.land = size;
+    if (size === this.size) return;
+    this.size = size;
+    this.fogTexture.dispose();
+    this.fogData = new Uint8Array(size * size * 2);
+    this.fogNow = new Float32Array(size * size * 2);
+    this.fogTexture = new DataTexture(this.fogData, size, size, RGFormat, UnsignedByteType);
+    this.fogTexture.magFilter = this.fogTexture.minFilter = LinearFilter;
+    globals.uFow.value = this.fogTexture;
+    globals.uWorldSize.value = size * TILE_SIZE;
+  }
+
   setWorld(world: World): void {
     this.world = world;
+    this.resizeLand(world.size);
     this.setPeoples(world.civs);
     setLight(world.weather);
     this.casts.length = 0;
@@ -311,19 +329,22 @@ export class SceneRenderer {
   private scatter(): void {
     const { map } = this.world;
     const rng = new Rng(map.seed ^ 0x77aa11);
-    this.decor = [];
+    this.decor.clear();
     this.critters = [];
-    const add = (name: string, x: number, z: number, scale: number) =>
-      this.decor.push({ name, x: x * TILE_SIZE, z: z * TILE_SIZE, y: groundHeight(map, x, z), yaw: rng.range(0, 6.28), scale, tile: Math.floor(z) * GRID_SIZE + Math.floor(x), worth: rng.next() });
-    for (let z = 0; z < GRID_SIZE; z++)
-      for (let x = 0; x < GRID_SIZE; x++) {
-        const kind = map.terrain[z * GRID_SIZE + x]!;
-        const tile = map.tiles[z * GRID_SIZE + x]!;
+    const add = (name: string, x: number, z: number, scale: number) => {
+      const patch = Math.floor(z / 8) * 100 + Math.floor(x / 8);
+      if (!this.decor.has(patch)) this.decor.set(patch, []);
+      this.decor.get(patch)!.push({ name, x: x * TILE_SIZE, z: z * TILE_SIZE, y: groundHeight(map, x, z), yaw: rng.range(0, 6.28), scale, tile: Math.floor(z) * this.size + Math.floor(x), worth: rng.next() });
+    };
+    for (let z = 0; z < this.size; z++)
+      for (let x = 0; x < this.size; x++) {
+        const kind = map.terrain[z * this.size + x]!;
+        const tile = map.tiles[z * this.size + x]!;
         if (kind === 3 || this.world.sites.some((site) => Math.abs(site.x - x - 0.5) < 1.2 && Math.abs(site.z - z - 0.5) < 1.2)) continue;
         let bank = false;
         let cliff = false;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-          const near = map.terrain[(z + dz) * GRID_SIZE + x + dx];
+          const near = map.terrain[(z + dz) * this.size + x + dx];
           if (near === 3) bank = true;
           if (near === 5) cliff = true;
         }
@@ -337,7 +358,7 @@ export class SceneRenderer {
         if (lush && rng.chance(0.12)) add('flowers', x + rng.next(), z + rng.next(), rng.range(0.8, 1.2));
         // Undergrowth gathers around the trees; the open meadow keeps its tufts in clumps.
         let trees = 0;
-        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.tiles[clamp(z + j, 0, GRID_SIZE - 1) * GRID_SIZE + clamp(x + i, 0, GRID_SIZE - 1)] === 1) trees++;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.tiles[clamp(z + j, 0, this.size - 1) * this.size + clamp(x + i, 0, this.size - 1)] === 1) trees++;
         if (trees && kind !== 2) {
           if (rng.chance(0.10 + trees * 0.05)) add('fern', x + rng.next(), z + rng.next(), rng.range(0.8, 1.4));
           if (!tile && rng.chance(0.10)) add('bush', x + rng.next(), z + rng.next(), rng.range(0.7, 1.25));
@@ -350,14 +371,14 @@ export class SceneRenderer {
         if (rng.chance(0.03)) add('pebbles', x + rng.next(), z + rng.next(), rng.range(0.6, 1.1));
         if (!tile && rng.chance(0.004)) add('deadlog', x + 0.5, z + 0.5, rng.range(0.8, 1.1));
       }
-    for (let herd = 0; herd < 9; herd++) {
+    for (let herd = 0; herd < 9 * (this.size / GRID_SIZE) ** 2; herd++) {
       const kind = herd % 3 === 0 ? 'deer' : 'sheep';
-      const cx = rng.range(6, GRID_SIZE - 6);
-      const cz = rng.range(6, GRID_SIZE - 6);
+      const cx = rng.range(6, this.size - 6);
+      const cz = rng.range(6, this.size - 6);
       for (let i = 0; i < (kind === 'deer' ? 2 : 4); i++) {
         const x = cx + rng.range(-2, 2);
         const z = cz + rng.range(-2, 2);
-        if (!this.world.standable(x, z, 0.4) || map.terrain[Math.floor(z) * GRID_SIZE + Math.floor(x)]! > 2) continue;
+        if (!this.world.standable(x, z, 0.4) || map.terrain[Math.floor(z) * this.size + Math.floor(x)]! > 2) continue;
         this.critters.push({ kind, x, z, homeX: cx, homeZ: cz, yaw: rng.range(0, 6.28), goalX: x, goalZ: z, wait: rng.range(1, 9), speed: 0, travel: 0, graze: true });
       }
     }
@@ -534,7 +555,7 @@ export class SceneRenderer {
     globals.uTime.value = this.clock % 3600;
     if (world.levelled.length) {
       this.ground.refresh(world.levelled.splice(0));
-      for (const item of this.decor) item.y = groundHeight(world.map, item.x / TILE_SIZE, item.z / TILE_SIZE);
+      for (const items of this.decor.values()) for (const item of items) item.y = groundHeight(world.map, item.x / TILE_SIZE, item.z / TILE_SIZE);
     }
     this.cameraRig.update(dt);
     const camera = this.cameraRig.camera;
@@ -633,11 +654,11 @@ export class SceneRenderer {
   }
 
   private seen(x: number, z: number): boolean {
-    const tx = clamp(Math.floor(x / TILE_SIZE), 1, GRID_SIZE - 2);
-    const tz = clamp(Math.floor(z / TILE_SIZE), 1, GRID_SIZE - 2);
+    const tx = clamp(Math.floor(x / TILE_SIZE), 1, this.size - 2);
+    const tz = clamp(Math.floor(z / TILE_SIZE), 1, this.size - 2);
     const e = this.world.explored;
-    const i = tz * GRID_SIZE + tx;
-    return !!(e[i] || e[i - 1] || e[i + 1] || e[i - GRID_SIZE] || e[i + GRID_SIZE]);
+    const i = tz * this.size + tx;
+    return !!(e[i] || e[i - 1] || e[i + 1] || e[i - this.size] || e[i + this.size]);
   }
 
   private prop(name: string, lod: number): PropBatch {
@@ -739,7 +760,7 @@ export class SceneRenderer {
     const { world } = this;
     const detail = TIERS[this.quality].detail * this.thrift;
     for (const building of world.buildings) {
-      if (building.owner === 1 && !world.isTileExplored(building.x, building.z)) continue;
+      if (building.owner !== 0 && !world.isTileExplored(building.x, building.z)) continue;
       const x = building.x * TILE_SIZE;
       const z = building.z * TILE_SIZE;
       const y = groundHeight(world.map, building.x, building.z);
@@ -764,11 +785,11 @@ export class SceneRenderer {
       }
       const chosen = selection.buildings.has(building.id);
       if (chosen) this.marks.add(Mark.Square, x, y + 0.04, z, size / 2 + 0.25, 0.95, 0.85, 0.5, 1);
-      if (building.owner === 1 && !world.isTileVisible(building.x, building.z)) continue;
+      if (building.owner !== 0 && !world.isTileVisible(building.x, building.z)) continue;
       const height = this.heightOf(building);
       const width = clamp(building.size * 15, 20, 56);
       if (!building.complete) this.bars.add(x, y + height * 0.75 + 0.8, z, width, building.progress, false, true);
-      else if (chosen || (hurt > 0.01 && rt - building.lastDamageAt < 6)) this.bars.add(x, y + height + 0.5, z, width, building.hp / building.maxHp, building.owner === 1);
+      else if (chosen || (hurt > 0.01 && rt - building.lastDamageAt < 6)) this.bars.add(x, y + height + 0.5, z, width, building.hp / building.maxHp, building.owner !== 0);
     }
     for (const ruin of world.rubble) {
       if (!world.isTileExplored(ruin.x, ruin.z)) continue;
@@ -813,7 +834,7 @@ export class SceneRenderer {
       if (unit.garrisonedIn) continue;
       const tx = lerp(unit.prevX, unit.x, alpha);
       const tz = lerp(unit.prevZ, unit.z, alpha);
-      if (unit.owner === 1 && !world.isTileVisible(tx, tz)) continue;
+      if (unit.owner !== 0 && !world.isTileVisible(tx, tz)) continue;
       const x = tx * TILE_SIZE;
       const z = tz * TILE_SIZE;
       let y = groundHeight(world.map, tx, tz);
@@ -856,11 +877,11 @@ export class SceneRenderer {
       this.marks.add(Mark.Blob, x, y, z, radius * 1.15, 0, 0, 0, tier.shadow ? 0.34 : 0.6);
       const chosen = selection.units.has(unit.id);
       if (chosen) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.3, 0.55, 0.95, 0.5, 0.95);
-      else if (unit.owner === 1) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.1, 0.95, 0.25, 0.15, 0.45);
+      else if (unit.owner !== 0) this.marks.add(Mark.Ring, x, y + 0.01, z, radius * 1.1, ...OWNER_LIGHT[unit.owner], 0.45);
       if (unit.boonUntil > rt) this.marks.add(Mark.Ring, x, y + 0.015, z, radius * (1.55 + 0.1 * Math.sin(rt * 6)), 1, 0.8, 0.3, 0.7);
       if (unit.holdUntil > rt) this.marks.add(Mark.Ring, x, y + 0.015, z, radius * 1.5, 0.7, 0.6, 1, 0.8);
       const recent = rt - unit.lastDamageAt < 4;
-      if (this.showBars && (this.allBars || ((chosen || recent) && (unit.hp < unit.maxHp || recent)))) this.bars.add(x, y + UNIT_RENDER_HEIGHT[unit.kind] * 1.12 + 0.75, z, clamp(px * 0.55 / tier.detail, 16, 34), unit.hp / unit.maxHp, unit.owner === 1);
+      if (this.showBars && (this.allBars || ((chosen || recent) && (unit.hp < unit.maxHp || recent)))) this.bars.add(x, y + UNIT_RENDER_HEIGHT[unit.kind] * 1.12 + 0.75, z, clamp(px * 0.55 / tier.detail, 16, 34), unit.hp / unit.maxHp, unit.owner !== 0);
     }
   }
 
@@ -868,13 +889,14 @@ export class SceneRenderer {
   private drawCritters(dt: number): void {
     const { world } = this;
     for (const c of this.critters) {
+      if (!world.isTileExplored(c.x, c.z)) continue;
       c.wait -= dt;
       let threat: Unit | null = null;
       for (const unit of world.units) if (unit.phase !== 'dead' && Math.abs(unit.x - c.x) < 2.4 && Math.abs(unit.z - c.z) < 2.4) threat = unit;
       if (threat && c.wait > -0.5 && dt > 0) {
         const a = Math.atan2(c.x - threat.x, c.z - threat.z) + this.rng.range(-0.4, 0.4);
-        c.goalX = clamp(c.x + Math.sin(a) * 4, 2, GRID_SIZE - 2);
-        c.goalZ = clamp(c.z + Math.cos(a) * 4, 2, GRID_SIZE - 2);
+        c.goalX = clamp(c.x + Math.sin(a) * 4, 2, this.size - 2);
+        c.goalZ = clamp(c.z + Math.cos(a) * 4, 2, this.size - 2);
         c.homeX = c.goalX;
         c.homeZ = c.goalZ;
         c.speed = 2.6;
@@ -892,7 +914,7 @@ export class SceneRenderer {
         const step = Math.min(left, c.speed * dt);
         const nx = c.x + Math.sin(c.yaw) * step;
         const nz = c.z + Math.cos(c.yaw) * step;
-        if (left < 0.15 || !world.standable(nx, nz, 0.3) || world.map.terrain[Math.floor(nz) * GRID_SIZE + Math.floor(nx)]! > 2) {
+        if (left < 0.15 || !world.standable(nx, nz, 0.3) || world.map.terrain[Math.floor(nz) * this.size + Math.floor(nx)]! > 2) {
           c.speed = 0;
           c.wait = this.rng.range(3, 11);
           c.graze = this.rng.chance(0.7);
@@ -946,17 +968,17 @@ export class SceneRenderer {
 
   private drawSites(rt: number): void {
     const { world } = this;
-    for (const { kind, x: tx, z: tz, holder, sway } of world.sites) {
+    for (const { kind, x: tx, z: tz, holder, sway, by } of world.sites) {
       if (!world.isTileExplored(tx, tz)) continue;
       const x = tx * TILE_SIZE;
       const z = tz * TILE_SIZE;
       const y = groundHeight(world.map, tx, tz);
       if (!this.inView(x, y + 2, z, SITE_REACH * TILE_SIZE)) continue;
       const lod = this.pixels(x, y, z) * TIERS[this.quality].detail * this.thrift > 13 ? 0 : 1;
-      this.put(kind === 'mill' ? 'mill' : `site${kind}`, lod, x, y, z, 0, 1.1, 1, 0, 0, holder === -1 ? 3 : holder, 1, tx, 1);
-      const [r, g, b] = holder === 0 ? [0.35, 0.65, 1] : holder === 1 ? [1, 0.3, 0.2] : [0.95, 0.88, 0.65];
+      this.put(kind === 'mill' ? 'mill' : `site${kind}`, lod, x, y, z, 0, 1.1, 1, 0, 0, holder === -1 ? 4 : holder, 1, tx, 1);
+      const [r, g, b] = holder === -1 ? [0.95, 0.88, 0.65] : OWNER_LIGHT[holder];
       this.marks.add(Mark.Ring, x, y + 0.02, z, SITE_REACH * TILE_SIZE, r!, g!, b!, 0.18 + 0.05 * Math.sin(rt * 2));
-      if (Math.abs(sway) > 0.02 && Math.abs(sway) < 1 && world.isTileVisible(tx, tz)) this.bars.add(x, y + 5.4, z, 46, Math.abs(sway), sway < 0);
+      if (sway > 0.02 && sway < 1 && world.isTileVisible(tx, tz)) this.bars.add(x, y + 5.4, z, 46, sway, by !== 0);
     }
   }
 
@@ -990,11 +1012,12 @@ export class SceneRenderer {
     const { explored } = this.world;
     // With a crowd on the field the small things thin out and get simpler.
     const least = this.quality === 'low' ? 0.5 : (1 - this.thrift) * 1.15;
-    for (const item of this.decor) {
+    for (const [patch, items] of this.decor)
+      if (this.inView(((patch % 100) + 0.5) * 8 * TILE_SIZE, 1, (Math.floor(patch / 100) + 0.5) * 8 * TILE_SIZE, 8 * TILE_SIZE)) for (const item of items) {
       if (item.worth < least || !explored[item.tile] || !this.inView(item.x, item.y, item.z, 1)) continue;
       const px = this.pixels(item.x, item.y, item.z);
       if (px < 12 && item.name !== 'boulder' && item.name !== 'deadlog') continue;
-      if (this.world.buildingAtTile(item.tile % GRID_SIZE, Math.floor(item.tile / GRID_SIZE))) continue;
+      if (this.world.buildingAtTile(item.tile % this.size, Math.floor(item.tile / this.size))) continue;
       this.put(item.name, px * this.thrift > 30 ? 0 : 1, item.x, item.y, item.z, item.yaw, 1, 1, 0, 0, 0, item.scale, 0, 0);
     }
   }
@@ -1090,7 +1113,7 @@ export class SceneRenderer {
   portraits(civ: CivId, side: Owner = 0, size = 112): Record<string, string> {
     const units = ['villager', 'militia', 'spearman', 'archer', 'scout', 'ram'];
     const names = side ? units : [...units, ...Object.keys(BUILDING_DEFS)];
-    this.setPeoples(side ? ['crown', civ] : [civ]);
+    this.setPeoples([...Array<CivId>(side).fill('crown'), civ]);
     setLight('clear');
     const columns = 5;
     const rows = Math.ceil(names.length / columns);

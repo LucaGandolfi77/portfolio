@@ -30,9 +30,11 @@ export default defineConfig({
     : [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
-    trace: 'retain-on-failure',
+    // Traccia e video costano CPU su ogni test: in CI si registrano solo al nuovo
+    // tentativo di un test fallito, che è quello di cui serve la prova.
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     permissions: ['camera', 'geolocation', 'clipboard-read', 'clipboard-write']
   },
   webServer: {

@@ -96,7 +96,7 @@ i, em { font-style: normal; }
 .goals .sites button { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 11px; background: var(--cloth); border: 1.5px solid var(--edge); overflow: hidden; }
 .goals .sites button::after { inset: -3px; }
 .sites .icon { width: 24px; height: 24px; }
-.sites .ours { border-color: var(--blue); color: var(--blue); } .sites .theirs { border-color: var(--red); color: var(--red); }
+.sites .held { border-color: var(--side); color: var(--side); }
 .sites i { position: absolute; left: 0; bottom: 0; height: 4px; }
 .sites b { white-space: nowrap; padding: 5px 9px; border-radius: 9px; background: var(--cloth); font-size: 13px; font-variant-numeric: tabular-nums; }
 .power { position: absolute; right: max(10px, var(--r)); bottom: calc(max(6px, var(--b)) + var(--panel, 0px) + 10px); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); background: radial-gradient(circle, #1b2c25 0 61%, transparent 62%), conic-gradient(var(--brass) calc(var(--full) * 360deg), rgba(20, 33, 28, 0.85) 0); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45); }
@@ -262,11 +262,23 @@ p.lore { margin: 8px 0; padding: 9px 12px; border-radius: 12px; background: rgba
 .aims .done .icon { color: var(--green); }
 [data-screen='brief'] .scroll { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
 .setup { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
-.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
 .versus button { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 10px; text-align: left; border-radius: 13px; border: 2px solid #3d6fc0; background: rgba(42, 95, 174, 0.28); }
-.versus .rival { border-color: #c2473d; background: rgba(181, 50, 42, 0.26); }
 .versus span:not(.icon) { flex: 1; min-width: 0; } .versus small { display: block; color: var(--dim); } .versus b { display: block; line-height: 1.15; }
-.versus > button > .icon { transform: rotate(90deg); color: var(--dim); }
+div.rival { display: grid; gap: 6px; }
+.versus .side { width: 100%; border-color: var(--side); background: color-mix(in srgb, var(--side) 24%, transparent); }
+.versus .side > .icon { transform: rotate(90deg); color: var(--dim); }
+.versus .rival > div { display: flex; gap: 6px; } .versus .rival .seg { flex: 1; padding: 2px; } .versus .rival .seg button { display: block; min-height: 44px; padding: 0 4px; text-align: center; border: 0; border-radius: 9px; background: none; font-size: 13px; } .versus .rival .seg .on { background: var(--brass); }
+.versus .rival .round { flex: none; justify-content: center; min-height: 0; width: 44px; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: rgba(0, 0, 0, 0.3); }
+.versus.sides { align-items: start; } .versus .more { justify-content: center; border: 2px dashed var(--edge); background: none; color: var(--brass); font-weight: 600; }
+@media (max-width: 560px) {
+  .versus.sides { grid-template-columns: minmax(0, 1fr); gap: 7px; } .versus.sides button { min-height: 52px; }
+  .versus.sides div.rival { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .versus.sides div.rival > div { display: contents; }
+  .versus.sides .side:only-child, .versus.sides .seg { grid-column: 1 / -1; } .versus.sides .seg { order: 1; } .versus.sides .seg button { min-height: 44px; }
+  .versus.sides .side:has(+ div > .seg:only-child) { grid-column: 1 / -1; } .versus.sides .face { width: 36px; }
+  .setup .seg { flex-wrap: wrap; } .setup .seg button { flex: 1 0 auto; }
+}
+.numbers thead .face { width: 34px; margin-left: auto; border: 2px solid currentColor; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .face { display: block; flex: none; width: 52px; aspect-ratio: 1; border-radius: 50%; background: #22352e url('/icons/peoples.jpg') calc(var(--n) * 100% / 19) 0 / 2000% 100%; }
 .face.lot { display: grid; place-content: center; font: 700 26px/1 var(--serif); color: var(--brass); background: #22352e; }
 .peoples { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
@@ -322,7 +334,6 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th { text-align: left; font-weight: 500; color: var(--dim); }
 td { text-align: right; font-weight: 700; padding: 3px 0 3px 12px; }
 tr + tr th, tr + tr td { border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.us { color: var(--blue); } .them { color: var(--red); }
 .charts { display: grid; gap: 6px; }
 figcaption { font-size: 12px; color: var(--dim); }
 .charts canvas { width: 100%; height: 84px; display: block; }
@@ -380,7 +391,7 @@ figcaption { font-size: 12px; color: var(--dim); }
   .menus[data-screen='title'] { background: linear-gradient(rgba(8, 14, 12, 0.45), rgba(8, 14, 12, 0.7)); }
   .missions, .almanac, .feats, .guide, .numbers, .setup, [data-screen='brief'] .scroll { grid-template-columns: 1fr; }
   .lands { grid-template-columns: 1fr 1fr; }
-  .versus button { padding: 6px; gap: 7px; } .versus .face { width: 42px; } .versus > button > .icon { display: none; }
+  .versus button { padding: 6px; gap: 7px; } .versus .face { width: 42px; } .versus .side > .icon { display: none; }
   .peoples { grid-template-columns: 1fr; gap: 10px; } .peoples article { order: -1; z-index: 1; background: #14211c; padding: 9px 12px; min-height: 236px; }
   .tribes > div { grid-template-columns: repeat(4, 1fr); gap: 5px; } .tribes button { font-size: clamp(9.5px, 2.75vw, 12px); }
   .options > div { grid-template-columns: 1fr; gap: 3px; }

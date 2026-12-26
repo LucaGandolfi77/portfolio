@@ -1,5 +1,6 @@
 import type { CivChoice } from './civs';
-import type { AIDifficulty } from './difficulty';
+import type { AIDifficulty, Temper } from './difficulty';
+import type { MapSize } from './map';
 import type { Weather } from './weather';
 import type { Age, BuildingKind, MapType } from './types';
 
@@ -26,9 +27,11 @@ export interface SkirmishSetup {
   difficulty: AIDifficulty;
   /** Multiplies the starting stores of both sides. */
   wealth: number;
-  /** Peoples of the two sides; the Azure Crown when absent. */
+  /** Our people; the Azure Crown when absent. */
   civ?: CivChoice;
-  rival?: CivChoice;
+  /** From one to three; more than one need a land larger than the smallest. */
+  rivals: Array<{ civ: CivChoice; temper: Temper }>;
+  size: MapSize;
   /** Drawn by lot when absent. */
   weather?: Weather | 'random';
 }

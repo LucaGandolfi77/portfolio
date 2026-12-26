@@ -57,13 +57,13 @@ page.on('request', (r) => later(r.url()) && asked.push(r.url().replace(/.*folk_|
 const battle = await page.evaluate(async () => {
   const g = window.crownKeep;
   // The two peoples with the most to draw, in the Age with the most armour, in the rain.
-  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'emus', rival: 'snails', weather: 'rain' });
+  g.startSkirmish({ map: 'meadow', difficulty: 'normal', wealth: 1, civ: 'emus', rivals: [{ civ: 'snails', temper: 'warlike' }], size: 64, weather: 'rain' });
   while (g.state !== 'playing') await new Promise((r) => setTimeout(r, 50));
   const w = g.world;
   w.silenceAi();
   w.setStartingAge(0, 3);
   w.setStartingAge(1, 3);
-  const s = w.map.playerStart;
+  const s = w.map.starts[0];
   for (let i = 0; i < 100; i++) {
     const kind = ['militia', 'spearman', 'archer', 'scout'][i % 4];
     w.placeStartingUnit(0, kind, s.x + 11 - (i % 10) * 0.6, s.z - 3 + Math.floor(i / 10) * 0.7);
@@ -108,6 +108,54 @@ check('texture memory', battle.bytes / 1e6, LIMIT.textures, 'MB');
 check('script time per frame', battle.cpu, LIMIT.cpu, 'ms');
 check('JavaScript heap', battle.heap, LIMIT.heap, 'MB', 0);
 
+const four = await page.evaluate(async () => {
+  const g = window.crownKeep;
+  // Four different peoples on the largest land, two hundred in the middle of the wood and two hundred more at home.
+  await g.toMenu();
+  g.startSkirmish({ map: 'forest', difficulty: 'normal', wealth: 1, civ: 'emus', rivals: ['snails', 'geese', 'automata'].map((civ) => ({ civ, temper: 'warlike' })), size: 128, weather: 'rain' });
+  while (g.state !== 'playing') await new Promise((r) => setTimeout(r, 50));
+  const w = g.world;
+  for (const o of w.sides) {
+    w.setStartingAge(o, 3);
+    const at = w.getStart(o);
+    for (let i = 0; i < 50; i++) {
+      const kind = ['militia', 'spearman', 'archer', 'scout'][i % 4];
+      w.placeStartingUnit(o, kind, 64 + (o % 2 ? 4 : -4) + (i % 7) * 0.6, 64 + (o > 1 ? 4 : -4) + Math.floor(i / 7) * 0.7);
+      w.placeStartingUnit(o, i % 2 ? 'villager' : kind, at.x + (i % 7) * 0.7, at.z + 5 + Math.floor(i / 7) * 0.7);
+    }
+    w.orderMove(w.getMilitary(o).filter((u) => Math.hypot(u.x - 64, u.z - 64) < 16).map((u) => u.id), 64, 64, true);
+  }
+  w.explored.fill(1);
+  g.cameraRig.setZoom(0.75, true);
+  g.cameraRig.focusTile(64, 64, true);
+  await new Promise((r) => setTimeout(r, 1500));
+  const cpu = [];
+  let spent = 0;
+  let worst = { calls: 0, triangles: 0 };
+  for (const [host, name] of [[w, 'update'], [g.view, 'render']]) {
+    const run = host[name].bind(host);
+    host[name] = (...a) => {
+      const at = performance.now();
+      run(...a);
+      spent += performance.now() - at;
+      if (name === 'update') return;
+      cpu.push(spent);
+      spent = 0;
+      const { calls, triangles } = g.view.stats();
+      worst = { calls: Math.max(worst.calls, calls), triangles: Math.max(worst.triangles, triangles) };
+    };
+  }
+  await new Promise((r) => setTimeout(r, 5000));
+  cpu.sort((a, b) => a - b);
+  return { ...worst, cpu: cpu[Math.floor(cpu.length / 2)], late: cpu[Math.floor(cpu.length * 0.95)], units: w.units.length, sides: w.sides.length, bytes: g.view.textureBytes() };
+});
+console.log(`      four sides, ${four.units} units, land of 128 tiles, slowest frames ${four.late.toFixed(1)} ms of script`);
+check('four sides: did they all take part', 4 - four.sides, 0, '', 0);
+check('four sides: draw calls', four.calls, LIMIT.calls, '', 0);
+check('four sides: triangles', four.triangles, LIMIT.triangles, '', 0);
+check('four sides: texture memory', four.bytes / 1e6, LIMIT.textures, 'MB');
+check('four sides: script time per frame', four.cpu, LIMIT.cpu, 'ms');
+
 await page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise((r) => setTimeout(r, 1500))));
 await context.setOffline(true);
 server.closeAllConnections();
@@ -115,12 +163,12 @@ server.close();
 await page.reload();
 await ready();
 console.log('ok   starts again without a network');
-check('packs fetched for two peoples', new Set(asked.slice(0, 2)).size === 2 ? asked.length : 99, 2, '', 0);
+check('packs fetched for the four peoples chosen', new Set(asked).size === 4 ? asked.length : 99, 4, '', 0);
 const kept = await page.evaluate(async () => {
   const g = window.crownKeep;
   await g.summon(['emus']);
-  await g.summon(['geese']);
-  return [g.dressed('emus'), g.dressed('geese')];
+  await g.summon(['vikings']);
+  return [g.dressed('emus'), g.dressed('vikings')];
 });
 check('a people already played is missing offline', kept[0] ? 0 : 1, 0, '', 0);
 check('a people never chosen appears offline', kept[1] ? 1 : 0, 0, '', 0);

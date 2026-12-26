@@ -14,7 +14,7 @@ import {
   UNIT_DEFS,
 } from '../core/config';
 import { ATTACK_CLIPS, DROP_CLIP, GATHER_CLIP, RIG_OF, SHOT_HEIGHT, WORK_DISTANCE, clipTime } from '../core/actions';
-import { generateMap, groundHeight, parseMapType } from '../core/map';
+import { type MapSize, generateMap, groundHeight, parseMapSize, parseMapType } from '../core/map';
 import { Rng, angleTo, canAfford, clamp, distance, distanceSq, normalize, payCost, shortestAngle, turnTowards } from '../core/math';
 import { SpatialHash } from '../core/spatialHash';
 import type {
@@ -28,6 +28,7 @@ import type {
   MapType,
   MatchSummary,
   Owner,
+  PerSide,
   PlayerEconomy,
   PlayerStats,
   Projectile,
@@ -43,13 +44,13 @@ import type {
   UnitTask,
   Vec2,
 } from '../core/types';
-import { emptyStats } from '../core/types';
+import { OWNERS, emptyStats, perSide } from '../core/types';
 import { CIVS, type CivDef, type CivId, type MonumentPower, parseCiv } from '../core/civs';
 import { type Boon, FIRST_USE, MISSION_FIRST_USE, POWERS, type Power } from '../core/powers';
-import { SITE_CLEARING, SITE_GIFTS, SITE_REACH, SITE_YARD, type Site, dominionLasts, findSites } from '../core/sites';
+import { SITE_CLEARING, SITE_GIFTS, SITE_REACH, SITE_YARD, type Site, dominionLasts, findSites, LONG_WAR } from '../core/sites';
 import { type Weather, weatherOf } from '../core/weather';
 import { AIController } from '../ai/AIController';
-import { parseDifficulty, type AIDifficulty } from '../core/difficulty';
+import { type AIDifficulty, type Temper, parseDifficulty, parseTemper } from '../core/difficulty';
 import type { PathingService } from './pathing';
 
 const TOWN_CENTER = 'towncenter';
@@ -59,10 +60,10 @@ const FARM_REPLANT: Cost = { wood: 40 };
 /** Seconds from one blow to the next. */
 const ATTACK_PERIOD: Record<UnitKind, number> = { villager: 2, militia: 1.7, spearman: 1.8, archer: 2.3, scout: 1.75, ram: 3.4 };
 export const GARRISON: Partial<Record<BuildingKind, number>> = { towncenter: 14, tower: 5 };
-/** What walkBlocked holds: 0 free, 1 solid, 2 and 3 a gate of player 0 or 1, 4 a deposit (round, so one can stand beside it). */
+/** What walkBlocked holds: 0 free, 1 solid, 2 to 5 a gate of side 0 to 3, 9 a deposit (round, so one can stand beside it). */
 const SOLID = 1;
 const GATE = 2;
-const NODE = 4;
+const NODE = 9;
 const NODE_CORE = 0.36;
 
 /** Seconds a side can go on without a Great Hall. */
@@ -86,7 +87,7 @@ export interface WorldSave {
     age: Age;
     techs: TechId[];
   }>;
-  stats: [PlayerStats, PlayerStats];
+  stats: PlayerStats[];
   units: Array<{
     id: number;
     owner: Owner;
@@ -107,6 +108,7 @@ export interface WorldSave {
     spared?: boolean;
     boonUntil?: number;
     holdUntil?: number;
+    dozes?: boolean;
     leavesAt?: number;
   }>;
   buildings: Array<{
@@ -138,14 +140,19 @@ export interface WorldSave {
   aiGrace?: number;
   /** Sticky objective flags of the active mission (optional). */
   scenarioMet?: boolean[];
-  /** Peoples of the two sides. Optional: before 0.4 everybody was human. */
-  civs?: [CivId, CivId];
+  /** Peoples of the sides. Optional: before 0.4 everybody was human. */
+  civs?: CivId[];
+  /** Before 0.7 every land was 64 tiles wide with two sides, and every rival marched. */
+  size?: number;
+  players?: number;
+  tempers?: Temper[];
+  fallen?: Owner[];
   /** Powers: when each side can use its own again. Optional: absent before 0.6 and where there are none. */
-  powers?: [number, number];
+  powers?: number[];
   clouds?: Cloud[];
   powersUsed?: number;
   weather?: Weather;
-  sites?: Array<Pick<Site, 'holder' | 'sway'>>;
+  sites?: Array<Pick<Site, 'holder' | 'sway'> & { by?: Owner }>;
   /** Since when one side has held every site. */
   dominion?: { owner: Owner; since: number } | null;
 }
@@ -169,18 +176,26 @@ function cloneCost(cost: Cost): Cost {
 
 export class World {
   readonly map: SkirmishMap;
+  /** Tiles along each edge of the land. */
+  readonly size: number;
   readonly pathing: PathingService;
   readonly units: Unit[] = [];
   readonly buildings: Building[] = [];
   readonly projectiles: Projectile[] = [];
   readonly rubble: Rubble[] = [];
   readonly nodes = new Map<number, ResourceNode>();
-  readonly economies: [PlayerEconomy, PlayerEconomy];
-  readonly stats: [PlayerStats, PlayerStats];
+  /** The sides that began the match, and those that have been beaten since. */
+  readonly sides: readonly Owner[];
+  readonly fallen = new Set<Owner>();
+  private readonly falling: Owner[] = [];
+  /** When the player last struck somebody: the music follows. */
+  lastStrikeAt = -99;
+  readonly economies: PerSide<PlayerEconomy>;
+  readonly stats: PerSide<PlayerStats>;
   readonly events: GameEvent[] = [];
   readonly fogState: Uint8Array;
   readonly explored: Uint8Array;
-  readonly walkBlocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
+  readonly walkBlocked: Uint8Array;
   readonly unitById = new Map<number, Unit>();
   readonly buildingById = new Map<number, Building>();
   private readonly footprint = new Map<number, Building>();
@@ -194,7 +209,7 @@ export class World {
   gameOver = false;
   winner: Owner | null = null;
   /** When each side was left without a Great Hall: it has a little time to raise another. */
-  readonly hallLostAt: [number | undefined, number | undefined] = [undefined, undefined];
+  readonly hallLostAt: PerSide<number | undefined> = [undefined, undefined, undefined, undefined];
   gameOverReason: MatchSummary['reason'] = 'conquest';
   summary: MatchSummary | null = null;
 
@@ -203,10 +218,10 @@ export class World {
   /** Deposits each villager found out of reach. */
   private readonly banned = new Map<number, Set<number>>();
   private readonly rng: Rng;
-  private ai: AIController | null = null;
+  private minds: AIController[] = [];
   /** Tiles whose height changed since the picture last looked. */
   readonly levelled: number[] = [];
-  readonly market = [0, 1].map(() => ({ food: 0, wood: 0, stone: 0 }));
+  readonly market = perSide(() => ({ food: 0, wood: 0, stone: 0 }));
   private gridDirty = true;
   private nodesDirty = true;
   private fogClock = 0;
@@ -214,23 +229,22 @@ export class World {
   private nextBuilding = 1;
   private nextProjectile = 1;
   private nextRubble = 1;
-  private readonly lastAttackAlert: [number, number] = [-99, -99];
-  private readonly lastAttackedAt: [number, number] = [-99, -99];
-  private readonly lastAttacker: [Vec2, Vec2] = [
-    { x: 0, z: 0 },
-    { x: 0, z: 0 },
-  ];
+  private lastAttackAlert = -99;
+  private readonly lastAttackedAt: PerSide<number> = [-99, -99, -99, -99];
+  private readonly lastAttacker: PerSide<Vec2> = perSide(() => ({ x: 0, z: 0 }));
 
   difficulty: AIDifficulty;
   /** Seconds before the AI may launch attack waves (used by tutorial / missions). */
   aiGrace: number;
   /** Id of the campaign mission being played, if any (persisted in the save). */
   scenarioId: string | null;
-  readonly civs: [CivId, CivId];
+  readonly civs: PerSide<CivId>;
+  /** How each side fights when nobody plays it by hand. */
+  readonly tempers: PerSide<Temper>;
   /** Powers of the monuments that stand, brought up to date every second. */
-  private readonly powers: [MonumentPower, MonumentPower] = [{}, {}];
+  private readonly powers: PerSide<MonumentPower> = [{}, {}, {}, {}];
   /** When each side can use its power again; `null` where there are no powers (the lesson, matches begun before 0.6). */
-  powerAt: [number, number] | null = null;
+  powerAt: PerSide<number> | null = null;
   /** How many times the player has used theirs. */
   powersUsed = 0;
   weather: Weather = 'clear';
@@ -242,28 +256,37 @@ export class World {
   constructor(
     seed: number,
     pathing: PathingService,
-    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number; civs?: readonly [CivId, CivId]; powers?: boolean; sites?: boolean } = {},
+    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null; mapType?: MapType; wealth?: number; civs?: readonly CivId[]; tempers?: readonly (Temper | undefined)[]; size?: MapSize; players?: number; powers?: boolean; sites?: boolean } = {},
   ) {
-    this.civs = [options.civs?.[0] ?? 'crown', options.civs?.[1] ?? 'crown'];
+    const size = parseMapSize(options.size);
+    // The first lands have room for two only.
+    const players = size === GRID_SIZE ? 2 : clamp(Math.round(options.players ?? 2), 2, 4);
+    this.sides = OWNERS.slice(0, players);
+    this.civs = perSide((owner) => options.civs?.[owner] ?? 'crown');
+    // One for each side in play and no more.
+    (this.civs as CivId[]).length = players;
+    this.tempers = perSide((owner) => parseTemper(options.tempers?.[owner]));
     this.pathing = pathing;
     this.difficulty = parseDifficulty(options.difficulty);
     this.aiGrace = typeof options.aiGrace === 'number' && options.aiGrace > 0 ? options.aiGrace : 0;
     this.scenarioId = options.scenarioId ?? null;
-    this.map = generateMap(seed, options.mapType ?? 'classic');
+    this.map = generateMap(seed, options.mapType ?? 'classic', size, players);
+    this.size = this.map.size;
     this.rng = new Rng(seed ^ 0x51ed270b);
-    this.fogState = new Uint8Array(GRID_SIZE * GRID_SIZE);
-    this.explored = new Uint8Array(GRID_SIZE * GRID_SIZE);
-    this.economies = [this.makeEconomy(), this.makeEconomy()];
-    this.stats = [emptyStats(), emptyStats()];
+    this.walkBlocked = new Uint8Array(this.size * this.size);
+    this.fogState = new Uint8Array(this.size * this.size);
+    this.explored = new Uint8Array(this.size * this.size);
+    this.economies = perSide(() => this.makeEconomy());
+    this.stats = perSide(emptyStats);
     for (const economy of this.economies) for (const key of ['food', 'wood', 'gold', 'stone'] as const) economy[key] *= options.wealth ?? 1;
     this.weather = weatherOf(options.scenarioId, seed);
-    if (options.powers) this.powerAt = [FIRST_USE, options.scenarioId ? MISSION_FIRST_USE : FIRST_USE];
+    if (options.powers) this.powerAt = perSide((owner) => (owner && options.scenarioId ? MISSION_FIRST_USE : FIRST_USE));
     if (options.sites) this.layOutSites();
     for (const node of this.map.nodes) this.nodes.set(node.id, { ...node });
     this.spawnInitialWorld();
     this.rebuildWalkGrid();
     this.syncGrid();
-    this.ai = new AIController(this);
+    this.wakeRivals();
     this.rebuildNodeHash();
     this.updateFog(true);
   }
@@ -272,8 +295,27 @@ export class World {
     return this.map.seed;
   }
 
+  /** The mind of the first rival. */
   get aiController(): AIController {
-    return this.ai!;
+    return this.minds[0]!;
+  }
+
+  mindOf(owner: Owner): AIController | undefined {
+    return this.minds.find((mind) => mind.team === owner);
+  }
+
+  private wakeRivals(): void {
+    this.minds = this.sides.filter((owner) => owner && !this.fallen.has(owner)).map((owner) => new AIController(this, owner));
+  }
+
+  /** Sides still in the match. */
+  get standing(): Owner[] {
+    return this.sides.filter((owner) => !this.fallen.has(owner));
+  }
+
+  /** Living soldiers of everybody else. */
+  getHostiles(owner: Owner): Unit[] {
+    return this.units.filter((unit) => unit.owner !== owner && unit.kind !== 'villager' && this.isUnitAlive(unit));
   }
 
   civ(owner: Owner): CivDef {
@@ -282,12 +324,14 @@ export class World {
 
   /** Dictionary key of the name of a side. */
   sideLabel(owner: Owner): string {
-    return this.civs[owner] === 'crown' ? `side.${owner}` : `civ.${this.civs[owner]}`;
+    // Two sides of the same people are told apart by the colour of their banners.
+    const twins = this.sides.length > 2 && this.sides.some((other) => other !== owner && this.civs[other] === this.civs[owner]);
+    return twins && owner ? `side.of.${owner}` : this.civs[owner] === 'crown' ? `side.${owner}` : `civ.${this.civs[owner]}`;
   }
 
-  /** Tests and staged scenes: the other side stands still. */
+  /** Tests and staged scenes: the others stand still. */
   silenceAi(): void {
-    this.ai = null;
+    this.minds = [];
   }
 
   private makeEconomy(): PlayerEconomy {
@@ -302,8 +346,7 @@ export class World {
   }
 
   private spawnInitialWorld(): void {
-    this.createBuilding(0, TOWN_CENTER, this.map.playerTownCenter.tx, this.map.playerTownCenter.tz, true);
-    this.createBuilding(1, TOWN_CENTER, this.map.aiTownCenter.tx, this.map.aiTownCenter.tz, true);
+    for (const owner of this.sides) this.createBuilding(owner, TOWN_CENTER, this.map.halls[owner]!.tx, this.map.halls[owner]!.tz, true);
 
     this.rebuildWalkGrid();
     const spawns: Array<{ kind: UnitKind; x: number; z: number }> = [
@@ -312,12 +355,29 @@ export class World {
       { kind: 'villager', x: 13.1, z: 30.2 },
       { kind: 'scout', x: 13.2, z: 34.1 },
     ];
-    for (const spawn of spawns) {
-      const px = this.findOpenSpawn(spawn.x, spawn.z);
-      this.createUnit(0, spawn.kind, px.x, px.z);
-      const mx = this.findOpenSpawn(GRID_SIZE - spawn.x, this.map.type === 'classic' ? spawn.z : GRID_SIZE - spawn.z);
-      this.createUnit(1, spawn.kind, mx.x, mx.z);
-    }
+    for (const spawn of spawns)
+      for (const owner of this.sides) {
+        const at = this.findOpenSpawn(...(this.size === GRID_SIZE ? this.mirrored(owner, spawn.x, spawn.z) : this.turned(owner, spawn.x - 10, spawn.z - 32)));
+        this.createUnit(owner, spawn.kind, at.x, at.z);
+      }
+  }
+
+  private mirrored(owner: Owner, x: number, z: number): [number, number] {
+    return owner ? [this.size - x, this.map.type === 'classic' ? z : this.size - z] : [x, z];
+  }
+
+  /** `ahead` tiles from the hall towards the middle of the land and `aside` to its right. */
+  private turned(owner: Owner, ahead: number, aside: number): [number, number] {
+    const { x, z } = this.map.starts[owner]!;
+    const f = this.front(owner);
+    return [x + f.x * ahead - f.z * aside, z + f.z * ahead + f.x * aside];
+  }
+
+  /** Direction from the hall of a side towards the others. */
+  front(owner: Owner): Vec2 {
+    if (this.size === GRID_SIZE) return { x: owner ? -1 : 1, z: 0 };
+    const { x, z } = this.map.starts[owner]!;
+    return normalize(this.size / 2 - x, this.size / 2 - z);
   }
 
   private findOpenSpawn(x: number, z: number): Vec2 {
@@ -388,12 +448,12 @@ export class World {
     if (building.kind === 'wall' || building.kind === 'gate') return;
     const { heights, terrain } = this.map;
     let sum = 0;
-    for (let z = building.tz; z < building.tz + building.size; z++) for (let x = building.tx; x < building.tx + building.size; x++) sum += heights[z * GRID_SIZE + x]!;
+    for (let z = building.tz; z < building.tz + building.size; z++) for (let x = building.tx; x < building.tx + building.size; x++) sum += heights[z * this.size + x]!;
     const level = sum / (building.size * building.size);
     for (let z = building.tz - 1; z <= building.tz + building.size; z++)
       for (let x = building.tx - 1; x <= building.tx + building.size; x++) {
-        if (x < 0 || z < 0 || x >= GRID_SIZE || z >= GRID_SIZE) continue;
-        const i = z * GRID_SIZE + x;
+        if (x < 0 || z < 0 || x >= this.size || z >= this.size) continue;
+        const i = z * this.size + x;
         const edge = x < building.tx || z < building.tz || x >= building.tx + building.size || z >= building.tz + building.size;
         if (edge && (terrain[i]! > 2 || this.footprint.has(i) || Math.abs(heights[i]! - level) > 1.2)) continue;
         heights[i] = edge ? heights[i]! + (level - heights[i]!) * 0.7 : level;
@@ -408,7 +468,8 @@ export class World {
   createUnit(owner: Owner, kind: UnitKind, x: number, z: number, countStats = false): Unit {
     const maxHp = this.getUnitMaxHp(owner, kind);
     const id = this.nextUnit++;
-    const facing = owner === 0 ? Math.PI / 2 : -Math.PI / 2;
+    const front = this.front(owner);
+    const facing = Math.atan2(front.x, front.z);
     const unit: Unit = {
       id, owner, kind, x, z, prevX: x, prevZ: z, facing, prevFacing: facing, speed: 0, travel: 0,
       hp: maxHp, maxHp, radius: UNIT_DEFS[kind].radius,
@@ -417,7 +478,7 @@ export class World {
       act: '', actKind: null, actAt: 0, actHitAt: 0, actEnd: 0, actDone: false, actTarget: 0, actCount: id,
       spotX: 0, spotZ: 0, spotFor: 0, carrying: null, carryAmount: 0, buildTargetId: 0, autoTargetId: 0, autoTargetType: null,
       lastDamageAt: -99, hurtFrom: 0, diedAt: -1, deathTimer: 0, garrisonedIn: 0, homeX: x, homeZ: z, retargetTimer: this.rng.range(0, 0.4), slowUntil: 0, spared: false,
-      boonUntil: 0, holdUntil: 0, fleeUntil: 0, fleeX: 0, fleeZ: 0, leavesAt: 0,
+      boonUntil: 0, holdUntil: 0, dozes: false, fleeUntil: 0, fleeX: 0, fleeZ: 0, leavesAt: 0,
     };
     this.units.push(unit);
     this.unitById.set(id, unit);
@@ -764,8 +825,8 @@ export class World {
   setRally(buildingId: number, x: number, z: number): void {
     const building = this.getBuilding(buildingId);
     if (!this.isBuildingAlive(building)) return;
-    building.rallyX = clamp(x, 0.5, GRID_SIZE - 0.5);
-    building.rallyZ = clamp(z, 0.5, GRID_SIZE - 0.5);
+    building.rallyX = clamp(x, 0.5, this.size - 0.5);
+    building.rallyZ = clamp(z, 0.5, this.size - 0.5);
     building.hasRally = true;
   }
 
@@ -784,8 +845,8 @@ export class World {
     if (kind === 'monument' && this.countBuildings(owner, 'monument') > 0) return false;
     for (let z = tz; z < tz + def.size; z++) {
       for (let x = tx; x < tx + def.size; x++) {
-        if (x < 1 || z < 1 || x >= GRID_SIZE - 1 || z >= GRID_SIZE - 1) return false;
-        const index = z * GRID_SIZE + x;
+        if (x < 1 || z < 1 || x >= this.size - 1 || z >= this.size - 1) return false;
+        const index = z * this.size + x;
         const ground = this.map.terrain[index]!;
         if (this.map.tiles[index] === 2 || ground === 4 || ground === 6) return false;
         const other = this.footprint.get(index);
@@ -800,7 +861,7 @@ export class World {
     if (line) return true;
     for (let z = tz - 1; z <= tz + def.size; z++) {
       for (let x = tx - 1; x <= tx + def.size; x++) {
-        const other = this.footprint.get(z * GRID_SIZE + x);
+        const other = this.footprint.get(z * this.size + x);
         if (other && other.kind !== 'wall' && other.kind !== 'gate') return false;
       }
     }
@@ -818,7 +879,7 @@ export class World {
     const def = BUILDING_DEFS[kind];
     if (!this.canPlace(owner, kind, tx, tz, requireVisible)) return null;
     if (!this.spend(owner, this.getBuildCost(kind, owner))) return null;
-    const replaced = this.footprint.get(tz * GRID_SIZE + tx);
+    const replaced = this.footprint.get(tz * this.size + tx);
     if (replaced) this.removeBuilding(replaced);
     const building = this.createBuilding(owner, kind, tx, tz, false);
     // Whoever stands on the site walks off it.
@@ -873,11 +934,11 @@ export class World {
   }
 
   buildingAtTile(tx: number, tz: number): Building | undefined {
-    return this.footprint.get(tz * GRID_SIZE + tx);
+    return this.footprint.get(tz * this.size + tx);
   }
 
   nodeAtTile(tx: number, tz: number): ResourceNode | undefined {
-    const id = this.nodeTiles.get(tz * GRID_SIZE + tx);
+    const id = this.nodeTiles.get(tz * this.size + tx);
     return id === undefined ? undefined : this.nodes.get(id);
   }
 
@@ -895,11 +956,11 @@ export class World {
     for (let i = 0; i < this.walkBlocked.length; i++) this.walkBlocked[i] = this.map.tiles[i] === 2 ? SOLID : 0;
     for (const node of this.nodes.values()) {
       if (node.depleted || node.id < 0) continue;
-      const index = node.tz * GRID_SIZE + node.tx;
+      const index = node.tz * this.size + node.tx;
       this.walkBlocked[index] = NODE;
       this.nodeTiles.set(index, node.id);
     }
-    for (const site of this.sites) for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) this.walkBlocked[(site.z + dz) * GRID_SIZE + site.x + dx] = SOLID;
+    for (const site of this.sites) for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) this.walkBlocked[(site.z + dz) * this.size + site.x + dx] = SOLID;
     for (const building of this.buildings) this.stamp(building);
     this.gridDirty = false;
   }
@@ -908,7 +969,7 @@ export class World {
     const value = !building.solid || !BUILDING_DEFS[building.kind].blocksPath ? 0 : building.kind === 'gate' && building.complete ? GATE + building.owner : SOLID;
     for (let z = building.tz; z < building.tz + building.size; z++)
       for (let x = building.tx; x < building.tx + building.size; x++) {
-        const index = z * GRID_SIZE + x;
+        const index = z * this.size + x;
         this.footprint.set(index, building);
         if (value) this.walkBlocked[index] = value;
       }
@@ -916,14 +977,14 @@ export class World {
 
   /** May a body of this radius be here? Trees and boulders are round, walls are square. */
   standable(x: number, z: number, radius: number, owner = -1): boolean {
-    if (x < 0.3 || z < 0.3 || x > GRID_SIZE - 0.3 || z > GRID_SIZE - 0.3) return false;
+    if (x < 0.3 || z < 0.3 || x > this.size - 0.3 || z > this.size - 0.3) return false;
     const x0 = Math.floor(x - radius);
     const x1 = Math.floor(x + radius);
     const z0 = Math.floor(z - radius);
     const z1 = Math.floor(z + radius);
     for (let tz = z0; tz <= z1; tz++)
       for (let tx = x0; tx <= x1; tx++) {
-        const value = this.walkBlocked[tz * GRID_SIZE + tx]!;
+        const value = this.walkBlocked[tz * this.size + tx]!;
         if (value === 0 || value === GATE + owner) continue;
         if (value !== NODE) return false;
         const reach = NODE_CORE + radius * 0.6;
@@ -933,7 +994,7 @@ export class World {
   }
 
   private tileOpen(x: number, z: number, owner: Owner): boolean {
-    const value = this.walkBlocked[Math.floor(z) * GRID_SIZE + Math.floor(x)];
+    const value = this.walkBlocked[Math.floor(z) * this.size + Math.floor(x)];
     return value === 0 || value === GATE + owner;
   }
 
@@ -1117,7 +1178,7 @@ export class World {
     if (this.gameOver) return;
     this.time += dt;
     this.tick++;
-    this.ai?.update(dt);
+    for (const mind of this.minds) mind.update(dt);
 
     if (this.gridDirty) {
       this.rebuildWalkGrid();
@@ -1168,6 +1229,7 @@ export class World {
     this.updateBuildings(dt);
     this.updateProjectiles(dt);
     if (this.joining.length) this.raiseFallen();
+    for (const owner of this.falling.splice(0)) this.fall(owner);
     this.cleanup();
 
     this.fogClock += dt;
@@ -1182,7 +1244,7 @@ export class World {
   }
 
   private refreshPowers(): void {
-    for (const owner of [0, 1] as const) this.powers[owner] = this.hasBuilding(owner, 'monument') ? this.civ(owner).monument : {};
+    for (const owner of this.standing) this.powers[owner] = this.hasBuilding(owner, 'monument') ? this.civ(owner).monument : {};
   }
 
   /** What peoples and monuments give once a second. */
@@ -1196,7 +1258,7 @@ export class World {
       if (gold) this.addResource(holder, 'gold', gold);
       if (rest && this.powerAt && this.powerAt[holder] > this.time) this.powerAt[holder] -= rest - 1;
     }
-    for (const owner of [0, 1] as const) {
+    for (const owner of this.standing) {
       const { rules, monument } = this.civ(owner);
       const stands = this.getCompletedBuildings(owner, 'monument')[0];
       if (rules.houseGold) this.addResource(owner, 'gold', rules.houseGold * this.countBuildings(owner, 'house', true));
@@ -1215,7 +1277,7 @@ export class World {
 
   /** When the great clock strikes, everybody in training is five seconds further on. */
   private chime(): void {
-    for (const owner of [0, 1] as const) {
+    for (const owner of this.standing) {
       const every = this.powers[owner].chime;
       if (!every || this.tick % (every * 20) !== 0) continue;
       for (const building of this.buildings) if (building.owner === owner && building.complete && building.queue[0]) building.queue[0].progress += 5;
@@ -1238,7 +1300,7 @@ export class World {
   }
 
   private recordHistory(): void {
-    for (const owner of [0, 1] as const) {
+    for (const owner of this.standing) {
       const g = this.stats[owner].gathered;
       this.stats[owner].history.push([this.getMilitary(owner).length, this.getVillagers(owner).length, Math.round(g.food + g.wood + g.gold + g.stone)]);
     }
@@ -1307,7 +1369,7 @@ export class World {
   private updateBuildings(dt: number): void {
     for (const building of [...this.buildings]) {
       if (building.destroyedAt >= 0) continue;
-      const stalled = (this.stalledUntil[building.owner] ?? 0) > this.time;
+      const stalled = this.stalledUntil[building.owner] > this.time;
       if (building.queue.length > 0 && !stalled) {
         const item = building.queue[0]!;
         if (this.population(building.owner) + UNIT_DEFS[item.unit].pop <= this.popCap(building.owner)) {
@@ -1919,7 +1981,7 @@ export class World {
     for (const bend of [0, 0.7, -0.7, 1.4, -1.4]) {
       const px = unit.x + Math.sin(heading + bend) * step;
       const pz = unit.z + Math.cos(heading + bend) * step;
-      const value = this.walkBlocked[Math.floor(pz) * GRID_SIZE + Math.floor(px)];
+      const value = this.walkBlocked[Math.floor(pz) * this.size + Math.floor(px)];
       if (value !== 0 && value !== NODE && value !== GATE + unit.owner) continue;
       unit.x = px;
       unit.z = pz;
@@ -2096,8 +2158,8 @@ export class World {
       rank.forEach((unit, i) => {
         const across = (i - (rank.length - 1) / 2) * gap;
         const back = ((rows - 1) / 2 - row) * gap;
-        const px = clamp(x + side.x * across + forward.x * back, 0.4, GRID_SIZE - 0.4);
-        const pz = clamp(z + side.z * across + forward.z * back, 0.4, GRID_SIZE - 0.4);
+        const px = clamp(x + side.x * across + forward.x * back, 0.4, this.size - 0.4);
+        const pz = clamp(z + side.z * across + forward.z * back, 0.4, this.size - 0.4);
         const open = this.standable(px, pz, 0.2, unit.owner) ? { x: px, z: pz } : this.findOpenSpawn(px, pz);
         places.set(unit, { ...open, face });
       });
@@ -2248,7 +2310,7 @@ export class World {
     // Soldiers hacking at a wall still answer whoever attacks them.
     if (unit.kind !== 'ram' && unit.task?.type !== 'attack' && unit.retargetTimer <= 0) {
       const foe = this.findNearestEnemy(unit.owner, unit.x, unit.z, 5, 'unit') as Unit | null;
-      if (foe && foe.kind !== 'villager' && (unit.owner === 1 || this.isTileVisible(foe.x, foe.z))) {
+      if (foe && foe.kind !== 'villager' && (unit.owner !== 0 || this.isTileVisible(foe.x, foe.z))) {
         unit.autoTargetId = foe.id;
         unit.autoTargetType = 'unit';
         return;
@@ -2404,7 +2466,7 @@ export class World {
     target.hp -= damage;
     target.lastDamageAt = this.time;
     target.hurtFrom = from;
-    if (target.holdUntil > this.time && POWERS[this.civs[target.owner === 0 ? 1 : 0]].light) target.holdUntil = 0;
+    if (target.holdUntil > this.time && target.dozes) target.holdUntil = 0;
     this.events.push({ type: 'fx', fx: 'hit', x: target.x, z: target.z, h: 1.2, angle: from });
     this.events.push({ type: 'popup', text: `-${Math.round(damage)}`, x: target.x, z: target.z, kind: 'damage' });
     if (attacker && this.isUnitAlive(attacker)) {
@@ -2417,6 +2479,8 @@ export class World {
         target.autoTargetType = 'unit';
       }
     }
+    if (attackerOwner === 0) this.lastStrikeAt = this.time;
+    this.lastFoe[target.owner] = attackerOwner;
     this.registerAttack(target.owner, target.x, target.z);
     if (target.hp > 0) return;
     if (this.getsUp(target)) return;
@@ -2513,7 +2577,7 @@ export class World {
     this.rubble.push({ id: this.nextRubble++, kind: target.kind, owner: target.owner, x: target.x, z: target.z, size: target.size, at: this.time, until: this.time + 22, progress: target.progress });
     this.events.push({ type: 'fx', fx: 'collapse', x: target.x, z: target.z, h: target.size });
     this.events.push({ type: 'sfx', name: 'collapse', x: target.x, z: target.z, volume: target.size > 1 ? 0.7 : 0.35 });
-    if (target.kind !== 'wall') this.alert(target.owner === 0 ? 'sim.lost' : 'sim.razed', target.owner === 0 ? 'warn' : 'good', { name: `$${this.buildingLabel(target.kind, target.owner)}` }, target);
+    if (target.kind !== 'wall' && (target.owner === 0 || attackerOwner === 0)) this.alert(target.owner === 0 ? 'sim.lost' : 'sim.razed', target.owner === 0 ? 'warn' : 'good', { name: `$${this.buildingLabel(target.kind, target.owner)}` }, target);
     this.checkVictory();
   }
 
@@ -2549,11 +2613,18 @@ export class World {
   private registerAttack(owner: Owner, x: number, z: number): void {
     this.lastAttackedAt[owner] = this.time;
     this.lastAttacker[owner] = { x, z };
-    if (owner !== 0 || this.time - this.lastAttackAlert[0] < 12) return;
-    this.lastAttackAlert[0] = this.time;
+    if (owner !== 0 || this.time - this.lastAttackAlert < 12) return;
+    this.lastAttackAlert = this.time;
     this.events.push({ type: 'underAttack', owner, x, z });
     this.alert('sim.underAttack', 'warn', undefined, { x, z });
     this.events.push({ type: 'sfx', name: 'bell', volume: 0.5 });
+  }
+
+  private readonly lastFoe: PerSide<Owner | -1> = [-1, -1, -1, -1];
+
+  /** Who struck a side last. */
+  lastFoeOf(owner: Owner): Owner | -1 {
+    return this.lastFoe[owner];
   }
 
   getRecentAttackOn(owner: Owner): { x: number; z: number; at: number } | null {
@@ -2664,21 +2735,21 @@ export class World {
   // ───────────────────────────────── Fog of war ─────────────────────────────────
 
   private updateFog(initial = false): void {
-    const state = new Uint8Array(GRID_SIZE * GRID_SIZE);
+    const state = new Uint8Array(this.size * this.size);
     for (let i = 0; i < state.length; i++) {
       if (this.explored[i]) state[i] = 1;
     }
     const reveal = (cx: number, cz: number, radius: number) => {
       const minX = Math.max(0, Math.floor(cx - radius));
-      const maxX = Math.min(GRID_SIZE - 1, Math.ceil(cx + radius));
+      const maxX = Math.min(this.size - 1, Math.ceil(cx + radius));
       const minZ = Math.max(0, Math.floor(cz - radius));
-      const maxZ = Math.min(GRID_SIZE - 1, Math.ceil(cz + radius));
+      const maxZ = Math.min(this.size - 1, Math.ceil(cz + radius));
       const r2 = radius * radius;
       for (let z = minZ; z <= maxZ; z++) {
         for (let x = minX; x <= maxX; x++) {
           const dx = x + 0.5 - cx;
           const dz = z + 0.5 - cz;
-          if (dx * dx + dz * dz <= r2) state[z * GRID_SIZE + x] = 2;
+          if (dx * dx + dz * dz <= r2) state[z * this.size + x] = 2;
         }
       }
     };
@@ -2709,15 +2780,15 @@ export class World {
   isTileVisible(x: number, z: number): boolean {
     const tx = Math.floor(x);
     const tz = Math.floor(z);
-    if (tx < 0 || tz < 0 || tx >= GRID_SIZE || tz >= GRID_SIZE) return false;
-    return this.fogState[tz * GRID_SIZE + tx] === 2;
+    if (tx < 0 || tz < 0 || tx >= this.size || tz >= this.size) return false;
+    return this.fogState[tz * this.size + tx] === 2;
   }
 
   isTileExplored(x: number, z: number): boolean {
     const tx = Math.floor(x);
     const tz = Math.floor(z);
-    if (tx < 0 || tz < 0 || tx >= GRID_SIZE || tz >= GRID_SIZE) return false;
-    return this.fogState[tz * GRID_SIZE + tx] >= 1;
+    if (tx < 0 || tz < 0 || tx >= this.size || tz >= this.size) return false;
+    return this.fogState[tz * this.size + tx] >= 1;
   }
 
   /** Enemy entities are only targetable/rendered when their tile is visible. */
@@ -2730,7 +2801,7 @@ export class World {
 
   checkVictory(): void {
     if (this.gameOver) return;
-    for (const owner of [0, 1] as Owner[]) {
+    for (const owner of this.standing) {
       const hasTownCenter = this.buildings.some(
         (building) => building.owner === owner && building.kind === TOWN_CENTER && building.destroyedAt < 0,
       );
@@ -2739,12 +2810,32 @@ export class World {
       );
       const lost = (this.hallLostAt[owner] ??= this.time);
       if (hasTownCenter) this.hallLostAt[owner] = undefined;
-      else if (lost === this.time) this.alert(owner === 0 ? 'sim.noHall' : 'sim.enemyNoHall', owner === 0 ? 'warn' : 'good', { n: HALL_GRACE });
+      else if (lost === this.time) this.alert(owner === 0 ? 'sim.noHall' : 'sim.enemyNoHall', owner === 0 ? 'warn' : 'good', { n: HALL_GRACE, side: `$${this.sideLabel(owner)}` });
       if ((!hasTownCenter && this.time - lost >= HALL_GRACE) || (!hasTownCenter && !hasPeople)) {
-        this.endGame((owner === 0 ? 1 : 0) as Owner, 'conquest');
-        return;
+        const left = this.standing.filter((other) => other !== owner && !this.falling.includes(other));
+        if (owner === 0 || left.length < 2) return this.endGame(this.heir(owner), 'conquest');
+        if (!this.falling.includes(owner)) this.falling.push(owner);
       }
     }
+  }
+
+  /** Who has won now that `owner` is out: of several rivals, the one that has done best. */
+  private heir(owner: Owner): Owner {
+    return this.standing.filter((other) => other !== owner && !this.falling.includes(other)).sort((a, b) => this.computeScore(b) - this.computeScore(a))[0] ?? (owner ? 0 : 1);
+  }
+
+  /** One of several rivals is beaten: its people scatter and the others go on. */
+  private fall(owner: Owner): void {
+    if (this.fallen.has(owner) || this.gameOver) return;
+    this.fallen.add(owner);
+    this.minds = this.minds.filter((mind) => mind.team !== owner);
+    for (const building of this.buildings.filter((b) => b.owner === owner)) this.destroyBuilding(building, owner);
+    for (const unit of this.units) if (unit.owner === owner) this.killUnit(unit, owner);
+    for (const site of this.sites) if (site.by === owner) Object.assign(site, { holder: -1, sway: 0 });
+    for (let i = this.clouds.length - 1; i >= 0; i--) if (this.clouds[i]!.owner === owner) this.clouds.splice(i, 1);
+    if (this.dominion?.owner === owner) this.dominion = null;
+    this.alert('sim.fallen', 'good', { side: `$${this.sideLabel(owner)}`, n: this.standing.length - 1 });
+    this.events.push({ type: 'sfx', name: 'horn', volume: 0.6 });
   }
 
   /** After the end only the clock goes on, so that walls finish falling. */
@@ -2761,7 +2852,7 @@ export class World {
   }
 
   surrender(owner: Owner): void {
-    this.endGame((owner === 0 ? 1 : 0) as Owner, 'surrender');
+    this.endGame(this.heir(owner), 'surrender');
   }
 
   /** End the match for a non-military reason (mission objectives met, time limit hit). */
@@ -2775,19 +2866,21 @@ export class World {
     this.winner = winner;
     this.gameOverReason = reason;
     this.recordHistory();
-    this.stats[0].score = this.computeScore(0);
-    this.stats[1].score = this.computeScore(1);
+    for (const owner of this.sides) this.stats[owner].score = this.computeScore(owner);
     this.summary = {
       winner,
       duration: this.time,
-      stats: [
-        { ...this.stats[0], gathered: { ...this.stats[0].gathered }, ageTimes: { ...this.stats[0].ageTimes }, history: this.stats[0].history.map((row) => [...row]), razed: { ...this.stats[0].razed } },
-        { ...this.stats[1], gathered: { ...this.stats[1].gathered }, ageTimes: { ...this.stats[1].ageTimes }, history: this.stats[1].history.map((row) => [...row]), razed: { ...this.stats[1].razed } },
-      ],
-      ages: [this.economies[0].age, this.economies[1].age],
+      sides: [...this.sides],
+      stats: perSide((owner) => this.copyStats(owner)),
+      ages: perSide((owner) => this.economies[owner].age),
       reason,
     };
     this.events.push({ type: 'gameOver', winner, summary: this.summary });
+  }
+
+  private copyStats(owner: Owner): PlayerStats {
+    const stats = this.stats[owner];
+    return { ...stats, gathered: { ...stats.gathered }, ageTimes: { ...stats.ageTimes }, history: stats.history.map((row) => [...row]), razed: { ...stats.razed } };
   }
 
   computeScore(owner: Owner): number {
@@ -2817,13 +2910,17 @@ export class World {
       nextProjectile: this.nextProjectile,
       nextRubble: this.nextRubble,
       difficulty: this.difficulty,
-      civs: [...this.civs],
+      civs: this.sides.map((owner) => this.civs[owner]),
+      size: this.size,
+      players: this.sides.length,
+      tempers: this.sides.map((owner) => this.tempers[owner]),
+      ...(this.fallen.size ? { fallen: [...this.fallen] } : {}),
       weather: this.weather,
-      ...(this.powerAt ? { powersUsed: this.powersUsed, powers: [...this.powerAt] as [number, number], clouds: this.clouds.map((cloud) => ({ ...cloud })) } : {}),
-      ...(this.sites.length ? { sites: this.sites.map(({ holder, sway }) => ({ holder, sway })), dominion: this.dominion && { ...this.dominion } } : {}),
+      ...(this.powerAt ? { powersUsed: this.powersUsed, powers: this.sides.map((owner) => this.powerAt![owner]), clouds: this.clouds.map((cloud) => ({ ...cloud })) } : {}),
+      ...(this.sites.length ? { sites: this.sites.map(({ holder, sway, by }) => ({ holder, sway, by })), dominion: this.dominion && { ...this.dominion } } : {}),
       ...(this.scenarioId ? { scenarioId: this.scenarioId } : {}),
       ...(this.aiGrace > 0 ? { aiGrace: this.aiGrace } : {}),
-      economies: this.economies.map((economy) => ({
+      economies: this.sides.map((owner) => this.economies[owner]).map((economy) => ({
         food: economy.food,
         wood: economy.wood,
         gold: economy.gold,
@@ -2831,10 +2928,7 @@ export class World {
         age: economy.age,
         techs: [...economy.techs],
       })) as WorldSave['economies'],
-      stats: [
-        { ...this.stats[0], gathered: { ...this.stats[0].gathered }, ageTimes: { ...this.stats[0].ageTimes }, history: this.stats[0].history.map((row) => [...row]), razed: { ...this.stats[0].razed } },
-        { ...this.stats[1], gathered: { ...this.stats[1].gathered }, ageTimes: { ...this.stats[1].ageTimes }, history: this.stats[1].history.map((row) => [...row]), razed: { ...this.stats[1].razed } },
-      ],
+      stats: this.sides.map((owner) => this.copyStats(owner)),
       units: this.units
         .filter((unit) => this.isUnitAlive(unit))
         .map((unit) => ({
@@ -2857,7 +2951,7 @@ export class World {
           homeZ: unit.homeZ,
           ...(unit.spared ? { spared: true } : {}),
           ...(unit.boonUntil > this.time ? { boonUntil: unit.boonUntil } : {}),
-          ...(unit.holdUntil > this.time ? { holdUntil: unit.holdUntil } : {}),
+          ...(unit.holdUntil > this.time ? { holdUntil: unit.holdUntil, dozes: unit.dozes } : {}),
           ...(unit.leavesAt ? { leavesAt: unit.leavesAt } : {}),
         })),
       buildings: this.buildings
@@ -2888,7 +2982,7 @@ export class World {
   }
 
   restore(save: WorldSave): void {
-    if (save.seed !== this.map.seed || parseMapType(save.mapType) !== this.map.type) return;
+    if (save.seed !== this.map.seed || parseMapType(save.mapType) !== this.map.type || parseMapSize(save.size) !== this.size || (save.players ?? 2) !== this.sides.length) return;
     this.units.length = 0;
     this.unitById.clear();
     this.buildings.length = 0;
@@ -2901,14 +2995,18 @@ export class World {
     this.difficulty = parseDifficulty(save.difficulty);
     this.aiGrace = typeof save.aiGrace === 'number' ? save.aiGrace : 0;
     this.scenarioId = save.scenarioId ?? null;
-    this.civs[0] = parseCiv(save.civs?.[0]);
-    this.civs[1] = parseCiv(save.civs?.[1]);
+    this.fallen.clear();
+    for (const owner of save.fallen ?? []) this.fallen.add(owner);
+    for (const owner of this.sides) {
+      this.civs[owner] = parseCiv(save.civs?.[owner]);
+      this.tempers[owner] = parseTemper(save.tempers?.[owner]);
+    }
     this.time = save.time;
     this.nextUnit = save.nextUnit;
     this.nextBuilding = save.nextBuilding;
     this.nextProjectile = save.nextProjectile;
     this.nextRubble = save.nextRubble;
-    for (let owner = 0; owner < 2; owner++) {
+    for (const owner of this.sides) {
       const data = save.economies[owner]!;
       this.economies[owner].food = data.food;
       this.economies[owner].wood = data.wood;
@@ -2927,10 +3025,14 @@ export class World {
     }
     this.weather = save.weather ?? weatherOf(save.scenarioId, save.seed);
     this.powersUsed = save.powersUsed ?? 0;
-    this.powerAt = save.powers ? [save.powers[0], save.powers[1]] : null;
+    this.powerAt = save.powers ? perSide((owner) => save.powers![owner] ?? 0) : null;
     this.clouds.splice(0, this.clouds.length, ...(save.clouds ?? []).map((cloud) => ({ ...cloud })));
     if (save.sites && !this.sites.length) this.layOutSites();
-    this.sites.forEach((site, i) => Object.assign(site, { holder: save.sites?.[i]?.holder ?? -1, sway: save.sites?.[i]?.sway ?? 0 }));
+    // Up to 0.6 the sign of `sway` told the two sides apart.
+    this.sites.forEach((site, i) => {
+      const { holder = -1, sway = 0, by = sway < 0 ? 1 : 0 } = save.sites?.[i] ?? {};
+      Object.assign(site, { holder, sway: Math.abs(sway), by });
+    });
     this.dominion = save.dominion ? { ...save.dominion } : null;
     for (const node of this.map.nodes) this.nodes.set(node.id, { ...node });
     for (const savedNode of save.nodes) {
@@ -2993,6 +3095,7 @@ export class World {
       unit.spared = saved.spared === true;
       unit.boonUntil = saved.boonUntil ?? 0;
       unit.holdUntil = saved.holdUntil ?? 0;
+      unit.dozes = saved.dozes ?? !!POWERS[this.civs[unit.owner ? 0 : 1]].light;
       unit.leavesAt = saved.leavesAt ?? 0;
       this.unitById.set(unit.id, unit);
     }
@@ -3017,7 +3120,7 @@ export class World {
     this.nodesDirty = true;
     this.rebuildNodeHash();
     this.refreshPowers();
-    this.ai = new AIController(this);
+    this.wakeRivals();
     this.updateFog(true);
   }
 
@@ -3042,12 +3145,8 @@ export class World {
     return scaled(BUILDING_DEFS[kind].cost, (this.civ(owner).rules.buildCost ?? 1) * (this.powers[owner].buildCost ?? 1));
   }
 
-  getPlayerStart(): Vec2 {
-    return this.map.playerStart;
-  }
-
-  getAiStart(): Vec2 {
-    return this.map.aiStart;
+  getStart(owner: Owner): Vec2 {
+    return this.map.starts[owner]!;
   }
 
   canTrain(buildingId: number, kind: UnitKind): { ok: boolean; reason?: string } {
@@ -3075,7 +3174,7 @@ export class World {
   }
 
   /** Until when each side neither trains nor studies. */
-  private readonly stalledUntil: [number, number] = [0, 0];
+  private readonly stalledUntil: PerSide<number> = [0, 0, 0, 0];
 
   /** Seconds left before a side can use its power; Infinity where there are none. */
   powerWait(owner: Owner): number {
@@ -3088,8 +3187,8 @@ export class World {
     const { lasts = 0, reach } = power;
     const all = power.aim === 'all';
     if (all) ({ x, z } = this.buildings.find((b) => b.owner === owner && b.kind === TOWN_CENTER) ?? { x, z });
-    x = clamp(x, 0.5, GRID_SIZE - 0.5);
-    z = clamp(z, 0.5, GRID_SIZE - 0.5);
+    x = clamp(x, 0.5, this.size - 0.5);
+    z = clamp(z, 0.5, this.size - 0.5);
     this.powerAt[owner] = this.time + power.rest;
     const until = this.time + lasts;
     if (owner === 0) this.powersUsed++;
@@ -3104,12 +3203,15 @@ export class World {
       }
       if (power.slow) unit.slowUntil = Math.max(unit.slowUntil, this.time + power.slow);
       if (unit.kind !== 'ram') {
-        if (power.hold) unit.holdUntil = Math.max(unit.holdUntil, this.time + power.hold);
+        if (power.hold) {
+          unit.holdUntil = Math.max(unit.holdUntil, this.time + power.hold);
+          unit.dozes = !!power.light;
+        }
         if (power.flee) [unit.fleeUntil, unit.fleeX, unit.fleeZ] = [this.time + power.flee, x, z];
       }
       if (power.hurt) this.damageUnit(unit, power.hurt, owner, null, 'melee', angleTo(unit.x, unit.z, x, z));
     }
-    if (power.stall) this.stalledUntil[owner === 0 ? 1 : 0] = this.time + power.stall;
+    if (power.stall) for (const other of this.sides) if (other !== owner) this.stalledUntil[other] = this.time + power.stall;
     if (power.call) for (let i = 0; i < power.call.count; i++) this.summon(owner, power.call.kind, x + (i % 2) * 0.9 - 0.45, z + Math.floor(i / 2) * 0.9 - 0.45, until);
     if (power.raise) {
       const fallen = this.units.filter((unit) => unit.phase === 'dead' && unit.deathTimer > 0 && unit.kind !== 'ram' && unit.kind !== 'villager' && distance(unit.x, unit.z, x, z) <= reach);
@@ -3174,12 +3276,12 @@ export class World {
     for (let i = nodes.length - 1; i >= 0; i--) {
       const node = nodes[i]!;
       if (!taken(node.x, node.z)) continue;
-      tiles[node.tz * GRID_SIZE + node.tx] = 0;
+      tiles[node.tz * this.size + node.tx] = 0;
       nodes.splice(i, 1);
     }
     for (const site of this.sites) {
       const level = groundHeight(this.map, site.x, site.z);
-      for (let z = site.z - 2; z < site.z + 2; z++) for (let x = site.x - 2; x < site.x + 2; x++) heights[z * GRID_SIZE + x] = level;
+      for (let z = site.z - 2; z < site.z + 2; z++) for (let x = site.x - 2; x < site.x + 2; x++) heights[z * this.size + x] = level;
     }
   }
 
@@ -3187,19 +3289,23 @@ export class World {
   private contest(dt: number): void {
     if (!this.sites.length) return;
     for (const site of this.sites) {
-      const there = [0, 0];
+      const there = [0, 0, 0, 0];
       for (const unit of this.unitHash.queryCircle(site.x, site.z, SITE_REACH)) if (unit.kind !== 'villager' && unit.kind !== 'ram' && this.isUnitAlive(unit)) there[unit.owner]!++;
-      if (!there[0] === !there[1]) continue;
-      const owner: Owner = there[0] ? 0 : 1;
-      const side = owner === 0 ? 1 : -1;
-      if (site.holder === owner && site.sway === side) continue;
+      const owner = there.findIndex((count) => count) as Owner;
+      if (there.filter((count) => count).length !== 1 || (site.holder === owner && site.sway === 1)) continue;
       // Three do it in some eight seconds, five or more in five.
-      site.sway = clamp(site.sway + side * dt * (0.05 + 0.03 * Math.min(5, there[owner]!)), -1, 1);
-      if (site.holder !== -1 && site.holder !== owner && site.sway * side >= 0) this.changeHands(site, -1, owner);
-      if (site.holder !== owner && site.sway === side) this.changeHands(site, owner, owner);
+      const step = dt * (0.05 + 0.03 * Math.min(5, there[owner]!));
+      if (site.by === owner) site.sway = Math.min(1, site.sway + step);
+      else if (site.sway > step) site.sway -= step;
+      else {
+        site.sway = step - site.sway;
+        site.by = owner;
+      }
+      if (site.holder !== -1 && site.holder !== owner && site.by === owner) this.changeHands(site, -1, owner);
+      if (site.holder !== owner && site.sway === 1) this.changeHands(site, owner, owner);
     }
-    const [first] = this.sites;
-    const lord = first!.holder !== -1 && this.sites.length > 1 && this.sites.every((site) => site.holder === first!.holder) ? first!.holder : -1;
+    const lord = this.sites.length > 1 ? (this.standing.find((owner) => this.held(owner) >= this.placesNeeded && this.standing.every((other) => other === owner || this.held(other) < this.held(owner)) && this.disputed(owner)) ?? -1) : -1;
+    if (this.size > GRID_SIZE && this.time >= LONG_WAR && this.time - dt < LONG_WAR && this.placesNeeded === 2) this.alert('sim.longWar', 'info');
     if (lord === -1) {
       if (this.dominion) this.alert('sim.dominionOver', 'info');
       this.dominion = null;
@@ -3207,17 +3313,34 @@ export class World {
     }
     if (this.dominion?.owner !== lord) {
       this.dominion = { owner: lord, since: this.time };
-      this.alert(lord === 0 ? 'sim.dominion' : 'sim.enemyDominion', lord === 0 ? 'good' : 'warn', { time: `${Math.floor(this.dominionLeft! / 60)}:${String(Math.round(this.dominionLeft!) % 60).padStart(2, '0')}` });
+      this.alert(lord === 0 ? 'sim.dominion' : 'sim.enemyDominion', lord === 0 ? 'good' : 'warn', { side: `$${this.sideLabel(lord)}`, time: `${Math.floor(this.dominionLeft! / 60)}:${String(Math.round(this.dominionLeft!) % 60).padStart(2, '0')}` });
       this.events.push({ type: 'sfx', name: 'horn', volume: 0.5 });
       return;
     }
     const left = this.dominionLeft!;
     if (left <= 0) return this.endGame(lord, 'dominion');
-    for (const mark of [60, 20]) if (left <= mark && left + dt > mark) this.alert(lord === 0 ? 'sim.dominionSoon' : 'sim.enemyDominionSoon', lord === 0 ? 'good' : 'warn', { n: mark });
+    for (const mark of [60, 20]) if (left <= mark && left + dt > mark) this.alert(lord === 0 ? 'sim.dominionSoon' : 'sim.enemyDominionSoon', lord === 0 ? 'good' : 'warn', { side: `$${this.sideLabel(lord)}`, n: mark });
+  }
+
+  held(owner: Owner): number {
+    return this.sites.filter((site) => site.holder === owner).length;
+  }
+
+  /** How many places win the war: all of them between two sides, more than half when three or four share the land; on large lands two, if nobody else has as many, once it drags on. */
+  get placesNeeded(): number {
+    if (this.size > GRID_SIZE && this.time >= LONG_WAR) return 2;
+    return this.sides.length > 2 ? Math.floor(this.sites.length / 2) + 1 : this.sites.length;
+  }
+
+  /** Holding everything only wins against somebody who would come and take it back. */
+  disputed(lord: Owner): boolean {
+    return this.standing.some((owner) => owner !== lord && (owner === 0 || this.tempers[owner] !== 'guardian'));
   }
 
   get dominionLeft(): number | null {
-    return this.dominion ? this.dominion.since + dominionLasts(this.dominion.since) - this.time : null;
+    if (!this.dominion) return null;
+    const { since } = this.dominion;
+    return since + dominionLasts(since) - this.time;
   }
 
   private changeHands(site: Site, holder: Site['holder'], by: Owner): void {
@@ -3227,7 +3350,7 @@ export class World {
       if (ours) this.alert('sim.siteLost', 'warn', { name: `$site.${site.kind}` }, site);
       return;
     }
-    this.alert(by === 0 ? 'sim.siteWon' : 'sim.siteTaken', by === 0 ? 'good' : 'warn', { name: `$site.${site.kind}` }, site);
+    if (by === 0 || this.sides.length === 2) this.alert(by === 0 ? 'sim.siteWon' : 'sim.siteTaken', by === 0 ? 'good' : 'warn', { name: `$site.${site.kind}` }, site);
     this.events.push({ type: 'fx', fx: 'sparkle', x: site.x, z: site.z, h: 1 });
     this.events.push({ type: 'sfx', name: 'buildDone', x: site.x, z: site.z });
   }

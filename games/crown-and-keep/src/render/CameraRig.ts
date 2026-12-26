@@ -1,5 +1,5 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
-import { GRID_SIZE, TILE_SIZE, WORLD_SIZE } from '../core/config';
+import { GRID_SIZE, TILE_SIZE } from '../core/config';
 import { clamp, damp } from '../core/math';
 import type { Vec2 } from '../core/types';
 
@@ -14,6 +14,8 @@ const HALF = Math.tan(MathUtils.degToRad(FOV / 2));
 export class CameraRig {
   readonly camera = new PerspectiveCamera(FOV, 1, 1, 320);
   readonly target = new Vector3(20, 0, 64);
+  /** Tiles along each edge of the land. */
+  land = GRID_SIZE;
   /** 1 = soldiers about 45 points tall on a phone. */
   zoom = 1;
   readonly minZoom = 0.42;
@@ -175,8 +177,8 @@ export class CameraRig {
   }
 
   private keepInside(): void {
-    this.desired.x = clamp(this.desired.x, 6, WORLD_SIZE - 6);
-    this.desired.z = clamp(this.desired.z, 6, WORLD_SIZE - 6);
+    this.desired.x = clamp(this.desired.x, 6, this.land * TILE_SIZE - 6);
+    this.desired.z = clamp(this.desired.z, 6, this.land * TILE_SIZE - 6);
   }
 
   private aim(x: number, y: number): void {
@@ -221,7 +223,7 @@ export class CameraRig {
   getViewportCorners(): [Vec2, Vec2, Vec2, Vec2] {
     const corner = (x: number, y: number): Vec2 => {
       const p = this.pickPlane(x, y);
-      return { x: clamp(p.x / TILE_SIZE, -20, GRID_SIZE + 20), z: clamp(p.z / TILE_SIZE, -20, GRID_SIZE + 20) };
+      return { x: clamp(p.x / TILE_SIZE, -20, this.land + 20), z: clamp(p.z / TILE_SIZE, -20, this.land + 20) };
     };
     return [corner(0, this.height), corner(this.width, this.height), corner(this.width, 0), corner(0, 0)];
   }

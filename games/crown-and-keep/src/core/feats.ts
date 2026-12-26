@@ -83,7 +83,7 @@ export class Feats {
       if (!result.scenario) {
         wins.push('first');
         if (result.reason === 'dominion') wins.push('places');
-        if (result.difficulty === 'hard') wins.push('fierce');
+        if ((result.difficulty === 'hard' || result.difficulty === 'brutal')) wins.push('fierce');
         if (world.time <= 720) wins.push('swift');
         if (!this.data.lands.includes(world.map.type)) this.data.lands.push(world.map.type);
         if (this.data.lands.length >= 5) wins.push('lands');

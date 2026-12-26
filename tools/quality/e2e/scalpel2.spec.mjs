@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import { expect, test, webkit } from '@playwright/test';
+import { lightGL } from './helpers/light-gl.mjs';
 
 /* Scalpel 2 is static: no build step, served from the repo. The hands are the game's own Bot, but
    here it only says where a finger should go: every gesture is a real touch on the real page. */
 const APP = '/games/scalpel-2/';
-test.use({ video: 'off', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' });
+test.use({ deviceScaleFactor: 1, video: 'off', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'it-IT', serviceWorkers: 'block' });
 test.setTimeout(150_000);
 test.describe.configure({ mode: 'default' }); // one at a time: every page is a full 3D scene
 
@@ -16,7 +17,7 @@ function collectErrors(page) {
   return errors;
 }
 const ready = (page) => page.waitForFunction(() => window.__scalpel2?.ready, null, { timeout: 40_000 });
-const open = async (page, base = '') => { await page.goto(base + APP); await ready(page); };
+const open = async (page, base = '') => { await lightGL(page); await page.goto(base + APP); await ready(page); };
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('scalpel2_save')));
 
 async function finger(page) {
@@ -57,7 +58,7 @@ async function operate(page, { until = () => false, pick = 0 } = {}) {
       return { ...c, cur: op.tool, phase: op.pi, at: app.at };
     };
   }, pick);
-  const f = await finger(page), end = Date.now() + 120_000; let down = false;
+  const f = await finger(page), end = Date.now() + 200_000; let down = false;
   while (Date.now() < end) {
     const w = await page.evaluate(() => window.__want());
     if (w.at !== 'op' || until(w)) break;
@@ -97,9 +98,11 @@ test('page hidden: the operation waits, and resumes where it was', async ({ page
 });
 
 test('lost operation: it can be resumed from the phase where it went wrong', async ({ page }) => {
+  test.setTimeout(300_000);
   await open(page); await firstSteps(page); await operate(page, { until: (w) => w.phase >= 2 });
-  const phase = await page.evaluate(() => { const { op } = window.__scalpel2.s; const { pi } = op; op.st = 0.01; op.addBleeder({ x: 0, y: 0, rate: 9 }); return pi; });
-  await page.waitForFunction(() => window.__scalpel2.at === 'failed', null, { timeout: 60_000 });
+  await page.evaluate(() => { const { op } = window.__scalpel2.s; window.__lost = op; op.st = 0.01; op.addBleeder({ x: 0, y: 0, rate: 9 }); });
+  await page.waitForFunction(() => window.__scalpel2.at === 'failed', null, { timeout: 120_000 });
+  const phase = await page.evaluate(() => window.__lost.pi);                       // where it went wrong: the last gesture may still have closed a phase
   await page.locator('#screen .main').first().tap();
   await page.waitForFunction(() => window.__scalpel2.s.running, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__scalpel2.s.op.pi)).toBeLessThanOrEqual(phase); expect(await page.evaluate(() => window.__scalpel2.s.op.st)).toBeGreaterThan(20);
