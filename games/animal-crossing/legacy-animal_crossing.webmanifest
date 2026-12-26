@@ -1,12 +1,12 @@
 {
   "id": "./legacy-animal_crossing.html",
-  "name": "Animal Crossing Clone - Town Builder 3D",
-  "short_name": "Animal Crossing Cl",
-  "description": "Legacy URL for Animal Crossing Clone - Town Builder 3D — opens the full game.",
+  "name": "Mezzacqua",
+  "short_name": "Mezzacqua",
+  "description": "Vecchio indirizzo: rimanda a Mezzacqua.",
   "start_url": "./legacy-animal_crossing.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#e9b8a0",
+  "theme_color": "#e9b8a0",
   "icons": []
 }

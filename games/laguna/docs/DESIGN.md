@@ -1,0 +1,55 @@
+# Mezzacqua (titolo provvisorio): il progetto in una pagina
+
+**È un gioco originale.** Prende dal genere solo l'idea larga: vita calma in un posto piccolo. Nome, luogo, premessa, abitanti, sagome, colori, interfaccia, oggetti, dialoghi, suoni e musica sono nuovi.
+
+## Premessa
+Un paesino su una laguna salata. L'ultima custode della chiusa, Nives, se n'è andata una notte di diciannove anni fa e da allora l'acqua è ferma a metà: nessuno protesta, nessuno ha quello che gli serve. Arrivi tu, nuovo custode, con la barca della posta.
+
+## L'idea al centro: l'acqua la decidi tu
+C'è una ruota. Ogni giorno suonano quattro campane (alba, mezzogiorno, vespro, notte) e a ogni campana puoi girarla una volta: acqua **bassa**, **mezza** o **alta**. L'acqua sale e scende davvero e cambia il paese.
+- **Bassa**: affiora il fondale. Si cammina dove prima si navigava, si trovano legno, vetro, relitti.
+- **Mezza**: canneti e barene vivono, uccelli ovunque.
+- **Alta**: la barca passa sopra gli argini e arriva dove a piedi non si arriva mai.
+
+Ogni abitante vorrebbe un'acqua diversa, e non si può accontentare tutti insieme. Nessuno ti punisce: si arrangiano, e te lo dicono.
+
+## Un giorno, 7-8 minuti
+Leggi la lavagna dei desideri, giri la ruota, esplori ciò che l'acqua ha scoperto, raccogli, aiuti qualcuno, disegni un animale nel quaderno, costruisci, dormi. Il tempo scorre solo mentre giochi. Niente soldi veri, casse, scadenze o assenze punite.
+
+## Cosa lo rende diverso
+- La mappa la cambia il giocatore, quattro volte al giorno.
+- Gli animali **si disegnano restando fermi**, non si catturano.
+- Niente monete né debiti: un favore è un **nodo** sulla tua corda, e con i nodi si chiedono i modelli da costruire.
+- La storia finisce con una vera prova: scrivere il **Patto dell'acqua**, un turno di quattro campane che stia bene a tutti, usando quello che hai capito di loro. Poi si continua a giocare.
+
+## Abitanti (6, più uno)
+Bruna, salinaia, sbrigativa. Ettore, suo fratello, porta la posta e canta male; non si parlano. Olmo, dieci anni, solo domande. Ide, la più anziana, rammenda reti e verità. Vasco, vetraio, lavora di notte. Mirta, orto salato e cucina. E Nives, che manca.
+
+## Grafica
+Tutto modellato in Blender con script. Persone **alte e sottili**, teste piccole, cappotti a campana, come marionette di legno dipinte a tempera: l'opposto dei personaggi tozzi con la testa grande. Colori di laguna: bianco sale, ocra, rosso ossido, verde petrolio, cielo rosa. Acqua vera con riva e schiuma a ogni livello, vento nelle canne, ombre morbide.
+
+## Dentro
+6 abitanti con orari, 3 zone più i fondali, 8 materiali, circa 20 oggetti da costruire, 20 voci nel quaderno, 4 stagioni, meteo, casa da arredare, tutorial, italiano e inglese, testo grande, movimento ridotto, comandi per mancini, uso senza rete.
+
+## Tagliato
+Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e modellare il terreno, voci recitate.
+
+## Titoli
+**Mezzacqua** (la mia scelta), Acqua a Turno, La Ruota e la Barena, Sette Bricole, Il Custode della Chiusa.
+
+## Com'era prima
+Strada grigia e un pupazzo a pillola; la barra del sito copriva le risorse in alto; three.js caricato da un sito esterno, quindi il gioco senza rete non era garantito; nomi Pokémon oltre a quelli Nintendo. Salvataggio in `animal_crossing_save_v1`: viene convertito in un dono di benvenuto e non cancellato. Da tenere: joystick, raccolta, piazzamento, giorno e notte, come idee.
+
+## Prototipo rivale: marea automatica
+
+Ho confrontato la ruota girata da chi gioca con una marea che va da sola e che, come quelle vere, slitta di una campana al giorno. Lo stesso giocatore automatico finisce la storia con 12 semi (`node test/marea.mjs`):
+
+| | ruota | marea automatica |
+|---|---|---|
+| storia finita | 12 su 12 | 12 su 12 |
+| giorni di gioco | 4,0 | 5,0 |
+| attese fino alla campana | 14,0 | 18,0 |
+| minuti attivi | 9,9 | 7,7 |
+| scelte sull'acqua | 8,0 | 0 |
+
+La marea automatica chiede di camminare meno ma di aspettare di più, e toglie l'unica decisione che dà senso ai desideri del paese e al Patto. È tenuta la ruota. Una marea fissa, uguale tutti i giorni, rende invece la storia impossibile: il fenicottero non arriva mai. È una misura fatta da un programma, non un giudizio di divertimento dato da persone.

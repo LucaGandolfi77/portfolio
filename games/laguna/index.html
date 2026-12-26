@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mezzacqua</title>
+<meta name="description" content="Un villaggio di laguna, quattro campane al giorno, e una ruota che decide quanta acqua c'è. Gioco originale, in italiano e in inglese.">
+<meta name="theme-color" content="#e8b9a0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mezzacqua">
+<meta property="og:title" content="Mezzacqua"><meta property="og:type" content="website">
+<meta property="og:description" content="Quattro campane al giorno. L'acqua la decidi tu.">
+<meta property="og:image" content="icons/cover.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles/app.css">
+<link rel="modulepreload" href="vendor/three.js">
+</head>
+<body>
+<canvas id="c" aria-label="Mezzacqua"></canvas>
+<div id="ui"></div>
+<div id="title">
+  <div class="head"><h1><span>Mezz</span><span class="low">acqua</span></h1><p id="t-sub">Quattro campane al giorno. L'acqua la decidi tu.</p></div>
+  <div class="foot">
+    <div id="t-load"><span>Preparo la laguna</span><b><i></i></b></div>
+    <button id="t-go" class="btn" hidden>Comincia</button>
+    <div class="links"><button id="t-lang">English</button><a id="t-back" href="../../index.html">Torna al portfolio</a></div>
+  </div>
+</div>
+<div id="fade"></div>
+<noscript><p style="padding:2rem">Serve JavaScript. JavaScript is required.</p></noscript>
+<script type="module" src="src/app/main.js"></script>
+</body>
+</html>
