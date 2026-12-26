@@ -77,3 +77,4 @@ svg { display:block } button svg,.ok svg { fill:none; stroke:currentColor; strok
 :root[data-text="2"] .clock svg { width:54px } :root[data-text="2"] .mats { grid-template-columns:repeat(3,1fr) } :root[data-text="2"] .gauge { top:calc(var(--st) + 11.5rem) }
 /* long words in narrow columns: "Mezzogiorno" on the board, "Automatica" in the settings */
 @media (max-width:480px) { .pact { gap:.3rem; grid-template-columns:repeat(4,minmax(0,1fr)) } .pact b { font-size:min(.88rem,3.3vw) } .seg button { font-size:min(.84rem,3.6vw); padding:.2rem .1rem; min-width:0 } }
+body:has(#say:not([hidden])) .coach { display:none } /* hints wait for the end of a dialogue */

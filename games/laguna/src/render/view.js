@@ -212,7 +212,12 @@ export class View {
     const sim = this.sim, p = sim.s.player, port = this.w < this.h; let tx = p.x, tz = p.z, ty, dist = (port ? 16.5 : 16) * this.zoom, pitch = 0.62 + (this.zoom - 1) * 0.12, yaw = this.yaw, sh = port ? 0.07 : 0.03, sp = 4.5;
     ty = this.me.root.position.y + 1; if (this.wide > 0) { this.wide -= dt; dist *= 1.75; sp = 1.8; }
     if (p.in) { tx = p.x * 0.25; tz = p.z * 0.3 - 0.2; ty = 0.9; dist = port ? 19.5 : 13.5; pitch = 0.72; yaw = 0; sh = 0; }
-    if (this.talkTo) { const f = this.folkAt(this.talkTo); tx = lerp(p.x, f.x, 0.6); tz = lerp(p.z, f.z, 0.6); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; const a = Math.atan2(f.x - p.x, f.z - p.z) + Math.PI; yaw = a + (Math.sin(a) > 0 ? -0.95 : 0.95); sh = port ? 0.1 : 0.06; sp = 3.2; }
+    if (this.talkTo) {
+      const duo = this.feast && (this.talkTo === 'ide' || this.talkTo === 'nives'), f = this.folkAt(duo ? 'ide' : this.talkTo), q = duo ? this.folkAt('nives') : p, solo = this.feast && !duo, m = duo ? 0.5 : solo ? 1 : 0.6;
+      tx = lerp(q.x, f.x, m); tz = lerp(q.z, f.z, m); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; sh = port ? 0.1 : 0.06; sp = 3.2;
+      const key = duo ? 'duo' : this.talkTo; if (this.shot?.key !== key) { const a = Math.atan2(f.x - q.x, f.z - q.z) + Math.PI, s = Math.sin(a) > 0 ? -1 : 1, F = this.sim.folk[this.talkTo].dir; this.shot = { key, yaw: this.clearYaw(tx, tz, dist, solo ? [F + 0.45, F - 0.45, F, F + 0.9, F - 0.9, F + 1.4, F - 1.4] : [a + 0.95 * s, a - 0.95 * s, a + 1.5 * s, a - 1.5 * s, a + 2.1 * s, a - 2.1 * s], duo ? ['ide', 'nives'] : solo ? [this.talkTo] : [this.talkTo, 'me']) }; }
+      yaw = this.shot.yaw;
+    } else this.shot = null;
     if (this.edit) { dist *= p.in ? 0.95 : 0.8; tx = this.edit.x; tz = this.edit.z; if (p.in) { tx *= 0.3; tz *= 0.3; } else ty = W.ground(tx, tz) + 0.6; pitch = 0.85; }
     if (this.cine) { const c = this.cine; c.t += dt; const k = Math.min(1, c.t / c.dur), e = k * k * (3 - 2 * k), n = c.keys.length - 1, i = Math.min(n - 1, Math.floor(e * n)), q = e * n - i, A = c.keys[i], B = c.keys[i + 1]; tx = lerp(A[0], B[0], q); tz = lerp(A[1], B[1], q); ty = lerp(A[2], B[2], q); dist = lerp(A[3], B[3], q); pitch = lerp(A[4], B[4], q); yaw = lerp(A[5], B[5], q); sh = c.sh || 0; sp = 3; if (c.t >= c.dur) { this.cine = null; c.done?.(); } }
     const k = this.jump ? 1 : Math.min(1, dt * sp); this.jump = false;
@@ -221,6 +226,13 @@ export class View {
     if (!p.in) c.position.y = Math.max(c.position.y, W.ground(c.position.x, c.position.z) + 0.6, sim.waterY + 0.5);
     c.lookAt(this.at); c.setViewOffset(this.w, this.h, 0, this.shiftY * this.h, this.w, this.h); c.updateMatrixWorld();
     const v = this.tmp ||= new V(); v.copy(this.me.root.position); v.y += 1; const z = -v.applyMatrix4(c.matrixWorldInverse).z; v.copy(this.me.root.position); v.y += 1; v.project(c); U.peek.value.set(v.x, v.y, z, p.in || this.cine ? 0 : 0.2 * 16.5 / d);
+  }
+  /** The first of these directions with nobody (and no house) between the camera and the people talking. */
+  clearYaw(x, z, dist, yaws, who) {
+    const crowd = Object.keys(this.sim.folk).filter((id) => !who.includes(id) && !this.sim.folk[id].hidden).map((id) => [this.folkAt(id).x, this.folkAt(id).z, 0.9]); if (!who.includes('me')) crowd.push([this.sim.s.player.x, this.sim.s.player.z, 0.9]);
+    for (const b of W.BUILDINGS) crowd.push([b.x, b.z, Math.max(b.w, b.d) / 2 + 0.3]);
+    const hits = (y) => crowd.reduce((n, [cx, cz, r]) => { const dx = Math.sin(y), dz = Math.cos(y), k = Math.max(0.6, Math.min(dist + 0.5, (cx - x) * dx + (cz - z) * dz)); return n + (Math.hypot(cx - x - dx * k, cz - z - dz * k) < r ? 1 : 0); }, 0);
+    let best = yaws[0], least = 1e9; for (const y of yaws) { const h = hits(y); if (h < least) { least = h; best = y; } } return best;
   }
   folkAt(id) { return this.actors[id].root.position; }
   reveal(done) { this.cine = { t: 0, dur: 11.5, done, keys: [[-13.5, -27, 2.5, 11, 0.3, -0.35], [2, 6, 0, 34, 0.5, -0.25], [5, 13, -0.5, 36, 0.5, 0], [9, 15, -1, 24, 0.42, 0.25]] }; }

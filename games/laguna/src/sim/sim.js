@@ -308,7 +308,7 @@ export class Sim {
     const s = this.s, P = PEOPLE[id];
     if (id === 'nives' && !s.flags.nives && this.step !== 'isola') return null;
     const after = s.flags.fineDay === s.day; // the night of the feast, before and after the last scene
-    if (s.phase === 3 && (after || (this.step === 'festa' && id !== 'nives'))) { const i = FOLK.indexOf(id), a = i / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], after && id === 'nives' ? 'look' : i % 2 ? 'react' : 'talk']; }
+    if (s.phase === 3 && (after || (this.step === 'festa' && id !== 'nives'))) { const i = FOLK.indexOf(id), a = (after && id === 'nives' ? FOLK.indexOf('ide') + 0.5 : i) / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], after && id === 'nives' ? 'look' : i % 2 ? 'react' : 'talk']; }
     if (this.step === 'arrivo' && id === 'ettore') return [W.PLACES.moloAlto, 'idle'];
     if (id === 'nives' && s.flags.fine && s.day % 2 === 0 && s.phase === 2) return [W.PLACES.ide, 'sit'];
     if (s.flags.fratelli && (id === 'bruna' || id === 'ettore') && s.phase === 2) return [id === 'bruna' ? W.PLACES.tavolo : [W.PLACES.tavolo[0] + 1.5, W.PLACES.tavolo[1]], 'sit'];

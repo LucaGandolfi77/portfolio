@@ -35,7 +35,7 @@ export const PEOPLE = {
     need: { it: "Acqua a metà due volte al giorno: la barena vuole bere a sorsi.", en: 'Half water twice a day: the marsh likes to drink in sips.' }
   },
   nives: {
-    name: 'Nives', role: { it: 'custode di prima', en: 'the keeper before you' }, colour: '#d8dde0', wish: null, likes: null,
+    name: 'Nives', role: { it: 'custode di prima', en: 'the keeper before you' }, colour: '#58707f', wish: null, likes: null,
     day: [{ any: ['nives', 'idle'] }, { any: ['nives', 'sit'] }, { any: ['nives', 'look'] }, { any: ['nives', 'sit'] }],
     need: null
   }
