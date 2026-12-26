@@ -42,7 +42,7 @@ Provato sul passo dell'impasto, con la stessa pasta e la stessa spinta (`blender
 | Qualità | luce e ombre migliori, soprattutto nella fossetta | molto vicina dopo la messa a punto di luce e colore |
 | Peso | 53 kB per una sola spinta (12 immagini da 406×385) in una sola direzione | 229 kB di modelli e 133 kB compressi di three.js per tutto il passo |
 | Risposta | segue solo i percorsi già calcolati | segue il dito ovunque, a qualunque velocità |
-| Fluidità | nessun calcolo | 60 immagini al secondo in Chromium e WebKit sul Mac, anche con processore rallentato di 4 volte |
+| Fluidità | nessun calcolo | sul Mac, 60 immagini al secondo in Chromium in tutti i passi, anche con processore rallentato di 4 volte; circa 59 in WebKit nei primi passi. iPhone vero: da provare |
 | Preparazione | circa 5 secondi per immagine | nessuna |
 
 Scelta: **3D in tempo reale**. Il gioco vive della pasta che risponde al dito, e coprire ogni direzione con immagini moltiplicherebbe il peso a ogni passo. Una sola pasta attraversa impasto, sfoglia, piega e taglio senza cambi di oggetto. Un iPhone vero resta da provare: se rallenta, il gioco riduce i pixel e non il gesto.
