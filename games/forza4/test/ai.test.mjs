@@ -31,6 +31,7 @@ test('hints name the real reason', () => {
   assert.deepEqual(why([0, 6, 0, 5, 0], 0), { key: 'block', col: 0, cells: [0, 7, 14, 21], n: 0, cols: [] });
   const fork = why([2, 2, 3, 3], 4); assert.equal(fork.key, 'fork'); assert.deepEqual([...fork.cells].sort((a, b) => a - b), [1, 4, 5]);
   assert.equal(why([], 3).key, 'centre');
+  const press = why([0, 6, 0, 5], 0); assert.deepEqual([press.key, press.cells], ['press', [14, 21]]);
   assert.equal(why([2, 2, 3, 3, 4], 0).key, 'lost');
 });
 test('gifts are the columns that hand over the cell above', () => {

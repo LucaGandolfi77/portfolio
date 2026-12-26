@@ -10,6 +10,25 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- Gioco rifatto con nome, ambientazione e pedine originali: Quota Quattro. Tavola, pedine, tavolo, stanza e sei statuine fatti con Blender.
+- Sei avversari con forza e stile diversi, il cammino con tre fiocchi per rifugio, la regola Disgelo.
+- Consigli con il motivo, revisione del momento decisivo con "Riprendi da qui", problema del giorno verificato dal risolutore.
+- Suoni e musica generati, livelli di grafica automatici, tavola piatta senza WebGL, lettore di schermo, uso completo senza rete.
+
+### Changed
+
+- Il vecchio gioco è stato sostituito. I suoi totali si leggono in Risultati e restano salvati nel browser, senza modifiche.
+- Tolti: IA contro IA, scelta dell'aspetto delle pedine, nome e carattere dell'avversario a scelta.
+
+### Fixed
+
+- La pedina ora cade davvero. La tavola sta nello schermo anche con il telefono in orizzontale.
+- Annulla e cambio di difficoltà non possono più gonfiare le vittorie. Invio su un pulsante non gioca più una pedina.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

@@ -32,7 +32,7 @@ export function explain(state, analysis, move = analysis.moves[0]?.move) {
   if (bad.length) return say('careful', { cols: bad });
   if (!next.melted) {
     const old = winningCells(state.cells, me), fresh = winningCells(next.cells, me).filter(i => !old.includes(i));
-    if (fresh.length) return say('threat', { cells: [next.last, ...fresh] });
+    if (fresh.length) return say(fresh.some(i => isPlayable(next.cells, i)) ? 'press' : 'threat', { cells: [next.last, ...fresh] });
   }
   return say(move >= 2 && move <= 4 ? 'centre' : 'quiet');
 }

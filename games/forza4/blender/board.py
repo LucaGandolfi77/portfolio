@@ -85,7 +85,7 @@ sharp(wooden, 40)
 # ground catcher for contact shadows in the bake
 g = box('g', (30, 30, .1), (0, 0, -.05), larchx, 0)
 im = bake_albedo(wooden, 2048, 'board-albedo', .85)
-im.scale(1024, 1024); set_mat(wooden, textured('board', im, .5))
+im.scale(1024, 1024); set_mat(wooden, textured('board', im, .74))
 metal = join(studs, 'studs')
 bpy.data.objects.remove(g)
 export([wooden, metal], 'board.glb', q=86)

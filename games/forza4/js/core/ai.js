@@ -8,7 +8,7 @@ export const PERSONAS = [
   { id: 'ghiro', depth: 1, noise: 60, sees: [.8, .3], own: .85, fear: 25, style: 'near', w: 26 },
   { id: 'marmotta', depth: 2, noise: 42, sees: [1, .8], own: 1, fear: 110, style: 'wall', w: 16 },
   { id: 'stambecco', depth: 4, noise: 26, sees: [1, 1], own: 1, style: 'climb', w: 12 },
-  { id: 'volpe', depth: 8, noise: 14, sees: [1, 1], own: 1, style: 'trap', w: 14 },
+  { id: 'volpe', depth: 9, noise: 10, sees: [1, 1], own: 1, style: 'trap', w: 4 },
   { id: 'gracchio', depth: 11, noise: 6, sees: [1, 1], own: 1, style: 'quiet', w: 8 },
   { id: 'gufo', depth: 84, noise: 0, sees: [1, 1], own: 1, style: 'none', w: 0 },
 ];
@@ -58,8 +58,8 @@ export function chooseMove(state, id, { rnd = Math.random, ms = 900 } = {}) {
   for (const { move, score } of a.moves) {
     let v = score;
     if (p.fear && isLoss(v)) v = -p.fear;     // the first two do not fully grasp a danger they missed
-    v += taste(p.style, state, play(state, move), move) * p.w * (isWin(score) || isLoss(score) ? 0 : 1);
-    if (!isWin(score) && !isLoss(score)) v += (rnd() + rnd() - 1) * p.noise;
+    v += taste(p.style, state, play(state, move), move) * p.w * (isWin(score) || (isLoss(score) && !p.fear) ? 0 : 1);
+    if (!isWin(score) && (p.fear || !isLoss(score))) v += (rnd() + rnd() - 1) * p.noise;
     if (v > top) { top = v; best = { move, score }; }
   }
   return best;
