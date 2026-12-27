@@ -432,12 +432,12 @@
   },
   "games": {
     "forza4": {
-      "title": "フォーインアロー",
-      "lead": "AIと戦略的な深さを持つゲームをプレイします。",
+      "title": "Quota Quattro",
+      "lead": "Four in a row, from hut to hut.",
       "level": "中程度の難易度",
       "back": "ゲームに戻る",
-      "gameTitle": "フォーインアロー",
-      "gameSubtitle": "AIオポーネントと対戦",
+      "gameTitle": "Quota Quattro",
+      "gameSubtitle": "Four in a row, from hut to hut.",
       "playerScore": "あなたのスコア",
       "aiScore": "AIスコア",
       "draws": "引き分け",

@@ -25,9 +25,10 @@ test.describe('11 Games Fixes & UX Verification', () => {
     await expect(page.locator('#hand .hcard')).toHaveCount(4);
   });
 
-  test('Forza 4: board and actions fit inside standard desktop viewport', async ({ page }) => {
+  test('Quota Quattro: the main button is visible inside a standard desktop viewport', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/games/forza4/index.html', { waitUntil: 'load' });
+    await expect(page.locator('#newGameBtn')).toBeVisible();
     const bottom = await page.evaluate(() => document.getElementById('newGameBtn').getBoundingClientRect().bottom);
     expect(bottom).toBeLessThanOrEqual(800);
   });

@@ -419,12 +419,12 @@
       "level": "Arcade Racing"
     },
     "forza4": {
-      "title": "Connect Four",
-      "lead": "Play against an AI opponent with strategic depth.",
+      "title": "Quota Quattro",
+      "lead": "Four in a row, from hut to hut.",
       "level": "Medium difficulty",
       "back": "Back to Games",
-      "gameTitle": "Connect Four",
-      "gameSubtitle": "Play against an AI opponent",
+      "gameTitle": "Quota Quattro",
+      "gameSubtitle": "Four in a row, from hut to hut.",
       "playerScore": "Your Score",
       "aiScore": "AI Score",
       "draws": "Draws",

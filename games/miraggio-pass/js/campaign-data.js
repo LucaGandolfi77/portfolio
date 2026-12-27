@@ -6,7 +6,7 @@ export const CAMPAIGN_GAMES = [
   { id: 'chess', label: 'Chess', key: 'chess.campaign.v1' },
   { id: 'dama', label: 'Dama', key: 'dama.campaign.v1' },
   { id: 'backgammon', label: 'Backgammon', key: 'backgammon.campaign.v1' },
-  { id: 'forza4', label: 'Forza 4', key: 'forza4.campaign.v1' },
+  { id: 'forza4', label: 'Quota Quattro', key: 'forza4.campaign.v1' },
   { id: 'battleship', label: 'Battleship', key: 'battleship.campaign.v1' },
   { id: 'scopa', label: 'Scopa', key: 'scopa.campaign.v1' },
   { id: 'farkle', label: 'Farkle', key: 'farkle.campaign.v1' },
