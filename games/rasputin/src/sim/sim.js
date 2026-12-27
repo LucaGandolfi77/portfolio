@@ -127,7 +127,6 @@ export class Sim {
   cast(k) {
     const p = this.p, id = this.spells[k], s = SPELLS[id]; if (!s) return;
     if (p.press < P.min || p.jam > 0) { this.emit('weak'); p.castGap = 0.3; return; }
-    if (id === 'cuore' && p.hp >= p.cap) { this.emit('weak'); p.castGap = 0.3; return; }
     const lv = this.up[id] || 0, f = p.press / P.max, prodigy = p.press >= this.red, pow = (0.45 + 0.95 * f) * (prodigy ? 1.3 : 1) * (1 + lv * UP_DMG), a = p.aim;
     this.stats.casts++; if (prodigy) this.stats.prodigies++;
     p.press = 0; p.castT = 0.3; p.castGap = 0.45; p.since = 0; p.a = a;

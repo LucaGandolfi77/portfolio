@@ -1,1 +1,13 @@
-{ "type": "module", "private": true }
+{
+  "name": "rasputin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "versioning": {
+    "id": "rasputin",
+    "name": "Rasputin",
+    "type": "game",
+    "status": "beta",
+    "releaseDate": "2026-12-27"
+  }
+}
