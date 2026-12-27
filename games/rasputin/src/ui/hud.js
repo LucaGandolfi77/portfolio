@@ -20,10 +20,10 @@ export class Hud {
   tip(html) { const e = this.el.tip; if (!html) { e.className = ''; return; } e.innerHTML = html; e.className = 'on'; }
   /** arrows at the rim for whoever is outside the picture; red when a blow is coming */
   edges(S, cam, v) {
-    const box = document.querySelector('#edges'), w = innerWidth, h = innerHeight, m = 30, top = h > w ? 150 : 74; this.rim ||= Array.from({ length: 6 }, () => box.appendChild(document.createElement('i'))); let n = 0;
+    const w = innerWidth, h = innerHeight, safe = (this.rimN = (this.rimN || 0) + 1) % 90 === 1 ? (this.safe = ((st) => Object.fromEntries(['--l', '--r', '--t', '--b'].map((k) => [k, parseFloat(st.getPropertyValue(k)) || 0])))(getComputedStyle(document.documentElement))) : this.safe, pad = (k) => 24 + safe[k], x0 = pad('--l'), x1 = w - pad('--r'), y1 = h - pad('--b'), y0 = (h > w ? 150 : 74) + pad('--t') - 24; this.rim ||= Array.from({ length: 6 }, () => document.querySelector('#edges').appendChild(document.createElement('i'))); let n = 0;
     for (const f of S.foes) {
-      if (n >= this.rim.length) break; if (f.dead || f.hidden || f.charm > 0) continue; v.set(f.x, 1, f.z).project(cam); const back = v.z > 1 ? -1 : 1, x = v.x * back, y = v.y * back; if (back > 0 && Math.abs(x) < 1.02 && Math.abs(y) < 1.02) continue;
-      const px = (x + 1) / 2 * w, py = (1 - y) / 2 * h, X = Math.min(w - m, Math.max(m, px)), Y = Math.min(h - m, Math.max(top, py)), el = this.rim[n++], hot = f.state === 'tell' || (f.boss && S.tells.some((t) => t.owner === f.id)); el.hidden = false; el.className = hot ? 'hot' : ''; el.style.transform = `translate(${X}px,${Y}px) rotate(${Math.atan2(py - Y || py - h / 2, px - X || px - w / 2)}rad)`;
+      if (n >= this.rim.length) break; if (f.dead || f.hidden || f.charm > 0) continue; v.set(f.x, 1, f.z).applyMatrix4(cam.matrixWorldInverse); const behind = v.z > -.5; let px, py; if (behind) { px = w / 2 + (f.x - S.p.x) / 8 * w; py = h * 2; } else { v.applyMatrix4(cam.projectionMatrix); px = (v.x + 1) / 2 * w; py = (1 - v.y) / 2 * h; } if (px > -6 && px < w + 6 && py > -6 && py < h + 6) continue;
+      const X = Math.min(x1, Math.max(x0, px)), Y = Math.min(y1, Math.max(y0, py)), el = this.rim[n++], hot = f.state === 'tell' || (f.boss && S.tells.some((t) => t.owner === f.id)); el.hidden = false; el.className = hot ? 'hot' : ''; el.style.transform = `translate(${X}px,${Y}px) rotate(${Math.atan2(py - Y, px - X)}rad)`;
     }
     for (; n < this.rim.length; n++) this.rim[n].hidden = true;
   }

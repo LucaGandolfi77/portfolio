@@ -23,7 +23,7 @@ const drive = (page) => page.evaluate(async () => {
     if (until()) break; n++; if (g.state === 'fight') g.frame(1 / 60); else { await new Promise((ok) => setTimeout(ok, 4)); if (g.state === 'talk' && !$('#talk').hidden) { const c = $('#choices button'); if (c) { const want = [...document.querySelectorAll('#choices button')].find((b) => (globalThis.picks || []).includes(b.dataset.v)) || c; seen.add(`choice:${want.dataset.v}`); want.click(); } else { seen.add($('#line').textContent); g.finish?.(); g.tapTalk?.(); } } else if (g.state === 'hub') { seen.add(`hub:${g.save.run.place}`); $('#body [data-b]:not([disabled])')?.click(); $('#body .row:last-child .main').click(); } else if (g.state === 'sheet' && g.S.over) { deaths++; $('#body .main').click(); } } if (n % 240 === 0) await new Promise((ok) => setTimeout(ok)); } return { seen: [...seen], deaths, state: g.state, place: g.save.run?.place, zone: g.save.run?.zone, stage: g.save.run?.stage, title: $('#sheettitle').textContent, ends: g.save.ends }; };
 });
 
-for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'libera', 'suona', 'no'], 'no', 'Il paese che non dormiva'], ['en-GB', ['tieni', 'ferma', 'trono'], 'trono', 'His Majesty Rasputin']]) {
+for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'libera', 'suona', 'no'], 'no', 'Il paese che non dormiva'], ['en-GB', ['tieni', 'ferma', 'trono'], 'trono', 'His Majesty Rasputin'], ['en-US', ['tieni', 'libera', 'ferma', 'si'], 'si', 'A death on time']]) {
   test.describe(lang, () => {
     test.use({ locale: lang });
     test(`the whole story, from the title to the ending (${ending})`, async ({ page }) => {
@@ -35,6 +35,14 @@ for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'libera', 'suon
     });
   });
 }
+
+/* Nothing stepped by hand here: the real loop keeps drawing while places are swapped underneath it. */
+test('travelling through the places with the loop running leaves nothing behind', async ({ page }) => {
+  await open(page); const mem = () => page.evaluate(() => { const m = ras.engine.r.info.memory; return [ras.S.place.id, m.geometries, m.textures]; }), seen = []; await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'); ras.save.run = Object.assign(newRun('normale'), { stage: 'hub', learned: true }); ras.hub(); });
+  for (const id of ['canali', 'treno', 'torre', 'caldaia']) { await click(page, '#body .row:last-child .main'); await page.waitForFunction((p) => ras.S.place.id === p && ras.state === 'talk', id, { timeout: 60_000 }); await page.locator('#skip').click(); await page.waitForFunction(() => ras.state === 'fight' && ras.S.t > .3, null, { timeout: 60_000 }); seen.push(await mem()); await page.evaluate(() => { if (ras.save.run.place < 4) { ras.save.run.stage = 'hub'; ras.hub(); } }); }
+  await page.evaluate(() => { ras.save.run.choice.fine = 'si'; ras.ending('si'); }); await click(page, '#body .main'); await page.waitForFunction(() => ras.state === 'title' && ras.S.place.id === 'palazzo', null, { timeout: 60_000 }); await page.waitForTimeout(500); seen.push(await mem());
+  await click(page, '#menu [data-k=fresh]'); await click(page, '#body [data-d=facile]'); await page.waitForFunction(() => ras.state === 'talk', null, { timeout: 60_000 }); await page.waitForTimeout(500); seen.push(await mem()); console.log(JSON.stringify(seen)); const [a, b] = [seen.at(-2), seen.at(-1)]; expect(b[1] - a[1]).toBeLessThan(12); expect(b[2] - a[2]).toBeLessThan(4); expect(Math.max(...seen.map((s) => s[2]))).toBeLessThan(90);
+});
 
 test('the lesson, with two real thumbs', async ({ page }) => {
   await open(page); await click(page, '#menu [data-k=fresh]'); await click(page, '#body [data-d=normale]'); await page.waitForFunction(() => ras.state === 'talk', null, { timeout: 60_000 }); await page.locator('#skip').click(); await page.waitForFunction(() => ras.state === 'fight' && ras.tutor);
@@ -66,7 +74,7 @@ test('the music and the loudest moments never clip, and are never silent', async
     for (const id of Object.keys(SONGS)) out[id] = await measure((s) => { const g = SONGS[id], B = 60 / g.bpm; for (let k = 0; k * B < 7; k++) beat(g, k, 3, (n, m, t, d, v) => s.play(n, m, t, d, v, .05 + k * B)); });
     const S = { p: { x: 0 } }; out.fight = await measure((s) => { for (const e of [{ type: 'shot', arm: 'samovar', red: true }, { type: 'cannon' }, { type: 'blast' }, { type: 'cast', spell: 'fulmine', prodigy: true }, { type: 'refuse' }, { type: 'bossdown' }]) s.on(e, S); }, 4); return out;
   });
-  for (const [k, [peak, rms]] of Object.entries(r)) { expect(peak, `${k} peak`).toBeLessThan(1.25); expect(rms, `${k} loudness`).toBeGreaterThan(.01); expect(rms, `${k} loudness`).toBeLessThan(.4); } test.info().annotations.push({ type: 'levels', description: JSON.stringify(r) }); console.log(JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map((x) => +x.toFixed(3))]))));
+  for (const [k, [peak, rms]] of Object.entries(r)) { expect(peak, `${k} peak`).toBeLessThan(1); expect(rms, `${k} loudness`).toBeGreaterThan(.01); expect(rms, `${k} loudness`).toBeLessThan(.4); } test.info().annotations.push({ type: 'levels', description: JSON.stringify(r) }); console.log(JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map((x) => +x.toFixed(3))]))));
 });
 
 test('after the first visit it works without a network, last place included', async ({ page, context }) => {
