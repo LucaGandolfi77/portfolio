@@ -121,9 +121,7 @@ def cycles(samples):
     except Exception as e: print('CPU', e)
 def despeckle(a):
     """stray bright samples: no texel may outshine the middle of its neighbours by much; then a light blur that never crosses into the empty black"""
-    l = a.max(-1); near = np.stack([np.roll(np.roll(l, i, 0), j, 1) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]); near[near <= 0] = np.nan
-    with np.errstate(all='ignore'): import warnings; warnings.simplefilter('ignore'); m = np.nanmedian(near, 0)
-    m = np.nan_to_num(m); k = np.where(l > m * 1.25 + .01, (m * 1.25 + .01) / np.maximum(l, 1e-6), 1); a = a * k[..., None]
+    l = a.max(-1); near = np.stack([np.roll(np.roll(l, i, 0), j, 1) for i in (-2, 0, 2) for j in (-2, 0, 2)]); near = np.where(near <= 0, l[None], near); m = np.partition(near, 4, axis=0)[4]; k = np.where(l > m * 1.25 + .01, (m * 1.25 + .01) / np.maximum(l, 1e-6), 1); a = a * k[..., None]
     w = (l > 0).astype(np.float32); s = np.zeros_like(a); n = np.zeros_like(w)
     for i in (-1, 0, 1):
         for j in (-1, 0, 1): q = (2 - abs(i)) * (2 - abs(j)); ww = np.roll(np.roll(w, i, 0), j, 1) * q; s += np.roll(np.roll(a, i, 0), j, 1) * ww[..., None]; n += ww

@@ -13,8 +13,8 @@ export const ENEMIES = {
 /** bosses: life per phase threshold; behaviour lives in sim/bosses.js */
 export const BOSSES = {
   contessa:  { hp: 3800, r: 0.8, speed: 3.4, phases: [1, 0.66, 0.33], gold: 90 },
-  ammiraglio:{ hp: 2500, r: 1.9, speed: 2.0, phases: [1, 0.6, 0.28], gold: 100 },
-  generale:  { hp: 2500, r: 1.7, speed: 0,   phases: [1, 0.62, 0.3], gold: 110 },
-  ministro:  { hp: 2700, r: 0.9, speed: 3.0, phases: [1, 0.66, 0.33], gold: 120 },
-  maesta:    { hp: 3300, r: 1.6, speed: 2.4, phases: [1, 0.68, 0.34], gold: 0 },
+  ammiraglio:{ hp: 4700, r: 1.9, speed: 2.0, phases: [1, 0.6, 0.28], gold: 100 },
+  generale:  { hp: 5000, r: 1.7, speed: 0,   phases: [1, 0.62, 0.3], gold: 110 },
+  ministro:  { hp: 5600, r: 0.9, speed: 3.0, phases: [1, 0.66, 0.33], gold: 120 },
+  maesta:    { hp: 7200, r: 1.6, speed: 2.4, phases: [1, 0.68, 0.34], gold: 0 },
 };

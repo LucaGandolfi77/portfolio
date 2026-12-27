@@ -31,8 +31,8 @@ export class Sim {
 
   /** zones: the room you are in locks behind you, and opens when it is empty */
   enter(i, start = false) {
-    this.zi = i; const z = this.zone; this.wave = -1; this.waveT = 0.9; this.open = false; this.done = false; this.tells.length = this.orbs.length = this.puddles.length = 0;
-    if (start) { const s = i === 0 ? this.place.start : null; const d = i > 0 ? this.place.zones[i - 1].door : null; this.p.x = s ? s[0] : (d[0] + d[2]) / 2; this.p.z = s ? s[1] : z.z1 - 2.6; if (d && this.place.axis === 'x') { this.p.x = z.x0 + 2.6; this.p.z = (d[1] + d[3]) / 2; } }
+    this.zi = i; const z = this.zone; this.wave = -1; this.waveT = 0.9; this.open = false; this.done = false; this.holes = []; this.tells.length = this.orbs.length = this.puddles.length = 0;
+    if (start) { const s = i === 0 ? this.place.start : null; const d = i > 0 ? this.place.zones[i - 1].door : null; this.p.x = s ? s[0] : (d[0] + d[2]) / 2; this.p.z = s ? s[1] : z.z1 - 2.6; }
     this.props = z.props.map(([kind, x, zz]) => ({ id: this.id++, kind, x, z: zz, r: 0.45, hp: 26, t: -1 }));
     this.emit('zone', { i, id: z.id });
     if (z.boss) this.boss = null;
@@ -80,20 +80,21 @@ export class Sim {
     const p = this.p, was = p.press;
     for (const k of ['shotT', 'dodgeCd', 'castT', 'castGap', 'hitT', 'firing', 'slowT']) p[k] = Math.max(0, p[k] - dt);
     if (p.blessT > 0 && (p.blessT -= dt) <= 0) { p.bless = null; p.blessT = 0; }
+    /* a press that comes a breath too early still counts */ p.wantD = i.dodge ? 0.16 : Math.max(0, (p.wantD || 0) - dt); if (i.cast >= 0) { p.wantC = 0.2; p.wantK = i.cast; } else p.wantC = Math.max(0, (p.wantC || 0) - dt); const cast = p.wantC > 0 ? p.wantK : -1;
     let mx = i.mx || 0, mz = i.mz || 0; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } p.moving = Math.min(1, l);
-    if (i.dodge && p.dodgeT <= 0 && p.dodgeCd <= 0) { const m = l > 0.2 ? Math.hypot(mx, mz) : 0; p.dx = m ? mx / m : -Math.sin(p.aim); p.dz = m ? mz / m : -Math.cos(p.aim); p.dodgeT = DODGE.time; p.dodgeCd = this.dodgeCd + DODGE.time; p.sharp = false; this.emit('dodge', { x: p.x, z: p.z, a: face(p.dx, p.dz) }); }
+    if (p.wantD > 0 && p.dodgeT <= 0 && p.dodgeCd <= 0) { const m = l > 0.2 ? Math.hypot(mx, mz) : 0; p.dx = m ? mx / m : -Math.sin(p.aim); p.dz = m ? mz / m : -Math.cos(p.aim); p.dodgeT = DODGE.time; p.dodgeCd = this.dodgeCd + DODGE.time; p.sharp = false; p.wantD = 0; this.emit('dodge', { x: p.x, z: p.z, a: face(p.dx, p.dz) }); }
     if (p.dodgeT > 0) { const k = p.dodgeT / DODGE.time; p.dodgeT -= dt; const v = (DODGE.dist / DODGE.time) * (0.55 + 0.9 * k); this.move(p, p.dx * v * dt, p.dz * v * dt); p.vx = p.dx * v; p.vz = p.dz * v; }
     else { const v = (p.firing > 0 ? 4.3 : 5.5) * (p.castT > 0 ? 0.35 : 1) * (p.slowT > 0 ? 0.55 : 1); p.vx += (mx * v - p.vx) * Math.min(1, dt * 16); p.vz += (mz * v - p.vz) * Math.min(1, dt * 16); this.move(p, p.vx * dt, p.vz * dt); }
     // aim: the finger's direction, bent toward a target; without a direction, the nearest one
     const want = this.target(i.aim), firing = i.fire && p.jam <= 0 && p.dodgeT <= 0; this.aimed = want;
-    if (want && (i.fire || i.cast >= 0)) p.aim = face(want.x - p.x, want.z - p.z); else if (i.aim != null) p.aim = i.aim; else if (l > 0.15 && p.firing <= 0) p.aim = face(mx, mz);
+    if (want && (i.fire || cast >= 0)) p.aim = face(want.x - p.x, want.z - p.z); else if (i.aim != null) p.aim = i.aim; else if (l > 0.15 && p.firing <= 0) p.aim = face(mx, mz);
     if (p.firing > 0 || i.fire || i.aim != null) p.a = turn(p.a, p.aim, dt * 16); else if (l > 0.15) p.a = turn(p.a, face(mx, mz), dt * 12);
     if (i.swap && p.dodgeT <= 0) { p.slot = 1 - p.slot; p.shotT = Math.max(p.shotT, 0.18); this.emit('swap', { arm: this.arms[p.slot] }); }
     // the gauge
     p.since += dt;
     if (p.jam > 0) { p.jam -= dt; p.press = Math.max(0, p.press - (P.max / P.jam) * dt); if (p.jam <= 0) { p.jam = 0; this.emit('unjam'); } }
     else if (p.press < P.rest) p.press = Math.min(P.rest, p.press + P.rise * dt); else if (p.since > P.hold) p.press = Math.max(P.rest, p.press - P.fall * dt);
-    if (i.cast >= 0 && p.castGap <= 0 && p.dodgeT <= 0) this.cast(i.cast);
+    if (cast >= 0 && p.castGap <= 0 && p.dodgeT <= 0) { p.wantC = 0; this.cast(cast); }
     else if (firing && p.shotT <= 0 && p.castT <= 0) this.shoot();
     if (was < this.red && p.press >= this.red) this.emit('red');
   }
@@ -118,7 +119,7 @@ export class Sim {
       const a = p.aim + (n > 1 ? ((k + 0.5) / n - 0.5) * w.spread * 2 + this.rng.range(-0.04, 0.04) : this.rng.range(-w.spread, w.spread));
       this.shots.push({ id: this.id++, arm: id, x: p.x + Math.sin(a) * 0.7, z: p.z + Math.cos(a) * 0.7, a, v: w.speed, left: w.range, r: w.r, dmg, bless: b, red, push: w.push || 0, blast: w.blast ? w.blast * (lv >= 3 ? 1.25 : 1) : 0, pierce: (w.pierce || 0) + (b === 'pierce' ? 2 : 0) + (lv >= 3 && n === 1 ? 1 : 0), hit: new Set() });
     }
-    p.press += w.heat * (b ? BLESS.heat : 1); this.emit('shot', { arm: id, x: p.x, z: p.z, a: p.aim, red, bless: b, kick: w.kick });
+    p.press += w.heat * (b ? BLESS.heat : 1) * (red ? P.redHeat : 1); if (this.safeGauge) p.press = Math.min(p.press, P.max - 4); this.emit('shot', { arm: id, x: p.x, z: p.z, a: p.aim, red, bless: b, kick: w.kick });
     if (p.press >= P.max) { p.press = P.max; p.jam = P.jam; this.stats.jams++; this.hurt(P.jamHurt, 'caldaia', true); this.emit('jam', { x: p.x, z: p.z }); }
   }
 
@@ -175,7 +176,7 @@ export class Sim {
     const p = this.p; if (p.down > 0 || this.over || this.done) return false;
     if (!sure) {
       if (p.dodgeT > DODGE.time - DODGE.safe) { if (!p.sharp && p.dodgeT > DODGE.time - DODGE.sharp) { p.sharp = true; this.slow = DODGE.slow; p.press = Math.min(P.max - 6, Math.max(p.press, 0) + 18); this.stats.visions++; this.emit('vision', { x: p.x, z: p.z }); } return false; }
-      if (p.safe > this.t) return false; dmg *= this.diff.hurt; p.safe = this.t + 0.45; p.hitT = 0.3;
+      if (p.safe > this.t) return false; dmg *= this.diff.hurt * (1 + 0.06 * (this.run.depth || 0)); p.safe = this.t + 0.45; p.hitT = 0.3;
     }
     p.hp -= dmg; this.stats.hurt += dmg; this.emit('ouch', { dmg, by, x: p.x, z: p.z });
     if (p.hp <= 0) { if (sure) { p.hp = 1; return true; } p.hp = 0; p.down = 4; this.emit('down', { by, can: this.refusals > 0 }); }
@@ -228,7 +229,7 @@ export class Sim {
     this.tells = this.tells.filter((t) => !t.dead);
   }
   things(dt) {
-    const p = this.p;
+    const p = this.p; for (const h of this.holes) { h.t -= dt; if (h.t <= 0) { h.open = false; this.emit('mend', { id: h.id, x: h.x, z: h.z }); } } if (this.holes.some((h) => !h.open)) this.holes = this.holes.filter((h) => h.open);
     for (const q of this.puddles) { q.t -= dt; if (q.side === 'foe' && dist(q, p) < q.r) this.hurt(5, 'vapore'); } this.puddles = this.puddles.filter((q) => q.t > 0);
     for (const d of this.drops) { d.t += dt; const m = dist(d, p); if (m < 3.2) { const k = Math.min(1, dt * 7 / Math.max(m, 0.2)); d.x += (p.x - d.x) * k; d.z += (p.z - d.z) * k; } if (m < 0.8) { d.t = 99; p.hp = Math.min(p.cap, p.hp + 9); this.emit('tea', { x: d.x, z: d.z }); } } this.drops = this.drops.filter((d) => d.t < 14);
   }
@@ -244,7 +245,7 @@ export class Sim {
   // ------------------------------------------------------------------ rooms
   waves(dt) {
     const z = this.zone;
-    if (this.done) { if (this.open && this.zi + 1 < this.place.zones.length) { const n = this.place.zones[this.zi + 1], p = this.p, q = this.place.axis === 'x' ? p.x > n.x0 + 1.4 : p.z < n.z1 - 1.4; if (q) this.enter(this.zi + 1); } return; }
+    if (this.done) { if (this.open && this.zi + 1 < this.place.zones.length) { const n = this.place.zones[this.zi + 1], p = this.p, q = p.z < n.z1 - 1.4; if (q) this.enter(this.zi + 1); } return; }
     if (this.hold) return;
     if (z.boss) { if (!this.boss && (this.waveT -= dt) <= 0) { this.boss = bossStart(this, this.place.boss); this.emit('boss', { kind: this.place.boss }); } return; }
     if (this.foes.length) return; if ((this.waveT -= dt) > 0) return;

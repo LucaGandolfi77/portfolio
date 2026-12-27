@@ -47,5 +47,64 @@ const SCRIPTS = {
       anim(f, 'glide'); f.look = true; const a = aim(S, f) + (S.rng.next() < 0.5 ? 1 : -1) * 1.9; glide(S, f, S.p.x + Math.sin(a) * 5.5, S.p.z + Math.cos(a) * 5.5, B * 2.4); yield B * 2.5;
     }
   },
+  /** Admiral Stoppa in a walking icebreaker: every heavy step leaves a hole in the floor. */
+  * ammiraglio(S, f, enter = false) {
+    const crack = (r = 1.7, t = 9) => (k) => { if (Math.hypot(k.x - S.p.x, k.z - S.p.z) < r + 0.9) { const a = face(S.p.x - k.x || 0.01, S.p.z - k.z), d = r + 1 - Math.hypot(k.x - S.p.x, k.z - S.p.z); S.move(S.p, Math.sin(a) * d, Math.cos(a) * d); } S.holes.push({ id: S.id++, x: k.x, z: k.z, r, t, open: true }); S.emit('crack', { id: S.id - 1, x: k.x, z: k.z, r }); };
+    if (enter) { anim(f, 'roar'); S.holes = []; f.look = true; glide(S, f, f.cx, f.cz - 4, 1); yield 1.1; hit(S, f, { shape: 'circle', reach: 6, time: 1, dmg: 18, look: 'steam' }); yield 1.2; for (let i = 0; i < f.phase; i++) spawnFoe(S, 'palombaro', f.cx + (i ? 7 : -7), f.cz + 3, i * 0.3); }
+    f.safe = false; let last = -1;
+    for (let n = 0; n < 3; n++) {
+      let k = S.rng.int(4); if (k === last) k = (k + 1) % 4; last = k; f.look = true;
+      if (k === 0) { for (let i = 0; i < 3 + f.phase; i++) { anim(f, i % 2 ? 'stompL' : 'stompR'); hit(S, f, { shape: 'circle', x: S.p.x + S.p.vx * 0.25, z: S.p.z + S.p.vz * 0.25, reach: 2.1, time: 0.95, dmg: 17, look: 'ice', then: crack(1.5, 7 + f.phase * 2) }); yield 0.72; } yield 0.6; }
+      else if (k === 1) { for (let i = 0; i < 1 + f.phase; i++) { f.look = false; const a = aim(S, f); f.a = a; anim(f, 'ready'); const R = Math.min(16, dist(f, S.p) + 5); hit(S, f, { shape: 'line', a, reach: R, wide: 2, time: 1.0, dmg: 22, look: 'ram' }); yield 1.0 * S.diff.tell; anim(f, 'charge'); glide(S, f, f.x + Math.sin(a) * R, f.z + Math.cos(a) * R, 0.5, true); yield 0.62; } yield* tired(S, f, 3); }
+      else if (k === 2) { anim(f, 'harpoon'); f.look = true; yield 0.4; for (let w = 0; w < 2; w++) { const a = aim(S, f), m = 3 + f.phase * 2; f.look = false; for (let i = 0; i < m; i++) hit(S, f, { shape: 'line', a: a + (i - (m - 1) / 2) * 0.42, reach: 17, wide: 0.5, time: 0.95, dmg: 15, look: 'harpoon' }); yield 1.05 * S.diff.tell; f.look = true; yield 0.35; } yield 0.5; }
+      else { anim(f, 'roar'); hit(S, f, { shape: 'circle', reach: 4.6, time: 0.9, dmg: 16, look: 'steam', puddle: 2 }); yield 1; const m = 12 + f.phase * 3; for (let w = 0; w < 2; w++) { for (let i = 0; i < m; i++) orb(S, f, (i + w * 0.5) / m * TAU, 4.6); S.emit('fan', { x: f.x, z: f.z, a: f.a }); yield 0.9; } yield* tired(S, f, 2.2, 1.5); }
+      anim(f, 'walk'); f.look = true; const a = aim(S, f) + (S.rng.next() < 0.5 ? 2 : -2); glide(S, f, S.p.x + Math.sin(a) * 6, S.p.z + Math.cos(a) * 6, 1.7); yield 1.8;
+    }
+  },
+  /** General Golubev never leaves his seat: his grandmother's gun does the walking. Three lanes, one is always safe. */
+  * generale(S, f, enter = false) {
+    const z = S.zone, L = (z.x1 - z.x0) / 3, lane = (i) => z.x0 + L * (i + 0.5), top = z.z0 + 3.4; f.x = f.cx; f.z = z.z0 + 2.6; f.a = 0; f.look = false;
+    if (enter) { anim(f, 'roar'); yield 0.8; hit(S, f, { shape: 'circle', reach: 6, time: 1, dmg: 16, look: 'steam' }); yield 0.6; for (let i = 0; i < 2; i++) spawnFoe(S, f.phase > 1 ? 'corvo' : 'guardia', lane(i * 2), z.z1 - 5, i * 0.2); yield 0.8; }
+    f.safe = false; let last = -1;
+    for (let n = 0; n < 3; n++) {
+      let k = S.rng.int(4); if (k === last) k = (k + 1) % 4; last = k;
+      if (k === 0) { let free = S.rng.int(3); for (let v = 0; v < 3 + f.phase; v++) { free = (free + 1 + S.rng.int(2)) % 3; anim(f, 'load'); f.lane = free; for (let i = 0; i < 3; i++) if (i !== free) hit(S, f, { shape: 'line', x: lane(i), z: top, a: 0, reach: z.z1 - top, wide: L / 2 - 0.12, time: 1.15 - f.phase * 0.08, dmg: 20, look: 'cannon' }); yield (1.15 - f.phase * 0.08) * S.diff.tell; anim(f, 'fire'); S.emit('cannon', { x: f.x, z: f.z }); yield 0.45; } yield* tired(S, f, 3.2, 1.8); }
+      else if (k === 1) { anim(f, 'mortar'); yield 0.5; for (let i = 0; i < 6 + f.phase * 2; i++) { const me = i % 2 === 0; hit(S, f, { shape: 'circle', x: me ? S.p.x : S.rng.range(z.x0 + 1, z.x1 - 1), z: me ? S.p.z : S.rng.range(top + 2, z.z1 - 1.5), reach: 1.9, time: 1.2, dmg: 15, look: 'shell', puddle: f.phase ? 1.6 : 0 }); yield 0.42; } yield 1; }
+      else if (k === 2) { anim(f, 'sweep'); yield 0.6; const dir = S.rng.next() < 0.5 ? 1 : -1, m = 16 + f.phase * 6; for (let i = 0; i < m; i++) { orb(S, f, dir * (-0.62 + 1.24 * i / (m - 1)), 7, { dmg: 9 }); if (i % 3 === 0) S.emit('fan', { x: f.x, z: f.z, a: 0 }); yield 0.13; } yield 0.7; yield* tired(S, f, 2.4, 1.5); }
+      else { anim(f, 'mortar'); for (let w = 0; w < 2 + (f.phase > 1 ? 1 : 0); w++) { const odd = w % 2; for (let i = 0; i < 4; i++) hit(S, f, { shape: 'line', x: z.x0, z: top + 2 + (i * 2 + odd) * 2.05, a: Math.PI / 2, reach: z.x1 - z.x0, wide: 0.95, time: 1.2, dmg: 15, look: 'steam' }); yield 1.35 * S.diff.tell; } yield 0.6; }
+      anim(f, 'idle'); yield 0.7;
+    }
+  },
+  /** Minister Kolokolov keeps the time. The floor is a clock and its hands are real. */
+  * ministro(S, f, enter = false) {
+    const B = 60 / 96, go = (x, zz) => { S.emit('blink', { id: f.id, x: f.x, z: f.z, x2: x, z2: zz }); f.x = x; f.z = zz; };
+    if (enter) { go(f.cx, f.cz); anim(f, 'bow'); yield 0.9; S.emit('bell', { m: 38 }); hit(S, f, { shape: 'circle', reach: 5, time: 1, dmg: 16, look: 'ring' }); yield 1.2; spawnFoe(S, f.phase > 1 ? 'corazziere' : 'velata', f.cx - 6, f.cz - 3, 0); }
+    f.safe = false; let last = -1;
+    for (let n = 0; n < 3; n++) {
+      let k = S.rng.int(4); if (k === last) k = (k + 1) % 4; last = k; f.look = true;
+      if (k === 0) { go(f.cx, f.cz); anim(f, 'conduct'); f.look = false; yield B; let a = aim(S, f) + 0.9, m = a + 2.4; const d = S.rng.next() < 0.5 ? 1 : -1; for (let i = 0; i < 8 + f.phase * 3; i++) { hit(S, f, { shape: 'line', x: f.cx, z: f.cz, a, reach: 11.4, wide: 0.75, time: B * 1.5, dmg: 15, look: 'hand' }); hit(S, f, { shape: 'line', x: f.cx, z: f.cz, a: m, reach: 7.5, wide: 1.05, time: B * 1.5, dmg: 15, look: 'hand' }); if (f.phase > 1) hit(S, f, { shape: 'line', x: f.cx, z: f.cz, a: a + Math.PI, reach: 11.4, wide: 0.75, time: B * 1.5, dmg: 15, look: 'hand' }); S.emit('tick', { i }); a += d * 0.52; m += d * 0.26; yield B; } yield B; yield* tired(S, f, 3); }
+      else if (k === 1) { anim(f, 'bell'); yield B; for (let r = 0; r < 1 + f.phase; r++) { let safe = S.rng.int(4); for (let i = 0; i < 4; i++) { if (i === safe) continue; const a = i / 4 * TAU + TAU / 8; hit(S, f, { shape: 'circle', x: f.cx + Math.sin(a) * 6, z: f.cz + Math.cos(a) * 6, reach: 4.9, time: B * 2.6, dmg: 17, look: 'ring' }); } yield B * 2.6 * S.diff.tell; S.emit('bell', { m: 45 - r * 2 }); yield B; } yield B; }
+      else if (k === 2) { anim(f, 'conduct'); const s = S.rng.int(12); for (let i = 0; i < 12; i++) { const a = (s + i) / 12 * TAU; for (const R of f.phase ? [8.6, 4.4] : [8.6]) hit(S, f, { shape: 'circle', x: f.cx + Math.sin(a) * R, z: f.cz + Math.cos(a) * R, reach: 2.1, time: B * 2.2, dmg: 14, look: 'petal' }); S.emit('tick', { i }); yield B * 0.42; } yield B * 2; const m = 12; for (let i = 0; i < m; i++) orb(S, f, i / m * TAU, 5.2); S.emit('bell', { m: 50 }); yield B; yield* tired(S, f, 2.2, 1.5); }
+      else { anim(f, 'bell'); f.look = true; for (let i = 0; i < 2 + f.phase; i++) { const a = aim(S, f); hit(S, f, { shape: 'cone', a, reach: 8.5, wide: 0.5, time: B * 1.7, dmg: 16, look: 'wave' }); f.look = false; yield B * 1.7 * S.diff.tell; for (let j = -1; j <= 1; j++) orb(S, f, a + j * 0.35, 7); S.emit('bell', { m: 52 + i * 3, v: 1.4 }); f.look = true; yield B * 0.6; } }
+      const a = S.rng.next() * TAU; yield B * 0.6; go(f.cx + Math.sin(a) * 6.5, f.cz + Math.cos(a) * 6.5); anim(f, 'idle'); yield B * 1.6;
+    }
+  },
+  /** His Perpetual Majesty, wound by every death you turned down. */
+  * maesta(S, f, enter = false) {
+    if (enter) { anim(f, 'roar'); f.look = true; glide(S, f, f.cx, f.cz, 1); yield 1.2; hit(S, f, { shape: 'ring', inner: 5, reach: 12.5, time: 1.4, dmg: 18, look: 'steam' }); yield 1.6; if (f.phase === 1) for (let i = 0; i < 2; i++) spawnFoe(S, 'guardia', f.cx + (i ? 7 : -7), f.cz, i * 0.2); }
+    f.safe = false; let last = -1; const ghosts = Math.min(8, 3 + Math.floor((S.run.refusals || 0) / 2));
+    for (let n = 0; n < 3; n++) {
+      let k = S.rng.int(5); if (k === last) k = (k + 1) % 5; last = k; f.look = true;
+      if (k === 0) { // decree: two crossed strokes, signed three times
+        for (let i = 0; i < 3 + f.phase; i++) { anim(f, i % 2 ? 'cutL' : 'cutR'); const a = aim(S, f), o = i % 2 ? Math.PI / 4 : 0; f.look = false; for (let j = 0; j < 4; j++) hit(S, f, { shape: 'line', a: a + o + j * Math.PI / 2, reach: 14, wide: 0.8, time: 0.95, dmg: 17, look: 'decree' }); yield 1.0 * S.diff.tell; f.look = true; yield 0.25; } yield* tired(S, f, 2.6); }
+      else if (k === 1) { // the boiler breathes out: only one place in the hall is spared
+        glide(S, f, f.cx, f.cz, 0.8); yield 0.9; for (let i = 0; i < 1 + f.phase; i++) { anim(f, 'roar'); const a = S.rng.next() * TAU, x = f.cx + Math.sin(a) * 7, z = f.cz + Math.cos(a) * 7; hit(S, f, { shape: 'ring', x, z, inner: 3, reach: 20, time: 2.1, dmg: 24, look: 'steam' }); S.emit('spare', { x, z, r: 3 }); yield 2.2 * S.diff.tell; } yield* tired(S, f, 3, 1.8); }
+      else if (k === 2) { // the deaths you refused come to collect
+        anim(f, 'call'); yield 0.7; for (let i = 0; i < ghosts; i++) { orb(S, f, aim(S, f) + (i - (ghosts - 1) / 2) * 0.5, 3.6, { home: 1.3, life: 6, dmg: 10, soul: true }); yield 0.22; } yield 1.8; }
+      else if (k === 3) { for (let i = 0; i < 2 + f.phase; i++) { f.look = false; const a = aim(S, f); f.a = a; anim(f, 'ready'); const R = Math.min(13, dist(f, S.p) + 3); hit(S, f, { shape: 'line', a, reach: R, wide: 1.7, time: 0.9, dmg: 20, look: 'ram' }); yield 0.9 * S.diff.tell; anim(f, 'charge'); glide(S, f, f.x + Math.sin(a) * R, f.z + Math.cos(a) * R, 0.4, true); yield 0.45; hit(S, f, { shape: 'circle', x: f.x + Math.sin(a) * R * 0, z: f.z, reach: 4, time: 0.75, dmg: 15, look: 'ring' }); f.look = true; yield 0.95; } yield* tired(S, f, 2.4); }
+      else { anim(f, 'call'); const m = 9 + f.phase * 3, d = S.rng.next() < 0.5 ? 1 : -1; for (let w = 0; w < 5; w++) { for (let i = 0; i < m; i++) orb(S, f, i / m * TAU + d * w * 0.2, 4.4); S.emit('fan', { x: f.x, z: f.z, a: f.a }); yield 0.62; } yield 0.8; }
+      anim(f, 'walk'); f.look = true; const a = aim(S, f) + (S.rng.next() < 0.5 ? 1.4 : -1.4); glide(S, f, S.p.x + Math.sin(a) * 5, S.p.z + Math.cos(a) * 5, 1.6); yield 1.7;
+    }
+  },
 };
 export { SCRIPTS };

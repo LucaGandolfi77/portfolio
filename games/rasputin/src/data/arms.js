@@ -1,5 +1,5 @@
 /** Weapons, spells, upgrades, difficulty: every number the player can feel. */
-export const PRESSURE = { rest: 25, red: 75, max: 100, rise: 7, fall: 20, hold: 0.8, min: 18, jam: 2.0, jamHurt: 5, redBonus: 0.35 };
+export const PRESSURE = { rest: 25, red: 75, max: 100, rise: 7, fall: 20, hold: 0.8, min: 18, jam: 2.0, jamHurt: 5, redBonus: 0.35, redHeat: 0.5 };
 
 /** dmg per projectile, rate per second, heat per shot, speed m/s, range m, spread rad */
 export const WEAPONS = {
