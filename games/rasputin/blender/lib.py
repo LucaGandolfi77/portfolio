@@ -1,4 +1,4 @@
-"""DUAT modelling library: bodies sculpted from soft primitives, one shared skeleton per kind of
+"""Rasputin modelling library: bodies sculpted from soft primitives, one shared skeleton per kind of
 creature, vertex colours plus a material kind per vertex, poses written in plain degrees, and glTF
 export. Everything is generated: no external models, textures or motion data.
 Blender axes: Z up, characters face -Y (glTF +Z). Character's left is +X."""
@@ -6,13 +6,14 @@ import bpy, math, os
 from mathutils import Vector, Matrix, Quaternion
 
 # material kinds, read by the game's shader from the first UV set (x = (kind + 0.5) / 16)
-MATT, GOLD, LINEN, STONE, GLOW, FAIENCE, BRONZE, FUR, SCALE, WOOD, EYE, FLAME, SMOKE = range(13)
+CLOTH, BRASS, VELVET, STEEL, GLOW, LEATHER, COPPER, HAIR, SKIN, WOOD, EYE, PORCELAIN, OCCULT, GLASS, HEAT, ICE = range(16)
+MATT, GOLD, LINEN, STONE = CLOTH, BRASS, CLOTH, PORCELAIN   # names kept from the library this one grew out of
 
 PAL = dict(
-    gold=(0.95, 0.62, 0.18), lapis=(0.035, 0.09, 0.42), carnelian=(0.62, 0.10, 0.035), turquoise=(0.06, 0.48, 0.47), linen=(0.80, 0.72, 0.56), white=(0.86, 0.82, 0.72),
-    skin=(0.46, 0.22, 0.10), skin2=(0.33, 0.15, 0.07), skin3=(0.55, 0.30, 0.15), black=(0.018, 0.017, 0.022), ebony=(0.045, 0.032, 0.03), bronze=(0.50, 0.28, 0.10), stone=(0.55, 0.44, 0.30),
-    granite=(0.18, 0.12, 0.11), basalt=(0.05, 0.05, 0.06), wood=(0.28, 0.14, 0.055), cedar=(0.40, 0.17, 0.06), bone=(0.78, 0.68, 0.48), green=(0.08, 0.30, 0.13), osiris=(0.07, 0.34, 0.20),
-    croc=(0.13, 0.19, 0.07), sand=(0.62, 0.46, 0.26), faience=(0.05, 0.42, 0.50), glow=(1.0, 0.72, 0.28), glowblue=(0.25, 0.65, 1.0), red=(0.45, 0.04, 0.03), clay=(0.42, 0.20, 0.10), ash=(0.20, 0.18, 0.17),
+    brass=(0.80, 0.50, 0.16), brassd=(0.48, 0.27, 0.08), copper=(0.72, 0.30, 0.14), steel=(0.42, 0.45, 0.50), iron=(0.10, 0.105, 0.12), gun=(0.17, 0.17, 0.19), black=(0.016, 0.015, 0.020), ink=(0.030, 0.027, 0.036),
+    velvet=(0.21, 0.010, 0.022), wine=(0.16, 0.012, 0.024), navy=(0.030, 0.050, 0.13), teal=(0.02, 0.12, 0.13), white=(0.80, 0.77, 0.70), cream=(0.72, 0.62, 0.44), red=(0.48, 0.03, 0.03), leather=(0.16, 0.070, 0.030), leatherd=(0.060, 0.030, 0.018),
+    skin=(0.56, 0.33, 0.23), pale=(0.62, 0.43, 0.34), lips=(0.36, 0.13, 0.10), hair=(0.040, 0.022, 0.014), beard=(0.060, 0.034, 0.020), grey=(0.30, 0.29, 0.29), porcelain=(0.82, 0.78, 0.72), rouge=(0.70, 0.22, 0.20),
+    amber=(1.0, 0.52, 0.14), occult=(0.62, 0.26, 1.0), tesla=(0.45, 0.72, 1.0), wood=(0.22, 0.10, 0.045), rose=(0.62, 0.20, 0.26), pink=(0.78, 0.45, 0.45), gold=(0.95, 0.62, 0.18), ice=(0.62, 0.78, 0.90), ebony=(0.045, 0.032, 0.03), skin2=(0.46, 0.27, 0.18),
 )
 def col(c):
     return PAL[c] if isinstance(c, str) else c
@@ -260,6 +261,30 @@ class Soft:
 
 
 # ------------------------------------------------------------------ scene objects
+def occlude(part, rays=20, far=0.35, dark=0.62):
+    """soft contact shadows, painted into the vertex colours"""
+    from mathutils.bvhtree import BVHTree
+    import random
+    rnd = random.Random(4); T = BVHTree.FromPolygons(part.v, part.f)
+    N = [Vector() for _ in part.v]
+    for q in part.f:
+        a, b, c = part.v[q[0]], part.v[q[1]], part.v[q[2]]; n = (b - a).cross(c - a)
+        for i in q: N[i] += n
+    dirs = []
+    while len(dirs) < rays:
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        if 0.1 < d.length < 1: dirs.append(d.normalized())
+    for i, p in enumerate(part.v):
+        if N[i].length < 1e-12 or part.k[i] in (GLOW, OCCULT, HEAT, EYE): continue
+        n = N[i].normalized(); hit = tot = 0
+        for d in dirs:
+            c = d.dot(n)
+            if c < 0: d = -d; c = -c
+            tot += c; r = T.ray_cast(p + n * 0.004 + d * 0.002, d, far)
+            if r[0] is not None: hit += c * (1 - r[3] / far)
+        k = 1 - dark * min(1, hit / tot * 1.5); part.c[i] = tuple(x * k for x in part.c[i][:3])
+
+
 def make_mesh(name, part, smooth_angle=38):
     me = bpy.data.meshes.new(name)
     me.from_pydata(part.v, [], part.f); me.validate(); me.update()
@@ -271,7 +296,7 @@ def make_mesh(name, part, smooth_angle=38):
     me.set_sharp_from_angle(angle=math.radians(smooth_angle))
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
-    m = bpy.data.materials.get('duat') or bpy.data.materials.new('duat')
+    m = bpy.data.materials.get('rasputin') or bpy.data.materials.new('rasputin')
     me.materials.append(m)
     return ob
 
@@ -433,7 +458,7 @@ def light_scene(res=(900, 700), cam=((2.2, -4.2, 1.7), (0, 0, 0.95)), fov=32, en
     sun((50, 0, 35), 4.5, (1, 0.85, 0.62)); sun((60, 0, 215), 1.6, (0.45, 0.6, 1))
     c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); c.angle = math.radians(fov); sc.collection.objects.link(co); sc.camera = co
     aim(cam)
-    m = bpy.data.materials.get('duat') or bpy.data.materials.new('duat')
+    m = bpy.data.materials.get('rasputin') or bpy.data.materials.new('rasputin')
     m.use_nodes = True; nt = m.node_tree; bsdf = nt.nodes['Principled BSDF']
     at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'Color'; nt.links.new(at.outputs[0], bsdf.inputs['Base Color'])
     uv = nt.nodes.new('ShaderNodeUVMap'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(uv.outputs[0], sep.inputs[0])
@@ -444,10 +469,10 @@ def light_scene(res=(900, 700), cam=((2.2, -4.2, 1.7), (0, 0, 0.95)), fov=32, en
         for i in range(2, len(vals)):
             e = els.new(i / 16); e.color = (vals[i],) * 3 + (1,)
         nt.links.new(sep.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], inp)
-    pick([0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], bsdf.inputs['Metallic']); pick([.7, .28, .9, .85, .5, .2, .42, .95, .5, .7, .1, .5, .9], bsdf.inputs['Roughness'])
-    pick([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0], bsdf.inputs['Emission Strength']); nt.links.new(at.outputs[0], bsdf.inputs['Emission Color'])
+    pick([0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], bsdf.inputs['Metallic']); pick([.85, .28, .6, .38, .5, .45, .34, .5, .5, .5, .08, .15, .5, .1, .5, .2], bsdf.inputs['Roughness'])
+    pick([0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 3, 0, 2, 0], bsdf.inputs['Emission Strength']); nt.links.new(at.outputs[0], bsdf.inputs['Emission Color'])
     me = bpy.data.meshes.new('floor'); v, f = box((0, 0, -0.05), (40, 40, 0.1)); me.from_pydata(v, [], f); fo = bpy.data.objects.new('floor', me)
-    fm = bpy.data.materials.new('floor'); fm.diffuse_color = (0.3, 0.24, 0.17, 1); fm.use_nodes = True; fm.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (0.3, 0.24, 0.17, 1); me.materials.append(fm); sc.collection.objects.link(fo)
+    fm = bpy.data.materials.new('floor'); fm.diffuse_color = (0.09, 0.09, 0.11, 1); fm.use_nodes = True; fm.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (0.09, 0.09, 0.11, 1); me.materials.append(fm); sc.collection.objects.link(fo)
 
 
 def aim(cam):
