@@ -5,7 +5,8 @@ import { BELL, SEASON_DAYS } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
 import { SPECIES, PLANTS, entry } from '../data/species.js';
-import { PEOPLE, SIX, FOLK, LINES } from '../data/people.js';
+import { PEOPLE, SIX, FOLK, OUTER, LINES } from '../data/people.js';
+import { QUESTS, QSCENES, OPTIONS, SPOTS, MAIN, SIDE, CHAPTER1 } from '../data/quests.js';
 import { SCENES, THREAD, OBJECTIONS, ARCS, ERRANDS, STEPS } from '../data/story.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -33,7 +34,7 @@ export class UI {
       <div id="edit" class="edit" hidden></div>
       <div id="shade" hidden></div><div id="sheet" class="sheet" role="dialog" aria-modal="true" tabindex="-1" hidden></div>`;
     const on = (id, f) => $(id).addEventListener('click', () => { g.audio.unlock(); g.audio.play('tick'); f(); });
-    on('#clock', () => this.waitPanel()); on('#cord', () => this.board()); on('#menu', () => this.menu()); on('#thread', () => (this.g.sim.step === 'bottiglie' ? this.book('paese') : this.book('mappa')));
+    on('#clock', () => this.waitPanel()); on('#cord', () => this.board()); on('#menu', () => this.menu()); on('#thread', () => this.book('missioni'));
     on('#bag', () => this.bag()); on('#book', () => this.book()); $('#act').addEventListener('click', () => { g.audio.unlock(); g.act(); });
     $('#shade').addEventListener('click', () => { if (!this.sticky) this.close(); });
     this.say = $('#say'); this.sheet = $('#sheet'); this.labels();
@@ -49,28 +50,49 @@ export class UI {
     const g = this.g, s = g.sim.s, q = (s.phase + s.t / BELL) / 4, a = Math.PI * (1 - q);
     $('#sun').setAttribute('cx', (60 + 48 * Math.cos(a)).toFixed(1)); $('#sun').setAttribute('cy', (50 - 48 * Math.sin(a)).toFixed(1));
     $('#gauge .fill').style.height = `${((g.sim.waterY + 1.9) / 3.2 * 100).toFixed(1)}%`;
-    const key = [s.day, s.phase, s.weather, s.season, s.knots, s.level, s.step, s.wheel, code(), s.bottles.length, g.sim.step === 'bottiglie' ? this.thread() : ''].join();
+    const key = [s.day, s.phase, s.weather, s.season, s.knots, s.level, s.step, s.wheel, code(), s.bottles.length, s.step >= 5 ? this.thread() : ''].join();
     if (key !== this.hudKey) {
       this.hudKey = key; $('#when').textContent = t(`phases.${s.phase}`); $('#sky').textContent = `${t(`seasons.${s.season}`)}, ${t(`weather.${s.weather}`)}`; $('#clock').setAttribute('aria-label', `${t('day', { n: s.day })}, ${t(`phases.${s.phase}`)}. ${t('wait')}`);
       $('#ticks').innerHTML = [0, 1, 2, 3, 4].map((i) => { const b = Math.PI * (1 - i / 4), c = Math.cos(b), d = Math.sin(b); return `<path d="M${60 + 43 * c} ${50 - 43 * d}L${60 + 53 * c} ${50 - 53 * d}"/>`; }).join('');
       $('#sun').setAttribute('class', s.phase === 3 ? 'moon' : ''); $('#knots').textContent = s.knots; $('#cord').hidden = s.step < STEPS.indexOf('bottiglie'); $('#gauge').dataset.l = s.level; $('#gauge').setAttribute('aria-label', t(`levels.${s.level}`)); $('#gauge').classList.toggle('ready', g.sim.canTurn());
-      $('#thread span').textContent = this.thread(); $('#thread').hidden = g.sim.step === 'dopo';
+      $('#thread span').textContent = this.thread(); $('#thread').hidden = !this.thread();
     }
     const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? '' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
     const act = g.sim.act, b = $('#act'); b.hidden = !f && !act; b.classList.toggle('busy', !!act);
     if (act) $('.ring circle', b).style.strokeDashoffset = 289 * (1 - act.t / act.dur);
-    if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle' }[f.type] || 'door'); b.dataset.k = f.type; } }
+    if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'spot' ? l(SPOTS[f.id]) : f.type === 'dock' ? t(`docks.${f.id}`) : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${f.type === 'spot' ? SPOTS[f.id].verb : k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle', spot: 'spark', dock: 'boat' }[f.type] || 'door'); b.dataset.k = f.type; } }
   }
   thread() { // the letters hunt has several open ends: name the people, best news first
-    const S = this.g.sim; if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], water: [], wait: [] }, head = `${t('bottleN', { n: S.s.bottles.length })}. `;
+    const S = this.g.sim, q = S.current();
+    if (q) return this.questLine(q);
+    if (S.step === 'dopo') { const o = S.offered()[0]; return o ? t('leads.new', { x: PEOPLE[QUESTS[o].who].name }) : ''; }
+    if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], water: [], wait: [] }, head = `${t('bottleN', { n: S.s.bottles.length })}. `;
     for (const w of SIX) { const k = S.lead(w); if (k && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(w); }
     const out = (w) => !S.spotFor(w), nm = (L) => L.slice(0, 2).map((w) => PEOPLE[w].name).join(t('leads.and'));
     for (const k of ['ready', 'new']) { const near = by[k].filter((w) => !out(w)); if (near.length) return head + t(`leads.${k}`, { x: nm(near) }); }
     if (by.water.length) { const w = by.water[0]; return head + t('leads.water', { x: PEOPLE[w].name, l: ARCS[w].level.map((n) => t(`levels.${n}`).toLowerCase()).join(t('or')) }); }
-    if (by.wait.length) return head + t('leads.wait', { x: nm(by.wait) });
+    if (by.wait.length) { const w = by.wait[0], a = ARCS[w]; if (a.spot && !S.s.flags[`spot_${a.spot}`] && (!a.bring || S.has(a.bring))) return head + l(SPOTS[a.spot].do); return head + t('leads.wait', { x: nm(by.wait) }); }
     const w = by.ready[0] || by.new[0]; if (w) { const p = S.nextSeen(w); return head + (p === null ? t('leads.new', { x: PEOPLE[w].name }) : t('leads.away', { x: PEOPLE[w].name, p: t(`at.${p}`) })); }
     return head + t('leads.rest');
   }
+  /** One line for a mission: what to do now and how far along it is. */
+  questLine(id) {
+    const S = this.g.sim; if (!S.questOn(id)) { const w = QUESTS[id].who, p = S.spotFor(w) ? null : S.nextSeen(w); return p === null ? t('leads.new', { x: PEOPLE[w].name }) : t('leads.away', { x: PEOPLE[w].name, p: t(`at.${p}`) }); }
+    const g = S.stage(id), n = S.progress(id); return `${l(g.do)}${n ? ` ${n[0]}/${n[1]}` : ''}`;
+  }
+  questCard(id) {
+    const S = this.g.sim, s = S.s, Q = QUESTS[id], P = PEOPLE[Q.who], on = S.questOn(id), end = S.questDone(id), q = s.q[id];
+    const bring = on && S.stage(id).bring ? `<p class="ask">${Object.entries(S.stage(id).bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}</p>` : '';
+    const steps = on ? `<ol class="steps">${Q.stages.map((g, i) => (i > q.st ? '' : `<li class="${i < q.st ? 'ok' : ''}">${i < q.st ? svg('check') : ''}<span>${i < q.st ? l(g.do) : this.questLine(id)}</span></li>`)).join('')}</ol>${bring}` : '';
+    return `<div class="who quest ${Q.main ? 'main' : ''} ${end ? 'end' : ''}" style="--c:${P.colour}"><i class="face" data-i="p:${Q.who}"></i><div><b>${l(Q)}</b> <small>${P.name}</small>${end ? `<p class="mute">${t('questEnd', { d: q.end })}</p>` : `<p>${l(Q.about)}</p>${on ? steps : `<p class="ask">${this.questLine(id)}</p>`}${on ? `<button class="btn soft fol" data-q="${id}" aria-pressed="${s.track === id}">${t(s.track === id ? 'following' : 'follow')}</button>` : ''}`}</div></div>`;
+  }
+  missions() {
+    const S = this.g.sim, s = S.s, at = (k) => STEPS.indexOf(k), kn = (L) => L.filter((id) => s.q[id] || S.questOpen(id)), ord = (id) => (S.questOn(id) ? 0 : S.questOpen(id) ? 1 : 2), by = (a, b) => ord(a) - ord(b);
+    const one = CHAPTER1.map((c) => { const done = s.step >= at(c.to), on = !done && s.step >= at(c.from); return done || on ? `<li class="${done ? 'ok' : ''}">${done ? svg('check') : ''}<span><b>${l(c)}</b>${on ? `<br>${S.step === 'bottiglie' && s.track ? t('bottleN', { n: s.bottles.length }) : this.storyLine()}` : ''}</span></li>` : ''; }).join('');
+    const two = kn(MAIN), side = kn(SIDE).sort(by), n = SIDE.filter((id) => S.questDone(id)).length;
+    return `<h3>${t('chapter1')}</h3><ol class="steps">${one}</ol>${two.length ? `<h3>${t('chapter2')}</h3>${two.map((id) => this.questCard(id)).join('')}` : ''}<h3>${t('side')} <small>${n}/${SIDE.length}</small></h3>${side.length ? side.map((id) => this.questCard(id)).join('') : `<p class="mute">${t('noSide')}</p>`}${side.length < SIDE.length && side.length ? `<p class="note">${t('moreSide')}</p>` : ''}`;
+  }
+  storyLine() { const s = this.g.sim.s, k = s.track; s.track = null; const r = this.thread(); s.track = k; return r; }
   toast(msg, icon = '') {
     const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = `${icon ? `<img alt="" src="${icon}">` : ''}<span></span>`; $('span', e).textContent = msg; const box = $('#toasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(e); setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => e.remove(), 3000);
   }
@@ -101,16 +123,17 @@ export class UI {
     this.click('.card', (b) => { const k = b.dataset.k; if (sim.affordable(k)) { this.close(); this.g.build(k); } else { const miss = Object.entries(OBJECTS[k].cost).filter(([m, n]) => (s.inv[m] || 0) < n).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} (${n - (s.inv[m] || 0)})`).join(', '); this.toast(t('missing', { x: miss })); } });
     this.click('#arr', () => { this.close(); this.g.arrange(); });
   }
-  book(tab = this.tab || 'animali') {
+  book(tab = this.tab || 'missioni') {
     this.tab = tab; const s = this.g.sim.s; let h = '';
+    if (tab === 'missioni') h = this.missions();
     const page = (k, E) => { const j = s.journal[k]; const cond = `${t(`homes.${E.home || { canna: 'canneto', tamerice: 'basso' }[k] || (k === 'zostera' ? 'secca' : 'barena')}`)}`;
       return `<button class="page ${j ? '' : 'blank'}" data-k="${k}">${j ? `<i class="pic" data-i="${k}" data-s="${j.strokes}"></i>` : '<i class="pic q">?</i>'}<b>${j ? l(E) : t('unseen')}</b>${j ? `<em>${'<u></u>'.repeat(j.strokes)}</em>` : `<small>${cond}</small>`}</button>`; };
     if (tab === 'animali') h = `<p class="note">${t('strokes')}</p><div class="pages">${Object.entries(SPECIES).map(([k, E]) => page(k, E)).join('')}</div>`;
     if (tab === 'piante') h = `<div class="pages">${Object.entries(PLANTS).map(([k, E]) => page(k, { ...E, home: k === 'tamerice' ? 'barena' : undefined })).join('')}</div>`;
-    if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : []).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? `${t('drawN', { n: `${Math.min(a.draw, this.g.sim.drawn())}/${a.draw}` })}, ${l(entry(a.must)).toLowerCase()} ${s.journal[a.must] ? 1 : 0}/1` : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}</p>` : ''}</div></div>`; }).join('');
-    if (tab === 'mappa') h = `<div class="step"><small>${t('step')}</small><p>${this.thread()}</p></div><canvas id="map" width="384" height="384"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
-    const e = this.open(t('book'), `<nav class="tabs">${Object.keys({ animali: 1, piante: 1, paese: 1, mappa: 1 }).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${t(`tabs.${k}`)}</button>`).join('')}</nav>${h}`, { cls: 'book' });
-    this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); if (tab === 'mappa') this.map($('#map', e));
+    if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : [], OUTER.filter((w) => s.aff[w])).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? `${t('drawN', { n: `${Math.min(a.draw, this.g.sim.drawn())}/${a.draw}` })}, ${l(entry(a.must)).toLowerCase()} ${s.journal[a.must] ? 1 : 0}/1` : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}${a.spot && !s.flags[`spot_${a.spot}`] ? `. ${l(SPOTS[a.spot].do)}` : ''}</p>` : ''}</div></div>`; }).join('');
+    if (tab === 'mappa') h = `${this.thread() ? `<div class="step"><small>${t('step')}</small><p>${this.thread()}</p></div>` : ''}<canvas id="map" width="864" height="864"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
+    const e = this.open(t('book'), `<nav class="tabs">${Object.keys({ missioni: 1, animali: 1, piante: 1, paese: 1, mappa: 1 }).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${t(`tabs.${k}`)}</button>`).join('')}</nav>${h}`, { cls: 'book' });
+    this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); this.click('.fol', (b) => { this.g.sim.follow(b.dataset.q); this.hudKey = ''; const y = $('.in', e).scrollTop; this.book('missioni'); $('.in', this.sheet).scrollTop = y; }, e); if (tab === 'mappa') this.map($('#map', e));
   }
   pageView(k) {
     const j = this.g.sim.s.journal[k], E = entry(k), hint = E.phases ? `${E.levels.map((n) => t(`levels.${n}`)).join(', ')}. ${E.phases.map((n) => t(`phases.${n}`)).join(', ')}.${E.seasons ? ` ${E.seasons.map((n) => t(`seasons.${n}`)).join(', ')}.` : ''}` : E.levels.map((n) => t(`levels.${n}`)).join(', ');
@@ -119,12 +142,16 @@ export class UI {
   map(c) {
     const x = c.getContext('2d'), n = W.N, im = x.createImageData(n, n), s = this.g.sim.s, Y = W.LEVEL_Y[s.level];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, h = W.cellH[k], d = Y - h; let r; if (d > 0.95) r = [98, 143, 150]; else if (d > 0.45) r = [126, 168, 170]; else if (d > 0) r = [166, 194, 184]; else r = h > 1 ? [176, 178, 112] : h > 0.1 ? [178, 160, 104] : [214, 196, 158]; if (W.deck[k]) r = [140, 98, 66]; const e = Math.abs(d) < 0.08 ? 24 : 0; im.data.set([r[0] + e, r[1] + e, r[2] + e, 255], k * 4); }
-    const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(o, 0, 0, 384, 384); const P = (a) => (a + 48) * 4;
-    for (const b of W.BUILDINGS) { x.save(); x.translate(P(b.x), P(b.z)); x.rotate(-b.r); x.fillStyle = b.id === 'casa' ? '#a5412c' : '#6b4b35'; x.fillRect(-b.w * 2, -b.d * 2, b.w * 4, b.d * 4); x.restore(); }
-    x.textAlign = 'center'; x.font = '600 13px Palatino, serif';
-    for (const id of FOLK) { const f = this.g.sim.folk[id]; if (f.hidden || (id === 'nives' && !s.flags.nives)) continue; x.fillStyle = PEOPLE[id].colour; x.strokeStyle = '#f7f1e2'; x.lineWidth = 2; x.beginPath(); x.arc(P(f.x), P(f.z), 6, 0, 7); x.fill(); x.stroke(); x.lineWidth = 3; x.strokeText(PEOPLE[id].name, P(f.x), P(f.z) - 10); x.fillStyle = '#2b3438'; x.fillText(PEOPLE[id].name, P(f.x), P(f.z) - 10); }
-    const to = this.g.target(); if (to) { x.strokeStyle = '#a5412c'; x.lineWidth = 3; x.beginPath(); x.arc(P(to[0]), P(to[1]), 13, 0, 7); x.stroke(); }
-    const p = s.player.in ? { x: W.PLACES.casa[0], z: W.PLACES.casa[1], dir: 0 } : s.player; x.save(); x.translate(P(p.x), P(p.z)); x.rotate(Math.PI - p.dir); x.fillStyle = '#fff'; x.strokeStyle = '#2b3438'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 7); x.lineTo(0, 3); x.lineTo(-7, 7); x.closePath(); x.fill(); x.stroke(); x.restore();
+    const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(o, 0, 0, c.width, c.width); const K = c.width / n, P = (a) => (a + W.HALF) * K;
+    for (const b of W.BUILDINGS) { x.save(); x.translate(P(b.x), P(b.z)); x.rotate(-b.r); x.fillStyle = b.id === 'casa' ? '#a5412c' : '#6b4b35'; x.fillRect(-b.w * K / 2, -b.d * K / 2, b.w * K, b.d * K); x.restore(); }
+    const label = (txt, X, Z, col = '#2b3438', w = 5) => { x.lineWidth = w; x.lineJoin = 'round'; x.strokeStyle = '#f7f1e2'; x.strokeText(txt, X, Z); x.fillStyle = col; x.fillText(txt, X, Z); };
+    x.textAlign = 'center'; x.font = 'italic 32px Palatino, serif'; for (const [k, X, Z] of [['paese', 0, -15], ['chiusa', -19, -34.5], ['saline', 28, 3.4], ['canneto', -30, 17], ['barena', 1, 42], ['forno', 34, 31], ['faro', 58, -61], ['lido', 22, -64], ['convento', -53, -28.5], ['aironi', -57, 34], ['squero', 3, 68.4], ['valle', 50, 65], ['borgo', 58, 31]]) label(t(`zones.${k}`), P(X), P(Z), '#1f5b62');
+    if (s.flags.posta) for (const d of W.DOCKS) if (s.docks.includes(d.id)) { x.fillStyle = '#c98f2e'; x.strokeStyle = '#2b3438'; x.lineWidth = 2; x.beginPath(); x.moveTo(P(d.x), P(d.z)); x.lineTo(P(d.x), P(d.z) - 26); x.lineTo(P(d.x) + 18, P(d.z) - 19); x.lineTo(P(d.x), P(d.z) - 12); x.fill(); x.stroke(); }
+    const to = this.g.target(); if (to) { x.strokeStyle = '#a5412c'; x.lineWidth = 6; x.beginPath(); x.arc(P(to[0]), P(to[1]), 23, 0, 7); x.stroke(); }
+    x.font = '600 31px Palatino, serif'; const put = []; /* names that would cover each other are written once */
+    const near = (id) => { const f = this.g.sim.folk[id]; return to ? Math.hypot(f.x - to[0], f.z - to[1]) : 0; }; /* the one you are looking for keeps the name */
+    for (const id of [...FOLK].sort((a, b) => near(a) - near(b))) { const f = this.g.sim.folk[id]; if (f.hidden || (id === 'nives' && !s.flags.nives) || (OUTER.includes(id) && !s.aff[id])) continue; x.fillStyle = PEOPLE[id].colour; x.strokeStyle = '#f7f1e2'; x.lineWidth = 3; x.beginPath(); x.arc(P(f.x), P(f.z), 10, 0, 7); x.fill(); x.stroke(); const X = P(f.x), Y = P(f.z) - 16; if (!put.some(([a, b]) => Math.abs(a - X) < 96 && Math.abs(b - Y) < 30)) { put.push([X, Y]); label(PEOPLE[id].name, X, Y); } }
+    const p = s.player.in ? { x: W.PLACES.casa[0], z: W.PLACES.casa[1], dir: 0 } : s.player; x.save(); x.translate(P(p.x), P(p.z)); x.rotate(Math.PI - p.dir); x.scale(1.9, 1.9); x.fillStyle = '#fff'; x.strokeStyle = '#2b3438'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 7); x.lineTo(0, 3); x.lineTo(-7, 7); x.closePath(); x.fill(); x.stroke(); x.restore();
   }
   board() {
     const g = this.g, s = g.sim.s, step = g.sim.step; let h = '';
@@ -166,9 +193,19 @@ export class UI {
   }
 
   /* ---------- talking ---------- */
-  scene(id, who) { return new Promise((ok) => { const L = SCENES[id].map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] }); }); }
+  scene(id, who) { return new Promise((ok) => { const L = (SCENES[id] || QSCENES[id]).map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] && !!SCENES[id] }); }); }
   line(who, i) { return new Promise((ok) => this.run([{ w: who, s: l(LINES[who][i]) }], who, ok, { ask: 1 })); }
-  said(who) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who].say[code() === 'en' ? 1 : 0] }], who, ok)); }
+  said(who, todo) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who][todo ? 'todo' : 'say'][code() === 'en' ? 1 : 0] }], who, ok)); }
+  hint(who, quest, st) { return new Promise((ok) => this.run([{ w: who, s: QUESTS[quest].stages[st].wait[code() === 'en' ? 1 : 0] }], who, ok, { ask: 1 })); }
+  /** A decision taken with somebody: it can be put off, and says so. */
+  decide(who, quest) {
+    const g = this.g.sim.stage(quest), e = this.open(l(QUESTS[quest]), `<p class="lead">${g.ask[code() === 'en' ? 1 : 0]}</p>${g.options.map((k) => `<button class="btn soft opt" data-o="${k}">${l(OPTIONS[k])}</button>`).join('')}<button class="btn soft" id="n">${t('notYet')}</button>`, { cls: 'low' });
+    this.click('.opt', (b) => { this.close(); this.g.sim.choose(quest, b.dataset.o); }, e); this.click('#n', () => this.close(), e);
+  }
+  ferry(from) {
+    const s = this.g.sim.s, e = this.open(t('ferry'), `<p class="lead">${t('ferryT')}</p>${W.DOCKS.filter((d) => s.docks.includes(d.id) && d.id !== from).map((d) => `<button class="btn soft opt" data-d="${d.id}">${t(`docks.${d.id}`)}</button>`).join('')}${s.docks.length < W.DOCKS.length ? `<p class="note">${t('ferryMore')}</p>` : ''}`, { cls: 'low' });
+    this.click('.opt', (b) => { this.close(); this.g.sail(b.dataset.d); }, e);
+  }
   errand(who, e, done) { const pick = (o) => o[who][code() === 'en' ? 1 : 0]; return new Promise((ok) => this.run([{ w: who, s: done ? pick(ERRANDS.thanks) : fill(pick(ERRANDS[e.kind]), { x: e.kind === 'draw' ? l(entry(e.x)).toLowerCase() : thing(e) }).replace(/^./, (c) => c.toUpperCase()) }], who, ok, { ask: 1 })); }
   run(lines, who, ok, o = {}) {
     let i = -1, typed = 0, tm = 0; const e = this.say; this.talk = who || 'tu';

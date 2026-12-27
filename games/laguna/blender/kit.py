@@ -146,6 +146,8 @@ class Model:
 
     def box(s, bone, c, size, col, r3=(0, 0, 0), bevel=.02, taper=1.0, **k):
         e = Ellip(c, 1, r3)
+        if min(size) < getattr(s, 'thin', 0):  # too small for its bevel to be seen
+            bevel = 0
 
         def b(bm):
             vs = bmesh.ops.create_cube(bm, size=1)['verts']
@@ -292,6 +294,8 @@ class Model:
             sb.free()
         for pb, bone, col, ink_t, flag, smooth, paint, bend in s.parts:
             cf = (lambda v, f, c=col, pf=paint: pf(game(v.co), game(f.normal), c)) if paint else (lambda v, f, c=col: c)
+            if getattr(paint, 'by_face', False):  # one flat colour per face: straw, tiles, leaves
+                cf = lambda v, f, c=col, pf=paint: pf(game(f.calc_center_median()), game(f.normal), c)  # noqa: E731
             wf = (lambda v, bf=bend: bf(game(v.co))) if bend else (lambda v, b=bone: [(b, 1)])
             absorb(pb, cf, wf, flag, ink_t, smooth)
             pb.free()

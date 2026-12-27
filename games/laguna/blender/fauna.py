@@ -1,4 +1,4 @@
-"""The fourteen animals of the notebook, in the same painted-wood manner, each with its own skeleton and clips.
+"""The eighteen animals of the notebook, in the same painted-wood manner, each with its own skeleton and clips.
 
     blender -b --factory-startup -P blender/fauna.py -- <out dir> [--shots <dir>] [ids...]
 Clips: idle, move, flee (and what each does best inside idle).
@@ -353,6 +353,120 @@ def lontra():
     return m
 
 
+def delfino():
+    pts = [(0, .02, .78), (0, .03, .6), (0, .04, .3), (0, .03, 0), (0, .02, -.35), (0, .0, -.7), (0, -.01, -.92)]
+
+    def x(m, w):
+        m.egg('body', (0, .06, .72), (.105, .1, .15), '#6f8894', seg=14, rings=10, paint=lambda p, n, c: mix(rgb('#e6e8e2'), rgb('#6f8894'), ease(-.3, .3, n.y)))
+        m.tube('body', [(0, .025, .82), (0, .012, .92), (0, .008, 1.0)], [.056, .04, .022], '#6f8894', sides=9, flat=.7, paint=lambda p, n, c: mix(rgb('#e6e8e2'), rgb('#6f8894'), ease(-.2, .3, n.y)))
+        m.tube('body', [(-.045, .012, .88), (0, .006, 1.0), (.045, .012, .88)], .004, '#3d4d58', sides=4)
+        for sx in (-1, 1):
+            m.egg('body', (sx * .094, .06, .755), (.007, .012, .014), '#1d2226', seg=7, rings=5)
+            m.plate('s1' if False else 'body', [(0, 0), (.1, -.05), (.26, -.2), (.2, -.2), (.03, -.13)], .022, '#5f7886', at=(sx * .12, -.03, .36), r3=(70, 90 - sx * 90, 0), bend=w)
+        m.plate('s2', [(.14, 0), (.02, .17), (-.12, .23), (-.07, .1), (-.1, 0)], .022, '#5f7886', at=(0, .15, .02), r3=(0, -90, 0), bend=w)
+        m.plate('s5', [(0, .1), (.12, .02), (.27, -.13), (.1, -.08), (0, -.04), (-.1, -.08), (-.27, -.13), (-.12, .02)], .022, '#5f7886', at=(0, -.01, -.92), r3=(90, 0, 0), bend=w)
+    m = spine('delfino', pts, [.07, .13, .17, .165, .12, .06, .03], '#6f8894', '#e6e8e2', 6, 9, .5, extra=x, upright=True, dur=1.5)
+
+    def leap(t):  # swims, then one clean arc out of the water
+        o = {}
+        k = 1 if t < .6 else 1.4
+        for i, b in enumerate(('body', 's1', 's2', 's3', 's4', 's5')):
+            o[b] = dict(r=(7 * k * (.3 + i / 6) * S(t, 5, -i / 6 * .5), 0, 0))
+        if t < .62:
+            o['body'] = dict(r=(6 * S(t, 2.0), 0, 0), p=(0, -.12 + .1 * S(t, 2.0, .2), 0))
+        else:
+            u = (t - .62) / .38
+            o['body'] = dict(r=(-58 + 116 * u, 0, 0), p=(0, 1.35 * math.sin(math.pi * u) - .12, 0))
+        return o
+    m.clips[0] = ('idle', 5.2, leap, True)
+    return m
+
+
+def stella():
+    m = Model('stella')
+    m.bone('root', (0, 0, 0))
+    m.bone('body', (0, .03, 0))
+    m.egg('body', (0, .035, 0), (.075, .042, .075), '#d9663c', seg=10, rings=7)
+    for i in range(5):
+        a = math.tau * i / 5
+        x, z = math.sin(a), math.cos(a)
+        b = m.bone(f'ray{i}', (x * .05, .03, z * .05), 'body')
+        m.tube(b, [(x * .03, .035, z * .03), (x * .12, .034, z * .12), (x * .21, .022, z * .21), (x * .25, .014, z * .25)], [.05, .042, .026, .006], '#d9663c', sides=8, flat=.7, up=(0, 1, 0), paint=lambda p, n, c: mix(rgb('#f0c08a'), c, ease(-.3, .3, n.y)))
+        for k in range(4):
+            q = .05 + k * .048
+            m.egg(b, (x * q, .066 - .009 * k, z * q), (.0085, .008, .0085), '#f6d9a8', seg=5, rings=4)
+
+    def f(t):
+        o = {'body': dict(r=(0, 4 * S(t), 0))}
+        for i in range(5):
+            a = math.tau * i / 5
+            q = -9 - 9 * S(t, 1, i / 5)
+            o[f'ray{i}'] = dict(r=(q * math.cos(a), 0, -q * math.sin(a)))
+        return o
+    for n, d in (('idle', 5), ('move', 3), ('flee', 1.4)):
+        m.clip(n, d, f)
+    return m
+
+
+def cigno():
+    m = Model('cigno')
+    m.bone('root', (0, 0, 0))
+    m.bone('body', (0, .1, 0))
+    m.bone('neck1', (0, .2, .24), 'body')
+    m.bone('neck2', (0, .46, .33), 'neck1')
+    m.bone('head', (0, .68, .3), 'neck2')
+    W = '#f7f4ec'
+    sh = lambda p, n, c: mix(rgb('#d3d6d2'), rgb(W), ease(-.5, .35, n.y))  # noqa: E731
+    m.egg('body', (0, .12, 0), (.18, .15, .34), W, seg=16, rings=11, paint=sh, r3=(-6, 0, 0))
+    m.tube('body', [(0, .2, -.24), (0, .29, -.42)], [.09, .015], W, sides=8, flat=.6)
+    nk = lambda p: [('body', max(.001, 1 - ease(.16, .3, p.y))), ('neck1', ease(.16, .3, p.y) * (1 - ease(.38, .52, p.y))), ('neck2', ease(.38, .52, p.y))]  # noqa: E731
+    m.tube('neck1', [(0, .12, .2), (0, .24, .31), (0, .38, .35), (0, .52, .32), (0, .63, .27), (0, .7, .28)], [.1, .06, .045, .04, .038, .04], W, sides=10, bend=nk)
+    m.egg('head', (0, .71, .32), (.045, .048, .07), W, seg=11, rings=8)
+    m.tube('head', [(0, .7, .37), (0, .685, .43), (0, .672, .485)], [.026, .021, .012], '#e0803a', sides=8, flat=.75)
+    m.egg('head', (0, .728, .378), (.017, .02, .02), '#2a2320', seg=7, rings=5)
+    for sx, n in ((1, 'L'), (-1, 'R')):
+        m.egg('head', (sx * .037, .725, .35), (.006, .009, .01), '#2a2320', seg=6, rings=5)
+        b = m.bone('wing' + n, (sx * .12, .22, .12), 'body')
+        m.egg(b, (sx * .15, .19, -.06), (.05, .12, .29), W, r3=(9, sx * -7, sx * -10), seg=12, rings=8, paint=sh)
+        for i in range(5):
+            m.egg(b, (sx * (.165 - .012 * i), .27 - .028 * i, -.2 - .035 * i), (.018, .034, .13), '#fffdf6' if i % 2 else '#e6e6df', r3=(14, sx * -8, 0), seg=7, rings=5)
+        l = m.bone('leg' + n, (sx * .08, .03, -.05), 'body')
+        m.tube(l, [(sx * .08, .04, -.05), (sx * .08, -.1, -.1)], .016, '#3a3632', sides=5)
+        m.plate(l, [(0, 0), (.05, -.1), (-.05, -.1)], .008, '#3a3632', at=(sx * .08, -.1, -.1), r3=(60, 0, 0))
+
+    def idle(t):  # preens, then looks about
+        d = win(t, .5, .58, .78, .86)
+        return {'body': dict(p=(0, .012 * S(t, 2), 0), r=(1.5 * S(t, 2), 0, 0)), 'neck1': dict(r=(-6 + 34 * d, 6 * S(t), 0)), 'neck2': dict(r=(4 + 62 * d, 26 * d, 0)), 'head': dict(r=(8 * S(t, 2) * (1 - d) + 26 * d, 22 * win(t, .1, .16, .34, .42), 0)),
+                'wingL': dict(r=(0, 0, 4 + 5 * d)), 'wingR': dict(r=(0, 0, -4 - 5 * d))}
+
+    def move(t):
+        return {'body': dict(p=(0, .008 * S(t, 2), 0)), 'neck1': dict(r=(-4 + 4 * S(t), 0, 0)), 'neck2': dict(r=(6 - 5 * S(t), 0, 0)), 'wingL': dict(r=(0, -6, 12)), 'wingR': dict(r=(0, 6, -12)), 'legL': dict(r=(30 * S(t), 0, 0)), 'legR': dict(r=(-30 * S(t), 0, 0))}
+
+    def flee(t):
+        a = S(t)
+        return {'body': dict(p=(0, .08 - .05 * a, 0), r=(-4, 0, 0)), 'neck1': dict(r=(42, 0, 0)), 'neck2': dict(r=(26, 0, 0)), 'head': dict(r=(-60, 0, 0)), 'wingL': dict(r=(0, -30, 60 + 44 * a), s=(1, 1.9, 1.3)), 'wingR': dict(r=(0, 30, -60 - 44 * a), s=(1, 1.9, 1.3))}
+    m.clip('idle', 5, idle)
+    m.clip('move', 1.8, move)
+    m.clip('flee', .5, flee)
+    return m
+
+
+def gufo():
+    m = perched('gufo', 1.05, '#b08a5a', '#ead9b4', '#8a6640', .012, '#2a2320', tail=.1)
+    s = 1.05
+    m.lathe('head', (0, .395 * s, .085 * s), [(.082 * s, 0), (.078 * s, .018), (.03 * s, .034), (0, .036)], '#ead9b4', r3=(90, 0, 0), sides=16, paint=lambda p, n, c: rgb('#8a6640') if math.hypot(p.x, p.y - .395 * s) > .072 * s else c)
+    for sx in (-1, 1):
+        m.egg('head', (sx * .032 * s, .405 * s, .117 * s), (.021 * s, .022 * s, .01 * s), '#2a2320', seg=10, rings=6)
+        m.egg('head', (sx * .032 * s, .405 * s, .1235 * s), (.0155 * s, .0165 * s, .008 * s), '#e8c040', seg=9, rings=6)
+        m.egg('head', (sx * .032 * s, .405 * s, .130 * s), (.008 * s, .009 * s, .005 * s), '#1a1614', seg=7, rings=5)
+        m.tube('head', [(sx * .03 * s, .455 * s, .06 * s), (sx * .042 * s, .5 * s, .05 * s)], [.014 * s, .003], '#8a6640', sides=5)
+    for i in range(12):
+        a, y = (i % 4 - 1.5) * .34, .13 + (i // 4) * .05
+        m.egg('body', (math.sin(a) * .082 * s, (y + .012 * (i % 2)) * s, math.cos(a) * .1 * s), (.007 * s, .017 * s, .006 * s), '#8a6640', seg=5, rings=4)
+    m.tube('head', [(0, .395 * s, .118 * s), (0, .372 * s, .135 * s)], [.013 * s, .003], '#3a3230', sides=6)
+    return m
+
+
 ALL = {
     'airone': lambda: wader('airone', .52, (.23, .125), .46, .19, '#8d9aa3', '#e6e4dc', '#6a7884', '#b08a4a', '#dba24a', cap='#2f3438', big=1.25),
     'avocetta': lambda: wader('avocetta', .27, (.15, .078), .16, .15, '#f7f3ea', '#ffffff', '#2f3438', '#8ea6b8', '#2a2320', cap='#2a2320', curve=.55),
@@ -360,7 +474,8 @@ ALL = {
     'fenicottero': lambda: wader('fenicottero', .72, (.24, .14), .62, .13, '#f0a7a0', '#f7c9c0', '#e0707c', '#e0808a', '#f4ead6', headc='#f3b7ae', curve=-1.1, big=1.4, bent=True),
     'martino': lambda: perched('martino', .72, '#2f86b0', '#e0803a', '#23688f', .15, '#2a2320', cheek='#e0803a'),
     'cormorano': lambda: perched('cormorano', 1.5, '#33403c', '#3d4a46', '#27312f', .1, '#c9a24a', spread=True),
-    'granchio': granchio, 'cefalo': cefalo, 'anguilla': anguilla, 'cavalluccio': cavalluccio, 'medusa': medusa, 'testuggine': testuggine, 'libellula': libellula, 'lontra': lontra
+    'granchio': granchio, 'cefalo': cefalo, 'anguilla': anguilla, 'cavalluccio': cavalluccio, 'medusa': medusa, 'testuggine': testuggine, 'libellula': libellula, 'lontra': lontra,
+    'delfino': delfino, 'stella': stella, 'cigno': cigno, 'gufo': gufo
 }
 
 

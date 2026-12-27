@@ -38,12 +38,28 @@ export const PEOPLE = {
     name: 'Nives', role: { it: 'custode di prima', en: 'the keeper before you' }, colour: '#58707f', wish: null, likes: null,
     day: [{ any: ['nives', 'idle'] }, { any: ['nives', 'sit'] }, { any: ['nives', 'look'] }, { any: ['nives', 'sit'] }],
     need: null
+  },
+  // the outer lagoon: they have their own water and do not sign the Pact
+  dora: {
+    name: 'Dora', role: { it: "maestra d'ascia", en: 'boatbuilder' }, colour: '#c0703a', wish: null, likes: 'legno',
+    day: [{ any: ['squeroRiva', 'look'] }, { any: ['squero', 'hammer'] }, { any: ['squeroRiva', 'sit'] }, { any: 'dentro' }], need: null
+  },
+  zeno: {
+    name: 'Zeno', role: { it: 'guardiano del faro', en: 'lighthouse keeper' }, colour: '#46628c', wish: null, likes: 'vetro',
+    day: [{ any: ['faroCasa', 'sit'] }, { any: ['faro', 'look'] }, { any: ['faroCasa', 'idle'] }, { any: ['faro', 'look'] }], need: null
+  },
+  tosca: {
+    name: 'Tosca', role: { it: 'api e cera', en: 'bees and wax' }, colour: '#b08a2c', wish: null, likes: 'fiore',
+    day: [{ any: ['arnie', 'gather'] }, { any: ['chiostro', 'idle'] }, { any: ['convento', 'look'] }, { any: 'dentro' }], need: null
   }
 };
-export const FOLK = Object.keys(PEOPLE);
+export const FOLK = Object.keys(PEOPLE), OUTER = ['dora', 'zeno', 'tosca'];
+/** The people of the village itself: they gather in the square for the feast. */
+export const VILLAGE = FOLK.filter((k) => !OUTER.includes(k));
 /** Door each one goes home to (a key of PLACES). */
-export const DOOR = { bruna: 'piazza', ettore: 'posta', olmo: 'olmo', ide: 'ide', vasco: 'forno', mirta: 'mirta', nives: 'nives' };
-export const SIX = FOLK.filter((k) => k !== 'nives');
+export const DOOR = { bruna: 'piazza', ettore: 'posta', olmo: 'olmo', ide: 'ide', vasco: 'forno', mirta: 'mirta', nives: 'nives', dora: 'squero', zeno: 'faroCasa', tosca: 'chiostro' };
+/** The six who sign the Pact. */
+export const SIX = ['bruna', 'ettore', 'olmo', 'ide', 'vasco', 'mirta'];
 
 /**
  * Small talk. c: conditions, all must hold (see sim/talk.js). The most specific unused line wins.
@@ -67,7 +83,9 @@ export const LINES = {
     { c: { noflag: 'fratelli', aff: 2 }, it: 'Mio fratello canta. Le finestre le ho girate da quella parte apposta. Per controllare, dico.', en: 'My brother sings. I had my windows put on that side. To keep an eye on him, I mean.' },
     { c: { flag: 'fratelli' }, it: 'Ettore è venuto a cena. Ha cantato. Non ho chiuso la finestra.', en: 'Ettore came to dinner. He sang. I did not shut the window.' },
     { c: { step: 10 }, it: "Adesso a mezzogiorno l'acqua scende e nessuno deve chiederlo a nessuno. Mi manca un po' protestare.", en: 'Now the water goes down at noon and nobody has to ask. I rather miss complaining.' },
-    { c: { aff: 4 }, it: "Ti ho messo da parte il primo rastrello che ho usato. È corto. Ero corta anch'io.", en: 'I kept my first rake for you. It is short. So was I.' }
+    { c: { aff: 4 }, it: "Ti ho messo da parte il primo rastrello che ho usato. È corto. Ero corta anch'io.", en: 'I kept my first rake for you. It is short. So was I.' },
+    { c: { quest: 'fiorsale' }, it: 'Il fior di sale lo tengo in un barattolo. Non lo vendo. Lo guardo.', en: 'I keep the flower of salt in a jar. I do not sell it. I look at it.' },
+    { c: { quest: 'suona' }, it: 'Cinque campane. Alla quinta mi giro dall\'altra parte. Ma la ascolto.', en: 'Five bells. At the fifth I roll over. But I listen.' }
   ],
   ettore: [
     { it: "Posta per te! No, scherzo. Però ho provato l'effetto e funziona.", en: 'Mail for you! No, I am joking. But I tested the feeling and it works.' },
@@ -87,7 +105,9 @@ export const LINES = {
     { c: { noflag: 'fratelli', aff: 2 }, it: "Bruna non riceve posta. Io passo lo stesso davanti alla porta. Rallento, ecco.", en: 'Bruna never gets mail. I go past her door anyway. I slow down, that is all.' },
     { c: { flag: 'fratelli' }, it: 'Bruna mi ha corretto una strofa. Diciannove anni che la cantavo sbagliata e lei zitta!', en: 'Bruna corrected one of my verses. Nineteen years I sang it wrong and she never said!' },
     { c: { step: 10 }, it: "L'altro giorno ho portato una lettera a Nives. L'aveva scritta lei a se stessa per vedere se il servizio funziona.", en: 'I took Nives a letter the other day. She had written it to herself, to see if the service works.' },
-    { c: { aff: 4 }, it: 'Una strofa parla di te. Non fa rima con niente, quindi è la migliore.', en: 'One verse is about you. It rhymes with nothing, so it is the best one.' }
+    { c: { aff: 4 }, it: 'Una strofa parla di te. Non fa rima con niente, quindi è la migliore.', en: 'One verse is about you. It rhymes with nothing, so it is the best one.' },
+    { c: { quest: 'posta' }, it: 'Il giro lungo! Zeno mi aspetta con l\'orologio in mano. Che uomo caloroso.', en: 'The long round! Zeno waits for me watch in hand. Such a warm man.' },
+    { c: { flag: 'vela' }, it: 'Una vela rossa. Adesso ti vedono arrivare tutti. Io ho dovuto imparare a cantare.', en: 'A red sail. Now everyone can see you coming. I had to learn to sing.' }
   ],
   olmo: [
     { it: "Domanda numero 214: se l'acqua scende, dove va la parte che scende?", en: 'Question number 214: when the water goes down, where does the down part go?' },
@@ -107,7 +127,9 @@ export const LINES = {
     { c: { placed: 'banderuola' }, it: 'Il pesce banderuola guarda sempre dove va il vento. Io lo saluto quando si gira.', en: 'The weathervane fish always looks where the wind is going. I wave when it turns round.' },
     { c: { met: true }, it: "Hai scelto la mia acqua. Lo scrivo nel quaderno sotto \"giorni\".", en: 'You picked my water. I am writing it down under "days".' },
     { c: { step: 10 }, it: 'Nives ha risposto a undici domande. Alla dodicesima ha detto "non lo so". È la mia preferita.', en: 'Nives answered eleven questions. To the twelfth she said "I do not know". That one is my favourite.' },
-    { c: { aff: 4 }, it: 'Domanda 300. Era importante, l\'ho tenuta per te: resti?', en: 'Question 300. An important one, I saved it for you: are you staying?' }
+    { c: { aff: 4 }, it: 'Domanda 300. Era importante, l\'ho tenuta per te: resti?', en: 'Question 300. An important one, I saved it for you: are you staying?' },
+    { c: { quest: 'museo' }, it: 'Oggi il museo ha avuto quattro visitatori. Tre erano granchi.', en: 'The museum had four visitors today. Three were crabs.' },
+    { c: { quest: 'suona' }, it: 'La quinta campana la aspetto sveglio. Poi mi addormento un secondo prima. Sempre.', en: 'I stay awake for the fifth bell. Then I fall asleep one second before. Every time.' }
   ],
   ide: [
     { it: 'Una rete è fatta quasi tutta di buchi. Il lavoro è decidere dove metterli.', en: 'A net is mostly holes. The work is deciding where they go.' },
@@ -126,7 +148,9 @@ export const LINES = {
     { c: { noflag: 'isola', aff: 3 }, it: 'Di notte, a sud, vedo una lucina. Il dottore dice che sono gli occhi. Il dottore non abita qui.', en: 'At night, to the south, I see a small light. The doctor says it is my eyes. The doctor does not live here.' },
     { c: { step: 10 }, it: "Con Nives giochiamo a carte. Bariamo tutt'e due, quindi è regolare.", en: 'Nives and I play cards. We both cheat, so it is fair.' },
     { c: { flag: 'fratelli' }, it: 'Bruna ed Ettore di nuovo a tavola insieme. Ho dovuto rifare i posti. Che bella fatica.', en: 'Bruna and Ettore at the same table again. I had to lay the places anew. What a lovely chore.' },
-    { c: { aff: 4 }, it: "Sulla tua corda ci sono i miei nodi. Tirali quando non sai che fare: tengono.", en: 'Some of the knots on your cord are mine. Pull on them when you are lost: they hold.' }
+    { c: { aff: 4 }, it: "Sulla tua corda ci sono i miei nodi. Tirali quando non sai che fare: tengono.", en: 'Some of the knots on your cord are mine. Pull on them when you are lost: they hold.' },
+    { c: { quest: 'suona' }, it: 'La sento tutte le notti e so che siamo tutti a casa. Prima contavo le finestre.', en: 'I hear it every night and I know we are all home. I used to count the windows.' },
+    { c: { flag: 'vela' }, it: 'Ti ho visto passare con lo scialle di mia madre in cima all\'albero. Sarebbe stata insopportabile per una settimana.', en: 'I saw you go by with my mother\'s shawl at the top of the mast. She would have been unbearable for a week.' }
   ],
   vasco: [
     { it: "Buonasera. Attenzione: è caldo. Tutto. Anche quello che non sembra.", en: 'Good evening. Careful: it is hot. All of it. Even the things that do not look it.' },
@@ -143,7 +167,8 @@ export const LINES = {
     { c: { placed: 'vetrata' }, it: 'La luce che passa dalla tua vetrata non è mia né tua. È questo il bello.', en: 'The light through your glass panel is neither mine nor yours. That is the point.' },
     { c: { met: true }, it: "Acqua buona, stanotte. Ho fatto un bicchiere dritto. Uno.", en: 'Good water tonight. I made a straight glass. One.' },
     { c: { step: 10 }, it: 'Nives ha voluto un bicchiere storto. Dice che quelli dritti li ha già visti.', en: 'Nives asked for a crooked glass. She says she has seen the straight ones.' },
-    { c: { aff: 4 }, it: "Una volta ho provato a dormire di notte. Il silenzio faceva rumore. Adesso penso che potrei riprovare.", en: 'I once tried sleeping at night. The silence was loud. I think I could try again now.' }
+    { c: { aff: 4 }, it: "Una volta ho provato a dormire di notte. Il silenzio faceva rumore. Adesso penso che potrei riprovare.", en: 'I once tried sleeping at night. The silence was loud. I think I could try again now.' },
+    { c: { flag: 'faro' }, it: 'Il faro mi passa sul muro ogni ventidue secondi. Non conto più le ore. Conto lui.', en: 'The beam crosses my wall every twenty-two seconds. I no longer count the hours. I count that.' }
   ],
   mirta: [
     { it: 'Hai mangiato? Non era una domanda.', en: 'Have you eaten? That was not a question.' },
@@ -163,7 +188,8 @@ export const LINES = {
     { c: { met: true }, it: "Giusta, l'acqua. Giusta di sale, giusta di altezza. Stasera ti metto da parte la crosta.", en: 'The water is right. Right salt, right height. I will keep you the crust tonight.' },
     { c: { drew: 'testuggine' }, it: 'Hai disegnato la testuggine? È la mia. Cioè, io sono la sua.', en: 'You drew the terrapin? She is mine. That is, I am hers.' },
     { c: { step: 10 }, it: "Nives ha detto che la mia zuppa è cambiata. Diciannove anni per una critica. Mi mancava.", en: 'Nives says my soup has changed. Nineteen years for one bit of criticism. I had missed it.' },
-    { c: { aff: 4 }, it: "A tavola adesso ho una sedia che è la tua. Non è che ci sia scritto. Però non ci si siede nessuno.", en: 'There is a chair at my table that is yours now. It is not written anywhere. But nobody else sits in it.' }
+    { c: { aff: 4 }, it: "A tavola adesso ho una sedia che è la tua. Non è che ci sia scritto. Però non ci si siede nessuno.", en: 'There is a chair at my table that is yours now. It is not written anywhere. But nobody else sits in it.' },
+    { c: { quest: 'cena' }, it: 'Zeno mi ha chiesto la ricetta. Gliel\'ho data. Mi ha chiesto a che ora. A che ora! Una ricetta!', en: 'Zeno asked me for the recipe. I gave it to him. He asked what time. What time! A recipe!' }
   ],
   nives: [
     { it: 'Ho tenuto quella ruota per trent\'anni. Il segreto è che cigola. Se non cigola, preoccupati.', en: 'I kept that wheel for thirty years. The secret is that it creaks. If it stops creaking, worry.' },
@@ -174,5 +200,47 @@ export const LINES = {
     { c: { level: 1 }, it: "La mezza. La mia vecchia bugia. Presa ogni tanto, però, è una buona acqua.", en: 'Half water. My old lie. Taken now and then, though, it is good water.' },
     { c: { phase: 3 }, it: 'La lucina la lascio accesa. Ide ci è affezionata, dice che le tiene compagnia agli occhi.', en: 'I leave the little light on. Ide is fond of it, she says it keeps her eyes company.' },
     { c: { placed: 'cannocchiale' }, it: "Il cannocchiale guardalo anche dalla parte sbagliata. Ogni tanto fa bene vedere le cose piccole.", en: 'Look through the wrong end of that spyglass too. It does you good to see things small.' }
+  ],
+  dora: [
+    { it: "Una barca storta va dritta, se chi rema lo sa.", en: 'A crooked boat goes straight, if the rower knows it.' },
+    { it: "Misuro tutto a palmi. I miei. Se la barca è per uno con le mani piccole, si arrangia.", en: 'I measure everything in hand spans. Mine. If the customer has small hands, tough.' },
+    { it: "Il chiodo buono lo senti dal suono. Quello cattivo lo senti dal dito.", en: 'A good nail you can tell by the sound. A bad one you can tell by the thumb.' },
+    { it: "Passami quello. No, quello. No, lascia, lo prendo io, ma apprezzo.", en: 'Pass me that. No, that. No, never mind, I will get it, but I appreciate it.' },
+    { c: { level: 0 }, it: "Bassa! Tutte le mie barche sedute. Sembra una sala d'aspetto.", en: 'Low water! All my boats sitting down. It looks like a waiting room.' },
+    { c: { level: 2 }, it: "Con l'alta lo scivolo se lo beve la laguna. Si vara senza spingere: è il giorno dei pigri.", en: 'At high water the lagoon drinks my slipway. You launch without pushing: a day for the lazy.' },
+    { c: { weather: 'pioggia' }, it: "Il legno beve, si gonfia e chiude le fessure. Dovremmo prendere esempio.", en: 'Wood drinks, swells and closes its own cracks. We should take note.' },
+    { c: { weather: 'vento' }, it: "Vento da vela. Se resti a terra oggi, ti tolgo il saluto fino a domani.", en: 'Sailing wind. Stay ashore today and I will not speak to you until tomorrow.' },
+    { c: { flag: 'vela' }, it: "Come va la vela? Se tira a sinistra è colpa tua. Se tira a destra è colpa del vento.", en: 'How is the sail? If it pulls left, that is you. If it pulls right, that is the wind.' },
+    { c: { quest: 'chiglie' }, it: "Ho letto i tre nomi a voce alta, stamattina. Lo scafo nuovo ha scricchiolato. Ascoltava.", en: 'I read the three names aloud this morning. The new hull creaked. It was listening.' },
+    { c: { quest: 'cena' }, it: "Mirta mi ha dato il pane da portare via. Me lo sono mangiato in barca. Era lontana, la barca.", en: 'Mirta gave me bread to take home. I ate it in the boat. It is a long way, by boat.' },
+    { c: { aff: 3 }, it: "Lo scafo sullo scivolo non è di nessuno. Lo faccio per vedere se mi viene. Se viene, ha il tuo nome a prua. Piccolo.", en: 'The hull on the slip is nobody\'s. I am building it to see if I can. If I can, it will have your name on the bow. Small.' }
+  ],
+  zeno: [
+    { it: "Ore diverse dalle solite: visita. Lo annoto.", en: 'At an unusual hour: a visitor. I will make a note.' },
+    { it: "Da qui si vede tutto. È il motivo per cui ci si sente poco.", en: 'From here you can see everything. That is why you hear so little.' },
+    { it: "Ho contato i gradini del faro ogni giorno per dodici anni. Sono sempre novantasei. Un giorno novantasette: ero stanco.", en: 'I have counted the lighthouse steps every day for twelve years. Always ninety-six. Once, ninety-seven: I was tired.' },
+    { it: "Il mare non è vuoto. È solo pieno di cose che non ti riguardano.", en: 'The sea is not empty. It is just full of things that do not concern you.' },
+    { c: { level: 0 }, it: "Bassa. Il Lido cresce di quaranta metri. Lo scrivo a matita, tanto poi cambia.", en: 'Low water. The beach grows by forty metres. I write it in pencil, since it will change.' },
+    { c: { level: 2 }, it: "Alta. La diga lavora. Se appoggi l'orecchio la senti pensare.", en: 'High water. The dam is working. Put your ear to it and you can hear it think.' },
+    { c: { weather: 'nebbia' }, it: "Visibilità: la mia mano. Presenza della mano: confermata.", en: 'Visibility: my hand. Presence of hand: confirmed.' },
+    { c: { phase: 3, noflag: 'faro' }, it: "Di notte salgo lo stesso. Il buio va sorvegliato quanto la luce.", en: 'I still go up at night. The dark needs watching as much as the light.' },
+    { c: { phase: 3, flag: 'faro' }, it: "Ventidue secondi per giro. Quando passa sul forno, quel signore spegne e riaccende. Ci parliamo.", en: 'Twenty-two seconds a turn. When it passes the kiln, that gentleman switches off and on again. We talk.' },
+    { c: { quest: 'censimento' }, it: "Alla voce \"animali\" ora c'è scritto sette. La guardo spesso. È una bella cifra.", en: 'Under "animals" it now says seven. I look at it often. It is a handsome figure.' },
+    { c: { quest: 'cena' }, it: "Tre ore e venti di assenza. Al ritorno il faro c'era ancora. Sto rivalutando molte cose.", en: 'Three hours and twenty minutes away. When I got back the lighthouse was still here. I am reconsidering many things.' },
+    { c: { aff: 3 }, it: "Ho aperto una colonna nuova nel registro. In alto c'è scritto \"visite del custode\". È la colonna che controllo per prima.", en: 'I opened a new column in the log. The heading is "keeper\'s visits". It is the one I check first.' }
+  ],
+  tosca: [
+    { it: "Piano, piano. Non perché pungono: perché stanno raccontando.", en: 'Gently, gently. Not because they sting: because they are telling a story.' },
+    { it: "Ero venuta qui per una settimana. Poi una regina ha sciamato e mi è sembrato scortese andare via.", en: 'I came here for one week. Then a queen swarmed and it seemed rude to leave.' },
+    { it: "Alle api si dice tutto: chi nasce, chi parte, chi arriva. Tu eri nelle notizie di stamattina.", en: 'You tell bees everything: who is born, who leaves, who arrives. You were in this morning\'s news.' },
+    { it: "Il rosmarino l'hanno piantato le suore. L'ho lasciato fare. Adesso comanda lui.", en: 'The nuns planted the rosemary. I let it get on with it. Now it is in charge.' },
+    { c: { level: 0 }, it: "Con la bassa si sente l'odore del fondo. Alle ragazze non piace. A me sì: sa di verità.", en: 'At low water you can smell the bottom. The girls dislike it. I do not: it smells of truth.' },
+    { c: { level: 2 }, it: "Con l'alta la mia isola diventa un cappello. Ci si sta bene, sotto un cappello.", en: 'At high water my island turns into a hat. It is nice, living under a hat.' },
+    { c: { weather: 'pioggia' }, it: "Quando piove restano in casa e fanno le pulizie. Migliori di molti.", en: 'When it rains they stay in and clean the house. Better than most.' },
+    { c: { season: 3 }, it: "D'inverno si stringono in una palla e a turno stanno al centro. Nessuno resta fuori due volte.", en: 'In winter they huddle in a ball and take turns in the middle. Nobody stays outside twice.' },
+    { c: { quest: 'api' }, it: "Il miele di barena sa di viola e di sale. Come certe persone.", en: 'Marsh honey tastes of purple and salt. Like some people.' },
+    { c: { quest: 'candele' }, it: "Ogni tanto le accendo io, adesso. Ho scoperto che la sedia ascoltava.", en: 'Now and then I light them myself. It turns out the chair was listening.' },
+    { c: { quest: 'suona' }, it: "La quinta campana? Le api si fermano un secondo. Tutte. Poi riprendono.", en: 'The fifth bell? The bees stop for one second. All of them. Then they go on.' },
+    { c: { aff: 3 }, it: "Le ragazze ti hanno dato un nome. Non si può dire a voce, ci vuole il sedere. Però è un bel nome.", en: 'The girls have given you a name. It cannot be said aloud, you need a behind for it. But it is a good name.' }
   ]
 };
