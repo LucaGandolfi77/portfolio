@@ -38,7 +38,7 @@ const enPath = path.join(root, 'src/subtitles/captions.en.json');
 if (existsSync(enPath)) {
   const previous = readJson<{
     subtitle?: string;
-    captions?: Array<{ speaker?: string; text?: string }>;
+    captions?: Array<{ speaker?: string; text?: string; source?: string }>;
   }>('src/subtitles/captions.en.json');
   const prev = previous.captions ?? [];
   if (prev.length !== film.captions.length) {
@@ -46,12 +46,22 @@ if (existsSync(enPath)) {
       `captions.en.json ha ${prev.length} sottotitoli ma il film ne ha ${film.captions.length}: aggiorna le traduzioni inglesi.`,
     );
   }
+  // ogni traduzione ricorda la battuta italiana da cui viene: se il copione
+  // cambia, la build si ferma invece di mettere un testo vecchio su una battuta nuova
+  const stale = film.captions
+    .map((caption, index) => (prev[index]?.source === caption.text ? -1 : index))
+    .filter((index) => index >= 0);
+  if (stale.length) {
+    throw new Error(
+      `captions.en.json: ${stale.length} traduzioni non corrispondono più al copione (sottotitoli ${stale.slice(0, 12).join(', ')}${stale.length > 12 ? ', …' : ''}). Traducile e aggiorna il campo "source".`,
+    );
+  }
   const enCaptions = film.captions.map((caption, index) => {
     const old = prev[index];
     if (!old || typeof old.text !== 'string' || old.text.trim().length === 0) {
       throw new Error(`Traduzione inglese mancante per il sottotitolo ${index}.`);
     }
-    return { ...caption, text: old.text };
+    return { ...caption, text: old.text, source: caption.text };
   });
   const enPayload = {
     language: 'en',

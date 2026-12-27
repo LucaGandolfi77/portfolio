@@ -117,7 +117,12 @@ export class Sea extends BaseEnvironment {
       rimPosition: [0, 6, -20],
     });
 
-    addDiorama(this.group, 'scene_shore');
+    const diorama = addDiorama(this.group, 'scene_shore');
+    // The sixth sea stack stood on the boat's route and hid Astolfo at the
+    // turning point of the act; it now rises well off the port side.
+    const stack = diorama ? findNode(diorama, /^Shore_Stack6$/) : null;
+    const band = diorama ? findNode(diorama, /^Shore_StackBand6$/) : null;
+    for (const node of [stack, band]) if (node) node.position.x -= 5.5;
     this.sea = new OblivionSea({ size: 400, segments: 84 });
     this.sea.mesh.position.set(0, 0.03, -30);
     this.group.add(this.sea.mesh);
@@ -148,10 +153,11 @@ export class Sea extends BaseEnvironment {
     // The shelf-boat
     this.boat = addModel(this.group, 'barca', [0.2, 0.05, -3.4], 0, 1.0);
     if (this.boat) {
-      const glow = createGlowSprite('#ffbe5c', 1.7, 0.42);
+      // a small halo: the prow lantern sits behind Astolfo's head in most coverage
+      const glow = createGlowSprite('#ffbe5c', 1.0, 0.3);
       glow.position.set(0, 2.48, 1.86);
       this.boat.add(glow);
-      const light = new THREE.PointLight(0xffb460, 8, 20, 2);
+      const light = new THREE.PointLight(0xffb460, 5, 20, 2);
       light.position.set(0, 2.74, 1.86);
       this.boat.add(light);
       const oarL = findNode(this.boat, /Barca_OarL$/);
@@ -326,6 +332,7 @@ export class Sea extends BaseEnvironment {
       this.boatYaw = yaw;
 
       for (const oar of this.oars) {
+        // keep 3.3 in step with OAR_RATE in compileScreenplay.ts (oar foley)
         oar.rotation.x = Math.sin(t * 3.3) * 0.45;
       }
 
@@ -410,7 +417,10 @@ export class Sea extends BaseEnvironment {
         a + Math.PI / 2,
         Math.cos(t * 4.4 + moth.phase) * 0.3,
       );
-      moth.object.visible = outward > 0.05;
+      // A moth that drifts into the lens shrinks away instead of filling the frame
+      const near = moth.object.position.distanceTo(this.viewer);
+      moth.object.scale.setScalar(Math.min(1, Math.max(0, (near - 1.2) / 1.6)));
+      moth.object.visible = outward > 0.05 && near > 1.2;
     }
     for (const f of this.fish) {
       const a = f.phase + t * f.speed;

@@ -10,10 +10,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (  # noqa: E402
-    G, bm_terrain, box, cone, crescent, cyl, empty, export_glb, leaf, make_mesh_multi, mat, out_dir, reset, sphere, star, torus,
+    G, bm_terrain, box, cone, configure, crescent, cyl, drop, empty, export_glb, find, foliate, fuse, leaf, make_mesh_multi, mat,
+    out_dir, reset, rough, sheet, sphere, star, torus, tube, tufts,
+    wanted,
 )
 
 OUT = out_dir()
+configure(tol=0.017, bevel=0.03, ao=2.4, ao_strength=0.85, max_segs=36)
 PI = math.pi
 
 
@@ -84,7 +87,7 @@ def build_valley():
             return 2
         return 3 if (math.sin(x * 0.31 + z * 0.22) > 0.45 and d > 12) else 0
 
-    bm = bm_terrain(90, 80, 34, 30, height, col)
+    bm = bm_terrain(90, 80, 72, 64, height, col)
     make_mesh_multi("Valley_Terrain", bm, [earth, pathm, hill, earth_l], smooth=False)
 
     # ------------------------------------------------------------ Orlando's stone ring
@@ -271,6 +274,26 @@ def build_valley():
         leaf(f"Relic_Pennon{k}", 0.52, 0.22, 0.035, verm if k % 2 == 0 else teal, (lx + 0.22, ry_ + lh * 0.78, lz + 0.04), rot=(-0.3, 0, 2.4 + k * 0.4))
     sphere("Relic_Helm", 0.42, 0.4, 0.46, stone_d, (rx_ - 0.15, ry_ + 0.35, rz_ + 1.55), rot=(0.2, 0.5, 0.3), ico=True)
     box("Relic_HelmCrest", (0.09, 0.36, 0.62), glyph, (rx_ - 0.15, ry_ + 0.62, rz_ + 1.5), rot=(0.2, 0.5, 0.3), bevel=0.02)
+
+    # ---- sculpt pass: living bark, leafy crowns, weathered stone, cloth that hangs
+    for name, size in (("Valley_Tree", 1.0), ("Valley_TreeB", 0.8), ("Valley_TreeC", 0.85), ("Valley_TreeD", 0.72)):
+        fuse(f"{name}_Wood", rf"^{name}_(Trunk|Branch|Root)\d$", voxel=0.075 * size, smooth=3, tris=2600)
+        rough(rf"^{name}_Wood$", 0.05 * size, 0.3, cuts=0)
+        foliate(rf"^{name}_Canopy\d$", 26, 0.24 * size)
+    tufts(r"^Valley_Grass\d+$")
+    rough(r"^Valley_(Menhir\d+|FallenStone\d|Slab)$", 0.05, 0.45, cuts=2)
+    rough(r"^Valley_Spire\d$", 0.75, 2.6, cuts=3)
+    rough(r"^Valley_(RuinPillar\d|ArchPillar-?1|Arch|TowerBody|TowerBase)$", 0.045, 0.5, cuts=1)
+    drop(r"^WarBanner_(Cloth\d_\d|Tatter\d)$")
+    for i, (bx, bz, bh, colour, lean) in enumerate(banner_specs):
+        by = height(bx, bz) + bh * 0.85
+        rows = []
+        for v in range(13):
+            t = v / 12
+            rows.append([(bx + 0.02 + 1.05 * u, by - 1.75 * t - (0.32 * abs(math.sin(u * 9.5 + i)) if v == 12 else 0),
+                          bz + 0.03 + 0.13 * t * math.sin(u * 6.5 + t * 4.2 + i)) for u in [k / 12 for k in range(13)]])
+        sheet(f"WarBanner_Drape{i}", rows, colour, 0.02)
+        star(f"WarBanner_Device{i}", 8, 0.27, 0.12, 0.06, gold if colour != gold else verm, (bx + 0.55, by - 0.75, bz + 0.09))
 
     export_glb("scene_valley.glb", OUT)
 
@@ -547,6 +570,24 @@ def build_ascent():
     tiny_islet("Sky_IsletB", 29, 15.5, -13, 1.9, 3.0, "lantern")
     tiny_islet("Sky_IsletC", -23, 26.5, -32, 1.5, 2.6, "crystal")
     tiny_islet("Sky_IsletD", 16, 19.5, -40, 1.4, 2.4, "ruin")
+
+    # ---- sculpt pass: cumulus clouds, leafy crowns, layered pines
+    for i, (cx, cy, cz, cr) in enumerate(cloud_specs):
+        for k in range(9):
+            a = k * 2.4 + i
+            far = 0.25 + 0.55 * ((k * 0.37 + i * 0.21) % 1)
+            q = cr * (0.34 - 0.16 * far)
+            sphere(f"Cloud{i}_P{k}", q, q * 0.8, q, cloud, (cx + math.cos(a) * cr * far, cy + cr * 0.2 * (1 - far * 0.6), cz + math.sin(a) * cr * far * 0.7))
+        fuse(f"Cloud{i}_Mass", rf"^Cloud{i}_[A-D]$|^Cloud{i}_P\d$", voxel=cr * 0.055, smooth=3, tris=1500, material=[cloud, cloud_l, cloud_p][i % 3])
+    foliate(r"^Tree[AD]_Leaf\d$", 34, 0.17)
+    drop(r"^PineB(Top)?\d$")
+    for i, (px, pz, ps) in enumerate(((2.6, -20.2, 1.1), (3.7, -25.6, 1.0), (9.4, -24.4, 1.15), (8.6, -20.6, 0.9), (5.4, -27.2, 1.0))):
+        for k in range(5):
+            r = (1.0 - k * 0.17) * ps
+            y = 10.4 + k * 0.78 * ps
+            rows = [[(px + math.sin(j * PI / 9) * r * f * (1 if j % 2 else 0.8), y + dy * ps - (0.12 if j % 2 else 0) * f, pz + math.cos(j * PI / 9) * r * f * (1 if j % 2 else 0.8)) for j in range(19)]
+                    for f, dy in ((0.04, 1.15), (0.5, 0.5), (1.0, 0.0))]
+            sheet(f"PineB{i}_Tier{k}", rows, leaf_m if k % 2 else leaf_m2, 0.05)
 
     export_glb("scene_ascent.glb", OUT)
 
@@ -1174,6 +1215,32 @@ def build_shore():
     sphere("Drowned_B_Orb", 0.46, 0.46, 0.46, bright, (-12.4, 7.0, -77.8), ico=True)
     star("Drowned_B_Star", 6, 0.46, 0.18, 0.12, bright, (-16.9, 10.0, -81.7))
 
+    # ---- sculpt pass: eroded stacks, sails full of old wind, a rounded wreck
+    rough(r"^Shore_(Stack\d|ArchPillar\d|ArchTop)$", 0.34, 1.3, cuts=2)
+    rough(r"^(Lighthouse|Guardian)_Rock\d$", 0.2, 0.9, cuts=1)
+    drop(r"^Shore_WreckSail\d$|^Shore_WreckHull$")
+    for i, (sx, sy, sz, sw, sh, rz) in enumerate(((0.6, 6.2, 0.1, 2.0, 3.6, 0.06), (-1.4, 5.6, -0.2, 1.6, 2.5, -0.18), (1.9, 5.4, 0.2, 1.0, 2.1, 0.22))):
+        rows = []
+        for v in range(11):
+            t = v / 10
+            row = []
+            for h in range(9):
+                u = h / 8 - 0.5
+                x, y = u * sw, (0.5 - t) * sh - (0.35 * abs(math.sin(h * 2.1 + i)) if v == 10 else 0)
+                row.append((mx + sx + x * math.cos(rz) - y * math.sin(rz), sy + x * math.sin(rz) + y * math.cos(rz), mz + sz + 0.3 + 0.45 * math.sin(t * PI) * (1 - 3 * u * u)))
+            rows.append(row)
+        sheet(f"Shore_WreckSail{i}", rows, cream if i == 0 else mat("sho_saild", "#c8b797", rough=0.9), 0.03)
+    for side in (-1, 1):
+        for k in range(5):
+            a0, a1 = k * PI / 10, (k + 1) * PI / 10 + 0.04
+            rows = []
+            for j in range(11):
+                t = j / 5 - 1
+                b = 1.35 * (1 - 0.92 * abs(t) ** 2.6)
+                rows.append([(mx - 0.8 + t * 3.5, 1.3 + 0.5 * t * t - (1.9 + 0.3 * t * t) * math.cos(a) + 0.35 * t, mz - 0.4 + side * b * math.sin(a) - t * 1.2) for a in (a0, (a0 + a1) / 2, a1)])
+            if not (side == 1 and k == 3):  # the missing strake
+                sheet(f"Shore_WreckStrake{side}_{k}", rows, wood_d if k % 2 else wood, 0.08)
+
     export_glb("scene_shore.glb", OUT)
 
 
@@ -1531,7 +1598,7 @@ def build_dawn():
     rng = random.Random(606)
     meadow = mat("dawn_meadow", "#617052", rough=0.94)
     meadow_l = mat("dawn_meadowl", "#7c8c66", rough=0.94)
-    hill = mat("dawn_hill", "#4a5a46", rough=0.94)
+    hill = mat("dawn_hill", "#4a5a46", rough=0.94, surf="foliage")
     dirt = mat("dawn_dirt", "#b89b74", rough=0.94)
     stone = mat("dawn_stone", "#9a9286", rough=0.88)
     stone_d = mat("dawn_stoned", "#7a746a", rough=0.9)
@@ -1572,7 +1639,7 @@ def build_dawn():
             return 2
         return 0 if (int(x * 0.12 + z * 0.15) % 3 != 0) else 3
 
-    bm = bm_terrain(90, 80, 36, 32, height, col)
+    bm = bm_terrain(90, 80, 72, 64, height, col)
     make_mesh_multi("Dawn_Terrain", bm, [meadow, dirt, hill, meadow_l], smooth=False)
 
     # extra distant rolling ridges framing the horizon
@@ -1894,14 +1961,27 @@ def build_dawn():
     for sx in (-1, 0, 1):
         cone(f"Cart_ForkTine{sx}", 0.04, 0.38, gold, (2.62 + sx * 0.1, 3.08 - abs(sx) * 0.03, 0.48 + sx * 0.12), rot=(0.2 * sx, 0, -0.35), segs=5, parent=cart)
 
+    # ---- sculpt pass: one living oak, orchard crowns in leaf, meadow tufts
+    fuse("Dawn_TreeWood", r"^Dawn_Tree(Trunk|Branch|Root)\d$|^Dawn_TreeBranchTip\d$", voxel=0.085, smooth=3, tris=3600)
+    rough(r"^Dawn_TreeWood$", 0.05, 0.35, cuts=0)
+    foliate(r"^Dawn_TreeCanopy\d$", 13, 0.33, limit=300)
+    foliate(r"^Dawn_Tree(Left|Right|Far|East)_Leaf\d$", 18, 0.25, limit=190)
+    foliate(r"^Dawn_Bush\d_\d$", 34, 0.16, limit=170)
+    tufts(r"^Dawn_Grass\d+$", blades=7)
+    rough(r"^Dawn_Haystack[AB]$", 0.09, 0.35, cuts=1)
+
     export_glb("scene_dawn.glb", OUT)
 
 
 if __name__ == "__main__":
-    build_valley()
-    build_ascent()
-    build_archive()
-    build_shore()
-    build_carnival()
-    build_dawn()
-    print("[build_environments] done")
+    # optional filter after the output folder, e.g. `-- out astolfo giovanni`
+    for build, args in (
+        (build_valley, ()),
+        (build_ascent, ()),
+        (build_archive, ()),
+        (build_shore, ()),
+        (build_carnival, ()),
+        (build_dawn, ()),
+    ):
+        if wanted(build.__name__, *args):
+            build(*args)

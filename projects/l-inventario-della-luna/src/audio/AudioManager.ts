@@ -6,6 +6,7 @@ import type {
 } from '../data/types';
 import type { Settings } from '../utils/storage';
 import type { Lang } from '../i18n';
+import captionsEn from '../subtitles/captions.en.json';
 import { generateScore } from './Music';
 import type { MusicEvent } from './Music';
 import { SfxPlayer } from './Sfx';
@@ -31,6 +32,20 @@ interface AmbiencePreset {
   hum: number;
   air: number;
 }
+
+/** Room size per ambience: [music reverb return, sfx send]. Open air is dry, the archive rings. */
+const ROOMS: Record<AmbienceId, [number, number]> = {
+  valleyStorm: [0.2, 0.06],
+  nightSky: [0.34, 0.1],
+  chariotFire: [0.26, 0.08],
+  lunarArchive: [0.42, 0.26],
+  lunarWind: [0.3, 0.12],
+  oblivionShore: [0.3, 0.14],
+  oblivionSea: [0.4, 0.2],
+  carnivalNight: [0.24, 0.1],
+  dawnCalm: [0.18, 0.05],
+  silence: [0.3, 0.1],
+};
 
 const PRESETS: Record<AmbienceId, AmbiencePreset> = {
   valleyStorm: { wind: 1.2, city: 0.85, crickets: 0.05, water: 0.1, hum: 0.7, air: 0.35 },
@@ -65,8 +80,11 @@ export class AudioManager {
   private initialized = false;
   private activeMusic = new Set<AudioScheduledSourceNode>();
   private speed = 1;
-  private duckTimer = 0;
-  private ducked = false;
+  private ducked: boolean | null = null;
+  private lang: Lang = 'it';
+  /** English text of each line, by dialogue id (captions follow the dialogue one to one). */
+  private readonly english = new Map<string, string>();
+  private dialogueIndex = 0;
 
   constructor(film: CompiledFilm, settings: Settings) {
     this.film = film;
@@ -78,6 +96,12 @@ export class AudioManager {
     this.voices.setEnabled(settings.voices);
     this.voices.setMuted(settings.muted);
     this.voices.setLanguage(settings.language);
+    this.lang = settings.language;
+    const english = (captionsEn as { captions: Array<{ start: number; text: string }> }).captions;
+    film.dialogue.forEach((line, index) => {
+      const caption = english[index];
+      if (caption && Math.abs(caption.start - line.start) < 0.01) this.english.set(line.id, caption.text);
+    });
   }
 
   init(): boolean {
@@ -121,7 +145,6 @@ export class AudioManager {
   pause(): void {
     this.playing = false;
     this.voices.cancel();
-    this.releaseDuck();
     this.stopActiveSources();
     if (this.context && this.context.state === 'running') {
       void this.context.suspend();
@@ -130,9 +153,10 @@ export class AudioManager {
 
   seek(time: number): void {
     this.filmTime = Math.max(0, time);
-    this.releaseDuck();
     this.stopActiveSources();
     this.voices.cancel();
+    this.ducked = null;
+    this.dialogueIndex = 0;
     this.musicIndex = this.firstIndexAtOrAfter(this.score, this.filmTime);
     this.sfxIndex = this.firstIndexAtOrAfter(this.film.sfx, this.filmTime);
     if (this.context && this.currentAmbience) {
@@ -149,6 +173,7 @@ export class AudioManager {
 
     const ambience = this.ambienceAt(time);
     if (ambience !== this.currentAmbience) this.setAmbience(ambience, false);
+    this.updateDucking(time);
 
     if (!playing || this.context.state !== 'running') return;
 
@@ -201,43 +226,18 @@ export class AudioManager {
 
   speak(line: CompiledDialogue): void {
     if (!this.playing) return;
-    const spoke = this.voices.speak(line.text, line.speaker);
-    if (spoke) {
-      const durationMs = Math.max(900, ((line.end - line.start) * 1000) / Math.max(0.75, this.speed) + 280);
-      this.duckFor(durationMs);
-    }
+    // ducking follows the screenplay in updateDucking(), so it also covers silent voices
+    const text = this.lang === 'en' ? (this.english.get(line.id) ?? line.text) : line.text;
+    this.voices.speak(text, line.speaker);
   }
 
   cancelVoice(): void {
     this.voices.cancel();
-    this.releaseDuck();
   }
 
   setLanguage(lang: Lang): void {
+    this.lang = lang;
     this.voices.setLanguage(lang);
-  }
-
-  /** Abbassa musica e ambiente mentre parla la voce sintetica (ducking). */
-  private duckFor(durationMs: number): void {
-    this.ducked = true;
-    this.applyDuck(0.42, 0.08);
-    window.clearTimeout(this.duckTimer);
-    this.duckTimer = window.setTimeout(() => this.releaseDuck(), durationMs);
-  }
-
-  private releaseDuck(): void {
-    window.clearTimeout(this.duckTimer);
-    this.duckTimer = 0;
-    if (!this.ducked) return;
-    this.ducked = false;
-    this.applyDuck(1, 0.35);
-  }
-
-  private applyDuck(factor: number, timeConstant: number): void {
-    if (!this.context || !this.architecture) return;
-    const now = this.context.currentTime;
-    this.architecture.music.gain.setTargetAtTime(0.34 * factor, now, timeConstant);
-    this.architecture.ambience.gain.setTargetAtTime(0.5 * factor, now, timeConstant);
   }
 
   setVolume(volume: number): void {
@@ -279,16 +279,45 @@ export class AudioManager {
       ambience: this.currentAmbience,
       voiceStatus: this.voices.status,
       voiceAvailable: this.voices.isAvailable,
-      ducked: this.ducked,
+      ducked: this.ducked === true,
     };
   }
 
   finish(): void {
     this.playing = false;
     this.voices.cancel();
-    this.releaseDuck();
     this.stopActiveSources();
     if (this.context && this.currentAmbience) this.setAmbience('silence', false);
+  }
+
+  /** Spoken (non-chorus) line around `time`, with a little pre-roll and release. */
+  private isSpeechAt(time: number): boolean {
+    const lines = this.film.dialogue;
+    if (!lines.length) return false;
+    let i = Math.min(this.dialogueIndex, lines.length - 1);
+    while (i > 0 && lines[i].start > time) i -= 1;
+    while (i < lines.length - 1 && lines[i + 1].start <= time + 0.2) i += 1;
+    this.dialogueIndex = i;
+    for (let k = Math.max(0, i - 1); k <= Math.min(lines.length - 1, i + 1); k += 1) {
+      const line = lines[k];
+      if (line.speaker === 'CORO') continue;
+      if (time >= line.start - 0.2 && time <= line.end + 0.3) return true;
+    }
+    return false;
+  }
+
+  /** Music dips ~7 dB and loses presence under speech; ambience dips ~4 dB. */
+  private updateDucking(time: number): void {
+    if (!this.context || !this.architecture) return;
+    const speech = this.voicesEnabled && this.isSpeechAt(time);
+    if (speech === this.ducked) return;
+    this.ducked = speech;
+    const now = this.context.currentTime;
+    const tc = speech ? 0.08 : 0.5;
+    const a = this.architecture;
+    a.musicDuck.gain.setTargetAtTime(speech ? 0.45 : 1, now, tc);
+    a.ambienceDuck.gain.setTargetAtTime(speech ? 0.62 : 1, now, tc);
+    a.speechPocket.gain.setTargetAtTime(speech ? -6 : 0, now, tc);
   }
 
   private applyVolume(): void {
@@ -316,6 +345,12 @@ export class AudioManager {
     const set = (layer: AmbientLayer, value: number) => {
       layer.gain.gain.setTargetAtTime(Math.max(0, value), now, timeConstant);
     };
+
+    const room = ROOMS[ambience] ?? ROOMS.silence;
+    if (this.architecture) {
+      this.architecture.reverbGain.gain.setTargetAtTime(room[0], now, timeConstant * 1.5);
+      this.architecture.sfxSend.gain.setTargetAtTime(room[1], now, timeConstant * 1.5);
+    }
 
     set(this.layers.wind, preset.wind * 0.05);
     set(this.layers.city, preset.city * 0.055);

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join, relative, resolve, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-const APP_VERSION = process.env.npm_package_version || '1.4.0';
+const APP_VERSION = process.env.npm_package_version || '1.6.0';
 
 function walk(dir: string, files: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -51,6 +51,9 @@ const CACHE = ${JSON.stringify(`l-inventario-della-luna-${version}`)};
 const BASE = new URL('./', self.location.href).href;
 const SHELL = ${JSON.stringify(shell)}.map((path) => new URL(path, BASE).href);
 const INDEX = new URL('index.html', BASE).href;
+// module scripts are requested with an Origin header; a cached "Vary: Origin"
+// response would not match them, and offline the page would have no code
+const MATCH = { ignoreSearch: true, ignoreVary: true };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -76,6 +79,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// The page lists the models and stills it fetched before this worker took
+// control (first visit): store them too, so an offline reload still finds them.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'cache-runtime' || !Array.isArray(data.urls)) return;
+  const urls = data.urls.filter((href) => {
+    try {
+      const url = new URL(href);
+      const rel = decodeURIComponent(url.pathname.slice(new URL(BASE).pathname.length));
+      return url.origin === self.location.origin && (rel.startsWith('assets/models/') || rel.startsWith('stills/'));
+    } catch {
+      return false;
+    }
+  });
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        urls.map((href) =>
+          cache.match(href, MATCH).then((hit) =>
+            hit ? undefined : fetch(href).then((response) => (response.ok ? cache.put(href, response) : undefined)).catch(() => undefined),
+          ),
+        ),
+      ),
+    ),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -84,7 +114,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match(INDEX).then(
+      caches.match(INDEX, MATCH).then(
         (cached) =>
           cached ||
           fetch(request)
@@ -95,7 +125,7 @@ self.addEventListener('fetch', (event) => {
               }
               return response;
             })
-            .catch(() => caches.match(INDEX)),
+            .catch(() => caches.match(INDEX, MATCH)),
       ),
     );
     return;
@@ -105,7 +135,7 @@ self.addEventListener('fetch', (event) => {
   const runtime = relativePath.startsWith('assets/models/') || relativePath.startsWith('stills/');
   if (runtime) {
     event.respondWith(
-      caches.match(request, { ignoreSearch: true }).then(
+      caches.match(request, MATCH).then(
         (cached) =>
           cached ||
           fetch(request).then((response) => {
@@ -121,7 +151,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)),
+    caches.match(request, MATCH).then((cached) => cached || fetch(request)),
   );
 });
 `;

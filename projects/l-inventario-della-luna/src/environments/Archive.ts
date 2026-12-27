@@ -441,15 +441,17 @@ export class Archive extends BaseEnvironment {
     this.group.add(this.dust.points);
 
     // Marks
-    this.mark('archive_astolfo', -3.2, 0, 4.5);
-    this.mark('archive_giovanni', -6.8, 0, 2.6);
+    // Astolfo and Giovanni land a conversation's distance from Madama Indice,
+    // inside the plaza ring, so one axis serves the whole act.
+    this.mark('archive_astolfo', 1.4, 0, 0.2);
+    this.mark('archive_giovanni', -0.12, 0, 0.9);
     this.mark('archive_indice', 3.6, 1.05, -3.2);
 
     // Actors
     const astolfo = new BlenderActor('astolfo', { model: 'astolfo', kind: 'human', headHeight: 1.65, phase: 0.4 });
-    this.addActor(astolfo, 'archive_astolfo', -0.55, true);
+    this.addActor(astolfo, 'archive_astolfo', 2.57, true);
     const giovanni = new BlenderActor('giovanni', { model: 'giovanni', kind: 'human', headHeight: 1.75, phase: 1.3 });
-    this.addActor(giovanni, 'archive_giovanni', 0.6, true);
+    this.addActor(giovanni, 'archive_giovanni', 2.3, true);
     const indice = new BlenderActor('indice', {
       model: 'indice',
       kind: 'human',

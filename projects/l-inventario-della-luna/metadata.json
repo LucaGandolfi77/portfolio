@@ -2,9 +2,9 @@
   "id": "l-inventario-della-luna",
   "title": "L'INVENTARIO DELLA LUNA",
   "type": "film",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "status": "final-cut",
-  "releaseDate": "2026-12-21",
+  "releaseDate": "2026-12-27",
   "language": "it",
   "subtitles": ["it", "en"],
   "aiDisclosure": {

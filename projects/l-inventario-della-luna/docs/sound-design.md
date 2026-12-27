@@ -39,13 +39,15 @@ Layer combinati (vento, rombo, "grilli"/campanelline, acqua, hum, aria):
 
 | Speaker | Rate | Pitch | Note |
 |---|---|---|---|
-| ASTOLFO | 1.14 | 1.28 | veloce, squillante |
-| GIOVANNI | 0.86 | 0.70 | pacato, grave |
-| INDICE | 0.96 | 1.36 | cristallino |
-| ORLANDO | 0.76 | 0.55 | cavernoso |
-| PASTORE | 0.80 | 0.62 | ruvido |
+| ASTOLFO | 1.08 | 1.22 | veloce, squillante |
+| GIOVANNI | 0.90 | 0.72 | pacato, secco |
+| INDICE | 1.00 | 1.34 | preciso, acuto |
+| ORLANDO | 0.86 | 0.58 | pesante, spezzato |
+| PASTORE | 0.92 | 0.66 | piano, contadino |
 | CORO | — | — | non parla: coro visivo/musicale |
-| DIMENTICATORE | 0.55 | 0.30 | lentissimo, abissale |
+| DIMENTICATORE | 0.70 | 0.30 | lento, abissale |
+
+Valori in `src/data/voices.ts`, condivisi con il compilatore dei sottotitoli (1.4.0): la durata di ogni battuta è stimata a sillabe con pause per punti e virgole, tarata sulla voce italiana di sistema di macOS.
 
 I sottotitoli sono sempre la fonte di verità; le voci si possono disattivare da HUD (V) o impostazioni.
 
@@ -54,3 +56,12 @@ I sottotitoli sono sempre la fonte di verità; le voci si possono disattivare da
 - Bus music ~0.34, ambience ~0.5, sfx ~0.75, riverbero convolutivo sintetico.
 - Pausa/seek annullano voce e sorgenti attive; la ripresa riparte dal tempo esatto.
 - Volume, muto, voci e velocità sono persistiti e applicati in tempo reale.
+
+## Mix 1.4.0
+
+- **Ducking sotto le voci**: durante una battuta parlata (non il coro) la musica scende a 0,45 (circa −7 dB), gli ambienti a 0,62 (circa −4 dB), e un filtro a campana toglie 6 dB di presenza alla musica a 2,3 kHz. Attacco 80 ms, rilascio 0,5 s.
+- **Stanze**: ritorno del riverbero e mandata degli effetti per luogo (`ROOMS` in `AudioManager.ts`): valle 0,20/0,06, cielo 0,34/0,10, carro 0,26/0,08, archivio 0,42/0,26, vento lunare 0,30/0,12, porto 0,30/0,14, mare 0,40/0,20, carnevale 0,24/0,10, alba 0,18/0,05.
+- **Limiter** finale (soglia −3 dB, rapporto 20) dopo il compressore di bus.
+- **Foley dei remi**: un colpo ogni volta che la pala entra in acqua, calcolato dalla fase dell'animazione dei remi (`OAR_RATE`). I passi erano già generati dalle camminate.
+- Musica: invariata rispetto alla 1.3.0.
+

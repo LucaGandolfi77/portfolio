@@ -6,7 +6,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (  # noqa: E402
-    box, cone, crescent, cyl, empty, export_glb, leaf, mat, out_dir, reset, sphere, star, torus,
+    box, cone, crescent, cyl, drop, empty, export_glb, find, fuse, leaf, mat, out_dir, reset, sheet, sphere, star,
+    torus, tube, wanted, wrap,
 )
 
 OUT = out_dir()
@@ -39,7 +40,7 @@ PALETTE = ["#f0e3c6", "#2f7d80", "#e0a94a", "#8a2f34", "#2a3a6c", "#bf7244", "#f
 
 
 def build_carro():
-    reset()
+    reset(tol=0.0022, ao=0.5)
     lacquer = mat("carro_lacquer", "#2f2233", rough=0.45, metal=0.2)
     lacquer_l = mat("carro_lacquerl", "#463249", rough=0.45, metal=0.2)
     ox = mat("carro_ox", "#7a2230", rough=0.58)
@@ -147,7 +148,8 @@ def build_carro():
             box(f"Carro_Wheel{side}_Spoke{k}", (0.06, 1.26, 0.075), wood, (0, 0, 0), rot=(ang, 0, 0), bevel=0.02, parent=wheel)
         for k in range(4):
             a = k * PI / 2 + 0.35
-            leaf(f"Carro_Wheel{side}_Flame{k}", 0.36, 0.15, 0.06, ember, (sx * 0.08, math.cos(a) * 0.88, math.sin(a) * 0.88), rot=(a - PI / 2, 0, sx * 0.3), parent=wheel)
+            tube(f"Carro_Wheel{side}_Flame{k}", [(0, math.cos(a + d) * r, math.sin(a + d) * r) for d, r in ((0, 0.7), (0.14, 0.84), (0.34, 0.9), (0.52, 0.86))],
+                 [0.05, 0.065, 0.04, 0.004], ember, parent=wheel, flat=0.6)
 
     # ------------------------------------------------------------ harness pole + shafts
     cyl("Carro_HarnessPole", 0.075, 0.095, 3.4, gold, (0, 1.12, 3.45), rot=(PI / 2, 0, 0), segs=10, smooth=True)
@@ -191,6 +193,30 @@ def build_carro():
     for sx in (-1, 1):
         star(f"Carro_DeckStarFront{sx}", 4, 0.08, 0.032, 0.03, bright, (sx * 0.96, 1.44, 1.92), rot=(0, sx * PI / 2, 0))
         sphere(f"Carro_SideGem{sx}", 0.06, 0.06, 0.035, bright, (sx * 1.055, 1.45, 0.0), ico=True)
+
+    # ---- sculpt pass: sleigh prow in one sweeping lacquered panel instead of stacked slabs
+    drop(r"^Carro_(ProwLow|ProwMid|ProwTrim|CanopySwag[AB])$")
+    curve = [(1.1, 1.92), (1.13, 2.35), (1.28, 2.75), (1.56, 3.06), (1.92, 3.24), (2.28, 3.3), (2.52, 3.2)]
+    half = [0.93, 0.92, 0.88, 0.8, 0.7, 0.6, 0.52]
+    sheet("Carro_ProwDash", [[(x * w, y, z - 0.05 * x * x) for x in (-1, -0.5, 0, 0.5, 1)] for (y, z), w in zip(curve, half)], ox, 0.07)
+    for sx in (-1, 1):
+        rows = []
+        edge = []
+        for i, ((y, z), w) in enumerate(zip(curve, half)):
+            t = i / (len(curve) - 1)
+            top = (sx * (0.95 - 0.43 * t ** 1.5), 1.78 + 0.74 * t ** 1.8, 1.8 + 1.4 * t)
+            low = (sx * w, y, z - 0.05)
+            edge.append(top)
+            rows.append([low, tuple((a + b) / 2 for a, b in zip(low, top)), top])
+        sheet(f"Carro_ProwCheek{sx}", rows, ox_l, 0.06)
+        tube(f"Carro_ProwGunwale{sx}", edge, [0.045] * 6 + [0.03], gold)
+        tube(f"Carro_ProwKeelTrim{sx}", [(sx * (w + 0.01), y, z) for (y, z), w in zip(curve, half)], [0.03] * 7, gold)
+        spiral = [(sx * 0.8, 1.68 + math.sin(a) * r, 2.45 + math.cos(a) * r) for a, r in ((k * 0.7, 0.2 - k * 0.018) for k in range(10))]
+        tube(f"Carro_ProwVolute{sx}", [(sx * (0.955 - 0.13 * max(0, z - 1.95)), y, z) for _, y, z in spiral], [0.022] * 9 + [0.034], gold, steps=36)
+    tube("Carro_ProwLip", [(-0.52, 2.52, 3.15), (0, 2.54, 3.2), (0.52, 2.52, 3.15)], [0.045, 0.05, 0.045], gold)
+    for k, cx in enumerate((-0.36, 0.36)):
+        sheet(f"Carro_CanopySwag{k}", [[(cx + u * 0.34, 3.78 - v * (0.16 + 0.2 * (1 - u * u)), -1.88 + 0.05 * math.sin(v * 9)) for v in (0, 0.25, 0.5, 0.75, 1)] for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)], teal, 0.025)
+        tube(f"Carro_CanopyFringe{k}", [(cx + u * 0.34, 3.78 - 0.16 - 0.2 * (1 - u * u), -1.86) for u in (-1, -0.5, 0, 0.5, 1)], [0.018] * 5, gold)
 
     export_glb("carro_elio.glb", OUT)
 
@@ -243,6 +269,9 @@ def build_vials():
     star("Ampolla_CorkSeal", 4, 0.044, 0.017, 0.022, bright, (0, 0.425, 0), rot=(-PI / 2, 0, 0))
     sphere("Ampolla_SparkB", 0.022, 0.022, 0.014, glass_e, (-0.115, 0.095, 0.07), ico=True)
     sphere("Ampolla_SparkC", 0.018, 0.018, 0.012, bright, (0.075, -0.12, 0.095), ico=True)
+    drop(r"^Ampolla_(Highlight-?1|Spark[BC]?)$")
+    wrap(r"^Ampolla_(Label|WaxSeal)", 0.158, 0.153)
+
     export_glb("ampolla.glb", OUT)
 
     # ------------------------------------------------------------ jar of Astolfo's sanity
@@ -296,6 +325,12 @@ def build_vials():
     box("Barattolo_TagInk", (0.09, 0.025, 0.03), ink, (0.19, 0.07, 0.105), rot=(0.06, 0.3, -0.22))
     box("Barattolo_TagInk2", (0.06, 0.018, 0.03), teal, (0.185, 0.025, 0.105), rot=(0.06, 0.3, -0.22))
     sphere("Barattolo_CoreHalo", 0.035, 0.035, 0.02, bright, (-0.06, -0.015, 0.1), ico=True)
+    drop(r"^Barattolo_(Highlight-?1)$")
+    wrap(r"^Barattolo_(Label|Tag)", 0.176, 0.172)
+    for o in find(r"^Barattolo_Tag"):
+        o.rotation_euler = (0, 0, 0)
+        o.location = (0, 0, 0)
+
     export_glb("barattolo.glb", OUT)
 
     # ------------------------------------------------------------ hanging lantern
@@ -339,7 +374,7 @@ def build_vials():
 
 
 def build_shelf(variant, seed, height, width=2.5, depth=1.15, count=6, accent="#2f6f73", title="A"):
-    reset()
+    reset(tol=0.005, bevel=0.02, ao=0.7)
     rng = random.Random(seed)
     wood = mat(f"shelf{title}_wood", "#4d3828", rough=0.82)
     wood_l = mat(f"shelf{title}_woodl", "#75583a", rough=0.82)
@@ -455,7 +490,7 @@ def build_shelf(variant, seed, height, width=2.5, depth=1.15, count=6, accent="#
 
 
 def build_giostra():
-    reset()
+    reset(tol=0.006, bevel=0.02, ao=0.9)
     indigo = mat("gio_indigo", "#232a5c", rough=0.68)
     indigo_l = mat("gio_indigol", "#3a4488", rough=0.66)
     crimson = mat("gio_crimson", "#983038", rough=0.68)
@@ -608,11 +643,43 @@ def build_giostra():
         a = i * math.tau / 4 + 0.4
         star(f"Giostra_HaloStar{i}", 4, 0.105, 0.04, 0.035, bright, (math.sin(a) * 0.52, 6.24, math.cos(a) * 0.52), rot=(0, a, 0), parent=spin)
 
+    # ---- sculpt pass: tent canopy of alternating gores, carved horses with real legs
+    drop(r"^Giostra_(Canopy|CanopyStripeB?\d+)$")
+    for i in range(24):
+        a0, a1 = i * math.tau / 24, (i + 1) * math.tau / 24
+        rows = []
+        for k in range(9):
+            t = k / 8
+            r = 0.55 + 2.93 * t
+            y = 5.0 - 1.62 * t - 0.2 * math.sin(t * PI)
+            rows.append([(math.sin(a) * (r + b), y + b, math.cos(a) * (r + b)) for a, b in
+                         ((a0, 0), (a0 * 0.75 + a1 * 0.25, 0.05 * t), ((a0 + a1) / 2, 0.07 * t), (a0 * 0.25 + a1 * 0.75, 0.05 * t), (a1, 0))])
+        sheet(f"Giostra_CanopyGore{i}", rows, cream if i % 2 else crimson, 0.03, parent=spin)
+    for i in range(6):
+        mount = find(rf"^Giostra_Mount{i}$")[0]
+        body_col, mane_col, accent_col = mount_cols[i]
+        drop(rf"^Giostra_Mount(LegUp|Knee|LegLow|Hoof)-?1_-?0\.3\d*_{i}$|^Giostra_Mount(Mane\d_|Tail|Girth){i}$")
+        for sx in (-1, 1):
+            x = sx * 0.13
+            lift = 0.12 if sx > 0 else 0.0
+            tube(f"Giostra_MountLimbF{sx}_{i}", [(x, 0.02, 0.32), (x * 1.1, -0.2, 0.5 + lift), (x * 1.1, -0.36, 0.6 + lift), (x * 1.1, -0.5, 0.46 + lift), (x * 1.1, -0.58, 0.4 + lift)], [0.12, 0.075, 0.052, 0.04, 0.048], body_col, parent=mount)
+            tube(f"Giostra_MountLimbB{sx}_{i}", [(x, 0.0, -0.32), (x * 1.15, -0.24, -0.36), (x * 1.15, -0.4, -0.52 - lift), (x * 1.15, -0.58, -0.56 - lift), (x * 1.15, -0.68, -0.64 - lift)], [0.17, 0.09, 0.054, 0.04, 0.048], body_col, parent=mount)
+            sphere(f"Giostra_MountShoeF{sx}_{i}", 0.056, 0.05, 0.062, accent_col, (x * 1.1, -0.61, 0.385 + lift), parent=mount)
+            sphere(f"Giostra_MountShoeB{sx}_{i}", 0.056, 0.05, 0.062, accent_col, (x * 1.15, -0.71, -0.665 - lift), parent=mount)
+        tube(f"Giostra_MountCrest_{i}", [(0, 0.1, 0.24), (0, 0.34, 0.4), (0, 0.5, 0.52)], [0.22, 0.15, 0.13], body_col, parent=mount)
+        fuse(f"Giostra_MountSculpt{i}", rf"^Giostra_Mount(Body|Chest|Neck|Head|Crest_){i}$|^Giostra_MountLimb[FB]-?1_{i}$", voxel=0.026, smooth=4, tris=2000)
+        for k in range(5):
+            t = k / 4
+            y, z = 0.62 - 0.42 * t, 0.46 - 0.2 * t
+            side = 0.07 if k % 2 else -0.07
+            tube(f"Giostra_MountLock{k}_{i}", [(0, y, z), (side, y + 0.01, z - 0.13), (side * 1.5, y - 0.14, z - 0.17)], [0.05, 0.05, 0.008], mane_col, parent=mount)
+        tube(f"Giostra_MountTailTress{i}", [(0, 0.1, -0.46), (0, 0.17, -0.66), (0.03, -0.06, -0.82), (0, -0.32, -0.76)], [0.04, 0.07, 0.075, 0.01], mane_col, parent=mount)
+
     export_glb("giostra.glb", OUT)
 
 
 def build_barca():
-    reset()
+    reset(tol=0.002, ao=0.5)
     wood = mat("barca_wood", "#543a27", rough=0.82)
     wood_l = mat("barca_woodl", "#7c5839", rough=0.8)
     wood_d = mat("barca_woodd", "#3a281c", rough=0.85)
@@ -727,6 +794,56 @@ def build_barca():
     sphere("Barca_CrateStar", 0.06, 0.06, 0.025, bright, (0.02, 0.6, 0.92), ico=True)
     torus("Barca_DeckRope", 0.1, 0.028, twine, (0.36, 0.5, 0.18), major_seg=14, minor_seg=5, smooth=True)
     star("Barca_PennantStarB", 4, 0.07, 0.028, 0.03, bright, (0.33, 1.67, -1.42), rot=(0, 0, -0.12))
+    # ---- sculpt pass: clinker-built hull lofted from stern to stem, one-piece oars
+    drop(r"^Barca_(Deck|DeckPlank\d|Keel|StrakeLow-?1|StrakeHigh-?1|Rail-?1|RailStud.*|RubRail-?1|TieRing.*|ProwStem|SternWall|Oar[LR]_\w+)$")
+
+    def beam(z):
+        t = z / 1.72
+        return 0.86 * (1 - 0.95 * max(0.0, t) ** 2.7 - 0.2 * max(0.0, -t) ** 2.4)
+
+    def rail(z):
+        t = z / 1.72
+        return 0.76 + (0.4 if t > 0 else 0.16) * abs(t) ** 2.6
+
+    def shell(z, a, out=0.0):
+        t = z / 1.72
+        bottom = 0.05 + 0.3 * max(0.0, t) ** 3 + 0.1 * max(0.0, -t) ** 3
+        return ((beam(z) + out) * math.sin(a), rail(z) - (rail(z) - bottom + out) * math.cos(a), z)
+
+    stations = [-1.68 + 3.38 * i / 20 for i in range(21)]
+    for sx in (-1, 1):
+        for k in range(5):
+            a0, a1 = k * PI / 10, (k + 1) * PI / 10 + 0.035
+            rows = []
+            for z in stations:
+                row = [shell(z, a, 0.028 * (1 - f)) for f, a in ((0, a0), (0.5, (a0 + a1) / 2), (1, min(a1, PI / 2)))]
+                rows.append([(sx * x, y, zz) for x, y, zz in row])
+            sheet(f"Barca_Strake{sx}_{k}", rows, (wood_l if k % 2 else wood) if k < 4 else teal, 0.03)
+        gunwale = [(sx * (beam(z) + 0.01), rail(z) + 0.02, z) for z in stations[::2]]
+        tube(f"Barca_Gunwale{sx}", gunwale, [0.042] * len(gunwale), gold, steps=30, ring=8)
+        for z in (-1.2, 0.0, 1.0):
+            sphere(f"Barca_RailLight{sx}_{z}", 0.055, 0.055, 0.055, bright, (sx * beam(z), rail(z) + 0.075, z))
+        for z in (-1.0, 0.8):
+            torus(f"Barca_MooringRing{sx}_{z}", 0.07, 0.018, gold, (sx * (beam(z) + 0.04), rail(z) - 0.12, z), rot=(0, 0, PI / 2), major_seg=14, minor_seg=6)
+    tube("Barca_KeelBeam", [(0, 0.2, -1.74), (0, 0.06, -1.2), (0, 0.02, 0.0), (0, 0.08, 1.0), (0, 0.4, 1.66), (0, 0.95, 1.8), (0, 1.32, 1.84)], [0.06, 0.07, 0.07, 0.075, 0.09, 0.09, 0.07], wood_d, steps=30, ring=10)
+    n = 9
+    for k in range(n):  # floorboards cut to the shape of the hull
+        x0, x1 = -0.7 + 1.4 * k / n + 0.006, -0.7 + 1.4 * (k + 1) / n - 0.006
+        reach = max(abs(x0), abs(x1))
+        zs = [z for z in stations if beam(z) * 0.86 > reach]
+        if len(zs) > 1:
+            sheet(f"Barca_Floor{k}", [[(x0, 0.43, z), (x1, 0.43, z)] for z in (zs[0], (zs[0] + zs[-1]) / 2, zs[-1])], wood_l if k % 2 else wood, 0.035)
+    back = [shell(-1.68, a) for a in [k * PI / 16 for k in range(9)]]
+    sheet("Barca_Transom", [[(-x, y, z), (0, y, z - 0.03), (x, y, z)] for x, y, z in back], wood, 0.06)
+    tube("Barca_TransomCap", [(-back[-1][0], back[-1][1], -1.68), (0, back[-1][1] + 0.05, -1.7), (back[-1][0], back[-1][1], -1.68)], [0.045, 0.05, 0.045], gold)
+    for side, sx in (("L", -1), ("R", 1)):
+        oar = find(rf"^Barca_Oar{side}$")[0]
+        torus(f"Barca_Oar{side}_Lock", 0.085, 0.024, gold, (0, -0.02, 0.05), rot=(PI / 2, 0, 0), major_seg=16, minor_seg=6, parent=oar)
+        tube(f"Barca_Oar{side}_Shaft", [(sx * -0.16, 0.12, -0.78), (0, -0.02, 0.05), (sx * 0.4, -0.45, 1.05)], [0.03, 0.036, 0.03], wood_l, parent=oar)
+        tube(f"Barca_Oar{side}_Blade", [(sx * 0.37, -0.42, 0.97), (sx * 0.45, -0.51, 1.2), (sx * 0.53, -0.6, 1.45), (sx * 0.57, -0.645, 1.6)], [0.035, 0.12, 0.15, 0.09], wood, parent=oar, ring=14, flat=0.2)
+        tube(f"Barca_Oar{side}_BladeTip", [(sx * 0.545, -0.618, 1.5), (sx * 0.58, -0.655, 1.62)], [0.155, 0.095], gold, parent=oar, ring=14, flat=0.22)
+        sphere(f"Barca_Oar{side}_Handle", 0.048, 0.048, 0.06, bright, (sx * -0.165, 0.125, -0.8), parent=oar)
+
     export_glb("barca.glb", OUT)
 
 
@@ -756,6 +873,12 @@ def build_small_props():
     star("Chiave_ShaftStar", 4, 0.055, 0.022, 0.03, bright, (0, 0, -0.12), rot=(0, 0, 0.3))
     sphere("Chiave_SparkA", 0.025, 0.025, 0.018, bright, (0.2, 0.14, 0.04), ico=True)
     sphere("Chiave_SparkB", 0.02, 0.02, 0.016, teal, (-0.14, -0.1, 0.06), ico=True)
+    drop(r"^Chiave_(Spark[AB]|Tooth\d)$")
+    for k, (z, reach, wide) in enumerate(((0.1, 0.13, 0.05), (0.18, 0.19, 0.055), (0.265, 0.16, 0.05))):
+        box(f"Chiave_Bit{k}", (reach, 0.04, wide), gold, (reach / 2, 0, z), bevel=0.01)
+        box(f"Chiave_BitNotch{k}", (0.03, 0.05, wide + 0.02), gold, (reach - 0.01, 0, z), bevel=0.008)
+    box("Chiave_BitSpine", (0.05, 0.036, 0.23), gold, (0.05, 0, 0.18), bevel=0.01)
+
     export_glb("chiave.glb", OUT)
 
     # ------------------------------------------------------------ bottle
@@ -792,6 +915,9 @@ def build_small_props():
         leaf(f"Bottiglia_TwineLoop{sx}", 0.1, 0.045, 0.02, twine, (sx * 0.055, 0.4, 0.055), rot=(0.1, sx * 0.2, sx * 1.3))
     sphere("Bottiglia_TwineKnot", 0.028, 0.028, 0.028, twine, (0.0, 0.4, 0.066), ico=True)
     star("Bottiglia_CorkStar", 4, 0.035, 0.014, 0.018, gold, (0, 0.495, 0), rot=(-PI / 2, 0, 0))
+    drop(r"^Bottiglia_Highlight-?1$")
+    wrap(r"^Bottiglia_Label", 0.126, 0.132)
+
     export_glb("bottiglia.glb", OUT)
 
     # ------------------------------------------------------------ book
@@ -866,6 +992,33 @@ def build_small_props():
     torus("Ombrello_WristStrap", 0.075, 0.018, teal, (0.29, -0.95, 0), rot=(0, 0, 0.55), major_seg=14, minor_seg=5, smooth=True)
     sphere("Ombrello_StrapBead", 0.036, 0.036, 0.03, gold, (0.33, -1.0, 0), ico=True)
     leaf("Ombrello_StrapTassel", 0.18, 0.07, 0.03, teal, (0.31, -1.08, 0), rot=(PI, 0, 0.08))
+    # ---- sculpt pass: eight stretched gores on bent ribs, one-piece crook handle
+    drop(r"^Ombrello_(Canopy|Gore\d|Rib\d|RibTip\d|RimBead\d|Strut\d|Handle|HandleTip|Tie)$")
+    for i in range(8):
+        a0, a1 = i * math.tau / 8, (i + 1) * math.tau / 8
+        rows = []
+        for k in range(9):
+            t = k / 8
+            row = []
+            for j in range(7):
+                u = j / 6
+                a = a0 + (a1 - a0) * u
+                slack = 4 * u * (1 - u)
+                r = 0.95 * math.sin(t * 1.32) / math.sin(1.32) * (1 - 0.1 * slack * t ** 3)
+                row.append((math.sin(a) * r, 0.84 - 0.46 * (1 - math.cos(t * 1.32)) / (1 - math.cos(1.32)) - 0.035 * slack * math.sin(t * PI), math.cos(a) * r))
+            rows.append(row)
+        sheet(f"Ombrello_Panel{i}", rows, (red, red_d, red, teal)[i % 4], 0.012)
+        rib = []
+        for k in range(6):
+            t = k / 5
+            r = 0.95 * math.sin(t * 1.32) / math.sin(1.32)
+            rib.append((math.sin(a0) * r, 0.825 - 0.46 * (1 - math.cos(t * 1.32)) / (1 - math.cos(1.32)), math.cos(a0) * r))
+        tube(f"Ombrello_BentRib{i}", rib, [0.014] * 6, wood, ring=6)
+        tube(f"Ombrello_Stretcher{i}", [(0, 0.25, 0), (math.sin(a0) * 0.5, 0.66, math.cos(a0) * 0.5)], [0.01, 0.01], gold, ring=6)
+        sphere(f"Ombrello_Ferrule{i}", 0.03, 0.03, 0.03, gold, (math.sin(a0) * 0.96, 0.375, math.cos(a0) * 0.96))
+    tube("Ombrello_Crook", [(0, -0.8, 0), (0.0, -0.94, 0), (0.07, -1.05, 0), (0.18, -1.04, 0), (0.235, -0.95, 0), (0.24, -0.87, 0)], [0.034, 0.038, 0.04, 0.04, 0.038, 0.03], wood)
+    torus("Ombrello_CrookBand", 0.038, 0.014, gold, (0, -0.84, 0), major_seg=14, minor_seg=6)
+
     export_glb("ombrello.glb", OUT)
 
     # ------------------------------------------------------------ alarm clock
@@ -911,6 +1064,9 @@ def build_small_props():
     for sx in (-1, 1):
         sphere(f"Orologio_BellTop{sx}", 0.045, 0.04, 0.045, brass_d, (sx * 0.19, 0.407, 0), ico=True)
         torus(f"Orologio_FootPad{sx}", 0.05, 0.018, brass_d, (sx * 0.22, -0.4, 0), rot=(PI / 2, 0, 0), major_seg=12, minor_seg=4, smooth=True)
+    drop(r"^Orologio_Handle$")
+    tube("Orologio_CarryHandle", [(-0.19, 0.4, 0), (-0.17, 0.55, 0), (-0.09, 0.64, 0), (0, 0.665, 0), (0.09, 0.64, 0), (0.17, 0.55, 0), (0.19, 0.4, 0)], [0.022, 0.024, 0.026, 0.028, 0.026, 0.024, 0.022], brass)
+
     export_glb("orologio.glb", OUT)
 
     # ------------------------------------------------------------ letter
@@ -934,12 +1090,31 @@ def build_small_props():
     sphere("Lettera_WaxDripB", 0.018, 0.026, 0.014, waxm, (-0.062, -0.075, 0.027), ico=True)
     star("Lettera_StampStar", 4, 0.032, 0.013, 0.014, gold, (0.175, 0.085, 0.043))
     box("Lettera_StampLine", (0.055, 0.012, 0.01), ink, (0.175, 0.03, 0.027), rot=(0, 0, 0.1))
+    # ---- sculpt pass: a folded triangular flap with its crease lines
+    drop(r"^Lettera_(Flap|CancelLine\d)$")
+    ca, sa = math.cos(0.1), math.sin(0.1)
+
+    def on_env(x, y, z):
+        return (x * ca - y * sa, x * sa + y * ca, z)
+
+    rows = []
+    for k in range(7):
+        t = k / 6
+        half = 0.243 * (1 - t) + 0.012
+        rows.append([on_env(u * half, 0.163 - 0.215 * t, 0.02 + 0.012 * math.sin(t * PI)) for u in (-1, 0, 1)])
+    sheet("Lettera_FoldedFlap", rows, paper_d, 0.006)
+    for sx in (-1, 1):
+        tube(f"Lettera_Crease{sx}", [on_env(sx * 0.243, -0.16, 0.0175), on_env(sx * 0.05, -0.02, 0.0175)], [0.0022, 0.0022], paper_d, ring=6)
+    for o in find(r"^Lettera_Stamp"):
+        o.location.z -= 0.0
+        o.location.x += 0.012
+
     export_glb("lettera.glb", OUT)
 
     # ------------------------------------------------------------ lantern fish
     reset()
-    cyan = mat("pesce_cyan", "#86e8f2", emit="#86e8f2", emit_strength=1.75)
-    pale = mat("pesce_pale", "#e2f8fb", emit="#e2f8fb", emit_strength=1.3, alpha=0.88)
+    cyan = mat("pesce_cyan", "#86e8f2", emit="#86e8f2", emit_strength=0.55)
+    pale = mat("pesce_pale", "#e2f8fb", emit="#e2f8fb", emit_strength=0.7, alpha=0.4)
     teal = mat("pesce_teal", "#2f8c9a", rough=0.5, emit="#2f8c9a", emit_strength=0.9)
     dark = mat("pesce_dark", "#14203a", rough=0.8)
     gold = mat("pesce_gold", "#ffd58a", emit="#ffd58a", emit_strength=1.6)
@@ -973,6 +1148,14 @@ def build_small_props():
     for k, (gy_, gz_) in enumerate(((-0.155, 0.05), (-0.15, -0.07), (-0.125, -0.18))):
         sphere(f"Pesce_BellyGlow{k}", 0.035, 0.025, 0.045, pale, (0, gy_, gz_), ico=True)
     star("Pesce_LureStar", 4, 0.06, 0.022, 0.026, pale, (0, 0.45, 0.3), rot=(0.2, 0, 0))
+    # ---- sculpt pass: one fish-shaped body, a bent rod for the lure
+    drop(r"^Pesce_(Antenna|TailStar-?1|Whisker-?1|DorsalTip|Belly|BellyGlow\d)$")
+    tube("Pesce_Trunk", [(0, 0.0, 0.29), (0, 0.01, 0.12), (0, 0.01, -0.1), (0, 0.02, -0.26), (0, 0.02, -0.33)], [0.05, 0.13, 0.115, 0.045, 0.03], cyan)
+    fuse("Pesce_BodySculpt", r"^Pesce_(Body|Trunk)$", voxel=0.013, smooth=4, tris=2600, tints=[(r"Trunk", "#4fb6cc", 0.5)])
+    tube("Pesce_LureRod", [(0, 0.17, 0.12), (0, 0.33, 0.13), (0, 0.42, 0.2), (0, 0.4, 0.26)], [0.018, 0.012, 0.009, 0.008], teal)
+    for sx in (-1, 1):
+        tube(f"Pesce_Barbel{sx}", [(sx * 0.05, -0.04, 0.27), (sx * 0.1, -0.1, 0.31), (sx * 0.12, -0.19, 0.28)], [0.012, 0.009, 0.003], gold)
+
     export_glb("pesce_luna.glb", OUT)
 
     # ------------------------------------------------------------ paper moth
@@ -1007,16 +1190,38 @@ def build_small_props():
     torus("Falena_BodyRingA", 0.051, 0.012, gold, (0, 0, 0.035), rot=(PI / 2, 0, 0), major_seg=12, minor_seg=4, smooth=True)
     torus("Falena_BodyRingB", 0.044, 0.01, gold, (0, 0, -0.025), rot=(PI / 2, 0, 0), major_seg=12, minor_seg=4, smooth=True)
     star("Falena_CrestStar", 4, 0.032, 0.013, 0.016, gold, (0, 0.05, 0.17), rot=(0.4, 0, 0))
+    # ---- sculpt pass: scalloped paper wings lifted in a shallow V, feathered antennae
+    drop(r"^Falena_(Wing\w+-?1|Ink\w+-?1|Streamer-?1|Vein-?1|GoldSpot-?1|EyeSpot\w*-?1|Antenna\w*-?1(_\d)?)$")
+    for sx in (-1, 1):
+        def wing(name, reach, lead, trail, lift, m, n=8):
+            rows = []
+            for k in range(n + 1):
+                t = k / n
+                chord = math.sin(PI * min(1, 0.16 + 0.78 * t)) ** 0.7
+                mid = lead * t
+                rows.append([(sx * (0.03 + reach * t), 0.02 + lift * t + 0.02 * math.sin(t * PI) - 0.01 * abs(u), mid + trail * chord * u + 0.012 * math.sin(t * 16) * (u < -0.5)) for u in (-1, -0.5, 0, 0.5, 1)])
+            sheet(name, rows, m, 0.008)
+        wing(f"Falena_ForeWing{sx}", 0.42, 0.15, 0.13, 0.26, paper)
+        wing(f"Falena_HindWing{sx}", 0.29, -0.16, 0.11, 0.13, paper_d)
+        for k, (t, mm, r) in enumerate(((0.62, ink, 0.042), (0.62, gold, 0.022), (0.86, ink, 0.018))):
+            sphere(f"Falena_Spot{sx}_{k}", r, 0.012 + 0.004 * k, r, mm, (sx * (0.03 + 0.42 * t), 0.02 + 0.26 * t + 0.02 * math.sin(t * PI), 0.15 * t), rot=(0, 0, sx * 0.55))
+        tube(f"Falena_Feeler{sx}", [(sx * 0.02, 0.03, 0.18), (sx * 0.05, 0.1, 0.25), (sx * 0.1, 0.13, 0.32)], [0.007, 0.006, 0.004], dark, ring=6)
+        sphere(f"Falena_FeelerTip{sx}", 0.016, 0.016, 0.016, gold, (sx * 0.1, 0.13, 0.32))
+
     export_glb("falena.glb", OUT)
 
 
 if __name__ == "__main__":
-    build_carro()
-    build_vials()
-    build_shelf("a", 11, 7.4, 2.6, 1.2, 7, "#2f7d80", "A")
-    build_shelf("b", 29, 8.6, 2.9, 1.25, 8, "#8a2f34", "B")
-    build_shelf("c", 47, 6.4, 2.3, 1.15, 6, "#2a3a6c", "C")
-    build_giostra()
-    build_barca()
-    build_small_props()
-    print("[build_props] done")
+    # optional filter after the output folder, e.g. `-- out astolfo giovanni`
+    for build, args in (
+        (build_carro, ()),
+        (build_vials, ()),
+        (build_shelf, ("a", 11, 7.4, 2.6, 1.2, 7, "#2f7d80", "A",)),
+        (build_shelf, ("b", 29, 8.6, 2.9, 1.25, 8, "#8a2f34", "B",)),
+        (build_shelf, ("c", 47, 6.4, 2.3, 1.15, 6, "#2a3a6c", "C",)),
+        (build_giostra, ()),
+        (build_barca, ()),
+        (build_small_props, ()),
+    ):
+        if wanted(build.__name__, *args):
+            build(*args)
