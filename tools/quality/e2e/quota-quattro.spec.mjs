@@ -4,6 +4,8 @@ import { analyse } from '../../../games/forza4/js/core/engine.js';
 import { PUZZLES } from '../../../games/forza4/js/puzzles.js';
 
 const APP = '/games/forza4/index.html', SAVE = 'quota4.save.v1';
+// the two whole matches take minutes in 3D without a graphics card: CI plays them on the flat board, the shorter tests keep the 3D one
+const LONG = process.env.CI ? '?view=flat' : '';
 // density 1: CI draws without a graphics card, and these tests check behaviour, not pixels
 test.use({ video: 'off', deviceScaleFactor: 1, viewport: { width: 390, height: 664 }, locale: 'it-IT' });
 test.setTimeout(150000);
@@ -27,7 +29,7 @@ async function playOut(page, choose = best) {
 }
 
 test('a full match: win, snowflakes, next hut, review and playing on', async ({ page }) => {
-  await open(page); await page.click('#newGameBtn'); let end = await playOut(page);
+  await open(page, LONG); await page.click('#newGameBtn'); let end = await playOut(page);
   for (let k = 0; k < 4 && end.winner !== 1; k++) { await page.click('#eNext'); await page.waitForFunction(() => window.__quota.state && !window.__quota.state.over); end = await playOut(page); }
   expect(end.winner).toBe(1); await expect(page.locator('#eT')).toHaveText('Hai vinto'); await expect(page.locator('#eF li')).toHaveCount(2);
   const d = await saved(page); expect(d.stats.win).toBe(1); expect(d.stars.ghiro).toEqual([1, 0, 1]); expect(d.match).toBeNull();
@@ -38,7 +40,7 @@ test('a full match: win, snowflakes, next hut, review and playing on', async ({ 
 });
 
 test('two players in Thaw: the row melts, someone wins, the count is right', async ({ page }) => {
-  await open(page); await page.click('#hTwo'); await page.click('#hut [data-v=thaw]'); await page.click('#uGo');
+  await open(page, LONG); await page.click('#hTwo'); await page.click('#hut [data-v=thaw]'); await page.click('#uGo');
   let s = replay({ variant: 'thaw' }, []); const line = [0, 1, 2, 3, 4, 5, 6];
   for (const c of line) { await myTurn(page); await tap(page, c); s = play(s, c); await page.waitForFunction((n) => window.__quota.state.moves.length === n, s.moves.length); }
   await myTurn(page); expect((await look(page)).cells).toEqual(new Array(42).fill(0)); await expect(page.locator('#flat td.q, #flat td.e')).toHaveCount(0);

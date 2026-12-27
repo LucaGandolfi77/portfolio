@@ -21,7 +21,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
-- Il vecchio gioco è stato sostituito. I suoi totali si leggono in Risultati e restano salvati nel browser, senza modifiche.
+- Il vecchio gioco è stato sostituito. I suoi totali si leggono in Risultati. I vecchi salvataggi restano nel browser; `forza4_scores` e `forza4_lang` continuano ad aggiornarsi perché li legge Miraggio Pass.
 - Tolti: IA contro IA, scelta dell'aspetto delle pedine, nome e carattere dell'avversario a scelta.
 
 ### Fixed
