@@ -97,3 +97,22 @@ for (const [w, h] of [[320, 568], [375, 553], [390, 844], [844, 390], [667, 331]
   const c = await page.locator('#cols button').first().boundingBox(); expect(c.width).toBeGreaterThan(h < 400 ? 30 : 34);
   const cover = await page.evaluate(() => { const a = document.getElementById('cols').getBoundingClientRect(); return [...document.querySelectorAll('#bar button, #bubble')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < a.right && r.right > a.left && r.top < a.bottom - 2 && r.bottom > a.top; }).map((e) => e.id); }); expect(cover).toEqual([]);
 });
+
+const overlap = (page, sel) => page.evaluate((q) => { const a = document.getElementById('cols').getBoundingClientRect(), r = document.querySelector(q).getBoundingClientRect(); return r.width > 0 && r.left < a.right - 2 && r.right > a.left + 2 && r.top < a.bottom - 2 && r.bottom > a.top + 2; }, sel);
+for (const [w, h] of [[1280, 800], [844, 390], [375, 553]]) test(`a full match at ${w}x${h}, and no card covers the board`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h }); await open(page, LONG); await page.click('#newGameBtn'); const end = await playOut(page); expect(end.over).toBe(true);
+  await expect(page.locator('#end')).toBeVisible(); await page.waitForTimeout(500); expect(await overlap(page, '#end')).toBe(false);
+  await page.click('#eRev'); await page.waitForFunction(() => window.__quota.review.done, null, { timeout: 40000 }); await page.waitForTimeout(500); expect(await overlap(page, '#rev')).toBe(false);
+});
+
+test('turning the phone with the menu open gives the same board back', async ({ page }) => {
+  await open(page); await page.click('#newGameBtn'); await myTurn(page); const box = () => page.locator('#cols').boundingBox(), before = await box();
+  await page.click('#bMenu'); for (const s of [{ width: 664, height: 390 }, { width: 390, height: 664 }]) { await page.setViewportSize(s); await page.waitForTimeout(500); expect((await box()).height).toBeGreaterThan(120); }
+  const after = await box(); for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(after[k] - before[k]), k).toBeLessThan(2);
+});
+
+test('Miraggio Pass sees a finished game', async ({ page }) => {
+  await open(page, LONG); const metric = () => page.evaluate(() => window.MIRAGGIO_CATALOG.find((g) => g.id === 'forza4').metric(localStorage));
+  await page.click('#newGameBtn'); expect((await playOut(page)).over).toBe(true);
+  await page.goto('/games/miraggio-pass/index.html'); await page.waitForFunction(() => window.MIRAGGIO_CATALOG); expect(await metric()).toBe(1); await expect(page.locator('body')).toContainText('Quota Quattro');
+});

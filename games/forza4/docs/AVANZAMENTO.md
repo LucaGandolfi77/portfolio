@@ -34,11 +34,15 @@ Il gufo ha un limite di tempo: su un telefono lento può vedere meno mosse avant
 
 ## Prove nel browser
 
-`tools/quality/e2e/quota-quattro.spec.mjs`, 15 prove con clic e tasti veri: partita intera, Disgelo in due, consiglio e annulla, problema del giorno, tastiera, tavola piatta, ricarica e uso senza rete, scorrimento del dito, sette misure di schermo.
+`tools/quality/e2e/quota-quattro.spec.mjs`, 20 prove con clic e tasti veri: partita intera a 390x664, 375x553, 844x390 e 1280x800, schede che non coprono la tavola, rotazione con il menu aperto, lettura da Miraggio Pass, Disgelo in due, consiglio e annulla, problema del giorno, tastiera, tavola piatta, ricarica e uso senza rete, scorrimento del dito, sette misure di schermo.
 
-- Chromium con scheda grafica: tutte superate (le sette misure ripetute dopo l'ultima correzione).
-- WebKit: 14 superate. Una saltata: Playwright non sa ricaricare senza rete una pagina con service worker in WebKit.
-- In CI, senza scheda grafica, le due partite intere usano la tavola piatta: in 3D durano oltre un minuto ciascuna. In locale usano il 3D.
+- Chromium con scheda grafica: tutte superate.
+- WebKit: 19 superate. Una saltata: Playwright non sa ricaricare senza rete una pagina con service worker in WebKit.
+- In CI, senza scheda grafica, le partite intere usano la tavola piatta: in 3D durano oltre un minuto ciascuna. In locale usano il 3D.
+
+## Passaggio dalla 0.1.0
+
+Provato in Chromium e WebKit con il vecchio service worker installato e la nuova versione sullo stesso indirizzo. Il primo tentativo restava fermo sul caricamento: il vecchio worker rispondeva con il vecchio `js/main.js`. Per questo il file d'ingresso ora si chiama `js/quota.js`: non riusare i nomi dei file JS della 0.1.0. Ora parte alla prima visita e i vecchi totali si vedono in Risultati.
 
 ## Tolto
 

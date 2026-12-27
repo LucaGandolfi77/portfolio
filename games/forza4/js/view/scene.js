@@ -1,4 +1,4 @@
-// The 3D table. It knows nothing about rules or turns: main.js tells it what to show.
+// The 3D table. It knows nothing about rules or turns: quota.js tells it what to show.
 // It draws only while something moves, so a waiting game costs almost no battery.
 import {
   ACESFilmicToneMapping, AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, DirectionalLight, GLTFLoader, Group,

@@ -39,7 +39,7 @@ const ASSETS = [
   './js/core/rules.js',
   './js/core/worker.js',
   './js/i18n.js',
-  './js/main.js',
+  './js/quota.js',
   './js/puzzles.js',
   './js/store.js',
   './js/view/flat.js',

@@ -28,6 +28,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - La pedina ora cade davvero. La tavola sta nello schermo anche con il telefono in orizzontale.
 - Annulla e cambio di difficoltà non possono più gonfiare le vittorie. Invio su un pulsante non gioca più una pedina.
+- Chi aveva già aperto la 0.1.0 passa alla nuova versione senza restare fermo sul caricamento.
 
 ## [0.1.0] - 2026-12-03
 

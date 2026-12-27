@@ -39,3 +39,8 @@ test('the offline list holds every file the game needs', () => {
   const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => e.name.startsWith('.') ? [] : e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]);
   for (const d of ['js', 'css', 'assets', 'icons', 'vendor']) for (const f of walk(d)) if (!f.endsWith('package.json')) assert.ok(list.includes('./' + f), 'missing offline: ' + f);
 });
+
+test('the page loads no script name the 0.1.0 worker still has in its cache', () => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/<!--.*?-->/gs, '');
+  for (const f of ['ai', 'effects', 'main', 'rules', 'state', 'ui']) { assert.ok(!html.includes(`./js/${f}.js`), f); assert.ok(!fs.existsSync(path.join(dir, 'js', f + '.js')), f); }
+});

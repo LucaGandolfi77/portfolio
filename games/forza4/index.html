@@ -14,7 +14,7 @@
 <link rel="icon" href="./icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="stylesheet" href="./css/game.css">
-<link rel="modulepreload" href="./js/main.js">
+<link rel="modulepreload" href="./js/quota.js">
 </head>
 <body data-screen="home">
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -60,7 +60,8 @@
 <div id="toast" aria-hidden="true"></div>
 <div id="load"><p></p></div>
 <noscript>JavaScript is needed to play.</noscript>
-<script type="module" src="./js/main.js"></script>
+<!-- not js/main.js: the 0.1.0 worker would answer with the old file and returning players would never get past loading -->
+<script type="module" src="./js/quota.js"></script>
 <script src="../miraggio-pass/js/bridge.js" defer></script>
 </body>
 </html>
