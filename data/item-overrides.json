@@ -15,7 +15,8 @@
     "projects/les-miserables-film",
     "projects/la-corona-e-la-testa",
     "projects/la-corona-e-la-testa-v2",
-    "projects/l-inventario-della-luna"
+    "projects/l-inventario-della-luna",
+    "projects/opis-film"
   ],
   "excludeDirs": [
     "projects/quizzes"

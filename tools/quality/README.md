@@ -12,6 +12,7 @@ npm run verify -- --all    # tutto, suite Playwright completa
 `scripts/ci-e2e-scope.mjs` sceglie le spec dai file cambiati: un'app esegue solo
 le sue, il catalogo aggiunge quelle del portale, l'harness (`tools/quality/`) e i
 file condivisi del sito eseguono la suite completa, la documentazione nessuna.
+I test falliti vengono ripetuti uno alla volta: resta rosso solo chi fallisce anche da solo.
 
 ## Tempi e affidabilità
 

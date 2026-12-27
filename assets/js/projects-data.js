@@ -39,6 +39,15 @@ const PROJECTS_DATA = [
     "badgeColor": "#9fc6d8"
   },
   {
+    "id": "opis-film",
+    "title": "OPIS' — Inventario",
+    "description": "Cortometraggio animato in 3D di 13 minuti, in una sola stanza: Russia, 1999, una famiglia deve elencare ogni oggetto della casa da vendere. Storia originale ispirata a Dostoevskij. Senza voci, sottotitoli in italiano e inglese, offline.",
+    "href": "projects/opis-film/",
+    "emoji": "📜",
+    "badge": "Creative",
+    "badgeColor": "#e8a24a"
+  },
+  {
     "id": "atlas",
     "title": "Atlas — Weather & Distance",
     "description": "Interactive weather map, 7-day forecast and GPS distance calculator. EN/IT, local-first.",

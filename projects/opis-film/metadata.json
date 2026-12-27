@@ -1,0 +1,17 @@
+{
+  "id": "opis-film",
+  "title": "OPIS' — Inventario",
+  "type": "film",
+  "version": "0.3.0",
+  "status": "rough-cut",
+  "releaseDate": "2026-12-27",
+  "durationSeconds": 816,
+  "language": "it",
+  "subtitles": ["it", "en"],
+  "aiDisclosure": {
+    "generatedVisuals": false,
+    "generatedVoice": false,
+    "generatedMusic": false,
+    "notes": "Sceneggiatura, codice e modelli 3D (descritti con script Sculta) realizzati con l'aiuto di un assistente AI. Nessuna immagine, voce o musica prodotta da modelli generativi; suoni sintetizzati in Web Audio."
+  }
+}

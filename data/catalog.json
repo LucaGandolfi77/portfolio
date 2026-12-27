@@ -127,6 +127,27 @@
       "metadata": "projects/les-miserables-film/metadata.json"
     },
     {
+      "id": "opis-film",
+      "type": "film",
+      "title": "OPIS' — Inventario",
+      "version": "0.3.0",
+      "status": "rough-cut",
+      "statusLabel": "Rough cut",
+      "updated": "2026-12-27",
+      "url": "projects/opis-film/",
+      "dir": "projects/opis-film",
+      "source": "projects/opis-film/version.json",
+      "readme": "projects/opis-film/README.md",
+      "changelog": "projects/opis-film/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/opis-film/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/opis-film/manifest.webmanifest",
+        "serviceWorker": "projects/opis-film/sw.js"
+      },
+      "metadata": "projects/opis-film/metadata.json"
+    },
+    {
       "id": "3d-game",
       "type": "game",
       "title": "Lumina 3D",

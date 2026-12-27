@@ -4,8 +4,11 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STRINGS } from '../../../projects/file-manager/js/i18n.js';
-import { makeZip, readZip } from '../../../projects/file-manager/js/zip.js';
+
+// Playwright reads these .js files as CommonJS (no package.json above them): load their source as modules
+const load = (file) => import(`data:text/javascript;base64,${readFileSync(new URL(`../../../projects/file-manager/js/${file}`, import.meta.url)).toString('base64')}`);
+const { STRINGS } = await load('i18n.js');
+const { makeZip, readZip } = await load('zip.js');
 
 const APP = '/projects/file-manager/';
 const HERE = dirname(fileURLToPath(import.meta.url));
