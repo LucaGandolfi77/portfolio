@@ -1,5 +1,6 @@
 """Building places. Written in the game's own axes (x east, y up, z south); turned into Blender's at the end.
 Every vertex carries: tiling uv, a tint, and in the alpha a surface id: 0..15 a layer of the texture atlas, 16..31 a kind from lib.py."""
+import numpy as np
 import bpy, math, random, json, os
 from mathutils import Vector, Matrix
 import lib
@@ -114,10 +115,32 @@ def ob(s, name, faces):
 def material():
     m = bpy.data.materials.new('place'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .8; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Albedo'; nt.links.new(a.outputs[0], b.inputs['Base Color']); e = nt.nodes.new('ShaderNodeAttribute'); e.attribute_name = 'Emit'; nt.links.new(a.outputs[0], b.inputs['Emission Color']); nt.links.new(e.outputs['Fac'], b.inputs['Emission Strength']); return m
 def cycles(samples):
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.sample_clamp_indirect = 3; sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
     try:
         p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(d, 'use', d.type == 'METAL') for d in p.devices]; sc.cycles.device = 'GPU'
     except Exception as e: print('CPU', e)
+def despeckle(a):
+    """stray bright samples: no texel may outshine the middle of its neighbours by much; then a light blur that never crosses into the empty black"""
+    l = a.max(-1); near = np.stack([np.roll(np.roll(l, i, 0), j, 1) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]); near[near <= 0] = np.nan
+    with np.errstate(all='ignore'): import warnings; warnings.simplefilter('ignore'); m = np.nanmedian(near, 0)
+    m = np.nan_to_num(m); k = np.where(l > m * 1.25 + .01, (m * 1.25 + .01) / np.maximum(l, 1e-6), 1); a = a * k[..., None]
+    w = (l > 0).astype(np.float32); s = np.zeros_like(a); n = np.zeros_like(w)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1): q = (2 - abs(i)) * (2 - abs(j)); ww = np.roll(np.roll(w, i, 0), j, 1) * q; s += np.roll(np.roll(a, i, 0), j, 1) * ww[..., None]; n += ww
+    return np.where(w[..., None] > 0, s / np.maximum(n, 1e-6)[..., None], 0)
+def unwrap(obs, cut=.10, share=.80):
+    """floors and walls get most of the light map; the thousand small mouldings share a strip"""
+    big = {}
+    for o in obs: a = np.empty(len(o.data.polygons), np.float32); o.data.polygons.foreach_get('area', a); big[o.name] = a > cut
+    for pick in (True, False):
+        bpy.ops.object.mode_set(mode='OBJECT') if bpy.context.object and bpy.context.object.mode != 'OBJECT' else None
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in obs: o.select_set(True); me = o.data; me.vertices.foreach_set('select', np.zeros(len(me.vertices), bool)); me.edges.foreach_set('select', np.zeros(len(me.edges), bool)); me.polygons.foreach_set('select', big[o.name] == pick)
+        bpy.context.view_layer.objects.active = obs[0]; bpy.context.tool_settings.mesh_select_mode = (False, False, True); bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0008, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0012 if pick else .0009, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
+        for o in obs:
+            me = o.data; u = me.uv_layers['Light'].data; b = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', b); b = b.reshape(-1, 2); n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', n); f = np.repeat(big[o.name] == pick, n)
+            b[f, 1] = b[f, 1] * (share - .004) if pick else share + b[f, 1] * (1 - share); u.foreach_set('uv', b.ravel())
 def bake(s, out, name, size=2048, samples=48, sky=(.02, .03, .06), env_at=None):
     """one object per group; one light map for the whole place"""
     groups = {}
@@ -125,14 +148,14 @@ def bake(s, out, name, size=2048, samples=48, sky=(.02, .03, .06), env_at=None):
     m = material(); obs = []
     for g, fs in groups.items(): o = ob(s, g, fs); o.data.materials.append(m); obs.append(o)
     for o in obs: o.data.uv_layers.active = o.data.uv_layers['Light']
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0012, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0014, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
+    unwrap(obs)
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1
     for l in s.lights: d = bpy.data.lights.new('l', 'POINT'); d.energy = l['w'] * 1.0; d.color = l['c']; d.shadow_soft_size = l['r']; q = bpy.data.objects.new('l', d); q.location = (l['p'][0], -l['p'][2], l['p'][1]); bpy.context.scene.collection.objects.link(q)
     cycles(samples); im = bpy.data.images.new('light', size, size, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.nodes.active = t
     sc = bpy.context.scene; sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = True; sc.render.bake.use_pass_color = False; sc.render.bake.margin = 6; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True)
     import numpy as np
     a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4); np.nan_to_num(a, copy=False); lum = a[..., :3].max(-1); print('LIGHT mean', float(lum[lum > 0].mean()), 'p99', float(np.percentile(lum[lum > 0], 99)))
-    a[..., :3] = np.sqrt(np.clip(a[..., :3] / 4.0, 0, 1)); a[..., 3] = 1; o8 = bpy.data.images.new('o', size, size); o8.colorspace_settings.name = 'Non-Color'; o8.pixels.foreach_set(a.ravel()); o8.filepath_raw = f'{out}/{name}_light.png'; o8.file_format = 'PNG'; o8.save()
+    a[..., :3] = despeckle(a[..., :3]); a[..., :3] = np.sqrt(np.clip(a[..., :3] / 4.0, 0, 1)); a[..., 3] = 1; o8 = bpy.data.images.new('o', size, size); o8.colorspace_settings.name = 'Non-Color'; o8.pixels.foreach_set(a.ravel()); o8.filepath_raw = f'{out}/{name}_light.png'; o8.file_format = 'PNG'; o8.save()
     # what the brass sees: a round picture from the middle of each zone
     nt.nodes.remove(t)
     for i, at in enumerate(env_at or []):
