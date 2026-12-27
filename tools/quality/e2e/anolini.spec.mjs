@@ -29,8 +29,8 @@ const at = (step, more = {}) => ({ v: 2, moves: [], step, work: 0, filled: Array
 const tapper = (browserName) => (l) => (browserName === 'chromium' ? l.tap() : l.click());
 const watch = (page) => { const errors = []; page.on('pageerror', (e) => errors.push(e.message)); return errors; };
 
-/* The dinner by hand, in three parts that start where the one before ends. The next test plays it all in one go. */
-test('Casa Anolini — cena con le dita, 1: quaderno e impasto', async ({ page, browserName }) => {
+/* The dinner by hand, in four parts that start where the one before ends. The next test plays it all in one go. */
+test('Casa Anolini — cena con le dita, 1: quaderno e ricarica', async ({ page, browserName }) => {
   test.setTimeout(120000);
   const errors = watch(page); await page.goto(url);
   const h = await hand(page, browserName), tap = tapper(browserName);
@@ -42,15 +42,22 @@ test('Casa Anolini — cena con le dita, 1: quaderno e impasto', async ({ page, 
   await h.drag(circle(0.75)); await expect.poll(() => percent(page)).toBeGreaterThan(15); const before = await page.evaluate(() => Math.round(globalThis.__casa.game.s.work * 100)); // the pencil line follows a frame later
   /* ricaricando a metà del passo il lavoro resta */
   await page.reload(); await expect(title(page)).toHaveText('Mescola farina e uova'); await expect.poll(() => percent(page)).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('Casa Anolini — cena con le dita, 2: impasto', async ({ page, browserName }) => {
+  test.setTimeout(120000); await seed(page, at(0));
+  const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Mescola farina e uova');
   const h2 = await hand(page, browserName);
-  for (let i = 0; i < 6 && await title(page).textContent() === 'Mescola farina e uova'; i++) await h2.drag(circle(0.7));
+  /* short arcs: a finger that never lifts goes on into the kneading, and on a slow machine a whole turn is long enough for that */
+  for (let i = 0; i < 30 && await title(page).textContent() === 'Mescola farina e uova'; i++) await h2.drag(circle(0.7, 80).slice((i % 8) * 8, (i % 8) * 8 + 9));
   await expect(title(page)).toHaveText('Lavora la pasta'); await expect.poll(() => page.evaluate(() => globalThis.__casa.cur.gather)).toBe(1);
   for (let i = 0; i < 25 && await title(page).textContent() === 'Lavora la pasta'; i++) await h2.drag([[-0.4, 0.4], [-0.2, 0.2], [0, 0], [0.2, -0.2], [0.4, -0.4]]);
   await expect(title(page)).toHaveText('Tira la sfoglia', { timeout: 20000 });
   expect(errors).toEqual([]);
 });
 
-test('Casa Anolini — cena con le dita, 2: sfoglia, ripieno e taglio', async ({ page, browserName }) => {
+test('Casa Anolini — cena con le dita, 3: sfoglia, ripieno e taglio', async ({ page, browserName }) => {
   test.setTimeout(120000); await seed(page, at(1));
   const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Tira la sfoglia');
   const h2 = await hand(page, browserName);
@@ -68,7 +75,7 @@ test('Casa Anolini — cena con le dita, 2: sfoglia, ripieno e taglio', async ({
   expect(errors).toEqual([]);
 });
 
-test('Casa Anolini — cena con le dita, 3: cottura e tavola', async ({ page, browserName }) => {
+test('Casa Anolini — cena con le dita, 4: cottura e tavola', async ({ page, browserName }) => {
   test.setTimeout(120000); await seed(page, at(4));
   const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Versa nel brodo');
   const h2 = await hand(page, browserName), action = page.locator('#action'), tap = tapper(browserName);
