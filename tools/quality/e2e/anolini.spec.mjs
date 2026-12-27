@@ -83,7 +83,7 @@ test('Casa Anolini — tastiera e salvataggi vecchi', async ({ page }) => {
   await expect(title(page)).toHaveText('Taglia con lo stampo'); expect(await page.evaluate(() => globalThis.__casa.game.s.cut.filter(Boolean).length)).toBe(1); const scene = page.locator('#scene'); await scene.focus();
   for (let i = 0; i < 6 && await title(page).textContent() === 'Taglia con lo stampo'; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(250); }
   await expect(title(page)).toHaveText('Versa nel brodo', { timeout: 20000 });
-  await scene.focus(); for (let i = 0; i < 14 && await title(page).textContent() === 'Versa nel brodo'; i++) await page.keyboard.press('ArrowUp');
+  await scene.focus(); for (let i = 0; i < 14 && await title(page).textContent() === 'Versa nel brodo'; i++) { await page.keyboard.press('ArrowUp'); if (i < 2) await page.waitForTimeout(1600); /* chi preme piano non perde il vassoio */ if (i === 1) expect(await page.evaluate(() => globalThis.__casa.cur.tp.z)).toBeLessThan(2.5); }
   await expect(title(page)).toHaveText('Lasciali andare');
   await page.locator('#options').focus(); await page.keyboard.press('Enter'); await page.locator('[data-lang="en"]').focus(); await page.keyboard.press('Enter'); await expect(title(page)).toHaveText(/Let them go|They are floating/); await page.keyboard.press('Escape'); await expect(page.locator('#settings')).toBeHidden();
 });

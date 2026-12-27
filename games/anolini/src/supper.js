@@ -154,6 +154,7 @@ export class Close extends Step {
 
 const CZ = -0.3, SURF = 1.02;
 export class Cook extends Step {
+  get rest() { return 4; } /* seconds the keyboard hand keeps the tray or the ladle between two presses */
   get text() { return this.phase === 'tray' ? 'pour' : this.afloat ? 'float' : this.early ? 'early' : 'sink'; }
   enter() {
     this.u = this.game.supper; this.phase = 'tray'; this.t = 0; this.floatT = 0; this.afloat = false; this.swirl = 0; this.tp = { x: 0, z: 2.75 }; this.s.work = 0; this.early = false; this.u.tray.visible = true; this.u.tray.rotation.x = 0;

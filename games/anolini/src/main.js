@@ -92,7 +92,7 @@ function key(e) {
     if (!hand) hand = {}; if (sp || d[0]) { if (hand.slid) cur.up(p); hand.slid = false; } hand.p = p; handT = 4;
     if (sp && !hand.hold) { cur.down(p); hand.hold = true; } if (d?.[1]) { if (!slid) cur.down(p); hand.slid = true; hand.p = at(p.x, p.z + d[1] * 0.25); cur.move(hand.p); } show(hand.p); return;
   }
-  if (!hand) { hand = { p: from }; cur.down(from); } if (d) for (let i = 0; i < 4 && hand; i++) { const u = game.s.served ? 7 : 0.05, a = hand.p, q = game.s.served ? at(a.px + d[0] * u, a.py + d[1] * u) : at(a.x + d[0] * u, a.z + d[1] * u); hand.p = q; cur.move(q); } if (hand) show(hand.p); handT = 1.1;
+  if (!hand) { hand = { p: from }; cur.down(from); } if (d) for (let i = 0; i < 4 && hand; i++) { const u = game.s.served ? 7 : 0.05, a = hand.p, q = game.s.served ? at(a.px + d[0] * u, a.py + d[1] * u) : at(a.x + d[0] * u, a.z + d[1] * u); hand.p = q; cur.move(q); } if (hand) show(hand.p); handT = cur.rest || 1.1;
 }
 function keyup(e) { if (e.key === ' ' && hand?.hold) { hand.hold = false; cur.up(hand.p); handT = 2; } }
 
