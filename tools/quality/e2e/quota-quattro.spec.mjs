@@ -116,3 +116,11 @@ test('Miraggio Pass sees a finished game', async ({ page }) => {
   await page.click('#newGameBtn'); expect((await playOut(page)).over).toBe(true);
   await page.goto('/games/miraggio-pass/index.html'); await page.waitForFunction(() => window.MIRAGGIO_CATALOG); expect(await metric()).toBe(1); await expect(page.locator('body')).toContainText('Quota Quattro');
 });
+
+test('one frame a second: result and announcements still come on time', async ({ page }) => {
+  await page.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 1000); window.cancelAnimationFrame = clearTimeout; });
+  await open(page); await page.click('#hTwo'); await page.click('#uGo');
+  for (const k of ['4', '1', '4', '1', '4', '1', '4']) { await myTurn(page); const m = (await look(page)).moves.length; await page.keyboard.press(k); await page.waitForFunction((x) => window.__quota.state.moves.length > x, m); }
+  const wait = await page.evaluate(() => new Promise((done) => { const from = performance.now(), i = setInterval(() => { if (document.querySelector('#end.on')) { clearInterval(i); done(performance.now() - from); } }, 50); }));
+  expect(wait).toBeLessThan(5000); await expect(page.locator('#live')).toContainText('colonna 4'); await expect(page.locator('#live')).toContainText('Vince Quarzo');
+});

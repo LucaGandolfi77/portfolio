@@ -34,11 +34,20 @@ Il gufo ha un limite di tempo: su un telefono lento può vedere meno mosse avant
 
 ## Prove nel browser
 
-`tools/quality/e2e/quota-quattro.spec.mjs`, 20 prove con clic e tasti veri: partita intera a 390x664, 375x553, 844x390 e 1280x800, schede che non coprono la tavola, rotazione con il menu aperto, lettura da Miraggio Pass, Disgelo in due, consiglio e annulla, problema del giorno, tastiera, tavola piatta, ricarica e uso senza rete, scorrimento del dito, sette misure di schermo.
+`tools/quality/e2e/quota-quattro.spec.mjs`, 21 prove con clic e tasti veri: partita intera a 390x664, 375x553, 844x390 e 1280x800, schede che non coprono la tavola, rotazione con il menu aperto, un fotogramma al secondo, lettura da Miraggio Pass, Disgelo in due, consiglio e annulla, problema del giorno, tastiera, tavola piatta, ricarica e uso senza rete, scorrimento del dito, sette misure di schermo.
 
 - Chromium con scheda grafica: tutte superate.
-- WebKit: 19 superate. Una saltata: Playwright non sa ricaricare senza rete una pagina con service worker in WebKit.
+- WebKit: 20 superate. Una saltata: Playwright non sa ricaricare senza rete una pagina con service worker in WebKit.
 - In CI, senza scheda grafica, le partite intere usano la tavola piatta: in 3D durano oltre un minuto ciascuna. In locale usano il 3D.
+
+## Telefoni lenti
+
+Il gioco aspettava la fine delle animazioni, che avanzavano con i fotogrammi: con pochi fotogrammi il risultato arrivava molto tardi, e un timer poteva cancellare gli annunci prima della lettura. Ora ogni animazione ha un termine a tempo e gli ultimi tre annunci restano. Dall'ultima mossa alla scheda finale, 3D disegnato dal processore di un Mac M1 (una misura per caso):
+
+| Carico | Prima | Dopo |
+| --- | --- | --- |
+| Nessuno | 5,5 s | 3,2 s |
+| 14 processi | 16,1 s | 4,8 s |
 
 ## Passaggio dalla 0.1.0
 

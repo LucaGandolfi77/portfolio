@@ -37,7 +37,7 @@ const nameOf = k => g?.mode === 'two' || g?.mode === 'daily' ? t(k === 1 ? 'quar
 const mine = () => g && !g.state.over && !g.busy && (g.mode === 'two' || g.state.turn === 1);
 
 function begin(o, moves = []) {
-  run++; closeCards(); rv = null; g = { helped: false, busy: false, ...o };
+  run++; closeCards(); $('live').replaceChildren(); rv = null; g = { helped: false, busy: false, ...o };
   g.state = R.replay(o.cells ? { cells: o.cells, turn: 1 } : { variant: o.variant || 'classic', first: o.first || 1 }, moves) || R.newGame({ variant: o.variant });
   const room = o.persona ? ROOM[o.persona] : 'dusk'; view.setRoom(room); A.setRoom(room); view.setFigure(o.mode === 'climb' || o.mode === 'train' && o.persona ? o.persona : null);
   go('game'); view.show(g.state.cells); flat.show(g.state.cells); keep(); hush(); refresh(); armIdle();
@@ -140,7 +140,8 @@ const pick = l => l[(Math.random() * l.length) | 0];
 function bubble(text, advice, ms) { const b = $('bubble'); clearTimeout(bubbleT); b.textContent = text; b.classList.toggle('advice', advice); b.classList.add('on'); placeBubble(); if (ms) bubbleT = setTimeout(hush, ms); }
 const say = text => bubble(text, false, 3600); function tell(text, l, ms = 5200) { bubble(text, true, ms); if (l) live(text); }
 function hush() { clearTimeout(bubbleT); $('bubble').classList.remove('on'); } function hushAdvice() { if ($('bubble').classList.contains('advice')) hush(); }
-let liveT; function live(x) { const e = $('live'); clearTimeout(liveT); e.textContent = e.textContent ? e.textContent + ' ' + x : x; liveT = setTimeout(() => { e.textContent = ''; }, 4000); }
+// Each message is a new line and the last three stay: a timer could wipe one before a busy phone had read it out.
+function live(x) { const e = $('live'); e.append(Object.assign(document.createElement('p'), { textContent: x })); while (e.children.length > 3) e.firstChild.remove(); }
 let toastT; function toast(x) { const e = $('toast'); e.textContent = x; e.classList.add('on'); live(x); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1900); }
 
 // ---- layout and input ----------------------------------------------------------------------------------

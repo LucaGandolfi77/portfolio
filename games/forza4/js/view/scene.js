@@ -108,20 +108,25 @@ export class Table {
   // --- drawing only when needed ------------------------------------------------------------------
   wake() { if (!this.raf && !this.lost && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this.tick); } }
   tick(now) {
-    this.raf = 0; const raw = this.last ? now - this.last : 16, dt = Math.min(raw, 120) / 1000; this.last = now;
+    this.raf = 0; const raw = this.last ? now - this.last : 16, dt = Math.min(raw, 250) / 1000; this.last = now;
     for (const t of [...this.tweens]) { t.t += dt; if (t.step(Math.min(t.t / t.d, 1), t.t, dt) === false || t.t >= t.d) { this.tweens.delete(t); t.end?.(); } }
     this.r.render(this.scene, this.cam); this.stats.frames++;
     if (this.tweens.size) { this.measureSpeed(raw); this.raf = requestAnimationFrame(this.tick); }
   }
   measureSpeed(ms) {
-    if (!this.auto || !this.level || ms > 2000) return; this.frames.push(ms); const n = this.frames.length;
-    const slow = n >= 6 && this.frames.slice(-6).every(x => x > 70);          // hopeless: go straight to the lightest
+    if (!this.auto || !this.level ) return; this.frames.push(ms); const n = this.frames.length;
+    const last = k => n >= k ? Math.min(...this.frames.slice(-k)) : 0, slow = last(6) > 70 || last(2) > 350;   // hopeless: go straight to the lightest
     if (!slow && n < 50) return;
     const m = this.frames.sort((a, b) => a - b)[n >> 1]; this.frames = []; if (slow) this.setLevel(0); else if (m > 21) this.setLevel(this.level - 1);
   }
   tween(d, step, end) {
     if (this.lost) { step(1, d, 0); end?.(); return Promise.resolve(); }
-    return new Promise(res => { this.tweens.add({ d, t: 0, step, end: () => { end?.(); res(); } }); this.wake(); });
+    // The game waits for these promises, so they end on the clock even when frames are late or missing.
+    return new Promise(res => {
+      const tw = { d, t: 0, step, end: () => { clearTimeout(late); end?.(); res(); } };
+      const late = setTimeout(() => { if (!this.tweens.delete(tw)) return; step(1, d, 0); tw.end(); this.wake(); }, d * 1000 + 150);
+      this.tweens.add(tw); this.wake();
+    });
   }
   /** Ends every running animation at once: used when a new position replaces the old one. */
   settle() { for (const t of [...this.tweens]) { this.tweens.delete(t); if (!t.idle) t.step(1, t.d, 0); t.end?.(); } }
