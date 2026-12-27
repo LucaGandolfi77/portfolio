@@ -8,14 +8,17 @@ const KEY = 'casa-anolini-v1';
 /* The hand of the player: points are given on the table, in the units of the game. */
 async function hand(page, browserName) {
   const touch = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
-  const pixel = (x, z) => page.evaluate(([x, z]) => { const c = globalThis.__casa, q = c.stage.screen(x, c.cur.height(), z); return [q.x, q.y]; }, [x, z]);
+  /* one question to the page for a whole gesture: on a slow machine every question waits for a frame */
+  const pixels = (pts) => page.evaluate((pts) => { const c = globalThis.__casa, y = c.cur.height(); return pts.map(([x, z]) => { const q = c.stage.screen(x, y, z); return [q.x, q.y]; }); }, pts);
   const send = async (type, p) => {
-    if (touch) return touch.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+    if (touch) return touch.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: p && type !== 'up' ? [{ x: p[0], y: p[1] }] : [] });
     if (p) await page.mouse.move(p[0], p[1]); if (type === 'down') await page.mouse.down(); if (type === 'up') await page.mouse.up();
   };
   const raw = async (pts, hold = 0) => { for (const [i, p] of pts.entries()) await send(i ? 'move' : 'down', p); if (hold) await page.waitForTimeout(hold); await send('up'); };
-  const drag = async (pts, hold) => { const px = []; for (const [x, z] of pts) px.push(await pixel(x, z)); await raw(px, hold); };
-  return { raw, drag, pixel, send };
+  /* down and up leave together: on a slow machine two separate messages would become a long press */
+  const dab = async (x, z) => { const [p] = await pixels([[x, z]]); await Promise.all([send('down', p), send('up', p)]); };
+  const drag = async (pts, hold) => { await raw(await pixels(pts), hold); };
+  return { raw, drag, dab, pixels, send };
 }
 const title = (page) => page.locator('#title'), percent = async (page) => Number(await page.locator('#pencil').getAttribute('aria-valuenow'));
 const circle = (r, n = 40, cx = 0, cz = 0) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i * 0.4), cz + r * Math.sin(i * 0.4)]);
@@ -23,11 +26,14 @@ const X = (i) => (i - 2) * 0.845;
 const seed = (page, save) => page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(save)]);
 const at = (step, more = {}) => ({ v: 2, moves: [], step, work: 0, filled: Array(5).fill(step > 2), folded: step > 3, cut: Array(5).fill(step > 3), cooked: step > 4 ? 'right' : null, open: true, sound: false, ...more });
 
-test('Casa Anolini — una cena intera con le dita', async ({ page, browserName }) => {
-  test.setTimeout(240000);
-  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url);
-  const h = await hand(page, browserName), action = page.locator('#action'), tap = (l) => (browserName === 'chromium' ? l.tap() : l.click());
+const tapper = (browserName) => (l) => (browserName === 'chromium' ? l.tap() : l.click());
+const watch = (page) => { const errors = []; page.on('pageerror', (e) => errors.push(e.message)); return errors; };
+
+/* The dinner by hand, in three parts that start where the one before ends. The next test plays it all in one go. */
+test('Casa Anolini — cena con le dita, 1: quaderno e impasto', async ({ page, browserName }) => {
+  test.setTimeout(120000);
+  const errors = watch(page); await page.goto(url);
+  const h = await hand(page, browserName), tap = tapper(browserName);
   /* il quaderno si apre da solo la prima volta */
   await expect(page.locator('#book')).toBeVisible(); await expect(page.locator('#book h2').first()).toHaveText('Anolini in brodo');
   await tap(page.locator('.go').first()); await expect(page.locator('#book')).toBeHidden(); await expect(title(page)).toHaveText('Mescola farina e uova');
@@ -41,17 +47,31 @@ test('Casa Anolini — una cena intera con le dita', async ({ page, browserName 
   await expect(title(page)).toHaveText('Lavora la pasta'); await expect.poll(() => page.evaluate(() => globalThis.__casa.cur.gather)).toBe(1);
   for (let i = 0; i < 25 && await title(page).textContent() === 'Lavora la pasta'; i++) await h2.drag([[-0.4, 0.4], [-0.2, 0.2], [0, 0], [0.2, -0.2], [0.4, -0.4]]);
   await expect(title(page)).toHaveText('Tira la sfoglia', { timeout: 20000 });
+  expect(errors).toEqual([]);
+});
+
+test('Casa Anolini — cena con le dita, 2: sfoglia, ripieno e taglio', async ({ page, browserName }) => {
+  test.setTimeout(120000); await seed(page, at(1));
+  const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Tira la sfoglia');
+  const h2 = await hand(page, browserName);
   for (let i = 0; i < 40 && await percent(page) < 100 && await title(page).textContent() === 'Tira la sfoglia'; i++) await h2.drag(i % 3 ? [[0, -1], [0, -0.5], [0, 0], [0, 0.5], [0, 1], [0, 0.5], [0, 0], [0, -0.5], [0, -1]] : [[-1, 0], [-0.5, 0], [0, 0], [0.5, 0], [1, 0], [0, 0], [-1, 0]]);
   await expect(title(page)).toHaveText('Posa il ripieno', { timeout: 20000 }); await expect.poll(() => page.evaluate(() => globalThis.__casa.cur.k)).toBe(1);
   /* un tocco breve non basta, tenendo premuto cade una noce */
-  await h2.drag([[X(0), 0.47]]); expect(await percent(page)).toBe(0);
-  for (let i = 0; i < 5; i++) { const p = await h2.pixel(X(i), 0.47); await h2.send('down', p); await expect.poll(() => page.evaluate((i) => globalThis.__casa.game.s.filled[i], i), { timeout: 20000 }).toBe(true); await h2.send('up'); }
+  await h2.dab(X(0), 0.47); expect(await percent(page)).toBe(0);
+  for (let i = 0; i < 5; i++) { const [p] = await h2.pixels([[X(i), 0.47]]); await h2.send('down', p); await expect.poll(() => page.evaluate((i) => globalThis.__casa.game.s.filled[i], i), { timeout: 20000 }).toBe(true); await h2.send('up'); }
   await expect(title(page)).toHaveText('Copri con il lembo', { timeout: 20000 });
   await h2.drag([[0, -0.9], [0, -0.8]]); await expect(title(page)).toHaveText('Copri con il lembo');
   await h2.drag([[0, -0.9], [0, -0.4], [0, 0.1], [0, 0.6]]); await expect(title(page)).toHaveText('Taglia con lo stampo', { timeout: 20000 });
   await expect.poll(() => page.evaluate(() => { const s = globalThis.__casa.stage; return Math.abs(s.view.z - s.goal.z); })).toBeLessThan(0.01);
   for (let i = 0; i < 5; i++) await h2.drag([[X(i), 0.47]]);
   await expect(title(page)).toHaveText('Versa nel brodo', { timeout: 20000 });
+  expect(errors).toEqual([]);
+});
+
+test('Casa Anolini — cena con le dita, 3: cottura e tavola', async ({ page, browserName }) => {
+  test.setTimeout(120000); await seed(page, at(4));
+  const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Versa nel brodo');
+  const h2 = await hand(page, browserName), action = page.locator('#action'), tap = tapper(browserName);
   /* lasciato a metà strada il tagliere torna indietro */
   await h2.drag([[14, 2.7], [14, 2.4]]); await expect(title(page)).toHaveText('Versa nel brodo');
   await h2.drag([[14, 2.7], [14, 2], [14, 1.4], [14, 0.9]]); await expect(title(page)).toHaveText('Lasciali andare');
@@ -71,11 +91,24 @@ test('Casa Anolini — una cena intera con le dita', async ({ page, browserName 
   expect(errors).toEqual([]);
 });
 
+test('Casa Anolini — su un telefono lento un tocco vale una volta sola', async ({ page }) => {
+  await seed(page, at(5, { cheese: 1, served: true })); await page.goto(url); await expect(page.locator('#action')).toHaveText('Cucina ancora');
+  /* il click del browser arriva quasi un secondo dopo il dito */
+  const busy = await page.evaluate(async () => {
+    const b = document.querySelector('#action'), r = b.getBoundingClientRect(), at = { bubbles: true, isPrimary: true, button: 0, pointerId: 7, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+    b.dispatchEvent(new PointerEvent('pointerdown', at)); b.dispatchEvent(new PointerEvent('pointerup', at)); await new Promise((ok) => setTimeout(ok, 900)); b.dispatchEvent(new MouseEvent('click', at)); return globalThis.__casa.busy;
+  });
+  await expect(title(page)).toHaveText('Mescola farina e uova'); expect(busy).toBe(false);
+});
+
 test('Casa Anolini — «Dammi una mano» porta a tavola i tortelli', async ({ page }) => {
-  test.setTimeout(240000); await seed(page, at(0, { recipe: 'erbetta', work: 0.4, calm: true })); await page.goto(url);
-  const action = page.locator('#action'), seen = new Set();
-  await expect.poll(async () => { seen.add(await title(page).textContent()); if (await action.textContent() === 'Dammi una mano') await action.click(); return page.evaluate(() => globalThis.__casa?.game.s.served); }, { timeout: 200000, intervals: [250] }).toBe(true);
-  for (const step of ['Lavora la pasta', 'Tira la sfoglia', 'Posa il ripieno', 'Copri con il lembo', 'Passa la rotella', 'Versa nell’acqua', 'Una grattugiata']) expect([...seen]).toContain(step);
+  test.setTimeout(240000); await seed(page, at(0, { recipe: 'erbetta', work: 0.4, calm: true }));
+  /* every title is written down when it changes, so a short step cannot be missed */
+  await page.addInitScript(() => { const seen = globalThis.__titles = []; new MutationObserver(() => { const q = document.querySelector('#title')?.textContent; if (q && q !== seen.at(-1)) seen.push(q); }).observe(document, { childList: true, characterData: true, subtree: true }); });
+  await page.goto(url); const action = page.locator('#action');
+  await expect.poll(async () => { if (await action.textContent() === 'Dammi una mano') await action.click(); return page.evaluate(() => globalThis.__casa?.game.s.served); }, { timeout: 200000, intervals: [250] }).toBe(true);
+  const seen = await page.evaluate(() => globalThis.__titles), order = ['Lavora la pasta', 'Tira la sfoglia', 'Posa il ripieno', 'Copri con il lembo', 'Passa la rotella', 'Versa nell’acqua', 'Una grattugiata'];
+  expect(seen.filter((q) => order.includes(q))).toEqual(order);
 });
 
 test('Casa Anolini — tastiera e salvataggi vecchi', async ({ page }) => {

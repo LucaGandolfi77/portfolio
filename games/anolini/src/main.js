@@ -1,4 +1,4 @@
-import { Stage, geo, loadModels, quality } from './engine.js';
+import { Stage, geo, loadModels, probe, quality } from './engine.js';
 import { Bench, Knead, Roll, buzz } from './steps.js';
 import { Close, Cook, Fill, STOVE, SUPPER, Serve, Supper, makeBox } from './supper.js';
 import { CLOTH, PLATE, POT } from './kitchen.js';
@@ -98,11 +98,11 @@ function keyup(e) { if (e.key === ' ' && hand?.hold) { hand.hold = false; cur.up
 
 /* A button that answers when the finger lifts, even if the browser swallows the click after a fast swipe. */
 function press(el, fn) {
-  let id = null, done = -1e4;
-  el.addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0) id = e.pointerId; });
+  let id = null, done = false; /* the click of a tap already answered is ignored however late it comes */
+  el.addEventListener('pointerdown', (e) => { done = false; if (e.isPrimary && e.button === 0) id = e.pointerId; });
   el.addEventListener('pointercancel', () => { id = null; });
-  el.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; id = null; const r = el.getBoundingClientRect(); if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return; done = performance.now(); snd.unlock(); fn(e); });
-  el.addEventListener('click', (e) => { if (performance.now() - done < 700 && e.detail !== 0) return; snd.unlock(); fn(e); });
+  el.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; id = null; const r = el.getBoundingClientRect(); if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return; done = true; snd.unlock(); fn(e); });
+  el.addEventListener('click', (e) => { if (done && e.detail !== 0) { done = false; return; } snd.unlock(); fn(e); });
 }
 
 /* ---------------------------------------------------------------- the exercise book */
@@ -131,9 +131,9 @@ function settings() {
 let later;
 async function start() {
   speak(); snd.setSound(game.s.sound); const canvas = $('#scene');
-  try { stage = new Stage(canvas); } catch { canvas.remove(); $('#paper').hidden = true; const p = document.createElement('p'); p.id = 'fail'; p.textContent = t().fail; document.body.append(p); return; }
   /* a browser without a graphics chip starts with fewer pixels */
-  try { const gl = stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) { game.cap = 0.5; quality.lite = true; } } catch { /* hidden by the browser */ }
+  probe(); if (quality.lite) game.cap = 0.5;
+  try { stage = new Stage(canvas); } catch { canvas.remove(); $('#paper').hidden = true; const p = document.createElement('p'); p.id = 'fail'; p.textContent = t().fail; document.body.append(p); return; }
   await loadModels('models/table.bin'); geo.box = makeBox(); bench = new Bench(stage, game); globalThis.__casa = { game, stage, bench, get cur() { return cur; }, get busy() { return Boolean(ghost); }, help, L };
   later = loadModels('models/supper.bin').then(() => { game.supper = new Supper(bench, game); game.supper.pose(game.s); const g = region(); game.supper.stove.visible = g === STOVE; game.supper.table.visible = g === SUPPER; for (const o of [game.supper.stamp, game.supper.wheel]) if (game.s.step < 3) o.visible = false; wake = 1; });
   if (game.s.step > 1) await later; bench.pose(game.s); layout(); open(true); addEventListener('resize', layout); new ResizeObserver(layout).observe($('#paper'));

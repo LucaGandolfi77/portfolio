@@ -21,8 +21,15 @@ const shared = {
 };
 export const light = shared;
 
-/* set before the first material when there is no graphics chip */
+/* no graphics chip: known before the real canvas is opened, because four samples a pixel cannot be switched off later */
 export const quality = { lite: false };
+export function probe() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2'), x = gl?.getExtension('WEBGL_debug_renderer_info');
+    quality.lite = Boolean(x) && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL));
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* hidden by the browser */ }
+}
 const head = () => (quality.lite ? '#define LITE\n' : '');
 const COMMON = /* glsl */`
 precision highp float; precision highp sampler2D;
@@ -176,7 +183,7 @@ export function disc(r, rings = 10, sec = 56) {
 }
 export class Stage {
   constructor(canvas) {
-    const r = this.r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.r = new WebGLRenderer({ canvas, antialias: !quality.lite, powerPreference: 'high-performance' });
     r.outputColorSpace = LinearSRGBColorSpace; r.toneMapping = NoToneMapping; r.setClearColor(0xe9e2d6, 1);
     this.scene = new Scene(); this.cam = new PerspectiveCamera(20, 1, 1, 80);
     const size = 1024, t = new DepthTexture(size, size, UnsignedIntType); t.minFilter = t.magFilter = NearestFilter;
