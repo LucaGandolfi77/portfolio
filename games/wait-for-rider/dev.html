@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><script type=module>
+import * as THREE from './vendor/three.js'; import { makeShared } from './js/view/shade.js'; import { loadModel, lightmap } from './js/view/models.js';
+const q=new URLSearchParams(location.search),r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);
+const s=new THREE.Scene(),cam=new THREE.PerspectiveCamera(+q.get('f')||66,innerWidth/innerHeight,.03,80),u=makeShared();const n=q.get('m')||'home';
+const m=await loadModel(`./assets/${n}.bin`,u,q.get('only')||undefined);s.add(m.root);if(!q.get('nolm'))u.uLm.value=await lightmap(`./assets/${n}.webp`);
+const v=(k,d)=>(q.get(k)||d).split(',').map(Number);window.set=(o)=>{const p=o.p,l=o.l;cam.position.fromArray(p);cam.lookAt(...l);cam.updateMatrixWorld();cam.getWorldDirection(u.uFwd.value);(o.g||[]).forEach((c,i)=>u.uG.value[i].fromArray(c));(o.L||[]).forEach((c,i)=>u.uL.value[i].fromArray(c));if(o.a)u.uA.value.fromArray(o.a);u.uTorch.value=o.t||0;u.uWet.value=o.w||0;r.render(s,cam);return r.info.render};window.m=m;window.ready=1;
+</script>

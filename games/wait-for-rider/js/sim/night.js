@@ -160,7 +160,7 @@ export function createNight(o = {}) {
 
   function pick() {
     const here = n.loc, fits = e => (e.at === here || e.at === 'any') && n.act >= e.act[0] && n.act <= e.act[1] && !n.seen.has(e.id) && (!e.need || e.need.every(f => n.flags.has(f))) && !(e.phone && (n.dead || n.plugged)) && !(e.black && (!n.power || n.flags.has('blackout_done')));
-    return deck.find(e => e.prio && fits(e) && (e.id !== 'outside' || n.eta > .62)) || deck.find(e => !e.prio && fits(e));
+    return (n.flags.has('gate') && deck.find(e => e.id === 'steps' && fits(e))) || deck.find(e => e.prio && fits(e) && (e.id !== 'outside' || n.eta > .62)) || deck.find(e => !e.prio && fits(e));
   }
   /** Advance time. `gaze` is the set of spots now in view. */
   n.step = (dt, gaze = new Set()) => {
