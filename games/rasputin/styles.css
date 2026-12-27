@@ -36,3 +36,6 @@ label.opt{display:flex;justify-content:space-between;align-items:center;gap:16px
 @media (max-height:430px){#title{justify-content:center;background:linear-gradient(90deg,#0b0a10d8 35%,#0b0a1000 75%)}#title h1{font-size:74px}#sub{margin:8px 0 12px;max-width:26em}#title nav{max-width:430px}#title footer{margin-top:10px}#title footer p{max-width:30em;font-size:12px}#talk .box{min-height:112px;padding:10px 14px}#line{font-size:17px;min-height:2.4em}#face{height:124px;width:99px}}
 @media (min-width:1000px) and (min-height:640px){#pad{--k:1.12}}
 @media (prefers-reduced-motion:reduce){.wheel{animation-duration:30s}*{transition-duration:.01s!important}}
+.ending p + p { margin-top: .75em; }
+.ending .stat { padding-top: .75em; border-top: 1px solid #c9a25a55; color: #f0cf86; }
+.ending .small { font-size: 14px; opacity: .72; margin-bottom: 1em; }

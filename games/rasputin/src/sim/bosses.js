@@ -6,7 +6,7 @@ import { spawnFoe } from './foes.js';
 
 export const BEAT = 60 / 108;
 export function bossStart(S, kind) {
-  const b = BOSSES[kind], z = S.zone, hp = b.hp * S.diff.hp * (kind === 'maesta' ? 1 + Math.min(10, S.run.refusals || 0) * 0.025 : 1);
+  const b = BOSSES[kind], z = S.zone, hp = b.hp * S.diff.hp * (kind === 'maesta' ? (1 + Math.min(10, S.run.refusals || 0) * 0.025) * (S.choice.chiave === 'tieni' ? 0.88 : 1) : 1);
   const f = { id: S.id++, kind, boss: true, x: (z.x0 + z.x1) / 2, z: (z.z0 + z.z1) / 2 - 3, y: 0, a: 0, r: b.r, hp, max: hp, phase: 0, state: 'intro', anim: 'idle', animT: 0, wait: 1.6, charm: 0, stun: 0, frozen: 0, chill: 0, burn: 0, doubt: 0, warded: 0, hitT: 0, moving: 0, open: 0, safe: true, cx: (z.x0 + z.x1) / 2, cz: (z.z0 + z.z1) / 2 };
   f.run = SCRIPTS[kind](S, f); S.foes.push(f); return f;
 }
@@ -91,7 +91,7 @@ const SCRIPTS = {
   },
   /** His Perpetual Majesty, wound by every death you turned down. */
   * maesta(S, f, enter = false) {
-    if (enter) { anim(f, 'roar'); f.look = true; glide(S, f, f.cx, f.cz, 1); yield 1.2; hit(S, f, { shape: 'ring', inner: 5, reach: 12.5, time: 1.4, dmg: 18, look: 'steam' }); yield 1.6; if (f.phase === 1) for (let i = 0; i < 2; i++) spawnFoe(S, 'guardia', f.cx + (i ? 7 : -7), f.cz, i * 0.2); }
+    if (enter) { anim(f, 'roar'); f.look = true; glide(S, f, f.cx, f.cz, 1); yield 1.2; hit(S, f, { shape: 'ring', inner: 5, reach: 12.5, time: 1.4, dmg: 18, look: 'steam' }); yield 1.6; if (S.choice.chiave === 'carica') { S.emit('debt', { x: f.x, z: f.z }); f.safe = false; yield* tired(S, f, 4.2, 1.8); } else if (f.phase === 1) for (let i = 0; i < 2; i++) spawnFoe(S, 'guardia', f.cx + (i ? 7 : -7), f.cz, i * 0.2); }
     f.safe = false; let last = -1; const ghosts = Math.min(8, 3 + Math.floor((S.run.refusals || 0) / 2));
     for (let n = 0; n < 3; n++) {
       let k = S.rng.int(5); if (k === last) k = (k + 1) % 5; last = k; f.look = true;

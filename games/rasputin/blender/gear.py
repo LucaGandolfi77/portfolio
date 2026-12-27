@@ -45,10 +45,13 @@ def teiera(p):
     v, f = ball((0, 0, 0), (.13, .13, .105), 14, 9); p.add(v, f, 'porcelain', PORCELAIN, X); band(p, 0, .129, .129, .022, 'navy', PORCELAIN, X, 0, 16, .003); v, f = tube([(.11, 0, 0), (.19, 0, .04), (.21, 0, .11)], [.030, .018, .014], 8); p.add(v, f, 'porcelain', PORCELAIN, X); v, f = tube([(-.11, 0, .05), (-.19, 0, .05), (-.18, 0, -.04), (-.10, 0, -.05)], .012, 6); p.add(v, f, 'brass', BRASS, X); v, f = ball((0, 0, .115), .022, 8, 6); p.add(v, f, 'amber', GLOW, X)
 def mazza(p):
     v, f = tube([(0, 0, -.30), (0, 0, .62)], .024, 8); p.add(v, f, 'iron', STEEL, X); v, f = tube([(0, 0, .56), (0, 0, .60), (0, 0, .84), (0, 0, .88)], [.09, .115, .115, .08], 10); p.add(v, f, 'gun', STEEL, X); band(p, .72, .115, .115, .04, 'brass', BRASS, X, 0, 10, .010); v, f = tube([(0, 0, .875), (0, 0, .885)], .06, 10); p.add(v, f, 'amber', HEAT, X)
+def arpione(p):
+    v, f = tube([(0, .03, -.30), (0, .03, .0), (0, .03, .55)], [.030, .042, .034], 10); p.add(v, f, 'copper', COPPER, X); v, f = tube([(0, .03, -.32), (0, -.05, -.42)], [.035, .028], 8); p.add(v, f, 'wood', WOOD, X); [band(p, z, .042, .042, .025, 'brass', BRASS, X, .03, 12, .004) for z in (-.2, .1, .4)]
+    v, f = tube([(0, .03, .5), (0, .03, 1.02)], .012, 6); p.add(v, f, 'steel', STEEL, X); v, f = tube([(0, .03, 1.0), (0, .03, 1.04), (0, .03, 1.24)], [.012, .045, .002], 6); p.add(v, f, 'steel', STEEL, X); cog(p, (.05, .02, .12), (1, 0, 0), .07, .025, 9, 'brass', BRASS, X)
 def bricco(p):
     """the kettle you shoot"""
     for a in (.5, 2.6, 4.7): v, f = tube([(math.cos(a) * .20, math.sin(a) * .20, .22), (math.cos(a) * .30, math.sin(a) * .30, 0)], [.025, .018], 6); p.add(v, f, 'iron', STEEL, X)
     prof = [(.18, .16), (.21, .26), (.42, .35), (.66, .33), (.82, .20), (.86, .13)]; v, f = loft([ring((0, 0, z), r, r, 22) for z, r in prof]); p.add(v, f, 'copper', COPPER, X); v, f = loft([ring((0, 0, z), r, r, 14) for z, r in ((.86, .135), (.89, .13), (.93, .06), (.95, .025), (.99, .03), (1.01, .012))]); p.add(v, f, 'brass', BRASS, X)
     for z, r in ((.24, .27), (.64, .335)): band(p, z, r, r, .035, 'brass', BRASS, X, 0, 22, .010)
     rivets(p, [(math.cos(t) * .352, math.sin(t) * .352, .64) for t in [2 * math.pi * i / 14 for i in range(14)]], .014, 'brass', BRASS, X); v, f = tube([(.30, 0, .50), (.44, 0, .58), (.50, 0, .78)], [.06, .04, .03], 10); p.add(v, f, 'copper', COPPER, X); disc(p, (0, -.335, .48), (0, -1, 0), .085, .03, 'brass', BRASS, X, 16); disc(p, (0, -.362, .48), (0, -1, 0), .068, .008, 'amber', GLOW, X, 16); v, f = tube([(0, 0, .19), (0, 0, .20)], .15, 14); p.add(v, f, 'amber', HEAT, X)
-GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'bricco')}
+GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'arpione', 'bricco')}

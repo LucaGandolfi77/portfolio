@@ -135,7 +135,10 @@ def unwrap(obs, cut=.10, share=.80):
         bpy.ops.object.select_all(action='DESELECT')
         for o in obs: o.select_set(True); me = o.data; me.vertices.foreach_set('select', np.zeros(len(me.vertices), bool)); me.edges.foreach_set('select', np.zeros(len(me.edges), bool)); me.polygons.foreach_set('select', big[o.name] == pick)
         bpy.context.view_layer.objects.active = obs[0]; bpy.context.tool_settings.mesh_select_mode = (False, False, True); bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0008, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0012 if pick else .0009, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0008, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+        for o in obs:   # what is far away gets little of the light map
+            if o.name[:2] in ('bg', 'mv'): me = o.data; u = me.uv_layers['Light'].data; b = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', b); b *= .22; u.foreach_set('uv', b)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0012 if pick else .0009, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
         for o in obs:
             me = o.data; u = me.uv_layers['Light'].data; b = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', b); b = b.reshape(-1, 2); n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', n); f = np.repeat(big[o.name] == pick, n)
             b[f, 1] = b[f, 1] * (share - .004) if pick else share + b[f, 1] * (1 - share); u.foreach_set('uv', b.ravel())

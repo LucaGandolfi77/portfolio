@@ -26,8 +26,8 @@ vec3 bump(vec3 n, vec3 p, float h, float k) { vec3 sx = dFdx(p), sy = dFdy(p), r
 /* gloss and tint of each kind of matter */
 void kind(int k, inout vec3 c, out float rough, out float metal, out vec3 emit, vec3 L) {
   rough = .8; metal = 0.; emit = vec3(0.); float w = n21(floor(L.xy * 260.) + floor(L.zz * 260.));
-  if (k == 0) { rough = .92; c *= .86 + .22 * w; } else if (k == 1) { rough = .26; metal = 1.; } else if (k == 2) { rough = .75; c *= .9 + .16 * w; } else if (k == 3) { rough = .34; metal = .92; } else if (k == 4) { emit = c * 2.6; } else if (k == 5) { rough = .46; c *= .85 + .25 * w; }
-  else if (k == 6) { rough = .30; metal = 1.; } else if (k == 7) { rough = .52; } else if (k == 8) { rough = .55; } else if (k == 9) { rough = .45; c *= .8 + .35 * n21(floor(vec2(L.x * 90. + L.y * 90., L.z * 9.))); } else if (k == 10) { rough = .08; } else if (k == 11) { rough = .16; } else if (k == 12) { emit = c * (1.4 + 2.2 * uOccult); } else if (k == 13) { rough = .05; } else if (k == 14) { emit = mix(vec3(.05, .01, .0), mix(vec3(1.2, .22, .03), vec3(3.4, 1.5, .45), uHeat), smoothstep(0., .5, uHeat)); c *= .2; } else { rough = .15; }
+  if (k == 0) { rough = .92; c *= .86 + .22 * w; } else if (k == 1) { rough = .26; metal = 1.; } else if (k == 2) { rough = .75; c *= .9 + .16 * w; } else if (k == 3) { rough = .34; metal = .92; } else if (k == 4) { emit = c * 2.0; } else if (k == 5) { rough = .46; c *= .85 + .25 * w; }
+  else if (k == 6) { rough = .30; metal = 1.; } else if (k == 7) { rough = .52; } else if (k == 8) { rough = .55; } else if (k == 9) { rough = .45; c *= .8 + .35 * n21(floor(vec2(L.x * 90. + L.y * 90., L.z * 9.))); } else if (k == 10) { rough = .08; } else if (k == 11) { rough = .16; } else if (k == 12) { emit = c * (.9 + 1.3 * uOccult); } else if (k == 13) { rough = .05; } else if (k == 14) { emit = mix(vec3(.05, .01, .0), mix(vec3(1.2, .22, .03), vec3(3.4, 1.5, .45), uHeat), smoothstep(0., .5, uHeat)); c *= .2; } else { rough = .15; }
 }
 vec3 dyn(vec3 P, vec3 N, vec3 V, vec3 c, float metal, float rough) { vec3 o = vec3(0.); for (int i = 0; i < ${LAMPS}; i++) { vec3 l = uDynP[i].xyz - P; float d2 = dot(l, l), r = uDynP[i].w; float a = max(0., 1. - d2 / (r * r)); if (a <= 0.) continue; vec3 d = l * inversesqrt(d2 + 1e-4); float nl = max(dot(N, d), 0.) * .85 + .15, sp = pow(max(dot(N, normalize(d + V)), 0.), mix(90., 6., rough)) * (1. - rough) * 2.; o += uDynC[i] * a * a / (1. + d2 * .35) * (c * (1. - metal * .7) * nl + mix(vec3(.05), c, metal) * sp); } return o; }
 vec3 fog(vec3 c, vec3 P) { float d = length(P - uCam), f = 1. - exp(-max(0., d - 9.) * uFog.w); return mix(c, uFog.rgb, f); }
@@ -58,24 +58,24 @@ void main() {
 const VERT_ACTOR = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec4 color; varying vec3 vP, vN, vL; varying vec4 vC; varying vec2 vUv; uniform float uMelt;
-void main() { vL = position; vC = color; vUv = uv; vec3 objectNormal = normal;
+attribute vec4 color; varying vec3 vP, vN, vL; varying vec4 vC; varying vec2 vUv; flat varying float vK; uniform float uMelt;
+void main() { vK = uv.x * 16.; vL = position; vC = color; vUv = uv; vec3 objectNormal = normal;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 vec3 transformed = position;
 #include <skinning_vertex>
 vec4 w = modelMatrix * vec4(transformed, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAG_ACTOR = /* glsl */`${HEAD}
-uniform vec3 uAmb, uKeyD, uKeyC, uRimC, uTint, uFlashC; uniform float uFlash, uMelt, uGhost, uIce, uBurn, uCharm;
+flat varying float vK; uniform vec3 uAmb, uKeyD, uKeyC, uRimC, uTint, uFlashC; uniform float uFlash, uMelt, uGhost, uIce, uBurn, uCharm;
 void main() {
   if (uMelt > 0.) { float n = n21(floor(vL.xy * 34.) + floor(vL.zz * 34.)) * .8 + .2 * (1. - clamp(vP.y * .5, 0., 1.)); if (n < uMelt) discard; }
-  int id = int(vUv.x * 16.); vec3 c = vC.rgb, emit; float rough, metal; vec3 V = normalize(uCam - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; kind(id, c, rough, metal, emit, vL); c *= uTint;
+  int id = int(vK); vec3 c = vC.rgb, emit; float rough, metal; vec3 V = normalize(uCam - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; kind(id, c, rough, metal, emit, vL); c *= uTint;
   if (uIce > 0.) { float f = n21(floor(vL.xz * 60.) + floor(vL.yy * 60.)); c = mix(c, vec3(.55, .78, .95), uIce * (.6 + .3 * f)); rough = mix(rough, .12, uIce); metal *= 1. - uIce; emit *= 1. - uIce; }
   float sh = shade(vP + N * .06); float nl = dot(N, uKeyD) * .5 + .5; nl *= nl; vec3 dif = uAmb * (.62 + .38 * N.y) + uKeyC * nl * mix(.45, 1., sh);
   if (id == 8) dif += uKeyC * vec3(.30, .08, .03) * (1. - nl) * .5;
   vec3 R = reflect(-V, N); float nv = max(dot(N, V), 0.), fr = pow(1. - nv, 5.); vec3 F = mix(vec3(id == 11 || id == 10 ? .07 : .04), c, metal); F += (1. - F) * fr * (1. - rough) * .8; vec3 env = envAt(vP, R, rough); if (id == 2) { env *= .6; dif += uKeyC * pow(1. - nv, 2.5) * .9; }
   float sp = pow(max(dot(N, normalize(uKeyD + V)), 0.), mix(120., 8., rough)) * mix(3.5, .25, rough);
-  vec3 o = c * (1. - metal) * dif + F * (env * 1.25 + uKeyC * sp) + emit + dyn(vP, N, V, c, metal, rough) + uRimC * pow(1. - nv, 3.) * (.35 + .65 * max(N.y + .3, 0.));
+  vec3 o = c * (1. - metal * .45) * dif + F * (env * 1.35 + uKeyC * sp) + emit + dyn(vP, N, V, c, metal, rough) + uRimC * pow(1. - nv, 3.) * (.35 + .65 * max(N.y + .3, 0.));
   if (uBurn > 0.) { float f = n21(floor(vL.xy * 40.) + floor(uTime * 12.)); o += vec3(1.6, .45, .08) * uBurn * (.25 + .5 * f) * (1. - nv * .6); }
   if (uCharm > 0.) o += vec3(.75, .28, 1.5) * uCharm * (.18 + pow(1. - nv, 2.) * 1.4 + .25 * smoothstep(.85, 1., sin(vP.y * 14. - uTime * 6.)));
   if (uGhost > 0.) { float l = dot(o, vec3(.33)); o = mix(o, vec3(.62, .30, 1.1) * (l * .9 + .06 + pow(1. - nv, 2.) * 1.3), uGhost); if (ign(gl_FragCoord.xy) > .72) discard; }
@@ -83,8 +83,8 @@ void main() {
   o = mix(o, uFlashC * 1.7, uFlash * (.35 + .65 * pow(1. - nv, 1.5))); gl_FragColor = vec4(fog(o, vP) * uExposure, 1.);
 }`;
 export const envU = () => ({ uEnv: { value: null }, uEnvAt: { value: new T.Vector4(0, 2, 0, 0) } });
-export function roomMaterial(env, light, extra = {}) { return new T.ShaderMaterial({ vertexShader: VERT_ROOM, fragmentShader: FRAG_ROOM, uniforms: { ...G, ...env, uLight: { value: light }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uWet: { value: 1 }, uFade: { value: 1 }, uRes: { value: new T.Vector2(1, 1) }, ...extra } }); }
-export function actorMaterial(env) { return new T.ShaderMaterial({ vertexShader: VERT_ACTOR, fragmentShader: FRAG_ACTOR, side: T.DoubleSide, uniforms: { ...G, ...env, uAmb: { value: new T.Vector3(.2, .2, .25) }, uKeyD: { value: new T.Vector3(.3, .8, .5) }, uKeyC: { value: new T.Vector3(1, .8, .6) }, uRimC: { value: new T.Vector3(.25, .32, .5) }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlashC: { value: new T.Vector3(1, .9, .8) }, uFlash: { value: 0 }, uMelt: { value: 0 }, uGhost: { value: 0 }, uIce: { value: 0 }, uBurn: { value: 0 }, uCharm: { value: 0 } } }); }
+export function roomMaterial(env, light, extra = {}) { return new T.ShaderMaterial({ vertexShader: VERT_ROOM, fragmentShader: FRAG_ROOM, uniforms: { ...G, ...env, uLight: { value: light }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uWet: { value: 1 }, uFade: { value: 1 }, uRes: { value: new T.Vector2(1, 1) }, uHeat: { value: .62 }, ...extra } }); }
+export function actorMaterial(env) { return new T.ShaderMaterial({ vertexShader: VERT_ACTOR, fragmentShader: FRAG_ACTOR, side: T.DoubleSide, uniforms: { ...G, ...env, uAmb: { value: new T.Vector3(.2, .2, .25) }, uKeyD: { value: new T.Vector3(.3, .8, .5) }, uKeyC: { value: new T.Vector3(1, .8, .6) }, uRimC: { value: new T.Vector3(.25, .32, .5) }, uTint: { value: new T.Vector3(1, 1, 1) }, uHeat: { value: .62 }, uFlashC: { value: new T.Vector3(1, .9, .8) }, uFlash: { value: 0 }, uMelt: { value: 0 }, uGhost: { value: 0 }, uIce: { value: 0 }, uBurn: { value: 0 }, uCharm: { value: 0 } } }); }
 export function depthMaterial() { return new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvoid main() { vec3 transformed = position;\n#include <skinbase_vertex>\n#include <skinning_vertex>\ngl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' }); }
 export async function loadAtlas(base) {
   const S = 512, n = 16, get = async (f) => createImageBitmap(await (await fetch(`${base}assets/tex/${f}.webp`)).blob(), { colorSpaceConversion: 'none' }), [c, h] = await Promise.all([get('color'), get('height')]);

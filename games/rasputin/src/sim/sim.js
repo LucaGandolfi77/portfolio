@@ -21,7 +21,8 @@ export class Sim {
     this.p = { x: 0, z: 0, a: Math.PI, aim: Math.PI, vx: 0, vz: 0, r: 0.4, hp: max, max, cap: max, press: P.rest, since: 9, jam: 0, shotT: 0, dodgeT: 0, dodgeCd: 0, dx: 0, dz: 0, castT: 0, castGap: 0, hitT: 0, slot: 0, bless: null, blessT: 0, blessMax: 1, moving: 0, down: 0, firing: 0, slowT: 0 };
     this.red = P.red - (up.caldaia || 0) * BODY.caldaia.per; this.dodgeCd = DODGE.cd * (1 - (up.passo || 0) * BODY.passo.per);
     this.arms = run.arms || ['olga', 'samovar']; this.spells = run.spells || ['brace', 'sguardo', 'cuore']; this.up = up;
-    this.refusals = run.refusalsLeft ?? this.diff.refusals; this.refused = 0;
+    this.choice = this.place.id === 'caldaia' ? run.choice || {} : {};   // what you did for others comes back in the last place
+    this.refusals = run.refusalsLeft ?? this.diff.refusals + (this.choice.campana === 'suona' ? 1 : 0); this.refused = 0; if (this.choice.campana === 'ferma') this.diff = { ...this.diff, tell: this.diff.tell * 1.15 };
     this.enter(zone, true);
   }
 
@@ -250,8 +251,8 @@ export class Sim {
     if (z.boss) { if (!this.boss && (this.waveT -= dt) <= 0) { this.boss = bossStart(this, this.place.boss); this.emit('boss', { kind: this.place.boss }); } return; }
     if (this.foes.length) return; if ((this.waveT -= dt) > 0) return;
     this.wave++; if (this.wave >= z.waves.length) return this.clear();
-    this.waveT = 0.8; const spots = this.spots(z.waves[this.wave].reduce((n, w) => n + w[1], 0)); let k = 0;
-    for (const [kind, n] of z.waves[this.wave]) for (let i = 0; i < n; i++) { const s = spots[k++]; spawnFoe(this, kind, s.x, s.z, k * 0.12); } this.emit('wave', { i: this.wave, n: z.waves.length });
+    this.waveT = 0.8; const wave = z.waves[this.wave].map(([kind, n], i) => [kind, n - (i === 0 && this.choice.fuochisti === 'libera' ? 1 : 0)]), spots = this.spots(wave.reduce((n, w) => n + w[1], 0)); let k = 0;
+    for (const [kind, n] of wave) for (let i = 0; i < n; i++) { const s = spots[k++]; spawnFoe(this, kind, s.x, s.z, k * 0.12); } this.emit('wave', { i: this.wave, n: z.waves.length });
   }
   /** places to appear: far from the player, apart from each other */
   spots(n) {
