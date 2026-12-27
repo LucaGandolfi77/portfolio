@@ -133,6 +133,7 @@ export class View {
     if (!this.placed) { this.focus.set(tx, 0, tz); this.placed = true; } const s = 1 - Math.exp(-dt * 4.5); this.focus.x += (tx - this.focus.x) * s; this.focus.z += (tz - this.focus.z) * s; this.cinema = Math.max(0, this.cinema - dt); const want = this.cinema > .4 && this.cineAt ? 1 : 0; this.ck = lerp(this.ck || 0, want, 1 - Math.exp(-dt * 4)); const c = this.ck, b = this.cineAt || p;
     const Z = 1 + this.zoom * .42, back = lerp(9.6, 10.6, k) * Z, high = lerp(6.6, 12.6, k) * Z, fov = lerp(42, 52, k); const fx = lerp(this.focus.x, b.x, c), fz = lerp(this.focus.z, b.z, c); this.shake = Math.max(0, this.shake - dt * 2.2); const q = this.shake * this.shake * .5, t = G.uTime.value * 31;
     cam.position.set(fx + Math.sin(t) * q + c * 1.6, lerp(high, lerp(2.4, 3.6, k), c) + Math.sin(t * 1.3 + 1) * q, fz + lerp(back, lerp(6.2, 8.5, k), c) + Math.sin(t * .9 + 2) * q); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.lookAt(fx + Math.sin(t * 1.1) * q * .4, lerp(lerp(1.15, .4, k), 1.7, c), fz - lerp(lerp(2.2, .9, k), 0, c)); cam.updateMatrixWorld();
+    if (this.portrait) { const w = Math.sin(G.uTime.value * .23) * .14; cam.position.set(p.x + lerp(-.35, .45, k) + w, lerp(1.45, 1.35, k), p.z + lerp(2.9, 3.3, k)); cam.lookAt(p.x - lerp(1.02, 0, k), lerp(1.28, .80, k), p.z); cam.updateMatrixWorld(); }   // the title: the man himself
   }
   paint(L, S0, dt) {
     const S = this.sim; if (!S) return; const f = this.fx;
