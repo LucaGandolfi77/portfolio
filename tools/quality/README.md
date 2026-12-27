@@ -1,22 +1,21 @@
 # Quality tooling
 
-Strumenti di verifica che non fanno parte del sito pubblicato. La CI li esegue
-nel workflow **Quality gate** (`.github/workflows/quality.yml`) su pull request
-e a richiesta (non più a ogni push su `main`, che ora fa solo build + deploy):
+Strumenti di verifica che non fanno parte del sito pubblicato. Girano **solo in
+locale**: su GitHub resta la sola build del sito. Prima di ogni push su `main`,
+dalla radice del repository:
 
-- `scripts/ci-e2e-scope.mjs` legge il diff della PR e sceglie le spec da
-  eseguire e le app Vite da compilare: una PR su una sola app compila ed esegue
-  solo quella; modifiche a harness (`tools/quality/`), workflow o file
-  condivisi del sito eseguono la suite completa; solo documentazione o app
-  senza spec saltano del tutto il job browser. Il dispatch manuale esegue
-  sempre tutto.
-- La suite e2e non blocca il deploy e non viene duplicata sui merge push; gli
-  audit e i test di logica restano nel job `static-and-unit` delle PR e in
-  `version-validation.yml` su push.
+```bash
+npm run verify             # controlli statici, test e spec di ciò che è cambiato
+npm run verify -- --all    # tutto, suite Playwright completa
+```
 
-## Tempi e affidabilità in CI
+`scripts/ci-e2e-scope.mjs` sceglie le spec dai file cambiati: un'app esegue solo
+le sue, il catalogo aggiunge quelle del portale, l'harness (`tools/quality/`) e i
+file condivisi del sito eseguono la suite completa, la documentazione nessuna.
 
-I runner di GitHub non hanno scheda grafica: Chromium disegna WebGL con la CPU
+## Tempi e affidabilità
+
+Senza scheda grafica Chromium disegna WebGL con la CPU
 (SwiftShader) e un gioco 3D scende a pochi fotogrammi al secondo. Quasi tutti i
 giochi limitano il tempo che avanza a ogni fotogramma (50-100 ms), quindi lì
 vanno al rallentatore: una partita da un minuto ne dura dieci, le attese scadono
@@ -32,11 +31,8 @@ e il test accanto, sulla stessa macchina, resta senza CPU. Contromisure:
 - **Limiti in tempo di gioco**: un ciclo che aspetta un personaggio si ferma
   dopo N secondi dell'orologio del gioco, non dell'orologio di parete. Se il
   bersaglio si muove, si rilegge la sua posizione a ogni passo.
-- **Suite divisa**: `scripts/ci-e2e-scope.mjs` calcola le parti (`shards`), otto
-  per la suite completa, e il workflow le esegue su macchine separate. In locale:
+- **Suite divisa**, se serve provarne solo una parte:
   `npm test -- --shard=3/8`.
-- **Traccia e video** in CI solo al secondo tentativo di un test fallito.
-- Un nuovo push annulla il giro precedente della stessa PR.
 
 Per cercare test instabili in locale, senza il secondo tentativo che li nasconde:
 

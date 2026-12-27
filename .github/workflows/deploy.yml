@@ -16,10 +16,8 @@ concurrency:
 
 jobs:
   build:
-    # Solo build + pubblicazione a ogni push su main. La suite e2e (Playwright)
-    # gira su pull request e a richiesta (quality.yml), così un push di merge non
-    # ricompila dieci app e non riavvia Chromium; build-site.mjs esegue comunque
-    # i test di logica di ogni app prima di pubblicarla.
+    # Solo build + pubblicazione. Nessun test gira su GitHub: si fanno in locale
+    # con `npm run verify`, prima del push su main.
     runs-on: ubuntu-latest
     steps:
       # Storia completa ma senza blob: serve a `git log` per il <lastmod> della
@@ -42,14 +40,14 @@ jobs:
             games/coverage-galaxy/package-lock.json
 
       # Costruisce _site/: solo i file del sito tracciati in git, le app Vite
-      # compilate (test inclusi), i service worker versionati con lo SHA del
+      # compilate (senza test), i service worker versionati con lo SHA del
       # commit e la sitemap completa. labs/, docs/, tooling e segreti restano
       # fuori. Il nome della repo arriva da GITHUB_REPOSITORY, quindi i base
       # path seguono un eventuale rename.
       - name: Build site
         env:
           BUILD_ID: ${{ github.sha }}
-        run: node scripts/build-site.mjs
+        run: node scripts/build-site.mjs --skip-tests
 
       # The repository has historically been on the legacy "main /" source,
       # which publishes the raw Vite entry pages (src="/src/main.ts") instead

@@ -65,12 +65,9 @@ This checklist applies to the website and to every item. Replace
     Use the same tag and the notes printed by `versions:release-notes`.
     Never create a tag or a release automatically from CI.
 
-## CI rules
+## Checks before publishing
 
-- `.github/workflows/version-validation.yml` runs on pull requests and pushes.
-- It runs `versions:generate -- --check`, `versions:validate`,
-  `versions:check-caches` and `versions:test`.
-- It has read-only permissions, does not publish and does not modify files.
-- The Pages deploy (`deploy.yml`) no longer runs the E2E quality gate: that
-  gate (`quality.yml`) runs on pull requests and manual dispatch, with the
-  Playwright scope computed from the PR diff by `scripts/ci-e2e-scope.mjs`.
+- GitHub runs no tests: `deploy.yml` only builds and publishes the site.
+- `npm run verify` must pass locally before every push to `main`. It includes
+  `versions:check` (catalog freshness, versions, PWA caches, versioning tests)
+  and the Playwright specs chosen by `scripts/ci-e2e-scope.mjs`.

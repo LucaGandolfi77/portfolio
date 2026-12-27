@@ -108,8 +108,8 @@ node --test projects/qr-studio/tests/*.test.mjs   # logica, raster, DOM, struttu
 cd tools/quality && npm test                      # Playwright desktop + mobile
 ```
 
-Il workflow `.github/workflows/quality.yml` esegue gli stessi comandi e viene
-richiamato dal deploy: un test rosso blocca la pubblicazione. L’audit statico
+Dalla radice, `npm run verify` esegue gli stessi comandi: va lanciato prima di
+pubblicare, perché su GitHub gira solo la build del sito. L’audit statico
 usa `tools/quality/audit-baseline.json` per fallire solo sui problemi nuovi.
 
 ## Narrative library (`narrative/`)

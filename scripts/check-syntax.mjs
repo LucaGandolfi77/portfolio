@@ -2,7 +2,7 @@
 /**
  * check-syntax.mjs — `node --check` su tutto il JavaScript pubblicato.
  *
- * Sostituisce le liste di file scritte a mano in quality.yml: ogni nuovo file
+ * Sostituisce le liste di file scritte a mano: ogni nuovo file
  * in projects/, games/, assets/ o scripts/ viene controllato in automatico.
  * Esclusi: librerie vendorizzate/minificate, output di build e progetti nativi.
  *

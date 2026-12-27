@@ -28,6 +28,7 @@
  *
  * Uso:
  *   node scripts/build-site.mjs                # build completa
+ *   node scripts/build-site.mjs --skip-tests   # compila le app senza i loro test (GitHub)
  *   node scripts/build-site.mjs --skip-builds  # salta le app Vite (più veloce)
  *   BUILD_ID=abc123 node scripts/build-site.mjs
  */
@@ -40,6 +41,7 @@ import { generateSitemap } from './lib/sitemap.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '_site');
 const SKIP_BUILDS = process.argv.includes('--skip-builds');
+const SKIP_TESTS = process.argv.includes('--skip-tests');
 const BUILD_ID = (process.env.BUILD_ID || process.env.GITHUB_SHA || gitSha()).slice(0, 12);
 const REPO = (process.env.GITHUB_REPOSITORY || '/portfolio').split('/').pop();
 
@@ -239,7 +241,7 @@ for (const { dir, cfg } of apps) {
     .some((name) => fs.existsSync(path.join(ROOT, dir, name)));
   npm(dir, [hasLock ? 'ci' : 'install', '--no-audit', '--no-fund']);
   const env = cfg.basePath ? { BASE_PATH: `/${REPO}/${cfg.publishAt}/` } : {};
-  if (cfg.test) npm(dir, ['run', cfg.test], env);
+  if (cfg.test && !SKIP_TESTS) npm(dir, ['run', cfg.test], env);
   npm(dir, ['run', cfg.build], env);
   const from = path.join(ROOT, dir, cfg.out);
   const to = path.join(OUT, cfg.publishAt);

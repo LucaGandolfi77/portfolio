@@ -19,7 +19,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,7 +55,7 @@ function discover(app) {
   return { unit, scripts };
 }
 
-const results = [];
+const queue = [];
 for (const app of appDirs()) {
   const { unit, scripts } = discover(app);
   if (!unit.length && !scripts.length) continue;
@@ -62,21 +63,34 @@ for (const app of appDirs()) {
     console.log(app, [...unit, ...scripts].map((f) => path.basename(f)).join(' '));
     continue;
   }
-  const runs = [];
-  if (unit.length) runs.push(['--test', ...unit]);
-  for (const s of scripts) runs.push([s]);
-  for (const args of runs) {
-    const t0 = Date.now();
-    const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout: 180_000, env: { ...process.env, TZ: 'UTC' } });
-    const ok = r.status === 0;
-    results.push({ app, cmd: args.join(' '), ok, ms: Date.now() - t0 });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${app} :: ${args.filter((a) => a !== '--test').map((a) => path.basename(a)).join(', ')} (${Date.now() - t0} ms)`);
-    if (!ok) {
-      const tail = `${r.stdout || ''}\n${r.stderr || ''}`.trim().split('\n').slice(-25).join('\n');
-      console.log(tail.replace(/^/gm, '      '));
-    }
-  }
+  if (unit.length) queue.push({ app, args: ['--test', ...unit] });
+  for (const f of scripts) queue.push({ app, args: [f] });
 }
+
+const results = [];
+function runOne({ app, args }) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    execFile(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout: 180_000, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, TZ: 'UTC' } }, (error, stdout, stderr) => {
+      const ok = !error;
+      const ms = Date.now() - t0;
+      results.push({ app, cmd: args.join(' '), ok, ms });
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${app} :: ${args.filter((a) => a !== '--test').map((a) => path.basename(a)).join(', ')} (${ms} ms)`);
+      if (!ok) {
+        const tail = `${stdout || ''}\n${stderr || ''}`.trim().split('\n').slice(-25).join('\n');
+        console.log(tail.replace(/^/gm, '      '));
+      }
+      resolve();
+    });
+  });
+}
+
+// Le app sono indipendenti: più insieme, ma mai più di metà dei core, così i
+// test non si rubano la CPU a vicenda.
+const JOBS = Math.max(1, Math.min(4, Math.floor(os.availableParallelism() / 2)));
+await Promise.all(Array.from({ length: JOBS }, async () => {
+  while (queue.length) await runOne(queue.shift());
+}));
 
 if (!LIST) {
   const failed = results.filter((r) => !r.ok);

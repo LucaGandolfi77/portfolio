@@ -61,34 +61,30 @@ npm run serve        # preview _site/ at http://localhost:4180/portfolio/
 npm test             # every app's tests, discovered by convention
 npm run versions:check   # catalog, README/CHANGELOG and PWA cache coherence
 npm run versions:test    # versioning tooling tests
-npm run check        # syntax of all JS + tests + audits (what CI runs)
+npm run verify       # everything to pass before pushing to main (only what changed)
+npm run check        # syntax of all JS + tests + audits
 npm run e2e          # Playwright suites in tools/quality
 ```
 
 `npm run serve` mounts the site under `/portfolio/`, exactly like GitHub Pages, so
 root-relative paths (`/sw.js`, `/icons/…`) fail locally instead of only online.
 
-## How deployment and CI work
+## How checks and deployment work
 
-- **Push to `main`** → `.github/workflows/deploy.yml`: only **Build**
-  (`scripts/build-site.mjs`, which runs each app's tests and builds the Vite
-  apps) + **Deploy** to GitHub Pages. No Playwright suite and no extra copy of
-  the quality gate on merge pushes.
-- **Pull request / manual dispatch** → `.github/workflows/quality.yml`:
-  - **static-and-unit**: syntax check on every tracked JS file, all app tests,
-    projects audit against `tools/quality/audit-baseline.json`, Pages audit
-    (catalog paths, manifests, service workers);
-  - **changes** (`scripts/ci-e2e-scope.mjs`): reads the PR diff and decides the
-    E2E scope — a PR touching only `games/bucio` runs just
-    `e2e/bucio.spec.mjs` and builds only BUCIO; a spec change runs that spec;
-    shared site files, E2E harness or workflow changes run the full suite;
-    docs-only or non-E2E apps skip the browser job entirely; manual dispatch
-    always runs the full suite;
-  - **browser-e2e** (skipped when scope is empty): installs Chromium once,
-    builds only the Vite apps in scope, then runs the selected Playwright specs.
-- **Push and PR** → `.github/workflows/version-validation.yml`: catalog
-  freshness, SemVer/README/CHANGELOG validation, PWA cache check, versioning
-  tests.
+- **Checks run only locally.** GitHub runs no tests, neither on pull requests nor
+  on pushes, so a green deploy says nothing about quality. Run `npm run verify`
+  and get it green before every push to `main`:
+  - in parallel: syntax of every tracked JS file, all app tests, projects and
+    Pages audits, catalog/SemVer/README/CHANGELOG validation, PWA caches,
+    versioning tests;
+  - tests and build of the Vite apps you touched (`--install` lets it run
+    `npm ci` where `node_modules` is missing);
+  - Playwright, only the specs of the apps you touched
+    (`scripts/ci-e2e-scope.mjs`), plus the portal specs when the catalog
+    changes and the full suite when shared files change;
+  - `npm run verify -- --all` runs everything, `-- --no-e2e` skips the browser.
+- **Push to `main`** → `.github/workflows/deploy.yml`, the only workflow:
+  **Build** (`scripts/build-site.mjs --skip-tests`) + **Deploy** to GitHub Pages.
 - **Build** (`scripts/build-site.mjs`) creates `_site/`:
   - it copies only files tracked in git: root files, `assets/`, `i18n/`, `pages/`, `projects/`, `games/`;
   - it leaves out package files, TS/Vite/Capacitor config, tests, `android/`, `ios/`, `www/`, keystores, scripts and `*.md`;

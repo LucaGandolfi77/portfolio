@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Ambito della suite Playwright (e2e) per una pull request o un dispatch manuale.
+ * Ambito della suite Playwright (e2e) per i file cambiati. Lo usa `npm run verify`.
  *
  * Regole:
- *  - workflow_dispatch (o PR senza file leggibili): suite completa;
- *  - modifiche a harness (`tools/quality/` diverso dalle spec), workflow quality o
- *    file condivisi del sito (assets, data, pagine root, ecc.): suite completa;
+ *  - --all (o file cambiati non leggibili): suite completa;
+ *  - modifiche a harness (`tools/quality/` diverso dalle spec) o a file
+ *    condivisi del sito (assets, pagine root, ecc.): suite completa;
+ *  - catalogo (cambia a ogni pubblicazione): le spec globali del portale;
  *  - modifiche a una spec e2e o a una sua app: solo quella spec e, se l'app ha
  *    una build Vite, solo la sua build;
  *  - modifiche a file non eseguiti dagli e2e (README, docs, script di build…):
  *    nessun e2e.
  *
- * Scrive coppie `chiave=valore` per $GITHUB_OUTPUT:
+ * Scrive coppie `chiave=valore`:
  *   e2e=true|false  full=true|false  apps=<dir> …  specs=e2e/<file>.spec.mjs …
- *   shards=["1/8",…]  le parti in cui il workflow divide i test, una per macchina
+ *   shards=["1/8",…]  le parti in cui si può dividere la suite
  *
  * Uso locale:
  *   node scripts/ci-e2e-scope.mjs --files games/bucio/src/main.js
@@ -93,16 +94,21 @@ function readChangedFiles() {
   return null; // il chiamante sceglie la suite completa (fail-safe)
 }
 
+const CATALOG_FILES = new Set([
+  'assets/js/catalog-data.js', 'assets/js/projects-data.js', 'assets/js/catalog-meta.js', 'data/catalog.json',
+]);
+
 /** File che non vengono serviti dagli e2e: non devono far partire la suite. */
 function isNonRuntime(file) {
   return (
     /\.md$/i.test(file) ||
     /^\.gitignore$/i.test(file) ||
     /^LICENSE/i.test(file) ||
+    /^package(-lock)?\.json$/.test(file) ||
     /^docs\//.test(file) ||
     /^scripts\//.test(file) ||
     /^tools\/(?!quality\/)/.test(file) ||
-    /^\.github\/(?!workflows\/quality\.yml$)/.test(file) ||
+    /^\.github\//.test(file) ||
     /^reports\//.test(file) ||
     /^\.vscode\//.test(file)
   );
@@ -137,12 +143,14 @@ function scope(files, specs) {
       if (info.built) apps.add(info.app);
       continue;
     }
-    // harness e2e, workflow di qualità o script di scope: suite completa
-    if (
-      f.startsWith('tools/quality/') ||
-      f === '.github/workflows/quality.yml' ||
-      f === 'scripts/ci-e2e-scope.mjs'
-    ) {
+    if (isNonRuntime(f)) continue;
+    // catalogo e dati generati: cambiano a ogni pubblicazione, riguardano il portale
+    if (CATALOG_FILES.has(f)) {
+      for (const [rel, info] of specs) if (!info.app) picked.add(rel);
+      continue;
+    }
+    // harness e2e: suite completa
+    if (f.startsWith('tools/quality/')) {
       full = true;
       break;
     }
@@ -157,7 +165,6 @@ function scope(files, specs) {
       }
       continue;
     }
-    if (isNonRuntime(f)) continue;
     // qualunque altro file del sito (assets, data, pagine root…) riguarda tutti
     full = true;
     break;
@@ -174,7 +181,7 @@ function scope(files, specs) {
 
 const specs = discoverSpecs();
 const result = scope(readChangedFiles(), specs);
-// Quante macchine: 8 per la suite completa, una ogni 4 spec per quella mirata.
+// Quante parti: 8 per la suite completa, una ogni 4 spec per quella mirata.
 const count = result.full === 'true' ? 8 : Math.min(8, Math.max(1, Math.ceil(result.specs.split(' ').length / 4)));
 result.shards = JSON.stringify(Array.from({ length: count }, (_, i) => `${i + 1}/${count}`));
 for (const [key, value] of Object.entries(result)) console.log(`${key}=${value}`);

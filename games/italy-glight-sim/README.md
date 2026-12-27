@@ -38,7 +38,7 @@ npm run preview    # http://localhost:8000/
 
 ## CI/CD
 
-- `.github/workflows/quality.yml` runs syntax checks and the logic tests; failures block deploy.
+- `npm run verify` (repository root) runs syntax checks and the logic tests locally, before pushing; GitHub only builds and publishes the site.
 - `.github/workflows/deploy.yml` runs the build with `BUILD_ID: ${{ github.sha }}`, stamps the deployed service worker, then publishes the whole repository to GitHub Pages (`.nojekyll` keeps the `_kit` folder accessible).
 
 The game therefore stays at `/portfolio/games/italy-glight-sim/` on the portfolio site.
