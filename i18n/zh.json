@@ -432,12 +432,12 @@
   },
   "games": {
     "forza4": {
-      "title": "四子棋",
-      "lead": "与具有战略深度的人工智能对手对战。",
+      "title": "Quota Quattro",
+      "lead": "Four in a row, from hut to hut.",
       "level": "中等难度",
       "back": "返回游戏",
-      "gameTitle": "四子棋",
-      "gameSubtitle": "与AI对手对战",
+      "gameTitle": "Quota Quattro",
+      "gameSubtitle": "Four in a row, from hut to hut.",
       "playerScore": "你的分数",
       "aiScore": "人工智能分数",
       "draws": "平手",

@@ -1,4 +1,4 @@
-/* Service Worker — Forza 4 — Arcade Edition (legacy flat URL) */
+/* Service Worker — Quota Quattro (legacy flat URL) */
 const CACHE = 'forza4-legacy-v1';
 const ASSETS = ['./legacy-forza4.html', './legacy-forza4.webmanifest'];
 

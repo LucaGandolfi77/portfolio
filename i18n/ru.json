@@ -432,12 +432,12 @@
   },
   "games": {
     "forza4": {
-      "title": "Четыре в ряд",
-      "lead": "Играйте против противника ИИ с стратегической глубиной.",
+      "title": "Quota Quattro",
+      "lead": "Four in a row, from hut to hut.",
       "level": "Средняя сложность",
       "back": "Вернуться к играм",
-      "gameTitle": "Четыре в ряд",
-      "gameSubtitle": "Играйте против противника ИИ",
+      "gameTitle": "Quota Quattro",
+      "gameSubtitle": "Four in a row, from hut to hut.",
       "playerScore": "Ваш счет",
       "aiScore": "Счет ИИ",
       "draws": "Ничьи",
