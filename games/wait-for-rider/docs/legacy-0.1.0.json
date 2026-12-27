@@ -1,0 +1,682 @@
+{
+ "note": "Story content of 0.1.0, recovered by script from the compiled bundle.",
+ "events": [
+  {
+   "id": "intro_ping",
+   "loc": "any",
+   "min": 0,
+   "force": true,
+   "text": "Your phone buzzes.\n\nFameZero: \"Gennaro is preparing your order. Arriving in 2 minutes.\"\n\nGennaro. 4.9 stars. Perfect. You sit down to wait.",
+   "sfx": "phone",
+   "choices": [
+    {
+     "label": "Check the tracking later",
+     "fx": {},
+     "chat": [
+      "FameZero",
+      "Your rider Gennaro (4.9 ★) is on his way."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bins",
+   "loc": "street",
+   "min": 1,
+   "text": "Behind you, a bin lid slides open. Slowly. By itself.",
+   "sfx": "creak",
+   "choices": [
+    {
+     "label": "Go and check",
+     "fx": {
+      "fear": 4,
+      "dignity": -2
+     },
+     "result": "A cat. Yellow eyes, judging you. It is definitely a cat. Probably."
+    },
+    {
+     "label": "Don't look. Never look.",
+     "fx": {
+      "fear": 8
+     },
+     "result": "The lid closes again. Gently. Like someone being polite."
+    }
+   ]
+  },
+  {
+   "id": "lights_out",
+   "loc": "any",
+   "min": 6,
+   "text": "The lights flicker… and go out. Total darkness. Somewhere, a fridge compressor winds down with a sad little sigh.",
+   "sfx": "sting",
+   "dark": 4,
+   "choices": [
+    {
+     "label": "Use your phone's flashlight",
+     "fx": {
+      "battery": -6,
+      "fear": -2
+     },
+     "result": "The beam shows an empty room. Everything is exactly where it was. Except the chair. The chair is facing the door now."
+    },
+    {
+     "label": "Stand perfectly still",
+     "fx": {
+      "fear": 10,
+      "dignity": 2
+     },
+     "result": "You hold your breath for a full minute. The lights come back. You look like someone who has been holding their breath."
+    }
+   ]
+  },
+  {
+   "id": "intercom_silence",
+   "loc": "home",
+   "min": 3,
+   "text": "The intercom buzzes.\n\nYou press the button. Nobody speaks. Static. Then, very close to the speaker: breathing.",
+   "sfx": "buzz",
+   "choices": [
+    {
+     "label": "Buzz them in",
+     "fx": {
+      "fear": 12
+     },
+     "flags": [
+      "gate_open"
+     ],
+     "result": "The street door clicks open. Down in the stairwell, a light turns on by itself."
+    },
+    {
+     "label": "Ask \"Who is it?\"",
+     "fx": {
+      "fear": 6,
+      "dignity": -2
+     },
+     "result": "A pause. Then a tired voice: \"Gennaro.\" Then, even more tired: \"…probably.\"",
+     "chat": [
+      "Gennaro",
+      "did you just ask who i am"
+     ]
+    },
+    {
+     "label": "Ignore it",
+     "fx": {
+      "fear": 4,
+      "hunger": 4
+     },
+     "result": "It buzzes four more times. Then it plays a few seconds of an old love song, very distorted. Then silence."
+    }
+   ]
+  },
+  {
+   "id": "footsteps",
+   "loc": "home",
+   "need": [
+    "gate_open"
+   ],
+   "min": 5,
+   "text": "Footsteps in the stairwell. Slow. Steady. You count the floors: 1… 2… 3… 4… You live on the 3rd.",
+   "sfx": "thump",
+   "choices": [
+    {
+     "label": "Look through the peephole",
+     "fx": {
+      "fear": 6
+     },
+     "peep": "stairs"
+    },
+    {
+     "label": "Throw the deadbolt",
+     "fx": {
+      "fear": -4,
+      "dignity": -1
+     },
+     "flags": [
+      "locked"
+     ],
+     "result": "Click. You feel safe. You also feel like a person who just locked their door against a pizza."
+    },
+    {
+     "label": "Shout \"I'M ON A CALL!\"",
+     "fx": {
+      "dignity": -5,
+      "fear": -3
+     },
+     "result": "Silence. Then, from the other side of the door, kindly: \"Okay. Take your time.\""
+    }
+   ]
+  },
+  {
+   "id": "outside_msg",
+   "loc": "home",
+   "min": 8,
+   "text": "Gennaro: \"I'M OUTSIDE\"",
+   "who": "GENNARO",
+   "sfx": "phone",
+   "ping": true,
+   "choices": [
+    {
+     "label": "Go downstairs",
+     "fx": {
+      "fear": 3
+     },
+     "goto": "street",
+     "flags": [
+      "went_down"
+     ],
+     "next": "outside_empty"
+    },
+    {
+     "label": "Reply: \"I can't see you\"",
+     "fx": {
+      "fear": 8
+     },
+     "chat": [
+      "Gennaro",
+      "look up"
+     ],
+     "result": "You look up. Ceiling. Just the ceiling. You look for a long time anyway."
+    },
+    {
+     "label": "Send a voice message",
+     "fx": {
+      "dignity": -6
+     },
+     "chat": [
+      "Gennaro",
+      "bro. just come down."
+     ],
+     "result": "Your voice sounds exactly like someone who has been waiting too long. He read it twice."
+    }
+   ]
+  },
+  {
+   "id": "outside_empty",
+   "loc": "street",
+   "internal": true,
+   "text": "The street is empty. Your phone says: \"Gennaro is 0 m away.\"\n\nOn the map, the green dot is inside your apartment.",
+   "sfx": "sting",
+   "map": "inside",
+   "choices": [
+    {
+     "label": "Look up at your window",
+     "fx": {
+      "fear": 14
+     },
+     "result": "Your living room light is on. Someone passes in front of it. They are wearing a delivery helmet.",
+     "next": "door_slam"
+    },
+    {
+     "label": "Look at the map again",
+     "fx": {
+      "fear": 8
+     },
+     "map": "circle",
+     "result": "The dot is moving now. Slowly. Down the corridor. Toward the stairs. Toward you.",
+     "next": "door_slam"
+    }
+   ]
+  },
+  {
+   "id": "door_slam",
+   "loc": "street",
+   "need": [
+    "went_down"
+   ],
+   "min": 1,
+   "internal": true,
+   "once": true,
+   "text": "BANG. The front door slams shut behind you.\n\nYou check your pockets. Phone: yes. Keys: on the kitchen table, in the apartment, where you left them.",
+   "sfx": "slam",
+   "choices": [
+    {
+     "label": "Ring every buzzer in the building",
+     "fx": {
+      "dignity": -8,
+      "fear": -2
+     },
+     "time": 6,
+     "result": "Eleven voices, all of them furious. The 3rd floor, B, opens without a word. A hand in a tank top waves you in.",
+     "flags": [
+      "rang_all"
+     ]
+    },
+    {
+     "label": "Sit on the step. Wait for the rider right here.",
+     "fx": {},
+     "ending": "locked_out"
+    }
+   ]
+  },
+  {
+   "id": "neighbor",
+   "loc": "street",
+   "min": 4,
+   "spawn": "neighbor",
+   "text": "A man in a tank top is sitting by the building door. Slippers. A cigarette he has not lit. He nods like he has been expecting you.\n\n\"Rider?\" he says.",
+   "sfx": "creak",
+   "choices": [
+    {
+     "label": "\"Yes. You too?\"",
+     "fx": {
+      "fear": 8
+     },
+     "flags": [
+      "talked_neighbor"
+     ],
+     "result": "\"Since 2019,\" he says. \"He's close. He's always close.\" He lights the cigarette. You never saw a lighter."
+    },
+    {
+     "label": "Pretend to take a call",
+     "fx": {
+      "dignity": -3,
+      "fear": 2
+     },
+     "result": "\"Yes. Yes, I'm downstairs.\" The man watches you with deep respect and total disbelief."
+    }
+   ]
+  },
+  {
+   "id": "neighbor2",
+   "loc": "street",
+   "need": [
+    "talked_neighbor"
+   ],
+   "min": 16,
+   "text": "The man in the tank top is back. He leans in.\n\n\"Fun fact,\" he whispers. \"I know every street in this city. I know every address. I just never get to deliver to myself.\"",
+   "sfx": "creak",
+   "spawn": "neighbor",
+   "choices": [
+    {
+     "label": "\"…Gennaro?\"",
+     "fx": {
+      "fear": 16,
+      "dignity": -4
+     },
+     "ending": "neighbor_secret"
+    },
+    {
+     "label": "Slowly back away",
+     "fx": {
+      "fear": 6
+     },
+     "result": "He waves goodbye. The wave lasts too long."
+    }
+   ]
+  },
+  {
+   "id": "scooter_stops",
+   "loc": "street",
+   "min": 14,
+   "spawn": "rider",
+   "text": "A scooter rolls up. Engine off. The rider doesn't move. Delivery backpack. Visor down.\n\nSlowly, he lifts his helmet off. Underneath: another helmet.",
+   "sfx": "scooter",
+   "choices": [
+    {
+     "label": "Walk up to him",
+     "fx": {
+      "fear": 14,
+      "dignity": -2
+     },
+     "result": "He lifts the second helmet. Underneath is a smaller helmet. \"Wrong address,\" he says. He rides away with his helmet-ception. Your phone: 'Delivery completed.' It wasn't."
+    },
+    {
+     "label": "Raise your hand like a taxi",
+     "fx": {
+      "fear": 4,
+      "dignity": -4
+     },
+     "result": "He raises a hand too. Both of you stand there waving. This is the longest hello of your life."
+    }
+   ]
+  },
+  {
+   "id": "unknown_call",
+   "loc": "any",
+   "min": 10,
+   "text": "Unknown number. It rings and rings, then it rings again.",
+   "sfx": "phone",
+   "ping": true,
+   "choices": [
+    {
+     "label": "Answer",
+     "fx": {
+      "fear": 8,
+      "battery": -4
+     },
+     "result": "Breathing. A long wait. Then, a warm voice: \"…did you want it with the nduja?\" Click."
+    },
+    {
+     "label": "Decline",
+     "fx": {
+      "fear": 4
+     },
+     "result": "It calls again right away. You decline again. It texts: \"it's fine. i'll just guess.\""
+    }
+   ]
+  },
+  {
+   "id": "knock_three",
+   "loc": "home",
+   "min": 12,
+   "text": "Three knocks on the door.\n\nKnock. Knock. Knock.\n\nExactly the same distance apart, like a metronome.",
+   "sfx": "knock3",
+   "choices": [
+    {
+     "label": "Look through the peephole",
+     "fx": {
+      "fear": 6
+     },
+     "peep": "bag"
+    },
+    {
+     "label": "Open the door",
+     "fx": {
+      "fear": 4
+     },
+     "next": "mystery_bag"
+    },
+    {
+     "label": "Hide in the wardrobe",
+     "fx": {
+      "dignity": -8,
+      "fear": -5
+     },
+     "time": 6,
+     "result": "It smells like old coats and mothballs. You stay there for six minutes. When you come out, someone has slid a menu under your door. It has your name on it."
+    }
+   ]
+  },
+  {
+   "id": "mystery_bag",
+   "loc": "home",
+   "internal": true,
+   "text": "Nobody there. On the mat: a FameZero bag, warm, with your name in neat handwriting.\n\nInside is exactly what you wanted to order last week. You never told anyone.",
+   "sfx": "sting",
+   "choices": [
+    {
+     "label": "Eat it",
+     "fx": {
+      "hunger": -45,
+      "fear": 14,
+      "dignity": -3
+     },
+     "result": "It's perfect. It's EXACTLY how you like it. It's the best thing you've ever eaten and you will never sleep again."
+    },
+    {
+     "label": "Throw it down the stairs",
+     "fx": {
+      "fear": -4,
+      "hunger": 3
+     },
+     "result": "You hear it bounce all the way down. Ten seconds later, a gentle ding-dong. The bag is back on the mat."
+    },
+    {
+     "label": "Examine it very carefully",
+     "fx": {
+      "fear": 6,
+      "dignity": -1
+     },
+     "result": "No tampering. No notes. Just a small sticker: \"Thanks for waiting :)\" The smiley is looking at you."
+    }
+   ]
+  },
+  {
+   "id": "map_circle",
+   "loc": "any",
+   "min": 14,
+   "weight": 1,
+   "text": "Check the app: Gennaro's dot is moving in circles around your building. Each lap, the circle gets a little smaller.",
+   "sfx": "phone",
+   "map": "circle",
+   "ping": true,
+   "choices": [
+    {
+     "label": "Go outside to find him",
+     "fx": {
+      "fear": 8
+     },
+     "goto": "street",
+     "flags": [
+      "went_down"
+     ]
+    },
+    {
+     "label": "Lock the door and watch",
+     "fx": {
+      "fear": 5,
+      "battery": -5
+     },
+     "flags": [
+      "locked"
+     ],
+     "result": "Circle. Circle. Circle. The dot is now so small it looks like a green period at the end of your sentence."
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "loc": "any",
+   "min": 18,
+   "text": "Your thumb hovers over the review box. 1 star would feel so good right now.",
+   "sfx": "blip",
+   "choices": [
+    {
+     "label": "Post 1 star. He deserves it.",
+     "fx": {
+      "dignity": -3,
+      "fear": 6
+     },
+     "map": "red",
+     "chat": [
+      "Gennaro",
+      "i read it."
+     ],
+     "result": "The dot turns red. The ETA updates: \"1 minute.\" It has never been 1 minute before."
+    },
+    {
+     "label": "Leave 5 stars out of fear",
+     "fx": {
+      "fear": -4
+     },
+     "chat": [
+      "Gennaro",
+      "thank you :)"
+     ],
+     "result": "A smiley face appears. The kind that knows where you live."
+    }
+   ]
+  },
+  {
+   "id": "rider_backpack",
+   "loc": "street",
+   "need": [
+    "went_down"
+   ],
+   "min": 22,
+   "minFear": 40,
+   "once": true,
+   "text": "A delivery backpack is leaning against the front door. It's still warm. Your phone buzzes:\n\n\"New delivery assigned: 1 order. You have 2 minutes.\"",
+   "sfx": "sting",
+   "ping": true,
+   "choices": [
+    {
+     "label": "Pick it up",
+     "fx": {},
+     "ending": "you_are_the_rider"
+    },
+    {
+     "label": "Step away from the backpack",
+     "fx": {
+      "fear": 10
+     },
+     "result": "You step away. The backpack doesn't move. But your phone's ETA is now: \"You are the ETA.\""
+    }
+   ]
+  },
+  {
+   "id": "delivery",
+   "loc": "any",
+   "internal": true,
+   "once": true,
+   "text": "DING DONG.\n\nThis time it is not the intercom. It is the door. A normal doorbell. A normal sound. Somehow that's the scariest part.",
+   "sfx": "ding",
+   "choices": [
+    {
+     "label": "Open the door",
+     "fx": {},
+     "ending": "__delivery"
+    },
+    {
+     "label": "Check the order number first",
+     "fx": {
+      "dignity": -1
+     },
+     "result": "#4471. It matches. Annoyingly perfect.",
+     "ending": "__delivery"
+    }
+   ]
+  },
+  {
+   "id": "cancelled",
+   "loc": "any",
+   "internal": true,
+   "text": "You press CANCEL ORDER.\n\nThe app says: \"Order cancelled.\"\n\nThe intercom buzzes immediately.",
+   "sfx": "buzz",
+   "choices": [
+    {
+     "label": "…",
+     "fx": {},
+     "ending": "cancel_order"
+    }
+   ]
+  }
+ ],
+ "endings": [
+  {
+   "id": "finally",
+   "emoji": "🍕",
+   "title": "Finally",
+   "text": "The food arrives. Hot. On time, almost. Gennaro is polite, tired and fully corporeal. You eat in silence, looking at the door. Just in case.",
+   "stars": 5,
+   "review": "\"Delivered. Nothing weird happened. (Something weird happened.)\""
+  },
+  {
+   "id": "cold",
+   "emoji": "🧊",
+   "title": "Cold",
+   "text": "It arrives after two hours. The pizza is the temperature of a lukewarm apology. You leave five stars out of pure relief.",
+   "stars": 5,
+   "review": "\"Cold but human. Would be haunted again.\""
+  },
+  {
+   "id": "basil",
+   "emoji": "🌿",
+   "title": "The Basil",
+   "text": "Hunger hits 100. You look at the little basil plant on the windowsill. You and the basil share a long, silent moment. Then you eat it. It's fine, honestly.",
+   "stars": 2,
+   "review": "\"Pasta was not delivered. Plant was.\""
+  },
+  {
+   "id": "locked_out",
+   "emoji": "🔒",
+   "title": "Locked Out",
+   "text": "You wait on the front step. Then you lie on the front step. At dawn the man from 3B puts a blanket on you without waking you. The rider arrives at 6:40 AM and leaves the food on your chest.",
+   "stars": 3,
+   "review": "\"Customer was asleep on the steps. Nice guy though.\""
+  },
+  {
+   "id": "you_are_the_rider",
+   "emoji": "🛵",
+   "title": "You Are the Rider",
+   "text": "You pick up the backpack. It fits perfectly. The phone beeps: \"Delivery assigned. Arriving in 2 minutes.\" You look at the address. It's yours.",
+   "stars": 4,
+   "review": "\"Excellent service. The rider seemed to know the address.\""
+  },
+  {
+   "id": "i_see_you",
+   "emoji": "👁️",
+   "title": "I See You",
+   "text": "Your fear hits 100. The screen shrinks to a single green dot. The ETA reads: \"I see you.\"",
+   "stars": 1,
+   "review": "\"He saw me. Zero out of five. Would be seen again.\""
+  },
+  {
+   "id": "zero_dignity",
+   "emoji": "🫥",
+   "title": "Zero Dignity",
+   "text": "Dressing gown. Shouting from the balcony. Hiding in the wardrobe. The food arrives anyway. Gennaro looks at you with the compassion of a man who has seen everything.",
+   "stars": 4,
+   "review": "\"Customer in a dressing gown. Tip: yes.\""
+  },
+  {
+   "id": "neighbor_secret",
+   "emoji": "👴",
+   "title": "The Secret of 3B",
+   "text": "\"Took you long enough,\" says the man in the tank top. He reaches behind the bin and pulls out a warm bag. \"Forty-seven minutes. I was only a few years late.\"",
+   "stars": 5,
+   "review": "\"Neighbor was the rider. Neighbor was always the rider.\""
+  },
+  {
+   "id": "cancel_order",
+   "emoji": "🔄",
+   "title": "Cancel Order",
+   "text": "You open the door. Gennaro is there with the bag. \"You cancelled,\" he says. \"I was already here.\" He hands you the food. The app now says: \"Order cancelled. Order delivered.\"",
+   "stars": 3,
+   "review": "\"Cancelled and delivered at the same time.\""
+  }
+ ],
+ "ambient": {
+  "home": [
+   "Upstairs, a door slams.",
+   "The fridge hums a note it has never hummed before.",
+   "A scooter passes. It does not stop. It slows. Then it does not stop.",
+   "Your phone screen lights up by itself, then goes dark.",
+   "Someone, somewhere, is laughing at a joke you did not hear.",
+   "The floor creaks in the corridor. Maybe it's the building."
+  ],
+  "street": [
+   "A distant scooter engine. Close. Then not close.",
+   "The streetlamp buzzes. It sounds like it's thinking.",
+   "A curtain moves on the 2nd floor.",
+   "Somewhere, a dog barks once and stops, as if told to.",
+   "A pizza box blows down the street. It is not yours."
+  ]
+ },
+ "peeps": {
+  "empty": [
+   "🚪",
+   "The hallway. Empty. A light flickers. Nothing else. Which is exactly what something else would want you to think."
+  ],
+  "stairs": [
+   "🦶",
+   "Boots on the landing. A bulky shadow. A backpack. It is facing the wrong door."
+  ],
+  "bag": [
+   "🛍️",
+   "A FameZero bag on the mat. The order number says #4472. Yours is #4471. Close. Too close."
+  ],
+  "eye": [
+   "👁️",
+   "An eye, pressed right against the other side of the peephole. It blinks. Slowly."
+  ]
+ },
+ "hotspots": [
+  ":return this.cb.peep(this.peepKind());case",
+  ":return _e.buzz(),e.fear=Re(e.fear+3),this.cb.toast(bn([",
+  ",'You press the button. ",
+  " says a very faraway voice. Nobody is pizza.',",
+  ":return e.dark=0,this.cb.dark(this.darkToggle=!this.darkToggle),e.fear=Re(e.fear+(this.darkToggle?-4:0)),this.cb.toast(this.darkToggle?",
+  "t see a thing. It is somehow better.\":\"Lights on. The chair is not where you left it.\");case\"window\":return _e.scooter(),this.cb.headlight(),this.cb.toast(bn([\"A headlight crawls up the wall. It stops. It goes back.\",\"The street is empty. A single scooter light, two blocks away. It",
+  "A figure under the lamp post. Looking up. Or maybe a lamp post.",
+  ":e.hunger=Re(e.hunger-14),e.dignity=Re(e.dignity-2),e.fear=Re(e.fear+2),this.cb.toast(",
+  ":e.dignity=Re(e.dignity-6),e.fear=Re(e.fear-6),this.cb.toast(",
+  ":return this.cb.go(",
+  ",()=>this.cb.toast(",
+  ":return e.fear=Re(e.fear+3),this.cb.toast(bn(['You open the lid. A single pizza box. Empty. A note: ",
+  ",\"You tap the bin. Something inside taps back.\"]));case\"lamp\":return this.cb.toast(bn([\"The lamp flickers when you look at it, like it",
+  "Morse code. You don't know Morse code. It definitely says something rude.",
+  ":return e.fear=Re(e.fear+2),this.cb.toast(bn([",
+  "Nothing. The nothing is wearing a helmet."
+ ]
+}
