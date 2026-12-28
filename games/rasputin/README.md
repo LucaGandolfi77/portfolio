@@ -1,7 +1,7 @@
 # Rasputin
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-28
 
@@ -11,14 +11,16 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 Gioco d'azione steampunk in terza persona. Pietroburgo, 1916, in una storia alternativa del tutto inventata: la corte va a vapore, lo zar è una macchina e il Comitato della Buonanotte cerca da mesi di uccidere Rasputin, senza risultati. Tu sei Rasputin. Italiano e inglese; telefono in verticale o in orizzontale, tastiera e mouse, gamepad. Funziona senza rete.
 
-A parte il nome del protagonista, personaggi e fatti sono di fantasia. Nessun membro della vera famiglia imperiale compare nel gioco.
+La storia è di fantasia. Oltre a Rasputin compaiono alcune persone vissute davvero: la granduchessa Anastasia, Teffi, Anna Achmatova, Majakovskij, Prokof'ev e Malevič. Parlano soltanto, non combattono mai, e le loro battute sono inventate. Lo zar Vsevolod, la corte e i congiurati non sono mai esistiti.
+
+L'**Album** raccoglie tredici fatti veri che si trovano giocando e dice sempre che cosa è vero e che cosa è inventato. Le fonti sono in [docs/FONTI.md](./docs/FONTI.md).
 
 ## La regola
 

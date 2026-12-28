@@ -23,7 +23,7 @@ const drive = (page) => page.evaluate(async () => {
     if (until()) break; n++; if (g.state === 'fight') g.frame(1 / 60); else { await new Promise((ok) => setTimeout(ok, 4)); if (g.state === 'talk' && !$('#talk').hidden) { const c = $('#choices button'); if (c) { const want = [...document.querySelectorAll('#choices button')].find((b) => (globalThis.picks || []).includes(b.dataset.v)) || c; seen.add(`choice:${want.dataset.v}`); want.click(); } else { seen.add($('#line').textContent); g.finish?.(); g.tapTalk?.(); } } else if (g.state === 'hub') { seen.add(`hub:${g.save.run.place}`); $('#body [data-b]:not([disabled])')?.click(); $('#body .row:last-child .main').click(); } else if (g.state === 'sheet' && g.S.over) { deaths++; $('#body .main').click(); } } if (n % 240 === 0) await new Promise((ok) => setTimeout(ok)); } return { seen: [...seen], deaths, state: g.state, place: g.save.run?.place, zone: g.save.run?.zone, stage: g.save.run?.stage, title: $('#sheettitle').textContent, ends: g.save.ends }; };
 });
 
-for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'libera', 'suona', 'no'], 'no', 'Il paese che non dormiva'], ['en-GB', ['tieni', 'ferma', 'trono'], 'trono', 'His Majesty Rasputin'], ['en-US', ['tieni', 'libera', 'ferma', 'si'], 'si', 'A death on time']]) {
+for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'copia', 'libera', 'suona', 'no'], 'no', 'Il paese che non dormiva'], ['en-GB', ['tieni', 'ferma', 'trono'], 'trono', 'His Majesty Rasputin'], ['en-US', ['tieni', 'segreto', 'libera', 'ferma', 'si'], 'si', 'A death on time']]) {
   test.describe(lang, () => {
     test.use({ locale: lang });
     test(`the whole story, from the title to the ending (${ending})`, async ({ page }) => {
@@ -31,7 +31,7 @@ for (const [lang, picks, ending, title] of [['it-IT', ['carica', 'libera', 'suon
       const r = await page.evaluate(() => globalThis.run(() => ras.state === 'sheet' && !ras.S.over && !!document.querySelector('.ending')));
       expect(r.title).toBe(title); expect(r.ends).toEqual([ending]); expect(r.seen.filter((s) => s.startsWith('hub:'))).toHaveLength(4); for (const p of picks) expect(r.seen).toContain(`choice:${p}`);
       expect(r.seen.filter((s) => s.length > 14).length).toBeGreaterThan(50); expect(await page.evaluate(() => document.querySelector('.ending').textContent)).toMatch(lang === 'it-IT' ? /pura invenzione/ : /entirely made up/);
-      await click(page, '#body .main'); await page.waitForFunction(() => ras.state === 'title'); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rasputin.save')))).toMatchObject({ run: null, ends: [ending] });
+      await click(page, '#body .main'); await page.waitForFunction(() => ras.state === 'title'); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rasputin.save')))).toMatchObject({ run: null, ends: [ending] }); expect(await page.evaluate(() => ras.save.album.length)).toBe(13);
     });
   });
 }
@@ -47,6 +47,26 @@ test('travelling through the places with the loop running leaves nothing behind'
 for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) test(`the boss stands in the picture while it speaks, ${size.width} wide`, async ({ page }) => {
   { await page.setViewportSize(size); await open(page);
     for (const place of [0, 2, 4]) { const at = await page.evaluate(async (place) => { const { newRun } = await import('/games/rasputin/src/app/run.js'); ras.save.run = Object.assign(newRun('normale'), { stage: 'fight', learned: true, place }); ras.manual = true; await ras.scene(place, 3); ras.play(); for (let i = 0; i < 40; i++) ras.frame(1 / 30); const b = ras.S.boss, v = ras.engine.cam.position.clone().set(b.x, 1.7, b.z).project(ras.engine.cam); return [ras.state, Math.abs(v.x), v.y, v.z]; }, place); expect(at[0]).toBe('talk'); expect(at[1]).toBeLessThan(.6); expect(at[2]).toBeGreaterThan(-.4); expect(at[2]).toBeLessThan(.9); expect(at[3]).toBeLessThan(1); } }
+});
+
+for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) test(`every guest stands beside Rasputin, clear of the words, and leaves before the fight, ${size.width} wide`, async ({ page }) => {
+  await page.setViewportSize(size); await open(page);
+  const got = await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'), { GUESTS } = await import('/games/rasputin/src/data/story.js'), { PLACES } = await import('/games/rasputin/src/data/places.js'), out = []; ras.manual = true;
+    for (const [key, who] of Object.entries(GUESTS)) { const [id, when] = key.split('.'), place = PLACES.findIndex((p) => p.id === id); ras.save.run = Object.assign(newRun('normale'), { place, learned: true, choice: {} }); await ras.scene(place, when === 'end' ? 3 : 0); let done = false; ras.talk(key, () => { done = true; }); for (let n = 0; n < 60 && !ras.view.guest; n++) { const c = document.querySelector('#choices button'); if (c) c.click(); else { ras.finish?.(); ras.tapTalk?.(); } }
+      const g = ras.view.guest; for (let i = 0; i < 3; i++) ras.frame(1 / 30); const box = document.querySelector('#talk .box').getBoundingClientRect(), at = (o) => { const v = ras.engine.cam.position.clone().set(o.x, 1.7, o.z).project(ras.engine.cam); return [v.x, (1 - v.y) / 2 * innerHeight]; }, a = at(g), b = at(ras.S.p), foes = ras.S.foes.length; for (let n = 0; n < 6 && !done; n++) (document.querySelector('#choices button') || document.querySelector('#skip')).click(); out.push({ key, who: g.name === who, x: Math.max(Math.abs(a[0]), Math.abs(b[0])), apart: Math.abs(a[0] - b[0]), clear: box.top - a[1], top: a[1], done, left: !ras.view.guest, foes }); } return out; });
+  expect(got).toHaveLength(7); for (const g of got) { expect(g, g.key).toMatchObject({ who: true, done: true, left: true }); expect(g.x, g.key).toBeLessThan(.9); expect(g.apart, g.key).toBeGreaterThan(.25); expect(g.clear, g.key).toBeGreaterThan(40); expect(g.top, g.key).toBeGreaterThan(20); }
+});
+
+test('the album opens from the title, the pause and the workshop, and goes back where it was', async ({ page }) => {
+  await open(page); await page.evaluate(() => { ras.find('intro'); ras.find('palazzo.end'); }); await page.locator('#menu [data-k=album]').click(); await expect(page.locator('details.photo')).toHaveCount(3); await expect(page.locator('.photo.no')).toHaveCount(10); await expect(page.locator('details.photo em')).toHaveCount(3);
+  await page.locator('[data-c=anastasia] summary').click(); await expect(page.locator('[data-c=anastasia] .gioco')).toBeVisible(); await expect(page.locator('[data-c=anastasia]')).toContainText('granduchessa'); await page.locator('#close').click(); await expect(page.locator('#sheet')).toBeHidden();
+  await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'); ras.save.run = Object.assign(newRun('normale'), { learned: true, stage: 'fight' }); await ras.scene(0, 0); ras.play(); }); await page.locator('#pause').click(); const t = await page.locator('#sheettitle').textContent(); await page.getByRole('button', { name: 'Album', exact: true }).click(); await expect(page.locator('.album')).toBeVisible(); await page.locator('#close').click(); await expect(page.locator('#sheettitle')).toHaveText(t);
+  await page.evaluate(() => { ras.save.run.stage = 'hub'; ras.hub(); }); await page.locator('#body').getByRole('button', { name: 'Album', exact: true }).click(); await expect(page.locator('.album')).toBeVisible(); await page.locator('#close').click(); await expect.poll(() => page.evaluate(() => ras.state)).toBe('hub'); await expect(page.locator('#body [data-b]').first()).toBeAttached();
+});
+
+test('in the workshop and on the last page every button can be scrolled to, however short the window', async ({ page }) => {
+  await open(page); await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'); ras.save.run = Object.assign(newRun('normale'), { learned: true, stage: 'hub' }); });
+  for (const [width, height] of [[844, 390], [667, 375], [375, 667], [390, 844]]) { await page.setViewportSize({ width, height }); expect(await page.evaluate(() => ['weapons', 'ending'].map((w) => { if (w === 'ending') { ras.save.run.choice.fine = 'no'; ras.ending('no'); } else { ras.save.run.stage = 'hub'; ras.hub(); } const b = document.querySelector('#body'); b.scrollTop = 1e6; return [...b.querySelectorAll('.btn')].at(-1).getBoundingClientRect().bottom <= innerHeight; })), `${width}x${height}`).toEqual([true, true]); }
 });
 
 test('the lesson, with two real thumbs', async ({ page }) => {
