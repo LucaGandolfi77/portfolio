@@ -1,14 +1,43 @@
-import {createBattle,tick,fire,repair,wave,lock,islands,classes,distance,angle,BOUND,focusNext,bearing} from './battle.js';
+import {fleet,modes,zone,createBattle,tick,fire,repair,wave,lock,islands,classes,distance,angle,BOUND,focusNext,bearing} from './battle.js';
 import * as sound from '../_kit/audio.js';
 import {makeView} from './view.js';
 
 const $=id=>document.getElementById(id);
 const copy={
  it:{avoid:'Esci dal cerchio!',clear:'Fuori pericolo',find:'Cerca bersaglio',blocked:'Tiro impedito',gun:'Fuoco',fix:'Ripara',games:'Giochi',mission:'Comanda l’Aurora. Difendi l’arcipelago e respingi tre ondate nemiche.',start:'Salpa',guide:'Comandi',home:'Torna al porto',again:'Nuova battaglia',resume:'Riprendi',won:'Arcipelago difeso',lost:'Nave affondata',pause:'Pausa',more:'Continua in mare aperto',back:'Indietro',best:'Record',wave:'Ondata',points:'Punti',ship:'Nave',ships:'Navi',repair:'Scafo riparato',sunk:'Affondata  +100',hit:'A segno',next:'Settore libero',locked:'Bersaglio agganciato',fast:'Vedetta',heavy:'Corazzata',normal:'Fregata',sniper:'Tiratore',error:'Impossibile caricare la scena 3D. Controlla WebGL e la connessione.',retry:'Riprova',keys:'WASD  timone   ·   Trascina  mira   ·   Spazio  fuoco   ·   Z  zoom   ·   H  ripara',
- rules:['Usa il timone a sinistra o WASD e le frecce. Sul radar la prua punta in alto. Tocca il radar o premi T per puntare la prossima nave rossa.','Trascina sul mare per mirare. Quando il mirino è dorato, premi il pulsante di fuoco o Spazio. La torretta anticipa la rotta del bersaglio. Tieni premuto per seguire i colpi.','Usa la lente o Z per lo zoom, la croce o H per riparare 30 punti. Evita il cerchio rosso della corazzata prima che scada il tempo. Affonda tre flotte per sbloccare la modalità infinita.']},
+ rules:['Usa il timone a sinistra o WASD e le frecce. Sul radar il nord è in alto e la freccia indica la prua. Tocca il radar o premi T per puntare la prossima nave rossa.','Trascina sul mare per mirare. Quando il mirino è dorato, premi il pulsante di fuoco o Spazio. La torretta anticipa la rotta del bersaglio. Tieni premuto per seguire i colpi.','Usa la lente o Z per lo zoom, la croce o H per riparare 30 punti. Evita il cerchio rosso della corazzata prima che scada il tempo. In Conquista premi C per guardare verso il settore.']},
  en:{avoid:'Leave the circle!',clear:'All clear',find:'Find target',blocked:'No clear shot',gun:'Fire',fix:'Repair',games:'Games',mission:'Command the Aurora. Defend the archipelago against three enemy waves.',start:'Set sail',guide:'Controls',home:'Return to port',again:'New battle',resume:'Resume',won:'Archipelago secured',lost:'Ship sunk',pause:'Paused',more:'Continue in open waters',back:'Back',best:'Best',wave:'Wave',points:'Score',ship:'Ship',ships:'Ships',repair:'Hull repaired',sunk:'Ship sunk  +100',hit:'Direct hit',next:'Sector clear',locked:'Target locked',fast:'Patrol',heavy:'Battleship',normal:'Frigate',sniper:'Sniper',error:'Unable to load the 3D scene. Check WebGL and your connection.',retry:'Retry',keys:'WASD  helm   ·   Drag  aim   ·   Space  fire   ·   Z  zoom   ·   H  repair',
- rules:['Steer with the left stick, WASD or arrows. On radar the bow points up. Tap the radar or press T to track the next red contact.','Drag over the sea to aim. When the sight turns gold, use Fire or Space for a three-shot salvo. The turret leads moving targets. Hold to follow shells.','Use the lens or Z to zoom, the cross or H to restore 30 HP. Escape the battleship’s red circle before time runs out. Defeat three waves to unlock endless mode.']}
+ rules:['Steer with the left stick, WASD or arrows. Radar is north up. The arrow shows your heading. Tap the radar or press T to track the next red contact.','Drag over the sea to aim. When the sight turns gold, use Fire or Space for a salvo. The turret leads moving targets. Hold to follow shells.','Use the lens or Z to zoom, the cross or H to restore 30 HP. Escape the battleship’s red circle before time runs out. In Capture press C to look towards the sector.']}
 };
+Object.assign(copy.it,{
+ start:'In battaglia',won:'Missione compiuta',timeout:'Tempo scaduto',raider:'Incursore',rocket:'Lanciarazzi',fortress:'Ammiraglia',
+ campaign:'Campagna',capture:'Conquista',hunt:'Caccia',blitz:'Blitz',endless:'Sopravvivenza',
+ brief:['Difendi l’arcipelago da tre flotte. Schiva i bombardamenti della corazzata.','Occupa A, B e C per 5 s ciascuno. Tocca la distanza per puntare la visuale sul settore.','Affonda l’ammiraglia prima che la scorta ti circondi.','Affonda 12 navi in 90 secondi. Ogni secondo conta.','Resisti a ondate sempre più grandi, fino a otto nemici alla volta.'],
+ roles:['Fregata','Cacciatorpediniere','Corazzata','Incrociatore'],choose:'Modalità',salvo:'Salva'
+});
+Object.assign(copy.en,{
+ start:'Battle',won:'Mission complete',timeout:'Time up',raider:'Raider',rocket:'Launcher',fortress:'Flagship',
+ campaign:'Campaign',capture:'Capture',hunt:'Hunt',blitz:'Blitz',endless:'Survival',
+ brief:['Defend the archipelago against three fleets. Dodge battleship barrages.','Hold A, B and C for 5 s each. Tap the distance to look at the sector.','Sink the flagship before its escorts surround you.','Sink 12 ships in 90 seconds. Every second counts.','Survive growing waves of up to eight enemies at once.'],
+ roles:['Frigate','Destroyer','Battleship','Cruiser'],choose:'Mode',salvo:'Salvo'
+});
+let selected='flagship',mission='campaign';
+for(const id of modes)$('mission').add(new Option(id,id));
+$('mission').onchange=e=>{mission=e.target.value;translate()};
+const profiles=[
+ 'M6 22H30L35 14H43V9H52V14H64L71 22H91L82 29H15Z',
+ 'M8 24H36L43 14H51L54 21H94L82 28H16Z',
+ 'M1 20H15V15H25V20H33V9H46V14H51V10H58V20H71V15H82V20H98L87 30H10Z',
+ 'M5 22H28V17H35V10H40V17H49V8H58V17H66V22H96L82 29H12Z'
+];
+Object.entries(fleet).forEach(([id,ship],i)=>{
+ const btn=document.createElement('button');
+ btn.innerHTML='<svg viewBox="0 0 100 34" aria-hidden="true"><path d="'+profiles[i]+'"/><path d="M47 22V2M41 6H53M66 20L88 16M28 20L12 17"/></svg><b>'+ship.name+'</b><small></small>';
+ btn.onclick=()=>{
+   selected=id;view?.clear();g=createBattle(mission,selected);g.player.z=0;translate();
+ };
+ $('fleet').append(btn);
+});
 let audio=true;
 let lang='it',best=0;
 try{audio=localStorage.getItem('warship_audio')!=='off';lang=localStorage.getItem('warship_lang')==='en'?'en':'it';best=Number(localStorage.getItem('warship_best'))||0}catch{}
@@ -19,6 +48,16 @@ let notice='',until=0;
 const keys=new Set(),tags=new Map();
 function translate(){
  document.documentElement.lang=lang;
+ $('mission').setAttribute('aria-label',t('choose'));
+ for(const opt of $('mission').options)opt.textContent=t(opt.value);
+ $('brief').textContent=t('brief')[modes.indexOf(mission)];
+ const ship=fleet[selected];
+ $('vessel').textContent=ship.name;
+ $('spec').textContent=ship.hp+' HP  ·  '+ship.knots+' KN  ·  '+t('salvo')+' '+ship.rounds+'×'+ship.damage+' / '+ship.rate+' s';
+ [...$('fleet').children].forEach((btn,i)=>{
+   btn.setAttribute('aria-pressed',String(Object.keys(fleet)[i]===selected));
+   btn.lastChild.textContent=t('roles')[i];
+ });
  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
  $('audio').setAttribute('aria-pressed',String(audio));
  $('fireButton').setAttribute('aria-label',t('gun'));
@@ -46,19 +85,20 @@ function launch(menu){
  clearInput();
  sound.init(audio);sound.resume();
  panel.close();view.clear();tags.clear();$('markers').replaceChildren();
- g=createBattle();port=menu;orbit=clock=acc=0;
+ g=createBattle(mission,selected);port=menu;orbit=clock=acc=0;
  $('hud').hidden=port;$('port').hidden=!port;
  if(port)g.player.z=0;
- translate();message(t('locked')+'  ·  '+(matchMedia('(pointer:coarse)').matches?'◎':'SPACE'),2.8);
+ translate();message((lock(g)?t('locked'):t('find'))+'  ·  '+(matchMedia('(pointer:coarse)').matches?'◎':'SPACE'),2.8);
 }
 function show(which){
  mode=which;clearInput();
- $('heading').textContent=t(which);
+ $('heading').textContent=t(which==='lost'&&g.player.hp?'timeout':which);
+ const continueGame=which==='won'&&g.mode==='campaign';
  $('content').replaceChildren();
  const text=['won','lost'].includes(which)?[t('points')+' '+g.score+' · '+t('best')+' '+best]:which==='error'?[t('error')]:t('rules');
  for(const line of text){const p=document.createElement('p');p.textContent=line;$('content').append(p)}
- $('resume').textContent=t(({pause:'resume',guide:'back',won:'more',lost:'again',error:'retry'})[which]);
- $('again').hidden=port||which==='lost';
+ $('resume').textContent=t(({pause:'resume',guide:'back',won:continueGame?'more':'again',lost:'again',error:'retry'})[which]);
+ $('again').hidden=port||which==='lost'||(which==='won'&&!continueGame);
  $('home').hidden=port;
  panel.showModal();
 }
@@ -70,12 +110,19 @@ $('again').onclick=()=>launch(false);
 $('resume').onclick=()=>{
  if(mode==='error')return location.reload();
  if(mode==='lost')return launch(false);
- if(mode==='won'){g.result='';wave(g)}
+ if(mode==='won'){
+   if(g.mode!=='campaign')return launch(false);
+   g.result='';wave(g);g.mode='endless';
+ }
  panel.close();
 };
 panel.oncancel=e=>{if(g.result||mode==='error')e.preventDefault()};
+$('objective').onclick=()=>{
+ const obj=zone(g);
+ if(obj){g.focus=null;g.offset=angle(bearing(g.player,obj)-g.player.yaw)}
+};
 function zoom(){g.zoom=!g.zoom}
-function heal(){if(repair(g))message(t('repair')+' +30')}
+function heal(){const hp=g.player.hp;if(repair(g))message(t('repair')+' +'+(g.player.hp-hp))}
 $('zoomButton').onclick=zoom;
 $('healButton').onclick=heal;
 function pointer(el,down,move,up){
@@ -120,6 +167,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Enter'&&e.target===$('radar'))e.preventDefault();
  keys.add(e.code);
  if(e.code==='Space'){held=true;fire(g)}
+ if(e.code==='KeyC')$('objective').click();
  if(e.code==='KeyZ')zoom();
  if(e.code==='KeyT'||(e.code==='Enter'&&e.target===$('radar')))focusNext(g);
  if(['KeyH','KeyE'].includes(e.code))heal();
@@ -135,31 +183,44 @@ function map(){
  const c=radar,p=g.player;
  c.clearRect(0,0,300,300);c.save();c.translate(150,150);
  function disk(x,y,r,color){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=color;c.fill()}
- disk(0,0,147,'#031e2be6');c.clip();
- for(let i=1;i<=3;i++){
-   c.strokeStyle=i===3?'#98ebe3':'#467482';c.lineWidth=2;
-   c.beginPath();c.arc(0,0,49*i,0,7);c.stroke();
+ c.fillStyle='#061d2ce6';c.fillRect(-150,-150,300,300);
+ c.scale(150/BOUND,150/BOUND);
+ c.strokeStyle='#6193a766';c.lineWidth=2;
+ for(let i=-BOUND;i<=BOUND;i+=60){
+   c.beginPath();c.moveTo(i,-BOUND);c.lineTo(i,BOUND);c.moveTo(-BOUND,i);c.lineTo(BOUND,i);c.stroke();
  }
- c.rotate(p.yaw);
- c.strokeStyle='#ffae6791';c.strokeRect(-BOUND-p.x,-BOUND-p.z,BOUND*2,BOUND*2);
- if(g.strike)disk(g.strike.x-p.x,g.strike.z-p.z,g.strike.r,'#ff553aaf');
- for(const [x,z,r] of islands)disk(x-p.x,z-p.z,r,'#899784');
- for(const e of g.enemies){
-   const f=Math.min(1,138/distance(p,e));
-   disk((e.x-p.x)*f,(e.z-p.z)*f,8,e===g.focus?'#ffcd58':'#ff6155');
- }
- c.rotate(-p.yaw-g.offset);c.fillStyle='#aaeaff38';
+ for(const [x,z,r] of islands)disk(x,z,r,'#899784');
+ if(g.strike)disk(g.strike.x,g.strike.z,g.strike.r,'#ff553aaf');
+ const obj=zone(g);
+ if(obj){disk(obj.x,obj.z,22,'#43ffde');disk(obj.x,obj.z,14,'#046065')}
+ c.save();c.translate(p.x,p.z);c.rotate(-p.yaw-g.offset);c.fillStyle='#aaeaff38';
  c.beginPath();c.moveTo(0,0);c.lineTo(-54,-152);c.lineTo(54,-152);c.fill();
- c.rotate(g.offset);c.fillStyle='#aaffef';c.fill(new Path2D('M0 -16L11 12L0 6L-11 12Z'));c.restore();
+ c.rotate(g.offset);c.fillStyle='#aaffef';c.fill(new Path2D('M0 -23L16 17L0 9L-16 17Z'));c.restore();
+ for(const e of g.enemies){
+   disk(e.x,e.z,e.kind==='fortress'?17:11,e===g.focus?'#ffcd58':'#ff6155');
+ }
+ c.restore();
 }
 function updateHUD(){
  const p=g.player,target=lock(g);
- $('hpValue').textContent=p.hp+'%';
- $('bar').style.width=p.hp+'%';
- $('bar').style.background=p.hp<32?'#ff675c':'';
+ const hp=p.hp/p.maxHp*100;
+ $('hpValue').textContent=p.hp+' / '+p.maxHp;
+ $('bar').style.width=hp+'%';
+ $('bar').style.background=hp<32?'#ff675c':'';
  $('hud').classList.toggle('hurt',p.hit>.12);
- $('wave').textContent=t('wave')+' '+g.wave+'  /  '+g.enemies.length+' '+t(g.enemies.length===1?'ship':'ships').toLowerCase();
- $('score').textContent=t('points')+'  '+g.score;
+ const obj=zone(g);
+ $('objective').hidden=!obj;
+ if(obj){
+   const delta=angle(bearing(p,obj)-p.yaw);
+   $('objective').textContent='ABC'[g.wave-1]+'  '+(distance(p,obj)<=20?Math.floor(g.capture*20)+'%':
+     (Math.abs(delta)<.15?'↑':delta>0?'↶':'↷')+' '+Math.round(distance(p,obj))+' m');
+ }
+ const course=Math.round(-(p.yaw+g.offset)*180/Math.PI);
+ $('headingTape').textContent=String((course%360+360)%360).padStart(3,'0')+'°';
+ const progress=g.mode==='blitz'?Math.ceil(90-g.time)+' s · '+g.score/100+'/12':
+   obj?'ABC'[g.wave-1]+' · '+Math.floor(g.capture*20)+'%':g.mode==='hunt'?t('fortress'):t('wave')+' '+g.wave;
+ $('wave').textContent=t(g.mode)+' · '+progress;
+ $('score').textContent='♦ '+g.enemies.length+'  /  '+t('points')+' '+g.score;
  $('speed').textContent=Math.round(p.speed*1.94)+' KN';
  $('zoomButton').classList.toggle('active',g.zoom);
  for(const [id,value] of [['fireButton',p.reload],['healButton',g.repair]]){
@@ -184,7 +245,7 @@ function updateHUD(){
    tag.hidden=!pos;
    if(!pos)continue;
    tag.classList.toggle('lock',e===target);
-   tag.style.left=pos[0]+'px';tag.style.top=pos[1]+'px';
+   tag.style.left=Math.max(60,Math.min(innerWidth-60,pos[0]))+'px';tag.style.top=pos[1]+'px';
    tag.firstChild.textContent=t(e.kind)+' · '+Math.round(distance(p,e))+' m';
    tag.lastChild.style.width=(100*e.hp/classes[e.kind].hp)+'%';
  }

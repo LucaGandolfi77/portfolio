@@ -19,23 +19,25 @@
     <button id="lang">EN</button>
   </header>
   <div class="intro">
-    <div class="crest"><svg viewBox="0 0 32 32"><circle cx="16" cy="5" r="3"/><path d="M16 8v21M9 12h14M4 20q4 9 12 9t12-9M4 24v-5l5 2m19 3v-5l-5 2"/></svg></div>
     <h1>WARSHIP<span>COMMANDER</span></h1>
-    <p data-i="mission"></p>
+    <select id="mission"></select>
+    <p id="brief"></p>
     <div class="actions">
       <button class="primary" id="startBattleBtn" disabled>...</button>
       <button id="guide" data-i="guide"></button>
     </div>
-    <div id="record"></div>
   </div>
-  <div id="caption"><i></i> F–07 &nbsp; / &nbsp; AURORA</div>
+  <footer>
+    <div class="dock"><strong id="spec"></strong><span id="record"></span></div>
+    <div id="fleet"></div>
+  </footer>
 </section>
 <section id="hud" hidden>
   <canvas role="button" tabindex="0" id="radar" width="300" height="300"></canvas>
   <div id="readout"><strong id="wave"></strong><small id="score"></small></div>
-  <div id="hull"><div>F–07 <b id="hpValue"></b></div><div class="track"><div id="bar"></div></div></div>
+  <div id="hull"><div><span id="vessel"></span> <b id="hpValue"></b></div><div class="track"><div id="bar"></div></div></div>
   <button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
-  <div id="markers"></div>
+  <div id="headingTape"></div><button id="objective" hidden></button><div id="markers"></div>
   <button id="find"></button>
   <div id="cross"></div><div id="notice"></div>
   <div id="helm"><i></i></div>

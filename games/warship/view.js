@@ -1,13 +1,13 @@
 import * as T from '../_vendor/three.module.js';
 import { GLTFLoader } from '../_vendor/three-addons/GLTFLoader.js';
 import { sea, foamTexture } from './sea.js';
-import { islands, bearing, lock, classes } from './battle.js';
+import { islands, bearing, lock, classes, fleet, zone } from './battle.js';
 
 export async function makeView(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.12,540);
   const loader=new GLTFLoader(), assets={};
-  await Promise.all(['flagship',...Object.keys(classes),'beacon','reef'].map(async name=>{
+  await Promise.all([...Object.keys(fleet),...Object.keys(classes),'beacon','reef'].map(async name=>{
     const {scene:model}=await loader.loadAsync('./models/'+name+'.glb');
     model.traverse(o=>{
       if(!o.isMesh)return;
@@ -50,6 +50,11 @@ export async function makeView(canvas) {
   }));
   strike.rotation.x=-Math.PI/2;
   scene.add(strike);
+  const sector=strike.clone();
+  sector.material=strike.material.clone();
+  sector.material.color.setHex(0x43ffde);
+  sector.scale.setScalar(20);
+  scene.add(sector);
   const ships=new Map(), shots=new Map(), particles=[];
   const hullGeo=new T.IcosahedronGeometry(1,0);
   const colors=[0xffe399,0xff6826,0x352f35,0xc0f4ff,0xffffdd,0xff4c19].map(color=>new T.MeshBasicMaterial({color}));
@@ -85,7 +90,9 @@ export async function makeView(canvas) {
     root.getObjectByName('Hull').material.emissive.setRGB(b.hit*1.4,b.hit*.26,0);
     for(const gun of guns){
       const theta=target?bearing(b,target)-b.yaw:menu?-.18:b.aim||0;
-      gun.rotation.y=theta;
+      // Keep the aft battery clear of the bridge.
+      gun.rotation.y=gun.name==='Battery1' && Math.cos(theta)>.5
+        ? (menu?Math.PI:Math.sign(Math.sin(theta)||1)*Math.PI/3) : theta;
     }
     const speed=menu?1:Math.min(1,Math.abs(b.speed)/8);
     wake.scale.set(b.size, b.size*(.6+.4*speed),1);
@@ -106,6 +113,9 @@ export async function makeView(canvas) {
   }
   function draw(g,time,dt,menu,tracking,orbit){
     const p=g.player, a=p.yaw+g.offset, narrow=camera.aspect<.94;
+    const objective=zone(g);
+    sector.visible=!!objective&&!menu;
+    if(objective)sector.position.set(objective.x,.3,objective.z);
     strike.visible=!!g.strike;
     if(g.strike){
       strike.position.set(g.strike.x,.25,g.strike.z);
@@ -151,11 +161,11 @@ export async function makeView(canvas) {
     const follow=tracking && g.shells.find(s=>s.ally && s.age>.14);
     if(menu){
       const yaw=.95+.083*Math.sin(time*.21)+orbit;
-      const r=narrow?14.1/camera.aspect:Math.max(14.6,25/camera.aspect);
+      const r=(narrow?14.7/camera.aspect:Math.max(16.6,28/camera.aspect))*p.size;
       camera.fov=narrow?50:43;
       camera.position.set(-r*Math.sin(yaw),narrow?8.6:5.7+.24*Math.cos(time*.47),-r*Math.cos(yaw));
       camera.lookAt(0,2.06,0);
-      camera.setViewOffset(innerWidth,innerHeight,narrow?0:-innerWidth*.18,narrow?-innerHeight*.057:0,innerWidth,innerHeight);
+      camera.setViewOffset(innerWidth,innerHeight,narrow?0:-innerWidth*.18,narrow?innerHeight*.055:innerHeight*.04,innerWidth,innerHeight);
     }else if(follow){
       camera.fov=61;
       camera.position.set(follow.x-follow.vx*.085,follow.y+2.4,follow.z-follow.vz*.085);
