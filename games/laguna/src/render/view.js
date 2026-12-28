@@ -4,6 +4,7 @@ import { U, solid, leaf, plain, ghost, haloTexture } from './shade.js';
 import { Sky } from './sky.js';
 import { terrain, water, fixed, plants, horizon } from './land.js';
 import { load, statics, Actor } from './assets.js';
+import { lighten } from './crowd.js';
 import { BELL, NODES, nodeReady, WRECK, ROOM } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import { SPECIES } from '../data/species.js';
@@ -32,7 +33,7 @@ export class View {
     const o = this.out;
     o.add(terrain()); this.water = water(this.sky); o.add(this.water); o.add(horizon());
     this.hz = o.children[o.children.length - 1];
-    const { inst, tiles } = fixed(this.geo, o); this.tiles = tiles; this.flora = plants(this.geo, o, inst);
+    const { inst, scene } = fixed(this.geo, o); this.scenery = scene; this.flora = plants(this.geo, o, inst);
     this.wheel = new THREE.Mesh(this.geo.ruota, solid); this.wheel.position.set(-13.4, 2.9, -28.25); this.wheel.castShadow = true; o.add(this.wheel);
     this.me = new Actor(this.people, 'custode'); this.scene.add(this.me.root); this.me.play('idle');
     this.boat = new THREE.Mesh(this.geo.barca, solid); this.boat.castShadow = true; this.boat.scale.setScalar(0); o.add(this.boat);
@@ -108,8 +109,6 @@ export class View {
     else if (dug) { const g = W.ground(F.x, F.z), up = tied ? Math.max(g + 0.72, wy + 0.12) : g + 0.72, fl = up > g + 0.8; B.position.set(F.x, up, F.z - (tied ? 0 : 0.6)); B.rotation.set(fl ? Math.sin(t * 0.9) * 0.04 : 0.2, 0.5, fl ? Math.sin(t * 1.2) * 0.05 : 0.42); }
     this.sail.visible = !!s.flags.vela; this.sail.rotation.y = Math.sin(t * 0.8) * 0.05;
     const k = s.flags.faro ? U.glow.value : 0; this.beam.visible = k > 0.3; this.beam.material.uniforms.k.value = Math.max(0, k - 0.3) * 1.4; this.beam.rotation.y = t * 6.2832 / 22; this.lamp.off = !s.flags.faro;
-    // far things are not worth a draw call
-    this.tileT = (this.tileT || 0) - dt; if (this.tileT < 0 || this.cine) { this.tileT = 0.25; for (const q of this.tiles) q.m.visible = !q.none && Math.hypot(q.x - this.at.x, q.z - this.at.z) < q.far * (this.wide > 0 || this.cine ? 1.5 : 1); }
   }
   weather() {
     const n = 420, p = new Float32Array(n * 6), k = new Float32Array(n * 2);
@@ -133,7 +132,8 @@ export class View {
   setTier(t) {
     this.tier = Math.max(0, Math.min(TIERS.length - 1, t)); const T = TIERS[this.tier];
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, T.px)); this.sky.shadows(T.sh);
-    if (this.flora) for (const l of Object.values(this.flora)) for (const m of l) { m.userData.full ??= m.count; m.count = Math.round(m.userData.full * T.plants); }
+    if (this.flora) for (const l of Object.values(this.flora)) for (const c of l) c.density = T.plants;
+    if (this.scenery) this.scenery.last[0] = 1e9;
     this.resize();
   }
   resize() {
@@ -159,7 +159,7 @@ export class View {
     this.water.position.y = sim.waterY; this.water.material.uniforms.uFlow.value = lerp(this.water.material.uniforms.uFlow.value, sim.waterY === W.LEVEL_Y[s.level] ? 0 : 1, Math.min(1, dt * 2));
     this.out.visible = !p.in; this.inn.visible = p.in;
     this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt);
-    this.camera(dt, calm);
+    this.camera(dt, calm); if (!p.in) this.scenery.update(this.cam, this.at, this.wide > 0 || this.cine ? 1.5 : 1);
     this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at);
     if (p.in) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
     this.hz.material.color.copy(this.sky.hor).lerp(this.sky.deep, 0.42); this.hz.position.set(this.at.x, 0, this.at.z);
@@ -190,6 +190,7 @@ export class View {
     const sim = this.sim, map = { gather: 'gather', rake: 'rake', mend: 'mend', sit: 'sit', look: 'look', idle: 'idle', talk: 'talk', react: 'react', walk: 'walk' };
     for (const id of FOLK) {
       const f = sim.folk[id], a = this.actors[id]; const off = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 52; a.root.visible = !f.hidden && !off; a.boat.visible = !f.hidden && f.boat && !off; if (f.hidden) { a.fresh = true; if (a.mark) a.mark.visible = false; if (a.stool) a.stool.visible = false; continue; }
+      a.mesh.low = Math.hypot(f.x - this.cam.position.x, f.z - this.cam.position.z) > 24;
       const y = this.footY(f.x, f.z, f.boat) + (f.boat ? 0.12 : 0), far = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 26;
       if (a.fresh || Math.hypot(a.root.position.x - f.x, a.root.position.z - f.z) > 4) { a.root.position.set(f.x, y, f.z); a.fresh = false; }
       a.root.position.x = lerp(a.root.position.x, f.x, Math.min(1, dt * 14)); a.root.position.z = lerp(a.root.position.z, f.z, Math.min(1, dt * 14)); a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 9));
@@ -230,7 +231,7 @@ export class View {
     const sim = this.sim, s = sim.s, p = s.player;
     for (const n of NODES) { const m = this.nodeMesh[n.id]; m.visible = Math.hypot(n.x - this.at.x, n.z - this.at.z) < 34 && (nodeReady(s, n) || (n.type === 'rete' && !s.taken[n.id])); }
     this.bottle.visible = sim.step === 'relitto';
-    if (this.flora.limonio[0].userData.s !== s.season) { this.flora.limonio[0].userData.s = s.season; for (const q of this.tiles) { if (this.flora.limonio.includes(q.m)) q.none = s.season === 3; if (this.flora.astro.includes(q.m)) q.none = s.season !== 2 && s.season !== 1; } this.tileT = 0; }
+    if (this.floraS !== s.season) { this.floraS = s.season; for (const c of this.flora.limonio) c.none = s.season === 3; for (const c of this.flora.astro) c.none = s.season !== 2 && s.season !== 1; this.scenery.last[0] = 1e9; }
     this.wheel.rotation.z = lerp(this.wheel.rotation.z, this.wheelSpin, Math.min(1, dt * 1.4));
     this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
     if (this.ready2) {

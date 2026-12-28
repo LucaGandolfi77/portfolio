@@ -27,6 +27,7 @@ const CORE = [
   './src/data/species.js',
   './src/data/story.js',
   './src/render/assets.js',
+  './src/render/crowd.js',
   './src/render/land.js',
   './src/render/shade.js',
   './src/render/sky.js',

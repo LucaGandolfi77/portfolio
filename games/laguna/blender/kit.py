@@ -11,11 +11,16 @@ import bmesh
 from mathutils import Matrix, Vector, Euler, Quaternion
 
 TAU = math.tau
+LOW = {'on': False}  # while on, every shape is built with fewer sides: the light model for shadows and distance
 INK = '#2b2440'
 
 
 def V(p):
     return Vector((p[0], -p[2], p[1]))
+
+
+def few(n, least):
+    return min(n, max(least, round(n * .5))) if LOW['on'] else n
 
 
 def rgb(h):
@@ -108,6 +113,7 @@ class Model:
         s.name, s.ink = name, ink
         s.bones, s.blobs, s.parts, s.clips = {}, [], [], []
         s.voxel, s.tris, s.smooth, s.painter = .05, 1100, 5, None
+        s.least = .05  # in the light model, parts smaller than this are left out
 
     # ---- skeleton
     def bone(s, name, at, parent='root'):
@@ -131,6 +137,7 @@ class Model:
 
     def egg(s, bone, c, r, col, r3=(0, 0, 0), seg=12, rings=8, **k):
         r = (r, r, r) if isinstance(r, (int, float)) else r
+        seg, rings = few(seg, 5), few(rings, 3)
         e = Ellip(c, r, r3)
 
         def b(bm):
@@ -142,11 +149,12 @@ class Model:
     def tube(s, bone, pts, radii, col, sides=8, flat=1.0, up=None, **k):
         if isinstance(radii, (int, float)):
             radii = [radii] * len(pts)
+        sides = few(sides, 3 if max(radii) < .06 else 5)
         s.part(bone, col, lambda bm: tube_into(bm, pts, radii, sides, flat=flat, up=up), **k)
 
     def box(s, bone, c, size, col, r3=(0, 0, 0), bevel=.02, taper=1.0, **k):
         e = Ellip(c, 1, r3)
-        if min(size) < getattr(s, 'thin', 0):  # too small for its bevel to be seen
+        if LOW['on'] or min(size) < getattr(s, 'thin', 0):  # too small for its bevel to be seen
             bevel = 0
 
         def b(bm):
@@ -166,6 +174,7 @@ class Model:
 
     def lathe(s, bone, c, prof, col, r3=(0, 0, 0), sides=14, **k):
         """prof: (radius, height) pairs, revolved around local y."""
+        sides = few(sides, 6)
         e = Ellip(c, 1, r3)
 
         def b(bm):
@@ -293,6 +302,11 @@ class Model:
             absorb(sb, lambda v, f: info[v][0], lambda v: info[v][1], 1, s.ink, True)
             sb.free()
         for pb, bone, col, ink_t, flag, smooth, paint, bend in s.parts:
+            if LOW['on'] and len(s.parts) > 3:  # too small to be seen from far away
+                cs = [v.co for v in pb.verts]
+                if cs and sum((max(c[i] for c in cs) - min(c[i] for c in cs)) ** 2 for i in range(3)) ** .5 < s.least:
+                    pb.free()
+                    continue
             cf = (lambda v, f, c=col, pf=paint: pf(game(v.co), game(f.normal), c)) if paint else (lambda v, f, c=col: c)
             if getattr(paint, 'by_face', False):  # one flat colour per face: straw, tiles, leaves
                 cf = lambda v, f, c=col, pf=paint: pf(game(f.calc_center_median()), game(f.normal), c)  # noqa: E731

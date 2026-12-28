@@ -30,6 +30,7 @@ def fade(a, b, y0, y1):
 def M(name):
     m = Model(name)
     m.thin = .18
+    m.least = .3
     m.bone('root', (0, 0, 0))
     return m
 
@@ -59,6 +60,8 @@ def thatch(m, c, w, d, y0, h, ridge=.5, col=THATCH, tiers=3, over=.42, yaw=0):
     """Steep reed roof with rounded ends: overlapping coats of straw, each with a ragged fringe, held by battens."""
     e = Ellip((c[0], 0, c[2]), 1, (0, yaw, 0))
     n = max(30, min(46, round((w + d) * 5.2)))
+    if LOW['on']:
+        n, tiers = 14, 1
     seed = w * 3.1 + d * 1.7
 
     def at(i, t, grow=0.0, drop=0.0):
@@ -97,6 +100,9 @@ def thatch(m, c, w, d, y0, h, ridge=.5, col=THATCH, tiers=3, over=.42, yaw=0):
             if k == tiers - 1:
                 bm.faces.new(rs[-1])
         m.part('root', col, build, paint=straw, smooth=False)
+
+        if LOW['on']:
+            continue
 
         def fringe(bm, t0=t0, k=k):  # loose ends hanging over the coat below
             for i in range(n):
@@ -143,6 +149,8 @@ def tiles(m, c, w, d, y0, h, col='#b5603f', over=.3, yaw=0, hip=0.0, rows=6, pit
     e = Ellip((c[0], 0, c[2]), 1, (0, yaw, 0))
     P = lambda x, y, z: V(tuple(e.m @ Vector((x, 0, z)) + Vector((e.c.x, c[1] + y0 + y, e.c.z))))  # noqa: E731
     hw, hd = w / 2 + over, d / 2 + over
+    if LOW['on']:
+        rows, pitch = 2, pitch * 3
     cols = max(6, round(hw * 2 / pitch))
     cc = [rgb(x) for x in (col,) + tuple(mixcol)]
     base = rgb(col)
@@ -200,6 +208,8 @@ def blocks(m, at, size, col, course=.34, length=.62, yaw=0, gap=.018, out=.03, s
     """Masonry with depth: a core and separate stones on the outside. at = centre of the base; openings are front/back (x0, x1, y0, y1)."""
     e = Ellip(at, 1, (0, yaw, 0))
     w, h, d = size
+    if LOW['on']:
+        course, length = course * 2.2, length * 2.2
     rows = max(1, round(h / course))
     ch = h / rows
     dark = '#%02x%02x%02x' % tuple(int(int(col[i:i + 2], 16) * .72) for i in (1, 3, 5))
@@ -268,6 +278,12 @@ def flowerbox(m, at, yaw, w=.6, cols=('#c9674a', '#f4ead6', '#dba24a')):
 def window(m, at, yaw, w=.55, h=.6, shutter=TEAL, lit=True):
     e = Ellip(at, 1, (0, yaw, 0))
     P = lambda x, y, z: tuple(e.m @ Vector((x, y, z)) + e.c)  # noqa: E731
+    if LOW['on']:
+        m.box('root', P(0, 0, .02), (w, h, .06), '#ffd58a' if lit else '#6d8a92', r3=(0, yaw, 0), flag=.5 if lit else 1)
+        m.box('root', P(0, h / 2 + .03, .045), (w + .2, .09, .13), WOOD, r3=(0, yaw, 0))
+        for sx in (-1, 1):
+            m.box('root', P(sx * (w / 2 + .18), 0, .07), (.27, h, .04), shutter, r3=(0, yaw - sx * 14, 0))
+        return
     m.box('root', P(0, 0, 0), (w, h, .06), '#ffd58a' if lit else '#6d8a92', r3=(0, yaw, 0), bevel=0, flag=.5 if lit else 1)
     for x in (-w / 2, 0, w / 2):
         m.box('root', P(x, 0, .03), (.05 if x else .032, h + .06, .09 if x else .07), PALE, r3=(0, yaw, 0), bevel=.006)
@@ -285,7 +301,7 @@ def window(m, at, yaw, w=.55, h=.6, shutter=TEAL, lit=True):
 def door(m, at, yaw, col, w=.85, h=1.55, lamp=True):
     e = Ellip(at, 1, (0, yaw, 0))
     P = lambda x, y, z: tuple(e.m @ Vector((x, y, z)) + e.c)  # noqa: E731
-    k = 5
+    k = 1 if LOW['on'] else 5
     for i in range(k):
         m.box('root', P(-w / 2 + (i + .5) * w / k, h / 2, .005 * (i % 2)), (w / k - .012, h, .07), col, r3=(0, yaw, 0), bevel=0, paint=lambda p, n, c, i=i: tuple(x * (.88 + .24 * grit(i, w)) * (.86 + .14 * min(1, p.y / .7)) for x in c))
     for sx in (-1, 1):
@@ -343,6 +359,7 @@ def casone(name, w, d, wall, accent, roof=THATCH, h=3.1, extra=None, windows=((-
 def sheet(m, c, size, col, paint, cell=.34):
     """A box whose faces are cut into small cells, so that painted wear and soft shadows show."""
     w, h, d = size
+    cell = 1.1 if LOW['on'] else cell
 
     def b(bm):
         bmesh.ops.create_cube(bm, size=1)
@@ -359,6 +376,8 @@ def sheet(m, c, size, col, paint, cell=.34):
 def crown(m, c, r, cols, n=150, size=.3, inner='#5a6a3a', seed=1, droop=.0, flag=.75, long=1.25):
     """Tree crown: a dark core covered with overlapping leaf cards that face outwards."""
     m.egg('root', c, tuple(x * .8 for x in r), inner, seg=9, rings=7, flag=flag)
+    if LOW['on']:
+        n, size = round(n * .3), size * 1.7
     bm = bmesh.new()
     cs = [rgb(x) for x in cols]
     for i in range(n):
@@ -417,6 +436,11 @@ def blade(bm, x, z, h, w, lean, yaw, y0=0.0, seg=3):
     a = math.radians(yaw)
     dx, dz = math.sin(a), math.cos(a)
     prev = None
+    if LOW['on']:  # two blades out of five, wider, in fewer pieces
+        LOW['n'] = LOW.get('n', 0) + 1
+        if LOW['n'] % 5 not in (0, 2):
+            return
+        w, seg = w * 2.3, 1 if h < .5 else 2
     for i in range(seg + 1):
         t = i / seg
         ww = w * (1 - t) ** .7 + .001

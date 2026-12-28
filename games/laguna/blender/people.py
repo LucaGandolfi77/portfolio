@@ -549,6 +549,18 @@ def main():
             ob.modifiers['rig'].object = rig.arm
             bpy.data.objects.remove(m.arm)
         obs.append(ob)
+        if not shots:  # the light twin, for shadows and distance
+            LOW['on'] = True
+            m = f()
+            m.name, m.clips, m.least = 'lo_' + m.name, [], .07
+            lo = m.build(True)
+            LOW['on'] = False
+            occlude(lo, reach=.35, ground=False)
+            print(m.report())
+            lo.parent = rig.arm
+            lo.modifiers['rig'].object = rig.arm
+            bpy.data.objects.remove(m.arm)
+            obs.append(lo)
     if shots:
         cam = stage((220, 420), (.62, .72, .72))
         for o in obs:
