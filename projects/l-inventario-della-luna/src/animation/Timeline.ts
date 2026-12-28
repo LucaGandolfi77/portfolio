@@ -47,6 +47,19 @@ export class Timeline {
     return this.film.beats[0];
   }
 
+  /** Active camera segment of the beat at `time`, with its local progress. */
+  getShotAt(time: number): { camera: string; progress: number; start: number; end: number } {
+    const beat = this.getBeatAt(time);
+    const value = this.clamp(time);
+    let shot = beat.shots[0];
+    for (const candidate of beat.shots) {
+      if (value >= candidate.start) shot = candidate;
+    }
+    const span = Math.max(0.001, shot.end - shot.start);
+    const progress = Math.min(1, Math.max(0, (value - shot.start) / span));
+    return { camera: shot.camera, progress, start: shot.start, end: shot.end };
+  }
+
   getStageAt(time: number): CompiledStage {
     const value = this.clamp(time);
     for (let index = this.film.stages.length - 1; index >= 0; index -= 1) {

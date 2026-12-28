@@ -12,6 +12,8 @@ export interface LetterStormOptions {
   palette?: string[];
   size?: number;
   opacity?: number;
+  /** Inner radius as a fraction of `radius`: letters never come closer to the centre. */
+  eye?: number;
 }
 
 interface InstanceSeed {
@@ -71,7 +73,8 @@ export class LetterStorm {
       for (let i = 0; i < n; i += 1) {
         seeds.push({
           theta: random() * Math.PI * 2,
-          radius: radius * (0.25 + Math.pow(random(), 0.7) * 1.05),
+          // keep an eye of the storm around the centre: the subject stays visible
+          radius: radius * ((options.eye ?? 0.25) + Math.pow(random(), 0.7) * 1.05),
           y: (random() - 0.5) * height,
           speed: 0.25 + random() * 0.55,
           bob: 0.25 + random() * 0.5,
@@ -86,7 +89,11 @@ export class LetterStorm {
     }
   }
 
-  update(time: number, intensity = 1, opacityScale = 1): void {
+  /**
+   * @param viewer camera position: letters closer than `clearRadius` shrink away
+   *               so the storm never smears across the lens or a face.
+   */
+  update(time: number, intensity = 1, opacityScale = 1, viewer?: THREE.Vector3, clearRadius = 3.6): void {
     const c = this.center;
     const spin = time * 0.32 * intensity;
     for (let mi = 0; mi < this.meshes.length; mi += 1) {
@@ -106,7 +113,12 @@ export class LetterStorm {
           theta + Math.PI / 2,
           Math.cos(time * s.tiltSpeed * 0.8 + s.phase) * 0.4,
         );
-        const sc = s.scale * (0.85 + intensity * 0.2);
+        let sc = s.scale * (0.85 + intensity * 0.2);
+        if (viewer) {
+          const d = this.dummy.position.distanceTo(viewer);
+          const k = Math.min(1, Math.max(0, (d - clearRadius * 0.45) / (clearRadius * 0.55)));
+          sc *= k * k * (3 - 2 * k);
+        }
         this.dummy.scale.setScalar(sc);
         this.dummy.updateMatrix();
         mesh.setMatrixAt(i, this.dummy.matrix);

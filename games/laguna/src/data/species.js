@@ -1,5 +1,5 @@
 /**
- * The notebook: 14 animals and 6 plants. levels 0 low, 1 half, 2 high; phases 0 dawn, 1 noon, 2 vespers, 3 night;
+ * The notebook: 18 animals and 6 plants. levels 0 low, 1 half, 2 high; phases 0 dawn, 1 noon, 2 vespers, 3 night;
  * seasons 0 spring, 1 summer, 2 autumn, 3 winter. shy: how fast it takes fright. home: where it stands.
  */
 export const SPECIES = {
@@ -30,7 +30,15 @@ export const SPECIES = {
   libellula: { it: 'Libellula', en: 'Dragonfly', rig: 'fly', home: 'canneto', levels: [0, 1], phases: [0, 1], seasons: [0, 1, 2], shy: 0.6, r: 6,
     note: { it: 'Quattro ali, e ognuna ha la sua opinione.', en: 'Four wings, each with its own opinion.' } },
   lontra: { it: 'Lontra', en: 'Otter', rig: 'otter', home: 'canneto', levels: [1, 2], phases: [0, 3], shy: 1, r: 9,
-    note: { it: "Era sparita dalla laguna. È tornata quando l'acqua ha ricominciato a muoversi.", en: 'It had vanished from the lagoon. It came back when the water started to move again.' } }
+    note: { it: "Era sparita dalla laguna. È tornata quando l'acqua ha ricominciato a muoversi.", en: 'It had vanished from the lagoon. It came back when the water started to move again.' } },
+  delfino: { it: 'Tursiope', en: 'Bottlenose dolphin', rig: 'dolphin', home: 'mare', levels: [0, 1, 2], phases: [0, 1, 2], shy: 0.1, r: 12,
+    note: { it: 'Segue la barca per curiosità. Poi racconta agli altri che la barca seguiva lui.', en: 'Follows the boat out of curiosity. Then tells the others the boat was following it.' } },
+  stella: { it: 'Stella marina', en: 'Starfish', rig: 'star', home: 'lido', levels: [0, 1], phases: [0, 1, 2, 3], shy: 0, r: 4,
+    note: { it: 'Cinque braccia e nessuna fretta.', en: 'Five arms and no hurry.' } },
+  cigno: { it: 'Cigno reale', en: 'Mute swan', rig: 'swan', home: 'acqua', levels: [1, 2], phases: [0, 1, 2], shy: 0.4, r: 9,
+    note: { it: 'Sopra è una cerimonia. Sotto pedala come tutti.', en: 'A ceremony above. Pedalling below, like everybody.' } },
+  gufo: { it: 'Gufo di palude', en: 'Short-eared owl', rig: 'bird', home: 'bosco', levels: [0, 1, 2], phases: [2, 3], shy: 0.7, r: 8,
+    note: { it: "Ti guarda finché non ti ricordi cosa dovevi fare.", en: 'It looks at you until you remember what you were supposed to be doing.' } }
 };
 export const PLANTS = {
   canna: { it: 'Canna di palude', en: 'Common reed', levels: [0, 1, 2], note: { it: 'Con il vento parla. Con la nebbia sussurra.', en: 'It talks in the wind and whispers in the fog.' } },

@@ -20,7 +20,7 @@ export const M = {
   steel: once('steel', () => material('plain', ['#cfd2d2', '#b98d61'], [[0.32, 0.9, 0, 0], [0.4, 0.6, 0, 0]])),
   iron: once('iron', () => material('plain', ['#5b5854'], [[0.7, 0.1, 0, 0]])),
   cheese: once('cheese', () => material('plain', ['#f1dca2', '#c9954e'], [[0.75, 0, 0.1, 0.4], [0.5, 0, 0, 0]])),
-  flake: once('flake', () => material('plain', ['#f7e6b4'], [[0.8, 0, 0, 0.6]])),
+  flake: once('flake', () => material('plain', ['#f6dc9c'], [[0.8, 0, 0, 0.6]])),
   bread: once('bread', () => material('plain', ['#cf9a62', '#ecd2a4'], [[0.75, 0, 0.1, 0.2]])),
   jug: once('jug', () => material('plain', ['#a9bcb8', '#f3ecdc'], [[0.3, 0, 0, 0]])),
   lamp: once('lamp', () => { const m = material('plain', ['#c79a55', '#ffd9a0'], [[0.3, 0.85, 0, 0], [0.2, 0, 0, 0.6]]); return m; }),

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileScreenplay } from '../src/data/compileScreenplay';
 import { ENVIRONMENT_LABELS } from '../src/data/roster';
-import type { CameraCuesData, ScreenplayData, VecSpec } from '../src/data/types';
+import type { CameraShotData, CameraCuesData, ScreenplayData, VecSpec } from '../src/data/types';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = <T>(relative: string): T =>
@@ -29,7 +29,7 @@ mkdirSync(path.join(root, 'docs'), { recursive: true });
 // ---------------------------------------------------------------- screenplay
 const lines: string[] = [];
 lines.push(`# ${film.title}`, '', `*${film.subtitle}*`, '');
-lines.push(`Durata: **${tc(film.duration)}** · ${film.captions.length} sottotitoli · ${film.beats.length} inquadrature · ${film.acts.length} atti.`, '');
+lines.push(`Durata: **${tc(film.duration)}** · ${film.captions.length} sottotitoli · ${film.beats.length} scene · ${film.beats.reduce((n, beat) => n + beat.shots.length, 0)} inquadrature · ${film.acts.length} atti.`, '');
 lines.push('> Documento generato da `src/data/screenplay.json` con `npm run docs`. Non modificare a mano.', '');
 
 for (const act of screenplay.acts) {
@@ -53,23 +53,42 @@ for (const act of screenplay.acts) {
 writeFileSync(path.join(root, 'docs', 'screenplay.md'), `${lines.join('\n')}\n`, 'utf8');
 
 // ---------------------------------------------------------------- storyboard
+/** Vertical FOV → focal length on a full-frame (24 mm tall) sensor. */
+const lensMm = (fov: number): number => Math.round(12 / Math.tan(((fov * Math.PI) / 180) / 2));
+const movement = (shot: CameraShotData): string => {
+  if (!shot.positionTo && !shot.targetTo) return 'fisso';
+  if (shot.positionTo && !shot.targetTo) return 'carrello';
+  if (!shot.positionTo && shot.targetTo) return 'panoramica';
+  return 'carrello + panoramica';
+};
 const sb: string[] = [];
-sb.push(`# ${film.title} — Storyboard tecnico`, '');
-sb.push(`Una riga per inquadratura (${film.beats.length} beat, ${film.stages.length} stage). Generato da \`npm run docs\`.`, '');
-sb.push('| # | Atto | Timecode | Beat | Ambiente | Telecamera | Movimento / FOV | Battute |', '|---|---|---|---|---|---|---|---|');
-film.beats.forEach((beat, index) => {
-  const shot = cues.shots[beat.camera];
-  const move = shot.positionTo || shot.targetTo ? 'movimento' : 'fisso';
-  sb.push(
-    `| ${index + 1} | ${beat.actId} | ${tc(beat.start)}–${tc(beat.end)} | \`${beat.id}\` | ${beat.scene} | \`${beat.camera}\` | ${move}, ${shot.fov ?? 40}° | ${film.dialogue.filter((d) => d.beatId === beat.id).length} |`,
-  );
-});
+sb.push(`# ${film.title} — Shot list`, '');
+const totalShots = film.beats.reduce((sum, beat) => sum + beat.shots.length, 0);
+sb.push(
+  `Una riga per inquadratura montata (${totalShots} inquadrature in ${film.beats.length} beat). Obiettivo in mm equivalenti full frame. Generato da \`npm run docs\`.`,
+  '',
+  'Regole: la camera si muove solo se il movimento ha un motivo (un personaggio che arriva, una promessa, un carro che scende); i dialoghi sono coperti a camera ferma, con campo e controcampo sullo stesso lato dell\'asse. Il «respiro a mano» è spento ovunque: resta solo la scossa motivata (tempesta, atterraggio).',
+  '',
+);
+sb.push('| # | Timecode | Beat | Camera | Taglio | Obiettivo | Movimento | Perché |', '|---|---|---|---|---|---|---|---|');
+let shotIndex = 0;
+for (const beat of film.beats) {
+  for (const segment of beat.shots) {
+    shotIndex += 1;
+    const shot = cues.shots[segment.camera];
+    const fov = shot.fov ?? 40;
+    const why = (shot.note ?? '').replace(/\|/g, '/');
+    sb.push(
+      `| ${shotIndex} | ${tc(segment.start)}–${tc(segment.end)} | \`${beat.id}\` | \`${segment.camera}\` | ${shot.size ?? '—'} | ${lensMm(fov)} mm (${fov}°) | ${movement(shot)}${shot.shake ? ', scossa' : ''} | ${why} |`,
+    );
+  }
+}
 sb.push('', '## Dettaglio telecamere', '');
 for (const [id, shot] of Object.entries(cues.shots)) {
   sb.push(
-    `- **${id}** (${shot.environment}) — da ${vecLabel(shot.position)}${shot.positionTo ? ` → ${vecLabel(shot.positionTo)}` : ''}; guarda ${vecLabel(shot.target)}${shot.targetTo ? ` → ${vecLabel(shot.targetTo)}` : ''}; FOV ${shot.fov ?? 40}°${shot.shake ? `; shake ${shot.shake}` : ''}.`,
+    `- **${id}** (${shot.environment}) — da ${vecLabel(shot.position)}${shot.positionTo ? ` → ${vecLabel(shot.positionTo)}` : ''}; guarda ${vecLabel(shot.target)}${shot.targetTo ? ` → ${vecLabel(shot.targetTo)}` : ''}; ${lensMm(shot.fov ?? 40)} mm${shot.shake ? `; scossa ${shot.shake}` : ''}${shot.faceLight !== undefined ? `; luce volto ${shot.faceLight}` : ''}.`,
   );
 }
 writeFileSync(path.join(root, 'docs', 'storyboard.md'), `${sb.join('\n')}\n`, 'utf8');
 
-console.log(`Docs generati: docs/screenplay.md, docs/storyboard.md (${film.beats.length} inquadrature, ${film.captions.length} battute).`);
+console.log(`Docs generati: docs/screenplay.md, docs/storyboard.md (${film.beats.length} scene, ${film.beats.reduce((n, beat) => n + beat.shots.length, 0)} inquadrature, ${film.captions.length} battute).`);

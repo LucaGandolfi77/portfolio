@@ -4,9 +4,9 @@ import { M, cloth, filling, liquid, plate, pot } from './kitchen.js';
 import { Step, TOP, buzz } from './steps.js';
 import * as snd from './audio.js';
 import * as L from './logic.js';
-const { sin, cos, PI, min, max, abs, hypot, exp, random } = Math;
+const { sin, cos, PI, min, max, abs, hypot, exp, random, sqrt } = Math;
 const clamp = (x, a, b) => max(a, min(b, x)), ease = (t) => t * t * (3 - 2 * t);
-export const STOVE = 14, SUPPER = 28;
+export const STOVE = 14, SUPPER = 28, SPOON = [1.95, 0.2, 0.45];
 /* where each shape sits on the folded strip: filling, cutter, hole, finished piece */
 const FORM = {
   anolino: { fz: 0.47, cut: 0.47, r: 0.415, hole: [0.47, 0.412, 1], at: 0.47, lump: [0.27, 0.27, 0.17] },
@@ -48,21 +48,26 @@ export class Supper {
     const t = this.table = new Group(); t.position.x = SUPPER; scene.add(t);
     this.tcloth = put(t, geo.cloth, cloth(s.cloth), { at: [0, 0.045, 0.2], cast: false }); this.tcloth.scale.set(3.1, 0.9, 2.45);
     this.dish = put(t, geo.soup, plate(s.plate), { at: [0, 0.06, 0.4] }); this.dbroth = put(t, disc(1.16, 8), liquid('broth'), { at: [0, 0.44, 0.4], cast: false }); this.dbroth.renderOrder = 2;
-    this.served = Array.from({ length: 9 }, () => put(t, geo.anolino, M.pasta(), { k: 0.72 }));
-    put(t, geo.bread, M.bread(), { at: [-1.75, 0.02, -2.0], ry: 0.5, k: 0.98 }); put(t, geo.jug, M.jug(), { at: [1.95, 0.03, -2.35], ry: 2.6, k: 1.05 }); put(t, geo.spoon, M.steel(), { at: [1.95, 0.12, 0.45], ry: 0.06, k: 1.15 });
+    this.served = Array.from({ length: L.PORTION }, () => put(t, geo.anolino, M.pasta(), { k: 0.72 }));
+    put(t, geo.bread, M.bread(), { at: [-1.75, 0.02, -2.0], ry: 0.5, k: 0.98 }); put(t, geo.jug, M.jug(), { at: [1.95, 0.03, -2.35], ry: 2.6, k: 1.05 }); this.scoop = put(t, geo.spoon, M.steel(), { at: SPOON, ry: 0.06, k: 1.15 });
     this.lamp = put(t, geo.lamp, M.lamp(), { at: [0.25, 0.03, -2.9], k: 1.0 }); this.grater = put(t, geo.grater, M.steel(), { at: [-0.9, 0.12, 3.0], ry: 0.3 }); this.cheese = put(t, geo.cheese, M.cheese(), { at: [0.9, 0.05, 3.0], ry: -0.5, k: 0.72 });
     this.dsteam = [steam(t, [-0.3, 1.35, 0.1], 1.5, 2.3), steam(t, [0.35, 1.5, 0.3], 1.3, 2.6)];
     this.halo = put(t, plane(1, 1), raw('out vec2 vUv; out vec3 vP,vN,vL; out float vAo; flat out int vPaint; void main(){ vUv=uv-.5; vP=vN=vL=vec3(0.); vAo=1.; vPaint=0; vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.); p.xy+=vUv*5.; p.z+=.4; gl_Position=projectionMatrix*p; }', 'void main(){ float r=length(vUv)*2.; float f=.93+.07*sin(uTime*7.+sin(uTime*3.1)*2.); outColor=vec4(1.,.80,.50,(pow(max(0.,1.-r),2.6)*.75+exp(-r*r*90.)*.9)*uEve*f); }', {}, { transparent: true, depthWrite: false }), { at: [0.25, 1.35, -2.9], cast: false }); this.halo.renderOrder = 5;
-    this.flakes = new Flakes(t); this.glass = new Glass(t);
+    this.flakes = new Flakes(t, (x, z) => { let y = this.dbroth.position.y + 0.015; this.served.forEach((p, i) => { if (this.game.s.eaten[i]) return; const d = ((x - p.position.x) ** 2 + (z - p.position.z) ** 2) / 0.075; if (d < 1) y = max(y, p.position.y + 0.02 + 0.13 * sqrt(1 - d)); }); return y; }); this.glass = new Glass(t);
     this.dress();
   }
   /* applies the choices: cloth, plate, pot, recipe */
   dress() {
     const s = this.game.s, R = L.RECIPES[s.recipe], shape = geo[R.shape], f = this.form = FORM[R.shape];
     for (const c of [this.tcloth, this.b.cloth]) c.material = cloth(s.cloth); this.tcloth.material.uniforms.uPat.value.y = { quadri: 18, righe: 4, pois: 14 }[s.cloth]; this.pot.material = pot(s.pot); this.dish.geometry = geo[R.dish]; this.dish.material = plate(s.plate);
-    this.broth.material = liquid(R.liquid); const soup = R.dish === 'soup'; this.dbroth.material = liquid(soup ? 'broth' : 'butter'); this.dbroth.position.y = soup ? 0.44 : 0.2; this.dbroth.scale.setScalar(soup ? 1 : 0.82); this.heap.material = filling(s.recipe); this.dollops.forEach((d, i) => { d.material = filling(s.recipe); d.position.z = f.fz; });
+    this.broth.material = liquid(R.liquid); const soup = R.dish === 'soup'; this.dbroth.material = liquid(soup ? 'broth' : 'butter'); this.dbroth.scale.setScalar(soup ? 1 : 0.82); this.heap.material = filling(s.recipe); this.dollops.forEach((d, i) => { d.material = filling(s.recipe); d.position.z = f.fz; });
     for (const p of [...this.pieces, ...this.swim, ...this.served]) p.geometry = shape;
-    this.served.forEach((p, i) => { const r = i ? 0.74 : 0, a = i * PI / 4 + 0.3, flat = R.dish === 'flat'; p.position.set(r * cos(a), (flat ? 0.2 : 0.37) + (i ? 0 : 0.03) + 0.02 * (i % 2), 0.4 + r * sin(a)); p.rotation.set(0.12 * sin(i * 3), i * 2.2, 0.12 * cos(i * 5)); });
+    this.portion();
+  }
+  /* the pieces still on the plate; the broth goes down with them */
+  portion() {
+    const s = this.game.s, R = L.RECIPES[s.recipe]; this.level(s.eaten.filter(Boolean).length);
+    this.served.forEach((p, i) => { p.visible = !s.eaten[i]; p.scale.setScalar(0.72); const r = i ? 0.74 : 0, a = i * PI / 4 + 0.3, flat = R.dish === 'flat'; p.position.set(r * cos(a), (flat ? 0.2 : 0.37) + (i ? 0 : 0.03) + 0.02 * (i % 2), 0.4 + r * sin(a)); p.rotation.set(0.12 * sin(i * 3), i * 2.2, 0.12 * cos(i * 5)); });
   }
   pose(s) {
     const k = L.STEPS[s.step], d = this.b.dough, f = this.form, on = k === 'fill' || k === 'close';
@@ -72,9 +77,10 @@ export class Supper {
     this.pieces.forEach((q, i) => { q.t = s.cut[i] ? 1 : 0; q.visible = k === 'close' && s.cut[i]; this.settle(q, i, 1); });
     const H = this.b.dm.material.uniforms.uHole.value; H.forEach((h) => h.set(0, 0, 0, 0)); d.lumps = []; d.fold = 0; d.foldAt = null;
     if (on) { d.flat = 1; d.rough = 0; d.vol = 0.45; d.spin = 0; d.dent.fill(0); d.trim(1, 2.18, 1.02); d.foldAt = 0; if (k === 'close') { this.lumps(); if (s.folded) d.fold = 1; s.cut.forEach((c, i) => c && this.hole(i)); } d.awake = 0.2; d.update(0.016); }
-    this.flakes.clear(); if (k === 'serve') for (let i = 0; i < s.cheese * 90; i++) this.flakes.add(0, 0.4, true);
+    this.portion(); this.flakes.clear(); if (k === 'serve' && !L.empty(s)) { for (let i = 0; i < s.cheese * 90; i++) this.flakes.add(0, 0.4, true); s.eaten.forEach((e, i) => e && this.flakes.take(this.served[i].position)); }
     this.b.dm.visible = this.b.dm.visible && s.step < 4;
   }
+  level(n) { const soup = L.RECIPES[this.game.s.recipe].dish === 'soup'; this.dbroth.position.y = soup ? 0.44 - 0.026 * n : 0.2 - 0.004 * n; if (soup) { const l = this.dbroth.position.y - 0.06; this.dbroth.scale.setScalar((l < 0.2 ? 0.72 + 1.94 * (l - 0.03) : 1.05 + 0.65 * (l - 0.2)) / 1.18); } this.flakes.dirty = true; }
   lumps() { const [r, dd, h] = this.form.lump; this.b.dough.lumps = this.dollops.map((_, i) => ({ x: X(i), z: this.form.fz, r, d: dd, h })); }
   hole(i) { const [z, r, w] = this.form.hole; this.b.dm.material.uniforms.uHole.value[i].set(X(i), z, r, w); }
   settle(q, i, t) { const e = ease(t), f = this.form; q.position.set(X(i) * (1 - e) + (i - 2) * 0.9 * e, TOP + 0.06 + 0.7 * sin(PI * e), f.at * (1 - e) - 0.98 * e); q.rotation.y = e * (0.5 + i * 0.9) * (this.form === FORM.tortello ? 0.12 : 1); q.scale.setScalar(0.97 - 0.1 * e); }
@@ -175,8 +181,8 @@ export class Cook extends Step {
     if (!this.afloat) { if (!this.early) { this.early = true; this.game.say(); snd.bubble(); setTimeout(() => { if (this.early) { this.early = false; if (this.game.current === this) this.game.say(); } }, 3500); } return; }
     let left = 0; this.u.swim.forEach((q) => { if (q.state === 'swim') { if (hypot(q.position.x - this.sk.x, q.position.z - this.sk.z) < 0.62) { q.state = 'cup'; snd.drop(); buzz(8); ripple(q.position.x + STOVE, q.position.z, 0.4); } else left++; } }); if (!left) this.lift();
   }
-  up() { snd.hush(); if (!this.held) return; this.held = false; const some = this.u.swim.some((q) => q.state === 'cup'); if (this.mode === 'skim') { if (some) this.lift(); else this.sk = { x: 1.72, z: 2.3 }; } if (this.mode === 'tray' && this.phase === 'tray') this.tp = { x: 0, z: 2.75 }; this.mode = 'none'; }
-  pour() { this.phase = 'boil'; this.mode = 'none'; this.held = false; snd.hush(); this.t = 0; this.u.swim.forEach((q, i) => { q.state = 'fly'; q.f = -i * 0.07; q.a = q.position.clone(); const a = i * 2.4, r = 0.32 + 0.1 * i; q.to = [r * cos(a), CZ + r * sin(a) * 0.9]; q.rise = 5 + (i * 0.7) % 3.4; }); this.sk = { x: 1.72, z: 2.3 }; this.game.say(); }
+  up() { snd.hush(); if (!this.held) return; this.held = false; const some = this.u.swim.some((q) => q.state === 'cup'); if (this.mode === 'skim') { if (some) this.lift(); else this.sk = { x: 1.45, z: 2.3 }; } if (this.mode === 'tray' && this.phase === 'tray') this.tp = { x: 0, z: 2.75 }; this.mode = 'none'; }
+  pour() { this.phase = 'boil'; this.mode = 'none'; this.held = false; snd.hush(); this.t = 0; this.u.swim.forEach((q, i) => { q.state = 'fly'; q.f = -i * 0.07; q.a = q.position.clone(); const a = i * 2.4, r = 0.32 + 0.1 * i; q.to = [r * cos(a), CZ + r * sin(a) * 0.9]; q.rise = 5 + (i * 0.7) % 3.4; }); this.sk = { x: 1.45, z: 2.3 }; this.game.say(); }
   lift() { if (this.phase === 'done') return; this.phase = 'done'; this.held = false; this.mode = 'none'; this.s.cooked = L.drain(this.afloat, this.floatT) || 'firm'; this.u.swim.forEach((q) => { q.state = 'cup'; }); this.liftT = 0; snd.splash(); buzz(18); this.game.done(1100); }
   update(dt) {
     const u = this.u, T = u.tray; flow(this.game, dt); this.t += dt; const goal = this.phase === 'tray' ? 0.5 : 0.85; light.uBoil.value += (goal - light.uBoil.value) * dt; if (random() < dt * 2.2) snd.bubble();
@@ -209,14 +215,14 @@ export class Cook extends Step {
 }
 
 export class Serve extends Step {
-  get text() { return this.s.served ? 'supper' : 'grate'; }
+  get text() { return L.empty(this.s) ? 'empty' : this.s.served ? 'supper' : 'grate'; }
   enter() {
-    const u = this.u = this.game.supper; this.eve = this.s.served ? 1 : 0; this.gp = { x: 0.2, z: 0.5 }; this.on = 0; u.dsteam.forEach((q) => { q.material.uniforms.uAmt.value = 0.42; }); light.uLamp.value.set(SUPPER + 0.25, 1.9, -2.6); light.uBoil.value = 0; snd.simmer(0); this.s.served ? this.window(true) : this.b.stage.look({ x: SUPPER, y: 0.1, z: 0.35, w: 4.9, d: 6.2, el: 60 });
+    const u = this.u = this.game.supper; this.eve = this.s.served ? 1 : 0; this.gp = { x: 0.2, z: 0.5 }; this.mouth = null; u.scoop.position.set(...SPOON); u.scoop.rotation.set(0, 0.06, 0); this.on = 0; u.dsteam.forEach((q) => { q.material.uniforms.uAmt.value = 0.42; }); light.uLamp.value.set(SUPPER + 0.25, 1.9, -2.6); light.uBoil.value = 0; snd.simmer(0); this.s.served ? this.window(true) : this.b.stage.look({ x: SUPPER, y: 0.1, z: 0.35, w: 4.9, d: 6.2, el: 60 });
   }
   height() { return this.eve ? 0 : 0.9; }
   /* on the window the finger speaks in glass coordinates */
   pane(p) { return this.b.stage.wall(p.px, p.py, this.u.glass.z); }
-  down(p) { this.held = true; if (this.s.served) { this.u.glass.last = null; this.u.glass.wipe(this.pane(p)); return; } this.last = p; }
+  down(p) { this.held = true; if (this.s.served) { if (this.onPlate(p)) { this.held = false; this.bite(p); return; } this.u.glass.last = null; this.u.glass.wipe(this.pane(p)); return; } this.last = p; }
   move(p) {
     if (this.s.served) { if (this.held) { this.u.glass.wipe(this.pane(p)); snd.rub(1500, 0.05); } return; }
     if (!this.held) return; const m = hypot(p.x - this.last.x, p.z - this.last.z); if (m < 0.004) return; this.last = p; this.gp = { x: clamp(p.x - SUPPER, -0.75, 0.75), z: clamp(p.z, -0.4, 1.3) }; this.slide = (this.slide || 0) + m;
@@ -224,9 +230,30 @@ export class Serve extends Step {
     if (this.s.cheese >= 1) { this.held = false; snd.hush(); this.game.served(); }
   }
   up() { this.held = false; snd.hush(); this.u.glass.last = null; }
+  /* the plate as it is drawn, a little larger for the finger */
+  onPlate(p) { const S = this.b.stage, c = S.screen(SUPPER, 0.4, 0.4), w = S.screen(SUPPER + 1.65, 0.4, 0.4).x - c.x, h = abs(S.screen(SUPPER, 0.4, 2.05).y - S.screen(SUPPER, 0.4, -1.25).y) / 2; return ((p.px - c.x) / (w * 1.08)) ** 2 + ((p.py - c.y) / max(h * 1.2, 30)) ** 2 < 1; }
+  /* the spoon takes the piece nearest to the finger, brings it to whoever is sitting here, and goes back */
+  bite(p) {
+    const u = this.u, s = this.s; if (!s.served || L.empty(s)) return; let best = -1, d = 1e9;
+    u.served.forEach((q, i) => { if (s.eaten[i]) return; let k = i; if (p) { const c = this.b.stage.screen(SUPPER + q.position.x, q.position.y, q.position.z); k = hypot(c.x - p.px, c.y - p.py); } if (k < d) { d = k; best = i; } });
+    if (this.mouth) u.served[this.mouth.i].visible = false; L.eat(s, best); const q = u.served[best]; this.mouth = { i: best, t: 0, a: u.scoop.position.clone(), q: q.position.clone(), took: false }; snd.soft();
+  }
+  chew(dt) {
+    const m = this.mouth; if (!m) return; const u = this.u, F = u.scoop, q = u.served[m.i], n = this.s.eaten.filter(Boolean).length; m.t += dt / (this.game.still ? 0.25 : 1.5);
+    /* the bowl of the spoon is at its near end */
+    const at = [m.q.x, m.q.y + 0.03, m.q.z], up = [0.15, 1.9, 4.2], go = (a, b, t) => { const e = ease(clamp(t, 0, 1)); F.position.set(...a.map((v, i) => v + (b[i] - v) * e)); return e; };
+    if (m.t < 0.3) { const e = go(m.a.toArray(), at, m.t / 0.3); F.position.y += 0.5 * sin(PI * e); F.rotation.x = 0.35 * e; }
+    else if (m.t < 0.72) {
+      if (!m.took) { m.took = true; u.flakes.take(m.q); u.level(n); snd.clink(); snd.step(); buzz(8); }
+      const e = go(at, up, (m.t - 0.3) / 0.42); q.position.set(F.position.x, F.position.y + 0.07, F.position.z); q.rotation.x *= 0.9; q.rotation.z *= 0.9; q.scale.setScalar(0.72 * (1 - 0.35 * e));
+    } else {
+      if (q.visible) { q.visible = false; if (L.empty(this.s)) { u.flakes.clear(); snd.chime(); this.game.say(); } this.game.save(); }
+      const e = go(up, SPOON, (m.t - 0.72) / 0.28); F.rotation.x = 0.35 * (1 - e); if (m.t >= 1) this.mouth = null;
+    }
+  }
   window(now) { this.b.stage.look({ x: SUPPER, y: 1.75, z: -2.3, w: 6.2, d: 0.1, h: 7.6, el: 13 }, now); }
   update(dt) {
-    flow(this.game, dt); const u = this.u, k = this.game.still ? 1 : 1 - exp(-dt * 1.4); this.eve += ((this.s.served ? 1 : 0) - this.eve) * k; light.uEve.value = this.eve; M.lamp().uniforms.uGlow.value = 0.1 + this.eve * 2.4; if (this.s.served) u.glass.update(dt);
+    flow(this.game, dt); const u = this.u, k = this.game.still ? 1 : 1 - exp(-dt * 1.4); this.eve += ((this.s.served ? 1 : 0) - this.eve) * k; light.uEve.value = this.eve; M.lamp().uniforms.uGlow.value = 0.1 + this.eve * 2.4; if (this.s.served) { u.glass.update(dt); this.chew(dt); const hot = 0.42 * (1 - 0.75 * this.s.eaten.filter(Boolean).length / L.PORTION); u.dsteam.forEach((q) => { const a = q.material.uniforms.uAmt; a.value += (hot - a.value) * min(1, dt); }); }
     this.on += ((this.held && !this.s.served ? 1 : 0) - this.on) * (1 - exp(-dt * 10)); const o = this.on, G = u.grater, C = u.cheese, sl = sin((this.slide || 0) * 7) * 0.28;
     G.position.set(-0.95 * (1 - o) + (this.gp.x) * o, 0.12 + 1.0 * o, 3.0 * (1 - o) + (this.gp.z + 0.1) * o); G.rotation.set(0.35 * o, 0.3 + 0.5 * o, 0); C.position.set(0.9 * (1 - o) + (this.gp.x + sl * 0.6) * o, 0.05 + 1.3 * o, 3.0 * (1 - o) + (this.gp.z - sl) * o); C.rotation.y = -0.5 + o * 0.9;
     u.flakes.update(dt); return true;
@@ -237,16 +264,17 @@ export class Serve extends Step {
 
 /* grated cheese: little curls that fall on the plate and stay there */
 class Flakes {
-  constructor(parent) {
-    this.n = 130; const ix = []; for (let i = 0; i < this.n; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  constructor(parent, floor) {
+    this.floor = floor; this.n = 130; const ix = []; for (let i = 0; i < this.n; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     this.m = grid(this.n, 4, ix); this.p = []; this.mesh = put(parent, this.m.g, M.flake()); this.m.ao.fill(1); this.clear();
   }
   clear() { this.p = []; this.m.pos.fill(0); this.dirty = true; this.write(); }
   add(x, z, down) { const a = random() * 6.28, r = (down ? 0.95 : 0.4) * Math.sqrt(random()); const f = { x: x + r * cos(a), z: z + r * sin(a), y: down ? 0 : 1.0 + random() * 0.15, v: 0, a: random() * 6, s: 0.7 + random() * 0.7, t: random() * 3, d: down }; if (this.p.length >= this.n) this.p.shift(); this.p.push(f); this.dirty = true; }
-  floor(x, z) { return 0.5 + 0.06 * cos(x * 5) * cos(z * 5); }
-  update(dt) { for (const f of this.p) { if (f.d) continue; f.v += 5 * dt; f.y -= f.v * dt * 0.6; f.a += dt * 4; f.t += dt * 6; if (f.y < this.floor(f.x, f.z - 0.4)) f.d = true; this.dirty = true; } if (this.dirty) this.write(); }
+  /* the cheese goes with the piece it fell on */
+  take(q) { this.p = this.p.filter((f) => hypot(f.x - q.x, f.z - q.z) > 0.3); this.m.pos.fill(0); this.dirty = true; }
+  update(dt) { for (const f of this.p) { if (f.d) continue; f.v += 5 * dt; f.y -= f.v * dt * 0.6; f.a += dt * 4; f.t += dt * 6; if (f.y < this.floor(f.x, f.z)) f.d = true; this.dirty = true; } if (this.dirty) this.write(); }
   write() {
-    const { pos, nor } = this.m; this.p.forEach((f, i) => { const y = f.d ? this.floor(f.x, f.z - 0.4) : f.y, c = cos(f.a), s = sin(f.a), t = f.d ? 0.25 : sin(f.t), l = 0.075 * f.s, w = 0.02 * f.s; [[-l, -w], [l, -w], [-l, w], [l, w]].forEach(([a, b], j) => { const k = (i * 4 + j) * 3; pos[k] = f.x + a * c - b * s; pos[k + 1] = y + (j % 2 ? 1 : -1) * t * 0.03 + 0.012; pos[k + 2] = f.z + a * s + b * c; nor[k] = 0.2 * s; nor[k + 1] = 0.95; nor[k + 2] = 0.2 * c; }); });
+    const { pos, nor } = this.m; this.p.forEach((f, i) => { const y = f.d ? this.floor(f.x, f.z) : f.y, c = cos(f.a), s = sin(f.a), t = f.d ? 0.25 : sin(f.t), l = 0.066 * f.s, w = 0.019 * f.s; [[-l, 0], [0, -w], [0, w], [l, 0]].forEach(([a, b], j) => { const k = (i * 4 + j) * 3; pos[k] = f.x + a * c - b * s; pos[k + 1] = y + (j % 3 ? 0.024 : 0.004) + (j - 1.5) * t * 0.012; pos[k + 2] = f.z + a * s + b * c; nor[k] = 0.2 * s; nor[k + 1] = 0.95; nor[k + 2] = 0.2 * c; }); });
     this.m.touch(); this.dirty = false;
   }
 }
@@ -263,8 +291,8 @@ class Glass {
       float tr=0.; for(int i=0;i<7;i++){ float f=float(i); tr=max(tr,tree(u-vec2(0.,.285),.07+f*.075+.01*sin(f*5.),.36+.05*sin(f*3.)-.025*f,.030)); } c=mix(c,vec3(.27,.25,.33),tr);
       vec2 h=u-vec2(.76,.285); float wall=step(abs(h.x),.075)*step(0.,h.y)*step(h.y,.075), roof=step(h.y,.075+.055*(1.-abs(h.x)/.09))*step(.075,h.y)*step(abs(h.x),.09); c=mix(c,vec3(.52,.42,.44),wall); c=mix(c,vec3(.86,.86,.95),roof); vec2 l=abs(vec2(abs(h.x)-.035,h.y-.038)); c=mix(c,vec3(1.,.80,.42)*1.15,step(l.x,.012)*step(l.y,.014)); c+=vec3(1.,.6,.25)*.35*exp(-dot(h-vec2(0.,.038),h-vec2(0.,.038))*160.);
       for(int k=0;k<3;k++){ float s=14.+8.*float(k); vec2 q=u*vec2(1.28,1.)*s+vec2(sin(uTime*.3+float(k))*.4,uTime*(.55-.1*float(k))); vec2 id=floor(q); vec2 o=vec2(hash(id+float(k)*9.),hash(id+4.)); float d=length(fract(q)-.2-.6*o); c=mix(c,vec3(1.),smoothstep(.09,.03,d)*step(.55,o.x)*.75); }
-      float f=texture(uFog,u).r, e=texture(uFog,u+vec2(.0,.012)).r; float grain=vnoise(vec3(u*vec2(150.,120.),2.)); vec3 fog=mix(vec3(.86,.80,.78),vec3(.72,.74,.84),u.y)*(.93+.1*grain); float edge=.35+.65*smoothstep(0.,.5,1.-min(min(u.x,1.-u.x),min(u.y,1.-u.y))*2.2);
-      float a=f*(.70+.24*edge); c=mix(c,fog,a); c+=max(0.,f-e)*.35; outColor=vec4(c+(hash(gl_FragCoord.xy)-.5)/255.,1.); }`, { uFog: { value: this.tex } });
+      float f=texture(uFog,u).r, e=texture(uFog,u+vec2(.0,.012)).r; float grain=.5+.25*sin(u.x*8.+2.*sin(u.y*5.))+.25*sin(u.y*9.+2.*sin(u.x*6.+1.)); vec3 fog=mix(vec3(.86,.80,.78),vec3(.72,.74,.84),u.y)*(.90+.18*grain); float edge=.35+.65*smoothstep(0.,.5,1.-min(min(u.x,1.-u.x),min(u.y,1.-u.y))*2.2);
+      float a=f*(.50+.30*edge+.16*grain); c=mix(c,fog,a); c+=max(0.,f-e)*.35; outColor=vec4(c+(hash(gl_FragCoord.xy)-.5)/255.,1.); }`, { uFog: { value: this.tex } });
     const m = put(t, q, mat, { at: [0, y0 + H / 2, this.z], cast: false }); m.rotation.x = PI / 2;
     const bar = (x, y, w, h, d = 0.3) => { const o = put(t, geo.box, M.frame(), { at: [x, y, this.z + 0.12] }); o.scale.set(w, h, d); return o; };
     for (const s of [-1, 1]) { bar(s * W / 2, y0 + H / 2, 0.34, H + 0.34); bar(0, y0 + H / 2 + s * H / 2, W + 0.3, 0.34); } bar(0, y0 + H / 2, 0.22, H, 0.24); bar(0, y0 + H * 0.66, W, 0.16, 0.2); bar(0, y0 - 0.26, W + 1.0, 0.16, 0.9);

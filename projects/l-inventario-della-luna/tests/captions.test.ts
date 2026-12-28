@@ -65,11 +65,11 @@ describe('file captions generato', () => {
 
   it('include i monologhi e la canzone del carnevale', () => {
     const corpus = captionsFile.captions.map((c) => c.text).join('\n');
-    expect(corpus).toContain('Mi chiamo Astolfo');
+    expect(corpus).toContain('Non si alzi: tanto io sono già per terra');
     expect(corpus).toContain('Catalogo tutto');
-    expect(corpus).toContain("Ho perso l'ombrello in mezzo al mare");
-    expect(corpus).toContain("La Luna me l'ha messo via!");
-    expect(corpus).toContain('Il senno non si ritrova, amici miei');
+    expect(corpus).toContain('Ho perso l\'ombrello in mezzo al mare');
+    expect(corpus).toContain('La Luna l\'ha messo via!');
+    expect(corpus).toContain('Guardatevi le mani');
   });
 });
 
@@ -87,16 +87,18 @@ describe('sottotitoli inglesi', () => {
       expect(caption.start).toBeCloseTo(source.start, 3);
       expect(caption.end).toBeCloseTo(source.end, 3);
       expect(caption.text.trim().length).toBeGreaterThan(0);
+      // la traduzione è stata fatta su questa battuta del copione, non su una vecchia
+      expect((caption as { source?: string }).source, `sottotitolo ${index}`).toBe(source.text);
     });
   });
 
   it('traduce i passaggi chiave del film', () => {
     const corpus = captionsEn.captions.map((c) => c.text).join('\n');
-    expect(corpus).toContain('My name is Astolfo');
-    expect(corpus).toContain('Inventory never closes.');
-    expect(corpus).toContain("I lost my umbrella in the middle of the sea");
-    expect(corpus).toContain('The Moon put it away for me!');
-    expect(corpus).toContain("Wits aren't found again, my friends");
+    expect(corpus).toContain("Don't get up: I'm already on the ground anyway");
+    expect(corpus).toContain('I catalogue everything');
+    expect(corpus).toContain('I lost my umbrella in the middle of the sea');
+    expect(corpus).toContain('but the Moon put it away!');
+    expect(corpus).toContain('Look at your hands');
   });
 
   it('non lascia intere battute in italiano', () => {

@@ -155,16 +155,17 @@ export class Ascent extends BaseEnvironment {
     });
     for (const [lx, ly, lz, colour, scale] of [
       [0, 3.9, -1.5, '#ffbe5c', 2.4],
-      [-0.82, 3.2, 1.55, '#ffbe5c', 1.35],
-      [0.82, 3.2, 1.55, '#ffbe5c', 1.35],
+      [-0.82, 3.2, 1.55, '#ffbe5c', 0.8],
+      [0.82, 3.2, 1.55, '#ffbe5c', 0.8],
       [0, 3.4, 4.2, '#ffcf7a', 2.3],
     ] as const) {
-      const glow = createGlowSprite(colour, scale, 0.24);
+      // lantern halos stay small: the close coverage sits right beside them
+      const glow = createGlowSprite(colour, scale, 0.18);
       glow.position.set(lx, ly, lz);
       this.rig.add(glow);
       this.glows.push(glow);
     }
-    const rigLight = new THREE.PointLight(0xffa24a, 8.5, 26, 2);
+    const rigLight = new THREE.PointLight(0xffa24a, 4.5, 26, 2);
     rigLight.position.set(0, 3.4, 1.2);
     this.rig.add(rigLight);
 

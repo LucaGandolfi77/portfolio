@@ -23,8 +23,9 @@ describe('asset Blender', () => {
       total += buffer.byteLength;
       expect(buffer.includes('EXT_meshopt_compression'), `${name} non è meshopt`).toBe(true);
     }
-    // Prima della compressione: 14,55 MB. Budget massimo 8 MB.
-    expect(total).toBeLessThan(8 * 1024 * 1024);
+    // 1.6.0: modelli scolpiti della 1.5, 29,7 MB prima della compressione
+    // (senza perdite) e 15,7 MB dopo; caricati per atto. Budget massimo 17 MB.
+    expect(total).toBeLessThan(17 * 1024 * 1024);
   });
 
   it('ogni ambiente dichiara i modelli che gli servono (tutti esistenti)', () => {
@@ -34,6 +35,26 @@ describe('asset Blender', () => {
       expect(list.length, kind).toBeGreaterThan(3);
       for (const name of list) {
         expect(known.has(name), `${kind}: ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it('ogni ambiente carica tutti i modelli che usa il suo codice', () => {
+    const files: Record<string, string> = {
+      valley: 'Valley', ascent: 'Ascent', archive: 'Archive', shore: 'Shore',
+      sea: 'Sea', carnival: 'Carnival', dawn: 'Dawn',
+    };
+    const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
+    for (const kind of ENVIRONMENTS) {
+      let source = read(`src/environments/${files[kind]}.ts`);
+      // effetti che clonano modelli per conto dell'ambiente
+      for (const vfx of readdirSync(path.join(root, 'src/vfx'))) {
+        const cls = vfx.replace(/\.ts$/, '');
+        if (new RegExp(`new ${cls}\\(`).test(source)) source += read(`src/vfx/${vfx}`);
+      }
+      const used = MODEL_NAMES.filter((name) => source.includes(`'${name}'`));
+      for (const name of used) {
+        expect(ENVIRONMENT_MODELS[kind], `${kind} usa ${name}`).toContain(name);
       }
     }
   });

@@ -91,7 +91,7 @@ vec3 lit(Surf s, vec3 N, vec3 P){
   vec3 H=normalize(V+uSun); float a=s.rough*s.rough+.01, nh=max(dot(N,H),0.), q=nh*nh*(a*a-1.)+1.;
   c+=uSunCol*sun*F*a*a/(3.14*q*q)*.25/max(.25,nv)*step(0.,nl);
   c+=s.sheen*pow(1.-nv,2.5)*(amb+uSunCol*sun*.3)*s.alb;
-  if(uEve>0.){ vec3 l=uLamp-P; float r2=dot(l,l); l/=sqrt(r2); float k=clamp((dot(N,l)+.35)/1.35,0.,1.)/(1.+r2*.045); c=c*mix(vec3(1.),vec3(.46,.46,.58),uEve)+s.alb*(1.-s.metal*.6)*vec3(2.5,1.42,.62)*k*uEve*s.ao*(.45+.55*sh); }
+  if(uEve>0.){ vec3 l=uLamp-P; float r2=dot(l,l); l/=sqrt(r2); float k=clamp((dot(N,l)+.35)/1.35,0.,1.)/(1.+r2*.045); c=c*mix(vec3(1.),vec3(.46,.46,.58),uEve)+s.alb*(1.-s.metal*.6)*vec3(2.5,1.42,.62)*k*uEve*s.ao*(.45+.55*sh); c+=s.alb*(1.-s.metal*.5)*vec3(.62,.40,.25)*(.35+.65*clamp(dot(N,vec3(-.35,.5,.79)),0.,1.))*uEve*s.ao; }
   return c; }
 vec3 finish(vec3 c){ c*=.62; float pk=max(c.r,max(c.g,c.b)); vec3 k=c*(c*2.2+.07)/(c*(c*2.02+.66)+.105); float pt=pk*(pk*2.2+.07)/(pk*(pk*2.02+.66)+.105); c=mix(k,c*pt/max(pk,1e-4),.62); c=clamp(c,0.,1.); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.94); c=mix(12.92*c,1.055*pow(max(c,vec3(.0031)),vec3(1./2.4))-.055,step(.0031308,c)); return c+(hash(gl_FragCoord.xy)-.5)/255.; }
 `;
@@ -104,7 +104,7 @@ const BODY = {
   wood: `vec3 q=(vPaint==1?vL.zyx:vL)*vec3(.55,3.,6.5)+vec3(0.,0.,floor(vL.z*1.17)*3.1); float g=fbm(q+fbm(q*.6)*1.4), f=vnoise(q*vec3(3.,4.,9.));
     Surf s=Surf(uPal[vPaint]*mix(.74,1.16,smoothstep(.22,.74,g))*(.95+.1*f),uMat[vPaint].x,0.,.1,.0,vAo,vec3(0.)); vec3 N=normalize(vN);
     s.alb=mix(s.alb,vec3(.86,.82,.74),uDust*smoothstep(.38,.98,fbm(vL*vec3(5.,5.,7.)+4.)*.72+fbm(vL*24.)*.34)*(1.-smoothstep(1.,2.3,length(vP.xz*vec2(.85,1.1))))*step(.5,N.y)*.75);`,
-  cloth: `vec2 u=vUv; vec3 N=normalize(vN); if(dot(N,cameraPosition-vP)<0.)N=-N; vec3 a=uPal[0]; float th=sin(u.x*900.)*sin(u.y*900.);
+  cloth: `vec2 u=vUv; vec3 N=normalize(vN); if(N.y<0.)N=-N; vec3 a=uPal[0]; float th=sin(u.x*900.)*sin(u.y*900.);
     vec2 k=abs(fract(u*uPat.y+.25)-.5)*2., e=fwidth(u*uPat.y)*2.; vec2 b=smoothstep(.5-e,.5+e,k);
     if(uPat.x<.5) a=mix(a,uPal[1],(b.x+b.y)*.5); else if(uPat.x<1.5){ u.x=uPat.y<1.5?u.x:fract(u.x*uPat.y); float st=smoothstep(.0,.02,abs(u.x-.5)-.36)*smoothstep(0.,.02,.445-abs(u.x-.5)); a=mix(a,uPal[1],st*.85); a=mix(a,uPal[2],smoothstep(.46,.465,abs(u.x-.5))*smoothstep(.485,.48,abs(u.x-.5))); }
     else { vec2 g=abs(fract(u*uPat.y)-.5); float l=max(smoothstep(.47,.485,g.x),smoothstep(.47,.485,g.y)); a=mix(a,uPal[1],l*.75); vec2 c=fract(u*uPat.y+.5)-.5; a=mix(a,uPal[2],1.-smoothstep(.07,.09,length(c))); }
@@ -190,7 +190,9 @@ export class Stage {
     this.rt = new WebGLRenderTarget(size, size, { depthTexture: t, format: RGBAFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter });
     shared.uShadow.value = t; shared.uShadowTexel.value = 1 / size;
     this.lcam = new OrthographicCamera(-5.4, 5.4, 5.4, -5.4, 1, 26); this.lcam.layers.set(1);
-    this.depthMat = new ShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'precision mediump float; out vec4 c; void main(){ c=vec4(1.); }', colorWrite: false });
+    this.depthMat = new ShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, uniforms: { uHole: { value: Array.from({ length: 6 }, () => new Vector4()) } }, vertexShader: 'out vec3 vP; void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+      /* where the sheet has been cut the sun reaches the board */
+      fragmentShader: `precision highp float; in vec3 vP; out vec4 c; uniform vec4 uHole[6]; void main(){ if(vP.y<.62) for(int i=0;i<6;i++){ vec4 h=uHole[i]; if(h.w>0.){ vec2 d=vP.xz-h.xy; if(h.w<1.5?length(d)<h.z:abs(d.x)<h.z&&abs(d.y)<1.2) discard; } } c=vec4(1.); }`, colorWrite: false });
     this.view = { x: 0, z: 0, y: 0, el: 60, w: 5, d: 5, h: 0.9 }; this.goal = { ...this.view }; this.free = null; this.dpr = 1;
   }
   resize(w, h, free, dpr) {

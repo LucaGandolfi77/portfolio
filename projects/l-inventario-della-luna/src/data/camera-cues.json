@@ -1,107 +1,107 @@
 {
   "shots": {
     "valley_est": {
-      "environment": "valley",
       "position": [-19, 12, 28],
-      "positionTo": [-16, 9, 24],
-      "target": [2, 5, -3],
-      "targetTo": [3, 3.5, -2],
-      "fov": 43,
+      "positionTo": [-17, 8.5, 25],
+      "target": [3, 4.5, -2],
+      "targetTo": [4, 3.2, -2],
+      "fov": 40,
       "ease": "smooth",
-      "shake": 0.05
+      "size": "EWS",
+      "note": "Apertura: la tempesta di lettere è la prima immagine. Lenta discesa di gru dentro la valle: entriamo nel mondo di Orlando.",
+      "environment": "valley"
     },
     "valley_orlando_low": {
       "environment": "valley",
-      "position": [-0.2, 1.6, 9.6],
-      "positionTo": [1.0, 2.0, 7.8],
-      "target": [5.8, 2.9, -2],
-      "targetTo": [5.9, 3.2, -2.2],
-      "fov": 42,
+      "position": [4.75, 1.15, 1.6],
+      "positionTo": [4.85, 1.2, 1.15],
+      "target": [5.8, 2.15, -2],
+      "targetTo": [5.8, 2.1, -2],
+      "fov": 34,
       "ease": "smooth",
-      "shake": 0.1
-    },
-    "valley_two": {
-      "environment": "valley",
-      "position": [-10.6, 2.3, 10.2],
-      "positionTo": [-9.2, 2.0, 8.8],
-      "target": [-2.4, 2.2, 1.2],
-      "targetTo": [-1.8, 2.2, 0.8],
-      "fov": 40,
-      "ease": "smooth"
+      "size": "MS low",
+      "shake": 0.03,
+      "note": "Orlando dal basso, tre quarti frontale, nell'unico varco libero dell'anello di pietre: è più grande di noi. Lento avvicinamento mentre la rabbia monta."
     },
     "valley_crash": {
-      "environment": "valley",
       "position": [-15, 4.4, 22.5],
-      "positionTo": [-11.5, 2.2, 16.5],
-      "target": [-12.8, 3.0, 15.0],
-      "targetTo": [-11, 1.1, 12.4],
-      "fov": 46,
+      "positionTo": [-11.8, 2.0, 16.8],
+      "target": [-12.8, 3, 15],
+      "targetTo": [-11, 1.0, 12.4],
+      "fov": 44,
       "ease": "out",
-      "shake": 0.05
+      "shake": 0.05,
+      "size": "WS",
+      "note": "Segue la discesa e si ferma con l'atterraggio: il movimento è quello dell'Ippogrifo. Scossa solo per l'impatto.",
+      "environment": "valley"
     },
     "valley_astolfo_cu": {
-      "environment": "valley",
-      "position": { "character": "astolfo", "offset": [-1.95, 1.68, -3.15] },
-      "positionTo": { "character": "astolfo", "offset": [-1.55, 1.58, -2.65] },
-      "target": { "character": "astolfo", "offset": [0, 1.52, 0.05] },
-      "fov": 36,
-      "ease": "smooth"
+      "position": [-5.3, 1.6, 5.45],
+      "target": [-2.8, 1.5, 5.2],
+      "fov": 30,
+      "size": "MCU",
+      "note": "Astolfo frontale dal punto di vista del Pastore: si presenta a lui, quindi a noi. Fermo.",
+      "environment": "valley"
     },
     "valley_two_talk": {
-      "environment": "valley",
-      "position": [-9.4, 2.0, 10.2],
-      "positionTo": [-8.2, 1.8, 8.9],
-      "target": [-4.4, 1.75, 3.9],
-      "targetTo": [-4.1, 1.7, 4.0],
-      "fov": 38,
-      "ease": "smooth"
+      "position": [-6.7, 1.55, 9.05],
+      "target": [-4.4, 1.35, 4.4],
+      "fov": 34,
+      "size": "MS 2-shot",
+      "note": "Due figure di profilo, Pastore a sinistra e Astolfo a destra, sull'asse della scena: stabilisce la geografia del dialogo.",
+      "environment": "valley"
     },
     "valley_confronto": {
       "environment": "valley",
-      "position": [-3.8, 2.3, 11.0],
-      "positionTo": [-1.0, 1.9, 8.4],
-      "target": [2.6, 2.8, 0.6],
-      "targetTo": [4.2, 3.5, -1.0],
-      "fov": 42,
-      "ease": "smooth",
-      "shake": 0.08
+      "position": [10.9, 1.7, 1.7],
+      "target": [5.2, 1.8, -0.2],
+      "fov": 36,
+      "size": "MS 2-shot",
+      "note": "Astolfo entra nel quadro e raggiunge Orlando: Orlando resta a destra come nella prima parte, l'asse non si rompe."
     },
     "valley_giuramento": {
       "environment": "valley",
-      "position": { "character": "astolfo", "offset": [-0.7, 1.05, 3.6] },
-      "positionTo": { "character": "astolfo", "offset": [0.8, 1.5, 2.7] },
-      "target": { "character": "astolfo", "offset": [0, 1.72, -0.3] },
-      "fov": 34,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [1.48, 0.75, -1.62] },
+      "positionTo": { "character": "astolfo", "offset": [1.15, 0.85, -1.3] },
+      "target": { "character": "astolfo", "offset": [0, 1.6, 0] },
+      "fov": 32,
+      "ease": "smooth",
+      "size": "MCU low",
+      "note": "Il giuramento dal basso, contro il cielo: l'unico carrello lento su Astolfo dell'atto, perché qui fa una promessa."
     },
     "valley_sky": {
-      "environment": "valley",
       "position": [-6.5, 1.0, 16.5],
-      "positionTo": [-8.0, 1.3, 15.2],
+      "positionTo": [-7.6, 1.2, 15.4],
       "target": [-9.2, 14, 6],
       "targetTo": [-9.2, 5.2, 8.2],
-      "fov": 47,
-      "ease": "smooth"
+      "fov": 46,
+      "ease": "smooth",
+      "size": "WS low",
+      "note": "Dal basso, la panoramica segue il carro che scende: il movimento è del carro.",
+      "environment": "valley"
     },
     "valley_chariot": {
       "environment": "valley",
-      "position": [-17.0, 3.4, 17.4],
-      "positionTo": [-14.0, 2.6, 14.6],
-      "target": [-9.2, 2.9, 8.6],
-      "targetTo": [-8.8, 2.7, 8.2],
-      "fov": 39,
-      "ease": "smooth"
+      "position": [-2.5, 3.2, 5.5],
+      "positionTo": [-3.6, 2.8, 6.2],
+      "target": [-9.2, 2.6, 9.4],
+      "targetTo": [-9.0, 2.4, 9.6],
+      "fov": 38,
+      "ease": "smooth",
+      "size": "WS",
+      "note": "Il carro atterrato visto dalla valle: Astolfo corre a sinistra, Giovanni in alto a destra. Stabilisce chi è sopra e chi è sotto."
     },
     "valley_depart": {
-      "environment": "valley",
       "position": [-21.5, 4.5, 21],
       "positionTo": [-25, 9.5, 24],
       "target": [-5.5, 3.6, 4.5],
       "targetTo": [-6.5, 8.5, 4.5],
-      "fov": 45,
-      "ease": "smooth"
+      "fov": 44,
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Gru verso l'alto con la partenza del carro: la valle resta piccola sotto di loro.",
+      "environment": "valley"
     },
-
     "ascent_wide": {
       "environment": "ascent",
       "position": [-27, 14, 32],
@@ -109,24 +109,9 @@
       "target": [-2, 7.5, 0],
       "targetTo": [0, 7.8, -2],
       "fov": 45,
-      "ease": "smooth"
-    },
-    "ascent_front": {
-      "environment": "ascent",
-      "position": { "character": "astolfo", "offset": [5.1, 2.9, 1.1] },
-      "positionTo": { "character": "astolfo", "offset": [4.1, 2.55, 0.55] },
-      "target": { "character": "astolfo", "offset": [-0.6, 1.3, 0.2] },
-      "targetTo": { "character": "astolfo", "offset": [-0.65, 1.27, 0.15] },
-      "fov": 34,
-      "ease": "smooth"
-    },
-    "ascent_side": {
-      "environment": "ascent",
-      "position": { "character": "astolfo", "offset": [-8.0, 1.6, 8.8] },
-      "positionTo": { "character": "astolfo", "offset": [-5.2, 1.0, 6.6] },
-      "target": { "character": "astolfo", "offset": [0, 1.15, 0] },
-      "fov": 42,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Il carro che parte nel cielo: il viaggio prima delle parole, carrello lento in avanti."
     },
     "ascent_river": {
       "environment": "ascent",
@@ -135,7 +120,9 @@
       "target": [2.5, 9.0, -10.5],
       "targetTo": [3.8, 10.2, -12.5],
       "fov": 47,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "LS",
+      "note": "Il Fiume delle Cose Perse visto da fuori del carro: la camera sale con il fiume."
     },
     "ascent_chase": {
       "environment": "ascent",
@@ -143,15 +130,9 @@
       "positionTo": { "character": "astolfo", "offset": [2.6, 1.7, -6.8] },
       "target": { "character": "astolfo", "offset": [-0.6, 1.3, 1.6] },
       "fov": 43,
-      "ease": "smooth"
-    },
-    "ascent_wide2": {
-      "environment": "ascent",
-      "position": { "character": "astolfo", "offset": [-6.0, 2.8, 8.5] },
-      "positionTo": { "character": "astolfo", "offset": [-3.6, 2.0, 6.2] },
-      "target": { "character": "astolfo", "offset": [1.4, 1.2, -2.2] },
-      "fov": 46,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "Da dietro il carro, l'Ippogrifo che insegue: la gag ha bisogno di vedere entrambi."
     },
     "ascent_arrival": {
       "environment": "ascent",
@@ -160,18 +141,10 @@
       "target": [30, 11.5, -26],
       "targetTo": [30, 12.2, -26],
       "fov": 47,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "La rivelazione dell'archivio: lo vediamo dopo i loro volti, carrello laterale lento."
     },
-    "ascent_sky": {
-      "environment": "ascent",
-      "position": { "character": "astolfo", "offset": [-6.8, 4.6, 6.8] },
-      "positionTo": { "character": "astolfo", "offset": [-5.4, 3.8, 5.6] },
-      "target": { "character": "astolfo", "offset": [3.0, 2.2, -3.2] },
-      "targetTo": { "character": "astolfo", "offset": [3.6, 2.6, -3.8] },
-      "fov": 45,
-      "ease": "smooth"
-    },
-
     "archive_wide": {
       "environment": "archive",
       "position": [-18, 13, 28],
@@ -179,7 +152,9 @@
       "target": [0, 6, -8],
       "targetTo": [0, 5.5, -7],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "La discesa sull'archivio: dall'alto, per dare la scala del magazzino."
     },
     "archive_plaza": {
       "environment": "archive",
@@ -188,32 +163,37 @@
       "target": [0.5, 4.3, -7],
       "targetTo": [0.8, 4.9, -8],
       "fov": 43,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "LS",
+      "note": "L'elenco di Indice: piazza intera, il catalogo è il paesaggio."
     },
     "archive_two": {
       "environment": "archive",
-      "position": [-9.6, 2.3, 11.8],
-      "positionTo": [-7.8, 1.95, 9.8],
-      "target": [0.5, 2.2, 0.2],
-      "targetTo": [0.8, 2.2, 0.0],
-      "fov": 38,
-      "ease": "smooth"
+      "position": [7.55, 1.9, 2.48],
+      "positionTo": [6.98, 1.8, 1.88],
+      "target": [2.5, 1.7, -1.5],
+      "fov": 36,
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "Profilo a due sul loro asse: il vassoio della burocrazia tra un uomo a terra e una creatura che fluttua."
     },
     "archive_indice_cu": {
       "environment": "archive",
-      "position": { "character": "indice", "offset": [-1.6, 1.98, 4.5] },
-      "positionTo": { "character": "indice", "offset": [-0.9, 1.86, 3.7] },
-      "target": { "character": "indice", "offset": [0, 1.8, 0] },
-      "fov": 35,
-      "ease": "smooth"
+      "position": { "character": "indice", "offset": [-0.82, 2.0, 2.92] },
+      "positionTo": { "character": "indice", "offset": [-0.62, 1.92, 2.34] },
+      "target": { "character": "indice", "offset": [0, 1.78, 0] },
+      "fov": 30,
+      "ease": "smooth",
+      "size": "CU",
+      "note": "Indice da vicino, avvicinamento lento: il catalogo ha una faccia."
     },
     "archive_astolfo_cu": {
       "environment": "archive",
-      "position": { "character": "astolfo", "offset": [1.1, 1.45, 3.4] },
-      "positionTo": { "character": "astolfo", "offset": [0.8, 1.4, 2.6] },
-      "target": { "character": "astolfo", "offset": [0, 1.45, 0] },
-      "fov": 34,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [1.88, 1.55, -1.52] },
+      "target": { "character": "astolfo", "offset": [0, 1.48, 0] },
+      "fov": 28,
+      "size": "CU",
+      "note": "Astolfo frontale, dal lato di Indice: la scelta si legge in faccia."
     },
     "archive_shelf": {
       "environment": "archive",
@@ -222,7 +202,9 @@
       "target": [0, 6.4, -11],
       "targetTo": [0, 7.4, -11],
       "fov": 45,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MS",
+      "note": "La ricerca allo Scaffale 34: la camera sale lungo lo scaffale come lo sguardo di Indice."
     },
     "archive_walk": {
       "environment": "archive",
@@ -231,9 +213,10 @@
       "target": [0, 3.2, -4],
       "targetTo": [0, 4.6, -6],
       "fov": 42,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "LS",
+      "note": "La strada per il porto: i tre di nuovo piccoli nel magazzino, carrello in avanti."
     },
-
     "shore_wide": {
       "environment": "shore",
       "position": [15, 9.5, 19.5],
@@ -241,7 +224,9 @@
       "target": [0, 3.0, -5],
       "targetTo": [0, 3.4, -6],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Il porto dell'Oblio dall'alto, con il faro: dove siamo prima di chi parla."
     },
     "shore_dock": {
       "environment": "shore",
@@ -250,7 +235,9 @@
       "target": [-0.6, 1.85, 2.4],
       "targetTo": [-0.6, 1.78, 2.2],
       "fov": 40,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "Il molo a due: chi parte e chi resta nello stesso quadro, prima dei controcampi."
     },
     "shore_boat_shot": {
       "environment": "shore",
@@ -259,60 +246,47 @@
       "target": [0.2, 1.2, -2.2],
       "targetTo": [0.2, 1.2, -3.0],
       "fov": 38,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "La barca e Indice sul molo: Astolfo sale a bordo, camera ferma che si avvicina appena."
     },
-    "shore_lighthouse": {
-      "environment": "shore",
-      "position": [3.2, 1.9, 9.5],
-      "positionTo": [1.2, 1.7, 7.5],
-      "target": [-10.5, 8.0, -8],
-      "targetTo": [-10.5, 8.6, -8],
-      "fov": 42,
-      "ease": "smooth"
-    },
-    "shore_depart": {
-      "environment": "shore",
-      "position": [9.5, 4.8, 4.0],
-      "positionTo": [12, 6.0, 1.0],
-      "target": [-1, 1.4, -5.5],
-      "targetTo": [-1, 1.8, -7],
-      "fov": 42,
-      "ease": "smooth"
-    },
-
     "sea_boat_shot": {
       "environment": "sea",
-      "position": { "character": "astolfo", "offset": [2.6, 1.8, 5.2] },
-      "positionTo": { "character": "astolfo", "offset": [1.7, 1.4, 4.0] },
-      "target": { "character": "astolfo", "offset": [0, 0.95, -0.6] },
-      "fov": 38,
+      "position": { "character": "astolfo", "offset": [0.9, 1.75, 3.4] },
+      "positionTo": { "character": "astolfo", "offset": [0.7, 1.6, 2.8] },
+      "target": { "character": "astolfo", "offset": [0, 1.25, 0] },
+      "fov": 34,
       "ease": "smooth",
-      "shake": 0.03
+      "shake": 0.025,
+      "size": "MS",
+      "note": "Astolfo ai remi, di fronte, sopra la mensola di poppa: la canzone si sfilaccia in faccia a noi."
     },
     "sea_horizon": {
       "environment": "sea",
-      "position": { "character": "astolfo", "offset": [1.6, 1.4, 5.8] },
-      "positionTo": { "character": "astolfo", "offset": [1.0, 1.1, 4.8] },
-      "target": { "character": "astolfo", "offset": [0, 1.2, -22] },
-      "fov": 42,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [-0.7, 1.55, 2.6] },
+      "target": { "character": "astolfo", "offset": [0, 1.62, 0] },
+      "fov": 30,
+      "size": "MCU",
+      "note": "Le etichette-falena attorno alla testa: primo piano fisso, la lanterna di prua resta fuori campo."
     },
     "sea_whale_reveal": {
       "environment": "sea",
-      "position": { "character": "astolfo", "offset": [3.8, 2.8, 7.8] },
-      "positionTo": { "character": "astolfo", "offset": [2.6, 2.0, 5.8] },
-      "target": { "character": "dimenticatore", "offset": [0, 2.6, 0] },
-      "fov": 44,
+      "position": { "character": "astolfo", "offset": [-0.04, 0.85, 4.78] },
+      "positionTo": { "character": "astolfo", "offset": [-0.12, 0.75, 4.34] },
+      "target": { "character": "astolfo", "offset": [2.6, 2.8, -10] },
+      "fov": 46,
       "ease": "smooth",
-      "shake": 0.06
+      "shake": 0.05,
+      "size": "LS",
+      "note": "Dal basso, Astolfo in primo piano e la balena che sale alle sue spalle: lui la vede dopo di noi."
     },
     "sea_dialog": {
       "environment": "sea",
-      "position": { "character": "astolfo", "offset": [1.6, 1.25, 4.4] },
-      "positionTo": { "character": "astolfo", "offset": [1.1, 1.1, 3.5] },
-      "target": { "character": "astolfo", "offset": [0, 1.25, 0] },
-      "fov": 34,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [-1.33, 1.6, 2.42] },
+      "target": { "character": "astolfo", "offset": [0, 1.4, 0] },
+      "fov": 30,
+      "size": "MCU",
+      "note": "Astolfo frontale: il controcampo della balena sta alle sue spalle, sullo stesso asse."
     },
     "sea_whale_shot": {
       "environment": "sea",
@@ -320,7 +294,9 @@
       "positionTo": { "character": "dimenticatore", "offset": [5.6, 3.2, 9.6] },
       "target": { "character": "dimenticatore", "offset": [0, 2.7, 0] },
       "fov": 43,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "LS",
+      "note": "Lume intera, dal largo: la lacrima ha bisogno della scala della balena."
     },
     "sea_vial_shot": {
       "environment": "sea",
@@ -328,17 +304,20 @@
       "positionTo": { "character": "astolfo", "offset": [2.2, 1.35, 2.5] },
       "target": { "character": "astolfo", "offset": [0, 1.3, -0.9] },
       "fov": 36,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MS",
+      "note": "L'ampolla vuota in mano ad Astolfo: lieve carrello laterale per far leggere l'etichetta."
     },
     "sea_realization": {
       "environment": "sea",
-      "position": { "character": "astolfo", "offset": [2.9, 1.85, 3.2] },
-      "positionTo": { "character": "astolfo", "offset": [1.6, 1.5, 2.4] },
-      "target": { "character": "astolfo", "offset": [0, 1.22, -0.35] },
-      "fov": 36,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [-2.02, 1.95, 2.0] },
+      "positionTo": { "character": "astolfo", "offset": [-1.73, 1.85, 1.75] },
+      "target": { "character": "astolfo", "offset": [0, 1.45, 0] },
+      "fov": 30,
+      "ease": "smooth",
+      "size": "CU",
+      "note": "La scoperta: leggermente dall'alto, avvicinamento lento sul volto; niente davanti a lui."
     },
-
     "carnival_wide": {
       "environment": "carnival",
       "position": [-15.5, 11, 22.5],
@@ -346,49 +325,46 @@
       "target": [0, 4.2, -6],
       "targetTo": [0, 4.0, -5],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Il Carnevale dei Perduti dall'alto: la festa intera prima dei volti."
     },
     "carnival_indice": {
       "environment": "carnival",
-      "position": { "character": "indice", "offset": [-1.1, 1.85, 4.3] },
-      "positionTo": { "character": "indice", "offset": [-0.7, 1.75, 3.5] },
-      "target": { "character": "indice", "offset": [0, 1.78, 0] },
-      "fov": 35,
-      "ease": "smooth"
+      "position": [-0.85, 2.0, 6.03],
+      "target": { "character": "indice", "offset": [0, 1.75, 0] },
+      "fov": 30,
+      "size": "OTS",
+      "note": "Indice oltre la spalla di Astolfo: la contrattazione."
     },
     "carnival_stage": {
       "environment": "carnival",
-      "position": [0.8, 2.7, 12.8],
-      "positionTo": [0.2, 2.2, 10.4],
-      "target": [0, 2.15, 1],
-      "targetTo": [0, 2.3, 0.6],
-      "fov": 40,
-      "ease": "smooth"
+      "position": [0.6, 2.0, 11.0],
+      "positionTo": [0.2, 1.9, 9.6],
+      "target": [0.4, 1.9, 2.6],
+      "fov": 36,
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "La canzone dal punto di vista del pubblico: Astolfo canta a noi, Indice alle sue spalle."
     },
     "carnival_stage_close": {
       "environment": "carnival",
-      "position": { "character": "astolfo", "offset": [1.5, 1.5, 3.7] },
-      "positionTo": { "character": "astolfo", "offset": [0.8, 1.4, 2.8] },
-      "target": { "character": "astolfo", "offset": [0, 1.42, 0] },
-      "fov": 34,
-      "ease": "smooth"
+      "position": { "character": "astolfo", "offset": [0.6, 1.6, 3.2] },
+      "positionTo": { "character": "astolfo", "offset": [0.4, 1.5, 2.6] },
+      "target": { "character": "astolfo", "offset": [0, 1.5, 0] },
+      "fov": 30,
+      "ease": "smooth",
+      "size": "MCU",
+      "note": "La seconda strofa, più vicino: la canzone diventa una confessione.",
+      "faceLight": 0.4
     },
     "carnival_giovanni": {
       "environment": "carnival",
-      "position": { "character": "giovanni", "offset": [-1.6, 2.05, 4.6] },
-      "positionTo": { "character": "giovanni", "offset": [-1.0, 1.9, 3.7] },
+      "position": { "character": "giovanni", "offset": [1.5, 1.85, 2.6] },
       "target": { "character": "giovanni", "offset": [0, 1.68, 0] },
-      "fov": 36,
-      "ease": "smooth"
-    },
-    "carnival_sky": {
-      "environment": "carnival",
-      "position": [-7.5, 1.6, 9.5],
-      "positionTo": [-4.2, 2.0, 7.2],
-      "target": [0, 11, -12],
-      "targetTo": [0, 12, -13],
-      "fov": 46,
-      "ease": "smooth"
+      "fov": 32,
+      "size": "MCU",
+      "note": "Giovanni dal lato di Astolfo: il ringraziamento di chi ha visto passare tutti."
     },
     "carnival_depart": {
       "environment": "carnival",
@@ -397,9 +373,10 @@
       "target": [0, 5.2, -4],
       "targetTo": [0, 7.5, -5],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Il saluto: gru all'indietro, la festa continua senza di lui."
     },
-
     "dawn_cam_wide": {
       "environment": "dawn",
       "position": [-13, 8, 22.5],
@@ -407,7 +384,9 @@
       "target": [2, 3.0, -5],
       "targetTo": [2.5, 3.2, -5.5],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "L'alba sulla valle: la tempesta è finita, Orlando seduto piccolo nel paesaggio."
     },
     "dawn_cam_walk": {
       "environment": "dawn",
@@ -415,33 +394,29 @@
       "positionTo": { "character": "astolfo", "offset": [-3.6, 1.5, 5.8] },
       "target": { "character": "astolfo", "offset": [0.5, 1.25, -0.8] },
       "fov": 40,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MLS",
+      "note": "L'arrivo di Astolfo: lo accompagniamo dall'atterraggio fino all'amico."
     },
     "dawn_cam_two": {
       "environment": "dawn",
-      "position": [0.2, 2.05, 7.0],
-      "positionTo": [1.3, 1.85, 6.0],
-      "target": [5.8, 1.15, -1.0],
-      "targetTo": [5.9, 1.15, -1.1],
-      "fov": 38,
-      "ease": "smooth"
-    },
-    "dawn_cam_bottle": {
-      "environment": "dawn",
-      "position": [2.4, 1.75, 5.0],
-      "positionTo": [3.4, 1.55, 4.2],
-      "target": [6.0, 1.05, -1.2],
-      "targetTo": [6.0, 1.0, -1.2],
-      "fov": 36,
-      "ease": "smooth"
+      "position": [7.91, 1.55, 3.56],
+      "positionTo": [7.66, 1.45, 2.9],
+      "target": [5.9, 0.95, -1.27],
+      "fov": 34,
+      "ease": "smooth",
+      "size": "MS",
+      "note": "I due amici seduti, di profilo, nella luce bassa: la scena più ferma del film."
     },
     "dawn_cam_orlando_cu": {
       "environment": "dawn",
-      "position": { "character": "orlando", "offset": [-2.3, 2.3, 4.3] },
-      "positionTo": { "character": "orlando", "offset": [-1.5, 2.05, 3.4] },
-      "target": { "character": "orlando", "offset": [0, 1.46, 0] },
-      "fov": 36,
-      "ease": "smooth"
+      "position": { "character": "orlando", "offset": [-1.9, 1.7, 1.46] },
+      "positionTo": { "character": "orlando", "offset": [-1.58, 1.66, 1.22] },
+      "target": { "character": "orlando", "offset": [-0.3, 1.55, 0.2] },
+      "fov": 28,
+      "ease": "smooth",
+      "size": "CU",
+      "note": "Il risveglio: avvicinamento lento sul volto di Orlando."
     },
     "dawn_cam_astolfo_cu": {
       "environment": "dawn",
@@ -449,7 +424,9 @@
       "positionTo": { "character": "astolfo", "offset": [0.8, 1.38, 2.5] },
       "target": { "character": "astolfo", "offset": [0, 1.4, 0] },
       "fov": 34,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "MCU",
+      "note": "Il primo monologo: Astolfo si volta verso di noi, avvicinamento lento."
     },
     "dawn_cam_sky": {
       "environment": "dawn",
@@ -458,7 +435,9 @@
       "target": [2, 13, -20],
       "targetTo": [2, 15, -21],
       "fov": 46,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "L'ultima frase sul cielo: le rondini nate dalle lettere, la camera sale."
     },
     "dawn_cam_final": {
       "environment": "dawn",
@@ -467,7 +446,248 @@
       "target": [1, 8.5, -12],
       "targetTo": [1, 10.5, -13],
       "fov": 44,
-      "ease": "smooth"
+      "ease": "smooth",
+      "size": "EWS",
+      "note": "Il congedo: gru all'indietro sulla valle, i due amici piccoli e vicini."
+    },
+    "valley_orlando_cu": {
+      "environment": "valley",
+      "position": [2.9, 2.6, 0.9],
+      "target": [5.8, 2.15, -2],
+      "fov": 26,
+      "size": "CU",
+      "note": "Primo piano fermo all'altezza degli occhi, di tre quarti: le mani che piangono restano sotto il viso, nessun movimento."
+    },
+    "valley_pastore_ots": {
+      "environment": "valley",
+      "position": [-8.6, 2.3, 7.1],
+      "target": [5.8, 2.3, -2],
+      "fov": 24,
+      "size": "OTS",
+      "note": "Sopra la spalla del Pastore verso Orlando: il testimone e la follia nello stesso quadro. Il tele comprime la distanza tra i due."
+    },
+    "valley_pastore_mcu": {
+      "position": [-3.0, 1.45, 3.95],
+      "target": [-6, 1.45, 3.6],
+      "fov": 30,
+      "size": "MCU",
+      "note": "Il Pastore frontale, fermo: la sua battuta sul cuore è il primo momento di tenerezza.",
+      "environment": "valley"
+    },
+    "valley_pastore_rev": {
+      "position": [-4.6, 1.5, 5.75],
+      "target": [-6, 1.45, 3.6],
+      "fov": 30,
+      "size": "MCU",
+      "note": "Controcampo sul Pastore, dalla parte di Astolfo: raccoglie le sue reazioni.",
+      "environment": "valley"
+    },
+    "valley_astolfo_rev": {
+      "position": [-4.95, 1.5, 4.75],
+      "target": [-2.8, 1.45, 5.2],
+      "fov": 30,
+      "size": "MCU",
+      "note": "Controcampo su Astolfo, dalla parte del Pastore, stesso lato dell'asse.",
+      "environment": "valley"
+    },
+    "valley_orlando_ots": {
+      "environment": "valley",
+      "position": [5.45, 2.1, 3.95],
+      "target": [5.8, 2.0, -2],
+      "fov": 28,
+      "size": "OTS",
+      "note": "Sopra la spalla di Astolfo, Orlando sovrasta: il confronto è dal basso verso l'alto."
+    },
+    "valley_astolfo_mcu_or": {
+      "environment": "valley",
+      "position": [6.25, 1.5, -0.17],
+      "target": [4.6, 1.5, 1.6],
+      "fov": 30,
+      "size": "MCU",
+      "note": "Astolfo frontale davanti a Orlando: qui decide di partire. Fermo."
+    },
+    "valley_giovanni_ots": {
+      "environment": "valley",
+      "position": [-7.75, 2.8, 9.58],
+      "target": [-9.9, 2.75, 9.4],
+      "fov": 30,
+      "size": "MCU",
+      "faceLight": 0.15,
+      "note": "Giovanni a tre quarti, ad altezza d'occhi, dal lato della ruota: la lanterna del carro gli fa da luce chiave, calda."
+    },
+    "valley_chariot_two": {
+      "environment": "valley",
+      "position": [-5.85, 2.2, 6.22],
+      "target": [-8.95, 2.1, 10.15],
+      "fov": 32,
+      "size": "MS 2-shot",
+      "note": "Profilo a due dallo stesso lato del campo largo: Astolfo in basso a sinistra, Giovanni in alto a destra."
+    },
+    "ascent_two": {
+      "environment": "ascent",
+      "position": { "character": "astolfo", "offset": [1.01, 1.8, 2.22] },
+      "positionTo": { "character": "astolfo", "offset": [0.87, 1.75, 2.01] },
+      "target": { "character": "astolfo", "offset": [-0.36, 1.45, 0.25] },
+      "fov": 40,
+      "ease": "smooth",
+      "size": "MS",
+      "note": "Due figure da dentro la prua, sotto la guglia: la conversazione è un viaggio insieme, non un duello."
+    },
+    "ascent_giovanni_mcu": {
+      "environment": "ascent",
+      "position": { "character": "giovanni", "offset": [1.72, 1.95, 2.09] },
+      "target": { "character": "giovanni", "offset": [0.0, 1.78, 0.0] },
+      "fov": 26,
+      "size": "MCU",
+      "note": "Controcampo su Giovanni, dal lato di Astolfo: la stessa linea degli sguardi per tutto l'atto."
+    },
+    "ascent_astolfo_mcu": {
+      "environment": "ascent",
+      "position": { "character": "astolfo", "offset": [1.33, 1.85, 2.36] },
+      "target": { "character": "astolfo", "offset": [0.0, 1.62, 0.0] },
+      "fov": 26,
+      "size": "MCU",
+      "note": "Astolfo dal lato di Giovanni: campo e controcampo sullo stesso asse."
+    },
+    "ascent_giovanni_cu": {
+      "environment": "ascent",
+      "position": { "character": "giovanni", "offset": [1.63, 1.95, 2.03] },
+      "positionTo": { "character": "giovanni", "offset": [1.39, 1.92, 1.71] },
+      "target": { "character": "giovanni", "offset": [0.0, 1.82, 0.0] },
+      "fov": 22,
+      "ease": "smooth",
+      "size": "CU",
+      "note": "Il monologo di Giovanni: avvicinamento lentissimo, l'unico movimento dell'atto che non viene dal carro."
+    },
+    "ascent_reaction": {
+      "environment": "ascent",
+      "position": { "character": "astolfo", "offset": [0.95, 1.7, 2.14] },
+      "target": { "character": "astolfo", "offset": [-0.36, 1.5, 0.25] },
+      "fov": 38,
+      "size": "MS",
+      "note": "Reazione prima della rivelazione: vediamo i volti prima di vedere che cosa guardano."
+    },
+    "archive_astolfo_ots": {
+      "environment": "archive",
+      "position": { "character": "indice", "offset": [1.96, 2.15, 0.2] },
+      "target": { "character": "astolfo", "offset": [0, 1.45, 0] },
+      "fov": 27,
+      "size": "OTS",
+      "note": "Da sopra la spalla di Indice: lei guarda dall'alto, Astolfo è il richiedente allo sportello."
+    },
+    "archive_indice_ots": {
+      "environment": "archive",
+      "position": { "character": "astolfo", "offset": [0.01, 1.6, 1.55] },
+      "target": { "character": "indice", "offset": [0, 1.7, 0] },
+      "fov": 30,
+      "size": "OTS",
+      "note": "Da dietro Astolfo, dal basso: lo sportello visto da chi chiede."
+    },
+    "archive_jar": {
+      "environment": "archive",
+      "position": [3.2, 3.1, 0.6],
+      "positionTo": [3.45, 3.2, 0.1],
+      "target": [4.9, 3.35, -2.2],
+      "fov": 30,
+      "ease": "smooth",
+      "size": "INSERT",
+      "note": "L'ampolla di Astolfo: dettaglio, la cosa di cui si parla."
+    },
+    "shore_giovanni_ots": {
+      "environment": "shore",
+      "position": [1.49, 1.95, 5.82],
+      "target": [-2.8, 1.68, 2.4],
+      "fov": 30,
+      "size": "OTS",
+      "note": "Giovanni oltre la spalla di Astolfo: chi resta sul molo."
+    },
+    "shore_astolfo_ots": {
+      "environment": "shore",
+      "position": [-5.03, 2.0, 2.34],
+      "target": [0.2, 1.6, 4.0],
+      "fov": 30,
+      "size": "OTS",
+      "note": "Astolfo oltre la spalla di Giovanni: chi parte."
+    },
+    "shore_indice_mcu": {
+      "environment": "shore",
+      "position": { "character": "indice", "offset": [-1.1, 1.55, -2.7] },
+      "target": { "character": "indice", "offset": [0, 1.75, 0] },
+      "fov": 30,
+      "size": "MCU",
+      "note": "Indice dal lato della barca: consegna la lanterna come un modulo da firmare."
+    },
+    "sea_whale_ots": {
+      "environment": "sea",
+      "position": { "character": "astolfo", "offset": [-0.82, 1.7, -1.49] },
+      "target": { "character": "dimenticatore", "offset": [0.85, 3.6, 3.4] },
+      "fov": 36,
+      "size": "OTS",
+      "note": "Oltre la spalla di Astolfo, la balena e il suo unico occhio: il controcampo."
+    },
+    "sea_two": {
+      "environment": "sea",
+      "position": { "character": "astolfo", "offset": [-5.04, 2.4, 2.28] },
+      "positionTo": { "character": "astolfo", "offset": [-4.35, 2.2, 2.06] },
+      "target": { "character": "astolfo", "offset": [1.6, 1.9, -6.2] },
+      "fov": 42,
+      "ease": "smooth",
+      "size": "LS",
+      "note": "Il battesimo: entrambi nello stesso quadro, per la prima volta."
+    },
+    "carnival_astolfo_ots": {
+      "environment": "carnival",
+      "position": [2.69, 1.85, 2.78],
+      "target": { "character": "astolfo", "offset": [0, 1.5, 0] },
+      "fov": 28,
+      "size": "MCU",
+      "note": "Astolfo dal lato di Indice, appena fuori dai suoi anelli: chi offre una canzone a chi conta tutto.",
+      "faceLight": 0.4
+    },
+    "carnival_indice_cu": {
+      "environment": "carnival",
+      "position": { "character": "indice", "offset": [-1.2, 1.85, 2.33] },
+      "positionTo": { "character": "indice", "offset": [-0.99, 1.82, 1.98] },
+      "target": { "character": "indice", "offset": [0, 1.78, 0] },
+      "fov": 28,
+      "ease": "smooth",
+      "size": "CU",
+      "note": "Indice ride per la prima volta: avvicinamento lento sulla sorpresa."
+    },
+    "carnival_astolfo_g": {
+      "environment": "carnival",
+      "position": { "character": "astolfo", "offset": [-2.5, 1.7, -0.2] },
+      "target": { "character": "astolfo", "offset": [0, 1.5, 0] },
+      "fov": 30,
+      "size": "MCU",
+      "note": "Astolfo verso Giovanni: controcampo sullo stesso asse.",
+      "faceLight": 0.4
+    },
+    "dawn_orlando_ots": {
+      "environment": "dawn",
+      "position": [3.38, 1.9, 2.19],
+      "target": { "character": "orlando", "offset": [-0.3, 1.5, 0.2] },
+      "fov": 30,
+      "size": "OTS",
+      "note": "Orlando oltre la testa di Astolfo, dall'alto: chi si risveglia."
+    },
+    "dawn_astolfo_ots": {
+      "environment": "dawn",
+      "position": { "character": "astolfo", "offset": [2.17, 1.4, 0.61] },
+      "target": { "character": "astolfo", "offset": [0.3, 1.22, -0.15] },
+      "fov": 28,
+      "size": "MCU",
+      "note": "Astolfo di tre quarti dal lato di Orlando: chi racconta."
+    },
+    "dawn_astolfo_ms": {
+      "environment": "dawn",
+      "position": { "character": "astolfo", "offset": [-0.9, 1.15, 3.8] },
+      "positionTo": { "character": "astolfo", "offset": [-0.7, 1.2, 3.3] },
+      "target": { "character": "astolfo", "offset": [0, 1.45, 0] },
+      "fov": 32,
+      "ease": "smooth",
+      "size": "MS",
+      "note": "Astolfo parla a noi, appena dal basso; poi lo lasciamo al cielo."
     }
   }
 }

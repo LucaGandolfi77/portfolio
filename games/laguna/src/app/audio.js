@@ -4,7 +4,7 @@ const MODE = [0, 2, 3, 5, 7, 9, 10]; // dorian on D
 const deg = (d, base = 50) => base + MODE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
 const VOICE = { // instrument, motif in scale degrees, register
   bruna: ['legno', [0, 0, 4], 50], ettore: ['mantice', [4, 5, 4, 7], 50], olmo: ['flauto', [7, 9, 8, 11, 9], 62], ide: ['corda', [4, 2, 1, 0], 50],
-  vasco: ['vetro', [9, 7, 8], 62], mirta: ['corda', [0, 2, 4, 2], 50], nives: ['vetro', [4, 0, 1, -3], 62], tu: ['aria', [0, 4], 50]
+  vasco: ['vetro', [9, 7, 8], 62], mirta: ['corda', [0, 2, 4, 2], 50], nives: ['vetro', [4, 0, 1, -3], 62], dora: ['legno', [0, 2, 4, 7], 50], zeno: ['flauto', [0, 0, 4, 3], 50], tosca: ['mantice', [7, 6, 7, 4], 62], tu: ['aria', [0, 4], 50]
 };
 const CHORDS = [[0, 4, 9], [3, 7, 12], [-1, 3, 8], [1, 5, 10], [0, 4, 9], [-2, 2, 7]];
 
@@ -64,6 +64,7 @@ export class Audio {
   play(k, n = 0) {
     if (!this.ctx) return; const t = this.ctx.currentTime + 0.005, S = this.sfx, T = (f, d, dur, v, ty, w = 0.3) => this.tone(f, t + d, dur, v, ty, S, w);
     if (k === 'bell') { for (let i = 0; i <= n; i++) for (const [r, v, dd] of [[1, 0.22, 3.4], [2.01, 0.14, 2.2], [2.42, 0.1, 1.6], [3.02, 0.07, 1], [0.5, 0.12, 3.8]]) this.tone(294 * r, t + i * 0.85, dd, v, 'flat', S, 0.6); }
+    else if (k === 'fifth' || k === 'faint') { const v = k === 'fifth' ? 0.24 : 0.07; for (const [r, a, dd] of [[1, 1, 5], [2.01, 0.55, 3.2], [2.42, 0.4, 2.2], [0.5, 0.7, 6]]) this.tone(196 * r, t, dd, v * a, 'flat', S, 0.9); }
     else if (k === 'got') { T(N(deg(7 + n % 3)), 0, 0.4, 0.2, 'legno'); T(N(deg(11)), 0.08, 0.5, 0.14, 'corda'); }
     else if (k === 'knot') [7, 9, 11, 14].forEach((d, i) => T(N(deg(d)), i * 0.09, 1.1, 0.15, 'corda', 0.8));
     else if (k === 'drew') [4, 7, 8, 11].forEach((d, i) => T(N(deg(d, 62)), i * 0.12, 1.3, 0.1, 'vetro', 0.8));

@@ -17,6 +17,7 @@ const ICON = {
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 let stage, bench, cur, raf = 0, last = 0, pointer = null, ghost = null, wake = 1, saved = 0, slow = 0, frames = 0, token = 0, rest = null, hand = null, handT = 0;
 const save = () => { try { localStorage.setItem(L.SAVE_KEY, JSON.stringify(game.s)); } catch { /* private mode */ } saved = performance.now(); };
+game.save = save;
 const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
 /* ---------------------------------------------------------------- the page */
@@ -84,6 +85,7 @@ function stop() { if (ghost) { if (ghost.on) cur.up(ghost.p); ghost = null; $('#
 /* arrows move the hand, space presses: every step can be played without touching the screen */
 function key(e) {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], sp = e.key === ' '; if (!d && !sp || $('dialog[open]')) return; e.preventDefault(); if (ghost) stop(); snd.unlock();
+  if (sp && game.s.served) { if (!e.repeat) cur.bite(); return; } /* at supper the space bar takes a spoonful, the arrows draw */
   const at = (x, z) => { if (game.s.served) return { x: 0, z: 0, px: x, py: z }; const q = stage.screen(x, cur.height(), z); return { x, z, px: q.x, py: q.y }; };
   const from = hand?.p || (game.s.served ? at(stage.w / 2, stage.free.y + stage.free.h * 0.35) : (() => { const q = cur.start?.() || (cur.snap ? null : { x: 0.3, z: 0.3 }) || { x: 0, z: 0 }; const c = cur.snap?.(0, q) || q; return at(c.x, c.z); })());
   const near = cur.snap?.(0, from);

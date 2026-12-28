@@ -32,6 +32,7 @@ export const drop = () => { tone(240, 95, 0.13, 0.22); puff(500, 0.09, 0.2); };
 export const tock = () => { tone(520, 190, 0.07, 0.2, 'triangle'); puff(900, 0.05, 0.3); };
 export const splash = () => { puff(700, 0.35, 0.5, 0.6); tone(330, 120, 0.2, 0.15); };
 export const bubble = () => tone(170 + Math.random() * 190, 420 + Math.random() * 260, 0.07 + Math.random() * 0.05, 0.035);
+export const clink = () => { tone(2150, 2120, 0.22, 0.035); tone(3480, 3450, 0.12, 0.014); puff(620, 0.12, 0.14); };
 export const page = () => puff(1900, 0.22, 0.35, 0.5);
 /* warm plucked notes: the work of the hands slowly plays a small tune of its own */
 const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 7, 4, 2, 0, -5, -3, 0];
