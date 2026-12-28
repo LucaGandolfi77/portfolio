@@ -1,66 +1,289 @@
-const I18N = {
-  it: {
-    appTitle: 'Hourly Wellness',
-    subtitle: '60 secondi di respiro',
-    home: 'Home',
-    stats: 'Statistiche',
-    settings: 'Impostazioni',
-    dailyStreak: 'Serie giornaliera',
-    totalBreaks: 'Pause totali',
-    lastBreak: 'Ultima pausa',
-    minutesSaved: 'Minuti risparmiati',
-    weeklyView: 'Visualizzazione settimanale',
-    weekHint: '● = pausa completata  ·  · = nessun dato',
-    notifFrequency: 'Frequenza notifiche',
-    theme: 'Tema',
-    sound: 'Suoni',
-    resetStats: 'Reset statistiche',
-    permTitle: 'Accesso al microfono',
-    permDesc: 'Il widget può ricordarti una pausa di respirazione ogni ora con notifiche locali. Nessun dato lascia il tuo dispositivo.',
-    permAllow: 'Consenti',
-    permSkip: 'Non ora',
-    installText: 'Installa Hourly Wellness',
-    installBtn: 'Installa',
-    installDismiss: 'No grazie',
-  },
+/* Hourly Wellness — EN/IT strings and DOM translation helpers. */
+
+export const STR = {
   en: {
+    skip: 'Skip to content',
     appTitle: 'Hourly Wellness',
-    subtitle: '60-second breathing break',
-    home: 'Home',
-    stats: 'Stats',
-    settings: 'Settings',
-    dailyStreak: 'Daily streak',
-    totalBreaks: 'Total breaks',
-    lastBreak: 'Last break',
-    minutesSaved: 'Minutes saved',
-    weeklyView: 'Weekly view',
-    weekHint: '● = break completed  ·  · = no data',
-    notifFrequency: 'Notification frequency',
-    theme: 'Theme',
-    sound: 'Sounds',
-    resetStats: 'Reset stats',
-    permTitle: 'Microphone access',
-    permDesc: 'The widget can remind you to take a breathing break every hour with local notifications. No data leaves your device.',
-    permAllow: 'Allow',
-    permSkip: 'Not now',
+    tagline: 'A 60-second breath every hour',
+    heroKicker: 'On-device · calm breaks',
+    heroTitle: 'One minute to reset.',
+    heroText: 'A gentle breathing break every hour to clear your head and rebuild focus. No account, no microphone, no uploads.',
+    navLabel: 'Sections',
+    tabHome: 'Home',
+    tabStats: 'Stats',
+    tabSettings: 'Settings',
+    nextBreakIn: 'Next break in {time}',
+    remindersOff: 'Reminders off',
+    nextBreakShort: 'Next {time}',
+    inSession: 'Breathing…',
+    pausedChip: 'Paused',
+    widgetEyebrow: '60-SECOND RESET',
+    widgetTitle: 'Take a breath',
+    orbIdleTitle: 'Breathe',
+    orbIdleSub: '60 seconds for you',
+    orbInhale: 'Inhale',
+    orbExhale: 'Exhale',
+    orbDone: 'Done',
+    startBreak: 'Start 60s break',
+    breathingPattern: '4s inhale · 6s exhale · 6 cycles',
+    cycleProgress: 'Cycle {current} of {total}',
+    todayBreaks: 'Breaks today',
+    totalBreaksLabel: 'Total breaks',
+    mindfulMinutes: 'Mindful minutes',
+    lastBreakLabel: 'Last break',
+    minutesValue: '{n} min',
+    never: '—',
+    reminderTitle: 'Gentle hourly reminders',
+    reminderText: 'Let the app nudge you when it is time to breathe. Everything stays on this device.',
+    enableReminders: 'Enable reminders',
+    notNow: 'Not now',
+    reminderDenied: 'Notifications are blocked in the browser settings.',
+    reminderUnsupported: 'This browser does not support notifications.',
+    reminderGranted: 'Reminders enabled',
+    reminderDefault: 'Not enabled yet',
+    reminderStatusLabel: 'Status',
+    statusGranted: 'Enabled',
+    statusDenied: 'Blocked',
+    statusDefault: 'Not enabled',
+    statusUnsupported: 'Unavailable',
+    reminderTest: 'Send test notification',
+    testSent: 'Test notification sent',
+    howTitle: 'How it works',
+    how1Title: 'Sit comfortably',
+    how1Text: 'Relax your shoulders and let your phone or desk stay still.',
+    how2Title: 'Follow the orb',
+    how2Text: 'Inhale for 4 seconds, exhale for 6. The orb expands and settles with you.',
+    how3Title: 'Return to your hour',
+    how3Text: 'One minute is enough to feel clearer. Repeat at the next chime.',
+    privacyNote: 'Everything stays on this device. No microphone, no audio files, no uploads.',
+    statsTitle: 'Your calm in numbers',
+    streakCard: 'Day streak',
+    totalBreaksCard: 'Total breaks',
+    minutesCard: 'Mindful minutes',
+    lastBreakCard: 'Last break',
+    weekTitle: 'Last 7 days',
+    weekSummary: '{active} active days · {breaks} breaks',
+    weekEmpty: 'No breaks yet this week. Start with one minute.',
+    today: 'Today',
+    breakCount: '{n}',
+    statsHint: 'A streak counts consecutive local days with at least one completed break.',
+    resetStats: 'Reset statistics',
+    settingsTitle: 'Preferences',
+    remindersSection: 'Reminders',
+    frequencyLabel: 'Reminder frequency',
+    freq1h: 'Every hour',
+    freq2h: 'Every 2 hours',
+    freq3h: 'Every 3 hours',
+    freqOff: 'Off',
+    frequencyHint: 'Reminders follow the clock: top of the hour, even hours or multiples of three.',
+    soundSection: 'Sound',
+    soundLabel: 'Gentle guide sounds',
+    soundHint: 'Soft cues on start, phase changes and completion. Generated on-device, no microphone or audio files.',
+    notificationsSection: 'Notifications',
+    notificationsHint: 'The browser asks for permission only when you tap Enable. Reminders fire while the app is open; supported browsers may schedule them with the system.',
+    dataSection: 'Data',
+    resetHint: 'Clears your breaks, streak and weekly history on this device.',
+    shellHint: 'Theme and language are managed from the site menu at the top.',
+    resetConfirmTitle: 'Reset all statistics?',
+    resetConfirmText: 'Your breaks, streak and weekly history will be deleted from this device. This cannot be undone.',
+    cancel: 'Cancel',
+    confirmReset: 'Reset',
+    resetDone: 'Statistics reset',
     installText: 'Install Hourly Wellness',
     installBtn: 'Install',
     installDismiss: 'No thanks',
+    installUnavailable: 'Installation is not available in this browser.',
+    notifyTitle: 'Time for a breath',
+    notifyBody: 'Take 60 seconds to breathe and reset your focus.',
+    notifyTestTitle: 'Hourly Wellness test',
+    notifyTestBody: 'Notifications are working. A gentle nudge will arrive at the next slot.',
+    focusKicker: '60-second break',
+    pause: 'Pause',
+    resume: 'Resume',
+    endSession: 'End',
+    sessionPaused: 'Paused — take your time',
+    inhaleCue: 'Inhale slowly',
+    exhaleCue: 'Exhale slowly',
+    secondsUnit: '{n}s',
+    remainingLabel: '{time} left',
+    cycleLabel: 'Cycle {current}/{total}',
+    earlyEndToast: 'Session ended early — streak unchanged',
+    completedTitle: 'Beautiful breath',
+    completedText: 'One minute just for you. Your day streak is now {streak}.',
+    completedTotal: 'Total breaks: {total}',
+    done: 'Done',
+    viewStats: 'View stats',
+    close: 'Close',
+    orbAriaIdle: 'Breathing orb. Start a 60-second break when you are ready.',
+    orbAriaBreathing: 'Breathing guide: {phase}, {seconds} seconds left in this phase.',
+    progressLabel: 'Breathing progress',
+    settings: 'Settings',
+    footer: 'Hourly Wellness · local-first, no tracking',
+    footerProjects: 'All projects'
+  },
+  it: {
+    skip: 'Vai al contenuto',
+    appTitle: 'Hourly Wellness',
+    tagline: 'Un respiro di 60 secondi ogni ora',
+    heroKicker: 'Sul dispositivo · pause calme',
+    heroTitle: 'Un minuto per ricominciare.',
+    heroText: 'Una pausa di respirazione ogni ora per schiarire la mente e ritrovare la concentrazione. Nessun account, nessun microfono, nessun upload.',
+    navLabel: 'Sezioni',
+    tabHome: 'Home',
+    tabStats: 'Statistiche',
+    tabSettings: 'Impostazioni',
+    nextBreakIn: 'Prossima pausa tra {time}',
+    remindersOff: 'Promemoria disattivati',
+    nextBreakShort: 'Tra {time}',
+    inSession: 'Respira…',
+    pausedChip: 'In pausa',
+    widgetEyebrow: 'PAUSA DI 60 SECONDI',
+    widgetTitle: 'Fai un respiro',
+    orbIdleTitle: 'Respira',
+    orbIdleSub: '60 secondi per te',
+    orbInhale: 'Inspira',
+    orbExhale: 'Espira',
+    orbDone: 'Fatto',
+    startBreak: 'Inizia pausa 60s',
+    breathingPattern: '4s inspira · 6s espira · 6 cicli',
+    cycleProgress: 'Ciclo {current} di {total}',
+    todayBreaks: 'Pause oggi',
+    totalBreaksLabel: 'Pause totali',
+    mindfulMinutes: 'Minuti di respiro',
+    lastBreakLabel: 'Ultima pausa',
+    minutesValue: '{n} min',
+    never: '—',
+    reminderTitle: 'Promemoria gentili ogni ora',
+    reminderText: 'Lascia che l’app ti ricordi quando è il momento di respirare. Tutto resta su questo dispositivo.',
+    enableReminders: 'Attiva promemoria',
+    notNow: 'Non ora',
+    reminderDenied: 'Le notifiche sono bloccate nelle impostazioni del browser.',
+    reminderUnsupported: 'Questo browser non supporta le notifiche.',
+    reminderGranted: 'Promemoria attivati',
+    reminderDefault: 'Non ancora attivati',
+    reminderStatusLabel: 'Stato',
+    statusGranted: 'Attivi',
+    statusDenied: 'Bloccati',
+    statusDefault: 'Non attivati',
+    statusUnsupported: 'Non disponibili',
+    reminderTest: 'Invia notifica di prova',
+    testSent: 'Notifica di prova inviata',
+    howTitle: 'Come funziona',
+    how1Title: 'Mettiti comodo',
+    how1Text: 'Rilascia le spalle e lascia fermo telefono o scrivania.',
+    how2Title: 'Segui l’orb',
+    how2Text: 'Inspira per 4 secondi, espira per 6. L’orb si espande e si rilassa con te.',
+    how3Title: 'Torna alla tua ora',
+    how3Text: 'Un minuto basta per sentirti più lucido. Ripeti al prossimo promemoria.',
+    privacyNote: 'Tutto resta su questo dispositivo. Nessun microfono, nessun file audio, nessun upload.',
+    statsTitle: 'La tua calma in numeri',
+    streakCard: 'Serie di giorni',
+    totalBreaksCard: 'Pause totali',
+    minutesCard: 'Minuti di respiro',
+    lastBreakCard: 'Ultima pausa',
+    weekTitle: 'Ultimi 7 giorni',
+    weekSummary: '{active} giorni attivi · {breaks} pause',
+    weekEmpty: 'Nessuna pausa questa settimana. Inizia con un minuto.',
+    today: 'Oggi',
+    breakCount: '{n}',
+    statsHint: 'La serie conta i giorni locali consecutivi con almeno una pausa completata.',
+    resetStats: 'Reset statistiche',
+    settingsTitle: 'Preferenze',
+    remindersSection: 'Promemoria',
+    frequencyLabel: 'Frequenza promemoria',
+    freq1h: 'Ogni ora',
+    freq2h: 'Ogni 2 ore',
+    freq3h: 'Ogni 3 ore',
+    freqOff: 'Disattivati',
+    frequencyHint: 'I promemoria seguono l’orologio: allo scoccare dell’ora, alle ore pari o ai multipli di tre.',
+    soundSection: 'Suono',
+    soundLabel: 'Suoni guida delicati',
+    soundHint: 'Cue morbidi su avvio, cambio fase e fine. Generati sul dispositivo, senza microfono né file audio.',
+    notificationsSection: 'Notifiche',
+    notificationsHint: 'Il browser chiede il permesso solo quando tocchi Attiva. I promemoria partono con l’app aperta; i browser compatibili possono pianificarli con il sistema.',
+    dataSection: 'Dati',
+    resetHint: 'Cancella pause, serie e cronologia settimanale su questo dispositivo.',
+    shellHint: 'Tema e lingua si gestiscono dal menu del sito in alto.',
+    resetConfirmTitle: 'Resettare tutte le statistiche?',
+    resetConfirmText: 'Pause, serie e cronologia settimanale verranno eliminate da questo dispositivo. L’operazione non si può annullare.',
+    cancel: 'Annulla',
+    confirmReset: 'Resetta',
+    resetDone: 'Statistiche resettate',
+    installText: 'Installa Hourly Wellness',
+    installBtn: 'Installa',
+    installDismiss: 'No grazie',
+    installUnavailable: 'L’installazione non è disponibile in questo browser.',
+    notifyTitle: 'È il momento di respirare',
+    notifyBody: 'Prenditi 60 secondi per respirare e ricaricare la concentrazione.',
+    notifyTestTitle: 'Hourly Wellness — prova',
+    notifyTestBody: 'Le notifiche funzionano. Un promemoria gentile arriverà al prossimo slot.',
+    focusKicker: 'Pausa di 60 secondi',
+    pause: 'Pausa',
+    resume: 'Riprendi',
+    endSession: 'Termina',
+    sessionPaused: 'In pausa — prenditi il tuo tempo',
+    inhaleCue: 'Inspira lentamente',
+    exhaleCue: 'Espira lentamente',
+    secondsUnit: '{n}s',
+    remainingLabel: '{time} rimanenti',
+    cycleLabel: 'Ciclo {current}/{total}',
+    earlyEndToast: 'Sessione interrotta — serie invariata',
+    completedTitle: 'Bel respiro',
+    completedText: 'Un minuto solo per te. La tua serie di giorni è ora {streak}.',
+    completedTotal: 'Pause totali: {total}',
+    done: 'Fatto',
+    viewStats: 'Vedi statistiche',
+    close: 'Chiudi',
+    orbAriaIdle: 'Orb del respiro. Inizia una pausa di 60 secondi quando vuoi.',
+    orbAriaBreathing: 'Guida al respiro: {phase}, {seconds} secondi rimanenti in questa fase.',
+    progressLabel: 'Avanzamento del respiro',
+    settings: 'Impostazioni',
+    footer: 'Hourly Wellness · locale, senza tracciamento',
+    footerProjects: 'Tutti i progetti'
   }
 };
 
-function applyLang() {
-  const lang = (localStorage.getItem('hww_lang') || 'it');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    const val = (I18N[lang] || I18N.it)[key];
-    if (val !== undefined) el.textContent = val;
-  });
-  document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    const key = el.getAttribute('data-i18n-html');
-    const val = (I18N[lang] || I18N.it)[key];
-    if (val !== undefined) el.innerHTML = val;
-  });
+let current = 'en';
+
+export function detectLang() {
+  try {
+    const shell = typeof window !== 'undefined' && window.ProjectShell && window.ProjectShell.getLang
+      ? window.ProjectShell.getLang()
+      : '';
+    const stored = localStorage.getItem('hww_lang') || localStorage.getItem('pf.lang') || localStorage.getItem('site_lang');
+    const candidate = shell || (typeof window !== 'undefined' && window.__PROJECT_LANG__) || stored || (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'en';
+    return /^it/i.test(candidate) ? 'it' : 'en';
+  } catch (e) {
+    return 'en';
+  }
 }
 
-document.addEventListener('DOMContentLoaded', applyLang);
+export function initLang(lang) {
+  current = lang === 'it' ? 'it' : 'en';
+  if (typeof document !== 'undefined') document.documentElement.lang = current;
+  return current;
+}
+
+export function getLang() { return current; }
+
+export function setLang(lang) {
+  current = lang === 'it' ? 'it' : 'en';
+  if (typeof document !== 'undefined') document.documentElement.lang = current;
+  try { localStorage.setItem('hww_lang', current); } catch (e) {}
+  return current;
+}
+
+export function t(key, vars) {
+  let text = (STR[current] && STR[current][key]) ?? STR.en[key] ?? key;
+  if (vars && typeof text === 'string') {
+    for (const [k, v] of Object.entries(vars)) text = text.replaceAll('{' + k + '}', String(v));
+  }
+  return text;
+}
+
+export function applyStatic(root = document) {
+  root.querySelectorAll?.('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll?.('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  root.querySelectorAll?.('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  root.querySelectorAll?.('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+}

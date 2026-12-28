@@ -2,6 +2,43 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- Procedural Blender 5.3 pipeline (`blender/build_dumb_phone.py`) rebuilding all
+  five handsets from scratch: beveled bodies, matte face panels, recessed LCD
+  glass, sculpted keys with printed legends, speaker slots, LED, QWERTY rows,
+  trackpad, clamshell hinge and outer cover display, six physical finishes.
+- 42 Blender-rendered front plates (open handsets × 6 finishes + closed states
+  for Slide and Clam), 5 GLB models plus closed shell variants, 3/4 stills and
+  `models3d/layout.json` with normalized LCD, cover and control rectangles.
+- Full-screen Device Studio: Three.js GLB viewer with drag/arrow rotation,
+  live finish switching through named materials, “Use this handset” and a
+  Blender still fallback for WebGL-less or reduced-motion environments.
+- New Blender hero image, Open Graph render/card, PWA icons (any, maskable,
+  apple-touch) and an updated vector app icon.
+- New LCD presentation: larger screens, glass reflections, container-scaled
+  typography across Classic, Metro, Pocket, Glass and Terminal modes.
+
+### Changed
+
+- Complete hardware layer rewrite: the CSS-sculpted phone shell was replaced
+  by Blender plates with transparent semantic hit areas positioned from the
+  exported layout JSON, so keyboard, ARIA labels and touch controls stay
+  accessible while pressed/focus states remain in the DOM.
+- Split hardware and viewer logic into `js/hardware.js` and
+  `js/device-studio.js`; new `.hardware` plate stack, caption, studio overlay
+  and updated service worker precache (plates, layout, GLBs, Three.js vendor).
+- Rebuilt icons, manifest screenshots, Open Graph/Twitter metadata and README
+  with the Blender regeneration workflow.
+- Version bumped to 0.5.0 (Beta); all 0.3/0.4 saves continue to migrate.
+
+### Removed
+
+- Old 12-frame PNG turntables and the static Admire device screen; replaced by
+  the live Device Studio and WebP plates.
+
 ## [Unreleased]
 
 ## [0.4.0] - 2026-12-15

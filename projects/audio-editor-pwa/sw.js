@@ -1,26 +1,42 @@
 // versioning:start
 const __VERSIONED_APP_ID = "audio-editor-pwa";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["audio-editor-v1"];
 const __VERSIONED_LEGACY_PREFIXES = ["audio-editor-"];
 // versioning:end
 
-// Cache cleanup: delete only older versions of THIS app's cache (same name
-// stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
-// (lucagandolfi77.github.io) and their caches must not be touched.
 /* ===================================================
-   🎚 Audio Editor PWA — Service Worker
-   Cache-first: l'app offline funziona su localhost/https;
-   via file:// funziona comunque senza caching.
+   Audio Editor PWA — Service Worker
+   Network-first per la shell (così un deploy non lascia
+   JS/CSS vecchi in cache), fallback alla copia precache
+   per l'uso offline. L'audio dell'utente vive in IndexedDB.
    =================================================== */
 const CACHE = __VERSIONED_CACHE_NAME;
+const TURNTABLE = Array.from(
+  { length: 24 },
+  (_, i) => `./assets/audio/turntable/audio-prism-${String(i).padStart(2, '0')}.webp`
+);
 const ASSETS = [
   './',
   './index.html',
   './style.css',
-  './app.js',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/og-image.png',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js',
+  './js/i18n.js',
+  './js/glass.js',
+  './js/stage.js',
+  './js/app.js',
   './project.js',
   './wav.js',
   './mp3.js',
@@ -30,9 +46,14 @@ const ASSETS = [
   './st-global.js',
   './vendor/lame.min.js',
   './vendor/soundtouch.min.js',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  './models3d/audio-prism.glb',
+  './assets/audio/hero.webp',
+  './assets/audio/og.webp',
+  './assets/audio/state-idle.webp',
+  './assets/audio/state-playing.webp',
+  './assets/audio/state-rendering.webp',
+  './assets/audio/state-error.webp',
+  ...TURNTABLE,
 ];
 
 self.addEventListener('install', (e) => {
@@ -44,24 +65,55 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.replace(/-[^-]*$/, '') === CACHE.replace(/-[^-]*$/, '')).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys
+          .filter((k) => k !== CACHE && k.startsWith(`${__VERSIONED_APP_ID}--`))
+          .map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(e.request)
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'));
-    })
+        .catch(async () => (await caches.match('./index.html')) || (await caches.match(req)) || Response.error())
+    );
+    return;
+  }
+
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.destination === 'document') {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      })
   );
 });
 

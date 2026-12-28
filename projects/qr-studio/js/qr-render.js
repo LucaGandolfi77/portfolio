@@ -243,7 +243,10 @@ function cornerRadiiPath(ctx, x, y, w, h, radii) {
   ctx.closePath();
 }
 
-function paintShape(ctx, shape, scale) {
+/* Adds one shape to the current path without filling it. Solid shapes are
+   painted together in one pass; rings are painted together in a second
+   even-odd pass, cutting ~1500 draw calls down to two. */
+function traceShape(ctx, shape, scale) {
   const snap = (value) => Math.round(value * scale);
   const snapSize = (value) => Math.max(1, Math.round(value * scale));
 
@@ -253,20 +256,17 @@ function paintShape(ctx, shape, scale) {
       const y = snap(shape.y);
       const w = Math.max(1, snap(shape.x + shape.w) - x);
       const h = Math.max(1, snap(shape.y + shape.h) - y);
-      ctx.beginPath();
       if (shape.radii) {
         cornerRadiiPath(ctx, x, y, w, h, shape.radii.map((radius) => snap(radius)));
       } else {
         roundRectPath(ctx, x, y, w, h, snap(shape.rx || 0));
       }
-      ctx.fill();
-      break;
+      return true;
     }
     case 'circle': {
-      ctx.beginPath();
+      ctx.moveTo(snap(shape.cx) + snapSize(shape.r), snap(shape.cy));
       ctx.arc(snap(shape.cx), snap(shape.cy), snapSize(shape.r), 0, Math.PI * 2);
-      ctx.fill();
-      break;
+      return true;
     }
     case 'ringRect': {
       const x = snap(shape.x);
@@ -274,9 +274,8 @@ function paintShape(ctx, shape, scale) {
       const w = Math.max(1, snap(shape.x + shape.w) - x);
       const h = Math.max(1, snap(shape.y + shape.h) - y);
       const thickness = Math.min(snapSize(shape.thickness), Math.floor(Math.min(w, h) / 2));
-      if (thickness <= 0) break;
+      if (thickness <= 0) return false;
       const radius = Math.max(0, snap(shape.rx || 0));
-      ctx.beginPath();
       roundRectPath(ctx, x, y, w, h, Math.min(radius, Math.floor(Math.min(w, h) / 2)));
       roundRectPath(
         ctx,
@@ -286,22 +285,21 @@ function paintShape(ctx, shape, scale) {
         Math.max(1, h - thickness * 2),
         Math.max(0, radius - thickness)
       );
-      ctx.fill('evenodd');
-      break;
+      return true;
     }
     case 'ringCircle': {
       const cx = snap(shape.cx);
       const cy = snap(shape.cy);
       const radius = snapSize(shape.r);
       const thickness = Math.min(snapSize(shape.thickness), radius);
-      ctx.beginPath();
+      ctx.moveTo(cx + radius, cy);
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.moveTo(cx + Math.max(0, radius - thickness), cy);
       ctx.arc(cx, cy, Math.max(0, radius - thickness), 0, Math.PI * 2, true);
-      ctx.fill('evenodd');
-      break;
+      return true;
     }
     default:
-      break;
+      return false;
   }
 }
 
@@ -321,7 +319,10 @@ export function drawCanvas(canvas, matrix, options = {}) {
   const fg = sanitizeColor(options.fg, '#0a0d16');
   const bg = sanitizeColor(options.bg, '#ffffff');
   const transparent = Boolean(options.transparent);
-  const { total, shapes } = buildShapes(matrix, options);
+  const prepared = options.prepared && Array.isArray(options.prepared.shapes)
+    ? options.prepared
+    : buildShapes(matrix, options);
+  const { total, shapes } = prepared;
   const scale = size / total;
 
   canvas.width = size;
@@ -335,8 +336,53 @@ export function drawCanvas(canvas, matrix, options = {}) {
   ctx.strokeStyle = fg;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
-  for (const shape of shapes) paintShape(ctx, shape, scale);
+
+  ctx.beginPath();
+  let hasSolid = false;
+  for (const shape of shapes) {
+    if (shape.kind === 'rect' || shape.kind === 'circle') {
+      if (traceShape(ctx, shape, scale)) hasSolid = true;
+    }
+  }
+  if (hasSolid) ctx.fill();
+
+  ctx.beginPath();
+  let hasRing = false;
+  for (const shape of shapes) {
+    if (shape.kind === 'ringRect' || shape.kind === 'ringCircle') {
+      if (traceShape(ctx, shape, scale)) hasRing = true;
+    }
+  }
+  if (hasRing) ctx.fill('evenodd');
+
   return { size, total, shapeCount: shapes.length };
+}
+
+/* --------------------------------------------------------------- contrast */
+
+export function relativeLuminance(color) {
+  const match = /^#([0-9a-f]{3,8})$/i.exec(String(color || '').trim());
+  if (!match) return null;
+  let raw = match[1];
+  if (raw.length === 3 || raw.length === 4) {
+    raw = raw.slice(0, 3).split('').map((ch) => ch + ch).join('');
+  } else {
+    raw = raw.slice(0, 6);
+  }
+  const channels = [0, 2, 4].map((offset) => {
+    const value = parseInt(raw.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+export function contrastRatio(fg, bg) {
+  const a = relativeLuminance(fg);
+  const b = relativeLuminance(bg);
+  if (a === null || b === null) return null;
+  const light = Math.max(a, b);
+  const dark = Math.min(a, b);
+  return (light + 0.05) / (dark + 0.05);
 }
 
 function rectPathData(x, y, w, h, radii) {

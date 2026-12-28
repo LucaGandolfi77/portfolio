@@ -252,3 +252,52 @@ test('storage: cronologia, dedupe e impostazioni', async () => {
   storage.clearHistory();
   assert.deepEqual(storage.loadHistory(), []);
 });
+
+test('campi vuoti o non validi non generano payload fantasma', () => {
+  assert.equal(buildGeoPayload({}), '');
+  assert.equal(buildGeoPayload({ lat: '', lng: '' }), '');
+  assert.equal(buildGeoPayload({ lat: '45.46', lng: '' }), '');
+  assert.equal(buildGeoPayload({ lat: '', lng: '9.19' }), '');
+  assert.equal(buildGeoPayload({ lat: '91', lng: '9' }), '');
+  assert.equal(buildGeoPayload({ lat: '45', lng: '-181' }), '');
+  assert.equal(buildGeoPayload({ lat: 'abc', lng: '9' }), '');
+  assert.equal(buildGeoPayload({ lat: '0', lng: '0' }), 'geo:0,0?q=0,0');
+  assert.equal(buildGeoPayload({ lat: '-90', lng: '180' }), 'geo:-90,180?q=-90,180');
+
+  assert.equal(buildPhonePayload('abc'), '');
+  assert.equal(buildPhonePayload('+'), '');
+  assert.equal(buildPhonePayload('+39 333 123 4567'), 'tel:+393331234567');
+  assert.equal(buildSmsPayload({ phone: 'n/d', message: 'ciao' }), '');
+  assert.equal(buildSmsPayload({ phone: '+39 333', message: 'ciao' }), 'sms:+39333?body=ciao');
+
+  assert.equal(buildPayload('text', { text: '   \n  ' }), '');
+  assert.equal(buildPayload('text', { text: '  ciao  ' }), '  ciao  ');
+  assert.equal(buildPayload('geo', { lat: '', lng: '' }), '');
+});
+
+test('storage: data non valida normalizzata e fallimento di scrittura segnalato', async () => {
+  const map = new Map();
+  const working = {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: (key) => map.delete(key),
+    clear: () => map.clear()
+  };
+  globalThis.localStorage = working;
+  const storage = await import('../js/storage.js?storage-extra');
+  storage.clearHistory();
+  map.set('pf.qr.history', JSON.stringify([{ data: 'ciao', createdAt: 1e20 }]));
+  const loaded = storage.loadHistory();
+  assert.equal(loaded.length, 1);
+  assert.ok(Number.isFinite(loaded[0].createdAt));
+  assert.ok(Math.abs(loaded[0].createdAt) < 8.64e15);
+  assert.ok(!Number.isNaN(new Date(loaded[0].createdAt).getTime()));
+
+  globalThis.localStorage = {
+    ...working,
+    setItem: () => { throw new Error('QuotaExceededError'); }
+  };
+  const result = storage.addHistoryItem({ type: 'text', data: 'nuovo', label: 'nuovo' });
+  assert.equal(result.persisted, false);
+  globalThis.localStorage = working;
+});

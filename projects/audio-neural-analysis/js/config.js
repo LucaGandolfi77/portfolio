@@ -1,0 +1,143 @@
+/* Audio Neural Analysis — configuration, palette and bilingual strings */
+
+export const GENRE_ORDER = ['rock', 'classical', 'jazz', 'electronic'];
+
+export const GENRE_NAMES = {
+  rock: 'Rock',
+  classical: 'Classical',
+  jazz: 'Jazz',
+  electronic: 'Electronic'
+};
+
+export const GENRE_COLORS = {
+  rock: '#ff6b35',
+  classical: '#a855f7',
+  jazz: '#2dd4a0',
+  electronic: '#00d4ff'
+};
+
+export const FEATURE_KEYS = [
+  'bass', 'lowMid', 'mid', 'highMid', 'air',
+  'centroid', 'rolloff', 'flux', 'zcr', 'spread', 'hilo', 'flatness'
+];
+
+export const STR = {
+  en: {
+    eyebrow: 'ON-DEVICE AUDIO AI',
+    welcomeDesc: 'Capture your microphone or play an audio file. A tiny neural network classifies the genre in real time — rock, classical, jazz or electronic — while a glass neural core and its spectrum halo react to every sound.',
+    enableMic: 'Enable microphone',
+    chooseFile: 'Choose audio file',
+    playDemo: 'Play demo signal',
+    privacy: 'Audio is processed locally in your browser. Nothing is recorded or uploaded.',
+    welcomeFoot: 'Web Audio API · 12 spectral features · 12→16→4 network · works offline',
+    welcomeModel: 'Tiny neural network',
+    featureFft: 'FFT 512',
+    feature12: '12 spectral features',
+    featureNet: '12→16→4',
+    featureOnDevice: 'On-device',
+    training: 'Training model',
+    modelReady: 'AI ready',
+    modelError: 'AI error',
+    genre: 'Genre',
+    confidence: 'Confidence',
+    time: 'Time',
+    lang: 'Language',
+    info: 'How it works',
+    backHome: 'Back to welcome',
+    genres: 'Genres',
+    playGenreDemo: 'Play {genre} demo loop',
+    network: 'Neural network',
+    inputLabel: 'FEATURES 12',
+    hiddenLabel: 'HIDDEN 16',
+    outputLabel: 'GENRES 4',
+    mic: 'Mic',
+    file: 'File',
+    stop: 'Stop',
+    sourceIdle: 'Ready — tap a genre token or start the mic',
+    sourceMic: 'Listening to the microphone',
+    sourceFile: 'Playing {name}',
+    sourceDemo: 'Demo loop: {genre}',
+    fileFinished: 'Playback finished',
+    errUnsupported: 'Web Audio is not supported in this browser',
+    errDenied: 'Microphone permission denied',
+    errNodevice: 'No microphone was found on this device',
+    errMic: 'The microphone could not start',
+    errDecode: 'Could not decode that audio file',
+    errFile: 'Could not read that audio file',
+    errDemo: 'Could not start the demo loop',
+    errGeneric: 'Audio error',
+    infoTitle: 'Audio Neural',
+    infoHowTitle: 'How it works',
+    infoHow: 'Microphone or audio file → Web Audio FFT spectrum → 12 spectral features (band energies, centroid, rolloff, flux, zero-crossing, spread, hi/lo ratio, flatness) → a tiny 12→16→4 neural network (tanh hidden + softmax) trained in a Web Worker on synthetic genre profiles → live predictions shown on the 3D glass core and spectral halo.',
+    infoHonestTitle: 'Honest note',
+    infoHonest: 'The network is trained in your browser on synthetic GTZAN-inspired feature distributions, not on real recordings. On real music it reacts to actual spectral character rather than memorized songs — an honest, live demo of the complete browser audio-AI pipeline.',
+    infoTechTitle: 'Technical',
+    infoTech: 'Three.js + Blender glass neural core (12 feature nodes, 16 hidden neurons, 4 genre crystals), 250 training epochs on 1,000 synthetic samples (cross-entropy + SGD momentum), features every ~250 ms with smoothed confidences. Audio is processed locally only.',
+    gotIt: 'Got it',
+    close: 'Close',
+    features: {
+      bass: 'Bass', lowMid: 'Low-mid', mid: 'Mid', highMid: 'High-mid', air: 'Air',
+      centroid: 'Centroid', rolloff: 'Rolloff', flux: 'Flux', zcr: 'ZCR',
+      spread: 'Spread', hilo: 'Hi/Lo', flatness: 'Flatness'
+    }
+  },
+  it: {
+    eyebrow: 'AUDIO AI SUL DISPOSITIVO',
+    welcomeDesc: 'Attiva il microfono o riproduci un file audio. Una piccola rete neurale classifica il genere in tempo reale — rock, classica, jazz o elettronica — mentre un nucleo neurale in vetro e il suo alone spettrale reagiscono a ogni suono.',
+    enableMic: 'Attiva microfono',
+    chooseFile: 'Scegli file audio',
+    playDemo: 'Riproduci demo',
+    privacy: 'L’audio viene elaborato localmente nel browser. Niente viene registrato o caricato.',
+    welcomeFoot: 'Web Audio API · 12 feature spettrali · rete 12→16→4 · funziona offline',
+    welcomeModel: 'Piccola rete neurale',
+    featureFft: 'FFT 512',
+    feature12: '12 feature spettrali',
+    featureNet: '12→16→4',
+    featureOnDevice: 'Sul dispositivo',
+    training: 'Addestramento',
+    modelReady: 'AI pronta',
+    modelError: 'Errore AI',
+    genre: 'Genere',
+    confidence: 'Confidenza',
+    time: 'Tempo',
+    lang: 'Lingua',
+    info: 'Come funziona',
+    backHome: 'Torna alla schermata iniziale',
+    genres: 'Generi',
+    playGenreDemo: 'Riproduci loop demo {genre}',
+    network: 'Rete neurale',
+    inputLabel: 'FEATURE 12',
+    hiddenLabel: 'HIDDEN 16',
+    outputLabel: 'GENERI 4',
+    mic: 'Microfono',
+    file: 'File',
+    stop: 'Stop',
+    sourceIdle: 'Pronto — tocca un genere o avvia il microfono',
+    sourceMic: 'In ascolto dal microfono',
+    sourceFile: 'In riproduzione: {name}',
+    sourceDemo: 'Loop demo: {genre}',
+    fileFinished: 'Riproduzione terminata',
+    errUnsupported: 'Web Audio non è supportato da questo browser',
+    errDenied: 'Permesso microfono negato',
+    errNodevice: 'Nessun microfono trovato sul dispositivo',
+    errMic: 'Impossibile avviare il microfono',
+    errDecode: 'Impossibile decodificare il file audio',
+    errFile: 'Impossibile leggere il file audio',
+    errDemo: 'Impossibile avviare il loop demo',
+    errGeneric: 'Errore audio',
+    infoTitle: 'Audio Neural',
+    infoHowTitle: 'Come funziona',
+    infoHow: 'Microfono o file audio → spettro FFT Web Audio → 12 feature spettrali (energie di banda, centroid, rolloff, flux, zero-crossing, spread, rapporto hi/lo, flatness) → una piccola rete 12→16→4 (tanh hidden + softmax) addestrata in un Web Worker su profili sintetici → previsioni live sul nucleo 3D in vetro e sull’alone spettrale.',
+    infoHonestTitle: 'Nota onesta',
+    infoHonest: 'La rete viene addestrata nel browser su distribuzioni sintetiche ispirate a GTZAN, non su registrazioni reali. Sulla musica vera reagisce al carattere spettrale effettivo invece che a brani memorizzati: una demo onesta e live dell’intera pipeline audio-AI nel browser.',
+    infoTechTitle: 'Tecnica',
+    infoTech: 'Nucleo neurale in vetro realizzato con Blender e Three.js (12 nodi feature, 16 neuroni hidden, 4 cristalli di genere), 250 epoche su 1.000 campioni sintetici (cross-entropy + SGD momentum), feature ogni ~250 ms con confidenze smussate. L’audio viene elaborato solo in locale.',
+    gotIt: 'Ho capito',
+    close: 'Chiudi',
+    features: {
+      bass: 'Bassi', lowMid: 'Medio-bassi', mid: 'Medi', highMid: 'Medio-alti', air: 'Aria',
+      centroid: 'Centroide', rolloff: 'Rolloff', flux: 'Flux', zcr: 'ZCR',
+      spread: 'Spread', hilo: 'Hi/Lo', flatness: 'Flatness'
+    }
+  }
+};

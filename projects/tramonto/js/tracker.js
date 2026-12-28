@@ -54,8 +54,8 @@ export function generateTimeline(lat, lon, date, obstacles = []) {
   return { timeline, times };
 }
 
-export function update(container, lat, lon, obstacles) {
-  const data = generateTimeline(lat, lon, new Date(), obstacles);
+export function update(container, lat, lon, obstacles, date = new Date()) {
+  const data = generateTimeline(lat, lon, date, obstacles);
   renderTimeline(container, data);
   return data;
 }

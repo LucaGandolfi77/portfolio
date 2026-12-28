@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b1f">
+<meta name="theme-color" content="#070a1f">
 <meta name="color-scheme" content="dark light">
-<meta name="description" content="Walkie Talkie — peer-to-peer voice chat in a liquid-glass radio. Push-to-talk, mesh audio, chat and fully offline-ready PWA.">
-<title>Walkie Talkie — P2P voice</title>
+<meta name="description" content="Walkie Talkie — peer-to-peer push-to-talk radio in a liquid-glass interface modelled with Blender. Mesh voice, quick messages, EN/IT, offline-ready PWA.">
+<title>Walkie Talkie — P2P liquid glass radio</title>
 <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/walkietalkie/index.html">
+<meta property="og:title" content="Walkie Talkie — P2P liquid glass radio">
+<meta property="og:description" content="Push-to-talk voice directly between browsers, wrapped in liquid glass and modelled with Blender.">
+<meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/walkietalkie/assets/walkie/og.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -19,134 +22,377 @@
 </head>
 <body>
 <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+
+<svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-radio" viewBox="0 0 24 24"><rect x="4" y="6.5" width="16" height="13" rx="4"/><path d="M8 6.5 15.5 2.5"/><circle cx="8.2" cy="11" r="1.4"/><path d="M11.5 10h5M11.5 13h5M8 16h8.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7M12 14.4v2.4"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.6"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.2 4.2 0 0 0 5.9.1l2.3-2.3a4.2 4.2 0 0 0-5.9-5.9L11 7.2M14 10a4.2 4.2 0 0 0-5.9-.1l-2.3 2.3a4.2 4.2 0 0 0 5.9 5.9l1.3-1.3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 4 2c-.9.7-1.6 1.2-1.6 2.4M12 17.2h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.8A8.2 8.2 0 0 1 9.2 4.5a8.4 8.4 0 1 0 10.3 10.3z"/></symbol>
+  <symbol id="i-antenna" viewBox="0 0 24 24"><path d="M12 21v-9M8.2 6.4a5.5 5.5 0 0 1 7.6 0M5.3 3.5a9.6 9.6 0 0 1 13.4 0M10 21h4"/><circle cx="12" cy="11" r="1.6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.8 10.2l6.6 2.6 2.6 6.6zM20.5 3.5l-10.1 9.3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-drag" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16.2 5.6a3.2 3.2 0 0 1 0 5.8M17 13.6a5.3 5.3 0 0 1 3.7 5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
 <header data-project-shell data-title="Walkie Talkie" data-id="walkie-talkie"
   data-back="../../projects.html" data-home="../../index.html"
   data-languages="en,it" data-heading="div"></header>
 
-<div id="app">
+<div id="app" data-radio-state="offline">
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-blob blob-a"></span>
+    <span class="ambient-blob blob-b"></span>
+    <span class="ambient-blob blob-c"></span>
+    <span class="ambient-grain"></span>
+  </div>
+
   <header class="topbar glass">
-    <div class="brand"><span class="brand-icon">📻</span><div><b data-i18n="title">WALKIE TALKIE</b><small data-i18n="tagline">P2P voice in your pocket</small></div></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg class="ico"><use href="#i-radio"/></svg></span>
+      <div><b data-i18n="title">WALKIE TALKIE</b><small data-i18n="tagline">P2P voice in your pocket</small></div>
+    </div>
     <div class="top-actions">
-      <button class="tbtn" id="btnHelp" type="button">? <span data-i18n="docs">Documentazione</span></button>
-      <button class="tbtn" id="btnTheme" type="button" data-i18n="theme">Tema</button>
-      <button class="tbtn" id="btnLang" type="button" data-i18n="lang">IT / EN</button>
-      <button class="tbtn primary" id="btnSettings" type="button">⚙ <span data-i18n="settings">Impostazioni</span></button>
+      <button class="chip-btn" id="btnTheme" type="button">
+        <svg class="ico" aria-hidden="true"><use id="themeIcon" href="#i-sun"/></svg>
+        <span data-i18n="theme">Theme</span>
+      </button>
+      <button class="chip-btn" id="btnLang" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>
+        <span data-i18n="lang">IT / EN</span>
+      </button>
+      <button class="chip-btn" id="btnHelp" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>
+        <span data-i18n="docs">Guide</span>
+      </button>
+      <button class="chip-btn" id="btnSettings" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>
+        <span data-i18n="settings">Settings</span>
+      </button>
+      <button class="chip-btn primary" id="btnConnect" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-antenna"/></svg>
+        <span data-i18n="channelBtn">Channel</span>
+      </button>
     </div>
   </header>
 
   <main class="stage">
-    <section class="device-wrap">
-      <div class="walkie glass" id="walkie">
-        <div class="antenna"></div>
-        <div class="led" id="status-led"></div>
-        <div class="screen">
-          <div class="scanlines"></div>
-          <div class="screen-top"><span id="channel-id-display">ID: ---</span><span id="screen-freq">---.--- MHz</span></div>
-          <div class="screen-status" id="screen-status" data-i18n="offline">OFFLINE</div>
-          <div class="vu" id="vu-bars" aria-hidden="true"></div>
-          <div class="screen-foot"><span id="client-count">0</span> <span data-i18n="clients">Operatori</span></div>
+    <section class="hero glass js-refract" aria-labelledby="heroTitle">
+      <div class="hero-head">
+        <div class="hero-title">
+          <span class="eyebrow">LIQUID GLASS RADIO · BLENDER 5.3</span>
+          <h1 id="heroTitle">Walkie Talkie</h1>
         </div>
-        <div class="speaker" aria-hidden="true"></div>
-        <button class="ptt" id="ptt-btn" type="button" disabled>
-          <span class="ptt-icon">🎙️</span>
-          <span class="ptt-label"><b id="pttMain" data-i18n="hold">Tieni premuto</b><small id="pttSub" data-i18n="toTalk">per parlare</small></span>
-        </button>
-        <div class="device-controls">
-          <button class="round" id="btnConnect" type="button" title="Connect">📡</button>
-          <button class="round" id="btnMute" type="button" title="Mute">🔇</button>
-          <button class="round" id="btnLock" type="button" title="PTT lock">🔒</button>
-          <button class="round" id="btnCopy" type="button" title="Copy ID">📋</button>
-          <button class="round" id="btnLink" type="button" title="Copy link">🔗</button>
+        <div class="status-pill" id="statusPill" data-state="offline" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusPillText" data-i18n="offline">OFFLINE</span>
+        </div>
+      </div>
+
+      <div class="walkie-stage" id="walkieStage" data-state="offline" data-turntable="off">
+        <span class="stage-sheen" aria-hidden="true"></span>
+        <span class="stage-halo" aria-hidden="true"></span>
+        <span class="stage-floor" aria-hidden="true"></span>
+        <div class="stage-frame" id="stageFrame" tabindex="0" role="img" aria-label="Liquid-glass walkie-talkie modelled with Blender" data-i18n-aria="modelAlt">
+          <img id="stageModel" src="./assets/walkie/state-listening.webp" width="600" height="750" alt="" draggable="false" decoding="async" fetchpriority="high">
+        </div>
+        <div class="stage-hint" id="stageHint" hidden>
+          <svg class="ico" aria-hidden="true"><use href="#i-drag"/></svg>
+          <span data-i18n="dragRotate">Drag to rotate</span>
+        </div>
+
+        <div class="stage-idle" id="idleActions">
+          <div class="idle-copy">
+            <span class="eyebrow" data-i18n="idle">Ready</span>
+            <h2 id="idleTitle" data-i18n="idleTitle">Ready to talk?</h2>
+            <p data-i18n="idleLead">Create a channel and share its code, or join with an ID you received.</p>
+          </div>
+          <div class="hero-cta">
+            <button class="cta primary" id="btnCreateHero" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-antenna"/></svg>
+              <span data-i18n="create">Create channel</span>
+            </button>
+            <button class="cta ghost" id="btnJoinHero" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>
+              <span data-i18n="join">Join channel</span>
+            </button>
+          </div>
+          <p class="idle-note"><svg class="ico" aria-hidden="true"><use href="#i-headphones"/></svg><span data-i18n="noAccount">No account and no audio server: voice travels directly between browsers.</span></p>
+        </div>
+      </div>
+
+      <div class="screen-strip glass-inset">
+        <div class="screen-block">
+          <span class="screen-label" data-i18n="channelLabel">Channel</span>
+          <button class="channel-pill" id="channelPill" type="button" disabled data-i18n-title="channelCodeHint" title="Tap the code to copy it">
+            <span id="channelCode">····</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+        <div class="screen-block status-block">
+          <span class="screen-label">RX / TX</span>
+          <div class="screen-readout">
+            <span id="screen-status" data-i18n="offline">OFFLINE</span>
+            <span id="screenDetail" class="screen-detail"></span>
+          </div>
+        </div>
+        <div class="screen-block vu-block">
+          <span class="screen-label" data-i18n="signal">Signal</span>
+          <div class="vu" id="vu-bars" aria-hidden="true"></div>
         </div>
       </div>
     </section>
 
-    <aside class="side">
-      <div class="glass card">
-        <h3 data-i18n="chat">Messaggi</h3>
-        <div class="chat-list" id="chatList"></div>
+    <aside class="deck">
+      <section class="card radio-card glass js-refract" aria-labelledby="radioTitle">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">CONTROL DECK</span>
+            <h2 id="radioTitle" data-i18n="pttTitle">Push to talk</h2>
+          </div>
+          <span class="badge">
+            <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>
+            <b id="client-count">0</b>
+            <span id="operatorWord" data-i18n="clients">Operators</span>
+          </span>
+        </div>
+
+        <div class="ptt-row">
+          <button class="ptt" id="ptt-btn" type="button" disabled aria-label="Push to talk">
+            <span class="ptt-ring" aria-hidden="true"></span>
+            <span class="ptt-core">
+              <svg class="ico ptt-ico" aria-hidden="true"><use href="#i-mic"/></svg>
+              <span class="ptt-label"><b id="pttMain" data-i18n="hold">Hold</b><small id="pttSub" data-i18n="toTalk">to talk</small></span>
+            </span>
+          </button>
+
+          <div class="ptt-actions">
+            <button class="action-btn" id="btnLock" type="button" aria-pressed="false">
+              <span class="action-ico"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
+              <span data-i18n="lockShort">TX lock</span>
+            </button>
+            <button class="action-btn" id="btnMute" type="button" aria-pressed="false">
+              <span class="action-ico"><svg class="ico" id="muteIcon" aria-hidden="true"><use id="muteIconUse" href="#i-speaker"/></svg></span>
+              <span id="muteLabel" data-i18n="muteSpeaker">Mute</span>
+            </button>
+            <button class="action-btn" id="btnCopy" type="button" disabled>
+              <span class="action-ico"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></span>
+              <span data-i18n="copyShort">Copy ID</span>
+            </button>
+            <button class="action-btn" id="btnLink" type="button" disabled>
+              <span class="action-ico"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg></span>
+              <span data-i18n="linkShort">Link</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="ptt-hint" id="pttHint">
+          <span class="ptt-hint-on" id="pttHintOn" hidden><kbd>Space</kbd> <span data-i18n="spaceHint">hold to talk</span></span>
+          <span class="ptt-hint-off" id="pttDisabledHint" data-i18n="pttDisabledHint">Create or join a channel to enable PTT</span>
+        </p>
+
+        <button class="listen-prompt hidden" id="unmutePrompt" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-speaker"/></svg>
+          <span data-i18n="tapToListen">Tap to listen</span>
+        </button>
+      </section>
+
+      <section class="card chat-card glass" aria-labelledby="chatTitle">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">MESSAGES</span>
+            <h2 id="chatTitle" data-i18n="chat">Messages</h2>
+          </div>
+          <button class="text-btn" id="btnClearChat" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>
+            <span data-i18n="clearChat">Clear</span>
+          </button>
+        </div>
+        <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-relevant="additions"></div>
         <div class="quick" id="quickMsgs"></div>
         <form class="chat-form" id="chatForm">
-          <input id="chatInput" data-i18n-placeholder="typeMessage" placeholder="Scrivi un messaggio…" maxlength="300" autocomplete="off">
-          <button class="tbtn primary" type="submit" data-i18n="send">Invia</button>
+          <label class="sr-only" for="chatInput" data-i18n="chatLabel">Message</label>
+          <input id="chatInput" type="text" maxlength="300" autocomplete="off" data-i18n-placeholder="typeMessage" placeholder="Type a message…">
+          <button class="send-btn" id="chatSend" type="submit">
+            <svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>
+            <span data-i18n="send">Send</span>
+          </button>
         </form>
-      </div>
-      <div class="glass card">
-        <h3 data-i18n="who">In rete</h3>
+      </section>
+
+      <section class="card net-card glass" aria-labelledby="netTitle">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">NETWORK</span>
+            <h2 id="netTitle" data-i18n="who">Online</h2>
+          </div>
+          <button class="text-btn danger" id="btnDisconnect" type="button" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+            <span data-i18n="reset">Disconnect</span>
+          </button>
+        </div>
         <div class="peer-list" id="peerList"></div>
-        <h3 data-i18n="recent">Canali recenti</h3>
-        <div class="chips" id="recentList"></div>
-      </div>
+        <div class="recent-row">
+          <span class="screen-label" data-i18n="recent">Recent channels</span>
+          <div class="chips" id="recentList"></div>
+        </div>
+      </section>
     </aside>
   </main>
 
-  <div id="toasts" aria-live="polite"></div>
+  <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="remote-audio-container" hidden></div>
 </div>
 
-<div class="modal" id="connectModal" role="dialog" aria-modal="true">
-  <div class="glass modal-box">
-    <h2>📻 <span data-i18n="channel">Frequenza / Canale</span></h2>
-    <div id="menu-main">
-      <button class="tbtn big wide" id="btnCreate" type="button" data-i18n="create">Crea canale</button>
-      <button class="tbtn wide" id="btnJoin" type="button" data-i18n="join">Unisciti</button>
+<!-- Connect / channel dialog -->
+<div class="modal" id="connectModal" role="dialog" aria-modal="true" aria-labelledby="connectTitle" aria-hidden="true">
+  <div class="modal-card glass modal-connect">
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="modal-mark" aria-hidden="true"><svg class="ico"><use href="#i-radio"/></svg></span>
+        <div><span class="eyebrow">P2P RADIO</span><h2 id="connectTitle" data-i18n="channel">Frequency / Channel</h2></div>
+      </div>
+      <button class="icon-btn" type="button" data-close="connectModal" data-i18n-aria="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <div id="menu-host" class="hidden">
-      <p data-i18n="shareId">Condividi questo ID con i tuoi amici</p>
-      <h1 class="channel-code" id="channel-id-modal">····</h1>
-      <p class="hint" data-i18n="waiting">In attesa di operatori…</p>
-      <div class="btn-row">
-        <button class="tbtn" id="btnCopyId" type="button" data-i18n="copy">Copia</button>
-        <button class="tbtn" id="btnCopyLink2" type="button" data-i18n="copyLink">Copia link</button>
-        <button class="tbtn" type="button" data-close="connectModal" data-i18n="close">Chiudi</button>
+    <p class="modal-lead" data-i18n="noAccount">No account and no audio server: voice travels directly between browsers.</p>
+
+    <div id="menu-main" class="menu-panel">
+      <button class="cta primary wide" id="btnCreate" type="button">
+        <span class="cta-ico"><svg class="ico" aria-hidden="true"><use href="#i-antenna"/></svg></span>
+        <span class="cta-copy"><b data-i18n="create">Create channel</b><small data-i18n="createTitle">New channel</small></span>
+        <svg class="ico cta-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+      <button class="cta ghost wide" id="btnJoin" type="button">
+        <span class="cta-ico"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>
+        <span class="cta-copy"><b data-i18n="join">Join channel</b><small data-i18n="joinTitle">Join a channel</small></span>
+        <svg class="ico cta-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+      <p class="hint center" data-i18n="shareText">Share the code or link with anyone you want to reach.</p>
+    </div>
+
+    <div id="menu-join" class="menu-panel hidden">
+      <label class="fld" for="join-id-input"><span data-i18n="enterId">Enter the channel ID</span></label>
+      <input class="code-input" id="join-id-input" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7Q2" aria-describedby="joinHint">
+      <p class="hint" id="joinHint" data-i18n="joinHint">Enter the 4–8 character code shared by the host.</p>
+      <button class="cta primary wide" id="btnJoinGo" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-antenna"/></svg>
+        <span data-i18n="tune">Tune in</span>
+      </button>
+      <button class="cta ghost wide" id="btnBack" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+        <span data-i18n="back">Back</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings dialog -->
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+  <div class="modal-card glass wide-box">
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="modal-mark" aria-hidden="true"><svg class="ico"><use href="#i-settings"/></svg></span>
+        <div><span class="eyebrow">RADIO SETUP</span><h2 id="settingsTitle" data-i18n="settings">Settings</h2></div>
+      </div>
+      <button class="icon-btn" type="button" data-close="settingsModal" data-i18n-aria="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+
+    <div class="settings-section">
+      <h3 class="section-title" data-i18n="speaker">Speaker volume</h3>
+      <div class="settings-grid">
+        <label class="fld"><span data-i18n="device">Audio device</span><select id="deviceSelect"></select></label>
+        <label class="fld range-fld"><span><span data-i18n="speaker">Speaker volume</span> <output id="volumeValue">80%</output></span><input id="volumeRange" type="range" min="0" max="100" step="1" value="80"></label>
+      </div>
+      <div class="checks-grid">
+        <label class="check"><input type="checkbox" id="echoCheck" checked><span data-i18n="echo">Echo cancellation</span></label>
+        <label class="check"><input type="checkbox" id="noiseCheck" checked><span data-i18n="noise">Noise suppression</span></label>
+        <label class="check"><input type="checkbox" id="gainCheck" checked><span data-i18n="gain">Automatic gain</span></label>
+        <label class="check"><input type="checkbox" id="squelchCheck" checked><span data-i18n="squelch">Squelch (TX/RX noise)</span></label>
+        <label class="check"><input type="checkbox" id="lockCheck"><span data-i18n="lockMode">PTT lock</span></label>
       </div>
     </div>
-    <div id="menu-join" class="hidden">
-      <label class="fld"><span data-i18n="enterId">Inserisci l’ID del canale</span><input id="join-id-input" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
-      <button class="tbtn big wide" id="btnJoinGo" type="button" data-i18n="tune">Sintonizza</button>
-      <button class="tbtn wide" id="btnBack" type="button" data-i18n="back">Indietro</button>
+
+    <div class="settings-section">
+      <h3 class="section-title" data-i18n="signaling">Signaling server</h3>
+      <div class="settings-grid">
+        <label class="fld"><span data-i18n="host">Host</span><input id="signalingHost" value="0.peerjs.com" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span data-i18n="port">Port</span><input id="signalingPort" type="number" min="1" max="65535" value="443"></label>
+        <label class="check"><input type="checkbox" id="signalingSecure" checked><span data-i18n="secure">Secure connection (TLS)</span></label>
+      </div>
+      <details class="advanced">
+        <summary><span data-i18n="advanced">Advanced settings and TURN</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
+        <div class="settings-grid advanced-grid">
+          <label class="fld full"><span data-i18n="turnUrl">TURN URL (turn: or turns:)</span><input id="turnUrl" placeholder="turn:turn.example.org:3478" autocomplete="off" spellcheck="false"></label>
+          <label class="fld"><span data-i18n="turnUser">TURN user</span><input id="turnUser" autocomplete="off"></label>
+          <label class="fld"><span data-i18n="turnCred">TURN credential</span><input id="turnCred" type="password" autocomplete="off"></label>
+        </div>
+        <p class="hint" data-i18n="turnNote">A TURN server helps behind restrictive NATs. Leave empty if you do not have one.</p>
+      </details>
+      <p class="hint" data-i18n="nextConnectionNote">Signaling and TURN apply to the next connection.</p>
+    </div>
+    <p class="hint" data-i18n="echoNote">Signaling needs internet access or a local PeerServer.</p>
+
+    <div class="modal-actions">
+      <button class="cta danger-soft" id="btnReset" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+        <span data-i18n="reset">Disconnect</span>
+      </button>
+      <button class="cta primary" type="button" data-close="settingsModal" data-i18n="close">Close</button>
     </div>
   </div>
 </div>
 
-<div class="modal" id="settingsModal" role="dialog" aria-modal="true">
-  <div class="glass modal-box wide-box">
-    <h2>⚙ <span data-i18n="settings">Impostazioni</span></h2>
-    <div class="settings-grid">
-      <label class="fld"><span data-i18n="device">Dispositivo audio</span><select id="deviceSelect"></select></label>
-      <label class="fld"><span data-i18n="speaker">Volume altoparlante</span><input id="volumeRange" type="range" min="0" max="100" value="80"></label>
-      <label class="check"><input type="checkbox" id="echoCheck" checked> <span data-i18n="echo">Cancellazione eco</span></label>
-      <label class="check"><input type="checkbox" id="noiseCheck" checked> <span data-i18n="noise">Riduzione rumore</span></label>
-      <label class="check"><input type="checkbox" id="gainCheck" checked> <span data-i18n="gain">Guadagno automatico</span></label>
-      <label class="check"><input type="checkbox" id="squelchCheck" checked> <span data-i18n="squelch">Squelch (rumore TX/RX)</span></label>
-      <label class="check"><input type="checkbox" id="lockCheck"> <span data-i18n="lockMode">PTT a blocco</span></label>
-      <label class="fld"><span data-i18n="host">Host</span><input id="signalingHost" value="0.peerjs.com"></label>
-      <label class="fld"><span data-i18n="port">Porta</span><input id="signalingPort" type="number" value="443"></label>
-      <label class="check"><input type="checkbox" id="signalingSecure" checked> <span data-i18n="secure">Connessione sicura (TLS)</span></label>
+<!-- Help dialog -->
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
+  <div class="modal-card glass wide-box">
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="modal-mark" aria-hidden="true"><svg class="ico"><use href="#i-help"/></svg></span>
+        <div><span class="eyebrow">FIELD MANUAL</span><h2 id="helpTitle" data-i18n="docs">Guide</h2></div>
+      </div>
+      <button class="icon-btn" type="button" data-close="helpModal" data-i18n-aria="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <p class="hint" data-i18n="echoNote">La segnalazione richiede internet o un PeerServer locale.</p>
-    <div class="btn-row">
-      <button class="tbtn danger" id="btnReset" type="button" data-i18n="reset">Disconnetti</button>
-      <button class="tbtn big" type="button" data-close="settingsModal" data-i18n="close">Chiudi</button>
+    <div class="help-grid">
+      <article class="help-card"><h3 data-i18n="helpPttTitle">Push-to-talk</h3><p data-i18n="helpPttBody">Hold the coral button (or the space bar) to transmit. Turn on TX lock for hands-free talk: press it again to stop transmitting.</p></article>
+      <article class="help-card"><h3 data-i18n="helpChannelTitle">Channels and mesh</h3><p data-i18n="helpChannelBody">Create a channel to get a 4-character code. Share it or send the #channel=CODE link. Every operator connects directly to the others in a mesh network.</p></article>
+      <article class="help-card"><h3 data-i18n="helpMicTitle">Microphone</h3><p data-i18n="helpMicBody">The browser asks for permission on first use. The track stays disabled until you transmit; the VU meter shows your microphone or the incoming voice.</p></article>
+      <article class="help-card"><h3 data-i18n="helpSignalTitle">Signaling and NAT</h3><p data-i18n="helpSignalBody">PeerJS exchanges IDs through the signaling server; voice travels over WebRTC. Behind strict NATs configure a TURN server in advanced settings. The microphone needs HTTPS or localhost.</p></article>
+      <article class="help-card"><h3 data-i18n="help3dTitle">3D model</h3><p data-i18n="help3dBody">The walkie-talkie is built procedurally with Blender 5.3: the GLB model and glass renders are bundled with the project. Drag the model to rotate it.</p></article>
+      <article class="help-card"><h3 data-i18n="helpPrivacyTitle">Privacy and offline</h3><p data-i18n="helpPrivacyBody">No account and no audio server. Interface, models and renders are cached offline; creating or joining a channel needs network access or a local PeerServer.</p></article>
+    </div>
+    <p class="hint" data-i18n="advancedNote">The 3D model and renders are generated with Blender 5.3 and stay available offline.</p>
+    <div class="modal-actions">
+      <button class="cta primary" type="button" data-close="helpModal" data-i18n="close">Close</button>
     </div>
   </div>
 </div>
-
-<div class="modal" id="helpModal" role="dialog" aria-modal="true">
-  <div class="glass modal-box wide-box">
-    <h2>📖 <span data-i18n="docs">Documentazione</span></h2>
-    <div id="helpBody">
-      <p><b>Push to talk:</b> tieni premuto il pulsante rosso (o la barra spaziatrice) per trasmettere.</p>
-      <p><b>Canale:</b> crea un ID a 4 caratteri e condividilo. Chi si unisce si collega in rete mesh a tutti gli altri operatori.</p>
-      <p><b>Micrófono:</b> il browser chiede il permesso al primo accesso; la traccia resta disattivata finché non trasmetti.</p>
-      <p><b>Segnalazione:</b> PeerJS usa un server di segnalazione pubblico; imposta un PeerServer locale nelle impostazioni per un uso offline/LAN.</p>
-    </div>
-    <button class="tbtn big" type="button" data-close="helpModal" data-i18n="close">Chiudi</button>
-  </div>
-</div>
-
-  <div id="remote-audio-container" hidden></div>
 
 <script src="./vendor/peerjs.min.js"></script>
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js').catch(function () {});
+})();
+</script>
 <script type="module" src="./js/main.js"></script>
 <script src="../_shared/shell.js" defer></script>
 </body>

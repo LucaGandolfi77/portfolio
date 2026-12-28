@@ -122,6 +122,12 @@
 
   /* Costruisce il grafo completo in ctx (AudioContext o OfflineAudioContext).
      Non fa partire nulla: ritorna nodi e schedule per i clip. */
+  function processedBuffer(processed, clipId) {
+    if (!processed) return null;
+    if (typeof processed.get === 'function') return processed.get(clipId) || null;
+    return processed[clipId] || null;
+  }
+
   function buildGraph(ctx, project, assets, processed) {
     const g = { ctx, nodes: {}, tracks: {}, clips: {} };
 
@@ -172,12 +178,13 @@
       for (const clip of track.clips) {
         const src = ctx.createBufferSource();
         const assetBuf = assets.get ? assets.get(clip.assetId) : assets[clip.assetId];
-        src.buffer = processed[clip.id] || (assetBuf && assetBuf.buffer);
+        const processedForClip = processedBuffer(processed, clip.id);
+        src.buffer = processedForClip || (assetBuf && assetBuf.buffer);
         src.loop = false;
         const clipGain = ctx.createGain();
         src.connect(clipGain);
         clipGain.connect(pan);
-        g.clips[clip.id] = { source: src, clipGain };
+        g.clips[clip.id] = { source: src, clipGain, processed: Boolean(processedForClip) };
       }
     }
     return g;
@@ -188,7 +195,9 @@
     if (!track) return;
     const n = g.tracks[trackId];
     if (!n) return;
-    n.trackGain.gain.setValueAtTime(track.muted ? 0 : track.volume, g.ctx.currentTime);
+    const anySolo = project.tracks.some(t => t.solo);
+    const silent = Boolean(track.muted) || (anySolo && !track.solo);
+    n.trackGain.gain.setValueAtTime(silent ? 0 : track.volume, g.ctx.currentTime);
     n.pan.pan.setValueAtTime(Math.max(-1, Math.min(1, track.pan)), g.ctx.currentTime);
     n.eq.low.gain.setValueAtTime(track.low || 0, g.ctx.currentTime);
     n.eq.mid.gain.setValueAtTime(track.mid || 0, g.ctx.currentTime);
@@ -226,24 +235,44 @@
       for (const clip of track.clips) {
         const n = g.clips[clip.id];
         if (!n) continue;
+        if (!n.source.buffer) continue;
+        const tempo = clip.tempo || 1;
         const dur = api.clipEffectiveDuration(clip);
         const clipStart = clip.offset;
         const clipEnd = clipStart + dur;
         if (clipEnd <= playhead) continue;
-        const sourceOffset = Math.max(0, (playhead - clipStart) * (clip.tempo || 1)) + clip.trimStart;
-        const sourceDur = clip.trimEnd - sourceOffset;
+        const startTimeline = Math.max(playhead, clipStart);
+        const timelineOffset = Math.max(0, startTimeline - clipStart);
+        const sourceOffset = clip.trimStart + timelineOffset * tempo;
         const when = now + Math.max(0, clipStart - playhead);
-        n.source.start(when, sourceOffset, sourceDur);
+        /* I buffer processati da SoundTouch hanno durata asset/tempo: il
+           tempo sorgente va diviso per il tempo prima di start()/duration. */
+        const isProcessed = Boolean(n.processed);
+        const bufDuration = n.source.buffer.duration;
+        let bufOffset;
+        let bufDur;
+        if (isProcessed) {
+          const ratio = tempo || 1;
+          bufOffset = sourceOffset / ratio;
+          bufDur = (clip.trimEnd - sourceOffset) / ratio;
+        } else {
+          bufOffset = sourceOffset;
+          bufDur = clip.trimEnd - sourceOffset;
+        }
+        bufOffset = Math.max(0, Math.min(bufOffset, Math.max(0, bufDuration - 0.0001)));
+        bufDur = Math.max(0, Math.min(bufDur, bufDuration - bufOffset));
+        n.source.start(when, bufOffset, bufDur);
 
         /* fade in/out sul gain del clip */
         const gGain = n.clipGain.gain;
-        const fadeIn = Math.min(clip.fadeIn || 0, dur / 2);
-        const fadeOut = Math.min(clip.fadeOut || 0, dur / 2);
+        const playDur = clipEnd - startTimeline;
+        const fadeIn = Math.min(clip.fadeIn || 0, playDur / 2);
+        const fadeOut = Math.min(clip.fadeOut || 0, playDur / 2);
         const startT = when;
         gGain.cancelScheduledValues(startT);
         gGain.setValueAtTime(0, startT);
         gGain.linearRampToValueAtTime(clip.volume || 1, startT + fadeIn);
-        const endT = when + (sourceDur / (clip.tempo || 1));
+        const endT = startT + playDur;
         gGain.setValueAtTime(clip.volume || 1, Math.max(startT + fadeIn, endT - fadeOut));
         gGain.linearRampToValueAtTime(0, endT);
       }

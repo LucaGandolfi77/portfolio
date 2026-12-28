@@ -73,24 +73,40 @@ export function buildEmailPayload(values = {}) {
   return 'mailto:' + to + (query ? '?' + query : '');
 }
 
+function dialNumber(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  const clean = raw.replace(/[^\d+]/g, '');
+  return /\d/.test(clean) ? clean : '';
+}
+
 export function buildSmsPayload(values = {}) {
-  const phone = String(values.phone || '').trim();
+  const phone = dialNumber(values.phone);
   if (!phone) return '';
   const body = String(values.message || '');
-  return 'sms:' + phone.replace(/[^\d+]/g, '') + (body ? '?body=' + encodeURIComponent(body) : '');
+  return 'sms:' + phone + (body ? '?body=' + encodeURIComponent(body) : '');
 }
 
 export function buildPhonePayload(value) {
-  const phone = String(value || '').trim();
+  const phone = dialNumber(value);
   if (!phone) return '';
-  return 'tel:' + phone.replace(/[^\d+]/g, '');
+  return 'tel:' + phone;
+}
+
+function coordinate(value, limit) {
+  const raw = String(value == null ? '' : value).trim().replace(',', '.');
+  if (!raw) return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || Math.abs(num) > limit) return null;
+  return num;
 }
 
 export function buildGeoPayload(values = {}) {
-  // Accetta sia "45.46" sia "45,46" (tastiera italiana).
-  const lat = Number(String(values.lat ?? '').replace(',', '.'));
-  const lng = Number(String(values.lng ?? '').replace(',', '.'));
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+  // Accetta sia "45.46" sia "45,46" (tastiera italiana) e rifiuta valori
+  // mancanti o fuori range invece di trasformarli in 0.
+  const lat = coordinate(values.lat, 90);
+  const lng = coordinate(values.lng, 180);
+  if (lat === null || lng === null) return '';
   const label = String(values.label || '').trim();
   return 'geo:' + lat + ',' + lng + '?q=' + lat + ',' + lng + (label ? '(' + encodeURIComponent(label) + ')' : '');
 }
@@ -127,8 +143,10 @@ export function buildPayload(type, values = {}) {
   switch (type) {
     case 'link':
       return normalizeUrl(values.url);
-    case 'text':
-      return String(values.text || '');
+    case 'text': {
+      const text = String(values.text || '');
+      return text.trim() ? text : '';
+    }
     case 'wifi':
       return buildWifiPayload(values);
     case 'contact':

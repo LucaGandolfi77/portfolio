@@ -44,7 +44,7 @@ MIRA is the camera hub of the portfolio: **one private viewfinder, one effect at
 
 **Merged into MIRA:** FACE//LAB (lenses, stickers, reactions, telemetry), RAVE (art shaders), Camera Tracker (camera shell, colour grades, grid, timer, capture, gallery), Vision Lab (face mesh and expression telemetry), Smile Detection (smile score), Armochromy (seasonal palette), Fruit Eater / Hand Tracker (one Snack Attack game), Camera Compression (shot-size readout), Air Canvas (Air Draw), Nail Art AR (nail presets and renderer), Virtual Puppeteer (character rig and renderer), Aura Camera (selfie segmentation and halo idea) and Neural Style Studio (optional ONNX render pack).
 
-**Kept separate by design:** CAM//LAB (privacy diagnostics), Face Compare (biometrics), Rally Beans, Kinetic, SINIBBIO and Vola (games), Pixel Studio (full editor), Text Lab and QR Studio (scanner utilities).
+**Kept separate by design:** Face Compare (biometrics), Rally Beans, Kinetic, SINIBBIO and Vola (games), Pixel Studio (full editor), Text Lab and QR Studio (scanner utilities).
 
 The portfolio catalogue now shows a **“Now in MIRA”** link under each merged demo. The original builds and URLs stay online and unchanged.
 

@@ -21,11 +21,36 @@ import {
 import {
   addHistoryItem,
   clearHistory,
+  exportHistory,
+  importHistory,
+  loadAdvancedSettings,
   loadHistory,
   loadSettings,
   removeHistoryItem,
-  saveSettings
+  saveAdvancedSettings,
+  saveSettings,
+  togglePinHistoryItem
 } from './storage.js';
+import {
+  binarizeImageData,
+  clampRect,
+  combineBatchResults,
+  detectDocumentBounds,
+  estimateDeskew,
+  exportJson,
+  exportMarkdown,
+  exportWordsCsv,
+  extractWords,
+  filterHistory,
+  findWordAtPoint,
+  preprocessPreset,
+  searchReplace,
+  sharpenImageData,
+  sortHistory,
+  textStatsExtended,
+  transformText
+} from './ocr-tools.js';
+import { createScene, STILLS } from './scene.js';
 import {
   applyStatic,
   formatDateTime,
@@ -79,7 +104,9 @@ const ICONS = {
   close:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
   alert:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>'
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>',
+  pin:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9z"/></svg>'
 };
 
 const state = {
@@ -107,7 +134,23 @@ const state = {
   result: null,
   speaking: false,
   errorKey: '',
-  errorAction: ''
+  errorAction: '',
+  advanced: loadAdvancedSettings(),
+  scene: null,
+  scanState: 'idle',
+  crop: null,
+  skew: 0,
+  stale: false,
+  words: [],
+  batch: [],
+  batchRunning: false,
+  cancelBatch: false,
+  historyQuery: '',
+  historyPinnedOnly: false,
+  torchOn: false,
+  autoCaptureTimer: 0,
+  cropDrag: null,
+  overlayFrame: 0
 };
 
 let toastTimer = 0;
@@ -297,10 +340,242 @@ function updatePreprocessUi() {
     button.setAttribute('aria-pressed', String(Boolean(state[key])));
     button.disabled = state.busy;
   }
-  for (const id of ['rotateLeft', 'rotateRight', 'resetImage']) {
+  for (const button of $$('.textlab-preprocess [data-adv-toggle]')) {
+    const key = button.dataset.advToggle;
+    button.setAttribute('aria-pressed', String(Boolean(state.advanced[key])));
+    button.disabled = state.busy;
+  }
+  for (const id of ['rotateLeft', 'rotateRight', 'resetImage', 'autoCropBtn', 'deskewBtn']) {
     const button = document.getElementById(id);
     if (button) button.disabled = state.busy || !state.hasImage;
   }
+  const preset = $('#preprocessPreset');
+  if (preset) { preset.value = state.advanced.preset || 'none'; preset.disabled = state.busy; }
+  const psm = $('#psmSelect');
+  if (psm) { psm.value = state.advanced.psm || 'auto'; psm.disabled = state.busy; }
+  const boxes = $('#boxesToggle');
+  if (boxes) { boxes.checked = Boolean(state.advanced.boxes); boxes.disabled = state.busy; }
+  const cropHint = $('#cropHint');
+  if (cropHint) cropHint.hidden = !(state.hasImage && !state.busy && state.mode === 'image');
+}
+
+function updateScene() {
+  if (!state.scene) return;
+  const active = !state.hasImage && !state.running;
+  state.scene.setActive(active);
+  state.scene.setState(state.scanState || 'idle');
+  const processingArt = $('#processingArt');
+  if (processingArt) {
+    const src = state.scanState === 'error' ? STILLS.error : state.scanState === 'ready' ? STILLS.ready : STILLS.scanning;
+    processingArt.src = src;
+  }
+}
+
+function setStale(value) {
+  state.stale = Boolean(value);
+  const badge = $('#staleBadge');
+  if (badge) badge.hidden = !state.stale;
+  const extract = $('#extractBtn');
+  if (extract) extract.classList.toggle('is-stale', state.stale);
+}
+
+function updateExtendedStats(text) {
+  const ext = textStatsExtended(text);
+  const set = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  };
+  set('statSentences', String(ext.sentences));
+  set('statParagraphs', String(ext.paragraphs));
+  set('statTopWords', ext.topWords.length ? ext.topWords.map((item) => `${item.word} ×${item.count}`).join(', ') : '—');
+}
+
+function currentResultObject(text) {
+  const source = state.result || {};
+  return {
+    text: text == null ? resultText() : text,
+    language: source.language || state.language,
+    confidence: Number(source.confidence) || 0,
+    duration: Number(source.duration) || 0,
+    words: Array.isArray(source.words) ? source.words : [],
+    stats: textStats(text == null ? resultText() : text)
+  };
+}
+
+function attachWordOffsets(text, words) {
+  let cursor = 0;
+  for (const word of words || []) {
+    const needle = String(word.text || '');
+    let at = needle ? text.indexOf(needle, cursor) : -1;
+    if (at < 0 && needle) at = text.indexOf(needle);
+    word.offset = at;
+    if (at >= 0) cursor = at + needle.length;
+  }
+}
+
+function drawOverlay() {
+  const overlay = $('#overlayCanvas');
+  const canvas = $('#previewCanvas');
+  if (!overlay || !canvas) return;
+  const ctx = overlay.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!state.advanced.boxes || !state.result || !Array.isArray(state.result.words) || !state.result.words.length) return;
+  const ocrW = Number(state.result.ocrWidth) || overlay.width;
+  const ocrH = Number(state.result.ocrHeight) || overlay.height;
+  const sx = overlay.width / Math.max(1, ocrW);
+  const sy = overlay.height / Math.max(1, ocrH);
+  const lineWidth = Math.max(1, overlay.width / 700);
+  for (const word of state.result.words) {
+    const b = word && word.bbox;
+    if (!b) continue;
+    const conf = Number(word.confidence) || 0;
+    const high = conf >= 80, med = conf >= 55;
+    ctx.fillStyle = high ? 'rgba(98,245,181,.16)' : med ? 'rgba(255,209,102,.18)' : 'rgba(255,107,133,.18)';
+    ctx.strokeStyle = high ? 'rgba(98,245,181,.88)' : med ? 'rgba(255,209,102,.92)' : 'rgba(255,107,133,.92)';
+    ctx.lineWidth = lineWidth;
+    const x = b.x0 * sx, y = b.y0 * sy, w = (b.x1 - b.x0) * sx, h = (b.y1 - b.y0) * sy;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x + lineWidth / 2, y + lineWidth / 2, w - lineWidth, h - lineWidth);
+  }
+}
+
+function positionOverlay() {
+  const overlay = $('#overlayCanvas');
+  const canvas = $('#previewCanvas');
+  const stage = $('#stage');
+  if (!overlay || !canvas || !stage) return;
+  if (!state.hasImage || canvas.hidden) {
+    overlay.hidden = true;
+    return;
+  }
+  const cr = canvas.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  if (!cr.width || !cr.height) { overlay.hidden = true; return; }
+  overlay.hidden = false;
+  overlay.style.left = (cr.left - sr.left) + 'px';
+  overlay.style.top = (cr.top - sr.top) + 'px';
+  overlay.style.width = cr.width + 'px';
+  overlay.style.height = cr.height + 'px';
+  overlay.width = canvas.width;
+  overlay.height = canvas.height;
+  drawOverlay();
+}
+
+function scheduleOverlay() {
+  cancelAnimationFrame(state.overlayFrame || 0);
+  state.overlayFrame = requestAnimationFrame(() => positionOverlay());
+}
+
+function highlightWord(index) {
+  const word = state.result && state.result.words ? state.result.words[index] : null;
+  const area = $('#resultText');
+  if (!word || !area) return;
+  if (!Number.isFinite(word.offset) || word.offset < 0) return;
+  area.focus();
+  area.setSelectionRange(word.offset, word.offset + word.text.length);
+  toast(t('wordSelected'));
+}
+
+function clearWordOverlay() {
+  if (state.result) state.result.words = [];
+  state.words = [];
+  const overlay = $('#overlayCanvas');
+  if (overlay) {
+    const ctx = overlay.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, overlay.width, overlay.height);
+  }
+}
+
+function renderBatch() {
+  const panel = $('#batchPanel');
+  const list = $('#batchList');
+  if (!panel || !list) return;
+  panel.hidden = state.batch.length === 0;
+  list.replaceChildren();
+  for (const item of state.batch) {
+    const row = document.createElement('div');
+    row.className = 'textlab-batch__item';
+    row.dataset.state = item.status;
+    const name = document.createElement('span');
+    name.className = 'textlab-batch__name';
+    name.textContent = item.name;
+    const status = document.createElement('span');
+    status.className = 'textlab-batch__status';
+    status.dataset.state = item.status;
+    status.textContent = t('batch' + item.status.charAt(0).toUpperCase() + item.status.slice(1));
+    row.append(name, status);
+    list.append(row);
+  }
+}
+
+function handleFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (files.length === 1) {
+    loadFile(files[0]);
+    return;
+  }
+  const valid = [];
+  for (const file of files) {
+    const validation = validateImageFile(file);
+    if (!validation.ok) {
+      toast(t(validation.code === 'IMAGE_SIZE' ? 'imageSize' : validation.code === 'EMPTY' ? 'imageEmpty' : 'imageType'));
+      continue;
+    }
+    valid.push(file);
+  }
+  if (!valid.length) return;
+  const base = Date.now();
+  valid.forEach((file, index) => {
+    state.batch.push({ id: 'b' + (base + index), file, name: file.name, status: 'pending', result: null });
+  });
+  renderBatch();
+  if (!state.batchRunning && !state.busy) processNextBatch();
+}
+
+function processNextBatch() {
+  if (state.busy) return;
+  const next = state.batch.find((item) => item.status === 'pending');
+  if (!next) { state.batchRunning = false; return; }
+  state.batchRunning = true;
+  state.cancelBatch = false;
+  next.status = 'reading';
+  renderBatch();
+  const done = state.batch.filter((item) => item.status === 'done' || item.status === 'error').length;
+  toast(t('batchProgress', { done, total: state.batch.length }));
+  loadFile(next.file);
+}
+
+function completeBatchItem(ok) {
+  if (!state.batchRunning) return;
+  const active = state.batch.find((item) => item.status === 'reading');
+  if (active) {
+    active.status = ok ? 'done' : 'error';
+    active.result = ok && state.result
+      ? { name: active.name, text: state.result.text, confidence: state.result.confidence, duration: state.result.duration }
+      : null;
+  }
+  renderBatch();
+  const hasPending = state.batch.some((item) => item.status === 'pending');
+  if (state.cancelBatch || !hasPending) {
+    state.batchRunning = false;
+    state.cancelBatch = false;
+    const done = state.batch.filter((item) => item.status === 'done' && item.result);
+    if (done.length) {
+      const combined = combineBatchResults(done.map((item) => item.result));
+      const avg = Math.round(done.reduce((sum, item) => sum + (Number(item.result.confidence) || 0), 0) / done.length);
+      const totalDur = done.reduce((sum, item) => sum + (Number(item.result.duration) || 0), 0);
+      state.result = {
+        text: combined, confidence: avg, language: state.language, stats: textStats(combined),
+        duration: totalDur, createdAt: Date.now(), source: 'batch', words: [], ocrWidth: 0, ocrHeight: 0
+      };
+      showResult(state.result);
+      toast(t('batchComplete', { n: done.length }));
+    }
+    return;
+  }
+  setTimeout(processNextBatch, 60);
 }
 
 function renderStage() {
@@ -322,7 +597,7 @@ function renderStage() {
   if (dropZone) dropZone.hidden = !(state.mode === 'image' && !state.hasImage);
   if (placeholder) placeholder.hidden = !(cameraMode && !state.running);
 
-  const cameraButtons = ['cameraToggle', 'switchCamera', 'captureBtn'];
+  const cameraButtons = ['cameraToggle', 'switchCamera', 'captureBtn', 'torchBtn', 'autoCaptureBtn'];
   for (const id of cameraButtons) {
     const button = document.getElementById(id);
     if (button) button.hidden = !cameraMode;
@@ -339,6 +614,8 @@ function renderStage() {
   if (imageStatus) imageStatus.hidden = !state.hasImage;
   const cameraStatus = $('#cameraStatus');
   if (cameraStatus) cameraStatus.hidden = state.mode !== 'camera';
+  updateScene();
+  scheduleOverlay();
 }
 
 function updateUi() {
@@ -369,6 +646,15 @@ function updateUi() {
     speak.setAttribute('aria-pressed', String(state.speaking));
     setButtonLabel(speak, t(state.speaking ? 'stopReading' : 'readAloud'));
   }
+  for (const id of ['torchBtn', 'autoCaptureBtn']) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = !state.running || state.busy;
+  }
+  const torch = $('#torchBtn');
+  if (torch) torch.setAttribute('aria-pressed', String(state.torchOn));
+  const auto = $('#autoCaptureBtn');
+  if (auto) auto.setAttribute('aria-pressed', String(Boolean(state.advanced.autoCapture)));
+  if (extract) extract.classList.toggle('is-stale', state.stale);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -441,15 +727,81 @@ async function startCamera() {
 
   state.starting = false;
   state.running = true;
+  state.torchOn = false;
   setCameraStatus('running');
   clearError();
+  if (state.advanced.autoCapture) startAutoCaptureTimer();
   renderStage();
   updateUi();
+}
+
+async function toggleTorch() {
+  if (!state.running || !state.stream) {
+    toast(t('torchUnsupported'));
+    return;
+  }
+  const track = state.stream.getVideoTracks && state.stream.getVideoTracks()[0];
+  if (!track || typeof track.applyConstraints !== 'function') {
+    toast(t('torchUnsupported'));
+    return;
+  }
+  try {
+    await track.applyConstraints({ advanced: [{ torch: !state.torchOn }] });
+    state.torchOn = !state.torchOn;
+    updateUi();
+  } catch (error) {
+    toast(t('torchUnsupported'));
+  }
+}
+
+function stopAutoCaptureTimer() {
+  if (state.autoCaptureTimer) {
+    clearInterval(state.autoCaptureTimer);
+    state.autoCaptureTimer = 0;
+  }
+}
+
+function startAutoCaptureTimer() {
+  stopAutoCaptureTimer();
+  if (!state.advanced.autoCapture || !state.running) return;
+  let lastMean = -1;
+  let stable = 0;
+  state.autoCaptureTimer = setInterval(() => {
+    if (!state.running || state.busy || !state.video || !state.video.videoWidth) return;
+    const probe = document.createElement('canvas');
+    probe.width = 64;
+    probe.height = 48;
+    const ctx = probe.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(state.video, 0, 0, probe.width, probe.height);
+    let data;
+    try { data = ctx.getImageData(0, 0, probe.width, probe.height).data; } catch (error) { return; }
+    let sum = 0, sumSq = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      sum += lum;
+      sumSq += lum * lum;
+    }
+    const count = data.length / 4 || 1;
+    const mean = sum / count;
+    const variance = sumSq / count - mean * mean;
+    if (mean > 35 && mean < 245 && variance > 160 && lastMean >= 0 && Math.abs(mean - lastMean) < 12) stable++;
+    else stable = 0;
+    lastMean = mean;
+    if (stable >= 2) {
+      stopAutoCaptureTimer();
+      if (state.busy) return;
+      toast(t('autoCaptured'));
+      captureFrame();
+    }
+  }, 1400);
 }
 
 function stopCamera() {
   state.running = false;
   state.starting = false;
+  stopAutoCaptureTimer();
+  state.torchOn = false;
   if (state.stream) {
     for (const track of state.stream.getTracks()) {
       try {
@@ -513,7 +865,7 @@ function revokeSource() {
   }
 }
 
-function buildPreview() {
+function buildPreview(options = {}) {
   if (!state.source || !state.hasImage) return;
   const { width, height } = sourceDimensions(state.source);
   if (!width || !height) return;
@@ -535,14 +887,51 @@ function buildPreview() {
   const filters = [];
   if (state.grayscale) filters.push('grayscale(1)');
   if (state.contrast) filters.push('contrast(1.45)');
+  if (state.advanced.invert) filters.push('invert(1)');
+  const totalRotation = state.rotation + (Number(state.skew) || 0);
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((state.rotation * Math.PI) / 180);
+  ctx.rotate((totalRotation * Math.PI) / 180);
   ctx.filter = filters.length ? filters.join(' ') : 'none';
   ctx.drawImage(state.source, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   ctx.restore();
+  ctx.filter = 'none';
+
+  if (state.advanced.sharpen || state.advanced.binarize) {
+    try {
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let out = { width: canvas.width, height: canvas.height, data: img.data };
+      if (state.advanced.sharpen) out = sharpenImageData(out);
+      if (state.advanced.binarize) out = binarizeImageData(out);
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(out.data), out.width, out.height), 0, 0);
+    } catch (error) {
+      /* pixel processing unavailable */
+    }
+  }
+
+  if (state.crop) {
+    const c = clampRect(state.crop);
+    const oldW = canvas.width, oldH = canvas.height;
+    const temp = document.createElement('canvas');
+    temp.width = oldW;
+    temp.height = oldH;
+    temp.getContext('2d').drawImage(canvas, 0, 0);
+    const nw = Math.max(1, Math.round(oldW * c.w));
+    const nh = Math.max(1, Math.round(oldH * c.h));
+    const sx = Math.round(c.x * oldW), sy = Math.round(c.y * oldH);
+    canvas.width = nw;
+    canvas.height = nh;
+    const cctx = canvas.getContext('2d');
+    cctx.drawImage(temp, sx, sy, nw, nh, 0, 0, nw, nh);
+  }
+
   canvas.hidden = false;
+  if (!options.silent) {
+    clearWordOverlay();
+    if (state.result) setStale(true);
+  }
+  scheduleOverlay();
 }
 
 function resetSource() {
@@ -550,6 +939,11 @@ function resetSource() {
   state.source = null;
   state.hasImage = false;
   state.rotation = 0;
+  state.crop = null;
+  state.skew = 0;
+  state.words = [];
+  state.scanState = 'idle';
+  state.batchFailed = false;
   const canvas = $('#previewCanvas');
   if (canvas) {
     canvas.hidden = true;
@@ -558,6 +952,11 @@ function resetSource() {
     canvas.width = 1;
     canvas.height = 1;
   }
+  const overlay = $('#overlayCanvas');
+  if (overlay) overlay.hidden = true;
+  const cropBox = $('#cropBox');
+  if (cropBox) cropBox.hidden = true;
+  setStale(false);
   clearError();
   renderStage();
   updateUi();
@@ -568,8 +967,15 @@ function applySource(source, options = {}) {
   state.source = source;
   state.hasImage = true;
   state.rotation = 0;
+  state.crop = null;
+  state.skew = 0;
+  state.words = [];
+  state.scanState = 'idle';
+  state.batchFailed = false;
+  clearWordOverlay();
+  if (state.result) setStale(true);
   clearError();
-  buildPreview();
+  buildPreview({ silent: true });
   renderStage();
   updateUi();
   if (options.auto !== false) runOcr();
@@ -662,12 +1068,36 @@ async function terminateWorker() {
   }
 }
 
+function waitForServiceWorkerControl(timeout = 5000) {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return Promise.resolve();
+  if (navigator.serviceWorker.controller) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+      resolve();
+    };
+    const onChange = () => {
+      if (navigator.serviceWorker.controller) done();
+    };
+    const timer = setTimeout(done, timeout);
+    navigator.serviceWorker.addEventListener('controllerchange', onChange);
+    navigator.serviceWorker.ready.then(() => {
+      if (navigator.serviceWorker.controller) done();
+    }).catch(done);
+  });
+}
+
 async function ensureWorker(language) {
   if (state.worker && state.workerLang === language) return state.worker;
   await terminateWorker();
   if (typeof window.Tesseract === 'undefined') {
     throw new Error('Tesseract non disponibile');
   }
+  await waitForServiceWorkerControl();
   setEngineStatus('loading');
   const base = new URL('./vendor/tesseract/', import.meta.url).href;
   const worker = await window.Tesseract.createWorker(language, 1, {
@@ -702,33 +1132,59 @@ async function runOcr() {
   stopSpeech();
   state.busy = true;
   state.cancelled = false;
+  state.batchFailed = false;
   state.progressKey = 'progressRecognize';
+  state.scanState = 'scanning';
   setProgressBar(0, 'progressRecognize');
   setEngineStatus('loading');
   showProcessing(true);
   clearError();
+  updateScene();
   updateUi();
   const started = performance.now();
   const language = state.language;
+  let succeeded = false;
   try {
     const worker = await ensureWorker(language);
     if (!worker || state.cancelled) return;
+    try {
+      const psm = state.advanced.psm === 'auto' ? '3' : String(state.advanced.psm);
+      if (typeof worker.setParameters === 'function') await worker.setParameters({ tessedit_pageseg_mode: psm });
+    } catch (error) {
+      /* PSM non supportato da tutti i core */
+    }
     setProgressBar(0, 'progressRecognize');
-    const response = await worker.recognize($('#previewCanvas'));
+    let response;
+    try {
+      response = await worker.recognize($('#previewCanvas'), {}, { blocks: true, text: true });
+    } catch (error) {
+      response = await worker.recognize($('#previewCanvas'));
+    }
     if (state.cancelled) return;
     const data = response && response.data ? response.data : response;
     const extracted = extractOcr(data, language);
     const duration = performance.now() - started;
     if (!extracted.text) {
       toast(t('noText'));
+      setStale(false);
+      setEngineStatus('ready');
       return;
     }
+    const words = extractWords(data);
+    const canvas = $('#previewCanvas');
+    attachWordOffsets(extracted.text, words);
     state.result = {
       ...extracted,
+      words,
+      ocrWidth: Number(data && data.imageWidth) || (canvas ? canvas.width : 0),
+      ocrHeight: Number(data && data.imageHeight) || (canvas ? canvas.height : 0),
       duration,
       createdAt: Date.now(),
       source: 'ocr'
     };
+    state.words = words;
+    state.scanState = 'ready';
+    setStale(false);
     showResult(state.result);
     const saved = addHistoryItem({
       text: extracted.text,
@@ -739,17 +1195,29 @@ async function runOcr() {
     state.history = saved.items;
     renderHistory();
     setEngineStatus('ready');
+    updateScene();
+    scheduleOverlay();
+    succeeded = true;
   } catch (error) {
     if (state.cancelled) return;
     console.error('OCR error:', error);
+    state.batchFailed = true;
+    state.scanState = 'error';
     setEngineStatus('error');
     showError('ocrError', 'ocr');
+    updateScene();
     await terminateWorker();
   } finally {
+    const cancelledNow = state.cancelled;
     state.busy = false;
     state.cancelled = false;
     showProcessing(false);
     if (state.engineStatus === 'loading') setEngineStatus('ready');
+    if (cancelledNow) {
+      state.scanState = 'idle';
+      updateScene();
+    }
+    if (state.batchRunning) completeBatchItem(succeeded && !cancelledNow);
     updateUi();
   }
 }
@@ -757,6 +1225,7 @@ async function runOcr() {
 function cancelOcr() {
   if (!state.busy) return;
   state.cancelled = true;
+  if (state.batchRunning) state.cancelBatch = true;
   if (state.worker) {
     terminateWorker();
   }
@@ -787,6 +1256,7 @@ function updateResultStats(text) {
     const node = document.getElementById(id);
     if (node) node.textContent = value;
   }
+  updateExtendedStats(text);
 }
 
 function showResult(result) {
@@ -802,7 +1272,11 @@ function showResult(result) {
   if (empty) empty.hidden = true;
   if (content) content.hidden = false;
   if (textarea) textarea.value = result.text || '';
+  const words = Array.isArray(result.words) ? result.words : [];
+  attachWordOffsets(result.text || '', words);
+  state.words = words;
   updateResultStats(result.text || '');
+  scheduleOverlay();
 
   const confidence = Number(result.confidence) || 0;
   const badge = $('#confidenceBadge');
@@ -832,6 +1306,9 @@ function clearResult() {
   if (badge) badge.hidden = true;
   const textarea = $('#resultText');
   if (textarea) textarea.value = '';
+  state.words = [];
+  clearWordOverlay();
+  scheduleOverlay();
   updateUi();
 }
 
@@ -914,8 +1391,63 @@ function cleanResult() {
   const textarea = $('#resultText');
   if (!textarea) return;
   textarea.value = normalizeOcrText(textarea.value);
+  clearWordOverlay();
   updateResultStats(textarea.value);
   toast(t('cleaned'));
+}
+
+function markTextEdited() {
+  clearWordOverlay();
+  updateResultStats(resultText());
+}
+
+function exportResultMd() {
+  const text = resultText();
+  if (!text) return;
+  downloadBlob(new Blob([exportMarkdown(currentResultObject(text))], { type: 'text/markdown;charset=utf-8' }),
+    fileNameFor(new Date()).replace(/\.txt$/, '.md'));
+  toast(t('downloaded'));
+}
+
+function exportResultJsonFile() {
+  const text = resultText();
+  if (!text) return;
+  downloadBlob(new Blob([exportJson(currentResultObject(text))], { type: 'application/json;charset=utf-8' }),
+    fileNameFor(new Date()).replace(/\.txt$/, '.json'));
+  toast(t('downloaded'));
+}
+
+function exportResultCsvFile() {
+  const text = resultText();
+  if (!text) return;
+  const words = state.result && Array.isArray(state.result.words) ? state.result.words : [];
+  downloadBlob(new Blob([exportWordsCsv(words)], { type: 'text/csv;charset=utf-8' }),
+    fileNameFor(new Date()).replace(/\.txt$/, '.csv'));
+  toast(t('downloaded'));
+}
+
+function replaceAllInResult() {
+  const area = $('#resultText');
+  if (!area) return;
+  const query = $('#findInput') ? $('#findInput').value : '';
+  if (!query) return toast(t('noMatches'));
+  const replacement = $('#replaceInput') ? $('#replaceInput').value : '';
+  const regex = Boolean($('#regexToggle') && $('#regexToggle').checked);
+  const result = searchReplace(area.value, query, replacement, { regex });
+  if (result.error) return toast(t('errorGeneric'));
+  if (!result.count) return toast(t('noMatches'));
+  area.value = result.text;
+  markTextEdited();
+  toast(t('replacedCount', { n: result.count }));
+}
+
+function applyTransformToResult() {
+  const area = $('#resultText');
+  const select = $('#transformSelect');
+  if (!area || !select) return;
+  area.value = transformText(area.value, select.value);
+  markTextEdited();
+  toast(t('transformed'));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -931,10 +1463,13 @@ function renderHistory() {
   if (empty) empty.hidden = total > 0;
   if (clear) clear.hidden = total === 0;
   list.replaceChildren();
+  const pinnedToggle = $('#historyPinnedToggle');
+  if (pinnedToggle) pinnedToggle.setAttribute('aria-pressed', String(state.historyPinnedOnly));
+  const visible = sortHistory(filterHistory(state.history, state.historyQuery, state.historyPinnedOnly));
 
-  for (const item of state.history) {
+  for (const item of visible) {
     const row = document.createElement('div');
-    row.className = 'textlab-history__item';
+    row.className = 'textlab-history__item' + (item.pinned ? ' is-pinned' : '');
 
     const open = document.createElement('button');
     open.type = 'button';
@@ -954,10 +1489,24 @@ function renderHistory() {
         stats: textStats(item.text),
         duration: 0,
         createdAt: item.createdAt,
-        source: 'history'
+        source: 'history',
+        words: []
       });
       toast(t('historyRestored'));
       $('#resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'textlab-history__pin';
+    pin.setAttribute('aria-pressed', String(Boolean(item.pinned)));
+    pin.setAttribute('aria-label', t(item.pinned ? 'historyUnpin' : 'historyPin') + ' ' + historyPreview(item.text, 40));
+    pin.title = t(item.pinned ? 'historyUnpin' : 'historyPin');
+    pin.innerHTML = icon('pin');
+    pin.addEventListener('click', () => {
+      state.history = togglePinHistoryItem(item.id);
+      renderHistory();
+      toast(t(item.pinned ? 'historyUnpin' : 'historyPin'));
     });
 
     const remove = document.createElement('button');
@@ -971,8 +1520,31 @@ function renderHistory() {
       toast(t('deleted'));
     });
 
-    row.append(open, remove);
+    row.append(open, pin, remove);
     list.append(row);
+  }
+}
+
+function exportHistoryFile() {
+  const text = exportHistory();
+  downloadBlob(new Blob([text], { type: 'application/json;charset=utf-8' }), 'text-lab-history.json');
+  toast(t('historyExported'));
+}
+
+async function importHistoryFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const result = importHistory(text);
+    if (!result.ok) {
+      toast(t('historyImportError'));
+      return;
+    }
+    state.history = result.items;
+    renderHistory();
+    toast(t('historyImported', { n: result.count }));
+  } catch (error) {
+    toast(t('historyImportError'));
   }
 }
 
@@ -1015,6 +1587,9 @@ function updateLanguage() {
     updateResultStats(resultText());
   }
   renderHistory();
+  renderBatch();
+  if (state.result) updateExtendedStats(resultText());
+  scheduleOverlay();
   updateUi();
 }
 
@@ -1044,9 +1619,9 @@ function bindEvents() {
   }
   if (input) {
     input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
+      const files = input.files ? Array.from(input.files) : [];
       input.value = '';
-      if (file) loadFile(file);
+      if (files.length) handleFiles(files);
     });
   }
 
@@ -1091,8 +1666,8 @@ function bindEvents() {
     stage.addEventListener('drop', (event) => {
       stop(event);
       stage.classList.remove('is-drag');
-      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-      if (file) loadFile(file);
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length) handleFiles(files);
     });
   }
 
@@ -1130,33 +1705,119 @@ function bindEvents() {
       const key = button.dataset.toggle;
       state[key] = !state[key];
       state.settings[key] = state[key];
+      state.advanced.preset = 'none';
       saveSettings(state.settings);
+      saveAdvancedSettings(state.advanced);
+      updatePreprocessUi();
+      if (state.hasImage) buildPreview();
+    });
+  }
+  for (const button of $$('.textlab-preprocess [data-adv-toggle]')) {
+    button.addEventListener('click', () => {
+      if (state.busy) return;
+      const key = button.dataset.advToggle;
+      state.advanced[key] = !state.advanced[key];
+      state.advanced.preset = 'none';
+      saveAdvancedSettings(state.advanced);
       updatePreprocessUi();
       if (state.hasImage) buildPreview();
     });
   }
 
+  const preset = $('#preprocessPreset');
+  if (preset) {
+    preset.addEventListener('change', () => {
+      if (state.busy) return;
+      const name = preset.value;
+      const values = preprocessPreset(name);
+      state.advanced.preset = name;
+      state.advanced.binarize = values.binarize;
+      state.advanced.sharpen = values.sharpen;
+      state.advanced.invert = values.invert;
+      state.settings.grayscale = values.grayscale;
+      state.contrast = values.contrast;
+      state.grayscale = values.grayscale;
+      state.contrast = values.contrast;
+      saveAdvancedSettings(state.advanced);
+      saveSettings(state.settings);
+      updatePreprocessUi();
+      if (state.hasImage) buildPreview();
+    });
+  }
+  const psm = $('#psmSelect');
+  if (psm) psm.addEventListener('change', () => { state.advanced.psm = psm.value; saveAdvancedSettings(state.advanced); });
+  const boxesToggle = $('#boxesToggle');
+  if (boxesToggle) boxesToggle.addEventListener('change', () => { state.advanced.boxes = boxesToggle.checked; saveAdvancedSettings(state.advanced); drawOverlay(); });
+
   $('#rotateLeft').addEventListener('click', () => {
     if (state.busy || !state.hasImage) return;
     state.rotation = (state.rotation + 270) % 360;
+    state.crop = null;
     buildPreview();
   });
   $('#rotateRight').addEventListener('click', () => {
     if (state.busy || !state.hasImage) return;
     state.rotation = (state.rotation + 90) % 360;
+    state.crop = null;
     buildPreview();
   });
   $('#resetImage').addEventListener('click', () => {
     if (state.busy || !state.hasImage) return;
     state.rotation = 0;
+    state.skew = 0;
+    state.crop = null;
     state.grayscale = false;
     state.contrast = false;
     state.settings.grayscale = false;
     state.settings.contrast = false;
+    Object.assign(state.advanced, { preset: 'none', binarize: false, sharpen: false, invert: false });
     saveSettings(state.settings);
+    saveAdvancedSettings(state.advanced);
     updatePreprocessUi();
     buildPreview();
   });
+
+  const autoCropBtn = $('#autoCropBtn');
+  if (autoCropBtn) {
+    autoCropBtn.addEventListener('click', () => {
+      if (state.busy || !state.hasImage) return;
+      state.crop = null;
+      buildPreview({ silent: true });
+      const canvas = $('#previewCanvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      if (!ctx) return;
+      try {
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const bounds = detectDocumentBounds(imageData);
+        if (!bounds) { toast(t('cropNone')); return; }
+        state.crop = clampRect(bounds);
+        buildPreview();
+        toast(t('cropApplied'));
+      } catch (error) {
+        toast(t('cropNone'));
+      }
+    });
+  }
+  const deskewBtn = $('#deskewBtn');
+  if (deskewBtn) {
+    deskewBtn.addEventListener('click', () => {
+      if (state.busy || !state.hasImage) return;
+      buildPreview({ silent: true });
+      const canvas = $('#previewCanvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      if (!ctx) return;
+      try {
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const result = estimateDeskew(imageData, { maxAngle: 8, step: 0.5 });
+        if (Math.abs(result.angle) < 0.25) { toast(t('deskewNone')); return; }
+        state.skew += result.angle;
+        buildPreview();
+        toast(t('deskewDone', { n: result.angle.toFixed(1) }));
+      } catch (error) {
+        toast(t('deskewNone'));
+      }
+    });
+  }
 
   $('#extractBtn').addEventListener('click', () => {
     if (!state.hasImage || state.busy) return;
@@ -1172,11 +1833,117 @@ function bindEvents() {
   $('#resultClean').addEventListener('click', cleanResult);
   $('#resultClear').addEventListener('click', clearResult);
 
-  $('#resultText').addEventListener('input', () => {
-    updateResultStats(resultText());
-  });
+  $('#resultText').addEventListener('input', markTextEdited);
+  $('#resultExportMd').addEventListener('click', exportResultMd);
+  $('#resultExportJson').addEventListener('click', exportResultJsonFile);
+  $('#resultExportCsv').addEventListener('click', exportResultCsvFile);
+  $('#replaceAllBtn').addEventListener('click', replaceAllInResult);
+  $('#transformApply').addEventListener('click', applyTransformToResult);
 
   $('#clearHistoryBtn').addEventListener('click', clearHistoryWithConfirm);
+  $('#historySearch').addEventListener('input', (event) => { state.historyQuery = event.target.value; renderHistory(); });
+  $('#historyPinnedToggle').addEventListener('click', () => { state.historyPinnedOnly = !state.historyPinnedOnly; renderHistory(); });
+  $('#historyExportBtn').addEventListener('click', exportHistoryFile);
+  $('#historyImportBtn').addEventListener('click', () => $('#historyImportInput').click());
+  $('#historyImportInput').addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (file) importHistoryFile(file);
+  });
+
+  $('#torchBtn').addEventListener('click', toggleTorch);
+  $('#autoCaptureBtn').addEventListener('click', () => {
+    state.advanced.autoCapture = !state.advanced.autoCapture;
+    saveAdvancedSettings(state.advanced);
+    if (state.advanced.autoCapture && state.running) startAutoCaptureTimer();
+    else stopAutoCaptureTimer();
+    toast(t(state.advanced.autoCapture ? 'autoCaptureOn' : 'autoCaptureOff'));
+    updateUi();
+  });
+  $('#batchClear').addEventListener('click', () => {
+    if (state.batchRunning) {
+      state.cancelBatch = true;
+      cancelOcr();
+    }
+    state.batch = [];
+    state.batchRunning = false;
+    renderBatch();
+    stopAutoCaptureTimer();
+  });
+
+  const overlayCanvas = $('#overlayCanvas');
+  if (overlayCanvas) {
+    const toCanvasPoint = (event) => {
+      const canvas = $('#previewCanvas');
+      const rect = overlayCanvas.getBoundingClientRect();
+      if (!canvas || !rect.width || !rect.height) return null;
+      return {
+        cx: event.clientX,
+        cy: event.clientY,
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height
+      };
+    };
+    overlayCanvas.addEventListener('pointerdown', (event) => {
+      if (!state.hasImage || state.busy) return;
+      const point = toCanvasPoint(event);
+      if (!point) return;
+      state.cropDrag = { start: point, last: point, moved: false };
+      try { overlayCanvas.setPointerCapture(event.pointerId); } catch (error) {}
+    });
+    overlayCanvas.addEventListener('pointermove', (event) => {
+      if (!state.cropDrag) return;
+      const point = toCanvasPoint(event);
+      if (!point) return;
+      state.cropDrag.last = point;
+      if (Math.abs(point.cx - state.cropDrag.start.cx) > 7 || Math.abs(point.cy - state.cropDrag.start.cy) > 7) state.cropDrag.moved = true;
+      if (!state.cropDrag.moved) return;
+      const box = $('#cropBox');
+      const stage = $('#stage');
+      if (box && stage) {
+        const sr = stage.getBoundingClientRect();
+        const left = Math.min(state.cropDrag.start.cx, point.cx) - sr.left;
+        const top = Math.min(state.cropDrag.start.cy, point.cy) - sr.top;
+        box.hidden = false;
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
+        box.style.width = Math.abs(point.cx - state.cropDrag.start.cx) + 'px';
+        box.style.height = Math.abs(point.cy - state.cropDrag.start.cy) + 'px';
+      }
+    });
+    const finishDrag = (event) => {
+      const drag = state.cropDrag;
+      state.cropDrag = null;
+      const box = $('#cropBox');
+      if (box) box.hidden = true;
+      if (!drag) return;
+      const point = toCanvasPoint(event) || drag.last;
+      if (drag.moved) {
+        const canvas = $('#previewCanvas');
+        if (!canvas) return;
+        const x0 = Math.min(drag.start.x, point.x) / canvas.width;
+        const y0 = Math.min(drag.start.y, point.y) / canvas.height;
+        const w = Math.abs(point.x - drag.start.x) / canvas.width;
+        const h = Math.abs(point.y - drag.start.y) / canvas.height;
+        if (w > 0.02 && h > 0.02) {
+          state.crop = clampRect({ x: x0, y: y0, w, h });
+          buildPreview();
+          toast(t('cropApplied'));
+        }
+        return;
+      }
+      const canvas = $('#previewCanvas');
+      const words = state.result && Array.isArray(state.result.words) ? state.result.words : [];
+      if (!canvas || !words.length) return;
+      const ocrW = Number(state.result.ocrWidth) || canvas.width;
+      const ocrH = Number(state.result.ocrHeight) || canvas.height;
+      const index = findWordAtPoint(words, point.x * (ocrW / canvas.width), point.y * (ocrH / canvas.height));
+      if (index >= 0) highlightWord(index);
+    };
+    overlayCanvas.addEventListener('pointerup', finishDrag);
+    overlayCanvas.addEventListener('pointercancel', finishDrag);
+  }
+  window.addEventListener('resize', scheduleOverlay);
 
   $('#errorRetry').addEventListener('click', () => {
     const action = state.errorAction;
@@ -1199,6 +1966,7 @@ function bindEvents() {
   });
 
   window.addEventListener('beforeunload', () => {
+    stopAutoCaptureTimer();
     stopCamera();
     terminateWorker();
     stopSpeech();
@@ -1230,6 +1998,7 @@ function init() {
   hydrateIcons(document);
 
   state.settings = loadSettings();
+  state.advanced = loadAdvancedSettings();
   state.language = state.settings.language;
   state.facing = state.settings.facing;
   state.grayscale = state.settings.grayscale;
@@ -1237,6 +2006,9 @@ function init() {
   state.history = loadHistory();
   state.video = $('#video');
   state.workCanvas = $('#previewCanvas');
+  state.scene = createScene($('#stage'), {
+    reducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  });
   state.cameraStatus = 'idle';
   state.engineStatus = 'ready';
 
@@ -1250,8 +2022,11 @@ function init() {
   setCameraStatus('idle');
   setEngineStatus('ready');
   renderHistory();
+  renderBatch();
   renderStage();
+  updateScene();
   updateUi();
+  scheduleOverlay();
 
   registerServiceWorker();
 
@@ -1265,7 +2040,16 @@ function init() {
       result: state.result,
       history: state.history,
       cameraStatus: state.cameraStatus,
-      engineStatus: state.engineStatus
+      engineStatus: state.engineStatus,
+      advanced: state.advanced,
+      crop: state.crop,
+      skew: state.skew,
+      words: state.words,
+      stale: state.stale,
+      scanState: state.scanState,
+      batch: state.batch,
+      historyQuery: state.historyQuery,
+      historyPinnedOnly: state.historyPinnedOnly
     }),
     runOcr,
     loadFile,

@@ -1,128 +1,206 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-phase="golden" data-3d="loading">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" content="#0a0a14"/>
-<meta name="color-scheme" content="dark"/>
-<meta name="mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="Sunset"/>
-<meta name="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-<meta name="description" content="Sunset Compass — GPS, bussola e realtà aumentata per seguire il sole fino all'orizzonte."/>
-<link rel="manifest" href="manifest.webmanifest"/>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌅</text></svg>">
-<link rel="stylesheet" href="styles.css"/>
-<title>Sunset Compass 🌅</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05071a">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sunset Compass">
+<meta name="description" content="Sunset Compass — segui il sole fino all’orizzonte con una bussola 3D, realtà aumentata, diorama del tramonto in Blender e calcolo solare NOAA sul dispositivo.">
+<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/tramonto/">
+<title>Sunset Compass — Segui il sole fino all’orizzonte</title>
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css">
 </head>
-<body>
+<body data-mode="home">
 
-<div class="sky" aria-hidden="true">
-  <div class="sky-glow"></div>
-  <div class="sun-orb"></div>
-  <div class="horizon"></div>
-  <div class="grain"></div>
-</div>
+<div class="sky" aria-hidden="true"><span class="sky-glow"></span><span class="sky-grain"></span></div>
 <div id="stars" class="stars" aria-hidden="true"></div>
+<canvas id="scene3d" aria-hidden="true"></canvas>
 
 <div id="app">
-
-  <!-- PERMISSIONS -->
-  <section id="view-perm" class="perm-view">
-    <div class="perm-card">
-      <div class="perm-orbit"><span>🌅</span></div>
-      <h1 data-sa-i18n="permTitle">Sunset Compass</h1>
-      <p class="perm-desc" data-sa-i18n="permDesc"></p>
-      <button class="btn primary large" id="btn-start" type="button">
-        <span data-sa-i18n="start">Inizia</span> <span class="arrow">→</span>
-      </button>
-      <p class="perm-private" id="perm-private"></p>
-      <div class="feature-row">
-        <span>🛰️ GPS</span><span>🧭 Compass</span><span>📷 AR</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- MAIN -->
-  <section id="view-main" style="display:none">
-
-    <nav class="nav" aria-label="Views">
-      <button class="nav-btn on" id="nav-compass" data-mode="compass" type="button">🧭 <span data-sa-i18n="navCompass">Bussola</span></button>
-      <button class="nav-btn" id="nav-camera" data-mode="camera" type="button">📷 <span data-sa-i18n="navCamera">Camera</span></button>
-      <button class="nav-btn" id="nav-tracker" data-mode="tracker" type="button">👻 <span data-sa-i18n="navTracker">Timeline</span></button>
-      <span class="nav-pill"></span>
-    </nav>
-
-    <header class="status">
-      <span class="status-loc"><i>📍</i><span id="loc-text">—</span></span>
-      <span class="status-right">
-        <span class="phase-chip" id="phase-chip" data-sa-i18n="phase">Fase</span>
-        <span class="clock" id="clock">--:--:--</span>
-        <button class="lang-btn" id="btn-lang" type="button" aria-label="Language">IT</button>
-      </span>
+  <!-- ONBOARDING / HOME -->
+  <section id="view-home" class="view view-home">
+    <header class="home-top">
+      <a class="glass-pill back-link" href="../../projects.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+        <span>Portfolio</span>
+      </a>
+      <button class="glass-pill lang-btn home-lang" id="home-lang" type="button" aria-label="Language">EN</button>
     </header>
 
-    <div class="countdown" id="countdown-box">
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="ring-bg" cx="60" cy="60" r="54"/>
-          <circle class="ring-fg" id="cd-ring" cx="60" cy="60" r="54"/>
-        </svg>
-        <div class="ring-core">
-          <span class="cd-label" id="cd-label" data-sa-i18n="nextSunset">Prossimo tramonto</span>
-          <span class="cd-time" id="cd-time">--:--:--</span>
+    <main class="home-card glass">
+      <div class="eyebrow"><span class="dot"></span><span data-i18n="featureGps">GPS</span> · <span data-i18n="featureCompass">Bussola</span> · <span data-i18n="featureAR">AR</span> · <span data-i18n="feature3d">Scena 3D</span></div>
+      <h1 data-i18n="homeTitle">Sunset Compass</h1>
+      <p class="lede" data-i18n="homeDesc"></p>
+
+      <div class="home-facts" aria-live="polite">
+        <div class="fact"><span data-i18n="altitude">Altitudine</span><strong id="home-sun-alt">—</strong></div>
+        <div class="fact"><span data-i18n="azimuth">Azimut</span><strong id="home-sun-az">—</strong></div>
+        <div class="fact"><span data-i18n="sunset">Tramonto</span><strong id="home-sunset">—</strong></div>
+      </div>
+
+      <button class="btn primary start-btn" id="btn-start" type="button">
+        <span id="start-label" data-i18n="start">Inizia</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12.2l-4.6-4.6L14 6l7 6-7 6-1.4-1.4 4.6-4.6H5z"/></svg>
+      </button>
+      <p class="privacy" data-i18n="permPrivate"></p>
+
+      <div class="feature-chips">
+        <span class="feature-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="featureGps">GPS</span></span>
+        <span class="feature-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4.5 20l7.5-3 7.5 3L12 2zm0 3.6 4.2 9.9L12 13.7l-4.2 1.8L12 5.6z"/></svg><span data-i18n="featureCompass">Bussola</span></span>
+        <span class="feature-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zm0 2.2 5 2.2v9.4l-5-2.2V6.2zm-4 1.8 2.5-1v9.4L5 17.4V8zm14 8.4-2.5 1V8L19 6.6v10.8z"/></svg><span data-i18n="featureAR">AR</span></span>
+        <span class="feature-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8.5 4.8v9.6L12 22l-8.5-5.4V6.8L12 2zm0 2.3L6.1 7.6 12 11l5.9-3.4L12 4.3zM5.5 9.5v6.1l5.5 3.4v-6.1L5.5 9.5zm13 0L13 12.9V19l5.5-3.4V9.5z"/></svg><span data-i18n="feature3d">Scena 3D</span></span>
+      </div>
+    </main>
+
+    <footer class="home-foot" data-i18n="homeFoot"></footer>
+  </section>
+
+  <!-- MAIN APP -->
+  <section id="view-app" class="view view-app" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-pill glass-pill">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="38" r="13" fill="none" stroke="currentColor" stroke-width="4"/><path d="M8 44h48M15 53h34M32 8v8M12 15l6 6M52 15l-6 6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand-name">Sunset Compass</span>
+        </div>
+        <div class="loc-pill glass-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="loc-text">—</span>
         </div>
       </div>
-      <span class="cd-sub" id="cd-sub">…</span>
-    </div>
-
-    <!-- COMPASS -->
-    <div id="view-compass" class="compass-view">
-      <div class="compass-frame">
-        <svg class="compass-svg" id="compass-svg" viewBox="0 0 400 400" aria-label="Sun compass"></svg>
+      <div class="topbar-right">
+        <span class="phase-chip glass-pill" id="phase-chip">—</span>
+        <span class="clock" id="clock">--:--:--</span>
+        <button class="glass-pill lang-btn" id="btn-lang" type="button" aria-label="Language">EN</button>
       </div>
-      <div class="sun-readout" id="sun-readout">☀ —</div>
-    </div>
+    </header>
 
-    <!-- TRACKER -->
-    <div id="view-tracker" class="tracker-view" style="display:none">
-      <div class="trail-scroll" id="trail-scroll"></div>
-    </div>
-
-    <!-- CAMERA -->
-    <div id="view-camera" class="camera-view" style="display:none">
-      <video class="ar-video" id="ar-video" playsinline autoplay muted></video>
-      <svg class="ar-svg" id="ar-svg" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <div class="ar-tap" id="ar-tap" aria-label="Mark obstacle"></div>
-      <div class="ar-top">
-        <span class="ar-badge sun" id="ar-sun-info">☀ —</span>
-        <button class="ar-badge clear" id="btn-clear-obs" type="button">🧹 <span data-sa-i18n="clearObstacles">Cancella</span></button>
-        <span class="ar-badge obs" id="ar-obs-info">🏔 0</span>
+    <aside class="sun-card glass" id="countdown-box" aria-live="polite">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52"/>
+          <circle class="ring-fg" id="cd-ring" cx="60" cy="60" r="52"/>
+        </svg>
+        <span class="ring-core" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><circle cx="32" cy="38" r="12" fill="none" stroke="currentColor" stroke-width="4"/><path d="M10 43h44M16 51h32M32 8v7M13 15l5 5M51 15l-5 5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+        </span>
       </div>
-      <div class="ar-hint" data-sa-i18n="tapHint">Tocca l’orizzonte per segnare un ostacolo</div>
-      <div class="ar-fallback hidden" id="ar-fallback">
-        <div class="ar-fallback-icon">📷</div>
-        <b id="ar-fallback-title">Camera non disponibile</b>
-        <small id="ar-fallback-text">Abilita i permessi</small>
+      <div class="sun-card-text">
+        <span class="cd-label" id="cd-label" data-i18n="nextSunset">Prossimo tramonto</span>
+        <strong class="cd-time" id="cd-time">--:--:--</strong>
+        <span class="cd-sub" id="cd-sub">…</span>
       </div>
+    </aside>
+
+    <div class="demo-note glass hidden" id="demo-note" role="status">
+      <div class="demo-note-copy">
+        <strong data-i18n="demoTitle">Modalità demo</strong>
+        <span data-i18n="demoText"></span>
+      </div>
+      <button class="demo-ok" id="demo-dismiss" type="button" data-i18n="ok">OK</button>
     </div>
 
+    <main class="stage">
+      <!-- COMPASS -->
+      <section id="view-compass" class="view-panel compass-view" aria-label="Compass">
+        <div class="compass-overlay">
+          <div class="glass-chip readout-chip"><span class="chip-label" data-i18n="sun">Sole</span><strong id="sun-readout">—</strong></div>
+          <div class="glass-chip readout-chip"><span class="chip-label" data-i18n="obstacleCount">Ostacoli segnati</span><strong id="obs-count">0</strong></div>
+        </div>
+        <p class="gesture-hint glass-pill" id="gesture-hint" data-i18n="dragHint">Trascina per ruotare la bussola</p>
+        <div class="compass-fallback" id="compass-fallback">
+          <svg id="fallback-svg" viewBox="0 0 400 400" role="img" aria-label="Compass"></svg>
+          <p class="fallback-note glass-pill" data-i18n="sceneFallback">Scena 3D non disponibile · bussola vettoriale</p>
+        </div>
+      </section>
+
+      <!-- AR CAMERA -->
+      <section id="view-camera" class="view-panel camera-view" aria-label="AR camera" hidden>
+        <div class="camera-stage">
+          <video class="ar-video" id="ar-video" playsinline autoplay muted></video>
+          <div class="ar-shade" aria-hidden="true"></div>
+          <svg class="ar-svg" id="ar-svg" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="ar-tap" id="ar-tap" role="application" aria-label="Mark obstacle"></div>
+          <div class="ar-top">
+            <span class="glass-chip ar-chip sun">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0-5h1v3h-2V1h1zm0 20h1v2h-2v-2h1zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm2.1-13.5 1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1zM6.3 18.4l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>
+              <span id="ar-sun-info">—</span>
+            </span>
+            <span class="glass-chip ar-chip obs">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6.5-11 3.7 5.4L16 8l5 11H3zm6.1-4.2L11 11l-1.4 2.2 1.6 1.6H7.2l1.9.0z"/></svg>
+              <span id="ar-obs-info">0</span>
+            </span>
+            <button class="glass-chip ar-chip clear" id="btn-clear-obs" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm3 2v8h2v-8H9zm4 0v8h2v-8h-2z"/></svg>
+              <span data-i18n="clearObstacles">Cancella ostacoli</span>
+            </button>
+          </div>
+          <p class="ar-hint glass-pill" data-i18n="tapHint">Tocca l’orizzonte per segnare un ostacolo</p>
+          <div class="ar-fallback hidden" id="ar-fallback">
+            <div class="ar-fallback-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3 6.3 5.3 4l15 15-2.3 2.3-2.5-2.5H5a2 2 0 0 1-2-2V6.3zM21 7v9.1L11.9 7H19a2 2 0 0 1 2 0zm-2-2h-3.2a2 2 0 0 0-1.6.8L12.8 8 19 14.2V7a2 2 0 0 0 0-2z"/></svg>
+            </div>
+            <b id="ar-fallback-title" data-i18n="cameraUnavailable">Camera non disponibile</b>
+            <small id="ar-fallback-text" data-i18n="cameraHint">Abilita i permessi della fotocamera per usare la realtà aumentata.</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section id="view-tracker" class="view-panel tracker-view" aria-label="Timeline" hidden>
+        <div class="tracker-sheet glass">
+          <div class="tracker-head">
+            <div>
+              <h2 data-i18n="navTracker">Timeline</h2>
+              <p data-i18n="timelineSub">Percorso solare delle prossime 12 ore</p>
+            </div>
+            <button class="time-reset glass-pill" id="time-reset" type="button" disabled data-i18n="resetNow">Ora</button>
+          </div>
+          <div class="time-travel-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 8.2 5.3l-1.8.8A7 7 0 1 1 12 5v3l4-4-4-4v3zm0 5h2v4.6l3.4 2-1 1.7L12 14V8z"/></svg>
+            <input class="time-slider" id="time-travel" type="range" min="-720" max="720" step="15" value="0" aria-label="Viaggio nel tempo">
+            <output class="time-travel-label" id="time-travel-label" for="time-travel">Ora</output>
+          </div>
+          <div class="trail-scroll" id="trail-scroll"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="dock glass" aria-label="Views">
+      <button class="dock-btn on" id="nav-compass" data-mode="compass" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm4.5 3.5-6.2 2.3-2.3 6.2 6.2-2.3 2.3-6.2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+        <span data-i18n="navCompass">Bussola</span>
+      </button>
+      <button class="dock-btn" id="nav-camera" data-mode="camera" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <span data-i18n="navCamera">Camera AR</span>
+      </button>
+      <button class="dock-btn" id="nav-tracker" data-mode="tracker" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 6h12v2H3v-2zm0 6h18v2H3v-2zm14-7.5L21 12l-4 2.5v-5z"/></svg>
+        <span data-i18n="navTracker">Timeline</span>
+      </button>
+    </nav>
   </section>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<div id="modal">
-  <div class="modal-box">
-    <button class="modal-x" id="modal-close" type="button" aria-label="Close">✕</button>
-    <div class="modal-icon" id="modal-icon"></div>
-    <h2 class="modal-title" id="modal-title"></h2>
-    <p class="modal-text" id="modal-text"></p>
-    <div class="modal-actions" id="modal-actions"></div>
-  </div>
-</div>
-
-<script type="module" src="js/main.js"></script>
-<script src="../../top_buttons.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+<script type="module" src="./js/main.js"></script>
 </body>
 </html>

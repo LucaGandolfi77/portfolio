@@ -118,7 +118,7 @@ test('anteprima live: URL, matrice, badge e link apribile', async () => {
   assert.ok(calls.includes('fill'));
 });
 
-test('stile: pattern, correzione, colori, trasparenza e dimensione persistono', () => {
+test('stile: pattern, correzione, colori, trasparenza e dimensione persistono', async () => {
   $('#styleControl [data-style="round"]').click();
   assert.equal($('#styleControl [data-style="round"]').getAttribute('aria-pressed'), 'true');
   assert.equal(settings().moduleStyle, 'round');
@@ -130,6 +130,7 @@ test('stile: pattern, correzione, colori, trasparenza e dimensione persistono', 
   const fg = $('#fgColor');
   fg.value = '#044b46';
   fire(fg, 'input');
+  await until(() => settings().fg === '#044b46');
   assert.equal(settings().fg, '#044b46');
 
   const toggle = $('#transparentToggle');
@@ -264,4 +265,33 @@ test('reset stile e gestione errore fotocamera non supportata', async () => {
 
   $('#tab-create').click();
   assert.equal($('#panel-scan').hidden, true);
+});
+
+test('validazione payload e avviso di basso contrasto', async () => {
+  $('#tab-create').click();
+  const geo = $('#typeChips [data-type="geo"]');
+  geo.click();
+  assert.equal($('#previewStage').classList.contains('has-code'), false);
+  assert.equal($('#saveBtn').disabled, true);
+  assert.equal($('#previewEmpty').hidden, false);
+
+  $('#typeChips [data-type="link"]').click();
+  const input = $('#field-url');
+  input.value = 'example.com';
+  fire(input, 'input');
+  await until(() => $('#previewStage').classList.contains('has-code'));
+
+  const fg = $('#fgColor');
+  const bg = $('#bgColor');
+  fg.value = '#ffffff';
+  fire(fg, 'input');
+  bg.value = '#ffffff';
+  fire(bg, 'input');
+  await until(() => !$('#contrastWarning').hidden);
+  assert.match($('#contrastWarning').textContent, /contrast/i);
+
+  $('#resetStyle').click();
+  assert.equal($('#contrastWarning').hidden, true);
+  assert.equal($('#previewStage').classList.contains('has-code'), true);
+  assert.equal($('#saveBtn').disabled, false);
 });

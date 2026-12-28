@@ -4,113 +4,169 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c10">
-  <meta name="description" content="DUMB//PHONE — a tiny feature phone in your browser with five handset models (Brick, Slide, Clam, Joy and a QWERTY business phone), five UI modes, ten mono LCD palettes, colour TFT palettes, six shell finishes, T9 and QWERTY SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub and a battery that actually drains. Offline PWA, no network.">
+  <meta name="description" content="DUMB//PHONE — five Blender-rendered feature phones in your browser: Brick, Slide, Clam, Joy and Keys. Five UI modes, mono and colour TFT palettes, six finishes, T9 and QWERTY SMS, calls, notes, calendar, converter, flashlight, five games, live 3D Device Studio and a battery that drains. Offline PWA, no network.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DUMB//PHONE — Classic Feature Phone">
+  <meta property="og:description" content="A tiny feature phone with Blender-crafted hardware, five handsets, five UI modes and a live 3D Device Studio. Offline, private, no network.">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/icons/og-image.png">
   <title>DUMB//PHONE — Classic Feature Phone</title>
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="./css/appearance.css">
   <link rel="stylesheet" href="./css/models.css">
+  <link rel="stylesheet" href="./css/studio.css">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
   <a class="portfolio-link" href="../../projects.html">← Projects</a>
   <h1 class="sr-only">DUMB//PHONE</h1>
 
   <main class="stage">
-    <div class="phone" id="phone" data-screen="boot">
-      <div class="phone-top">
-        <span class="speaker" aria-hidden="true"></span>
-        <span class="brand">DUMB<b>//</b>PHONE</span>
-        <button class="shell-toggle" id="btnHinge" type="button" aria-label="Open or close shell" aria-keyshortcuts="F" aria-expanded="true" title="Open or close shell (F)">⇅</button>
-        <span class="led" id="led" aria-hidden="true"></span>
-      </div>
+    <img class="stage-art" src="./graphics/hero.webp" alt="" aria-hidden="true">
 
-      <section class="lcd" id="lcd" aria-label="Phone screen">
-        <div class="status" aria-hidden="true">
-          <span class="signal"><i></i><i></i><i></i><i></i></span>
-          <span class="airplane-icon" id="airplaneIcon">✈</span>
-          <span class="alarm-icon" id="alarmIcon">◷</span>
-          <span class="battery" id="battery"><i id="batteryFill"></i><b id="batteryText">84</b></span>
-          <span class="clock" id="statusClock">00:00</span>
+    <div class="device-shell">
+      <div class="phone" id="phone" data-screen="boot" data-form="brick" data-model="brick" data-finish="graphite" data-open="true">
+        <div class="hardware" aria-hidden="true">
+          <img class="plate plate-open" id="plateOpen" src="./assets/hardware/brick-graphite.webp" alt="" draggable="false">
+          <img class="plate plate-closed" id="plateClosed" src="" alt="" draggable="false">
         </div>
-        <div class="lcd-body" id="screen" aria-live="polite"></div>
-        <div class="softbar" aria-hidden="true">
-          <span id="softLeft">Power</span>
-          <span id="softCenter">OK</span>
-          <span id="softRight"></span>
+
+        <section class="lcd" id="lcd" aria-label="Phone screen">
+          <div class="status" aria-hidden="true">
+            <span class="signal"><i></i><i></i><i></i><i></i></span>
+            <span class="airplane-icon" id="airplaneIcon">✈</span>
+            <span class="alarm-icon" id="alarmIcon">◷</span>
+            <span class="battery" id="battery"><i id="batteryFill"></i><b id="batteryText">84</b></span>
+            <span class="clock" id="statusClock">00:00</span>
+          </div>
+          <div class="lcd-body" id="screen" aria-live="polite"></div>
+          <div class="softbar" aria-hidden="true">
+            <span id="softLeft">Power</span>
+            <span id="softCenter">OK</span>
+            <span id="softRight"></span>
+          </div>
+        </section>
+
+        <div class="controls" id="controls">
+          <nav class="nav" aria-label="Phone navigation">
+            <button class="softkey" id="btnSoftLeft" type="button" aria-label="Left soft key" data-layout-control="btnSoftLeft">
+              <span class="soft-dot" aria-hidden="true"></span>
+              <span id="btnSoftLeftLabel">Menu</span>
+            </button>
+            <div class="dpad" aria-label="Direction pad">
+              <button class="dpad-btn up" id="btnUp" type="button" aria-label="Up" data-layout-control="btnUp">▲</button>
+              <button class="dpad-btn left" id="btnLeft" type="button" aria-label="Left" data-layout-control="btnLeft">◀</button>
+              <button class="dpad-btn ok" id="btnCenter" type="button" aria-label="OK" aria-keyshortcuts="Enter" title="OK (Enter)" data-layout-control="btnCenter">OK</button>
+              <button class="dpad-btn right" id="btnRight" type="button" aria-label="Right" data-layout-control="btnRight">▶</button>
+              <button class="dpad-btn down" id="btnDown" type="button" aria-label="Down" data-layout-control="btnDown">▼</button>
+            </div>
+            <button class="softkey" id="btnSoftRight" type="button" aria-label="Right soft key" aria-keyshortcuts="Backspace" title="Right soft key (Backspace)" data-layout-control="btnSoftRight">
+              <span id="btnSoftRightLabel">Back</span>
+              <span class="soft-dot" aria-hidden="true"></span>
+            </button>
+          </nav>
+
+          <div class="trackpad" id="trackpad" aria-label="Trackpad: drag to move, tap for OK" data-layout-control="trackpad">
+            <span class="trackpad-disc" aria-hidden="true"></span>
+          </div>
+
+          <div class="menu-row" aria-label="Menu row">
+            <button type="button" id="btnMenu" aria-label="Menu" data-layout-control="btnMenu">MENU</button>
+            <button type="button" id="btnHome" aria-label="Home" data-layout-control="btnHome">HOME</button>
+            <button type="button" id="btnEsc" aria-label="Escape or back" data-layout-control="btnEsc">ESC</button>
+          </div>
+
+          <div class="keypad" id="keypad" aria-label="Numeric keypad">
+            <button class="key" type="button" data-key="1" data-layout-control="key:1"><b>1</b><small>.,?!</small></button>
+            <button class="key" type="button" data-key="2" data-layout-control="key:2"><b>2</b><small>ABC</small></button>
+            <button class="key" type="button" data-key="3" data-layout-control="key:3"><b>3</b><small>DEF</small></button>
+            <button class="key" type="button" data-key="4" data-layout-control="key:4"><b>4</b><small>GHI</small></button>
+            <button class="key" type="button" data-key="5" data-layout-control="key:5"><b>5</b><small>JKL</small></button>
+            <button class="key" type="button" data-key="6" data-layout-control="key:6"><b>6</b><small>MNO</small></button>
+            <button class="key" type="button" data-key="7" data-layout-control="key:7"><b>7</b><small>PQRS</small></button>
+            <button class="key" type="button" data-key="8" data-layout-control="key:8"><b>8</b><small>TUV</small></button>
+            <button class="key" type="button" data-key="9" data-layout-control="key:9"><b>9</b><small>WXYZ</small></button>
+            <button class="key" type="button" data-key="*" data-layout-control="key:*"><b>*</b><small>SYM</small></button>
+            <button class="key" type="button" data-key="0" data-layout-control="key:0"><b>0</b><small>SPACE</small></button>
+            <button class="key" type="button" data-key="#" data-layout-control="key:#"><b>#</b><small>CAPS</small></button>
+          </div>
+
+          <div class="qwerty" id="qwerty" aria-label="QWERTY keyboard"></div>
+
+          <div class="call-row">
+            <button class="call-key" id="btnCall" type="button" aria-label="Call" aria-keyshortcuts="C" title="Call (C)" data-layout-control="btnCall">✆</button>
+            <span class="phone-mic" aria-hidden="true"></span>
+            <button class="end-key" id="btnEnd" type="button" aria-label="End or back" aria-keyshortcuts="X" title="End (X)" data-layout-control="btnEnd">✕</button>
+          </div>
+
+          <button class="side-key" id="btnSide" type="button" aria-label="Side key: back" data-layout-control="btnSide"></button>
         </div>
-      </section>
 
-      <nav class="nav" aria-label="Phone navigation">
-        <button class="softkey" id="btnSoftLeft" type="button" aria-label="Left soft key">
-          <span class="soft-dot" aria-hidden="true"></span>
-          <span id="btnSoftLeftLabel">Menu</span>
-        </button>
-        <div class="dpad" aria-label="Direction pad">
-          <button class="dpad-btn up" id="btnUp" type="button" aria-label="Up">▲</button>
-          <button class="dpad-btn left" id="btnLeft" type="button" aria-label="Left">◀</button>
-          <button class="dpad-btn ok" id="btnCenter" type="button" aria-label="OK" aria-keyshortcuts="Enter" title="OK (Enter)">OK</button>
-          <button class="dpad-btn right" id="btnRight" type="button" aria-label="Right">▶</button>
-          <button class="dpad-btn down" id="btnDown" type="button" aria-label="Down">▼</button>
+        <button class="shell-toggle" id="btnHinge" type="button" aria-label="Open or close shell" aria-keyshortcuts="F" aria-expanded="true" title="Open or close shell (F)" data-layout-control="btnHinge">⇅</button>
+
+        <div class="flip-cover" id="flipCover" aria-hidden="true">
+          <div class="flip-cover-inner">
+            <span class="cover-brand">DUMB<b>//</b>PHONE</span>
+            <span class="cover-clock" id="coverClock">00:00</span>
+            <span class="cover-date" id="coverDate">Sat 05 Dec</span>
+            <span class="cover-notice" id="coverNotice">DUMB//PHONE</span>
+            <button class="cover-open" id="coverOpen" type="button">OPEN</button>
+          </div>
+          <span class="flip-hinge" aria-hidden="true"></span>
         </div>
-        <button class="softkey" id="btnSoftRight" type="button" aria-label="Right soft key" aria-keyshortcuts="Backspace" title="Right soft key (Backspace)">
-          <span id="btnSoftRightLabel">Back</span>
-          <span class="soft-dot" aria-hidden="true"></span>
-        </button>
-      </nav>
-
-      <div class="trackpad" id="trackpad" aria-label="Trackpad: drag to move, tap for OK">
-        <span class="trackpad-disc" aria-hidden="true"></span>
       </div>
 
-      <div class="menu-row" aria-label="Menu row">
-        <button type="button" id="btnMenu" aria-label="Menu">MENU</button>
-        <button type="button" id="btnHome" aria-label="Home">HOME</button>
-        <button type="button" id="btnEsc" aria-label="Escape or back">ESC</button>
-      </div>
-
-      <div class="keypad" aria-label="Numeric keypad">
-        <button class="key" type="button" data-key="1"><b>1</b><small>.,?!</small></button>
-        <button class="key" type="button" data-key="2"><b>2</b><small>ABC</small></button>
-        <button class="key" type="button" data-key="3"><b>3</b><small>DEF</small></button>
-        <button class="key" type="button" data-key="4"><b>4</b><small>GHI</small></button>
-        <button class="key" type="button" data-key="5"><b>5</b><small>JKL</small></button>
-        <button class="key" type="button" data-key="6"><b>6</b><small>MNO</small></button>
-        <button class="key" type="button" data-key="7"><b>7</b><small>PQRS</small></button>
-        <button class="key" type="button" data-key="8"><b>8</b><small>TUV</small></button>
-        <button class="key" type="button" data-key="9"><b>9</b><small>WXYZ</small></button>
-        <button class="key" type="button" data-key="*"><b>*</b><small>SYM</small></button>
-        <button class="key" type="button" data-key="0"><b>0</b><small>SPACE</small></button>
-        <button class="key" type="button" data-key="#"><b>#</b><small>CAPS</small></button>
-      </div>
-
-      <div class="qwerty" id="qwerty" aria-label="QWERTY keyboard"></div>
-
-      <div class="call-row">
-        <button class="call-key" id="btnCall" type="button" aria-label="Call" aria-keyshortcuts="C" title="Call (C)">✆</button>
-        <span class="phone-mic" aria-hidden="true"></span>
-        <button class="end-key" id="btnEnd" type="button" aria-label="End or back" aria-keyshortcuts="X" title="End (X)">✕</button>
-      </div>
-
-      <button class="side-key" id="btnSide" type="button" aria-label="Side key: back"></button>
-
-      <div class="flip-cover" id="flipCover" aria-hidden="true">
-        <div class="flip-cover-inner">
-          <span class="cover-brand">DUMB<b>//</b>PHONE</span>
-          <span class="cover-clock" id="coverClock">00:00</span>
-          <span class="cover-date" id="coverDate">Sat 05 Dec</span>
-          <span class="cover-notice" id="coverNotice">DUMB//PHONE</span>
-          <button class="cover-open" id="coverOpen" type="button">OPEN</button>
-        </div>
-        <span class="flip-hinge" aria-hidden="true"></span>
-      </div>
+      <p class="device-caption" aria-hidden="true">
+        <span id="captionModel">Brick Classic</span>
+        <span id="captionFinish">Graphite</span>
+      </p>
     </div>
   </main>
 
   <div class="torch-overlay" id="torchOverlay" aria-hidden="true"><button class="torch-off" id="torchOff" type="button">LIGHT ON · tap here or press any key</button></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="studio" id="studio" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+    <div class="studio-panel">
+      <header class="studio-head">
+        <div>
+          <p class="studio-eyebrow">Blender Device Studio</p>
+          <h2 id="studioTitle">Admire the hardware</h2>
+        </div>
+        <button class="studio-close" id="studioClose" type="button" aria-label="Close Device Studio">✕</button>
+      </header>
+      <div class="studio-stage" id="studioStage">
+        <canvas id="studioCanvas" aria-label="3D handset preview"></canvas>
+        <img id="studioFallback" class="studio-fallback" alt="" hidden>
+        <div class="studio-loading" id="studioLoading" hidden>Loading handset…</div>
+        <div class="studio-rotate">
+          <button type="button" id="studioRotateLeft" aria-label="Rotate left">↺</button>
+          <button type="button" id="studioRotateRight" aria-label="Rotate right">↻</button>
+        </div>
+        <p class="studio-hint">Drag to turn · arrows change handset</p>
+      </div>
+      <div class="studio-controls">
+        <div class="studio-model">
+          <button type="button" id="studioPrevModel" aria-label="Previous handset">◀</button>
+          <div class="studio-model-text">
+            <strong id="studioModelName">Brick Classic</strong>
+            <span id="studioModelTag">Full 12-key pad, D-pad and two soft keys.</span>
+          </div>
+          <button type="button" id="studioNextModel" aria-label="Next handset">▶</button>
+        </div>
+        <div class="studio-finish-row">
+          <span class="studio-label">Finish <em id="studioFinishName">Graphite</em></span>
+          <div class="studio-finishes" id="studioFinishes" role="group" aria-label="Finish"></div>
+        </div>
+        <button class="studio-use" id="studioUse" type="button">Use Brick Classic</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./js/app.js"></script>
   <script>

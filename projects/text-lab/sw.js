@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "text-lab";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["pf-text-lab-shell-v1"];
@@ -26,6 +26,12 @@ var CORE = [
   './js/i18n.js',
   './js/storage.js',
   './js/text.js',
+  './js/ocr-tools.js',
+  './js/scene.js',
+  './assets/blender/state-idle.webp',
+  './assets/blender/state-scanning.webp',
+  './assets/blender/state-ready.webp',
+  './assets/blender/state-error.webp',
   './js/vendor/tesseract/tesseract.min.js',
   './js/vendor/tesseract/worker.min.js',
   '../_shared/tokens.css',

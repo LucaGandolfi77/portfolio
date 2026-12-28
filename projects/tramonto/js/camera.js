@@ -1,16 +1,39 @@
 /* Sunset Compass — camera stream, obstacle storage and AR geometry */
 
-const KEY = 'sunset_obstacles';
+const KEY = 'pf.tramonto.obstacles';
+const LEGACY_KEY = 'sunset_obstacles';
+
+function readObstacles() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(KEY, JSON.stringify(parsed));
+        return parsed;
+      }
+    }
+  } catch (e) { /* ignore corrupt storage */ }
+  return [];
+}
 
 export class CameraAR {
   constructor() {
     this.stream = null;
+    this.videoEl = null;
     this.obstacles = [];
     this.onAdd = null;
     this.onRemove = null;
   }
 
   async start(videoEl) {
+    this.videoEl = videoEl;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -20,25 +43,25 @@ export class CameraAR {
       await videoEl.play();
       return true;
     } catch (e) {
-      this.stream = null;
+      this.stop();
       return false;
     }
   }
 
   stop() {
-    if (!this.stream) return;
-    this.stream.getTracks().forEach(track => track.stop());
-    this.stream = null;
+    if (this.stream) {
+      this.stream.getTracks().forEach((track) => track.stop());
+      this.stream = null;
+    }
+    if (this.videoEl) {
+      this.videoEl.srcObject = null;
+    }
   }
 
   isActive() { return this.stream !== null; }
 
   load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      this.obstacles = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(this.obstacles)) this.obstacles = [];
-    } catch (e) { this.obstacles = []; }
+    this.obstacles = readObstacles();
     return this.obstacles;
   }
 
@@ -49,9 +72,9 @@ export class CameraAR {
   add(azimuth, altitude) {
     const obs = {
       id: Date.now() + Math.floor(Math.random() * 1000),
-      azimuth: Math.round(azimuth * 10) / 10,
-      altitude: Math.round(altitude * 10) / 10,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      azimuth: Math.round((((azimuth % 360) + 360) % 360) * 10) / 10,
+      altitude: Math.round(Math.max(-10, Math.min(80, altitude)) * 10) / 10,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
     };
     this.obstacles.push(obs);
     this.save();
@@ -60,7 +83,7 @@ export class CameraAR {
   }
 
   remove(id) {
-    this.obstacles = this.obstacles.filter(o => o.id !== id);
+    this.obstacles = this.obstacles.filter((o) => o.id !== id);
     this.save();
     this.onRemove?.(id);
   }
@@ -70,7 +93,8 @@ export class CameraAR {
 
   /** Nearest stored obstacle to the sun azimuth, within 30°. */
   nearest(sunAz) {
-    let best = null, min = Infinity;
+    let best = null;
+    let min = Infinity;
     for (const obs of this.obstacles) {
       let diff = Math.abs(sunAz - obs.azimuth);
       if (diff > 180) diff = 360 - diff;

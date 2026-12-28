@@ -1,9 +1,9 @@
-# 🎧 AUDIO NEURAL — Genre Analyzer
+# Audio Neural — Genre Analyzer
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-28
 
 ## Stato del progetto
 
@@ -11,37 +11,94 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-> Capture your microphone (or play an audio file) and a **tiny neural network** classifies the genre in real time — **rock / classical / jazz / electronic** — while a neon "neural corona" visualizes the spectrum and the four genre confidences. Everything runs on-device.
+Capture your microphone, play an audio file or run a synthetic demo loop: a **tiny neural network** classifies the genre in real time — **rock / classical / jazz / electronic** — while a Blender liquid-glass neural core and its spectral halo react to every sound. Everything runs on-device.
 
-**Portfolio project** — the full audio-AI pipeline (spectrum → features → network → live visualization) in a single file, zero dependencies.
+## Features
 
-## How it works
-
-1. **Capture audio** — 🎙 **LIVE** (microphone, `getUserMedia`) or 📁 **FILE** (any audio file, played & analyzed through the same pipeline).
-2. **FFT spectrum** — Web Audio `AnalyserNode` (FFT 512 desktop / 256 mobile).
-3. **12 spectral features** per window (~250 ms): 5 band energies (bass → air), spectral centroid, rolloff, flux, zero-crossing rate, spread, high/low ratio, flatness.
-4. **Tiny neural network 12→16→4** (tanh hidden + softmax), **trained in your browser** on synthetic genre profiles (cross-entropy + SGD momentum, ~250 epochs, live progress in the top bar).
-5. **Neural corona** — the spectrum ring + 4 genre arcs whose glow tracks confidence, with the winning genre at the center. A **mini network panel** (12→16→4) lights up with each classification.
+- **Liquid Glass UI** — aurora backdrop, translucent glass panels with specular rims, glass action buttons, floating dock, glass info sheet and toasts; responsive desktop and mobile layouts, 44px touch targets, `prefers-reduced-motion` and `backdrop-filter` fallbacks, no external fonts.
+- **Blender neural core** (`blender/make_neural_core.py` → `models/neural-core.glb`, ~430 KB): glass sphere + emissive core, three orbital rings, 12 spectral feature nodes, 16 hidden neurons on a Fibonacci sphere, 4 genre crystals (rock / classical / jazz / electronic), synapse web and floating dust. Render preview in `blender/preview.png`.
+- **Three.js reactive scene** (`js/scene3d.js`): the core pulses with bass/energy, every feature/neuron node lights up with its live activation, genre crystals scale and glow with confidence, the winning genre tints the core and halo; adaptive pixel ratio / downscale on slow frames; graceful 2D fallback if WebGL or the GLB fails.
+- **Web Audio pipeline** — microphone (`getUserMedia`), audio file playback or four deterministic synthetic demo loops routed through the same `AnalyserNode` (FFT 512 desktop / 256 mobile); features extracted every ~250 ms.
+- **12 spectral features** (`js/features.js`): 5 band energies, spectral centroid, rolloff, relative spectral flux, zero-crossing rate, spread, hi/lo ratio and spectral flatness.
+- **Tiny neural network 12→16→4** (`js/neural.js` + `js/neural.worker.js`): tanh hidden layer + softmax, deterministic seed, trained in a Web Worker on 1,000 synthetic profiles for 250 epochs with cross-entropy + SGD momentum; main-thread fallback if workers are unavailable.
+- **Live visualizers** (`js/visualizer.js`): 72-bar spectrum halo, 4 genre confidence arcs, 12→16→4 network graph with live activations and 12 feature bars.
+- **Genre cards with Blender art** (`examples/genre-*.png`): clicking a card plays that genre's synthetic demo loop and highlights it.
+- **PWA offline** — versioned service worker precaching the shell, JS modules, worker, GLB, Three.js vendor, icons and genre art; local manifest icons generated with Blender (`blender/make_icons.py`).
+- **Bilingual IT/EN** — language toggle synced with `lang` / `site_lang`, stored in `pf.audio-neural.lang`.
 
 ## Honest note
 
-The network is trained on **synthetic GTZAN-inspired feature distributions**, not on real recordings — so on real music it responds to *actual spectral character* (bass-heavy → rock/electronic, bright & sparse → classical, syncopated → jazz…) rather than memorized songs. It's an honest, live demo of the complete browser audio-AI pipeline.
+The network is trained in the browser on **synthetic genre profiles** (hand-crafted feature distributions), not on real recordings. On real music it reacts to the actual spectral character (bass-heavy, bright, percussive…) rather than memorized songs — an honest, live demo of the complete browser audio-AI pipeline. No audio leaves the device.
 
-## Files
+## Structure
 
+```text
+projects/audio-neural-analysis/
+├─ index.html                 # Liquid Glass shell (welcome + analyzer + modal)
+├─ styles.css                 # glass design system and responsive layout
+├─ manifest.webmanifest
+├─ sw.js                      # versioned offline shell + GLB + worker + vendor
+├─ js/
+│  ├─ config.js               # strings IT/EN, genres, palette, feature keys
+│  ├─ i18n.js                 # language state + site sync
+│  ├─ features.js             # 12 spectral features (pure, testable)
+│  ├─ neural.js               # deterministic 12→16→4 network + profiles
+│  ├─ neural.worker.js        # in-browser training worker
+│  ├─ audio.js                # mic / file / synthetic demo loops
+│  ├─ visualizer.js           # spectrum halo + network graph
+│  ├─ scene3d.js              # Three.js Blender neural core
+│  └─ main.js                 # bootstrap, UI, training worker, loop, debug hook
+├─ blender/
+│  ├─ common.py               # shared Blender helpers
+│  ├─ make_neural_core.py     # → models/neural-core.glb + preview + .blend
+│  ├─ make_genre_art.py       # → examples/genre-*.png
+│  ├─ make_icons.py           # → icons/icon-512.png
+│  ├─ preview.png
+│  └─ src/neural-core.blend
+├─ models/neural-core.glb
+├─ icons/                     # icon.svg, 192, 512, maskable, apple-touch
+├─ examples/                  # Blender genre tokens (legacy SVG files kept)
+├─ test/                      # Node unit tests
+├─ README.md
+├─ CHANGELOG.md
+└─ version.json
 ```
-projects/audio-neural-analysis/legacy-audio-neural-analysis.html          → intro screen (wrapper)
-projects/audio-neural-analysis/index.html    → the app
-projects/audio-neural-analysis/examples/     → 4 genre example SVGs (real files)
-projects/audio-neural-analysis/README.md     → this file
+
+## Blender pipeline
+
+```bash
+blender --background --python projects/audio-neural-analysis/blender/make_neural_core.py
+blender --background --python projects/audio-neural-analysis/blender/make_genre_art.py
+blender --background --python projects/audio-neural-analysis/blender/make_icons.py
+sips -z 192 192 projects/audio-neural-analysis/icons/icon-512.png --out projects/audio-neural-analysis/icons/icon-192.png
+sips -z 180 180 projects/audio-neural-analysis/icons/icon-512.png --out projects/audio-neural-analysis/icons/apple-touch-icon.png
+cp projects/audio-neural-analysis/icons/icon-512.png projects/audio-neural-analysis/icons/icon-maskable.png
 ```
 
-## Test (Node)
+## Development & tests
 
-- Feature extraction: bass peak → bass energy 1.0 & centroid 0.01; high peak → air 1.0 & centroid 0.94; zero-crossing 0.95 (fast) vs 0.03 (slow); flux 0 (identical spectra) vs >0 (different).
-- Network: 250 epochs on synthetic samples → held-out genre accuracy **1.000**.
+```bash
+# static server from repo root
+python3 -m http.server 8080
+# open http://localhost:8080/projects/audio-neural-analysis/
+
+node --test projects/audio-neural-analysis/test/*.test.mjs
+npm --prefix tools/quality test -- e2e/audio-neural-analysis.spec.mjs
+node scripts/audit-projects.mjs --baseline=tools/quality/audit-baseline.json
+npm run versions:check
+```
+
+- `test/features.test.mjs` — bass/air peaks, centroid, flatness, flux and zero-crossing.
+- `test/neural.test.mjs` — deterministic model, softmax, held-out accuracy, serialization, demo synth bounds.
+- `test/glb.test.mjs` — GLB nodes, materials, triangle/size budget and Blender sources/renders.
+- `test/pwa.test.mjs` — HTML accessibility, local manifest/icons, service worker precache, glass CSS.
+- `e2e/audio-neural-analysis.spec.mjs` — welcome/3D, four genre loops + HUD, mic/file/error flows, info modal + IT/EN, WebGL fallback, offline reload.
+
+## Debug hook
+
+`window.__audioNeural` exposes `getState()` (training, source, genre/confidence, features, activations, scene state), `injectProfile(genre)`, `injectFeatures(values)` and `stop()` for deterministic previews and tests.

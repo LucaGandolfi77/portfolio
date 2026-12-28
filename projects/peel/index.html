@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a14">
+  <meta name="description" content="Peel toglie lo sfondo dalle persone in automatico e scontorna cani e oggetti con un tocco. Privato, sul dispositivo e offline.">
+  <meta name="color-scheme" content="dark light">
+  <title>Peel — La persona, senza sfondo</title>
+
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/peel/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Peel">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body data-view="home">
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
+
+  <div class="bg" aria-hidden="true">
+    <div class="bg__aurora"></div>
+    <div class="bg__veil"></div>
+    <div class="bg__grain"></div>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="Peel"
+    data-heading="div"
+    data-id="peel"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="peel" data-app="peel">
+    <!-- ── Home ─────────────────────────────────────────────────────── -->
+    <section id="homeView" class="home" aria-labelledby="heroTitle">
+      <div class="home__top">
+        <span class="glass pill pill--mini">
+          <i class="dot dot--live" aria-hidden="true"></i>
+          <span data-i18n="eyebrow">Sul tuo dispositivo</span>
+        </span>
+        <button id="installBtn" class="glass pill pill--button" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7.5v7"/><path d="m9.2 11.8 2.8 2.8 2.8-2.8"/></svg>
+          <span data-i18n="install">Installa</span>
+        </button>
+      </div>
+
+      <div class="hero">
+        <h1 id="heroTitle" data-i18n="heroTitle">La persona, senza sfondo.</h1>
+        <p class="hero__lede" data-i18n="heroLede">Un tocco e la persona esce dalla foto. Capelli compresi. Niente viene caricato online.</p>
+      </div>
+
+      <div id="dropGlass" class="glass dropglass">
+        <div class="art" aria-hidden="true">
+          <span class="art__halo"></span>
+          <div class="art__photo">
+            <span class="art__sun"></span>
+            <span class="art__hill art__hill--back"></span>
+            <span class="art__hill art__hill--front"></span>
+            <span class="art__ghost"></span>
+          </div>
+          <div class="art__cut">
+            <span class="art__checker"></span>
+            <div class="art__person">
+              <span class="art__hair"></span>
+              <span class="art__head"></span>
+              <span class="art__body"></span>
+            </div>
+          </div>
+          <span class="art__badge glass">
+            <i class="dot dot--live"></i>
+            <span data-i18n="artAuto">auto</span>
+          </span>
+          <span class="art__spark art__spark--one"></span>
+          <span class="art__spark art__spark--two"></span>
+        </div>
+
+        <div class="dropglass__content">
+          <div class="dropglass__actions">
+            <button id="pickBtn" class="btn btn--primary btn--lg" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="4"/><circle cx="8.6" cy="9.8" r="1.6"/><path d="m5 17.2 4.2-4.2a1.6 1.6 0 0 1 2.2 0l3.2 3.1"/><path d="m14.4 15.6 1.6-1.6a1.6 1.6 0 0 1 2.3 0l1.6 1.6"/></svg>
+              <span data-i18n="pick">Scegli una foto</span>
+            </button>
+            <button id="cameraBtn" class="btn btn--glass btn--lg" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.1-1.6h5.4L15.8 6h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.4" r="3.4"/></svg>
+              <span data-i18n="camera">Scatta una foto</span>
+            </button>
+          </div>
+          <p class="dropglass__hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+            <span data-i18n="dropHint">oppure trascina qui una foto, o incollala con ⌘V</span>
+          </p>
+          <p class="dropglass__formats" data-i18n="formats">JPG · PNG · WEBP · HEIC</p>
+          <p class="dropglass__engine" id="engineHint" data-i18n="engineHint">Prima volta: scarica il motore (≈ 41 MB) una sola volta. Poi funziona offline.</p>
+        </div>
+      </div>
+
+      <ul class="trust" aria-label="Perché Peel" data-i18n-aria="trustAria">
+        <li class="glass trust__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.6-5 5.5-5s5 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.4.1 4 1.6 4.5 4"/></svg>
+          <span data-i18n="trust1">Una o più persone</span>
+        </li>
+        <li class="glass trust__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></svg>
+          <span data-i18n="trust2">Cani e oggetti con un tocco</span>
+        </li>
+        <li class="glass trust__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 5 6v5.4c0 4.3 2.8 7.5 7 9.4 4.2-1.9 7-5.1 7-9.4V6Z"/><path d="m9.2 12.2 2 2 3.8-4"/></svg>
+          <span data-i18n="trust3">Funziona offline</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ── Editor ───────────────────────────────────────────────────── -->
+    <section id="editorView" class="editor" hidden>
+      <div id="stage" class="stage">
+        <div class="stage__meta">
+          <span class="glass pill pill--status"><i class="dot" aria-hidden="true"></i><span id="statusChip">Pronta</span></span>
+          <span class="glass pill pill--size" id="sizeChip" hidden></span>
+        </div>
+
+        <button id="changeBtn" class="glass pill pill--button stage__change" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="4"/><circle cx="8.6" cy="9.8" r="1.6"/><path d="m5 17.2 4.2-4.2a1.6 1.6 0 0 1 2.2 0l3.2 3.1"/><path d="m14.4 15.6 1.6-1.6a1.6 1.6 0 0 1 2.3 0l1.6 1.6"/></svg>
+          <span data-i18n="changePhoto">Cambia foto</span>
+        </button>
+
+        <div class="photo-frame" id="photoFrame">
+          <canvas id="stageCanvas" width="1" height="1" aria-label="Anteprima del ritaglio"></canvas>
+        </div>
+
+        <div class="processing glass" id="processing" hidden>
+          <div class="processing__ring" id="procRing" aria-hidden="true"></div>
+          <p class="processing__title" id="procTitle">Leggo la foto…</p>
+          <p class="processing__detail" id="procDetail">La decodifico e la porto alla dimensione di lavoro migliore.</p>
+          <div class="meter" id="procMeter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Avanzamento" data-i18n-aria="procProgress"><i id="procFill"></i></div>
+          <div class="processing__actions">
+            <button id="procCancel" class="btn btn--glass btn--sm" type="button">Annulla</button>
+            <button id="procRetry" class="btn btn--primary btn--sm" type="button" hidden>Riprova</button>
+          </div>
+        </div>
+
+        <div class="brush-cursor" id="brushCursor" hidden aria-hidden="true"></div>
+        <div class="tap-pin" id="tapPin" hidden aria-hidden="true"><i></i></div>
+      </div>
+
+      <div class="dock glass" id="dock" hidden>
+        <div class="dock__group dock__looks">
+          <span class="dock__label" data-i18n="dockBackdrop">Sfondo</span>
+          <div class="swatches" role="group" aria-label="Sfondo" data-i18n-aria="swatchAria">
+            <button class="swatch swatch--clear is-active" type="button" data-backdrop="transparent" aria-pressed="true" aria-label="Trasparente" title="Trasparente"></button>
+            <button class="swatch swatch--night" type="button" data-backdrop="night" aria-pressed="false" aria-label="Notte" title="Notte"></button>
+            <button class="swatch swatch--ivory" type="button" data-backdrop="ivory" aria-pressed="false" aria-label="Avorio" title="Avorio"></button>
+            <button class="swatch swatch--dusk" type="button" data-backdrop="dusk" aria-pressed="false" aria-label="Tramonto" title="Tramonto"></button>
+            <button class="swatch swatch--aurora" type="button" data-backdrop="aurora" aria-pressed="false" aria-label="Aurora" title="Aurora"></button>
+          </div>
+          <span class="dock__name" id="backdropName">Trasparente</span>
+        </div>
+
+        <span class="dock__divider" aria-hidden="true"></span>
+
+        <div class="dock__group dock__tools">
+          <button id="tapBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Tocca" title="Tocca" data-i18n-aria="toolTap" data-i18n-title="toolTap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.1"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.2v3.1M12 18.7v3.1M2.2 12h3.1M18.7 12h3.1"/></svg>
+            <span data-i18n="toolTap">Tocca</span>
+          </button>
+          <button id="refineBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Rifinisci" title="Rifinisci" data-i18n-aria="toolRefine" data-i18n-title="toolRefine">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.6 4.2 19.8 9.4"/><path d="M12.4 6.2 18 11.8l-8.2 8.2H4.2v-5.4Z"/><path d="m7.2 15.2 1.6 1.6"/></svg>
+            <span data-i18n="toolRefine">Rifinisci</span>
+          </button>
+          <button id="compareBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Originale" title="Originale" data-i18n-aria="toolCompare" data-i18n-title="toolCompare">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a8.6 8.6 0 0 0 0 17.2Z" fill="currentColor" stroke="none"/></svg>
+            <span data-i18n="toolCompare">Originale</span>
+          </button>
+          <button id="stickerBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Adesivo" title="Adesivo" data-i18n-aria="toolSticker" data-i18n-title="toolSticker">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5.2" stroke-dasharray="3.2 3.1"/><path d="m12 7.4 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z" fill="currentColor" stroke="none"/></svg>
+            <span data-i18n="toolSticker">Adesivo</span>
+          </button>
+        </div>
+
+        <span class="dock__divider" aria-hidden="true"></span>
+
+        <div class="dock__group dock__actions">
+          <button id="shareBtn" class="tool-btn tool-btn--icon" type="button" aria-label="Condividi" title="Condividi" data-i18n-aria="actionShare" data-i18n-title="actionShare">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="m8.2 7.2 3.8-3.7 3.8 3.7"/><path d="M5.5 12.5v5.5a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5v-5.5"/></svg>
+          </button>
+          <button id="saveBtn" class="btn btn--primary btn--save" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.8 11.2 4.2 4.2 4.2-4.2"/><path d="M5 19.5h14"/></svg>
+            <span id="saveBtnLabel" data-i18n="actionSave">Salva</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="refine-panel glass" id="refinePanel" role="group" aria-label="Ritocco manuale" data-i18n-aria="refinePanelAria" hidden>
+        <div class="refine-panel__row refine-panel__row--main">
+          <div class="seg" role="group" aria-label="Modalità pennello" data-i18n-aria="brushSegAria">
+            <button class="seg__btn is-active" type="button" data-brush-mode="erase" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.2 20.2-4.4-4.4a1.5 1.5 0 0 1 0-2.1l8.5-8.5a1.5 1.5 0 0 1 2.1 0l4.4 4.4a1.5 1.5 0 0 1 0 2.1l-7.3 7.3H8.2Z"/><path d="m9.4 7.6 6.6 6.6"/><path d="M8.2 20.2H20"/></svg>
+              <span data-i18n="refineErase">Cancella</span>
+            </button>
+            <button class="seg__btn" type="button" data-brush-mode="restore" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>
+              <span data-i18n="refineRestore">Ripristina</span>
+            </button>
+          </div>
+          <label class="brush-size">
+            <span data-i18n="refineBrush">Pennello</span>
+            <input id="brushSize" type="range" min="2" max="16" step="1" value="7" aria-label="Dimensione pennello" data-i18n-aria="brushAria">
+            <output id="brushSizeValue" for="brushSize">7%</output>
+          </label>
+        </div>
+        <p class="refine-panel__hint" data-i18n="refineHint">Dipingi sulla foto per cancellare o riportare le parti che vuoi. Le modifiche si vedono subito.</p>
+        <div class="refine-panel__row refine-panel__row--actions">
+          <button id="undoBtn" class="btn btn--glass btn--sm" type="button" aria-label="Annulla ultimo tratto" data-i18n-aria="refineUndoLabel" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4.8 11.2 9 15.4"/><path d="M5.2 11.2h8.4a5.2 5.2 0 0 1 5.2 5.2v1.2"/></svg>
+            <span data-i18n="refineUndo">Annulla</span>
+          </button>
+          <button id="resetBtn" class="btn btn--glass btn--sm" type="button" disabled>
+            <span data-i18n="refineReset">Azzera</span>
+          </button>
+          <span class="spacer"></span>
+          <button id="doneBtn" class="btn btn--primary btn--sm" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.4 4.4L19 7.4"/></svg>
+            <span data-i18n="refineDone">Fine</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tap-panel glass" id="tapPanel" role="group" aria-label="Tocca un soggetto per scontornarlo" data-i18n-aria="tapPanelAria" hidden>
+        <span class="tap-panel__badge" id="tapBadge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.1"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.2v3.1M12 18.7v3.1M2.2 12h3.1M18.7 12h3.1"/></svg>
+        </span>
+        <div class="tap-panel__copy">
+          <p class="tap-panel__title" id="tapTitle">Tocca il cane o l’oggetto</p>
+          <p class="tap-panel__status" id="tapStatus"></p>
+        </div>
+        <div class="tap-panel__actions">
+          <button id="tapRetry" class="btn btn--glass btn--sm" type="button" data-i18n="tapRetry" hidden>Riprova</button>
+          <button id="tapCancel" class="btn btn--glass btn--sm" type="button" data-i18n="tapCancel">Annulla</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true">
+    <div class="drop-overlay__card glass">
+      <span class="drop-overlay__orb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+      </span>
+      <p class="drop-overlay__title" data-i18n="dropOverlay">Rilascia per scontornare</p>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" hidden>
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
+  <dialog class="sheet glass" id="installSheet" aria-labelledby="installTitle">
+    <div class="sheet__icon" aria-hidden="true">
+      <img src="./icons/icon-192.png" alt="" width="64" height="64">
+    </div>
+    <h2 id="installTitle" data-i18n="installTitle">Installa Peel</h2>
+    <p data-i18n="installIosHow">Su iPhone e iPad apri il menu Condividi di Safari e scegli “Aggiungi a Home”.</p>
+    <button id="installClose" class="btn btn--primary btn--sm" type="button" data-i18n="installClose">Ho capito</button>
+  </dialog>
+
+  <div id="liveStatus" class="sr-only" role="status" aria-live="polite"></div>
+
+  <!-- serviceWorker: registrato da js/app.js (scope ./) -->
+  <script src="../_shared/shell.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

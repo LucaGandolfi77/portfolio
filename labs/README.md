@@ -12,10 +12,9 @@ nulla da qui dentro in `_site/`.
 | `fantasy-manager/` | Prototipo manageriale con dati di configurazione | Prototipo non finito |
 | `pixel-stretch-app/` | Editor React + TypeScript + Electron | Richiede build Vite (candidato a `projects/` con uno step di build) |
 | `rpg_game/` | Build locale (solo `dist/` e `node_modules/`, non tracciati) | Output locale |
-| `book-writer/` | GUI desktop Python/Tkinter e config locali di Book Writer | Desktop. La web UI è in `projects/book-writer/` |
 | `books/` | Romanzi generati, trame, CSV | Contenuti sorgente, non pagine |
 | `tiny-ai-server/` | Server Flask + distilgpt2 per `projects/tiny-ai` | Backend Python locale |
 | `python-tools/` | Script Python una tantum (asset store, traduzioni, sprite) | Script di manutenzione storici |
 
-Le chiavi API (`*-api-key.txt`) e `book_writer_config.json` sono ignorate da git:
-restano solo sul disco locale.
+Le chiavi API (`*-api-key.txt`) sono ignorate da git: restano solo sul disco
+locale.

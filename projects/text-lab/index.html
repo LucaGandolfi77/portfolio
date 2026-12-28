@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0d16">
+  <meta name="theme-color" content="#070a1f">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Text Lab — turn pages and photos into editable text with local OCR. Camera, drag & drop, English and Italian, no uploads.">
+  <meta name="description" content="Text Lab — turn pages and photos into editable text with local OCR in a liquid-glass interface. Blender 3D lens, camera, drag & drop, EN/IT, no uploads.">
   <title>Text Lab — OCR &amp; Scan · Luca Gandolfi</title>
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/text-lab/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Text Lab — OCR &amp; Scan">
-  <meta property="og:description" content="Turn images into editable text with OCR that stays on your device.">
+  <meta property="og:description" content="Turn images into editable text with local OCR, a Blender liquid-glass lens and no uploads.">
   <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/text-lab/">
-  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/assets/og-cover.jpg">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/text-lab/assets/blender/og.webp">
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Text Lab">
@@ -40,14 +41,21 @@
     data-heading="div"></header>
 
   <main id="app" class="textlab" data-app="text-lab" data-mode="image">
+    <div class="textlab-ambient" aria-hidden="true">
+      <span class="textlab-ambient__blob textlab-ambient__blob--a"></span>
+      <span class="textlab-ambient__blob textlab-ambient__blob--b"></span>
+      <span class="textlab-ambient__blob textlab-ambient__blob--c"></span>
+      <span class="textlab-ambient__grain"></span>
+    </div>
+
     <noscript>
-      <div class="pf-card textlab-noscript">
+      <div class="pf-card glass textlab-noscript">
         <h2>JavaScript is required</h2>
         <p>Text Lab uses the camera and a local OCR engine. Please enable JavaScript.</p>
       </div>
     </noscript>
 
-    <section class="textlab-bar">
+    <section class="textlab-hero glass">
       <div class="textlab-intro">
         <p class="textlab-kicker">
           <span class="textlab-kicker__dot" aria-hidden="true"></span>
@@ -58,7 +66,7 @@
       </div>
 
       <div class="textlab-toolbar">
-        <div id="modeSwitch" class="pf-seg" role="group" data-i18n-aria="modeLabel" aria-label="Text Lab source">
+        <div id="modeSwitch" class="pf-seg textlab-mode" role="group" data-i18n-aria="modeLabel" aria-label="Text Lab source">
           <button type="button" data-mode="camera" aria-pressed="false">
             <span data-i18n="modeCamera">Camera</span>
           </button>
@@ -83,80 +91,119 @@
           <span class="textlab-btn__icon" data-icon="image" aria-hidden="true"></span>
           <span data-i18n="chooseImage">Choose image</span>
         </button>
+        <button id="torchBtn" class="pf-btn" type="button" aria-pressed="false">
+          <span class="textlab-btn__icon" data-icon="brightness" aria-hidden="true"></span>
+          <span data-i18n="torch">Torch</span>
+        </button>
+        <button id="autoCaptureBtn" class="pf-btn" type="button" aria-pressed="false">
+          <span class="textlab-btn__icon" data-icon="scan" aria-hidden="true"></span>
+          <span data-i18n="autoCapture">Auto capture</span>
+        </button>
       </div>
     </section>
 
     <section class="textlab-status" aria-label="Status">
-      <span id="cameraStatus" class="pf-badge" data-state="idle" role="status" aria-live="polite" data-i18n="cameraIdle">Camera off</span>
-      <span id="engineStatus" class="pf-badge" data-state="ready" role="status" aria-live="polite" data-i18n="engineReady">OCR ready</span>
-      <span id="imageStatus" class="pf-badge pf-badge--ok" hidden data-i18n="imageReady">Image ready</span>
+      <span id="cameraStatus" class="pf-badge textlab-badge" data-state="idle" role="status" aria-live="polite" data-i18n="cameraIdle">Camera off</span>
+      <span id="engineStatus" class="pf-badge textlab-badge" data-state="ready" role="status" aria-live="polite" data-i18n="engineReady">OCR ready</span>
+      <span id="imageStatus" class="pf-badge pf-badge--ok textlab-badge" hidden data-i18n="imageReady">Image ready</span>
     </section>
 
-    <p id="errorBox" class="textlab-error" role="alert" hidden>
+    <p id="errorBox" class="textlab-error glass" role="alert" hidden>
       <span id="errorText"></span>
       <button id="errorRetry" class="pf-btn pf-btn--sm" type="button" data-i18n="retry">Retry</button>
     </p>
 
     <div class="textlab-layout">
-      <section class="textlab-column">
-        <div id="stage" class="textlab-stage is-image" aria-label="Image or camera preview">
-          <video id="video" class="textlab-video" playsinline muted autoplay aria-hidden="true"></video>
-          <canvas id="previewCanvas" class="textlab-preview" data-i18n-aria="previewAlt" aria-label="Image to recognise" hidden></canvas>
+      <section class="textlab-column textlab-column--source">
+        <section class="textlab-source-card glass">
+          <div id="stage" class="textlab-stage is-image" aria-label="Image or camera preview">
+            <div id="stageScene" class="textlab-scene">
+              <div class="textlab-scene__art" id="stageArt" tabindex="0" role="img" aria-label="Liquid-glass magnifying lens over a text document, modelled with Blender" data-i18n-aria="sceneAlt">
+                <img id="stageModel" src="./assets/blender/state-idle.webp" width="600" height="750" alt="" draggable="false" decoding="async" fetchpriority="high">
+              </div>
+              <span class="textlab-scene__hint" id="stageHint" hidden>
+                <span class="textlab-btn__icon" data-icon="rotateRight" aria-hidden="true"></span>
+                <span data-i18n="dragRotate">Drag to rotate</span>
+              </span>
+            </div>
 
-          <div id="cameraPlaceholder" class="textlab-placeholder" hidden>
-            <span class="textlab-placeholder__icon" data-icon="camera" aria-hidden="true"></span>
-            <h2 data-i18n="modeCamera">Camera</h2>
-            <p data-i18n="cameraOffHint">Point the camera at a page, then capture. Text stays on this device.</p>
-            <button id="stageStart" class="pf-btn pf-btn--primary" type="button">
-              <span class="textlab-btn__icon" data-icon="camera" aria-hidden="true"></span>
-              <span data-i18n="cameraStart">Start camera</span>
+            <video id="video" class="textlab-video" playsinline muted autoplay aria-hidden="true"></video>
+            <canvas id="previewCanvas" class="textlab-preview" data-i18n-aria="previewAlt" aria-label="Image to recognise" hidden></canvas>
+            <canvas id="overlayCanvas" class="textlab-overlay" aria-hidden="true" hidden></canvas>
+            <div id="cropBox" class="textlab-cropbox" aria-hidden="true" hidden></div>
+
+            <div id="cameraPlaceholder" class="textlab-placeholder" hidden>
+              <span class="textlab-placeholder__icon" data-icon="camera" aria-hidden="true"></span>
+              <h2 data-i18n="modeCamera">Camera</h2>
+              <p data-i18n="cameraOffHint">Point the camera at a page, then capture. Text stays on this device.</p>
+              <button id="stageStart" class="pf-btn pf-btn--primary" type="button">
+                <span class="textlab-btn__icon" data-icon="camera" aria-hidden="true"></span>
+                <span data-i18n="cameraStart">Start camera</span>
+              </button>
+            </div>
+
+            <div id="dropZone" class="textlab-dropzone glass">
+              <div class="textlab-dropzone__copy">
+                <span class="textlab-placeholder__icon" data-icon="upload" aria-hidden="true"></span>
+                <div>
+                  <h2 data-i18n="uploadTitle">Drop an image here</h2>
+                  <p data-i18n="uploadHint">PNG, JPEG or WebP · max 25 MB</p>
+                </div>
+              </div>
+              <div class="textlab-dropzone__actions">
+                <button id="chooseImageStage" class="pf-btn pf-btn--primary" type="button">
+                  <span class="textlab-btn__icon" data-icon="image" aria-hidden="true"></span>
+                  <span data-i18n="chooseImage">Choose image</span>
+                </button>
+                <button id="pasteImageBtn" class="pf-btn" type="button">
+                  <span class="textlab-btn__icon" data-icon="paste" aria-hidden="true"></span>
+                  <span data-i18n="pasteImage">Paste image</span>
+                </button>
+              </div>
+            </div>
+
+            <input id="imageInput" type="file" accept="image/*" multiple hidden>
+
+            <div id="processingOverlay" class="textlab-processing" hidden>
+              <div class="textlab-processing__card" role="status" aria-live="polite">
+                <img id="processingArt" class="textlab-processing__art" src="./assets/blender/state-scanning.webp" alt="" aria-hidden="true" draggable="false">
+                <span class="textlab-spinner" aria-hidden="true"></span>
+                <strong id="progressStatus" data-i18n="progressRecognize">Recognising text…</strong>
+                <div class="textlab-progress" role="progressbar" aria-label="OCR progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressBar"></i></div>
+                <span id="progressPercent">0%</span>
+                <button id="cancelOcr" class="pf-btn pf-btn--sm pf-btn--ghost" type="button" data-i18n="cancel">Cancel</button>
+              </div>
+            </div>
+
+            <div class="textlab-scanframe" aria-hidden="true"></div>
+          </div>
+
+          <p id="cropHint" class="pf-hint textlab-crophint" data-i18n="cropHint" hidden>Drag on the preview to crop</p>
+          <div class="textlab-source-actions">
+            <button id="extractBtn" class="pf-btn pf-btn--primary textlab-extract" type="button" disabled>
+              <span class="textlab-btn__icon" data-icon="scan" aria-hidden="true"></span>
+              <span data-i18n="extract">Extract text</span>
+            </button>
+            <button id="retakeBtn" class="pf-btn" type="button" hidden>
+              <span class="textlab-btn__icon" data-icon="reset" aria-hidden="true"></span>
+              <span class="textlab-btn__label" data-i18n="retake">Retake</span>
             </button>
           </div>
-
-          <div id="dropZone" class="textlab-dropzone">
-            <span class="textlab-placeholder__icon" data-icon="upload" aria-hidden="true"></span>
-            <h2 data-i18n="uploadTitle">Drop an image here</h2>
-            <p data-i18n="uploadHint">PNG, JPEG or WebP · max 25 MB</p>
-            <div class="textlab-dropzone__actions">
-              <button id="chooseImageStage" class="pf-btn pf-btn--primary" type="button">
-                <span class="textlab-btn__icon" data-icon="image" aria-hidden="true"></span>
-                <span data-i18n="chooseImage">Choose image</span>
-              </button>
-              <button id="pasteImageBtn" class="pf-btn" type="button">
-                <span class="textlab-btn__icon" data-icon="paste" aria-hidden="true"></span>
-                <span data-i18n="pasteImage">Paste image</span>
-              </button>
+          <section id="batchPanel" class="glass textlab-batch" aria-labelledby="batchTitle" hidden>
+            <div class="pf-card__head">
+              <h2 id="batchTitle" class="textlab-section-title" data-i18n="batchTitle">Batch queue</h2>
+              <button id="batchClear" class="pf-btn pf-btn--sm" type="button" data-i18n="batchClear">Clear queue</button>
             </div>
+            <p class="pf-hint" data-i18n="batchHint">Drop or choose several images to read them in sequence.</p>
+            <div id="batchList" class="textlab-batch__list"></div>
+          </section>
+        </section>
+
+        <section class="glass textlab-settings">
+          <div class="textlab-settings__head">
+            <h2 class="textlab-section-title" data-i18n="languageLabel">OCR languages</h2>
+            <span class="textlab-chip" data-i18n="engineReady">OCR ready</span>
           </div>
-
-          <input id="imageInput" type="file" accept="image/*" hidden>
-
-          <div id="processingOverlay" class="textlab-processing" hidden>
-            <div class="textlab-processing__card" role="status" aria-live="polite">
-              <span class="textlab-spinner" aria-hidden="true"></span>
-              <strong id="progressStatus" data-i18n="progressRecognize">Recognising text…</strong>
-              <div class="textlab-progress"><i id="progressBar"></i></div>
-              <span id="progressPercent">0%</span>
-              <button id="cancelOcr" class="pf-btn pf-btn--sm pf-btn--ghost" type="button" data-i18n="cancel">Cancel</button>
-            </div>
-          </div>
-
-          <div class="textlab-scanframe" aria-hidden="true"></div>
-        </div>
-
-        <div class="textlab-source-actions">
-          <button id="extractBtn" class="pf-btn pf-btn--primary" type="button" disabled>
-            <span class="textlab-btn__icon" data-icon="scan" aria-hidden="true"></span>
-            <span data-i18n="extract">Extract text</span>
-          </button>
-          <button id="retakeBtn" class="pf-btn" type="button" hidden>
-            <span class="textlab-btn__icon" data-icon="reset" aria-hidden="true"></span>
-            <span class="textlab-btn__label" data-i18n="retake">Retake</span>
-          </button>
-        </div>
-
-        <section class="pf-card textlab-settings">
-          <h2 class="pf-card__title" data-i18n="languageLabel">OCR languages</h2>
           <div id="languageChips" class="textlab-langs" role="group" data-i18n-aria="languageLabel" aria-label="OCR languages">
             <button type="button" data-lang="eng" aria-pressed="true">
               <span class="textlab-lang__code">EN</span>
@@ -169,7 +216,7 @@
           </div>
           <p class="pf-hint" data-i18n="languageHint">Choose one or both. More languages take longer on the first run.</p>
 
-          <h2 class="pf-card__title textlab-settings__title" data-i18n="preprocessTitle">Image preparation</h2>
+          <h2 class="textlab-section-title textlab-settings__title" data-i18n="preprocessTitle">Image preparation</h2>
           <div class="textlab-preprocess">
             <button type="button" data-toggle="grayscale" aria-pressed="false">
               <span class="textlab-btn__icon" data-icon="contrast" aria-hidden="true"></span>
@@ -189,19 +236,70 @@
               <span class="textlab-btn__icon" data-icon="reset" aria-hidden="true"></span>
             </button>
           </div>
+          <h2 class="pf-card__title textlab-settings__title" data-i18n="advancedTitle">Advanced OCR</h2>
+          <div class="textlab-advanced">
+            <div class="textlab-advanced__row">
+              <label class="lbl" for="preprocessPreset" data-i18n="presetLabel">Preset</label>
+              <select id="preprocessPreset">
+                <option value="none" data-i18n="presetNone">Custom</option>
+                <option value="auto" data-i18n="presetAuto">Auto</option>
+                <option value="document" data-i18n="presetDocument">Document</option>
+                <option value="photo" data-i18n="presetPhoto">Photo</option>
+              </select>
+            </div>
+            <div class="textlab-preprocess textlab-preprocess--extra">
+              <button id="autoCropBtn" type="button">
+                <span class="textlab-btn__icon" data-icon="scan" aria-hidden="true"></span>
+                <span data-i18n="autoCrop">Auto crop</span>
+              </button>
+              <button id="deskewBtn" type="button">
+                <span class="textlab-btn__icon" data-icon="rotateRight" aria-hidden="true"></span>
+                <span data-i18n="deskew">Deskew</span>
+              </button>
+              <button type="button" data-adv-toggle="binarize" aria-pressed="false">
+                <span class="textlab-btn__icon" data-icon="contrast" aria-hidden="true"></span>
+                <span data-i18n="binarize">Binarize</span>
+              </button>
+              <button type="button" data-adv-toggle="sharpen" aria-pressed="false">
+                <span class="textlab-btn__icon" data-icon="brightness" aria-hidden="true"></span>
+                <span data-i18n="sharpen">Sharpen</span>
+              </button>
+              <button type="button" data-adv-toggle="invert" aria-pressed="false">
+                <span class="textlab-btn__icon" data-icon="contrast" aria-hidden="true"></span>
+                <span data-i18n="invert">Invert</span>
+              </button>
+            </div>
+            <div class="textlab-advanced__row">
+              <label class="lbl" for="psmSelect" data-i18n="psmLabel">Page segmentation</label>
+              <select id="psmSelect">
+                <option value="auto" data-i18n="psmAuto">Auto</option>
+                <option value="6" data-i18n="psmBlock">Single block</option>
+                <option value="7" data-i18n="psmLine">Single line</option>
+                <option value="11" data-i18n="psmSparse">Sparse text</option>
+              </select>
+            </div>
+            <label class="textlab-check">
+              <input id="boxesToggle" type="checkbox" checked>
+              <span data-i18n="boxesToggle">Word boxes</span>
+            </label>
+            <p class="pf-hint" data-i18n="boxesHint">Coloured boxes show word confidence; click one to highlight its text.</p>
+          </div>
           <p class="pf-hint textlab-engine-note" data-i18n="engineNotice">The OCR engine and language data are served locally. The first run downloads about 10 MB, then works offline.</p>
         </section>
       </section>
 
       <aside class="textlab-panel">
-        <section id="resultCard" class="pf-card textlab-result" aria-labelledby="resultTitle">
-          <div class="pf-card__head">
-            <h2 id="resultTitle" class="pf-card__title" data-i18n="resultTitle">Text</h2>
-            <span id="confidenceBadge" class="pf-badge" hidden></span>
+        <section id="resultCard" class="glass textlab-result" aria-labelledby="resultTitle">
+          <div class="pf-card__head textlab-result__head">
+            <h2 id="resultTitle" class="textlab-section-title" data-i18n="resultTitle">Text</h2>
+            <div class="textlab-result__badges">
+              <span id="staleBadge" class="textlab-chip textlab-chip--warn" hidden data-i18n="staleBadge">Image changed — extract again</span>
+              <span id="confidenceBadge" class="pf-badge textlab-badge" hidden></span>
+            </div>
           </div>
 
           <div id="resultEmpty" class="pf-empty textlab-empty">
-            <span class="pf-empty__icon" aria-hidden="true"><span data-icon="scan" aria-hidden="true"></span></span>
+            <img id="resultArt" class="textlab-empty__art" src="./assets/blender/state-idle.webp" alt="" aria-hidden="true" draggable="false">
             <h3 data-i18n="resultEmptyTitle">No text yet</h3>
             <p data-i18n="resultEmptyText">Capture a page or upload an image. The recognised text will appear here, editable.</p>
           </div>
@@ -210,6 +308,26 @@
             <label class="pf-sr-only" for="resultText" data-i18n="resultTitle">Text</label>
             <textarea id="resultText" class="pf-textarea textlab-textarea" rows="10" spellcheck="false" data-i18n-placeholder="resultPlaceholder" placeholder="Recognised text…"></textarea>
 
+            <div class="textlab-workspace">
+              <div class="textlab-findrow">
+                <input id="findInput" type="text" data-i18n-placeholder="findPlaceholder" placeholder="Find in text…" aria-label="Find in text">
+                <input id="replaceInput" type="text" data-i18n-placeholder="replacePlaceholder" placeholder="Replace with…" aria-label="Replace with">
+                <label class="textlab-check"><input id="regexToggle" type="checkbox"><span data-i18n="regexLabel">Regex</span></label>
+                <button id="replaceAllBtn" class="pf-btn pf-btn--sm" type="button" data-i18n="replaceAll">Replace all</button>
+              </div>
+              <div class="textlab-findrow">
+                <label class="lbl" for="transformSelect" data-i18n="transformLabel">Transform</label>
+                <select id="transformSelect">
+                  <option value="upper" data-i18n="transformUpper">UPPERCASE</option>
+                  <option value="lower" data-i18n="transformLower">lowercase</option>
+                  <option value="title" data-i18n="transformTitle">Title Case</option>
+                  <option value="join-lines" data-i18n="transformJoin">Join lines</option>
+                  <option value="dehyphenate" data-i18n="transformDehyphen">Remove hyphenation</option>
+                </select>
+                <button id="transformApply" class="pf-btn pf-btn--sm" type="button" data-i18n="transformApply">Apply</button>
+              </div>
+            </div>
+
             <div class="textlab-stats">
               <div><span data-i18n="statsWords">Words</span><strong id="statWords">0</strong></div>
               <div><span data-i18n="statsChars">Characters</span><strong id="statChars">0</strong></div>
@@ -217,6 +335,9 @@
               <div><span data-i18n="statsConfidence">Confidence</span><strong id="statConfidence">—</strong></div>
               <div><span data-i18n="statsReading">Reading</span><strong id="statReading">—</strong></div>
               <div><span data-i18n="statsTime">Time</span><strong id="statTime">—</strong></div>
+              <div><span data-i18n="statsSentences">Sentences</span><strong id="statSentences">0</strong></div>
+              <div><span data-i18n="statsParagraphs">Paragraphs</span><strong id="statParagraphs">0</strong></div>
+              <div class="textlab-stats__wide"><span data-i18n="statsTopWords">Top words</span><strong id="statTopWords">—</strong></div>
             </div>
 
             <div class="textlab-actions">
@@ -227,6 +348,18 @@
               <button id="resultDownload" class="pf-btn" type="button">
                 <span class="textlab-btn__icon" data-icon="download" aria-hidden="true"></span>
                 <span data-i18n="download">Download .txt</span>
+              </button>
+              <button id="resultExportMd" class="pf-btn" type="button">
+                <span class="textlab-btn__icon" data-icon="download" aria-hidden="true"></span>
+                <span data-i18n="exportMd">Export MD</span>
+              </button>
+              <button id="resultExportJson" class="pf-btn" type="button">
+                <span class="textlab-btn__icon" data-icon="download" aria-hidden="true"></span>
+                <span data-i18n="exportJson">Export JSON</span>
+              </button>
+              <button id="resultExportCsv" class="pf-btn" type="button">
+                <span class="textlab-btn__icon" data-icon="download" aria-hidden="true"></span>
+                <span data-i18n="exportCsv">Export CSV</span>
               </button>
               <button id="resultShare" class="pf-btn" type="button">
                 <span class="textlab-btn__icon" data-icon="share" aria-hidden="true"></span>
@@ -248,18 +381,25 @@
           </div>
         </section>
 
-        <section class="pf-card textlab-history" aria-labelledby="historyTitle">
-          <div class="pf-card__head">
-            <h2 id="historyTitle" class="pf-card__title" data-i18n="historyTitle">Recent scans</h2>
+        <section class="glass textlab-history" aria-labelledby="historyTitle">
+          <div class="pf-card__head textlab-history__head">
+            <h2 id="historyTitle" class="textlab-section-title" data-i18n="historyTitle">Recent scans</h2>
             <button id="clearHistoryBtn" class="pf-btn pf-btn--sm pf-btn--danger" type="button" hidden data-i18n="clearHistory">Clear history</button>
+          </div>
+          <div class="textlab-history__tools">
+            <input id="historySearch" type="search" data-i18n-placeholder="historySearchPlaceholder" placeholder="Search scans…" aria-label="Search scans">
+            <button id="historyPinnedToggle" class="pf-btn pf-btn--sm" type="button" aria-pressed="false" data-i18n="historyPinnedOnly">Pinned</button>
+            <button id="historyExportBtn" class="pf-btn pf-btn--sm" type="button" data-i18n="historyExport">Export history</button>
+            <button id="historyImportBtn" class="pf-btn pf-btn--sm" type="button" data-i18n="historyImport">Import history</button>
+            <input id="historyImportInput" type="file" accept="application/json,.json" hidden>
           </div>
           <p id="historyEmpty" class="pf-hint textlab-history__empty" data-i18n="historyEmpty">No scans yet</p>
           <p class="pf-hint textlab-history__hint" data-i18n="historyHint">The last 20 results stay on this device.</p>
           <div id="historyList" class="textlab-history__list"></div>
         </section>
 
-        <section class="pf-card textlab-privacy">
-          <h2 class="pf-card__title" data-i18n="privacyTitle">Privacy</h2>
+        <section class="glass textlab-privacy">
+          <h2 class="textlab-section-title" data-i18n="privacyTitle">Privacy</h2>
           <p class="pf-hint" data-i18n="privacyText">Tesseract.js runs in a Web Worker in your browser. Images are processed locally, never uploaded. Settings and the last 20 results stay in local storage on this device.</p>
         </section>
 
@@ -271,8 +411,21 @@
     </div>
   </main>
 
-  <!-- serviceWorker: registrato da js/app.js (scope ./) -->
+  <!-- serviceWorker: registrato qui (scope ./); Tesseract core e lingue vengono cachati al primo OCR -->
   <script src="../_shared/shell.js" defer></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
   <script src="js/vendor/tesseract/tesseract.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </body>

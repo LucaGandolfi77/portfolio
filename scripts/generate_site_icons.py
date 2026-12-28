@@ -117,9 +117,9 @@ def targets() -> list[tuple[str, object]]:
         ("assets/icon-192-maskable.png",      lambda: draw_mark(192, True)),
         ("assets/icon-512-maskable.png",      lambda: draw_mark(512, True)),
         ("assets/apple-touch-icon.png",       lambda: draw_mark(180, False)),
-        # Usati dai sotto-progetti PWA in projects/ (hourly-wellness-widget,
-        # silent-journal, flashcards-studio) che referenziano
-        # ../../assets/icon-180.png. Senza questo file quei link erano rotti.
+        # Usato dai sotto-progetti PWA in projects/ (hourly-wellness-widget,
+        # silent-journal) che referenziano ../../assets/icon-180.png.
+        # Senza questo file quei link erano rotti.
         ("assets/icon-180.png",               lambda: draw_mark(180, False)),
         ("assets/favicon.svg",                "svg"),
     ]

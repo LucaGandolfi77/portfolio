@@ -140,7 +140,7 @@ const PROJECTS_DATA = [
   {
     "id": "rsa-keygen",
     "title": "Laboratorio Crittografico",
-    "description": "RSA passo-passo con visualizzazione del flusso (p, q, n, φ, e, d, cifra e decifra con numeri veri), generazione chiavi BigInt, firma/verifica SHA-256, AES-256-GCM con PBKDF2, cifrari classici (Cesare, Vigenère, XOR) e hash/HMAC (SHA-1…SHA-512). Solo educativo, in-browser, ottimizzato per iPhone.",
+    "description": "Laboratorio crittografico liquid glass con caveau 3D Blender: RSA BigInt con CRT/Garner, attacchi didattici (Pollard rho, Fermat, malleabilità), RSA-OAEP + AES-GCM ibrido reale, AES con AAD, cifrari classici (Cesare, Vigenère, XOR, Atbash, Rail Fence) con analisi frequenze, hash/HMAC, PBKDF2/HKDF e Proof-of-Work. Solo educativo, offline PWA.",
     "href": "projects/rsa/index.html",
     "emoji": "🔐",
     "badge": "Crypto",
@@ -149,7 +149,7 @@ const PROJECTS_DATA = [
   {
     "id": "p2p-walkie-talkie",
     "title": "📻 P2P Walkie Talkie",
-    "description": "Walkie talkie P2P in liquid glass: push-to-talk con mesh audio reale fra tutti gli operatori, messaggi rapidi, VU meter, lock TX, scelta dispositivo e server di segnalazione configurabile. EN/IT e PWA offline.",
+    "description": "Walkie talkie P2P in stile liquid glass con modello 3D e turntable generati con Blender: push-to-talk, mesh audio reale fra tutti gli operatori, VU meter TX/RX, lock TX, chat, TURN opzionale, due temi e EN/IT. PWA offline.",
     "href": "projects/walkietalkie/index.html",
     "emoji": "🎙️",
     "badge": "P2P Voice",
@@ -174,15 +174,6 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
-    "id": "camera-sentinel",
-    "title": "CAM//LAB — Camera & Privacy Diagnostics",
-    "description": "Demo didattica su permessi e fotocamere locali nel browser: diagnostica degli errori, elenco dispositivi, analisi sperimentale delle luci e COCO-SSD per oggetti generici. I frame restano sul dispositivo. Spiega i limiti reali del browser e non è un rilevatore certificato di telecamere.",
-    "href": "projects/camera-sentinel/index.html",
-    "emoji": "🔬",
-    "badge": "Privacy / Lab",
-    "badgeColor": "#35e0ff"
-  },
-  {
     "id": "face-compare-ai",
     "title": "Face Compare AI",
     "description": "Confronta due volti on-device con MediaPipe: allineamento, descrittori e similarità, senza upload.",
@@ -203,7 +194,7 @@ const PROJECTS_DATA = [
   {
     "id": "fruit-eater",
     "title": "Fruit Eater",
-    "description": "Catch falling fruits with your mouth using FaceMesh AI, in 2D Emoji or 3D Blender mode!",
+    "description": "Liquid-glass FaceMesh arcade: catch falling fruit with your mouth. Ten original 2D fruit emojis (10% transparency) or ten 3D Blender fruits, fully on-device and offline.",
     "href": "projects/fruit-eater/index.html",
     "emoji": "🍎",
     "badge": "Game / AI",
@@ -356,7 +347,7 @@ const PROJECTS_DATA = [
   {
     "id": "qr-studio",
     "title": "QR Studio — Scan & Create",
-    "description": "Scan and design QR codes for links, Wi-Fi, contacts and events. Offline, local-first.",
+    "description": "Liquid-glass QR reader and designer: links, Wi-Fi, contacts, events, PNG/SVG export, on-device camera and image scanning, optional contrast checks. Fast, offline, local-first.",
     "href": "projects/qr-studio/",
     "emoji": "🔳",
     "badge": "Utility",
@@ -437,7 +428,7 @@ const PROJECTS_DATA = [
   {
     "id": "text-lab",
     "title": "Text Lab — OCR & Scan",
-    "description": "Extract editable text from pages and photos with local OCR. Camera, drag & drop, EN/IT.",
+    "description": "Liquid-glass local OCR from camera or images: advanced preprocessing, batch queue, word overlays, find/replace, EN/IT exports.",
     "href": "projects/text-lab/",
     "emoji": "🔤",
     "badge": "AI",
@@ -455,7 +446,7 @@ const PROJECTS_DATA = [
     {
     "id": "coloring-studio",
     "title": "Coloring Studio",
-    "description": "Interactive coloring studio with 70+ original drawings across animals, nature, food, vehicles, ocean, fantasy, space and celebrations. Includes category filters, search, flood fill, brushes, photo outlining, undo/redo and PNG export.",
+    "description": "Liquid-glass coloring studio with 72 original drawings, photo outline modes, fill, brush, rainbow, spray and eraser tools, favorites, EN/IT and a Blender 3D art desk.",
     "href": "projects/coloring/index.html",
     "emoji": "🎨",
     "badge": "Fun",
@@ -473,7 +464,7 @@ const PROJECTS_DATA = [
   {
     "id": "gba-emulator",
     "title": "GBA Emulator",
-    "description": "Web-based Game Boy Advance emulator.",
+    "description": "Game Boy Advance emulator in the browser with a liquid glass interface (Midnight/Opal), turbo, CRT shaders, save states and a touch gamepad. Offline PWA.",
     "href": "projects/gba-emulator/index.html",
     "emoji": "🎮",
     "badge": "Emu",
@@ -486,15 +477,6 @@ const PROJECTS_DATA = [
     "href": "projects/daisy-field/index.html",
     "emoji": "🌼",
     "badge": "Daisy Field",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "book-writer",
-    "title": "Book Writer",
-    "description": "AI-powered novel generator — create full books chapter by chapter with Ollama, OpenAI or Google AI.",
-    "href": "projects/book-writer/index.html",
-    "emoji": "📖",
-    "badge": "AI Tool",
     "badgeColor": "#00d4ff"
   },
   {

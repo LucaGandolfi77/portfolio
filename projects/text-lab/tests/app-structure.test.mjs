@@ -46,7 +46,7 @@ test('index.html: struttura, meta e accessibilità di base', () => {
   assert.match(html, /^<!doctype html>/i);
   assert.match(html, /<html lang="en" data-skin="lab">/);
   assert.match(html, /name="viewport" content="[^"]*width=device-width[^"]*viewport-fit=cover/);
-  assert.match(html, /<meta name="theme-color" content="#0a0d16">/);
+  assert.match(html, /<meta name="theme-color" content="#070a1f">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/lucagandolfi77\.github\.io\/portfolio\/projects\/text-lab\/">/);
   assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
   assert.match(html, /<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png">/);
@@ -112,7 +112,7 @@ test('asset locali, Tesseract vendorizzato e manifest PWA', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './index.html');
   assert.equal(manifest.scope, './');
-  assert.equal(manifest.theme_color, '#0a0d16');
+  assert.equal(manifest.theme_color, '#070a1f');
   assert.match(manifest.description, /OCR/i);
 
   const sizes = new Set();

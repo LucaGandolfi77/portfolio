@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "hourly-wellness-widget";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -8,20 +8,33 @@ const __VERSIONED_LEGACY_PREFIXES = ["hourly-wellness-"];
 // versioning:end
 
 // Hourly Wellness — service worker.
-// La cache ha prefisso `hourly-wellness-` e il nome cambia a ogni deploy
-// (__BUILD_ID__ viene sostituito dalla build): activate elimina solo le
-// proprie cache vecchie e non tocca quelle delle altre PWA del portfolio.
+// La cache ha prefisso `hourly-wellness-` e il nome cambia a ogni deploy:
+// activate elimina solo le proprie cache vecchie e non tocca le altre PWA.
 const CACHE = __VERSIONED_CACHE_NAME;
 const PRECACHE = [
-  './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'js/i18n.js', 'js/streak.js', 'js/breathing.js', 'js/notification.js', 'js/settings.js',
-  '../../assets/icon-192.png', '../../assets/icon-512.png'
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './js/wellness-core.js',
+  './js/i18n.js',
+  './js/notifications.js',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(PRECACHE.map((u) => c.add(u))))
+      .then((cache) => cache.addAll(PRECACHE))
       .then(() => self.skipWaiting())
   );
 });
@@ -37,23 +50,52 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(req)) || (await caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Network-first: HTML, JS e CSS restano sincronizzati dopo un deploy.
+  // La copia precachessata è il fallback offline.
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then((res) => {
-        if (res.ok && new URL(e.request.url).origin === location.origin) {
+        if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
+      .catch(async () => (await caches.match(req)) || Response.error())
   );
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(clients.openWindow(self.registration.scope));
+  e.waitUntil((async () => {
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = all.find((client) => client.url.startsWith(self.registration.scope));
+    if (existing) {
+      try { await existing.focus(); return; } catch (err) { /* open a new window */ }
+    }
+    return clients.openWindow(self.registration.scope);
+  })());
 });
 
 // versioning:cleanup

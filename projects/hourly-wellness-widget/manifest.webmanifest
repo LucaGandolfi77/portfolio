@@ -1,26 +1,32 @@
 {
   "id": "./",
-  "name": "Hourly Wellness Widget",
+  "name": "Hourly Wellness — 60s breathing break",
   "short_name": "Wellness",
-  "description": "60-second hourly breathing break PWA with widget",
-  "start_url": "./",
+  "description": "A gentle 60-second breathing break every hour in liquid glass: streaks, stats, reminders and offline PWA. On-device, no microphone, no tracking.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#e94560",
-  "orientation": "portrait-primary",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#060b1c",
+  "theme_color": "#070a1f",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["health", "lifestyle", "utilities"],
   "icons": [
-    { "src": "../../assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "../../assets/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
   ],
-  "widgets": [
+  "shortcuts": [
     {
-      "name": "Hourly Wellness",
-      "description": "Quick access to breathing break",
-      "url": "./",
-      "width": 2,
-      "height": 2
+      "name": "Start a 60s break",
+      "short_name": "Breathe",
+      "description": "Open Hourly Wellness for a one-minute breathing break",
+      "url": "./index.html#home",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

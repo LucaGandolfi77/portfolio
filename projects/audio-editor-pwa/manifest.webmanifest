@@ -1,15 +1,16 @@
 {
-  "name": "Audio Editor — Multi-track mixer",
+  "name": "Audio Editor — Liquid Glass Studio",
   "short_name": "Audio Editor",
-  "description": "Multi-track audio editor PWA: cut, mix, apply effects and export WAV/MP3.",
+  "description": "Multi-track audio editor PWA with a liquid-glass interface and a Blender 3D Audio Prism deck: import, cut, mix, apply effects and export WAV or MP3 locally.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#14141f",
-  "theme_color": "#14141f",
+  "background_color": "#060818",
+  "theme_color": "#070a1f",
   "lang": "en",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

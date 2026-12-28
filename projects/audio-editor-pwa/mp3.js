@@ -63,5 +63,49 @@
     return { blob, bytes: dataSize };
   }
 
-  return { encodeMp3, toInt16 };
+  /* Variante asincrona: cede il thread ogni poche iterazioni, cosi' la barra
+     di progresso si aggiorna e l'export resta annullabile. */
+  async function encodeMp3Async(channels, sampleRate, kbps, onProgress, options) {
+    const opts = options || {};
+    const lib = root.lamejs;
+    if (!lib || !lib.Mp3Encoder) {
+      throw new Error('Encoder MP3 non disponibile (lamejs non caricato)');
+    }
+    const numChannels = channels.length;
+    const encoder = new lib.Mp3Encoder(numChannels, sampleRate, kbps || 192);
+    const left = toInt16(channels[0]);
+    const right = numChannels > 1 ? toInt16(channels[1]) : null;
+    const total = left.length;
+    const outChunks = [];
+    let processed = 0;
+    let dataSize = 0;
+    let sliceIndex = 0;
+    const flushChunk = () => {
+      const li = left.subarray(processed, Math.min(total, processed + CHUNK));
+      const ri = right ? right.subarray(processed, Math.min(total, processed + CHUNK)) : null;
+      const d = numChannels > 1 ? encoder.encodeBuffer(li, ri) : encoder.encodeBuffer(li);
+      if (d.length > 0) {
+        outChunks.push(d);
+        dataSize += d.length;
+      }
+      processed = Math.min(total, processed + CHUNK);
+    };
+    while (processed < total) {
+      if (opts.isCancelled && opts.isCancelled()) throw new Error('cancelled');
+      flushChunk();
+      if (onProgress) onProgress(processed / total);
+      sliceIndex++;
+      if (sliceIndex % 6 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (opts.isCancelled && opts.isCancelled()) throw new Error('cancelled');
+    const tail = encoder.flush();
+    if (tail.length > 0) {
+      outChunks.push(tail);
+      dataSize += tail.length;
+    }
+    const blob = new Blob(outChunks, { type: 'audio/mpeg' });
+    return { blob, bytes: dataSize };
+  }
+
+  return { encodeMp3, encodeMp3Async, toInt16 };
 });

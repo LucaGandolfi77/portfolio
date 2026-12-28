@@ -15,7 +15,53 @@ import {
 
 export const SETTINGS_KEY = 'pf.text.settings';
 export const HISTORY_KEY = 'pf.text.history';
+export const ADVANCED_KEY = 'pf.text.advanced';
 export const HISTORY_LIMIT = 20;
+
+export const DEFAULT_ADVANCED = Object.freeze({
+  preset: 'none',
+  binarize: false,
+  sharpen: false,
+  invert: false,
+  autoCrop: false,
+  deskew: false,
+  psm: 'auto',
+  boxes: true,
+  autoCapture: false
+});
+
+const PSM_OPTIONS = ['auto', '6', '7', '11'];
+
+export function loadAdvancedSettings() {
+  const raw = readJSON(ADVANCED_KEY, {});
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    preset: ['none', 'auto', 'document', 'photo'].includes(source.preset) ? source.preset : 'none',
+    binarize: Boolean(source.binarize),
+    sharpen: Boolean(source.sharpen),
+    invert: Boolean(source.invert),
+    autoCrop: Boolean(source.autoCrop),
+    deskew: Boolean(source.deskew),
+    psm: PSM_OPTIONS.includes(String(source.psm)) ? String(source.psm) : 'auto',
+    boxes: source.boxes === undefined ? true : Boolean(source.boxes),
+    autoCapture: Boolean(source.autoCapture)
+  };
+}
+
+export function saveAdvancedSettings(settings) {
+  const source = settings && typeof settings === 'object' ? settings : {};
+  return writeJSON(ADVANCED_KEY, {
+    preset: ['none', 'auto', 'document', 'photo'].includes(source.preset) ? source.preset : 'none',
+    binarize: Boolean(source.binarize),
+    sharpen: Boolean(source.sharpen),
+    invert: Boolean(source.invert),
+    autoCrop: Boolean(source.autoCrop),
+    deskew: Boolean(source.deskew),
+    psm: PSM_OPTIONS.includes(String(source.psm)) ? String(source.psm) : 'auto',
+    boxes: source.boxes === undefined ? true : Boolean(source.boxes),
+    autoCapture: Boolean(source.autoCapture)
+  });
+}
 
 export const DEFAULT_SETTINGS = Object.freeze({
   language: DEFAULT_LANGUAGE,
@@ -84,6 +130,7 @@ function normalizeHistoryItem(raw) {
     text,
     language: normalizeLanguage(raw.language),
     confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, Math.round(confidence))) : 0,
+    pinned: Boolean(raw.pinned),
     createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now()
   };
 }
@@ -115,6 +162,7 @@ export function addHistoryItem(item) {
   const existed = index >= 0;
   if (existed) {
     clean.id = items[index].id;
+    if (typeof item.pinned !== 'boolean') clean.pinned = Boolean(items[index].pinned);
     items.splice(index, 1);
   }
   clean.createdAt = Date.now();
@@ -129,6 +177,42 @@ export function removeHistoryItem(id) {
 export function clearHistory() {
   writeJSON(HISTORY_KEY, []);
   return [];
+}
+
+export function togglePinHistoryItem(id) {
+  const items = loadHistory();
+  const next = items.map((item) => (item.id === id ? { ...item, pinned: !item.pinned } : item));
+  return saveHistory(next);
+}
+
+export function exportHistory() {
+  return JSON.stringify({ app: 'text-lab', version: 1, exportedAt: new Date().toISOString(), items: loadHistory() }, null, 2);
+}
+
+export function importHistory(raw, options = {}) {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(raw || ''));
+  } catch (error) {
+    return { ok: false, count: 0, items: loadHistory(), error: 'json' };
+  }
+  const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed && parsed.items) ? parsed.items : null;
+  if (!incoming) return { ok: false, count: 0, items: loadHistory(), error: 'shape' };
+  const clean = incoming.map(normalizeHistoryItem).filter(Boolean);
+  if (!clean.length) return { ok: false, count: 0, items: loadHistory(), error: 'empty' };
+  if (options.merge === false) {
+    const saved = saveHistory(clean);
+    return { ok: true, count: saved.length, items: saved, error: '' };
+  }
+  const existing = loadHistory();
+  const merged = [...existing];
+  for (const item of clean) {
+    const i = merged.findIndex((entry) => entry.text === item.text);
+    if (i >= 0) merged.splice(i, 1);
+    merged.push(item);
+  }
+  const saved = saveHistory(merged);
+  return { ok: true, count: clean.length, items: saved, error: '' };
 }
 
 export function historyMeta(item) {

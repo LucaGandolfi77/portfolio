@@ -24,13 +24,22 @@ import {
   findById, cycleValue, colorPaletteFor, quantizeHex
 } from './appearance.js';
 import {
-  MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue, modelFrame, TURN_FRAMES
+  MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue
 } from './models.js';
+import { applyHardware, loadHardwareLayout } from './hardware.js';
+import { initStudio, openStudio, isStudioOpen } from './device-studio.js';
 
 const $ = (id) => document.getElementById(id);
 const screenEl = $('screen');
 const phoneEl = $('phone');
 const toastEl = $('toast');
+
+let hardwareLayout = null;
+try {
+  hardwareLayout = await loadHardwareLayout();
+} catch (error) {
+  console.warn('Hardware layout non caricato', error);
+}
 
 const MENU = [
   { id: 'messages', label: 'Messages', icon: '✉' },
@@ -70,8 +79,6 @@ const state = {
   callsIndex: 0,
   settingsIndex: 0,
   appearanceIndex: 0,
-  deviceModel: null,
-  deviceTurn: 0,
   gamesIndex: 0,
   notesIndex: 0,
   metroIndex: 0,
@@ -176,8 +183,27 @@ function applyAppearance() {
   root.dataset.motion = phone.motion ? 'on' : 'off';
   if (phoneEl) {
     phoneEl.dataset.form = phone.form;
+    phoneEl.dataset.model = phone.model;
+    phoneEl.dataset.finish = phone.finish;
     phoneEl.dataset.open = state.shellOpen ? 'true' : 'false';
+    if (hardwareLayout) {
+      applyHardware(hardwareLayout, {
+        root,
+        phoneEl,
+        plateOpen: $('plateOpen'),
+        plateClosed: $('plateClosed'),
+        model: phone.model,
+        finish: phone.finish,
+        form: phone.form,
+        shellOpen: state.shellOpen,
+        qwertyHost: $('qwerty')
+      });
+    }
   }
+  const captionModel = $('captionModel');
+  if (captionModel) captionModel.textContent = findModel(phone.model).name;
+  const captionFinish = $('captionFinish');
+  if (captionFinish) captionFinish.textContent = findById(FINISHES, phone.finish).name;
 }
 
 function tone(freq, duration = 0.06, type = 'square', gain = 0.025, delay = 0) {
@@ -280,7 +306,8 @@ function updateStatus() {
   const signal = document.querySelector('.signal');
   if (signal) signal.classList.toggle('off', !!phone.airplane);
   $('battery').classList.toggle('charging', !!state.charging);
-  $('led').classList.toggle('on', state.screen !== 'boot' && state.screen !== 'off' && state.screen !== 'shutdown');
+  const led = $('led');
+  if (led) led.classList.toggle('on', state.screen !== 'boot' && state.screen !== 'off' && state.screen !== 'shutdown');
   document.title = state.screen === 'boot' ? 'DUMB//PHONE — Classic Feature Phone' : formatClock() + ' · DUMB//PHONE';
 }
 
@@ -341,7 +368,7 @@ function menuValue(item) {
   if (item.id === 'converter') return 'Length · Weight · Temp';
   if (item.id === 'flashlight') return 'Screen light';
   if (item.id === 'clock') return phone.alarm.enabled ? 'Alarm ' + phone.alarm.time : 'Alarm off';
-  if (item.id === 'settings') return 'v0.4';
+  if (item.id === 'settings') return 'v0.5';
   return 'Open';
 }
 
@@ -479,8 +506,8 @@ function settingsItems() {
     { id: 'ringtone', label: 'Ringtone', value: RINGTONES[phone.ringtone].name },
     { id: 'charge', label: 'Charge battery', value: Math.round(phone.battery) + '%' },
     { id: 'reset', label: 'Reset phone', value: '→' },
-    { id: 'device', label: 'Admire device', value: '→' },
-    { id: 'about', label: 'About', value: 'v0.4' }
+    { id: 'device', label: 'Device Studio', value: '↗' },
+    { id: 'about', label: 'About', value: 'v0.5' }
   ];
 }
 
@@ -525,49 +552,11 @@ function aboutHTML() {
   const model = findModel(phone.model);
   return `<div class="lcd-center" style="height:100%">
     <div class="lcd-strong">DUMB//PHONE</div>
-    <div class="lcd-small">v0.4 · ${escapeHTML(model.name)}</div>
+    <div class="lcd-small">v0.5 · ${escapeHTML(model.name)}</div>
     <div class="lcd-small">${escapeHTML(model.tagline)}</div>
     <div class="lcd-small">No network. No accounts.<br>100% offline.</div>
     <div class="about-jingle">OK ×3 · ${'♪'.repeat(Math.min(3, state.aboutTaps))}</div>
   </div>`;
-}
-
-/** Admire device: a turntable of the handset's pre-rendered frames. */
-function deviceModelId() {
-  return state.deviceModel || phone.model;
-}
-
-function deviceHTML() {
-  const model = findModel(deviceModelId());
-  const pos = MODELS.findIndex((item) => item.id === model.id) + 1;
-  return `<div class="lcd-title">Admire device <small>${pos}/${MODELS.length}</small></div>
-    <div class="device-view">
-      <img class="device-frame" src="${modelFrame(model.id, state.deviceTurn)}" alt="${escapeHTML(model.name)}" width="180" height="180">
-      <div class="lcd-strong">${escapeHTML(model.name)}</div>
-      <div class="lcd-small">${escapeHTML(model.tagline)}</div>
-    </div>
-    <div class="game-hint">◀ ▶ turn · ▲ ▼ model · OK use</div>`;
-}
-
-function deviceCycle(delta) {
-  const ids = MODELS.map((item) => item.id);
-  const i = ids.indexOf(deviceModelId());
-  state.deviceModel = ids[(i + delta + ids.length) % ids.length];
-  render();
-}
-
-function deviceTurnBy(delta) {
-  state.deviceTurn = (state.deviceTurn + delta + TURN_FRAMES) % TURN_FRAMES;
-  render();
-}
-
-function deviceUse() {
-  phone.model = deviceModelId();
-  syncModelForm();
-  save();
-  state.screen = 'settings';
-  toast('Handset: ' + findModel(phone.model).name);
-  render();
 }
 
 /** Easter egg: press OK three times on About to hear the handset's jingle. */
@@ -802,7 +791,7 @@ function bootHTML() {
   }
   if (phone.ui === 'terminal') {
     return `<div class="boot boot-terminal">
-      <pre class="terminal-boot">DUMB//PHONE BIOS v0.4
+      <pre class="terminal-boot">DUMB//PHONE BIOS v0.5
 MEMORY .... OK
 RADIO ..... OFF
 LCD ....... OK
@@ -838,7 +827,7 @@ function tileApps() {
     { id: 'games', label: 'games', icon: '▦', count: GAMES.length, row: 2, col: 0, span: 1 },
     { id: 'notes', label: 'notes', icon: '✎', count: phone.notes.length, row: 2, col: 1, span: 1 },
     { id: 'calendar', label: 'calendar', icon: '▤', count: eventCount(phone), row: 3, col: 0, span: 2 },
-    { id: 'settings', label: 'settings', icon: '⚙', value: 'v0.4', row: 4, col: 0, span: 1 },
+    { id: 'settings', label: 'settings', icon: '⚙', value: 'v0.5', row: 4, col: 0, span: 1 },
     { id: 'flashlight', label: 'light', icon: '☀', value: 'on', row: 4, col: 1, span: 1 }
   ];
 }
@@ -910,7 +899,7 @@ function homeTerminalHTML() {
     ['6', 'calculator'], ['7', 'settings'], ['8', 'calendar'], ['9', 'converter'], ['0', 'torch']
   ];
   return `<div class="home-terminal">
-    <pre class="terminal-logo">DUMB//PHONE  v0.4
+    <pre class="terminal-logo">DUMB//PHONE  v0.5
 SYSTEM READY.</pre>
     <div class="terminal-prompt">&gt; <span class="terminal-cursor">_</span></div>
     <div class="terminal-apps">${commands.map(([key, name]) => `<span>[${key}] ${name}</span>`).join('')}</div>
@@ -1037,7 +1026,6 @@ function view() {
     case 'settings': return { html: settingsHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'appearance': return { html: appearanceHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'about': return { html: aboutHTML(), left: 'Back', center: 'Tap ×3', right: 'Back' };
-    case 'device': return { html: deviceHTML(), left: 'Model', center: 'Use', right: 'Back' };
     case 'alarm': return { html: alarmHTML(), left: 'Stop', center: 'Stop', right: 'Stop' };
     default: return { html: bootHTML(), left: 'Power', center: 'Start', right: '' };
   }
@@ -1397,10 +1385,21 @@ function changeSetting(index) {
       location.reload();
     }
   } else if (item.id === 'device') {
-    state.deviceModel = null;
-    state.deviceTurn = 0;
-    state.screen = 'device';
-    render();
+    openStudio({
+      model: phone.model,
+      finish: phone.finish,
+      onUse: (model, finish) => {
+        phone.model = model;
+        phone.finish = finish;
+        syncModelForm();
+        state.shellOpen = true;
+        save();
+        applyAppearance();
+        render();
+        toast('Handset: ' + findModel(phone.model).name + ' · ' + findById(FINISHES, phone.finish).name);
+      }
+    });
+    return;
   } else if (item.id === 'about') {
     state.screen = 'about';
     render();
@@ -2367,7 +2366,6 @@ function pressNumeric(key) {
 function softLeft() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
   if (shellClosed()) { openShell(); return; }
-  if (state.screen === 'device') { deviceCycle(1); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
@@ -2463,7 +2461,6 @@ function homeOk() {
 function center() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
   if (shellClosed()) { openShell(); return; }
-  if (state.screen === 'device') { deviceUse(); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
@@ -2512,13 +2509,6 @@ function navigate(direction) {
   if (state.screen === 'flashlight') { exitTorch(); return; }
   if (shellClosed()) { openShell(); return; }
   if (state.screen !== 'boot') feedback();
-  if (state.screen === 'device') {
-    if (direction === 'left') deviceTurnBy(-1);
-    else if (direction === 'right') deviceTurnBy(1);
-    else if (direction === 'up') deviceCycle(-1);
-    else if (direction === 'down') deviceCycle(1);
-    return;
-  }
   if (state.screen === 'home' && isInboxHome()) {
     const count = sortedThreads().length;
     if (count && (direction === 'up' || direction === 'down')) {
@@ -2870,6 +2860,7 @@ function wire() {
     }
   });
   window.addEventListener('keydown', (event) => {
+    if (isStudioOpen()) return;
     if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     if (state.screen === 'off') { event.preventDefault(); powerOn(); return; }
     if (state.screen === 'shutdown') { event.preventDefault(); return; }
@@ -2896,6 +2887,7 @@ setInterval(() => {
   }
 }, 60000);
 
-applyAppearance();
 wire();
+initStudio();
+applyAppearance();
 render();

@@ -348,3 +348,46 @@ test.describe('DUMB//PHONE', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('DUMB//PHONE — Blender hardware and Device Studio', () => {
+  test('Blender plates follow handset, finish and layout', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await boot(page);
+
+    await expect(page.locator('#plateOpen')).toHaveAttribute('src', /assets\/hardware\/brick-graphite\.webp/);
+    await expect(page.locator('#btnCenter')).not.toHaveClass(/is-off/);
+    await expect(page.locator('#btnCenter')).toHaveAttribute('style', /left:\s*\d/);
+    await expect(page.locator('#btnHinge')).toBeHidden();
+
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
+    await page.locator('[data-action="appearance"][data-id="4"]').click();
+    await expect(page.locator('#plateOpen')).toHaveAttribute('src', /assets\/hardware\/brick-ivory\.webp/);
+    await setHandset(page, 'keys');
+    await expect(page.locator('#plateOpen')).toHaveAttribute('src', /assets\/hardware\/keys-ivory\.webp/);
+    await expect(page.locator('.qwerty-key')).toHaveCount(45);
+    await expect(page.locator('.qwerty-key').first()).toHaveAttribute('style', /left:\s*\d/);
+    await expect(page.locator('html')).toHaveAttribute('data-model', 'keys');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('Device Studio opens, switches finish and handset, and applies the choice', async ({ page }) => {
+    await boot(page);
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="9"]').click();
+    const studio = page.locator('#studio');
+    await expect(studio).toBeVisible();
+    await expect(page.locator('#studioModelName')).toHaveText('Brick Classic');
+    await page.locator('#studioFinishes button[data-finish="cherry"]').click();
+    await expect(page.locator('#studioFinishName')).toHaveText('Cherry');
+    await page.locator('#studioNextModel').click();
+    await expect(page.locator('#studioModelName')).toHaveText('Slide Side');
+    await page.locator('#studioUse').click();
+    await expect(studio).toBeHidden();
+    await expect(page.locator('html')).toHaveAttribute('data-model', 'slide');
+    await expect(page.locator('html')).toHaveAttribute('data-finish', 'cherry');
+    await expect(page.locator('#plateOpen')).toHaveAttribute('src', /assets\/hardware\/slide-cherry\.webp/);
+  });
+});

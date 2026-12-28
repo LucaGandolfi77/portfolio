@@ -1,181 +1,374 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en" data-skin="lab">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="description" content="Hourly Wellness Widget - 60-second breathing break every hour">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Hourly Wellness — a gentle 60-second breathing break every hour. Liquid glass PWA with streaks, stats, reminders and guided breathing. On-device, no microphone, no tracking.">
+  <title>Hourly Wellness — 60s breathing break</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/hourly-wellness-widget/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hourly Wellness — 60s breathing break">
+  <meta property="og:description" content="One minute to reset: liquid-glass breathing widget with streaks, reminders and offline PWA.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/hourly-wellness-widget/index.html">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/hourly-wellness-widget/icons/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Hourly Wellness">
-  <link rel="apple-touch-icon" href="../../assets/icon-180.png">
-  <link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
-  <link rel="icon" href="../../assets/icon-512.png" sizes="512x512" type="image/png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <title data-i18n="appTitle">Hourly Wellness</title>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app">
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
 
-  <!-- topbar -->
-  <header id="topbar">
-    <nav id="tabs">
-      <button class="tab active" data-tab="home" data-i18n="home">Home</button>
-      <button class="tab" data-tab="stats" data-i18n="stats">Stats</button>
-      <button class="tab" data-tab="settings" data-i18n="settings">Impostazioni</button>
-    </nav>
-    <div id="mic-indicator">
-      <span class="dot" id="mic-dot"></span>
-      <span id="mode-badge">Modalità respiro</span>
-      <button id="settings-btn" aria-label="Impostazioni" data-i18n-title="settings">⚙️</button>
+  <svg class="hw-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-breath" viewBox="0 0 24 24"><path d="M12 20c-4.6-1.6-7.5-4.7-7.5-8.4A4.1 4.1 0 0 1 12 8.7a4.1 4.1 0 0 1 7.5 2.9c0 3.7-2.9 6.8-7.5 8.4z"/><path d="M12 8.7V3.8M9 6.2 12 3.8l3 2.4"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c3.6 0 6.2-2.4 6.2-5.8 0-2.4-1.3-4.2-2.8-5.7-.5 1.2-1.2 2-2 2.4.2-3.3-1.3-6.1-4-8.1.2 2.7-.8 4.4-2.3 6.3-1.1 1.4-1.9 3-1.9 4.9C5.2 18.4 8 21 12 21z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6zM10 19a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 20 6.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 5 15.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="Hourly Wellness"
+    data-id="hourly-wellness-widget"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
+
+  <main id="app" class="hw" data-app="hourly-wellness-widget">
+    <div class="hw-ambient" aria-hidden="true">
+      <span class="hw-ambient__blob hw-ambient__blob--a"></span>
+      <span class="hw-ambient__blob hw-ambient__blob--b"></span>
+      <span class="hw-ambient__blob hw-ambient__blob--c"></span>
+      <span class="hw-ambient__grain"></span>
     </div>
-  </header>
 
-  <!-- content -->
-  <main id="content">
+    <noscript>
+      <div class="hw-card glass hw-noscript">
+        <h2>JavaScript is required</h2>
+        <p>Hourly Wellness runs entirely on your device. Enable JavaScript to start a breathing break.</p>
+      </div>
+    </noscript>
 
-    <!-- Home tab: breathing widget -->
-    <section id="tab-home" class="tab-content active">
-      <div class="widget-shell">
-        <!-- Top bar: streak + countdown -->
-        <div class="top-bar">
-          <span id="streak-value" class="streak-emoji">🔥 1</span>
-          <span id="countdown">Tra prossima pausa: 59m 00s</span>
-        </div>
-
-        <!-- Breathing canvas center -->
-        <canvas id="breath-canvas" aria-label="Canvas respirazione 60 secondi"></canvas>
-
-        <!-- CTA + timer overlay -->
-        <div class="cta-wrapper">
-          <button id="start-break" class="start-break-btn" aria-label="Inizia pausa respiro">Inizia pausa 60s</button>
-          <div class="timer-overlay" id="timer-overlay"></div>
-        </div>
-
-        <!-- Brief explanation -->
-        <div class="widget-notes" aria-live="polite">
-          <p>Una pausa di 60 secondi ogni ora per respirare profondamente e ricaricare la concentrazione.</p>
-          <p>Ogni pausa completata incrementa la tua serie giornaliera.</p>
-        </div>
+    <section class="hw-hero glass js-refract">
+      <div class="hw-hero__copy">
+        <p class="hw-kicker"><span class="hw-kicker__dot" aria-hidden="true"></span><span data-i18n="heroKicker">On-device · calm breaks</span></p>
+        <h1 class="hw-hero__title" data-i18n="heroTitle">One minute to reset.</h1>
+        <p class="hw-hero__text" data-i18n="heroText">A gentle breathing break every hour to clear your head and rebuild focus. No account, no microphone, no uploads.</p>
+      </div>
+      <div class="hw-hero__art" aria-hidden="true">
+        <span class="hw-hero__halo"></span>
+        <svg viewBox="0 0 160 160" fill="none">
+          <defs>
+            <linearGradient id="hwArtA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9af2ff"/><stop offset=".55" stop-color="#b9abff"/><stop offset="1" stop-color="#ffc6b8"/></linearGradient>
+            <radialGradient id="hwArtB" cx=".5" cy=".42" r=".6"><stop stop-color="#6ee7ff" stop-opacity=".55"/><stop offset="1" stop-color="#6ee7ff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="80" cy="80" r="66" fill="url(#hwArtB)"/>
+          <circle cx="80" cy="80" r="54" stroke="url(#hwArtA)" stroke-width="7" stroke-linecap="round" stroke-dasharray="255 85" transform="rotate(-90 80 80)"/>
+          <circle cx="80" cy="80" r="36" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+          <path d="M80 104c-14-5-22-14-22-24a12 12 0 0 1 22-6 12 12 0 0 1 22 6c0 10-8 19-22 24z" fill="url(#hwArtA)" fill-opacity=".85"/>
+          <path d="M80 74V53M73 60l7-7 7 7" stroke="#061025" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="126" cy="40" r="7" fill="#ffb38a" fill-opacity=".9"/>
+          <circle cx="34" cy="118" r="4" fill="#8ff5c9"/>
+        </svg>
       </div>
     </section>
 
-    <!-- Stats tab -->
-    <section id="tab-stats" class="tab-content">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-value" id="total-streak">1🔥</div>
-          <div class="stat-label" data-i18n="dailyStreak">Serie giornaliera</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="total-breaks">0</div>
-          <div class="stat-label" data-i18n="totalBreaks">Pause totali</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="last-break">—</div>
-          <div class="stat-label" data-i18n="lastBreak">Ultima pausa</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="minutes-saved">0m</div>
-          <div class="stat-label" data-i18n="minutesSaved">Minuti risparmiati</div>
-        </div>
+    <div class="hw-status-row">
+      <div class="hw-status-chip glass" role="status" aria-live="polite">
+        <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>
+        <span id="hero-countdown">Next break in 60m 00s</span>
       </div>
+      <div class="hw-status-chip hw-status-chip--soft glass">
+        <svg class="ico" aria-hidden="true"><use href="#i-flame"/></svg>
+        <span><b id="hero-streak">0</b> <span data-i18n="streakCard">Day streak</span></span>
+      </div>
+    </div>
 
-      <!-- Weekly calendar view -->
-      <div class="weekly-view" hidden>
-        <h3 data-i18n="weeklyView">Visualizzazione settimanale</h3>
-        <div class="week-grid">
-          <div class="day-row">
-            <span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span>
+    <nav id="tabs" class="hw-tabs glass" role="tablist" aria-label="Sections" data-i18n-aria="navLabel">
+      <button type="button" id="tab-home" class="hw-tab" role="tab" aria-controls="panel-home" aria-selected="true" tabindex="0" data-tab="home">
+        <svg class="ico" aria-hidden="true"><use href="#i-breath"/></svg><span data-i18n="tabHome">Home</span>
+      </button>
+      <button type="button" id="tab-stats" class="hw-tab" role="tab" aria-controls="panel-stats" aria-selected="false" tabindex="-1" data-tab="stats">
+        <svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="tabStats">Stats</span>
+      </button>
+      <button type="button" id="tab-settings" class="hw-tab" role="tab" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-tab="settings">
+        <svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="tabSettings">Settings</span>
+      </button>
+    </nav>
+
+    <!-- HOME -->
+    <section id="panel-home" class="hw-panel" role="tabpanel" aria-labelledby="tab-home" data-panel="home" tabindex="0">
+      <div class="hw-layout">
+        <section class="hw-widget glass js-refract">
+          <div class="hw-widget__head">
+            <div>
+              <span class="hw-eyebrow" data-i18n="widgetEyebrow">60-SECOND RESET</span>
+              <h2 data-i18n="widgetTitle">Take a breath</h2>
+            </div>
+            <span class="hw-chip" id="home-countdown-chip">Next 60m 00s</span>
           </div>
-          <div class="day-cells">
-            <span class="dot taken"></span><span class="dot taken"></span><span class="dot taken"></span><span class="dot taken"></span><span class="dot taken"></span><span class="dot"></span><span class="dot"></span>
+
+          <div class="hw-orb-wrap">
+            <div class="hw-orb" id="home-orb" role="img" aria-label="Breathing orb. Start a 60-second break when you are ready." data-i18n-aria="orbAriaIdle">
+              <svg class="hw-orb__ring" viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="hw-orb__track" cx="100" cy="100" r="88"></circle>
+                <circle class="hw-orb__progress" id="home-orb-progress" cx="100" cy="100" r="88"></circle>
+              </svg>
+              <span class="hw-orb__halo" aria-hidden="true"></span>
+              <span class="hw-orb__core">
+                <svg class="ico" aria-hidden="true"><use href="#i-breath"/></svg>
+                <span class="hw-orb__label" id="home-orb-label" data-i18n="orbIdleTitle">Breathe</span>
+                <small class="hw-orb__sub" id="home-orb-sub" data-i18n="orbIdleSub">60 seconds for you</small>
+              </span>
+            </div>
           </div>
-        </div>
-        <p class="hint" data-i18n="weekHint">● = pausa completata · · = nessun dato</p>
+
+          <button type="button" id="start-break" class="hw-btn hw-btn--primary hw-btn--xl">
+            <svg class="ico" aria-hidden="true"><use href="#i-breath"/></svg>
+            <span data-i18n="startBreak">Start 60s break</span>
+          </button>
+          <p class="hw-widget__hint" data-i18n="breathingPattern">4s inhale · 6s exhale · 6 cycles</p>
+        </section>
+
+        <aside class="hw-side">
+          <section id="reminder-card" class="hw-card glass" hidden>
+            <div class="hw-card__head">
+              <span class="hw-card__icon" aria-hidden="true"><svg class="ico"><use href="#i-bell"/></svg></span>
+              <h2 data-i18n="reminderTitle">Gentle hourly reminders</h2>
+            </div>
+            <p data-i18n="reminderText">Let the app nudge you when it is time to breathe. Everything stays on this device.</p>
+            <div class="hw-row">
+              <button type="button" id="enable-reminders" class="hw-btn hw-btn--primary" data-i18n="enableReminders">Enable reminders</button>
+              <button type="button" id="dismiss-reminders" class="hw-btn hw-btn--ghost" data-i18n="notNow">Not now</button>
+            </div>
+          </section>
+
+          <section class="hw-card glass hw-today">
+            <div class="hw-card__head">
+              <span class="hw-card__icon" aria-hidden="true"><svg class="ico"><use href="#i-flame"/></svg></span>
+              <h2 data-i18n="today">Today</h2>
+            </div>
+            <div class="hw-mini-grid">
+              <div class="hw-mini"><b id="today-breaks">0</b><span data-i18n="todayBreaks">Breaks today</span></div>
+              <div class="hw-mini"><b id="home-streak">0</b><span data-i18n="streakCard">Day streak</span></div>
+              <div class="hw-mini"><b id="home-total-breaks">0</b><span data-i18n="totalBreaksCard">Total breaks</span></div>
+              <div class="hw-mini"><b id="home-minutes">0 min</b><span data-i18n="minutesCard">Mindful minutes</span></div>
+            </div>
+          </section>
+
+          <section class="hw-card glass hw-how">
+            <h2 data-i18n="howTitle">How it works</h2>
+            <ol class="hw-steps">
+              <li><span class="hw-step__num" aria-hidden="true">1</span><div><b data-i18n="how1Title">Sit comfortably</b><p data-i18n="how1Text">Relax your shoulders and let your phone or desk stay still.</p></div></li>
+              <li><span class="hw-step__num" aria-hidden="true">2</span><div><b data-i18n="how2Title">Follow the orb</b><p data-i18n="how2Text">Inhale for 4 seconds, exhale for 6. The orb expands and settles with you.</p></div></li>
+              <li><span class="hw-step__num" aria-hidden="true">3</span><div><b data-i18n="how3Title">Return to your hour</b><p data-i18n="how3Text">One minute is enough to feel clearer. Repeat at the next chime.</p></div></li>
+            </ol>
+            <p class="hw-privacy"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="privacyNote">Everything stays on this device. No microphone, no audio files, no uploads.</span></p>
+          </section>
+        </aside>
       </div>
     </section>
 
-    <!-- Settings tab -->
-    <section id="tab-settings" class="tab-content">
-      <div class="settings-panel">
-        <div class="setting">
-          <label data-i18n="notifFrequency">Frequenza notifiche</label>
-          <div class="radio-group">
-            <label><input type="radio" name="freq" value="1h" checked> Ogni 1 ora</label>
-            <label><input type="radio" name="freq" value="2h"> Ogni 2 ore</label>
-            <label><input type="radio" name="freq" value="3h"> Ogni 3 ore</label>
-            <label><input type="radio" name="freq" value="off"> Disattivata</label>
-          </div>
+    <!-- STATS -->
+    <section id="panel-stats" class="hw-panel" role="tabpanel" aria-labelledby="tab-stats" data-panel="stats" tabindex="0" hidden>
+      <div class="hw-stats-head">
+        <div>
+          <span class="hw-eyebrow">STATS</span>
+          <h2 data-i18n="statsTitle">Your calm in numbers</h2>
+          <p class="hw-hint" data-i18n="statsHint">A streak counts consecutive local days with at least one completed break.</p>
         </div>
-
-        <div class="setting">
-          <label data-i18n="theme">Tema</label>
-          <div class="radio-group">
-            <label><input type="radio" name="theme" value="dark" checked> Scuro</label>
-            <label><input type="radio" name="theme" value="light"> Chiaro</label>
-            <label><input type="radio" name="theme" value="system"> Sistema</label>
-          </div>
+      </div>
+      <div class="hw-stats-grid">
+        <div class="hw-stat glass"><span class="hw-stat__icon" aria-hidden="true"><svg class="ico"><use href="#i-flame"/></svg></span><b id="stat-streak">0</b><span data-i18n="streakCard">Day streak</span></div>
+        <div class="hw-stat glass"><span class="hw-stat__icon" aria-hidden="true"><svg class="ico"><use href="#i-breath"/></svg></span><b id="stat-total-breaks">0</b><span data-i18n="totalBreaksCard">Total breaks</span></div>
+        <div class="hw-stat glass"><span class="hw-stat__icon" aria-hidden="true"><svg class="ico"><use href="#i-clock"/></svg></span><b id="stat-minutes">0 min</b><span data-i18n="minutesCard">Mindful minutes</span></div>
+        <div class="hw-stat glass"><span class="hw-stat__icon" aria-hidden="true"><svg class="ico"><use href="#i-clock"/></svg></span><b id="stat-last-break">—</b><span data-i18n="lastBreakCard">Last break</span></div>
+      </div>
+      <section class="hw-card glass hw-week">
+        <div class="hw-week__head">
+          <h2 data-i18n="weekTitle">Last 7 days</h2>
+          <span id="week-summary" class="hw-chip">0 active days · 0 breaks</span>
         </div>
-
-        <div class="setting">
-          <label data-i18n="sound">Suoni</label>
-          <div class="radio-group">
-            <label><input type="radio" name="sound" value="on" checked> Attivo</label>
-            <label><input type="radio" name="sound" value="off"> Disattivo</label>
-          </div>
-        </div>
-
-        <button id="reset-stats" data-i18n="resetStats">Reset statistiche</button>
+        <div id="week-grid" class="hw-week-grid"></div>
+        <p id="week-empty" class="hw-hint" data-i18n="weekEmpty">No breaks yet this week. Start with one minute.</p>
+      </section>
+      <div class="hw-stats-actions">
+        <button type="button" id="reset-stats" class="hw-btn hw-btn--danger">
+          <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg><span data-i18n="resetStats">Reset statistics</span>
+        </button>
       </div>
     </section>
 
+    <!-- SETTINGS -->
+    <section id="panel-settings" class="hw-panel" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings" tabindex="0" hidden>
+      <div class="hw-settings-grid">
+        <section class="hw-card glass">
+          <h2 data-i18n="remindersSection">Reminders</h2>
+          <fieldset class="hw-fieldset">
+            <legend class="hw-label" data-i18n="frequencyLabel">Reminder frequency</legend>
+            <div id="frequency-control" class="hw-segmented">
+              <label><input type="radio" name="frequency" value="1h" checked><span data-i18n="freq1h">Every hour</span></label>
+              <label><input type="radio" name="frequency" value="2h"><span data-i18n="freq2h">Every 2 hours</span></label>
+              <label><input type="radio" name="frequency" value="3h"><span data-i18n="freq3h">Every 3 hours</span></label>
+              <label><input type="radio" name="frequency" value="off"><span data-i18n="freqOff">Off</span></label>
+            </div>
+          </fieldset>
+          <p class="hw-hint" data-i18n="frequencyHint">Reminders follow the clock: top of the hour, even hours or multiples of three.</p>
+
+          <div class="hw-notify-row">
+            <div class="hw-notify-status">
+              <span class="hw-label" data-i18n="reminderStatusLabel">Status</span>
+              <b id="notification-status">Not enabled</b>
+            </div>
+            <div class="hw-row">
+              <button type="button" id="notifications-enable" class="hw-btn hw-btn--primary" data-i18n="enableReminders">Enable reminders</button>
+              <button type="button" id="notifications-test" class="hw-btn" hidden data-i18n="reminderTest">Send test notification</button>
+            </div>
+          </div>
+          <p id="notification-note" class="hw-hint hw-warn" hidden></p>
+          <p class="hw-hint" data-i18n="notificationsHint">The browser asks for permission only when you tap Enable. Reminders fire while the app is open; supported browsers may schedule them with the system.</p>
+        </section>
+
+        <section class="hw-card glass">
+          <h2 data-i18n="soundSection">Sound</h2>
+          <label class="hw-switch-row">
+            <span class="hw-switch-copy"><b data-i18n="soundLabel">Gentle guide sounds</b><small data-i18n="soundHint">Soft cues on start, phase changes and completion. Generated on-device, no microphone or audio files.</small></span>
+            <input type="checkbox" id="sound-toggle" class="hw-switch" role="switch" checked>
+            <span class="hw-switch__ui" aria-hidden="true"></span>
+          </label>
+        </section>
+
+        <section class="hw-card glass">
+          <h2 data-i18n="dataSection">Data</h2>
+          <p class="hw-hint" data-i18n="resetHint">Clears your breaks, streak and weekly history on this device.</p>
+          <button type="button" id="reset-stats-settings" class="hw-btn hw-btn--danger">
+            <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg><span data-i18n="resetStats">Reset statistics</span>
+          </button>
+        </section>
+
+        <section class="hw-card glass hw-note-card">
+          <p class="hw-hint" data-i18n="shellHint">Theme and language are managed from the site menu at the top.</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="hw-footer">
+      <p data-i18n="footer">Hourly Wellness · local-first, no tracking</p>
+      <a href="../../projects.html" data-i18n="footerProjects">All projects</a>
+    </footer>
   </main>
 
-</div>
-
-<!-- pre-permission screen -->
-<div id="perm-screen" hidden>
-  <div id="perm-content">
-    <div id="perm-icon">🔊</div>
-    <h2 data-i18n="permTitle">Accesso al microfono</h2>
-    <p data-i18n-html="permDesc">Il widget può programmare notifiche locali. Il microfono è necessario solo per il suono di guida opzionale.</p>
-    <button id="perm-allow" data-i18n="permAllow">Consenti</button>
-    <button id="perm-skip2" data-i18n="permSkip">Non ora</button>
+  <!-- Focus / breathing session -->
+  <div id="focusOverlay" class="hw-focus" role="dialog" aria-modal="true" aria-labelledby="focus-title" hidden>
+    <div class="hw-focus__card glass">
+      <div class="hw-focus__head">
+        <div><span class="hw-eyebrow" data-i18n="focusKicker">60-second break</span><h2 id="focus-title" data-i18n="widgetTitle">Take a breath</h2></div>
+        <button type="button" id="focus-close" class="hw-icon-btn" aria-label="End session" data-i18n-aria="endSession"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="hw-orb-wrap hw-orb-wrap--focus">
+        <div class="hw-orb hw-orb--focus" id="focus-orb" role="progressbar" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60" aria-label="Breathing progress" data-i18n-aria="progressLabel">
+          <svg class="hw-orb__ring" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="hw-orb__track" cx="100" cy="100" r="88"></circle>
+            <circle class="hw-orb__progress" id="focus-orb-progress" cx="100" cy="100" r="88"></circle>
+          </svg>
+          <span class="hw-orb__halo" aria-hidden="true"></span>
+          <span class="hw-orb__core">
+            <svg class="ico" aria-hidden="true"><use href="#i-breath"/></svg>
+            <span class="hw-orb__label" id="focus-phase">Inhale</span>
+            <small class="hw-orb__sub" id="focus-phase-time">4s</small>
+          </span>
+        </div>
+      </div>
+      <div class="hw-focus__meta">
+        <span class="hw-chip" id="focus-cycle">Cycle 1/6</span>
+        <span class="hw-chip hw-chip--strong" id="focus-remaining">60s left</span>
+      </div>
+      <div class="hw-focus__actions">
+        <button type="button" id="focus-pause" class="hw-btn hw-btn--primary">
+          <svg class="ico" aria-hidden="true"><use id="focus-pause-icon" href="#i-pause"/></svg>
+          <span id="focus-pause-label" data-i18n="pause">Pause</span>
+        </button>
+        <button type="button" id="focus-end" class="hw-btn hw-btn--ghost" data-i18n="endSession">End</button>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- install banner -->
-<div id="install-banner" hidden>
-  <span data-i18n="installText">Installa Hourly Wellness</span>
-  <button id="install-btn" data-i18n="installBtn">Installa</button>
-  <button id="install-dismiss" data-i18n="installDismiss">No grazie</button>
-</div>
-
-<!-- focus timer overlay (hidden by default, shown during breathing) -->
-<div id="focus-overlay" hidden>
-  <div id="focus-content">
-    <canvas id="focus-canvas" aria-label="Focus respirazione"></canvas>
-    <div id="focus-text">Respira</div>
-    <div id="focus-count">4s inspira</div>
-    <button id="focus-close" aria-close="focus-overlay">Chiudi</button>
+  <!-- Completion sheet -->
+  <div id="completeModal" class="hw-modal" role="dialog" aria-modal="true" aria-labelledby="complete-title" hidden>
+    <div class="hw-modal__card glass">
+      <span class="hw-modal__icon hw-modal__icon--ok" aria-hidden="true"><svg class="ico"><use href="#i-check"/></svg></span>
+      <h2 id="complete-title" data-i18n="completedTitle">Beautiful breath</h2>
+      <p id="complete-text"></p>
+      <p id="complete-total" class="hw-chip hw-chip--strong"></p>
+      <div class="hw-modal__actions">
+        <button type="button" id="complete-view-stats" class="hw-btn" data-i18n="viewStats">View stats</button>
+        <button type="button" id="complete-done" class="hw-btn hw-btn--primary" data-i18n="done">Done</button>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- audiobar (optional guided sound) -->
-<footer id="audiobar">
-  <div id="level-meter"><div id="level-fill"></div></div>
-  <span id="level-text">-∞ dB</span>
-  <button id="mode-toggle">🌫️</button>
-</footer>
+  <!-- Reset confirm -->
+  <div id="resetModal" class="hw-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title" hidden>
+    <div class="hw-modal__card glass">
+      <span class="hw-modal__icon hw-modal__icon--warn" aria-hidden="true"><svg class="ico"><use href="#i-reset"/></svg></span>
+      <h2 id="reset-title" data-i18n="resetConfirmTitle">Reset all statistics?</h2>
+      <p data-i18n="resetConfirmText">Your breaks, streak and weekly history will be deleted from this device. This cannot be undone.</p>
+      <div class="hw-modal__actions">
+        <button type="button" id="reset-cancel" class="hw-btn" data-i18n="cancel">Cancel</button>
+        <button type="button" id="reset-confirm" class="hw-btn hw-btn--danger" data-i18n="confirmReset">Reset</button>
+      </div>
+    </div>
+  </div>
 
-<!-- CDN deps -->
-<script src="js/i18n.js"></script>
-<script src="js/streak.js"></script>
-<script src="js/breathing.js"></script>
-<script src="js/notification.js"></script>
-<script src="js/settings.js"></script>
-<script src="app.js"></script>
+  <!-- Install banner -->
+  <div id="install-banner" class="hw-install glass" hidden>
+    <span class="hw-install__icon" aria-hidden="true"><svg class="ico"><use href="#i-download"/></svg></span>
+    <span class="hw-install__text" data-i18n="installText">Install Hourly Wellness</span>
+    <div class="hw-row">
+      <button type="button" id="install-dismiss" class="hw-btn hw-btn--sm hw-btn--ghost" data-i18n="installDismiss">No thanks</button>
+      <button type="button" id="install-btn" class="hw-btn hw-btn--sm hw-btn--primary" data-i18n="installBtn">Install</button>
+    </div>
+  </div>
+
+  <div id="toasts" class="hw-toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- serviceWorker: registrato qui (scope ./); i moduli arrivano da app.js -->
+  <script src="../_shared/shell.js" defer></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

@@ -3,72 +3,64 @@
 export const STR = {
   it: {
     appTitle: 'Sunset Compass',
-    permTitle: 'Sunset Compass',
-    permDesc: 'Scopri quando il sole scende sotto l’orizzonte. GPS, bussola e realtà aumentata per seguire ogni tramonto.',
-    permPrivate: 'Servono permessi di posizione e orientamento.<br>I dati restano sul tuo dispositivo.',
-    start: 'Inizia', loading: 'Caricamento…',
-    navCompass: 'Bussola', navCamera: 'Camera', navTracker: 'Timeline',
-    nextSunset: 'Prossimo tramonto', sunsetAt: 'Tramonto alle',
-    sunriseIn: 'Alba tra', nightFallback: 'Notte',
-    gpsUnknown: 'Posizione sconosciuta', gpsDenied: 'GPS non disponibile · Milano',
-    sun: 'Sole', obstacles: 'ostacoli', obstacleOne: 'ostacolo',
-    tapHint: 'Tocca l’orizzonte per segnare un ostacolo',
-    cameraUnavailable: 'Camera non disponibile', cameraHint: 'Abilita i permessi della fotocamera',
-    sunset: 'Tramonto', goldenHour: 'Golden hour', blueHour: 'Blue hour',
-    belowObstacle: 'sotto ostacolo', sunrise: 'Alba',
+    homeTitle: 'Sunset Compass',
+    homeDesc: 'Segui il sole fino all’orizzonte. Bussola 3D, realtà aumentata e un diorama del tramonto calcolato in tempo reale sul tuo dispositivo.',
+    homeFoot: 'Calcoli sul dispositivo · nessun dato lascia il telefono · funziona offline',
+    permPrivate: 'Servono permessi di posizione e orientamento. I dati restano sul tuo dispositivo.',
+    start: 'Inizia', loading: 'Preparazione…',
+    featureGps: 'GPS', featureCompass: 'Bussola', featureAR: 'AR', feature3d: 'Scena 3D',
+    navCompass: 'Bussola', navCamera: 'Camera AR', navTracker: 'Timeline',
+    nextSunset: 'Prossimo tramonto', nextSunrise: 'Prossima alba', nightFallback: 'Notte',
+    sunsetAt: 'Tramonto alle', sunriseAt: 'Alba alle', sunriseIn: 'Alba tra',
+    gpsDenied: 'GPS non disponibile · Milano', gpsUnknown: 'Posizione sconosciuta',
+    demoTitle: 'Modalità demo', demoText: 'Posizione o sensori non disponibili: uso Milano come riferimento.',
+    sun: 'Sole', obstacles: 'ostacoli', obstacleOne: 'ostacolo', obstacleCount: 'Ostacoli segnati',
+    altitude: 'Altitudine', azimuth: 'Azimut', declination: 'Declinazione',
+    sunset: 'Tramonto', sunrise: 'Alba', goldenHour: 'Golden hour', blueHour: 'Blue hour', belowObstacle: 'sotto ostacolo',
     day: 'Giorno', golden: 'Luce dorata', blue: 'Blue hour', night: 'Notte',
     daysShort: 'g', hoursShort: 'h', minutesShort: 'm', secondsShort: 's',
-    altitude: 'Altitudine', azimuth: 'Azimut', declination: 'Declinazione',
-    clearObstacles: 'Cancella ostacoli', cleared: 'Ostacoli cancellati',
-    demoTitle: 'Modalità demo', demoText: 'Posizione o permessi non disponibili: uso Milano come riferimento. Puoi continuare a esplorare l’interfaccia.',
-    ok: 'OK', close: 'Chiudi', lang: 'IT / EN', phase: 'Fase', inMinutes: 'tra'
+    tapHint: 'Tocca l’orizzonte per segnare · tocca un segno per rimuoverlo', dragHint: 'Trascina per ruotare · tocca un ostacolo per rimuoverlo',
+    cameraUnavailable: 'Camera non disponibile', cameraHint: 'Abilita i permessi della fotocamera per usare la realtà aumentata.',
+    clearObstacles: 'Cancella ostacoli', cleared: 'Ostacoli cancellati', obstacleSaved: 'Ostacolo segnato', obstacleRemoved: 'Ostacolo rimosso',
+    timeTravel: 'Viaggio nel tempo', resetNow: 'Ora',
+    now: 'ORA', phase: 'Fase', ok: 'OK', close: 'Chiudi', lang: 'Lingua',
+    timelineSub: 'Percorso solare delle prossime 12 ore', loading3d: 'Caricando la scena 3D…',
+    sceneFallback: 'Scena 3D non disponibile · bussola vettoriale'
   },
   en: {
     appTitle: 'Sunset Compass',
-    permTitle: 'Sunset Compass',
-    permDesc: 'Find out when the sun dips below the horizon. GPS, compass and augmented reality to follow every sunset.',
-    permPrivate: 'Location and orientation permissions are required.<br>Your data stays on your device.',
-    start: 'Start', loading: 'Loading…',
-    navCompass: 'Compass', navCamera: 'Camera', navTracker: 'Timeline',
-    nextSunset: 'Next sunset', sunsetAt: 'Sunset at',
-    sunriseIn: 'Sunrise in', nightFallback: 'Night',
-    gpsUnknown: 'Unknown location', gpsDenied: 'GPS unavailable · Milan',
-    sun: 'Sun', obstacles: 'obstacles', obstacleOne: 'obstacle',
-    tapHint: 'Tap the horizon to mark an obstacle',
-    cameraUnavailable: 'Camera unavailable', cameraHint: 'Enable camera permissions',
-    sunset: 'Sunset', goldenHour: 'Golden hour', blueHour: 'Blue hour',
-    belowObstacle: 'below obstacle', sunrise: 'Sunrise',
+    homeTitle: 'Sunset Compass',
+    homeDesc: 'Follow the sun down to the horizon. A 3D compass, augmented reality and a live sunset diorama computed on your device.',
+    homeFoot: 'On-device calculations · nothing leaves your phone · works offline',
+    permPrivate: 'Location and orientation permissions are required. Your data stays on your device.',
+    start: 'Start', loading: 'Preparing…',
+    featureGps: 'GPS', featureCompass: 'Compass', featureAR: 'AR', feature3d: '3D scene',
+    navCompass: 'Compass', navCamera: 'AR Camera', navTracker: 'Timeline',
+    nextSunset: 'Next sunset', nextSunrise: 'Next sunrise', nightFallback: 'Night',
+    sunsetAt: 'Sunset at', sunriseAt: 'Sunrise at', sunriseIn: 'Sunrise in',
+    gpsDenied: 'GPS unavailable · Milan', gpsUnknown: 'Unknown location',
+    demoTitle: 'Demo mode', demoText: 'Location or sensors unavailable: using Milan as a reference.',
+    sun: 'Sun', obstacles: 'obstacles', obstacleOne: 'obstacle', obstacleCount: 'Marked obstacles',
+    altitude: 'Altitude', azimuth: 'Azimuth', declination: 'Declination',
+    sunset: 'Sunset', sunrise: 'Sunrise', goldenHour: 'Golden hour', blueHour: 'Blue hour', belowObstacle: 'below obstacle',
     day: 'Day', golden: 'Golden light', blue: 'Blue hour', night: 'Night',
     daysShort: 'd', hoursShort: 'h', minutesShort: 'm', secondsShort: 's',
-    altitude: 'Altitude', azimuth: 'Azimuth', declination: 'Declination',
-    clearObstacles: 'Clear obstacles', cleared: 'Obstacles cleared',
-    demoTitle: 'Demo mode', demoText: 'Location or permissions unavailable: using Milan as a reference. You can still explore the interface.',
-    ok: 'OK', close: 'Close', lang: 'IT / EN', phase: 'Phase', inMinutes: 'in'
+    tapHint: 'Tap the horizon to mark · tap a marker to remove', dragHint: 'Drag to rotate · tap an obstacle to remove',
+    cameraUnavailable: 'Camera unavailable', cameraHint: 'Enable camera permissions to use augmented reality.',
+    clearObstacles: 'Clear obstacles', cleared: 'Obstacles cleared', obstacleSaved: 'Obstacle marked', obstacleRemoved: 'Obstacle removed',
+    timeTravel: 'Time travel', resetNow: 'Now',
+    now: 'NOW', phase: 'Phase', ok: 'OK', close: 'Close', lang: 'Language',
+    timelineSub: 'Solar path for the next 12 hours', loading3d: 'Loading the 3D scene…',
+    sceneFallback: '3D scene unavailable · vector compass'
   }
 };
 
-/* Sky palettes by sun altitude. Each phase is a full visual theme. */
+/* Sky palettes by sun altitude (used for fallback vector compass and meta colors). */
 export const PHASES = {
-  day: {
-    sky: ['#123b73', '#2f7bbf', '#f3b865'],
-    glow: 'rgba(255,214,140,.75)', horizon: '#1c3550', accent: '#ffd166',
-    txt: '#f6f3ff', dim: '#b9c9dd', card: 'rgba(12,26,46,.62)'
-  },
-  golden: {
-    sky: ['#20143f', '#7a2e56', '#f08a3c'],
-    glow: 'rgba(255,150,80,.8)', horizon: '#3a2030', accent: '#ff9f68',
-    txt: '#fff3e6', dim: '#d2b6a6', card: 'rgba(30,16,36,.66)'
-  },
-  blue: {
-    sky: ['#060b28', '#13264f', '#3c4a80'],
-    glow: 'rgba(120,170,255,.55)', horizon: '#101a38', accent: '#7fb4ff',
-    txt: '#e8eeff', dim: '#9aabc9', card: 'rgba(8,14,38,.7)'
-  },
-  night: {
-    sky: ['#03040f', '#0a0c22', '#1a1538'],
-    glow: 'rgba(150,140,255,.42)', horizon: '#08091c', accent: '#a98bff',
-    txt: '#e8e5ff', dim: '#8f90b5', card: 'rgba(8,9,26,.74)'
-  }
+  day: { sky: ['#0b2c55', '#225d92', '#7d5d86'], glow: 'rgba(255,236,180,.55)', horizon: '#1c3550', accent: '#ffd27a', txt: '#f7f4ff', dim: '#c9d7ef', meta: '#0b2c55' },
+  golden: { sky: ['#1a1038', '#6e2b54', '#c45a37'], glow: 'rgba(255,160,90,.72)', horizon: '#3a2030', accent: '#ffb45c', txt: '#fff4ea', dim: '#e3c7b8', meta: '#1a1038' },
+  blue: { sky: ['#040920', '#0e2149', '#343c7c'], glow: 'rgba(125,170,255,.48)', horizon: '#101a38', accent: '#8fbcff', txt: '#eef2ff', dim: '#aebbe0', meta: '#040920' },
+  night: { sky: ['#03040f', '#080b22', '#151238'], glow: 'rgba(160,140,255,.38)', horizon: '#08091c', accent: '#b3a1ff', txt: '#eeeaff', dim: '#aaa8cf', meta: '#03040f' }
 };
 
 export const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',

@@ -1,28 +1,24 @@
 {
   "id": "./",
-  "name": "Lab Crittografico — RSA, AES e altro",
-  "short_name": "Lab Crittografico ",
+  "name": "Lab Crittografico — RSA, AES & Caveau 3D",
+  "short_name": "Crypto Lab",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#05071a",
+  "theme_color": "#060818",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["education", "utilities", "security"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "./graphics/hero.webp", "sizes": "1200x800", "type": "image/webp", "form_factor": "wide", "label": "Lucchetto RSA in vetro generato con Blender" },
+    { "src": "./icons/og-image.png", "sizes": "1200x630", "type": "image/png", "form_factor": "wide", "label": "Laboratorio Crittografico" }
   ]
 }

@@ -68,6 +68,18 @@
     return tx(ASSETS, 'readonly', os => os.getAllKeys()).then(r => r || []);
   }
 
+  function deleteAsset(id) {
+    return tx(ASSETS, 'readwrite', os => os.delete(id));
+  }
+
+  /* Rimuove i blob audio che non appartengono piu' al progetto corrente. */
+  function pruneAssets(keepIds) {
+    const keep = new Set(Array.from(keepIds || []));
+    return getAssetKeys().then(keys => Promise.all(
+      keys.filter(key => !keep.has(key)).map(key => deleteAsset(key))
+    )).then(() => true);
+  }
+
   function clearAll() {
     return openDB().then(db => new Promise((resolve, reject) => {
       const t = db.transaction([PROJ, ASSETS], 'readwrite');
@@ -78,5 +90,5 @@
     }));
   }
 
-  return { saveProject, loadProject, saveAsset, getAsset, getAssetKeys, clearAll };
+  return { saveProject, loadProject, saveAsset, getAsset, getAssetKeys, deleteAsset, pruneAssets, clearAll };
 });
