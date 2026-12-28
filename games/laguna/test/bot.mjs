@@ -16,7 +16,9 @@ export class Bot {
     for (let k = 0; k < 4; k++) { if (!this.go(x, z, { type, id })) return done(); this.run(4, () => !this.sim.act); if (done()) return true; const f = this.sim.focus({ type, id }); if (f && f.type === type && f.id === id) { this.sim.use(f); this.run(4, () => !this.sim.act); return done(); } }
     return false;
   }
-  turn(l) { for (let k = 0; k < 6 && this.sim.s.level !== l; k++) { if (!this.sim.canTurn()) { this.wait(); continue; } const p = W.PLACES.ruota; if (!this.go(p[0], p[1])) return false; if (!this.sim.turn(l)) this.wait(); } this.run(9); return this.sim.s.level === l; }
+  /** The pact moves the water by itself at every bell: if that happens half-way, try again. */
+  turn(l) { for (let n = 0; n < 4; n++) if (this.turn1(l)) return true; return false; }
+  turn1(l) { for (let k = 0; k < 6 && this.sim.s.level !== l; k++) { if (!this.sim.canTurn()) { this.wait(); continue; } const p = W.PLACES.ruota; if (!this.go(p[0], p[1])) return false; if (!this.sim.turn(l)) this.wait(); } this.run(9); return this.sim.s.level === l; }
   talk(who) { for (let k = 0; k < 9; k++) { const f = this.sim.folk[who]; if (!f.hidden && !f.path && this.go(f.x, f.z, null) && !f.hidden) { const g = this.sim.focus({ type: 'talk', id: who }); if (g && g.id === who) { const n = this.log.length; this.sim.use(g); this.run(0.2); return this.log.slice(n); } } if (!f.hidden && f.path) this.run(15); else this.wait(); } return false; }
   gather(m, n) {
     const L = { canna: 0, legno: 0, creta: 0, vetro: 0, sale: 0, erba: 0, fiore: 0, rete: 2, conchiglia: 0, miele: 1 }[m], s = this.sim.s;

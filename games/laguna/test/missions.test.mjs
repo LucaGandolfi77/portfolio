@@ -45,3 +45,14 @@ test('the mail boat goes only where the keeper has already been', () => {
   const to = W.DOCKS.find((q) => s.s.docks.includes(q.id) && q.id !== 'paese'); b.go(d.x, d.z); assert.ok(s.sail(to.id)); b.run(6); assert.ok(Math.hypot(s.s.player.x - to.x, s.s.player.z - to.z) < 5);
 });
 test('animals never crowd the lagoon', () => { const s = new Sim(3); for (let i = 0; i < 40; i++) { s.s.level = i % 3; s.s.phase = i % 4; s.populate(); assert.ok(s.fauna.length <= FAUNA); } });
+
+test('few requests at a time, and never a long road with nothing on it', async () => {
+  const { measure, LIMITS } = await import('../scripts/pace.mjs');
+  const { b } = measure(2), L = b.legs.map((q) => q.s).sort((a, c) => a - c);
+  assert.ok(L.at(-1) <= LIMITS.empty, `longest ${L.at(-1)}`); assert.ok(L[L.length >> 1] <= LIMITS.typical); assert.ok(b.walked / (b.time + b.read) <= LIMITS.walking);
+  assert.ok(b.top.sum <= LIMITS.open, JSON.stringify(b.top)); assert.ok(b.topOffers.offers <= LIMITS.offers); assert.equal(b.sim.offered().length, 0);
+});
+test('somebody who says yes to everybody is not buried in promises', () => {
+  const s = new Sim(6); new Bot(s).story(); for (let day = 0; day < 12; day++) { for (let i = 0; i < 4; i++) s.wait(); for (const who of ['ide', 'bruna', 'olmo', 'mirta', 'ettore', 'vasco', 'nives', 'dora', 'zeno', 'tosca']) if (s.questWith(who)?.[1] === 'offer') s.talkQuest(who); }
+  assert.ok(s.busy() <= 4, `${s.busy()}`); assert.ok(s.active().length + s.s.errands.length <= 6 + 1);
+});

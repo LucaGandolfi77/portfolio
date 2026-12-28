@@ -457,7 +457,7 @@ export class Sim {
     return i;
   }
   newErrand() {
-    const s = this.s; if (s.errands.length >= 3) return;
+    const s = this.s; if (s.errands.length >= Math.max(1, Math.min(this.step === 'dopo' ? 3 : 2, 3 - this.busy()))) return; // small favours make room for the big ones
     const who = this.rng.pick(SIX.filter((w) => !s.errands.some((e) => e.who === w)));
     const undrawn = Object.keys(SPECIES).filter((k) => !s.journal[k] && (s.flags.posta || !['mare', 'lido', 'bosco'].includes(SPECIES[k].home)) && (!SPECIES[k].seasons || SPECIES[k].seasons.includes(s.season)) && !s.errands.some((e) => e.x === k));
     if (undrawn.length && this.rng.chance(0.4)) s.errands.push({ who, kind: 'draw', x: this.rng.pick(undrawn), n: 1 });

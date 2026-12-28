@@ -7,16 +7,29 @@ import { DOOR } from '../data/people.js';
 import * as W from './world.js';
 const near = (p, x, z) => Math.hypot(p.x - x, p.z - z);
 
+const FAR = ['dora', 'zeno', 'tosca', 'nives'];
+
 export const Missions = {
   /* ---------- state ---------- */
   questDone(id) { return !!this.s.q[id]?.end; },
   questOn(id) { return !!this.s.q[id] && !this.s.q[id].end; },
-  questOpen(id) {
+  /** Promises made and not yet kept: village missions and the residents' stories. */
+  busy() { return this.active().filter((id) => !QUESTS[id].main).length + Object.values(this.s.arcs).filter((v) => v === 1).length; },
+  /** Could be asked now, if there were room for it. */
+  questReady(id) {
     const s = this.s, n = QUESTS[id].need; if (s.q[id]) return false;
     return (n.step === undefined || s.step >= n.step) && (!n.quest || this.questDone(n.quest)) && (!n.arc || s.arcs[n.arc] === 2) && (!n.bottles || (s.step >= 5 && s.bottles.length >= n.bottles));
   },
   active() { return Object.keys(QUESTS).filter((id) => this.questOn(id)); },
-  offered() { return Object.keys(QUESTS).filter((id) => this.questOpen(id)); },
+  /**
+   * What is being asked now. The chapters always; the village missions a few at a time (one while the story runs,
+   * two afterwards, none with three already in hand), so that the notebook never becomes a list of duties.
+   */
+  offered() {
+    const L = Object.keys(QUESTS).filter((id) => this.questReady(id)), room = Math.min(this.step === 'dopo' ? 2 : 1, 3 - this.busy());
+    let n = 0; return L.filter((id) => QUESTS[id].main || n++ < room);
+  },
+  questOpen(id) { return this.offered().includes(id); },
   stage(id) { return QUESTS[id].stages[this.s.q[id].st]; },
   left(id) { const g = this.stage(id), d = this.s.q[id].done; return (g.list || g.who || []).filter((k) => !d.includes(k)); },
   /** Done and total of the current stage, for the notebook. */
@@ -91,7 +104,8 @@ export const Missions = {
       if ((!g.bring || this.has(g.bring)) && (!g.phase || g.phase.includes(this.s.phase))) return [id, 'ready'];
       wait ||= [id, 'wait'];
     }
-    const o = this.offered().filter((id) => QUESTS[id].who === who).sort((a, b) => !!QUESTS[b].main - !!QUESTS[a].main)[0];
+    // whoever lives far away asks at once: you made the journey
+    const o = (FAR.includes(who) && this.busy() < 4 ? Object.keys(QUESTS).filter((id) => this.questReady(id)) : this.offered()).filter((id) => QUESTS[id].who === who).sort((a, b) => !!QUESTS[b].main - !!QUESTS[a].main)[0];
     return o ? [o, 'offer'] : wait;
   },
   /** Returns true when the talk was about a mission. */
