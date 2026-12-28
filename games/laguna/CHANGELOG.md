@@ -17,7 +17,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Changed
 
 - Diciassette animali su diciotto rifatti in Blender con animazioni nuove (la stella marina resta com'era): ali che si aprono in volo, pesca, passo con i piedi fermi a terra, allarme quando ti sentono.
-- Case, piante e persone lontane usano modelli leggeri: in piazza circa 129 mila triangoli invece di 325 mila.
+- Case, piante e persone lontane usano modelli leggeri: in piazza circa 138 mila triangoli invece di 325 mila.
 - Meno richieste insieme: al massimo due missioni del paese offerte per volta e meno favori quando ce n'è già in corso.
 
 ## [0.2.0] - 2026-12-27
