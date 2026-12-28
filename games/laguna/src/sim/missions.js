@@ -1,23 +1,23 @@
 /** The mission engine: reads src/data/quests.js, keeps its state in s.q by id. Mixed into Sim. */
-import { QUESTS } from '../data/quests.js';
+import { QUESTS, SUBS } from '../data/quests.js';
 import { POINTS as SPOTS } from '../data/feasts.js';
 import { SPECIES } from '../data/species.js';
 import { ARCS } from '../data/story.js';
-import { DOOR } from '../data/people.js';
+import { DOOR, OUTER } from '../data/people.js';
 import * as W from './world.js';
 const near = (p, x, z) => Math.hypot(p.x - x, p.z - z);
 
-const FAR = ['dora', 'zeno', 'tosca', 'nives'];
+const FAR = [...OUTER, 'nives'];
 
 export const Missions = {
   /* ---------- state ---------- */
   questDone(id) { return !!this.s.q[id]?.end; },
   questOn(id) { return !!this.s.q[id] && !this.s.q[id].end; },
   /** Promises made and not yet kept: village missions and the residents' stories. */
-  busy() { return this.active().filter((id) => !QUESTS[id].main).length + Object.values(this.s.arcs).filter((v) => v === 1).length; },
+  busy() { return this.active().filter((id) => !QUESTS[id].main && !QUESTS[id].sub).length + Object.values(this.s.arcs).filter((v) => v === 1).length; },
   /** Could be asked now, if there were room for it. */
   questReady(id) {
-    const s = this.s, n = QUESTS[id].need; if (s.q[id]) return false;
+    const s = this.s, n = QUESTS[id].need; if (s.q[id] || QUESTS[id].sub) return false;
     return (n.step === undefined || s.step >= n.step) && (!n.quest || this.questDone(n.quest)) && (!n.arc || s.arcs[n.arc] === 2) && (!n.bottles || (s.step >= 5 && s.bottles.length >= n.bottles));
   },
   active() { return Object.keys(QUESTS).filter((id) => this.questOn(id)); },
@@ -47,13 +47,15 @@ export const Missions = {
     const s = this.s, Q = QUESTS[id]; s.q[id] = { st: 0, done: [] };
     for (const k of Q.learn || []) if (!s.known.includes(k)) { s.known.push(k); this.emit('learnt', { k }); }
     if (Q.main || (this.step === 'dopo' && !this.questOn(s.track))) s.track = id;
-    this.emit('quest', { id, state: 'start' }); this.emit('scene', { id: Q.start, who: Q.who }); this.checkQuests();
+    this.emit('quest', { id, state: 'start' }); this.emit('scene', { id: Q.start, who: Q.who }); this.openSubs(id); this.holdSky(); this.checkQuests();
   },
+  /** The small jobs of a mission begin with it, or at the stage they belong to. They are never asked for, never in the way. */
+  openSubs(id) { const s = this.s; for (const k of SUBS[id] || []) if (!s.q[k] && this.questOn(id) && s.q[id].st >= (QUESTS[k].from || 0)) { s.q[k] = { st: 0, done: [] }; this.emit('quest', { id: k, state: 'sub' }); } },
   nextStage(id) {
     const s = this.s, q = s.q[id], Q = QUESTS[id], g = Q.stages[q.st];
     if (g.flag) s.flags[g.flag] = 1;
     q.st++; q.done = [];
-    if (q.st < Q.stages.length) { this.emit('quest', { id, state: 'step' }); this.checkQuests(); return; }
+    if (q.st < Q.stages.length) { this.emit('quest', { id, state: 'step' }); this.openSubs(id); this.holdSky(); this.checkQuests(); return; }
     q.end = s.day; const R = Q.reward || {};
     if (Q.end) this.emit('scene', { id: Q.end, who: Q.who });
     if (R.knots) this.gainKnots(R.knots);
@@ -61,15 +63,15 @@ export const Missions = {
     for (const [k, n] of Object.entries(R.inv || {})) s.inv[k] = (s.inv[k] || 0) + n;
     for (const [k, n] of Object.entries(R.store || {})) s.store[k] = (s.store[k] || 0) + n;
     for (const k of R.learn || []) if (!s.known.includes(k)) { s.known.push(k); this.emit('learnt', { k }); }
-    s.stats.quests = (s.stats.quests || 0) + 1; this.log('quests');
-    if (s.track === id) s.track = this.active().sort((a, b) => !!QUESTS[b].main - !!QUESTS[a].main)[0] || null;
+    this.holdSky(); s.stats.quests = (s.stats.quests || 0) + 1; this.log('quests');
+    if (s.track === id) s.track = this.active().filter((k) => !QUESTS[k].sub).sort((a, b) => !!QUESTS[b].main - !!QUESTS[a].main)[0] || null;
     this.emit('quest', { id, state: 'end' });
   },
   tick1(id, k) { const q = this.s.q[id]; if (!q.done.includes(k)) q.done.push(k); if (!this.left(id).length) this.nextStage(id); else this.emit('quest', { id, state: 'tick' }); },
   /** Stages that finish by themselves: water, drawings, things built. */
   checkQuests() {
     for (const id of this.active()) {
-      const g = this.stage(id);
+      if (!this.questOn(id)) continue; const g = this.stage(id); // one ending may have ended another
       if (g.t === 'water' && this.s.level === g.level) { if (g.scene) this.emit('scene', { id: g.scene }); this.nextStage(id); }
       else if (g.t === 'draw' && this.drawn() >= g.count && (g.must || []).every((k) => this.s.journal[k])) this.nextStage(id);
       else if (g.t === 'place' && this.standing(g.k) >= g.n) this.nextStage(id);
@@ -82,15 +84,15 @@ export const Missions = {
     const out = {}, s = this.s;
     for (const id of this.active()) if (this.stage(id).t === 'spots') for (const k of this.left(id)) out[k] = id;
     if (this.step === 'bottiglie') for (const [w, a] of Object.entries(ARCS)) if (a.spot && s.arcs[w] === 1 && !s.flags[`spot_${a.spot}`]) out[a.spot] = `@${w}`;
-    return this.calendarSpots(out);
+    return this.eventSpots(this.calendarSpots(out));
   },
   spotReady(k) { const S = SPOTS[k]; return (!S.levels || S.levels.includes(this.s.level)) && (!S.phases || S.phases.includes(this.s.phase)); },
-  spotDone(k) { const s = this.s; if (this.calendarDone(k)) return true; return !!s.flags[`spot_${k}`] || Object.keys(QUESTS).some((id) => { const q = s.q[id]; return q && QUESTS[id].stages.some((g, i) => g.t === 'spots' && g.list.includes(k) && (q.end || i < q.st || (i === q.st && q.done.includes(k)))); }); },
+  spotDone(k) { const s = this.s; if (this.calendarDone(k) || s.ev?.done.includes(k)) return true; return !!s.flags[`spot_${k}`] || Object.keys(QUESTS).some((id) => { const q = s.q[id]; return q && QUESTS[id].stages.some((g, i) => g.t === 'spots' && g.list.includes(k) && (q.end || i < q.st || (i === q.st && q.done.includes(k)))); }); },
   useSpot(k) {
     const id = this.spotsOpen()[k]; if (!id || !this.spotReady(k)) return;
     const S = SPOTS[k]; this.emit('spot', { id: k, x: S.x, z: S.z });
     if (S.scene) this.emit('scene', { id: S.scene });
-    if (id[0] === '#') this.useCalendar(k, id);
+    if (id === '#event') this.useEvent(k); else if (id[0] === '#') this.useCalendar(k, id);
     else if (id[0] === '@') { this.s.flags[`spot_${k}`] = 1; this.emit('quest', { id, state: 'tick' }); } else this.tick1(id, k);
   },
 
@@ -120,7 +122,7 @@ export const Missions = {
   },
   choose(id, option) {
     if (!this.questOn(id)) return false; const g = this.stage(id); if (g.t !== 'choose' || !g.options.includes(option)) return false;
-    this.s.flags.campana = option; this.nextStage(id); this.populate(); return true;
+    if (g.set) this.s.flags[`fine_${option}`] = 1; else this.s.flags.campana = option; this.nextStage(id); this.populate(); return true;
   },
   follow(id) { this.s.track = this.s.track === id ? null : id; },
 
@@ -130,8 +132,8 @@ export const Missions = {
   questTarget(id) {
     if (!this.questOn(id)) return QUESTS[id] && this.questOpen(id) ? this.folkPlace(QUESTS[id].who) : null;
     const g = this.stage(id), s = this.s;
-    if (g.t === 'water') return W.PLACES.ruota;
-    if (g.t === 'spots') { const L = this.left(id), ok = L.filter((k) => this.spotReady(k)), now = ok.length ? ok : L.filter((k) => !SPOTS[k].levels || SPOTS[k].levels.includes(s.level)); return now.length ? this.nearestOf(now.map((k) => [SPOTS[k].x, SPOTS[k].z])) : W.PLACES.ruota; }
+    if (g.t === 'water') return null; // the water is changed from anywhere
+    if (g.t === 'spots') { const L = this.left(id), ok = L.filter((k) => this.spotReady(k)), now = ok.length ? ok : L.filter((k) => !SPOTS[k].levels || SPOTS[k].levels.includes(s.level)); return this.nearestOf((now.length ? now : L).map((k) => [SPOTS[k].x, SPOTS[k].z])); }
     if (g.who) return g.bring && !this.has(g.bring) ? null : this.nearestOf(this.left(id).map((w) => this.folkPlace(w)));
     return null;
   },
@@ -156,7 +158,7 @@ export const Missions = {
     const s = this.s, at = s.flags.campana;
     if (!at) { if (this.step === 'dopo' && !this.questDone('fango')) this.emit('fifth', { faint: 1 }); return; }
     this.emit('fifth', { at });
-    if (at === 'piazza') { const w = Object.keys(DOOR).sort((a, b) => (s.aff[a] || 0) - (s.aff[b] || 0))[0]; this.like(w, 1); }
+    if (at === 'piazza') { const w = Object.keys(DOOR).filter((k) => !OUTER.includes(k) || s.aff[k]).sort((a, b) => (s.aff[a] || 0) - (s.aff[b] || 0))[0]; this.like(w, 1); }
     else if (at === 'faro') this.gainKnots(1);
     else { s.inv.vetro = (s.inv.vetro || 0) + 1; s.inv.conchiglia = (s.inv.conchiglia || 0) + 1; }
   },

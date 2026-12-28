@@ -427,6 +427,86 @@ def tosca():
     return m
 
 
+def amedeo():
+    """Tide miller: broad, floured to the elbows, white cap and moustache."""
+    m, sk = person('amedeo', '#8c6a4a', '#f4ead6', '#6b5a4c', '#5a4334', 0, hem=.44, flare=.29, wide=1.3, shoulders=.2, collar='#f4ead6')
+    face(m, sk, w=.112, h=.13, nose=.036, nose_col='#d3876c', brow='#cfc7ba', y=1.655, iris='#4f6f86', old=True)
+    apron(m, .46, 1.3, 48, '#f1ece0', .7)
+    locks(m, '#d8d0c2', 9, 0, .114, .04, a0=80, a1=280, y=1.68)
+    for sx in (-1, 1):
+        m.tube('head', [(sx * .005, 1.632, .118), (sx * .05, 1.628, .122), (sx * .1, 1.646, .095), (sx * .118, 1.668, .078)], [.018, .022, .014, .003], '#e4ddd0', sides=7)
+    m.lathe('head', (0, 1.75, -.01), [(.118, -.03), (.122, .02), (.15, .07), (.15, .12), (.09, .165), (0, .175)], '#f7f3ea', sides=16, r3=(-8, 0, 6), paint=lambda p, n, c: tuple(x * (.95 + .06 * math.sin(math.atan2(p.x, p.z) * 11)) for x in c))
+    for n, sx in (('L', 1), ('R', -1)):
+        m.lathe('fore' + n, (sx * .236, .99, .012), [(.072, -.06), (.078, .02), (.07, .07)], '#f1ece0', sides=10, r3=(0, 0, sx * 7), cap=False)
+    m.box('hips', (.12, .74, .245), (.13, .11, .02), '#d9c49a', bevel=.01, bend=cloth)
+    return m
+
+
+def fiamma():
+    """Puppeteer: plum tailcoat, striped collar, one puppet always on her hand."""
+    m, sk = person('fiamma', '#b0427a', '#e8c65a', '#2f3b4a', '#3a2c33', 1, hem=.4, flare=.26, wide=.98, shoulders=.165, collar='#f4ead6', front='#e8c65a')
+    face(m, sk, w=.095, h=.14, nose=.028, brow='#7a2f1c', y=1.665, iris='#3f7a5a', lips='#b8342f')
+    for i in range(18):  # red hair, short and in motion
+        a = math.radians(55 + 250 * (i % 9) / 8)
+        k = i // 9
+        x, z = math.sin(a), math.cos(a)
+        m.tube('head', [(x * .05, 1.78, z * .05 - .01), (x * .115, 1.76 - k * .05, z * .115 - .01), (x * (.15 + .02 * (i % 3)), 1.68 - k * .06, z * .14 - .01)], [.03, .034, .006], ['#c04a22', '#d8642c', '#a83a1c'][i % 3], sides=6)
+    m.lathe('head', (0, 1.72, -.014), [(.1, -.06), (.106, 0), (.1, .05), (.06, .085), (0, .095)], '#c04a22', sides=14)
+    m.lathe('head', (.05, 1.83, -.01), [(.12, -.012), (.122, 0), (.072, .008), (.07, .12), (.075, .13), (0, .13)], '#2f2430', sides=16, r3=(-6, 0, -16))
+    m.lathe('head', (.05, 1.83, -.01), [(.0735, .012), (.0745, .035)], '#e8c65a', sides=16, r3=(-6, 0, -16), cap=False)
+    m.lathe('handL', (.247, .84, .03), [(.075, -.11), (.055, -.02), (.03, .05)], '#2f6f73', sides=9, r3=(180, 0, 0))
+    m.egg('handL', (.247, .755, .03), (.045, .05, .045), '#e2b492', seg=9, rings=7)
+    m.lathe('handL', (.247, .725, .03), [(.05, 0), (.02, .07), (0, .1)], '#dba24a', sides=8, r3=(180, 0, 0))
+    return m
+
+
+def lia():
+    """Nine years old: green oilskin too big for her, feather behind the ear, spyglass."""
+    m, sk = person('lia', '#3f8f6a', '#f0dcb4', '#a85a3a', '#5a4334', 3, hem=.3, flare=.3, wide=1.2, shoulders=.178, collar='#e8c65a')
+    face(m, sk, w=.114, h=.138, nose=.022, brow='#1f1815', y=1.665, iris='#4a3a22', cheeks='#a8503c', lips='#8f3a30')
+    m.lathe('head', (0, 1.7, -.02), [(.114, -.07), (.122, 0), (.115, .06), (.065, .108), (0, .12)], '#1f1815', sides=14)
+    for sx in (-1, 1):  # two stubborn bunches
+        for i in range(5):
+            a = i * 1.257
+            m.tube('head', [(sx * .1, 1.74, -.03), (sx * .17, 1.76 + .03 * math.sin(a), -.04 + .03 * math.cos(a)), (sx * .2, 1.68 + .05 * math.sin(a), -.03 + .05 * math.cos(a))], [.026, .034, .006], '#2a201b', sides=6)
+        m.lathe('head', (sx * .115, 1.745, -.032), [(.035, -.01), (.037, .01)], '#c9573a', r3=(0, 0, 80), sides=8, cap=False)
+    m.egg('head', (.085, 1.84, .02), (.014, .085, .03), '#f7f3ea', r3=(10, 0, -24), seg=8, rings=6)
+    m.tube('chest', [(-.1, 1.42, .09), (0, 1.2, .155), (.1, 1.42, .09)], .008, '#8a6334', sides=5, bend=cloth)
+    m.tube('chest', [(-.055, 1.17, .16), (.06, 1.2, .16)], [.024, .03], '#c0934a', sides=9, bend=cloth)
+    m.box('hips', (-.12, .74, .186), (.13, .12, .03), '#e8c65a', bevel=.012, bend=cloth)
+    return m
+
+
+def celeste():
+    """Reads clouds: long sky-blue coat painted with them, silver bob, round glasses."""
+    cloud = lambda p, n, c: rgb('#f4f6f4') if math.sin(p.x * 21 + p.y * 9) * math.sin(p.y * 17 + p.z * 15) > .55 else c  # noqa: E731
+    m, sk = person('celeste', '#5a8fb8', '#f4f6f4', '#7a8794', '#43525a', 2, hem=.14, flare=.27, wide=.95, shoulders=.155, collar='#f4f6f4')
+    face(m, sk, w=.092, h=.146, nose=.032, brow='#a9adb4', y=1.675, iris='#5a8fb8', old=True)
+    m.lathe('chest', (0, 1.27, -.01), [(.255, -.2), (.25, -.17), (.205, .02), (.16, .12), (.1, .18)], '#7fb0d0', sides=18, cap=False, bend=cloth, paint=cloud)
+    m.lathe('head', (0, 1.71, -.022), [(.098, -.07), (.106, 0), (.1, .06), (.06, .1), (0, .112)], '#c9ced4', sides=16, r3=(-8, 0, 0))
+    locks(m, '#c9ced4', 17, 0, .102, .1, w=.022, curl=.016, a0=62, a1=298, y=1.71)
+    m.tube('head', [(-.09, 1.775, .05), (-.02, 1.8, .07), (.06, 1.785, .062), (.1, 1.74, .035)], [.01, .022, .02, .008], '#d8dce0', sides=7)
+    for sx in (-1, 1):
+        m.lathe('head', (sx * .042, 1.7, .102), [(.03, -.003), (.034, 0), (.03, .003)], '#3f474b', sides=14, r3=(90, sx * 12, 0), cap=False)
+    m.tube('head', [(-.012, 1.703, .108), (.012, 1.703, .108)], .004, '#3f474b', sides=4)
+    m.box('foreR', (-.25, 1.02, .07), (.03, .2, .16), '#f4ead6', bevel=.008)
+    m.box('foreR', (-.268, 1.02, .07), (.008, .21, .17), '#c9573a', bevel=.002)
+    return m
+
+
+def oreste():
+    """Keeper of the baths: bald, huge, towel round his neck, wooden clogs."""
+    m, sk = person('oreste', '#a85a4a', '#f4ead6', '#e8dcc4', '#8a6547', 3, hem=.36, flare=.31, wide=1.42, shoulders=.208)
+    face(m, sk, w=.12, h=.132, nose=.036, brow='#231b18', y=1.655, jaw=1.0, iris='#4a3a22', cheeks='#a8503c', lips='#8f3a30')
+    for sx in (-1, 1):
+        m.tube('head', [(sx * .004, 1.628, .128), (sx * .045, 1.622, .13), (sx * .075, 1.6, .112)], [.014, .017, .004], '#231b18', sides=7)
+        m.tube('chest', [(sx * .06, 1.45, -.08), (sx * .135, 1.45, .0), (sx * .12, 1.36, .13), (sx * .105, 1.14, .19)], [.04, .045, .042, .036], '#f7f3ea', sides=8, bend=cloth, paint=lambda p, n, c: rgb('#5a8f96') if 1.17 < p.y < 1.2 else c)
+    m.tube('hips', [(math.sin(math.tau * i / 16) * .235, .96, math.cos(math.tau * i / 16) * .205) for i in range(17)], .024, '#f4ead6', sides=6, bend=cloth)
+    m.tube('hips', [(.05, .96, .215), (.07, .8, .235)], [.02, .014], '#f4ead6', sides=6, bend=cloth)
+    m.lathe('hips', (-.25, .8, .02), [(.05, 0), (.075, .11), (.068, .11), (.045, .03), (0, .03)], '#b99a72', sides=10)
+    return m
+
+
 # ---------------------------------------------------------------- clips, for the shared skeleton
 S = lambda t, k=1, o=0: math.sin(math.tau * (t * k + o))  # noqa: E731
 
@@ -526,7 +606,7 @@ def look(t):
 
 CLIPS = [('idle', 3.2, idle), ('walk', 1.0, stride(26, 3, 20, .025)), ('run', .62, stride(40, 9, 38, .05)), ('sit', 3.6, lambda t: seated(t)), ('mend', 1.8, mend), ('gather', .95, gather), ('talk', 2.4, talk),
          ('react', 1.1, react), ('draw', 2.4, draw), ('row', 1.7, row), ('turn', 1.5, turn), ('rake', 1.8, rake), ('look', 4.0, look)]
-WHO = [custode, bruna, ettore, olmo, ide, vasco, mirta, nives, dora, zeno, tosca]
+WHO = [custode, bruna, ettore, olmo, ide, vasco, mirta, nives, dora, zeno, tosca, amedeo, fiamma, lia, celeste, oreste]
 
 
 def main():

@@ -23,7 +23,7 @@ export class Pacer extends Bot {
       this.count(); if (hit) return true;
     } return false;
   }
-  count() { const S = this.sim, s = S.s, on = S.active().length + Object.values(s.arcs).filter((v) => v === 1).length, offers = S.offered().length, n = { on, offers, errands: s.errands.length, sum: on + offers + s.errands.length, part: this.part }; if (!this.top || n.sum > this.top.sum) this.top = n; if (!this.topOffers || offers > this.topOffers.offers) this.topOffers = n; }
+  count() { const S = this.sim, s = S.s, on = S.active().filter((k) => !QUESTS[k].sub).length + /* small jobs are optional and live inside their mission */ Object.values(s.arcs).filter((v) => v === 1).length, offers = S.offered().length, n = { on, offers, errands: s.errands.length, sum: on + offers + s.errands.length, part: this.part }; if (!this.top || n.sum > this.top.sum) this.top = n; if (!this.topOffers || offers > this.topOffers.offers) this.topOffers = n; }
   /** Takes the mail boat when it clearly saves road, as a person would. */
   go(x, z, goal) {
     const S = this.sim, s = S.s; if (s.flags.posta && !s.player.in && S.walkTo(x, z, goal)) {
@@ -45,5 +45,5 @@ if (process.argv[1]?.endsWith('pace.mjs')) {
     for (const q of [...L].sort((a, c) => c.s - a.s).slice(0, 8)) console.log(`   ${q.s.toFixed(0)} s in ${q.part} fino a (${q.x}, ${q.z}) ${q.e}`);
   }
   const by = {}; for (const b of all) for (const q of b.legs) (by[q.part] ||= []).push(q.s);
-  console.log('\nper missione: cammino totale / tratto più lungo'); for (const [k, v] of Object.entries(by)) console.log(`  ${k.padEnd(12)} ${(v.reduce((a, c) => a + c, 0) / N).toFixed(0).padStart(5)} s  ${Math.max(...v).toFixed(0).padStart(4)} s  ${QUESTS[k]?.main ? 'capitolo 2' : ''}`);
+  console.log('\nper missione: cammino totale / tratto più lungo'); for (const [k, v] of Object.entries(by)) console.log(`  ${k.padEnd(12)} ${(v.reduce((a, c) => a + c, 0) / N).toFixed(0).padStart(5)} s  ${Math.max(...v).toFixed(0).padStart(4)} s  ${QUESTS[k]?.main ? `capitolo ${QUESTS[k].main + 1}` : QUESTS[k]?.sub ? `parte di ${QUESTS[k].sub}` : ''}`);
 }

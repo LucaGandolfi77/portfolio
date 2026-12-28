@@ -34,6 +34,16 @@ export const PLACES = {
     A.slide(196, 262, t, 0.7, 0.032, 'sawtooth', 760); A.slide(262, 208, t + 0.8, 0.5, 0.026, 'sawtooth', 700); if (dusk(s)) for (const [f, d] of [[610, 1.5], [540, 1.9]]) for (let i = 0; i < 7; i++) A.slide(f, f * 1.12, t + d + i * 0.13, 0.07, 0.05, 'square', 1300); else A.hiss(t + 1.8, 0.5, 0.22, 520, 1500, 1); } },
   borgo: { every: 4.4, play(A, t) { // drops in the empty rooms, and the bell that is not there
     for (let i = 0; i < 3; i++) A.slide(r(620, 900), r(1300, 1900), t + r(0, 2.6), 0.07, 0.085, 'sine', 0, 0, 1); if (R() < 0.35) { A.note(98, t + 1, 4, 0.06, 'flat'); A.note(237, t + 1, 2.6, 0.024, 'flat'); } } },
+  mulino: { bed: ['lowpass', 260, 1.1, 0.16, 0.55], every: 3.6, play(A, t, s) { // the millstone turns, a sack drops
+    for (let i = 0; i < 4; i++) A.knock(i % 2 ? 104 : 92, t + i * 0.55, 0.16); A.hiss(t + 0.2, 1.9, 0.13, 640, 380, 1.1); if (!night(s) && R() < 0.4) { A.knock(70, t + 2.5, 0.3); A.hiss(t + 2.52, 0.3, 0.12, 900, 300, 0.8); } } },
+  teatro: { every: 6.4, play(A, t, s) { // somebody rehearses the same four bars on a small organ
+    const L = night(s) ? [7, 6, 4] : [4, 7, 6, 8, 7, 4]; L.forEach((n, i) => A.note(D[n + 3], t + i * 0.3, 0.27, 0.045, 'mantice')); if (R() < 0.4) for (let i = 0; i < 3; i++) A.knock(190 + i * 26, t + 2.2 + i * 0.14, 0.13); } },
+  bosco: { bed: ['bandpass', 1500, 0.4, 0.09, 0.12], every: 5.8, play(A, t, s) { // woodpecker by day, owl by night, drops from the leaves
+    if (dusk(s)) { A.slide(392, 370, t, 0.42, 0.06, 'sine', 0, 5); A.slide(392, 330, t + 0.75, 0.95, 0.055, 'sine', 0, 6); } else for (let i = 0; i < 9; i++) A.knock(520, t + i * 0.062, 0.1); for (let i = 0; i < 2; i++) A.slide(r(700, 900), r(1500, 2000), t + r(1.8, 3), 0.06, 0.05, 'sine', 0, 0, 0.8); } },
+  nuvole: { bed: ['bandpass', 1050, 1.6, 0.14, 0.07], every: 7.4, play(A, t) { // wind over the lip of the brass tube: two long notes
+    A.slide(293.7, 298, t, 2.6, 0.026, 'sine', 0, 3); A.slide(440, 446, t + 1.1, 2.8, 0.02, 'sine', 0, 3); if (R() < 0.5) for (let i = 0; i < 4; i++) A.hiss(t + 0.4 + i * 0.3, 0.16, 0.12, 1200, 600, 1.4); } },
+  vapori: { bed: ['lowpass', 420, 0.7, 0.15, 0.4], every: 4, play(A, t) { // bubbles, a sigh of steam
+    for (let i = 0; i < 6; i++) A.slide(r(180, 300), r(380, 620), t + r(0, 2), 0.09, 0.06, 'sine'); A.hiss(t + 2.2, 1.4, 0.16, 3600, 1800, 0.6); if (R() < 0.18) A.slide(98, 73, t + 1, 1.2, 0.05, 'sawtooth', 420, 5); } },
   fondale: { every: 6.2, play(A, t) { // open water: a slap under the keel, a bell buoy far away
     A.hiss(t, 0.35, 0.18, 330, 760, 1.4); A.hiss(t + 0.5, 0.3, 0.12, 300, 640, 1.4); if (R() < 0.4) { A.note(587.3, t + 1.3, 2.2, 0.045, 'vetro'); A.note(587.3, t + 2.2, 2.2, 0.028, 'vetro'); } } }
 };

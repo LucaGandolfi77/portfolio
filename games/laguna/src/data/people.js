@@ -1,3 +1,4 @@
+import { FAR_PEOPLE, FAR_DOOR, FAR_LINES, MORE_LINES } from './farfolk.js';
 /**
  * The residents. day: where they are at each bell, with overrides by water level.
  *   [place, activity] ; place 'dentro' = indoors, not in the scene.
@@ -53,11 +54,12 @@ export const PEOPLE = {
     day: [{ any: ['arnie', 'gather'] }, { any: ['chiostro', 'idle'] }, { any: ['convento', 'look'] }, { any: 'dentro' }], need: null
   }
 };
-export const FOLK = Object.keys(PEOPLE), OUTER = ['dora', 'zeno', 'tosca'];
+Object.assign(PEOPLE, FAR_PEOPLE);
+export const FOLK = Object.keys(PEOPLE), OUTER = ['dora', 'zeno', 'tosca', ...Object.keys(FAR_PEOPLE)];
 /** The people of the village itself: they gather in the square for the feast. */
 export const VILLAGE = FOLK.filter((k) => !OUTER.includes(k));
 /** Door each one goes home to (a key of PLACES). */
-export const DOOR = { bruna: 'piazza', ettore: 'posta', olmo: 'olmo', ide: 'ide', vasco: 'forno', mirta: 'mirta', nives: 'nives', dora: 'squero', zeno: 'faroCasa', tosca: 'chiostro' };
+export const DOOR = { bruna: 'piazza', ettore: 'posta', olmo: 'olmo', ide: 'ide', vasco: 'forno', mirta: 'mirta', nives: 'nives', dora: 'squero', zeno: 'faroCasa', tosca: 'chiostro', ...FAR_DOOR };
 /** The six who sign the Pact. */
 export const SIX = ['bruna', 'ettore', 'olmo', 'ide', 'vasco', 'mirta'];
 
@@ -244,3 +246,5 @@ export const LINES = {
     { c: { aff: 3 }, it: "Le ragazze ti hanno dato un nome. Non si può dire a voce, ci vuole il sedere. Però è un bel nome.", en: 'The girls have given you a name. It cannot be said aloud, you need a behind for it. But it is a good name.' }
   ]
 };
+Object.assign(LINES, FAR_LINES);
+for (const [k, L] of Object.entries(MORE_LINES)) LINES[k].push(...L);

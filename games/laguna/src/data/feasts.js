@@ -1,3 +1,4 @@
+import { EVENT_SPOTS } from './events.js';
 import { SPOTS } from './quests.js';
 /**
  * The calendar after the story: one feast per season, in the square, and what the tide leaves behind.
@@ -78,4 +79,4 @@ for (const [k, T] of Object.entries(TIDES)) T.at.forEach(([x, z], i) => { spots[
 /** The same shape as the mission spots, so the button, the marks and the map treat them alike. */
 export const CALENDAR_SPOTS = spots;
 /** Every place with something to do in it: missions, feasts, tide. */
-export const POINTS = { ...SPOTS, ...CALENDAR_SPOTS };
+export const POINTS = { ...SPOTS, ...CALENDAR_SPOTS, ...EVENT_SPOTS };

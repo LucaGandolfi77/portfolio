@@ -5,6 +5,7 @@ import { Sky } from './sky.js';
 import { terrain, water, fixed, plants, horizon } from './land.js';
 import { load, statics, Actor } from './assets.js';
 import { lighten } from './crowd.js';
+import { Far } from './far.js';
 import { BELL, NODES, nodeReady, WRECK, ROOM } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import { SPECIES } from '../data/species.js';
@@ -13,7 +14,7 @@ import { PEOPLE, FOLK } from '../data/people.js';
 import { BELL_AT } from '../data/quests.js';
 import { FEASTS, POINTS as SPOTS } from '../data/feasts.js';
 
-const SIZE = { olmo: 0.76, ide: 0.93, ettore: 1.06, zeno: 1.05, tosca: 0.97 };
+const SIZE = { olmo: 0.76, ide: 0.93, ettore: 1.06, zeno: 1.05, tosca: 0.97, amedeo: 1.03, lia: 0.8, celeste: 0.98, oreste: 1.09 };
 const V = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t, ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 export const TIERS = [{ px: 1, sh: 0, plants: 0.45 }, { px: 1.3, sh: 512, plants: 0.7 }, { px: 1.6, sh: 1024, plants: 1 }, { px: 2, sh: 1024, plants: 1 }];
 
@@ -43,7 +44,7 @@ export class View {
     for (const n of NODES) { if (n.type === 'miele') { const h = new THREE.Mesh(this.geo.alveare, solid); h.position.set(n.x, W.ground(n.x, n.z) - 0.03, n.z - 0.62); h.rotation.y = Math.sin(n.x * 5) * 0.5; h.castShadow = h.receiveShadow = true; o.add(h); } const m = new THREE.Mesh(this.geo['g_' + n.type], n.type === 'canna' || n.type === 'fiore' || n.type === 'erba' || n.type === 'rete' ? leaf : solid); m.position.set(n.x, n.type === 'rete' ? 1.72 : W.ground(n.x, n.z) - 0.02, n.z); m.rotation.y = n.x * 3; m.castShadow = true; m.visible = false; o.add(m); this.nodeMesh[n.id] = m; }
     this.bottle = new THREE.Mesh(this.geo.bottiglia, plain); this.bottle.position.set(WRECK[0], W.ground(...WRECK) + 0.05, WRECK[1]); this.bottle.rotation.z = 0.5; this.bottle.scale.setScalar(1.7); o.add(this.bottle);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false, fog: false })); this.ring.renderOrder = 4; this.scene.add(this.ring);
-    this.lights(); this.weather(); this.lumi(); this.places();
+    this.lights(); this.weather(); this.lumi(); this.places(); this.points = SPOTS; this.farStart();
     this.setTier(this.tier); this.resize();
     this.r.compile(this.scene, this.cam);
   }
@@ -61,7 +62,8 @@ export class View {
     const h = { m, g, s, ground: true }; this.halos.push(h); return h;
   }
   lights() {
-    for (const b of W.BUILDINGS) if (['casa', 'ide', 'posta', 'mirta', 'bruna', 'nives', 'farocasa', 'casone'].includes(b.id)) { const x = b.x + Math.sin(b.r) * (b.d / 2 + 0.6), z = b.z + Math.cos(b.r) * (b.d / 2 + 0.6); const h = this.halo(x, W.ground(x, z) + 1.25, z, 2.6, '#ffb45e'); h.g.position.set(x, W.ground(x, z + 0.6) + 0.06, z + 0.7); }
+    for (const b of W.BUILDINGS) if (['casa', 'ide', 'posta', 'mirta', 'bruna', 'nives', 'farocasa', 'casone', 'mulino', 'baracca', 'osservatorio', 'terme'].includes(b.id)) { const x = b.x + Math.sin(b.r) * (b.d / 2 + 0.6), z = b.z + Math.cos(b.r) * (b.d / 2 + 0.6); const h = this.halo(x, W.ground(x, z) + 1.25, z, 2.6, '#ffb45e'); h.g.position.set(x, W.ground(x, z + 0.6) + 0.06, z + 0.7); }
+    const pl = W.BUILDINGS.find((b) => b.id === 'palafitta'); this.halo(pl.x - 0.4, W.ground(pl.x, pl.z) + 2.9, pl.z + 1.2, 2.6, '#ffb45e').ground = false;
     const f = this.halo(31.7, 2.3, 21.4, 3.4, '#ff8a3c'); f.g.position.set(31.7, 1.62, 22.6);
     const n = this.halo(-33.8, 6.7, 31.4, 4.5, '#ffd58a'); n.ground = false;
     for (const [k, px, pz, a = 0] of W.PROPS) if (k === 'lampione') { const x = px + Math.cos(a) * 0.46, z = pz - Math.sin(a) * 0.46, h = this.halo(x, W.ground(px, pz) + 2.1, z, 2.8, '#ffc676'); h.g.position.set(x, W.ground(x, z) + 0.06, z); }
@@ -70,11 +72,12 @@ export class View {
   }
   /** Everything the missions show: marks, lost things, the great bell, the lighthouse beam. */
   places() {
-    const o = this.out, put = (n, x, z, y, r = 0) => { const m = new THREE.Mesh(this.geo[n], ['panni', 'strappo'].includes(n) ? leaf : solid); m.position.set(x, y, z); m.rotation.y = r; m.castShadow = m.receiveShadow = true; o.add(m); return m; };
-    const MODEL = { paratoia: 'paratoia', sfiato: 'sfiato', tacca0: 'tacca', tacca1: 'tacca', tacca2: 'tacca', stivale: 'stivale', grammofono: 'grammofono', ancora: 'ancora', bambola: 'marionetta', fior1: 'fiorsale', fior2: 'fiorsale', fior3: 'fiorsale', strappo1: 'strappo', strappo2: 'strappo', strappo3: 'strappo', arnia1: 'alveare', arnia2: 'alveare', arnia3: 'alveare', cero1: 'cero', cero2: 'cero', cero3: 'cero', cero4: 'cero' };
+    const o = this.out, put = (n, x, z, y, r = 0) => { const m = new THREE.Mesh(this.geo[n], ['panni', 'strappo', 'pennone'].includes(n) ? leaf : solid); m.position.set(x, y, z); m.rotation.y = r; m.castShadow = m.receiveShadow = true; o.add(m); return m; };
+    const MODEL = { paratoia: 'paratoia', sfiato: 'sfiato', tacca0: 'tacca', tacca1: 'tacca', tacca2: 'tacca', stivale: 'stivale', grammofono: 'grammofono', ancora: 'ancora', bambola: 'marionetta', fior1: 'fiorsale', fior2: 'fiorsale', fior3: 'fiorsale', strappo1: 'strappo', strappo2: 'strappo', strappo3: 'strappo', arnia1: 'alveare', arnia2: 'alveare', arnia3: 'alveare', cero1: 'cero', cero2: 'cero', cero3: 'cero', cero4: 'cero', saracinesca: 'paratoia', vento1: 'anemometro', vento2: 'anemometro', vento3: 'anemometro', bandiera1: 'pennone', bandiera2: 'pennone', bandiera3: 'pennone', sacco1: 'sacchi', sacco2: 'sacchi', sacco3: 'sacchi', sacco4: 'sacchi', elmo: 'elmo', scarpone: 'scarpone', scrigno: 'scrigno', peso1: 'peso', peso2: 'peso', filo1: 'marionetta', filo2: 'marionetta', filo3: 'marionetta' };
     this.spotMesh = {}; this.flames = {};
-    for (const [k, n] of Object.entries(MODEL)) { const S = SPOTS[k], deck = W.onDeck(S.x, S.z), y = deck ? W.DECK_Y : W.ground(S.x, S.z) - 0.02, side = n === 'strappo' ? 0.95 : n === 'tacca' || n === 'cero' || n === 'alveare' ? 0.55 : 0; this.spotMesh[k] = put(n, S.x + (n === 'strappo' && k !== 'strappo1' ? side : 0), S.z - (k === 'strappo1' ? side : n === 'strappo' ? 0 : side), y, k === 'strappo1' ? -0.24 : n === 'strappo' ? Math.PI / 2 : n === 'cero' ? 0 : S.x);
+    for (const [k, n] of Object.entries(MODEL)) { const S = SPOTS[k], deck = W.onDeck(S.x, S.z), y = deck ? W.DECK_Y : W.ground(S.x, S.z) - 0.02, side = n === 'strappo' ? 0.95 : n === 'tacca' || n === 'cero' || n === 'alveare' || n === 'anemometro' || n === 'pennone' || n === 'sacchi' ? 0.55 : 0; this.spotMesh[k] = put(n, S.x + (n === 'strappo' && k !== 'strappo1' ? side : 0), S.z - (k === 'strappo1' ? side : n === 'strappo' ? 0 : side), y, k === 'strappo1' ? -0.24 : n === 'strappo' ? Math.PI / 2 : n === 'cero' ? 0 : S.x);
       if (n === 'cero') { const f = new THREE.Mesh(this.geo.fiamma, plain); f.position.set(0, 1.12, 0); this.spotMesh[k].add(f); f.halo = this.halo(0, 1.2, 0, 1.7, '#ffbf6a', this.spotMesh[k]); f.halo.g.position.y = 0.05; this.flames[k] = f; } }
+    { const m = this.spotMesh.saracinesca; m.position.z -= 1.5; m.position.y = W.ground(m.position.x, m.position.z) + 0.05; m.rotation.y = Math.PI; m.scale.setScalar(1.7); }
     // the lift net of Crooked Valley
     const [bx, bz] = [51.2, 60.9], by = W.DECK_Y; put('bilancia', bx, bz, by); this.retona = put('retona', bx, bz + 3.2, by + 3.8); this.retona.castShadow = false; this.netY = -2.4;
     // the great bell, its floats and its frame
@@ -185,13 +188,13 @@ export class View {
     U.wet.value = sim.waterY > U.wet.value ? sim.waterY : Math.max(sim.waterY, U.wet.value - dt * 0.018);
     this.water.position.y = sim.waterY; this.water.material.uniforms.uFlow.value = lerp(this.water.material.uniforms.uFlow.value, sim.waterY === W.LEVEL_Y[s.level] ? 0 : 1, Math.min(1, dt * 2));
     this.out.visible = !p.in; this.inn.visible = p.in;
-    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt); this.feastFrame(dt);
+    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt); this.farFrame(dt); this.feastFrame(dt);
     this.camera(dt, calm); if (!p.in) this.scenery.update(this.cam, this.at, this.wide > 0 || this.cine ? 1.5 : 1);
-    this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at);
+    this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at, calm < 1, p.in);
     if (p.in) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
     this.hz.material.color.copy(this.sky.hor).lerp(this.sky.deep, 0.42); this.hz.position.set(this.at.x, 0, this.at.z);
     const g = U.glow.value; for (const h of this.halos) { const k = g * (0.92 + 0.08 * Math.sin(t * 7 + h.s * 9)); h.m.material.opacity = k * 0.62; h.g.material.opacity = k * 0.4; h.m.visible = !h.off && k > 0.02; h.g.visible = !h.off && h.ground && k > 0.02; }
-    const rn = this.rain.material.uniforms; rn.a.value = lerp(rn.a.value, s.weather === 'pioggia' ? 0.34 : 0, dt); this.rain.visible = rn.a.value > 0.01; rn.c.value.set(this.at.x, this.at.y - 2, this.at.z);
+    const rn = this.rain.material.uniforms; rn.a.value = lerp(rn.a.value, s.weather === 'temporale' ? 0.6 : s.weather === 'pioggia' ? 0.34 : 0, dt); this.rain.visible = rn.a.value > 0.01; rn.c.value.set(this.at.x, this.at.y - 2, this.at.z);
     const mo = this.motes.material.uniforms, fly = g > 0.6 && s.season < 2; mo.c.value.copy(this.at); mo.col.value.set(fly ? '#d8f07a' : '#fff2cc'); mo.a.value = fly ? 0.95 : g > 0.6 ? 0.12 : 0.3; mo.s.value = fly ? 6 : 3.4;
     this.particles(dt);
     this.r.render(this.scene, this.cam);
@@ -367,3 +370,4 @@ export class View {
     this.gl = (this.gl || 0) - dt; if (this.gl < 0 && !this.sim.s.player.in) { this.gl = 0.28; const near = NODES.filter((n) => this.nodeMesh[n.id].visible && n.type !== 'canna' && Math.hypot(n.x - this.at.x, n.z - this.at.z) < 14); if (near.length) { const n = near[Math.random() * near.length | 0]; this.puff(n.x, this.nodeMesh[n.id].position.y + 0.35, n.z, '#fffbe6', 1, 0.25, 0.3); } }
   }
 }
+Object.assign(View.prototype, Far);

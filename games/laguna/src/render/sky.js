@@ -16,7 +16,9 @@ const K = [
   [4.0, '#7f9cc0', '#f6c3a4', '#ffc79c', 2.9, '#ecdadc', '#9a8478', 2.05, '#2d5a6e', '#9db8ae', 0.45]
 ].map((k) => k.map((v) => (typeof v === 'string' ? C(v) : v)));
 const GRASS = ['#e6f0cc', '#fff3cc', '#ffd9b4', '#e9ecf0'];
-const DULL = { sereno: 0, velato: 0.35, pioggia: 0.75, nebbia: 0.6, vento: 0.12 };
+const DULL = { sereno: 0, velato: 0.35, pioggia: 0.75, nebbia: 0.6, vento: 0.12, temporale: 1, neve: 0.5 };
+
+const WHITE = C('#eef2ff');
 
 export class Sky {
   constructor(scene) {
@@ -38,7 +40,7 @@ export class Sky {
           float s = max(dot(d, dir),0.); c += sunC * (pow(s, 24.)*.22 + smoothstep(.9986,.9991,s)*.9) * (1.-dull);
           float cl = n(vec2(d.x*7./(y+.25)+time*.012, y*26.)) * .6 + n(vec2(d.x*17./(y+.25)+time*.02, y*60.))*.4;
           c = mix(c, mix(hor*1.06, vec3(1.), .25*(1.-night)), smoothstep(.58-.25*dull,.66,cl)*.55*smoothstep(.0,.06,y));
-          vec2 g = floor(d.xz/(y+.35)*70.); c += night*step(.992,h(g))*(.4+.6*sin(time*1.5+h(g+3.)*40.))*.7*smoothstep(.08,.3,y)*(1.-dull);
+          vec2 q = d.xz/(y+.35)*70., g = floor(q); float sz = .16+.2*h(g+7.); c += night*step(.985,h(g))*smoothstep(sz,sz*.35,length(q-g-.5))*(.65+.35*sin(time*1.5+h(g+3.)*40.))*smoothstep(.08,.3,y)*(1.-dull);
           gl_FragColor = vec4(c,1.); #include <colorspace_fragment>
         }`.replace('; #include', ';\n#include').replace('fragment>\n', 'fragment>\n')
     }));
@@ -50,11 +52,11 @@ export class Sky {
     s.shadow.mapSize.set(size, size); const c = s.shadow.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 1; c.far = 90; c.updateProjectionMatrix();
     s.shadow.bias = -0.0006; s.shadow.normalBias = 0.035; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
   }
-  update(dt, u, weather, season, focus) {
+  update(dt, u, weather, season, focus, calm = false, indoors = false) {
     let i = 0; while (i < K.length - 2 && u >= K[i + 1][0]) i++;
     const a = K[i], b = K[i + 1], t = (u - a[0]) / (b[0] - a[0]), e = t * t * (3 - 2 * t), L = (k) => a[k] + (b[k] - a[k]) * e;
     const k = Math.min(1, dt * 0.35);
-    this.dull += ((DULL[weather] || 0) - this.dull) * k; this.fogT += ((weather === 'nebbia' ? 1 : weather === 'pioggia' ? 0.3 : 0) - this.fogT) * k;
+    this.dull += ((DULL[weather] || 0) - this.dull) * k; this.fogT += ((weather === 'nebbia' ? 1 : weather === 'pioggia' ? 0.3 : weather === 'temporale' ? 0.34 : weather === 'neve' ? 0.42 : 0) - this.fogT) * k;
     const d = this.dull, night = L(10);
     this.top.lerpColors(a[1], b[1], e); this.hor.lerpColors(a[2], b[2], e);
     const grey = this.grey ||= new THREE.Color(); grey.copy(this.top).lerp(this.hor, 0.6); const m = (grey.r + grey.g + grey.b) / 3; grey.setRGB(m * 0.95, m, m * 1.04);
@@ -62,7 +64,11 @@ export class Sky {
     this.sun.color.lerpColors(a[3], b[3], e); this.sun.intensity = L(4) * (1 - d * 0.62);
     this.hemi.color.lerpColors(a[5], b[5], e); this.hemi.groundColor.lerpColors(a[6], b[6], e); this.hemi.intensity = L(7) * (1 + d * 0.18);
     this.deep.lerpColors(a[8], b[8], e).lerp(grey, d * 0.25); this.shallow.lerpColors(a[9], b[9], e).lerp(grey, d * 0.3);
-    U.glow.value = Math.max(night, d * 0.35);
+    // a storm: darker, and now and then one soft flash that fades by itself; with less motion only the thunder is left
+    this.dark = (this.dark || 0) + ((weather === 'temporale' ? 1 : 0) - (this.dark || 0)) * k; this.top.multiplyScalar(1 - this.dark * 0.62); this.hor.multiplyScalar(1 - this.dark * 0.5); this.deep.multiplyScalar(1 - this.dark * 0.42); this.sun.intensity *= 1 - this.dark * 0.5; this.hemi.intensity *= 1 - this.dark * 0.3;
+    if (weather === 'temporale' && this.dark > 0.5) { this.bolt = (this.bolt ?? 3) - dt; if (this.bolt < 0) { this.bolt = 9 + Math.random() * 11; if (!calm && !indoors) this.flash = 1; this.onThunder?.(0.5 + Math.random() * 2.2); } } else this.bolt = 3;
+    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 1.7); const f = this.flash * this.flash; this.hemi.intensity += f * 1.1; this.top.lerp(WHITE, f * 0.3); this.hor.lerp(WHITE, f * 0.4); }
+    U.glow.value = Math.max(night, d * 0.35, this.dark * 0.6);
     // the sun crosses from east to west, always to the south-ish so that faces and doors take light
     const day = u < 3 ? u / 3 : (u - 3), az = u < 3 ? 1.15 - day * 2.3 : 0.75 - day * 1.5, el = u < 3 ? 0.36 + Math.sin(day * Math.PI) * 0.62 : 0.72;
     this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
@@ -70,6 +76,6 @@ export class Sky {
     this.scene.fog.color.copy(this.hor).lerp(this.top, 0.18); this.scene.fog.near = 34 - this.fogT * 26; this.scene.fog.far = 130 - this.fogT * 92;
     const un = this.dome.material.uniforms; un.night.value = night; un.dull.value = d; this.dome.position.set(focus.x, 0, focus.z);
     const g = this.gr ||= GRASS.map(C); U.grass.value.lerp(g[season], this.started ? Math.min(1, dt * 0.5) : 1); this.started = true;
-    U.wind.value += ((weather === 'vento' ? 2.3 : weather === 'nebbia' ? 0.35 : weather === 'pioggia' ? 1.3 : 0.9) - U.wind.value) * k;
+    U.wind.value += ((weather === 'vento' ? 2.3 : weather === 'nebbia' ? 0.35 : weather === 'pioggia' ? 1.3 : weather === 'temporale' ? 2.6 : weather === 'neve' ? 0.5 : 0.9) - U.wind.value) * k;
   }
 }

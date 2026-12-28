@@ -4,6 +4,28 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- L'acqua si cambia quando si vuole e da dove si vuole: dopo il primo giro di ruota basta toccare la scala a lato.
+- Laguna più grande (da 144 a 192 metri di lato) con cinque posti nuovi: Mulino, Teatro Galleggiante, Bosco Allagato, Scoglio delle Nuvole, Bagni.
+- Cinque abitanti (Amedeo, Fiamma, Lia, Celeste, Oreste).
+- Capitolo 3, «La notte grande», otto missioni del paese e sedici piccoli lavori facoltativi dentro le missioni.
+- Otto avvenimenti che capitano da soli: temporale, stelle cadenti, nebbione, regata, mercato galleggiante, mare acceso, passaggio delle gru, nevicata. Ognuno ha qualcosa da fare e si può ignorare.
+- Filmato d'apertura di 39 secondi per le partite nuove, in verticale e in orizzontale, con i testi in due lingue. Si salta sempre e si rivede dal menu.
+
+### Changed
+
+- Nel quaderno le missioni aperte stanno in cima e quelle finite in fondo.
+- Un desiderio d'acqua vale quando l'acqua resta ferma un momento come è stato chiesto; ciò che si è raccolto torna con la campana dopo.
+- Le stelle sono tonde. Prima alcune erano quadratini scuri.
+- Le partite della 0.1, della 0.2 e della 0.3 continuano, con tutto quello che avevano.
+
+### Fixed
+
+- Se il telefono nega o toglie la grafica, il gioco salva e riparte da solo, oppure mostra un pulsante per riprovare. Prima la schermata restava bloccata.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

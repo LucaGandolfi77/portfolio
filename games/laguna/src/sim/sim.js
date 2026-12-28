@@ -12,8 +12,10 @@ import { SPOTS as QPOINTS } from '../data/quests.js';
 import { POINTS } from '../data/feasts.js';
 import { Missions } from './missions.js';
 import { Calendar } from './calendar.js';
+import { Events } from './events.js';
 
 export const BELL = 110;               // seconds between two bells
+export const STILL = 12;               // a wish is granted once the water has kept still this long
 export const SEASON_DAYS = 4;
 export const FAUNA = 14;                // most animals about at once
 export const ROOM = { w: 3.4, d: 2.9 }; // half sizes of the keeper's room
@@ -51,7 +53,12 @@ const SPOTS = {
   conchiglia: scatter(MATERIALS.conchiglia.spots, 6, -62, 43, -50, (h) => h > -0.3 && h < 0.44, 2.6),
   miele: [[-52, -21.8], [-50.4, -21.2], [-49.4, -19.6], [-53.6, -22], [-50.6, -17.8], [-52.4, -18], [-54.6, -20.4]].map(([x, z]) => ({ x, z }))
 };
-for (const [k, n] of [['legno', 10], ['vetro', 12], ['creta', 6]]) for (const [x0, z0, x1, z1] of [[34, -30, 68, 40], [-66, 30, 40, 68]]) SPOTS[k].push(...scatter(n / 2, x0, z0, x1, z1, floor, 5));
+const second = (h, x, z, k) => floor(h, x, z) && !(k === 'creta' && x > 36 && x < 39 && z > -24 && z < -21) && !(k === 'vetro' && dist(x, z, 17.8, 67.74) < 1); // reached only since the map grew: kept out so that nothing moves
+for (const [k, n] of [['legno', 10], ['vetro', 12], ['creta', 6]]) for (const [x0, z0, x1, z1] of [[34, -30, 68, 40], [-66, 30, 40, 68]]) SPOTS[k].push(...scatter(n / 2, x0, z0, x1, z1, (h, x, z) => second(h, x, z, k), 5));
+// the far ring
+for (const [k, n] of [['legno', 12], ['vetro', 12], ['creta', 6]]) for (const [x0, z0, x1, z1] of [[70, -30, 92, 66], [-92, -30, -70, 36], [-60, 70, 66, 92]]) SPOTS[k].push(...scatter(n / 3, x0, z0, x1, z1, floor, 6));
+SPOTS.piuma = [...scatter(9, -92, 36, -66, 64, (h) => h > -0.35 && h < 0.4, 4), ...scatter(4, -58, -84, -42, -68, (h) => h > 1.4, 3)];
+SPOTS.canna.push(...scatter(6, -92, 36, -66, 64, (h) => h > -0.35 && h < 0.1, 4));
 export const NODES = Object.entries(SPOTS).flatMap(([type, list]) => list.map((p, i) => ({ id: `${type}${i}`, type, x: p.x, z: p.z, c: W.cellOf(p.x, p.z) })));
 const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
 export const FLORA = [
@@ -84,11 +91,13 @@ export class Sim {
       log: {}, q: {}, track: null, docks: ['paese'], pact: null, auto: false, stats: { gathered: 0, built: 0, drawn: 0, turns: 0, time: 0 }
     };
     this.s.feasts ||= {}; this.s.notes ||= []; this.s.tide ??= null; // since 0.3
+    this.s.evs ||= {}; this.s.ev ??= null; // since 0.4
     this.rng = new Rng(1); this.rng.s = this.s.rng;
     this.waterY = W.LEVEL_Y[this.s.level];
     this.reblock();
     if (!save) { this.dawn(true); }
     for (const id of FOLK) this.folk[id] = { id, x: 0, z: 0, dir: 0, path: null, act: 'idle', hidden: false, boat: false, speed: 0, key: '' };
+    for (const id of this.active()) this.openSubs(id); // missions begun before their small jobs existed
     this.assignFolk(true);
     this.populate();
     this.events.length = 0;
@@ -105,7 +114,7 @@ export class Sim {
   tick(dt, clock = true) {
     const s = this.s;
     s.stats.time += dt;
-    if (clock) s.t += dt;
+    if (clock) { s.t += dt; this.still = (this.still || 0) + dt; if (this.still >= STILL && !this.settled) { this.settled = true; this.checkWish(); } }
     if (s.t >= BELL) { s.t -= BELL; this.bell(); }
     const ty = W.LEVEL_Y[s.level], dy = ty - this.waterY;
     if (dy) this.waterY = Math.abs(dy) < 0.28 * dt ? ty : this.waterY + Math.sign(dy) * 0.28 * dt;
@@ -123,11 +132,14 @@ export class Sim {
   }
   bell() {
     const s = this.s;
-    s.phase = (s.phase + 1) % 4; s.wheel = false; // after the ending a turn of the wheel holds until dawn, then the Pact takes over again
-    if (s.phase === 0) { s.held = false; s.day++; this.dawn(); }
+    this.checkWish(); // the water kept to the end of the hour counts
+    for (const id of Object.keys(s.taken)) if (s.taken[id] === 2) delete s.taken[id]; // what the tide brought back shows at the bell
+    s.phase = (s.phase + 1) % 4; s.wheel = false;
+    if (s.phase === 0) { s.day++; this.dawn(); }
     else if (this.rng.chance(0.3)) this.rollWeather();
+    this.eventBell();
     this.emit('bell', { phase: s.phase });
-    this.checkWish(); this.assignFolk(); this.populate(); this.calendarBell();
+    this.settled = this.still >= STILL; if (this.settled) this.checkWish(); this.assignFolk(); this.populate(); this.calendarBell();
   }
   rollWeather() { this.s.weather = this.rng.pick(WEATHER[this.s.season]); }
   dawn(first = false) {
@@ -135,7 +147,7 @@ export class Sim {
     s.season = Math.floor((s.day - 1) / SEASON_DAYS) % 4;
     s.weather = first ? 'sereno' : s.weather; if (!first) this.rollWeather();
     s.talked = {}; s.met = []; s.log = {};
-    for (const id of Object.keys(s.taken)) if (['canna', 'erba', 'fiore', 'creta', 'rete', 'miele'].includes(NODE[id]?.type)) delete s.taken[id];
+    for (const id of Object.keys(s.taken)) if (['canna', 'erba', 'fiore', 'creta', 'rete', 'miele', 'piuma'].includes(NODE[id]?.type)) delete s.taken[id];
     s.wishes = [];
     if (s.step >= STEPS.indexOf('bottiglie')) {
       const who = [...SIX];
@@ -150,11 +162,11 @@ export class Sim {
     }
   }
   /** Rest on the spot until the next bell. */
-  wait() { this.s.t = 0; this.act = null; this.path = null; this.s.t = BELL - 0.001; this.tick(0.002); }
+  wait() { this.still = STILL; this.s.t = 0; this.act = null; this.path = null; this.s.t = BELL - 0.001; this.tick(0.002); }
   sleep() {
     const s = this.s, day = { ...s.log }, n = s.day;
     this.act = null; this.path = null;
-    while (s.day === n) { s.t = 0; this.bell(); }
+    while (s.day === n) { s.t = 0; this.still = STILL; this.bell(); }
     this.snapFolk(); this.emit('slept', { log: day, day: n });
   }
 
@@ -164,28 +176,33 @@ export class Sim {
     const c = W.cellOf(this.s.player.x, this.s.player.z);
     return W.passable(c, level) && !!W.flood(W.cellOf(...W.PLACES.ruota), level, this.blocked)[c];
   }
-  canTurn() { return this.s.step >= STEPS.indexOf('ruota') && (!this.s.wheel || this.s.flags.fine); }
+  /** As often as you like. The first time by hand, at the wheel; from then on the keeper's handbell calls it from anywhere. */
+  canTurn() { return this.s.step >= STEPS.indexOf('ruota'); }
+  atWheel() { const p = this.s.player, [x, z] = W.PLACES.ruota; return !p.in && dist(p.x, p.z, x, z) < 3; }
+  canCall() { return this.s.step > STEPS.indexOf('ruota') || (this.canTurn() && this.atWheel()); }
+  /** After the ending: the water goes back to following the Pact. */
+  backToPact() { this.s.held = false; this.autoT = 1; }
   turn(level) {
     const s = this.s;
-    if (!this.canTurn() || level === s.level) return false;
+    if (!this.canCall() || level === s.level) return false;
     if (this.step === 'ruota' && level !== 0) return false;
-    s.wheel = true; s.stats.turns++; s.held = !!s.auto;
+    s.wheel = true; s.stats.turns++; s.held = !!s.auto; this.path = null; this.goal = null; if (this.act) { this.act = null; this.emit('cancel'); }
     this.setLevel(level);
     if (this.step === 'ruota') { this.advance('relitto'); this.emit('scene', { id: 'ruotaPrima', reveal: true }); }
     return true;
   }
   setLevel(level) {
     const s = this.s, old = s.level;
-    s.level = level;
+    s.level = level; this.still = 0; this.settled = false;
     for (const id of Object.keys(s.taken)) { // the tide brings things back where it covers
-      const n = NODE[id]; if (n && ['legno', 'vetro', 'sale', 'conchiglia'].includes(n.type) && level > 0) delete s.taken[id];
+      const n = NODE[id]; if (n && ['legno', 'vetro', 'sale', 'conchiglia'].includes(n.type) && level > 0) s.taken[id] = 2;
     }
     this.emit('water', { from: old, to: level });
     if (!s.player.in) { // never leave the player on a cell that stopped being passable
       const c = W.cellOf(s.player.x, s.player.z);
       if (!W.passable(c, level)) { const b = W.nearestOpen(s.player.x, s.player.z, level, this.blocked); if (b >= 0) { s.player.x = W.cellX(b); s.player.z = W.cellZ(b); } }
     }
-    this.checkWish(); this.assignFolk(); this.checkQuests(); this.populate();
+    this.assignFolk(); this.checkQuests(); this.populate();
   }
   checkWish() {
     const w = this.s.wishes[this.s.phase];
@@ -330,6 +347,7 @@ export class Sim {
     const after = s.flags.fineDay === s.day; // the night of the feast, before and after the last scene
     if (VILLAGE.includes(id) && s.phase === 3 && (after || (this.step === 'festa' && id !== 'nives'))) { const i = VILLAGE.indexOf(id), a = (after && id === 'nives' ? VILLAGE.indexOf('ide') + 0.5 : i) / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], after && id === 'nives' ? 'look' : i % 2 ? 'react' : 'talk']; }
     if (VILLAGE.includes(id) && this.feastNow()) { const a = VILLAGE.indexOf(id) / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.3, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 3], VILLAGE.indexOf(id) % 2 ? 'react' : 'talk']; }
+    if (id === 'ettore' && this.eventNow() === 'nebbione' && this.eventLeft().length) return [[11.6, 16.6], 'look']; // lost in the fog
     if (this.step === 'arrivo' && id === 'ettore') return [W.PLACES.moloAlto, 'idle'];
     if (id === 'nives' && s.flags.fine && s.day % 2 === 0 && s.phase === 2) return [W.PLACES.ide, 'sit'];
     if (s.flags.fratelli && (id === 'bruna' || id === 'ettore') && s.phase === 2) return [id === 'bruna' ? W.PLACES.tavolo : [W.PLACES.tavolo[0] + 1.5, W.PLACES.tavolo[1]], 'sit'];
@@ -457,11 +475,11 @@ export class Sim {
     return i;
   }
   newErrand() {
-    const s = this.s; if (s.errands.length >= Math.max(1, Math.min(this.step === 'dopo' ? 3 : 2, 3 - this.busy()))) return; // small favours make room for the big ones
+    const s = this.s; if (s.errands.length >= Math.max(1, Math.min(this.step === 'dopo' ? 3 : 2, 3 - this.busy(), 5 - this.busy() - this.offered().length))) return; // small favours make room for the big ones
     const who = this.rng.pick(SIX.filter((w) => !s.errands.some((e) => e.who === w)));
     const undrawn = Object.keys(SPECIES).filter((k) => !s.journal[k] && (s.flags.posta || !['mare', 'lido', 'bosco'].includes(SPECIES[k].home)) && (!SPECIES[k].seasons || SPECIES[k].seasons.includes(s.season)) && !s.errands.some((e) => e.x === k));
     if (undrawn.length && this.rng.chance(0.4)) s.errands.push({ who, kind: 'draw', x: this.rng.pick(undrawn), n: 1 });
-    else { const x = this.rng.chance(0.5) ? PEOPLE[who].likes : this.rng.pick(Object.keys(MATERIALS).filter((k) => s.flags.posta || !['conchiglia', 'miele'].includes(k))); s.errands.push({ who, kind: 'bring', x, n: x === 'rete' || x === 'creta' ? 2 : 3 }); }
+    else { const x = this.rng.chance(0.5) ? PEOPLE[who].likes : this.rng.pick(Object.keys(MATERIALS).filter((k) => s.flags.posta || !['conchiglia', 'miele', 'piuma'].includes(k))); s.errands.push({ who, kind: 'bring', x, n: x === 'rete' || x === 'creta' ? 2 : 3 }); }
   }
   errandReady(e) { return e.kind === 'draw' ? !!this.s.journal[e.x] : (this.s.inv[e.x] || 0) >= e.n; }
   patterns(who) { return Object.keys(OBJECTS).filter((k) => OBJECTS[k].by === who && OBJECTS[k].knots && !this.s.known.includes(k)); }
@@ -598,4 +616,4 @@ export class Sim {
     }
   }
 }
-Object.assign(Sim.prototype, Missions, Calendar);
+Object.assign(Sim.prototype, Missions, Calendar, Events);
