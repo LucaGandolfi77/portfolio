@@ -64,7 +64,7 @@ async function handle(e) {
     case 'npc': await stage.npc(e.id); break;
     case 'peep': if (night.peep) { stage.shift = 0; await stage.look(night.peep.kind); B.classList.add('peeping'); $('eye').toggleAttribute('hidden', night.peep.kind !== 'eye'); $('pX').textContent = tr(night.peep.x); show('peep', true); $('pX').focus({ preventScroll: true }); } else { show('peep', false); B.classList.remove('peeping'); $('eye').setAttribute('hidden', ''); await stage.look(null); } break;
     case 'keypad': if (e.wrong) { code = ''; pad(); $('pdP').textContent = t('wrong'); snd.play('static'); } else { code = ''; $('pdP').textContent = t('codeP'); pad(); show('pad', true); stage.shift = .3; $('pdT').focus({ preventScroll: true }); } break;
-    case 'go': { show('sheet', false); stage.shift = 0; $('fade').classList.add('on'); snd.play('walk'); snd.setMood({ loc: e.to }); await wait(calm() ? 60 : 300); await stage.enter(e.to, e.from); if (e.to === 'home') stage.S.yaw = stage.S.ty = 0; if (e.to === 'landing') stage.lookAt(e.from === 'home' ? 'light' : 'home3a'); if (e.to.startsWith('floor')) stage.lookAt(e.to === 'floor2' ? 'door2a' : 'door4a'); lists(); $('fade').classList.remove('on'); break; }
+    case 'go': { show('sheet', false); stage.shift = 0; $('fade').classList.add('on'); snd.play('walk'); snd.setMood({ loc: e.to }); await wait(calm() ? 60 : 300); await stage.enter(e.to, e.from); if (e.to === 'home') stage.S.yaw = stage.S.ty = 0; if (e.to === 'landing') { stage.S.yaw = stage.S.ty = e.from === 'home' ? .56 : .1; } if (e.to.startsWith('floor')) stage.lookAt(e.to === 'floor2' ? 'door2a' : 'door4a'); lists(); $('fade').classList.remove('on'); break; }
     case 'light': snd.setMood({ power: night.power }); break;
     case 'act': snd.setMood({ act: e.act }); break;
     case 'cue': if (night.cue) { const c = night.cue; $('cue').hidden = false; $('cue').querySelector('span').textContent = tr(c.cap); if (!tips.cue && !tips.run) { tips.cue = 1; toast(t('tip3'), 6); } } else $('cue').hidden = true; break;
@@ -84,7 +84,7 @@ function flush() { if (night) { queue.push(...night.drain()); pump(); } }
 function touch(id) { if (!playing() || !night || busy || night.over || night.menu || night.peep || night.keypad) return; idleT = 0; if (night.phone) { night.togglePhone(false); } stage.focus(id); snd.play('tap'); night.touch(id); flush(); }
 function phone(v) { if (!playing() || busy || !night || night.menu) return; snd.play('tap'); night.togglePhone(v); sure = 0; flush(); $('bPhone').classList.remove('new'); if (night.phone) { watch = 0; phoneUi(); show('phone', true); $('phE').focus({ preventScroll: true }); } else show('phone', false); }
 
-function caption(txt, from) { if (!O.captions) return; let x = tr(txt); if (from) { const s = stage.side(from), a = Math.abs(s.angle); x += ', ' + t(a < .45 ? 'f' : a > 2.3 ? 'b' : s.angle > 0 ? 'r' : 'l'); } $('cap').textContent = x; capT = 3.4; }
+function caption(txt, from) { if (!O.captions) return; let x = tr(txt); if (from) { const s = stage.side(from), a = Math.abs(s.angle); x += ', ' + t(a < .45 ? 'f' : a > 2.3 ? 'b' : s.angle > 0 ? 'r' : 'l'); } $('cap').classList.remove('note'); $('cap').textContent = x; capT = 3.4; }
 let toastT = 0; function toast(x, s = 3) { $('cap').textContent = x; $('cap').classList.add('note'); capT = s; clearTimeout(toastT); toastT = setTimeout(() => $('cap').classList.remove('note'), s * 1000); }
 function lists() {
   if (!night) return; const f = document.activeElement?.dataset?.s; $('list').replaceChildren(...stage.spots().map(s => { const b = btn(tr(SPOT[s.id]), () => touch(s.id)); b.dataset.s = s.id; return b; })); if (f) $('list').querySelector(`[data-s="${f}"]`)?.focus();
@@ -113,8 +113,8 @@ function digit(k) { if (!night?.keypad || busy) return; snd.play('key'); if (k =
 // ---- how it ends
 async function finale(id) {
   go('end'); for (const s of ['sheet', 'phone', 'pad', 'peep']) show(s, false); $('cue').hidden = true; $('cap').textContent = $('say').textContent = ''; const first = record(store, night); keep(); stage.shift = .2; stage.inside = false;
-  if (['finally', 'cold', 'zero_dignity', 'plain_pasta', 'no_signal', 'cancel_order'].includes(id)) { snd.play('bolt'); await stage.npc('rider'); const c = stage.actor; if (c) { await stage.carry(); } stage.S.focus = null; if (night.loc === 'home') { stage.S.to.set(-.95, 1.55, .55); } stage.lookAt('actor'); setPose('give'); if (night.loc === 'home') stage.S.to.set(-.95, 1.55, .55); }
-  else if (id === 'basil') { stage.focus('basil'); snd.play('eat'); } else if (id === 'locked_out') stage.focus('step'); else if (id === 'you_are_the_rider') { stage.lookAt('backpack'); snd.play('phone'); } else if (id === 'i_see_you') { B.classList.add('dot'); snd.play('sting'); } else if (id === 'neighbor_secret' || id === 'closed') { stage.lookAt('actor'); setPose('talk'); }
+  if (['finally', 'cold', 'zero_dignity', 'plain_pasta', 'no_signal', 'cancel_order'].includes(id)) { snd.play('bolt'); await stage.npc('rider'); const c = stage.actor; if (c) { await stage.carry(); } if (night.loc === 'home') stage.lookFrom('actor', [-.95, 1.55, .7]); else stage.lookAt('actor'); setPose('give'); }
+  else if (id === 'basil') { stage.focus('basil'); snd.play('eat'); } else if (id === 'locked_out') stage.lookFrom([2.05, 4.1, 3.15], [-.6, .95, .95]); else if (id === 'you_are_the_rider') { stage.lookFrom('backpack', [.35, 1.35, 2.9]); snd.play('phone'); } else if (id === 'i_see_you') { B.classList.add('dot'); $('see').textContent = lang() === 'en' ? 'I see you.' : 'Ti vedo.'; snd.play('sting'); } else if (id === 'neighbor_secret' || id === 'closed') { stage.lookAt('actor'); setPose('talk'); }
   fin = 1; await wait(calm() ? 900 : 2600); if (night && fin) paper(id, first);
 }
 const setPose = p => { const c = stage.cast?.(); if (c) c.pose = p; };
@@ -166,4 +166,4 @@ async function boot() {
   stage.idle = true; snd.setSound(O.sound); go('title'); window.__wfr = api; last = performance.now(); requestAnimationFrame(loop); setTimeout(() => { stage.ready().catch(() => {}); stage.preload('street').catch(() => {}); }, 600);
 }
 sys.addEventListener?.('change', () => { stage && (stage.calm = calm()); words(); });
-boot(); if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('sw')) navigator.serviceWorker?.register('./sw.js').catch(() => {});
+boot(); if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('nosw')) navigator.serviceWorker.register('./sw.js').catch(() => {});

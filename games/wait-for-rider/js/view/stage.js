@@ -22,7 +22,7 @@ export async function createStage(canvas, opts = {}) {
     return places[file] = (async () => {
       const [m, lm] = await Promise.all([loadModel(`./assets/${file}.bin`, u), lightmap(`./assets/${file}.webp`)]), sc = new THREE.Scene(); sc.add(m.root); lms[file] = lm;
       const p = { file, sc, m, n: m.nodes, spots: Object.fromEntries(m.spots.map(s => [s.id, s])), home: V(...m.head.home) };
-      if (file === 'home') dressHome(p); if (file === 'street') { sc.add(p.rain = rain(260, 9)); p.n.moped.visible = p.n.backpack.visible = false; p.n.moped.position.set(1.95, 0, 3.1); p.n.moped.rotation.y = 1.9; } if (file === 'stairs') { p.n.bagmat.visible = false; }
+      if (file === 'home') dressHome(p); if (file === 'street') { sc.add(p.rain = rain(520, 8)); dressStreet(p); p.n.moped.visible = p.n.backpack.visible = false; p.n.moped.position.set(1.95, 0, 3.1); p.n.moped.rotation.y = 1.9; } if (file === 'stairs') { p.n.bagmat.visible = false; }
       return places[file] = p;
     })();
   }
@@ -30,7 +30,7 @@ export async function createStage(canvas, opts = {}) {
   function rain(n, r) {
     const a = new Float32Array(n * 6), g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); a.set([x, y, z, x, y, z], i * 6); }
     const e = new Float32Array(n * 2).map((_, i) => i % 2); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: u.uTime, uR: { value: r }, uC: { value: V() } }, vertexShader: 'attribute float e; uniform float uTime,uR; uniform vec3 uC; varying float vA; void main(){ vec3 p=position; p.y=fract(p.y-uTime*(1.1+.4*p.x)); vec3 w=(p-.5)*vec3(uR*2.,9.,uR*2.); w.xz+=uC.xz; w.y+=4.; w.y+=e*.34; w.x+=e*.03; vA=(1.-e)*.5*smoothstep(uR,uR*.3,length(w.xz-uC.xz))*step(.9,w.z+.1); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: 'varying float vA; void main(){ gl_FragColor=vec4(.72,.76,.95,vA); }' });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: u.uTime, uR: { value: r }, uC: { value: V() } }, vertexShader: 'attribute float e; uniform float uTime,uR; uniform vec3 uC; varying float vA; void main(){ vec3 p=position; p.y=fract(p.y-uTime*(1.1+.4*p.x)); vec3 w=(p-.5)*vec3(uR*2.,9.,uR*2.); w.xz+=uC.xz; w.y+=4.; w.y+=e*.34; w.x+=e*.03; vA=(1.-e)*.72*smoothstep(uR,uR*.3,length(w.xz-uC.xz))*step(.9,w.z+.1); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: 'varying float vA; void main(){ gl_FragColor=vec4(.72,.76,.95,vA); }' });
     const l = new THREE.LineSegments(g, m); l.frustumCulled = false; return l;
   }
   function dressHome(p) {
@@ -38,34 +38,40 @@ export async function createStage(canvas, opts = {}) {
     p.view.position.set(-.4, 1.9, -4.6); p.sc.add(p.view);
     const c = p.fogC = document.createElement('canvas'); c.width = 256; c.height = 236; p.fogT = new THREE.CanvasTexture(c); p.fog = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 1.3), new THREE.MeshBasicMaterial({ map: p.fogT, transparent: true, depthWrite: false })); p.fog.position.set(-.4, 1.625, -2.42); p.sc.add(p.fog); p.fogV = -1;
     const w = document.createElement('canvas'); w.width = 64; w.height = 128; const x = w.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5b523f'); gr.addColorStop(.52, '#7d7257'); gr.addColorStop(.53, '#22382a'); gr.addColorStop(1, '#16241b'); x.fillStyle = gr; x.fillRect(0, 0, 64, 128);
-    p.hall = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(w) })); p.hall.position.set(-1.1, 1.5, 3.9); p.hall.rotation.y = Math.PI; p.sc.add(p.hall);
+    p.hall = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(w) })); p.hall.position.set(-1.1, 1.5, 3.9); p.hall.rotation.y = Math.PI; p.sc.add(p.hall); const fl = p.hallFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.5), new THREE.MeshBasicMaterial({ color: '#4a4234' })); fl.rotation.x = -Math.PI / 2; fl.position.set(-1.1, 0, 3.2); p.sc.add(fl);
     const s = document.createElement('canvas'); s.width = s.height = 64; const y = s.getContext('2d'), rg = y.createRadialGradient(32, 32, 2, 32, 32, 31); rg.addColorStop(0, 'rgba(255,240,220,.5)'); rg.addColorStop(1, 'rgba(255,240,220,0)'); y.fillStyle = rg; y.fillRect(0, 0, 64, 64); const st = new THREE.CanvasTexture(s);
     p.steam = Array.from({ length: 7 }, (_, i) => { const k = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0 })); k.userData.o = i / 7; p.sc.add(k); return k; });
     p.n.phone3d.visible = false; p.n.pasta.visible = false;
   }
+  // the far side of the street: two more lamps in the wet
+  function dressStreet(p) {
+    const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,150,1)'); r.addColorStop(.12, 'rgba(255,180,100,.55)'); r.addColorStop(1, 'rgba(255,150,70,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    for (const [x, y, z, k] of [[-13.5, 4.2, 3, 5], [13.5, 4.2, 3, 5], [2.05, 4.45, 3.15, 2.2]]) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .7 })); q.position.set(x, y, z); q.scale.setScalar(k); p.sc.add(q); if (k < 3) p.halo = q; }
+  }
   function drawFog(p, v) {
     if (Math.abs(v - p.fogV) < .035 && !(v === 0 && p.fogV)) return; p.fogV = v; const x = p.fogC.getContext('2d'), w = 256, h = 236; x.clearRect(0, 0, w, h); if (v > .02) {
       const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(168,176,200,${.62 * v})`); g.addColorStop(1, `rgba(150,160,190,${.3 * v})`); x.fillStyle = g; x.fillRect(0, 0, w, h);
-      if (v > .82) { x.globalCompositeOperation = 'destination-out'; x.strokeStyle = `rgba(0,0,0,${(v - .82) * 5})`; x.lineWidth = 7; x.lineCap = x.lineJoin = 'round'; const P = d => x.stroke(new Path2D(d)); P('M150 92q14-20 27-6t-25 44h29'); P('M196 128v-24M196 90v-1M208 128v-22q9-8 12 2v20'); x.globalCompositeOperation = 'source-over'; } }
+      if (v > .82) { x.globalCompositeOperation = 'destination-out'; x.strokeStyle = `rgba(0,0,0,${(v - .82) * 5})`; x.lineCap = x.lineJoin = 'round'; const P = d => x.stroke(new Path2D(d)); x.lineWidth = 5.5; P('M143 62q9-14 18-5t-17 33h20'); P('M176 90v-21M176 74q7-9 11 0v16M187 74q7-9 11 0v16'); P('M207 90v-19M207 60v-1'); P('M217 90v-21M217 75q7-10 13 0v15'); x.globalCompositeOperation = 'source-over'; } }
     p.fogT.needsUpdate = true;
   }
   // ---- places
   async function enter(where, from) {
     loc = where; place = await get(FILE[where]); ppl?.clear(); actor = null; doorTo = 0; u.uLm.value = lms[place.file]; LAMPS[place.file].forEach((l, i) => u.uL.value[i].fromArray(l)); u.uWet.value = where === 'street' ? 1 : 0;
-    S.focus = null; S.to.copy(place.home); S.pos.copy(place.home); S.pitch = S.tp = 0; const y0 = { home: from ? Math.PI * .02 : 0, street: 0 }[where] ?? 0; S.yaw = S.ty = y0; if (place.file === 'stairs') { S.pitch = S.tp = -.06; } if (where === 'street') { place.n.moped.visible = place.n.backpack.visible = false; }
+    S.focus = null; S.to.copy(place.home); S.pos.copy(place.home); S.pitch = S.tp = 0; const y0 = { home: from ? Math.PI * .02 : 0, street: 0 }[where] ?? 0; S.yaw = S.ty = y0; if (place.file === 'stairs') { S.to.set(-1.35, 1.55, 2.42); place.home.copy(S.to); S.pos.copy(S.to); S.pitch = S.tp = -.06; } if (where === 'street') { place.n.moped.visible = place.n.backpack.visible = false; }
     light(1); if (where === 'home') get('stairs').catch(() => {}); return place;
   }
-  const alias = id => { const a = ALIAS[loc]; return a ? a[id] : id; };
+  const alias = id => { if (peep) return null; const a = ALIAS[loc]; return a ? a[id] : id; };
   /** Spots that exist here, in the names used by the rules. */
   function spots() {
     const l = []; if (!place) return l; for (const s of place.m.spots) { const id = alias(s.id); if (id) l.push({ id, at: s.at, st: s.st, r: s.r }); }
-    if (loc === 'home' && night?.drift && driftSeen === night.drift) { const o = place.n[night.drift]; o.getWorldPosition(tmp); const a = night.drift === 'coat' ? [tmp.x, 1.2, tmp.z] : [tmp.x, tmp.y + .05, tmp.z]; l.push({ id: 'drift', at: a, st: [mix(a[0], place.home.x, .55), 1.45, mix(a[2], place.home.z, .55)], r: .3 }); } return l;
+    if (place.file === 'home' && night?.drift && driftSeen === night.drift) { const o = place.n[night.drift]; o.getWorldPosition(tmp); const a = night.drift === 'coat' ? [tmp.x, 1.2, tmp.z] : [tmp.x, tmp.y + .05, tmp.z]; l.push({ id: 'drift', at: a, st: [mix(a[0], place.home.x, .55), 1.45, mix(a[2], place.home.z, .55)], r: .3 }); } return l;
   }
   const at = id => id === 'actor' ? (actor ? headOf() : null) : id === 'backpack' ? [.95, .5, 1] : spots().find(s => s.id === id)?.at;
   function headOf() { const c = actor.c, j = c.j?.head; if (!j) return [c.root.position.x, 1, c.root.position.z]; j.getWorldPosition(tmp2); return [tmp2.x, tmp2.y + .02, tmp2.z]; }
   function aim(a, from = S.to) { const dx = a[0] - from.x, dy = a[1] - from.y, dz = a[2] - from.z; S.ty = S.yaw + wrap(Math.atan2(-dx, -dz) - S.yaw); S.tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.25, 1.35); glideT = .7; }
   function focus(id) { const s = spots().find(x => x.id === id); if (!s) return; S.focus = id; S.hold = 2.4; S.to.fromArray(s.st); aim(s.at); }
   function lookAt(id) { const a = at(id); if (!a) return; if (S.focus !== id) { S.focus = null; S.to.copy(place.home); } aim(a); }
+  function lookFrom(to, pos) { const a = Array.isArray(to) ? to : at(to); S.focus = null; S.to.fromArray(pos); if (a) aim(a); }
   function free() { if (!S.focus) return; S.focus = null; S.to.copy(place.home); }
   function project(a) { tmp.set(a[0], a[1], a[2]).applyMatrix4(cam.matrixWorldInverse); const z = tmp.z; tmp.applyMatrix4(cam.projectionMatrix); return { x: (tmp.x * .5 + .5) * W, y: (.5 - tmp.y * .5) * Hh, front: z < -.05, d: -z }; }
   function visible() { const o = []; for (const s of spots()) { const p = project(s.at); if (p.front && p.x > -8 && p.x < W + 8 && p.y > 40 && p.y < Hh - 40) o.push({ id: s.id, x: p.x, y: p.y, r: Math.max(30, s.r * Hh * .62 / p.d), d: p.d }); } return o; }
@@ -76,23 +82,23 @@ export async function createStage(canvas, opts = {}) {
   // ---- light
   function light(k) {
     if (!place) return; const n = night, f = place.file; let a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], torch = 0; ta.set(.018, .021, .042);
-    if (f === 'home') { const on = !n || n.lamp && n.power; a = on ? [1.55, .9, .41] : a; b = on ? [.36, .46, .9] : [.5, .66, 1.25]; if (fridge > 0 && (!n || n.power)) c = [1.5, 1.65, 1.7]; if (n && !on && (n.flags.has('torch') && !n.power || n.phone)) torch = 1; if (inside) { a = a.map(x => x * .35); } }
-    if (f === 'stairs') { const lit = peep ? peep.kind !== 'dark' && peep.kind !== 'eye' : !n || n.stair > 0, dim = peep?.kind === 'sleepwalk' ? .35 : 1; a = lit ? [1.45 * dim, 1.12 * dim, .62 * dim] : a; b = loc === 'landing' || peep ? [1.5, .92, .42] : [.5, .34, .18]; if (actor) b = [1.9, 1.25, .66]; c = [.22, .27, .5]; if (!lit && n && !n.dead && !peep) torch = .7; }
-    if (f === 'street') { const shy = gazeLamp ? .42 : 1; a = [2.3 * shy, 1.42 * shy, .66 * shy]; b = [1.25, .84, .42]; c = [.42, .46, .78]; ta.set(.026, .032, .06); }
+    if (f === 'home') { const on = !n || n.lamp && n.power; a = on ? [1.55, .9, .41] : a; b = on ? [.36, .46, .9] : [.62, .8, 1.5]; if (fridge > 0 && (!n || n.power)) c = [1.5, 1.65, 1.7]; if (n && !on && (n.flags.has('torch') && !n.power || n.phone)) torch = 1; if (actor) torch = .42; if (inside) { a = a.map(x => x * .35); } }
+    if (f === 'stairs') { const lit = peep ? peep.kind !== 'dark' && peep.kind !== 'eye' : !n || n.stair > 0, dim = peep?.kind === 'sleepwalk' ? .35 : 1; a = lit ? [1.45 * dim, 1.12 * dim, .62 * dim] : a; b = loc === 'landing' || peep ? [1.5, .92, .42] : [.5, .34, .18]; if (actor) b = [1.9, 1.25, .66]; c = [.22, .27, .5]; if (actor) torch = .4; if (!lit && n && !n.dead && !peep) torch = .7; }
+    if (f === 'street') { const shy = gazeLamp ? .42 : 1; a = [2.3 * shy, 1.42 * shy, .66 * shy]; b = [1.25, .84, .42]; c = [.42, .46, .78]; ta.set(.04, .047, .085); if (actor) torch = .62; }
     [a, b, c].forEach((x, i) => { tg[i].fromArray(x); G[i].lerp(tg[i], k); }); u.uA.value.lerp(ta, k); u.uTorch.value = mix(u.uTorch.value, torch, k); u.uF.value.y = mix(1, .74, Math.max(0, (fear - 40) / 60)); u.uF.value.x = f === 'street' ? .0012 : .0004;
   }
   let gazeLamp = false;
 
   // ---- things in the flat follow the rules' numbers
   function furnish(dt, g) {
-    if (loc !== 'home' || !night) return; const p = place, n = night, N = p.n, e = 1 - Math.exp(-dt * 7);
+    if (place.file !== 'home' || !night) return; const p = place, n = night, N = p.n, e = 1 - Math.exp(-dt * 7);
     const c = N.chair, k = Math.floor(n.proc.chair * 5) / 5; if (!g.has('chair') || n.proc.chair === 0) { const q = n.proc.chair === 0 ? e : 1; c.position.x = mix(c.position.x, mix(.75, .12, k), q); c.position.z = mix(c.position.z, mix(.92, 1.12, k), q); c.rotation.y = mix(c.rotation.y, mix(0, -2.15, k), q); }
     const w = inside ? .1 : n.proc.ward >= 1 ? 1.15 : n.proc.ward * .16, qw = !g.has('wardrobe') || n.proc.ward === 0 || inside ? e : 0; N.wardL.rotation.y = mix(N.wardL.rotation.y, w, qw); N.wardR.rotation.y = mix(N.wardR.rotation.y, -w * .55, qw);
     drawFog(p, n.proc.fog); N.keys.visible = !n.flags.has('keys'); N.phone3d.visible = n.plugged; N.breaker.rotation.x = mix(N.breaker.rotation.x, n.power ? 0 : .9, e);
     N.micro.material.uniforms.uGlow.value = N.plugphone.material.uniforms.uGlow.value = n.power ? 1 : 0; N.lampshade.material.uniforms.uGlow.value = n.power && n.lamp ? .5 : 0;
     N.pasta.visible = n.pot === 'pasta'; const hot = (n.pot === 'water' || n.pot === 'pasta') && n.power ? Math.min(1, n.proc.pot * 1.1) : 0; p.steam.forEach(s => { const t = (clock * .28 + s.userData.o) % 1; s.position.set(2.26 + Math.sin(clock + s.userData.o * 9) * .05 * t, 1.12 + t * .75, -.63); s.scale.setScalar(.14 + t * .42); s.material.opacity = hot * .55 * Math.sin(t * Math.PI); });
     fridge = Math.max(0, fridge - dt); N.fridgedoor.rotation.y = mix(N.fridgedoor.rotation.y, fridge > .3 ? -1.25 : 0, e); N.handset.position.y = mix(N.handset.position.y, S.focus === 'intercom' ? 1.52 : 1.42, e);
-    N.doorleaf.rotation.y = mix(N.doorleaf.rotation.y, doorTo, 1 - Math.exp(-dt * 4)); p.hall.visible = N.doorleaf.rotation.y > .02; p.view.material.uniforms.uBeam.value = beam; beam = beam > 0 ? Math.max(0, beam - dt * .28) : 0;
+    N.doorleaf.rotation.y = mix(N.doorleaf.rotation.y, doorTo, 1 - Math.exp(-dt * 4)); p.hall.visible = p.hallFloor.visible = N.doorleaf.rotation.y > .02; p.view.material.uniforms.uBeam.value = beam; beam = beam > 0 ? Math.max(0, beam - dt * .28) : 0;
     // a thing is only ever moved while nobody looks
     if (n.drift && driftSeen !== n.drift && !peep) { const o = N[n.drift]; o.getWorldPosition(tmp); const q = project([tmp.x, tmp.y, tmp.z]); if (!q.front || q.x < -70 || q.x > W + 70 || q.y < -70 || q.y > Hh + 70 || n.phone) { reset(o); MOVED[n.drift](o); driftSeen = n.drift; } }
     if (!n.drift && driftSeen) { const o = N[driftSeen], h = o.userData.home; o.position.lerp(h.p, e); o.quaternion.slerp(h.q, e); if (o.position.distanceTo(h.p) < .004) { reset(o); driftSeen = null; } }
@@ -124,7 +130,7 @@ export async function createStage(canvas, opts = {}) {
   function peepFrame(dt) {
     peep.t += dt; const k = peep.kind, c = peep.c; if (c) { const f = Math.floor(peep.t * 12) / 12; if (k === 'palmieri') { c.root.position.set(-2.1 - f * .32, 0, 1.75 + Math.min(1.6, f * .3)); c.root.rotation.y = -.78; } else { c.root.position.x = -1.0 - Math.min(2.4, f * .34); c.root.rotation.y = -Math.PI / 2 + .2; } c.root.visible = peep.t < 9; }
     if (k === 'ajar') places.stairs.n.leafB.rotation.y = peep.t < 2.2 ? .26 : 0;
-    const to = k === 'bag' ? [-1.1, .3, .95] : k === 'ajar' ? [-3.3, 1.2, .1] : [-1.95, 1.1, 2.6]; cam.position.set(-1.1, 1.55, k === 'ajar' ? .62 : k === 'bag' ? .12 : .1); cam.lookAt(...to); const hf = Math.tan((k === 'ajar' ? 34 : 46) * Math.PI / 180); cam.fov = 2 * Math.atan(hf / Math.min(1, cam.aspect)) * 180 / Math.PI; cam.clearViewOffset(); cam.updateProjectionMatrix();
+    const to = k === 'bag' ? [-1.12, .12, .62] : k === 'ajar' ? [-3.3, 1.2, .1] : [-1.95, 1.1, 2.6]; cam.position.set(-1.1, 1.55, k === 'ajar' ? .62 : k === 'bag' ? .12 : .1); cam.lookAt(...to); const hf = Math.tan((k === 'ajar' ? 34 : 46) * Math.PI / 180); cam.fov = 2 * Math.atan(hf / Math.min(1, cam.aspect)) * 180 / Math.PI; cam.clearViewOffset(); cam.updateProjectionMatrix();
   }
 
   // ---- frame
@@ -141,14 +147,14 @@ export async function createStage(canvas, opts = {}) {
     }
     cam.updateMatrixWorld(); cam.getWorldDirection(u.uFwd.value); g = gaze(); gazeLamp = g.has('lamp');
     furnish(dt, g); if (place.file === 'stairs' && !peep) { const e = 1 - Math.exp(-dt * 4); for (const l of ['leafA', 'leafB']) place.n[l].rotation.y = mix(place.n[l].rotation.y, actor && actorLeaf?.[0] === l ? actorLeaf[1] : l === 'leafB' && loc === 'landing' && night?.proc.ajar >= 1 ? .22 : 0, e); }
-    if (loc === 'street' && place.rain) { place.rain.material.uniforms.uC.value.copy(S.pos); const N = place.n; if (actor?.id === 'dalia') { } N.binlid.rotation.x = mix(N.binlid.rotation.x, S.focus === 'bins' || night?.menu?.id === 'bins' ? -.8 : 0, 1 - Math.exp(-dt * 3)); }
+    if (loc === 'street' && place.rain) { place.halo.material.opacity = gazeLamp ? .28 : .7; place.rain.material.uniforms.uC.value.copy(S.pos); const N = place.n; if (actor?.id === 'dalia') { } N.binlid.rotation.x = mix(N.binlid.rotation.x, S.focus === 'bins' || night?.menu?.id === 'bins' ? -.8 : 0, 1 - Math.exp(-dt * 3)); }
     ppl?.step(dt, cam.position); light(1 - Math.exp(-dt * 9)); R.render(place.sc, cam); return g;
   }
   function pace(ms) { spent += ms; if (++frames < 90) return; const m = spent / frames; frames = spent = 0; if (opts.quality === 'auto' && m > 21 && quality < dprs.length - 1) { quality++; resize(); } }
   function setQuality(q) { opts.quality = q; quality = q === 'low' ? 3 : 0; resize(); }
   setQuality(opts.quality || 'auto');
   return {
-    enter, frame, resize, pace, setQuality, spots, visible, gaze, focus, lookAt, free, side, npc, look, carry, project, at, R, cam, S,
+    enter, frame, resize, pace, setQuality, spots, visible, gaze, focus, lookAt, lookFrom, free, side, npc, look, carry, project, at, R, cam, S,
     cast: () => actor?.c,
     ready: () => fetchBin('./assets/people.bin').then(people), preload: f => get(f),
     set night(n) { night = n; driftSeen = null; fridge = 0; if (places.home?.n) for (const k of ['chair', 'wardL', 'wardR', 'doorleaf', ...Object.keys(MOVED)]) reset(places.home.n[k]); ppl?.clear(); actor = null; doorTo = 0; },

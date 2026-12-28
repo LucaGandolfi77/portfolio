@@ -1,44 +1,57 @@
 // versioning:start
 const __VERSIONED_APP_ID = "wait-for-rider";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["wait-for-rider-"];
 // versioning:end
 
-// Wait for Rider Simulator service worker. __BUILD_ID__ becomes the commit SHA at deploy
-// (scripts/build-site.mjs); only caches with our own prefix are removed,
-// because every PWA of the portfolio shares one origin.
-const PREFIX = 'wait-for-rider-';
+// Only caches of this game are ever removed: every PWA of the portfolio shares one origin.
 const CACHE = __VERSIONED_CACHE_NAME;
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+// The whole game: it opens and plays offline after the first visit.
+const ASSETS = [
+  './assets/home.bin',
+  './assets/home.webp',
+  './assets/people.bin',
+  './assets/stairs.bin',
+  './assets/stairs.webp',
+  './assets/street.bin',
+  './assets/street.webp',
+  './css/attesa.css',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './index.html',
+  './js/attesa.js',
+  './js/audio.js',
+  './js/i18n.js',
+  './js/store.js',
+  './js/data/story.js',
+  './js/sim/night.js',
+  './js/sim/rng.js',
+  './js/ui/map.js',
+  './js/view/models.js',
+  './js/view/puppets.js',
+  './js/view/shade.js',
+  './js/view/stage.js',
+  './manifest.webmanifest',
+  './vendor/three.js',
+];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith(PREFIX)).map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => {
-      const copy = r.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request).then(r => {
+      if (r.ok && !r.redirected && /\/(index\.html)?$/.test(new URL(event.request.url).pathname)) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
       return r;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
     return;
   }
-  // Stale-while-revalidate: instant from cache, refreshed in the background.
-  e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((hit) => {
-    const fresh = fetch(e.request).then((r) => {
-      if (r.ok && new URL(e.request.url).origin === location.origin) c.put(e.request, r.clone());
-      return r;
-    }).catch(() => hit);
-    return hit || fresh;
-  })));
+  event.respondWith(caches.open(CACHE).then(c => c.match(event.request)).then(hit => hit || fetch(event.request)));
 });
 
 // versioning:cleanup

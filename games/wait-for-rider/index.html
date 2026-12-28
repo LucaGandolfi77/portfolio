@@ -19,8 +19,9 @@
 <body data-screen="load">
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="vig" aria-hidden="true"></div>
-<div id="lens" aria-hidden="true"><svg id="eye" viewBox="0 0 200 200" hidden><circle cx="100" cy="100" r="100" fill="#d8b59a"/><ellipse cx="100" cy="100" rx="84" ry="54" fill="#f1ead9"/><circle cx="100" cy="100" r="42" fill="#5a4a2b"/><circle cx="100" cy="100" r="20" fill="#0b0a0a"/><circle cx="113" cy="86" r="8" fill="#fff"/><path id="lid" d="M0 0h200v104q-100-70-200 0z" fill="#c79f84"/></svg></div>
+<div id="lens" aria-hidden="true"><svg id="eye" viewBox="0 0 200 200" hidden><defs><radialGradient id="g1"><stop offset=".25" stop-color="#8a7038"/><stop offset=".8" stop-color="#4a3a1c"/><stop offset="1" stop-color="#1d1509"/></radialGradient><radialGradient id="g2"><stop offset=".5" stop-color="#efe4d0"/><stop offset="1" stop-color="#a98d7d"/></radialGradient><radialGradient id="g3"><stop offset=".3" stop-color="#c08f72"/><stop offset="1" stop-color="#4b2c25"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#g3)"/><path d="M8 104Q100 18 192 104 100 172 8 104z" fill="url(#g2)"/><g fill="none" stroke="#b5533f" stroke-width="1" opacity=".5"><path d="M20 104q18-3 26 4M182 104q-16-6-28 2M34 92q12 2 18 9"/></g><circle cx="102" cy="98" r="40" fill="url(#g1)"/><circle cx="102" cy="98" r="17" fill="#080606"/><circle cx="116" cy="82" r="7" fill="#fff" opacity=".9"/><path d="M8 104Q100 18 192 104" fill="none" stroke="#3a211b" stroke-width="7"/><g id="lid"><path d="M0-40h200v144Q100 150 0 104z" fill="#ad7c62"/><path d="M0 104q100 46 200 0" fill="none" stroke="#2c1914" stroke-width="6"/></g></svg></div>
 <div id="marks" aria-hidden="true"></div>
+<p id="see" aria-hidden="true"></p>
 
 <main id="game">
   <header id="top">

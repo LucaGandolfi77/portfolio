@@ -10,10 +10,11 @@ Old story content: `legacy-0.1.0.json`, extracted by script from the bundle (19 
 - [x] Blender scripts for flat, stairs, street, puppets: `BUILD_TMP=... blender/build.sh [home stairs street people]`
 - [x] `js/view/shade.js` (one shader, four baked light groups) and `js/view/models.js` (reader); `dev.html` is a model viewer, remove before release
 
-## Next
-- [ ] check the final bakes (LM=1024 SAMPLES=320); street.bin must go under 1.5 MB
-- [ ] `js/attesa.js` is a PLACEHOLDER: write stage (camera, gaze set -> `night.step`, spots, doors, puppets at 12 fps), UI, phone, captions, audio, i18n, css, new index.html
-- [ ] test 20 (flags) was last seen failing on `gate`; now read in `pick()`, rerun
-- [ ] the old `index.html`, `sw.js` and bundle are still the live game: replace them only when the new one plays
-- [ ] slice gate, then icons, sw, version, changelog, README, catalog, e2e spec (`const APP = '/games/wait-for-rider/'`), upgrade from the old worker, `npm run verify`
-- App name: Quasilì (FameZero dropped: "Fame Zero" is a UN goal). Title: the user decides.
+- [x] 0.2.0 playable from order to receipt: `js/attesa.js`, `js/view/stage.js`, `js/view/puppets.js`, `js/audio.js`, `js/i18n.js`, `css/attesa.css`
+- [x] old bundle removed; new service worker, manifest, icons, catalog entry; `tools/quality/e2e/wait-for-rider.spec.mjs`
+- [x] all 12 endings played through the real page by the bots of `test/bot.mjs`
+
+## Open
+- [ ] a real iPhone, sound heard by a person, whether it is funny: nobody has checked these
+- [ ] title and publication: the user decides. Nothing has been pushed.
+- App name: Quasilì (FameZero dropped: "Fame Zero" is a UN goal).
