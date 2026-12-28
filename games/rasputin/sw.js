@@ -100,6 +100,7 @@ const FILES = [
   './icons/icon-maskable.png',
   './src/app/run.js',
   './src/app/tutor.js',
+  './src/audio/instruments.js',
   './src/audio/music.js',
   './src/audio/sound.js',
   './src/data/album.js',

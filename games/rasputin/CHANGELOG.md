@@ -21,6 +21,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
+- Colonna sonora rifatta: otto brani originali nello stile delle canzoni russe e moscovite di inizio Novecento, dalla romanza al valzer da salone, dal trepak alle campane. La bottega ha ora un brano suo, che esce da un grammofono.
+- Strumenti dell'epoca simulati uno per uno: balalaica, domra, gusli, chitarra russa, bajan, violino, clarinetto, ottoni, coro, pianoforte, campane, cucchiai e tamburello. La melodia si sente anche fuori dagli scontri, e la banda cresce con il combattimento.
 - Nei dialoghi con un ospite la telecamera inquadra entrambi e Rasputin abbassa l'arma.
 - La nota sul titolo e nei finali spiega chi è esistito davvero e che cosa è inventato.
 

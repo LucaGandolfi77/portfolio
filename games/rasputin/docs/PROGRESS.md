@@ -5,6 +5,7 @@ Heavy files: `/Volumes/PortableSSD/portfolio-rasputin-tmp` (never the internal d
 ## State: 0.3.0, complete from title to three endings in both languages
 - Simulation, five places, eight enemies, five bosses, story, sound, workshop, saves, offline app, catalogue entry.
 - Anastasia subplot, six real guests (view only, `GUESTS` in story.js), the `lastre` choice, the Album of true things with sources in `docs/FONTI.md`.
+- Music: `music.js` holds tunes as notes and chords, `instruments.js` computes one sample every three semitones, prepared while a place loads. Balance measured per instrument, never judged by a person.
 - Logic tests (`node --test test/*.test.mjs`) include a pretend player through every room; the browser spec plays the whole story through the real interface.
 
 ## Not verified

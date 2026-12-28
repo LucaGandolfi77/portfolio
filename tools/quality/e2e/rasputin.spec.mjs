@@ -102,6 +102,12 @@ test('the music and the loudest moments never clip, and are never silent', async
   for (const [k, [peak, rms]] of Object.entries(r)) { expect(peak, `${k} peak`).toBeLessThan(1); expect(rms, `${k} loudness`).toBeGreaterThan(.01); expect(rms, `${k} loudness`).toBeLessThan(.4); } test.info().annotations.push({ type: 'levels', description: JSON.stringify(r) }); console.log(JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map((x) => +x.toFixed(3))]))));
 });
 
+test('the music changes with the place, and every note is ready before the fight', async ({ page }) => {
+  await open(page); await page.evaluate(() => ras.sound.unlock()); const songs = await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'), { SONGS } = await import('/games/rasputin/src/audio/music.js'), { PLACES } = await import('/games/rasputin/src/data/places.js'), out = []; ras.manual = true; const note = (missing) => out.push([ras.sound.id, missing]);
+    for (let i = 0; i < PLACES.length; i++) { ras.save.run = Object.assign(newRun('normale'), { place: i, learned: true, stage: 'fight' }); await ras.scene(i, 0); ras.play(); note(ras.sound.list(SONGS[PLACES[i].id]).filter((q) => !ras.sound.bank.has(q)).length); } ras.save.run.place = 0; ras.save.run.stage = 'hub'; ras.hub(); note(0); return out; });
+  expect(songs).toEqual([['palazzo', 0], ['canali', 0], ['treno', 0], ['torre', 0], ['caldaia', 0], ['bottega', 0]]);
+});
+
 test('after the first visit it works without a network, last place included', async ({ page, context }) => {
   await open(page, `${URL_}&sw`); await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 120_000 }); await context.setOffline(true); await page.reload(); await page.waitForFunction(() => globalThis.ras && globalThis.ready && document.querySelector('#load').classList.contains('off'), null, { timeout: 120_000 });
   expect(await page.evaluate(async () => { const { newRun } = await import('/games/rasputin/src/app/run.js'), { PLACES } = await import('/games/rasputin/src/data/places.js'); ras.manual = true; const ok = []; for (let i = 0; i < PLACES.length; i++) { ras.save.run = Object.assign(newRun('normale'), { place: i, learned: true, stage: 'fight' }); await ras.scene(i, 3); ras.view.frame(ras.S, .016); ok.push(ras.S.place.id); } return ok; })).toEqual(['palazzo', 'canali', 'treno', 'torre', 'caldaia']); await context.setOffline(false);
