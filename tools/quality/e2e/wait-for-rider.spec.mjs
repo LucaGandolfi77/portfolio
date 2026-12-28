@@ -32,6 +32,7 @@ async function playOut(page, plan) {
 }
 
 for (const id of ['closed', 'you_are_the_rider', 'cancel_order', 'plain_pasta']) test(`a whole night with real buttons: ${id}`, async ({ page }) => {
+  test.setTimeout(300000); await page.setViewportSize({ width: 320, height: 480 }); // a whole night without a graphics card is slow: fewer pixels, more time
   await open(page); await start(page); expect(await playOut(page, PLANS[id])).toBe(id);
   const e = ENDINGS.find((x) => x.id === id); await expect(page.locator('#rcT')).toHaveText(e.t[0], { timeout: 20000 }); const d = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE); expect(d.runs).toBe(1); expect(d.endings[id].n).toBe(1);
   await page.locator('#paper button').last().click(); await expect(page.locator('#title')).toBeVisible(); await expect(page.locator('#tNav')).toContainText('1/12');
