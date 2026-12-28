@@ -43,3 +43,18 @@ label.opt{display:flex;justify-content:space-between;align-items:center;gap:16px
 #edges i{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:.75}
 #edges i::before{content:"";position:absolute;inset:4px 2px;background:#ecc873;clip-path:polygon(100% 50%,20% 100%,42% 50%,20% 0);filter:drop-shadow(0 0 3px #000)}
 #edges i.hot{opacity:1}#edges i.hot::before{background:#ff5a2e;inset:0}
+.album { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); align-items: start; padding: 6px 2px 18px; }
+.photo { background: #efe3c8; color: #2a1c14; border-radius: 3px; padding: 10px; box-shadow: 0 3px 12px #000a; }
+.photo summary { display: flex; align-items: center; gap: 12px; min-height: 80px; cursor: pointer; list-style: none; }
+.photo summary::-webkit-details-marker { display: none; }
+.photo summary strong { flex: 1; font-size: 19px; line-height: 1.15; }
+.photo summary em { background: #7a1420; color: #fff3d8; border-radius: 3px; padding: 2px 8px; font-size: 14px; }
+.photo summary:focus-visible { outline: 3px solid #7a1420; outline-offset: 3px; }
+.photo img, .photo i { width: 64px; height: 80px; flex: none; object-fit: cover; background: linear-gradient(#6d5a48, #3a2c26); border: 2px solid #fff8e6; box-shadow: 0 1px 4px #0006; filter: sepia(.35); }
+.photo i { display: grid; place-items: center; color: #f0dcb0; font-style: normal; font-size: 30px; }
+.photo i svg { width: 40px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.photo p { margin: 10px 0 0; font-size: 16px; line-height: 1.42; }
+.photo p b { display: block; font-size: 14px; color: #7a1420; }
+.photo .gioco { border-top: 1px dashed #2a1c1466; padding-top: 8px; }
+.photo.no { display: flex; align-items: center; gap: 12px; background: #efe3c81c; color: #cdbd9c; box-shadow: none; border: 1px dashed #cdbd9c66; }
+.photo.no i { background: none; border-color: #cdbd9c55; box-shadow: none; color: inherit; }

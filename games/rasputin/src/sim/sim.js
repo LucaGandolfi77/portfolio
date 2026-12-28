@@ -155,7 +155,7 @@ export class Sim {
   kill(f) {
     if (f.boss) { f.hp = 0; f.dead = true; this.tells.length = 0; this.orbs.length = 0; this.puddles.length = 0; for (const q of this.foes) if (q !== f && !q.dead) { q.dead = true; this.emit('die', { id: q.id, kind: q.kind, x: q.x, z: q.z, a: q.a }); } this.gold += BOSSES[f.kind].gold; this.emit('bossdown', { kind: f.kind, x: f.x, z: f.z, a: f.a, id: f.id }); this.clear(); return; }
     f.dead = true; this.cancel(f); this.kills++; const g = ENEMIES[f.kind].gold; this.gold += g; this.emit('die', { id: f.id, kind: f.kind, x: f.x, z: f.z, a: f.a, gold: g, frozen: f.frozen > 0 });
-    if (this.rng.next() < 0.17 && this.p.hp < this.p.cap * 0.75) this.drops.push({ id: this.id++, x: f.x, z: f.z, t: 0 });
+    if (this.rng.next() < (this.choice.lastre === 'copia' ? 0.25 : 0.17) && this.p.hp < this.p.cap * 0.75) this.drops.push({ id: this.id++, x: f.x, z: f.z, t: 0 });
   }
   cancel(f) { if (f.tell) { f.tell.dead = true; f.tell = null; } }
   stagger(f, t) { if (f.boss || f.kind === 'corazziere' || f.dead) return; this.cancel(f); f.stun = Math.max(f.stun, t); f.state = 'hunt'; f.cd = Math.max(f.cd, 0.4); }
