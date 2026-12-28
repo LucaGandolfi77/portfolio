@@ -38,10 +38,15 @@ Terza persona con camera rialzata, come davanti a un palcoscenico; scende vicino
 Il Comitato della Buonanotte ti ammazza da mesi, senza risultati. La verità: lo zar Vsevolod è morto da un inverno, e la macchina che lo sostituisce va avanti **con le morti che tu rifiuti**. Non volevano ucciderti, volevano che continuassi a provarci. Le volte che hai detto «No.» rendono più forte l'ultimo boss. Tre scelte lungo la strada (la chiave della Contessa, i fuochisti del treno, la campana del Ministro) e tre finali. Ti aiuta **Dunja**, armaiola, che non crede a niente e soprattutto non a te.
 
 ## Aspetto e suono
-Ottone, velluto rosso, neve blu, luce di gas; l'occulto è **ametista**. Modelli e animazioni in Blender, luce di ogni luogo calcolata in Blender. Bagliori, vapore, scintille, neve, riflessi; niente lampi a ripetizione, scosse riducibili. Musica originale sintetizzata che cresce con lo scontro.
+Ottone, velluto rosso, neve blu, luce di gas; l'occulto è **ametista**. Modelli e animazioni in Blender, luce di ogni luogo calcolata in Blender. Bagliori, vapore, scintille, neve, riflessi; niente lampi a ripetizione, scosse riducibili. Musica originale nello stile delle canzoni russe e moscovite di inizio Novecento, senza citare melodie esistenti: romanza, valzer, canto di fatica, trepak, campane, marcia, častuška. Solo strumenti che esistevano allora, calcolati nel browser (`src/audio/instruments.js`); un solista nella quiete, tutta la banda con i grandi avversari.
+
+## Gli ospiti veri e l'Album
+Una granduchessa quindicenne con la macchina fotografica consegna a Rasputin un anno di ritratti dello zio, lo zar inventato: stessa posa, stesso minuto. Teffi, Achmatova, Majakovskij, Prokof'ev e Malevič lo aiutano lungo la strada. La scelta `lastre`: farle copiare agli artisti (la città lascia più tè nella caldaia) o tenere al sicuro chi le ha scattate (+60 molle).
+
+Regole: chi è esistito davvero **parla soltanto**. Compare accanto a Rasputin durante i dialoghi, se ne va prima del combattimento e non esiste nella simulazione. Le battute sono tutte inventate, senza citazioni di opere. L'Album separa sempre «Vero» da «Inventato nel gioco», e ogni scheda ha una fonte in `FONTI.md`. Le schede si trovano all'inizio di un dialogo, così «Salta» non le fa perdere.
 
 ## Fuori dal progetto
-Personaggi reali oltre a Rasputin, la famiglia imperiale, scene o musiche di film, fumetti, giochi e canzoni su di lui. Nessun sangue, nessun luogo o simbolo di culto reale.
+Personaggi reali tra gli avversari, altri membri della famiglia imperiale nella storia oltre alla granduchessa, scene o musiche di film, fumetti, giochi e canzoni su di lui. Nessun sangue, nessun luogo o simbolo di culto reale.
 
 ## Ordine di lavoro
 Prima il combattimento in una stanza grigia, finché diverte. Poi il Palazzo con la Contessa a qualità finale, che ti mostro. Poi il resto.

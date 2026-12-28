@@ -1,7 +1,7 @@
-import hero, tin, court, beasts, folk, moves
+import hero, tin, court, beasts, folk, moves, guests
 from lib import Animator
 CAST = {'hero': hero.hero, 'guardia': tin.guardia, 'fuciliere': tin.fuciliere, 'valletto': tin.valletto, 'corazziere': tin.corazziere, 'contessa': tin.contessa, 'mastino': beasts.mastino,
-        'velata': court.velata, 'palombaro': court.palombaro, 'ministro': court.ministro, 'maesta': court.maesta, 'corvo': beasts.corvo, 'ammiraglio': beasts.ammiraglio, 'generale': beasts.generale}
+        'velata': court.velata, 'palombaro': court.palombaro, 'ministro': court.ministro, 'maesta': court.maesta, 'corvo': beasts.corvo, 'ammiraglio': beasts.ammiraglio, 'generale': beasts.generale, 'anastasia': guests.anastasia, 'teffi': guests.teffi, 'achmatova': guests.achmatova, 'majakovskij': guests.majakovskij, 'prokofev': guests.prokofev, 'malevic': guests.malevic}
 FACES = {'dunja': court.dunja, 'comitato': court.comitato, 'fuochista': court.fuochista}   # only ever seen as portraits
 RIG = {'hero': lambda: folk.rig(skirt=True, beard=True, needle=True), 'mastino': beasts.hrig, 'corvo': beasts.crig, 'ammiraglio': beasts.arig, 'generale': beasts.grig}
 def rig_of(n): return RIG.get(n, folk.rig)()

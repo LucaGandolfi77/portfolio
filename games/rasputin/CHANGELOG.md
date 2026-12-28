@@ -10,6 +10,26 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Una sottotrama con la granduchessa Anastasia, fotografa e burlona, che ha notato qualcosa di strano nei ritratti dello zio, lo zar inventato.
+- Cinque incontri con persone vissute davvero: Teffi, Anna Achmatova, Majakovskij, Prokof'ev e Malevič, modellati in Blender. Parlano soltanto, non combattono mai.
+- Una nuova scelta: affidare le lastre agli artisti o proteggere chi le ha scattate. Cambia l'ultimo luogo, la ricompensa e l'epilogo.
+- L'Album: tredici fatti veri da trovare giocando, che distinguono sempre il vero dall'inventato. Si apre dal titolo, dalla pausa, dalla bottega e dal finale.
+
+### Changed
+
+- Colonna sonora rifatta: otto brani originali nello stile delle canzoni russe e moscovite di inizio Novecento, dalla romanza al valzer da salone, dal trepak alle campane. La bottega ha ora un brano suo, che esce da un grammofono.
+- Strumenti dell'epoca simulati uno per uno: balalaica, domra, gusli, chitarra russa, bajan, violino, clarinetto, ottoni, coro, pianoforte, campane, cucchiai e tamburello. La melodia si sente anche fuori dagli scontri, e la banda cresce con il combattimento.
+- Nei dialoghi con un ospite la telecamera inquadra entrambi e Rasputin abbassa l'arma.
+- La nota sul titolo e nei finali spiega chi è esistito davvero e che cosa è inventato.
+
+### Fixed
+
+- Con il telefono in orizzontale, o con uno schermo piccolo, la bottega usciva dallo schermo senza scorrere e non si riusciva a ripartire. Ora scorre fino in fondo.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
