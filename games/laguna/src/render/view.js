@@ -4,12 +4,14 @@ import { U, solid, leaf, plain, ghost, haloTexture } from './shade.js';
 import { Sky } from './sky.js';
 import { terrain, water, fixed, plants, horizon } from './land.js';
 import { load, statics, Actor } from './assets.js';
+import { lighten } from './crowd.js';
 import { BELL, NODES, nodeReady, WRECK, ROOM } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import { SPECIES } from '../data/species.js';
 import { OBJECTS } from '../data/items.js';
 import { PEOPLE, FOLK } from '../data/people.js';
-import { SPOTS, BELL_AT } from '../data/quests.js';
+import { BELL_AT } from '../data/quests.js';
+import { FEASTS, POINTS as SPOTS } from '../data/feasts.js';
 
 const SIZE = { olmo: 0.76, ide: 0.93, ettore: 1.06, zeno: 1.05, tosca: 0.97 };
 const V = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t, ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -32,7 +34,7 @@ export class View {
     const o = this.out;
     o.add(terrain()); this.water = water(this.sky); o.add(this.water); o.add(horizon());
     this.hz = o.children[o.children.length - 1];
-    const { inst, tiles } = fixed(this.geo, o); this.tiles = tiles; this.flora = plants(this.geo, o, inst);
+    const { inst, scene } = fixed(this.geo, o); this.scenery = scene; this.flora = plants(this.geo, o, inst);
     this.wheel = new THREE.Mesh(this.geo.ruota, solid); this.wheel.position.set(-13.4, 2.9, -28.25); this.wheel.castShadow = true; o.add(this.wheel);
     this.me = new Actor(this.people, 'custode'); this.scene.add(this.me.root); this.me.play('idle');
     this.boat = new THREE.Mesh(this.geo.barca, solid); this.boat.castShadow = true; this.boat.scale.setScalar(0); o.add(this.boat);
@@ -48,7 +50,7 @@ export class View {
   /** Second wave: furniture, room, animals. */
   async rest(onStep) {
     await statics('oggetti', this.geo); onStep?.(); await statics('stanza', this.geo); onStep?.();
-    const room = new THREE.Mesh(this.geo.stanza, plain); room.receiveShadow = true; this.inn.add(room);
+    const room = new THREE.Mesh(this.geo.stanza, plain); room.receiveShadow = true; this.inn.add(room); this.feasts();
     this.ready2 = true;
     for (const sp of Object.keys(SPECIES)) { await load(sp); onStep?.(); }
   }
@@ -94,6 +96,32 @@ export class View {
     g.strokeStyle = '#2f6f73'; g.lineWidth = 6; g.lineCap = 'round'; for (const y of [-9, 7]) { g.beginPath(); g.moveTo(-17, y); g.quadraticCurveTo(-8, y - 10, 0, y); g.quadraticCurveTo(8, y + 10, 17, y); g.stroke(); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
   }
   ringBell() { this.swing = 7; }
+  /** The square on the four feast nights, and what the tide leaves. Built once, shown when it is time. */
+  feasts() {
+    const [cx, cz] = [W.PLACES.piazza[0], W.PLACES.piazza[1] + 0.6], put = (g, n, x, z, r = 0, y = null, mat = leaf) => { const m = new THREE.Mesh(this.geo[n], mat); m.position.set(x, y ?? W.ground(x, z) - 0.02, z); m.rotation.y = r; m.castShadow = n !== 'f_fiamme'; m.receiveShadow = true; g.add(m); return m; };
+    this.fe = {}; this.feSpot = {};
+    for (const [k, F] of Object.entries(FEASTS)) {
+      const g = this.fe[k] = new THREE.Group(); g.visible = false; this.out.add(g); put(g, { nastri: 'f_palo', lumi: 'f_palo', sale: 'f_pesa', falo: 'f_falo' }[k], cx, cz, k === 'sale' ? 0.35 : 0);
+      for (const [x, z, r] of [[-6.6, -4.2, 1.35], [6.6, -8.2, 0.5], [2.4, 2.9, -0.12]]) { const n = k === 'nastri' || k === 'sale' ? 'f_festoni' : 'f_filo'; put(g, n, x, z, r); if (n === 'f_filo') for (const q of [-1.3, 0, 1.3]) { const h = this.halo(x + Math.cos(r) * q, W.ground(x, z) + 2.1, z - Math.sin(r) * q, 1.7, '#ffb45e', g); h.g.position.set(x + Math.cos(r) * q, W.ground(x, z) + 0.06, z - Math.sin(r) * q); } }
+      if (k === 'falo') { this.fire = put(g, 'f_fiamme', cx, cz, 0, null, plain); this.fire.halo = this.halo(cx, W.ground(cx, cz) + 1.2, cz, 7, '#ff8a3c', g); this.fire.halo.g.position.set(cx, W.ground(cx, cz) + 0.07, cz); }
+      F.at.forEach(([x, z], i) => { const id = `${k}${i}`, S = this.feSpot[id] = { k, x, z };
+        if (k === 'nastri') { S.after = put(g, 'f_barchetta', x, z, i); S.after.halo = this.halo(0, 0.3, 0, 1.6, '#ffbf6a', S.after); S.after.halo.ground = false; }
+        if (k === 'lumi') { S.before = put(g, 'f_paletto', x, z, i); S.after = put(g, 'f_lampioncino', x, z, i); S.after.halo = this.halo(0.29, 1.15, 0, 2.6, '#ffb45e', S.after); S.after.halo.g.position.y = 0.06; }
+        if (k === 'sale') S.after = put(g, 'f_cesta', x, z, i);
+        if (k === 'falo') S.before = put(g, 'f_fascina', x, z, i * 1.3); });
+    }
+    const g = this.out; this.chest = put(g, 'f_cassa', 0, 0, 0.5); this.drift = new THREE.Mesh(this.geo.bottiglia, plain); this.drift.scale.setScalar(1.9); g.add(this.drift); this.shine = this.halo(0, 0, 0, 5, '#6ff0e0'); this.shine.off = true; this.chest.visible = this.drift.visible = false;
+  }
+  feastFrame(dt) {
+    if (!this.fe) return; const sim = this.sim, s = sim.s, now = sim.feastNow(), f = now && s.feasts[now], done = f && f.day === s.day ? f.done : [], t = this.t, wy = sim.waterY;
+    for (const [k, g] of Object.entries(this.fe)) g.visible = k === now;
+    if (now) for (const [id, S] of Object.entries(this.feSpot)) if (S.k === now) { const d = done.includes(id); if (S.before) S.before.visible = !d; if (S.after) { S.after.visible = d; if (S.after.halo) S.after.halo.off = !d; if (d && now === 'nastri') { S.go = Math.min(1, (S.go || 0) + dt * 0.03); const x = S.x - S.go * 4 + Math.sin(t * 0.2 + S.z) * 0.4, z = S.z + S.go * 6; S.after.position.set(x, Math.max(wy, W.ground(x, z)) + 0.02 + Math.sin(t * 1.6 + S.z) * 0.02, z); S.after.rotation.y = 0.6 + Math.sin(t * 0.3 + S.z) * 0.4; } else S.go = 0; } }
+    if (now === 'falo') { const k = done.length / 3, h = (0.3 + 0.75 * k) * (1 + 0.1 * Math.sin(t * 9) + 0.05 * Math.sin(t * 23)); this.fire.visible = k > 0; this.fire.halo.off = k === 0; this.fire.scale.set(0.5 + 0.5 * k, h, 0.5 + 0.5 * k); this.fire.rotation.y = Math.sin(t * 5) * 0.2; this.fire.halo.m.scale.setScalar(4 + 4 * k); if (k > 0 && Math.random() < dt * 9 * k) this.puff(this.fire.position.x, this.fire.position.y + 1.4, this.fire.position.z, '#ffb45e', 1, 1.9, 0.12); }
+    const T = s.tide && SPOTS[s.tide], kind = s.tide?.slice(0, -1), up = T && sim.spotReady(s.tide), g = T && W.ground(T.x, T.z);
+    this.chest.visible = kind === 'cassa' && up; this.drift.visible = kind === 'foglio' && up; this.shine.off = !(kind === 'lucciola' && up); if (!up) return;
+    if (kind === 'cassa') this.chest.position.set(T.x, g - 0.06, T.z); else if (kind === 'foglio') { this.drift.position.set(T.x, Math.max(g, wy) - 0.12 + Math.sin(t * 1.4) * 0.04, T.z); this.drift.rotation.set(0.5 + Math.sin(t * 0.9) * 0.15, t * 0.2, 0.4); }
+    else { this.shine.m.position.set(T.x, wy + 0.1, T.z); this.shine.g.position.set(T.x, wy + 0.05, T.z); this.shine.g.scale.setScalar(4 + Math.sin(t) * 0.5); if (Math.random() < dt * 5) { const a = Math.random() * 6.28, r = Math.random() * 2.4; this.puff(T.x + Math.sin(a) * r, wy + 0.05, T.z + Math.cos(a) * r, '#9ff8ec', 1, 0.3, 0.2); } }
+  }
   missions(dt) {
     const sim = this.sim, s = sim.s, open = sim.spotsOpen(), t = this.t, wy = sim.waterY, near = (x, z, d) => Math.hypot(x - this.at.x, z - this.at.z) < d;
     for (const [k, m] of Object.entries(this.spotMesh)) { const S = SPOTS[k], show = S.show; m.visible = near(S.x, S.z, 60) && (show === 'always' || (show === 'wanted' ? k in open : show === 'after' ? sim.spotDone(k) : false)); if (k === 'paratoia') m.rotation.z = sim.spotDone(k) || !(k in open) ? 0 : 0.28; }
@@ -108,8 +136,6 @@ export class View {
     else if (dug) { const g = W.ground(F.x, F.z), up = tied ? Math.max(g + 0.72, wy + 0.12) : g + 0.72, fl = up > g + 0.8; B.position.set(F.x, up, F.z - (tied ? 0 : 0.6)); B.rotation.set(fl ? Math.sin(t * 0.9) * 0.04 : 0.2, 0.5, fl ? Math.sin(t * 1.2) * 0.05 : 0.42); }
     this.sail.visible = !!s.flags.vela; this.sail.rotation.y = Math.sin(t * 0.8) * 0.05;
     const k = s.flags.faro ? U.glow.value : 0; this.beam.visible = k > 0.3; this.beam.material.uniforms.k.value = Math.max(0, k - 0.3) * 1.4; this.beam.rotation.y = t * 6.2832 / 22; this.lamp.off = !s.flags.faro;
-    // far things are not worth a draw call
-    this.tileT = (this.tileT || 0) - dt; if (this.tileT < 0 || this.cine) { this.tileT = 0.25; for (const q of this.tiles) q.m.visible = !q.none && Math.hypot(q.x - this.at.x, q.z - this.at.z) < q.far * (this.wide > 0 || this.cine ? 1.5 : 1); }
   }
   weather() {
     const n = 420, p = new Float32Array(n * 6), k = new Float32Array(n * 2);
@@ -133,7 +159,8 @@ export class View {
   setTier(t) {
     this.tier = Math.max(0, Math.min(TIERS.length - 1, t)); const T = TIERS[this.tier];
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, T.px)); this.sky.shadows(T.sh);
-    if (this.flora) for (const l of Object.values(this.flora)) for (const m of l) { m.userData.full ??= m.count; m.count = Math.round(m.userData.full * T.plants); }
+    if (this.flora) for (const l of Object.values(this.flora)) for (const c of l) c.density = T.plants;
+    if (this.scenery) this.scenery.last[0] = 1e9;
     this.resize();
   }
   resize() {
@@ -158,8 +185,8 @@ export class View {
     U.wet.value = sim.waterY > U.wet.value ? sim.waterY : Math.max(sim.waterY, U.wet.value - dt * 0.018);
     this.water.position.y = sim.waterY; this.water.material.uniforms.uFlow.value = lerp(this.water.material.uniforms.uFlow.value, sim.waterY === W.LEVEL_Y[s.level] ? 0 : 1, Math.min(1, dt * 2));
     this.out.visible = !p.in; this.inn.visible = p.in;
-    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt);
-    this.camera(dt, calm);
+    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt); this.feastFrame(dt);
+    this.camera(dt, calm); if (!p.in) this.scenery.update(this.cam, this.at, this.wide > 0 || this.cine ? 1.5 : 1);
     this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at);
     if (p.in) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
     this.hz.material.color.copy(this.sky.hor).lerp(this.sky.deep, 0.42); this.hz.position.set(this.at.x, 0, this.at.z);
@@ -190,6 +217,7 @@ export class View {
     const sim = this.sim, map = { gather: 'gather', rake: 'rake', mend: 'mend', sit: 'sit', look: 'look', idle: 'idle', talk: 'talk', react: 'react', walk: 'walk' };
     for (const id of FOLK) {
       const f = sim.folk[id], a = this.actors[id]; const off = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 52; a.root.visible = !f.hidden && !off; a.boat.visible = !f.hidden && f.boat && !off; if (f.hidden) { a.fresh = true; if (a.mark) a.mark.visible = false; if (a.stool) a.stool.visible = false; continue; }
+      a.mesh.low = Math.hypot(f.x - this.cam.position.x, f.z - this.cam.position.z) > 24;
       const y = this.footY(f.x, f.z, f.boat) + (f.boat ? 0.12 : 0), far = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 26;
       if (a.fresh || Math.hypot(a.root.position.x - f.x, a.root.position.z - f.z) > 4) { a.root.position.set(f.x, y, f.z); a.fresh = false; }
       a.root.position.x = lerp(a.root.position.x, f.x, Math.min(1, dt * 14)); a.root.position.z = lerp(a.root.position.z, f.z, Math.min(1, dt * 14)); a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 9));
@@ -222,7 +250,7 @@ export class View {
       if (f.state === 'flee') { a.up = (a.up || 0) + dt; y = (a.y0 ?? y) + (['wader', 'bird', 'fly', 'swan'].includes(S.rig) ? a.up * 2.1 : S.home === 'acqua' ? -a.up * 0.5 : 0); } else a.y0 = y;
       a.grow = Math.min(1, a.grow + dt * 1.6); const sc = a.grow * (f.sp === 'granchio' || f.sp === 'libellula' ? 1.7 : f.sp === 'cavalluccio' || f.sp === 'martino' ? 1.6 : 1.3) * (f.state === 'flee' ? Math.max(0, Math.min(1, f.t / 0.7)) : 1);
       A.root.position.set(f.x, y, f.z); A.root.scale.setScalar(sc); A.root.rotation.y = ang(A.root.rotation.y, f.dir, Math.min(1, dt * 5));
-      if (Math.hypot(f.x - this.at.x, f.z - this.at.z) < 24) { A.play(f.state === 'flee' ? 'flee' : f.state === 'move' ? 'move' : 'idle'); A.mixer.update(dt); A.root.visible = true; } else A.root.visible = false;
+      if (Math.hypot(f.x - this.at.x, f.z - this.at.z) < 24) { A.play(this.habit(a, f, A), { fade: f.state === 'flee' ? 0.2 : 0.45, offset: f.state === 'idle' && a.habit === 'idle' ? Math.random() * 4 : 0 }); A.mixer.update(dt); A.root.visible = true; } else A.root.visible = false;
     }
     for (const [id, a] of this.fauna) if (!seen.has(id)) { a.dead = true; a.actor?.dispose(); this.fauna.delete(id); }
   }
@@ -230,14 +258,14 @@ export class View {
     const sim = this.sim, s = sim.s, p = s.player;
     for (const n of NODES) { const m = this.nodeMesh[n.id]; m.visible = Math.hypot(n.x - this.at.x, n.z - this.at.z) < 34 && (nodeReady(s, n) || (n.type === 'rete' && !s.taken[n.id])); }
     this.bottle.visible = sim.step === 'relitto';
-    if (this.flora.limonio[0].userData.s !== s.season) { this.flora.limonio[0].userData.s = s.season; for (const q of this.tiles) { if (this.flora.limonio.includes(q.m)) q.none = s.season === 3; if (this.flora.astro.includes(q.m)) q.none = s.season !== 2 && s.season !== 1; } this.tileT = 0; }
+    if (this.floraS !== s.season) { this.floraS = s.season; for (const c of this.flora.limonio) c.none = s.season === 3; for (const c of this.flora.astro) c.none = s.season !== 2 && s.season !== 1; this.scenery.last[0] = 1e9; }
     this.wheel.rotation.z = lerp(this.wheel.rotation.z, this.wheelSpin, Math.min(1, dt * 1.4));
     this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
     if (this.ready2) {
       const keep = new Set();
       for (const o of s.placed) {
         keep.add(o.id); let m = this.placed.get(o.id); const key = `${o.x},${o.z},${o.r},${o.in}`;
-        if (!m) { m = new THREE.Group(); const O = OBJECTS[o.k], b = new THREE.Mesh(this.geo['o_' + o.k], leaf); b.castShadow = b.receiveShadow = true; m.add(b); if (O.spins) { m.spin = new THREE.Mesh(this.geo.o_banderuola_p, solid); m.spin.castShadow = true; m.add(m.spin); } if (O.glow) { const h = o.k === 'lanterna' ? 1.55 : o.k === 'fanale' ? 1.35 : o.k === 'stufa' ? 0.45 : 0.35; m.halo = this.halo(o.k === 'lanterna' ? 0.24 : 0, h, o.k === 'stufa' ? 0.5 : 0, o.k === 'lanterna' ? 2.4 : 1.8, O.glow, m); m.halo.g.position.y = 0.05; } (o.in ? this.inn : this.out).add(m); m.pop = 0; m.k = o; this.placed.set(o.id, m); }
+        if (!m) { m = new THREE.Group(); const O = OBJECTS[o.k], b = new THREE.Mesh(this.geo['o_' + o.k], leaf); b.castShadow = b.receiveShadow = true; m.add(b); if (O.spins) { m.spin = new THREE.Mesh(this.geo.o_banderuola_p, solid); m.spin.castShadow = true; m.add(m.spin); } if (O.glow) { const h = o.k === 'lanterna' ? 1.55 : o.k === 'fanale' ? 1.35 : o.k === 'stufa' ? 0.45 : o.k === 'lampioncino' ? 1.06 : o.k === 'braciere' ? 0.7 : 0.35; m.halo = this.halo(o.k === 'lanterna' ? 0.24 : o.k === 'lampioncino' ? 0.26 : 0, h, o.k === 'stufa' ? 0.5 : 0, o.k === 'lanterna' ? 2.4 : 1.8, O.glow, m); m.halo.g.position.y = 0.05; } (o.in ? this.inn : this.out).add(m); m.pop = 0; m.k = o; this.placed.set(o.id, m); }
         if (m.key !== key) { m.key = key; m.pop = 0; m.position.set(o.x, o.in ? 0 : W.ground(o.x, o.z), o.z); m.rotation.y = o.r; (o.in ? this.inn : this.out).add(m); }
         if (OBJECTS[o.k].floats && !o.in) { m.position.y = Math.max(W.ground(o.x, o.z) + 0.24, sim.waterY); m.rotation.z = sim.waterY > W.ground(o.x, o.z) + 0.2 ? Math.sin(this.t * 1.5) * 0.1 : 0.35; }
         if (m.pop < 1) { m.pop = Math.min(1, m.pop + dt * 3); const q = m.pop, e = 1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2; m.scale.setScalar(Math.max(0.01, e)); }
@@ -287,6 +315,13 @@ export class View {
   folkAt(id) { return this.actors[id].root.position; }
   reveal(done) { this.cine = { t: 0, dur: 11.5, done, keys: [[-13.5, -27, 2.5, 11, 0.3, -0.35], [2, 6, 0, 34, 0.5, -0.25], [5, 13, -0.5, 36, 0.5, 0], [9, 15, -1, 24, 0.42, 0.25]] }; }
   /** Small picture of a model, drawn with the game's own renderer. sketch 1..3: ink only, light wash, full colour. */
+  /** What an animal is doing: it freezes when it hears you, and now and then a pause becomes a meal. */
+  habit(a, f, A) {
+    if (f.state !== a.state) { a.state = f.state; a.meal = f.state === 'idle' && !!A.clips.feed && Math.random() < 0.6; }
+    if (f.state === 'flee' || f.state === 'move') return (a.habit = f.state);
+    if (A.clips.alert && f.fear > (a.habit === 'alert' ? 0.12 : 0.34)) return (a.habit = 'alert');
+    return (a.habit = a.meal ? 'feed' : 'idle');
+  }
   async icon(id, sketch = 0) {
     this.icons ||= new Map(); const key = id + sketch; if (this.icons.has(key)) return this.icons.get(key);
     const job = (async () => {
@@ -296,7 +331,7 @@ export class View {
       else if (pre === 'o:') { if (!this.geo['o_' + name]) return ''; ob = new THREE.Mesh(this.geo['o_' + name], leaf); }
       else if (pre === 'p:') { act = new Actor(this.people, name); act.play('idle'); act.mixer.update(0.1); ob = act.root; face = true; side = 0.35; }
       else if (PL[name] && !pre) ob = new THREE.Mesh(this.geo[PL[name]], leaf);
-      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(name === 'delfino' ? 4.1 : 0.4); ob = act.root; side = 0.95; }
+      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(name === 'delfino' ? 7.1 : 0.4); ob = act.root; side = 0.95; }
       const sc = this.iconScene ||= (() => { const q = new THREE.Scene(); q.add(new THREE.HemisphereLight('#ffffff', '#a89a86', 2.1)); const d = new THREE.DirectionalLight('#fff3dc', 2.4); d.position.set(2, 4, 3); q.add(d); return q; })();
       sc.add(ob); ob.updateMatrixWorld(true);
       if (face) box.set(new V(-0.3, 1.3, -0.3), new V(0.3, 2.02, 0.3)); else if (act) { const m = act.mesh; m.skeleton.update(); m.computeBoundingBox(); box.copy(m.boundingBox).applyMatrix4(m.matrixWorld); } else box.setFromObject(ob);

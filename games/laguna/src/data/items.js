@@ -44,6 +44,10 @@ export const OBJECTS = {
   conchigliera: { it: 'Mosaico di conchiglie', en: 'Shell mosaic', cost: { conchiglia: 4, creta: 1 }, knots: 3, by: 'zeno', r: 0.9, flat: true },
   arnia: { it: 'Arnia dipinta', en: 'Painted hive', cost: { legno: 3, miele: 1 }, knots: 3, by: 'tosca', r: 0.45 },
   arco: { it: 'Arco di fiori', en: 'Flower arch', cost: { legno: 3, fiore: 3 }, knots: 4, by: 'tosca', r: 0.9, flat: true },
-  cannocchiale: { it: 'Cannocchiale di Nives', en: "Nives's spyglass", cost: null, knots: 0, by: 'nives', r: 0.45 }
+  cannocchiale: { it: 'Cannocchiale di Nives', en: "Nives's spyglass", cost: null, knots: 0, by: 'nives', r: 0.45 },
+  nastri: { it: 'Palo dei nastri', en: 'Ribbon pole', cost: null, knots: 0, r: 0.35 },
+  lampioncino: { it: 'Lampioncino storto', en: 'Crooked lantern', cost: null, knots: 0, r: 0.32, glow: '#ffb45e' },
+  cestasale: { it: 'Cesta della sagra', en: 'Salt fair basket', cost: null, knots: 0, r: 0.4 },
+  braciere: { it: 'Braciere del falò', en: 'Bonfire brazier', cost: null, knots: 0, r: 0.45, glow: '#ff7a3c' }
 };
 export const KNOWN = Object.keys(OBJECTS).filter((k) => OBJECTS[k].cost && !OBJECTS[k].knots);

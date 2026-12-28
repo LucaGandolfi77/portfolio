@@ -29,7 +29,7 @@ Bruna, salinaia, sbrigativa. Ettore, suo fratello, porta la posta e canta male; 
 Tutto modellato in Blender con script. Persone **alte e sottili**, teste piccole, cappotti a campana, come marionette di legno dipinte a tempera: l'opposto dei personaggi tozzi con la testa grande. Colori di laguna: bianco sale, ocra, rosso ossido, verde petrolio, cielo rosa. Acqua vera con riva e schiuma a ogni livello, vento nelle canne, ombre morbide.
 
 ## Dentro
-10 abitanti con orari, 14 zone, 10 materiali, 29 oggetti da costruire o ricevere, 24 voci nel quaderno, 16 missioni, 4 stagioni, meteo, casa da arredare, tutorial, italiano e inglese, testo grande, movimento ridotto, comandi per mancini, uso senza rete.
+10 abitanti con orari, 14 zone, 10 materiali, 33 oggetti da costruire o ricevere, 24 voci nel quaderno, 16 missioni, 4 stagioni, meteo, casa da arredare, tutorial, italiano e inglese, testo grande, movimento ridotto, comandi per mancini, uso senza rete.
 
 ## Versione 0.2: la laguna di fuori
 La mappa passa da 96 a 144 metri di lato. La laguna di prima è rimasta dov'era, metro per metro: le partite in corso continuano. Attorno ci sono sette posti nuovi, ognuno legato a un'acqua: l'Isola del Faro e il Lido delle Conchiglie oltre la diga, l'Isola delle Arnie, l'Isola degli Aironi, lo Squero, Valle Storta con le passerelle da pesca e Borgo Sotto, un paese che affiora solo con l'acqua bassa. Tre abitanti nuovi: Dora, maestra d'ascia; Zeno, guardiano del faro; Tosca, api e cera.
@@ -40,6 +40,22 @@ Le missioni sono dati (`src/data/quests.js`), con tappe in ordine: parlare, port
 - **Missioni del paese**, dodici secondarie: battello postale (viaggi veloci), vela (barca più svelta), museo, censimento, api, cena e altre.
 
 Il quaderno ha una pagina Missioni con la tappa in corso e un segnalino da seguire. Nessuna missione scade.
+
+## Versione 0.3: riempire bene quello che c'è
+- **Animali.** Hanno cinque modi: quiete, passo, pasto, allarme, fuga. Gli uccelli portano due paia di ali, chiuse e aperte: i movimenti ne rimpiccioliscono uno e fanno crescere l'altro.
+- **Lontananza.** Ogni modello ha un gemello leggero nello stesso file: serve da lontano e per le ombre.
+- **Suoni.** `src/app/places.js` ha una voce per ogni zona: un fondo filtrato e pochi richiami radi. Tutto è generato e misurato, ma va ancora ascoltato da una persona.
+- **Anno.** Una festa per stagione e ciò che lascia la marea, solo dopo il finale. Niente si perde saltando una festa.
+- **Ritmo**, misurato con `node scripts/pace.mjs`: soglie fissate prima di guardare.
+
+| | soglia | 0.2 | 0.3 |
+|---|---|---|---|
+| tratto più lungo senza incontri | 45 s | 28 s | 28 s |
+| tempo passato a camminare | 60% | 54% | 54% |
+| richieste aperte insieme | 6 | 13 | 6 |
+| missioni offerte insieme | 3 | 10 | 3 |
+
+Il giocatore automatico va dritto alla meta e usa il battello quando conviene: una persona ci mette di più. La misura dice dove il gioco potrebbe annoiare, non se diverte.
 
 ## Tagliato
 Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e modellare il terreno, voci recitate.
