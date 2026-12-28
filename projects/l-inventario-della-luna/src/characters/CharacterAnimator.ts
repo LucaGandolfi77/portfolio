@@ -54,6 +54,28 @@ const SPEAKER_TO_ACTOR: Record<string, string> = {
   DIMENTICATORE: 'dimenticatore',
 };
 
+/**
+ * Gesture weight over its life: a small counter-move (anticipation), a fast
+ * rise that overshoots, a settle, a hold and a soft release.
+ * Negative values push the pose the other way for the anticipation.
+ */
+export function gestureEnvelope(progress: number, seconds: number): number {
+  const p = clamp01(progress);
+  // keep anticipation ~0.18 s and the attack ~0.35 s whatever the gesture length
+  const len = Math.max(0.6, seconds);
+  const a = Math.min(0.2, 0.18 / len);
+  const r = Math.min(0.3, 0.35 / len);
+  if (p < a) return -0.14 * Math.sin((p / a) * Math.PI);
+  if (p < a + r) {
+    const u = (p - a) / r;
+    const c = 1.9;
+    return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+  }
+  const release = 1 - smoothstep(0.84, 1, p);
+  const settle = Math.exp(-(p - a - r) * len * 4) * Math.sin((p - a - r) * len * 9) * 0.04;
+  return (1 + settle) * release;
+}
+
 interface ActorTrack {
   actor: StageActor;
   actions: CompiledAction[];
@@ -244,9 +266,7 @@ export class CharacterAnimator {
   ): { action: ActionName | null; progress: number; weight: number } {
     if (!action) return { action: null, progress: 0, weight: 0 };
     const progress = clamp01((time - action.start) / Math.max(0.001, action.end - action.start));
-    const fadeIn = smoothstep(0, 0.12, progress);
-    const fadeOut = 1 - smoothstep(0.88, 1, progress);
-    return { action: action.action, progress, weight: fadeIn * fadeOut };
+    return { action: action.action, progress, weight: gestureEnvelope(progress, action.end - action.start) };
   }
 
   private computeLook(

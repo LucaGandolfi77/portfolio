@@ -1,5 +1,23 @@
 # Casa Anolini
 
+## [2.1.0] - 2026-12-27
+
+### Added
+
+- A cena si mangia: ogni tocco sul piatto è un boccone, il brodo cala e alla fine il piatto è pulito. Con la tastiera si usa la barra spaziatrice. Il piatto resta com'era anche ricaricando la pagina.
+
+### Changed
+
+- La sera è più calda: una luce morbida anche davanti, così piatto e formaggio non restano al buio.
+- Il vetro appannato lascia intravedere i pioppi, la neve e la casa con le finestre accese.
+- Il formaggio grattugiato cade in riccioli sottili e si posa sulla pasta. Rifatte le foto del quaderno.
+
+### Fixed
+
+- Segni neri sulla tovaglia nella scena della cena.
+- Fori grigi nella sfoglia tagliata: ora il sole arriva sul tagliere.
+- Macchia rossa nel cucchiaio e schiumarola tagliata dal bordo dello schermo.
+
 ## [2.0.0] - 2026-12-26
 
 Gioco rifatto per essere più calmo e più tattile.

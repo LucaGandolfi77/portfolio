@@ -22,6 +22,41 @@ interface Limb {
   base: THREE.Euler;
 }
 
+interface FacePart {
+  node: THREE.Object3D;
+  position: THREE.Vector3;
+  scale: THREE.Vector3;
+  rotation: THREE.Euler;
+  /** +1 / -1 for left/right parts (from the `1` / `-1` name suffix), 0 if centred. */
+  side: number;
+}
+
+interface FaceRig {
+  eyes: FacePart[];
+  pupils: FacePart[];
+  lids: FacePart[];
+  mouth: FacePart[];
+  lowerLip: FacePart[];
+  jaw: FacePart[];
+  brows: FacePart[];
+  /** Typical eye size, used to scale pupil travel and lid drop. */
+  eyeSize: number;
+}
+
+/** Cheap deterministic hash in [0, 1). */
+function hash01(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Expression targets: -1..1 brow raise, 0..1 eye openness bias, 0..1 mouth, brow tilt. */
+interface Expression {
+  brow: number;
+  browTilt: number;
+  squint: number;
+  mouth: number;
+}
+
 export class BlenderActor extends StageActor {
   private readonly model: THREE.Group;
   private readonly phase: number;
@@ -38,6 +73,9 @@ export class BlenderActor extends StageActor {
   private legs: Limb[] = [];
   private rings: Limb[] = [];
   private eyeGlow: THREE.Object3D | null = null;
+  private face: FaceRig | null = null;
+  private capeLag = 0;
+  private lastTime = 0;
   private readonly blob: THREE.Mesh | null = null;
   private readonly blobBaseWidth: number = 1.3;
   private readonly blobBaseDepth: number = 0.9;
@@ -145,6 +183,184 @@ export class BlenderActor extends StageActor {
       this.armL = [];
       this.armR = [];
     }
+    this.face = this.buildFace();
+  }
+
+  private facePart(node: THREE.Object3D): FacePart {
+    const match = node.name.match(/(-?1)$/);
+    return {
+      node,
+      position: node.position.clone(),
+      scale: node.scale.clone(),
+      rotation: node.rotation.clone(),
+      side: match ? Math.sign(Number(match[1])) : 0,
+    };
+  }
+
+  private buildFace(): FaceRig | null {
+    const all: THREE.Object3D[] = [];
+    this.model.traverse((node) => {
+      if (node.name) all.push(node);
+    });
+    const pick = (re: RegExp) => all.filter((node) => re.test(node.name)).map((node) => this.facePart(node));
+    const rig: FaceRig = {
+      eyes: pick(/_(EyeWhite|Eye|Iris|Pupil|EyeGlint)-?1$|^Dim_Eye(Glow|Iris|Pupil|Spark)$/),
+      pupils: pick(/_(Pupil|Iris|Eye)-?1$|^Dim_Eye(Iris|Pupil|Spark)$/),
+      lids: pick(/_Eyelid-?1$|^Dim_EyeLowerLid$/),
+      mouth: pick(/_Mouth$|_Smile$|^Dim_MouthGlow$/),
+      lowerLip: pick(/_LowerLip$/),
+      jaw: pick(/^Dim_LowerJaw$/),
+      brows: pick(/_Brow-?1$|_MoonBrow$|^Dim_EyeBrowRidge$/),
+      eyeSize: 0.05,
+    };
+    const whites = rig.eyes.filter((part) => /EyeWhite|EyeGlow/.test(part.node.name));
+    if (whites.length) {
+      const box = new THREE.Box3().setFromObject(whites[0].node);
+      const size = box.getSize(new THREE.Vector3());
+      rig.eyeSize = Math.max(0.02, Math.max(size.x, size.y) / Math.max(0.0001, this.model.scale.x));
+    }
+    const any = rig.eyes.length + rig.mouth.length + rig.brows.length;
+    return any > 0 ? rig : null;
+  }
+
+  private resetFace(): void {
+    if (!this.face) return;
+    for (const group of [this.face.eyes, this.face.lids, this.face.mouth, this.face.lowerLip, this.face.jaw, this.face.brows]) {
+      for (const part of group) {
+        part.node.position.copy(part.position);
+        part.node.scale.copy(part.scale);
+        part.node.rotation.copy(part.rotation);
+      }
+    }
+  }
+
+  /** Blink weight 0..1 at time t: irregular, deterministic, ~every 3–6 s. */
+  private blinkAt(t: number): number {
+    const slot = Math.floor((t + this.phase * 3.1) / 0.5);
+    for (let k = 0; k < 2; k += 1) {
+      const index = slot - k;
+      // about one blink every ~9 half-second slots, plus double blinks now and then
+      if (hash01(index * 1.37 + this.phase) > 0.11) continue;
+      const start = index * 0.5 - this.phase * 3.1 + hash01(index + 9.1) * 0.3;
+      const u = (t - start) / 0.16;
+      if (u >= 0 && u <= 1) return Math.sin(u * Math.PI);
+    }
+    return 0;
+  }
+
+  private expressionFor(state: ActorAnimationState): Expression {
+    const e: Expression = { brow: 0, browTilt: 0, squint: 0, mouth: 0 };
+    switch (state.emotion) {
+      case 'wild':
+        e.brow = -0.5;
+        e.browTilt = -0.6;
+        break;
+      case 'sad':
+        e.browTilt = 0.5;
+        e.squint = 0.25;
+        break;
+      case 'wise':
+        e.squint = 0.2;
+        break;
+      case 'joyful':
+        e.brow = 0.15;
+        break;
+      default:
+        break;
+    }
+    const w = Math.max(0, state.transientWeight);
+    switch (state.transient) {
+      case 'shock':
+        e.brow += 1.0 * w;
+        e.squint -= 0.35 * w;
+        e.mouth += 0.7 * w;
+        break;
+      case 'laugh':
+        e.brow += 0.4 * w;
+        e.squint += 0.6 * w;
+        e.mouth += 0.6 * w;
+        break;
+      case 'cry':
+      case 'sigh':
+      case 'wipe_tear':
+        e.browTilt += 0.9 * w;
+        e.squint += 0.45 * w;
+        break;
+      case 'tremble':
+      case 'raise_arms':
+        if (state.emotion === 'wild') {
+          e.brow -= 0.4 * w;
+          e.browTilt -= 0.5 * w;
+          e.mouth += 0.5 * w;
+        } else {
+          e.brow += 0.5 * w;
+        }
+        break;
+      case 'look':
+      case 'point':
+      case 'point_up':
+        e.brow += 0.35 * w;
+        break;
+      case 'sniff':
+        e.squint += 0.5 * w;
+        break;
+      default:
+        break;
+    }
+    return e;
+  }
+
+  private animateFace(state: ActorAnimationState): void {
+    const rig = this.face;
+    if (!rig) return;
+    const t = state.time;
+    const expr = this.expressionFor(state);
+    const s = rig.eyeSize;
+
+    // eyes: blink + squint (scale on Y around each part's own centre)
+    const blink = this.blinkAt(t);
+    const open = Math.max(0.08, 1 - Math.max(blink, Math.max(0, expr.squint) * 0.55));
+    const wide = 1 + Math.max(0, -expr.squint) * 0.25;
+    for (const part of rig.eyes) {
+      part.node.scale.y = part.scale.y * open * wide;
+    }
+    for (const part of rig.lids) {
+      part.node.position.y = part.position.y - (1 - open) * s * 0.6;
+    }
+
+    // pupils follow the eye line (look yaw/pitch are in radians, head-relative)
+    const gazeX = THREE.MathUtils.clamp(state.lookYaw * 1.6, -1, 1);
+    const gazeY = THREE.MathUtils.clamp(-state.lookPitch * 1.6, -1, 1);
+    // small saccades so a held look never freezes
+    const saccadeSlot = Math.floor((t + this.phase) / 1.3);
+    const sx = (hash01(saccadeSlot * 3.7 + this.phase) - 0.5) * 0.3;
+    const sy = (hash01(saccadeSlot * 5.3 + this.phase) - 0.5) * 0.2;
+    for (const part of rig.pupils) {
+      part.node.position.x = part.position.x + (gazeX + sx) * s * 0.22;
+      part.node.position.y = part.position.y + (gazeY + sy) * s * 0.14;
+    }
+
+    // brows: raise/lower and tilt (inner corner up = sad, down = angry)
+    for (const part of rig.brows) {
+      part.node.position.y = part.position.y + expr.brow * s * 0.35;
+      part.node.rotation.z = part.rotation.z + part.side * expr.browTilt * 0.28;
+    }
+
+    // mouth: syllable-like opening while speaking, plus expression
+    const syllable = state.talk > 0.01
+      ? state.talk * (0.35 + 0.65 * Math.abs(Math.sin(t * 10.5 + Math.sin(t * 3.7) * 1.4)))
+      : 0;
+    const openMouth = Math.min(1, syllable + expr.mouth * 0.6);
+    for (const part of rig.mouth) {
+      part.node.scale.y = part.scale.y * (1 + openMouth * 1.6);
+      part.node.position.y = part.position.y - openMouth * s * 0.18;
+    }
+    for (const part of rig.lowerLip) {
+      part.node.position.y = part.position.y - openMouth * s * 0.35;
+    }
+    for (const part of rig.jaw) {
+      part.node.rotation.x = part.rotation.x + openMouth * 0.16;
+    }
   }
 
   private resetLimbs(): void {
@@ -168,6 +384,10 @@ export class BlenderActor extends StageActor {
     const t = state.time;
     const base = state.base;
     this.resetLimbs();
+    this.resetFace();
+    this.animateFace(state);
+    const dt = Math.min(0.1, Math.max(0, t - this.lastTime));
+    this.lastTime = t;
 
     let bobY = 0;
     let baseY = 0;
@@ -268,6 +488,13 @@ export class BlenderActor extends StageActor {
     // --- idle breathing & look -------------------------------------------
     bobY += Math.sin(t * 1.45 + this.phase) * (this.kind === 'whale' ? 0.03 : 0.025);
     swayY += Math.sin(t * 0.55 + this.phase) * 0.04;
+    if (base === 'idle' && this.kind === 'human') {
+      // slow weight shift from one leg to the other
+      leanZ += Math.sin(t * 0.37 + this.phase) * 0.022;
+      for (let i = 0; i < this.legs.length; i += 1) {
+        this.legs[i].node.rotation.z += Math.sin(t * 0.37 + this.phase) * 0.03 * (i % 2 === 0 ? 1 : -1);
+      }
+    }
     if (base === 'idle' && (this.kind === 'human' || this.kind === 'mount')) {
       this.rotateArms(this.armL, Math.sin(t * 1.45 + this.phase) * 0.04, 0);
       this.rotateArms(this.armR, Math.sin(t * 1.45 + this.phase + 1) * 0.04, 0);
@@ -283,10 +510,19 @@ export class BlenderActor extends StageActor {
     // --- talk -------------------------------------------------------------
     if (state.talk > 0.01) {
       const k = state.talk;
-      if (this.head) this.head.node.rotation.x += Math.sin(t * 15) * 0.055 * k;
-      bobY += Math.abs(Math.sin(t * 12)) * 0.018 * k;
-      this.rotateArms(this.armL, -0.15 * k + Math.sin(t * 9) * 0.06 * k, -0.08 * k);
-      this.rotateArms(this.armR, -0.2 * k + Math.sin(t * 9 + 1) * 0.07 * k, 0.08 * k);
+      // beats of emphasis: a head nod and a hand accent every ~0.7–1.2 s, not a constant wobble
+      const beatSlot = Math.floor((t + this.phase) / 0.9);
+      const beatU = ((t + this.phase) / 0.9) % 1;
+      const accent = hash01(beatSlot * 2.3 + this.phase) > 0.35 ? Math.sin(Math.min(1, beatU / 0.45) * Math.PI) : 0;
+      if (this.head) {
+        this.head.node.rotation.x += (accent * 0.07 - 0.015) * k;
+        this.head.node.rotation.z += Math.sin(t * 1.3 + this.phase) * 0.03 * k;
+      }
+      bobY += accent * 0.012 * k;
+      const hand = hash01(beatSlot * 7.1) > 0.5 ? this.armR : this.armL;
+      this.rotateArms(this.armL, -0.12 * k, -0.06 * k);
+      this.rotateArms(this.armR, -0.16 * k, 0.06 * k);
+      this.rotateArms(hand, -accent * 0.28 * k, 0);
     }
 
     // --- transient gestures ----------------------------------------------
@@ -397,8 +633,12 @@ export class BlenderActor extends StageActor {
 
     // --- capes ------------------------------------------------------------
     if (this.cape) {
+      // the cape trails the body: it lags behind lean changes and settles afterwards
+      const drive = (state.moving ? 0.24 : 0) + (base === 'fly' ? 0.35 : 0) - leanX * 0.8;
+      const follow = dt > 0 ? 1 - Math.exp(-dt * 3.2) : 1;
+      this.capeLag += (drive - this.capeLag) * follow;
       this.cape.node.rotation.x +=
-        Math.sin(t * 1.7 + this.phase) * 0.05 + (state.moving ? 0.24 : 0) + (base === 'fly' ? 0.35 : 0);
+        Math.sin(t * 1.7 + this.phase) * 0.05 + this.capeLag;
       this.cape.node.rotation.z += Math.sin(t * 1.1 + this.phase) * 0.025;
     }
 

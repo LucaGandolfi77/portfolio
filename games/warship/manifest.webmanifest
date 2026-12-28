@@ -1,12 +1,12 @@
 {
   "id": "./",
-  "name": "Warship Battle",
+  "name": "Warship Commander",
   "short_name": "warship",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#071928",
+  "theme_color": "#071928",
   "icons": [
     {
       "src": "../../assets/icon-192.png",

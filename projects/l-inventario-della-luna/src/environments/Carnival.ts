@@ -298,8 +298,11 @@ export class Carnival extends BaseEnvironment {
 
     // Marks
     this.mark('carnival_astolfo', 0, 0.25, 3.2);
-    this.mark('carnival_indice', 4.2, 1.1, -1.8);
-    this.mark('carnival_giovanni', -5.2, 0.15, 0.8);
+    // Indice and Giovanni stand a conversation's distance from the stage centre;
+    // the audience mark is where Astolfo sings to.
+    this.mark('carnival_indice', 2.6, 1.1, 0.6);
+    this.mark('carnival_giovanni', -3.4, 0.15, 1.6);
+    this.mark('carnival_audience', 0, 0.25, 14);
 
     const astolfo = new BlenderActor('astolfo', { model: 'astolfo', kind: 'human', headHeight: 1.65, phase: 0.5 });
     this.addActor(astolfo, 'carnival_astolfo', -0.25, true);

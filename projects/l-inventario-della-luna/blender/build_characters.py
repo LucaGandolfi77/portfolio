@@ -9,11 +9,14 @@ Run:
 """
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (  # noqa: E402
-    G, box, cone, crescent, cyl, empty, export_glb, leaf, mat, out_dir, plane, reset, sphere, star, torus,
+    G, box, cape as cloak, cone, crescent, cyl, drape, drop, empty, export_glb, find, fuse, leaf, mat, out_dir, reset, ribbon,
+    sphere, star, torus, tube,
+    wanted,
 )
 
 OUT = out_dir()
@@ -43,35 +46,102 @@ def rod(name, p1, p2, thickness, material, parent=None, bevel=0.0):
     )
 
 
-def add_fingers(name, parent, hand, skin, scale=1.0):
-    """Articulated-looking little fingers added around an existing palm sphere."""
+def add_fingers(name, parent, hand, skin, scale=1.0, grip=None):
+    """Sculpts a whole hand around the palm sphere called `name`.
+
+    Relaxed by default; with grip=(x, z) the fingers close around an upright
+    pole standing there (staff, broom, crook).
+    """
     hx, hy, hz = hand
-    specs = ((-0.048, 0.044, 0.0), (-0.016, 0.052, 0.005), (0.016, 0.05, 0.005), (0.046, 0.04, 0.0))
-    for i, (dx, half, curl) in enumerate(specs):
-        sphere(
-            f"{name}_Finger{i}",
-            0.021 * scale,
-            half * scale,
-            0.024 * scale,
-            skin,
-            (hx + dx * scale, hy - 0.102 * scale - (half - 0.044) * 0.4 * scale, hz + 0.036 * scale + curl * scale),
-            segs=8,
-            rings=6,
-            smooth=True,
-            parent=parent,
-        )
-    sphere(
-        f"{name}_Knuckles",
-        0.072 * scale,
-        0.032 * scale,
-        0.054 * scale,
-        skin,
-        (hx, hy - 0.066 * scale, hz + 0.02 * scale),
-        segs=10,
-        rings=6,
-        smooth=True,
-        parent=parent,
+    side = 1 if re.search(r"L\d?(_Hand)?$", name) else -1  # thumb towards the body
+    thumb = name.replace("Hand", "Thumb")
+    drop(rf"^{thumb}$|^{name}$")
+    s = scale
+    if grip:
+        gx, gz = grip
+        back = (gx - side * 0.012 * s, hy, gz - 0.066 * s)
+        sphere(f"{name}_Palm", 0.045 * s, 0.075 * s, 0.05 * s, skin, back, parent=parent)
+        tube(f"{name}_Wrist", [(0, hy + 0.13 * s, hz - 0.01), (hx, hy + 0.05 * s, (hz + back[2]) / 2), back],
+             [0.055 * s, 0.05 * s, 0.045 * s], skin, parent=parent)
+        for i in range(4):
+            y = hy + (0.052 - i * 0.034) * s
+            r = 0.05 * s
+            pts = []
+            for a in (2.75, 1.9, 0.9, -0.1, -1.0):
+                pts.append((gx - side * math.sin(a) * r, y - 0.004 * s, gz + math.cos(a) * r))
+            tube(f"{name}_Finger{i}", pts, [0.019 * s, 0.019 * s, 0.018 * s, 0.016 * s, 0.012 * s], skin, parent=parent, ring=8)
+        tube(f"{name}_FingerThumb", [
+            (gx + side * 0.03 * s, hy + 0.03 * s, gz - 0.06 * s), (gx + side * 0.055 * s, hy + 0.05 * s, gz - 0.01 * s),
+            (gx + side * 0.035 * s, hy + 0.062 * s, gz + 0.045 * s)], [0.024 * s, 0.021 * s, 0.013 * s], skin, parent=parent, ring=8)
+    else:
+        sphere(f"{name}_Palm", 0.076 * s, 0.082 * s, 0.046 * s, skin, (hx, hy, hz), parent=parent)
+        tube(f"{name}_Wrist", [(hx, hy + 0.12 * s, hz - 0.01), (hx, hy + 0.05 * s, hz)], [0.052 * s, 0.05 * s], skin, parent=parent)
+        for i, (dx, reach) in enumerate(((-0.055, 0.86), (-0.019, 1.0), (0.018, 0.97), (0.053, 0.8))):
+            tube(f"{name}_Finger{i}", [
+                (hx + dx * s, hy - 0.045 * s, hz + 0.004 * s),
+                (hx + dx * 1.12 * s, hy - 0.1 * s * reach, hz + 0.022 * s),
+                (hx + dx * 1.12 * s, hy - 0.145 * s * reach, hz + 0.04 * s),
+                (hx + dx * 1.02 * s, hy - 0.178 * s * reach, hz + 0.034 * s),
+            ], [0.021 * s, 0.0195 * s, 0.018 * s, 0.012 * s], skin, parent=parent, ring=8)
+        tube(f"{name}_FingerThumb", [
+            (hx + side * 0.05 * s, hy + 0.025 * s, hz + 0.01 * s), (hx + side * 0.088 * s, hy - 0.02 * s, hz + 0.04 * s),
+            (hx + side * 0.092 * s, hy - 0.07 * s, hz + 0.062 * s)], [0.026 * s, 0.022 * s, 0.014 * s], skin, parent=parent, ring=8)
+    fuse(f"{name}_Sculpt", rf"^{name}_(Palm|Wrist|Finger\w+)$", voxel=0.0072 * s, smooth=2, tris=1500)
+
+
+def sculpt_face(prefix, blush, nose=None, extra="", tris=6500):
+    """Melts skull, nose, cheeks, chin, ears and neck into one modelled face."""
+    fuse(
+        f"{prefix}_Face",
+        rf"^{prefix}_(Skull|Ear-?1|Cheek-?1|CheekBone-?1|NoseBridge|Nose|NoseTip|Chin|Neck{extra})$",
+        voxel=0.0085, smooth=6, tris=tris,
+        tints=[(r"_Cheek-?1$", blush, 1.35), (r"_CheekBone-?1$", blush, 1.0), (r"_Nose$", nose or blush, 0.75), (r"_Ear-?1$", blush, 0.9)],
     )
+
+
+def sew(pattern, length, flare, depth, back):
+    """Rests ornaments on the outside of a cloak made with the same numbers."""
+    for o in find(rf"^{pattern}$"):
+        v = max(0.0, min(1.0, -o.location.z / length))
+        o.location.y = -(back - flare * v ** 1.25 - depth * (0.25 + 0.85 * v) - 0.02)
+
+
+def moustache(prefix, material, head, y, z, width, thick, curl=0.03, droop=0.02):
+    drop(rf"^{prefix}_Mustache")
+    for sx in (-1, 1):
+        for k, (dy, w) in enumerate(((0.0, 1.0), (-0.014, 0.82), (0.012, 0.78))):
+            tube(f"{prefix}_Mustache{sx}_{k}", [
+                (sx * 0.006, y + dy * 0.4, z),
+                (sx * width * 0.4 * w, y - droop * 0.4 + dy, z + 0.004),
+                (sx * width * 0.8 * w, y - droop + dy, z - 0.02),
+                (sx * width * 1.02 * w, y + curl * (1 - k * 0.35) + dy, z - 0.042),
+            ], [thick * 0.55, thick, thick * 0.72, thick * 0.12], material, parent=head, ring=8)
+    fuse(f"{prefix}_Moustache", rf"^{prefix}_Mustache-?1_\d$", voxel=0.0062, smooth=1, tris=2400)
+
+
+def beard(prefix, material, head, jaw_y, radius, length, front, thick=0.05, count=9, curl=0.02):
+    """Locks rooted along the jaw, falling over the chest and tapering to waves."""
+    drop(rf"^{prefix}_(Beard|BeardMass|BeardTuft-?1|BeardSide-?1|ChinBeard|BeardBead[AB])$")
+    for i in range(count):
+        t = i / (count - 1) * 2 - 1
+        a = t * 1.35
+        x, z = math.sin(a) * radius, math.cos(a) * radius * 0.92
+        top = jaw_y + 0.02 + 0.075 * abs(t) ** 2
+        fall = length * (1 - 0.42 * abs(t) ** 1.3) * (1 - 0.1 * (i % 2))
+        wave = curl * (1 if i % 2 else -1)
+        tube(f"{prefix}_BeardLock{i}", [
+            (x, top, z), (x * 1.0, top - fall * 0.24, z * 0.5 + front * (0.6 - 0.3 * abs(t))),
+            (x * 0.8 + wave, top - fall * 0.62, front * (1 - 0.16 * abs(t))), (x * 0.42 - wave, top - fall, front * (1.04 - 0.1 * abs(t))),
+        ], [thick * 0.8, thick, thick * 0.78, thick * 0.1], material, parent=head, ring=10)
+    sphere(f"{prefix}_BeardLockMass", radius * 0.95, length * 0.26, radius * 0.8, material, (0, jaw_y - length * 0.12, radius * 0.55 + front * 0.25), parent=head)
+    fuse(f"{prefix}_BeardSculpt", rf"^{prefix}_BeardLock", voxel=0.0095, smooth=1, tris=4600)
+
+
+def locks(prefix, material, head, roots, thick, tris=4200, voxel=0.0105):
+    """Hair: each root is (start, middle, tip); all locks melt at the scalp."""
+    for i, pts in enumerate(roots):
+        tube(f"{prefix}_HairLock{i}", pts, [thick * 0.85, thick, thick * 0.12], material, parent=head, ring=8)
+    fuse(f"{prefix}_HairSculpt", rf"^{prefix}_HairLock\d+$", voxel=voxel, smooth=1, tris=tris)
 
 
 def build_astolfo():
@@ -136,13 +206,13 @@ def build_astolfo():
     star("Astolfo_TabardStar", 4, 0.055, 0.02, 0.02, bright, (0, 0.68, 0.34), rot=(-0.12, 0, 0))
 
     # ------------------------------------------------------------ pauldrons
-    sphere("Astolfo_PauldronL", 0.25, 0.17, 0.26, gold, (-0.46, 1.5, 0), segs=14, rings=10, smooth=True)
-    sphere("Astolfo_PauldronLPlate", 0.2, 0.1, 0.22, gold, (-0.54, 1.39, 0), rot=(0, 0, 0.3), segs=12, rings=8, smooth=True)
-    torus("Astolfo_PauldronLRim", 0.165, 0.024, bright, (-0.52, 1.44, 0), rot=(0.15, 0.1, 0.95), major_seg=18, minor_seg=6, smooth=True)
+    sphere("Astolfo_PauldronL", 0.2, 0.14, 0.21, gold, (-0.43, 1.5, 0), segs=14, rings=10, smooth=True)
+    sphere("Astolfo_PauldronLPlate", 0.16, 0.08, 0.18, gold, (-0.5, 1.4, 0), rot=(0, 0, 0.3), segs=12, rings=8, smooth=True)
+    torus("Astolfo_PauldronLRim", 0.135, 0.02, gold, (-0.48, 1.44, 0), rot=(0.15, 0.1, 0.95), major_seg=18, minor_seg=6, smooth=True)
     for i, ang in enumerate((-0.6, 0, 0.6)):
-        box(f"Astolfo_PauldronLStud{i}", (0.035, 0.07, 0.035), bright, (-0.56 + math.sin(ang) * 0.16, 1.33, math.cos(ang) * 0.19), rot=(0, 0, 0.3))
-    sphere("Astolfo_PauldronLBase", 0.07, 0.06, 0.07, bright, (-0.55, 1.66, 0), ico=True)
-    cone("Astolfo_PauldronSpike", 0.062, 0.28, bright, (-0.57, 1.77, 0), rot=(0, -0.35, 0), segs=8, smooth=True)
+        box(f"Astolfo_PauldronLStud{i}", (0.035, 0.07, 0.035), bright, (-0.51 + math.sin(ang) * 0.13, 1.35, math.cos(ang) * 0.155), rot=(0, 0, 0.3))
+    sphere("Astolfo_PauldronLBase", 0.055, 0.05, 0.055, gold, (-0.5, 1.62, 0), ico=True)
+    cone("Astolfo_PauldronSpike", 0.048, 0.16, gold, (-0.51, 1.69, 0), rot=(0, -0.35, 0), segs=8, smooth=True)
     box("Astolfo_PauldronR", (0.22, 0.16, 0.3), copper, (0.44, 1.45, 0), bevel=0.055, smooth=True)
     box("Astolfo_PauldronRRidge", (0.15, 0.06, 0.24), copper_d, (0.45, 1.545, 0), bevel=0.025)
     for i, rz in enumerate((0.13, 0.0, -0.13)):
@@ -235,14 +305,14 @@ def build_astolfo():
 
     # ---- polish pass: fingers, hip tassets, helmet wings, layered plume, broom details
     add_fingers("Astolfo_HandL", armL, (0, -0.68, 0.01), skin, 0.95)
-    add_fingers("Astolfo_HandR", armR, (0, -0.68, 0.01), skin, 0.95)
+    add_fingers("Astolfo_HandR", armR, (0, -0.68, 0.01), skin, 0.95, grip=(0.03, 0.16))
     for sx in (-1, 1):
         box(f"Astolfo_TassetFront{sx}", (0.2, 0.28, 0.045), teal_d, (sx * 0.19, 0.72, 0.25), rot=(-0.08, 0, sx * -0.18), bevel=0.025, smooth=True)
         box(f"Astolfo_TassetTrim{sx}", (0.21, 0.05, 0.052), gold, (sx * 0.2, 0.59, 0.27), rot=(-0.08, 0, sx * -0.18))
         star(f"Astolfo_TassetStar{sx}", 4, 0.055, 0.022, 0.03, bright, (sx * 0.19, 0.74, 0.28), rot=(-0.08, 0, sx * -0.18))
         box(f"Astolfo_TassetSide{sx}", (0.055, 0.26, 0.22), teal_d, (sx * 0.345, 0.73, 0.02), rot=(0.02, 0, sx * -0.1), bevel=0.025, smooth=True)
         box(f"Astolfo_TassetSideTrim{sx}", (0.062, 0.05, 0.23), gold, (sx * 0.36, 0.6, 0.02))
-        leaf(f"Astolfo_HelmWing{sx}", 0.3, 0.115, 0.042, bright, (sx * 0.215, 0.375, 0.02), rot=(-0.12, sx * 0.15, sx * 1.05), parent=head)
+        leaf(f"Astolfo_HelmWing{sx}", 0.3, 0.115, 0.042, bright, (sx * 0.215, 0.375, 0.02), rot=(-0.12, sx * 0.15, sx * -0.75), parent=head)
         sphere(f"Astolfo_HelmRivet{sx}", 0.026, 0.026, 0.02, copper, (sx * 0.18, 0.255, 0.155), ico=True, parent=head)
         box(f"Astolfo_Eyelid{sx}", (0.085, 0.018, 0.024), hair, (sx * 0.078, 0.238, 0.198), rot=(0.08, 0, sx * -0.08), bevel=0.008, parent=head)
         sphere(f"Astolfo_Freckle{sx}", 0.016, 0.016, 0.012, copper_d, (sx * 0.115, 0.145, 0.188), ico=True, parent=head)
@@ -250,7 +320,7 @@ def build_astolfo():
     leaf("Astolfo_PlumeInner1", 0.38, 0.12, 0.042, verm_d, (0.015, 0.56, -0.15), rot=(-0.42, 0, 0.1), parent=head)
     leaf("Astolfo_PlumeInner2", 0.38, 0.12, 0.042, verm_d, (-0.015, 0.56, -0.15), rot=(-0.42, 0, -0.1), parent=head)
     sphere("Astolfo_BeltGem", 0.042, 0.042, 0.022, bright, (0, 0.94, 0.195), ico=True)
-    sphere("Astolfo_PauldronGem", 0.045, 0.045, 0.025, bright, (-0.46, 1.55, 0.12), ico=True)
+    sphere("Astolfo_PauldronGem", 0.038, 0.038, 0.022, bright, (-0.43, 1.53, 0.1), ico=True)
     for i, ang in enumerate((-0.45, 0.0, 0.45)):
         sphere(f"Astolfo_PauldronRivetR{i}", 0.03, 0.03, 0.022, gold, (0.34 + math.sin(ang) * 0.06, 1.42 + math.cos(ang) * 0.07, 0.17), ico=True)
     torus("Astolfo_BroomCollar", 0.095, 0.026, gold, (0.03, 0.99, 0.16), major_seg=14, minor_seg=5, smooth=True, parent=armR)
@@ -258,6 +328,20 @@ def build_astolfo():
     leaf("Astolfo_BroomRibbonB", 0.18, 0.07, 0.025, verm_d, (0.01, 0.94, 0.2), rot=(0.1, 0, -0.75), parent=armR)
     leaf("Astolfo_BroomBristleExtra0", 0.36, 0.12, 0.05, straw, (0.1, 1.13, 0.175), rot=(PI - 0.26, 0, 0.48), parent=armR)
     leaf("Astolfo_BroomBristleExtra1", 0.36, 0.12, 0.05, cream_d, (-0.04, 1.13, 0.175), rot=(PI - 0.26, 0, -0.48), parent=armR)
+
+
+    # ---- sculpt pass: one modelled face, doublet, pleated tunic, flowing cape
+    drop(r"^Astolfo_(Helm(et)?Hole\w*(-?1)?|HelmRivet-?1|Freckle-?1|Tasset\w+-?1|SkirtFold-?1|SkirtHem|Skirt|Torso|CapeCloth|CapeFold-?1|CapeHem|HairSide-?1)$")
+    sculpt_face("Astolfo", "#e59a82")
+    moustache("Astolfo", hair, head, 0.072, 0.205, 0.13, 0.026, curl=0.045)
+    locks("Astolfo", hair, head, [
+        ((sx * 0.17, 0.25 - k * 0.02, 0.03 - k * 0.055), (sx * (0.225 + 0.01 * (k % 2)), 0.14 - k * 0.012, 0.02 - k * 0.06), (sx * (0.2 + 0.03 * (k % 2)), 0.02 + 0.02 * (k % 2), 0.03 - k * 0.06))
+        for sx in (-1, 1) for k in range(4)
+    ] + [((x, 0.22, -0.17), (x * 1.1, 0.1, -0.215), (x * 1.2, -0.02, -0.2)) for x in (-0.1, -0.035, 0.035, 0.1)], 0.045)
+    drape("Astolfo_Torso", [(1.51, 0.16), (1.45, 0.25), (1.28, 0.268), (1.08, 0.236), (0.92, 0.25)], cream, folds=18, depth=0.007, squash=0.6)
+    drape("Astolfo_Skirt", [(0.96, 0.25), (0.86, 0.31), (0.75, 0.355), (0.64, 0.39)], teal, folds=14, depth=0.03, trim=gold, squash=0.86, seed=2.0)
+    cloak("Astolfo_CapeCloth", 0.64, 1.04, 1.06, verm, parent=cape, loc=(0, 0.02, -0.05), folds=5, flare=0.34, trim=gold, seed=1.4)
+    sew("Astolfo_CapeStar", 1.06, 0.34, 0.035, -0.05)
 
     export_glb("astolfo.glb", OUT)
 
@@ -393,6 +477,10 @@ def build_giovanni():
         box(f"Giovanni_Mustache{sx}", (0.095, 0.042, 0.04), white, (sx * 0.058, 0.07, 0.192), rot=(0, 0, sx * 0.3), bevel=0.015, smooth=True, parent=head)
         sphere(f"Giovanni_MustacheCurl{sx}", 0.032, 0.032, 0.03, white, (sx * 0.115, 0.086, 0.182), ico=True, parent=head)
     box("Giovanni_GlassesBridge", (0.05, 0.016, 0.018), gold, (0, 0.165, 0.195), parent=head)
+    for sx in (-1, 1):
+        sphere(f"Giovanni_Eyelid{sx}", 0.05, 0.03, 0.03, skin, (sx * 0.078, 0.212, 0.178), smooth=True, parent=head)
+    sphere("Giovanni_MouthShadow", 0.05, 0.026, 0.014, mat("giov_mouth_d", "#5a2f2a", rough=0.85), (0, 0.036, 0.217), smooth=True, parent=head)
+    box("Giovanni_Mouth", (0.06, 0.018, 0.018), dark, (0, 0.036, 0.222), bevel=0.007, parent=head)
     sphere("Giovanni_NoseBridge", 0.034, 0.07, 0.05, skin, (0, 0.145, 0.185), smooth=True, parent=head)
     sphere("Giovanni_Nose", 0.06, 0.066, 0.085, skin, (0, 0.115, 0.205), smooth=True, parent=head)
     sphere("Giovanni_BeardMass", 0.135, 0.15, 0.1, white, (0, -0.005, 0.12), segs=14, rings=10, smooth=True, parent=head)
@@ -406,7 +494,7 @@ def build_giovanni():
 
     # ---- polish pass: fingers, embroidered robe, belt scroll and vial, richer lantern and book
     teal = mat("giov_teal", "#2f8c8a", rough=0.52)
-    add_fingers("Giovanni_HandL", armL, (0, -0.75, 0.02), skin, 1.0)
+    add_fingers("Giovanni_HandL", armL, (0, -0.75, 0.02), skin, 1.0, grip=(0.03, 0.13))
     add_fingers("Giovanni_HandR", armR, (0, -0.75, 0.02), skin, 1.0)
     torus("Giovanni_RobeHemTrim", 0.415, 0.022, bright, (0, 0.19, 0), major_seg=24, minor_seg=5, smooth=True)
     for k, (ang, ry_) in enumerate(((-0.55, 0.33), (-0.28, 0.48), (0.0, 0.62), (0.28, 0.48), (0.55, 0.33))):
@@ -431,6 +519,26 @@ def build_giovanni():
     sphere("Giovanni_BookClaspGem", 0.03, 0.03, 0.022, bright, (0.155, -0.835, 0.21), ico=True, parent=armR)
     sphere("Giovanni_BroochPearl", 0.035, 0.035, 0.03, white, (0.14, 1.48, 0.185), ico=True)
     sphere("Giovanni_BroochPearlB", 0.035, 0.035, 0.03, white, (-0.14, 1.48, 0.185), ico=True)
+
+
+    # ---- sculpt pass: patriarch's face and beard, heavy velvet robe, starry cloak
+    drop(r"^Giovanni_(Robe|Fold\d|RobeHem|RobeHemTrim|RobeBead\d|Tassel\d|Stole|StoleTrim-?1|StoleStar\d|Capelet|Clasp|BroochGem|BroochPearlB?|CapeCloth|CapeSide-?1|CapeHem|HairPuff-?1|MouthShadow)$")
+    sculpt_face("Giovanni", "#df9d84")
+    moustache("Giovanni", white, head, 0.07, 0.212, 0.135, 0.03, curl=0.02, droop=0.03)
+    beard("Giovanni", white, head, -0.02, 0.135, 0.52, 0.375, thick=0.052, count=9, curl=0.02)
+    locks("Giovanni", white, head, [
+        ((sx * 0.15, 0.25 - k * 0.015, -0.0 - k * 0.055), (sx * (0.215 + 0.018 * (k % 2)), 0.12, -0.01 - k * 0.06), (sx * (0.2 + 0.03 * (k % 2)), -0.04, -0.03 - k * 0.055))
+        for sx in (-1, 1) for k in range(4)
+    ] + [((x, 0.24, -0.15), (x * 1.15, 0.1, -0.215), (x * 1.3, -0.05, -0.215)) for x in (-0.1, -0.035, 0.035, 0.1)], 0.048)
+    drape("Giovanni_Robe", [(1.52, 0.2), (1.12, 0.245), (0.7, 0.325), (0.36, 0.39), (0.1, 0.45)], ox, folds=13, depth=0.036, trim=gold, seed=0.6)
+    drape("Giovanni_Capelet", [(1.65, 0.15), (1.58, 0.26), (1.48, 0.325), (1.36, 0.365)], ox_l, folds=10, depth=0.014, trim=gold, squash=0.88, seed=2.2)
+    ribbon("Giovanni_Stole", [(0, 1.42, 0.318), (0, 1.1, 0.305), (0, 0.72, 0.378), (0, 0.32, 0.455)], 0.17, cream, trim=gold, taper=1.2)
+    for i, (sy, sz) in enumerate(((0.44, 0.446), (0.66, 0.404), (0.88, 0.36))):
+        star(f"Giovanni_StoleStar{i}", 4, 0.045, 0.017, 0.02, gold, (0, sy, sz), rot=(-0.18, 0, 0))
+    for i, tx in enumerate((0.13, 0.18, 0.225)):
+        tube(f"Giovanni_Tassel{i}", [(0.16, 1.04, 0.24), (tx, 0.93, 0.315), (tx + 0.005, 0.76 - (i % 2) * 0.05, 0.35)], [0.014, 0.012, 0.03], gold)
+    cloak("Giovanni_CapeCloth", 0.62, 1.04, 1.26, navy, parent=cape, loc=(0, 0.03, -0.09), folds=6, depth=0.03, flare=0.34, trim=gold, seed=0.9)
+    sew(r"Giovanni_CapeStar\d+", 1.26, 0.34, 0.03, -0.09)
 
     export_glb("giovanni.glb", OUT)
 
@@ -541,6 +649,8 @@ def build_indice():
         sphere(f"Indice_Eye{sx}", 0.026, 0.036, 0.025, ink, (ex, 0.265, 0.09), smooth=True, parent=head)
         sphere(f"Indice_EyeGlint{sx}", 0.009, 0.009, 0.01, bright, (ex - 0.008, 0.28, 0.105), ico=True, parent=head)
     box("Indice_Smile", (0.075, 0.022, 0.022), ink, (0.002, 0.165, 0.088), rot=(0, 0, -0.06), bevel=0.008, parent=head)
+    for sx, ex in ((-1, -0.062), (1, 0.07)):
+        sphere(f"Indice_Eyelid{sx}", 0.042, 0.024, 0.026, indigo_d, (ex, 0.312, 0.086), smooth=True, parent=head)
     for sx in (-1, 1):
         sphere(f"Indice_Blush{sx}", 0.03, 0.02, 0.022, mat("ind_blush", "#f08a7a", rough=0.7), (sx * 0.1, 0.21, 0.068), ico=True, parent=head)
     box("Indice_MoonBrow", (0.07, 0.014, 0.016), ink, (0.005, 0.305, 0.1), rot=(0, 0, 0.05), parent=head)
@@ -597,11 +707,21 @@ def build_indice():
     star("Indice_BeltCharm", 4, 0.055, 0.022, 0.03, bright, (0.17, 0.98, 0.24), rot=(0, 0.3, 0))
     sphere("Indice_BeltCharmBead", 0.03, 0.03, 0.03, teal, (-0.16, 0.99, 0.23), ico=True)
 
+
+    # ---- sculpt pass: pleated gown, a quill that is actually held
+    drop(r"^Indice_(Gown|GownHem|ArmR2_Quill|ArmR2_QuillNib|ArmR2_InkDrop)$")
+    drape("Indice_Gown", [(1.18, 0.195), (0.9, 0.25), (0.6, 0.31), (0.35, 0.365)], indigo, folds=12, depth=0.02, trim=gold, seed=1.7)
+    tube("Indice_NeckStem", [(0, -0.08, -0.01), (0, 0.04, 0.0), (0, 0.16, 0.03)], [0.07, 0.05, 0.06], indigo_d, parent=head)
+    fuse("Indice_FaceShade", r"^Indice_(FaceShade|Neck|NeckStem)$", voxel=0.009, smooth=3, tris=2200)
+    quill_arm = next(o for o in find(r"^Indice_ArmR2$"))
+    leaf("Indice_ArmR2_Quill", 0.4, 0.12, 0.022, cream, (0.02, -0.74, 0.17), rot=(0.55, 0, -0.35), parent=quill_arm)
+    tube("Indice_ArmR2_QuillNib", [(0.02, -0.74, 0.17), (-0.012, -0.82, 0.12), (-0.03, -0.9, 0.075)], [0.009, 0.008, 0.002], ink, parent=quill_arm)
+
     export_glb("indice.glb", OUT)
 
 
 def build_orlando():
-    reset()
+    reset(tol=0.0014)
     iron = mat("orl_iron", "#434958", rough=0.5, metal=0.5)
     iron_d = mat("orl_irond", "#2b303c", rough=0.55, metal=0.45)
     iron_l = mat("orl_ironl", "#5a6174", rough=0.45, metal=0.5)
@@ -741,6 +861,8 @@ def build_orlando():
         box(f"Orlando_Brow{sx}", (0.14, 0.05, 0.05), hair, (sx * 0.092, 0.262, 0.185), rot=(0, 0, sx * -0.42), bevel=0.02, smooth=True, parent=head)
         box(f"Orlando_Mustache{sx}", (0.1, 0.045, 0.045), hair, (sx * 0.065, 0.032, 0.2), rot=(0, 0, sx * 0.32), bevel=0.018, parent=head)
         sphere(f"Orlando_Sideburn{sx}", 0.075, 0.12, 0.07, hair, (sx * 0.185, 0.05, -0.02), segs=10, rings=8, smooth=True, parent=head)
+    for sx in (-1, 1):
+        sphere(f"Orlando_Eyelid{sx}", 0.064, 0.032, 0.036, skin_d, (sx * 0.088, 0.228, 0.198), rot=(0, 0, sx * -0.2), smooth=True, parent=head)
     sphere("Orlando_NoseBridge", 0.04, 0.08, 0.055, skin, (0, 0.16, 0.185), smooth=True, parent=head)
     sphere("Orlando_Nose", 0.065, 0.085, 0.1, skin_d, (0, 0.095, 0.21), smooth=True, parent=head)
     box("Orlando_Mouth", (0.14, 0.05, 0.038), dark, (0, -0.02, 0.19), bevel=0.015, parent=head)
@@ -795,6 +917,45 @@ def build_orlando():
     sphere("Orlando_SwordGuardGem", 0.055, 0.055, 0.035, ember, (0, -1.0, 0.365), ico=True, parent=armR)
     box("Orlando_SwordChipA", (0.14, 0.1, 0.21), dark, (0.05, -1.1, 1.22), rot=(0.9, 0, 0.25), parent=armR)
     box("Orlando_SwordChipB", (0.12, 0.08, 0.21), dark, (-0.04, -1.14, 1.32), rot=(0.9, 0, -0.2), parent=armR)
+
+
+    # ---- sculpt pass: face freed from the gorget, wild hair, torn cloak, broken sword
+    drop(r"^Orlando_(Torso|Gorget|GorgetTrim|Cape(Main|Side-?1|Tatter\w*|Crack|Collar-?1)|Hair\d+|Lock\d|Sideburn-?1|FaceScar|KnuckleL\d|Sword\w+(-?1)?)$")
+    sculpt_face("Orlando", "#c08a6c", nose="#c98f70")
+    moustache("Orlando", hair, head, 0.028, 0.222, 0.15, 0.032, curl=-0.03, droop=0.05)
+    beard("Orlando", hair, head, -0.05, 0.155, 0.52, 0.31, thick=0.058, count=9, curl=0.035)
+    wild = []
+    for k in range(26):
+        a = k * 2.399963
+        t = (k + 0.5) / 26
+        up = 0.36 - 0.36 * t  # from the crown down to the nape
+        r = 0.205 * math.sin(math.acos(max(-1, min(1, (up - 0.12) / 0.26)))) if abs(up - 0.12) < 0.26 else 0.06
+        dx, dz = math.sin(a), math.cos(a)
+        if dz > 0.45 and up < 0.27:
+            continue  # keep the forehead and the eyes clear
+        root = (dx * r * 0.9, up, dz * r * 0.9)
+        mid = (dx * (r + 0.1), up + 0.09 - 0.12 * t, dz * (r + 0.09) - 0.04)
+        end = (dx * (r + 0.17) + 0.05 * math.sin(k * 1.7), up + 0.13 - 0.42 * t, dz * (r + 0.14) - 0.09)
+        wild.append((root, mid, end))
+    sphere("Orlando_HairLock90", 0.212, 0.215, 0.19, hair, (0, 0.165, -0.045), parent=head)
+    locks("Orlando", hair, head, wild, 0.055, tris=6500, voxel=0.0125)
+    drape("Orlando_Torso", [(1.83, 0.2), (1.76, 0.34), (1.6, 0.41), (1.35, 0.4), (1.12, 0.36), (0.98, 0.375)], iron, folds=1, depth=0.0, squash=0.66)
+    torus("Orlando_Gorget", 0.2, 0.042, iron_d, (0, 1.79, 0.0), rot=(0.12, 0, 0), major_seg=26, minor_seg=8, smooth=True)
+    torus("Orlando_GorgetTrim", 0.232, 0.016, gold, (0, 1.765, 0.0), rot=(0.12, 0, 0), major_seg=26, minor_seg=6, smooth=True)
+    cloak("Orlando_CapeMain", 1.02, 1.42, 1.5, crimson, parent=cape, loc=(0, 0.04, -0.05), folds=7, depth=0.05, wrap=0.16, flare=0.3, jag=0.3, seed=2.0, thickness=0.02)
+    sew("Orlando_CapeSun", 1.5, 0.3, 0.05, -0.05)
+    cloak("Orlando_CapeUnder", 0.9, 1.2, 1.62, tatter, parent=cape, loc=(0, 0.0, -0.015), folds=6, depth=0.04, wrap=0.12, flare=0.26, jag=0.42, seed=4.4, thickness=0.02)
+    tube("Orlando_FaceScar", [(0.1, 0.12, 0.2), (0.135, 0.075, 0.195), (0.152, 0.02, 0.165)], [0.003, 0.007, 0.002], rust_d, parent=head)
+    # the sword lives on its own axis (+Y = blade) so grip, guard and edge line up
+    sword = empty("Orlando_SwordAxis", (0.0, -1.13, 0.06), rot=(1.86, 0, 0), parent=armR)
+    tube("Orlando_SwordGrip", [(0, -0.14, 0), (0, 0.02, 0), (0, 0.17, 0)], [0.03, 0.034, 0.03], leather, parent=sword)
+    for k in range(5):
+        torus(f"Orlando_SwordWire{k}", 0.034, 0.006, gold, (0, -0.1 + k * 0.055, 0), major_seg=12, minor_seg=6, parent=sword)
+    sphere("Orlando_SwordPommel", 0.06, 0.055, 0.06, gold, (0, -0.18, 0), parent=sword)
+    tube("Orlando_SwordGuard", [(-0.21, 0.24, 0), (-0.1, 0.185, 0), (0, 0.18, 0), (0.1, 0.185, 0), (0.21, 0.24, 0)], [0.012, 0.026, 0.036, 0.026, 0.012], gold, parent=sword)
+    tube("Orlando_SwordBlade", [(0, 0.19, 0), (0, 0.6, 0), (0, 0.98, 0), (0.035, 1.1, 0)], [0.075, 0.068, 0.06, 0.012], iron_l, parent=sword, ring=4, flat=0.24)
+    tube("Orlando_SwordShard", [(-0.03, 0.93, 0), (-0.04, 1.03, 0)], [0.035, 0.004], iron_l, parent=sword, ring=4, flat=0.3)
+    tube("Orlando_SwordFuller", [(0, 0.22, 0), (0, 0.8, 0)], [0.017, 0.01], iron_d, parent=sword, ring=8, flat=1.15)
 
     export_glb("orlando.glb", OUT)
 
@@ -852,6 +1013,8 @@ def build_pastore():
         box(f"Pastore_Mustache{sx}", (0.075, 0.032, 0.032), cream, (sx * 0.045, 0.062, 0.18), rot=(0, 0, sx * 0.3), bevel=0.012, smooth=True, parent=head)
         sphere(f"Pastore_Hair{sx}", 0.08, 0.085, 0.075, white, (sx * 0.15, 0.16, -0.02), smooth=True, parent=head)
         sphere(f"Pastore_BeardSide{sx}", 0.065, 0.09, 0.06, cream, (sx * 0.1, -0.02, 0.1), smooth=True, parent=head)
+    for sx in (-1, 1):
+        sphere(f"Pastore_Eyelid{sx}", 0.046, 0.026, 0.026, skin, (sx * 0.068, 0.19, 0.168), smooth=True, parent=head)
     sphere("Pastore_Nose", 0.052, 0.062, 0.075, skin, (0, 0.108, 0.19), smooth=True, parent=head)
     box("Pastore_Mouth", (0.06, 0.02, 0.02), dark, (0, 0.03, 0.17), bevel=0.008, parent=head)
     sphere("Pastore_BeardMass", 0.11, 0.13, 0.085, cream, (0, -0.03, 0.115), segs=12, rings=8, smooth=True, parent=head)
@@ -885,7 +1048,7 @@ def build_pastore():
     teal = mat("past_teal", "#2f7a78", rough=0.75)
     parchment = mat("past_parch", "#e7dcc0", rough=0.85)
     flower = mat("past_flower", "#f2d67c", rough=0.85, emit="#f2d67c", emit_strength=0.18)
-    add_fingers("Pastore_HandL", armL, (0, -0.62, 0.02), skin, 0.95)
+    add_fingers("Pastore_HandL", armL, (0, -0.62, 0.02), skin, 0.95, grip=(0.02, 0.12))
     add_fingers("Pastore_HandR", armR, (0, -0.62, 0.02), skin, 0.95)
     box("Pastore_Satchel", (0.28, 0.32, 0.16), satchel, (0.27, 0.85, 0.16), rot=(0, 0.15, -0.08), bevel=0.05, smooth=True)
     box("Pastore_SatchelFlap", (0.3, 0.17, 0.17), brown_d, (0.27, 0.98, 0.165), rot=(0, 0.15, -0.08), bevel=0.04, smooth=True)
@@ -922,11 +1085,28 @@ def build_pastore():
     sphere("Pastore_BeardBeadB", 0.035, 0.035, 0.035, cream, (0, -0.365, 0.195), ico=True, parent=head)
     sphere("Pastore_NoseTip", 0.035, 0.035, 0.035, skin_r, (0, 0.105, 0.265), ico=True, parent=head)
 
+
+    # ---- sculpt pass: weathered face, woollen cloak, woven hat, one-piece crook
+    drop(r"^Pastore_(Cloak|Fold\d|Mantle|MantleFold-?1|MantleTrim|MantleScallop\d|HatBrim|HatBrimRoll|HatCrown|Hair-?1|CrookStaff|CrookHead|Beard\w*(-?1)?|HatStitch\d)$")
+    sculpt_face("Pastore", "#cf987a")
+    moustache("Pastore", white, head, 0.06, 0.198, 0.115, 0.026, curl=-0.01, droop=0.035)
+    beard("Pastore", white, head, -0.03, 0.125, 0.4, 0.375, thick=0.046, count=9, curl=0.015)
+    locks("Pastore", white, head, [
+        ((sx * 0.15, 0.24, -0.0 - k * 0.055), (sx * (0.2 + 0.015 * (k % 2)), 0.12, -0.01 - k * 0.055), (sx * (0.19 + 0.03 * (k % 2)), 0.0, -0.02 - k * 0.05))
+        for sx in (-1, 1) for k in range(4)
+    ] + [((x, 0.22, -0.14), (x * 1.15, 0.1, -0.2), (x * 1.3, -0.02, -0.2)) for x in (-0.09, -0.03, 0.03, 0.09)], 0.044)
+    drape("Pastore_Cloak", [(1.45, 0.23), (1.12, 0.265), (0.75, 0.335), (0.4, 0.39), (0.17, 0.43)], moss, folds=11, depth=0.036, trim=moss_d, seed=3.1)
+    drape("Pastore_Mantle", [(1.62, 0.13), (1.54, 0.25), (1.4, 0.345), (1.22, 0.405)], brown, folds=9, depth=0.02, trim=cream, squash=0.9, seed=1.2, loc=(0, 0, -0.01))
+    drape("Pastore_HatBrim", [(0.35, 0.19), (0.325, 0.3), (0.3, 0.39), (0.265, 0.47)], straw, folds=4, depth=0.022, seed=0.8, parent=head)
+    drape("Pastore_HatCrown", [(0.615, 0.02), (0.605, 0.1), (0.56, 0.175), (0.45, 0.215), (0.325, 0.235)], straw, folds=3, depth=0.008, parent=head)
+    hook = [(0.02 + 0.13 - math.cos(a) * 0.13, 0.74 + math.sin(a) * 0.15, 0.12) for a in (0.0, 0.8, 1.6, 2.4, 3.2, 4.0)]
+    tube("Pastore_CrookStaff", [(0.02, -1.14, 0.12), (0.026, -0.4, 0.12), (0.014, 0.3, 0.12)] + hook, [0.036, 0.034, 0.03, 0.03, 0.03, 0.029, 0.027, 0.024, 0.016], wood, parent=armL, steps=70)
+
     export_glb("pastore.glb", OUT)
 
 
 def build_dimenticatore():
-    reset()
+    reset(tol=0.012, bevel=0.03, ao=1.4)
     navy = mat("dim_navy", "#1a2858", rough=0.62, emit="#20356f", emit_strength=0.22)
     navy_l = mat("dim_navyl", "#2a3d7a", rough=0.6)
     navy_d = mat("dim_navyd", "#101a3e", rough=0.68)
@@ -1133,11 +1313,22 @@ def build_dimenticatore():
         sphere(f"Dim_TailSpot{sx}", 0.12, 0.12, 0.09, cyan_soft, (sx * 0.45, -1.22, -4.35), ico=True, parent=tail)
     sphere("Dim_TailSpotMid", 0.13, 0.13, 0.1, cyan, (0, -0.86, -3.15), ico=True, parent=tail)
 
+
+    # ---- sculpt pass: one living body, wings and tail as continuous membranes
+    for o in find(r"^Dim_Eye"):
+        o.location.y -= 0.5  # the lantern eye used to sit half inside the head
+    fuse("Dim_BodySculpt", r"^Dim_(Body|Head|CephalicFin-?1|PectoralFin-?1|EyeSocketBump)$", voxel=0.13, smooth=5, tris=8000,
+         tints=[(r"CephalicFin", "#101a3e", 1.0), (r"PectoralFin", "#101a3e", 1.0)], material=navy_l)
+    for side in ("L", "R"):
+        fuse(f"Dim_Wing{side}_Sculpt", rf"^Dim_Wing{side}_(Leading|Mid|Outer|Tip|Fin\d)$", voxel=0.1, smooth=6, tris=5200,
+             tints=[(r"_Tip$", "#101a3e", 1.3), (r"_Fin\d$", "#101a3e", 0.9)], material=navy_l)
+    fuse("Dim_TailSculpt", r"^Dim_Tail(1|2|3|Fin-?1|Membrane-?1)$", voxel=0.09, smooth=5, tris=4200, tints=[(r"Tail3$|Fin", "#101a3e", 1.1)], material=navy_l)
+
     export_glb("dimenticatore.glb", OUT)
 
 
 def build_ippogrifo():
-    reset()
+    reset(tol=0.0014)
     cream = mat("ippo_cream", "#e8cfa3", rough=0.78)
     cream_l = mat("ippo_creaml", "#f5e7ca", rough=0.76)
     cream_d = mat("ippo_creamd", "#cdb083", rough=0.8)
@@ -1204,7 +1395,7 @@ def build_ippogrifo():
         leaf(f"Ippogrifo_FetlockTuft{i}", 0.26, 0.11, 0.04, cream_l, (fx, fy, fz), rot=(0.4, 0, fa + PI))
 
     # ------------------------------------------------------------ neck & head
-    neck = empty("Ippogrifo_Neck", (0, 1.48, 0.68), rot=(-0.45, 0, 0))
+    neck = empty("Ippogrifo_Neck", (0, 1.48, 0.62), rot=(0.12, 0, 0))
     sphere("Ippogrifo_NeckBase", 0.27, 0.26, 0.3, cream, (0, 0.05, -0.02), segs=14, rings=10, smooth=True, parent=neck)
     cyl("Ippogrifo_NeckMid", 0.16, 0.24, 0.42, cream, (0, 0.22, 0.03), rot=(-0.08, 0, 0), segs=12, smooth=True, parent=neck)
     cyl("Ippogrifo_NeckUpper", 0.135, 0.165, 0.34, cream_l, (0, 0.5, 0.07), rot=(-0.22, 0, 0), segs=12, smooth=True, parent=neck)
@@ -1227,7 +1418,7 @@ def build_ippogrifo():
         sphere(f"Ippogrifo_Pupil{sx}", 0.036, 0.042, 0.026, dark, (sx * 0.135, 0.86, 0.418), smooth=True, parent=neck)
         sphere(f"Ippogrifo_EyeGlint{sx}", 0.014, 0.014, 0.012, white, (sx * 0.122, 0.878, 0.44), parent=neck)
         box(f"Ippogrifo_BrowFeather{sx}", (0.13, 0.035, 0.05), verm, (sx * 0.133, 0.935, 0.34), rot=(-0.2, 0, sx * 0.35), bevel=0.012, smooth=True, parent=neck)
-        leaf(f"Ippogrifo_Ear{sx}", 0.28, 0.11, 0.045, cream, (sx * 0.125, 1.0, 0.05), rot=(-0.32, 0, sx * 0.28), parent=neck)
+        leaf(f"Ippogrifo_Ear{sx}", 0.28, 0.11, 0.045, cream, (sx * 0.125, 1.0, 0.05), rot=(-0.32, 0, sx * -0.28), parent=neck)
         sphere(f"Ippogrifo_Nostril{sx}", 0.026, 0.018, 0.02, dark, (sx * 0.06, 0.79, 0.72), rot=(0.2, 0, 0), parent=neck)
     # crest & forehead plume
     for i, (fx, fy, fz, frx) in enumerate(((0, 1.02, 0.12, -0.5), (0.05, 0.99, 0.06, -0.68), (-0.05, 0.99, 0.06, -0.68), (0, 1.0, 0.0, -0.85))):
@@ -1264,7 +1455,7 @@ def build_ippogrifo():
         primary_lengths = [2.02, 2.22, 2.3, 2.12, 1.82]
         for i in range(5):
             t = i / 4
-            ang = primary_angles[i] * sx
+            ang = -primary_angles[i] * sx
             col = [cream_l, cream_l, cream, cream, teal][i] if side == "R" else [cream_l, cream_l, cream, copper, verm][i]
             leaf(
                 f"Ippogrifo_Wing{side}_Primary{i}",
@@ -1290,7 +1481,7 @@ def build_ippogrifo():
         # secondary row (shorter, forward)
         secondary_angles = [0.72, 0.94, 1.15, 1.34, 1.52]
         for i in range(5):
-            ang = secondary_angles[i] * sx
+            ang = -secondary_angles[i] * sx
             col = cream_l if i % 2 == 0 else cream
             leaf(
                 f"Ippogrifo_Wing{side}_Secondary{i}",
@@ -1304,7 +1495,7 @@ def build_ippogrifo():
             )
         # coverts row
         for i in range(4):
-            ang = (0.8 + i * 0.2) * sx
+            ang = (0.8 + i * 0.2) * -sx
             leaf(
                 f"Ippogrifo_Wing{side}_Covert{i}",
                 0.8,
@@ -1317,7 +1508,7 @@ def build_ippogrifo():
             )
         # tertial row hugging the flank
         for i in range(4):
-            ang = (0.88 + i * 0.21) * sx
+            ang = (0.88 + i * 0.21) * -sx
             leaf(
                 f"Ippogrifo_Wing{side}_Tertial{i}",
                 1.08 - i * 0.05,
@@ -1329,17 +1520,9 @@ def build_ippogrifo():
                 parent=w,
             )
         sphere(f"Ippogrifo_Wing{side}_ShoulderJewel", 0.07, 0.07, 0.05, bright, (sx * 0.14, 0.2, 0.24), ico=True, parent=w)
-        # leading edge gold ridge
-        box(
-            f"Ippogrifo_Wing{side}_LeadingRidge",
-            (0.16, 0.13, 1.82),
-            gold,
-            (sx * 0.18, 0.34, -0.35),
-            rot=(-0.36, -sx * 0.55, sx * 0.2),
-            bevel=0.04,
-            smooth=True,
-            parent=w,
-        )
+        # leading edge: gilded bone carrying the feathers
+        tube(f"Ippogrifo_Wing{side}_LeadingBone", [(sx * 0.02, 0.06, 0.13), (sx * 0.34, 0.36, 0.16), (sx * 0.78, 0.62, 0.06), (sx * 1.25, 0.8, -0.12)],
+             [0.075, 0.062, 0.042, 0.012], gold, parent=w)
         sphere(f"Ippogrifo_Wing{side}_ShoulderCap", 0.14, 0.12, 0.2, copper if side == "L" else gold, (sx * 0.08, 0.14, 0.12), segs=12, rings=8, smooth=True, parent=w)
         return w
 
@@ -1382,11 +1565,26 @@ def build_ippogrifo():
     sphere("Ippogrifo_BlanketStarSideR", 0.06, 0.06, 0.03, gold, (0.355, 1.52, -0.05), ico=True)
     sphere("Ippogrifo_EyeGlintB", 0.012, 0.012, 0.01, white, (-0.122, 0.878, 0.44), parent=neck)
 
+
+    # ---- sculpt pass: continuous horse-and-eagle anatomy, a real hooked beak
+    for sx in (-1, 1):
+        for part, x, y, z in (("EyeWhite", 0.178, 0.875, 0.392), ("Pupil", 0.196, 0.875, 0.426), ("EyeGlint", 0.184, 0.895, 0.448), ("BrowFeather", 0.178, 0.95, 0.36)):
+            for o in find(rf"^Ippogrifo_{part}{sx}$"):
+                o.location = G(sx * x, y, z)
+    drop(r"^Ippogrifo_(EyeGlintB|CheekStrap-?1|CheekBuckle-?1|Beak|BeakHook|BeakTip|LowerBeak|Nostril-?1)$")
+    fuse("Ippogrifo_BodySculpt", r"^Ippogrifo_(Body|Chest|Rump|Belly|FrontShoulder-?1|FrontUpper-?1|FrontCannon-?1|HindHaunch-?1|HindGaskin-?1|HindCannon-?1)$",
+         voxel=0.02, smooth=6, tris=9000, tints=[(r"Rump|Gaskin", "#cdb083", 1.1), (r"Cannon", "#b8986a", 1.3)], material=cream_l)
+    fuse("Ippogrifo_NeckSculpt", r"^Ippogrifo_(NeckBase|NeckMid|NeckUpper|Head|Cheek)$", voxel=0.015, smooth=5, tris=5200, material=cream_l)
+    tube("Ippogrifo_Beak", [(0, 0.79, 0.4), (0, 0.815, 0.54), (0, 0.775, 0.66), (0, 0.67, 0.72), (0, 0.585, 0.7)], [0.13, 0.115, 0.082, 0.04, 0.006], gold, parent=neck, ring=14)
+    tube("Ippogrifo_LowerBeak", [(0, 0.69, 0.42), (0, 0.675, 0.55), (0, 0.67, 0.63)], [0.085, 0.06, 0.012], copper, parent=neck, ring=12)
+    for sx in (-1, 1):
+        sphere(f"Ippogrifo_Nostril{sx}", 0.016, 0.012, 0.022, dark, (sx * 0.082, 0.83, 0.585), parent=neck)
+
     export_glb("ippogrifo.glb", OUT)
 
 
 def build_cavallo_cometa():
-    reset()
+    reset(tol=0.0014)
     coal = mat("com_coal", "#2c2434", rough=0.62)
     coal_l = mat("com_coall", "#453a52", rough=0.6)
     coal_d = mat("com_coald", "#1b1723", rough=0.7)
@@ -1436,8 +1634,8 @@ def build_cavallo_cometa():
         sphere(f"Cometa_EyeWhite{sx}", 0.058, 0.064, 0.04, white, (sx * 0.13, 2.34, 1.2), smooth=True)
         sphere(f"Cometa_Pupil{sx}", 0.032, 0.038, 0.025, orange, (sx * 0.13, 2.34, 1.232), smooth=True)
         box(f"Cometa_BrowPlate{sx}", (0.12, 0.035, 0.06), gold, (sx * 0.13, 2.43, 1.15), rot=(0.2, 0, sx * -0.25), bevel=0.015, smooth=True)
-        leaf(f"Cometa_Ear{sx}", 0.25, 0.11, 0.05, coal_l, (sx * 0.105, 2.48, 0.94), rot=(-0.3, 0, sx * 0.24))
-        leaf(f"Cometa_EarFlame{sx}", 0.2, 0.08, 0.04, ember, (sx * 0.13, 2.5, 0.9), rot=(-0.5, 0, sx * 0.36))
+        leaf(f"Cometa_Ear{sx}", 0.25, 0.11, 0.05, coal_l, (sx * 0.105, 2.48, 0.94), rot=(-0.3, 0, sx * -0.24))
+        leaf(f"Cometa_EarFlame{sx}", 0.2, 0.08, 0.04, ember, (sx * 0.13, 2.5, 0.9), rot=(-0.5, 0, sx * -0.36))
     box("Cometa_BrowStar", (0.12, 0.12, 0.025), gold, (0, 2.48, 1.22), rot=(0.2, 0, PI / 4), bevel=0.02)
 
     # ------------------------------------------------------------ flame mane & forelock
@@ -1527,6 +1725,29 @@ def build_cavallo_cometa():
     sphere("Cometa_NeckCharm", 0.08, 0.095, 0.08, bright, (0, 1.86, 0.88), ico=True)
     star("Cometa_BrowStarBright", 4, 0.1, 0.04, 0.04, bright, (0, 2.5, 1.25), rot=(0.2, 0, 0.78))
 
+
+    # ---- sculpt pass: gallop rebuilt as continuous limbs, arched neck
+    drop(r"^Cometa_(EyeWhite|Pupil|EyeGlintB|BrowPlate|CheekPlate|CheekStrap|CheekBuckle)-?1$")
+    for sx in (-1, 1):
+        sphere(f"Cometa_EyeWhite{sx}", 0.04, 0.062, 0.066, white, (sx * 0.186, 2.37, 1.2))
+        sphere(f"Cometa_Pupil{sx}", 0.022, 0.044, 0.04, iron, (sx * 0.212, 2.372, 1.218))
+        sphere(f"Cometa_EyeGlint{sx}", 0.01, 0.013, 0.013, white, (sx * 0.232, 2.388, 1.23))
+        tube(f"Cometa_BrowRidge{sx}", [(sx * 0.12, 2.45, 1.31), (sx * 0.2, 2.45, 1.21), (sx * 0.2, 2.41, 1.1)], [0.012, 0.022, 0.01], coal_l)
+    drop(r"^Cometa_(BardingChest|BardingSun|NeckLower|NeckUpper|NeckJoint|(Front|Back)[LR]_(Upper|Cannon|Gaskin))$")
+    tube("Cometa_BardingCollar", [(-0.4, 1.66, 0.42), (-0.31, 1.46, 0.86), (0, 1.36, 1.04), (0.31, 1.46, 0.86), (0.4, 1.66, 0.42)], [0.022, 0.034, 0.042, 0.034, 0.022], gold)
+    star("Cometa_BardingSun", 8, 0.13, 0.055, 0.04, ember, (0, 1.36, 1.085))
+    tube("Cometa_NeckArch", [(0, 1.42, 0.42), (0, 1.76, 0.72), (0, 2.08, 0.9), (0, 2.3, 1.02)], [0.33, 0.25, 0.185, 0.17], coal)
+    for name, sx, mode in leg_specs:
+        x = sx * 0.25
+        if mode == "front":
+            tube(f"Cometa_{name}_Limb", [(x, 1.36, 0.6), (x + sx * 0.02, 1.13, 0.9), (x + sx * 0.03, 0.96, 1.12 + sx * 0.05), (x + sx * 0.035, 0.78, 1.33 + sx * 0.05), (x + sx * 0.04, 0.64, 1.48 + sx * 0.05)],
+                 [0.14, 0.095, 0.075, 0.056, 0.07], coal)
+        else:
+            tube(f"Cometa_{name}_Limb", [(x, 1.34, -0.72), (x + sx * 0.01, 1.06, -1.0), (x + sx * 0.02, 0.86, -1.26 + sx * 0.03), (x + sx * 0.025, 0.68, -1.44 + sx * 0.04), (x + sx * 0.03, 0.54, -1.58 + sx * 0.05)],
+                 [0.17, 0.11, 0.075, 0.056, 0.07], coal)
+    fuse("Cometa_BodySculpt", r"^Cometa_(Body|Chest|Rump|NeckArch|Head|Jaw|Muzzle|(Front|Back)[LR]_(Limb|Shoulder|Thigh))$",
+         voxel=0.02, smooth=5, tris=11000, tints=[(r"_Limb$", "#1b1723", 0.7), (r"Muzzle", "#1b1723", 1.2)], material=coal_l)
+
     export_glb("cavallo_cometa.glb", OUT)
 
 
@@ -1580,13 +1801,17 @@ def build_rondine():
 
 
 if __name__ == "__main__":
-    build_astolfo()
-    build_giovanni()
-    build_indice()
-    build_orlando()
-    build_pastore()
-    build_dimenticatore()
-    build_ippogrifo()
-    build_cavallo_cometa()
-    build_rondine()
-    print("[build_characters] done")
+    # optional filter after the output folder, e.g. `-- out astolfo giovanni`
+    for build, args in (
+        (build_astolfo, ()),
+        (build_giovanni, ()),
+        (build_indice, ()),
+        (build_orlando, ()),
+        (build_pastore, ()),
+        (build_dimenticatore, ()),
+        (build_ippogrifo, ()),
+        (build_cavallo_cometa, ()),
+        (build_rondine, ()),
+    ):
+        if wanted(build.__name__, *args):
+            build(*args)

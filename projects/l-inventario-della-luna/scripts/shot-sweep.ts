@@ -13,7 +13,8 @@ import { compileScreenplay } from '../src/data/compileScreenplay';
 import type { CameraCuesData, ScreenplayData } from '../src/data/types';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'tests/artifacts/sweep');
+const outArg = process.argv.slice(2).find((a) => a.startsWith('--out='))?.slice('--out='.length);
+const outDir = outArg ? path.resolve(outArg) : path.join(root, 'tests/artifacts/sweep');
 mkdirSync(outDir, { recursive: true });
 
 const CHROME_CANDIDATES = [
@@ -61,17 +62,26 @@ async function main(): Promise<void> {
   const cues = JSON.parse(readFileSync(path.join(root, 'src/data/camera-cues.json'), 'utf8')) as CameraCuesData;
   const film = compileScreenplay(screenplay, cues);
 
+  const actArg = args.find((a) => a.startsWith('--act='))?.slice('--act='.length);
   const targets: { label: string; time: number }[] = timesArg
     ? timesArg
         .split(',')
         .map((v) => Number(v.trim()))
         .filter((v) => Number.isFinite(v))
         .map((time) => ({ label: `t${time.toFixed(1).padStart(6, '0')}`, time }))
-    : film.beats.map((beat) => ({
-        label: `${beat.id}_${((beat.start + beat.end) / 2).toFixed(1).padStart(6, '0')}`,
-        time: (beat.start + beat.end) / 2,
-      }));
+    : film.beats
+        .filter((beat) => !actArg || beat.actId === actArg)
+        .flatMap((beat) =>
+          beat.shots.map((shot, index) => {
+            // sample late in the segment so the action and the line are under way
+            const time = shot.start + (shot.end - shot.start) * 0.6;
+            const suffix = beat.shots.length > 1 ? `_${String.fromCharCode(97 + index)}` : '';
+            return { label: `${beat.id}${suffix}_${time.toFixed(1).padStart(6, '0')}`, time };
+          }),
+        );
 
+  const viewportArg = args.find((a) => a.startsWith('--viewport='))?.slice('--viewport='.length);
+  const [vw, vh] = (viewportArg ?? '1280x720').split('x').map(Number);
   const browser = await chromium.launch({
     executablePath: chromePath,
     headless: true,
@@ -85,7 +95,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const page = await browser.newPage({ viewport: { width: vw, height: vh } });
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {

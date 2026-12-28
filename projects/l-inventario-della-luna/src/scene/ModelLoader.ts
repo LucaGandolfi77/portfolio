@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { EnvironmentKind } from '../data/types';
+import { dressMaterial } from './surfaces';
 
 export type BlenderModelName =
   // Characters & creatures
@@ -91,7 +92,23 @@ export const ENVIRONMENT_MODELS: Record<EnvironmentKind, BlenderModelName[]> = {
     'giovanni',
     'ippogrifo',
   ],
-  ascent: ['scene_ascent', 'carro_elio', 'cavallo_cometa', 'astolfo', 'giovanni', 'ippogrifo'],
+  ascent: [
+    'scene_ascent',
+    'carro_elio',
+    'cavallo_cometa',
+    'astolfo',
+    'giovanni',
+    'ippogrifo',
+    // the river of lost things (LostRiver)
+    'lanterna',
+    'scaffale_c',
+    'chiave',
+    'bottiglia',
+    'libro',
+    'ombrello',
+    'orologio',
+    'lettera',
+  ],
   archive: [
     'scene_archive',
     'scaffale_a',
@@ -136,6 +153,8 @@ export const ENVIRONMENT_MODELS: Record<EnvironmentKind, BlenderModelName[]> = {
   dawn: ['scene_dawn', 'ampolla', 'rondine', 'orlando', 'astolfo', 'ippogrifo'],
 };
 
+const HUMANS = new Set<BlenderModelName>(['astolfo', 'giovanni', 'orlando', 'pastore', 'indice']);
+
 const cache = new Map<BlenderModelName, THREE.Group>();
 const pending = new Map<BlenderModelName, Promise<void>>();
 
@@ -146,7 +165,8 @@ function createLoader(): GLTFLoader {
 }
 
 /** Carica (una sola volta) un singolo modello GLB con decodifica meshopt. */
-export function ensureModel(name: BlenderModelName): Promise<void> {
+/** `low` picks the plainer material tier; a model is dressed once, when it first loads. */
+export function ensureModel(name: BlenderModelName, low = false): Promise<void> {
   if (cache.has(name)) return Promise.resolve();
   const existing = pending.get(name);
   if (existing) return existing;
@@ -158,7 +178,7 @@ export function ensureModel(name: BlenderModelName): Promise<void> {
   const promise = loader
     .loadAsync(`./assets/models/${name}.glb`)
     .then((gltf) => {
-      cache.set(name, prepareScene(gltf.scene, name));
+      cache.set(name, prepareScene(gltf.scene, name, low));
     })
     .catch((err) => {
       console.warn(`[ModelLoader] Modello non caricato: ${name}`, err);
@@ -175,6 +195,7 @@ export function ensureModel(name: BlenderModelName): Promise<void> {
 export async function preloadModels(
   names: readonly BlenderModelName[],
   onProgress?: (loaded: number, total: number) => void,
+  low = false,
 ): Promise<void> {
   const unique = [...new Set(names)];
   const total = unique.length;
@@ -182,7 +203,7 @@ export async function preloadModels(
   let loaded = 0;
   await Promise.all(
     unique.map(async (name) => {
-      await ensureModel(name);
+      await ensureModel(name, low);
       loaded += 1;
       onProgress?.(loaded, total);
     }),
@@ -192,8 +213,9 @@ export async function preloadModels(
 /** Precarica tutti i modelli (usato da galleria/strumenti offline). */
 export async function preloadBlenderModels(
   onProgress?: (loaded: number, total: number) => void,
+  low = false,
 ): Promise<void> {
-  await preloadModels(MODEL_NAMES, onProgress);
+  await preloadModels(MODEL_NAMES, onProgress, low);
 }
 
 export function hasBlenderModel(name: BlenderModelName): boolean {
@@ -204,8 +226,10 @@ export function isModelLoaded(name: BlenderModelName): boolean {
   return cache.has(name);
 }
 
-function prepareScene(root: THREE.Group, name: BlenderModelName): THREE.Group {
+function prepareScene(root: THREE.Group, name: BlenderModelName, low: boolean): THREE.Group {
   const seen = new Set<THREE.Material>();
+  const dressed = new Map<THREE.Material, THREE.Material>();
+  const options = { diorama: name.startsWith('scene_'), low };
   const cap =
     name === 'cavallo_cometa'
       ? 1.05
@@ -228,7 +252,25 @@ function prepareScene(root: THREE.Group, name: BlenderModelName): THREE.Group {
         ) {
           material.emissiveIntensity = cap;
         }
+        // trims and gold on costumes should catch light, not glow: keep faces readable
+        if (
+          material instanceof THREE.MeshStandardMaterial &&
+          HUMANS.has(name) &&
+          /_(bright|gold)$/.test(material.name)
+        ) {
+          material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.35);
+        }
+        if (material instanceof THREE.MeshStandardMaterial) {
+          dressed.set(material, dressMaterial(material, options));
+        }
       }
+      obj.material = Array.isArray(obj.material)
+        ? obj.material.map((material) => dressed.get(material) ?? material)
+        : (dressed.get(obj.material) ?? obj.material);
+      // see-through glass must not throw a solid shadow
+      const first = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (first?.transparent) obj.userData.noCast = true;
+      obj.castShadow = !obj.userData.noCast;
     }
   });
   return root;
@@ -244,13 +286,17 @@ export function cloneBlenderModel(
   options: CloneOptions = {},
 ): THREE.Group | null {
   const source = cache.get(name);
-  if (!source) return null;
+  if (!source) {
+    // a place asked for a model its ENVIRONMENT_MODELS list does not load
+    if (typeof window !== 'undefined') console.error(`[ModelLoader] Modello non ancora caricato: ${name}`);
+    return null;
+  }
   const clone = source.clone(true);
   const cast = options.castShadow ?? true;
   const receive = options.receiveShadow ?? true;
   clone.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
-      obj.castShadow = cast;
+      obj.castShadow = cast && !obj.userData.noCast;
       obj.receiveShadow = receive;
     }
   });

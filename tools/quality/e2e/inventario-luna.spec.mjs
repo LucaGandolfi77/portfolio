@@ -82,14 +82,14 @@ test('PWA manifest, social meta, bilingual UI, transcript, acts and behind the s
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(jsonLd)['@type']).toBe('Movie');
-  expect(JSON.parse(jsonLd).duration).toBe('PT13M37S');
+  expect(JSON.parse(jsonLd).duration).toBe('PT14M6S');
   expect((await page.request.get(`${APP}og-poster.jpg`)).ok()).toBe(true);
 
   /* Service worker generated at build time */
   const swRes = await page.request.get(`${APP}sw.js`);
   expect(swRes.ok()).toBe(true);
   const swText = await swRes.text();
-  expect(swText).toContain('l-inventario-della-luna-1.4.0-');
+  expect(swText).toContain('l-inventario-della-luna-1.6.0-');
   expect(swText).toContain('assets/models/');
 
   /* Acts panel */
@@ -161,14 +161,14 @@ test('film streams by act, switches subtitles IT/EN live and ends with shareable
 
   /* English subtitles at a known line, then live switch to Italian */
   await page.evaluate(() => window.__INVENTARIO_LUNA__.seek(21));
-  await expect(page.locator('.subtitles__text')).toContainText("For three nights Orlando hasn't slept", {
+  await expect(page.locator('.subtitles__text')).toContainText("Three nights he hasn't slept", {
     timeout: 45_000
   });
   await expect(page.locator('.subtitles__speaker')).toHaveText('PASTORE');
   await page.locator('[data-action="settings"]').click();
   await expect(page.locator('#settings-panel')).toBeVisible();
   await page.locator('#language-select').selectOption('it');
-  await expect(page.locator('.subtitles__text')).toContainText('Da tre notti Orlando non dorme', {
+  await expect(page.locator('.subtitles__text')).toContainText('Tre notti che non dorme', {
     timeout: 15_000
   });
   await page.locator('#btn-close-settings').click();

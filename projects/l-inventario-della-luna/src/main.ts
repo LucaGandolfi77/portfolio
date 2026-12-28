@@ -32,5 +32,18 @@ try {
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    // first visit: what was fetched before the worker was active is not cached yet
+    const sendFetched = (registration: ServiceWorkerRegistration): void => {
+      const urls = performance
+        .getEntriesByType('resource')
+        .map((entry) => entry.name)
+        .filter((name) => /\/(assets\/models|stills)\//.test(name));
+      registration.active?.postMessage({ type: 'cache-runtime', urls });
+    };
+    void navigator.serviceWorker.ready.then((registration) => {
+      sendFetched(registration);
+      // downloads already under way when the worker took over finish later
+      window.setTimeout(() => sendFetched(registration), 10_000);
+    });
   });
 }

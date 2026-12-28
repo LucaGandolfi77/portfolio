@@ -3,1969 +3,2187 @@
   "title": "L'INVENTARIO DELLA LUNA",
   "subtitle": "Astolfo's journey in six acts (and a return)",
   "generatedFrom": "src/subtitles/captions.en.json",
-  "duration": 817.39,
+  "duration": 846.111,
   "captions": [
     {
       "start": 6.2,
-      "end": 7.2,
+      "end": 8.658,
       "speaker": "ORLANDO",
       "text": "Angelica! Angelica!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_02_orlando_folle"
+      "beatId": "a1_02_orlando_folle",
+      "source": "Angelica! Angelica!"
     },
     {
-      "start": 7.6,
-      "end": 9.69,
+      "start": 9.058,
+      "end": 13.893,
       "speaker": "ORLANDO",
-      "text": "Even the stones call me traitor!",
+      "text": "Answer me! You all have her voice, and not one of you answers!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_02_orlando_folle"
+      "beatId": "a1_02_orlando_folle",
+      "source": "Rispondete! Avete tutte la sua voce, e nessuna risponde!"
     },
     {
-      "start": 10.09,
-      "end": 15.29,
+      "start": 14.293,
+      "end": 19.393,
       "speaker": "ORLANDO",
-      "text": "I wrote your name on everything. Now nothing has its own name anymore.",
+      "text": "I wrote your name on everything. Now things don't know who they are anymore.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_02_orlando_folle"
+      "beatId": "a1_02_orlando_folle",
+      "source": "Ho scritto il tuo nome su ogni cosa. Ora le cose non sanno più chi sono."
     },
     {
-      "start": 20.2,
-      "end": 24.8,
+      "start": 20.813,
+      "end": 26.267,
       "speaker": "PASTORE",
-      "text": "For three nights Orlando hasn't slept. He searches for Angelica's name inside things.",
+      "text": "Three nights he hasn't slept. Carving, carving. On the trees, on the stones.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_03_pastore"
+      "beatId": "a1_03_pastore",
+      "source": "Tre notti che non dorme. Incide, incide. Sugli alberi, sui sassi."
     },
     {
-      "start": 25.12,
-      "end": 29.34,
+      "start": 26.587,
+      "end": 31.22,
       "speaker": "PASTORE",
-      "text": "He wrote it on the trees, on the rocks, on the sheep. The sheep ran away.",
+      "text": "Yesterday he carved the sheep too. The sheep never came back.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_03_pastore"
+      "beatId": "a1_03_pastore",
+      "source": "Ieri ha inciso anche le pecore. Le pecore non sono più tornate."
     },
     {
-      "start": 29.66,
-      "end": 35.46,
+      "start": 31.54,
+      "end": 36.636,
       "speaker": "PASTORE",
-      "text": "The doctors say he lost his wits. I say his head fell into the river.",
+      "text": "They say he's lost his wits. I say his heart's too big for his head.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_03_pastore"
+      "beatId": "a1_03_pastore",
+      "source": "Dicono che ha perso il senno. Io dico che ha il cuore troppo grosso per la testa."
     },
     {
-      "start": 36.8,
-      "end": 38.21,
+      "start": 37.976,
+      "end": 40.459,
       "speaker": "ASTOLFO",
-      "text": "Careful! Careful! Careful!",
+      "text": "Out of the way! Out of the way! Where's the brake?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_04_crash"
+      "beatId": "a1_04_crash",
+      "source": "Largo! Largo! Dov'è il freno?"
     },
     {
-      "start": 38.46,
-      "end": 40.28,
+      "start": 40.709,
+      "end": 42.596,
       "speaker": "ASTOLFO",
-      "text": "...It all went fine.",
+      "text": "...Perfect landing.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_04_crash"
+      "beatId": "a1_04_crash",
+      "source": "...Atterraggio perfetto."
     },
     {
-      "start": 43.1,
-      "end": 49.42,
+      "start": 44.276,
+      "end": 48.37,
       "speaker": "ASTOLFO",
-      "text": "My name is Astolfo. From Scotland, so to speak: I'm from every place where you can fall well.",
+      "text": "Astolfo, pleased to meet you. Don't get up: I'm already on the ground anyway.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_05_astolfo_monologo_1"
+      "beatId": "a1_05_astolfo_monologo_1",
+      "source": "Astolfo, piacere. Non si alzi: tanto io sono già per terra."
     },
     {
-      "start": 49.74,
-      "end": 55.16,
+      "start": 48.69,
+      "end": 53.521,
       "speaker": "ASTOLFO",
-      "text": "I'm not wise, I'm not strong, I'm not even handsome. But that I'll save for later.",
+      "text": "I'm looking for a friend who talks to stones. Me, I land on stones: we're on close terms.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_05_astolfo_monologo_1"
+      "beatId": "a1_05_astolfo_monologo_1",
+      "source": "Cerco un amico che parla coi sassi. Io coi sassi ci atterro: siamo in confidenza."
     },
     {
-      "start": 56.24,
-      "end": 61.74,
+      "start": 54.876,
+      "end": 59.909,
       "speaker": "ASTOLFO",
-      "text": "At nine I lost my wits in a bet. I gave them to a child who was crying.",
+      "text": "My wits? I left them on a little wall when I was nine. To climb better.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_06_astolfo_monologo_2"
+      "beatId": "a1_06_astolfo_monologo_2",
+      "source": "Il mio senno? L'ho lasciato su un muretto, a nove anni. Per arrampicarmi meglio."
     },
     {
-      "start": 62.06,
-      "end": 67.07,
+      "start": 60.229,
+      "end": 64.29,
       "speaker": "ASTOLFO",
-      "text": "Since then I fly. If that's a flaw, I hold it tight like a blanket.",
+      "text": "I never went back for them. I've been flying ever since. More or less.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_06_astolfo_monologo_2"
+      "beatId": "a1_06_astolfo_monologo_2",
+      "source": "Non sono più tornato a prenderlo. Da allora volo. Più o meno."
     },
     {
-      "start": 67.47,
-      "end": 69.26,
+      "start": 64.69,
+      "end": 66.925,
       "speaker": "PASTORE",
-      "text": "And that's supposed to be a paladin?",
+      "text": "And you'd be a paladin?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_06_astolfo_monologo_2"
+      "beatId": "a1_06_astolfo_monologo_2",
+      "source": "E lei sarebbe un paladino?"
     },
     {
-      "start": 69.58,
-      "end": 72.57,
+      "start": 67.245,
+      "end": 70.245,
       "speaker": "ASTOLFO",
-      "text": "I'm the one who comes through when others don't.",
+      "text": "I'm the one they send when the others are busy.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_06_astolfo_monologo_2"
+      "beatId": "a1_06_astolfo_monologo_2",
+      "source": "Sono quello che mandano quando gli altri hanno da fare."
     },
     {
-      "start": 73.83,
-      "end": 75.32,
+      "start": 71.505,
+      "end": 73.129,
       "speaker": "ASTOLFO",
-      "text": "And what's wrong with him?",
+      "text": "And him? What's wrong with him?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_07_pastore_racconta"
+      "beatId": "a1_07_pastore_racconta",
+      "source": "E lui? Che cos'ha?"
     },
     {
-      "start": 75.57,
-      "end": 78.67,
+      "start": 73.379,
+      "end": 76.22,
       "speaker": "PASTORE",
-      "text": "Love. He loved a woman who never came back.",
+      "text": "A woman. I mean: he hasn't got her anymore.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_07_pastore_racconta"
+      "beatId": "a1_07_pastore_racconta",
+      "source": "Una donna. Cioè: non ce l'ha più."
     },
     {
-      "start": 78.99,
-      "end": 82.99,
+      "start": 76.54,
+      "end": 80.268,
       "speaker": "ASTOLFO",
-      "text": "Then he's as mad as I am. Except I laugh and he writes.",
+      "text": "Then we're equally mad. Only I laugh and he carves.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_07_pastore_racconta"
+      "beatId": "a1_07_pastore_racconta",
+      "source": "Allora siamo matti uguali. Solo che io rido e lui incide."
     },
     {
-      "start": 83.31,
-      "end": 86.11,
+      "start": 80.588,
+      "end": 83.986,
       "speaker": "PASTORE",
-      "text": "Orlando doesn't laugh anymore. He doesn't even recognize me.",
+      "text": "He doesn't laugh anymore. He called me a tree.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_07_pastore_racconta"
+      "beatId": "a1_07_pastore_racconta",
+      "source": "Lui non ride più. A me mi ha chiamato albero."
     },
     {
-      "start": 86.43,
-      "end": 88.22,
+      "start": 84.306,
+      "end": 85.991,
       "speaker": "ASTOLFO",
-      "text": "Let's see if he recognizes a friend.",
+      "text": "Let's see what he calls me.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_07_pastore_racconta"
+      "beatId": "a1_07_pastore_racconta",
+      "source": "Vediamo come chiama me."
     },
     {
-      "start": 89.3,
-      "end": 92.81,
+      "start": 87.071,
+      "end": 90.921,
       "speaker": "ASTOLFO",
-      "text": "Orlando! It's me, Astolfo! The one from the parties and the crooked ideas!",
+      "text": "Orlando! It's me! Astolfo, the one with the crooked ideas!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_08_astolfo_orlando"
+      "beatId": "a1_08_astolfo_orlando",
+      "source": "Orlando! Sono io! Astolfo, quello delle idee storte!"
     },
     {
-      "start": 93.21,
-      "end": 94.13,
+      "start": 91.321,
+      "end": 92.535,
       "speaker": "ORLANDO",
-      "text": "Astolfo...?",
+      "text": "Astolfo...",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_08_astolfo_orlando"
+      "beatId": "a1_08_astolfo_orlando",
+      "source": "Astolfo..."
     },
     {
-      "start": 94.53,
-      "end": 95.83,
+      "start": 92.935,
+      "end": 95.287,
       "speaker": "ASTOLFO",
-      "text": "Yes! It's me!",
+      "text": "Good! See? You remember!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_08_astolfo_orlando"
+      "beatId": "a1_08_astolfo_orlando",
+      "source": "Bravo! Visto? Ti ricordi!"
     },
     {
-      "start": 96.08,
-      "end": 99.48,
+      "start": 95.537,
+      "end": 99.074,
       "speaker": "ORLANDO",
-      "text": "I know no Astolfo. I only know the name that burns.",
+      "text": "No. I only remember a name. And it burns.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_08_astolfo_orlando"
+      "beatId": "a1_08_astolfo_orlando",
+      "source": "No. Ricordo solo un nome. E brucia."
     },
     {
-      "start": 99.96,
-      "end": 102.46,
+      "start": 99.554,
+      "end": 102.493,
       "speaker": "ASTOLFO",
-      "text": "Doesn't matter. I'll introduce myself to the Moon.",
+      "text": "All right. Then I'll go and fetch you the rest.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_08_astolfo_orlando"
+      "beatId": "a1_08_astolfo_orlando",
+      "source": "Va bene. Allora vado a prenderti il resto."
     },
     {
-      "start": 103.8,
-      "end": 109.9,
+      "start": 103.833,
+      "end": 107.096,
       "speaker": "ASTOLFO",
-      "text": "If his wits are no longer on earth, I'll fetch them where everything lost ends up.",
+      "text": "They say everything we lose down here rolls all the way up there.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_09_giuramento"
+      "beatId": "a1_09_giuramento",
+      "source": "Dicono che tutto quello che si perde quaggiù rotoli fin lassù."
     },
     {
-      "start": 110.38,
-      "end": 115.88,
+      "start": 107.576,
+      "end": 111.356,
       "speaker": "ASTOLFO",
-      "text": "They say everything the Earth throws away ends up on the Moon. Let's hope it's open at night.",
+      "text": "Wait for me, Orlando. I'm going to ask if they take returns.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_09_giuramento"
+      "beatId": "a1_09_giuramento",
+      "source": "Aspettami, Orlando. Vado a chiedere se fanno i resi."
     },
     {
-      "start": 117.4,
-      "end": 118.59,
+      "start": 117.233,
+      "end": 120.168,
       "speaker": "PASTORE",
-      "text": "What is that?",
+      "text": "And what's that? A falling star?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_10_carro_arriva"
+      "beatId": "a1_10_carro_arriva",
+      "source": "E quello cos'è? Una stella che cade?"
     },
     {
-      "start": 118.84,
-      "end": 122.54,
+      "start": 120.418,
+      "end": 122.831,
       "speaker": "ASTOLFO",
-      "text": "A chariot of fire. Driven by a gentleman with a lantern.",
+      "text": "Stars don't brake. That one's braking.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_10_carro_arriva"
+      "beatId": "a1_10_carro_arriva",
+      "source": "Le stelle non frenano. Quello frena."
     },
     {
-      "start": 122.86,
-      "end": 124.05,
+      "start": 123.151,
+      "end": 125.16,
       "speaker": "PASTORE",
-      "text": "It's coming down here!",
+      "text": "It's coming down here! It's coming down here!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_10_carro_arriva"
+      "beatId": "a1_10_carro_arriva",
+      "source": "Scende qui! Scende qui!"
     },
     {
-      "start": 124.3,
-      "end": 126.61,
+      "start": 125.41,
+      "end": 128.743,
       "speaker": "ASTOLFO",
-      "text": "Sorry, Shepherd. I'm leaving you the sheep.",
+      "text": "You hold the sheep still. I'll hold my hat still.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_10_carro_arriva"
+      "beatId": "a1_10_carro_arriva",
+      "source": "Lei tenga ferme le pecore. Io tengo fermo il cappello."
     },
     {
-      "start": 128,
-      "end": 132.03,
+      "start": 129.943,
+      "end": 134.261,
       "speaker": "GIOVANNI",
-      "text": "Astolfo of Scotland. Knight errant, wandering and, apparently, roasted.",
+      "text": "Astolfo. I looked for you on the ground, and sure enough, there you were.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_11_giovanni"
+      "beatId": "a1_11_giovanni",
+      "source": "Astolfo. Ti ho cercato per terra, e infatti eri lì."
     },
     {
-      "start": 132.35,
-      "end": 135.15,
+      "start": 134.581,
+      "end": 137.52,
       "speaker": "ASTOLFO",
-      "text": "Messer Giovanni! You're older than I remembered.",
+      "text": "Messer Giovanni! You've got more beard than last time.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_11_giovanni"
+      "beatId": "a1_11_giovanni",
+      "source": "Messer Giovanni! Ha più barba dell'ultima volta."
     },
     {
-      "start": 135.47,
-      "end": 138.27,
+      "start": 137.84,
+      "end": 140.044,
       "speaker": "GIOVANNI",
-      "text": "And you're dirtier than you deserved. Shall we go up?",
+      "text": "And you more mud. Climb in.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_11_giovanni"
+      "beatId": "a1_11_giovanni",
+      "source": "E tu più fango. Sali."
     },
     {
-      "start": 138.59,
-      "end": 139.44,
+      "start": 140.364,
+      "end": 141.523,
       "speaker": "ASTOLFO",
-      "text": "Where to?",
+      "text": "Where are we going?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_11_giovanni"
+      "beatId": "a1_11_giovanni",
+      "source": "Dove si va?"
     },
     {
-      "start": 139.69,
-      "end": 143.09,
+      "start": 141.773,
+      "end": 144.366,
       "speaker": "GIOVANNI",
-      "text": "To the Moon. To take back what can't be found anymore.",
+      "text": "Where the things you're looking for end up.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_11_giovanni"
+      "beatId": "a1_11_giovanni",
+      "source": "Dove va a finire quello che cerchi."
     },
     {
-      "start": 144.35,
-      "end": 145.84,
+      "start": 145.626,
+      "end": 146.917,
       "speaker": "ASTOLFO",
-      "text": "And my Hippogriff?",
+      "text": "And the Hippogriff?",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_12_partenza"
+      "beatId": "a1_12_partenza",
+      "source": "E l'Ippogrifo?"
     },
     {
-      "start": 146.09,
-      "end": 151.1,
+      "start": 147.167,
+      "end": 151.327,
       "speaker": "GIOVANNI",
-      "text": "Horses of fire don't care for winged passengers. Go home, beast.",
+      "text": "Fire doesn't carry those who already have wings. Home, beast.",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_12_partenza"
+      "beatId": "a1_12_partenza",
+      "source": "Il fuoco non porta chi ha già le ali. A casa, bestia."
     },
     {
-      "start": 151.42,
-      "end": 154.22,
+      "start": 151.647,
+      "end": 154.323,
       "speaker": "ASTOLFO",
-      "text": "Do your homework! And don't eat the sheep!",
+      "text": "Be good! And leave the sheep alone!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_12_partenza"
+      "beatId": "a1_12_partenza",
+      "source": "Fai il bravo! E lascia stare le pecore!"
     },
     {
-      "start": 154.62,
-      "end": 156.52,
+      "start": 154.723,
+      "end": 157.195,
       "speaker": "PASTORE",
       "text": "The sheep! My sheep!",
       "scene": "valley",
       "actId": "atto1",
-      "beatId": "a1_12_partenza"
+      "beatId": "a1_12_partenza",
+      "source": "Le pecore! Le mie pecore!"
     },
     {
-      "start": 165.35,
-      "end": 168.86,
+      "start": 166.626,
+      "end": 169.439,
       "speaker": "GIOVANNI",
-      "text": "The Moon isn't a place, Astolfo. It's a warehouse.",
+      "text": "Have you ever lost a button, Astolfo?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_02_lezione"
+      "beatId": "a2_02_lezione",
+      "source": "Hai mai perso un bottone, Astolfo?"
     },
     {
-      "start": 169.26,
-      "end": 171.05,
+      "start": 169.839,
+      "end": 171.726,
       "speaker": "ASTOLFO",
-      "text": "A warehouse of what?",
+      "text": "A thousand. One a day.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_02_lezione"
+      "beatId": "a2_02_lezione",
+      "source": "Mille. Uno al giorno."
     },
     {
-      "start": 171.3,
-      "end": 175.11,
+      "start": 171.976,
+      "end": 175.685,
       "speaker": "GIOVANNI",
-      "text": "Of everything you lose. Down here everything falls. Up there everything arrives.",
+      "text": "They're all up there. In a row. Waiting for you.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_02_lezione"
+      "beatId": "a2_02_lezione",
+      "source": "Sono tutti lassù. In fila. Ti aspettano."
     },
     {
-      "start": 175.51,
-      "end": 177,
+      "start": 176.085,
+      "end": 177.77,
       "speaker": "ASTOLFO",
       "text": "Even small things?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_02_lezione"
+      "beatId": "a2_02_lezione",
+      "source": "Anche le cose piccole?"
     },
     {
-      "start": 177.25,
-      "end": 180.05,
+      "start": 178.02,
+      "end": 181.487,
       "speaker": "GIOVANNI",
-      "text": "Especially the small ones. Nobody ever comes to take them back.",
+      "text": "Above all. Nobody ever comes up for a button.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_02_lezione"
+      "beatId": "a2_02_lezione",
+      "source": "Soprattutto. Nessuno sale mai per un bottone."
     },
     {
-      "start": 181.31,
-      "end": 183.73,
+      "start": 182.747,
+      "end": 184.766,
       "speaker": "ASTOLFO",
-      "text": "Messer Giovanni... what is that river?",
+      "text": "And that river? It's all glittering.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "E quel fiume? Brilla tutto."
     },
     {
-      "start": 184.13,
-      "end": 188.16,
+      "start": 185.166,
+      "end": 189.388,
       "speaker": "GIOVANNI",
-      "text": "The River of Lost Things. Umbrellas, keys, letters never sent, promises.",
+      "text": "Keys, umbrellas, letters never sent. Promises.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "Chiavi, ombrelli, lettere mai spedite. Promesse."
     },
     {
-      "start": 188.56,
-      "end": 191.06,
+      "start": 189.788,
+      "end": 192.201,
       "speaker": "ASTOLFO",
       "text": "There's my tooth! The left one!",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "C'è il mio dente! Quello di sinistra!"
     },
     {
-      "start": 191.31,
-      "end": 193.51,
+      "start": 192.451,
+      "end": 195.444,
       "speaker": "GIOVANNI",
-      "text": "Don't touch. Everything lost weighs something.",
+      "text": "Don't lean out. Every lost thing has weight.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "Non sporgerti. Ogni cosa persa pesa."
     },
     {
-      "start": 193.91,
-      "end": 195.1,
+      "start": 195.844,
+      "end": 197.398,
       "speaker": "ASTOLFO",
       "text": "Even a promise?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "Anche una promessa?"
     },
     {
-      "start": 195.35,
-      "end": 197.74,
+      "start": 197.648,
+      "end": 202.061,
       "speaker": "GIOVANNI",
-      "text": "A promise weighs more than a wardrobe.",
+      "text": "A promise weighs more than a wardrobe. Ask anyone who carries one.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_03_fiume"
+      "beatId": "a2_03_fiume",
+      "source": "Una promessa pesa più di un armadio. Chiedilo a chi la porta."
     },
     {
-      "start": 199.08,
-      "end": 201.58,
+      "start": 203.401,
+      "end": 206.077,
       "speaker": "ASTOLFO",
-      "text": "And Orlando's wits? Are they up there?",
+      "text": "And Orlando's wits? Are they in there?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_04_domanda"
+      "beatId": "a2_04_domanda",
+      "source": "E il senno di Orlando? È là in mezzo?"
     },
     {
-      "start": 201.9,
-      "end": 204.62,
+      "start": 206.397,
+      "end": 209.706,
       "speaker": "GIOVANNI",
-      "text": "They are. But labels, up there, often lie.",
+      "text": "Something will be. With a label on it.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_04_domanda"
+      "beatId": "a2_04_domanda",
+      "source": "Qualcosa ci sarà. Con un'etichetta sopra."
     },
     {
-      "start": 205.02,
-      "end": 206.51,
+      "start": 210.106,
+      "end": 211.791,
       "speaker": "ASTOLFO",
-      "text": "And how do you recognize them?",
+      "text": "And how will I know them?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_04_domanda"
+      "beatId": "a2_04_domanda",
+      "source": "E come lo riconosco?"
     },
     {
-      "start": 206.76,
-      "end": 212.18,
+      "start": 212.041,
+      "end": 217.368,
       "speaker": "GIOVANNI",
-      "text": "You don't recognize them. You ask. The right person, who is never the one with the keys.",
+      "text": "Not from the outside. Up there, the labels are written by someone who's never lost a thing.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_04_domanda"
+      "beatId": "a2_04_domanda",
+      "source": "Non da fuori. Le etichette, lassù, le scrive chi non ha mai perso niente."
     },
     {
-      "start": 214.78,
-      "end": 216.9,
+      "start": 219.101,
+      "end": 221.251,
       "speaker": "ASTOLFO",
-      "text": "Messer Giovanni... the Hippogriff is following us.",
+      "text": "The Hippogriff! It's following us!",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_05_ippogrifo"
+      "beatId": "a2_05_ippogrifo",
+      "source": "L'Ippogrifo! Ci sta seguendo!"
     },
     {
-      "start": 217.22,
-      "end": 219.42,
+      "start": 221.571,
+      "end": 223.691,
       "speaker": "GIOVANNI",
-      "text": "Of course. Your flaws follow you.",
+      "text": "Faults always follow.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_05_ippogrifo"
+      "beatId": "a2_05_ippogrifo",
+      "source": "I difetti seguono sempre."
     },
     {
-      "start": 219.82,
-      "end": 222.32,
+      "start": 224.091,
+      "end": 226.617,
       "speaker": "ASTOLFO",
-      "text": "He's not a flaw! He's an animal!",
+      "text": "It's not a fault, it's an animal!",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_05_ippogrifo"
+      "beatId": "a2_05_ippogrifo",
+      "source": "Non è un difetto, è un animale!"
     },
     {
-      "start": 222.64,
-      "end": 223.49,
+      "start": 226.937,
+      "end": 228.11,
       "speaker": "GIOVANNI",
       "text": "Exactly.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_05_ippogrifo"
+      "beatId": "a2_05_ippogrifo",
+      "source": "Appunto."
     },
     {
-      "start": 225.08,
-      "end": 230.88,
+      "start": 229.45,
+      "end": 234.714,
       "speaker": "GIOVANNI",
-      "text": "Men think they've lost their wits. Usually they've only lost the habit of looking up.",
+      "text": "From up here the Earth looks tidy. It's the distance: it puts everything in its place.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_06_specchio"
+      "beatId": "a2_06_specchio",
+      "source": "Da quassù la Terra sembra in ordine. È la distanza: mette a posto tutto."
     },
     {
-      "start": 231.36,
-      "end": 236.67,
+      "start": 235.194,
+      "end": 240.121,
       "speaker": "GIOVANNI",
-      "text": "The Moon is the mirror of the Earth: what you refuse to see is bigger here.",
+      "text": "Up close, though, everyone's looking for something with their hands in their pockets.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_06_specchio"
+      "beatId": "a2_06_specchio",
+      "source": "Da vicino, invece, ognuno cerca qualcosa con le mani in tasca."
     },
     {
-      "start": 237.23,
-      "end": 240.14,
+      "start": 240.681,
+      "end": 243.803,
       "speaker": "ASTOLFO",
-      "text": "And you, Messer Giovanni, what have you lost?",
+      "text": "And you, Messer Giovanni? What have you lost?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_06_specchio"
+      "beatId": "a2_06_specchio",
+      "source": "E lei, Messer Giovanni? Lei che cosa ha perso?"
     },
     {
-      "start": 240.54,
-      "end": 243.04,
+      "start": 244.203,
+      "end": 247.827,
       "speaker": "GIOVANNI",
-      "text": "Patience. But it's not in the catalogue.",
+      "text": "My patience. Somewhere around the three hundredth passenger.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_06_specchio"
+      "beatId": "a2_06_specchio",
+      "source": "La pazienza. Verso il trecentesimo passeggero."
     },
     {
-      "start": 245.78,
-      "end": 247.6,
+      "start": 250.15,
+      "end": 251.774,
       "speaker": "ASTOLFO",
-      "text": "Is... is it all here?",
+      "text": "Is it... all of this?",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_07_arrivo"
+      "beatId": "a2_07_arrivo",
+      "source": "È... tutta questa?"
     },
     {
-      "start": 247.92,
-      "end": 250.72,
+      "start": 252.094,
+      "end": 255.561,
       "speaker": "GIOVANNI",
-      "text": "All here. Welcome to the biggest warehouse in the universe.",
+      "text": "All of this. And it's not even the big side.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_07_arrivo"
+      "beatId": "a2_07_arrivo",
+      "source": "Tutta questa. E non è nemmeno il lato grande."
     },
     {
-      "start": 251.12,
-      "end": 253.32,
+      "start": 255.961,
+      "end": 259.117,
       "speaker": "ASTOLFO",
       "text": "There's a sign: “Closed for inventory”.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_07_arrivo"
+      "beatId": "a2_07_arrivo",
+      "source": "C'è un cartello: «Chiuso per inventario»."
     },
     {
-      "start": 253.72,
-      "end": 255.21,
+      "start": 259.517,
+      "end": 263.457,
       "speaker": "GIOVANNI",
-      "text": "Inventory never closes.",
+      "text": "It's been hanging there a thousand years. Inventory never ends.",
       "scene": "ascent",
       "actId": "atto2",
-      "beatId": "a2_07_arrivo"
+      "beatId": "a2_07_arrivo",
+      "source": "È appeso da mille anni. L'inventario non finisce mai."
     },
     {
-      "start": 264.38,
-      "end": 269.31,
+      "start": 272.377,
+      "end": 278.291,
       "speaker": "INDICE",
-      "text": "Welcome. Don't touch. Don't move anything. And don't breathe too much: air isn't in the catalogue.",
+      "text": "Welcome. Don't touch. Don't move anything. Breathe sparingly: the air isn't catalogued.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_02_benvenuto"
+      "beatId": "a3_02_benvenuto",
+      "source": "Benvenuti. Non toccate. Non spostate. Respirate poco: l'aria non è catalogata."
     },
     {
-      "start": 269.71,
-      "end": 270.9,
+      "start": 278.691,
+      "end": 279.85,
       "speaker": "ASTOLFO",
-      "text": "Who are you?",
+      "text": "And who are you?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_02_benvenuto"
+      "beatId": "a3_02_benvenuto",
+      "source": "E lei chi è?"
     },
     {
-      "start": 271.15,
-      "end": 275.26,
+      "start": 280.1,
+      "end": 284.528,
       "speaker": "INDICE",
-      "text": "Madama Index. Curator, cataloguer and owner of everything you've lost.",
+      "text": "Madama Indice. I keep count of everything you let fall.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_02_benvenuto"
+      "beatId": "a3_02_benvenuto",
+      "source": "Madama Indice. Tengo il conto di tutto quello che voi lasciate cadere."
     },
     {
-      "start": 275.66,
-      "end": 277.97,
+      "start": 284.928,
+      "end": 288.93,
       "speaker": "GIOVANNI",
-      "text": "Good evening, Index. I've brought a guest.",
+      "text": "Good evening, Indice. I've brought you a guest.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_02_benvenuto"
+      "beatId": "a3_02_benvenuto",
+      "source": "Buonasera, Indice. Ti ho portato un ospite."
     },
     {
-      "start": 278.29,
-      "end": 280.08,
+      "start": 289.25,
+      "end": 291.188,
       "speaker": "INDICE",
       "text": "A guest or a complaint?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_02_benvenuto"
+      "beatId": "a3_02_benvenuto",
+      "source": "Un ospite o un reclamo?"
     },
     {
-      "start": 281.42,
-      "end": 286.05,
+      "start": 292.528,
+      "end": 297.676,
       "speaker": "INDICE",
-      "text": "Everything arrives here. Clipped nails, first words, New Year's promises, the smell of grandmothers.",
+      "text": "First words. Nail clippings. New Year's resolutions. The smell of grandmothers.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_03_inventario"
+      "beatId": "a3_03_inventario",
+      "source": "Prime parole. Unghie tagliate. Propositi di gennaio. L'odore delle nonne."
     },
     {
-      "start": 286.45,
-      "end": 288.05,
+      "start": 298.076,
+      "end": 300.374,
       "speaker": "CORO",
       "text": "Everything arrives! Everything stays!",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_03_inventario"
+      "beatId": "a3_03_inventario",
+      "source": "Tutto arriva! Tutto resta!"
     },
     {
-      "start": 288.37,
-      "end": 291.99,
+      "start": 300.694,
+      "end": 304.95,
       "speaker": "INDICE",
-      "text": "Order, number, shelf. It's the only thing we have left.",
+      "text": "Number, shelf, row. Here nothing gets lost twice.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_03_inventario"
+      "beatId": "a3_03_inventario",
+      "source": "Numero, scaffale, ripiano. Qui niente si perde due volte."
     },
     {
-      "start": 292.39,
-      "end": 293.88,
+      "start": 305.35,
+      "end": 306.904,
       "speaker": "ASTOLFO",
       "text": "And who pays the rent?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_03_inventario"
+      "beatId": "a3_03_inventario",
+      "source": "E chi paga l'affitto?"
     },
     {
-      "start": 294.13,
-      "end": 296.33,
+      "start": 307.154,
+      "end": 310.162,
       "speaker": "INDICE",
       "text": "You do. Every time you forget something.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_03_inventario"
+      "beatId": "a3_03_inventario",
+      "source": "Voi. Ogni volta che dimenticate qualcosa."
     },
     {
-      "start": 297.67,
-      "end": 302.27,
+      "start": 311.502,
+      "end": 315.765,
       "speaker": "ASTOLFO",
-      "text": "I'm looking for Orlando's wits. The paladin who lost his head for Angelica.",
+      "text": "I'm looking for Orlando's wits. Paladin. In love. Very.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "Cerco il senno di Orlando. Paladino. Innamorato. Molto."
     },
     {
-      "start": 302.67,
-      "end": 304.71,
+      "start": 316.165,
+      "end": 319.107,
       "speaker": "INDICE",
-      "text": "Orlando's wits... Orlando...",
+      "text": "Orlando... Orlando... So many Orlandos.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "Orlando... Orlando... Quanti Orlando."
     },
     {
-      "start": 305.11,
-      "end": 307.42,
+      "start": 319.507,
+      "end": 323.905,
       "speaker": "INDICE",
-      "text": "Shelf thirty-four, canto thirty-four, bottle seven.",
+      "text": "Here it is. Shelf thirty-four, row seven, vial three.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "Eccolo. Scaffale trentaquattro, ripiano sette, ampolla tre."
     },
     {
-      "start": 307.82,
-      "end": 308.71,
+      "start": 324.305,
+      "end": 325.596,
       "speaker": "ASTOLFO",
-      "text": "Canto thirty-four?",
+      "text": "So it's here!",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "Allora è qui!"
     },
     {
-      "start": 308.96,
-      "end": 311.87,
+      "start": 325.846,
+      "end": 327.5,
       "speaker": "INDICE",
-      "text": "We're tidy here. One department for every canto.",
+      "text": "It's in the Sea Department.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "È nel Reparto Mare."
     },
     {
-      "start": 312.27,
-      "end": 314.06,
+      "start": 327.9,
+      "end": 330.02,
       "speaker": "GIOVANNI",
-      "text": "And where would that shelf be?",
+      "text": "And where's the Sea Department?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "E dov'è il Reparto Mare?"
     },
     {
-      "start": 314.31,
-      "end": 316.51,
+      "start": 330.27,
+      "end": 332.994,
       "speaker": "INDICE",
-      "text": "In the Sea Department. Which is sinking.",
+      "text": "At the bottom of the sea. We lost it.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_04_ricerca"
+      "beatId": "a3_04_ricerca",
+      "source": "In fondo al mare. Lo abbiamo perso."
     },
     {
-      "start": 317.85,
-      "end": 320.24,
+      "start": 334.334,
+      "end": 337.266,
       "speaker": "INDICE",
-      "text": "Nothing leaves here without an equivalent.",
+      "text": "But nothing leaves this place without something in exchange.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Però niente esce da qui senza qualcosa in cambio."
     },
     {
-      "start": 320.64,
-      "end": 323.25,
+      "start": 337.666,
+      "end": 340.412,
       "speaker": "ASTOLFO",
       "text": "I have a sword. Steel. With a point.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Ho una spada. D'acciaio. Con la punta."
     },
     {
-      "start": 323.57,
-      "end": 326.07,
+      "start": 340.732,
+      "end": 343.456,
       "speaker": "INDICE",
       "text": "I have seven thousand. All with a point.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Ne ho settemila. Tutte con la punta."
     },
     {
-      "start": 326.39,
-      "end": 330.42,
+      "start": 343.776,
+      "end": 347.363,
       "speaker": "ASTOLFO",
-      "text": "I have a horse. Well, a Hippogriff. Well, he stayed on the ground.",
+      "text": "I have a Hippogriff. Well: I had one. It stayed down there.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Ho un Ippogrifo. Cioè: avevo. È rimasto giù."
     },
     {
-      "start": 330.74,
-      "end": 335.45,
+      "start": 347.683,
+      "end": 352.025,
       "speaker": "INDICE",
-      "text": "I have eleven thousand. They stayed on the ground too, one way or another.",
+      "text": "I have eleven thousand. All stayed down there, one way or another.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Ne ho undicimila. Tutti rimasti giù, in un modo o nell'altro."
     },
     {
-      "start": 335.85,
-      "end": 337.04,
+      "start": 352.425,
+      "end": 353.584,
       "speaker": "ASTOLFO",
       "text": "I have a name.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Ho un nome."
     },
     {
-      "start": 337.36,
-      "end": 339.56,
+      "start": 353.904,
+      "end": 356.77,
       "speaker": "INDICE",
-      "text": "Keep that one. You'll need it to come back.",
+      "text": "Keep that one. You'll need it to get back.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_05_regola"
+      "beatId": "a3_05_regola",
+      "source": "Quello lo tenga. Le servirà per tornare."
     },
     {
-      "start": 340.9,
-      "end": 345.42,
+      "start": 358.11,
+      "end": 362.594,
       "speaker": "INDICE",
-      "text": "But we have something of yours, Mr Astolfo. Lucky children's aisle, bottle zero.",
+      "text": "But we do have something of yours. Children's corridor, vial zero.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "Però abbiamo qualcosa di suo. Corridoio dei bambini, ampolla zero."
     },
     {
-      "start": 345.82,
-      "end": 348.43,
+      "start": 362.994,
+      "end": 368.112,
       "speaker": "INDICE",
-      "text": "“Astolfo of Scotland. Wits intact. Never opened.”",
+      "text": "“Astolfo. Age nine. Left on a little wall. Never opened.”",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "«Astolfo. Anni nove. Lasciato su un muretto. Mai aperto.»"
     },
     {
-      "start": 348.91,
-      "end": 349.8,
+      "start": 368.592,
+      "end": 369.751,
       "speaker": "ASTOLFO",
       "text": "Never opened?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "Mai aperto?"
     },
     {
-      "start": 350.05,
-      "end": 353.26,
+      "start": 370.001,
+      "end": 372.781,
       "speaker": "INDICE",
-      "text": "You never needed them. If you drink them, you become wise.",
+      "text": "Never. If you drink it, you'll become wise.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "Mai. Se lo beve, diventa savio."
     },
     {
-      "start": 353.66,
-      "end": 355.45,
+      "start": 373.181,
+      "end": 374.735,
       "speaker": "ASTOLFO",
       "text": "And what would I lose?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "E che cosa ci perdo?"
     },
     {
-      "start": 355.77,
-      "end": 356.96,
+      "start": 375.055,
+      "end": 376.425,
       "speaker": "INDICE",
       "text": "Everything else.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_06_mio_senno"
+      "beatId": "a3_06_mio_senno",
+      "source": "Tutto il resto."
     },
     {
-      "start": 358.38,
-      "end": 359.87,
+      "start": 377.845,
+      "end": 380.258,
       "speaker": "ASTOLFO",
-      "text": "Does it taste like cold soup?",
+      "text": "What does it smell of? Cold soup?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_07_rifiuto"
+      "beatId": "a3_07_rifiuto",
+      "source": "Che odore ha? Di minestra fredda?"
     },
     {
-      "start": 360.19,
-      "end": 362.39,
+      "start": 380.578,
+      "end": 382.876,
       "speaker": "INDICE",
-      "text": "I don't know. I never opened it.",
+      "text": "I don't know. I don't open anything.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_07_rifiuto"
+      "beatId": "a3_07_rifiuto",
+      "source": "Non lo so. Io non apro niente."
     },
     {
-      "start": 362.71,
-      "end": 367.61,
+      "start": 383.196,
+      "end": 386.661,
       "speaker": "ASTOLFO",
-      "text": "Then leave it where it is. One day someone will come who needs it more than I do.",
+      "text": "Then leave it there. Someone will need it more than I do.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_07_rifiuto"
+      "beatId": "a3_07_rifiuto",
+      "source": "Allora lo lasci lì. Qualcuno ne avrà più bisogno di me."
     },
     {
-      "start": 368.01,
-      "end": 371.6,
+      "start": 387.061,
+      "end": 389.851,
       "speaker": "INDICE",
-      "text": "Nobody had ever said no to a set of intact wits before.",
+      "text": "No one has ever turned down untouched wits.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_07_rifiuto"
+      "beatId": "a3_07_rifiuto",
+      "source": "Nessuno ha mai rifiutato un senno intatto."
     },
     {
-      "start": 372,
-      "end": 375.89,
+      "start": 390.251,
+      "end": 392.594,
       "speaker": "ASTOLFO",
-      "text": "That's because they'd never met a madman with clear ideas.",
+      "text": "Because no one was mad enough.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_07_rifiuto"
+      "beatId": "a3_07_rifiuto",
+      "source": "Perché nessuno era abbastanza matto."
     },
     {
-      "start": 377.23,
-      "end": 381.56,
+      "start": 393.934,
+      "end": 399.184,
       "speaker": "INDICE",
-      "text": "I catalogue everything. Nails, dreams, omissions, the sound of names when they were new.",
+      "text": "I catalogue everything. Nails, dreams, the sound of names when they were new.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_08_monologo_indice"
+      "beatId": "a3_08_monologo_indice",
+      "source": "Catalogo tutto. Le unghie, i sogni, il suono dei nomi quando erano nuovi."
     },
     {
-      "start": 381.96,
-      "end": 385.96,
+      "start": 399.584,
+      "end": 403.16,
       "speaker": "INDICE",
-      "text": "Don't ask me what I have lost. It isn't in the catalogue.",
+      "text": "Don't ask me what I've lost. It isn't in the catalogue.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_08_monologo_indice"
+      "beatId": "a3_08_monologo_indice",
+      "source": "Non mi chieda che cosa ho perso io. Non è in catalogo."
     },
     {
-      "start": 386.36,
-      "end": 390.77,
+      "start": 403.56,
+      "end": 407.988,
       "speaker": "INDICE",
-      "text": "If I found it, I'd have to put it in order. And I wouldn't know where to look anymore.",
+      "text": "If I found it I'd have to file it away. And then I wouldn't know where to look for it.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_08_monologo_indice"
+      "beatId": "a3_08_monologo_indice",
+      "source": "Se lo trovassi dovrei metterlo in ordine. E non saprei più dove cercarlo."
     },
     {
-      "start": 392.21,
-      "end": 394.6,
+      "start": 409.428,
+      "end": 412.085,
       "speaker": "ASTOLFO",
-      "text": "And how do I get to that Sea Department?",
+      "text": "And the Sea Department, how do I get there?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "E il Reparto Mare, come ci arrivo?"
     },
     {
-      "start": 394.85,
-      "end": 398.06,
+      "start": 412.335,
+      "end": 416.327,
       "speaker": "INDICE",
-      "text": "From the harbour. Take a boat, row and don't stop.",
+      "text": "From the harbour. Boat, oars. And never stop rowing.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "Dal porto. Barca, remi. E non smetta mai di remare."
     },
     {
-      "start": 398.46,
-      "end": 400.25,
+      "start": 416.727,
+      "end": 418.544,
       "speaker": "ASTOLFO",
       "text": "And if I forget to row?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "E se mi scordo di remare?"
     },
     {
-      "start": 400.57,
-      "end": 401.46,
+      "start": 418.864,
+      "end": 420.234,
       "speaker": "INDICE",
       "text": "You become water.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "Diventa acqua."
     },
     {
-      "start": 402.02,
-      "end": 403.51,
+      "start": 420.794,
+      "end": 422.348,
       "speaker": "ASTOLFO",
       "text": "And if I become water?",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "E se divento acqua?"
     },
     {
-      "start": 403.76,
-      "end": 406.26,
+      "start": 422.598,
+      "end": 426.316,
       "speaker": "INDICE",
-      "text": "Then you've arrived. But you can't drink.",
+      "text": "Then you've arrived. But you won't remember being there.",
       "scene": "archive",
       "actId": "atto3",
-      "beatId": "a3_09_mare"
+      "beatId": "a3_09_mare",
+      "source": "Allora è arrivato. Ma non si ricorderà di esserci."
     },
     {
-      "start": 407.88,
-      "end": 410.68,
+      "start": 427.936,
+      "end": 432.569,
       "speaker": "GIOVANNI",
-      "text": "The Harbour of Oblivion. It's not a cheerful place.",
+      "text": "The harbour of Oblivion. People here don't say hello: they don't remember to.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_01_porto"
+      "beatId": "a4_01_porto",
+      "source": "Il porto dell'Oblio. Qui la gente non saluta: non se lo ricorda."
     },
     {
-      "start": 411.08,
-      "end": 412.87,
+      "start": 432.969,
+      "end": 434.786,
       "speaker": "ASTOLFO",
-      "text": "Still, it has a lovely light.",
+      "text": "Still, the light is lovely.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_01_porto"
+      "beatId": "a4_01_porto",
+      "source": "Però c'è una bella luce."
     },
     {
-      "start": 413.27,
-      "end": 417.27,
+      "start": 435.186,
+      "end": 438.337,
       "speaker": "GIOVANNI",
-      "text": "It's the lighthouse. It brings back those who aren't lost.",
+      "text": "It's the lighthouse. It's for those who want to come back.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_01_porto"
+      "beatId": "a4_01_porto",
+      "source": "È il faro. Serve a chi vuole tornare."
     },
     {
-      "start": 418.71,
-      "end": 419.9,
+      "start": 439.777,
+      "end": 440.936,
       "speaker": "ASTOLFO",
       "text": "Aren't you coming?",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_02_giovanni_resta"
+      "beatId": "a4_02_giovanni_resta",
+      "source": "Lei non viene?"
     },
     {
-      "start": 420.15,
-      "end": 423.25,
+      "start": 441.186,
+      "end": 444.653,
       "speaker": "GIOVANNI",
-      "text": "I'll wait for you here. Someone has to believe you'll come back.",
+      "text": "I'm staying here. Someone has to believe you'll come back.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_02_giovanni_resta"
+      "beatId": "a4_02_giovanni_resta",
+      "source": "Io resto qui. Qualcuno deve credere che torni."
     },
     {
-      "start": 423.73,
-      "end": 425.22,
+      "start": 445.133,
+      "end": 446.424,
       "speaker": "ASTOLFO",
       "text": "And if I don't come back?",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_02_giovanni_resta"
+      "beatId": "a4_02_giovanni_resta",
+      "source": "E se non torno?"
     },
     {
-      "start": 425.47,
-      "end": 428.27,
+      "start": 446.674,
+      "end": 449.51,
       "speaker": "GIOVANNI",
-      "text": "Then I'll have believed well anyway. But come back.",
+      "text": "I'll have believed it all the same. But come back.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_02_giovanni_resta"
+      "beatId": "a4_02_giovanni_resta",
+      "source": "Avrò creduto lo stesso. Ma torna."
     },
     {
-      "start": 430.71,
-      "end": 434.22,
+      "start": 451.777,
+      "end": 455.409,
       "speaker": "INDICE",
-      "text": "Take the lantern. It helps you see, not remember.",
+      "text": "The lantern. It's for seeing, not for remembering.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_03_barca"
+      "beatId": "a4_03_barca",
+      "source": "La lanterna. Serve a vedere, non a ricordare."
     },
     {
-      "start": 434.62,
-      "end": 437.01,
+      "start": 455.809,
+      "end": 457.231,
       "speaker": "ASTOLFO",
-      "text": "And what does it take to remember?",
+      "text": "And for remembering?",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_03_barca"
+      "beatId": "a4_03_barca",
+      "source": "E per ricordare?"
     },
     {
-      "start": 437.26,
-      "end": 439.87,
+      "start": 457.481,
+      "end": 461.417,
       "speaker": "INDICE",
-      "text": "Rowing. And a silly song. Do you know one?",
+      "text": "Rowing. And singing something silly. Do you know any?",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_03_barca"
+      "beatId": "a4_03_barca",
+      "source": "Remare. E cantare qualcosa di stupido. Ne conosce?"
     },
     {
-      "start": 440.19,
-      "end": 441.68,
+      "start": 461.737,
+      "end": 463.291,
       "speaker": "ASTOLFO",
-      "text": "I'll make one up right now.",
+      "text": "I'll make one up.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_03_barca"
+      "beatId": "a4_03_barca",
+      "source": "Me ne invento una."
     },
     {
-      "start": 442,
-      "end": 442.85,
+      "start": 463.611,
+      "end": 465.199,
       "speaker": "INDICE",
-      "text": "Worse.",
+      "text": "There. Worse.",
       "scene": "shore",
       "actId": "atto4",
-      "beatId": "a4_03_barca"
+      "beatId": "a4_03_barca",
+      "source": "Ecco. Peggio."
     },
     {
-      "start": 444.29,
-      "end": 450.97,
+      "start": 466.639,
+      "end": 470.189,
       "speaker": "ASTOLFO",
-      "text": "I row, I row, into the dark, whoever forgets is already mine. I row, I row, through wind and stone, whoever doesn't row...",
+      "text": "Row, row, into the dark, who forgets will stay right here...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_04_remando"
+      "beatId": "a4_04_remando",
+      "source": "Remo, remo, verso il buio, chi si scorda resta qui..."
     },
     {
-      "start": 451.29,
-      "end": 452.81,
+      "start": 470.509,
+      "end": 474.655,
       "speaker": "ASTOLFO",
-      "text": "...whoever doesn't row?",
+      "text": "Row, row, wind and salt, who won't row... who won't row...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_04_remando"
+      "beatId": "a4_04_remando",
+      "source": "Remo, remo, vento e sale, chi non rema... chi non rema..."
     },
     {
-      "start": 453.29,
-      "end": 454.29,
+      "start": 475.135,
+      "end": 478.459,
       "speaker": "ASTOLFO",
-      "text": "Wait. How did it go?",
+      "text": "Wait. How did it go? It was mine, that song.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_04_remando"
+      "beatId": "a4_04_remando",
+      "source": "Aspetta. Com'era? Era mia, la canzone."
     },
     {
-      "start": 454.77,
-      "end": 456.21,
+      "start": 478.939,
+      "end": 480.876,
       "speaker": "DIMENTICATORE",
       "text": "...doesn't row...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_04_remando"
+      "beatId": "a4_04_remando",
+      "source": "...non rema..."
     },
     {
-      "start": 456.85,
-      "end": 458.04,
+      "start": 481.516,
+      "end": 482.807,
       "speaker": "ASTOLFO",
       "text": "Who spoke?",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_04_remando"
+      "beatId": "a4_04_remando",
+      "source": "Chi ha parlato?"
     },
     {
-      "start": 459.48,
-      "end": 461.38,
+      "start": 484.247,
+      "end": 486.791,
       "speaker": "ASTOLFO",
-      "text": "The labels are flying. Like moths.",
+      "text": "Labels. They fly like moths.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_05_falene"
+      "beatId": "a4_05_falene",
+      "source": "Etichette. Volano come falene."
     },
     {
-      "start": 461.78,
-      "end": 466,
+      "start": 487.191,
+      "end": 491.252,
       "speaker": "ASTOLFO",
-      "text": "Excuse me, sir. Could you lend me a name? I already gave mine away.",
+      "text": "Excuse me. Has one of you got my name? I had it a moment ago.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_05_falene"
+      "beatId": "a4_05_falene",
+      "source": "Scusate. Una di voi ha il mio nome? Ce l'avevo un attimo fa."
     },
     {
-      "start": 466.4,
-      "end": 468.3,
+      "start": 491.652,
+      "end": 493.933,
       "speaker": "ASTOLFO",
       "text": "Nothing. They're hungry too.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_05_falene"
+      "beatId": "a4_05_falene",
+      "source": "Niente. Hanno fame anche loro."
     },
     {
-      "start": 469.74,
-      "end": 471.15,
+      "start": 495.373,
+      "end": 497.067,
       "speaker": "ASTOLFO",
-      "text": "Oh. Oh! OH!",
+      "text": "Oh. Oh! Oh...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_06_emerge"
+      "beatId": "a4_06_emerge",
+      "source": "Oh. Oh! Oh..."
     },
     {
-      "start": 471.47,
-      "end": 474.11,
+      "start": 497.387,
+      "end": 501.063,
       "speaker": "ASTOLFO",
-      "text": "Good evening. I'm Astolfo. You are... big.",
+      "text": "Good evening. I'm... Astolfo. Yes. Astolfo.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_06_emerge"
+      "beatId": "a4_06_emerge",
+      "source": "Buonasera. Sono... Astolfo. Sì. Astolfo."
     },
     {
-      "start": 474.51,
-      "end": 477.42,
+      "start": 501.463,
+      "end": 504.806,
       "speaker": "ASTOLFO",
-      "text": "Very big. With one eye, but big.",
+      "text": "You're... big. With only one eye. But big.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_06_emerge"
+      "beatId": "a4_06_emerge",
+      "source": "Lei è... grande. Con un occhio solo. Ma grande."
     },
     {
-      "start": 478.78,
-      "end": 480.93,
+      "start": 506.166,
+      "end": 508.509,
       "speaker": "DIMENTICATORE",
-      "text": "I'm... hungry... for names.",
+      "text": "Hungry... for names.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_07_fame"
+      "beatId": "a4_07_fame",
+      "source": "Fame... di nomi."
     },
     {
-      "start": 481.41,
-      "end": 483.61,
+      "start": 508.989,
+      "end": 510.543,
       "speaker": "ASTOLFO",
-      "text": "For names? Have you eaten many?",
+      "text": "Have you eaten many?",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_07_fame"
+      "beatId": "a4_07_fame",
+      "source": "Ne ha mangiati tanti?"
     },
     {
-      "start": 483.93,
-      "end": 485.86,
+      "start": 510.863,
+      "end": 513.923,
       "speaker": "DIMENTICATORE",
-      "text": "All of them. I don't remember... anyone.",
+      "text": "All of them. Even... my own.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_07_fame"
+      "beatId": "a4_07_fame",
+      "source": "Tutti. Anche... il mio."
     },
     {
-      "start": 486.34,
-      "end": 487.23,
+      "start": 514.403,
+      "end": 516.947,
       "speaker": "ASTOLFO",
-      "text": "Nobody at all?",
+      "text": "Your own? Then what do they call you now?",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_07_fame"
+      "beatId": "a4_07_fame",
+      "source": "Il suo? E adesso come la chiamano?"
     },
     {
-      "start": 487.48,
-      "end": 488.33,
+      "start": 517.197,
+      "end": 519.54,
       "speaker": "DIMENTICATORE",
-      "text": "Nobody.",
+      "text": "No one... calls.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_07_fame"
+      "beatId": "a4_07_fame",
+      "source": "Nessuno... chiama."
     },
     {
-      "start": 489.77,
-      "end": 493.2,
+      "start": 520.98,
+      "end": 524.384,
       "speaker": "ASTOLFO",
-      "text": "Then I'll give you a new name. I'll call you... Forgetful One.",
+      "text": "Then I'll give you one. I'll call you... Lume.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_08_battesimo"
+      "beatId": "a4_08_battesimo",
+      "source": "Allora te ne regalo uno. Ti chiamerò... Lume."
     },
     {
-      "start": 493.6,
-      "end": 494.45,
+      "start": 524.784,
+      "end": 526.004,
       "speaker": "DIMENTICATORE",
-      "text": "Forgetful One...",
+      "text": "Lume...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_08_battesimo"
+      "beatId": "a4_08_battesimo",
+      "source": "Lume..."
     },
     {
-      "start": 494.85,
-      "end": 495.74,
+      "start": 526.404,
+      "end": 529.474,
       "speaker": "ASTOLFO",
-      "text": "With affection.",
+      "text": "Because you've got an eye that gives light. And because I like it.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_08_battesimo"
+      "beatId": "a4_08_battesimo",
+      "source": "Perché hai un occhio che fa luce. E perché mi piace."
     },
     {
-      "start": 496.06,
-      "end": 497.69,
+      "start": 529.794,
+      "end": 531.934,
       "speaker": "DIMENTICATORE",
-      "text": "Forgetful One. With... affection.",
+      "text": "Lume. Lume...",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_08_battesimo"
+      "beatId": "a4_08_battesimo",
+      "source": "Lume. Lume..."
     },
     {
-      "start": 498.25,
-      "end": 500.86,
+      "start": 532.494,
+      "end": 536.509,
       "speaker": "ASTOLFO",
-      "text": "There. Now you have a name. Don't eat it.",
+      "text": "Hey, don't cry. No, wait: I'll keep this one.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_08_battesimo"
+      "beatId": "a4_08_battesimo",
+      "source": "Ehi, non piangere. Anzi, aspetta: questa la tengo."
     },
     {
-      "start": 502.87,
-      "end": 507.88,
+      "start": 538.049,
+      "end": 543.003,
       "speaker": "ASTOLFO",
-      "text": "“Orlando's wits”. Here you are. I searched for you in the middle of a sea of lost things.",
+      "text": "“Orlando's wits”. There you are. You're smaller than I imagined.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_09_bottiglia"
+      "beatId": "a4_09_bottiglia",
+      "source": "«Senno di Orlando». Eccoti. Sei più piccola di come ti immaginavo."
     },
     {
-      "start": 508.28,
-      "end": 510.21,
+      "start": 543.403,
+      "end": 545.422,
       "speaker": "ASTOLFO",
-      "text": "It weighs little. It weighs... nothing.",
+      "text": "Light. Too light.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_09_bottiglia"
+      "beatId": "a4_09_bottiglia",
+      "source": "Leggera. Troppo leggera."
     },
     {
-      "start": 510.69,
-      "end": 511.54,
+      "start": 545.902,
+      "end": 548.795,
       "speaker": "ASTOLFO",
-      "text": "“Sold out”.",
+      "text": "It says at the bottom: “Used up”.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_09_bottiglia"
+      "beatId": "a4_09_bottiglia",
+      "source": "C'è scritto in fondo: «Esaurito»."
     },
     {
-      "start": 512.18,
-      "end": 517.3,
+      "start": 549.435,
+      "end": 554.468,
       "speaker": "ASTOLFO",
-      "text": "Sold out. Like good wine. Like courage. Like words when you're in love.",
+      "text": "Used up. Not lost: finished. Like the good wine at the end of a party.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_09_bottiglia"
+      "beatId": "a4_09_bottiglia",
+      "source": "Esaurito. Non perso: finito. Come il vino buono alla fine di una festa."
     },
     {
-      "start": 518.82,
-      "end": 523.04,
+      "start": 555.988,
+      "end": 560.81,
       "speaker": "ASTOLFO",
-      "text": "Orlando didn't lose his wits. He spent them. All of them. To the last drop.",
+      "text": "Orlando didn't lose it. He spent it. All of it, on her, to the last drop.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_10_intuizione"
+      "beatId": "a4_10_intuizione",
+      "source": "Orlando non l'ha perso. L'ha speso. Tutto, per lei, fino all'ultima goccia."
     },
     {
-      "start": 523.52,
-      "end": 528.12,
+      "start": 561.29,
+      "end": 565.018,
       "speaker": "ASTOLFO",
-      "text": "And I wanted to bring him back the old ones. Like bringing back yesterday's bread.",
+      "text": "And I wanted to bring him back the old one. Like yesterday's bread.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_10_intuizione"
+      "beatId": "a4_10_intuizione",
+      "source": "E io volevo riportargli quello vecchio. Come il pane di ieri."
     },
     {
-      "start": 528.6,
-      "end": 530.99,
+      "start": 565.498,
+      "end": 567.446,
       "speaker": "ASTOLFO",
-      "text": "Then I'll bring him some of mine.",
+      "text": "Then I'll bring him some new.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_10_intuizione"
+      "beatId": "a4_10_intuizione",
+      "source": "Allora gliene porto di nuovo."
     },
     {
-      "start": 531.31,
-      "end": 532.5,
+      "start": 567.766,
+      "end": 569.703,
       "speaker": "DIMENTICATORE",
-      "text": "You have none.",
+      "text": "You... have none.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_10_intuizione"
+      "beatId": "a4_10_intuizione",
+      "source": "Non... ne hai."
     },
     {
-      "start": 532.82,
-      "end": 534.01,
+      "start": 570.023,
+      "end": 571.314,
       "speaker": "ASTOLFO",
-      "text": "I'll make some up.",
+      "text": "I'll make it up.",
       "scene": "sea",
       "actId": "atto4",
-      "beatId": "a4_10_intuizione"
+      "beatId": "a4_10_intuizione",
+      "source": "Me lo invento."
     },
     {
-      "start": 535.81,
-      "end": 537.41,
+      "start": 573.114,
+      "end": 575.838,
       "speaker": "CORO",
       "text": "Carnival! Carnival of the lost!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_01_carnevale"
+      "beatId": "a5_01_carnevale",
+      "source": "Carnevale! Carnevale dei perduti!"
     },
     {
-      "start": 537.81,
-      "end": 541.02,
+      "start": 576.238,
+      "end": 580.6,
       "speaker": "CORO",
-      "text": "Umbrellas without rain! Socks without feet! Promises from January!",
+      "text": "Umbrellas without rain! Socks without feet! New Year's resolutions!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_01_carnevale"
+      "beatId": "a5_01_carnevale",
+      "source": "Ombrelli senza pioggia! Calzini senza piede! Propositi di gennaio!"
     },
     {
-      "start": 541.42,
-      "end": 543.02,
+      "start": 581,
+      "end": 582.869,
       "speaker": "ASTOLFO",
-      "text": "Messer Giovanni, what's happening?",
+      "text": "What's this, a party?",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_01_carnevale"
+      "beatId": "a5_01_carnevale",
+      "source": "Che cos'è, una festa?"
     },
     {
-      "start": 543.27,
-      "end": 548.47,
+      "start": 583.119,
+      "end": 587.29,
       "speaker": "GIOVANNI",
-      "text": "It's the Moon's Shrove Tuesday. Everything lost has the right to a night of celebration.",
+      "text": "One night a year, lost things forget they're lost.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_01_carnevale"
+      "beatId": "a5_01_carnevale",
+      "source": "Una notte all'anno le cose perse si dimenticano di esserlo."
     },
     {
-      "start": 549.83,
-      "end": 554.65,
+      "start": 588.65,
+      "end": 593.21,
       "speaker": "INDICE",
-      "text": "Mr Astolfo. You crossed the Sea. You have the empty bottle. What do you offer in exchange?",
+      "text": "Signor Astolfo. Empty vial, nothing in exchange. What are you offering?",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_02_indice_pretende"
+      "beatId": "a5_02_indice_pretende",
+      "source": "Signor Astolfo. Ampolla vuota, niente in cambio. Che cosa offre?"
     },
     {
-      "start": 555.05,
-      "end": 555.94,
+      "start": 593.61,
+      "end": 594.901,
       "speaker": "ASTOLFO",
       "text": "A song.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_02_indice_pretende"
+      "beatId": "a5_02_indice_pretende",
+      "source": "Una canzone."
     },
     {
-      "start": 556.26,
-      "end": 557.45,
+      "start": 595.221,
+      "end": 597.301,
       "speaker": "INDICE",
-      "text": "It's worth nothing.",
+      "text": "Songs are worth nothing.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_02_indice_pretende"
+      "beatId": "a5_02_indice_pretende",
+      "source": "Le canzoni non valgono niente."
     },
     {
-      "start": 557.77,
-      "end": 558.62,
+      "start": 597.621,
+      "end": 600.297,
       "speaker": "ASTOLFO",
-      "text": "Exactly.",
+      "text": "Exactly. No one will ever lose this one.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_02_indice_pretende"
+      "beatId": "a5_02_indice_pretende",
+      "source": "Appunto. Questa non la perderà nessuno."
     },
     {
-      "start": 560.33,
-      "end": 565.53,
+      "start": 601.637,
+      "end": 605.722,
       "speaker": "ASTOLFO",
-      "text": "I lost my umbrella in the middle of the sea, I lost my courage at the bottom of a glass,",
+      "text": "I lost my umbrella in the middle of the sea, my courage at the bottom of a glass,",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "Ho perso l'ombrello in mezzo al mare, il coraggio in fondo a un bicchiere,"
     },
     {
-      "start": 565.78,
-      "end": 570.49,
+      "start": 605.972,
+      "end": 609.602,
       "speaker": "ASTOLFO",
-      "text": "I lost your name, my dear, but the Moon put it away for me!",
+      "text": "I lost your name, my dear, but the Moon put it away!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "ho perso il tuo nome, cara mia, ma la Luna l'ha messo via!"
     },
     {
-      "start": 570.81,
-      "end": 572.9,
+      "start": 609.922,
+      "end": 611.576,
       "speaker": "CORO",
-      "text": "The Moon put it away for me!",
+      "text": "The Moon put it away!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "La Luna l'ha messo via!"
     },
     {
-      "start": 573.22,
-      "end": 578.15,
+      "start": 611.896,
+      "end": 616.216,
       "speaker": "ASTOLFO",
-      "text": "I lost my wits in a bet, the road, my voice, my haste, my address,",
+      "text": "I lost my wits on a little wall, the road, the hurry, my bed and all,",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "Ho perso il senno su un muretto, la strada, la fretta, il mio letto,"
     },
     {
-      "start": 578.4,
-      "end": 583,
+      "start": 616.466,
+      "end": 619.912,
       "speaker": "ASTOLFO",
       "text": "I lost the keys to my house, but the Moon put them away!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "ho perso le chiavi di casa mia, ma la Luna le ha messe via!"
     },
     {
-      "start": 583.32,
-      "end": 585.41,
+      "start": 620.232,
+      "end": 622.028,
       "speaker": "CORO",
       "text": "The Moon put them away!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_03_canzone_1"
+      "beatId": "a5_03_canzone_1",
+      "source": "La Luna le ha messe via!"
     },
     {
-      "start": 586.59,
-      "end": 591.71,
+      "start": 623.208,
+      "end": 628.369,
       "speaker": "ASTOLFO",
-      "text": "And if tomorrow I lose the rest too, if I lose bread, the moon, the sky,",
+      "text": "And if tomorrow I lose the rest, the bread, the voice, the sky, the hat,",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_04_canzone_2"
+      "beatId": "a5_04_canzone_2",
+      "source": "E se domani perdo anche il resto, il pane, la voce, il cielo, il cappello,"
     },
     {
-      "start": 591.96,
-      "end": 596.29,
+      "start": 628.619,
+      "end": 633.089,
       "speaker": "ASTOLFO",
-      "text": "I'll come up here hat in hand: “Madam Index, hold on to a bit of me for a moment...",
+      "text": "I'll climb up here, hat in hand: “Madama Indice, keep gently for me...",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_04_canzone_2"
+      "beatId": "a5_04_canzone_2",
+      "source": "salgo quassù col cappello in mano: «Madama Indice, mi tenga piano..."
     },
     {
-      "start": 596.61,
-      "end": 601.87,
+      "start": 633.409,
+      "end": 638.79,
       "speaker": "ASTOLFO",
-      "text": "...a bit of me, I don't want to throw it away. The rest, you know, I already gave away!”",
+      "text": "...the little of me I can't give away: the rest, Madama, I gave to the sea!”",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_04_canzone_2"
+      "beatId": "a5_04_canzone_2",
+      "source": "...quel poco di me che non so regalare: il resto, Madama, l'ho dato al mare!»"
     },
     {
-      "start": 602.27,
-      "end": 603.87,
+      "start": 639.19,
+      "end": 641.914,
       "speaker": "CORO",
       "text": "Carnival! Carnival of the lost!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_04_canzone_2"
+      "beatId": "a5_04_canzone_2",
+      "source": "Carnevale! Carnevale dei perduti!"
     },
     {
-      "start": 605.31,
-      "end": 610.49,
+      "start": 643.354,
+      "end": 647.564,
       "speaker": "INDICE",
-      "text": "Ha! Ha! ...Excuse me. It's the first time I've laughed in... I don't remember.",
+      "text": "Ha! Ha!... Excuse me. I didn't know I had this one.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_05_indice_ride"
+      "beatId": "a5_05_indice_ride",
+      "source": "Ah! Ah!... Mi scusi. Non sapevo di averla, questa."
     },
     {
-      "start": 610.89,
-      "end": 615.3,
+      "start": 647.964,
+      "end": 652.874,
       "speaker": "INDICE",
-      "text": "I catalogue everything because I don't know how to lose anything. If I lost something, what would I be?",
+      "text": "I catalogue everything because I don't know how to lose anything. If I lost something, who would I be?",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_05_indice_ride"
+      "beatId": "a5_05_indice_ride",
+      "source": "Catalogo tutto perché non so perdere niente. Se perdessi qualcosa, chi sarei?"
     },
     {
-      "start": 615.78,
-      "end": 616.97,
+      "start": 653.354,
+      "end": 654.513,
       "speaker": "ASTOLFO",
       "text": "One of us.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_05_indice_ride"
+      "beatId": "a5_05_indice_ride",
+      "source": "Una di noi."
     },
     {
-      "start": 618.41,
-      "end": 621.43,
+      "start": 655.953,
+      "end": 659.277,
       "speaker": "ASTOLFO",
-      "text": "Here. It's mine. “Wits intact, never opened”.",
+      "text": "Here. Vial zero. Mine, never opened.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_06_dono"
+      "beatId": "a5_06_dono",
+      "source": "Tenga. Ampolla zero. Il mio, mai aperto."
     },
     {
-      "start": 621.83,
-      "end": 623.02,
+      "start": 659.677,
+      "end": 660.763,
       "speaker": "INDICE",
       "text": "But it's yours!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_06_dono"
+      "beatId": "a5_06_dono",
+      "source": "Ma è suo!"
     },
     {
-      "start": 623.27,
-      "end": 627.57,
+      "start": 661.013,
+      "end": 664.083,
       "speaker": "ASTOLFO",
-      "text": "I don't need it. I have crooked ideas and I'm happy that way.",
+      "text": "I don't need it. I'm comfortable with crooked ideas.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_06_dono"
+      "beatId": "a5_06_dono",
+      "source": "A me non serve. Con le idee storte ci sto comodo."
     },
     {
-      "start": 627.97,
-      "end": 633.88,
+      "start": 664.483,
+      "end": 669.07,
       "speaker": "ASTOLFO",
-      "text": "Use it to close the ledger. And to sleep. And to dream of something that isn't in the catalogue.",
+      "text": "Use it to close the ledger. To sleep. To dream outside the catalogue.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_06_dono"
+      "beatId": "a5_06_dono",
+      "source": "Lo usi per chiudere il registro. Per dormire. Per sognare fuori catalogo."
     },
     {
-      "start": 634.44,
-      "end": 637.08,
+      "start": 669.63,
+      "end": 672.43,
       "speaker": "INDICE",
-      "text": "Thank you, Astolfo. I'll put it... out of order.",
+      "text": "Thank you. I'll put it... out of place.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_06_dono"
+      "beatId": "a5_06_dono",
+      "source": "Grazie. Lo metterò... fuori posto."
     },
     {
-      "start": 638.6,
-      "end": 642.74,
+      "start": 673.95,
+      "end": 679.214,
       "speaker": "GIOVANNI",
-      "text": "You know, Astolfo... in a thousand years, everyone comes up here to take something back.",
+      "text": "In a thousand years I've brought so many up here. All to take something back.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_07_giovanni_rivelazione"
+      "beatId": "a5_07_giovanni_rivelazione",
+      "source": "In mille anni ne ho portati tanti, quassù. Tutti a riprendersi qualcosa."
     },
     {
-      "start": 643.14,
-      "end": 646.43,
+      "start": 679.614,
+      "end": 682.05,
       "speaker": "GIOVANNI",
-      "text": "You're the first who came up to bring something.",
+      "text": "You're the first to leave something behind.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_07_giovanni_rivelazione"
+      "beatId": "a5_07_giovanni_rivelazione",
+      "source": "Tu sei il primo che lascia qualcosa."
     },
     {
-      "start": 646.99,
-      "end": 651.29,
+      "start": 682.61,
+      "end": 686.338,
       "speaker": "ASTOLFO",
-      "text": "It's just that I didn't find what I was looking for. I found what was missing.",
+      "text": "I didn't find what I was looking for. I found what was missing.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_07_giovanni_rivelazione"
+      "beatId": "a5_07_giovanni_rivelazione",
+      "source": "Non ho trovato quello che cercavo. Ho trovato quello che mancava."
     },
     {
-      "start": 652.73,
-      "end": 657.25,
+      "start": 687.778,
+      "end": 692.234,
       "speaker": "ASTOLFO",
-      "text": "So. A tear from the Forgetful One. Moon dust. A laugh stolen from the carnival.",
+      "text": "A tear from Lume. Moon dust. A laugh caught on the fly.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_08_ricetta"
+      "beatId": "a5_08_ricetta",
+      "source": "Una lacrima di Lume. Polvere di Luna. Una risata presa al volo."
     },
     {
-      "start": 657.65,
-      "end": 659.44,
+      "start": 692.634,
+      "end": 694.146,
       "speaker": "INDICE",
-      "text": "And what is that one?",
+      "text": "And what's that?",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_08_ricetta"
+      "beatId": "a5_08_ricetta",
+      "source": "E quello che cos'è?"
     },
     {
-      "start": 659.69,
-      "end": 663.99,
+      "start": 694.396,
+      "end": 698.063,
       "speaker": "ASTOLFO",
-      "text": "A bit of mad breath. My mother gave it to me along with my head.",
+      "text": "Breath. A bit of mad breath. I've had it since I was born.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_08_ricetta"
+      "beatId": "a5_08_ricetta",
+      "source": "Fiato. Un po' di fiato matto. Ce l'ho da quando sono nato."
     },
     {
-      "start": 664.39,
-      "end": 667,
+      "start": 698.463,
+      "end": 701.839,
       "speaker": "ASTOLFO",
-      "text": "There we go. “New wits. Serve chilled”.",
+      "text": "There. “New wits. Best drunk fresh.”",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_08_ricetta"
+      "beatId": "a5_08_ricetta",
+      "source": "Ecco. «Senno nuovo. Da bere fresco.»"
     },
     {
-      "start": 668.52,
-      "end": 673.04,
+      "start": 703.359,
+      "end": 708.041,
       "speaker": "INDICE",
-      "text": "Safe travels, paladin. And come back to visit: lost things get lonely.",
+      "text": "Safe travels, paladin. And come back: lost things get lonely.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_09_saluto"
+      "beatId": "a5_09_saluto",
+      "source": "Buon viaggio, paladino. E torni: le cose perse si sentono sole."
     },
     {
-      "start": 673.44,
-      "end": 674.93,
+      "start": 708.441,
+      "end": 710.521,
       "speaker": "ASTOLFO",
-      "text": "I'll be back when I lose something!",
+      "text": "I'll be back as soon as I lose something!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_09_saluto"
+      "beatId": "a5_09_saluto",
+      "source": "Tornerò appena perdo qualcosa!"
     },
     {
-      "start": 675.25,
-      "end": 676.14,
+      "start": 710.841,
+      "end": 712.353,
       "speaker": "INDICE",
-      "text": "Then soon!",
+      "text": "Then see you soon.",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_09_saluto"
+      "beatId": "a5_09_saluto",
+      "source": "Allora a presto."
     },
     {
-      "start": 676.62,
-      "end": 678.22,
+      "start": 712.833,
+      "end": 715.557,
       "speaker": "CORO",
       "text": "Carnival! Carnival of the lost!",
       "scene": "carnival",
       "actId": "atto5",
-      "beatId": "a5_09_saluto"
+      "beatId": "a5_09_saluto",
+      "source": "Carnevale! Carnevale dei perduti!"
     },
     {
-      "start": 686.76,
-      "end": 687.76,
+      "start": 724.097,
+      "end": 725.721,
       "speaker": "ASTOLFO",
       "text": "Earth. Good morning.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_02_ritorno"
+      "beatId": "a6_02_ritorno",
+      "source": "Terra. Buongiorno."
     },
     {
-      "start": 688.16,
-      "end": 692.38,
+      "start": 726.121,
+      "end": 729.788,
       "speaker": "ASTOLFO",
-      "text": "Orlando. I'm back. You won't believe it: I saw the Moon up close.",
+      "text": "Orlando. I'm back. I've seen the Moon up close.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_02_ritorno"
+      "beatId": "a6_02_ritorno",
+      "source": "Orlando. Sono tornato. La Luna l'ho vista da vicino."
     },
     {
-      "start": 692.78,
-      "end": 696.78,
+      "start": 730.188,
+      "end": 733.784,
       "speaker": "ASTOLFO",
-      "text": "It smells of dust and cotton candy. More sugar than I thought.",
+      "text": "It tastes of dust and sugar. More sugar than I thought.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_02_ritorno"
+      "beatId": "a6_02_ritorno",
+      "source": "Sa di polvere e di zucchero. Più zucchero di quanto pensassi."
     },
     {
-      "start": 698.14,
-      "end": 703.94,
+      "start": 735.144,
+      "end": 739.135,
       "speaker": "ASTOLFO",
-      "text": "There's a gentleman who drives a chariot of fire. And a lady with six arms who catalogues everything.",
+      "text": "An old man with a chariot of fire. A lady with six arms who counts everything.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_03_seduto"
+      "beatId": "a6_03_seduto",
+      "source": "Un vecchio col carro di fuoco. Una signora con sei braccia che conta tutto."
     },
     {
-      "start": 704.34,
-      "end": 705.26,
+      "start": 739.535,
+      "end": 741.333,
       "speaker": "ORLANDO",
       "text": "...Angelica?",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_03_seduto"
+      "beatId": "a6_03_seduto",
+      "source": "...Angelica?"
     },
     {
-      "start": 705.74,
-      "end": 711.46,
+      "start": 741.813,
+      "end": 746.006,
       "speaker": "ASTOLFO",
-      "text": "No. Angelica isn't up there. Up there go the things we lose, not the people who leave us.",
+      "text": "No. Up there go the things we lose. Not the people who leave.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_03_seduto"
+      "beatId": "a6_03_seduto",
+      "source": "No. Lassù vanno le cose che perdiamo. Non le persone che se ne vanno."
     },
     {
-      "start": 711.94,
-      "end": 715.86,
+      "start": 746.486,
+      "end": 749.03,
       "speaker": "ASTOLFO",
-      "text": "But promises are there. And your wits. Well, they were.",
+      "text": "But your wits were there. More or less.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_03_seduto"
+      "beatId": "a6_03_seduto",
+      "source": "Però c'era il tuo senno. Più o meno."
     },
     {
-      "start": 717.3,
-      "end": 720.92,
+      "start": 750.47,
+      "end": 755.503,
       "speaker": "ASTOLFO",
-      "text": "Your wits had run out. Spent. All of them. To the last drop.",
+      "text": "They were empty. You'd used them all up. I don't blame you: it was for a good cause.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_04_bottiglia"
+      "beatId": "a6_04_bottiglia",
+      "source": "Era vuoto. L'avevi usato tutto. Non ti biasimo: era per una buona causa."
     },
     {
-      "start": 721.32,
-      "end": 727.15,
+      "start": 755.903,
+      "end": 760.359,
       "speaker": "ASTOLFO",
-      "text": "So I brought you some of mine. Well, not mine: new. Homemade.",
+      "text": "So I made you some more. Homemade. I can't vouch for the taste.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_04_bottiglia"
+      "beatId": "a6_04_bottiglia",
+      "source": "Così te ne ho fatto dell'altro. Fatto in casa. Non garantisco il sapore."
     },
     {
-      "start": 727.55,
-      "end": 728.44,
+      "start": 760.759,
+      "end": 761.973,
       "speaker": "ORLANDO",
       "text": "What is it?",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_04_bottiglia"
+      "beatId": "a6_04_bottiglia",
+      "source": "Che cos'è?"
     },
     {
-      "start": 728.69,
-      "end": 733.1,
+      "start": 762.223,
+      "end": 766.942,
       "speaker": "ASTOLFO",
-      "text": "New wits. Serve chilled. I even added a whale's tear.",
+      "text": "New wits. There's even a whale's tear in there. A kind whale.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_04_bottiglia"
+      "beatId": "a6_04_bottiglia",
+      "source": "Senno nuovo. Dentro c'è anche una lacrima di balena. Una balena gentile."
     },
     {
-      "start": 734.54,
-      "end": 737.15,
+      "start": 768.382,
+      "end": 771.26,
       "speaker": "ASTOLFO",
       "text": "Here. Easy. Not all at once.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Tieni. Piano. Non tutto in una volta."
     },
     {
-      "start": 739.07,
-      "end": 741.19,
+      "start": 773.18,
+      "end": 775.638,
       "speaker": "ORLANDO",
       "text": "Astolfo... what's that smell?",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Astolfo... che odore è?"
     },
     {
-      "start": 741.75,
-      "end": 743.65,
+      "start": 776.198,
+      "end": 778.479,
       "speaker": "ASTOLFO",
       "text": "Warm bread. And a laugh.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Pane caldo. E una risata."
     },
     {
-      "start": 744.13,
-      "end": 745.32,
+      "start": 778.959,
+      "end": 780.668,
       "speaker": "ORLANDO",
       "text": "Are you still mad?",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Sei ancora matto?"
     },
     {
-      "start": 745.64,
-      "end": 746.49,
+      "start": 780.988,
+      "end": 781.884,
       "speaker": "ASTOLFO",
       "text": "Always.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Sempre."
     },
     {
-      "start": 746.81,
-      "end": 747.7,
+      "start": 782.204,
+      "end": 783.583,
       "speaker": "ORLANDO",
       "text": "Thank goodness.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_05_risveglio"
+      "beatId": "a6_05_risveglio",
+      "source": "Meno male."
     },
     {
-      "start": 749.66,
-      "end": 754.56,
+      "start": 785.543,
+      "end": 790.148,
       "speaker": "ORLANDO",
-      "text": "I had a dream. There was a paper moon and you were rowing with a broom.",
+      "text": "I dreamt of a paper moon. And you were rowing with a broom.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_06_lettere"
+      "beatId": "a6_06_lettere",
+      "source": "Ho sognato una luna di carta. E tu remavi con una scopa."
     },
     {
-      "start": 754.96,
-      "end": 757.16,
+      "start": 790.548,
+      "end": 792.961,
       "speaker": "ASTOLFO",
       "text": "It wasn't a dream. It was Tuesday.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_06_lettere"
+      "beatId": "a6_06_lettere",
+      "source": "Non era un sogno. Era martedì."
     },
     {
-      "start": 757.56,
-      "end": 759.05,
+      "start": 793.361,
+      "end": 795.401,
       "speaker": "ORLANDO",
       "text": "Did I miss a lot?",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_06_lettere"
+      "beatId": "a6_06_lettere",
+      "source": "Mi sono mancato molto?"
     },
     {
-      "start": 759.37,
-      "end": 762.28,
+      "start": 795.721,
+      "end": 798.58,
       "speaker": "ASTOLFO",
       "text": "A bit. I didn't: I had fun.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_06_lettere"
+      "beatId": "a6_06_lettere",
+      "source": "Un po'. Io no: io mi sono divertito."
     },
     {
-      "start": 763.88,
-      "end": 771.1,
+      "start": 800.18,
+      "end": 805.345,
       "speaker": "ASTOLFO",
-      "text": "Orlando hadn't lost his wits. He had spent them. Like you spend bread, like you spend time when you're happy.",
+      "text": "Madama Indice sleeps now. Giovanni drives slowly. Lume answers, if you call.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_07_monologo_finale_1"
+      "beatId": "a6_07_monologo_finale_1",
+      "source": "Madama Indice adesso dorme. Giovanni guida piano. Lume risponde, se lo chiami."
     },
     {
-      "start": 771.58,
-      "end": 776.18,
+      "start": 805.825,
+      "end": 809.868,
       "speaker": "ASTOLFO",
-      "text": "Wits aren't a bottle. They're the sea you throw yourself into.",
+      "text": "And I still have crooked ideas. I'm keeping them: they're what you fly with.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_07_monologo_finale_1"
+      "beatId": "a6_07_monologo_finale_1",
+      "source": "E io ho ancora le idee storte. Me le tengo: con quelle si vola."
     },
     {
-      "start": 777.62,
-      "end": 783.83,
+      "start": 811.308,
+      "end": 816.008,
       "speaker": "ASTOLFO",
-      "text": "If tonight you feel a little mad, don't go to the Moon to look for your bottle. It isn't there.",
+      "text": "If one night you feel mad, don't climb up to the Moon. They're busy up there.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_08_monologo_finale_2"
+      "beatId": "a6_08_monologo_finale_2",
+      "source": "Se una notte vi sentite matti, non salite sulla Luna. Lassù hanno da fare."
     },
     {
-      "start": 784.23,
-      "end": 788.75,
+      "start": 816.408,
+      "end": 819.084,
       "speaker": "ASTOLFO",
-      "text": "It's here, in your hands, in goodbyes, in the things you've given away.",
+      "text": "Look at your hands. That's usually where they are.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_08_monologo_finale_2"
+      "beatId": "a6_08_monologo_finale_2",
+      "source": "Guardatevi le mani. Di solito è lì."
     },
     {
-      "start": 789.15,
-      "end": 794.68,
+      "start": 819.484,
+      "end": 823.921,
       "speaker": "ASTOLFO",
-      "text": "Wits aren't found again, my friends. They're given. And the more you give them, the more you have.",
+      "text": "And if you find them empty, that's a good sign. It means you used them well.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_08_monologo_finale_2"
+      "beatId": "a6_08_monologo_finale_2",
+      "source": "E se la trovate vuota, è buon segno. Vuol dire che l'avete usata bene."
     },
     {
-      "start": 796.38,
-      "end": 801.31,
+      "start": 825.621,
+      "end": 829.795,
       "speaker": "ASTOLFO",
-      "text": "I'll plant the empty bottle here. So that if someone passes by and feels lost...",
+      "text": "I'll plant the vial here, with a flower. So whoever passes by and feels lost...",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_09_vaso"
+      "beatId": "a6_09_vaso",
+      "source": "L'ampolla la pianto qui, con un fiore. Così chi passa e si sente perso..."
     },
     {
-      "start": 801.71,
-      "end": 803.23,
+      "start": 830.195,
+      "end": 831.951,
       "speaker": "ASTOLFO",
       "text": "...they know where to knock.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_09_vaso"
+      "beatId": "a6_09_vaso",
+      "source": "...sa dove bussare."
     },
     {
-      "start": 805.19,
-      "end": 807.72,
+      "start": 833.911,
+      "end": 837.681,
       "speaker": "ASTOLFO",
       "text": "Good morning, Earth. Good morning, Moon. See you tomorrow.",
       "scene": "dawn",
       "actId": "atto6",
-      "beatId": "a6_10_addio"
+      "beatId": "a6_10_addio",
+      "source": "Buongiorno, Terra. Buongiorno, Luna. A domani."
     }
   ]
 }

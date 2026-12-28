@@ -51,4 +51,5 @@ for (const script of scripts) {
   }
 }
 
+await import('./compress-models.mjs');
 console.log('\nAsset Blender rigenerati in public/assets/models.');

@@ -2,21 +2,9 @@ import type { SpeakerId } from '../data/types';
 import { t } from '../i18n';
 import type { Lang } from '../i18n';
 
-interface VoicePreset {
-  rate: number;
-  pitch: number;
-  volume: number;
-}
+import { VOICE_PROFILES } from '../data/voices';
 
-const PRESETS: Record<SpeakerId, VoicePreset> = {
-  ASTOLFO: { rate: 1.14, pitch: 1.28, volume: 0.95 },
-  GIOVANNI: { rate: 0.86, pitch: 0.7, volume: 0.95 },
-  INDICE: { rate: 0.96, pitch: 1.36, volume: 0.92 },
-  ORLANDO: { rate: 0.76, pitch: 0.55, volume: 1.0 },
-  PASTORE: { rate: 0.8, pitch: 0.62, volume: 0.95 },
-  CORO: { rate: 0.9, pitch: 1.15, volume: 0.7 },
-  DIMENTICATORE: { rate: 0.55, pitch: 0.3, volume: 0.95 },
-};
+const PRESETS = VOICE_PROFILES;
 
 export class VoiceSynth {
   private enabled = true;
@@ -120,9 +108,30 @@ export class VoiceSynth {
     this.voices = voices;
     this.available = voices.length > 0;
 
-    const matching = voices.filter((voice) => voice.lang.toLowerCase().startsWith(this.lang));
-    this.selectedVoice = matching.length
-      ? (matching.find((voice) => voice.localService) ?? matching[0] ?? null)
-      : null;
+    const matching = voices.filter(
+      (voice) => voice.lang.toLowerCase().startsWith(this.lang) && !NOVELTY.test(voice.name),
+    );
+    this.selectedVoice = pickVoice(matching, this.lang);
   }
+}
+
+/** macOS joke and robot voices: alphabetically first in English, never right for a film. */
+const NOVELTY =
+  /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+
+const PREFERRED: Record<Lang, readonly string[]> = {
+  it: ['Alice', 'Federica', 'Luca', 'Paola', 'Google italiano', 'Elsa', 'Isabella', 'Cosimo'],
+  en: ['Daniel', 'Samantha', 'Karen', 'Moira', 'Serena', 'Alex', 'Google UK English', 'Google US English', 'Aria', 'Jenny', 'Guy'],
+};
+
+/** Best natural voice: enhanced/premium first, then known good names, then local ones. */
+export function pickVoice(voices: readonly SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
+  if (voices.length === 0) return null;
+  const score = (voice: SpeechSynthesisVoice): number => {
+    const rank = PREFERRED[lang].findIndex((name) => voice.name.includes(name));
+    return (/(Enhanced|Premium|Natural|Neural)/i.test(voice.name) ? 100 : 0)
+      + (rank >= 0 ? 50 - rank : 0)
+      + (voice.localService ? 5 : 0);
+  };
+  return [...voices].sort((x, y) => score(y) - score(x))[0] ?? null;
 }

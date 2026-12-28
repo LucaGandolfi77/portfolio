@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { CompiledFilm, CompiledStage, EnvironmentKind } from '../data/types';
 import { environmentLabel } from '../i18n';
-import { ENVIRONMENT_MODELS, preloadModels } from './ModelLoader';
+import { AmbienceLibrary } from './ambience';
+import { ENVIRONMENT_MODELS, isModelLoaded, preloadModels } from './ModelLoader';
 import { BaseEnvironment } from '../environments/BaseEnvironment';
 import { Valley } from '../environments/Valley';
 import { Ascent } from '../environments/Ascent';
@@ -33,6 +34,10 @@ export class SceneManager {
   readonly renderer: THREE.WebGLRenderer;
   private readonly stages = new Map<string, BaseEnvironment>();
   private readonly building = new Map<string, Promise<BaseEnvironment | null>>();
+  private readonly fogs = new Map<string, THREE.Fog>();
+  private readonly ambience: AmbienceLibrary;
+  /** Called once for each place, right after it is built. */
+  onStageBuilt: ((stageId: string) => void) | null = null;
   private film: CompiledFilm | null = null;
   private active: BaseEnvironment | null = null;
   private menuStageId: string | null = null;
@@ -41,6 +46,7 @@ export class SceneManager {
   constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
     this.scene.name = 'l-inventario-della-luna';
+    this.ambience = new AmbienceLibrary(renderer);
   }
 
   /**
@@ -80,15 +86,24 @@ export class SceneManager {
     const promise = (async () => {
       const names = ENVIRONMENT_MODELS[stage.kind] ?? [];
       const label = this.stageLabel(stage);
-      await preloadModels(names, (loaded, total) => {
-        onProgress?.(total > 0 ? loaded / total : 1, label);
-      });
+      await preloadModels(
+        names,
+        (loaded, total) => {
+          onProgress?.(total > 0 ? loaded / total : 1, label);
+        },
+        this.qualityLow,
+      );
+      // offline, a place whose models never arrived is not built: it can be retried
+      const missing = typeof fetch === 'undefined' ? [] : names.filter((name) => !isModelLoaded(name));
+      if (missing.length > 0) throw new Error(`Modelli non disponibili: ${missing.join(', ')}`);
       const environment = STAGE_FACTORIES[stage.kind](stage.id);
       environment.group.visible = false;
+      this.ambience.prepare(stage.kind);
       environment.applyTimeline(film);
       environment.applyQuality(this.qualityLow);
       this.stages.set(stage.id, environment);
       this.scene.add(environment.group);
+      this.onStageBuilt?.(stage.id);
       onProgress?.(1, label);
       return environment;
     })().finally(() => {
@@ -143,14 +158,36 @@ export class SceneManager {
     this.active = next;
     next.group.visible = true;
 
+    this.ambience.apply(this.scene, next.kind);
     const fog = next.fog;
-    this.scene.fog = new THREE.Fog(fog.color, fog.near, fog.far);
+    // one Fog per place: a new object makes three.js re-check every material
+    let haze = this.fogs.get(stageId);
+    if (!haze) {
+      haze = new THREE.Fog(fog.color, fog.near, fog.far);
+      this.fogs.set(stageId, haze);
+    }
+    this.scene.fog = haze;
     if (this.scene.background instanceof THREE.Color) {
       this.scene.background.setHex(fog.color);
     } else {
       this.scene.background = new THREE.Color(fog.color);
     }
     return next;
+  }
+
+  /** Runs `work` as if `stageId` were on screen, then puts the current place back. */
+  withStage(stageId: string, work: () => void): void {
+    const current = this.active;
+    this.activate(stageId);
+    try {
+      work();
+    } finally {
+      if (current) this.activate(current.id);
+      else if (this.active) {
+        this.active.group.visible = false;
+        this.active = null;
+      }
+    }
   }
 
   enterMenuMode(): BaseEnvironment | null {
@@ -164,6 +201,12 @@ export class SceneManager {
       for (const actor of active.actors.values()) actor.root.visible = false;
     }
     return active;
+  }
+
+  /** The place behind the menu. */
+  get menuStageKey(): string | null {
+    const stages = [...this.stages.values()];
+    return (stages.find((stage) => stage.kind === 'archive') ?? stages[0])?.id ?? null;
   }
 
   leaveMenuMode(): void {
@@ -188,6 +231,15 @@ export class SceneManager {
 
   update(time: number, playing: boolean): void {
     this.active?.update(time, playing);
+  }
+
+  /** Tells the loader which material tier to build, before `build()`. */
+  expectQuality(low: boolean): void {
+    this.qualityLow = low;
+  }
+
+  get isLow(): boolean {
+    return this.qualityLow;
   }
 
   applyQuality(low: boolean): void {

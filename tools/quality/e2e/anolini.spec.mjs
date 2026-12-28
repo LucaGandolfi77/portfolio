@@ -98,6 +98,21 @@ test('Casa Anolini — cena con le dita, 4: cottura e tavola', async ({ page, br
   expect(errors).toEqual([]);
 });
 
+test('Casa Anolini — a cena si mangia, con il dito e con la tastiera', async ({ page, browserName }) => {
+  test.setTimeout(120000); await seed(page, at(5, { cheese: 1, served: true }));
+  const errors = watch(page); await page.goto(url); await expect(title(page)).toHaveText('Buon appetito');
+  const h = await hand(page, browserName), eaten = () => page.evaluate(() => globalThis.__casa.game.s.eaten.filter(Boolean).length);
+  const plate = () => page.evaluate(() => { const q = globalThis.__casa.stage.screen(28, 0.4, 0.4); return [q.x, q.y]; });
+  /* disegnare sul vetro non tocca il piatto, nemmeno se il dito ci finisce sopra */
+  const [x, y] = await plate(); await h.raw([[120, 160], [160, 180], [180, 240], [x, y]]); expect(await eaten()).toBe(0); expect(await page.evaluate(() => Math.min(...globalThis.__casa.game.supper.glass.f))).toBeLessThan(0.3);
+  /* un tocco, un anolino; ricaricando a metà il piatto resta com'era */
+  for (let i = 1; i <= 4; i++) { await h.raw([await plate()]); await expect.poll(eaten).toBe(i); }
+  await page.evaluate(() => globalThis.__casa.game.save()); await page.reload(); await expect(title(page)).toHaveText('Buon appetito'); expect(await eaten()).toBe(4); expect(await page.evaluate(() => globalThis.__casa.game.supper.served.filter((q) => q.visible).length)).toBe(5);
+  await page.locator('#scene').focus(); for (let i = 5; i <= 9; i++) { await page.keyboard.press('Space'); await expect.poll(eaten).toBe(i); }
+  await expect(title(page)).toHaveText('Piatto pulito', { timeout: 20000 }); await h.raw([await plate()]); expect(await eaten()).toBe(9);
+  await tapper(browserName)(page.locator('#action')); await expect(title(page)).toHaveText('Mescola farina e uova'); expect(await eaten()).toBe(0); expect(errors).toEqual([]);
+});
+
 test('Casa Anolini — su un telefono lento un tocco vale una volta sola', async ({ page }) => {
   await seed(page, at(5, { cheese: 1, served: true })); await page.goto(url); await expect(page.locator('#action')).toHaveText('Cucina ancora');
   /* il click del browser arriva quasi un secondo dopo il dito */
@@ -128,7 +143,7 @@ test('Casa Anolini — tastiera e salvataggi vecchi', async ({ page }) => {
   await page.locator('#options').focus(); await page.keyboard.press('Enter'); await page.locator('[data-lang="en"]').focus(); await page.keyboard.press('Enter'); await expect(title(page)).toHaveText(/Let them go|They are floating/); await page.keyboard.press('Escape'); await expect(page.locator('#settings')).toBeHidden();
 });
 
-for (const [name, viewport, save] of [['320x568', { width: 320, height: 568 }, at(5, { cheese: 0.4 })], ['320x568 grande', { width: 320, height: 568 }, at(5, { cheese: 0.4, big: true })], ['667x375', { width: 667, height: 375 }, at(4)], ['667x375 grande', { width: 667, height: 375 }, at(5, { cheese: 0.4, big: true })], ['568x320', { width: 568, height: 320 }, at(5, { cheese: 0.4 })], ['844x390 grande', { width: 844, height: 390 }, at(5, { cheese: 0.4, big: true })]]) {
+for (const [name, viewport, save] of [['320x568', { width: 320, height: 568 }, at(5, { cheese: 0.4 })], ['320x568 grande', { width: 320, height: 568 }, at(5, { cheese: 0.4, big: true })], ['667x375', { width: 667, height: 375 }, at(4)], ['667x375 grande', { width: 667, height: 375 }, at(5, { cheese: 0.4, big: true })], ['568x320', { width: 568, height: 320 }, at(5, { cheese: 0.4 })], ['844x390 grande', { width: 844, height: 390 }, at(5, { cheese: 0.4, big: true })], ['320x568 a cena, grande', { width: 320, height: 568 }, at(5, { cheese: 1, served: true, big: true })], ['568x320 a cena', { width: 568, height: 320 }, at(5, { cheese: 1, served: true })]]) {
   test(`Casa Anolini — tutto a portata di dito, ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport); await seed(page, save); await page.goto(url); await expect(title(page)).not.toBeEmpty();
     /* un carattere più largo di quello del Mac, come può capitare su altri dispositivi */

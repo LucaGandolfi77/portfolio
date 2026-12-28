@@ -1,6 +1,7 @@
 /* Casa Anolini, rules without screen or browser: recipes, steps, saves. */
 export const STEPS = ['knead', 'roll', 'fill', 'close', 'cook', 'serve'];
 export const PIECES = 5;
+export const PORTION = 9; /* on the plate */
 export const SAVE_KEY = 'casa-anolini-v1';
 export const RECIPES = {
   parma: { shape: 'anolino', cut: 'stamp', liquid: 'broth', dish: 'soup' },
@@ -16,11 +17,11 @@ export const SOFT_AFTER = [9, 26];
 
 const pick = (list, v) => (list.includes(v) ? v : list[0]);
 const unit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
-const flags = (v) => Array.from({ length: PIECES }, (_, i) => Boolean(Array.isArray(v) && v[i]));
+const flags = (v, n = PIECES) => Array.from({ length: n }, (_, i) => Boolean(Array.isArray(v) && v[i]));
 
 export function fresh(keep = {}) {
   return {
-    v: 2, moves: [], step: 0, work: 0, filled: flags(), folded: false, cut: flags(), cooked: null, cheese: 0, served: false,
+    v: 2, moves: [], step: 0, work: 0, filled: flags(), folded: false, cut: flags(), cooked: null, cheese: 0, served: false, eaten: flags(null, PORTION),
     recipe: pick(Object.keys(RECIPES), keep.recipe), cloth: pick(CLOTHS, keep.cloth), plate: pick(PLATES, keep.plate), pot: pick(POTS, keep.pot),
     sound: keep.sound !== false, lang: keep.lang === 'en' || keep.lang === 'it' ? keep.lang : null, big: Boolean(keep.big), calm: Boolean(keep.calm),
     open: keep.open === true, book: book(keep.book)
@@ -41,7 +42,7 @@ export function normalise(raw) {
   const s = fresh(raw);
   s.step = raw.step;
   if (raw.v === 2) {
-    s.work = unit(raw.work); s.filled = flags(raw.filled); s.folded = Boolean(raw.folded); s.cut = flags(raw.cut); s.cheese = unit(raw.cheese); s.served = Boolean(raw.served);
+    s.work = unit(raw.work); s.filled = flags(raw.filled); s.folded = Boolean(raw.folded); s.cut = flags(raw.cut); s.cheese = unit(raw.cheese); s.served = Boolean(raw.served); if (s.step === 5 && s.served) s.eaten = flags(raw.eaten, PORTION);
     s.cooked = COOKED.includes(raw.cooked) ? raw.cooked : null;
   } else {
     /* 1.x counted six moves for each step */
@@ -81,6 +82,9 @@ export function serve(s, day) {
   s.book[s.recipe] = { times: b.times + 1, last: { day, cloth: s.cloth, plate: s.plate, cooked: s.cooked } };
   return true;
 }
+/* one spoonful; true when there was something to take */
+export function eat(s, i) { if (!s.served || !(i in s.eaten) || s.eaten[i]) return false; s.eaten[i] = true; return true; }
+export const empty = (s) => s.served && s.eaten.every(Boolean);
 /* how much of the evening is behind us, for the pencil line */
 export function progress(s) {
   switch (STEPS[s.step]) {
