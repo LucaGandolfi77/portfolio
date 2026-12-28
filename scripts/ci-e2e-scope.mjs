@@ -36,6 +36,9 @@ const add = (map, key, value) => {
   return set;
 };
 
+// Le spec del portale: home, elenchi e catalogo.
+const PORTAL = new Set(['e2e/arcade-catalog.spec.mjs', 'e2e/games-smoke.spec.mjs', 'e2e/home-styles.spec.mjs']);
+
 /** Legge le spec e capisce a quale app (con build o statica) appartengono. */
 function discoverSpecs() {
   const specs = new Map(); // 'e2e/x.spec.mjs' -> { app, built }
@@ -59,7 +62,10 @@ function discoverSpecs() {
         continue;
       }
     }
-    specs.set(rel, { app: null, built: false }); // spec globale (portale, catalogo…)
+    // senza APP: vale per tutte le cartelle che cita; quelle del portale non appartengono a un'app
+    const apps = PORTAL.has(rel) ? [] : [...new Set([...text.matchAll(/\b(?:games|projects)\/[\w-]+(?=\/)/g)].map((m) => m[0]))]
+      .filter((app) => existsSync(path.join(ROOT, app)));
+    specs.set(rel, { app: null, apps, built: false });
   }
   return specs;
 }
@@ -106,6 +112,7 @@ function isNonRuntime(file) {
     /^LICENSE/i.test(file) ||
     /^package(-lock)?\.json$/.test(file) ||
     /^docs\//.test(file) ||
+    /^data\/(?!catalog\.json$)/.test(file) || // il sito pubblica solo catalog.json
     /^scripts\//.test(file) ||
     /^tools\/(?!quality\/)/.test(file) ||
     /^\.github\//.test(file) ||
@@ -135,7 +142,7 @@ function scope(files, specs) {
     if (f.startsWith('tools/quality/e2e/') && f.endsWith('.spec.mjs')) {
       const rel = f.slice('tools/quality/'.length);
       const info = specs.get(rel);
-      if (!info || !info.app) {
+      if (!info || (!info.app && !info.apps?.length)) {
         full = true;
         break;
       }
@@ -146,7 +153,7 @@ function scope(files, specs) {
     if (isNonRuntime(f)) continue;
     // catalogo e dati generati: cambiano a ogni pubblicazione, riguardano il portale
     if (CATALOG_FILES.has(f)) {
-      for (const [rel, info] of specs) if (!info.app) picked.add(rel);
+      for (const rel of PORTAL) picked.add(rel);
       continue;
     }
     // harness e2e: suite completa
@@ -159,7 +166,7 @@ function scope(files, specs) {
     if (appMatch) {
       const app = `${appMatch[1]}/${appMatch[2]}`;
       for (const [rel, info] of specs) {
-        if (info.app !== app) continue;
+        if (info.app !== app && !info.apps?.includes(app)) continue;
         picked.add(rel);
         if (info.built) apps.add(app);
       }

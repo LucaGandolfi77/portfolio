@@ -26,12 +26,15 @@ export class Valley extends BaseEnvironment {
   private readonly dust: ReturnType<typeof createDust>;
   private readonly stars: THREE.Points;
   private readonly lightning: THREE.PointLight;
+  private readonly rigLight: THREE.PointLight;
   private readonly rig: THREE.Group;
   private readonly wheels: THREE.Object3D[] = [];
   private readonly horses: { model: THREE.Group; phase: number }[] = [];
   private readonly lanternGlows: THREE.Sprite[] = [];
   private readonly moonGlow: THREE.Sprite;
   private descendStart = 1e9;
+  private calmStart = 1e9;
+  private stormOpacity = 0.92;
   private landingTime = 1e9;
   private readonly giovanniActor: BlenderActor | null;
   private readonly fireflies: {
@@ -79,23 +82,26 @@ export class Valley extends BaseEnvironment {
     this.moonGlow.position.copy(moonDisc.position);
     this.group.add(this.moonGlow);
 
-    // Lights
+    // Lights — intention: a storm night. The key is the moon itself (north-west,
+    // where it hangs in frame): cold, high, it separates the figures from the
+    // hills. Orlando's storm is the only warm source. Faces in close shots are
+    // carried by the camera-side soft key (CameraDirector.faceLight).
     const lights = addStageLights(this.group, {
-      ambientColor: 0x3a2c4c,
-      ambientIntensity: 0.55,
-      skyColor: 0x7a6aa8,
-      groundColor: 0x2a1b2a,
-      hemiIntensity: 0.9,
-      keyColor: 0xb8c2ff,
-      keyIntensity: 1.55,
-      keyPosition: [16, 26, 18],
+      ambientColor: 0x2c2442,
+      ambientIntensity: 0.42,
+      skyColor: 0x6a64a8,
+      groundColor: 0x24161f,
+      hemiIntensity: 0.72,
+      keyColor: 0xb4c4ff,
+      keyIntensity: 1.7,
+      keyPosition: [-20, 26, -20],
       shadowRadius: 26,
-      fillColor: 0x7d63b0,
-      fillIntensity: 0.4,
-      fillPosition: [-16, 10, 14],
+      fillColor: 0x8a6cc0,
+      fillIntensity: 0.32,
+      fillPosition: [-6, 8, 22],
       rimColor: 0xff8a4a,
-      rimIntensity: 1.0,
-      rimPosition: [4, 9, -22],
+      rimIntensity: 0.7,
+      rimPosition: [18, 7, -6],
     });
     lights.key.target.position.set(2, 1, 0);
     this.lightning = new THREE.PointLight(0xff9a52, 14, 34, 2);
@@ -118,6 +124,7 @@ export class Valley extends BaseEnvironment {
       palette: ['#e4cda2', '#e6b265', '#d9895a', '#b596e0', '#d6cbbd'],
       size: 0.44,
       opacity: 0.86,
+      eye: 0.55,
     });
     this.group.add(this.storm.group);
 
@@ -179,14 +186,15 @@ export class Valley extends BaseEnvironment {
       [0.82, 3.1, 1.55, '#ffbe5c', 2.0],
       [0, 3.2, 3.7, '#ffcf7a', 2.8],
     ] as const) {
-      const glow = createGlowSprite(colour, scale, 0.42);
+      const glow = createGlowSprite(colour, scale * 0.8, 0.26);
       glow.position.set(lx, ly, lz);
       this.rig.add(glow);
       this.lanternGlows.push(glow);
     }
-    const rigLight = new THREE.PointLight(0xffa24a, 11, 24, 2);
-    rigLight.position.set(0, 3.2, 1.2);
-    this.rig.add(rigLight);
+    const rigLight = new THREE.PointLight(0xffa24a, 4.5, 24, 2);
+    // outside the rig, which starts hidden: the number of lights must not change
+    this.rigLight = rigLight;
+    this.group.add(rigLight);
     this.rig.visible = false;
 
     // Sign for the chariot / sky inscription
@@ -207,7 +215,8 @@ export class Valley extends BaseEnvironment {
     this.mark('valley_arrive_hippo', -17.3, 3.8, 18.2);
     this.mark('valley_hippo_park', -16.4, 0.15, 13.6);
     this.mark('valley_mid', -2.8, 0, 5.2);
-    this.mark('valley_orlando_front', 1.8, 0, 2.3);
+    // clear of ruin pillar 4, which sat on the Astolfo–Orlando eyeline
+    this.mark('valley_orlando_front', 4.6, 0, 1.6);
     this.mark('valley_chariot', -9.5, 0, 8.8);
     this.mark('valley_chariot_astolfo', -8.0, 0, 10.9);
     this.mark('valley_chariot_seat', -8.75, 1.14, 8.4);
@@ -231,13 +240,19 @@ export class Valley extends BaseEnvironment {
     const descend = film.beats.find((b) => b.id === 'a1_10_carro_arriva');
     const land = film.beats.find((b) => b.id === 'a1_11_giovanni');
     if (descend) this.descendStart = descend.start;
+    const oath = film.beats.find((b) => b.id === 'a1_09_giuramento');
+    if (oath) this.calmStart = oath.start;
     if (land) this.landingTime = land.start;
   }
 
   override update(time: number): void {
     const t = time;
-    const intensity = 1.0 + Math.sin(t * 0.53) * 0.16 + Math.sin(t * 0.21 + 1.4) * 0.1;
-    this.storm.update(t, intensity, 0.95);
+    // the storm is Orlando's rage: it peaks in his scenes and calms once Astolfo
+    // has promised to fetch the rest (a1_09 onwards), and thins under dialogue
+    const calm = t >= this.calmStart ? clamp01((t - this.calmStart) / 6) : 0;
+    const intensity = (1.0 + Math.sin(t * 0.53) * 0.16 + Math.sin(t * 0.21 + 1.4) * 0.1) * (1 - calm * 0.35);
+    this.stormOpacity += ((this.speaking ? 0.62 : 0.92) * (1 - calm * 0.3) - this.stormOpacity) * 0.08;
+    this.storm.update(t, intensity, this.stormOpacity, this.viewer, 3.8);
     this.dust.update(t);
     this.stars.rotation.y = t * 0.004;
     updateStarfield(this.stars, t);
@@ -273,6 +288,9 @@ export class Valley extends BaseEnvironment {
     } else {
       this.rig.visible = false;
     }
+    this.rigLight.intensity = this.rig.visible ? 4.5 : 0;
+    this.rig.updateMatrix();
+    this.rigLight.position.set(0, 3.2, 1.2).applyMatrix4(this.rig.matrix);
     if (this.giovanniActor && t < this.landingTime) this.giovanniActor.root.visible = false;
 
     // wheels & horses

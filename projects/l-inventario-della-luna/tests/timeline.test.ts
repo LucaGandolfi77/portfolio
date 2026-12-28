@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileScreenplay, validateFilm } from '../src/data/compileScreenplay';
 import { ENVIRONMENT_ROSTER } from '../src/data/roster';
+import { estimateSpokenDuration } from '../src/data/voices';
 import type { CameraCuesData, ScreenplayData } from '../src/data/types';
 
 const root = path.resolve(__dirname, '..');
@@ -56,32 +57,50 @@ describe('timeline e sceneggiatura', () => {
   it('contiene i momenti e le battute originali portanti', () => {
     const has = (fragment: string) =>
       allText.some((text) => text.toLowerCase().includes(fragment.toLowerCase()));
-    expect(has('Mi chiamo Astolfo. Di Scozia')).toBe(true);
-    expect(has('dove finisce tutto ciò che si perde')).toBe(true);
-    expect(has('La Luna non è un posto, Astolfo. È un magazzino.')).toBe(true);
+    expect(has('Non si alzi: tanto io sono già per terra.')).toBe(true);
+    expect(has('lasciato su un muretto, a nove anni')).toBe(true);
+    expect(has('Vado a chiedere se fanno i resi.')).toBe(true);
+    expect(has('Nessuno sale mai per un bottone.')).toBe(true);
     expect(has('Ogni cosa persa pesa.')).toBe(true);
-    expect(has('Siamo ordinati, qui. Un reparto per ogni canto.')).toBe(true);
-    expect(has('Niente esce da qui senza un equivalente.')).toBe(true);
-    expect(has('Senno integro. Mai aperto')).toBe(true);
-    expect(has('Non mi chiedete che cosa ho perso io. Non è in catalogo.')).toBe(true);
-    expect(has('Diventi acqua.')).toBe(true);
-    expect(has('Io ti aspetto qui. Qualcuno deve credere che torni.')).toBe(true);
     expect(has('Una promessa pesa più di un armadio.')).toBe(true);
-    expect(has('Ti chiamerò... Dimenticone.')).toBe(true);
-    expect(has('Con affetto.')).toBe(true);
+    expect(has('In fondo al mare. Lo abbiamo perso.')).toBe(true);
+    expect(has('Però niente esce da qui senza qualcosa in cambio.')).toBe(true);
+    expect(has('Lasciato su un muretto. Mai aperto.')).toBe(true);
+    expect(has('Non mi chieda che cosa ho perso io. Non è in catalogo.')).toBe(true);
+    expect(has('Diventa acqua.')).toBe(true);
+    expect(has('Io resto qui. Qualcuno deve credere che torni.')).toBe(true);
+    expect(has('Ti chiamerò... Lume.')).toBe(true);
+    expect(has('questa la tengo')).toBe(true);
     expect(has('Esaurito')).toBe(true);
-    expect(has('Orlando non ha perso il senno. L\'ha speso.')).toBe(true);
-    expect(has('Me ne invento.')).toBe(true);
-    expect(has('Non vale niente.')).toBe(true);
+    expect(has('Orlando non l\'ha perso. L\'ha speso.')).toBe(true);
+    expect(has('Me lo invento.')).toBe(true);
+    expect(has('Le canzoni non valgono niente.')).toBe(true);
     expect(has('Appunto.')).toBe(true);
-    expect(has('Tu sei il primo che è salito per portare qualcosa.')).toBe(true);
+    expect(has('Tu sei il primo che lascia qualcosa.')).toBe(true);
     expect(has('Senno nuovo. Da bere fresco.')).toBe(true);
     expect(has('Sei ancora matto?')).toBe(true);
     expect(has('Meno male.')).toBe(true);
-    expect(has('Il senno non è una bottiglia. È il mare in cui ci si butta.')).toBe(true);
-    expect(has('Il senno non si ritrova, amici miei. Si dona.')).toBe(true);
+    expect(has('Guardatevi le mani. Di solito è lì.')).toBe(true);
+    expect(has('Vuol dire che l\'avete usata bene.')).toBe(true);
     expect(has('Buongiorno, Terra. Buongiorno, Luna. A domani.')).toBe(true);
     expect(film.dialogue.length).toBeGreaterThanOrEqual(200);
+  });
+
+  it('rivela una sola volta che il senno è stato speso', () => {
+    const spent = allText.filter((text) => /l'ha speso/i.test(text));
+    expect(spent).toHaveLength(1);
+  });
+
+  it('dà alle voci lente una finestra più lunga', () => {
+    const text = 'Una frase di prova con otto parole esatte.';
+    expect(estimateSpokenDuration(text, 'DIMENTICATORE')).toBeGreaterThan(
+      estimateSpokenDuration(text, 'ASTOLFO'),
+    );
+    for (const line of film.dialogue) {
+      expect(line.end - line.start).toBeGreaterThanOrEqual(
+        estimateSpokenDuration(line.text, line.speaker) - 0.001,
+      );
+    }
   });
 
   it('struttura il finale: vaso piantato e ultimo saluto', () => {
@@ -132,6 +151,23 @@ describe('timeline e sceneggiatura', () => {
       const stage = film.stages.find((item) => item.id === action.stageId);
       expect(stage).toBeDefined();
       expect(ENVIRONMENT_ROSTER[stage!.kind]).toContain(action.character);
+    }
+  });
+
+  it('batte i colpi di remo quando la pala entra in acqua (Sea.ts: sin(3.3 t))', () => {
+    const strokes = film.sfx.filter((event) => event.name === 'row');
+    expect(strokes.length).toBeGreaterThan(10);
+    for (const stroke of strokes) {
+      expect(Math.abs(Math.sin(stroke.time * 3.3))).toBeLessThan(0.01);
+      expect(Math.cos(stroke.time * 3.3)).toBeLessThan(0);
+    }
+  });
+
+  it('ogni inquadratura usata ha taglio e motivazione nella shot list', () => {
+    const used = new Set(film.beats.flatMap((beat) => beat.shots.map((shot) => shot.camera)));
+    for (const name of used) {
+      expect(cues.shots[name].size, `taglio mancante: ${name}`).toBeTruthy();
+      expect(cues.shots[name].note, `motivazione mancante: ${name}`).toBeTruthy();
     }
   });
 });

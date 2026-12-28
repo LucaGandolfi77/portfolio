@@ -5,7 +5,7 @@
  */
 import { noise2 } from './rng.js';
 
-export const HALF = 48;                 // the playable square is 96 x 96 m
+export const HALF = 72;                 // the playable square is 144 x 144 m; the first lagoon was the middle 96
 export const N = HALF * 2;              // navigation cells, 1 m
 export const LEVEL_Y = [-1.4, 0, 0.9];  // low, half, high
 export const WADE = 0.45;               // deeper than this you are in your boat
@@ -19,20 +19,39 @@ export const LANDS = [
   { id: 'nives', x: -33, z: 33, rx: 5.5, rz: 5, h: 1.6, slope: 3.5 },
   { id: 'saline', x: 28, z: -9, rx: 12, rz: 9.5, h: -0.22, slope: 3 },
   { id: 'canneto', x: -29, z: 1, rx: 10, rz: 13, h: 0.02, slope: 4 },
-  { id: 'barena', x: 1, z: 29, rx: 17, rz: 10, h: 0.24, slope: 4 }
+  { id: 'barena', x: 1, z: 29, rx: 17, rz: 10, h: 0.24, slope: 4 },
+  // the outer lagoon, added around the first one without moving it
+  { id: 'faro', x: 52, z: -53, rx: 9, rz: 7.5, h: 1.7, slope: 5 },
+  { id: 'lido', x: 25, z: -56, rx: 21, rz: 5.5, h: 0.42, slope: 6 },
+  { id: 'convento', x: -57, z: -17, rx: 9, rz: 9.5, h: 1.7, slope: 4.5 },
+  { id: 'aironi', x: -58, z: 22, rx: 7.5, rz: 9, h: 1.35, slope: 5 },
+  { id: 'squero', x: 3, z: 59, rx: 11, rz: 6.5, h: 1.5, slope: 4.5 },
+  { id: 'valle', x: 47, z: 54, rx: 10, rz: 8, h: 0.1, slope: 4 },
+  { id: 'valle', x: 37, z: 49.4, rx: 2.4, rz: 2.4, h: 0.75, slope: 3.4 }, // the step up to the fishing walkway
+  { id: 'borgo', x: 58, z: 14, rx: 10.5, rz: 13, h: -1.02, slope: 3 }
 ];
+const DRY = ['paese', 'chiusa', 'forno', 'nives', 'faro', 'convento', 'aironi', 'squero'];
 /** Channels that keep water at every level. */
 const CANALS = [
-  [[-48, -13], [-30, -15], [-18, -13.5], [-19, -2], [-16, 10], [-19, 24], [-17, 48]],
+  [[-72, 2], [-56, 1.5], [-48, -13], [-30, -15], [-18, -13.5], [-19, -2], [-16, 10], [-19, 24], [-17, 48], [-15, 72]],
   [[-16, 13], [0, 14.5], [16, 11], [21, 2], [20, -16], [14, -26], [16, -48]],
-  [[16, 11], [21, 22], [20, 34], [28, 48]]
+  [[16, 11], [21, 22], [20, 34], [28, 48], [30, 72]],
+  [[72, -5], [45, 0], [44.5, 24], [36, 42], [28, 48]],
+  [[-56, 1.5], [-46, 10], [-47, 48], [-17, 48]]
 ];
+/** The stone dam that holds the lagoon back from the sea; boats go through a small lock. */
+export const DAM = { z: -33.2, half: 1.5, gate: 15, gw: 2.4 };
 /** Boardwalks on posts: always dry. [x0, z0, x1, z1, half width] */
 export const DECKS = [
   { id: 'nord', a: [-9, -11], b: [-14, -19.5], w: 1.05 },
   { id: 'molo', a: [4, 4], b: [4, 11.5], w: 1.3 },
   { id: 'est', a: [13, -5], b: [19.6, -6.6], w: 1.05 },
-  { id: 'forno', a: [24.5, 21], b: [27, 21.4], w: 1.1 }
+  { id: 'forno', a: [24.5, 21], b: [27, 21.4], w: 1.1 },
+  { id: 'faro', a: [47, -46], b: [48.6, -49.4], w: 1.1 },
+  { id: 'convento', a: [-46.4, -14], b: [-51, -15.2], w: 1.1 },
+  { id: 'squero', a: [5, 49.6], b: [5, 54.4], w: 1.2 },
+  { id: 'valle1', a: [38, 50], b: [50, 53], w: 1.15 },
+  { id: 'valle2', a: [50, 53], b: [51, 60.5], w: 1.15 }
 ];
 export const DECK_Y = 1.32;
 
@@ -43,8 +62,27 @@ export const PLACES = {
   ide: [7.2, 2.2], posta: [9.2, -6.2], mirta: [-7.4, -2.4], olmo: [5.6, 0.6], bruna: [18.4, -6.4],
   saline: [27, -8], salineNord: [30, -13], canneto: [-24, 2], cannetoSud: [-27, 10],
   barena: [-3, 26], barenaEst: [9, 28], forno: [30, 23.4], fornoRiva: [27.5, 24.5], nives: [-32.4, 34.6],
-  relitto: [11, 18.5], gradini: [-9, 13.4], orto: [-10.6, 1], tavolo: [-5, -0.4]
+  relitto: [11, 18.5], gradini: [-9, 13.4], orto: [-10.6, 1], tavolo: [-5, -0.4],
+  faro: [50.4, -50.6], faroCasa: [47.4, -52.6], lido: [24, -56], arnie: [-52.6, -20], chiostro: [-57, -14.6], convento: [-53.4, -13.4],
+  aironi: [-56.6, 25], squero: [0.4, 60], squeroRiva: [5, 55.2], valle: [49.6, 53], borgo: [57, 15], borgoTorre: [57.6, 8.4], borgoFonte: [58.4, 18.6]
 };
+/** Landing stages where the mail boat puts in: visit one to know it. */
+export const DOCKS = [ // x, z where one stands; px, pz the post with the pennant
+  { id: 'paese', x: 5.9, z: 4.6, px: 5.8, pz: 5.8 }, { id: 'chiusa', x: -12.4, z: -21.4, px: -11.6, pz: -20.4 }, { id: 'forno', x: 26.6, z: 23, px: 25.6, pz: 23.4 }, { id: 'faro', x: 46.6, z: -49.6, px: 46, pz: -48.4 },
+  { id: 'convento', x: -50.6, z: -13, px: -49.6, pz: -12.6 }, { id: 'squero', x: 7.2, z: 54.6, px: 7.4, pz: 53.4 }, { id: 'valle', x: 40, z: 51.6, px: 41, pz: 52.4 }
+];
+/** Small things standing about: [model, x, z, turn, scale]. Each one takes the cell it stands on. */
+export const PROPS = [
+  ['lampione', 2.2, 3.4, 0.2], ['lampione', -9.8, -6.4, 0], ['lampione', 5.8, -5.4, 3.1], ['barili', 11.5, -9.4, 1.2], ['casse', 1.6, 4.9, 0.4], ['nasse', 0.3, 5.4, 1], ['remiera', 13.2, 0.8, 1.2], ['panni', -8.8, 3.5, 0.25],
+  ['cespuglio', -13.4, -6, 1], ['cespuglio', 11.9, -11.6, 2, 1.1], ['cespuglio', 4.2, -12.6, 3], ['cespuglio', -5.4, -10.4, 4, 1.1], ['cespuglio', 12.6, -2, 5], ['cespuglio', -3.4, 5.2, 0.6, 0.9],
+  ['barili', -24.4, -26.4, 2.6], ['cespuglio', -24.8, -28.8, 1, 1.2], ['cespuglio', -9.6, -24.2, 2], ['cespuglio', -20, -19.6, 3, 0.9],
+  ['casse', 29, 19.2, 0.5], ['barili', 35.6, 21.8, 1.4], ['cespuglio', 28.6, 26.2, 1], ['cespuglio', 36, 25.6, 2, 1.1], ['remiera', -30.6, 31.8, 1.3], ['cespuglio', -36.6, 33.6, 1],
+  ['barili', 57.2, -55, 2], ['nasse', 50.6, -56, 0.4], ['cespuglio', 44.8, -54, 1], ['cespuglio', 57.8, -51.6, 2, 1.1], ['lampione', 49.6, -52.8, 0.4],
+  ['cipresso', -63.4, -14.4], ['cipresso', -61.6, -11.2, 2, 0.9], ['cipresso', -51.4, -10.8, 1, 0.95], ['cipresso', -57.4, -26, 3, 1.05], ['cespuglio', -58.4, -9.4, 1], ['cespuglio', -50.4, -16.8, 2], ['casse', -53.6, -25.6, 0.3],
+  ['cespuglio', -62.8, 22.6, 1, 1.1], ['cespuglio', -55, 21.4, 2], ['cespuglio', -58.4, 27.6, 4],
+  ['barili', 3, 63, 0.4], ['casse', 11.6, 60, 0.9], ['remiera', 10.4, 57.4, 0.1], ['panni', -7.8, 60.6, 0.2], ['lampione', 2.6, 55.6, 0], ['cespuglio', 0, 63.4, 1], ['cespuglio', -8.4, 57, 2],
+  ['nasse', 47.2, 53.8, 2]
+];
 /** Buildings and big fixed props: circle or box blockers. */
 export const BUILDINGS = [
   { id: 'casa', x: -21, z: -27.6, w: 5.2, d: 4.2, r: 0 },
@@ -57,11 +95,28 @@ export const BUILDINGS = [
   { id: 'nives', x: -33.8, z: 31.4, w: 3.8, d: 3.4, r: 0.2 },
   { id: 'relitto', x: 12.6, z: 20.8, w: 7, d: 2.4, r: 0.5 },
   { id: 'pozzo', x: 3.6, z: -2.4, w: 1.6, d: 1.6, r: 0 },
-  { id: 'lavagna', x: -2.6, z: -6.4, w: 2, d: 0.6, r: 0 }
+  { id: 'lavagna', x: -2.6, z: -6.4, w: 2, d: 0.6, r: 0 },
+  { id: 'faro', x: 54, z: -54.4, w: 4.2, d: 4.2, r: 0 },
+  { id: 'farocasa', x: 47.6, z: -55.6, w: 4, d: 3.2, r: 0.15 },
+  { id: 'chiesa', x: -61, z: -20.4, w: 5, d: 7.4, r: 0 },
+  { id: 'portico', x: -55.4, z: -23.6, w: 6.2, d: 2.2, r: 0 },
+  { id: 'capanno', x: -60.6, z: 20, w: 2.6, d: 2.6, r: 0.4 },
+  { id: 'cantiere', x: 7.6, z: 61.2, w: 6.4, d: 4.6, r: 0 },
+  { id: 'scafo', x: -4.4, z: 57.4, w: 2.6, d: 6.4, r: 0.12 },
+  { id: 'casone', x: 53.6, z: 54.4, w: 3.8, d: 3.2, r: 0.1 },
+  { id: 'torre', x: 57.6, z: 4.6, w: 3.4, d: 3.4, r: 0 },
+  { id: 'rovina1', x: 51.6, z: 10.6, w: 4.6, d: 3.8, r: 0.2 },
+  { id: 'rovina2', x: 63.8, z: 11.4, w: 4.2, d: 3.8, r: -0.25 },
+  { id: 'rovina3', x: 52, z: 20.4, w: 4.4, d: 3.6, r: -0.1 },
+  { id: 'rovina4', x: 64, z: 21, w: 4.6, d: 3.6, r: 0.15 },
+  { id: 'fonte', x: 58.4, z: 20.6, w: 1.8, d: 1.8, r: 0 },
+  { id: 'burcio1', x: -30, z: 57, w: 7.4, d: 2.6, r: 0.7 },
+  { id: 'burcio2', x: 44, z: -22, w: 7.4, d: 2.6, r: -0.4 }
 ];
 /** Mooring posts, some with old nets hanging where only a high boat reaches. */
 export const BRICOLE = [
-  [16, 13], [21, 4], [-16, 8], [-19, 20], [-17.5, 33], [22, 27], [-1, 15.4], [20, -18], [-19, -8], [24, 36], [-24, 25], [6, 40]
+  [16, 13], [21, 4], [-16, 8], [-19, 20], [-17.5, 33], [22, 27], [-1, 15.4], [20, -18], [-19, -8], [24, 36], [-24, 25], [6, 40],
+  [-46, 3], [-48, 34], [-46, 50], [45, 6], [44, 28], [30, 58], [-13, 60], [38, -42], [12, -40], [64, -30], [-60, 40], [66, 34]
 ];
 /** Ring of soft mud: a boat passes over it only when the water is high. */
 export const MUD = { x: -33, z: 33, r0: 8.4, r1: 12.4, h: -0.12 };
@@ -78,7 +133,7 @@ function rawHeight(x, z) {
   const wob = (noise2(x * 0.16 + 7, z * 0.16 + 3) - 0.5);
   let h = -0.95 + wob * 0.34 + (noise2(x * 0.5, z * 0.5) - 0.5) * 0.12;
   // open sea beyond the sluice and at the rim
-  const rim = Math.max(Math.abs(x), Math.abs(z)) - 43;
+  const rim = Math.max(Math.abs(x), Math.abs(z)) - (HALF - 5);
   if (rim > 0) h -= rim * 0.35;
   h -= smooth(-30, -36, z) * 1.5;
   let canal = 99;
@@ -91,12 +146,15 @@ function rawHeight(x, z) {
     const m = smooth(l.slope, 0, d);
     if (m <= 0) continue;
     let top = l.h;
-    if (l.id === 'paese' || l.id === 'chiusa' || l.id === 'forno' || l.id === 'nives') top += (noise2(x * 0.3, z * 0.3) - 0.5) * 0.12;
+    if (DRY.includes(l.id)) top += (noise2(x * 0.3, z * 0.3) - 0.5) * 0.12;
     if (l.id === 'barena') { // winding creeks
       const cr = Math.abs(noise2(x * 0.13 + 40, z * 0.13 + 9) - 0.5);
       top -= smooth(0.075, 0.02, cr) * 0.62;
       top += (noise2(x * 0.6, z * 0.6) - 0.5) * 0.1;
     }
+    if (l.id === 'lido') top += (1 - k) * 0.35 + (noise2(x * 0.2, z * 0.5) - 0.5) * 0.3;
+    if (l.id === 'valle' && l.rx > 5) top += (noise2(x * 0.35 + 9, z * 0.35) - 0.5) * 0.5;
+    if (l.id === 'borgo') { h += (top - h) * m; continue; } // a floor that used to be a square
     if (l.id === 'canneto') top += (noise2(x * 0.4 + 5, z * 0.4) - 0.5) * 0.24;
     if (top > h) h += (top - h) * m;
   }
@@ -109,6 +167,9 @@ function rawHeight(x, z) {
   const md = Math.hypot(x - MUD.x, z - MUD.z);
   const ring = smooth(MUD.r0 - 1.2, MUD.r0, md) * smooth(MUD.r1 + 1.6, MUD.r1, md);
   if (ring > 0) h += (MUD.h - h) * ring;
+  const dz = Math.abs(z - DAM.z), dam = smooth(DAM.half + 1.1, DAM.half, dz) * smooth(DAM.gw - 0.4, DAM.gw + 0.5, Math.abs(x - DAM.gate));
+  if (dam > 0) h += (1.75 - h) * dam;
+  if (dz < 4 && Math.abs(x - DAM.gate) < DAM.gw) h = Math.min(h, -2.3);
   return h;
 }
 
@@ -142,9 +203,10 @@ for (let c = 0; c < N * N; c++) {
   deck[c] = onDeck(x, z) ? 1 : 0;
   if (!deck[c] && BUILDINGS.some((b) => inBox(b, x, z, 0.35))) kind[c] = SOLID;
   if (BRICOLE.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < 0.6)) kind[c] = SOLID;
+  if (PROPS.some((p) => Math.floor(p[1]) + 0.5 === x && Math.floor(p[2]) + 0.5 === z)) kind[c] = SOLID;
   const md = Math.hypot(x - MUD.x, z - MUD.z);
   if (md > MUD.r0 && md < MUD.r1) kind[c] = BOAT_ONLY;
-  if (Math.abs(x) > HALF - 2.5 || z > HALF - 2.5 || z < -31) kind[c] = SOLID;
+  if (Math.abs(x) > HALF - 2.5 || Math.abs(z) > HALF - 2.5 || (Math.abs(z - DAM.z) < DAM.half + 0.7 && Math.abs(x - DAM.gate) > DAM.gw - 0.6)) kind[c] = SOLID;
 }
 export const depth = (c, level) => LEVEL_Y[level] - cellH[c];
 export const afloat = (c, level) => !deck[c] && depth(c, level) > WADE;

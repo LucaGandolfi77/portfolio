@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0a">
+<meta name="description" content="OPIS' (Inventory): un cortometraggio animato in 3D, in una sola stanza, ambientato a Nizhnie Zaprudy, Russia, 1999.">
+<title>OPIS' — Inventory</title>
+<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/opis-film/">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+  :root { color-scheme: dark; --bg: #0d0b0a; --ink: #efe6d6; --muted: #a89a86; --amber: #e8a24a; --panel: rgba(13,11,10,.82); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; display: block; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: none; }
+  #sub { position: absolute; left: 0; right: 0; bottom: 3.5%; margin: 0 auto; width: fit-content; max-width: min(92%, 900px); text-align: center; font-size: clamp(14px, 2.2vw, 22px); line-height: 1.35; color: #fff; background: rgba(0,0,0,.55); padding: .35em .8em; border-radius: 6px; text-shadow: 0 1px 2px #000; }
+  #sub[hidden] { display: none; }
+  #sub .who { color: var(--amber); font-weight: 600; margin-right: .3em; }
+  #sub.caption { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: clamp(13px, 1.9vw, 19px); background: rgba(232,214,180,.92); color: #1d1610; text-shadow: none; }
+  #title, #end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(40,28,16,.92), #000 78%); padding: 24px; }
+  #title[hidden], #end[hidden], #loading[hidden], #again[hidden] { display: none; }
+  #title h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 8vw, 84px); letter-spacing: .06em; margin: 0; font-weight: 400; }
+  #title .sub { color: var(--muted); margin: .4em 0 1.4em; font-style: italic; }
+  #title p.lead { max-width: 620px; color: #cfc2ae; margin: .6em 0 1.6em; }
+  #title button, #end button, #again { font: inherit; color: #1a120b; background: var(--amber); border: 0; border-radius: 999px; padding: .7em 1.6em; cursor: pointer; font-weight: 600; }
+  #title button:disabled { opacity: .5; cursor: default; }
+  #again { background: transparent; color: var(--amber); border: 1px solid var(--amber); margin-top: 10px; }
+  #loading { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); width: min(320px, 70%); color: var(--muted); font-size: 13px; }
+  #loading .track { height: 4px; background: #2b2420; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  #loading #bar { height: 100%; width: 0; background: var(--amber); transition: width .2s; }
+  #end h2 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(28px, 5vw, 48px); margin: 0 0 .4em; }
+  #end p { color: var(--muted); margin: 0 0 1.2em; max-width: 560px; }
+  #bar-ctl { background: var(--panel); border-top: 1px solid #2a211b; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  #bar-ctl button { font: inherit; color: var(--ink); background: #241c16; border: 1px solid #3a2e24; border-radius: 8px; padding: 6px 10px; cursor: pointer; min-width: 40px; }
+  #bar-ctl button:hover { border-color: var(--amber); }
+  #bar-ctl button[aria-pressed="false"] { opacity: .6; }
+  #play { font-size: 16px; min-width: 44px !important; }
+  #seek { flex: 1 1 200px; accent-color: var(--amber); min-width: 120px; }
+  #time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  #scene, #subs { background: #241c16; color: var(--ink); border: 1px solid #3a2e24; border-radius: 8px; padding: 6px 8px; max-width: 220px; font: inherit; }
+  .hint { color: var(--muted); font-size: 12px; flex-basis: 100%; }
+  @media (max-width: 640px) { #scene, #subs { max-width: 150px; } #bar-ctl button { padding: 6px 8px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view" aria-label="Il cortometraggio"></canvas>
+    <div id="fade"></div>
+    <div id="sub" hidden></div>
+
+    <div id="title">
+      <h1 id="ttl">OPIS'</h1>
+      <div class="sub">Inventario · un cortometraggio in una stanza</div>
+      <p class="lead">Notte del 6 gennaio 1999, villaggio di Nizhnie Zaprudy, sul fiume Vetluga. La casa dei Beljaev sarà venduta domattina. Per la vendita bisogna elencare ogni oggetto, e ogni oggetto costringe qualcuno a dire la verità.</p>
+      <p class="lead" style="font-size:13px;color:#8f8170">Cortometraggio in 3D con personaggi Sculta. Senza voci: i dialoghi sono sottotitoli, in italiano o in inglese. Ispirato a <em>I fratelli Karamazov</em> di Dostoevskij, ma con trama e personaggi originali.</p>
+      <button id="start">Avvia il film</button>
+      <button id="again" hidden>Ricomincia dall'inizio</button>
+      <p class="lead" style="font-size:12px;color:#7d7060">Suoni generati in tempo reale: il pulsante Audio li accende o li spegne. Spazio = pausa, frecce = 5 secondi.</p>
+    </div>
+
+    <div id="loading" hidden>
+      Caricamento delle scene 3D…
+      <div class="track"><div id="bar"></div></div>
+    </div>
+
+    <div id="end" hidden>
+      <h2>Non in vendita.</h2>
+      <p>Fine. Il foglio dell'inventario ha una riga barrata e una nuova riga in fondo.</p>
+      <button id="restart">Rivedi dall'inizio</button>
+      <p style="margin-top:1.2em"><a href="../../projects.html" style="color:var(--amber)">Altri progetti</a></p>
+    </div>
+  </div>
+
+  <div id="bar-ctl">
+    <button id="play" aria-label="Riproduci">▶</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posizione nel film">
+    <span id="time">0:00 / 0:00</span>
+    <select id="scene" aria-label="Scegli una scena"></select>
+    <select id="subs" aria-label="Sottotitoli">
+      <option value="it">Sottotitoli: italiano</option>
+      <option value="en">Subtitles: English</option>
+      <option value="off">Senza sottotitoli</option>
+    </select>
+    <button id="audio" aria-pressed="true">Audio on</button>
+    <button id="fs" aria-label="Schermo intero">⛶</button>
+    <span class="hint">Scene: 16 · l'intero film si carica una volta e funziona offline</span>
+  </div>
+</div>
+<script type="module" src="./js/main.js"></script>
+<script>
+  // the film works offline once it has been opened
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("sw", err));
+  }
+</script>
+</body>
+</html>

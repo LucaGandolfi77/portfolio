@@ -50,7 +50,8 @@ export const SCENES = {
   ],
   bruna1: [
     ['bruna', 'Custode. Vasche piene per diciannove anni. Io non so nemmeno più se fanno il sale.', 'Keeper. The pans have been full for nineteen years. I no longer even know if they make salt.'],
-    ['bruna', "Portamene quattro mucchietti. Quando l'acqua è bassa. Se scricchiola, è buono.", 'Bring me four heaps. When the water is low. If it crunches, it is good.']
+    ['bruna', "Portamene quattro mucchietti. Quando l'acqua è bassa. Se scricchiola, è buono.", 'Bring me four heaps. When the water is low. If it crunches, it is good.'],
+    ['bruna', "E già che ci sei, la paratoia in cima alle vasche è bloccata. Raddrizzala, o l'acqua non esce tutta.", 'And while you are there, the little gate at the top of the pans is jammed. Straighten it, or the water never drains.']
   ],
   bruna2: [
     ['bruna', '...', '...'],
@@ -80,7 +81,8 @@ export const SCENES = {
   ],
   mirta1: [
     ['mirta', "Fammi vedere le mani. Vuote. Male. Tre mazzi di salicornia e due di sale, e ti insegno cos'è una cena.", 'Show me your hands. Empty. Not good. Three bunches of samphire and two of salt, and I will teach you what dinner is.'],
-    ['mirta', "La salicornia sta sulla barena, a sud. Non strapparla: chiedile.", 'The samphire is on the marsh, south of here. Do not tear it: ask it.']
+    ['mirta', "La salicornia sta sulla barena, a sud. Non strapparla: chiedile.", 'The samphire is on the marsh, south of here. Do not tear it: ask it.'],
+    ['mirta', "E una bottiglia d'acqua di ghebo, dal canaletto in mezzo alla barena. Quando è a metà, che è viva.", 'And a bottle of creek water, from the little channel in the middle of the marsh. At half water, when it is alive.']
   ],
   mirta2: [
     ['mirta', 'Assaggia. Non parlare. Assaggia ancora.', 'Taste. Hush. Taste again.'],
@@ -90,7 +92,8 @@ export const SCENES = {
   ],
   vasco1: [
     ['vasco', "Lei è... tu sei il custode. Scusa. Non parlo molto, di notte. Di giorno non ci sono.", 'You are... you are the keeper. Forgive me. I do not talk much at night. By day I am not here.'],
-    ['vasco', "Mi servirebbero quattro vetri di mare. Quelli del fondale. Li ha già levigati qualcun altro, io devo solo finire la frase.", 'I could use four pieces of sea glass. From the lagoon floor. Someone else has polished them already, I only have to finish the sentence.']
+    ['vasco', "Mi servirebbero quattro vetri di mare. Quelli del fondale. Li ha già levigati qualcun altro, io devo solo finire la frase.", 'I could use four pieces of sea glass. From the lagoon floor. Someone else has polished them already, I only have to finish the sentence.'],
+    ['vasco', "E... se passi dietro al forno, lo sfiato è tappato dalla sabbia. Io non ci arrivo più, con la schiena.", 'And... if you go round the back of the kiln, the vent is blocked with sand. I cannot reach it any more, with this back.']
   ],
   vasco2: [
     ['vasco', 'Il verde è di bottiglia. Il blu è di farmacia. Questo... questo è mio. Di allora.', 'The green is from a bottle. The blue is from a chemist. This one... this one is mine. From back then.'],
@@ -162,9 +165,11 @@ export const pactObjections = (p) => [
 
 /** What each resident asks for before handing over a bottle. */
 export const ARCS = {
-  bruna: { bring: { sale: 4 } }, ettore: { bring: { rete: 2 } }, olmo: { draw: 3, must: 'fenicottero' },
-  mirta: { bring: { erba: 3, sale: 2 }, level: [1], say: ["Hai tutto? Bene. Ma si cucina con l'acqua a metà: la barena deve bere, prima di mangiare noi.", 'Got everything? Good. But we cook at half water: the marsh drinks before we eat.'] },
-  vasco: { bring: { vetro: 4 }, level: [1, 2], say: ["Sono... sono proprio quelli. Ma il canale è vuoto, e senz'acqua il forno non lo accendo. Mezza, o alta. Quando puoi.", 'These are... these are the ones. But the channel is empty, and I will not light the kiln without water. Half, or high. When you can.'] }
+  bruna: { bring: { sale: 4 }, spot: 'paratoia', todo: ["Il sale c'è. Manca la paratoia: è lì, in fondo alle vasche. Finché resta aperta, l'acqua me lo rimangia.", 'The salt is there. The sluice board is not: over there, at the end of the pans. While it stays open, the water eats my salt.'] }, ettore: { bring: { rete: 2 } }, olmo: { draw: 3, must: 'fenicottero' },
+  mirta: { bring: { erba: 3, sale: 2 }, spot: 'ghebo', todo: ["La roba c'è. Ma l'orto è a secco: prima libera il ghebo, qui in barena. Poi si cucina.", 'You have the lot. But the garden is dry: clear the creek first, here on the marsh. Then we cook.'],
+    level: [1], say: ["Hai tutto? Bene. Ma si cucina con l'acqua a metà: la barena deve bere, prima di mangiare noi.", 'Got everything? Good. But we cook at half water: the marsh drinks before we eat.'] },
+  vasco: { bring: { vetro: 4 }, spot: 'sfiato', todo: ["Il vetro va benissimo. È lo sfiato che... è tappato. Dietro al forno. Se lo liberi, accendo.", 'The glass is just right. It is the vent that... it is blocked. Behind the kiln. If you clear it, I will light up.'],
+    level: [1, 2], say: ["Sono... sono proprio quelli. Ma il canale è vuoto, e senz'acqua il forno non lo accendo. Mezza, o alta. Quando puoi.", 'These are... these are the ones. But the channel is empty, and I will not light the kiln without water. Half, or high. When you can.'] }
 };
 
 /** Bottles needed before each resident brings the matter up: the story opens over several mornings. */

@@ -37,6 +37,7 @@ export class Dawn extends BaseEnvironment {
   private readonly vialGlow: THREE.Sprite;
   private readonly sprout: THREE.Group;
   private readonly sproutGlow: THREE.Sprite;
+  private readonly bloom: THREE.Group;
   private readonly birds: Bird[] = [];
   private readonly orlandoActor: BlenderActor;
   private readonly astolfoActor: BlenderActor;
@@ -189,6 +190,26 @@ export class Dawn extends BaseEnvironment {
       leaf.rotation.z = sx * -0.5;
       this.sprout.add(leaf);
     }
+    // The flower Astolfo promised: a bud on a taller stem that opens last
+    const flowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.26, 6), green);
+    flowerStem.position.y = 0.45;
+    this.sprout.add(flowerStem);
+    this.bloom = new THREE.Group();
+    this.bloom.position.y = 0.6;
+    const petal = new THREE.MeshStandardMaterial({ color: 0xffd2a6, roughness: 0.55, emissive: 0xff9a6a, emissiveIntensity: 0.35 });
+    const heart = new THREE.MeshStandardMaterial({ color: 0xffd45a, roughness: 0.5, emissive: 0xffb02e, emissiveIntensity: 0.6 });
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), petal);
+      leaf.scale.set(1.0, 0.3, 1.7);
+      leaf.position.set(Math.sin(a) * 0.07, 0, Math.cos(a) * 0.07);
+      leaf.rotation.y = a;
+      leaf.rotation.x = 0.35;
+      this.bloom.add(leaf);
+    }
+    this.bloom.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), heart));
+    this.bloom.scale.setScalar(0.001);
+    this.sprout.add(this.bloom);
     this.sprout.scale.setScalar(0.001);
     this.group.add(this.sprout);
     this.sproutGlow = createGlowSprite('#c8ffb0', 1.6, 0.3);
@@ -328,6 +349,9 @@ export class Dawn extends BaseEnvironment {
     const growth = smoothstep(this.vasoStart + 1.6, this.vasoStart + 6.0, t);
     this.sprout.scale.setScalar(Math.max(0.001, 0.25 + growth * 1.15));
     this.sprout.rotation.z = Math.sin(t * 1.3) * 0.05;
+    const open = smoothstep(this.vasoStart + 4.2, this.vasoStart + 7.0, t);
+    this.bloom.scale.setScalar(Math.max(0.001, open));
+    this.bloom.rotation.y = t * 0.2;
     this.sproutGlow.visible = growth > 0.01;
     this.sproutGlow.material.opacity = growth * (0.2 + pulse(t, 1.6) * 0.08);
     this.sproutGlow.scale.setScalar(1.2 + growth * 0.8);

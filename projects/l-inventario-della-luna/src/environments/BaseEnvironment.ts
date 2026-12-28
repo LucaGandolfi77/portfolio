@@ -26,6 +26,10 @@ export abstract class BaseEnvironment {
     { position: THREE.Vector3; yaw: number; visible: boolean }
   >();
   fog: FogSettings = { color: 0x0b1322, near: 22, far: 95 };
+  /** Camera position of the last rendered frame (for camera-aware effects). */
+  readonly viewer = new THREE.Vector3(0, 2, 20);
+  /** True while a line of dialogue is being spoken (effects can quiet down). */
+  speaking = false;
   menuCamera: MenuCamera | null = null;
 
   protected constructor(id: string, kind: EnvironmentKind) {

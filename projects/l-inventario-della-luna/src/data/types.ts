@@ -150,10 +150,20 @@ export interface SfxData {
   gain?: number;
 }
 
+export interface CutData {
+  /** Cut just before this dialogue line (0-based) starts. */
+  line?: number;
+  /** Or cut at this many seconds into the beat. */
+  at?: number;
+  camera: string;
+}
+
 export interface BeatData {
   id: string;
   scene?: EnvironmentKind;
   camera: string;
+  /** Additional cuts inside the beat (shot/reverse-shot, inserts). */
+  cuts?: CutData[];
   duration?: number;
   tail?: number;
   dialogueDelay?: number;
@@ -195,6 +205,14 @@ export interface CameraShotData {
   fov?: number;
   ease?: EaseName;
   shake?: number;
+  /** Handheld drift amplitude in metres. 0/undefined = locked-off camera. */
+  handheld?: number;
+  /** Camera-side soft key on faces (0 = off). Defaults per shot size. */
+  faceLight?: number;
+  /** Shot size for the shot list: EWS, WS, MS, MCU, CU, ECU, OTS, POV, INSERT. */
+  size?: string;
+  /** Why the shot exists and why it moves (or not). */
+  note?: string;
 }
 
 export interface CameraCuesData {
@@ -238,6 +256,12 @@ export interface CompiledSfx {
   actId: string;
 }
 
+export interface CompiledShot {
+  camera: string;
+  start: number;
+  end: number;
+}
+
 export interface CompiledBeat {
   id: string;
   actId: string;
@@ -247,6 +271,8 @@ export interface CompiledBeat {
   start: number;
   duration: number;
   end: number;
+  /** Camera segments covering the whole beat, in order. */
+  shots: CompiledShot[];
 }
 
 export interface CompiledAct {

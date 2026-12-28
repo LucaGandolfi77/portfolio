@@ -8,7 +8,9 @@ import { Audio } from './audio.js';
 import { t, l, setLang } from './i18n.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
 import { entry } from '../data/species.js';
-import { PEOPLE, DOOR, SIX } from '../data/people.js';
+import { PEOPLE, SIX } from '../data/people.js';
+import { QUESTS, SPOTS } from '../data/quests.js';
+import { ARCS } from '../data/story.js';
 
 const $ = (s) => document.querySelector(s), SET = 'laguna.settings.v1', store = (() => { try { localStorage.setItem('laguna.t', '1'); localStorage.removeItem('laguna.t'); return localStorage; } catch { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), fake: 1 }; } })();
 const q = new URLSearchParams(location.search);
@@ -64,11 +66,12 @@ class Game {
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
   target() {
-    const s = this.sim.s, F = this.sim.folk, st = this.sim.step, f = (id) => (F[id].hidden ? W.PLACES[DOOR[id]] : [F[id].x, F[id].z]);
+    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id), q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
+    if (q) return this.sim.questTarget(q);
     return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: s.level === 0 ? WRECK : W.PLACES.ruota, lettera: f('ide'), ide2: f('ide'), isola: s.level === 2 ? W.PLACES.nives : W.PLACES.ruota, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
   }
   /** Nearest resident the story is waiting for. */
-  leadTo() { const p = this.sim.s.player, L = SIX.filter((w) => ['new', 'ready'].includes(this.sim.lead(w)) && !this.sim.folk[w].hidden).map((w) => this.sim.folk[w]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); return L[0] ? [L[0].x, L[0].z] : null; }
+  leadTo() { const S = this.sim, p = S.s.player, L = SIX.filter((w) => ['new', 'ready'].includes(this.sim.lead(w)) && !this.sim.folk[w].hidden).map((w) => this.sim.folk[w]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (L[0]) return [L[0].x, L[0].z]; const w = SIX.find((k) => s0(k)); function s0(k) { const a = ARCS[k]; return a?.spot && S.s.arcs[k] === 1 && !S.s.flags[`spot_${a.spot}`] && (!a.bring || S.has(a.bring)); } return w ? [SPOTS[ARCS[w].spot].x, SPOTS[ARCS[w].spot].z] : null; }
   events() {
     const U = this.ui, A = this.audio, sim = this.sim, name = (w) => PEOPLE[w].name;
     const batch = sim.drain(), night = batch.some((e) => e.type === 'slept'), last = batch.filter((e) => e.type === 'bell').pop();
@@ -83,8 +86,12 @@ class Game {
       else if (e.type === 'bottle') this.queue.push(() => { A.play('knot'); U.toast(t('bottleN', { n: e.n })); }); else if (e.type === 'learnt') { A.play('knot'); U.toast(t('learnt', { x: l(OBJECTS[e.k]) })); }
       else if (e.type === 'placed') { A.play('place'); this.save(); } else if (e.type === 'picked') A.play('place'); else if (e.type === 'undone') { A.play('tick'); U.toast(t('undone')); }
       else if (e.type === 'sit') U.toast(t('seated')); else if (e.type === 'door') { A.play('door'); this.save(); }
+      else if (e.type === 'spot') { A.play(SPOTS[e.id].verb === 'light' ? 'drew' : 'place'); this.view.puff(e.x, Math.max(W.ground(e.x, e.z), sim.waterY) + 0.6, e.z, '#ffe2a0', 9, 1.2, 0.24); }
+      else if (e.type === 'quest') this.quest(e); else if (e.type === 'choose') U.decide(e.who, e.quest); else if (e.type === 'hint') U.hint(e.who, e.quest, e.st).then(() => this.after());
+      else if (e.type === 'dock') { if (e.fresh) U.toast(t('dockNew', { x: t(`docks.${e.id}`) })); else U.ferry(e.id); }
+      else if (e.type === 'fifth') { if (e.at) this.view.ringBell(); if (!night) { A.play(e.at ? 'fifth' : 'faint'); U.toast(t(e.at ? `fifth.${e.at}` : 'fifthFaint')); } }
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
-      else if (e.type === 'scene') this.scene(e); else if (e.type === 'say') U.said(e.who).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
+      else if (e.type === 'scene') { if (U.talk || this.scenes) (this.scenes ||= []).push(e); else this.scene(e); } else if (e.type === 'say') U.said(e.who, e.todo).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
     }
     if (!U.busy && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
   }
@@ -93,7 +100,16 @@ class Game {
     this.learnt('act'); if (e.reveal && !this.set.motion) { this.ui.hud(false); this.view.reveal(() => { this.ui.hud(true); }); }
     if (e.end) { this.view.feast = 1; this.audio.play('fine'); if (!this.set.motion) this.view.lanterns(); }
     await this.ui.scene(e.id, e.who); this.view.feast = 0; if (e.id === 'lettera') this.coach('build'); this.after();
+    const n = this.scenes?.shift(); if (n) this.scene(n); else this.scenes = null; // scenes that arrived together follow one another
   }
+  quest(e) {
+    if (e.id[0] === '@') return; const U = this.ui, x = l(QUESTS[e.id]); U.hudKey = '';
+    if (e.state === 'start') this.queue.push(() => { this.audio.play('tick'); U.toast(t('questNew', { x })); });
+    else if (e.state === 'end') this.queue.push(() => { this.audio.play('knot'); U.toast(t('questDone', { x })); });
+    else if (e.state === 'tick') { const n = this.sim.questOn(e.id) && this.sim.progress(e.id); if (n) this.queue.push(() => U.toast(`${x}: ${t('tick', { n: n[0], m: n[1] })}`)); }
+    this.save();
+  }
+  sail(id) { this.audio.play('remo'); this.fade(() => { if (!this.sim.sail(id)) this.ui.toast(t('far')); this.save(); }); }
   speaking(who, cam) { if (who && this.view.cine?.feast) this.view.cine = null; if (cam !== undefined) { const f = cam && this.sim.folk[cam]; this.view.talkTo = f && !f.hidden && Math.hypot(f.x - this.sim.s.player.x, f.z - this.sim.s.player.z) < 9 ? cam : cam === null ? null : this.view.talkTo; } this.view.speaking = who; }
   act() { if (this.ui.busy || this.edit) return; if (this.sim.act) return; const f = this.sim.focus(); if (f) { this.keep = null; this.sim.use(f); } }
   turn(n) { if (!this.sim.turn(n)) return; this.learnt('wheel'); this.view.pose = null; if (this.sim.step !== 'relitto' || !this.view.cine) { if (!this.set.motion) this.view.wide = 5; } this.save(); }
@@ -154,6 +170,8 @@ class Game {
     if (sim.s.player.in) { add('door', 'fuori', 0, 0.8, 2.6); add('bed', 'letto', -2.3, 0.5, -1.9, 60); return L.sort((a, b) => a[0] - b[0])[0]?.[1]; }
     for (const f of Object.values(sim.folk)) if (!f.hidden) add('talk', f.id, f.x, this.view.folkAt(f.id).y + 1.1, f.z, 44);
     add('wheel', 'ruota', W.PLACES.ruota[0], 2.4, W.PLACES.ruota[1] - 0.9, 60); add('board', 'lavagna', -2.6, 2, -6, 44); add('door', 'casa', W.PLACES.casa[0], 2.2, W.PLACES.casa[1] - 1, 44);
+    for (const k of Object.keys(sim.spotsOpen())) if (sim.spotReady(k)) add('spot', k, SPOTS[k].x, Math.max(W.ground(SPOTS[k].x, SPOTS[k].z), sim.waterY) + 0.8, SPOTS[k].z, 46);
+    if (sim.s.flags.posta) for (const d of W.DOCKS) if (sim.s.docks.includes(d.id)) add('dock', d.id, d.x, W.DECK_Y + 1.4, d.z, 34);
     for (const [id, m] of Object.entries(this.view.nodeMesh)) if (m.visible) add('gather', id, m.position.x, m.position.y + 0.3, m.position.z, 28);
     return L.sort((a, b) => a[0] - b[0])[0]?.[1];
   }
@@ -165,4 +183,4 @@ class Game {
     nw.register('./sw.js').then((r) => { const ask = () => (r.active || nw.controller)?.postMessage('laguna:fill'); if (r.active) ask(); else nw.ready.then(() => { setTimeout(() => nw.ready.then((x) => x.active.postMessage('laguna:fill')), 400); }); }).catch(() => {});
   }
 }
-const game = new Game(); globalThis.__laguna = Object.assign(game, { nodes: NODES, ready: nodeReady }); game.boot();
+const game = new Game(); globalThis.__laguna = Object.assign(game, { nodes: NODES, ready: nodeReady, spots: SPOTS, docks: W.DOCKS, key: Save.KEY }); game.boot();

@@ -84,3 +84,26 @@ Riferimenti di tono: Ariosto letto da Calvino, il teatro di figura, il Fellini d
 - Low-poly volutamente facetato ma illuminato con cura: emissioni calde (lanterne, occhi, cristalli) bilanciate da cieli freddi.
 - Nessun asset esterno: tutto nasce da script Blender, shader, canvas o Web Audio.
 - Palette e bloom devono lasciare sempre leggibili i sottotitoli e i volti.
+
+## Edizione 1.4.0 — luce con un'intenzione per luogo
+
+Sulle inquadrature strette (da circa 30 mm in su, piena intensità da 45 mm) una luce morbida segue la camera, a sinistra e in alto, puntata sul volto; la sua intensità dipende dal taglio e si spegne sui campi lunghi.
+
+| Luogo | Intenzione | Chiave | Riempimento | Controluce | 1.4.0 |
+|---|---|---|---|---|---|
+| Valle | notte di tempesta che si calma: la luna come unica fonte affidabile | 0xb4c4ff, 1.7, da dietro le rovine | 0.32, dal lato camera | 0xff8a4a, 0.7 (brace delle lettere) | cambiata; tempesta più rada sotto i dialoghi |
+| Cielo del carro | calore portatile nel freddo: la luce viaggia con loro | 0xd2dcff, 1.6 | 0.55 | 0xff9a52, 0.75 | luce di bordo 8,5 → 4,5, aloni lanterne ridotti |
+| Archivio | ordine burocratico, luce uniforme da ufficio | 0xdbe4ff, 1.42 | 0.36 | 0xffb060, 0.5 | invariata |
+| Porto | sera fredda, il faro come promessa di ritorno | 0xb9c8ff, 1.25 | 0.38 | 0xffbe5c, 0.55 | invariata |
+| Mare | buio quasi totale, una lanterna e un occhio | 0xbfd0ff, 1.25 | 0.40 | 0x5fd6e8, 0.55 (bioluminescenza) | lanterna di prua 8 → 5, alone più piccolo |
+| Carnevale | festa calda e satura, che rischia di abbagliare | 0xffc98a, 1.38 | 0.42 | 0x4fd6e8, 0.6 | invariata; luce del volto ridotta a 0.4 |
+| Alba | luce radente calda: la prima mattina dopo la follia | 0xffd2a0, 1.68, bassa | 0.40 | 0xffe6c0, 0.4 | invariata |
+
+## Edizione 1.5.0 — modelli scolpiti e materiali
+
+- **Forme continue**: una testa, una mano o un animale è una sola superficie. I volumi di partenza si fondono (`fuse`) e conservano una tinta morbida: guance, naso, muso.
+- **Stoffa**: vesti, mantelli, vele e stendardi sono pannelli con pieghe e bordo, mai scatole.
+- **Famiglie di superficie**: ogni materiale Blender porta un'etichetta (`surf`) dedotta dal nome o indicata a mano; `surfaces.ts` le assegna grana, rilievo e lucentezza. In qualità bassa restano solo colore e grana.
+- **Contatto**: l'occlusione è incisa nei vertici. Ciò che si muove rispetto al corpo si ombreggia da solo.
+- **Riflessi**: ogni luogo ha la sua mappa d'ambiente; il riempimento piatto è ridotto al 55% perché ora lo copre lei.
+- Per cambiare un solo modello: `blender -b --factory-startup --python blender/build_characters.py -- public/assets/models astolfo`.

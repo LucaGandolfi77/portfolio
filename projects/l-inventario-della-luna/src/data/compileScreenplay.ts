@@ -1,3 +1,4 @@
+import { estimateSpokenDuration } from './voices';
 import { DEFAULT_AMBIENCE, ENVIRONMENT_ROSTER } from './roster';
 import type {
   ActionData,
@@ -10,10 +11,12 @@ import type {
   CompiledBeat,
   CompiledDialogue,
   CompiledFilm,
+  CompiledShot,
   CompiledSfx,
   CompiledStage,
   EnvironmentKind,
   ScreenplayData,
+  SpeakerId,
   TitleCardEvent,
   ValidationIssue,
 } from './types';
@@ -72,13 +75,8 @@ export class ScreenplayCompilationError extends Error {
   }
 }
 
-export function estimateLineDuration(text: string): number {
-  const clean = text.trim();
-  if (!clean) return 0.9;
-  const words = clean.split(/\s+/).length;
-  const punctuation = (clean.match(/[.,!?;:…]/g) ?? []).length;
-  const ellipsis = clean.includes('…') ? 0.25 : 0;
-  return round3(Math.max(0.85, words * 0.3 + punctuation * 0.11 + ellipsis * 0.2 + 0.18));
+export function estimateLineDuration(text: string, speaker?: SpeakerId): number {
+  return estimateSpokenDuration(text, speaker);
 }
 
 export function stageIdFor(actId: string, scene: EnvironmentKind): string {
@@ -96,6 +94,8 @@ export function compileScreenplay(
   const dialogue: CompiledDialogue[] = [];
   const actions: CompiledAction[] = [];
   const sfx: CompiledSfx[] = [];
+  /** Angular rate of the oars in Sea.ts; foley strokes follow it. */
+  const OAR_RATE = 3.3;
   const ambiences: AmbienceEvent[] = [];
   const captions: Caption[] = [];
   const titleCards: TitleCardEvent[] = [];
@@ -142,7 +142,7 @@ export function compileScreenplay(
 
       for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index];
-        const duration = line.duration ?? estimateLineDuration(line.text);
+        const duration = line.duration ?? estimateLineDuration(line.text, line.speaker);
         const pauseAfter = line.pauseAfter ?? (index === lines.length - 1 ? 0.3 : 0.3);
         const start = round3(dialogueCursor);
         const end = round3(start + duration);
@@ -277,6 +277,55 @@ export function compileScreenplay(
       );
       const end = round3(beatStart + duration);
 
+      // Oar strokes, in step with the oars of Sea.ts (rotation = sin(t * OAR_RATE)):
+      // a stroke lands each time the blade swings down into the water.
+      const rowing = actions.find(
+        (a) => a.beatId === beat.id && a.character === 'astolfo' && a.action === 'row',
+      );
+      if (rowing) {
+        const stops = actions.filter(
+          (a) => a.beatId === beat.id && a.character === 'astolfo' && a.start > rowing.start &&
+            (a.action === 'stand' || a.action === 'idle' || a.action === 'walk'),
+        );
+        const stop = stops.length ? Math.min(...stops.map((a) => a.start)) : end;
+        let k = Math.ceil((rowing.start * OAR_RATE - Math.PI) / (Math.PI * 2));
+        for (let t = (Math.PI + k * Math.PI * 2) / OAR_RATE; t < stop - 0.1; k += 1, t = (Math.PI + k * Math.PI * 2) / OAR_RATE) {
+          if (t < rowing.start + 0.2) continue;
+          sfx.push({ time: round3(t), name: 'row', gain: 0.42, stageId, actId: act.id });
+        }
+      }
+
+      const shots: CompiledShot[] = [{ camera: beat.camera, start: beatStart, end }];
+      const beatLines = dialogue.filter((line) => line.beatId === beat.id);
+      const cutTimes = (beat.cuts ?? [])
+        .map((cut) => {
+          let at: number | null = null;
+          if (cut.line !== undefined) {
+            const line = beatLines[cut.line];
+            if (!line) issues.push(`Il taglio di ${beat.id} punta a una battuta inesistente (${cut.line}).`);
+            else at = Math.max(beatStart + 0.2, line.start - 0.25);
+          } else if (cut.at !== undefined) {
+            at = beatStart + cut.at;
+          }
+          const shot = cues.shots[cut.camera];
+          if (!shot) issues.push(`Il beat ${beat.id} taglia su una telecamera inesistente: ${cut.camera}`);
+          else if (shot.environment !== scene) {
+            issues.push(`Il taglio ${cut.camera} in ${beat.id} non appartiene a ${scene}.`);
+          }
+          return at === null ? null : { camera: cut.camera, at: round3(at) };
+        })
+        .filter((cut): cut is { camera: string; at: number } => cut !== null)
+        .sort((a, b) => a.at - b.at);
+      for (const cut of cutTimes) {
+        const last = shots[shots.length - 1];
+        if (cut.at <= last.start + 0.8 || cut.at >= end - 0.8) {
+          issues.push(`Taglio troppo vicino a un altro in ${beat.id} (${cut.camera}).`);
+          continue;
+        }
+        last.end = cut.at;
+        shots.push({ camera: cut.camera, start: cut.at, end });
+      }
+
       const compiledBeat: CompiledBeat = {
         id: beat.id,
         actId: act.id,
@@ -286,6 +335,7 @@ export function compileScreenplay(
         start: beatStart,
         duration,
         end,
+        shots,
       };
 
       beats.push(compiledBeat);

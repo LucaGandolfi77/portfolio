@@ -46,9 +46,9 @@ describe('esportazione SRT', () => {
   it('il file statico pubblico italiano esiste ed è coerente col film', () => {
     const srt = readFileSync(path.join(root, 'public/assets/captions.it.srt'), 'utf8');
     expect(srt.startsWith('1\n00:00:')).toBe(true);
-    expect(srt).toContain('ASTOLFO: Mi chiamo Astolfo.');
+    expect(srt).toContain('ASTOLFO: Astolfo, piacere.');
     expect(srt).toContain('DIMENTICATORE: ...non rema...');
-    expect(srt).toContain('DIMENTICATORE: Dimenticone...');
+    expect(srt).toContain('DIMENTICATORE: Lume...');
     expect(srt).toContain('ORLANDO: Sei ancora matto?');
     expect(srt).toContain('ASTOLFO: Sempre.');
     expect(srt).toContain('ORLANDO: Meno male.');
@@ -58,7 +58,7 @@ describe('esportazione SRT', () => {
   it('il file statico pubblico inglese esiste ed è coerente col film', () => {
     const srt = readFileSync(path.join(root, 'public/assets/captions.en.srt'), 'utf8');
     expect(srt.startsWith('1\n00:00:')).toBe(true);
-    expect(srt).toContain('ASTOLFO: My name is Astolfo.');
+    expect(srt).toContain("ASTOLFO: Astolfo, pleased to meet you. Don't get up");
     expect(srt).toContain('ORLANDO: Are you still mad?');
     expect(srt).toContain('ASTOLFO: Always.');
     expect(srt).toContain('ORLANDO: Thank goodness.');

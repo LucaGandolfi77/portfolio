@@ -28,17 +28,20 @@ export interface StageLights {
   rim: THREE.DirectionalLight | null;
 }
 
+/** Share of the flat fill now carried by the image-based light (scene/ambience.ts). */
+const FLAT_FILL = 0.55;
+
 export function addStageLights(group: THREE.Group, options: StageLightsOptions = {}): StageLights {
   const ambient = new THREE.AmbientLight(
     options.ambientColor ?? 0x39456a,
-    options.ambientIntensity ?? 0.5,
+    (options.ambientIntensity ?? 0.5) * FLAT_FILL,
   );
   group.add(ambient);
 
   const hemi = new THREE.HemisphereLight(
     options.skyColor ?? 0x7c8fd6,
     options.groundColor ?? 0x262a40,
-    options.hemiIntensity ?? 0.8,
+    (options.hemiIntensity ?? 0.8) * FLAT_FILL,
   );
   group.add(hemi);
 

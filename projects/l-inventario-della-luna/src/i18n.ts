@@ -12,11 +12,11 @@ const IT = {
     "L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo sulla Luna in sei atti. Cortometraggio animato 3D con modelli Blender, effetti speciali e sottotitoli.",
   'app.shareTitle': "L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo in sei atti",
   'app.shareText':
-    'Cortometraggio animato 3D nel browser: 13 minuti, sei atti, 32 modelli Blender e una colonna sonora procedurale.',
+    'Cortometraggio animato 3D nel browser: 14 minuti, sei atti, 32 modelli Blender e una colonna sonora procedurale.',
 
   'menu.over': 'Cortometraggio animato 3D · Sei atti',
   'menu.subtitle': 'Il viaggio di Astolfo in sei atti (e un ritorno).',
-  'menu.meta': 'Un cortometraggio · Italia · 13 minuti circa',
+  'menu.meta': 'Un cortometraggio · Italia · 14 minuti circa',
   'menu.watch': 'Guarda il film',
   'menu.resume': 'Riprendi',
   'menu.settings': 'Impostazioni',
@@ -43,6 +43,8 @@ const IT = {
   'loading.act': 'Preparazione {act}…',
   'loading.error':
     'La proiezione non può iniziare: si è verificato un errore durante la costruzione della scena.',
+  'loading.unavailable':
+    'Questo atto non è ancora disponibile senza rete: torna online e tocca qui per riprovare.',
   'loading.webgl':
     "Impossibile avviare WebGL. Prova un browser recente con l'accelerazione grafica attiva.",
 
@@ -211,11 +213,11 @@ const EN: Record<MessageKey, string> = {
     "L'INVENTARIO DELLA LUNA — Astolfo's journey to the Moon in six acts. An animated 3D short film with Blender models, special effects and subtitles.",
   'app.shareTitle': "L'INVENTARIO DELLA LUNA — Astolfo's journey in six acts",
   'app.shareText':
-    'An animated 3D short film in your browser: 13 minutes, six acts, 32 Blender models and a procedural score.',
+    'An animated 3D short film in your browser: 14 minutes, six acts, 32 Blender models and a procedural score.',
 
   'menu.over': 'Animated 3D short film · Six acts',
   'menu.subtitle': "Astolfo's journey in six acts (and a return).",
-  'menu.meta': 'A short film · Italy · about 13 minutes',
+  'menu.meta': 'A short film · Italy · about 14 minutes',
   'menu.watch': 'Watch the film',
   'menu.resume': 'Resume',
   'menu.settings': 'Settings',
@@ -241,6 +243,7 @@ const EN: Record<MessageKey, string> = {
   'loading.finishing': 'Final touches…',
   'loading.act': 'Preparing {act}…',
   'loading.error': 'The screening cannot begin: an error occurred while building the scene.',
+  'loading.unavailable': 'This act is not available offline yet: go back online and tap here to try again.',
   'loading.webgl': 'WebGL could not start. Try a recent browser with graphics acceleration enabled.',
 
   'env.valley': "Orlando's valley",

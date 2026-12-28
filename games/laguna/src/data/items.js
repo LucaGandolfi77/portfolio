@@ -7,7 +7,9 @@ export const MATERIALS = {
   sale: { it: 'Sale', en: 'Salt', spots: 12, tip: { it: "Nelle saline asciutte. Prima l'acqua deve coprirle, poi scendere.", en: 'In the dry salt pans. Water has to cover them first, then leave.' } },
   erba: { it: 'Salicornia', en: 'Samphire', spots: 11, tip: { it: 'Sulla barena, con acqua bassa o mezza.', en: 'On the salt marsh, at low or half water.' } },
   fiore: { it: 'Limonio', en: 'Sea lavender', spots: 9, tip: { it: "Sulla barena. Più abbondante d'estate e d'autunno.", en: 'On the salt marsh. Most plentiful in summer and autumn.' } },
-  rete: { it: 'Rete vecchia', en: 'Old net', spots: 9, tip: { it: "Appesa ai pali. Ci si arriva solo in barca, con l'acqua alta.", en: 'Hanging from the mooring posts. Only a boat at high water reaches it.' } }
+  rete: { it: 'Rete vecchia', en: 'Old net', spots: 9, tip: { it: "Appesa ai pali. Ci si arriva solo in barca, con l'acqua alta.", en: 'Hanging from the mooring posts. Only a boat at high water reaches it.' } },
+  conchiglia: { it: 'Conchiglia', en: 'Shell', spots: 16, tip: { it: "Sul Lido, oltre la diga a nord. Con l'acqua alta non si vede.", en: 'On Shell Beach, beyond the northern dam. High water hides it.' } },
+  miele: { it: 'Miele', en: 'Honey', spots: 7, tip: { it: "Dalle arnie di Tosca, sull'isola a ovest. Un vasetto al giorno per arnia.", en: "From Tosca's hives, on the island to the west. One jar a day from each hive." } }
 };
 /**
  * Things to build. cost: materials; knots: price of the pattern (0 = known from the start);
@@ -36,6 +38,12 @@ export const OBJECTS = {
   lanterna: { it: 'Lanterna di vetro', en: 'Glass lantern', cost: { legno: 2, vetro: 1 }, knots: 2, by: 'vasco', r: 0.3, glow: '#ffd58a' },
   acchiappavento: { it: 'Acchiappavento', en: 'Wind chime', cost: { vetro: 3, rete: 1 }, knots: 3, by: 'vasco', r: 0.35, chime: true },
   vetrata: { it: 'Vetrata', en: 'Coloured glass panel', cost: { vetro: 4, legno: 2 }, knots: 4, by: 'vasco', r: 0.7 },
+  altalena: { it: 'Altalena di barca', en: 'Boat-seat swing', cost: { legno: 4, rete: 1 }, knots: 3, by: 'dora', r: 0.95, seat: 0.5 },
+  fioriera: { it: 'Barchetta fiorita', en: 'Flower boat', cost: { legno: 3, fiore: 2 }, knots: 3, by: 'dora', r: 0.85 },
+  fanale: { it: 'Fanale da molo', en: 'Harbour light', cost: { legno: 1, vetro: 2, conchiglia: 1 }, knots: 3, by: 'zeno', r: 0.32, glow: '#ffe2a0' },
+  conchigliera: { it: 'Mosaico di conchiglie', en: 'Shell mosaic', cost: { conchiglia: 4, creta: 1 }, knots: 3, by: 'zeno', r: 0.9, flat: true },
+  arnia: { it: 'Arnia dipinta', en: 'Painted hive', cost: { legno: 3, miele: 1 }, knots: 3, by: 'tosca', r: 0.45 },
+  arco: { it: 'Arco di fiori', en: 'Flower arch', cost: { legno: 3, fiore: 3 }, knots: 4, by: 'tosca', r: 0.9, flat: true },
   cannocchiale: { it: 'Cannocchiale di Nives', en: "Nives's spyglass", cost: null, knots: 0, by: 'nives', r: 0.45 }
 };
 export const KNOWN = Object.keys(OBJECTS).filter((k) => OBJECTS[k].cost && !OBJECTS[k].knots);

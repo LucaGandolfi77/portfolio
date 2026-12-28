@@ -30,6 +30,7 @@ import { clamp01, smoothstep } from '../utils/math';
 import { CameraDirector } from './CameraDirector';
 import { PostFX } from './PostFX';
 import { QualityManager } from './QualityManager';
+import { StageWarmup } from './StageWarmup';
 import { SceneManager } from './SceneManager';
 
 type Mode = 'loading' | 'menu' | 'film' | 'ended';
@@ -74,6 +75,7 @@ export class FilmController {
   private readonly loadingFill: HTMLElement;
   private readonly loadingStatus: HTMLElement;
   private readonly app: HTMLElement;
+  private readonly warmup: StageWarmup;
   private lastFrameAt = performance.now();
 
   private settings: Settings;
@@ -96,6 +98,7 @@ export class FilmController {
   private lastPreloadActId = '';
   private preparingStart = false;
   private seekToken = 0;
+  private awaitingAct = false;
 
   constructor() {
     this.settings = loadSettings();
@@ -137,7 +140,7 @@ export class FilmController {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setClearColor(0x060a12, 1);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -149,8 +152,13 @@ export class FilmController {
       420,
     );
     this.sceneManager = new SceneManager(this.renderer);
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // reading the log waits for the driver
+    this.warmup = new StageWarmup(this.sceneManager);
+    // every place built from now on gets its shaders ready before the film reaches it
+    this.sceneManager.onStageBuilt = (stageId) => this.warmup.add(stageId);
     this.postfx = new PostFX(this.renderer, this.sceneManager.scene, this.camera);
     this.cameraDirector = new CameraDirector(this.camera);
+    this.sceneManager.scene.add(this.cameraDirector.faceLight, this.cameraDirector.faceLight.target);
     this.animator = new CharacterAnimator(this.timeline.film);
     this.audio = new AudioManager(this.timeline.film, this.settings);
     this.dialogue = new DialogueController(this.audio);
@@ -254,6 +262,7 @@ export class FilmController {
       this.loadingFill.style.width = '8%';
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
+      this.sceneManager.expectQuality(this.effectiveLow());
       await this.sceneManager.build(this.timeline.film, ({ ratio, label }) => {
         this.loadingFill.style.width = `${8 + ratio * 88}%`;
         this.loadingStatus.textContent = t('loading.building', { label });
@@ -262,7 +271,11 @@ export class FilmController {
       this.applyEffectsQuality();
       this.loadingFill.style.width = '100%';
       this.loadingStatus.textContent = t('loading.finishing');
-      await new Promise<void>((resolve) => setTimeout(resolve, 250));
+      const menuId = this.sceneManager.menuStageKey;
+      while (menuId && this.warmup.has(menuId)) {
+        this.warmup.step();
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
 
       this.mode = 'menu';
       this.currentStageId = '';
@@ -305,6 +318,7 @@ export class FilmController {
         if (stage.menuCamera) this.cameraDirector.applyMenu(stage.menuCamera, this.menuTime);
       }
       this.renderOnce();
+      this.warmup.step();
       return;
     }
 
@@ -314,6 +328,7 @@ export class FilmController {
 
     this.applyFilmFrame();
     this.renderOnce();
+    this.warmup.step();
 
     if (this.playing) this.maybeSaveProgress();
 
@@ -325,9 +340,17 @@ export class FilmController {
   private applyFilmFrame(): void {
     const time = this.time;
     const stageInfo = this.timeline.getStageAt(time);
+    if (!this.sceneManager.getStage(stageInfo.id)) {
+      // the next act is still loading (slow network, or offline): wait for it
+      if (!this.awaitingAct) this.seek(time);
+      return;
+    }
     if (this.currentStageId !== stageInfo.id) {
       this.sceneManager.activate(stageInfo.id);
       this.currentStageId = stageInfo.id;
+      const stages = this.timeline.film.stages;
+      const following = stages[stages.findIndex((item) => item.id === stageInfo.id) + 1];
+      if (following) this.warmup.prioritise(following.id);
       this.animator.setStage(this.sceneManager.getActiveStage());
     }
 
@@ -341,16 +364,17 @@ export class FilmController {
     }
 
     const activeLine = this.timeline.getDialogueAt(time);
+    stage.viewer.copy(this.camera.position);
+    stage.speaking = activeLine !== null;
     this.animator.update(time, this.camera.position, activeLine);
 
     // Environment update runs before camera evaluation so actor-relative shots
     // (chariot riders, boat, whale) use the exact same-frame positions.
     this.sceneManager.update(time, this.playing);
 
-    const beat = this.timeline.getBeatAt(time);
-    const shot = this.timeline.cues.shots[beat.camera];
-    const progress = clamp01((time - beat.start) / Math.max(0.001, beat.duration));
-    if (shot) this.cameraDirector.applyShot(shot, progress, stage, time);
+    const segment = this.timeline.getShotAt(time);
+    const shot = this.timeline.cues.shots[segment.camera];
+    if (shot) this.cameraDirector.applyShot(shot, segment.progress, stage, time);
 
     this.subtitles.setTime(time);
     const audioAllowed = this.playing && performance.now() >= this.seekingUntil;
@@ -390,12 +414,26 @@ export class FilmController {
     }
   }
 
+  /**
+   * Behind the loading screen, compiles the shaders of the place the film is
+   * about to show, so the first frame there does not freeze.
+   */
+  private async warmStage(stageId: string): Promise<void> {
+    this.loadingStatus.textContent = t('loading.finishing');
+    this.warmup.prioritise(stageId);
+    while (this.warmup.has(stageId)) {
+      this.warmup.step();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
   /** Avvia (o riprende) la proiezione dopo aver caricato i modelli dell'atto. */
   private startFilm(fromTime: number): void {
     if (this.mode === 'loading' || this.preparingStart) return;
     const target = Math.max(0, Math.min(this.timeline.duration - 0.01, fromTime));
     const act = this.timeline.getActAt(target);
-    if (this.sceneManager.isActReady(act.id)) {
+    const stageId = this.timeline.getStageAt(target).id;
+    if (this.sceneManager.isActReady(act.id) && !this.warmup.has(stageId)) {
       this.beginFilm(target);
       return;
     }
@@ -409,6 +447,7 @@ export class FilmController {
         this.loadingStatus.textContent = t('loading.building', { label });
         this.loadingFill.style.width = `${Math.round(6 + ratio * 90)}%`;
       })
+      .then(() => this.warmStage(stageId))
       .then(() => {
         this.preparingStart = false;
         this.hideLoading();
@@ -417,7 +456,7 @@ export class FilmController {
       .catch((error) => {
         console.error(error);
         this.preparingStart = false;
-        this.showFatalError(t('loading.error'));
+        this.showRetry(() => this.startFilm(target));
       });
   }
 
@@ -539,7 +578,8 @@ export class FilmController {
 
     const target = Math.max(0, Math.min(this.timeline.duration - 0.01, time));
     const act = this.timeline.getActAt(target);
-    if (this.sceneManager.isActReady(act.id)) {
+    const stageId = this.timeline.getStageAt(target).id;
+    if (this.sceneManager.isActReady(act.id) && !this.warmup.has(stageId)) {
       this.applySeek(target);
       return;
     }
@@ -551,6 +591,7 @@ export class FilmController {
     void this.releaseWakeLock();
     this.updatePlayerSnapshot(true);
     const token = ++this.seekToken;
+    this.awaitingAct = true;
     const loc = localizeAct(act);
     this.showLoading(t('loading.act', { act: `${loc.number} — ${loc.title}` }), 0);
     void this.sceneManager
@@ -559,8 +600,10 @@ export class FilmController {
         this.loadingStatus.textContent = t('loading.building', { label });
         this.loadingFill.style.width = `${Math.round(6 + ratio * 90)}%`;
       })
+      .then(() => (this.seekToken === token ? this.warmStage(stageId) : undefined))
       .then(() => {
         if (this.seekToken !== token) return;
+        this.awaitingAct = false;
         this.hideLoading();
         this.applySeek(target);
         if (resumeAfter && this.mode === 'film') {
@@ -576,8 +619,11 @@ export class FilmController {
       .catch((error) => {
         console.error(error);
         if (this.seekToken !== token) return;
-        this.hideLoading();
-        this.applySeek(target);
+        this.awaitingAct = false;
+        this.showRetry(() => {
+          this.playing = resumeAfter;
+          this.seek(target);
+        });
       });
   }
 
@@ -847,7 +893,9 @@ export class FilmController {
 
   private applyEffectsQuality(): void {
     const low = this.effectiveLow();
+    const changed = low !== this.sceneManager.isLow;
     this.sceneManager.applyQuality(low);
+    if (changed) this.warmup.rewarm(); // shadows on or off means different shaders
     this.postfx.setLow(low);
     this.postfx.setSize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   }
@@ -1033,7 +1081,7 @@ export class FilmController {
       const width = window.innerWidth;
       const height = window.innerHeight;
       this.camera.aspect = width / Math.max(1, height);
-      this.camera.updateProjectionMatrix();
+      this.cameraDirector.refreshLens();
       this.sceneManager.setRendererSize(width, height);
       this.postfx.setSize(width, height, window.devicePixelRatio || 1);
       if (this.mode === 'film' || this.mode === 'menu') this.renderOnce();
@@ -1114,6 +1162,19 @@ export class FilmController {
         beat: this.timeline.getBeatAt(this.time).id,
       }),
     };
+  }
+
+  /** Shows that an act could not be loaded; a tap on the loading screen tries again. */
+  private showRetry(retry: () => void): void {
+    const previous = this.mode;
+    this.showFatalError(t('loading.unavailable'));
+    const again = (): void => {
+      this.loadingEl.removeEventListener('click', again);
+      this.loadingFill.style.background = '';
+      this.mode = previous;
+      retry();
+    };
+    this.loadingEl.addEventListener('click', again);
   }
 
   private showFatalError(message: string): void {

@@ -29,7 +29,17 @@ Bruna, salinaia, sbrigativa. Ettore, suo fratello, porta la posta e canta male; 
 Tutto modellato in Blender con script. Persone **alte e sottili**, teste piccole, cappotti a campana, come marionette di legno dipinte a tempera: l'opposto dei personaggi tozzi con la testa grande. Colori di laguna: bianco sale, ocra, rosso ossido, verde petrolio, cielo rosa. Acqua vera con riva e schiuma a ogni livello, vento nelle canne, ombre morbide.
 
 ## Dentro
-6 abitanti con orari, 3 zone più i fondali, 8 materiali, circa 20 oggetti da costruire, 20 voci nel quaderno, 4 stagioni, meteo, casa da arredare, tutorial, italiano e inglese, testo grande, movimento ridotto, comandi per mancini, uso senza rete.
+10 abitanti con orari, 14 zone, 10 materiali, 29 oggetti da costruire o ricevere, 24 voci nel quaderno, 16 missioni, 4 stagioni, meteo, casa da arredare, tutorial, italiano e inglese, testo grande, movimento ridotto, comandi per mancini, uso senza rete.
+
+## Versione 0.2: la laguna di fuori
+La mappa passa da 96 a 144 metri di lato. La laguna di prima è rimasta dov'era, metro per metro: le partite in corso continuano. Attorno ci sono sette posti nuovi, ognuno legato a un'acqua: l'Isola del Faro e il Lido delle Conchiglie oltre la diga, l'Isola delle Arnie, l'Isola degli Aironi, lo Squero, Valle Storta con le passerelle da pesca e Borgo Sotto, un paese che affiora solo con l'acqua bassa. Tre abitanti nuovi: Dora, maestra d'ascia; Zeno, guardiano del faro; Tosca, api e cera.
+
+Le missioni sono dati (`src/data/quests.js`), con tappe in ordine: parlare, portare, trovare punti, aspettare un'acqua, disegnare, costruire, scegliere.
+- **Capitolo 1**, la storia delle sei bottiglie, con tre lavoretti in più dentro le lettere.
+- **Capitolo 2**, La quinta campana: quattro missioni per scoprire Borgo Sotto, riaccendere il faro, tirare su una campana dal fango usando l'acqua e decidere dove appenderla. La scelta si vede e si sente per sempre.
+- **Missioni del paese**, dodici secondarie: battello postale (viaggi veloci), vela (barca più svelta), museo, censimento, api, cena e altre.
+
+Il quaderno ha una pagina Missioni con la tappa in corso e un segnalino da seguire. Nessuna missione scade.
 
 ## Tagliato
 Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e modellare il terreno, voci recitate.

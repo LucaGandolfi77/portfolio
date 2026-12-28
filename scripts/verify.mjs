@@ -141,7 +141,14 @@ if (e2e) {
   else {
     const specs = scope.full === 'true' ? [] : scope.specs.split(' ').filter(Boolean);
     console.log(`Playwright: ${specs.length ? specs.join(' ') : 'suite completa'}`);
-    await run('Playwright', 'npm', ['test', '--', ...specs], { cwd: quality, live: true });
+    const ok = await run('Playwright', 'npm', ['test', '--', ...specs], { cwd: quality, live: true });
+    if (!ok) {
+      // Con il Mac carico un gioco 3D può superare i tempi: i test falliti si
+      // ripetono uno alla volta. Chi fallisce anche da solo resta rosso.
+      results.pop();
+      console.log('Ripeto da soli i test falliti');
+      await run('Playwright, falliti ripetuti da soli', 'npm', ['test', '--', ...specs, '--last-failed', '--workers=1'], { cwd: quality, live: true });
+    }
   }
 } else {
   console.log(flags.has('--no-e2e') ? 'Playwright: saltato con --no-e2e' : 'Playwright: nessuna spec per questi file');

@@ -51,16 +51,31 @@ export function createArchitecture(context: AudioContext, seed = 3): {
   sfx: GainNode;
   reverb: ConvolverNode;
   reverbGain: GainNode;
+  /** Ducks music under dialogue (automated by AudioManager). */
+  musicDuck: GainNode;
+  /** Ducks ambience under dialogue. */
+  ambienceDuck: GainNode;
+  /** Presence dip on the music so synthetic voices sit on top (gain in dB). */
+  speechPocket: BiquadFilterNode;
+  /** How much SFX reach the room reverb (per scene). */
+  sfxSend: GainNode;
 } {
   const master = context.createGain();
   master.gain.value = 0.8;
 
+  // gentle bus glue, then a fast limiter-like stage so peaks never clip
   const compressor = context.createDynamicsCompressor();
   compressor.threshold.value = -18;
   compressor.knee.value = 18;
   compressor.ratio.value = 3;
   compressor.attack.value = 0.02;
   compressor.release.value = 0.4;
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -3;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.12;
 
   const music = context.createGain();
   music.gain.value = 0.34;
@@ -69,22 +84,40 @@ export function createArchitecture(context: AudioContext, seed = 3): {
   const sfx = context.createGain();
   sfx.gain.value = 0.75;
 
+  const speechPocket = context.createBiquadFilter();
+  speechPocket.type = 'peaking';
+  speechPocket.frequency.value = 2300;
+  speechPocket.Q.value = 0.8;
+  speechPocket.gain.value = 0;
+  const musicDuck = context.createGain();
+  musicDuck.gain.value = 1;
+  const ambienceDuck = context.createGain();
+  ambienceDuck.gain.value = 1;
+
   const reverb = context.createConvolver();
   reverb.buffer = createReverbImpulse(context, 3.6, 2.7, seed);
   const reverbGain = context.createGain();
   reverbGain.gain.value = 0.28;
+  const sfxSend = context.createGain();
+  sfxSend.gain.value = 0.12;
 
-  music.connect(master);
-  music.connect(reverb);
+  music.connect(speechPocket);
+  speechPocket.connect(musicDuck);
+  musicDuck.connect(master);
+  musicDuck.connect(reverb);
   reverb.connect(reverbGain);
   reverbGain.connect(master);
 
-  ambience.connect(master);
+  ambience.connect(ambienceDuck);
+  ambienceDuck.connect(master);
   sfx.connect(master);
+  sfx.connect(sfxSend);
+  sfxSend.connect(reverb);
   master.connect(compressor);
-  compressor.connect(context.destination);
+  compressor.connect(limiter);
+  limiter.connect(context.destination);
 
-  return { master, compressor, music, ambience, sfx, reverb, reverbGain };
+  return { master, compressor, music, ambience, sfx, reverb, reverbGain, musicDuck, ambienceDuck, speechPocket, sfxSend };
 }
 
 export function playTone(
