@@ -1,7 +1,7 @@
-// The whole story in a phone-sized browser, through the interface: node test/e2e.mjs chromium|webkit [dir for captures]
+// The whole story in a phone-sized browser, through the interface: node test/e2e.mjs chromium|webkit storia|missioni [dir for captures]
 // Nothing is written into the game's state. Walking asks for the same route a tap would; time runs faster.
-import assert from 'node:assert/strict'; import path from 'node:path'; import { pw, serve } from './serve.mjs';
-const engine = process.argv[2] || 'chromium', out = process.argv[3], t0 = Date.now(), G = '__laguna', FAST = 10;
+import assert from 'node:assert/strict'; import path from 'node:path'; import fs from 'node:fs'; import { pw, serve } from './serve.mjs';
+const engine = process.argv[2] || 'chromium', out = process.argv[4], part = process.argv[3] || 'storia', t0 = Date.now(), G = '__laguna', FAST = 10;
 let srv = await serve(); const port = srv.address().port, url = `http://127.0.0.1:${port}/games/laguna/`;
 const b = await pw()[engine].launch(engine === 'chromium' ? { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] } : {});
 const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: 'it-IT' }), p = await cx.newPage(), errors = []; p.setDefaultTimeout(8000);
@@ -26,26 +26,51 @@ async function gather(m, n) { const L = m === 'rete' ? 2 : 0; for (let k = 0; k 
 async function draw(sp, n = 1) { for (let k = 0; k < 40; k++) { const s = await st(); if (sp ? s.journal.includes(sp) : s.journal.length >= n) return; if (sp === 'fenicottero') { if (s.level !== 1) { await turn(1); continue; } if (s.phase % 2) { await wait(); continue; } } await ev(() => { __laguna.fast = 3; }); const f = await ev((({ q, k }) => { const g = __laguna, P = g.sim.s.player, L = g.sim.fauna.filter((a) => !a.gone && a.state !== 'flee' && (q ? a.sp === q : !g.sim.s.journal[a.sp])).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z)); return L.length ? L[k % L.length].id : null; }), { q: sp, k });
   if (f && await ev((id) => { const g = __laguna, a = g.sim.fauna.find((q) => q.id === id); return g.sim.walkTo(a.x, a.z); }, f)) { await p.waitForFunction((id) => { const g = __laguna, F = g.view.focus; if (F?.type === 'draw' && F.id === id && F.d < 6) { g.sim.path = null; return true; } return !g.sim.path; }, f, { timeout: 20000 }).catch(() => {}); if (await ev((id) => __laguna.view.focus?.id === id, f)) { await p.tap('#act').catch(() => {}); await p.waitForFunction(() => !__laguna.sim.act, null, { timeout: 9000 }); } } else await wait(); await ev((n2) => { __laguna.fast = n2; }, FAST); await p.waitForTimeout(100); } throw new Error('cannot draw ' + (sp || n)); }
 
-try {
+const arc = async (who) => { for (let k = 0; k < 9 && (await folk(who)).lead !== 'new'; k++) await wait(); await talk(who, async () => (await st()).arcs[who] === 1); };
+const give = async (who, l) => { if (l !== undefined && (await st()).level !== l) await turn(l); await talk(who, async () => (await st()).arcs[who] === 2); log(who, JSON.stringify(await st().then((s) => [s.day, s.bottles, s.knots]))); };
+const fix = async (k) => { // a marked spot: right water, walk there, use it
+  const S = await ev((n) => { const x = __laguna.spots[n]; return { x: x.x, z: x.z, levels: x.levels }; }, k), done = () => ev((m) => __laguna.sim.spotDone(m), k);
+  for (let n = 0; n < 6 && !(await done()); n++) { if (S.levels && !S.levels.includes((await st()).level)) await turn(S.levels[0]); await walk(S.x, S.z, { type: 'spot', id: k }); await p.waitForTimeout(300); await calm(); } assert.ok(await done(), `spot ${k}`);
+};
+/** The server is really gone: the page must come back by itself. */
+const offline = async () => { await ev(() => navigator.serviceWorker.ready); await p.waitForFunction(() => document.documentElement.dataset.offline, null, { timeout: 15000 }); srv.gone = 1; srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); await open(); };
+
+try { if (part === 'missioni') { // the second chapter, from a save of the first version
+  const old = JSON.parse(fs.readFileSync(new URL('./fixtures/saves-0.1.json', import.meta.url))).dopo; await p.goto(url + '?seed=5'); await p.waitForFunction(() => document.documentElement.dataset.ready); await ev((d) => { __laguna.playing = false; localStorage.setItem(__laguna.key, d); }, JSON.stringify(old)); await p.reload(); await open();
+  const v1 = await st(); assert.equal(v1.step, 'dopo'); assert.equal(v1.placed, old.placed.length); assert.equal(v1.day, old.day); await shot('salvataggio-0.1'); log('old save');
+  await p.tap('#book'); await p.waitForTimeout(400); await shot('missioni'); await p.tap('#sheet .x');
+  const q = () => ev(() => __laguna.sim.s.q.quinta || {}); await talk('olmo', async () => (await q()).st >= 0); await talk('ide', async () => (await q()).st === 1);
+  for (const k of ['soglia', 'fonte', 'torre']) await fix(k); await shot('borgo'); assert.equal((await q()).st, 2); await talk('nives', async () => !!(await q()).end); log('first mission done');
+  // the rest of the chapter, then the letters that open the mail boat: every scene, panel and choice through the interface
+  const quest = (id) => ev((k) => __laguna.sim.s.q[k] || null, id), stage = (id, n) => async () => { const s = await quest(id); return !!s && (!!s.end || s.st >= n); }, told = (id, who) => async () => { const s = await quest(id); return !!s && (!!s.end || JSON.stringify(s.done).includes(who)); };
+  await talk('zeno', stage('faro', 0)); await gather('vetro', 5); await gather('conchiglia', 3); await talk('vasco', stage('faro', 1)); await talk('zeno', stage('faro', 2)); while ((await st()).phase !== 3) await wait(); await fix('lampada'); await p.waitForTimeout(1200); await shot('faro'); assert.ok((await quest('faro')).end); log('lighthouse');
+  await talk('tosca', stage('fango', 0)); await fix('fango'); await shot('campana-1-fango'); await gather('legno', 5); await gather('rete', 2); await talk('dora', stage('fango', 2)); await fix('botti'); await shot('campana-2-botti'); await turn(2); await p.waitForTimeout(400); await calm(); await fix('traino'); await p.waitForTimeout(700); await shot('campana-3-traino'); assert.ok((await quest('fango')).end); log('bell afloat');
+  await talk('ide', stage('suona', 0)); for (const w of ['olmo', 'zeno', 'tosca']) await talk(w, async () => (await stage('suona', 1)()) || (await told('suona', w)()));
+  for (let k = 0; k < 9 && !(await p.$('#sheet:not([hidden]) .opt')); k++) { const f = await folk('ide'); if (f.hidden) { await wait(); continue; } if (await walk(f.x, f.z, { type: 'talk', id: 'ide' })) await p.waitForTimeout(400); }
+  await shot('scelta'); await p.tap('.opt[data-o=piazza]'); await p.waitForTimeout(400); await calm(); assert.equal(await ev(() => __laguna.sim.s.flags.campana), 'piazza'); assert.ok((await quest('suona')).end); await walk(-7, -4.4); await p.waitForTimeout(900); await shot('campana-4-piazza'); log('the fifth bell hangs in the square');
+  await talk('ettore', stage('posta', 0)); for (const w of ['dora', 'zeno', 'tosca']) await talk(w, async () => (await stage('posta', 1)()) || (await told('posta', w)())); await talk('ettore', async () => !!(await quest('posta')).end);
+  const D = await ev(() => { const L = __laguna.docks, a = L.find((d) => d.id === 'paese'), b = L.find((d) => d.id === 'faro'); return [a.x, a.z, b.x, b.z]; }); await walk(D[0], D[1]); await press('dock'); await p.tap('.opt[data-d=faro]'); await p.waitForTimeout(1800); const sea = await st(); assert.ok(Math.hypot(sea.x - D[2], sea.z - D[3]) < 5, 'the mail boat arrives'); await shot('battello'); log('mail boat');
+  await ev(() => dispatchEvent(new Event('pagehide')));
+  await offline(); assert.ok((await q()).end); assert.equal(await ev(() => __laguna.sim.s.flags.campana), 'piazza'); assert.equal((await st()).placed, old.placed.length);
+} else {
   await p.goto(url + '?seed=5'); await open(); log('started');
   await p.mouse.move(195, 560); await p.mouse.down(); await p.mouse.move(195, 480, { steps: 5 }); await p.waitForTimeout(250); await p.mouse.up(); assert.ok((await st()).z < 10, 'the stick moves the keeper');
   await talk('ettore'); assert.equal((await st()).step, 'perno'); await talk('ide'); await turn(0); assert.equal((await st()).step, 'relitto'); log('first low water'); await shot('bassa');
   await walk(11, 18.5, { type: 'bottle', id: 'relitto' }); await p.waitForTimeout(500); await calm(); assert.equal((await st()).step, 'lettera'); await talk('ide'); assert.equal((await st()).step, 'bottiglie');
   // build something, take it back, build again
   await p.tap('#bag'); await p.tap('.card[data-k="sedia"]'); await p.waitForTimeout(200); await p.tap('[data-a=rot]'); await p.tap('[data-a=ok]'); await p.waitForTimeout(200); assert.equal((await st()).placed, 1); if (await p.$('#edit:not([hidden]) [data-a=end]')) await p.tap('[data-a=end]'); log('chair placed');
-  const arc = async (who) => { for (let k = 0; k < 9 && (await folk(who)).lead !== 'new'; k++) await wait(); await talk(who, async () => (await st()).arcs[who] === 1); };
-  const give = async (who, l) => { if (l !== undefined && (await st()).level !== l) await turn(l); await talk(who, async () => (await st()).arcs[who] === 2); log(who, JSON.stringify(await st().then((s) => [s.day, s.bottles, s.knots]))); };
-  await arc('bruna'); await gather('sale', 4); await give('bruna'); await arc('olmo'); await draw('fenicottero'); await draw(null, 3); await give('olmo'); await shot('olmo');
+  await arc('bruna'); await gather('sale', 4); await fix('paratoia'); await give('bruna'); await arc('olmo'); await draw('fenicottero'); await draw(null, 3); await give('olmo'); await shot('olmo');
   // reload in the middle
   const a = await st(); await ev(() => dispatchEvent(new Event('pagehide'))); await p.reload(); await open(); const c = await st(); assert.deepEqual([c.step, c.day, c.bottles, c.placed, c.knots, c.journal], [a.step, a.day, a.bottles, a.placed, a.knots, a.journal]); log('reload keeps the game');
-  await arc('mirta'); await gather('erba', 3); await gather('sale', 2); await give('mirta', 1); await arc('ettore'); await gather('rete', 2); await give('ettore'); await arc('vasco'); await gather('vetro', 4); await give('vasco', 1);
+  await arc('mirta'); await gather('erba', 3); await gather('sale', 2); await fix('ghebo'); await give('mirta', 1); await arc('ettore'); await gather('rete', 2); await give('ettore'); await arc('vasco'); await gather('vetro', 4); await fix('sfiato'); await give('vasco', 1);
   // the bed
   await walk(-21, -24.2); await press('door'); await p.waitForTimeout(300); assert.ok((await st()).inn); await shot('casa'); await walk(-1.6, -0.6); await press('bed'); await p.tap('#y'); await p.waitForTimeout(900); await shot('mattina'); await calm(); await walk(0, 2); await press('door'); log('slept');
   for (let k = 0; k < 5 && (await folk('bruna')).lead !== 'new'; k++) await wait(); for (const w of ['bruna', 'ettore', 'bruna', 'ide']) await talk(w); assert.equal((await st()).step, 'isola'); await turn(2); await talk('nives'); assert.equal((await st()).step, 'patto'); await shot('nives'); log('Nives found');
   await p.waitForTimeout(300); if (!(await ev(() => !!__laguna.sim.walkTo(-2.6, -5.2)))) throw new Error('board unreachable from the isle'); await p.waitForFunction(() => !__laguna.sim.path, null, { timeout: 20000 }); await press('board'); await p.tap('#sign'); await p.waitForTimeout(100); assert.ok((await p.$$('#no p')).length >= 2, 'a bad pact meets objections'); await shot('patto'); for (const [i, n] of [2, 0, 1, 1].entries()) await p.tap(`.pact [data-p="${i}"][data-n="${n}"]`); await p.tap('#sign'); await p.waitForTimeout(200); await calm(); assert.equal((await st()).step, 'festa');
   while ((await st()).phase !== 3) await wait(); await p.waitForTimeout(2500); await shot('festa'); for (let k = 0; k < 8 && (await st()).step !== 'dopo'; k++) { while ((await st()).phase !== 3) await wait(); const f = await folk('ide'); if (await walk(f.x, f.z, { type: 'talk', id: 'ide' })) { await p.waitForTimeout(2500); await shot('finale'); for (let i = 0; i < 6; i++) { await p.tap('#say .nx'); await p.waitForTimeout(80); } await p.waitForTimeout(1300); await shot('nives-torna'); await calm(); } } const end = await st(); assert.equal(end.step, 'dopo'); assert.ok(end.known > 4, 'knots were turned into lessons'); await p.waitForTimeout(600); await shot('dopo-la-festa'); log('the end', JSON.stringify([end.day, end.knots, end.known]));
   // offline: the server is really gone
-  await ev(() => navigator.serviceWorker.ready); await p.waitForFunction(() => document.documentElement.dataset.offline, null, { timeout: 15000 }); srv.gone = 1; srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); await open(); const o = await st(); assert.equal(o.step, 'dopo'); await p.tap('#book'); await p.waitForTimeout(900); await shot('senza-rete'); assert.ok(await ev(() => [...document.querySelectorAll('.page .pic')].some((e) => e.style.backgroundImage.startsWith('url')))); await p.tap('#sheet .x'); log('plays without a network');
-  assert.deepEqual(errors, []); log('OK', engine);
+  await offline(); const o = await st(); assert.equal(o.step, 'dopo'); await p.tap('#book'); await p.tap('[data-t=animali]'); await p.waitForTimeout(900); await shot('senza-rete'); assert.ok(await ev(() => [...document.querySelectorAll('.page .pic')].some((e) => e.style.backgroundImage.startsWith('url')))); await p.tap('#sheet .x'); log('plays without a network');
+}
+  assert.deepEqual(errors, []); log('OK', engine, part);
 } catch (e) { await shot('errore').catch(() => {}); console.log('FAIL', e.message, JSON.stringify(await st().catch(() => 0)), errors); process.exitCode = 1; }
 await b.close(); srv.close?.();

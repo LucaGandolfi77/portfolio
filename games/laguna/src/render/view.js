@@ -9,7 +9,9 @@ import * as W from '../sim/world.js';
 import { SPECIES } from '../data/species.js';
 import { OBJECTS } from '../data/items.js';
 import { PEOPLE, FOLK } from '../data/people.js';
+import { SPOTS, BELL_AT } from '../data/quests.js';
 
+const SIZE = { olmo: 0.76, ide: 0.93, ettore: 1.06, zeno: 1.05, tosca: 0.97 };
 const V = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t, ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 export const TIERS = [{ px: 1, sh: 0, plants: 0.45 }, { px: 1.3, sh: 512, plants: 0.7 }, { px: 1.6, sh: 1024, plants: 1 }, { px: 2, sh: 1024, plants: 1 }];
 
@@ -30,16 +32,16 @@ export class View {
     const o = this.out;
     o.add(terrain()); this.water = water(this.sky); o.add(this.water); o.add(horizon());
     this.hz = o.children[o.children.length - 1];
-    const { inst } = fixed(this.geo, o); this.flora = plants(this.geo, o, inst);
+    const { inst, tiles } = fixed(this.geo, o); this.tiles = tiles; this.flora = plants(this.geo, o, inst);
     this.wheel = new THREE.Mesh(this.geo.ruota, solid); this.wheel.position.set(-13.4, 2.9, -28.25); this.wheel.castShadow = true; o.add(this.wheel);
     this.me = new Actor(this.people, 'custode'); this.scene.add(this.me.root); this.me.play('idle');
     this.boat = new THREE.Mesh(this.geo.barca, solid); this.boat.castShadow = true; this.boat.scale.setScalar(0); o.add(this.boat);
-    for (const id of FOLK) { const a = new Actor(this.people, id); a.root.scale.setScalar(id === 'olmo' ? 0.76 : id === 'ide' ? 0.93 : id === 'ettore' ? 1.06 : 1); a.boat = new THREE.Mesh(this.geo.barcaposta, solid); a.boat.visible = false; a.boat.castShadow = true; o.add(a.root, a.boat); this.actors[id] = a; a.play('idle', { offset: id.length }); }
+    for (const id of FOLK) { const a = new Actor(this.people, id); a.root.scale.setScalar(SIZE[id] || 1); a.boat = new THREE.Mesh(this.geo.barcaposta, solid); a.boat.visible = false; a.boat.castShadow = true; o.add(a.root, a.boat); this.actors[id] = a; a.play('idle', { offset: id.length }); }
     this.mailboat = new THREE.Mesh(this.geo.barcaposta, solid); this.mailboat.castShadow = true; o.add(this.mailboat);
-    for (const n of NODES) { const m = new THREE.Mesh(this.geo['g_' + n.type], n.type === 'canna' || n.type === 'fiore' || n.type === 'erba' || n.type === 'rete' ? leaf : solid); m.position.set(n.x, n.type === 'rete' ? 1.72 : W.ground(n.x, n.z) - 0.02, n.z); m.rotation.y = n.x * 3; m.castShadow = true; m.visible = false; o.add(m); this.nodeMesh[n.id] = m; }
+    for (const n of NODES) { if (n.type === 'miele') { const h = new THREE.Mesh(this.geo.alveare, solid); h.position.set(n.x, W.ground(n.x, n.z) - 0.03, n.z - 0.62); h.rotation.y = Math.sin(n.x * 5) * 0.5; h.castShadow = h.receiveShadow = true; o.add(h); } const m = new THREE.Mesh(this.geo['g_' + n.type], n.type === 'canna' || n.type === 'fiore' || n.type === 'erba' || n.type === 'rete' ? leaf : solid); m.position.set(n.x, n.type === 'rete' ? 1.72 : W.ground(n.x, n.z) - 0.02, n.z); m.rotation.y = n.x * 3; m.castShadow = true; m.visible = false; o.add(m); this.nodeMesh[n.id] = m; }
     this.bottle = new THREE.Mesh(this.geo.bottiglia, plain); this.bottle.position.set(WRECK[0], W.ground(...WRECK) + 0.05, WRECK[1]); this.bottle.rotation.z = 0.5; this.bottle.scale.setScalar(1.7); o.add(this.bottle);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false, fog: false })); this.ring.renderOrder = 4; this.scene.add(this.ring);
-    this.lights(); this.weather(); this.lumi();
+    this.lights(); this.weather(); this.lumi(); this.places();
     this.setTier(this.tier); this.resize();
     this.r.compile(this.scene, this.cam);
   }
@@ -57,9 +59,57 @@ export class View {
     const h = { m, g, s, ground: true }; this.halos.push(h); return h;
   }
   lights() {
-    for (const b of W.BUILDINGS) if (['casa', 'ide', 'posta', 'mirta', 'bruna', 'nives'].includes(b.id)) { const x = b.x + Math.sin(b.r) * (b.d / 2 + 0.6), z = b.z + Math.cos(b.r) * (b.d / 2 + 0.6); const h = this.halo(x, W.ground(x, z) + 1.25, z, 2.6, '#ffb45e'); h.g.position.set(x, W.ground(x, z + 0.6) + 0.06, z + 0.7); }
+    for (const b of W.BUILDINGS) if (['casa', 'ide', 'posta', 'mirta', 'bruna', 'nives', 'farocasa', 'casone'].includes(b.id)) { const x = b.x + Math.sin(b.r) * (b.d / 2 + 0.6), z = b.z + Math.cos(b.r) * (b.d / 2 + 0.6); const h = this.halo(x, W.ground(x, z) + 1.25, z, 2.6, '#ffb45e'); h.g.position.set(x, W.ground(x, z + 0.6) + 0.06, z + 0.7); }
     const f = this.halo(31.7, 2.3, 21.4, 3.4, '#ff8a3c'); f.g.position.set(31.7, 1.62, 22.6);
     const n = this.halo(-33.8, 6.7, 31.4, 4.5, '#ffd58a'); n.ground = false;
+    for (const [k, px, pz, a = 0] of W.PROPS) if (k === 'lampione') { const x = px + Math.cos(a) * 0.46, z = pz - Math.sin(a) * 0.46, h = this.halo(x, W.ground(px, pz) + 2.1, z, 2.8, '#ffc676'); h.g.position.set(x, W.ground(x, z) + 0.06, z); }
+    for (const sx of [-1, 1]) { const h = this.halo(W.DAM.gate + sx * 2.95, 3.05, W.DAM.z - 1.2, 1.6, sx < 0 ? '#ff7a5a' : '#8af0b0'); h.ground = false; }
+    const c = this.halo(-61, W.ground(-61, -20.4) + 3.6, -16.4, 2.6, '#ffd08a'); c.ground = false;
+  }
+  /** Everything the missions show: marks, lost things, the great bell, the lighthouse beam. */
+  places() {
+    const o = this.out, put = (n, x, z, y, r = 0) => { const m = new THREE.Mesh(this.geo[n], ['panni', 'strappo'].includes(n) ? leaf : solid); m.position.set(x, y, z); m.rotation.y = r; m.castShadow = m.receiveShadow = true; o.add(m); return m; };
+    const MODEL = { paratoia: 'paratoia', sfiato: 'sfiato', tacca0: 'tacca', tacca1: 'tacca', tacca2: 'tacca', stivale: 'stivale', grammofono: 'grammofono', ancora: 'ancora', bambola: 'marionetta', fior1: 'fiorsale', fior2: 'fiorsale', fior3: 'fiorsale', strappo1: 'strappo', strappo2: 'strappo', strappo3: 'strappo', arnia1: 'alveare', arnia2: 'alveare', arnia3: 'alveare', cero1: 'cero', cero2: 'cero', cero3: 'cero', cero4: 'cero' };
+    this.spotMesh = {}; this.flames = {};
+    for (const [k, n] of Object.entries(MODEL)) { const S = SPOTS[k], deck = W.onDeck(S.x, S.z), y = deck ? W.DECK_Y : W.ground(S.x, S.z) - 0.02, side = n === 'strappo' ? 0.95 : n === 'tacca' || n === 'cero' || n === 'alveare' ? 0.55 : 0; this.spotMesh[k] = put(n, S.x + (n === 'strappo' && k !== 'strappo1' ? side : 0), S.z - (k === 'strappo1' ? side : n === 'strappo' ? 0 : side), y, k === 'strappo1' ? -0.24 : n === 'strappo' ? Math.PI / 2 : n === 'cero' ? 0 : S.x);
+      if (n === 'cero') { const f = new THREE.Mesh(this.geo.fiamma, plain); f.position.set(0, 1.12, 0); this.spotMesh[k].add(f); f.halo = this.halo(0, 1.2, 0, 1.7, '#ffbf6a', this.spotMesh[k]); f.halo.g.position.y = 0.05; this.flames[k] = f; } }
+    // the lift net of Crooked Valley
+    const [bx, bz] = [51.2, 60.9], by = W.DECK_Y; put('bilancia', bx, bz, by); this.retona = put('retona', bx, bz + 3.2, by + 3.8); this.retona.castShadow = false; this.netY = -2.4;
+    // the great bell, its floats and its frame
+    this.bell = new THREE.Group(); const b = new THREE.Mesh(this.geo.campanone, solid); b.castShadow = true; this.bell.add(b); this.bell.b = b; this.bell.f = new THREE.Mesh(this.geo.barilotti, solid); this.bell.add(this.bell.f); o.add(this.bell);
+    this.frame = put('castello', 0, 0, 0); this.swing = 0;
+    // the sail
+    this.sail = new THREE.Mesh(this.geo.vela, solid); this.sail.castShadow = true; this.sail.visible = false; this.boat.add(this.sail);
+    // the beam: two soft wedges of light, brighter at the lamp
+    const F = W.BUILDINGS.find((q) => q.id === 'faro'), L = 58, g = new THREE.BufferGeometry(), p = [], a = []; const n = 10;
+    for (const s of [1, -1]) for (let i = 0; i < n; i++) { const q = i / n * 6.2832, w = (i + 1) / n * 6.2832, R = 3.4; p.push(0, 0, 0, Math.cos(q) * R, Math.sin(q) * R - 5, s * L, Math.cos(w) * R, Math.sin(w) * R - 5, s * L); a.push(1, 0, 0); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 1));
+    this.beam = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'attribute float a; varying float v; void main(){ v = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'uniform float k; varying float v; void main(){ gl_FragColor = vec4(1., .8, .46, k * (.02 + v * v * .2)); }' }));
+    this.beam.position.set(F.x, W.ground(F.x, F.z) + 9.75, F.z); this.beam.frustumCulled = false; this.beam.renderOrder = 6; this.beam.visible = false; o.add(this.beam);
+    this.lamp = this.halo(F.x, this.beam.position.y, F.z, 5.5, '#ffe2a0'); this.lamp.ground = false; this.lamp.off = true;
+    this.marks = []; for (let i = 0; i < 5; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.spotTex ||= this.makeSpot(), transparent: true, depthWrite: false, fog: false })); m.scale.setScalar(0.72); m.renderOrder = 7; m.visible = false; o.add(m); this.marks.push(m); }
+  }
+  makeSpot() { // a small tide mark: something to do here
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 48); g.fillStyle = '#f5efe0'; g.strokeStyle = '#c98f2e'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -40); g.lineTo(36, 0); g.lineTo(0, 40); g.lineTo(-36, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#2f6f73'; g.lineWidth = 6; g.lineCap = 'round'; for (const y of [-9, 7]) { g.beginPath(); g.moveTo(-17, y); g.quadraticCurveTo(-8, y - 10, 0, y); g.quadraticCurveTo(8, y + 10, 17, y); g.stroke(); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
+  }
+  ringBell() { this.swing = 7; }
+  missions(dt) {
+    const sim = this.sim, s = sim.s, open = sim.spotsOpen(), t = this.t, wy = sim.waterY, near = (x, z, d) => Math.hypot(x - this.at.x, z - this.at.z) < d;
+    for (const [k, m] of Object.entries(this.spotMesh)) { const S = SPOTS[k], show = S.show; m.visible = near(S.x, S.z, 60) && (show === 'always' || (show === 'wanted' ? k in open : show === 'after' ? sim.spotDone(k) : false)); if (k === 'paratoia') m.rotation.z = sim.spotDone(k) || !(k in open) ? 0 : 0.28; }
+    for (const [k, f] of Object.entries(this.flames)) { const on = sim.spotDone(k) && U.glow.value > 0.25; f.visible = on; f.scale.set(1, 1 + 0.14 * Math.sin(t * 11 + f.id), 1); f.halo.off = !on; }
+    let i = 0; if (!this.talkTo && !this.cine && !this.edit) for (const k of Object.keys(open)) { const S = SPOTS[k]; if (i >= this.marks.length || !near(S.x, S.z, 42) || this.focus?.id === k) continue; const m = this.marks[i++], ok = sim.spotReady(k); m.visible = true; m.material.opacity = ok ? 1 : 0.42; m.position.set(S.x, Math.max(this.footY(S.x, S.z, false), wy) + 2 + Math.sin(t * 2.2 + i) * 0.08, S.z); }
+    for (; i < this.marks.length; i++) this.marks[i].visible = false;
+    this.netY = lerp(this.netY, sim.spotDone('bilancia') ? 0 : -2.4, Math.min(1, dt * 0.8)); this.retona.position.y = W.DECK_Y + 3.8 + this.netY; this.retona.visible = near(51, 62, 80);
+    // the bell: buried, floated, towed, hung
+    const B = this.bell, at = s.flags.campana, dug = sim.spotDone('fango'), tied = sim.spotDone('botti'), towed = sim.spotDone('traino'), F = SPOTS.fango; B.visible = dug; B.f.visible = tied && !at; this.frame.visible = !!at && at !== 'borgo';
+    if (at) { const [x, z] = BELL_AT[at], g = W.ground(x, z); if (at === 'borgo') B.position.set(x, g - 0.06 + 7.42, z); else { this.frame.position.set(x, g - 0.03, z); B.position.set(x, g + 2.76, z); } this.swing = Math.max(0, this.swing - dt); const q = Math.min(1, this.swing / 3); B.rotation.set(0, 0, Math.sin(t * 2.6) * 0.32 * q); }
+    else if (towed) { B.position.set(8.2, Math.max(wy + 0.12, W.ground(8.2, 15) + 1.1), 15); B.rotation.set(Math.sin(t * 0.9) * 0.03, 0.5, Math.sin(t * 1.2) * 0.04); }
+    else if (dug) { const g = W.ground(F.x, F.z), up = tied ? Math.max(g + 0.72, wy + 0.12) : g + 0.72, fl = up > g + 0.8; B.position.set(F.x, up, F.z - (tied ? 0 : 0.6)); B.rotation.set(fl ? Math.sin(t * 0.9) * 0.04 : 0.2, 0.5, fl ? Math.sin(t * 1.2) * 0.05 : 0.42); }
+    this.sail.visible = !!s.flags.vela; this.sail.rotation.y = Math.sin(t * 0.8) * 0.05;
+    const k = s.flags.faro ? U.glow.value : 0; this.beam.visible = k > 0.3; this.beam.material.uniforms.k.value = Math.max(0, k - 0.3) * 1.4; this.beam.rotation.y = t * 6.2832 / 22; this.lamp.off = !s.flags.faro;
+    // far things are not worth a draw call
+    this.tileT = (this.tileT || 0) - dt; if (this.tileT < 0 || this.cine) { this.tileT = 0.25; for (const q of this.tiles) q.m.visible = !q.none && Math.hypot(q.x - this.at.x, q.z - this.at.z) < q.far * (this.wide > 0 || this.cine ? 1.5 : 1); }
   }
   weather() {
     const n = 420, p = new Float32Array(n * 6), k = new Float32Array(n * 2);
@@ -108,12 +158,12 @@ export class View {
     U.wet.value = sim.waterY > U.wet.value ? sim.waterY : Math.max(sim.waterY, U.wet.value - dt * 0.018);
     this.water.position.y = sim.waterY; this.water.material.uniforms.uFlow.value = lerp(this.water.material.uniforms.uFlow.value, sim.waterY === W.LEVEL_Y[s.level] ? 0 : 1, Math.min(1, dt * 2));
     this.out.visible = !p.in; this.inn.visible = p.in;
-    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt);
+    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt);
     this.camera(dt, calm);
     this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at);
     if (p.in) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
     this.hz.material.color.copy(this.sky.hor).lerp(this.sky.deep, 0.42); this.hz.position.set(this.at.x, 0, this.at.z);
-    const g = U.glow.value; for (const h of this.halos) { const k = g * (0.92 + 0.08 * Math.sin(t * 7 + h.s * 9)); h.m.material.opacity = k * 0.62; h.g.material.opacity = k * 0.4; h.m.visible = k > 0.02; h.g.visible = h.ground && k > 0.02; }
+    const g = U.glow.value; for (const h of this.halos) { const k = g * (0.92 + 0.08 * Math.sin(t * 7 + h.s * 9)); h.m.material.opacity = k * 0.62; h.g.material.opacity = k * 0.4; h.m.visible = !h.off && k > 0.02; h.g.visible = !h.off && h.ground && k > 0.02; }
     const rn = this.rain.material.uniforms; rn.a.value = lerp(rn.a.value, s.weather === 'pioggia' ? 0.34 : 0, dt); this.rain.visible = rn.a.value > 0.01; rn.c.value.set(this.at.x, this.at.y - 2, this.at.z);
     const mo = this.motes.material.uniforms, fly = g > 0.6 && s.season < 2; mo.c.value.copy(this.at); mo.col.value.set(fly ? '#d8f07a' : '#fff2cc'); mo.a.value = fly ? 0.95 : g > 0.6 ? 0.12 : 0.3; mo.s.value = fly ? 6 : 3.4;
     this.particles(dt);
@@ -139,7 +189,7 @@ export class View {
   folk(dt) {
     const sim = this.sim, map = { gather: 'gather', rake: 'rake', mend: 'mend', sit: 'sit', look: 'look', idle: 'idle', talk: 'talk', react: 'react', walk: 'walk' };
     for (const id of FOLK) {
-      const f = sim.folk[id], a = this.actors[id]; a.root.visible = !f.hidden; a.boat.visible = !f.hidden && f.boat; if (f.hidden) { a.fresh = true; if (a.mark) a.mark.visible = false; if (a.stool) a.stool.visible = false; continue; }
+      const f = sim.folk[id], a = this.actors[id]; const off = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 52; a.root.visible = !f.hidden && !off; a.boat.visible = !f.hidden && f.boat && !off; if (f.hidden) { a.fresh = true; if (a.mark) a.mark.visible = false; if (a.stool) a.stool.visible = false; continue; }
       const y = this.footY(f.x, f.z, f.boat) + (f.boat ? 0.12 : 0), far = Math.hypot(f.x - this.at.x, f.z - this.at.z) > 26;
       if (a.fresh || Math.hypot(a.root.position.x - f.x, a.root.position.z - f.z) > 4) { a.root.position.set(f.x, y, f.z); a.fresh = false; }
       a.root.position.x = lerp(a.root.position.x, f.x, Math.min(1, dt * 14)); a.root.position.z = lerp(a.root.position.z, f.z, Math.min(1, dt * 14)); a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 9));
@@ -168,8 +218,8 @@ export class View {
       if (!a) { a = { wait: load(f.sp).then((g) => { if (!a.dead) { a.actor = new Actor(g); a.actor.play('idle', { offset: Math.random() * 3 }); this.out.add(a.actor.root); a.grow = 0; } }).catch(() => {}) }; this.fauna.set(f.id, a); }
       seen.add(f.id); const A = a.actor; if (!A) continue;
       const S = SPECIES[f.sp], g = W.ground(f.x, f.z), wy = sim.waterY; let y;
-      if (f.y !== undefined) y = f.y; else if (S.home === 'acqua') y = wy + (f.sp === 'medusa' ? -0.02 : f.sp === 'cavalluccio' ? 0.02 : 0.0); else if (S.rig === 'fly') y = Math.max(g, wy) + 1.15 + Math.sin(this.t * 1.3 + f.hx) * 0.2; else if (S.rig === 'otter' || S.rig === 'turtle' || S.rig === 'crab') y = Math.max(g, wy - 0.12); else y = g;
-      if (f.state === 'flee') { a.up = (a.up || 0) + dt; y = (a.y0 ?? y) + (['wader', 'bird', 'fly'].includes(S.rig) ? a.up * 2.1 : S.home === 'acqua' ? -a.up * 0.5 : 0); } else a.y0 = y;
+      if (f.y !== undefined) y = f.y; else if (S.home === 'acqua' || S.home === 'mare') y = wy + (f.sp === 'delfino' ? -0.1 : f.sp === 'cigno' ? 0.02 : f.sp === 'medusa' ? -0.02 : f.sp === 'cavalluccio' ? 0.02 : 0.0); else if (S.rig === 'fly') y = Math.max(g, wy) + 1.15 + Math.sin(this.t * 1.3 + f.hx) * 0.2; else if (['otter', 'turtle', 'crab', 'star'].includes(S.rig)) y = Math.max(g, wy - 0.12); else y = g;
+      if (f.state === 'flee') { a.up = (a.up || 0) + dt; y = (a.y0 ?? y) + (['wader', 'bird', 'fly', 'swan'].includes(S.rig) ? a.up * 2.1 : S.home === 'acqua' ? -a.up * 0.5 : 0); } else a.y0 = y;
       a.grow = Math.min(1, a.grow + dt * 1.6); const sc = a.grow * (f.sp === 'granchio' || f.sp === 'libellula' ? 1.7 : f.sp === 'cavalluccio' || f.sp === 'martino' ? 1.6 : 1.3) * (f.state === 'flee' ? Math.max(0, Math.min(1, f.t / 0.7)) : 1);
       A.root.position.set(f.x, y, f.z); A.root.scale.setScalar(sc); A.root.rotation.y = ang(A.root.rotation.y, f.dir, Math.min(1, dt * 5));
       if (Math.hypot(f.x - this.at.x, f.z - this.at.z) < 24) { A.play(f.state === 'flee' ? 'flee' : f.state === 'move' ? 'move' : 'idle'); A.mixer.update(dt); A.root.visible = true; } else A.root.visible = false;
@@ -180,14 +230,14 @@ export class View {
     const sim = this.sim, s = sim.s, p = s.player;
     for (const n of NODES) { const m = this.nodeMesh[n.id]; m.visible = Math.hypot(n.x - this.at.x, n.z - this.at.z) < 34 && (nodeReady(s, n) || (n.type === 'rete' && !s.taken[n.id])); }
     this.bottle.visible = sim.step === 'relitto';
-    if (this.flora.limonio[0].userData.s !== s.season) { this.flora.limonio[0].userData.s = s.season; this.flora.limonio[0].visible = s.season !== 3; this.flora.astro[0].visible = s.season === 2 || s.season === 1; }
+    if (this.flora.limonio[0].userData.s !== s.season) { this.flora.limonio[0].userData.s = s.season; for (const q of this.tiles) { if (this.flora.limonio.includes(q.m)) q.none = s.season === 3; if (this.flora.astro.includes(q.m)) q.none = s.season !== 2 && s.season !== 1; } this.tileT = 0; }
     this.wheel.rotation.z = lerp(this.wheel.rotation.z, this.wheelSpin, Math.min(1, dt * 1.4));
     this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
     if (this.ready2) {
       const keep = new Set();
       for (const o of s.placed) {
         keep.add(o.id); let m = this.placed.get(o.id); const key = `${o.x},${o.z},${o.r},${o.in}`;
-        if (!m) { m = new THREE.Group(); const O = OBJECTS[o.k], b = new THREE.Mesh(this.geo['o_' + o.k], leaf); b.castShadow = b.receiveShadow = true; m.add(b); if (O.spins) { m.spin = new THREE.Mesh(this.geo.o_banderuola_p, solid); m.spin.castShadow = true; m.add(m.spin); } if (O.glow) { const h = o.k === 'lanterna' ? 1.55 : o.k === 'stufa' ? 0.45 : 0.35; m.halo = this.halo(o.k === 'lanterna' ? 0.24 : 0, h, o.k === 'stufa' ? 0.5 : 0, o.k === 'lanterna' ? 2.4 : 1.8, O.glow, m); m.halo.g.position.y = 0.05; } (o.in ? this.inn : this.out).add(m); m.pop = 0; m.k = o; this.placed.set(o.id, m); }
+        if (!m) { m = new THREE.Group(); const O = OBJECTS[o.k], b = new THREE.Mesh(this.geo['o_' + o.k], leaf); b.castShadow = b.receiveShadow = true; m.add(b); if (O.spins) { m.spin = new THREE.Mesh(this.geo.o_banderuola_p, solid); m.spin.castShadow = true; m.add(m.spin); } if (O.glow) { const h = o.k === 'lanterna' ? 1.55 : o.k === 'fanale' ? 1.35 : o.k === 'stufa' ? 0.45 : 0.35; m.halo = this.halo(o.k === 'lanterna' ? 0.24 : 0, h, o.k === 'stufa' ? 0.5 : 0, o.k === 'lanterna' ? 2.4 : 1.8, O.glow, m); m.halo.g.position.y = 0.05; } (o.in ? this.inn : this.out).add(m); m.pop = 0; m.k = o; this.placed.set(o.id, m); }
         if (m.key !== key) { m.key = key; m.pop = 0; m.position.set(o.x, o.in ? 0 : W.ground(o.x, o.z), o.z); m.rotation.y = o.r; (o.in ? this.inn : this.out).add(m); }
         if (OBJECTS[o.k].floats && !o.in) { m.position.y = Math.max(W.ground(o.x, o.z) + 0.24, sim.waterY); m.rotation.z = sim.waterY > W.ground(o.x, o.z) + 0.2 ? Math.sin(this.t * 1.5) * 0.1 : 0.35; }
         if (m.pop < 1) { m.pop = Math.min(1, m.pop + dt * 3); const q = m.pop, e = 1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2; m.scale.setScalar(Math.max(0.01, e)); }
@@ -215,7 +265,7 @@ export class View {
     if (this.talkTo) {
       const duo = this.feast && (this.talkTo === 'ide' || this.talkTo === 'nives'), f = this.folkAt(duo ? 'ide' : this.talkTo), q = duo ? this.folkAt('nives') : p, solo = this.feast && !duo, m = duo ? 0.5 : solo ? 1 : 0.6;
       tx = lerp(q.x, f.x, m); tz = lerp(q.z, f.z, m); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; sh = port ? 0.1 : 0.06; sp = 3.2;
-      const key = duo ? 'duo' : this.talkTo; if (this.shot?.key !== key) { const a = Math.atan2(f.x - q.x, f.z - q.z) + Math.PI, s = Math.sin(a) > 0 ? -1 : 1, F = this.sim.folk[this.talkTo].dir; this.shot = { key, yaw: this.clearYaw(tx, tz, dist, solo ? [F + 0.45, F - 0.45, F, F + 0.9, F - 0.9, F + 1.4, F - 1.4] : [a + 0.95 * s, a - 0.95 * s, a + 1.5 * s, a - 1.5 * s, a + 2.1 * s, a - 2.1 * s], duo ? ['ide', 'nives'] : solo ? [this.talkTo] : [this.talkTo, 'me']) }; }
+      const key = duo ? 'duo' : this.talkTo; if (this.shot?.key !== key) { const a = Math.atan2(f.x - q.x, f.z - q.z) + Math.PI, s = Math.sin(a) > 0 ? -1 : 1, F = this.sim.folk[this.talkTo].dir; this.shot = { key, yaw: this.clearYaw(tx, tz, dist, solo ? [F + 0.45, F - 0.45, F, F + 0.9, F - 0.9, F + 1.4, F - 1.4] : [a + 0.95 * s, a - 0.95 * s, a + 1.5 * s, a - 1.5 * s, a + 2.1 * s, a - 2.1 * s, a + 2.6 * s, a - 2.6 * s], duo ? ['ide', 'nives'] : solo ? [this.talkTo] : [this.talkTo, 'me']) }; }
       yaw = this.shot.yaw;
     } else this.shot = null;
     if (this.edit) { dist *= p.in ? 0.95 : 0.8; tx = this.edit.x; tz = this.edit.z; if (p.in) { tx *= 0.3; tz *= 0.3; } else ty = W.ground(tx, tz) + 0.6; pitch = 0.85; }
@@ -230,8 +280,8 @@ export class View {
   /** The first of these directions with nobody (and no house) between the camera and the people talking. */
   clearYaw(x, z, dist, yaws, who) {
     const crowd = Object.keys(this.sim.folk).filter((id) => !who.includes(id) && !this.sim.folk[id].hidden).map((id) => [this.folkAt(id).x, this.folkAt(id).z, 0.9]); if (!who.includes('me')) crowd.push([this.sim.s.player.x, this.sim.s.player.z, 0.9]);
-    for (const b of W.BUILDINGS) crowd.push([b.x, b.z, Math.max(b.w, b.d) / 2 + 0.3]);
-    const hits = (y) => crowd.reduce((n, [cx, cz, r]) => { const dx = Math.sin(y), dz = Math.cos(y), k = Math.max(0.6, Math.min(dist + 0.5, (cx - x) * dx + (cz - z) * dz)); return n + (Math.hypot(cx - x - dx * k, cz - z - dz * k) < r ? 1 : 0); }, 0);
+    for (const b of W.BUILDINGS) crowd.push([b.x, b.z, Math.max(b.w, b.d) / 2 + 0.7, 3]);
+    const hits = (y) => crowd.reduce((n, [cx, cz, r, cost = 1]) => { const dx = Math.sin(y), dz = Math.cos(y), k = Math.max(0.6, Math.min(dist + 0.5, (cx - x) * dx + (cz - z) * dz)); return n + (Math.hypot(cx - x - dx * k, cz - z - dz * k) < r ? cost : 0); }, 0);
     let best = yaws[0], least = 1e9; for (const y of yaws) { const h = hits(y); if (h < least) { least = h; best = y; } } return best;
   }
   folkAt(id) { return this.actors[id].root.position; }
@@ -246,7 +296,7 @@ export class View {
       else if (pre === 'o:') { if (!this.geo['o_' + name]) return ''; ob = new THREE.Mesh(this.geo['o_' + name], leaf); }
       else if (pre === 'p:') { act = new Actor(this.people, name); act.play('idle'); act.mixer.update(0.1); ob = act.root; face = true; side = 0.35; }
       else if (PL[name] && !pre) ob = new THREE.Mesh(this.geo[PL[name]], leaf);
-      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(0.4); ob = act.root; side = 0.95; }
+      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(name === 'delfino' ? 4.1 : 0.4); ob = act.root; side = 0.95; }
       const sc = this.iconScene ||= (() => { const q = new THREE.Scene(); q.add(new THREE.HemisphereLight('#ffffff', '#a89a86', 2.1)); const d = new THREE.DirectionalLight('#fff3dc', 2.4); d.position.set(2, 4, 3); q.add(d); return q; })();
       sc.add(ob); ob.updateMatrixWorld(true);
       if (face) box.set(new V(-0.3, 1.3, -0.3), new V(0.3, 2.02, 0.3)); else if (act) { const m = act.mesh; m.skeleton.update(); m.computeBoundingBox(); box.copy(m.boundingBox).applyMatrix4(m.matrixWorld); } else box.setFromObject(ob);

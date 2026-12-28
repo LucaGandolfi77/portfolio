@@ -3,152 +3,10 @@
     blender -b --factory-startup -P blender/world.py -- <out dir> mondo|oggetti|stanza [--shots <dir>]
 """
 import os
-import random
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *  # noqa: E402,F403
-
-R = random.Random(7)
-WOOD, PALE, DARKW = '#8a6547', '#b99a72', '#5b4231'
-THATCH, THATCH2 = '#c9a766', '#96774a'
-SALT, OCHRE, RED, TEAL, PLUM, OLIVE, NAVY = '#efe9dc', '#dba24a', '#b4472f', '#2f6f73', '#7a5c86', '#5c7a45', '#3d4a63'
-GLASS = ['#6fb7a6', '#4f86a8', '#d8b45c', '#c9674a', '#8fbf7c']
-
-
-def streak(k=14, amt=.12, axis='y'):
-    def f(p, n, c):
-        v = {'x': p.x, 'y': p.y, 'z': p.z}[axis]
-        q = math.sin(v * k * 3.1 + math.sin(p.x * 9 + p.z * 7) * 2) * .6 + math.sin((p.x * 1.3 + p.z) * k * 2.3 + v * 3) * .4
-        return tuple(x * (1 + amt * q) for x in c)
-    return f
-
-
-def fade(a, b, y0, y1):
-    a, b = rgb(a), rgb(b)
-
-    def f(p, n, c):
-        t = max(0, min(1, (p.y - y0) / (y1 - y0)))
-        k = 1 + .05 * math.sin(p.x * 31 + p.y * 17) * math.sin(p.z * 27)
-        return tuple(x * k for x in mix(a, b, t))
-    return f
-
-
-def M(name):
-    m = Model(name)
-    m.bone('root', (0, 0, 0))
-    return m
-
-
-def plank(m, a, b, w, h, col, **k):
-    """A board from a to b (centre line)."""
-    a, b = Vector(a), Vector(b)
-    d = b - a
-    yaw = math.degrees(math.atan2(d.x, d.z))
-    pit = -math.degrees(math.atan2(d.y, math.hypot(d.x, d.z)))
-    k.setdefault('paint', streak(7, .1, 'x'))
-    m.box('root', tuple((a + b) / 2), (w, h, d.length), col, r3=(pit, yaw, 0), bevel=k.pop('bevel', .012), **k)
-
-
-def thatch(m, c, w, d, y0, h, ridge=.5, col=THATCH, tiers=3, over=.42, yaw=0):
-    """Steep reed roof with rounded ends, laid in overlapping tiers, as on the lagoon's fishing huts."""
-    e = Ellip((c[0], 0, c[2]), 1, (0, yaw, 0))
-    n = 28
-
-    def ring(bm, t, grow=0.0):
-        # t 0 = eaves, 1 = ridge; the profile is slightly concave
-        q = t ** .88
-        a = (w / 2 + over) * (1 - q) + (w / 2 * ridge) * q + grow
-        b = (d / 2 + over) * (1 - q) + .1 * q + grow
-        y = c[1] + y0 + h * t - (.05 if grow else 0)
-        out = []
-        for i in range(n):
-            u = math.tau * i / n
-            cu, su = math.cos(u), math.sin(u)
-            ex = 2 / (3.6 - 1.4 * q)
-            x = a * math.copysign(abs(cu) ** ex, cu)
-            z = b * math.copysign(abs(su) ** ex, su)
-            sag = .05 * math.sin(u * 3 + t * 5) * (1 - t)
-            p = e.m @ Vector((x, 0, z))
-            out.append(bm.verts.new(V((p.x + e.c.x, y + sag, p.z + e.c.z))))
-        return out
-
-    def build(bm):
-        for k in range(tiers):
-            t0, t1 = k / tiers, min(1, (k + 1) / tiers + .04)
-            rs = [ring(bm, t0, .0), ring(bm, t0, .1), ring(bm, t0 + (t1 - t0) * .5, .055), ring(bm, t1, .0)]
-            for r0, r1 in zip(rs, rs[1:]):
-                for i in range(n):
-                    j = (i + 1) % n
-                    bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-        top = ring(bm, 1.0)
-        bm.faces.new(top)
-        low = ring(bm, 0.0)
-        bm.faces.new(low[::-1])
-    a, b = rgb(col), rgb(THATCH2)
-
-    def pt(p, nn, cc):
-        t = (p.y - c[1] - y0) / h
-        k = math.sin(math.atan2(p.x - c[0], p.z - c[2]) * 46 + p.y * 3) * .09 + math.sin(math.atan2(p.x - c[0], p.z - c[2]) * 23) * .05
-        f = (t * tiers) % 1
-        return tuple(x * (1 + k) for x in mix(b, a, min(1, .25 + f * 1.1)))
-    m.part('root', col, build, paint=pt)
-    # ridge: a bundled roll tied at intervals
-    rl = w / 2 * ridge
-    pts = [e.m @ Vector((x, c[1] + y0 + h + .02 + .05 * abs(x) / max(rl, .1), 0)) + Vector((e.c.x, 0, e.c.z)) for x in (-rl - .22, -rl * .5, 0, rl * .5, rl + .22)]
-    m.tube('root', pts, [.1, .15, .15, .15, .1], THATCH2, sides=9, paint=streak(20, .15, 'x'))
-    for x in (-rl * .7, 0, rl * .7):
-        p = e.m @ Vector((x, 0, 0)) + Vector((e.c.x, 0, e.c.z))
-        m.lathe('root', (p.x, c[1] + y0 + h + .03, p.z), [(.165, -.035), (.17, 0), (.165, .035)], RED, r3=(0, yaw, 90), sides=10, cap=False)
-
-
-def window(m, at, yaw, w=.55, h=.6, shutter=TEAL, lit=True):
-    e = Ellip(at, 1, (0, yaw, 0))
-    P = lambda x, y, z: tuple(e.m @ Vector((x, y, z)) + e.c)  # noqa: E731
-    m.box('root', P(0, 0, 0), (w, h, .06), '#ffd58a' if lit else '#6d8a92', r3=(0, yaw, 0), bevel=0, flag=.5 if lit else 1)
-    for x in (-w / 2, 0, w / 2):
-        m.box('root', P(x, 0, .02), (.05, h + .06, .07), PALE, r3=(0, yaw, 0), bevel=.006)
-    for y in (-h / 2, h / 2):
-        m.box('root', P(0, y, .025), (w + .12, .06, .09), PALE, r3=(0, yaw, 0), bevel=.006)
-    for sx in (-1, 1):
-        m.box('root', P(sx * (w / 2 + .19), 0, .05), (.3, h + .04, .035), shutter, r3=(0, yaw - sx * 14, 0), bevel=.008, paint=streak(9, .1))
-
-
-def door(m, at, yaw, col, w=.85, h=1.55):
-    e = Ellip(at, 1, (0, yaw, 0))
-    P = lambda x, y, z: tuple(e.m @ Vector((x, y, z)) + e.c)  # noqa: E731
-    m.box('root', P(0, h / 2, 0), (w, h, .07), col, r3=(0, yaw, 0), bevel=.01, paint=streak(6, .1, 'x'))
-    for sx in (-1, 1):
-        m.box('root', P(sx * w / 2, h / 2, .02), (.09, h + .08, .1), PALE, r3=(0, yaw, 0), bevel=.01)
-    m.box('root', P(0, h + .03, .03), (w + .24, .11, .13), PALE, r3=(0, yaw, 0), bevel=.012)
-    for y in (.4, 1.15):
-        m.box('root', P(0, y, .045), (w * .9, .08, .02), DARKW, r3=(0, yaw, 0), bevel=.004)
-    m.egg('root', P(w * .32, .78, .07), (.035, .035, .035), OCHRE, seg=7, rings=5)
-    m.box('root', P(0, .03, .3), (w + .3, .1, .5), '#a39a8a', r3=(0, yaw, 0), bevel=.025)
-
-
-def casone(name, w, d, wall, accent, roof=THATCH, h=3.1, extra=None, windows=(( -1, 0), (1, 0)), lit=True, ridge=.5):
-    m = M(name)
-    m.box('root', (0, .06, 0), (w + .3, .34, d + .3), '#9a8f80', bevel=.05, paint=streak(5, .08, 'x'))
-    m.box('root', (0, 1.05, 0), (w, 1.9, d), wall, bevel=.05, paint=fade('#%02x%02x%02x' % tuple(int(int(wall[i:i + 2], 16) * .74) for i in (1, 3, 5)), wall, .1, 1.1))
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            m.tube('root', [(sx * w / 2, .1, sz * d / 2), (sx * w / 2, 2.05, sz * d / 2)], .085, WOOD, sides=7)
-    for sz in (-1, 1):
-        m.tube('root', [(-w / 2 - .1, 1.98, sz * d / 2), (w / 2 + .1, 1.98, sz * d / 2)], .08, WOOD, sides=7)
-    thatch(m, (0, 0, 0), w, d, 1.9, h, ridge, roof)
-    door(m, (0, .16, d / 2 + .02), 0, accent)
-    for sx, _ in windows:
-        window(m, (sx * w * .33, 1.2, d / 2 + .02), 0, w=.42, h=.5, shutter=accent, lit=lit)
-    window(m, (w / 2 + .02, 1.2, 0), 90, shutter=accent, lit=lit)
-    if extra:
-        extra(m, w, d)
-    return m
-
-
-def chimney(m, x, z, y0, y1, r=.2, col='#a8543a', cap='#5b4231'):
-    m.lathe('root', (x, 0, z), [(r * 1.15, y0), (r, y0 + .4), (r * .92, y1 - .2), (r * 1.25, y1 - .12), (r * 1.25, y1), (r * .7, y1)], col, sides=10, paint=lambda p, n, c: tuple(q * (1 + .1 * math.sin(p.y * 42)) for q in c))
-    m.lathe('root', (x, y1 + .12, z), [(r * 1.4, 0), (r * 1.1, .1), (0, .28)], cap, sides=10)
-
+from parts import *  # noqa: E402,F403
+from outer import *  # noqa: E402,F403
 
 def casa():
     def x(m, w, d):
@@ -181,25 +39,6 @@ def casaide():
         m.tube('root', [(-w / 2 - .5, 2.05, -1.1), (-w / 2 - .5, 2.05, .6)], .04, PALE, sides=6)
         net(m, (-w / 2 - .5, 2.02, -.25), 1.25, 1.5, 90)
     return casone('casaide', 3.8, 3.3, '#e6d3d2', PLUM, extra=x, h=2.8)
-
-
-def net(m, at, w, h, yaw, col='#d2c4a0', n=6):
-    """Hanging net: a sagging lattice of flat strands."""
-    e = Ellip(at, 1, (0, yaw, 0))
-    sag = lambda u, v: Vector(((u - .5) * w * (1 - .18 * v), -h * v * (1 - .25 * math.cos(u * 6.28)) , .09 * math.sin(u * 9 + v * 5)))  # noqa: E731
-    for i in range(n + 1):
-        for s in (1, -1):
-            pts = []
-            for k in range(6):
-                v = k / 5
-                u = i / n + s * v * .5
-                if -0.01 <= u <= 1.01:
-                    pts.append(tuple(e.m @ sag(u, v) + e.c))
-            if len(pts) > 1:
-                m.tube('root', pts, .012, col, sides=3, flag=.75, smooth=False)
-    for i in range(4):
-        p = e.m @ sag(i / 3, 0) + e.c
-        m.egg('root', tuple(p), (.05, .06, .05), RED if i % 2 else OCHRE, seg=7, rings=5)
 
 
 def casamirta():
@@ -260,24 +99,40 @@ def casanives():
 
 def chiusa():
     m = M('chiusa')
-    stone = lambda p, n, c: tuple(q * (1 + .08 * math.sin(math.floor(p.y * 3.2) * 2.4 + math.floor(p.x * 1.6 + (math.floor(p.y * 3.2) % 2) * .5) * 3.7) - (.18 if (p.y * 3.2) % 1 < .12 else 0)) for q in c)  # noqa: E731
     for sx in (-1, 1):
-        m.box('root', (sx * 2.35, .4, 0), (1.7, 5.6, 2.5), '#c9bda6', bevel=.06, paint=stone)
-        m.box('root', (sx * 2.35, 3.25, 0), (1.95, .2, 2.75), '#a39a8a', bevel=.05)
+        blocks(m, (sx * 2.35, -2.4, 0), (1.74, 5.6, 2.54), '#cdc1aa', course=.4, length=.72, seed=3 + sx, green=.1, out=.035)
+        m.box('root', (sx * 2.35, 3.25, 0), (2.0, .2, 2.8), '#a39a8a', bevel=.05)
+        for a in (-1, 1):
+            for b in (-1, 1):
+                m.box('root', (sx * 2.35 + a * .85, 3.02, b * 1.2), (.2, .26, .2), '#b5ab99', bevel=.03)
         thatch(m, (sx * 2.35, 0, 0), 1.5, 2.2, 3.3, 1.5, .25, tiers=2, over=.3)
-        window(m, (sx * 2.35, 2.35, 1.27), 0, w=.4, h=.5, shutter=RED)
+        window(m, (sx * 2.35, 2.35, 1.31), 0, w=.4, h=.5, shutter=RED)
     m.box('root', (0, 3.05, 0), (3.2, .4, .7), WOOD, bevel=.04, paint=streak(5, .12, 'y'))
-    m.box('root', (0, .1, -.5), (3.1, 3.4, .22), '#7a5538', bevel=.02, paint=streak(5, .16, 'x'))  # the gate
+    for i in range(8):  # the gate, board by board
+        m.box('root', (-1.365 + i * .39, .1, -.5 + .012 * (i % 2)), (.375, 3.4, .2), '#7a5538', bevel=.01, paint=lambda p, n, c, i=i: mix(tuple(x * (.85 + .3 * grit(i, 2)) for x in c), rgb('#4d5a3c'), max(0, min(.7, .3 - p.y * .6))))
     for y in (-.8, .4, 1.4):
         m.box('root', (0, y, -.36), (3.1, .2, .1), DARKW, bevel=.02)
+        for i in range(8):
+            m.egg('root', (-1.365 + i * .39, y, -.3), (.035, .035, .025), '#6d6a68', seg=6, rings=4)
     for sx in (-1, 1):
         m.box('root', (sx * .9, 1.9, -.4), (.16, 2.4, .14), '#4b5054', bevel=.02)
-    m.box('root', (0, 1.02, 1.0), (3.4, .16, 1.9), PALE, bevel=.02, paint=streak(4, .12, 'x'))  # walkway
-    # wheel stand, painted level marks on the right pier
+        for i in range(9):  # rack teeth
+            m.box('root', (sx * .9 + .1, .9 + i * .24, -.4), (.07, .1, .12), '#6d6a68', bevel=0)
+        m.lathe('root', (sx * .9 + .3, 2.75, -.4), [(.2, -.05), (.22, 0), (.2, .05), (.06, .06)], '#4b5054', r3=(90, 0, 0), sides=12)
+    m.tube('root', [(-1.2, 2.75, -.4), (1.35, 2.75, -.4)], .05, '#5a5e60', sides=7)
+    for i in range(12):
+        m.box('root', (-1.56 + i * .284, 1.02, 1.0), (.268, .12, 1.9), [PALE, '#a98a64', '#c2a47e'][i % 3], bevel=.01, paint=streak(4, .12, 'z'))
+    for z in (.3, 1.8):
+        m.box('root', (0, .9, z), (3.4, .16, .14), WOOD, bevel=.02)
+    for sx in (-1, 1):  # rope rail
+        m.tube('root', [(sx * 1.45, 1.0, 1.85), (sx * 1.45, 1.85, 1.85)], .05, WOOD, sides=7)
     m.box('root', (0, 1.75, .95), (.34, 1.4, .3), '#4b5054', bevel=.04)
+    m.box('root', (0, 1.14, .95), (.56, .16, .5), '#5a5e60', bevel=.04)
     m.tube('root', [(0, 2.35, .7), (0, 2.35, 1.3)], .07, '#c0934a', sides=9)
     for i, c in enumerate(('#dba24a', '#6fb7a6', '#2f6f73')):
-        m.box('root', (1.62, .1 + i * .85, 1.27), (.22, .8, .03), c, bevel=.005)
+        m.box('root', (1.62, .1 + i * .85, 1.32), (.22, .8, .03), c, bevel=.005)
+        for k in range(3):
+            m.box('root', (1.62 + .03, -.15 + i * .85 + k * .25, 1.34), (.12, .025, .012), SALT, bevel=0)
     return m
 
 
@@ -344,12 +199,19 @@ def lavagna():
 
 def bricola():
     m = M('bricola')
-    pt = fade('#4a4038', '#8d7354', .0, 1.8)
+    pt = fade('#3d3a30', '#957a5a', -.2, 1.5)
     for i in range(3):
         a = math.tau * i / 3 + .3
-        m.tube('root', [(math.sin(a) * .42, -2.4, math.cos(a) * .42), (math.sin(a) * .16, 1.7 + .24 * i, math.cos(a) * .16)], [.13, .115], '#8d7354', sides=8, paint=pt)
-        m.egg('root', (math.sin(a) * .155, 1.72 + .24 * i, math.cos(a) * .155), (.115, .07, .115), SALT, seg=8, rings=5)
-    m.lathe('root', (0, 1.25, 0), [(.3, -.07), (.32, 0), (.3, .07)], '#4b5054', sides=12, cap=False)
+        top = 1.7 + .24 * i
+        m.tube('root', [(math.sin(a) * .42, -2.4, math.cos(a) * .42), (math.sin(a) * .3, -.3, math.cos(a) * .3), (math.sin(a) * .25, .35, math.cos(a) * .25), (math.sin(a) * .16, top, math.cos(a) * .16)], [.14, .125, .105, .125], '#8d7354', sides=9, paint=lambda p, n, c: tuple(x * (1 + .16 * (grit(round(math.atan2(p.x, p.z) * 9), i) - .5)) for x in pt(p, n, c)))
+        m.lathe('root', (math.sin(a) * .155, top - .03, math.cos(a) * .155), [(.135, -.08), (.14, 0), (.11, .07), (0, .1)], SALT, sides=9)
+        for k in range(5):  # mussels at the tide line
+            b = a + k * 1.3
+            m.egg('root', (math.sin(a) * .27 + math.sin(b) * .11, -.1 + .1 * (k % 3), math.cos(a) * .27 + math.cos(b) * .11), (.05, .06, .05), ['#2f3a4a', '#55603c', '#d8d2c4'][k % 3], seg=5, rings=3, smooth=False)
+    for y in (1.12, 1.27):
+        m.lathe('root', (0, y, 0), [(.31, -.045), (.34, 0), (.31, .045)], '#4b5054', sides=12, cap=False)
+    m.lathe('root', (.02, .72, 0), [(.29, -.05), (.33, -.02), (.33, .03), (.29, .05)], '#d2c4a0', sides=12, cap=False)
+    m.tube('root', [(.3, .72, .08), (.38, .3, .14), (.34, -.2, .2)], .02, '#d2c4a0', sides=5)
     return m
 
 
@@ -413,35 +275,6 @@ def palo():
     return m
 
 
-def blade(bm, x, z, h, w, lean, yaw, y0=0.0, seg=3):
-    a = math.radians(yaw)
-    dx, dz = math.sin(a), math.cos(a)
-    prev = None
-    for i in range(seg + 1):
-        t = i / seg
-        ww = w * (1 - t) ** .7 + .001
-        cx, cz, cy = x + dx * lean * t * t, z + dz * lean * t * t, y0 + h * t * (1 - .12 * t)
-        cur = (bm.verts.new(V((cx - dz * ww, cy, cz + dx * ww))), bm.verts.new(V((cx + dz * ww, cy, cz - dx * ww))))
-        if prev:
-            bm.faces.new((prev[0], prev[1], cur[1], cur[0]))
-        prev = cur
-
-
-def bothsides(bm):
-    fs = [tuple(f.verts) for f in bm.faces]
-    dup = {v: bm.verts.new(v.co) for v in bm.verts[:]}
-    for f in fs:
-        bm.faces.new([dup[v] for v in reversed(f)])
-
-
-def foliage(m, make, a, b, h):
-    """Blades that move with the wind (alpha .75), normals up so that they take light like the ground."""
-    bm = bmesh.new()
-    make(bm)
-    bm.normal_update()
-    m.parts.append((bm, 'root', rgb(a), 0, .75, True, fade(a, b, 0, h), None))
-
-
 def cannaciuffo(name='canne', n=13, h=2.1, plumes=5):
     m = M(name)
 
@@ -499,25 +332,39 @@ def zostera():
 
 def tamerice():
     m = M('tamerice')
-    m.tube('root', [(0, -.2, 0), (.1, .6, 0), (.35, 1.3, .05), (.75, 1.95, .05)], [.17, .13, .1, .06], '#6d5546', sides=8, paint=streak(9, .15))
-    m.tube('root', [(.2, .9, 0), (-.05, 1.5, -.15), (.1, 2.1, -.25)], [.08, .06, .03], '#6d5546', sides=6)
-    for (x, y, z, r) in ((.95, 2.2, .1, .72), (.35, 2.5, -.25, .66), (1.45, 1.95, -.1, .5), (.55, 2.1, .5, .52), (-.1, 2.1, .1, .42)):
-        m.egg('root', (x, y, z), (r * 1.2, r * .62, r * .9), '#8fa36a', r3=(0, 0, -14), seg=13, rings=9, flag=.75, paint=lambda p, n, c, y=y, r=r: tuple(q * (1 + .1 * math.sin(p.x * 23 + p.z * 19) * math.sin(p.y * 21)) for q in mix(rgb('#6a7f4c'), rgb('#c79aa0'), max(0, min(1, (p.y - y + r * .5) / r * .75)))))
+    m.tube('root', [(0, -.2, 0), (.1, .6, 0), (.35, 1.3, .05), (.75, 1.95, .05)], [.19, .14, .1, .06], '#6d5546', sides=9, paint=streak(9, .22))
+    m.tube('root', [(.2, .9, 0), (-.05, 1.5, -.15), (.1, 2.1, -.25)], [.09, .06, .03], '#6d5546', sides=7)
+    m.tube('root', [(.3, 1.2, .03), (.4, 1.7, .35), (.55, 2.0, .55)], [.06, .045, .02], '#6d5546', sides=6)
+    for i, (x, y, z, r) in enumerate(((.95, 2.2, .1, .72), (.35, 2.5, -.25, .66), (1.45, 1.95, -.1, .5), (.55, 2.1, .5, .52), (-.1, 2.1, .1, .42))):
+        crown(m, (x, y, z), (r * 1.15, r * .66, r * .92), ['#5f7548', '#8fa36a', '#b3a97c', '#cf9fa8'], n=round(90 * r), size=.21, inner='#5d7046', seed=i, droop=.45, long=1.7)
     return m
 
 
 def pioppo():
     m = M('pioppo')
-    m.tube('root', [(0, -.2, 0), (.03, 1.6, 0), (0, 4.5, 0)], [.15, .11, .04], '#a59a88', sides=8, paint=streak(5, .2))
-    for i, (y, r, h) in enumerate(((2.2, .55, 1.0), (3.3, .62, 1.2), (4.5, .5, 1.2), (5.5, .3, .9))):
-        m.egg('root', (.09 * math.sin(i * 2), y, .09 * math.cos(i * 2)), (r, h, r), '#8c9a4e', seg=12, rings=9, flag=.75, paint=lambda p, n, c: tuple(q * (1 + .12 * math.sin(p.x * 21 + p.y * 9) * math.sin(p.z * 19 + p.y * 13)) for q in mix(rgb('#5f7440'), rgb('#b9b25c'), max(0, min(1, (p.y - 1.6) / 4.4)))))
+    m.tube('root', [(0, -.2, 0), (.03, 1.6, 0), (0, 4.6, 0)], [.17, .12, .04], '#a59a88', sides=9, paint=streak(5, .28))
+    for i in range(6):
+        a, y = i * 2.4, 1.35 + i * .5
+        m.tube('root', [(0, y, 0), (math.sin(a) * .28, y + .5, math.cos(a) * .28)], [.05, .02], '#9a8f7c', sides=5)
+    for i, (y, r, h) in enumerate(((2.25, .56, .95), (3.3, .64, 1.1), (4.45, .54, 1.1), (5.5, .33, .9))):
+        crown(m, (.1 * math.sin(i * 2), y, .1 * math.cos(i * 2)), (r, h, r), ['#566b3a', '#7f8f48', '#a3a552', '#c6bd68'], n=[62, 74, 60, 38][i], size=.24, inner='#5a6e3c', seed=i * 3 + 1, long=1.5)
     return m
 
 
 def sasso():
     m = M('sasso')
-    for c, r in (((0, .12, 0), (.42, .3, .34)), ((.36, .06, .16), (.2, .16, .19)), ((-.3, .03, .2), (.15, .1, .14))):
-        m.egg('root', c, r, '#a8a295', r3=(10, 30, 8), seg=7, rings=5, smooth=False, paint=fade('#7f8478', '#c4bdac', 0, .35))
+
+    def rock(c, r, s):
+        def b(bm):
+            for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)['verts']:
+                n = v.co.normalized()
+                k = .78 + .34 * grit(round(n.x * 2.2), round(n.y * 2.2), round(n.z * 2.2) + s)
+                v.co = V((c[0] + n.x * r[0] * k, c[1] + n.z * r[1] * k, c[2] - n.y * r[2] * k))
+        m.part('root', '#a8a295', b, smooth=False, paint=by_face(lambda p, n, cc: mix(mix(rgb('#7c8276'), rgb('#cbc4b4'), max(0, min(1, p.y / .4))), rgb('#8c9458'), .55 if n.y > .75 and grit(round(p.x * 4), round(p.z * 4)) > .5 else 0)))
+    rock((0, .12, 0), (.5, .36, .42), 1)
+    rock((.42, .06, .2), (.25, .2, .24), 2)
+    rock((-.38, .03, .22), (.19, .13, .18), 3)
+    m.egg('root', (.1, .03, .42), (.09, .05, .07), '#b8b1a2', seg=6, rings=4, smooth=False)
     return m
 
 
@@ -966,12 +813,12 @@ def stanza():
 SETS = {
     'mondo': [casa, posta, casaide, casamirta, casabruna, forno, casanives, chiusa, ruota, relitto, pozzo, lavagna, bricola, barca, lambda: barca('barcaposta', RED, SALT), passerella, palo, cannaciuffo, erbetta, salicornia,
               lambda: fiorito('limonio', '#76905a', '#a884cc'), lambda: fiorito('astro', '#6f8a55', '#b59ad8', .5, 5, 6, '#e8c65a'), zostera, tamerice, pioppo, sasso, tavolata, ortosalato, campana,
-              g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume],
+              g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER,
     'oggetti': [o_sedia, o_tavolino, o_stuoia, o_cassetta, o_staccionata, o_lampadasale, o_sale, o_scaffale, o_panca, o_boa, o_posatoio, o_banderuola, o_banderuola_p, o_amaca, o_stendino, o_paravento, o_vaso, o_orcio,
-                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale],
+                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS,
     'stanza': [stanza]
 }
-LEAFY = {'canne', 'erbetta', 'zostera'}
+LEAFY = {'canne', 'erbetta', 'zostera', 'pannocchia', 'cespuglio'}
 
 
 def main():
@@ -980,12 +827,15 @@ def main():
     shots = args[args.index('--shots') + 1] if '--shots' in args else None
     reset()
     obs = []
+    only = args[args.index('--only') + 1].split(',') if '--only' in args else None
     for f in SETS[which]:
         m = f()
+        if only and m.name not in only:
+            continue
         ob = m.build(False)
         big = max(ob.dimensions)
         if m.name not in LEAFY:
-            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=m.name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella'), strength=.7)
+            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=m.name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella', 'diga', 'porta', 'vela', 'campanone', 'barilotti', 'retona'), strength=.7)
         print(f'{m.name}: {len(ob.data.polygons)} tris')
         obs.append(ob)
     if shots:
@@ -1002,4 +852,5 @@ def main():
     bpy.ops.export_scene.gltf(filepath=f'{out}/{which}.raw.glb', export_format='GLB', use_selection=True, export_animations=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_yup=True, export_texcoords=False)
 
 
-main()
+if __name__ == '__main__':
+    main()
