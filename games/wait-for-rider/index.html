@@ -1,92 +1,50 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wait for Rider Simulator</title>
+<meta name="description" content="Dinner arrives in two minutes, and has for a while. A comic night of suspense in a small apartment building: nothing happens while you look at it. Twelve endings, Italian and English, offline.">
+<meta name="theme-color" content="#0a0a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wait for Rider">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Your order is on its way. Probably. A first-person thriller-comedy about waiting for a delivery rider.">
-<title>Wait for Rider Simulator</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script type="module" crossorigin src="./assets/index-B331VtE1.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BPkNn7-n.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./css/attesa.css">
+<link rel="modulepreload" href="./js/attesa.js">
 </head>
-<body>
-<canvas id="gl"></canvas>
-<div id="vignette"></div>
-<div id="dark"></div>
-<div id="labels"></div>
+<body data-screen="load">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="vig" aria-hidden="true"></div>
+<div id="lens" aria-hidden="true"><svg id="eye" viewBox="0 0 200 200" hidden><defs><radialGradient id="g1"><stop offset=".25" stop-color="#8a7038"/><stop offset=".8" stop-color="#4a3a1c"/><stop offset="1" stop-color="#1d1509"/></radialGradient><radialGradient id="g2"><stop offset=".5" stop-color="#efe4d0"/><stop offset="1" stop-color="#a98d7d"/></radialGradient><radialGradient id="g3"><stop offset=".3" stop-color="#c08f72"/><stop offset="1" stop-color="#4b2c25"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#g3)"/><path d="M8 104Q100 18 192 104 100 172 8 104z" fill="url(#g2)"/><g fill="none" stroke="#b5533f" stroke-width="1" opacity=".5"><path d="M20 104q18-3 26 4M182 104q-16-6-28 2M34 92q12 2 18 9"/></g><circle cx="102" cy="98" r="40" fill="url(#g1)"/><circle cx="102" cy="98" r="17" fill="#080606"/><circle cx="116" cy="82" r="7" fill="#fff" opacity=".9"/><path d="M8 104Q100 18 192 104" fill="none" stroke="#3a211b" stroke-width="7"/><g id="lid"><path d="M0-40h200v144Q100 150 0 104z" fill="#ad7c62"/><path d="M0 104q100 46 200 0" fill="none" stroke="#2c1914" stroke-width="6"/></g></svg></div>
+<div id="marks" aria-hidden="true"></div>
+<p id="see" aria-hidden="true"></p>
 
-<div id="hud" class="hidden">
-  <div id="clock">23:47</div>
-  <div id="loc">HOME</div>
-  <div id="bars">
-    <div class="bar"><span>🍕</span><i><b id="b-hunger"></b></i></div>
-    <div class="bar"><span>😱</span><i><b id="b-fear"></b></i></div>
-    <div class="bar"><span>🫥</span><i><b id="b-dignity"></b></i></div>
-  </div>
-  <button id="phonebtn" aria-label="Open phone">📱<em id="batt">100%</em></button>
-</div>
-<div id="toast"></div>
+<main id="game">
+  <header id="top">
+    <div id="now"><b id="clock">23:47</b><span id="where"></span></div>
+    <ul id="body"><li id="mH"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21v-7c-3 0-3-11 0-11z"/></svg><i><b></b></i><span class="sr"></span></li><li id="mF"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 6 12 6s9.500 6 9.500 6S18 18 12 18s-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg><i><b></b></i><span class="sr"></span></li><li id="mD"><svg viewBox="0 0 24 24"><path d="M9 3h6v9l5 4a3 3 0 0 1-3 5h-3c-2 0-5-3-5-6zM9 7h6"/></svg><i><b></b></i><span class="sr"></span></li></ul>
+    <button class="ic" id="bPause"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </header>
+  <button id="cue" hidden><svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg><span></span><i></i></button>
+  <p id="cap" aria-live="polite"></p>
+  <p id="say" role="status"></p>
+  <nav id="bar"><button class="ic" id="bL"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bAct"></button><button class="ic" id="bR"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="ic" id="bPhone"><svg viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.200"/><path d="M11 18.500h2"/></svg><em id="batt"></em></button></nav>
+  <nav id="list" class="sr-focus"></nav>
+</main>
 
-<div id="peep" class="hidden">
-  <div id="peeplens"><div id="peepscene"></div></div>
-  <p id="peepcap"></p>
-  <button id="peepclose" class="btn">Step back</button>
-</div>
-
-<div id="phone" class="hidden">
-  <div class="phone-head"><strong>FameZero</strong><span id="phone-batt">100%</span><button id="phoneclose" aria-label="Close">✕</button></div>
-  <canvas id="map" width="320" height="190"></canvas>
-  <div id="eta"></div>
-  <div id="status"></div>
-  <div id="chat"></div>
-  <button id="cancelbtn" class="btn danger">Cancel order</button>
-</div>
-
-<div id="event" class="hidden">
-  <div id="ev-timer"><i></i></div>
-  <p id="ev-text"></p>
-  <div id="ev-choices"></div>
-</div>
-
-<div id="title">
-  <div class="inner">
-    <div class="pin">📍</div>
-    <h1>WAIT FOR<br>RIDER<br><span>SIMULATOR</span></h1>
-    <p class="sub">Your order is arriving in <b>2 minutes</b>.<br>It has been 2 minutes for a while.</p>
-    <button id="start" class="btn primary">Place order</button>
-    <button id="endbook" class="btn ghost">Endings log <span id="endcount"></span></button>
-    <p class="hint">Drag to look around · tap the glowing labels · headphones recommended</p>
-  </div>
-</div>
-
-<div id="log" class="hidden"><div class="inner"><h2>Endings log</h2><div id="loglist"></div><button id="logclose" class="btn">Back</button></div></div>
-
-<div id="ending" class="hidden">
-  <div class="receipt">
-    <div class="r-top">FAMEZERO</div>
-    <div class="r-emoji" id="r-emoji"></div>
-    <h2 id="r-title"></h2>
-    <p id="r-text"></p>
-    <hr>
-    <table>
-      <tr><td>Waited</td><td id="r-wait"></td></tr>
-      <tr><td>Peak fear</td><td id="r-fear"></td></tr>
-      <tr><td>Dignity left</td><td id="r-dig"></td></tr>
-      <tr><td>Rating</td><td id="r-stars"></td></tr>
-    </table>
-    <p class="review" id="r-review"></p>
-    <div class="r-btns">
-      <button id="r-share" class="btn">Share receipt</button>
-      <button id="r-again" class="btn primary">Order again</button>
-    </div>
-  </div>
-</div>
-
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shX"><b id="shW"></b><div id="shX" tabindex="-1"></div><div id="shC"></div></section>
+<section id="peep" role="dialog" aria-modal="true" aria-labelledby="pX"><p id="pX" tabindex="-1"></p><button id="pB"></button></section>
+<section id="phone" role="dialog" aria-modal="true" aria-labelledby="phE"><div class="ph"><header><b>Quasilì</b><span id="phT"></span><span id="phB"></span></header><canvas id="map" width="600" height="420"></canvas><div class="eta"><small id="phA"></small><h2 id="phE" tabindex="-1"></h2><p id="phS"></p></div><ul id="phM"></ul><div class="row"><button id="phZ"></button><button id="phC" class="danger"></button></div><button id="phX" class="main"></button></div></section>
+<section id="pad" role="dialog" aria-modal="true" aria-labelledby="pdT"><h2 id="pdT" tabindex="-1"></h2><p id="pdP"></p><output id="pdO"></output><div id="pdK"></div><button id="pdN"></button></section>
+<section id="paper" role="dialog" aria-modal="true" aria-labelledby="rcT"></section>
+<section id="page" role="dialog" aria-modal="true" aria-labelledby="pgT"></section>
+<section id="title"><header><h1>Wait for <br>Rider</h1><p id="tTag"></p></header><nav id="tNav"></nav></section>
+<div id="load" role="status"><i></i><p></p><button hidden></button></div>
+<div id="fade" aria-hidden="true"></div>
+<script type="module" src="./js/attesa.js"></script>
 </body>
 </html>
