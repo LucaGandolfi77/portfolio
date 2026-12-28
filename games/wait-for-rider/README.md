@@ -1,9 +1,9 @@
 # 🛵 Wait for Rider Simulator
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-28
 
 ## Stato del progetto
 
@@ -11,51 +11,39 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-> *"Your order is arriving in 2 minutes."* It has been 2 minutes for a while.
+> *"Il tuo ordine arriva tra 2 minuti."* Da un po'.
 
-A first-person 3D thriller-comedy PWA for mobile. You order food. A rider called Gennaro (4.9 ★) is on his way.
-You wait — at home or downstairs — while things get strange, and you make choices that are scary, silly, or both.
+A comic night of suspense in a small apartment building, in first person. You ordered dinner. A rider called Gennaro (4.9 ★) is two minutes away. The app **Quasilì** says so, and its assistant Zeno agrees.
 
-**Phase 1 prototype** — playable end-to-end: 2 locations, 16 events, 9 endings, FameZero tracking phone, offline PWA.
+**The one rule: if you watch it, it won't happen.** The pot does not boil, the chair does not move and the minutes do not pass while they are in view. Turn away, listen, answer, cook, look through the peephole, and go down in your socks if you must.
 
-## Play / develop
-```bash
-npm install
-npm run dev        # http://localhost:5173 (also on your LAN, to test on a phone)
-npm run build      # outputs dist/
-```
-Deploy: copy `dist/` to `portfolio/games/wait-for-rider/` (the build uses relative paths, so any subfolder works).
+- 34 events, 12 clues that stay on the fridge from one night to the next, 12 endings, and a mystery with an answer
+- a night lasts about 8 to 12 minutes and changes every time (seeded)
+- flat, stairwell, street and puppets modelled in Blender, with baked light that can be switched lamp by lamp
+- all sound is synthesised, with captions that say where it comes from
+- Italian and English, offline, one thumb, keyboard and screen reader; longer or unlimited answer times, gentler scares, less motion
 
-## How it works
+Contains no real brand. `docs/SPOILER.md` tells the whole story: read it last.
+
+## How it is made
+
+No build step: ES modules and a vendored three.js.
+
 | Path | What |
 |---|---|
-| `src/world.js` | 3D scenes (Three.js). Interactive objects are tagged with `userData.hotspot` |
-| `src/game.js` | State (hunger / fear / dignity / battery), event scheduler, endings |
-| `src/events.json` | **All story content.** Add an event here — no engine code needed |
-| `src/endings.json` | Endings and their receipts |
-| `src/phone.js` | In-game FameZero app: map, ETA, chat |
-| `src/audio.js` | Procedural sound (no audio files) |
-| `src/tween.js` | Hand-rolled tweening; all animation is JS-driven |
-| `public/sw.js` | Offline-first service worker (bump `VERSION` on release) |
+| `js/sim/night.js` | the rules: one seeded night, no DOM and no clock |
+| `js/data/story.js` | every text, `[italiano, english]` |
+| `js/view/` | stage, puppets (12 poses a second), the one shader, the model reader |
+| `js/attesa.js` | screen, hands and sound around the rules |
+| `js/audio.js` | all sounds |
+| `js/store.js` | save `wfr.save.v2`; reads the endings found in 0.1.0 |
+| `blender/` | scripts that rebuild every model: `blender/build.sh [home stairs street people]` |
 
-### Writing an event
-```json
-{
-  "id": "my_event", "loc": "home", "min": 10, "need": ["some_flag"],
-  "text": "Something happens.", "sfx": "buzz",
-  "choices": [
-    { "label": "Do X", "fx": { "fear": 8, "dignity": -3 }, "flags": ["did_x"], "result": "Consequence text.", "next": "other_event" }
-  ]
-}
+```bash
+node --test games/wait-for-rider/test/night.test.mjs
 ```
-Fields: `loc` (`home`/`street`/`any`), `min` (game minutes), `need` (flags), `minFear`, `internal` (only fired by `next`), choice `fx` (hunger/fear/dignity/battery), `goto`, `map` (`approach`/`circle`/`inside`/`red`), `chat`, `peep`, `ending`.
-
-## Roadmap
-- [x] Phase 1 — playable prototype (procedural low-poly geometry)
-- [ ] Phase 3 — Blender models (GLB, baked lighting) read via custom properties (`interact: "fridge"`)
-- [ ] More events/endings, timed choices, the "what changed?" trick, the rider chat that replies

@@ -1,16 +1,19 @@
 {
+  "id": "./",
   "name": "Wait for Rider Simulator",
   "short_name": "Wait for Rider",
-  "description": "Your order is on its way. Probably.",
-  "start_url": "./",
+  "description": "Arrivo in 2 minuti. Se guardi l'orologio, no. Dinner arrives in two minutes, and has for a while. Works offline.",
+  "lang": "it",
+  "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "portrait",
-  "background_color": "#0b0d12",
-  "theme_color": "#0b0d12",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0b12",
+  "theme_color": "#0d0b12",
+  "categories": ["games", "entertainment"],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
