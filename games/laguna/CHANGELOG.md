@@ -18,7 +18,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Diciassette animali su diciotto rifatti in Blender con animazioni nuove (la stella marina resta com'era): ali che si aprono in volo, pesca, passo con i piedi fermi a terra, allarme quando ti sentono.
 - Case, piante e persone lontane usano modelli leggeri: in piazza circa 138 mila triangoli invece di 325 mila.
-- Meno richieste insieme: al massimo due missioni del paese offerte per volta e meno favori quando ce n'è già in corso.
+- Meno richieste insieme: il quaderno propone al massimo due missioni del paese per volta, e i favori diminuiscono quando ce n'è già in corso. Chi abita lontano può proporne un'altra quando vai a trovarlo.
+- Le partite della 0.1 e della 0.2 continuano, con tutte le missioni già accettate.
 
 ## [0.2.0] - 2026-12-27
 

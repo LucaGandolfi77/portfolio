@@ -37,7 +37,7 @@ Dopo aver aggiunto o tolto un file: `node scripts/sw-list.mjs`.
 
 ## Salvataggi
 
-`localStorage`, chiave `laguna.save.v1` con copia di scorta. Dal menu si salva una copia in un file e si riprende da lì; la partita sostituita resta in `laguna.save.v1.before`. Le partite della 0.1 si aprono ancora (`test/fixtures/saves-0.1.json` lo prova). Chi giocava al vecchio esperimento trova nella borsa un regalo ricavato da ciò che aveva raccolto; il vecchio salvataggio non viene toccato.
+`localStorage`, chiave `laguna.save.v1` con copia di scorta. Dal menu si salva una copia in un file e si riprende da lì; la partita sostituita resta in `laguna.save.v1.before`. Le partite della 0.1 e della 0.2 si aprono ancora (`test/fixtures/saves-0.1.json` e `saves-0.2.json` lo provano). Chi giocava al vecchio esperimento trova nella borsa un regalo ricavato da ciò che aveva raccolto; il vecchio salvataggio non viene toccato.
 
 ## Test
 
