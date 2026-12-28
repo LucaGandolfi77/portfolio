@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: E402,F403
 from outer import *  # noqa: E402,F403
+from feste import FESTE  # noqa: E402
 
 def casa():
     def x(m, w, d):
@@ -277,6 +278,7 @@ def palo():
 
 def cannaciuffo(name='canne', n=13, h=2.1, plumes=5):
     m = M(name)
+    m.least = .1
 
     def mk(bm):
         for i in range(n):
@@ -297,6 +299,7 @@ def erbetta():
 
 def salicornia():
     m = M('salicornia')
+    m.least = .1
     for i in range(8):
         a, r, h = R.uniform(0, 6.28), R.uniform(0, .2), R.uniform(.18, .34)
         x, z = math.sin(a) * r, math.cos(a) * r
@@ -308,6 +311,9 @@ def salicornia():
 
 def fiorito(name, stem, col, h=.42, n=5, dots=5, heart=None):
     m = M(name)
+    m.least, big = .02, 1
+    if LOW['on']:
+        dots, big = 1, 2.1
     for i in range(5):
         a = i * 1.26
         m.egg('root', (math.sin(a) * .11, .03, math.cos(a) * .11), (.045, .014, .12), '#76905a', r3=(-12, math.degrees(a), 0), seg=5, rings=3)
@@ -318,7 +324,7 @@ def fiorito(name, stem, col, h=.42, n=5, dots=5, heart=None):
         for k in range(dots):
             b = k * 2.4
             q = .045 if not heart else .04
-            m.egg('root', (x + math.sin(b) * q, hh + (.012 * k if not heart else 0), z + math.cos(b) * q), (.028, .024, .028) if not heart else (.032, .009, .032), col, seg=4, rings=3, flag=.75)
+            m.egg('root', (x + math.sin(b) * q, hh + (.012 * k if not heart else 0), z + math.cos(b) * q), tuple(big * x for x in ((.028, .024, .028) if not heart else (.032, .009, .032))), col, seg=4, rings=3, flag=.75)
         if heart:
             m.egg('root', (x, hh + .008, z), (.022, .016, .022), heart, seg=6, rings=4, flag=.75)
     return m
@@ -815,9 +821,10 @@ SETS = {
               lambda: fiorito('limonio', '#76905a', '#a884cc'), lambda: fiorito('astro', '#6f8a55', '#b59ad8', .5, 5, 6, '#e8c65a'), zostera, tamerice, pioppo, sasso, tavolata, ortosalato, campana,
               g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER,
     'oggetti': [o_sedia, o_tavolino, o_stuoia, o_cassetta, o_staccionata, o_lampadasale, o_sale, o_scaffale, o_panca, o_boa, o_posatoio, o_banderuola, o_banderuola_p, o_amaca, o_stendino, o_paravento, o_vaso, o_orcio,
-                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS,
+                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS + FESTE,
     'stanza': [stanza]
 }
+SAME = {'g_canna', 'g_legno', 'g_creta', 'g_vetro', 'g_sale', 'g_rete', 'g_erba', 'g_fiore', 'g_conchiglia', 'g_miele', 'bottiglia', 'remo', 'rastrello', 'quaderno', 'matita', 'lume', 'fiamma', 'stivale', 'fiorsale', 'strappo', 'retona', 'vela'}  # too small or too light for a twin
 LEAFY = {'canne', 'erbetta', 'zostera', 'pannocchia', 'cespuglio'}
 
 
@@ -828,14 +835,29 @@ def main():
     reset()
     obs = []
     only = args[args.index('--only') + 1].split(',') if '--only' in args else None
-    for f in SETS[which]:
-        m = f()
-        if only and m.name not in only:
+    def both():  # every model, then its light twin made from the same random numbers
+        for f in SETS[which]:
+            state = R.getstate()
+            yield f()
+            if which != 'mondo':
+                continue
+            end = R.getstate()
+            R.setstate(state)
+            LOW.update(on=True, n=0)
+            m = f()
+            if m.name not in SAME:
+                m.name = 'lo_' + m.name
+                yield m
+            LOW['on'] = False
+            R.setstate(end)
+    for m in both():
+        if only and m.name.removeprefix('lo_') not in only:
             continue
         ob = m.build(False)
         big = max(ob.dimensions)
-        if m.name not in LEAFY:
-            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=m.name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella', 'diga', 'porta', 'vela', 'campanone', 'barilotti', 'retona'), strength=.7)
+        name = m.name.removeprefix('lo_')
+        if name not in LEAFY:
+            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella', 'diga', 'porta', 'vela', 'campanone', 'barilotti', 'retona'), strength=.7)
         print(f'{m.name}: {len(ob.data.polygons)} tris')
         obs.append(ob)
     if shots:
@@ -845,7 +867,7 @@ def main():
                 q.hide_render = q is not o
             bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
             c = sum(bb, Vector()) / 8
-            shoot(cam, f'{shots}/{which}-{obs.index(o):02d}.png', (c.x, c.z, -c.y), max((bb[6] - bb[0]).length * .92, .2), 28, 22)
+            shoot(cam, f'{shots}/{o.name}.png', (c.x, c.z, -c.y), max((bb[6] - bb[0]).length * .92, .2), 28, 22)
     for o in bpy.context.scene.objects:
         o.select_set(o in obs)
     os.makedirs(out, exist_ok=True)

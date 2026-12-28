@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "laguna";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -20,17 +20,22 @@ const CORE = [
   './src/app/i18n.js',
   './src/app/icons.js',
   './src/app/main.js',
+  './src/app/places.js',
   './src/app/ui.js',
+  './src/data/feasts.js',
   './src/data/items.js',
   './src/data/people.js',
   './src/data/quests.js',
   './src/data/species.js',
   './src/data/story.js',
   './src/render/assets.js',
+  './src/render/crowd.js',
   './src/render/land.js',
   './src/render/shade.js',
   './src/render/sky.js',
   './src/render/view.js',
+  './src/sim/backup.js',
+  './src/sim/calendar.js',
   './src/sim/missions.js',
   './src/sim/rng.js',
   './src/sim/save.js',

@@ -3,6 +3,7 @@ import * as THREE from '../../vendor/three.js';
 import { U, solid, leaf } from './shade.js';
 import { heights, GRID, HALF, ground, zoneAt, DECKS, DECK_Y, BUILDINGS, BRICOLE, PLACES, inBox, onDeck, MUD, DAM, DOCKS, PROPS } from '../sim/world.js';
 import { hash2, noise2 } from '../sim/rng.js';
+import { Scenery } from './crowd.js';
 
 const NOISE = `float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }\n`;
@@ -116,34 +117,29 @@ void main(){
 
 /** Things that never move: buildings, posts, boardwalks. */
 export function fixed(geo, group) {
-  const add = (n, x, y, z, r = 0, s = 1, mat = solid) => { const m = new THREE.Mesh(geo[n], mat); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; group.add(m); return m; };
+  const scene = new Scenery(), add = (n, x, y, z, r = 0, s = 1, mat = solid) => { const m = new THREE.Mesh(geo[n], mat); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; group.add(m); return scene.single(m); };
   const NAME = { casa: 'casa', chiusa: 'chiusa', ide: 'casaide', posta: 'posta', mirta: 'casamirta', bruna: 'casabruna', forno: 'forno', nives: 'casanives', relitto: 'relitto', pozzo: 'pozzo', lavagna: 'lavagna',
     faro: 'faro', farocasa: 'farocasa', chiesa: 'chiesa', portico: 'portico', capanno: 'capanno', cantiere: 'cantiere', scafo: 'scafo', casone: 'casonevalle', torre: 'torre', rovina1: 'rovinaA', rovina2: 'rovinaB', rovina3: 'rovinaB', rovina4: 'rovinaA', fonte: 'fonte', burcio1: 'burcio', burcio2: 'burcio' };
   const HI = { chiusa: 0.55, relitto: -1.05, casone: 0.1 };
   for (const b of BUILDINGS) { const y = HI[b.id] ?? Math.min(ground(b.x, b.z), 1.75) - 0.06; add(NAME[b.id], b.x, y, b.z, b.r, b.id === 'relitto' ? 0.95 : 1); }
   add('tavolata', -4.2, ground(-4.2, 0.9), 0.95, 0.06); add('ortosalato', -13, ground(-12, 2.4) - 0.1, 2.6, 0.2, 0.9); add('campana', 1.2, ground(1.2, -6.6), -6.8);
   add('sasso', 13.6, ground(13.6, 1.4), 1.4, 1); add('sasso', -14, ground(-14, -7), -7, 2, 1.3); add('sasso', 26, ground(26, 26), 26.4, 0.4, 1.2); add('sasso', -25.5, ground(-25.5, -21), -21, 3);
-  // one mesh per kind and per 36 m tile, so that far tiles can be skipped; `far` is how far a tile is still worth drawing
-  const tiles = [];
-  const inst = (n, list, mat = solid, cast = true, far = 110) => {
-    const by = new Map(), out = []; for (const p of list) { const k = `${Math.floor((p[0] + 108) / 36)},${Math.floor((p[2] + 108) / 36)}`; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
-    for (const l of by.values()) { const m = new THREE.InstancedMesh(geo[n], mat, l.length), o = new THREE.Object3D(); l.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.rotation.set(0, p[3] || 0, 0); o.scale.setScalar(p[4] || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); out.push(m); const s = m.boundingSphere; tiles.push({ m, x: s.center.x, z: s.center.z, far: far + s.radius }); }
-    return out;
-  };
+  // `far` is how far a copy is still worth drawing, `near` how far from the camera it is drawn in full
+  const inst = (n, list, mat = solid, cast = true, far = 110, near = mat === leaf && !cast ? 19 : 24) => { const c = scene.crowd(geo[n], mat, list, { cast, far, near }); group.add(c.group); return [c]; };
   inst('bricola', BRICOLE.map(([x, z], i) => [x, 0.45, z, i * 1.3, 1]));
   const boards = [], posts = [];
   for (const d of DECKS) { const L = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) + 0.8, r = Math.atan2(d.b[0] - d.a[0], d.b[1] - d.a[1]), n = Math.round(L); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * L - 0.4, x = d.a[0] + Math.sin(r) * t, z = d.a[1] + Math.cos(r) * t; if (ground(x, z) > DECK_Y - 0.06) continue; boards.push([x, DECK_Y, z, r]); if (i % 2 === 0) for (const s of [-1, 1]) posts.push([x + Math.cos(r) * s * (d.w + 0.02), DECK_Y, z - Math.sin(r) * s * (d.w + 0.02), i]); } }
   inst('passerella', boards, solid, true, 70); inst('palo', posts, solid, false, 60);
   // the dam, the lock, the boards of the salt pans, the landing stages
   const dam = []; for (let k = -28; k < 20; k++) { const x = DAM.gate + (k < 0 ? -5 + (k + 1) * 3 : 5 + k * 3); if (Math.abs(x) < 72) dam.push([x, Math.max(1.72, Math.min(1.8, ground(x, DAM.z))), DAM.z, hash2(x, 3) > 0.5 ? Math.PI : 0]); }
-  inst('diga', dam); add('porta', DAM.gate, -0.55, DAM.z);
+  inst('diga', dam, solid, true, 110, 20); add('porta', DAM.gate, -0.55, DAM.z);
   const pans = []; for (const x of [18, 23, 28, 33, 38]) for (let z = -16.5; z < -1; z++) if (Math.abs(((z + 17) / 5.333) % 1 - 0.5) < 0.4) pans.push([x, 0.1, z, 0]);
   for (const z of [-17, -11.67, -6.33, -1]) for (let x = 18.5; x < 38; x++) if (Math.abs(((x - 18) / 5) % 1 - 0.5) < 0.41) pans.push([x, 0.1, z, Math.PI / 2]);
   inst('argine', pans, solid, false, 55);
   inst('approdo', DOCKS.map((d) => [d.px, onDeck(d.px, d.pz) ? DECK_Y : ground(d.px, d.pz), d.pz, 0.4]), solid, true, 80);
   const kinds = {}; for (const [n, x, z, r = 0, s = 1] of PROPS) (kinds[n] ||= []).push([x, onDeck(x, z) ? DECK_Y : ground(x, z) - 0.03, z, r, s]);
   for (const [n, l] of Object.entries(kinds)) inst(n, l, ['cespuglio', 'cipresso', 'panni', 'tamerice', 'pioppo'].includes(n) ? leaf : solid, true, ['cipresso', 'pioppo', 'tamerice'].includes(n) ? 110 : 60);
-  return { inst, tiles };
+  return { inst, scene };
 }
 
 /** Plants. density 0..1 follows the quality level. */

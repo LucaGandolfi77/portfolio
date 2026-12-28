@@ -4,6 +4,23 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- «La tua partita» nel menu: si salva una copia in un file e si riprende da lì, anche su un altro telefono. La partita sostituita resta da parte.
+- Quattro feste, una per stagione, l'ultima sera di ogni stagione dopo il finale, ognuna con un compito e un regalo.
+- La marea lascia ogni tanto una cassa, un foglio da leggere (dieci in tutto) o un'acqua che brilla.
+- Ogni posto ha il suo suono, diverso tra giorno e notte dove serve.
+- `scripts/pace.mjs` misura il ritmo di una partita intera.
+
+### Changed
+
+- Diciassette animali su diciotto rifatti in Blender con animazioni nuove (la stella marina resta com'era): ali che si aprono in volo, pesca, passo con i piedi fermi a terra, allarme quando ti sentono.
+- Case, piante e persone lontane usano modelli leggeri: in piazza circa 138 mila triangoli invece di 325 mila.
+- Meno richieste insieme: il quaderno propone al massimo due missioni del paese per volta, e i favori diminuiscono quando ce n'è già in corso. Chi abita lontano può proporne un'altra quando vai a trovarlo.
+- Le partite della 0.1 e della 0.2 continuano, con tutte le missioni già accettate.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
