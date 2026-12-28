@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><canvas id=c></canvas><script type=module>
+import { Stage, load, T } from '../src/render/engine.js'; import { THINGS, COLS, MODEL } from '../src/data/things.js';
+const lib = await load('cose'), Z = 128, s = new Stage(document.querySelector('#c')); s.r.setClearColor(0, 0); s.dpr = 1; s.r.dispose(); const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.2; r.setSize(Z, Z); s.sun.castShadow = false;
+const out = document.createElement('canvas'); out.width = Z * COLS; out.height = Z * Math.ceil(THINGS.length / COLS); const g = out.getContext('2d'), cam = new T.PerspectiveCamera(20, 1, .1, 60);
+THINGS.forEach((id, i) => { const o = lib.make(MODEL[id] || id); o.position.set(0, 0, 0); s.scene.add(o); const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), R = b.getSize(new T.Vector3()).length() / 2; cam.position.copy(c).add(new T.Vector3(.25, .55, 1).normalize().multiplyScalar(R / Math.sin(Math.PI / 18) * .92)); cam.lookAt(c); r.render(s.scene, cam); g.drawImage(r.domElement, (i % COLS) * Z, ((i / COLS) | 0) * Z); s.scene.remove(o); });
+window.png = out.toDataURL('image/webp', .9); document.body.replaceChildren(out); document.title = 'ready';
+</script>

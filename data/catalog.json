@@ -776,6 +776,26 @@
       }
     },
     {
+      "id": "candide",
+      "type": "game",
+      "title": "Notre Jardin",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-28",
+      "url": "games/candide/index.html",
+      "dir": "games/candide",
+      "source": "games/candide/package.json",
+      "readme": "games/candide/README.md",
+      "changelog": "games/candide/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/candide/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/candide/manifest.webmanifest",
+        "serviceWorker": "games/candide/sw.js"
+      }
+    },
+    {
       "id": "card-collector",
       "type": "game",
       "title": "Card Collector",
