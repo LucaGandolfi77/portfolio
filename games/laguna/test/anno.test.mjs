@@ -78,3 +78,9 @@ test('swapping games is all or nothing, and the earlier game stays aside', () =>
   const full = mem(); Save.write(full, a); Save.write(full, { ...a, t: 6 }); const before = [...full.m]; let n = 0; const set = full.setItem; full.setItem = (k, v) => { if (k === Save.KEY && n++ === 0) throw new Error('quota'); set(k, v); }; assert.equal(Backup.swap(full, b), false); assert.deepEqual(new Map(before), full.m);
   assert.ok(STEPS.length && Object.keys(MATERIALS).length);
 });
+
+/* ---------- places ---------- */
+test('every place has its own sound, day and night, and never louder than a voice', async () => {
+  const { PLACES } = await import('../src/app/places.js'), zones = [...new Set(W.LANDS.map((q) => q.id)), 'fondale']; for (const z of zones) assert.ok(PLACES[z], z); assert.equal(Object.keys(PLACES).length, zones.length);
+  const seen = new Set(); for (const [z, P] of Object.entries(PLACES)) { assert.ok(P.every > 2, z); if (P.bed) assert.ok(P.bed[3] < 0.6, z); for (const phase of [0, 1, 2, 3]) { let got = 0; const say = (n, iT, iV) => (...a) => { got++; assert.ok(a.every((v) => typeof v === 'string' || Number.isFinite(v)), `${z} ${n}`); assert.ok(a[iT] >= 10 && a[iT] < 18, `${z} ${n} when`); assert.ok(a[iV] > 0 && a[iV] <= 0.5, `${z} ${n} volume`); }; for (let i = 0; i < 30; i++) { got = 0; P.play({ note: say('note', 1, 3), knock: say('knock', 1, 2), hiss: say('hiss', 0, 2), slide: say('slide', 2, 4) }, 10, { phase, weather: 'sereno' }); assert.ok(got, `${z} silent at ${phase}`); } } seen.add(String(P.play) + P.bed); } assert.equal(seen.size, zones.length);
+});

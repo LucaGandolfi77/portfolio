@@ -20,6 +20,7 @@ const CORE = [
   './src/app/i18n.js',
   './src/app/icons.js',
   './src/app/main.js',
+  './src/app/places.js',
   './src/app/ui.js',
   './src/data/feasts.js',
   './src/data/items.js',
