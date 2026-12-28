@@ -10,7 +10,8 @@
  *   radice      index.html, games.html, projects.html, manifest.json, sw.js,
  *               robots.txt, top_buttons.js, .nojekyll
  *   cartelle    assets/, i18n/, pages/, projects/, games/
- *   mai         labs/, docs/, scripts/, tools/, config/, .github/, ...
+ *   archivio    labs/books/old_books.csv
+ *   esclusi     gli altri file di labs/, docs/, scripts/, tools/, config/, .github/, ...
  *
  * Dentro projects/ e games/ vengono scartati sorgenti e tooling che non
  * servono al browser (package.json, config TS/Vite/Capacitor, test, progetti
@@ -45,7 +46,7 @@ const SKIP_TESTS = process.argv.includes('--skip-tests');
 const BUILD_ID = (process.env.BUILD_ID || process.env.GITHUB_SHA || gitSha()).slice(0, 12);
 const REPO = (process.env.GITHUB_REPOSITORY || '/portfolio').split('/').pop();
 
-const ROOT_FILES = new Set(['index.html', 'games.html', 'projects.html', 'manifest.json', 'sw.js', 'robots.txt', 'top_buttons.js', '.nojekyll']);
+const ROOT_FILES = new Set(['labs/books/old_books.csv', 'index.html', 'games.html', 'projects.html', 'manifest.json', 'sw.js', 'robots.txt', 'top_buttons.js', '.nojekyll']);
 const ROOT_DIRS = ['assets/', 'i18n/', 'pages/', 'projects/', 'games/', 'data/'];
 
 // Percorsi dentro projects/ e games/ che non servono al browser.
@@ -221,9 +222,10 @@ for (const f of trackedFiles()) {
   copied++;
 }
 if (!fs.existsSync(path.join(OUT, '.nojekyll'))) fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
-// Nuovi file di versioning non ancora tracciati in locale: in CI sono già in
+// Nuovi asset non ancora tracciati in locale: in CI sono già in
 // git, ma la build locale deve funzionare anche prima del commit.
-for (const rel of ['data/catalog.json', 'assets/js/catalog-meta.js', 'assets/css/version-badges.css']) {
+for (const rel of ['assets/books-it.json', 'assets/css/books.css', 'assets/js/books.js', 'assets/images/books/stack.webp',
+                   'data/catalog.json', 'assets/js/catalog-meta.js', 'assets/css/version-badges.css']) {
   if (fs.existsSync(path.join(ROOT, rel)) && !fs.existsSync(path.join(OUT, rel))) {
     copyFile(rel);
     copied++;
