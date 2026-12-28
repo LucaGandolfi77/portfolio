@@ -1,5 +1,6 @@
 /** The mission engine: reads src/data/quests.js, keeps its state in s.q by id. Mixed into Sim. */
-import { QUESTS, SPOTS } from '../data/quests.js';
+import { QUESTS } from '../data/quests.js';
+import { POINTS as SPOTS } from '../data/feasts.js';
 import { SPECIES } from '../data/species.js';
 import { ARCS } from '../data/story.js';
 import { DOOR } from '../data/people.js';
@@ -68,15 +69,16 @@ export const Missions = {
     const out = {}, s = this.s;
     for (const id of this.active()) if (this.stage(id).t === 'spots') for (const k of this.left(id)) out[k] = id;
     if (this.step === 'bottiglie') for (const [w, a] of Object.entries(ARCS)) if (a.spot && s.arcs[w] === 1 && !s.flags[`spot_${a.spot}`]) out[a.spot] = `@${w}`;
-    return out;
+    return this.calendarSpots(out);
   },
   spotReady(k) { const S = SPOTS[k]; return (!S.levels || S.levels.includes(this.s.level)) && (!S.phases || S.phases.includes(this.s.phase)); },
-  spotDone(k) { const s = this.s; return !!s.flags[`spot_${k}`] || Object.keys(QUESTS).some((id) => { const q = s.q[id]; return q && QUESTS[id].stages.some((g, i) => g.t === 'spots' && g.list.includes(k) && (q.end || i < q.st || (i === q.st && q.done.includes(k)))); }); },
+  spotDone(k) { const s = this.s; if (this.calendarDone(k)) return true; return !!s.flags[`spot_${k}`] || Object.keys(QUESTS).some((id) => { const q = s.q[id]; return q && QUESTS[id].stages.some((g, i) => g.t === 'spots' && g.list.includes(k) && (q.end || i < q.st || (i === q.st && q.done.includes(k)))); }); },
   useSpot(k) {
     const id = this.spotsOpen()[k]; if (!id || !this.spotReady(k)) return;
     const S = SPOTS[k]; this.emit('spot', { id: k, x: S.x, z: S.z });
     if (S.scene) this.emit('scene', { id: S.scene });
-    if (id[0] === '@') { this.s.flags[`spot_${k}`] = 1; this.emit('quest', { id, state: 'tick' }); } else this.tick1(id, k);
+    if (id[0] === '#') this.useCalendar(k, id);
+    else if (id[0] === '@') { this.s.flags[`spot_${k}`] = 1; this.emit('quest', { id, state: 'tick' }); } else this.tick1(id, k);
   },
 
   /* ---------- people ---------- */

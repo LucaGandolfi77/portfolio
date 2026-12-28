@@ -6,7 +6,8 @@ import * as W from '../sim/world.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
 import { SPECIES, PLANTS, entry } from '../data/species.js';
 import { PEOPLE, SIX, FOLK, OUTER, LINES } from '../data/people.js';
-import { QUESTS, QSCENES, OPTIONS, SPOTS, MAIN, SIDE, CHAPTER1 } from '../data/quests.js';
+import { QUESTS, QSCENES, OPTIONS, MAIN, SIDE, CHAPTER1 } from '../data/quests.js';
+import { FEASTS, NOTES, POINTS as SPOTS } from '../data/feasts.js';
 import { SCENES, THREAD, OBJECTIONS, ARCS, ERRANDS, STEPS } from '../data/story.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -63,9 +64,10 @@ export class UI {
     if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'spot' ? l(SPOTS[f.id]) : f.type === 'dock' ? t(`docks.${f.id}`) : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${f.type === 'spot' ? SPOTS[f.id].verb : k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle', spot: 'spark', dock: 'boat' }[f.type] || 'door'); b.dataset.k = f.type; } }
   }
   thread() { // the letters hunt has several open ends: name the people, best news first
-    const S = this.g.sim, q = S.current();
+    const S = this.g.sim; if (S.feastFirst()) { const F = FEASTS[S.feastNow()], n = S.feastLeft().length; return n ? `${l(F.do)} ${3 - n}/3` : t('leads.new', { x: PEOPLE[F.host].name }); }
+    const q = S.current();
     if (q) return this.questLine(q);
-    if (S.step === 'dopo') { const o = S.offered()[0]; return o ? t('leads.new', { x: PEOPLE[QUESTS[o].who].name }) : ''; }
+    if (S.step === 'dopo') { const o = S.offered()[0]; return o ? t('leads.new', { x: PEOPLE[QUESTS[o].who].name }) : S.tideTarget() ? t('tide.go', { x: l(SPOTS[S.s.tide]) }) : ''; }
     if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], water: [], wait: [] }, head = `${t('bottleN', { n: S.s.bottles.length })}. `;
     for (const w of SIX) { const k = S.lead(w); if (k && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(w); }
     const out = (w) => !S.spotFor(w), nm = (L) => L.slice(0, 2).map((w) => PEOPLE[w].name).join(t('leads.and'));
@@ -90,8 +92,14 @@ export class UI {
     const S = this.g.sim, s = S.s, at = (k) => STEPS.indexOf(k), kn = (L) => L.filter((id) => s.q[id] || S.questOpen(id)), ord = (id) => (S.questOn(id) ? 0 : S.questOpen(id) ? 1 : 2), by = (a, b) => ord(a) - ord(b);
     const one = CHAPTER1.map((c) => { const done = s.step >= at(c.to), on = !done && s.step >= at(c.from); return done || on ? `<li class="${done ? 'ok' : ''}">${done ? svg('check') : ''}<span><b>${l(c)}</b>${on ? `<br>${S.step === 'bottiglie' && s.track ? t('bottleN', { n: s.bottles.length }) : this.storyLine()}` : ''}</span></li>` : ''; }).join('');
     const two = kn(MAIN), side = kn(SIDE).sort(by), n = SIDE.filter((id) => S.questDone(id)).length;
-    return `<h3>${t('chapter1')}</h3><ol class="steps">${one}</ol>${two.length ? `<h3>${t('chapter2')}</h3>${two.map((id) => this.questCard(id)).join('')}` : ''}<h3>${t('side')} <small>${n}/${SIDE.length}</small></h3>${side.length ? side.map((id) => this.questCard(id)).join('') : `<p class="mute">${t('noSide')}</p>`}${side.length < SIDE.length && side.length ? `<p class="note">${t('moreSide')}</p>` : ''}`;
+    return `<h3>${t('chapter1')}</h3><ol class="steps">${one}</ol>${two.length ? `<h3>${t('chapter2')}</h3>${two.map((id) => this.questCard(id)).join('')}` : ''}<h3>${t('side')} <small>${n}/${SIDE.length}</small></h3>${side.length ? side.map((id) => this.questCard(id)).join('') : `<p class="mute">${t('noSide')}</p>`}${side.length < SIDE.length && side.length ? `<p class="note">${t('moreSide')}</p>` : ''}${s.flags.fine ? this.yearly() : ''}`;
   }
+  /** What comes back every year, and the notes found in bottles. */
+  yearly() {
+    const s = this.g.sim.s, en = code() === 'en' ? 1 : 0;
+    return `<h3>${t('feast.year')}</h3><ol class="steps">${Object.entries(FEASTS).map(([k, F]) => { const n = s.feasts[k]?.n; return `<li class="${n ? 'ok' : ''}">${n ? svg('check') : ''}<span><b>${n || F.season === s.season ? l(F) : '…'}</b>, ${t(`seasons.${F.season}`).toLowerCase()}</span></li>`; }).join('')}</ol><h3>${t('tide.notes')} <small>${s.notes.length}/${NOTES.length}</small></h3>${s.notes.length ? s.notes.map((i) => `<p class="hand">${NOTES[i][en]}</p>`).join('') : `<p class="mute">${t('tide.none')}</p>`}`;
+  }
+  feastLine() { const S = this.g.sim; if (!S.s.flags.fine) return ''; const F = Object.values(FEASTS).find((q) => q.season === S.s.season), n = S.daysToFeast(), x = l(F); if (!n) return S.feastToday() ? `<p class="lead"><b>${x}</b>. ${l(F.invite)}</p>` : ''; return `<p class="note">${t(n === 1 ? 'feast.tomorrow' : 'feast.in', { x, n })}</p>`; }
   storyLine() { const s = this.g.sim.s, k = s.track; s.track = null; const r = this.thread(); s.track = k; return r; }
   toast(msg, icon = '') {
     const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = `${icon ? `<img alt="" src="${icon}">` : ''}<span></span>`; $('span', e).textContent = msg; const box = $('#toasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(e); setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => e.remove(), 3000);
@@ -109,7 +117,7 @@ export class UI {
   click(sel, f, r = this.sheet) { for (const e of $$(sel, r)) e.addEventListener('click', () => { this.g.audio.play('tick'); f(e); }); }
 
   waitPanel() {
-    const s = this.g.sim.s, r = BELL - s.t, e = this.open(`${t(`phases.${s.phase}`)}, ${t('day', { n: s.day }).toLowerCase()}`, `<p class="lead">${t(`seasons.${s.season}`)} ${1 + (s.day - 1) % SEASON_DAYS}/${SEASON_DAYS}, ${t(`weather.${s.weather}`)}.</p><p>${t('waitNote', { n: r > 90 ? t('almost') : r > 45 ? t('oneMin') : t('less') })}</p><button class="btn" id="w">${t('wait')}</button>`, { cls: 'low' });
+    const s = this.g.sim.s, r = BELL - s.t, e = this.open(`${t(`phases.${s.phase}`)}, ${t('day', { n: s.day }).toLowerCase()}`, `<p class="lead">${t(`seasons.${s.season}`)} ${1 + (s.day - 1) % SEASON_DAYS}/${SEASON_DAYS}, ${t(`weather.${s.weather}`)}.</p><p>${t('waitNote', { n: r > 90 ? t('almost') : r > 45 ? t('oneMin') : t('less') })}</p>${this.feastLine()}<button class="btn" id="w">${t('wait')}</button>`, { cls: 'low' });
     this.click('#w', () => { this.close(); this.g.wait(); }, e);
   }
   bag() {
@@ -147,6 +155,7 @@ export class UI {
     const label = (txt, X, Z, col = '#2b3438', w = 5) => { x.lineWidth = w; x.lineJoin = 'round'; x.strokeStyle = '#f7f1e2'; x.strokeText(txt, X, Z); x.fillStyle = col; x.fillText(txt, X, Z); };
     x.textAlign = 'center'; x.font = 'italic 32px Palatino, serif'; for (const [k, X, Z] of [['paese', 0, -15], ['chiusa', -19, -34.5], ['saline', 28, 3.4], ['canneto', -30, 17], ['barena', 1, 42], ['forno', 34, 31], ['faro', 58, -61], ['lido', 22, -64], ['convento', -53, -28.5], ['aironi', -57, 34], ['squero', 3, 68.4], ['valle', 50, 65], ['borgo', 58, 31]]) label(t(`zones.${k}`), P(X), P(Z), '#1f5b62');
     if (s.flags.posta) for (const d of W.DOCKS) if (s.docks.includes(d.id)) { x.fillStyle = '#c98f2e'; x.strokeStyle = '#2b3438'; x.lineWidth = 2; x.beginPath(); x.moveTo(P(d.x), P(d.z)); x.lineTo(P(d.x), P(d.z) - 26); x.lineTo(P(d.x) + 18, P(d.z) - 19); x.lineTo(P(d.x), P(d.z) - 12); x.fill(); x.stroke(); }
+    for (const [k, id] of Object.entries(this.g.sim.spotsOpen())) if (id[0] === '#') { x.fillStyle = id === '#tide' ? '#2f8f96' : '#a5412c'; x.strokeStyle = '#f7f1e2'; x.lineWidth = 4; x.beginPath(); x.moveTo(P(SPOTS[k].x), P(SPOTS[k].z) - 14); x.lineTo(P(SPOTS[k].x) + 12, P(SPOTS[k].z)); x.lineTo(P(SPOTS[k].x), P(SPOTS[k].z) + 14); x.lineTo(P(SPOTS[k].x) - 12, P(SPOTS[k].z)); x.closePath(); x.fill(); x.stroke(); }
     const to = this.g.target(); if (to) { x.strokeStyle = '#a5412c'; x.lineWidth = 6; x.beginPath(); x.arc(P(to[0]), P(to[1]), 23, 0, 7); x.stroke(); }
     x.font = '600 31px Palatino, serif'; const put = []; /* names that would cover each other are written once */
     const near = (id) => { const f = this.g.sim.folk[id]; return to ? Math.hypot(f.x - to[0], f.z - to[1]) : 0; }; /* the one you are looking for keeps the name */
@@ -187,13 +196,24 @@ export class UI {
   }
   bindSettings(e, again) { this.click('.seg button', (b) => { const v = b.dataset.v; this.g.setting(b.dataset.k, b.dataset.k === 'lang' ? v : +v); again(); }, e); for (const r of $$('input[type=range]', e)) r.addEventListener('input', () => this.g.setting(r.dataset.k, +r.value)); }
   menu() {
-    const e = this.open(t('menu'), `${this.settings()}<h3>${t('how')}</h3><ul class="how">${t('howT').split('|').map((q) => `<li>${q}</li>`).join('')}</ul><h3>${t('credits')}</h3><p class="note">${t('creditsT')}</p><p class="note" id="off">${this.g.offline ? t('offline') : ''}</p><div class="two"><a class="btn soft" href="../../index.html">${t('home')}</a><button class="btn soft warn" id="rs">${t('reset')}</button></div>`);
+    const before = this.g.aside();
+    const e = this.open(t('menu'), `${this.settings()}<h3>${t('copy.title')}</h3><p class="note">${t('copy.note')}</p><div class="two"><button class="btn soft" id="cs">${t('copy.save')}</button><button class="btn soft" id="cl">${t('copy.load')}</button></div>${before ? `<button class="btn soft" id="cb">${t('copy.back', { n: before.day })}</button>` : ''}<h3>${t('how')}</h3><ul class="how">${t('howT').split('|').map((q) => `<li>${q}</li>`).join('')}</ul><h3>${t('credits')}</h3><p class="note">${t('creditsT')}</p><p class="note" id="off">${this.g.offline ? t('offline') : ''}</p><div class="two"><a class="btn soft" href="../../index.html">${t('home')}</a><button class="btn soft warn" id="rs">${t('reset')}</button></div>`);
     this.bindSettings(e, () => { const y = $('.in', e).scrollTop; this.menu(); $('.in', this.sheet).scrollTop = y; });
+    this.click('#cs', () => this.g.saveCopy(), e); this.click('#cl', () => this.g.pickCopy((r) => (r.error ? this.toast(t(`copy.${r.error}`)) : this.copyAsk(r))), e); this.click('#cb', () => this.copyAsk({ save: before }), e);
     this.click('#rs', () => { const q = this.open(t('reset'), `<p class="lead">${t('resetQ')}</p><div class="two"><button class="btn" id="k">${t('keep')}</button><button class="btn soft warn" id="y">${t('resetY')}</button></div>`, { cls: 'low' }); this.click('#k', () => this.close(), q); this.click('#y', () => this.g.reset(), q); }, e);
   }
 
+  /** Which game is about to take the place of which. */
+  copyAsk({ save: s, at }) {
+    const now = this.g.sim.s, one = (d) => `${t('day', { n: d.day })}, ${t(`seasons.${d.season}`).toLowerCase()}. ${d.knots} ${t(d.knots === 1 ? 'knot' : 'knots')}, ${t('drawN', { n: Object.keys(d.journal).length })}.`;
+    const e = this.open(t('copy.load'), `<h3>${t('copy.that')}</h3><p class="lead" id="cn">${one(s)}</p>${at ? `<p class="note">${t('copy.made', { x: new Date(at).toLocaleString(code(), { dateStyle: 'long', timeStyle: 'short' }) })}</p>` : ''}<h3>${t('copy.this')}</h3><p>${one(now)}</p><p class="note">${t('copy.ask')}</p><div class="two"><button class="btn soft" id="k">${t('keep')}</button><button class="btn" id="y">${t('copy.go')}</button></div>`, { cls: 'low' });
+    this.click('#k', () => this.close(), e); this.click('#y', () => { if (!this.g.swap(s)) this.toast(t('copy.full')); }, e);
+  }
+
   /* ---------- talking ---------- */
-  scene(id, who) { return new Promise((ok) => { const L = (SCENES[id] || QSCENES[id]).map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] && !!SCENES[id] }); }); }
+  speak(who, s) { return new Promise((ok) => this.run([{ w: who, s }], who, ok, { ask: 1 })); }
+  note(i, last) { const en = code() === 'en' ? 1 : 0, L = [{ w: 'tu', s: t('tide.read') }, { w: 'tu', s: NOTES[i][en], letter: 1 }]; if (last) L.push({ w: 'tu', s: t('tide.all') }); return new Promise((ok) => this.run(L, null, ok)); }
+  scene(id, who) { return new Promise((ok) => { const L = (SCENES[id] || QSCENES[id] || FEASTS[id.slice(2)].scene).map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] && !!SCENES[id] }); }); }
   line(who, i) { return new Promise((ok) => this.run([{ w: who, s: l(LINES[who][i]) }], who, ok, { ask: 1 })); }
   said(who, todo) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who][todo ? 'todo' : 'say'][code() === 'en' ? 1 : 0] }], who, ok)); }
   hint(who, quest, st) { return new Promise((ok) => this.run([{ w: who, s: QUESTS[quest].stages[st].wait[code() === 'en' ? 1 : 0] }], who, ok, { ask: 1 })); }
@@ -213,7 +233,7 @@ export class UI {
     const next = () => {
       const cur = $('.tx', e); if (i >= 0 && typed < lines[i].s.length) { typed = lines[i].s.length; cur.textContent = lines[i].s; return; }
       i++; if (i >= lines.length) { const pats = o.ask && who && this.g.sim.s.step >= STEPS.indexOf('bottiglie') ? this.g.sim.patterns(who) : []; if (pats.length && !this.asked) { this.asked = 1; return choices(); } this.asked = 0; return end(); }
-      const { w, s } = lines[i], letter = w === 'nives' && o.letters, nar = w === 'tu', P = PEOPLE[w]; typed = 0;
+      const { w, s } = lines[i], letter = lines[i].letter || (w === 'nives' && o.letters), nar = w === 'tu' && !letter, P = PEOPLE[w]; typed = 0;
       e.className = `say ${letter ? 'letter' : nar ? 'nar' : ''}`; e.style.setProperty('--c', P?.colour || '#4a5a60'); e.innerHTML = `${nar || letter ? '' : `<b class="nm">${P.name}<small>${l(P.role)}</small></b>`}<p class="tx"></p><p class="sr" aria-live="polite"></p><button class="nx" aria-label="${t('next')}">${svg('arrow')}</button>`; e.hidden = false; $('.sr', e).textContent = s;
       this.g.speaking(nar || letter ? null : w, nar || letter ? this.lastWho || who : w); if (!nar && !letter) this.lastWho = w; this.g.audio.motif(letter ? 'nives' : w);
       clearInterval(tm); const tx = $('.tx', e); if (this.g.set.motion) { typed = s.length; tx.textContent = s; } else tm = setInterval(() => { typed = Math.min(s.length, typed + 2); tx.textContent = s.slice(0, typed); if (typed >= s.length) { clearInterval(tm); this.g.speaking(null, undefined); } }, 34);

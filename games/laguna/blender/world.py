@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: E402,F403
 from outer import *  # noqa: E402,F403
+from feste import FESTE  # noqa: E402
 
 def casa():
     def x(m, w, d):
@@ -820,7 +821,7 @@ SETS = {
               lambda: fiorito('limonio', '#76905a', '#a884cc'), lambda: fiorito('astro', '#6f8a55', '#b59ad8', .5, 5, 6, '#e8c65a'), zostera, tamerice, pioppo, sasso, tavolata, ortosalato, campana,
               g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER,
     'oggetti': [o_sedia, o_tavolino, o_stuoia, o_cassetta, o_staccionata, o_lampadasale, o_sale, o_scaffale, o_panca, o_boa, o_posatoio, o_banderuola, o_banderuola_p, o_amaca, o_stendino, o_paravento, o_vaso, o_orcio,
-                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS,
+                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS + FESTE,
     'stanza': [stanza]
 }
 SAME = {'g_canna', 'g_legno', 'g_creta', 'g_vetro', 'g_sale', 'g_rete', 'g_erba', 'g_fiore', 'g_conchiglia', 'g_miele', 'bottiglia', 'remo', 'rastrello', 'quaderno', 'matita', 'lume', 'fiamma', 'stivale', 'fiorsale', 'strappo', 'retona', 'vela'}  # too small or too light for a twin

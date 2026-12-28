@@ -9,7 +9,9 @@ import { t, l, setLang } from './i18n.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
 import { entry } from '../data/species.js';
 import { PEOPLE, SIX } from '../data/people.js';
-import { QUESTS, SPOTS } from '../data/quests.js';
+import { QUESTS } from '../data/quests.js';
+import { FEASTS, POINTS as SPOTS } from '../data/feasts.js';
+import * as Backup from '../sim/backup.js';
 import { ARCS } from '../data/story.js';
 
 const $ = (s) => document.querySelector(s), SET = 'laguna.settings.v1', store = (() => { try { localStorage.setItem('laguna.t', '1'); localStorage.removeItem('laguna.t'); return localStorage; } catch { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), fake: 1 }; } })();
@@ -29,12 +31,13 @@ class Game {
   setting(k, v) { this.set[k] = v; this.keepSet(); this.apply(); this.audio.volumes(); if (k === 'lang') { this.ui.labels(); this.texts(); } if (k === 'quality') this.quality(); }
   keepSet() { try { store.setItem(SET, JSON.stringify(this.set)); } catch { /* settings are not essential */ } }
   quality() { const Q = this.set.quality; this.view.o.fixedTier = !!Q; this.view.setTier(Q === 1 ? 0 : Q === 2 ? 3 : 2); }
-  texts() { $('#t-sub').textContent = t('sub'); $('#t-go').textContent = t(this.had ? 'cont' : 'start'); $('#t-load span').textContent = t('loading'); $('#t-lang').textContent = this.set.lang === 'it' ? 'English' : 'Italiano'; $('#t-lang').lang = this.set.lang === 'it' ? 'en' : 'it'; $('#t-back').textContent = t('home'); }
+  texts() { $('#t-sub').textContent = t('sub'); $('#t-go').textContent = t(this.had ? 'cont' : 'start'); $('#t-load span').textContent = t('loading'); $('#t-lang').textContent = this.set.lang === 'it' ? 'English' : 'Italiano'; $('#t-lang').lang = this.set.lang === 'it' ? 'en' : 'it'; $('#t-back').textContent = t('home'); const c = $('#t-copy'); c.hidden = this.had; c.textContent = t('copy.have'); }
 
   async boot() {
     let n = 0; const step = () => { n++; $('#t-load i').style.setProperty('--p', Math.min(1, n / 2)); };
     $('#t-lang').onclick = () => this.setting('lang', this.set.lang === 'it' ? 'en' : 'it');
     try { await this.view.start(step); } catch (e) { console.error(e); $('#t-load span').textContent = t('failed'); $('#t-load').classList.add('bad'); const b = $('#t-go'); b.hidden = false; b.textContent = t('retry'); b.onclick = () => location.reload(); return; }
+    $('#t-copy').onclick = () => this.pickCopy((r) => { if (r.error || !this.swap(r.save)) $('#t-copy').textContent = t(`copy.${r.error || 'full'}`); });
     this.quality(); $('#title').classList.add('ready'); $('#t-load').hidden = true; const go = $('#t-go'); go.hidden = false; go.onclick = () => this.play();
     this.input(); requestAnimationFrame((x) => { this.last = x; this.loop(x); });
     this.view.cine = { t: 0, dur: 1e9, get sh() { return innerWidth > innerHeight ? -0.2 : -0.07; }, keys: [[4, 5, 1.5, 24, 0.33, 0.35], [4, 5, 1.5, 24, 0.33, 0.36]] }; this.view.jump = true;
@@ -46,6 +49,22 @@ class Game {
   }
   save() { if (!this.playing) return; const ok = Save.write(store, this.sim.save()); if (!ok && !this.warned) { this.warned = 1; this.ui.toast(t('saveFail')); } this.saved = performance.now(); }
   reset() { this.playing = false; store.removeItem(Save.KEY); store.removeItem(Save.SPARE); this.set.coach = {}; this.keepSet(); location.reload(); }
+  /* ---------- a copy of the game ---------- */
+  /** The share sheet on phones (Files, messages, mail); a plain download elsewhere. */
+  async saveCopy() {
+    const name = `mezzacqua-${t('day', { n: this.sim.s.day }).toLowerCase().replace(/\s+/g, '-')}.json`, file = new File([Backup.pack(this.sim.save())], name, { type: 'application/json' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); this.ui.toast(t('copy.saved')); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); this.ui.toast(t('copy.saved'));
+  }
+  /** Lets the player choose a file and reads it. The current game is not touched here. */
+  pickCopy(done) {
+    this.file?.remove(); const i = this.file = document.createElement('input'); i.type = 'file'; i.id = 'copyfile'; i.accept = '.json,application/json,text/plain'; i.hidden = true; document.body.append(i);
+    i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; let r; try { r = f.size > Backup.MAX ? { error: 'bad' } : Backup.open(await f.text()); } catch { r = { error: 'bad' }; } done(r); };
+    i.click();
+  }
+  aside() { return Backup.aside(store); }
+  /** From here on the page belongs to the other game: nothing may write the old one over it. */
+  swap(save) { this.save(); const was = this.playing; this.playing = false; if (!Backup.swap(store, save)) { this.playing = was; return false; } location.reload(); return true; }
   coach(k) { if (this.set.coach[k] || this.coachK) return; this.coachK = k; this.coachT = 0; this.ui.coach(k); }
   learnt(k) { if (this.coachK === k) { this.coachK = null; this.ui.coach(null); } if (!this.set.coach[k]) { this.set.coach[k] = 1; this.keepSet(); } }
 
@@ -66,8 +85,8 @@ class Game {
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
   target() {
-    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id), q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
-    if (q) return this.sim.questTarget(q);
+    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id); if (this.sim.feastFirst()) return this.sim.feastTarget(); const q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
+    if (q) return this.sim.questTarget(q); if (st === 'dopo') return this.sim.tideTarget();
     return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: s.level === 0 ? WRECK : W.PLACES.ruota, lettera: f('ide'), ide2: f('ide'), isola: s.level === 2 ? W.PLACES.nives : W.PLACES.ruota, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
   }
   /** Nearest resident the story is waiting for. */
@@ -89,6 +108,9 @@ class Game {
       else if (e.type === 'spot') { A.play(SPOTS[e.id].verb === 'light' ? 'drew' : 'place'); this.view.puff(e.x, Math.max(W.ground(e.x, e.z), sim.waterY) + 0.6, e.z, '#ffe2a0', 9, 1.2, 0.24); }
       else if (e.type === 'quest') this.quest(e); else if (e.type === 'choose') U.decide(e.who, e.quest); else if (e.type === 'hint') U.hint(e.who, e.quest, e.st).then(() => this.after());
       else if (e.type === 'dock') { if (e.fresh) U.toast(t('dockNew', { x: t(`docks.${e.id}`) })); else U.ferry(e.id); }
+      else if (e.type === 'feast') { const x = l(FEASTS[e.id]); U.hudKey = ''; if (e.state === 'tick') this.queue.push(() => U.toast(`${x}: ${t('tick', { n: e.n, m: 3 })}`)); else if (e.state === 'end') { this.save(); if (e.first) this.queue.push(() => { A.play('knot'); U.toast(t('feast.gift', { x: l(OBJECTS[FEASTS[e.id].gift]) })); }); } else if (sim.feastToday() === e.id && (e.state === 'today' || sim.feastNow())) this.queue.push(() => { A.play(e.state === 'open' ? 'feast' : 'tick'); U.toast(t(`feast.${e.state}`, { x })); }); }
+      else if (e.type === 'feastSay') U.speak(e.who, l(e)).then(() => this.after()); else if (e.type === 'note') { A.play('knot'); U.note(e.i, e.last).then(() => this.after()); }
+      else if (e.type === 'tide') { U.hudKey = ''; if (e.state === 'new') { if (sim.s.tide === e.id) this.queue.push(() => U.toast(t('tide.fresh', { x: l(SPOTS[e.id]) }))); } else { A.play('knot'); U.toast(e.state === 'chest' ? t('tide.chest', { x: Object.entries(e.got).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n}`).join(', ') }) : t(`tide.${e.state}`)); this.save(); } }
       else if (e.type === 'fifth') { if (e.at) this.view.ringBell(); if (!night) { A.play(e.at ? 'fifth' : 'faint'); U.toast(t(e.at ? `fifth.${e.at}` : 'fifthFaint')); } }
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
       else if (e.type === 'scene') { if (U.talk || this.scenes) (this.scenes ||= []).push(e); else this.scene(e); } else if (e.type === 'say') U.said(e.who, e.todo).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
