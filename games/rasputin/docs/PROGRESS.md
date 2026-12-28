@@ -2,7 +2,7 @@
 Branch `claude/rasputin-game`, worktree `/Volumes/PortableSSD/portfolio-worktrees/rasputin`. No push, PR, merge or tag without the user's OK.
 Heavy files: `/Volumes/PortableSSD/portfolio-rasputin-tmp` (never the internal disk). Design: `docs/DESIGN.md`.
 
-## State: 0.1.0, complete from title to three endings in both languages
+## State: 0.2.0, complete from title to three endings in both languages
 - Simulation, five places, eight enemies, five bosses, story, sound, workshop, saves, offline app, catalogue entry.
 - Logic tests (`node --test test/*.test.mjs`) include a pretend player through every room; the browser spec plays the whole story through the real interface.
 

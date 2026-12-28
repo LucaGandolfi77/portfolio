@@ -28,7 +28,7 @@ export function foeStep(S, f, dt) {
     const t = f.tell, a = f.atk; f.t += dt; if (t) { if (a.at !== 'target') { t.x = f.x; t.z = f.z; } if (t.time - t.t > (a.lock ?? 0.16) && a.shape !== 'none' && a.at !== 'self' && a.at !== 'target') { f.a = turn(f.a, to, dt * 5.5); t.a = f.a; } }
     if (f.t >= f.tellT) strike(S, f, T); return;
   }
-  if (f.state === 'dash') { f.t -= dt; const v = f.atk.dash / 0.26; S.move(f, Math.sin(f.a) * v * dt, Math.cos(f.a) * v * dt, true); f.moving = 1; if (f.t <= 0) rest(f); return; }
+  if (f.state === 'dash') { f.t -= dt; const v = f.atk.dash / 0.26; S.move(f, Math.sin(f.a) * v * dt, Math.cos(f.a) * v * dt, true); f.moving = 1; if (f.t <= 0) rest(S, f); return; }
   if (f.state === 'rest') { f.t -= dt; if (f.t <= 0) f.state = 'hunt'; return; }
   // hunt
   if (e.ward && (f.wardT = (f.wardT || 0) - dt) <= 0) { f.wardT = 0.4; const q = others(S, f).filter((o) => !o.boss && o.kind !== 'velata' && (o.charm > 0) === (f.charm > 0) && dist(o, f) < e.ward).sort((a, b) => b.max - a.max)[0]; f.link = q ? q.id : 0; if (q) q.warded = 0.6; }
@@ -52,11 +52,11 @@ function begin(S, f, a, T) {
 function strike(S, f, T) {
   const a = f.atk; f.tell = null; S.emit('attack', { id: f.id, kind: f.kind, atk: a.id, x: f.x, z: f.z, a: f.a });
   if (a.orbs) for (let i = 0; i < a.orbs; i++) { const off = (i - (a.orbs - 1) / 2) * 0.42; S.orbs.push({ id: S.id++, x: f.x + Math.sin(f.a) * 0.6, z: f.z + Math.cos(f.a) * 0.6, a: face(T.x - f.x, T.z - f.z) + off, v: a.speed, home: a.home || 0, life: 4.5, r: 0.24, dmg: a.dmg * (f.doubt > 0 ? 0.5 : 1), by: f.kind, charm: f.charm > 0 }); }
-  if (a.dash) { f.state = 'dash'; f.t = 0.26; } else { if (a.step) S.move(f, Math.sin(f.a) * a.step, Math.cos(f.a) * a.step, true); rest(f); }
+  if (a.dash) { f.state = 'dash'; f.t = 0.26; } else { if (a.step) S.move(f, Math.sin(f.a) * a.step, Math.cos(f.a) * a.step, true); rest(S, f); }
 }
-function rest(f) { f.state = 'rest'; f.t = f.atk.rec; f.cd = f.atk.cd + f.atk.rec; }
+function rest(S, f) { f.state = 'rest'; f.t = f.atk.rec; f.cd = f.atk.cd * S.diff.pace + f.atk.rec; }
 /** the diver goes under, follows, and comes up under your feet */
 function dive(S, f, dt, T) {
-  if (!f.tell) { f.t -= dt; const q = T || S.p; const d = dist(f, q); if (d > 0.6) S.move(f, (q.x - f.x) / d * 7 * dt, (q.z - f.z) / d * 7 * dt, true); if (f.t <= 0) { const a = f.atk; f.tell = S.tell({ shape: 'circle', x: f.x, z: f.z, reach: a.reach, time: a.tell, dmg: a.dmg, by: f.kind, side: f.charm > 0 ? 'player' : 'foe', owner: f.id, look: a.id, then: () => { f.hidden = false; f.tell = null; f.a = face(S.p.x - f.x, S.p.z - f.z); S.emit('rise', { id: f.id, x: f.x, z: f.z }); rest(f); } }); } }
+  if (!f.tell) { f.t -= dt; const q = T || S.p; const d = dist(f, q); if (d > 0.6) S.move(f, (q.x - f.x) / d * 7 * dt, (q.z - f.z) / d * 7 * dt, true); if (f.t <= 0) { const a = f.atk; f.tell = S.tell({ shape: 'circle', x: f.x, z: f.z, reach: a.reach, time: a.tell, dmg: a.dmg, by: f.kind, side: f.charm > 0 ? 'player' : 'foe', owner: f.id, look: a.id, then: () => { f.hidden = false; f.tell = null; f.a = face(S.p.x - f.x, S.p.z - f.z); S.emit('rise', { id: f.id, x: f.x, z: f.z }); rest(S, f); } }); } }
 }
 export { wrap };

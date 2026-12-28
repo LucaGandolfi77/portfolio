@@ -26,7 +26,7 @@ function glide(S, f, x, z, time, hard = false) { const q = S.zone, R = (q.round 
 function orb(S, f, a, v, o = {}) { S.orbs.push({ id: S.id++, x: f.x + Math.sin(a) * f.r, z: f.z + Math.cos(a) * f.r, a, v, home: 0, life: 6, r: 0.26, dmg: 11, by: f.kind, ghost: true, ...o }); }
 const aim = (S, f) => face(S.p.x - f.x, S.p.z - f.z);
 /** she runs down: the key is exposed and every hit counts more */
-function* tired(S, f, t, k = 1.7) { anim(f, 'tired'); f.look = false; f.spin = 0; f.open = k; S.emit('open', { kind: f.kind, t }); yield t; f.open = 0; anim(f, 'wind'); S.emit('shut', { kind: f.kind }); yield 0.5; }
+function* tired(S, f, t, k = 1.7) { t *= 0.4 + 0.6 * Math.min(1, S.diff.pace + 0.1); anim(f, 'tired'); f.look = false; f.spin = 0; f.open = k; S.emit('open', { kind: f.kind, t }); yield t; f.open = 0; anim(f, 'wind'); S.emit('shut', { kind: f.kind }); yield 0.5; }
 
 const SCRIPTS = {
   /** Countess Tremolova: a waltz. One is a step, two and three are blows. */

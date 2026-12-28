@@ -10,6 +10,18 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.2.0] - 2026-12-28
+
+### Added
+
+- Ogni grande avversario entra in scena prima di parlare, con la telecamera su di lui.
+
+### Changed
+
+- La telecamera si allarga per tenere in vista i grandi avversari e chi sta per colpire, soprattutto in verticale.
+- Le quattro difficoltà ora sono davvero diverse: cambiano danni subiti, cure e pause dei nemici.
+- In verticale una sfumatura scura dietro i comandi li rende più leggibili.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

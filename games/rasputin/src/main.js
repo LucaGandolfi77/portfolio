@@ -37,7 +37,7 @@ class Game {
   // ------------------------------------------------------------------ frame
   frame(dt) {
     const S = this.S, v = this.view; if (this.state === 'fight') { if (this.due && (this.due.t -= dt) <= 0) { const f = this.due.fn; this.due = null; f(); if (this.state !== 'fight') return; } if (v.stop <= 0) { this.acc = Math.min(this.acc + dt, .1); if (Math.abs(dt - DT) < .0025) this.acc = Math.max(this.acc, DT); while (this.acc >= DT - 1e-6 && this.state === 'fight') { this.acc -= DT; this.tick(); } } this.save.run.t += dt; } else if (this.state === 'paused') return;
-    else if (this.state === 'title') S.t += dt; v.frame(this.S, dt); if (this.state === 'fight') { this.hud.update(this.S, dt, this.save.run.gold); this.hud.edges(this.S, this.engine.cam, P0); } this.sound.frame(dt, this.S, this.state);
+    else if (this.state === 'title') S.t += dt; if (this.state === 'talk') { S.t += dt; if (S.boss && !S.boss.dead) { v.cineAt = S.boss; v.cinema = .9; } } v.frame(this.S, dt); if (this.state === 'fight') { this.hud.update(this.S, dt, this.save.run.gold); this.hud.edges(this.S, this.engine.cam, P0); } this.sound.frame(dt, this.S, this.state);
   }
   tick(input) { const S = this.S; S.step(input || this.input.read((x, y) => this.ground(x, y))); this.tutor?.step(DT); for (const e of S.drain()) this.event(e); }
   ground(x, y) { const c = this.engine.cam, p = this.S.p, v = P0.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c).sub(c.position); const k = (1.1 - c.position.y) / v.y; const X = c.position.x + v.x * k - p.x, Z = c.position.z + v.z * k - p.z; return Math.hypot(X, Z) > .3 ? Math.atan2(X, Z) : p.aim; }
@@ -49,7 +49,7 @@ class Game {
   later(s, fn) { this.due = { t: s, fn }; }
   bank() { this.save.run.gold += this.S.gold; this.S.gold = 0; }
   buzz(n) { if (!this.opt.calm) navigator.vibrate?.(n); }
-  entered() { const S = this.S; if (S.zone.boss) { S.hold = true; this.talk(STORY[`${S.place.id}.boss`], () => { S.hold = false; this.fight(); }); } }
+  entered() { const S = this.S; if (S.zone.boss) { S.hold = true; S.raise(); for (const e of S.drain()) this.event(e); this.talk(STORY[`${S.place.id}.boss`], () => { S.hold = false; this.fight(); }); } }
 
   // ------------------------------------------------------------------ story
   mode(s) { this.state = s; if (s !== 'title') this.view.portrait = false; if (s === 'fight') this.used = true; this.input.on = s === 'fight'; if (s !== 'fight') this.input.reset(); $('#hud').hidden = s !== 'fight'; $('#title').hidden = s !== 'title'; }
