@@ -29,11 +29,12 @@ export const BODY = {
   passo:   { cost: [70, 130], per: 0.15 },     // the dodge comes back sooner
 };
 
+/** tell: length of warnings; hurt: weight of blows; heal: what healing gives back; pace: pauses between attacks; grow: extra weight per place */
 export const DIFF = {
-  facile:   { tell: 1.35, hurt: 0.55, hp: 0.85, speed: 0.92, refusals: 3, tokens: 2 },
-  normale:  { tell: 1.0,  hurt: 1.0,  hp: 1.0,  speed: 1.0,  refusals: 2, tokens: 3 },
-  difficile:{ tell: 0.82, hurt: 1.35, hp: 1.12, speed: 1.08, refusals: 1, tokens: 4 },
-  comitato: { tell: 0.74, hurt: 1.6,  hp: 1.2,  speed: 1.14, refusals: 0, tokens: 5 },
+  facile:   { tell: 1.35, hurt: 0.55, hp: 0.85, speed: 0.92, refusals: 3, tokens: 2, heal: 1.1, pace: 1.15, grow: 0.06 },
+  normale:  { tell: 0.95, hurt: 1.2,  hp: 1.0,  speed: 1.0,  refusals: 2, tokens: 3, heal: 0.7, pace: 0.85, grow: 0.12 },
+  difficile:{ tell: 0.82, hurt: 1.6, hp: 1.12, speed: 1.08, refusals: 1, tokens: 4, heal: 0.6, pace: 0.7, grow: 0.12 },
+  comitato: { tell: 0.72, hurt: 2.0,  hp: 1.2,  speed: 1.14, refusals: 0, tokens: 5, heal: 0.45, pace: 0.55, grow: 0.12 },
 };
 /** when each thing joins the kit: index of the place whose end grants it (-1 = from the start) */
 export const UNLOCK = { olga: -1, samovar: -1, balalaika: 0, obelisco: 1, uova: 2, brace: -1, sguardo: -1, cuore: -1, gelo: 0, fulmine: 1, catena: 2 };

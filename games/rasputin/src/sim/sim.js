@@ -135,7 +135,7 @@ export class Sim {
     const near = this.foes.filter((q) => !q.hidden).map((q) => ({ q, d: dist(p, q) - q.r, off: Math.abs(wrap(face(q.x - p.x, q.z - p.z) - a)) })).sort((u, v) => u.d - v.d);
     if (id === 'brace') { for (const o of near) if (o.d < s.reach && (o.off < s.cone + (prodigy ? 0.25 : 0) || o.d < 0.8)) { this.strike(o.q, s.dmg * pow, { magic: true, push: 5 }); this.afflict(o.q, 'burn', pow); } this.breakProps((q) => dist(p, q) < s.reach && Math.abs(wrap(face(q.x - p.x, q.z - p.z) - a)) < s.cone); }
     if (id === 'gelo') { for (const o of near) if (o.d < s.reach * (prodigy ? 1.25 : 1)) { this.strike(o.q, s.dmg * pow, { magic: true }); this.freeze(o.q, s.time * pow); } this.orbs = this.orbs.filter((o) => dist(p, o) > s.reach); this.puddles = this.puddles.filter((o) => dist(p, o) > s.reach); }
-    if (id === 'cuore') { const h = Math.min(p.cap - p.hp, s.heal * pow); p.hp += h; this.emit('heal', { n: h }); }
+    if (id === 'cuore') { const h = Math.min(p.cap - p.hp, s.heal * pow * this.diff.heal); p.hp += h; this.emit('heal', { n: h }); }
     if (id === 'sguardo') { let n = prodigy ? 3 : 1; for (const o of near.sort((u, v) => u.off * 6 + u.d - v.off * 6 - v.d)) { if (!n || o.d > s.reach || o.off > 0.9) continue; n--; this.strike(o.q, s.dmg * pow * (o.q.boss ? 3.4 : 1), { magic: true }); if (o.q.dead) continue; if (!o.q.boss) { this.cancel(o.q); o.q.charm = s.time * pow; o.q.state = 'hunt'; o.q.cd = 0.1; this.emit('charm', { id: o.q.id }); } else this.afflict(o.q, 'doubt', pow); } }
     if (id === 'fulmine') { let from = p, left = s.jumps + (prodigy ? 3 : 0) + (lv >= 3 ? 1 : 0), dmg = s.dmg * pow; const seen = new Set(), path = []; let cur = near.filter((o) => o.d < s.reach && o.off < 1).sort((u, v) => u.off * 5 + u.d - v.off * 5 - v.d)[0]?.q; while (cur && left--) { path.push([from.x, from.z, cur.x, cur.z]); seen.add(cur); this.strike(cur, dmg, { magic: true }); this.stagger(cur, 0.35); dmg *= 0.86; from = cur; cur = this.foes.filter((q) => !q.dead && !q.hidden && !seen.has(q) && dist(q, from) < s.hop).sort((u, v) => dist(u, from) - dist(v, from))[0]; } this.emit('arc', { path, big: true }); }
     if (id === 'catena') { const t = near.filter((o) => o.off < 0.9 && o.d < s.reach)[0]?.q, cx = t ? t.x : p.x + Math.sin(a) * 5, cz = t ? t.z : p.z + Math.cos(a) * 5; this.emit('well', { x: cx, z: cz, r: s.radius }); for (const q of this.foes) { const d = Math.hypot(q.x - cx, q.z - cz); if (q.hidden || d > s.radius * (prodigy ? 1.3 : 1)) continue; this.strike(q, s.dmg * pow, { magic: true }); if (!q.boss && !q.dead) { this.cancel(q); q.pull = { x: cx, z: cz, t: 0.35 }; q.stun = Math.max(q.stun, s.time * pow * (q.kind === 'corazziere' ? 0.6 : 1)); } } }
@@ -167,7 +167,7 @@ export class Sim {
   }
   bless(s, f, dealt) {
     if (s.bless === 'burn') this.afflict(f, 'burn', 0.9); else if (s.bless === 'chill') this.afflict(f, 'chill'); else if (s.bless === 'doubt') this.afflict(f, 'doubt');
-    else if (s.bless === 'leech') { this.leech = (this.leech || 0) + dealt * 0.045; if (this.leech >= 1) { const n = Math.floor(this.leech); this.leech -= n; this.p.hp = Math.min(this.p.cap, this.p.hp + n); } }
+    else if (s.bless === 'leech') { this.leech = (this.leech || 0) + dealt * 0.045 * this.diff.heal; if (this.leech >= 1) { const n = Math.floor(this.leech); this.leech -= n; this.p.hp = Math.min(this.p.cap, this.p.hp + n); } }
     else if (s.bless === 'arc') { const q = this.foes.filter((o) => o !== f && !o.dead && !o.hidden && dist(o, f) < 4.6).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (q) { this.strike(q, s.dmg * 0.45, { magic: true }); this.emit('arc', { path: [[f.x, f.z, q.x, q.z]] }); } }
     else if (s.bless === 'pierce' && !f.boss) { f.stun = Math.max(f.stun, 0.12); }
   }
@@ -176,7 +176,7 @@ export class Sim {
     const p = this.p; if (p.down > 0 || this.over || this.done) return false;
     if (!sure) {
       if (p.dodgeT > DODGE.time - DODGE.safe) { if (!p.sharp && p.dodgeT > DODGE.time - DODGE.sharp) { p.sharp = true; this.slow = DODGE.slow; p.press = Math.min(P.max - 6, Math.max(p.press, 0) + 18); this.stats.visions++; this.emit('vision', { x: p.x, z: p.z }); } return false; }
-      if (p.safe > this.t) return false; dmg *= this.diff.hurt * (1 + 0.06 * (this.run.depth || 0)); p.safe = this.t + 0.45; p.hitT = 0.3;
+      if (p.safe > this.t) return false; dmg *= this.diff.hurt * (1 + this.diff.grow * (this.run.depth || 0)); p.safe = this.t + 0.45; p.hitT = 0.3;
     }
     p.hp -= dmg; this.stats.hurt += dmg; this.emit('ouch', { dmg, by, x: p.x, z: p.z });
     if (p.hp <= 0) { if (sure) { p.hp = 1; return true; } p.hp = 0; p.down = 4; this.emit('down', { by, can: this.refusals > 0 }); }
@@ -217,6 +217,8 @@ export class Sim {
     this.orbs = this.orbs.filter((o) => o.life > 0);
   }
   /** a warning on the floor: the prophecy. When its time comes it strikes. */
+  /** the boss walks on: when the wait is over, or earlier if it has something to say first */
+  raise() { if (this.boss || !this.zone.boss) return; this.boss = bossStart(this, this.place.boss); this.emit('boss', { kind: this.place.boss }); }
   tell(o) { const t = { id: this.id++, t: 0, side: 'foe', inner: 0, a: 0, wide: 0, ...o }; t.time = o.time * (o.side === 'player' ? 1 : this.diff.tell); this.tells.push(t); return t; }
   warn(dt) {
     for (const t of this.tells) {
@@ -247,7 +249,7 @@ export class Sim {
     const z = this.zone;
     if (this.done) { if (this.open && this.zi + 1 < this.place.zones.length) { const n = this.place.zones[this.zi + 1], p = this.p, q = p.z < n.z1 - 1.4; if (q) this.enter(this.zi + 1); } return; }
     if (this.hold) return;
-    if (z.boss) { if (!this.boss && (this.waveT -= dt) <= 0) { this.boss = bossStart(this, this.place.boss); this.emit('boss', { kind: this.place.boss }); } return; }
+    if (z.boss) { if (!this.boss && (this.waveT -= dt) <= 0) this.raise(); return; }
     if (this.foes.length) return; if ((this.waveT -= dt) > 0) return;
     this.wave++; if (this.wave >= z.waves.length) return this.clear();
     this.waveT = 0.8; const wave = z.waves[this.wave].map(([kind, n], i) => [kind, n - (i === 0 && this.choice.fuochisti === 'libera' ? 1 : 0)]), spots = this.spots(wave.reduce((n, w) => n + w[1], 0)); let k = 0;

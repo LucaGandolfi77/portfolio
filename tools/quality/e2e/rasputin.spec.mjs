@@ -44,6 +44,11 @@ test('travelling through the places with the loop running leaves nothing behind'
   await click(page, '#menu [data-k=fresh]'); await click(page, '#body [data-d=facile]'); await page.waitForFunction(() => ras.state === 'talk', null, { timeout: 60_000 }); await page.waitForTimeout(500); seen.push(await mem()); console.log(JSON.stringify(seen)); const [a, b] = [seen.at(-2), seen.at(-1)]; expect(b[1] - a[1]).toBeLessThan(12); expect(b[2] - a[2]).toBeLessThan(4); expect(Math.max(...seen.map((s) => s[2]))).toBeLessThan(90);
 });
 
+for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) test(`the boss stands in the picture while it speaks, ${size.width} wide`, async ({ page }) => {
+  { await page.setViewportSize(size); await open(page);
+    for (const place of [0, 2, 4]) { const at = await page.evaluate(async (place) => { const { newRun } = await import('/games/rasputin/src/app/run.js'); ras.save.run = Object.assign(newRun('normale'), { stage: 'fight', learned: true, place }); ras.manual = true; await ras.scene(place, 3); ras.play(); for (let i = 0; i < 40; i++) ras.frame(1 / 30); const b = ras.S.boss, v = ras.engine.cam.position.clone().set(b.x, 1.7, b.z).project(ras.engine.cam); return [ras.state, Math.abs(v.x), v.y, v.z]; }, place); expect(at[0]).toBe('talk'); expect(at[1]).toBeLessThan(.6); expect(at[2]).toBeGreaterThan(-.4); expect(at[2]).toBeLessThan(.9); expect(at[3]).toBeLessThan(1); } }
+});
+
 test('the lesson, with two real thumbs', async ({ page }) => {
   await open(page); await click(page, '#menu [data-k=fresh]'); await click(page, '#body [data-d=normale]'); await page.waitForFunction(() => ras.state === 'talk', null, { timeout: 60_000 }); await page.locator('#skip').click(); await page.waitForFunction(() => ras.state === 'fight' && ras.tutor);
   const c = await page.context().newCDPSession(page), P = new Map(), send = (type) => c.send('Input.dispatchTouchEvent', { type, touchPoints: [...P].map(([id, [x, y]]) => ({ id, x, y })) }), down = (id, x, y) => { P.set(id, [x, y]); return send('touchStart'); }, move = (id, x, y) => { P.set(id, [x, y]); return send('touchMove'); }, up = (id) => { P.delete(id); return send('touchEnd'); };

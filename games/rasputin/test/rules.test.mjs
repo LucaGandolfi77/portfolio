@@ -12,8 +12,17 @@ test('“No.” costs life, runs out, and is not offered at the hardest level', 
 });
 test('the same seed and the same hands give the same fight', () => { const run = () => { const S = room(); S.hold = false; const b = new Bot(S, { seed: 4 }); for (let i = 0; i < 1500; i++) S.step(b.input()); return JSON.stringify([S.p.x, S.p.z, S.p.hp, S.foes.map((f) => [f.kind, f.x, f.hp])]); }; assert.equal(run(), run()); });
 test('what you did for others comes back in the last place, and only there', () => {
-  const at = (place, choice) => new Sim({ place, zone: place === 'caldaia' ? 0 : 0, run: { ...newRun('normale'), choice }, seed: 2 }); const base = DIFF.normale;
-  assert.equal(at('caldaia', { campana: 'suona' }).refusals, base.refusals + 1); assert.ok(at('caldaia', { campana: 'ferma' }).diff.tell > base.tell); assert.equal(at('torre', { campana: 'suona' }).refusals, base.refusals); assert.equal(DIFF.normale.tell, 1);
+  const at = (place, choice) => new Sim({ place, zone: place === 'caldaia' ? 0 : 0, run: { ...newRun('normale'), choice }, seed: 2 }); const base = { ...DIFF.normale };
+  assert.equal(at('caldaia', { campana: 'suona' }).refusals, base.refusals + 1); assert.ok(at('caldaia', { campana: 'ferma' }).diff.tell > base.tell); assert.equal(at('torre', { campana: 'suona' }).refusals, base.refusals); assert.deepEqual(DIFF.normale, base, 'the shared numbers are never touched');
   const foes = (c) => { const S = at('caldaia', c); for (let i = 0; i < 100; i++) S.step(NO_INPUT); return S.foes.length; }; assert.equal(foes({ fuochisti: 'libera' }), foes({}) - 1);
   const boss = (c, refusals = 0) => { const S = new Sim({ place: 'caldaia', zone: 3, run: { ...newRun('normale'), choice: c, refusals }, seed: 2 }); for (let i = 0; i < 120; i++) S.step(NO_INPUT); return S.boss.max; }; assert.ok(boss({ chiave: 'tieni' }) < boss({})); assert.ok(boss({}, 8) > boss({}));
+});
+
+test('each level is harder than the one before, in every number', () => {
+  const L = ['facile', 'normale', 'difficile', 'comitato'].map((k) => DIFF[k]); for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; for (const k of ['tell', 'heal', 'pace', 'refusals']) assert.ok(b[k] < a[k], k); for (const k of ['hurt', 'hp', 'speed', 'tokens']) assert.ok(b[k] > a[k], k); assert.ok(b.grow >= a.grow); }
+  const healed = (diff) => { const S = room({}, { diff }); S.p.hp = 10; S.p.press = 60; go(S, 1, { cast: 2 }); return S.p.hp - 10; }; assert.ok(healed('comitato') > 0 && healed('comitato') < healed('facile') * .6);
+});
+test('the boss is on stage before it speaks, and only once', () => {
+  const S = new Sim({ place: 'palazzo', zone: 3, run: newRun('normale'), seed: 3 }); S.raise(); S.raise(); assert.equal(S.foes.filter((f) => f.boss).length, 1); assert.equal(S.drain().filter((e) => e.type === 'boss').length, 1); assert.ok(S.boss.safe); for (let i = 0; i < 300; i++) S.step(NO_INPUT); assert.equal(S.foes.filter((f) => f.boss).length, 1);
+  const R = new Sim({ place: 'palazzo', zone: 0, run: newRun('normale'), seed: 3 }); R.raise(); assert.ok(!R.boss);
 });
