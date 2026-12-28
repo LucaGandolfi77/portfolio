@@ -99,7 +99,7 @@ function targets(vis) {
   const quiet = !playing() || night.menu || night.peep || night.keypad || night.phone || stage.inside, keepIds = new Set(); let best = null, bd = 1e9;
   if (!quiet) for (const v of vis) {
     let m = marks.get(v.id); if (!m) { m = el('i'); $('marks').append(m); marks.set(v.id, m); } keepIds.add(v.id); m.style.transform = `translate(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px)`; m.hidden = false; const cue = night.cue?.spot === v.id || v.id === (stage.loc === 'home' ? 'door' : 'home3a') && night.ringing; m.classList.toggle('cue', !!cue);
-    const d = Math.hypot(v.x - innerWidth / 2, (v.y - innerHeight * .45) * .8); if (d < bd) { bd = d; best = v.id; } }
+    const d = Math.hypot(v.x - innerWidth / 2, (v.y - innerHeight * .5) * .8); if (d < bd) { bd = d; best = v.id; } }
   for (const [id, m] of marks) { if (!keepIds.has(id)) m.hidden = true; m.classList.toggle('near', id === best); }
   if (bd > innerHeight * .3) best = null; if (best !== near || $('bAct').dataset.l !== lang()) { near = best; $('bAct').dataset.l = lang(); $('bAct').textContent = best ? tr(SPOT[best]) : t('look'); $('bAct').disabled = !best; $('bAct').dataset.s = best || ''; }
 }
@@ -146,14 +146,14 @@ gl.addEventListener('pointerdown', e => { snd.unlock(); if (P.id !== null) retur
 gl.addEventListener('pointermove', e => { if (e.pointerId !== P.id || !playing()) return; const x = e.clientX - P.x, y = e.clientY - P.y; P.d += Math.hypot(x, y); P.x = e.clientX; P.y = e.clientY; if (P.d > 8 && !night.menu) stage.drag(x, y); });
 const up = e => { if (e.pointerId !== P.id) return; P.id = null; if (e.type === 'pointerup' && P.d <= 8 && performance.now() - P.t < 600 && playing() && !night.phone) { let b = null, bd = 1; for (const v of stage.visible()) { const d = Math.hypot(v.x - P.x, v.y - P.y) / v.r; if (d < bd) { bd = d; b = v.id; } } if (b) touch(b); } };
 gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', up);
-$('bL').onclick = () => { snd.play('tap'); stage.turn(.72); }; $('bR').onclick = () => { snd.play('tap'); stage.turn(-.72); }; $('bAct').onclick = () => near && touch(near); $('bPhone').onclick = () => phone(!night?.phone); $('phX').onclick = () => phone(false); $('bPause').onclick = () => playing() && page('pause');
+$('bL').onclick = () => { snd.play('tap'); stage.next(1, near); }; $('bR').onclick = () => { snd.play('tap'); stage.next(-1, near); }; $('bAct').onclick = () => near && touch(near); $('bPhone').onclick = () => phone(!night?.phone); $('phX').onclick = () => phone(false); $('bPause').onclick = () => playing() && page('pause');
 $('phZ').onclick = () => { if (night.askZeno()) { show('phone', false); flush(); } }; $('phC').onclick = () => { if (!sure) { sure = 1; phoneUi(); return; } if (night.cancel()) { show('phone', false); flush(); } }; $('pB').onclick = () => { if (busy || !night?.peep) return; night.closePeep(); flush(); }; $('pdN').onclick = () => { if (busy || !night?.keypad) return; night.code(null); show('pad', false); flush(); };
 $('cue').onclick = () => { if (!night?.cue) return; const s = night.cue.spot; if (s === 'phone') phone(true); else { stage.free(); stage.lookAt(s); } };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; snd.unlock(); if (e.key === 'Escape') { if ($('page').classList.contains('on')) closePage(); else if (night?.phone) phone(false); else if (night?.peep) $('pB').click(); else if (playing()) page('pause'); return; }
   if ($('page').classList.contains('on') || !playing() || !night) return; if (night.keypad) { if (/^\d$/.test(e.key)) digit(e.key); else if (e.key === 'Backspace') digit('⌫'); return; }
   if (night.menu) { const i = +e.key - 1; if (i >= 0 && i < night.menu.c.length) choose(i); return; } if (night.peep) return;
-  if (e.key === 'ArrowLeft' || e.key === 'a') stage.turn(.45); else if (e.key === 'ArrowRight' || e.key === 'd') stage.turn(-.45); else if (e.key === 'ArrowUp') stage.drag(0, 90); else if (e.key === 'ArrowDown') stage.drag(0, -90); else if (e.key === 'p' || e.key === 't') phone(); else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e') && (document.activeElement === B || document.activeElement?.id === 'shX')) { if (near) touch(near); } else return; e.preventDefault();
+  if (e.key === 'ArrowLeft' || e.key === 'a') stage.next(1, near); else if (e.key === 'ArrowRight' || e.key === 'd') stage.next(-1, near); else if (e.key === 'ArrowUp') stage.drag(0, 90); else if (e.key === 'ArrowDown') stage.drag(0, -90); else if (e.key === 'p' || e.key === 't') phone(); else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e') && (document.activeElement === B || document.activeElement?.id === 'shX')) { if (near) touch(near); } else return; e.preventDefault();
 });
 document.addEventListener('visibilitychange', () => { snd.pause(document.hidden); last = performance.now(); }); addEventListener('resize', () => stage?.resize()); addEventListener('pagehide', () => { if (store) keep(); });
 gl.addEventListener('webglcontextlost', e => { e.preventDefault(); }); gl.addEventListener('webglcontextrestored', () => location.reload());

@@ -57,22 +57,34 @@ export async function createStage(canvas, opts = {}) {
   // ---- places
   async function enter(where, from) {
     loc = where; place = await get(FILE[where]); ppl?.clear(); actor = null; doorTo = 0; u.uLm.value = lms[place.file]; LAMPS[place.file].forEach((l, i) => u.uL.value[i].fromArray(l)); u.uWet.value = where === 'street' ? 1 : 0;
-    S.focus = null; S.to.copy(place.home); S.pos.copy(place.home); S.pitch = S.tp = 0; const y0 = { home: from ? Math.PI * .02 : 0, street: 0 }[where] ?? 0; S.yaw = S.ty = y0; if (place.file === 'stairs') { S.to.set(-1.35, 1.55, 2.42); place.home.copy(S.to); S.pos.copy(S.to); S.pitch = S.tp = -.06; } if (where === 'street') { place.n.moped.visible = place.n.backpack.visible = false; }
+    S.focus = null; fixed = false; S.to.copy(place.home); S.pos.copy(place.home); S.pitch = S.tp = 0; const y0 = { home: from ? Math.PI * .02 : 0, street: 0 }[where] ?? 0; S.yaw = S.ty = y0; if (place.file === 'stairs') { stand(0, S.to); S.pos.copy(S.to); S.pitch = S.tp = -.06; } if (where === 'street') { place.n.moped.visible = place.n.backpack.visible = false; }
     light(1); if (where === 'home') get('stairs').catch(() => {}); return place;
   }
+  // On the narrow landing you step back from whatever you look at: towards the lift for the doors, towards the doors for the stairs.
+  const STAIRS = { up: [-3.7, 1.35, 2.9], down: [.05, 1.15, 2.9] };
+  const stand = (yaw, o = V()) => place.file === 'stairs' ? o.set(-1.8, 1.55, 1.4 + .85 * Math.cos(yaw)) : o.copy(place.home);
+  /** Where to stand and how to turn to have a point in the middle of the view. */
+  function solve(a, from) { let yaw = S.yaw, pitch = 0, p = from || stand(S.yaw); for (let i = 0; i < (from ? 1 : 5); i++) { const dx = a[0] - p.x, dy = a[1] - p.y, dz = a[2] - p.z; yaw = Math.atan2(-dx, -dz); pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.25, 1.35); if (!from) p = stand(yaw); } return { yaw, pitch, p }; }
   const alias = id => { if (peep) return null; const a = ALIAS[loc]; return a ? a[id] : id; };
   /** Spots that exist here, in the names used by the rules. */
   function spots() {
-    const l = []; if (!place) return l; for (const s of place.m.spots) { const id = alias(s.id); if (id) l.push({ id, at: s.at, st: s.st, r: s.r }); }
+    const l = []; if (!place) return l; for (const s of place.m.spots) { const id = alias(s.id); if (id) l.push({ id, at: place.file === 'stairs' && STAIRS[id] || s.at, st: s.st, r: s.r }); }
     if (place.file === 'home' && night?.drift && driftSeen === night.drift) { const o = place.n[night.drift]; o.getWorldPosition(tmp); const a = night.drift === 'coat' ? [tmp.x, 1.2, tmp.z] : [tmp.x, tmp.y + .05, tmp.z]; l.push({ id: 'drift', at: a, st: [mix(a[0], place.home.x, .55), 1.45, mix(a[2], place.home.z, .55)], r: .3 }); } return l;
   }
   const at = id => id === 'actor' ? (actor ? headOf() : null) : id === 'backpack' ? [.95, .5, 1] : spots().find(s => s.id === id)?.at;
   function headOf() { const c = actor.c, j = c.j?.head; if (!j) return [c.root.position.x, 1, c.root.position.z]; j.getWorldPosition(tmp2); return [tmp2.x, tmp2.y + .02, tmp2.z]; }
-  function aim(a, from = S.to) { const dx = a[0] - from.x, dy = a[1] - from.y, dz = a[2] - from.z; S.ty = S.yaw + wrap(Math.atan2(-dx, -dz) - S.yaw); S.tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.25, 1.35); glideT = .7; }
+  function aim(a, from = S.to) { const v = solve(a, from); S.ty = S.yaw + wrap(v.yaw - S.yaw); S.tp = v.pitch; glideT = .7; }
+  let fixed = false;
+  /** The arrows go from one thing to the next, so that everything can be reached with one thumb. dir: 1 left, -1 right. */
+  function next(dir, cur) {
+    if (inside || peep) return; free(); const T = Math.PI * 2, l = spots().map(s => ({ id: s.id, ...solve(s.at) })).sort((a, b) => a.yaw - b.yaw || a.pitch - b.pitch), i = l.findIndex(x => x.id === cur && Math.abs(wrap(x.yaw - S.ty)) < .4), far = x => ((dir * (x.yaw - S.ty)) % T + T) % T;
+    const to = i >= 0 ? l[(i + dir + l.length) % l.length] : l.slice().sort((a, b) => far(a) - far(b))[0]; if (!to) return; const d = i >= 0 ? ((dir * (to.yaw - l[i].yaw)) % T + T) % T : far(to);
+    if (d > 1.25) { S.ty += dir * .85; S.tp *= .3; } else { S.ty += wrap(to.yaw - S.ty); S.tp = to.pitch; } glideT = .5;
+  }
   function focus(id) { const s = spots().find(x => x.id === id); if (!s) return; S.focus = id; S.hold = 2.4; S.to.fromArray(s.st); aim(s.at); }
-  function lookAt(id) { const a = at(id); if (!a) return; if (S.focus !== id) { S.focus = null; S.to.copy(place.home); } aim(a); }
-  function lookFrom(to, pos) { const a = Array.isArray(to) ? to : at(to); S.focus = null; S.to.fromArray(pos); if (a) aim(a); }
-  function free() { if (!S.focus) return; S.focus = null; S.to.copy(place.home); }
+  function lookAt(id) { const a = at(id); if (!a) return; if (S.focus !== id) { S.focus = null; fixed = false; S.to.copy(solve(a).p); } aim(a); }
+  function lookFrom(to, pos) { const a = Array.isArray(to) ? to : at(to); S.focus = null; fixed = true; S.to.fromArray(pos); if (a) aim(a); }
+  function free() { fixed = false; if (!S.focus) return; S.focus = null; stand(S.ty, S.to); }
   function project(a) { tmp.set(a[0], a[1], a[2]).applyMatrix4(cam.matrixWorldInverse); const z = tmp.z; tmp.applyMatrix4(cam.projectionMatrix); return { x: (tmp.x * .5 + .5) * W, y: (.5 - tmp.y * .5) * Hh, front: z < -.05, d: -z }; }
   function visible() { const o = []; for (const s of spots()) { const p = project(s.at); if (p.front && p.x > -8 && p.x < W + 8 && p.y > 40 && p.y < Hh - 40) o.push({ id: s.id, x: p.x, y: p.y, r: Math.max(30, s.r * Hh * .62 / p.d), d: p.d }); } return o; }
   function gaze() { const g = new Set(); if (!place || peep) return g; for (const s of spots()) { const p = project(s.at), m = s.r * Hh * .45 / Math.max(.3, p.d); if (p.front && p.x > -m && p.x < W + m && p.y > -m && p.y < Hh + m) g.add(s.id); } return g; }
@@ -140,7 +152,7 @@ export async function createStage(canvas, opts = {}) {
     if (peep) { peepFrame(dt); }
     else {
       if (idle) { headT += dt; S.ty = Math.sin(headT * .09) * .55 - .25; S.tp = -.05 + Math.sin(headT * .13) * .05; }
-      if (S.focus && !shiftTo && (S.hold -= dt) < 0) free();
+      if (place.file === 'stairs' && !S.focus && !fixed) stand(S.ty, S.to); if (S.focus && !shiftTo && (S.hold -= dt) < 0) free();
       const e = calm ? 1 : 1 - Math.exp(-dt * (glideT > 0 ? 6.5 : idle ? 2 : 22)); glideT -= dt; if (inside && loc === 'home') { S.pos.set(-2.42, 1.5, .95); S.yaw = S.ty = -Math.PI / 2 + Math.sin(clock * .5) * .03; S.pitch = S.tp = -.02; } else S.pos.lerp(S.to, calm ? 1 : 1 - Math.exp(-dt * 5.5));
       S.yaw = mix(S.yaw, S.ty, e); S.pitch = mix(S.pitch, S.tp, e); const br = calm ? 0 : Math.sin(clock * (1.3 + fear * .02)) * (.004 + fear * .00009);
       cam.position.copy(S.pos); cam.position.y += br; cam.rotation.set(S.pitch, S.yaw, 0, 'YXZ'); const a = cam.aspect; cam.fov = (a < .7 ? 74 : a < 1.1 ? 66 : 56) - (calm ? 0 : Math.max(0, fear - 50) * .1); if (inside) cam.fov = 60; if (shift > .002) cam.setViewOffset(W, Hh, 0, shift * Hh, W, Hh); else cam.clearViewOffset(); cam.updateProjectionMatrix();
@@ -160,7 +172,7 @@ export async function createStage(canvas, opts = {}) {
     set night(n) { night = n; driftSeen = null; fridge = 0; if (places.home?.n) for (const k of ['chair', 'wardL', 'wardR', 'doorleaf', ...Object.keys(MOVED)]) reset(places.home.n[k]); ppl?.clear(); actor = null; doorTo = 0; },
     set idle(v) { idle = v; headT = 0; }, set calm(v) { calm = v; }, set inside(v) { if (inside && !v) { S.to.copy(place.home); S.focus = null; } inside = v; }, get inside() { return inside; }, set shift(v) { shiftTo = v; }, get loc() { return loc; }, get actor() { return actor?.id; },
     openFridge() { fridge = 2.6; }, sweep() { beam = 1; }, door(v) { doorTo = v; }, talk(id, s) { ppl?.talk(id, s); },
-    drag(dx, dy) { if (inside || peep) return; free(); glideT = 0; const k = cam.fov * Math.PI / 180 / Hh; S.ty += dx * k * 1.25; S.tp = clamp(S.tp + dy * k * 1.1, -1.1, 1.3); }, turn(a) { if (inside || peep) return; free(); S.ty += a; S.tp *= .4; glideT = .5; },
+    drag(dx, dy) { if (inside || peep) return; free(); glideT = 0; const k = cam.fov * Math.PI / 180 / Hh; S.ty += dx * k * 1.25; S.tp = clamp(S.tp + dy * k * 1.1, -1.1, 1.3); }, next,
     info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, geo: R.info.memory.geometries, dpr: dprs[quality], yaw: S.yaw, loc }),
   };
 }
