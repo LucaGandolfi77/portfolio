@@ -19,7 +19,7 @@
 | Ripieno | tieni premuto | la noce di ripieno cresce, cade, si assesta |
 | Chiusura e taglio | tira il lembo, poi premi lo stampo o passa la rotella | la sfoglia si piega e prende la forma del ripieno |
 | Cottura | versa, mescola piano, alza la schiumarola | gli anolini affondano, girano con il brodo, tornano a galla |
-| Tavola | scegli tovaglia e piatto, grattugia | cena apparecchiata, vapore sulla finestra da disegnare con il dito |
+| Tavola | scegli tovaglia e piatto, grattugia, mangia | cena apparecchiata; ogni tocco sul piatto è un boccone, il brodo cala, e sul vetro appannato si disegna |
 
 **Niente stress.** Nessun tempo da rispettare. Gli anolini salgono a galla e aspettano: scolarli presto li fa più sodi, tardi più morbidi, sempre buoni. A ogni passo «Dammi una mano» fa il gesto al posto tuo, e si vede.
 

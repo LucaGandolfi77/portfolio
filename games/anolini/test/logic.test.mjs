@@ -21,6 +21,13 @@ test('a whole evening, step by step, for every recipe', () => {
 test('cooking never fails: too early waits, later is only softer', () => {
   assert.equal(L.drain(false, 0), null); assert.equal(L.drain(true, 0), 'firm'); assert.equal(L.drain(true, L.SOFT_AFTER[0]), 'right'); assert.equal(L.drain(true, 36000), 'soft');
 });
+test('supper is eaten one piece at a time, and saves from before 2.1 find a full plate', () => {
+  const s = L.normalise({ v: 2, step: 5, cooked: 'right', cheese: 1, served: true }); assert.equal(s.eaten.length, L.PORTION); assert.equal(s.eaten.some(Boolean), false);
+  assert.ok(L.eat(s, 3)); assert.equal(L.eat(s, 3), false, 'twice does not count'); assert.equal(L.eat(s, 99), false); assert.equal(L.empty(s), false);
+  assert.deepEqual(L.normalise(JSON.parse(JSON.stringify(s))), s); for (let i = 0; i < L.PORTION; i++) L.eat(s, i); assert.ok(L.empty(s)); assert.equal(L.empty(L.fresh(s)), false, 'a new evening starts with a full plate');
+  assert.equal(L.eat(L.fresh(), 0), false, 'not before supper'); for (const eaten of [null, 'x', 7, {}]) assert.equal(L.normalise({ v: 2, step: 5, served: true, eaten }).eaten.some(Boolean), false);
+  assert.equal(L.normalise({ v: 2, step: 5, served: false, eaten: Array(9).fill(true) }).eaten.some(Boolean), false);
+});
 test('work accepts any number and never goes back', () => {
   const s = L.fresh(); L.work(s, 0.4); L.work(s, -1); L.work(s, NaN); assert.equal(s.work, 0.4); L.work(s, 9); assert.equal(s.work, 1);
 });

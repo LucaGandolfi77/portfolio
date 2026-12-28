@@ -25,7 +25,7 @@ export class Bench {
     this.flour = new Flour(); this.fm = put(g, this.flour.m.g, M.flour(), { at: [0, TOP - 0.005, 0] });
     this.yolks = [[-0.23, 0.1], [0.26, 0.14], [0.02, -0.25]].map(([x, z]) => put(g, geo.yolk, M.yolk(), { at: [x, TOP + 0.17, z] })); this.yolks.forEach((y) => { y.home = y.position.clone(); });
     this.dough = new Dough(); this.dm = put(g, this.dough.m.g, M.dough(), { at: [0, TOP, 0] });
-    light.uOcc.value[0].set(0, 0.3, 0, 0);
+    light.uOcc.value[0].set(0, 0.3, 0, 0); stage.depthMat.uniforms.uHole = this.dm.material.uniforms.uHole;
   }
   /* puts everything where a saved evening left it */
   pose(s) {
