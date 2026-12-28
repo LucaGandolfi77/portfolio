@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 
 - «La tua partita» nel menu: si salva una copia in un file e si riprende da lì, anche su un altro telefono. La partita sostituita resta da parte.
