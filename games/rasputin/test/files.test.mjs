@@ -1,0 +1,14 @@
+/** Weight, triangles, and a complete offline list. */
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, statSync, readdirSync, existsSync } from 'node:fs';
+import { wanted, listed } from '../scripts/files.mjs'; import { PLACES } from '../src/data/places.js'; import { ENEMIES } from '../src/data/enemies.js'; import { MOVES } from '../src/render/world.js';
+const root = new URL('..', import.meta.url), size = (f) => statSync(new URL(f, root)).size, glb = (f) => { const b = readFileSync(new URL(f, root)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
+const tris = (j) => j.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + j.accessors[p.indices].count / 3, 0), 0);
+test('the service worker knows every file (node scripts/files.mjs)', () => assert.deepEqual(listed(), wanted()));
+test('nothing comes from elsewhere, and the page can be zoomed', () => { const h = readFileSync(new URL('index.html', root), 'utf8'); assert.ok(!/(src|href)="(https?:)?\/\//.test(h)); assert.ok(!/user-scalable|maximum-scale/.test(h)); });
+test('the whole game weighs less than 14 MB, one place less than 2', () => { assert.ok(listed().filter((f) => f !== './').reduce((n, f) => n + size(f), 0) < 14e6); for (const p of PLACES) assert.ok(size(`assets/places/${p.id}.glb`) + size(`assets/places/${p.id}_light.webp`) < 2e6, p.id); });
+test('every place has its room, light and four reflections, within budget', () => { for (const p of PLACES) { const j = glb(`assets/places/${p.id}.glb`); assert.ok(tris(j) < 125_000, `${p.id} ${tris(j)}`); for (let i = 0; i < p.zones.length; i++) { assert.ok(existsSync(new URL(`assets/places/${p.id}_env${i}.webp`, root))); for (const k of ['f', 'w']) assert.ok(j.nodes.some((n) => n.name?.startsWith(`${k}_${i}`)) || j.meshes.some((m) => m.name?.startsWith(`${k}_${i}`)), `${p.id} ${k}_${i}`); } } });
+test('everyone who appears has a body, and every boss has every movement of its script', () => {
+  for (const k of [...Object.keys(ENEMIES), ...PLACES.map((p) => p.boss), 'hero']) { const t = tris(glb(`assets/models/c_${k}.glb`)); assert.ok(t > 500 && t < 24_000, `${k} ${t}`); }
+  const clips = Object.fromEntries(readdirSync(new URL('assets/models', root)).filter((f) => f.startsWith('a_')).map((f) => [f.slice(2, -4), new Set(glb(`assets/models/${f}`).animations.map((a) => a.name))])); const src = readFileSync(new URL('src/sim/bosses.js', root), 'utf8');
+  for (const p of PLACES) { const M = MOVES[p.boss], set = clips[p.boss] || clips.human, part = src.slice(src.indexOf(`* ${p.boss}(S`)).split(/\n  \* \w+\(S/)[0]; for (const m of Object.values(M)) assert.ok(set.has(Array.isArray(m) ? m[0] : m), `${p.boss} ${m}`); for (const m of part.matchAll(/anim\(f, '(\w+)'\)/g)) assert.ok(M[m[1]] || m[1] === 'idle', `${p.boss} anim ${m[1]}`); }
+});

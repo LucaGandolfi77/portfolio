@@ -2401,6 +2401,26 @@
       }
     },
     {
+      "id": "rasputin",
+      "type": "game",
+      "title": "Rasputin",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-27",
+      "url": "games/rasputin/index.html",
+      "dir": "games/rasputin",
+      "source": "games/rasputin/package.json",
+      "readme": "games/rasputin/README.md",
+      "changelog": "games/rasputin/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/rasputin/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/rasputin/manifest.webmanifest",
+        "serviceWorker": "games/rasputin/sw.js"
+      }
+    },
+    {
       "id": "referendum-game",
       "type": "game",
       "title": "Referendum Game",
