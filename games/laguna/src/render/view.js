@@ -250,7 +250,7 @@ export class View {
       if (f.state === 'flee') { a.up = (a.up || 0) + dt; y = (a.y0 ?? y) + (['wader', 'bird', 'fly', 'swan'].includes(S.rig) ? a.up * 2.1 : S.home === 'acqua' ? -a.up * 0.5 : 0); } else a.y0 = y;
       a.grow = Math.min(1, a.grow + dt * 1.6); const sc = a.grow * (f.sp === 'granchio' || f.sp === 'libellula' ? 1.7 : f.sp === 'cavalluccio' || f.sp === 'martino' ? 1.6 : 1.3) * (f.state === 'flee' ? Math.max(0, Math.min(1, f.t / 0.7)) : 1);
       A.root.position.set(f.x, y, f.z); A.root.scale.setScalar(sc); A.root.rotation.y = ang(A.root.rotation.y, f.dir, Math.min(1, dt * 5));
-      if (Math.hypot(f.x - this.at.x, f.z - this.at.z) < 24) { A.play(f.state === 'flee' ? 'flee' : f.state === 'move' ? 'move' : 'idle'); A.mixer.update(dt); A.root.visible = true; } else A.root.visible = false;
+      if (Math.hypot(f.x - this.at.x, f.z - this.at.z) < 24) { A.play(this.habit(a, f, A), { fade: f.state === 'flee' ? 0.2 : 0.45, offset: f.state === 'idle' && a.habit === 'idle' ? Math.random() * 4 : 0 }); A.mixer.update(dt); A.root.visible = true; } else A.root.visible = false;
     }
     for (const [id, a] of this.fauna) if (!seen.has(id)) { a.dead = true; a.actor?.dispose(); this.fauna.delete(id); }
   }
@@ -315,6 +315,13 @@ export class View {
   folkAt(id) { return this.actors[id].root.position; }
   reveal(done) { this.cine = { t: 0, dur: 11.5, done, keys: [[-13.5, -27, 2.5, 11, 0.3, -0.35], [2, 6, 0, 34, 0.5, -0.25], [5, 13, -0.5, 36, 0.5, 0], [9, 15, -1, 24, 0.42, 0.25]] }; }
   /** Small picture of a model, drawn with the game's own renderer. sketch 1..3: ink only, light wash, full colour. */
+  /** What an animal is doing: it freezes when it hears you, and now and then a pause becomes a meal. */
+  habit(a, f, A) {
+    if (f.state !== a.state) { a.state = f.state; a.meal = f.state === 'idle' && !!A.clips.feed && Math.random() < 0.6; }
+    if (f.state === 'flee' || f.state === 'move') return (a.habit = f.state);
+    if (A.clips.alert && f.fear > (a.habit === 'alert' ? 0.12 : 0.34)) return (a.habit = 'alert');
+    return (a.habit = a.meal ? 'feed' : 'idle');
+  }
   async icon(id, sketch = 0) {
     this.icons ||= new Map(); const key = id + sketch; if (this.icons.has(key)) return this.icons.get(key);
     const job = (async () => {
@@ -324,7 +331,7 @@ export class View {
       else if (pre === 'o:') { if (!this.geo['o_' + name]) return ''; ob = new THREE.Mesh(this.geo['o_' + name], leaf); }
       else if (pre === 'p:') { act = new Actor(this.people, name); act.play('idle'); act.mixer.update(0.1); ob = act.root; face = true; side = 0.35; }
       else if (PL[name] && !pre) ob = new THREE.Mesh(this.geo[PL[name]], leaf);
-      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(name === 'delfino' ? 4.1 : 0.4); ob = act.root; side = 0.95; }
+      else { act = new Actor(await load(name)); act.play('idle'); act.mixer.update(name === 'delfino' ? 7.1 : 0.4); ob = act.root; side = 0.95; }
       const sc = this.iconScene ||= (() => { const q = new THREE.Scene(); q.add(new THREE.HemisphereLight('#ffffff', '#a89a86', 2.1)); const d = new THREE.DirectionalLight('#fff3dc', 2.4); d.position.set(2, 4, 3); q.add(d); return q; })();
       sc.add(ob); ob.updateMatrixWorld(true);
       if (face) box.set(new V(-0.3, 1.3, -0.3), new V(0.3, 2.02, 0.3)); else if (act) { const m = act.mesh; m.skeleton.update(); m.computeBoundingBox(); box.copy(m.boundingBox).applyMatrix4(m.matrixWorld); } else box.setFromObject(ob);

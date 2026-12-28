@@ -590,7 +590,7 @@ export class Sim {
       if (f.fear > 1) { f.state = 'flee'; f.t = 2.6; f.dir = Math.atan2(f.x - p.x, f.z - p.z); this.emit('flee', { sp: f.sp, id: f.id }); continue; }
       const watched = this.act && this.act.type === 'draw' && this.act.f.id === f.id;
       f.t -= dt;
-      if (f.t < 0) { f.state = f.state === 'idle' && !f.still && !watched ? 'move' : 'idle'; f.t = this.rng.range(1.5, 4.5); if (f.state === 'move') f.dir = dist(f.x, f.z, f.hx, f.hz) > (S.home === 'mare' ? 7 : 3) ? Math.atan2(f.hx - f.x, f.hz - f.z) : this.rng.range(0, 6.28); }
+      if (f.t < 0) { f.state = f.state === 'idle' && !f.still && !watched ? 'move' : 'idle'; f.t = this.rng.range(1.5, 4.5) * (f.state === 'idle' ? 1.6 : 1); if (f.state === 'move') f.dir = dist(f.x, f.z, f.hx, f.hz) > (S.home === 'mare' ? 7 : 3) ? Math.atan2(f.hx - f.x, f.hz - f.z) : this.rng.range(0, 6.28); }
       if (f.state === 'move' && !watched) {
         const v = S.home === 'mare' ? 2.4 : S.home === 'acqua' ? 0.9 : S.rig === 'star' ? 0.02 : 0.55, x = f.x + Math.sin(f.dir) * v * dt, z = f.z + Math.cos(f.dir) * v * dt, o = { ...f, x, z };
         if (this.stands(o) && W.kind[W.cellOf(x, z)] !== W.SOLID) { f.x = x; f.z = z; } else f.t = 0;
