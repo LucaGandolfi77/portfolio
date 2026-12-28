@@ -89,6 +89,8 @@ export function sea(scene) {
   return (time,camera,p)=>{
     clock.value=time;
     sky.position.copy(camera.position);
+    // Snap to the wave mesh spacing to keep world-space wave samples stable.
+    water.position.set(3*Math.round(camera.position.x/3),0,3*Math.round(camera.position.z/3));
     water.material.uniforms.boat.value.set(p.x,p.z);
   };
 }

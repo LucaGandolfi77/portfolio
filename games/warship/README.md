@@ -28,16 +28,19 @@ Trascina sul mare per osservare la nave. Scegli Aurora, Lampo, Titano oppure Ori
 
 | Azione | Touch | Desktop |
 | --- | --- | --- |
-| Avanti, indietro e virata | Timone a sinistra | WASD o frecce |
+| Velocità | ▲ e ▼ per le marce, tocca i nodi per fermarti | W e S o frecce verticali |
+| Virata | Tieni premuto ❮ o ❯ | A e D o frecce laterali |
 | Cambia visuale e mira | Trascina sul mare | Trascina col mouse |
 | Segui il prossimo contatto | Tocca il radar | T |
 | Salva di artiglieria | Pulsante di fuoco | Spazio |
-| Segui i proiettili | Tieni premuto il fuoco | Tieni premuto Spazio |
+| Segui i proiettili | Trascina il pulsante di fuoco verso l’alto | Tieni premuto V |
 | Zoom | Lente | Z o tasto destro |
 | Ripara 30 punti | Croce | H o E |
 | Pausa e guida | Pausa | Esc o P |
 
-Il radar mostra la mappa di 480 × 480 metri con il nord in alto. La freccia indica la prua. I punti rossi segnalano i nemici, il settore azzurro indica la direzione della visuale. Il mirino dorato indica la correzione automatica del tiro. Le isole bloccano i colpi. La riparazione si ricarica in 10 secondi.
+Le marce restano inserite quando rilasci il comando. Tieni premuto il fuoco o Spazio per ripetere la salva alla fine della ricarica. Puoi regolare il rinculo visivo dalla pausa o dai comandi. Con la riduzione del movimento di sistema attiva, il rinculo visivo è disattivato.
+
+La carta in pausa mostra i 960 × 960 metri di mare e le 79 isole. In battaglia il radar segue la nave con il nord in alto e indica i contatti lontani sul bordo. La freccia indica la prua. I punti rossi segnalano i nemici, il settore azzurro indica la direzione della visuale. Il mirino dorato indica la correzione automatica del tiro. Le isole bloccano i colpi. La riparazione si ricarica in 10 secondi.
 
 Ogni affondamento vale 100 punti. Dopo la vittoria in Campagna, **Continua in mare aperto** avvia altre ondate mantenendo scafo e punteggio. Il record e le preferenze per lingua e audio rimangono nel browser.
 

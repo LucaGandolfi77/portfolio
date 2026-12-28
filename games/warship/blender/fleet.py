@@ -46,6 +46,7 @@ def finish(name,origin=(0,0,0)):
     obj=bpy.data.objects.new(name,mesh);bpy.context.scene.collection.objects.link(obj)
     obj.location=origin
     verts.clear();faces.clear();colors.clear()
+    return obj
 def export(name):
     bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_yup=True,
         export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,export_animations=False)
@@ -158,11 +159,14 @@ def ship(kind,trim):
         box(0,y,z+.51,1.4,1.44,.63,steel,.73,-.12)
         box(0,y-.13,z+.831,1.02,1.04,.043,pale)
         box(0,y+.34,z+.65,1.12,.115,.22,trim)
+        turret=finish('Battery'+str(j),(0,y,z))
         for x in ([-.34,0,.34] if heavy else [0] if fast else [-.21,.21]):
             length=2.57 if scout else 1.97
             rod((x,y+.4,z+.54),(x,y+length,z+.71),.097,dark,.065)
             rod((x,y+length-.24,z+.686),(x,y+length,z+.71),.083,black)
-        finish('Battery'+str(j),(0,y,z))
+        barrels=finish('Barrels'+str(j),(0,y,z))
+        barrels.parent=turret
+        barrels.location=(0,0,0)
     export(kind)
 
 for kind,trim in [('flagship','179bfd'),('normal','f44429'),('fast','ff991a'),('heavy','b9202b'),('sniper','a878ff'),
@@ -198,4 +202,4 @@ def island(beacon):
             tube(x,y,1.1+h*(.12+j*.2),h*(.226-j*.031),h*.5,c,.03,7)
     finish('Beacon' if beacon else 'Reef')
     export('beacon' if beacon else 'reef')
-if '--new-only' not in sys.argv: island(True);island(False)
+if '--ships-only' not in sys.argv and '--new-only' not in sys.argv: island(True);island(False)

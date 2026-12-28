@@ -16,7 +16,7 @@ test('all Blender exports have vertex colours and independent moving parts',()=>
     for(const m of gltf.meshes)assert.ok('COLOR_0' in m.primitives[0].attributes);
     if(['reef','beacon'].includes(name))continue;
     const nodes=gltf.nodes.map(n=>n.name);
-    for(const part of ['Radar','Hull','Battery0'])assert.ok(nodes.includes(part));
+    for(const part of ['Radar','Hull','Battery0','Barrels0'])assert.ok(nodes.includes(part));
     if(name==='heavy')assert.ok(nodes.includes('Battery1'));
   }
 });
@@ -127,4 +127,28 @@ test('survival keeps spawning past wave three and caps concurrent ships',()=>{
     g.enemies=[];step(g,182);
     assert.equal(g.result,'');
   }
+});
+
+test('each shot resets recoil and the barrel settles without moving the hitbox',()=>{
+  const g=createBattle();
+  fire(g);step(g,1);
+  assert.equal(g.player.recoil,1);
+  step(g,8);assert.ok(g.player.recoil<1);
+  step(g,3);assert.equal(g.player.recoil,1);
+  step(g,42);assert.equal(g.player.recoil,0);
+  assert.equal(g.player.x,0);assert.equal(g.player.z,8);
+});
+test('outer sectors are reachable in open water and navigation stops at the new edge',()=>{
+  const g=createBattle('capture');
+  assert.equal(BOUND,480);
+  assert.equal(islands.length,79);
+  for(g.wave=1;g.wave<=3;g.wave++){
+    const obj=zone(g);
+    if(g.wave>1)assert.ok(Math.abs(obj.x)>240);
+    for(const [x,z,r] of islands)assert.ok(distance(obj,{x,z})>r+20);
+  }
+  const sea=createBattle();
+  sea.player.z=-BOUND+1;
+  step(sea,60,1);
+  assert.equal(sea.player.z,-BOUND);
 });

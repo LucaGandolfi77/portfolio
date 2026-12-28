@@ -33,7 +33,7 @@ h1 span{display:block;color:var(--gold);font-size:.435em;letter-spacing:.257em;m
 #caption i{width:7px;height:7px;background:var(--gold);box-shadow:0 0 10px #ffc14c;border-radius:50%}
 #hud{--pad:clamp(16px,3vw,42px);--dial:clamp(102px,17vmin,164px);--stick:clamp(105px,19vmin,146px);text-shadow:0 1px 4px #071928}
 #hud>*{position:absolute}
-#hud button,#helm{background:#051f32b8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1.5px solid #d5faff9c;padding:0;touch-action:none}
+#hud button{background:#051f32b8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1.5px solid #d5faff9c;padding:0;touch-action:none}
 #pause{right:var(--right);top:var(--top);width:45px}
 #radar{top:var(--top);left:var(--left);width:var(--dial);height:var(--dial)}
 #readout,#hull{background:#061a2acc;border-left:3px solid var(--gold);padding:10px 15px;display:grid;gap:4px;font:550 16px Oswald;letter-spacing:.04em}
@@ -52,11 +52,8 @@ h1 span{display:block;color:var(--gold);font-size:.435em;letter-spacing:.257em;m
 #cross:before,#cross:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:2px;width:12px;background:currentColor}
 #cross:after{transform:translate(-50%,-50%) rotate(90deg)}
 #cross.lock{border-color:var(--gold);color:var(--gold)}
-#notice,#speed,#keys{left:50%;transform:translateX(-50%);background:#051724ba;padding:8px 14px;text-align:center;border-radius:3px}
+#notice,#keys{left:50%;transform:translateX(-50%);background:#051724ba;padding:8px 14px;text-align:center;border-radius:3px}
 #notice{top:19%;font:600 17px Oswald;color:var(--gold)}
-#helm{pointer-events:auto;left:var(--left);bottom:var(--bottom);border-radius:50%;width:var(--stick);height:var(--stick);display:grid;place-items:center}
-#helm:before{content:'▲';position:absolute;top:4%;font-size:12px}
-#helm i{width:46%;height:46%;border-radius:50%;background:#c2faff52;box-shadow:inset 0 0 0 2px #d2fcff99}
 #weapons{right:var(--right);bottom:var(--bottom);width:170px;height:150px}
 #weapons button{position:absolute;width:55px;height:55px;border-radius:50%}
 #weapons button span{font-size:20px;position:absolute}
@@ -65,7 +62,6 @@ h1 span{display:block;color:var(--gold);font-size:.435em;letter-spacing:.257em;m
 #fireButton svg{width:46px;height:46px}
 #zoomButton{right:17px;top:0}
 #healButton{bottom:16px;left:15px;color:var(--ice)}
-#speed{bottom:calc(var(--bottom) + 44px)}
 #keys{bottom:var(--bottom);font-size:11px;white-space:nowrap}
 #hud.hurt{box-shadow:inset 0 0 65px #ff341eaa}
 dialog{margin:auto;color:white;width:min(92vw,450px);max-height:88dvh;border:1px solid #d1f6ff42;border-top:4px solid var(--gold);background:#091e30f7;border-radius:6px;padding:26px}
@@ -73,7 +69,7 @@ dialog::backdrop{background:#031420a3;backdrop-filter:blur(5px)}
 dialog h2{font:650 32px Oswald;text-transform:uppercase}
 dialog p{margin:15px 0;color:#e0edf5;line-height:1.42}
 dialog button{width:100%;margin-top:10px}
-@media(pointer:coarse),(max-width:880px){#keys{display:none}#speed{bottom:var(--bottom)}}
+@media(pointer:coarse),(max-width:880px){#keys{display:none}}
 @media(max-aspect-ratio:94/100){
  #port{background:linear-gradient(#041929c7,transparent 43%,transparent 55%,#051626f5 88%)}
  .intro{inset:0;width:100%;max-width:none;transform:none;text-align:center;display:flex;flex-direction:column;align-items:center;padding:calc(var(--top) + 60px) 12px calc(var(--bottom) + 6px)}
@@ -90,7 +86,6 @@ dialog button{width:100%;margin-top:10px}
  #hpValue{font-size:13px}
  .track{flex:1}
  #notice{top:calc(var(--top) + 95px);width:max-content;max-width:96vw;font-size:14px}
- #speed{bottom:calc(var(--bottom) + 112px);left:calc(var(--left) + 52px);font-size:10px}
  #weapons{transform:scale(.89);transform-origin:bottom right}
 }
 @media(max-height:520px) and (orientation:landscape){
@@ -193,9 +188,49 @@ footer{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right
 @media(min-aspect-ratio:94/100) and (max-height:520px){
  #hud #objective{top:var(--top);bottom:auto}
  #notice{bottom:var(--bottom);left:calc(var(--left) + var(--stick) + 14px);transform:none}
- #speed{bottom:calc(var(--bottom) + var(--stick) + 4px);left:calc(var(--left) + var(--stick)/2)}
 }
 @media(max-aspect-ratio:94/100){
  #hud #find{top:calc(var(--top) + 154px)}
 }
 #mission{-webkit-appearance:none;appearance:none;background:linear-gradient(45deg,transparent 50%,white 50%) calc(100% - 19px) 50% / 6px 6px no-repeat,linear-gradient(135deg,white 50%,transparent 50%) calc(100% - 13px) 50% / 6px 6px no-repeat,#062238da}
+
+/* Lever and rudder have independent touch targets. */
+#hud{--lever:clamp(54px,8vmin,68px);--wheel:clamp(46px,8vmin,70px)}
+#engine,#helm{display:flex;gap:5px;bottom:var(--bottom);left:var(--left)}
+#engine{flex-direction:column;width:var(--lever)}
+#hud #engine button,#hud #helm button{border:1px solid #b5dce987;box-shadow:inset 0 0 14px #9dcce51a;background:#041e31ce;color:#ecf9ff}
+#hud #engine button{border-radius:8px;min-height:44px;font:18px system-ui}
+#hud #engine #stop{display:grid;gap:0;align-content:center;color:var(--ice);font:600 16px Oswald;letter-spacing:0;border-color:currentColor}
+#hud #engine.reverse #stop{color:#ffb569}
+#speed{font-size:10px;letter-spacing:0;white-space:nowrap}
+#helm{left:calc(var(--left) + var(--lever) + 10px)}
+#hud #helm button{border-radius:50%;width:var(--wheel);height:var(--wheel);font:24px system-ui}
+#hud #helm button.active,#hud #engine button:active{color:#fff;border-color:var(--ice);background:#167377d9}
+#hud #fireButton:not(.waiting){box-shadow:0 0 0 4px #0e223694,0 0 18px #ffa73177,inset 0 0 20px #ffae259c}
+@media(max-aspect-ratio:94/100){
+ #hud #objective{bottom:calc(var(--bottom) + 156px)}
+}
+@media(max-width:365px){
+ #helm{bottom:calc(var(--bottom) + 72px)}
+ #weapons{transform:scale(.8)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #notice{left:50%;transform:translateX(-50%);max-width:38vw;white-space:normal}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #hud{--dial:80px}
+ #hud #find{top:calc(var(--top) + 48px)}
+}
+#effects{display:block;color:var(--ice);margin-top:12px}
+#percent{float:right}
+#impact{width:100%;height:34px;accent-color:var(--ice)}
+#chart{display:block;width:min(100%,30dvh);margin:10px auto}
+#chart[hidden]{display:none}
+#content summary{cursor:pointer;padding:10px 0}
+@media(orientation:landscape) and (max-height:520px){
+ #panel:has(#chart:not([hidden])){width:min(94vw,640px);padding:12px 20px}
+ #panel #chart:not([hidden]){float:left;width:min(34vw,58dvh);margin:0 20px 10px 0}
+ #panel:has(#chart:not([hidden])) button{width:calc(100% - min(34vw,58dvh) - 20px);margin-top:4px;min-height:39px}
+ #panel:has(#chart:not([hidden])) h2{display:none}
+ #effects{overflow:hidden;margin:0}
+}

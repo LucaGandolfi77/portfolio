@@ -17,7 +17,7 @@ export const classes = {
   heavy: {hp:275, speed:2.8, rate:7, damage:16, range:77, size:1.13},
   sniper: {hp:75, speed:3, rate:8, damage:19, range:103, size:.87}
 };
-export const RELOAD = 2.45, REPAIR = 10, BOUND = 240;
+export const RELOAD = 2.45, REPAIR = 10, BOUND = 480;
 export const fleet={
   flagship:{name:'Aurora',hp:100,knots:31,rate:RELOAD,damage:25,rounds:3,rudder:1.34,size:1},
   lampo:{name:'Lampo',hp:80,knots:44,rate:1.5,damage:21,rounds:2,rudder:1.88,size:.78},
@@ -25,7 +25,17 @@ export const fleet={
   orion:{name:'Orione',hp:90,knots:34,rate:2.9,damage:48,rounds:2,rudder:1.2,size:.92}
 };
 export const modes=['campaign','capture','hunt','blitz','endless'];
-const sectors=[{x:0,z:-55},{x:136,z:-100},{x:145,z:100}];
+const sectors=[{x:0,z:-55},{x:320,z:-248},{x:352,z:230}];
+// Stagger outer islands and reserve clear water for each control point.
+for(let row=-4;row<=4;row++)for(let col=-4;col<=4;col++){
+  if(Math.max(Math.abs(row),Math.abs(col))<3)continue;
+  const phase=row*17+col*13;
+  const x=col*108+Math.round(28*Math.sin(phase));
+  const z=row*108+Math.round(28*Math.cos(phase*1.6));
+  const radius=11+Math.abs(phase)%13;
+  if(sectors.some(s=>Math.hypot(s.x-x,s.z-z)<radius+52))continue;
+  islands.push([x,z,radius,phase%5?'reef':'beacon']);
+}
 export const zone=g=>g.mode==='capture'?sectors[g.wave-1]:null;
 
 export const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
@@ -133,6 +143,9 @@ function launch(g,ship,target){
   const duration=Math.max(.08,Math.hypot(tx-sx,tz-sz)/speed);
   const shell={x:sx,z:sz,y:2*ship.size,vx:(tx-sx)/duration,vz:(tz-sz)/duration,
     vy:(.9-2*ship.size)/duration+5*duration,ally,damage:ship.damage,age:0};
+  // The barrel and hull respond independently of the navigation hitbox.
+  ship.recoil=1;
+  ship.kickAngle=theta-ship.yaw;
   g.shells.push(shell);
   g.events.push({kind:'flash',ally,x:sx,z:sz,y:shell.y});
 }
@@ -144,6 +157,7 @@ function navigate(b,dt){
   for(const [x,z,r] of islands) push(b,{x,z},r+4.4*b.size,1);
   b.x=clamp(b.x,-BOUND,BOUND);
   b.z=clamp(b.z,-BOUND,BOUND);
+  b.recoil=Math.max(0,(b.recoil||0)-dt/.42);
   b.hit=Math.max(0,b.hit-dt);
   b.reload=Math.max(0,b.reload-dt);
 }

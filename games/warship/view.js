@@ -34,6 +34,10 @@ export async function makeView(canvas) {
   const ocean=sea(scene), foam=foamTexture();
   const wakeGeo=new T.PlaneGeometry(10,23);
 
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let strength=1;
+  const blast=new T.PointLight(0xff9f40,0,15);
+  scene.add(blast);
   const rocks=[];
   for(const [x,z,r,kind] of islands){
     const rock=assets[kind].clone();
@@ -43,7 +47,7 @@ export async function makeView(canvas) {
     const surf=new T.Mesh(new T.RingGeometry(r*.89,r*1.14,40),new T.MeshBasicMaterial({color:0x98eee8,transparent:true,opacity:.36,depthWrite:false}));
     surf.rotation.x=-Math.PI/2;
     surf.position.set(x,.04,z);
-    scene.add(surf);
+    scene.add(surf); rock.userData.surf=surf;
   }
   const strike=new T.Mesh(new T.RingGeometry(.93,1,64),new T.MeshBasicMaterial({
     color:0xff3724,transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide
@@ -61,14 +65,18 @@ export async function makeView(canvas) {
   function burst(event){
     const {kind,x,y,z}=event;
     const splash=kind==='water', large=kind==='sink', flash=kind==='flash';
-    const count=large?53:flash?6:15;
+    if(flash && event.ally && !reduced.matches){
+      blast.position.set(x,y+1,z);
+      blast.intensity=145*strength;
+    }
+    const count=large?53:flash?(event.ally?18:6):15;
     for(let i=0;i<count;i++){
-      const mat=splash?3:flash?0:i%3;
+      const mat=splash?3:flash?(i%4===0?2:i%2):i%3;
       const mesh=new T.Mesh(hullGeo,colors[mat]);
       mesh.position.set(x,y,z);
-      const size=(.13+Math.random()*.37)*(large?2.45:flash ? .62:1);
+      const size=(.13+Math.random()*.37)*(large?2.45:flash ? (event.ally?.65+strength:.7):1);
       const velocity=new T.Vector3((Math.random()-.5)*8,Math.random()*9+2,(Math.random()-.5)*8);
-      particles.push({mesh,size,velocity,t:0,life:flash ? .14:large?1.5:.74,smoke:mat===2});
+      particles.push({mesh,size,velocity,t:0,life:flash ? (mat===2?.62:.14):large?1.5:.74,smoke:mat===2});
       scene.add(mesh);
     }
   }
@@ -86,9 +94,18 @@ export async function makeView(canvas) {
     const {root,wake,guns}=ships.get(b);
     root.position.set(b.x,Math.sin(time*1.67+b.x)*.085,b.z);
     root.rotation.set(Math.sin(time*1.4)*.014,b.yaw,.025*Math.sin(time*1.27+b.z),'YXZ');
+    const kick=(b.recoil||0)**2*strength;
+    if(kick && !reduced.matches){
+      const theta=b.kickAngle;
+      root.rotation.x-=.064*kick*Math.cos(theta);
+      root.rotation.z+=.105*kick*Math.sin(theta);
+      root.position.x+=.42*kick*Math.sin(b.yaw+theta);
+      root.position.z+=.42*kick*Math.cos(b.yaw+theta);
+    }
     root.getObjectByName('Radar').rotation.y=time*1.56;
     root.getObjectByName('Hull').material.emissive.setRGB(b.hit*1.4,b.hit*.26,0);
     for(const gun of guns){
+      if(gun.name==='Battery0')gun.getObjectByName('Barrels0').position.z=.83*kick;
       const theta=target?bearing(b,target)-b.yaw:menu?-.18:b.aim||0;
       // Keep the aft battery clear of the bridge.
       gun.rotation.y=gun.name==='Battery1' && Math.cos(theta)>.5
@@ -111,7 +128,8 @@ export async function makeView(canvas) {
     for(const p of particles)scene.remove(p.mesh);
     particles.length=0;ships.clear();shots.clear();
   }
-  function draw(g,time,dt,menu,tracking,orbit){
+  function draw(g,time,dt,menu,tracking,orbit,impact=1){
+    strength=reduced.matches?0:impact;
     const p=g.player, a=p.yaw+g.offset, narrow=camera.aspect<.94;
     const objective=zone(g);
     sector.visible=!!objective&&!menu;
@@ -148,6 +166,7 @@ export async function makeView(canvas) {
       m.position.set(s.x,s.y,s.z);m.lookAt(s.x+s.vx,s.y+s.vy,s.z+s.vz);
     }
     for(const [s,m] of shots)if(!g.shells.includes(s)){scene.remove(m);shots.delete(s)}
+    blast.intensity=menu?0:blast.intensity*Math.exp(-dt*21);
     for(const ev of g.events)burst(ev);
     for(let i=particles.length-1;i>=0;i--){
       const part=particles[i];
@@ -177,12 +196,22 @@ export async function makeView(canvas) {
       const look=g.zoom?46:narrow?12:14;
       camera.lookAt(p.x-Math.sin(a)*look,1.35,p.z-Math.cos(a)*look);
     }
+    if(!menu && !follow && p.recoil && !reduced.matches){
+      // A sharp backward impulse settles before the next salvo.
+      const k=strength*p.recoil**3*(g.zoom?.4:1)*(.78+p.damage/100);
+      camera.translateZ(2.6*k);
+      camera.rotateX(.062*k);
+      camera.rotateZ(.017*k*Math.cos(23*p.recoil));
+      camera.fov+=3*k;
+    }
     // Hide foreground land when the chase camera would be inside a cliff.
     for(let i=0;i<rocks.length;i++){
       const [x,z,r]=islands[i];
       const dx=camera.position.x-p.x,dz=camera.position.z-p.z;
       const t=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/(dx*dx+dz*dz||1)));
-      rocks[i].visible=menu||!!follow||Math.hypot(p.x+dx*t-x,p.z+dz*t-z)>r+.8;
+      const nearby=Math.hypot(camera.position.x-x,camera.position.z-z)<265+r;
+      rocks[i].visible=nearby&&(menu||!!follow||Math.hypot(p.x+dx*t-x,p.z+dz*t-z)>r+.8);
+      rocks[i].userData.surf.visible=rocks[i].visible;
     }
     camera.updateProjectionMatrix();
     ocean(time,camera,p);
