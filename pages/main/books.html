@@ -43,12 +43,22 @@
         <div class="switcher">
             <div class="modes">
                 <button id="shelves" aria-pressed="true"></button>
+                <button id="spines" aria-pressed="false"></button>
                 <button id="list" aria-pressed="false"></button>
             </div>
             <small id="hint"></small>
         </div>
+        <div id="spineTools" hidden>
+            <button id="shuffle"></button>
+            <button data-order="title"></button>
+            <button data-order="author"></button>
+            <button data-order="lengthBand"></button>
+            <button data-order="rating"></button>
+            <small id="estimate"></small>
+        </div>
         <div id="status" role="status"></div>
         <div id="shelf" dir="ltr"></div>
+        <div id="spinePanel" dir="ltr" hidden></div>
         <table hidden>
             <thead><tr></tr></thead>
             <tbody></tbody>

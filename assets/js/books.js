@@ -66,7 +66,120 @@
         ar:['الرف','القائمة','اختر كتابًا لقراءة الملخص بالإيطالية','الغلاف','الملخص','إعادة'],
         he:['מדף','רשימה','בחרו ספר לקריאת תקציר באיטלקית','כריכה','תקציר','החזרה']
     };
-    let shelfMode = true;
+    const spineLabels = {
+        it:['Dorsi','Mescola','Lunghezza','Lo spessore indica la lunghezza stimata.'],
+        en:['Spines','Shuffle','Length','Thickness reflects estimated length.'],
+        fr:['Dos','Mélanger','Longueur','L’épaisseur indique la longueur estimée.'],
+        es:['Lomos','Mezclar','Extensión','El grosor indica la extensión estimada.'],
+        de:['Buchrücken','Mischen','Umfang','Die Dicke zeigt den geschätzten Umfang.'],
+        sv:['Ryggar','Blanda','Längd','Tjockleken visar uppskattad längd.'],
+        ru:['Корешки','Перемешать','Объём','Толщина отражает примерный объём.'],
+        zh:['书脊','打乱','篇幅','厚度表示估计篇幅。'],
+        ja:['背表紙','シャッフル','長さ','厚さは推定の長さを表します。'],
+        ar:['الكعوب','خلط','الطول','يعكس السُمك الطول التقديري.'],
+        he:['שדרות','ערבוב','אורך','העובי מציין אורך משוער.']
+    };
+    let view = 'shelves';
+    let packed = false;
+    let arrangement = 0;
+    let visibleBooks = [];
+    const spinePanel = $('#spinePanel');
+
+    function spineBook(book, flat, lean = 0) {
+        const button = element('button','','spine' + (flat ? ' flat' : ''));
+        button.type = 'button';
+        button.lang = 'it';
+        const title = book.title[0].toUpperCase()+book.title.slice(1);
+        button.title = [title,book.author].filter(Boolean).join(' · ');
+        button.setAttribute('aria-label',button.title);
+        button.setAttribute('aria-haspopup','dialog');
+        const style = button.style;
+        style.setProperty('--cloth',colors[book.index % colors.length]);
+        style.setProperty('--weight', 0.62 + 0.24 * book.lengthBand);
+        style.setProperty('--height', (title.length > 38 ? 248 : 196 + (book.index * 37 % 55)) + 'px');
+        if (title.length > 38) button.classList.add('longSpine');
+        style.setProperty('--angle',lean+'deg');
+        if (lean) {
+            // Reserve room on the side the book leans towards.
+            style.transformOrigin = lean > 0 ? 'left bottom' : 'right bottom';
+            style[lean > 0 ? 'marginRight' : 'marginLeft'] =
+                'calc(var(--height) * '+ Math.sin(Math.abs(lean)*Math.PI/180) +')';
+        }
+        const ornament = element('span',['✦','❖','✺','✥'][book.index%4],'foil');
+        const name = element('span',title,'spineTitle');
+        button.append(ornament,name);
+        button.onclick = () => takeBook(book,button);
+        return button;
+    }
+
+    function layoutSpines() {
+        if (spinePanel.hidden) return;
+        const width = spinePanel.clientWidth;
+        const perRow = width >= 890 ? 12 : width >= 510 ? 6 : 4;
+        const rows = [];
+        for (let start=0; start<visibleBooks.length; start+=perRow) {
+            const row = element('div','','plank');
+            const batch = visibleBooks.slice(start,start+perRow);
+            const pileSize = packed || batch.length < 4 || width < 285 ? 0 :
+                perRow === 12 ? 3 : perRow === 6 ? 2 : start===4*(arrangement+1)%12 ? 2 : 0;
+            const canLean = !packed && batch.length-pileSize >= 2;
+            const pileAt = perRow===12 ? [4,2,6][arrangement] : (start===0) !== (arrangement===1) ? batch.length-pileSize : 0;
+            const tilt = perRow === 12 ? 10 : width < 360 ? 5 : 8;
+            const pile = element('div','','pile');
+            let upright = 0;
+            batch.forEach((book,i) => {
+                if (i>=pileAt && i<pileAt+pileSize) {
+                    if (i===pileAt) row.append(pile);
+                    pile.append(spineBook(book,true));
+                } else {
+                    const lean = canLean && upright===1 ? -tilt :
+                        canLean && upright===batch.length-pileSize-2 && upright>1 ? tilt : 0;
+                    row.append(spineBook(book,false,lean));
+                    upright++;
+                }
+            });
+            rows.push(row);
+        }
+        spinePanel.replaceChildren(...rows);
+        // Fit long titles in narrow bindings, taking the writing direction into account.
+        const names = [...spinePanel.querySelectorAll('.spineTitle')];
+        const overflows = el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+        for (const name of names.filter(overflows)) name.previousElementSibling.hidden = true;
+        for (const size of [13,12,11]) {
+            const tight = names.filter(overflows);
+            if (!tight.length) break;
+            for (const name of tight) name.style.fontSize = size+'px';
+        }
+    }
+    let previousWidth = 0;
+    new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === previousWidth) return;
+        previousWidth = entry.contentRect.width;
+        layoutSpines();
+    }).observe(spinePanel);
+
+    function orderBy(key) {
+        direction = sort === key && packed ? -direction :
+            ['title','author'].includes(key) ? 1 : -1;
+        packed = true;
+        sort = key;
+        page = 0;
+        render();
+    }
+
+    $('#shuffle').onclick = () => {
+        for (const book of books) book.shuffle = Math.random();
+        packed = false;
+        arrangement = (arrangement + 1) % 3;
+        sort = 'shuffle';
+        direction = 1;
+        page = 0;
+        render();
+    };
+    for (const button of document.querySelectorAll('[data-order]')) {
+        button.onclick = () => orderBy(button.dataset.order);
+    }
+
     const reader = $('#reader');
     const summaries = fetch('../../assets/books-it.json')
         .then(response => response.json())
@@ -146,8 +259,9 @@
         $('.taken')?.classList.remove('taken');
         currentBook = null;
     };
-    $('#shelves').onclick = () => { shelfMode = true; render(); };
-    $('#list').onclick = () => { shelfMode = false; render(); };
+    for (const button of document.querySelectorAll('.modes button')) {
+        button.onclick = () => { view = button.id; render(); };
+    }
 
     function bookRow(book) {
         book = book.original;
@@ -179,24 +293,35 @@
         const results = books.filter(book => book.search.includes(query));
         results.sort((a,b) => {
             if (!a[sort] || !b[sort]) return Number(!!b[sort])-Number(!!a[sort]);
-            return direction * (sort === 'title' ? a.title.localeCompare(b.title,lang) : a[sort]-b[sort]);
+            return direction * (['title','author'].includes(sort) ? a[sort].localeCompare(b[sort],lang) : a[sort]-b[sort]);
         });
         const pages = Math.ceil(results.length / limit);
         $('#stats').textContent = books.length ? `${books.length} ${lang==='de' ? labels.page.heading : labels.page.heading.toLowerCase()}  ·  ${new Set(books.map(b=>b.key)).size} ${distinct[lang]}` : '';
         $('#status').textContent = loading ? '…' : failed ? (lang==='it'?'Archivio non disponibile.':'Archive unavailable.') :
             !results.length ? t.noResults : query ? results.length+' '+t.results : '';
-        $('#shelves').setAttribute('aria-pressed',String(shelfMode));
-        $('#list').setAttribute('aria-pressed',String(!shelfMode));
-        $('#hint').hidden = !shelfMode;
-        $('#shelf').hidden = !shelfMode || !results.length;
-        $('table').hidden = shelfMode || !results.length;
+        for (const button of document.querySelectorAll('.modes button')) {
+            button.setAttribute('aria-pressed',String(view === button.id));
+        }
+        $('#hint').hidden = view === 'list';
+        $('#shelf').hidden = view !== 'shelves' || !results.length;
+        $('table').hidden = view !== 'list' || !results.length;
+        $('#spineTools').hidden = view !== 'spines';
+        spinePanel.hidden = view !== 'spines' || !results.length;
+        for (const button of document.querySelectorAll('[data-order]')) {
+            const key = button.dataset.order;
+            const active = packed && sort === key;
+            button.setAttribute('aria-pressed',String(active));
+            const label = key === 'lengthBand' ? spineLabels[lang][2] : t[key];
+            button.textContent = label + (active ? direction===1 ? ' ↑' : ' ↓' : '');
+        }
         document.querySelectorAll('th').forEach((th,i) => {
             if (columns[i] === sort) th.setAttribute('aria-sort',direction===1?'ascending':'descending');
             else th.removeAttribute('aria-sort');
         });
-        const visible = results.slice(page*limit,(page+1)*limit);
-        $('#shelf').replaceChildren(...(shelfMode ? visible.map(shelfBook) : []));
-        $('tbody').replaceChildren(...(shelfMode ? [] : visible.map(bookRow)));
+        visibleBooks = results.slice(page*limit,(page+1)*limit);
+        $('#shelf').replaceChildren(...(view === 'shelves' ? visibleBooks.map(shelfBook) : []));
+        $('tbody').replaceChildren(...(view === 'list' ? visibleBooks.map(bookRow) : []));
+        layoutSpines();
         $('nav').hidden = pages <= 1;
         $('#prev').disabled = page === 0;
         $('#next').disabled = page+1 >= pages;
@@ -208,6 +333,9 @@
         labels = data;
         const [shelf,list,hint,,,close] = controls[lang];
         $('#shelves').textContent = shelf;
+        $('#spines').textContent = spineLabels[lang][0];
+        $('#shuffle').textContent = '⤨ ' + spineLabels[lang][1];
+        $('#estimate').textContent = spineLabels[lang][3];
         $('#list').textContent = list;
         $('#hint').textContent = hint;
         $('#close').textContent = close;
@@ -226,6 +354,7 @@
             button.title = data.table[key];
             button.onclick = () => {
                 direction = sort === key ? -direction : key==='title' ? 1 : -1;
+                packed = true;
                 sort = key;
                 page = 0;
                 render();
@@ -262,7 +391,7 @@
                 const entry = entries[book.key];
                 const title = entry?.title ?? book.title;
                 const author = entry?.author ?? book.author;
-                return {...book, original:book, title, author, search:book.search+' '+normalize(title+' '+author)};
+                return {...book, original:book, title, author, lengthBand:entry?.lengthBand ?? 3, search:book.search+' '+normalize(title+' '+author)};
             });
         })
         .catch(error => { failed = true; console.warn(error); })
