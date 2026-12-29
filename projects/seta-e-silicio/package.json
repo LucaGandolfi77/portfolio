@@ -14,6 +14,7 @@
     "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs && npm run people",
     "people": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python blender/build_people.py && node scripts/pack-people.mjs",
     "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py",
+    "light": "node scripts/bake-light.mjs",
     "env": "${BLENDER:-blender} -b --factory-startup --python blender/render_env.py"
   },
   "dependencies": {

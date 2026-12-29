@@ -207,10 +207,35 @@ test.describe('SETA E SILICIO', () => {
       return urls.join(' ');
     });
     /* The 3D world is loaded on demand: the worker has to find its modules by itself. */
-    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/]) {
+    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/, /light\/lanterne-ground\.webp/, /light\/lanterne-volume\.webp/, /light\/lanterne\.json/]) {
       await expect.poll(cached, { timeout: 60_000 }).toMatch(file);
     }
   });
+
+  for (const [name, blocked, expected] of [['baked', null, 'baked'], ['missing', /\/light\//, 'live']]) {
+    test(`night of lanterns with ${name} light`, async ({ page }) => {
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      if (blocked) {
+        await page.route(blocked, (route) => route.abort());
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, 'serviceWorker', {
+            value: { register: () => Promise.reject(new Error('service worker disabled in test')) },
+            configurable: true
+          });
+        });
+      }
+      await page.addInitScript(() => {
+        localStorage.setItem('seta.save.v1', JSON.stringify({ version: 1, chapter: 5, facts: [], flags: [], completed: [], rewinds: 0, dialogue: null, lastDialogue: null, finalChoice: null }));
+      });
+      await page.goto(APP);
+      await page.locator('[data-action="continue"]').click({ timeout: 30_000 });
+      await expect(page.locator('html')).toHaveAttribute('data-seta-light', expected, { timeout: 30_000 });
+      await expect(page.locator('#scene')).toBeVisible();
+      await page.waitForTimeout(800);
+      expect(errors).toEqual([]);
+    });
+  }
 
   test('without the Blender kit the game falls back to its procedural models', async ({ page }) => {
     const errors = [];

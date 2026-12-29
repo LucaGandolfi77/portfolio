@@ -2,7 +2,10 @@ import * as THREE from "three";
 import type { Chapter, CharacterId, Hotspot } from "../data/types";
 import { createCharacter, type CharacterRig } from "./characters";
 import { clearRay, type Solid } from "./collision";
-import { LANTERN_ROWS, LAYOUT } from "./layout";
+import { FAR_HOUSES, LANTERN_ROWS, LAYOUT, PAGODA } from "./layout";
+import { LanternGlow, LanternRiver, LanternStrings } from "./lanterns";
+import { lampsOf } from "./lightscene";
+import { LightDresser, lightOf } from "./light";
 import { buildPlacement, createColliderOverlay } from "./setpieces";
 import { Stage, type Body, type Walker } from "./stage";
 import { applyEnvironment, disposeEnvironment } from "./environment";
@@ -17,7 +20,6 @@ import {
   BirdFlock,
   Fireflies,
   KoiPond,
-  LanternRiver,
   Maglev,
   Puddles,
   Rain,
@@ -36,7 +38,6 @@ import {
   createPagoda,
   createReflectiveWater,
   type WaterLike,
-  createLanternString,
   createLightPool,
   createUmbrella
 } from "./props";
@@ -63,6 +64,8 @@ const blocksView = (solid: Solid): boolean =>
 
 function disposeGroup(group: THREE.Object3D): void {
   group.traverse((child) => {
+    // anche la mappa delle ombre è memoria della scheda grafica
+    if (child instanceof THREE.DirectionalLight) child.dispose();
     if (child instanceof THREE.Points) {
       child.geometry.dispose();
       (child.material as THREE.Material).dispose();
@@ -133,6 +136,10 @@ export class World {
   private water: WaterLike | null = null;
   private rain: Rain | null = null;
   private lanternRiver: LanternRiver | null = null;
+  private lanternStrings: LanternStrings | null = null;
+  private lanternGlow: LanternGlow | null = null;
+  /** Il canale specchia davvero (profilo Alta). */
+  private mirror = false;
   private koi: KoiPond | null = null;
   private maglev: Maglev | null = null;
   private sampan: Sampan | null = null;
@@ -140,6 +147,8 @@ export class World {
   private fireflies: Fireflies | null = null;
   private puddles: Puddles | null = null;
   private walkers: Array<{ rig: CharacterRig; body: Walker }> = [];
+  /** Luce precalcolata del capitolo, se c'è. */
+  private dresser: LightDresser | null = null;
   private glowMaterials: THREE.MeshStandardMaterial[] = [];
   private keys = new Set<string>();
   private joystick = { x: 0, z: 0 };
@@ -380,8 +389,14 @@ export class World {
     this.water?.dispose();
     this.rain?.dispose();
     this.water = null;
+    this.dresser?.clear();
+    const baked = lightOf(chapter.id);
+    this.dresser = baked ? new LightDresser(baked) : null;
+    if (typeof document !== "undefined") document.documentElement.dataset.setaLight = baked ? "baked" : "live";
     this.rain = null;
     this.lanternRiver = null;
+    this.lanternStrings = null;
+    this.lanternGlow = null;
     this.koi = null;
     this.maglev = null;
     this.sampan = null;
@@ -404,6 +419,7 @@ export class World {
     this.viewSolids = stage.solids.filter(blocksView);
     this.buildBase(chapter);
     this.buildChapterProps(chapter);
+    this.dresser?.dress(this.worldGroup);
     this.collectGlow();
     this.buildPeople(chapter, stage);
     if (SHOW_COLLIDERS) this.worldGroup.add(createColliderOverlay(stage.solids, stage.hard));
@@ -450,6 +466,8 @@ export class World {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.07;
     this.lightGroup.add(sun, sun.target);
+    // Il resto (lampade, cielo, rimbalzi) è già nella luce precalcolata.
+    if (this.dresser) return;
     const fill = new THREE.DirectionalLight(soft(0x8fd9d2, 0.35), night ? 0.5 : 0.45);
     fill.position.set(-10, 8, -14);
     this.lightGroup.add(fill);
@@ -530,14 +548,17 @@ export class World {
     const reflective = this.profile.reflectiveWater
       ? createReflectiveWater(
           chapter.palette.water,
-          chapter.palette.sun,
+          // di notte è la luna a toccare l'acqua: il giallo delle lampade la farebbe fangosa
+          chapter.weather === "night" ? 0x2f4d66 : chapter.palette.sun,
           this.scene.fog as THREE.Fog | null,
           7.2,
           58,
           -9
         )
       : null;
+    this.mirror = reflective !== null;
     this.water = reflective ?? createWater(chapter.palette.water, 7.2, 58, -9);
+    this.water.mesh.userData.setaOwnLight = true;
     this.worldGroup.add(this.water.mesh);
     this.worldGroup.add(createEmbankment(0x8f8a7b));
     this.worldGroup.add(createBridge(0x8f8a7b, chapter.palette.accent));
@@ -570,12 +591,11 @@ export class World {
       this.puddles = new Puddles(Math.max(4, Math.round(10 * this.profile.particleScale)));
       this.worldGroup.add(this.puddles.group);
     }
-    for (let index = 0; index < 6; index += 1) {
-      const x = -21 + index * 8.4;
-      const house = createHouse(4.6 + (index % 2) * 0.8, 4.2, 3.1 + (index % 3) * 0.35, 0xe8ddc8, 0x394240, chapter.palette.accent);
-      house.position.set(x, 0, -15.5 - (index % 2) * 0.8);
+    for (const { x, z, rot, width, depth, height } of FAR_HOUSES) {
+      const house = createHouse(width, depth, height, 0xe8ddc8, 0x394240, chapter.palette.accent);
+      house.position.set(x, 0, z);
       // Fronti (+z: porta, finestra, lanterna) verso la città e la camera.
-      house.rotation.y = (index - 2.5) * 0.03;
+      house.rotation.y = rot;
       this.worldGroup.add(house);
     }
 
@@ -585,8 +605,8 @@ export class World {
       this.worldGroup.add(lotus);
     }
     const pagoda = createPagoda();
-    pagoda.position.set(18, 0, -21);
-    pagoda.scale.setScalar(1.1);
+    pagoda.position.set(PAGODA.x, 0, PAGODA.z);
+    pagoda.scale.setScalar(PAGODA.scale);
     this.worldGroup.add(pagoda);
 
   }
@@ -609,15 +629,12 @@ export class World {
     if (chapter.id === "lanterne") {
       this.lanternRiver = new LanternRiver(Math.max(12, Math.round(32 * this.profile.particleScale)));
       this.worldGroup.add(this.lanternRiver.group);
-      for (const [x, ...stops] of LANTERN_ROWS) {
-        for (let i = 1; i < stops.length; i += 1) {
-          this.worldGroup.add(
-            createLanternString(new THREE.Vector3(x, 3.36, stops[i - 1]), new THREE.Vector3(x, 3.36, stops[i]), [0xe0714a, 0xf2b45e, 0xd9574a])
-          );
-        }
-      }
+      this.lanternStrings = new LanternStrings();
+      // In Alta lo specchio e il bagliore del post ci sono già.
+      this.lanternGlow = new LanternGlow(this.lanternRiver, lampsOf(chapter.id), !this.mirror, this.post ? 0.45 : 0.55);
+      this.worldGroup.add(this.lanternStrings.group, this.lanternGlow.group);
     }
-    this.addLightPools(chapter);
+    if (!this.dresser) this.addLightPools(chapter);
   }
 
   /** Di notte e sotto la pioggia le lanterne scaldano il selciato attorno a sé. */
@@ -707,6 +724,7 @@ export class World {
       this.scene.add(rig.group);
       return { rig, body };
     });
+    for (const rig of [this.player, ...this.actors.values(), ...this.walkers.map((walker) => walker.rig)]) this.dresser?.dress(rig.group);
   }
 
   private createMarker(hotspot: Hotspot): THREE.Group {
@@ -1037,6 +1055,8 @@ export class World {
     this.water?.update(this.time);
     this.rain?.update(dt);
     this.lanternRiver?.update(this.time);
+    this.lanternStrings?.update(this.time);
+    this.lanternGlow?.update(this.time);
     this.koi?.update(this.time);
     this.maglev?.update(this.time);
     this.sampan?.update(this.time);
@@ -1110,6 +1130,8 @@ export class World {
     this.groundMaterial = null;
     this.clearPeople();
     this.player.dispose();
+    this.dresser?.clear();
+    this.dresser = null;
     try {
       this.renderer.forceContextLoss();
     } catch {

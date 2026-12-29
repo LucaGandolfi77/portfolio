@@ -118,6 +118,21 @@ export const LAYOUT: Record<ChapterId, Placement[]> = {
   ]
 };
 
+/** Case oltre il canale: guardano la scena da tutti i capitoli. */
+export interface FarHouse {
+  x: number;
+  z: number;
+  rot: number;
+  width: number;
+  depth: number;
+  height: number;
+}
+export const FAR_HOUSES: readonly FarHouse[] = Array.from({ length: 6 }, (_, i) => ({
+  x: -21 + i * 8.4, z: -15.5 - (i % 2) * 0.8, rot: (i - 2.5) * 0.03,
+  width: 4.6 + (i % 2) * 0.8, depth: 4.2, height: 3.1 + (i % 3) * 0.35
+}));
+export const PAGODA = { x: 18, z: -21, scale: 1.1 } as const;
+
 /** Argine e ponte: uguali in tutti i capitoli. Davanti all'argine non si passa. */
 const CANAL: Solid = { from: "embankment", x: 0, z: -9.42, hw: 60, hd: 5, y0: 0, y1: 1.1 };
 const BRIDGE: Solid = { from: "bridge", x: 0, z: -9, hw: 2.1, hd: 4.75, y0: 0, y1: 2.9 };

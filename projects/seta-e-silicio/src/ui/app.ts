@@ -522,12 +522,14 @@ export class App {
     );
   }
 
-  /** Modelli delle persone del capitolo; chi non arriva in tempo resta procedurale. */
+  /** Persone e luce del capitolo; chi non arriva in tempo resta procedurale. */
   private async loadPeople(): Promise<void> {
     if (!this.state) return;
     const chapter = currentChapter(this.state);
-    const [{ preloadPeople }, { bodiesOf }] = await Promise.all([import("../world/people"), import("../world/layout")]);
-    await preloadPeople(bodiesOf(chapter));
+    const [{ preloadPeople }, { preloadLight }, { bodiesOf }] = await Promise.all([
+      import("../world/people"), import("../world/light"), import("../world/layout")
+    ]);
+    await Promise.all([preloadPeople(bodiesOf(chapter)), preloadLight(chapter.id)]);
     // gli altri arrivano con calma, così il prossimo capitolo parte subito
     void preloadPeople(CHAPTERS.flatMap(bodiesOf));
   }

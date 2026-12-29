@@ -4,6 +4,29 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+Prova sul quinto capitolo, La notte delle lanterne.
+
+### Added
+
+- **Luce precalcolata in Blender** (`npm run light`): ombre morbide, rimbalzi e
+  angoli scuri su selciato, case, oggetti e persone, calcolati con ray tracing e
+  salvati in due immagini (`public/light/`, circa 110 kB). Se mancano restano le
+  luci di prima.
+- Lanterne di carta illuminate da dentro, che tremolano una per una, con un
+  alone; riflessi increspati di lanterne e finestre nel canale anche sui telefoni.
+- Test che avvisa quando la luce non è più aggiornata alla disposizione.
+
+### Changed
+
+- Fili di lanterne e lanterne sull'acqua disegnati a gruppi: circa 45 chiamate
+  di disegno in meno sul telefono.
+- In qualità Alta l'acqua di notte riflette la luna e non è più lattiginosa.
+
+### Fixed
+
+- A ogni cambio di capitolo restavano in memoria la mappa delle ombre e lo
+  specchio dell'acqua.
+
 ## [0.3.0] - 2026-12-29
 
 Persone più morbide e nessuno che attraversa i muri.

@@ -25,6 +25,9 @@ const LIGHT_ASSETS = [
   "./art/ground-normal.webp"
 ];
 const HEAVY_ASSETS = [
+  "./light/lanterne.json",
+  "./light/lanterne-ground.webp",
+  "./light/lanterne-volume.webp",
   "./models/kit-suzhou.glb",
   "./models/people/mei.glb",
   "./models/people/nainai.glb",

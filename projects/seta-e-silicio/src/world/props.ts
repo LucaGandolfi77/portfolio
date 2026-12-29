@@ -113,8 +113,9 @@ export function createReflectiveWater(
       dispose() {
         geometry.dispose();
         normals.dispose();
-        const mirror = water.material.uniforms.mirrorSampler?.value as THREE.Texture | undefined;
-        mirror?.dispose();
+        // lo specchio è un bersaglio di disegno: liberare la sola texture non basta
+        const mirror = water.material.uniforms.mirrorSampler?.value as (THREE.Texture & { renderTarget?: { dispose(): void } | null }) | undefined;
+        (mirror?.renderTarget ?? mirror)?.dispose();
         water.material.dispose();
       }
     };
@@ -513,7 +514,7 @@ export class BirdFlock {
 let glowTexture: THREE.Texture | null = null;
 
 /** Punto di luce sfumato, condiviso da lucciole e chiazze a terra. */
-function glowDot(): THREE.Texture {
+export function glowDot(): THREE.Texture {
   if (glowTexture) return glowTexture;
   const size = 64;
   const data = new Uint8Array(size * size * 4);
@@ -748,53 +749,6 @@ export class Rain {
   dispose(): void {
     this.points.geometry.dispose();
     (this.points.material as THREE.Material).dispose();
-  }
-}
-
-export class LanternRiver {
-  readonly group = new THREE.Group();
-  private readonly lanterns: THREE.Group[] = [];
-
-  constructor(count = 28) {
-    // lanterne di carta a fior di loto: petali tondi attorno a una fiamma
-    const petals = new THREE.LatheGeometry(
-      [[0.02, -0.08], [0.12, -0.08], [0.19, -0.02], [0.2, 0.06], [0.17, 0.12]].map(([r, y]) => new THREE.Vector2(r, y)), 24
-    );
-    const at = petals.getAttribute("position");
-    for (let i = 0; i < at.count; i += 1) {
-      const k = 1 + 0.13 * Math.cos(Math.atan2(at.getZ(i), at.getX(i)) * 8) * Math.max(0, (at.getY(i) + 0.08) / 0.2);
-      at.setX(i, at.getX(i) * k);
-      at.setZ(i, at.getZ(i) * k);
-    }
-    petals.computeVertexNormals();
-    const flame = new THREE.SphereGeometry(0.075, 14, 10);
-    const papers = [0xf2a65e, 0xe07a5a, 0xf2c98a].map((color) => {
-      const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.7, side: THREE.DoubleSide });
-      return material;
-    });
-    const fire = new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffd07a, emissiveIntensity: 2.4 });
-    for (let index = 0; index < count; index += 1) {
-      const lantern = new THREE.Group();
-      lantern.add(new THREE.Mesh(petals, papers[index % 3]));
-      const core = new THREE.Mesh(flame, fire);
-      core.position.y = 0.05;
-      core.scale.y = 1.4;
-      lantern.add(core);
-      lantern.position.set((Math.random() - 0.5) * 38, 0.2, -10 + (Math.random() - 0.5) * 4.2);
-      lantern.userData.speed = 0.2 + Math.random() * 0.3;
-      lantern.userData.phase = Math.random() * 6.28;
-      this.group.add(lantern);
-      this.lanterns.push(lantern);
-    }
-  }
-
-  update(time: number): void {
-    this.lanterns.forEach((lantern) => {
-      lantern.position.x += 0.0025 * lantern.userData.speed;
-      if (lantern.position.x > 20) lantern.position.x = -20;
-      lantern.position.y = 0.18 + Math.sin(time * 0.8 + lantern.userData.phase) * 0.04;
-      lantern.rotation.y = Math.sin(time * 0.2 + lantern.userData.phase) * 0.3;
-    });
   }
 }
 
@@ -1193,42 +1147,6 @@ export function createLanternPole(accent = 0xb35a43): THREE.Group {
   group.add(foot);
   return group;
 }
-
-/** Filo di lanterne fra due pali: pende al centro, sempre sopra le teste. */
-export function createLanternString(from: THREE.Vector3, to: THREE.Vector3, colors: readonly number[]): THREE.Group {
-  const group = new THREE.Group();
-  const length = from.distanceTo(to);
-  const at = (t: number): THREE.Vector3 => {
-    const point = from.clone().lerp(to, t);
-    point.y -= Math.sin(t * Math.PI) * length * 0.05;
-    return point;
-  };
-  const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(at));
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.008, 5), new THREE.MeshStandardMaterial({ color: 0x2c2622, roughness: 0.9 })));
-  const count = Math.max(2, Math.round(length / 1.15));
-  const shape = new THREE.LatheGeometry(
-    [[0.001, -0.15], [0.08, -0.145], [0.15, -0.1], [0.185, -0.02], [0.185, 0.03], [0.15, 0.1], [0.08, 0.145], [0.001, 0.15]].map(([r, y]) => new THREE.Vector2(r, y)), 22
-  );
-  const cap = new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16);
-  const gold = new THREE.MeshStandardMaterial({ color: 0xc79a4a, roughness: 0.5 });
-  const papers = colors.map((color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.15, roughness: 0.6 }));
-  papers.forEach((paper, index) => {
-    const mine = Array.from({ length: count }, (_, i) => i).filter((i) => i % papers.length === index);
-    const lamps = new THREE.InstancedMesh(shape, paper, mine.length);
-    const caps = new THREE.InstancedMesh(cap, gold, mine.length * 2);
-    const matrix = new THREE.Matrix4();
-    mine.forEach((i, k) => {
-      const point = at((i + 0.5) / count);
-      const y = point.y - 0.2;
-      lamps.setMatrixAt(k, matrix.makeTranslation(point.x, y, point.z));
-      caps.setMatrixAt(k * 2, matrix.makeTranslation(point.x, y + 0.15, point.z));
-      caps.setMatrixAt(k * 2 + 1, matrix.makeTranslation(point.x, y - 0.15, point.z));
-    });
-    group.add(lamps, caps);
-  });
-  return group;
-}
-
 
 /** Chiazza di luce calda sul selciato, sotto una lanterna accesa. */
 export function createLightPool(color: number, radius: number, strength: number): THREE.Mesh {
