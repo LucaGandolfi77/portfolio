@@ -2581,6 +2581,23 @@
       }
     },
     {
+      "id": "safari-pop",
+      "type": "game",
+      "title": "Safari Pop",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-29",
+      "url": "games/safari-pop/index.html",
+      "dir": "games/safari-pop",
+      "source": "games/safari-pop/version.json",
+      "readme": "games/safari-pop/README.md",
+      "changelog": "games/safari-pop/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/safari-pop/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "sand-loop-pwa",
       "type": "game",
       "title": "Sand Loop",
