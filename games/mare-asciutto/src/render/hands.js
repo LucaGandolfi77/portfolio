@@ -4,7 +4,7 @@ import { solid } from './shaders.js';
 const ease = (t) => t * t * (3 - 2 * t), clamp = (x) => Math.max(0, Math.min(1, x));
 export class Hands {
   constructor(lib, engine) {
-    this.e = engine; this.root = new T.Group(); this.gun = new T.Group(); this.root.add(this.gun); this.mat = solid({ dirt: 0 }); const part = (n) => { const m = new T.Mesh(lib.things[n].geo, this.mat); m.frustumCulled = false; return m; };
+    this.e = engine; this.root = new T.Group(); this.gun = new T.Group(); this.root.add(this.gun); this.mat = solid({ dirt: 0 }); /* drawn with the world, in the same pass (a second one costs a phone 3 ms): own lens, and the nearest slice of depth kept for them */ this.mat.uniforms.uLensP = { value: engine.hcam.projectionMatrix }; this.mat.vertexShader = `uniform mat4 uLensP;\n${this.mat.vertexShader.replaceAll('projectionMatrix', 'uLensP')}`; const gl = engine.r.getContext(), part = (n) => { const m = new T.Mesh(lib.things[n].geo, this.mat); m.frustumCulled = false; m.renderOrder = -5; m.onBeforeRender = () => gl.depthRange(0, .01); m.onAfterRender = () => gl.depthRange(0, 1); return m; };
     this.ago = part('ago'); this.leva = part('leva'); this.leva.position.set(.004, .030, -.045); this.right = part('destra'); this.left = part('sinistra'); this.dardo = part('dardo'); this.dardo.visible = false; this.gun.add(this.ago, this.leva, this.right, this.left, this.dardo); engine.hand.add(this.root); this.vx = this.vy = this.kick = this.kv = 0; this.y0 = this.p0 = null; this.t = 0; this.low = 1;
   }
   shot() { this.kv = 5.2; }
