@@ -14,6 +14,8 @@ for n, fn in vehicles.FLEET.items():
 for s, names in SETS.items():
     if want(s): reset(); obs = []; [obs.extend(nodes(n, props.BIG[n](), 9 if n == 'diga' else 2.2)) for n in names.split()]; export(f'{out}/{s}.glb', obs)
 if want('cose'): reset(); obs = []; [obs.extend(nodes(n, fn(), .3)) for n, fn in props.SMALL.items()]; export(f'{out}/cose.glb', obs)
+if want('mani'):
+    import hands; reset(); obs = []; [obs.extend(nodes(n, fn(), .06)) for n, fn in hands.PARTS.items()]; export(f'{out}/mani.glb', obs)
 if hits: f = f'{out}/hits.json'; H = json.load(open(f)) if os.path.exists(f) else {}; H.update(hits); json.dump(H, open(f, 'w'))
 if any(n.startswith(('p_', 'a_')) for n in only) or 'people' in only: import people; people.build(out, only, stats)
 print('BUILT', json.dumps(stats))

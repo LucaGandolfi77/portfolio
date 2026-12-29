@@ -16,7 +16,7 @@ export function choose(S) {
     case 'lunga': { const T = V.testa; if (!V.stage) { const b = ['boilerL', 'boilerR'].filter((k) => T.parts[k] > 0); L = b.length ? b.map((k) => car(T, k)) : [car(T, 'motor')]; } else if (!V.choice) L = [thing(V.vol[S.pick === 'fonti' ? 1 : 2])]; break; }
     default: L = S.M.targets?.(S, { man, car, thing, wheel }) || [];
   }
-  L = L.filter((t) => t && t.ok()); const seen = L.filter((t) => vis(t.at())); return seen[0] || null;
+  L = L.filter((t) => t && t.ok()); const open = (t) => { const q = t.at(), h = S.meet(e.x, e.y, e.z, q.x, q.y, q.z, t.ammo, true); return !h || h.o === t.o; }, seen = L.filter((t) => vis(t.at()) && open(t)); return seen[0] || null;
 }
 export class Bot {
   constructor(S, { seed = 1, err = .2, delay = .25, wind = .7, lead = .8, gain = 5, learn = true } = {}) { Object.assign(this, { S, r: new Rng(seed), err, delay, kw: S.assist === 'guidata' ? .97 : wind, kl: S.assist === 'guidata' ? .96 : lead, gain, learn }); this.hist = []; this.rest = 1.2; this.hold = 0; this.aimed = 0; this.miss = 0; this.idle = 0; }
