@@ -24,7 +24,7 @@ export class GoalView {
     if (g) {
       const next = goalNext(S), cam = this.v.e.cam;
       for (const q of g.things) {
-        seen.add(q.id); let o = this.m.get(q.id); if (!o) this.m.set(q.id, o = this.build(q)); const u = o.body.material.uniforms; u.uFlash.value = q.full && q.hot > 0 ? .16 : 0; const live = !q.done;
+        seen.add(q.id); let o = this.m.get(q.id); if (!o) this.m.set(q.id, o = this.build(q)); const u = o.body.material.uniforms; u.uFlash.value = q.full && q.hot > 0 ? .16 : 0; const live = !q.done; if (q.done && q.full) { o.gone = Math.min(1, (o.gone || 0) + dt / 1.1); for (const m of [o.body, o.move]) { m.material.uniforms.uMelt.value = o.gone; m.visible = o.gone < 1; } }
         if (g.kind === 'carillon') { o.move.rotation.y += dt * (live ? 2.6 : 0); o.move.position.y = .60 + (live ? .02 * Math.sin(S.t * 5) : -.14); o.move.rotation.z = live ? 0 : .5; u.uHeat.value = live ? .7 : 0; if (live && Math.random() < dt * 5) f.motes(q.x, 1.2, q.z, 1, GOLD, { r: .3, up: 1.2 }); }
         if (g.kind === 'argani') { const k = live ? 1 - q.hp / q.full : 1; o.turn += dt * (live ? 0 : 7); o.move.rotation.x = k * 1.2 + (live ? 0 : Math.min(o.turn, 14)); if (live && k > .5 && Math.random() < dt * 8) f.sparks(q.x, .9, q.z, 1, HUE.gun, 3); }
         if (g.kind === 'leve') { o.move.rotation.z = .75 - 1.5 * q.p; const c = q.done ? [.35, 1.1, .75] : q === next ? GOLD : [.42, .38, .36]; o.num.material.uniforms.col.value.set(...c); o.num.quaternion.copy(cam.quaternion); o.num.scale.setScalar(q === next ? 1.25 + .1 * Math.sin(S.t * 5) : .85); u.uHeat.value = q === next ? 1 : .2; }

@@ -14,8 +14,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
-- In ogni luogo una stanza ha ora un compito suo, invece delle solite ondate: distruggere i carillon che ricaricano le guardie, spezzare gli argani mentre il ghiaccio cede, resistere sul treno schivando i portali fino alla galleria, tirare le leve della torre in ordine, chiudere le valvole con la magia.
-- Una barra in alto dice che cosa fare e quanto manca; una freccia indica il prossimo obiettivo fuori dall'inquadratura.
+- In ogni luogo una stanza ha ora un compito suo, invece delle solite ondate: distruggere i carillon che ricaricano le guardie, spezzare gli argani mentre il ponte cede, resistere sul treno schivando i portali fino alla galleria, tirare le leve della torre in ordine, chiudere le valvole con la magia.
+- Una barra in alto dice che cosa fare e quanto manca; una freccia indica il prossimo obiettivo fuori dall'inquadratura o coperto dai pulsanti.
 - Carillon, argani, leve, valvole e portale modellati in Blender, con suoni propri.
 
 ### Changed

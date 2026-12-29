@@ -6,9 +6,9 @@ import { dist, face } from './math.js';
 
 export const GOAL = {
   carillon: { hp: 330, r: 0.6, tune: 0.52 },                               // music boxes that wind the guards up again: shoot them
-  argani:   { hp: 560, r: 0.62, first: 5, every: 4.4, row: 2.1, warn: 1.9, dmg: 14, left: 6.4 },   // the ice goes, row by row, behind you: break the winches
+  argani:   { hp: 520, pause: 5, r: 0.62, first: 5, every: 4.4, row: 2.1, warn: 1.9, dmg: 14, left: 6.4 },   // the ice goes, row by row, behind you: break the winches
   portali:  { time: 42, pause: 6, first: 8.5, every: 7.4, speed: 13, ahead: 17, dmg: 17, foe: 45 },            // signal gantries sweep the wagon: roll under them until the tunnel
-  leve:     { r: 0.34, reach: 1.7, time: 2.6, slip: 0.55, burst: 0.7, again: 4, dmg: 13 },         // stand by the levers in the order of their numbers
+  leve:     { pause: 5, r: 0.34, reach: 1.7, time: 2.6, slip: 0.55, burst: 0.7, again: 4, dmg: 13 },         // stand by the levers in the order of their numbers
   valvole:  { r: 0.5, reach: 3.5, half: 0.5, first: 6, every: 7.5, warn: 1.5, blow: 3.1, dmg: 13 }, // cast beside a valve to close it; a Prodigy does it at once
 };
 const DODGE_SAFE = 0.1;   // the first part of a roll, where the prophecy may answer (see DODGE in sim.js)

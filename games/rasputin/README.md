@@ -28,7 +28,7 @@ Armi e magie usano la stessa pressione. Sparare la alza, lanciare una magia la s
 
 I segni di fuoco a terra mostrano gli attacchi in arrivo: schivando all'ultimo istante il tempo rallenta. A vita zero si può dire «No.» e rialzarsi, ma costa vita massima e rende più forte l'ultimo avversario.
 
-In ogni luogo una stanza chiede qualcosa di diverso: carillon da distruggere, ghiaccio che cede, portali da schivare sul treno, leve da tirare in ordine, valvole da chiudere con la magia.
+In ogni luogo una stanza chiede qualcosa di diverso: carillon da distruggere, un ponte che cede, portali da schivare sul treno, leve da tirare in ordine, valvole da chiudere con la magia.
 
 | | Telefono | Tastiera | Gamepad |
 |---|---|---|---|

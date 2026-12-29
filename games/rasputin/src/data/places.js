@@ -12,7 +12,7 @@ export const PLACES = [
   ] },
   { id: 'canali', boss: 'ammiraglio', start: [0, 4.5], also: ['palombaro'], zones: [
     Z('molo', -9, -7, 9, 7, { door: [-2.2, -11, 2.2, -5.5], c: [[-6.2, -3, 0.35], [6.2, -3, 0.35]], b: [[-6.6, 2.6, 1.3, 0.8], [6.4, 2.2, 0.9, 0.9]], props: [['bricco', 3.4, -5.2], ['bricco', -7.8, -5.4]], waves: [[['guardia', 2], ['mastino', 2]], [['palombaro', 1], ['fuciliere', 2]]] }),
-    Z('ponte', -6, -27, 6, -10, { door: [-2.2, -31, 2.2, -25.5], c: [[-5, -14, 0.3], [5, -14, 0.3], [-5, -23, 0.3], [5, -23, 0.3]], props: [['bricco', 0, -18.5]], goal: { kind: 'argani', at: [[-3.7, -25.2], [3.7, -25.2]] }, waves: [[['mastino', 4]], [['guardia', 2], ['valletto', 2]], [['corazziere', 1], ['fuciliere', 1]]] }),
+    Z('ponte', -6, -27, 6, -10, { door: [-2.2, -31, 2.2, -25.5], c: [[-5, -14, 0.3], [5, -14, 0.3], [-5, -23, 0.3], [5, -23, 0.3]], props: [['bricco', 0, -22.6]], goal: { kind: 'argani', at: [[-3.7, -25.2], [3.7, -25.2]] }, waves: [[['mastino', 4]], [['guardia', 2], ['valletto', 2]], [['corazziere', 1], ['fuciliere', 1]]] }),
     Z('mercato', -10, -46, 10, -30, { door: [-2.2, -50, 2.2, -44.5], b: [[-6, -36, 1.6, 0.9], [6, -36, 1.6, 0.9], [-5.4, -41.6, 1.6, 0.9], [5.4, -41.6, 1.6, 0.9]], props: [['bricco', -3, -36], ['bricco', 8.8, -44.6], ['bricco', 0, -43]], waves: [[['palombaro', 2], ['guardia', 1]], [['valletto', 1], ['mastino', 3], ['fuciliere', 1]], [['palombaro', 1], ['corazziere', 1], ['fuciliere', 1]]] }),
     Z('bacino', -12.5, -74, 12.5, -49, { round: 12, boss: true }),
   ] },
