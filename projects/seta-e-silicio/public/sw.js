@@ -44,8 +44,32 @@ const HEAVY_ASSETS = [
   "./art/backdrop-lanterne.webp"
 ];
 
+/* I moduli caricati a richiesta (mondo 3D, Three.js, persone…) non compaiono in
+   index.html: si seguono i nomi scritti dentro i moduli già in cache. */
+async function lazyModules(cache) {
+  const found = new Set();
+  const queue = (await cache.keys()).map((request) => request.url).filter((url) => /\/assets\/[^/]+\.js$/.test(url));
+  while (queue.length) {
+    const url = queue.pop();
+    if (found.has(url)) continue;
+    found.add(url);
+    try {
+      const response = (await cache.match(url, { ignoreVary: true })) || (await fetch(url));
+      if (!response.ok) continue;
+      if (!(await cache.match(url, { ignoreVary: true }))) await cache.put(url, response.clone());
+      const text = await response.text();
+      for (const [, name] of text.matchAll(/["'`](?:\.\/|assets\/|\.\/assets\/)([\w.-]+-[\w-]{8}\.js)["'`]/g)) {
+        queue.push(new URL(name, url).href);
+      }
+    } catch {
+      /* si riproverà alla prossima visita */
+    }
+  }
+}
+
 async function warmHeavy() {
   const cache = await caches.open(CACHE);
+  await lazyModules(cache);
   await Promise.allSettled(
     HEAVY_ASSETS.map(async (asset) => {
       if (await cache.match(asset, { ignoreVary: true })) return;

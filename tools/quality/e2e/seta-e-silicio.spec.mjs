@@ -198,6 +198,20 @@ test.describe('SETA E SILICIO', () => {
     expect(errors).toEqual([]);
   });
 
+  test('one visit to the title screen is enough to play offline', async ({ page }) => {
+    await page.goto(APP);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    const cached = () => page.evaluate(async () => {
+      const urls = [];
+      for (const name of await caches.keys()) urls.push(...(await (await caches.open(name)).keys()).map((r) => r.url));
+      return urls.join(' ');
+    });
+    /* The 3D world is loaded on demand: the worker has to find its modules by itself. */
+    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/]) {
+      await expect.poll(cached, { timeout: 60_000 }).toMatch(file);
+    }
+  });
+
   test('without the Blender kit the game falls back to its procedural models', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

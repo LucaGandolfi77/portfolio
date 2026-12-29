@@ -36,6 +36,8 @@ Persone più morbide e nessuno che attraversa i muri.
 ### Fixed
 
 - Mei e i passanti entravano in case, tavoli, alberi e altre persone.
+- Senza rete il gioco non partiva se prima non si era già entrati in un capitolo:
+  ora anche i moduli caricati a richiesta finiscono nella cache.
 - Decori del tetto sospesi in aria accanto al colmo.
 
 ### Changed

@@ -945,7 +945,7 @@ export class World {
     // Muri e tetti: la telecamera si accorcia subito e si riallunga piano.
     const free = clearRay(this.viewSolids, this.cameraLook, this.cameraPosition, CAMERA_R);
     this.boom = free < this.boom || snap ? free : Math.min(free, this.boom + dt * 0.9);
-    this.camera.position.lerpVectors(this.cameraLook, this.cameraPosition, Math.max(0.06, this.boom));
+    this.camera.position.lerpVectors(this.cameraLook, this.cameraPosition, Math.max(0.035, this.boom));
     this.hideNearCamera();
     this.camera.lookAt(this.cameraLook);
     // FOV: 48 base, +10 durante il punch, che rientra in ~0.6 s.
