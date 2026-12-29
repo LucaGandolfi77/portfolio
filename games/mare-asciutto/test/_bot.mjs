@@ -1,0 +1,32 @@
+/** An automatic player for the simulation: same inputs as a person (aim deltas, hold, release), with a hand that errs. */
+import { Rng, hyp, wrap } from '../src/sim/math.js'; import { zeroAngle } from '../src/sim/ballistics.js'; import { stopped } from '../src/data/missions.js';
+export const boxOf = (S, c, k) => c.local(c.boxes.find((b) => b.k === k), {});
+/** what a sensible person would aim at next: {o, at() -> point, vel, ammo} */
+export function choose(S) {
+  const e = S.gun.eye, V = S.V, vis = (p) => S.clear(e, p) || S.clear(e, { ...p, y: p.y + .5 }), car = (c, part, ammo = 'punta') => ({ id: `${c.id}.${part}`, ammo, at: () => boxOf(S, c, part), o: c, ok: () => !c.gone && c.parts[part] > 0 }), man = (p) => ({ id: p.id, ammo: 'sale', at: () => { const b = p.box({}); return { x: b.x, y: b.y + .1, z: b.z }; }, o: p, ok: () => !p.out }), thing = (t, ammo = 'punta') => ({ id: t.id, ammo, at: () => ({ x: t.x + (t.D?.off ? -t.D.off[1] * -Math.sin(t.yaw) : 0), y: t.y + (t.D?.lift || 0) + (t.D?.size[1] || 1) / 2, z: t.z + (t.D?.off ? -t.D.off[1] * Math.cos(t.yaw) : 0) }), o: t, ok: () => !t.gone && t.on && t.D });
+  const wheel = (c) => { const w = c.boxes.filter((b) => /^w\d/.test(b.k) && c.parts[b.k] > 0).map((b) => ({ k: b.k, p: boxOf(S, c, b.k) })).sort((a, b) => hyp(a.p.x - e.x, a.p.z - e.z) - hyp(b.p.x - e.x, b.p.z - e.z)); return w[0] && car(c, w[0].k); };
+  let L = []; switch (S.M.kind || S.M.id) {
+    case 'faro': if (V.step === 0) L = V.bott.filter((b) => !b.gone).map((b) => thing(b, 'sale')); else if (V.step === 1) L = [thing(V.gong, 'sale')]; else if (V.step === 2) L = [thing(V.fish, 'sale')]; else L = S.people.filter((p) => !p.out && !p.friend).map(man); break;
+    case 'convoglio': { const tug = S.cars.find((c) => c.model === 'rimorchiatore'); if (tug && tug.parts.horn > 0 && !tug.gone) L.push(car(tug, 'horn', 'sale')); for (const c of V.tank) if (!stopped(c)) { const w = wheel(c); if (w) L.push(w); } if (!L.length) L = S.people.filter((p) => !p.out && !p.friend && (p.R.fixes || p.R.armed)).map(man); break; }
+    case 'carovana': L = S.cars.filter((c) => c.raid && !c.gone && c.canGo()).sort((a, b) => b.s - a.s).flatMap((c) => (c.driver && !c.driver.out ? [{ ...man(c.driver), at: () => boxOf(S, c, 'driver'), o: c, ok: () => c.driver && !c.driver.out }] : [])); break;
+    case 'pilota': L = S.people.filter((p) => p.role === 'vedetta' && !p.out).map(man); { const c = S.people.find((p) => p.role === 'capitano'); if (c && !c.out) L.push(man(c)); } if (!V.lock.gone) L.push(thing(V.lock)); break;
+    case 'cieca': L = V.comp.filter((c) => !c.gone).map((c) => thing(c)); break;
+    case 'notte': L = V.luci.filter((l) => l.on).map((l) => thing(l, 'sale')); break;
+    case 'gazza': if (V.phase !== 'resa' && V.phase !== 'via' && !V.g.ghost) L = [man(V.g)]; break;
+    case 'lunga': { const T = V.testa; if (!V.stage) { const b = ['boilerL', 'boilerR'].filter((k) => T.parts[k] > 0); L = b.length ? b.map((k) => car(T, k)) : [car(T, 'motor')]; } else if (!V.choice) L = [thing(V.vol[S.pick === 'fonti' ? 1 : 2])]; break; }
+    default: L = S.M.targets?.(S, { man, car, thing, wheel }) || [];
+  }
+  L = L.filter((t) => t && t.ok()); const seen = L.filter((t) => vis(t.at())); return seen[0] || null;
+}
+export class Bot {
+  constructor(S, { seed = 1, err = .2, delay = .25, wind = .7, lead = .8, gain = 5, learn = true } = {}) { Object.assign(this, { S, r: new Rng(seed), err, delay, kw: S.assist === 'guidata' ? .97 : wind, kl: S.assist === 'guidata' ? .96 : lead, gain, learn }); this.hist = []; this.rest = 1.2; this.hold = 0; this.aimed = 0; this.miss = 0; this.idle = 0; }
+  input() {
+    const S = this.S, g = S.gun, dt = 1 / 60, i = {}; this.rest -= dt; if (g.moving > 0) return i; if (S.M.id === 'gazza' && (S.V.phase === 'resa' || S.incoming.length || (S.V.phase === 'mira' && S.V.t > 2.3))) return { mode: 'hip' }; if (S.incoming.some((q) => q.post === g.post && q.t < .7)) { this.rest = Math.max(this.rest, .5); return { mode: 'hip' }; }
+    if (!this.t || !this.t.ok() || this.age > 9) { this.t = choose(S); this.hist = []; this.age = 0; this.off = null; this.aimed = 0; if (!this.t) { this.idle += dt; if (this.idle > 5) { this.idle = 0; const k = S.posts[(S.posts.indexOf(g.post) + 1) % S.posts.length]; if (S.posts.length > 1) return { move: k }; } return { mode: this.idle > 1 ? 'hip' : undefined }; } this.idle = 0; if (S.found && S.posts.length > 1 && this.r.chance(.7)) { this.t = null; return { move: S.posts[(S.posts.indexOf(g.post) + 1) % S.posts.length] }; } this.rest = Math.max(this.rest, .5); }
+    this.age += dt; const p = this.t.at(), e = g.eye, d = hyp(p.x - e.x, p.z - e.z), v = this.t.o.vyaw != null ? { x: Math.sin(this.t.o.vyaw) * this.t.o.v, z: 0 } : S.velocity(this.t.o), k = this.learn ? Math.min(1, this.miss * .4) : 0, kw = this.kw + (1 - this.kw) * k, kl = this.kl + (1 - this.kl) * k; i.mode = 'scope'; i.zoom = d > 330 ? 3 : d > 200 ? 2 : 1; i.ammo = this.t.ammo; if (S.stock[i.ammo] <= 0) i.ammo = 'sale'; if (S.assist === 'occhio') i.zero = d;
+    if (!this.off) { const s = 1e-3 * this.err * 400 / d * (d < 200 ? .7 : 1); this.off = [(this.r.next() + this.r.next() - 1) * s, (this.r.next() + this.r.next() - 1) * s]; } const s = this.calc && this.calcAge++ < 6 && this.calcT === this.t ? this.calc : (this.calcAge = 0, this.calcT = this.t, this.calc = solveK(S, p, v, kw, kl)); const l = g.line; this.hist.push([wrap(s.yaw + this.off[0] - l.yaw), s.pitch + this.off[1] - l.pitch - zeroAngle(d)]); const q = this.hist[Math.max(0, this.hist.length - 1 - Math.round(this.delay * 60))], m = hyp(q[0], q[1]), w = { x: v.x, z: v.z }, track = (w.x * Math.cos(l.yaw) + w.z * Math.sin(l.yaw)) / d;
+    i.dx = Math.max(-.02, Math.min(.02, q[0] * this.gain * dt)) + track * dt; i.dy = Math.max(-.02, Math.min(.02, q[1] * this.gain * dt)); const tol = Math.max(.00016, .24 / d); if (m < .006 && this.rest < 0 && g.air > .3 || (g.holding && g.air > .05)) i.breath = true; this.aimed = m < tol && i.breath ? this.aimed + dt : 0; if (this.aimed > .16 && g.ready && g.steady > .8 && this.rest < 0 && (!S.M.mask || S.M.beat == null || S.M.mask(S) > .5)) { i.fire = true; this.rest = s.t + .5; this.aimed = 0; this.off = null; this.miss++; } if (this.t !== this.last) { this.last = this.t; this.miss = 0; } return i;
+  }
+}
+import { solve } from '../src/sim/ballistics.js';
+function solveK(S, p, v, kw, kl) { return solve(S.gun.eye, p, { wind: { x: S.wind.x * kw, z: S.wind.z * kw }, vel: { x: v.x * kl, z: v.z * kl } }); }
