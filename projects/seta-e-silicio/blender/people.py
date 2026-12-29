@@ -152,7 +152,7 @@ class Body:
                  (m * .065, .0215, .0005)]
             put(stroke(b), bc, "brow", .0014)
             if age:                                            # segni dipinti dell'età
-                line = skin * lin(0xC48F78) * .62 + lin(0x8A6248) * .38
+                line = skin * lin(0xCFB09C) * .8 + lin(0x8F705A) * .2
                 for pts in ([(m * .060, .004, .0002), (m * .070, .008, .0007), (m * .078, .014, .0002)],
                             [(m * .061, -.001, .0002), (m * .072, -.002, .0007), (m * .080, .000, .0002)],
                             [(m * .060, -.006, .0002), (m * .069, -.012, .0006), (m * .076, -.018, .0002)],
@@ -393,6 +393,8 @@ class Body:
         q = spline(pts, 5)
         out = []
         for x, y, side in q:
+            while abs(x) > .02 and T(np.array([[x, y, 0]], dtype=F))[0] > -.012:
+                x *= .97
             p = np.array([[x, y, .3 if side > 0 else -.3]], dtype=F)
             for _ in range(80):
                 p[:, 2] -= np.clip(T(p), -.02, .02) * .8 * (1 if side > 0 else -1)
@@ -403,6 +405,58 @@ class Body:
         wt = self.w_top(T, None, .55, 0)
         self.solid(f, P[:, :3].min(0) - r * 2.2, P[:, :3].max(0) + r * 2.2, max(.0022, r * (.55 if not flat else flat[1] * .62)), tris,
                    lambda v, n: np.tile(c, (len(v), 1)), wt, mat, ao=False)
+
+
+    # ------------------------------------------------------------ aiuti
+
+    def pair(self, f, lo, hi, voxel, tris, color, bone, mat="soft", ao=True):
+        """Lo stesso pezzo rigido sui due lati, appeso a bone+L / bone+R."""
+        col = color if callable(color) else (lambda v, n, c=lin(color): np.tile(c, (len(v), 1)))
+        for sgn, side in ((1, "L"), (-1, "R")):
+            a, b = list(lo), list(hi)
+            if sgn < 0:
+                a[0], b[0] = -hi[0], -lo[0]
+            self.solid(lambda p: f(mirror(p)), a, b, voxel, tris, col, lambda v, s=side: {bone + s: np.ones(len(v), F)}, mat, ao)
+
+    def plain(self, f, lo, hi, voxel, tris, col, bone, mat="soft", ao=False):
+        c = lin(col)
+        self.solid(f, lo, hi, voxel, tris, lambda v, n: np.tile(c, (len(v), 1)), lambda v: {bone: np.ones(len(v), F)}, mat, ao)
+
+    def collar(self, col, tris=700, top=1.348, r=.0575, notch=.012, grow=0.0):
+        """Colletto alla coreana, aperto davanti."""
+        st = self.stoop
+
+        def f(p):
+            ring = loft(p, [(1.285, 0, -.015 + st, r + .010 + grow, r + .005 + grow, 2), (1.318, 0, -.016 + st * 1.1, r + .003 + grow, r + .001 + grow, 2),
+                            (top, 0, -.018 + st * 1.2, r + grow, r - .001 + grow, 2)], .005)
+            ring = sub(ring, loft(p, [(1.26, 0, -.016 + st, r + .003 + grow, r - .001 + grow, 2),
+                                      (top + .015, 0, -.018 + st * 1.2, r - .005 + grow, r - .006 + grow, 2)], .001), .003)
+            return sub(ring, ell(p, (0, top + .002, .052 + st * 1.2 + grow), (notch, .036, .03)), .006) if notch else ring
+        e = .095 + grow
+        self.ring(f, col, tris, (-e, 1.265, -e), (e, top + .015, e + .02), "neck", voxel=.0030)
+
+    def glasses(self, col, rx=.0245, ry=.0190, power=2.4, mat="shell", r=.0017, half=False, arms=True):
+        """Occhiali sottili: due cerchi, ponte e stanghette."""
+        c = lin(col)
+        paint = lambda q, n: np.tile(c, (len(q), 1))
+        for m in (1, -1):
+            pts = []
+            for a in np.linspace(0, math.pi * 2, 17):
+                if half and math.sin(a) < -.35:
+                    continue
+                ca, sa = math.cos(a), math.sin(a)
+                x = math.copysign(abs(ca) ** (2 / power), ca) * rx
+                y = math.copysign(abs(sa) ** (2 / power), sa) * ry
+                pts.append((m * .0410 + x, -.001 + y, .1125 - .28 * max(0, abs(m * .041 + x) - .030), r))
+            if half:
+                pts.sort(key=lambda t: t[0])
+            self.hsolid(lambda q, pts=pts: chain(q, pts, 2), (m * .041 - .030, -.026, .092), (m * .041 + .030, .025, .118), .0014, 260, paint, mat=mat, ao=False)
+            if not arms:                                    # i capelli coprono le stanghette
+                continue
+            self.hsolid(lambda q, m=m: chain(q, [(m * .0655, .004, .1015, r), (m * .092, .005, .055, r), (m * .1055, .002, -.004, r), (m * .106, -.012, -.022, r)], 3),
+                        (min(m * .06, m * .112), -.018, -.03), (max(m * .06, m * .112), .012, .107), .0016, 110, paint, mat=mat, ao=False)
+        self.hsolid(lambda q: chain(q, [(-.0175, .004, .1125, r), (0, .0085, .1145, r), (.0175, .004, .1125, r)], 3),
+                    (-.022, -.002, .107), (.022, .014, .119), .0013, 70, paint, mat=mat, ao=False)
 
 
 # ---------------------------------------------------------------- capelli
