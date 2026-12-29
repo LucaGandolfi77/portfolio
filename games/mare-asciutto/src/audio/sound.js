@@ -49,7 +49,7 @@ export class Sound {
       case 'smash': if (e.what === 'vetro') for (let i = 0; i < 7; i++) N({ t: t + i * .018 + Math.random() * .03, v: .3 * k, f0: 2300 + Math.random() * 3600, len: .10 + Math.random() * .22 }); else H({ v: .8 * k, f0: Math.min(cut, 1900), f1: 260, len: .24 }); H({ v: .5 * k, f0: cut, f1: 1200, len: .08 }); break;
       case 'break': H({ v: .7 * k, f0: cut, f1: 700, len: .16 }); N({ v: .4 * k, f0: 480, f1: 210, len: .4, type: 'triangle' }); break;
       case 'hitring': case 'dent': for (const [m, a, l] of [[1, .6, 2.8], [2.01, .34, 1.8], [2.76, .24, 1.2], [5.4, .12, .5]]) N({ v: a * Math.sqrt(k), f0: (e.k === 'dent' ? 260 : 196) * m, len: l }); break;
-      case 'crust': for (let i = 0; i < 10; i++) H({ t: t + .05 + i * .035, v: .32 * k, f0: Math.min(cut, 3000 + Math.random() * 2500), f1: 1900, len: .035, q: 3 }); break;
+      case 'plugged': case 'crust': for (let i = 0; i < 10; i++) H({ t: t + .05 + i * .035, v: .32 * k, f0: Math.min(cut, 3000 + Math.random() * 2500), f1: 1900, len: .035, q: 3 }); break;
       case 'freed': for (let i = 0; i < 5; i++) H({ t: t + i * .05, v: .3 * k, f0: 2400, f1: 1300, len: .05, q: 2 }); break;
       case 'whistle': N({ v: .4 * Math.sqrt(k), f0: 1500, f1: 2500, len: .30, att: .04 }); N({ t: t + .32, v: .35 * Math.sqrt(k), f0: 2500, f1: 1300, len: .5, att: .04 }); break;
       case 'siren': for (let i = 0; i < 3; i++) for (const m of [1, 1.26]) N({ t: t + i * 1.15, v: .34 * Math.sqrt(k), f0: 233 * m, f1: 226 * m, len: 1.0, type: 'sawtooth', att: .12 }); break;
