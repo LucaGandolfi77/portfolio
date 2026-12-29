@@ -1,9 +1,9 @@
 # SETA E SILICIO — I fili che il tempo non spezza
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-18
+**Ultimo aggiornamento:** 2026-12-29
 
 ## Stato del progetto
 
@@ -11,12 +11,12 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0` — Accessibilità di dialoghi e HUD, localizzazione completa di titolo e documento, profili grafici e ripristino del contesto WebGL verificati nel browser.
+`0.3.0` — Persone modellate in Blender dalle forme morbide, nessuno che attraversa muri e oggetti, scenari e luci rifatti.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-**Un'avventura narrativa low-poly in cinque episodi. Suzhou, 2032.**
+**Un'avventura narrativa 3D in cinque episodi. Suzhou, 2032.**
 
 Mei torna a casa dopo tre anni in Occidente. Sua nonna Ah-Xiu, ultima maestra di
 ricamo Su a doppio lato, sta perdendo la memoria. Hao-7, un androide pubblico di
@@ -31,10 +31,14 @@ scelte possono ricominciare.
   i flag e le scelte tornano indietro.
 - **Esplorazione 3D** in terza persona con WASD/frecce, joystick touch, camera
   cinematografica, hotspot e diario.
-- **Low-poly ibrida**: prop e parti dei personaggi modellati in Blender
-  (kit GLB compresso con meshopt e AO baked, rigenerabile con `npm run kit`)
-  e fallback procedurale in Three.js; acqua, pioggia e koi restano
-  procedurali/animati a codice. Nessuna texture esterna.
+- **Persone modellate in Blender**: undici corpi originali dalle forme morbide
+  (sette personaggi e quattro passanti), un GLB da 100-170 kB ciascuno, con
+  scheletro e pose calcolate a codice; si caricano capitolo per capitolo.
+- **Nessuno attraversa i muri**: ogni oggetto ha un ingombro, Mei e i passanti
+  scivolano lungo gli ostacoli, i passanti si scansano e la camera non entra
+  nelle case.
+- **Kit di scena** in Blender (GLB compresso con meshopt e AO baked) con
+  ripiego procedurale in Three.js; acqua, pioggia e koi animati a codice.
 - **Audio procedurale** Web Audio: pad, guzheng sintetico, pioggia e suono di
   riavvolgimento.
 - **PWA offline**, bilingue IT/EN, nessun tracker, nessun dato personale.
@@ -49,9 +53,9 @@ nel portfolio: <https://lucagandolfi77.github.io/portfolio/projects/seta-e-silic
 ```bash
 cd projects/seta-e-silicio
 npm install
-npm run kit        # (ri)genera public/models/kit-suzhou.glb con Blender headless
+npm run kit        # (ri)genera scena e persone con Blender headless
 npm run dev        # http://localhost:5176
-npm test           # 36 test
+npm test           # storia, salvataggi, kit, persone, collisioni
 npm run test:e2e   # Playwright: kit, qualità, contesto WebGL, reduced motion, accessibilità
 npm run build      # typecheck + Vite
 npm run preview    # http://localhost:4176
@@ -66,12 +70,13 @@ essere servita da qualsiasi server HTTP.
 |---|---|
 | `npm run dev` | sviluppo Vite |
 | `npm run build` | typecheck + build |
-| `npm test` | test Vitest del motore narrativo, del salvataggio, del kit e del contratto i18n |
+| `npm test` | test Vitest del motore narrativo, del salvataggio, del kit, delle persone, delle collisioni e del contratto i18n |
 | `npm run test:e2e` | smoke Playwright sul bundle `dist/` (kit, profili grafici, WebGL, accessibilità) |
 | `npm run preview` | anteprima build |
 | `npm run typecheck` | solo TypeScript |
-| `npm run kit` | rigenera il kit Blender (`public/models/kit-suzhou.glb`) e le texture del terreno |
-| `npm run backdrops` | rigenera i 5 fondali Cycles in `public/art/backdrop-*.webp` |
+| `npm run kit` | rigenera il kit Blender (`public/models/kit-suzhou.glb`), le texture del terreno e le persone |
+| `npm run people` | rigenera solo le persone (`public/models/people/*.glb`) |
+| `npm run backdrops` | rigenera i 5 fondali Cycles in `public/art/backdrop-*.webp` (dopo `npm run people`); accetta i nomi dopo `--` |
 | `npm run env` | rigenera le environment map dei capitoli in `public/art/env-*.webp` |
 
 ### In gioco
@@ -98,7 +103,7 @@ input azzerato su blur, `webglcontextlost`/`restored` con overlay di
 ripristino e reload automatico una tantum, controllo WebGL 2 con messaggio
 dedicato. CSS con `100dvh`, safe-area insets (notch/Dynamic Island/home
 indicator), nessun `backdrop-filter` su touch/mobile e target touch ≥ 44px.
-Il service worker precacha subito solo la shell e gli asset leggeri: kit GLB
+Il service worker precacha subito solo la shell e gli asset leggeri: kit, persone
 e fondali vengono scaldati in background dopo il primo idle (`warm-heavy`).
 Per provare su iPhone reale: Safari → Condividi → Aggiungi alla schermata Home.
 
@@ -133,11 +138,25 @@ usare ciò che si è imparato per scegliere meglio. I test coprono:
 src/
   data/       personaggi, 5 capitoli, dialoghi, diario, finali, stringhe
   game/       motore narrativo puro, salvataggio localStorage
-  world/      scene Three.js, personaggi low-poly, props, acqua, pioggia, audio
+  world/      scena Three.js, persone e pose, oggetti e ingombri, collisioni, acqua, pioggia, audio
   ui/         titolo, HUD, dialogo, diario, menu, finale, cartolina PNG
 public/       manifest, service worker, icona SVG
 tests/        engine, contenuti, salvataggio
 ```
+
+## Ingombri e movimento
+
+`src/world/layout.ts` è l'unica fonte: dice dove sta ogni oggetto, qual è il suo
+ingombro e che giro fanno i passanti. Da lì nascono sia la scena
+(`setpieces.ts`) sia i collisori (`collision.ts`); `stage.ts` muove i corpi
+senza dipendere da Three.js, quindi i test possono simularlo.
+
+- `tests/collision.<capitolo>.test.ts`: sei minuti simulati per capitolo, con
+  fotogrammi regolari, irregolari e ritorni dal secondo piano; nessuno entra in
+  un ostacolo o in un'altra persona, ogni punto d'interesse si raggiunge a piedi.
+- `tests/footprints.test.ts`: confronta gli ingombri con i triangoli dei modelli
+  Blender e del ripiego. Se si cambia un modello, il test dice cosa sporge.
+- `?colliders=1` nell'indirizzo disegna gli ingombri sopra la scena.
 
 ## Contesto culturale e nota di intenti
 

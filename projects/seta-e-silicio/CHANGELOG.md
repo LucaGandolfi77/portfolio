@@ -4,6 +4,40 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Persone più morbide e nessuno che attraversa i muri.
+
+### Added
+
+- **Undici persone modellate in Blender** (`blender/people.py`,
+  `blender/build_people.py`, `npm run people`): Mei, Ah-Xiu, Hao-7, Chen, Feng,
+  Shen, Zhou e quattro passanti. Superfici continue al posto dei pezzi
+  squadrati, volti, mani, abiti e capelli distinti; sbattono le palpebre,
+  guardano chi parla, camminano al ritmo della velocità reale.
+- **Ingombri per ogni oggetto** (`src/world/layout.ts`, `collision.ts`,
+  `stage.ts`): Mei scivola lungo gli ostacoli, i passanti seguono percorsi
+  calcolati, si scansano e non si bloccano fra loro.
+- `?colliders=1` mostra gli ingombri; spento di norma.
+- Lanterne appese ai pali nella notte della festa, chiazze di luce calda, case
+  attorno alla piazza, cortile con muri, tavolo da tè e fotografia di famiglia.
+- Test su collisioni, ingombri contro modelli veri, persone e punti
+  d'interesse in ogni capitolo.
+
+### Changed
+
+- Dialoghi inquadrati da vicino, con gli interlocutori che si guardano; la
+  camera si accorcia davanti ai muri invece di attraversarli.
+- Pietra, selciato, salici, bambù, stagno, lanterne e pioggia rifatti; luci
+  ammorbidite e notte più leggibile.
+- I cinque fondali sono stati renderizzati di nuovo con le nuove persone.
+- Anche il ripiego procedurale ha forme tonde.
+
+### Fixed
+
+- Mei e i passanti entravano in case, tavoli, alberi e altre persone.
+- Decori del tetto sospesi in aria accanto al colmo.
+
 ### Changed
 
 - **Nucleo condiviso** (`projects/_shared/narrative/`): motore narrativo,

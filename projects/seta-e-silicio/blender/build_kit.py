@@ -344,7 +344,7 @@ def tiled_roof(p, cx, cy, cz, w, d, h, ribs=True, upturn=0.24):
         p.add(sphere(0.075, 10, 7), "roof", x=cx + sx * (w / 2 + 0.26), y=ridge_y + 0.25, z=cz)
         p.add(cone(0.055, 0.2, 5), "roof", x=cx + sx * (w / 2 + 0.3), y=ridge_y + 0.42, z=cz, rz=-sx * 0.35)
     for k in range(-2, 3):
-        p.add(box(0.1, 0.12, 0.16), "roof", x=cx + k * (w / 3.4), y=ridge_y + 0.11, z=cz, bevel=0.015)
+        p.add(box(0.1, 0.12, 0.16), "roof", x=cx + k * (w / 4.4), y=ridge_y + 0.11, z=cz, bevel=0.015)
     # travetti di gronda su entrambi i lati
     for k in range(-3, 4):
         p.add(box(0.07, 0.07, 0.42), "wood_dark", x=cx + k * (w / 7.2), y=cy - 0.1, z=cz + d / 2 + 0.16, rx=0.12)

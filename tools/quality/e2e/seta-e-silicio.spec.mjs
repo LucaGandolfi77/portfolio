@@ -78,6 +78,8 @@ test.describe('SETA E SILICIO', () => {
     await enterFirstChapter(page);
     /* The props come from the Blender kit (kit-suzhou.glb), not the backup. */
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'loaded', { timeout: 30_000 });
+    /* The people of the first chapter are loaded before it starts. */
+    await expect(page.locator('html')).toHaveAttribute('data-seta-people', /\bmei\b.*\bnainai\b/);
     await expect(page.locator('#scene')).toBeVisible();
     /* Auto quality resolves to a real tier on every device (software WebGL in CI). */
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
@@ -199,7 +201,7 @@ test.describe('SETA E SILICIO', () => {
   test('without the Blender kit the game falls back to its procedural models', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route(/kit-suzhou\.glb$/, (route) => route.abort());
+    await page.route(/(kit-suzhou|people\/[a-z0-9]+)\.glb$/, (route) => route.abort());
     /* No service worker either: its precache fetches the kit bypassing the
        page route above and would serve it from cache (loading, not fallback). */
     await page.addInitScript(() => {
@@ -213,6 +215,7 @@ test.describe('SETA E SILICIO', () => {
     await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
     await enterFirstChapter(page);
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'fallback', { timeout: 30_000 });
+    expect(await page.evaluate(() => document.documentElement.dataset.setaPeople ?? 'none')).toBe('none');
     await expect(page.locator('#scene')).toBeVisible();
     await page.keyboard.down('d');
     await page.waitForTimeout(1200);
