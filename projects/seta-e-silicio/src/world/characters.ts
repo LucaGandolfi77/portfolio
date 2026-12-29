@@ -23,7 +23,7 @@ interface Look {
 const LOOKS: Record<BodyId, Look> = {
   mei: { scale: 1, skin: 0xf7d8be, hair: 0x26201f, top: 0x69ada3, trim: 0xf1e6cf, legs: 0x4a5c78, shoes: 0xe8e1d4, skirt: 0.2, stance: "stand", tail: true },
   nainai: { scale: 0.925, skin: 0xefcbae, hair: 0xdddad4, top: 0x46689c, trim: 0x2f4a73, legs: 0x555b69, shoes: 0x3a3940, skirt: 0.32, stance: "elder", bun: true },
-  hao7: { scale: 1.02, skin: 0xf2f1ec, hair: 0xe6e9e8, top: 0xf2f1ec, trim: 0x4e8f9c, legs: 0xdfe4e4, shoes: 0xc4ced0, skirt: 0, stance: "robot" },
+  hao7: { scale: 1.02, skin: 0xf2f1ec, hair: 0xe6e9e8, top: 0xf2f1ec, trim: 0x4e8f9c, legs: 0xdfe4e4, shoes: 0xc4ced0, skirt: 0.06, stance: "robot" },
   chen: { scale: 1.03, skin: 0xeac6a6, hair: 0xe9e6df, top: 0xb7a888, trim: 0x7a6a50, legs: 0x6b6458, shoes: 0x3b3632, skirt: 0.4, stance: "elder" },
   feng: { scale: 1.04, skin: 0xf0cba8, hair: 0x231e1c, top: 0xf0c24a, trim: 0x46525e, legs: 0x46525e, shoes: 0xe8e4da, skirt: 0.1, stance: "stand" },
   shen: { scale: 1, skin: 0xf5d6bc, hair: 0x2b2422, top: 0xf4f1ea, trim: 0x7dbcae, legs: 0x5c7078, shoes: 0xe6ddd0, skirt: 0.4, stance: "stand", bob: true },
@@ -86,8 +86,9 @@ function fallback(id: BodyId): THREE.Object3D {
     const mesh = put(bone, new THREE.CapsuleGeometry(r, from.distanceTo(to), 8, 20), color, [mid.x, mid.y, mid.z]);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
   };
+  // dal basso in alto: solo così le facce guardano in fuori
   const profile = (rows: Array<[number, number]>): THREE.LatheGeometry =>
-    new THREE.LatheGeometry(new THREE.SplineCurve(rows.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(28), 32);
+    new THREE.LatheGeometry(new THREE.SplineCurve([...rows].reverse().map(([r, y]) => new THREE.Vector2(r, y))).getPoints(28), 32);
   // busto e veste
   put("chest", profile([[0.001, 1.33], [0.055, 1.32], [0.11, 1.275], [0.15, 1.2], [0.142, 1.1], [0.13, 0.98]]), look.top, [0, 0, 0], [1, 1, 0.76]);
   put("hips", profile([[0.13, 1.0], [0.142, 0.93], [0.156, 0.88 - look.skirt * 0.5], [0.17, 0.86 - look.skirt], [0.001, 0.86 - look.skirt]]), look.top, [0, 0, 0], [1, 1, 0.8]);
