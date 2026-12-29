@@ -19,3 +19,4 @@ test('nonsense becomes something playable', () => {
 });
 test('no storage is not a crash', () => { const no = { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } }; assert.deepEqual(load(no), fresh()); assert.equal(save(fresh(), no), false); const f = fake(); f.setItem(KEY, '{"v":1,"ru'); assert.deepEqual(load(f), fresh()); });
 test('the workshop never gives credit', () => { const r = newRun(); r.gold = price(r, 'olga') - 1; assert.ok(!buy(r, 'olga')); r.gold = 9999; let n = 0; while (buy(r, 'olga')) n++; assert.equal(n, maxUp('olga')); assert.equal(price(r, 'olga'), null); assert.ok(r.gold >= 0); });
+test('an enemy is explained once, and nonsense in that list is dropped', () => { assert.deepEqual(clean({ ...fresh(), met: ['campanaro', 'boh', 3] }).met, ['campanaro']); const o = fresh(); delete o.met; assert.deepEqual(clean(o).met, []); });

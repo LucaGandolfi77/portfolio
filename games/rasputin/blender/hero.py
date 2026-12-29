@@ -8,23 +8,23 @@ def hero(part):
         if k in ('foot', 'shin'): return ('leatherd', LEATHER)
         if k in ('thigh', 'hips'): return ('ink', CLOTH)
         if k == 'neck': return ('ink', CLOTH)
-        front = q.y < -0.03 and abs(q.x) < 0.050 + max(0, 1.42 - q.z) * 0.10 and k in ('chest', 'spine')
-        return ('ink', CLOTH) if front else ('velvet', VELVET)
-    s.into(part, paint, voxel=0.013, tris=5200, smooth=4)
+        return ('velvet', VELVET)
+    body(s, part, paint, voxel=0.0115, tris=4900, smooth=3, fine=480); S = Skin(part)
+    drape(part, [(1.520, -.030, .030), (1.46, -.046, .046), (1.30, -.058, .058), (1.09, -.082, .082)], 'ink', CLOTH, .006, 9, 5)
+    for sd in (1, -1): strap(part, [(sd * .032, -.08, 1.525), (sd * .050, -.12, 1.46), (sd * .061, -.13, 1.30), (sd * .086, -.12, 1.09)], .016, 'brassd', BRASS, .008, 18, .004, S); strap(part, [(sd * .125, -.06, 1.500), (sd * .118, -.13, 1.40), (sd * .125, -.12, 1.28), (sd * .150, -.05, 1.18), (sd * .150, .06, 1.15), (sd * .10, .13, 1.15)], .030, 'leather', LEATHER, .010, 22, .006, S)
     # caftan and greatcoat, on their own swinging bones
     cloth(part, [(1.10, .150, .118, .0), (1.0, .162, .128, .004), (.80, .185, .158, .01), (.55, .212, .19, .015), (.36, .230, .212, .02), (.21, .240, .225, .02)], 'ink', CLOTH, 9, .016, n=36, weight=skirtw, trim='wine', trimk=VELVET, seed=3)
-    cloth(part, [(1.12, .168, .136, .006), (1.0, .186, .152, .012), (.80, .215, .188, .022), (.60, .246, .228, .034), (.42, .275, .268, .046), (.29, .296, .296, .055)], 'velvet', VELVET, 8, .030, open_=0.62, n=42, weight=skirtw, trim='brassd', lining='wine', seed=8)
+    cloth(part, [(1.125, .160, .130, .006), (1.075, .160, .129, .005), (1.0, .198, .160, .012), (.80, .228, .198, .022), (.60, .246, .228, .034), (.42, .275, .268, .046), (.29, .296, .296, .055)], 'velvet', VELVET, 8, .030, open_=0.62, n=42, weight=skirtw, trim='brassd', lining='wine', seed=8, fit=S)
     band(part, 1.075, .166, .134, .060, 'leatherd', LEATHER, 'hips', .004, 24, .010); v, f = box((0, -.150, 1.075), (.070, .018, .064), bevel=.006); part.add(v, f, 'brass', BRASS, 'hips'); cog(part, (0, -.163, 1.075), (0, 1, 0), .022, .008, 8, 'copper', COPPER, 'hips')
     # lapels edged in brass, two rows of buttons
     for sd in (1, -1):
-        for a, b, w in (((sd * .060, -.128, 1.475), (sd * .052, -.150, 1.29), .010), ((sd * .052, -.150, 1.29), (sd * .070, -.140, 1.12), .008)): v, f = tube([a, b], w, 6); part.add(v, f, 'brassd', BRASS, 'chest' if a[2] > 1.3 else 'spine')
-        rivets(part, [(sd * .100, -.128 + .01 * abs(i - 1), 1.40 - i * .075) for i in range(3)], .0115, 'brass', BRASS, 'chest')
+        for i in range(4): h = S.hit((sd * (.084 + i * .003), -1, 1.41 - i * .070), (0, 1, 0)); disc(part, h[0] - V((0, .001, 0)), h[1], .0125, .009, 'brass', BRASS, 'chest' if i < 3 else 'spine', 12)
     # fur collar: tufts, thick at the back
     rnd = random.Random(5)
     for r_ in range(3):
-        for i in range(34):
-            a = math.radians(-62 + 304 * i / 33); q = V((math.cos(a) * (.122 + r_ * .030), math.sin(a) * (.096 + r_ * .022) + .012, 1.555 - r_ * .034 - (.05 if math.sin(a) < -.3 else 0))); o = V((math.cos(a), math.sin(a), -.35 - r_ * .3)).normalized()
-            lock(part, [q - o * .02, q + o * .026, q + o * .056 + V((0, 0, -.020))], .021, 'hair' if (i + r_) % 3 else 'leather', 'chest', 5, .8, tip=.25, dark=.6)
+        for i in range(28):
+            a = math.radians(-62 + 304 * i / 27); q = V((math.cos(a) * (.122 + r_ * .030), math.sin(a) * (.096 + r_ * .022) + .012, 1.555 - r_ * .034 - (.05 if math.sin(a) < -.3 else 0))); o = V((math.cos(a), math.sin(a), -.35 - r_ * .3)).normalized()
+            lock(part, [q - o * .02, q + o * .026, q + o * .056 + V((0, 0, -.020))], .0245, 'hair' if (i + r_) % 3 else 'leather', 'chest', 5, .8, tip=.25, dark=.6)
     # cuffs of fur
     for sd, n_ in ((1, 'L'), (-1, 'R')): cuff(part, f'fore.{n_}', .47, .535, .066, .076, 'leatherd', HAIR, sd, 12)
     # head: gaunt, parted hair, long beard
@@ -60,13 +60,13 @@ def boiler(part):
         for q in range(len(part.v) - 48, len(part.v)): part.v[q].x += sd * .102
         v, f = tube([(sd * .102, y + .022, 1.735), (sd * .102, y + .022, 1.7535)], .0175, 10); part.add(v, f, 'black', HEAT, b)
         v, f = tube([(sd * .125, y - .03, 1.20), (sd * .150, y - .05, 1.30), (sd * .140, y - .07, 1.42), (sd * .10, y - .11, 1.49)], .010, 8); part.add(v, f, 'brass', BRASS, b)   # pipes over the shoulders
-        v, f = tube([(sd * .105, y - .12, 1.50), (sd * .118, .02, 1.565), (sd * .112, -.10, 1.50), (sd * .118, -.142, 1.36), (sd * .135, -.10, 1.20), (sd * .150, .03, 1.16), (sd * .10, .16, 1.17)], .013, 6, .5); part.add(v, f, 'leather', LEATHER, b)   # straps
+        v, f = tube(spline([(sd * .105, y - .10, 1.47), (sd * .116, .075, 1.545), (sd * .120, .01, 1.560), (sd * .124, -.05, 1.525), (sd * .124, -.085, 1.480)], 9), .014, 6, .5); part.add(v, f, 'leather', LEATHER, b)   # straps
     v, f = tube([(.148, y + .012, 1.17), (.148, y + .012, 1.43)], .021, 12); part.add(v, f, 'occult', OCCULT, b)
     for z in (1.165, 1.30, 1.435): disc(part, (.148, y + .012, z - .011), (0, 0, 1), .028, .022, 'brass', BRASS, b, 12)
     v, f = tube([(-.142, y + .010, 1.18), (-.142, y + .010, 1.40)], .026, 12); part.add(v, f, 'steel', STEEL, b); disc(part, (-.142, y + .010, 1.40), (0, 0, 1), .018, .034, 'red', LEATHER, b, 10)
 def gauntlet(part):
     """left arm: brass plates and a violet stone in the palm; it is the arm that casts"""
-    b = 'fore.L'; cuff(part, b, .33, .47, .064, .055, 'brass', BRASS, 1, 14); cuff(part, b, .30, .335, .070, .068, 'brassd', BRASS, 1, 14)
+    b = 'fore.L'; cuff(part, b, .33, .47, .074, .066, 'brass', BRASS, 1, 14); cuff(part, b, .30, .335, .079, .078, 'brassd', BRASS, 1, 14)
     for i in range(3): p = onarm(0, .36 + i * .035); v, f = box((p.x + .038, p.y - .030, p.z + .03), (.020, .040, .012)); part.add(v, f, 'copper', COPPER, b)
     p = onarm(0, .405); cog(part, (p.x + .045, p.y, p.z + .035), (.79, 0, .61), .030, .012, 9, 'copper', COPPER, b)
     p = wr + ARMD * .055; v, f = ball(p + V((.026, 0, .020)), (.016, .024, .024), 10, 7); part.add(v, f, 'occult', OCCULT, 'hand.L'); v, f = tube([p + V((.012, 0, .010)), p + V((.022, 0, .018))], [.036, .030], 12); part.add(v, f, 'brass', BRASS, 'hand.L')

@@ -12,6 +12,17 @@ Pistole e magie usano la stessa pressione.
 
 Quindi: spara, arriva al rosso, lancia, spara benedetto. La lancetta è attorno al pollice destro e sulla caldaia che Rasputin porta sulla schiena.
 
+## Un compito per luogo
+| Stanza | Che cosa si fa | Che cosa mette alla prova |
+|---|---|---|
+| Galleria (Palazzo) | distruggere tre carillon | scegliere il bersaglio |
+| Ponte (Canali) | spezzare due argani mentre il ghiaccio cede | lo spazio che si restringe |
+| Pianale (Treno) | resistere fino alla galleria | la schivata, sotto i portali |
+| Ingranaggi (Torre) | restare accanto a quattro leve, in ordine | tenere una posizione |
+| Condotti (Caldaia) | chiudere tre valvole con la magia | il Manometro e i Prodigi |
+
+Regole: un compito può essere lento, mai impossibile né perso. Mentre è aperto i nemici tornano; quando è finito la stanza è finita. L'oro è fisso, così restare non conviene. Numeri in `src/sim/goals.js`.
+
 ## La leggenda diventa meccanica
 - **Profezia:** vedi disegnato a terra ogni attacco prima che arrivi. Schivando all'ultimo il tempo rallenta.
 - **Sguardo:** un nemico combatte per te per qualche secondo.
@@ -30,7 +41,7 @@ Terza persona con camera rialzata, come davanti a un palcoscenico; scende vicino
 | **Torre delle Ore**, cattedrale laica di campane e tubi, dedicata alla puntualità | **Ministro Kolokolov**, che suona onde d'urto |
 | **Laboratorio** sotto il palazzo, attorno alla Gran Caldaia | **Sua Maestà Perpetua**, lo zar meccanico |
 
-**Otto nemici:** guardia a molla, fuciliere, valletto con la teiera-mortaio, mastino a vapore, corazziere con scudo, dama velata che protegge gli altri, corvi Tesla, palombaro con l'arpione. Quasi tutti automi: volano molle, non sangue.
+**Dodici nemici:** guardia a molla, fuciliere, valletto con la teiera-mortaio, mastino a vapore, corazziere con scudo, dama velata che protegge gli altri, corvi Tesla, palombaro con l'arpione; matrioska che si divide, samovar ambulante che scoppia, campanaro con la testa a campana, lampionaio con la bombola sulla schiena. Quasi tutti automi: volano molle, non sangue.
 **Cinque armi:** revolver «Zia Olga», samovar a pallettoni, balalaika a ripetizione, obelisco perforante, lanciauova da gioielliere. Se ne portano due.
 **Sei magie:** Sguardo, Mano di brace, Gelo, Fulmine, Mano sul cuore, Catena d'ombra. Se ne portano tre.
 
