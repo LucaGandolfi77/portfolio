@@ -1031,3 +1031,107 @@ export function createPagoda(): THREE.Group {
   group.add(finial);
   return group;
 }
+
+/* ------------------------------------------------- oggetti di scena (kit v4) */
+
+/** Muro intonacato con coppi, lungo `length` metri sull'asse z o x. */
+export function createCourtWall(kind: "wallSide" | "parapet", accent = 0xb35a43): THREE.Group {
+  const kit = kitProp(kind, { accent });
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wall = mat(0xe6dcc6, 0.95);
+  const roof = mat(0x3e4440, 0.85);
+  const plinth = mat(0x9a9384, 0.95);
+  if (kind === "wallSide") {
+    box(group, 0.36, 2.3, 13, wall, 0, 1.25, 0);
+    box(group, 0.46, 0.34, 13.05, plinth, 0, 0.17, 0);
+    box(group, 0.56, 0.12, 13.1, roof, 0, 2.46, 0);
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 13.1, 16), roof);
+    ridge.rotation.x = Math.PI / 2;
+    ridge.position.y = 2.56;
+    group.add(ridge);
+  } else {
+    box(group, 17, 0.6, 0.34, wall, 0, 0.32, 0);
+    box(group, 17, 0.1, 0.46, plinth, 0, 0.68, 0);
+  }
+  return group;
+}
+
+/** Tavolino rotondo da tè con due sgabelli, teiera e tazze. */
+export function createTeaTable(): THREE.Group {
+  const kit = kitProp("teaTable");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a5238, roughness: 0.6 });
+  const china = new THREE.MeshStandardMaterial({ color: 0xdfe9e2, roughness: 0.25 });
+  const turned = (rows: Array<[number, number]>, material: THREE.Material, x = 0, z = 0): void => {
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), 32), material);
+    mesh.position.set(x, 0, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  turned([[0.001, 0.02], [0.3, 0.02], [0.3, 0.06], [0.1, 0.12], [0.07, 0.4], [0.12, 0.64], [0.56, 0.68], [0.58, 0.71], [0.56, 0.74], [0.001, 0.74]], wood);
+  for (const [x, z] of [[-0.98, 0.1], [0.98, -0.1]] as const) {
+    turned([[0.001, 0.01], [0.15, 0.01], [0.2, 0.14], [0.215, 0.24], [0.2, 0.36], [0.17, 0.43], [0.001, 0.44]], china, x, z);
+  }
+  turned([[0.001, 0.74], [0.06, 0.745], [0.1, 0.8], [0.095, 0.86], [0.04, 0.895], [0.012, 0.9], [0.014, 0.925], [0.001, 0.93]], china, 0.08, -0.05);
+  for (const [x, z] of [[-0.24, 0.12], [0.3, 0.16]] as const) turned([[0.001, 0.745], [0.022, 0.745], [0.04, 0.79], [0.036, 0.79], [0.001, 0.76]], china, x, z);
+  return group;
+}
+
+/** Fotografia di famiglia sul suo cavalletto. */
+export function createPhotoStand(): THREE.Group {
+  const kit = kitProp("photo");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wood = mat(0x5a4030, 0.7);
+  for (const x of [-0.38, 0.38]) {
+    const leg = box(group, 0.05, 1.8, 0.05, wood, x, 0.88, 0.02);
+    leg.rotation.x = -0.08;
+  }
+  box(group, 0.05, 1.5, 0.05, wood, 0, 0.74, -0.12).rotation.x = 0.1;
+  box(group, 1.14, 0.84, 0.06, wood, 0, 1.42, 0).rotation.x = -0.1;
+  box(group, 0.96, 0.66, 0.02, mat(0xe2d3b2), 0, 1.42, 0.035).rotation.x = -0.1;
+  box(group, 1.1, 0.04, 0.12, wood, 0, 0.99, 0.05);
+  return group;
+}
+
+/** Leggio con l'anello di luce della registrazione. */
+export function createTerminal(): THREE.Group {
+  const kit = kitProp("terminal");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.LatheGeometry([[0.001, 0], [0.62, 0], [0.64, 0.08], [0.4, 0.2], [0.32, 0.6], [0.44, 0.9], [0.46, 0.96], [0.001, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 32),
+    new THREE.MeshStandardMaterial({ color: 0x47595a, roughness: 0.55, metalness: 0.25 })
+  );
+  body.castShadow = true;
+  group.add(body);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.028, 12, 48), glowMat(0x77d6c9, 1.6));
+  ring.position.y = 1.4;
+  ring.rotation.x = Math.PI / 2;
+  group.add(ring);
+  return group;
+}
+
+/** Ombrello di carta oleata: aperto si porta o si appoggia, chiuso si tiene al petto. */
+export function createUmbrella(color = 0xc65d3b, open = true): THREE.Group {
+  const kit = kitProp(open ? "umbrella" : "umbrellaClosed", { accent: color });
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const paper = new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide });
+  const bamboo = new THREE.MeshStandardMaterial({ color: 0xc9a56a, roughness: 0.6 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.86, 12), bamboo);
+  pole.position.y = 0.34;
+  group.add(pole);
+  const canopy = new THREE.Mesh(
+    new THREE.LatheGeometry((open
+      ? [[0.001, 0.8], [0.03, 0.79], [0.26, 0.7], [0.5, 0.56]]
+      : [[0.001, 0.8], [0.024, 0.78], [0.034, 0.5], [0.045, 0.2]]).map(([r, y]) => new THREE.Vector2(r, y)), 36),
+    paper
+  );
+  canopy.castShadow = true;
+  group.add(canopy);
+  return group;
+}

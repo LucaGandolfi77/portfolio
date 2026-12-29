@@ -167,3 +167,9 @@ export function crowdBounds(chapter: Chapter): Bounds {
   const { minX, maxX, minZ, maxZ } = chapter.bounds;
   return { minX: minX - 5, maxX: maxX + 5, minZ, maxZ: maxZ + 3.5 };
 }
+
+/** Chi compare in un capitolo: i modelli da caricare prima di entrarci. */
+export function bodiesOf(chapter: Chapter): BodyId[] {
+  const actors = chapter.actors.map((actor) => actor.character).filter((id) => id !== "narrator") as BodyId[];
+  return [...new Set<BodyId>(["mei", ...actors, ...ROUTES[chapter.id].map((route) => route.who)])];
+}

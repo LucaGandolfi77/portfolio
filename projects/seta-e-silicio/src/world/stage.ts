@@ -73,7 +73,9 @@ export class Stage {
       ...this.actors.map((actor) => ({ x: actor.x, z: actor.z, r: 0.85 })),
       ...hotspots.map((spot) => ({ x: spot.position[0], z: spot.position[2], r: 0.7 }))
     ];
-    this.grid = new WalkGrid(this.crowdBounds, this.hard, BODY_R + 0.06, this.reserved);
+    // con l'ombrello aperto si sta più larghi dai muri
+    const room = BODY_R + (chapter.weather === "rain" ? 0.22 : 0.06);
+    this.grid = new WalkGrid(this.crowdBounds, this.hard, room, this.reserved);
     this.walkers = ROUTES[chapter.id].map((route) => {
       const start = this.grid.point(this.grid.nearest(route.stops[0].x, route.stops[0].z));
       return {

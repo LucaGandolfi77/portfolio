@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import type { Chapter, CharacterId, Hotspot } from "../data/types";
 import { createCharacter, type CharacterRig } from "./characters";
+import { clearRay, type Solid } from "./collision";
+import { LAYOUT } from "./layout";
+import { buildPlacement, createColliderOverlay } from "./setpieces";
+import { Stage, type Body, type Walker } from "./stage";
 import { applyEnvironment, disposeEnvironment } from "./environment";
 import { CinematicPost } from "./post";
 import {
@@ -19,33 +23,20 @@ import {
   Rain,
   Sampan,
   createBridge,
-  createBush,
-  createCalligraphyTable,
-  createClinic,
-  createDeliveryBike,
   createDistantLights,
   createEmbankment,
   createGrassTufts,
   createHouse,
-  createLabPavilion,
-  createLantern,
   createLilyPads,
-  createLanternPost,
-  createLoom,
   createSkyDome,
   createSkyline,
   createStonePath,
-  createTeaHouse,
   createWater,
-  createWillow,
-  createBamboo,
-  createBanner,
-  createGardenWall,
   createLotus,
   createPagoda,
   createReflectiveWater,
-  createStoneLantern,
-  type WaterLike
+  type WaterLike,
+  createUmbrella
 } from "./props";
 
 export interface WorldCallbacks {
@@ -56,25 +47,17 @@ export interface WorldCallbacks {
   onContextRestored?: () => void;
 }
 
-interface ObstacleCircle {
-  kind: "circle";
-  x: number;
-  z: number;
-  r: number;
-}
-interface ObstacleRect {
-  kind: "rect";
-  x: number;
-  z: number;
-  w: number;
-  d: number;
-}
-
-type Obstacle = ObstacleCircle | ObstacleRect;
-
-const PLAYER_SPEED = 3.8;
 const CAMERA_DISTANCE = 6.8;
 const CAMERA_HEIGHT = 3.8;
+/** Aria attorno alla telecamera e distanza minima fra due che parlano. */
+const CAMERA_R = 0.24;
+const TALK_GAP = 1.15;
+/** Mostra gli ingombri: `?colliders=1`. */
+const SHOW_COLLIDERS = typeof location !== "undefined" && new URLSearchParams(location.search).has("colliders");
+
+/** Pali e arbusti non spostano la telecamera: si vede oltre. */
+const blocksView = (solid: Solid): boolean =>
+  solid.y1 > 1.5 && (solid.r !== undefined ? solid.r > 0.9 : Math.max(solid.hw ?? 0, solid.hd ?? 0) > 0.6);
 
 function disposeGroup(group: THREE.Object3D): void {
   group.traverse((child) => {
@@ -103,6 +86,26 @@ function disposeGroup(group: THREE.Object3D): void {
   group.clear();
 }
 
+/** Piano di 80×50 m con macchie larghe di umidità e di sole: nasconde la ripetizione delle lastre. */
+function paintedGround(): THREE.PlaneGeometry {
+  const geometry = new THREE.PlaneGeometry(80, 50, 80, 50);
+  const at = geometry.getAttribute("position");
+  const colors = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i += 1) {
+    const x = at.getX(i);
+    const y = at.getY(i);
+    const wave =
+      Math.sin(x * 0.31 + 1.7 * Math.sin(y * 0.23)) + Math.sin(y * 0.42 + 1.3 * Math.sin(x * 0.19 + 2)) + 0.6 * Math.sin(x * 0.83 + y * 0.71);
+    const shade = 0.94 + wave * 0.032;
+    // il muschio raffredda le zone in ombra
+    colors[i * 3] = shade;
+    colors[i * 3 + 1] = 0.955 + wave * 0.018;
+    colors[i * 3 + 2] = 0.95 + wave * 0.012;
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
 export class World {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -112,7 +115,14 @@ export class World {
   private worldGroup = new THREE.Group();
   private lightGroup = new THREE.Group();
   private markerGroup = new THREE.Group();
-  private readonly player: CharacterRig;
+  private player: CharacterRig;
+  private stage: Stage | null = null;
+  private viewSolids: Solid[] = [];
+  /** Chi parla con Mei, e chi sta parlando ora. */
+  private partner: CharacterRig | null = null;
+  private speaker: CharacterRig | null = null;
+  private speechLeft = 0;
+  private boom = 1;
   private actors = new Map<CharacterId, CharacterRig>();
   private markers = new Map<string, THREE.Group>();
   private hotspots: Hotspot[] = [];
@@ -127,9 +137,8 @@ export class World {
   private birds: BirdFlock | null = null;
   private fireflies: Fireflies | null = null;
   private puddles: Puddles | null = null;
-  private walkers: Array<{ rig: CharacterRig; path: THREE.Vector3[]; leg: number; speed: number }> = [];
+  private walkers: Array<{ rig: CharacterRig; body: Walker }> = [];
   private glowMaterials: THREE.MeshStandardMaterial[] = [];
-  private obstacles: Obstacle[] = [];
   private keys = new Set<string>();
   private joystick = { x: 0, z: 0 };
   private yaw = 0;
@@ -159,6 +168,7 @@ export class World {
   private groundRequested = false;
   /* Photo mode: camera libera, nessun movimento del personaggio. */
   private photoMode = false;
+  private readonly eyes = new THREE.Vector3();
   private cameraDistance = CAMERA_DISTANCE;
   private cameraHeight = CAMERA_HEIGHT;
   private cameraPitch = 0;
@@ -187,7 +197,7 @@ export class World {
     this.renderer.shadowMap.type =
       this.profile.shadows === "soft" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.toneMappingExposure = 1.02;
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120);
     // Bloom/GTAO solo dove il profilo lo prevede (desktop con GPU reale:
     // mobile, low-power e WebGL software restano sul render diretto).
@@ -198,8 +208,7 @@ export class World {
         this.post = null;
       }
     }
-    this.player = createCharacter("mei");
-    this.player.setPosition(0, 1);
+    this.player = createCharacter("mei", this.reducedMotion);
     this.scene.add(this.player.group);
     this.scene.add(this.worldGroup, this.lightGroup, this.markerGroup);
     this.bindInput();
@@ -231,7 +240,16 @@ export class World {
     // (geometrie, materiali, environment map) mantenendo posizione e stato.
     disposeEnvironment(this.scene);
     this.renderer.shadowMap.needsUpdate = true;
-    if (this.chapter) this.loadChapter(this.chapter, this.hotspots);
+    if (this.chapter) {
+      const mei = this.stage?.player;
+      this.loadChapter(this.chapter, this.hotspots);
+      if (mei && this.stage) {
+        Object.assign(this.stage.player, mei);
+        this.player.setPosition(mei.x, mei.z);
+        this.player.setRotation(mei.heading);
+        this.updateCamera(0.2, true);
+      }
+    }
     this.callbacks.onContextRestored?.();
   };
 
@@ -346,10 +364,10 @@ export class World {
       this.resize();
     }
 
+    this.clearPeople();
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
     disposeGroup(this.markerGroup);
-    this.actors.clear();
     this.markers.clear();
     this.scene.remove(this.worldGroup, this.lightGroup, this.markerGroup);
     this.worldGroup = new THREE.Group();
@@ -368,9 +386,7 @@ export class World {
     this.birds = null;
     this.fireflies = null;
     this.puddles = null;
-    this.walkers = [];
     this.glowMaterials = [];
-    this.obstacles = [];
 
     this.scene.background = new THREE.Color(chapter.palette.sky);
     this.scene.fog = new THREE.Fog(chapter.palette.fog, 22, 78);
@@ -380,14 +396,17 @@ export class World {
     if (this.profile.environment) {
       applyEnvironment(this.renderer, this.scene, chapter.id, this.profile.envResolution);
     }
+    // Disposizione e ingombri dallo stesso elenco: ciò che si vede è ciò che ferma.
+    const stage = new Stage(chapter);
+    this.stage = stage;
+    this.viewSolids = stage.solids.filter(blocksView);
     this.buildBase(chapter);
     this.buildChapterProps(chapter);
-    this.buildActors(chapter);
+    this.collectGlow();
+    this.buildPeople(chapter, stage);
+    if (SHOW_COLLIDERS) this.worldGroup.add(createColliderOverlay(stage.solids, stage.hard));
     this.setHotspots(hotspots);
-
-    const spawn = chapter.spawn;
-    this.player.setPosition(spawn[0], spawn[1]);
-    this.player.setRotation(Math.PI);
+    this.boom = 1;
     this.introZoom = this.reducedMotion ? 0 : 1;
     this.updateCamera(0.2, true);
     this.callbacks.onReady?.();
@@ -401,28 +420,40 @@ export class World {
   }
 
   private buildLighting(chapter: Chapter): void {
-    const hemi = new THREE.HemisphereLight(chapter.palette.sky, chapter.palette.ground, 0.88);
-    this.lightGroup.add(hemi);
-    const ambient = new THREE.AmbientLight(chapter.palette.ambient, 0.28);
-    this.lightGroup.add(ambient);
-    const sun = new THREE.DirectionalLight(chapter.palette.sun, chapter.weather === "rain" ? 0.9 : 1.65);
-    sun.position.set(12, 18, 10);
+    // Tinte del capitolo stemperate: il sole colora, non tinge tutto dello stesso arancio.
+    const soft = (hex: number, white: number, toward = 0xffffff): THREE.Color =>
+      new THREE.Color(hex).lerp(new THREE.Color(toward), white);
+    const { palette, weather } = chapter;
+    const night = weather === "night";
+    const rain = weather === "rain";
+    this.lightGroup.add(
+      new THREE.HemisphereLight(
+        night ? 0x7d9cc4 : soft(palette.sky, 0.45, 0xdcebff),
+        soft(palette.ground, 0.25),
+        night ? 1.15 : rain ? 1.5 : 1.25
+      )
+    );
+    this.lightGroup.add(new THREE.AmbientLight(soft(palette.ambient, 0.3), night ? 0.5 : 0.3));
+    const sun = new THREE.DirectionalLight(night ? 0xa9c4ee : soft(palette.sun, 0.42), rain ? 1.0 : night ? 0.95 : 2.1);
+    sun.position.set(11, 15, 13);
+    sun.target.position.set(0, 0, 3);
     sun.castShadow = this.profile.shadows !== "none";
     sun.shadow.mapSize.setScalar(this.profile.shadowMapSize);
-    sun.shadow.camera.left = -26;
-    sun.shadow.camera.right = 26;
-    sun.shadow.camera.top = 26;
-    sun.shadow.camera.bottom = -26;
-    sun.shadow.camera.far = 70;
+    sun.shadow.camera.left = -19;
+    sun.shadow.camera.right = 19;
+    sun.shadow.camera.top = 17;
+    sun.shadow.camera.bottom = -17;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 50;
     sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.02;
-    this.lightGroup.add(sun);
-    const fill = new THREE.DirectionalLight(0x8fd9d2, 0.32);
+    sun.shadow.normalBias = 0.03;
+    this.lightGroup.add(sun, sun.target);
+    const fill = new THREE.DirectionalLight(soft(0x8fd9d2, 0.35), night ? 0.5 : 0.45);
     fill.position.set(-10, 8, -14);
     this.lightGroup.add(fill);
-    if (chapter.weather === "night" || chapter.weather === "rain") {
-      const warm = new THREE.PointLight(0xf2b45e, 18, 24, 2);
-      warm.position.set(0, 3, -3);
+    if (night || rain) {
+      const warm = new THREE.PointLight(0xf2b45e, night ? 34 : 18, 26, 1.8);
+      warm.position.set(0, 3.2, night ? 1 : -3);
       this.lightGroup.add(warm);
     }
   }
@@ -433,7 +464,7 @@ export class World {
     material.color.setHex(this.groundTint);
     material.map = this.groundDetail;
     material.normalMap = this.groundNormal;
-    if (this.groundNormal) material.normalScale.set(0.65, 0.65);
+    if (this.groundNormal) material.normalScale.set(0.5, 0.5);
     material.needsUpdate = true;
   }
 
@@ -447,7 +478,7 @@ export class World {
       (texture) => {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(30, 19);
+        texture.repeat.set(16, 10);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = this.profile.groundAnisotropy;
         this.groundDetail = texture;
@@ -461,7 +492,7 @@ export class World {
       (texture) => {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(30, 19);
+        texture.repeat.set(16, 10);
         texture.anisotropy = this.profile.groundAnisotropy;
         this.groundNormal = texture;
         this.applyGroundMapsNow();
@@ -485,7 +516,8 @@ export class World {
     this.groundTint = chapter.palette.ground;
     this.ensureGroundMaps();
     this.applyGroundMapsNow();
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 50, 1, 1), groundMaterial);
+    groundMaterial.vertexColors = true;
+    const ground = new THREE.Mesh(paintedGround(), groundMaterial);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
@@ -514,16 +546,6 @@ export class World {
     const skyline = createSkyline();
     this.worldGroup.add(skyline);
     this.worldGroup.add(createDistantLights());
-    for (const [x, z] of [[-7.4, 1.5], [7.4, 1.5]] as const) {
-      const post = createLanternPost(chapter.palette.accent);
-      post.position.set(x, 0, z);
-      this.worldGroup.add(post);
-    }
-    for (const [x, z] of [[-7.0, 7.0], [7.0, 7.0], [-7.2, -2.0], [7.2, -2.0]] as const) {
-      const bush = createBush(chapter.palette.accent);
-      bush.position.set(x, 0, z);
-      this.worldGroup.add(bush);
-    }
     this.maglev = new Maglev();
     this.worldGroup.add(this.maglev.group);
 
@@ -546,31 +568,6 @@ export class World {
       this.puddles = new Puddles(Math.max(4, Math.round(10 * this.profile.particleScale)));
       this.worldGroup.add(this.puddles.group);
     }
-    this.walkers = [
-      { rig: createCharacter("zhou"), path: [new THREE.Vector3(-12, 0, 8.6), new THREE.Vector3(12, 0, 8.6)], leg: 0, speed: 1.1 },
-      { rig: createCharacter("shen"), path: [new THREE.Vector3(11, 0, 5.4), new THREE.Vector3(-11, 0, 5.4)], leg: 0, speed: 0.9 }
-    ];
-    for (const walker of this.walkers) this.worldGroup.add(walker.rig.group);
-
-    // Materiali che brillano: flicker per-istanza di lanterne e finestre.
-    this.glowMaterials = [];
-    this.worldGroup.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      for (const material of materials) {
-        if (
-          material instanceof THREE.MeshStandardMaterial &&
-          material.emissiveIntensity >= 1 &&
-          !material.userData.flicker
-        ) {
-          material.userData.flicker = true;
-          material.userData.base = material.emissiveIntensity;
-          material.userData.phase = Math.random() * Math.PI * 2;
-          this.glowMaterials.push(material);
-        }
-      }
-    });
-
     for (let index = 0; index < 6; index += 1) {
       const x = -21 + index * 8.4;
       const house = createHouse(4.6 + (index % 2) * 0.8, 4.2, 3.1 + (index % 3) * 0.35, 0xe8ddc8, 0x394240, chapter.palette.accent);
@@ -580,233 +577,110 @@ export class World {
       this.worldGroup.add(house);
     }
 
-    for (const [x, z, scale] of [
-      [-12, -3.2, 1.1],
-      [-6.5, 8.2, 0.9],
-      [8.5, -3.4, 1.0],
-      [13.5, 6.2, 0.86],
-      [-15.5, 5.4, 0.78]
-    ] as const) {
-      const willow = createWillow(scale, 0x6f8f62);
-      willow.position.set(x, 0, z);
-      this.worldGroup.add(willow);
-    }
-
-    // Dettaglio v3: bambù ai margini, loto sul canale, lanterne di pietra ai
-    // lati del sentiero, stendardo e pagoda sullo sfondo.
-    const bounds = chapter.bounds;
-    for (const [x, z] of [
-      [bounds.maxX + 1.8, 9.8],
-      [bounds.minX - 1.6, -2.5],
-      [bounds.maxX + 2.6, 0.8]
-    ] as const) {
-      const bamboo = createBamboo();
-      bamboo.position.set(x, 0, z);
-      this.worldGroup.add(bamboo);
-    }
     for (const x of [-6.5, 2.5, 11.5]) {
       const lotus = createLotus();
       lotus.position.set(x, 0, -6.3);
       this.worldGroup.add(lotus);
     }
-    for (const [x, z] of [
-      [-2.7, -4.4],
-      [2.7, -4.4],
-      [-2.7, 4.6],
-      [2.7, 4.6]
-    ] as const) {
-      const stoneLantern = createStoneLantern(chapter.palette.accent);
-      stoneLantern.position.set(x, 0, z);
-      this.worldGroup.add(stoneLantern);
-      this.obstacles.push({ kind: "circle", x, z, r: 0.38 });
-    }
-    const banner = createBanner(chapter.palette.accent);
-    banner.position.set(bounds.maxX + 0.9, 0, 5.2);
-    this.worldGroup.add(banner);
     const pagoda = createPagoda();
     pagoda.position.set(18, 0, -21);
     pagoda.scale.setScalar(1.1);
     this.worldGroup.add(pagoda);
 
-    for (const [x, y, z] of [
-      [-18, 3.4, -12.4],
-      [-10, 3.2, -12.4],
-      [10, 3.2, -12.4],
-      [18, 3.4, -12.4],
-      [-7, 4.6, 9.5],
-      [7, 4.6, 9.5]
-    ] as const) {
-      const lantern = createLantern(chapter.palette.accent, 0.65);
-      lantern.position.set(x, y, z);
-      this.worldGroup.add(lantern);
-    }
-
-    this.obstacles.push({ kind: "rect", x: 0, z: -9, w: 60, d: 7.4 });
   }
 
   private buildChapterProps(chapter: Chapter): void {
-    switch (chapter.id) {
-      case "alba": {
-        this.addCourtyard(chapter);
-        break;
+    for (const place of LAYOUT[chapter.id]) {
+      if (place.kind === "koiPond") {
+        this.koi = new KoiPond();
+        this.koi.group.position.set(place.x, 0, place.z);
+        this.worldGroup.add(this.koi.group);
+        continue;
       }
-      case "piazza": {
-        this.addPlaza(chapter);
-        break;
-      }
-      case "giardino": {
-        this.addGarden(chapter);
-        break;
-      }
-      case "pioggia": {
-        this.addPlaza(chapter);
-        this.rain = new Rain(
-          chapter.weather === "rain"
-            ? Math.max(200, Math.round(1600 * this.profile.particleScale))
-            : 0
-        );
-        this.worldGroup.add(this.rain.points);
-        break;
-      }
-      case "lanterne": {
-        this.addLanternRiver(chapter);
-        break;
-      }
+      const object = buildPlacement(place, chapter);
+      if (object) this.worldGroup.add(object);
+    }
+    if (chapter.weather === "rain") {
+      this.rain = new Rain(Math.max(200, Math.round(1600 * this.profile.particleScale)));
+      this.worldGroup.add(this.rain.points);
+    }
+    if (chapter.id === "lanterne") {
+      this.lanternRiver = new LanternRiver(Math.max(12, Math.round(32 * this.profile.particleScale)));
+      this.worldGroup.add(this.lanternRiver.group);
     }
   }
 
-  private addCourtyard(chapter: Chapter): void {
-    const wall = new THREE.MeshStandardMaterial({ color: 0xd9ceb5, roughness: 0.95, flatShading: true });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x3e4440, roughness: 0.9, flatShading: true });
-    for (const x of [-8.3, 8.3]) {
-      const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.5, 13), wall);
-      side.position.set(x, 1.25, 2.5);
-      side.castShadow = true;
-      side.receiveShadow = true;
-      this.worldGroup.add(side);
+  /** Materiali che brillano: flicker per-istanza di lanterne e finestre. */
+  private collectGlow(): void {
+    const seen = new Set<THREE.Material>();
+    this.worldGroup.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        if (!(material instanceof THREE.MeshStandardMaterial) || seen.has(material)) continue;
+        seen.add(material);
+        const base = (material.userData.base as number | undefined) ?? material.emissiveIntensity;
+        if (base < 1) continue;
+        material.userData.base = base;
+        material.userData.phase ??= Math.random() * Math.PI * 2;
+        this.glowMaterials.push(material);
+      }
+    });
+  }
+
+  private clearPeople(): void {
+    this.actors.forEach((rig) => rig.dispose());
+    this.actors.clear();
+    for (const walker of this.walkers) walker.rig.dispose();
+    this.walkers = [];
+    this.partner = null;
+    this.speaker = null;
+  }
+
+  private buildPeople(chapter: Chapter, stage: Stage): void {
+    // Mei rinasce a ogni capitolo: se il suo modello è arrivato dopo, lo prende qui.
+    this.player.dispose();
+    this.player = createCharacter("mei", this.reducedMotion);
+    this.scene.add(this.player.group);
+    const place = (rig: CharacterRig, body: Body): void => {
+      rig.setPosition(body.x, body.z);
+      rig.setRotation(body.heading);
+    };
+    place(this.player, stage.player);
+    for (const body of stage.actors) {
+      const rig = createCharacter(body.id, this.reducedMotion);
+      place(rig, body);
+      if (body.id === "chen" && chapter.id !== "giardino") rig.stance = "write";
+      if (body.id === "nainai" && chapter.weather === "rain") {
+        rig.stance = "hold";
+        const closed = createUmbrella(chapter.palette.accent, false);
+        closed.rotation.set(0, 0, 0.5);
+        closed.userData.offset = new THREE.Vector3(0.1, -0.22, 0.16);
+        rig.carry(closed, "chest");
+      }
+      this.scene.add(rig.group);
+      this.actors.set(body.id as CharacterId, rig);
     }
-    const parapet = new THREE.Mesh(new THREE.BoxGeometry(17, 0.7, 0.35), wall);
-    parapet.position.set(0, 0.35, -3.7);
-    parapet.castShadow = true;
-    this.worldGroup.add(parapet);
-    const loom = createLoom();
-    loom.position.set(-3.2, 0, 3.2);
-    this.worldGroup.add(loom);
-    this.obstacles.push({ kind: "rect", x: -3.2, z: 3.2, w: 2.2, d: 1.2 });
-    const table = createTeaHouse(chapter.palette.accent);
-    table.scale.setScalar(0.43);
-    table.position.set(2.9, 0, 2.2);
-    table.rotation.y = 0.4;
-    this.worldGroup.add(table);
-    const photo = new THREE.Group();
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 5), dark);
-    stand.position.set(-4.2, 0.6, 1.0);
-    photo.add(stand);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.08), new THREE.MeshStandardMaterial({ color: 0x4a382b }));
-    frame.position.set(-4.2, 1.45, 1.0);
-    frame.rotation.x = -0.12;
-    photo.add(frame);
-    const image = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshStandardMaterial({ color: 0xd8c7a6, roughness: 0.9 }));
-    image.position.set(-4.2, 1.45, 1.05);
-    image.rotation.x = -0.12;
-    photo.add(image);
-    this.worldGroup.add(photo);
-  }
-
-  private addPlaza(chapter: Chapter): void {
-    const teaHouse = createTeaHouse(chapter.palette.accent);
-    teaHouse.position.set(7.6, 0, 6.6);
-    teaHouse.rotation.y = -0.3;
-    this.worldGroup.add(teaHouse);
-    const table = createCalligraphyTable();
-    table.position.set(-5, 0, 4);
-    table.rotation.y = 0.2;
-    this.worldGroup.add(table);
-    this.obstacles.push({ kind: "rect", x: -5, z: 4, w: 2.4, d: 1.1 });
-    const clinic = createClinic();
-    clinic.position.set(-1, 0, 8);
-    this.worldGroup.add(clinic);
-    const bike = createDeliveryBike();
-    bike.position.set(5, 0, 3.2);
-    bike.rotation.y = -0.5;
-    this.worldGroup.add(bike);
-    this.obstacles.push({ kind: "circle", x: 5, z: 3.2, r: 1 });
-  }
-
-  private addGarden(chapter: Chapter): void {
-    this.koi = new KoiPond();
-    this.koi.group.position.set(0, 0, 0);
-    this.worldGroup.add(this.koi.group);
-    this.obstacles.push({ kind: "circle", x: 0, z: 0, r: 3.2 });
-    const lab = createLabPavilion();
-    lab.position.set(0, 0, 7);
-    this.worldGroup.add(lab);
-    // Muro da giardino con porta lunare a delimitare il viale.
-    const gardenWall = createGardenWall(chapter.palette.accent);
-    gardenWall.position.set(-11.6, 0, 6);
-    gardenWall.rotation.y = Math.PI / 2;
-    this.worldGroup.add(gardenWall);
-    const loom = createLoom();
-    loom.position.set(4.3, 0, 7.5);
-    this.worldGroup.add(loom);
-    this.obstacles.push({ kind: "rect", x: 4.3, z: 7.5, w: 2.4, d: 1.2 });
-    const terminal = new THREE.Group();
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x3b4b4e, roughness: 0.6, metalness: 0.3 }));
-    pedestal.position.set(-1, 0.45, 8.2);
-    terminal.add(pedestal);
-    const holo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 6, 24), new THREE.MeshStandardMaterial({ color: 0x77d6c9, emissive: 0x77d6c9, emissiveIntensity: 2, transparent: true, opacity: 0.8 }));
-    holo.position.set(-1, 1.65, 8.2);
-    holo.rotation.x = Math.PI / 2;
-    terminal.add(holo);
-    this.worldGroup.add(terminal);
-    for (const [x, z] of [[-7, 3], [7, 3], [-7, 9], [7, 9]] as const) {
-      const lantern = createLantern(chapter.palette.accent, 0.8);
-      lantern.position.set(x, 2.6, z);
-      this.worldGroup.add(lantern);
-    }
-    this.obstacles.push({ kind: "circle", x: -1, z: 8.2, r: 0.8 });
-  }
-
-  private addLanternRiver(chapter: Chapter): void {
-    this.lanternRiver = new LanternRiver(
-      Math.max(12, Math.round(32 * this.profile.particleScale))
-    );
-    this.worldGroup.add(this.lanternRiver.group);
-    const gardenWall = createGardenWall(chapter.palette.accent);
-    gardenWall.position.set(13.6, 0, 4.5);
-    gardenWall.rotation.y = -Math.PI / 2;
-    this.worldGroup.add(gardenWall);
-    const loom = createLoom();
-    loom.position.set(0, 0, 4.4);
-    loom.scale.setScalar(1.1);
-    this.worldGroup.add(loom);
-    this.obstacles.push({ kind: "rect", x: 0, z: 4.4, w: 2.6, d: 1.3 });
-    const table = createCalligraphyTable();
-    table.position.set(-4.5, 0, 6.2);
-    table.rotation.y = 0.3;
-    this.worldGroup.add(table);
-    this.obstacles.push({ kind: "rect", x: -4.5, z: 6.2, w: 2.4, d: 1.1 });
-    for (const [x, y, z] of [[-9, 3.4, -3], [9, 3.4, -3], [-6, 4.2, 9], [6, 4.2, 9]] as const) {
-      const lantern = createLantern(chapter.palette.accent, 0.8);
-      lantern.position.set(x, y, z);
-      this.worldGroup.add(lantern);
-    }
-  }
-
-  private buildActors(chapter: Chapter): void {
-    chapter.actors.forEach((placement) => {
-      if (placement.character === "mei" || placement.character === "narrator") return;
-      const rig = createCharacter(placement.character);
-      rig.setPosition(placement.position[0], placement.position[1]);
-      rig.setRotation(placement.rotation ?? 0);
-      this.worldGroup.add(rig.group);
-      this.actors.set(placement.character, rig);
+    const papers = [0xc65d3b, 0x6d8f9c, 0xd8a24a];
+    this.walkers = stage.walkers.map((body, index) => {
+      const rig = createCharacter(body.id, this.reducedMotion);
+      place(rig, body);
+      if (chapter.weather === "rain") {
+        rig.stance = "umbrella";
+        const open = createUmbrella(papers[index % papers.length]);
+        open.userData.offset = new THREE.Vector3(0, 0.02, 0);
+        rig.carry(open);
+      }
+      this.scene.add(rig.group);
+      return { rig, body };
     });
   }
 
   private createMarker(hotspot: Hotspot): THREE.Group {
     const group = new THREE.Group();
-    group.position.set(hotspot.position[0], 1.45, hotspot.position[2]);
+    // sopra la testa di chi parla, mai davanti al viso
+    const baseY = hotspot.kind === "talk" ? 2.12 : 1.45;
+    group.position.set(hotspot.position[0], baseY, hotspot.position[2]);
     const material = new THREE.MeshStandardMaterial({
       color: hotspot.kind === "sit" ? 0x9fd7df : 0xf2c15e,
       emissive: hotspot.kind === "sit" ? 0x9fd7df : 0xf2c15e,
@@ -814,35 +688,19 @@ export class World {
       roughness: 0.3,
       metalness: 0.1
     });
-    const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(hotspot.kind === "sit" ? 0.16 : 0.2, 0), material);
+    const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(hotspot.kind === "sit" ? 0.12 : 0.14, 0), material);
     group.add(diamond);
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.36, 0.018, 6, 28),
+      new THREE.TorusGeometry(0.24, 0.013, 8, 40),
       new THREE.MeshStandardMaterial({ color: 0xf2c15e, emissive: 0xf2c15e, emissiveIntensity: 1.4, transparent: true, opacity: 0.7 })
     );
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
-    group.userData.baseY = 1.45;
+    group.userData.baseY = baseY;
     group.userData.phase = Math.random() * 6.28;
     group.userData.hotspotId = hotspot.id;
     this.markerGroup.add(group);
     return group;
-  }
-
-  private blocked(x: number, z: number): boolean {
-    if (!this.chapter) return true;
-    const { minX, maxX, minZ, maxZ } = this.chapter.bounds;
-    if (x < minX || x > maxX || z < minZ || z > maxZ) return true;
-    for (const obstacle of this.obstacles) {
-      if (obstacle.kind === "circle") {
-        const dx = x - obstacle.x;
-        const dz = z - obstacle.z;
-        if (dx * dx + dz * dz < obstacle.r * obstacle.r) return true;
-      } else {
-        if (Math.abs(x - obstacle.x) < obstacle.w / 2 && Math.abs(z - obstacle.z) < obstacle.d / 2) return true;
-      }
-    }
-    return false;
   }
 
   setJoystick(x: number, z: number): void {
@@ -860,43 +718,95 @@ export class World {
     }
   }
 
-  focusDialogue(character: CharacterId | null): void {
-    const actor = character ? this.actors.get(character) : null;
-    const player = this.player.group.position;
-    const target = actor ? actor.group.position : player;
-    let toPlayerX = player.x - target.x;
-    let toPlayerZ = player.z - target.z;
-    if (Math.hypot(toPlayerX, toPlayerZ) < 0.1) {
-      toPlayerX = 0;
-      toPlayerZ = 1;
+  /**
+   * Inquadra chi parla. `character` è il personaggio con cui si parla (null se
+   * parla Mei o il narratore); `speech` dice chi muove la bocca e per quanto.
+   */
+  focusDialogue(character: CharacterId | null, speech?: { who: CharacterId; seconds: number }): void {
+    const actor = character ? (this.actors.get(character) ?? null) : null;
+    if (actor && actor !== this.partner) {
+      this.partner = actor;
+      actor.greet();
     }
-    const length = Math.hypot(toPlayerX, toPlayerZ);
-    toPlayerX /= length;
-    toPlayerZ /= length;
-    if (actor) {
-      this.player.lookAt(target.x, target.z);
-      actor.group.rotation.y = Math.atan2(toPlayerX, toPlayerZ);
-    }
-    const sideX = -toPlayerZ;
-    const sideZ = toPlayerX;
-    if (actor && this.camera.aspect < 1.15) {
-      this.cameraFocus = {
-        position: new THREE.Vector3(target.x + toPlayerX * 2.1 + sideX * 1.3, 2.1, target.z + toPlayerZ * 2.1 + sideZ * 1.3),
-        look: new THREE.Vector3(target.x, 1.32, target.z)
-      };
-    } else {
-      const midX = (target.x + player.x) / 2;
-      const midZ = (target.z + player.z) / 2;
-      this.cameraFocus = {
-        position: new THREE.Vector3(midX + sideX * 5.2, 3.15, midZ + sideZ * 5.2),
-        look: new THREE.Vector3(midX, 1.28, midZ)
-      };
-    }
+    const partner = this.partner;
+    const voice = speech?.who === "mei" ? this.player : speech ? (this.actors.get(speech.who) ?? null) : actor;
+    this.speaker = voice;
+    this.speechLeft = speech?.seconds ?? 2.4;
+    this.faceEachOther();
+    // Il lato resta lo stesso per tutta la conversazione: niente scavalcamenti.
+    this.frameDialogue(partner && voice === this.player ? this.player : actor ?? partner, partner);
     this.markerGroup.visible = false;
+  }
+
+  private faceEachOther(): void {
+    if (!this.partner) return;
+    const a = this.player.group.position;
+    const b = this.partner.group.position;
+    if (Math.hypot(a.x - b.x, a.z - b.z) < 0.05) return;
+    this.player.turnTo(Math.atan2(b.x - a.x, b.z - a.z));
+    this.partner.turnTo(Math.atan2(a.x - b.x, a.z - b.z));
+  }
+
+  private frameDialogue(subject: CharacterRig | null, partner: CharacterRig | null): void {
+    const player = this.player.group.position;
+    const target = subject?.group.position ?? player;
+    const other = subject === this.player && partner ? partner.group.position : player;
+    let ux = other.x - target.x;
+    let uz = other.z - target.z;
+    const length = Math.hypot(ux, uz);
+    if (length < 0.1) {
+      ux = Math.sin(this.player.group.rotation.y);
+      uz = Math.cos(this.player.group.rotation.y);
+    } else {
+      ux /= length;
+      uz /= length;
+    }
+    const flip = subject === this.player && partner ? -1 : 1;
+    const close = this.camera.aspect < 1.15 && partner !== null;
+    const midX = close ? target.x : (target.x + other.x) / 2;
+    const midZ = close ? target.z : (target.z + other.z) / 2;
+    const look = new THREE.Vector3(midX, close ? 1.3 : 1.2, midZ);
+    let best: THREE.Vector3 | null = null;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    // si prova un lato, poi l'altro, poi angoli via via più larghi: vince la vista libera
+    for (const [along, side] of close
+      ? [[2.1, 1.3], [2.1, -1.3], [1.5, 1.9], [1.5, -1.9], [0.6, 2.4], [0.6, -2.4]]
+      : [[0.9, 4.4], [0.9, -4.4], [-0.9, 4.4], [-0.9, -4.4], [3.2, 3.2], [3.2, -3.2]]) {
+      const sx = -uz * side * flip;
+      const sz = ux * side * flip;
+      const at = new THREE.Vector3(midX + ux * along + sx, close ? 1.86 : 2.35, midZ + uz * along + sz);
+      const free = clearRay(this.stage?.hard ?? [], look, at, CAMERA_R);
+      const clear = this.sightClear(look, at, subject, partner);
+      const score = free * 3 + (clear ? 1 : 0) + (side > 0 ? 0.2 : 0) - Math.abs(along - (close ? 2.1 : 0.9)) * 0.05;
+      if (score > bestScore) {
+        bestScore = score;
+        best = at.lerpVectors(look, at, Math.max(0.35, free));
+      }
+    }
+    if (best) this.cameraFocus = { position: best, look };
+  }
+
+  /** Nessun'altra persona fra la telecamera e chi parla. */
+  private sightClear(from: THREE.Vector3, to: THREE.Vector3, ...except: Array<CharacterRig | null>): boolean {
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const length2 = dx * dx + dz * dz || 1;
+    return [this.player, ...this.actors.values(), ...this.walkers.map((walker) => walker.rig)].every((rig) => {
+      if (except.includes(rig)) return true;
+      const p = rig.group.position;
+      const t = Math.max(0, Math.min(1, ((p.x - from.x) * dx + (p.z - from.z) * dz) / length2));
+      return Math.hypot(from.x + dx * t - p.x, from.z + dz * t - p.z) > 0.5;
+    });
   }
 
   clearDialogueFocus(): void {
     this.cameraFocus = null;
+    if (this.partner && this.stage) {
+      const body = this.stage.actors.find((entry) => entry.id === this.partner?.id);
+      if (body) this.partner.turnTo(body.heading);
+    }
+    this.partner = null;
+    this.speaker = null;
     this.markerGroup.visible = this.inputEnabled;
   }
 
@@ -979,13 +889,91 @@ export class World {
       this.cameraPosition.lerp(target, lerp);
       this.cameraLook.lerp(look, lerp);
     }
-    this.camera.position.copy(this.cameraPosition);
+    // Muri e tetti: la telecamera si accorcia subito e si riallunga piano.
+    const free = clearRay(this.viewSolids, this.cameraLook, this.cameraPosition, CAMERA_R);
+    this.boom = free < this.boom || snap ? free : Math.min(free, this.boom + dt * 0.9);
+    this.camera.position.lerpVectors(this.cameraLook, this.cameraPosition, Math.max(0.06, this.boom));
+    this.hideNearCamera();
     this.camera.lookAt(this.cameraLook);
     // FOV: 48 base, +10 durante il punch, che rientra in ~0.6 s.
     if (this.fovPunch > 0 || this.camera.fov !== 48) {
       this.fovPunch = Math.max(0, this.fovPunch - dt * 1.6);
       this.camera.fov = 48 + this.fovPunch * 10;
       this.camera.updateProjectionMatrix();
+    }
+  }
+
+  /** Chi finirebbe dentro l'obiettivo non si disegna. */
+  private hideNearCamera(): void {
+    const eye = this.camera.position;
+    const check = (rig: CharacterRig): void => {
+      const p = rig.group.position;
+      rig.group.visible = eye.y > 2.3 || Math.hypot(eye.x - p.x, eye.z - p.z) > 0.72;
+    };
+    check(this.player);
+    this.actors.forEach(check);
+    for (const walker of this.walkers) check(walker.rig);
+  }
+
+  /** Direzione voluta dal giocatore, nel mondo. */
+  private wantedMove(): { x: number; z: number } {
+    let inputX = this.joystick.x;
+    let inputZ = this.joystick.z;
+    if (this.keys.has("a") || this.keys.has("arrowleft")) inputX -= 1;
+    if (this.keys.has("d") || this.keys.has("arrowright")) inputX += 1;
+    if (this.keys.has("w") || this.keys.has("arrowup")) inputZ += 1;
+    if (this.keys.has("s") || this.keys.has("arrowdown")) inputZ -= 1;
+    const length = Math.hypot(inputX, inputZ);
+    if (length <= 0.05) return { x: 0, z: 0 };
+    inputX /= Math.max(1, length);
+    inputZ /= Math.max(1, length);
+    return {
+      x: -Math.sin(this.yaw) * inputZ + Math.cos(this.yaw) * inputX,
+      z: -Math.cos(this.yaw) * inputZ - Math.sin(this.yaw) * inputX
+    };
+  }
+
+  private updatePeople(dt: number): void {
+    const { stage, partner } = this;
+    if (!stage) return;
+    const talking = this.cameraFocus !== null;
+    let move = { x: 0, z: 0 };
+    if (talking && partner) {
+      // Troppo vicini per parlarsi: Mei fa mezzo passo indietro.
+      const dx = stage.player.x - partner.group.position.x;
+      const dz = stage.player.z - partner.group.position.z;
+      const gap = Math.hypot(dx, dz);
+      if (gap < TALK_GAP && gap > 0.01) move = { x: (dx / gap) * 0.25, z: (dz / gap) * 0.25 };
+    } else if (this.inputEnabled && !talking) move = this.wantedMove();
+    stage.update(dt, move);
+    const { player } = stage;
+    this.moving = dt > 0 ? !talking && player.speed > 0.2 : this.moving;
+    this.player.setPosition(player.x, player.z);
+    if (talking) this.faceEachOther();
+    else if (move.x || move.z) this.player.turnTo(player.heading);
+    this.speechLeft = Math.max(0, this.speechLeft - dt);
+    const speaks = (rig: CharacterRig): boolean => talking && this.speechLeft > 0 && this.speaker === rig;
+    // Mei guarda chi le parla o chi ha vicino; gli altri guardano lei quando passa.
+    let company: CharacterRig | null = partner;
+    let nearest = 3.2;
+    this.actors.forEach((rig) => {
+      const gap = rig.group.position.distanceTo(this.player.group.position);
+      if (!partner && gap < nearest) {
+        nearest = gap;
+        company = rig;
+      }
+      rig.update(dt, { speed: 0, talking: speaks(rig), look: gap < 4.5 ? this.player.eyes(this.eyes) : null });
+    });
+    this.player.update(dt, {
+      speed: player.speed,
+      talking: speaks(this.player),
+      look: (company as CharacterRig | null)?.eyes(this.eyes) ?? null
+    });
+    for (const { rig, body } of this.walkers) {
+      rig.setPosition(body.x, body.z);
+      rig.setRotation(body.heading);
+      const gap = Math.hypot(body.x - player.x, body.z - player.z);
+      rig.update(dt, { speed: body.speed, look: gap < 2.4 ? this.player.eyes(this.eyes) : null });
     }
   }
 
@@ -1007,47 +995,7 @@ export class World {
       material.emissiveIntensity =
         base * (0.86 + 0.1 * Math.sin(this.time * 3.1 + phase) + 0.04 * Math.sin(this.time * 11 + phase * 2));
     }
-    for (const walker of this.walkers) {
-      const from = walker.path[walker.leg];
-      const to = walker.path[(walker.leg + 1) % walker.path.length];
-      const pos = walker.rig.group.position;
-      const dx = to.x - from.x;
-      const dz = to.z - from.z;
-      const length = Math.hypot(dx, dz) || 1;
-      pos.x += (dx / length) * walker.speed * dt;
-      pos.z += (dz / length) * walker.speed * dt;
-      if (Math.hypot(to.x - pos.x, to.z - pos.z) < 0.2) walker.leg = (walker.leg + 1) % walker.path.length;
-      walker.rig.lookAt(pos.x + dx, pos.z + dz);
-      walker.rig.update(dt, true, this.time);
-    }
-
-    this.actors.forEach((rig) => rig.update(dt, false, this.time));
-    let moving = false;
-    if (this.inputEnabled && !this.cameraFocus) {
-      let inputX = this.joystick.x;
-      let inputZ = this.joystick.z;
-      if (this.keys.has("a") || this.keys.has("arrowleft")) inputX -= 1;
-      if (this.keys.has("d") || this.keys.has("arrowright")) inputX += 1;
-      if (this.keys.has("w") || this.keys.has("arrowup")) inputZ += 1;
-      if (this.keys.has("s") || this.keys.has("arrowdown")) inputZ -= 1;
-      const length = Math.hypot(inputX, inputZ);
-      if (length > 0.05) {
-        inputX /= Math.max(1, length);
-        inputZ /= Math.max(1, length);
-        const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-        const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const move = forward.multiplyScalar(inputZ).add(right.multiplyScalar(inputX));
-        const speed = PLAYER_SPEED * dt;
-        const nextX = this.player.group.position.x + move.x * speed;
-        const nextZ = this.player.group.position.z + move.z * speed;
-        if (!this.blocked(nextX, this.player.group.position.z)) this.player.group.position.x = nextX;
-        if (!this.blocked(this.player.group.position.x, nextZ)) this.player.group.position.z = nextZ;
-        this.player.lookAt(this.player.group.position.x + move.x, this.player.group.position.z + move.z);
-        moving = true;
-      }
-    }
-    this.moving = moving;
-    this.player.update(dt, moving, this.time);
+    this.updatePeople(dt);
 
     this.markers.forEach((marker, id) => {
       const hotspot = this.hotspots.find((entry) => entry.id === id);
@@ -1107,6 +1055,7 @@ export class World {
     this.groundDetail = null;
     this.groundNormal = null;
     this.groundMaterial = null;
+    this.clearPeople();
     this.player.dispose();
     try {
       this.renderer.forceContextLoss();

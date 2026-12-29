@@ -152,7 +152,7 @@ class Body:
                  (m * .065, .0215, .0005)]
             put(stroke(b), bc, "brow", .0014)
             if age:                                            # segni dipinti dell'età
-                line = skin * lin(0xC48F78)
+                line = skin * lin(0xC48F78) * .62 + lin(0x8A6248) * .38
                 for pts in ([(m * .060, .004, .0002), (m * .070, .008, .0007), (m * .078, .014, .0002)],
                             [(m * .061, -.001, .0002), (m * .072, -.002, .0007), (m * .080, .000, .0002)],
                             [(m * .060, -.006, .0002), (m * .069, -.012, .0006), (m * .076, -.018, .0002)],
@@ -377,7 +377,7 @@ class Body:
 
     def print_flowers(self, spacing, r, col, keep=None, seed=3):
         s = self.s
-        uv, tr = flower(r * s)
+        uv, tr = flower(r * s) if r > .006 else disc(0, 0, r * s, r * s, 1, 6)
         self.p.scatter(self.top_part, self.S(self.torso), (uv, tr), spacing * s, lin(col), lambda v: self.top_w(v / s),
                        keep=(lambda v: keep(v / s)) if keep else None, seed=seed)
 
@@ -413,13 +413,16 @@ def strands(p, amp=.0016, n=34, seed=0.0):
     return amp * np.sin(a * n + 2.2 * np.sin(p[..., 1] * 22 + seed) + seed)
 
 
-def hair_color(base, light=1.55):
+def hair_color(base, light=1.55, centre=(0, .03), streak=.22, freq=34):
+    """Ciocche dipinte che corrono verso la nuca, con una fascia di luce in alto."""
     b = base
 
     def color(q, n):
-        band = np.exp(-((q[:, 1] - .095 - .012 * np.sin(np.arctan2(q[:, 0], q[:, 2]) * 9)) / .020) ** 2)
-        k = .86 + .10 * noise(q, 60) + (light - 1) * band
-        return np.clip(b * k[:, None] + band[:, None] * .012, 0, 1)
+        a = np.arctan2(q[:, 0] - centre[0], q[:, 1] - centre[1])
+        fine = .5 + .5 * np.sin(a * freq + 1.4 * np.sin(q[:, 2] * 24) + .8 * np.sin(a * 7))
+        band = np.exp(-((q[:, 1] - .090 - .014 * np.sin(np.arctan2(q[:, 0], q[:, 2]) * 7)) / .026) ** 2)
+        k = 1 - streak + streak * 1.5 * fine + .08 * noise(q, 50) + (light - 1) * band * (.55 + .45 * fine)
+        return np.clip(b * k[:, None] + (band * .018)[:, None] * V(1.1, 1, .85), 0, 1)
     return color
 
 

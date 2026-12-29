@@ -359,14 +359,14 @@ def disc(cx, cy, rx, ry, rings=3, seg=22, power=2.0, tilt=0.0):
     return uv, tr
 
 
-def flower(r, petals=5, depth=.42):
-    """Fiorellino a petali tondi, un solo ventaglio."""
-    n = petals * 4
+def flower(r, petals=5):
+    """Fiorellino a petali tondi con vallette nette, un solo ventaglio."""
     uv = [(0, 0)]
-    for i in range(n):
-        a = TAU * i / n
-        k = r * (1 - depth * .5 + depth * .5 * math.cos(a * petals))
-        uv.append((math.cos(a) * k, math.sin(a) * k))
+    for i in range(petals):
+        for da, k in ((0, .50), (.22, .90), (.5, 1.0), (.78, .90)):
+            a = TAU * (i + da) / petals
+            uv.append((math.cos(a) * r * k, math.sin(a) * r * k))
+    n = len(uv) - 1
     return uv, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
 
 

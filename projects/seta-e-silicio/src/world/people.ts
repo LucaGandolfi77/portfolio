@@ -9,11 +9,10 @@ import type { BodyId } from "./layout";
  */
 const templates = new Map<BodyId, THREE.Object3D>();
 const loading = new Map<BodyId, Promise<boolean>>();
-let disabled = false;
 
 function mark(): void {
   if (typeof document === "undefined") return;
-  document.documentElement.dataset.setaPeople = disabled ? "fallback" : [...templates.keys()].sort().join(" ") || "none";
+  document.documentElement.dataset.setaPeople = [...templates.keys()].sort().join(" ") || "none";
 }
 
 async function load(id: BodyId): Promise<boolean> {
@@ -65,7 +64,6 @@ export function paint(material: THREE.MeshStandardMaterial): void {
 
 /** Carica i corpi richiesti; risolve comunque entro `timeoutMs`. */
 export async function preloadPeople(ids: Iterable<BodyId>, timeoutMs = 12000): Promise<void> {
-  if (disabled) return;
   const jobs = [...new Set(ids)].filter((id) => !templates.has(id)).map((id) => {
     let job = loading.get(id);
     if (!job) {
@@ -88,5 +86,5 @@ export async function preloadPeople(ids: Iterable<BodyId>, timeoutMs = 12000): P
 /** Copia con scheletro proprio; geometria e materiali restano condivisi. */
 export function person(id: BodyId): THREE.Object3D | null {
   const template = templates.get(id);
-  return template && !disabled ? cloneSkinned(template) : null;
+  return template ? cloneSkinned(template) : null;
 }
