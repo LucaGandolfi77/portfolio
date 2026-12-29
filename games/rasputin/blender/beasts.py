@@ -21,6 +21,15 @@ def mastino(p):
         for q, y in (('f', -.32), ('b', .28)):
             a, b, c = V((sd * .15, y, .62)), V((sd * .165, y + .06, .34)), V((sd * .165, y - .02, .05)); v, f = tube([a, a.lerp(b, .5), b], [.075, .055, .036], 9); p.add(v, f, 'gun', STEEL, f'{q}up.{n}'); disc(p, a - V((sd * -.02, 0, 0)), (sd, 0, 0), .085, .035, 'brass', BRASS, f'{q}up.{n}', 14); cog(p, a + V((sd * .060, 0, 0)), (1, 0, 0), .055, .018, 9, 'copper', COPPER, f'{q}up.{n}')
             v, f = ball(b, .045, 8, 6); p.add(v, f, 'brass', BRASS, f'{q}lo.{n}'); v, f = tube([b, c], [.030, .024], 8); p.add(v, f, 'steel', STEEL, f'{q}lo.{n}'); v, f = box((c.x, c.y - .025, .03), (.075, .12, .055), bevel=.015); p.add(v, f, 'iron', STEEL, f'{q}lo.{n}')
+    # what the smith added later: rivets, a spine of cogs, exhausts along the ribs, pistons in the legs, a spiked collar
+    for y, r, b in ((.26, .172, 'body'), (.02, .179, 'body'), (-.30, .200, 'chest')): rivets(p, [(math.cos(t) * r, y, .64 + (.03 if y < -.2 else 0) + math.sin(t) * r) for t in [2 * math.pi * i / 12 for i in range(12)]], .0095, 'copper', COPPER, b)
+    for i, (y, z) in enumerate(((.27, .790), (-.10, .822), (-.22, .845))): cog(p, (0, y, z), (1, 0, 0), .050, .018, 9, 'copper' if i % 2 else 'brass', BRASS, 'body' if y > -.05 else 'chest', .3)
+    for sd in (1, -1):
+        for k in range(2): z = .60 - k * .055; v, f = tube([(sd * (.168 - k * .012), -.02, z + .02), (sd * (.186 - k * .012), .06, z), (sd * (.184 - k * .012), .24, z), (sd * (.172 - k * .012), .37, z + .02)], .016, 8); p.add(v, f, 'copper', COPPER, 'body'); disc(p, (sd * (.171 - k * .012), .375, z + .021), (0, 1, .1), .021, .020, 'brass', BRASS, 'body', 10)
+        for i in range(3): v, f = box((sd * .180, -.215 + i * .042 - .06, .71), (.016, .018, .11), bevel=.004); p.add(v, f, 'amber', HEAT, 'chest')   # the fire shows between the ribs
+    for i in range(10): a_ = 2 * math.pi * i / 10; d = V((0, -.2, .14)).normalized(); s_, u_, _ = frame(d); o = s_ * math.cos(a_) + u_ * math.sin(a_); q = V((0, -.41, .742)); v, f = tube([q + o * .092, q + o * .150], [.016, .002], 6); p.add(v, f, 'steel', STEEL, 'neck')
+    for n, sd in (('L', 1), ('R', -1)):
+        for q, y in (('f', -.32), ('b', .28)): v, f = tube([V((sd * .172, y - .045, .52)), V((sd * .186, y + .005, .40))], .014, 8); p.add(v, f, 'brass', BRASS, f'{q}up.{n}'); v, f = tube([V((sd * .182, y - .010, .42)), V((sd * .190, y + .030, .345))], .008, 6); p.add(v, f, 'steel', STEEL, f'{q}up.{n}'); [p.add(*box((sd * .165 + e * .026, y - .098, .022), (.018, .05, .030), bevel=.006), 'steel', STEEL, f'{q}lo.{n}') for e in (-1, 0, 1)]
     pts = [V((.028 * math.cos(t * 1.9), .34 + t * .030, .67 + t * .020 + .028 * math.sin(t * 1.9))) for t in range(0, 15)]; v, f = tube(pts, [.010] * 14 + [.004], 5); p.add(v, f, 'brass', BRASS, 'tail')
 def hmoves(A):
     C = A.clip; O = dict(body=(0,), chest=(0,), neck=(0,), head=(0,), jaw=(4,), tail=(0,)); 

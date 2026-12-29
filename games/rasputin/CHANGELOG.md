@@ -10,6 +10,20 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.5.0] - 2026-12-29
+
+### Changed
+
+- Tutti i personaggi a due gambe rimodellati in Blender: spalle meno squadrate, mani con le dita (chiuse solo se tengono qualcosa), pieghe nei vestiti, suole e bordi degli stivali, capelli e pellicce senza spigoli.
+- Rasputin ha il caftano, le bretelle della caldaia e i bottoni posati sul corpo; le guardie hanno bandoliere, colletto e cordone; il fuciliere un vero colbacco; il valletto camicia, gilet e colletto; il corazziere e il palombaro gambe separate e ginocchiere.
+- Il mastino a vapore ha rivetti, scarichi, pistoni, artigli e un collare di punte.
+- Rifatti i ritratti dei dialoghi dagli stessi modelli.
+
+### Fixed
+
+- Gonne, mantelli e code delle giacche erano troppo scuri per un'ombra calcolata al rovescio.
+- Bordi sporchi dove si incontrano due materiali; cinghie, bottoni e papillon che restavano sospesi; bocche dipinte storte sulle maschere di porcellana; gambe che bucavano le falde delle guardie in corsa.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
