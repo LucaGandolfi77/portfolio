@@ -16,7 +16,7 @@ export const ENEMIES = {
   lampionaio:{ hp: 170, speed: 2.7, r: 0.5, keep: 3, gold: 9, turn: 1.7, back: 2.4, atk: [{ id: 'vampata', shape: 'cone', reach: 5.2, wide: 0.42, tell: 0.85, dmg: 14, rec: 1.3, cd: 0.9, near: 4.8, sweep: 3, step: 0 }] },
 };
 /** what comes out of a doll that breaks */
-export const SMALL = { size: 0.64, hp: 0.36, dmg: 0.6, speed: 1.4 };
+export const SMALL = { size: 0.64, hp: 0.36, dmg: 0.5, speed: 1.3, pause: 1.6 };
 /** bosses: life per phase threshold; behaviour lives in sim/bosses.js */
 export const BOSSES = {
   contessa:  { hp: 3800, r: 0.8, speed: 3.4, phases: [1, 0.66, 0.33], gold: 90 },

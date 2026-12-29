@@ -16,18 +16,18 @@ def patch(p, x, z, rx, rz, c, k, bone, out=.004, n=20, m=4, turn=0.0, tilt=0.0, 
     v, f = [shell(z, x, out, turn)], []
     for j in range(1, m + 1):
         t = j / m
-        for i in range(n): a = 2 * math.pi * i / n; k_ = shape(a) if shape else 1; u, w = math.cos(a) * rx * t * k_, math.sin(a) * rz * t * k_; u, w = u * math.cos(tilt) - w * math.sin(tilt), u * math.sin(tilt) + w * math.cos(tilt); v.append(shell(z + w, x + u, out if j < m else min(.0015, out * .4), turn))
+        for i in range(n): a = 2 * math.pi * i / n; k_ = shape(a) if shape else 1; u, w = math.cos(a) * rx * t * k_, math.sin(a) * rz * t * k_; u, w = u * math.cos(tilt) - w * math.sin(tilt), u * math.sin(tilt) + w * math.cos(tilt); v.append(shell(z + w, x + u, out if j < m or m == 1 else min(.0015, out * .4), turn))
     f = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n) for j in range(m - 1) for i in range(n)]; p.add(v, f, c, k, bone)
 def flower(p, x, z, r, c, bone, turn=0.0, out=.008):
-    for i in range(5): a = 2 * math.pi * i / 5 + .3; patch(p, x + math.cos(a) * r * .62, z + math.sin(a) * r * .62, r * .46, r * .46, c, PORCELAIN, bone, out, 8, 2, turn)
+    for i in range(5): a = 2 * math.pi * i / 5 + .3; patch(p, x + math.cos(a) * r * .62, z + math.sin(a) * r * .62, r * .46, r * .46, c, PORCELAIN, bone, out, 8, 1, turn)
     patch(p, x, z, r * .30, r * .30, 'gold', BRASS, bone, out + .005, 8, 2, turn)
 def matrioska(p):
-    fine = []; [fine.append((a + (b - a) * t, )) for (a, _), (b, _) in zip(PROF, PROF[1:]) for t in (0, .5)]; zs = [q[0] for q in fine] + [1.32]; n = 32
+    zs = sorted([q[0] for q in PROF] + [.90, .905]); n = 32
     low, up = [z for z in zs if z <= .645], [z for z in zs if z >= .645]
     v, f = loft([ring((0, 0, z), rad(z), rad(z), n) for z in low]); p.add(v, f, [(.40, .018, .022)] * len(v), PORCELAIN, 'body'); v, f = loft([ring((0, 0, z), rad(z), rad(z), n) for z in up]); p.add(v, f, [(.40, .018, .022) if q.z < .90 else (.60, .30, .035) for q in v], PORCELAIN, 'top')
     v, f = loft([ring((0, 0, z), r, r, n) for z, r in ((-.0, .20), (0, .335), (.05, .372), (.055, .345))], True, False, False); p.add(v, f, 'brassd', BRASS, 'body')
     for z, b, o in ((.622, 'body', .012), (.668, 'top', .010)): band(p, z, rad(z) + .002, rad(z) + .002, .030, 'brass', BRASS, b, 0, n, o)
-    for i in range(16): a = 2 * math.pi * i / 16; v, f = box((math.cos(a) * .470, math.sin(a) * .470, .622), (.034, .030, .024), rot=Matrix.Rotation(a, 3, 'Z'), bevel=.004); p.add(v, f, 'copper', COPPER, 'body')   # the seam is a gear: that is how it opens
+    for i in range(16): a = 2 * math.pi * i / 16; v, f = box((math.cos(a) * .470, math.sin(a) * .470, .622), (.034, .030, .024), rot=Matrix.Rotation(a, 3, 'Z')); p.add(v, f, 'copper', COPPER, 'body')   # the seam is a gear: that is how it opens
     patch(p, 0, .37, .245, .225, 'cream', PORCELAIN, 'body', .006, 28, 6); flower(p, 0, .40, .115, 'red', 'body'); [flower(p, s_ * .150, .30, .060, 'navy', 'body') for s_ in (1, -1)]
     for s_ in (1, -1):
         for x, z, t in ((.075, .235, .9), (.165, .42, 1.5), (.03, .20, .4)): patch(p, s_ * x, z, .050, .017, (.03, .16, .05), PORCELAIN, 'body', .009, 10, 2, 0, s_ * t)
@@ -92,7 +92,7 @@ def campanaro(p):
         if k in ('thigh', 'shin') or (k == 'hips' and q.z < 1.0): return ((.055, .045, .06), CLOTH)
         return ((.40, .34, .25), CLOTH)
     body(s, p, paint, voxel=.0125, tris=3800, smooth=3, k=1.2, hold='R', cuts=(.50,)); S = Skin(p); boots(p, S, .525, 'leatherd')
-    drape(p, [(1.44, -.105, .105), (1.34, -.135, .135), (1.20, -.150, .150), (1.10, -.150, .150)], 'leather', LEATHER, .010, 13, 4); cloth(p, [(1.10, .190, .158, -.004), (1.0, .212, .186, -.004), (.85, .222, .200, -.004), (.62, .236, .222, -.004)], 'leather', LEATHER, 5, .010, open_=0, n=30, trim='brassd', seed=8)
+    drape(p, [(1.44, -.100, .100), (1.34, -.122, .122), (1.20, -.128, .128), (1.10, -.128, .128)], 'leather', LEATHER, .018, 17, 6); cloth(p, [(1.10, .190, .158, -.004), (1.0, .212, .186, -.004), (.85, .222, .200, -.004), (.62, .236, .222, -.004)], 'leather', LEATHER, 5, .010, open_=0, n=30, trim='brassd', seed=8)
     band(p, 1.10, .200, .166, .052, 'leatherd', LEATHER, 'hips', -.004, 24, .012); v, f = box((0, -.186, 1.10), (.080, .020, .068), bevel=.008); p.add(v, f, 'brass', BRASS, 'hips')
     for sd, n in ((1, 'L'), (-1, 'R')):
         strap(p, [(sd * .085, -.10, 1.435), (sd * .110, -.05, 1.52), (sd * .080, .10, 1.44), (sd * .03, .14, 1.28), (0, .14, 1.14)], .040, 'leatherd', LEATHER, .010, 18, .006, S); cuff(p, f'fore.{n}', .40, .53, .070, .074, 'copper', COPPER, sd, 14)
@@ -118,7 +118,7 @@ def lampionaio(p):
         if k in ('thigh', 'shin') or (k == 'hips' and q.z < 1.0): return ('ink', CLOTH)
         return (co, CLOTH)
     body(s, p, paint, voxel=.0125, tris=3200, smooth=3, hold='LR', cuts=(.515,)); S = Skin(p); boots(p, S, .542, 'leatherd')
-    cloth(p, [(1.095, .150, .122, .004), (1.02, .182, .152, .008), (.90, .212, .190, .012), (.70, .238, .220, .016), (.50, .262, .246, .020)], co, CLOTH, 7, .014, open_=.35, n=28, trim='brassd', lining='wine', seed=11)
+    cloth(p, [(1.095, .150, .122, .004), (1.02, .182, .152, .008), (.90, .212, .190, .012), (.70, .238, .220, .016), (.50, .262, .246, .020)], co, CLOTH, 7, .014, open_=.35, n=28, trim='brassd', seed=11)
     band(p, 1.095, .143, .114, .040, 'leatherd', LEATHER, 'hips', 0, 20, .009); v, f = box((0, -.126, 1.095), (.050, .014, .046), bevel=.004); p.add(v, f, 'brass', BRASS, 'hips')
     for i in range(5):
         for sd in (1, -1): h = S.hit((sd * (.050 - i * .004), -1, 1.42 - i * .062), (0, 1, 0)); v, f = ball(h[0] - V((0, .004, 0)), .011, 7, 5); p.add(v, f, 'brass', BRASS, h[2])

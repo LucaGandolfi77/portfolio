@@ -23,7 +23,7 @@ export const PLACES = [
     Z('cannone', -5.4, -76, 5.4, -55, { boss: true }),
   ] },
   { id: 'torre', boss: 'ministro', start: [0, 4.5], also: ['velata'], zones: [
-    Z('atrio', -9, -7, 9, 7, { door: [-1.8, -11, 1.8, -5.5], c: [[-5.8, -2.8, 0.7], [5.8, -2.8, 0.7], [-5.8, 3, 0.7], [5.8, 3, 0.7]], props: [['bricco', -7.8, 0], ['bricco', 7.8, 0]], waves: [[['velata', 1], ['guardia', 2]], [['matrioska', 2], ['fuciliere', 1], ['velata', 1]]] }),
+    Z('atrio', -9, -7, 9, 7, { door: [-1.8, -11, 1.8, -5.5], c: [[-5.8, -2.8, 0.7], [5.8, -2.8, 0.7], [-5.8, 3, 0.7], [5.8, 3, 0.7]], props: [['bricco', -7.8, 0], ['bricco', 7.8, 0]], waves: [[['velata', 1], ['guardia', 2]], [['guardia', 2], ['matrioska', 1], ['fuciliere', 1], ['velata', 1]]] }),
     Z('archivio', -10, -26, 10, -10, { door: [-1.8, -30, 1.8, -24.5], b: [[-5.6, -15, 2.2, 0.6], [5.6, -15, 2.2, 0.6], [-5.6, -21, 2.2, 0.6], [5.6, -21, 2.2, 0.6]], props: [['bricco', 0, -18]], waves: [[['corvo', 4], ['velata', 1]], [['campanaro', 1], ['velata', 1], ['mastino', 2]]] }),
     Z('ingranaggi', -10, -45, 10, -29, { door: [-1.8, -49, 1.8, -43.5], c: [[0, -37, 1.5], [-6.4, -33, 0.8], [6.4, -41, 0.8]], props: [['bricco', 6.6, -32], ['bricco', -6.6, -42]], goal: { kind: 'leve', at: [[-7.6, -38.4], [7.6, -35.8], [-2.6, -31.6], [3.2, -42.4]] }, waves: [[['velata', 2], ['fuciliere', 2]], [['corazziere', 1], ['campanaro', 1], ['velata', 1]], [['corvo', 3], ['valletto', 2], ['guardia', 1]]] }),
     Z('quadrante', -12, -72, 12, -48, { round: 11.4, boss: true }),

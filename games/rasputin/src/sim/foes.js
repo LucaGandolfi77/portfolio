@@ -56,7 +56,7 @@ function strike(S, f, T) {
   if (a.orbs) for (let i = 0; i < a.orbs; i++) { const off = (i - (a.orbs - 1) / 2) * 0.42; S.orbs.push({ id: S.id++, x: f.x + Math.sin(f.a) * 0.6, z: f.z + Math.cos(f.a) * 0.6, a: face(T.x - f.x, T.z - f.z) + off, v: a.speed, home: a.home || 0, life: 4.5, r: 0.24, dmg: a.dmg * (f.doubt > 0 ? 0.5 : 1), by: f.kind, charm: f.charm > 0 }); }
   if (a.dash) { f.state = 'dash'; f.t = 0.26; } else { if (a.step) S.move(f, Math.sin(f.a) * a.step, Math.cos(f.a) * a.step, true); rest(S, f); }
 }
-function rest(S, f) { f.state = 'rest'; f.t = f.atk.rec; f.cd = f.atk.cd * S.diff.pace + f.atk.rec; }
+function rest(S, f) { f.state = 'rest'; f.t = f.atk.rec; f.cd = f.atk.cd * S.diff.pace * (f.small ? SMALL.pause : 1) + f.atk.rec; }
 /** the diver goes under, follows, and comes up under your feet */
 function dive(S, f, dt, T) {
   if (!f.tell) { f.t -= dt; const q = T || S.p; const d = dist(f, q); if (d > 0.6) S.move(f, (q.x - f.x) / d * 7 * dt, (q.z - f.z) / d * 7 * dt, true); if (f.t <= 0) { const a = f.atk; f.tell = S.tell({ shape: 'circle', x: f.x, z: f.z, reach: a.reach, time: a.tell, dmg: a.dmg, by: f.kind, side: f.charm > 0 ? 'player' : 'foe', owner: f.id, look: a.id, then: () => { f.hidden = false; f.tell = null; f.a = face(S.p.x - f.x, S.p.z - f.z); S.emit('rise', { id: f.id, x: f.x, z: f.z }); rest(S, f); } }); } }
