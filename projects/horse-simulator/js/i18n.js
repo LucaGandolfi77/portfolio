@@ -5,8 +5,28 @@
 const LANG_KEY = 'royalderby.lang';
 
 const IT = {
+  skip: 'Vai al contenuto',
+  'app.eyebrow': 'EST. 1780 · BRITISH TURF',
   'app.title': 'THE ROYAL DERBY',
-  'app.subtitle': 'SIMULATORE DI CORSE · STAGIONE LIVE',
+  'app.subtitle': 'SIMULATORE DI CORSE · TARTAN MEETING',
+  'course.kicker': 'THE TARTAN MEETING',
+  'course.title': 'Il percorso',
+  'course.foot': 'Ascot · Epsom · Newmarket',
+  'course.turf': 'Turf · 8 concorrenti · Fotofinish 3D',
+  'board.title': 'Classifica',
+  'feed.title': 'Telecronaca live',
+  'paddock.title': 'Il paddock',
+  'result.certificate': 'ROYAL MEETING · VERDETTO UFFICIALE',
+  'finish.kicker': 'CAVALLI BLENDER · SLOW MOTION',
+  'finish.badge': 'TRIBUNE TARTAN',
+  'ui.camera': 'Camera',
+  'ui.angle.trackside': 'Bordo pista',
+  'coat.bay': 'Baio',
+  'coat.chestnut': 'Castano',
+  'coat.black': 'Morello',
+  'coat.grey': 'Grigio',
+  'horse.portrait': 'Ritratto di {name}',
+  'horse.portraitAlt': 'Ritratto del cavallo {name}',
   'nav.racing': 'CORSA',
   'nav.paddock': 'PADDOCK',
   'nav.results': 'RISULTATI',
@@ -38,6 +58,7 @@ const IT = {
   'race.winner': 'vince la corsa!',
   'race.banner': 'RETTILINEO FINALE',
   'horse.jockey': 'Fantino',
+  'horse.silk': 'Colori',
   'horse.rating': 'Valutazione',
   'horse.speed': 'Velocità',
   'horse.accel': 'Scatto',
@@ -79,7 +100,7 @@ const IT = {
   'ui.play': 'Riproduci',
   'ui.pause': 'Pausa',
   'ui.speed': 'Velocità',
-  'ui.angle.front': 'Frontale',
+  'ui.angle.front': 'Tribuna',
   'ui.angle.low': 'Bassa',
   'ui.angle.aerial': 'Aerea',
   'ui.photoFinish': 'PHOTO FINISH',
@@ -96,8 +117,28 @@ const IT = {
 };
 
 const EN = {
+  skip: 'Skip to content',
+  'app.eyebrow': 'EST. 1780 · BRITISH TURF',
   'app.title': 'THE ROYAL DERBY',
-  'app.subtitle': 'HORSERACING SIMULATOR · LIVE SEASON',
+  'app.subtitle': 'HORSERACING SIMULATOR · TARTAN MEETING',
+  'course.kicker': 'THE TARTAN MEETING',
+  'course.title': 'The Course',
+  'course.foot': 'Ascot · Epsom · Newmarket',
+  'course.turf': 'Turf · 8 runners · 3D photo finish',
+  'board.title': 'Leaderboard',
+  'feed.title': 'Live commentary',
+  'paddock.title': 'The Paddock',
+  'result.certificate': 'ROYAL MEETING · OFFICIAL VERDICT',
+  'finish.kicker': 'BLENDER HORSES · SLOW MOTION',
+  'finish.badge': 'TARTAN GRANDSTAND',
+  'ui.camera': 'Camera',
+  'ui.angle.trackside': 'Trackside',
+  'coat.bay': 'Bay',
+  'coat.chestnut': 'Chestnut',
+  'coat.black': 'Black',
+  'coat.grey': 'Grey',
+  'horse.portrait': 'Portrait of {name}',
+  'horse.portraitAlt': 'Portrait of horse {name}',
   'nav.racing': 'RACING',
   'nav.paddock': 'PADDOCK',
   'nav.results': 'RESULTS',
@@ -129,6 +170,7 @@ const EN = {
   'race.winner': 'wins the race!',
   'race.banner': 'FINAL FURLONG',
   'horse.jockey': 'Jockey',
+  'horse.silk': 'Silks',
   'horse.rating': 'Rating',
   'horse.speed': 'Speed',
   'horse.accel': 'Acceleration',
@@ -170,7 +212,7 @@ const EN = {
   'ui.play': 'Play',
   'ui.pause': 'Pause',
   'ui.speed': 'Speed',
-  'ui.angle.front': 'Head-on',
+  'ui.angle.front': 'Grandstand',
   'ui.angle.low': 'Low',
   'ui.angle.aerial': 'Aerial',
   'ui.photoFinish': 'PHOTO FINISH',
@@ -201,7 +243,10 @@ export function getLang() { return current; }
 
 export function initLang() {
   let stored = null;
-  try { stored = localStorage.getItem(LANG_KEY) || localStorage.getItem('site_lang') || localStorage.getItem('lang'); } catch (e) {}
+  try {
+    if (window.ProjectShell && typeof window.ProjectShell.getLang === 'function') stored = window.ProjectShell.getLang();
+    if (!stored) stored = window.__PROJECT_LANG__ || localStorage.getItem('pf.lang') || localStorage.getItem(LANG_KEY) || localStorage.getItem('site_lang') || localStorage.getItem('lang');
+  } catch (e) {}
   current = supported(stored) || (navigator.language && supported(navigator.language)) || 'it';
   document.documentElement.lang = current;
   return current;
@@ -233,6 +278,7 @@ export function applyStatic(root = document) {
   root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  root.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
 }
 
 export function onLanguageChange(fn) {

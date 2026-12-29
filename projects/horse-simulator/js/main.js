@@ -10,6 +10,7 @@ import { createTrack } from './track.js';
 import { createFinishScene } from './finish3d.js';
 import { createAudio } from './audio.js';
 import { initLang, getLang, setLang, t, applyStatic, onLanguageChange } from './i18n.js';
+import { coatForHorse } from './coats.js';
 import { loadProfile, saveProfile } from './storage.js';
 import {
   renderMeeting, renderBoard, renderSlip, renderStable, renderResults,
@@ -237,6 +238,13 @@ function finishRace() {
 
   $('resTitle').textContent = t('result.title');
   $('resWinner').textContent = '🏆 ' + winner.name + ' ' + t('race.winner');
+  const resPortrait = $('resPortrait');
+  if (resPortrait) {
+    const coat = coatForHorse(winner.id);
+    resPortrait.src = coat.portrait;
+    resPortrait.alt = t('horse.portraitAlt', { name: winner.name });
+    resPortrait.hidden = false;
+  }
   $('resTime').textContent = t('result.time') + ': ' + winner.finishTime + 's';
   $('resVerdict').textContent = t('result.stewards') + (margin !== null ? ' · ' + t('result.margin') + ' ' + margin.toFixed(3) + 's' : '');
   renderResults(race, settlements, net, margin, t);
@@ -269,29 +277,54 @@ function closeReplay() {
   $('resultModal').classList.add('on');
 }
 
+function drawTartanBand(ctx, x, y, w, h) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = '#123c2d'; ctx.fillRect(x, y, w, h);
+  const bands = [
+    [0.07, 0.16, '#1a2f52', 0.9], [0.28, 0.07, '#7a1f2b', 0.95],
+    [0.43, 0.025, '#d5b24c', 1], [0.55, 0.16, '#1a2f52', 0.85],
+    [0.78, 0.07, '#7a1f2b', 0.95], [0.93, 0.02, '#f0e6d2', 0.85]
+  ];
+  bands.forEach(([pos, size, color, alpha]) => {
+    ctx.globalAlpha = alpha; ctx.fillStyle = color;
+    ctx.fillRect(x + pos * w, y, size * w, h);
+    ctx.fillRect(x, y + pos * h, w, size * h);
+  });
+  ctx.restore();
+}
+
 function exportResult() {
   if (!resultData) return;
   const canvas = document.createElement('canvas');
   canvas.width = 1200; canvas.height = 760;
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createLinearGradient(0, 0, 0, 760);
-  gradient.addColorStop(0, '#0e1c33'); gradient.addColorStop(1, '#14382b');
+  gradient.addColorStop(0, '#102b25'); gradient.addColorStop(0.55, '#0f2038'); gradient.addColorStop(1, '#17161f');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1200, 760);
-  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
-  ctx.strokeRect(24, 24, 1152, 712);
+  drawTartanBand(ctx, 0, 0, 1200, 44);
+  drawTartanBand(ctx, 0, 716, 1200, 44);
+  drawTartanBand(ctx, 0, 0, 34, 760);
+  drawTartanBand(ctx, 1166, 0, 34, 760);
+  ctx.fillStyle = 'rgba(244,235,216,.96)';
+  ctx.fillRect(34, 44, 1132, 672);
+  ctx.strokeStyle = '#b8903c'; ctx.lineWidth = 4;
+  ctx.strokeRect(56, 66, 1088, 628);
+  ctx.strokeStyle = 'rgba(26,47,82,.35)'; ctx.lineWidth = 1;
+  ctx.strokeRect(66, 76, 1068, 608);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#d4af37'; ctx.font = '700 22px Georgia, serif';
-  ctx.fillText('♛  THE ROYAL DERBY  ♛', 600, 82);
-  ctx.fillStyle = '#f6efdd'; ctx.font = '800 52px Georgia, serif';
-  ctx.fillText(resultData.winner.name, 600, 170);
-  ctx.fillStyle = '#d4af37'; ctx.font = '24px Georgia, serif';
-  ctx.fillText(t('result.title') + ' · ' + race.course.name, 600, 214);
-  ctx.font = '20px Georgia, serif';
-  ctx.fillText(t('result.time') + ': ' + resultData.winner.finishTime + 's', 600, 260);
-  if (resultData.margin !== null) ctx.fillText(t('result.margin') + ': ' + resultData.margin.toFixed(3) + 's', 600, 294);
-  try { ctx.drawImage($('finishCanvas'), 150, 320, 900, 300); } catch (e) {}
-  ctx.fillStyle = '#f6efdd'; ctx.font = '700 26px Georgia, serif';
-  ctx.fillText((resultData.net >= 0 ? '+' : '−') + '€' + Math.abs(Math.round(resultData.net)), 600, 690);
+  ctx.fillStyle = '#1a2f52'; ctx.font = '700 20px Georgia, serif';
+  ctx.fillText('♛  THE ROYAL DERBY · TARTAN MEETING  ♛', 600, 112);
+  ctx.fillStyle = '#7a1f2b'; ctx.font = '800 54px Georgia, serif';
+  ctx.fillText(resultData.winner.name, 600, 190);
+  ctx.fillStyle = '#8a6a25'; ctx.font = '22px Georgia, serif';
+  ctx.fillText(t('result.title') + ' · ' + race.course.name, 600, 232);
+  ctx.fillStyle = '#24354c'; ctx.font = '20px Georgia, serif';
+  ctx.fillText(t('result.time') + ': ' + resultData.winner.finishTime + 's', 600, 270);
+  if (resultData.margin !== null) ctx.fillText(t('result.margin') + ': ' + resultData.margin.toFixed(3) + 's', 600, 300);
+  try { ctx.drawImage($('finishCanvas'), 170, 330, 860, 290); } catch (e) {}
+  ctx.fillStyle = '#123c2d'; ctx.font = '700 28px Georgia, serif';
+  ctx.fillText(t('result.net') + ': ' + (resultData.net >= 0 ? '+' : '−') + '€' + Math.abs(Math.round(resultData.net)), 600, 668);
   const link = document.createElement('a');
   link.href = canvas.toDataURL('image/png');
   link.download = 'royal-derby-' + Date.now() + '.png';
@@ -309,11 +342,12 @@ function refreshTexts() {
   }
   $('betTypes').innerHTML = betTypeButtons(t);
   bindBetTypes();
-  $('startBtn').textContent = '🏇 ' + t('race.start');
-  $('resetBtn').textContent = '🔄 ' + t('race.reset');
-  $('clearBetsBtn').textContent = '🧹 ' + t('bet.clear');
-  $('langToggle').textContent = getLang() === 'it' ? '🇮🇹 IT' : '🇬🇧 EN';
-  $('soundToggle').textContent = audio.enabled ? '🔊' : '🔇';
+  $('startBtn').textContent = '▶ ' + t('race.start');
+  $('resetBtn').textContent = '↺ ' + t('race.reset');
+  $('clearBetsBtn').textContent = '✕ ' + t('bet.clear');
+  $('soundToggle').textContent = audio.enabled ? '♪' : '×';
+  $('soundToggle').setAttribute('aria-label', t('ui.sound'));
+  $('soundToggle').title = t('ui.sound');
   $('betHint').textContent = t('bet.hint');
 }
 
@@ -355,12 +389,15 @@ function init() {
   $('replayAngle').addEventListener('change', (e) => finish.setAngle(e.target.value));
   $('replayProgress').addEventListener('input', (e) => finish.seek(Number(e.target.value) / 100));
   $('exportBtn').addEventListener('click', exportResult);
-  $('langToggle').addEventListener('click', () => setLang(getLang() === 'it' ? 'en' : 'it'));
+  window.addEventListener('project:langchange', (e) => {
+    const next = e && e.detail && e.detail.lang;
+    if (next && next !== getLang()) setLang(next);
+  });
   $('soundToggle').addEventListener('click', () => {
     audio.setEnabled(!audio.enabled);
     profile.sound = audio.enabled;
     persist();
-    $('soundToggle').textContent = audio.enabled ? '🔊' : '🔇';
+    $('soundToggle').textContent = audio.enabled ? '♪' : '×';
   });
   document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
   window.addEventListener('resize', () => { track.resize(); finish.resize(); });
@@ -379,6 +416,27 @@ function init() {
     start: beginRace,
     reset: () => prepareMeeting(false),
     toggleBet: backHorse,
+    get modelReady() { return finish.modelReady; },
+    get modelKind() { return finish.modelKind; },
+    get horseCount() { return finish.horseCount; },
+    simulateRace() {
+      prepareMeeting(false);
+      phase = 'racing';
+      race.timer = 0;
+      samples = [];
+      let guard = 0;
+      while (race.running && guard++ < 20000) {
+        stepRace(race, 0.05);
+        const jumps = guard % 2 === 0 ? 2 : 1;
+        for (let i = 0; i < jumps; i += 1) {
+          samples.push(recordSample(race));
+          if (samples.length > 150) samples.shift();
+        }
+        if (!race.running) break;
+      }
+      finishRace();
+      return true;
+    },
     runFull(cb) {
       prepareMeeting(false);
       beginRace();

@@ -17,7 +17,6 @@
     "statusLabel": "Alpha"
   },
   "aliases": {
-    "bros-karamazov": "website",
     "cinghiale-quiz": "quiz-lab",
     "collega-quiz": "quiz-lab",
     "darkorbit-reborn": "ember-meridian",
@@ -32,10 +31,11 @@
     "notifica-quiz": "quiz-lab",
     "panettone-quiz": "quiz-lab",
     "pasta-quiz": "quiz-lab",
-    "python-wrapper": "website",
+    "python-wrapper": "python",
     "quiz-01": "quiz-lab",
     "quiz-02": "quiz-lab",
     "scusa-quiz": "quiz-lab",
+    "swatch-beat-aluminium": "casa-meridiana",
     "taylor-swift-quiz": "quiz-lab",
     "toothpaste-quiz": "quiz-lab",
     "treno-quiz": "quiz-lab",
@@ -2083,11 +2083,11 @@
     {
       "id": "pinball",
       "type": "game",
-      "title": "Space Cadet Pinball (Classic)",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
+      "title": "Pinball Classic 3D",
+      "version": "0.2.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-29",
       "url": "games/pinball-classic/index.html",
       "dir": "games/pinball-classic",
       "source": "games/pinball-classic/version.json",
@@ -3223,11 +3223,11 @@
     {
       "id": "visual-novels",
       "type": "game",
-      "title": "Visual Novels",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
+      "title": "Visual Novels — Teatro 3D",
+      "version": "0.2.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-29",
       "url": "games/visual-novels/index.html",
       "dir": "games/visual-novels",
       "source": "games/visual-novels/version.json",
@@ -3935,6 +3935,26 @@
       }
     },
     {
+      "id": "casa-meridiana",
+      "type": "project",
+      "title": "Casa Meridiana — Gabinetto degli orologi",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-29",
+      "url": "projects/casa-meridiana/index.html",
+      "dir": "projects/casa-meridiana",
+      "source": "projects/casa-meridiana/version.json",
+      "readme": "projects/casa-meridiana/README.md",
+      "changelog": "projects/casa-meridiana/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/casa-meridiana/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/casa-meridiana/manifest.webmanifest",
+        "serviceWorker": "projects/casa-meridiana/sw.js"
+      }
+    },
+    {
       "id": "cello-browser",
       "type": "project",
       "title": "CelloOS — desktop 1994",
@@ -4114,11 +4134,11 @@
     {
       "id": "e-commerce-platform",
       "type": "project",
-      "title": "E-Commerce Platform",
-      "version": "0.1.0",
+      "title": "Matcha Gacha — Idle Shop & Chaos Chests",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/ecommerce/index.html",
       "dir": "projects/ecommerce",
       "source": "projects/ecommerce/version.json",
@@ -4369,10 +4389,10 @@
       "id": "iqos-timer",
       "type": "project",
       "title": "IQOS Timer",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/iqos-timer/index.html",
       "dir": "projects/iqos-timer",
       "source": "projects/iqos-timer/version.json",
@@ -4468,11 +4488,11 @@
     {
       "id": "morse-converter",
       "type": "project",
-      "title": "Morse Converter",
-      "version": "0.1.0",
+      "title": "Morse Studio — Liquid Glass",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/morse/index.html",
       "dir": "projects/morse",
       "source": "projects/morse/version.json",
@@ -4663,10 +4683,10 @@
       "id": "payamazadi-mesh-p2p",
       "type": "project",
       "title": "Payamazadi — Mesh P2P",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/payamazadi/index.html",
       "dir": "projects/payamazadi",
       "source": "projects/payamazadi/version.json",
@@ -4742,11 +4762,11 @@
     {
       "id": "pi-pwa-wrapper",
       "type": "project",
-      "title": "Pi Agent PWA — browser wrapper",
-      "version": "0.1.0",
+      "title": "Pi Agents Studio — Pi PWA wrapper",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/pi-pwa-wrapper/public/index.html",
       "dir": "projects/pi-pwa-wrapper",
       "source": "projects/pi-pwa-wrapper/package.json",
@@ -4837,6 +4857,26 @@
       "pwa": {
         "manifest": "projects/puzzle-scale/manifest.webmanifest",
         "serviceWorker": "projects/puzzle-scale/sw.js"
+      }
+    },
+    {
+      "id": "python",
+      "type": "project",
+      "title": "Python Lab",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-29",
+      "url": "projects/python/index.html",
+      "dir": "projects/python",
+      "source": "projects/python/version.json",
+      "readme": "projects/python/README.md",
+      "changelog": "projects/python/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/python/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/python/manifest.webmanifest",
+        "serviceWorker": "projects/python/sw.js"
       }
     },
     {
@@ -4962,11 +5002,11 @@
     {
       "id": "rock-paper-scissors",
       "type": "project",
-      "title": "Rock Paper Scissors",
-      "version": "0.1.0",
+      "title": "Rock Paper Scissors — Gesture AI",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/rock-paper-scissors/index.html",
       "dir": "projects/rock-paper-scissors",
       "source": "projects/rock-paper-scissors/version.json",
@@ -4983,10 +5023,10 @@
       "id": "royal-derby-sim",
       "type": "project",
       "title": "Royal Derby Sim",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/horse-simulator/index.html",
       "dir": "projects/horse-simulator",
       "source": "projects/horse-simulator/version.json",
@@ -5022,11 +5062,11 @@
     {
       "id": "sankey-generator",
       "type": "project",
-      "title": "Sankey — diagrammi di flusso",
-      "version": "0.1.0",
+      "title": "Sankey Studio — diagrammi di flusso",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/sankey/index.html",
       "dir": "projects/sankey",
       "source": "projects/sankey/version.json",
@@ -5043,10 +5083,10 @@
       "id": "seconds-distance",
       "type": "project",
       "title": "Seconds Distance",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/seconds-distance/index.html",
       "dir": "projects/seconds-distance",
       "source": "projects/seconds-distance/version.json",
@@ -5122,11 +5162,11 @@
     {
       "id": "shhh-reader",
       "type": "project",
-      "title": "Shhh Reader App",
-      "version": "0.1.0",
+      "title": "SHHH — Leggi in silenzio",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/shhh-reader/index.html",
       "dir": "projects/shhh-reader",
       "source": "projects/shhh-reader/package.json",
@@ -5142,11 +5182,11 @@
     {
       "id": "sierpinski-explorer",
       "type": "project",
-      "title": "Sierpinski Explorer",
-      "version": "0.1.0",
+      "title": "Fractal Observatory — Sierpinski & Friends",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/sierpinski/index.html",
       "dir": "projects/sierpinski",
       "source": "projects/sierpinski/version.json",
@@ -5320,26 +5360,6 @@
       }
     },
     {
-      "id": "swatch-beat-aluminium",
-      "type": "project",
-      "title": "Beat Aluminium — Swatch .beat Internet Time",
-      "version": "2.0.0",
-      "status": "stable",
-      "statusLabel": "Stable",
-      "updated": "2026-12-17",
-      "url": "projects/swatch-beat-aluminium/index.html",
-      "dir": "projects/swatch-beat-aluminium",
-      "source": "projects/swatch-beat-aluminium/version.json",
-      "readme": "projects/swatch-beat-aluminium/README.md",
-      "changelog": "projects/swatch-beat-aluminium/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/swatch-beat-aluminium/CHANGELOG.md",
-      "preRelease": false,
-      "pwa": {
-        "manifest": "projects/swatch-beat-aluminium/manifest.webmanifest",
-        "serviceWorker": "projects/swatch-beat-aluminium/sw.js"
-      }
-    },
-    {
       "id": "tarot-sanctuary",
       "type": "project",
       "title": "Arcana Sanctuary 3D — Tarot & Oracle",
@@ -5357,26 +5377,6 @@
       "pwa": {
         "manifest": "projects/tarot-sanctuary/public/manifest.webmanifest",
         "serviceWorker": "projects/tarot-sanctuary/site/sw.js"
-      }
-    },
-    {
-      "id": "text-image-researcher",
-      "type": "project",
-      "title": "Text Image Researcher",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "projects/text-image-researcher/index.html",
-      "dir": "projects/text-image-researcher",
-      "source": "projects/text-image-researcher/version.json",
-      "readme": "projects/text-image-researcher/README.md",
-      "changelog": "projects/text-image-researcher/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/text-image-researcher/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "projects/text-image-researcher/manifest.webmanifest",
-        "serviceWorker": "projects/text-image-researcher/sw.js"
       }
     },
     {
@@ -5457,46 +5457,6 @@
       "pwa": {
         "manifest": "projects/tsne-3d/manifest.webmanifest",
         "serviceWorker": "projects/tsne-3d/sw.js"
-      }
-    },
-    {
-      "id": "universal-reader",
-      "type": "project",
-      "title": "Universal Reader",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "projects/reader/index.html",
-      "dir": "projects/reader",
-      "source": "projects/reader/version.json",
-      "readme": "projects/reader/README.md",
-      "changelog": "projects/reader/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/reader/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "projects/reader/manifest.webmanifest",
-        "serviceWorker": "projects/reader/sw.js"
-      }
-    },
-    {
-      "id": "universal-shop-scraper",
-      "type": "project",
-      "title": "Universal Shop Scraper",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "projects/scraping/index.html",
-      "dir": "projects/scraping",
-      "source": "projects/scraping/version.json",
-      "readme": "projects/scraping/README.md",
-      "changelog": "projects/scraping/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/scraping/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "projects/scraping/manifest.webmanifest",
-        "serviceWorker": "projects/scraping/sw.js"
       }
     },
     {
@@ -5640,10 +5600,10 @@
       "id": "web-linux",
       "type": "project",
       "title": "WebLinux",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/web-linux/index.html",
       "dir": "projects/web-linux",
       "source": "projects/web-linux/version.json",
@@ -5651,7 +5611,10 @@
       "changelog": "projects/web-linux/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/web-linux/CHANGELOG.md",
       "preRelease": true,
-      "pwa": null
+      "pwa": {
+        "manifest": "projects/web-linux/manifest.webmanifest",
+        "serviceWorker": "projects/web-linux/sw.js"
+      }
     }
   ]
 }

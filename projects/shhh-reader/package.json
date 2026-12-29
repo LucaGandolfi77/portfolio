@@ -1,31 +1,36 @@
 {
   "name": "shhh-reader",
-  "version": "0.1.0",
-  "description": "SHHH – Il lettore che ha bisogno di silenzio. Leggi libri e web; il rumore punisce la lettura.",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
+  "description": "SHHH — Quiet Glass: lettore locale PDF, ePub, TXT, MD e HTML con biblioteca IndexedDB, silenzio ambientale (RMS → dB) e PWA offline.",
   "scripts": {
     "serve": "npx --yes serve . -l 8080",
-    "icons": "node tools/generate-icons.mjs",
-    "lint": "node --check app.js && node --check js/audio.js && node --check js/reader.js && node --check js/browser.js && node --check sw.js"
+    "icons": "node ../../tools/quality/generate-shhh-icons.mjs && node ../../tools/quality/generate-shhh-og.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "node --check js/silence-logic.js && node --check js/storage-logic.js && node --check js/text-format.js && node --check js/i18n.js && node --check js/library.js && node --check js/audio-monitor.js && node --check js/reader.js && node --check js/app.js && node --check sw.js"
   },
   "keywords": [
     "reading",
     "focus",
     "pwa",
-    "silent",
+    "offline",
     "ebook",
-    "deep-work"
+    "pdf",
+    "epub",
+    "liquid-glass",
+    "microphone",
+    "privacy"
   ],
   "author": "Portfolio",
   "repository": {
     "type": "git",
-    "url": "https://github.com/portfolio/shhh-reader"
+    "url": "https://github.com/LucaGandolfi77/portfolio"
   },
   "versioning": {
     "id": "shhh-reader",
     "type": "project",
     "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "releaseDate": "2026-12-29"
   }
 }

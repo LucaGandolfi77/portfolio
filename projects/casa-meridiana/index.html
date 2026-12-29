@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="it" data-skin="lab">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081b17">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Casa Meridiana — gabinetto di undici orologi originali modellati in Blender: subacqueo, cronografo, GMT, fase lunare, calendario perpetuo, tourbillon, regolo circolare, digitale con easter egg, field, solare e un pezzo segreto. PWA offline.">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/casa-meridiana/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Casa Meridiana — Gabinetto degli orologi">
+  <meta property="og:description" content="Undici orologi originali modellati in Blender, da esplorare in 3D con le loro complicazioni.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/casa-meridiana/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/casa-meridiana/icons/og-image.png">
+  <title>Casa Meridiana — Gabinetto degli orologi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Casa Meridiana">
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
+
+  <div class="cm-ambient" aria-hidden="true">
+    <span class="cm-ambient__glow cm-ambient__glow--gold"></span>
+    <span class="cm-ambient__glow cm-ambient__glow--green"></span>
+    <span class="cm-ambient__grid"></span>
+    <span class="cm-ambient__grain"></span>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="Casa Meridiana"
+    data-heading="div"
+    data-id="casa-meridiana"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="cm-app" data-app="casa-meridiana">
+    <header class="cm-masthead">
+      <img class="cm-logo" src="./icon.svg" alt="" width="76" height="76">
+      <div class="cm-titles">
+        <p class="cm-eyebrow" data-i18n="app.eyebrow">ATELIER DI OROLOGI · COLLEZIONE 01</p>
+        <h1 data-i18n="app.title">CASA MERIDIANA</h1>
+        <p class="cm-sub" data-i18n="app.subtitle">Gabinetto degli orologi · undici pezzi originali</p>
+      </div>
+      <div class="cm-header-actions">
+        <div class="cm-clockpill">
+          <span class="cm-clockpill__label" data-i18n="header.clock">Ora dell’atelier</span>
+          <b id="atelierClock">--:--:--</b>
+          <span id="timeModeBadge" class="cm-badge" hidden></span>
+        </div>
+        <button type="button" id="soundToggle" class="cm-iconbtn" data-i18n-title="header.sound" data-i18n-aria="header.sound" title="Audio" aria-label="Audio">♪</button>
+        <button type="button" id="timeMachineJump" class="cm-pillbtn" data-i18n="header.time">Time Machine</button>
+      </div>
+    </header>
+
+    <div class="cm-layout">
+      <aside class="cm-card cm-cabinet" aria-labelledby="cabinetTitle">
+        <header class="cm-cardhead">
+          <div class="cm-cardhead__text">
+            <p id="cabinetTitle" class="cm-kicker" data-i18n="cabinet.title">Il gabinetto</p>
+            <span id="cabinetCount" class="cm-count">10</span>
+          </div>
+          <button type="button" id="favoritesFilter" class="cm-iconbtn" aria-pressed="false" title="Preferiti" aria-label="Preferiti">☆</button>
+        </header>
+        <div id="watchList" class="cm-watchlist" role="list"></div>
+      </aside>
+
+      <section class="cm-card cm-stage-card" aria-label="Visualizzatore orologio 3D">
+        <div class="cm-stage-top">
+          <div class="cm-watch-meta">
+            <span id="watchNumberBadge" class="cm-number">N° 01</span>
+            <span id="watchTypeBadge" class="cm-type">Diver</span>
+          </div>
+          <div class="cm-viewbtns" role="group" aria-label="Viste">
+            <button type="button" id="viewFront" class="cm-chip is-on" data-view="front" data-i18n="stage.front">Fronte</button>
+            <button type="button" id="viewBack" class="cm-chip" data-view="back" data-i18n="stage.back">Dorso</button>
+            <button type="button" id="explodeBtn" class="cm-chip" aria-pressed="false" data-i18n="stage.explode">Esploso</button>
+            <button type="button" id="lumeBtn" class="cm-chip" aria-pressed="false" data-i18n="stage.lume">Lume</button>
+            <button type="button" id="resetViewBtn" class="cm-chip" data-i18n="stage.reset">Centra</button>
+          </div>
+        </div>
+        <div class="cm-stage" id="watchStage">
+          <canvas id="watchCanvas" aria-label="Orologio 3D"></canvas>
+          <div class="cm-stage__shadow" aria-hidden="true"></div>
+          <div id="stageLoading" class="cm-stage__loading" hidden>
+            <span class="cm-spinner" aria-hidden="true"></span>
+            <span data-i18n="stage.loading">Carico il movimento…</span>
+          </div>
+          <div id="stageError" class="cm-stage__loading cm-stage__loading--error" hidden>
+            <span data-i18n="stage.error">Modello 3D non disponibile</span>
+          </div>
+          <span class="cm-stage__tag" data-i18n="stage.blender">GLB Blender</span>
+          <span id="lumeBadge" class="cm-stage__lume" hidden data-i18n="ctrl.lumeOn">Lume acceso</span>
+        </div>
+        <p class="cm-stage-hint" data-i18n="stage.hint">Trascina per ruotare · rotella o pizzica per lo zoom</p>
+      </section>
+
+      <aside class="cm-card cm-panel" aria-labelledby="watchName">
+        <div class="cm-panel-head">
+          <span id="panelNumber" class="cm-number">N° 01</span>
+          <span id="panelSecret" class="cm-secretbadge" hidden data-i18n="panel.secret">Edizione segreta</span>
+        </div>
+        <h2 id="watchName" class="cm-watch-title">Abisso 300</h2>
+        <div id="watchTags" class="cm-tags"></div>
+        <p id="watchDesc" class="cm-desc"></p>
+        <div id="watchReadout" class="cm-readout" aria-live="polite"></div>
+        <section class="cm-functions" aria-labelledby="functionsTitle">
+          <h3 id="functionsTitle" class="cm-sectiontitle" data-i18n="panel.functions">Funzioni</h3>
+          <div id="watchControls" class="cm-controls"></div>
+        </section>
+        <details id="timeMachine" class="cm-timemachine">
+          <summary><span data-i18n="time.title">Time Machine</span></summary>
+          <p class="cm-note" data-i18n="time.note">Sposta data e ora per provare calendario, lune, fusi e sveglie.</p>
+          <label class="cm-field">
+            <span data-i18n="time.title">Time Machine</span>
+            <input id="timeInput" type="datetime-local" step="1">
+          </label>
+          <div class="cm-btnrow">
+            <button type="button" id="applyTimeBtn" class="cm-btn cm-btn--primary" data-i18n="time.apply">Applica</button>
+            <button type="button" id="realTimeBtn" class="cm-btn" data-i18n="time.real">Ora reale</button>
+          </div>
+        </details>
+        <p class="cm-footnote" data-i18n="panel.original">Produzione immaginaria · nessun marchio reale</p>
+      </aside>
+    </div>
+  </main>
+
+  <div id="cmToast" class="pf-toast" role="status" aria-live="polite"></div>
+
+  <script type="importmap">
+  {"imports":{
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
+  }}
+  </script>
+  <script src="../_shared/shell.js" defer></script>
+  <script src="./js/time-core.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {}); });
+    }
+  </script>
+</body>
+</html>

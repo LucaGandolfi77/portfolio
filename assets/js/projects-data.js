@@ -93,21 +93,12 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
-    "id": "python-wrapper",
-    "title": "Python Wrapper",
-    "description": "CLI interface to run Python code and install lightweight packages in the browser.",
-    "href": "pages/main/python.html",
+    "id": "python",
+    "title": "Python Lab",
+    "description": "Python in the browser with a persistent memory: editor, console, packages, matplotlib, files, snippets and history. Local and offline.",
+    "href": "projects/python/index.html",
     "emoji": "🐍",
-    "badge": "Tool / CLI",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "universal-shop-scraper",
-    "title": "Universal Shop Scraper",
-    "description": "Client-side heuristic e-commerce scraper — export product lists to CSV.",
-    "href": "projects/scraping/index.html",
-    "emoji": "🧾",
-    "badge": "Tool / Scraper",
+    "badge": "Tool / Lab",
     "badgeColor": "#00d4ff"
   },
   {
@@ -130,8 +121,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "sankey-generator",
-    "title": "Sankey — diagrammi di flusso",
-    "description": "Generatore interattivo di diagrammi Sankey dal vivo: esempi pronti (energia, budget, app), layout con slider (spessore, distanza, altezza, allineamento), palette moderne o personalizzate, focus al tocco su un nodo, tooltip, valori su nodi e flussi, export PNG/JPEG/SVG. Ottimizzato per iPhone.",
+    "title": "Sankey Studio — diagrammi di flusso",
+    "description": "Sankey Studio in stile liquid glass: diagrammi di flusso dal vivo con esempi pronti, layout e palette personalizzabili, focus su nodo da mouse o tastiera, tooltip, valori, export PNG/JPEG/SVG, persistenza locale, tema chiaro/scuro, EN/IT e PWA offline con d3 vendorizzato.",
     "href": "projects/sankey/index.html",
     "emoji": "🌊",
     "badge": "Visual / Data",
@@ -202,8 +193,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "morse-converter",
-    "title": "Morse Converter",
-    "description": "Convertitore Morse moderno: conversione live, decodifica anche senza spazi, player audio con WPM/frequenza/volume, oscilloscopio, export WAV e TXT, tabella filtrabile e allenamento con flashcard, dettato e speed run. PWA offline EN/IT.",
+    "title": "Morse Studio — Liquid Glass",
+    "description": "Morse Studio in stile liquid glass: conversione live EN/IT, decodifica senza spazi, player audio con forma d’onda e MediaSession, oscilloscopio ottimizzato, statistiche segnale, export WAV/TXT, tabella filtrabile, flashcard/dettato/speed run, preferiti e cronologia gestibili. PWA offline.",
     "href": "projects/morse/index.html",
     "emoji": "🔤",
     "badge": "Utility",
@@ -216,15 +207,6 @@ const PROJECTS_DATA = [
     "href": "projects/longest-midi/index.html",
     "emoji": "🎵",
     "badge": "Audio / Tool",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "universal-reader",
-    "title": "Universal Reader",
-    "description": "Text-to-speech tool for EPUBs.",
-    "href": "projects/reader/index.html",
-    "emoji": "🗣️",
-    "badge": "Accessibility",
     "badgeColor": "#00d4ff"
   },
   {
@@ -265,8 +247,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "sierpinski-explorer",
-    "title": "Sierpinski Explorer",
-    "description": "Fractal Observatory: 11 frattali con parametri creativi (skew, twist, jitter, simmetria, glow), chaos game potenziato, render neon con blend, animazione, export PNG/SVG, preset e UI mobile. PWA offline EN/IT.",
+    "title": "Fractal Observatory — Sierpinski & Friends",
+    "description": "Fractal Observatory in stile liquid glass: 11 frattali con parametri creativi, rendering neon batched e on-demand con cache e glow budget, qualità Auto/Alta/Media/Bassa, camera mouse/touch/tastiera, chaos game incrementale con pausa, preferiti, preset, export PNG/SVG, tema chiaro/scuro e PWA offline EN/IT.",
     "href": "projects/sierpinski/index.html",
     "emoji": "📐",
     "badge": "Math",
@@ -319,8 +301,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "rock-paper-scissors",
-    "title": "Rock Paper Scissors",
-    "description": "Challenge the AI with gestures.",
+    "title": "Rock Paper Scissors — Gesture AI",
+    "description": "Play Rock Paper Scissors with your hand against a local MediaPipe hand model: GPU→CPU inference, real progress loader with cached model, rotation-invariant gesture recognition, adaptive AI and liquid-glass HUD. EN/IT, offline ready, no uploads.",
     "href": "projects/rock-paper-scissors/index.html",
     "emoji": "✊",
     "badge": "Game",
@@ -392,7 +374,7 @@ const PROJECTS_DATA = [
   {
     "id": "royal-derby-sim",
     "title": "Royal Derby Sim",
-    "description": "The Royal Derby — corse ippiche in stile regale inglese con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con jockey e silks, classifica stagionale e un fotofinish 3D in replay con Three.js. Interfaccia bilingue IT/EN, audio e export PNG.",
+    "description": "The Royal Derby — Tartan Meeting: corse ippiche britanniche in stile tartan con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con ritratti e cavalli 3D modellati in Blender, fotofinish con tribuna tartan, classifica stagionale, audio, export PNG, IT/EN e PWA offline.",
     "href": "projects/horse-simulator/index.html",
     "emoji": "🏇",
     "badge": "Sim · 3D",
@@ -490,12 +472,12 @@ const PROJECTS_DATA = [
   },
   {
     "id": "e-commerce-platform",
-    "title": "E-Commerce Platform",
-    "description": "Demo e-commerce vanilla: catalogo prodotti, carrello e checkout con persistenza in localStorage.",
+    "title": "Matcha Gacha — Idle Shop & Chaos Chests",
+    "description": "Gioco idle e gacha stile matcha con asset Blender 3D: prepara monete, compra 204 oggetti in 17 categorie, apri bauli con probabilità e pietà, gestisci ordini, offerte e guadagni offline, e sblocca la CHAOS MODE con persone, aziende, nazioni, pianeti, follia, universi e multiversi. PWA offline EN/IT.",
     "href": "projects/ecommerce/index.html",
-    "emoji": "🛒",
-    "badge": "E-Commerce",
-    "badgeColor": "#00d4ff"
+    "emoji": "🍵",
+    "badge": "Idle · Gacha",
+    "badgeColor": "#8fe07a"
   },
   {
     "id": "ios-file-manager",
@@ -599,8 +581,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "pi-pwa-wrapper",
-    "title": "Pi Agent PWA — browser wrapper",
-    "description": "A PWA shell around the Pi coding agent: streaming chat with tools (read/bash/edit), thinking blocks, model switching, image attachments and extension dialogs. Run the included Node server (npm install && npm start) so the agent can work in your workspaces; install the app for a standalone window.",
+    "title": "Pi Agents Studio — Pi PWA wrapper",
+    "description": "Pi Agents Studio: a PWA shell around the Pi coding agent with streaming chat, tools, thinking, models and extension dialogs plus a mobile console for Faro Studio pi-agents — 24 agents, editable memory/logs, playbook dependency graphs, runs, model telemetry and Studio Director kickoff. Run the included Node bridge (npm install && npm start) on a machine with pi; install the PWA for a standalone mobile window.",
     "href": "projects/pi-pwa-wrapper/public/index.html",
     "emoji": "🤖",
     "badge": "AI / PWA",

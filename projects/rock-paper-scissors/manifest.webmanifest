@@ -1,22 +1,30 @@
 {
   "id": "./",
-  "name": "Rock Paper Scissors vs AI",
-  "short_name": "Rock Paper Scissor",
+  "name": "Rock Paper Scissors — Gesture AI",
+  "short_name": "RPS Gesture",
+  "description": "Play Rock Paper Scissors with your hand against a local MediaPipe vision model: liquid-glass HUD, cached model, offline ready, no uploads.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["games", "entertainment", "utilities"],
   "icons": [
     {
       "src": "../../assets/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "../../assets/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "../../assets/icon-512-maskable.png",

@@ -1,166 +1,227 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-skin="lab">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0e1c33">
-  <meta name="description" content="The Royal Derby — simulatore di corse ippiche con scommesse, meteo, ippodromi britannici e fotofinish 3D in replay.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d2b23">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="The Royal Derby — simulatore di corse ippiche in stile tartan britannico: scommesse, meteo, ippodromi, paddock con cavalli Blender e fotofinish 3D.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/">
-  <title>The Royal Derby — Horse Racing Simulator</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/app.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Royal Derby — Tartan Meeting">
+  <meta property="og:description" content="Corse ippiche britanniche con scommesse, paddock e fotofinish 3D con cavalli modellati in Blender.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/icons/icon-512.png">
+  <title>The Royal Derby — Tartan Meeting</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Royal Derby">
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-  <!-- ══════════ masthead ══════════ -->
-  <header class="masthead">
-    <div class="crest" aria-hidden="true">♛</div>
-    <div class="titles">
-      <h1 data-i18n="app.title">THE ROYAL DERBY</h1>
-      <small data-i18n="app.subtitle">HORSERACING SIMULATOR · LIVE SEASON</small>
-    </div>
-    <div class="header-pills">
-      <span class="pill gold"><span data-i18n="header.meeting">Meeting</span>: <b id="meetingName">Ascot</b></span>
-      <span class="pill" id="weatherPill">☀️ Sunshine</span>
-      <span class="pill" id="groundPill">Good</span>
-      <span class="pill"><span data-i18n="header.wallet">Treasury</span>: <b id="walletAmt">€500</b></span>
-      <button class="icon-btn" id="soundToggle" title="Sound" aria-label="Sound">🔊</button>
-      <button class="icon-btn" id="langToggle" title="Language" aria-label="Language">🇮🇹 IT</button>
-    </div>
-  </header>
+  <div class="rd-ambient" aria-hidden="true">
+    <span class="rd-ambient__glow rd-ambient__glow--gold"></span>
+    <span class="rd-ambient__glow rd-ambient__glow--green"></span>
+    <span class="rd-ambient__tartan"></span>
+    <span class="rd-ambient__grain"></span>
+  </div>
 
-  <main class="layout">
-    <!-- ══ the course ══ -->
-    <section class="card course-card" aria-label="The course">
-      <div class="course-head">
-        <h2>The Course</h2>
-        <span id="courseNote">The Royal Meeting</span>
+  <header
+    data-project-shell
+    data-title="The Royal Derby"
+    data-heading="div"
+    data-id="royal-derby-sim"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="rd-app" data-app="royal-derby-sim">
+    <!-- ══════════ masthead ══════════ -->
+    <header class="masthead">
+      <div class="crest" aria-hidden="true">
+        <img src="./icon.svg" alt="">
       </div>
-      <div class="track-wrap" id="trackWrap">
-        <canvas id="trackCanvas" aria-label="Horse race track"></canvas>
-        <div id="countdown">3</div>
-        <div id="banner">FINAL FURLONG</div>
+      <div class="titles">
+        <p class="eyebrow"><span data-i18n="app.eyebrow">EST. 1780 · BRITISH TURF</span></p>
+        <h1 data-i18n="app.title">THE ROYAL DERBY</h1>
+        <small data-i18n="app.subtitle">HORSERACING SIMULATOR · TARTAN MEETING</small>
       </div>
-    </section>
+      <div class="header-pills">
+        <span class="pill gold"><span class="pill__k" data-i18n="header.meeting">Meeting</span><b id="meetingName">Ascot</b></span>
+        <span class="pill" id="weatherPill">☀️ Sunshine</span>
+        <span class="pill" id="groundPill">Good</span>
+        <span class="pill gold"><span class="pill__k" data-i18n="header.wallet">Treasury</span><b id="walletAmt">€500</b></span>
+        <button class="icon-btn" id="soundToggle" type="button" data-i18n-title="ui.sound" data-i18n-aria="ui.sound" title="Audio" aria-label="Audio">🔊</button>
+      </div>
+    </header>
 
-    <!-- ══ the enclosure ══ -->
-    <section class="card enclosure" aria-label="The Enclosure">
-      <nav class="tabs">
-        <button class="tab on" data-tab="racing" data-i18n="nav.racing">RACING</button>
-        <button class="tab" data-tab="paddock" data-i18n="nav.paddock">PADDOCK</button>
-        <button class="tab" data-tab="results" data-i18n="nav.results">RESULTS</button>
-        <button class="tab" data-tab="season" data-i18n="nav.season">SEASON</button>
-      </nav>
+    <div class="rd-ribbon" aria-hidden="true"><span></span></div>
 
-      <div class="panel on" id="tab-racing">
-        <div class="box">
-          <h3 data-i18n="bet.title">Betting Slip</h3>
-          <div class="bet-types" id="betTypes"></div>
-          <div class="stakes" id="stakeChips" style="margin-top:10px">
-            <button class="stake" data-v="5">€5</button>
-            <button class="stake" data-v="10">€10</button>
-            <button class="stake" data-v="25">€25</button>
-            <button class="stake on" data-v="50">€50</button>
-            <button class="stake" data-v="100">€100</button>
+    <div class="layout">
+      <!-- ══ the course ══ -->
+      <section class="card course-card" aria-labelledby="courseTitle">
+        <div class="course-head">
+          <div>
+            <p class="card-kicker" data-i18n="course.kicker">THE TARTAN MEETING</p>
+            <h2 id="courseTitle" data-i18n="course.title">The Course</h2>
           </div>
-          <div class="slip" id="slipList" style="margin-top:10px"></div>
-          <p class="hint" id="betHint">Pick a bet type, back a horse, then press START.</p>
+          <span class="racecard-tag" id="courseNote">The Royal Meeting</span>
         </div>
-        <div class="box">
-          <h3>Leaderboard</h3>
-          <div id="lbList"></div>
+        <div class="track-wrap" id="trackWrap">
+          <canvas id="trackCanvas" aria-label="Horse race track"></canvas>
+          <div id="countdown">3</div>
+          <div id="banner">FINAL FURLONG</div>
         </div>
-        <div class="box">
-          <h3>Live Commentary</h3>
-          <div class="feed" id="feed"></div>
+        <div class="course-foot">
+          <span class="foot-tag" data-i18n="course.foot">Ascot · Epsom · Newmarket</span>
+          <span class="foot-tag foot-tag--gold" data-i18n="course.turf">Turf · 8 runners · Photo finish 3D</span>
         </div>
-      </div>
+      </section>
 
-      <div class="panel" id="tab-paddock">
-        <div class="box">
-          <h3>The Paddock</h3>
-          <div id="stableList"></div>
-        </div>
-      </div>
+      <!-- ══ the enclosure ══ -->
+      <section class="card enclosure" aria-label="The Enclosure">
+        <nav class="tabs" role="tablist">
+          <button class="tab on" type="button" data-tab="racing" data-i18n="nav.racing">RACING</button>
+          <button class="tab" type="button" data-tab="paddock" data-i18n="nav.paddock">PADDOCK</button>
+          <button class="tab" type="button" data-tab="results" data-i18n="nav.results">RESULTS</button>
+          <button class="tab" type="button" data-tab="season" data-i18n="nav.season">SEASON</button>
+        </nav>
 
-      <div class="panel" id="tab-results">
-        <div class="box">
-          <h3 data-i18n="result.title">The Verdict</h3>
-          <div id="resultsList"></div>
-          <div class="net" id="resNetPanel"></div>
+        <div class="panel on" id="tab-racing">
+          <div class="box">
+            <h3 data-i18n="bet.title">Betting Slip</h3>
+            <div class="bet-types" id="betTypes"></div>
+            <div class="stakes" id="stakeChips" style="margin-top:10px">
+              <button class="stake" type="button" data-v="5">€5</button>
+              <button class="stake" type="button" data-v="10">€10</button>
+              <button class="stake" type="button" data-v="25">€25</button>
+              <button class="stake on" type="button" data-v="50">€50</button>
+              <button class="stake" type="button" data-v="100">€100</button>
+            </div>
+            <div class="slip" id="slipList" style="margin-top:10px"></div>
+            <p class="hint" id="betHint">Pick a bet type, back a horse, then press START.</p>
+          </div>
+          <div class="box">
+            <h3 data-i18n="board.title">Leaderboard</h3>
+            <div id="lbList"></div>
+          </div>
+          <div class="box">
+            <h3 data-i18n="feed.title">Live Commentary</h3>
+            <div class="feed" id="feed"></div>
+          </div>
         </div>
-      </div>
 
-      <div class="panel" id="tab-season">
-        <div class="box">
-          <h3 data-i18n="season.title">Season standings</h3>
-          <div id="seasonList"></div>
+        <div class="panel" id="tab-paddock">
+          <div class="box">
+            <h3 data-i18n="paddock.title">The Paddock</h3>
+            <div id="stableList"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="tab-results">
+          <div class="box">
+            <h3 data-i18n="result.title">The Verdict</h3>
+            <div id="resultsList"></div>
+            <div class="net" id="resNetPanel"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="tab-season">
+          <div class="box">
+            <h3 data-i18n="season.title">Season standings</h3>
+            <div id="seasonList"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn primary" id="startBtn" type="button">▶ <span data-i18n="race.start">START RACE</span></button>
+      <button class="btn" id="resetBtn" type="button">↺ <span data-i18n="race.reset">Reset</span></button>
+      <button class="btn gold-outline" id="clearBetsBtn" type="button">✕ <span data-i18n="bet.clear">Clear bets</span></button>
+    </div>
+
+    <!-- ══════════ result modal ══════════ -->
+    <div class="modal" id="resultModal">
+      <div class="box certificate">
+        <div class="certificate__ribbon" aria-hidden="true"></div>
+        <p class="certificate__kicker" data-i18n="result.certificate">ROYAL MEETING · OFFICIAL VERDICT</p>
+        <h2 id="resTitle">THE VERDICT</h2>
+        <div class="winner-line">
+          <img id="resPortrait" class="winner-portrait" alt="">
+          <div class="final" id="resWinner">—</div>
+        </div>
+        <div class="sub" id="resTime">—</div>
+        <div class="verdict" id="resVerdict"></div>
+        <div id="resList" style="margin-top:12px"></div>
+        <div class="net" id="resNet"></div>
+        <div class="actions">
+          <button class="btn gold-outline" id="replayBtn" type="button">▷ <span data-i18n="result.replay">Replay</span></button>
+          <button class="btn" id="exportBtn" type="button">⇩ <span data-i18n="ui.export">Export PNG</span></button>
+          <button class="btn primary" id="againBtn" type="button">↻ <span data-i18n="result.again">Another race</span></button>
+        </div>
+        <div class="seal" aria-hidden="true"><span>RD</span></div>
+      </div>
+    </div>
+
+    <!-- ══════════ photo finish 3D ══════════ -->
+    <section id="finishPanel" aria-label="3D photo finish replay">
+      <div class="finish-card">
+        <div class="finish-head">
+          <div>
+            <p class="card-kicker" data-i18n="finish.kicker">BLENDER HORSES · SLOW MOTION</p>
+            <h2><span data-i18n="ui.photoFinish">PHOTO FINISH</span> · 3D</h2>
+          </div>
+          <button class="btn" id="replayClose" type="button">✕ <span data-i18n="ui.close">Close</span></button>
+        </div>
+        <div class="finish-stage">
+          <canvas id="finishCanvas"></canvas>
+          <span class="finish-badge" data-i18n="finish.badge">TARTAN GRANDSTAND</span>
+        </div>
+        <div class="replay-controls">
+          <button class="btn primary" id="replayPlay" type="button">❚❚</button>
+          <label for="replaySpeed" data-i18n="ui.speed">Speed</label>
+          <select id="replaySpeed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5" selected>0.5×</option>
+            <option value="1">1×</option>
+          </select>
+          <label for="replayAngle" data-i18n="ui.camera">Camera</label>
+          <select id="replayAngle">
+            <option value="front" selected data-i18n="ui.angle.front">Grandstand</option>
+            <option value="low" data-i18n="ui.angle.low">Low</option>
+            <option value="trackside" data-i18n="ui.angle.trackside">Trackside</option>
+            <option value="aerial" data-i18n="ui.angle.aerial">Aerial</option>
+          </select>
+          <input id="replayProgress" type="range" min="0" max="100" value="0" aria-label="Replay position">
         </div>
       </div>
     </section>
   </main>
 
-  <div class="action-bar">
-    <button class="btn primary" id="startBtn">🏇 START RACE</button>
-    <button class="btn" id="resetBtn">🔄 Reset</button>
-    <button class="btn gold-outline" id="clearBetsBtn">🧹 Clear bets</button>
-  </div>
-
-  <!-- ══════════ result modal ══════════ -->
-  <div class="modal" id="resultModal">
-    <div class="box">
-      <h2 id="resTitle">THE VERDICT</h2>
-      <div class="final" id="resWinner">—</div>
-      <div class="sub" id="resTime">—</div>
-      <div class="verdict" id="resVerdict"></div>
-      <div id="resList" style="margin-top:12px"></div>
-      <div class="net" id="resNet"></div>
-      <div class="actions">
-        <button class="btn gold-outline" id="replayBtn">🎬 Replay</button>
-        <button class="btn" id="exportBtn">🖼 Export PNG</button>
-        <button class="btn primary" id="againBtn">🔁 Another race</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══════════ photo finish 3D ══════════ -->
-  <section id="finishPanel" aria-label="3D photo finish replay">
-    <div class="finish-head">
-      <h2>PHOTO FINISH · 3D</h2>
-      <button class="btn" id="replayClose">✕ Close</button>
-    </div>
-    <canvas id="finishCanvas"></canvas>
-    <div class="replay-controls">
-      <button class="btn primary" id="replayPlay">❚❚</button>
-      <label for="replaySpeed">Speed</label>
-      <select id="replaySpeed">
-        <option value="0.25">0.25×</option>
-        <option value="0.5" selected>0.5×</option>
-        <option value="1">1×</option>
-      </select>
-      <label for="replayAngle">Camera</label>
-      <select id="replayAngle">
-        <option value="front" selected>Head-on</option>
-        <option value="low">Low</option>
-        <option value="aerial">Aerial</option>
-      </select>
-      <input id="replayProgress" type="range" min="0" max="100" value="0" aria-label="Replay position">
-    </div>
-  </section>
-
   <script type="importmap">
   {"imports":{
-    "three":"https://unpkg.com/three@0.170.0/build/three.module.js",
-    "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
   }}
   </script>
+  <script src="../_shared/shell.js" defer></script>
   <script type="module" src="./js/main.js"></script>
-  <script src="../../top_buttons.js" defer></script>
-  <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {}); });
+    }
+  </script>
 </body>
 </html>

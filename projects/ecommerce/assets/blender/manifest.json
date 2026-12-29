@@ -1,0 +1,115 @@
+{
+  "chests": [
+    {
+      "tier": "bamboo",
+      "state": "closed",
+      "file": "assets/blender/chests/bamboo-closed.webp"
+    },
+    {
+      "tier": "bamboo",
+      "state": "open",
+      "file": "assets/blender/chests/bamboo-open.webp"
+    },
+    {
+      "tier": "ceramic",
+      "state": "closed",
+      "file": "assets/blender/chests/ceramic-closed.webp"
+    },
+    {
+      "tier": "ceramic",
+      "state": "open",
+      "file": "assets/blender/chests/ceramic-open.webp"
+    },
+    {
+      "tier": "jade",
+      "state": "closed",
+      "file": "assets/blender/chests/jade-closed.webp"
+    },
+    {
+      "tier": "jade",
+      "state": "open",
+      "file": "assets/blender/chests/jade-open.webp"
+    },
+    {
+      "tier": "golden",
+      "state": "closed",
+      "file": "assets/blender/chests/golden-closed.webp"
+    },
+    {
+      "tier": "golden",
+      "state": "open",
+      "file": "assets/blender/chests/golden-open.webp"
+    },
+    {
+      "tier": "chaos",
+      "state": "closed",
+      "file": "assets/blender/chests/chaos-closed.webp"
+    },
+    {
+      "tier": "chaos",
+      "state": "open",
+      "file": "assets/blender/chests/chaos-open.webp"
+    }
+  ],
+  "items": [
+    {
+      "kind": "chawan",
+      "file": "assets/blender/items/item-chawan.webp"
+    },
+    {
+      "kind": "chasen",
+      "file": "assets/blender/items/item-chasen.webp"
+    },
+    {
+      "kind": "boba",
+      "file": "assets/blender/items/item-boba.webp"
+    },
+    {
+      "kind": "dorayaki",
+      "file": "assets/blender/items/item-dorayaki.webp"
+    },
+    {
+      "kind": "teapot",
+      "file": "assets/blender/items/item-teapot.webp"
+    },
+    {
+      "kind": "luckycat",
+      "file": "assets/blender/items/item-luckycat.webp"
+    },
+    {
+      "kind": "lantern",
+      "file": "assets/blender/items/item-lantern.webp"
+    },
+    {
+      "kind": "bonsai",
+      "file": "assets/blender/items/item-bonsai.webp"
+    },
+    {
+      "kind": "planet",
+      "file": "assets/blender/items/item-planet.webp"
+    },
+    {
+      "kind": "multiverse",
+      "file": "assets/blender/items/item-multiverse.webp"
+    }
+  ],
+  "turntable": [
+    "assets/blender/turntable/chest-00.webp",
+    "assets/blender/turntable/chest-01.webp",
+    "assets/blender/turntable/chest-02.webp",
+    "assets/blender/turntable/chest-03.webp",
+    "assets/blender/turntable/chest-04.webp",
+    "assets/blender/turntable/chest-05.webp",
+    "assets/blender/turntable/chest-06.webp",
+    "assets/blender/turntable/chest-07.webp",
+    "assets/blender/turntable/chest-08.webp",
+    "assets/blender/turntable/chest-09.webp",
+    "assets/blender/turntable/chest-10.webp",
+    "assets/blender/turntable/chest-11.webp"
+  ],
+  "hero": "assets/blender/hero.webp",
+  "og": "assets/blender/og.webp",
+  "model": "models3d/matcha-chest.glb",
+  "quick": false,
+  "blender": "5.3.1"
+}

@@ -1,7 +1,7 @@
 {
   "name": "pi-pwa-wrapper",
-  "version": "0.1.0",
-  "description": "A PWA shell for the Pi coding agent: stream pi --mode rpc into a browser chat with tools, thinking, extension dialogs, model switching and workspace selection.",
+  "version": "0.2.0",
+  "description": "Pi Agents Studio — a PWA shell around the Pi coding agent: streaming chat with tools plus a mobile-friendly console for Faro Studio pi-agents, memory, dependencies, playbooks and run telemetry.",
   "type": "module",
   "main": "server/index.js",
   "scripts": {
@@ -9,7 +9,8 @@
     "dev": "node server/index.js",
     "icons": "node scripts/make-icons.mjs",
     "test:bridge": "node scripts/smoke.mjs",
-    "test:ext": "node scripts/smoke-ext.mjs"
+    "test:ext": "node scripts/smoke-ext.mjs",
+    "test:studio": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -19,17 +20,20 @@
   },
   "keywords": [
     "pi",
+    "pi-agents",
     "pwa",
     "agent",
+    "multiagent",
     "rpc",
     "coding",
-    "chat"
+    "chat",
+    "studio"
   ],
   "license": "MIT",
   "versioning": {
     "id": "pi-pwa-wrapper",
     "type": "project",
     "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "releaseDate": "2026-12-29"
   }
 }

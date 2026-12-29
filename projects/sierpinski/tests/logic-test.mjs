@@ -16,7 +16,8 @@ globalThis.document = { documentElement: { lang: '' }, querySelectorAll: () => [
 const f = await import(join(ROOT, 'js/fractal.js'));
 const { seeded, hashSeed } = await import(join(ROOT, 'js/rng.js'));
 const storage = await import(join(ROOT, 'js/storage.js'));
-const { STR, FORMS, PRESETS, PALETTES, DEFAULT_SETTINGS } = await import(join(ROOT, 'js/config.js'));
+const i18n = await import(join(ROOT, 'js/i18n.js'));
+const { STR, FORMS, PRESETS, PALETTES, DEFAULT_SETTINGS, QUALITIES } = await import(join(ROOT, 'js/config.js'));
 
 let passed = 0, total = 0;
 const cases = [];
@@ -136,6 +137,80 @@ run('manifest has icons and correct scope', () => {
   const m = JSON.parse(readFileSync(join(ROOT, 'manifest.webmanifest'), 'utf8'));
   eq(m.scope, './');
   ok(m.icons.length >= 2);
+});
+
+
+// ---- performance primitives & extended config ----
+run('chaosBatch matches the chaosStep sequence', () => {
+  const a = f.newChaos(77);
+  const rngA = seeded(123);
+  const expected = [];
+  for (let i = 0; i < 200; i++) {
+    const p = f.chaosStep(a, { verts: 5, pull: 63, noRepeat: true, rng: rngA });
+    if (a.count > 16) expected.push(p);
+  }
+  const b = f.newChaos(77);
+  const out = [];
+  f.chaosBatch(b, { verts: 5, pull: 63, noRepeat: true, rng: seeded(123) }, 200, out);
+  eq(b.count, 200);
+  eq(out.length, expected.length);
+  eq(out.length, 184);
+  eq(JSON.stringify(out), JSON.stringify(expected));
+  eq(JSON.stringify(b.vertices), JSON.stringify(a.vertices));
+  const chunked = f.newChaos(77);
+  const out2 = [];
+  f.chaosBatch(chunked, { verts: 5, pull: 63, noRepeat: true, rng: seeded(123) }, 100, out2);
+  f.chaosBatch(chunked, { verts: 5, pull: 63, noRepeat: true, rng: seeded(123) }, 100, out2);
+  ok(chunked.count === 200 && out2.length > 0);
+});
+
+run('maxDepthFor caps each exponential form below MAX_ITEMS', () => {
+  eq(f.maxDepthFor('tri'), 10);
+  eq(f.maxDepthFor('carpet'), 5);
+  eq(f.maxDepthFor('vicsek'), 6);
+  eq(f.maxDepthFor('dust'), 7);
+  eq(f.maxDepthFor('tsquare'), 7);
+  eq(f.maxDepthFor('koch'), 7);
+  eq(f.maxDepthFor('htree'), 7);
+  eq(f.maxDepthFor('ftree'), 15);
+  eq(f.maxDepthFor('dragon'), null);
+  ok(Math.pow(3, f.maxDepthFor('tri')) <= f.MAX_ITEMS);
+  ok(Math.pow(8, f.maxDepthFor('carpet')) <= f.MAX_ITEMS);
+});
+
+run('quality settings exist and are sanitized', () => {
+  ok(QUALITIES.includes('auto') && QUALITIES.includes('high') && QUALITIES.includes('medium') && QUALITIES.includes('low'));
+  eq(DEFAULT_SETTINGS.quality, 'auto');
+  const clean = storage.sanitizeSettings({ quality: 'ultra', palette: 'nope', glow: 99, symmetry: 0, blend: 'weird', bg: 'void' });
+  eq(clean.quality, 'auto');
+  eq(clean.palette, 'neon');
+  eq(clean.glow, 40);
+  eq(clean.symmetry, 1);
+  eq(clean.blend, 'lighter');
+  eq(clean.bg, 'stars');
+  const kept = storage.sanitizeSettings({ quality: 'low', palette: 'ice', glow: -5, symmetry: 99 });
+  eq(kept.quality, 'low');
+  eq(kept.palette, 'ice');
+  eq(kept.glow, 0);
+  eq(kept.symmetry, 12);
+});
+
+run('i18n prefers pf.lang and falls back to stored lang', () => {
+  store.set('pf.lang', 'it');
+  store.set('lang', 'en');
+  eq(i18n.detect(), 'it');
+  store.delete('pf.lang');
+  eq(i18n.detect(), 'en');
+  store.set('pf.lang', 'zz');
+  store.delete('lang');
+  store.delete('site_lang');
+  store.delete('pf.fractal.lang');
+  eq(i18n.detect(), 'en');
+});
+run('form names are localized', () => {
+  FORMS.forEach(form => {
+    ok(form.names && form.names.en && form.names.it, form.id);
+  });
 });
 
 for (const [n, fn] of cases) { total++; if (test(n, fn)) passed++; }

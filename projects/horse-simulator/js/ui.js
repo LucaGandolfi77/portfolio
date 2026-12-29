@@ -3,6 +3,7 @@
  */
 
 import { BET_TYPES } from './sim.js';
+import { coatForHorse } from './coats.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) =>
@@ -10,11 +11,13 @@ const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c
 
 export function renderMeeting(race, t) {
   if (!race) return;
-  $('meetingName').textContent = race.course.name + ' · ' + race.course.note;
-  $('weatherPill').textContent = race.weather.label + ' ' + weatherIcon(race.weather.id);
+  $('meetingName').textContent = race.course.name;
+  const note = $('courseNote');
+  if (note) note.textContent = race.course.note;
+  $('weatherPill').textContent = t('weather.' + race.weather.id) + ' ' + weatherIcon(race.weather.id);
   $('groundPill').textContent = t('ground.' + race.ground.id) + ' ' + groundIcon(race.ground.id);
 }
-function weatherIcon(id) { return ({ sun: '☀️', cloud: '☁️', rain: '🌧️', wind: '🌬️' })[id] || '☀️'; }
+function weatherIcon(id) { return ({ sun: '☀', cloud: '☁', rain: '☂', wind: '≈' })[id] || '☀'; }
 function groundIcon(id) { return ({ firm: '🟢', good: '🟡', soft: '🟠', heavy: '🔴' })[id] || ''; }
 
 export function renderBoard(race, bets, betType, t, onBack) {
@@ -63,13 +66,20 @@ export function renderStable(horses, profile, t, onRename, onColor, silks) {
   if (!list) return;
   list.innerHTML = horses.map((horse) => {
     const career = profile.career[horse.id] || {};
+    const coat = coatForHorse(horse.id);
     const bar = (value) => '<div class="sbar"><i style="width:' + Math.round(Math.min(1, Math.max(0, value)) * 100) + '%"></i></div>';
     return `<div class="hcard">
-      <div class="silk big" style="--silk:${horse.color}"></div>
+      <div class="portrait-wrap">
+        <img class="horse-portrait" src="${coat.portrait}" alt="${esc(t('horse.portraitAlt', { name: horse.name }))}" loading="lazy" width="96" height="96">
+        <span class="silk big" style="--silk:${horse.color}" title="${esc(t('horse.silk'))}"></span>
+      </div>
       <div class="info">
-        <input class="rename" data-id="${horse.id}" value="${esc(horse.name)}" maxlength="22" aria-label="Horse name">
+        <div class="hcard__top">
+          <input class="rename" data-id="${horse.id}" value="${esc(horse.name)}" maxlength="22" aria-label="Horse name">
+          <span class="coat-tag">${esc(t('coat.' + coat.id))}</span>
+        </div>
         <div class="jockey-line">${esc(t('horse.jockey'))}: <b>${esc(horse.jockey)}</b></div>
-        <div class="swatches">${silks.map((color) => `<button class="sw ${color === horse.color ? 'on' : ''}" data-id="${horse.id}" data-color="${color}" style="--silk:${color}" aria-label="Silk ${color}"></button>`).join('')}</div>
+        <div class="swatches">${silks.map((color) => `<button class="sw ${color === horse.color ? 'on' : ''}" type="button" data-id="${horse.id}" data-color="${color}" style="--silk:${color}" aria-label="Silk ${color}"></button>`).join('')}</div>
         <div class="stats">
           <div><span>${esc(t('horse.speed'))}</span><b>${Math.round(horse.baseSpeed)}</b>${bar(horse.baseSpeed / 100)}</div>
           <div><span>${esc(t('horse.accel'))}</span><b>${Math.round(horse.accel)}</b>${bar(horse.accel / 28)}</div>
@@ -84,6 +94,7 @@ export function renderStable(horses, profile, t, onRename, onColor, silks) {
   }).join('');
   list.querySelectorAll('.rename').forEach((input) => input.addEventListener('change', () => onRename(input.dataset.id, input.value.trim())));
   list.querySelectorAll('.sw').forEach((button) => button.addEventListener('click', () => onColor(button.dataset.id, button.dataset.color)));
+  list.querySelectorAll('.horse-portrait').forEach((img) => img.addEventListener('error', () => { img.hidden = true; }));
 }
 
 export function renderResults(race, settlements, net, margin, t) {

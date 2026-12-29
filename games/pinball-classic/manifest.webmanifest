@@ -1,28 +1,17 @@
 {
   "id": "./",
-  "name": "Space Cadet Pinball (Classic)",
-  "short_name": "Space Cadet Pinbal",
+  "name": "Pinball Classic 3D — Glass Cabinet",
+  "short_name": "Pinball 3D",
+  "description": "Quattro tavoli pinball 3D costruiti in Blender con regole, bonus e mosse uniche: Orbital Cadet, Clockwork Alchemist, Abyssal Pearl e Vinyl Rush. Vetro liquido, PWA offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "lang": "it",
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

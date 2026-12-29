@@ -3,6 +3,7 @@
  */
 
 const TAU = Math.PI * 2;
+const TARTAN = ['#7a1f2b', '#123c2d', '#d5b24c', '#f0e6d2', '#1a2f52', '#c9475d'];
 
 export function createTrack(canvas) {
   const ctx = canvas.getContext('2d');
@@ -44,7 +45,7 @@ export function createTrack(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  function drawHorse(horse, x, y, angle, isBet, isLeader, selected) {
+  function drawHorse(horse, x, y, angle, isBet, isLeader, selected, showLabel) {
     const s = Math.min(w, h) / 34;
     const scale = 0.85 + horse.progress * 0.1;
     ctx.save();
@@ -101,11 +102,13 @@ export function createTrack(canvas) {
     ctx.restore();
 
     // label
-    ctx.font = (isBet ? '700 10px' : '600 9px') + ' Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isBet ? '#ffe9a8' : 'rgba(255,250,235,.9)';
-    ctx.fillText(horse.name.length > 13 ? horse.name.slice(0, 12) + '…' : horse.name, x, y - s * 2.5);
-    if (isLeader) {
+    if (showLabel) {
+      ctx.font = (isBet ? '700 10px' : '600 9px') + ' Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isBet ? '#ffe9a8' : 'rgba(255,250,235,.9)';
+      ctx.fillText(horse.name.length > 13 ? horse.name.slice(0, 12) + '…' : horse.name, x, y - s * 2.5);
+    }
+    if (isLeader && showLabel) {
       ctx.fillStyle = '#d4af37'; ctx.font = '700 10px Georgia, serif';
       ctx.fillText('★ LEADER', x, y - s * 3.6);
     }
@@ -145,23 +148,50 @@ export function createTrack(canvas) {
       ctx.strokeStyle = 'rgba(255,246,224,.2)'; ctx.lineWidth = i === lanes ? 2 : 1; ctx.stroke();
     }
 
-    // ringhiera esterna e tribune
-    ctx.strokeStyle = 'rgba(246,238,216,.55)'; ctx.lineWidth = 1.5;
+    // ringhiera esterna, bunting tartan e tribune
+    ctx.strokeStyle = 'rgba(246,238,216,.6)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.rX * 1.04, g.rY * 1.07, 0, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(12,27,48,.55)';
-    for (let i = 0; i < 26; i += 1) {
-      const a = (i / 26) * TAU;
-      const x = g.cx + Math.cos(a) * g.rX * 1.17;
-      const y = g.cy + Math.sin(a) * g.rY * 1.25;
-      ctx.fillRect(x - 5, y - 5, 10, 10);
+    for (let i = 0; i < 44; i += 1) {
+      const a = (i / 44) * TAU;
+      const x = g.cx + Math.cos(a) * g.rX * 1.075;
+      const y = g.cy + Math.sin(a) * g.rY * 1.115;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = TARTAN[i % TARTAN.length];
+      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = .7; ctx.stroke();
+      ctx.restore();
     }
+    for (let i = 0; i < 30; i += 1) {
+      const a = (i / 30) * TAU;
+      const x = g.cx + Math.cos(a) * g.rX * 1.18;
+      const y = g.cy + Math.sin(a) * g.rY * 1.27;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = 'rgba(10,24,28,.72)';
+      ctx.fillRect(-6, -6, 12, 13);
+      ctx.fillStyle = TARTAN[(i * 2) % TARTAN.length];
+      ctx.fillRect(-4, -8, 8, 4);
+      ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(216,182,90,.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.rX * 1.24, g.rY * 1.34, 0, 0, TAU); ctx.stroke();
 
-    // linea del traguardo a scacchi
+    // linea del traguardo a scacchi con bordo tartan
     const finish = pointOn(0, g, 0.5);
     ctx.save();
     ctx.translate(finish.x, finish.y);
     ctx.rotate(Math.PI / 2);
     const size = Math.max(4, g.rY * 0.09);
+    [-1, 1].forEach((side) => {
+      TARTAN.slice(0, 4).forEach((color, idx) => {
+        ctx.fillStyle = color;
+        const x = side < 0 ? -size * 2.72 + idx * size * 0.18 : size * 2 + idx * size * 0.18;
+        ctx.fillRect(x, -size, size * 0.18, size * 2);
+      });
+    });
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < 4; col += 1) {
         ctx.fillStyle = (row + col) % 2 ? '#1a1a1a' : '#fffaf0';
@@ -169,7 +199,7 @@ export function createTrack(canvas) {
       }
     }
     ctx.restore();
-    ctx.fillStyle = 'rgba(255,250,235,.85)';
+    ctx.fillStyle = 'rgba(255,250,235,.9)';
     ctx.font = '700 9px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText('THE WINNING POST', finish.x + 26, finish.y - 8);
@@ -190,7 +220,8 @@ export function createTrack(canvas) {
         const laneT = (horse.lane + 0.5) / race.horses.length;
         const angle = ((horse.distance % race.distance) / race.distance) * TAU;
         const p = pointOn(angle, g, laneT);
-        drawHorse(horse, p.x, p.y, angle, !!(bets && bets[horse.id]), horse === leader && race.timer > 0, selectedId === horse.id);
+        const isBet = !!(bets && bets[horse.id]);
+        drawHorse(horse, p.x, p.y, angle, isBet, horse === leader && race.timer > 0, selectedId === horse.id, race.timer > 0 || isBet);
         if (race.timer > 0 && Math.random() < 0.12) {
           const key = horse.id + Math.floor(now / 120);
           if (!dust.has(key)) dust.set(key, {
@@ -214,8 +245,10 @@ export function createTrack(canvas) {
 
     // orologio
     if (race && race.timer > 0) {
-      ctx.fillStyle = 'rgba(12,27,48,.72)';
-      ctx.fillRect(10, 10, 86, 26);
+      ctx.fillStyle = 'rgba(9,30,24,.84)';
+      ctx.fillRect(10, 10, 88, 27);
+      ctx.strokeStyle = 'rgba(216,182,90,.75)'; ctx.lineWidth = 1;
+      ctx.strokeRect(10.5, 10.5, 87, 26);
       ctx.fillStyle = '#f6efdd';
       ctx.font = '700 13px ui-monospace, monospace';
       ctx.textAlign = 'left';

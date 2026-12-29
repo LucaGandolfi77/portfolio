@@ -1,7 +1,7 @@
 /* Morse Studio — bootstrap and wiring */
 import { MORSE } from './config.js';
 import { detect, initLang, setLang, getLang, t } from './i18n.js';
-import { profile, save, setSettings, pushHistory, toggleFavorite, isFavorite, setRecord } from './storage.js';
+import { profile, save, setSettings, pushHistory, clearHistory, toggleFavorite, isFavorite, removeFavorite, setRecord, resetRecords } from './storage.js';
 import { encode, decode, autoDecode, validateMorse, stats, durationSeconds, normalizeSymbols } from './codec.js';
 import { buildWav } from './wav.js';
 import { Transmitter } from './audio.js';
@@ -15,12 +15,19 @@ const tx = new Transmitter();
 const viz = new Visualizer($('scope'));
 let converting = false, debounceTimer = null, time = 0;
 let flash = null, dict = null, speed = null;
+let activeTokenIndex = -1;
+let vizDirty = true;
+let scopeRaf = 0;
+let lastDraw = 0;
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function opts() {
   const s = profile.settings;
-  return { wpm: s.wpm, freq: s.freq, volume: s.volume };
+  return { wpm: s.wpm, freq: s.freq, volume: s.volume, waveform: s.waveform || 'sine' };
 }
-function counts() { ui.counts(input.value.length, output.value.length); }
+function counts() { ui.counts(input.value.length, output.value.length); ui.renderStats(output.value); }
+function markDirty() { vizDirty = true; startScope(); }
+function startScope() { if (!scopeRaf && !document.hidden) scopeRaf = requestAnimationFrame(drawScope); }
 function schedule(fn, ms = 180) { clearTimeout(debounceTimer); debounceTimer = setTimeout(fn, ms); }
 
 function toMorse(auto = false) {
@@ -32,6 +39,7 @@ function toMorse(auto = false) {
   converting = false;
   ui.unknownNote(res.unknown);
   counts();
+  markDirty();
   if (!auto) pushHistory(input.value, output.value), ui.renderHistory();
   return res;
 }
@@ -45,15 +53,16 @@ function toText(auto = false) {
   converting = false;
   ui.unknownNote([]);
   counts();
+  markDirty();
   if (!auto) pushHistory(input.value, output.value), ui.renderHistory();
   return res;
 }
 function autoConvert() { schedule(() => { if (output.value) toText(true); else toMorse(true); }); }
 function swap() {
   const a = input.value; input.value = output.value; output.value = a;
-  pushHistory(input.value, output.value); ui.renderHistory(); counts(); ui.status(t('swap'));
+  pushHistory(input.value, output.value); ui.renderHistory(); counts(); markDirty(); ui.status(t('swap'));
 }
-function clear() { input.value = ''; output.value = ''; counts(); ui.unknownNote([]); ui.status(t('clear')); }
+function clear() { input.value = ''; output.value = ''; counts(); ui.unknownNote([]); markDirty(); ui.status(t('clear')); updateFavBtn(); }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); ui.toast(t('copied')); }
   catch (e) {
@@ -68,9 +77,61 @@ async function file(f) {
   const text = await f.text();
   input.value = text; counts(); toMorse(); ui.toast(f.name);
 }
+function updateFavBtn() {
+  const btn = $('favBtn');
+  if (!btn) return;
+  const on = isFavorite({ input: input.value, output: output.value });
+  btn.setAttribute('aria-pressed', String(on));
+  btn.classList.toggle('on', !!on);
+}
 function favorite() {
   const added = toggleFavorite({ input: input.value, output: output.value });
-  ui.toast(added ? t('favorites') : t('clear'));
+  ui.renderFavorites();
+  updateFavBtn();
+  ui.toast(added ? t('favAdded') : t('favRemoved'));
+}
+function restoreFavorite(i) {
+  const f = profile.favorites[i];
+  if (!f) return;
+  input.value = f.input;
+  output.value = f.output;
+  counts();
+  markDirty();
+  updateFavBtn();
+  ui.status(t('history'));
+  ui.toast(t('restore'));
+}
+function removeFavoriteItem(i) {
+  removeFavorite(i);
+  ui.renderFavorites();
+  updateFavBtn();
+  ui.toast(t('favRemoved'));
+}
+function clearHistoryAction() {
+  ui.modal(t('clearHistory'), `<p>${t('confirmClear')}</p>`, [
+    { label: t('cancel') },
+    { label: t('clearHistory'), primary: true, fn: () => { clearHistory(); ui.renderHistory(); ui.toast(t('clearHistory')); } }
+  ]);
+}
+function resetProgressAction() {
+  ui.modal(t('resetProgress'), `<p>${t('resetConfirm')}</p>`, [
+    { label: t('cancel') },
+    { label: t('resetProgress'), primary: true, fn: () => {
+      resetRecords();
+      if (flash) { flash.score = 0; flash.streak = 0; }
+      if (dict) dict.score = 0;
+      if (speed) speed.score = 0;
+      ui.renderTrain(trainData());
+      ui.toast(t('resetProgress'));
+    } }
+  ]);
+}
+function preset(text) {
+  input.value = text;
+  counts();
+  toMorse();
+  saveLast();
+  updateFavBtn();
 }
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -95,9 +156,10 @@ function play() {
   if (tx.isPlaying) tx.resume();
   else tx.play(output.value, opts());
   ui.status(t('playing'));
+  startScope();
 }
-function pause() { tx.pause(); ui.status(t('pause')); }
-function stop() { tx.stop(); ui.status(t('ready')); }
+function pause() { tx.pause(); ui.status(t('pause')); markDirty(); }
+function stop() { tx.stop(); ui.status(t('ready')); markDirty(); }
 function refPlay(ch) {
   tx.stop();
   tx.play(MORSE[ch], opts());
@@ -106,8 +168,20 @@ function refPlay(ch) {
 tx.onProgress = (p, elapsed, total) => {
   ui.status(p >= 1 ? t('ready') : t('playing'));
   $('durationLabel').textContent = `${Math.round(elapsed)}s / ${Math.round(total)}s`;
+  markDirty();
 };
-tx.onEnd = () => { ui.status(t('ready')); $('durationLabel').textContent = '0s / 0s'; };
+tx.onToken = (index) => {
+  activeTokenIndex = index;
+  ui.playToken(index, tx.tokens);
+  markDirty();
+};
+tx.onEnd = () => {
+  ui.status(t('ready'));
+  $('durationLabel').textContent = '0s / 0s';
+  activeTokenIndex = -1;
+  ui.playToken(-1);
+  markDirty();
+};
 
 function setting(patch) { setSettings(patch); }
 
@@ -189,30 +263,57 @@ ui.initUI({
   toMorse, toText, swap, clear, copy, file, favorite, exportTxt, exportWav, share,
   play, pause, stop, setting, refPlay, trainData,
   checkFlash, playDictation, checkDict, startSpeed,
+  clearHistory: clearHistoryAction,
+  resetProgress: resetProgressAction,
+  preset,
+  restoreFavorite,
+  removeFavorite: removeFavoriteItem,
   restore: i => {
     const h = profile.history[i]; if (!h) return;
-    input.value = h.input; output.value = h.output; counts(); ui.status(t('history'));
+    input.value = h.input; output.value = h.output; counts(); markDirty(); updateFavBtn(); ui.status(t('history'));
   },
   autoDecode: () => { if (output.value) toText(true); }
 });
-input.addEventListener('input', () => { schedule(() => toMorse(true)); saveLast(); });
-output.addEventListener('input', () => { if (!converting) schedule(autoConvert); saveLast(); });
+input.addEventListener('input', () => { markDirty(); schedule(() => toMorse(true)); saveLast(); });
+output.addEventListener('input', () => { if (!converting) schedule(autoConvert); markDirty(); saveLast(); });
 function saveLast() { profile.lastInput = input.value; profile.lastOutput = output.value; save(); }
+if (!flash) nextFlash();
 
 $('trainBody').addEventListener('input', e => { if (e.target.id === 'speedGuess') onSpeedGuess(e.target.value); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) tx.pause(); });
-window.addEventListener('resize', () => viz.resize());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (tx.isPlaying) tx.pause();
+    cancelAnimationFrame(scopeRaf);
+    scopeRaf = 0;
+  } else {
+    markDirty();
+  }
+});
+window.addEventListener('resize', () => { viz.resize(); markDirty(); });
+window.addEventListener('morse:langchange', () => markDirty());
+window.addEventListener('morse:playing-state', () => markDirty());
 
-function frame(now) {
-  requestAnimationFrame(frame);
-  time += 0.016;
+function drawScope(now) {
+  scopeRaf = 0;
+  if (document.hidden) return;
+  if (!tx.isPlaying && !vizDirty) return;
+  if (tx.isPlaying && now - lastDraw < 30) {
+    scopeRaf = requestAnimationFrame(drawScope);
+    return;
+  }
+  lastDraw = now;
+  if (tx.isPlaying && !reducedMotion) time += 0.016;
   const seq = output.value || '';
   const d = validateMorse(seq);
+  const progress = tx.isPlaying
+    ? Math.min(1, (tx.total ? (tx.pausedAt || (performance.now() - (tx.startAt || performance.now()))) / 1000 / tx.total : 0))
+    : 0;
   viz.draw({
     morse: d.valid ? seq : '', time, playing: tx.isPlaying,
-    progress: tx.isPlaying ? Math.min(1, (tx.total ? (tx.pausedAt || (performance.now() - (tx.startAt || performance.now()))) / 1000 / tx.total : 0)) : 0,
-    freq: profile.settings.freq, label: t('signal'), tokenIndex: -1
+    progress, freq: profile.settings.freq, label: t('signal'), tokenIndex: activeTokenIndex
   });
+  vizDirty = false;
+  if (tx.isPlaying) scopeRaf = requestAnimationFrame(drawScope);
 }
-requestAnimationFrame(frame);
+setTimeout(() => { markDirty(); updateFavBtn(); }, 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

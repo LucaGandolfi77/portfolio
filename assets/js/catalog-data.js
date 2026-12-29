@@ -5,7 +5,7 @@
     AI: 'ai', 'AI Tool': 'ai', 'AI / AR': 'computer-vision', AR: 'computer-vision',
     'Camera / Tools': 'computer-vision', 'Audio / Streaming': 'audio', 'Audio / Tool': 'audio',
     Crypto: 'engineering', Data: 'data', Math: 'engineering', Sim: 'simulation',
-    Utility: 'tools', 'Utility / iOS': 'tools', Game: 'games', Emu: 'games', Quiz: 'games',
+    Utility: 'tools', 'Utility / iOS': 'tools', 'Tool / Lab': 'tools', Game: 'games', Emu: 'games', Quiz: 'games',
     Creative: 'creative', Music: 'audio', Accessibility: 'accessibility', Tool: 'tools',
     'Health / Tool': 'tools', Health: 'tools'
   };
@@ -58,10 +58,9 @@
     ['rave', 'RAVE App', 'Live camera visuals, shaders, voice controls, and recording.', 'projects/rave/index.html', '✦', 'creative', ['WebGL', 'Camera']],
     ['mira', 'MIRA — One camera, every lens', 'The camera hub of the portfolio: 30 FACE//LAB lenses, 20 WebGL looks, stackable lens + look recipes, on-device style scan, Snack Attack mini-game, local gallery and shareable stacks. Merges fourteen camera experiments into one PWA, including Air Canvas fingertip drawing, Nail Art AR, Virtual Puppeteer, Aura Camera and Neural Style Studio.', 'projects/mira/index.html', '◎', 'computer-vision', ['Camera', 'AI', 'WebGL', 'PWA', 'iPhone'], true],
     ['dumb-phone', 'DUMB//PHONE — Classic Feature Phone', 'Five feature phones rebuilt with Blender-rendered hardware (Brick, Slide, Clam, Joy, Keys Pro) and six finishes, with a live 3D Device Studio, five UI modes, mono and colour TFT palettes, T9 and QWERTY SMS, calls, notes, calendar, converter, flashlight, speed dial, airplane mode, a five-game hub and a battery that drains. Offline PWA, no network.', 'projects/dumb-phone/index.html', '📟', 'creative', ['Blender', '3D', 'Retro', 'PWA', 'Offline', 'iPhone', 'Simulation'], true],
-    ['swatch-beat-aluminium', 'Beat Aluminium — Swatch .beat Internet Time', 'Omaggio PWA installabile e offline al leggendario Swatch Beat Aluminium: cassa in alluminio spazzolato, bracciale a maglie, display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, retroilluminazione, suoni e inclinazione 3D. Tutto vanilla, nessun asset esterno.', 'projects/swatch-beat-aluminium/index.html', '⌚', 'creative', ['Retro', 'PWA', 'Offline', 'Utility'], false],
+    ['casa-meridiana', 'Casa Meridiana — Gabinetto degli orologi', 'Gabinetto di undici orologi originali modellati in Blender: subacqueo, cronografo, GMT, fase lunare, calendario perpetuo, scheletrato con tourbillon, pilota con regolo, digitale con easter egg multi-pulsante, field, solare e un pezzo segreto. Visualizzatore 3D live, complicazioni giocabili, Time Machine, IT/EN, PWA offline. Nessun marchio reale.', 'projects/casa-meridiana/index.html', '⌚', 'creative', ['3D', 'Blender', 'Orologi', 'PWA', 'Offline', 'IT/EN'], true],
 
-    ['shhh-reader', 'Shhh Reader App', 'A focused reading interface designed for calm browsing.', 'projects/shhh-reader/index.html', '◌', 'accessibility', ['Reader', 'PWA']],
-    ['text-image-researcher', 'Text Image Researcher', 'Explore and analyze text inside images.', 'projects/text-image-researcher/index.html', '▤', 'ai', ['AI', 'Images']],
+    ['shhh-reader', 'SHHH — Leggi in silenzio', 'Lettore Liquid Glass che ha bisogno di silenzio: biblioteca locale in IndexedDB per PDF, ePub, TXT, MD e HTML, microfono facoltativo che misura solo il livello ambientale (RMS → dB), modalità Soglia e Dissolvenza con la pagina che si vela di vetro quando c’è troppo rumore, statistiche di quiete, streak, pagine e focus timer, IT/EN, PWA offline senza CDN né pubblicità.', 'projects/shhh-reader/index.html', '◌', 'accessibility', ['Reader', 'Liquid Glass', 'PWA', 'Offline', 'IndexedDB', 'IT/EN']],
     ['vola', 'Vola! 3D', 'Low-poly 3D flying PWA: touch, keyboard or arms in front of the camera. Rings, thermals, Blender-made models, offline.', 'projects/vola-pwa/index.html', '✈', 'computer-vision', ['3D', 'Camera', 'PWA']],
     ['hourly-wellness-widget', 'Hourly Wellness', 'Liquid-glass 60-second breathing widget: hourly guided breaks (4s inhale, 6s exhale), local-day streaks, weekly stats, gentle WebAudio cues, clock-aligned reminders and offline PWA. No microphone, no uploads.', 'projects/hourly-wellness-widget/index.html', '🧘', 'tools', ['Health', 'Liquid Glass', 'Breathing', 'PWA', 'Offline']],
     ['offline-editor-studio', 'Offline Editor Studio', 'Local code editor with themes, bookmarks, and file management, zero server.', 'projects/offline-editor-studio/index.html', '📝', 'tools', ['Editor', 'Offline']],
@@ -223,7 +222,7 @@
     ['quantum-tictactoe', 'Quantum Tic-Tac-Toe', 'Play with superposition and entanglement.', 'games/quantum-tictactoe/index.html', '⚛', 'strategy', ['Quantum'], false],
     ['quantum-forge', 'QUANTUM FORGE', 'Impara la fisica delle particelle giocando: combina quark (u/d/s) con cariche frazionarie +2/3 e −1/3 per forgiare protoni, neutroni, iperoni e mesoni (confinamento, carica conservata); costruisci nuclei (elio-4, carbonio-12) e atomi neutri con i gusci elettronici; fondi 4 protoni in elio con E=mc². Capitoli sul Modello Standard (fermioni, bosoni, le 4 forze: fotone, gluoni, W/Z, gravitone) e sul Bosone di Higgs col campo che dà la massa (125 GeV, scoperta CERN 2012). Pulsante ⏭️ per saltare i minigiochi e seguire solo la storia. Quiz finale a 9 domande, ricettario quantistico, ottimizzato per iPhone.', 'games/quantum-forge/index.html', '⚛️', 'puzzle', ['Physics', 'Story', 'iPhone'], true],
     ['tokyo', 'Tokyo Dice', 'Banking dice duel with AI rival, missions, streaks and three modes. Offline PWA.', 'games/tokyo/index.html', '🎲', 'party', ['Dice'], false],
-    ['pinball', 'Space Cadet Pinball (Classic)', 'Original portfolio page for the classic pinball demo.', 'games/pinball-classic/index.html', '🚀', 'arcade', ['Retro'], false],
+    ['pinball', 'Pinball Classic 3D', 'Quattro tavoli pinball 3D costruiti in Blender con regole, bonus e mosse uniche, fisica 120 Hz, rendering Three.js, vetro liquido e PWA offline.', 'games/pinball-classic/index.html', '🎯', 'arcade', ['3D', 'Blender', 'Three.js', 'Glass', 'PWA', 'Offline'], false],
     ['clash-royale', 'Royale Battle', 'Deploy troops and destroy enemy towers.', 'games/clash-royale/index.html', '♛', 'strategy', ['Strategy'], false],
     ['court-clash', 'Dunk Deck', 'Basket tattico a carte, originale: partite da 2 minuti in verticale, schieri giocatori inventati, sali di campo e, se vuoi, pronostichi la Lega Ombra con monete di gioco (spegnibili). Offline, senza acquisti.', 'games/court-clash/index.html', '🏀', 'cards', ['Cards', 'Sports', 'PWA', 'Offline', 'iPhone'], true],
     ['pokedex', 'Pokédex (Classic)', 'Original portfolio page for the searchable Pokédex.', 'games/pokedex-classic/index.html', '●', 'quiz', ['Database'], false],
@@ -232,8 +231,7 @@
     ['yatzee-solo', 'Yatzee Solo', 'Challenge a browser opponent in a classic dice game.', 'games/yatzee-solo/index.html', '🤖', 'strategy', ['AI', 'Dice'], false],
     ['orlog', 'Orlog — Cozy Longhouse Edition', 'A cozy Viking dice duel in a warm Blender longhouse: 11 god favors, 10 animated guests with portraits and dialogue, relics, talents, 6 modes, English/Italian text and offline 3D PWA.', 'games/orlog/index.html', '⚔️', 'strategy', ['Dice', 'Strategy', '3D', 'PWA', 'Offline', 'iPhone'], true],
     ['taboo', 'Taboo', 'Describe the word without using the forbidden ones.', 'games/taboo/index.html', '🚫', 'party', ['Party'], false],
-    ['visual-novels', 'Visual Novels', 'Interactive stories and adventures.', 'games/visual-novels/index.html', '📖', 'story', ['Story'], false],
-    ['bros-karamazov', 'I Fratelli Karamazov', 'Visual novel interattiva sul capolavoro di Dostoevskij: scelte, sottotrame e molteplici percorsi.', 'pages/content/karamazov.html', '🕯️', 'story', ['Story', 'Italiano'], false],
+    ['visual-novels', 'Visual Novels — Teatro 3D', "Cinque storie interattive con diorami modellati in Blender 5.3 e animati in Three.js: Fidenza's Roundabout, Ai Tale, Proust, I Fratelli Karamazov e Luca: A Study in Ego. 259 battute IT/EN, scelte con ricordi, 15 finali, diario, salvataggi, 3D con particelle e fallback, PWA offline.", 'games/visual-novels/index.html', '🎭', 'story', ['Story', '3D', 'Blender', 'IT/EN', 'PWA', 'Offline'], true],
     ['neon-kart', 'Neon Kart', 'Fast iPhone-ready PWA racer: 12 karts, 9 tracks, 4 modes, AI rivals, drift with mini-turbo, nitro, power-ups, ghosts, unlocks and liquid-glass UI.', 'games/kart/index.html', '🏎', 'arcade', ['Racing','PWA','Mobile','Offline'], false],
     ['battleship', 'Battleship Commander', 'Command your fleet and find the enemy.', 'games/battleship/index.html', '🚢', 'strategy', ['Board'], false],
     ['warship', 'Warship Commander', 'First-person naval action in the browser.', 'games/warship/index.html', '⚓', 'arcade', ['Action'], false],
@@ -304,7 +302,7 @@
     /* classics and small experiments */
     '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
     'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'memory', 'math-duel', 'tokyo',
-    'farkle', 'goose', 'visual-novels', 'card-games', 'coloring-book',
+    'farkle', 'goose', 'card-games', 'coloring-book',
     'friends-tycoon', 'voidbound', 'arcade-lab', 'neon-kart',
     'city-sim', 'tamagotchi', 'precision-skating',
     /* medieval RTS: Crown & Keep is the maintained one */
