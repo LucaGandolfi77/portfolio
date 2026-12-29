@@ -2,3 +2,5 @@ node_modules/
 dist/
 blender/kit.raw.glb
 blender/textures/
+tmp/
+blender/people/
