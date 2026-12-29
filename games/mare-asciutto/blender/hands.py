@@ -21,8 +21,8 @@ def ago():
     # gauge on the left, where the eye finds it
     T([(-.026, .085, .030), (-.040, .080, .032)], .019, 'brass', BRASS, 18); T([(-.0395, .0802, .032), (-.0412, .0796, .0322)], .0158, 'chalk', PORCELAIN, 18); rod(p, (-.042, .080, .032), (-.0415, .0885, .040), .0012, 'orange', PAINT, 4)
     # the lens of the lighthouse
-    z = .092; v, f = tube([(0, y, z) for y in (-.050, -.046, -.010, -.002, .030, .150, .175, .235, .262, .266)], [.0215, .0245, .0245, .0195, .0190, .0190, .0250, .0345, .0360, .0330], 24, cap=False); p.add(v, f, [('brassd' if .028 < q.y < .155 else 'brass') for q in v], BRASS, 'b')
-    T([(0, .258, z), (0, .2595, z)], .0335, 'sea', GLASS, 24); T([(0, -.0465, z), (0, -.040, z)], .0215, 'black', LEATHER, 24); T([(0, -.0480, z), (0, -.0465, z)], .0150, (.05, .09, .10), GLASS, 24); T([(math.cos(a) * .0215, -.0475, z + math.sin(a) * .0215) for a in [2 * math.pi * j / 24 for j in range(25)]], .0034, 'brass', BRASS, 7)
+    z = .092; v, f = tube([(0, y, z) for y in (-.050, -.046, -.010, -.002, .030, .150, .175, .235, .262, .266)], [.0205, .0235, .0240, .0195, .0190, .0190, .0250, .0345, .0360, .0330], 24, cap=False); p.add(v, f, [('brassd' if .028 < q.y < .155 else 'brass') for q in v], BRASS, 'b')
+    T([(0, .258, z), (0, .2595, z)], .0335, 'sea', GLASS, 24); T([(0, -.0465, z), (0, -.040, z)], .0215, 'black', LEATHER, 24); T([(0, -.0480, z), (0, -.0465, z)], .0150, (.05, .09, .10), GLASS, 24); v, f = tube([(0, y, z) for y in (-.0520, -.0512, -.0490, -.0455, -.0430)], [.0208, .0250, .0270, .0270, .0236], 24, cap=False); p.add(v, f, 'brassd', BRASS, 'b')
     for r in (.026, .017): T([(math.cos(a) * r, .2605, z + math.sin(a) * r) for a in [2 * math.pi * j / 20 for j in range(21)]], .0014, 'brass', BRASS, 5)
     for y in (.045, .130): slab(p, (0, y, .058), (.016, .020, .034), 'iron', STEEL, .003); T([(0, y - .009, z), (0, y + .009, z)], .0222, 'iron', STEEL, 20)
     T([(0, .088, z + .016), (0, .088, z + .034)], .0105, 'brass', BRASS, 14); T([(.016, .088, z), (.034, .088, z)], .0105, 'brass', BRASS, 14)

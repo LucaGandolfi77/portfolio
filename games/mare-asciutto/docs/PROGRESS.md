@@ -11,7 +11,7 @@ Aggiornato il 2026-12-29, versione 0.1.0.
 | Media (telefoni) | 4,4 ms | 3,7 ms | 4,2 ms | 84–120 | 197–238 mila |
 | Alta | 6,6 ms | 4,8 ms | 6,0 ms | 90–122 | 282–300 mila |
 
-**Finto giocatore:** con la mira guidata completa ogni capitolo quasi sempre, a occhio nudo almeno metà delle volte; vince circa 98 giorni su 100 del Bollettino.
+**Finto giocatore:** con la mira guidata completa ogni capitolo quasi sempre, a occhio nudo almeno metà delle volte; nel Bollettino vince al primo tentativo il 94% dei giorni del 2027, e ogni giorno ha almeno un modo di vincere (a volte cambiando appostamento).
 
 **Da provare a mano:** iPhone vero (fluidità, calore, giroscopio), suoni a orecchio, difficoltà con giocatori veri.
 

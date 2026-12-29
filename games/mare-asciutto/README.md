@@ -26,7 +26,7 @@ Guarda, aspetta, trattieni il fiato, lascia andare. Il vento sposta il dardo, la
 |---|---|---|---|
 | Mirare | trascina ovunque | mouse, oppure frecce | levette |
 | Cannocchiale | pulsante | tasto destro, Spazio o E | LT o B |
-| Fiato e fuoco | tieni Fuoco, lascia per sparare; scivola sulla × per annullare | tieni e lascia il tasto sinistro; oppure Maiusc e F | LB, poi RT o A |
+| Fiato e fuoco | tieni Fuoco, lascia per sparare; scivola sulla × per annullare | tieni Maiusc, poi tasto sinistro o F (il primo clic cattura il mouse) | LB, poi RT o A |
 | Ingrandire | pizzica, o + e − | rotella, X e Z | croce su e giù |
 | Cambiare colpo | tre pulsanti | 1, 2, 3 | RB |
 | Binocolo | pulsante | B | Y |
