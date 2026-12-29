@@ -13,7 +13,7 @@ export class Shooter {
   look(dx, dy) { this.yaw = clamp(this.yaw + dx, -1.15, 1.15); this.pitch = clamp(this.pitch + dy, -.42, .5); }
   step(dt, inp) {
     const S = this.S; this.look(inp.dx || 0, inp.dy || 0); this.bolt = Math.max(0, this.bolt - dt);
-    if (this.reload > 0 && (this.reload -= dt) <= 0) { this.mag = 5; S.emit('loaded'); } if (this.moving > 0 && (this.moving -= dt) <= 0) S.emit('arrived', { post: this.post });
+    if (this.reload > 0 && (this.reload -= dt) <= 0) { this.mag = 5; S.emit('loaded'); } if (this.moving > 0 && (this.moving -= dt) <= 0) { const gift = S.pouch(this.post); S.emit('arrived', { post: this.post, gift }); }
     const hold = !!inp.breath && this.tired <= 0 && this.air > 0 && this.mode === 'scope'; if (hold) { this.air = Math.max(0, this.air - dt / BREATH.hold); this.held += dt; if (this.air <= 0) { this.tired = 1.6; S.emit('gasp'); } } else { this.held = 0; this.tired = Math.max(0, this.tired - dt); this.air = Math.min(1, this.air + dt / BREATH.back * (this.tired > 0 ? .5 : 1)); }
     this.steady += ((hold ? 1 : 0) - this.steady) * Math.min(1, dt * (hold ? 7 : 4)); this.holding = hold; this.jolt = Math.max(0, this.jolt - dt * 1.4);
     // sway: slow breathing up and down, a small wander; radians

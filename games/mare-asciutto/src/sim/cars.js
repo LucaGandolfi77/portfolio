@@ -11,7 +11,7 @@ export class Car {
   place() { const q = this.S.map.roads[this.road].at(this.s), k = this.dir; this.yaw = Math.atan2(q.dx * k, q.dz * k); this.x = q.x + q.dz * k * -this.side; this.z = q.z + q.dx * k * this.side; const h = this.S.map.height, l = this.D.len * .3, f = Math.sin(this.yaw) * l, g = Math.cos(this.yaw) * l, a = h(this.x + f, this.z + g), b = h(this.x - f, this.z - g); this.y = (a + b) / 2; this.tilt = Math.atan2(a - b, 2 * l); }
   get flat() { return this.boxes.reduce((n, b) => n + (/^w\d/.test(b.k) && this.parts[b.k] <= 0 ? 1 : 0), 0); }
   get r() { return this.D.len * .5; }
-  canGo(ifDriven = false) { return !this.dead && (this.auto || !!this.driver || ifDriven) && this.parts.motor !== 0 && this.flat < (this.wheels > 6 ? 5 : 2) && this.stall <= 0; }
+  canGo(ifDriven = false) { return !this.dead && (this.auto || !!this.driver || ifDriven) && this.parts.motor !== 0 && this.flat < (this.wheels > 6 ? 5 : this.wheels > 4 ? 3 : 2) && this.stall <= 0; }
   get stuck() { return !this.canGo(); }
   board(p) { if (p.out) return; const free = this.D.crew.findIndex((_, i) => !this.crew.some((q) => q.seat === i)); if (free < 0) return; p.car = this; p.seat = free; p.set('calmo'); this.crew.push(p); if (free === 0) this.driver = p; this.S.emit('board', { id: p.id, car: this.id }); }
   bail(why) { for (const p of [...this.crew]) if (!p.out && !p.captive) { p.leave(); p.fear = 1; p.hide = null; p.there = false; p.set('riparo', this.S.rng.range(9, 14)); } this.S.emit('bail', { car: this.id, why }); }
