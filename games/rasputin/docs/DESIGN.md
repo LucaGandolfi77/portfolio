@@ -12,6 +12,17 @@ Pistole e magie usano la stessa pressione.
 
 Quindi: spara, arriva al rosso, lancia, spara benedetto. La lancetta è attorno al pollice destro e sulla caldaia che Rasputin porta sulla schiena.
 
+## Un compito per luogo
+| Stanza | Che cosa si fa | Che cosa mette alla prova |
+|---|---|---|
+| Galleria (Palazzo) | distruggere tre carillon | scegliere il bersaglio |
+| Ponte (Canali) | spezzare due argani mentre il ghiaccio cede | lo spazio che si restringe |
+| Pianale (Treno) | resistere fino alla galleria | la schivata, sotto i portali |
+| Ingranaggi (Torre) | restare accanto a quattro leve, in ordine | tenere una posizione |
+| Condotti (Caldaia) | chiudere tre valvole con la magia | il Manometro e i Prodigi |
+
+Regole: un compito può essere lento, mai impossibile né perso. Mentre è aperto i nemici tornano; quando è finito la stanza è finita. L'oro è fisso, così restare non conviene. Numeri in `src/sim/goals.js`.
+
 ## La leggenda diventa meccanica
 - **Profezia:** vedi disegnato a terra ogni attacco prima che arrivi. Schivando all'ultimo il tempo rallenta.
 - **Sguardo:** un nemico combatte per te per qualche secondo.

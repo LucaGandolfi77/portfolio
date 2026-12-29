@@ -28,6 +28,8 @@ Armi e magie usano la stessa pressione. Sparare la alza, lanciare una magia la s
 
 I segni di fuoco a terra mostrano gli attacchi in arrivo: schivando all'ultimo istante il tempo rallenta. A vita zero si può dire «No.» e rialzarsi, ma costa vita massima e rende più forte l'ultimo avversario.
 
+In ogni luogo una stanza chiede qualcosa di diverso: carillon da distruggere, ghiaccio che cede, portali da schivare sul treno, leve da tirare in ordine, valvole da chiudere con la magia.
+
 | | Telefono | Tastiera | Gamepad |
 |---|---|---|---|
 | Muoversi | pollice sinistro, ovunque | WASD o frecce | levetta sinistra |
@@ -42,7 +44,7 @@ I segni di fuoco a terra mostrano gli attacchi in arrivo: schivando all'ultimo i
 - `src/data` numeri, luoghi, testi e storia; `src/sim` simulazione senza disegno (passo fisso, seme); `src/render`, `src/audio`, `src/ui` la leggono.
 - `blender/` tutti i modelli, le animazioni e i luoghi, da script, senza interfaccia: `scripts/build-models.sh`, `scripts/build-place.sh <luogo>` (con la luce calcolata), `scripts/build-faces.sh`.
 - `node scripts/dump-places.mjs` passa a Blender le misure dei luoghi: collisioni e scenografia nascono dagli stessi numeri.
-- `node scripts/files.mjs` aggiorna l'elenco dei file nel service worker. `node scripts/balance.mjs [luogo] [partite] [difficoltà]` misura gli scontri con un finto umano.
+- `node scripts/files.mjs` aggiorna l'elenco dei file nel service worker. `node scripts/balance.mjs [luogo] [partite] [difficoltà]` misura gli scontri con un finto umano; `node scripts/goals.mjs` le stanze con un compito.
 - Prove: `node --test test/*.test.mjs` e `tools/quality/e2e/rasputin.spec.mjs` nel repository.
 - `vendor/three.js` è three.js (licenza MIT in `vendor/LICENSE-three.txt`). Modelli, texture, musica, suoni e testi sono fatti per questo gioco.
 - Progetto in [docs/DESIGN.md](docs/DESIGN.md), avanzamento in [docs/PROGRESS.md](docs/PROGRESS.md).

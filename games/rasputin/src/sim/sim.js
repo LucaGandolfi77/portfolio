@@ -6,6 +6,7 @@ import { placeOf } from '../data/places.js';
 import { Rng, clamp, face, turn, wrap, dist, inside, TAU } from './math.js';
 import { foeStep, spawnFoe } from './foes.js';
 import { bossStart, bossStep } from './bosses.js';
+import { goalStart, goalStep, goalHit, goalCast, goalGold } from './goals.js';
 
 export const DT = 1 / 60;
 export const DODGE = { time: 0.36, safe: 0.27, dist: 4.3, cd: 0.85, sharp: 0.2, slow: 1.25 };
@@ -35,13 +36,15 @@ export class Sim {
     this.zi = i; const z = this.zone; this.wave = -1; this.waveT = 0.9; this.open = false; this.done = false; this.holes = []; this.tells.length = this.orbs.length = this.puddles.length = 0;
     if (start) { const s = i === 0 ? this.place.start : null; const d = i > 0 ? this.place.zones[i - 1].door : null; this.p.x = s ? s[0] : (d[0] + d[2]) / 2; this.p.z = s ? s[1] : z.z1 - 2.6; }
     this.props = z.props.map(([kind, x, zz]) => ({ id: this.id++, kind, x, z: zz, r: 0.45, hp: 26, t: -1 }));
-    this.emit('zone', { i, id: z.id });
+    this.emit('zone', { i, id: z.id }); this.goal = goalStart(this); if (this.goal) this.goal.zi = i;
     if (z.boss) this.boss = null;
   }
 
   // ------------------------------------------------------------------ ground
+  /** open water where the ice has gone */
+  wet(z) { return !!this.ice && this.ice.zi === this.zi && z > this.ice.z; }
   walkable(x, z, r, foe = false) {
-    const q = this.zone, ok = (a) => x > a[0] + r && x < a[2] - r && z > a[1] + r && z < a[3] - r;
+    if (this.wet(z)) return false; const q = this.zone, ok = (a) => x > a[0] + r && x < a[2] - r && z > a[1] + r && z < a[3] - r;
     if (q.round) { const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2; if (Math.hypot(x - cx, z - cz) < q.round - r) return !this.hole(x, z); } else if (ok([q.x0, q.z0, q.x1, q.z1])) return !this.hole(x, z);
     if (foe) return false;
     if (this.open && q.door) { const n = this.place.zones[this.zi + 1]; if (ok(q.door) || ok([n.x0, n.z0, n.x1, n.z1])) return true; }
@@ -53,6 +56,7 @@ export class Sim {
     const q = this.zone;
     for (const [x, z, r] of q.c) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), m = r + o.r; if (d < m) { const k = d > 1e-4 ? m / d : 0; o.x = x + (k ? dx * k : m); o.z = z + dz * k; } }
     for (const [x, z, hx, hz] of q.b) { const dx = o.x - x, dz = o.z - z, px = hx + o.r - Math.abs(dx), pz = hz + o.r - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) o.x += Math.sign(dx || 1) * px; else o.z += Math.sign(dz || 1) * pz; } }
+    if (this.goal) for (const t of this.goal.things) { if (t.done && t.full) continue; const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz), m = t.r + o.r; if (d < m) { const k = d > 1e-4 ? m / d : 0; o.x = t.x + (k ? dx * k : m); o.z = t.z + dz * k; } }
   }
   move(o, dx, dz, foe = false) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.3));
@@ -62,7 +66,7 @@ export class Sim {
       this.unstick(o); if (!this.walkable(o.x, o.z, o.r, foe)) { o.x = ox; o.z = oz; }
     }
   }
-  solid(x, z, r = 0) { const q = this.zone; for (const c of q.c) if (Math.hypot(x - c[0], z - c[1]) < c[2] + r) return true; for (const b of q.b) if (Math.abs(x - b[0]) < b[2] + r && Math.abs(z - b[1]) < b[3] + r) return true; return !this.walkable(x, z, 0) && !this.hole(x, z); }
+  solid(x, z, r = 0) { const q = this.zone; for (const c of q.c) if (Math.hypot(x - c[0], z - c[1]) < c[2] + r) return true; for (const b of q.b) if (Math.abs(x - b[0]) < b[2] + r && Math.abs(z - b[1]) < b[3] + r) return true; return !this.walkable(x, z, 0) && !this.hole(x, z) && !this.wet(z); }
 
   // ------------------------------------------------------------------ one step
   step(input = NO_INPUT) {
@@ -105,8 +109,8 @@ export class Sim {
     const p = this.p; let best = null, bs = 1e9;
     for (const f of [...this.foes, ...this.props]) {
       if (f.hidden || f.charm > 0 || (f.t < 0 === false && f.kind === 'bricco')) continue; const prop = !f.max; const d = dist(p, f); if (d > reach) continue;
-      let s = d + (prop ? (aim == null ? 1e4 : 3) : 0);
-      if (aim != null) { const off = Math.abs(wrap(face(f.x - p.x, f.z - p.z) - aim)), cone = (0.16 + 0.3 * this.assist) + f.r / Math.max(d, 1); if (off > cone) continue; s = d * 0.35 + off * 14 + (prop ? 1.5 : 0); }
+      let s = d + (f.goal ? 2 : prop ? (aim == null ? 1e4 : 3) : 0);
+      if (aim != null) { const off = Math.abs(wrap(face(f.x - p.x, f.z - p.z) - aim)), cone = (0.16 + 0.3 * this.assist) + f.r / Math.max(d, 1); if (off > cone) continue; s = d * 0.35 + off * 14 + (prop && !f.goal ? 1.5 : 0); }
       if (s < bs) { bs = s; best = f; }
     }
     return bs >= 1e4 ? null : best;
@@ -131,9 +135,9 @@ export class Sim {
     this.stats.casts++; if (prodigy) this.stats.prodigies++;
     p.press = 0; p.castT = 0.3; p.castGap = 0.45; p.since = 0; p.a = a;
     p.bless = s.bless; p.blessT = p.blessMax = BLESS.base + BLESS.perPower * f + (prodigy ? 1.5 : 0) + (lv >= 3 ? 1.5 : 0);
-    this.emit('cast', { spell: id, x: p.x, z: p.z, a, pow, prodigy });
+    this.emit('cast', { spell: id, x: p.x, z: p.z, a, pow, prodigy }); goalCast(this, prodigy);
     const near = this.foes.filter((q) => !q.hidden).map((q) => ({ q, d: dist(p, q) - q.r, off: Math.abs(wrap(face(q.x - p.x, q.z - p.z) - a)) })).sort((u, v) => u.d - v.d);
-    if (id === 'brace') { for (const o of near) if (o.d < s.reach && (o.off < s.cone + (prodigy ? 0.25 : 0) || o.d < 0.8)) { this.strike(o.q, s.dmg * pow, { magic: true, push: 5 }); this.afflict(o.q, 'burn', pow); } this.breakProps((q) => dist(p, q) < s.reach && Math.abs(wrap(face(q.x - p.x, q.z - p.z) - a)) < s.cone); }
+    if (id === 'brace') { for (const o of near) if (o.d < s.reach && (o.off < s.cone + (prodigy ? 0.25 : 0) || o.d < 0.8)) { this.strike(o.q, s.dmg * pow, { magic: true, push: 5 }); this.afflict(o.q, 'burn', pow); } this.breakProps((q) => dist(p, q) < s.reach && Math.abs(wrap(face(q.x - p.x, q.z - p.z) - a)) < s.cone, s.dmg * pow); }
     if (id === 'gelo') { for (const o of near) if (o.d < s.reach * (prodigy ? 1.25 : 1)) { this.strike(o.q, s.dmg * pow, { magic: true }); this.freeze(o.q, s.time * pow); } this.orbs = this.orbs.filter((o) => dist(p, o) > s.reach); this.puddles = this.puddles.filter((o) => dist(p, o) > s.reach); }
     if (id === 'cuore') { const h = Math.min(p.cap - p.hp, s.heal * pow * this.diff.heal); p.hp += h; this.emit('heal', { n: h }); }
     if (id === 'sguardo') { let n = prodigy ? 3 : 1; for (const o of near.sort((u, v) => u.off * 6 + u.d - v.off * 6 - v.d)) { if (!n || o.d > s.reach || o.off > 0.9) continue; n--; this.strike(o.q, s.dmg * pow * (o.q.boss ? 3.4 : 1), { magic: true }); if (o.q.dead) continue; if (!o.q.boss) { this.cancel(o.q); o.q.charm = s.time * pow; o.q.state = 'hunt'; o.q.cd = 0.1; this.emit('charm', { id: o.q.id }); } else this.afflict(o.q, 'doubt', pow); } }
@@ -154,7 +158,7 @@ export class Sim {
   }
   kill(f) {
     if (f.boss) { f.hp = 0; f.dead = true; this.tells.length = 0; this.orbs.length = 0; this.puddles.length = 0; for (const q of this.foes) if (q !== f && !q.dead) { q.dead = true; this.emit('die', { id: q.id, kind: q.kind, x: q.x, z: q.z, a: q.a }); } this.gold += BOSSES[f.kind].gold; this.emit('bossdown', { kind: f.kind, x: f.x, z: f.z, a: f.a, id: f.id }); this.clear(); return; }
-    f.dead = true; this.cancel(f); this.kills++; const g = ENEMIES[f.kind].gold; this.gold += g; this.emit('die', { id: f.id, kind: f.kind, x: f.x, z: f.z, a: f.a, gold: g, frozen: f.frozen > 0 });
+    f.dead = true; this.cancel(f); this.kills++; const g = goalGold(this, ENEMIES[f.kind].gold); this.gold += g; this.emit('die', { id: f.id, kind: f.kind, x: f.x, z: f.z, a: f.a, gold: g, frozen: f.frozen > 0 });
     if (this.rng.next() < (this.choice.lastre === 'copia' ? 0.25 : 0.17) && this.p.hp < this.p.cap * 0.75) this.drops.push({ id: this.id++, x: f.x, z: f.z, t: 0 });
   }
   cancel(f) { if (f.tell) { f.tell.dead = true; f.tell = null; } }
@@ -203,7 +207,7 @@ export class Sim {
         if (s.left > 0) for (const q of this.props) if (q.t < 0 && Math.hypot(q.x - s.x, q.z - s.z) < q.r + s.r) { if (!s.blast) this.hitProp(q, s.dmg); s.left = 0; break; }
         if (s.left > 0 && this.solid(s.x, s.z)) { s.left = 0; this.emit('wall', { x: s.x, z: s.z, a: s.a }); }
       }
-      if (s.left <= 0 && s.blast) { this.emit('blast', { x: s.x, z: s.z, r: s.blast, bless: s.bless }); for (const f of this.foes) if (!f.hidden && !f.dead && f.charm <= 0 && Math.hypot(f.x - s.x, f.z - s.z) < s.blast + f.r) { const got = this.strike(f, s.dmg, { from: face(f.x - s.x, f.z - s.z), push: 3, magic: true }); if (s.bless && got) this.bless(s, f, got); } this.breakProps((q) => Math.hypot(q.x - s.x, q.z - s.z) < s.blast); }
+      if (s.left <= 0 && s.blast) { this.emit('blast', { x: s.x, z: s.z, r: s.blast, bless: s.bless }); for (const f of this.foes) if (!f.hidden && !f.dead && f.charm <= 0 && Math.hypot(f.x - s.x, f.z - s.z) < s.blast + f.r) { const got = this.strike(f, s.dmg, { from: face(f.x - s.x, f.z - s.z), push: 3, magic: true }); if (s.bless && got) this.bless(s, f, got); } this.breakProps((q) => Math.hypot(q.x - s.x, q.z - s.z) < s.blast + (q.goal ? q.r : 0), s.dmg); }
     }
     this.shots = this.shots.filter((s) => s.left > 0);
     for (const o of this.orbs) {
@@ -235,8 +239,8 @@ export class Sim {
     for (const q of this.puddles) { q.t -= dt; if (q.side === 'foe' && dist(q, p) < q.r) this.hurt(5, 'vapore'); } this.puddles = this.puddles.filter((q) => q.t > 0);
     for (const d of this.drops) { d.t += dt; const m = dist(d, p); if (m < 3.2) { const k = Math.min(1, dt * 7 / Math.max(m, 0.2)); d.x += (p.x - d.x) * k; d.z += (p.z - d.z) * k; } if (m < 0.8) { d.t = 99; p.hp = Math.min(p.cap, p.hp + 9); this.emit('tea', { x: d.x, z: d.z }); } } this.drops = this.drops.filter((d) => d.t < 14);
   }
-  hitProp(q, dmg) { if (q.t >= 0) return; q.hp -= dmg; this.emit('ping', { x: q.x, z: q.z, y: 0.9 }); if (q.hp <= 0) this.blow(q); }
-  breakProps(fn) { for (const q of this.props) if (q.t < 0 && fn(q)) this.blow(q); }
+  hitProp(q, dmg) { if (q.goal) return goalHit(this, q, dmg); if (q.t >= 0) return; q.hp -= dmg; this.emit('ping', { x: q.x, z: q.z, y: 0.9 }); if (q.hp <= 0) this.blow(q); }
+  breakProps(fn, dmg = 60) { for (const q of [...this.props]) if (q.t < 0 && fn(q)) q.goal ? goalHit(this, q, dmg) : this.blow(q); }
   /** a kettle on the boil: half a second to step away, then everyone near is scalded */
   blow(q) { q.t = 0; this.emit('fuse', { id: q.id, x: q.x, z: q.z }); this.tell({ shape: 'circle', x: q.x, z: q.z, reach: 3, time: 0.55, side: 'player', dmg: 60, gain: 1, look: 'steam', then: (t) => { q.gone = true; this.props = this.props.filter((o) => o !== q); this.emit('boom', { x: q.x, z: q.z, r: 3, id: q.id }); if (inside(t, this.p.x, this.p.z, 0)) this.hurt(9, 'bricco'); this.breakProps((o) => dist(o, q) < 3); } }); }
   crowd() {
@@ -250,10 +254,14 @@ export class Sim {
     if (this.done) { if (this.open && this.zi + 1 < this.place.zones.length) { const n = this.place.zones[this.zi + 1], p = this.p, q = p.z < n.z1 - 1.4; if (q) this.enter(this.zi + 1); } return; }
     if (this.hold) return;
     if (z.boss) { if (!this.boss && (this.waveT -= dt) <= 0) this.raise(); return; }
+    if (this.goal) return goalStep(this, dt);
     if (this.foes.length) return; if ((this.waveT -= dt) > 0) return;
     this.wave++; if (this.wave >= z.waves.length) return this.clear();
-    this.waveT = 0.8; const wave = z.waves[this.wave].map(([kind, n], i) => [kind, n - (i === 0 && this.choice.fuochisti === 'libera' ? 1 : 0)]), spots = this.spots(wave.reduce((n, w) => n + w[1], 0)); let k = 0;
-    for (const [kind, n] of wave) for (let i = 0; i < n; i++) { const s = spots[k++]; spawnFoe(this, kind, s.x, s.z, k * 0.12); } this.emit('wave', { i: this.wave, n: z.waves.length });
+    this.waveT = 0.8; this.send(z.waves[this.wave]);
+  }
+  send(list) {
+    const wave = list.map(([kind, n], i) => [kind, n - (i === 0 && this.choice.fuochisti === 'libera' ? 1 : 0)]), spots = this.spots(wave.reduce((n, w) => n + w[1], 0)); let k = 0;
+    for (const [kind, n] of wave) for (let i = 0; i < n; i++) { const s = spots[k++]; spawnFoe(this, kind, s.x, s.z, k * 0.12); } this.emit('wave', { i: this.wave, n: this.zone.waves.length });
   }
   /** places to appear: far from the player, apart from each other */
   spots(n) {

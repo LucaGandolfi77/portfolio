@@ -10,6 +10,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- In ogni luogo una stanza ha ora un compito suo, invece delle solite ondate: distruggere i carillon che ricaricano le guardie, spezzare gli argani mentre il ghiaccio cede, resistere sul treno schivando i portali fino alla galleria, tirare le leve della torre in ordine, chiudere le valvole con la magia.
+- Una barra in alto dice che cosa fare e quanto manca; una freccia indica il prossimo obiettivo fuori dall'inquadratura.
+- Carillon, argani, leve, valvole e portale modellati in Blender, con suoni propri.
+
+### Changed
+
+- In queste stanze i nemici continuano ad arrivare finché il compito è aperto, e se ne vanno quando è finito. Le molle guadagnate sono le stesse di prima, qualunque sia la durata.
+- I messaggi brevi non finiscono più sotto i suggerimenti.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

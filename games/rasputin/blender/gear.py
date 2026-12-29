@@ -54,4 +54,61 @@ def bricco(p):
     prof = [(.18, .16), (.21, .26), (.42, .35), (.66, .33), (.82, .20), (.86, .13)]; v, f = loft([ring((0, 0, z), r, r, 22) for z, r in prof]); p.add(v, f, 'copper', COPPER, X); v, f = loft([ring((0, 0, z), r, r, 14) for z, r in ((.86, .135), (.89, .13), (.93, .06), (.95, .025), (.99, .03), (1.01, .012))]); p.add(v, f, 'brass', BRASS, X)
     for z, r in ((.24, .27), (.64, .335)): band(p, z, r, r, .035, 'brass', BRASS, X, 0, 22, .010)
     rivets(p, [(math.cos(t) * .352, math.sin(t) * .352, .64) for t in [2 * math.pi * i / 14 for i in range(14)]], .014, 'brass', BRASS, X); v, f = tube([(.30, 0, .50), (.44, 0, .58), (.50, 0, .78)], [.06, .04, .03], 10); p.add(v, f, 'copper', COPPER, X); disc(p, (0, -.335, .48), (0, -1, 0), .085, .03, 'brass', BRASS, X, 16); disc(p, (0, -.362, .48), (0, -1, 0), .068, .008, 'amber', GLOW, X, 16); v, f = tube([(0, 0, .19), (0, 0, .20)], .15, 14); p.add(v, f, 'amber', HEAT, X)
-GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'arpione', 'bricco')}
+def carillon(p):
+    """a music box the size of a chest: the figure that turns on it is a separate piece"""
+    v, f = box((0, 0, .34), (.92, .66, .40), bevel=.03); p.add(v, f, 'wood', WOOD, X)
+    for z in (.15, .53): v, f = box((0, 0, z), (.98, .72, .05), bevel=.015); p.add(v, f, 'brass', BRASS, X)
+    for sx in (1, -1):
+        for sy in (1, -1): v, f = tube([(sx * .40, sy * .27, .14), (sx * .44, sy * .31, .06), (sx * .42, sy * .29, 0)], [.05, .035, .045], 8); p.add(v, f, 'brassd', BRASS, X); v, f = box((sx * .45, sy * .32, .34), (.05, .05, .36), bevel=.012); p.add(v, f, 'copper', COPPER, X)
+    v, f = box((0, .42, .82), (.92, .05, .56), Matrix.Rotation(-.22, 3, 'X'), .02); p.add(v, f, 'wood', WOOD, X); v, f = box((0, .385, .82), (.78, .02, .44), Matrix.Rotation(-.22, 3, 'X'), .008); p.add(v, f, 'velvet', VELVET, X)
+    v, f = tube([(-.30, -.335, .36), (.30, -.335, .36)], .085, 16); p.add(v, f, 'gold', BRASS, X)
+    for i in range(26): a = i * 2.39; v, f = ball((-.27 + .54 * i / 25, -.335 + math.cos(a) * .088, .36 + math.sin(a) * .088), .013, 5, 4); p.add(v, f, 'steel', STEEL, X)
+    for i in range(9): v, f = box((-.24 + i * .06, -.375, .235), (.030, .05, .08), bevel=.004); p.add(v, f, 'steel', STEEL, X)
+    v, f = tube([(.49, 0, .36), (.62, 0, .36)], .025, 8); p.add(v, f, 'brass', BRASS, X)
+    for s in (1, -1): v, f = ball((.65, s * .08, .36), (.02, .075, .06), 10, 7); p.add(v, f, 'brass', BRASS, X)
+    v, f = tube([(0, 0, .55), (0, 0, .60)], [.24, .22], 22); p.add(v, f, 'gold', BRASS, X); disc(p, (0, -.345, .555), (0, -1, 0), .03, .02, 'amber', GLOW, X, 10)
+def dama(p):
+    prof = [(.0, .035), (.10, .03), (.12, .20), (.15, .24), (.19, .16), (.25, .065), (.33, .055), (.42, .075), (.47, .05), (.50, .022), (.53, .022)]; v, f = loft([ring((0, 0, z), r, r, 18) for z, r in prof]); p.add(v, f, 'porcelain', PORCELAIN, X); band(p, .255, .066, .066, .03, 'velvet', VELVET, X, 0, 16, .006)
+    v, f = ball((0, 0, .575), (.05, .052, .062), 12, 9); p.add(v, f, 'porcelain', PORCELAIN, X); v, f = ball((0, .018, .60), (.054, .050, .052), 10, 8); p.add(v, f, 'hair', HAIR, X); v, f = ball((0, .035, .655), .028, 8, 6); p.add(v, f, 'hair', HAIR, X)
+    for s in (1, -1): v, f = tube([(s * .07, 0, .44), (s * .15, -.03, .52), (s * .09, -.03, .66), (s * .02, -.02, .73)], [.018, .015, .012, .008], 7); p.add(v, f, 'porcelain', PORCELAIN, X)
+    v, f = tube([(0, 0, .12), (0, 0, .135)], .215, 20); p.add(v, f, 'rose', VELVET, X)
+def argano(p):
+    """the frame of a winch; the drum turns on its own"""
+    for sx in (1, -1):
+        v, f = plate([(-.46, 0), (-.36, 0), (-.05, .78), (.05, .78), (.36, 0), (.46, 0), (.13, .92), (-.13, .92)], .07, .012, 'x'); p.add([q + V((sx * .44, 0, 0)) for q in v], f, 'iron', STEEL, X); disc(p, (sx * .49, 0, .70), (sx, 0, 0), .13, .05, 'brass', BRASS, X, 16); rivets(p, [(sx * .485, y, .10) for y in (-.40, .40)], .022, 'brass', BRASS, X)
+    for y in (-.38, .38): v, f = box((0, y, .06), (1.02, .10, .10), bevel=.015); p.add(v, f, 'wood', WOOD, X)
+    v, f = tube([(0, -.24, .60), (0, -.34, .30), (0, -.38, .02)], .028, 8); p.add(v, f, 'steel', STEEL, X); v, f = box((0, .30, .30), (.60, .10, .30), bevel=.02); p.add(v, f, 'copper', COPPER, X); disc(p, (0, -.44, .06), (0, -1, 0), .05, .03, 'amber', GLOW, X, 12)
+def tamburo(p):
+    v, f = tube([(-.34, 0, 0), (.34, 0, 0)], .17, 18); p.add(v, f, 'wood', WOOD, X)
+    for x in (-.36, .36): v, f = tube([(x - .02, 0, 0), (x + .02, 0, 0)], .27, 22); p.add(v, f, 'brassd', BRASS, X)
+    for i in range(8): x = -.28 + i * .08; v, f = tube([(x + math.sin(a) * .0 + a * .012, math.cos(a) * .20, math.sin(a) * .20) for a in [2 * math.pi * k / 14 for k in range(15)]], .026, 6); p.add(v, f, 'steel' if i % 2 else 'gun', STEEL, X)
+    cog(p, (.60, 0, 0), (1, 0, 0), .36, .07, 16, 'brass', BRASS, X); v, f = tube([(-.70, 0, 0), (.68, 0, 0)], .035, 10); p.add(v, f, 'steel', STEEL, X); v, f = tube([(-.68, 0, 0), (-.68, 0, .30), (-.86, 0, .30)], [.03, .03, .035], 8); p.add(v, f, 'copper', COPPER, X)
+def leva(p):
+    """a signalman's lever: the rod is a separate piece"""
+    v, f = box((0, 0, .06), (.74, .56, .12), bevel=.02); p.add(v, f, 'iron', STEEL, X); v, f = box((0, 0, .15), (.62, .44, .07), bevel=.015); p.add(v, f, 'brassd', BRASS, X); rivets(p, [(x, y, .125) for x in (-.32, .32) for y in (-.23, .23)], .022, 'brass', BRASS, X)
+    for sy in (1, -1): v, f = plate([(math.cos(a) * r, .16 + math.sin(a) * r) for r, L in ((.44, range(0, 13)), (.34, range(12, -1, -1))) for a in [math.pi * (.12 + .76 * k / 12) for k in L]], .03, .005, 'y'); p.add([q + V((0, sy * .11, 0)) for q in v], f, 'brass', BRASS, X)
+    v, f = box((0, 0, .27), (.20, .30, .22), bevel=.02); p.add(v, f, 'copper', COPPER, X); disc(p, (0, -.235, .16), (0, -1, 0), .05, .03, 'amber', GLOW, X, 12)
+def asta(p):
+    v, f = tube([(0, 0, -.05), (0, 0, .95)], [.036, .026], 10); p.add(v, f, 'steel', STEEL, X); v, f = tube([(0, 0, .80), (0, 0, .84), (0, 0, 1.06), (0, 0, 1.10)], [.03, .045, .040, .02], 12); p.add(v, f, 'red', EYE, X); v, f = tube([(.05, 0, .30), (.10, 0, .50), (.055, 0, .78)], .010, 6); p.add(v, f, 'brass', BRASS, X); v, f = tube([(0, -.06, 0), (0, .06, 0)], .07, 14); p.add(v, f, 'brass', BRASS, X)
+def valvola(p):
+    v, f = tube([(0, 0, 0), (0, 0, 1.55)], .19, 18); p.add(v, f, 'copper', COPPER, X)
+    for z in (.05, .55, 1.32, 1.52): v, f = tube([(0, 0, z - .035), (0, 0, z + .035)], .27, 20); p.add(v, f, 'brassd', BRASS, X); rivets(p, [(math.cos(t) * .235, math.sin(t) * .235, z + .04) for t in [2 * math.pi * i / 8 for i in range(8)]], .022, 'steel', STEEL, X)
+    v, f = ball((0, 0, .95), (.28, .28, .25), 18, 12); p.add(v, f, 'brass', BRASS, X); v, f = tube([(0, -.20, .95), (0, -.44, .95)], [.10, .06], 12); p.add(v, f, 'brassd', BRASS, X)
+    v, f = tube([(.20, 0, .30), (.42, 0, .30), (.46, 0, .10), (.46, 0, 0)], .07, 10); p.add(v, f, 'copper', COPPER, X); disc(p, (0, -.21, 1.42), (0, -1, 0), .11, .06, 'brass', BRASS, X, 16); disc(p, (0, -.245, 1.42), (0, -1, 0), .088, .01, 'amber', GLOW, X, 16)
+    for a in (.6, 2.5, 4.1): v, f = tube([(math.cos(a) * .19, math.sin(a) * .19, 1.55), (math.cos(a) * .19, math.sin(a) * .19, 1.72)], .035, 8); p.add(v, f, 'gun', STEEL, X)
+def ruota(p):
+    n = 24; v, f = tube([(math.cos(a) * .33, 0, math.sin(a) * .33) for a in [2 * math.pi * k / n for k in range(n + 1)]], .040, 8); p.add(v, f, 'red', EYE, X)
+    for k in range(5): a = 2 * math.pi * k / 5; v, f = tube([(0, 0, 0), (math.cos(a) * .32, 0, math.sin(a) * .32)], .024, 6); p.add(v, f, 'red', EYE, X)
+    v, f = tube([(0, -.06, 0), (0, .10, 0)], .07, 12); p.add(v, f, 'brass', BRASS, X)
+def portale(p):
+    """a signal gantry that hangs too low for the roof of a train"""
+    for sx in (1, -1):
+        v, f = box((sx * 5.6, 0, 1.6), (.26, .30, 5.2), bevel=.03); p.add(v, f, 'iron', STEEL, X); v, f = tube([(sx * 5.5, 0, 3.2), (sx * 4.3, 0, 4.0)], .07, 8); p.add(v, f, 'gun', STEEL, X)
+        for x in (3.6, 1.3): v, f = tube([(sx * x, 0, 4.0), (sx * x, 0, 1.75)], .045, 8); p.add(v, f, 'gun', STEEL, X)
+    for z in (3.95, 4.25): v, f = box((0, 0, z), (11.4, .22, .12), bevel=.02); p.add(v, f, 'iron', STEEL, X)
+    for i in range(14): x = -5.2 + i * .8; v, f = tube([(x, 0, 3.95), (x + .4 * (1 if i % 2 else -1), 0, 4.25)], .03, 6); p.add(v, f, 'gun', STEEL, X)
+    n = 20; w = 10.8 / n
+    for i in range(n): v, f = box((-5.4 + w * (i + .5), 0, 1.55), (w - .01, .14, .46), bevel=.012); p.add(v, f, 'red' if i % 2 else 'white', EYE, X)
+    for z in (1.29, 1.81): v, f = box((0, 0, z), (10.9, .20, .06), bevel=.012); p.add(v, f, 'brass', BRASS, X)
+    for x in (-3.6, 0, 3.6): v, f = tube([(x, -.10, 2.10), (x, -.30, 2.10)], [.16, .20], 14); p.add(v, f, 'gun', STEEL, X); v, f = tube([(x, -.30, 2.10), (x, -.32, 2.10)], .15, 14); p.add(v, f, 'amber', GLOW, X); v, f = tube([(x, 0, 1.8), (x, 0, 2.3)], .05, 8); p.add(v, f, 'gun', STEEL, X)
+GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'arpione', 'bricco', 'carillon', 'dama', 'argano', 'tamburo', 'leva', 'asta', 'valvola', 'ruota', 'portale')}
