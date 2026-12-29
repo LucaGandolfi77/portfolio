@@ -73,6 +73,12 @@ ground = fill(ground, lum < 0.02)
 ground = smooth(smooth(ground, 0), 1)
 # chiusi: lo dicono i raggi, oppure non arriva niente da nessuna parte
 shut = raw["mask"] | ((raw["volume_sky"].sum(axis=(0, 4)) + raw["volume_lamps"].sum(axis=(0, 4))) < 0.02)
+# e i punti quasi dentro una fiamma: accecano tutto ciò che sta entro un metro
+scene = json.load(open(os.path.join(WORK, f"{NAME}.json")))
+grid = scene["volume"]
+ys, zs, xs = np.meshgrid(*(grid["min"][a] + np.arange(grid["size"][a]) * grid["step"][a] for a in (1, 2, 0)), indexing="ij")
+for lamp in scene["lamps"]:
+    shut |= (xs - lamp["x"]) ** 2 + (ys - lamp["y"]) ** 2 + (zs - lamp["z"]) ** 2 < 0.7 ** 2
 volume = np.stack([fill(volume[d], shut) for d in range(6)])
 gmax = float(np.percentile(ground, 99.8))
 vmax = float(np.percentile(volume, 99.8))

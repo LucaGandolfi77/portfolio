@@ -216,6 +216,8 @@ test.describe('SETA E SILICIO', () => {
     test(`night of lanterns with ${name} light`, async ({ page }) => {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
+      /* three.js reports a shader that does not compile only on the console. */
+      page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('THREE.')) errors.push(m.text()); });
       if (blocked) {
         await page.route(blocked, (route) => route.abort());
         await page.addInitScript(() => {
