@@ -119,7 +119,7 @@ def nainai():
              (-.08, .02, -.17), (.09, .10, -.10), .0026, 150, lambda q, n: np.where((q[:, 0] > .060)[:, None], lin(0x7FB79A), lin(0xD7DADB)),
              mat="shell", ao=False)
 
-    b.trousers(0x555B69, r=(.086, .088, .074, .072, .074), end=.095, tris=1200)
+    b.trousers(0x555B69, top=0.8, r=(.086, .088, .074, .072, .074), end=.095, tris=1200)
     b.shoes(0x3A3940, sole=0xEDE6D8, sole_h=.016, strap=None)
     sl = b.sleeve(r=(.060, .054, .052, .054, .060), end=.93)
     a0, b0, c0 = b.arm_axis()
@@ -289,7 +289,7 @@ def chen():
         return d + .0015 * np.sin(q[..., 0] * 420 + 2 * np.sin(q[..., 1] * 40))
     b.hsolid(beard, (-.055, -.24, .055), (.055, -.030, .125), .0030, 900, hair_color(b.hair, 1.0, streak=.2), ao=False)
 
-    b.trousers(0x6B6458, r=(.080, .078, .066, .064, .066), end=.090, tris=1100)
+    b.trousers(0x6B6458, top=0.61, r=(.080, .078, .066, .064, .066), end=.090, tris=1100)
     b.shoes(0x3B3632, sole=0xEDE6D8, sole_h=.018, toe=.98)
     sl = b.sleeve(r=(.056, .050, .050, .056, .066), end=.94)
     b.top([(.470, 0, .002, .176, .140, 2.2), (.62, 0, .002, .164, .130, 2.2), (.80, 0, .002, .150, .120, 2.2), (.97, 0, .004, .134, .108, 2.2),
@@ -391,7 +391,7 @@ def shen():
         return d + strands(q, .0013, 30)
     b.hsolid(hair, (-.14, -.13, -.16), (.14, .16, .14), .0040, 3000, hair_color(b.hair, 1.6, centre=(0, .09)))
     b.glasses(0xB98A4E, arms=False)
-    b.trousers(0x5C7078, r=(.078, .074, .060, .056, .056), end=.085, tris=1200)
+    b.trousers(0x5C7078, top=0.74, r=(.078, .074, .060, .056, .056), end=.085, tris=1200)
     b.shoes(0xE6DDD0, sole=0xF6F1E6, toe=.96)
     sl = b.sleeve(r=(.054, .049, .046, .048, .053), end=.92)
     V0 = lambda y: .006 + .046 * smooth(1.06, 1.27, y)              # apertura del camice, dal bottone in su
@@ -463,7 +463,7 @@ def lin_():
         d = smin(d, ell(q, (0, .046, -.138), (.044, .050, .036)), .016)
         return d + strands(q, .0012, 28)
     b.hsolid(hair, (-.13, -.09, -.18), (.13, .16, .13), .0046, 1500, hair_color(b.hair))
-    b.trousers(0x7A6A64, r=(.076, .072, .058, .054, .054), end=.085, tris=700)
+    b.trousers(0x7A6A64, top=0.64, r=(.076, .072, .058, .054, .054), end=.085, tris=700)
     b.shoes(0xB8775A, sole=0xE9DFD0, tris=500)
     sl = b.sleeve(r=(.054, .050, .048, .050, .056), end=.93)
     b.top([(.500, 0, .002, .172, .138, 2.2), (.66, 0, .002, .160, .128, 2.2), (.84, 0, .002, .146, .116, 2.2), (.99, 0, .002, .120, .096, 2.2),

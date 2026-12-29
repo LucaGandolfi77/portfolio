@@ -226,7 +226,7 @@ class Body:
             t["foot" + s] = m * foot
         return t
 
-    def trousers(self, col, r=(.088, .078, .064, .060, .058), end=.095, tris=1500, mat="soft", folds=1.0, cuff=None):
+    def trousers(self, col, r=(.088, .078, .064, .060, .058), end=.095, tris=1500, mat="soft", folds=1.0, cuff=None, top=None):
         w = self.wide
 
         def f(p):
@@ -234,7 +234,7 @@ class Body:
             d = chain(q, [(.070 * w, .82, .0, r[0]), (.080 * w, .68, .004, r[1]), (.083 * w, .475, .010, r[2]),
                           (.084 * w, .27, .000, r[3]), (.085 * w, end + .045, -.002, r[4]), (.085 * w, end - .03, -.002, r[4])])
             d = smin(d, ell(p, (0, .885, 0), (.112 * w, .080, .086)), .03)
-            d = smax(d, p[..., 1] - .935, .01)
+            d = smax(d, p[..., 1] - (top or .935), .01)
             y = p[..., 1]
             ang = np.arctan2(p[..., 2], q[..., 0] - .083 * w)
             k = np.exp(-((y - .47) / .06) ** 2) * .0032 + np.exp(-((y - end - .05) / .07) ** 2) * .0042

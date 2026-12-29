@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Chapter, CharacterId, Hotspot } from "../data/types";
 import { createCharacter, type CharacterRig } from "./characters";
 import { clearRay, type Solid } from "./collision";
-import { LAYOUT } from "./layout";
+import { LANTERN_ROWS, LAYOUT } from "./layout";
 import { buildPlacement, createColliderOverlay } from "./setpieces";
 import { Stage, type Body, type Walker } from "./stage";
 import { applyEnvironment, disposeEnvironment } from "./environment";
@@ -36,6 +36,8 @@ import {
   createPagoda,
   createReflectiveWater,
   type WaterLike,
+  createLanternString,
+  createLightPool,
   createUmbrella
 } from "./props";
 
@@ -446,7 +448,7 @@ export class World {
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 50;
     sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.03;
+    sun.shadow.normalBias = 0.07;
     this.lightGroup.add(sun, sun.target);
     const fill = new THREE.DirectionalLight(soft(0x8fd9d2, 0.35), night ? 0.5 : 0.45);
     fill.position.set(-10, 8, -14);
@@ -607,6 +609,37 @@ export class World {
     if (chapter.id === "lanterne") {
       this.lanternRiver = new LanternRiver(Math.max(12, Math.round(32 * this.profile.particleScale)));
       this.worldGroup.add(this.lanternRiver.group);
+      for (const [x, ...stops] of LANTERN_ROWS) {
+        for (let i = 1; i < stops.length; i += 1) {
+          this.worldGroup.add(
+            createLanternString(new THREE.Vector3(x, 3.36, stops[i - 1]), new THREE.Vector3(x, 3.36, stops[i]), [0xe0714a, 0xf2b45e, 0xd9574a])
+          );
+        }
+      }
+    }
+    this.addLightPools(chapter);
+  }
+
+  /** Di notte e sotto la pioggia le lanterne scaldano il selciato attorno a sé. */
+  private addLightPools(chapter: Chapter): void {
+    if (chapter.weather !== "night" && chapter.weather !== "rain") return;
+    const strength = chapter.weather === "night" ? 0.24 : 0.17;
+    const add = (x: number, z: number, radius: number): void => {
+      const pool = createLightPool(0xffb568, radius, strength);
+      pool.position.x = x;
+      pool.position.z = z;
+      this.worldGroup.add(pool);
+    };
+    for (const place of LAYOUT[chapter.id]) {
+      if (place.kind === "lanternPost") {
+        const rot = place.rot ?? 0;
+        add(place.x + Math.cos(rot) * 0.62, place.z - Math.sin(rot) * 0.62, 3.4);
+      } else if (place.kind === "stoneLantern") add(place.x, place.z, 1.7);
+    }
+    if (chapter.id === "lanterne") {
+      for (const [x, ...stops] of LANTERN_ROWS) {
+        for (let z = stops[0] + 1.4; z < stops[stops.length - 1]; z += 2.7) add(x, z, 2.9);
+      }
     }
   }
 
@@ -724,9 +757,11 @@ export class World {
    */
   focusDialogue(character: CharacterId | null, speech?: { who: CharacterId; seconds: number }): void {
     const actor = character ? (this.actors.get(character) ?? null) : null;
-    if (actor && actor !== this.partner) {
-      this.partner = actor;
-      actor.greet();
+    // Se comincia Mei o la voce narrante, l'interlocutore è chi le sta davanti.
+    const company = actor ?? (this.partner ? null : this.companion());
+    if (company && company !== this.partner) {
+      this.partner = company;
+      company.greet();
     }
     const partner = this.partner;
     const voice = speech?.who === "mei" ? this.player : speech ? (this.actors.get(speech.who) ?? null) : actor;
@@ -736,6 +771,22 @@ export class World {
     // Il lato resta lo stesso per tutta la conversazione: niente scavalcamenti.
     this.frameDialogue(partner && voice === this.player ? this.player : actor ?? partner, partner);
     this.markerGroup.visible = false;
+  }
+
+  /** La persona del punto d'interesse in cui si trova Mei, se c'è. */
+  private companion(): CharacterRig | null {
+    if (this.nearby?.kind !== "talk") return null;
+    const player = this.player.group.position;
+    let best: CharacterRig | null = null;
+    let nearest = 3.4;
+    this.actors.forEach((rig) => {
+      const gap = rig.group.position.distanceTo(player);
+      if (gap < nearest) {
+        nearest = gap;
+        best = rig;
+      }
+    });
+    return best;
   }
 
   private faceEachOther(): void {
@@ -776,7 +827,9 @@ export class World {
       const sz = ux * side * flip;
       const at = new THREE.Vector3(midX + ux * along + sx, close ? 1.86 : 2.35, midZ + uz * along + sz);
       const free = clearRay(this.stage?.hard ?? [], look, at, CAMERA_R);
-      const clear = this.sightClear(look, at, subject, partner);
+      // né davanti all'obiettivo né incollato alle spalle di chi è inquadrato
+      const back = look.clone().addScaledVector(at.clone().sub(look), -0.7);
+      const clear = this.sightClear(back, at, subject ?? this.player, partner);
       const score = free * 3 + (clear ? 1 : 0) + (side > 0 ? 0.2 : 0) - Math.abs(along - (close ? 2.1 : 0.9)) * 0.05;
       if (score > bestScore) {
         bestScore = score;

@@ -4,7 +4,7 @@ Seta e Silicio — cinematic backdrops (Cycles, headless).
     blender -b --factory-startup --python blender/render_backdrops.py
 
 Renders five 1440x810 stills of Suzhou with the kit builders of
-build_kit.py, lit with the chapter palettes of src/data/story.ts:
+build_kit.py and the people of build_people.py (run `npm run people` first), lit with the chapter palettes of src/data/story.ts:
 
     public/art/backdrop-alba.webp      title / intro
     public/art/backdrop-piazza.webp    chapter 2
@@ -284,54 +284,34 @@ def camera(game_pos, game_look, lens=38):
     return ob
 
 
-CHAR_PALETTES = {
-    "mei": dict(cloth=0x2F6F6B, cloth2=0x397F78, pants=0x273B4A, skin=0xE8C6A6, hair=0x191C20),
-    "nainai": dict(cloth=0x355B72, cloth2=0x2F4F63, pants=0x26323B, skin=0xE8C6A6, hair=0xD8D5CC),
-    "hao7": dict(cloth=0xD7E2E6, cloth2=0xB9C8CE, pants=0xAEBFC4, skin=0xE8C6A6, hair=0xB9C8CE),
-    "chen": dict(cloth=0x6F6554, cloth2=0x7D735F, pants=0x3C3933, skin=0xE8C6A6, hair=0xD8D4C7),
-    "feng": dict(cloth=0xD9B53D, cloth2=0xE3C04F, pants=0x2D3942, skin=0xE8C6A6, hair=0x191C20),
-    "shen": dict(cloth=0xE6ECE7, cloth2=0xE8F0EB, pants=0x3C4F55, skin=0xE8C6A6, hair=0x191C20),
-    "zhou": dict(cloth=0x39465A, cloth2=0x43546A, pants=0x252C35, skin=0xE8C6A6, hair=0x2B2F36),
-}
-
-
-def character(cid, x, z, ry=0.0, pose=0.0):
-    """Assemble the segmented kit parts at the rig pivots (characters.ts).
-
-    Local rig offsets: head (0,1.46,0), arms (±0.3,1.26,0),
-    legs (±0.12,0.78,0). `ry` is the game-frame yaw, `pose` the arm swing.
-    """
-    palette = CHAR_PALETTES[cid]
-
-    def world_offset(lx, ly, lz):
-        wx = x + lx * math.cos(ry) + lz * math.sin(ry)
-        wz = z - lx * math.sin(ry) + lz * math.cos(ry)
-        return (wx, -wz, ly)
-
-    def palette_apply(ob):
+def character(cid, x, z, ry=0.0):
+    """Porta in scena una persona modellata (blender/people/<id>.glb, da `npm run people`)."""
+    path = os.path.join(HERE, "people", f"{cid}.glb")
+    if not os.path.exists(path):
+        raise SystemExit(f"manca {path}: lancia prima `npm run people`")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    for ob in new:
+        if ob.type != 'MESH':
+            continue
+        if not any(m.type == 'ARMATURE' for m in ob.modifiers):   # forme di servizio dell'importatore
+            ob.hide_render = True
+            continue
         for slot in ob.material_slots:
-            m = slot.material
-            if not m:
-                continue
-            key = m.name.split('.')[0]
-            if key in palette:
-                dup = m.copy()
-                dup.name = f"{key}_{cid}"
-                dup.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = K.lin(palette[key])
-                slot.material = dup
-
-    parts = [("torso", 0, 0, 0), ("head", 0, 1.46, 0),
-             ("arm", -0.3, 1.26, -pose), ("arm", 0.3, 1.26, pose),
-             ("leg", -0.12, 0.78, 0), ("leg", 0.12, 0.78, 0)]
-    for part, lx, ly, rx in parts:
-        ob = getattr(K, f"_char_{part}")(cid)()
-        ob.location = world_offset(lx, ly, 0)
-        ob.rotation_euler = Euler((rx, 0, ry), 'XYZ')
-        palette_apply(ob)
-    if cid == "chen":
-        exo = K.build_chen_exo()
-        exo.location = world_offset(0.3, 1.06, 0)
-        exo.rotation_euler = Euler((0, 0, ry), 'XYZ')
+            m = slot.material.copy()
+            slot.material = m
+            bsdf = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            color = m.node_tree.nodes.new('ShaderNodeVertexColor')
+            color.layer_name = ob.data.color_attributes[0].name
+            for link in list(bsdf.inputs["Base Color"].links):
+                m.node_tree.links.remove(link)
+            m.node_tree.links.new(color.outputs["Color"], bsdf.inputs["Base Color"])
+    for ob in new:
+        if ob.parent is None:
+            ob.rotation_mode = 'XYZ'
+            ob.location = (x, -z, 0)
+            ob.rotation_euler = Euler((0, 0, ry), 'XYZ')
 
 
 def floating_lanterns(pal, count=26):
@@ -342,7 +322,7 @@ def floating_lanterns(pal, count=26):
         z = rnd.uniform(-11.2, -6.8)
         p = K.Prop(f'float-{i}')
         p.add(K.box(0.34, 0.04, 0.34), "wood")
-        p.add(K.ico(0.16, 1), "accent_glow", y=0.14, sy=0.8)
+        p.add(K.sphere(0.16, 20, 14), "accent_glow", y=0.14, sy=0.8)
         ob = p.build()
         place(ob, x, 0.1, z)
         if i % 4 == 0:
@@ -351,143 +331,105 @@ def floating_lanterns(pal, count=26):
 
 # ------------------------------------------------------------ scenes
 
+def quarter():
+    """Canale, ponte e case: comuni a tutte le scene, come nel gioco."""
+    place(K.build_embankment())
+    place(K.build_stone_path())
+    place(K.build_bridge(), 0, 0, -9)
+    place(K.build_skyline())
+    place(K.build_grass_tufts())
+    place(K.build_lily_pads())
+    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
+        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
+    for x, z, ry in ((-10.5, -2.4, .3), (10.2, -2.6, 1.1)):
+        place(K.build_willow(), x, 0, z, ry=ry)
+    for x in (-2.7, 2.7):
+        place(K.build_stone_lantern(), x, 0, -3.6)
+
+
+def lamps(pal, power):
+    place(K.build_lantern_post(), -6.6, 0, 0.4)
+    place(K.build_lantern_post(), 6.6, 0, 0.4, ry=math.pi)
+    for x in (-6.0, 6.0):
+        add_point(x, 1.9, 0.7, pal["accent"], power=power)
+
+
+def begin(name, energy):
+    pal = PALETTES[name]
+    set_palette(name)
+    ground_and_water(pal)
+    add_sun(pal, energy=energy)
+    quarter()
+    return pal
+
+
 def scene_alba():
-    pal = PALETTES["alba"]
-    set_palette("alba")
-    ground_and_water(pal)
-    add_sun(pal, energy=3.8)
-    place(K.build_embankment(), 0, 0, 0)
-    place(K.build_stone_path(), 0, 0, 0)
-    place(K.build_bridge(), 0, 0, 0)
-    place(K.build_skyline(), 0, 0, 0)
-    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
-        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
-    for x, z, s in ((-12, -3.2, 1.1), (8.5, -3.4, 1.0), (13.5, 6.2, 0.86)):
-        ob = K.build_willow()
-        place(ob, x, 0, z)
-        ob.scale = (s, s, s)
-    place(K.build_tea_house(), 6.5, 0, 6.4, ry=-0.3)
-    place(K.build_lantern_post(), -7.4, 0, 1.5)
-    place(K.build_lantern_post(), 7.4, 0, 1.5)
-    for x, z in ((-7, 7), (7, 7), (-7.2, -2), (7.2, -2)):
-        place(K.build_bush(), x, 0, z)
-    place(K.build_grass_tufts(), 0, 0, 0)
-    place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.7, 7.0, ry=0.25, pose=0.2)
-    character("nainai", 1.4, 6.4, ry=-0.9)
-    character("hao7", 3.1, 7.8, ry=-0.35)
-    place(K.build_stone_lantern(), -2.7, 0, 7.0)
-    place(K.build_stone_lantern(), 2.7, 0, 7.0)
-    for x, y, z in ((-18, 3.4, -12.4), (-10, 3.2, -12.4), (10, 3.2, -12.4), (18, 3.4, -12.4)):
-        place(K.build_lantern(), x, y, z)
-    add_point(6.5, 2.5, 6.4, pal["accent"], power=40)
-    camera((0.6, 4.6, 16.2), (0, 1.2, -3.5), lens=32)
-
-
-def scene_pioggia():
-    pal = PALETTES["pioggia"]
-    set_palette("pioggia")
-    ground_and_water(pal)
-    add_sun(pal, energy=1.6)
-    place(K.build_embankment(), 0, 0, 0)
-    place(K.build_stone_path(), 0, 0, 0)
-    place(K.build_bridge(), 0, 0, 0)
-    place(K.build_skyline(), 0, 0, 0)
-    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
-        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
-    ob = K.build_willow()
-    place(ob, -9, 0, -2.0)
-    place(K.build_calligraphy_table(), -5, 0, 4)
-    place(K.build_clinic(), -1, 0, 8)
-    place(K.build_delivery_bike(), 5, 0, 3.2, ry=-0.5)
-    place(K.build_lantern_post(), -7.4, 0, 1.5)
-    place(K.build_lantern_post(), 7.4, 0, 1.5)
-    place(K.build_grass_tufts(), 0, 0, 0)
-    character("chen", -1.6, 5.6, ry=0.6)
-    character("feng", 1.4, 6.6, ry=-0.5)
-    add_point(-1, 2.4, 8, 0x73B7A8, power=50)
-    camera((0.8, 4.6, 16.2), (-0.2, 1.2, -3.5), lens=32)
-
-
-def scene_lanterne():
-    pal = PALETTES["lanterne"]
-    set_palette("lanterne")
-    ground_and_water(pal)
-    add_sun(pal, energy=0.7)
-    place(K.build_embankment(), 0, 0, 0)
-    place(K.build_stone_path(), 0, 0, 0)
-    place(K.build_bridge(), 0, 0, 0)
-    place(K.build_skyline(), 0, 0, 0)
-    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
-        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
-    place(K.build_tea_house(), 6.5, 0, 6.4, ry=-0.3)
-    ob = K.build_willow()
-    place(ob, -9, 0, 2.2)
-    place(K.build_lantern_post(), -7.4, 0, 1.5)
-    place(K.build_lantern_post(), 7.4, 0, 1.5)
-    place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.6, 6.6, ry=0.3, pose=0.2)
-    character("nainai", 1.2, 5.8, ry=-0.8)
-    character("hao7", 2.8, 7.2, ry=-0.4)
-    for x, y, z in ((-18, 3.4, -12.4), (-10, 3.2, -12.4), (10, 3.2, -12.4), (18, 3.4, -12.4), (-7, 4.6, 9.5), (7, 4.6, 9.5)):
-        place(K.build_lantern(), x, y, z)
-    floating_lanterns(pal)
-    for x, z in ((-7, 7), (7, 7)):
-        place(K.build_bush(), x, 0, z)
-    add_point(-7.4, 2.2, 1.5, pal["accent"], power=50)
-    add_point(7.4, 2.2, 1.5, pal["accent"], power=50)
-    add_point(6.5, 2.5, 6.4, pal["accent"], power=60)
-    camera((0.7, 4.4, 16.2), (0, 1.2, -3.5), lens=32)
+    pal = begin("alba", 3.0)
+    lamps(pal, 20)
+    place(K.build_loom(), 3.7, 0, 2.6, ry=-0.35)
+    place(K.build_tea_table(), -4.2, 0, 2.2)
+    place(K.build_bush(), -5.6, 0, 4.4)
+    character("nainai", 1.9, 3.6, ry=-0.5)
+    character("mei", -0.9, 4.4, ry=0.45)
+    character("hao7", 0.4, 1.4, ry=0.05)
+    camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
 
 def scene_piazza():
-    pal = PALETTES["piazza"]
-    set_palette("piazza")
-    ground_and_water(pal)
-    add_sun(pal, energy=3.6)
-    place(K.build_embankment(), 0, 0, 0)
-    place(K.build_stone_path(), 0, 0, 0)
-    place(K.build_bridge(), 0, 0, 0)
-    place(K.build_skyline(), 0, 0, 0)
-    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
-        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
-    place(K.build_tea_house(), 7.6, 0, 6.6, ry=-0.3)
-    place(K.build_calligraphy_table(), -5, 0, 4, ry=0.2)
-    place(K.build_clinic(), -1, 0, 8)
-    place(K.build_delivery_bike(), 5, 0, 3.2, ry=-0.5)
-    place(K.build_lantern_post(), -7.4, 0, 1.5)
-    place(K.build_lantern_post(), 7.4, 0, 1.5)
-    place(K.build_grass_tufts(), 0, 0, 0)
-    place(K.build_stone_lantern(), -2.7, 0, 4.6)
-    place(K.build_stone_lantern(), 2.7, 0, 4.6)
-    character("feng", 1.6, 6.4, ry=-0.4)
-    character("zhou", -1.8, 5.8, ry=0.5)
-    add_point(-1, 2.4, 8, 0x73B7A8, power=45)
-    camera((0.9, 4.6, 16.2), (0, 1.2, -3.5), lens=32)
+    pal = begin("piazza", 3.6)
+    lamps(pal, 10)
+    place(K.build_tea_house(), 8.6, 0, 2.6, ry=-0.45)
+    place(K.build_calligraphy_table(), -4.6, 0, 2.4, ry=0.2)
+    place(K.build_delivery_bike(), 4.0, 0, 1.2, ry=-0.6)
+    place(K.build_bush(), -6.4, 0, 4.6)
+    character("chen", -4.4, 1.3, ry=0.15)
+    character("feng", 2.9, 2.6, ry=-0.45)
+    character("mei", -0.8, 4.2, ry=0.7)
+    character("shen", 0.5, 0.6, ry=0.1)
+    camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
 
 def scene_giardino():
-    pal = PALETTES["giardino"]
-    set_palette("giardino")
-    ground_and_water(pal)
-    add_sun(pal, energy=3.2)
-    place(K.build_embankment(), 0, 0, 0)
-    place(K.build_stone_path(), 0, 0, 0)
-    place(K.build_bridge(), 0, 0, 0)
-    place(K.build_skyline(), 0, 0, 0)
-    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
-        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
-    place(K.build_lab_pavilion(), 0, 0, 7)
-    place(K.build_loom(), 4.3, 0, 7.5)
-    place(K.build_garden_wall(), -11.6, 0, 6, ry=math.pi / 2)
-    place(K.build_willow(), -9, 0, -1.5)
-    place(K.build_lotus(), 2.5, 0, -6.3)
-    place(K.build_bamboo(), 11, 0, 4)
-    place(K.build_grass_tufts(), 0, 0, 0)
-    place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.8, 5.4, ry=0.2, pose=0.2)
-    character("nainai", 1.0, 5.6, ry=-0.8)
-    camera((0.5, 4.6, 16.2), (0, 1.2, -3.0), lens=32)
+    pal = begin("giardino", 3.2)
+    place(K.build_lab_pavilion(), -6.4, 0, 0.8)
+    place(K.build_loom(), 4.7, 0, 2.4, ry=-0.4)
+    place(K.build_bamboo(), 8.6, 0, 1.0)
+    place(K.build_bush(), 6.4, 0, 4.4)
+    character("zhou", 1.0, 0.8, ry=-0.1)
+    character("mei", -0.9, 4.2, ry=0.6)
+    character("hao7", 2.6, 3.4, ry=-0.5)
+    camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
+
+
+def scene_pioggia():
+    pal = begin("pioggia", 1.8)
+    lamps(pal, 90)
+    place(K.build_calligraphy_table(), -4.6, 0, 1.6, ry=0.2)
+    place(K.build_delivery_bike(), 4.6, 0, 1.6, ry=-0.6)
+    character("nainai", 0.3, -1.2, ry=0.1)
+    place(K.build_umbrella(), 1.5, 0, 2.6, ry=0.4)
+    character("mei", -0.9, 3.6, ry=0.4)
+    character("feng", 3.3, 2.5, ry=-0.5)
+    add_point(0.3, 3.0, 1.2, pal["accent"], power=60)
+    camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
+
+
+def scene_lanterne():
+    pal = begin("lanterne", 1.1)
+    lamps(pal, 160)
+    place(K.build_loom(), 3.6, 0, 2.2, ry=-0.35)
+    for x in (-3.9, 6.2):
+        for z in (-2.4, 3.2):
+            place(K.build_lantern_pole(), x, 0, z)
+        for i in range(5):
+            t = (i + .5) / 5
+            place(K.build_lantern(), x, 3.2 - math.sin(t * math.pi) * .28, -2.4 + 5.6 * t)
+            add_point(x + (.4 if x < 0 else -.4), 2.9, -2.4 + 5.6 * t, pal["accent"], power=36)
+    character("nainai", 2.0, 3.3, ry=-0.45)
+    character("mei", -0.9, 4.2, ry=0.5)
+    character("hao7", 0.5, 1.2, ry=0.05)
+    floating_lanterns(pal)
+    camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
 
 SCENES = {
@@ -500,7 +442,10 @@ SCENES = {
 
 
 def main():
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SCENES)
     for name, build in SCENES.items():
+        if name not in only:
+            continue
         clear()
         setup_render()
         build()

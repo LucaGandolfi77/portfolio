@@ -107,6 +107,8 @@ make_mat("sky_b", 0x3A4A56, 0.85)
 make_mat("sky_c", 0x26343F, 0.85)
 make_mat("rock", 0x777466, 0.95)
 make_mat("stone_mid", 0x8B8676, 0.95)
+make_mat("slab", 0xB5A88A, 0.95)
+make_mat("slab_dark", 0x9C917A, 0.95)
 make_mat("lime_wall", 0xFFF7E8, 0.95)
 make_mat("celadon", 0xBFD8CC, 0.22)
 make_mat("bamboo_wood", 0xC9A56A, 0.6)
@@ -259,7 +261,7 @@ build_texture_library()
 
 
 SURFACE_FAMILY = (
-    ("wall", "plaster", 0.45), ("lime_wall", "plaster", 0.4), ("clinic_wall", "plaster", 0.32),
+    ("wall", "plaster", 0.45), ("lime_wall", "plaster", 0.4), ("slab", "plaster", 0.7), ("slab_dark", "plaster", 0.7), ("clinic_wall", "plaster", 0.32),
     ("roof", "roof", 0.85), ("stone", "stone", 0.8), ("stone_dark", "stone", 0.8),
     ("rock", "stone", 0.7), ("wood", "wood", 0.55), ("wood_dark", "wood", 0.55),
     ("wood_light", "wood", 0.5), ("trunk", "wood", 0.6), ("pot", "stone", 0.4),
@@ -282,10 +284,10 @@ for _name, _family, _strength in SURFACE_FAMILY:
 
 def add_lantern(p, cx, cy, cz, s=1.0):
     """Hanging lantern (procedural createLantern at scale 1, richer profile)."""
-    prof = [(0.001, -0.15), (0.12, -0.12), (0.19, -0.04), (0.20, 0.03), (0.14, 0.11), (0.001, 0.15)]
-    p.add(lathe(prof, 12), "accent_glow", x=cx, y=cy, z=cz, sx=s, sy=s, sz=s)
-    p.add(cyl(0.09 * s, 0.09 * s, 0.05 * s, 8), "gold", x=cx, y=cy + 0.16 * s, z=cz)
-    p.add(cyl(0.11 * s, 0.13 * s, 0.04 * s, 8), "gold", x=cx, y=cy - 0.16 * s, z=cz)
+    prof = [(0.001, -0.15), (0.10, -0.14), (0.165, -0.09), (0.198, -0.02), (0.198, 0.03), (0.165, 0.095), (0.10, 0.14), (0.001, 0.15)]
+    p.add(lathe(prof, 24), "accent_glow", x=cx, y=cy, z=cz, sx=s, sy=s, sz=s)
+    p.add(cyl(0.09 * s, 0.09 * s, 0.05 * s, 16), "gold", x=cx, y=cy + 0.16 * s, z=cz)
+    p.add(cyl(0.11 * s, 0.13 * s, 0.04 * s, 16), "gold", x=cx, y=cy - 0.16 * s, z=cz)
     for dx in (-0.03, 0.0, 0.03):
         p.add(cyl(0.008 * s, 0.008 * s, 0.22 * s, 4), "gold",
               x=cx + dx * s, y=cy - 0.28 * s, z=cz)
@@ -428,12 +430,12 @@ def build_bridge():
         pts2 = [(sx, 1.15 + math.sin(i / 8 * math.pi) * 1.4, -4 + i) for i in range(9)]
         p.add(tube(pts2, 0.035, 6), "accent")
         low = [(sx, 0.18 + math.sin(i / 8 * math.pi) * 1.4, -4 + i) for i in range(9)]
-        p.add(tube(low, 0.09, 6), "stone_dark")
+        p.add(tube(low, 0.09, 6), "stone_mid")
     # Dettaglio v3: giunti del ponte, balaustre a pilastrini, conci dell'arco.
     for i in range(9):
         z = -4 + i
         y = 0.4 + math.sin(i / 8 * math.pi) * 1.4
-        p.add(box(3.62, 0.05, 0.07), "stone_dark", x=0, y=y - 0.16, z=z - 0.5, bevel=0.01)
+        p.add(box(3.62, 0.05, 0.07), "stone_mid", x=0, y=y - 0.16, z=z - 0.5, bevel=0.01)
         p.add(box(3.6, 0.14, 0.3), "stone", x=0, y=y - 0.24, z=z, bevel=0.02)
     for i in range(17):
         z = -4 + i * 0.5
@@ -452,7 +454,7 @@ def build_bridge():
             z = -3.7 + t * 7.4
             y = 0.06 + math.sin(t * math.pi) * 1.36
             pts.append((sx, y, z))
-        p.add(tube(pts, 0.16, 7), "stone_dark")
+        p.add(tube(pts, 0.16, 7), "stone_mid")
         for i in range(11):
             t = (i + 0.5) / 11
             z = -3.5 + t * 7.0
@@ -471,13 +473,13 @@ def build_embankment():
     p = Prop("embankment")
     for zc in (-5.6, -12.4):
         p.add(box(58, 0.7, 1.2), "stone", x=0, y=0.15, z=zc, bevel=0.03)
-        p.add(box(58, 0.35, 0.6), "stone_dark", x=0, y=0.55, z=zc, bevel=0.02)
+        p.add(box(58, 0.35, 0.6), "stone_mid", x=0, y=0.55, z=zc, bevel=0.02)
         # sloped water face
-        p.add(box(58, 0.9, 0.18), "stone_dark", x=0, y=0.05, z=zc + (0.85 if zc == -5.6 else -0.85),
+        p.add(box(58, 0.9, 0.18), "stone_mid", x=0, y=0.05, z=zc + (0.85 if zc == -5.6 else -0.85),
                 rx=(0.5 if zc == -5.6 else -0.5))
         for k in range(-9, 10):
             x = k * 2.9
-            p.add(box(0.1, 0.72, 1.26), "stone_dark", x=x, y=0.2, z=zc)
+            p.add(box(0.1, 0.72, 1.26), "stone_mid", x=x, y=0.2, z=zc)
             if k % 2 == 0:
                 p.add(box(0.45, 0.55, 1.25), "stone", x=x + 1.45, y=0.75, z=zc, bevel=0.03)
                 # anello d'ormeggio e muschio sulla pietra
@@ -490,7 +492,7 @@ def build_embankment():
         side = -1 if zc < -8 else 1
         for k in range(-15, 16):
             x = k * 1.82 + (0.12 if k % 2 else 0.0)
-            p.add(box(1.76, 0.16, 0.86), "stone" if k % 3 else "stone_dark",
+            p.add(box(1.76, 0.16, 0.86), "stone" if k % 3 else "stone_mid",
                   x=x, y=0.79, z=zc + side * 0.16)
             if k % 5 == 0:
                 p.add(ico(0.1, 1, 0.25, seed=k + 90), "foliage_dark", x=x + 0.5, y=0.89,
@@ -511,10 +513,10 @@ def build_stone_path():
             cx = (-1.1, 0.0, 1.1)[col]
             w = 1.05 + rnd.uniform(-0.035, 0.035)
             d = step - 0.055 + rnd.uniform(-0.02, 0.02)
-            mat = "stone" if (i * 3 + col) % 5 else "stone_mid"
+            mat = "slab" if (i * 3 + col) % 4 else "slab_dark"
             p.add(box(w, 0.036 + rnd.uniform(0, 0.008), d), mat,
                   x=cx + rnd.uniform(-0.015, 0.015), y=0.032, z=z + rnd.uniform(-0.02, 0.02),
-                  ry=rnd.uniform(-0.012, 0.012), bevel=0.012)
+                  ry=rnd.uniform(-0.012, 0.012), bevel=0.018, seg=2)
     for sx in (-1.76, 1.76):
         for k in range(18):
             step = 22.0 / 18
@@ -601,10 +603,10 @@ def build_lantern():
 def build_lantern_post():
     p = Prop("lanternPost")
     p.add(box(0.4, 0.18, 0.4), "stone", x=0, y=0.09, z=0, bevel=0.03)
-    p.add(cyl(0.055, 0.085, 2.3, 6), "wood_dark", x=0, y=1.25, z=0)
-    p.add(box(0.78, 0.08, 0.08), "wood_dark", x=0.32, y=2.28, z=0, rz=0.06, bevel=0.01)
-    p.add(tube([(0, 1.95, 0), (0.45, 2.18, 0)], 0.025, 5), "wood_dark")
-    add_lantern(p, 0.62, 1.98, 0, 0.7)
+    p.add(cyl(0.05, 0.075, 2.45, 16), "wood_dark", x=0, y=1.32, z=0)
+    p.add(box(0.78, 0.08, 0.08), "wood_dark", x=0.32, y=2.42, z=0, rz=0.06, bevel=0.01)
+    p.add(tube([(0, 2.08, 0), (0.45, 2.32, 0)], 0.025, 5), "wood_dark")
+    add_lantern(p, 0.62, 2.12, 0, 0.7)
     return p.build()
 
 
@@ -856,15 +858,15 @@ def build_lab_pavilion():
     for x in (-2.5, 0, 2.5):
         p.add(torus(0.7, 0.03, 24, 6), "cyan_glow", x=x, y=2.2, z=0)
         p.add(cyl(0.015, 0.015, 1.9, 5), "cyan_glow", x=x, y=1.2, z=0)
-    p.add(cyl(0.3, 0.42, 1.1, 10), "frame_metal", x=0, y=0.75, z=0)
-    p.add(ico(0.26, 1, 0.08, seed=4), "gold_glow", x=0, y=1.55, z=0)
+    p.add(lathe([(0.001, 0.0), (0.46, 0.0), (0.47, 0.06), (0.3, 0.16), (0.22, 0.6), (0.3, 0.98), (0.32, 1.04), (0.001, 1.06)], 32), "clinic_wall", y=0.26)
+    p.add(sphere(0.2, 28, 18), "gold_glow", x=0, y=1.62, z=0)
     p.add(torus(1.1, 0.02, 40, 8), "cyan_glow", x=0, y=0.28, z=0)
     # v4: nervature e lucernario del tetto, basamenti colonne, consolle
     # interne con schermi, canaline e pannelli laterali.
     for k in range(7):
         x = -3.3 + k * 1.1
         p.add(box(0.07, 0.09, 6.0), "frame_metal", x=x, y=3.87, z=0)
-    p.add(box(2.6, 0.06, 1.4), "cyan_glow", x=0, y=3.92, z=0)
+    p.add(box(2.6, 0.06, 1.4), "glass_lab", x=0, y=3.92, z=0)
     for sx in (-3.8, 3.8):
         for sz in (-2.8, 2.8):
             p.add(box(0.36, 0.08, 0.36), "stone_dark", x=sx, y=0.26, z=sz)
@@ -974,16 +976,14 @@ def build_sampan():
 
 def build_stone_lantern():
     p = Prop("stoneLantern")
-    p.add(box(0.5, 0.14, 0.5), "stone", y=0.07, bevel=0.03)
-    p.add(cyl(0.14, 0.2, 0.16, 8), "stone", y=0.2)
-    p.add(cyl(0.07, 0.09, 0.7, 8), "stone", y=0.6)
-    p.add(cyl(0.22, 0.16, 0.08, 8), "stone", y=0.98)
-    p.add(box(0.32, 0.26, 0.32), "stone", y=1.15, bevel=0.02)
-    p.add(box(0.22, 0.18, 0.22), "window_glow", y=1.15)
-    p.add(lathe([(0.34, 0.0), (0.26, 0.1), (0.05, 0.2), (0.0, 0.22)], 8), "stone", y=1.3)
-    p.add(sphere(0.06, 8, 6), "stone", y=1.55)
-    p.add(cone(0.045, 0.12, 6), "stone", y=1.64)
-    p.add(ico(0.1, 1, 0.2, seed=51), "foliage_dark", x=0.18, y=0.08, z=0.18, sy=0.5)
+    p.add(lathe([(0.001, 0.0), (0.3, 0.0), (0.31, 0.08), (0.27, 0.13), (0.19, 0.17), (0.14, 0.24), (0.095, 0.36), (0.085, 0.62), (0.1, 0.84),
+                 (0.17, 0.92), (0.25, 0.97), (0.255, 1.02), (0.001, 1.03)], 28), "stone_mid")
+    for k in range(4):                            # camera della fiamma, quattro colonnine
+        a = k / 4 * TAU + TAU / 8
+        p.add(cyl(0.03, 0.03, 0.25, 10), "stone_mid", x=math.cos(a) * 0.165, y=1.145, z=math.sin(a) * 0.165)
+    p.add(lathe([(0.001, -0.1), (0.08, -0.09), (0.115, 0.0), (0.08, 0.09), (0.001, 0.1)], 18), "window_glow", y=1.145)
+    p.add(lathe([(0.001, 0.0), (0.36, 0.0), (0.37, 0.025), (0.3, 0.075), (0.16, 0.16), (0.06, 0.225), (0.001, 0.235)], 32), "stone_mid", y=1.265)
+    p.add(lathe([(0.001, 0.0), (0.05, 0.0), (0.062, 0.05), (0.04, 0.1), (0.01, 0.17), (0.001, 0.175)], 16), "stone_mid", y=1.49)
     return p.build()
 
 
@@ -1286,6 +1286,16 @@ def build_umbrella_closed():
     return p.build()
 
 
+def build_lantern_pole():
+    """Palo da festa: regge i fili di lanterne del quinto capitolo."""
+    p = Prop("lanternPole")
+    p.add(lathe([(0.001, 0.0), (0.2, 0.0), (0.21, 0.07), (0.13, 0.15), (0.001, 0.16)], 24), "stone_mid")
+    p.add(cyl(0.034, 0.05, 3.35, 14), "wood_dark", y=1.72)
+    p.add(sphere(0.055, 14, 10), "gold", y=3.43)
+    p.add(torus(0.05, 0.012, 18, 6), "accent", y=3.2)
+    return p.build()
+
+
 BUILDERS = [
     build_embankment, build_stone_path, build_bridge, build_skyline,
     build_house, build_willow, build_lantern, build_lantern_post, build_bush,
@@ -1294,7 +1304,7 @@ BUILDERS = [
     build_sampan, build_stone_lantern, build_garden_wall, build_bamboo,
     build_lotus, build_banner, build_pagoda,
     build_wall_side, build_parapet, build_tea_table, build_photo, build_terminal,
-    build_umbrella, build_umbrella_closed,
+    build_umbrella, build_umbrella_closed, build_lantern_pole,
 ]
 
 

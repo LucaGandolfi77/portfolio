@@ -92,6 +92,12 @@ export function checkChapter(id: ChapterId): void {
     for (const spot of chapter.hotspots) {
       const near = cells.filter((p) => Math.hypot(p.x - spot.position[0], p.z - spot.position[2]) < spot.radius - 0.15);
       expect(near.length, spot.id).toBeGreaterThan(6);
+      // il gioco propone il punto più vicino: da qualche parte dev'essere lui
+      const chosen = near.filter((p) => {
+        const mine = Math.hypot(p.x - spot.position[0], p.z - spot.position[2]);
+        return chapter.hotspots.every((other) => other === spot || Math.hypot(p.x - other.position[0], p.z - other.position[2]) > mine);
+      });
+      expect(chosen.length, `${spot.id} selezionabile`).toBeGreaterThan(4);
     }
     // Mei arriva quasi ovunque ci sia posto: nessuna sacca chiusa
     const free = grid.free.reduce((sum, cell) => sum + cell, 0);

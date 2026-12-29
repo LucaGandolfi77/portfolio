@@ -4,7 +4,7 @@ import type { Solid } from "./collision";
 import type { Placement } from "./layout";
 import {
   createBamboo, createBanner, createBush, createCalligraphyTable, createClinic, createCourtWall, createDeliveryBike,
-  createGardenWall, createLabPavilion, createLanternPost, createLoom, createPhotoStand, createStoneLantern,
+  createGardenWall, createHouse, createLabPavilion, createLanternPole, createLanternPost, createLoom, createPhotoStand, createStoneLantern,
   createTeaHouse, createTeaTable, createTerminal, createUmbrella, createWillow
 } from "./props";
 
@@ -13,6 +13,7 @@ export function buildPlacement(place: Placement, chapter: Chapter): THREE.Object
   const { accent } = chapter.palette;
   const make = (): THREE.Object3D | null => {
     switch (place.kind) {
+      case "house": return createHouse(5, 4.2, 3.4, 0xe8ddc8, 0x394240, accent);
       case "wallSide":
       case "parapet": return createCourtWall(place.kind, accent);
       case "loom": return createLoom();
@@ -29,6 +30,7 @@ export function buildPlacement(place: Placement, chapter: Chapter): THREE.Object
       case "bamboo": return createBamboo();
       case "bush": return createBush(accent);
       case "lanternPost": return createLanternPost(accent);
+      case "lanternPole": return createLanternPole(accent);
       case "stoneLantern": return createStoneLantern(accent);
       case "banner": return createBanner(accent);
       case "umbrella": {

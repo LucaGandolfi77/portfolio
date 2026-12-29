@@ -26,6 +26,17 @@ const LIGHT_ASSETS = [
 ];
 const HEAVY_ASSETS = [
   "./models/kit-suzhou.glb",
+  "./models/people/mei.glb",
+  "./models/people/nainai.glb",
+  "./models/people/hao7.glb",
+  "./models/people/chen.glb",
+  "./models/people/feng.glb",
+  "./models/people/shen.glb",
+  "./models/people/zhou.glb",
+  "./models/people/lin.glb",
+  "./models/people/bo.glb",
+  "./models/people/jia.glb",
+  "./models/people/rui.glb",
   "./art/backdrop-alba.webp",
   "./art/backdrop-piazza.webp",
   "./art/backdrop-giardino.webp",

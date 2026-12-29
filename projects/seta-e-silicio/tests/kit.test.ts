@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Guardia anti-drift kit ↔ codice: i nodi del GLB devono corrispondere
- * esattamente alle factory di props.ts e alle parti di characters.ts.
+ * esattamente alle factory di props.ts (le persone hanno un GLB ciascuna:
+ * vedi people.test.ts).
  * Se si rinomina una factory o un nodo senza aggiornare l'altra parte,
  * il runtime ricadrebbe in silenzio sul procedurale: qui si rompe il test.
  */
@@ -69,21 +70,23 @@ const PROP_NAMES = [
   "bamboo",
   "lotus",
   "banner",
-  "pagoda"
+  "pagoda",
+  "wallSide",
+  "parapet",
+  "teaTable",
+  "photo",
+  "terminal",
+  "umbrella",
+  "umbrellaClosed",
+  "lanternPole"
 ];
-
-const CHAR_IDS = ["mei", "nainai", "hao7", "chen", "feng", "shen", "zhou"];
-const CHAR_PARTS = ["torso", "head", "arm", "leg"];
-const CHAR_NAMES = CHAR_IDS.flatMap((id) =>
-  CHAR_PARTS.map((part) => `char-${id}-${part}`)
-).concat("char-chen-exo", "char-mei-ponytail", "char-hao7-visor");
 
 describe("Blender kit (kit-suzhou.glb)", () => {
   const glb = readGlb();
   const nodeNames = glb.nodes.map((node) => node.name).filter(Boolean) as string[];
 
-  it("contains exactly the prop and character-part nodes the code looks up", () => {
-    expect([...nodeNames].sort()).toEqual([...PROP_NAMES, ...CHAR_NAMES].sort());
+  it("contains exactly the prop nodes the code looks up", () => {
+    expect([...nodeNames].sort()).toEqual([...PROP_NAMES].sort());
   });
 
   it("keeps the retintable material names", () => {
@@ -94,12 +97,7 @@ describe("Blender kit (kit-suzhou.glb)", () => {
       "wall",
       "roof",
       "stone",
-      "foliage",
-      "cloth",
-      "cloth2",
-      "skin",
-      "hair",
-      "pants"
+      "foliage"
     ]) {
       expect(materialNames).toContain(name);
     }
@@ -127,7 +125,7 @@ describe("Blender kit (kit-suzhou.glb)", () => {
   });
 
   it("keeps the retintable base colours as factors on textured materials", () => {
-    for (const name of ["accent", "wall", "roof", "stone", "cloth", "cloth2", "pants", "silk"]) {
+    for (const name of ["accent", "wall", "roof", "stone", "silk"]) {
       const material = glb.materials.find((entry) => entry.name === name);
       expect(material, name).toBeDefined();
       const pbr = material?.pbrMetallicRoughness;
