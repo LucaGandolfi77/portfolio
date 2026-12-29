@@ -19,7 +19,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -284,7 +284,15 @@ def camera(game_pos, game_look, lens=38):
     return ob
 
 
-def character(cid, x, z, ry=0.0):
+def turn(rig, bone, axis, angle):
+    """Ruota un osso attorno a un asse della persona, passando per la sua giuntura."""
+    pb = rig.pose.bones[bone]
+    at = Matrix.Translation(pb.matrix.to_translation())
+    pb.matrix = at @ Matrix.Rotation(angle, 4, axis) @ at.inverted() @ pb.matrix
+    bpy.context.view_layer.update()
+
+
+def character(cid, x, z, ry=0.0, reach=0.0, look=0.0):
     """Porta in scena una persona modellata (blender/people/<id>.glb, da `npm run people`)."""
     path = os.path.join(HERE, "people", f"{cid}.glb")
     if not os.path.exists(path):
@@ -307,6 +315,12 @@ def character(cid, x, z, ry=0.0):
             for link in list(bsdf.inputs["Base Color"].links):
                 m.node_tree.links.remove(link)
             m.node_tree.links.new(color.outputs["Color"], bsdf.inputs["Base Color"])
+    rig = next(o for o in new if o.type == 'ARMATURE')
+    for side, m in (("L", 1), ("R", -1)):          # braccia lungo i fianchi, gomiti morbidi
+        turn(rig, f"arm{side}", 'Y', m * .40)
+        turn(rig, f"arm{side}", 'X', -.06 - (reach * .45 if m < 0 else 0))
+        turn(rig, f"fore{side}", 'X', -.30 - (reach * .9 if m < 0 else 0))
+    turn(rig, "head", 'Z', look)
     for ob in new:
         if ob.parent is None:
             ob.rotation_mode = 'XYZ'
@@ -369,8 +383,8 @@ def scene_alba():
     place(K.build_loom(), 3.7, 0, 2.6, ry=-0.35)
     place(K.build_tea_table(), -4.2, 0, 2.2)
     place(K.build_bush(), -5.6, 0, 4.4)
-    character("nainai", 1.9, 3.6, ry=-0.5)
-    character("mei", -0.9, 4.4, ry=0.45)
+    character("nainai", 1.9, 3.6, ry=-0.5, reach=.8, look=-.3)
+    character("mei", -0.9, 4.4, ry=0.45, look=.4)
     character("hao7", 0.4, 1.4, ry=0.05)
     camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
@@ -382,9 +396,9 @@ def scene_piazza():
     place(K.build_calligraphy_table(), -4.6, 0, 2.4, ry=0.2)
     place(K.build_delivery_bike(), 4.0, 0, 1.2, ry=-0.6)
     place(K.build_bush(), -6.4, 0, 4.6)
-    character("chen", -4.4, 1.3, ry=0.15)
-    character("feng", 2.9, 2.6, ry=-0.45)
-    character("mei", -0.8, 4.2, ry=0.7)
+    character("chen", -4.4, 1.3, ry=0.15, reach=.9)
+    character("feng", 2.9, 2.6, ry=-0.45, reach=1, look=-.2)
+    character("mei", -0.8, 4.2, ry=0.7, look=.4)
     character("shen", 0.5, 0.6, ry=0.1)
     camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
@@ -397,7 +411,7 @@ def scene_giardino():
     place(K.build_bush(), 6.4, 0, 4.4)
     character("zhou", 1.0, 0.8, ry=-0.1)
     character("mei", -0.9, 4.2, ry=0.6)
-    character("hao7", 2.6, 3.4, ry=-0.5)
+    character("hao7", 2.6, 3.4, ry=-0.5, reach=.9, look=-.2)
     camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
 
 
@@ -425,8 +439,8 @@ def scene_lanterne():
             t = (i + .5) / 5
             place(K.build_lantern(), x, 3.2 - math.sin(t * math.pi) * .28, -2.4 + 5.6 * t)
             add_point(x + (.4 if x < 0 else -.4), 2.9, -2.4 + 5.6 * t, pal["accent"], power=36)
-    character("nainai", 2.0, 3.3, ry=-0.45)
-    character("mei", -0.9, 4.2, ry=0.5)
+    character("nainai", 2.0, 3.3, ry=-0.45, reach=.8, look=-.3)
+    character("mei", -0.9, 4.2, ry=0.5, look=.4)
     character("hao7", 0.5, 1.2, ry=0.05)
     floating_lanterns(pal)
     camera((0.2, 2.5, 11.6), (0.2, 1.75, -2.5), lens=32)
