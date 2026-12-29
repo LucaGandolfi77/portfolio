@@ -137,10 +137,10 @@ def boots(part, S, z=.50, c='black', k=LEATHER, h=.06, out=.007, n=16):
         v, f = loft(R, True, False, False); part.add(v, f, c, k, f'shin.{m}')
 def torso(s, b=1.0, belly=0.0, fem=False, wide=1.0):
     s.ell('hips', (0, 0.012, 0.99), (0.150 * (0.5 + b / 2), 0.108 * b, 0.115)); s.cap('spine', (0, 0, 1.05), (0, 0, 1.24), 0.120 * (0.55 + 0.45 * b), 0.126 * (0.5 + b / 2), (1, 0.78, 1))
-    if belly: s.ell('spine', (0, -0.05 - belly * 0.07, 1.13), (0.14 + belly * 0.07, 0.09 + belly * 0.11, 0.14 + belly * 0.04))
+    if belly: s.ell('spine', (0, -0.030 - belly * 0.03, 1.14), (0.150 + belly * 0.05, 0.095 + belly * 0.07, 0.19 + belly * 0.03))
     w = (0.86 if fem else 1.0) * wide; s.ell('chest', (0, 0.005, 1.36), (0.175 * w * (0.4 + 0.6 * b), 0.118 * (0.4 + 0.6 * b), 0.155)); s.cap('chest', (0.06 * wide, 0.018, 1.438), (-0.06 * wide, 0.018, 1.438), 0.080 * (0.5 + b / 2))
     for x in (1, -1): s.cap('chest', (x * .026, .014, 1.538), (x * .105 * wide, .012, 1.484), .030 * (.5 + b / 2), .040 * (.5 + b / 2))
-    if fem: s.ell('chest', (0.062, -0.085, 1.355), (0.055, 0.05, 0.055)).ell('chest', (-0.062, -0.085, 1.355), (0.055, 0.05, 0.055))
+    if fem: s.ell('chest', (0.045, -0.060, 1.352), (0.075, 0.052, 0.072)).ell('chest', (-0.045, -0.060, 1.352), (0.075, 0.052, 0.072))
     s.cap('neck', (0, 0.01, 1.50), (0, 0.0, 1.61), 0.056 * (0.6 + 0.4 * b) * (0.85 if fem else 1), 0.050)
 def limbs(s, b=1.0, sleeve=1.0, hands=True, leg=1.0, boot=1.0):
     s.cap('clav.L', (0.07, 0.01, 1.468), sh + V((-0.030, 0, -0.016)), 0.056 * b, 0.056 * b); s.boot_k = boot; s.limb_b = b * min(1.1, sleeve)
