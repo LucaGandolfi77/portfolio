@@ -14,7 +14,7 @@ export class Engine {
   shadow(at, R) {
     const s = this.sun, d = G.uSun.value, px = 2 * R / this.q.shadow; G.uShOn.value = 1; G.uShPx.value = px; s.left = s.bottom = -R; s.right = s.top = R; s.updateProjectionMatrix(); s.up.set(0, 1, 0); s.position.copy(at).addScaledVector(d, 210); s.lookAt(at); s.updateMatrixWorld();
     /* stand still on whole texels, or the edges swim */ V.copy(at).applyMatrix4(s.matrixWorldInverse.copy(s.matrixWorld).invert()); const o = V.set(0, 0, 0).applyMatrix4(s.matrixWorldInverse), fx = o.x - Math.round(o.x / px) * px, fy = o.y - Math.round(o.y / px) * px; X.setFromMatrixColumn(s.matrixWorld, 0); s.position.addScaledVector(X, fx); X.setFromMatrixColumn(s.matrixWorld, 1); s.position.addScaledVector(X, fy); s.updateMatrixWorld(); s.matrixWorldInverse.copy(s.matrixWorld).invert(); G.uShM.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse);
-    const sw = []; this.scene.traverseVisible((m) => { if (m.isMesh && m.userData.depth && m.layers.isEnabled(1)) { sw.push(m, m.material); m.material = m.userData.depth; } }); this.r.setRenderTarget(this.srt); this.r.clear(); this.r.render(this.scene, s); for (let i = 0; i < sw.length; i += 2) sw[i].material = sw[i + 1];
+    const sw = []; this.scene.traverseVisible((m) => { if (m.isMesh && m.userData.depth && m.layers.isEnabled(1)) { sw.push(m, m.material, m.geometry); m.material = m.userData.depth; if (m.userData.low) m.geometry = m.userData.low; } }); this.r.setRenderTarget(this.srt); this.r.clear(); this.r.render(this.scene, s); for (let i = 0; i < sw.length; i += 3) { sw[i].material = sw[i + 1]; sw[i].geometry = sw[i + 2]; }
   }
   /** look: focus, radius, scope (radius of the lens as a share of the height, 0 = none), hands */
   render(dt, look) {
