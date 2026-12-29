@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "rasputin";
-const __VERSIONED_APP_VERSION = "0.5.0";
+const __VERSIONED_APP_VERSION = "0.6.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -31,14 +31,18 @@ const FILES = [
   './assets/faces/prokofev.webp',
   './assets/faces/rasputin.webp',
   './assets/faces/teffi.webp',
+  './assets/models/a_ambulante.glb',
   './assets/models/a_ammiraglio.glb',
   './assets/models/a_corvo.glb',
   './assets/models/a_generale.glb',
   './assets/models/a_human.glb',
   './assets/models/a_mastino.glb',
+  './assets/models/a_matrioska.glb',
   './assets/models/c_achmatova.glb',
+  './assets/models/c_ambulante.glb',
   './assets/models/c_ammiraglio.glb',
   './assets/models/c_anastasia.glb',
+  './assets/models/c_campanaro.glb',
   './assets/models/c_contessa.glb',
   './assets/models/c_corazziere.glb',
   './assets/models/c_corvo.glb',
@@ -46,10 +50,12 @@ const FILES = [
   './assets/models/c_generale.glb',
   './assets/models/c_guardia.glb',
   './assets/models/c_hero.glb',
+  './assets/models/c_lampionaio.glb',
   './assets/models/c_maesta.glb',
   './assets/models/c_majakovskij.glb',
   './assets/models/c_malevic.glb',
   './assets/models/c_mastino.glb',
+  './assets/models/c_matrioska.glb',
   './assets/models/c_ministro.glb',
   './assets/models/c_palombaro.glb',
   './assets/models/c_prokofev.glb',

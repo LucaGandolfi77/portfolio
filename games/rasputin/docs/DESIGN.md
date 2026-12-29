@@ -41,7 +41,7 @@ Terza persona con camera rialzata, come davanti a un palcoscenico; scende vicino
 | **Torre delle Ore**, cattedrale laica di campane e tubi, dedicata alla puntualità | **Ministro Kolokolov**, che suona onde d'urto |
 | **Laboratorio** sotto il palazzo, attorno alla Gran Caldaia | **Sua Maestà Perpetua**, lo zar meccanico |
 
-**Otto nemici:** guardia a molla, fuciliere, valletto con la teiera-mortaio, mastino a vapore, corazziere con scudo, dama velata che protegge gli altri, corvi Tesla, palombaro con l'arpione. Quasi tutti automi: volano molle, non sangue.
+**Dodici nemici:** guardia a molla, fuciliere, valletto con la teiera-mortaio, mastino a vapore, corazziere con scudo, dama velata che protegge gli altri, corvi Tesla, palombaro con l'arpione; matrioska che si divide, samovar ambulante che scoppia, campanaro con la testa a campana, lampionaio con la bombola sulla schiena. Quasi tutti automi: volano molle, non sangue.
 **Cinque armi:** revolver «Zia Olga», samovar a pallettoni, balalaika a ripetizione, obelisco perforante, lanciauova da gioielliere. Se ne portano due.
 **Sei magie:** Sguardo, Mano di brace, Gelo, Fulmine, Mano sul cuore, Catena d'ombra. Se ne portano tre.
 

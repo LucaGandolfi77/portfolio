@@ -48,6 +48,10 @@ def mazza(p):
 def arpione(p):
     v, f = tube([(0, .03, -.30), (0, .03, .0), (0, .03, .55)], [.030, .042, .034], 10); p.add(v, f, 'copper', COPPER, X); v, f = tube([(0, .03, -.32), (0, -.05, -.42)], [.035, .028], 8); p.add(v, f, 'wood', WOOD, X); [band(p, z, .042, .042, .025, 'brass', BRASS, X, .03, 12, .004) for z in (-.2, .1, .4)]
     v, f = tube([(0, .03, .5), (0, .03, 1.02)], .012, 6); p.add(v, f, 'steel', STEEL, X); v, f = tube([(0, .03, 1.0), (0, .03, 1.04), (0, .03, 1.24)], [.012, .045, .002], 6); p.add(v, f, 'steel', STEEL, X); cog(p, (.05, .02, .12), (1, 0, 0), .07, .025, 9, 'brass', BRASS, X)
+def pertica(p):
+    """the lamplighter's pole: a hook for the tap, a flame for the rest"""
+    v, f = tube([(0, 0, -.62), (0, 0, .95)], .017, 8); p.add(v, f, 'wood', WOOD, X); [band(p, z, .018, .018, .05, 'brass', BRASS, X, 0, 10, .006) for z in (-.58, -.12, .12, .60)]; v, f = tube([(0, 0, .93), (0, 0, .97), (0, 0, 1.06), (0, 0, 1.08)], [.020, .042, .046, .030], 12); p.add(v, f, 'copper', COPPER, X)
+    v, f = tube([(0, 0, 1.07), (0, 0, 1.12), (0, 0, 1.19), (0, 0, 1.27)], [.020, .040, .026, .002], 10); p.add(v, f, 'amber', GLOW, X); v, f = tube([(0, -.02, .86), (0, -.09, .90), (0, -.12, .97), (0, -.08, 1.02)], [.012, .012, .011, .006], 7); p.add(v, f, 'iron', STEEL, X); v, f = tube([(0, .024, -.3), (0, .030, .3), (0, .024, .92)], .008, 6); p.add(v, f, 'copper', COPPER, X)
 def bricco(p):
     """the kettle you shoot"""
     for a in (.5, 2.6, 4.7): v, f = tube([(math.cos(a) * .20, math.sin(a) * .20, .22), (math.cos(a) * .30, math.sin(a) * .30, 0)], [.025, .018], 6); p.add(v, f, 'iron', STEEL, X)
@@ -111,4 +115,4 @@ def portale(p):
     for i in range(n): v, f = box((-5.4 + w * (i + .5), 0, 1.55), (w - .01, .14, .46), bevel=.012); p.add(v, f, 'red' if i % 2 else 'white', EYE, X)
     for z in (1.29, 1.81): v, f = box((0, 0, z), (10.9, .20, .06), bevel=.012); p.add(v, f, 'brass', BRASS, X)
     for x in (-3.6, 0, 3.6): v, f = tube([(x, -.10, 2.10), (x, -.30, 2.10)], [.16, .20], 14); p.add(v, f, 'gun', STEEL, X); v, f = tube([(x, -.30, 2.10), (x, -.32, 2.10)], .15, 14); p.add(v, f, 'amber', GLOW, X); v, f = tube([(x, 0, 1.8), (x, 0, 2.3)], .05, 8); p.add(v, f, 'gun', STEEL, X)
-GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'arpione', 'bricco', 'carillon', 'dama', 'argano', 'tamburo', 'leva', 'asta', 'valvola', 'ruota', 'portale')}
+GEAR = {n: globals()[n] for n in ('olga', 'samovar', 'balalaika', 'obelisco', 'uova', 'uovo', 'sciabola', 'fucile', 'vassoio', 'teiera', 'mazza', 'arpione', 'pertica', 'bricco', 'carillon', 'dama', 'argano', 'tamburo', 'leva', 'asta', 'valvola', 'ruota', 'portale')}

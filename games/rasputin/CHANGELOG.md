@@ -10,6 +10,21 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- Quattro nemici nuovi, ognuno da affrontare a modo suo:
+  - la matrioska rotola in linea retta e, quando si rompe, ne escono due più piccole;
+  - il samovar ambulante corre addosso e scoppia: colpito prima, scoppia in mezzo ai suoi;
+  - il campanaro manda un'onda che risparmia chi gli sta vicino, poi colpisce proprio lì;
+  - il lampionaio spazza il fuoco da un lato all'altro, ma si gira piano e ha la bombola del gas sulla schiena.
+- Modelli, animazioni e suoni propri per ognuno. La prima volta che ne incontri uno, un riquadro spiega come affrontarlo.
+
+### Changed
+
+- Nove stanze hanno ondate nuove, con circa lo stesso oro di prima.
+
 ## [0.5.0] - 2026-12-29
 
 ### Changed

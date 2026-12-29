@@ -33,7 +33,7 @@ export class Sim {
 
   /** zones: the room you are in locks behind you, and opens when it is empty */
   enter(i, start = false) {
-    this.zi = i; const z = this.zone; this.wave = -1; this.waveT = 0.9; this.open = false; this.done = false; this.holes = []; this.tells.length = this.orbs.length = this.puddles.length = 0;
+    this.zi = i; const z = this.zone; this.wave = -1; this.waveT = 0.9; this.open = false; this.done = false; this.holes = []; this.born = []; this.tells.length = this.orbs.length = this.puddles.length = 0;
     if (start) { const s = i === 0 ? this.place.start : null; const d = i > 0 ? this.place.zones[i - 1].door : null; this.p.x = s ? s[0] : (d[0] + d[2]) / 2; this.p.z = s ? s[1] : z.z1 - 2.6; }
     this.props = z.props.map(([kind, x, zz]) => ({ id: this.id++, kind, x, z: zz, r: 0.45, hp: 26, t: -1 }));
     this.emit('zone', { i, id: z.id }); this.goal = goalStart(this); if (this.goal) this.goal.zi = i;
@@ -79,6 +79,7 @@ export class Sim {
     this.crowd();
     this.fly(DT, dt); this.warn(dt); this.things(dt);
     if (this.foes.some((f) => f.dead)) this.foes = this.foes.filter((f) => !f.dead);
+    if (this.born.length) { if (!this.done) for (const b of this.born) spawnFoe(this, b.kind, b.x, b.z, -0.35, true); this.born = []; }   // after every blow of this step has landed
   }
 
   player(i, dt) {
@@ -151,17 +152,21 @@ export class Sim {
     if (f.safe) { this.emit('ping', { x: f.x, z: f.z, y: 1.2 }); return 0; }
     const e = f.boss ? null : ENEMIES[f.kind]; let block = false;
     if (e?.shield && !o.magic && !(f.stun > 0) && f.state !== 'rest' && f.charm <= 0 && o.from != null && Math.abs(wrap(o.from + Math.PI - f.a)) < 1.0) { dmg *= e.shield; block = true; }
-    if (f.warded > 0) dmg *= 0.3; if (f.open) dmg *= f.open; if (f.frozen > 0) dmg *= 1.25;
-    f.hp -= dmg; f.hitT = 0.14; this.emit('hit', { id: f.id, x: f.x, z: f.z, dmg, block, warded: f.warded > 0, magic: !!o.magic, boss: !!f.boss, a: o.from ?? 0, crit: !!f.open });
+    const back = !!e?.back && o.from != null && Math.abs(wrap(o.from - f.a)) < 0.95; if (back) dmg *= e.back; if (f.warded > 0) dmg *= 0.3; if (f.open) dmg *= f.open; if (f.frozen > 0) dmg *= 1.25;
+    f.hp -= dmg; f.hitT = 0.14; this.emit('hit', { id: f.id, x: f.x, z: f.z, dmg, block, warded: f.warded > 0, magic: !!o.magic, boss: !!f.boss, a: o.from ?? 0, crit: !!f.open || back });
     if (o.push && !f.boss && !block) { const a = o.from ?? face(f.x - this.p.x, f.z - this.p.z), k = o.push / (f.r > 0.6 ? 3 : 1); f.kx = Math.sin(a) * k; f.kz = Math.cos(a) * k; }
     if (f.hp <= 0) this.kill(f); return dmg;
   }
-  kill(f) {
+  /** spent: it went off by itself, so nothing more comes of it */
+  kill(f, spent = false) {
     if (f.boss) { f.hp = 0; f.dead = true; this.tells.length = 0; this.orbs.length = 0; this.puddles.length = 0; for (const q of this.foes) if (q !== f && !q.dead) { q.dead = true; this.emit('die', { id: q.id, kind: q.kind, x: q.x, z: q.z, a: q.a }); } this.gold += BOSSES[f.kind].gold; this.emit('bossdown', { kind: f.kind, x: f.x, z: f.z, a: f.a, id: f.id }); this.clear(); return; }
-    f.dead = true; this.cancel(f); this.kills++; const g = goalGold(this, ENEMIES[f.kind].gold); this.gold += g; this.emit('die', { id: f.id, kind: f.kind, x: f.x, z: f.z, a: f.a, gold: g, frozen: f.frozen > 0 });
+    f.dead = true; this.cancel(f); this.kills++; const e = ENEMIES[f.kind], g = goalGold(this, f.small || spent ? 0 : e.gold); this.gold += g; this.emit('die', { id: f.id, kind: f.kind, x: f.x, z: f.z, a: f.a, gold: g, frozen: f.frozen > 0, small: !!f.small, spent });
+    if (spent) this.emit('boom', { x: f.x, z: f.z, r: e.burst.reach });
+    else if (e.burst && !this.done) { const b = e.burst; this.emit('fuse', { x: f.x, z: f.z }); this.tell({ shape: 'circle', x: f.x, z: f.z, reach: b.reach, time: b.time, side: 'player', dmg: b.dmg, gain: 1, look: 'steam', then: (t) => { this.emit('boom', { x: t.x, z: t.z, r: b.reach }); if (inside(t, this.p.x, this.p.z, 0)) this.hurt(b.own, f.kind); this.breakProps((q) => dist(q, t) < b.reach); } }); }
+    if (e.split && !f.small && !this.done && !this.wet(f.z)) for (let i = 0; i < e.split; i++) { const a = f.a + Math.PI * (0.5 + i * 2 / e.split), s = { x: f.x + Math.sin(a) * 0.6, z: f.z + Math.cos(a) * 0.6 }, ok = this.walkable(s.x, s.z, 0.4, true) && !this.solid(s.x, s.z, 0.35); this.born.push({ kind: f.kind, x: ok ? s.x : f.x, z: ok ? s.z : f.z }); }
     if (this.rng.next() < (this.choice.lastre === 'copia' ? 0.25 : 0.17) && this.p.hp < this.p.cap * 0.75) this.drops.push({ id: this.id++, x: f.x, z: f.z, t: 0 });
   }
-  cancel(f) { if (f.tell) { f.tell.dead = true; f.tell = null; } }
+  cancel(f) { if (f.tell) { f.tell.dead = true; f.tell = null; } if (f.more) { for (const t of f.more) t.dead = true; f.more = null; } }
   stagger(f, t) { if (f.boss || f.kind === 'corazziere' || f.dead) return; this.cancel(f); f.stun = Math.max(f.stun, t); f.state = 'hunt'; f.cd = Math.max(f.cd, 0.4); }
   freeze(f, t) { if (f.dead) return; if (f.boss) { f.chill = Math.max(f.chill, t); return; } this.cancel(f); f.frozen = Math.max(f.frozen, t * (f.kind === 'corazziere' ? 0.6 : 1)); f.state = 'hunt'; this.emit('freeze', { id: f.id }); }
   afflict(f, k, pow = 1) {
