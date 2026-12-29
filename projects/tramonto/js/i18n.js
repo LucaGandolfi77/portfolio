@@ -2,11 +2,25 @@
 
 import { STR } from './config.js';
 
-function detect() {
+const STORAGE_KEY = 'pf.tramonto.lang';
+const LEGACY_KEYS = ['lang', 'site_lang'];
+
+function readStorage(key) {
   try {
-    const v = localStorage.getItem('lang') || localStorage.getItem('site_lang');
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function detect() {
+  const own = readStorage(STORAGE_KEY);
+  if (own === 'en' || own === 'it') return own;
+  for (const key of LEGACY_KEYS) {
+    const v = readStorage(key);
     if (v === 'en' || v === 'it') return v;
-  } catch (e) { /* ignore */ }
+  }
   return 'it';
 }
 
@@ -21,15 +35,18 @@ export function getLang() { return lang; }
 
 export function setLang(value, persist = true) {
   const next = value === 'en' ? 'en' : 'it';
-  if (next === lang) return;
+  const changed = next !== lang;
   lang = next;
   if (persist) {
     try {
-      localStorage.setItem('lang', lang);
-      localStorage.setItem('site_lang', lang);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, lang);
+        localStorage.setItem('lang', lang);
+        localStorage.setItem('site_lang', lang);
+      }
     } catch (e) { /* ignore */ }
   }
-  onChange?.(lang);
+  if (changed) onChange?.(lang);
 }
 
 export function onLanguageChange(fn) { onChange = fn; }
@@ -38,5 +55,5 @@ export function onLanguageChange(fn) { onChange = fn; }
    same tab, so poll it from the app loop to stay in sync. */
 export function syncFromStorage() {
   const stored = detect();
-  if (stored !== lang) setLang(stored, false);
+  if (stored !== lang) setLang(stored, true);
 }

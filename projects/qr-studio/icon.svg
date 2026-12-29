@@ -1,22 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="QR Studio">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0a0d16"/>
-      <stop offset="1" stop-color="#101a2e"/>
+      <stop offset="0" stop-color="#0b1040"/>
+      <stop offset="1" stop-color="#2a1760"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.18" cy="0.06" r="0.9">
-      <stop offset="0" stop-color="#00e5ff" stop-opacity="0.22"/>
-      <stop offset="0.6" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset="0" stop-color="#8eeeff" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#8eeeff" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <rect width="512" height="512" rx="112" fill="url(#glow)"/>
-  <g fill="none" stroke="#00e5ff" stroke-width="28">
+  <rect x="10" y="10" width="492" height="492" rx="102" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="4"/>
+  <g fill="none" stroke="#8eeeff" stroke-width="28">
     <rect x="86" y="86" width="122" height="122" rx="30"/>
     <rect x="304" y="86" width="122" height="122" rx="30"/>
     <rect x="86" y="304" width="122" height="122" rx="30"/>
   </g>
-  <g fill="#00e5ff">
+  <g fill="#8eeeff">
     <rect x="124" y="124" width="46" height="46" rx="12"/>
     <rect x="342" y="124" width="46" height="46" rx="12"/>
     <rect x="124" y="342" width="46" height="46" rx="12"/>
@@ -35,5 +36,5 @@
     <rect x="306" y="426" width="22" height="22" rx="6"/>
     <rect x="426" y="306" width="22" height="22" rx="6"/>
   </g>
-  <circle cx="410" cy="410" r="30" fill="#ff7ab8"/>
+  <circle cx="410" cy="410" r="30" fill="#ff8bb8"/>
 </svg>

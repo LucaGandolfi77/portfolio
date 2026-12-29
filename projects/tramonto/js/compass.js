@@ -1,9 +1,13 @@
-/* Sunset Compass — GPS + device orientation (ES module) */
+/* Sunset Compass — GPS + device orientation */
 
 import { CARDINALS } from './config.js';
 
 export function compassPoint(deg) {
   return CARDINALS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+}
+
+export function normalizeHeading(deg) {
+  return ((deg % 360) + 360) % 360;
 }
 
 export function formatCoord(lat, lon) {
@@ -24,28 +28,27 @@ export class Compass {
 
   async startOrientation(callback) {
     this.onHeading = callback;
+    this.bind(callback);
     if (typeof DeviceOrientationEvent !== 'undefined' &&
         typeof DeviceOrientationEvent.requestPermission === 'function') {
       try {
-        const state = await DeviceOrientationEvent.requestPermission();
-        if (state === 'granted') this.bind(callback);
-      } catch (e) { /* denied */ }
-    } else {
-      this.bind(callback);
+        await DeviceOrientationEvent.requestPermission();
+      } catch (e) { /* permission denied: keep the listener for browsers that still emit events */ }
     }
   }
 
   bind(callback) {
     this.stopOrientation();
-    this.listener = e => {
-      let h = 0;
-      if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-      else if (typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+    this.listener = (event) => {
+      let h = null;
+      if (typeof event.webkitCompassHeading === 'number') h = event.webkitCompassHeading;
+      else if (typeof event.alpha === 'number') h = (360 - event.alpha) % 360;
+      if (h === null || Number.isNaN(h)) return;
       const now = Date.now();
       if (now - this.lastEmit < 50) return;
       this.lastEmit = now;
-      this.heading = h;
-      callback(h);
+      this.heading = normalizeHeading(h);
+      callback(this.heading);
     };
     window.addEventListener('deviceorientationabsolute', this.listener, true);
     window.addEventListener('deviceorientation', this.listener, true);
@@ -61,7 +64,7 @@ export class Compass {
   startGPS(callback) {
     if (!navigator.geolocation) return false;
     this.watchId = navigator.geolocation.watchPosition(
-      pos => {
+      (pos) => {
         this.position = {
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,

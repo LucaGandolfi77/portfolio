@@ -17,10 +17,10 @@ const OUT = join(ROOT, 'projects', 'qr-studio', 'icons');
 const SS = 4;
 
 const COLORS = {
-  bgTop: '#0a0d16',
-  bgBottom: '#101a2e',
-  accent: '#00e5ff',
-  pink: '#ff7ab8'
+  bgTop: '#0b1040',
+  bgBottom: '#2a1760',
+  accent: '#8eeeff',
+  pink: '#ff8bb8'
 };
 
 const MODULES = [

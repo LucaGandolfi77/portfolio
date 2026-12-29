@@ -4,6 +4,7 @@ import * as W from '../sim/world.js';
 import * as Save from '../sim/save.js';
 import { View } from '../render/view.js';
 import { UI } from './ui.js';
+import { Film } from './film.js';
 import { Audio } from './audio.js';
 import { t, l, setLang } from './i18n.js';
 import { MATERIALS, OBJECTS } from '../data/items.js';
@@ -11,6 +12,8 @@ import { entry } from '../data/species.js';
 import { PEOPLE, SIX } from '../data/people.js';
 import { QUESTS } from '../data/quests.js';
 import { FEASTS, POINTS as SPOTS } from '../data/feasts.js';
+import { EVENTS } from '../data/events.js';
+import { LOOKS } from '../data/far.js';
 import * as Backup from '../sim/backup.js';
 import { ARCS } from '../data/story.js';
 
@@ -25,7 +28,7 @@ class Game {
     this.sim = new Sim(old?.seed || +q.get('seed') || (Math.random() * 1e9) | 0, old); if (!old) { const g = Save.oldGift(store); if (g) { Save.applyGift(this.sim, g); this.gift = 1; } }
     this.audio = new Audio(() => this.set); this.canvas = $('#c'); this.stick = null; this.queue = []; this.playing = false; this.last = 0;
     this.view = new View(this.canvas, this.sim, { calm: () => this.set.motion, onStep: (k) => this.audio.play(k) });
-    this.ui = new UI(this); this.texts();
+    this.ui = new UI(this); this.movie = new Film(); this.texts(); this.view.sky.onThunder = (d) => this.audio.thunder(d, this.sim.s.player.in);
   }
   apply() { setLang(this.set.lang); const r = document.documentElement; r.dataset.text = this.set.text; r.dataset.left = this.set.left; r.dataset.calm = this.set.motion; }
   setting(k, v) { this.set[k] = v; this.keepSet(); this.apply(); this.audio.volumes(); if (k === 'lang') { this.ui.labels(); this.texts(); } if (k === 'quality') this.quality(); }
@@ -38,12 +41,21 @@ class Game {
     $('#t-lang').onclick = () => this.setting('lang', this.set.lang === 'it' ? 'en' : 'it');
     try { await this.view.start(step); } catch (e) { console.error(e); $('#t-load span').textContent = t('failed'); $('#t-load').classList.add('bad'); const b = $('#t-go'); b.hidden = false; b.textContent = t('retry'); b.onclick = () => location.reload(); return; }
     $('#t-copy').onclick = () => this.pickCopy((r) => { if (r.error || !this.swap(r.save)) $('#t-copy').textContent = t(`copy.${r.error || 'full'}`); });
-    this.quality(); $('#title').classList.add('ready'); $('#t-load').hidden = true; const go = $('#t-go'); go.hidden = false; go.onclick = () => this.play();
+    this.quality(); $('#title').classList.add('ready'); $('#t-load').hidden = true; const go = $('#t-go'); go.hidden = false; go.onclick = () => this.begin();
+    if (this.opening()) this.movie.load(); // after the village, never before it
     this.input(); requestAnimationFrame((x) => { this.last = x; this.loop(x); });
+    // the phone took the graphics away: keep the game safe, and start again if they do not come back
+    let lost = 0; this.canvas.addEventListener('webglcontextlost', () => { this.save(); clearTimeout(lost); lost = setTimeout(() => { if (!document.hidden) location.reload(); else document.addEventListener('visibilitychange', () => location.reload(), { once: true }); }, 4000); }); this.canvas.addEventListener('webglcontextrestored', () => clearTimeout(lost));
     this.view.cine = { t: 0, dur: 1e9, get sh() { return innerWidth > innerHeight ? -0.2 : -0.07; }, keys: [[4, 5, 1.5, 24, 0.33, 0.35], [4, 5, 1.5, 24, 0.33, 0.36]] }; this.view.jump = true;
     this.view.rest().then(() => { this.full = true; }).catch(() => setTimeout(() => this.view.rest().catch(() => {}), 8000)); this.worker(); document.documentElement.dataset.ready = '1';
   }
+  /** The film opens new games only, and not for those who asked for less motion or to save data. */
+  opening() { return !this.had && !this.set.motion && !navigator.connection?.saveData; }
+  async begin() { if (this.opening()) await this.film(); this.play(); }
+  /** While it runs the game stands still: no picture, no music. */
+  async film(again = false) { this.audio.unlock(); if (again) this.save(); this.audio.hush(true); this.filming = true; const seen = await this.movie.play({ sound: this.set.music + this.set.sound > 0, patience: again ? 20000 : 12000, shown: () => { $('#title').hidden = true; } }); this.filming = false; this.audio.hush(false); if (again && !seen) this.ui.toast(t('film.no')); }
   play() {
+    if (this.playing) return;
     this.audio.unlock(); $('#title').classList.add('gone'); setTimeout(() => { $('#title').hidden = true; }, 700); this.view.cine = null; this.playing = true; this.ui.hud(true); this.sim.drain();
     if (this.gift) setTimeout(() => this.ui.toast(t('gift')), 1500); if (store.fake) this.ui.toast(t('saveFail')); this.save(); if (!this.set.coach.walk) this.coach('walk');
   }
@@ -70,7 +82,7 @@ class Game {
 
   /* ---------- frame ---------- */
   loop(now) {
-    requestAnimationFrame((x) => this.loop(x)); const ms = now - this.last; this.last = now; const dt = Math.min(0.05, ms / 1000), sim = this.sim, still = this.ui.busy || !!this.edit || !!this.view.cine || !this.playing;
+    requestAnimationFrame((x) => this.loop(x)); const ms = now - this.last; this.last = now; if (this.filming) return; const dt = Math.min(0.05, ms / 1000), sim = this.sim, still = this.ui.busy || !!this.edit || !!this.view.cine || !this.playing;
     sim.input = still ? { x: 0, z: 0 } : this.dir(); if (still && this.ui.talk) { sim.path = null; const f = sim.folk[this.ui.talk]; if (f) { f.talking = 0.6; f.dir = Math.atan2(sim.s.player.x - f.x, sim.s.player.z - f.z); } }
     for (let i = 0; i < (this.fast || 1); i++) sim.tick(dt, !still); /* fast: only the browser test sets it */ if (!this.playing) sim.drain(); else this.events();
     const f = this.playing && !still ? sim.focus(this.keep) : null; this.view.focus = f; if (this.playing) { this.ui.frame(f); this.hints(f, dt); $('#hud').classList.toggle('quiet', !!this.ui.talk); }
@@ -85,9 +97,9 @@ class Game {
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
   target() {
-    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id); if (this.sim.feastFirst()) return this.sim.feastTarget(); const q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
+    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id); if (this.sim.feastFirst()) return this.sim.feastTarget(); if (this.sim.eventFirst()) return this.sim.eventTarget(); const q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
     if (q) return this.sim.questTarget(q); if (st === 'dopo') return this.sim.tideTarget();
-    return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: s.level === 0 ? WRECK : W.PLACES.ruota, lettera: f('ide'), ide2: f('ide'), isola: s.level === 2 ? W.PLACES.nives : W.PLACES.ruota, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
+    return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: WRECK, lettera: f('ide'), ide2: f('ide'), isola: W.PLACES.nives, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
   }
   /** Nearest resident the story is waiting for. */
   leadTo() { const S = this.sim, p = S.s.player, L = SIX.filter((w) => ['new', 'ready'].includes(this.sim.lead(w)) && !this.sim.folk[w].hidden).map((w) => this.sim.folk[w]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (L[0]) return [L[0].x, L[0].z]; const w = SIX.find((k) => s0(k)); function s0(k) { const a = ARCS[k]; return a?.spot && S.s.arcs[k] === 1 && !S.s.flags[`spot_${a.spot}`] && (!a.bring || S.has(a.bring)); } return w ? [SPOTS[ARCS[w].spot].x, SPOTS[ARCS[w].spot].z] : null; }
@@ -105,12 +117,13 @@ class Game {
       else if (e.type === 'bottle') this.queue.push(() => { A.play('knot'); U.toast(t('bottleN', { n: e.n })); }); else if (e.type === 'learnt') { A.play('knot'); U.toast(t('learnt', { x: l(OBJECTS[e.k]) })); }
       else if (e.type === 'placed') { A.play('place'); this.save(); } else if (e.type === 'picked') A.play('place'); else if (e.type === 'undone') { A.play('tick'); U.toast(t('undone')); }
       else if (e.type === 'sit') U.toast(t('seated')); else if (e.type === 'door') { A.play('door'); this.save(); }
-      else if (e.type === 'spot') { A.play(SPOTS[e.id].verb === 'light' ? 'drew' : 'place'); this.view.puff(e.x, Math.max(W.ground(e.x, e.z), sim.waterY) + 0.6, e.z, '#ffe2a0', 9, 1.2, 0.24); }
+      else if (e.type === 'spot') { A.play(SPOTS[e.id].verb === 'light' ? 'drew' : 'place'); this.view.puff(e.x, Math.max(W.ground(e.x, e.z), sim.waterY) + 0.6, e.z, '#ffe2a0', 9, 1.2, 0.24); this.look(e.id); }
       else if (e.type === 'quest') this.quest(e); else if (e.type === 'choose') U.decide(e.who, e.quest); else if (e.type === 'hint') U.hint(e.who, e.quest, e.st).then(() => this.after());
       else if (e.type === 'dock') { if (e.fresh) U.toast(t('dockNew', { x: t(`docks.${e.id}`) })); else U.ferry(e.id); }
       else if (e.type === 'feast') { const x = l(FEASTS[e.id]); U.hudKey = ''; if (e.state === 'tick') this.queue.push(() => U.toast(`${x}: ${t('tick', { n: e.n, m: 3 })}`)); else if (e.state === 'end') { this.save(); if (e.first) this.queue.push(() => { A.play('knot'); U.toast(t('feast.gift', { x: l(OBJECTS[FEASTS[e.id].gift]) })); }); } else if (sim.feastToday() === e.id && (e.state === 'today' || sim.feastNow())) this.queue.push(() => { A.play(e.state === 'open' ? 'feast' : 'tick'); U.toast(t(`feast.${e.state}`, { x })); }); }
       else if (e.type === 'feastSay') U.speak(e.who, l(e)).then(() => this.after()); else if (e.type === 'note') { A.play('knot'); U.note(e.i, e.last).then(() => this.after()); }
-      else if (e.type === 'tide') { U.hudKey = ''; if (e.state === 'new') { if (sim.s.tide === e.id) this.queue.push(() => U.toast(t('tide.fresh', { x: l(SPOTS[e.id]) }))); } else { A.play('knot'); U.toast(e.state === 'chest' ? t('tide.chest', { x: Object.entries(e.got).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n}`).join(', ') }) : t(`tide.${e.state}`)); this.save(); } }
+      else if (e.type === 'tide') { U.hudKey = ''; if (e.state === 'new') { if (sim.s.tide === e.id) this.queue.push(() => U.toast(t('tide.fresh', { x: l(SPOTS[e.id]) }))); } else { A.play('knot'); U.toast(e.state === 'chest' ? t(e.from === 'market' ? 'event.market' : 'tide.chest', { x: Object.entries(e.got).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n}`).join(', ') }) : t(`tide.${e.state}`)); this.save(); } }
+      else if (e.type === 'event') this.happen(e, night);
       else if (e.type === 'fifth') { if (e.at) this.view.ringBell(); if (!night) { A.play(e.at ? 'fifth' : 'faint'); U.toast(t(e.at ? `fifth.${e.at}` : 'fifthFaint')); } }
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
       else if (e.type === 'scene') { if (U.talk || this.scenes) (this.scenes ||= []).push(e); else this.scene(e); } else if (e.type === 'say') U.said(e.who, e.todo).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
@@ -118,23 +131,38 @@ class Game {
     if (!U.busy && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
   }
   after() { this.save(); }
+  /** Something happens by itself: announced, shown the first time as a short scene, then only named. After a night's sleep only what is still true is said. */
+  happen(e, night) {
+    const E = EVENTS[e.id], U = this.ui, sim = this.sim, A = this.audio, say = (p) => p[this.set.lang === 'en' ? 1 : 0], nar = (p) => U.run([{ w: 'tu', s: say(p) }], null, () => this.after()), still = () => sim.eventNow() === e.id; U.hudKey = '';
+    const show = (f) => { if (this.set.motion || sim.s.player.in || this.edit || this.view.cine) return false; U.hud(false); f(() => U.hud(true)); return true; };
+    if (e.state === 'warn') { if (E.warn) this.queue.push(() => { if (sim.s.ev?.id === e.id && !sim.s.ev.on) U.toast(say(E.warn)); }); }
+    else if (e.state === 'on') this.queue.push(() => { if (!still()) return; A.play(`ev_${e.id}`); if (e.first && !this.edit) { show((back) => { this.view.cine = { t: 0, dur: 8.5, keys: E.cine, done: back }; }); nar(E.open); } this.queue.push(() => { if (still()) U.toast(l(E.do)); }); });
+    else if (e.state === 'tick') { this.queue.push(() => U.toast(`${l(E)}: ${t('tick', { n: e.n, m: E.list.length })}`)); if (e.id === 'stelle' || e.id === 'gru') show((back) => this.view.lookUp(back)); }
+    else if (e.state === 'done') { A.play('knot'); const f = () => nar(E.done); if (e.id === 'stelle' || e.id === 'gru') { if (!show((back) => this.view.lookUp(() => { back(); f(); }))) f(); } else this.queue.push(f); }
+    else if (!night) this.queue.push(() => { U.toast(say(E.end)); if (sim.rainbow && sim.s.evs[e.id]?.n === 1) show((back) => this.view.lookUp(back, true)); });
+    this.save();
+  }
+  /** A few places are worth a glance of their own while their words are read: the camera goes there and comes back. */
+  look(k) { const c = LOOKS[k]; if (c && !this.set.motion && !this.view.cine && !this.edit && !this.sim.s.player.in) this.view.cine = { t: 0, dur: c.dur, keys: c.keys, sh: 0.1, done: () => {} }; }
   async scene(e) {
     this.learnt('act'); if (e.reveal && !this.set.motion) { this.ui.hud(false); this.view.reveal(() => { this.ui.hud(true); }); }
     if (e.end) { this.view.feast = 1; this.audio.play('fine'); if (!this.set.motion) this.view.lanterns(); }
-    await this.ui.scene(e.id, e.who); this.view.feast = 0; if (e.id === 'lettera') this.coach('build'); this.after();
+    await this.ui.scene(e.id, e.who); this.view.feast = 0; if (e.id === 'ruotaPrima') this.coach('water'); if (e.id === 'lettera') this.coach('build'); this.after();
     const n = this.scenes?.shift(); if (n) this.scene(n); else this.scenes = null; // scenes that arrived together follow one another
   }
   quest(e) {
-    if (e.id[0] === '@') return; const U = this.ui, x = l(QUESTS[e.id]); U.hudKey = '';
+    if (e.id[0] === '@') return; const U = this.ui, x = l(QUESTS[e.id]), sub = !!QUESTS[e.id].sub; U.hudKey = '';
+    if (e.state === 'sub') { this.queue.push(() => { if (this.sim.questOn(e.id)) U.toast(t('subNew', { x })); }); return; }
+    if (e.state === 'step' && e.id === 'tempesta' && this.sim.s.q.tempesta.st === 2) this.queue.push(() => this.look('deriva'));
     if (e.state === 'start') this.queue.push(() => { this.audio.play('tick'); U.toast(t('questNew', { x })); });
-    else if (e.state === 'end') this.queue.push(() => { this.audio.play('knot'); U.toast(t('questDone', { x })); });
+    else if (e.state === 'end') this.queue.push(() => { this.audio.play('knot'); U.toast(t(sub ? 'subDone' : 'questDone', { x })); });
     else if (e.state === 'tick') { const n = this.sim.questOn(e.id) && this.sim.progress(e.id); if (n) this.queue.push(() => U.toast(`${x}: ${t('tick', { n: n[0], m: n[1] })}`)); }
     this.save();
   }
   sail(id) { this.audio.play('remo'); this.fade(() => { if (!this.sim.sail(id)) this.ui.toast(t('far')); this.save(); }); }
   speaking(who, cam) { if (who && this.view.cine?.feast) this.view.cine = null; if (cam !== undefined) { const f = cam && this.sim.folk[cam]; this.view.talkTo = f && !f.hidden && Math.hypot(f.x - this.sim.s.player.x, f.z - this.sim.s.player.z) < 9 ? cam : cam === null ? null : this.view.talkTo; } this.view.speaking = who; }
   act() { if (this.ui.busy || this.edit) return; if (this.sim.act) return; const f = this.sim.focus(); if (f) { this.keep = null; this.sim.use(f); } }
-  turn(n) { if (!this.sim.turn(n)) return; this.learnt('wheel'); this.view.pose = null; if (this.sim.step !== 'relitto' || !this.view.cine) { if (!this.set.motion) this.view.wide = 5; } this.save(); }
+  turn(n) { if (!this.sim.turn(n)) return; this.learnt('water'); this.view.pose = null; if (this.sim.step !== 'relitto' || !this.view.cine) { if (!this.set.motion) this.view.wide = 5; } this.save(); }
   fade(f) { const e = $('#fade'); e.classList.add('on'); setTimeout(() => { f(); this.view.jump = true; setTimeout(() => e.classList.remove('on'), 120); }, this.set.motion ? 60 : 480); }
   wait() { this.fade(() => this.sim.wait()); }
   sleep() { this.fade(() => { this.sim.sleep(); }); }
@@ -174,7 +202,7 @@ class Game {
       if (!this.playing || e.metaKey || e.ctrlKey || e.altKey) return; const U = this.ui; if (e.code === 'Escape') { if (this.edit) this.editAct('end'); else if (U.panel && !U.sticky) U.close(); return; }
       if (e.code === 'Tab' && U.panel) { const f = [...U.sheet.querySelectorAll('button:not([disabled]),a,input')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); } return; }
       if (U.busy) return; if (this.edit) { if (e.code === 'KeyR') this.editAct('rot'); if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.editAct('ok'); const m = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] }[e.code]; if (m && this.edit.k) { this.edit.x += m[0]; this.edit.z += m[1]; e.preventDefault(); } return; }
-      this.audio.unlock(); this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if ((e.code === 'Space' || e.code === 'KeyE') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); this.act(); } if (e.code === 'KeyB') U.bag(); if (e.code === 'KeyQ') U.book(); if (e.code === 'KeyM') U.book('mappa');
+      this.audio.unlock(); this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if ((e.code === 'Space' || e.code === 'KeyE') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); this.act(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (n !== undefined && this.sim.canCall() && this.sim.step !== 'ruota') this.turn(n); if (e.code === 'KeyB') U.bag(); if (e.code === 'KeyQ') U.book(); if (e.code === 'KeyM') U.book('mappa');
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.stick = null; el.hidden = true; });
     addEventListener('resize', () => this.view.resize()); addEventListener('pagehide', () => this.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.audio.ctx?.suspend?.(); } else { this.audio.ctx?.resume?.(); this.last = performance.now(); } });
@@ -205,4 +233,11 @@ class Game {
     nw.register('./sw.js').then((r) => { const ask = () => (r.active || nw.controller)?.postMessage('laguna:fill'); if (r.active) ask(); else nw.ready.then(() => { setTimeout(() => nw.ready.then((x) => x.active.postMessage('laguna:fill')), 400); }); }).catch(() => {});
   }
 }
-const game = new Game(); globalThis.__laguna = Object.assign(game, { nodes: NODES, ready: nodeReady, spots: SPOTS, docks: W.DOCKS, key: Save.KEY }); game.boot();
+/** Phones sometimes refuse the graphics for a moment, just after a reload: try again by itself twice, then with a button. */
+try {
+  const game = new Game(); globalThis.__laguna = Object.assign(game, { nodes: NODES, ready: nodeReady, spots: SPOTS, docks: W.DOCKS, key: Save.KEY }); game.boot().then(() => { try { sessionStorage.removeItem('laguna.again'); } catch { /* private */ } });
+} catch (e) {
+  let n = 9; try { n = +sessionStorage.getItem('laguna.again') || 0; sessionStorage.setItem('laguna.again', n + 1); } catch { /* private: straight to the button */ }
+  if (n < 2) setTimeout(() => location.reload(), 700 * (n + 1));
+  else { console.error(e); $('#t-load span').textContent = t('noGraphics'); $('#t-load').classList.add('bad'); const b = $('#t-go'); b.hidden = false; b.textContent = t('retry'); b.onclick = () => { try { sessionStorage.removeItem('laguna.again'); } catch { /* private */ } location.reload(); }; }
+}

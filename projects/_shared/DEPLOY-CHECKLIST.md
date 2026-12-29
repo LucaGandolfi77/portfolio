@@ -1,4 +1,4 @@
-# Deploy — Hourly Wellness Widget, Silent Voice Reader, Focus Lens
+# Deploy — Hourly Wellness Widget, Silent Voice Reader
 Zero-backend PWA/TWA. Steps:
 1. Build static files (index.html, styles.css, app.js, manifest.webmanifest)
 2. Copy to /public/ or web server root

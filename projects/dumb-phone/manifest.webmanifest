@@ -2,13 +2,13 @@
   "id": "./",
   "name": "DUMB//PHONE — Classic Feature Phone",
   "short_name": "DUMB//PHONE",
-  "description": "A tiny feature phone in your browser with five handset models (Brick, Slide, Clam, Joy and a QWERTY business phone), five UI modes, mono and colour palettes, six finishes, T9 and QWERTY SMS, notes, calendar, converter, flashlight and five games. Offline PWA.",
+  "description": "Five Blender-rendered feature phones in your browser: Brick, Slide, Clam, Joy and Keys. Five UI modes, mono and colour TFT palettes, six finishes, T9 and QWERTY SMS, calls, notes, calendar, converter, flashlight, five games, live 3D Device Studio and offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#08090d",
+  "background_color": "#07090d",
   "theme_color": "#0b0c10",
   "lang": "en",
   "dir": "ltr",
@@ -16,7 +16,12 @@
   "icons": [
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "./graphics/hero.webp", "sizes": "1200x800", "type": "image/webp", "form_factor": "wide", "label": "DUMB//PHONE Blender-rendered handsets" },
+    { "src": "./icons/og-image.png", "sizes": "1200x630", "type": "image/png", "form_factor": "wide", "label": "DUMB//PHONE feature card" }
   ]
 }

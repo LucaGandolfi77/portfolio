@@ -42,12 +42,30 @@ export const FORMS = [
 ];
 
 export const FINISHES = [
-  { id: 'graphite', name: 'Graphite' },
-  { id: 'ivory', name: 'Ivory' },
-  { id: 'translucent', name: 'Translucent' },
-  { id: 'cherry', name: 'Cherry' },
-  { id: 'gold', name: 'Gold' },
-  { id: 'midnight', name: 'Midnight' }
+  {
+    id: 'graphite', name: 'Graphite',
+    colors: { shell: '#1c1e24', face: '#24272e', key: '#2e313a', keyDark: '#1e2026', metal: '#8a8e9c', ink: '#e8e5db' }
+  },
+  {
+    id: 'ivory', name: 'Ivory',
+    colors: { shell: '#d9d1bd', face: '#ded6c3', key: '#e8e1d2', keyDark: '#c9c1b0', metal: '#b3a892', ink: '#26221a' }
+  },
+  {
+    id: 'translucent', name: 'Translucent',
+    colors: { shell: '#4b8ac2', face: '#6ba6d8', key: '#4f7ea9', keyDark: '#3a5f82', metal: '#8db6d8', ink: '#e3f3ff' }
+  },
+  {
+    id: 'cherry', name: 'Cherry',
+    colors: { shell: '#a02f3a', face: '#b1444c', key: '#6b2029', keyDark: '#541822', metal: '#c59b90', ink: '#ffe7e1' }
+  },
+  {
+    id: 'gold', name: 'Gold',
+    colors: { shell: '#b08a3f', face: '#c09a4d', key: '#8a6e35', keyDark: '#6f592a', metal: '#e3c174', ink: '#fff4d6' }
+  },
+  {
+    id: 'midnight', name: 'Midnight',
+    colors: { shell: '#22386b', face: '#2d4a85', key: '#2b4379', keyDark: '#1f3260', metal: '#7493d0', ink: '#e6eeff' }
+  }
 ];
 
 /** Display depth: monochrome LCD (theme palettes) or colour TFT/OLED palettes. */

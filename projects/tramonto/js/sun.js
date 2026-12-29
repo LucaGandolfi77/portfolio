@@ -93,11 +93,16 @@ function equationOfTime(tc) {
   return Etime * 4 * DEG;
 }
 
-function hourAngleSunrise(lat, declination) {
+function hourAngleRaw(lat, declination) {
   const latRad = lat * RAD;
   const declRad = declination * RAD;
-  const cosHA = (Math.cos(90.833 * RAD) / (Math.cos(latRad) * Math.cos(declRad)))
-              - Math.tan(latRad) * Math.tan(declRad);
+  const denom = Math.cos(latRad) * Math.cos(declRad);
+  if (Math.abs(denom) < 1e-9) return 1;
+  return (Math.cos(90.833 * RAD) / denom) - Math.tan(latRad) * Math.tan(declRad);
+}
+
+function hourAngleSunrise(lat, declination) {
+  const cosHA = hourAngleRaw(lat, declination);
   if (cosHA > 1) return 0;
   if (cosHA < -1) return 180;
   return Math.acos(cosHA) * DEG;
@@ -107,7 +112,10 @@ export function calcSunPosition(lat, lon, date) {
   const tc = toJulianCentury(toJulianDay(date));
   const eqTime = equationOfTime(tc);
   const decl = sunDeclination(tc);
-  const ha = hourAngleSunrise(lat, decl);
+  const rawHA = hourAngleRaw(lat, decl);
+  const ha = rawHA > 1 ? 0 : rawHA < -1 ? 180 : Math.acos(rawHA) * DEG;
+  const polarDay = rawHA < -1;
+  const polarNight = rawHA > 1;
   const solarNoonUTC = 720 - 4 * lon - eqTime;
   const sunriseUTC = solarNoonUTC - ha * 4;
   const sunsetUTC = solarNoonUTC + ha * 4;
@@ -120,7 +128,9 @@ export function calcSunPosition(lat, lon, date) {
     goldenHourRiseUTC: solarNoonUTC - (ha + 7.5) * 4,
     goldenHourSetUTC: solarNoonUTC + (ha + 7.5) * 4,
     blueHourRiseUTC: solarNoonUTC - (ha + 10) * 4,
-    blueHourSetUTC: solarNoonUTC + (ha + 10) * 4
+    blueHourSetUTC: solarNoonUTC + (ha + 10) * 4,
+    polarDay,
+    polarNight
   };
 }
 
@@ -151,24 +161,28 @@ export function calcSunAzAlt(lat, lon, date) {
 
 function formatLocal(minutesUTC, date) {
   const tzOffset = -date.getTimezoneOffset() / 60;
-  const h = Math.floor(minutesUTC / 60);
-  const m = Math.floor(minutesUTC % 60);
-  const localH = ((h + tzOffset) % 24 + 24) % 24;
-  const string = `${String(localH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  return { hours: localH, minutes: m, string };
+  const total = ((Math.round(minutesUTC + tzOffset * 60) % 1440) + 1440) % 1440;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const string = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  return { hours, minutes, string };
 }
 
 export function getSunTimes(lat, lon, date) {
   const pos = calcSunPosition(lat, lon, date);
+  const polar = pos.polarDay || pos.polarNight;
+  const empty = { hours: 0, minutes: 0, string: '—' };
   return {
-    sunrise: formatLocal(pos.sunriseUTC, date),
-    sunset: formatLocal(pos.sunsetUTC, date),
-    goldenRise: formatLocal(pos.goldenHourRiseUTC, date),
-    goldenSet: formatLocal(pos.goldenHourSetUTC, date),
-    blueRise: formatLocal(pos.blueHourRiseUTC, date),
-    blueSet: formatLocal(pos.blueHourSetUTC, date),
+    sunrise: polar ? empty : formatLocal(pos.sunriseUTC, date),
+    sunset: polar ? empty : formatLocal(pos.sunsetUTC, date),
+    goldenRise: polar ? empty : formatLocal(pos.goldenHourRiseUTC, date),
+    goldenSet: polar ? empty : formatLocal(pos.goldenHourSetUTC, date),
+    blueRise: polar ? empty : formatLocal(pos.blueHourRiseUTC, date),
+    blueSet: polar ? empty : formatLocal(pos.blueHourSetUTC, date),
     declination: pos.declination,
-    equationOfTime: pos.equationOfTime
+    equationOfTime: pos.equationOfTime,
+    polarDay: pos.polarDay,
+    polarNight: pos.polarNight
   };
 }
 
@@ -197,9 +211,12 @@ export function getEventDates(lat, lon, date) {
   ];
   const out = { today: {}, tomorrow: {}, all: [] };
   for (const [name, field] of keys) {
-    out.today[name] = eventDate(date, today[field]);
-    out.tomorrow[name] = eventDate(tomorrowDate, tomorrow[field]);
-    out.all.push({ name, time: out.today[name] }, { name, time: out.tomorrow[name] });
+    const todayPolar = today.polarDay || today.polarNight;
+    const tomorrowPolar = tomorrow.polarDay || tomorrow.polarNight;
+    out.today[name] = todayPolar ? null : eventDate(date, today[field]);
+    out.tomorrow[name] = tomorrowPolar ? null : eventDate(tomorrowDate, tomorrow[field]);
+    if (out.today[name] !== null) out.all.push({ name, time: out.today[name] });
+    if (out.tomorrow[name] !== null) out.all.push({ name, time: out.tomorrow[name] });
   }
   out.all.sort((a, b) => a.time - b.time);
   return out;

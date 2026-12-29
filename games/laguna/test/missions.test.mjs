@@ -7,7 +7,7 @@ test('every mission is well formed and written in both languages', () => {
   assert.ok(MAIN.length >= 4 && SIDE.length >= 12); assert.ok(CHAPTER1.length > 3);
   const scene = (k, w) => { assert.ok(QSCENES[k], `${w}: scene ${k}`); for (const [who, it, en] of QSCENES[k]) { assert.ok(who === 'tu' || PEOPLE[who], `${k} ${who}`); assert.ok(it && en, k); } };
   for (const [id, Q] of Object.entries(QUESTS)) {
-    pair(Q, id); pair(Q.about, id); assert.ok(PEOPLE[Q.who], id); scene(Q.start, id); if (Q.need?.quest) assert.ok(QUESTS[Q.need.quest], id);
+    pair(Q, id); pair(Q.about, id); assert.ok(PEOPLE[Q.who], id); if (Q.sub) assert.ok(QUESTS[Q.sub] && !QUESTS[Q.sub].sub && (Q.from || 0) < QUESTS[Q.sub].stages.length, id); else scene(Q.start, id); if (Q.need?.quest) assert.ok(QUESTS[Q.need.quest], id);
     for (const g of Q.stages) { if (g.t !== 'choose') pair(g.do, `${id} ${g.t}`); if (g.scene) scene(g.scene, id); for (const k of Object.values(g.scenes || {})) scene(k, id); for (const w of g.who || []) assert.ok(PEOPLE[w], id); for (const k of g.list || []) assert.ok(SPOTS[k], `${id} ${k}`); for (const m of Object.keys(g.bring || {})) assert.ok(MATERIALS[m], `${id} ${m}`); for (const k of g.must || []) assert.ok(SPECIES[k], k); if (g.k) assert.ok(OBJECTS[g.k], g.k); }
   }
   for (const [k, S] of Object.entries(SPOTS)) { pair(S, k); if (S.scene) scene(S.scene, k); } for (const k of Object.keys(BELL_AT)) pair(OPTIONS[k], k);
@@ -23,7 +23,7 @@ test('every marked spot can be reached and used at the waters it asks for', () =
 });
 for (const [seed, end] of [[1, 'piazza'], [2, 'faro'], [3, 'borgo']]) test(`all missions can be finished (seed ${seed}, bell: ${end})`, () => {
   const s = new Sim(seed), b = new Bot(s).story().all(end); assert.deepEqual(Object.keys(QUESTS).filter((k) => !s.questDone(k)), []); assert.equal(s.s.flags.campana, end);
-  for (const f of ['vela', 'posta', 'faro']) assert.ok(s.s.flags[f], f); assert.equal(s.offered().length, 0); assert.ok(s.s.day < 25, `day ${s.s.day}`); assert.ok(JSON.stringify(s.save()).length < 40000);
+  for (const f of ['vela', 'posta', 'faro']) assert.ok(s.s.flags[f], f); assert.equal(s.offered().length, 0); assert.ok(s.s.day < 45, `day ${s.s.day}`); assert.ok(JSON.stringify(s.save()).length < 50000);
   assert.ok(b.scenes.length > 30);
 });
 test('a mission saved half way goes on from the same stage', () => {
@@ -54,5 +54,5 @@ test('few requests at a time, and never a long road with nothing on it', async (
 });
 test('somebody who says yes to everybody is not buried in promises', () => {
   const s = new Sim(6); new Bot(s).story(); for (let day = 0; day < 12; day++) { for (let i = 0; i < 4; i++) s.wait(); for (const who of ['ide', 'bruna', 'olmo', 'mirta', 'ettore', 'vasco', 'nives', 'dora', 'zeno', 'tosca']) if (s.questWith(who)?.[1] === 'offer') s.talkQuest(who); }
-  assert.ok(s.busy() <= 4, `${s.busy()}`); assert.ok(s.active().length + s.s.errands.length <= 6 + 1);
+  assert.ok(s.busy() <= 4, `${s.busy()}`); assert.ok(s.active().filter((k) => !QUESTS[k].sub).length + s.s.errands.length <= 6 + 1);
 });

@@ -6,7 +6,7 @@
 Un paesino su una laguna salata. L'ultima custode della chiusa, Nives, se n'è andata una notte di diciannove anni fa e da allora l'acqua è ferma a metà: nessuno protesta, nessuno ha quello che gli serve. Arrivi tu, nuovo custode, con la barca della posta.
 
 ## L'idea al centro: l'acqua la decidi tu
-C'è una ruota. Ogni giorno suonano quattro campane (alba, mezzogiorno, vespro, notte) e a ogni campana puoi girarla una volta: acqua **bassa**, **mezza** o **alta**. L'acqua sale e scende davvero e cambia il paese.
+C'è una ruota. Ogni giorno suonano quattro campane (alba, mezzogiorno, vespro, notte) e puoi cambiare l'acqua quando vuoi, da dove vuoi: acqua **bassa**, **mezza** o **alta**. L'acqua sale e scende davvero e cambia il paese.
 - **Bassa**: affiora il fondale. Si cammina dove prima si navigava, si trovano legno, vetro, relitti.
 - **Mezza**: canneti e barene vivono, uccelli ovunque.
 - **Alta**: la barca passa sopra gli argini e arriva dove a piedi non si arriva mai.
@@ -56,6 +56,14 @@ Il quaderno ha una pagina Missioni con la tappa in corso e un segnalino da segui
 | missioni offerte insieme | 3 | 10 | 3 |
 
 Il giocatore automatico va dritto alla meta e usa il battello quando conviene: una persona ci mette di più. La misura dice dove il gioco potrebbe annoiare, non se diverte.
+
+## Versione 0.4: più acqua, più laguna, più cielo
+- **Acqua quando vuoi.** Dopo il primo giro di ruota, fatto a mano, la scala a lato la cambia da ovunque e senza limiti. Per questo un desiderio vale solo se l'acqua resta ferma un momento, e la marea restituisce le cose raccolte solo alla campana dopo: cambiare in continuazione non dà vantaggi.
+- **Anello di fuori.** Cinque posti sui bordi: Mulino, Teatro Galleggiante, Bosco Allagato, Scoglio delle Nuvole, Bagni. Cinque persone nuove. La mappa passa da 144 a 192 metri di lato.
+- **Missioni.** Capitolo 3, «La notte grande» (quattro missioni), e otto missioni del paese. Sedici piccoli lavori dentro le missioni, tutti facoltativi: non bloccano mai niente e non contano fra le richieste aperte.
+- **Avvenimenti.** Otto, un motore solo (`src/sim/events.js`), uno alla volta: annuncio, qualcosa da fare, finale. Mai nei primi passi né nelle feste; l'acqua resta a chi gioca. Il primo è sempre il temporale. I lampi sono radi e morbidi, e spariscono con «Meno movimento».
+- **Filmato d'apertura.** 39 secondi, girato con i modelli e la luce del gioco sommando dodici pose per fotogramma. Le parole stanno nella pagina, non nell'immagine: seguono lingua e grandezza del testo. Solo per le partite nuove, si salta sempre; con una linea lenta si aspetta fino a dodici secondi, con il pulsante per saltare già pronto; se il file non c'è il gioco comincia subito.
+- **Ritmo**, con le stesse soglie: tratto più lungo 34 s, cammino 54%, sei richieste insieme, tre offerte.
 
 ## Tagliato
 Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e modellare il terreno, voci recitate.

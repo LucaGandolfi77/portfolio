@@ -43,13 +43,14 @@
     ctx.fillRect(x, y, w, h);
     const mid = y + h / 2;
     const step = w / peaks.length;
+    const barW = Math.max(1, step * 0.68);
     ctx.fillStyle = color;
     ctx.beginPath();
     for (let i = 0; i < peaks.length; i++) {
       const v = Math.max(0.005, peaks[i]);
       const px = x + i * step;
       const hh = Math.max(1, v * h * 0.5);
-      ctx.rect(px, mid - hh, Math.max(1, step + 0.5), hh * 2);
+      ctx.rect(px, mid - hh, barW, hh * 2);
     }
     ctx.fill();
     ctx.restore();

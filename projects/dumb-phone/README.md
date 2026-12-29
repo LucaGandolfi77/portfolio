@@ -1,9 +1,9 @@
 # DUMB//PHONE — Classic Feature Phone
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
-**Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-15
+**Versione:** `0.5.0`<br>
+**Stato:** Beta<br>
+**Ultimo aggiornamento:** 2026-12-28
 
 ## Stato del progetto
 
@@ -11,14 +11,15 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-A tiny feature phone in the browser. No network, no accounts, no cloud: five
-handset models with their own keys, five UI modes, mono LCD and colour TFT
-palettes, six shell finishes, SMS (T9 or QWERTY), contacts, calls, notes,
+A tiny feature phone in your browser, rebuilt around **Blender-rendered
+hardware**. No network, no accounts, no cloud: five handset models with their
+own shells, keys and keyboard mappings, five UI modes, mono LCD and colour TFT
+palettes, six physical finishes, SMS (T9 or QWERTY), contacts, calls, notes,
 calendar, converter, flashlight, five games, clock, calculator, settings and a
 battery that actually drains — all local.
 
@@ -26,82 +27,132 @@ battery that actually drains — all local.
 
 ## What works
 
-- **Appearance modes**: Classic lists, Metro live tiles, Pocket app grid, Glass frosted grid and Terminal prompt. Each mode restyles the home and shared screens.
-- **Palettes and accents**: ten LCD palettes (Green, Amber, Ice, Mono, Game Boy, Cyber, Sepia, Red LED, Metro Dark/Light) and six accent colors for Metro/Pocket/Glass.
-- **Shells**: Brick, Flip (cover clock, open-to-answer, close-to-end) and Slider (keypad slides away); six finishes from Graphite to Midnight.
-- **Display options**: scanlines, large text, high contrast and motion toggle.
-- **Phone shell**: graphite body by default, LCD, D-pad, soft keys, 12-key keypad, call/end keys, boot/shutdown and charging animations.
-- **T9 SMS**: multi-tap entry (2–9), punctuation (`1`), symbols (`*`), space (`0`), caps (`#`), 160-character counter, inbox, threads and fake contact replies.
-- **Contacts & calls**: seeded address book, outgoing/incoming/missed log, call timer, demo incoming call and speed dial (press 1–9 in Contacts to assign, hold 1–9 on Home to call).
-- **Notes**: create, edit and delete short notes with T9 input and local persistence.
-- **Calendar**: month grid, today marker, event dots, day view and add/delete events.
-- **Converter**: length, weight and temperature with decimal input and swap.
-- **Flashlight**: full-screen white light with wake lock; any key turns it off.
-- **Games hub**: Snake, Tetris (7-bag, ghost, hold-free LCD controls), Memory (4×4, combos), Pong (first to 5 vs CPU) and Space Invaders (waves, lives, bullets), each with its own best score.
-- **Clock/alarm**: live clock, alarm toggle, hour/minute adjustment and on-screen alarm.
-- **Calculator**: integer left-to-right calculator with operator cycling.
-- **Settings**: Appearance panel, key sounds, vibration, battery drain, airplane mode, PIN lock (1234), ringtone, charge and factory reset.
-- **Battery**: starts at 84%, drains on its own and can be charged with a live charging screen.
-- **PWA**: installable, offline after first load, versioned service worker.
-- **Handset models** (Settings → Appearance → Handset):
-  - **Brick Classic**: 12-key pad, D-pad and two soft keys.
-  - **Slide Side**: the keypad slides under the screen, and a side rocker is Back.
-  - **Clam Slim**: a slim clamshell with a small outer display. Open it to answer, close it to end.
-  - **Joy Mini**: a compact body with a round joystick cap in the middle.
-  - **Keys Pro**: a wide body with a full QWERTY keyboard, a trackpad (drag to move, tap for OK), a MENU / HOME / ESC row and a business inbox home built from your SMS threads and notes.
-- **Colour TFT** (Settings → Appearance → Display): colour palettes TFT Night, OLED Black, Pastel TFT and Sunset. Colour mode colours call-log rows, calendar markers, the battery and the Snake food.
-- **Keyboard**: arrows = D-pad (or trackpad on Keys Pro), Enter = OK, Esc/Backspace = right soft key, digits = keypad, `f` = open/close shell, `c` = call, `x` = end. On Keys Pro, typed letters go straight into SMS, notes and events; `c`, `f` and `x` type letters on those screens.
-- **Easter egg**: press OK three times on About to hear the handset's jingle.
+- **Blender hardware**: every handset is modelled procedurally in Blender 5.3
+  and rendered into 42 front plates (5 models × 6 finishes, plus open/closed
+  states for Slide and Clam). The LCD and invisible semantic buttons sit exactly
+  on top of the rendered hardware using the exported `layout.json`.
+- **Device Studio**: full-screen live 3D viewer with the exported `.glb`
+  models, drag/arrows rotation, finish switching in real time (material
+  colours) and “Use this handset”. Falls back to a Blender 3/4 still when WebGL
+  is unavailable or `prefers-reduced-motion` is set.
+- **Appearance modes**: Classic lists, Metro live tiles, Pocket app grid, Glass
+  frosted grid and Terminal prompt. Each mode restyles the home and shared
+  screens.
+- **Palettes and accents**: ten LCD palettes and six accent colors for
+  Metro/Pocket/Glass.
+- **Handsets**: Brick Classic, Slide Side (keypad slides away, side rocker),
+  Clam Slim (clamshell, cover clock, open-to-answer, close-to-end), Joy Mini
+  (round joystick cap) and Keys Pro (wide body, full QWERTY, trackpad,
+  MENU/HOME/ESC row and a business inbox home).
+- **Shell finishes**: Graphite, Ivory, Translucent, Cherry, Gold, Midnight.
+- **Display options**: scanlines, large text, high contrast, motion toggle,
+  Mono LCD or Colour TFT with four colour palettes and 4096 / 65K / 16M colour
+  depth.
+- **T9 SMS**: multi-tap entry (2–9), punctuation (`1`), symbols (`*`), space
+  (`0`), caps (`#`), 160-character counter, inbox, threads and contact replies.
+- **Contacts & calls**: seeded address book, outgoing/incoming/missed log, call
+  timer, demo incoming call and speed dial (press 1–9 in Contacts to assign,
+  hold 1–9 on Home to call).
+- **Notes, Calendar, Converter, Flashlight**: local persistence, month grid,
+  event markers, length/weight/temperature conversion, full-screen wake-locked
+  torch.
+- **Games hub**: Snake, Tetris (7-bag, ghost, hold-free LCD controls), Memory
+  (4×4, combos), Pong (first to 5 vs CPU) and Space Invaders (waves, lives,
+  bullets), each with its own best score.
+- **Clock/alarm, Calculator, Settings**: alarm toggle and adjustment, integer
+  calculator with operator cycling, key sounds, vibration, battery drain,
+  airplane mode, PIN lock (1234), ringtones, charging and factory reset.
+- **Battery**: starts at 84%, drains on its own and charges with a live screen.
+- **PWA**: installable, offline after first load, versioned service worker
+  precaching plates, layout, stills, styles and modules; the Device Studio loads
+  its GLBs and Three.js on first use and keeps them cached for offline viewing.
+- **Keyboard**: arrows = D-pad (or trackpad on Keys Pro), Enter = OK,
+  Esc/Backspace = right soft key, digits = keypad, `f` = open/close shell,
+  `c` = call, `x` = end. On Keys Pro typed letters go straight into SMS, notes
+  and events.
 
-## Appearance
+## Blender pipeline
 
-Settings → Appearance changes the whole personality without touching data:
+Every hardware asset is generated from scratch with the procedural script in
+`blender/build_dumb_phone.py` (no external models or textures).
 
-- **UI mode**: Classic, Metro, Pocket, Glass, Terminal.
-- **Theme**: ten LCD palettes.
-- **Accent**: Cyan, Magenta, Lime, Orange, Violet, Red.
-- **Handset**: Brick Classic, Slide Side, Clam Slim, Joy Mini, Keys Pro (sets the shell form).
-- **Finish**: Graphite, Ivory, Translucent, Cherry, Gold, Midnight.
-- **Display**: scanlines, large text, high contrast, motion. Display (Mono LCD / Colour TFT) and Colour palette sit at the end of the list.
+```bash
+# prerequisites: Blender 5.x CLI, cwebp, Pillow (only for icons)
+blender -b -P projects/dumb-phone/blender/build_dumb_phone.py
 
-Metro shows live tiles for messages, people, phone, games, notes, calendar,
-settings and flashlight. Pocket/Glass use a 3×3 app grid. Terminal lists numeric
-commands. Everything is persisted and migrated from previous 0.x saves.
+# fast preview in the system temp directory (one finish, half resolution)
+blender -b -P projects/dumb-phone/blender/build_dumb_phone.py -- --quick
+
+# rebuild one handset or one finish
+blender -b -P projects/dumb-phone/blender/build_dumb_phone.py -- --only keys,clam
+blender -b -P projects/dumb-phone/blender/build_dumb_phone.py -- --finish cherry
+
+# only the hero, Open Graph render and icon source
+blender -b -P projects/dumb-phone/blender/build_dumb_phone.py -- --showcase-only
+
+# PWA icons and Open Graph card from the Blender renders
+python3 projects/dumb-phone/tools/make_icons.py
+```
+
+Outputs:
+
+| Path | Use |
+| --- | --- |
+| `models3d/{brick,slide,clam,joy,keys}.glb` | Device Studio 3D models (open state) |
+| `models3d/{slide,clam}-closed.glb` | Closed shell assemblies |
+| `models3d/layout.json` | Normalized LCD, cover and control rectangles shared with the DOM |
+| `models3d/stills/{model}.webp` | 3/4 transparent still, Studio fallback |
+| `assets/hardware/{model}-{finish}.webp` | Open front plates (5 × 6) |
+| `assets/hardware/{slide,clam}-closed-{finish}.webp` | Closed shell plates (2 × 6) |
+| `graphics/hero.webp`, `graphics/og.webp` | Showroom renders |
+| `graphics/icon-source.png` | Source for the Pillow icon composer |
+| `icons/og-image.png`, `icons/*.png` | Open Graph card and PWA icons |
+
+The script models beveled bodies, matte face panels, recessed LCD glass,
+sculpted keys with printed legends, call/end keys, speaker slots, LED, hinge
+barrels, trackpad, QWERTY layouts (including digit and symbol rows) and the
+Clam outer display. Materials use Principled BSDF with six finishes (coat,
+metallic, transmission for Translucent), Cycles CPU + denoise, AgX view
+transform and a softbox/rim studio rig.
 
 ## Architecture
 
 ```text
 projects/dumb-phone/
 ├─ index.html
-├─ css/app.css
-├─ css/appearance.css   # palettes, UI modes, finishes, colour tones and shells
-├─ css/models.css       # handset shells, QWERTY, trackpad, menu row and inbox
+├─ css/
+│  ├─ app.css           # stage, Blender plate stack, LCD content and overlays
+│  ├─ appearance.css    # palettes, finishes, UI modes and display options
+│  ├─ models.css        # handset quirks and Keys Pro inbox
+│  └─ studio.css        # fullscreen Device Studio
 ├─ js/
 │  ├─ app.js            # phone OS state machine, LCD renderer, audio, timers
-│  ├─ appearance.js     # pure registries, colour palettes and normalization
-│  ├─ models.js         # handset models, control coverage and keyboard mapping
+│  ├─ hardware.js       # plate/layout helpers and DOM overlay applier
+│  ├─ device-studio.js  # Three.js GLB viewer with still fallback
+│  ├─ appearance.js     # pure registries, finish colours, palettes
+│  ├─ models.js         # handset registry, controls and keyboard mapping
 │  ├─ t9.js             # pure multi-tap input
 │  ├─ snake.js          # pure Snake simulation
 │  ├─ calc.js           # pure calculator
 │  ├─ convert.js        # pure length/weight/temperature converter
 │  ├─ store.js          # seed, normalization, battery, messages, notes, events
-│  └─ games/
-│     ├─ tetris.js      # pure Tetris engine
-│     ├─ memory.js      # pure Memory engine
-│     ├─ pong.js        # pure Pong engine
-│     └─ invaders.js    # pure Space Invaders engine
-├─ tests/               # pure Node tests
+│  └─ games/            # pure Tetris, Memory, Pong and Space Invaders engines
+├─ blender/build_dumb_phone.py  # Blender 5.3 procedural pipeline
+├─ tools/make_icons.py          # Pillow icons + Open Graph card
+├─ models3d/                    # GLB models, layout.json, stills
+├─ assets/hardware/             # Blender front plates per model/finish/state
+├─ graphics/                    # hero, OG render, icon source
+├─ tests/                       # pure Node tests
+├─ vendor/                     # vendored Three.js + addons (MIT)
 ├─ manifest.webmanifest / icon.svg / icons/
 └─ sw.js
 ```
 
-The LCD is re-rendered from data after every action; the keypad is a physical
-input layer. SMS, calls, notes, calendar events, settings, appearance, battery,
-speed dial and every game best score are stored in `pf.dumbphone.v1` in
-localStorage.
-
-The game engines are compact LCD adaptations. The original portfolio projects
-(`games/tetris`, `games/memory`, `games/space-invaders`) remain untouched.
+The LCD is re-rendered from data after every action; the Blender plate is the
+hardware layer and the DOM controls are transparent hit areas over the rendered
+keys. SMS, calls, notes, calendar events, settings, appearance, battery, speed
+dial and every game best score live in `pf.dumbphone.v1` in localStorage and
+migrate from 0.3/0.4 saves.
 
 ## Privacy
 
@@ -113,4 +164,6 @@ account or network request. The phone even drains its battery offline.
 ```bash
 python3 -m http.server 8080
 node --test projects/dumb-phone/tests/*.test.mjs
+node scripts/run-tests.mjs projects/dumb-phone
+npm run versions:check
 ```

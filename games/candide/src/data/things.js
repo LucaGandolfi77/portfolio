@@ -1,0 +1,4 @@
+/* The order of the little pictures in icons/things.webp, drawn from the game's own models by scripts/thumbs.mjs. */
+export const COLS = 8;
+export const MODEL = { polenta_: 'polenta', palets: 'o_palets', vasi: 'o_vasi', casetta: 'o_casetta', panchina: 'o_panchina', lanterne: 'o_lanterne', fontana: 'o_fontana', meridiana: 'o_meridiana', altalena: 'o_altalena', box: 'scatolina', coin: 'pebble' };
+export const THINGS = ['chou', 'tulipe', 'hyacinthe', 'rose', 'anemone', 'renoncule', 'auricule', 'giroflee_', 'absinthe', 'rue', 'sauge', 'chardon', 'romarin', 'ortie', 'melisse', 'oranger', 'citronnier', 'limettier', 'mais', 'ananas', 'figuier', 'grenadier', 'cedratier', 'pistachier', 'honey', 'bread', 'soup', 'bowl', 'tart', 'polenta', 'sorbet', 'jug', 'vase', 'candied', 'vasi', 'casetta', 'panchina', 'lanterne', 'meridiana', 'altalena', 'fontana', 'palets', 'box', 'letter', 'book', 'basket', 'coin'];

@@ -2,7 +2,7 @@
 Ships face Blender +Y (glTF -Z). Distances are arcade world units.
 One vertex-coloured mesh per rigid assembly keeps the draw count low.
 """
-import bpy, bmesh, math, random
+import bpy, bmesh, math, random, sys
 from mathutils import Vector
 from pathlib import Path
 from math import sin, cos, pi
@@ -46,6 +46,7 @@ def finish(name,origin=(0,0,0)):
     obj=bpy.data.objects.new(name,mesh);bpy.context.scene.collection.objects.link(obj)
     obj.location=origin
     verts.clear();faces.clear();colors.clear()
+    return obj
 def export(name):
     bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_yup=True,
         export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,export_animations=False)
@@ -54,7 +55,9 @@ def export(name):
 steel='8aa4b6'; pale='c8d6dc';dark='213044';black='101f2a';deck='465969'
 white='f5f4dd'; red='df3824';orange='ff952b';glass='14374b'
 def ship(kind,trim):
-    fast=kind=='fast';heavy=kind=='heavy';scout=kind=='sniper'
+    fast=kind in ('fast','lampo','raider')
+    heavy=kind in ('heavy','titan','fortress')
+    scout=kind in ('sniper','orion','rocket')
     w=1.28 if fast else 1.99 if heavy else 1.62
     stations=[(-6,.73),(-4.95,.96),(-2,1),(1,1),(3,.89),(4.9,.55),(6.36,.018)]
     def ring(z,k):
@@ -134,6 +137,18 @@ def ship(kind,trim):
     for s in [-1,1]:
         tube(s*.29,5.04,1.43,.111,.17,dark)
         box(s*.25,-5.7,1.28,.34,.12,.09,trim)
+    if kind in ('fortress','titan'):
+        for side in (-1,1):
+            for y in (-3.4,-1.7,0,1.7):
+                box(side*1.65,y,1.14,.42,1.56,.63,trim,.72)
+                tube(side*1.65,y,1.5,.18,.3,dark)
+    if kind in ('rocket','raider','orion','fortress'):
+        for x in (-.6,0,.6):
+            rod((x,-5.43,1.5),(x,-3.82,2.4),.28,dark)
+            rod((x,-3.82,2.4),(x,-3.48,2.59),.24,trim,.02)
+    if kind=='lampo':
+        for y in (-3.3,-4.1,-4.9):
+            box(0,y,1.44,.95,.48,.35,trim,.7)
     finish('Hull')
     box(0,.54,5.27,1.58,.16,.34,dark)
     for j in range(10):box(-.68+.15*j,.63,5.27,.039,.037,.31,pale)
@@ -144,15 +159,21 @@ def ship(kind,trim):
         box(0,y,z+.51,1.4,1.44,.63,steel,.73,-.12)
         box(0,y-.13,z+.831,1.02,1.04,.043,pale)
         box(0,y+.34,z+.65,1.12,.115,.22,trim)
+        turret=finish('Battery'+str(j),(0,y,z))
         for x in ([-.34,0,.34] if heavy else [0] if fast else [-.21,.21]):
             length=2.57 if scout else 1.97
             rod((x,y+.4,z+.54),(x,y+length,z+.71),.097,dark,.065)
             rod((x,y+length-.24,z+.686),(x,y+length,z+.71),.083,black)
-        finish('Battery'+str(j),(0,y,z))
+        barrels=finish('Barrels'+str(j),(0,y,z))
+        barrels.parent=turret
+        barrels.location=(0,0,0)
     export(kind)
 
-for kind,trim in [('flagship','179bfd'),('normal','f44429'),('fast','ff991a'),('heavy','b9202b'),('sniper','a878ff')]:
-    ship(kind,trim)
+for kind,trim in [('flagship','179bfd'),('normal','f44429'),('fast','ff991a'),('heavy','b9202b'),('sniper','a878ff'),
+                  ('lampo','10efbe'),('titan','ffb638'),('orion','79caff'),
+                  ('rocket','e64123'),('raider','ff5726'),('fortress','e91037')]:
+    if '--new-only' not in sys.argv or kind in ('lampo','titan','orion','rocket','raider','fortress'):
+        ship(kind,trim)
 
 def island(beacon):
     # Tiered basalt cliffs and wind-bent conifers
@@ -181,4 +202,4 @@ def island(beacon):
             tube(x,y,1.1+h*(.12+j*.2),h*(.226-j*.031),h*.5,c,.03,7)
     finish('Beacon' if beacon else 'Reef')
     export('beacon' if beacon else 'reef')
-island(True);island(False)
+if '--ships-only' not in sys.argv and '--new-only' not in sys.argv: island(True);island(False)

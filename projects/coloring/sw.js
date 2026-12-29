@@ -1,57 +1,126 @@
 // versioning:start
 const __VERSIONED_APP_ID = "coloring-studio";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["coloring-v2"];
 const __VERSIONED_LEGACY_PREFIXES = [];
 // versioning:end
 
-/* Service Worker — coloring-pwa-v2 */
-const CACHE_PREFIX = 'coloring-';
-const CACHE = __VERSIONED_CACHE_NAME;
-const LEGACY_CACHES = ['./'];
-const ASSETS = [
+/* Coloring Studio — service worker.
+   Shell and Blender stills cached up front; turntable frames and external
+   images are cached at runtime. */
+
+var CACHE = __VERSIONED_CACHE_NAME;
+
+var CORE = [
+  './',
   './index.html',
-  './templates.js',
   './manifest.webmanifest',
-  '../../top_buttons.js'
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './css/app.css',
+  './js/app.js',
+  './js/editor.js',
+  './js/storage.js',
+  './js/i18n.js',
+  './js/scene.js',
+  './js/templates-builtin.js',
+  './templates.js',
+  './assets/blender/state-idle.webp',
+  './assets/blender/state-active.webp',
+  './assets/blender/state-saved.webp',
+  './assets/blender/state-error.webp',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
 ];
 
-self.addEventListener('install', e => e.waitUntil(
-  caches.open(CACHE)
-    .then(c => Promise.allSettled(ASSETS.map(u => c.add(u))))
-    .then(() => self.skipWaiting())
-));
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then(function (cache) {
+        return cache.addAll(CORE);
+      })
+      .then(function () {
+        return self.skipWaiting();
+      })
+  );
+});
 
-self.addEventListener('activate', e => e.waitUntil(
-  caches.keys()
-    .then(keys => Promise.all(keys
-      .filter(k => LEGACY_CACHES.includes(k) || (k.startsWith(CACHE_PREFIX) && k !== CACHE))
-      .map(k => caches.delete(k))
-    ))
-    .then(() => self.clients.claim())
-));
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (keys) {
+        return Promise.all(
+          keys
+            .filter(function (key) {
+              return key !== CACHE && (key.indexOf('coloring-studio--') === 0 || key === 'coloring-v2');
+            })
+            .map(function (key) {
+              return caches.delete(key);
+            })
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      })
+  );
+});
 
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
 
-  if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then(cache => cache.put(e.request, copy)).catch(() => {});
+  var url;
+  try {
+    url = new URL(request.url);
+  } catch (error) {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then(function (response) {
+          if (response && response.status === 200) {
+            var copy = response.clone();
+            caches.open(CACHE).then(function (cache) {
+              cache.put(request, copy).catch(function () {});
+            });
           }
           return response;
         })
-        .catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
+        .catch(function () {
+          return caches.match(request).then(function (hit) {
+            return hit || caches.match('./index.html');
+          });
+        })
     );
     return;
   }
 
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  event.respondWith(
+    caches.match(request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(request).then(function (response) {
+        if (response && response.status === 200) {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) {
+            cache.put(request, copy).catch(function () {});
+          });
+        }
+        return response;
+      });
+    })
+  );
 });
 
 // versioning:cleanup

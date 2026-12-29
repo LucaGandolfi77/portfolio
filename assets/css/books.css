@@ -201,3 +201,85 @@ body:has(dialog[open]) {overflow:hidden}
     #front .emblem {display:none}
 }
 @media(prefers-reduced-motion:reduce) {#volume,#shelf .binding {transition:none}}
+
+/* Spine view. Each plank reserves space for inclined books and a short pile. */
+#spineTools:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px}
+#spineTools button {
+    border:1px solid var(--line);border-radius:24px;padding:9px 14px;
+    background:var(--glass);font-size:14px;
+}
+#spineTools [aria-pressed=true],#shuffle:hover {color:var(--gold);border-color:currentColor}
+#estimate {color:var(--muted);margin-inline-start:auto;font-size:13px}
+#spinePanel {
+    border-radius:14px;overflow:hidden;container-type:inline-size;
+    background:#281718;box-shadow:0 12px 20px #08031545,0 1px 1px #fff3;
+}
+.plank {
+    position:relative;display:flex;align-items:flex-end;justify-content:center;
+    padding:33px 3% 23px;min-height:316px;gap:3px;
+    background:
+        linear-gradient(#0b0506aa,transparent 35%,#1508062b 82%,#0d0404c9),
+        linear-gradient(90deg,#140809,transparent 12% 88%,#140809),
+        repeating-linear-gradient(90deg,#19080820 0 1px,transparent 1px 7px),
+        radial-gradient(ellipse at 50% 10%,#a56543,#553127 62%,#21171a);
+}
+.plank::after {
+    content:"";position:absolute;inset:auto 0 0;height:22px;z-index:1;
+    background:repeating-linear-gradient(1deg,transparent 0 2px,#350f0630 3px 4px),
+        linear-gradient(#c38354,#f3bc75 9%,#754121 16%,#964c29 65%,#4a1f14 86%,#27150e);
+    box-shadow:0 -1px 1px #ffcf9180,0 -6px 15px #e0994720;
+}
+.spine {
+    --edge:90deg;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    writing-mode:vertical-rl;position:relative;flex:var(--weight) 1 0;
+    height:var(--height);min-width:36px;max-width:calc(57px * var(--weight));
+    padding:19px 2px;border-radius:6px 6px 3px 3px;
+    color:#fff1c8;font:600 16px/1.1 Georgia,serif;text-shadow:0 1px 2px #160613b0;
+    background:
+        linear-gradient(var(--edge),#10040ac2,transparent 10%,#fff3 26%,transparent 55%,#0002 80%,#1506089c),
+        repeating-linear-gradient(35deg,#00000010 0 1px,transparent 1px 3px),
+        linear-gradient(#ffffff09,#1d071839),var(--cloth);
+    box-shadow:inset 0 1px 1px #ffecbc90,inset 0 -3px 4px #13041575,3px 1px 8px #0e0205a6;
+    transform:rotate(var(--angle));transition:translate .22s,filter .22s,opacity .22s;
+}
+.spine::before {
+    content:"";position:absolute;inset:10px 0;border-block:0;
+    border-inline:2px solid #e6b45e;box-shadow:inset 0 3px #34091060,inset 0 4px #e6bd77;
+}
+.spineTitle {overflow:hidden;max-block-size:100%;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
+.foil {font-size:17px;color:#ffdc91;line-height:1}
+.pile {display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:230px;margin:0 18px}
+.spine.flat {
+    writing-mode:horizontal-tb;--edge:0deg;flex:none;width:min(100%,var(--height));
+    max-width:none;height:calc(46px * var(--weight));padding:2px 22px;gap:7px;
+    border-radius:4px 8px 8px 4px;font-size:14px;
+}
+.spine.flat::before {inset:0 11px;box-shadow:inset 3px 0 #34091060,inset 4px 0 #e6bd77}
+.flat:first-child {margin-left:24px}
+.flat:last-child {margin-right:19px}
+.spine:is(:hover,:focus-visible) {translate:0 -10px;filter:brightness(1.22);color:#fff3ce;z-index:2}
+.spine.flat:is(:hover,:focus-visible) {translate:8px 0}
+.spine.taken {opacity:.08}
+@container (max-width: 889px) {
+    .pile {width:clamp(150px,34cqw,215px);margin:0 10px}
+    .spine {font-size:14px;gap:6px}
+    .spine.flat {font-size:13px;height:calc(47px * var(--weight))}
+    .flat .foil {display:none}
+}
+@container (max-width: 509px) {
+    .plank {min-height:290px;padding-top:20px}
+    .spine {--height-limit:235px;max-height:var(--height-limit)}
+    .pile {width:50%;margin:0 9px}
+    .spine.flat {height:calc(60px * var(--weight));font-size:12px;padding:3px 14px}
+    .spine.flat::before {inset:0 7px}
+}
+@media(max-width:500px) {
+    .modes {max-width:100%;flex-wrap:wrap}
+    .modes button,#spineTools button {padding:9px 11px;font-size:13px}
+    #estimate {margin:4px 0 0}
+}
+@media(prefers-reduced-motion:reduce) {.spine {transition:none}}
+.spine.longSpine:not(.flat) {min-width:44px;font-size:13px}
+.spine.longSpine.flat {min-height:74px;font-size:12px}
+.longSpine .foil {display:none}

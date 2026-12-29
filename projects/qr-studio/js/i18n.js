@@ -10,6 +10,9 @@ const DICT = {
     heroTitle: 'Scan. Create. Keep it local.',
     heroText:
       'A QR reader and designer that runs entirely in your browser. No uploads, no accounts, no tracking.',
+    heroChipLocal: '100% on-device',
+    heroChipFormats: 'PNG · SVG',
+    heroChipOffline: 'Works offline',
     tabsLabel: 'QR Studio sections',
     tabCreate: 'Create',
     tabScan: 'Scan',
@@ -73,6 +76,11 @@ const DICT = {
     download: 'Download',
     delete: 'Delete',
     saved: 'Saved to history',
+    saveFailed: 'Could not save to local history: storage is full or unavailable.',
+    contrastWarning:
+      'Low contrast: this code may be hard to scan. Darken the foreground or lighten the background.',
+    contrastTransparentWarning:
+      'Transparent background with a light foreground: the code may disappear on light surfaces.',
     copied: 'Copied',
     copyFailed: 'Copy failed',
     exported: 'Download started',
@@ -175,6 +183,9 @@ const DICT = {
     heroTitle: 'Scansiona. Crea. Resta in locale.',
     heroText:
       'Un lettore e designer di QR che gira interamente nel browser. Nessun upload, nessun account, nessun tracciamento.',
+    heroChipLocal: '100% sul dispositivo',
+    heroChipFormats: 'PNG · SVG',
+    heroChipOffline: 'Funziona offline',
     tabsLabel: 'Sezioni di QR Studio',
     tabCreate: 'Crea',
     tabScan: 'Scansiona',
@@ -238,6 +249,11 @@ const DICT = {
     download: 'Scarica',
     delete: 'Elimina',
     saved: 'Salvato in cronologia',
+    saveFailed: 'Impossibile salvare nella cronologia locale: memoria piena o non disponibile.',
+    contrastWarning:
+      'Contrasto basso: il codice potrebbe essere difficile da scansionare. Scurisci il primo piano o schiarisci lo sfondo.',
+    contrastTransparentWarning:
+      'Sfondo trasparente con primo piano chiaro: il codice potrebbe sparire sulle superfici chiare.',
     copied: 'Copiato',
     copyFailed: 'Copia non riuscita',
     exported: 'Download avviato',

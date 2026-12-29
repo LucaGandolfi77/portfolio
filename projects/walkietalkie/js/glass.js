@@ -1,55 +1,131 @@
-/* Walkie Talkie — liquid glass: universal CSS layer + Chromium refraction */
+/* Walkie Talkie — liquid glass: CSS base layer, pointer sheen and Chromium refraction */
+
 export function isChromium() {
-  return navigator.userAgentData?.brands?.some(b => /chromium/i.test(b.brand)) ?? false;
+  return !!navigator.userAgentData?.brands?.some(b => /chromium/i.test(b.brand));
 }
+
+export function supportsRefraction() {
+  if (!isChromium()) return false;
+  try {
+    return CSS.supports('backdrop-filter', 'url(#lg)') || CSS.supports('-webkit-backdrop-filter', 'url(#lg)');
+  } catch (e) { return false; }
+}
+
 function sdf(x, y, w, h, r) {
   const qx = Math.abs(x - w / 2) - (w / 2 - r), qy = Math.abs(y - h / 2) - (h / 2 - r);
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
-export function displacementMap(w, h, radius = 24, bezel = 18, scale = 22) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(w)); canvas.height = Math.max(1, Math.round(h));
-  const ctx = canvas.getContext('2d'), img = ctx.createImageData(canvas.width, canvas.height);
-  for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-    const d = sdf(x, y, canvas.width, canvas.height, Math.min(radius, Math.min(w, h) / 2));
-    const inset = -d;
-    let dx = 0, dy = 0;
-    if (inset > 0 && inset < bezel) {
-      const nx = sdf(x + 1, y, canvas.width, canvas.height, radius) - sdf(x - 1, y, canvas.width, canvas.height, radius);
-      const ny = sdf(x, y + 1, canvas.width, canvas.height, radius) - sdf(x, y - 1, canvas.width, canvas.height, radius);
-      const len = Math.hypot(nx, ny) || 1, fall = (1 - inset / bezel) ** 2;
-      dx = nx / len * fall; dy = ny / len * fall;
+
+/* R/G channels store the displacement vector, centred on 128, ready for
+   feDisplacementMap. The map is generated at half resolution to keep resizes
+   cheap and is stretched by feImage with preserveAspectRatio="none". */
+export function displacementMap(w, h, radius = 28, bezel = 22) {
+  const k = 0.5;
+  const cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(cw, ch);
+  const r = Math.min(radius, Math.min(w, h) / 2) * k;
+  const bez = Math.max(1, bezel * k);
+  const data = img.data;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const d = sdf(x + 0.5, y + 0.5, cw, ch, r);
+      const inset = -d;
+      let nx = 0, ny = 0;
+      if (inset > 0 && inset < bez) {
+        const gx = sdf(x + 1.5, y + 0.5, cw, ch, r) - sdf(x - 0.5, y + 0.5, cw, ch, r);
+        const gy = sdf(x + 0.5, y + 1.5, cw, ch, r) - sdf(x + 0.5, y - 0.5, cw, ch, r);
+        const len = Math.hypot(gx, gy) || 1;
+        const fall = (1 - inset / bez) ** 2;
+        nx = gx / len * fall; ny = gy / len * fall;
+      }
+      const i = (y * cw + x) * 4;
+      data[i] = Math.round(128 + nx * 127);
+      data[i + 1] = Math.round(128 + ny * 127);
+      data[i + 2] = 128; data[i + 3] = 255;
     }
-    const i = (y * canvas.width + x) * 4;
-    img.data[i] = 128 + dx * scale; img.data[i + 1] = 128 + dy * scale;
-    img.data[i + 2] = 128; img.data[i + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
+  return c.toDataURL('image/png');
 }
-export function enable(el, radius = 24, bezel = 18) {
-  if (!el || !isChromium()) return false;
-  if (!document.getElementById('lg-filter')) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.id = 'lg-filter'; svg.setAttribute('aria-hidden', 'true');
-    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    svg.innerHTML = `<filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage id="lg-map" x="0" y="0" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>`;
+
+function ensureDefs() {
+  let svg = document.getElementById('lg-defs');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'lg-defs';
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
     document.body.appendChild(svg);
   }
-  let timer;
+  return svg;
+}
+
+let uid = 0;
+
+export function enable(el, radius = 28, bezel = 22, scale = 16) {
+  if (!el || !supportsRefraction()) return false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (el._lg) return true;
+  const id = 'lg-refract-' + (++uid);
+  const fid = id + '-f', mid = id + '-m';
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = ensureDefs();
+  const filter = document.createElementNS(ns, 'filter');
+  filter.setAttribute('id', fid);
+  filter.setAttribute('x', '0'); filter.setAttribute('y', '0');
+  filter.setAttribute('width', '100%'); filter.setAttribute('height', '100%');
+  filter.setAttribute('color-interpolation-filters', 'sRGB');
+  const feImage = document.createElementNS(ns, 'feImage');
+  feImage.setAttribute('id', mid);
+  feImage.setAttribute('x', '0'); feImage.setAttribute('y', '0');
+  feImage.setAttribute('preserveAspectRatio', 'none');
+  feImage.setAttribute('result', 'map');
+  const disp = document.createElementNS(ns, 'feDisplacementMap');
+  disp.setAttribute('in', 'SourceGraphic');
+  disp.setAttribute('in2', 'map');
+  disp.setAttribute('scale', String(scale));
+  disp.setAttribute('xChannelSelector', 'R');
+  disp.setAttribute('yChannelSelector', 'G');
+  filter.append(feImage, disp);
+  svg.appendChild(filter);
+
+  let timer = 0;
   const apply = () => {
     const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return;
-    const map = document.getElementById('lg-map');
-    map.setAttribute('width', String(Math.round(r.width)));
-    map.setAttribute('height', String(Math.round(r.height)));
-    map.setAttribute('href', displacementMap(r.width, r.height, radius, bezel));
-    el.classList.add('is-refracting');
+    if (r.width < 8 || r.height < 8) return;
+    feImage.setAttribute('width', String(Math.round(r.width)));
+    feImage.setAttribute('height', String(Math.round(r.height)));
+    feImage.setAttribute('href', displacementMap(r.width, r.height, radius, bezel));
   };
   apply();
-  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(apply, 200); }).observe(el);
+  el.style.setProperty('--lg-filter', `url(#${fid})`);
+  el.classList.add('is-refracting');
+  const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(apply, 180); });
+  ro.observe(el);
+  el._lg = { ro, filter, timer };
   return true;
+}
+
+/* Subtle specular sheen that follows the pointer across glass panels. */
+export function initSheen(root = document) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll?.('.glass').forEach(el => {
+    if (el._sheen) return;
+    el._sheen = true;
+    const move = e => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      el.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+    };
+    const leave = () => { el.style.setProperty('--mx', '30%'); el.style.setProperty('--my', '0%'); };
+    if (!reduce) {
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerleave', leave);
+    }
+    leave();
+  });
 }

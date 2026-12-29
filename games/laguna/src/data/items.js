@@ -9,7 +9,8 @@ export const MATERIALS = {
   fiore: { it: 'Limonio', en: 'Sea lavender', spots: 9, tip: { it: "Sulla barena. Più abbondante d'estate e d'autunno.", en: 'On the salt marsh. Most plentiful in summer and autumn.' } },
   rete: { it: 'Rete vecchia', en: 'Old net', spots: 9, tip: { it: "Appesa ai pali. Ci si arriva solo in barca, con l'acqua alta.", en: 'Hanging from the mooring posts. Only a boat at high water reaches it.' } },
   conchiglia: { it: 'Conchiglia', en: 'Shell', spots: 16, tip: { it: "Sul Lido, oltre la diga a nord. Con l'acqua alta non si vede.", en: 'On Shell Beach, beyond the northern dam. High water hides it.' } },
-  miele: { it: 'Miele', en: 'Honey', spots: 7, tip: { it: "Dalle arnie di Tosca, sull'isola a ovest. Un vasetto al giorno per arnia.", en: "From Tosca's hives, on the island to the west. One jar a day from each hive." } }
+  miele: { it: 'Miele', en: 'Honey', spots: 7, tip: { it: "Dalle arnie di Tosca, sull'isola a ovest. Un vasetto al giorno per arnia.", en: "From Tosca's hives, on the island to the west. One jar a day from each hive." } },
+  piuma: { it: 'Piuma', en: 'Feather', spots: 13, tip: { it: "Nel Bosco Allagato, con acqua bassa o mezza, e sullo Scoglio delle Nuvole. Le lasciano, non si strappano.", en: 'In the Flooded Wood, at low or half water, and on Cloud Rock. Birds leave them behind; nobody plucks.' } }
 };
 /**
  * Things to build. cost: materials; knots: price of the pattern (0 = known from the start);
@@ -48,6 +49,11 @@ export const OBJECTS = {
   nastri: { it: 'Palo dei nastri', en: 'Ribbon pole', cost: null, knots: 0, r: 0.35 },
   lampioncino: { it: 'Lampioncino storto', en: 'Crooked lantern', cost: null, knots: 0, r: 0.32, glow: '#ffb45e' },
   cestasale: { it: 'Cesta della sagra', en: 'Salt fair basket', cost: null, knots: 0, r: 0.4 },
+  teatrino: { it: 'Teatrino', en: 'Puppet booth', cost: null, knots: 0, r: 0.6 },
+  sacchetti: { it: 'Sacchi di farina', en: 'Flour sacks', cost: null, knots: 0, r: 0.5 },
+  casetta: { it: 'Casetta per uccelli', en: 'Bird house', cost: null, knots: 0, r: 0.35, perch: true },
+  manica: { it: 'Manica a vento', en: 'Windsock', cost: null, knots: 0, r: 0.35 },
+  tinozza: { it: 'Tinozza fumante', en: 'Steaming tub', cost: null, knots: 0, r: 0.7 },
   braciere: { it: 'Braciere del falò', en: 'Bonfire brazier', cost: null, knots: 0, r: 0.45, glow: '#ff7a3c' }
 };
 export const KNOWN = Object.keys(OBJECTS).filter((k) => OBJECTS[k].cost && !OBJECTS[k].knots);

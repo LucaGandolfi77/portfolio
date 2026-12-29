@@ -1,0 +1,25 @@
+# Third-party notices — Peel
+
+## MODNet (automatic people cutout)
+
+- File: `models/modnet.onnx` (fp32 export)
+- Source: <https://huggingface.co/Xenova/modnet> (`onnx/model.onnx`), converted from the original MODNet by Zhanghan Ke et al.
+- Original project: <https://github.com/ZHKKKe/MODNet>
+- License: Apache License 2.0 (see `MODNET-LICENSE`)
+- SHA-256 of `modnet.onnx`: `07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`
+
+## MobileSAM (Tap module: dogs, objects, anything)
+
+- Files: `models/mobilesam_vision_quantized.onnx` (14.1 MB) and `models/mobilesam_decoder_quantized.onnx` (4.7 MB), quantized ONNX exports
+- Source: <https://huggingface.co/HRusby/mobilesam-onnx> (`onnx/vision_encoder_quantized.onnx`, `onnx/prompt_encoder_mask_decoder_quantized.onnx`)
+- Original project: MobileSAM by Chaoning Zhang et al., <https://github.com/ChaoningZhang/MobileSAM>, based on Segment Anything (Meta AI, Apache-2.0)
+- License: Apache License 2.0 (see `MOBILESAM-LICENSE`)
+- SHA-256 of `mobilesam_vision_quantized.onnx`: `16fc28b994548bc64495da143d47caa75cda2ad44822a80af6dae22e00d0f514`
+- SHA-256 of `mobilesam_decoder_quantized.onnx`: `05fa144303cc63c9074234b1fadf78d18c3b64e1092852ec18b73f6801ce782c`
+
+## ONNX Runtime Web
+
+- Version: 1.31.1 (WebAssembly build: `ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs`, `ort-wasm-simd-threaded.wasm`)
+- Source: <https://www.npmjs.com/package/onnxruntime-web/v/1.31.1>
+- License: MIT (see `vendor/ort/LICENSE`)
+- SHA-256 of `ort-wasm-simd-threaded.wasm`: `4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d`

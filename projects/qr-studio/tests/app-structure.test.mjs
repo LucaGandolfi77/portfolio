@@ -61,7 +61,7 @@ test('index.html: struttura, meta e accessibilità di base', () => {
   assert.match(html, /^<!doctype html>/i);
   assert.match(html, /<html lang="en" data-skin="lab">/);
   assert.match(html, /name="viewport" content="[^"]*width=device-width[^"]*viewport-fit=cover/);
-  assert.match(html, /<meta name="theme-color" content="#0a0d16">/);
+  assert.match(html, /<meta name="theme-color" content="#070a1f">/);
 
   const h1 = [...html.matchAll(/<h1\b[^>]*>/g)];
   assert.equal(h1.length, 1, 'deve esserci un solo h1');
@@ -141,7 +141,7 @@ test('asset locali, manifest e icone PWA', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './index.html');
   assert.equal(manifest.scope, './');
-  assert.equal(manifest.theme_color, '#0a0d16');
+  assert.equal(manifest.theme_color, '#070a1f');
   assert.match(manifest.description, /local-first/i);
 
   const iconEntries = manifest.icons.filter((icon) => icon.type === 'image/png');

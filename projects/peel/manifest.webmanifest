@@ -1,0 +1,42 @@
+{
+  "name": "Peel — La persona, senza sfondo",
+  "short_name": "Peel",
+  "description": "Togli automaticamente lo sfondo dalle persone nelle tue foto. Capelli compresi, tutto sul dispositivo, anche offline.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#060812",
+  "theme_color": "#060812",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["photo", "graphics", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

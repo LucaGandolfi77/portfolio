@@ -51,7 +51,9 @@ function normalizeItem(raw) {
   if (!data) return null;
   const type = typeof raw.type === 'string' ? raw.type : 'text';
   const label = typeof raw.label === 'string' && raw.label ? raw.label : data.slice(0, 48);
-  const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
+  const createdAt = Number.isFinite(raw.createdAt) && Math.abs(raw.createdAt) < 8.64e15
+    ? raw.createdAt
+    : Date.now();
   const values = raw.values && typeof raw.values === 'object' ? raw.values : {};
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : makeId(),
@@ -69,18 +71,20 @@ export function loadHistory() {
   return raw.map(normalizeItem).filter(Boolean).slice(0, HISTORY_LIMIT);
 }
 
+let lastWriteOk = true;
+
 export function saveHistory(items) {
   const clean = (Array.isArray(items) ? items : [])
     .map(normalizeItem)
     .filter(Boolean)
     .slice(0, HISTORY_LIMIT);
-  writeJSON(HISTORY_KEY, clean);
+  lastWriteOk = writeJSON(HISTORY_KEY, clean);
   return clean;
 }
 
 export function addHistoryItem(item) {
   const clean = normalizeItem(item);
-  if (!clean) return { items: loadHistory(), item: null, existed: false };
+  if (!clean) return { items: loadHistory(), item: null, existed: false, persisted: true };
   const items = loadHistory();
   const existingIndex = items.findIndex((x) => x.data === clean.data);
   const existed = existingIndex >= 0;
@@ -90,7 +94,8 @@ export function addHistoryItem(item) {
     clean.createdAt = Date.now();
   }
   items.unshift(clean);
-  return { items: saveHistory(items), item: clean, existed };
+  const saved = saveHistory(items);
+  return { items: saved, item: clean, existed, persisted: lastWriteOk };
 }
 
 export function removeHistoryItem(id) {
@@ -118,4 +123,8 @@ export function loadSettings() {
 export function saveSettings(settings) {
   const merged = { ...DEFAULT_SETTINGS, ...(settings || {}) };
   return writeJSON(SETTINGS_KEY, merged);
+}
+
+export function storageAvailable() {
+  return lastWriteOk;
 }

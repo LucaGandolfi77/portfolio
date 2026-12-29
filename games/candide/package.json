@@ -1,0 +1,13 @@
+{
+  "name": "candide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "versioning": {
+    "id": "candide",
+    "name": "Notre Jardin",
+    "type": "game",
+    "status": "beta",
+    "releaseDate": "2026-12-28"
+  }
+}

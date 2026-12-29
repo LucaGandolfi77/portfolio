@@ -18,10 +18,10 @@ export class Bot {
   }
   /** The pact moves the water by itself at every bell: if that happens half-way, try again. */
   turn(l) { for (let n = 0; n < 4; n++) if (this.turn1(l)) return true; return false; }
-  turn1(l) { for (let k = 0; k < 6 && this.sim.s.level !== l; k++) { if (!this.sim.canTurn()) { this.wait(); continue; } const p = W.PLACES.ruota; if (!this.go(p[0], p[1])) return false; if (!this.sim.turn(l)) this.wait(); } this.run(9); return this.sim.s.level === l; }
+  turn1(l) { for (let k = 0; k < 6 && this.sim.s.level !== l; k++) { if (!this.sim.canCall()) { if (!this.sim.canTurn()) { this.wait(); continue; } const p = W.PLACES.ruota; if (!this.go(p[0], p[1])) return false; } if (!this.sim.turn(l)) this.wait(); } this.run(9); return this.sim.s.level === l; }
   talk(who) { for (let k = 0; k < 9; k++) { const f = this.sim.folk[who]; if (!f.hidden && !f.path && this.go(f.x, f.z, null) && !f.hidden) { const g = this.sim.focus({ type: 'talk', id: who }); if (g && g.id === who) { const n = this.log.length; this.sim.use(g); this.run(0.2); return this.log.slice(n); } } if (!f.hidden && f.path) this.run(15); else this.wait(); } return false; }
   gather(m, n) {
-    const L = { canna: 0, legno: 0, creta: 0, vetro: 0, sale: 0, erba: 0, fiore: 0, rete: 2, conchiglia: 0, miele: 1 }[m], s = this.sim.s;
+    const L = { canna: 0, legno: 0, creta: 0, vetro: 0, sale: 0, erba: 0, fiore: 0, rete: 2, conchiglia: 0, miele: 1, piuma: 0 }[m], s = this.sim.s;
     for (let k = 0; k < 60 && (s.inv[m] || 0) < n; k++) { if (s.level !== L && !this.turn(L)) return false; const p = s.player, c = NODES.filter((o) => o.type === m && nodeReady(s, o)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (!c.length) { this.turn(2); this.wait(); this.turn(L); continue; } let ok = false; for (const o of c.slice(0, 5)) if (this.use('gather', o.id, o.x, o.z)) { ok = true; break; } if (!ok) this.wait(); }
     return (s.inv[m] || 0) >= n;
   }
@@ -40,12 +40,12 @@ export class Bot {
       else if (g.t === 'water') must(this.turn(g.level), 'water');
       else if (g.t === 'draw') { for (const k of g.must || []) must(this.sketch(k), k); must(this.draw(g.count), 'draw'); }
       else if (g.t === 'place') { for (const [m, c] of Object.entries(OBJECTS[g.k].cost)) must(this.gather(m, c * (g.n - S.standing(g.k))), m); must(this.go(...W.PLACES.piazza), 'square'); find: for (let x = -11; x < 11; x++) for (let z = -11; z < 5; z++) { if (S.standing(g.k) >= g.n) break find; S.place(g.k, x, z, 0, false); } }
-      else if (g.t === 'choose') { for (let k = 0; k < 9; k++) { const L = this.talk(g.who[0]); if (L && L.includes('choose')) break; } must(S.choose(id, option), 'choose'); this.run(0.1); }
+      else if (g.t === 'choose') { for (let k = 0; k < 9; k++) { const L = this.talk(g.who[0]); if (L && L.includes('choose')) break; } must(S.choose(id, g.options.includes(option) ? option : g.options[S.s.seed % g.options.length]), 'choose'); this.run(0.1); }
     }
     must(S.questDone(id), 'end'); return this;
   }
   /** Everything that can be done, in the order it opens. */
-  all(option) { for (let n = 0; n < 40; n++) { const id = this.sim.offered()[0]; if (!id) break; this.quest(id, option); } return this; }
+  all(option) { for (let n = 0; n < 40; n++) { const id = this.sim.offered()[0]; if (!id) break; this.quest(id, option); } for (const id of this.sim.active()) this.quest(id, option); return this; }
   story() {
     const s = this.sim, must = (v, w) => { if (!v) throw new Error(`bot stuck: ${w} (step ${s.step}, day ${s.s.day}, level ${s.s.level}, phase ${s.s.phase})`); };
     must(this.talk('ettore'), 'ettore'); must(this.talk('ide'), 'ide'); must(s.step === 'ruota', 'ruota'); must(this.turn(0), 'turn low'); must(s.step === 'relitto', 'relitto');

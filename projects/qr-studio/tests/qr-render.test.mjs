@@ -10,7 +10,9 @@ import {
   matrixVersion,
   normalizeStyle,
   normalizeSize,
-  sanitizeColor
+  sanitizeColor,
+  contrastRatio,
+  relativeLuminance
 } from '../js/qr-render.js';
 
 const require = createRequire(import.meta.url);
@@ -269,6 +271,8 @@ test('drawCanvas disegna su un canvas minimale', () => {
   assert.ok(calls.some(([name]) => name === 'fill'));
   assert.ok(calls.some(([name, rule]) => name === 'fill' && rule === 'evenodd'));
   assert.ok(!calls.some(([name]) => name === 'fillRect'), 'trasparente: nessun fondo');
+  // Tutte le forme solide in una fill, tutti gli anelli in una fill evenodd.
+  assert.equal(calls.filter(([name]) => name === 'fill').length, 2, 'draw batched in due passate');
 
   // I moduli devono cadere su pixel interi: l'antialiasing sui bordi rende
   // il QR più difficile da decodificare (verificato con jsQR in Chromium).
@@ -286,6 +290,17 @@ test('drawCanvas disegna su un canvas minimale', () => {
       }
     }
   }
+});
+
+test('contrasto: luminanza e rapporto WCAG per i colori del QR', () => {
+  assert.equal(relativeLuminance('#000000'), 0);
+  assert.ok(Math.abs(relativeLuminance('#ffffff') - 1) < 1e-9);
+  assert.ok(Math.abs(contrastRatio('#000000', '#ffffff') - 21) < 1e-6);
+  assert.equal(contrastRatio('#000', '#fff'), 21);
+  assert.equal(contrastRatio('#ffffff', '#ffffff'), 1);
+  assert.equal(relativeLuminance('red'), null);
+  assert.equal(contrastRatio('nope', '#fff'), null);
+  assert.ok(contrastRatio('#bfbfbf', '#ffffff') < 3, 'grigio chiaro su bianco = contrasto basso');
 });
 
 test('utility di normalizzazione', () => {

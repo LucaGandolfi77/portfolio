@@ -9,6 +9,8 @@
  *   choose who: a decision taken with somebody; options: ids
  * `do` is the line shown to the player. Everything is saved by id, so entries may be added but not renamed.
  */
+import { FAR_SPOTS, FAR_QUESTS, FAR_SCENES, FAR_OPTIONS } from './far.js';
+
 export const SPOTS = {
   // first chapter: small jobs that go with the letters
   paratoia: { x: 21.4, z: -13.4, it: 'Paratoia', en: 'Pan gate', verb: 'fix', show: 'always', do: { it: 'Raddrizza la paratoia in cima alle saline, per Bruna.', en: 'Straighten the little gate at the top of the salt pans, for Bruna.' } },
@@ -181,7 +183,11 @@ export const QUESTS = {
     ], reward: { knots: 3, like: { dora: 5 }, store: { altalena: 1 } }
   }
 };
-export const MAIN = Object.keys(QUESTS).filter((k) => QUESTS[k].main), SIDE = Object.keys(QUESTS).filter((k) => !QUESTS[k].main);
+Object.assign(QUESTS, FAR_QUESTS); Object.assign(SPOTS, FAR_SPOTS);
+const all = Object.keys(QUESTS);
+/** Chapters two and three; the village missions; the small jobs that live inside a mission: { mission: [ids] }. */
+export const MAIN = all.filter((k) => QUESTS[k].main === 1), MAIN3 = all.filter((k) => QUESTS[k].main === 2), SIDE = all.filter((k) => !QUESTS[k].main && !QUESTS[k].sub), SUBS = {};
+for (const k of all) if (QUESTS[k].sub) (SUBS[QUESTS[k].sub] ||= []).push(k);
 
 /** The first chapter seen as missions, for the notebook: [title, from step, done when this step is reached]. */
 export const CHAPTER1 = [
@@ -447,3 +453,4 @@ export const OPTIONS = {
   faro: { it: 'Al faro: per chi è ancora in mare', en: 'At the lighthouse: for those still at sea' },
   borgo: { it: 'A Borgo Sotto: è casa sua', en: 'In the Village Below: it is its home' }
 };
+Object.assign(QSCENES, FAR_SCENES); Object.assign(OPTIONS, FAR_OPTIONS);

@@ -21,8 +21,19 @@ import {
   saveSettings,
   DEFAULT_SETTINGS
 } from './storage.js';
-import { buildMatrix, drawCanvas, svgString, canvasToBlob, matrixVersion } from './qr-render.js';
-import { QrScanner, scanImageFile } from './scanner.js';
+import {
+  buildMatrix,
+  buildShapes,
+  drawCanvas,
+  svgString,
+  canvasToBlob,
+  matrixVersion,
+  contrastRatio,
+  relativeLuminance,
+  DEFAULT_MARGIN
+} from './qr-render.js';
+import { QrScanner, scanImageFile, loadJsQR } from './scanner.js';
+import { enable as enableRefraction, initSheen, initTilt, supportsRefraction } from './glass.js';
 import {
   initLang,
   setLang,
@@ -86,7 +97,38 @@ const state = {
 };
 
 let previewTimer = 0;
+let previewRaf = 0;
 let toastTimer = 0;
+let settingsTimer = 0;
+let previewCache = { key: '', matrix: null, shapeKey: '', prepared: null };
+let previewWidth = 0;
+let previewDirty = false;
+const LOCALIZED_DEFAULTS = {
+  'Wi-Fi': 'typeWifi',
+  Contact: 'typeContact',
+  Contatto: 'typeContact',
+  Event: 'typeEvent',
+  Evento: 'typeEvent',
+  Email: 'typeEmail',
+  SMS: 'typeSms',
+  Phone: 'typePhone',
+  Telefono: 'typePhone',
+  Location: 'typeGeo',
+  Place: 'typeGeo',
+  Luogo: 'typeGeo',
+  Text: 'typeText',
+  Testo: 'typeText'
+};
+
+function localizedPayloadLabel(type, data) {
+  const detected = FORM_TO_DETECTED[type] || type;
+  const label = payloadLabel(detected, data);
+  return LOCALIZED_DEFAULTS[label] ? t(LOCALIZED_DEFAULTS[label]) : label;
+}
+
+function localizeStoredLabel(label) {
+  return LOCALIZED_DEFAULTS[label] ? t(LOCALIZED_DEFAULTS[label]) : label;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Utility                                                                    */
@@ -192,6 +234,12 @@ function readFormValues() {
   return values;
 }
 
+function syncTypeChips() {
+  for (const button of $$('#typeChips .qr-type')) {
+    button.setAttribute('aria-pressed', String(button.dataset.type === state.type));
+  }
+}
+
 function renderTypeChips() {
   const container = $('#typeChips');
   if (!container) return;
@@ -206,9 +254,18 @@ function renderTypeChips() {
     const label = document.createElement('span');
     label.textContent = typeName(type.id);
     button.append(label);
-    button.addEventListener('click', () => selectType(type.id));
     container.append(button);
   }
+}
+
+function bindTypeChips() {
+  const container = $('#typeChips');
+  if (!container) return;
+  container.addEventListener('click', (event) => {
+    const button = event.target && event.target.closest ? event.target.closest('[data-type]') : null;
+    if (!button || (typeof container.contains === 'function' && !container.contains(button))) return;
+    selectType(button.dataset.type);
+  });
 }
 
 function makeField(field, values) {
@@ -309,7 +366,7 @@ function selectType(id, nextValues) {
   state.typeValues[state.type] = readFormValues();
   state.type = id;
   if (nextValues) state.typeValues[id] = nextValues;
-  renderTypeChips();
+  syncTypeChips();
   renderFields();
   updatePreview();
 }
@@ -350,9 +407,74 @@ function setActionsEnabled(enabled) {
   }
 }
 
-function schedulePreview() {
+function runScheduledPreview() {
+  previewRaf = 0;
+  updatePreview();
+}
+
+function schedulePreview(delay = 90) {
+  if (state.tab !== 'create') { previewDirty = true; return; }
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 140);
+  previewTimer = setTimeout(() => {
+    if (typeof requestAnimationFrame === 'function') {
+      if (previewRaf) cancelAnimationFrame(previewRaf);
+      previewRaf = requestAnimationFrame(runScheduledPreview);
+    } else {
+      updatePreview();
+    }
+  }, delay);
+}
+
+function previewPixelSize(stage) {
+  const css = stage && stage.clientWidth ? Math.max(180, Math.min(480, stage.clientWidth - 28)) : 0;
+  if (!css) return 720;
+  const dpr = typeof window !== 'undefined' && Number.isFinite(window.devicePixelRatio)
+    ? Math.min(2, Math.max(1, window.devicePixelRatio))
+    : 1;
+  return Math.max(256, Math.min(800, Math.round(css * dpr)));
+}
+
+function buildPreviewMatrix(data, ec) {
+  const key = ec + '\u0000' + data;
+  if (previewCache.key === key && previewCache.matrix) return previewCache.matrix;
+  const matrix = buildMatrix(data, ec);
+  previewCache = { key, matrix, shapeKey: '', prepared: null };
+  return matrix;
+}
+
+function previewShapes(matrix, style) {
+  const key = previewCache.key + '|' + style + '|' + DEFAULT_MARGIN;
+  if (previewCache.prepared && previewCache.shapeKey === key) return previewCache.prepared;
+  const prepared = buildShapes(matrix, { style, margin: DEFAULT_MARGIN });
+  previewCache.shapeKey = key;
+  previewCache.prepared = prepared;
+  return prepared;
+}
+
+function syncContrastWarning(visible) {
+  const box = $('#contrastWarning');
+  if (!box) return;
+  if (!visible) { box.hidden = true; box.textContent = ''; return; }
+  const { fg, bg, transparent } = state.settings;
+  if (transparent) {
+    const lum = relativeLuminance(fg);
+    if (lum !== null && lum > 0.42) {
+      box.textContent = t('contrastTransparentWarning');
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+      box.textContent = '';
+    }
+    return;
+  }
+  const ratio = contrastRatio(fg, bg);
+  if (ratio !== null && ratio < 3) {
+    box.textContent = t('contrastWarning');
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+    box.textContent = '';
+  }
 }
 
 function updatePreview() {
@@ -365,6 +487,7 @@ function updatePreview() {
   const previewLabel = $('#previewLabel');
   const openBtn = $('#openBtn');
   if (!stage || !canvas) return;
+  previewWidth = stage.clientWidth || previewWidth;
 
   const values = readFormValues();
   state.values = values;
@@ -372,7 +495,7 @@ function updatePreview() {
   const data = buildPayload(state.type, values);
   state.data = data;
 
-  stage.classList.toggle('is-transparent', Boolean(state.settings.transparent));
+  stage.classList.toggle('is-transparent', Boolean(state.settings.transparent && data));
 
   if (!data) {
     state.matrix = null;
@@ -383,25 +506,29 @@ function updatePreview() {
     if (matrixBadge) matrixBadge.hidden = true;
     if (previewLabel) previewLabel.textContent = '';
     if (openBtn) openBtn.hidden = true;
+    syncContrastWarning(false);
     setActionsEnabled(false);
     canvas.setAttribute('aria-label', t('previewAlt'));
     return;
   }
 
   try {
-    const matrix = buildMatrix(data, state.settings.ec);
+    const matrix = buildPreviewMatrix(data, state.settings.ec);
     state.matrix = matrix;
+    const prepared = previewShapes(matrix, state.settings.moduleStyle);
     drawCanvas(canvas, matrix, {
-      size: 720,
+      size: previewPixelSize(stage),
       style: state.settings.moduleStyle,
       fg: state.settings.fg,
       bg: state.settings.bg,
-      transparent: state.settings.transparent
+      transparent: state.settings.transparent,
+      prepared
     });
 
     stage.classList.add('has-code');
     if (empty) empty.hidden = true;
     if (errorBox) errorBox.hidden = true;
+    syncContrastWarning(true);
     setActionsEnabled(true);
 
     const bytes = new TextEncoder().encode(data).length;
@@ -414,7 +541,7 @@ function updatePreview() {
       matrixBadge.textContent = `v${version || '?'} · ${matrix.count}×${matrix.count}`;
       matrixBadge.hidden = false;
     }
-    if (previewLabel) previewLabel.textContent = payloadLabel(state.type, data);
+    if (previewLabel) previewLabel.textContent = localizedPayloadLabel(state.type, data);
     canvas.setAttribute('aria-label', `${t('previewAlt')}: ${truncate(data, 80)}`);
 
     const openType = OPEN_TYPES[state.type];
@@ -443,8 +570,27 @@ function updatePreview() {
     if (matrixBadge) matrixBadge.hidden = true;
     if (previewLabel) previewLabel.textContent = '';
     if (openBtn) openBtn.hidden = true;
+    syncContrastWarning(false);
     setActionsEnabled(false);
   }
+}
+
+function bindPreviewResize() {
+  const stage = $('#previewStage');
+  if (!stage || typeof ResizeObserver !== 'function') return;
+  previewWidth = stage.clientWidth || 0;
+  let raf = 0;
+  const ro = new ResizeObserver(() => {
+    const width = stage.clientWidth;
+    if (!width || Math.abs(width - previewWidth) < 12) return;
+    previewWidth = width;
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (state.tab === 'create') updatePreview();
+    });
+  });
+  ro.observe(stage);
 }
 
 function exportCanvas() {
@@ -531,13 +677,13 @@ function saveCurrent() {
   if (!state.matrix || !state.data) return;
   const result = addHistoryItem({
     type: state.type,
-    label: payloadLabel(state.type, state.data),
+    label: localizedPayloadLabel(state.type, state.data),
     data: state.data,
     values: state.values
   });
   state.history = result.items;
   renderHistory();
-  toast(t('saved'));
+  toast(t(result.persisted === false ? 'saveFailed' : 'saved'));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -563,7 +709,23 @@ function syncSettingsUi() {
   if (size) size.value = String(settings.size);
 }
 
-function persistSettings() {
+function persistSettings(immediate = true) {
+  if (immediate) {
+    if (settingsTimer) { clearTimeout(settingsTimer); settingsTimer = 0; }
+    saveSettings(state.settings);
+    return;
+  }
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => {
+    settingsTimer = 0;
+    saveSettings(state.settings);
+  }, 160);
+}
+
+function flushSettings() {
+  if (!settingsTimer) return;
+  clearTimeout(settingsTimer);
+  settingsTimer = 0;
   saveSettings(state.settings);
 }
 
@@ -600,8 +762,8 @@ function bindStyleControls() {
     if (!input) continue;
     input.addEventListener('input', () => {
       state.settings[key] = input.value;
-      persistSettings();
-      updatePreview();
+      persistSettings(false);
+      schedulePreview(60);
     });
   }
 
@@ -709,13 +871,16 @@ function renderHistory() {
     badge.textContent = typeName(FORM_TO_DETECTED[item.type] || item.type);
     const time = document.createElement('time');
     time.className = 'qr-history__time';
-    time.dateTime = new Date(item.createdAt).toISOString();
-    time.textContent = formatDateTime(item.createdAt);
+    const created = new Date(item.createdAt);
+    if (!Number.isNaN(created.getTime())) {
+      time.dateTime = created.toISOString();
+      time.textContent = formatDateTime(item.createdAt);
+    }
     top.append(badge, time);
 
     const label = document.createElement('p');
     label.className = 'qr-history__label';
-    label.textContent = item.label || truncate(item.data, 48);
+    label.textContent = localizeStoredLabel(item.label) || truncate(item.data, 48);
     const data = document.createElement('code');
     data.className = 'qr-history__data';
     data.textContent = truncate(item.data, 180);
@@ -723,58 +888,69 @@ function renderHistory() {
     const actions = document.createElement('div');
     actions.className = 'qr-history__actions';
 
-    const reuse = document.createElement('button');
-    reuse.type = 'button';
-    reuse.className = 'pf-btn pf-btn--sm';
-    reuse.textContent = t('reuse');
-    reuse.addEventListener('click', () => reuseHistoryItem(item));
+    const action = (name, label, extraClass = '') => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pf-btn pf-btn--sm' + extraClass;
+      button.dataset.action = name;
+      button.dataset.id = item.id;
+      button.textContent = label;
+      return button;
+    };
 
-    const png = document.createElement('button');
-    png.type = 'button';
-    png.className = 'pf-btn pf-btn--sm';
-    png.textContent = t('download');
-    png.addEventListener('click', () => {
-      const matrix = matrixFor(item.data);
-      if (!matrix) {
-        toast(t('errorGeneric'));
-        return;
-      }
-      downloadPng(item.data, matrix);
-    });
-
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'pf-btn pf-btn--sm pf-btn--ghost';
-    copy.textContent = t('copyResult');
-    copy.addEventListener('click', async () => {
-      const ok = await copyText(item.data);
-      toast(ok ? t('copied') : t('copyFailed'));
-    });
-
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'pf-btn pf-btn--sm pf-btn--danger';
-    remove.textContent = t('delete');
-    remove.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        title: t('confirmDeleteTitle'),
-        message: t('confirmDeleteText'),
-        confirmText: t('confirmDelete'),
-        cancelText: t('cancel')
-      });
-      if (!ok) return;
-      state.history = removeHistoryItem(item.id);
-      renderHistory();
-      toast(t('deleted'));
-    });
-
-    actions.append(reuse, png, copy, remove);
+    actions.append(
+      action('reuse', t('reuse')),
+      action('download', t('download')),
+      action('copy', t('copyResult'), ' pf-btn--ghost'),
+      action('delete', t('delete'), ' pf-btn--danger')
+    );
     article.append(top, label, data, actions);
     list.append(article);
   }
 }
 
+async function handleHistoryAction(button) {
+  const item = state.history.find((entry) => entry.id === button.dataset.id);
+  if (!item) return;
+  const action = button.dataset.action;
+  if (action === 'reuse') {
+    reuseHistoryItem(item);
+    return;
+  }
+  if (action === 'download') {
+    const matrix = matrixFor(item.data);
+    if (!matrix) { toast(t('errorGeneric')); return; }
+    downloadPng(item.data, matrix);
+    return;
+  }
+  if (action === 'copy') {
+    const ok = await copyText(item.data);
+    toast(ok ? t('copied') : t('copyFailed'));
+    return;
+  }
+  if (action === 'delete') {
+    const ok = await confirmDialog({
+      title: t('confirmDeleteTitle'),
+      message: t('confirmDeleteText'),
+      confirmText: t('confirmDelete'),
+      cancelText: t('cancel')
+    });
+    if (!ok) return;
+    state.history = removeHistoryItem(item.id);
+    renderHistory();
+    toast(t('deleted'));
+  }
+}
+
 function bindHistory() {
+  const list = $('#historyList');
+  if (list) {
+    list.addEventListener('click', (event) => {
+      const button = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
+      if (!button || (typeof list.contains === 'function' && !list.contains(button))) return;
+      handleHistoryAction(button);
+    });
+  }
   const clear = $('#clearHistoryBtn');
   if (!clear) return;
   clear.addEventListener('click', async () => {
@@ -854,10 +1030,28 @@ function ensureScanner() {
     onResult: (result) => handleScanResult(result),
     onStatus: (status) => {
       state.scanning = status === 'running';
-      if (status === 'idle' && state.scanStatus === 'running') setScanStatus('idle');
+      if (status === 'idle') {
+        resetScannerExtras();
+        if (state.scanStatus === 'running') setScanStatus('idle');
+      }
     }
   });
   return state.scanner;
+}
+
+function resetScannerExtras() {
+  const extra = $('#scanExtra');
+  const cameraWrap = $('#cameraWrap');
+  const zoomWrap = $('#zoomWrap');
+  const torch = $('#scanTorch');
+  if (extra) extra.hidden = true;
+  if (cameraWrap) cameraWrap.hidden = true;
+  if (zoomWrap) zoomWrap.hidden = true;
+  if (torch) {
+    torch.hidden = true;
+    torch.setAttribute('aria-pressed', 'false');
+    torch.classList.remove('is-on');
+  }
 }
 
 function configureScannerExtras(capabilities) {
@@ -877,6 +1071,7 @@ function configureScannerExtras(capabilities) {
 
   const scanner = state.scanner;
   scanner.listCameras().then((cameras) => {
+    if (!scanner.running) return;
     if (cameraSelect && cameras.length > 1) {
       cameraSelect.innerHTML = '';
       for (const camera of cameras) {
@@ -921,6 +1116,7 @@ async function startScan(deviceId) {
     setScanStatus('running');
     configureScannerExtras(capabilities);
   } catch (error) {
+    resetScannerExtras();
     setScanStatus('error');
     toast(t(scanErrorKey(error)));
   }
@@ -929,6 +1125,7 @@ async function startScan(deviceId) {
 function stopScan() {
   if (state.scanner) state.scanner.stop();
   state.scanning = false;
+  resetScannerExtras();
   setScanStatus('idle');
 }
 
@@ -965,7 +1162,7 @@ function handleScanResult(result) {
   state.scanning = false;
 
   const detected = detectPayloadType(data);
-  state.scanResult = { data, detected, label: payloadLabel(detected, data) };
+  state.scanResult = { data, detected, label: localizedPayloadLabel(detected, data) };
 
   const card = $('#scanResult');
   const label = $('#resultLabel');
@@ -983,7 +1180,7 @@ function handleScanResult(result) {
   });
   state.history = saved.items;
   renderHistory();
-  toast(t('scanSuccess'));
+  toast(t(saved.persisted === false ? 'saveFailed' : 'scanSuccess'));
 }
 
 async function analyzeFile(file) {
@@ -1137,6 +1334,11 @@ function switchTab(tab, options = {}) {
     panel.hidden = panel.dataset.panel !== valid;
   }
   if (valid === 'history') renderHistory();
+  if (valid === 'scan') loadJsQR().catch(() => {});
+  if (valid === 'create' && (previewDirty || state.matrix)) {
+    previewDirty = false;
+    schedulePreview(0);
+  }
   if (!options.silent) {
     const target = '#' + valid;
     if (location.hash !== target) history.replaceState(null, '', target);
@@ -1145,16 +1347,23 @@ function switchTab(tab, options = {}) {
 
 function bindTabs() {
   const tabs = $$('#qrTabs [data-tab]');
+  const activate = (button) => {
+    const next = button;
+    next.focus();
+    switchTab(next.dataset.tab);
+  };
   for (const button of tabs) {
     button.addEventListener('click', () => switchTab(button.dataset.tab));
     button.addEventListener('keydown', (event) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault();
       const index = tabs.indexOf(button);
-      const delta = event.key === 'ArrowRight' ? 1 : -1;
-      const next = tabs[(index + delta + tabs.length) % tabs.length];
-      next.focus();
-      switchTab(next.dataset.tab);
+      let next = null;
+      if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+      else if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+      else if (event.key === 'Home') next = tabs[0];
+      else if (event.key === 'End') next = tabs[tabs.length - 1];
+      if (!next) return;
+      event.preventDefault();
+      activate(next);
     });
   }
 }
@@ -1169,6 +1378,8 @@ function bindForm() {
   const onChange = (event) => {
     const target = event.target;
     if (!target || !target.name) return;
+    // Select e checkbox emettono sia input sia change: basta il secondo.
+    if (event.type === 'input' && (target.tagName === 'SELECT' || target.type === 'checkbox')) return;
     state.values = readFormValues();
     state.typeValues[state.type] = state.values;
     if (target.dataset && target.dataset.refresh) {
@@ -1177,7 +1388,7 @@ function bindForm() {
       const next = document.getElementById('field-' + focusName);
       if (next) next.focus();
     }
-    schedulePreview();
+    schedulePreview(90);
   };
   form.addEventListener('input', onChange);
   form.addEventListener('change', onChange);
@@ -1197,11 +1408,20 @@ function bindActions() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      /* offline opzionale */
-    });
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Un nuovo worker ha preso il controllo dopo un deploy: ricarica una volta
+    // per non mescolare HTML nuovo e JS/CSS vecchi in cache.
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
   });
+  const register = () => navigator.serviceWorker.register('./sw.js').catch(() => {
+    /* offline opzionale */
+  });
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 function updateStaticLanguage() {
@@ -1213,9 +1433,26 @@ function updateStaticLanguage() {
   syncSettingsUi();
   renderHistory();
   updatePreview();
-  if (state.scanResult) styleScanResult(state.scanResult.detected);
+  if (state.scanResult) {
+    state.scanResult.label = localizedPayloadLabel(state.scanResult.detected, state.scanResult.data);
+    const label = $('#resultLabel');
+    if (label) label.textContent = state.scanResult.label;
+    styleScanResult(state.scanResult.detected);
+  }
   if (state.scanStatus !== 'idle' || state.scanStatusMessage) {
     setScanStatus(state.scanStatus, state.scanStatusMessage);
+  }
+}
+
+function enhanceGlass() {
+  initSheen(document);
+  initTilt($('.qr-hero'));
+  if (!supportsRefraction()) return;
+  if (typeof window.matchMedia !== 'function') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.innerWidth || window.innerWidth < 900) return;
+  for (const element of $$('.js-refract')) {
+    enableRefraction(element, element.classList.contains('qr-hero') ? 34 : 28, 22, 12);
   }
 }
 
@@ -1235,19 +1472,23 @@ function init() {
   renderFields();
   syncSettingsUi();
   bindStyleControls();
+  bindTypeChips();
   bindForm();
   bindTabs();
   bindHistory();
   bindActions();
   bindScannerControls();
+  bindPreviewResize();
   renderHistory();
   setScanStatus('idle');
+  resetScannerExtras();
 
   const initialTab = ['create', 'scan', 'history'].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : 'create';
   switchTab(initialTab, { silent: true });
   updatePreview();
+  enhanceGlass();
 
   window.addEventListener('project:langchange', (event) => {
     setLang(event && event.detail ? event.detail.lang : getLang());
@@ -1259,8 +1500,14 @@ function init() {
     if (['create', 'scan', 'history'].includes(tab)) switchTab(tab, { silent: true });
   });
 
+  window.addEventListener('pagehide', flushSettings);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushSettings();
+  });
+
   window.addEventListener('beforeunload', () => {
     if (state.scanner) state.scanner.stop();
+    flushSettings();
   });
 
   registerServiceWorker();

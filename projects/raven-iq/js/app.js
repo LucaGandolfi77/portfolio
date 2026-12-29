@@ -64,7 +64,7 @@ function applyTheme(theme) {
   const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', next === 'light' ? '#f3f2ec' : '#0b0f17');
+  if (meta) meta.setAttribute('content', next === 'light' ? '#edf2fb' : '#070a16');
   $('btn-theme').textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
   state.prefs = savePrefs({ theme: next });
 }
@@ -466,24 +466,24 @@ function renderReview() {
     <div class="review-mini-grid">${miniCells.join('')}</div>
     <div>
       <span class="set-badge">${SET_NAMES[item.set]} · ${DOMAINS[item.domain]?.shortLabel || ''}</span>
-      <h4 style="margin:10px 0 6px;font-size:1.05rem;">Item ${item.index}: ${item.title}</h4>
+      <h4 class="review-title">Item ${item.index}: ${item.title}</h4>
       <div class="review-compare">
         <div class="compare-box">
           <div class="compare-tile">${userTile}</div>
           <div>
-            <small style="display:block;color:var(--text-dim);">Your Answer</small>
-            <strong style="color:${res.isCorrect ? 'var(--ok)' : 'var(--bad)'}">${userLabel} ${res.isCorrect ? '✓' : '✗'}</strong>
+            <span class="compare-label">Your Answer</span>
+            <strong class="compare-value${res.isCorrect ? '' : ' is-bad'}">${userLabel} ${res.isCorrect ? '✓' : '✗'}</strong>
           </div>
         </div>
         <div class="compare-box">
           <div class="compare-tile">${renderCellSVG(item.options[item.answerIndex], `Correct option ${LETTERS[item.answerIndex]}`)}</div>
           <div>
-            <small style="display:block;color:var(--text-dim);">Correct Solution</small>
-            <strong style="color:var(--ok)">Option ${LETTERS[item.answerIndex]}</strong>
+            <span class="compare-label">Correct Solution</span>
+            <strong class="compare-value">Option ${LETTERS[item.answerIndex]}</strong>
           </div>
         </div>
       </div>
-      <p style="margin:8px 0 0;color:var(--text-muted);font-size:0.9rem;">${item.explanation}</p>
+      <p class="review-explanation">${item.explanation}</p>
     </div>
   `;
 }

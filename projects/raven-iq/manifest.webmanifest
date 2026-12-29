@@ -1,14 +1,14 @@
 {
   "name": "Raven's Progressive Matrices — Fluid IQ Assessment",
   "short_name": "Raven IQ",
-  "description": "Offline non-verbal fluid intelligence PWA with 36 progressive 3x3 Raven matrices, SD=15 IQ score estimation, normal distribution bell curve, and cognitive domain analytics.",
+  "description": "Offline liquid-glass PWA for non-verbal fluid intelligence: 36 progressive 3x3 Raven matrices, SD=15 IQ estimation, bell curve, and cognitive domain analytics.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b0f17",
-  "theme_color": "#0b0f17",
+  "background_color": "#070a16",
+  "theme_color": "#070a16",
   "categories": ["education", "utilities", "productivity"],
   "icons": [
     {

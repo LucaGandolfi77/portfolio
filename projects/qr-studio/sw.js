@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "qr-studio";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["pf-qr-studio-v1"];
@@ -28,6 +28,7 @@ var CORE = [
   './js/qr-render.js',
   './js/scanner.js',
   './js/storage.js',
+  './js/glass.js',
   './js/vendor/qrcode-generator.js',
   './js/vendor/jsQR.js',
   '../_shared/tokens.css',
@@ -103,10 +104,11 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  // Network-first: dopo un deploy HTML, JS e CSS restano sincronizzati.
+  // La copia precachessata è solo il fallback offline.
   event.respondWith(
-    caches.match(request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(request).then(function (response) {
+    fetch(request)
+      .then(function (response) {
         if (response && response.ok) {
           var copy = response.clone();
           caches.open(CACHE).then(function (cache) {
@@ -114,8 +116,12 @@ self.addEventListener('fetch', function (event) {
           });
         }
         return response;
-      });
-    })
+      })
+      .catch(function () {
+        return caches.match(request).then(function (hit) {
+          return hit || Response.error();
+        });
+      })
   );
 });
 

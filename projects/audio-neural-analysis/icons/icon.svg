@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#052a3d"/>
+      <stop offset="0.32" stop-color="#0b1238"/>
+      <stop offset="0.64" stop-color="#271650"/>
+      <stop offset="0.86" stop-color="#53206a"/>
+      <stop offset="1" stop-color="#8a315f"/>
+    </linearGradient>
+    <radialGradient id="core" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#e8f8ff"/>
+      <stop offset="0.45" stop-color="#8f7dff"/>
+      <stop offset="1" stop-color="#3a2a8a"/>
+    </radialGradient>
+    <radialGradient id="glass" cx="0.35" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#8fc8ff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#6b8cff" stop-opacity="0.26"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0fbff"/>
+      <stop offset="0.5" stop-color="#8fe8ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#c6b3ff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="262" r="170" fill="#6b7cff" opacity="0.28" filter="url(#glow)"/>
+
+  <!-- orbit rings -->
+  <ellipse cx="256" cy="258" rx="176" ry="70" fill="none" stroke="url(#ring)" stroke-width="12" opacity="0.85" transform="rotate(-24 256 258)"/>
+  <ellipse cx="256" cy="258" rx="190" ry="92" fill="none" stroke="#c6b3ff" stroke-opacity="0.55" stroke-width="8" transform="rotate(38 256 258)"/>
+
+  <!-- glass orb -->
+  <circle cx="256" cy="258" r="124" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.3" stroke-width="4"/>
+  <circle cx="256" cy="258" r="74" fill="url(#core)"/>
+  <path d="M256 222l22 36-22 42-22-42z" fill="#f4fcff" opacity="0.92"/>
+
+  <!-- four genre diamonds -->
+  <path d="M146 116l34 34-34 42-34-42z" fill="#a855f7"/>
+  <path d="M386 142l30 28-30 36-30-36z" fill="#ff6b35"/>
+  <path d="M122 356l30 30-30 38-30-38z" fill="#2dd4a0"/>
+  <path d="M386 350l32 30-32 38-32-38z" fill="#00d4ff"/>
+
+  <!-- sparkles -->
+  <path d="M420 70c4 24 12 32 36 36-24 4-32 12-36 36-4-24-12-32-36-36 24-4 32-12 36-36Z" fill="#ffffff"/>
+  <path d="M96 238c3 18 9 24 27 27-18 3-24 9-27 27-3-18-9-24-27-27 18-3 24-9 27-27Z" fill="#9fe8ff"/>
+  <circle cx="304" cy="92" r="8" fill="#cfe8ff" opacity="0.9"/>
+</svg>

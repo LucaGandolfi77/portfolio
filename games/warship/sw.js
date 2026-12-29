@@ -13,7 +13,7 @@ const ASSETS = ['./', './index.html', './manifest.webmanifest', './style.css', '
   '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js',
   '../_vendor/three-addons/BufferGeometryUtils.js', '../weight-guesser/fonts/oswald.woff2',
   '../../assets/favicon.svg', '../../assets/icon-192.png', '../../assets/icon-512.png', '../../assets/icon-512-maskable.png',
-  ...['flagship','normal','fast','heavy','sniper','beacon','reef'].map(id => './models/' + id + '.glb')];
+  ...['lampo','titan','orion','rocket','raider','fortress','flagship','normal','fast','heavy','sniper','beacon','reef'].map(id => './models/' + id + '.glb')];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

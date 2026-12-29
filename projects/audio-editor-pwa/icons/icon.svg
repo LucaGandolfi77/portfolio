@@ -1,23 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Audio Editor">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#242434"/>
-      <stop offset="1" stop-color="#14141f"/>
+      <stop offset="0" stop-color="#0b1438"/>
+      <stop offset=".55" stop-color="#1b2a6e"/>
+      <stop offset="1" stop-color="#3a2a8e"/>
     </linearGradient>
-    <linearGradient id="eq" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4dc3ff"/>
-      <stop offset="1" stop-color="#35d0ba"/>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ff2ff"/>
+      <stop offset=".5" stop-color="#b3a4ff"/>
+      <stop offset="1" stop-color="#ff9fb0"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ff2ff"/>
+      <stop offset="1" stop-color="#62f5b5"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
-  <g fill="url(#eq)">
-    <rect x="80" y="220" width="36" height="132" rx="18"/>
-    <rect x="150" y="150" width="36" height="232" rx="18"/>
-    <rect x="220" y="240" width="36" height="104" rx="18"/>
-    <rect x="290" y="110" width="36" height="296" rx="18"/>
-    <rect x="360" y="200" width="36" height="160" rx="18"/>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width=".8"/>
+  <g fill="url(#bar)">
+    <rect x="14" y="28" width="4" height="10" rx="2"/>
+    <rect x="20" y="22" width="4" height="22" rx="2"/>
+    <rect x="26" y="17" width="4" height="32" rx="2"/>
+    <rect x="32" y="23" width="4" height="20" rx="2"/>
+    <rect x="38" y="19" width="4" height="28" rx="2"/>
+    <rect x="44" y="26" width="4" height="14" rx="2"/>
   </g>
-  <circle cx="256" cy="256" r="66" fill="#14141f"/>
-  <path d="M 234 214 l 68 42 -68 42 z" fill="#f6c63f"/>
-  <text x="256" y="462" text-anchor="middle" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#8a8aa0">Audio</text>
+  <rect x="36.5" y="11" width="2.6" height="42" rx="1.3" fill="url(#mint)"/>
+  <circle cx="37.8" cy="12" r="2.8" fill="#8ff2ff"/>
+  <circle cx="14" cy="50" r="5.2" fill="#0d1b45" stroke="#8ff2ff" stroke-width="2"/>
+  <path d="M14 50 16.4 47.4" stroke="#8ff2ff" stroke-width="1.8" stroke-linecap="round"/>
 </svg>

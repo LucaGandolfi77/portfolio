@@ -34,7 +34,8 @@ export const SCENES = {
   ],
   ruotaPrima: [
     ['tu', "La ruota cigola, si ferma, ci ripensa. Poi cede.", 'The wheel creaks, stops, thinks it over. Then it gives.'],
-    ['tu', "Per la prima volta in diciannove anni la laguna si ritira.", 'For the first time in nineteen years, the lagoon draws back.']
+    ['tu', "Per la prima volta in diciannove anni la laguna si ritira.", 'For the first time in nineteen years, the lagoon draws back.'],
+    ['tu', "Al mozzo della ruota è legata una campanella, con un biglietto: \"Suonala, ovunque sei. La ruota ti sente.\" Da adesso l'acqua la cambi quando vuoi.", 'A little handbell is tied to the hub, with a note: "Ring it, wherever you are. The wheel will hear you." From now on you change the water whenever you like.']
   ],
   relitto: [
     ['tu', "Tra le costole del relitto, incastrata nel legno, c'è una bottiglia. Dentro, un foglio arrotolato.", 'Between the ribs of the wreck, wedged in the wood, there is a bottle. Inside, a rolled sheet of paper.'],

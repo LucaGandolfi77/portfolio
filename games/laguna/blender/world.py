@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: E402,F403
 from outer import *  # noqa: E402,F403
 from feste import FESTE  # noqa: E402
+from ring import *  # noqa: E402,F401,F403
 
 def casa():
     def x(m, w, d):
@@ -819,12 +820,12 @@ def stanza():
 SETS = {
     'mondo': [casa, posta, casaide, casamirta, casabruna, forno, casanives, chiusa, ruota, relitto, pozzo, lavagna, bricola, barca, lambda: barca('barcaposta', RED, SALT), passerella, palo, cannaciuffo, erbetta, salicornia,
               lambda: fiorito('limonio', '#76905a', '#a884cc'), lambda: fiorito('astro', '#6f8a55', '#b59ad8', .5, 5, 6, '#e8c65a'), zostera, tamerice, pioppo, sasso, tavolata, ortosalato, campana,
-              g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER,
+              g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER + RING,
     'oggetti': [o_sedia, o_tavolino, o_stuoia, o_cassetta, o_staccionata, o_lampadasale, o_sale, o_scaffale, o_panca, o_boa, o_posatoio, o_banderuola, o_banderuola_p, o_amaca, o_stendino, o_paravento, o_vaso, o_orcio,
-                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS + FESTE,
+                o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS + FESTE + RING_OBJECTS,
     'stanza': [stanza]
 }
-SAME = {'g_canna', 'g_legno', 'g_creta', 'g_vetro', 'g_sale', 'g_rete', 'g_erba', 'g_fiore', 'g_conchiglia', 'g_miele', 'bottiglia', 'remo', 'rastrello', 'quaderno', 'matita', 'lume', 'fiamma', 'stivale', 'fiorsale', 'strappo', 'retona', 'vela'}  # too small or too light for a twin
+SAME = {'g_canna', 'g_legno', 'g_creta', 'g_vetro', 'g_sale', 'g_rete', 'g_erba', 'g_fiore', 'g_conchiglia', 'g_miele', 'bottiglia', 'remo', 'rastrello', 'quaderno', 'matita', 'lume', 'fiamma', 'stivale', 'fiorsale', 'strappo', 'retona', 'vela'} | RING_SAME  # too small or too light for a twin
 LEAFY = {'canne', 'erbetta', 'zostera', 'pannocchia', 'cespuglio'}
 
 
@@ -857,7 +858,7 @@ def main():
         big = max(ob.dimensions)
         name = m.name.removeprefix('lo_')
         if name not in LEAFY:
-            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella', 'diga', 'porta', 'vela', 'campanone', 'barilotti', 'retona'), strength=.7)
+            occlude(ob, reach=min(1.6, .25 + big * .22), rays=20, ground=name not in ('ruota', 'barca', 'barcaposta', 'remo', 'g_rete', 'bricola', 'palo', 'passerella', 'diga', 'porta', 'vela', 'campanone', 'barilotti', 'retona', 'palco', 'nido', 'e_boa', 'e_banco'), strength=.7)
         print(f'{m.name}: {len(ob.data.polygons)} tris')
         obs.append(ob)
     if shots:

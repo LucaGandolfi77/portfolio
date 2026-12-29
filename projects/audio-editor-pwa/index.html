@@ -1,109 +1,379 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-skin="lab">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#14141f">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Audio Editor — multi-track audio studio in a liquid-glass interface with a Blender 3D Audio Prism deck. Import, cut, mix, apply effects and export WAV or MP3 locally.">
+  <title>Audio Editor — Liquid Glass Studio · Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/audio-editor-pwa/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Audio Editor — Liquid Glass Studio">
+  <meta property="og:description" content="Multi-track audio editing wrapped in liquid glass and modelled with Blender. Cut, mix, process and export WAV/MP3 locally.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/audio-editor-pwa/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/audio-editor-pwa/assets/audio/og.webp">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Audio Editor">
-  <meta name="description" content="Multi-track audio editor PWA: cut, mix, apply effects and export WAV/MP3.">
-  <title>🎚 Audio Editor — Multi-track mixer</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-  <header class="toolbar">
-    <div class="brand">🎚 <b>Audio Editor</b></div>
-    <div class="toolbar-actions">
-      <button id="btnNew" title="New project">New</button>
-      <button id="btnOpen" title="Open project (JSON)">Open…</button>
-      <button id="btnSave" title="Save to browser (auto-saves too)">Save</button>
-      <button id="btnExportProject" title="Download project as JSON">Export Proj.</button>
-      <span class="tb-sep"></span>
-      <button id="btnImport" class="primary" title="Import audio files">Import Audio…</button>
-      <button id="btnAddTrack" title="Add track">+ Track</button>
-      <button id="btnSplit" title="Split clip at playhead">✂ Split</button>
-      <label class="check" title="Snap clips to grid"><input type="checkbox" id="snapToggle" checked> Snap</label>
-      <label class="zoom">Zoom <input type="range" id="zoomSlider" min="8" max="220" value="60" step="1"></label>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-file-json" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20zM14 3.5V8h4M9.5 12.5c-1 0-1 .8-1 1.5s0 1.5-1 1.5c1 0 1 .8 1 1.5s0 1.5 1 1.5M14.5 12.5c1 0 1 .8 1 1.5s0 1.5 1 1.5c-1 0-1 .8-1 1.5s0 1.5-1 1.5"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="6" cy="17" r="2.4"/><path d="M8.2 8.2 20 17M8.2 15.8 20 7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11H10"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 7 4.5 4.5L15 16"/><path d="M19 11.5h-8.5a5.5 5.5 0 0 0 0 11H14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+    <symbol id="i-duplicate" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l9-2v11.5"/><circle cx="6.6" cy="17.5" r="2.6"/><circle cx="15.6" cy="15.5" r="2.6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-knob" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 12l3.2-3.2"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5M10.5 7.5v6M7.5 10.5h6"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5M7.5 10.5h6"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8h.01"/></symbol>
+    <symbol id="i-master" viewBox="0 0 24 24"><path d="M5 18v-9M12 18V6M19 18v-6"/><circle cx="5" cy="7" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="19" cy="10" r="2.2"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="Audio Editor"
+    data-id="audio-editor-pwa"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
+
+  <div id="app" class="ae" data-state="empty">
+    <div class="ae-ambient" aria-hidden="true">
+      <span class="ae-ambient__blob ae-ambient__blob--a"></span>
+      <span class="ae-ambient__blob ae-ambient__blob--b"></span>
+      <span class="ae-ambient__blob ae-ambient__blob--c"></span>
+      <span class="ae-ambient__grain"></span>
     </div>
-  </header>
 
-  <section class="transport">
-    <button id="btnPlay" class="play" title="Play / pause (Space)">▶</button>
-    <button id="btnStop" title="Stop">⏹</button>
-    <span class="time" id="timeDisplay">00:00.000</span>
-    <span class="transport-hint">Drag on the ruler to select a region · Double-click clears it · Del removes the selected clip</span>
-    <button id="btnExport" class="primary export-btn" title="Export the selected region as WAV/MP3">Export Selection…</button>
-  </section>
+    <header class="ae-head glass no-refract">
+      <div class="ae-head__top">
+        <div class="ae-brand">
+          <span class="ae-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-wave"/></svg></span>
+          <div class="ae-brand__text">
+            <p class="ae-eyebrow" data-i18n="eyebrow">Local audio studio</p>
+            <h1 class="ae-title" data-i18n="title">Audio Editor</h1>
+          </div>
+        </div>
 
-  <main class="workspace">
-    <aside class="track-heads" id="trackHeads"></aside>
-    <div class="timeline-scroll" id="timelineScroll">
-      <div class="track-area" id="trackArea">
-        <canvas id="rulerCanvas" class="ruler-canvas"></canvas>
-        <div id="lanes" class="lanes"></div>
-        <div id="regionOverlay" class="region-overlay"></div>
-        <div id="playhead" class="playhead"></div>
+        <div class="ae-head__project">
+          <label class="pf-sr-only" for="projectName" data-i18n="projectNameLabel">Project name</label>
+          <input id="projectName" class="ae-name" type="text" maxlength="80" autocomplete="off" spellcheck="false"
+                 placeholder="Untitled project" data-i18n-placeholder="untitledProject"
+                 aria-label="Project name" data-i18n-aria="projectNameLabel">
+        </div>
+
+        <div class="ae-head__meta">
+          <span id="projectStats" class="ae-chip">0 tracks · 0 clips · 00:00.000</span>
+          <span id="autosaveStatus" class="ae-chip ae-chip--status" data-state="saved" role="status" aria-live="polite" data-i18n="saved">Saved locally</span>
+        </div>
+
+        <button id="moreToggle" class="ae-btn ae-btn--more" type="button" aria-expanded="false" aria-controls="mainToolbar">
+          <svg class="ico" aria-hidden="true"><use href="#i-more"/></svg>
+          <span data-i18n="moreActions">Actions</span>
+        </button>
       </div>
+
+      <div id="mainToolbar" class="ae-toolbar" role="toolbar" aria-label="Project and edit actions">
+        <div class="ae-toolbar__group">
+          <button id="btnNew" class="ae-btn" type="button" data-i18n-title="newProject" title="New">
+            <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="newProject">New</span>
+          </button>
+          <button id="btnOpen" class="ae-btn" type="button" data-i18n-title="openProject" title="Open…">
+            <svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="openProject">Open…</span>
+          </button>
+          <button id="btnSave" class="ae-btn" type="button" data-i18n-title="save" title="Save">
+            <svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span data-i18n="save">Save</span>
+          </button>
+          <button id="btnExportProject" class="ae-btn" type="button" data-i18n-title="exportProject" title="Export project">
+            <svg class="ico" aria-hidden="true"><use href="#i-file-json"/></svg><span data-i18n="exportProject">Export project</span>
+          </button>
+        </div>
+        <div class="ae-toolbar__group">
+          <button id="btnUndo" class="ae-btn" type="button" data-i18n-title="undoTitle" title="Undo (Ctrl/⌘ Z)" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="undo">Undo</span>
+          </button>
+          <button id="btnRedo" class="ae-btn" type="button" data-i18n-title="redoTitle" title="Redo (Shift Ctrl/⌘ Z)" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg><span data-i18n="redo">Redo</span>
+          </button>
+          <button id="btnSplit" class="ae-btn" type="button" data-i18n-title="split" title="Split">
+            <svg class="ico" aria-hidden="true"><use href="#i-split"/></svg><span data-i18n="split">Split</span>
+          </button>
+          <label class="ae-check" data-i18n-title="snapTitle" title="Snap clips and edits to the grid">
+            <input type="checkbox" id="snapToggle" checked>
+            <span class="ae-switch" aria-hidden="true"></span>
+            <span data-i18n="snap">Snap</span>
+          </label>
+        </div>
+        <div class="ae-toolbar__group ae-toolbar__group--primary">
+          <button id="btnImport" class="ae-btn ae-btn--primary" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="importAudio">Import audio</span>
+          </button>
+          <button id="btnAddTrack" class="ae-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="addTrack">Add track</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section id="emptyState" class="ae-empty glass" aria-labelledby="emptyTitle">
+      <div class="ae-empty__visual">
+        <div class="ae-stage" id="emptyStage" data-turntable="off">
+          <span class="ae-stage__halo" aria-hidden="true"></span>
+          <div class="ae-stage__art" id="stageFrame" tabindex="0" role="img"
+               aria-label="Liquid-glass audio waveform deck modelled with Blender" data-i18n-aria="stageAlt">
+            <img id="stageModel" src="./assets/audio/state-idle.webp" width="600" height="750" alt="" draggable="false" decoding="async" fetchpriority="high">
+          </div>
+          <span class="ae-stage__hint" id="stageHint" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-drag"/></svg>
+            <span data-i18n="dragRotate">Drag to rotate</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="ae-empty__copy">
+        <p class="ae-eyebrow" data-i18n="emptyEyebrow">No audio yet</p>
+        <h2 id="emptyTitle" class="ae-empty__title" data-i18n="emptyTitle">Drop audio to start mixing</h2>
+        <p class="ae-empty__lead" data-i18n="emptyLead">Import a recording, a voice memo or a full song. Your files are decoded and edited inside this browser — nothing is uploaded.</p>
+
+        <div id="dropZone" class="ae-dropzone">
+          <span class="ae-dropzone__icon" aria-hidden="true"><svg class="ico"><use href="#i-upload"/></svg></span>
+          <div class="ae-dropzone__text">
+            <strong data-i18n="dropTitle">Drop audio files here</strong>
+            <span data-i18n="dropHint">MP3, WAV, OGG, M4A, FLAC or AAC · up to 150 MB each</span>
+          </div>
+          <div class="ae-dropzone__actions">
+            <button id="emptyImportBtn" class="ae-btn ae-btn--primary" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="importAudio">Import audio</span>
+            </button>
+            <button id="emptyOpenBtn" class="ae-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="openProjectEmpty">Open project</span>
+            </button>
+          </div>
+        </div>
+
+        <ul class="ae-features">
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featureLocal">Runs 100% locally</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featureExport">WAV &amp; MP3 export</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featureTracks">Multi-track timeline</span></li>
+        </ul>
+        <p class="ae-shortcuts" data-i18n="shortcutHint">Space play/pause · S split · Del delete · Ctrl/⌘ Z undo</p>
+      </div>
+    </section>
+
+    <div id="editor" class="ae-editor" hidden>
+      <section class="ae-transport glass js-refract" aria-label="Transport">
+        <div class="ae-transport__main">
+          <button id="btnPlay" class="ae-playbtn" type="button" aria-label="Play / pause" data-i18n-aria="playPause" title="Play / pause (Space)" data-i18n-title="playTitle">
+            <svg class="ico" aria-hidden="true"><use id="playIcon" href="#i-play"/></svg>
+          </button>
+          <button id="btnStop" class="ae-btn ae-btn--round" type="button" aria-label="Stop" data-i18n-aria="stop" title="Stop">
+            <svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg>
+          </button>
+          <div class="ae-timeblock">
+            <span id="timeDisplay" class="ae-time">00:00.000</span>
+            <span id="regionInfo" class="ae-regioninfo">No region selected</span>
+          </div>
+          <button id="clearRegion" class="ae-btn ae-btn--ghost ae-clear-region" type="button" hidden aria-label="Clear region" data-i18n-aria="clearRegion">
+            <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="clearRegion">Clear region</span>
+          </button>
+        </div>
+
+        <div class="ae-deck" id="transportDeck" role="img" aria-label="Liquid-glass audio deck" data-i18n-aria="deckLabel">
+          <img id="deckModel" src="./assets/audio/state-idle.webp" width="144" height="180" alt="" aria-hidden="true" draggable="false">
+          <div class="ae-deck__meta">
+            <span class="ae-deck__eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span id="deckStateLabel" class="ae-deck__label">Deck ready</span>
+          </div>
+        </div>
+
+        <button id="btnExport" class="ae-btn ae-btn--primary ae-exportbtn" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="exportSelection">Export selection…</span>
+        </button>
+      </section>
+
+      <section class="ae-workspace glass" aria-label="Timeline">
+        <div class="ae-workspace__bar">
+          <div class="ae-workspace__title">
+            <svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg>
+            <h2 data-i18n="timelineTitle">Timeline</h2>
+          </div>
+          <p class="ae-workspace__hint" data-i18n="timelineHint">Drag on the ruler to select a region · Double-click clears it · Del removes the selected clip</p>
+          <div class="ae-zoom">
+            <button id="zoomOut" class="ae-icon-btn" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-out"/></svg>
+            </button>
+            <label class="pf-sr-only" for="zoomSlider" data-i18n="zoomLabel">Timeline zoom</label>
+            <input type="range" id="zoomSlider" min="8" max="220" value="60" step="1">
+            <button id="zoomIn" class="ae-icon-btn" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-in"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="ae-workspace__grid">
+          <aside id="trackHeads" class="ae-heads" aria-label="Tracks" data-i18n-aria="trackHeadsLabel"></aside>
+          <div id="timelineScroll" class="ae-scroll">
+            <div id="trackArea" class="ae-track-area">
+              <canvas id="rulerCanvas" class="ae-ruler" aria-label="Timeline ruler — drag to select a region" data-i18n-aria="rulerLabel"></canvas>
+              <div id="lanes" class="ae-lanes"></div>
+              <div id="regionOverlay" class="ae-region"></div>
+              <div id="playhead" class="ae-playhead"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="ae-dock" id="dock" data-tab="inspector">
+        <div class="ae-dock__tabs" id="dockTabs" role="tablist" aria-label="Inspector and master">
+          <button id="dockTabInspector" class="ae-tab" type="button" role="tab" aria-selected="true" aria-controls="inspector">
+            <svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="inspectorTitle">Inspector</span>
+          </button>
+          <button id="dockTabMaster" class="ae-tab" type="button" role="tab" aria-selected="false" aria-controls="masterPanel">
+            <svg class="ico" aria-hidden="true"><use href="#i-master"/></svg><span data-i18n="masterTitle">Master</span>
+          </button>
+        </div>
+
+        <section class="ae-panel glass" id="inspector" role="tabpanel" aria-labelledby="dockTabInspector">
+          <div class="ae-panel__head">
+            <span class="ae-panel__icon" aria-hidden="true"><svg class="ico"><use href="#i-sliders"/></svg></span>
+            <h2 data-i18n="inspectorTitle">Inspector</h2>
+          </div>
+          <div id="inspectorBody" class="ae-inspector">
+            <p class="ae-empty-hint" data-i18n="inspectorEmpty">Select a clip or a track to edit its properties.</p>
+          </div>
+        </section>
+
+        <section class="ae-panel glass" id="masterPanel" role="tabpanel" aria-labelledby="dockTabMaster">
+          <div class="ae-panel__head">
+            <span class="ae-panel__icon" aria-hidden="true"><svg class="ico"><use href="#i-master"/></svg></span>
+            <h2 data-i18n="masterTitle">Master</h2>
+          </div>
+          <div id="masterBody" class="ae-inspector"></div>
+        </section>
+      </footer>
     </div>
-  </main>
 
-  <footer class="panels">
-    <section class="panel inspector" id="inspector">
-      <div class="panel-title">Inspector</div>
-      <div id="inspectorBody" class="inspector-empty">Select a clip or a track to edit its properties.</div>
-    </section>
-    <section class="panel master" id="masterPanel">
-      <div class="panel-title">Master</div>
-      <div id="masterBody"></div>
-    </section>
-  </footer>
+    <footer class="ae-footer">
+      <p data-i18n="footer">A Project Kit 2026 app · Audio stays on this device</p>
+      <a href="../../projects.html" data-i18n="footerProjects">All projects</a>
+    </footer>
+  </div>
 
-  <div id="exportModal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <h2>Export audio</h2>
-      <label>Format
-        <select id="exFormat">
-          <option value="wav16">WAV 16-bit PCM</option>
-          <option value="wav24">WAV 24-bit PCM</option>
-          <option value="mp3">MP3</option>
-        </select>
-      </label>
-      <label>MP3 bitrate
-        <select id="exKbps">
-          <option value="128">128 kbps</option>
-          <option value="192" selected>192 kbps</option>
-          <option value="256">256 kbps</option>
-          <option value="320">320 kbps</option>
-        </select>
-      </label>
-      <label>Range
-        <select id="exRange">
-          <option value="region">Selected region only</option>
-          <option value="all">Whole project</option>
-        </select>
-      </label>
-      <label>Sample rate
-        <select id="exRate">
-          <option value="44100">44.1 kHz</option>
-          <option value="48000">48 kHz</option>
-        </select>
-      </label>
-      <div class="progress hidden" id="exProgress"><div class="bar" id="exBar"></div><span id="exStatus"></span></div>
-      <div class="modal-actions">
-        <button id="exCancel" class="ghost">Cancel</button>
-        <button id="exGo" class="primary">Export</button>
+  <div id="exportModal" class="ae-modal" hidden>
+    <div id="exportDialog" class="ae-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="exportTitle" aria-describedby="exportSubtitle">
+      <button id="exClose" class="ae-icon-btn ae-modal__close" type="button" aria-label="Close export dialog" data-i18n-aria="exportClose">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <div class="ae-modal__top">
+        <div>
+          <h2 id="exportTitle" data-i18n="exportTitle">Export audio</h2>
+          <p id="exportSubtitle" class="ae-modal__lead" data-i18n="exportSubtitle">Render the whole project or just the selected region, entirely on this device.</p>
+        </div>
+        <img id="exportArt" class="ae-modal__art" src="./assets/audio/state-rendering.webp" width="120" height="150" alt="" aria-hidden="true" draggable="false">
+      </div>
+      <div class="ae-form">
+        <label for="exFormat">
+          <span data-i18n="format">Format</span>
+          <select id="exFormat">
+            <option value="wav16" data-i18n="formatWav16">WAV 16-bit PCM</option>
+            <option value="wav24" data-i18n="formatWav24">WAV 24-bit PCM</option>
+            <option value="mp3" data-i18n="formatMp3">MP3 (LAME)</option>
+          </select>
+        </label>
+        <label id="exKbpsRow" for="exKbps" hidden>
+          <span data-i18n="bitrate">MP3 bitrate</span>
+          <select id="exKbps">
+            <option value="128">128 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="320">320 kbps</option>
+          </select>
+        </label>
+        <label for="exRange">
+          <span data-i18n="range">Range</span>
+          <select id="exRange">
+            <option value="region" data-i18n="rangeRegion">Selected region only</option>
+            <option value="all" data-i18n="rangeAll">Whole project</option>
+          </select>
+        </label>
+        <label for="exRate">
+          <span data-i18n="sampleRate">Sample rate</span>
+          <select id="exRate">
+            <option value="44100">44.1 kHz</option>
+            <option value="48000">48 kHz</option>
+          </select>
+        </label>
+      </div>
+      <div class="ae-progress" id="exProgress" hidden>
+        <div class="ae-progress__track" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="exBarRole">
+          <i id="exBar"></i>
+        </div>
+        <span id="exStatus" role="status" aria-live="polite"></span>
+      </div>
+      <div class="ae-modal__actions">
+        <button id="exCancel" class="ae-btn" type="button" data-i18n="cancel">Cancel</button>
+        <button id="exGo" class="ae-btn ae-btn--primary" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="export">Export</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="dropOverlay" class="ae-drop" hidden>
+    <div class="ae-drop__card glass no-refract">
+      <span class="ae-drop__icon" aria-hidden="true"><svg class="ico"><use href="#i-upload"/></svg></span>
+      <strong data-i18n="dropNow">Drop to import audio</strong>
+      <span data-i18n="dropNowHint">Files are decoded locally. Nothing leaves this device.</span>
+    </div>
+  </div>
+
+  <div id="toast" class="ae-toast" role="status" aria-live="polite" hidden></div>
   <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
   <input type="file" id="projectInput" accept=".json,application/json" hidden>
 
+  <script src="../_shared/shell.js"></script>
   <script src="st-global.js"></script>
   <script src="vendor/lame.min.js"></script>
   <script src="project.js"></script>
@@ -112,6 +382,6 @@
   <script src="audio.js"></script>
   <script src="waveform.js"></script>
   <script src="store.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

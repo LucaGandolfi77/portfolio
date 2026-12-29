@@ -1,1 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d4ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><rect width="512" height="512" rx="96" fill="#080b1f"/><circle cx="256" cy="256" r="160" fill="url(#g)" opacity=".22"/><rect x="176" y="150" width="160" height="230" rx="40" fill="none" stroke="url(#g)" stroke-width="18"/><path d="M340 150l30-70" stroke="url(#g)" stroke-width="16" stroke-linecap="round"/><circle cx="256" cy="290" r="54" fill="#ff5d6c"/><circle cx="216" cy="196" r="14" fill="#5ef0a8"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0b1444"/><stop offset=".55" stop-color="#141457"/><stop offset="1" stop-color="#3a1d68"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9af2ff"/><stop offset=".55" stop-color="#b9abff"/><stop offset="1" stop-color="#ffc6dd"/>
+    </linearGradient>
+    <linearGradient id="ptt" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffc0ca"/><stop offset=".45" stop-color="#ff6d86"/><stop offset="1" stop-color="#b41d45"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".4" r=".58">
+      <stop stop-color="#6ee7ff" stop-opacity=".6"/><stop offset=".55" stop-color="#8f7dff" stop-opacity=".26"/><stop offset="1" stop-color="#8f7dff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#halo)"/>
+  <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="4"/>
+  <circle cx="256" cy="270" r="176" fill="#6ee7ff" fill-opacity=".08"/>
+  <!-- glass body -->
+  <rect x="166" y="134" width="180" height="282" rx="46" fill="#fff" fill-opacity=".1" stroke="url(#glass)" stroke-width="12"/>
+  <rect x="190" y="158" width="132" height="234" rx="30" fill="#101a46" fill-opacity=".82" stroke="#fff" stroke-opacity=".15" stroke-width="4"/>
+  <!-- display -->
+  <rect x="202" y="180" width="108" height="62" rx="14" fill="#0a1638" stroke="#6ee7ff" stroke-opacity=".5" stroke-width="3"/>
+  <g stroke="#8eeeff" stroke-width="7" stroke-linecap="round">
+    <path d="M218 224v-12"/><path d="M234 224v-22"/><path d="M250 224v-30"/><path d="M266 224v-18"/><path d="M282 224v-26"/><path d="M298 224v-10"/>
+  </g>
+  <!-- speaker -->
+  <g fill="#05091c">
+    <circle cx="226" cy="276" r="8"/><circle cx="256" cy="276" r="8"/><circle cx="286" cy="276" r="8"/>
+    <circle cx="241" cy="302" r="8"/><circle cx="271" cy="302" r="8"/>
+    <circle cx="226" cy="328" r="8"/><circle cx="256" cy="328" r="8"/><circle cx="286" cy="328" r="8"/>
+  </g>
+  <!-- antenna -->
+  <rect x="300" y="42" width="28" height="112" rx="14" fill="#9af2ff" fill-opacity=".26" stroke="#9af2ff" stroke-width="7"/>
+  <rect x="311" y="48" width="6" height="96" rx="3" fill="#8eeeff"/>
+  <rect x="288" y="122" width="52" height="20" rx="8" fill="#c7d6f5" fill-opacity=".7"/>
+  <!-- ptt -->
+  <rect x="330" y="238" width="42" height="108" rx="21" fill="url(#ptt)" stroke="#fff" stroke-opacity=".5" stroke-width="5"/>
+  <circle cx="204" cy="164" r="11" fill="#8eeeff"/>
+</svg>

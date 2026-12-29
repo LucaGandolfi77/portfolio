@@ -67,10 +67,8 @@ dev-dist/
 *.keystore
 *.jks
 
-# --- Config locali del book-writer (chiavi API, path assoluti) ---
-labs/book-writer/book_writer_config.json
+# Chiavi API locali (non devono finire in git)
 *-api-key.txt
-labs/book-writer/generated_books/
 
 # Harnesses
 deepseek-harness/
