@@ -14,7 +14,7 @@ export function defaultProfile() {
     rounds: DEFAULTS.rounds,
     sound: DEFAULTS.sound,
     voice: DEFAULTS.voice,
-    history: { sessions: 0, totalSec: 0, lastAt: null, lastExercises: 0, lastRounds: 1 }
+    history: { sessions: 0, totalSec: 0, lastAt: null, lastExercises: 0, lastRounds: 1, lastSec: 0 }
   };
 }
 
@@ -26,7 +26,8 @@ function sanitizeHistory(raw) {
   const lastExercises = clampInt(raw.lastExercises, 0, 999, 0);
   const lastRounds = clampInt(raw.lastRounds, ROUNDS_RANGE[0], ROUNDS_RANGE[1], 1);
   const lastAt = typeof raw.lastAt === 'string' && raw.lastAt.length <= 40 ? raw.lastAt : null;
-  return { sessions, totalSec, lastAt, lastExercises, lastRounds };
+  const lastSec = clampInt(raw.lastSec, 0, 99999999, 0);
+  return { sessions, totalSec, lastAt, lastExercises, lastRounds, lastSec };
 }
 
 export function sanitizeProfile(raw) {

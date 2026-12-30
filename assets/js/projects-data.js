@@ -265,11 +265,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "bodyweight-timer",
-    "title": "Bodyweight Timer",
-    "description": "Workout companion timer.",
+    "title": "Pulse — Liquid Glass Training Club",
+    "description": "Pulse — Liquid Glass Training Club: circuito bodyweight con 30 esercizi e GIF animate 180×180, timer lavoro/recupero/giri, coach vocale, istruzioni IT/EN, asset Blender 3D Pulse Core, statistiche e PWA offline.",
     "href": "projects/workout/index.html",
-    "emoji": "💪",
-    "badge": "Health",
+    "emoji": "⚡",
+    "badge": "Fitness · Blender",
     "badgeColor": "#00d4ff"
   },
   {

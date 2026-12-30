@@ -38,6 +38,7 @@ export function addSessionToHistory(history, { exercises, work, rest, rounds, at
     totalSec: Math.max(0, Math.floor(Number(prev.totalSec) || 0)) + seconds,
     lastAt: at || new Date().toISOString(),
     lastExercises: Math.max(0, Math.floor(Number(exercises) || 0)),
-    lastRounds: Math.max(1, Math.floor(Number(rounds) || 1))
+    lastRounds: Math.max(1, Math.floor(Number(rounds) || 1)),
+    lastSec: seconds
   };
 }
