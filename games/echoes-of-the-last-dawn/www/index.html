@@ -6,104 +6,160 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="L'Ultimo Rintocco">
-  <meta name="theme-color" content="#0b0e17">
-  <meta name="description" content="JRPG a turni con parry in tempo reale. Tre anime scendono nella Torre dei Rintocchi per riportare a casa una morta. Three.js low-poly, zero asset, PWA offline.">
+  <meta name="theme-color" content="#090c17">
+  <meta name="description" content="JRPG a turni con parry in tempo reale. Tre anime salgono la Torre dei Rintocchi. Modelli 3D Blender & Three.js PBR.">
   <meta name="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <title>L'Ultimo Rintocco</title>
+  <title>L'Ultimo Rintocco — Echoes of the Last Dawn</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23d4af5a%22/></svg>">
   <link rel="stylesheet" href="styles.css">
   <script type="importmap">
   {
     "imports": {
-      "three": "../../_vendor/three.module.js"
+      "three": "../_vendor/three.module.js"
     }
   }
   </script>
 </head>
 <body>
   <div id="app">
+    <!-- Persistent 3D World Canvas behind all screens -->
+    <div id="three-container"></div>
+    <div id="letterbox-top" class="letterbox"></div>
+    <div id="letterbox-bot" class="letterbox"></div>
 
+    <!-- TITLE SCREEN -->
     <div id="start-screen" class="screen active">
       <div class="title-block">
         <div class="title-kicker">un rintocco · una scelta · una memoria</div>
         <h1 class="game-title">L'ULTIMO<br>RINTOCCO</h1>
-        <p class="title-sub">Nivea, la città che cancella il dolore. Tre anime in cammino verso la Torre dei Rintocchi.</p>
-        <button id="play-btn" class="btn primary big">Inizia il cammino</button>
-        <button id="continue-btn" class="btn big" style="display:none">Continua</button>
-        <div id="slot-row" style="display:none"></div>
+        <p class="title-sub">Nivea, la città che cancella il dolore. Tre anime salgono la Torre dei Rintocchi per riportare indietro un nome dimenticato.</p>
+        <div class="title-primary-row">
+          <button id="play-btn" class="btn primary big">Inizia il cammino</button>
+          <button id="continue-btn" class="btn big" style="display:none">Continua</button>
+        </div>
         <div class="title-actions">
           <button id="mute-btn" class="btn small">🔊 Suoni</button>
+          <button id="lang-btn" class="btn small">🌐 Lingua: IT</button>
         </div>
-        <p class="title-hint">Spazio per confermare · clic sui pulsanti per agire</p>
+        <p class="title-hint">WASD / Frecce per esplorare · 1-4 abilità · SPAZIO per parare</p>
       </div>
     </div>
 
+    <!-- NARRATIVE SCREEN -->
     <div id="narrative-screen" class="screen">
       <div class="narrative-card">
         <div class="speaker" id="narr-speaker"></div>
         <div class="narrative-text" id="narr-text"></div>
-        <button id="narr-next" class="btn primary">Continua</button>
-        <button id="narr-skip" class="btn small">Salta testo ⏩</button>
+        <div class="narr-actions">
+          <button id="narr-skip" class="btn small">Salta ⏩</button>
+          <button id="narr-next" class="btn primary">Continua</button>
+        </div>
       </div>
     </div>
 
+    <!-- FINALE CHOICE SCREEN -->
     <div id="choice-screen" class="screen">
       <div class="narrative-card wide">
-        <div class="speaker">Il Custode del Rintocco</div>
+        <div class="speaker" id="choice-speaker">Il Custode del Rintocco</div>
         <div class="narrative-text" id="choice-text"></div>
         <div class="choice-row">
           <button class="btn" id="choice-a"></button>
-          <button class="btn" id="choice-b"></button>
+          <button class="btn primary" id="choice-b"></button>
         </div>
       </div>
     </div>
 
+    <!-- ENDING / DEFEAT SCREEN -->
     <div id="ending-screen" class="screen">
-      <div class="title-block">
+      <div class="title-block ending-card">
         <div class="title-kicker" id="ending-kicker"></div>
         <h1 class="game-title small" id="ending-title"></h1>
         <p class="title-sub" id="ending-text"></p>
-        <button id="restart-btn" class="btn primary big">Ricomincia</button>
+        <div class="title-primary-row">
+          <button id="retry-boss-btn" class="btn primary big" style="display:none">Riprova lo scontro</button>
+          <button id="restart-btn" class="btn big">Torna al titolo</button>
+        </div>
       </div>
     </div>
 
+    <!-- GAME SCREEN (HUD OVERLAY) -->
     <div id="game-screen" class="screen">
-      <div id="three-container"></div>
-
       <div id="hud">
+        <!-- Top-right quick utility bar -->
+        <div id="top-tools">
+          <button id="hud-mute-btn" class="icon-btn" title="Audio">🔊</button>
+          <button id="hud-pause-btn" class="icon-btn" title="Pausa">☰</button>
+        </div>
+
+        <!-- Exploration HUD -->
+        <div id="zone-header">
+          <div id="zone-title">Atto I · La Soglia</div>
+          <div id="zone-stats"></div>
+        </div>
+        <div id="minimap-wrap">
+          <canvas id="minimap-canvas" width="128" height="128"></canvas>
+        </div>
+        <button id="interact-prompt" class="interact-pill"></button>
+
+        <!-- Combat HUD -->
         <div id="party-bars"></div>
+
         <div id="enemy-bar-wrap">
           <div class="bar-label" id="enemy-name">L'Eco del Guardiano</div>
-          <div class="bar-track">
+          <div class="bar-track enemy-track">
             <div class="bar-fill enemy-fill" id="enemy-hp"></div>
           </div>
           <div class="bar-meta" id="enemy-meta"></div>
-        </div>
-
-        <div id="essence-wrap">
-          <span class="bar-label">Essenza</span>
-          <div class="bar-track thin">
-            <div class="bar-fill essence-fill" id="essence-hp"></div>
+          <div class="stagger-row">
+            <span class="stagger-lbl" id="stagger-label">Postura 0%</span>
+            <div class="bar-track thin stagger-track">
+              <div class="bar-fill stagger-fill" id="enemy-stagger"></div>
+            </div>
           </div>
         </div>
+
+        <div id="center-meters">
+          <div id="essence-wrap" class="meter-pill">
+            <span class="bar-label small-lbl" id="essence-lbl">Essenza</span>
+            <div class="bar-track thin">
+              <div class="bar-fill essence-fill" id="essence-hp"></div>
+            </div>
+            <span class="meter-num" id="essence-num">65/100</span>
+          </div>
+          <div id="resonance-wrap" class="meter-pill">
+            <span class="bar-label small-lbl" id="resonance-lbl">Risonanza</span>
+            <div class="bar-track thin">
+              <div class="bar-fill resonance-fill" id="resonance-fill"></div>
+            </div>
+            <span class="meter-num" id="resonance-num">25%</span>
+          </div>
+        </div>
+
+        <div id="status-badges"></div>
 
         <div id="phase-banner"></div>
 
         <div id="battle-log"></div>
 
-        <div id="action-grid"></div>
+        <div id="combat-dock">
+          <div id="active-hero-bar"></div>
+          <div id="action-grid"></div>
+        </div>
+
         <div id="turn-hint"></div>
       </div>
 
+      <!-- PARRY OVERLAY -->
       <div id="parry-overlay">
-        <canvas id="parry-canvas" width="220" height="220"></canvas>
+        <div class="parry-move-name" id="parry-move-name"></div>
+        <canvas id="parry-canvas" width="240" height="240"></canvas>
         <div class="parry-prompt" id="parry-prompt">PARA!</div>
         <div class="parry-hint" id="parry-hint">Premi SPAZIO quando l'anello è dorato</div>
         <button id="parry-btn" class="btn primary big">PARA</button>
       </div>
 
+      <!-- TOUCH JOYSTICK -->
       <div id="joy" class="joy">
         <div id="joy-base" class="joy-base">
           <div id="joy-knob" class="joy-knob"></div>
@@ -111,9 +167,23 @@
       </div>
     </div>
 
+    <!-- PAUSE MODAL -->
+    <div id="pause-modal" class="modal-overlay">
+      <div class="narrative-card pause-card">
+        <h2 id="pause-title">Pausa</h2>
+        <p id="controls-hint" class="controls-hint"></p>
+        <div class="pause-actions">
+          <button id="resume-btn" class="btn primary">Riprendi</button>
+          <button id="pause-lang-btn" class="btn">🌐 Lingua: IT</button>
+          <button id="pause-mute-btn" class="btn">🔊 Suoni</button>
+          <button id="pause-title-btn" class="btn small">Torna al titolo</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <div id="load-note">Caricamento del mondo…</div>
+  <div id="load-note">Evocazione della Torre…</div>
 
   <script type="module" src="src/main.js"></script>
 </body>
