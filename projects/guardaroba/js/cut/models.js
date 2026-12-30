@@ -3,6 +3,12 @@ const at = (f) => new URL(`../../../peel/models/${f}`, import.meta.url).href;
 export const FILES = [[at('mobilesam_vision_quantized.onnx'), 14106884], [at('mobilesam_decoder_quantized.onnx'), 4675484]];
 export const MODEL_CACHE = 'peel-engine-v1';
 export const TOTAL = FILES.reduce((s, f) => s + f[1], 0);
+/** What the first use really downloads: models + ONNX Runtime. */
+export const DOWNLOAD = TOTAL + 14.9e6;
+
+/** ONNX Runtime itself: kept next to the models, so that offline works even if it was fetched before the service worker took over. */
+const RUNTIME = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'].map((f) => new URL(`../../../peel/vendor/ort/${f}`, import.meta.url).href);
+export async function keepRuntime() { try { const c = await caches.open(MODEL_CACHE); for (const u of RUNTIME) if (!(await c.match(u))) await c.add(u); } catch { /* no cache: online only */ } }
 
 export async function modelsCached() {
   try { const c = await caches.open(MODEL_CACHE); for (const [u] of FILES) if (!(await c.match(u))) return false; return true; } catch { return false; }

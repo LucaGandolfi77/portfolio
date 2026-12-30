@@ -1,5 +1,5 @@
 /* Main-thread side of the cut-out worker. One photo at a time; the worker is recycled to give memory back. */
-import { loadModels } from './models.js';
+import { keepRuntime, loadModels } from './models.js';
 import { samInputDimensions } from '../../../peel/js/sam.js';
 
 const RECYCLE = 25;
@@ -16,7 +16,7 @@ const call = (type, data = {}, move = []) => new Promise((ok, no) => { const id 
 
 export function prepare(onProgress) {
   if (!ready) {
-    ready = (async () => { const [vision, decoder] = await loadModels(onProgress); if (!worker) start(); await call('init', { vision, decoder }, [vision, decoder]); })();
+    ready = (async () => { const [vision, decoder] = await loadModels(onProgress); if (!worker) start(); await call('init', { vision, decoder }, [vision, decoder]); keepRuntime(); })();
     ready.catch(() => { ready = null; });
   }
   return ready;

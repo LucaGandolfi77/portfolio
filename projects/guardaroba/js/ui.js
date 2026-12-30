@@ -35,7 +35,7 @@ export function toast(text, action) { const box = document.getElementById('toast
 
 /** Bottom sheet on phones, side panel on wide screens. Native <dialog>: focus stays inside, Escape closes. */
 export function sheet(title, body, { full = false, foot, onclose, cls = '', soft = false } = {}) {
-  const d = h('dialog', { class: `sheet ${full ? 'full' : ''} ${cls}`, 'aria-label': title }), close = () => d.close(), head = h('header', {}, h('h2', {}, title), icb('x', t('close'), close)), main = h('div', { class: 'body' }, body);
+  const d = h('dialog', { class: `sheet ${full ? 'full' : ''} ${cls}`, 'aria-label': title }), close = () => d.close(), head = h('header', {}, h('h2', { tabindex: '-1', autofocus: true }, title), icb('x', t('close'), close)), main = h('div', { class: 'body' }, body);
   d.append(head, main); if (foot) d.append(h('footer', {}, foot)); d.addEventListener('close', () => { d.remove(); onclose?.(); }); if (!soft) d.addEventListener('click', (e) => { if (e.target === d) close(); }); document.body.append(d);
   if (soft) d.show(); else d.showModal(); main.scrollTop = 0; return { d, main, close, set: (b) => main.replaceChildren(...[b].flat()), title: (s) => { head.firstChild.textContent = s; d.setAttribute('aria-label', s); }, foot: (f) => { d.querySelector('footer')?.remove(); if (f) d.append(h('footer', {}, f)); } };
 }

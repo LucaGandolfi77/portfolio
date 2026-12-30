@@ -34,7 +34,7 @@ export function guess(tex, path = '') {
   const { w, h, d } = tex, mask = new Uint8Array(w * h); for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 127 ? 1 : 0;
   const f = features(mask, w, h), colours = mainColours(tex), S = { top: 0, bottom: 0, skirt: 0, dress: 0, outer: 0, shoes: 0, bag: 0, hat: 0, glasses: 0, scarf: 0, jewel: 0, belt: 0 }, dark = colours[0] ? parseInt(colours[0].hex.slice(1, 3), 16) + parseInt(colours[0].hex.slice(3, 5), 16) + parseInt(colours[0].hex.slice(5), 16) < 300 : false;
   const thin = f.fill < 0.3 && !f.sleeves;
-  if (f.sleeves && f.trunk > 0.75 && f.arm > 0.15) { S.top += 2.6; const long = f.trunk > 1.75; if (long) { S.outer += 2.4; S.dress += 2.0; S.top -= 1; } else if (f.arm > 0.75) S.outer += dark ? 2 : 1.3; if (f.w95 > f.w50 * 1.25 && f.trunk > 1.4) S.dress += 1.2; }
+  if (f.sleeves && f.trunk > 0.75 && f.arm > 0.15) { S.top += 2.6; const long = f.trunk > (f.arm > 0.6 ? 1.7 : 1.9); if (long) { S.outer += 2.4; S.dress += 2.0; S.top -= 1; } else if (f.arm > 0.75) S.outer += dark ? 2 : 1.3; if (f.w95 > f.w50 * 1.25 && f.trunk > 1.4) S.dress += 1.2; }
   if (f.legs && f.ar > 0.7 && !f.twin) { S.bottom += f.sleeves ? 1.6 : 3.4; if (f.ar > 1.6) S.bottom += 0.6; }
   if (f.twin) S.shoes += f.fill > 0.4 ? 3.6 : 1.5; if (f.twin && f.fill < 0.4) S.jewel += 1.5;
   if (f.slim > 6) S.belt += 3.4; else if (f.slim > 2.9) S.scarf += 2.8; if (f.slim > 6 && f.fill > 0.7) S.scarf += 1;
@@ -43,7 +43,8 @@ export function guess(tex, path = '') {
   if (!f.sleeves && !f.legs && !f.twin && f.slim < 2.9 && !thin) {
     if (f.holes && f.holeTop < 0.25 && f.hole > 0.02 && f.ar < 1.8) S.bag += 3.2;
     if (f.ar < 0.62 && f.fill < 0.72) S.glasses += f.ar < 0.5 ? 2.2 : 1.6;
-    if (f.dip > 0.05 && f.ar > 1) { const flare = f.w95 / Math.max(0.05, f.w30); S.top += f.ar < 1.55 ? 2.4 : 1.2; S.dress += f.ar > 1.45 ? 2.6 : 0.8; if (flare > 1.5) S.dress += 0.8; }
+    if (f.w30 - f.w05 < 0.09 && f.w95 > f.w30 * 1.4 && f.ar > 1.25) S.dress += 3; // a straight bodice over a flared skirt
+    else if (f.dip > 0.05 && f.ar > 1) { const flare = f.w95 / Math.max(0.05, f.w30); S.top += f.ar < 1.55 ? 2.4 : 1.2; S.dress += f.ar > 1.45 ? 2.6 : 0.8; if (flare > 1.5) S.dress += 0.8; }
     else if (Math.max(f.w95, f.w70) > f.w05 * 1.18 && f.w70 > f.w15 && f.w30 < 0.9 && f.w05 > 0.3 && f.hole < 0.03 && f.ar > 0.6 && f.ar < 1.9) S.skirt += (f.sym > 0.6 ? 2.6 : 0.6) + (f.w05 > 0.35 ? 0.6 : 0);
     if (f.w05 < 0.8 && f.w30 > 0.9 && f.w50 > 0.9 && f.fill > 0.7 && f.ar < 1.4) S.hat += 2.4; else if (f.ar < 1.05 && f.w05 < 0.62 && f.fill > 0.5 && Math.max(f.w70, f.w95) > 0.9 && f.sym > 0.8) S.hat += 2.4;
     if (f.ar > 0.55 && f.ar < 1.25 && f.w05 > 0.6 && f.w95 > 0.6 && f.fill > 0.72) S.bag += 1.9;

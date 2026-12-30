@@ -59,7 +59,7 @@ def st_ricci():
 def st_caschetto():
     lim = lambda th: (lambda a: 15.4 if a < .55 else 15.4+(-1.2-15.4)*S(.55, .95, a))(abs(th)); return [shell(lim, lambda th, z: .9+1.1*S(18, 6, z)*0+1.5*(1-S(2, 14, z))*S(.6, 1.2, abs(th)), .16, 58)], []
 def st_lunghi():
-    lim = lambda th: (lambda a: 17.6 if a < .22 else 17.6+(-7-17.6)*S(.22, 1.12, a))(abs(th)); c = shell(lim, lambda th, z: .8+1.3*(1-S(-6, 13, z)), .17, 58)
+    lim = lambda th: (lambda a: 17.6 if a < .42 else 17.6+(-7-17.6)*S(.42, 1.15, a))(abs(th)); c = shell(lim, lambda th, z: .8+1.3*(1-S(-6, 13, z)), .17, 58)
     return [c], [curtain(.9, 2*math.pi-.9, -30, lambda t: 1.6+3.2*math.sin(min(1, t*1.4)*math.pi/2), .3, m=220, taper=.06)]
 def st_raccolti():
     c = shell(front(17.6, 10, 6), lambda th, z: .55+.4*S(18, 21, z), .13, 60); b = A.ball((0, Y0+1.2, Z0+25.6), (4.3, 4.3, 3.6), 64)

@@ -28,3 +28,7 @@ export function cutOut(rgba, alpha, w, h) {
   for (let y = 0; y < H; y++) { const s = (y + y0) * w + x0; d.set(rgba.subarray(s * 4, (s + W) * 4), y * W * 4); a.set(alpha.subarray(s, s + W), y * W); }
   decontaminateRgba(d, a, W, H, { reach: 8 }); for (let i = 0; i < a.length; i++) d[i * 4 + 3] = a[i]; return { w: W, h: H, d, box: { x: x0, y: y0 } };
 }
+
+/** Share of its own box that a mask fills: chains and spectacle frames fill very little. */
+export function fillOf(alpha, w, h) { const b = boxOf(alpha, w, h, 127); if (!b) return 0; let n = 0; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (alpha[y * w + x] > 127) n++; return n / ((b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1)); }
+

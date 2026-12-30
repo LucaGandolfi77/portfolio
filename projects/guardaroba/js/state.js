@@ -20,7 +20,7 @@ export const item = (id) => S.items.find((i) => i.id === id);
 export const look = (id) => S.looks.find((l) => l.id === id);
 export const title = (i) => i.name || (i.sample ? t(`x.${i.sample}`) : `${t(`1.${i.cat}`)}${i.colours?.[0] ? ` ${t(`k.${i.colours[0].name}`)}` : ''}`);
 export const lookTitle = (l) => l.name || t('lookN', { n: l.n || 1 });
-export const unsure = (i) => !i.sample && !i.ok && (i.cutSure < 0.5 || i.catSure < 0.6);
+export const unsure = (i) => !i.sample && !i.ok && (i.cutSure < 0.5 || i.catSure < 0.66);
 export const today = () => day();
 /** Saves without ever stopping the app: with private browsing the session simply is not kept. */
 export const kv = (k, v) => (S.broken ? Promise.resolve() : db.put('kv', v, k).catch((e) => console.warn(e)));

@@ -1,6 +1,6 @@
 /* From a file to a garment: decode, reduced copy, cut-out, guess. Everything happens on this device, one photo at a time. */
 import * as cut from './cut/client.js';
-import { cutOut, tidy, toAlpha } from './cut/refine.js';
+import { cutOut, fillOf, tidy, toAlpha } from './cut/refine.js';
 import { guess } from './cut/classify.js';
 import { dhash } from './data/queue.js';
 
@@ -53,7 +53,10 @@ export async function finish(rgba, alpha, path = '') {
 
 /** Second pass for one photo. */
 export async function process(photo, key, path) {
-  const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key), alpha = alphaFrom(r.best.logits, r, rgba); free(c); return { ...(await finish(rgba, alpha, path)), sure: r.confidence, kind: r.best.kind, ms: r.ms };
+  const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key), alpha = alphaFrom(r.best.logits, r, rgba); free(c);
+  // chains are thinner than the mask's grid: whatever the score says, these need a look
+  let area = 0; for (const a of alpha) if (a > 127) area++; const frail = area < alpha.length * 0.03 || fillOf(alpha, rgba.w, rgba.h) < 0.2;
+  return { ...(await finish(rgba, alpha, path)), sure: frail ? Math.min(0.4, r.confidence) : r.confidence, kind: r.best.kind, ms: r.ms };
 }
 /** Ways out when the automatic choice is wrong: the runners-up, recomputed on demand. */
 export async function choices(photo, key) { const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key); free(c); return { rgba, list: [r.best, ...r.others].map((o) => alphaFrom(o.logits, r, rgba)) }; }

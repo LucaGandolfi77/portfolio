@@ -5,7 +5,7 @@
  * It places and drapes; it does not measure: a flat photo says nothing reliable about size or fit.
  */
 import { drawGrid, image } from './raster.js';
-import { bounds, contour, mixP, readBottom, readNeck, readTop, runAt } from './shape.js';
+import { bounds, contour, mixP, readBottom, readNeck, readTop, runAt as runOf } from './shape.js';
 
 export const VIEW = { w: 100, h: 200 }, PX = 7;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -20,6 +20,9 @@ export function makeBody(L, img) {
   const out = (x, y, nx, ny) => { let d = 0; while (d < 16 && on(x + nx * d, y + ny * d)) d += 0.2; return d; };
   return { L, out, torso: (y) => table(L.w, y), topAt, leg, on };
 }
+
+/** Like shape.js' runAt, but a row that just misses the garment takes the nearest row that has it. */
+const runAt = (m, w, h, y, cx) => { for (let k = 0; k < h; k++) { const r = (y - k >= 0 && runOf(m, w, h, y - k, cx)) || (k < 8 && y + k < h && runOf(m, w, h, y + k, cx)); if (r) return r; } return [cx, cx + 1]; };
 
 const EASE = { top: 0.10, knit: 0.13, outer: 0.20, dress: 0.07, bottom: 0.05, skirt: 0.03 };
 const topRow = (mask, w, h, x) => { x = clamp(Math.round(x), 0, w - 1); for (let y = 0; y < h; y++) if (mask[y * w + x]) return y; return h - 1; };
@@ -222,7 +225,7 @@ function wearThing(dst, tex, cat, p, body, V, A, sub) {
   }
   if (cat === 'scarf') {
     const tall = b.h > b.w, long = Math.max(b.w, b.h), ww = Math.min(b.w, b.h), W = 7.2 * A.wide, total = clamp((long / ww) * 15, 60, 190) * A.long, side = total / 2 - 14, nk = L.neck + 1.6;
-    const path = [[-nk - 1.5, L.neckBase - side], [-nk - 1.2, L.chest], [-nk - 0.3, L.neckBase - 3], [-nk * 0.75, L.neckBase + 3], [0, L.neckBase + 5.5], [nk * 0.75, L.neckBase + 3], [nk + 0.3, L.neckBase - 3], [nk + 1.2, L.chest], [nk + 1.5, L.neckBase - side]].map(([x, y]) => ({ x, y })), P = resample(path, 90);
+    const path = [[-nk - 1.5, L.neckBase - side], [-nk - 1.2, L.chest], [-nk - 0.3, L.neckBase - 3], [-nk * 0.8, L.neckBase + 1.2], [0, L.neckBase - 2.6], [nk * 0.8, L.neckBase + 1.2], [nk + 0.3, L.neckBase - 3], [nk + 1.2, L.chest], [nk + 1.5, L.neckBase - side]].map(([x, y]) => ({ x, y })), P = resample(path, 90);
     for (let i = 0; i < 90; i++) { const a = P[Math.max(0, i - 2)], c = P[Math.min(89, i + 2)], l = Math.hypot(c.x - a.x, c.y - a.y), nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l, t = i / 89, gather = lerp(1, 0.55, ss(1 - Math.abs(t - 0.5) * 3.2)); for (let j = 0; j < 9; j++) { const e = j / 8 - 0.5; G.push(V(P[i].x + nx * e * W * gather * 1.25, P[i].y + ny * e * W * gather * 1.25, tall ? b.x0 + b.w * (e + 0.5) : b.x0 + b.w * t, tall ? b.y0 + b.h * t : b.y0 + b.h * (e + 0.5), round(e * 2, 0.3))); } } drawGrid(dst, tex, G, 90, 9); return;
   }
   const S = seat(cat, sub, p, L), W = S.w * A.wide, H = (S.w * A.long * b.h) / b.w, cy = S.y + (S.base - 0.5) * H, co = Math.cos(A.rot), si = Math.sin(A.rot);

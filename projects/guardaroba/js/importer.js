@@ -3,7 +3,7 @@ import * as db from './data/store.js';
 import { ImportQueue } from './data/queue.js';
 import { uid } from './data/model.js';
 import * as cut from './cut/client.js';
-import { TOTAL, modelsCached } from './cut/models.js';
+import { DOWNLOAD, modelsCached } from './cut/models.js';
 import { intake, process } from './photo.js';
 import { S, emit, item, pic, savePics, today, unsure } from './state.js';
 
@@ -33,7 +33,7 @@ export async function add(files) { files = [...files].filter((f) => f && !/^\.|T
 export async function restore() { if (S.broken) return; const recs = await db.all('queue').catch(() => []); if (!recs.length) return; const have = new Set(S.items.map((i) => i.id)); for (const r of recs) if (have.has(r.id)) { await store.remove(r.id); r.state = 'done'; } queue.paused = true; queue.restore(recs.map(({ bytes, ...r }) => ({ ...r, kept: !!bytes }))); progress.resumed = queue.stats.left; if (!progress.resumed) queue.paused = false; emit('queue'); }
 export const eta = () => (progress.n ? Math.ceil(((progress.ms / progress.n) * queue.stats.left) / 60000) : null);
 export const toCheck = () => S.items.filter(unsure);
-export { TOTAL, modelsCached, item, pic };
+export { DOWNLOAD, modelsCached, item, pic };
 
 /** Folders dropped on a desktop browser, subfolders included. */
 export async function dropped(dt) {

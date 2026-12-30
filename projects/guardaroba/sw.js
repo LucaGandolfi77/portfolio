@@ -9,7 +9,7 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 
 /*
  * Gruccia — service worker.
- * Shell: precached at install. ONNX Runtime (15 MB, shared with Peel) enters this cache the first time it is used;
+ * Shell: precached at install. ONNX Runtime (15 MB) and
  * the two models are written by js/cut/models.js into "peel-engine-v1", shared with Peel and never deleted here.
  */
 const CACHE = __VERSIONED_CACHE_NAME;
@@ -33,6 +33,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE), key = request.mode === 'navigate' ? './index.html' : request, hit = await cache.match(key, { ignoreSearch: request.mode === 'navigate' });
     if (hit) return hit;
+    if (/\/peel\/(vendor\/ort|models)\//.test(url.pathname)) { const shared = await caches.match(request); if (shared) return shared; }
     const response = await fetch(request);
     if (response.ok && response.status === 200 && !url.pathname.endsWith('.onnx')) cache.put(request, response.clone()).catch(() => { /* quota or private mode */ });
     return response;
