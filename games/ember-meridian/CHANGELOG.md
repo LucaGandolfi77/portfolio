@@ -1,5 +1,11 @@
 # Changelog — Ember Meridian
 
+## [0.5.0] - 2026-12-30
+- Lighter action bar: four actions at the start, the others unlock with levels and wait in a tray. Drawn icons replace emojis, the joystick shows only on touch screens, and the site bar hides during play (Options has an exit).
+- Every sector has its own nebula colours, plus asteroid fields, wrecks and civilian traffic. New home station with hangar arms, a habitat ring and lights.
+- Each ammunition has its own shot. Shields ripple from the side that was hit, hulls shed plates, and destroyed units break into burning pieces.
+- Mixed enemy packs from the first sector, with the same total strength as before on average.
+
 ## [0.4.0] - 2026-12-25
 - Navigator: pick a sector in the star map and the ship flies there portal by portal, around the black hole.
 - Auto-orbit (O), Flare combo (Y), squad of two allies (N), home jump (L) and automatic return fire. Options moved to P.
