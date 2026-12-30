@@ -65,6 +65,15 @@ Il giocatore automatico va dritto alla meta e usa il battello quando conviene: u
 - **Filmato d'apertura.** 39 secondi, girato con i modelli e la luce del gioco sommando dodici pose per fotogramma. Le parole stanno nella pagina, non nell'immagine: seguono lingua e grandezza del testo. Solo per le partite nuove, si salta sempre; con una linea lenta si aspetta fino a dodici secondi, con il pulsante per saltare già pronto; se il file non c'è il gioco comincia subito.
 - **Ritmo**, con le stesse soglie: tratto più lungo 34 s, cammino 54%, sei richieste insieme, tre offerte.
 
+## Versione 0.5: un paese che ti conosce
+**Legami.** Ogni abitante ha due confidenze (a 2 e a 4 cuori). All'alba al massimo due persone hanno voglia di parlare: chi arriva con una partita ricca le scopre un po' al giorno, non tutte insieme. Con la prima arriva un piccolo dono, con la seconda un ricordo da mettere in casa. Una volta al giorno si può regalare a ognuno la cosa che preferisce, dal riquadro del dialogo. Dopo il finale, due giorni su quattro, qualcuno viene a trovarti al vespro: aspetta davanti alla porta, e la scena si svolge dentro casa. Chi serve a una missione non va in visita. Alcune battute ricordano il Patto, la campana, il finale dello spettacolo e i lavori fatti; appena sono vere vengono dette per prime.
+
+**Rimettere a posto il paese.** Dieci lavori dopo il finale, scelti dal quaderno in qualsiasi ordine, il decimo solo dopo gli altri nove. Si portano i materiali un po' alla volta; quando ci sono tutti si vede l'impalcatura e il lavoro è finito all'alba dopo: almeno dieci giorni, qualunque cosa ci sia nella borsa. I pezzi nuovi stanno su edifici e pontili che già c'erano, quindi strade, oggetti posati e punti delle missioni non si spostano. Non sono missioni: non scadono, non contano fra le richieste aperte.
+
+**Foto.** Inquadratura libera, luce a scelta solo per la foto, posa del custode, niente segni sullo schermo. L'ora del gioco non cambia. Prima si scatta, poi si guarda, poi si salva: così l'iPhone apre il foglio di condivisione al tocco giusto.
+
+Niente di tutto questo usa il generatore casuale della partita: le partite già iniziate restano come sarebbero state.
+
 ## Tagliato
 Vestiti e avatar, negozi, multiplayer, orologio reale, minigiochi, scavare e modellare il terreno, voci recitate.
 
