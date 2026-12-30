@@ -4115,10 +4115,10 @@
       "id": "due-lumi",
       "type": "project",
       "title": "I Due Lumi App",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/due-lumi/index.html",
       "dir": "projects/due-lumi",
       "source": "projects/due-lumi/version.json",
@@ -4126,7 +4126,10 @@
       "changelog": "projects/due-lumi/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/due-lumi/CHANGELOG.md",
       "preRelease": true,
-      "pwa": null
+      "pwa": {
+        "manifest": "projects/due-lumi/manifest.webmanifest",
+        "serviceWorker": "projects/due-lumi/sw.js"
+      }
     },
     {
       "id": "dumb-phone",
@@ -4860,10 +4863,10 @@
       "id": "puzzle-scale",
       "type": "project",
       "title": "Scale Puzzle",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-29",
       "url": "projects/puzzle-scale/index.html",
       "dir": "projects/puzzle-scale",
       "source": "projects/puzzle-scale/version.json",
@@ -5359,11 +5362,11 @@
     {
       "id": "streaming",
       "type": "project",
-      "title": "Streaming",
-      "version": "0.1.0",
+      "title": "Streaming — Liquid Glass Cinema",
+      "version": "0.3.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-30",
       "url": "projects/streaming/index.html",
       "dir": "projects/streaming",
       "source": "projects/streaming/version.json",

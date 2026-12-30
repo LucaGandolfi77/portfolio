@@ -1,54 +1,259 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="it" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>I Due Lumi — Gioca</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a14">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="I Due Lumi — Lanterne di Vetro: una fiaba pixel-art tra due luci, un bosco oscuro e un giardino di vetro modellato in Blender. Gioco offline, salvataggio locale, EN/IT.">
+  <title>I Due Lumi — Lanterne di Vetro · Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/due-lumi/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="I Due Lumi — Lanterne di Vetro">
+  <meta property="og:description" content="Due piccole luci, un bosco oscuro e un giardino di vetro. Un’avventura pixel-art con diorama Blender e interfaccia Liquid Glass.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/due-lumi/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/due-lumi/assets/blender/og.webp">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="I Due Lumi">
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="wrap">
-  <div id="stage">
-    <canvas id="c"></canvas>
-    <canvas id="tx"></canvas>
-  </div>
-  <div id="hud">
-    <div id="lbar"><div id="lfill"></div><div id="ltxt">20/20</div></div>
-    <div id="nbar"><div id="nfill"></div></div>
-  </div>
-  <div id="dlg"><div id="dlgname"></div><div id="dlgtxt"></div><div id="dlgopt"></div></div>
-  <div id="menu"><div id="menuinner"></div></div>
-  <div id="info"></div>
-  <div id="touch">
-    <div class="dpad">
-      <button class="dbtn up" data-dir="up" aria-label="Su">▲</button>
-      <button class="dbtn left" data-dir="left" aria-label="Sinistra">◀</button>
-      <button class="dbtn right" data-dir="right" aria-label="Destra">▶</button>
-      <button class="dbtn down" data-dir="down" aria-label="Giù">▼</button>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
+
+  <header
+    data-project-shell
+    data-title="I Due Lumi"
+    data-id="due-lumi"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"
+    data-heading="div"></header>
+
+  <main id="app" class="lumi" data-app="due-lumi">
+    <noscript><p class="lumi-noscript">I Due Lumi ha bisogno di JavaScript per accendere le lanterne. / I Due Lumi needs JavaScript to light the lanterns.</p></noscript>
+    <div class="lumi-ambient" aria-hidden="true">
+      <span class="lumi-ambient__orb lumi-ambient__orb--a"></span>
+      <span class="lumi-ambient__orb lumi-ambient__orb--b"></span>
+      <span class="lumi-ambient__orb lumi-ambient__orb--c"></span>
+      <span class="lumi-ambient__grain"></span>
     </div>
-    <div class="abtns">
-      <button class="abtn" data-key="b" aria-label="B">B</button>
-      <button class="abtn" data-key="a" aria-label="A">A</button>
-      <button class="abtn start" data-key="start" aria-label="Start">START</button>
+
+    <section id="titleScreen" class="lumi-title" aria-labelledby="lumiTitle">
+      <div class="lumi-title__card glass no-refract">
+        <div class="lumi-title__copy">
+          <p class="lumi-kicker"><span class="lumi-kicker__dot" aria-hidden="true"></span><span data-i18n="kicker">Una fiaba di luci e vetro · offline</span></p>
+          <h1 id="lumiTitle" class="lumi-title__heading" data-i18n="title">I Due Lumi</h1>
+          <p class="lumi-subtitle" data-i18n="subtitle">Due piccole luci, un bosco oscuro e un giardino di vetro che aspetta di respirare di nuovo.</p>
+          <div class="lumi-title__actions">
+            <button id="titleStart" class="lumi-btn lumi-btn--primary" type="button">
+              <span class="lumi-btn__spark" aria-hidden="true">✦</span>
+              <span id="titleStartLabel" data-i18n="startJourney">Inizia il viaggio</span>
+            </button>
+            <button id="titleNew" class="lumi-btn lumi-btn--ghost" type="button" data-i18n="newJourney" hidden>Nuovo viaggio</button>
+          </div>
+          <p id="titleSaveInfo" class="lumi-title__save"></p>
+          <p class="lumi-title__hint" data-i18n="titleHint">Frecce / WASD muoviti · Z conferma · X menu · Invio pausa</p>
+        </div>
+
+        <div class="lumi-title__visual">
+          <div id="titleStage" class="lumi-stage" data-engine="still" data-turntable="off">
+            <span class="lumi-stage__badge"><i aria-hidden="true"></i><span data-i18n="versionBadge">Diorama Blender · vetro vivo</span></span>
+            <div id="titleArt" class="lumi-stage__art" tabindex="0" role="img"
+                 aria-label="Diorama in vetro di Milo e Tito, due lanterne luminose in un giardino notturno"
+                 data-i18n-aria="dioramaAlt">
+              <img id="titleModel" src="./assets/blender/state-title.webp" width="960" height="720" alt="" draggable="false" decoding="async" fetchpriority="high">
+            </div>
+            <span id="titleHint" class="lumi-stage__hint" hidden>
+              <span aria-hidden="true">↻</span>
+              <span data-i18n="dragRotate">Trascina per orbitare</span>
+            </span>
+            <div class="lumi-stage__details" aria-hidden="true">
+              <img src="./assets/blender/detail-milo.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-tito.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-lantern.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="lumi-title__foot">
+        <span data-i18n="titleFoot">Un’avventura pixel-art in un giardino di vetro</span>
+        <span>·</span>
+        <span>PWA offline</span>
+        <span>·</span>
+        <span>IT / EN</span>
+      </div>
+    </section>
+
+    <section id="gameShell" class="lumi-game" hidden aria-label="Gioco I Due Lumi">
+      <header class="lumi-topbar glass no-refract">
+        <div class="lumi-topbar__place">
+          <p class="lumi-kicker lumi-kicker--small"><span class="lumi-kicker__dot" aria-hidden="true"></span><span id="chapterChip">Capitolo 1</span></p>
+          <h2 id="zoneName" class="lumi-zone-name">Casa di Nonna</h2>
+        </div>
+        <div class="lumi-hud" aria-label="Stato delle lanterne">
+          <div class="lumi-meter">
+            <div class="lumi-meter__head"><span data-i18n="light">Luce</span><b id="ltxt">Luce 20/20</b></div>
+            <div id="lbar" class="lumi-meter__track lumi-meter__track--light"><div id="lfill" class="lumi-meter__fill"></div></div>
+          </div>
+          <div class="lumi-meter">
+            <div class="lumi-meter__head"><span data-i18n="noxia">Noxia</span><b id="ntxt">Noxia 0/20</b></div>
+            <div id="nbar" class="lumi-meter__track lumi-meter__track--noxia"><div id="nfill" class="lumi-meter__fill"></div></div>
+          </div>
+        </div>
+        <div class="lumi-topbar__actions">
+          <button id="inventoryBtn" class="lumi-iconbtn" type="button" data-i18n-aria="inventory" aria-label="Inventario" title="Inventario">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+          </button>
+          <button id="audioBtn" class="lumi-iconbtn" type="button" data-i18n-aria="audio" aria-label="Audio" title="Audio" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/><line class="lumi-audio-slash" x1="4" y1="4" x2="20" y2="20"/></svg>
+          </button>
+          <button id="pauseBtn" class="lumi-btn lumi-btn--soft lumi-btn--compact" type="button">
+            <span aria-hidden="true">Ⅱ</span><span class="lumi-pause-label" data-i18n="pause">Pausa</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="lumi-workspace">
+        <aside class="lumi-side lumi-side--left">
+          <section class="lumi-panel glass no-refract" aria-labelledby="companionsTitle">
+            <div class="lumi-panel__head">
+              <h3 id="companionsTitle" data-i18n="companions">Le due luci</h3>
+              <span class="lumi-chip" data-i18n="chapter">Capitolo</span>
+            </div>
+            <div class="lumi-companions">
+              <article class="lumi-companion">
+                <span class="lumi-companion__art"><img src="./assets/blender/portrait-milo.webp" width="320" height="320" alt="" loading="lazy" decoding="async"></span>
+                <div class="lumi-companion__body">
+                  <h4><span data-i18n="milo">Milo</span><small data-i18n="miloRole">Lanterna ambra</small></h4>
+                  <p data-i18n="miloDesc">Una fiammella tenace che si sveglia nel buio e cerca suo fratello.</p>
+                </div>
+              </article>
+              <article class="lumi-companion">
+                <span class="lumi-companion__art lumi-companion__art--coral"><img src="./assets/blender/portrait-tito.webp" width="320" height="320" alt="" loading="lazy" decoding="async"></span>
+                <div class="lumi-companion__body">
+                  <h4><span data-i18n="tito">Tito</span><small data-i18n="titoRole">Lanterna corallo</small></h4>
+                  <p data-i18n="titoDesc">Una scintilla coraggiosa nascosta nel bosco; dove brilla, le ombre arretrano.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+        </aside>
+
+        <section class="lumi-stage-card glass no-refract" aria-label="Gioco">
+          <div class="lumi-stage-card__head">
+            <div class="lumi-stage-card__title">
+              <span class="lumi-chip lumi-chip--dot"><i aria-hidden="true"></i><span id="stageStateLabel" data-i18n="exploring">Esplorazione</span></span>
+            </div>
+            <p id="info" class="lumi-stage-card__hint" data-i18n="inGameHint">Z conferma · X menu · Invio pausa</p>
+          </div>
+
+          <div id="gameViewport" class="lumi-viewport">
+            <canvas id="c" class="lumi-canvas" width="240" height="160" aria-label="Scena di gioco pixel art" data-i18n-aria="canvasLabel"></canvas>
+            <canvas id="tx" class="lumi-textcanvas" aria-hidden="true"></canvas>
+            <span class="lumi-scanlines" aria-hidden="true"></span>
+
+            <div id="dlg" class="lumi-dialogue glass no-refract" role="region" aria-live="polite" aria-label="Dialogo" hidden>
+              <div id="dlgname" class="lumi-dialogue__name"></div>
+              <div id="dlgtxt" class="lumi-dialogue__text"></div>
+              <div id="dlgopt" class="lumi-dialogue__options" role="listbox" hidden></div>
+              <div id="dlgHint" class="lumi-dialogue__hint" data-i18n="dialogContinue">[Z] continua</div>
+            </div>
+
+            <div id="touch" class="lumi-touch" role="group" data-i18n-aria="touchPad" aria-label="Comandi touch">
+              <div class="dpad">
+                <button class="dbtn up" type="button" data-dir="up" data-i18n-aria="dirUp" aria-label="Su">▲</button>
+                <button class="dbtn left" type="button" data-dir="left" data-i18n-aria="dirLeft" aria-label="Sinistra">◀</button>
+                <button class="dbtn right" type="button" data-dir="right" data-i18n-aria="dirRight" aria-label="Destra">▶</button>
+                <button class="dbtn down" type="button" data-dir="down" data-i18n-aria="dirDown" aria-label="Giù">▼</button>
+              </div>
+              <div class="abtns">
+                <button class="abtn" type="button" data-key="b" data-i18n-aria="btnB" aria-label="Menu">B</button>
+                <button class="abtn" type="button" data-key="a" data-i18n-aria="btnA" aria-label="Conferma">A</button>
+                <button class="abtn start" type="button" data-key="start" data-i18n-aria="btnStart" aria-label="Pausa">START</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="lumi-side lumi-side--right">
+          <section class="lumi-panel glass no-refract" aria-labelledby="journalTitle">
+            <div class="lumi-panel__head">
+              <h3 id="journalTitle" data-i18n="journal">Diario delle lanterne</h3>
+              <span id="memoryCount" class="lumi-chip">0/12</span>
+            </div>
+            <p class="lumi-panel__hint" data-i18n="journalHint">Ogni memoria riporta il bosco alla vita.</p>
+            <div id="memoryGrid" class="lumi-memorygrid" aria-label="Memorie"></div>
+            <div id="statsBlock" class="lumi-stats"></div>
+          </section>
+          <section class="lumi-panel glass no-refract lumi-controls-panel" aria-labelledby="controlsTitle">
+            <h3 id="controlsTitle" data-i18n="controls">Comandi</h3>
+            <ul class="lumi-controls">
+              <li><kbd>↑↓←→</kbd><span data-i18n="legendMove">Muoviti</span></li>
+              <li><kbd>Z</kbd><span data-i18n="legendConfirm">Conferma / interagisci</span></li>
+              <li><kbd>X</kbd><span data-i18n="legendCancel">Menu / indietro</span></li>
+              <li><kbd>Enter</kbd><span data-i18n="legendPause">Pausa</span></li>
+            </ul>
+            <p class="lumi-controls__touch" data-i18n="legendTouch">Usa il pad di vetro e A / B / START</p>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <footer class="lumi-footer">
+      <span>Lanterne di Vetro · v0.2.0</span>
+      <a href="../../projects.html" data-i18n="footerProjects">Tutti i progetti</a>
+    </footer>
+  </main>
+
+  <div id="menu" class="lumi-menu" hidden>
+    <div class="lumi-menu__box glass no-refract" role="dialog" aria-modal="true" aria-label="Menu di gioco">
+      <div id="menuinner"></div>
     </div>
   </div>
-</div>
-<script src="js/palette.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/input.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/textlayer.js"></script>
-<script src="js/world.js"></script>
-<script src="js/textui.js"></script>
-<script src="js/items.js"></script>
-<script src="js/dialogue.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/overworld.js"></script>
-<script src="js/battle.js"></script>
-<script src="js/story.js"></script>
-<script src="js/main.js"></script>
+
+  <div id="toast" class="lumi-toast" role="status" aria-live="polite"></div>
+
+  <script src="../_shared/shell.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/textlayer.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/textui.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/dialogue.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/overworld.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </body>
 </html>

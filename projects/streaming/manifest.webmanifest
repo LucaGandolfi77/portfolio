@@ -1,18 +1,22 @@
 {
   "id": "./",
-  "name": "Streaming — free films & public archives",
+  "name": "Streaming — Liquid Glass Cinema",
   "short_name": "Streaming",
-  "description": "Browse and play free films and public archives from the Internet Archive with a liquid-glass interface.",
+  "description": "Browse and play free films and public archives from the Internet Archive inside a Liquid Glass cinema: live Blender Cinema Prism Mk II, multi-source playback, resume, queue, favorites, theater mode and offline PWA.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0a0d16",
-  "theme_color": "#0a0d16",
+  "background_color": "#070a16",
+  "theme_color": "#070a16",
   "categories": ["video", "entertainment", "education"],
   "icons": [
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

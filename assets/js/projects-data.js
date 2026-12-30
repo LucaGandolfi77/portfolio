@@ -112,10 +112,10 @@ const PROJECTS_DATA = [
   },
   {
     "id": "streaming",
-    "title": "Streaming",
-    "description": "Browser fluid-glass per film e archivi pubblici di Internet Archive: collezioni curate (Prelinger, NASA), filtro pubblico dominio, sort trending, coda di riproduzione, preferiti, cronologia con ripresa, Media Session, Picture-in-Picture, export link e PWA offline EN/IT.",
+    "title": "Streaming — Liquid Glass Cinema",
+    "description": "Cinema in vetro liquido per film e archivi pubblici di Internet Archive: modello 3D Blender Cinema Prism con turntable, 11 collezioni con icone vetro, ricerca e filtri, player con transport custom (Media Session, PiP, fullscreen, velocità, ripresa), coda, preferiti, cronologia, URL diretti/YouTube, deep link, tema chiaro/scuro, EN/IT e PWA offline.",
     "href": "projects/streaming/index.html",
-    "emoji": "📺",
+    "emoji": "🎬",
     "badge": "Video / Streams",
     "badgeColor": "#00d4ff"
   },

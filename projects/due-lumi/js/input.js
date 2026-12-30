@@ -1,119 +1,291 @@
-/* I DUE LUMI — Input manette + touch + tastiera */
+/* I DUE LUMI — Input tastiera + gamepad + touch (pulsanti e joystick sul canvas) */
 const INPUT = {
-  up:false, down:false, left:false, right:false,
-  a:false, b:false, start:false,
-  ax:0, ay:0,
+  up: false, down: false, left: false, right: false,
+  a: false, b: false, start: false,
+  ax: 0, ay: 0
 };
+
+const keyState = { up: false, down: false, left: false, right: false, a: false, b: false, start: false };
+const touchState = { up: false, down: false, left: false, right: false, a: false, b: false, start: false, ax: 0, ay: 0 };
+let padState = { up: false, down: false, left: false, right: false, a: false, b: false, start: false, ax: 0, ay: 0 };
+
+let pendingA = false, pendingB = false, pendingStart = false;
+let prevA = false, prevB = false, prevStart = false;
+let gpIndex = null;
+
+function isEditableTarget(target){
+  if (!target || !target.tagName) return false;
+  const tag = target.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable === true;
+}
+
+function isMenuOpen(){
+  return typeof document !== 'undefined' && document.body && document.body.classList.contains('menu-open');
+}
+
+function isPlaying(){
+  return typeof document !== 'undefined' && document.body && document.body.classList.contains('is-playing');
+}
+
+function isGameKey(code){
+  return code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' ||
+    code === 'KeyW' || code === 'KeyA' || code === 'KeyS' || code === 'KeyD' ||
+    code === 'KeyZ' || code === 'Space' || code === 'KeyX' || code === 'ShiftLeft' ||
+    code === 'Enter';
+}
 
 /* keyboard */
 document.addEventListener('keydown', e => {
-  if(e.code==='ArrowUp'||e.code==='KeyW') INPUT.up=true;
-  if(e.code==='ArrowDown'||e.code==='KeyS') INPUT.down=true;
-  if(e.code==='ArrowLeft'||e.code==='KeyA') INPUT.left=true;
-  if(e.code==='ArrowRight'||e.code==='KeyD') INPUT.right=true;
-  if(e.code==='KeyZ'||e.code==='Space') INPUT.a=true;
-  if(e.code==='KeyX'||e.code==='ShiftLeft') INPUT.b=true;
-  if(e.code==='Enter') INPUT.start=true;
+  if (isEditableTarget(e.target) || isMenuOpen() || !isPlaying()) return;
+  const code = e.code;
+  if (isGameKey(code)) e.preventDefault();
+  if (code === 'ArrowUp' || code === 'KeyW') keyState.up = true;
+  if (code === 'ArrowDown' || code === 'KeyS') keyState.down = true;
+  if (code === 'ArrowLeft' || code === 'KeyA') keyState.left = true;
+  if (code === 'ArrowRight' || code === 'KeyD') keyState.right = true;
+  if (code === 'KeyZ' || code === 'Space') {
+    if (!e.repeat) pendingA = true;
+    keyState.a = true;
+  }
+  if (code === 'KeyX' || code === 'ShiftLeft') {
+    if (!e.repeat) pendingB = true;
+    keyState.b = true;
+  }
+  if (code === 'Enter') {
+    if (!e.repeat) pendingStart = true;
+    keyState.start = true;
+  }
 });
+
 document.addEventListener('keyup', e => {
-  if(e.code==='ArrowUp'||e.code==='KeyW') INPUT.up=false;
-  if(e.code==='ArrowDown'||e.code==='KeyS') INPUT.down=false;
-  if(e.code==='ArrowLeft'||e.code==='KeyA') INPUT.left=false;
-  if(e.code==='ArrowRight'||e.code==='KeyD') INPUT.right=false;
-  if(e.code==='KeyZ'||e.code==='Space') INPUT.a=false;
-  if(e.code==='KeyX'||e.code==='ShiftLeft') INPUT.b=false;
-  if(e.code==='Enter') INPUT.start=false;
+  const code = e.code;
+  if (isPlaying() && !isMenuOpen() && !isEditableTarget(e.target) && (code === 'Space' || code === 'Enter')) {
+    e.preventDefault();
+  }
+  if (code === 'ArrowUp' || code === 'KeyW') keyState.up = false;
+  if (code === 'ArrowDown' || code === 'KeyS') keyState.down = false;
+  if (code === 'ArrowLeft' || code === 'KeyA') keyState.left = false;
+  if (code === 'ArrowRight' || code === 'KeyD') keyState.right = false;
+  if (code === 'KeyZ' || code === 'Space') keyState.a = false;
+  if (code === 'KeyX' || code === 'ShiftLeft') keyState.b = false;
+  if (code === 'Enter') keyState.start = false;
 });
 
 /* gamepad */
-let gpIndex = null;
 window.addEventListener('gamepadconnected', e => { gpIndex = e.gamepad.index; });
 window.addEventListener('gamepaddisconnected', () => { gpIndex = null; });
+
 function pollGamepad(){
-  if(gpIndex===null) return;
-  const gp = navigator.getGamepads()[gpIndex];
-  if(!gp) return;
+  padState = { up: false, down: false, left: false, right: false, a: false, b: false, start: false, ax: 0, ay: 0 };
+  if (gpIndex === null) return;
+  let gp = null;
+  try {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    gp = pads ? pads[gpIndex] : null;
+  } catch (e) { return; }
+  if (!gp) return;
   const dead = 0.3;
-  INPUT.left  = INPUT.left  || gp.axes[0] < -dead || gp.buttons[14]?.pressed;
-  INPUT.right = INPUT.right || gp.axes[0] >  dead || gp.buttons[15]?.pressed;
-  INPUT.up    = INPUT.up    || gp.axes[1] < -dead || gp.buttons[12]?.pressed;
-  INPUT.down  = INPUT.down  || gp.axes[1] >  dead || gp.buttons[13]?.pressed;
-  INPUT.a     = INPUT.a     || gp.buttons[0]?.pressed;
-  INPUT.b     = INPUT.b     || gp.buttons[1]?.pressed;
-  INPUT.start = INPUT.start || gp.buttons[9]?.pressed;
+  const ax = gp.axes && Number.isFinite(gp.axes[0]) ? gp.axes[0] : 0;
+  const ay = gp.axes && Number.isFinite(gp.axes[1]) ? gp.axes[1] : 0;
+  const pressed = i => !!(gp.buttons && gp.buttons[i] && gp.buttons[i].pressed);
+  padState.left = ax < -dead || pressed(14);
+  padState.right = ax > dead || pressed(15);
+  padState.up = ay < -dead || pressed(12);
+  padState.down = ay > dead || pressed(13);
+  padState.a = pressed(0);
+  padState.b = pressed(1);
+  padState.start = pressed(9);
+  padState.ax = Math.abs(ax) > dead ? ax : 0;
+  padState.ay = Math.abs(ay) > dead ? ay : 0;
 }
 
-/* touch zones */
-let touchA = false, touchB = false, touchStart = false;
+/* touch / pointer: pulsanti */
+function bindHoldButton(el, onDown, onUp){
+  let pointerId = null;
+  const down = e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    if (pointerId !== null) return;
+    pointerId = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    el.classList.add('is-pressed');
+    onDown();
+  };
+  const up = e => {
+    if (pointerId === null) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== pointerId) return;
+    if (e && e.preventDefault) e.preventDefault();
+    pointerId = null;
+    el.classList.remove('is-pressed');
+    onUp();
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', () => {
+    if (pointerId !== null) {
+      pointerId = null;
+      el.classList.remove('is-pressed');
+      onUp();
+    }
+  });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+let touchBound = false;
 function initTouch(){
-  const cv = document.getElementById('c');
-  cv.addEventListener('touchstart', onTouchStart, {passive:false});
-  cv.addEventListener('touchmove', onTouchMove, {passive:false});
-  cv.addEventListener('touchend', onTouchEnd, {passive:false});
-  /* d-pad buttons */
+  if (touchBound) return;
+  touchBound = true;
+
   document.querySelectorAll('.dbtn').forEach(el => {
-    const d = el.dataset.dir;
-    el.addEventListener('touchstart', e => { e.preventDefault(); INPUT[d]=true; });
-    el.addEventListener('touchend', e => { e.preventDefault(); INPUT[d]=false; });
+    const dir = el.dataset.dir;
+    if (!dir) return;
+    bindHoldButton(el,
+      () => { touchState[dir] = true; },
+      () => { touchState[dir] = false; }
+    );
   });
+
   document.querySelectorAll('.abtn').forEach(el => {
-    const k = el.dataset.key;
-    el.addEventListener('touchstart', e => { e.preventDefault(); INPUT[k]=true; });
-    el.addEventListener('touchend', e => { e.preventDefault(); INPUT[k]=false; });
+    const key = el.dataset.key;
+    if (!key) return;
+    bindHoldButton(el,
+      () => {
+        touchState[key] = true;
+        if (key === 'a') pendingA = true;
+        if (key === 'b') pendingB = true;
+        if (key === 'start') pendingStart = true;
+      },
+      () => { touchState[key] = false; }
+    );
   });
-}
-let touchId = null;
-function onTouchStart(e){
-  e.preventDefault();
-  const t = e.changedTouches[0];
-  touchId = t.identifier;
-  const cv = document.getElementById('c');
-  const r = cv.getBoundingClientRect();
-  const dist = Math.hypot(t.clientX - (r.left + r.width/2), t.clientY - (r.top + r.height/2));
-  if(dist <= 12){ INPUT.a = true; pendingA = true; INPUT.ax = 0; INPUT.ay = 0; }
-  else updateTouchDir(t);
-}
-function onTouchMove(e){
-  e.preventDefault();
-  for(const t of e.changedTouches){
-    if(t.identifier===touchId) updateTouchDir(t);
-  }
-}
-function onTouchEnd(e){
-  e.preventDefault();
-  for(const t of e.changedTouches){
-    if(t.identifier===touchId){ touchId=null; INPUT.ax=0; INPUT.ay=0; INPUT.a=false; }
-  }
-}
-function updateTouchDir(t){
-  const cv = document.getElementById('c');
-  const r = cv.getBoundingClientRect();
-  const cx = r.left + r.width/2, cy = r.top + r.height/2;
-  const dx = t.clientX - cx, dy = t.clientY - cy;
-  const dist = Math.sqrt(dx*dx+dy*dy);
-  const dead = 12;
-  if(dist > dead){
-    INPUT.ax = dx / Math.max(dist, 40);
-    INPUT.ay = dy / Math.max(dist, 40);
-  } else {
-    INPUT.ax = 0; INPUT.ay = 0;
+
+  const canvas = document.getElementById('c');
+  if (canvas){
+    let touchId = null;
+    let tapMode = false;
+    const updateDir = t => {
+      const r = canvas.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = t.clientX - cx, dy = t.clientY - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 14){
+        touchState.ax = dx / Math.max(dist, 40);
+        touchState.ay = dy / Math.max(dist, 40);
+      } else {
+        touchState.ax = 0;
+        touchState.ay = 0;
+      }
+    };
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || touchId !== null) return;
+      e.preventDefault();
+      touchId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      const r = canvas.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+      if (dist <= 14){
+        tapMode = true;
+        touchState.a = true;
+        pendingA = true;
+      } else {
+        tapMode = false;
+        updateDir(e);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerId !== touchId || tapMode) return;
+      e.preventDefault();
+      updateDir(e);
+    });
+    const endCanvasTouch = e => {
+      if (e && e.pointerId !== undefined && e.pointerId !== touchId) return;
+      touchId = null;
+      touchState.ax = 0;
+      touchState.ay = 0;
+      if (tapMode){ touchState.a = false; tapMode = false; }
+    };
+    canvas.addEventListener('pointerup', endCanvasTouch);
+    canvas.addEventListener('pointercancel', endCanvasTouch);
+    canvas.addEventListener('lostpointercapture', endCanvasTouch);
   }
 }
 
-/* merge touch into INPUT */
+/* merge input sources */
 function updateInput(){
   pollGamepad();
-  let ax = INPUT.ax, ay = INPUT.ay;
-  if(INPUT.left) ax = -1;
-  if(INPUT.right) ax = 1;
-  if(INPUT.up) ay = -1;
-  if(INPUT.down) ay = 1;
-  INPUT.ax = ax; INPUT.ay = ay;
+  INPUT.up = keyState.up || touchState.up || padState.up;
+  INPUT.down = keyState.down || touchState.down || padState.down;
+  INPUT.left = keyState.left || touchState.left || padState.left;
+  INPUT.right = keyState.right || touchState.right || padState.right;
+  INPUT.a = keyState.a || touchState.a || padState.a;
+  INPUT.b = keyState.b || touchState.b || padState.b;
+  INPUT.start = keyState.start || touchState.start || padState.start;
+
+  let ax = 0, ay = 0;
+  if (keyState.left || touchState.left) ax = -1;
+  if (keyState.right || touchState.right) ax = 1;
+  if (keyState.up || touchState.up) ay = -1;
+  if (keyState.down || touchState.down) ay = 1;
+  if (ax === 0 && ay === 0){
+    if (Math.abs(padState.ax) > 0.15 || Math.abs(padState.ay) > 0.15){
+      ax = padState.ax;
+      ay = padState.ay;
+    } else if (Math.abs(touchState.ax) > 0.15 || Math.abs(touchState.ay) > 0.15){
+      ax = touchState.ax;
+      ay = touchState.ay;
+    }
+  }
+  INPUT.ax = ax;
+  INPUT.ay = ay;
 }
 
-let prevA = false, pendingA = false;
 function justPressedA(){
   const v = pendingA || (INPUT.a && !prevA);
-  prevA = INPUT.a; pendingA = false;
+  prevA = INPUT.a;
+  pendingA = false;
   return v;
 }
+
+function justPressedB(){
+  const v = pendingB || (INPUT.b && !prevB);
+  prevB = INPUT.b;
+  pendingB = false;
+  return v;
+}
+
+function justPressedStart(){
+  const v = pendingStart || (INPUT.start && !prevStart);
+  prevStart = INPUT.start;
+  pendingStart = false;
+  return v;
+}
+
+function clearPendingInput(){
+  pendingA = pendingB = pendingStart = false;
+  prevA = INPUT.a;
+  prevB = INPUT.b;
+  prevStart = INPUT.start;
+}
+
+function releaseAllInputs(){
+  Object.keys(keyState).forEach(k => { keyState[k] = false; });
+  Object.keys(touchState).forEach(k => {
+    if (typeof touchState[k] === 'boolean') touchState[k] = false;
+  });
+  touchState.ax = 0;
+  touchState.ay = 0;
+  pendingA = pendingB = pendingStart = false;
+  prevA = prevB = prevStart = false;
+  INPUT.up = INPUT.down = INPUT.left = INPUT.right = false;
+  INPUT.a = INPUT.b = INPUT.start = false;
+  INPUT.ax = 0;
+  INPUT.ay = 0;
+}
+
+window.addEventListener('blur', releaseAllInputs);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllInputs();
+});
