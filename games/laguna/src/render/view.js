@@ -6,6 +6,7 @@ import { terrain, water, fixed, plants, horizon } from './land.js';
 import { load, statics, Actor } from './assets.js';
 import { lighten } from './crowd.js';
 import { Far } from './far.js';
+import { Paese } from './paese.js';
 import { BELL, NODES, nodeReady, WRECK, ROOM } from '../sim/sim.js';
 import * as W from '../sim/world.js';
 import { SPECIES } from '../data/species.js';
@@ -20,7 +21,7 @@ export const TIERS = [{ px: 1, sh: 0, plants: 0.45 }, { px: 1.3, sh: 512, plants
 
 export class View {
   constructor(canvas, sim, opts) {
-    this.sim = sim; this.o = opts; this.geo = {}; this.actors = {}; this.fauna = new Map(); this.nodeMesh = {}; this.placed = new Map(); this.halos = [];
+    this.sim = sim; this.canvas = canvas; this.o = opts; this.geo = {}; this.actors = {}; this.fauna = new Map(); this.nodeMesh = {}; this.placed = new Map(); this.halos = [];
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(46, 1, 0.5, 420);
@@ -51,7 +52,7 @@ export class View {
   /** Second wave: furniture, room, animals. */
   async rest(onStep) {
     await statics('oggetti', this.geo); onStep?.(); await statics('stanza', this.geo); onStep?.();
-    const room = new THREE.Mesh(this.geo.stanza, plain); room.receiveShadow = true; this.inn.add(room); this.feasts();
+    const room = new THREE.Mesh(this.geo.stanza, plain); room.receiveShadow = true; this.inn.add(room); this.feasts(); await this.villageStart(); onStep?.();
     this.ready2 = true;
     for (const sp of Object.keys(SPECIES)) { await load(sp); onStep?.(); }
   }
@@ -129,7 +130,7 @@ export class View {
     const sim = this.sim, s = sim.s, open = sim.spotsOpen(), t = this.t, wy = sim.waterY, near = (x, z, d) => Math.hypot(x - this.at.x, z - this.at.z) < d;
     for (const [k, m] of Object.entries(this.spotMesh)) { const S = SPOTS[k], show = S.show; m.visible = near(S.x, S.z, 60) && (show === 'always' || (show === 'wanted' ? k in open : show === 'after' ? sim.spotDone(k) : false)); if (k === 'paratoia') m.rotation.z = sim.spotDone(k) || !(k in open) ? 0 : 0.28; }
     for (const [k, f] of Object.entries(this.flames)) { const on = sim.spotDone(k) && U.glow.value > 0.25; f.visible = on; f.scale.set(1, 1 + 0.14 * Math.sin(t * 11 + f.id), 1); f.halo.off = !on; }
-    let i = 0; if (!this.talkTo && !this.cine && !this.edit) for (const k of Object.keys(open)) { const S = SPOTS[k]; if (i >= this.marks.length || !near(S.x, S.z, 42) || this.focus?.id === k) continue; const m = this.marks[i++], ok = sim.spotReady(k); m.visible = true; m.material.opacity = ok ? 1 : 0.42; m.position.set(S.x, Math.max(this.footY(S.x, S.z, false), wy) + 2 + Math.sin(t * 2.2 + i) * 0.08, S.z); }
+    let i = 0; if (!this.talkTo && !this.cine && !this.edit && !this.photo) for (const k of Object.keys(open)) { const S = SPOTS[k]; if (i >= this.marks.length || !near(S.x, S.z, 42) || this.focus?.id === k) continue; const m = this.marks[i++], ok = sim.spotReady(k); m.visible = true; m.material.opacity = ok ? 1 : 0.42; m.position.set(S.x, Math.max(this.footY(S.x, S.z, false), wy) + 2 + Math.sin(t * 2.2 + i) * 0.08, S.z); }
     for (; i < this.marks.length; i++) this.marks[i].visible = false;
     this.netY = lerp(this.netY, sim.spotDone('bilancia') ? 0 : -2.4, Math.min(1, dt * 0.8)); this.retona.position.y = W.DECK_Y + 3.8 + this.netY; this.retona.visible = near(51, 62, 80);
     // the bell: buried, floated, towed, hung
@@ -187,11 +188,11 @@ export class View {
     U.time.value = t * (calm < 1 ? 0.5 : 1); U.water.value = sim.waterY;
     U.wet.value = sim.waterY > U.wet.value ? sim.waterY : Math.max(sim.waterY, U.wet.value - dt * 0.018);
     this.water.position.y = sim.waterY; this.water.material.uniforms.uFlow.value = lerp(this.water.material.uniforms.uFlow.value, sim.waterY === W.LEVEL_Y[s.level] ? 0 : 1, Math.min(1, dt * 2));
-    this.out.visible = !p.in; this.inn.visible = p.in;
-    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt); this.farFrame(dt); this.feastFrame(dt);
-    this.camera(dt, calm); if (!p.in) this.scenery.update(this.cam, this.at, this.wide > 0 || this.cine ? 1.5 : 1);
-    this.sky.update(dt, s.phase + s.t / BELL, s.weather, s.season, p.in ? new V(0, 0, 0) : this.at, calm < 1, p.in);
-    if (p.in) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
+    const inn = this.inside(); this.out.visible = !inn; this.inn.visible = inn; this.me.root.visible = inn === p.in;
+    this.player(dt); this.folk(dt); this.animals(dt); this.things(dt); this.missions(dt); this.farFrame(dt); this.feastFrame(dt); this.villageFrame(dt);
+    this.camera(dt, calm); if (!inn) this.scenery.update(this.cam, this.at, this.wide > 0 || this.cine ? 1.5 : 1);
+    this.sky.update(dt, this.photo?.hour ?? s.phase + s.t / BELL, s.weather, s.season, inn ? new V(0, 0, 0) : this.at, calm < 1, inn);
+    if (inn) { this.sky.dome.visible = false; this.scene.background ||= new THREE.Color('#2a2320'); this.scene.fog.near = 90; this.scene.fog.far = 200; this.sky.sun.position.set(6, 16, 12); this.sky.sun.target.position.set(0, 0, 0); } else { this.sky.dome.visible = true; this.scene.background = null; }
     this.hz.material.color.copy(this.sky.hor).lerp(this.sky.deep, 0.42); this.hz.position.set(this.at.x, 0, this.at.z);
     const g = U.glow.value; for (const h of this.halos) { const k = g * (0.92 + 0.08 * Math.sin(t * 7 + h.s * 9)); h.m.material.opacity = k * 0.62; h.g.material.opacity = k * 0.4; h.m.visible = !h.off && k > 0.02; h.g.visible = !h.off && h.ground && k > 0.02; }
     const rn = this.rain.material.uniforms; rn.a.value = lerp(rn.a.value, s.weather === 'temporale' ? 0.6 : s.weather === 'pioggia' ? 0.34 : 0, dt); this.rain.visible = rn.a.value > 0.01; rn.c.value.set(this.at.x, this.at.y - 2, this.at.z);
@@ -203,10 +204,10 @@ export class View {
     const sim = this.sim, s = sim.s, p = s.player, a = this.me, boat = sim.boat, moving = (p.speed || 0) > 0.4;
     const y = p.in ? 0 : this.footY(p.x, p.z, boat) + (boat ? 0.12 + Math.sin(this.t * 1.6) * 0.03 : 0);
     if (this.wasIn !== p.in || Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > 6) { a.root.position.set(p.x, y, p.z); this.wasIn = p.in; this.jump = true; }
-    a.root.position.x = p.x; a.root.position.z = p.z; a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 11)); a.root.rotation.y = ang(a.root.rotation.y, p.dir, Math.min(1, dt * 11));
+    a.root.position.x = p.x; a.root.position.z = p.z; a.root.position.y = lerp(a.root.position.y, y, Math.min(1, dt * 11)); a.root.rotation.y = ang(a.root.rotation.y, this.photo?.pose && !boat && !p.sit ? this.photo.yaw : p.dir, Math.min(1, dt * 11));
     let clip = boat ? 'row' : moving ? 'run' : 'idle', speed = 1;
     if (moving && !boat) speed = Math.max(0.55, p.speed / 4.6); if (boat) speed = moving ? 1.05 : 0.22;
-    if (sim.act) { clip = sim.act.type; if (clip === 'gather') speed = 1; } else if (this.pose) clip = this.pose; else if (p.sit) clip = 'sit';
+    if (sim.act) { clip = sim.act.type; if (clip === 'gather') speed = 1; } else if (this.photo?.pose && !boat && !p.sit) clip = this.photo.pose; else if (this.pose) clip = this.pose; else if (p.sit) clip = 'sit';
     a.play(clip, { once: clip === 'gather', speed }); a.mixer.update(dt);
     const seat = p.sit && s.placed.find((o) => o.id === p.sit); if (seat && clip === 'sit') a.root.position.y = (p.in ? 0 : W.ground(p.x, p.z)) + (OBJECTS[seat.k].seat || 0.46) - 0.44;
     a.hold(this.geo.remo, solid, 'handR', boat && clip === 'row'); a.hold(this.geo.quaderno, solid, 'handL', clip === 'draw'); a.hold(this.geo.matita, solid, 'handR', clip === 'draw');
@@ -230,16 +231,17 @@ export class View {
       if (a.stool) { a.stool.visible = seated; a.stool.position.copy(a.root.position); a.stool.position.y = y; a.stool.scale.setScalar(a.root.scale.x); }
       a.root.rotation.y = ang(a.root.rotation.y, f.dir, Math.min(1, dt * 7));
       if (!far) { a.play(act, { speed: act === 'row' ? (f.speed ? 0.9 : 0.25) : act === 'walk' ? 1.05 : act === 'gather' ? 0.4 : 1 }); a.mixer.update(dt); }
-      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready') && !this.talkTo && !this.cine && this.focus?.id !== id; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
-      if (a.mark) { a.mark.visible = up; a.mark.position.set(a.root.position.x, y + 2.5 * a.root.scale.y + Math.sin(this.t * 2.2) * 0.07 - (seated ? 0.4 : 0), a.root.position.z); }
+      const lead = sim.lead(id), up = (lead === 'new' || lead === 'ready' || lead === 'bond') && !this.talkTo && !this.cine && !this.photo && this.focus?.id !== id; if (up && !a.mark) { a.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex ||= this.makeMark(), transparent: true, depthWrite: false, fog: false })); a.mark.scale.setScalar(0.62); a.mark.renderOrder = 7; this.out.add(a.mark); }
+      if (a.mark) { a.mark.visible = up; if (up) a.mark.material.map = lead === 'bond' ? this.heartTex ||= this.makeMark(1) : this.markTex ||= this.makeMark(); a.mark.position.set(a.root.position.x, y + 2.5 * a.root.scale.y + Math.sin(this.t * 2.2) * 0.07 - (seated ? 0.4 : 0), a.root.position.z); }
       a.hold(this.geo.remo, solid, 'handR', act === 'row'); a.hold(this.geo.rastrello, solid, 'handR', act === 'rake');
       if (a.boat.visible) { a.boat.position.set(a.root.position.x, sim.waterY - 0.06, a.root.position.z); a.boat.rotation.y = a.root.rotation.y; }
     }
     const e = sim.folk.ettore, free = !e.boat; this.mailboat.visible = free; const by = Math.max(sim.waterY - 0.06, W.ground(6.9, 10.6) + 0.02); this.mailboat.position.set(6.9, by, 10.6); this.mailboat.rotation.set(0, 0.2, sim.waterY < -1 ? 0.2 : Math.sin(this.t * 1.3) * 0.03);
   }
-  makeMark() { // a knot on a cord: somebody has something for you
-    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#f5efe0'; g.strokeStyle = '#a5412c'; g.lineWidth = 5; g.beginPath(); g.arc(48, 44, 36, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(38, 76); g.lineTo(48, 94); g.lineTo(58, 76); g.fillStyle = '#a5412c'; g.fill();
-    g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 46); g.bezierCurveTo(38, 46, 36, 24, 52, 26); g.bezierCurveTo(70, 28, 66, 56, 50, 58); g.bezierCurveTo(32, 60, 34, 38, 54, 42); g.bezierCurveTo(64, 44, 62, 48, 76, 46); g.stroke(); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
+  /** A knot on a cord: somebody has something for you. Or three dots: somebody feels like talking. */
+  makeMark(chat) {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#f5efe0'; g.strokeStyle = chat ? '#1f5b62' : '#a5412c'; g.lineWidth = 5; g.beginPath(); g.arc(48, 44, 36, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(38, 76); g.lineTo(48, 94); g.lineTo(58, 76); g.fillStyle = chat ? '#1f5b62' : '#a5412c'; g.fill(); if (chat) for (const i of [-1, 0, 1]) { g.beginPath(); g.arc(48 + i * 18, 45, 6, 0, 7); g.fill(); }
+    if (!chat) { g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 46); g.bezierCurveTo(38, 46, 36, 24, 52, 26); g.bezierCurveTo(70, 28, 66, 56, 50, 58); g.bezierCurveTo(32, 60, 34, 38, 54, 42); g.bezierCurveTo(64, 44, 62, 48, 76, 46); g.stroke(); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
   }
   makeStool() { const g = new THREE.BoxGeometry(0.42, 0.44, 0.36).toNonIndexed(); g.translate(0, 0.22, -0.02); const n = g.attributes.position.count, c = new Float32Array(n * 4), k = new THREE.Color('#8a6547'); for (let i = 0; i < n; i++) c.set([k.r, k.g, k.b, 1], i * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g; }
   animals(dt) {
@@ -263,7 +265,7 @@ export class View {
     this.bottle.visible = sim.step === 'relitto';
     if (this.floraS !== s.season) { this.floraS = s.season; for (const c of this.flora.limonio) c.none = s.season === 3; for (const c of this.flora.astro) c.none = s.season !== 2 && s.season !== 1; this.scenery.last[0] = 1e9; }
     this.wheel.rotation.z = lerp(this.wheel.rotation.z, this.wheelSpin, Math.min(1, dt * 1.4));
-    this.lum.visible = (s.flags.fine && s.phase === 3) || sim.step === 'festa' && s.phase === 3; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
+    const night = (this.photo?.hour ?? s.phase) >= 3; this.lum.visible = (s.flags.fine && night) || sim.step === 'festa' && night; if (this.lum.visible) for (const m of this.lum.children) { const u = m.userData; if (u.land) continue; m.position.set(u.x + Math.sin(this.t * 0.1 + u.p) * 1.5, Math.max(sim.waterY, W.ground(u.x, u.z)) + 0.02 * Math.sin(this.t * 2 + u.p), u.z + Math.cos(this.t * 0.13 + u.p)); }
     if (this.ready2) {
       const keep = new Set();
       for (const o of s.placed) {
@@ -292,7 +294,7 @@ export class View {
   camera(dt, calm) {
     const sim = this.sim, p = sim.s.player, port = this.w < this.h; let tx = p.x, tz = p.z, ty, dist = (port ? 16.5 : 16) * this.zoom, pitch = 0.62 + (this.zoom - 1) * 0.12, yaw = this.yaw, sh = port ? 0.07 : 0.03, sp = 4.5;
     ty = this.me.root.position.y + 1; if (this.wide > 0) { this.wide -= dt; dist *= 1.75; sp = 1.8; }
-    if (p.in) { tx = p.x * 0.25; tz = p.z * 0.3 - 0.2; ty = 0.9; dist = port ? 19.5 : 13.5; pitch = 0.72; yaw = 0; sh = 0; }
+    if (this.inside()) { tx = p.x * 0.25; tz = p.z * 0.3 - 0.2; ty = 0.9; dist = port ? 19.5 : 13.5; pitch = 0.72; yaw = 0; sh = 0; if (this.guest) { tx = p.x * 0.5; dist *= 0.72; pitch = 0.5; sh = port ? 0.1 : 0.08; } }
     if (this.talkTo) {
       const duo = this.feast && (this.talkTo === 'ide' || this.talkTo === 'nives'), f = this.folkAt(duo ? 'ide' : this.talkTo), q = duo ? this.folkAt('nives') : p, solo = this.feast && !duo, m = duo ? 0.5 : solo ? 1 : 0.6;
       tx = lerp(q.x, f.x, m); tz = lerp(q.z, f.z, m); ty = f.y + 1.18; dist = port ? 6.8 : 5.6; pitch = 0.17; sh = port ? 0.1 : 0.06; sp = 3.2;
@@ -301,13 +303,28 @@ export class View {
     } else this.shot = null;
     if (this.edit) { dist *= p.in ? 0.95 : 0.8; tx = this.edit.x; tz = this.edit.z; if (p.in) { tx *= 0.3; tz *= 0.3; } else ty = W.ground(tx, tz) + 0.6; pitch = 0.85; }
     if (this.cine) { const c = this.cine; c.t += dt; const k = Math.min(1, c.t / c.dur), e = k * k * (3 - 2 * k), n = c.keys.length - 1, i = Math.min(n - 1, Math.floor(e * n)), q = e * n - i, A = c.keys[i], B = c.keys[i + 1]; tx = lerp(A[0], B[0], q); tz = lerp(A[1], B[1], q); ty = lerp(A[2], B[2], q); dist = lerp(A[3], B[3], q); pitch = lerp(A[4], B[4], q); yaw = lerp(A[5], B[5], q); sh = c.sh || 0; sp = 3; if (c.t >= c.dur) { this.cine = null; c.done?.(); } }
+    if (this.photo) { const f = this.photo; tx = f.x; tz = f.z; ty = f.y; dist = f.dist; pitch = f.pitch; yaw = f.yaw; sh = 0; sp = 14; }
     const k = this.jump ? 1 : Math.min(1, dt * sp); this.jump = false;
     this.at.x = lerp(this.at.x, tx, k); this.at.z = lerp(this.at.z, tz, k); this.at.y = lerp(this.at.y, ty, k); this.dist = lerp(this.dist, dist, k * 0.8); this.pitch = lerp(this.pitch, pitch, k * 0.8); this.cy = ang(this.cy || 0, yaw, k * 0.8); this.shiftY = lerp(this.shiftY, sh, k);
     const c = this.cam, d = this.dist; c.position.set(this.at.x + Math.sin(this.cy) * Math.cos(this.pitch) * d, this.at.y + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.cy) * Math.cos(this.pitch) * d);
-    if (!p.in) c.position.y = Math.max(c.position.y, W.ground(c.position.x, c.position.z) + 0.6, sim.waterY + 0.5);
+    if (!this.inside()) c.position.y = Math.max(c.position.y, W.ground(c.position.x, c.position.z) + 0.6, sim.waterY + 0.5);
     c.lookAt(this.at); c.setViewOffset(this.w, this.h, 0, this.shiftY * this.h, this.w, this.h); c.updateMatrixWorld();
-    const v = this.tmp ||= new V(); v.copy(this.me.root.position); v.y += 1; const z = -v.applyMatrix4(c.matrixWorldInverse).z; v.copy(this.me.root.position); v.y += 1; v.project(c); U.peek.value.set(v.x, v.y, z, p.in || this.cine ? 0 : 0.2 * 16.5 / d);
+    const v = this.tmp ||= new V(); v.copy(this.me.root.position); v.y += 1; const z = -v.applyMatrix4(c.matrixWorldInverse).z; v.copy(this.me.root.position); v.y += 1; v.project(c); U.peek.value.set(v.x, v.y, z, this.inside() || this.cine || this.photo ? 0 : 0.2 * 16.5 / d);
   }
+  /** The room is on the screen, unless a short shot is looking at something outside. */
+  inside() { return this.sim.s.player.in && !this.cine?.out; }
+  /* ---------- photo ---------- */
+  photoStart() { const p = this.sim.s.player, inn = p.in; this.photo = { x: inn ? 0 : p.x, z: inn ? 0 : p.z, y: inn ? 0.9 : this.me.root.position.y + 1, dist: inn ? (this.w < this.h ? 14 : 10) : 8.5, pitch: inn ? 0.5 : 0.24, yaw: inn ? 0 : this.cy || 0, hour: null, pose: null, inn }; this.photoKeep(); }
+  photoEnd() { this.photo = null; this.jump = true; }
+  /** Anywhere around the keeper, never under the ground, never behind the walls of the room. */
+  photoKeep() {
+    const f = this.photo, p = this.sim.s.player, c = (v, a, b) => Math.max(a, Math.min(b, v)); if (f.inn) { f.yaw = c(f.yaw, -0.6, 0.6); f.pitch = c(f.pitch, 0.14, 1.2); f.dist = c(f.dist, 5, 20); f.x = c(f.x, -3, 3); f.z = c(f.z, -2.4, 2.4); f.y = c(f.y, 0.3, 2.4); return; }
+    f.pitch = c(f.pitch, -0.12, 1.3); f.dist = c(f.dist, 2.6, 34); f.x = c(f.x, p.x - 12, p.x + 12); f.z = c(f.z, p.z - 12, p.z + 12); const g = Math.max(this.footY(f.x, f.z, false), this.sim.waterY); f.y = c(f.y, g + 0.3, g + 9);
+  }
+  photoDrag(dx, dy) { const f = this.photo; f.yaw -= dx * 0.006; f.pitch += dy * 0.005; this.photoKeep(); }
+  photoPan(dx, dy) { const f = this.photo, k = f.dist * 0.0011; f.x -= Math.cos(f.yaw) * dx * k; f.z += Math.sin(f.yaw) * dx * k; f.y += dy * k; this.photoKeep(); }
+  /** Drawn and read in the same breath: the canvas keeps nothing between two frames. */
+  photoShoot() { return new Promise((ok) => { this.render(0); this.canvas.toBlob((b) => ok(b), 'image/jpeg', 0.92); }); }
   /** The first of these directions with nobody (and no house) between the camera and the people talking. */
   clearYaw(x, z, dist, yaws, who) {
     const crowd = Object.keys(this.sim.folk).filter((id) => !who.includes(id) && !this.sim.folk[id].hidden).map((id) => [this.folkAt(id).x, this.folkAt(id).z, 0.9]); if (!who.includes('me')) crowd.push([this.sim.s.player.x, this.sim.s.player.z, 0.9]);
@@ -370,4 +387,4 @@ export class View {
     this.gl = (this.gl || 0) - dt; if (this.gl < 0 && !this.sim.s.player.in) { this.gl = 0.28; const near = NODES.filter((n) => this.nodeMesh[n.id].visible && n.type !== 'canna' && Math.hypot(n.x - this.at.x, n.z - this.at.z) < 14); if (near.length) { const n = near[Math.random() * near.length | 0]; this.puff(n.x, this.nodeMesh[n.id].position.y + 0.35, n.z, '#fffbe6', 1, 0.25, 0.3); } }
   }
 }
-Object.assign(View.prototype, Far);
+Object.assign(View.prototype, Far, Paese);
