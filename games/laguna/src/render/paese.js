@@ -11,7 +11,7 @@ const on = (id, model, scale = 1) => { const b = B(id); return [model, b.x, id =
 const PIECES = {
   pozzo: { at: [on('pozzo', 'w_pozzo')] },
   posta: { at: [on('posta', 'w_posta')], lamps: [[-1.1, 1.6, 3.1, 2.4, 1]] },
-  molo: { at: [['w_molo', 4, W.DECK_Y, 4, 0, 1]], lamps: [0, 1, 2, 3].flatMap((i) => [-1, 1].map((s) => [s * 1.08, 1.5, 0.6 + i * 2.15, 1.9, 0])) },
+  molo: { at: [['w_molo', 4, W.DECK_Y, 4, 0, 1]], lamps: [0, 1, 2, 3].map((i) => [i % 2 ? 1.08 : -1.08, 1.5, 0.6 + i * 2.15, 2.2, 0]) },
   facciate: { at: [on('bruna', 'w_facciata1'), on('mirta', 'w_facciata2'), on('ide', 'w_facciata3')] },
   nave: { at: [on('relitto', 'w_nave', 0.95)], lamps: [[-2.55, 1.1, 0, 2.4, 0]] },
   portico: { at: [on('portico', 'w_portico')], lamps: [[0, 2.2, 0.9, 2.2, 0]] },
@@ -26,7 +26,7 @@ export const Paese = {
   async villageStart() {
     await statics('paese', this.geo); const g = this.village = {}, put = (n, x, y, z, r, s, to = this.out) => { const m = new THREE.Mesh(this.geo[n], leaf); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
     for (const [k, P] of Object.entries(PIECES)) {
-      const G = g[k] = { list: P.at.map((a) => put(...a)), pop: this.sim.workDone(k) ? 1 : 0, lamps: [] }; for (const m of G.list) { m.s = m.scale.x; m.visible = false; }
+      const G = g[k] = { list: P.at.map((a) => put(...a)), pop: this.sim.workDone(k) ? 1 : 0, lamps: [] }; for (const m of G.list) { m.s = m.scale.x; m.visible = false; m.castShadow = !['cielo', 'molo', 'portico', 'facciate'].includes(k); /* cords and leaves: a thin shadow is not worth drawing them twice */ }
       for (const [x, y, z, s, gr] of P.lamps || []) { const h = this.halo(x, y, z, s, '#ffcf86', G.list[0]); h.ground = !!gr; if (gr) { const [, X, Y, Z] = P.at[0]; h.g.position.y = W.ground(X + x, Z + z) + 0.07 - Y; } G.lamps.push(h); }
     }
     this.frame5 = put('w_ponteggio', 0, 0, 0, 0, 1); this.pile = put('w_catasta', 0, 0, 0, 0.5, 1); this.frame5.visible = this.pile.visible = false; this.lampF = this.halo(-1.3, 2.4, 1.3, 2.2, '#ffcf86', this.frame5); this.lampF.ground = false;
@@ -35,7 +35,7 @@ export const Paese = {
   villageFrame(dt) {
     if (!this.village) return; const sim = this.sim, w = sim.s.works, near = (x, z, d) => Math.hypot(x - this.at.x, z - this.at.z) < d;
     for (const [k, G] of Object.entries(this.village)) {
-      const done = sim.workDone(k), [bx, bz] = WORKS[k].build, seen = done && near(bx, bz, 90); if (!done) G.pop = 0;
+      const done = sim.workDone(k), [bx, bz] = WORKS[k].build, seen = done && near(bx, bz, k === 'torre' ? 110 : 58); if (!done) G.pop = 0;
       if (seen && G.pop < 1) { G.pop = Math.min(1, G.pop + dt * 0.9); if (Math.random() < dt * 14) this.puff(bx + (Math.random() - 0.5) * 3, W.ground(bx, bz) + 0.6 + Math.random() * 2, bz + (Math.random() - 0.5) * 3, '#ffe9b8', 1, 0.9, 0.24); }
       const q = G.pop - 1, e = 1 + 1.9 * q ** 3 + 0.9 * q * q; for (const m of G.list) { m.visible = seen; if (seen) m.scale.setScalar(m.s * Math.max(0.01, e)); } for (const h of G.lamps) h.off = !seen;
     }

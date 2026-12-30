@@ -133,7 +133,7 @@ class Game {
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
       else if (e.type === 'scene') { if (U.talk || this.scenes) (this.scenes ||= []).push(e); else this.scene(e); } else if (e.type === 'say') U.said(e.who, e.todo).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
     }
-    if (!U.busy && !this.view.photo && !this.guests && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
+    if (!U.busy && !this.view.photo && !this.view.cine && !this.guests && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
   }
   after() { this.save(); }
   /** Something happens by itself: announced, shown the first time as a short scene, then only named. After a night's sleep only what is still true is said. */

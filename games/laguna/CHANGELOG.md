@@ -19,7 +19,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
-- Chiudere il filmato non lascia più richieste interrotte in Safari.
+- Il filmato libera la memoria un momento dopo la chiusura, per non interrompere una lettura ancora in corso.
 - Sugli schermi larghi 320 punti con il testo grande, il pulsante del menu non esce più dal bordo.
 
 ## [0.4.0] - 2026-12-28
