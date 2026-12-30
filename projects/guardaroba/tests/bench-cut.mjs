@@ -1,0 +1,12 @@
+// Measures the automatic cut-out against exact masks. Usage: PORT=4631 node tests/bench-cut.mjs [--modnet] [0/2] [name ...]
+// Needs the site served on PORT and photos in work/photos (blender/garments.py). One browser, one photo at a time.
+import { createRequire } from 'node:module'; import { readdirSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../../..'), { chromium, webkit } = createRequire(join(ROOT, 'tools/quality/x.js'))('playwright');
+const args = process.argv.slice(2), modnet = args.includes('--modnet'), part = args.find((a) => /^\d\/\d$/.test(a)), only = args.filter((a) => !a.startsWith('--') && a !== part), W = join(HERE, '../work'), port = process.env.PORT || 4631;
+const all = readdirSync(join(W, 'photos')).filter((f) => f.endsWith('-truth.png')).map((f) => f.replace('-truth.png', '')).filter((f) => !only.length || only.some((o) => f.startsWith(o))).filter((f, i) => !part || i % +part[2] === +part[0]);
+mkdirSync(join(W, 'cuts'), { recursive: true });
+const b = await (args.includes('--webkit') ? webkit : chromium).launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('PAGE', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('CON', m.text().slice(0, 200)));
+await p.goto(`http://127.0.0.1:${port}/projects/guardaroba/tests/bench.html`); await p.waitForFunction(() => window.ready); const rows = [];
+for (const f of all) { const r = await p.evaluate(([u, m]) => window.bench(u, m), [`../work/photos/${f}`, modnet]); writeFileSync(join(W, 'cuts', `${f}.jpg`), Buffer.from(r.view.split(',')[1], 'base64')); delete r.view; rows.push(r); if (!args.includes('--quiet')) console.log(f.padEnd(12), String(r.auto).padEnd(6), r.by.padEnd(7), 'conf', String(r.conf).padEnd(5), 'oracle', String(r.oracle).padEnd(6), 'alt', String(r.alt).padEnd(6), 'bgq', r.bgq, r.modnet !== undefined ? `modnet ${r.modnet}` : '', JSON.stringify(r.kinds).replace(/"/g, ''), r.ms.join('+')); }
+const m = (k) => (rows.reduce((s, r) => s + k(r), 0) / rows.length).toFixed(3); console.log('MEAN', rows.length, 'auto', m((r) => r.auto), 'oracle', m((r) => r.oracle), modnet ? `modnet ${m((r) => r.modnet)}` : '', 'below .9:', rows.filter((r) => r.auto < .9).map((r) => r.base).join(' '));
+if (modnet) writeFileSync(join(W, `bench-${part ? part[0] : 'all'}.json`), JSON.stringify(rows, null, 1)); await b.close();
