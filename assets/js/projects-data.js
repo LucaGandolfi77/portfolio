@@ -120,6 +120,24 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
+    "id": "privacy-audit",
+    "title": "Privacy Audit 3D — Local Data Transparency",
+    "description": "Laboratorio di trasparenza local-first in stile Liquid Glass: osservatorio 3D Blender che scansiona cookie, localStorage, IndexedDB, permessi e stato PWA, punteggio privacy live, pulizia granulare con conferma digitata, export JSON/TXT oscurato, registro attività, EN/IT e PWA offline.",
+    "href": "projects/privacy-audit/index.html",
+    "emoji": "🛡️",
+    "badge": "Privacy",
+    "badgeColor": "#5bc8e8"
+  },
+  {
+    "id": "silent-journal",
+    "title": "Silent Journal 3D — Private Encrypted Journal",
+    "description": "Diario privato cifrato in stile Liquid Glass: caveau 3D Blender con lucchetto, libro e cristalli delle voci, cifratura AES-256-GCM con PBKDF2-SHA256, scrivi/leggi/modifica/cerca/elimina/blocca, informativa privacy, EN/IT e PWA offline con zero server.",
+    "href": "projects/silent-journal/index.html",
+    "emoji": "🔐",
+    "badge": "Privacy",
+    "badgeColor": "#b39afc"
+  },
+  {
     "id": "streaming",
     "title": "Streaming — Liquid Glass Cinema",
     "description": "Cinema in vetro liquido per film e archivi pubblici di Internet Archive: modello 3D Blender Cinema Prism con turntable, 11 collezioni con icone vetro, ricerca e filtri, player con transport custom (Media Session, PiP, fullscreen, velocità, ripresa), coda, preferiti, cronologia, URL diretti/YouTube, deep link, tema chiaro/scuro, EN/IT e PWA offline.",

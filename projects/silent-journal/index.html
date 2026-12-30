@@ -1,75 +1,423 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en" data-skin="lab">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a12">
-<meta name="description" content="Silent Journal — diario privato, crittografia locale, nessun server.">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Silent Journal">
-<link rel="apple-touch-icon" href="../../assets/icon-180.png">
-<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
-<link rel="manifest" href="manifest.webmanifest">
-<title>Silent Journal</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f1effa">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Silent Journal 3D — a private diary encrypted on your device with AES-256-GCM and PBKDF2-SHA256, wrapped in a Blender-built 3D glass vault. Write, read, edit, search, delete and lock entries; EN/IT, Liquid Glass and offline PWA with zero server.">
+  <title>Silent Journal 3D — Private Encrypted Journal</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/silent-journal/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Silent Journal 3D — Private Encrypted Journal">
+  <meta property="og:description" content="A private encrypted diary that never leaves your browser: AES-256-GCM entries, PBKDF2-SHA256 key derivation, a live Blender 3D glass vault, edit/search/delete/lock controls, Liquid Glass, EN/IT and offline PWA.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/silent-journal/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/silent-journal/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Silent Journal 3D">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-<div id="app">
-  <header id="topbar">
-    <h1>Silent Journal</h1>
-    <nav id="tabs">
-      <button class="tab active" data-tab="write">Scrivi</button>
-      <button class="tab" data-tab="archive">Archivio</button>
-      <button class="tab" data-tab="settings">Sicurezza</button>
-    </nav>
-  </header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
 
-  <main id="content">
-    <section id="tab-write" class="tab-content active">
-      <div id="editor-wrapper">
-        <input type="text" id="entry-title" placeholder="Titolo della voce..." aria-label="Titolo voce">
-        <div id="editor" contenteditable="true" aria-label="Contenuto voce" aria-multiline="true"></div>
-      </div>
-      <div class="toolbar">
-        <button id="btn-save" aria-label="Salva con crittografia">Salva cifrato</button>
-        <span id="status">Nessuna chiave impostata</span>
-      </div>
-    </section>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 5.6c2.7-1.1 5.4-1 8 .3 2.6-1.3 5.3-1.4 8-.3v12.8c-2.7-1.1-5.4-1-8 .3-2.6-1.3-5.3-1.4-8-.3z"/><path d="M12 5.9v12.8M7.2 9.2c1.3-.4 2.6-.3 3.8.2M7.2 12.4c1.3-.4 2.6-.3 3.8.2M13 9.4c1.2-.5 2.5-.6 3.8-.2M13 12.6c1.2-.5 2.5-.6 3.8-.2"/><rect x="9.2" y="2.4" width="5.6" height="4.6" rx="1.4" fill="currentColor" stroke="none" opacity=".92"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7M12 14.4v2.8"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.2-1.6M12 14.4v2.8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.9A9.6 9.6 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a16 16 0 0 1-2.9 3.7M6.4 7.4A16 16 0 0 0 2.5 12S6 18.2 12 18.2c1 0 1.9-.2 2.8-.5M10 10a2.8 2.8 0 0 0 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10.6-10.6-4-4L4.5 15.5z"/><path d="m13.8 6.2 4 4M4.5 19.5l.7-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5V16M14 10.5V16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 20 6v6.1c0 4.7-3.2 7.9-8 9.1-4.8-1.2-8-4.4-8-9.1V6z"/><path d="m8.5 12 2.4 2.5 4.6-5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8-8M16 7.5l2.5 2.5M13.5 10l2 2"/></symbol>
+    <symbol id="i-feather" viewBox="0 0 24 24"><path d="M19.5 4.5c-6.8.4-11.6 4.4-12.6 10.6L5 21"/><path d="M19.5 4.5c1 6.6-2.5 11.4-8.8 12.6M8.6 14.5c2.6-1 4.9-2.7 7-5.4M7.2 18l3.4-3.4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3.1 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5M12 8v.1"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v4.6M12 16.9v.1"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.3 5.7"/><path d="M4 19v-7h7"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m3 12 9 4.8 9-4.8M3 16.2l9 4.8 9-4.8"/></symbol>
+  </svg>
 
-    <section id="tab-archive" class="tab-content">
-      <div id="archive-list"></div>
-      <p id="archive-empty">Nessuna voce ancora. Scrivi nella scheda Scrivi: ogni voce viene cifrata prima di essere salvata, e qui potrai riaprirla con la stessa passphrase.</p>
-      <div id="reader" hidden></div>
-    </section>
+  <header
+    data-project-shell
+    data-title="Silent Journal 3D"
+    data-id="silent-journal"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
 
-    <section id="tab-settings" class="tab-content">
-      <h2>Sicurezza locale</h2>
-      <p>Stato: <strong id="key-state">—</strong></p>
-      <div class="setting">
-        <label for="passphrase">Passphrase locale (AES-256)</label>
-        <input type="password" id="passphrase" placeholder="Minimo 8 caratteri" aria-label="Passphrase locale">
-        <button id="btn-set-key">Imposta passphrase</button>
-        <p id="key-msg" role="status" aria-live="polite"></p>
-      </div>
-      <div class="info">
-        <p>La passphrase non lascia mai il dispositivo. Nessun server, nessun account.</p>
-        <p>Se la dimentichi, le voci cifrate non si possono recuperare.</p>
-        <p>Le voci sono cifrate con AES-256-GCM nel browser.</p>
-      </div>
-    </section>
-  </main>
-</div>
+  <div id="app" class="sj" data-scene="loading">
+    <div class="sj-ambient" aria-hidden="true">
+      <span class="sj-ambient__blob sj-ambient__blob--a"></span>
+      <span class="sj-ambient__blob sj-ambient__blob--b"></span>
+      <span class="sj-ambient__blob sj-ambient__blob--c"></span>
+      <span class="sj-ambient__grain"></span>
+    </div>
 
-<div id="perm-screen" hidden>
-  <div id="perm-content">
-    <h2>Silent Journal — Privacy</h2>
-    <p>Nessun dato viene inviato a server. La crittografia avviene solo sul tuo dispositivo.</p>
-    <button id="perm-allow">Ho capito</button>
+    <header class="sj-top glass js-refract">
+      <div class="sj-brand">
+        <span class="sj-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-logo"/></svg></span>
+        <div class="sj-brand__text">
+          <h1 class="sj-title" data-i18n="title">Silent Journal 3D</h1>
+          <p class="sj-tagline" data-i18n="tagline">Private encrypted diary · Blender vault · zero server</p>
+        </div>
+      </div>
+      <div class="sj-top__actions">
+        <button id="lockBtn" class="sj-btn sj-btn--primary" type="button" aria-label="Lock journal" data-i18n-aria="topLockUnlock">
+          <svg class="ico" aria-hidden="true"><use id="lockBtnIcon" href="#i-lock"/></svg>
+          <span id="lockBtnLabel" data-i18n="topLockUnlock">Unlock</span>
+        </button>
+        <button id="tutorialBtn" class="sj-btn sj-btn--ghost" type="button" aria-label="How it works" data-i18n-aria="tutorial" title="How it works" data-i18n-title="tutorial">
+          <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+          <span data-i18n="tutorial">How it works</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sj-main">
+      <div class="sj-topgrid">
+        <section class="sj-stagecard glass js-refract" aria-label="3D encrypted journal vault" data-i18n-aria="stageAria">
+          <div class="sj-stage" id="stageWrap">
+            <canvas id="journalCanvas" class="sj-canvas" tabindex="0" role="img" aria-label="Interactive 3D encrypted journal vault" data-i18n-aria="stageAria"></canvas>
+            <div id="stageLoading" class="sj-stage__overlay">
+              <span class="sj-spinner" aria-hidden="true"></span>
+              <p data-i18n="loadingModel">Opening the glass vault…</p>
+            </div>
+            <div id="stageFallback" class="sj-stage__fallback" hidden>
+              <img id="fallbackPreview" src="assets/hero.webp" alt="" width="1280" height="900">
+              <canvas id="visual2d" class="sj-fallback-canvas"></canvas>
+              <p class="sj-micro sj-fallback-note" data-i18n="webglFallback">WebGL is not available: showing the Blender preview and the 2D vault.</p>
+            </div>
+            <span class="sj-stage__tag">
+              <svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>
+              <span id="stageBadge" data-i18n="studioLabel">Blender 3D · encrypted journal</span>
+            </span>
+            <div class="sj-stage__zoom">
+              <button id="zoomIn" class="sj-icon-btn sj-icon-btn--sm" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in" data-i18n-title="zoomIn">
+                <svg class="ico" aria-hidden="true"><use href="#i-zoom-in"/></svg>
+              </button>
+              <button id="zoomOut" class="sj-icon-btn sj-icon-btn--sm" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out" data-i18n-title="zoomOut">
+                <svg class="ico" aria-hidden="true"><use href="#i-zoom-out"/></svg>
+              </button>
+              <button id="resetView" class="sj-icon-btn sj-icon-btn--sm" type="button" aria-label="Reset view" data-i18n-aria="resetView" title="Reset view" data-i18n-title="resetView">
+                <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+              </button>
+            </div>
+            <p id="stageHint" class="sj-stage__hint" data-i18n="stageHint">Drag to orbit · scroll or pinch to zoom · click the vault, book or crystals</p>
+            <div class="sj-statepill" id="stageState">
+              <span class="sj-statepill__dot" aria-hidden="true"></span>
+              <span id="stageStateText">Vault locked</span>
+              <span class="sj-statepill__sep" aria-hidden="true">·</span>
+              <b id="stageEntries">0</b>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sj-side">
+          <section class="sj-card sj-card--vault glass js-refract">
+            <div class="sj-card__head">
+              <div>
+                <p class="sj-eyebrow" data-i18n="vaultEyebrow">Encrypted vault</p>
+                <h2 id="vaultTitle">Your journal is locked</h2>
+              </div>
+              <span class="sj-badge" id="vaultStatusPill">Locked</span>
+            </div>
+            <p class="sj-vault__desc" id="vaultDesc">Enter your passphrase to decrypt entries and unlock the writing desk.</p>
+
+            <div id="authPanel" class="sj-auth">
+              <form id="authForm" novalidate>
+                <div class="sj-field">
+                  <label for="passInput" id="passLabel" data-i18n="authUnlockLabel">Passphrase</label>
+                  <div class="sj-passwrap">
+                    <input id="passInput" class="sj-input" type="password" autocomplete="current-password" placeholder="Enter your passphrase" data-i18n-placeholder="passPlaceholderUnlock" aria-describedby="authError">
+                    <button id="togglePass" class="sj-passwrap__btn" type="button" aria-label="Show passphrase" data-i18n-aria="showPass" aria-pressed="false" title="Show passphrase" data-i18n-title="showPass">
+                      <svg class="ico" aria-hidden="true"><use id="togglePassIcon" href="#i-eye"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="sj-field" id="confirmGroup" hidden>
+                  <label for="confirmPass" id="confirmLabel" data-i18n="authConfirmLabel">Confirm passphrase</label>
+                  <input id="confirmPass" class="sj-input" type="password" autocomplete="new-password" placeholder="Repeat your passphrase" data-i18n-placeholder="confirmPlaceholder">
+                </div>
+                <p id="authError" class="sj-error" role="alert" hidden></p>
+                <button id="authSubmit" class="sj-btn sj-btn--primary sj-btn--block" type="submit">
+                  <svg class="ico" aria-hidden="true"><use id="authSubmitIcon" href="#i-unlock"/></svg>
+                  <span id="authSubmitLabel">Unlock journal</span>
+                </button>
+              </form>
+              <p class="sj-micro sj-auth__hint" id="authHint">No recovery: if you forget the passphrase, encrypted entries cannot be restored.</p>
+            </div>
+
+            <div id="unlockedPanel" class="sj-unlocked" hidden>
+              <div class="sj-unlocked__head">
+                <span class="sj-unlocked__icon" aria-hidden="true"><svg class="ico"><use href="#i-check"/></svg></span>
+                <div>
+                  <h3 data-i18n="unlockedTitle">Ready to write</h3>
+                  <p class="sj-micro" data-i18n="unlockedText">Everything you save is encrypted locally with AES-256-GCM before it reaches IndexedDB.</p>
+                </div>
+              </div>
+              <div class="sj-unlocked__actions">
+                <button id="newEntryBtn" class="sj-btn sj-btn--primary" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+                  <span data-i18n="newEntry">New entry</span>
+                </button>
+                <button id="lockNowBtn" class="sj-btn" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+                  <span data-i18n="lockNow">Lock now</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="sj-stats" id="statsGrid">
+              <div class="sj-stat">
+                <span class="sj-stat__ico" style="--c:#8b5cf6"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg></span>
+                <span class="sj-stat__body"><small data-i18n="statEntries">Entries</small><b id="statEntries">0</b></span>
+              </div>
+              <div class="sj-stat">
+                <span class="sj-stat__ico" style="--c:#10b981"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span>
+                <span class="sj-stat__body"><small data-i18n="statCipher">Cipher</small><b id="statCipher" data-i18n="statAes">AES-256-GCM</b></span>
+              </div>
+              <div class="sj-stat">
+                <span class="sj-stat__ico" style="--c:#f59e0b"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg></span>
+                <span class="sj-stat__body"><small data-i18n="statKdf">Key derivation</small><b id="statKdf" data-i18n="statPbkdf">PBKDF2 · 100k</b></span>
+              </div>
+              <div class="sj-stat">
+                <span class="sj-stat__ico" style="--c:#ec4899"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
+                <span class="sj-stat__body"><small data-i18n="statStorage">Storage</small><b id="statStorage" data-i18n="statLocal">This device</b></span>
+              </div>
+            </div>
+            <p class="sj-micro sj-auto"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="autoNote">Key derived with PBKDF2-SHA256 (100,000 iterations). Entries never leave this browser.</span></p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="sj-panel glass js-refract">
+        <div class="sj-tabs" role="tablist" aria-label="Journal panels" data-i18n-aria="tabsAria">
+          <button id="tabWrite" class="sj-tab is-on" type="button" role="tab" aria-selected="true" aria-controls="panel-write" data-tab="write">
+            <svg class="ico" aria-hidden="true"><use href="#i-feather"/></svg><span data-i18n="tabWrite">Write</span>
+          </button>
+          <button id="tabArchive" class="sj-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-archive" data-tab="archive">
+            <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="tabArchive">Archive</span>
+          </button>
+          <button id="tabSecurity" class="sj-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-security" data-tab="security">
+            <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="tabSecurity">Security</span>
+          </button>
+        </div>
+
+        <div id="panel-write" class="sj-pane" role="tabpanel" aria-labelledby="tabWrite">
+          <h2 class="sj-pane__title" data-i18n="writeTitle">Write an entry</h2>
+
+          <div id="writeLocked" class="sj-locked" hidden>
+            <span class="sj-locked__ico" aria-hidden="true"><svg class="ico"><use href="#i-lock"/></svg></span>
+            <h3 data-i18n="writeLockedTitle">The writing desk is locked</h3>
+            <p class="sj-micro" data-i18n="writeLockedText">Unlock the vault with your passphrase to write, edit and read encrypted entries.</p>
+            <button id="writeUnlockBtn" class="sj-btn sj-btn--primary" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-unlock"/></svg>
+              <span data-i18n="writeUnlockBtn">Unlock to write</span>
+            </button>
+          </div>
+
+          <div id="editorWrap" class="sj-editor">
+            <div id="editingBanner" class="sj-editing" hidden>
+              <svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>
+              <span><strong data-i18n="editingBanner">Editing</strong>: <b id="editingText"></b></span>
+              <button id="cancelEditBtn" class="sj-btn sj-btn--ghost sj-btn--sm" type="button" data-i18n="cancelEdit">Cancel edit</button>
+            </div>
+            <div class="sj-field">
+              <label for="entryTitle" data-i18n="entryTitleLabel">Title</label>
+              <input id="entryTitle" class="sj-input sj-input--title" type="text" maxlength="120" autocomplete="off" placeholder="Give this entry a title…" data-i18n-placeholder="titlePlaceholder">
+            </div>
+            <div class="sj-field">
+              <label for="entryText" data-i18n="entryTextLabel">Entry</label>
+              <textarea id="entryText" class="sj-input sj-textarea" rows="8" maxlength="20000" placeholder="Write freely — it is encrypted before saving…" data-i18n-placeholder="textPlaceholder"></textarea>
+            </div>
+            <div class="sj-editor__foot">
+              <span class="sj-micro sj-charcount" id="charCount">0 characters</span>
+              <div class="sj-editor__actions">
+                <button id="clearEditorBtn" class="sj-btn sj-btn--ghost" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+                  <span id="clearLabel" data-i18n="clearEditor">Clear</span>
+                </button>
+                <button id="saveBtn" class="sj-btn sj-btn--primary" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>
+                  <span id="saveLabel" data-i18n="saveEntry">Save encrypted</span>
+                </button>
+              </div>
+            </div>
+            <p id="saveStatus" class="sj-micro sj-savestatus" role="status" aria-live="polite" data-i18n="saveStatusIdle">Ready. Nothing leaves this device.</p>
+          </div>
+        </div>
+
+        <div id="panel-archive" class="sj-pane" role="tabpanel" aria-labelledby="tabArchive" hidden>
+          <div class="sj-pane__head">
+            <h2 class="sj-pane__title" data-i18n="archiveTitle">Archive</h2>
+            <span class="sj-pill" id="archiveCount">0 entries</span>
+          </div>
+
+          <div id="archiveLocked" class="sj-locked" hidden>
+            <span class="sj-locked__ico" aria-hidden="true"><svg class="ico"><use href="#i-lock"/></svg></span>
+            <h3 data-i18n="archiveLockedTitle">The archive is sealed</h3>
+            <p class="sj-micro" data-i18n="archiveLockedText">Unlock the vault to read, search, edit or delete your encrypted entries.</p>
+            <button id="archiveUnlockBtn" class="sj-btn sj-btn--primary" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-unlock"/></svg>
+              <span data-i18n="archiveUnlockBtn">Unlock archive</span>
+            </button>
+          </div>
+
+          <div id="archiveTools" class="sj-archive__tools">
+            <label class="sj-search" for="searchInput">
+              <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+              <span class="sj-sr" data-i18n="searchLabel">Search entries</span>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search title or text…" data-i18n-placeholder="searchPlaceholder">
+            </label>
+          </div>
+          <div id="archiveList" class="sj-archive"></div>
+          <div id="archiveEmpty" class="sj-empty" hidden>
+            <span class="sj-empty__ico" aria-hidden="true"><svg class="ico"><use href="#i-book"/></svg></span>
+            <h3 data-i18n="archiveEmptyTitle">No entries yet</h3>
+            <p class="sj-micro" data-i18n="archiveEmpty">Write your first entry: it will be encrypted on this device and appear here as a crystal in the 3D vault.</p>
+          </div>
+          <p id="archiveNoResults" class="sj-empty sj-empty--line" hidden data-i18n="archiveNoResults">No entries match your search.</p>
+        </div>
+
+        <div id="panel-security" class="sj-pane" role="tabpanel" aria-labelledby="tabSecurity" hidden>
+          <h2 class="sj-pane__title" data-i18n="securityTitle">Security &amp; privacy</h2>
+          <div class="sj-security">
+            <article class="sj-sec-card">
+              <div class="sj-sec-card__head">
+                <span class="sj-sec-card__ico" style="--c:#8b5cf6"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
+                <h3 data-i18n="securityStatusTitle">Vault status</h3>
+              </div>
+              <dl class="sj-sec-list">
+                <div><dt data-i18n="securityStateLabel">State</dt><dd><strong id="securityState">Locked</strong></dd></div>
+                <div><dt data-i18n="securityEntries">Stored entries</dt><dd><strong id="securityEntries">0</strong></dd></div>
+              </dl>
+              <div class="sj-sec-card__actions">
+                <button id="securityLockBtn" class="sj-btn sj-btn--sm" type="button" hidden>
+                  <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+                  <span data-i18n="securityLockBtn">Lock journal now</span>
+                </button>
+                <button id="securityUnlockBtn" class="sj-btn sj-btn--sm" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-unlock"/></svg>
+                  <span id="securityUnlockLabel" data-i18n="securityUnlockBtn">Go to unlock form</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="sj-sec-card">
+              <div class="sj-sec-card__head">
+                <span class="sj-sec-card__ico" style="--c:#10b981"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span>
+                <h3 data-i18n="securityCryptoTitle">Local encryption</h3>
+              </div>
+              <p class="sj-micro" data-i18n="securityCryptoTip">Your passphrase derives the key in memory; it is never stored, synced or sent.</p>
+              <ul class="sj-spec">
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="cryptoAes">AES-256-GCM authenticated encryption for every entry</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="cryptoPbkdf">PBKDF2-SHA256 with 100,000 iterations</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="cryptoSalt">16-byte random salt and a small verification token in localStorage</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="cryptoIv">Fresh random 12-byte IV for every encryption</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="cryptoKey">The key lives only in memory and disappears when you lock or reload</span></li>
+              </ul>
+            </article>
+
+            <article class="sj-sec-card">
+              <div class="sj-sec-card__head">
+                <span class="sj-sec-card__ico" style="--c:#f59e0b"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg></span>
+                <h3 data-i18n="securityStorageTitle">Local storage</h3>
+              </div>
+              <ul class="sj-spec">
+                <li><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="storageIdb">IndexedDB “SilentJournal” → “entries”: only encrypted payloads and timestamps</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="storageMeta">localStorage “sj_meta_v1”: salt and encrypted check value (no secrets)</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="storageGate">localStorage “sj_privacy_ok”: remembers that you read the privacy notice</span></li>
+              </ul>
+              <div class="sj-sec-card__actions">
+                <button id="showPrivacyBtn" class="sj-btn sj-btn--sm" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>
+                  <span data-i18n="securityPrivacyBtn">Privacy notice</span>
+                </button>
+              </div>
+            </article>
+          </div>
+          <p class="sj-micro sj-sec__note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="securityNoServer">No server, no account, no analytics and no network requests.</span></p>
+        </div>
+      </section>
+
+      <footer class="sj-foot">
+        <p class="sj-foot__note" data-i18n="footerNote">Local-first encrypted diary · no account, no tracking, no network requests</p>
+        <p class="sj-foot__privacy" data-i18n="footerPrivacy">Entries and keys stay in this browser. The 3D vault is built with Blender and rendered locally with Three.js.</p>
+      </footer>
+    </main>
   </div>
-</div>
 
-<script src="js/crypto.js"></script>
-<script src="app.js"></script>
+  <div id="toast" class="sj-toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
+
+  <div id="modal" class="sj-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="sj-modal__box glass-strong">
+      <button id="modalClose" class="sj-icon-btn sj-icon-btn--sm sj-modal__close" type="button" aria-label="Close dialog" data-i18n-aria="modalClose">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody" class="sj-modal__body"></div>
+      <div id="modalActions" class="sj-modal__actions"></div>
+    </div>
+  </div>
+
+  <div id="privacyGate" class="sj-gate" role="dialog" aria-modal="true" aria-labelledby="privacyGateTitle" hidden>
+    <div class="sj-gate__box glass-strong">
+      <span class="sj-gate__mark" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span>
+      <h2 id="privacyGateTitle" data-i18n="privacyTitle">Silent Journal — Privacy</h2>
+      <p class="sj-gate__lead" data-i18n="privacyIntro">Nothing is sent to a server. Encryption happens entirely on this device.</p>
+      <ul class="sj-gate__list">
+        <li><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="privacyPoint1">Your entries are encrypted with AES-256-GCM before being saved in this browser.</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="privacyPoint2">Your passphrase never leaves this device and is never stored; only a salt and a verification token are kept locally.</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="privacyPoint3">If you forget the passphrase, encrypted entries cannot be recovered by anyone.</span></li>
+      </ul>
+      <button id="privacyOkBtn" class="sj-btn sj-btn--primary sj-btn--block" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>
+        <span data-i18n="privacyAccept">I understand</span>
+      </button>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {"imports":{
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
+  }}
+  </script>
+  <script src="../_shared/shell.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
