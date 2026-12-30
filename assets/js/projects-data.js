@@ -238,11 +238,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "fashion-detector",
-    "title": "Fashion Detector",
-    "description": "Upload a photo to classify clothing/shoes using a Hugging Face zero-shot CLIP model (requires your HF token).",
+    "title": "Fashion Detect — Liquid Glass Atelier",
+    "description": "Analisi di capi direttamente nel browser con CLIP zero-shot locale: categorie, confidenza, palette colori, abbinamenti a un catalogo demo, diorama 3D Blender Atelier Prism con turntable, EN/IT e PWA offline. Nessun upload.",
     "href": "projects/fashion-detect/index.html",
-    "emoji": "🛍️",
-    "badge": "AI Demo",
+    "emoji": "🧵",
+    "badge": "AI · Visione locale",
     "badgeColor": "#00d4ff"
   },
   {
