@@ -24,7 +24,10 @@ export class Director {
   /** Curtain: 1 shut, .2 open. */
   curtain(k, ms = 1100) { const a = this.N.tendaL.scale.x; return this.tween(this.app.calm ? 200 : ms, (t) => { const s = a + (k - a) * t; this.N.tendaL.scale.x = this.N.tendaR.scale.x = s; }); }
   /** Portrait screens keep the floor of the stage near the words, whatever the width of the shot. */
-  shot(x = 0, y = 2, w = 0, cut = false) { this.cam = [x, y, w]; const P = this.app.portrait, f = this.stage.free, W = w || (P ? 4.85 : 6.4), H = w ? w * .8 : P ? 4.9 : 5.7, seen = Math.max(H, W * f.h / f.w), base = P ? -.56 : w ? -.62 : -.7; this.stage.frame({ at: [x, base + seen / 2, .2], from: [0, .16, 1], wide: W, tall: H, fov: 26, cut }); }
+  shot(x = 0, y = 2, w = 0, cut = false) { this.cam = [x, y, w]; this.who = null; this.reframe(cut); }
+  /** On a tall screen whoever speaks comes closer; when there is something to do or to look at, everything is in view again. */
+  lean(who) { if (!this.cam || !this.app.portrait || this.app.calm) return; const p = this.A[who] ? who : null; if (p === this.who) return; this.who = p; this.reframe(); }
+  reframe(cut = false) { let [x, , w] = this.cam; const p = this.A[this.who]; if (p) { const W = w || 4.5, n = Math.max(2.9, W * .72), m = (W - n) / 2; x += Math.max(-m, Math.min(m, p.o.position.x - x)); w = n; } const P = this.app.portrait, f = this.stage.free, W = w || (P ? 4.5 : 6.4), H = w ? w * .8 : P ? 4.9 : 5.7, seen = Math.max(H, W * f.h / f.w), base = P ? -.56 : w ? -.62 : -.7; this.stage.frame({ at: [x, base + seen / 2, .2], from: [0, .16, 1], wide: W, tall: H, fov: 26, cut }); }
   async actor(group, id, x, z, ry = 0, pose = 'stand', mood = 'calm', name = id) { const p = new Puppet(await this.g(load('g_' + group)), id).at(x, z, ry); pose[0] === '*' ? p.doing(pose.slice(1)) : p.pose(pose); p.mood(mood); for (let i = 0; i < 20; i++) p.update(1 / 30); this.root.add(p.o); this.puppets.push(p); return (this.A[name] = p); }
   exit(name) { const p = this.A[name]; if (!p) return; this.root.remove(p.o); this.puppets.splice(this.puppets.indexOf(p), 1); delete this.A[name]; }
   show(n, on = true) { for (const k of [].concat(n)) this.N[k].visible = on; }
@@ -36,13 +39,13 @@ export class Director {
   sound(n, o) { this.app.audio?.play(n, o); }
 
   /* ---------- words ---------- */
-  async say(who, it, en, mood) { const p = this.A[who]; if (p) { if (mood) p.mood(mood); p.talk(true); this.voice(who, [it, en][this.ui.lang]); } const off = setTimeout(() => p?.talk(false), Math.min(4200, 500 + it.length * 48)); try { await this.g(this.ui.say(who, [it, en])); } finally { clearTimeout(off); p?.talk(false); } }
-  tell(it, en) { return this.g(this.ui.say(null, [it, en])); }
+  async say(who, it, en, mood) { const p = this.A[who]; this.lean(who); if (p) { if (mood) p.mood(mood); p.talk(true); this.voice(who, [it, en][this.ui.lang]); } const off = setTimeout(() => p?.talk(false), Math.min(4200, 500 + it.length * 48)); try { await this.g(this.ui.say(who, [it, en])); } finally { clearTimeout(off); p?.talk(false); } }
+  tell(it, en) { this.lean(); return this.g(this.ui.say(null, [it, en])); }
   voice(who, s) { this.app.audio?.murmur(who, s.length ?? s); }
-  async page(id, who) { note(this.app.state, id); const p = who && this.A[who]; p?.talk(true); this.sound('page'); const off = setTimeout(() => p?.talk(false), 3600); try { await this.g(this.ui.page(id)); } finally { clearTimeout(off); p?.talk(false); } }
-  choose(list, lead, who) { return this.g(this.ui.choose(list, lead, who)).then((k) => { this.sound('tap'); return k; }); }
+  async page(id, who) { note(this.app.state, id); const p = who && this.A[who]; this.lean(who); p?.talk(true); this.sound('page'); const off = setTimeout(() => p?.talk(false), 3600); try { await this.g(this.ui.page(id)); } finally { clearTimeout(off); p?.talk(false); } }
+  choose(list, lead, who) { this.lean(); return this.g(this.ui.choose(list, lead, who)).then((k) => { this.sound('tap'); return k; }); }
   /** Asks for something done by hand. `setup(done)` registers handles and returns what "do it for me" should do. */
-  async task(it, en, setup, extra) { let ok; const p = new Promise((r) => { ok = r; }), auto = setup(ok); this.ui.task([it, en], auto && (() => auto()), extra); this.auto = auto; try { return await this.g(p); } finally { this.handles = []; this.auto = null; this.ticks.clear(); $('#spots').replaceChildren(); this.marks = []; } }
+  async task(it, en, setup, extra) { this.lean(); let ok; const p = new Promise((r) => { ok = r; }), auto = setup(ok); this.ui.task([it, en], auto && (() => auto()), extra); this.auto = auto; try { return await this.g(p); } finally { this.handles = []; this.auto = null; this.ticks.clear(); $('#spots').replaceChildren(); this.marks = []; } }
 
   /** Someone goes on talking while the hands work. */
   aside(who, it, en) { const r = $('#dock .row'); if (!r) return; $('#dock .aside')?.remove(); r.before(el('p', { cls: 'aside line' }, el('b', {}, this.ui.t(NAME[who]) + ': '), [it, en][this.ui.lang])); const p = this.A[who]; if (p) { p.talk(true); this.voice(who, it.length); setTimeout(() => p.talk(false), 2600); } }
@@ -69,12 +72,13 @@ export class Director {
   setLens(l) { this.lens = l; this.app.lens(l); this.sound('lens'); this.onlens?.(l); }
   /** spots: { pangloss: [[where, it, en]…], martin: […] }. The reader may look at all, some or none. */
   async look(spots, o = {}) {
-    const ui = this.ui, board = $('#spots'), got = new Set(); let lens = 'candide', threads = [];
+    this.lean();
+    const ui = this.ui, board = $('#spots'), got = new Set(); let lens = 'candide', threads = [], over = false;
     const draw = (line) => { const box = el('div', { cls: 'lenses' }, ['candide', 'pangloss', 'martin'].map((l) => el('button', { type: 'button', 'data-lens': l, 'aria-pressed': String(lens === l), on: () => pick(l) }, ui.html(ICON[l]), ui.t('l_' + l)))); ui.dock('', line ? [el('p', { cls: 'who' }, ui.t(line.who === 'martin' ? 'l_martin' : 'l_pangloss')), el('p', { cls: 'line' }, ui.t(line.text))] : el('p', { cls: 'line mute' }, ui.t(o.lead || ['Guarda questa scena come vuoi: con gli occhiali di Pangloss, con la lente di Martin, o senza niente.', 'Look at this scene as you like: with Pangloss’s glasses, with Martin’s lens, or with nothing.'])), box, el('div', { cls: 'row' }, el('span'), el('button', { type: 'button', cls: 'more', 'data-go': true, on: () => ok() }, ui.t('next')))); };
     let ok; const end = new Promise((r) => { ok = r; });
-    const pick = (l) => { lens = l; this.setLens(l); threads.forEach((t) => this.remove(t)); threads = []; board.replaceChildren(); this.marks = []; if (l === 'pangloss') for (const [a, b] of o.threads || []) threads.push(this.thread(a, b));
+    const pick = (l) => { if (over) return; lens = l; this.setLens(l); threads.forEach((t) => this.remove(t)); threads = []; board.replaceChildren(); this.marks = []; if (l === 'pangloss') for (const [a, b] of o.threads || []) threads.push(this.thread(a, b));
       (spots[l] || []).forEach(([at, it, en], i) => { const key = l + i, b = el('button', { type: 'button', 'aria-label': `${i + 1}`, cls: got.has(key) ? 'seen' : '', style: `--c:${l === 'martin' ? '#c9d6ea' : '#f2c14e'}`, on: () => { got.add(key); this.seen.add(l); b.classList.add('seen'); this.sound('spot'); draw({ who: l, text: [it, en] }); } }); board.append(b); this.marks.push({ at: () => (at.isVector3 ? at : this.world(at, .25)), b }); }); draw(); };
-    pick('candide'); try { await this.g(end); } finally { threads.forEach((t) => this.remove(t)); board.replaceChildren(); this.marks = []; this.setLens('candide'); }
+    pick('candide'); try { await this.g(end); } finally { over = true; threads.forEach((t) => this.remove(t)); board.replaceChildren(); this.marks = []; this.setLens('candide'); }
   }
   auto_() { this.auto?.(); }
 
