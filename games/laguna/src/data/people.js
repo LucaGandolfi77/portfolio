@@ -1,4 +1,5 @@
 import { FAR_PEOPLE, FAR_DOOR, FAR_LINES, MORE_LINES } from './farfolk.js';
+import { MEMORY } from './bonds.js';
 /**
  * The residents. day: where they are at each bell, with overrides by water level.
  *   [place, activity] ; place 'dentro' = indoors, not in the scene.
@@ -248,3 +249,4 @@ export const LINES = {
 };
 Object.assign(LINES, FAR_LINES);
 for (const [k, L] of Object.entries(MORE_LINES)) LINES[k].push(...L);
+for (const [k, L] of Object.entries(MEMORY)) LINES[k].push(...L); // always last: saves remember lines by number
