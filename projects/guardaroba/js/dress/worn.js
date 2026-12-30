@@ -126,7 +126,7 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
     }
   }
   for (let i = 0; i < dst.d.length; i += 4) { const a = torso.d[i + 3]; if (!a) continue; const f = a / 255, b = (dst.d[i + 3] / 255) * (1 - f), t = f + b; for (let c = 0; c < 3; c++) dst.d[i + c] = (torso.d[i + c] * f + dst.d[i + c] * b) / t; dst.d[i + 3] = t * 255; }
-  if (p.sleeves) coverShoulders(dst, body, V, A, pitY - 1, L.sh * 0.6);
+  if (p.sleeves) coverShoulders(dst, body, V, A, pitY - 3, L.sh * 0.6);
 }
 
 /** Where the round of the shoulder still shows past the cloth, the cloth is continued over it (mirrored from its own edge). */
