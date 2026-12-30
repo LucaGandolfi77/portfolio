@@ -5,7 +5,7 @@ import { S, emit, item, pic, removeItems, savePics, saveItem, title, unsure } fr
 import { CATS, OCCASIONS, SEASONS, lastWorn } from './data/model.js';
 import { putOn } from './view-dress.js';
 import { forget, garment } from './stage.js';
-import { choices, finish, free, fromRgba, readMask, rgbaOf, tapped, toCanvas } from './photo.js';
+import { choices, cutAway, finish, free, fromRgba, readMask, rgbaOf, tapped, toCanvas } from './photo.js';
 import { mainColours } from './data/colour.js';
 import { brushDab } from '../../peel/js/matte.js';
 import { queue } from './importer.js';
@@ -31,12 +31,12 @@ export async function edit(id, list = null) {
     const mode = chips(t('cutSection'), [['tap', t('modeTap')], ['not', t('modeNot')], ['add', t('modeAdd')], ['erase', t('modeErase')]], E.mode, (v) => { E.mode = v; toolsDraw(); tools.querySelector(`[data-k=${v}]`).focus(); }, { none: false });
     fill(tools, mode, (E.mode === 'add' || E.mode === 'erase') && slider(t('brush'), { min: 0.015, max: 0.16, step: 0.005, value: E.size, oninput: (v) => { E.size = v; } }), h('div', { class: 'chips' }, h('button', { type: 'button', class: 'chip', id: 'another', onclick: other }, t('another')), h('button', { type: 'button', class: 'chip', onclick: () => { const u = E.steps.pop(); if (!u) return; E.alpha = u.a; E.points = u.p; paint(); } }, t('undo'))));
   }
-  const work = async (f) => { if (E.busy) return; E.busy = true; const was = msg.textContent; note(t('thinking')); canvas.classList.add('busy'); try { await f(); note(t('cutHelp')); } catch (e) { console.warn(e); note(/model|fetch|net/i.test(e.message) ? t('e.net') : t('e.other')); setTimeout(() => note(was), 4000); } E.busy = false; canvas.classList.remove('busy'); paint(); };
+  const work = async (f) => { if (E.busy) return; E.busy = true; const was = msg.textContent; note(t('thinking')); canvas.classList.add('busy'); try { await f(); note(t('cutHelp')); } catch (e) { console.warn(e); note(e.message === 'none' ? t('noOther') : e.message === 'no-part' ? t('noPart') : /model|fetch|net/i.test(e.message) ? t('e.net') : t('e.other')); setTimeout(() => note(was), 4000); } E.busy = false; canvas.classList.remove('busy'); paint(); };
   // the cut-out tool handles one photo at a time: hold the import while a garment is being corrected
   const alone = async (f) => { const run = queue.running && !queue.paused; if (run) { queue.pause(); await queue.loop; } try { return await f(); } finally { if (run) queue.resume(); } };
   const other = () => work(async () => { if (!E.list) { E.list = (await alone(async () => choices(await pic(id, 'photo'), `${id}#`))).list; E.at = 0; } if (E.list.length < 2) throw new Error('none'); step(); E.at = (E.at + 1) % E.list.length; E.alpha = E.list[E.at].slice(); E.points = []; });
   const spot = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-  const tapAt = (x, y) => work(async () => { const l = E.mode === 'not' ? 0 : 1, pts = [...E.points, { x, y, l }]; if (!l && !E.points.some((p) => p.l)) { const c0 = centre(E.alpha, E.rgba.w, E.rgba.h); if (c0) pts.unshift({ ...c0, l: 1 }); } const a = await alone(() => tapped(E.c, E.rgba, id, pts)); step(); E.alpha = a; E.points = pts; });
+  const tapAt = (x, y) => work(async () => { if (E.mode === 'not') { const a = await alone(() => cutAway(E.c, E.rgba, id, { x, y }, E.alpha)); step(); E.alpha = a; return; } const pts = [...E.points, { x, y, l: 1 }], a = await alone(() => tapped(E.c, E.rgba, id, pts)); step(); E.alpha = a; E.points = pts; });
   let last = null; const dab = (x, y) => { const { w, h: hh } = E.rgba, r = (E.size * Math.min(w, hh)) / 2, [a, b] = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot((x - a) * w, (y - b) * hh) / (r * 0.3))); for (let k = 1; k <= n; k++) brushDab(E.alpha, w, hh, (a + ((x - a) * k) / n) * w, (b + ((y - b) * k) / n) * hh, r, E.mode === 'erase' ? 'erase' : 'restore'); last = [x, y]; if (!E.raf) E.raf = requestAnimationFrame(() => { E.raf = 0; paint(); }); };
   canvas.addEventListener('pointerdown', (e) => { if (!E || E.busy) return; const [x, y] = spot(e); if (E.mode === 'tap' || E.mode === 'not') { canvas.at = [e.clientX, e.clientY, x, y]; return; } e.preventDefault(); canvas.setPointerCapture(e.pointerId); step(); last = null; dab(x, y); });
   canvas.addEventListener('pointermove', (e) => { if (last) dab(...spot(e)); }); const up = (e) => { if (last) { last = null; return; } const a = canvas.at; canvas.at = null; if (a && e.type === 'pointerup' && Math.hypot(e.clientX - a[0], e.clientY - a[1]) < 12) tapAt(a[2], a[3]); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -56,7 +56,6 @@ export async function edit(id, list = null) {
       h('div', { class: 'row' }, btn('btn', 'person', t('tryOn'), async () => { await done(false); putOn(item(id)); emit('go:dress'); }, { id: 'tryOn' }), btn('btn', 'edit', t('points'), async () => { if (E?.changed || draft.cat !== i.cat) { await done(false); } points(id); }), btn('btn danger', 'trash', t('deleteItem'), async () => { if (await ask(t('deleteItemQ'), t('delete'))) { s.close(); await removeItems([id]); emit('worn'); } })));
   }
 }
-function centre(a, w, h) { let x = 0, y = 0, n = 0; for (let k = 0; k < a.length; k += 5) if (a[k] > 200) { x += k % w; y += Math.floor(k / w); n++; } if (!n) return null; x /= n; y /= n; if (a[Math.round(y) * w + Math.round(x)] > 200) return { x: x / w, y: y / h }; let b = null, v = 1e9; for (let k = 0; k < a.length; k += 5) if (a[k] > 200) { const d = Math.hypot((k % w) - x, Math.floor(k / w) - y); if (d < v) { v = d; b = k; } } return { x: (b % w) / w, y: Math.floor(b / w) / h }; }
 
 export function review() { const l = S.items.filter(unsure).map((i) => i.id); if (l.length) edit(l[0], l); }
 

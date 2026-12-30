@@ -2,7 +2,7 @@
 import * as db from './data/store.js';
 import { day } from './data/model.js';
 import { DEFAULT } from './avatar.js';
-import { t } from './i18n.js';
+import { t, tint } from './i18n.js';
 
 export const S = { items: [], looks: [], plan: [], diary: [], worn: [], avatar: { ...DEFAULT }, prefs: { season: null, occasion: null }, broken: false, view: 'dress' };
 const subs = new Set();
@@ -18,7 +18,7 @@ export async function load() {
 }
 export const item = (id) => S.items.find((i) => i.id === id);
 export const look = (id) => S.looks.find((l) => l.id === id);
-export const title = (i) => i.name || (i.sample ? t(`x.${i.sample}`) : `${t(`1.${i.cat}`)}${i.colours?.[0] ? ` ${t(`k.${i.colours[0].name}`)}` : ''}`);
+export const title = (i) => i.name || (i.sample ? t(`x.${i.sample}`) : `${t(`1.${i.cat}`)}${i.colours?.[0] ? ` ${tint(i.cat, i.colours[0].name)}` : ''}`);
 export const lookTitle = (l) => l.name || t('lookN', { n: l.n || 1 });
 export const unsure = (i) => !i.sample && !i.ok && (i.cutSure < 0.5 || i.catSure < 0.73);
 export const today = () => day();

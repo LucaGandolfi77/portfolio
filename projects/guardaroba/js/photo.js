@@ -62,6 +62,12 @@ export async function process(photo, key, path) {
 export async function choices(photo, key) { const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key); free(c); 
   // an alternative that keeps a few crumbs is no alternative
   const all = [r.best, ...r.others].map((o) => alphaFrom(o.logits, r, rgba)); return { rgba, list: all.filter((a, i) => !i || a.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) > a.length * 0.02) }; }
+/** "Take a part away": finds the smallest thing under the tap and subtracts it, leaving the rest of the cut-out alone. */
+export async function cutAway(c, rgba, key, p, alpha) {
+  const r = await cut.tap(c, key, [{ nx: p.x, ny: p.y, l: 1 }]), whole = alpha.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) || 1; let best = null, part = 2;
+  r.masks.forEach((m) => { const a = alphaFrom(m, r, rgba); let n = 0; for (let i = 0; i < a.length; i++) if (a[i] > 127 && alpha[i] > 127) n++; const s = n / whole; if (s > 0.001 && s < part) { part = s; best = a; } });
+  if (!best || part > 0.6) throw new Error('no-part'); return alpha.map((v, i) => Math.min(v, 255 - best[i]));
+}
 /** Points in 0..1 of the photo, l: 1 = this, 0 = not this. */
 export async function tapped(c, rgba, key, points) {
   const r = await cut.tap(c, key, points.map((p) => ({ nx: p.x, ny: p.y, l: p.l }))); let b = 0, v = -1e9;

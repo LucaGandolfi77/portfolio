@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>people</title><body style="margin:0;background:#cfc6b8"><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Gruccia, developer tool: people</title><meta name="viewport" content="width=device-width"><meta name="description" content="Developer page used by the measuring scripts."><meta name="robots" content="noindex"><link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/guardaroba/"></head><body style="margin:0;background:#cfc6b8"><h1 hidden>people</h1><script type="module">
 import { buildAvatar } from '../js/avatar.js'; import { over, image } from '../js/dress/raster.js';
 window.show = async (list) => { for (const a of list) { const t = performance.now(), v = await buildAvatar(a), o = image(v.bare.w, v.bare.h); if (v.back) over(o, v.back); over(o, v.bare); if (v.hair) over(o, v.hair); console.log(Math.round(performance.now() - t)); const c = document.createElement('canvas'); c.width = o.w; c.height = o.h; c.style.width = '350px'; c.getContext('2d').putImageData(new ImageData(o.d, o.w, o.h), 0, 0); document.body.append(c); } }; window.ready = 1;
 </script>

@@ -273,5 +273,7 @@ export async function autoCut(rgbaGrid, w, h, ask) {
   if (twin) { const before = best; add('pair', twin, best.sam); best = all.pop(); best.sure = confidence(before, all); all.unshift(best); }
   const others = [];
   for (const c of all) if (c !== best && c.score > 0 && others.length < 3 && iou(c.mask, best.mask) < 0.85 && others.every((o) => iou(o.mask, c.mask) < 0.85)) others.push(c);
-  return { best, confidence: best.sure ?? confidence(best, all), others, all, bg };
+  // when the background could not be read, every question started near the middle: their agreement proves little, so ask the person
+  const blind = !all.some((c) => !['centre', 'cross', 'aside', 'pair'].includes(c.kind)), sure = best.sure ?? confidence(best, all);
+  return { best, confidence: blind ? Math.min(0.45, sure) : sure, others, all, bg };
 }

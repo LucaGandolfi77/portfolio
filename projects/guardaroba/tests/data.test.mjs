@@ -5,7 +5,7 @@ import { keyOf, suggest } from '../js/data/shuffle.js';
 import { crc32, readZip, writeZip } from '../js/data/zip.js';
 import { exportAll, importAll, readBackup } from '../js/data/backup.js';
 import { ImportQueue, dhash, near } from '../js/data/queue.js';
-import { keys } from '../js/i18n.js';
+import { keys, setLang, tint } from '../js/i18n.js';
 
 const W = (id, cat, o = {}) => ({ id, cat, ...o }), ids = (l) => l.map((w) => w.id).join(' ');
 test('putting clothes on clears what cannot be worn together', () => {
@@ -67,4 +67,5 @@ test('queue: stops when space runs out, tries once more when the worker dies', a
   let k = 0; const b = rig({ failCut: () => (k++ ? null : new Error('worker crashed')) }); await b.q.add([F('a')]); assert.equal(b.q.stats.done, 1); const c = rig({ failCut: () => new Error('nothing-found') }); await c.q.add([F('a')]); assert.equal(c.q.recs[0].error, 'nothing-found');
 });
 test('near-duplicates need the same picture and the same colours', () => { const g = Array.from({ length: 72 }, (_, i) => (i * 37) % 255), h = dhash(g); assert.equal(h.length, 16); assert.ok(near(`${h}-808080`, `${h}-818181`)); assert.ok(!near(`${h}-808080`, `${h}-a08080`)); assert.ok(!near(`${h}-808080`, `${dhash(g.map((v) => 255 - v))}-808080`)); });
+test('Italian colours agree with the garment', () => { setLang('it'); assert.deepEqual([tint('top', 'white'), tint('shoes', 'white'), tint('bottom', 'white'), tint('bottom', 'grey'), tint('shoes', 'black'), tint('hat', 'red'), tint('glasses', 'brown'), tint('bag', 'teal'), tint('bottom', 'blue')], ['bianca', 'bianche', 'bianchi', 'grigi', 'nere', 'rosso', 'marroni', 'verde petrolio', 'blu']); setLang('en'); assert.equal(tint('top', 'white'), 'white'); });
 test('every text exists in both languages with the same placeholders', () => { const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join(); for (const [k, v] of keys()) { assert.equal(v.length, 2, k); assert.ok(v[0] && v[1], k); assert.equal(ph(v[0]), ph(v[1]), k); } });
