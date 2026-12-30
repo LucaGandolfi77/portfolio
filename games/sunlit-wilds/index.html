@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3c68">
+  <meta name="description" content="Sunlit Wilds — 3D open-world valley adventure built with Blender 5.3 and Three.js featuring planar water reflections, wind grass, waterfall, Sun Glider, Eclipse Colossus boss, and live 6-stage Graphics Upgrade Lab.">
+  <title>Sunlit Wilds — 3D Valley Adventure</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2242%22 fill=%22%23f5c85c%22/></svg>">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../_vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="world-markers"></div>
+  <div id="popup-layer"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-screen" class="overlay active">
+    <div class="title-card">
+      <div class="kicker">3D Blender &amp; Three.js · Planar Water · Glider · Final Boss</div>
+      <h1>SUNLIT WILDS</h1>
+      <p class="subtitle">
+        Soar on updrafts with your Sun Glider, unseal &amp; rekindle the 5 Ancient Shrines, reflect Shadow Bolts, break Brute armor with Charged Solar Pulses, and defeat the Eclipse Colossus.
+      </p>
+      <div id="best-time-badge" class="best-pill" style="display:none"></div>
+      <div class="btn-row">
+        <button id="play-btn" class="btn primary big">Enter the Valley</button>
+        <button id="title-lab-btn" class="btn big">✨ Graphics Lab</button>
+      </div>
+      <p class="controls-mini">
+        <b>WASD</b> Move · <b>Shift</b> Sprint · <b>Space</b> Double Jump / Hold to Glide · <b>Click / F</b> Pulse (Hold = Supernova) · <b>R-Click / Q</b> Dash · <b>G</b> Lab · <b>P</b> Photo Mode
+      </p>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div id="top-left">
+      <div class="hud-card">
+        <div class="hp-header">
+          <span class="hp-lbl">SOLAR WAYFARER</span>
+          <span id="timer-val">00:00</span>
+        </div>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+        <div class="hp-sub">
+          <span id="hp-val">100 / 100</span>
+          <span id="charge-label">PULSE READY</span>
+        </div>
+        <div class="bar-track thin"><div id="charge-fill" class="charge-fill"></div></div>
+        <div class="quest-row">
+          <span class="q-chip gold">☀ Shrines <b id="shrine-count">0/5</b></span>
+          <span class="q-chip cyan">✦ Shards <b id="shard-count">0/12</b></span>
+          <span class="q-chip violet">⚔ <b id="banish-count">0</b></span>
+        </div>
+        <div id="perks-row" class="perks-row"></div>
+      </div>
+    </div>
+
+    <!-- ECLIPSE COLOSSUS BOSS BAR -->
+    <div id="boss-hud">
+      <div class="boss-title-row">
+        <span class="boss-name">THE ECLIPSE COLOSSUS</span>
+        <span id="boss-phase" class="boss-phase">PHASE I</span>
+      </div>
+      <div class="bar-track boss-track"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+      <div class="boss-sub">
+        <span id="boss-hp-txt">320 / 320</span>
+        <span id="boss-stag-txt">STAGGER 0%</span>
+      </div>
+      <div class="bar-track thin"><div id="boss-stag-fill" class="boss-stag-fill"></div></div>
+    </div>
+
+    <div id="top-right">
+      <div class="tool-row">
+        <span id="fps-badge" class="fps-pill">60 FPS</span>
+        <button id="photo-btn" class="tool-btn" title="Photo Mode (P)">📷</button>
+        <button id="mute-btn" class="tool-btn" title="Toggle Sound">🔊</button>
+        <button id="lab-toggle-btn" class="tool-btn accent" title="Graphics Upgrade Lab (G)">✨ Graphics Lab</button>
+      </div>
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="132" height="132"></canvas>
+      </div>
+    </div>
+
+    <div id="toast-banner"></div>
+    <div id="shrine-prompt" class="prompt-pill"></div>
+
+    <div id="action-hints">
+      <span class="hint-chip"><b>Hold F / Click</b> Supernova Pulse</span>
+      <span class="hint-chip"><b>Q / R-Click</b> Sun Dash</span>
+      <span class="hint-chip"><b>Hold Space</b> Sun Glider</span>
+      <span class="hint-chip"><b>P</b> Photo Mode</span>
+      <span class="hint-chip"><b>G</b> Graphics Lab</span>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-joy">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+    </div>
+    <div id="touch-actions">
+      <button id="t-pulse" class="t-btn gold">☀</button>
+      <button id="t-dash" class="t-btn">⚡</button>
+      <button id="t-jump" class="t-btn">▲</button>
+    </div>
+  </div>
+
+  <!-- PHOTO MODE EXIT BAR -->
+  <div id="photo-bar">
+    <span>📷 PHOTO MODE · Drag to Orbit · Press <b>G</b> for Graphics Lab · Press <b>P</b> to Exit</span>
+    <button id="photo-exit-btn" class="btn small primary">Exit Photo Mode</button>
+  </div>
+
+  <!-- GRAPHICS UPGRADE LAB DRAWER -->
+  <aside id="gfx-lab" aria-label="Graphics Upgrade Lab">
+    <div class="lab-head">
+      <div>
+        <div class="lab-kicker">BEFORE → AFTER PIPELINE</div>
+        <h2>Graphics Upgrade Lab</h2>
+      </div>
+      <button id="lab-close-btn" class="tool-btn">✕</button>
+    </div>
+
+    <div class="preset-row">
+      <button id="preset-basic" class="btn small">Stage 0: Basic AI</button>
+      <button id="preset-ultra" class="btn primary small">Stage 6: Full Upgraded</button>
+    </div>
+
+    <div class="lab-section-title">Time of Day &amp; Weather</div>
+    <div class="tod-grid">
+      <button class="tod-btn" data-tod="dawn">🌫 Dawn</button>
+      <button class="tod-btn active" data-tod="golden">☀ Golden</button>
+      <button class="tod-btn" data-tod="noon">🌤 Noon</button>
+      <button class="tod-btn" data-tod="sunset">🌅 Dusk</button>
+      <button class="tod-btn" data-tod="moonlit">🌙 Moonlit</button>
+      <button class="tod-btn" id="rain-toggle-btn">🌧 Rain: OFF</button>
+    </div>
+
+    <div class="lab-section-title">Toggle Visual Upgrades</div>
+    <div class="stage-list">
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage1_lighting" checked>
+        <div>
+          <b>1. Golden-Hour Lighting &amp; Shadows</b>
+          <span>Low sun rim light, 2048px soft PCF shadows &amp; warm lantern pools</span>
+        </div>
+      </label>
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage2_pbr" checked>
+        <div>
+          <b>2. PBR Materials, Vertex AO &amp; Wetness</b>
+          <span>Baked vertex moss/AO, procedural normal/roughness maps &amp; PMREM env</span>
+        </div>
+      </label>
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage3_grass" checked>
+        <div>
+          <b>3. Wind Grass, Butterflies &amp; Koi</b>
+          <span>11,000+ GPU grass tufts with player parting, wildflowers &amp; living fauna</span>
+        </div>
+      </label>
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage4_water" checked>
+        <div>
+          <b>4. Planar Reflections Water &amp; Waterfall</b>
+          <span>Real mirrored lake reflection pass, caustics, shoreline foam &amp; ripples</span>
+        </div>
+      </label>
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage5_atmosphere" checked>
+        <div>
+          <b>5. Volumetric Rays, Fog &amp; ACES Bloom</b>
+          <span>Rayleigh sky dome, depth fog, god rays &amp; multi-pass Gaussian bloom</span>
+        </div>
+      </label>
+      <label class="stage-item">
+        <input type="checkbox" data-stage="stage6_polish" checked>
+        <div>
+          <b>6. Camera Damping &amp; 3-Touch VFX</b>
+          <span>Spring-damped FOV camera + Subject, Light &amp; Ground impact decals</span>
+        </div>
+      </label>
+    </div>
+
+    <div style="margin-top:14px">
+      <button id="lab-photo-btn" class="btn small" style="width:100%">📷 Toggle Photo Mode (P)</button>
+    </div>
+  </aside>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="victory-screen" class="overlay">
+    <div class="title-card">
+      <div class="kicker">THE ECLIPSE COLOSSUS FALLS</div>
+      <h1>DAWN RESTORED</h1>
+      <p class="subtitle" id="victory-stats"></p>
+      <div class="btn-row">
+        <button id="freeroam-btn" class="btn primary big">Continue Exploring</button>
+        <button id="replay-btn" class="btn big">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="load-pill">Sculpting Sunlit Wilds…</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
