@@ -671,6 +671,11 @@ export class SpaceRenderer {
           this.fx2dExplosions.push({ x: ev.x, y: ev.y, r: 18, maxR: Math.min(260, (ev.radius || 260) * 0.7), life: 0.85, maxLife: 0.85, color: '#f43f5e' });
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 14, maxR: ev.radius || 320, life: 0.85, maxLife: 0.85, color: '#fb923c', width: 5 });
         }
+      } else if (ev.type === 'modBurst') {
+        this._shakeAt(ev.x, ev.y, 0.9);
+        this._spawnShockwave(ev.x, ev.y, 0x7dd3fc, ev.radius);
+        this._spawnBurst(ev.x, ev.y, 0x7dd3fc, 30);
+        if (this.mode2d) this.fx2dRings.push({ x: ev.x, y: ev.y, r: 14, maxR: ev.radius, life: 0.6, maxLife: 0.6, color: '#7dd3fc', width: 5 });
       } else if (ev.type === 'empPulse') {
         this._shakeAt(ev.x, ev.y, 1.1);
         this._spawnShockwave(ev.x, ev.y, 0x38bdf8, ev.radius || 340);
@@ -851,6 +856,10 @@ export class SpaceRenderer {
       activeIds.add(pl.id);
       const skin = SHIP_SKINS[pl.skinId] || SHIP_SKINS.default;
       const facColor = FACTIONS[pl.faction]?.color || '#e2e8f0';
+      if (pl.ward) {
+        this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank || 0, pl.still ? 2.6 : SHIP_VIS * 1.5, dt, 1, null, facColor);
+        continue;
+      }
       const rec = this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank || 0, SHIP_VIS, dt, pl.cfg === 2 ? 1.8 : 1.0, skin.primary, skin.accent || facColor);
       rec.group.visible = pl.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
       if (pl.isPro && pl.drones > 0 && state.pilots.length <= 24) {
@@ -949,7 +958,7 @@ export class SpaceRenderer {
       if (!this._inView(box.id, box.x, box.y, activeIds)) continue;
       activeIds.add(box.id);
       const mKey = box.kind === 'cargoBox' ? 'cargo_box' : 'bonus_box';
-      const tint = box.kind === 'palladium' ? '#c084fc' : box.kind === 'pirateBootyBox' ? '#facc15' : null;
+      const tint = box.kind === 'missionBox' ? '#fde047' : box.kind === 'palladium' ? '#c084fc' : box.kind === 'pirateBootyBox' ? '#facc15' : null;
       this._syncEntity(box.id, mKey, box.x, box.y, 0, 0, box.kind === 'palladium' ? 0.85 : 0.95, dt, 1.0, tint, tint);
     }
 
@@ -1110,6 +1119,20 @@ export class SpaceRenderer {
         fx.ring(h.x, h.y, h.r * t, 3.5, c, 0.7, 32);
       }
     }
+    const mark = state.mission?.mark;
+    if (mark) {
+      const calm = state.mission.phase === 'go';
+      const pulse = 0.5 + Math.sin(timeNow * 4) * 0.2;
+      fx.ring(mark.x, mark.y, calm ? 120 : 62, 4, rgb(0xfde047), pulse, 48, 0.05, timeNow * 0.8, timeNow * 0.8 + Math.PI * 1.5);
+      if (calm) fx.ring(mark.x, mark.y, 60 + ((timeNow * 40) % 60), 2.5, rgb(0xfde047), 0.35, 40);
+    }
+    for (const w of state.wake || []) {
+      const k = Math.min(1, w.t / 2.4);
+      fx.dot(w.x, w.y, 26 + (1 - k) * 34, rgb(0xff7a2a), 0.4 * k, 0.05);
+      fx.dot(w.x, w.y, 13 * k + 5, rgb(0xffd08a), 0.55 * k, 0.07);
+    }
+    if (state.modRush > 0 && state.player.alive) fx.ring(state.player.x, state.player.y, 40, 3, rgb(0xc084fc), Math.min(0.8, state.modRush), 32, 0.06, timeNow * 5, timeNow * 5 + 4);
+    if (state.modStill >= 1 && state.mods?.fit.includes('anchor')) fx.ring(state.player.x, state.player.y, 34, 2.5, rgb(0xa3e635), 0.6, 6, 0.06);
     if (state.skirmish) {
       const k = state.skirmish;
       fx.ring(k.x, k.y, 520, 4, rgb(0xfacc15), 0.35 + Math.sin(timeNow * 3) * 0.12, 72, 0.05, timeNow * 0.2, timeNow * 0.2 + Math.PI * 1.7);
@@ -1188,11 +1211,12 @@ export class SpaceRenderer {
       || state.aliens.find((a) => a.id === id) || state.pilots.find((p) => p.id === id));
     const gate = state.gpsDest && MAPS[state.mapId].portals.find((pt) => pt.to === state.gpsRoute[1]);
     const big = dn || lv || state.pilots.find((p) => p.isAceBounty && p.faction !== state.faction)
-      || state.aliens.find((a) => a.typeId === 'singularitas' || a.typeId === 'mindfire' || a.typeId === 'emperor_kristallon');
+      || state.aliens.find((a) => (a.mission && ALIENS[a.typeId]?.isBoss) || a.typeId === 'singularitas' || a.typeId === 'mindfire' || a.typeId === 'emperor_kristallon');
     this._drawPointer(ctx, state, w, h, state.skirmish, '#facc15');
-    this._drawPointer(ctx, state, w, h, gate, '#38bdf8');
+    this._drawPointer(ctx, state, w, h, state.mission?.mark, '#fde047');
+    if (!state.mission?.mark || state.mission.mark.x !== gate?.x) this._drawPointer(ctx, state, w, h, gate, '#38bdf8');
     this._drawPointer(ctx, state, w, h, locked, '#fb7185');
-    if (big && big !== locked) this._drawPointer(ctx, state, w, h, big, '#c084fc');
+    if (big && big !== locked && !state.campaign?.guide) this._drawPointer(ctx, state, w, h, big, '#c084fc');
   }
 
   _drawPointer(ctx, state, w, h, k, color) {
@@ -2148,6 +2172,19 @@ export class SpaceRenderer {
         ctx.lineTo(l.x1, l.y1);
         ctx.stroke();
       }
+    }
+
+    if (state.mission?.mark) {
+      const k = state.mission.mark;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(k.x, k.y, state.mission.phase === 'go' ? 120 : 62, timeNow, timeNow + Math.PI * 1.5); ctx.stroke();
+    }
+    for (const w of state.wake || []) {
+      ctx.globalAlpha = 0.4 * Math.min(1, w.t / 2.4);
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.arc(w.x, w.y, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     // 15b. Enemy bolts, telegraphed strikes, skirmish zone and elite markers

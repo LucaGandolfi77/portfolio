@@ -17,9 +17,11 @@ import {
 } from './encounters.js';
 import { bossSpeed, dismissBrood, dreadnoughtPhase, dreadnoughtSpecial, enterPhase, leviathanPhase, leviathanSpecial } from './bosses.js';
 import { commandMethods, commandState } from './command.js';
+import { campaignMethods, campaignState } from './campaign.js';
+import { modMethods, modState } from './mods.js';
 import { t } from './i18n.js';
 
-const BOSS_HULL = { singularitas: 1.7, mindfire: 2, emperor_kristallon: 2.8 };
+const BOSS_HULL = { singularitas: 1.7, mindfire: 2, emperor_kristallon: 2.8, slag_colossus: 1.7, hollow_herald: 1.7, blighted_matron: 1.7 };
 
 export const SAVE_KEY = 'darkorbit_reborn_save_v1';
 
@@ -121,6 +123,11 @@ export class GameEngine {
       jumpTarget: null,
       jumpOrigin: null,
       ...commandState(faction),
+      campaign: campaignState(),
+      mission: null,
+      radio: null,
+      mods: modState(),
+      wake: [],
       immortalMode: false,
       empLockTimer: 0,
       slowTimer: 0,
@@ -274,6 +281,8 @@ export class GameEngine {
       boosters: s.boosters,
       questsDone: s.questsDone,
       questProgress: s.questProgress,
+      campaign: s.campaign,
+      mods: s.mods,
       redeemedCodes: s.redeemedCodes,
       immortalMode: !!s.immortalMode,
       autoRocket: !!s.autoRocket,
@@ -329,6 +338,9 @@ export class GameEngine {
       immortalMode: !!data.immortalMode,
       autoRocket: !!data.autoRocket,
       ...commandState(data.faction || 'mmo', data.level || 1, data),
+      // Saves from before the campaign skip the lessons and start with chapter one
+      campaign: campaignState(data.campaign || { on: true }),
+      mods: modState(data.mods),
       extraEnergy: data.extraEnergy ?? 20,
       palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
@@ -407,6 +419,7 @@ export class GameEngine {
       * design.dmgMult
       * (1 + (s.skills.fatLaser || 0) * 0.08);
     if (this.hasBooster('dmg', now)) baseLaserDmg *= 1.25;
+    if (s.modStill >= 1 && this.mod('anchor')) maxRange += 80;
 
     const lf4Ratio = cfg.lasers.length ? cfg.lasers.filter((id) => id === 'lf4').length / cfg.lasers.length : 0;
     const beamScale = clamp(
@@ -612,6 +625,8 @@ export class GameEngine {
     s.groupIds = [];
     s.jumpIsHome = false;
     this._gpsArrived(mapId);
+    s.wake = [];
+    this._missionReset();
     if (s.liveEvent) s.liveEvent.placed = false;
     this._populateLiveEvent();
   }
@@ -1643,12 +1658,14 @@ export class GameEngine {
 
   respawnPlayer() {
     const s = this.state;
-    const home = FACTIONS[s.faction].home;
+    // During a chapter the ship comes back at the edge of the same sector, not across the map
+    const story = s.level >= (this.currentChapter()?.level || 99) && this.storyTruce();
+    const home = story ? s.mapId : FACTIONS[s.faction].home;
     s.event = null;
     this.buildMapEntities(home);
     this.reclampPlayerVitals(true);
-    this.toast(`🏠 Respawned at ${mapCode(home)} Home Base — Hull & Shields repaired!`);
-    this.log(`Respawned at ${mapCode(home)} Home Base with full repairs.`, FACTIONS[s.faction]?.color || '#38bdf8');
+    this.toast(this.tr('respawned', { map: mapCode(home) }));
+    this.log(this.tr('respawned', { map: mapCode(home) }), FACTIONS[s.faction]?.color || '#38bdf8');
   }
 
   // --- Economy, Hangar, Shop, Refinery, Orbital Works, Events ---
@@ -2182,7 +2199,7 @@ export class GameEngine {
       if (bd < 42) {
         s.boxes.splice(i, 1);
         this.collectBox(b);
-        if (!m.isGate && !m.isJackpot && b.kind !== 'palladium') this.spawnBonusBox();
+        if (!m.isGate && !m.isJackpot && b.kind !== 'palladium' && b.kind !== 'missionBox') this.spawnBonusBox();
       } else if (bd < 145) {
         const pull = Math.min(bd, 280 * dt);
         b.x += ((p.x - b.x) / bd) * pull;
@@ -2262,6 +2279,8 @@ export class GameEngine {
     this.updatePet(dt);
     this.updateMines(dt);
     this.updateCbs(dt);
+    this._tickMods(dt);
+    this.updateCampaign(dt);
     this.updateCometBall(dt);
     this.updateAliens(dt, m);
     this.updatePilotTransit(dt);
@@ -2716,7 +2735,9 @@ export class GameEngine {
       alien.shield -= drained;
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
-    this.damageAlien(alien, dmg, 'laser', st.shieldBypass);
+    const shot = this._modShot(dmg, st.shieldBypass);
+    this.damageAlien(alien, shot.dmg, 'laser', shot.bypass);
+    this._modBounce(alien, shot.dmg, ammo.color);
     this._emitPlayerLasers(alien.x, alien.y, ammo.color, st.beamScale, ammo.id);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
@@ -2730,7 +2751,9 @@ export class GameEngine {
       rival.shield -= drained;
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
-    this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
+    const shot = this._modShot(dmg, st.shieldBypass);
+    this.damageRivalPilot(rival, shot.dmg, 'laser', shot.bypass);
+    this._modBounce(rival, shot.dmg, ammo.color);
     this._emitPlayerLasers(rival.x, rival.y, ammo.color, st.beamScale, ammo.id);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
@@ -2740,10 +2763,12 @@ export class GameEngine {
     if (attacker) alien.foeId = attacker.id;
     else {
       alien.playerDmg = (alien.playerDmg || 0) + rawDmg;
+      alien.angryT = 4.5;
     }
+    if (alien.hp <= 0) return; // already falling: a bounce or a blast came first
     let rem = rawDmg;
     if (alien.shield > 0) {
-      const absorbRatio = clamp(0.7 - bypass, 0.2, 0.7);
+      const absorbRatio = clamp(0.7 - bypass, bypass >= 0.7 ? 0 : 0.2, 0.7);
       const absorbed = Math.min(alien.shield, Math.round(rem * absorbRatio));
       alien.shield -= absorbed;
       rem -= absorbed;
@@ -2829,6 +2854,8 @@ export class GameEngine {
       this.registerKill();
       s.questProgress.kill[def.id] = (s.questProgress.kill[def.id] || 0) + 1;
       this.recordBountyProgress('alien');
+      this._modKill(alien);
+      this._dropModule(alien, def);
       if (def.isBoss || def.id === 'cubikon' || def.id === 'battleray') this.recordBountyProgress('boss');
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size, unit: alien.id });
@@ -2862,7 +2889,7 @@ export class GameEngine {
       if (alien.typeId === 'cubikon' && !m.isGate && !m.isJackpot && alien.homeX != null) {
         // Respawn Brood Spire nest after kill on regular maps
         this.spawnCubikonNest(alien.homeX, alien.homeY);
-      } else if (!m.isGate && !def.isBoss && !alien.ambush && alien.typeId !== 'protegit' && m.aliens.length) {
+      } else if (!m.isGate && !def.isBoss && !alien.ambush && !alien.mission && alien.typeId !== 'protegit' && m.aliens.length) {
         const p = s.player;
         const mates = s.aliens.filter((a) => a.packId && !a.ambush && a.mode === 'idle' && dist(a.homeX, a.homeY, p.x, p.y) > 1200
           && s.aliens.filter((o) => o.packId === a.packId).length < 4);
@@ -2914,6 +2941,7 @@ export class GameEngine {
       s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
       this.addXp(Math.round(rival.xp * secBonus));
       this.recordBountyProgress('pilot');
+      this._modKill(rival);
       this.pushKillFeed(s.callsign, s.faction, rival.baseName, rival.faction, src === 'rocket' ? '🚀' : src === 'nuke' ? '☢️' : '⚡');
       this._claimWanted(rival);
       if (rival.isAceBounty) {
@@ -2955,7 +2983,10 @@ export class GameEngine {
       p.shield -= absorbed;
       rem -= absorbed;
       this.emit('shieldHit', { x: p.x, y: p.y });
-      if (p.shield <= 0) this.emit('shieldBreak', { x: p.x, y: p.y, size: 32 });
+      if (p.shield <= 0) {
+        this.emit('shieldBreak', { x: p.x, y: p.y, size: 32 });
+        s.modBurst = true; // goes off once this frame's hits are settled
+      }
     }
     p.hp -= rem;
     this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ef4444' });
@@ -2997,6 +3028,11 @@ export class GameEngine {
       if (MAPS[s.mapId]?.palladiumField) {
         this.spawnHalciteCrystal();
       }
+      this.emit('pickup', { x: box.x, y: box.y });
+      return;
+    }
+    if (box.kind === 'missionBox') {
+      this.onMissionBox();
       this.emit('pickup', { x: box.x, y: box.y });
       return;
     }
@@ -3062,6 +3098,8 @@ export class GameEngine {
       a.attackAnim = Math.max(0, a.attackAnim - dt);
       if (a.protegitCd > 0) a.protegitCd = Math.max(0, a.protegitCd - dt);
       if (a.lastHitTimer != null) a.lastHitTimer += dt;
+      if (a.angryT > 0) a.angryT -= dt;
+      if (a.runner) { this.updateRunner(a, dt); continue; }
 
       // Brood Spire slow hover patrol + out-of-combat shield regen (classic)
       if (a.typeId === 'cubikon') {
@@ -3135,6 +3173,7 @@ export class GameEngine {
 
     for (const pl of [...s.pilots]) {
       if (!s.pilots.includes(pl)) continue;
+      if (pl.ward) { this.updateWard(pl, dt); continue; }
       pl.fireCd = Math.max(0, pl.fireCd - dt);
       pl.rocketCd = Math.max(0, pl.rocketCd - dt);
       pl.hellstormCd = Math.max(0, (pl.hellstormCd || 0) - dt);
@@ -3491,7 +3530,7 @@ export class GameEngine {
       this._pilotKill(attacker, target);
       this.emit('explosion', { x: target.x, y: target.y, size: 34, unit: target.id });
       const m = MAPS[s.mapId];
-      if (!m.isGate && !m.isJackpot && !target.skirmish) {
+      if (!m.isGate && !m.isJackpot && !target.skirmish && !target.ward) {
         this._schedulePilotBaseRespawn(target, s.mapId);
       }
     }
@@ -3789,4 +3828,4 @@ export class GameEngine {
   }
 }
 
-Object.assign(GameEngine.prototype, commandMethods);
+Object.assign(GameEngine.prototype, commandMethods, campaignMethods, modMethods);

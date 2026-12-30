@@ -192,7 +192,7 @@ export const commandMethods = {
     }
     const worth = (p) => (p.shipId === 'aegis' ? 100 : 0) + (p.isPro ? 40 : 0);
     const allies = s.pilots
-      .filter((p) => p.faction === s.faction && p.aiState !== 'repairing_at_base' && p.aiState !== 'returning_to_portal')
+      .filter((p) => p.faction === s.faction && !p.ward && p.aiState !== 'repairing_at_base' && p.aiState !== 'returning_to_portal')
       .sort((a, b) => worth(b) - worth(a))
       .slice(0, SQUAD_MAX);
     if (!allies.length) {
@@ -210,7 +210,7 @@ export const commandMethods = {
     const s = this.state;
     const counts = { mmo: 0, eic: 0, vru: 0 };
     if (s.player.alive) counts[s.faction] += 1;
-    for (const p of s.pilots) if (counts[p.faction] != null) counts[p.faction] += 1;
+    for (const p of s.pilots) if (counts[p.faction] != null && !p.ward) counts[p.faction] += 1;
     return counts;
   },
 
@@ -471,7 +471,7 @@ export const commandMethods = {
         }
         s.liveEvent = null;
       }
-    } else if (!m.isGate && !m.isJackpot) {
+    } else if (!m.isGate && !m.isJackpot && !this.storyQuiet()) {
       s.liveEventCd -= dt;
       if (s.liveEventCd <= 0) this.triggerLiveEvent();
     }

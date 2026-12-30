@@ -502,3 +502,41 @@ body:not(.touch) .ammo-btn { padding-left: 14px; }
   .action-bar .act-btn, .action-tray .act-btn { width: min(54px, calc((100vw - 64px) / 6)); min-width: 0; height: 50px; }
   .ammo-btn { min-height: 36px; }
 }
+
+/* Story card, radio and modules */
+.mission-card { border-color: rgba(253, 224, 71, 0.45); display: grid; gap: 4px; }
+.mission-card.hidden, .radio-card.hidden { display: none; }
+.mission-card small { color: #fde047; font-weight: 700; }
+.mission-title { font-size: 0.86rem; display: flex; align-items: center; gap: 5px; }
+.mission-title .ico { width: 15px; height: 15px; color: #fde047; }
+.mission-text { margin: 0; line-height: 1.35; font-size: 0.76rem; }
+.mission-card .mini-btn { justify-self: start; min-height: 30px; }
+.mini-bar.ward b { background: #4ade80; }
+.mini-bar.ward.low b { background: #f43f5e; }
+body.in-guide #bountyCard, body.in-guide #radarCard, body.in-guide #liveBar { display: none; }
+.radio-card {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 176px);
+  width: min(480px, 88vw); display: flex; gap: 12px; align-items: center; padding: 10px 14px; pointer-events: none;
+}
+.radio-card p { margin: 3px 0 0; font-size: 0.86rem; line-height: 1.4; }
+.radio-card small { color: var(--muted); font-size: 0.7rem; }
+.radio-face { flex: none; width: 42px; height: 42px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; }
+.radio-face .ico { width: 24px; height: 24px; animation: radio-talk 0.5s ease-in-out infinite alternate; }
+@keyframes radio-talk { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .radio-face .ico { animation: none; } }
+.module-panel { display: grid; gap: 6px; }
+.module-panel p { margin: 0; }
+.module-card strong { display: flex; gap: 6px; align-items: center; color: var(--mod); }
+.module-card strong .ico { width: 20px; height: 20px; }
+.module-card.on { border-color: var(--mod); }
+@media (max-width: 640px) {
+  body.in-story #bountyCard { display: none; }
+  .mission-card { width: 176px; }
+  .mission-text { font-size: 0.7rem; }
+  .radio-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 262px); padding: 7px 10px; gap: 8px; }
+  .radio-card p { font-size: 0.76rem; }
+  .radio-card small { display: none; }
+  .radio-face { width: 32px; height: 32px; }
+}
+/* Low windows: the story card keeps its place, the radar stays on the minimap */
+@media (max-height: 680px) { body.in-story #radarCard, body.in-story #bountyCard { display: none; } }

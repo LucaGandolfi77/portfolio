@@ -85,6 +85,70 @@ test.describe('desktop', () => {
     await page.evaluate(() => window.__game.renderer.setMode2D(true));
     expect((await kill()).gone).toBe(true);
   });
+
+  test('lessons start on launch, answer to play, and can be skipped', async ({ page }) => {
+    await launch(page);
+    await expect(page.locator('#missionCard')).toContainText('Lesson 1 of 7');
+    await expect(page.locator('#radioCard')).toBeVisible();
+    await expect(page.locator('#bountyCard')).toBeHidden();
+    await page.keyboard.down('KeyD');
+    await expect(page.locator('#missionCard')).toContainText('Lesson 2 of 7', { timeout: 30000 });
+    await page.keyboard.up('KeyD');
+    await page.locator('[data-cmd="skipGuide"]').click();
+    await expect(page.locator('#missionCard')).toContainText('Chapter 1 of 6');
+    // The first module is already aboard: fit it in the hangar
+    await page.locator('#btnCommand').click();
+    await page.locator('[data-mod="prism"]').click();
+    await expect(page.locator('[data-mod="prism"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => window.__game.engine.state.mods.fit)).toEqual(['prism']);
+  });
+
+  test('a save from before the campaign resumes at chapter one', async ({ page }) => {
+    await launch(page);
+    await page.evaluate(() => {
+      const d = JSON.parse(window.__game.engine.serialize());
+      delete d.campaign;
+      delete d.mods;
+      localStorage.setItem('darkorbit_reborn_save_v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await page.locator('#btnResume').click();
+    await expect(page.locator('#missionCard')).toContainText('Chapter 1 of 6');
+  });
+
+  test('every kind of mission draws without errors, in 3D and 2D, with all modules', async ({ page }) => {
+    await launch(page);
+    await page.evaluate(() => {
+      const { engine: e } = window.__game;
+      e.skipGuide();
+      for (const id of ['prism', 'coil', 'veil', 'wake', 'heart', 'skip', 'nest', 'anchor']) e.state.mods.owned[id] = 3;
+    });
+    for (const [ch, step, fit] of [[0, 0, ['prism', 'nest']], [1, 0, ['wake', 'veil']], [2, 0, ['coil', 'heart']], [3, 0, ['skip', 'anchor']], [5, 0, ['prism', 'coil']]]) {
+      const phase = await page.evaluate(async ([c, i, f]) => {
+        const { engine: e, renderer: r, updateHUD } = window.__game;
+        const s = e.state;
+        s.level = 6;
+        s.mods.fit = f;
+        Object.assign(s.campaign, { ch: c, step: i });
+        e.buildMapEntities(e.missionMap());
+        const m = e._point(e.currentStep().at);
+        Object.assign(s.player, { x: m.x - 60, y: m.y + 60 });
+        const frames = async (n) => { for (let k = 0; k < n; k++) await new Promise((ok) => requestAnimationFrame(ok)); };
+        await frames(6);
+        const seen = s.mission.phase;
+        e.quickAttack();
+        s.modBurst = true;
+        s.wake.push({ x: s.player.x, y: s.player.y, t: 2 });
+        r.setMode2D(true);
+        await frames(4);
+        r.setMode2D(false);
+        await frames(4);
+        updateHUD();
+        return seen;
+      }, [ch, step, fit]);
+      expect(phase).toBe('live');
+    }
+  });
 });
 
 test.describe('phone', () => {
@@ -100,6 +164,17 @@ test.describe('phone', () => {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
     }
+  });
+
+  test('the story card and radio leave the controls free', async ({ page }) => {
+    await launch(page);
+    await expect(page.locator('#radioCard')).toBeVisible();
+    const box = (id) => page.locator(id).boundingBox();
+    const [card, radio, attack, bar] = [await box('#missionCard'), await box('#radioCard'), await box('#btnQuickAttack'), await box('.hud-bottom')];
+    expect(card.x + card.width).toBeLessThan(260);
+    expect(radio.y).toBeGreaterThan(card.y + card.height);
+    expect(radio.y + radio.height).toBeLessThanOrEqual(attack.y);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(780);
   });
 
   test('the options lead back to the site', async ({ page }) => {

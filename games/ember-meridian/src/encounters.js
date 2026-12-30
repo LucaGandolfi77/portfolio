@@ -78,6 +78,8 @@ export function updateHazards(engine, dt) {
 function rewardDodge(engine) {
   const p = engine.state.player;
   p.energy = Math.min(p.maxEnergy, p.energy + 18);
+  if (engine.mod('skip')) engine.state.modRush = 5;
+  engine.onDodge();
   engine.emit('dmgNum', { x: p.x, y: p.y - 20, amount: engine.tr('dodge'), color: '#4ade80' });
 }
 
@@ -192,7 +194,7 @@ export function onPackKill(engine, a, credited, credits) {
 export function updateDirector(engine, dt, m, bounds) {
   const s = engine.state;
   const p = s.player;
-  if (m.isGate || m.isJackpot || s.event) return;
+  if (m.isGate || m.isJackpot || s.event || engine.storyQuiet()) return;
   const d = s.director;
   d.cd = Math.max(0, d.cd - dt);
 
