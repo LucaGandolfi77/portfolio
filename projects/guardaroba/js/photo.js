@@ -59,7 +59,9 @@ export async function process(photo, key, path) {
   return { ...(await finish(rgba, alpha, path)), sure: frail ? Math.min(0.4, r.confidence) : r.confidence, kind: r.best.kind, ms: r.ms };
 }
 /** Ways out when the automatic choice is wrong: the runners-up, recomputed on demand. */
-export async function choices(photo, key) { const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key); free(c); return { rgba, list: [r.best, ...r.others].map((o) => alphaFrom(o.logits, r, rgba)) }; }
+export async function choices(photo, key) { const c = await toCanvas(photo), rgba = rgbaOf(c), r = await cut.auto(c, key); free(c); 
+  // an alternative that keeps a few crumbs is no alternative
+  const all = [r.best, ...r.others].map((o) => alphaFrom(o.logits, r, rgba)); return { rgba, list: all.filter((a, i) => !i || a.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) > a.length * 0.02) }; }
 /** Points in 0..1 of the photo, l: 1 = this, 0 = not this. */
 export async function tapped(c, rgba, key, points) {
   const r = await cut.tap(c, key, points.map((p) => ({ nx: p.x, ny: p.y, l: p.l }))); let b = 0, v = -1e9;

@@ -102,14 +102,16 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
   }
   const H = smooth(half, 3), topN = 12, sT = tip(-1), hemDip = 1.1, sheets = A.open > 0.02 ? [-1, 1] : [0], torso = image(dst.w, dst.h); // an open jacket is two halves
   for (const side of sheets) {
+  // a wide neckline rests on the shoulders: inside it the cloth must not climb the neck
+  const hole = p.neL ? clamp(Math.min(p.mid - p.neL.x, p.neR.x - p.mid) / Math.max(1, (p.shoR.x - p.shoL.x) / 2), 0, 0.8) * tipX : 0, brim = body.topAt(clamp(hole, Math.max(L.neck + 0.6, 1), L.sh - 1.2)) + lift;
   const cols = side ? 14 : 25, G = []; let rows = 0; const at = (c) => (side ? side * (c / (cols - 1)) : (c / (cols - 1)) * 2 - 1), move = (u, k) => (side ? side * (A.open * 0.42 * k + (1 - A.open * 0.42 * k) * Math.abs(u)) : u);
   for (let i = 0; i < topN; i++, rows++) for (let c = 0; c < cols; c++) { // shoulders: top edge -> armpit line
     const u = at(c), t = i / (topN - 1), s = (side || u) < 0 ? -1 : 1, a = Math.abs(u), U = move(u, 0.25 + 0.75 * t), sho = p[`sho${S(s)}`], pit = p[`pit${S(s)}`];
-    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = pit.y, tx = U * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6);
+    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = lerp(p.pitL.y, p.pitR.y, clamp((xb - p.pitL.x) / flat, 0, 1)), tx = U * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6, brim);
     const flatTop = lerp(ty, sT.y, a ** 6); G.push(V(lerp(tx, U * pitX, ss(t)), lerp(flatTop, pitY, t), lerp(xt, xb, t), lerp(yt - 1.5 * (1 - t), yb, t), lerp(1.03 - 0.03 * u, round(u, 0.30), t ** 3)));
   }
   for (let i = 1; i < N; i++, rows++) for (let c = 0; c < cols; c++) {
-    const u = at(c), t = i / (N - 1), [a, b, y] = src[i], over = 1.012; G.push(V(move(u, 1 + 0.25 * t) * lerp(pitX, H[i], ss(t * 5)), lerp(pitY, hemY, t) - hemDip * (1 - u * u) * t, (a + b) / 2 + (u * (b - a) * over) / 2, y, round(u, 0.30)));
+    const u = at(c), t = i / (N - 1), [a, b, y] = src[i], over = 1.012; G.push(V(move(u, 1 + 0.25 * t) * lerp(pitX, H[i], ss(t * 5)), lerp(pitY, hemY, t) - hemDip * (1 - u * u) * t, (a + b) / 2 + (u * (b - a) * over) / 2, y + (u * lerp(p.pitR.y - p.pitL.y, p.hemR.y - p.hemL.y, t)) / 2, round(u, 0.30)));
   }
   drawGrid(torso, tex, G, rows, cols);
   }
@@ -129,7 +131,7 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
     }
   }
   for (let i = 0; i < dst.d.length; i += 4) { const a = torso.d[i + 3]; if (!a) continue; const f = a / 255, b = (dst.d[i + 3] / 255) * (1 - f), t = f + b; for (let c = 0; c < 3; c++) dst.d[i + c] = (torso.d[i + c] * f + dst.d[i + c] * b) / t; dst.d[i + 3] = t * 255; }
-  if (p.sleeves) coverShoulders(dst, body, V, A, pitY - 3, L.sh * 0.6);
+  if (p.sleeves && Math.hypot(A.dx || 0, A.dy || 0) < 1.5) coverShoulders(dst, body, V, A, pitY - 3, L.sh * 0.6);
 }
 
 /** Where the round of the shoulder still shows past the cloth, the cloth is continued over it (mirrored from its own edge). */
