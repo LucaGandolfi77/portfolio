@@ -5,7 +5,7 @@ const engine = process.argv[2] || 'chromium', out = process.argv[4], part = proc
 let srv = await serve(); const port = srv.address().port, url = `http://127.0.0.1:${port}/games/laguna/`;
 const b = await pw()[engine].launch(engine === 'chromium' ? { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] } : {});
 const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: 'it-IT' }), p = await cx.newPage(), errors = []; p.setDefaultTimeout(8000);
-p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !srv.gone) errors.push(m.text()); });
+p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !srv.gone) { errors.push(m.text()); log('console:', m.text().slice(0, 120), m.location().url.slice(0, 80)); } });
 const ev = (f, a) => p.evaluate(f, a), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a); let shots = 0;
 const shot = async (n) => { if (out) await p.screenshot({ path: path.join(out, `${engine}-${String(shots++).padStart(2, '0')}-${n}.jpg`), type: 'jpeg', quality: 84 }); };
 const st = () => ev(() => { const g = __laguna, s = g.sim.s; return { step: g.sim.step, day: s.day, phase: s.phase, level: s.level, bottles: s.bottles.length, inv: s.inv, knots: s.knots, journal: Object.keys(s.journal), panel: !!g.ui.panel, talk: !!g.ui.talk, can: g.sim.canTurn(), arcs: s.arcs, placed: s.placed.length, known: s.known.length, x: s.player.x, z: s.player.z, inn: s.player.in }; });
