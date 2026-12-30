@@ -266,6 +266,8 @@ export async function autoCut(rgbaGrid, w, h, ask) {
   }
   if (bg.parts.length) { const l = new Float32Array(w * h); for (let i = 0; i < l.length; i++) l[i] = bg.mask[i] ? 6 : -6; add('colour', l, 0.8); }
   all.sort((a, b) => b.score - a.score);
+  // the middle of the photo may fall between two legs or two shoes: a tiny result asks again, a little to each side
+  if (all[0].e.area < 0.06) { for (const x of [0.36, 0.64]) { const r = await ask([{ x: w * x, y: h * 0.42, l: 1 }]); r.masks.forEach((m, i) => add('aside', m, r.scores[i])); } all.sort((a, b) => b.score - a.score); }
   let best = wholeOf(all[0], all);
   const twin = await findTwin(best, lab, w, h, ask);
   if (twin) { const before = best; add('pair', twin, best.sam); best = all.pop(); best.sure = confidence(before, all); all.unshift(best); }
