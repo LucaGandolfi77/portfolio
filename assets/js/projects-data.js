@@ -68,7 +68,7 @@ const PROJECTS_DATA = [
   {
     "id": "tiny-local-ai",
     "title": "Tiny Local AI",
-    "description": "Chat AI con modelli VERIFICATI contro Hugging Face e WebLLM (2026): Transformers.js con TinyStories 1M/3M, SmolLM2 135M/360M Instruct, Gemma 3 270M, LFM 2.5, Qwen 3/3.5 e Llama/Phi su WebGPU con fallback WASM — zero chiavi, zero server. Verifica modelli live, capability detection, chat multiple con export, streaming OpenRouter, WebLLM e backend avanzati, interfaccia liquid glass, EN/IT, PWA offline.",
+    "description": "Chat AI con modelli VERIFICATI contro Hugging Face, WebLLM 0.2.89 e OpenRouter (2026): Transformers.js 4.4 con SmolLM2, Gemma 3, LFM 2.5/3, Qwen 3/3.5 e Phi su WebGPU o WASM, WebLLM con requisiti shader-f16 reali, modelli gratuiti OpenRouter scoperti live e server locale Ollama opzionale. Verifica modelli reale, capability detection, streaming e Stop, chat multiple con export, interfaccia liquid glass, EN/IT, PWA offline.",
     "href": "projects/tiny-ai/index.html",
     "emoji": "🤖",
     "badge": "Local AI",
@@ -108,6 +108,15 @@ const PROJECTS_DATA = [
     "href": "projects/seconds-distance/index.html",
     "emoji": "⏱️",
     "badge": "Calculator",
+    "badgeColor": "#00d4ff"
+  },
+  {
+    "id": "soundscape-studio",
+    "title": "Soundscape Studio 3D — Ambient Atelier",
+    "description": "Atelier ambientale procedurale in stile Liquid Glass: diorama 3D Blender con 6 zone sonore, mixer a 6 layer sintetizzati con Web Audio API, 8 preset, mix salvabili, timer Pomodoro, EN/IT, PWA offline e zero file audio.",
+    "href": "projects/soundscape-studio/index.html",
+    "emoji": "🎧",
+    "badge": "Audio",
     "badgeColor": "#00d4ff"
   },
   {
@@ -256,8 +265,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "people-simulator",
-    "title": "People Simulator",
-    "description": "Simulatore agent-based di una giornata negli USA: 3 coorti con transizioni Markov orarie, eventi (neve, caldo, festività, blackout), metriche emergenti (felicità, traffico, energia, produttività), mappa coropleta con zoom, confronto tra stati, timeline 24h e scenario editor. Mappa e dati vendoriati: funziona offline. EN/IT, PWA, zero CDN.",
+    "title": "People Simulator 3D",
+    "description": "Osservatorio vivo di una giornata negli USA in stile Liquid Glass: mappa 3D Blender di 51 stati con altezza per popolazione e colori per attività, 3 coorti, 13 attività, 6 eventi, metriche, timeline 24h, confronto tra stati, preferiti e scenari. EN/IT, PWA offline, zero CDN.",
     "href": "projects/people-simulator/index.html",
     "emoji": "👥",
     "badge": "Data",
@@ -346,8 +355,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "crochet-simulator",
-    "title": "Crochet Simulator",
-    "description": "Interactive crochet learning tool.",
+    "title": "Crochet Studio 3D",
+    "description": "Guided crochet stitches in a Blender-built 3D atelier and a cozy rhythm practice game: 7 stitches, 25 interactive steps, 3 game modes, EN/IT, offline PWA.",
     "href": "projects/croquet/index.html",
     "emoji": "🧶",
     "badge": "Sim",
@@ -373,8 +382,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "royal-derby-sim",
-    "title": "Royal Derby Sim",
-    "description": "The Royal Derby — Tartan Meeting: corse ippiche britanniche in stile tartan con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con ritratti e cavalli 3D modellati in Blender, fotofinish con tribuna tartan, classifica stagionale, audio, export PNG, IT/EN e PWA offline.",
+    "title": "The Royal Derby — Liquid Glass Meeting",
+    "description": "The Royal Derby — Liquid Glass Meeting: corse ippiche britanniche in vetro con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con ritratti e cavalli modellati in Blender, fotofinish 3D Three.js con orbita libera, classifica stagionale, audio, export PNG, IT/EN e PWA offline.",
     "href": "projects/horse-simulator/index.html",
     "emoji": "🏇",
     "badge": "Sim · 3D",
@@ -490,11 +499,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "genetic-art",
-    "title": "Genetic Art — Evoluzione Artistica",
-    "description": "Disegna creature bioluminescenti e falli evolvere: crossover, mutazioni, fitness che impara il tuo gusto, albero genealogico 3D, diorama e suoni. Three.js + algoritmi genetici puri.",
-    "href": "projects/genetic-art/legacy-genetic-art.html",
+    "title": "Genetic Art — Liquid Glass Biolab",
+    "description": "Laboratorio di evoluzione artistica in vetro liquido: modello 3D Blender Helix Core con turntable, genoma 24×12, crossover e mutazioni, fitness che impara dai tuoi like, 5 modalità 3D (Evoluzione, Genealogia, Confronto con spettrogramma, Diorama, Dettaglio), disegno semi, export PNG/SVG/JSON, link condivisibile, audio generativo, tema chiaro/scuro, EN/IT e PWA offline con Three.js r170 locale.",
+    "href": "projects/genetic-art/index.html",
     "emoji": "🧬",
-    "badge": "GA / Three.js",
+    "badge": "GA / Blender · Three.js",
     "badgeColor": "#00ffd0"
   },
   {
@@ -526,8 +535,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "alcohol-tracker",
-    "title": "🍺 AlcoTracker — Tasso Alcolemico",
-    "description": "Stima il tasso alcolemico con un modello a due compartimenti (assorbimento gastrico + eliminazione epatica) e la formula di Watson per l'acqua corporea: sesso, peso, altezza ed età. Aggiungi bevande e pasti con l'orario e il grafico mostra la curva alcolica con picco, tempo per tornare sotto il limite di 0.5 g/L e ora in cui sarai sobrio. Il pasto rallenta l'assorbimento dell'alcol ancora nello stomaco, abbassa e ritarda il picco, ma non accelera lo smaltimento. Doppia visuale: dashboard con grafico interattivo e timeline zoomabile (24/12/6/3 h) dove trascini cibo e bevande sull'orario, con ⭐ preferiti e selezione degli elementi. Metabolismo regolabile (0.10/0.15/0.20 g/L/h), unità alcoliche, PWA offline, ottimizzato per iPhone. ⚠️ Vietato ai minori di 18 anni.",
+    "title": "🍺 AlcoTracker 3D — Tasso Alcolemico",
+    "description": "Stima del tasso alcolemico con bicchiere 3D modellato in Blender e animato in Three.js: modello Widmark-Watson event-aware (picco, incroci, limite 0.5/0.0 g/L, pasti, bevande future), grafico interattivo, timeline drag & drop, bevande personalizzate, preferiti, backup JSON, IT/EN e PWA offline. Vietato ai minori di 18 anni; non sostituisce un etilometro.",
     "href": "projects/alcohol-tracker/index.html",
     "emoji": "🍺",
     "badge": "Health / Tool",

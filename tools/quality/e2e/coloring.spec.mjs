@@ -3,6 +3,13 @@ import { expect, test } from '@playwright/test';
 
 const APP = '/projects/coloring/';
 
+test.describe.configure({ mode: 'serial', timeout: 60000 });
+
+async function openApp(page) {
+  await page.goto(APP);
+  await page.waitForFunction(() => window.__coloring && window.__coloring.getState().restored);
+}
+
 async function canvasPixel(page, x, y) {
   return page.locator('#c').evaluate((canvas, [px, py]) => {
     const data = canvas.getContext('2d').getImageData(px, py, 1, 1).data;
@@ -55,7 +62,7 @@ test.describe('Coloring Studio', () => {
   test('colors a template, undoes/redoes and exports PNG', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(APP);
+    await openApp(page);
     await expect(page.locator('h1')).toHaveText('Coloring Studio');
     await expect(page.locator('.coloring-tplitem')).toHaveCount(72);
 
@@ -95,6 +102,15 @@ test.describe('Coloring Studio', () => {
     await setRange(page, '#tolR', 48);
     await expect(page.locator('#tolV')).toHaveText('48');
 
+    // Eyedropper picks the colour from a painted area.
+    await page.click('.coloring-swatch[data-color="#00d4ff"]');
+    await page.click('[data-tool="eyedropper"]');
+    await expect(page.locator('[data-tool="eyedropper"]')).toHaveAttribute('aria-pressed', 'true');
+    await clickCanvas(page, 0.5, 0.3);
+    await expect.poll(() => page.evaluate(() => window.__coloring.getState().color)).toBe('#e63946');
+    await page.click('[data-tool="fill"]');
+    await page.click('.coloring-swatch[data-color="#3a86ff"]');
+
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.click('#saveBtn')
@@ -115,7 +131,7 @@ test.describe('Coloring Studio', () => {
   });
 
   test('browses templates, favorites, switches language and outlines a photo', async ({ page }) => {
-    await page.goto(APP);
+    await openApp(page);
     await page.selectOption('#tplCategory', 'Animals');
     await expect(page.locator('.coloring-tplitem')).toHaveCount(16);
     await page.fill('#tplSearch', 'dog');
@@ -147,7 +163,7 @@ test.describe('Coloring Studio', () => {
     await page.click('.pf-shell__menu-btn');
     await page.selectOption('[data-lang-select]', 'it');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.coloring-kicker')).toContainText('Studio Blender');
+    await expect(page.locator('.coloring-kicker')).toContainText('Blender');
     await expect(page.locator('[data-tool="fill"] .coloring-tool__label')).toHaveText('Riempimento');
     const animalOption = await page.locator('#tplCategory option[value="Animals"]').textContent();
     expect(animalOption).toBe('Animali');
@@ -184,8 +200,45 @@ test.describe('Coloring Studio', () => {
     await expect(page.locator('#currentName')).toHaveText('Cuore');
   });
 
+  test('autosave restores the artwork and photo after reload', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openApp(page);
+    await page.click('.coloring-tpl[data-tpl="heart"]');
+    await expect(page.locator('#currentName')).toHaveText('Heart');
+    await page.click('.coloring-swatch[data-color="#06d6a0"]');
+    await clickCanvas(page, 0.5, 0.45);
+    const painted = await canvasPixel(page, 500, 450);
+    expect(painted[1]).toBeGreaterThan(150);
+    await expect.poll(() => page.evaluate(() => window.__coloring.getState().saveStatus), { timeout: 5000 }).toBe('saved');
+    await expect(page.locator('#saveChip')).toHaveAttribute('data-state', 'saved');
+    await page.waitForTimeout(1100);
+    await expect(page.locator('#saveChip')).toHaveAttribute('data-state', 'saved');
+    await page.reload();
+    await page.waitForFunction(() => window.__coloring?.getState().restored);
+    await expect(page.locator('#currentName')).toHaveText('Heart');
+    const restored = await canvasPixel(page, 500, 450);
+    expect(restored[1]).toBeGreaterThan(150);
+    expect(restored[0]).toBeLessThan(150);
+
+    // Photo + outline mode survive a reload through the stored blob.
+    const photo = await makePhotoBuffer(page);
+    await page.setInputFiles('#fileInput', { name: 'atelier-photo.png', mimeType: 'image/png', buffer: photo });
+    await expect(page.locator('#photoGroup')).toBeVisible();
+    await page.click('[data-pmode="edges"]');
+    await expect.poll(() => page.evaluate(() => window.__coloring.getState().saveStatus), { timeout: 5000 }).toBe('saved');
+    await page.waitForTimeout(1100);
+    await expect(page.locator('#saveChip')).toHaveAttribute('data-state', 'saved');
+    await page.reload();
+    await page.waitForFunction(() => window.__coloring?.getState().restored);
+    await expect(page.locator('#photoGroup')).toBeVisible();
+    await expect(page.locator('#currentName')).toHaveText('Photo');
+    expect(await page.evaluate(() => window.__coloring.getState().photoMode)).toBe('edges');
+    expect(errors).toEqual([]);
+  });
+
   test('mobile layout has no overflow and readable controls', async ({ page }) => {
-    await page.goto(APP);
+    await openApp(page);
     const metrics = await page.evaluate(() => {
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
       const style = (selector) => getComputedStyle(document.querySelector(selector));
@@ -214,27 +267,39 @@ test.describe('Coloring Studio', () => {
     expect(metrics.swatchHeight).toBeGreaterThanOrEqual(44);
   });
 
-  test('Blender glass studio rotates on desktop and falls back to a still', async ({ page }) => {
-    await page.goto(APP);
-    await expect(page.locator('#sceneModel')).toBeVisible();
+  test('Color Atelier Mk II rotates/recolors on desktop and falls back on mobile', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openApp(page);
     const fine = await page.evaluate(
       () => window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900
     );
     if (fine) {
-      await expect(page.locator('#sceneStage')).toHaveAttribute('data-turntable', 'on', { timeout: 15000 });
-      await expect(page.locator('#sceneModel')).toHaveAttribute('src', /turntable/);
-      const before = await page.locator('#sceneModel').getAttribute('src');
-      await page.locator('#sceneArt').focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(page.locator('#sceneModel')).not.toHaveAttribute('src', before);
+      await expect.poll(async () => page.locator('#sceneStage').getAttribute('data-turntable'), { timeout: 12000 }).toBe('on');
+      const mode = await page.locator('#sceneStage').getAttribute('data-engine');
+      expect(['webgl', 'frames']).toContain(mode);
+      if (mode === 'webgl') {
+        await expect(page.locator('.coloring-viewer-canvas')).toBeVisible();
+        await expect(page.locator('#sceneModel')).toBeHidden();
+      } else {
+        await expect(page.locator('#sceneModel')).toHaveAttribute('src', /turntable/);
+        const before = await page.locator('#sceneModel').getAttribute('src');
+        await page.locator('#sceneArt').focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('#sceneModel')).not.toHaveAttribute('src', before);
+      }
+      await page.evaluate(() => window.__coloring.setColor('#00d4ff'));
+      expect(await page.evaluate(() => window.__coloring.scene().mode())).toBe(mode);
     } else {
       await expect(page.locator('#sceneStage')).toHaveAttribute('data-turntable', 'off');
       await expect(page.locator('#sceneModel')).toHaveAttribute('src', /state-idle\.webp/);
+      await expect(page.locator('.coloring-scene__stage')).toBeVisible();
     }
+    expect(errors).toEqual([]);
   });
 
   test('service worker serves the studio and templates offline', async ({ page, context }) => {
-    await page.goto(APP);
+    await openApp(page);
     const state = await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       return { scope: registration.scope, keys: await caches.keys() };
@@ -246,6 +311,7 @@ test.describe('Coloring Studio', () => {
     await context.setOffline(true);
     try {
       await page.reload();
+      await page.waitForFunction(() => window.__coloring?.getState().restored, null, { timeout: 15000 });
       await expect(page.locator('h1')).toHaveText('Coloring Studio');
       await expect(page.locator('.coloring-tplitem')).toHaveCount(72);
       await page.selectOption('#tplCategory', 'Animals');

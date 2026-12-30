@@ -1,19 +1,25 @@
 /**
- * finish3d.js — fotofinish 3D con cavalli Blender (models/royal-horse.glb).
- * Se il GLB non è disponibile, usa il cavallo procedurale di riserva.
+ * finish3d.js — fotofinish 3D con cavalli Blender (models/royal-horse.glb),
+ * Three.js r170, OrbitControls, bloom leggero e fallback procedurale.
  */
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { coatForHorse } from './coats.js';
+import { HORSE_PARTS } from './config.js';
 
 const MODEL_URL = new URL('../models/royal-horse.glb', import.meta.url).href;
 const TARTAN = ['#7a1f2b', '#123c2d', '#d5b24c', '#f0e6d2', '#1a2f52', '#3d5f45'];
 
 const ANGLES = {
-  front: { pos: [5, 9, 29], look: [-2.2, 1.4, 0] },
+  front: { pos: [5.4, 5.2, 24], look: [-1.7, 2.0, -1] },
   low: { pos: [-11, 2.9, 17.5], look: [-1.5, 1.25, 0] },
-  aerial: { pos: [-7, 40, 23], look: [-4, 0, 0] },
+  aerial: { pos: [-8, 36, 26], look: [-3.5, 0, -2] },
   trackside: { pos: [-4, 2.2, 12.6], look: [-1.2, 1.35, 0] }
 };
 
@@ -51,11 +57,12 @@ function canvasTexture(width, height, paint, repeatX = 1, repeatY = 1) {
 function skyTexture() {
   return canvasTexture(32, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#142b4d');
-    g.addColorStop(0.42, '#385b7c');
-    g.addColorStop(0.64, '#e0a274');
-    g.addColorStop(0.78, '#f6d4a2');
-    g.addColorStop(1, '#6f7d6d');
+    g.addColorStop(0, '#0c1e3a');
+    g.addColorStop(0.38, '#2c5178');
+    g.addColorStop(0.58, '#d99a70');
+    g.addColorStop(0.72, '#f7d3a0');
+    g.addColorStop(0.84, '#d9a56d');
+    g.addColorStop(1, '#5f6f5f');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -124,7 +131,7 @@ function tartanTexture() {
   }, 1, 1);
 }
 
-function checkeredTexture(tartanTex) {
+function checkeredTexture() {
   return canvasTexture(64, 256, (ctx, w, h) => {
     const rows = 8;
     const cols = 2;
@@ -136,14 +143,13 @@ function checkeredTexture(tartanTex) {
         ctx.fillRect(x * cw, y * ch, cw, ch);
       }
     }
-    void tartanTex;
   });
 }
 
 function makeHorse(color) {
   /* Procedural fallback: used only if the Blender GLB cannot be loaded. */
   const group = new THREE.Group();
-  const coat = new THREE.MeshStandardMaterial({ color: 0x5b3320, roughness: 0.55 });
+  const coat = new THREE.MeshStandardMaterial({ color: 0x5b3320, roughness: 0.5 });
   const silk = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.45 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1411, roughness: 0.7 });
 
@@ -188,6 +194,7 @@ function makeHorse(color) {
   saddle.position.set(0.02, 1.72, 0);
   group.add(saddle);
 
+  group.traverse((node) => { if (node.isMesh) node.castShadow = true; });
   group.userData.legs = legs;
   group.userData.kind = 'fallback';
   return group;
@@ -196,23 +203,26 @@ function makeHorse(color) {
 function makeGlbHorse(template, color, coatId) {
   const wrapper = new THREE.Group();
   const model = template.clone(true);
-  const partNames = ['BodyPivot', 'Neck', 'Head', 'Tail', 'LegFL', 'LegFL_Knee', 'LegFR', 'LegFR_Knee', 'LegHL', 'LegHL_Knee', 'LegHR', 'LegHR_Knee', 'Jockey'];
   const parts = {};
   const coat = coatForHorse(coatId);
   const cloned = new Map();
   model.traverse((node) => {
-    if (partNames.includes(node.name)) parts[node.name] = node;
+    if (HORSE_PARTS.includes(node.name)) parts[node.name] = node;
     if (!node.isMesh) return;
     node.castShadow = true;
     node.receiveShadow = false;
-    let mat = node.material;
+    const mat = node.material;
     if (mat && !cloned.has(mat.uuid)) {
       const copy = mat.clone();
       cloned.set(mat.uuid, copy);
-      if (copy.name === 'Coat') copy.color.set(coat.coat);
-      if (copy.name === 'Mane') copy.color.set(coat.mane);
-      if (copy.name === 'Silk') copy.color.set(color);
-      if (copy.name === 'SilkTrim') copy.color.set('#d5b24c');
+      const name = String(copy.name || '');
+      if (name.startsWith('Coat')) {
+        copy.color.set(coat.coat);
+        copy.roughness = Math.min(0.62, copy.roughness ?? 0.5);
+      }
+      if (name.startsWith('Mane')) copy.color.set(coat.mane);
+      if (name.startsWith('Silk')) copy.color.set(color);
+      if (name.startsWith('SilkTrim')) copy.color.set('#e0b75a');
       node.material = copy;
     } else if (mat && cloned.has(mat.uuid)) {
       node.material = cloned.get(mat.uuid);
@@ -223,8 +233,16 @@ function makeGlbHorse(template, color, coatId) {
   wrapper.userData.kind = 'glb';
   wrapper.userData.parts = parts;
   const base = {};
-  partNames.forEach((name) => {
-    if (parts[name]) base[name] = { y: parts[name].position.y, rx: parts[name].rotation.x, ry: parts[name].rotation.y, rz: parts[name].rotation.z };
+  HORSE_PARTS.forEach((name) => {
+    if (parts[name]) {
+      base[name] = {
+        y: parts[name].position.y,
+        x: parts[name].position.x,
+        rx: parts[name].rotation.x,
+        ry: parts[name].rotation.y,
+        rz: parts[name].rotation.z
+      };
+    }
   });
   wrapper.userData.base = base;
   return wrapper;
@@ -274,6 +292,26 @@ function makeFlowerBeds(scene) {
   scene.add(flowers);
 }
 
+function makeHedges(scene) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x1f4a32, roughness: 1 });
+  const geo = new THREE.BoxGeometry(10, 1.7, 1.5);
+  const count = 32;
+  const hedges = new THREE.InstancedMesh(geo, mat, count);
+  const dummy = new THREE.Object3D();
+  let n = 0;
+  [-22.2, 22.2].forEach((z) => {
+    for (let i = 0; i < 16; i += 1) {
+      dummy.position.set(-165 + i * 22, 0.85, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      hedges.setMatrixAt(n, dummy.matrix);
+      n += 1;
+    }
+  });
+  hedges.receiveShadow = true;
+  scene.add(hedges);
+}
+
 function makeRailPosts(scene, railMaterial) {
   const geo = new THREE.BoxGeometry(0.16, 1.2, 0.16);
   const count = 2 * 31;
@@ -299,15 +337,18 @@ function makeGrandstand(scene, tartanTex) {
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(240, 8, 11), stone);
   base.position.set(-25, 4, -46);
+  base.castShadow = true;
   scene.add(base);
   [1, 2, 3].forEach((tier) => {
     const step = new THREE.Mesh(new THREE.BoxGeometry(212 - tier * 14, 2.2, 4.2), tier % 2 ? stone : timber);
     step.position.set(-25, 8 + tier * 2.0, -41.6 - tier * 1.2);
+    step.castShadow = true;
     scene.add(step);
   });
   const roof = new THREE.Mesh(new THREE.BoxGeometry(170, 0.65, 13), timber);
   roof.position.set(-15, 17.2, -45);
   roof.rotation.x = -0.08;
+  roof.castShadow = true;
   scene.add(roof);
   const fascia = new THREE.Mesh(new THREE.BoxGeometry(172, 0.35, 0.35), gold);
   fascia.position.set(-15, 16.8, -38.4);
@@ -327,6 +368,10 @@ function makeGrandstand(scene, tartanTex) {
   const royalFront = new THREE.Mesh(new THREE.PlaneGeometry(26, 2.6), new THREE.MeshBasicMaterial({ map: tartanTex }));
   royalFront.position.set(-8, 13.6, -35.65);
   scene.add(royalFront);
+  // Gold rail / glass canopy strip.
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(160, 0.12, 0.6), gold);
+  canopy.position.set(-15, 16.6, -38.4);
+  scene.add(canopy);
 
   // Crowd in the stands.
   const crowdCount = 170;
@@ -350,7 +395,7 @@ function makeGrandstand(scene, tartanTex) {
   }
   scene.add(crowd);
 
-  // Flags along the far rail and either side of the finish post.
+  // Flags along the far rail.
   [-58, -30, 30, 58].forEach((x, i) => {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 11, 6), cream);
     pole.position.set(x, 5.5, -30);
@@ -363,6 +408,23 @@ function makeGrandstand(scene, tartanTex) {
     finial.position.set(x, 11.1, -30);
     scene.add(finial);
   });
+
+  // Floodlight masts far behind the stand (bloom catches the warm lamps).
+  [-82, 58].forEach((x) => {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 26, 8), stone);
+    mast.position.set(x, 13, -54);
+    scene.add(mast);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), gold);
+    bar.position.set(x, 26, -54);
+    scene.add(bar);
+    for (let i = -2; i <= 2; i += 1) {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), new THREE.MeshStandardMaterial({
+        color: 0xffe8bd, emissive: 0xffc978, emissiveIntensity: 2.4, roughness: 0.4
+      }));
+      lamp.position.set(x + i * 0.9, 26.6, -53.6);
+      scene.add(lamp);
+    }
+  });
 }
 
 function addFinishPosts(scene, tartanTex) {
@@ -371,6 +433,7 @@ function addFinishPosts(scene, tartanTex) {
   [-18.8].forEach((z) => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 7.4, 10), cream);
     post.position.set(0, 3.7, z);
+    post.castShadow = true;
     scene.add(post);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), gold);
     cap.position.set(0, 7.5, z);
@@ -382,8 +445,12 @@ function addFinishPosts(scene, tartanTex) {
   });
 }
 
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 export function createFinishScene(canvas, { onEnd } = {}) {
-  let renderer, scene, camera, sun;
+  let renderer, scene, camera, sun, controls, composer, bloomPass;
   let samples = [];
   let horses = new Map();
   let visible = false;
@@ -395,28 +462,31 @@ export function createFinishScene(canvas, { onEnd } = {}) {
   let lastFinished = false;
   let glbTemplate = null;
   let glbRequested = false;
+  let modelLoaded = false;
   let glbReady = false;
-  let onModelReady = null;
+  let readyCallbacks = [];
+  let tween = null;
+  let rafResize = 0;
 
   function init() {
     if (renderer) return;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setClearColor(0x162c4a, 1);
+    renderer.setClearColor(0x142b40, 1);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xc79f78, 95, 225);
-    camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
+    scene.fog = new THREE.Fog(0xc79f78, 110, 250);
+    camera = new THREE.PerspectiveCamera(40, 1, 0.1, 700);
 
-    const hemi = new THREE.HemisphereLight(0xffe9c4, 0x2c4a34, 1.15);
+    const hemi = new THREE.HemisphereLight(0xffe9c4, 0x2c4a34, 1.12);
     scene.add(hemi);
-    sun = new THREE.DirectionalLight(0xffd6a0, 2.4);
-    sun.position.set(-36, 48, 25);
+    sun = new THREE.DirectionalLight(0xffd3a0, 2.5);
+    sun.position.set(-36, 52, 25);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.left = -38;
@@ -430,16 +500,25 @@ export function createFinishScene(canvas, { onEnd } = {}) {
     const fill = new THREE.DirectionalLight(0xb9d4ff, 0.55);
     fill.position.set(22, 18, 30);
     scene.add(fill);
+    const warmRim = new THREE.DirectionalLight(0xffb07a, 0.4);
+    warmRim.position.set(-20, 12, -30);
+    scene.add(warmRim);
 
     const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(320, 24, 16),
+      new THREE.SphereGeometry(380, 24, 16),
       new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
     );
     scene.add(sky);
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(13, 24, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffd28a, fog: false })
+    );
+    sunDisc.position.set(-96, 54, -250);
+    scene.add(sunDisc);
 
     const tartanTex = tartanTexture();
     const grass = new THREE.Mesh(
-      new THREE.PlaneGeometry(440, 300),
+      new THREE.PlaneGeometry(480, 330),
       new THREE.MeshStandardMaterial({ map: grassTexture(), roughness: 1 })
     );
     grass.rotation.x = -Math.PI / 2;
@@ -458,7 +537,7 @@ export function createFinishScene(canvas, { onEnd } = {}) {
 
     const finish = new THREE.Mesh(
       new THREE.PlaneGeometry(4.2, 35),
-      new THREE.MeshBasicMaterial({ map: checkeredTexture(tartanTex) })
+      new THREE.MeshBasicMaterial({ map: checkeredTexture() })
     );
     finish.rotation.x = -Math.PI / 2;
     finish.position.y = 0.025;
@@ -486,10 +565,42 @@ export function createFinishScene(canvas, { onEnd } = {}) {
       scene.add(lower);
     });
     makeRailPosts(scene, railMaterial);
+    makeHedges(scene);
     makeBunting(scene, tartanTex);
     makeFlowerBeds(scene);
     makeGrandstand(scene, tartanTex);
     addFinishPosts(scene, tartanTex);
+
+    // Orbit controls for free inspection after the camera preset lands.
+    try {
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.enablePan = false;
+      controls.minDistance = 7;
+      controls.maxDistance = 60;
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.minPolarAngle = 0.12;
+      controls.enabled = false;
+    } catch (e) {
+      controls = null;
+    }
+    renderer.domElement.addEventListener('pointerdown', () => {
+      tween = null;
+      if (controls) controls.enabled = true;
+    }, true);
+
+    // Subtle bloom; silently falls back to direct rendering if unavailable.
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.42, 0.84);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    } catch (e) {
+      composer = null;
+      bloomPass = null;
+    }
 
     resize();
     requestModel();
@@ -501,24 +612,79 @@ export function createFinishScene(canvas, { onEnd } = {}) {
     loadHorseTemplate().then((template) => {
       glbTemplate = template;
       glbReady = !!template;
+      modelLoaded = true;
       if (template && scene) rebuildHorses();
-      if (onModelReady) onModelReady(glbReady);
+      readyCallbacks.forEach((fn) => {
+        try { fn({ ready: true, kind: glbReady ? 'glb' : 'fallback' }); } catch (e) { /* ignore */ }
+      });
+      readyCallbacks = [];
     });
   }
 
   function resize() {
     if (!renderer) return;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(100, rect.width), h = Math.max(100, rect.height);
+    const w = Math.max(120, rect.width), h = Math.max(120, rect.height);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (composer) composer.setSize(w, h);
   }
 
-  function placeCamera() {
-    const preset = ANGLES[angle] || ANGLES.front;
+  function placeCamera(targetAngle = angle) {
+    const preset = ANGLES[targetAngle] || ANGLES.front;
+    angle = ANGLES[targetAngle] ? targetAngle : 'front';
     camera.position.set(...preset.pos);
-    camera.lookAt(...preset.look);
+    if (controls) {
+      controls.target.set(...preset.look);
+      controls.enabled = true;
+      controls.update();
+    } else {
+      camera.lookAt(...preset.look);
+    }
+    tween = null;
+  }
+
+  function moveCamera(nextAngle) {
+    if (!ANGLES[nextAngle]) nextAngle = 'front';
+    angle = nextAngle;
+    if (!camera) return;
+    const preset = ANGLES[nextAngle];
+    const look = new THREE.Vector3(...preset.look);
+    tween = {
+      fromPos: camera.position.clone(),
+      fromLook: controls ? controls.target.clone() : look.clone(),
+      toPos: new THREE.Vector3(...preset.pos),
+      toLook: look,
+      t0: performance.now(),
+      dur: 720
+    };
+    if (controls) controls.enabled = false;
+  }
+
+  function updateCamera(now = performance.now()) {
+    if (!camera) return;
+    if (tween) {
+      const k = Math.min(1, (now - tween.t0) / tween.dur);
+      const e = easeInOutCubic(k);
+      camera.position.lerpVectors(tween.fromPos, tween.toPos, e);
+      if (controls) {
+        controls.target.lerpVectors(tween.fromLook, tween.toLook, e);
+        camera.lookAt(controls.target);
+      } else {
+        const look = tween.fromLook.clone().lerp(tween.toLook, e);
+        camera.lookAt(look);
+      }
+      if (k >= 1) {
+        tween = null;
+        if (controls) {
+          controls.enabled = true;
+          controls.update();
+        }
+      }
+    } else if (controls) {
+      controls.update();
+    }
   }
 
   function buildHorse(h, index) {
@@ -535,8 +701,28 @@ export function createFinishScene(canvas, { onEnd } = {}) {
     return group;
   }
 
+  function removeHorseGroup(group) {
+    scene.remove(group);
+    const ownGeometry = group.userData.kind !== 'glb';
+    group.traverse((node) => {
+      if (!node.isMesh) return;
+      if (ownGeometry) node.geometry?.dispose?.();
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((mat) => {
+        if (!mat) return;
+        if (ownGeometry) {
+          Object.values(mat).forEach((value) => {
+            if (value && value.isTexture) value.dispose();
+          });
+        }
+        mat.dispose?.();
+      });
+    });
+  }
+
   function populateHorses() {
-    horses.forEach((entry) => scene.remove(entry.group));
+    if (!scene) return;
+    horses.forEach((entry) => removeHorseGroup(entry.group));
     horses = new Map();
     const first = samples[0] || { horses: [] };
     first.horses.forEach((h, index) => {
@@ -560,13 +746,14 @@ export function createFinishScene(canvas, { onEnd } = {}) {
     confetti.forEach((piece) => scene.remove(piece.mesh));
     confetti = [];
     populateHorses();
-    placeCamera();
+    placeCamera(angle);
     void race;
   }
 
   function spawnConfetti() {
-    const colors = [0xd5b24c, 0xf0e6d2, 0x7a1f2b, 0x123c2d, 0x1a2f52, 0xc9475d];
-    for (let i = 0; i < 110; i += 1) {
+    const colors = [0xd5b24c, 0xf0e6d2, 0x7a1f2b, 0x123c2d, 0x1a2f52, 0xc9475d, 0x3ee6b4];
+    const count = 120;
+    for (let i = 0; i < count; i += 1) {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.28, 0.5),
         new THREE.MeshBasicMaterial({ color: colors[i % colors.length], side: THREE.DoubleSide })
@@ -602,6 +789,7 @@ export function createFinishScene(canvas, { onEnd } = {}) {
     if (!node) return;
     const b = base[name];
     if (!b) return;
+    if (patch.x !== undefined) node.position.x = b.x + patch.x;
     if (patch.y !== undefined) node.position.y = b.y + patch.y;
     if (patch.rz !== undefined) node.rotation.z = b.rz + patch.rz;
     if (patch.rx !== undefined) node.rotation.x = b.rx + patch.rx;
@@ -640,6 +828,7 @@ export function createFinishScene(canvas, { onEnd } = {}) {
       setPart(parts, base, upper, { rz: swing * 0.62 * stride });
       setPart(parts, base, knee, { rz: -fold * 0.95 * stride });
     });
+    void dt;
   }
 
   function render(now, dt = 0.016) {
@@ -666,17 +855,53 @@ export function createFinishScene(canvas, { onEnd } = {}) {
       piece.life -= 1;
       if (piece.life <= 0 || piece.mesh.position.y < 0) {
         scene.remove(piece.mesh);
+        piece.mesh.geometry.dispose();
+        piece.mesh.material.dispose();
         confetti.splice(i, 1);
       }
     }
-    renderer.render(scene, camera);
+    updateCamera(now);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
+
+  function onVisibility() {
+    if (document.hidden) {
+      if (rafResize) cancelAnimationFrame(rafResize);
+    } else if (visible) {
+      resize();
+    }
+  }
+
+  if ('ResizeObserver' in window) {
+    try {
+      new ResizeObserver(() => {
+        if (!visible) return;
+        if (rafResize) cancelAnimationFrame(rafResize);
+        rafResize = requestAnimationFrame(() => { rafResize = 0; resize(); });
+      }).observe(canvas);
+    } catch (e) { /* optional */ }
+  }
+  document.addEventListener('visibilitychange', onVisibility);
 
   return {
     init, resize, setSamples, render,
-    onModelReady(fn) { onModelReady = fn; },
-    show() { visible = true; init(); resize(); placeCamera(); },
-    hide() { visible = false; },
+    onModelReady(fn) {
+      if (typeof fn !== 'function') return;
+      if (modelLoaded) {
+        try { fn({ ready: true, kind: glbReady ? 'glb' : 'fallback' }); } catch (e) { /* ignore */ }
+      } else {
+        readyCallbacks.push(fn);
+      }
+    },
+    show() {
+      visible = true;
+      init();
+      requestAnimationFrame(() => { if (visible) resize(); });
+      resize();
+      placeCamera(angle);
+    },
+    hide() { visible = false; tween = null; },
     play() {
       if (cursor >= (samples[samples.length - 1]?.t || 0)) cursor = samples[0]?.t || 0;
       playing = true;
@@ -692,11 +917,46 @@ export function createFinishScene(canvas, { onEnd } = {}) {
       if (samples.length < 2) return 0;
       return Math.max(0, Math.min(1, (cursor - samples[0].t) / Math.max(1e-6, samples[samples.length - 1].t - samples[0].t)));
     },
+    time() {
+      return cursor;
+    },
     setSpeed(value) { speed = Math.max(0.1, Math.min(2, Number(value) || 1)); },
-    setAngle(value) { angle = ANGLES[value] ? value : 'front'; placeCamera(); },
-    dispose() { if (renderer) renderer.dispose(); },
+    setAngle(value) {
+      if (!camera) { angle = ANGLES[value] ? value : 'front'; return; }
+      moveCamera(value);
+    },
+    resetView() { placeCamera(angle); },
+    dispose() {
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (composer?.dispose) { try { composer.dispose(); } catch (e) { /* ignore */ } }
+      if (controls?.dispose) { try { controls.dispose(); } catch (e) { /* ignore */ } }
+      if (renderer) {
+        renderer.dispose();
+        renderer = null;
+      }
+      scene = null;
+      camera = null;
+      controls = null;
+      composer = null;
+    },
+    info() {
+      return {
+        webgl: renderer ? 'webgl' : 'none',
+        modelReady: modelLoaded,
+        modelKind: glbReady ? 'glb' : 'fallback',
+        horseCount: horses.size,
+        angle,
+        speed,
+        progress: this.progress(),
+        time: cursor,
+        visible,
+        canvasWidth: canvas.width,
+        canvasHeight: canvas.height,
+        bloom: !!composer
+      };
+    },
     get isVisible() { return visible; },
-    get modelReady() { return glbReady; },
+    get modelReady() { return modelLoaded; },
     get modelKind() { return glbReady ? 'glb' : 'fallback'; },
     get horseCount() { return horses.size; }
   };

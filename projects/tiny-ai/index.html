@@ -91,6 +91,13 @@
         <h3 data-i18n="apiKey">API key (OpenRouter)</h3>
         <div class="key-row"><input type="password" id="apiKey" placeholder="sk-or-v1-…"><button class="btn ico" id="keyToggle" title="Show">👁</button></div>
       </section>
+      <section id="serverSection">
+        <h3 data-i18n="server">Local server (Ollama)</h3>
+        <div class="server-row">
+          <input type="url" id="serverUrl" data-i18n-placeholder="serverUrl" placeholder="Endpoint URL">
+          <input type="text" id="serverModel" data-i18n-placeholder="serverModel" placeholder="Model name">
+        </div>
+      </section>
       <section>
         <label class="check"><input type="checkbox" id="showAdvanced"> <span data-i18n="advanced">Advanced</span></label>
         <div class="btn-row">

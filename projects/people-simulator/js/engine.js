@@ -4,7 +4,7 @@ import { stateProfile, dominant, metrics, USA, DB } from './model.js';
 export class Simulator {
   constructor(hooks = {}) {
     this.hooks = hooks;
-    this.time = new Date(); this.time.setHours(8, 0, 0, 0);
+    this.time = new Date(); this.time.setHours(17, 0, 0, 0);
     this.speed = 4;
     this.running = true;
     this.event = 'none';

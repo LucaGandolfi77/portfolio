@@ -1,0 +1,1371 @@
+{
+  "source": "https://github.com/hasaneyldrm/exercises-dataset",
+  "commit": "7455efae41b330c265e7cd4b78dfa848e7ce5ebd",
+  "license": "Exercise data and instructions: MIT. Media: © Gym visual — https://gymvisual.com/, 180×180, used under Gym visual terms.",
+  "mediaAttribution": "© Gym visual — https://gymvisual.com/",
+  "mediaUrl": "https://gymvisual.com/",
+  "exercises": [
+    {
+      "id": "0662",
+      "name": "Push-up",
+      "datasetName": "push-up",
+      "category": "chest",
+      "bodyPart": "chest",
+      "target": "pectorals",
+      "equipment": "body weight",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "triceps",
+        "deltoids",
+        "core"
+      ],
+      "steps": {
+        "en": [
+          "Start in a high plank position with your hands slightly wider than shoulder-width apart and your feet together.",
+          "Engage your core and lower your body towards the ground by bending your elbows, keeping your body in a straight line.",
+          "Pause for a moment when your chest is just above the ground, then push yourself back up to the starting position by straightening your arms.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in una posizione di plancia alta con le mani leggermente più larghe della larghezza delle spalle e i piedi uniti.",
+          "Coinvolgi il core e abbassa il corpo verso terra piegando i gomiti, mantenendo il corpo in linea retta.",
+          "Fai una pausa per un momento quando il petto è appena sopra il suolo, quindi ritorna alla posizione di partenza raddrizzando le braccia.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a high plank position with your hands slightly wider than shoulder-width apart and your feet together. Engage your core and lower your body towards the ground by bending your elbows, keeping your body in a straight line. Pause for a moment when your chest is just above the ground, then push yourself back up to the starting position by straightening your arms. Repeat for the desired number of repetitions.",
+        "it": "Inizia in una posizione di plancia alta con le mani leggermente più larghe della larghezza delle spalle e i piedi uniti. Coinvolgi il core e abbassa il corpo verso terra piegando i gomiti, mantenendo il corpo in linea retta. Fai una pausa per un momento quando il petto è appena sopra il suolo, quindi ritorna alla posizione di partenza raddrizzando le braccia. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "I4hDWkc",
+      "gif": "assets/exercises/gifs/0662-I4hDWkc.gif",
+      "thumb": "assets/exercises/thumbs/0662-I4hDWkc.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0662-I4hDWkc.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0662-I4hDWkc.jpg",
+      "sha256": {
+        "gif": "22d3df1d1d7dea5edd61907e431ef6a5c4bf4bd1b6d290981a437576c3833464",
+        "thumb": "3e75f3fd8acaa41d6bf47e7d3e448de4584f5b6aabb28ce2c1ef91074189b0fb"
+      }
+    },
+    {
+      "id": "3211",
+      "name": "Kneeling Push-up",
+      "datasetName": "kneeling push-up (male)",
+      "category": "chest",
+      "bodyPart": "chest",
+      "target": "pectorals",
+      "equipment": "body weight",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Start by kneeling on the ground with your hands shoulder-width apart, fingers pointing forward.",
+          "Extend your legs behind you, resting on the balls of your feet, so that your body forms a straight line from head to heels.",
+          "Engage your core and lower your body towards the ground by bending your elbows, keeping them close to your sides.",
+          "Continue lowering until your chest is just above the ground, then push back up to the starting position by straightening your arms.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in ginocchio a terra con le mani alla larghezza delle spalle, le dita rivolte in avanti.",
+          "Estendi le gambe dietro di te, appoggiandole sulle punte dei piedi, in modo che il tuo corpo formi una linea retta dalla testa ai talloni.",
+          "Coinvolgi il core e abbassa il corpo verso terra piegando i gomiti, tenendoli vicini ai fianchi.",
+          "Continua ad abbassarti finché il petto non si trova appena sopra il suolo, quindi torna alla posizione iniziale raddrizzando le braccia.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start by kneeling on the ground with your hands shoulder-width apart, fingers pointing forward. Extend your legs behind you, resting on the balls of your feet, so that your body forms a straight line from head to heels. Engage your core and lower your body towards the ground by bending your elbows, keeping them close to your sides. Continue lowering until your chest is just above the ground, then push back up to the starting position by straightening your arms. Repeat for the desired number of repetitions.",
+        "it": "Inizia in ginocchio a terra con le mani alla larghezza delle spalle, le dita rivolte in avanti. Estendi le gambe dietro di te, appoggiandole sulle punte dei piedi, in modo che il tuo corpo formi una linea retta dalla testa ai talloni. Coinvolgi il core e abbassa il corpo verso terra piegando i gomiti, tenendoli vicini ai fianchi. Continua ad abbassarti finché il petto non si trova appena sopra il suolo, quindi torna alla posizione iniziale raddrizzando le braccia. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "ZOuKWir",
+      "gif": "assets/exercises/gifs/3211-ZOuKWir.gif",
+      "thumb": "assets/exercises/thumbs/3211-ZOuKWir.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3211-ZOuKWir.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3211-ZOuKWir.jpg",
+      "sha256": {
+        "gif": "785e06f5323ebb70353e406c3db670e693fbf0364d947f50c1d435d716f13d4d",
+        "thumb": "0bc0b5b8c55cb6bfee3836193e9c3341382ea8105ef630d8fea812798a505e01"
+      }
+    },
+    {
+      "id": "1311",
+      "name": "Wide-hand Push-up",
+      "datasetName": "wide hand push up",
+      "category": "chest",
+      "bodyPart": "chest",
+      "target": "pectorals",
+      "equipment": "body weight",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Start in a high plank position with your hands wider than shoulder-width apart.",
+          "Keep your body in a straight line from head to toe.",
+          "Lower your chest towards the ground by bending your elbows, keeping them close to your sides.",
+          "Push through your palms to extend your arms and return to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in una posizione di plancia alta con le mani più larghe della larghezza delle spalle.",
+          "Mantieni il corpo in linea retta dalla testa ai piedi.",
+          "Abbassa il petto verso terra piegando i gomiti, tenendoli vicini ai fianchi.",
+          "Spingi attraverso i palmi delle mani per estendere le braccia e tornare alla posizione di partenza.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a high plank position with your hands wider than shoulder-width apart. Keep your body in a straight line from head to toe. Lower your chest towards the ground by bending your elbows, keeping them close to your sides. Push through your palms to extend your arms and return to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Inizia in una posizione di plancia alta con le mani più larghe della larghezza delle spalle. Mantieni il corpo in linea retta dalla testa ai piedi. Abbassa il petto verso terra piegando i gomiti, tenendoli vicini ai fianchi. Spingi attraverso i palmi delle mani per estendere le braccia e tornare alla posizione di partenza. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "JmMVpR3",
+      "gif": "assets/exercises/gifs/1311-JmMVpR3.gif",
+      "thumb": "assets/exercises/thumbs/1311-JmMVpR3.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/1311-JmMVpR3.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/1311-JmMVpR3.jpg",
+      "sha256": {
+        "gif": "198daa3776d1e27765fd29885292410a0d515360663a9ea5b024b248c30cacf3",
+        "thumb": "bad5ff59c2d9179de393dee35efde1a89709ac2190338529ff5437d909f6d246"
+      }
+    },
+    {
+      "id": "0283",
+      "name": "Diamond Push-up",
+      "datasetName": "diamond push-up",
+      "category": "chest",
+      "bodyPart": "upper arms",
+      "target": "triceps",
+      "equipment": "body weight",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "chest",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Start in a high plank position with your hands close together, forming a diamond shape with your thumbs and index fingers.",
+          "Keep your body in a straight line from head to toe, engaging your core and glutes.",
+          "Lower your chest towards the diamond shape formed by your hands, keeping your elbows close to your body.",
+          "Pause for a moment at the bottom, then push yourself back up to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in posizione di tavola alta con le mani vicine, formando una forma di diamante con pollici e indici.",
+          "Mantieni il corpo in linea retta dalla testa ai piedi, attivando core e glutei.",
+          "Abbassa il petto verso la forma a diamante formata dalle mani, tenendo i gomiti vicini al corpo.",
+          "Fermati un attimo in fondo, poi risali fino alla posizione iniziale.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a high plank position with your hands close together, forming a diamond shape with your thumbs and index fingers. Keep your body in a straight line from head to toe, engaging your core and glutes. Lower your chest towards the diamond shape formed by your hands, keeping your elbows close to your body. Pause for a moment at the bottom, then push yourself back up to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Inizia in posizione di tavola alta con le mani vicine, formando una forma di diamante con pollici e indici. Mantieni il corpo in linea retta dalla testa ai piedi, attivando core e glutei. Abbassa il petto verso la forma a diamante formata dalle mani, tenendo i gomiti vicini al corpo. Fermati un attimo in fondo, poi risali fino alla posizione iniziale. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "soIB2rj",
+      "gif": "assets/exercises/gifs/0283-soIB2rj.gif",
+      "thumb": "assets/exercises/thumbs/0283-soIB2rj.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0283-soIB2rj.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0283-soIB2rj.jpg",
+      "sha256": {
+        "gif": "3f6e6ce0b27eb75fa50b830c1e43c7e09338c1aec71ddf843798829d0f4da7d9",
+        "thumb": "b4f7eb585f3c945ee40c9d16156509d8709c58a9ed3b3d835ebf10e929f0d189"
+      }
+    },
+    {
+      "id": "0279",
+      "name": "Decline Push-up",
+      "datasetName": "decline push-up",
+      "category": "chest",
+      "bodyPart": "chest",
+      "target": "pectorals",
+      "equipment": "body weight",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Place your hands on the ground slightly wider than shoulder-width apart, with your feet elevated on a stable surface.",
+          "Keep your body in a straight line from head to toe, engaging your core muscles.",
+          "Lower your chest towards the ground by bending your elbows, keeping them close to your body.",
+          "Push through your palms to extend your arms and return to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Appoggia le mani a terra, leggermente più larghe della larghezza delle spalle, con i piedi sollevati su una superficie stabile.",
+          "Mantieni il corpo in linea retta dalla testa ai piedi, attivando i muscoli del core.",
+          "Abbassa il petto verso il suolo piegando i gomiti, tenendoli vicini al corpo.",
+          "Spingi attraverso i palmi per estendere le braccia e tornare alla posizione iniziale.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Place your hands on the ground slightly wider than shoulder-width apart, with your feet elevated on a stable surface. Keep your body in a straight line from head to toe, engaging your core muscles. Lower your chest towards the ground by bending your elbows, keeping them close to your body. Push through your palms to extend your arms and return to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Appoggia le mani a terra, leggermente più larghe della larghezza delle spalle, con i piedi sollevati su una superficie stabile. Mantieni il corpo in linea retta dalla testa ai piedi, attivando i muscoli del core. Abbassa il petto verso il suolo piegando i gomiti, tenendoli vicini al corpo. Spingi attraverso i palmi per estendere le braccia e tornare alla posizione iniziale. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "i5cEhka",
+      "gif": "assets/exercises/gifs/0279-i5cEhka.gif",
+      "thumb": "assets/exercises/thumbs/0279-i5cEhka.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0279-i5cEhka.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0279-i5cEhka.jpg",
+      "sha256": {
+        "gif": "e5430a8eb3f5ceeccea4daa1661be4b56bcdac5f547d2bfda68d2cbabe47281a",
+        "thumb": "5062f2ecea58fe0ea283d50aff94f74a0a21fc11445dc1a094091ee5f8792498"
+      }
+    },
+    {
+      "id": "0493",
+      "name": "Incline Push-up",
+      "datasetName": "incline push-up",
+      "category": "chest",
+      "bodyPart": "chest",
+      "target": "pectorals",
+      "equipment": "body weight",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Place your hands on an elevated surface, such as a bench or step, slightly wider than shoulder-width apart.",
+          "Extend your legs behind you, resting on the balls of your feet, creating a straight line from your head to your heels.",
+          "Lower your chest towards the elevated surface by bending your elbows, keeping your body in a straight line.",
+          "Pause for a moment at the bottom, then push yourself back up to the starting position by straightening your arms.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Metti le mani su una superficie rialzata, come una panca o un gradino, leggermente più larga della larghezza delle spalle.",
+          "Estendi le gambe dietro di te, appoggiandole sulle punte dei piedi, creando una linea retta dalla testa ai talloni.",
+          "Abbassa il petto verso la superficie rialzata piegando i gomiti, mantenendo il corpo in linea retta.",
+          "Fai una pausa per un momento in basso, quindi ritorna alla posizione di partenza raddrizzando le braccia.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Place your hands on an elevated surface, such as a bench or step, slightly wider than shoulder-width apart. Extend your legs behind you, resting on the balls of your feet, creating a straight line from your head to your heels. Lower your chest towards the elevated surface by bending your elbows, keeping your body in a straight line. Pause for a moment at the bottom, then push yourself back up to the starting position by straightening your arms. Repeat for the desired number of repetitions.",
+        "it": "Metti le mani su una superficie rialzata, come una panca o un gradino, leggermente più larga della larghezza delle spalle. Estendi le gambe dietro di te, appoggiandole sulle punte dei piedi, creando una linea retta dalla testa ai talloni. Abbassa il petto verso la superficie rialzata piegando i gomiti, mantenendo il corpo in linea retta. Fai una pausa per un momento in basso, quindi ritorna alla posizione di partenza raddrizzando le braccia. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "B1EVP9F",
+      "gif": "assets/exercises/gifs/0493-B1EVP9F.gif",
+      "thumb": "assets/exercises/thumbs/0493-B1EVP9F.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0493-B1EVP9F.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0493-B1EVP9F.jpg",
+      "sha256": {
+        "gif": "b461ed0cfcae9dc9e25b2e82824f80f66cc450d33abb3be36b15d029290cc754",
+        "thumb": "1bafd2e3eb5acdafd5a41e24142e9ace5d6c1c2fd3266909e9f04637e6fb99ef"
+      }
+    },
+    {
+      "id": "3543",
+      "name": "Drop Jump Squat",
+      "datasetName": "bodyweight drop jump squat",
+      "category": "legs",
+      "bodyPart": "upper legs",
+      "target": "glutes",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart.",
+          "Lower your body into a squat position by bending your knees and pushing your hips back.",
+          "Jump up explosively, extending your hips, knees, and ankles.",
+          "While in mid-air, quickly bring your feet together.",
+          "Land softly on the balls of your feet and immediately drop back into a squat position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi a larghezza delle spalle.",
+          "Abbassa il corpo in posizione accovacciata piegando le ginocchia e spingendo i fianchi all'indietro.",
+          "Salta in modo esplosivo, estendendo anche fianchi, ginocchia e caviglie.",
+          "Mentre sei a mezz'aria, unisci rapidamente i piedi.",
+          "Atterra dolcemente sulle punte dei piedi e subito torna in posizione accovacciata.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart. Lower your body into a squat position by bending your knees and pushing your hips back. Jump up explosively, extending your hips, knees, and ankles. While in mid-air, quickly bring your feet together. Land softly on the balls of your feet and immediately drop back into a squat position. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi a larghezza delle spalle. Abbassa il corpo in posizione accovacciata piegando le ginocchia e spingendo i fianchi all'indietro. Salta in modo esplosivo, estendendo anche fianchi, ginocchia e caviglie. Mentre sei a mezz'aria, unisci rapidamente i piedi. Atterra dolcemente sulle punte dei piedi e subito torna in posizione accovacciata. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "wfotm7S",
+      "gif": "assets/exercises/gifs/3543-wfotm7S.gif",
+      "thumb": "assets/exercises/thumbs/3543-wfotm7S.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3543-wfotm7S.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3543-wfotm7S.jpg",
+      "sha256": {
+        "gif": "b610728e9ab2df1008c64ce9dc38bc4535f6b3c2331106022e3bf94a193a9eec",
+        "thumb": "7150ee811347851462425c134b96c2f6e580f7e0be93be8960c5d3b03ded2a89"
+      }
+    },
+    {
+      "id": "3470",
+      "name": "Forward Lunge",
+      "datasetName": "forward lunge (male)",
+      "category": "legs",
+      "bodyPart": "upper legs",
+      "target": "glutes",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet hip-width apart and hands on your hips.",
+          "Take a big step forward with your right foot, lowering your body into a lunge position.",
+          "Bend your right knee to about 90 degrees, keeping your knee aligned with your ankle.",
+          "Push off with your right foot and return to the starting position.",
+          "Repeat with your left leg, alternating sides for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai in piedi con i piedi alla larghezza dei fianchi e le mani sui fianchi.",
+          "Fai un grande passo avanti con il piede destro, abbassando il corpo in una posizione di affondo.",
+          "Piega il ginocchio destro a circa 90 gradi, mantenendo il ginocchio allineato con la caviglia.",
+          "Spingi con il piede destro e torna alla posizione di partenza.",
+          "Ripeti con la gamba sinistra, alternando i lati per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet hip-width apart and hands on your hips. Take a big step forward with your right foot, lowering your body into a lunge position. Bend your right knee to about 90 degrees, keeping your knee aligned with your ankle. Push off with your right foot and return to the starting position. Repeat with your left leg, alternating sides for the desired number of repetitions.",
+        "it": "Stai in piedi con i piedi alla larghezza dei fianchi e le mani sui fianchi. Fai un grande passo avanti con il piede destro, abbassando il corpo in una posizione di affondo. Piega il ginocchio destro a circa 90 gradi, mantenendo il ginocchio allineato con la caviglia. Spingi con il piede destro e torna alla posizione di partenza. Ripeti con la gamba sinistra, alternando i lati per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "kMzUs9Y",
+      "gif": "assets/exercises/gifs/3470-kMzUs9Y.gif",
+      "thumb": "assets/exercises/thumbs/3470-kMzUs9Y.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3470-kMzUs9Y.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3470-kMzUs9Y.jpg",
+      "sha256": {
+        "gif": "af25c524100c320b389558c00ac2c3fc12c93d44eff20ac7073b928a1717ccee",
+        "thumb": "d3984eab89bc6f8ed6aa15502a128bac5943d7385d230eed40a7b53858be65bc"
+      }
+    },
+    {
+      "id": "1460",
+      "name": "Walking Lunge",
+      "datasetName": "walking lunge",
+      "category": "legs",
+      "bodyPart": "upper legs",
+      "target": "glutes",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart.",
+          "Take a step forward with your right leg, lowering your body into a lunge position.",
+          "Keep your torso upright and your front knee aligned with your ankle.",
+          "Push off with your right foot and bring your left foot forward, stepping into a lunge position with your left leg.",
+          "Continue alternating legs and walking forward, maintaining a controlled and steady pace.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi alla larghezza delle spalle.",
+          "Fai un passo avanti con la gamba destra, abbassando il corpo in una posizione di affondo.",
+          "Mantieni il busto in posizione verticale e il ginocchio anteriore allineato con la caviglia.",
+          "Spingi con il piede destro e porta il piede sinistro in avanti, assumendo una posizione di affondo con la gamba sinistra.",
+          "Continua ad alternare le gambe e a camminare in avanti, mantenendo un ritmo controllato e costante.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart. Take a step forward with your right leg, lowering your body into a lunge position. Keep your torso upright and your front knee aligned with your ankle. Push off with your right foot and bring your left foot forward, stepping into a lunge position with your left leg. Continue alternating legs and walking forward, maintaining a controlled and steady pace. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi alla larghezza delle spalle. Fai un passo avanti con la gamba destra, abbassando il corpo in una posizione di affondo. Mantieni il busto in posizione verticale e il ginocchio anteriore allineato con la caviglia. Spingi con il piede destro e porta il piede sinistro in avanti, assumendo una posizione di affondo con la gamba sinistra. Continua ad alternare le gambe e a camminare in avanti, mantenendo un ritmo controllato e costante. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "IZVHb27",
+      "gif": "assets/exercises/gifs/1460-IZVHb27.gif",
+      "thumb": "assets/exercises/thumbs/1460-IZVHb27.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/1460-IZVHb27.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/1460-IZVHb27.jpg",
+      "sha256": {
+        "gif": "4e7878086e684439f88bb9e69e5f4b07bdcdaf37a0418f2956f99f5d70082bb7",
+        "thumb": "eb8e2f03677be11e1c2dbaf473ad7f30716061bc35f6417034fd425217354d9e"
+      }
+    },
+    {
+      "id": "0514",
+      "name": "Jump Squat",
+      "datasetName": "jump squat",
+      "category": "legs",
+      "bodyPart": "upper legs",
+      "target": "glutes",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart.",
+          "Lower your body into a squat position by bending your knees and pushing your hips back.",
+          "Jump explosively off the ground, extending your hips, knees, and ankles.",
+          "While in mid-air, quickly bring your arms forward for balance.",
+          "Land softly on the balls of your feet and immediately go into the next repetition.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi alla larghezza delle spalle.",
+          "Abbassa il corpo in una posizione tozza piegando le ginocchia e spingendo indietro i fianchi.",
+          "Salta in modo esplosivo da terra, estendendo i fianchi, le ginocchia e le caviglie.",
+          "Mentre sei a mezz'aria, porta rapidamente le braccia in avanti per mantenere l'equilibrio.",
+          "Atterra dolcemente sulle punte dei piedi e passa immediatamente alla ripetizione successiva.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart. Lower your body into a squat position by bending your knees and pushing your hips back. Jump explosively off the ground, extending your hips, knees, and ankles. While in mid-air, quickly bring your arms forward for balance. Land softly on the balls of your feet and immediately go into the next repetition. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi alla larghezza delle spalle. Abbassa il corpo in una posizione tozza piegando le ginocchia e spingendo indietro i fianchi. Salta in modo esplosivo da terra, estendendo i fianchi, le ginocchia e le caviglie. Mentre sei a mezz'aria, porta rapidamente le braccia in avanti per mantenere l'equilibrio. Atterra dolcemente sulle punte dei piedi e passa immediatamente alla ripetizione successiva. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "LIlE5Tn",
+      "gif": "assets/exercises/gifs/0514-LIlE5Tn.gif",
+      "thumb": "assets/exercises/thumbs/0514-LIlE5Tn.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0514-LIlE5Tn.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0514-LIlE5Tn.jpg",
+      "sha256": {
+        "gif": "2bd5cc7d8cc1d5d38ca88b4e24d9c800bf6ebf2bf57f2dae3ca40252cd5ac881",
+        "thumb": "e7f2b738ca83e98e6d44191751ea46f0453673372f703ce66e58e0be37b1815f"
+      }
+    },
+    {
+      "id": "1373",
+      "name": "Standing Calf Raise",
+      "datasetName": "bodyweight standing calf raise",
+      "category": "legs",
+      "bodyPart": "lower legs",
+      "target": "calves",
+      "equipment": "body weight",
+      "muscleGroup": "ankles",
+      "secondaryMuscles": [
+        "ankles",
+        "feet"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart, toes pointing forward.",
+          "Place your hands on a wall or stable surface for balance.",
+          "Slowly raise your heels off the ground, lifting your body weight onto the balls of your feet.",
+          "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai in piedi con i piedi alla larghezza delle spalle, le dita rivolte in avanti.",
+          "Appoggia le mani su un muro o una superficie stabile per mantenere l'equilibrio.",
+          "Alza lentamente i talloni da terra, sollevando il peso del corpo sulle punte dei piedi.",
+          "Fermati un attimo in cima, poi abbassa lentamente i talloni fino alla posizione di partenza.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart, toes pointing forward. Place your hands on a wall or stable surface for balance. Slowly raise your heels off the ground, lifting your body weight onto the balls of your feet. Pause for a moment at the top, then slowly lower your heels back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Stai in piedi con i piedi alla larghezza delle spalle, le dita rivolte in avanti. Appoggia le mani su un muro o una superficie stabile per mantenere l'equilibrio. Alza lentamente i talloni da terra, sollevando il peso del corpo sulle punte dei piedi. Fermati un attimo in cima, poi abbassa lentamente i talloni fino alla posizione di partenza. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "bJYHBIN",
+      "gif": "assets/exercises/gifs/1373-bJYHBIN.gif",
+      "thumb": "assets/exercises/thumbs/1373-bJYHBIN.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/1373-bJYHBIN.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/1373-bJYHBIN.jpg",
+      "sha256": {
+        "gif": "0e5f92103f2e6578a944b22dd23d40a9867250264914aa127481ba5e4147357e",
+        "thumb": "d8e3ad3b3ca701d8a9bddd73e352f5b0a394319691365457ddfbc593a4acdaa2"
+      }
+    },
+    {
+      "id": "3013",
+      "name": "Glute Bridge",
+      "datasetName": "low glute bridge on floor",
+      "category": "legs",
+      "bodyPart": "upper legs",
+      "target": "glutes",
+      "equipment": "body weight",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "hamstrings",
+        "core"
+      ],
+      "steps": {
+        "en": [
+          "Lie flat on your back with your knees bent and feet flat on the ground.",
+          "Place your arms by your sides, palms facing down.",
+          "Engage your glutes and core, then lift your hips off the ground until your body forms a straight line from your knees to your shoulders.",
+          "Pause for a moment at the top, squeezing your glutes.",
+          "Slowly lower your hips back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Sdraiati sulla schiena con le ginocchia piegate e i piedi appoggiati a terra.",
+          "Metti le braccia lungo i fianchi, i palmi rivolti verso il basso.",
+          "Coinvolgi i glutei e il core, quindi solleva i fianchi da terra finché il tuo corpo non forma una linea retta dalle ginocchia alle spalle.",
+          "Fermati un attimo in alto, contraendo i glutei.",
+          "Abbassa lentamente i fianchi fino alla posizione iniziale.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Lie flat on your back with your knees bent and feet flat on the ground. Place your arms by your sides, palms facing down. Engage your glutes and core, then lift your hips off the ground until your body forms a straight line from your knees to your shoulders. Pause for a moment at the top, squeezing your glutes. Slowly lower your hips back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Sdraiati sulla schiena con le ginocchia piegate e i piedi appoggiati a terra. Metti le braccia lungo i fianchi, i palmi rivolti verso il basso. Coinvolgi i glutei e il core, quindi solleva i fianchi da terra finché il tuo corpo non forma una linea retta dalle ginocchia alle spalle. Fermati un attimo in alto, contraendo i glutei. Abbassa lentamente i fianchi fino alla posizione iniziale. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "u0cNiij",
+      "gif": "assets/exercises/gifs/3013-u0cNiij.gif",
+      "thumb": "assets/exercises/thumbs/3013-u0cNiij.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3013-u0cNiij.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3013-u0cNiij.jpg",
+      "sha256": {
+        "gif": "0488f6ef2f876420c071a2d4243f1f1574d25bba5b5eb72246da4f130d58ad91",
+        "thumb": "e33b67702a791b83a42b7b436b019f48d1c862b00fb54866661c73c3c9ce58d0"
+      }
+    },
+    {
+      "id": "0001",
+      "name": "3/4 Sit-up",
+      "datasetName": "3/4 sit-up",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "hip flexors",
+      "secondaryMuscles": [
+        "hip flexors",
+        "lower back"
+      ],
+      "steps": {
+        "en": [
+          "Lie flat on your back with your knees bent and feet flat on the ground.",
+          "Place your hands behind your head with your elbows pointing outwards.",
+          "Engaging your abs, slowly lift your upper body off the ground, curling forward until your torso is at a 45-degree angle.",
+          "Pause for a moment at the top, then slowly lower your upper body back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Sdraiati sulla schiena con le ginocchia piegate e i piedi appoggiati a terra.",
+          "Metti le mani dietro la testa con i gomiti rivolti verso l'esterno.",
+          "Coinvolgendo gli addominali, solleva lentamente la parte superiore del corpo da terra, piegandoti in avanti finché il busto non forma un angolo di 45 gradi.",
+          "Fermati per un momento in alto, quindi abbassa lentamente la parte superiore del corpo fino alla posizione di partenza.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Lie flat on your back with your knees bent and feet flat on the ground. Place your hands behind your head with your elbows pointing outwards. Engaging your abs, slowly lift your upper body off the ground, curling forward until your torso is at a 45-degree angle. Pause for a moment at the top, then slowly lower your upper body back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Sdraiati sulla schiena con le ginocchia piegate e i piedi appoggiati a terra. Metti le mani dietro la testa con i gomiti rivolti verso l'esterno. Coinvolgendo gli addominali, solleva lentamente la parte superiore del corpo da terra, piegandoti in avanti finché il busto non forma un angolo di 45 gradi. Fermati per un momento in alto, quindi abbassa lentamente la parte superiore del corpo fino alla posizione di partenza. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "2gPfomN",
+      "gif": "assets/exercises/gifs/0001-2gPfomN.gif",
+      "thumb": "assets/exercises/thumbs/0001-2gPfomN.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0001-2gPfomN.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0001-2gPfomN.jpg",
+      "sha256": {
+        "gif": "b572f07a646ec97da6bf243a3e4db3dac563d8347814e6dc9fb7b6f84814dcbe",
+        "thumb": "52b897152a76309a61be8bc917196bfe3558e7d55861f2d44b8375e4d5720286"
+      }
+    },
+    {
+      "id": "0003",
+      "name": "Air Bike",
+      "datasetName": "air bike",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "hip flexors",
+      "secondaryMuscles": [
+        "hip flexors"
+      ],
+      "steps": {
+        "en": [
+          "Lie flat on your back with your hands placed behind your head.",
+          "Lift your legs off the ground and bend your knees at a 90-degree angle.",
+          "Bring your right elbow towards your left knee while simultaneously straightening your right leg.",
+          "Return to the starting position and repeat the movement on the opposite side, bringing your left elbow towards your right knee while straightening your left leg.",
+          "Continue alternating sides in a pedaling motion for the desired number of repetitions."
+        ],
+        "it": [
+          "Sdraiati sulla schiena con le mani dietro la testa.",
+          "Solleva le gambe da terra e piega le ginocchia con un angolo di 90 gradi.",
+          "Porta il gomito destro verso il ginocchio sinistro mentre contemporaneamente raddrizzi la gamba destra.",
+          "Ritorna alla posizione di partenza e ripeti il ​​movimento dal lato opposto, portando il gomito sinistro verso il ginocchio destro mentre raddrizzi la gamba sinistra.",
+          "Continua ad alternare i lati con un movimento di pedalata per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Lie flat on your back with your hands placed behind your head. Lift your legs off the ground and bend your knees at a 90-degree angle. Bring your right elbow towards your left knee while simultaneously straightening your right leg. Return to the starting position and repeat the movement on the opposite side, bringing your left elbow towards your right knee while straightening your left leg. Continue alternating sides in a pedaling motion for the desired number of repetitions.",
+        "it": "Sdraiati sulla schiena con le mani dietro la testa. Solleva le gambe da terra e piega le ginocchia con un angolo di 90 gradi. Porta il gomito destro verso il ginocchio sinistro mentre contemporaneamente raddrizzi la gamba destra. Ritorna alla posizione di partenza e ripeti il ​​movimento dal lato opposto, portando il gomito sinistro verso il ginocchio destro mentre raddrizzi la gamba sinistra. Continua ad alternare i lati con un movimento di pedalata per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "1ZFqTDN",
+      "gif": "assets/exercises/gifs/0003-1ZFqTDN.gif",
+      "thumb": "assets/exercises/thumbs/0003-1ZFqTDN.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0003-1ZFqTDN.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0003-1ZFqTDN.jpg",
+      "sha256": {
+        "gif": "3c053f02919ee51adca7ccea1320aff379e1e78a62334757cf8e3ea6f3af6fc8",
+        "thumb": "891cca34f2990de99115d133e44b5bdab67cd071e4f41e988496931a40cd2560"
+      }
+    },
+    {
+      "id": "0274",
+      "name": "Floor Crunch",
+      "datasetName": "crunch floor",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "hip flexors",
+      "secondaryMuscles": [
+        "hip flexors"
+      ],
+      "steps": {
+        "en": [
+          "Lie flat on your back with your knees bent and feet flat on the ground.",
+          "Place your hands behind your head with your elbows pointing outwards.",
+          "Engage your abs and lift your shoulders off the ground, curling forward towards your knees.",
+          "Pause for a moment at the top, then slowly lower your shoulders back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Sdraiati sulla schiena con le ginocchia piegate e i piedi piatti a terra.",
+          "Metti le mani dietro la testa con i gomiti rivolti verso l'esterno.",
+          "Attiva gli addominali e solleva le spalle da terra, piegandosi in avanti verso le ginocchia.",
+          "Fermati un attimo in cima, poi abbassa lentamente le spalle fino alla posizione iniziale.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Lie flat on your back with your knees bent and feet flat on the ground. Place your hands behind your head with your elbows pointing outwards. Engage your abs and lift your shoulders off the ground, curling forward towards your knees. Pause for a moment at the top, then slowly lower your shoulders back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Sdraiati sulla schiena con le ginocchia piegate e i piedi piatti a terra. Metti le mani dietro la testa con i gomiti rivolti verso l'esterno. Attiva gli addominali e solleva le spalle da terra, piegandosi in avanti verso le ginocchia. Fermati un attimo in cima, poi abbassa lentamente le spalle fino alla posizione iniziale. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "TFqbd8t",
+      "gif": "assets/exercises/gifs/0274-TFqbd8t.gif",
+      "thumb": "assets/exercises/thumbs/0274-TFqbd8t.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0274-TFqbd8t.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0274-TFqbd8t.jpg",
+      "sha256": {
+        "gif": "b2caf9e3ebea2d5cf7f434f16aee481d529a57b8b5fc3c5de9e913b447eb1b57",
+        "thumb": "7a9c0bd7e006271336db53da7918741adea5f1cb4d2ded606c6d80ef4a186ad0"
+      }
+    },
+    {
+      "id": "0276",
+      "name": "Dead Bug",
+      "datasetName": "dead bug",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "hip flexors",
+      "secondaryMuscles": [
+        "hip flexors",
+        "lower back"
+      ],
+      "steps": {
+        "en": [
+          "Lie flat on your back with your arms extended towards the ceiling.",
+          "Bend your knees and lift your legs off the ground, creating a 90-degree angle at your hips and knees.",
+          "Engage your core and lower back to press your lower back into the ground.",
+          "Slowly lower your right arm and left leg towards the ground, keeping them straight and hovering just above the floor.",
+          "Pause for a moment, then return to the starting position.",
+          "Repeat the movement with your left arm and right leg.",
+          "Continue alternating sides for the desired number of repetitions."
+        ],
+        "it": [
+          "Sdraiati sulla schiena con le braccia tese verso il soffitto.",
+          "Piega le ginocchia e solleva le gambe da terra, creando un angolo di 90 gradi tra fianchi e ginocchia.",
+          "Attiva il core e la parte bassa della schiena per premere la parte bassa della schiena contro il terreno.",
+          "Abbassa lentamente il braccio destro e la gamba sinistra verso terra, mantenendoli dritti e sospesi appena sopra il pavimento.",
+          "Fermati un attimo, poi torna alla posizione iniziale.",
+          "Ripeti il movimento con il braccio sinistro e la gamba destra.",
+          "Continua ad alternare i lati per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Lie flat on your back with your arms extended towards the ceiling. Bend your knees and lift your legs off the ground, creating a 90-degree angle at your hips and knees. Engage your core and lower back to press your lower back into the ground. Slowly lower your right arm and left leg towards the ground, keeping them straight and hovering just above the floor. Pause for a moment, then return to the starting position. Repeat the movement with your left arm and right leg. Continue alternating sides for the desired number of repetitions.",
+        "it": "Sdraiati sulla schiena con le braccia tese verso il soffitto. Piega le ginocchia e solleva le gambe da terra, creando un angolo di 90 gradi tra fianchi e ginocchia. Attiva il core e la parte bassa della schiena per premere la parte bassa della schiena contro il terreno. Abbassa lentamente il braccio destro e la gamba sinistra verso terra, mantenendoli dritti e sospesi appena sopra il pavimento. Fermati un attimo, poi torna alla posizione iniziale. Ripeti il movimento con il braccio sinistro e la gamba destra. Continua ad alternare i lati per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "iny3m5y",
+      "gif": "assets/exercises/gifs/0276-iny3m5y.gif",
+      "thumb": "assets/exercises/thumbs/0276-iny3m5y.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0276-iny3m5y.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0276-iny3m5y.jpg",
+      "sha256": {
+        "gif": "c3dde2bfa860d8a141861ee94259e9fafee2096c74cb0553c87a05bae9544b21",
+        "thumb": "c7acc732835d6d4906205b27b0aa8efaf00a6a56c6e4e9e86f320719efff93fe"
+      }
+    },
+    {
+      "id": "0464",
+      "name": "Plank with Twist",
+      "datasetName": "front plank with twist",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "obliques",
+      "secondaryMuscles": [
+        "obliques",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Start in a high plank position with your hands directly under your shoulders and your body in a straight line from head to toe.",
+          "Engage your core and glutes to maintain a stable position.",
+          "Rotate your torso to the right, lifting your right arm and extending it towards the ceiling.",
+          "Keep your hips and legs stable as you twist.",
+          "Hold for a moment, then return to the starting position.",
+          "Repeat the twist on the left side.",
+          "Continue alternating sides for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in una posizione di plancia alta con le mani direttamente sotto le spalle e il corpo in linea retta dalla testa ai piedi.",
+          "Coinvolgi il core e i glutei per mantenere una posizione stabile.",
+          "Ruota il busto verso destra, sollevando il braccio destro ed estendendolo verso il soffitto.",
+          "Mantieni i fianchi e le gambe stabili mentre giri.",
+          "Mantieni la posizione per un momento, quindi torna alla posizione di partenza.",
+          "Ripeti la torsione sul lato sinistro.",
+          "Continua ad alternare i lati per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a high plank position with your hands directly under your shoulders and your body in a straight line from head to toe. Engage your core and glutes to maintain a stable position. Rotate your torso to the right, lifting your right arm and extending it towards the ceiling. Keep your hips and legs stable as you twist. Hold for a moment, then return to the starting position. Repeat the twist on the left side. Continue alternating sides for the desired number of repetitions.",
+        "it": "Inizia in una posizione di plancia alta con le mani direttamente sotto le spalle e il corpo in linea retta dalla testa ai piedi. Coinvolgi il core e i glutei per mantenere una posizione stabile. Ruota il busto verso destra, sollevando il braccio destro ed estendendolo verso il soffitto. Mantieni i fianchi e le gambe stabili mentre giri. Mantieni la posizione per un momento, quindi torna alla posizione di partenza. Ripeti la torsione sul lato sinistro. Continua ad alternare i lati per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "CosupLu",
+      "gif": "assets/exercises/gifs/0464-CosupLu.gif",
+      "thumb": "assets/exercises/thumbs/0464-CosupLu.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0464-CosupLu.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0464-CosupLu.jpg",
+      "sha256": {
+        "gif": "d13491fb8922424cd14cdff935f0c2db5d73ef5d06e8ed69b50da1d8847f75fe",
+        "thumb": "9268057431056c3db4528de5a4eff5555f317ba5b32490a29e14fae9b3e466b2"
+      }
+    },
+    {
+      "id": "3544",
+      "name": "Side Plank",
+      "datasetName": "bodyweight incline side plank",
+      "category": "core",
+      "bodyPart": "waist",
+      "target": "abs",
+      "equipment": "body weight",
+      "muscleGroup": "obliques",
+      "secondaryMuscles": [
+        "obliques",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Start by lying on your side with your legs extended and stacked on top of each other.",
+          "Place your forearm on the ground directly below your shoulder, with your elbow bent at a 90-degree angle.",
+          "Engage your core and lift your hips off the ground, creating a straight line from your head to your feet.",
+          "Hold this position for the desired amount of time.",
+          "Lower your hips back down to the ground and repeat on the other side."
+        ],
+        "it": [
+          "Inizia sdraiandoti su un fianco con le gambe distese e sovrapposte una sopra l'altra.",
+          "Appoggia l'avambraccio a terra direttamente sotto la spalla, con il gomito piegato a 90 gradi.",
+          "Attiva il core e solleva i fianchi da terra, creando una linea retta dalla testa ai piedi.",
+          "Mantieni questa posizione per il tempo desiderato.",
+          "Abbassa i fianchi di nuovo a terra e ripeti dall'altro lato."
+        ]
+      },
+      "instructions": {
+        "en": "Start by lying on your side with your legs extended and stacked on top of each other. Place your forearm on the ground directly below your shoulder, with your elbow bent at a 90-degree angle. Engage your core and lift your hips off the ground, creating a straight line from your head to your feet. Hold this position for the desired amount of time. Lower your hips back down to the ground and repeat on the other side.",
+        "it": "Inizia sdraiandoti su un fianco con le gambe distese e sovrapposte una sopra l'altra. Appoggia l'avambraccio a terra direttamente sotto la spalla, con il gomito piegato a 90 gradi. Attiva il core e solleva i fianchi da terra, creando una linea retta dalla testa ai piedi. Mantieni questa posizione per il tempo desiderato. Abbassa i fianchi di nuovo a terra e ripeti dall'altro lato."
+      },
+      "mediaId": "5VXmnV5",
+      "gif": "assets/exercises/gifs/3544-5VXmnV5.gif",
+      "thumb": "assets/exercises/thumbs/3544-5VXmnV5.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3544-5VXmnV5.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3544-5VXmnV5.jpg",
+      "sha256": {
+        "gif": "01ade94f098895eabb202547c673f2f9fc7124d63dc6d18d27d1d92b11402654",
+        "thumb": "0328076e6422d0724db6be6eb8a18ae2d58b3830ef61dcf16666f53333730589"
+      }
+    },
+    {
+      "id": "0652",
+      "name": "Pull-up",
+      "datasetName": "pull-up",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "lats",
+      "equipment": "body weight",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "steps": {
+        "en": [
+          "Hang from a pull-up bar with your palms facing away from you and your arms fully extended.",
+          "Engage your core and squeeze your shoulder blades together.",
+          "Pull your body up towards the bar by bending your elbows and bringing your chest towards the bar.",
+          "Pause at the top of the movement, then slowly lower your body back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Appendi a una barra per trazioni con i palmi delle mani rivolti lontano da te e le braccia completamente distese.",
+          "Coinvolgi il tuo core e stringi insieme le scapole.",
+          "Tira il corpo verso la sbarra piegando i gomiti e portando il petto verso la sbarra.",
+          "Fai una pausa nella parte superiore del movimento, quindi abbassa lentamente il corpo fino alla posizione iniziale.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Hang from a pull-up bar with your palms facing away from you and your arms fully extended. Engage your core and squeeze your shoulder blades together. Pull your body up towards the bar by bending your elbows and bringing your chest towards the bar. Pause at the top of the movement, then slowly lower your body back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Appendi a una barra per trazioni con i palmi delle mani rivolti lontano da te e le braccia completamente distese. Coinvolgi il tuo core e stringi insieme le scapole. Tira il corpo verso la sbarra piegando i gomiti e portando il petto verso la sbarra. Fai una pausa nella parte superiore del movimento, quindi abbassa lentamente il corpo fino alla posizione iniziale. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "lBDjFxJ",
+      "gif": "assets/exercises/gifs/0652-lBDjFxJ.gif",
+      "thumb": "assets/exercises/thumbs/0652-lBDjFxJ.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0652-lBDjFxJ.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0652-lBDjFxJ.jpg",
+      "sha256": {
+        "gif": "f03e96137aeb0e655c2028c211cc8b368c9e72e77b57c8cd1df65a27aa3b50c9",
+        "thumb": "44ba2083c82e73f581487a278c2cb9667a9002e52af0191b528515f047bb2f71"
+      }
+    },
+    {
+      "id": "0499",
+      "name": "Inverted Row",
+      "datasetName": "inverted row",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "upper back",
+      "equipment": "body weight",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "steps": {
+        "en": [
+          "Set up a bar at waist height or use a suspension trainer.",
+          "Stand facing the bar or suspension trainer, with your feet shoulder-width apart.",
+          "Grab the bar or handles with an overhand grip, slightly wider than shoulder-width apart.",
+          "Lean back, keeping your body straight and your heels on the ground.",
+          "Pull your chest towards the bar or handles, squeezing your shoulder blades together.",
+          "Pause for a moment at the top, then slowly lower yourself back to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Installa una barra all'altezza della vita o usa un trainer per le sospensioni.",
+          "Mettiti di fronte alla barra o al trainer in sospensione, con i piedi alla larghezza delle spalle.",
+          "Afferra la barra o le maniglie con una presa prona, leggermente più larga della larghezza delle spalle.",
+          "Appoggiati all'indietro, mantenendo il corpo dritto e i talloni a terra.",
+          "Tira il petto verso la barra o le maniglie, stringendo insieme le scapole.",
+          "Fermati per un momento in alto, quindi abbassati lentamente nella posizione di partenza.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Set up a bar at waist height or use a suspension trainer. Stand facing the bar or suspension trainer, with your feet shoulder-width apart. Grab the bar or handles with an overhand grip, slightly wider than shoulder-width apart. Lean back, keeping your body straight and your heels on the ground. Pull your chest towards the bar or handles, squeezing your shoulder blades together. Pause for a moment at the top, then slowly lower yourself back to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Installa una barra all'altezza della vita o usa un trainer per le sospensioni. Mettiti di fronte alla barra o al trainer in sospensione, con i piedi alla larghezza delle spalle. Afferra la barra o le maniglie con una presa prona, leggermente più larga della larghezza delle spalle. Appoggiati all'indietro, mantenendo il corpo dritto e i talloni a terra. Tira il petto verso la barra o le maniglie, stringendo insieme le scapole. Fermati per un momento in alto, quindi abbassati lentamente nella posizione di partenza. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "bZGHsAZ",
+      "gif": "assets/exercises/gifs/0499-bZGHsAZ.gif",
+      "thumb": "assets/exercises/thumbs/0499-bZGHsAZ.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0499-bZGHsAZ.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0499-bZGHsAZ.jpg",
+      "sha256": {
+        "gif": "79fdab3501a07241aa33a2ac934a4b5e069cb955cce479389223ca6f66b9fca6",
+        "thumb": "88c3b10117faa4df079b426fd0cb2873dab91779ce7fcb1c4b4519816260155d"
+      }
+    },
+    {
+      "id": "3166",
+      "name": "Standing Bodyweight Row",
+      "datasetName": "bodyweight standing row",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "upper back",
+      "equipment": "body weight",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart and knees slightly bent.",
+          "Grasp a bar or handles with an overhand grip, palms facing down.",
+          "Keep your back straight and core engaged.",
+          "Pull the bar or handles towards your body, squeezing your shoulder blades together.",
+          "Pause for a moment at the top of the movement.",
+          "Slowly release and extend your arms back to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai in piedi con i piedi alla larghezza delle spalle e le ginocchia leggermente piegate.",
+          "Afferra una barra o manici con una presa sopra la mano, palmi rivolti verso il basso.",
+          "Tieni la schiena dritta e il core attivo.",
+          "Tira il manubrio o i manici verso il corpo, stringendo le scapole insieme.",
+          "Fermati un attimo all'inizio del movimento.",
+          "Rilascia lentamente ed estendi le braccia fino alla posizione iniziale.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart and knees slightly bent. Grasp a bar or handles with an overhand grip, palms facing down. Keep your back straight and core engaged. Pull the bar or handles towards your body, squeezing your shoulder blades together. Pause for a moment at the top of the movement. Slowly release and extend your arms back to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Stai in piedi con i piedi alla larghezza delle spalle e le ginocchia leggermente piegate. Afferra una barra o manici con una presa sopra la mano, palmi rivolti verso il basso. Tieni la schiena dritta e il core attivo. Tira il manubrio o i manici verso il corpo, stringendo le scapole insieme. Fermati un attimo all'inizio del movimento. Rilascia lentamente ed estendi le braccia fino alla posizione iniziale. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "wd4ds3s",
+      "gif": "assets/exercises/gifs/3166-wd4ds3s.gif",
+      "thumb": "assets/exercises/thumbs/3166-wd4ds3s.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3166-wd4ds3s.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3166-wd4ds3s.jpg",
+      "sha256": {
+        "gif": "9fa612ade3df0adfc3cdbb947fda54cb6a72402ff6fae54bcc8ad24cf8f0a583",
+        "thumb": "f498a39cd5e51e57d5fbeb8c34508fe2b49a3269563cfb2d77cbfcd001ce2e64"
+      }
+    },
+    {
+      "id": "1326",
+      "name": "Chin-up",
+      "datasetName": "chin-up",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "lats",
+      "equipment": "body weight",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "steps": {
+        "en": [
+          "Hang from a pull-up bar with your palms facing towards you and your hands shoulder-width apart.",
+          "Engage your core and pull your body up towards the bar, leading with your chest.",
+          "Continue pulling until your chin is above the bar.",
+          "Pause for a moment at the top, then slowly lower your body back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Appenditi a una barra per trazioni con i palmi rivolti verso di te e le mani distanti alla larghezza delle spalle.",
+          "Attiva il core e tira il corpo verso la barra, iniziando con il petto.",
+          "Continua a tirare finché il mento non è sopra il bilanciere.",
+          "Fermati un attimo in cima, poi abbassa lentamente il corpo fino alla posizione iniziale.",
+          "Ripeti per il numero desiderato di ripetizioni."
+        ]
+      },
+      "instructions": {
+        "en": "Hang from a pull-up bar with your palms facing towards you and your hands shoulder-width apart. Engage your core and pull your body up towards the bar, leading with your chest. Continue pulling until your chin is above the bar. Pause for a moment at the top, then slowly lower your body back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Appenditi a una barra per trazioni con i palmi rivolti verso di te e le mani distanti alla larghezza delle spalle. Attiva il core e tira il corpo verso la barra, iniziando con il petto. Continua a tirare finché il mento non è sopra il bilanciere. Fermati un attimo in cima, poi abbassa lentamente il corpo fino alla posizione iniziale. Ripeti per il numero desiderato di ripetizioni."
+      },
+      "mediaId": "T2mxWqc",
+      "gif": "assets/exercises/gifs/1326-T2mxWqc.gif",
+      "thumb": "assets/exercises/thumbs/1326-T2mxWqc.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/1326-T2mxWqc.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/1326-T2mxWqc.jpg",
+      "sha256": {
+        "gif": "d35d8f6ac84bcde2f3657a0d4d2e2e2eff08c7ab6dc29a37dd7f5ce24e19dd19",
+        "thumb": "8961948d629fad2d5245269eb5a02495cfdab7a1069e4ad18fee86b53df3204c"
+      }
+    },
+    {
+      "id": "0489",
+      "name": "Hyperextension",
+      "datasetName": "hyperextension",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "spine",
+      "equipment": "body weight",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "steps": {
+        "en": [
+          "Adjust the hyperextension bench so that your upper thighs are resting on the pad and your feet are secured.",
+          "Cross your arms over your chest or place your hands behind your head.",
+          "Lower your upper body towards the ground while keeping your back straight.",
+          "Pause for a moment at the bottom, then raise your upper body back up until it is in line with your legs.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Regola la panca per iperestensione in modo che la parte superiore delle cosce poggi sul cuscinetto e i piedi siano fissati.",
+          "Incrocia le braccia sul petto o metti le mani dietro la testa.",
+          "Abbassa la parte superiore del corpo verso terra mantenendo la schiena dritta.",
+          "Fermati per un momento in basso, quindi solleva la parte superiore del corpo fino a quando non è in linea con le gambe.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Adjust the hyperextension bench so that your upper thighs are resting on the pad and your feet are secured. Cross your arms over your chest or place your hands behind your head. Lower your upper body towards the ground while keeping your back straight. Pause for a moment at the bottom, then raise your upper body back up until it is in line with your legs. Repeat for the desired number of repetitions.",
+        "it": "Regola la panca per iperestensione in modo che la parte superiore delle cosce poggi sul cuscinetto e i piedi siano fissati. Incrocia le braccia sul petto o metti le mani dietro la testa. Abbassa la parte superiore del corpo verso terra mantenendo la schiena dritta. Fermati per un momento in basso, quindi solleva la parte superiore del corpo fino a quando non è in linea con le gambe. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "zhMwOwE",
+      "gif": "assets/exercises/gifs/0489-zhMwOwE.gif",
+      "thumb": "assets/exercises/thumbs/0489-zhMwOwE.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0489-zhMwOwE.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0489-zhMwOwE.jpg",
+      "sha256": {
+        "gif": "1a6e5c9e21658e330f3b3f05b54693b05ee84dece68eb3b25b38297de2c3ae8e",
+        "thumb": "bfb8f9ce51ec7d8f77bfb7cb407e0620dd49033e8250681e10727868b43f2b1d"
+      }
+    },
+    {
+      "id": "0688",
+      "name": "Scapular Pull-up",
+      "datasetName": "scapular pull-up",
+      "category": "back",
+      "bodyPart": "back",
+      "target": "traps",
+      "equipment": "body weight",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "biceps",
+        "rhomboids",
+        "rear deltoids"
+      ],
+      "steps": {
+        "en": [
+          "Start by hanging from a pull-up bar with your palms facing away from you and your arms fully extended.",
+          "Retract your shoulder blades by pulling them down and back.",
+          "Engage your back muscles and pull your body up towards the bar, focusing on squeezing your shoulder blades together.",
+          "Pause for a moment at the top of the movement, then slowly lower your body back down to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia appendendoti a una barra per trazioni con i palmi delle mani rivolti lontano da te e le braccia completamente distese.",
+          "Ritira le scapole tirandole verso il basso e all'indietro.",
+          "Coinvolgi i muscoli della schiena e solleva il corpo verso la barra, concentrandoti sulla contrazione delle scapole.",
+          "Fai una pausa per un momento nella parte superiore del movimento, quindi abbassa lentamente il corpo fino alla posizione iniziale.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start by hanging from a pull-up bar with your palms facing away from you and your arms fully extended. Retract your shoulder blades by pulling them down and back. Engage your back muscles and pull your body up towards the bar, focusing on squeezing your shoulder blades together. Pause for a moment at the top of the movement, then slowly lower your body back down to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Inizia appendendoti a una barra per trazioni con i palmi delle mani rivolti lontano da te e le braccia completamente distese. Ritira le scapole tirandole verso il basso e all'indietro. Coinvolgi i muscoli della schiena e solleva il corpo verso la barra, concentrandoti sulla contrazione delle scapole. Fai una pausa per un momento nella parte superiore del movimento, quindi abbassa lentamente il corpo fino alla posizione iniziale. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "uTBt1HV",
+      "gif": "assets/exercises/gifs/0688-uTBt1HV.gif",
+      "thumb": "assets/exercises/thumbs/0688-uTBt1HV.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0688-uTBt1HV.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0688-uTBt1HV.jpg",
+      "sha256": {
+        "gif": "c09f39d380d32d1f453b72ea01b4aea36cc21eb6749a87efc9d341b51758627e",
+        "thumb": "a4c9142770e5e7bc7eaebb4b054555b3da8b04db6d34bd6ca461588d06a67f03"
+      }
+    },
+    {
+      "id": "1160",
+      "name": "Burpee",
+      "datasetName": "burpee",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves",
+        "shoulders",
+        "chest"
+      ],
+      "steps": {
+        "en": [
+          "Start in a standing position with your feet shoulder-width apart.",
+          "Lower your body into a squat position by bending your knees and placing your hands on the floor in front of you.",
+          "Kick your feet back into a push-up position.",
+          "Perform a push-up, keeping your body in a straight line.",
+          "Jump your feet back into the squat position.",
+          "Jump up explosively, reaching your arms overhead.",
+          "Land softly and immediately lower back into a squat position to begin the next repetition."
+        ],
+        "it": [
+          "Inizia in posizione eretta, con i piedi alla larghezza delle spalle.",
+          "Abbassa il corpo in posizione accovacciata piegando le ginocchia e appoggiando le mani sul pavimento davanti a te.",
+          "Rimetti i piedi in posizione di piegamenti.",
+          "Fai una flessione, mantenendo il corpo in linea retta.",
+          "Rimetti i piedi in posizione squat.",
+          "Salta su esplosivamente, allungando le braccia sopra la testa.",
+          "Atterra dolcemente e poi si abbassa subito in posizione accovacciato per iniziare la prossima ripetizione."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a standing position with your feet shoulder-width apart. Lower your body into a squat position by bending your knees and placing your hands on the floor in front of you. Kick your feet back into a push-up position. Perform a push-up, keeping your body in a straight line. Jump your feet back into the squat position. Jump up explosively, reaching your arms overhead. Land softly and immediately lower back into a squat position to begin the next repetition.",
+        "it": "Inizia in posizione eretta, con i piedi alla larghezza delle spalle. Abbassa il corpo in posizione accovacciata piegando le ginocchia e appoggiando le mani sul pavimento davanti a te. Rimetti i piedi in posizione di piegamenti. Fai una flessione, mantenendo il corpo in linea retta. Rimetti i piedi in posizione squat. Salta su esplosivamente, allungando le braccia sopra la testa. Atterra dolcemente e poi si abbassa subito in posizione accovacciato per iniziare la prossima ripetizione."
+      },
+      "mediaId": "dK9394r",
+      "gif": "assets/exercises/gifs/1160-dK9394r.gif",
+      "thumb": "assets/exercises/thumbs/1160-dK9394r.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/1160-dK9394r.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/1160-dK9394r.jpg",
+      "sha256": {
+        "gif": "d2e45138b446c4c7eced4496554736068ef66a61bd553c5fe284e3ed8aa44c53",
+        "thumb": "f632d49879dbd521e80249dd5a68999b295f4717280552c990f1be190c4da25e"
+      }
+    },
+    {
+      "id": "0630",
+      "name": "Mountain Climber",
+      "datasetName": "mountain climber",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "core",
+        "shoulders",
+        "triceps"
+      ],
+      "steps": {
+        "en": [
+          "Start in a high plank position with your hands directly under your shoulders and your body in a straight line.",
+          "Engage your core and bring your right knee towards your chest, then quickly switch and bring your left knee towards your chest.",
+          "Continue alternating legs in a running motion, keeping your hips low and your core engaged.",
+          "Maintain a steady pace and breathe evenly throughout the exercise.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Inizia in una posizione di plancia alta con le mani direttamente sotto le spalle e il corpo in linea retta.",
+          "Coinvolgi il core e porta il ginocchio destro verso il petto, quindi cambia rapidamente e porta il ginocchio sinistro verso il petto.",
+          "Continua ad alternare le gambe con un movimento di corsa, mantenendo i fianchi bassi e il core impegnato.",
+          "Mantieni un ritmo costante e respira in modo uniforme durante l'esercizio.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start in a high plank position with your hands directly under your shoulders and your body in a straight line. Engage your core and bring your right knee towards your chest, then quickly switch and bring your left knee towards your chest. Continue alternating legs in a running motion, keeping your hips low and your core engaged. Maintain a steady pace and breathe evenly throughout the exercise. Repeat for the desired number of repetitions.",
+        "it": "Inizia in una posizione di plancia alta con le mani direttamente sotto le spalle e il corpo in linea retta. Coinvolgi il core e porta il ginocchio destro verso il petto, quindi cambia rapidamente e porta il ginocchio sinistro verso il petto. Continua ad alternare le gambe con un movimento di corsa, mantenendo i fianchi bassi e il core impegnato. Mantieni un ritmo costante e respira in modo uniforme durante l'esercizio. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "RJgzwny",
+      "gif": "assets/exercises/gifs/0630-RJgzwny.gif",
+      "thumb": "assets/exercises/thumbs/0630-RJgzwny.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0630-RJgzwny.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/0630-RJgzwny.jpg",
+      "sha256": {
+        "gif": "99f2367ac41ca7c88b391cfffb02951a74093d16a13c8eacbe399153f111cf7f",
+        "thumb": "6747d9f3c016786b2a09ba40efb089650dc264b4a354f9f8c7358055b4cca868"
+      }
+    },
+    {
+      "id": "3224",
+      "name": "Jack Jump",
+      "datasetName": "jack jump (male)",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet together and your arms by your sides.",
+          "Jump up, spreading your feet apart and raising your arms above your head.",
+          "As you land, quickly jump back to the starting position.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi uniti e le braccia lungo i fianchi.",
+          "Salta in alto, allargando i piedi e alzando le braccia sopra la testa.",
+          "Mentre atterri, torna rapidamente alla posizione di partenza.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet together and your arms by your sides. Jump up, spreading your feet apart and raising your arms above your head. As you land, quickly jump back to the starting position. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi uniti e le braccia lungo i fianchi. Salta in alto, allargando i piedi e alzando le braccia sopra la testa. Mentre atterri, torna rapidamente alla posizione di partenza. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "1g5bPpA",
+      "gif": "assets/exercises/gifs/3224-1g5bPpA.gif",
+      "thumb": "assets/exercises/thumbs/3224-1g5bPpA.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3224-1g5bPpA.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3224-1g5bPpA.jpg",
+      "sha256": {
+        "gif": "f89184686a3dbfb33d4ee27e2599979b89208e072b6c4458c8835347fb78bb71",
+        "thumb": "2c3ae5b9b47d5d2df954d5109805d2459a94ac07cdec5dcf750b26a965d55d42"
+      }
+    },
+    {
+      "id": "3360",
+      "name": "Bear Crawl",
+      "datasetName": "bear crawl",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "core",
+        "shoulders",
+        "triceps"
+      ],
+      "steps": {
+        "en": [
+          "Start on all fours with your hands directly under your shoulders and your knees directly under your hips.",
+          "Lift your knees slightly off the ground, keeping your back flat and your core engaged.",
+          "Move your right hand and left foot forward simultaneously, followed by your left hand and right foot.",
+          "Continue crawling forward, alternating your hand and foot movements.",
+          "Maintain a steady pace and keep your core tight throughout the exercise.",
+          "Continue for the desired distance or time."
+        ],
+        "it": [
+          "Inizia a quattro zampe con le mani direttamente sotto le spalle e le ginocchia sotto i fianchi.",
+          "Alza leggermente le ginocchia da terra, mantenendo la schiena piatta e il core attivo.",
+          "Muovi in avanti contemporaneamente la mano destra e il piede sinistro, seguiti dalla mano sinistra e dal piede destro.",
+          "Continua a strisciare in avanti, alternando movimenti di mani e piedi.",
+          "Mantieni un ritmo costante e tieni il core teso durante tutto l'esercizio.",
+          "Continua per la distanza o il tempo desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Start on all fours with your hands directly under your shoulders and your knees directly under your hips. Lift your knees slightly off the ground, keeping your back flat and your core engaged. Move your right hand and left foot forward simultaneously, followed by your left hand and right foot. Continue crawling forward, alternating your hand and foot movements. Maintain a steady pace and keep your core tight throughout the exercise. Continue for the desired distance or time.",
+        "it": "Inizia a quattro zampe con le mani direttamente sotto le spalle e le ginocchia sotto i fianchi. Alza leggermente le ginocchia da terra, mantenendo la schiena piatta e il core attivo. Muovi in avanti contemporaneamente la mano destra e il piede sinistro, seguiti dalla mano sinistra e dal piede destro. Continua a strisciare in avanti, alternando movimenti di mani e piedi. Mantieni un ritmo costante e tieni il core teso durante tutto l'esercizio. Continua per la distanza o il tempo desiderato."
+      },
+      "mediaId": "0Yz8WdV",
+      "gif": "assets/exercises/gifs/3360-0Yz8WdV.gif",
+      "thumb": "assets/exercises/thumbs/3360-0Yz8WdV.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3360-0Yz8WdV.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3360-0Yz8WdV.jpg",
+      "sha256": {
+        "gif": "50556bfeab14f5d9d40eefca230d05ff65b1f379c92041ecde665a107fc8166b",
+        "thumb": "b1729beaa80a38e47f1933ec6df41da8409a2c0fb96f9bc88840ff96471c4161"
+      }
+    },
+    {
+      "id": "3361",
+      "name": "Skater Hops",
+      "datasetName": "skater hops",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "glutes",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart.",
+          "Bend your knees slightly and jump to the right, landing on your right foot.",
+          "As you land, swing your left leg behind your right leg and tap the ground with your left toes.",
+          "Immediately jump to the left, landing on your left foot.",
+          "As you land, swing your right leg behind your left leg and tap the ground with your right toes.",
+          "Continue alternating sides, jumping and tapping the ground with each leg.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi alla larghezza delle spalle.",
+          "Piega leggermente le ginocchia e salta a destra, atterrando sul piede destro.",
+          "Mentre atterri, porta la gamba sinistra dietro quella destra e tocca il terreno con la punta del piede sinistro.",
+          "Salta immediatamente a sinistra, atterrando con il piede sinistro.",
+          "Mentre atterri, porta la gamba destra dietro quella sinistra e tocca il terreno con la punta del piede destro.",
+          "Continua ad alternare i lati, saltando e toccando il terreno con ciascuna gamba.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart. Bend your knees slightly and jump to the right, landing on your right foot. As you land, swing your left leg behind your right leg and tap the ground with your left toes. Immediately jump to the left, landing on your left foot. As you land, swing your right leg behind your left leg and tap the ground with your right toes. Continue alternating sides, jumping and tapping the ground with each leg. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi alla larghezza delle spalle. Piega leggermente le ginocchia e salta a destra, atterrando sul piede destro. Mentre atterri, porta la gamba sinistra dietro quella destra e tocca il terreno con la punta del piede sinistro. Salta immediatamente a sinistra, atterrando con il piede sinistro. Mentre atterri, porta la gamba destra dietro quella sinistra e tocca il terreno con la punta del piede destro. Continua ad alternare i lati, saltando e toccando il terreno con ciascuna gamba. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "zfNHMN9",
+      "gif": "assets/exercises/gifs/3361-zfNHMN9.gif",
+      "thumb": "assets/exercises/thumbs/3361-zfNHMN9.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3361-zfNHMN9.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3361-zfNHMN9.jpg",
+      "sha256": {
+        "gif": "6540629496f3905d62f67dae5cf6345bdc983f45f54e3292a2d4248f03f47fa6",
+        "thumb": "f91be83be87e23f895c40493de283e1d7490302c96af35e2e97c2b80f088d4c2"
+      }
+    },
+    {
+      "id": "3223",
+      "name": "Star Jump",
+      "datasetName": "star jump (male)",
+      "category": "cardio",
+      "bodyPart": "cardio",
+      "target": "cardiovascular system",
+      "equipment": "body weight",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "quadriceps",
+        "hamstrings",
+        "calves"
+      ],
+      "steps": {
+        "en": [
+          "Stand with your feet shoulder-width apart and your arms by your sides.",
+          "Bend your knees slightly and jump up explosively.",
+          "As you jump, spread your legs and extend your arms out to the sides, forming a star shape with your body.",
+          "Land softly on the balls of your feet with your knees slightly bent.",
+          "Repeat for the desired number of repetitions."
+        ],
+        "it": [
+          "Stai con i piedi alla larghezza delle spalle e le braccia lungo i fianchi.",
+          "Piega leggermente le ginocchia e salta in modo esplosivo.",
+          "Mentre salti, allarga le gambe ed estendi le braccia ai lati, formando una forma a stella con il tuo corpo.",
+          "Atterra dolcemente sulle punte dei piedi con le ginocchia leggermente piegate.",
+          "Ripetere per il numero di ripetizioni desiderato."
+        ]
+      },
+      "instructions": {
+        "en": "Stand with your feet shoulder-width apart and your arms by your sides. Bend your knees slightly and jump up explosively. As you jump, spread your legs and extend your arms out to the sides, forming a star shape with your body. Land softly on the balls of your feet with your knees slightly bent. Repeat for the desired number of repetitions.",
+        "it": "Stai con i piedi alla larghezza delle spalle e le braccia lungo i fianchi. Piega leggermente le ginocchia e salta in modo esplosivo. Mentre salti, allarga le gambe ed estendi le braccia ai lati, formando una forma a stella con il tuo corpo. Atterra dolcemente sulle punte dei piedi con le ginocchia leggermente piegate. Ripetere per il numero di ripetizioni desiderato."
+      },
+      "mediaId": "HtfCpfi",
+      "gif": "assets/exercises/gifs/3223-HtfCpfi.gif",
+      "thumb": "assets/exercises/thumbs/3223-HtfCpfi.jpg",
+      "attribution": "© Gym visual — https://gymvisual.com/",
+      "sourceUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/3223-HtfCpfi.gif",
+      "sourceImageUrl": "https://github.com/hasaneyldrm/exercises-dataset/blob/7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/3223-HtfCpfi.jpg",
+      "sha256": {
+        "gif": "dd07d6937228704eec8682acb8787e1cd23990540286ced2dbc11245e7b0593f",
+        "thumb": "955de3cceeb6b02f9ede4e92763a5f9bc66748d24daa8e4df3d73b918f611da8"
+      }
+    }
+  ]
+}

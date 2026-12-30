@@ -1,21 +1,30 @@
-"""Build The Royal Derby horse and jockey in Blender.
+"""Build The Royal Derby — Blender horse, jockey, hero renders and glass tokens.
 
-Outputs:
-  projects/horse-simulator/models/royal-horse.glb
-  projects/horse-simulator/img/horses/portrait-bay.png
-  projects/horse-simulator/img/horses/portrait-chestnut.png
-  projects/horse-simulator/img/horses/portrait-black.png
-  projects/horse-simulator/img/horses/portrait-grey.png
-
-Run headless:
+Usage:
   blender --background --python projects/horse-simulator/blender/build_royal_horse.py
+  blender --background --python projects/horse-simulator/blender/build_royal_horse.py -- --quick
+  blender --background --python projects/horse-simulator/blender/build_royal_horse.py -- --glb-only
 
-The GLB keeps a small articulated hierarchy (BodyPivot, Neck, Head, Tail,
+Outputs (projects/horse-simulator/):
+  models/royal-horse.glb                         articulated horse + jockey (no textures)
+  img/horses/portrait-{bay,chestnut,black,grey}.webp   512x512 transparent portraits
+  assets/derby/hero.webp                         hero render
+  assets/derby/state-{idle,racing,photo,verdict}.webp   transparent state stills
+  assets/derby/turntable/derby-00..23.webp       24-frame hero turntable
+  assets/derby/bets/{win,place,eachway,forecast}.webp   glass token icons
+  assets/derby/icon-source.png                   emblem used by tools/make_icons.py
+
+The GLB keeps the articulated hierarchy (Root, BodyPivot, Neck, Head, Tail,
 LegFL/FR/HL/HR + knees, Jockey) and named materials (Coat, Mane, Silk,
-SilkTrim, Leather, ...) so the Three.js replay can animate and recolour it.
+SilkTrim, Leather, Hoof, Brass, ...) so the Three.js replay can animate and
+recolour it.
 """
 import math
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import bpy
 import bmesh
 from mathutils import Euler, Matrix, Vector
@@ -23,8 +32,44 @@ from mathutils import Euler, Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-GLB_PATH = os.path.join(ROOT, 'models', 'royal-horse.glb')
-PORTRAIT_DIR = os.path.join(ROOT, 'img', 'horses')
+QUICK = '--quick' in sys.argv
+NO_RENDER = '--glb-only' in sys.argv
+FRAME_COUNT = 24
+
+if QUICK:
+    BASE = os.path.join(tempfile.gettempdir(), 'royal-derby-blender-preview')
+    MODELS_DIR = os.path.join(BASE, 'models')
+    ASSETS_DIR = os.path.join(BASE, 'assets', 'derby')
+    TURNTABLE_DIR = os.path.join(ASSETS_DIR, 'turntable')
+    BET_DIR = os.path.join(ASSETS_DIR, 'bets')
+    PORTRAIT_DIR = os.path.join(BASE, 'img', 'horses')
+    PNG_DIR = os.path.join(BASE, 'png')
+    GLB_PATH = os.path.join(MODELS_DIR, 'royal-horse.glb')
+    HERO_W, HERO_H = 900, 500
+    STATE_W, STATE_H = 420, 320
+    FRAME_W, FRAME_H = 300, 230
+    PORTRAIT_SIZE = 300
+    ICON_W, ICON_H = 520, 420
+    TOKEN_SIZE = 128
+    FRAMES = [0, 6, 12, 18]
+else:
+    MODELS_DIR = os.path.join(ROOT, 'models')
+    ASSETS_DIR = os.path.join(ROOT, 'assets', 'derby')
+    TURNTABLE_DIR = os.path.join(ASSETS_DIR, 'turntable')
+    BET_DIR = os.path.join(ASSETS_DIR, 'bets')
+    PORTRAIT_DIR = os.path.join(ROOT, 'img', 'horses')
+    PNG_DIR = os.path.join(tempfile.gettempdir(), 'royal-derby-png')
+    GLB_PATH = os.path.join(MODELS_DIR, 'royal-horse.glb')
+    HERO_W, HERO_H = 1400, 780
+    STATE_W, STATE_H = 640, 480
+    FRAME_W, FRAME_H = 420, 320
+    PORTRAIT_SIZE = 512
+    ICON_W, ICON_H = 1000, 800
+    TOKEN_SIZE = 160
+    FRAMES = list(range(FRAME_COUNT))
+
+for folder in (MODELS_DIR, ASSETS_DIR, TURNTABLE_DIR, BET_DIR, PORTRAIT_DIR, PNG_DIR):
+    os.makedirs(folder, exist_ok=True)
 
 SCENE = None
 OBJS = {}
@@ -47,17 +92,41 @@ def reset_scene():
     MATS = {}
 
 
-def make_material(name, color, rough=0.58, metal=0.0, coat=0.0):
+def make_material(name, color, rough=0.58, metal=0.0, coat=0.0, coat_rough=0.03, transmission=0.0,
+                  ior=1.45, emission=None, emission_strength=0.0, volume_absorption=None, volume_density=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    nodes = m.node_tree.nodes
+    links = m.node_tree.links
+    bsdf = nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value = hexrgb(color)
     bsdf.inputs['Roughness'].default_value = rough
     bsdf.inputs['Metallic'].default_value = metal
-    try:
-        bsdf.inputs['Coat Weight'].default_value = coat
-    except Exception:
-        pass
+    if 'IOR' in bsdf.inputs:
+        bsdf.inputs['IOR'].default_value = ior
+    if coat:
+        try:
+            bsdf.inputs['Coat Weight'].default_value = coat
+            bsdf.inputs['Coat Roughness'].default_value = coat_rough
+        except Exception:
+            pass
+    if transmission and 'Transmission Weight' in bsdf.inputs:
+        bsdf.inputs['Transmission Weight'].default_value = transmission
+    if emission is not None and 'Emission Color' in bsdf.inputs:
+        if isinstance(emission, str):
+            emission = hexrgb(emission)[:3]
+        bsdf.inputs['Emission Color'].default_value = (*emission, 1.0)
+        if 'Emission Strength' in bsdf.inputs:
+            bsdf.inputs['Emission Strength'].default_value = emission_strength
+    if volume_absorption is not None and volume_density > 0:
+        if isinstance(volume_absorption, str):
+            volume_absorption = hexrgb(volume_absorption)[:3]
+        out = nodes.get('Material Output')
+        vol = nodes.new('ShaderNodeVolumeAbsorption')
+        vol.inputs['Color'].default_value = (*volume_absorption, 1.0)
+        vol.inputs['Density'].default_value = volume_density
+        links.new(vol.outputs['Volume'], out.inputs['Volume'])
+    m.diffuse_color = hexrgb(color)
     MATS[name] = m
     return m
 
@@ -68,19 +137,28 @@ def set_material_color(name, color):
 
 
 def setup_materials():
-    make_material('Coat', '#5b3320', rough=0.48, coat=0.25)
-    make_material('Mane', '#1b1411', rough=0.62)
-    make_material('Muzzle', '#2a1a16', rough=0.55)
-    make_material('Eye', '#080707', rough=0.08, coat=0.6)
-    make_material('Hoof', '#241a14', rough=0.5)
-    make_material('Silk', '#7a1f2b', rough=0.42, coat=0.2)
-    make_material('SilkTrim', '#d5b24c', rough=0.36, metal=0.45)
-    make_material('Leather', '#2b170f', rough=0.55)
-    make_material('Brass', '#c7a34c', rough=0.28, metal=0.85)
-    make_material('Skin', '#c58f70', rough=0.55)
-    make_material('Breeches', '#f0e9da', rough=0.7)
-    make_material('Boots', '#171310', rough=0.38, coat=0.25)
-    make_material('Goggle', '#0b1620', rough=0.12, metal=0.25, coat=0.5)
+    make_material('Coat', '#5b3320', rough=0.42, coat=0.35, coat_rough=0.2)
+    make_material('Mane', '#1b1411', rough=0.58)
+    make_material('Muzzle', '#2a1a16', rough=0.52)
+    make_material('Eye', '#080707', rough=0.06, coat=0.7)
+    make_material('Hoof', '#241a14', rough=0.45, coat=0.3)
+    make_material('Silk', '#7a1f2b', rough=0.38, coat=0.25)
+    make_material('SilkTrim', '#d5b24c', rough=0.32, metal=0.45)
+    make_material('Leather', '#2b170f', rough=0.5, coat=0.15)
+    make_material('Brass', '#c7a34c', rough=0.25, metal=0.85)
+    make_material('Skin', '#c58f70', rough=0.5)
+    make_material('Breeches', '#f0e9da', rough=0.65)
+    make_material('Boots', '#171310', rough=0.34, coat=0.3)
+    make_material('Goggle', '#0b1620', rough=0.1, metal=0.25, coat=0.55)
+    # Studio-only materials (not exported with the GLB because they are unused there).
+    make_material('Glass', '#8fe6d2', rough=0.04, coat=0.7, coat_rough=0.02, transmission=0.95, ior=1.46,
+                  volume_absorption='#2f9f82', volume_density=0.2)
+    make_material('GlassClear', '#e2fbf4', rough=0.02, coat=0.85, coat_rough=0.015, transmission=0.97, ior=1.45)
+    make_material('BrassStudio', '#d8b25a', rough=0.2, metal=1.0, coat=0.2)
+    make_material('Abyss', '#071713', rough=0.3, metal=0.4, coat=0.5)
+    make_material('EmeraldGlow', '#27d9a0', rough=0.12, coat=0.7, emission='#27d9a0', emission_strength=3.0)
+    make_material('GoldGlow', '#ffd67a', rough=0.12, coat=0.7, emission='#ffd67a', emission_strength=2.4)
+    make_material('BurgundyGlow', '#b7334a', rough=0.16, coat=0.6, emission='#b7334a', emission_strength=1.8)
 
 
 def add_empty(name, world, parent=None):
@@ -437,59 +515,252 @@ def build_jockey():
 
 def export_glb():
     os.makedirs(os.path.dirname(GLB_PATH), exist_ok=True)
-    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.select_all(action='DESELECT')
+
+    def select_tree(obj):
+        obj.select_set(True)
+        for child in obj.children:
+            select_tree(child)
+
+    root = OBJS.get('Root')
+    if root:
+        select_tree(root)
+        bpy.context.view_layer.objects.active = root
     bpy.ops.export_scene.gltf(
         filepath=GLB_PATH,
         export_format='GLB',
+        use_selection=True,
         export_apply=True,
         export_yup=True,
         export_animations=False,
         export_cameras=False,
         export_lights=False,
         export_materials='EXPORT',
+        export_extras=True,
     )
-    print('GLB written:', GLB_PATH)
+    bpy.ops.object.select_all(action='DESELECT')
+    print('GLB written:', GLB_PATH, os.path.getsize(GLB_PATH), 'bytes')
 
 
-def aim_camera(camera, location, target, lens=70):
-    camera.location = location
-    direction = Vector(target) - Vector(location)
-    camera.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
-    camera.data.lens = lens
+
+# ------------------------------------------------------------------ render setup
+
+REST = {}
+STUDIO_OBJS = {}
+GROUPS = {}
+TOKENS = {}
+CAM = None
+TARGET = None
 
 
-def render_portraits():
-    os.makedirs(PORTRAIT_DIR, exist_ok=True)
-    scene = SCENE
-    scene.render.resolution_x = 320
-    scene.render.resolution_y = 320
-    scene.render.resolution_percentage = 100
-    scene.render.film_transparent = True
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.image_settings.color_mode = 'RGBA'
-    scene.render.image_settings.compression = 82
-    for engine in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE', 'BLENDER_WORKBENCH'):
-        try:
-            scene.render.engine = engine
-            break
-        except Exception:
-            continue
-    try:
-        scene.view_settings.look = 'AgX - Medium High Contrast'
-    except Exception:
-        pass
-    world = bpy.data.worlds.new('PortraitWorld')
+def setup_render(samples):
+    sc = SCENE
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.05 if QUICK else 0.03
+    sc.cycles.max_bounces = 8
+    sc.cycles.transmission_bounces = 8
+    sc.cycles.glossy_bounces = 5
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.transparent_max_bounces = 10
+    sc.cycles.caustics_reflective = True
+    sc.cycles.caustics_refractive = True
+    sc.render.use_persistent_data = True
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_mode = 'RGBA'
+    sc.render.image_settings.color_depth = '8'
+    sc.render.image_settings.compression = 30
+    sc.render.film_transparent = False
+    sc.render.threads_mode = 'AUTO'
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.view_settings.exposure = 0.1
+    return sc
+
+
+def make_world():
+    world = bpy.data.worlds.new('DerbyWorld')
     world.use_nodes = True
     bg = world.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value = (0.03, 0.05, 0.09, 1)
+    bg.inputs['Color'].default_value = (0.006, 0.02, 0.018, 1.0)
     bg.inputs['Strength'].default_value = 0.55
-    scene.world = world
+    SCENE.world = world
 
-    cam_data = bpy.data.cameras.new('PortraitCam')
-    cam = bpy.data.objects.new('PortraitCam', cam_data)
-    scene.collection.objects.link(cam)
-    aim_camera(cam, (3.35, -4.4, 2.55), (0.08, 0, 1.32), lens=72)
-    scene.camera = cam
+
+def make_studio_materials():
+    return MATS
+
+
+def _register(obj, name, group=None, smooth=True):
+    obj.name = name
+    if smooth:
+        try:
+            for poly in obj.data.polygons:
+                poly.use_smooth = True
+        except Exception:
+            pass
+    STUDIO_OBJS[name] = obj
+    if group:
+        GROUPS.setdefault(group, []).append(obj)
+    return obj
+
+
+def _material(obj, mat):
+    if mat is not None:
+        obj.data.materials.append(MATS[mat] if isinstance(mat, str) else mat)
+
+
+def studio_cyl(name, radius, depth, loc, mat, group, rot=(0, 0, 0), verts=64, bevel=0.0):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    _material(obj, mat)
+    if bevel > 0:
+        mod = obj.modifiers.new('Bevel', 'BEVEL')
+        mod.width = bevel
+        mod.segments = 3
+    return _register(obj, name, group)
+
+
+def studio_sphere(name, radius, loc, mat, group, scale=None, seg=32, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=radius, location=loc)
+    obj = bpy.context.active_object
+    if scale:
+        obj.scale = scale
+        bpy.ops.object.select_all(action='DESELECT')
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _material(obj, mat)
+    return _register(obj, name, group)
+
+
+def studio_torus(name, major, minor, loc, mat, group, rot=(0, 0, 0), major_segments=64, minor_segments=12):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=major_segments,
+                                     minor_segments=minor_segments, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    _material(obj, mat)
+    return _register(obj, name, group)
+
+
+def studio_cone(name, r1, r2, depth, loc, mat, group, rot=(0, 0, 0), verts=32):
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    _material(obj, mat)
+    return _register(obj, name, group)
+
+
+def studio_box(name, dims, loc, mat, group, radius=0.05, rot=(0, 0, 0), segments=4):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.dimensions = dims
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _material(obj, mat)
+    if radius > 0:
+        mod = obj.modifiers.new('Bevel', 'BEVEL')
+        mod.width = radius
+        mod.segments = segments
+    return _register(obj, name, group)
+
+
+def studio_arc(name, center, R, r, a0, a1, mat, group, seg=96, tube_seg=14):
+    cx, cy, cz = center
+    verts = []
+    for i in range(seg + 1):
+        a = math.radians(a0 + (a1 - a0) * i / seg)
+        x = cx + math.cos(a) * R
+        z = cz + math.sin(a) * R
+        radial = Vector((math.cos(a), 0.0, math.sin(a)))
+        for j in range(tube_seg):
+            b = 2 * math.pi * j / tube_seg
+            p = Vector((x, cy, z)) + radial * (r * math.cos(b)) + Vector((0.0, 1.0, 0.0)) * (r * math.sin(b))
+            verts.append(tuple(p))
+    faces = []
+    for i in range(seg):
+        for j in range(tube_seg):
+            a = i * tube_seg + j
+            b = i * tube_seg + (j + 1) % tube_seg
+            c = (i + 1) * tube_seg + (j + 1) % tube_seg
+            d = (i + 1) * tube_seg + j
+            faces.append((a, b, c, d))
+    faces.append(tuple(range(tube_seg - 1, -1, -1)))
+    base = seg * tube_seg
+    faces.append(tuple(base + j for j in range(tube_seg)))
+    mesh = bpy.data.meshes.new(name + 'Mesh')
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    SCENE.collection.objects.link(obj)
+    _material(obj, mat)
+    return _register(obj, name, group)
+
+
+def build_backdrop(group='backdrop'):
+    m = bpy.data.materials.new('DerbyBackdrop')
+    m.use_nodes = True
+    nodes = m.node_tree.nodes
+    links = m.node_tree.links
+    bsdf = nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value = (0.004, 0.014, 0.012, 1.0)
+    bsdf.inputs['Roughness'].default_value = 0.5
+    if 'Emission Color' in bsdf.inputs:
+        tex = nodes.new('ShaderNodeTexCoord')
+        sep = nodes.new('ShaderNodeSeparateXYZ')
+        ramp = nodes.new('ShaderNodeValToRGB')
+        ramp.color_ramp.elements.remove(ramp.color_ramp.elements[1])
+        e0 = ramp.color_ramp.elements[0]
+        e0.position = 0.0
+        e0.color = (0.002, 0.01, 0.008, 1.0)
+        e1 = ramp.color_ramp.elements.new(0.36)
+        e1.color = (0.008, 0.058, 0.042, 1.0)
+        e2 = ramp.color_ramp.elements.new(0.66)
+        e2.color = (0.016, 0.055, 0.09, 1.0)
+        e3 = ramp.color_ramp.elements.new(0.86)
+        e3.color = (0.07, 0.05, 0.035, 1.0)
+        e4 = ramp.color_ramp.elements.new(1.0)
+        e4.color = (0.13, 0.085, 0.028, 1.0)
+        links.new(tex.outputs['Generated'], sep.inputs['Vector'])
+        links.new(sep.outputs['Y'], ramp.inputs['Fac'])
+        links.new(ramp.outputs['Color'], bsdf.inputs['Emission Color'])
+        bsdf.inputs['Emission Strength'].default_value = 0.8
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 3.4, 1.4), rotation=(math.radians(90), 0, 0))
+    plane = bpy.context.active_object
+    plane.scale = (34, 26, 1)
+    bpy.ops.object.select_all(action='DESELECT')
+    plane.select_set(True)
+    bpy.context.view_layer.objects.active = plane
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    plane.data.materials.append(m)
+    return _register(plane, 'Backdrop', group, smooth=False)
+
+
+def setup_studio_scene():
+    global CAM, TARGET
+    make_world()
+    target = bpy.data.objects.new('StudioTarget', None)
+    SCENE.collection.objects.link(target)
+    target.location = (0, 0, 1.5)
+    TARGET = target
+
+    cam_data = bpy.data.cameras.new('StudioCamera')
+    cam = bpy.data.objects.new('StudioCamera', cam_data)
+    SCENE.collection.objects.link(cam)
+    con = cam.constraints.new('TRACK_TO')
+    con.target = target
+    con.track_axis = 'TRACK_NEGATIVE_Z'
+    con.up_axis = 'UP_Y'
+    SCENE.camera = cam
+    CAM = cam
 
     def area(name, loc, energy, color, size):
         data = bpy.data.lights.new(name, 'AREA')
@@ -498,39 +769,342 @@ def render_portraits():
         data.shape = 'DISK'
         data.size = size
         obj = bpy.data.objects.new(name, data)
-        scene.collection.objects.link(obj)
+        SCENE.collection.objects.link(obj)
         obj.location = loc
-        direction = Vector((0.15, 0, 1.35)) - Vector(loc)
-        obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+        c = obj.constraints.new('TRACK_TO')
+        c.target = target
+        c.track_axis = 'TRACK_NEGATIVE_Z'
+        c.up_axis = 'UP_Y'
         return obj
 
-    area('Key', (3.6, -3.4, 4.8), 780, (1.0, 0.86, 0.68), 4.0)
-    area('Fill', (0.5, -4.5, 3.2), 360, (0.72, 0.84, 1.0), 4.5)
-    area('Rim', (-3.0, 2.8, 4.2), 850, (1.0, 0.78, 0.45), 3.2)
+    area('KeyWarm', (3.9, -5.4, 5.8), 760, (1.0, 0.88, 0.7), 4.4)
+    area('FillEmerald', (-4.9, -4.3, 2.7), 420, (0.35, 0.9, 0.76), 4.2)
+    area('RimGold', (-2.2, 3.6, 4.8), 980, (1.0, 0.78, 0.42), 3.2)
+    area('RimBurgundy', (4.6, 2.8, 2.2), 520, (1.0, 0.42, 0.48), 3.0)
+    area('FrontSoft', (0, -6.6, 2.2), 130, (0.9, 0.97, 1.0), 5.0)
 
+    # Studio set pieces.
+    studio_cyl('PlinthGlass', 1.62, 0.16, (0.1, 0, -0.08), 'Glass', 'stage', verts=72, bevel=0.035)
+    studio_cyl('PlinthCore', 1.38, 0.02, (0.1, 0, -0.012), 'Abyss', 'stage', verts=64)
+    studio_torus('PlinthRing', 1.57, 0.032, (0.1, 0, 0.02), 'BrassStudio', 'stage', major_segments=72, minor_segments=10)
+    studio_torus('PlinthGlow', 1.36, 0.012, (0.1, 0, 0.026), 'EmeraldGlow', 'stage', major_segments=64, minor_segments=8)
+
+    # Royal horseshoe halo with crown and gems.
+    hc = (0.05, 0.82, 1.55)
+    studio_arc('HaloHorseshoe', hc, 1.62, 0.055, -48, 228, 'BrassStudio', 'halo', seg=96, tube_seg=12)
+    for i, ang in enumerate((-48, 228)):
+        a = math.radians(ang)
+        studio_sphere('HaloGem%d' % i, 0.105, (hc[0] + math.cos(a) * 1.62, hc[1], hc[2] + math.sin(a) * 1.62),
+                      'EmeraldGlow', 'halo', seg=24, rings=12)
+    studio_torus('CrownBand', 0.3, 0.055, (hc[0], hc[1], 3.3), 'BrassStudio', 'halo', major_segments=48, minor_segments=10)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        px = hc[0] + math.cos(a) * 0.25
+        py = hc[1] + math.sin(a) * 0.25 * 0.35
+        studio_cone('CrownSpike%d' % i, 0.085, 0.012, 0.42, (px, py, 3.56), 'BrassStudio', 'halo', verts=24)
+        studio_sphere('CrownJewel%d' % i, 0.05, (px, py, 3.79), 'GoldGlow' if i % 2 == 0 else 'EmeraldGlow', 'halo', seg=16, rings=8)
+
+    # Floating glass cards.
+    cards = [
+        ('CardA', (0.72, 0.08, 0.5), (2.28, 0.65, 2.72), (0.08, 0.18, -0.35), 'EmeraldGlow'),
+        ('CardB', (0.66, 0.08, 0.44), (-2.2, 0.55, 2.38), (-0.08, -0.2, 0.32), 'GoldGlow'),
+        ('CardC', (0.6, 0.08, 0.4), (2.1, 1.0, 0.98), (0.12, 0.22, -0.18), 'BurgundyGlow'),
+    ]
+    for name, dims, loc, rot, gem in cards:
+        studio_box(name, dims, loc, 'Glass', 'cards', radius=0.08, rot=rot, segments=4)
+        studio_sphere(name + 'DotA', 0.075, (loc[0] - 0.17, loc[1] - 0.06, loc[2] - 0.02), gem, 'cards', seg=20, rings=10)
+        studio_sphere(name + 'DotB', 0.05, (loc[0] + 0.04, loc[1] - 0.06, loc[2] + 0.03), 'GoldGlow', 'cards', seg=16, rings=8)
+
+    build_backdrop()
+    build_emblem()
+
+
+def build_emblem():
+    c = (0.0, 0.0, 1.5)
+    studio_arc('EmblemShoe', c, 1.55, 0.16, -52, 232, 'BrassStudio', 'emblem', seg=96, tube_seg=20)
+    for i, ang in enumerate((-52, 232)):
+        a = math.radians(ang)
+        studio_sphere('EmblemGem%d' % i, 0.19, (math.cos(a) * 1.55, 0.0, 1.5 + math.sin(a) * 1.55),
+                      'EmeraldGlow', 'emblem', seg=28, rings=14)
+    studio_sphere('EmblemCentre', 0.34, (0.0, -0.1, 1.46), 'EmeraldGlow', 'emblem', seg=32, rings=16)
+    studio_torus('EmblemCentreRing', 0.34, 0.045, (0.0, -0.06, 1.46), 'BrassStudio', 'emblem',
+                 rot=(math.radians(90), 0, 0), major_segments=64, minor_segments=10)
+    studio_torus('EmblemCrownBand', 0.5, 0.085, (0.0, 0.0, 3.12), 'BrassStudio', 'emblem', major_segments=64, minor_segments=12)
+    studio_torus('EmblemCrownBase', 0.5, 0.045, (0.0, 0.0, 2.98), 'GoldGlow', 'emblem', major_segments=64, minor_segments=10)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        px = math.cos(a) * 0.43
+        py = math.sin(a) * 0.1
+        studio_cone('EmblemSpike%d' % i, 0.16, 0.02, 0.62, (px, py, 3.55), 'BrassStudio', 'emblem', verts=28)
+        studio_sphere('EmblemTip%d' % i, 0.085, (px, py, 3.9), 'GoldGlow' if i % 2 == 0 else 'EmeraldGlow', 'emblem', seg=18, rings=10)
+
+
+def build_tokens():
+    kinds = ('win', 'place', 'eachway', 'forecast')
+    for kind in kinds:
+        TOKENS[kind] = []
+        prefix = 'Token_' + kind + '_'
+        group = None
+
+        def add(obj):
+            TOKENS[kind].append(obj)
+            return obj
+
+        disc = studio_cyl(prefix + 'Disc', 0.8, 0.11, (0, 0, 0), 'Glass', group, rot=(math.radians(90), 0, 0), verts=72, bevel=0.03)
+        add(disc)
+        ring = studio_torus(prefix + 'Ring', 0.76, 0.035, (0, -0.02, 0), 'BrassStudio', group,
+                            rot=(math.radians(90), 0, 0), major_segments=72, minor_segments=10)
+        add(ring)
+        if kind == 'win':
+            add(studio_box(prefix + 'Band', (0.66, 0.12, 0.17), (0, -0.1, -0.12), 'BrassStudio', group, radius=0.04))
+            for i, x in enumerate((-0.24, 0.0, 0.24)):
+                add(studio_cone(prefix + 'Spike%d' % i, 0.11, 0.015, 0.3, (x, -0.1, 0.08), 'BrassStudio', group, verts=24))
+                add(studio_sphere(prefix + 'Tip%d' % i, 0.05, (x, -0.1, 0.25), 'GoldGlow' if i == 1 else 'EmeraldGlow', group,
+                                  seg=16, rings=8))
+        elif kind == 'place':
+            add(studio_cyl(prefix + 'Medal', 0.31, 0.09, (0, -0.12, 0.06), 'BrassStudio', group,
+                           rot=(math.radians(90), 0, 0), verts=48))
+            add(studio_torus(prefix + 'MedalRim', 0.31, 0.035, (0, -0.16, 0.06), 'GoldGlow', group,
+                             rot=(math.radians(90), 0, 0), major_segments=48, minor_segments=8))
+            add(studio_box(prefix + 'RibbonA', (0.16, 0.08, 0.42), (-0.15, -0.08, -0.33), 'BurgundyGlow', group,
+                           radius=0.03, rot=(0, 0.35, 0)))
+            add(studio_box(prefix + 'RibbonB', (0.16, 0.08, 0.42), (0.15, -0.08, -0.33), 'BurgundyGlow', group,
+                           radius=0.03, rot=(0, -0.35, 0)))
+        elif kind == 'eachway':
+            add(studio_cyl(prefix + 'CoinA', 0.28, 0.09, (-0.19, -0.12, 0.07), 'BrassStudio', group,
+                           rot=(math.radians(90), 0, 0), verts=48))
+            add(studio_cyl(prefix + 'CoinB', 0.28, 0.09, (0.19, -0.14, -0.07), 'EmeraldGlow', group,
+                           rot=(math.radians(90), 0, 0), verts=48))
+            add(studio_torus(prefix + 'CoinRingA', 0.28, 0.03, (-0.19, -0.16, 0.07), 'GoldGlow', group,
+                             rot=(math.radians(90), 0, 0), major_segments=48, minor_segments=8))
+        else:
+            add(studio_torus(prefix + 'LinkA', 0.25, 0.06, (-0.16, -0.12, 0.06), 'BrassStudio', group,
+                             rot=(math.radians(90), 0, 0), major_segments=48, minor_segments=10))
+            add(studio_torus(prefix + 'LinkB', 0.25, 0.06, (0.16, -0.14, -0.06), 'EmeraldGlow', group,
+                             rot=(math.radians(90), 0, 0), major_segments=48, minor_segments=10))
+
+
+def horse_objects():
+    out = []
+
+    def walk(ob):
+        out.append(ob)
+        for child in ob.children:
+            walk(child)
+
+    root = OBJS.get('Root')
+    if root:
+        walk(root)
+    return out
+
+
+def set_visibility(groups=(), horse=False, tokens=()):
+    wanted = set(groups)
+    for g, objs in GROUPS.items():
+        for ob in objs:
+            ob.hide_render = g not in wanted
+    for kind, objs in TOKENS.items():
+        for ob in objs:
+            ob.hide_render = kind not in tokens
+    for ob in horse_objects():
+        ob.hide_render = not horse
+
+
+def set_camera(loc, target, lens):
+    CAM.location = loc
+    TARGET.location = target
+    CAM.data.lens = lens
+    CAM.data.sensor_width = 36
+    CAM.data.type = 'PERSP'
+
+
+def render_png(path, width, height, transparent=False):
+    sc = SCENE
+    sc.render.resolution_x = width
+    sc.render.resolution_y = height
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = transparent
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    print('RENDERED', path)
+
+
+def convert_webp(png_path, webp_path, quality=82, alpha=True):
+    cwebp = shutil.which('cwebp')
+    if cwebp:
+        cmd = [cwebp, '-quiet', '-q', str(quality), png_path, '-o', webp_path]
+        if alpha:
+            cmd[1:1] = ['-alpha_q', '90']
+        subprocess.run(cmd, check=True)
+        print('WEBP', webp_path, os.path.getsize(webp_path), 'bytes')
+    else:
+        target = os.path.splitext(webp_path)[0] + '.png'
+        shutil.copyfile(png_path, target)
+        print('PNG (cwebp missing)', target)
+
+
+# ------------------------------------------------------------------ poses
+
+def set_rotation(name, x=0.0, y=0.0, z=0.0):
+    ob = OBJS.get(name)
+    if ob:
+        ob.rotation_euler = (x, y, z)
+
+
+def reset_pose():
+    for name in ('Root', 'BodyPivot', 'Neck', 'Head', 'Tail', 'Jockey',
+                 'LegFL', 'LegFL_Knee', 'LegFR', 'LegFR_Knee', 'LegHL', 'LegHL_Knee', 'LegHR', 'LegHR_Knee'):
+        ob = OBJS.get(name)
+        if not ob:
+            continue
+        ob.rotation_euler = (0.0, 0.0, 0.0)
+        if name in REST:
+            ob.location = REST[name].copy()
+
+
+def apply_pose(kind='gallop'):
+    reset_pose()
+    if kind == 'standing':
+        set_rotation('Neck', y=-0.04)
+        set_rotation('Head', y=0.05)
+        set_rotation('Tail', y=0.05, z=0.06)
+        return
+    if kind == 'gallop':
+        # In Blender +Y rotation swings a hanging leg backwards (-X); negative = forward.
+        set_rotation('LegFL', y=-0.62)
+        set_rotation('LegFL_Knee', y=0.95)
+        set_rotation('LegFR', y=0.32)
+        set_rotation('LegFR_Knee', y=0.45)
+        set_rotation('LegHL', y=-0.42)
+        set_rotation('LegHL_Knee', y=0.85)
+        set_rotation('LegHR', y=0.52)
+        set_rotation('LegHR_Knee', y=-0.28)
+        set_rotation('BodyPivot', y=-0.025)
+        set_rotation('Neck', y=-0.10)
+        set_rotation('Head', y=0.13)
+        set_rotation('Tail', y=-0.32, z=0.12)
+        ob = OBJS.get('BodyPivot')
+        if ob and 'BodyPivot' in REST:
+            ob.location = REST['BodyPivot'] + Vector((0.0, 0.0, 0.02))
+        return
+    if kind == 'verdict':
+        set_rotation('Neck', y=-0.14)
+        set_rotation('Head', y=-0.10)
+        set_rotation('Tail', y=0.10, z=0.10)
+        set_rotation('LegFL', y=-0.18)
+        set_rotation('LegFL_Knee', y=0.20)
+        return
+
+
+# ------------------------------------------------------------------ renders
+
+def render_hero():
+    set_visibility(('stage', 'halo', 'cards', 'backdrop'), horse=True)
+    apply_pose('gallop')
+    OBJS['Root'].rotation_euler = (0, 0, math.radians(-14))
+    set_camera((4.4, -10.2, 3.55), (-0.85, 0, 1.75), 46)
+    png = os.path.join(PNG_DIR, 'hero.png')
+    render_png(png, HERO_W, HERO_H, transparent=False)
+    convert_webp(png, os.path.join(ASSETS_DIR, 'hero.webp'), quality=84, alpha=False)
+
+
+def render_states():
+    states = [
+        ('idle', 'standing', ('stage', 'halo', 'cards'), (3.9, -8.8, 3.05), (-0.1, 0, 1.55), 56,
+         math.radians(-15), (0.006, 0.025, 0.02)),
+        ('racing', 'gallop', ('stage',), (2.2, -7.4, 2.0), (0.1, 0, 1.25), 50, 0.0, (0.008, 0.03, 0.024)),
+        ('photo', 'gallop', (), (3.2, -4.4, 1.75), (0.75, 0, 1.65), 62, 0.0, (0.01, 0.034, 0.028)),
+        ('verdict', 'verdict', ('stage', 'halo', 'cards'), (3.4, -8.0, 2.6), (0.0, 0, 1.5), 56,
+         math.radians(-10), (0.012, 0.032, 0.022)),
+    ]
+    for name, pose, groups, cam, target, lens, root_rz, _ in states:
+        set_visibility(groups, horse=True)
+        apply_pose(pose)
+        OBJS['Root'].rotation_euler = (0, 0, root_rz)
+        set_camera(cam, target, lens)
+        png = os.path.join(PNG_DIR, 'state-%s.png' % name)
+        render_png(png, STATE_W, STATE_H, transparent=True)
+        convert_webp(png, os.path.join(ASSETS_DIR, 'state-%s.webp' % name), quality=84, alpha=True)
+
+
+def render_turntable():
+    set_visibility(('stage',), horse=True)
+    apply_pose('gallop')
+    set_camera((3.3, -8.4, 2.75), (0.08, 0, 1.35), 62)
+    old_samples = SCENE.cycles.samples
+    SCENE.cycles.samples = 8 if QUICK else 12
+    for i in FRAMES:
+        OBJS['Root'].rotation_euler = (0, 0, 2 * math.pi * i / FRAME_COUNT)
+        png = os.path.join(PNG_DIR, 'frame-%02d.png' % i)
+        render_png(png, FRAME_W, FRAME_H, transparent=True)
+        convert_webp(png, os.path.join(TURNTABLE_DIR, 'derby-%02d.webp' % i), quality=80, alpha=True)
+    SCENE.cycles.samples = old_samples
+
+
+def render_portraits():
+    set_visibility((), horse=True)
+    apply_pose('standing')
+    OBJS['Root'].rotation_euler = (0, 0, math.radians(-8))
+    set_camera((3.2, -5.2, 2.45), (0.85, 0, 1.85), 58)
+    set_material_color('Silk', '#1c4a36')
+    set_material_color('SilkTrim', '#d5b24c')
     variants = [
         ('bay', '#5b3320', '#1b1411'),
         ('chestnut', '#8a4c2b', '#c59a62'),
         ('black', '#1d1b1f', '#0c0b0e'),
         ('grey', '#b7bac2', '#7a7d86'),
     ]
-    set_material_color('Silk', '#1c4a36')
-    set_material_color('SilkTrim', '#d5b24c')
     for name, coat, mane in variants:
         set_material_color('Coat', coat)
         set_material_color('Mane', mane)
-        path = os.path.join(PORTRAIT_DIR, 'portrait-%s.png' % name)
-        scene.render.filepath = path
-        bpy.ops.render.render(write_still=True)
-        print('Portrait written:', path)
+        png = os.path.join(PNG_DIR, 'portrait-%s.png' % name)
+        render_png(png, PORTRAIT_SIZE, PORTRAIT_SIZE, transparent=True)
+        convert_webp(png, os.path.join(PORTRAIT_DIR, 'portrait-%s.webp' % name), quality=86, alpha=True)
+
+
+def render_emblem():
+    set_visibility(('emblem',), horse=False)
+    set_camera((0.0, -11.2, 2.02), (0.0, 0.0, 2.02), 60)
+    out = os.path.join(ASSETS_DIR, 'icon-source.png')
+    render_png(out, ICON_W, ICON_H, transparent=True)
+    print('ICON SOURCE', out)
+
+
+def render_tokens():
+    old_samples = SCENE.cycles.samples
+    SCENE.cycles.samples = 6 if QUICK else 10
+    set_camera((0.0, -4.6, 0.12), (0.0, 0.0, 0.0), 85)
+    for kind in ('win', 'place', 'eachway', 'forecast'):
+        set_visibility((), horse=False, tokens=(kind,))
+        png = os.path.join(PNG_DIR, 'bet-%s.png' % kind)
+        render_png(png, TOKEN_SIZE, TOKEN_SIZE, transparent=True)
+        convert_webp(png, os.path.join(BET_DIR, kind + '.webp'), quality=88, alpha=True)
+    SCENE.cycles.samples = old_samples
 
 
 def main():
     reset_scene()
     setup_materials()
     build_horse()
+    for name, ob in OBJS.items():
+        REST[name] = ob.location.copy()
     export_glb()
+
+    if NO_RENDER:
+        print('DONE glb only')
+        return
+
+    setup_render(8 if QUICK else 24)
+    setup_studio_scene()
+    build_tokens()
+
+    render_hero()
+    render_states()
+    render_turntable()
     render_portraits()
+    render_emblem()
+    render_tokens()
+    print('DONE', 'quick preview in ' + BASE if QUICK else 'Royal Derby assets written')
 
 
 if __name__ == '__main__':

@@ -1,28 +1,18 @@
 {
   "id": "./",
-  "name": "Crochet — Visual Guide",
-  "short_name": "Crochet — Visual G",
+  "name": "Crochet Studio 3D — Visual Guide & Practice",
+  "short_name": "Crochet 3D",
+  "description": "Guided crochet stitches in a Blender-built 3D atelier and a cozy rhythm practice game. 7 stitches, 25 interactive steps, 3 modes, EN/IT, PWA offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#f8ece2",
+  "theme_color": "#f7e9df",
+  "lang": "en",
+  "categories": ["crafts", "education", "games"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

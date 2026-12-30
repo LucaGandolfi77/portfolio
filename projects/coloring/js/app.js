@@ -31,6 +31,7 @@ import {
   toggleFavorite
 } from './storage.js';
 import { createScene, STILLS } from './scene.js';
+import { saveArtwork, loadArtwork, clearArtwork } from './autosave.js';
 import {
   applyStatic,
   getLang,
@@ -83,7 +84,9 @@ const ICONS = {
   history:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
   rotateRight:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9a5 5 0 0 0 0 10h6"/><path d="m16 3 4 4-4 4"/></svg>'
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9a5 5 0 0 0 0 10h6"/><path d="m16 3 4 4-4 4"/></svg>',
+  eyedropper:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z"/></svg>'
 };
 
 const SCENE_KEYS = {
@@ -92,6 +95,8 @@ const SCENE_KEYS = {
   saved: 'sceneStateSaved',
   error: 'sceneStateError'
 };
+
+const SAVE_KEYS = { saving: 'autosaveSaving', saved: 'autosaveSaved', error: 'autosaveError' };
 
 const history = new HistoryStack(MAX_HISTORY);
 
@@ -110,6 +115,7 @@ const state = {
   photoImg: null,
   photoUrl: '',
   photoName: '',
+  photoFile: null,
   photoMode: 'original',
   drawing: false,
   last: null,
@@ -120,7 +126,12 @@ const state = {
   sceneTimer: 0,
   toastTimer: 0,
   fitFrame: 0,
-  restoreToken: 0
+  restoreToken: 0,
+  saveStatus: 'saved',
+  restoring: true,
+  restored: false,
+  saveTimer: 0,
+  savingPromise: null
 };
 
 const TEMPLATES = {};
@@ -203,6 +214,55 @@ function updateSceneLabel() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Autosave                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function setSaveChip(status = 'saved') {
+  state.saveStatus = status;
+  const chip = $('#saveChip');
+  if (!chip) return;
+  chip.dataset.state = status;
+  chip.textContent = t(SAVE_KEYS[status] || SAVE_KEYS.saved);
+}
+
+function scheduleAutosave(delay = 620) {
+  if (state.restoring) return;
+  clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(() => {
+    state.saveTimer = 0;
+    saveAutosaveNow();
+  }, delay);
+}
+
+async function saveAutosaveNow() {
+  if (state.restoring || !canvas) return false;
+  setSaveChip('saving');
+  try {
+    await saveArtwork({
+      dataUrl: snapshotCanvas(),
+      isPhoto: Boolean(state.photoImg),
+      template: state.currentTpl,
+      photoName: state.photoName,
+      photoMode: state.photoMode,
+      photoBlob: state.photoFile || null,
+      updated: Date.now()
+    });
+    setSaveChip('saved');
+    return true;
+  } catch (error) {
+    setSaveChip('error');
+    return false;
+  }
+}
+
+function flushAutosave() {
+  if (!state.saveTimer) return;
+  clearTimeout(state.saveTimer);
+  state.saveTimer = 0;
+  saveAutosaveNow();
+}
+
+/* -------------------------------------------------------------------------- */
 /* Canvas base & photo                                                        */
 /* -------------------------------------------------------------------------- */
 
@@ -258,6 +318,7 @@ function clearPhoto() {
   state.photoUrl = '';
   state.photoImg = null;
   state.photoName = '';
+  state.photoFile = null;
   state.photoMode = 'original';
   const group = $('#photoGroup');
   if (group) group.hidden = true;
@@ -284,43 +345,54 @@ function setPhotoMode(mode) {
   flashScene('active', 450);
 }
 
-function loadPhotoFile(file) {
+function loadPhotoFile(file, opts = {}) {
   const validation = validateImageFile(file);
   if (!validation.ok) {
-    const key = validation.code === 'IMAGE_SIZE' ? 'photoSize'
-      : validation.code === 'EMPTY' ? 'photoEmpty' : 'photoType';
-    toast(t(key));
-    flashScene('error', 2200);
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    if (state.photoUrl) {
-      try { URL.revokeObjectURL(state.photoUrl); } catch (error) { /* ignore */ }
+    if (!opts.silent) {
+      const key = validation.code === 'IMAGE_SIZE' ? 'photoSize'
+        : validation.code === 'EMPTY' ? 'photoEmpty' : 'photoType';
+      toast(t(key));
+      flashScene('error', 2200);
     }
-    state.photoUrl = url;
-    state.photoImg = img;
-    state.photoName = file.name || 'photo';
-    state.photoMode = 'original';
-    state.settings.photoMode = 'original';
-    saveSettings(state.settings);
-    const group = $('#photoGroup');
-    if (group) group.hidden = false;
-    updatePhotoModeUi();
-    updatePageHeader();
-    renderBase();
-    commitHistory();
-    renderTemplateBar();
-    flashScene('active', 700);
-    toast(t('photoLoaded'));
-  };
-  img.onerror = () => {
-    try { URL.revokeObjectURL(url); } catch (error) { /* ignore */ }
-    toast(t('photoError'));
-    flashScene('error', 2200);
-  };
-  img.src = url;
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      if (state.photoUrl) {
+        try { URL.revokeObjectURL(state.photoUrl); } catch (error) { /* ignore */ }
+      }
+      state.photoUrl = url;
+      state.photoImg = img;
+      state.photoName = file.name || 'photo';
+      state.photoFile = file;
+      state.photoMode = opts.photoMode || 'original';
+      state.settings.photoMode = state.photoMode;
+      saveSettings(state.settings);
+      const group = $('#photoGroup');
+      if (group) group.hidden = false;
+      updatePhotoModeUi();
+      updatePageHeader();
+      renderBase();
+      if (!opts.skipHistory) commitHistory();
+      renderTemplateBar();
+      if (!opts.silent) {
+        flashScene('active', 700);
+        toast(t('photoLoaded'));
+      }
+      resolve(true);
+    };
+    img.onerror = () => {
+      try { URL.revokeObjectURL(url); } catch (error) { /* ignore */ }
+      if (!opts.silent) {
+        toast(t('photoError'));
+        flashScene('error', 2200);
+      }
+      resolve(false);
+    };
+    img.src = url;
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -334,6 +406,7 @@ function snapshotCanvas() {
 function commitHistory() {
   history.push(snapshotCanvas());
   updateHistoryButtons();
+  scheduleAutosave();
 }
 
 function updateHistoryButtons() {
@@ -343,21 +416,32 @@ function updateHistoryButtons() {
   if (redo) redo.disabled = !history.canRedo;
 }
 
+function drawSnapshot(data) {
+  return new Promise((resolve) => {
+    if (!data) { resolve(false); return; }
+    const token = ++state.restoreToken;
+    const img = new Image();
+    img.onload = () => {
+      if (token !== state.restoreToken) { resolve(false); return; }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(img, 0, 0, W, H);
+      ctx.restore();
+      updateHistoryButtons();
+      resolve(true);
+    };
+    img.onerror = () => resolve(false);
+    img.src = data;
+  });
+}
+
 function restoreSnapshot(data) {
   if (!data) return;
-  const token = ++state.restoreToken;
-  const img = new Image();
-  img.onload = () => {
-    if (token !== state.restoreToken) return;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(img, 0, 0, W, H);
-    ctx.restore();
-    updateHistoryButtons();
-  };
-  img.src = data;
+  drawSnapshot(data).then((ok) => {
+    if (ok) scheduleAutosave();
+  });
 }
 
 function undo() {
@@ -379,7 +463,7 @@ function redo() {
 /* -------------------------------------------------------------------------- */
 
 function setTool(tool) {
-  if (!['fill', 'brush', 'rainbow', 'spray', 'eraser'].includes(tool)) return;
+  if (!['fill', 'brush', 'rainbow', 'spray', 'eraser', 'eyedropper'].includes(tool)) return;
   state.tool = tool;
   state.settings.tool = tool;
   saveSettings(state.settings);
@@ -395,7 +479,7 @@ function updateToolUi() {
   const tolRow = $('#tolRow');
   if (tolRow) tolRow.hidden = state.tool !== 'fill';
   const ring = $('#ring');
-  if (ring && state.tool === 'fill') ring.style.display = 'none';
+  if (ring && (state.tool === 'fill' || state.tool === 'eyedropper')) ring.style.display = 'none';
 }
 
 function setColor(value, options = {}) {
@@ -407,6 +491,7 @@ function setColor(value, options = {}) {
   if (options.persist !== false) saveSettings(state.settings);
   const custom = $('#customColor');
   if (custom && custom.value !== hex) custom.value = hex;
+  state.scene?.setColor(hex);
   renderPalette();
   renderRecentColors();
 }
@@ -702,7 +787,7 @@ function sprayAt(point) {
 function moveRing(e) {
   const ring = $('#ring');
   if (!ring) return;
-  if (state.tool === 'fill' || e.pointerType === 'touch') {
+  if (state.tool === 'fill' || state.tool === 'eyedropper' || e.pointerType === 'touch') {
     ring.style.display = 'none';
     return;
   }
@@ -724,6 +809,16 @@ function onPointerDown(e) {
   e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch (error) { /* ignore */ }
   const point = canvasPoint(e);
+  if (state.tool === 'eyedropper') {
+    const sx = Math.max(0, Math.min(W - 1, Math.floor(point.x)));
+    const sy = Math.max(0, Math.min(H - 1, Math.floor(point.y)));
+    const pixel = ctx.getImageData(sx, sy, 1, 1).data;
+    const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    setColor(hex);
+    flashScene('active', 300);
+    toast(t('colorPicked', { hex }));
+    return;
+  }
   if (state.tool === 'fill') {
     const result = floodFillAt(point.x, point.y);
     if (result.filled) {
@@ -789,7 +884,64 @@ function savePng() {
   link.click();
   link.remove();
   flashScene('saved', 2200);
+  saveAutosaveNow();
   toast(t('saved'));
+}
+
+async function restoreAutosave() {
+  let record = null;
+  try { record = await loadArtwork(); } catch (error) { record = null; }
+  if (!record) {
+    state.restoring = false;
+    state.restored = true;
+    setSaveChip('saved');
+    return false;
+  }
+  clearTimeout(state.saveTimer);
+  state.saveTimer = 0;
+  let ok = false;
+  if (record.isPhoto) {
+    if (record.photoBlob) {
+      const loaded = await loadPhotoFile(record.photoBlob, {
+        silent: true,
+        skipHistory: true,
+        photoMode: record.photoMode
+      });
+      if (loaded) {
+        state.photoName = record.photoName || state.photoName;
+        state.photoMode = record.photoMode;
+        updatePhotoModeUi();
+        updatePageHeader();
+        renderBase();
+        ok = await drawSnapshot(record.dataUrl);
+      }
+    }
+  } else if (TEMPLATES[record.template]) {
+    clearPhoto();
+    state.currentTpl = record.template;
+    state.settings.template = record.template;
+    saveSettings(state.settings);
+    updatePageHeader();
+    renderTemplateBar();
+    renderBase();
+    ok = await drawSnapshot(record.dataUrl);
+  }
+  if (ok) {
+    history.reset();
+    history.push(snapshotCanvas());
+    updateHistoryButtons();
+    flashScene('saved', 1200);
+    toast(t('autosaveRestored'));
+  } else if (state.currentTpl && TEMPLATES[state.currentTpl]) {
+    renderBase();
+    history.reset();
+    history.push(snapshotCanvas());
+    updateHistoryButtons();
+  }
+  state.restoring = false;
+  state.restored = true;
+  setSaveChip('saved');
+  return ok;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -824,6 +976,7 @@ function updateLanguage() {
   renderPalette();
   renderRecentColors();
   updateHistoryButtons();
+  setSaveChip(state.saveStatus);
 }
 
 function bindEvents() {
@@ -974,7 +1127,9 @@ function bindEvents() {
     updateLanguage();
   });
 
+  window.addEventListener('pagehide', flushAutosave);
   window.addEventListener('beforeunload', () => {
+    flushAutosave();
     if (state.photoUrl) {
       try { URL.revokeObjectURL(state.photoUrl); } catch (error) { /* ignore */ }
     }
@@ -1017,6 +1172,8 @@ function init() {
   state.scene = createScene($('#sceneStage'), {
     reducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   });
+  state.scene.setPalette(PALETTE);
+  state.scene.setColor(state.color);
   updateSceneLabel();
   renderTemplateBar();
   renderBase();
@@ -1025,6 +1182,8 @@ function init() {
   bindEvents();
   fitCanvas();
   scheduleFit();
+  setSaveChip('saved');
+  restoreAutosave();
 
   window.__coloring = {
     getState: () => ({
@@ -1044,6 +1203,9 @@ function init() {
       historyIndex: history.index,
       historySize: history.size,
       sceneState: state.sceneState,
+      sceneMode: state.scene?.mode ? state.scene.mode() : 'still',
+      saveStatus: state.saveStatus,
+      restored: state.restored,
       settingsKey: SETTINGS_KEY
     }),
     selectTemplate,
@@ -1052,7 +1214,9 @@ function init() {
     undo,
     redo,
     clearCanvas,
-    savePng
+    savePng,
+    scene: () => state.scene,
+    saveNow: saveAutosaveNow
   };
 }
 

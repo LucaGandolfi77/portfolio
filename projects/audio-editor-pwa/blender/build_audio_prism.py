@@ -1,18 +1,21 @@
-"""Audio Editor PWA — liquid-glass Audio Prism deck for Blender 5.3 (headless).
+"""Audio Editor PWA — Audio Prism Mk II for Blender 5.3 (headless).
 
 Usage:
   blender -b -P projects/audio-editor-pwa/blender/build_audio_prism.py
   blender -b -P projects/audio-editor-pwa/blender/build_audio_prism.py -- --quick
-  blender -b -P projects/audio-editor-pwa/blender/build_audio_prism.py -- --og-only
+  blender -b -P projects/audio-editor-pwa/blender/build_audio_prism.py -- --only stills
+  blender -b -P projects/audio-editor-pwa/blender/build_audio_prism.py -- --frames=36
 
-Normal run writes:
+Outputs (normal run):
   models3d/audio-prism.glb
   assets/audio/hero.webp
   assets/audio/og.webp
   assets/audio/state-{idle,playing,rendering,error}.webp
-  assets/audio/turntable/audio-prism-00.webp .. audio-prism-23.webp
+  assets/audio/detail-{wave,knob,meter}.webp
+  assets/audio/turntable/audio-prism-00.webp .. audio-prism-35.webp
 
 With --quick only a small preview is written to the system temp directory.
+Named nodes/materials are stable so js/viewer3d.js can animate the GLB live.
 """
 import bpy
 import math
@@ -24,38 +27,61 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.normpath(os.path.join(HERE, '..'))
-QUICK = '--quick' in sys.argv
-OG_ONLY = '--og-only' in sys.argv
-FRAME_COUNT = 24
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+QUICK = '--quick' in ARGS
+OG_ONLY = '--og-only' in ARGS
+
+
+def arg_value(name, default):
+    for i, a in enumerate(ARGS):
+        if a == name and i + 1 < len(ARGS):
+            return ARGS[i + 1]
+        if a.startswith(name + '='):
+            return a.split('=', 1)[1]
+    return default
+
+
+ONLY = arg_value('--only', 'all')
+FRAME_COUNT = int(arg_value('--frames', '36')) if not QUICK else 4
 
 if QUICK:
-    BASE = os.path.join(tempfile.gettempdir(), 'audio-prism-blender-preview')
+    BASE = os.path.join(tempfile.gettempdir(), 'audio-prism-mk2-preview')
     MODELS_DIR = os.path.join(BASE, 'models3d')
     ASSETS_DIR = os.path.join(BASE, 'assets', 'audio')
     TURNTABLE_DIR = os.path.join(ASSETS_DIR, 'turntable')
     PNG_DIR = os.path.join(BASE, 'png')
     SAMPLES = 8
-    FRAME_W, FRAME_H = 240, 300
-    HERO_W, HERO_H = 400, 500
-    OG_W, OG_H = 600, 315
-    STATE_W, STATE_H = 300, 375
-    FRAMES = [0, 6, 12, 18]
+    FRAME_W, FRAME_H = 300, 375
+    HERO_W, HERO_H = 640, 800
+    OG_W, OG_H = 800, 420
+    STATE_W, STATE_H = 420, 525
+    DETAIL_SIZE = 360
+    FRAMES = [0, 12, 24, 30]
 else:
     MODELS_DIR = os.path.join(PROJECT, 'models3d')
     ASSETS_DIR = os.path.join(PROJECT, 'assets', 'audio')
     TURNTABLE_DIR = os.path.join(ASSETS_DIR, 'turntable')
-    PNG_DIR = os.path.join(tempfile.gettempdir(), 'audio-prism-blender-png')
-    SAMPLES = 32
-    FRAME_W, FRAME_H = 360, 450
-    HERO_W, HERO_H = 900, 1125
+    PNG_DIR = os.path.join(tempfile.gettempdir(), 'audio-prism-mk2-png')
+    SAMPLES = 26
+    FRAME_W, FRAME_H = 480, 600
+    HERO_W, HERO_H = 1200, 1500
     OG_W, OG_H = 1200, 630
-    STATE_W, STATE_H = 600, 750
+    STATE_W, STATE_H = 720, 900
+    DETAIL_SIZE = 640
     FRAMES = list(range(FRAME_COUNT))
 
 for folder in (MODELS_DIR, ASSETS_DIR, TURNTABLE_DIR, PNG_DIR):
     os.makedirs(folder, exist_ok=True)
 
 MATS = {}
+BARS = []
+METERS = []
+
+
+def wanted(section):
+    if QUICK:
+        return True
+    return ONLY == 'all' or ONLY == section
 
 
 # --------------------------------------------------------------------- helpers
@@ -68,7 +94,7 @@ def reset_scene():
     sc.cycles.samples = SAMPLES
     sc.cycles.use_denoising = True
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.adaptive_threshold = 0.04 if QUICK else 0.025
+    sc.cycles.adaptive_threshold = 0.04 if QUICK else 0.03
     sc.cycles.max_bounces = 10
     sc.cycles.transmission_bounces = 10
     sc.cycles.glossy_bounces = 6
@@ -135,10 +161,16 @@ def set_material_glow(mat, base_color, emission_color, strength):
         bsdf.inputs['Emission Strength'].default_value = strength
 
 
-def move_to(obj, coll):
+def finish(obj, name, mat, coll):
+    obj.name = name
+    if obj.data:
+        obj.data.name = name
+    if mat:
+        obj.data.materials.append(mat)
     for c in list(obj.users_collection):
         c.objects.unlink(obj)
     coll.objects.link(obj)
+    return obj
 
 
 def smooth(obj, angle=35):
@@ -171,15 +203,12 @@ def bevel(obj, width=0.04, segments=3, angle=None):
     return mod
 
 
-def rounded_box(name, dims, loc, mat, coll, radius=0.06, segments=5, rotation=(0, 0, 0)):
+def rounded_box(name, dims, loc, mat, coll, radius=0.06, segments=4, rotation=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rotation)
     obj = bpy.context.active_object
-    obj.name = name
     obj.dimensions = dims
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if mat:
-        obj.data.materials.append(mat)
-    move_to(obj, coll)
+    finish(obj, name, mat, coll)
     if radius > 0:
         bevel(obj, radius, segments)
     smooth(obj, 32)
@@ -188,11 +217,7 @@ def rounded_box(name, dims, loc, mat, coll, radius=0.06, segments=5, rotation=(0
 
 def cylinder(name, radius, depth, loc, mat, coll, vertices=48, rotation=(0, 0, 0), bevel_width=0.0):
     bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc, rotation=rotation)
-    obj = bpy.context.active_object
-    obj.name = name
-    if mat:
-        obj.data.materials.append(mat)
-    move_to(obj, coll)
+    obj = finish(bpy.context.active_object, name, mat, coll)
     if bevel_width > 0:
         bevel(obj, bevel_width, 2)
     smooth(obj, 40)
@@ -202,25 +227,30 @@ def cylinder(name, radius, depth, loc, mat, coll, vertices=48, rotation=(0, 0, 0
 def sphere(name, radius, loc, mat, coll, segments=32, rings=16, scale=None):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, radius=radius, location=loc)
     obj = bpy.context.active_object
-    obj.name = name
     if scale:
         obj.scale = scale
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if mat:
-        obj.data.materials.append(mat)
-    move_to(obj, coll)
+    finish(obj, name, mat, coll)
     smooth(obj, 60)
+    return obj
+
+
+def ico(name, radius, loc, mat, coll, subdivisions=2, scale=None):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=radius, location=loc)
+    obj = bpy.context.active_object
+    if scale:
+        obj.scale = scale
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    finish(obj, name, mat, coll)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
     return obj
 
 
 def torus(name, major, minor, loc, mat, coll, rotation=(0, 0, 0), major_segments=56, minor_segments=12):
     bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=major_segments,
                                      minor_segments=minor_segments, location=loc, rotation=rotation)
-    obj = bpy.context.active_object
-    obj.name = name
-    if mat:
-        obj.data.materials.append(mat)
-    move_to(obj, coll)
+    obj = finish(bpy.context.active_object, name, mat, coll)
     smooth(obj, 60)
     return obj
 
@@ -238,7 +268,7 @@ def setup_stage(sc):
     cam_data.lens = 68
     cam = bpy.data.objects.new('Camera', cam_data)
     sc.collection.objects.link(cam)
-    cam.location = (0, -8.6, 0.3)
+    cam.location = (0, -8.4, 0.25)
     target = bpy.data.objects.new('CamTarget', None)
     sc.collection.objects.link(target)
     target.location = (0, 0, -0.02)
@@ -263,29 +293,30 @@ def setup_stage(sc):
         c.up_axis = 'UP_Y'
         return lo
 
-    area('Key', (-3.4, -5.6, 5.2), 210, 4.2, (1.0, 0.97, 0.94))
-    area('FillCyan', (4.2, -3.8, 2.6), 120, 3.6, (0.26, 0.78, 1.0))
-    area('FillViolet', (-4.4, -3.0, 0.2), 95, 3.2, (0.56, 0.38, 1.0))
-    area('RimCyan', (2.8, 1.2, 4.2), 180, 2.8, (0.30, 0.85, 1.0))
-    area('RimMagenta', (-3.0, 1.2, 0.8), 130, 2.4, (1.0, 0.30, 0.58))
-    area('FrontSoft', (0, -6.6, 1.8), 42, 4.6, (0.94, 0.97, 1.0))
+    area('KeyWarm', (-3.2, -5.4, 5.0), 205, 4.0, (1.0, 0.94, 0.86))
+    area('FillCyan', (4.4, -3.7, 2.8), 135, 3.6, (0.22, 0.82, 1.0))
+    area('FillMint', (-4.2, -3.2, -0.6), 105, 3.4, (0.28, 1.0, 0.72))
+    area('RimCyan', (2.8, 1.3, 4.3), 175, 2.8, (0.24, 0.86, 1.0))
+    area('RimAmber', (-2.8, 1.2, 2.0), 135, 2.5, (1.0, 0.62, 0.25))
+    area('RimCoral', (0.6, 1.4, -2.4), 115, 2.6, (1.0, 0.34, 0.42))
+    area('FrontSoft', (0, -6.4, 1.6), 42, 4.6, (0.9, 0.97, 1.0))
 
     world = bpy.data.worlds.new('World')
     world.use_nodes = True
     bg = world.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value = (0.014, 0.022, 0.07, 1.0)
+    bg.inputs['Color'].default_value = (0.006, 0.028, 0.052, 1.0)
     bg.inputs['Strength'].default_value = 0.55
     sc.world = world
     return cam, target
 
 
 def build_backdrop(coll):
-    m = bpy.data.materials.new('BackdropGradient')
+    m = bpy.data.materials.new('BackdropLagoon')
     m.use_nodes = True
     nodes = m.node_tree.nodes
     links = m.node_tree.links
     bsdf = nodes.get('Principled BSDF')
-    bsdf.inputs['Base Color'].default_value = (0.005, 0.01, 0.03, 1.0)
+    bsdf.inputs['Base Color'].default_value = (0.004, 0.018, 0.03, 1.0)
     bsdf.inputs['Roughness'].default_value = 0.5
     if 'Emission Color' in bsdf.inputs:
         tex = nodes.new('ShaderNodeTexCoord')
@@ -294,33 +325,30 @@ def build_backdrop(coll):
         ramp.color_ramp.elements.remove(ramp.color_ramp.elements[1])
         e0 = ramp.color_ramp.elements[0]
         e0.position = 0.02
-        e0.color = (0.003, 0.008, 0.03, 1.0)
-        e1 = ramp.color_ramp.elements.new(0.42)
-        e1.color = (0.02, 0.025, 0.15, 1.0)
-        e2 = ramp.color_ramp.elements.new(0.74)
-        e2.color = (0.10, 0.03, 0.27, 1.0)
+        e0.color = (0.002, 0.014, 0.028, 1.0)
+        e1 = ramp.color_ramp.elements.new(0.4)
+        e1.color = (0.008, 0.055, 0.11, 1.0)
+        e2 = ramp.color_ramp.elements.new(0.72)
+        e2.color = (0.015, 0.16, 0.22, 1.0)
         e3 = ramp.color_ramp.elements.new(1.0)
-        e3.color = (0.01, 0.15, 0.25, 1.0)
+        e3.color = (0.02, 0.07, 0.16, 1.0)
         links.new(tex.outputs['Generated'], sep.inputs['Vector'])
         links.new(sep.outputs['Y'], ramp.inputs['Fac'])
         mix = nodes.new('ShaderNodeMixRGB')
         mix.blend_type = 'ADD'
-        mix.inputs['Fac'].default_value = 0.24
-        cyan = nodes.new('ShaderNodeValToRGB')
-        cyan.color_ramp.elements[0].position = 0.05
-        cyan.color_ramp.elements[0].color = (0.016, 0.005, 0.04, 1.0)
-        cyan.color_ramp.elements[1].position = 0.95
-        cyan.color_ramp.elements[1].color = (0.0, 0.09, 0.15, 1.0)
-        links.new(sep.outputs['X'], cyan.inputs['Fac'])
+        mix.inputs['Fac'].default_value = 0.22
+        warm = nodes.new('ShaderNodeValToRGB')
+        warm.color_ramp.elements[0].position = 0.05
+        warm.color_ramp.elements[0].color = (0.04, 0.018, 0.004, 1.0)
+        warm.color_ramp.elements[1].position = 0.95
+        warm.color_ramp.elements[1].color = (0.18, 0.075, 0.012, 1.0)
+        links.new(sep.outputs['X'], warm.inputs['Fac'])
         links.new(ramp.outputs['Color'], mix.inputs['Color1'])
-        links.new(cyan.outputs['Color'], mix.inputs['Color2'])
+        links.new(warm.outputs['Color'], mix.inputs['Color2'])
         links.new(mix.outputs['Color'], bsdf.inputs['Emission Color'])
-        bsdf.inputs['Emission Strength'].default_value = 0.6
+        bsdf.inputs['Emission Strength'].default_value = 0.62
     bpy.ops.mesh.primitive_plane_add(size=18, location=(0, 3.2, 0.0), rotation=(math.radians(90), 0, 0))
-    plane = bpy.context.active_object
-    plane.name = 'StudioBackdrop'
-    plane.data.materials.append(m)
-    move_to(plane, coll)
+    plane = finish(bpy.context.active_object, 'StudioBackdrop', m, coll)
     return plane
 
 
@@ -329,45 +357,47 @@ def build_backdrop(coll):
 def create_materials():
     global MATS
     MATS = {
-        'glass_deck': make_material('GlassDeck', (0.60, 0.82, 1.0), roughness=0.035, ior=1.46, coat=0.6,
+        'glass_deck': make_material('GlassDeck', (0.54, 0.82, 0.95), roughness=0.035, ior=1.46, coat=0.65,
                                     coat_roughness=0.02, transmission=0.97,
-                                    volume_absorption=(0.24, 0.62, 0.96), volume_density=0.16),
-        'screen': make_material('ScreenGlass', (0.86, 0.95, 1.0), roughness=0.02, ior=1.45, coat=0.8,
+                                    volume_absorption=(0.16, 0.56, 0.78), volume_density=0.18),
+        'screen': make_material('ScreenGlass', (0.86, 0.96, 1.0), roughness=0.02, ior=1.45, coat=0.85,
                                 coat_roughness=0.015, transmission=1.0),
-        'glass_card': make_material('GlassCard', (0.78, 0.88, 1.0), roughness=0.05, ior=1.45, coat=0.5,
-                                    transmission=0.93, volume_absorption=(0.4, 0.5, 0.95), volume_density=0.22),
-        'knob_glass': make_material('KnobGlass', (0.72, 0.88, 1.0), roughness=0.04, ior=1.46, coat=0.6,
-                                    transmission=0.95, volume_absorption=(0.2, 0.6, 0.9), volume_density=0.3),
-        'panel': make_material('PanelNavy', (0.022, 0.035, 0.10), metallic=0.55, roughness=0.24, coat=0.7,
-                               emission=(0.015, 0.035, 0.11), emission_strength=0.4),
-        'metal_dark': make_material('MetalDark', (0.08, 0.11, 0.20), metallic=0.9, roughness=0.25, coat=0.3),
-        'metal_mid': make_material('MetalMid', (0.36, 0.45, 0.62), metallic=1.0, roughness=0.2, coat=0.2),
-        'bar_cyan': make_material('BarCyan', (0.22, 0.80, 1.0), roughness=0.12, coat=0.8, transmission=0.18,
-                                  emission=(0.26, 0.84, 1.0), emission_strength=1.15),
-        'bar_violet': make_material('BarViolet', (0.50, 0.38, 1.0), roughness=0.12, coat=0.8, transmission=0.18,
-                                    emission=(0.56, 0.40, 1.0), emission_strength=1.15),
-        'bar_coral': make_material('BarCoral', (1.0, 0.42, 0.52), roughness=0.12, coat=0.8, transmission=0.18,
-                                   emission=(1.0, 0.40, 0.52), emission_strength=1.15),
-        'bar_mint': make_material('BarMint', (0.32, 0.95, 0.70), roughness=0.12, coat=0.8, transmission=0.18,
-                                  emission=(0.30, 0.95, 0.70), emission_strength=1.15),
-        'playhead': make_material('Playhead', (0.60, 0.95, 1.0), roughness=0.12,
-                                  emission=(0.55, 0.95, 1.0), emission_strength=5.2),
-        'beam_glow': make_material('BeamGlow', (0.32, 0.86, 1.0), roughness=0.2,
-                                   emission=(0.32, 0.86, 1.0), emission_strength=1.3),
-        'core': make_material('PrismCore', (0.45, 0.85, 1.0), roughness=0.15,
-                              emission=(0.45, 0.85, 1.0), emission_strength=3.4),
-        'ring': make_material('KnobRing', (0.35, 0.92, 1.0), roughness=0.15,
-                              emission=(0.35, 0.92, 1.0), emission_strength=3.6),
-        'card_cyan': make_material('CardCyan', (0.28, 0.85, 1.0), roughness=0.15, coat=0.5,
-                                   emission=(0.28, 0.85, 1.0), emission_strength=2.2),
-        'card_violet': make_material('CardViolet', (0.55, 0.42, 1.0), roughness=0.15, coat=0.5,
-                                     emission=(0.55, 0.42, 1.0), emission_strength=2.2),
-        'card_coral': make_material('CardCoral', (1.0, 0.42, 0.52), roughness=0.15, coat=0.5,
-                                    emission=(1.0, 0.42, 0.52), emission_strength=2.2),
-        'card_mint': make_material('CardMint', (0.32, 0.95, 0.70), roughness=0.15, coat=0.5,
-                                   emission=(0.32, 0.95, 0.70), emission_strength=2.2),
-        'dash_light': make_material('DashLight', (0.75, 0.92, 1.0), roughness=0.2,
-                                    emission=(0.65, 0.9, 1.0), emission_strength=1.3),
+        'glass_card': make_material('GlassCard', (0.78, 0.9, 0.98), roughness=0.05, ior=1.45, coat=0.55,
+                                    transmission=0.93, volume_absorption=(0.28, 0.62, 0.78), volume_density=0.22),
+        'rail_glass': make_material('RailGlass', (0.82, 0.94, 1.0), roughness=0.06, ior=1.45, coat=0.5,
+                                    transmission=0.88, volume_absorption=(0.3, 0.7, 0.86), volume_density=0.15),
+        'knob_glass': make_material('KnobGlass', (0.68, 0.88, 0.98), roughness=0.04, ior=1.46, coat=0.65,
+                                    transmission=0.95, volume_absorption=(0.14, 0.5, 0.72), volume_density=0.3),
+        'panel': make_material('PanelNavy', (0.014, 0.032, 0.065), metallic=0.55, roughness=0.24, coat=0.75,
+                               emission=(0.012, 0.05, 0.085), emission_strength=0.45),
+        'metal_dark': make_material('MetalDark', (0.06, 0.1, 0.15), metallic=0.92, roughness=0.24, coat=0.3),
+        'metal_mid': make_material('MetalMid', (0.36, 0.48, 0.58), metallic=1.0, roughness=0.18, coat=0.25),
+        'bar_cyan': make_material('BarCyan', (0.2, 0.78, 1.0), roughness=0.1, coat=0.8, transmission=0.14,
+                                  emission=(0.24, 0.86, 1.0), emission_strength=1.3),
+        'bar_mint': make_material('BarMint', (0.25, 0.96, 0.7), roughness=0.1, coat=0.8, transmission=0.14,
+                                  emission=(0.28, 1.0, 0.72), emission_strength=1.3),
+        'bar_amber': make_material('BarAmber', (1.0, 0.72, 0.28), roughness=0.1, coat=0.8, transmission=0.14,
+                                   emission=(1.0, 0.72, 0.28), emission_strength=1.3),
+        'bar_coral': make_material('BarCoral', (1.0, 0.42, 0.5), roughness=0.1, coat=0.8, transmission=0.14,
+                                   emission=(1.0, 0.42, 0.5), emission_strength=1.3),
+        'playhead': make_material('Playhead', (0.62, 0.96, 1.0), roughness=0.12,
+                                  emission=(0.56, 0.95, 1.0), emission_strength=5.4),
+        'beam_glow': make_material('BeamGlow', (0.3, 0.86, 1.0), roughness=0.2,
+                                   emission=(0.3, 0.86, 1.0), emission_strength=1.5),
+        'core': make_material('PrismCore', (0.42, 0.86, 1.0), roughness=0.15,
+                              emission=(0.42, 0.86, 1.0), emission_strength=3.4),
+        'ring': make_material('KnobRing', (0.36, 0.92, 1.0), roughness=0.15,
+                              emission=(0.36, 0.92, 1.0), emission_strength=3.8),
+        'card_cyan': make_material('CardCyan', (0.26, 0.84, 1.0), roughness=0.15, coat=0.5,
+                                   emission=(0.26, 0.84, 1.0), emission_strength=2.2),
+        'card_mint': make_material('CardMint', (0.28, 0.96, 0.7), roughness=0.15, coat=0.5,
+                                   emission=(0.28, 0.96, 0.7), emission_strength=2.2),
+        'card_amber': make_material('CardAmber', (1.0, 0.72, 0.28), roughness=0.15, coat=0.5,
+                                    emission=(1.0, 0.72, 0.28), emission_strength=2.2),
+        'card_coral': make_material('CardCoral', (1.0, 0.42, 0.5), roughness=0.15, coat=0.5,
+                                    emission=(1.0, 0.42, 0.5), emission_strength=2.2),
+        'dash_light': make_material('DashLight', (0.78, 0.93, 1.0), roughness=0.2,
+                                    emission=(0.68, 0.9, 1.0), emission_strength=1.4),
     }
     return MATS
 
@@ -376,15 +406,13 @@ def create_materials():
 
 def build_track_card(name, loc, rot, accent_mat, coll, root_objs, variant=0):
     M = MATS
-    tile = rounded_box(name, (0.82, 0.11, 0.46), loc, M['glass_card'], coll, radius=0.11, segments=6,
+    tile = rounded_box(name, (0.82, 0.11, 0.46), loc, M['glass_card'], coll, radius=0.11, segments=5,
                        rotation=rot)
     root_objs.append(tile)
-    # thin coloured spine
     spine = rounded_box(name + 'Spine', (0.055, 0.035, 0.32),
                         (loc[0] - 0.31, loc[1] - 0.075, loc[2]), accent_mat, coll,
                         radius=0.026, segments=3, rotation=rot)
     root_objs.append(spine)
-    # mini waveform dashes
     heights = [[0.07, 0.14, 0.09, 0.17, 0.08, 0.12], [0.12, 0.06, 0.16, 0.09, 0.14, 0.07],
                [0.08, 0.15, 0.11, 0.07, 0.16, 0.1]][variant % 3]
     for j, h in enumerate(heights):
@@ -392,7 +420,6 @@ def build_track_card(name, loc, rot, accent_mat, coll, root_objs, variant=0):
         dash = rounded_box(f'{name}Dash{j}', (0.036, 0.025, h), (bx, loc[1] - 0.072, loc[2] + 0.01),
                            M['dash_light'], coll, radius=0.017, segments=3, rotation=rot)
         root_objs.append(dash)
-    # indicator dot
     dot = sphere(name + 'Dot', 0.034, (loc[0] + 0.29, loc[1] - 0.08, loc[2] + 0.14), accent_mat, coll,
                  segments=16, rings=8)
     root_objs.append(dot)
@@ -406,86 +433,126 @@ def build_scene_objects(sc):
     M = MATS
     objs = []
 
-    # Thick glass deck.
-    deck = rounded_box('GlassDeck', (3.0, 0.20, 1.78), (0, 0.22, 0), M['glass_deck'], coll,
-                       radius=0.28, segments=10)
+    # Layered glass console body.
+    deck = rounded_box('GlassDeck', (3.36, 0.24, 1.86), (0, 0.24, 0), M['glass_deck'], coll,
+                       radius=0.3, segments=9)
     objs.append(deck)
 
-    # Inner navy screen panel.
-    panel = rounded_box('DeckPanel', (2.58, 0.05, 1.36), (0, 0.15, -0.02), M['panel'], coll,
-                        radius=0.16, segments=6)
+    panel = rounded_box('DeckPanel', (2.86, 0.06, 1.48), (0, 0.15, -0.02), M['panel'], coll,
+                        radius=0.18, segments=5)
     objs.append(panel)
 
-    # Glass cover over the waveform for liquid reflections.
-    screen = rounded_box('ScreenGlass', (2.5, 0.03, 1.28), (0, -0.06, -0.02), M['screen'], coll,
-                         radius=0.15, segments=6)
+    screen = rounded_box('ScreenGlass', (2.76, 0.032, 1.38), (-0.12, -0.045, -0.02), M['screen'], coll,
+                         radius=0.16, segments=5)
     objs.append(screen)
 
-    # Equalizer / waveform bars.
-    heights = [0.24, 0.38, 0.56, 0.78, 0.60, 0.44, 0.66, 0.90, 0.72, 0.50, 0.96,
-               0.68, 0.54, 0.82, 0.60, 0.42, 0.70, 0.54, 0.38, 0.62, 0.46, 0.32, 0.22]
-    bar_mats = ['bar_cyan', 'bar_cyan', 'bar_cyan', 'bar_cyan', 'bar_cyan', 'bar_violet',
-                'bar_violet', 'bar_violet', 'bar_violet', 'bar_violet', 'bar_coral',
-                'bar_coral', 'bar_coral', 'bar_coral', 'bar_violet', 'bar_mint',
-                'bar_mint', 'bar_mint', 'bar_mint', 'bar_mint', 'bar_mint', 'bar_mint', 'bar_mint']
-    total_w = 2.22
-    start_x = -total_w / 2
-    step_x = total_w / (len(heights) - 1)
-    for i, h in enumerate(heights):
-        x = start_x + i * step_x
-        bar = rounded_box(f'WaveBar_{i:02d}', (0.068, 0.12, h), (x, 0.03, -0.08), M[bar_mats[i]], coll,
-                          radius=0.033, segments=4)
-        objs.append(bar)
+    # Brushed metal side rails.
+    for side, x in (('L', -1.66), ('R', 1.66)):
+        rail = rounded_box(f'SideRail_{side}', (0.035, 0.085, 1.62), (x, -0.01, 0), M['metal_mid'], coll,
+                           radius=0.017, segments=3)
+        objs.append(rail)
 
-    # Baseline glow under the bars.
-    baseline = rounded_box('WaveBaseline', (2.34, 0.035, 0.028), (0, 0.0, -0.56), M['beam_glow'], coll,
-                           radius=0.014, segments=3)
+    # 36 waveform bars with a smooth deterministic envelope.
+    bar_count = 36
+    total_w = 2.34
+    start_x = -1.14
+    step_x = total_w / (bar_count - 1)
+    palette = [('BarCyan', 'bar_cyan'), ('BarMint', 'bar_mint'), ('BarAmber', 'bar_amber'), ('BarCoral', 'bar_coral')]
+    for i in range(bar_count):
+        phase = i / (bar_count - 1)
+        envelope = 0.34 + 0.38 * (0.5 + 0.5 * math.sin(phase * math.pi * 2.6 + 0.35))
+        envelope *= 0.88 + 0.12 * math.sin(i * 1.37)
+        h = round(0.16 + 0.58 * envelope, 4)
+        x = start_x + i * step_x
+        mat_name, mat_key = palette[min(3, int(phase * 4))]
+        bottom = -0.46
+        bar = rounded_box(f'EQ_Bar_{i:02d}', (0.044, 0.13, h), (x, 0.02, bottom + h / 2), M[mat_key], coll,
+                          radius=0.022, segments=3)
+        bar['bar_index'] = i
+        objs.append(bar)
+        BARS.append({'obj': bar, 'h': h, 'bottom': bottom, 'index': i, 'mat': mat_name})
+
+    baseline = rounded_box('WaveBaseline', (2.38, 0.035, 0.026), (-0.06, 0.0, -0.52), M['beam_glow'], coll,
+                           radius=0.013, segments=3)
     objs.append(baseline)
 
-    # Playhead beam, halo and top diamond.
-    beam = rounded_box('PlayheadHalo', (0.17, 0.018, 1.2), (0.42, -0.1, -0.08), M['beam_glow'], coll,
-                       radius=0.085, segments=4)
+    # Playhead: halo, beam and diamond marker.
+    beam = rounded_box('PlayheadHalo', (0.15, 0.02, 1.22), (0.32, -0.09, -0.02), M['beam_glow'], coll,
+                       radius=0.075, segments=4)
     objs.append(beam)
-    playhead = rounded_box('Playhead', (0.036, 0.03, 1.16), (0.42, -0.125, -0.08), M['playhead'], coll,
-                           radius=0.018, segments=3)
+    playhead = rounded_box('PlayheadBeam', (0.034, 0.034, 1.18), (0.32, -0.12, -0.02), M['playhead'], coll,
+                           radius=0.017, segments=3)
     objs.append(playhead)
-    marker = rounded_box('PlayheadMarker', (0.10, 0.035, 0.10), (0.42, -0.125, 0.58), M['playhead'], coll,
+    marker = rounded_box('PlayheadMarker', (0.1, 0.04, 0.1), (0.32, -0.12, 0.59), M['playhead'], coll,
                          radius=0.02, segments=3, rotation=(0, math.radians(45), 0))
     objs.append(marker)
 
-    # Core glow behind the glass near the bottom-right of the deck.
-    core = sphere('PrismCore', 0.14, (0.86, 0.2, -0.35), M['core'], coll, segments=28, rings=14,
-                  scale=(1.0, 0.5, 1.0))
+    # Faceted prism core behind the screen.
+    core = ico('PrismCore', 0.2, (0.74, 0.18, -0.36), M['core'], coll, subdivisions=2, scale=(1.0, 0.55, 0.92))
     objs.append(core)
 
-    # Track cards floating around the deck.
-    build_track_card('TrackCardA', (-1.25, -0.26, 0.80), (math.radians(6), math.radians(-14), 0),
-                     M['card_violet'], coll, objs, 0)
-    build_track_card('TrackCardB', (1.25, -0.2, 0.72), (math.radians(-4), math.radians(12), 0),
-                     M['card_cyan'], coll, objs, 1)
-    build_track_card('TrackCardC', (1.22, -0.32, -0.82), (math.radians(4), math.radians(-10), 0),
-                     M['card_mint'], coll, objs, 2)
+    # Three glass faders on the lower bezel.
+    fader_specs = [('A', -0.62, -0.52, 'card_cyan'), ('B', 0.0, 0.04, 'card_mint'), ('C', 0.62, 0.34, 'card_amber')]
+    for label, fx, knob_dx, card_mat in fader_specs:
+        rail = rounded_box(f'FaderRail_{label}', (0.46, 0.03, 0.04), (fx, -0.085, -0.69), M['rail_glass'], coll,
+                           radius=0.016, segments=3)
+        objs.append(rail)
+        knob = rounded_box(f'FaderKnob_{label}', (0.078, 0.06, 0.11), (fx + knob_dx, -0.13, -0.69), M[card_mat], coll,
+                           radius=0.024, segments=3)
+        objs.append(knob)
+        for tick_side in (-0.18, 0.18):
+            tick = rounded_box(f'FaderTick_{label}_{tick_side}', (0.012, 0.02, 0.052),
+                               (fx + tick_side, -0.105, -0.69), M['dash_light'], coll, radius=0.006, segments=2)
+            objs.append(tick)
 
-    # Master knob bottom-left: glass dial, metal rim, light ring and notch.
-    kx, ky, kz = -1.28, -0.34, -0.78
-    nob_rot = (math.radians(90), 0, 0)
-    knob = cylinder('MasterKnob', 0.27, 0.15, (kx, ky, kz), M['knob_glass'], coll, vertices=56,
-                    rotation=nob_rot, bevel_width=0.03)
+    # Stereo VU meters in the right margin.
+    for side, mx in (('L', 1.44), ('R', 1.505)):
+        for i in range(8):
+            seg = rounded_box(f'Meter_{side}_{i:02d}', (0.04, 0.035, 0.055),
+                              (mx, -0.085, -0.34 + i * 0.09), M['bar_mint' if i < 5 else 'bar_amber'], coll,
+                              radius=0.015, segments=2)
+            objs.append(seg)
+            METERS.append({'obj': seg, 'index': i, 'side': side})
+
+    # Master knob with metal ring and knurling.
+    kx, ky, kz = -1.34, -0.36, -0.68
+    knob_rot = (math.radians(90), 0, 0)
+    knob = cylinder('MasterKnob', 0.25, 0.15, (kx, ky, kz), M['knob_glass'], coll, vertices=56,
+                    rotation=knob_rot, bevel_width=0.03)
     objs.append(knob)
-    ring = torus('MasterKnobRing', 0.3, 0.045, (kx, ky - 0.02, kz), M['ring'], coll, rotation=nob_rot)
+    ring = torus('MasterKnobRing', 0.288, 0.042, (kx, ky - 0.02, kz), M['ring'], coll, rotation=knob_rot)
     objs.append(ring)
-    inner = cylinder('MasterKnobInner', 0.17, 0.06, (kx, ky - 0.085, kz), M['metal_dark'], coll, vertices=48,
-                     rotation=nob_rot, bevel_width=0.02)
+    inner = cylinder('MasterKnobInner', 0.16, 0.06, (kx, ky - 0.085, kz), M['metal_dark'], coll, vertices=48,
+                     rotation=knob_rot, bevel_width=0.02)
     objs.append(inner)
-    notch = rounded_box('KnobNotch', (0.04, 0.04, 0.16), (kx + 0.055, ky - 0.13, kz + 0.08), M['playhead'], coll,
-                        radius=0.02, segments=3, rotation=(0, math.radians(-28), 0))
+    notch = rounded_box('KnobNotch', (0.04, 0.04, 0.15), (kx + 0.052, ky - 0.13, kz + 0.075), M['playhead'], coll,
+                        radius=0.019, segments=3, rotation=(0, math.radians(-28), 0))
     objs.append(notch)
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        px = kx + math.cos(a) * 0.335
+        pz = kz + math.sin(a) * 0.335
+        knurl = rounded_box(f'KnobKnurl_{i:02d}', (0.026, 0.06, 0.062), (px, ky - 0.015, pz), M['metal_mid'], coll,
+                            radius=0.012, segments=2, rotation=(0, -a, 0))
+        objs.append(knurl)
 
-    # Floating liquid drops.
-    for i, (loc, r, mat) in enumerate([((0.02, -0.4, 0.96), 0.07, M['card_coral']),
-                                        ((-0.38, -0.32, -0.94), 0.052, M['card_violet']),
-                                        ((0.80, -0.44, 0.96), 0.045, M['card_mint'])]):
-        drop = sphere(f'Drop_{i}', r, loc, mat, coll, segments=22, rings=11)
+    # Floating glass track cards.
+    build_track_card('TrackCardA', (-1.34, -0.28, 0.83), (math.radians(6), math.radians(-14), 0),
+                     M['card_cyan'], coll, objs, 0)
+    build_track_card('TrackCardB', (1.34, -0.22, 0.76), (math.radians(-4), math.radians(13), 0),
+                     M['card_mint'], coll, objs, 1)
+    build_track_card('TrackCardC', (1.28, -0.3, -0.92), (math.radians(4), math.radians(-10), 0),
+                     M['card_amber'], coll, objs, 2)
+
+    # Floating glass drops.
+    drops = [
+        ((-0.05, -0.36, 0.98), 0.07, 'card_mint'),
+        ((-0.48, -0.3, -0.98), 0.052, 'card_cyan'),
+        ((0.86, -0.4, 0.96), 0.048, 'card_amber'),
+        ((0.25, -0.42, -1.02), 0.04, 'card_coral'),
+    ]
+    for i, (loc, radius, mat_key) in enumerate(drops):
+        drop = sphere(f'GlassDrop_{i}', radius, loc, M[mat_key], coll, segments=20, rings=10)
         objs.append(drop)
 
     parent_all(root, objs)
@@ -494,56 +561,79 @@ def build_scene_objects(sc):
 
 # --------------------------------------------------------------------- states
 
-STATE_PALETTES = {
+PALETTES = {
     'idle': {
-        'cyan': (0.24, 0.82, 1.0), 'violet': (0.56, 0.42, 1.0), 'coral': (1.0, 0.42, 0.52),
-        'mint': (0.32, 0.95, 0.70), 'play': (0.58, 0.95, 1.0), 'bar': 1.15, 'play_strength': 5.2,
-        'ring': (0.35, 0.92, 1.0), 'ring_strength': 3.6, 'core': (0.42, 0.84, 1.0),
-        'core_strength': 3.2, 'beam': (0.32, 0.86, 1.0), 'beam_strength': 1.3,
-        'card': {'cyan': (0.28, 0.85, 1.0), 'violet': (0.55, 0.42, 1.0), 'coral': (1.0, 0.42, 0.52),
-                 'mint': (0.32, 0.95, 0.70)}, 'card_strength': 2.2,
+        'cyan': (0.24, 0.86, 1.0), 'mint': (0.28, 1.0, 0.72), 'amber': (1.0, 0.72, 0.28), 'coral': (1.0, 0.42, 0.5),
+        'play': (0.58, 0.95, 1.0), 'bar': 1.3, 'play_strength': 5.4, 'ring': (0.36, 0.92, 1.0),
+        'ring_strength': 3.8, 'core': (0.42, 0.86, 1.0), 'core_strength': 3.4,
+        'beam': (0.3, 0.86, 1.0), 'beam_strength': 1.5,
     },
     'playing': {
-        'cyan': (0.28, 0.90, 1.0), 'violet': (0.50, 0.44, 1.0), 'coral': (1.0, 0.40, 0.55),
-        'mint': (0.30, 1.0, 0.68), 'play': (0.45, 1.0, 0.74), 'bar': 1.75, 'play_strength': 6.4,
-        'ring': (0.42, 1.0, 0.72), 'ring_strength': 4.8, 'core': (0.46, 1.0, 0.76),
-        'core_strength': 4.4, 'beam': (0.45, 1.0, 0.74), 'beam_strength': 2.0,
-        'card': {'cyan': (0.3, 0.92, 1.0), 'violet': (0.5, 0.44, 1.0), 'coral': (1.0, 0.42, 0.58),
-                 'mint': (0.3, 1.0, 0.68)}, 'card_strength': 2.6,
+        'cyan': (0.3, 0.94, 1.0), 'mint': (0.26, 1.0, 0.72), 'amber': (1.0, 0.76, 0.3), 'coral': (1.0, 0.44, 0.52),
+        'play': (0.42, 1.0, 0.74), 'bar': 1.95, 'play_strength': 6.6, 'ring': (0.4, 1.0, 0.74),
+        'ring_strength': 4.9, 'core': (0.42, 1.0, 0.76), 'core_strength': 4.6,
+        'beam': (0.4, 1.0, 0.74), 'beam_strength': 2.1,
     },
     'rendering': {
-        'cyan': (1.0, 0.72, 0.32), 'violet': (0.95, 0.56, 0.3), 'coral': (1.0, 0.78, 0.42),
-        'mint': (1.0, 0.66, 0.28), 'play': (1.0, 0.74, 0.34), 'bar': 1.55, 'play_strength': 6.0,
-        'ring': (1.0, 0.72, 0.32), 'ring_strength': 4.6, 'core': (1.0, 0.68, 0.3),
-        'core_strength': 4.4, 'beam': (1.0, 0.7, 0.32), 'beam_strength': 1.8,
-        'card': {'cyan': (1.0, 0.72, 0.32), 'violet': (0.95, 0.56, 0.3), 'coral': (1.0, 0.78, 0.42),
-                 'mint': (1.0, 0.66, 0.28)}, 'card_strength': 2.5,
+        'cyan': (1.0, 0.76, 0.3), 'mint': (1.0, 0.68, 0.24), 'amber': (1.0, 0.8, 0.4), 'coral': (1.0, 0.52, 0.22),
+        'play': (1.0, 0.76, 0.32), 'bar': 1.65, 'play_strength': 6.1, 'ring': (1.0, 0.72, 0.28),
+        'ring_strength': 4.7, 'core': (1.0, 0.7, 0.3), 'core_strength': 4.5,
+        'beam': (1.0, 0.7, 0.3), 'beam_strength': 1.9,
     },
     'error': {
-        'cyan': (1.0, 0.34, 0.44), 'violet': (1.0, 0.42, 0.5), 'coral': (1.0, 0.36, 0.4),
-        'mint': (1.0, 0.44, 0.48), 'play': (1.0, 0.34, 0.42), 'bar': 1.35, 'play_strength': 6.0,
-        'ring': (1.0, 0.34, 0.42), 'ring_strength': 4.8, 'core': (1.0, 0.36, 0.44),
-        'core_strength': 4.2, 'beam': (1.0, 0.34, 0.42), 'beam_strength': 1.7,
-        'card': {'cyan': (1.0, 0.34, 0.44), 'violet': (1.0, 0.42, 0.5), 'coral': (1.0, 0.36, 0.4),
-                 'mint': (1.0, 0.44, 0.48)}, 'card_strength': 2.5,
+        'cyan': (1.0, 0.34, 0.42), 'mint': (1.0, 0.4, 0.46), 'amber': (1.0, 0.46, 0.38), 'coral': (1.0, 0.32, 0.38),
+        'play': (1.0, 0.32, 0.4), 'bar': 1.45, 'play_strength': 6.2, 'ring': (1.0, 0.34, 0.42),
+        'ring_strength': 4.9, 'core': (1.0, 0.34, 0.42), 'core_strength': 4.3,
+        'beam': (1.0, 0.32, 0.4), 'beam_strength': 1.8,
     },
 }
 
-PLAYHEAD_X = {'idle': 0.42, 'playing': 0.78, 'rendering': 0.08, 'error': 0.42}
+PLAYHEAD_X = {'idle': 0.32, 'playing': 0.76, 'rendering': 0.04, 'error': 0.32}
+CARD_MATS = {'cyan': ('CardCyan', 'card_cyan'), 'mint': ('CardMint', 'card_mint'),
+             'amber': ('CardAmber', 'card_amber'), 'coral': ('CardCoral', 'card_coral')}
+
+
+def bar_factor(state, i):
+    if state == 'idle':
+        return 1.0
+    if state == 'playing':
+        return 0.86 + 0.32 * abs(math.sin(i * 0.62 + 0.4))
+    if state == 'rendering':
+        return 0.68 + 0.2 * abs(math.sin(i * 0.45 - 0.2))
+    return 0.44 + 0.1 * abs(math.sin(i * 1.3))
 
 
 def apply_state(state):
-    M = MATS
-    pal = STATE_PALETTES.get(state, STATE_PALETTES['idle'])
-    for key, name in (('cyan', 'bar_cyan'), ('violet', 'bar_violet'), ('coral', 'bar_coral'), ('mint', 'bar_mint')):
-        set_material_glow(M[name], pal[key], pal[key], pal['bar'])
-    set_material_glow(M['playhead'], pal['play'], pal['play'], pal['play_strength'])
-    set_material_glow(M['beam_glow'], pal['beam'], pal['beam'], pal['beam_strength'])
-    set_material_glow(M['core'], pal['core'], pal['core'], pal['core_strength'])
-    set_material_glow(M['ring'], pal['ring'], pal['ring'], pal['ring_strength'])
-    for key, name in (('cyan', 'card_cyan'), ('violet', 'card_violet'), ('coral', 'card_coral'), ('mint', 'card_mint')):
-        set_material_glow(M[name], pal['card'][key], pal['card'][key], pal['card_strength'])
-    return PLAYHEAD_X.get(state, 0.42)
+    pal = PALETTES.get(state, PALETTES['idle'])
+    for key, mat_key in (('cyan', 'bar_cyan'), ('mint', 'bar_mint'), ('amber', 'bar_amber'), ('coral', 'bar_coral')):
+        set_material_glow(MATS[mat_key], pal[key], pal[key], pal['bar'])
+    set_material_glow(MATS['playhead'], pal['play'], pal['play'], pal['play_strength'])
+    set_material_glow(MATS['beam_glow'], pal['beam'], pal['beam'], pal['beam_strength'])
+    set_material_glow(MATS['core'], pal['core'], pal['core'], pal['core_strength'])
+    set_material_glow(MATS['ring'], pal['ring'], pal['ring'], pal['ring_strength'])
+    for key, (mat_name, _) in CARD_MATS.items():
+        # Keep each card's own hue in idle/playing, tint by state for rendering/error.
+        col = pal[key] if state in ('rendering', 'error') else {
+            'cyan': (0.26, 0.84, 1.0), 'mint': (0.28, 0.96, 0.7),
+            'amber': (1.0, 0.72, 0.28), 'coral': (1.0, 0.42, 0.5),
+        }[key]
+        set_material_glow(MATS[CARD_MATS[key][1]], col, col, 2.3 if state == 'idle' else 2.7)
+    for bar in BARS:
+        f = bar_factor(state, bar['index'])
+        obj = bar['obj']
+        obj.scale[2] = f
+        obj.location.z = bar['bottom'] + bar['h'] * f / 2.0
+    for seg in METERS:
+        obj = seg['obj']
+        if state == 'playing':
+            obj.scale[2] = 0.7 + 0.55 * (0.5 + 0.5 * math.sin(seg['index'] * 1.1 + (0.7 if seg['side'] == 'R' else 0)))
+        elif state == 'error':
+            obj.scale[2] = 0.45 if seg['index'] > 2 else 0.9
+        elif state == 'rendering':
+            obj.scale[2] = 0.55 + 0.3 * (seg['index'] / 7.0)
+        else:
+            obj.scale[2] = 0.62 + 0.28 * (0.5 + 0.5 * math.sin(seg['index'] * 0.8 + (0.5 if seg['side'] == 'R' else 0)))
+    return PLAYHEAD_X.get(state, 0.32)
 
 
 # ---------------------------------------------------------------- export/render
@@ -590,13 +680,19 @@ def export_glb(root, filepath):
     print('GLB:', filepath, os.path.getsize(filepath), 'bytes')
 
 
-def move_playhead(refs, state, x):
+def move_playhead(refs, x):
     for key in ('beam', 'playhead', 'marker'):
-        obj = refs[key]
-        obj.location.x = x
+        refs[key].location.x = x
+
+
+def set_camera(cam, target, loc, look, lens=68):
+    cam.data.lens = lens
+    cam.location = loc
+    target.location = look
 
 
 def main():
+    global SAMPLES
     sc = reset_scene()
     cam, target = setup_stage(sc)
     create_materials()
@@ -604,66 +700,101 @@ def main():
     sc.collection.children.link(studio)
     backdrop = build_backdrop(studio)
     coll, root, objs, refs = build_scene_objects(sc)
-    print('AudioPrism objects:', len(objs))
-    px = apply_state('idle')
-    move_playhead(refs, 'idle', px)
+    print('AudioPrismMk2 objects:', len(objs))
 
-    if OG_ONLY:
+    if OG_ONLY and not QUICK:
         apply_state('idle')
-        move_playhead(refs, 'idle', px)
+        move_playhead(refs, PLAYHEAD_X['idle'])
         root.rotation_euler = (math.radians(-4), math.radians(4), math.radians(-8))
-        old_lens = cam.data.lens
-        cam.data.lens = 54
-        cam.location = (0, -8.6, 0.35)
-        target.location = (0, 0, -0.02)
-        render_png(sc, os.path.join(PNG_DIR, 'og.png'), 1200, 630, transparent=False, backdrop=backdrop)
+        set_camera(cam, target, (0, -9.8, 0.3), (0, 0, -0.02), 56)
+        render_png(sc, os.path.join(PNG_DIR, 'og.png'), OG_W, OG_H, transparent=False, backdrop=backdrop)
         convert_webp(os.path.join(PNG_DIR, 'og.png'), os.path.join(ASSETS_DIR, 'og.webp'), quality=84, alpha=False)
         print('DONE og only')
         return
 
-    export_glb(root, os.path.join(MODELS_DIR, 'audio-prism.glb'))
+    if ONLY in ('all', 'glb'):
+        export_glb(root, os.path.join(MODELS_DIR, 'audio-prism.glb'))
 
     # Hero.
-    root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
-    render_png(sc, os.path.join(PNG_DIR, 'hero.png'), HERO_W, HERO_H, transparent=False, backdrop=backdrop)
-    convert_webp(os.path.join(PNG_DIR, 'hero.png'), os.path.join(ASSETS_DIR, 'hero.webp'), quality=84, alpha=False)
+    if wanted('hero'):
+        apply_state('idle')
+        move_playhead(refs, PLAYHEAD_X['idle'])
+        root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
+        set_camera(cam, target, (0, -9.8, 0.25), (0, 0, -0.02), 64)
+        render_png(sc, os.path.join(PNG_DIR, 'hero.png'), HERO_W, HERO_H, transparent=False, backdrop=backdrop)
+        convert_webp(os.path.join(PNG_DIR, 'hero.png'), os.path.join(ASSETS_DIR, 'hero.webp'), quality=84, alpha=False)
 
-    # OG.
-    root.rotation_euler = (math.radians(-4), math.radians(4), math.radians(-8))
-    old_lens = cam.data.lens
-    cam.data.lens = 54
-    cam.location = (0, -8.6, 0.35)
-    target.location = (0, 0, -0.02)
-    render_png(sc, os.path.join(PNG_DIR, 'og.png'), OG_W, OG_H, transparent=False, backdrop=backdrop)
-    convert_webp(os.path.join(PNG_DIR, 'og.png'), os.path.join(ASSETS_DIR, 'og.webp'), quality=84, alpha=False)
-    cam.data.lens = old_lens
-    cam.location = (0, -8.6, 0.3)
-    target.location = (0, 0, -0.02)
+    # Open Graph.
+    if wanted('og'):
+        apply_state('idle')
+        move_playhead(refs, PLAYHEAD_X['idle'])
+        root.rotation_euler = (math.radians(-4), math.radians(4), math.radians(-8))
+        set_camera(cam, target, (0, -9.8, 0.3), (0, 0, -0.02), 54)
+        render_png(sc, os.path.join(PNG_DIR, 'og.png'), OG_W, OG_H, transparent=False, backdrop=backdrop)
+        convert_webp(os.path.join(PNG_DIR, 'og.png'), os.path.join(ASSETS_DIR, 'og.webp'), quality=84, alpha=False)
 
-    # State stills (transparent).
-    root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
-    for state in ('idle', 'playing', 'rendering', 'error'):
-        state_x = apply_state(state)
-        move_playhead(refs, state, state_x)
-        png = os.path.join(PNG_DIR, f'state-{state}.png')
-        render_png(sc, png, STATE_W, STATE_H, transparent=True, backdrop=backdrop)
-        convert_webp(png, os.path.join(ASSETS_DIR, f'state-{state}.webp'), quality=84, alpha=True)
+    # State stills (transparent), each with its own pose and camera distance.
+    if wanted('stills'):
+        root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
+        set_camera(cam, target, (0, -9.8, 0.25), (0, 0, -0.02), 64)
+        for state in ('idle', 'playing', 'rendering', 'error'):
+            sx = apply_state(state)
+            move_playhead(refs, sx)
+            if state == 'playing':
+                root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-15))
+                set_camera(cam, target, (0, -9.3, 0.28), (0, 0, -0.02), 66)
+            elif state == 'rendering':
+                root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(6))
+                set_camera(cam, target, (0, -9.5, 0.22), (0, 0, -0.02), 65)
+            elif state == 'error':
+                root.rotation_euler = (math.radians(-6), math.radians(4), math.radians(-6))
+                set_camera(cam, target, (0, -10.1, 0.15), (0, 0, -0.02), 62)
+            else:
+                root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
+                set_camera(cam, target, (0, -9.8, 0.25), (0, 0, -0.02), 64)
+            png = os.path.join(PNG_DIR, f'state-{state}.png')
+            render_png(sc, png, STATE_W, STATE_H, transparent=True, backdrop=backdrop)
+            convert_webp(png, os.path.join(ASSETS_DIR, f'state-{state}.webp'), quality=84, alpha=True)
+        apply_state('idle')
+        move_playhead(refs, PLAYHEAD_X['idle'])
+        root.rotation_euler = (math.radians(-5), math.radians(5), math.radians(-10))
+
+    # Detail renders used in the welcome feature strip.
+    if wanted('details'):
+        apply_state('idle')
+        move_playhead(refs, PLAYHEAD_X['idle'])
+        root.rotation_euler = (math.radians(-4), math.radians(4), math.radians(-8))
+        details = [
+            ('wave', (0, -4.6, 0.2), (0.0, -0.08, 0.02), 72),
+            ('knob', (-0.85, -4.2, -0.42), (-1.18, -0.28, -0.62), 86),
+            ('meter', (0.95, -4.2, 0.22), (1.22, -0.1, 0.02), 86),
+        ]
+        for name, loc, look, lens in details:
+            set_camera(cam, target, loc, look, lens)
+            png = os.path.join(PNG_DIR, f'detail-{name}.png')
+            render_png(sc, png, DETAIL_SIZE, DETAIL_SIZE, transparent=True, backdrop=backdrop)
+            convert_webp(png, os.path.join(ASSETS_DIR, f'detail-{name}.webp'), quality=82, alpha=True)
+        set_camera(cam, target, (0, -9.8, 0.25), (0, 0, -0.02), 64)
 
     # Turntable frames (idle, transparent).
-    sc.cycles.samples = 8 if QUICK else 14
-    sc.cycles.max_bounces = 7
-    sc.cycles.transmission_bounces = 7
-    state_x = apply_state('idle')
-    move_playhead(refs, 'idle', state_x)
-    beam_base = refs['beam'].location.copy()
-    for i in FRAMES:
-        root.rotation_euler = (0, 0, 2 * math.pi * i / FRAME_COUNT)
-        png = os.path.join(PNG_DIR, f'frame-{i:02d}.png')
-        render_png(sc, png, FRAME_W, FRAME_H, transparent=True, backdrop=backdrop)
-        convert_webp(png, os.path.join(TURNTABLE_DIR, f'audio-prism-{i:02d}.webp'), quality=80, alpha=True)
-    _ = beam_base
+    if wanted('frames'):
+        sc.cycles.samples = 8 if QUICK else 12
+        sc.cycles.max_bounces = 7
+        sc.cycles.transmission_bounces = 7
+        sx = apply_state('idle')
+        move_playhead(refs, sx)
+        if ONLY == 'frames':
+            root.rotation_euler = (math.radians(-4), 0, 0)
+        for i in FRAMES:
+            if ONLY == 'frames':
+                root.rotation_euler = (math.radians(-4), math.radians(4), 2 * math.pi * i / FRAME_COUNT)
+            else:
+                root.rotation_euler = (0, 0, 2 * math.pi * i / FRAME_COUNT)
+            png = os.path.join(PNG_DIR, f'frame-{i:02d}.png')
+            render_png(sc, png, FRAME_W, FRAME_H, transparent=True, backdrop=backdrop)
+            convert_webp(png, os.path.join(TURNTABLE_DIR, f'audio-prism-{i:02d}.webp'), quality=78, alpha=True)
 
-    print('DONE', 'quick preview in ' + BASE if QUICK else 'assets written')
+    print('DONE', 'quick preview in ' + BASE if QUICK else 'assets written (only=' + ONLY + ')')
 
 
 main()
