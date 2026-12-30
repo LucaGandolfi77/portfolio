@@ -430,6 +430,7 @@ export class SpaceRenderer {
       })
     );
     this._prewarm();
+    this.scenery.models = null; // models that arrived late get their wrecks and traffic now
   }
 
   /** Engine exhaust: additive light that fades toward the tip instead of a solid cone. */
@@ -780,6 +781,7 @@ export class SpaceRenderer {
       this.trails.clear();
       this.backdrop.paint(m.id);
       this._paintPlanet(m);
+      this.sceneSize = size;
       this.scenery.build(m, size, this.templates);
       this.remains.clear();
       this.ripples.clear();
@@ -809,7 +811,6 @@ export class SpaceRenderer {
     if (p.alive) {
       activeIds.add('player');
       const rec = this._syncEntity('player', state.shipId, p.x, p.y, p.angle, p.bank, SHIP_VIS, dt, p.boosting ? 2.2 : 1.0, skin.primary, skin.accent);
-      rec.breakable = true;
       rec.group.visible = p.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
       if (state.jumpTimer > 0) {
         const prog = 1 - Math.min(1, state.jumpTimer / 3.0);
@@ -852,7 +853,6 @@ export class SpaceRenderer {
       const facColor = FACTIONS[pl.faction]?.color || '#e2e8f0';
       const rec = this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank || 0, SHIP_VIS, dt, pl.cfg === 2 ? 1.8 : 1.0, skin.primary, skin.accent || facColor);
       rec.group.visible = pl.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
-      rec.breakable = true;
       if (pl.isPro && pl.drones > 0 && state.pilots.length <= 24) {
         const dCount = Math.min(3, pl.drones);
         for (let i = 0; i < dCount; i++) {
@@ -942,7 +942,7 @@ export class SpaceRenderer {
       if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
       const face = SPINNING_ALIEN_MODELS.has(a.model) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
-      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, Math.max(1.1, a.size / 24), dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2).breakable = true;
+      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, Math.max(1.1, a.size / 24), dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
     }
 
     for (const box of state.boxes) {
@@ -1125,6 +1125,7 @@ export class SpaceRenderer {
       fx.explosion(p.x, p.y, p.size);
       this._shakeAt(p.x, p.y, p.size / 90);
     }
+    if (!this.scenery.models && this.templates.size) this.scenery.build(MAPS[state.mapId], this.sceneSize, this.templates);
     this.scenery.update(dt, timeNow, this.focus, fx);
     this.remains.update(dt, fx);
     this.ripples.update(dt);
@@ -1136,7 +1137,7 @@ export class SpaceRenderer {
   _impact(state, s) {
     const ang = Math.atan2(s.y0 - s.y1, s.x0 - s.x1);
     const p = state.player;
-    let unit = p.alive && Math.hypot(p.x - s.x1, p.y - s.y1) < 34 ? p : null;
+    let unit = !s.mine && p.alive && Math.hypot(p.x - s.x1, p.y - s.y1) < 34 ? p : null;
     if (!unit) for (const list of [state.aliens, state.pilots]) {
       unit = unit || list.find((u) => Math.abs(u.x - s.x1) < (u.size || 30) + 12 && Math.abs(u.y - s.y1) < (u.size || 30) + 12);
     }
@@ -1155,19 +1156,14 @@ export class SpaceRenderer {
     this.remains.chips(hx, hy, ang, unit.tint || '#9aa4b2', big ? 4 : 1);
   }
 
-  /** Finds the drawn unit at the place of an explosion and breaks it apart. */
+  /** Breaks apart exactly the unit that was destroyed, never a neighbour. */
   _breakApart(ev) {
-    for (const [id, rec] of this.instances) {
-      if (!rec.breakable || !rec.group.visible) continue;
-      const g = rec.group.position;
-      if (Math.hypot(g.x / WORLD_SCALE - ev.x, g.z / WORLD_SCALE - ev.y) > 26) continue;
-      const tpl = this.templates.get(rec.modelKey);
-      if (!tpl) return;
-      this.remains.burst(rec.modelKey, tpl, rec.group, ev.vx || 0, ev.vy || 0, 0.7 + (ev.size || 30) / 60);
-      this.worldGroup.remove(rec.group);
-      this.instances.delete(id);
-      return;
-    }
+    const rec = ev.unit && this.instances.get(ev.unit);
+    const tpl = rec && rec.group.visible && this.templates.get(rec.modelKey);
+    if (!tpl) return;
+    this.remains.burst(rec.modelKey, tpl, rec.group, ev.vx || 0, ev.vy || 0, 0.7 + (ev.size || 30) / 60);
+    this.worldGroup.remove(rec.group);
+    this.instances.delete(ev.unit);
   }
 
   _project(wx, wy, heightOffset = 1.2) {

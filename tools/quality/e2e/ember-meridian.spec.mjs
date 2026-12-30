@@ -32,6 +32,18 @@ test.describe('desktop', () => {
     await expect(page.locator('#site-top-bar')).toBeHidden();
   });
 
+  test('slow or missing models never stop the game', async ({ page }) => {
+    let n = 0;
+    await page.route('**/*.glb', async (route) => {
+      if (route.request().url().includes('goliath')) return route.fulfill({ status: 200, body: 'not a model' });
+      await new Promise((ok) => setTimeout(ok, (n++ % 8) * 350));
+      return route.continue();
+    });
+    await launch(page);
+    await expect.poll(() => page.evaluate(() => window.__game.renderer.scenery.traffic.length), { timeout: 60000 }).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__game.renderer.templates.has('goliath'))).toBe(false);
+  });
+
   test('levels unlock actions, the rest waits in the tray', async ({ page }) => {
     await launch(page);
     await expect(page.locator('#btnMore')).toBeHidden();
@@ -57,6 +69,19 @@ test.describe('desktop', () => {
     const solid = await kill();
     expect(solid.gone).toBe(true);
     expect(solid.pieces).toBeGreaterThan(2);
+    // Killed right on top of the player, only the enemy breaks
+    const close = await page.evaluate(async () => {
+      const { engine: e, renderer: r } = window.__game;
+      const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+      const a = e.spawnAlien('streuner', e.state.player.x + 10, e.state.player.y);
+      for (let i = 0; i < 3; i++) await frame();
+      const ship = r.instances.get('player');
+      const drawn = r.instances.has(a.id);
+      e.damageAlien(a, 1e6, true);
+      for (let i = 0; i < 3; i++) await frame();
+      return { drawn, ship: !!ship && r.instances.get('player') === ship, alien: r.instances.has(a.id) };
+    });
+    expect(close).toEqual({ drawn: true, ship: true, alien: false });
     await page.evaluate(() => window.__game.renderer.setMode2D(true));
     expect((await kill()).gone).toBe(true);
   });

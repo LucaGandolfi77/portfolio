@@ -2808,7 +2808,7 @@ export class GameEngine {
       const def = ALIENS[alien.typeId] || ALIENS.streuner;
       if (alien.bossId) {
         // Summoned by a boss: no rewards, no replacement
-        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
+        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size, unit: alien.id });
         return;
       }
       if (def.isBoss) dismissBrood(this, alien);
@@ -2816,7 +2816,7 @@ export class GameEngine {
       const credited = !attacker || (alien.playerDmg || 0) >= (alien.maxHp + alien.maxShield) * 0.25;
       onPackKill(this, alien, credited, def.credits);
       if (!credited) {
-        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
+        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size, unit: alien.id });
         this._replaceAlien(alien, def);
         return;
       }
@@ -2831,7 +2831,7 @@ export class GameEngine {
       this.recordBountyProgress('alien');
       if (def.isBoss || def.id === 'cubikon' || def.id === 'battleray') this.recordBountyProgress('boss');
       this.checkQuests();
-      this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
+      this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size, unit: alien.id });
 
       // Barracuda pirate kamikaze explosion on death
       if (def.kamikaze && s.player.alive && dist(alien.x, alien.y, s.player.x, s.player.y) < 160) {
@@ -2927,7 +2927,7 @@ export class GameEngine {
         this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} LUM)`);
         this.log(`Destroyed ${rival.callsign} (+${rival.uridium} LUM)`, '#4ade80');
       }
-      this.emit('explosion', { x: rival.x, y: rival.y, vx: rival.vx, vy: rival.vy, size: 36 });
+      this.emit('explosion', { x: rival.x, y: rival.y, vx: rival.vx, vy: rival.vy, size: 36, unit: rival.id });
 
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot && !rival.skirmish) {
@@ -2985,7 +2985,7 @@ export class GameEngine {
       s.autoOrbit = false;
       s.jumpTimer = 0;
       this.cancelGps(true);
-      this.emit('explosion', { x: p.x, y: p.y, size: 42 });
+      this.emit('explosion', { x: p.x, y: p.y, size: 42, unit: 'player' });
       this.log('Ship destroyed in combat!', '#ef4444');
     }
   }
@@ -3489,7 +3489,7 @@ export class GameEngine {
         s.autoFire = false;
       }
       this._pilotKill(attacker, target);
-      this.emit('explosion', { x: target.x, y: target.y, size: 34 });
+      this.emit('explosion', { x: target.x, y: target.y, size: 34, unit: target.id });
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot && !target.skirmish) {
         this._schedulePilotBaseRespawn(target, s.mapId);

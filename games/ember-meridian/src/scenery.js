@@ -102,10 +102,13 @@ export class Scenery {
     for (const w of [...this.wrecks, ...this.traffic]) { this.group.remove(w.mesh); w.mesh.geometry.dispose(); }
     this.wrecks = [];
     this.traffic = [];
-    if (!templates.size) return;
+    this.hub = hub;
+    this.models = templates.size;
+    const hulks = HULKS.filter((k) => templates.has(k));
+    const haulers = HAULERS.filter((k) => templates.has(k));
 
-    for (let i = 0; i < 3; i++) {
-      const mesh = new THREE.Mesh(this._merged(templates, HULKS[Math.floor(rnd() * HULKS.length)], 0.55, rnd), this.wreckMat);
+    for (let i = 0; i < 3 && hulks.length; i++) {
+      const mesh = new THREE.Mesh(this._merged(templates, hulks[Math.floor(rnd() * hulks.length)], 0.55, rnd), this.wreckMat);
       const b = belts[i * 2 + 1];
       mesh.position.set(b.x, -11 - rnd() * 5, b.z);
       mesh.rotation.set((rnd() - 0.5) * 0.9, rnd() * 6, (rnd() - 0.5) * 0.9);
@@ -118,18 +121,17 @@ export class Scenery {
     const stops = m.portals.map((p) => ({ x: p.x * this.k, z: p.y * this.k }));
     if (hub) stops.unshift(hub);
     while (stops.length < 3) stops.push({ x: rnd() * W, z: rnd() < 0.5 ? -20 : H + 20 });
-    const geos = HAULERS.map((key) => this._merged(templates, key, 0, rnd));
-    for (let i = 0; i < 9; i++) {
+    const geos = haulers.map((key) => this._merged(templates, key, 0, rnd));
+    for (let i = 0; i < 9 && haulers.length; i++) {
       const from = hub && i < 5 ? hub : stops[Math.floor(rnd() * stops.length)];
       const others = stops.filter((s) => s !== from);
       const to = others[Math.floor(rnd() * others.length)];
-      const mesh = new THREE.Mesh(geos[i % 3], this.hullMat);
+      const mesh = new THREE.Mesh(geos[i % geos.length], this.hullMat);
       mesh.scale.setScalar(0.62 + rnd() * 0.3);
       this.group.add(mesh);
       const len = Math.hypot(to.x - from.x, to.z - from.z);
       this.traffic.push({ mesh, from, to, len, t: rnd(), dir: rnd() < 0.5 ? 1 : -1, v: 3.2 + rnd() * 2.4, side: 3 + rnd() * 5, y: -6 - rnd() * 4 });
     }
-    this.hub = hub;
   }
 
   /** Moves what is close to the camera and writes lamps and exhaust into the shared effect batch. */
