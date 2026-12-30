@@ -364,6 +364,42 @@ html, body, #app {
   padding: 12px; font-size: 0.78rem; max-height: 60vh; overflow: auto; white-space: pre-wrap; margin: 0;
 }
 
+/* Icons share the colour of the text next to them */
+.ico { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.28em; flex: none; }
+.act-btn .ico { width: 22px; height: 22px; }
+.quick-attack-btn .ico { width: 30px; height: 30px; display: block; }
+.cur-row span { display: inline-flex; align-items: center; gap: 4px; }
+.cur-cr .ico { color: #fbbf24; } .cur-lum .ico { color: #a5b4fc; } .cur-en .ico { color: #facc15; }
+.tab-btn .ico { width: 18px; height: 18px; }
+
+/* During play the site bar steps aside; Options has the way out */
+body.in-game { --site-top-bar-height: 0px; }
+body.in-game #site-top-bar { display: none; }
+body:not(.touch) .joystick-zone { display: none; }
+body.touch .hud-bottom kbd, body.touch .quick-attack-btn kbd { display: none; }
+
+.hud-bottom { clip-path: none; }
+.action-main { display: flex; gap: 6px; }
+.action-bar .act-btn, .action-tray .act-btn { width: 52px; height: 48px; gap: 1px; }
+.action-bar .act-btn:hover, .action-tray .act-btn:hover { border-color: rgba(125, 211, 252, 0.7); }
+body:not(.touch) .act-btn { padding-top: 9px; }
+body:not(.touch) .act-btn .ico { width: 20px; height: 20px; }
+body:not(.touch) .ammo-btn { padding-left: 14px; }
+.vital-row .badge { white-space: nowrap; }
+.vital-row #hudPilot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hudPeace:not(.hidden) ~ #hudRank, #hudAutoRep:not(.hidden) ~ #hudRank { display: none; }
+.act-btn small:empty { display: none; }
+.act-btn.fresh { animation: fresh 1.1s ease-in-out infinite; }
+@keyframes fresh { 50% { border-color: #fde047; box-shadow: 0 0 16px rgba(250, 204, 21, 0.75); } }
+.action-tray {
+  position: absolute; bottom: calc(100% + 8px); right: 0; padding: 8px;
+  display: flex; flex-direction: column; gap: 8px; align-items: stretch;
+}
+.action-tray .action-main { flex-wrap: wrap; max-width: min(348px, calc(100vw - 32px)); }
+.action-tray .mini-btn { min-height: 36px; }
+.mini-btn.active { color: #f8fafc; }
+@media (prefers-reduced-motion: reduce) { .act-btn.fresh { animation: none; border-color: #fde047; } }
+
 @media (max-width: 640px) {
   /* Phone HUD: vitals and radar on one line, thin action row, open view below */
   .hud-top { gap: 5px; left: 6px; right: 6px; }
@@ -460,4 +496,9 @@ html, body, #app {
   .notice-stack { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 262px); }
   .notice { font-size: 0.7rem; }
   .notice .mini-btn { min-height: 34px; }
+}
+
+@media (max-width: 640px) {
+  .action-bar .act-btn, .action-tray .act-btn { width: min(54px, calc((100vw - 64px) / 6)); min-width: 0; height: 50px; }
+  .ammo-btn { min-height: 36px; }
 }

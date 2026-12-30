@@ -2430,7 +2430,7 @@ export class GameEngine {
     const s = this.state;
     const p = s.player;
     const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: part.x, y1: part.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    s.lasers.push({ x0: p.x, y0: p.y, x1: part.x, y1: part.y, color: ammo.color, ammo: ammo.id, life: 0.14, scale: st.beamScale, isPlayer: true });
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
     this.damageLeviathanPart(part, dmg, isHead);
   }
@@ -2600,7 +2600,7 @@ export class GameEngine {
     const s = this.state;
     const p = s.player;
     const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: node.x, y1: node.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    s.lasers.push({ x0: p.x, y0: p.y, x1: node.x, y1: node.y, color: ammo.color, ammo: ammo.id, life: 0.14, scale: st.beamScale, isPlayer: true });
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
     this.damageDreadNode(node, dmg);
   }
@@ -2638,7 +2638,7 @@ export class GameEngine {
     const s = this.state;
     const p = s.player;
     const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: dn.x, y1: dn.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    s.lasers.push({ x0: p.x, y0: p.y, x1: dn.x, y1: dn.y, color: ammo.color, ammo: ammo.id, life: 0.14, scale: st.beamScale, isPlayer: true });
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
     if (!dn.shieldsDown) {
       this.emit('dmgNum', { x: dn.x, y: dn.y, amount: '🛡 SHIELDED', color: '#38bdf8' });
@@ -2684,7 +2684,7 @@ export class GameEngine {
     }
   }
 
-  _emitPlayerLasers(tx, ty, color, beamScale) {
+  _emitPlayerLasers(tx, ty, color, beamScale, ammo) {
     const s = this.state;
     const p = s.player;
     const cfg = s.configs[s.activeConfig] || { lasers: ['lf1'] };
@@ -2699,6 +2699,7 @@ export class GameEngine {
         x1: tx,
         y1: ty,
         color,
+        ammo,
         life: 0.14,
         scale: beamScale,
         isPlayer: true,
@@ -2716,7 +2717,7 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageAlien(alien, dmg, 'laser', st.shieldBypass);
-    this._emitPlayerLasers(alien.x, alien.y, ammo.color, st.beamScale);
+    this._emitPlayerLasers(alien.x, alien.y, ammo.color, st.beamScale, ammo.id);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
@@ -2730,7 +2731,7 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
-    this._emitPlayerLasers(rival.x, rival.y, ammo.color, st.beamScale);
+    this._emitPlayerLasers(rival.x, rival.y, ammo.color, st.beamScale, ammo.id);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
@@ -2807,7 +2808,7 @@ export class GameEngine {
       const def = ALIENS[alien.typeId] || ALIENS.streuner;
       if (alien.bossId) {
         // Summoned by a boss: no rewards, no replacement
-        this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
+        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
         return;
       }
       if (def.isBoss) dismissBrood(this, alien);
@@ -2815,7 +2816,7 @@ export class GameEngine {
       const credited = !attacker || (alien.playerDmg || 0) >= (alien.maxHp + alien.maxShield) * 0.25;
       onPackKill(this, alien, credited, def.credits);
       if (!credited) {
-        this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
+        this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
         this._replaceAlien(alien, def);
         return;
       }
@@ -2830,7 +2831,7 @@ export class GameEngine {
       this.recordBountyProgress('alien');
       if (def.isBoss || def.id === 'cubikon' || def.id === 'battleray') this.recordBountyProgress('boss');
       this.checkQuests();
-      this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
+      this.emit('explosion', { x: alien.x, y: alien.y, vx: alien.vx, vy: alien.vy, size: alien.size });
 
       // Barracuda pirate kamikaze explosion on death
       if (def.kamikaze && s.player.alive && dist(alien.x, alien.y, s.player.x, s.player.y) < 160) {
@@ -2867,7 +2868,8 @@ export class GameEngine {
           && s.aliens.filter((o) => o.packId === a.packId).length < 4);
         const host = mates.length ? mates[Math.floor(this.rng() * mates.length)] : null;
         if (host) {
-          this.spawnAlien(host.typeId, host.homeX + (this.rng() - 0.5) * 180, host.homeY + (this.rng() - 0.5) * 180, {
+          // The same species comes back, so packs keep their mix
+          this.spawnAlien(m.aliens.includes(alien.typeId) ? alien.typeId : host.typeId, host.homeX + (this.rng() - 0.5) * 180, host.homeY + (this.rng() - 0.5) * 180, {
             packId: host.packId, homeX: host.homeX, homeY: host.homeY,
           });
         } else {
@@ -2925,7 +2927,7 @@ export class GameEngine {
         this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} LUM)`);
         this.log(`Destroyed ${rival.callsign} (+${rival.uridium} LUM)`, '#4ade80');
       }
-      this.emit('explosion', { x: rival.x, y: rival.y, size: 36 });
+      this.emit('explosion', { x: rival.x, y: rival.y, vx: rival.vx, vy: rival.vy, size: 36 });
 
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot && !rival.skirmish) {
@@ -3389,10 +3391,10 @@ export class GameEngine {
           if (pl.isPro) {
             const px = -Math.sin(pl.angle) * 9;
             const py = Math.cos(pl.angle) * 9;
-            s.lasers.push({ x0: pl.x + px, y0: pl.y + py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
-            s.lasers.push({ x0: pl.x - px, y0: pl.y - py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
+            s.lasers.push({ x0: pl.x + px, y0: pl.y + py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, ammo: ammoDef.id, life: 0.14, scale: pl.beamScale });
+            s.lasers.push({ x0: pl.x - px, y0: pl.y - py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, ammo: ammoDef.id, life: 0.14, scale: pl.beamScale });
           } else {
-            s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
+            s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, ammo: ammoDef.id, life: 0.14, scale: pl.beamScale });
           }
 
           if (pl.rocketCd <= 0) {
@@ -3429,7 +3431,7 @@ export class GameEngine {
           if (dA <= 330 && pl.fireCd <= 0 && pl.cloakTimer <= 0) {
             pl.fireCd = pl.isPro ? 0.72 : 1.0;
             const ammoDef = AMMO.find((a) => a.id === (pl.primaryAmmo || 'mcb25')) || AMMO[1];
-            s.lasers.push({ x0: pl.x, y0: pl.y, x1: nearAlien.x, y1: nearAlien.y, color: ammoDef.color, life: 0.13, scale: pl.beamScale });
+            s.lasers.push({ x0: pl.x, y0: pl.y, x1: nearAlien.x, y1: nearAlien.y, color: ammoDef.color, ammo: ammoDef.id, life: 0.13, scale: pl.beamScale });
             this.damageAlien(nearAlien, Math.round(pl.dmg * (pl.isPro ? 0.95 : 0.65)), 'laser', 0, pl);
           }
         } else {
