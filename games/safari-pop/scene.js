@@ -1,3 +1,5 @@
+import {unlocked,secretId} from './expedition.js';
+import {phaseAt} from './ranch.js';
 import * as T from '../_vendor/three.module.js';
 import {mergeGeometries} from '../_vendor/three-addons/BufferGeometryUtils.js';
 
@@ -50,7 +52,33 @@ function pet(id){
  if(fox)part(sphere,color,.6,.87,-.46,.3,.62,.27,-.8);
  return finish();
 }
+function guardian(id){
+ const i=id-60;
+ const {part,finish}=sculpt();
+ const body=[0xf69133,0xf6c9df,0x68dffc,0xff5338,0x00b990,0xc58237,0x455cd1,0xe6a43b,0x583497,0xc38cff][i];
+ const trim=[0xffef76,0xffffef,0xe2ffff,0xffc635,0x82ff65,0x2ad6c4,0x21fbd6,0xfffaeb,0xfacbff,0xffffff][i];
+ const bird=[3,4,7,8].includes(i);
+ part(cube,body,0,.83,0,.64,.59,.56);
+ part(sphere,trim,0,.76,.39,.45,.54,.27);
+ part(cube,body,0,1.66,0,.83,.68,.72);
+ for(const sign of [-1,1]){
+  part(cube,body,sign*.35,.2,.1,.24,.21,.33);
+  for(let j=0;j<4;j++){
+   const h=bird?.81:.46;
+   part(sphere,j%2?trim:body,sign*(.7+j*.23),1.02+j*.14,-.3,.23,h,.19,-sign*(.32+j*.18));
+  }
+  part(cone,trim,sign*.55,2.38,0,.22,i===0?1.56:.91,.21,-sign*.29);
+  if(i===0)part(cone,trim,sign*.85,2.62,0,.12,.65,.14,-sign*.97);
+  part(sphere,trim,sign*.36,1.7,.67,.26,.3,.11);
+  part(sphere,dark,sign*.36,1.7,.76,.139,.174,.1);
+  part(sphere,cream,sign*.32,1.76,.854,.047,.05,.024);
+ }
+ part(sphere,bird?0xffab29:cream,0,1.42,.74,.24,.16,bird?.31:.17);
+ part(cube,trim,0,2.09,.704,.118,.118,.075,.785);
+ return finish();
+}
 function wildPet(id){
+ if(id>=60)return guardian(id);
  const [,color,traits]=animals[id],has=key=>traits.split(' ').includes(key);
  const {part,finish}=sculpt();
  const ball=(c,...v)=>part(sphere,c,...v),block=(c,...v)=>part(cube,c,...v),tip=(c,...v)=>part(cone,c,...v);
@@ -138,18 +166,19 @@ const skins=[
  [0x55529d,0x242057,0x8c4ac9,0xfc6dbd,0x282057,0x3c326b],
  [0xd6e8ed,0x489cbe,0x7a69d4,0x57cde4,0xc9aef7,0x7364a0]
 ];
-function landscape(id){
- const [grass,sea,leaf,light,sky,rock]=skins[id],{part,finish}=sculpt();
+function landscape(id,world=false){
+ const [grass,sea,leaf,light,sky,rock]=skins[id];
+ let {part,finish}=sculpt();
  let seed=147+id*517;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- part(disc,sea,0,-1.34,0,110,1,110);
+ if(!world)part(disc,sea,0,-1.34,0,110,1,110);
  part(disc,0xffdf98,0,-.55,0,15,.88,9.3);
  part(disc,grass,0,-.21,0,14.6,.42,8.9);
- for(let i=0;i<180;i++){
+ if(!world)for(let i=0;i<180;i++){
   const x=rand()*60-30,z=rand()*39-25;
   part(cube,0x99f6fa,x,-.825,z,rand()*.83+.12,.012,.05);
  }
- for(let i=0;i<17;i++){
+ if(!world)for(let i=0;i<17;i++){
   const x=i*6-48,h=4+rand()*7,mz=-31+rand()*10;
   if(id===5||id===3){
    part(cube,rock,x,h*.32-1,mz,4,h*.32,4);
@@ -160,9 +189,11 @@ function landscape(id){
   if(id===6||id===8||id===4)continue;
   part(cone,cream,x,h*.86-.97,mz,2.29,h*.28,2.57);
  }
+ let surface;
+ if(world){surface=finish();({part,finish}=sculpt())}
  for(let i=0;i<35;i++){
   const a=i/35*6.28,x=13.7*Math.cos(a),z=8*Math.sin(a);
-  if(z>0&&Math.abs(x)<11)continue;
+  if(world?(Math.abs(x)<4||Math.abs(z)<3.7||z>4):(z>0&&Math.abs(x)<11))continue;
   const h=2+rand()*3;
   if(id===3){
    part(cube,0x844533,x,h*.4,z,.15,h*.45,.17);
@@ -224,7 +255,7 @@ function landscape(id){
    part(sphere,i%8?0xff7992:0xffed55,x,.29,z,.13,.11,.13);
   }
  }
- if(id===7){
+ if(id===7&&!world){
   part(cube,0xc63c30,1,1.9,-11,3.8,2.4,2);
   part(cube,cream,1,1.6,-8.99,1.35,1.65,.08);
   part(cube,0x853323,1,1.52,-8.87,1.14,1.55,.1);
@@ -232,6 +263,11 @@ function landscape(id){
    part(cube,0x343753,1+s*2,4.76,-11,2.35,.2,2.45,-s*.34);
    part(cube,cream,1,1.56,-8.72,.085,1.81,.06,s*.62);
   }
+ }
+ if(world){
+  const island=new T.Group();
+  island.add(surface,finish());
+  return island;
  }
  if(id===8||id===6){
   if(id===8)part(sphere,cream,-6,8,-17,2,2,2);
@@ -245,7 +281,7 @@ function landscape(id){
  }
  return finish();
 }
-export function createScene(canvas){
+export function createScene(canvas,state){
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,140);
  camera.position.set(0,7.8,16);
@@ -267,11 +303,13 @@ export function createScene(canvas){
   const shadow=new T.Mesh(sphere,shade);shadow.scale.set(.86,.018,.57);
   scene.add(shadow);actors.push({shadow});
  }
- let land,zoom=1,x=0,z=0,focus=null,focusUntil=0;
+ let area,land,zoom=1,x=0,z=0,focus=null,focusUntil=0;
  function setRegion(id){
+  area=id;
   if(land){
    scene.remove(land);land.geometry.dispose();
    for(const geometry of new Set(actors.map(a=>a.mesh.geometry)))geometry.dispose();
+   for(const a of actors)if(a.mesh.userData.tinted)a.mesh.material.dispose();
   }
   land=landscape(id);scene.add(land);
   const local=new Map();
@@ -279,7 +317,7 @@ export function createScene(canvas){
   scene.background=new T.Color(skins[id][4]);scene.fog=new T.Fog(skins[id][4],17,60);
   actors.forEach((a,i)=>{
    if(a.mesh)scene.remove(a.mesh);
-   a.id=habitats[id][2][i%6];
+   a.id=i===6&&unlocked(state,id)?secretId(id):habitats[id][2][i%6];
    if(!local.has(a.id))local.set(a.id,a.id<12?pet(a.id):wildPet(a.id));
    a.mesh=local.get(a.id).clone();scene.add(a.mesh);a.until=0;
   });
@@ -304,18 +342,36 @@ export function createScene(canvas){
   x=pos.x*scale;
   z=camera.position.z+(pos.z-camera.position.z)*scale;
  }
- function draw(t){
+ function draw(t,subject){
+  if(subject&&innerHeight<=520&&innerWidth>innerHeight)
+   camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.1,innerWidth,innerHeight);
+  else if(camera.view?.enabled)camera.clearViewOffset();
   camera.fov=(camera.aspect<.8?47:38)/zoom;camera.updateProjectionMatrix();
   const coords=[];
   glints.visible=false;
+  const night=phaseAt(t)>=45&&phaseAt(t)<135;
+  const gear=state.gear;
+  sun.intensity=night&&!gear.night?.65:area===8?1.05:2.1;
+  if(unlocked(state,area)&&actors[6].id<60){
+   const a=actors[6];
+   scene.remove(a.mesh);if(a.mesh.userData.tinted)a.mesh.material.dispose();a.id=secretId(area);a.mesh=guardian(a.id);a.until=0;scene.add(a.mesh);
+  }
   actors.forEach((a,i)=>{
    const [cx,cz]=[[0,0],[-3.4,3.8],[3.6,3.6],[5,-4],[-5.7,-3.3],[8.35,.2],[-8.35,.7]][i];
    const phase=t*(.51+i*.044)+i*2.6;
    a.bonus=i===(Math.floor(t/8)+2)%actors.length;
-   const active=a.until<=t;
+   const hidden=(night&&i===5)||(i===4&&Math.sin(t*.85)<-.5);
+   const reveal=gear.thermal||(night&&gear.night);
+   const active=a.until<=t&&(!hidden||reveal||a===subject||a===focus&&t<focusUntil);
+   if(!a.mesh.userData.tinted){
+    a.mesh.material=a.mesh.material.clone();a.mesh.userData.tinted=true;
+   }
+   a.mesh.material.emissive.setHex(gear.thermal?0x962c0a:night&&gear.night?0x126641:0);
+   if(hidden&&reveal)a.bonus=true;
    a.mesh.visible=a.shadow.visible=active;
    if(!active)return;
    const px=cx+Math.sin(phase)*(i===3?3.5:i>=5?1:1.85),pz=cz+Math.sin(phase*.75)*.97;
+   if(a.id>=60)a.mesh.scale.setScalar(1.19);
    const swimming=a.id>=36&&a.id<=41;
    const flying=[24,25,48,49,56].includes(a.id);
    const hop=swimming?.45+.32*Math.sin(phase*2):flying?.78+.46*Math.sin(phase*2):Math.abs(Math.sin(phase*5))*.17;
@@ -331,13 +387,15 @@ export function createScene(canvas){
    }
    a.shadow.position.set(px,.028,pz);
   });
-  if(focus&&t<focusUntil&&focus.until<=t)centerOn(focus);
+  if(subject)centerOn(subject);
+  else if(focus&&t<focusUntil&&focus.until<=t)centerOn(focus);
   camera.lookAt(x,1.16,z);camera.updateMatrixWorld();
   actors.forEach(a=>{
    if(!a.mesh.visible)return;
    const v=a.mesh.position.clone();v.y+=1.24;v.project(camera);
-   const radius=innerHeight*.87/(camera.position.distanceTo(a.mesh.position)*Math.tan(camera.fov*Math.PI/360)*2);
-   coords.push({actor:a,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,radius});
+   const depth=camera.position.distanceTo(a.mesh.position);
+   const radius=innerHeight*.87/(depth*Math.tan(camera.fov*Math.PI/360)*2);
+   coords.push({actor:a,depth,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,radius});
   });
   renderer.render(scene,camera);
   return coords;
@@ -356,5 +414,7 @@ export function createScene(canvas){
   centerOn(a);
   return true;
  }
- return {setRegion,move,draw,photo,locate,setZoom:v=>zoom=v};
+ return {renderer,setRegion,move,draw,photo,locate,setZoom:v=>zoom=v};
 }
+
+export {sculpt,landscape,skins,pet,wildPet,cube,disc,sphere,cone};
