@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Gruccia, developer tool: bench</title><meta name="viewport" content="width=device-width"><meta name="description" content="Developer page used by the measuring scripts."><meta name="robots" content="noindex"><link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/guardaroba/"></head><body><h1 hidden>bench</h1><script type="module">
+import * as cut from '../js/cut/client.js';
+import { engine } from '../../peel/js/engine.js';
+const img = async (u) => createImageBitmap(await (await fetch(u)).blob());
+const iou = (a, b) => { let i = 0, u = 0; for (let p = 0; p < a.length; p++) { i += a[p] & b[p]; u += a[p] | b[p]; } return u ? i / u : 0; };
+window.bench = async (base, modnet) => {
+  const p = await img(`${base}.jpg`), t = await img(`${base}-truth.png`), g = cut.gridOf(p.width, p.height), td = cut.shrink(t, g.gw, g.gh), truth = new Uint8Array(g.gw * g.gh);
+  for (let i = 0; i < truth.length; i++) truth[i] = td[i * 4 + 3] > 127 ? 1 : 0;
+  const t0 = performance.now(), r = await cut.auto(p, base, true), ms = performance.now() - t0, bin = (l) => Uint8Array.from(l, (v) => (v > 0 ? 1 : 0)), s = (l) => +iou(bin(l), truth).toFixed(3), kinds = {};
+  for (const c of r.debug.all) { const k = kinds[c.kind] ||= { pick: -1, best: 0 }; const v = s(c.logits); k.best = Math.max(k.best, v); if (c.sam > k.pick) { k.pick = c.sam; k.iou = v; } }
+  const out = { base: base.split('/').pop(), auto: s(r.best.logits), by: r.best.kind, conf: +r.confidence.toFixed(2), oracle: Math.max(...r.debug.all.map((c) => s(c.logits))), alt: Math.max(0, ...r.others.map((c) => s(c.logits))), bgq: +r.debug.bgq.toFixed(2), kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.iou])), ms: r.ms.map(Math.round), total: Math.round(ms) };
+  if (modnet) { const f = cut.shrink(p, p.width, p.height), m = await engine.run(f, p.width, p.height), a = new Uint8Array(truth.length); for (let y = 0; y < g.gh; y++) for (let x = 0; x < g.gw; x++) a[y * g.gw + x] = m.matte[Math.floor(y / g.gh * m.height) * m.width + Math.floor(x / g.gw * m.width)] > .5 ? 1 : 0; out.modnet = +iou(a, truth).toFixed(3); }
+  const c = document.createElement('canvas'); c.width = g.gw * 2; c.height = g.gh; const x = c.getContext('2d'); x.drawImage(p, 0, 0, g.gw, g.gh); x.drawImage(p, g.gw, 0, g.gw, g.gh); const d = x.getImageData(g.gw, 0, g.gw, g.gh), b = bin(r.best.logits); for (let i = 0; i < b.length; i++) if (!b[i]) { d.data[i * 4] = 230; d.data[i * 4 + 1] = 40; d.data[i * 4 + 2] = 160; } x.putImageData(d, g.gw, 0); out.view = c.toDataURL('image/jpeg', .8);
+  return out;
+};
+window.ready = true;
+</script>

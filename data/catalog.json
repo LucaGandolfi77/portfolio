@@ -4349,6 +4349,26 @@
       }
     },
     {
+      "id": "guardaroba",
+      "type": "project",
+      "title": "Gruccia — Il tuo guardaroba, su di te",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-30",
+      "url": "projects/guardaroba/index.html",
+      "dir": "projects/guardaroba",
+      "source": "projects/guardaroba/version.json",
+      "readme": "projects/guardaroba/README.md",
+      "changelog": "projects/guardaroba/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/guardaroba/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/guardaroba/manifest.webmanifest",
+        "serviceWorker": "projects/guardaroba/sw.js"
+      }
+    },
+    {
       "id": "hand-tracker",
       "type": "project",
       "title": "Hand Tracker",
