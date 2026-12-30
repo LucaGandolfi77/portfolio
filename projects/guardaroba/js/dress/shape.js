@@ -85,9 +85,12 @@ export function readTop(mask, w, h) {
       let e = s < 0 ? B.x0 : B.x1; const r = runAt(mask, w, h, pitY, mid); if (r) e = s < 0 ? r[0] : r[1];
       const cand = C.filter((p) => (p.x - mid) * s > Math.abs(e - mid) * 0.22 && p.y < pitY), t = cand.length ? cand.reduce((a, p) => (p.y < a.y ? p : a)) : { x: mid + s * Math.abs(e - mid) * 0.6, y: B.y0 };
       const row = C.filter((p) => (p.x - mid) * s > 0 && p.y < t.y + B.h * 0.02), out2 = row.length ? row.reduce((a, p) => ((p.x - a.x) * s > 0 ? p : a)) : t;
-      out[`sho${k}`] = { x: out2.x, y: out2.y }; out[`pit${k}`] = { x: e, y: pitY };
+      out[`sho${k}`] = { x: out2.x, y: out2.y };
+      // the armhole ends where the side sticks out most beyond the straight line from shoulder to hip
+      const y0 = out2.y, y1 = B.y0 + B.h * 0.62, side1 = (y) => { const q = runAt(mask, w, h, y, mid); return q ? (s < 0 ? q[0] : q[1] - 1) : e; }, x1 = side1(y1); let D = B.w * 0.02, P = { x: e, y: pitY }; for (let y = B.y0 + B.h * 0.12; y < B.y0 + B.h * 0.55; y += 2) { const x = side1(y), v = (x - lerp(out2.x, x1, (y - y0) / (y1 - y0))) * s; if (v > D) { D = v; P = { x, y }; } } out[`pit${k}`] = P;
     }
   }
+  if (!sleeves) { const y = (out.pitL.y + out.pitR.y) / 2, r = runAt(mask, w, h, y, mid); if (Math.abs(out.pitL.y - out.pitR.y) > B.h * 0.12 && r) { out.pitL = { x: r[0], y }; out.pitR = { x: r[1] - 1, y }; } }
   return out;
 }
 

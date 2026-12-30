@@ -64,6 +64,9 @@ function openNeck(tex, p) {
   return { w, h, d };
 }
 
+/** Upper hull of the garment's top edge between two columns. */
+function bridge(mask, w, h, xa, xb) { const H = []; for (let x = Math.round(xa); x <= xb; x += 2) { const q = { x, y: topRow(mask, w, h, x) }; while (H.length > 1) { const a = H[H.length - 2], b = H[H.length - 1]; if ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x) <= 0) H.pop(); else break; } H.push(q); } return (x) => { let i = 1; while (i < H.length - 1 && H[i].x < x) i++; const a = H[i - 1], b = H[i] || a; return b.x === a.x ? a.y : lerp(a.y, b.y, clamp((x - a.x) / (b.x - a.x), 0, 1)); }; }
+
 const round = (u, amount) => 1.03 - amount * Math.abs(u) ** 2.6 - 0.035 * u;
 const arc = (C, a, b) => { // the shorter way along the contour
   const n = C.length, near = (p) => { let k = 0, v = 1e9; C.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.y - p.y); if (e < v) { v = e; k = i; } }); return k; }, i = near(a), j = near(b), f = (j - i + n) % n, r = f <= n - f ? f : f - n, out = [];
@@ -100,14 +103,15 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
     const la = lerp(p.pitL.x, p.hemL.x, t), lb = lerp(p.pitR.x, p.hemR.x, t), slack = flat * 0.16; if (a < la - slack && t < 0.75) a = la; if (b > lb + slack && t < 0.75) b = lb; src.push([a, b, y]);
     const by = lerp(pitY, hemY, t), under = by < L.crotch ? Math.max(body.leg(by)[0], 0) : body.torso(by); half.push(Math.max((flat / 2) * sx + ((b - a - flat) / 2) * sy * 0.8 * (A.wide / A.long), under + (cat === 'outer' ? 1.4 : 0.55)));
   }
-  const H = smooth(half, 3), topN = 12, sT = tip(-1), hemDip = 1.1, sheets = A.open > 0.02 ? [-1, 1] : [0], torso = image(dst.w, dst.h); // an open jacket is two halves
+  // thin straps: the top edge is the line between them, and the hole stays a hole
+  const line = p.sleeves ? null : bridge(mask, w, h, p.shoL.x, p.shoR.x), H = smooth(half, 3), topN = 12, sT = tip(-1), hemDip = 1.1, sheets = A.open > 0.02 ? [-1, 1] : [0], torso = image(dst.w, dst.h); // an open jacket is two halves
   for (const side of sheets) {
   // a wide neckline rests on the shoulders: inside it the cloth must not climb the neck
   const hole = p.neL ? clamp(Math.min(p.mid - p.neL.x, p.neR.x - p.mid) / Math.max(1, (p.shoR.x - p.shoL.x) / 2), 0, 0.8) * tipX : 0, brim = body.topAt(clamp(hole, Math.max(L.neck + 0.6, 1), L.sh - 1.2)) + lift;
   const cols = side ? 14 : 25, G = []; let rows = 0; const at = (c) => (side ? side * (c / (cols - 1)) : (c / (cols - 1)) * 2 - 1), move = (u, k) => (side ? side * (A.open * 0.42 * k + (1 - A.open * 0.42 * k) * Math.abs(u)) : u);
   for (let i = 0; i < topN; i++, rows++) for (let c = 0; c < cols; c++) { // shoulders: top edge -> armpit line
     const u = at(c), t = i / (topN - 1), s = (side || u) < 0 ? -1 : 1, a = Math.abs(u), U = move(u, 0.25 + 0.75 * t), sho = p[`sho${S(s)}`], pit = p[`pit${S(s)}`];
-    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = lerp(p.pitL.y, p.pitR.y, clamp((xb - p.pitL.x) / flat, 0, 1)), tx = U * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6, brim);
+    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = line ? line(xt) : a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = lerp(p.pitL.y, p.pitR.y, clamp((xb - p.pitL.x) / flat, 0, 1)), tx = U * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6, brim);
     const flatTop = lerp(ty, sT.y, a ** 6); G.push(V(lerp(tx, U * pitX, ss(t)), lerp(flatTop, pitY, t), lerp(xt, xb, t), lerp(yt - 1.5 * (1 - t), yb, t), lerp(1.03 - 0.03 * u, round(u, 0.30), t ** 3)));
   }
   for (let i = 1; i < N; i++, rows++) for (let c = 0; c < cols; c++) {
