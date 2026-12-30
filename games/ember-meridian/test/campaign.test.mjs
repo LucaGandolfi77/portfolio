@@ -56,6 +56,7 @@ test('chapters are well formed, reachable at their level and clear of safe zones
 test('every story text exists in both languages', () => {
   const all = [...texts(GUIDE), ...texts(CHAPTERS)];
   assert.ok(all.length > 70);
+  for (const f of FACTIONS) for (const ch of CHAPTERS[f]) for (const s of ch.steps) if (s.name) assert.ok(s.name.en && s.name.it, `${ch.title.en}: untranslated name`);
   for (const o of all) assert.ok(o.en?.length > 1 && o.it?.length > 1, JSON.stringify(o));
   const src = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
   const [en, it] = src.split(/^  it: \{/m).map((p) => new Set([...p.matchAll(/^ {4}(\w+): /gm)].map((m) => m[1])));

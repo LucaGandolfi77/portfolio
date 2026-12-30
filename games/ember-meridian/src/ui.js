@@ -464,6 +464,7 @@ function updateStory(s, esc) {
   }
   const r = s.radio;
   el('radioCard').classList.toggle('hidden', !r);
+  document.body.classList.toggle('on-air', !!r);
   if (r) {
     const who = SPEAKERS[r.who];
     setHtml('radioCard', `<span class="radio-face" style="color:${FACTIONS[r.who].color}">${icon('radio')}</span><div><strong style="color:${FACTIONS[r.who].color}">${who.name}</strong> <small>${tx(who.role)}</small><p>${esc(tx(r.text))}</p></div>`);

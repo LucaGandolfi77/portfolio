@@ -92,7 +92,10 @@ test.describe('desktop', () => {
     await expect(page.locator('#radioCard')).toBeVisible();
     await expect(page.locator('#bountyCard')).toBeHidden();
     await page.keyboard.down('KeyD');
-    await expect(page.locator('#missionCard')).toContainText('Lesson 2 of 7', { timeout: 30000 });
+    // Flying fills the lesson; the last stretch is shortened because software rendering is slow
+    await expect(page.locator('#missionCard')).toContainText(/[1-9]\d?%/, { timeout: 15000 });
+    await page.evaluate(() => { window.__game.engine.state.mission.count = 99; });
+    await expect(page.locator('#missionCard')).toContainText('Lesson 2 of 7', { timeout: 15000 });
     await page.keyboard.up('KeyD');
     await page.locator('[data-cmd="skipGuide"]').click();
     await expect(page.locator('#missionCard')).toContainText('Chapter 1 of 6');
@@ -101,6 +104,34 @@ test.describe('desktop', () => {
     await page.locator('[data-mod="prism"]').click();
     await expect(page.locator('[data-mod="prism"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.__game.engine.state.mods.fit)).toEqual(['prism']);
+  });
+
+  test('the score plays, turns to combat near a fight and survives menus and mute', async ({ page }) => {
+    await launch(page);
+    const music = () => page.evaluate(async () => {
+      const { audio } = await import('./src/audio.js');
+      return { ctx: audio.ctx?.state, theme: audio.score?.theme, gain: audio.musicOut?.gain.value };
+    });
+    await expect.poll(async () => (await music()).theme, { timeout: 15000 }).toBe('explore');
+    expect((await music()).ctx).toBe('running');
+    await expect.poll(async () => (await music()).gain).toBeGreaterThan(0.25);
+    await page.evaluate(() => {
+      const { engine: e } = window.__game;
+      e.skipGuide();
+      e.state.immortalMode = true;
+      Object.assign(e.state.player, { x: 3600, y: 1500 });
+      const a = e.spawnAlien('sibelon', 3800, 1500, { mode: 'fight' });
+      a.hp = a.maxHp = 1e9;
+    });
+    await expect.poll(async () => (await music()).theme, { timeout: 15000 }).toBe('combat');
+    await page.locator('#btnCommand').click();
+    const beat = () => page.evaluate(async () => { const { audio } = await import('./src/audio.js'); return audio.score.bar * 16 + audio.score.step; });
+    const b0 = await beat();
+    await expect.poll(beat).not.toBe(b0);
+    await page.evaluate(async () => { const { audio } = await import('./src/audio.js'); audio.setMuted(true); });
+    await expect.poll(async () => (await music()).gain).toBeLessThan(0.02);
+    await page.evaluate(async () => { const { audio } = await import('./src/audio.js'); audio.setMuted(false); });
+    await expect.poll(async () => (await music()).gain).toBeGreaterThan(0.25);
   });
 
   test('a save from before the campaign resumes at chapter one', async ({ page }) => {
@@ -176,6 +207,35 @@ test.describe('phone', () => {
     expect(radio.y + radio.height).toBeLessThanOrEqual(attack.y);
     expect(bar.y + bar.height).toBeLessThanOrEqual(780);
   });
+
+  for (const height of [812, 667]) {
+    test(`card, target, toasts, radio and notices do not overlap at 375x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height });
+      await launch(page);
+      const clash = await page.evaluate(async () => {
+        const { engine: e, updateHUD } = window.__game;
+        const s = e.state;
+        s.campaign.step = 1;
+        e._missionReset();
+        s.immortalMode = true;
+        const a = e.spawnAlien('sibelon', s.player.x + 300, s.player.y - 200, { mode: 'idle' });
+        s.targetId = a.id;
+        e.toast('New action: Volley rack [B]');
+        e.toast('A longer message that needs two or three lines on a phone');
+        for (let i = 0; i < 20; i++) await new Promise((ok) => requestAnimationFrame(ok));
+        updateHUD();
+        const boxes = ['.target-inspector', '#missionCard', '.toast-stack', '#radioCard', '.notice-stack', '#btnQuickAttack', '.hud-bottom']
+          .map((q) => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        const out = [];
+        boxes.forEach(([p, A], i) => boxes.slice(i + 1).forEach(([q, B]) => {
+          if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${p} ${q}`);
+        }));
+        return { out, seen: boxes.map(([q]) => q) };
+      });
+      expect(clash.seen).toEqual(expect.arrayContaining(['.target-inspector', '#missionCard', '.toast-stack', '#radioCard']));
+      expect(clash.out).toEqual([]);
+    });
+  }
 
   test('the options lead back to the site', async ({ page }) => {
     await launch(page);

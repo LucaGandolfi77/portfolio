@@ -1659,7 +1659,7 @@ export class GameEngine {
   respawnPlayer() {
     const s = this.state;
     // During a chapter the ship comes back at the edge of the same sector, not across the map
-    const story = s.level >= (this.currentChapter()?.level || 99) && this.storyTruce();
+    const story = this.storyTruce();
     const home = story ? s.mapId : FACTIONS[s.faction].home;
     s.event = null;
     this.buildMapEntities(home);

@@ -34,6 +34,7 @@ class SoundFX {
 
   setMuted(m) {
     this.muted = !!m;
+    if (!this.muted) this.startMusic();
     this._syncMusicGain();
   }
 

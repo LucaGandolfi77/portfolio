@@ -70,7 +70,8 @@ export const campaignMethods = {
 
   /** Rival pilots leave the pilot alone in the sector where the current chapter takes place. */
   storyTruce() {
-    return !!this.state.campaign?.on && this.state.mapId === this.missionMap();
+    const s = this.state;
+    return !!s.campaign?.on && s.mapId === this.missionMap() && s.level >= (this.currentChapter()?.level || 99);
   },
 
   /** Packs that happen to live where a chapter is set move elsewhere, while nobody is looking. */
@@ -146,6 +147,7 @@ export const campaignMethods = {
     const mi = s.mission;
     const ward = mi.wardId && s.pilots.find((p) => p.id === mi.wardId);
     const map = this.missionMap();
+    if (ward) ward.baseName = ward.callsign = tx(step.name); // the language can change mid-mission
     return {
       guide: s.campaign.guide,
       number: s.campaign.ch + 1,
@@ -277,7 +279,7 @@ export const campaignMethods = {
     const w = this.spawnRivalPilot(s.faction, 'defender', at.x, at.y, false);
     Object.assign(w, {
       ward: true, still, shipId: ship.id, model: still ? 'beacon' : ship.model, skinId: 'default', drones: 0, isPro: false,
-      baseName: step.name, callsign: step.name, hp: step.hp, maxHp: step.hp, shield: 0, maxShield: 0,
+      baseName: tx(step.name), callsign: tx(step.name), hp: step.hp, maxHp: step.hp, shield: 0, maxShield: 0,
       vx: 0, vy: 0, angle: 0, size: still ? 44 : 34, speed: 92, formation: 'standard',
     });
     s.mission.wardId = w.id;
@@ -419,7 +421,7 @@ const STEPS = {
         const q = around(engine, w.x, w.y, 620);
         engine._missionPack(next[1], q.x, q.y, { prey: w.id });
         engine.emit('alert', { x: q.x, y: q.y });
-        engine.toast(engine.tr('convoyAttack', { name: step.name }));
+        engine.toast(engine.tr('convoyAttack', { name: tx(step.name) }));
       }
       return left < 90;
     },
@@ -453,7 +455,7 @@ const STEPS = {
     start(engine, step, mi, at) {
       const first = engine._point(step.path[0]);
       const ang = Math.atan2(first.y - at.y, first.x - at.x);
-      const a = engine.spawnAlien(step.unit, at.x + Math.cos(ang) * 260, at.y + Math.sin(ang) * 260, { mission: true, runner: true, leg: 0, name: step.name, angle: ang, mode: 'fight' });
+      const a = engine.spawnAlien(step.unit, at.x + Math.cos(ang) * 260, at.y + Math.sin(ang) * 260, { mission: true, runner: true, leg: 0, name: tx(step.name), angle: ang, mode: 'fight' });
       for (const k of ['hp', 'maxHp', 'shield', 'maxShield']) a[k] = Math.round(a[k] * step.hull);
       mi.units = [a.id];
       mi.goal = 100;
