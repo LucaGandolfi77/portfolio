@@ -21,7 +21,7 @@ for (const f of readdirSync(raw).filter((x) => x.endsWith('.raw.glb')).sort()) {
   const id = f.replace('.raw.glb', '');
   if (ids.length && !ids.includes(id)) continue;
   // still models: 14 bit positions, made floats again on load; animated ones keep floats
-  const still = ['mondo', 'oggetti', 'stanza'].includes(id);
+  const still = ['mondo', 'oggetti', 'stanza', 'paese'].includes(id);
   run(['-i', `${raw}/${f}`, '-o', `${out}${id}.glb`, '-cc', '-kn', '-km', ...(still ? ['-vp', '14'] : ['-vpf']), '-af', '30']);
   const kb = statSync(`${out}${id}.glb`).size / 1024;
   total += kb;

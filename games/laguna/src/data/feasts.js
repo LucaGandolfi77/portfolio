@@ -1,3 +1,4 @@
+import { WORK_SPOTS } from './works.js';
 import { EVENT_SPOTS } from './events.js';
 import { SPOTS } from './quests.js';
 /**
@@ -78,5 +79,5 @@ for (const [k, F] of Object.entries(FEASTS)) F.at.forEach(([x, z], i) => { spots
 for (const [k, T] of Object.entries(TIDES)) T.at.forEach(([x, z], i) => { spots[`${k}${i}`] = { x, z, it: T.it, en: T.en, verb: T.verb, levels: T.levels, phases: T.phases, show: 'none' }; });
 /** The same shape as the mission spots, so the button, the marks and the map treat them alike. */
 export const CALENDAR_SPOTS = spots;
-/** Every place with something to do in it: missions, feasts, tide. */
-export const POINTS = { ...SPOTS, ...CALENDAR_SPOTS, ...EVENT_SPOTS };
+/** Every place with something to do in it: missions, feasts, tide, happenings, the works of the village. */
+export const POINTS = { ...SPOTS, ...CALENDAR_SPOTS, ...EVENT_SPOTS, ...WORK_SPOTS };

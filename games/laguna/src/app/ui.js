@@ -9,6 +9,8 @@ import { PEOPLE, SIX, FOLK, OUTER, LINES } from '../data/people.js';
 import { QUESTS, QSCENES, OPTIONS, MAIN, MAIN3, SIDE, SUBS, CHAPTER1 } from '../data/quests.js';
 import { FEASTS, NOTES, POINTS as SPOTS } from '../data/feasts.js';
 import { EVENTS } from '../data/events.js';
+import { BONDS, BOND_SCENES } from '../data/bonds.js';
+import { WORKS, WORK_SCENES } from '../data/works.js';
 import { SCENES, THREAD, OBJECTIONS, ARCS, ERRANDS, STEPS } from '../data/story.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,23 +28,23 @@ export class UI {
           <button id="menu" class="round small">${svg('menu')}</button></div>
         <button id="thread" class="thread"><i id="needle">${svg('arrow')}</i><span></span></button>
         <button id="gauge" class="gaugeb"><span class="gauge"><i class="fill"></i><i class="mk a"></i><i class="mk b"></i><i class="mk c"></i></span></button>
-        <div class="dock"><button id="bag" class="round">${svg('bag')}<span></span></button><button id="book" class="round">${svg('book')}<span></span></button></div>
+        <button id="pic" class="round small">${svg('camera')}</button><div class="dock"><button id="bag" class="round">${svg('bag')}<span></span></button><button id="book" class="round">${svg('book')}<span></span></button></div>
         <button id="act" class="act" hidden><i></i><b></b><small></small><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg></button>
       </div>
       <div id="stick" hidden><i></i></div>
       <div id="coach" class="coach" hidden></div>
       <div id="toasts" role="status" aria-live="polite"></div>
       <div id="say" class="say" hidden></div>
-      <div id="edit" class="edit" hidden></div>
+      <div id="edit" class="edit" hidden></div><div id="photo" class="photo" hidden></div>
       <div id="shade" hidden></div><div id="sheet" class="sheet" role="dialog" aria-modal="true" tabindex="-1" hidden></div>`;
     const on = (id, f) => $(id).addEventListener('click', () => { g.audio.unlock(); g.audio.play('tick'); f(); });
     on('#clock', () => this.waitPanel()); on('#gauge', () => this.wheel()); on('#cord', () => this.board()); on('#menu', () => this.menu()); on('#thread', () => this.book('missioni'));
-    on('#bag', () => this.bag()); on('#book', () => this.book()); $('#act').addEventListener('click', () => { g.audio.unlock(); g.act(); });
+    on('#bag', () => this.bag()); on('#book', () => this.book()); on('#pic', () => g.photo()); $('#act').addEventListener('click', () => { g.audio.unlock(); g.act(); });
     $('#shade').addEventListener('click', () => { if (!this.sticky) this.close(); });
     this.say = $('#say'); this.sheet = $('#sheet'); this.labels();
   }
   labels() {
-    $('#bag span').textContent = t('bag'); $('#book span').textContent = t('book'); $('#menu').setAttribute('aria-label', t('menu')); $('#knotsL').textContent = t('knots'); document.documentElement.lang = code(); this.hudKey = ''; this.actKey = ''; if (this.g.coachK) this.coach(this.g.coachK);
+    $('#bag span').textContent = t('bag'); $('#book span').textContent = t('book'); $('#menu').setAttribute('aria-label', t('menu')); $('#pic').setAttribute('aria-label', t('photo.open')); $('#knotsL').textContent = t('knots'); document.documentElement.lang = code(); this.hudKey = ''; this.actKey = ''; if (this.g.coachK) this.coach(this.g.coachK);
   }
   get busy() { return !!(this.panel || this.talk); }
 
@@ -62,22 +64,38 @@ export class UI {
     const to = g.target(), nd = $('#needle'); nd.style.visibility = to ? '' : 'hidden'; if (to) nd.style.transform = `rotate(${(Math.atan2(to[0] - s.player.x, -(to[1] - s.player.z)) + (g.view.cy || 0)).toFixed(2)}rad)`;
     const act = g.sim.act, b = $('#act'); b.hidden = !f && !act; b.classList.toggle('busy', !!act);
     if (act) $('.ring circle', b).style.strokeDashoffset = 289 * (1 - act.t / act.dur);
-    if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'spot' ? l(SPOTS[f.id]) : f.type === 'dock' ? t(`docks.${f.id}`) : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${f.type === 'spot' ? SPOTS[f.id].verb : k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle', spot: 'spark', dock: 'boat' }[f.type] || 'door'); b.dataset.k = f.type; } }
+    if (f) { const k = f.type === 'door' ? (s.player.in ? 'doorOut' : 'doorIn') : f.type, name = f.type === 'talk' ? PEOPLE[f.id].name : f.type === 'gather' ? l(MATERIALS[f.mat]) : f.type === 'draw' ? l(entry(f.sp)) : f.type === 'seat' ? '' : f.type === 'spot' ? l(SPOTS[f.id]) : f.type === 'dock' ? t(`docks.${f.id}`) : f.type === 'door' && s.player.in ? '' : t(`objects.${f.type}`), ak = k + name + code(); if (ak !== this.actKey) { this.actKey = ak; $('b', b).textContent = t(`verbs.${f.type === 'spot' ? SPOTS[f.id].verb : k}`); $('small', b).textContent = name; $('i', b).innerHTML = svg({ talk: 'talk', gather: 'hand', draw: 'pencil', wheel: 'wheel', board: 'board', bed: 'moon', seat: 'seat', bottle: 'bottle', spot: 'spark', dock: 'boat' }[SPOTS[f.id]?.verb === 'give' ? 'gather' : f.type] || 'door'); b.dataset.k = f.type; } }
   }
   thread() { // the letters hunt has several open ends: name the people, best news first
     const S = this.g.sim; if (S.feastFirst()) { const F = FEASTS[S.feastNow()], n = S.feastLeft().length; return n ? `${l(F.do)} ${3 - n}/3` : t('leads.new', { x: PEOPLE[F.host].name }); }
     if (S.eventFirst()) return this.eventLine();
     const q = S.current();
     if (q) return this.questLine(q);
-    if (S.step === 'dopo') { const o = S.offered()[0]; return o ? t('leads.new', { x: PEOPLE[QUESTS[o].who].name }) : S.tideTarget() ? t('tide.go', { x: l(SPOTS[S.s.tide]) }) : ''; }
+    if (S.visitNow()) return t('bonds.visit', { x: PEOPLE[S.visitNow()].name });
+    if (S.step === 'dopo') { const o = S.offered()[0], w = this.workLine(); if (w && (S.s.works.on || !o)) return w; return o ? t('leads.new', { x: PEOPLE[QUESTS[o].who].name }) : S.tideTarget() ? t('tide.go', { x: l(SPOTS[S.s.tide]) }) : S.worksOpen() && !S.s.works.night && S.worksLeft().length ? t('works.choose') : ''; }
     if (S.step !== 'bottiglie') return l(THREAD[S.step]); const by = { ready: [], new: [], water: [], wait: [] }, head = `${t('bottleN', { n: S.s.bottles.length })}. `;
-    for (const w of SIX) { const k = S.lead(w); if (k && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(w); }
+    for (const w of SIX) { const k = S.lead(w); if (by[k] && (ARCS[w] && S.s.arcs[w] !== 2 || S.peace())) by[k].push(w); }
     const out = (w) => !S.spotFor(w), nm = (L) => L.slice(0, 2).map((w) => PEOPLE[w].name).join(t('leads.and'));
     for (const k of ['ready', 'new']) { const near = by[k].filter((w) => !out(w)); if (near.length) return head + t(`leads.${k}`, { x: nm(near) }); }
     if (by.water.length) { const w = by.water[0]; return head + t('leads.water', { x: PEOPLE[w].name, l: ARCS[w].level.map((n) => t(`levels.${n}`).toLowerCase()).join(t('or')) }); }
     if (by.wait.length) { const w = by.wait[0], a = ARCS[w]; if (a.spot && !S.s.flags[`spot_${a.spot}`] && (!a.bring || S.has(a.bring))) return head + l(SPOTS[a.spot].do); return head + t('leads.wait', { x: nm(by.wait) }); }
     const w = by.ready[0] || by.new[0]; if (w) { const p = S.nextSeen(w); return head + (p === null ? t('leads.new', { x: PEOPLE[w].name }) : t('leads.away', { x: PEOPLE[w].name, p: t(`at.${p}`) })); }
     return head + t('leads.rest');
+  }
+  mats(o) { return Object.entries(o).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n}`).join(', '); }
+  /** The work in progress, or who is waiting to say thank you. */
+  workLine() {
+    const S = this.g.sim; if (!S.worksOpen()) return ''; const w = S.s.works, id = w.on; if (id) return S.workCarry(id) ? t('works.bring', { x: l(WORKS[id]) }) : t('works.need', { x: l(WORKS[id]), y: this.mats(S.workNeeds(id)) });
+    const k = Object.keys(w.done).find((q) => !w.said.includes(q)); return k ? t('works.thanks', { x: PEOPLE[WORKS[k].who].name }) : '';
+  }
+  /** The long project, after the story: what is being done in full, the rest as a list to choose from. */
+  worksPage() {
+    const S = this.g.sim, w = S.s.works; if (!S.worksOpen()) return ''; const ks = Object.keys(WORKS), end = ks.filter((k) => S.workDone(k)), now = w.night || w.on, ord = [...ks.filter((k) => k === now), ...ks.filter((k) => k !== now && !S.workDone(k)), ...end];
+    const row = (k) => { const E = WORKS[k], P = PEOPLE[E.who], d = S.workDone(k), need = S.workNeeds(k), can = S.workReady(k) && !w.night, begun = !!w.given[k] && Object.keys(w.given[k]).length > 0;
+      const list = `<p class="ask">${Object.entries(E.cost).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n - (need[m] || 0)}/${n}`).join(', ')}</p>`;
+      const foot = d ? `<p class="mute">${t('works.done', { d: w.done[k] })}</p>` : `<p>${l(E.about)}</p>${k === w.night ? `<p class="ask">${t('works.night')}</p>` : `${list}${k === w.on ? `<p class="mute">${t('works.on')}</p>` : can ? `<button class="btn soft wk" data-w="${k}">${t(begun ? 'works.back' : 'works.pick')}</button>` : E.last && S.worksLeft().length > 1 ? `<p class="mute">${t('works.last')}</p>` : ''}`}`;
+      return `<div class="who quest ${d ? 'end' : ''}" style="--c:${P.colour}"><i class="face" data-i="p:${E.who}"></i><div><b>${l(E)}</b> <small>${P.name}</small>${d ? ` <span class="ok">${svg('check')}</span>` : ''}${foot}</div></div>`; };
+    return `<h3 id="works">${t('works.title')} <small>${end.length}/${ks.length}</small></h3><p class="note">${t(end.length === ks.length ? 'works.all' : 'works.note')}</p>${ord.map(row).join('')}`;
   }
   eventLine() { const S = this.g.sim, k = S.eventNow(), n = EVENTS[k].list.length; return `${l(EVENTS[k].do)} ${n - S.eventLeft().length}/${n}`; }
   /** One line for a mission: what to do now and how far along it is. */
@@ -107,7 +125,7 @@ export class UI {
     const now = S.eventNow() ? `<div class="step"><small>${t('event.now')}</small><p><b>${l(EVENTS[S.eventNow()])}</b><br>${this.eventLine()}</p></div>` : '', three = kn(MAIN3), two = kn(MAIN), side = kn(SIDE).sort(by), n = SIDE.filter((id) => S.questDone(id)).length;
     const cards = (L) => L.map((id) => this.questCard(id)).join(''), open = side.filter((id) => !S.questDone(id)), old = side.filter((id) => S.questDone(id)), over = (L) => L.length && L.every((id) => S.questDone(id));
     const ch = (k, L) => (L.length ? `<h3>${t(k)}</h3>${cards(L)}` : ''), first = `<h3>${t('chapter1')}</h3><ol class="steps">${one}</ol>`, done1 = s.step >= at('dopo'), d2 = over(two), d3 = over(three); // what is open comes first, what is finished goes to the bottom
-    return `${now}${d3 ? '' : ch('chapter3', three)}${d2 ? '' : ch('chapter2', two)}${done1 ? '' : first}<h3>${t('side')} <small>${n}/${SIDE.length}</small></h3>${open.length ? cards(open) : side.length ? '' : `<p class="mute">${t('noSide')}</p>`}${side.length < SIDE.length && side.length ? `<p class="note">${t('moreSide')}</p>` : ''}${this.happenings()}${d3 ? ch('chapter3', three) : ''}${d2 ? ch('chapter2', two) : ''}${done1 ? first : ''}${old.length ? `<h3>${t('sideDone')}</h3>${cards(old)}` : ''}${s.flags.fine ? this.yearly() : ''}`;
+    return `${now}${s.works.on || s.works.night || d3 ? this.worksPage() : ''}${d3 ? '' : ch('chapter3', three)}${d2 ? '' : ch('chapter2', two)}${done1 ? '' : first}<h3>${t('side')} <small>${n}/${SIDE.length}</small></h3>${open.length ? cards(open) : side.length ? '' : `<p class="mute">${t('noSide')}</p>`}${side.length < SIDE.length && side.length ? `<p class="note">${t('moreSide')}</p>` : ''}${s.works.on || s.works.night || d3 ? '' : this.worksPage()}${this.happenings()}${d3 ? ch('chapter3', three) : ''}${d2 ? ch('chapter2', two) : ''}${done1 ? first : ''}${old.length ? `<h3>${t('sideDone')}</h3>${cards(old)}` : ''}${s.flags.fine ? this.yearly() : ''}`;
   }
   /** What comes back every year, and the notes found in bottles. */
   yearly() {
@@ -153,10 +171,16 @@ export class UI {
       return `<button class="page ${j ? '' : 'blank'}" data-k="${k}">${j ? `<i class="pic" data-i="${k}" data-s="${j.strokes}"></i>` : '<i class="pic q">?</i>'}<b>${j ? l(E) : t('unseen')}</b>${j ? `<em>${'<u></u>'.repeat(j.strokes)}</em>` : `<small>${cond}</small>`}</button>`; };
     if (tab === 'animali') h = `<p class="note">${t('strokes')}</p><div class="pages">${Object.entries(SPECIES).map(([k, E]) => page(k, E)).join('')}</div>`;
     if (tab === 'piante') h = `<div class="pages">${Object.entries(PLANTS).map(([k, E]) => page(k, { ...E, home: k === 'tamerice' ? 'barena' : undefined })).join('')}</div>`;
-    if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : [], OUTER.filter((w) => s.aff[w])).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? `${t('drawN', { n: `${Math.min(a.draw, this.g.sim.drawn())}/${a.draw}` })}, ${l(entry(a.must)).toLowerCase()} ${s.journal[a.must] ? 1 : 0}/1` : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}${a.spot && !s.flags[`spot_${a.spot}`] ? `. ${l(SPOTS[a.spot].do)}` : ''}</p>` : ''}</div></div>`; }).join('');
+    if (tab === 'paese') h = SIX.concat(s.flags.nives ? ['nives'] : [], OUTER.filter((w) => s.aff[w])).map((w) => { const P = PEOPLE[w], a = s.arcs[w] === 1 ? ARCS[w] : null; return `<div class="who" style="--c:${P.colour}"><i class="face" data-i="p:${w}"></i><div><b>${P.name}</b> <small>${l(P.role)}</small><p class="bond" role="img" aria-label="${t('bond')} ${this.g.sim.hearts(w)}/5">${[0, 1, 2, 3, 4].map((i) => `<u class="${i < this.g.sim.hearts(w) ? 'on' : ''}"></u>`).join('')}</p>${this.closeness(w)}${P.need ? `<p>${s.flags[`need_${w}`] ? l(P.need) : `<span class="mute">${t('asks')}: ${t('asksNo').toLowerCase()}</span>`}</p>` : ''}${a ? `<p class="ask">${t('wants')}: ${a.draw ? `${t('drawN', { n: `${Math.min(a.draw, this.g.sim.drawn())}/${a.draw}` })}, ${l(entry(a.must)).toLowerCase()} ${s.journal[a.must] ? 1 : 0}/1` : Object.entries(a.bring).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${Math.min(n, s.inv[m] || 0)}/${n}`).join(', ')}${a.spot && !s.flags[`spot_${a.spot}`] ? `. ${l(SPOTS[a.spot].do)}` : ''}</p>` : ''}</div></div>`; }).join('');
+    if (tab === 'paese' && s.step >= STEPS.indexOf('bottiglie')) h = `<p class="note">${t('bonds.note')}</p>${h}`;
     if (tab === 'mappa') h = `${this.thread() ? `<div class="step"><small>${t('step')}</small><p>${this.thread()}</p></div>` : ''}<canvas id="map" width="864" height="864"></canvas><p class="legend">${lvl(s.level)} ${t(`levels.${s.level}`)}</p>`;
     const e = this.open(t('book'), `<nav class="tabs">${Object.keys({ missioni: 1, animali: 1, piante: 1, paese: 1, mappa: 1 }).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${t(`tabs.${k}`)}</button>`).join('')}</nav>${h}`, { cls: 'book' });
-    this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); this.click('.fol', (b) => { this.g.sim.follow(b.dataset.q); this.hudKey = ''; const y = $('.in', e).scrollTop; this.book('missioni'); $('.in', this.sheet).scrollTop = y; }, e); if (tab === 'mappa') this.map($('#map', e));
+    this.click('.tabs button', (b) => this.book(b.dataset.t)); this.click('.page', (b) => this.pageView(b.dataset.k)); this.click('.wk', (b) => { if (this.g.sim.chooseWork(b.dataset.w)) { this.hudKey = ''; this.g.save(); this.close(); } }, e); this.click('.fol', (b) => { this.g.sim.follow(b.dataset.q); this.hudKey = ''; const y = $('.in', e).scrollTop; this.book('missioni'); $('.in', this.sheet).scrollTop = y; }, e); if (tab === 'mappa') this.map($('#map', e));
+  }
+  /** What two people have come to know of each other. */
+  closeness(w) {
+    const S = this.g.sim, b = S.bondOf(w), B = BONDS[w]; if (S.s.step < STEPS.indexOf('bottiglie') || !S.hearts(w)) return '';
+    return `<p class="close">${b.gift ? `${t('bonds.likes')}: ${l(MATERIALS[B.gift]).toLowerCase()}. ` : ''}${b.n ? `${t('bonds.told')}: ${b.n}/2. ` : ''}${S.bondLead(w) ? `<b>${t('bonds.today')}</b>` : ''}</p>`;
   }
   pageView(k) {
     const j = this.g.sim.s.journal[k], E = entry(k), hint = E.phases ? `${E.levels.map((n) => t(`levels.${n}`)).join(', ')}. ${E.phases.map((n) => t(`phases.${n}`)).join(', ')}.${E.seasons ? ` ${E.seasons.map((n) => t(`seasons.${n}`)).join(', ')}.` : ''}` : E.levels.map((n) => t(`levels.${n}`)).join(', ');
@@ -229,7 +253,7 @@ export class UI {
   /* ---------- talking ---------- */
   speak(who, s) { return new Promise((ok) => this.run([{ w: who, s }], who, ok, { ask: 1 })); }
   note(i, last) { const en = code() === 'en' ? 1 : 0, L = [{ w: 'tu', s: t('tide.read') }, { w: 'tu', s: NOTES[i][en], letter: 1 }]; if (last) L.push({ w: 'tu', s: t('tide.all') }); return new Promise((ok) => this.run(L, null, ok)); }
-  scene(id, who) { return new Promise((ok) => { const L = (SCENES[id] || QSCENES[id] || FEASTS[id.slice(2)].scene).map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), ask: /2$/.test(id) && !!ARCS[who] && !!SCENES[id] }); }); }
+  scene(id, who) { return new Promise((ok) => { const L = (SCENES[id] || QSCENES[id] || BOND_SCENES[id] || WORK_SCENES[id] || FEASTS[id.slice(2)].scene).map(([w, it, en]) => ({ w, s: code() === 'en' ? en : it })); this.run(L, who, ok, { letters: !['isola', 'festa', 'dono'].includes(id), still: /^v_/.test(id), ask: /2$/.test(id) && !!ARCS[who] && !!SCENES[id] }); }); }
   line(who, i) { return new Promise((ok) => this.run([{ w: who, s: l(LINES[who][i]) }], who, ok, { ask: 1 })); }
   said(who, todo) { return new Promise((ok) => this.run([{ w: who, s: ARCS[who][todo ? 'todo' : 'say'][code() === 'en' ? 1 : 0] }], who, ok)); }
   hint(who, quest, st) { return new Promise((ok) => this.run([{ w: who, s: QUESTS[quest].stages[st].wait[code() === 'en' ? 1 : 0] }], who, ok, { ask: 1 })); }
@@ -250,7 +274,7 @@ export class UI {
       const cur = $('.tx', e); if (i >= 0 && typed < lines[i].s.length) { typed = lines[i].s.length; cur.textContent = lines[i].s; return; }
       i++; if (i >= lines.length) { const pats = o.ask && who && this.g.sim.s.step >= STEPS.indexOf('bottiglie') ? this.g.sim.patterns(who) : []; if (pats.length && !this.asked) { this.asked = 1; return choices(); } this.asked = 0; return end(); }
       const { w, s } = lines[i], letter = lines[i].letter || (w === 'nives' && o.letters), nar = w === 'tu' && !letter, P = PEOPLE[w]; typed = 0;
-      e.className = `say ${letter ? 'letter' : nar ? 'nar' : ''}`; e.style.setProperty('--c', P?.colour || '#4a5a60'); e.innerHTML = `${nar || letter ? '' : `<b class="nm">${P.name}<small>${l(P.role)}</small></b>`}<p class="tx"></p><p class="sr" aria-live="polite"></p><button class="nx" aria-label="${t('next')}">${svg('arrow')}</button>`; e.hidden = false; $('.sr', e).textContent = s;
+      e.className = `say ${letter ? 'letter' : nar ? 'nar' : ''}`; e.style.setProperty('--c', P?.colour || '#4a5a60'); e.innerHTML = `${nar || letter ? '' : `<b class="nm">${P.name}<small>${l(P.role)}</small></b>`}<p class="tx"></p><p class="sr" aria-live="polite"></p><button class="nx" aria-label="${t('next')}">${svg('arrow')}</button>`; e.hidden = false; $('.sr', e).textContent = s; const m = i === lines.length - 1 && o.ask && who && w === who && this.g.sim.giftFor(who); if (m) { const q = document.createElement('button'); q.className = 'gift'; q.innerHTML = `${svg('gift')}<span>${t('bonds.give', { x: l(MATERIALS[m]).toLowerCase() })}</span>`; e.append(q); q.onclick = () => { if (!this.g.sim.give(who)) return; lines.push({ w: who, s: BONDS[who].thanks[code() === 'en' ? 1 : 0] }); typed = lines[i].s.length; next(); }; }
       this.g.speaking(nar || letter ? null : w, nar || letter ? this.lastWho || who : w); if (!nar && !letter) this.lastWho = w; this.g.audio.motif(letter ? 'nives' : w);
       clearInterval(tm); const tx = $('.tx', e); if (this.g.set.motion) { typed = s.length; tx.textContent = s; } else tm = setInterval(() => { typed = Math.min(s.length, typed + 2); tx.textContent = s.slice(0, typed); if (typed >= s.length) { clearInterval(tm); this.g.speaking(null, undefined); } }, 34);
       $('.nx', e).focus({ preventScroll: true });
@@ -259,7 +283,7 @@ export class UI {
       const S = this.g.sim, list = S.patterns(who), P = PEOPLE[who]; e.className = 'say pick'; e.innerHTML = `<b class="nm">${P.name}<small>${S.s.knots} ${S.s.knots === 1 ? t('knot') : t('knots')}</small></b><p class="tx">${t('teachT', { x: P.name })}:</p><div class="cards">${list.map((k) => `<button class="card ${S.s.knots >= OBJECTS[k].knots ? '' : 'dim'}" data-k="${k}"><i class="pic" data-i="o:${k}"></i><b>${l(OBJECTS[k])}</b><em>${svg('knot')}${OBJECTS[k].knots}</em></button>`).join('')}</div><button class="btn soft" id="bye">${t('bye')}</button>`;
       this.icons(e); this.click('.card', (b) => { if (S.learn(b.dataset.k)) { if (S.patterns(who).length) choices(); else { this.asked = 0; end(); } } else { this.g.audio.play('no'); this.toast(`${OBJECTS[b.dataset.k].knots} ${t('knots')}`); } }, e); this.click('#bye', () => { this.asked = 0; end(); }, e); e.onclick = null;
     };
-    this.asked = 0; this.skip = next; e.onclick = (ev) => { if (!ev.target.closest('.card,#bye')) next(); }; next();
+    this.asked = 0; this.skip = next; e.onclick = (ev) => { if (!ev.target.closest('.card,#bye,.gift')) next(); }; next();
   }
 
   /* ---------- placing ---------- */
@@ -268,5 +292,15 @@ export class UI {
     const key = `${st.k}|${st.id || ''}|${st.why || ''}|${this.g.sim.undoStack.length > 0}|${code()}`; if (key === this.editKey) return; this.editKey = key;
     e.innerHTML = `<p>${st.k ? (st.why ? t(`why.${st.why}`) : l(OBJECTS[st.k])) : t('arrangeHint')}</p><div>${`<button class="round" data-a="end" aria-label="${t('done')}">${svg('close')}<span>${t('done')}</span></button>`}${this.g.sim.undoStack.length ? `<button class="round" data-a="undo">${svg('undo')}<span>${t('undo')}</span></button>` : ''}${st.k ? `${st.id ? `<button class="round" data-a="store">${svg('store')}<span>${t('store')}</span></button>` : ''}<button class="round" data-a="rot">${svg('rotate')}<span>${t('rotate')}</span></button><button class="round main" data-a="ok" ${st.why ? 'disabled' : ''}>${svg('check')}<span>${t('place')}</span></button>` : ''}</div>`; e.classList.toggle('bad', !!st.why);
     this.click('button', (b) => this.g.editAct(b.dataset.a), e);
+  }
+
+  /* ---------- photo ---------- */
+  photoBar(f, { pose, touch } = {}) {
+    const e = $('#photo'); e.hidden = !f; if (!f) { e.classList.remove('used'); return; } const had = document.activeElement?.dataset?.a;
+    e.innerHTML = `<p>${t(touch ? 'photo.hint' : 'photo.hintKeys')}</p><div class="lights" role="group" aria-label="${t('photo.light')}">${[null, 0.5, 1.4, 2.55, 3.5].map((h, i) => `<button data-a="h" data-h="${h ?? ''}" aria-pressed="${f.hour === h}">${i ? t(`phases.${i - 1}`) : t('photo.now')}</button>`).join('')}</div><div class="tools"><button class="round" data-a="end">${svg('close')}<span>${t('photo.end')}</span></button><button class="round main" data-a="shoot" aria-label="${t('photo.shoot')}">${svg('camera')}</button>${pose ? `<button class="round" data-a="pose" aria-label="${t('photo.pose')}: ${t(`photo.poses.${f.pose || 'no'}`)}">${svg('person')}<span>${t(`photo.poses.${f.pose || 'no'}`)}</span></button>` : '<i class="round none"></i>'}</div>`;
+    this.click('button', (b) => this.g.photoAct(b.dataset.a, b.dataset.h), e); if (had) $(`[data-a="${had}"]`, e)?.focus({ preventScroll: true });
+  }
+  photoView(url, save) {
+    const e = this.open(t('photo.yours'), `<img class="shot" src="${url}" alt="${t('photo.alt')}"><div class="two"><button class="btn soft" id="n">${t('photo.again')}</button><button class="btn" id="y">${t('photo.save')}</button></div>`, { cls: 'low' }); this.click('#n', () => this.close(), e); this.click('#y', save, e);
   }
 }

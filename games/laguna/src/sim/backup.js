@@ -12,6 +12,7 @@ import { QUESTS, OPTIONS } from '../data/quests.js';
 import { STEPS } from '../data/story.js';
 import { FEASTS, NOTES, POINTS } from '../data/feasts.js';
 import { EVENTS } from '../data/events.js';
+import { WORKS } from '../data/works.js';
 
 export const BEFORE = 'laguna.save.v1.before', MAX = 400000;
 const NODE = new Set(NODES.map((n) => n.id)), WEATHER = ['sereno', 'velato', 'pioggia', 'nebbia', 'vento', 'temporale', 'neve'];
@@ -22,6 +23,12 @@ const only = (o, ok, f) => { const out = {}; for (const [k, v] of Object.entries
 const names = (a, ok) => [...new Set(arr(a).filter((k) => typeof k === 'string' && ok(k)))], word = (k) => /^[a-z]\w{0,30}$/i.test(k) && !(k in Object.prototype);
 const count = (v) => int(v, 0, 9999), folk = (k) => FOLK.includes(k);
 
+/** A work is chosen, drying or done, never two of these. */
+function works(w) {
+  const ok = (k) => has(WORKS, k), done = only(w.done, ok, (v) => int(v, 1, 99999)), one = (k) => (ok(k) && !done[k] ? k : null), night = one(w.night), on = night ? null : one(w.on);
+  const given = only(w.given, (k) => ok(k) && !done[k], (g, k) => only(g, (m) => has(WORKS[k].cost, m), (n, m) => int(n, 0, WORKS[k].cost[m]))); if (on) given[on] ||= {};
+  return { on, night, given, done, said: names(w.said, (k) => !!done[k]) };
+}
 export function clean(d) {
   const p = obj(d.player), day = int(d.day, 1, 99999), jr = (k) => has(SPECIES, k) || has(PLANTS, k);
   const s = {
@@ -42,7 +49,8 @@ export function clean(d) {
     }),
     feasts: only(d.feasts, (k) => has(FEASTS, k), (f) => ({ n: count(obj(f).n), day: int(obj(f).day, 0, 99999), done: names(obj(f).done, (k) => has(POINTS, k)), end: int(obj(f).end, 0, 99999) })),
     ev: has(EVENTS, obj(d.ev).id) ? { id: d.ev.id, on: d.ev.on ? 1 : 0, done: names(d.ev.done, (k) => EVENTS[d.ev.id].list.includes(k)) } : null, evs: only(d.evs, (k) => has(EVENTS, k), (e) => ({ n: count(obj(e).n), done: count(obj(e).done) })), ...(Array.isArray(d.deck) ? { deck: names(d.deck, (k) => has(EVENTS, k)) } : {}),
-    notes: [...new Set(arr(d.notes).filter((i) => Number.isInteger(i) && i >= 0 && i < NOTES.length))], tide: has(POINTS, d.tide) && /^(cassa|foglio|lucciola)\d$/.test(d.tide) ? d.tide : null
+    notes: [...new Set(arr(d.notes).filter((i) => Number.isInteger(i) && i >= 0 && i < NOTES.length))], tide: has(POINTS, d.tide) && /^(cassa|foglio|lucciola)\d$/.test(d.tide) ? d.tide : null,
+    bond: only(d.bond, folk, (b) => ({ n: int(obj(b).n, 0, 2), gift: int(obj(b).gift, 0, 99999), v: count(obj(b).v) })), heart: names(d.heart, folk).slice(0, 2), visit: folk(obj(d.visit).who) ? { who: d.visit.who, day: int(d.visit.day, 0, 99999), ...(d.visit.met ? { met: 1 } : {}) } : null, works: works(obj(d.works))
   };
   s.nid = s.placed.length + 1; s.track = has(s.q, d.track) && !s.q[d.track].end ? d.track : null;
   s.pact = Array.isArray(d.pact) && d.pact.length === 4 ? d.pact.map((n) => int(n, 0, 2)) : null; if (s.step >= STEPS.indexOf('festa') && !s.pact) s.pact = [2, 0, 1, 1];
