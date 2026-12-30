@@ -1,12 +1,12 @@
 {
-  "name": "Audio Editor — Liquid Glass Studio",
+  "name": "Audio Editor — Prism Studio",
   "short_name": "Audio Editor",
-  "description": "Multi-track audio editor PWA with a liquid-glass interface and a Blender 3D Audio Prism deck: import, cut, mix, apply effects and export WAV or MP3 locally.",
+  "description": "Private multi-track audio studio in Lagoon Glass with a live Blender-modelled Audio Prism console: import, cut, mix, process and export WAV or MP3 locally.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#060818",
-  "theme_color": "#070a1f",
+  "background_color": "#04141d",
+  "theme_color": "#05141d",
   "lang": "en",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

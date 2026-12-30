@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "laguna";
-const __VERSIONED_APP_VERSION = "0.4.0";
+const __VERSIONED_APP_VERSION = "0.5.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -23,6 +23,7 @@ const CORE = [
   './src/app/main.js',
   './src/app/places.js',
   './src/app/ui.js',
+  './src/data/bonds.js',
   './src/data/events.js',
   './src/data/far.js',
   './src/data/farfolk.js',
@@ -32,20 +33,24 @@ const CORE = [
   './src/data/quests.js',
   './src/data/species.js',
   './src/data/story.js',
+  './src/data/works.js',
   './src/render/assets.js',
   './src/render/crowd.js',
   './src/render/far.js',
   './src/render/land.js',
+  './src/render/paese.js',
   './src/render/shade.js',
   './src/render/sky.js',
   './src/render/view.js',
   './src/sim/backup.js',
+  './src/sim/bonds.js',
   './src/sim/calendar.js',
   './src/sim/events.js',
   './src/sim/missions.js',
   './src/sim/rng.js',
   './src/sim/save.js',
   './src/sim/sim.js',
+  './src/sim/works.js',
   './src/sim/world.js',
   './styles/app.css',
   './vendor/three.js',
@@ -72,6 +77,7 @@ const REST = [
   './models/martino.glb',
   './models/medusa.glb',
   './models/oggetti.glb',
+  './models/paese.glb',
   './models/stanza.glb',
   './models/stella.glb',
   './models/testuggine.glb',

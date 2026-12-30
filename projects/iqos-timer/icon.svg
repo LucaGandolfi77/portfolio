@@ -1,9 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#4de8ff"/><stop offset="1" stop-color="#ffd166"/></linearGradient></defs>
-<rect width="192" height="192" rx="44" fill="#080e1a"/>
-<circle cx="96" cy="96" r="66" fill="none" stroke="#1b2b44" stroke-width="12"/>
-<circle cx="96" cy="96" r="66" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round"
- stroke-dasharray="414" stroke-dashoffset="96" transform="rotate(-90 96 96)"/>
-<text x="96" y="108" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="44" font-weight="800" fill="#eaf2ff">⏱</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="IQOS Timer">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08112b"/>
+      <stop offset=".6" stop-color="#172051"/>
+      <stop offset="1" stop-color="#2d2270"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6ee7ff"/>
+      <stop offset=".52" stop-color="#a594ff"/>
+      <stop offset="1" stop-color="#ffd166"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width=".8"/>
+  <circle cx="32" cy="33" r="18" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="4.4"/>
+  <path d="M32 15a18 18 0 1 1-12.4 31" fill="none" stroke="url(#ring)" stroke-width="4.6" stroke-linecap="round"/>
+  <circle cx="32" cy="33" r="12" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".28" stroke-width=".8"/>
+  <path d="M32 33V25M32 33l6 3.4" stroke="#f4f9ff" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="32" cy="33" r="1.6" fill="#fff7dd"/>
+  <circle cx="32" cy="15" r="2.4" fill="#ffd166"/>
 </svg>

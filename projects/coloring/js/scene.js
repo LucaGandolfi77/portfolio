@@ -1,6 +1,6 @@
-/* Coloring Studio — Blender glass art desk: idle turntable on desktop, state stills everywhere. */
+/* Coloring Studio — Color Atelier Mk II: live Three.js GLB, 36-frame turntable, still fallback */
 
-export const FRAME_COUNT = 24;
+export const FRAME_COUNT = 36;
 const frameSrc = (i) => `./assets/blender/turntable/colorstudio-${String(i).padStart(2, '0')}.webp`;
 export const STILLS = {
   idle: './assets/blender/state-idle.webp',
@@ -14,14 +14,17 @@ export function createScene(stage, options = {}) {
   const art = root?.querySelector('#sceneArt');
   const img = root?.querySelector('#sceneModel');
   const hint = root?.querySelector('#sceneHint');
-  if (!root || !art || !img) {
-    return { setState() {}, setActive() {}, destroy() {}, isEnabled: () => false, getFrame: () => 0 };
-  }
+  const api = {
+    setState() {}, setActive() {}, setColor() {}, setPalette() {},
+    destroy() {}, isEnabled: () => false, getFrame: () => 0, mode: () => 'still'
+  };
+  if (!root || !art || !img) return api;
 
   const reducedMotion = !!options.reducedMotion;
   const fine = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
   const saveData = !!navigator.connection?.saveData;
   const allowTurntable = !reducedMotion && fine && !saveData && (window.innerWidth || 0) >= 900;
+  const allowViewer = allowTurntable && typeof WebGLRenderingContext !== 'undefined';
 
   let enabled = false;
   let failed = false;
@@ -29,24 +32,44 @@ export function createScene(stage, options = {}) {
   let active = true;
   let state = 'idle';
   let current = 0;
+  let color = '#e63946';
+  let palette = [];
   let dragging = false;
   let dragId = null;
   let dragX = 0;
+  let dragLastX = 0;
   let dragFrame = 0;
   let destroyed = false;
+  let viewer = null;
+  let viewerReady = false;
+  let viewerTried = false;
+
+  root.dataset.engine = 'still';
 
   function updateHint() {
-    if (hint) hint.hidden = !(enabled && active && state === 'idle' && !dragging);
-    root.dataset.turntable = enabled ? 'on' : 'off';
+    const drivable = active && state === 'idle' && (viewerReady || enabled);
+    if (hint) hint.hidden = !(drivable && !dragging);
+    root.dataset.turntable = (viewerReady || enabled) ? 'on' : 'off';
   }
 
   function show(src) {
+    if (viewerReady) return;
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     img.dataset.kind = src.includes('/turntable/') ? 'turntable' : 'still';
   }
 
   function apply() {
     if (destroyed) return;
+    if (viewerReady) {
+      art.classList.add('has-viewer');
+      img.hidden = true;
+      root.dataset.engine = 'webgl';
+      updateHint();
+      return;
+    }
+    art.classList.remove('has-viewer');
+    img.hidden = false;
+    root.dataset.engine = enabled && !failed ? 'frames' : 'still';
     if (enabled && active && state === 'idle' && !failed) show(frameSrc(current));
     else show(STILLS[state] || STILLS.idle);
     updateHint();
@@ -54,22 +77,30 @@ export function createScene(stage, options = {}) {
 
   function step(delta) {
     current = ((current + delta) % FRAME_COUNT + FRAME_COUNT) % FRAME_COUNT;
-    if (enabled && active && state === 'idle' && !failed) show(frameSrc(current));
+    if (enabled && active && state === 'idle' && !failed && !viewerReady) show(frameSrc(current));
   }
 
   function onDown(e) {
-    if (!enabled || !active || state !== 'idle' || e.button > 0) return;
+    if (!(viewerReady || (enabled && !failed)) || !active || state !== 'idle' || e.button > 0) return;
     dragging = true;
     dragId = e.pointerId;
     dragX = e.clientX;
+    dragLastX = e.clientX;
     dragFrame = current;
     try { art.setPointerCapture(e.pointerId); } catch (error) {}
     art.classList.add('is-dragging');
+    viewer?.setDragging(true);
     updateHint();
   }
 
   function onMove(e) {
     if (!dragging || e.pointerId !== dragId) return;
+    if (viewerReady) {
+      const dx = e.clientX - dragLastX;
+      dragLastX = e.clientX;
+      viewer?.rotateBy(-dx * 0.008);
+      return;
+    }
     const delta = Math.round((e.clientX - dragX) / 11);
     const next = ((dragFrame - delta) % FRAME_COUNT + FRAME_COUNT) % FRAME_COUNT;
     if (next !== current) { current = next; show(frameSrc(current)); }
@@ -80,15 +111,22 @@ export function createScene(stage, options = {}) {
     dragging = false;
     dragId = null;
     art.classList.remove('is-dragging');
+    viewer?.setDragging(false);
     updateHint();
   }
 
   function onKey(e) {
-    if (!enabled || !active || state !== 'idle') return;
+    if (!(viewerReady || enabled) || !active || state !== 'idle') return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
-      step(e.key === 'ArrowRight' ? 1 : -1);
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      if (viewerReady) viewer?.rotateBy(dir * 0.2);
+      else step(dir);
     }
+  }
+
+  function onVisibility() {
+    viewer?.setActive(active && !document.hidden);
   }
 
   art.addEventListener('pointerdown', onDown);
@@ -97,14 +135,15 @@ export function createScene(stage, options = {}) {
   art.addEventListener('pointercancel', endDrag);
   art.addEventListener('lostpointercapture', endDrag);
   art.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', onVisibility);
 
-  function preload() {
-    if (!allowTurntable) return;
+  function preloadFrames() {
+    if (!allowTurntable || destroyed || failed || viewerReady) return;
     for (let i = 0; i < FRAME_COUNT; i += 1) {
       const im = new Image();
       im.onload = () => {
         loaded += 1;
-        if (!enabled && !failed && !destroyed && loaded >= 8) {
+        if (!enabled && !failed && !destroyed && !viewerReady && loaded >= 8) {
           enabled = true;
           apply();
         }
@@ -118,25 +157,91 @@ export function createScene(stage, options = {}) {
     }
   }
 
+  function hasHardwareWebGL() {
+    try {
+      const probe = document.createElement('canvas');
+      const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+      if (!gl) return false;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+      gl.getExtension('WEBGL_lose_context')?.loseContext?.();
+      return !/swiftshader|llvmpipe|software/i.test(name);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function loadViewer() {
+    if (!allowViewer || viewerTried || destroyed) return;
+    viewerTried = true;
+    if (!hasHardwareWebGL()) return;
+    import('./viewer3d.js')
+      .then(({ createViewer }) => createViewer({
+        container: art,
+        modelUrl: './models3d/coloring-studio.glb',
+        onReady: () => {
+          if (destroyed) return;
+          viewerReady = true;
+          apply();
+        }
+      }))
+      .then((instance) => {
+        if (destroyed) { instance.dispose(); return; }
+        viewer = instance;
+        viewer.setState(state);
+        viewer.setColor(color);
+        if (palette.length) viewer.setPalette(palette);
+        viewer.setActive(active && !document.hidden);
+        viewer.setDragging(false);
+      })
+      .catch(() => {
+        viewerReady = false;
+        viewer = null;
+        art.classList.remove('has-viewer');
+        img.hidden = false;
+        apply();
+      });
+  }
+
   const preloadTimer = setTimeout(() => {
-    if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 1400 });
-    else preload();
-  }, 450);
+    if (destroyed) return;
+    const start = () => {
+      if (destroyed) return;
+      preloadFrames();
+      loadViewer();
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1300 });
+    else start();
+  }, 420);
 
   apply();
 
   return {
     setState(next) {
       state = ['idle', 'active', 'saved', 'error'].includes(next) ? next : 'idle';
+      viewer?.setState(state);
       apply();
     },
     setActive(value) {
       active = !!value;
       if (!active) endDrag();
+      viewer?.setActive(active && !document.hidden);
       apply();
     },
+    setColor(next) {
+      if (typeof next === 'string' && /^#[0-9a-f]{6}$/i.test(next)) {
+        color = next;
+        viewer?.setColor(color);
+      }
+    },
+    setPalette(list) {
+      if (!Array.isArray(list)) return;
+      palette = list.slice();
+      viewer?.setPalette(palette);
+    },
     getFrame() { return current; },
-    isEnabled() { return enabled; },
+    isEnabled() { return viewerReady || (enabled && !failed); },
+    mode() { return viewerReady ? 'webgl' : (enabled && !failed ? 'frames' : 'still'); },
     destroy() {
       destroyed = true;
       clearTimeout(preloadTimer);
@@ -146,6 +251,9 @@ export function createScene(stage, options = {}) {
       art.removeEventListener('pointercancel', endDrag);
       art.removeEventListener('lostpointercapture', endDrag);
       art.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onVisibility);
+      try { viewer?.dispose(); } catch (error) {}
+      viewer = null;
     }
   };
 }

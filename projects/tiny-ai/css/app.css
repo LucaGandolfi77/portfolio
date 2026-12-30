@@ -118,6 +118,7 @@ body{background:
 .cap-list{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
 .cap-list div{display:flex;justify-content:space-between;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.04);font-size:.7rem}
 .key-row{display:flex;gap:6px}.key-row input{flex:1}
+.server-row{display:grid;gap:8px}
 
 #toast{position:fixed;z-index:300;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translate(-50%,12px);
   padding:9px 16px;border-radius:12px;background:rgba(8,12,26,.92);border:1px solid var(--t-line);

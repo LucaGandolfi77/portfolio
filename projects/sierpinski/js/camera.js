@@ -30,6 +30,7 @@ export class Camera {
     this.rot += d;
     this.placeWorldAt(p, px, py, w, h);
   }
+  cancelAnim() { this.anim = null; }
   reset() {
     this.anim = {
       t: performance.now(),
@@ -38,14 +39,15 @@ export class Camera {
     };
   }
   update(now) {
-    if (!this.anim) return;
+    if (!this.anim) return false;
     const t = clamp((now - this.anim.t) / 650, 0, 1);
     const e = 1 - Math.pow(1 - t, 3);
     this.panX = lerp(this.anim.from.panX, this.anim.to.panX, e);
     this.panY = lerp(this.anim.from.panY, this.anim.to.panY, e);
     this.rot = lerp(this.anim.from.rot, this.anim.to.rot, e);
     this.zoom = Math.exp(lerp(Math.log(this.anim.from.zoom), Math.log(this.anim.to.zoom), e));
-    if (t >= 1) this.anim = null;
+    if (t >= 1) { this.anim = null; return false; }
+    return true;
   }
   apply(ctx, dpr, w, h) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

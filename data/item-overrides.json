@@ -5,11 +5,14 @@
     "updated": "2026-12-03"
   },
   "aliases": {
-    "darkorbit-reborn": "ember-meridian"
+    "darkorbit-reborn": "ember-meridian",
+    "python-wrapper": "python",
+    "swatch-beat-aluminium": "casa-meridiana"
   },
   "canonicalIds": {
     "projects/coloring": "coloring-studio",
-    "games/slot-collect": "slot-collect"
+    "games/slot-collect": "slot-collect",
+    "projects/python": "python"
   },
   "films": [
     "projects/les-miserables-film",

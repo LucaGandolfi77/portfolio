@@ -1,6 +1,6 @@
 /* Opens a memory, runs its scene, and brings the traveller back to the garden. */
-import { Director, isLeft, T } from './director.js'; import { PLACE, SUB } from '../data/words.js'; 
-const SCENES = { vestfalia: () => import('../scenes/vestfalia.js'), olanda: () => import('../scenes/olanda.js'), lisbona: () => import('../scenes/lisbona.js'), paraguay: () => import('../scenes/paraguay.js'), eldorado: () => import('../scenes/eldorado.js'), surinam: () => import('../scenes/surinam.js'), parigi: () => import('../scenes/parigi.js'), venezia: () => import('../scenes/venezia.js') };
+import { Director, isLeft, T } from './director.js'; import { bring } from '../net.js'; import { PLACE, SUB } from '../data/words.js'; 
+const SCENES = ['vestfalia', 'olanda', 'lisbona', 'paraguay', 'eldorado', 'surinam', 'parigi', 'venezia'];
 Object.assign(Director.prototype, {
   async begin() { this.N.tendaL.scale.x = this.N.tendaR.scale.x = 1; this.ready(); await this.wait(350); this.sound('curtain'); await this.curtain(.2); },
   async dark(fn) { const v = this.app.ui; await this.g(v.veil('', fn)); },
@@ -9,10 +9,10 @@ Object.assign(Director.prototype, {
 });
 /** Resolves to { gesture, seen } or null when the player leaves half way. */
 export async function playMemory(app, id) {
-  const d = new Director(app), { play } = await SCENES[id](); let out = null;
+  if (!SCENES.includes(id)) return null; const d = new Director(app); let out = null, play, fail = null;
   const shown = new Promise((r) => { d.ready = r; });
-  const run = (async () => { try { out = await play(d); } catch (e) { if (!isLeft(e)) throw e; } })(); d.run = run;
-  await app.ui.veil([`${PLACE[id][0]}`, `${PLACE[id][1]}`], async () => { app.enterBox(d, id); await Promise.race([shown, run]); }, 700, SUB[id]);
+  const run = (async () => { try { ({ play } = await bring(new URL(`../scenes/${id}.js`, import.meta.url).href)); out = await play(d); } catch (e) { if (!isLeft(e)) { fail = e; } } })(); d.run = run;
+  await app.ui.veil([`${PLACE[id][0]}`, `${PLACE[id][1]}`], async () => { app.enterBox(d, id); const slow = setTimeout(() => app.ui.slow(), 5000); await Promise.race([shown, run]); clearTimeout(slow); }, 700, SUB[id]);
   await run; if (out) { await d.curtain(1).catch(() => {}); }
-  await app.ui.veil('', () => { d.close(); app.leaveBox(); }); return out && { ...out, seen: [...d.seen] };
+  await app.ui.veil('', () => { d.close(); app.leaveBox(); }); if (fail) throw fail; return out && { ...out, seen: [...d.seen] };
 }

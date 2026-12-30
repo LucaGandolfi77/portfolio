@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070a1f">
+  <meta name="theme-color" content="#0d1026">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Coloring Studio — color 72 original drawings or turn photos into line art in a liquid-glass art studio with Blender 3D tools, brushes, fills and PNG export. EN/IT, offline PWA, no uploads.">
-  <title>Coloring Studio — Draw &amp; Color · Luca Gandolfi</title>
+  <meta name="description" content="Coloring Studio — Prism Atelier: color 72 original pages or turn photos into line art in a porcelain-liquid-glass studio with a live Blender Color Atelier. Brushes, fills, eyedropper, autosave and PNG export, all offline on your device.">
+  <title>Coloring Studio — Prism Atelier · Luca Gandolfi</title>
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/coloring/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Coloring Studio — Draw &amp; Color">
-  <meta property="og:description" content="Color 72 line-art pages or outline your own photos with liquid-glass tools and a Blender 3D art desk.">
+  <meta property="og:title" content="Coloring Studio — Prism Atelier">
+  <meta property="og:description" content="A private porcelain-glass coloring atelier: 72 original pages, photo outlines, live Blender Color Atelier, autosave and PNG export offline.">
   <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/coloring/">
   <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/coloring/assets/blender/og.webp">
 
@@ -23,6 +23,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Coloring Studio">
 
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../_shared/tokens.css">
   <link rel="stylesheet" href="../_shared/base.css">
   <link rel="stylesheet" href="../_shared/shell.css">
@@ -42,9 +43,9 @@
 
   <main id="app" class="coloring" data-app="coloring-studio">
     <div class="coloring-ambient" aria-hidden="true">
-      <span class="coloring-ambient__blob coloring-ambient__blob--a"></span>
-      <span class="coloring-ambient__blob coloring-ambient__blob--b"></span>
-      <span class="coloring-ambient__blob coloring-ambient__blob--c"></span>
+      <span class="coloring-ambient__orb coloring-ambient__orb--a"></span>
+      <span class="coloring-ambient__orb coloring-ambient__orb--b"></span>
+      <span class="coloring-ambient__orb coloring-ambient__orb--c"></span>
       <span class="coloring-ambient__grain"></span>
     </div>
 
@@ -59,13 +60,13 @@
       <div class="coloring-intro">
         <p class="coloring-kicker">
           <span class="coloring-kicker__dot" aria-hidden="true"></span>
-          <span data-i18n="kicker">Liquid glass · Blender studio · Offline</span>
+          <span data-i18n="kicker">Porcelain glass · live Blender console · offline</span>
         </p>
         <h1 class="coloring-title" data-i18n="title">Coloring Studio</h1>
-        <p class="coloring-subtitle" data-i18n="subtitle">Pick a drawing or upload a photo, then fill, paint and experiment. Everything stays on this device.</p>
+        <p class="coloring-subtitle" data-i18n="subtitle">A private coloring atelier: pick a page or outline a photo, paint with glass tools and keep every artwork on this device.</p>
       </div>
       <div class="coloring-hero__actions">
-        <button id="uploadBtn" class="pf-btn coloring-btn" type="button">
+        <button id="uploadBtn" class="pf-btn coloring-btn coloring-btn--glass" type="button">
           <span class="coloring-btn__icon" data-icon="image" aria-hidden="true"></span>
           <span data-i18n="uploadPhoto">Upload photo</span>
         </button>
@@ -81,22 +82,33 @@
       <aside class="coloring-left">
         <section class="glass coloring-scene" aria-labelledby="sceneTitle">
           <div class="coloring-scene__head">
-            <h2 id="sceneTitle" class="coloring-section-title" data-i18n="sceneTitle">Blender glass studio</h2>
+            <div class="coloring-scene__title">
+              <h2 id="sceneTitle" class="coloring-section-title" data-i18n="sceneTitle">Color Atelier Mk II</h2>
+              <span class="coloring-scene__sub" data-i18n="kicker">Porcelain glass · live Blender console · offline</span>
+            </div>
             <span id="sceneStateLabel" class="coloring-chip" data-i18n="sceneStateIdle">Ready</span>
           </div>
-          <div id="sceneStage" class="coloring-scene__stage">
-            <div id="sceneArt" class="coloring-scene__art" tabindex="0" role="img" aria-label="Liquid-glass palette, paintbrush and pencil on a colorful art desk, modelled with Blender" data-i18n-aria="sceneAlt">
-              <img id="sceneModel" src="./assets/blender/state-idle.webp" width="600" height="750" alt="" draggable="false" decoding="async" fetchpriority="high">
+          <div id="sceneStage" class="coloring-scene__stage" data-engine="still">
+            <div id="sceneArt" class="coloring-scene__art" tabindex="0" role="img" aria-label="Color Atelier Mk II glass palette modelled in Blender" data-i18n-aria="sceneAlt">
+              <img id="sceneModel" src="./assets/blender/state-idle.webp" width="720" height="900" alt="" draggable="false" decoding="async" fetchpriority="high">
             </div>
             <span id="sceneHint" class="coloring-scene__hint" hidden>
               <span class="coloring-btn__icon" data-icon="rotateRight" aria-hidden="true"></span>
-              <span data-i18n="dragRotate">Drag to rotate</span>
+              <span data-i18n="dragRotate">Drag to orbit</span>
             </span>
+            <div class="coloring-scene__materials" aria-hidden="true">
+              <img src="./assets/blender/detail-wheel.webp" width="64" height="64" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-brush.webp" width="64" height="64" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-tile.webp" width="64" height="64" alt="" loading="lazy" decoding="async">
+            </div>
           </div>
         </section>
 
         <section class="glass coloring-tools" aria-labelledby="toolsTitle">
-          <h2 id="toolsTitle" class="coloring-section-title" data-i18n="toolsTitle">Tools</h2>
+          <div class="coloring-panel-head">
+            <h2 id="toolsTitle" class="coloring-section-title" data-i18n="toolsTitle">Tools</h2>
+            <span class="coloring-label" data-i18n="colorsTitle">Colors</span>
+          </div>
           <div class="coloring-toolgrid" role="group" data-i18n-aria="toolsTitle" aria-label="Tools">
             <button class="coloring-tool is-active" type="button" data-tool="fill" aria-pressed="true" data-i18n-title="toolFill" title="Fill">
               <span class="coloring-tool__icon" data-icon="fill" aria-hidden="true"></span>
@@ -118,9 +130,13 @@
               <span class="coloring-tool__icon" data-icon="eraser" aria-hidden="true"></span>
               <span class="coloring-tool__label" data-i18n="toolEraser">Eraser</span>
             </button>
+            <button class="coloring-tool" type="button" data-tool="eyedropper" aria-pressed="false" data-i18n-title="toolEyedropper" title="Pick">
+              <span class="coloring-tool__icon" data-icon="eyedropper" aria-hidden="true"></span>
+              <span class="coloring-tool__label" data-i18n="toolEyedropper">Pick</span>
+            </button>
           </div>
 
-          <div class="coloring-slider">
+          <div class="coloring-slider" id="sizeRow">
             <label for="sizeR">
               <span data-i18n="sizeLabel">Brush size</span>
               <b id="sizeV">28</b>
@@ -147,7 +163,7 @@
           <div class="coloring-divider"></div>
           <div class="coloring-colors">
             <div class="coloring-colors__head">
-              <span class="coloring-label" data-i18n="colorsTitle">Colors</span>
+              <span class="coloring-label" data-i18n="paletteLabel">Color palette</span>
               <label class="coloring-custom">
                 <span class="pf-sr-only" data-i18n="customColor">Custom color</span>
                 <input id="customColor" type="color" value="#e63946">
@@ -187,14 +203,17 @@
               <span id="currentName">Smiley</span>
             </h2>
           </div>
-          <span id="canvasBadge" class="coloring-chip" data-i18n="canvasAlt">Coloring canvas</span>
+          <div class="coloring-stage__badges">
+            <span id="saveChip" class="coloring-chip coloring-savechip" data-state="saved" role="status" aria-live="polite" data-i18n="autosaveSaved">Saved locally</span>
+            <span id="canvasBadge" class="coloring-chip coloring-chip--muted" data-i18n="canvasAlt">Coloring canvas</span>
+          </div>
         </div>
         <div id="canvasWrap" class="coloring-canvaswrap">
           <canvas id="c" class="coloring-canvas" width="1000" height="1000" aria-label="Coloring canvas" data-i18n-aria="canvasAlt"></canvas>
           <div id="ring" class="coloring-ring" aria-hidden="true"></div>
         </div>
         <div class="coloring-stage__foot">
-          <p class="coloring-hint" data-i18n="canvasHint">Fill closed areas with a click, or paint with brush, rainbow, spray and eraser.</p>
+          <p class="coloring-hint" data-i18n="canvasHint">Fill closed areas, paint with brush, rainbow, spray or eraser, or pick a colour from the page.</p>
           <p class="coloring-shortcuts" data-i18n="shortcuts">Ctrl/⌘+Z undo · Ctrl/⌘+Shift+Z redo</p>
         </div>
       </section>
@@ -213,7 +232,7 @@
             <input id="tplSearch" type="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchPlaceholder" placeholder="Search drawings…" aria-label="Search drawings">
           </div>
           <select id="tplCategory" data-i18n-aria="categoryLabel" aria-label="Drawing category"></select>
-          <button id="randomTpl" class="pf-btn pf-btn--sm coloring-btn" type="button">
+          <button id="randomTpl" class="pf-btn pf-btn--sm coloring-btn coloring-btn--glass" type="button">
             <span class="coloring-btn__icon" data-icon="shuffle" aria-hidden="true"></span>
             <span data-i18n="randomTpl">Random</span>
           </button>
@@ -234,8 +253,11 @@
     </div>
 
     <section class="glass coloring-privacy">
-      <h2 class="coloring-section-title" data-i18n="privacyTitle">Local and private</h2>
-      <p class="coloring-hint" data-i18n="privacyText">Drawings, colors and favorites stay in your browser. Photos are loaded locally and never uploaded.</p>
+      <div>
+        <h2 class="coloring-section-title" data-i18n="privacyTitle">Local and private</h2>
+        <p class="coloring-hint" data-i18n="privacyText">Drawings, colors and favorites stay in your browser. Photos are loaded locally and never uploaded.</p>
+      </div>
+      <span class="coloring-privacy__mark" aria-hidden="true"><span data-icon="star"></span></span>
     </section>
 
     <footer class="coloring-footer">

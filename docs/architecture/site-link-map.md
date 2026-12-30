@@ -6,9 +6,9 @@
 ## Summary
 
 - HTML files scanned: 525
-- HTML-to-HTML edges: 336
-- JavaScript-generated catalog routes: 305
-- Orphan candidates: 360
+- HTML-to-HTML edges: 335
+- JavaScript-generated catalog routes: 302
+- Orphan candidates: 358
 - Broken or inconsistent references: 22
 
 ## Architecture
@@ -556,7 +556,6 @@ portfolio/
 - `projects/quizzes/quiz02.html`
 - `projects/quizzes/quiz_fastfood.html`
 - `projects/quizzes/taylor_swift_quiz.html`
-- `projects/text-image-researcher/index.html`
 
 ### `pages/main/blog.html`
 - `index.html`
@@ -589,7 +588,7 @@ portfolio/
 - `index.html`
 
 ### `pages/main/python.html`
-- `index.html`
+- `projects/python/index.html`
 
 ### `pages/main/quantum_lab.html`
 - `index.html`
@@ -891,7 +890,6 @@ portfolio/
 | `assets/js/catalog-data.js` | 60 | `projects/dumb-phone/index.html` | `projects/dumb-phone/index.html` | valid |
 | `assets/js/catalog-data.js` | 61 | `projects/swatch-beat-aluminium/index.html` | `projects/swatch-beat-aluminium/index.html` | valid |
 | `assets/js/catalog-data.js` | 63 | `projects/shhh-reader/index.html` | `projects/shhh-reader/index.html` | valid |
-| `assets/js/catalog-data.js` | 64 | `projects/text-image-researcher/index.html` | `projects/text-image-researcher/index.html` | valid |
 | `assets/js/catalog-data.js` | 65 | `projects/vola-pwa/index.html` | `projects/vola-pwa/index.html` | valid |
 | `assets/js/catalog-data.js` | 66 | `projects/hourly-wellness-widget/index.html` | `projects/hourly-wellness-widget/index.html` | valid |
 | `assets/js/catalog-data.js` | 67 | `projects/offline-editor-studio/index.html` | `projects/offline-editor-studio/index.html` | valid |
@@ -1098,8 +1096,7 @@ portfolio/
 | `assets/js/projects-data.js` | 72 | `projects/tiny-ai/index.html` | `projects/tiny-ai/index.html` | valid |
 | `assets/js/projects-data.js` | 81 | `projects/audio-transcriber/index.html` | `projects/audio-transcriber/index.html` | valid |
 | `assets/js/projects-data.js` | 90 | `projects/radio/legacy-radio.html` | `projects/radio/legacy-radio.html` | valid |
-| `assets/js/projects-data.js` | 99 | `pages/main/python.html` | `pages/main/python.html` | valid |
-| `assets/js/projects-data.js` | 108 | `projects/scraping/index.html` | `projects/scraping/index.html` | valid |
+| `assets/js/projects-data.js` | 99 | `projects/python/index.html` | `projects/python/index.html` | valid |
 | `assets/js/projects-data.js` | 117 | `projects/seconds-distance/index.html` | `projects/seconds-distance/index.html` | valid |
 | `assets/js/projects-data.js` | 126 | `projects/streaming/index.html` | `projects/streaming/index.html` | valid |
 | `assets/js/projects-data.js` | 135 | `projects/sankey/index.html` | `projects/sankey/index.html` | valid |
@@ -1112,7 +1109,6 @@ portfolio/
 | `assets/js/projects-data.js` | 198 | `projects/fruit-eater/index.html` | `projects/fruit-eater/index.html` | valid |
 | `assets/js/projects-data.js` | 207 | `projects/morse/index.html` | `projects/morse/index.html` | valid |
 | `assets/js/projects-data.js` | 216 | `projects/longest-midi/index.html` | `projects/longest-midi/index.html` | valid |
-| `assets/js/projects-data.js` | 225 | `projects/reader/index.html` | `projects/reader/index.html` | valid |
 | `assets/js/projects-data.js` | 234 | `projects/iqos-timer/index.html` | `projects/iqos-timer/index.html` | valid |
 | `assets/js/projects-data.js` | 243 | `projects/draw/index.html` | `projects/draw/index.html` | valid |
 | `assets/js/projects-data.js` | 252 | `projects/fashion-detect/index.html` | `projects/fashion-detect/index.html` | valid |
@@ -1477,6 +1473,7 @@ These files have no incoming HTML-to-HTML link in the scanned graph. Some are in
 - `projects/pocket-wild/legacy-pocket-wild.html`
 - `projects/privacy-audit/index.html`
 - `projects/puzzle-scale/index.html`
+- `projects/python/index.html`
 - `projects/qr-studio/legacy-create_qrcode.html`
 - `projects/qr-studio/legacy-qrcode.html`
 - `projects/quiz-lab/index.html`
@@ -1506,11 +1503,9 @@ These files have no incoming HTML-to-HTML link in the scanned graph. Some are in
 - `projects/radio/offline.html`
 - `projects/rave/legacy-rave.html`
 - `projects/raven-iq/index.html`
-- `projects/reader/index.html`
 - `projects/road-to-paraguay/index.html`
 - `projects/rock-paper-scissors/index.html`
 - `projects/sankey/index.html`
-- `projects/scraping/index.html`
 - `projects/seconds-distance/index.html`
 - `projects/seriea-simulator/index.html`
 - `projects/seta-e-silicio/index.html`

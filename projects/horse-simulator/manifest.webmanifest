@@ -1,15 +1,22 @@
 {
   "id": "./",
-  "name": "The Royal Derby — Horse Racing Simulator",
+  "name": "The Royal Derby — Liquid Glass Meeting",
   "short_name": "Royal Derby",
-  "description": "Corse ippiche britanniche con scommesse, meteo, paddock e fotofinish 3D.",
+  "description": "Corse ippiche britanniche in vetro: scommesse, paddock, cavalli e fantini modellati in Blender, fotofinish 3D Three.js, offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0e1c33",
-  "theme_color": "#0e1c33",
+  "background_color": "#041310",
+  "theme_color": "#05211b",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["games", "entertainment", "sports"],
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -1,155 +1,332 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-skin="lab">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#141824">
-<meta name="description" content="Privacy Audit — inspect local cookies, storage, IndexedDB and permissions. Values stay on your device.">
-<meta name="mobile-web-app-capable" content="yes">
-<title>Privacy Audit</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef2fb">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Privacy Audit 3D — inspect readable cookies, localStorage, IndexedDB, permissions and PWA status for this site with a Blender-built 3D privacy scanner, granular cleanup, redacted JSON/TXT export and offline PWA. Values stay on your device.">
+  <title>Privacy Audit 3D — Local Data Transparency</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/privacy-audit/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy Audit 3D — Local Data Transparency">
+  <meta property="og:description" content="See what your browser remembers: readable cookies, localStorage, IndexedDB, permissions and PWA status, turned into a live Blender 3D privacy scan. Liquid Glass, cleanup controls, redacted export and offline PWA.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/privacy-audit/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/privacy-audit/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Privacy Audit 3D">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
 
-<div id="app">
-  <header class="topbar">
-    <a class="back" href="../../index.html#projects">← <span data-i18n="back">Portfolio</span></a>
-    <div class="brand">
-      <span class="logo" aria-hidden="true">🔍</span>
-      <div class="brand-text"><h1>Privacy Audit</h1><small data-i18n="tagline">Local data transparency · zero server</small></div>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.8 20 6v6.1c0 4.7-3.2 7.9-8 9.1-4.8-1.2-8-4.4-8-9.1V6z"/><path d="m8.3 12 2.6 2.7 4.8-5.2"/><ellipse cx="12" cy="12" rx="10.4" ry="4.2" transform="rotate(-18 12 12)" stroke-width="1.1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-cookie" viewBox="0 0 24 24"><path d="M20.6 12.2a8.6 8.6 0 1 1-8.8-8.8 3.2 3.2 0 0 0 3.4 3.8 3.1 3.1 0 0 0 3.8 3.5 3.4 3.4 0 0 0 1.6 1.5z"/><path d="M8.5 9.5v.1M12 13.5v.1M8 15v.1M15.5 15.5v.1M14 10v.1"/></symbol>
+    <symbol id="i-storage" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7 7.5h.1M7 16.5h.1M11 7.5h6M11 16.5h6"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.2c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8V5.5M4.5 11.7v6.2c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-6.2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 20 6v6.1c0 4.7-3.2 7.9-8 9.1-4.8-1.2-8-4.4-8-9.1V6z"/><path d="M12 8v4.2M12 15.4v.1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7M12 14.5v2.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v4.6M12 16.9v.1"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3.1 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5M12 8v.1"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-8 8M9 5H5v14h14v-4"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.3 5.7"/><path d="M4 19v-7h7"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 2.8 20 6v6.1c0 4.7-3.2 7.9-8 9.1-4.8-1.2-8-4.4-8-9.1V6z"/><path d="m8.5 12 2.4 2.5 4.6-5"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="Privacy Audit 3D"
+    data-id="privacy-audit"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
+
+  <div id="app" class="pa" data-scene="loading">
+    <div class="pa-ambient" aria-hidden="true">
+      <span class="pa-ambient__blob pa-ambient__blob--a"></span>
+      <span class="pa-ambient__blob pa-ambient__blob--b"></span>
+      <span class="pa-ambient__blob pa-ambient__blob--c"></span>
+      <span class="pa-ambient__grain"></span>
     </div>
-    <div class="header-actions">
-      <button class="icon-btn" id="lang-btn" type="button" aria-label="Language">🇬🇧 EN</button>
-      <button class="icon-btn" id="theme-btn" type="button" aria-label="Theme">☀️</button>
+
+    <header class="pa-top glass js-refract">
+      <div class="pa-brand">
+        <span class="pa-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-logo"/></svg></span>
+        <div class="pa-brand__text">
+          <h1 class="pa-title" data-i18n="title">Privacy Audit 3D</h1>
+          <p class="pa-tagline" data-i18n="tagline">Local data transparency · Blender scanner · zero server</p>
+        </div>
+      </div>
+      <div class="pa-top__actions">
+        <button id="refreshBtn" class="pa-btn pa-btn--primary" type="button" aria-label="Rescan local data" data-i18n-aria="refreshAria">
+          <svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span data-i18n="refresh">Rescan now</span>
+        </button>
+        <button id="tutorialBtn" class="pa-btn pa-btn--ghost" type="button" aria-label="How it works" data-i18n-aria="tutorial" title="How it works" data-i18n-title="tutorial">
+          <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+          <span data-i18n="tutorial">How it works</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="pa-main">
+      <div class="pa-topgrid">
+        <section class="pa-stagecard glass js-refract" aria-label="3D privacy scanner" data-i18n-aria="stageAria">
+          <div class="pa-stage" id="stageWrap">
+            <canvas id="auditCanvas" class="pa-canvas" tabindex="0" role="img" aria-label="Interactive 3D privacy observatory" data-i18n-aria="stageAria"></canvas>
+            <div id="stageLoading" class="pa-stage__overlay">
+              <span class="pa-spinner" aria-hidden="true"></span>
+              <p data-i18n="loadingModel">Waking the privacy observatory…</p>
+            </div>
+            <div id="stageFallback" class="pa-stage__fallback" hidden>
+              <img id="fallbackPreview" src="assets/hero.webp" alt="" width="1280" height="900">
+              <canvas id="visual2d" class="pa-fallback-canvas"></canvas>
+              <p class="pa-micro pa-fallback-note" data-i18n="webglFallback">WebGL is not available: showing the Blender preview and the 2D scanner.</p>
+            </div>
+            <span class="pa-stage__tag">
+              <svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>
+              <span id="stageBadge" data-i18n="studioLabel">Blender 3D · live privacy scan</span>
+            </span>
+            <div class="pa-stage__zoom">
+              <button id="zoomIn" class="pa-icon-btn pa-icon-btn--sm" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in" data-i18n-title="zoomIn">
+                <svg class="ico" aria-hidden="true"><use href="#i-zoom-in"/></svg>
+              </button>
+              <button id="zoomOut" class="pa-icon-btn pa-icon-btn--sm" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out" data-i18n-title="zoomOut">
+                <svg class="ico" aria-hidden="true"><use href="#i-zoom-out"/></svg>
+              </button>
+              <button id="resetView" class="pa-icon-btn pa-icon-btn--sm" type="button" aria-label="Reset view" data-i18n-aria="resetView" title="Reset view" data-i18n-title="resetView">
+                <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+              </button>
+            </div>
+            <p id="stageHint" class="pa-stage__hint" data-i18n="stageHint">Drag to orbit · scroll or pinch to zoom · click a data token</p>
+            <div class="pa-scanpill">
+              <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>
+              <span data-i18n="lastScan">Last scan</span>: <b id="auditTime">—</b>
+            </div>
+          </div>
+        </section>
+
+        <aside class="pa-side">
+          <section class="pa-card pa-card--score glass js-refract">
+            <div class="pa-card__head">
+              <div>
+                <p class="pa-eyebrow" data-i18n="privacySurface">Privacy surface</p>
+                <h2 id="scoreLabel" data-i18n="scoreGood">Light footprint</h2>
+              </div>
+              <span class="pa-badge"><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg>3D</span>
+            </div>
+            <div class="pa-score">
+              <div class="pa-score__ring" id="scoreRingWrap">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" class="pa-ring-track"/>
+                  <circle cx="60" cy="60" r="50" class="pa-ring-fill" id="scoreRing"/>
+                </svg>
+                <div class="pa-score__center">
+                  <b id="scoreValue">100</b>
+                  <small data-i18n="privacySurface">Privacy surface</small>
+                </div>
+              </div>
+              <p class="pa-micro" data-i18n="scoreHint">Indicative score: 100 minus 3 for every readable item (cookies, localStorage keys, IndexedDB records).</p>
+            </div>
+            <div class="pa-stats" id="statsGrid">
+              <button class="pa-stat" type="button" data-category="cookies">
+                <span class="pa-stat__ico" style="--c:#f59e0b"><svg class="ico" aria-hidden="true"><use href="#i-cookie"/></svg></span>
+                <span class="pa-stat__body"><small data-i18n="cookiesSection">Cookies</small><b id="statCookies">0</b></span>
+                <small class="pa-stat__sub" data-i18n="readableOnly">readable by JavaScript</small>
+              </button>
+              <button class="pa-stat" type="button" data-category="storage">
+                <span class="pa-stat__ico" style="--c:#3b82f6"><svg class="ico" aria-hidden="true"><use href="#i-storage"/></svg></span>
+                <span class="pa-stat__body"><small data-i18n="lsSection">localStorage</small><b id="statStorage">0</b></span>
+                <small class="pa-stat__sub" id="statStorageSub">0 bytes</small>
+              </button>
+              <button class="pa-stat" type="button" data-category="database">
+                <span class="pa-stat__ico" style="--c:#8b5cf6"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg></span>
+                <span class="pa-stat__body"><small data-i18n="idbSection">IndexedDB</small><b id="statIdb">0</b></span>
+                <small class="pa-stat__sub" id="statIdbSub">0 databases</small>
+              </button>
+              <button class="pa-stat" type="button" data-category="permissions">
+                <span class="pa-stat__ico" style="--c:#10b981"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span>
+                <span class="pa-stat__body"><small data-i18n="permSection">Permissions</small><b id="statPermissions">—</b></span>
+                <small class="pa-stat__sub" id="statPwaSub">Browser tab</small>
+              </button>
+            </div>
+            <div class="pa-pills">
+              <span class="pa-pill" id="securePill">—</span>
+              <span class="pa-pill" id="swPill">—</span>
+              <span class="pa-pill" id="standalonePill">—</span>
+            </div>
+            <p class="pa-micro pa-auto"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="autoRefresh">Auto refresh every 10 seconds while this tab is visible.</span></p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="pa-panel glass js-refract">
+        <div class="pa-tabs" role="tablist" aria-label="Audit panels">
+          <button id="tabDetails" class="pa-tab is-on" type="button" role="tab" aria-selected="true" aria-controls="panel-details" data-tab="details">
+            <svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="tabDetails">Details</span>
+          </button>
+          <button id="tabControls" class="pa-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-controls" data-tab="controls">
+            <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="tabControls">Controls</span>
+          </button>
+          <button id="tabExport" class="pa-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-export" data-tab="export">
+            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="tabExport">Export</span>
+          </button>
+          <button id="tabLog" class="pa-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-log" data-tab="log">
+            <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="tabLog">Activity</span>
+          </button>
+        </div>
+
+        <div id="panel-details" class="pa-pane" role="tabpanel" aria-labelledby="tabDetails">
+          <h2 class="pa-pane__title" data-i18n="detailsTitle">Item-by-item detail</h2>
+          <div id="detailsContent" class="pa-details"></div>
+        </div>
+
+        <div id="panel-controls" class="pa-pane" role="tabpanel" aria-labelledby="tabControls" hidden>
+          <h2 class="pa-pane__title" data-i18n="controlsTitle">Granular controls</h2>
+          <div class="pa-controls">
+            <article class="pa-control" data-control="cookies">
+              <div class="pa-control__head">
+                <span class="pa-control__ico" style="--c:#f59e0b"><svg class="ico" aria-hidden="true"><use href="#i-cookie"/></svg></span>
+                <h3 data-i18n="clearCookies">Clear cookies</h3>
+              </div>
+              <p class="pa-micro" data-i18n="clearCookiesHint">Delete readable cookies for this origin. HttpOnly cookies are out of reach for JavaScript.</p>
+              <div class="pa-control__actions">
+                <button id="clearCookiesApp" class="pa-btn pa-btn--sm" type="button"><span data-i18n="scopeApp">App data only</span></button>
+                <button id="clearCookiesAll" class="pa-btn pa-btn--sm pa-btn--danger" type="button"><span data-i18n="scopeAll">All site data</span></button>
+              </div>
+            </article>
+            <article class="pa-control" data-control="localStorage">
+              <div class="pa-control__head">
+                <span class="pa-control__ico" style="--c:#3b82f6"><svg class="ico" aria-hidden="true"><use href="#i-storage"/></svg></span>
+                <h3 data-i18n="clearLs">Clear localStorage</h3>
+              </div>
+              <p class="pa-micro" data-i18n="clearLsHint">Remove stored keys. Choose app data only to keep other apps on this site intact.</p>
+              <div class="pa-control__actions">
+                <button id="clearLsApp" class="pa-btn pa-btn--sm" type="button"><span data-i18n="scopeApp">App data only</span></button>
+                <button id="clearLsAll" class="pa-btn pa-btn--sm pa-btn--danger" type="button"><span data-i18n="scopeAll">All site data</span></button>
+              </div>
+            </article>
+            <article class="pa-control" data-control="indexedDB">
+              <div class="pa-control__head">
+                <span class="pa-control__ico" style="--c:#8b5cf6"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg></span>
+                <h3 data-i18n="clearIdb">Clear IndexedDB</h3>
+              </div>
+              <p class="pa-micro" data-i18n="clearIdbHint">Delete IndexedDB databases. Closing other tabs that use them may be required.</p>
+              <div class="pa-control__actions">
+                <button id="clearIdbApp" class="pa-btn pa-btn--sm" type="button"><span data-i18n="scopeApp">App data only</span></button>
+                <button id="clearIdbAll" class="pa-btn pa-btn--sm pa-btn--danger" type="button"><span data-i18n="scopeAll">All site data</span></button>
+              </div>
+            </article>
+            <article class="pa-control pa-control--wide" data-control="notifications">
+              <div class="pa-control__head">
+                <span class="pa-control__ico" style="--c:#10b981"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span>
+                <h3><span data-i18n="notifTitle">Notifications</span> · <small id="notifStatus">—</small></h3>
+              </div>
+              <p class="pa-micro" data-i18n="notifHint">Browsers do not expose an API to revoke notification permission. Open your browser’s site settings to change it.</p>
+              <div class="pa-control__actions">
+                <button id="notifBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-external"/></svg><span data-i18n="notifBtn">How to revoke</span></button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-export" class="pa-pane" role="tabpanel" aria-labelledby="tabExport" hidden>
+          <h2 class="pa-pane__title" data-i18n="exportTitle">Export audit</h2>
+          <div class="pa-export">
+            <p class="pa-micro" data-i18n="exportHint">Download a local report. Values are hidden by default; enable raw values only if you need them.</p>
+            <fieldset class="pa-radio" role="radiogroup" aria-label="Format" data-i18n-aria="formatLabel">
+              <legend data-i18n="formatLabel">Format</legend>
+              <label class="pa-radio__opt"><input type="radio" name="fmt" id="fmtJson" value="json" checked><span>JSON</span></label>
+              <label class="pa-radio__opt"><input type="radio" name="fmt" id="fmtTxt" value="txt"><span>TXT</span></label>
+            </fieldset>
+            <label class="pa-switch-row" for="includeValues">
+              <input id="includeValues" type="checkbox">
+              <span class="pa-switch" aria-hidden="true"></span>
+              <span><strong data-i18n="includeValues">Include raw values</strong></span>
+            </label>
+            <button id="exportBtn" class="pa-btn pa-btn--primary" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
+              <span id="exportLabel" data-i18n="downloadJson">Download JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-log" class="pa-pane" role="tabpanel" aria-labelledby="tabLog" hidden>
+          <div class="pa-pane__head">
+            <h2 class="pa-pane__title" data-i18n="logTitle">Activity log</h2>
+            <button id="clearLogBtn" class="pa-btn pa-btn--ghost pa-btn--sm" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearLog">Clear log</span>
+            </button>
+          </div>
+          <ul id="logList" class="pa-log"></ul>
+        </div>
+      </section>
+
+      <footer class="pa-foot">
+        <p class="pa-foot__note" data-i18n="footerNote">Local-first transparency lab · no account, no tracking, no network requests</p>
+        <p class="pa-foot__privacy" data-i18n="footerPrivacy">Scan results, exports and logs stay in this browser. The 3D scanner is built with Blender and rendered locally with Three.js.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast" class="pa-toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
+
+  <div id="modal" class="pa-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="pa-modal__box glass-strong">
+      <button id="modalClose" class="pa-icon-btn pa-icon-btn--sm pa-modal__close" type="button" aria-label="Close dialog" data-i18n-aria="modalClose">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody" class="pa-modal__body"></div>
+      <div id="modalActions" class="pa-modal__actions"></div>
     </div>
-  </header>
+  </div>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab active" type="button" role="tab" data-tab="overview" data-i18n="tabOverview" aria-selected="true">Overview</button>
-    <button class="tab" type="button" role="tab" data-tab="details" data-i18n="tabDetails" aria-selected="false">Details</button>
-    <button class="tab" type="button" role="tab" data-tab="controls" data-i18n="tabControls" aria-selected="false">Controls</button>
-    <button class="tab" type="button" role="tab" data-tab="export" data-i18n="tabExport" aria-selected="false">Export</button>
-    <button class="tab" type="button" role="tab" data-tab="log" data-i18n="tabLog" aria-selected="false">Activity</button>
-  </nav>
-
-  <main class="workspace">
-    <section class="pane active" id="tab-overview" role="tabpanel">
-      <div class="overview-head">
-        <div><h2 data-i18n="overviewTitle">Local data detected</h2><small><span data-i18n="lastScan">Last scan</span>: <span id="audit-time">—</span></small></div>
-        <button class="ghost-btn" id="btn-refresh" type="button">↻ <span data-i18n="refresh">Refresh</span></button>
-      </div>
-
-      <div class="overview-grid">
-        <div class="card score-card">
-          <div class="ring-wrap">
-            <svg viewBox="0 0 110 110" aria-hidden="true">
-              <circle class="ring-track" cx="55" cy="55" r="46"></circle>
-              <circle class="ring-fill" id="score-ring" cx="55" cy="55" r="46"></circle>
-            </svg>
-            <div class="ring-center"><b id="score-value">100</b><small data-i18n="risk">Privacy surface</small></div>
-          </div>
-        </div>
-        <div class="stats-grid">
-          <div class="stat"><span>🍪 <span data-i18n="cookiesSection">Cookies</span></span><b id="stat-cookies">0</b></div>
-          <div class="stat"><span>🗝️ localStorage</span><b id="stat-ls">0</b></div>
-          <div class="stat"><span>🗄️ IndexedDB</span><b id="stat-idb">0</b></div>
-          <div class="stat"><span>🔔 <span data-i18n="permSection">Permissions</span></span><b id="stat-notif">—</b></div>
-        </div>
-      </div>
-
-      <div class="pill-row">
-        <span class="pill" id="secure-pill">—</span>
-        <span class="pill" id="sw-pill">—</span>
-      </div>
-    </section>
-
-    <section class="pane" id="tab-details" role="tabpanel">
-      <h2 class="pane-title" data-i18n="detailsTitle">Item-by-item detail</h2>
-      <div class="details" id="details-content"></div>
-    </section>
-
-    <section class="pane" id="tab-controls" role="tabpanel">
-      <h2 class="pane-title" data-i18n="controlsTitle">Granular controls</h2>
-      <div class="control-grid">
-        <div class="control-card">
-          <h3>🍪 <span data-i18n="clearCookies">Clear cookies</span></h3>
-          <div class="btn-row">
-            <button class="ghost-btn" id="btn-clear-cookies" type="button"><span data-i18n="scopeApp">App data only</span></button>
-            <button class="ghost-btn danger" id="btn-clear-cookies-all" type="button"><span data-i18n="scopeAll">All site data</span></button>
-          </div>
-        </div>
-        <div class="control-card">
-          <h3>🗝️ <span data-i18n="clearLs">Clear localStorage</span></h3>
-          <div class="btn-row">
-            <button class="ghost-btn" id="btn-clear-ls" type="button"><span data-i18n="scopeApp">App data only</span></button>
-            <button class="ghost-btn danger" id="btn-clear-ls-all" type="button"><span data-i18n="scopeAll">All site data</span></button>
-          </div>
-        </div>
-        <div class="control-card">
-          <h3>🗄️ <span data-i18n="clearIdb">Clear IndexedDB</span></h3>
-          <div class="btn-row">
-            <button class="ghost-btn" id="btn-clear-idb" type="button"><span data-i18n="scopeApp">App data only</span></button>
-            <button class="ghost-btn danger" id="btn-clear-idb-all" type="button"><span data-i18n="scopeAll">All site data</span></button>
-          </div>
-        </div>
-        <div class="control-card wide">
-          <h3>🔔 <span data-i18n="notifTitle">Notifications</span> · <small id="notif-status">—</small></h3>
-          <p class="muted small" data-i18n="notifHint">Browsers do not expose an API to revoke notification permission.</p>
-          <button class="ghost-btn" id="btn-notif" type="button" data-i18n="notifBtn">How to revoke</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="pane" id="tab-export" role="tabpanel">
-      <h2 class="pane-title" data-i18n="exportTitle">Export audit</h2>
-      <div class="card export-card">
-        <p class="muted" data-i18n="exportHint">Download a local report. Values are hidden by default.</p>
-        <div class="field"><span data-i18n="formatLabel">Format</span>
-          <div class="radio-row">
-            <label><input type="radio" name="fmt" id="fmt-json" checked> JSON</label>
-            <label><input type="radio" name="fmt" id="fmt-txt"> TXT</label>
-          </div>
-        </div>
-        <label class="switch"><input type="checkbox" id="include-values"><span data-i18n="includeValues">Include raw values</span></label>
-        <button class="primary-btn" id="btn-export" type="button">⬇ <span data-i18n="downloadJson">Download JSON</span></button>
-      </div>
-    </section>
-
-    <section class="pane" id="tab-log" role="tabpanel">
-      <div class="overview-head"><h2 class="pane-title" data-i18n="logTitle">Activity log</h2>
-        <button class="ghost-btn" id="btn-clear-log" type="button">🗑 <span data-i18n="clearLog">Clear log</span></button></div>
-      <ul class="log-list" id="log-list"></ul>
-    </section>
-  </main>
-
-  <div class="side-foot" id="offline-state"><span class="offline-dot"></span><span data-i18n="offlineReady">Offline ready</span></div>
-</div>
-
-<dialog class="dialog" id="danger-dialog">
-  <form method="dialog">
-    <h3>⚠ <span data-i18n="dangerTitle">Confirm action</span></h3>
-    <p class="muted" id="danger-text"></p>
-    <input type="text" id="danger-input" aria-label="Confirmation" autocomplete="off" spellcheck="false">
-    <div class="dialog-actions">
-      <button value="cancel" class="ghost-btn" type="submit" data-i18n="cancel">Cancel</button>
-      <button value="ok" class="btn-danger" type="submit" data-i18n="confirm">Confirm</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog class="dialog" id="notif-dialog">
-  <form method="dialog">
-    <h3>🔔 <span data-i18n="notifTitle">Notifications</span></h3>
-    <p class="muted" data-i18n="notifHint">Browsers do not expose an API to revoke notification permission.</p>
-    <p class="muted small">Chrome: Settings → Privacy and security → Site settings → Notifications.<br>Firefox: Settings → Privacy & Security → Permissions → Notifications.</p>
-    <div class="dialog-actions"><button value="ok" class="primary-btn" type="submit" data-i18n="confirm">Confirm</button></div>
-  </form>
-</dialog>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script type="module" src="./app.js"></script>
-<script src="../../top_buttons.js"></script>
+  <script type="importmap">
+  {"imports":{
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
+  }}
+  </script>
+  <script src="../_shared/shell.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

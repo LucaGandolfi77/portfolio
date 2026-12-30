@@ -1,18 +1,19 @@
 {
   "id": "./",
-  "name": "People Simulator — a living model of the USA",
-  "short_name": "People Simulator",
-  "description": "An offline cohort-based simulation of a day in the United States with events, scenarios and comparison.",
+  "name": "People Simulator 3D — A Living Model of the USA",
+  "short_name": "People 3D",
+  "description": "A living cohort model of a day in the United States with a Blender-built 3D map of 51 states, live metrics, events, comparisons, EN/IT and offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#070b14",
-  "theme_color": "#070b14",
+  "background_color": "#0b1730",
+  "theme_color": "#0b1730",
+  "lang": "en",
   "categories": ["education", "data", "simulation"],
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

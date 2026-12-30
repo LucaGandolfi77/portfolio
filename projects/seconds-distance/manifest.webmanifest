@@ -1,28 +1,17 @@
 {
+  "name": "Seconds Distance — Time Between Moments",
+  "short_name": "Seconds Distance",
+  "description": "Time between two moments in liquid glass: live countdown, minutes, hours, days, weeks, calendar breakdown, planetary years and fun comparisons. Local-first and offline-ready.",
   "id": "./",
-  "name": "Seconds Distance — time between moments",
-  "short_name": "Seconds Distance —",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "lang": "en",
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

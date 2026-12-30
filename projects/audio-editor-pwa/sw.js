@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "audio-editor-pwa";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["audio-editor-v1"];
@@ -15,13 +15,14 @@ const __VERSIONED_LEGACY_PREFIXES = ["audio-editor-"];
    =================================================== */
 const CACHE = __VERSIONED_CACHE_NAME;
 const TURNTABLE = Array.from(
-  { length: 24 },
+  { length: 36 },
   (_, i) => `./assets/audio/turntable/audio-prism-${String(i).padStart(2, '0')}.webp`
 );
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './fonts/inter-latin.woff2',
   './manifest.webmanifest',
   './icon.svg',
   './icons/icon-192.png',
@@ -37,6 +38,8 @@ const ASSETS = [
   './js/glass.js',
   './js/stage.js',
   './js/app.js',
+  './js/viewer3d.js',
+  './js/demo.js',
   './project.js',
   './wav.js',
   './mp3.js',
@@ -46,6 +49,9 @@ const ASSETS = [
   './st-global.js',
   './vendor/lame.min.js',
   './vendor/soundtouch.min.js',
+  './vendor/three.module.js',
+  './vendor/three-addons/GLTFLoader.js',
+  './vendor/three-addons/BufferGeometryUtils.js',
   './models3d/audio-prism.glb',
   './assets/audio/hero.webp',
   './assets/audio/og.webp',
@@ -53,6 +59,9 @@ const ASSETS = [
   './assets/audio/state-playing.webp',
   './assets/audio/state-rendering.webp',
   './assets/audio/state-error.webp',
+  './assets/audio/detail-wave.webp',
+  './assets/audio/detail-knob.webp',
+  './assets/audio/detail-meter.webp',
   ...TURNTABLE,
 ];
 

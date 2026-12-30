@@ -44,8 +44,9 @@ const fingers = async (page) => {
 };
 const at = (page, what) => page.evaluate((w) => { const d = can.d, s = (o, up = 0) => { const p = can.stage.screen(d.world(o, up)); return [p.x, p.y]; }; if (typeof w === 'number') { const h = d.handles[w]; return h ? s(h.o, h.up ?? .12) : null; } if (Array.isArray(w)) { const p = can.stage.screen(w); return [p.x, p.y]; } return s(d.A[w] || d.N[w], .1); }, what);
 const bedAt = (page, i) => page.evaluate(async (i) => { const { BEDS } = await import('/games/candide/src/render/garden.js'), p = can.stage.screen([BEDS[i][0], .2, BEDS[i][1]]); return [p.x, p.y]; }, i);
-/* The camera glides to the beds: like a person, wait until the picture stands still before aiming. */
-const still = async (page, i) => { let a = await bedAt(page, i); for (let k = 0; k < 60; k++) { await page.waitForTimeout(120); const b = await bedAt(page, i); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .5) return b; a = b; } return a; };
+/* The camera glides: like a person, aim only when the picture stands still. Here it is brought there at once. */
+const settled = (page) => page.evaluate(() => { const S = can.stage; S.shot.cut = true; S.fit(); S.render(0); S.cam.updateMatrixWorld(); });
+const still = async (page, i) => { await settled(page); return bedAt(page, i); };
 const count = (page) => page.evaluate(() => can.d?.handles.length ?? 0), asked = (page) => page.evaluate(() => document.querySelector('#dock [data-help]') ? document.querySelector('#dock .line').textContent : null);
 
 for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) test(`every task answers to a finger, ${size.width} wide`, async ({ page }) => {
@@ -61,7 +62,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) t
     venezia: async (n, text) => (/diamante/.test(text) ? F.drag([await at(page, 0), await at(page, 'teodoro')]) : F.tap(await at(page, 0)))
   };
   for (const id of Object.keys(HAND)) { await run(page, [`open-${id}`]); let n = 0, tries = 0, last = null; for (;;) {
-    const r = (await run(page, ['hand', 'eat-'])).at(-1); if (r !== 'hand') break; await page.waitForTimeout(120); const text = await asked(page); if (!text) continue; if (text === last) tries++; else tries = 0; last = text; expect(tries, `${id}: «${text}» can be finished by hand`).toBeLessThan(40); if (/^Dove\?/.test(text)) { const i = done.beds = (done.beds ?? -1) + 1; await F.tap(await still(page, i)); await expect.poll(() => page.evaluate((i) => can.state.beds[i].plant, i)).not.toBe('chou'); continue; } if (!(await count(page)) && !/canoa/.test(text)) continue; await HAND[id](n++, text);
+    const r = (await run(page, ['hand', 'eat-'])).at(-1); if (r !== 'hand') break; await settled(page); await page.waitForTimeout(60); const text = await asked(page); if (!text) continue; if (text === last) tries++; else tries = 0; last = text; expect(tries, `${id}: «${text}» can be finished by hand`).toBeLessThan(40); if (/^Dove\?/.test(text)) { const i = done.beds = (done.beds ?? -1) + 1; await F.tap(await still(page, i)); await expect.poll(() => page.evaluate((i) => can.state.beds[i].plant, i)).not.toBe('chou'); continue; } if (!(await count(page)) && !/canoa/.test(text)) continue; await HAND[id](n++, text);
   } done[id] = n; expect(n, id).toBeGreaterThan(1); } expect(done.beds).toBeGreaterThan(5);
   console.log(size.width, JSON.stringify(done)); expect(await page.evaluate(() => Object.keys(can.state.mem).length)).toBe(8);
 });
@@ -107,4 +108,16 @@ test('music and sounds are really there, and never distort', async ({ page }) =>
 test('the whole book plays without a network', async ({ page, context }) => {
   await open(page, `${APP}?prova&seme=7`); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await context.setOffline(true); await page.reload(); await page.waitForFunction(() => globalThis.ready, null, { timeout: 60_000 });
   await drive(page, 'pangloss'); await run(page, ['open-fine']); expect(await page.evaluate(() => can.state.end.kind)).toBe('pangloss'); await context.setOffline(false);
+});
+
+/* ---------- a bad network ---------- */
+const first = (n, act) => { let k = 0; return (route) => (k++ < n ? act(route) : route.continue()); };
+for (const [name, file, act] of [['is refused', 'giardino.bin', (r) => r.abort()], ['never answers', 'g_cast.bin', () => {}], ['comes as an error', 'cose.bin', (r) => r.fulfill({ status: 503, body: '' })], ['is the program itself', 'three.js', (r) => r.abort()]]) test(`the garden opens even when a file ${name} the first time`, async ({ page }) => { await page.setViewportSize({ width: 200, height: 420 }); await page.route(`**/${file}`, first(1, act)); await open(page); expect(await page.locator('#again').isHidden()).toBe(true); errors.length = 0; });
+test('a file that never comes offers another try, and the try works', async ({ page }) => { let off = true; await page.route('**/cose.bin', (r) => (off ? r.abort() : r.continue())); await page.goto(URL_); await expect(page.locator('#again')).toBeVisible({ timeout: 30_000 }); await expect(page.locator('#load')).toContainText('non è arrivato'); off = false; await page.locator('#again').click(); await page.waitForFunction(() => globalThis.ready, null, { timeout: 60_000 }); errors.length = 0; });
+test('a memory that does not arrive leaves the garden as it was', async ({ page }) => { await page.route('**/s_vestfalia.bin', (r) => r.abort()); await open(page); await page.evaluate(() => { can.had = true; can.play(); }); await page.waitForFunction(() => can.mode === 'garden'); await page.evaluate(() => { can.garden.remember('vestfalia'); }); await expect(page.locator('#toast')).toContainText('non è arrivato', { timeout: 40_000 }); await page.waitForFunction(() => can.mode === 'garden' && !can.garden.lock && !can.garden.busy); expect(await page.evaluate(() => !!can.state.mem.vestfalia)).toBe(false); errors.length = 0; });
+test('on a phone held upright the scene keeps at least two thirds of the screen', async ({ page }) => { await ready(page); await page.evaluate(() => { globalThis.byHand = true; }); await run(page, ['open-vestfalia']); await run(page, ['hand']); await page.waitForTimeout(300); expect(await page.evaluate(() => document.querySelector('#dock').getBoundingClientRect().top / innerHeight)).toBeGreaterThan(.66); });
+test('a lens touched while the scene closes leaves nothing behind', async ({ page }) => {
+  await open(page, `${APP}?nosw&seme=7`); await page.evaluate(() => { can.had = true; can.play(); }); await page.waitForFunction(() => can.mode === 'garden');
+  const r = await page.evaluate(async () => { const { Director, V } = await import('/games/candide/src/app/director.js'), d = new Director(can); const p = d.look({ pangloss: [], martin: [] }, { threads: [[V(0, 1, 0), V(1, 1, 0)]] }); const press = (s) => document.querySelector(`#dock ${s}`).click(); press('[data-lens=pangloss]'); const during = d.root.children.length; press('[data-go]'); await p; press('[data-lens=pangloss]'); const out = [during, d.root.children.length, can.lensTo.join()]; d.close(); return out; });
+  expect(r).toEqual([1, 0, '0,0']);
 });

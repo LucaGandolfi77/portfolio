@@ -1,35 +1,302 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en" data-skin="lab">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1b14"><meta name="description" content="Soundscape Studio — generatore ambientale con mixer, offline, zero server.">
-<meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../../assets/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><title>Soundscape Studio</title><link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef7f2">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Soundscape Studio 3D — a procedural ambient atelier with a Blender-built glass garden diorama, six layered soundscapes, tone mixer, Pomodoro timer and saved mixes. No audio files, EN/IT and offline PWA.">
+  <title>Soundscape Studio 3D — Ambient Atelier</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/soundscape-studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Soundscape Studio 3D — Ambient Atelier">
+  <meta property="og:description" content="Blend six procedural ambient layers and watch a Blender glass-garden diorama come alive. Tone mixer, focus timer, saved mixes, Liquid Glass UI and offline PWA.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/soundscape-studio/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/soundscape-studio/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Soundscape 3D">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-<div id="app">
-<header id="topbar"><h1>Soundscape Studio</h1><nav id="tabs"><button class="tab active" data-tab="mixer">Mixer</button><button class="tab" data-tab="timer">Timer</button><button class="tab" data-tab="presets">Ambienti</button></nav></header>
-<main id="content">
-<section id="tab-mixer" class="tab-content active">
-  <canvas id="visual" aria-label="Visualizzazione audio"></canvas>
-  <div class="mixer-grid">
-    <div class="channel"><label>Volume</label><input type="range" min="0" max="1" step="0.05" value="0.8" id="vol-master"></div>
-    <div class="channel"><label>Basso</label><input type="range" min="-12" max="12" step="1" value="0" id="eq-bass"></div>
-    <div class="channel"><label>Treble</label><input type="range" min="-12" max="12" step="1" value="0" id="eq-treble"></div>
-    <div class="channel"><label>Pan</label><input type="range" min="-1" max="1" step="0.1" value="0" id="pan-master"></div>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M5.5 12h2.2l1.6-4.2 2.3 8.4 2-6.4 1.4 2.2h3.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-bass" viewBox="0 0 24 24"><path d="M3 13c2 6 5 6 7 0s5-6 7 0 3 4 4 1M5 19h14"/></symbol>
+    <symbol id="i-treble" viewBox="0 0 24 24"><path d="M3 12h1.8l1.7-5 2 10 2-10 2 10 2-10 2 5H21"/></symbol>
+    <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 4v16M8 8H5l-2 4 2 4h3M16 8h3l2 4-2 4h-3M9 12h6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.6"/><path d="M12 9v4.2l2.6 1.8M9.5 3h5M12 3v2.4M18.5 6.2l1.6 1.6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.3 5.7"/><path d="M4 19v-7h7"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 14h8v6H8z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m4.2 12 7.8 4.2 7.8-4.2M4.2 16.2 12 20.4l7.8-4.2"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-layer-rain" viewBox="0 0 24 24"><path d="M7 15.5a4 4 0 0 1-.3-8 5.4 5.4 0 0 1 10.4 1.3A3.4 3.4 0 0 1 17 15.5z"/><path d="M8.5 18.2l-1 2M12.5 18.2l-1 2M16.5 18.2l-1 2"/></symbol>
+    <symbol id="i-layer-forest" viewBox="0 0 24 24"><path d="M8 3.5 3.8 10h2.4L3 15h4.5v2.8h2V15h4.3l-3-5h2.4zM16.5 9l-2.4 4.2h1.6L14 17h5l-1.7-3.8h1.6zM16.8 17v3"/></symbol>
+    <symbol id="i-layer-ocean" viewBox="0 0 24 24"><path d="M3 15c2.2-2.2 4.4-2.2 6.6 0s4.4 2.2 6.6 0 4.4-2.2 6.8 0M3 19c2.2-2.2 4.4-2.2 6.6 0s4.4 2.2 6.6 0 4.4-2.2 6.8 0"/><path d="M12 4.5a3.2 3.2 0 0 1 3.2 3.2H8.8A3.2 3.2 0 0 1 12 4.5z"/></symbol>
+    <symbol id="i-layer-fire" viewBox="0 0 24 24"><path d="M12.2 3c1 3.2 4.2 4.4 4.2 8.4a4.4 4.4 0 0 1-8.8 0c0-2.1 1-3.3 2.2-4.4.5 1.6 1.6 2.1 2.2 1.1 0-2-1-3.1.2-5.1z"/><path d="M10.2 15.2c0 1.2.8 2.2 1.8 2.2s1.8-1 1.8-2.2M6 20h12"/></symbol>
+    <symbol id="i-layer-night" viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/><path d="M17 4.5v.1M20.5 7.5v.1M15.5 9v.1"/></symbol>
+    <symbol id="i-layer-stream" viewBox="0 0 24 24"><path d="M3.5 6c2.8 2.6 5-2 8 0s5 2 9-1M3.5 12c2.8 2.6 5-2 8 0s5 2 9-1M3.5 18c2.8 2.6 5-2 8 0s5 2 9-1"/><circle cx="8" cy="15.2" r="1.2"/><circle cx="16.5" cy="8.8" r="1.1"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="Soundscape Studio 3D"
+    data-id="soundscape-studio"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
+
+  <div id="app" class="ss" data-scene="loading">
+    <div class="ss-ambient" aria-hidden="true">
+      <span class="ss-ambient__blob ss-ambient__blob--a"></span>
+      <span class="ss-ambient__blob ss-ambient__blob--b"></span>
+      <span class="ss-ambient__blob ss-ambient__blob--c"></span>
+      <span class="ss-ambient__grain"></span>
+    </div>
+
+    <header class="ss-top glass js-refract">
+      <div class="ss-brand">
+        <span class="ss-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-logo"/></svg></span>
+        <div class="ss-brand__text">
+          <h1 class="ss-title" data-i18n="title">Soundscape Studio 3D</h1>
+          <p class="ss-tagline" data-i18n="tagline">Ambient atelier · Blender diorama · procedural mixer</p>
+        </div>
+      </div>
+      <div class="ss-top__actions">
+        <div id="statusPill" class="ss-status" data-status="ready" role="status" aria-live="polite">
+          <i class="ss-dot" aria-hidden="true"></i>
+          <span id="statusText">Ready</span>
+          <em id="activeCount">2 active</em>
+        </div>
+        <button id="tutorialBtn" class="ss-btn ss-btn--ghost" type="button" aria-label="How it works" data-i18n-aria="tutorial" title="How it works" data-i18n-title="tutorial">
+          <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+          <span data-i18n="tutorial">How it works</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="ss-main">
+      <section class="ss-stagecard glass js-refract" aria-label="3D soundscape" data-i18n-aria="stageAria">
+        <div class="ss-stage" id="stageWrap">
+          <canvas id="dioramaCanvas" class="ss-canvas" tabindex="0" role="img" aria-label="Interactive 3D soundscape diorama" data-i18n-aria="stageAria"></canvas>
+          <div id="stageLoading" class="ss-stage__overlay">
+            <span class="ss-spinner" aria-hidden="true"></span>
+            <p data-i18n="loadingModel">Waking the glass garden…</p>
+          </div>
+          <div id="stageFallback" class="ss-stage__fallback" hidden>
+            <img id="fallbackPreview" src="assets/hero.webp" alt="" width="1280" height="900">
+            <canvas id="visual2d" class="ss-fallback-canvas"></canvas>
+            <p class="ss-micro ss-fallback-note" data-i18n="webglFallback">WebGL is not available: showing the Blender preview and the 2D visualizer.</p>
+          </div>
+          <span class="ss-stage__tag">
+            <svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>
+            <span id="stageBadge" data-i18n="studioLabel">Blender 3D · 6 ambient layers</span>
+          </span>
+          <div class="ss-stage__zoom">
+            <button id="zoomIn" class="ss-icon-btn ss-icon-btn--sm" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in" data-i18n-title="zoomIn">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-in"/></svg>
+            </button>
+            <button id="zoomOut" class="ss-icon-btn ss-icon-btn--sm" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out" data-i18n-title="zoomOut">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-out"/></svg>
+            </button>
+            <button id="resetView" class="ss-icon-btn ss-icon-btn--sm" type="button" aria-label="Reset view" data-i18n-aria="resetView" title="Reset view" data-i18n-title="resetView">
+              <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+          <p id="stageHint" class="ss-stage__hint" data-i18n="stageHint">Drag to orbit · scroll or pinch to zoom · Space plays the mix</p>
+        </div>
+      </section>
+
+      <section class="ss-transport glass js-refract">
+        <button id="playBtn" class="ss-btn ss-btn--primary ss-btn--play" type="button" aria-label="Play mix" data-i18n-aria="play">
+          <svg class="ico" aria-hidden="true"><use id="playIconUse" href="#i-play"/></svg>
+          <span id="playLabel" data-i18n="play">Play mix</span>
+        </button>
+        <button id="stopBtn" class="ss-btn" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg>
+          <span data-i18n="stop">Stop</span>
+        </button>
+        <span class="ss-sep" aria-hidden="true"></span>
+        <button id="saveMixBtn" class="ss-btn" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>
+          <span data-i18n="saveMix">Save mix</span>
+        </button>
+        <p class="ss-transport__hint">
+          <svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg>
+          <span data-i18n="mixerHint">Toggle layers and blend their volumes. Every active layer comes alive in the 3D garden.</span>
+        </p>
+      </section>
+
+      <div class="ss-grid">
+        <div class="ss-col ss-col--wide">
+        <article class="ss-card ss-card--mixer glass js-refract">
+          <div class="ss-card__head">
+            <div>
+              <p class="ss-eyebrow" data-i18n="mixerEyebrow">Soundscape layers</p>
+              <h2 data-i18n="mixerTitle">Mixer board</h2>
+            </div>
+            <span class="ss-badge"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>6</span>
+          </div>
+          <div id="layerGrid" class="ss-layers"></div>
+        </article>
+
+        <article class="ss-card ss-card--presets glass js-refract">
+          <div class="ss-card__head">
+            <div>
+              <p class="ss-eyebrow" data-i18n="presetEyebrow">Curated mixes</p>
+              <h2 data-i18n="presetTitle">Ambiences</h2>
+            </div>
+            <span class="ss-badge"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg>8</span>
+          </div>
+          <p class="ss-micro" data-i18n="presetHint">Start from a curated soundscape, then tweak the mix.</p>
+          <div id="presetGrid" class="ss-presets"></div>
+        </article>
+
+        </div>
+        <div class="ss-col ss-col--narrow">
+          <article class="ss-card glass">
+            <div class="ss-card__head">
+              <div>
+                <p class="ss-eyebrow" data-i18n="eqEyebrow">Mix bus</p>
+                <h2 data-i18n="eqTitle">Master &amp; tone</h2>
+              </div>
+              <span class="ss-badge"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg>EQ</span>
+            </div>
+            <div class="ss-eq">
+              <label class="ss-slider" for="masterSlider">
+                <span class="ss-slider__top"><span class="ss-slider__name"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg><span data-i18n="volume">Master volume</span></span><output id="masterVal" for="masterSlider">80%</output></span>
+                <input id="masterSlider" class="ss-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Master volume" data-i18n-aria="volume">
+              </label>
+              <label class="ss-slider" for="bassSlider">
+                <span class="ss-slider__top"><span class="ss-slider__name"><svg class="ico" aria-hidden="true"><use href="#i-bass"/></svg><span data-i18n="bass">Bass</span></span><output id="bassVal" for="bassSlider">0 dB</output></span>
+                <input id="bassSlider" class="ss-range" type="range" min="-12" max="12" step="1" value="0" aria-label="Bass" data-i18n-aria="bass">
+              </label>
+              <label class="ss-slider" for="trebleSlider">
+                <span class="ss-slider__top"><span class="ss-slider__name"><svg class="ico" aria-hidden="true"><use href="#i-treble"/></svg><span data-i18n="treble">Treble</span></span><output id="trebleVal" for="trebleSlider">0 dB</output></span>
+                <input id="trebleSlider" class="ss-range" type="range" min="-12" max="12" step="1" value="0" aria-label="Treble" data-i18n-aria="treble">
+              </label>
+              <label class="ss-slider" for="panSlider">
+                <span class="ss-slider__top"><span class="ss-slider__name"><svg class="ico" aria-hidden="true"><use href="#i-pan"/></svg><span data-i18n="pan">Stereo pan</span></span><output id="panVal" for="panSlider">C</output></span>
+                <input id="panSlider" class="ss-range" type="range" min="-1" max="1" step="0.05" value="0" aria-label="Stereo pan" data-i18n-aria="pan">
+                <span class="ss-pan-labels" aria-hidden="true"><span data-i18n="panLeft">L</span><span data-i18n="panCenter">C</span><span data-i18n="panRight">R</span></span>
+              </label>
+              <div class="ss-level">
+                <span class="ss-slider__name"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg><span data-i18n="outputLevel">Output level</span></span>
+                <span class="ss-level__track"><i id="levelMeter"></i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="ss-card ss-card--timer glass">
+            <div class="ss-card__head">
+              <div>
+                <p class="ss-eyebrow" data-i18n="timerEyebrow">Focus timer</p>
+                <h2 data-i18n="timerTitle">Pomodoro timer</h2>
+              </div>
+              <span class="ss-badge"><svg class="ico" aria-hidden="true"><use href="#i-timer"/></svg>25</span>
+            </div>
+            <div class="ss-timer">
+              <div class="ss-timer__ring" role="img" aria-label="Session countdown" data-i18n-aria="timerAria">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" class="ss-ring-track"/>
+                  <circle cx="60" cy="60" r="50" class="ss-ring-progress" id="timerRing"/>
+                </svg>
+                <div class="ss-timer__readout">
+                  <b id="timerDisplay">25:00</b>
+                  <small id="timerStatus" data-i18n="timerReady">Focus with your soundscape.</small>
+                </div>
+              </div>
+              <div class="ss-timer__controls">
+                <div class="ss-durations" id="durationPills" role="group" aria-label="Duration" data-i18n-aria="timerDuration"></div>
+                <div class="ss-timer__buttons">
+                  <button id="timerStartBtn" class="ss-btn ss-btn--primary" type="button">
+                    <svg class="ico" aria-hidden="true"><use id="timerIconUse" href="#i-play"/></svg>
+                    <span id="timerStartLabel" data-i18n="timerStart">Start timer</span>
+                  </button>
+                  <button id="timerResetBtn" class="ss-btn ss-btn--ghost" type="button" aria-label="Reset timer" data-i18n-aria="timerReset" title="Reset timer" data-i18n-title="timerReset">
+                    <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        <article class="ss-card ss-card--mixes glass">
+          <div class="ss-card__head">
+            <div>
+              <p class="ss-eyebrow" data-i18n="saveMix">Save mix</p>
+              <h2 data-i18n="myMixes">My mixes</h2>
+            </div>
+            <span id="mixCount" class="ss-badge"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>0</span>
+          </div>
+          <div id="mixesList" class="ss-mixes"></div>
+        </article>
+        </div>
+      </div>
+
+      <footer class="ss-foot">
+        <p class="ss-foot__note" data-i18n="footerNote">Procedural ambient atelier · no audio files, no account, no tracking</p>
+        <p class="ss-foot__privacy" data-i18n="footerPrivacy">The 3D garden is built with Blender and rendered locally with Three.js. Sound is synthesized in your browser and every setting stays on this device.</p>
+      </footer>
+    </main>
   </div>
-  <div class="toolbar"><button id="btn-play" aria-label="Avvia">▶ Avvia</button><button id="btn-stop" aria-label="Ferma">■ Ferma</button><span id="status" role="status" aria-live="polite">Offline — nessun server</span></div>
-</section>
-<section id="tab-timer" class="tab-content">
-  <h2>Timer sessione</h2>
-  <div id="timer-display">25:00</div>
-  <button id="btn-timer">Avvia Pomodoro</button>
-</section>
-<section id="tab-presets" class="tab-content">
-  <h2>Ambienti (offline)</h2>
-  <div class="preset-grid" id="preset-grid"></div>
-</section>
-</main>
-</div>
-<script src="js/mixer.js"></script><script src="js/canvas-visual.js"></script><script src="presets/rain.js"></script><script src="presets/forest.js"></script><script src="presets/ocean.js"></script><script src="presets/fire.js"></script><script src="app.js"></script>
+
+  <div id="toast" class="ss-toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
+
+  <div id="modal" class="ss-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="ss-modal__box glass-strong">
+      <button id="modalClose" class="ss-icon-btn ss-icon-btn--sm ss-modal__close" type="button" aria-label="Close dialog" data-i18n-aria="modalClose">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody" class="ss-modal__body"></div>
+      <div id="modalActions" class="ss-modal__actions"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {"imports":{
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
+  }}
+  </script>
+  <script src="../_shared/shell.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -213,8 +213,11 @@ class SoundFX {
         }
         this.noise(0.22, 0.09);
       } else if (ev.type === 'explosion') {
-        this.noise(0.36, 0.17);
-        this.tone(130, 36, 0.28, 'sine', 0.12, 0, 500);
+        // The bigger the hull, the longer and deeper the blast
+        const k = Math.max(0.7, Math.min(2.2, (ev.size || 30) / 30));
+        this.noise(0.3 * k, Math.min(0.24, 0.14 + k * 0.03));
+        this.tone(150 / k, 34, 0.26 * k, 'sine', 0.13, 0, 500);
+        this.tone(2400, 500, 0.05, 'square', 0.025, 0.02, 3000);
       } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
         this.noise(0.55, 0.24);
         this.tone(120, 30, 0.48, 'sine', 0.18, 0, 500);

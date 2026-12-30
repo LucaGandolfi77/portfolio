@@ -1,1272 +1,350 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="it" data-skin="lab">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Space Cadet Pinball - Simple pinball</title>
-    <link rel="stylesheet" href="../../assets/css/tokens.css">
-    <link rel="stylesheet" href="../../assets/css/main.css">
-    <link rel="stylesheet" href="../../assets/css/light-theme.css">
-    <script src="../../assets/js/theme-bootstrap.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>
-        body {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-color: #0a0a14;
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            min-height: 100vh;
-        }
-
-        .navbar {
-            width: 100%;
-            padding: 1rem 2rem;
-            background-color: rgba(0, 0, 0, 0.8);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-sizing: border-box;
-            position: fixed;
-            top: 0;
-            z-index: 1000;
-        }
-
-        .nav-brand {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #fff;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .game-container {
-            margin-top: 60px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            height: calc(100vh - 60px);
-            position: relative;
-        }
-
-        canvas {
-            background: #050814;
-            border: 4px solid #1e3a5f;
-            border-radius: 14px 14px 40px 40px;
-            box-shadow:
-                0 0 35px rgba(0, 212, 255, 0.28),
-                inset 0 0 25px rgba(0, 140, 255, 0.15);
-            max-height: 90vh;
-            max-width: 100%;
-        }
-
-        .ui-layer {
-            position: absolute;
-            top: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 12px;
-            font-family: 'Courier New', monospace;
-            font-weight: bold;
-            text-shadow: 0 0 5px #00d4ff;
-            pointer-events: none;
-            width: 100%;
-            max-width: 500px;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 20px;
-            box-sizing: border-box;
-            z-index: 25;
-        }
-
-        .score-box {
-            background: rgba(5, 12, 28, 0.82);
-            padding: 5px 14px;
-            border: 1px solid #00d4ff;
-            border-radius: 6px;
-            color: #00d4ff;
-            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
-        }
-
-        .mute-btn {
-            pointer-events: auto;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.95rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: background 0.2s, box-shadow 0.2s, color 0.2s;
-        }
-
-        .mute-btn:hover {
-            background: rgba(0, 212, 255, 0.18);
-            box-shadow: 0 0 14px rgba(0, 212, 255, 0.45);
-        }
-
-        .mute-btn.muted {
-            color: #ff5c8a;
-            border-color: #ff5c8a;
-            text-shadow: 0 0 5px rgba(255, 92, 138, 0.6);
-        }
-
-        .controls-hint {
-            position: absolute;
-            bottom: 20px;
-            color: #aaa;
-            font-size: 0.8rem;
-            text-align: center;
-            pointer-events: none;
-        }
-
-        .mobile-controls {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            z-index: 10;
-            touch-action: none;
-        }
-
-        .touch-zone {
-            flex: 1;
-            /* background: rgba(255, 0, 0, 0.1); Debug */ 
-        }
-
-        .plunger-btn {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: rgba(255, 0, 0, 0.3);
-            border: 2px solid rgba(255, 0, 0, 0.6);
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 24px;
-            pointer-events: auto;
-            z-index: 20;
-            user-select: none;
-        }
-        
-        .plunger-btn:active {
-            background: rgba(255, 0, 0, 0.6);
-        }
-
-        #startScreen, #gameOverScreen {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background-color: rgba(0, 0, 0, 0.9);
-            padding: 40px;
-            border: 2px solid #00d4ff;
-            text-align: center;
-            border-radius: 10px;
-            z-index: 30;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            box-shadow: 0 0 50px rgba(0, 212, 255, 0.4);
-        }
-
-        .btn {
-            background: linear-gradient(90deg, #00d4ff, #0099ff);
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            font-size: 1.2rem;
-            cursor: pointer;
-            margin-top: 20px;
-            font-family: 'Segoe UI', sans-serif;
-            font-weight: bold;
-            border-radius: 50px;
-            text-transform: uppercase;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
-        }
-
-        h1 {
-            color: #00d4ff;
-            font-family: 'Courier New', monospace;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            margin-bottom: 10px;
-            text-shadow: 0 0 10px #00d4ff;
-        }
-
-        @media (min-width: 800px) {
-            .mobile-controls { display: none; }
-        }
-    </style>
-    <link rel="manifest" href="./manifest.webmanifest">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Pinball Classic 3D — quattro tavoli pinball in vetro liquido con modelli Blender 3D, fisica Three.js, regole, bonus e mosse uniche: Orbital Cadet, Clockwork Alchemist, Abyssal Pearl e Vinyl Rush. PWA offline.">
+  <title>Pinball Classic 3D — Glass Cabinet</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/pinball-classic/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pinball Classic 3D — Glass Cabinet">
+  <meta property="og:description" content="Four Blender-built 3D pinball tables with unique rules, bonuses and signature moves, wrapped in liquid glass.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/games/pinball-classic/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/games/pinball-classic/assets/og.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pinball Classic 3D">
+  <link rel="stylesheet" href="../../projects/_shared/tokens.css">
+  <link rel="stylesheet" href="../../projects/_shared/base.css">
+  <link rel="stylesheet" href="../../projects/_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-    <nav class="navbar">
-        <a href="../../index.html" class="nav-brand">
-            <i class="fas fa-arrow-left"></i> <span data-i18n="backToHome">Back to Home</span>
-        </a>
-    </nav>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-    <div class="game-container">
-        <canvas id="pinballCanvas"></canvas>
-        
-        <div class="ui-layer">
-            <div class="score-box">SCORE: <span id="score">0</span></div>
-            <button id="muteBtn" class="score-box mute-btn" title="Toggle Sound" aria-label="Toggle Sound">
-                <i class="fas fa-volume-up" id="muteIcon"></i>
-            </button>
-            <div class="score-box">BALLS: <span id="balls">3</span></div>
-        </div>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 8.5a5.5 5.5 0 0 1 3.5-2"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A2.5 2.5 0 0 0 7.5 10M16 6h3v1.5A2.5 2.5 0 0 1 16.5 10M12 13v4M8.5 20h7M10 17h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 1 6.5 18H20"/><path d="M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2.5 5 13.4h5.3L9.8 21.5 18 10.6h-5.4z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-shake" viewBox="0 0 24 24"><path d="M4 12h3M17 12h3M12 4v3M12 17v3M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2h7L17 8.5h3v10H4z"/><circle cx="12" cy="13.5" r="3.2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-flipper" viewBox="0 0 24 24"><path d="M4 16c4.5 0 8-1.5 11-4l2.5 3.5C14 19 8.5 20 4 19z"/><circle cx="5" cy="17.5" r="1.4"/></symbol>
+    <symbol id="i-cannon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="3.5"/><path d="m10.5 13.5 8-8M16 5l3 3M13 17l4 2"/></symbol>
+    <symbol id="i-waves" viewBox="0 0 24 24"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M12 5.5v1.5M12 17v1.5"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9.4" ry="4.5" transform="rotate(-28 12 12)"/></symbol>
+  </svg>
 
-        <div id="startScreen">
-            <h1>SPACE CADET</h1>
-            <p>Mission: Launch the ball and score points!</p>
-            <button class="btn" id="startBtn">START MISSION</button>
-        </div>
+  <header
+    data-project-shell
+    data-title="Pinball Classic 3D"
+    data-id="pinball"
+    data-back="../../games.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
 
-        <div id="gameOverScreen" style="display: none;">
-            <h1>GAME OVER</h1>
-            <p>Final Score: <span id="finalScore">0</span></p>
-            <button class="btn" id="restartBtn">PLAY AGAIN</button>
-        </div>
-
-        <div class="controls-hint">
-            PC: Left/Right Arrows for Flippers, Space/Enter to Launch<br>
-            Mobile: Tap Left/Right side for Flippers, Button to Launch
-        </div>
-
-        <div class="mobile-controls">
-            <div class="touch-zone" id="leftZone"></div>
-            <div class="touch-zone" id="rightZone"></div>
-            <div class="plunger-btn" id="plungerBtn"><i class="fas fa-rocket"></i></div>
-        </div>
+  <div id="app" class="pc" data-view="select">
+    <div class="pc-ambient" aria-hidden="true">
+      <span class="pc-ambient__blob pc-ambient__blob--a"></span>
+      <span class="pc-ambient__blob pc-ambient__blob--b"></span>
+      <span class="pc-ambient__blob pc-ambient__blob--c"></span>
+      <span class="pc-ambient__grain"></span>
     </div>
 
-    <script>
-        // --- Vector Math ---
-        class Vector {
-            constructor(x, y) { this.x = x; this.y = y; }
-            add(v) { return new Vector(this.x + v.x, this.y + v.y); }
-            sub(v) { return new Vector(this.x - v.x, this.y - v.y); }
-            mult(s) { return new Vector(this.x * s, this.y * s); }
-            mag() { return Math.sqrt(this.x * this.x + this.y * this.y); }
-            norm() { let m = this.mag(); return m === 0 ? new Vector(0, 0) : new Vector(this.x / m, this.y / m); }
-            dot(v) { return this.x * v.x + this.y * v.y; }
-            perp() { return new Vector(-this.y, this.x); }
-            dist(v) { return Math.sqrt((this.x - v.x)**2 + (this.y - v.y)**2); }
-        }
-
-        // --- Procedural WebAudio Sound Engine ---
-        const SoundEngine = (() => {
-            let ctx = null;
-            let muted = false;
-            let lastWallTime = 0;
-
-            try {
-                muted = localStorage.getItem('pinball_classic_muted') === '1';
-            } catch (_) {}
-
-            function ensureContext() {
-                if (!ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return null;
-                    ctx = new AudioCtx();
-                }
-                if (ctx.state === 'suspended') {
-                    ctx.resume().catch(() => {});
-                }
-                return ctx;
-            }
-
-            function unlock() {
-                ensureContext();
-            }
-
-            function isMuted() {
-                return muted;
-            }
-
-            function toggleMute() {
-                muted = !muted;
-                try {
-                    localStorage.setItem('pinball_classic_muted', muted ? '1' : '0');
-                } catch (_) {}
-                updateMuteUI();
-                if (!muted) unlock();
-                return muted;
-            }
-
-            function playTone({ type = 'sine', freq = 440, endFreq = null, duration = 0.12, gain = 0.15, delay = 0 }) {
-                if (muted) return;
-                const ac = ensureContext();
-                if (!ac) return;
-                const now = ac.currentTime + delay;
-                const osc = ac.createOscillator();
-                const g = ac.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, now);
-                if (endFreq !== null) {
-                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-                }
-                g.gain.setValueAtTime(0.0001, now);
-                g.gain.linearRampToValueAtTime(gain, now + 0.008);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                osc.connect(g);
-                g.connect(ac.destination);
-                osc.start(now);
-                osc.stop(now + duration + 0.01);
-            }
-
-            function playNoise({ duration = 0.03, filterFreq = 1200, filterType = 'bandpass', gain = 0.12, delay = 0 }) {
-                if (muted) return;
-                const ac = ensureContext();
-                if (!ac) return;
-                const sampleCount = Math.max(1, Math.floor(ac.sampleRate * duration));
-                const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < sampleCount; i++) {
-                    data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
-                }
-                const src = ac.createBufferSource();
-                src.buffer = buffer;
-                const filter = ac.createBiquadFilter();
-                filter.type = filterType;
-                filter.frequency.value = filterFreq;
-                const g = ac.createGain();
-                const now = ac.currentTime + delay;
-                g.gain.setValueAtTime(gain, now);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                src.connect(filter);
-                filter.connect(g);
-                g.connect(ac.destination);
-                src.start(now);
-            }
-
-            return {
-                unlock,
-                isMuted,
-                toggleMute,
-                playLaunch() {
-                    // Spring release + upward sci-fi sweep
-                    playNoise({ duration: 0.07, filterFreq: 900, gain: 0.14 });
-                    playTone({ type: 'triangle', freq: 140, endFreq: 520, duration: 0.22, gain: 0.16 });
-                    playTone({ type: 'sine', freq: 280, endFreq: 760, duration: 0.18, gain: 0.09, delay: 0.04 });
-                },
-                playFlipper() {
-                    // Crisp mechanical solenoid clack
-                    playNoise({ duration: 0.022, filterFreq: 1800, gain: 0.11 });
-                    playTone({ type: 'triangle', freq: 190, endFreq: 68, duration: 0.055, gain: 0.14 });
-                },
-                playBumper(isHigh = false) {
-                    // Resonant ding/boing
-                    const base = isHigh ? 660 : 520;
-                    playTone({ type: 'sine', freq: base, endFreq: base * 1.18, duration: 0.14, gain: 0.16 });
-                    playTone({ type: 'triangle', freq: base * 0.5, endFreq: 140, duration: 0.11, gain: 0.12 });
-                },
-                playSling() {
-                    // Crisp spinner / slingshot chime
-                    playTone({ type: 'sine', freq: 880, endFreq: 1180, duration: 0.09, gain: 0.11 });
-                    playTone({ type: 'triangle', freq: 1320, endFreq: 990, duration: 0.07, gain: 0.06, delay: 0.02 });
-                },
-                playWall() {
-                    // Subtle rate-limited metallic tick
-                    const now = performance.now();
-                    if (now - lastWallTime < 55) return;
-                    lastWallTime = now;
-                    playTone({ type: 'sine', freq: 310, endFreq: 160, duration: 0.025, gain: 0.035 });
-                },
-                playDrain(isFinal = false) {
-                    // Descending power-down tone
-                    playTone({ type: 'sawtooth', freq: 360, endFreq: 85, duration: 0.38, gain: 0.09 });
-                    playTone({ type: 'triangle', freq: 240, endFreq: 65, duration: 0.42, gain: 0.11, delay: 0.04 });
-                    if (isFinal) {
-                        playTone({ type: 'sine', freq: 160, endFreq: 55, duration: 0.5, gain: 0.12, delay: 0.18 });
-                    }
-                },
-                playFanfare() {
-                    // Uplifting Space Cadet milestone arpeggio
-                    const notes = [523.25, 659.25, 783.99, 1046.5];
-                    notes.forEach((f, i) => {
-                        playTone({ type: 'triangle', freq: f, duration: 0.16, gain: 0.11, delay: i * 0.075 });
-                        playTone({ type: 'sine', freq: f * 2, duration: 0.14, gain: 0.045, delay: i * 0.075 });
-                    });
-                }
-            };
-        })();
-
-        function updateMuteUI() {
-            const btn = document.getElementById('muteBtn');
-            const icon = document.getElementById('muteIcon');
-            if (!btn || !icon) return;
-            const muted = SoundEngine.isMuted();
-            btn.classList.toggle('muted', muted);
-            icon.className = muted ? 'fas fa-volume-mute' : 'fas fa-volume-up';
-        }
-
-        // --- Game Constants ---
-        const GRAVITY = 0.25;
-        const FRICTION = 0.99;
-        const RESTITUTION = 0.6; // Bounciness
-        const FLIPPER_SPEED = 0.25;
-        const MAX_FLIPPER_ANGLE = Math.PI / 4;
-        const MILESTONE_STEP = 1000;
-        
-        // --- Game State ---
-        let canvas, ctx;
-        let width, height;
-        let score = 0;
-        let nextMilestone = MILESTONE_STEP;
-        let balls = 3;
-        let gameLoopId;
-        let isGameOver = false;
-        let isPaused = true;
-        let animTime = 0;
-
-        // --- Physics Objects ---
-        let ball = {
-            pos: new Vector(0, 0),
-            vel: new Vector(0, 0),
-            radius: 10,
-            active: false
-        };
-
-        let flippers = {
-            left: {
-                pivot: new Vector(0, 0),
-                length: 80,
-                angle: Math.PI / 6,
-                restAngle: Math.PI / 6,
-                activeAngle: -Math.PI / 6,
-                currentAngle: Math.PI / 6,
-                angularVel: 0,
-                side: 'left'
-            },
-            right: {
-                pivot: new Vector(0, 0),
-                length: 80,
-                angle: Math.PI - Math.PI / 6,
-                restAngle: Math.PI - Math.PI / 6,
-                activeAngle: Math.PI + Math.PI / 6,
-                currentAngle: Math.PI - Math.PI / 6,
-                angularVel: 0,
-                side: 'right'
-            }
-        };
-
-        let obstacles = []; // Bumpers, walls
-        let particles = [];
-        let floatingTexts = [];
-        let ballTrail = [];
-        let stars = [];
-        let rolloverLights = [];
-
-        // --- Input ---
-        let keys = { left: false, right: false, plunger: false };
-
-        // --- Initialization ---
-        window.onload = function() {
-            canvas = document.getElementById('pinballCanvas');
-            ctx = canvas.getContext('2d');
-            
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-
-            // Unlock WebAudio on first user interaction
-            const unlockOnce = () => SoundEngine.unlock();
-            document.addEventListener('keydown', unlockOnce, { passive: true });
-            document.addEventListener('pointerdown', unlockOnce, { passive: true });
-
-            // Controls
-            document.addEventListener('keydown', handleKeyDown);
-            document.addEventListener('keyup', handleKeyUp);
-            
-            // Mobile Controls
-            setupTouchControls();
-
-            updateMuteUI();
-            document.getElementById('muteBtn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                SoundEngine.toggleMute();
-            });
-
-            document.getElementById('startBtn').addEventListener('click', startGame);
-            document.getElementById('restartBtn').addEventListener('click', startGame);
-        };
-
-        function resizeCanvas() {
-            const container = document.querySelector('.game-container');
-            // Aspect ratio roughly 3:4
-            let h = container.clientHeight;
-            let w = h * 0.6;
-            if (w > container.clientWidth) {
-                w = container.clientWidth;
-                h = w / 0.6;
-            }
-            
-            canvas.width = w;
-            canvas.height = h;
-            width = w;
-            height = h;
-
-            initLevel();
-        }
-
-        function setupTouchControls() {
-            const leftZone = document.getElementById('leftZone');
-            const rightZone = document.getElementById('rightZone');
-            const plungerBtn = document.getElementById('plungerBtn');
-
-            const handleTouch = (key, pressed) => (e) => {
-                e.preventDefault();
-                SoundEngine.unlock();
-                if (pressed && !keys[key] && (key === 'left' || key === 'right') && !isPaused && !isGameOver) {
-                    SoundEngine.playFlipper();
-                }
-                keys[key] = pressed;
-                if (key === 'plunger' && pressed && !ball.active && !isGameOver) {
-                    launchBall();
-                }
-            };
-
-            leftZone.addEventListener('touchstart', handleTouch('left', true));
-            leftZone.addEventListener('touchend', handleTouch('left', false));
-            
-            rightZone.addEventListener('touchstart', handleTouch('right', true));
-            rightZone.addEventListener('touchend', handleTouch('right', false));
-            
-            plungerBtn.addEventListener('touchstart', handleTouch('plunger', true));
-            plungerBtn.addEventListener('touchend', handleTouch('plunger', false));
-            plungerBtn.addEventListener('mousedown', handleTouch('plunger', true));
-            plungerBtn.addEventListener('mouseup', handleTouch('plunger', false));
-        }
-
-        function initStars() {
-            stars = [];
-            const count = 65;
-            for (let i = 0; i < count; i++) {
-                stars.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    r: 0.6 + Math.random() * 1.6,
-                    phase: Math.random() * Math.PI * 2,
-                    speed: 0.02 + Math.random() * 0.04,
-                    tint: Math.random() > 0.7 ? '#7ce8ff' : (Math.random() > 0.5 ? '#c6b7ff' : '#ffffff')
-                });
-            }
-        }
-
-        function initLevel() {
-            // Flippers position
-            const flipperY = height * 0.85;
-            const flipperGap = width * 0.18;
-            
-            flippers.left.pivot = new Vector(width / 2 - flipperGap, flipperY);
-            flippers.left.length = width * 0.13;
-            
-            flippers.right.pivot = new Vector(width / 2 + flipperGap, flipperY);
-            flippers.right.length = width * 0.13;
-
-            // Obstacles
-            obstacles = [];
-            
-            const laneX = width * 0.9;
-            const curveRadius = width / 2;
-            
-            // 1. Top Curve (Semi-circle)
-            const steps = 20;
-            for(let i=0; i<steps; i++) {
-                let a1 = Math.PI + (Math.PI * i / steps);
-                let a2 = Math.PI + (Math.PI * (i+1) / steps);
-                let cx = width/2;
-                let cy = width/2;
-                obstacles.push({
-                    type: 'line',
-                    p1: new Vector(cx + Math.cos(a1)*curveRadius, cy + Math.sin(a1)*curveRadius),
-                    p2: new Vector(cx + Math.cos(a2)*curveRadius, cy + Math.sin(a2)*curveRadius)
-                });
-            }
-
-            // 2. Left Wall
-            obstacles.push({ type: 'line', p1: new Vector(0, width/2), p2: new Vector(0, height * 0.75) });
-            obstacles.push({ type: 'line', p1: new Vector(0, height * 0.75), p2: flippers.left.pivot });
-            
-            // 3. Right Wall (Lane Divider)
-            // Starts lower to let ball exit lane
-            obstacles.push({ type: 'line', p1: new Vector(laneX, width * 0.35), p2: new Vector(laneX, height) });
-            
-            // 4. Right Guide (Inside playfield)
-            obstacles.push({ type: 'line', p1: new Vector(laneX, height * 0.75), p2: flippers.right.pivot });
-
-            // 5. Outer Right Wall
-            obstacles.push({ type: 'line', p1: new Vector(width, width/2), p2: new Vector(width, height) });
-
-            // Bumpers
-            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.3, height * 0.35), radius: width * 0.07, score: 100, color: '#ff2a7a', hitFlash: 0 });
-            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.6, height * 0.35), radius: width * 0.07, score: 100, color: '#ff2a7a', hitFlash: 0 });
-            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.45, height * 0.25), radius: width * 0.07, score: 200, color: '#00ffaa', hitFlash: 0 });
-            
-            // Slingshots
-            obstacles.push({ type: 'circle', kind: 'sling', pos: new Vector(width * 0.2, height * 0.65), radius: width * 0.04, score: 50, color: '#ffd43b', hitFlash: 0 });
-            obstacles.push({ type: 'circle', kind: 'sling', pos: new Vector(width * 0.7, height * 0.65), radius: width * 0.04, score: 50, color: '#ffd43b', hitFlash: 0 });
-
-            // Top Target Rollover Lights
-            rolloverLights = [
-                { pos: new Vector(width * 0.30, height * 0.14), radius: width * 0.028, lit: false, cooldown: 0, label: 'C' },
-                { pos: new Vector(width * 0.45, height * 0.12), radius: width * 0.028, lit: false, cooldown: 0, label: 'D' },
-                { pos: new Vector(width * 0.60, height * 0.14), radius: width * 0.028, lit: false, cooldown: 0, label: 'T' }
-            ];
-
-            initStars();
-            resetBall();
-        }
-
-        function resetBall() {
-            ball.pos = new Vector(width * 0.95, height * 0.8);
-            ball.vel = new Vector(0, 0);
-            ball.active = false;
-            ballTrail = [];
-        }
-
-        function startGame() {
-            SoundEngine.unlock();
-            document.getElementById('startScreen').style.display = 'none';
-            document.getElementById('gameOverScreen').style.display = 'none';
-            
-            score = 0;
-            nextMilestone = MILESTONE_STEP;
-            balls = 3;
-            particles = [];
-            floatingTexts = [];
-            updateUI();
-            
-            initLevel();
-            isGameOver = false;
-            isPaused = false;
-            
-            if (gameLoopId) cancelAnimationFrame(gameLoopId);
-            gameLoop();
-        }
-
-        function handleKeyDown(e) {
-            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') {
-                if (!keys.left && !isPaused && !isGameOver) SoundEngine.playFlipper();
-                keys.left = true;
-            }
-            if (e.code === 'ArrowRight' || e.code === 'KeyM') {
-                if (!keys.right && !isPaused && !isGameOver) SoundEngine.playFlipper();
-                keys.right = true;
-            }
-            if (e.code === 'Space' || e.code === 'Enter') {
-                keys.plunger = true;
-                if (!ball.active && !isGameOver && !isPaused) launchBall();
-            }
-        }
-
-        function handleKeyUp(e) {
-            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') keys.left = false;
-            if (e.code === 'ArrowRight' || e.code === 'KeyM') keys.right = false;
-            if (e.code === 'Space' || e.code === 'Enter') keys.plunger = false;
-        }
-
-        function launchBall() {
-            ball.active = true;
-            ball.vel = new Vector(0, -height * 0.035); // Launch force
-            SoundEngine.playLaunch();
-            createExplosion(ball.pos.x, ball.pos.y + 8, '#00d4ff', 14);
-        }
-
-        function update() {
-            animTime += 1;
-            if (isPaused || isGameOver) return;
-
-            // --- Update Flippers ---
-            updateFlipper(flippers.left, keys.left);
-            updateFlipper(flippers.right, keys.right);
-
-            // --- Decay Bumper Hit Flashes ---
-            obstacles.forEach(obs => {
-                if (obs.hitFlash && obs.hitFlash > 0) {
-                    obs.hitFlash = Math.max(0, obs.hitFlash - 0.07);
-                }
-            });
-
-            // --- Update Rollover Cooldowns ---
-            rolloverLights.forEach(light => {
-                if (light.cooldown > 0) light.cooldown--;
-            });
-
-            // --- Update Ball ---
-            if (ball.active) {
-                ballTrail.push({ x: ball.pos.x, y: ball.pos.y });
-                if (ballTrail.length > 12) ballTrail.shift();
-
-                // Gravity
-                ball.vel.y += GRAVITY;
-                ball.vel = ball.vel.mult(FRICTION);
-                ball.pos = ball.pos.add(ball.vel);
-
-                // Collisions
-                checkCollisions();
-                checkRollovers();
-
-                // Check Death
-                if (ball.pos.y > height + 50) {
-                    balls--;
-                    updateUI();
-                    if (balls <= 0) {
-                        SoundEngine.playDrain(true);
-                        gameOver();
-                    } else {
-                        SoundEngine.playDrain(false);
-                        resetBall();
-                    }
-                }
-            }
-
-            // --- Update Particles ---
-            particles.forEach(p => {
-                p.pos = p.pos.add(p.vel);
-                p.vel = p.vel.mult(0.95);
-                p.life--;
-            });
-            particles = particles.filter(p => p.life > 0);
-
-            // --- Update Floating Score Popups ---
-            floatingTexts.forEach(ft => {
-                ft.y -= 0.9;
-                ft.life--;
-            });
-            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
-        }
-
-        function updateFlipper(flipper, isPressed) {
-            const target = isPressed ? flipper.activeAngle : flipper.restAngle;
-            const diff = target - flipper.currentAngle;
-            flipper.currentAngle += diff * FLIPPER_SPEED;
-        }
-
-        function checkRollovers() {
-            rolloverLights.forEach(light => {
-                if (light.cooldown === 0 && ball.pos.dist(light.pos) < ball.radius + light.radius) {
-                    light.cooldown = 35;
-                    if (!light.lit) {
-                        light.lit = true;
-                        addScore(50);
-                        SoundEngine.playSling();
-                        createExplosion(light.pos.x, light.pos.y, '#00e5ff', 8);
-                        addFloatingText(light.pos.x, light.pos.y - 10, '+50', '#00e5ff');
-
-                        if (rolloverLights.every(l => l.lit)) {
-                            addScore(250);
-                            SoundEngine.playFanfare();
-                            addFloatingText(width * 0.45, height * 0.18, 'CADET BONUS +250!', '#ffd43b');
-                            rolloverLights.forEach(l => {
-                                createExplosion(l.pos.x, l.pos.y, '#ffd43b', 12);
-                                l.lit = false;
-                            });
-                        }
-                    } else {
-                        addScore(15);
-                        SoundEngine.playWall();
-                    }
-                }
-            });
-        }
-
-        function checkCollisions() {
-            // 1. Obstacles (Lines and Circles)
-            obstacles.forEach(obs => {
-                if (obs.type === 'circle') {
-                    if (ball.pos.dist(obs.pos) < ball.radius + obs.radius) {
-                        // Bounce
-                        let normal = ball.pos.sub(obs.pos).norm();
-                        ball.vel = ball.vel.sub(normal.mult(2 * ball.vel.dot(normal))).mult(RESTITUTION * 1.5); // Extra bounce from bumpers
-                        ball.pos = obs.pos.add(normal.mult(ball.radius + obs.radius + 1));
-                        
-                        obs.hitFlash = 1;
-                        addScore(obs.score);
-                        createExplosion(obs.pos.x, obs.pos.y, obs.color, obs.kind === 'bumper' ? 14 : 9);
-                        addFloatingText(obs.pos.x, obs.pos.y - obs.radius - 6, '+' + obs.score, obs.color);
-
-                        if (obs.kind === 'sling') {
-                            SoundEngine.playSling();
-                        } else {
-                            SoundEngine.playBumper(obs.score >= 200);
-                        }
-                    }
-                } else if (obs.type === 'line') {
-                    checkLineCollision(obs.p1, obs.p2);
-                }
-            });
-
-            // 2. Flippers
-            checkFlipperCollision(flippers.left);
-            checkFlipperCollision(flippers.right);
-        }
-
-        function checkLineCollision(p1, p2) {
-            let line = p2.sub(p1);
-            let len = line.mag();
-            let lineNorm = line.norm();
-            
-            let toBall = ball.pos.sub(p1);
-            let proj = toBall.dot(lineNorm);
-            
-            if (proj > 0 && proj < len) {
-                let closest = p1.add(lineNorm.mult(proj));
-                let dist = ball.pos.dist(closest);
-                
-                if (dist < ball.radius) {
-                    // Collision
-                    let normal = ball.pos.sub(closest).norm();
-                    ball.vel = ball.vel.sub(normal.mult(2 * ball.vel.dot(normal))).mult(RESTITUTION);
-                    ball.pos = closest.add(normal.mult(ball.radius + 1));
-                    SoundEngine.playWall();
-                }
-            }
-        }
-
-        function checkFlipperCollision(flipper) {
-            let tip = new Vector(
-                flipper.pivot.x + Math.cos(flipper.currentAngle) * flipper.length,
-                flipper.pivot.y + Math.sin(flipper.currentAngle) * flipper.length
-            );
-            
-            // Treat flipper as a line segment
-            let p1 = flipper.pivot;
-            let p2 = tip;
-            
-            let line = p2.sub(p1);
-            let len = line.mag();
-            let lineNorm = line.norm();
-            
-            let toBall = ball.pos.sub(p1);
-            let proj = toBall.dot(lineNorm);
-            
-            if (proj > 0 && proj < len) {
-                let closest = p1.add(lineNorm.mult(proj));
-                let dist = ball.pos.dist(closest);
-                
-                if (dist < ball.radius + 5) { // Slightly thicker collision for flippers
-                    // Collision
-                    let normal = ball.pos.sub(closest).norm();
-                    
-                    let boost = 0;
-                    if (keys[flipper.side]) boost = 5;
-
-                    ball.vel = ball.vel.sub(normal.mult(2 * ball.vel.dot(normal))).mult(RESTITUTION);
-                    ball.vel = ball.vel.add(normal.mult(boost)); // Flipper kick
-                    
-                    ball.pos = closest.add(normal.mult(ball.radius + 6));
-                    if (boost > 0) {
-                        createExplosion(closest.x, closest.y, '#7ce8ff', 6);
-                        SoundEngine.playWall();
-                    }
-                }
-            }
-        }
-
-        function addScore(points) {
-            score += points;
-            if (score >= nextMilestone) {
-                while (score >= nextMilestone) {
-                    nextMilestone += MILESTONE_STEP;
-                }
-                SoundEngine.playFanfare();
-                addFloatingText(width * 0.45, height * 0.46, 'RANK UP!', '#00ffaa');
-            }
-            updateUI();
-        }
-
-        function addFloatingText(x, y, text, color) {
-            floatingTexts.push({ x, y, text, color, life: 36, maxLife: 36 });
-        }
-
-        function createExplosion(x, y, color, count = 12) {
-            for (let i = 0; i < count; i++) {
-                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-                const speed = 1.4 + Math.random() * 3.6;
-                particles.push({
-                    pos: new Vector(x, y),
-                    vel: new Vector(Math.cos(angle) * speed, Math.sin(angle) * speed),
-                    life: 22 + Math.floor(Math.random() * 10),
-                    maxLife: 32,
-                    size: 2 + Math.random() * 2.5,
-                    color: color
-                });
-            }
-        }
-
-        function gameOver() {
-            isGameOver = true;
-            document.getElementById('finalScore').textContent = score;
-            document.getElementById('gameOverScreen').style.display = 'flex';
-        }
-
-        function updateUI() {
-            document.getElementById('score').textContent = score;
-            document.getElementById('balls').textContent = balls;
-        }
-
-        function drawPlayfield() {
-            // Deep space metallic playfield gradient
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-            bgGrad.addColorStop(0, '#070b1e');
-            bgGrad.addColorStop(0.45, '#0d1633');
-            bgGrad.addColorStop(1, '#060a18');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, width, height);
-
-            // Nebula clouds
-            const neb1 = ctx.createRadialGradient(width * 0.28, height * 0.30, 5, width * 0.28, height * 0.30, width * 0.45);
-            neb1.addColorStop(0, 'rgba(0, 180, 255, 0.14)');
-            neb1.addColorStop(0.5, 'rgba(40, 80, 200, 0.06)');
-            neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = neb1;
-            ctx.fillRect(0, 0, width, height);
-
-            const neb2 = ctx.createRadialGradient(width * 0.68, height * 0.52, 5, width * 0.68, height * 0.52, width * 0.4);
-            neb2.addColorStop(0, 'rgba(255, 40, 130, 0.10)');
-            neb2.addColorStop(0.5, 'rgba(130, 40, 200, 0.05)');
-            neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = neb2;
-            ctx.fillRect(0, 0, width, height);
-
-            // Twinkling starfield
-            for (let i = 0; i < stars.length; i++) {
-                const s = stars[i];
-                const alpha = 0.3 + 0.55 * Math.sin(animTime * s.speed + s.phase);
-                ctx.globalAlpha = Math.max(0.15, alpha);
-                ctx.fillStyle = s.tint;
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-
-            // Subtle metallic deck grid & Space Cadet chevron emblem
-            ctx.strokeStyle = 'rgba(0, 212, 255, 0.06)';
-            ctx.lineWidth = 1;
-            const gridStep = Math.max(24, width * 0.1);
-            for (let y = gridStep; y < height; y += gridStep) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(width * 0.9, y);
-                ctx.stroke();
-            }
-
-            // Center Space Cadet mission ring & chevrons
-            const cx = width * 0.45;
-            const cy = height * 0.50;
-            ctx.save();
-            ctx.strokeStyle = 'rgba(0, 212, 255, 0.14)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, width * 0.14, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(cx, cy, width * 0.10, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(255, 42, 122, 0.14)';
-            ctx.stroke();
-
-            // Rank chevrons inside mission ring
-            for (let c = 0; c < 3; c++) {
-                const rankReached = score >= (c + 1) * MILESTONE_STEP;
-                const yOff = cy + 14 - c * 13;
-                ctx.beginPath();
-                ctx.moveTo(cx - 14, yOff + 5);
-                ctx.lineTo(cx, yOff - 5);
-                ctx.lineTo(cx + 14, yOff + 5);
-                ctx.strokeStyle = rankReached ? '#00ffaa' : 'rgba(0, 212, 255, 0.22)';
-                ctx.lineWidth = rankReached ? 3 : 2;
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            // Shooter lane brushed metal track
-            const laneX = width * 0.9;
-            const laneGrad = ctx.createLinearGradient(laneX, 0, width, 0);
-            laneGrad.addColorStop(0, 'rgba(15, 28, 56, 0.8)');
-            laneGrad.addColorStop(0.5, 'rgba(35, 58, 98, 0.65)');
-            laneGrad.addColorStop(1, 'rgba(12, 22, 44, 0.85)');
-            ctx.fillStyle = laneGrad;
-            ctx.fillRect(laneX, width * 0.35, width - laneX, height - width * 0.35);
-
-            // Plunger spring in shooter lane
-            const px = width * 0.95;
-            const pyTop = ball.active ? height * 0.84 : (keys.plunger ? height * 0.87 : height * 0.83);
-            const pyBottom = height * 0.97;
-            ctx.strokeStyle = '#9fb6d6';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            const coils = 6;
-            for (let i = 0; i <= coils; i++) {
-                const t = i / coils;
-                const sy = pyTop + (pyBottom - pyTop) * t;
-                const sx = px + (i % 2 === 0 ? -5 : 5);
-                if (i === 0) ctx.moveTo(px, sy);
-                else ctx.lineTo(sx, sy);
-            }
-            ctx.stroke();
-
-            // Plunger head
-            ctx.fillStyle = '#ff2a7a';
-            ctx.fillRect(px - 7, pyTop - 4, 14, 5);
-        }
-
-        function drawRollovers() {
-            rolloverLights.forEach(light => {
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(light.pos.x, light.pos.y, light.radius, 0, Math.PI * 2);
-                if (light.lit) {
-                    ctx.fillStyle = '#00e5ff';
-                    ctx.shadowBlur = 14;
-                    ctx.shadowColor = '#00e5ff';
-                } else {
-                    ctx.fillStyle = 'rgba(0, 212, 255, 0.14)';
-                }
-                ctx.fill();
-                ctx.strokeStyle = light.lit ? '#ffffff' : 'rgba(0, 212, 255, 0.5)';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = light.lit ? '#041224' : '#7ce8ff';
-                ctx.font = 'bold ' + Math.max(9, Math.round(light.radius * 1.1)) + 'px Courier New, monospace';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(light.label, light.pos.x, light.pos.y + 0.5);
-                ctx.restore();
-            });
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, width, height);
-            drawPlayfield();
-            drawRollovers();
-
-            // Draw Obstacles (Walls & Bumpers)
-            obstacles.forEach(obs => {
-                if (obs.type === 'line') {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.moveTo(obs.p1.x, obs.p1.y);
-                    ctx.lineTo(obs.p2.x, obs.p2.y);
-                    ctx.strokeStyle = '#00d4ff';
-                    ctx.lineWidth = 4;
-                    ctx.lineCap = 'round';
-                    ctx.shadowBlur = 8;
-                    ctx.shadowColor = 'rgba(0, 212, 255, 0.6)';
-                    ctx.stroke();
-
-                    // Metallic inner rail highlight
-                    ctx.shadowBlur = 0;
-                    ctx.strokeStyle = '#bceeff';
-                    ctx.lineWidth = 1.2;
-                    ctx.stroke();
-                    ctx.restore();
-                }
-            });
-
-            obstacles.forEach(obs => {
-                if (obs.type === 'circle') {
-                    const flash = obs.hitFlash || 0;
-                    const drawRadius = obs.radius * (1 + flash * 0.14);
-
-                    // Expanding hit flash ring
-                    if (flash > 0.02) {
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(obs.pos.x, obs.pos.y, obs.radius + (1 - flash) * obs.radius * 1.35, 0, Math.PI * 2);
-                        ctx.strokeStyle = obs.color;
-                        ctx.globalAlpha = flash * 0.85;
-                        ctx.lineWidth = 3 * flash + 1;
-                        ctx.stroke();
-                        ctx.restore();
-                    }
-
-                    // Bumper radial metallic/neon body
-                    ctx.save();
-                    const grad = ctx.createRadialGradient(
-                        obs.pos.x - drawRadius * 0.25,
-                        obs.pos.y - drawRadius * 0.25,
-                        drawRadius * 0.1,
-                        obs.pos.x,
-                        obs.pos.y,
-                        drawRadius
-                    );
-                    grad.addColorStop(0, '#ffffff');
-                    grad.addColorStop(0.35, obs.color);
-                    grad.addColorStop(1, '#120824');
-
-                    ctx.shadowBlur = 14 + flash * 18;
-                    ctx.shadowColor = obs.color;
-                    ctx.beginPath();
-                    ctx.arc(obs.pos.x, obs.pos.y, drawRadius, 0, Math.PI * 2);
-                    ctx.fillStyle = grad;
-                    ctx.fill();
-
-                    ctx.shadowBlur = 0;
-                    ctx.strokeStyle = flash > 0.3 ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-
-                    // Inner ring
-                    ctx.beginPath();
-                    ctx.arc(obs.pos.x, obs.pos.y, drawRadius * 0.55, 0, Math.PI * 2);
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-                    ctx.lineWidth = 1.5;
-                    ctx.stroke();
-                    ctx.restore();
-                }
-            });
-
-            // Draw Flippers
-            drawFlipper(flippers.left);
-            drawFlipper(flippers.right);
-
-            // Draw Ball Trail
-            for (let i = 0; i < ballTrail.length; i++) {
-                const t = ballTrail[i];
-                const ratio = (i + 1) / ballTrail.length;
-                ctx.beginPath();
-                ctx.arc(t.x, t.y, ball.radius * ratio * 0.72, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(0, 212, 255, ' + (ratio * 0.24).toFixed(3) + ')';
-                ctx.fill();
-            }
-
-            // Draw Ball (Chrome metallic sphere)
-            if (ball.active || !isGameOver) {
-                ctx.save();
-                ctx.shadowBlur = 12;
-                ctx.shadowColor = 'rgba(140, 230, 255, 0.75)';
-                const ballGrad = ctx.createRadialGradient(
-                    ball.pos.x - ball.radius * 0.32,
-                    ball.pos.y - ball.radius * 0.32,
-                    ball.radius * 0.12,
-                    ball.pos.x,
-                    ball.pos.y,
-                    ball.radius
-                );
-                ballGrad.addColorStop(0, '#ffffff');
-                ballGrad.addColorStop(0.45, '#cfd9e8');
-                ballGrad.addColorStop(0.85, '#6882a6');
-                ballGrad.addColorStop(1, '#25354d');
-
-                ctx.beginPath();
-                ctx.arc(ball.pos.x, ball.pos.y, ball.radius, 0, Math.PI * 2);
-                ctx.fillStyle = ballGrad;
-                ctx.fill();
-                ctx.restore();
-            }
-
-            // Draw Sparkle Particles
-            particles.forEach(p => {
-                ctx.save();
-                ctx.fillStyle = p.color;
-                ctx.globalAlpha = Math.max(0, p.life / (p.maxLife || 25));
-                ctx.beginPath();
-                ctx.arc(p.pos.x, p.pos.y, p.size || 2.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // Draw Floating Score Popups
-            floatingTexts.forEach(ft => {
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-                ctx.fillStyle = ft.color;
-                ctx.font = 'bold 13px Courier New, monospace';
-                ctx.textAlign = 'center';
-                ctx.shadowBlur = 6;
-                ctx.shadowColor = ft.color;
-                ctx.fillText(ft.text, ft.x, ft.y);
-                ctx.restore();
-            });
-        }
-
-        function drawFlipper(flipper) {
-            const len = flipper.length;
-            const rPivot = 7.5;
-            const rTip = 4.2;
-            const active = keys[flipper.side];
-
-            ctx.save();
-            ctx.translate(flipper.pivot.x, flipper.pivot.y);
-            ctx.rotate(flipper.currentAngle);
-
-            if (active) {
-                ctx.shadowBlur = 14;
-                ctx.shadowColor = '#ff2a7a';
-            }
-
-            // Tapered flipper body
-            const bodyGrad = ctx.createLinearGradient(0, -rPivot, 0, rPivot);
-            bodyGrad.addColorStop(0, '#ff85b3');
-            bodyGrad.addColorStop(0.45, '#ff1e6e');
-            bodyGrad.addColorStop(1, '#7a0935');
-
-            ctx.beginPath();
-            ctx.arc(0, 0, rPivot, Math.PI * 0.5, Math.PI * 1.5);
-            ctx.lineTo(len, -rTip);
-            ctx.arc(len, 0, rTip, -Math.PI * 0.5, Math.PI * 0.5);
-            ctx.lineTo(0, rPivot);
-            ctx.closePath();
-
-            ctx.fillStyle = bodyGrad;
-            ctx.fill();
-
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = '#e6f4ff';
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-
-            // Top specular bevel
-            ctx.beginPath();
-            ctx.moveTo(2, -rPivot * 0.55);
-            ctx.lineTo(len - 2, -rTip * 0.45);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Metallic pivot cap
-            ctx.beginPath();
-            ctx.arc(0, 0, rPivot * 0.52, 0, Math.PI * 2);
-            ctx.fillStyle = '#d8e6f8';
-            ctx.fill();
-            ctx.strokeStyle = '#2c3e55';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            ctx.restore();
-        }
-
-        function gameLoop() {
-            update();
-            draw();
-            gameLoopId = requestAnimationFrame(gameLoop);
-        }
-    </script>
-    <script src="../../top_buttons.js"></script>
-    <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+    <header class="pc-top glass js-refract">
+      <div class="pc-brand">
+        <span class="pc-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-ball"/></svg></span>
+        <div class="pc-brand__text">
+          <h1 class="pc-title" data-i18n="title">Pinball Classic 3D</h1>
+          <p class="pc-tagline" data-i18n="tagline">Quattro tavoli · vetro liquido · Blender 3D</p>
+        </div>
+      </div>
+      <div class="pc-top__actions">
+        <button id="soundBtn" class="pc-icon-btn" type="button" aria-label="Audio" aria-pressed="true" title="Audio">
+          <svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="pc-main">
+      <section id="selectView" class="pc-select" aria-labelledby="heroTitle">
+        <div class="pc-hero glass js-refract">
+          <div class="pc-hero__orb" aria-hidden="true">
+            <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="pcCore" cx="50%" cy="42%" r="58%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,.22)"/>
+                  <stop offset="55%" stop-color="rgba(255,255,255,.05)"/>
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="82" fill="url(#pcCore)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+              <g class="pc-orb__spin">
+                <circle class="pc-orb__track" cx="130" cy="130" r="112"/>
+                <circle class="pc-orb__track pc-orb__track--dash" cx="130" cy="130" r="99"/>
+                <circle class="pc-orb__dot" cx="130" cy="18" r="4"/>
+              </g>
+              <g class="pc-orb__ball">
+                <circle class="pc-orb__ball-ring" cx="130" cy="130" r="58"/>
+                <circle class="pc-orb__ball-core" cx="130" cy="130" r="26"/>
+                <path class="pc-orb__flipL" d="M64 166c22 4 38 1 52-9" />
+                <path class="pc-orb__flipR" d="M196 166c-22 4-38 1-52-9" />
+              </g>
+            </svg>
+          </div>
+          <p class="pc-eyebrow" data-i18n="heroEyebrow">Glass Cabinet · 3D</p>
+          <h2 id="heroTitle" class="pc-hero-title" data-i18n="heroTitle">Scegli il tuo tavolo</h2>
+          <p class="pc-lead" data-i18n="heroLead">Quattro cabinet 3D, ognuno con regole, bonus e mossa distintiva. Campi costruiti in Blender, fisica Three.js e vetro liquido attorno a ogni flipper.</p>
+          <ul class="pc-hero__chips" aria-label="Pinball Classic 3D">
+            <li data-i18n="heroChip1">Blender 5.3 · GLB</li>
+            <li data-i18n="heroChip2">Three.js · WebAudio</li>
+            <li data-i18n="heroChip3">4 tables · offline PWA</li>
+          </ul>
+        </div>
+
+        <div class="pc-arcade">
+          <section class="pc-preview glass" aria-label="Anteprima 3D del tavolo" data-i18n-aria="previewAria">
+            <canvas id="previewCanvas" class="pc-canvas" aria-hidden="true"></canvas>
+            <div id="previewLoading" class="pc-preview__loading">
+              <span class="pc-spinner" aria-hidden="true"></span>
+              <p data-i18n="loadingModel">Caricamento tavolo 3D…</p>
+            </div>
+            <p id="previewFallback" class="pc-fallback" data-i18n="webglFallback" hidden>WebGL 2 non disponibile: il cabinet 3D non può essere mostrato.</p>
+            <div class="pc-preview__caption">
+              <span class="pc-chip" id="previewDifficulty"></span>
+              <span class="pc-chip pc-chip--gold" id="previewBest"></span>
+            </div>
+          </section>
+
+          <aside class="pc-info glass" aria-labelledby="tableName">
+            <p class="pc-eyebrow" id="tableFamily" data-i18n="tableFamily">Blender 3D table</p>
+            <h3 id="tableName" class="pc-info__title">Orbital Cadet</h3>
+            <p id="tableTagline" class="pc-info__tag"></p>
+
+            <div class="pc-move">
+              <span class="pc-move__icon" aria-hidden="true"><svg class="ico"><use id="moveIconUse" href="#i-bolt"/></svg></span>
+              <div>
+                <small data-i18n="uniqueMoves">Mossa distintiva</small>
+                <strong id="tableMoveName"></strong>
+                <p id="tableMoveDesc"></p>
+              </div>
+            </div>
+
+            <div class="pc-missions-preview">
+              <h4 data-i18n="missionsTitle">Missioni</h4>
+              <ul id="tableMissions"></ul>
+            </div>
+
+            <div class="pc-info__actions">
+              <button id="playBtn" class="pc-btn pc-btn--primary" type="button">
+                <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="playBtn">Gioca</span>
+              </button>
+              <button id="circuitBtn" class="pc-btn" type="button">
+                <svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span data-i18n="circuitBtn">Grand Circuit</span>
+              </button>
+              <button id="rulesBtn" class="pc-btn pc-btn--ghost" type="button">
+                <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="rulesBtn">Come si gioca</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <section class="pc-tables-strip" aria-label="Tavoli" data-i18n-aria="tableSelectAria">
+          <div id="tableList" class="pc-tables" role="group" aria-label="Tavoli" data-i18n-aria="tableSelectAria"></div>
+        </section>
+      </section>
+
+      <section id="gameView" class="pc-game" hidden>
+        <div class="pc-hud glass">
+          <div class="pc-hud__score">
+            <small data-i18n="scoreLabel">Punti</small>
+            <strong id="hudScore">0</strong>
+          </div>
+          <div class="pc-hud__stats">
+            <span class="pc-hud__pill pc-hud__pill--gold" id="hudMultiplier">×1</span>
+            <span class="pc-hud__pill" id="hudBalls">●●●</span>
+            <span class="pc-hud__pill pc-hud__pill--mint" id="hudBallSave" hidden></span>
+          </div>
+          <div id="hudWidget" class="pc-hud__widget"></div>
+          <div class="pc-hud__actions">
+            <button id="pauseBtn" class="pc-icon-btn pc-icon-btn--sm" type="button" aria-label="Pausa" data-i18n-aria="pauseBtn" title="Pausa" data-i18n-title="pauseBtn">
+              <svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg>
+            </button>
+            <button id="gameRulesBtn" class="pc-icon-btn pc-icon-btn--sm" type="button" aria-label="Regole" data-i18n-aria="rulesBtnShort" title="Regole" data-i18n-title="rulesBtnShort">
+              <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+            </button>
+            <button id="changeTableBtn" class="pc-icon-btn pc-icon-btn--sm" type="button" aria-label="Cambia tavolo" data-i18n-aria="changeTableBtn" title="Cambia tavolo" data-i18n-title="changeTableBtn">
+              <svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="pc-stage glass" id="stageWrap">
+          <canvas id="gameCanvas" class="pc-canvas" tabindex="0" aria-label="3D pinball table" data-i18n-aria="webglCanvasAria"></canvas>
+          <div id="gameLoading" class="pc-stage__loading" hidden>
+            <span class="pc-spinner" aria-hidden="true"></span>
+            <p data-i18n="loadingModel">Caricamento tavolo 3D…</p>
+          </div>
+          <div id="gameFallback" class="pc-fallback pc-fallback--stage" data-i18n="webglFallback" hidden>WebGL 2 non disponibile: il cabinet 3D non può essere mostrato.</div>
+          <div id="banner" class="pc-banner" role="status" aria-live="polite" hidden></div>
+          <div id="floats" class="pc-floats" aria-hidden="true"></div>
+          <div id="tableBadge" class="pc-table-badge"></div>
+          <p class="pc-stage__hint" id="launchHint" data-i18n="launchHint">Tieni premuto per caricare, rilascia per lanciare</p>
+        </div>
+
+        <div class="pc-dock glass" role="group" aria-label="Comandi" data-i18n-aria="controlsTitle">
+          <button id="flipL" class="pc-flipper-btn" type="button" aria-label="Left flipper" data-i18n-aria="flipLeft">
+            <svg class="ico" aria-hidden="true"><use href="#i-flipper"/></svg>
+            <span>←</span>
+          </button>
+          <div class="pc-dock__center">
+            <button id="launchBtn" class="pc-launch-btn" type="button">
+              <span class="pc-launch-btn__ring" aria-hidden="true"><i id="launchFill"></i></span>
+              <span class="pc-launch-btn__icon" aria-hidden="true"><svg class="ico"><use id="launchIconUse" href="#i-up"/></svg></span>
+              <span id="launchBtnLabel" data-i18n="launchBtn">Lancia</span>
+            </button>
+            <button id="moveBtn" class="pc-move-btn" type="button" aria-label="Mossa" data-i18n-aria="moveBtn">
+              <svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg>
+              <span id="moveBtnLabel" data-i18n="moveBtn">Mossa</span>
+              <span class="pc-move-pips" id="movePips" aria-hidden="true"></span>
+            </button>
+            <button id="nudgeBtn" class="pc-dock__small" type="button" aria-label="Spinta" data-i18n-aria="nudgeBtn" title="Spinta" data-i18n-title="nudgeBtn">
+              <svg class="ico" aria-hidden="true"><use href="#i-shake"/></svg>
+            </button>
+          </div>
+          <button id="flipR" class="pc-flipper-btn" type="button" aria-label="Right flipper" data-i18n-aria="flipRight">
+            <span>→</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-flipper"/></svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pc-footer">
+      <p data-i18n="footer">Punteggi e missioni restano su questo dispositivo.</p>
+      <p class="pc-privacy" data-i18n="privacyNote">Nessun account, nessun tracciamento, nessun font esterno. Modelli Blender e Three.js sono inclusi localmente.</p>
+    </footer>
+  </div>
+
+  <div id="pauseModal" class="pc-modal" hidden>
+    <div class="pc-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <button class="pc-icon-btn pc-modal__close" type="button" data-close-modal aria-label="Chiudi" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="pauseTitle" data-i18n="pausedTitle">Pausa</h2>
+      <p class="pc-modal__lead" data-i18n="pausedText">La partita è in pausa. Prendi fiato.</p>
+      <div class="pc-settings">
+        <label class="pc-field" for="qualitySelect"><span data-i18n="qualityLabel">Qualità</span>
+          <select id="qualitySelect" class="pc-input">
+            <option value="high" data-i18n="qualityHigh">Alta</option>
+            <option value="balanced" data-i18n="qualityBalanced">Equilibrata</option>
+            <option value="low" data-i18n="qualityLow">Bassa</option>
+          </select>
+        </label>
+        <label class="pc-field" for="cameraSelect"><span data-i18n="cameraLabel">Camera</span>
+          <select id="cameraSelect" class="pc-input">
+            <option value="classic" data-i18n="cameraClassic">Classica</option>
+            <option value="cabinet" data-i18n="cameraCabinet">Cabinet</option>
+            <option value="close" data-i18n="cameraClose">Close-up</option>
+          </select>
+        </label>
+        <label class="pc-switch" for="soundCheck">
+          <input id="soundCheck" type="checkbox">
+          <span class="pc-switch__track" aria-hidden="true"></span>
+          <span data-i18n="soundLabel">Audio</span>
+        </label>
+        <label class="pc-switch" for="motionCheck">
+          <input id="motionCheck" type="checkbox">
+          <span class="pc-switch__track" aria-hidden="true"></span>
+          <span data-i18n="motionLabel">Reduced motion</span>
+        </label>
+      </div>
+      <div class="pc-modal__actions">
+        <button id="resumeBtn" class="pc-btn pc-btn--primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="resumeBtn">Riprendi</span></button>
+        <button id="restartBtn" class="pc-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span data-i18n="restartBtn">Ricomincia</span></button>
+        <button id="pauseChangeTable" class="pc-btn pc-btn--ghost" type="button"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg><span data-i18n="changeTableBtn">Cambia tavolo</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="pc-modal" hidden>
+    <div class="pc-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <button class="pc-icon-btn pc-modal__close" type="button" data-close-modal aria-label="Chiudi" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="pc-eyebrow" data-i18n="rulesBtnShort">Regole</p>
+      <h2 id="rulesTitle">Orbital Cadet</h2>
+      <div id="rulesBody" class="pc-rules"></div>
+    </div>
+  </div>
+
+  <div id="gameOverModal" class="pc-modal" hidden>
+    <div class="pc-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <p class="pc-eyebrow" id="gameOverEyebrow"></p>
+      <h2 id="gameOverTitle" data-i18n="gameOverTitle">Game Over</h2>
+      <p id="newRecordBadge" class="pc-record-badge" data-i18n="newRecord" hidden>Nuovo record!</p>
+      <div class="pc-final">
+        <small data-i18n="finalScore">Punteggio finale</small>
+        <strong id="finalScore">0</strong>
+      </div>
+      <div id="gameOverMissions" class="pc-rules"></div>
+      <div class="pc-modal__actions">
+        <button id="playAgainBtn" class="pc-btn pc-btn--primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span data-i18n="playAgain">Gioca ancora</span></button>
+        <button id="gameOverTablesBtn" class="pc-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg><span data-i18n="backToTables">Torna ai tavoli</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="circuitModal" class="pc-modal" hidden>
+    <div class="pc-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="circuitTitle">
+      <button class="pc-icon-btn pc-modal__close" type="button" data-close-modal aria-label="Chiudi" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="pc-eyebrow" data-i18n="heroEyebrow">Glass Cabinet · 3D</p>
+      <h2 id="circuitTitle" data-i18n="circuitTitle">Grand Circuit</h2>
+      <p class="pc-modal__lead" data-i18n="circuitLead">Quattro tavoli, tre palline ciascuno. I punti si sommano in un’unica cavalcata.</p>
+      <div id="circuitList" class="pc-circuit-list"></div>
+      <div class="pc-modal__actions">
+        <button id="circuitStartBtn" class="pc-btn pc-btn--primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span data-i18n="circuitStart">Inizia il circuito</span></button>
+        <button class="pc-btn pc-btn--ghost" type="button" data-close-modal><span data-i18n="close">Chiudi</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="pc-toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+  </div>
+
+  <script src="../../projects/_shared/shell.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

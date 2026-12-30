@@ -31,6 +31,8 @@ export class UI {
   task(pair, help, extra) { return this.dock('', el('p', { cls: 'line' }, this.t(pair)), extra, el('div', { cls: 'row' }, el('span'), help && el('button', { type: 'button', cls: 'more', 'data-help': true, on: help }, this.t('help')))); }
   /* ---------- small things ---------- */
   toast(pair, ms = 2600) { const t = $('#toast'); t.textContent = this.t(pair); t.onclick = null; t.style.pointerEvents = ''; t.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('on'), ms); }
+  /** The next place is taking its time to arrive. */
+  slow() { const p = $('#veil p'); if ($('#veil').classList.contains('on')) p.append(el('small', { cls: 'slow' }, this.t('loading'))); }
   async veil(text, fn, ms = 0, small) { const v = $('#veil'), p = v.firstElementChild; p.replaceChildren(text ? this.t(text) : '', small ? el('small', {}, this.t(small)) : ''); v.classList.add('on'); await this.app.wait(420); await fn?.(); await this.app.wait(ms); v.classList.remove('on'); await this.app.wait(200); }
   sheet(title, ...kids) { $('#sheettitle').textContent = this.t(title); $('#body').replaceChildren(...kids.flat(Infinity).filter(Boolean)); $('#sheet').hidden = false; $('#body').scrollTop = 0; this.back = document.activeElement; $('#body').focus({ preventScroll: true }); this.app.audio?.play('page'); }
   close() { if ($('#sheet').hidden) return; $('#sheet').hidden = true; this.back?.focus?.({ preventScroll: true }); this.onclose?.(); }

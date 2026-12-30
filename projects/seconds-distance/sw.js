@@ -1,22 +1,106 @@
 // versioning:start
 const __VERSIONED_APP_ID = "seconds-distance";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["seconds-distance-"];
 // versioning:end
 
-/* Service Worker — seconds-distance-pwa-v1 */
+/* ===================================================
+   Seconds Distance — Service Worker
+   Network-first per la shell con fallback alla copia in cache;
+   intercetta solo le risorse di questa PWA.
+   =================================================== */
+'use strict';
 const CACHE = __VERSIONED_CACHE_NAME;
-const ASSETS = [
+const BASE = new URL('./', self.location.href).href;
+const STATIC = [
   './index.html',
+  './css/app.css',
+  './js/app.js',
+  './js/i18n.js',
+  './js/time-logic.js',
+  './js/glass.js',
   './manifest.webmanifest',
-  '../../top_buttons.js'
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/og-image.png',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
 ];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE.split('-').slice(0, -1).join('-') + '-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request))); });
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(STATIC.map((path) => new URL(path, BASE).href)))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key !== CACHE && key.startsWith(`${__VERSIONED_APP_ID}--`))
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+  const scopePath = new URL('.', BASE).pathname;
+  if (!url.pathname.startsWith(scopePath) && !url.pathname.startsWith('/projects/_shared/')) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(req))
+          || (await caches.match(new URL('./index.html', BASE).href))
+          || Response.error())
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.destination === 'document') {
+          const fallback = await caches.match(new URL('./index.html', BASE).href);
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      })
+  );
+});
 
 // versioning:cleanup
 self.addEventListener("activate", (event) => {

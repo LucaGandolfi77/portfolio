@@ -2,6 +2,32 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- **Prism Atelier**: rifacimento completo di `index.html` e `css/app.css` con palette porcellana/notte, carta calda al centro, vetro a tre livelli, font Inter locale, chip di stato e layout a tre colonne rivisto.
+- **Color Atelier Mk II** in Blender 5.3: 92 nodi e 44 materiali con 9 pozzetti (`PaintWell_0…8`), 12 sfere cromatiche (`ColorRingBead_0…11`), piastrella istoriata con 7 celle (`TileCell_0…6`), pennelli, matita, barattolo, tessere e gocce; GLB da ~1,4 MB.
+- Nuovi render: hero 1200×1500, OG 1200×630, 4 still 720×900, 3 dettagli 640×640 e 36 frame turntable 480×600; icone PWA e OG PNG rigenerate.
+- **Viewer Three.js** locale (`js/viewer3d.js` + GLTFLoader/BufferGeometryUtils vendorizzati): GLB dal vivo, orbita con drag/frecce, rotazione automatica, ricolorazione in tempo reale di pozzetti, sfere, celle e punte dei pennelli in base a palette e colore attivo; stati luce `idle`/`active`/`saved`/`error`.
+- **Pipetta** come sesto strumento per prelevare un colore dalla tela.
+- **Autosalvataggio dell’opera** in IndexedDB (`js/autosave.js`): salva canvas PNG, template o foto sorgente, modalità foto e stato; ripristino al reload con chip “Salvato in locale”.
+- Test Node per autosave e asset GLB nominati; test Playwright per pipetta, autosave di disegno e foto, viewer 3D/fallback.
+
+### Changed
+
+- Layout desktop: scena e strumenti a sinistra, cavalletto su carta porcellana al centro, libreria a destra; su mobile canvas per primo, poi strumenti, libreria e scena.
+- Strumenti a griglia 3×2, pozzetti colore circolari in vetro, pulsanti hero e azioni ridisegnati; copy EN/IT aggiornato.
+- Manifest, theme-color, icona SVG, README, catalogo e versione `0.3.0`.
+- Service worker: precache di shell, moduli, font, still e dettagli; Three.js, viewer, GLB e turntable vengono messi in cache al primo uso.
+
+### Fixed
+
+- Il lavoro pittorico non si perde più al reload: viene ripristinato con template/foto e modalità correnti.
+- Il GLB non è più un asset statico: gerarchia e materiali sono pilotati dal viewer con nomi stabili.
+- Il caricamento 3D è differito e i renderer software usano automaticamente il turntable pre-renderizzato, senza bloccare l’avvio.
+- Contrasto, target touch e leggibilità migliorati su tema chiaro e mobile; ridotto il blur su schermi piccoli e rispettato `prefers-reduced-motion`.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

@@ -7,6 +7,7 @@
 import { detectLang, initLang, getLang, t, applyStatic } from './i18n.js';
 import { initGlass } from './glass.js';
 import { createStage, stillFor } from './stage.js';
+import { createDemoMix, DEMO_SAMPLE_RATE } from './demo.js';
 
 const Project = window.AudioProject;
 const AudioEngine = window.AudioEngine;
@@ -38,6 +39,7 @@ const el = {
   dropZone: $('#dropZone'),
   emptyImportBtn: $('#emptyImportBtn'),
   emptyOpenBtn: $('#emptyOpenBtn'),
+  emptyDemoBtn: $('#emptyDemoBtn'),
   editor: $('#editor'),
   btnNew: $('#btnNew'),
   btnOpen: $('#btnOpen'),
@@ -134,7 +136,8 @@ const state = {
   modalLastFocus: null,
   dragDepth: 0,
   resizeTimer: 0,
-  sliderUid: 0
+  sliderUid: 0,
+  analyserBuf: null
 };
 
 let stage = null;
@@ -381,6 +384,7 @@ function syncDeck() {
         ? 'playing'
         : 'idle';
   state.deckState = next;
+  stage?.setState(next);
   if (el.deckModel) {
     const src = stillFor(next);
     if (el.deckModel.getAttribute('src') !== src) el.deckModel.setAttribute('src', src);
@@ -436,11 +440,13 @@ function updateEmptyState() {
   if (el.emptyState) el.emptyState.hidden = !empty;
   if (el.editor) el.editor.hidden = empty;
   if (el.app) el.app.dataset.state = empty ? 'empty' : state.deckState;
+  stage?.setActive(empty && !document.hidden);
+  if (!empty) stage?.setEnergy(0);
 }
 
 function updateDocumentTitle() {
   const name = String(state.project.name || '').trim();
-  document.title = name ? `${name} — Audio Editor` : 'Audio Editor — Liquid Glass Studio · Luca Gandolfi';
+  document.title = name ? `${name} — Audio Editor` : 'Audio Editor — Prism Studio · Luca Gandolfi';
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1072,6 +1078,7 @@ function pause() {
   stopLive();
   state.playing = false;
   cancelAnimationFrame(state.raf);
+  stage?.setEnergy(0);
   updateTimeDisplay();
   updateOverlays();
   updateUi();
@@ -1115,6 +1122,20 @@ function tick() {
   }
   updateTimeDisplay();
   updateOverlays();
+  const analyser = state.graph?.nodes?.analyser;
+  if (analyser && stage?.setEnergy) {
+    if (!state.analyserBuf || state.analyserBuf.length !== analyser.frequencyBinCount) {
+      state.analyserBuf = new Uint8Array(analyser.frequencyBinCount);
+    }
+    try {
+      analyser.getByteFrequencyData(state.analyserBuf);
+      const n = Math.min(28, state.analyserBuf.length);
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += state.analyserBuf[i];
+      const level = Math.min(1, (sum / (n * 255)) * 1.45);
+      stage.setEnergy(level);
+    } catch (err) { /* analyser may be unavailable */ }
+  }
   state.raf = requestAnimationFrame(tick);
 }
 
@@ -1351,6 +1372,82 @@ async function importFiles(fileList) {
         toast(added === 1 ? t('importedOne') : t('importedMany', { n: added }));
       }
     }
+  } finally {
+    state.importing = false;
+    updateUi();
+  }
+}
+
+/* Deterministic three-track demo mix; keeps the empty state one click away from a real session. */
+async function loadDemo() {
+  if (state.importing || state.exporting) return;
+  let ctx;
+  try {
+    ctx = getCtx();
+    if (ctx.state === 'suspended') await ctx.resume();
+  } catch (err) {
+    toast(t('audioUnsupported'));
+    return;
+  }
+  state.importing = true;
+  updateUi();
+  try {
+    if (state.playing) pause();
+    clearTimeout(state.saveTimer);
+    state.saveTimer = 0;
+    const mix = createDemoMix();
+    const project = Project.createProject();
+    project.name = t('demoProjectName');
+    const assets = new Map();
+    let firstTrackId = null;
+    for (const spec of mix) {
+      const frames = spec.channels[0].length;
+      const buffer = ctx.createBuffer(spec.channels.length, frames, DEMO_SAMPLE_RATE);
+      for (let c = 0; c < spec.channels.length; c++) buffer.copyToChannel(spec.channels[c], c);
+      const blob = Wav.encodeWavBlob(spec.channels, buffer.sampleRate, 16, 'audio/wav');
+      const id = 'asset_demo_' + spec.id;
+      const asset = {
+        id, name: spec.name + '.wav', mime: 'audio/wav', size: blob.size,
+        duration: buffer.duration, sampleRate: buffer.sampleRate,
+        channels: buffer.numberOfChannels, buffer, blob
+      };
+      assets.set(id, asset);
+      try { await Store.saveAsset(id, blob); } catch (err) { /* storage may be unavailable */ }
+      const track = Project.createTrack(project, spec.name);
+      Object.assign(track, {
+        volume: spec.volume, pan: spec.pan, low: spec.low, mid: spec.mid, high: spec.high,
+        hp: spec.hp, lp: spec.lp, reverb: spec.reverb, color: spec.color
+      });
+      if (!firstTrackId) firstTrackId = track.id;
+      const clip = Project.defaultClip(project, id, {
+        name: spec.name, offset: 0, trimStart: 0, trimEnd: buffer.duration,
+        fadeIn: spec.fadeIn, fadeOut: spec.fadeOut
+      });
+      Project.addClip(project, track.id, clip);
+    }
+    state.project = project;
+    state.assets = assets;
+    state.processed = new Map();
+    state.envelopeCache = new Map();
+    state.selectedClipId = null;
+    state.selectedTrackId = firstTrackId;
+    state.playhead = 0;
+    state.region = null;
+    state.undoStack = [];
+    state.redoStack = [];
+    el.projectName.value = project.name;
+    el.snapToggle.checked = project.snap;
+    el.timeDisplay.textContent = formatTime(0);
+    try { await Store.pruneAssets([...assets.keys()]); } catch (err) { /* ignore */ }
+    try { await Store.saveProject(Project.serialize(project, [...assets.values()].map(metaOfAsset))); setSaveState('saved'); } catch (err) { setSaveState('error'); }
+    updateEmptyState();
+    renderAll();
+    syncDeck();
+    updateDocumentTitle();
+    toast(t('demoLoaded'));
+  } catch (err) {
+    console.error('demo failed', err);
+    toast(t('demoFailed'));
   } finally {
     state.importing = false;
     updateUi();
@@ -2056,6 +2153,7 @@ function bindEvents() {
   $('#btnRedo').addEventListener('click', () => { redo(); });
   $('#btnImport').addEventListener('click', () => el.fileInput.click());
   if (el.emptyImportBtn) el.emptyImportBtn.addEventListener('click', () => el.fileInput.click());
+  if (el.emptyDemoBtn) el.emptyDemoBtn.addEventListener('click', () => { loadDemo(); });
 
   el.fileInput.addEventListener('change', () => {
     const files = Array.from(el.fileInput.files || []);
@@ -2302,6 +2400,7 @@ async function init() {
       graph: Boolean(state.graph)
     }),
     stage: () => stage,
+    loadDemo,
     importFiles,
     play,
     pause,

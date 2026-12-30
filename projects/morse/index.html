@@ -1,118 +1,225 @@
 <!doctype html>
 <html lang="en" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a1628">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="Morse Studio — convert text to Morse and back, listen to transmissions, export WAV and learn the code with flashcards and dictation.">
-<title>Morse Studio — transmit, decode, learn</title>
-<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/morse/index.html">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="../_shared/tokens.css">
-<link rel="stylesheet" href="../_shared/base.css">
-<link rel="stylesheet" href="../_shared/shell.css">
-<link rel="stylesheet" href="css/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Morse Studio — convert text to Morse and back, listen to transmissions, export WAV and learn the code with flashcards, dictation and speed challenges in a liquid-glass interface.">
+  <title>Morse Studio — transmit, decode, learn</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/morse/index.html">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Morse Studio">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
-<header data-project-shell data-title="Morse Studio" data-id="morse"
-  data-back="../../projects.html" data-home="../../index.html"
-  data-languages="en,it" data-heading="div"></header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+  <header
+    data-project-shell
+    data-title="Morse Studio"
+    data-id="morse-converter"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
 
-<main id="app">
-  <section class="hero">
-    <div class="hero-icon" aria-hidden="true">⌁</div>
-    <div><h1 data-i18n="title">MORSE STUDIO</h1><p data-i18n="tagline">Trasmetti, decodifica, ascolta.</p></div>
-  </section>
+  <main id="app" class="morse" data-app="morse-converter">
+    <div class="ms-ambient" aria-hidden="true">
+      <span class="ms-ambient__blob ms-ambient__blob--a"></span>
+      <span class="ms-ambient__blob ms-ambient__blob--b"></span>
+      <span class="ms-ambient__blob ms-ambient__blob--c"></span>
+      <span class="ms-ambient__grain"></span>
+    </div>
 
-  <div class="workspace">
-    <section class="card" aria-label="Input">
-      <div class="card-head"><h2 data-i18n="input">Testo</h2><span class="badge" id="inputCount">0 chars</span></div>
-      <textarea id="inputText" class="editor" spellcheck="false" data-i18n-placeholder="input" placeholder="Testo"></textarea>
-      <div class="btn-row">
-        <button class="btn primary" id="toMorse" data-i18n="toMorse">→ Morse</button>
-        <button class="btn" id="toText" data-i18n="toText">→ Testo</button>
-        <button class="btn ghost" id="swapBtn" data-i18n="swap">Inverti</button>
-        <button class="btn ghost" id="clearBtn" data-i18n="clear">Pulisci</button>
-        <button class="btn ghost" id="copyInput" data-i18n="copy">Copia</button>
-        <button class="btn ghost" id="importBtn" data-i18n="import">Importa</button>
+    <noscript>
+      <div class="glass ms-noscript">
+        <h2>JavaScript is required</h2>
+        <p>Morse Studio needs JavaScript for conversions, audio and training.</p>
       </div>
-      <input type="file" id="importFile" accept=".txt,text/plain" hidden>
-      <div class="drop" id="dropZone" data-i18n="drop">Trascina un file .txt qui</div>
-      <p class="warn hidden" id="unknownNote"></p>
-    </section>
+    </noscript>
 
-    <section class="card" aria-label="Output">
-      <div class="card-head"><h2 data-i18n="output">Morse</h2><span class="badge" id="outputCount">0 chars</span></div>
-      <textarea id="outputText" class="editor mono" spellcheck="false" data-i18n-placeholder="output" placeholder="Morse"></textarea>
-      <div class="btn-row">
-        <button class="btn ghost" id="copyOutput" data-i18n="copy">Copia</button>
-        <button class="btn ghost" id="favBtn" data-i18n="favorites">Preferiti</button>
-        <button class="btn ghost" id="exportTxt" data-i18n="exportTxt">Esporta testo</button>
-        <button class="btn ghost" id="exportWav" data-i18n="exportWav">Esporta WAV</button>
-        <button class="btn ghost" id="shareBtn" data-i18n="share">Condividi</button>
+    <section class="ms-hero glass" aria-labelledby="pageTitle">
+      <div class="ms-hero__mark" aria-hidden="true">
+        <span class="ms-hero__glyph">⌁</span>
+        <span class="ms-hero__pulse"></span>
       </div>
-      <div class="transport">
-        <button class="btn play" id="playBtn">▶ <span data-i18n="play">Riproduci</span></button>
-        <button class="btn" id="pauseBtn" data-i18n="pause">Pausa</button>
-        <button class="btn ghost" id="stopBtn" data-i18n="stop">Ferma</button>
-        <span class="badge" id="durationLabel">0s</span>
+      <div class="ms-hero__copy">
+        <p class="ms-kicker"><span class="ms-kicker__dot"></span><span>LOCAL TELEGRAPH · EN/IT · OFFLINE</span></p>
+        <h1 id="pageTitle" data-i18n="title">MORSE STUDIO</h1>
+        <p class="ms-tagline" data-i18n="tagline">Trasmetti, decodifica, ascolta. E impara il codice.</p>
+      </div>
+      <div class="ms-hero__stats" aria-label="Signal stats">
+        <span class="ms-stat-pill"><span data-i18n="statDots">Punti</span><b id="statDots">0</b></span>
+        <span class="ms-stat-pill"><span data-i18n="statDashes">Linee</span><b id="statDashes">0</b></span>
+        <span class="ms-stat-pill"><span data-i18n="statUnits">Unità</span><b id="statUnits">0</b></span>
+        <span class="ms-stat-pill"><span data-i18n="duration">Durata</span><b id="statDuration">0s</b></span>
       </div>
     </section>
+
+    <div class="ms-workspace">
+      <section class="glass ms-card ms-card--input" aria-labelledby="inputTitle">
+        <div class="ms-card__head">
+          <h2 id="inputTitle" data-i18n="input">Testo</h2>
+          <span class="ms-badge" id="inputCount">0 chars</span>
+        </div>
+        <textarea id="inputText" class="ms-editor" spellcheck="false" data-i18n-placeholder="input" placeholder="Testo" aria-label="Text"></textarea>
+        <div class="ms-btn-row">
+          <button class="ms-btn ms-btn--primary" id="toMorse" type="button" data-i18n="toMorse">→ Morse</button>
+          <button class="ms-btn" id="toText" type="button" data-i18n="toText">→ Testo</button>
+          <button class="ms-btn ms-btn--ghost" id="swapBtn" type="button" data-i18n="swap">Inverti</button>
+          <button class="ms-btn ms-btn--ghost" id="clearBtn" type="button" data-i18n="clear">Pulisci</button>
+          <button class="ms-btn ms-btn--ghost" id="copyInput" type="button" data-i18n="copy">Copia</button>
+          <button class="ms-btn ms-btn--ghost" id="importBtn" type="button" data-i18n="import">Importa</button>
+        </div>
+        <input type="file" id="importFile" accept=".txt,text/plain" hidden>
+        <button type="button" class="ms-drop" id="dropZone" aria-label="Import text file">
+          <span class="ms-drop__icon" aria-hidden="true">⇪</span>
+          <span data-i18n="drop">Trascina un file .txt qui</span>
+        </button>
+        <div class="ms-presets" role="group" aria-label="Quick presets">
+          <button type="button" class="ms-preset" data-preset="SOS">SOS</button>
+          <button type="button" class="ms-preset" data-preset="CQ CQ DE MORSE STUDIO">CQ CQ</button>
+          <button type="button" class="ms-preset" data-preset="HELLO WORLD">HELLO WORLD</button>
+        </div>
+        <p class="ms-warn hidden" id="unknownNote"></p>
+      </section>
+
+      <section class="glass ms-card ms-card--output" aria-labelledby="outputTitle">
+        <div class="ms-card__head">
+          <h2 id="outputTitle" data-i18n="output">Morse</h2>
+          <span class="ms-badge ms-badge--amber" id="outputCount">0 chars</span>
+        </div>
+        <textarea id="outputText" class="ms-editor ms-editor--mono" spellcheck="false" data-i18n-placeholder="output" placeholder="Morse" aria-label="Morse"></textarea>
+        <div class="ms-btn-row">
+          <button class="ms-btn ms-btn--ghost" id="copyOutput" type="button" data-i18n="copy">Copia</button>
+          <button class="ms-btn ms-btn--ghost" id="favBtn" type="button" aria-pressed="false" data-i18n="favorites">Preferiti</button>
+          <button class="ms-btn ms-btn--ghost" id="exportTxt" type="button" data-i18n="exportTxt">Esporta testo</button>
+          <button class="ms-btn ms-btn--ghost" id="exportWav" type="button" data-i18n="exportWav">Esporta WAV</button>
+          <button class="ms-btn ms-btn--ghost" id="shareBtn" type="button" data-i18n="share">Condividi</button>
+        </div>
+        <div class="ms-transport">
+          <button class="ms-btn ms-btn--play" id="playBtn" type="button">
+            <span aria-hidden="true">▶</span> <span data-i18n="play">Riproduci</span>
+          </button>
+          <button class="ms-btn" id="pauseBtn" type="button" data-i18n="pause">Pausa</button>
+          <button class="ms-btn ms-btn--ghost" id="stopBtn" type="button" data-i18n="stop">Ferma</button>
+          <span class="ms-token-chip hidden" id="playToken" aria-live="polite"></span>
+          <span class="ms-badge" id="durationLabel">0s</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="glass ms-card ms-card--signal" aria-labelledby="signalTitle">
+      <div class="ms-card__head">
+        <h2 id="signalTitle" data-i18n="signal">Segnale</h2>
+        <span class="ms-badge ms-badge--status" id="statusLabel" data-i18n="ready">Pronto</span>
+      </div>
+      <div class="ms-scope-wrap">
+        <canvas id="scope" class="ms-scope" aria-label="Signal oscilloscope" role="img"></canvas>
+      </div>
+      <div class="ms-sliders">
+        <label><span data-i18n="wpm">WPM</span><input type="range" id="wpm" min="5" max="40" value="14"><b id="wpmVal">14</b></label>
+        <label><span data-i18n="freq">Frequenza</span><input type="range" id="freq" min="300" max="1200" step="10" value="700"><b id="freqVal">700</b></label>
+        <label><span data-i18n="volume">Volume</span><input type="range" id="volume" min="0" max="100" value="60"><b id="volumeVal">60</b></label>
+      </div>
+      <div class="ms-signal-foot">
+        <label class="ms-field">
+          <span data-i18n="waveform">Forma onda</span>
+          <select id="waveform">
+            <option value="sine" data-i18n="waveSine">Sinusoidale</option>
+            <option value="triangle" data-i18n="waveTriangle">Triangolare</option>
+            <option value="square" data-i18n="waveSquare">Quadra</option>
+          </select>
+        </label>
+        <label class="ms-check"><input type="checkbox" id="strict"> <span data-i18n="strict">Decodifica rigorosa</span></label>
+        <p class="ms-hint" data-i18n="decoding">Decodifica automatica</p>
+      </div>
+    </section>
+
+    <div class="ms-sections">
+      <section class="glass ms-card ms-collapsible" aria-labelledby="refTitle">
+        <button class="ms-section-toggle" id="refToggle" type="button" aria-expanded="false" aria-controls="refTools refGrid">
+          <span class="ms-toggle-icon" aria-hidden="true">📖</span>
+          <span id="refTitle" data-i18n="reference">Tabella Morse</span>
+          <span class="ms-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="ref-tools hidden" id="refTools">
+          <input type="search" id="refSearch" data-i18n-placeholder="search" placeholder="Cerca…" aria-label="Search">
+          <select id="refCategory" aria-label="Category">
+            <option value="all" data-i18n="catAll">Tutto</option>
+            <option value="letters" data-i18n="catLetters">Lettere</option>
+            <option value="numbers" data-i18n="catNumbers">Numeri</option>
+            <option value="punctuation" data-i18n="catPunctuation">Punteggiatura</option>
+          </select>
+          <span class="ms-badge" id="refCount"></span>
+        </div>
+        <div class="ref-grid hidden" id="refGrid"></div>
+      </section>
+
+      <section class="glass ms-card ms-collapsible" aria-labelledby="trainTitle">
+        <button class="ms-section-toggle" id="trainToggle" type="button" aria-expanded="false" aria-controls="trainPanel">
+          <span class="ms-toggle-icon" aria-hidden="true">🎓</span>
+          <span id="trainTitle" data-i18n="train">Allenamento</span>
+          <span class="ms-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="train hidden" id="trainPanel">
+          <div class="train-tabs" role="group" aria-label="Training mode">
+            <button type="button" data-train="flashcards" class="on" aria-pressed="true" data-i18n="flashcards">Flashcard</button>
+            <button type="button" data-train="dictation" aria-pressed="false" data-i18n="dictation">Dettato</button>
+            <button type="button" data-train="speed" aria-pressed="false" data-i18n="speed">Velocità</button>
+          </div>
+          <div id="trainBody"></div>
+          <button type="button" class="ms-mini-btn" id="resetProgressBtn" data-i18n="resetProgress">Azzera progressi</button>
+        </div>
+      </section>
+
+      <section class="glass ms-card ms-collapsible" aria-labelledby="histTitle">
+        <div class="ms-section-head">
+          <button class="ms-section-toggle" id="histToggle" type="button" aria-expanded="false" aria-controls="historyPanel">
+            <span class="ms-toggle-icon" aria-hidden="true">🕘</span>
+            <span id="histTitle" data-i18n="history">Cronologia</span>
+            <span class="ms-chevron" aria-hidden="true">▾</span>
+          </button>
+          <button type="button" class="ms-mini-btn ms-mini-btn--danger" id="clearHistoryBtn" data-i18n="clearHistory">Svuota cronologia</button>
+        </div>
+        <div class="history hidden" id="historyPanel"></div>
+      </section>
+
+      <section class="glass ms-card ms-collapsible" aria-labelledby="favTitle">
+        <button class="ms-section-toggle" id="favToggle" type="button" aria-expanded="false" aria-controls="favPanel">
+          <span class="ms-toggle-icon" aria-hidden="true">★</span>
+          <span id="favTitle" data-i18n="favorites">Preferiti</span>
+          <span class="ms-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="fav hidden" id="favPanel"></div>
+      </section>
+    </div>
+
+    <footer class="ms-footer glass">
+      <span>⌁ <span data-i18n="title">MORSE STUDIO</span></span>
+      <span>EN/IT · offline-first · <span data-i18n="footerNote">Tutto resta sul dispositivo</span></span>
+    </footer>
+  </main>
+
+  <div id="toast" class="ms-toast" role="status" aria-live="polite"></div>
+  <div id="modal" class="ms-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="ms-modal-box glass" tabindex="-1">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="ms-modal-actions" id="modalActions"></div>
+    </div>
   </div>
 
-  <section class="card signal-card">
-    <div class="card-head"><h2 data-i18n="signal">Segnale</h2><span class="badge" id="statusLabel" data-i18n="ready">Pronto</span></div>
-    <canvas id="scope" class="scope" aria-label="Signal oscilloscope"></canvas>
-    <div class="sliders">
-      <label><span data-i18n="wpm">WPM</span><input type="range" id="wpm" min="5" max="40" value="14"><b id="wpmVal">14</b></label>
-      <label><span data-i18n="freq">Frequenza</span><input type="range" id="freq" min="300" max="1200" step="10" value="700"><b id="freqVal">700</b></label>
-      <label><span data-i18n="volume">Volume</span><input type="range" id="volume" min="0" max="100" value="60"><b id="volumeVal">60</b></label>
-    </div>
-    <label class="check"><input type="checkbox" id="strict"> <span data-i18n="strict">Decodifica rigorosa</span></label>
-    <p class="hint" data-i18n="decoding">Decodifica automatica</p>
-  </section>
-
-  <section class="card">
-    <button class="section-toggle" id="refToggle">📖 <span data-i18n="reference">Tabella Morse</span> ▾</button>
-    <div class="ref-tools hidden" id="refTools">
-      <input type="search" id="refSearch" data-i18n-placeholder="search" placeholder="Cerca…">
-      <span class="badge" id="refCount"></span>
-    </div>
-    <div class="ref-grid hidden" id="refGrid"></div>
-  </section>
-
-  <section class="card">
-    <button class="section-toggle" id="trainToggle">🎓 <span data-i18n="train">Allenamento</span> ▾</button>
-    <div class="train hidden" id="trainPanel">
-      <div class="train-tabs">
-        <button data-train="flashcards" class="on" data-i18n="flashcards">Flashcard</button>
-        <button data-train="dictation" data-i18n="dictation">Dettato</button>
-        <button data-train="speed" data-i18n="speed">Velocità</button>
-      </div>
-      <div id="trainBody"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <button class="section-toggle" id="histToggle">🕘 <span data-i18n="history">Cronologia</span> ▾</button>
-    <div class="history hidden" id="historyPanel"></div>
-  </section>
-
-  <footer>⌁ EN/IT · offline-first · crediti: nessun dato lasciato tranne le conversioni locali</footer>
-</main>
-
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="modal-box"><h2 id="modalTitle"></h2><div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div></div>
-</div>
-
-<script type="module" src="js/main.js"></script>
-<script src="../_shared/shell.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+  <script src="../_shared/shell.js" defer></script>
 </body>
 </html>

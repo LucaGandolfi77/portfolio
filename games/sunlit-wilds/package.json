@@ -1,0 +1,13 @@
+{
+  "name": "sunlit-wilds",
+  "version": "1.0.0",
+  "description": "Sunlit Wilds — 3D open-world valley adventure with Blender 5.3 models and live 6-stage Graphics Upgrade Lab (PBR, wind grass, Fresnel water, volumetric rays, bloom & 3-Touch VFX).",
+  "author": "Luca Gandolfi",
+  "license": "MIT",
+  "versioning": {
+    "id": "sunlit-wilds",
+    "type": "game",
+    "status": "playable",
+    "releaseDate": "2026-12-30"
+  }
+}

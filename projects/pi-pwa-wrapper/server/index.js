@@ -32,6 +32,23 @@ import { AgentBridge } from "./agent-bridge.js";
 import { listWorkspaces, resolveInsideRoot, workspaceRoot } from "./workspaces.js";
 import { resolvePi } from "./pi.js";
 import { log, logShort, ring } from "./log.js";
+import {
+  buildAgentRuntime,
+  buildAgents,
+  buildDirectorRuntime,
+  buildPlaybookKickoff,
+  buildGraphs,
+  buildMemoryIndex,
+  buildOverview,
+  buildProjects,
+  buildRuns,
+  getAgentDetail,
+  readMemoryDoc,
+  runTrackerCommand,
+  studioAvailable,
+  studioRoot,
+  writeMemoryDoc,
+} from "./studio.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -39,10 +56,12 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 8787);
 const TOKEN = process.env.PI_PWA_TOKEN?.trim() || null;
 const STARTED_AT = Date.now();
+const STUDIO_ROOT = studioRoot();
 
 log("boot", {
   static: `http://${HOST}:${PORT}/`,
   root: workspaceRoot(),
+  studioRoot: STUDIO_ROOT,
   pi: resolvePi(),
   tokenRequired: !!TOKEN,
   node: process.version,
@@ -74,27 +93,165 @@ function sendFile(res, absPath) {
   createReadStream(absPath).pipe(res);
 }
 
+function corsHeaders(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-pi-token");
+}
+
+function sendJson(res, status, body) {
+  corsHeaders(res);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  res.end(JSON.stringify(body));
+}
+
+function apiAuthorized(req, url) {
+  if (!TOKEN) return true;
+  return req.headers["x-pi-token"] === TOKEN || url.searchParams.get("token") === TOKEN;
+}
+
+function readJsonBody(req, maxBytes = 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const text = Buffer.concat(chunks).toString("utf8");
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+async function handleStudioApi(req, res, url, pathname) {
+  if (!apiAuthorized(req, url)) {
+    sendJson(res, 401, { error: "Unauthorized: missing or invalid token" });
+    return true;
+  }
+  const method = req.method || "GET";
+  try {
+    if (pathname === "/api/studio/overview" && method === "GET") {
+      sendJson(res, 200, await buildOverview(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname === "/api/studio/agents" && method === "GET") {
+      sendJson(res, 200, await buildAgents(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname.startsWith("/api/studio/agents/") && method === "GET") {
+      const ref = pathname.slice("/api/studio/agents/".length);
+      const detail = await getAgentDetail(STUDIO_ROOT, ref);
+      if (!detail) sendJson(res, 404, { error: `Unknown agent: ${ref}` });
+      else sendJson(res, 200, detail);
+      return true;
+    }
+    if (pathname === "/api/studio/graphs" && method === "GET") {
+      sendJson(res, 200, await buildGraphs(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname === "/api/studio/projects" && method === "GET") {
+      sendJson(res, 200, await buildProjects(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname === "/api/studio/runs" && method === "GET") {
+      sendJson(res, 200, await buildRuns(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname === "/api/studio/memory" && method === "GET") {
+      sendJson(res, 200, await buildMemoryIndex(STUDIO_ROOT));
+      return true;
+    }
+    if (pathname.startsWith("/api/studio/memory/")) {
+      const id = pathname.slice("/api/studio/memory/".length);
+      if (method === "GET") {
+        sendJson(res, 200, await readMemoryDoc(STUDIO_ROOT, id));
+        return true;
+      }
+      if (method === "PUT") {
+        const body = await readJsonBody(req);
+        if (typeof body.content !== "string") {
+          sendJson(res, 400, { error: "content must be a string" });
+          return true;
+        }
+        const saved = await writeMemoryDoc(STUDIO_ROOT, id, body.content);
+        log("studio:memory", `updated ${id} (${Buffer.byteLength(body.content, "utf8")} bytes)`);
+        sendJson(res, 200, saved);
+        return true;
+      }
+      sendJson(res, 405, { error: "Method not allowed" });
+      return true;
+    }
+    if (pathname === "/api/studio/tracker/check" || pathname === "/api/studio/tracker/build") {
+      if (method !== "POST") {
+        sendJson(res, 405, { error: "Method not allowed" });
+        return true;
+      }
+      const action = pathname.endsWith("/build") ? "build" : "check";
+      const result = await runTrackerCommand(STUDIO_ROOT, action);
+      log("studio:tracker", `${action} exit=${result.code}`);
+      if (!result.ok && !result.error) {
+        result.error = String(result.stderr || result.stdout || `Tracker exit ${result.code}`).trim();
+      }
+      sendJson(res, result.ok ? 200 : 500, result);
+      return true;
+    }
+    return false;
+  } catch (err) {
+    const status = err?.code === "DOC_NOT_FOUND" ? 404 : err?.code === "BAD_CONTENT" || err?.code === "TOO_LARGE" ? 400 : 500;
+    log("studio:error", `${method} ${pathname}: ${err?.message || err}`);
+    sendJson(res, status, { error: String(err?.message || err) });
+    return true;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400).end("Bad request");
+    return;
+  }
+
+  if ((req.method || "GET") === "OPTIONS" && pathname.startsWith("/api/")) {
+    corsHeaders(res);
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (pathname.startsWith("/api/studio") && (await handleStudioApi(req, res, url, pathname))) return;
 
   if (pathname === "/healthz") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        status: "ok",
-        uptimeSec: Math.round((Date.now() - STARTED_AT) / 1000),
-        clients: wss.clients.size,
-        root: workspaceRoot(),
-        pi: resolvePi(),
-        tokenRequired: !!TOKEN,
-      })
-    );
+    sendJson(res, 200, {
+      status: "ok",
+      uptimeSec: Math.round((Date.now() - STARTED_AT) / 1000),
+      clients: wss.clients.size,
+      root: workspaceRoot(),
+      studioRoot: STUDIO_ROOT,
+      studioAvailable: studioAvailable(STUDIO_ROOT),
+      pi: resolvePi(),
+      tokenRequired: !!TOKEN,
+    });
     return;
   }
   if (pathname === "/api/logs") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ entries: ring.all() }));
+    sendJson(res, 200, { entries: ring.all() });
     return;
   }
 
@@ -190,7 +347,17 @@ wss.on("connection", async (ws, req) => {
 
   const sendError = (message) => wsSend({ kind: "error", message: String(message) });
 
-  wsSend({ kind: "hello", payload: { root: ROOT, pi: resolvePi(), time: Date.now() } });
+  let selectedAgent = null;
+  wsSend({
+    kind: "hello",
+    payload: {
+      root: ROOT,
+      studioRoot: STUDIO_ROOT,
+      studioAvailable: studioAvailable(STUDIO_ROOT),
+      pi: resolvePi(),
+      time: Date.now(),
+    },
+  });
 
   const failGuard = async (fn, label) => {
     try {
@@ -212,7 +379,9 @@ wss.on("connection", async (ws, req) => {
       const next = resolveInsideRoot(ROOT, p);
       if (!existsSync(next)) throw new Error(`No such directory: ${next}`);
       log("ws:workspace", `[${clientId}] switching to ${next}`);
-      await bridge.restart(next);
+      selectedAgent = null;
+      await bridge.restart(next, { extraArgs: [], name: "pi-pwa", noSession: true });
+      wsSend({ kind: "studio_agent", agent: null });
       wsSend({ kind: "workspaces", entries: await listWorkspaces(ROOT) });
     }, "set_workspace");
 
@@ -221,6 +390,62 @@ wss.on("connection", async (ws, req) => {
       log("ws:restart", `[${clientId}] restarting agent (fresh session)`);
       await bridge.restart(bridge.cwd);
     }, "restart");
+
+  const handleSelectAgent = (ref) =>
+    failGuard(async () => {
+      const cfg = await buildAgentRuntime(STUDIO_ROOT, ref);
+      if (!cfg) throw new Error(`Unknown studio agent: ${ref}`);
+      log("ws:studio-agent", `[${clientId}] selecting ${cfg.agent.ref} (${cfg.agent.name})`);
+      selectedAgent = cfg.agent.ref;
+      await bridge.restart(cfg.cwd, {
+        extraArgs: cfg.extraArgs,
+        name: cfg.name,
+        noSession: true,
+      });
+      wsSend({
+        kind: "studio_agent",
+        agent: {
+          ref: cfg.agent.ref,
+          slug: cfg.agent.slug,
+          name: cfg.agent.name,
+          emoji: cfg.agent.emoji,
+          role: cfg.agent.role,
+          kind: cfg.agent.kind,
+          tools: cfg.agent.tools,
+          thinking: cfg.agent.thinking,
+        },
+      });
+    }, "studio_select_agent");
+
+  const handleClearAgent = () =>
+    failGuard(async () => {
+      selectedAgent = null;
+      log("ws:studio-agent", `[${clientId}] clearing studio agent (generic chat)`);
+      await bridge.restart(ROOT, { extraArgs: [], name: "pi-pwa", noSession: true });
+      wsSend({ kind: "studio_agent", agent: null });
+    }, "studio_clear_agent");
+
+  const handleRunPlaybook = (msg) =>
+    failGuard(async () => {
+      const kickoff = await buildPlaybookKickoff(STUDIO_ROOT, msg.graph, msg.project, msg.extra);
+      const cfg = buildDirectorRuntime(STUDIO_ROOT);
+      log("ws:studio-playbook", `[${clientId}] kickoff ${kickoff.graph.file}${kickoff.project ? " project=" + kickoff.project.slug : ""}`);
+      selectedAgent = cfg.agent.ref;
+      await bridge.restart(cfg.cwd, {
+        extraArgs: cfg.extraArgs,
+        name: cfg.name,
+        noSession: true,
+      });
+      wsSend({ kind: "studio_agent", agent: cfg.agent });
+      wsSend({
+        kind: "studio_kickoff",
+        message: kickoff.message,
+        graph: kickoff.graph,
+        project: kickoff.project ? kickoff.project.slug : null,
+      });
+      const ok = bridge.send({ type: "prompt", message: kickoff.message });
+      if (!ok) throw new Error("Agent is not running — try restart.");
+    }, "studio_run_playbook");
 
   await failGuard(() => bridge.start(), "agent start");
   await handleListWorkspaces();
@@ -256,6 +481,15 @@ wss.on("connection", async (ws, req) => {
         break;
       case "restart":
         handleRestart();
+        break;
+      case "studio_select_agent":
+        handleSelectAgent(msg.ref || msg.agent || "");
+        break;
+      case "studio_clear_agent":
+        handleClearAgent();
+        break;
+      case "studio_run_playbook":
+        handleRunPlaybook(msg);
         break;
       case "status":
         wsSend({ kind: "status", payload: { phase: bridge.alive ? "running" : "starting", cwd: bridge.cwd } });

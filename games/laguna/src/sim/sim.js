@@ -13,6 +13,8 @@ import { POINTS } from '../data/feasts.js';
 import { Missions } from './missions.js';
 import { Calendar } from './calendar.js';
 import { Events } from './events.js';
+import { Bonds } from './bonds.js';
+import { Works } from './works.js';
 
 export const BELL = 110;               // seconds between two bells
 export const STILL = 12;               // a wish is granted once the water has kept still this long
@@ -24,6 +26,7 @@ const WEATHER = [
   ['sereno', 'sereno', 'velato', 'pioggia', 'vento'], ['sereno', 'sereno', 'sereno', 'velato', 'vento'],
   ['sereno', 'velato', 'nebbia', 'pioggia', 'vento'], ['velato', 'nebbia', 'nebbia', 'pioggia', 'sereno']
 ];
+const VISIT_AT = [W.PLACES.casa[0] + 1.6, W.PLACES.casa[1] + 0.8]; // where a visitor waits: beside the door, never in front of it
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 /* ---------- fixed spots: same lagoon for everybody ---------- */
@@ -92,6 +95,7 @@ export class Sim {
     };
     this.s.feasts ||= {}; this.s.notes ||= []; this.s.tide ??= null; // since 0.3
     this.s.evs ||= {}; this.s.ev ??= null; // since 0.4
+    this.s.bond ||= {}; this.s.heart ||= []; this.s.visit ??= null; this.s.works ||= { on: null, night: null, given: {}, done: {}, said: [] }; // since 0.5
     this.rng = new Rng(1); this.rng.s = this.s.rng;
     this.waterY = W.LEVEL_Y[this.s.level];
     this.reblock();
@@ -139,7 +143,7 @@ export class Sim {
     else if (this.rng.chance(0.3)) this.rollWeather();
     this.eventBell();
     this.emit('bell', { phase: s.phase });
-    this.settled = this.still >= STILL; if (this.settled) this.checkWish(); this.assignFolk(); this.populate(); this.calendarBell();
+    this.settled = this.still >= STILL; if (this.settled) this.checkWish(); this.assignFolk(); this.populate(); this.calendarBell(); this.visitBell();
   }
   rollWeather() { this.s.weather = this.rng.pick(WEATHER[this.s.season]); }
   dawn(first = false) {
@@ -160,6 +164,7 @@ export class Sim {
       }
       this.newErrand(); if (s.day % 2) this.newErrand();
     }
+    if (!first) { this.worksDawn(); this.bondsDawn(); }
   }
   /** Rest on the spot until the next bell. */
   wait() { this.still = STILL; this.s.t = 0; this.act = null; this.path = null; this.s.t = BELL - 0.001; this.tick(0.002); }
@@ -348,6 +353,7 @@ export class Sim {
     if (VILLAGE.includes(id) && s.phase === 3 && (after || (this.step === 'festa' && id !== 'nives'))) { const i = VILLAGE.indexOf(id), a = (after && id === 'nives' ? VILLAGE.indexOf('ide') + 0.5 : i) / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.1, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 2.6], after && id === 'nives' ? 'look' : i % 2 ? 'react' : 'talk']; }
     if (VILLAGE.includes(id) && this.feastNow()) { const a = VILLAGE.indexOf(id) / 7 * 6.283 + 0.5; return [[W.PLACES.piazza[0] + Math.sin(a) * 3.3, W.PLACES.piazza[1] + 0.6 + Math.cos(a) * 3], VILLAGE.indexOf(id) % 2 ? 'react' : 'talk']; }
     if (id === 'ettore' && this.eventNow() === 'nebbione' && this.eventLeft().length) return [[11.6, 16.6], 'look']; // lost in the fog
+    if (this.visitNow() === id) return [VISIT_AT, 'look'];
     if (this.step === 'arrivo' && id === 'ettore') return [W.PLACES.moloAlto, 'idle'];
     if (id === 'nives' && s.flags.fine && s.day % 2 === 0 && s.phase === 2) return [W.PLACES.ide, 'sit'];
     if (s.flags.fratelli && (id === 'bruna' || id === 'ettore') && s.phase === 2) return [id === 'bruna' ? W.PLACES.tavolo : [W.PLACES.tavolo[0] + 1.5, W.PLACES.tavolo[1]], 'sit'];
@@ -365,7 +371,8 @@ export class Sim {
       if (!t) { f.goHome = !snap && !f.hidden; if (!f.goHome) f.hidden = true; const home = W.PLACES[DOOR[id]]; f.to = home; f.next = 'idle'; if (f.goHome) this.sendFolk(f); continue; }
       f.goHome = false; f.to = t[0]; f.next = t[1];
       if (snap || f.x === 0) { this.land(f); }
-      else { if (wasHidden) { const h = W.PLACES[DOOR[id]]; f.x = h[0]; f.z = h[1]; f.hidden = false; } this.sendFolk(f); }
+      else { if (wasHidden) { const h = W.PLACES[DOOR[id]]; f.x = h[0]; f.z = h[1]; f.hidden = false; }
+        if (this.visitNow() === id && dist(f.x, f.z, ...VISIT_AT) > 25) { f.x = W.PLACES.giardino[0]; f.z = W.PLACES.giardino[1]; } /* the boat ride is taken for granted */ this.sendFolk(f); }
     }
   }
   land(f) {
@@ -423,7 +430,7 @@ export class Sim {
         if (who === 'bruna' && s.flags.lettere && !s.flags.fratelli) { s.flags.fratelli = 1; this.gainKnots(3); this.like('bruna', 5); this.like('ettore', 5); this.bottle('relitto'); this.assignFolk(); return scene('lettereDate'); }
       }
     }
-    if (this.talkFeast(who) || this.talkQuest(who)) return;
+    if (this.talkFeast(who) || this.talkQuest(who) || this.talkWork(who) || this.talkBond(who)) return;
     const e = s.errands.find((q) => q.who === who);
     if (e && this.errandReady(e)) {
       if (e.kind === 'bring') this.pay({ [e.x]: e.n });
@@ -446,7 +453,8 @@ export class Sim {
     if (st === 'bottiglie' && this.peace()) { if (who === 'bruna' && (!s.flags.sale || (s.flags.lettere && !s.flags.fratelli))) return 'new'; if (who === 'ettore' && s.flags.sale && !s.flags.lettere) return 'new'; }
     const fl = this.feastLead(who); if (fl) return fl;
     const m = this.questWith(who); if (m) return { offer: 'new', ready: 'ready', choose: 'ready', wait: 'wait' }[m[1]];
-    const e = s.errands.find((q) => q.who === who); return e && this.errandReady(e) ? 'ready' : null;
+    const e = s.errands.find((q) => q.who === who); if (e && this.errandReady(e)) return 'ready';
+    return this.workLead(who) || this.bondLead(who);
   }
   arcReady(who) { const a = ARCS[who]; return (!a.spot || !!this.s.flags[`spot_${a.spot}`]) && (a.draw ? this.drawn() >= a.draw && !!this.s.journal[a.must] : this.has(a.bring)); }
   drawn() { return Object.keys(this.s.journal).filter((k) => SPECIES[k]).length; }
@@ -459,6 +467,7 @@ export class Sim {
     for (const [k, v] of Object.entries(c || {})) {
       const ok = k === 'level' ? s.level === v : k === 'phase' ? s.phase === v : k === 'weather' ? s.weather === v : k === 'season' ? s.season === v :
         k === 'placed' ? s.placed.some((o) => o.k === v && !o.in) : k === 'drew' ? !!s.journal[v] : k === 'met' ? s.met.includes(who) :
+        k === 'mem' ? true : k === 'bell' ? s.flags.campana === v : k === 'work' ? !!s.works.done[v] : k === 'heard' ? (s.bond[who]?.n || 0) >= v :
         k === 'flag' ? !!s.flags[v] : k === 'noflag' ? !s.flags[v] : k === 'aff' ? this.hearts(who) >= v : k === 'quest' ? this.questDone(v) : k === 'step' ? s.step >= v : false;
       if (!ok) return false;
     }
@@ -469,7 +478,7 @@ export class Sim {
     const fit = LINES[who].map((l, i) => i).filter((i) => this.matches(LINES[who][i].c, who));
     let left = fit.filter((i) => !seen.includes(i));
     if (!left.length) { s.seen[who] = seen.slice(-2).filter((i) => fit.length > 2 && fit.includes(i)); left = fit.filter((i) => !s.seen[who].includes(i)); }
-    const w = (i) => Object.keys(LINES[who][i].c || {}).length, best = Math.max(...left.map(w));
+    const w = (i) => { const c = LINES[who][i].c || {}; return Object.keys(c).length + (c.mem ? 2 : 0); }, /* what they remember of you comes first */ best = Math.max(...left.map(w));
     const i = this.rng.pick(left.filter((q) => w(q) >= best - (best > 1 ? 0 : 1)));
     s.seen[who].push(i);
     return i;
@@ -616,4 +625,4 @@ export class Sim {
     }
   }
 }
-Object.assign(Sim.prototype, Missions, Calendar, Events);
+Object.assign(Sim.prototype, Missions, Calendar, Events, Bonds, Works);

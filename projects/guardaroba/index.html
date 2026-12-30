@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d9e0d8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#201c26" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Gruccia: fotografa i tuoi vestiti, l’app li ritaglia e li prova su un avatar scelto da te. Tutto resta sul dispositivo, anche offline.">
+  <title>Gruccia — Il tuo guardaroba, su di te</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/guardaroba/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Gruccia">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Vai al contenuto</a>
+  <nav id="nav" aria-label="Sezioni"></nav>
+  <main id="main" tabindex="-1">
+    <h1 class="sr">Gruccia — Il tuo guardaroba, su di te</h1>
+    <section id="v-dress" class="view dress" hidden></section>
+    <section id="v-wardrobe" class="view" hidden></section>
+    <section id="v-looks" class="view" hidden></section>
+    <section id="v-week" class="view" hidden></section>
+  </main>
+  <p id="live" class="sr" role="status" aria-live="polite"></p>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>Gruccia ha bisogno di JavaScript per ritagliare e vestire.</noscript>
+  <!-- js/app.js also registers the serviceWorker (sw.js) -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

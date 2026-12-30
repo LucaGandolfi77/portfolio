@@ -46,6 +46,9 @@ test('index.html: meta, Project Shell, accessibilità e asset locali', () => {
   assert.match(html, /serviceWorker\.register\('\.\/sw\.js'\)/);
   assert.match(html, /id="emptyStage"/);
   assert.match(html, /id="stageModel"/);
+  assert.match(html, /id="stageFrame"/);
+  assert.match(html, /id="emptyDemoBtn"/);
+  assert.match(html, /data-i18n="demoMix"/);
   assert.match(html, /id="deckModel"/);
   assert.match(html, /id="exportDialog"[^>]*role="dialog"[^>]*aria-modal="true"/);
 
@@ -84,8 +87,9 @@ test('manifest, icone PWA e Open Graph', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './index.html');
   assert.equal(manifest.scope, './');
-  assert.equal(manifest.theme_color, '#070a1f');
+  assert.equal(manifest.theme_color, '#05141d');
   assert.match(manifest.description, /audio/i);
+  assert.match(manifest.name, /Prism Studio/);
   const sizes = new Set();
   for (const icon of manifest.icons) {
     const file = asset(icon.src);
@@ -104,11 +108,22 @@ test('manifest, icone PWA e Open Graph', () => {
   assert.match(read('icon.svg'), /<svg[\s>]/);
 });
 
-test('asset Blender: GLB, 24 frame turntable, 4 still, hero e OG', () => {
+test('asset Blender: GLB nominato, 36 frame turntable, 4 still, dettagli, hero e OG', () => {
   const glb = readFileSync(resolve(APP, 'models3d/audio-prism.glb'));
   assert.equal(glb.subarray(0, 4).toString('ascii'), 'glTF');
   assert.ok(glb.length > 100000, 'GLB troppo piccolo');
-  for (const name of ['hero.webp', 'og.webp', 'state-idle.webp', 'state-playing.webp', 'state-rendering.webp', 'state-error.webp']) {
+  assert.ok(glb.length < 2000000, 'GLB oltre il budget di 2 MB');
+  const jsonLen = glb.readUInt32LE(12);
+  const model = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8'));
+  const nodeNames = new Set(model.nodes.map(n => n.name));
+  for (const name of ['AudioPrismRoot', 'EQ_Bar_00', 'EQ_Bar_35', 'PlayheadBeam', 'PlayheadMarker', 'MasterKnob', 'FaderKnob_A', 'Meter_L_00', 'TrackCardA']) {
+    assert.ok(nodeNames.has(name), `nodo GLB mancante: ${name}`);
+  }
+  const mats = new Set(model.materials.map(m => m.name));
+  for (const name of ['BarCyan', 'BarMint', 'BarAmber', 'BarCoral', 'GlassDeck', 'PrismCore', 'KnobRing']) {
+    assert.ok(mats.has(name), `materiale GLB mancante: ${name}`);
+  }
+  for (const name of ['hero.webp', 'og.webp', 'state-idle.webp', 'state-playing.webp', 'state-rendering.webp', 'state-error.webp', 'detail-wave.webp', 'detail-knob.webp', 'detail-meter.webp']) {
     const file = resolve(APP, 'assets/audio', name);
     assert.ok(existsSync(file), `asset mancante: ${name}`);
     const buf = readFileSync(file);
@@ -116,7 +131,7 @@ test('asset Blender: GLB, 24 frame turntable, 4 still, hero e OG', () => {
     assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `${name} non è WebP`);
     assert.ok(buf.length > 2000, `${name} troppo piccolo`);
   }
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 36; i++) {
     const file = resolve(APP, `assets/audio/turntable/audio-prism-${String(i).padStart(2, '0')}.webp`);
     assert.ok(existsSync(file), `frame mancante: ${i}`);
     const buf = readFileSync(file);
@@ -129,7 +144,10 @@ test('asset Blender: GLB, 24 frame turntable, 4 still, hero e OG', () => {
   assert.match(script, /export_scene\.gltf/);
   assert.match(script, /audio-prism\.glb/);
   assert.match(script, /--quick/);
+  assert.match(script, /--only/);
   assert.match(script, /AudioPrismRoot/);
+  assert.match(script, /EQ_Bar_/);
+  assert.match(script, /PlayheadBeam/);
   assert.ok(existsSync(resolve(APP, 'tools/make_icons.py')));
 });
 
@@ -144,6 +162,12 @@ test('service worker: versioning, precache shell+Blender e network-first', () =>
     "./js/i18n.js",
     "./js/glass.js",
     "./js/stage.js",
+    "./js/viewer3d.js",
+    "./js/demo.js",
+    "./fonts/inter-latin.woff2",
+    "./vendor/three.module.js",
+    "./vendor/three-addons/GLTFLoader.js",
+    "./vendor/three-addons/BufferGeometryUtils.js",
     "../_shared/tokens.css",
     "../_shared/shell.js",
     "./models3d/audio-prism.glb",
@@ -151,6 +175,9 @@ test('service worker: versioning, precache shell+Blender e network-first', () =>
     "./assets/audio/state-playing.webp",
     "./assets/audio/state-rendering.webp",
     "./assets/audio/state-error.webp",
+    "./assets/audio/detail-wave.webp",
+    "./assets/audio/detail-knob.webp",
+    "./assets/audio/detail-meter.webp",
     "./assets/audio/turntable/audio-prism-",
     "./vendor/lame.min.js",
     "./vendor/soundtouch.min.js"
@@ -182,12 +209,17 @@ test('CSS liquid glass, responsive, accessibilità e nessun CDN', () => {
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.match(css, /pointer: coarse/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /@font-face/);
+  assert.match(css, /\.ae-viewer-canvas/);
+  assert.match(css, /--ae-mint/);
   assert.match(css, /min-height:\s*44px/);
   assert.match(css, /touch-action:\s*none/);
   assert.match(css, /font-size:\s*16px/);
   assert.match(css, /\.clip\.selected/);
   assert.match(css, /\.ae-playhead/);
   assert.match(css, /\.ae-deck__eq/);
+  assert.match(css, /\.ae-stage__badge/);
+  assert.match(css, /\.ae-desk/);
   for (const [file, source] of [['index.html', html], ['style.css', css], ['js/app.js', app], ['js/i18n.js', read('js/i18n.js')], ['sw.js', sw]]) {
     assert.doesNotMatch(source, /unpkg\.com|cdn\.jsdelivr|fonts\.googleapis|cdnjs/i, `CDN in ${file}`);
   }
@@ -198,8 +230,18 @@ test('Blender stage e app: moduli collegati e patch regressioni', () => {
   assert.match(stage, /audio-prism-/);
   assert.match(stage, /state-idle\.webp/);
   assert.match(stage, /createStage/);
-  assert.match(stage, /FRAME_COUNT = 24/);
+  assert.match(stage, /FRAME_COUNT = 36/);
+  assert.match(stage, /viewer3d\.js/);
+  const viewer = read('js/viewer3d.js');
+  assert.match(viewer, /GLTFLoader/);
+  assert.match(viewer, /three\.module\.js/);
+  assert.match(viewer, /setEnergy/);
+  const demo = read('js/demo.js');
+  assert.match(demo, /createDemoMix/);
+  assert.match(app, /loadDemo/);
+  assert.match(app, /createDemoMix/);
   const audio = read('audio.js');
+  assert.match(audio, /createAnalyser/);
   assert.match(audio, /processedBuffer/);
   assert.match(audio, /anySolo/);
   assert.match(audio, /isProcessed/);

@@ -1,6 +1,6 @@
 /* The farm: one finger pulls weeds, waters, picks and plants; everything else is a neighbour, a table or a box. */
 import { GardenView, BEDS, SPOT, SEATS } from '../render/garden.js'; import { Puppet } from '../render/puppet.js'; import { T, load, U } from '../render/engine.js'; import { cloth } from '../render/cloth.js';
-import * as L from '../logic.js'; import { $, el, ICON, ROMAN } from '../ui.js'; import { PLANT, PLACE, SUB, DISHN, ORNN, BUYER, SEASONS, CHAT, NAME, NOTES } from '../data/words.js'; import { SUPPER, AGAIN } from '../data/suppers.js'; import { QUOTES, Q, SOURCE } from '../data/quotes.js'; import { playMemory } from './play.js';
+import * as L from '../logic.js'; import { bring } from '../net.js'; import { $, el, ICON, ROMAN } from '../ui.js'; import { PLANT, PLACE, SUB, DISHN, ORNN, BUYER, SEASONS, CHAT, NAME, NOTES } from '../data/words.js'; import { SUPPER, AGAIN } from '../data/suppers.js'; import { QUOTES, Q, SOURCE } from '../data/quotes.js'; import { playMemory } from './play.js';
 const WHERE = { vasi: [-1.75, -1.95, 0], casetta: [-2.6, 4.7, .3], panchina: [1.35, 4.9, 0], lanterne: [0, -2.3, 0], meridiana: [-2.75, 3.4, 0], altalena: [-.55, -3.9, 0], fontana: [-.7, 5.2, 0], palets: [2.9, 4.6, .2] };
 const BOX = [.62, -1.55, -.12], GOLD = new T.MeshBasicMaterial({ color: '#f2c14e' });
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -8,8 +8,8 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export class Garden {
   constructor(app) { this.app = app; this.pan = { x: 0, z: 0 }; this.flying = []; this.people = {}; this.lens = 'candide'; }
   get s() { return this.app.state; }
-  async build() {
-    this.view = await new GardenView().build(this.app.stage); this.lib = await load('g_cast'); this.cose = await load('cose'); const box = this.box = this.view.add('box', 'scatolina', BOX[0], BOX[1], BOX[2]); box.userData.tap = 'box';
+  async build(tell) {
+    const part = [0, 0, 0], all = ['giardino', 'g_cast', 'cose'].map((n, i) => load(n, (k) => { part[i] = k; tell?.(part.reduce((a, b) => a + b) / 3); })); await Promise.all(all); this.view = await new GardenView().build(this.app.stage); this.lib = await load('g_cast'); this.cose = await load('cose'); const box = this.box = this.view.add('box', 'scatolina', BOX[0], BOX[1], BOX[2]); box.userData.tap = 'box';
     for (const id of ['candide', 'cunegonde', 'pangloss', 'martin', 'cacambo', 'vieille']) this.join(id);
   }
   join(id) { if (this.people[id]) return; const p = this.people[id] = new Puppet(this.lib, id); this.view.root.add(p.o); this.stand(id); for (let i = 0; i < 20; i++) p.update(1 / 30); }
@@ -113,9 +113,9 @@ export class Garden {
   remember(id) { return this.busy ? null : this.alone(() => this.remember_(id)); }
   async remember_(id) {
     this.busy = true; const s = this.s, first = !s.mem[id]; const out = await playMemory(this.app, id).catch((e) => { console.error(e); this.app.ui.toast('broken'); return null; }); this.busy = false; if (!out) { this.sync(); return; }
-    let read = null; const m = L.MEM.find((x) => x.id === id); if (m.seed) { const { READ } = await import('../data/readings.js'); await this.talk(async () => { read = await this.reading(READ[id], out.seen, m, s); }); } const had = [...s.seeds]; if (out.cloth && first) s.cloth = out.cloth; const seed = L.remember(s, id, { read, gesture: out.gesture, seen: out.seen }); this.app.save(); this.sync(); for (const k in this.people) if (first) this.stand(k);
+    let read = null; const m = L.MEM.find((x) => x.id === id); if (m.seed) { const { READ } = await bring(new URL('../data/readings.js', import.meta.url).href); await this.talk(async () => { read = await this.reading(READ[id], out.seen, m, s); }); } const had = [...s.seeds]; if (out.cloth && first) s.cloth = out.cloth; const seed = L.remember(s, id, { read, gesture: out.gesture, seen: out.seen }); this.app.save(); this.sync(); for (const k in this.people) if (first) this.stand(k);
     if (seed && !had.includes(seed)) { await this.talk(() => this.plant(seed)); if (first && id === 'vestfalia') { this.app.ui.toast(['Per cambiare pianta, tocca un’aiuola già curata.', 'To change a plant, tap a bed that needs nothing.'], 4200); } }
-    if (first) { const { AFTER } = await import('../data/readings.js'); await wait(this.app.fast ? 1 : 900); await this.talk(async () => { await this.lines(AFTER[id]); }); this.sync(); }
+    if (first) { const { AFTER } = await bring(new URL('../data/readings.js', import.meta.url).href); await wait(this.app.fast ? 1 : 900); await this.talk(async () => { await this.lines(AFTER[id]); }); this.sync(); }
   }
   /** A new plant goes where the player's finger says. */
   async plant(p) {
@@ -152,7 +152,7 @@ export class Garden {
   }
   /** The game was closed between the dervish and the old Turk: the walk home goes on. */
   visitor() { if (!this.busy) return this.alone(() => this.finale('turco')); }
-  async finale(k) { const { finale } = await import('../scenes/finale.js'); await finale(this, k); }
+  async finale(k) { const { finale } = await bring(new URL('../scenes/finale.js', import.meta.url).href); await finale(this, k); }
 
   update(dt) {
     this.view.update(dt); for (const id in this.people) this.people[id].update(dt); for (const id in this.guest || {}) this.guest[id].update(dt); const t = this.view.t;

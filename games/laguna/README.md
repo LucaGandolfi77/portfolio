@@ -1,7 +1,7 @@
 # Mezzacqua
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-28
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -26,8 +26,8 @@ Trascinare il dito ovunque per camminare, oppure toccare un punto o una persona.
 
 ## Struttura
 
-- `src/sim/`: simulazione pura, con seme, senza schermo. `world.js` è la laguna (altezze, livelli, percorsi), `sim.js` il gioco, `missions.js` le missioni, `calendar.js` feste e marea, `events.js` temporali e altri avvenimenti, `save.js` i salvataggi, `backup.js` le copie in un file.
-- `src/data/`: abitanti, battute, storia, missioni (`quests.js`), luoghi e missioni di fuori (`far.js`, `farfolk.js`), avvenimenti (`events.js`), feste (`feasts.js`), oggetti, specie.
+- `src/sim/`: simulazione pura, con seme, senza schermo. `world.js` è la laguna (altezze, livelli, percorsi), `sim.js` il gioco, `missions.js` le missioni, `calendar.js` feste e marea, `events.js` temporali e altri avvenimenti, `bonds.js` confidenze, regali e visite, `works.js` i lavori del paese, `save.js` i salvataggi, `backup.js` le copie in un file.
+- `src/data/`: abitanti, battute, storia, missioni (`quests.js`), luoghi e missioni di fuori (`far.js`, `farfolk.js`), avvenimenti (`events.js`), feste (`feasts.js`), confidenze (`bonds.js`), lavori del paese (`works.js`), oggetti, specie.
 - `src/render/`: resa con three.js (`vendor/`, licenza MIT).
 - `src/app/`: avvio, interfaccia, comandi, suono generato (`places.js`: un suono per ogni posto), filmato d'apertura (`film.js`).
 - `media/`: il filmato, in verticale e in orizzontale. Si scarica solo quando serve e non fa parte della copia senza rete. Per rifarlo servono ffmpeg e Python con numpy: `scripts/film.mjs` gira le scene con il gioco stesso, `scripts/film/music.py` calcola musica e rumori, `scripts/film/cut.sh` monta.
@@ -48,11 +48,13 @@ node games/laguna/test/e2e.mjs chromium storia
 node games/laguna/test/e2e.mjs chromium missioni
 node games/laguna/test/e2e.mjs chromium anno
 node games/laguna/test/e2e.mjs chromium eventi
+node games/laguna/test/e2e.mjs chromium legami
 node games/laguna/test/e2e.mjs chromium notte
 node games/laguna/test/e2e.mjs webkit storia
 node games/laguna/test/e2e.mjs webkit missioni
 node games/laguna/test/e2e.mjs webkit anno
 node games/laguna/test/e2e.mjs webkit eventi
+node games/laguna/test/e2e.mjs webkit legami
 node games/laguna/test/e2e.mjs webkit notte
 node games/laguna/scripts/pace.mjs 3
 ```
