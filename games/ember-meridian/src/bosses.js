@@ -186,7 +186,7 @@ export function dismissBrood(engine, boss) {
   for (let i = s.aliens.length - 1; i >= 0; i--) {
     const o = s.aliens[i];
     if (o.bossId !== boss.id) continue;
-    engine.emit('explosion', { x: o.x, y: o.y, size: o.size });
+    engine.emit('explosion', { x: o.x, y: o.y, size: o.size, unit: o.id });
     if (s.targetId === o.id) { s.targetId = null; s.autoFire = false; }
     s.aliens.splice(i, 1);
   }

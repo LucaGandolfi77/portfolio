@@ -176,7 +176,7 @@ export const MAPS = {
   '1-1': {
     id: '1-1', name: '1-1 · Khar Home Base', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x1a0b0e,
     portals: [
       { id: 'p-11-12', x: 3180, y: 420, to: '1-2', label: '1-2' },
@@ -185,7 +185,7 @@ export const MAPS = {
   '1-2': {
     id: '1-2', name: '1-2 · Khar Frontier', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x1c0c10,
     portals: [
       { id: 'p-12-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
@@ -221,7 +221,7 @@ export const MAPS = {
   '2-1': {
     id: '2-1', name: '2-1 · Tethra Home Base', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x091628,
     portals: [
       { id: 'p-21-22', x: 3180, y: 420, to: '2-2', label: '2-2' },
@@ -230,7 +230,7 @@ export const MAPS = {
   '2-2': {
     id: '2-2', name: '2-2 · Tethra Frontier', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x09182c,
     portals: [
       { id: 'p-22-21', x: 360,  y: 2220, to: '2-1', label: '2-1' },
@@ -266,7 +266,7 @@ export const MAPS = {
   '3-1': {
     id: '3-1', name: '3-1 · Viridia Home Base', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x091e14,
     portals: [
       { id: 'p-31-32', x: 3180, y: 420, to: '3-2', label: '3-2' },
@@ -275,7 +275,7 @@ export const MAPS = {
   '3-2': {
     id: '3-2', name: '3-2 · Viridia Frontier', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x092116,
     portals: [
       { id: 'p-32-31', x: 360,  y: 2220, to: '3-1', label: '3-1' },

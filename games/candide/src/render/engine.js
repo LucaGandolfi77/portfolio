@@ -1,5 +1,6 @@
 /* Loading, light and the one material: painted wood that knows cloth, brass, leaves and candlelight. */
 import * as T from '../../vendor/three.js';
+import { bytes } from '../net.js';
 export { T };
 
 export const U = { uTime: { value: 0 }, uLens: { value: new T.Vector2(0, 0) }, uFlat: { value: 0 }, uWind: { value: 1 }, uNight: { value: 0 } };
@@ -36,8 +37,8 @@ const shared = { solid: WOOD };
 
 const cache = new Map();
 /** Reads one .bin: returns { names, make(id) }. Geometry is shared by every copy. */
-export function load(name) {
-  if (!cache.has(name)) cache.set(name, fetch(new URL(`../../models/${name}.bin`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.arrayBuffer(); }).then(parse).catch((e) => { cache.delete(name); throw e; }));
+export function load(name, tell) {
+  if (!cache.has(name)) cache.set(name, bytes(new URL(`../../models/${name}.bin`, import.meta.url), tell).then(parse).catch((e) => { cache.delete(name); throw e; }));
   return cache.get(name);
 }
 function parse(buf) {
@@ -71,18 +72,18 @@ export class Stage {
   area(s, c) { const k = this.sun.shadow.camera; Object.assign(k, { left: -s, right: s, top: s, bottom: -s, near: 1, far: s * 5 }); k.updateProjectionMatrix(); this.sun.target.position.set(...c); this.span = s; this.sunAt(this.dir || [-.55, .75, .5]); }
   sunAt(d) { this.dir = d; const v = new T.Vector3(...d).normalize().multiplyScalar(this.span * 2.4).add(this.sun.target.position); this.sun.position.copy(v); }
   /** The free part of the screen: what the interface leaves to the picture. */
-  size(w, h, free) { this.w = w; this.h = h; this.free = free || { x: 0, y: 0, w, h }; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit(); }
+  size(w, h, free) { if (w !== this.w || h !== this.h) this.off = null; this.w = w; this.h = h; this.free = free || { x: 0, y: 0, w, h }; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit(); }
   /** Looks at `at` from direction `from`, so that a box `wide` x `tall` fills the free area. */
   frame(o) { this.shot = { at: [0, 1, 0], from: [0, .35, 1], wide: 6, tall: 6, fov: 30, ...o }; this.fit(); }
   fit() {
     const s = this.shot; if (!s || !this.w) return; const c = this.cam, f = this.free, t = Math.tan((s.fov * Math.PI) / 360); c.fov = s.fov; c.aspect = this.w / this.h;
     const d = Math.max((s.tall / 2) / (t * f.h / this.h), (s.wide / 2) / (t * c.aspect * f.w / this.w)); this.dist = d;
     this.goal = { p: new T.Vector3(...s.from).normalize().multiplyScalar(d).add(new T.Vector3(...s.at)), a: new T.Vector3(...s.at) };
-    c.setViewOffset(this.w, this.h, -(f.x + f.w / 2 - this.w / 2), -(f.y + f.h / 2 - this.h / 2), this.w, this.h); c.near = Math.max(.3, d * .1); c.far = d + 90; c.updateProjectionMatrix();
+    this.offTo = [-(f.x + f.w / 2 - this.w / 2), -(f.y + f.h / 2 - this.h / 2)]; if (!this.off || s.cut) this.off = [...this.offTo]; c.setViewOffset(this.w, this.h, ...this.off, this.w, this.h); c.near = Math.max(.3, d * .1); c.far = d + 90; c.updateProjectionMatrix();
     if (!this.pos || s.cut) { this.pos = this.goal.p.clone(); this.aim = this.goal.a.clone(); s.cut = false; }
   }
   render(dt) {
-    U.uTime.value += dt; if (this.goal) { const k = 1 - Math.exp(-dt * 3.2); this.pos.lerp(this.goal.p, k); this.aim.lerp(this.goal.a, k); this.cam.position.copy(this.pos); if (this.sway) this.cam.position.add(this.sway); this.cam.lookAt(this.aim); }
+    U.uTime.value += dt; if (this.goal) { const k = 1 - Math.exp(-dt * 3.2); if (this.off && Math.hypot(this.off[0] - this.offTo[0], this.off[1] - this.offTo[1]) > .1) { this.off = this.off.map((v, i) => v + (this.offTo[i] - v) * k); this.cam.setViewOffset(this.w, this.h, ...this.off, this.w, this.h); } this.pos.lerp(this.goal.p, k); this.aim.lerp(this.goal.a, k); this.cam.position.copy(this.pos); if (this.sway) this.cam.position.add(this.sway); this.cam.lookAt(this.aim); }
     this.r.render(this.scene, this.cam);
   }
   /** Fewer pixels when the phone cannot keep up, never fewer than one per point. */

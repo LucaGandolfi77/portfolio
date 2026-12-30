@@ -13,6 +13,7 @@ import { PEOPLE, SIX } from '../data/people.js';
 import { QUESTS } from '../data/quests.js';
 import { FEASTS, POINTS as SPOTS } from '../data/feasts.js';
 import { EVENTS } from '../data/events.js';
+import { WORKS } from '../data/works.js';
 import { LOOKS } from '../data/far.js';
 import * as Backup from '../sim/backup.js';
 import { ARCS } from '../data/story.js';
@@ -66,7 +67,7 @@ class Game {
   async saveCopy() {
     const name = `mezzacqua-${t('day', { n: this.sim.s.day }).toLowerCase().replace(/\s+/g, '-')}.json`, file = new File([Backup.pack(this.sim.save())], name, { type: 'application/json' });
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); this.ui.toast(t('copy.saved')); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); this.ui.toast(t('copy.saved'));
+    this.download(file); this.ui.toast(t('copy.saved'));
   }
   /** Lets the player choose a file and reads it. The current game is not touched here. */
   pickCopy(done) {
@@ -82,7 +83,7 @@ class Game {
 
   /* ---------- frame ---------- */
   loop(now) {
-    requestAnimationFrame((x) => this.loop(x)); const ms = now - this.last; this.last = now; if (this.filming) return; const dt = Math.min(0.05, ms / 1000), sim = this.sim, still = this.ui.busy || !!this.edit || !!this.view.cine || !this.playing;
+    requestAnimationFrame((x) => this.loop(x)); const ms = now - this.last; this.last = now; if (this.filming) return; const dt = Math.min(0.05, ms / 1000), sim = this.sim, still = this.ui.busy || !!this.edit || !!this.view.photo || !!this.guests || !!this.view.cine || !this.playing;
     sim.input = still ? { x: 0, z: 0 } : this.dir(); if (still && this.ui.talk) { sim.path = null; const f = sim.folk[this.ui.talk]; if (f) { f.talking = 0.6; f.dir = Math.atan2(sim.s.player.x - f.x, sim.s.player.z - f.z); } }
     for (let i = 0; i < (this.fast || 1); i++) sim.tick(dt, !still); /* fast: only the browser test sets it */ if (!this.playing) sim.drain(); else this.events();
     const f = this.playing && !still ? sim.focus(this.keep) : null; this.view.focus = f; if (this.playing) { this.ui.frame(f); this.hints(f, dt); $('#hud').classList.toggle('quiet', !!this.ui.talk); }
@@ -97,8 +98,8 @@ class Game {
     if (f?.type === 'talk') this.coach('act'); else if (f?.type === 'gather') this.coach('gather'); else if (f?.type === 'draw') this.coach('draw'); else if (this.sim.boat) this.coach('boat');
   }
   target() {
-    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id); if (this.sim.feastFirst()) return this.sim.feastTarget(); if (this.sim.eventFirst()) return this.sim.eventTarget(); const q = this.sim.current() || (st === 'dopo' && this.sim.offered()[0]);
-    if (q) return this.sim.questTarget(q); if (st === 'dopo') return this.sim.tideTarget();
+    const s = this.sim.s, st = this.sim.step, f = (id) => this.sim.folkPlace(id); if (this.sim.feastFirst()) return this.sim.feastTarget(); if (this.sim.eventFirst()) return this.sim.eventTarget(); const q = this.sim.current() || (st === 'dopo' && !this.sim.s.works.on && !this.sim.visitNow() && this.sim.offered()[0]);
+    if (q) return this.sim.questTarget(q); if (this.sim.visitNow()) return W.PLACES.casa; if (st === 'dopo') return this.sim.workTarget() || this.sim.tideTarget();
     return { arrivo: f('ettore'), perno: f('ide'), ruota: W.PLACES.ruota, relitto: WRECK, lettera: f('ide'), ide2: f('ide'), isola: W.PLACES.nives, patto: [-2.6, -6], festa: W.PLACES.piazza, bottiglie: this.leadTo() }[st] || null;
   }
   /** Nearest resident the story is waiting for. */
@@ -124,11 +125,15 @@ class Game {
       else if (e.type === 'feastSay') U.speak(e.who, l(e)).then(() => this.after()); else if (e.type === 'note') { A.play('knot'); U.note(e.i, e.last).then(() => this.after()); }
       else if (e.type === 'tide') { U.hudKey = ''; if (e.state === 'new') { if (sim.s.tide === e.id) this.queue.push(() => U.toast(t('tide.fresh', { x: l(SPOTS[e.id]) }))); } else { A.play('knot'); U.toast(e.state === 'chest' ? t(e.from === 'market' ? 'event.market' : 'tide.chest', { x: Object.entries(e.got).map(([m, n]) => `${l(MATERIALS[m]).toLowerCase()} ${n}`).join(', ') }) : t(`tide.${e.state}`)); this.save(); } }
       else if (e.type === 'event') this.happen(e, night);
+      else if (e.type === 'bond') { const x = name(e.who); this.queue.push(() => { A.play('knot'); U.toast(e.keep ? t('bonds.keep', { x, y: l(OBJECTS[e.keep]) }) : t('bonds.got', { x, y: U.mats(e.got) })); }); this.save(); }
+      else if (e.type === 'gift') { A.play('got', 1); U.hudKey = ''; this.save(); }
+      else if (e.type === 'visit') { U.hudKey = ''; if (e.state === 'here') this.queue.push(() => { if (sim.visitNow() === e.who) { A.play('door'); U.toast(t('bonds.visit', { x: name(e.who) })); } }); else this.receive(e); }
+      else if (e.type === 'work') this.work(e);
       else if (e.type === 'fifth') { if (e.at) this.view.ringBell(); if (!night) { A.play(e.at ? 'fifth' : 'faint'); U.toast(t(e.at ? `fifth.${e.at}` : 'fifthFaint')); } }
       else if (e.type === 'wheel') U.wheel(); else if (e.type === 'board') U.board(); else if (e.type === 'bed') U.sleepAsk(); else if (e.type === 'slept') { this.save(); U.summary(e.log, e.day); }
       else if (e.type === 'scene') { if (U.talk || this.scenes) (this.scenes ||= []).push(e); else this.scene(e); } else if (e.type === 'say') U.said(e.who, e.todo).then(() => this.after()); else if (e.type === 'line') { this.learnt('act'); U.line(e.who, e.i).then(() => this.after()); } else if (e.type === 'errand') { if (e.done) A.play('knot'); U.errand(e.who, e.e, e.done).then(() => this.after()); }
     }
-    if (!U.busy && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
+    if (!U.busy && !this.view.photo && !this.view.cine && !this.guests && this.queue.length && performance.now() - (this.qT || 0) > 900) { this.qT = performance.now(); this.queue.shift()(); }
   }
   after() { this.save(); }
   /** Something happens by itself: announced, shown the first time as a short scene, then only named. After a night's sleep only what is still true is said. */
@@ -140,6 +145,26 @@ class Game {
     else if (e.state === 'tick') { this.queue.push(() => U.toast(`${l(E)}: ${t('tick', { n: e.n, m: E.list.length })}`)); if (e.id === 'stelle' || e.id === 'gru') show((back) => this.view.lookUp(back)); }
     else if (e.state === 'done') { A.play('knot'); const f = () => nar(E.done); if (e.id === 'stelle' || e.id === 'gru') { if (!show((back) => this.view.lookUp(() => { back(); f(); }))) f(); } else this.queue.push(f); }
     else if (!night) this.queue.push(() => { U.toast(say(E.end)); if (sim.rainbow && sim.s.evs[e.id]?.n === 1) show((back) => this.view.lookUp(back, true)); });
+    this.save();
+  }
+  /** The visit: in through the door together, a few words in the room, and you are left at home. */
+  receive(e) {
+    this.guests = true; this.save(); this.fade(() => {
+      const sim = this.sim, p = sim.s.player; if (!p.in) sim.door(); p.x = -0.55; p.z = 0.9; if (!sim.free(p.x, p.z)) { p.x = 0; p.z = 1.9; }
+      const spots = [[0.75, 0.75], [1.1, 0.3], [0.6, 1.5], [1.5, 1.2], [0.2, 0.2], [2, 0.4], [-1.6, 0.6], [1.2, 2.2]], [x, z] = spots.find(([a, b]) => Math.hypot(a - p.x, b - p.z) > 0.9 && sim.free(a, b)) || [0.75, 0.75];
+      p.dir = Math.atan2(x - p.x, z - p.z); this.view.welcome(e.who, x, z, Math.atan2(p.x - x, p.z - z) * 0.6);
+      const talk = e.again ? this.ui.line(e.who, e.i) : this.ui.scene(`v_${e.who}`, e.who); talk.then(() => { this.fade(() => { this.view.farewell(); this.guests = false; this.after(); }); });
+    });
+  }
+  work(e) {
+    const U = this.ui, A = this.audio, x = l(WORKS[e.id]); U.hudKey = '';
+    if (e.state === 'start') { A.play('tick'); U.toast(t('works.start', { x })); }
+    else if (e.state === 'put') U.toast(t('works.put', { y: U.mats(e.put) }));
+    else if (e.state === 'full') this.queue.push(() => { A.play('knot'); U.toast(t('works.full', { x })); });
+    else if (e.state === 'done') this.queue.push(() => { // seen where it stands, even from the bed
+      A.play('feast'); U.toast(t('works.ready', { x })); if (this.set.motion || this.edit || this.view.cine) return; const [bx, bz, h] = WORKS[e.id].build, y = Math.max(W.ground(bx, bz), this.sim.waterY) + h * 0.45, d = 6 + h * 1.5, a = { molo: 0.7, burcio: 0.5, nave: 0.9, torre: 0.5, facciate: -0.6 }[e.id] || 0.35;
+      U.hud(false); this.fade(() => { const V = this.view; if (V.village?.[e.id]) V.village[e.id].pop = 0; V.cine = { t: 0, dur: 6, out: 1, sh: 0.02, keys: [[bx, bz, y, d * 1.25, 0.42, a - 0.25], [bx, bz, y, d, 0.3, a + 0.2]], done: () => { V.jump = true; U.hud(true); } }; });
+    });
     this.save();
   }
   /** A few places are worth a glance of their own while their words are read: the camera goes there and comes back. */
@@ -161,11 +186,31 @@ class Game {
   }
   sail(id) { this.audio.play('remo'); this.fade(() => { if (!this.sim.sail(id)) this.ui.toast(t('far')); this.save(); }); }
   speaking(who, cam) { if (who && this.view.cine?.feast) this.view.cine = null; if (cam !== undefined) { const f = cam && this.sim.folk[cam]; this.view.talkTo = f && !f.hidden && Math.hypot(f.x - this.sim.s.player.x, f.z - this.sim.s.player.z) < 9 ? cam : cam === null ? null : this.view.talkTo; } this.view.speaking = who; }
-  act() { if (this.ui.busy || this.edit) return; if (this.sim.act) return; const f = this.sim.focus(); if (f) { this.keep = null; this.sim.use(f); } }
+  act() { if (this.ui.busy || this.edit || this.view.photo || this.guests) return; if (this.sim.act) return; const f = this.sim.focus(); if (f) { this.keep = null; this.sim.use(f); } }
   turn(n) { if (!this.sim.turn(n)) return; this.learnt('water'); this.view.pose = null; if (this.sim.step !== 'relitto' || !this.view.cine) { if (!this.set.motion) this.view.wide = 5; } this.save(); }
   fade(f) { const e = $('#fade'); e.classList.add('on'); setTimeout(() => { f(); this.view.jump = true; setTimeout(() => e.classList.remove('on'), 120); }, this.set.motion ? 60 : 480); }
   wait() { this.fade(() => this.sim.wait()); }
   sleep() { this.fade(() => { this.sim.sleep(); }); }
+
+  /* ---------- photo ---------- */
+  /** Only the picture changes: neither the hour of the game nor its clock moves while you choose. */
+  photo() { if (this.ui.busy || this.edit || this.view.cine || this.view.photo || this.guests || this.sim.act || !this.playing) return; this.sim.path = null; this.keys.clear(); this.stick = null; this.view.photoStart(); this.ui.hud(false); $('#toasts').hidden = true; if (this.coachK) this.ui.coach(null); this.bar(); }
+  bar() { const p = this.sim.s.player; this.ui.photoBar(this.view.photo, { pose: !this.sim.boat && !p.sit, touch: matchMedia('(pointer: coarse)').matches }); }
+  photoAct(a, h) {
+    const f = this.view.photo; if (!f || this.shooting) return; if (a === 'h') { f.hour = h === '' ? null : +h; this.bar(); } else if (a === 'pose') { const L = [null, 'idle', 'react', 'talk', 'look']; f.pose = L[(L.indexOf(f.pose) + 1) % L.length]; this.bar(); }
+    else if (a === 'shoot') this.shoot(); else if (a === 'end') { this.view.photoEnd(); this.ui.photoBar(null); this.ui.hud(true); $('#toasts').hidden = false; if (this.coachK) this.ui.coach(this.coachK); this.ui.hudKey = ''; $('#pic').focus({ preventScroll: true }); }
+  }
+  async shoot() {
+    this.shooting = true; let b = null; try { b = await this.view.photoShoot(); } catch { /* said below */ } this.shooting = false; if (!b || !this.view.photo) { $('#toasts').hidden = false; this.ui.toast(t('photo.bad')); return; }
+    this.audio.play('place'); if (!this.set.motion) { const e = $('#fade'); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 220); }
+    const s = this.sim.s, file = new File([b], `mezzacqua-${t('day', { n: s.day }).toLowerCase().replace(/\s+/g, '-')}-${Date.now().toString(36).slice(-4)}.jpg`, { type: 'image/jpeg' }), url = URL.createObjectURL(b); this.ui.photoView(url, () => this.keepPhoto(file)); this.ui.onClose = () => URL.revokeObjectURL(url);
+  }
+  /** The file is ready before the tap: phones open the share sheet only straight from a finger. */
+  async keepPhoto(file) {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); this.ui.close(); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    this.download(file); this.ui.close(); $('#toasts').hidden = false; this.ui.toast(t('photo.saved'));
+  }
+  download(file) { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); }
 
   /* ---------- building ---------- */
   build(k) { const p = this.sim.s.player, d = 1.8; let x = p.in ? 0 : p.x + Math.sin(p.dir) * d, z = p.in ? 0.2 : p.z + Math.cos(p.dir) * d; if (this.sim.canPlace(k, x, z, p.in)) { find: for (let r = 0.8; r < 7; r += 0.6) for (let a = 0; a < 12; a++) { const u = (p.in ? 0 : p.x) + Math.sin(a * 0.52) * r, v = (p.in ? 0 : p.z) + Math.cos(a * 0.52) * r; if (!this.sim.canPlace(k, u, v, p.in)) { x = u; z = v; break find; } } } this.edit = { k, x, z, r: 0 }; this.ui.hud(false); this.coach('build'); }
@@ -187,29 +232,34 @@ class Game {
     const c = this.canvas, el = $('#stick'), R = 52; this.keys = new Set(); const pts = new Map(); let pinch = 0;
     c.addEventListener('pointerdown', (e) => {
       this.audio.unlock(); try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } pts.set(e.pointerId, [e.clientX, e.clientY]); if (this.view.cine && this.playing) { if (this.view.cine.done && this.view.cine.t > 1.5) { const d = this.view.cine.done; this.view.cine = null; d(); } return; }
+      if (this.view.photo) { pinch = 0; return; }
       if (pts.size === 2) { this.stick = null; el.hidden = true; const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) * this.view.zoom; return; }
       this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, t: performance.now(), on: false }; if (this.edit) { this.stick.ex = this.edit.x; this.stick.ez = this.edit.z; this.stick.g = this.view.pick(e.clientX, e.clientY); }
     });
     c.addEventListener('pointermove', (e) => {
-      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; this.view.zoom = Math.max(0.7, Math.min(1.5, pinch / Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
+      if (!pts.has(e.pointerId)) return; if (this.view.photo) { // one finger turns, two come closer and move
+        const o = pts.get(e.pointerId), V = this.view, two = pts.size === 2 && [...pts].find(([k]) => k !== e.pointerId)[1], dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); if (this.ui.busy) return; $('#photo').classList.add('used');
+        if (two) { const a = Math.hypot(o[0] - two[0], o[1] - two[1]), b = Math.hypot(e.clientX - two[0], e.clientY - two[1]); if (a > 8 && b > 8) V.photo.dist *= a / b; V.photoPan(dx / 2, dy / 2); } else if (pts.size === 1) { if (e.shiftKey) V.photoPan(dx, dy); else V.photoDrag(dx, dy); } return; }
+      pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; this.view.zoom = Math.max(0.7, Math.min(1.5, pinch / Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
       const s = this.stick; if (!s || s.id !== e.pointerId) return; let dx = e.clientX - s.x0, dy = e.clientY - s.y0; const d = Math.hypot(dx, dy); if (!s.on && d < 9) return; s.on = true;
       if (this.edit) { s.x = s.y = 0; const g = this.view.pick(e.clientX, e.clientY); if (g && s.g && this.edit.k) { this.edit.x = Math.round((s.ex + g.x - s.g.x) * 10) / 10; this.edit.z = Math.round((s.ez + g.z - s.g.z) * 10) / 10; } return; }
       if (this.ui.busy) return; if (d > R * 1.35) { s.x0 += dx * (1 - R * 1.35 / d); s.y0 += dy * (1 - R * 1.35 / d); dx = e.clientX - s.x0; dy = e.clientY - s.y0; } const m = Math.min(1, d / R), h = Math.hypot(dx, dy) || 1; s.x = dx / h * m; s.y = dy / h * m; el.hidden = false; el.style.transform = `translate(${s.x0}px,${s.y0}px)`; el.firstElementChild.style.transform = `translate(${s.x * R}px,${s.y * R}px)`;
     });
     const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; const s = this.stick; if (!s || s.id !== e.pointerId) return; this.stick = null; el.hidden = true; if (!s.on && e.type === 'pointerup' && performance.now() - s.t < 500) this.tap(e.clientX, e.clientY); };
-    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('wheel', (e) => { this.view.zoom = Math.max(0.7, Math.min(1.5, this.view.zoom + e.deltaY * 0.001)); }, { passive: true });
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('wheel', (e) => { if (this.view.photo) { this.view.photo.dist *= 1 + e.deltaY * 0.001; this.view.photoKeep(); return; } this.view.zoom = Math.max(0.7, Math.min(1.5, this.view.zoom + e.deltaY * 0.001)); }, { passive: true });
     addEventListener('keydown', (e) => {
-      if (!this.playing || e.metaKey || e.ctrlKey || e.altKey) return; const U = this.ui; if (e.code === 'Escape') { if (this.edit) this.editAct('end'); else if (U.panel && !U.sticky) U.close(); return; }
+      if (!this.playing || e.metaKey || e.ctrlKey || e.altKey) return; const U = this.ui; if (e.code === 'Escape') { if (this.view.photo && !U.panel) this.photoAct('end'); else if (this.edit) this.editAct('end'); else if (U.panel && !U.sticky) U.close(); return; }
       if (e.code === 'Tab' && U.panel) { const f = [...U.sheet.querySelectorAll('button:not([disabled]),a,input')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); } return; }
-      if (U.busy) return; if (this.edit) { if (e.code === 'KeyR') this.editAct('rot'); if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.editAct('ok'); const m = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] }[e.code]; if (m && this.edit.k) { this.edit.x += m[0]; this.edit.z += m[1]; e.preventDefault(); } return; }
-      this.audio.unlock(); this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if ((e.code === 'Space' || e.code === 'KeyE') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); this.act(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (n !== undefined && this.sim.canCall() && this.sim.step !== 'ruota') this.turn(n); if (e.code === 'KeyB') U.bag(); if (e.code === 'KeyQ') U.book(); if (e.code === 'KeyM') U.book('mappa');
+      if (U.busy) return; if (this.view.photo) { const V = this.view, m = { ArrowLeft: [14, 0], ArrowRight: [-14, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.code]; if (m) { if (e.shiftKey) V.photoPan(...m); else V.photoDrag(...m); e.preventDefault(); } else if (e.key === '+' || e.key === '-') { V.photo.dist *= e.key === '+' ? 0.92 : 1.08; V.photoKeep(); } else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.photoAct('shoot'); return; }
+      if (this.edit) { if (e.code === 'KeyR') this.editAct('rot'); if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.editAct('ok'); const m = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] }[e.code]; if (m && this.edit.k) { this.edit.x += m[0]; this.edit.z += m[1]; e.preventDefault(); } return; }
+      this.audio.unlock(); this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if ((e.code === 'Space' || e.code === 'KeyE') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); this.act(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (n !== undefined && this.sim.canCall() && this.sim.step !== 'ruota') this.turn(n); if (e.code === 'KeyF') { this.photo(); return; } if (e.code === 'KeyB') U.bag(); if (e.code === 'KeyQ') U.book(); if (e.code === 'KeyM') U.book('mappa');
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.stick = null; el.hidden = true; });
     addEventListener('resize', () => this.view.resize()); addEventListener('pagehide', () => this.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.audio.ctx?.suspend?.(); } else { this.audio.ctx?.resume?.(); this.last = performance.now(); } });
     for (const ev of ['gesturestart', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   }
   tap(px, py) {
-    if (!this.playing || this.ui.busy) return; const g = this.view.pick(px, py), sim = this.sim; if (!g) return;
+    if (!this.playing || this.ui.busy || this.view.photo || this.guests) return; const g = this.view.pick(px, py), sim = this.sim; if (!g) return;
     if (this.edit) { if (!this.edit.k) { const p = sim.s.player, o = sim.s.placed.filter((u) => !!u.in === !!p.in).map((u) => [Math.hypot(u.x - g.x, u.z - g.z), u]).sort((a, b) => a[0] - b[0])[0]; if (o && o[0] < 1.6) this.edit = { k: o[1].k, id: o[1].id, x: o[1].x, z: o[1].z, r: o[1].r }; this.gK = ''; } else { this.edit.x = Math.round(g.x * 10) / 10; this.edit.z = Math.round(g.z * 10) / 10; } return; }
     const hit = this.pickThing(px, py); if (hit) { this.keep = hit; if (sim.walkTo(hit.x, hit.z, hit)) return; }
     this.keep = null; if (!sim.walkTo(g.x, g.z)) this.ui.toast(t('far')); else this.view.puff(g.x, (sim.s.player.in ? 0 : Math.max(W.ground(g.x, g.z), sim.waterY)) + 0.1, g.z, '#fff', 3, 0.4, 0.14);

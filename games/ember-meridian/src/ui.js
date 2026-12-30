@@ -11,10 +11,13 @@ import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
 import { SpaceRenderer } from './renderer.js';
 import { audio } from './audio.js';
+import { ACTIONS, isUnlocked, layoutActions, pinAction, unlockedBetween } from './actions.js';
+import { icon, paintIcons } from './icons.js';
 import { runSelfTests } from './test.js';
 
 const LANG_KEY = 'darkorbit_reborn_lang_v1';
 const MODE2D_KEY = 'darkorbit_reborn_2d_v1';
+const BAR_KEY = 'ember_meridian_bar_v1';
 const el = (id) => document.getElementById(id);
 
 const engine = new GameEngine();
@@ -42,7 +45,7 @@ function applyI18n() {
     node.textContent = t(node.dataset.i18n);
   });
   document.querySelectorAll('[data-i18n-label]').forEach((node) => node.setAttribute('aria-label', t(node.dataset.i18nLabel)));
-  el('btnOptions').title = `${t('options')} (O)`;
+  el('btnOptions').title = `${t('options')} (P)`;
   syncOptions();
   if (!el('commandModal').classList.contains('hidden')) {
     renderModalTab();
@@ -60,6 +63,7 @@ function syncOptions() {
   row('btnCine', 'optCine', !!renderer.cineCam);
   row('btnCombo', 'optCombo', !!engine.state?.rsbCombo);
   row('btnRetaliate', 'optRetaliate', !!engine.state?.autoRetaliate);
+  row('btnAutoRkt', 'optAutoRkt', !!engine.state?.autoRocket);
   row('btnMusic', 'optMusic', audio.musicEnabled && !audio.muted);
   row('btnMute', 'optSound', !audio.muted);
   el('optLang').textContent = getLang() === 'it' ? 'Italiano' : 'English';
@@ -141,8 +145,90 @@ function enterGame() {
   el('hud').classList.remove('hidden');
   buildAmmoBar();
   audio.startMusic();
+  document.body.classList.add('in-game');
+  barLevel = 0;
+  layoutBar();
+  renderer.resize();
   running = true;
 }
+
+// --- Action bar: a short row that grows with the pilot, plus a tray for the rest ---
+
+let barLevel = 0;
+let barMain;
+try { barMain = JSON.parse(localStorage.getItem(BAR_KEY)) || undefined; } catch {}
+if (!Array.isArray(barMain)) barMain = undefined;
+
+const RUN = {
+  rocket: () => engine.fireRocket(),
+  volley: () => engine.fireHellstorm(),
+  repair: () => engine.useRepairBot(),
+  ability: () => engine.useShipAbility(),
+  shield: () => engine.useInstantShield(),
+  home: () => engine.startHomeJump(),
+  orbit: () => engine.toggleAutoOrbit(),
+  emp: () => engine.fireEmp(),
+  mine: () => engine.dropMine('acm01'),
+  nova: () => engine.useNovaBurst(),
+  cloak: () => engine.useCloak(),
+  squad: () => engine.toggleGroup(),
+};
+const actionName = (id) => (id === 'ability' && engine.state && engine.getShipDef().activeName) || t(`act_${id}`);
+
+/** Buttons and keys both pass here, so a locked action behaves the same either way. */
+function runAction(id) {
+  const s = engine.state;
+  if (!s) return;
+  if (!isUnlocked(id, s.level)) {
+    engine.toast(t('actLocked', { name: actionName(id), n: ACTIONS.find((a) => a.id === id).level }));
+    return;
+  }
+  RUN[id]?.();
+}
+
+function layoutBar() {
+  const s = engine.state;
+  if (barLevel && s.level > barLevel) {
+    const fresh = unlockedBetween(barLevel, s.level);
+    const touch = document.body.classList.contains('touch');
+    if (fresh.length) engine.toast(t('actUnlocked', { name: fresh.map((a) => actionName(a.id) + (touch ? '' : ` [${a.key}]`)).join(', ') }));
+    for (const a of fresh) {
+      el(a.btn).classList.add('fresh');
+      setTimeout(() => el(a.btn).classList.remove('fresh'), 9000);
+    }
+  }
+  barLevel = s.level;
+  const { row, tray } = layoutActions(s.level, barMain);
+  for (const a of ACTIONS) el(a.btn).classList.toggle('hidden', !isUnlocked(a.id, s.level));
+  for (const [ids, host] of [[row, 'actionMain'], [tray, 'actionTrayRow']]) {
+    for (const id of ids) el(host).append(el(ACTIONS.find((a) => a.id === id).btn));
+  }
+  el('btnMore').classList.toggle('hidden', !tray.length);
+  if (!tray.length) toggleTray(false);
+}
+
+let pinning = false;
+function setPinning(on) {
+  pinning = on;
+  el('btnPin').classList.toggle('active', on);
+  el('btnPin').setAttribute('aria-pressed', String(on));
+}
+function toggleTray(open = el('actionTray').classList.contains('hidden')) {
+  el('actionTray').classList.toggle('hidden', !open);
+  el('btnMore').setAttribute('aria-expanded', String(open));
+  if (!open) setPinning(false);
+}
+
+function pressAction(id, btn) {
+  if (!pinning || !el('actionTrayRow').contains(btn)) { runAction(id); return; }
+  barMain = pinAction(id, engine.state.level, barMain);
+  try { localStorage.setItem(BAR_KEY, JSON.stringify(barMain)); } catch {}
+  setPinning(false);
+  layoutBar();
+}
+
+/** Touch controls appear with the first finger and leave when a mouse takes over. */
+function setTouchMode(on) { document.body.classList.toggle('touch', on); }
 
 function saveNow() {
   try {
@@ -206,14 +292,15 @@ function updateHUD() {
   const ratio = engine.getReserveShieldRatio();
   const reserve = Math.round(ratio * 100);
   setHtml('btnCfg', `${t('config')} ${s.activeConfig}${ratio === null ? '' : ` <small class="reserve${reserve < 35 ? ' low' : ''}">${s.activeConfig === 1 ? 2 : 1}: ${reserve}%</small>`}`);
+  if (s.level !== barLevel) layoutBar();
+  el('btnCfg').classList.toggle('hidden', s.level < 2);
+  el('btnForm').classList.toggle('hidden', s.ownedFormations.length < 2);
   el('btnForm').textContent = `❖ ${(getLang() === 'it' ? DRONE_FORMATIONS[s.droneFormation].nameIt : DRONE_FORMATIONS[s.droneFormation].nameEn)}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
-  el('btnFire').classList.toggle('active', s.autoFire);
   el('btnOrbit').classList.toggle('active', s.autoOrbit);
   el('btnSquad').classList.toggle('active', s.groupIds.length > 0);
   el('btnHome').classList.toggle('active', s.jumpIsHome && s.jumpTimer > 0);
   updateOps(s);
-  el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
 
   // Target Inspector (supports Dreadnought, Leviathan, aliens, rival pilots)
@@ -258,6 +345,7 @@ function updateHUD() {
   });
   document.querySelectorAll('.ammo-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.ammo === s.ammoId);
+    b.classList.toggle('hidden', !(s.ammo[b.dataset.ammo] > 0) && b.dataset.ammo !== s.ammoId);
   });
 
   el('valRockets').textContent = s.rockets[s.rocketId] || 0;
@@ -270,8 +358,6 @@ function updateHUD() {
   el('valCloakCd').textContent = s.cloakCd > 0 ? `${Math.ceil(s.cloakCd)}s` : '';
   el('valRepairCd').textContent = s.repairCd > 0 ? `${Math.ceil(s.repairCd)}s` : '';
   el('valAbilityCd').textContent = s.abilityCd > 0 ? `${Math.ceil(s.abilityCd)}s` : '';
-  const curShip = engine.getShipDef();
-  el('btnAbility').title = `[T] ${curShip.activeName || 'Ship Ability'}`;
 
   const wb = el('warpBanner');
   if (s.jumpTimer > 0 && s.jumpTarget) {
@@ -354,10 +440,10 @@ function updateOps(s) {
   const b = s.activeBounty;
   const done = b.progress >= b.goal;
   el('bountyCard').classList.toggle('ready', done);
-  setHtml('bountyCard', `<div class="ops-row"><strong>🎯 ${t('bounty')} #${b.chain}</strong><span>${b.progress}/${b.goal}</span></div>
+  setHtml('bountyCard', `<div class="ops-row"><strong>${icon('bounty')} ${t('bounty')} #${b.chain}</strong><span>${b.progress}/${b.goal}</span></div>
     <div class="ops-row"><span>${t(`bounty_${b.kind}`)}</span>${done
       ? `<button class="mini-btn accent" data-cmd="claim">${t('claim')}</button>`
-      : s.mapId === b.hint || s.gpsDest === b.hint ? '' : `<button class="mini-btn" data-cmd="gps" data-arg="${b.hint}">🧭 ${mapCode(b.hint)}</button>`}</div>`);
+      : s.mapId === b.hint || s.gpsDest === b.hint ? '' : `<button class="mini-btn" data-cmd="gps" data-arg="${b.hint}">${icon('compass')} ${mapCode(b.hint)}</button>`}</div>`);
 
   const mates = engine.getGroupMembers();
   if (s.groupIds.length !== mates.length) s.groupIds = mates.map((x) => x.id);
@@ -371,7 +457,7 @@ function updateOps(s) {
     : `<p class="muted">${t('radarClear')}</p>`);
 
   el('gpsBar').classList.toggle('hidden', !s.gpsDest);
-  if (s.gpsDest) setHtml('gpsBar', `<span>🧭 ${s.gpsRoute.map(mapCode).join(' › ')}</span><button class="mini-btn" data-cmd="gpsOff">${t('cancel')}</button>`);
+  if (s.gpsDest) setHtml('gpsBar', `<span>${icon('compass')} ${s.gpsRoute.map(mapCode).join(' › ')}</span><button class="mini-btn" data-cmd="gpsOff">${t('cancel')}</button>`);
   const here = MAPS[s.mapId];
   const ev = here.isGate || here.isJackpot ? null : s.liveEvent;
   el('liveBar').classList.toggle('hidden', !ev);
@@ -508,7 +594,7 @@ function renderModalTab() {
   const body = el('modalBody');
   const isIt = getLang() === 'it';
   const wallet = el('modalWallet');
-  if (wallet) wallet.textContent = `🪙 ${formatCompact(s.credits)} · 💎 ${formatCompact(s.uridium)}`;
+  if (wallet) wallet.innerHTML = `${icon('coin')} ${formatCompact(s.credits)} ${icon('lumen')} ${formatCompact(s.uridium)}`;
 
   if (activeTab === 'hangar') {
     const ship = engine.getShipDef();
@@ -975,9 +1061,6 @@ function wireEvents() {
   el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; syncOptions(); };
   el('btnCombo').onclick = () => { engine.toggleRsbCombo(); syncOptions(); };
   el('btnRetaliate').onclick = () => { engine.toggleAutoRetaliate(); syncOptions(); };
-  el('btnOrbit').onclick = () => engine.toggleAutoOrbit();
-  el('btnSquad').onclick = () => engine.toggleGroup();
-  el('btnHome').onclick = () => engine.startHomeJump();
   el('btnRadar').onclick = () => {
     const open = el('radarCard').classList.toggle('closed') === false;
     el('btnRadar').setAttribute('aria-expanded', String(open));
@@ -1120,20 +1203,17 @@ function wireEvents() {
     renderModalTab();
   });
 
-  el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnQuickAttack').onclick = () => engine.quickAttack();
-  el('btnRocket').onclick = () => engine.fireRocket();
-  el('btnHellstorm').onclick = () => engine.fireHellstorm();
-  el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
+  el('btnAutoRkt').onclick = () => { engine.toggleAutoRocket(); syncOptions(); };
+  for (const a of ACTIONS) if (RUN[a.id]) el(a.btn).onclick = (e) => pressAction(a.id, e.currentTarget);
+  el('btnMore').onclick = () => toggleTray();
+  el('btnPin').onclick = () => setPinning(!pinning);
+  el('btnExit').onclick = () => { saveNow(); location.href = '../../index.html'; };
+  setTouchMode(matchMedia('(pointer: coarse)').matches);
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType) setTouchMode(e.pointerType !== 'mouse');
+  }, true);
   el('portalPrompt').onclick = () => engine.tryJumpPortal();
-  el('btnShield').onclick = () => engine.useInstantShield();
-  el('btnBomb').onclick = () => engine.useNovaBurst();
-  el('btnCloak').onclick = () => engine.useCloak();
-  el('btnAbility').onclick = () => engine.useShipAbility();
-  el('btnEmp').onclick = () => engine.fireEmp();
-  el('btnMine').onclick = () => engine.dropMine('acm01');
-  el('btnJump').onclick = () => engine.tryJumpPortal();
-  el('btnRepair').onclick = () => engine.useRepairBot();
   el('btnRespawn').onclick = () => engine.respawnPlayer();
 
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
@@ -1255,20 +1335,20 @@ function wireEvents() {
     if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !e.metaKey && !e.altKey) {
       engine.quickAttack();
     }
-    if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
-    if (e.code === 'KeyB') engine.fireHellstorm();
-    if (e.code === 'KeyQ') engine.useCloak();
-    if (e.code === 'KeyX') engine.fireEmp();
-    if (e.code === 'KeyG') engine.dropMine('acm01');
+    if (e.code === 'Space') { e.preventDefault(); runAction('rocket'); }
+    if (e.code === 'KeyB') runAction('volley');
+    if (e.code === 'KeyQ') runAction('cloak');
+    if (e.code === 'KeyX') runAction('emp');
+    if (e.code === 'KeyG') runAction('mine');
     if (e.code === 'KeyE' || e.code === 'KeyJ') engine.tryJumpPortal();
-    if (e.code === 'KeyR') engine.useRepairBot();
-    if (e.code === 'KeyT') engine.useShipAbility();
-    if (e.code === 'KeyU') engine.toggleAutoRocket();
+    if (e.code === 'KeyR') runAction('repair');
+    if (e.code === 'KeyT') runAction('ability');
+    if (e.code === 'KeyU') { engine.toggleAutoRocket(); syncOptions(); }
     if (!e.repeat && !paused) {
-      if (e.code === 'KeyO') engine.toggleAutoOrbit();
+      if (e.code === 'KeyO') runAction('orbit');
       if (e.code === 'KeyY') el('btnCombo').click();
-      if (e.code === 'KeyN') engine.toggleGroup();
-      if (e.code === 'KeyL') engine.startHomeJump();
+      if (e.code === 'KeyN') runAction('squad');
+      if (e.code === 'KeyL') runAction('home');
     }
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     if (e.code === 'KeyK') el('btnCine').click();
@@ -1282,10 +1362,10 @@ function wireEvents() {
     if (e.code === 'Digit4') engine.selectAmmo('ucb100');
     if (e.code === 'Digit5') engine.selectAmmo('sab50');
     if (e.code === 'Digit6') engine.selectAmmo('rsb75');
-    if (e.code === 'Digit7') engine.useInstantShield();
-    if (e.code === 'Digit8') engine.useNovaBurst();
-    if (e.code === 'Digit9') engine.fireEmp();
-    if (e.code === 'Digit0') engine.dropMine('acm01');
+    if (e.code === 'Digit7') runAction('shield');
+    if (e.code === 'Digit8') runAction('nova');
+    if (e.code === 'Digit9') runAction('emp');
+    if (e.code === 'Digit0') runAction('mine');
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -1367,6 +1447,7 @@ function loop(now) {
 }
 
 async function boot() {
+  paintIcons();
   wireEvents();
   try {
     if (localStorage.getItem(MODE2D_KEY) === '1') {

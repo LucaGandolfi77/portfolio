@@ -65,7 +65,7 @@ export class FxBatch {
     scene.add(this.mesh);
 
     // Particles live in parallel arrays used as a ring buffer
-    this.pMax = 900;
+    this.pMax = 1300;
     this.p = new Float32Array(this.pMax * 9); // x y vx vy life maxLife size r|g|b packed below
     this.pc = new Float32Array(this.pMax * 3);
     this.pHead = 0;
@@ -113,14 +113,22 @@ export class FxBatch {
   }
 
   ring(x, y, r, width, c, a = 1, segs = 40, h = 0.12, from = 0, to = Math.PI * 2) {
-    let px = x + Math.cos(from) * r;
-    let py = y + Math.sin(from) * r;
+    // Neighbouring pieces share their corners, so no seams show where they meet
+    const r0 = Math.max(0, r - width);
+    const r1 = r + width;
+    let cx = Math.cos(from);
+    let cy = Math.sin(from);
     for (let i = 1; i <= segs; i++) {
+      if (this.n >= MAX_QUADS) return;
       const t = from + ((to - from) * i) / segs;
-      const nx = x + Math.cos(t) * r;
-      const ny = y + Math.sin(t) * r;
-      this.beam(px, py, nx, ny, width, width, c, a, a, h);
-      px = nx; py = ny;
+      const nx = Math.cos(t);
+      const ny = Math.sin(t);
+      const o = this.n++ * 4;
+      this._v(o, 0, x + cx * r0, h, y + cy * r0, c, a, 0, 1);
+      this._v(o, 1, x + cx * r1, h, y + cy * r1, c, a, 0, -1);
+      this._v(o, 2, x + nx * r0, h, y + ny * r0, c, a, 0, 1);
+      this._v(o, 3, x + nx * r1, h, y + ny * r1, c, a, 0, -1);
+      cx = nx; cy = ny;
     }
   }
 
@@ -143,11 +151,15 @@ export class FxBatch {
   }
 
   explosion(x, y, size) {
-    this.burst(x, y, 0xfff1c2, 14, size * 5, size * 0.22, 0.45);
-    this.burst(x, y, 0xf97316, 26, size * 7, size * 0.18, 0.8);
-    this.burst(x, y, 0x64748b, 8, size * 3, size * 0.3, 1.1);
-    this.shock(x, y, 0xfb923c, size * 4, 0.6);
-    this.flash(x, y, size * 3.4, 0xffd9a0, 0.28);
+    const s = Math.min(size, 70);
+    this.flash(x, y, s * 3, 0xffe2b0, 0.09); // the blink
+    this.flash(x, y, s * 2.3, 0xd9601c, 0.42); // the fireball, cooling
+    this.flash(x + s * 0.5, y - s * 0.3, s * 1.5, 0x8f2a14, 0.8);
+    this.burst(x, y, 0xfff1c2, 12, s * 9, s * 0.13, 0.4);
+    this.burst(x, y, 0xf97316, 24, s * 6, s * 0.18, 0.85);
+    this.burst(x, y, 0xb4371c, 12, s * 2.6, s * 0.34, 1.3); // embers that linger
+    this.shock(x, y, 0xb8683a, s * 4.4, 0.55);
+    if (s > 38) this.shock(x, y, 0x3f74a8, s * 7.5, 0.95);
   }
 
   flash(x, y, radius, color, life) {
