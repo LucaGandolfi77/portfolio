@@ -18,19 +18,41 @@ export const POST = `gl_FragColor = vec4(max(c, 0.), 1.);`;
 export const mat = (o) => new T.ShaderMaterial({ ...o, uniforms: { ...G, ...(o.uniforms || {}) } });
 /* ---- everything built: vehicles, props, people */
 const VERT = (skin, parts) => `
-attribute vec3 color; attribute float kind; ${parts ? 'attribute float part; uniform mat4 uP[16];' : ''} varying vec3 vC, vN, vP, vO; varying float vK; uniform float uCrust; uniform sampler2D uNoise;
+attribute vec3 color; attribute float kind;
+#ifdef TEX
+attribute vec2 uv1; varying vec2 vA;
+#endif
+${parts ? 'attribute float part; uniform mat4 uP[16];' : ''} varying vec3 vC, vN, vP, vO; varying float vK; uniform float uCrust; uniform sampler2D uNoise;
 #include <skinning_pars_vertex>
-void main() { vC = color; vK = kind; vec3 transformed = position, objectNormal = normal; vO = position;
+void main() { vC = color; vK = kind;
+#ifdef TEX
+vA = uv1;
+#endif
+ vec3 transformed = position, objectNormal = normal; vO = position;
 ${skin ? '#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>' : ''}
 ${parts ? 'mat4 M = uP[int(part + .5)]; transformed = (M * vec4(transformed, 1.)).xyz; objectNormal = mat3(M) * objectNormal;' : ''}
 vec3 nn = normalize(objectNormal); if (uCrust > .001) { float q = texture2D(uNoise, position.xy * 1.9 + position.z).r; transformed += nn * uCrust * (.022 + .13 * max(0., q - .38)); }
 ${'#ifdef USE_INSTANCING\n#ifdef USE_INSTANCING_COLOR\nvC *= instanceColor;\n#endif\nvec4 w = modelMatrix * instanceMatrix * vec4(transformed, 1.); vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * nn);\n#else\nvec4 w = modelMatrix * vec4(transformed, 1.); vN = normalize(mat3(modelMatrix) * nn);\n#endif'}
 vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAG = `${COMMON}
-varying vec3 vC, vN, vP, vO; varying float vK; uniform sampler2D uWear; uniform float uCrust, uBurn, uDirt, uLit, uFlash, uMark; uniform vec3 uTint;
+varying vec3 vC, vN, vP, vO; varying float vK;
+#ifdef TEX
+varying vec2 vA; uniform sampler2D uSkinC, uSkinN;
+#endif
+uniform sampler2D uWear; uniform float uCrust, uBurn, uDirt, uLit, uFlash, uMark; uniform vec3 uTint;
 void main() { int k = int(vK + .5); vec3 n = normalize(vN), V = normalize(cameraPosition - vP); if (dot(n, V) < -.2) n = -n; vec3 a = vC * uTint; float rough = .85, metal = 0., spec = .04, dirt = 0.;
+#ifdef TEX
+vec3 baked_ = vec3(0.); bool tex = vA.x >= 0.;
+vec2 Ax = dFdx(vA), Ay = dFdy(vA); vec3 Px = dFdx(vP), Py = dFdy(vP); vec4 tc = textureGrad(uSkinC, vA, Ax, Ay), tn = textureGrad(uSkinN, vA, Ax, Ay);
+if (tex) { a = tc.rgb * vC * uTint; vec3 g1 = cross(Py, n), g2 = cross(n, Px), Tt = g1 * Ax.x + g2 * Ay.x, Bt = g1 * Ax.y + g2 * Ay.y; float q = inversesqrt(max(max(dot(Tt, Tt), dot(Bt, Bt)), 1e-20)); vec2 m = tn.rg * 2. - 1.; n = normalize(Tt * q * m.x - Bt * q * m.y + n * sqrt(max(1. - dot(m, m), .05))); }
+#endif
+
   if (k == 1) { rough = .34; metal = .9; dirt = .5; } else if (k == 3) { rough = .46; metal = .75; dirt = .5; } else if (k == 6) { rough = .40; metal = .85; dirt = .7; } else if (k == 12) { rough = .50; dirt = 1.; } else if (k == 13) { rough = .08; spec = .10; } else if (k == 5) { rough = .58; } else if (k == 7) { rough = .6; } else if (k == 8) { rough = .55; } else if (k == 9) { rough = .8; dirt = .45; } else if (k == 10) { rough = .2; } else if (k == 11) { rough = .3; } else if (k == 15) { dirt = .5; }
   vec3 w = abs(n); vec2 uvs = vec2(w.x > w.z ? vO.z : vO.x, vO.y); vec3 g = mix(texture2D(uWear, uvs * .21).rgb, texture2D(uWear, vO.xz * .19).rgb, smoothstep(.55, .85, w.y)); dirt *= uDirt; float wall = 1. - w.y;
+#ifdef TEX
+if (tex) { dirt = 0.; rough = tn.b; metal *= 1. - smoothstep(.62, .85, rough); }
+#endif
+
   if (k == 12) { float r = smoothstep(.62, .95, g.r + g.b * .25) * .62 * dirt; a = mix(a, vec3(.23, .085, .035) * (.6 + g.b), r); rough = mix(rough, .9, r); } a *= 1. - dirt * (.26 * g.g * wall + .22 * (1. - g.b)); if (metal > 0.) { a = mix(a, a * vec3(.55, .62, .52), g.r * dirt * .6); rough += g.r * .22 * dirt; }
   float sandy = smoothstep(.55, 1., n.y) * (.18 + .3 * g.b) * uDirt; a = mix(a, vec3(.55, .37, .22), sandy * (k == 13 || k == 4 ? 0. : 1.)); metal *= 1. - sandy;
   if (uBurn > 0.) { float b = clamp(uBurn * 1.5 - g.r * .5, 0., 1.); a = mix(a, vec3(.028, .024, .022) * (.6 + g.b), b); metal *= 1. - b; rough = mix(rough, .95, b); }
@@ -38,7 +60,8 @@ void main() { int k = int(vK + .5); vec3 n = normalize(vN), V = normalize(camera
   float nl = max(dot(n, uSun), 0.), sh = nl > 0. ? shade(vP, n) : 0.; vec3 H = normalize(uSun + V); float nh = max(dot(n, H), 0.), nv = max(dot(n, V), .05), r2 = rough * rough, d = nh * nh * (r2 * r2 - 1.) + 1., D = r2 * r2 / (3.14 * d * d), F0 = mix(spec, 1., metal); vec3 fc = mix(vec3(F0), a, metal); float fr = pow(1. - nv, 5.) * (1. - rough) * .8;
   vec3 amb = mix(uBounce, uAmb, n.y * .5 + .5) + uGlow * .08 * max(dot(n, normalize(vec3(uSun.x, .1, uSun.z))), 0.); vec3 c = a * (1. - metal) * (uSunC * nl * sh * .3183 * 1.25 + amb + lamps(vP, n)); vec3 R = reflect(-V, n); vec3 env = R.y > 0. ? skyCol(R) : mix(uBounce * 1.6, skyCol(vec3(R.x, 0., R.z)) * .7, exp(R.y * 5.)); env = mix(env, amb, rough * .7); c += (fc + fr) * env * (metal > .1 ? 1. : 1. - rough * .8) + fc * uSunC * nl * sh * min(D, 12.) * .25 / max(.25, nv + nl);
   if (k == 14) c += uSunC * nl * sh * .05; if (k == 4) c = a * (uLit > .5 ? 3.2 : .22); if (k == 13 && uLit > .5) c += vec3(.5, .3, .1) * .4; c = haze(c, vP); if (uMark > 0.) { float e = pow(1. - nv, 1.6); c = mix(c, vec3(1., .72, .18) * 1.4, e * uMark); } c += uFlash * vec3(1., .9, .7); ${POST} }`;
-export const solid = ({ skin = false, parts = false, dirt = 1, side = T.FrontSide } = {}) => mat({ vertexShader: VERT(skin, parts), fragmentShader: FRAG, side, uniforms: { uCrust: v(0), uBurn: v(0), uDirt: v(dirt), uLit: v(1), uFlash: v(0), uMark: v(0), uTint: v(new T.Vector3(1, 1, 1)), ...(parts ? { uP: v(Array.from({ length: 16 }, () => new T.Matrix4())) } : {}) } });
+/** tex: the two baked pictures of the model, { c, n }: colour, and relief with roughness */
+export const solid = ({ skin = false, parts = false, dirt = 1, side = T.FrontSide, tex } = {}) => mat({ ...(tex?.c ? { defines: { TEX: 1 } } : {}), vertexShader: VERT(skin, parts), fragmentShader: FRAG, side, uniforms: { ...(tex?.c ? { uSkinC: v(tex.c), uSkinN: v(tex.n) } : {}), uCrust: v(0), uBurn: v(0), uDirt: v(dirt), uLit: v(1), uFlash: v(0), uMark: v(0), uTint: v(new T.Vector3(1, 1, 1)), ...(parts ? { uP: v(Array.from({ length: 16 }, () => new T.Matrix4())) } : {}) } });
 export const depthOf = (m, { skin = false, parts = false } = {}) => new T.ShaderMaterial({ vertexShader: VERT(skin, parts), fragmentShader: 'varying vec3 vC, vN, vP, vO; varying float vK; void main() { gl_FragColor = vec4(1.); }', uniforms: m.uniforms, side: T.DoubleSide, colorWrite: false });
 /* ---- ground */
 export const groundMaterial = () => mat({ vertexShader: `attribute vec2 surf; varying vec3 vP, vN; varying vec2 vS; void main() { vP = position; vN = normal; vS = surf; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, uniforms: { uFar: v(0) }, fragmentShader: `${COMMON}

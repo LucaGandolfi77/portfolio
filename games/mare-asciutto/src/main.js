@@ -10,7 +10,7 @@ export class Game {
   applyOpt() { const o = this.opt; document.body.classList.toggle('lefty', o.lefty); document.documentElement.style.setProperty('--k', o.big ? 1.2 : 1); this.input.reset(); this.sound?.volume(o.music, o.sound); if (this.view) this.view.calm = o.calm; }
   keep() { this.save.touched = true; store(this.save); }
   async boot() {
-    try { this.engine = new Engine($('#stage'), { quality: this.pickQ(), fixed: Q.has('fermo') }); } catch (e) { console.warn(e); $('#loadt').textContent = t('nogl'); return; } this.lib = new Library(); this.view = new View(this.engine, this.lib); this.applyOpt(); this.hud.words(); $('#turn button').addEventListener('click', () => { this.upright = true; $('#turn').hidden = true; });
+    try { this.engine = new Engine($('#stage'), { quality: this.pickQ(), fixed: Q.has('fermo') }); } catch (e) { console.warn(e); $('#loadt').textContent = t('nogl'); return; } this.lib = new Library(); this.lib.small = this.engine.qn === 'bassa'; this.view = new View(this.engine, this.lib); this.applyOpt(); this.hud.words(); $('#turn button').addEventListener('click', () => { this.upright = true; $('#turn').hidden = true; });
     await this.safe(() => Promise.all([this.lib.start(), import('./audio/sound.js').then((m) => { this.sound = new m.Sound(this.opt); }).catch((e) => console.warn(e))])); this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); await this.title(true); this.pwa(); globalThis.ready = true;
   }
   pickQ() { const q = this.q || this.opt.quality; if (QUALITY[q]) return q; const c = matchMedia('(pointer: coarse)').matches; return this.autoQ || (c ? 'media' : (navigator.hardwareConcurrency || 4) >= 8 ? 'alta' : 'media'); }

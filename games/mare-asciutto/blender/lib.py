@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix, Quaternion
 CLOTH, BRASS, VELVET, STEEL, GLOW, LEATHER, COPPER, HAIR, SKIN, WOOD, EYE, PORCELAIN, PAINT, GLASS, SALT, ROCK = range(16)
 MATT, GOLD, LINEN, STONE, OCCULT, HEAT, ICE = CLOTH, BRASS, CLOTH, ROCK, GLOW, GLOW, SALT   # names kept from the library this one grew out of
 RUBBER, ROPE = LEATHER, CLOTH
+DETAIL = False   # True while a model is built a second time, dense, only to be baked onto the light one
 
 PAL = dict(
     brass=(0.70, 0.44, 0.16), brassd=(0.42, 0.25, 0.09), copper=(0.62, 0.27, 0.13), steel=(0.40, 0.42, 0.44), iron=(0.11, 0.105, 0.10), gun=(0.13, 0.14, 0.15), black=(0.020, 0.019, 0.020), ink=(0.030, 0.030, 0.036), rubber=(0.045, 0.040, 0.038),
@@ -57,6 +58,9 @@ def loft(rings, close_u=True, cap0=True, cap1=True):
         o = (len(rings) - 1) * n
         v.append(sum((Vector(p) for p in rings[-1]), Vector()) / n); c = len(v) - 1
         f += [(c, o + j, o + (j + 1) % n) for j in range(m)]
+    if cap0 and cap1 and close_u:   # a closed body: whichever way the rings were listed, its faces look outwards
+        o = Vector(v[-1]); P = [Vector(q) - o for q in v]
+        if sum(P[g[0]].dot(P[g[i]].cross(P[g[i + 1]])) for g in f for i in range(1, len(g) - 1)) < 0: f = [tuple(reversed(g)) for g in f]
     return v, f
 
 
@@ -214,6 +218,7 @@ class Soft:
     def near(self, q): return min((self.dist(q, i), self.p[i][0]) for i in range(len(self.p)))[1]
 
     def bake(self, voxel=0.018, tris=3000, smooth=5, push=None, cuts=()):
+        if DETAIL: voxel *= .62; tris *= 9; smooth = int(smooth * 2.2)
         me = bpy.data.meshes.new('soft'); v, f = [], []
         for (b, a, c, ra, rb, sq) in self.p:
             d = c - a

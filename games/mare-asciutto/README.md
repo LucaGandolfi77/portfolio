@@ -39,7 +39,7 @@ Guarda, aspetta, trattieni il fiato, lascia andare. Il vento sposta il dardo, la
 ## Dentro
 
 - `src/sim` simulazione senza disegno (passo fisso, seme); `src/data` capitoli, luci, testi; `src/render`, `src/audio`, `src/ui` la leggono soltanto.
-- `blender/` tutti i modelli, le animazioni e le luci, da script e senza interfaccia: `scripts/build-models.sh [nome]`, `scripts/bake-light.sh [luce]`, `blender/flipbook.py` per lo scoppio.
+- `blender/` tutti i modelli, le animazioni e le luci, da script e senza interfaccia: `scripts/build-models.sh [nome]` (`MARE_DRAFT=1` per una prova veloce), `scripts/bake-light.sh [luce]`, `blender/flipbook.py` per lo scoppio.
 - `node scripts/files.mjs` aggiorna l'elenco dei file nel service worker. `node scripts/balance.mjs [capitolo] [partite] [guidata|assistita|occhio] [nuovo|medio|esperto]` misura la difficoltà con un finto umano.
 - Prove: `node --test test/*.test.mjs` e `tools/quality/e2e/mare-asciutto.spec.mjs` nel repository (`MARE_BROWSER=webkit` per WebKit).
 - `vendor/three.js` è three.js (licenza MIT in `vendor/LICENSE-three.txt`). Modelli, texture, musica, suoni e testi sono fatti per questo gioco.
