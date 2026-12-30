@@ -1,9 +1,9 @@
-# Pi Agent PWA wrapper
+# Pi Agents Studio — Pi PWA wrapper
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-29
 
 ## Stato del progetto
 
@@ -11,13 +11,15 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-A dependency-light PWA shell around the [Pi coding agent](https://pi.dev). It gives
-you a chat UI in the browser — and as an installable app — over Pi's RPC mode:
+A dependency-light PWA shell around the [Pi coding agent](https://pi.dev) with a
+mobile-friendly **Pi Agents Studio** console for the Faro Studio workspace
+(`labs/pi-agents`). It gives you both a chat UI and a management view in the browser
+— and as an installable app — over Pi's RPC mode:
 
 - **Streaming transcript**: text, thinking, tool calls and results rendered as they arrive
 - **Workspace picker**: choose which directory the agent reads / runs bash in / edits
@@ -30,6 +32,27 @@ you a chat UI in the browser — and as an installable app — over Pi's RPC mod
 - **Diagnostics**: `Logs` button and `/server` dialog with health checks; the bridge exposes `GET /healthz` and `GET /api/logs` (ring buffer)
 - **Session tools**: new session, token/cost stats, context-compaction notices
 - **PWA**: manifest + service worker + icons — install it as a standalone app
+- **Pi Agents Studio tab**:
+  - **Agents**: discovers all 24 Faro Studio agents (`project:*` + `package:*`) from
+    `.pi/agents/*.md` and `tracker/agents.json`, with roles, tool permissions, tags,
+    thinking level, run statistics, playbook usage and recent activity logs;
+  - **Chat with an agent**: spawns `pi --mode rpc` in the pi-agents workspace with
+    that agent's profile appended to the system prompt, its `--tools` allowlist and
+    its `--thinking` level from the frontmatter; `Generic Pi chat` restores the normal
+    workspace agent;
+  - **Memory**: allowlisted Markdown editor for agent profiles, activity logs
+    (with a dated "Append note" helper), shared `AGENTS.md`, product `BRIEF.md` and
+    `CHANGELOG.md`; saving asks for confirmation and writes atomically;
+  - **Dependencies**: parses `graphs/*.json`, builds step DAGs by level, validates
+    missing agents / missing `needs` / cycles, shows authority flags, limits and the
+    agent dependency overview;
+  - **Playbooks & runs**: projects needing attention, project cards, tracker runs with
+    per-step agent/status/model/artifact, and model telemetry; a kickoff form can
+    launch a playbook through the Studio Director (`agent_team` tool);
+  - **Tracker actions**: `Tracker check` and `Rebuild tracker` call
+    `python3 bin/tracker.py check|build` from the server;
+  - **Offline snapshot**: the last loaded Studio dataset and opened memory documents
+    are cached in localStorage for read-only consultation when the bridge is offline.
 
 ```
 ┌──────────────────────┐   WebSocket (JSON)   ┌──────────────────────────────┐   JSONL over   ┌──────────────┐
@@ -39,8 +62,11 @@ you a chat UI in the browser — and as an installable app — over Pi's RPC mod
 ```
 
 Each browser connection gets its own `pi --mode rpc` subprocess, so multiple tabs/users
-are isolated. The agent works in the workspace you pick (the server's root directory or
-one of its subdirectories).
+are isolated. In **Chat** the agent works in the workspace you pick (the server's root
+directory or one of its subdirectories); selecting a Studio agent restarts that
+connection's subprocess inside `PI_AGENTS_ROOT` with the selected agent's profile and
+tools. The Studio Director launches playbooks via the existing `agent_team` tool, so
+the usual Faro Studio pipeline rules continue to apply.
 
 ## Requirements
 
@@ -57,6 +83,12 @@ npm start            # http://localhost:8787
 ```
 
 Open http://localhost:8787 in a browser, pick a workspace from the dropdown, and chat.
+Click **Studio** in the top bar to open the Pi Agents Studio console: browse agents,
+open their memory, inspect playbooks/dependencies and launch runs.
+
+The Studio root defaults to `../../labs/pi-agents` relative to this project. Override
+it with `PI_AGENTS_ROOT` if your workspace lives elsewhere.
+
 To try the demo extension that exercises the PWA dialogs:
 
 ```bash
@@ -64,11 +96,17 @@ PI_ARGS="--extension $(pwd)/examples-extension/pwa-demo.js" npm start
 # then send  /pwa-select   /pwa-confirm   /pwa-input   /pwa-editor   /pwa-widget
 ```
 
-### Install as an app
+### Install as an app & mobile use
 
 On the site, use the browser menu **Install app / Add to Home screen**, or trigger the
 install prompt if the browser offers it. The service worker caches the UI shell so it
-loads offline (chatting still needs the server).
+loads offline (chatting, Studio refresh and memory writes still need the server).
+
+The PWA is responsive and works from a phone or tablet, but the bridge server must run
+on a machine with `pi` and its credentials. For access outside localhost, expose the
+bridge over HTTPS (VPN/Tailscale or a reverse proxy/tunnel) and set `PI_PWA_TOKEN`:
+a static HTTPS PWA cannot open a plain `http://192.168.x.x` WebSocket (mixed content),
+and the token protects both WebSocket and `/api/studio/*` writes.
 
 ### Slash commands
 
@@ -111,6 +149,13 @@ it retries.
   own prompt-image support.
 - Log lines may contain prompt text and tool results. Don't expose `/api/logs` or the
   WebSocket to untrusted users; set `PI_PWA_TOKEN` when sharing on a network.
+- Studio memory writes are restricted to an allowlist of Markdown docs discovered in
+  `PI_AGENTS_ROOT` (shared manual, agent profiles/logs, product briefs/changelogs),
+  require `PI_PWA_TOKEN` when configured, and are written atomically. The UI asks for
+  confirmation before saving.
+- `GET /api/studio/*` and `PUT /api/studio/memory/:id` send CORS headers so a static
+  PWA deployment can talk to a bridge on another origin; keep the bridge behind
+  HTTPS/VPN and a token.
 
 ## Configuration (environment)
 
@@ -119,7 +164,9 @@ it retries.
 | `PORT`            | `8787`               | HTTP + WebSocket port                                          |
 | `HOST`            | `0.0.0.0`            | Bind address                                                   |
 | `PI_PWA_ROOT`     | server working dir   | Root directory browsed for workspaces                          |
-| `PI_PWA_TOKEN`    | *(unset)*            | If set, WebSocket clients must connect with `?token=…`         |
+| `PI_AGENTS_ROOT`  | `../../labs/pi-agents` | Faro Studio pi-agents workspace for the Studio tab           |
+| `PYTHON_BIN`      | `python3`            | Python executable for `Tracker check` / `Rebuild tracker`      |
+| `PI_PWA_TOKEN`    | *(unset)*            | If set, WebSocket and `/api/studio/*` require `?token=…`       |
 | `PI_BINARY`       | auto-detect          | Override the pi executable (or path to its `cli.js`)           |
 | `PI_ARGS`         | *(unset)*            | Extra CLI args for each agent, e.g. `--extension /path/x.ts`   |
 | `NODE_ENV`        | *(unset)*            | Currently unused (kept for future logging controls)            |
@@ -142,6 +189,9 @@ Client → server:
 | `set_workspace`  | `{ path }`                                | restart agent in that directory |
 | `restart`        |                                           | fresh agent session             |
 | `status`         |                                           | ask for agent status            |
+| `studio_select_agent` | `{ ref }`                           | restart Pi as that Studio agent |
+| `studio_clear_agent`  |                                     | restore generic workspace agent |
+| `studio_run_playbook` | `{ graph, project, extra }`         | restart as Studio Director and send the kickoff prompt |
 
 Server → client:
 
@@ -153,12 +203,35 @@ Server → client:
 | `agent_event`   | `{ event }` — one parsed Pi RPC event/response      |
 | `agent_stderr`  | `{ text }`                                          |
 | `error`         | `{ message }`                                       |
+| `studio_agent`  | `{ agent }` or `{ agent: null }`                    |
+| `studio_kickoff`| `{ message, graph, project }`                       |
 
 Everything Pi emits on stdout (responses, `message_update`, `tool_execution_*`,
 `agent_*`, `extension_ui_request`, …) is re-emitted verbatim as `agent_event`, so the
 wrapper stays forward-compatible with Pi's RPC protocol — see the Pi docs
 (`docs/rpc.md`) for the event reference. Dialog-type `extension_ui_request`s are
 rendered by the PWA; the user's answer is sent back with a Pi `extension_ui_response`.
+
+### Studio HTTP API
+
+When `PI_PWA_TOKEN` is set, `/api/studio/*` requires `x-pi-token: <token>` or
+`?token=<token>`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/studio/overview` | Counts, blocked projects, model telemetry, tracker summary |
+| GET | `/api/studio/agents` | 24 agents with profile/log metadata and step stats |
+| GET | `/api/studio/agents/:ref` | Agent detail + parsed activity log entries |
+| GET | `/api/studio/graphs` | Playbooks, steps, edges, validation, agent dependencies |
+| GET | `/api/studio/projects` | Tracker projects + brief/changelog presence + related runs |
+| GET | `/api/studio/runs` | Tracker runs + model telemetry |
+| GET | `/api/studio/memory` | Allowlisted memory document index |
+| GET | `/api/studio/memory/:id` | Read one document (`shared:agents`, `agent:<slug>:profile\|log`, `product:<slug>:brief\|changelog`) |
+| PUT | `/api/studio/memory/:id` | Replace document content `{ content }` (max 512 KB, atomic write) |
+| POST | `/api/studio/tracker/check` | Run `python3 bin/tracker.py check` |
+| POST | `/api/studio/tracker/build` | Run `python3 bin/tracker.py build` |
+
+`GET /healthz` also reports `studioRoot` and `studioAvailable`.
 
 ## Layout
 
@@ -171,6 +244,7 @@ pi-pwa-wrapper/
 │   ├── agent-bridge.js  # one pi RPC subprocess per connection
 │   ├── pi.js            # pi discovery / spawn + JSONL framing
 │   ├── workspaces.js    # safe workspace listing under a root
+│   ├── studio.js        # pi-agents parser, memory allowlist, agent runtime, tracker
 │   └── log.js           # ring-buffer logger backing /api/logs
 ├── public/
 │   ├── index.html
@@ -181,10 +255,13 @@ pi-pwa-wrapper/
 │   │   ├── ws-client.js # resilient WebSocket client (server override + logging)
 │   │   ├── render.js    # bubbles + small safe markdown renderer
 │   │   ├── debug.js     # client log ring + global error capture
-│   │   └── app.js       # state machine, streaming, dialogs, slash palette
+│   │   ├── studio.js    # Studio console: agents, memory, dependencies, runs
+│   │   └── app.js       # state machine, streaming, dialogs, slash palette, views
 │   └── icons/           # generated icons (scripts/make-icons.mjs)
 ├── examples-extension/
 │   └── pwa-demo.js       # extension exercising all wrapper UI surfaces
+├── test/
+│   └── studio.test.mjs  # Node tests for studio parsers, memory, runtime, tracker
 └── scripts/
     ├── make-icons.mjs   # regenerate PNG icons (no deps)
     ├── smoke.mjs        # end-to-end bridge check (needs a working model)
@@ -199,8 +276,14 @@ Regenerate icons after changing `scripts/make-icons.mjs`:
 npm run icons
 ```
 
-Run the automated checks (both need the pi CLI and, for `test:bridge`, a working
-model credential):
+Run the Studio unit tests (no model credentials needed):
+
+```bash
+npm run test:studio   # Node tests: parsers, graphs, memory allowlist, runtime, tracker
+```
+
+The end-to-end smoke checks need the pi CLI and, for `test:bridge`, a working model
+credential:
 
 ```bash
 npm run test:ext      # extension-UI dialog round trip

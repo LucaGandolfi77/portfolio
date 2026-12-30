@@ -44,10 +44,10 @@ def radial_glow(base, center, radius, color, strength=0.55):
 
 def make_icon(art, size, maskable=False):
     S = 1024
-    base = vertical_gradient(S, (10, 18, 48), (36, 26, 92))
-    base = radial_glow(base, (int(S * 0.18), int(S * 0.12)), int(S * 0.52), (28, 150, 220), 0.55)
-    base = radial_glow(base, (int(S * 0.88), int(S * 0.22)), int(S * 0.44), (118, 78, 232), 0.5)
-    base = radial_glow(base, (int(S * 0.5), int(S * 0.96)), int(S * 0.46), (230, 90, 140), 0.28)
+    base = vertical_gradient(S, (4, 20, 29), (10, 54, 66))
+    base = radial_glow(base, (int(S * 0.18), int(S * 0.12)), int(S * 0.52), (40, 190, 220), 0.55)
+    base = radial_glow(base, (int(S * 0.88), int(S * 0.22)), int(S * 0.44), (64, 210, 170), 0.5)
+    base = radial_glow(base, (int(S * 0.5), int(S * 0.96)), int(S * 0.46), (240, 175, 75), 0.3)
 
     canvas = base.convert('RGBA')
     # Soft inner plate.
@@ -62,10 +62,10 @@ def make_icon(art, size, maskable=False):
     ratio = min(target / art.width, target / art.height)
     art_resized = art.resize((max(1, int(art.width * ratio)), max(1, int(art.height * ratio))), Image.LANCZOS)
 
-    # Cyan/violet halo behind the artwork.
+    # Cyan/mint halo behind the artwork.
     halo = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     hd = ImageDraw.Draw(halo)
-    hd.ellipse((S * 0.16, S * 0.2, S * 0.84, S * 0.8), fill=(80, 190, 255, 70))
+    hd.ellipse((S * 0.16, S * 0.2, S * 0.84, S * 0.8), fill=(80, 225, 235, 72))
     halo = halo.filter(ImageFilter.GaussianBlur(90))
     canvas = Image.alpha_composite(canvas, halo)
 
@@ -105,7 +105,7 @@ def main():
     maskable.convert('RGB').save(ICONS / 'icon-maskable-512.png', optimize=True)
     apple = make_icon(art, 180, maskable=False)
     if apple.mode == 'RGBA':
-        bg = Image.new('RGB', apple.size, (10, 18, 48))
+        bg = Image.new('RGB', apple.size, (4, 20, 29))
         bg.paste(apple, (0, 0), apple)
         apple = bg
     apple.save(ICONS / 'apple-touch-icon.png', optimize=True)
@@ -118,18 +118,18 @@ def main():
     (PROJECT / 'icon.svg').write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Audio Editor">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1438"/>
-      <stop offset=".55" stop-color="#1b2a6e"/>
-      <stop offset="1" stop-color="#3a2a8e"/>
+      <stop offset="0" stop-color="#04141d"/>
+      <stop offset=".58" stop-color="#0a3a48"/>
+      <stop offset="1" stop-color="#12616a"/>
     </linearGradient>
     <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8ff2ff"/>
-      <stop offset=".5" stop-color="#b3a4ff"/>
-      <stop offset="1" stop-color="#ff9fb0"/>
+      <stop offset="0" stop-color="#8ff5ff"/>
+      <stop offset=".45" stop-color="#7df6d0"/>
+      <stop offset="1" stop-color="#ffd58a"/>
     </linearGradient>
     <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8ff2ff"/>
-      <stop offset="1" stop-color="#62f5b5"/>
+      <stop offset="0" stop-color="#a5f8ff"/>
+      <stop offset="1" stop-color="#5ff2bd"/>
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#bg)"/>
@@ -143,9 +143,9 @@ def main():
     <rect x="44" y="26" width="4" height="14" rx="2"/>
   </g>
   <rect x="36.5" y="11" width="2.6" height="42" rx="1.3" fill="url(#mint)"/>
-  <circle cx="37.8" cy="12" r="2.8" fill="#8ff2ff"/>
-  <circle cx="14" cy="50" r="5.2" fill="#0d1b45" stroke="#8ff2ff" stroke-width="2"/>
-  <path d="M14 50 16.4 47.4" stroke="#8ff2ff" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="37.8" cy="12" r="2.8" fill="#8ff5ff"/>
+  <circle cx="14" cy="50" r="5.2" fill="#082b36" stroke="#8ff5ff" stroke-width="2"/>
+  <path d="M14 50 16.4 47.4" stroke="#8ff5ff" stroke-width="1.8" stroke-linecap="round"/>
 </svg>
 ''')
     print('icons written:', sorted(p.name for p in ICONS.iterdir()))

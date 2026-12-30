@@ -1,7 +1,7 @@
 {
-  "name": "Pi Agent PWA",
-  "short_name": "Pi Agent",
-  "description": "A PWA shell around the Pi coding agent — chat, tools, thinking and file ops in your browser.",
+  "name": "Pi Agents Studio",
+  "short_name": "Pi Studio",
+  "description": "Pi Agents Studio — chat with the Pi coding agent and manage Faro Studio pi-agents: memory, dependencies, playbooks, runs and model telemetry.",
   "id": "pi-agent-pwa",
   "start_url": "./",
   "scope": "./",

@@ -1,18 +1,42 @@
 {
   "id": "./",
-  "name": "Scale Puzzle — Neon Pattern Game",
+  "name": "Scale Puzzle — Prisma di Cristallo",
   "short_name": "Scale Puzzle",
-  "description": "Rebuild glowing patterns, train memory and climb 200 scalable levels. Offline PWA, EN/IT.",
+  "description": "Scale Puzzle — Prisma di Cristallo: ricostruisci percorsi luminosi, allena la memoria e scala 200 livelli. Diorama Blender, Liquid Glass, salvataggi locali, EN/IT e gioco offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0a0718",
-  "theme_color": "#0a0718",
+  "background_color": "#080a1a",
+  "theme_color": "#080a1a",
+  "lang": "it",
+  "dir": "ltr",
   "categories": ["games", "puzzle", "education"],
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

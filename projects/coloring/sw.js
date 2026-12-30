@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "coloring-studio";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["coloring-v2"];
@@ -28,12 +28,17 @@ var CORE = [
   './js/storage.js',
   './js/i18n.js',
   './js/scene.js',
+  './js/autosave.js',
   './js/templates-builtin.js',
   './templates.js',
+  './fonts/inter-latin.woff2',
   './assets/blender/state-idle.webp',
   './assets/blender/state-active.webp',
   './assets/blender/state-saved.webp',
   './assets/blender/state-error.webp',
+  './assets/blender/detail-wheel.webp',
+  './assets/blender/detail-brush.webp',
+  './assets/blender/detail-tile.webp',
   '../_shared/tokens.css',
   '../_shared/base.css',
   '../_shared/shell.css',

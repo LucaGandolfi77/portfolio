@@ -1,96 +1,348 @@
 <!doctype html>
 <html lang="en" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070b14">
-<meta name="color-scheme" content="dark light">
-<meta name="description" content="People Simulator — a living cohort model of a day in the United States, with events, scenarios and offline maps.">
-<title>People Simulator — a living model of the USA</title>
-<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/people-simulator/index.html">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="../_shared/tokens.css">
-<link rel="stylesheet" href="../_shared/base.css">
-<link rel="stylesheet" href="../_shared/shell.css">
-<link rel="stylesheet" href="css/app.css">
-<script src="vendor/d3.min.js" defer></script>
-<script src="vendor/topojson.min.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5fb">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="People Simulator 3D — a living cohort model of a day in the United States. A sculpted Blender map of 51 states, live activity mix, metrics, timelines, events and region comparison. Liquid Glass UI, EN/IT and offline PWA.">
+  <title>People Simulator 3D — A Living Model of the USA</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/people-simulator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="People Simulator 3D — A Living Model of the USA">
+  <meta property="og:description" content="A living cohort model of a day in the United States, with a Blender-built 3D map of 51 states, live metrics, events and comparisons. Liquid Glass, EN/IT, offline PWA.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/people-simulator/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/people-simulator/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="People Simulator 3D">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-<a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
-<header data-project-shell data-title="People Simulator" data-id="people-simulator"
-  data-back="../../projects.html" data-home="../../index.html"
-  data-languages="en,it" data-heading="div"></header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
 
-<main id="app">
-  <section class="hero">
-    <div class="hero-icon" aria-hidden="true">👥</div>
-    <div><h1 data-i18n="title">PEOPLE SIMULATOR</h1><p data-i18n="tagline">A living model of a day in the United States</p></div>
-    <div class="hero-actions">
-      <button class="btn ghost" id="tutorialBtn" data-i18n="tutorial">How it works</button>
-      <button class="btn ghost" id="langBtn" data-i18n="lang">IT / EN</button>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.5a4.6 4.6 0 0 1 5 4.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6.5 6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 5 5M8 10.5h5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.3 5.7"/><path d="M4 19v-7h7"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3.1 2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.5v4M10 14.5h4"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M8 4 4 8l4 4M4 8h13M16 20l4-4-4-4M20 16H7"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.1"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.3a3 3 0 0 1 0 5.6M17.5 14.2A4.8 4.8 0 0 1 21 18.8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-act-sleep" viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/><path d="M16.5 5.5h4l-4 4h4"/></symbol>
+    <symbol id="i-act-work" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12.5" rx="2.4"/><path d="M9 7.5V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3 12.5h18M10.5 12.5v2h3v-2"/></symbol>
+    <symbol id="i-act-school" viewBox="0 0 24 24"><path d="M2.5 9.3 12 5l9.5 4.3L12 13.6z"/><path d="M6.5 11.5v4.1c2.2 2 8.8 2 11 0v-4.1M21 9.5v5.2"/></symbol>
+    <symbol id="i-act-travel" viewBox="0 0 24 24"><path d="M4.5 15.5 6 10.6A2 2 0 0 1 7.9 9h8.2a2 2 0 0 1 1.9 1.6l1.5 4.9"/><path d="M3.5 15.5h17v3.2h-17zM6 18.7v1.6M18 18.7v1.6M6.5 12.8h11"/><circle cx="7.6" cy="17.1" r=".9"/><circle cx="16.4" cy="17.1" r=".9"/></symbol>
+    <symbol id="i-act-home" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2v7.4a1.4 1.4 0 0 1-1.4 1.4H4.9a1.4 1.4 0 0 1-1.4-1.4z"/><path d="M9.5 20v-5.5h5V20"/></symbol>
+    <symbol id="i-act-chores" viewBox="0 0 24 24"><path d="M14.5 3 9.5 13.5M5 13.5h11l2.2 6.5H4.2z"/><path d="M7.5 16.8v.1M11 16.8v.1M14 16.8v.1"/></symbol>
+    <symbol id="i-act-leisure" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12.5" rx="2.4"/><path d="M8 21h8M12 17.5V21M10 9.2l4 2.1-4 2.1z"/></symbol>
+    <symbol id="i-act-shopping" viewBox="0 0 24 24"><path d="M5.5 8.5h13l1.2 11.5H4.3z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></symbol>
+    <symbol id="i-act-eating" viewBox="0 0 24 24"><path d="M7 3v6.5a2.2 2.2 0 0 1-4.4 0V3M4.8 3v18M17.5 3c-2 2.2-2.2 5.8-.2 8v10M17.5 3c1.2 2.8 1.2 5.8.4 8"/></symbol>
+    <symbol id="i-act-personal" viewBox="0 0 24 24"><path d="M3.5 12.5h17v2.6a4.4 4.4 0 0 1-4.4 4.4H7.9a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M6 12.5V6.8A3.3 3.3 0 0 1 9.3 3.5c1.2 0 2.2.6 2.8 1.5M8.5 19.5l-.8 1.8M15.5 19.5l.8 1.8M17 7.5v.1M19.5 9.5v.1"/></symbol>
+    <symbol id="i-act-civic" viewBox="0 0 24 24"><path d="M3 9.2 12 4l9 5.2z"/><path d="M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8M3 20h18M3 17.5h18"/></symbol>
+    <symbol id="i-act-sport" viewBox="0 0 24 24"><path d="M6.5 8v8M3.5 9.5v5M17.5 8v8M20.5 9.5v5M6.5 12h11"/><path d="M9 10.5h6v3H9z"/></symbol>
+    <symbol id="i-act-retirement" viewBox="0 0 24 24"><path d="M7 4v8.5h9.5M7 12.5 4.5 19M16.5 12.5 19 19M4.5 21c4-1.2 11-1.2 15 0"/><path d="M17 4.5a2.8 2.8 0 1 1-2.4 4.3"/></symbol>
+    <symbol id="i-ev-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-ev-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9 4.5l3 2.5 3-2.5M9 19.5l3-2.5 3 2.5M4.8 10.6l3.5-1.2-1.2-3.5M19.2 13.4l-3.5 1.2 1.2 3.5M19.2 10.6l-3.5-1.2 1.2-3.5M4.8 13.4l3.5 1.2-1.2 3.5"/></symbol>
+    <symbol id="i-ev-heat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></symbol>
+    <symbol id="i-ev-holiday" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="1.8"/><path d="M2.8 9h18.4v3.2H2.8zM12 9v11.5M12 9c-2.8 0-4.5-1.3-4.5-2.8S8.8 3.6 10.7 5c.9.7 1.3 2.5 1.3 4zM12 9c2.8 0 4.5-1.3 4.5-2.8S15.2 3.6 13.3 5c-.9.7-1.3 2.5-1.3 4z"/></symbol>
+    <symbol id="i-ev-gameday" viewBox="0 0 24 24"><path d="M6 21V3.5M6 4h12l-2.3 4 2.3 4H6M3.5 21h5"/><path d="M10.5 11.2v.1"/></symbol>
+    <symbol id="i-ev-blackout" viewBox="0 0 24 24"><path d="M12 3v8M7.2 6.2a7.2 7.2 0 1 0 9.6 0"/><path d="M4 4l16 16"/></symbol>
+    <symbol id="i-coh-young" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="3.1"/><path d="M6.5 20v-4.6a2.4 2.4 0 0 1 2.4-2.4h6.2a2.4 2.4 0 0 1 2.4 2.4V20M4.5 12.5V9.8a2 2 0 0 1 2-2M14 7.5c.5-1.6 2-2.6 3.7-2.3l1.8.3v4.3l-1.8-.3"/></symbol>
+    <symbol id="i-coh-adult" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="3.4"/><path d="M4.8 20.5a7.2 7.2 0 0 1 14.4 0"/></symbol>
+    <symbol id="i-coh-senior" viewBox="0 0 24 24"><circle cx="10.3" cy="7.3" r="3.1"/><path d="M4.5 20.5a5.8 5.8 0 0 1 11 0M17 9.5v11M17 9.5c0-1.6 1-2.8 2.4-3.2"/></symbol>
+    <symbol id="i-metric-happiness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.5 13.8a4.4 4.4 0 0 0 7 0M9 9.3v.1M15 9.3v.1"/></symbol>
+    <symbol id="i-metric-traffic" viewBox="0 0 24 24"><path d="M7 20V4M17 20V4M12 6v2.5M12 11v2.5M12 16v2.5"/><path d="M4.5 8h5M14.5 8h5M4.5 16h5M14.5 16h5"/></symbol>
+    <symbol id="i-metric-energy" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z"/></symbol>
+    <symbol id="i-metric-productivity" viewBox="0 0 24 24"><path d="M4 20V11M9.5 20V6M15 20v-7M20.5 20V4"/><path d="M3 20h18"/></symbol>
+    <symbol id="i-metric-sleepdebt" viewBox="0 0 24 24"><path d="M19 13.8A7.6 7.6 0 0 1 10.2 5a7.6 7.6 0 1 0 8.8 8.8z"/><path d="M15 4h3.5L15 7.5h3.5M19 8.5h2L19 11h2"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="People Simulator 3D"
+    data-id="people-simulator"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
+
+  <div id="app" class="ps" data-scene="loading">
+    <div class="ps-ambient" aria-hidden="true">
+      <span class="ps-ambient__blob ps-ambient__blob--a"></span>
+      <span class="ps-ambient__blob ps-ambient__blob--b"></span>
+      <span class="ps-ambient__blob ps-ambient__blob--c"></span>
+      <span class="ps-ambient__grain"></span>
     </div>
-  </section>
 
-  <section class="map-card">
-    <div id="map-wrap" aria-label="USA map"><div id="loading" data-i18n="loading">Loading model…</div></div>
-    <div class="map-hud">
-      <div class="pill clock"><span class="live-dot"></span><b id="clock-time">--:--</b><small id="clock-day">—</small></div>
-      <div class="pill"><span data-i18n="state">State</span>
-        <select id="stateSelect" aria-label="State"></select></div>
-      <div class="pill"><span data-i18n="eventsLabel">Active event</span>
-        <select id="eventSelect" aria-label="Event"></select></div>
+    <header class="ps-top glass js-refract">
+      <div class="ps-brand">
+        <span class="ps-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-people"/></svg></span>
+        <div class="ps-brand__text">
+          <h1 class="ps-title" data-i18n="title">People Simulator 3D</h1>
+          <p class="ps-tagline" data-i18n="tagline">A living model of a day in the United States</p>
+        </div>
+      </div>
+      <div class="ps-top__actions">
+        <span class="ps-live"><i class="ps-live__dot" aria-hidden="true"></i><span data-i18n="live">Live</span></span>
+        <button id="tutorialBtn" class="ps-btn ps-btn--ghost" type="button" data-i18n-aria="tutorial" data-i18n-title="tutorial" title="How it works" aria-label="How it works">
+          <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="tutorial">How it works</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="ps-main">
+      <section class="ps-stagecard glass js-refract" aria-label="3D map" data-i18n-aria="mapAria">
+        <div class="ps-stage__hud">
+          <div class="ps-clock glass-soft">
+            <span class="ps-live__dot" aria-hidden="true"></span>
+            <div>
+              <b id="clockTime" class="ps-clock__time">--:--</b>
+              <small id="clockDay">—</small>
+            </div>
+            <span id="clockZone" class="ps-clock__zone">ET</span>
+          </div>
+          <label class="ps-field">
+            <span data-i18n="state">State</span>
+            <select id="stateSelect" aria-label="Select a state" data-i18n-aria="stateSelectAria"></select>
+          </label>
+          <label class="ps-field">
+            <span data-i18n="events">Event</span>
+            <select id="eventSelect" aria-label="Select an event" data-i18n-aria="eventSelectAria"></select>
+          </label>
+          <span id="eventLabel" class="ps-badge ps-badge--event">
+            <svg class="ico" aria-hidden="true"><use id="eventBadgeIcon" href="#i-ev-none"/></svg>
+            <span id="eventBadgeText">Normal day</span>
+          </span>
+        </div>
+
+        <div class="ps-stage" id="stageWrap">
+          <canvas id="mapCanvas" class="ps-canvas" tabindex="0" role="img" aria-label="3D map of the United States" data-i18n-aria="mapAria"></canvas>
+          <div id="mapLoading" class="ps-stage__overlay">
+            <span class="ps-spinner" aria-hidden="true"></span>
+            <p data-i18n="mapLoading">Sculpting the Blender map…</p>
+          </div>
+          <div id="mapFallback" class="ps-stage__fallback" hidden>
+            <div id="mapFallbackSvg" class="ps-fallback-map" role="img" aria-label="2D map of the United States" data-i18n-aria="mapAria"></div>
+            <p class="ps-micro ps-fallback-note" data-i18n="mapFallback">WebGL is not available: showing the 2D map.</p>
+          </div>
+          <span class="ps-stage__tag">
+            <svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>
+            <span id="stageBadge" data-i18n="studioLabel">Blender 3D · 51 states</span>
+          </span>
+          <div class="ps-stage__zoom">
+            <button id="zoomIn" class="ps-icon-btn ps-icon-btn--sm" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in" data-i18n-title="zoomIn">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-in"/></svg>
+            </button>
+            <button id="zoomOut" class="ps-icon-btn ps-icon-btn--sm" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out" data-i18n-title="zoomOut">
+              <svg class="ico" aria-hidden="true"><use href="#i-zoom-out"/></svg>
+            </button>
+            <button id="resetView" class="ps-icon-btn ps-icon-btn--sm" type="button" aria-label="Reset view" data-i18n-aria="reset" title="Reset view" data-i18n-title="reset">
+              <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+          <p id="mapHint" class="ps-stage__hint" data-i18n="mapHint">Drag to orbit · scroll or pinch to zoom · click a state</p>
+          <div id="mapTip" class="ps-maptip" hidden></div>
+        </div>
+
+        <div class="ps-statecard glass-soft">
+          <div class="ps-statecard__head">
+            <div>
+              <strong id="stName">United States</strong>
+              <small id="stNick">—</small>
+            </div>
+            <button id="favBtn" class="ps-icon-btn ps-icon-btn--sm ps-favbtn" type="button" aria-label="Add to favorites" data-i18n-aria="favoriteAdd" title="Add to favorites" data-i18n-title="favoriteAdd" aria-pressed="false">
+              <svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>
+            </button>
+          </div>
+          <dl class="ps-mini">
+            <div><dt data-i18n="population">Population</dt><dd id="stPop">—</dd></div>
+            <div><dt data-i18n="density">Density</dt><dd id="stDensity">—</dd></div>
+            <div><dt data-i18n="gdp">GDP</dt><dd id="stGdp">—</dd></div>
+            <div><dt data-i18n="income">Median income</dt><dd id="stIncome">—</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="ps-toolbar glass">
+        <div class="ps-toolbar__row">
+          <button id="playBtn" class="ps-btn ps-btn--primary" type="button" data-i18n-aria="pause" aria-label="Pause">
+            <svg class="ico" aria-hidden="true"><use id="playIconUse" href="#i-pause"/></svg>
+            <span id="playLabel" data-i18n="pause">Pause</span>
+          </button>
+          <button id="speedBtn" class="ps-btn" type="button" aria-label="Speed" data-i18n-aria="speed">
+            <svg class="ico" aria-hidden="true"><use href="#i-speed"/></svg>
+            <span id="speedLabel">4×</span>
+          </button>
+          <span class="ps-sep" aria-hidden="true"></span>
+          <button id="stepHour" class="ps-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>
+            <span data-i18n="stepHour">+1 hour</span>
+          </button>
+          <button id="stepDay" class="ps-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>
+            <span data-i18n="stepDay">+1 day</span>
+          </button>
+          <span class="ps-sep" aria-hidden="true"></span>
+          <button id="compareBtn" class="ps-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-compare"/></svg>
+            <span data-i18n="compare">Compare</span>
+          </button>
+          <button id="scenarioBtn" class="ps-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <span data-i18n="scenario">Scenario</span>
+          </button>
+        </div>
+        <div class="ps-favrow">
+          <span class="ps-label"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span data-i18n="favorites">Favorites</span></span>
+          <div id="favorites" class="ps-chips"></div>
+        </div>
+      </section>
+
+      <div class="ps-grid">
+        <article class="ps-card ps-card--pulse glass js-refract">
+          <div class="ps-card__head">
+            <div>
+              <p class="ps-eyebrow" data-i18n="livePulse">Live pulse</p>
+              <h2 data-i18n="dominant">Right now, most people are</h2>
+            </div>
+            <span id="pulsePop" class="ps-badge">—</span>
+          </div>
+          <div class="ps-pulse">
+            <span id="dominantIcon" class="ps-pulse__icon" aria-hidden="true"></span>
+            <div class="ps-pulse__text">
+              <strong id="dominantName">—</strong>
+              <span id="dominantPct" class="ps-pulse__pct">—</span>
+            </div>
+          </div>
+          <div class="ps-pulse__body">
+            <div id="activityDonut" class="ps-donut"></div>
+            <div class="ps-kvlist">
+              <div class="ps-kv"><span data-i18n="state">State</span><b id="pulseState">United States</b></div>
+              <div class="ps-kv"><span data-i18n="population">Population</span><b id="pulsePop2">—</b></div>
+              <div class="ps-kv"><span data-i18n="eventsLabel">Active event</span><b id="pulseEvent">Normal day</b></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="ps-card glass">
+          <div class="ps-card__head">
+            <div>
+              <p class="ps-eyebrow" data-i18n="activity">Activity</p>
+              <h2 data-i18n="activityRanking">Activity ranking</h2>
+            </div>
+            <span class="ps-badge">13</span>
+          </div>
+          <div class="ps-bars" id="activityBars"></div>
+        </article>
+
+        <article class="ps-card glass">
+          <div class="ps-card__head">
+            <div>
+              <p class="ps-eyebrow" data-i18n="live">Live</p>
+              <h2 data-i18n="metrics">Live metrics</h2>
+            </div>
+            <span class="ps-badge">24h</span>
+          </div>
+          <div class="ps-metrics" id="metrics"></div>
+          <div class="ps-spark">
+            <div class="ps-spark__head">
+              <span data-i18n="spark24">Next 24 hours · happiness</span>
+              <b id="sparkVal">—</b>
+            </div>
+            <div id="sparkline"></div>
+          </div>
+        </article>
+
+        <article class="ps-card ps-card--cohorts glass">
+          <div class="ps-card__head">
+            <div>
+              <p class="ps-eyebrow" data-i18n="demography">Demography</p>
+              <h2 data-i18n="cohortsTitle">Cohort balance</h2>
+            </div>
+            <span class="ps-badge"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>3</span>
+          </div>
+          <div id="cohorts" class="ps-cohorts"></div>
+        </article>
+        <article class="ps-card ps-card--timeline glass">
+          <div class="ps-card__head">
+            <div>
+              <p class="ps-eyebrow" data-i18n="forecast">Forecast</p>
+              <h2 data-i18n="timeline">Next 24 hours</h2>
+            </div>
+            <span class="ps-badge"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>24h</span>
+          </div>
+          <div id="dayStrip" class="ps-daystrip"></div>
+          <p class="ps-micro ps-card__hint"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg><span data-i18n="timelineHint">Click an hour to jump forward in time.</span></p>
+        </article>
+
+      </div>
+
+      <footer class="ps-foot">
+        <p class="ps-foot__note" data-i18n="footerNote">A local-first observatory of a day in America · no account, no tracking</p>
+        <p class="ps-foot__privacy" data-i18n="footerPrivacy">Map data is vendored locally, 3D models are built with Blender and rendered with Three.js. Everything stays on this device.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast" class="ps-toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
+
+  <div id="modal" class="ps-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="ps-modal__box glass-strong">
+      <button id="modalClose" class="ps-icon-btn ps-icon-btn--sm ps-modal__close" type="button" aria-label="Close dialog" data-i18n-aria="modalClose">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody" class="ps-modal__body"></div>
+      <div id="modalActions" class="ps-modal__actions"></div>
     </div>
-    <div class="map-tools">
-      <button class="btn" id="playBtn">⏸ <span data-i18n="pause">Pause</span></button>
-      <button class="btn" id="speedBtn">4×</button>
-      <button class="btn ghost" id="stepHour" data-i18n="stepHour">+1 hour</button>
-      <button class="btn ghost" id="stepDay" data-i18n="stepDay">+1 day</button>
-      <button class="btn ghost" id="resetView" data-i18n="reset">Reset view</button>
-      <button class="btn ghost" id="favBtn" data-i18n="favorites">Favorites</button>
-      <button class="btn ghost" id="compareBtn" data-i18n="compare">Compare</button>
-      <button class="btn ghost" id="scenarioBtn" data-i18n="scenario">Scenario</button>
-    </div>
-    <div class="favorites" id="favorites"></div>
-  </section>
+  </div>
 
-  <section class="grid">
-    <article class="card hero-metric">
-      <div class="card-head"><h2 data-i18n="dominant">Right now, most people are</h2><span class="badge" id="st-pop">—</span></div>
-      <div class="dominant"><span id="dominant-icon">•</span><p id="dominant-text">—</p><b id="dominant-pct">—</b></div>
-      <div class="state-line"><b id="st-name">United States</b><small id="st-nick"></small></div>
-      <div class="donut" id="activityDonut"></div>
-    </article>
-
-    <article class="card">
-      <div class="card-head"><h2 data-i18n="activity">Activity</h2><span class="badge">%</span></div>
-      <div class="activity-bars" id="activityBars"></div>
-    </article>
-
-    <article class="card">
-      <div class="card-head"><h2 data-i18n="metrics">Metrics</h2><span class="badge" id="eventLabel">—</span></div>
-      <div class="metrics" id="metrics"></div>
-      <div class="spark-wrap"><span data-i18n="sparkline">Last 24 hours</span><div id="sparkline"></div></div>
-    </article>
-
-    <article class="card">
-      <div class="card-head"><h2 data-i18n="timeline">Timeline</h2><span class="badge">24h</span></div>
-      <div class="day-strip" id="dayStrip"></div>
-      <p class="hint">⌁ <span data-i18n="offline">Vendored map & data — works offline</span></p>
-    </article>
-  </section>
-</main>
-
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="modal-box"><h2 id="modalTitle"></h2><div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div></div>
-</div>
-
-<script type="module" src="js/main.js"></script>
-<script src="../_shared/shell.js" defer></script>
+  <script type="importmap">
+  {"imports":{
+    "three":"./vendor/three.module.js",
+    "three/addons/":"./vendor/three-addons/"
+  }}
+  </script>
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson.min.js"></script>
+  <script src="../_shared/shell.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -1,40 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Coloring Studio">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Coloring Studio — Prism Atelier">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1030"/>
-      <stop offset=".55" stop-color="#161249"/>
-      <stop offset="1" stop-color="#0a1c35"/>
+      <stop offset="0" stop-color="#0d1026"/>
+      <stop offset=".55" stop-color="#241747"/>
+      <stop offset="1" stop-color="#12384a"/>
     </linearGradient>
     <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".78"/>
-      <stop offset=".5" stop-color="#c9d8ff" stop-opacity=".38"/>
-      <stop offset="1" stop-color="#8fe9ff" stop-opacity=".44"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+      <stop offset=".45" stop-color="#bfeaff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ff9fc6" stop-opacity=".28"/>
     </linearGradient>
-    <linearGradient id="brush" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8af0ff"/>
-      <stop offset=".55" stop-color="#ff9fd9"/>
-      <stop offset="1" stop-color="#ffd28a"/>
-    </linearGradient>
-    <radialGradient id="glow" cx=".25" cy=".2" r=".8">
-      <stop offset="0" stop-color="#58d8ff" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#58d8ff" stop-opacity="0"/>
-    </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
-  <rect x="100" y="136" width="312" height="236" rx="58" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".5" stroke-width="6"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="26" y="26" width="460" height="460" rx="100" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="6"/>
+  <rect x="86" y="122" width="340" height="268" rx="62" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".5" stroke-width="6"/>
   <g>
-    <circle cx="176" cy="214" r="30" fill="#45d6ff"/>
-    <circle cx="250" cy="202" r="32" fill="#ff8fbf"/>
-    <circle cx="326" cy="214" r="30" fill="#ffc857"/>
-    <circle cx="200" cy="292" r="31" fill="#a98bff"/>
-    <circle cx="276" cy="294" r="34" fill="#ff6d8d"/>
-    <circle cx="350" cy="288" r="28" fill="#6ff0b7"/>
+    <circle cx="156" cy="196" r="33" fill="#ff6f91"/>
+    <circle cx="256" cy="196" r="33" fill="#ffc45c"/>
+    <circle cx="356" cy="196" r="33" fill="#4fd8ff"/>
+    <circle cx="156" cy="282" r="33" fill="#61efbd"/>
+    <circle cx="256" cy="282" r="33" fill="#b9a5ff"/>
+    <circle cx="356" cy="282" r="33" fill="#ff8fb5"/>
+    <circle cx="156" cy="196" r="13" fill="#fff" fill-opacity=".42"/>
+    <circle cx="256" cy="196" r="13" fill="#fff" fill-opacity=".42"/>
+    <circle cx="356" cy="196" r="13" fill="#fff" fill-opacity=".42"/>
+    <circle cx="156" cy="282" r="13" fill="#fff" fill-opacity=".42"/>
+    <circle cx="256" cy="282" r="13" fill="#fff" fill-opacity=".42"/>
+    <circle cx="356" cy="282" r="13" fill="#fff" fill-opacity=".42"/>
   </g>
-  <g transform="rotate(-28 360 330)">
-    <rect x="338" y="232" width="26" height="150" rx="13" fill="url(#brush)"/>
-    <rect x="334" y="374" width="34" height="26" rx="8" fill="#ffd166"/>
-    <path d="M340 398h22l-4 48c-.5 7-13.5 7-14 0z" fill="#ff7e94"/>
+  <rect x="139" y="340" width="234" height="20" rx="10" fill="#ffffff" fill-opacity=".72"/>
+  <g transform="rotate(38 396 330)">
+    <rect x="386" y="236" width="22" height="170" rx="11" fill="#c9efff" fill-opacity=".85" stroke="#ffffff" stroke-opacity=".7" stroke-width="4"/>
+    <rect x="383" y="396" width="28" height="30" rx="8" fill="#ffc45c"/>
+    <path d="M390 426h14l-7 42z" fill="#ff6f91"/>
   </g>
-  <path d="M116 390c52-26 114-22 160 10" fill="none" stroke="#ffffff" stroke-opacity=".36" stroke-width="8" stroke-linecap="round"/>
 </svg>

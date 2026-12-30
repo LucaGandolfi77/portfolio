@@ -136,12 +136,12 @@ def make_og():
                 mpx[x, y] = a
         base.paste(crop, (width - target_w, 0), mask)
     draw = ImageDraw.Draw(base)
-    draw.text((64, 160), "COLORING", font=load_font(76, True), fill=(242, 247, 255))
-    draw.text((64, 238), "STUDIO", font=load_font(76, True), fill=(255, 178, 214))
-    draw.rectangle((66, 338, 238, 343), fill=(110, 231, 255))
-    draw.text((64, 366), "72 disegni · palette · pennelli · foto", font=load_font(28, True), fill=(224, 232, 250))
-    draw.text((64, 414), "Riempimento, matita, arcobaleno, spray, export PNG", font=load_font(21), fill=(168, 182, 214))
-    draw.text((64, 446), "Strumenti 3D in vetro generati con Blender · offline PWA", font=load_font(21), fill=(168, 182, 214))
+    draw.text((64, 146), "COLORING", font=load_font(74, True), fill=(248, 245, 255))
+    draw.text((64, 222), "ATELIER", font=load_font(74, True), fill=(255, 143, 181))
+    draw.rectangle((66, 320, 238, 325), fill=(79, 216, 255))
+    draw.text((64, 348), "72 disegni · palette · pennelli · foto", font=load_font(28, True), fill=(228, 224, 246))
+    draw.text((64, 396), "Riempimento, pipetta, arcobaleno, spray, autosave", font=load_font(21), fill=(176, 170, 204))
+    draw.text((64, 428), "Color Atelier Mk II in vetro · generato con Blender · offline PWA", font=load_font(21), fill=(176, 170, 204))
     base.convert("RGB").save(OUT / "og-image.png", optimize=True)
 
 

@@ -3,15 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0d16">
+<meta name="theme-color" content="#070a16">
 <meta name="color-scheme" content="dark light">
-<meta name="description" content="Streaming — browse and play free films and public archives from the Internet Archive with a liquid-glass interface.">
-<title>Streaming — free films &amp; public archives</title>
-<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/streaming/index.html">
+<meta name="description" content="Streaming — Liquid Glass Cinema: browse and play free films and public archives from the Internet Archive with a live Blender Cinema Prism Mk II, source switching, resume, queue, favorites, theater mode and offline PWA.">
+<title>Streaming — Liquid Glass Cinema · free films &amp; public archives</title>
+<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/streaming/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Streaming — Liquid Glass Cinema">
+<meta property="og:description" content="Free films and public archives from the Internet Archive inside a Liquid Glass cinema, with a live Blender Cinema Prism Mk II and offline PWA.">
+<meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/streaming/">
+<meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/streaming/assets/cinema/og.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/cinema/turntable/cinema-00.webp">
+<link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../_shared/tokens.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/shell.css">
@@ -19,97 +30,246 @@
 </head>
 <body>
 <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+
+<svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.2C1 8.7 2.7 5.5 6 5.5c2 0 3.3 1.1 4 2.2.7-1.1 2-2.2 4-2.2 3.3 0 5 3.2 3.2 6.3C19 15.6 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.2C1 8.7 2.7 5.5 6 5.5c2 0 3.3 1.1 4 2.2.7-1.1 2-2.2 4-2.2 3.3 0 5 3.2 3.2 6.3C19 15.6 12 20 12 20z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 11 13M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.3 1.3M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.3-1.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 8.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 4v5h5M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h11M4 12h11M4 17h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m17 12 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 9.5V20h14V9.5M4 20h16M9 20v-6h6v6M8 12.5h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 7.5C5.5 5.5 8.6 4.5 12 4.5s6.5 1 9 3M6.5 11.5c1.7-1.3 3.5-2 5.5-2s3.8.7 5.5 2M9.8 15.4c.7-.5 1.4-.8 2.2-.8s1.5.3 2.2.8M12 19.5h.01M4 3l16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="12" y="11" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m8.4 10.8 7.2-4.2M8.4 13.2l7.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-theater" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 21h8M12 17v4M8 9.5v3M16 9.5v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-autoplay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.6L4 15.4M4 20v-4.6h4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m10 9 4 3-4 3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10A8 8 0 1 1 5 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+</svg>
+
 <header data-project-shell data-title="Streaming" data-id="streaming"
   data-back="../../projects.html" data-home="../../index.html"
   data-languages="en,it" data-heading="div"></header>
 
 <main id="app">
-  <section class="hero">
-    <div class="hero-orb" aria-hidden="true"></div>
-    <div><h1 data-i18n="title">STREAMING</h1><p data-i18n="tagline">Free films and public archives.</p></div>
-    <div class="hero-actions">
-      <button class="btn ghost" id="langBtn" data-i18n="lang">IT / EN</button>
-      <button class="btn ghost" id="themeBtn" data-i18n="theme">Theme</button>
+  <div id="offlineBar" class="offline-bar hidden" role="status"><svg class="ico" aria-hidden="true"><use href="#i-offline"></use></svg><span data-i18n="offlineNotice">Offline mode — showing cached content.</span></div>
+
+  <section class="hero" aria-labelledby="pageTitle">
+    <div class="hero-copy">
+      <span class="eyebrow" data-i18n="heroEyebrow">LIQUID GLASS CINEMA</span>
+      <h1 id="pageTitle" data-i18n="title">STREAMING</h1>
+      <p class="tagline" data-i18n="tagline">Free films and public archives — straight from your browser</p>
+      <div class="hero-pills">
+        <span class="pill"><svg class="ico" aria-hidden="true"><use href="#i-film"></use></svg><span data-i18n="statCollections">11 collections</span></span>
+        <span class="pill"><svg class="ico" aria-hidden="true"><use href="#i-archive"></use></svg><span data-i18n="statPublic">Internet Archive</span></span>
+        <span class="pill"><svg class="ico" aria-hidden="true"><use href="#i-offline"></use></svg><span data-i18n="statOffline">Offline PWA</span></span>
+      </div>
+    </div>
+    <div class="hero-stage">
+      <div id="cinemaStage" class="cinema-stage glass-ring" tabindex="0" role="img" data-state="idle" data-engine="frames"
+        aria-label="Cinema Prism Mk II, a liquid-glass Blender 3D model" data-i18n-aria="stageAlt">
+        <img id="cinemaFrame" class="cinema-frame" src="assets/cinema/turntable/cinema-00.webp" alt="" width="420" height="320" draggable="false">
+        <span class="cinema-orbit" aria-hidden="true"></span>
+        <span class="stage-details" aria-hidden="true">
+          <img src="assets/cinema/detail-reel.webp" width="46" height="46" alt="" loading="lazy" decoding="async">
+          <img src="assets/cinema/detail-lens.webp" width="46" height="46" alt="" loading="lazy" decoding="async">
+          <img src="assets/cinema/detail-marquee.webp" width="46" height="46" alt="" loading="lazy" decoding="async">
+        </span>
+      </div>
+      <p class="stage-hint"><span id="stageHint"><span aria-hidden="true">↔</span> <span data-i18n="stageHint">Drag or use ← → to rotate</span></span></p>
     </div>
   </section>
 
-  <section class="glass search-card">
-    <form class="search-row" id="searchForm">
-      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off"
-        data-i18n-placeholder="search" placeholder="Search videos…">
-      <button class="btn primary" type="submit">🔍 <span data-i18n="find">Search</span></button>
+  <section class="glass search-card js-refract" aria-label="Search">
+    <form class="search-row" id="searchForm" role="search">
+      <label class="sr-only" for="q" data-i18n="searchLabel">Search videos, collections, creators</label>
+      <div class="search-input-wrap">
+        <span class="search-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off"
+          placeholder="Search videos, collections, creators…" data-i18n-placeholder="search">
+      </div>
+      <button class="btn primary" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><span data-i18n="find">Search</span></button>
     </form>
-    <div class="chips" id="catChips"></div>
+    <div class="chips" id="catChips" role="group" aria-label="Collections" data-i18n-aria="catLabel"></div>
+    <div class="recent-wrap hidden" id="recentWrap">
+      <span class="recent-label" data-i18n="recentSearches">Recent searches</span>
+      <div class="recent-chips" id="recentChips"></div>
+      <button class="btn ghost sm" id="clearRecent" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="clearRecent">Clear</span></button>
+    </div>
     <div class="filters">
       <label class="mini-field"><span data-i18n="sort">Sort</span><select id="sortSel"></select></label>
-      <label class="mini-field"><span data-i18n="yearFrom">Year from</span><input id="yearFrom" type="number" min="1900" max="2026" placeholder="1930"></label>
-      <label class="mini-field"><span data-i18n="yearTo">Year to</span><input id="yearTo" type="number" min="1900" max="2026" placeholder="1960"></label>
-      <label class="check"><input type="checkbox" id="pdToggle"> <span id="pdLabel">Public domain</span></label>
+      <label class="mini-field"><span data-i18n="yearFrom">Year from</span><input id="yearFrom" type="number" inputmode="numeric" min="1860" max="2030" placeholder="1930"></label>
+      <label class="mini-field"><span data-i18n="yearTo">Year to</span><input id="yearTo" type="number" inputmode="numeric" min="1860" max="2030" placeholder="1960"></label>
+      <label class="check"><input type="checkbox" id="pdToggle"><span id="pdLabel">Public domain only</span></label>
+      <button class="btn ghost sm" id="resetFilters" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg><span data-i18n="resetFilters">Reset filters</span></button>
     </div>
     <p class="hint" id="licenseHint"></p>
   </section>
 
-  <section class="glass" id="player" aria-label="Player">
-    <div class="player-head">
-      <b id="playerTitle"></b>
-      <div class="player-actions">
-        <button class="btn ico" id="prevBtn" title="Previous">⏮</button>
-        <button class="btn ico" id="nextBtn" title="Next">⏭</button>
-        <button class="btn ico" id="pipBtn" title="Picture-in-Picture">🗗</button>
-        <button class="btn ico" id="fsBtn" title="Fullscreen">⛶</button>
-        <button class="btn ico" id="shareBtn" title="Share">↗</button>
-        <button class="btn ico" id="closePlayer" title="Close">✕</button>
+  <section class="player glass" id="player" aria-labelledby="playerTitle">
+    <div class="player-empty" id="playerEmpty">
+      <img id="playerArt" class="player-art" src="assets/cinema/state-idle.webp" alt="" width="640" height="480" draggable="false">
+      <div class="player-empty-copy">
+        <h2 data-i18n="emptyPlayerTitle">Your cinema, in glass</h2>
+        <p data-i18n="emptyPlayerHint">Pick a film from the results or paste a direct link. Playback resumes where you left off.</p>
       </div>
     </div>
-    <div id="playerArea"></div>
+    <div class="player-stage hidden" id="playerStage">
+      <div class="player-head">
+        <div class="player-title-wrap">
+          <span class="now-pill"><span class="dot" aria-hidden="true"></span><span data-i18n="nowPlaying">Now playing</span></span>
+          <p class="player-title" id="playerTitle"></p>
+          <p class="player-meta" id="playerMeta"></p>
+        </div>
+        <div class="player-head-actions">
+          <a class="icon-btn" id="playerArchiveLink" href="#" target="_blank" rel="noopener" title="Open on Archive.org" data-i18n-title="openArchive" data-i18n-aria="openArchive"><svg class="ico" aria-hidden="true"><use href="#i-external"></use></svg></a>
+          <button class="icon-btn" id="theaterBtn" type="button" aria-pressed="false" title="Theater mode" data-i18n-title="theater" data-i18n-aria="theater"><svg class="ico" aria-hidden="true"><use href="#i-theater"></use></svg></button>
+          <button class="icon-btn is-on" id="autoplayBtn" type="button" aria-pressed="true" title="Play next automatically" data-i18n-title="autoplayNext" data-i18n-aria="autoplayNext"><svg class="ico" aria-hidden="true"><use href="#i-autoplay"></use></svg></button>
+          <button class="icon-btn" id="shareBtn" type="button" title="Copy link" data-i18n-title="copyLink" data-i18n-aria="copyLink"><svg class="ico" aria-hidden="true"><use href="#i-share"></use></svg></button>
+          <button class="icon-btn" id="closePlayer" type="button" title="Close" data-i18n-title="close" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+      </div>
+      <div class="player-subbar">
+        <div id="resumeChip" class="resume-chip hidden" role="status">
+          <span id="resumeText" class="resume-chip__text"></span>
+          <button id="resumeAccept" class="btn primary sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg><span id="resumeAcceptText">Resume</span></button>
+          <button id="resumeRestart" class="btn ghost sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg><span data-i18n="startOver">Start over</span></button>
+        </div>
+        <label id="sourceWrap" class="source-pick hidden"><span data-i18n="source">Source</span><select id="sourceSel"></select></label>
+      </div>
+      <div id="playerArea" class="player-area"></div>
+      <div class="transport" id="transport">
+        <button class="icon-btn" id="prevBtn" type="button" title="Previous" data-i18n-title="prev" data-i18n-aria="prev"><svg class="ico" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+        <button class="play-btn" id="playPauseBtn" type="button" aria-label="Play">
+          <svg class="ico ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+          <svg class="ico ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+        </button>
+        <button class="icon-btn" id="nextBtn" type="button" title="Next" data-i18n-title="next" data-i18n-aria="next"><svg class="ico" aria-hidden="true"><use href="#i-next"></use></svg></button>
+        <div class="seek-wrap">
+          <span id="timeCur">0:00</span>
+          <input id="seekBar" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" data-i18n-aria="seek">
+          <span id="timeDur">0:00</span>
+        </div>
+        <button class="icon-btn" id="muteBtn" type="button" title="Mute" aria-pressed="false" data-i18n-title="mute" data-i18n-aria="mute">
+          <svg class="ico ico-vol-on" aria-hidden="true"><use href="#i-volume"></use></svg>
+          <svg class="ico ico-vol-off" aria-hidden="true"><use href="#i-volume-off"></use></svg>
+        </button>
+        <input id="volumeBar" class="volume-bar" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume" data-i18n-aria="volume">
+        <select id="speedSel" class="speed-sel" aria-label="Speed" data-i18n-aria="speed"></select>
+        <button class="icon-btn" id="pipBtn" type="button" title="Picture-in-Picture" data-i18n-title="pip" data-i18n-aria="pip"><svg class="ico" aria-hidden="true"><use href="#i-pip"></use></svg></button>
+        <button class="icon-btn" id="fsBtn" type="button" title="Fullscreen" data-i18n-title="fullscreen" data-i18n-aria="fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-fullscreen"></use></svg></button>
+      </div>
+    </div>
+    <div class="player-loading hidden" id="playerLoading" role="status" aria-live="polite">
+      <img class="player-art" src="assets/cinema/state-searching.webp" alt="" width="640" height="480" loading="lazy">
+      <p class="loading-text" data-i18n="loadingPlayer">Fetching the film from the archive…</p>
+    </div>
+    <div class="player-error hidden" id="playerError" role="alert">
+      <img class="player-art" src="assets/cinema/state-error.webp" alt="" width="640" height="480" loading="lazy">
+      <p id="playerErrorText" class="error-text"></p>
+      <button class="btn primary" id="retryBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg><span data-i18n="retry">Retry</span></button>
+    </div>
   </section>
 
-  <div class="side-panels">
-    <aside class="side-panel glass" id="panel-queue">
-      <div class="panel-head"><b>📋 <span data-i18n="queue">Queue</span></b><button class="btn ico" id="clearQueue">✕</button><span class="badge hidden" id="queueBadge">0</span></div>
-      <div id="queueList"></div>
-    </aside>
-    <aside class="side-panel glass" id="panel-favorites">
-      <div class="panel-head"><b>♥ <span data-i18n="favorites">Favorites</span></b><button class="btn ico" id="clearFav">✕</button></div>
-      <div id="favList"></div>
-    </aside>
-    <aside class="side-panel glass" id="panel-history">
-      <div class="panel-head"><b>🕘 <span data-i18n="history">History</span></b><button class="btn ico" id="clearHistory">✕</button></div>
-      <div id="historyList"></div>
-    </aside>
+  <div class="tabs-bar glass" role="tablist" aria-label="Library and results" data-i18n-aria="libraryLabel">
+    <button class="stab on" type="button" role="tab" id="tab-results" data-panel="results" aria-selected="true" aria-controls="panel-results" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#i-film"></use></svg><span data-i18n="results">Results</span></button>
+    <button class="stab" type="button" role="tab" id="tab-queue" data-panel="queue" aria-selected="false" aria-controls="panel-queue" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-queue"></use></svg><span data-i18n="queue">Queue</span><span class="tab-badge hidden" id="queueBadge">0</span></button>
+    <button class="stab" type="button" role="tab" id="tab-favorites" data-panel="favorites" aria-selected="false" aria-controls="panel-favorites" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg><span data-i18n="favorites">Favorites</span><span class="tab-badge hidden" id="favBadge">0</span></button>
+    <button class="stab" type="button" role="tab" id="tab-history" data-panel="history" aria-selected="false" aria-controls="panel-history" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-history"></use></svg><span data-i18n="history">History</span></button>
+    <button class="stab" type="button" role="tab" id="tab-url" data-panel="url" aria-selected="false" aria-controls="panel-url" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg><span data-i18n="directTab">URL</span></button>
   </div>
 
-  <div class="tabs-bar glass">
-    <button class="stab on" data-panel="results" data-i18n="results">Results</button>
-    <button class="stab" data-panel="queue" data-i18n="queue">Queue</button>
-    <button class="stab" data-panel="favorites" data-i18n="favorites">Favorites</button>
-    <button class="stab" data-panel="history" data-i18n="history">History</button>
-    <button class="stab" data-panel="url">🔗 URL</button>
-  </div>
-
-  <section id="panel-results" class="glass results-card">
-    <h2><span data-i18n="results">Results</span> <small id="resCount"></small></h2>
+  <section id="panel-results" class="glass panel-card" role="tabpanel" aria-labelledby="tab-results">
+    <div id="continueWrap" class="continue-wrap hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-history"></use></svg><span data-i18n="continueWatching">Continue watching</span></h2>
+      </div>
+      <div id="continueList" class="continue-list"></div>
+    </div>
+    <div class="panel-head">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-film"></use></svg><span data-i18n="results">Results</span><small id="resCount"></small></h2>
+      <span class="panel-filter" id="activeFilterLabel"></span>
+    </div>
     <div id="results" aria-live="polite"></div>
-    <button class="btn ghost wide hidden" id="loadMore" data-i18n="loadMore">Load more</button>
+    <button class="btn ghost wide hidden" id="loadMore" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg><span data-i18n="loadMore">Load more</span></button>
   </section>
 
-  <section id="panel-url" class="glass">
+  <section id="panel-queue" class="glass panel-card hidden" role="tabpanel" aria-labelledby="tab-queue">
+    <div class="panel-head">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-queue"></use></svg><span data-i18n="queue">Queue</span></h2>
+      <button class="btn ghost sm" id="clearQueue" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="clear">Clear</span></button>
+    </div>
+    <div id="queueList" class="library-list"></div>
+  </section>
+
+  <section id="panel-favorites" class="glass panel-card hidden" role="tabpanel" aria-labelledby="tab-favorites">
+    <div class="panel-head">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg><span data-i18n="favorites">Favorites</span></h2>
+      <button class="btn ghost sm" id="clearFav" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="clear">Clear</span></button>
+    </div>
+    <div id="favList" class="library-list"></div>
+  </section>
+
+  <section id="panel-history" class="glass panel-card hidden" role="tabpanel" aria-labelledby="tab-history">
+    <div class="panel-head">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-history"></use></svg><span data-i18n="history">History</span></h2>
+      <button class="btn ghost sm" id="clearHistory" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="clear">Clear</span></button>
+    </div>
+    <div id="historyList" class="library-list"></div>
+  </section>
+
+  <section id="panel-url" class="glass panel-card hidden" role="tabpanel" aria-labelledby="tab-url">
+    <div class="panel-head">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg><span data-i18n="directTitle">Direct URL or YouTube</span></h2>
+    </div>
     <form class="search-row" id="urlForm">
-      <input id="urlInput" type="text" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="off"
-        data-i18n-placeholder="urlPlaceholder" placeholder="Paste URL…">
-      <button class="btn primary" type="submit">▶ <span data-i18n="play">Play</span></button>
+      <label class="sr-only" for="urlInput" data-i18n="directTitle">Direct URL or YouTube</label>
+      <div class="search-input-wrap">
+        <span class="search-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg></span>
+        <input id="urlInput" type="text" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="off"
+          placeholder="Paste mp4 / webm URL or YouTube link…" data-i18n-placeholder="urlPlaceholder">
+      </div>
+      <button class="btn primary" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg><span data-i18n="play">Play</span></button>
     </form>
-    <p class="hint" data-i18n="hint">Direct streaming — no upload, no tracking.</p>
+    <p class="hint" data-i18n="hint">Direct streaming from Internet Archive and YouTube — no upload, no tracking.</p>
   </section>
 
-  <footer>🎬 Internet Archive · <span data-i18n="tagline">Free films and public archives.</span></footer>
+  <footer><svg class="ico" aria-hidden="true"><use href="#i-film"></use></svg> Internet Archive · <span data-i18n="footerNote">Public content only · no upload · no tracking</span></footer>
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="glass modal-box"><h2 id="modalTitle"></h2><div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div></div>
-</div>
+<dialog id="modal" class="modal" aria-labelledby="modalTitle">
+  <div class="modal-box glass">
+    <h2 id="modalTitle"></h2>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="modalCancel" type="button">Cancel</button>
+      <button class="btn primary" id="modalConfirm" type="button">Confirm</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
 <script type="module" src="js/main.js"></script>
 <script src="../_shared/shell.js" defer></script>
 </body>

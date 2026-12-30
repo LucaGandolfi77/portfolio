@@ -1,28 +1,18 @@
 {
   "id": "./",
-  "name": "E-Commerce Platform Demo — Luca Gandolfi",
-  "short_name": "E-Commerce Platfor",
+  "name": "Matcha Gacha — Idle Shop & Chaos Chests",
+  "short_name": "Matcha Gacha",
+  "description": "Matcha Gacha — idle shop and gacha game with Blender-rendered matcha chests: brew coins, collect 204 objects, open chests with pity and unlock CHAOS MODE. EN/IT, offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "orientation": "any",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "categories": ["games", "entertainment", "shopping"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

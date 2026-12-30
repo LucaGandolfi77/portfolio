@@ -1,166 +1,316 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-skin="lab">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0e1c33">
-  <meta name="description" content="The Royal Derby — simulatore di corse ippiche con scommesse, meteo, ippodromi britannici e fotofinish 3D in replay.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05211b">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="The Royal Derby — Liquid Glass Meeting: simulatore di corse ippiche britanniche con scommesse, paddock, cavalli e fantini modellati in Blender, fotofinish 3D Three.js e PWA offline.">
+  <title>The Royal Derby — Liquid Glass Meeting</title>
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/">
-  <title>The Royal Derby — Horse Racing Simulator</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/app.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Royal Derby — Liquid Glass Meeting">
+  <meta property="og:description" content="Corse ippiche britanniche in vetro: scommesse, paddock, cavalli Blender 3D, fotofinish cinematografico e PWA offline.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/horse-simulator/assets/derby/og.webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="./manifest.webmanifest">
-</head>
-<body>
-
-  <!-- ══════════ masthead ══════════ -->
-  <header class="masthead">
-    <div class="crest" aria-hidden="true">♛</div>
-    <div class="titles">
-      <h1 data-i18n="app.title">THE ROYAL DERBY</h1>
-      <small data-i18n="app.subtitle">HORSERACING SIMULATOR · LIVE SEASON</small>
-    </div>
-    <div class="header-pills">
-      <span class="pill gold"><span data-i18n="header.meeting">Meeting</span>: <b id="meetingName">Ascot</b></span>
-      <span class="pill" id="weatherPill">☀️ Sunshine</span>
-      <span class="pill" id="groundPill">Good</span>
-      <span class="pill"><span data-i18n="header.wallet">Treasury</span>: <b id="walletAmt">€500</b></span>
-      <button class="icon-btn" id="soundToggle" title="Sound" aria-label="Sound">🔊</button>
-      <button class="icon-btn" id="langToggle" title="Language" aria-label="Language">🇮🇹 IT</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <!-- ══ the course ══ -->
-    <section class="card course-card" aria-label="The course">
-      <div class="course-head">
-        <h2>The Course</h2>
-        <span id="courseNote">The Royal Meeting</span>
-      </div>
-      <div class="track-wrap" id="trackWrap">
-        <canvas id="trackCanvas" aria-label="Horse race track"></canvas>
-        <div id="countdown">3</div>
-        <div id="banner">FINAL FURLONG</div>
-      </div>
-    </section>
-
-    <!-- ══ the enclosure ══ -->
-    <section class="card enclosure" aria-label="The Enclosure">
-      <nav class="tabs">
-        <button class="tab on" data-tab="racing" data-i18n="nav.racing">RACING</button>
-        <button class="tab" data-tab="paddock" data-i18n="nav.paddock">PADDOCK</button>
-        <button class="tab" data-tab="results" data-i18n="nav.results">RESULTS</button>
-        <button class="tab" data-tab="season" data-i18n="nav.season">SEASON</button>
-      </nav>
-
-      <div class="panel on" id="tab-racing">
-        <div class="box">
-          <h3 data-i18n="bet.title">Betting Slip</h3>
-          <div class="bet-types" id="betTypes"></div>
-          <div class="stakes" id="stakeChips" style="margin-top:10px">
-            <button class="stake" data-v="5">€5</button>
-            <button class="stake" data-v="10">€10</button>
-            <button class="stake" data-v="25">€25</button>
-            <button class="stake on" data-v="50">€50</button>
-            <button class="stake" data-v="100">€100</button>
-          </div>
-          <div class="slip" id="slipList" style="margin-top:10px"></div>
-          <p class="hint" id="betHint">Pick a bet type, back a horse, then press START.</p>
-        </div>
-        <div class="box">
-          <h3>Leaderboard</h3>
-          <div id="lbList"></div>
-        </div>
-        <div class="box">
-          <h3>Live Commentary</h3>
-          <div class="feed" id="feed"></div>
-        </div>
-      </div>
-
-      <div class="panel" id="tab-paddock">
-        <div class="box">
-          <h3>The Paddock</h3>
-          <div id="stableList"></div>
-        </div>
-      </div>
-
-      <div class="panel" id="tab-results">
-        <div class="box">
-          <h3 data-i18n="result.title">The Verdict</h3>
-          <div id="resultsList"></div>
-          <div class="net" id="resNetPanel"></div>
-        </div>
-      </div>
-
-      <div class="panel" id="tab-season">
-        <div class="box">
-          <h3 data-i18n="season.title">Season standings</h3>
-          <div id="seasonList"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="action-bar">
-    <button class="btn primary" id="startBtn">🏇 START RACE</button>
-    <button class="btn" id="resetBtn">🔄 Reset</button>
-    <button class="btn gold-outline" id="clearBetsBtn">🧹 Clear bets</button>
-  </div>
-
-  <!-- ══════════ result modal ══════════ -->
-  <div class="modal" id="resultModal">
-    <div class="box">
-      <h2 id="resTitle">THE VERDICT</h2>
-      <div class="final" id="resWinner">—</div>
-      <div class="sub" id="resTime">—</div>
-      <div class="verdict" id="resVerdict"></div>
-      <div id="resList" style="margin-top:12px"></div>
-      <div class="net" id="resNet"></div>
-      <div class="actions">
-        <button class="btn gold-outline" id="replayBtn">🎬 Replay</button>
-        <button class="btn" id="exportBtn">🖼 Export PNG</button>
-        <button class="btn primary" id="againBtn">🔁 Another race</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══════════ photo finish 3D ══════════ -->
-  <section id="finishPanel" aria-label="3D photo finish replay">
-    <div class="finish-head">
-      <h2>PHOTO FINISH · 3D</h2>
-      <button class="btn" id="replayClose">✕ Close</button>
-    </div>
-    <canvas id="finishCanvas"></canvas>
-    <div class="replay-controls">
-      <button class="btn primary" id="replayPlay">❚❚</button>
-      <label for="replaySpeed">Speed</label>
-      <select id="replaySpeed">
-        <option value="0.25">0.25×</option>
-        <option value="0.5" selected>0.5×</option>
-        <option value="1">1×</option>
-      </select>
-      <label for="replayAngle">Camera</label>
-      <select id="replayAngle">
-        <option value="front" selected>Head-on</option>
-        <option value="low">Low</option>
-        <option value="aerial">Aerial</option>
-      </select>
-      <input id="replayProgress" type="range" min="0" max="100" value="0" aria-label="Replay position">
-    </div>
-  </section>
-
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Royal Derby">
+  <link rel="preload" as="image" href="./assets/derby/turntable/derby-00.webp">
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
   <script type="importmap">
   {"imports":{
-    "three":"https://unpkg.com/three@0.170.0/build/three.module.js",
-    "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"
+    "three":"./vendor/three/three.module.js",
+    "three/addons/":"./vendor/three/addons/"
   }}
   </script>
+</head>
+<body>
+  <a class="pf-skip" href="#hud" data-i18n="skip">Vai al contenuto</a>
+
+  <div class="rd-ambient" aria-hidden="true">
+    <span class="rd-ambient__glow rd-ambient__glow--emerald"></span>
+    <span class="rd-ambient__glow rd-ambient__glow--gold"></span>
+    <span class="rd-ambient__glow rd-ambient__glow--burgundy"></span>
+    <span class="rd-ambient__weave"></span>
+    <span class="rd-ambient__grain"></span>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="The Royal Derby"
+    data-heading="div"
+    data-id="royal-derby-sim"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="rd-app" data-app="royal-derby-sim">
+    <!-- ══════════ hero / onboarding ══════════ -->
+    <section id="heroOverlay" class="hero-overlay" aria-labelledby="pageTitle">
+      <div class="hero-card glass glass-blur js-refract" data-refract-radius="30" data-refract-bezel="22">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="app.eyebrow">EST. 1780 · BRITISH TURF</p>
+          <h1 id="pageTitle" data-i18n="app.title">THE ROYAL DERBY</h1>
+          <p class="hero-sub" data-i18n="app.subtitle">LIQUID GLASS MEETING · HORSERACING SIMULATOR</p>
+          <p class="hero-tagline" data-i18n="hero.tagline"></p>
+          <p class="hero-lead" data-i18n="hero.lead"></p>
+          <div class="hero-pills">
+            <span class="pill">🐎 <span data-i18n="hero.pillBlender"></span></span>
+            <span class="pill">🎫 <span data-i18n="hero.pillBets"></span></span>
+            <span class="pill">📴 <span data-i18n="hero.pillOffline"></span></span>
+          </div>
+          <div class="hero-actions">
+            <button id="heroStartBtn" class="btn primary lg" type="button">🏁 <span id="heroStartLabel" data-i18n="hero.start"></span></button>
+            <button id="heroHelpBtn" class="btn ghost" type="button">? <span data-i18n="hero.guide"></span></button>
+          </div>
+          <p id="heroResume" class="hero-resume"></p>
+          <p class="hero-hint" data-i18n="hero.hint"></p>
+        </div>
+        <div class="hero-visual">
+          <span class="hero-badge" data-i18n="hero.badge"></span>
+          <div id="derbyStage" class="derby-stage" tabindex="0" role="img" aria-label="Blender Royal Derby horse turntable">
+            <span class="derby-halo" aria-hidden="true"></span>
+            <img id="derbyFrame" src="./assets/derby/turntable/derby-00.webp" alt="" width="420" height="320" draggable="false">
+            <span class="derby-ring" aria-hidden="true"></span>
+          </div>
+          <p class="derby-caption" data-i18n="hero.rotateHint"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ lab HUD ══════════ -->
+    <div id="hud" class="hud hidden">
+      <div id="topBar" class="topbar glass">
+        <div class="top-brand">
+          <img src="./icon.svg" alt="" width="30" height="30">
+          <div class="top-brand__text">
+            <span class="top-brand__title" data-i18n="app.title"></span>
+            <span class="top-brand__sub" data-i18n="app.subtitle"></span>
+          </div>
+        </div>
+        <div class="top-status">
+          <span class="stat-pill stat-pill--meeting"><span class="stat-k" data-i18n="header.meeting"></span><b id="meetingName">Ascot</b></span>
+          <span class="stat-pill" id="weatherPill"><img id="weatherIcon" src="./assets/derby/weather/sun.webp" alt="" width="20" height="20"><span id="weatherText">Sunshine</span></span>
+          <span class="stat-pill" id="groundPill"><i class="ground-dot" id="groundDot"></i><span id="groundText">Good</span></span>
+          <span class="stat-pill gold"><span class="stat-k" data-i18n="header.wallet"></span><b id="walletAmt">€500</b></span>
+        </div>
+        <div class="top-actions">
+          <button class="chip-btn" id="helpBtn" type="button" data-i18n-title="header.help" data-i18n-aria="header.help" title="Guide" aria-label="Guide">?</button>
+          <button class="chip-btn" id="soundToggle" type="button" aria-pressed="true" aria-label="Sound" data-i18n-aria="header.sound" title="Sound" data-i18n-title="header.sound">♪</button>
+          <button class="chip-btn" id="resetBtn" type="button" data-i18n-title="header.newMeeting" data-i18n-aria="header.newMeeting" title="New meeting" aria-label="New meeting">↻</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="course-card glass" aria-labelledby="courseTitle">
+          <div class="course-head">
+            <div>
+              <p class="card-kicker" data-i18n="course.kicker">THE LIQUID GLASS MEETING</p>
+              <h2 id="courseTitle" data-i18n="course.title">The Course</h2>
+            </div>
+            <span class="racecard-tag" id="courseNote">The Royal Meeting</span>
+          </div>
+          <div class="track-wrap" id="trackWrap">
+            <canvas id="trackCanvas" aria-label="Horse race track" data-i18n-aria="course.trackLabel"></canvas>
+            <div class="track-hud" aria-hidden="true">
+              <span class="track-chip" id="raceClock">⏱ 0.00s</span>
+              <span class="track-chip" id="lapChip">Lap 1/2</span>
+            </div>
+            <div id="countdown" aria-live="assertive"></div>
+            <div id="banner" data-i18n="course.bannerHome">FINAL FURLONG</div>
+            <div id="photoFlash" aria-hidden="true"><span data-i18n="course.photo">PHOTO FINISH!</span></div>
+          </div>
+          <div class="course-foot">
+            <span class="foot-tag" data-i18n="course.foot">Ascot · Epsom · Newmarket</span>
+            <span class="foot-tag foot-tag--gold" data-i18n="course.turf">Turf · 8 runners · 3D photo finish</span>
+          </div>
+        </section>
+
+        <section class="enclosure glass" aria-label="The Enclosure">
+          <nav class="tabs" role="tablist" aria-label="Meeting sections" data-i18n-aria="nav.label">
+            <button class="tab on" type="button" role="tab" id="tabBtn-racing" data-tab="racing" aria-controls="tab-racing" aria-selected="true" data-i18n="nav.racing">RACING</button>
+            <button class="tab" type="button" role="tab" id="tabBtn-paddock" data-tab="paddock" aria-controls="tab-paddock" aria-selected="false" data-i18n="nav.paddock">PADDOCK</button>
+            <button class="tab" type="button" role="tab" id="tabBtn-results" data-tab="results" aria-controls="tab-results" aria-selected="false" data-i18n="nav.results">RESULTS</button>
+            <button class="tab" type="button" role="tab" id="tabBtn-season" data-tab="season" aria-controls="tab-season" aria-selected="false" data-i18n="nav.season">SEASON</button>
+          </nav>
+
+          <div class="panel on" id="tab-racing" role="tabpanel" aria-labelledby="tabBtn-racing">
+            <div class="box">
+              <h3 data-i18n="bet.title">Betting Slip</h3>
+              <div class="bet-types" id="betTypes"></div>
+              <div class="stakes" id="stakeChips">
+                <button class="stake" type="button" data-v="5">€5</button>
+                <button class="stake" type="button" data-v="10">€10</button>
+                <button class="stake" type="button" data-v="25">€25</button>
+                <button class="stake on" type="button" data-v="50">€50</button>
+                <button class="stake" type="button" data-v="100">€100</button>
+              </div>
+              <div class="slip" id="slipList"></div>
+              <p class="hint" id="betHint">Pick a bet type, back a horse, then press START.</p>
+            </div>
+            <div class="box">
+              <h3 data-i18n="board.title">Leaderboard</h3>
+              <div id="lbList"></div>
+            </div>
+            <div class="box">
+              <h3 data-i18n="feed.title">Live Commentary</h3>
+              <div class="feed" id="feed" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="panel" id="tab-paddock" role="tabpanel" aria-labelledby="tabBtn-paddock">
+            <div class="box">
+              <h3 data-i18n="paddock.title">The Paddock</h3>
+              <p class="hint paddock-hint" id="paddockHint" data-i18n="paddock.hint"></p>
+              <div id="stableList"></div>
+            </div>
+          </div>
+
+          <div class="panel" id="tab-results" role="tabpanel" aria-labelledby="tabBtn-results">
+            <div class="box">
+              <h3 data-i18n="result.title">The Verdict</h3>
+              <div id="resultsList"></div>
+              <div class="net" id="resNetPanel"></div>
+              <div class="result-margin" id="resMargin"></div>
+            </div>
+          </div>
+
+          <div class="panel" id="tab-season" role="tabpanel" aria-labelledby="tabBtn-season">
+            <div class="box">
+              <h3 data-i18n="season.title">Season standings</h3>
+              <div id="seasonList"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="action-dock glass">
+        <button class="btn primary big" id="startBtn" type="button">▶ <span data-i18n="race.start">START RACE</span></button>
+        <button class="btn ghost" id="clearBetsBtn" type="button">✕ <span data-i18n="bet.clear">Clear bets</span></button>
+      </div>
+    </div>
+
+    <!-- ══════════ help dialog ══════════ -->
+    <dialog id="helpDialog" class="dialog glass-blur js-refract" aria-labelledby="helpTitle">
+      <div class="dialog-card">
+        <p class="card-kicker" data-i18n="app.eyebrow"></p>
+        <h2 id="helpTitle" data-i18n="help.title">Meeting guide</h2>
+        <p class="dialog-lead" data-i18n="help.lead"></p>
+        <div class="help-grid">
+          <div><h3 data-i18n="help.betTitle"></h3><p data-i18n="help.betText"></p></div>
+          <div><h3 data-i18n="help.paddockTitle"></h3><p data-i18n="help.paddockText"></p></div>
+          <div><h3 data-i18n="help.replayTitle"></h3><p data-i18n="help.replayText"></p></div>
+          <div><h3 data-i18n="help.shortcutsTitle"></h3><p data-i18n="help.shortcutsText"></p></div>
+        </div>
+        <div class="dialog-actions">
+          <button id="helpClose" class="btn primary" type="button" data-i18n="help.close">Back to the meeting</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ══════════ new meeting confirm dialog ══════════ -->
+    <dialog id="confirmDialog" class="dialog glass-blur js-refract" aria-labelledby="confirmTitle">
+      <div class="dialog-card dialog-card--narrow">
+        <h2 id="confirmTitle" data-i18n="confirm.title">Start a new meeting?</h2>
+        <p class="dialog-lead" data-i18n="confirm.text"></p>
+        <div class="dialog-actions">
+          <button id="confirmCancel" class="btn ghost" type="button" data-i18n="confirm.cancel">Cancel</button>
+          <button id="confirmOk" class="btn primary danger" type="button" data-i18n="confirm.ok">New meeting</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ══════════ verdict dialog ══════════ -->
+    <dialog id="resultModal" class="dialog glass-blur js-refract verdict-dialog" aria-labelledby="resTitle">
+      <div class="verdict-card">
+        <div class="verdict-ribbon" aria-hidden="true"></div>
+        <button class="icon-btn verdict-close" id="resultClose" type="button" aria-label="Close verdict" data-i18n-aria="result.close">✕</button>
+        <p class="certificate__kicker" data-i18n="result.certificate">ROYAL MEETING · OFFICIAL VERDICT</p>
+        <h2 id="resTitle">THE VERDICT</h2>
+        <div class="winner-line">
+          <div class="winner-portrait-wrap"><img id="resPortrait" class="winner-portrait" alt=""></div>
+          <div class="winner-copy">
+            <div class="final" id="resWinner">—</div>
+            <div class="sub" id="resTime">—</div>
+          </div>
+        </div>
+        <div class="verdict" id="resVerdict"></div>
+        <div id="resList"></div>
+        <div class="net" id="resNet"></div>
+        <div class="actions">
+          <button class="btn primary" id="replayBtn" type="button">▷ <span data-i18n="result.replay">Replay the photo finish</span></button>
+          <button class="btn gold-outline" id="exportBtn" type="button">⇩ <span data-i18n="result.export">Export PNG</span></button>
+          <button class="btn ghost" id="againBtn" type="button">↻ <span data-i18n="result.again">Another race</span></button>
+        </div>
+        <div class="seal" aria-hidden="true"><span>RD</span></div>
+      </div>
+    </dialog>
+
+    <!-- ══════════ 3D photo finish replay ══════════ -->
+    <section id="finishPanel" class="finish-overlay" role="dialog" aria-modal="true" aria-label="3D photo finish replay" aria-hidden="true">
+      <div class="finish-card glass">
+        <div class="finish-head">
+          <div>
+            <p class="card-kicker" data-i18n="finish.kicker">BLENDER HORSES · SLOW MOTION</p>
+            <h2><span data-i18n="ui.photoFinish">PHOTO FINISH</span> · 3D</h2>
+          </div>
+          <div class="finish-head__actions">
+            <span class="model-badge" id="replayModelBadge"></span>
+            <button class="btn ghost" id="replayClose" type="button">✕ <span data-i18n="ui.close">Close</span></button>
+          </div>
+        </div>
+        <div class="finish-stage">
+          <canvas id="finishCanvas"></canvas>
+          <img id="replayPoster" class="finish-poster" src="./assets/derby/state-photo.webp" alt="">
+          <div id="replayLoading" class="finish-loading"><span class="spinner" aria-hidden="true"></span><span data-i18n="ui.loading">Loading…</span></div>
+          <span class="finish-badge" data-i18n="finish.badge">TARTAN GRANDSTAND</span>
+          <span class="orbit-hint" data-i18n="ui.dragOrbit">Drag to orbit</span>
+        </div>
+        <div class="replay-controls">
+          <button class="btn primary replay-play" id="replayPlay" type="button" aria-label="Pause">❚❚</button>
+          <label for="replaySpeed" data-i18n="ui.speed">Speed</label>
+          <select id="replaySpeed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5" selected>0.5×</option>
+            <option value="1">1×</option>
+          </select>
+          <label for="replayAngle" data-i18n="ui.camera">Camera</label>
+          <select id="replayAngle">
+            <option value="front" selected data-i18n="ui.angle.front">Grandstand</option>
+            <option value="low" data-i18n="ui.angle.low">Low</option>
+            <option value="trackside" data-i18n="ui.angle.trackside">Trackside</option>
+            <option value="aerial" data-i18n="ui.angle.aerial">Aerial</option>
+          </select>
+          <input id="replayProgress" type="range" min="0" max="100" value="0" aria-label="Replay position" data-i18n-aria="ui.progressLabel">
+          <span id="replayTime" class="replay-time">0.00s</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+  </main>
+
+  <script src="../_shared/shell.js" defer></script>
   <script type="module" src="./js/main.js"></script>
-  <script src="../../top_buttons.js" defer></script>
-  <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>

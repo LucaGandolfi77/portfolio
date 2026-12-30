@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="it" data-skin="lab">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a18">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Python Lab: un laboratorio Python nel browser con editor, console, grafici e uno spazio di memoria locale per file, ricordi e cronologia. Funziona sul dispositivo, anche offline.">
+  <title>Python Lab — Python nel browser con memoria</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/python/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Python Lab — Python nel browser con memoria">
+  <meta property="og:description" content="Editor, console, pacchetti e uno spazio di memoria locale. Python gira nel browser e resta sul tuo dispositivo.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/python/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/python/icons/icon-512.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Python Lab">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
+
+  <svg class="py-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-memory" viewBox="0 0 24 24"><path d="M12 3 4.5 6.5v5.2c0 4.1 3 7.8 7.5 9.3 4.5-1.5 7.5-5.2 7.5-9.3V6.5z"/><path d="M9 12.2c1.1-2.3 4.9-2.3 6 0"/><path d="M12 9v6"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/><path d="m8 5.2 8 4.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M4 20h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7.5 11.5 12 16l4.5-4.5M4 20h16"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 4.5-1L19 8.5 15.5 5 5 15.5z"/><path d="m13.5 7 3.5 3.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-3a1 1 0 0 0-1-1h-9a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h7l5 5v12H6z"/><path d="M13 3.5v5h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6L4.5 10.8 10.2 9z"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 13v7h14v-7"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v12M8 12l4 4 4-4M5 20h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 5 15.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  </svg>
+
+  <div class="py-ambient" aria-hidden="true">
+    <span class="py-ambient__blob py-ambient__blob--a"></span>
+    <span class="py-ambient__blob py-ambient__blob--b"></span>
+    <span class="py-ambient__blob py-ambient__blob--c"></span>
+    <span class="py-ambient__grain"></span>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="Python Lab"
+    data-heading="div"
+    data-id="python"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="py-app" data-app="python">
+    <section class="py-toolbar glass" aria-label="Python Lab">
+      <div class="py-toolbar__brand">
+        <p class="py-eyebrow"><span class="py-live-dot" aria-hidden="true"></span> Python Lab · Pyodide <span id="py-version-label">0.27.7</span> · WebAssembly</p>
+        <h1 class="py-title" data-i18n="h1Text">Scrivi Python, salva ciò che impari.</h1>
+      </div>
+      <div class="py-toolbar__actions">
+        <div id="runtime-status" class="py-status-pill" role="status" aria-live="polite">
+          <span class="py-status-dot" id="runtime-dot" aria-hidden="true"></span>
+          <span id="runtime-text">Avvio del runtime…</span>
+        </div>
+        <button type="button" id="btn-packages" class="py-pill-btn" aria-haspopup="dialog" aria-controls="packages-dialog">
+          <svg class="py-ico" aria-hidden="true"><use href="#i-package"/></svg>
+          <span data-i18n="packages">Pacchetti</span>
+        </button>
+        <button type="button" id="btn-memory" class="py-pill-btn py-memory-toggle" aria-controls="memory-panel" aria-expanded="false">
+          <svg class="py-ico" aria-hidden="true"><use href="#i-memory"/></svg>
+          <span data-i18n="memory">Memoria</span>
+          <span id="memory-badge" class="py-badge" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="restore-banner" class="py-banner glass" role="status" hidden>
+      <span class="py-banner__icon" aria-hidden="true">📦</span>
+      <p id="restore-text" class="py-banner__text"></p>
+      <div class="py-banner__actions">
+        <button type="button" id="btn-restore" class="py-btn py-btn--primary py-btn--sm"><span data-i18n="restore">Ripristina</span></button>
+        <button type="button" id="btn-skip-restore" class="py-btn py-btn--ghost py-btn--sm"><span data-i18n="skipRestore">Salta</span></button>
+      </div>
+    </div>
+
+    <nav class="py-mobile-tabs" role="tablist" data-i18n-aria="mobileTabsLabel" aria-label="Editor e console">
+      <button type="button" class="py-mobile-tab" data-mobile-view="editor" role="tab" aria-selected="true"><span data-i18n="editorTab">Editor</span></button>
+      <button type="button" class="py-mobile-tab" data-mobile-view="console" role="tab" aria-selected="false"><span data-i18n="consoleTab">Console</span></button>
+    </nav>
+
+    <div id="drawer-backdrop" class="py-backdrop" hidden></div>
+
+    <section class="py-workspace" data-mobile-view="editor">
+      <!-- ── Memoria ─────────────────────────────────────────────── -->
+      <aside id="memory-panel" class="py-panel py-memory glass" aria-labelledby="memory-title">
+        <header class="py-panel__head">
+          <div class="py-panel__heading">
+            <span class="py-panel__icon"><svg class="py-ico" aria-hidden="true"><use href="#i-memory"/></svg></span>
+            <div>
+              <h2 id="memory-title" class="py-panel__title" data-i18n="memoryTitle">Spazio di memoria</h2>
+              <p class="py-panel__sub" data-i18n="memorySub">Locale, privato, persistente</p>
+            </div>
+          </div>
+          <button type="button" id="btn-close-memory" class="py-icon-btn" data-i18n-aria="close" aria-label="Chiudi">
+            <svg class="py-ico" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </header>
+
+        <div class="py-memory-tabs" role="tablist" data-i18n-aria="memoryTabsLabel" aria-label="Sezioni della memoria">
+          <button type="button" class="py-memory-tab" id="tab-files" data-memory-tab="files" role="tab" aria-controls="memory-files" aria-selected="true">
+            <span data-i18n="tabFiles">File</span><span id="files-count" class="py-tab-count">0</span>
+          </button>
+          <button type="button" class="py-memory-tab" id="tab-snippets" data-memory-tab="snippets" role="tab" aria-controls="memory-snippets" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabSnippets">Ricordi</span><span id="snippets-count" class="py-tab-count">0</span>
+          </button>
+          <button type="button" class="py-memory-tab" id="tab-history" data-memory-tab="history" role="tab" aria-controls="memory-history" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabHistory">Cronologia</span><span id="history-count" class="py-tab-count">0</span>
+          </button>
+        </div>
+
+        <div class="py-memory-body">
+          <section id="memory-files" class="py-memory-view" role="tabpanel" aria-labelledby="tab-files">
+            <div class="py-memory-actions">
+              <button type="button" id="btn-new-file" class="py-btn py-btn--soft py-btn--sm">
+                <svg class="py-ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="newFile">Nuovo file</span>
+              </button>
+              <button type="button" id="btn-upload" class="py-btn py-btn--soft py-btn--sm">
+                <svg class="py-ico" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="upload">Carica</span>
+              </button>
+              <input type="file" id="file-upload" multiple hidden>
+            </div>
+            <ul id="file-list" class="py-list" aria-label="File nel workspace"></ul>
+            <p id="files-empty" class="py-empty" data-i18n="filesEmpty" hidden>Nessun file. Creane uno o carica un file di testo.</p>
+            <div class="py-memory-foot">
+              <div class="py-usage">
+                <div class="py-usage__row">
+                  <span data-i18n="memoryUsageLabel">Memoria usata</span>
+                  <span id="memory-usage">0 B</span>
+                </div>
+                <div class="py-usage__bar" aria-hidden="true"><span id="memory-usage-fill"></span></div>
+              </div>
+              <div class="py-memory-tools">
+                <button type="button" id="btn-export" class="py-mini-btn" title="Esporta memoria"><svg class="py-ico" aria-hidden="true"><use href="#i-export"/></svg><span data-i18n="export">Esporta</span></button>
+                <button type="button" id="btn-import" class="py-mini-btn" title="Importa memoria"><svg class="py-ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="import">Importa</span></button>
+                <button type="button" id="btn-clear-memory" class="py-mini-btn py-mini-btn--danger" title="Cancella memoria"><svg class="py-ico" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">Svuota</span></button>
+              </div>
+              <input type="file" id="memory-import-input" accept="application/json,.json" hidden>
+            </div>
+          </section>
+
+          <section id="memory-snippets" class="py-memory-view" role="tabpanel" aria-labelledby="tab-snippets" hidden>
+            <div class="py-memory-actions">
+              <button type="button" id="btn-save-snippet" class="py-btn py-btn--soft py-btn--sm">
+                <svg class="py-ico" aria-hidden="true"><use href="#i-spark"/></svg><span data-i18n="saveSnippet">Salva come ricordo</span>
+              </button>
+              <label class="py-search py-search--grow">
+                <svg class="py-ico" aria-hidden="true"><use href="#i-search"/></svg>
+                <input type="search" id="snippet-search" data-i18n-placeholder="searchSnippets" placeholder="Cerca un ricordo…" autocomplete="off">
+              </label>
+            </div>
+            <ul id="snippet-list" class="py-list py-list--cards" aria-label="Ricordi salvati"></ul>
+            <p id="snippets-empty" class="py-empty" data-i18n="snippetsEmpty" hidden>Nessun ricordo ancora. Salva un frammento dall'editor.</p>
+          </section>
+
+          <section id="memory-history" class="py-memory-view" role="tabpanel" aria-labelledby="tab-history" hidden>
+            <div class="py-memory-actions">
+              <label class="py-search py-search--grow">
+                <svg class="py-ico" aria-hidden="true"><use href="#i-search"/></svg>
+                <input type="search" id="history-search" data-i18n-placeholder="searchHistory" placeholder="Cerca nella cronologia…" autocomplete="off">
+              </label>
+              <button type="button" id="btn-clear-history" class="py-mini-btn py-mini-btn--danger" title="Svuota cronologia"><svg class="py-ico" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            </div>
+            <ul id="history-list" class="py-list py-list--history" aria-label="Cronologia esecuzioni"></ul>
+            <p id="history-empty" class="py-empty" data-i18n="historyEmpty" hidden>La cronologia è vuota. Esegui del codice e lo troverai qui.</p>
+          </section>
+        </div>
+      </aside>
+
+      <!-- ── Editor ──────────────────────────────────────────────── -->
+      <section class="py-panel py-editor glass" aria-labelledby="file-name-label">
+        <header class="py-panel__head py-editor__head">
+          <div class="py-editor__file">
+            <span class="py-panel__icon py-panel__icon--code"><svg class="py-ico" aria-hidden="true"><use href="#i-code"/></svg></span>
+            <div class="py-editor__filetext">
+              <h2 id="file-name-label" class="py-panel__title py-editor__name">main.py</h2>
+              <p id="file-meta" class="py-panel__sub">—</p>
+            </div>
+            <span id="save-state" class="py-save-state" data-state="saved"><span class="py-save-dot" aria-hidden="true"></span><span id="save-state-text" data-i18n="saved">Salvato</span></span>
+          </div>
+          <div class="py-editor__actions">
+            <button type="button" id="btn-download-file" class="py-icon-btn" data-i18n-title="download" title="Scarica" data-i18n-aria="download" aria-label="Scarica">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-download"/></svg>
+            </button>
+            <button type="button" id="btn-rename-file" class="py-icon-btn" data-i18n-title="rename" title="Rinomina" data-i18n-aria="rename" aria-label="Rinomina">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-pencil"/></svg>
+            </button>
+            <button type="button" id="btn-delete-file" class="py-icon-btn py-icon-btn--danger" data-i18n-title="delete" title="Elimina" data-i18n-aria="delete" aria-label="Elimina">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-trash"/></svg>
+            </button>
+            <span class="py-actions-sep" aria-hidden="true"></span>
+            <button type="button" id="btn-run" class="py-btn py-btn--run" data-i18n-title="runShortcut" title="Esegui (Ctrl/Cmd+Enter)">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="run">Esegui</span>
+            </button>
+            <button type="button" id="btn-stop" class="py-btn py-btn--stop js-stop" data-i18n-title="stopTitle" title="Interrompi" hidden>
+              <svg class="py-ico" aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="stop">Interrompi</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="py-editor__body">
+          <div id="editor-wrap" class="py-editor-wrap">
+            <pre id="editor-gutter" class="py-editor__gutter" aria-hidden="true">1</pre>
+            <textarea id="editor" class="py-editor__area" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" data-i18n-aria="editorLabel" aria-label="Editor del codice" data-i18n-placeholder="editorPlaceholder" placeholder="# Scrivi qui il tuo codice Python…"></textarea>
+          </div>
+          <div id="binary-state" class="py-binary" hidden>
+            <span class="py-binary__icon"><svg class="py-ico" aria-hidden="true"><use href="#i-file"/></svg></span>
+            <h3 data-i18n="binaryTitle">File binario</h3>
+            <p data-i18n="binaryText">Questo file non è testo e non può essere modificato nell'editor. Puoi scaricarlo o usarlo da Python.</p>
+            <button type="button" id="btn-binary-download" class="py-btn py-btn--primary py-btn--sm"><svg class="py-ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="download">Scarica</span></button>
+          </div>
+          <div id="empty-state" class="py-binary" hidden>
+            <span class="py-binary__icon"><svg class="py-ico" aria-hidden="true"><use href="#i-plus"/></svg></span>
+            <h3 data-i18n="emptyEditorTitle">Nessun file aperto</h3>
+            <p data-i18n="emptyEditorText">Crea un file nella memoria per iniziare a scrivere.</p>
+            <button type="button" id="btn-empty-new" class="py-btn py-btn--primary py-btn--sm"><svg class="py-ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="newFile">Nuovo file</span></button>
+          </div>
+        </div>
+        <footer class="py-editor__foot">
+          <span id="editor-lines" class="py-hint">1 riga</span>
+          <span class="py-hint py-hint--keys" data-i18n="editorHint">Tab indenta · Ctrl/Cmd+Invio esegue · Ctrl/Cmd+S salva</span>
+        </footer>
+      </section>
+
+      <!-- ── Console ─────────────────────────────────────────────── -->
+      <section class="py-panel py-console glass" aria-labelledby="console-title">
+        <header class="py-panel__head">
+          <div class="py-panel__heading">
+            <span class="py-panel__icon py-panel__icon--term"><svg class="py-ico" aria-hidden="true"><use href="#i-terminal"/></svg></span>
+            <div>
+              <h2 id="console-title" class="py-panel__title" data-i18n="consoleTitle">Console</h2>
+              <p class="py-panel__sub" data-i18n="consoleSub">REPL Python · output live</p>
+            </div>
+          </div>
+          <div class="py-console__actions">
+            <button type="button" id="btn-copy-console" class="py-icon-btn" data-i18n-title="copyConsole" title="Copia output" data-i18n-aria="copyConsole" aria-label="Copia output">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-copy"/></svg>
+            </button>
+            <button type="button" id="btn-clear-console" class="py-icon-btn" data-i18n-title="clearConsole" title="Pulisci console" data-i18n-aria="clearConsole" aria-label="Pulisci console">
+              <svg class="py-ico" aria-hidden="true"><use href="#i-trash"/></svg>
+            </button>
+          </div>
+        </header>
+        <div id="terminal" class="py-terminal" role="log" aria-live="polite" aria-label="Output Python" tabindex="0"></div>
+        <form id="console-form" class="py-input-line" autocomplete="off">
+          <span id="prompt" class="py-prompt" aria-hidden="true">&gt;&gt;&gt;</span>
+          <input type="text" id="cmd-input" class="py-cmd" data-i18n-aria="consoleInput" aria-label="Comando Python" data-i18n-placeholder="consolePlaceholder" placeholder="Scrivi Python, pip install …, help…" autocapitalize="off" autocorrect="off" spellcheck="false" disabled>
+          <button type="submit" id="btn-console-run" class="py-send-btn" data-i18n-aria="run" aria-label="Esegui" disabled>
+            <svg class="py-ico" aria-hidden="true"><use href="#i-play"/></svg>
+          </button>
+          <button type="button" id="btn-console-stop" class="py-send-btn py-send-btn--stop js-stop" data-i18n-title="stopTitle" title="Interrompi" data-i18n-aria="stop" aria-label="Interrompi" hidden>
+            <svg class="py-ico" aria-hidden="true"><use href="#i-stop"/></svg>
+          </button>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <!-- ── Pacchetti ──────────────────────────────────────────────── -->
+  <dialog id="packages-dialog" class="py-dialog glass" aria-labelledby="packages-title">
+    <div class="py-dialog__head">
+      <div>
+        <h2 id="packages-title" class="py-dialog__title" data-i18n="packagesTitle">Pacchetti</h2>
+        <p class="py-dialog__sub" data-i18n="packagesSub">Installati nel runtime e ricordati per il prossimo avvio.</p>
+      </div>
+      <button type="button" id="packages-close" class="py-icon-btn" data-i18n-aria="close" aria-label="Chiudi"><svg class="py-ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="pkg-form" class="py-pkg-form" autocomplete="off">
+      <label for="pkg-input" class="py-label" data-i18n="installPackage">Installa un pacchetto</label>
+      <div class="py-pkg-inputrow">
+        <input type="text" id="pkg-input" class="py-text-input" placeholder="numpy, pandas, rich…" autocapitalize="off" spellcheck="false">
+        <button type="submit" id="btn-pkg-install" class="py-btn py-btn--primary py-btn--sm"><span data-i18n="install">Installa</span></button>
+      </div>
+      <p class="py-pkg-hint" data-i18n="packagesHint">Funzionano i wheel puri di PyPI e i binari precompilati di Pyodide. Puoi usare anche pip dalla console.</p>
+    </form>
+    <div class="py-pkg-columns">
+      <section>
+        <div class="py-pkg-sectionhead">
+          <h3 class="py-dialog__section" data-i18n="installedTitle">Installati</h3>
+          <span id="pkg-installed-count" class="py-badge">0</span>
+          <button type="button" id="btn-freeze-copy" class="py-mini-btn"><svg class="py-ico" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyFreeze">Copia freeze</span></button>
+        </div>
+        <ul id="pkg-installed-list" class="py-pkg-list"></ul>
+      </section>
+      <section>
+        <div class="py-pkg-sectionhead">
+          <h3 class="py-dialog__section" data-i18n="savedTitle">Ricordati</h3>
+          <button type="button" id="btn-restore-packages" class="py-mini-btn"><svg class="py-ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="restoreAll">Ripristina</span></button>
+        </div>
+        <ul id="saved-pkg-list" class="py-pkg-list"></ul>
+        <p id="saved-pkgs-empty" class="py-empty py-empty--small" data-i18n="savedEmpty" hidden>Nessun pacchetto salvato. Installa qualcosa e lo ricorderemo.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- ── Dialog input (nuovo file, rinomina, ricordo) ───────────── -->
+  <dialog id="input-dialog" class="py-dialog py-dialog--small glass" aria-labelledby="input-title">
+    <form id="input-form" autocomplete="off">
+      <div class="py-dialog__head">
+        <h2 id="input-title" class="py-dialog__title"></h2>
+        <button type="button" id="input-close" class="py-icon-btn" data-i18n-aria="close" aria-label="Chiudi"><svg class="py-ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <p id="input-text" class="py-dialog__sub" hidden></p>
+      <label class="py-field" id="input-label-wrap">
+        <span id="input-label" class="py-label"></span>
+        <input type="text" id="input-field" class="py-text-input" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="py-field" id="input-second-wrap" hidden>
+        <span id="input-second-label" class="py-label"></span>
+        <input type="text" id="input-second" class="py-text-input" autocapitalize="off" spellcheck="false">
+      </label>
+      <div class="py-dialog__actions">
+        <button type="button" id="input-cancel" class="py-btn py-btn--ghost py-btn--sm" data-i18n="cancel">Annulla</button>
+        <button type="submit" id="input-confirm" class="py-btn py-btn--primary py-btn--sm"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="py-toast" class="pf-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+  <script src="../_shared/shell.js" defer></script>
+  <script src="./js/core.js" defer></script>
+  <script src="./js/memory.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>

@@ -1,25 +1,46 @@
 {
   "id": "./",
-  "name": "Fashion Detector — Hugging Face prototype",
-  "short_name": "Fashion Detector —",
+  "name": "Fashion Detect — Liquid Glass Atelier",
+  "short_name": "Fashion Detect",
+  "description": "Fashion Detect — Liquid Glass Atelier: local zero-shot garment analysis with CLIP in the browser. Categories, confidence, colour palette, demo product matches and Blender Atelier Prism stage. No upload, EN/IT, offline PWA.",
+  "lang": "it",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#080a1a",
+  "theme_color": "#080a1a",
+  "categories": [
+    "fashion",
+    "utilities",
+    "graphics"
+  ],
   "icons": [
     {
-      "src": "../../assets/icon-192.png",
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "../../assets/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "../../assets/icon-512-maskable.png",
+      "src": "./icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

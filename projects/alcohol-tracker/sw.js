@@ -1,73 +1,119 @@
 // versioning:start
 const __VERSIONED_APP_ID = "alcohol-tracker";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["alcotracker-v4"];
 const __VERSIONED_LEGACY_PREFIXES = ["alcotracker-"];
 // versioning:end
 
-/* Service Worker — AlcoTracker */
-const VERSION = __VERSIONED_CACHE_NAME + "-1";
-const CACHE = __VERSIONED_CACHE_NAME + "-2";
-const ASSETS = [
+/* ===================================================
+   AlcoTracker 3D — Service Worker
+   Network-first per la shell e gli asset locali; precache di moduli,
+   Three.js vendor, modello GLB Blender e asset condivisi.
+   =================================================== */
+'use strict';
+const CACHE = __VERSIONED_CACHE_NAME;
+const BASE = new URL('./', self.location.href).href;
+const STATIC = [
   './index.html',
+  './css/app.css',
+  './js/app.js',
+  './js/i18n.js',
+  './js/model.js',
+  './js/storage.js',
+  './js/drinks.js',
+  './js/renderer3d.js',
+  './js/chart.js',
+  './js/timeline.js',
+  './js/glass.js',
+  './vendor/three.module.js',
+  './vendor/three-addons/GLTFLoader.js',
+  './vendor/three-addons/BufferGeometryUtils.js',
+  './vendor/LICENSE-three.txt',
+  './models/bar.glb',
+  './assets/hero.webp',
+  './assets/drinks/beer.webp',
+  './assets/drinks/wine.webp',
+  './assets/drinks/sparkling.webp',
+  './assets/drinks/cocktail.webp',
+  './assets/drinks/spirits.webp',
+  './assets/drinks/shot.webp',
+  './assets/drinks/liqueur.webp',
   './manifest.webmanifest',
-  '../../top_buttons.js'
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/og-image.png',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
 ];
 
-self.addEventListener('install', function (e) {
+self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(function (c) { return Promise.allSettled(ASSETS.map(function (u) { return c.add(u); })); })
-      .then(function () { return self.skipWaiting(); })
+      .then((cache) => cache.addAll(STATIC.map((path) => new URL(path, BASE).href)))
+      .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', function (e) {
+self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then(function (keys) {
-        return Promise.all(keys.filter(function (k) {
-          return k.indexOf('alcotracker-') === 0 && k !== CACHE;
-        }).map(function (k) { return caches.delete(k); }));
-      })
-      .then(function () { return self.clients.claim(); })
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key !== CACHE && key.startsWith(`${__VERSIONED_APP_ID}--`))
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', function (e) {
+self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(new URL('.', BASE).pathname) && !url.pathname.startsWith('/projects/_shared/')) return;
 
-  /* Navigations: network first, fall back to cache. */
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0) {
+  if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
-        .then(function (res) {
-          const copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(function () { return caches.match(req).then(function (hit) { return hit || caches.match('./index.html'); }); })
+        .catch(async () => (await caches.match(req)) || (await caches.match(new URL('./index.html', BASE).href)) || Response.error())
     );
     return;
   }
 
-  /* Static assets: stale-while-revalidate. */
   e.respondWith(
-    caches.match(req).then(function (hit) {
-      const network = fetch(req).then(function (res) {
-        if (res && res.status === 200) {
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
-      }).catch(function () { return hit; });
-      return hit || network;
-    })
+      })
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.destination === 'document') {
+          const fallback = await caches.match(new URL('./index.html', BASE).href);
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      })
   );
 });
 

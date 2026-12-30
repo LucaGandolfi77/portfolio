@@ -1,34 +1,18 @@
 {
   "id": "./",
-  "name": "AlcoTracker — Tasso Alcolemico & Quando Posso Guidare",
+  "name": "AlcoTracker 3D — Tasso Alcolemico",
   "short_name": "AlcoTracker",
-  "description": "Stima il tasso alcolemico con il modello Widmark-Watson: curva, picco, quando torni sotto il limite e quando sei sobrio.",
+  "description": "Stima il tasso alcolemico con il modello Widmark-Watson: bicchiere 3D Blender, curva, picco, quando torni sotto il limite e quando sei sobrio. PWA offline, EN/IT.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07090d",
-  "theme_color": "#07090d",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
   "lang": "it",
-  "categories": [
-    "health",
-    "utilities"
-  ],
+  "categories": ["health", "utilities"],
   "icons": [
-    {
-      "src": "../../assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "../../assets/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

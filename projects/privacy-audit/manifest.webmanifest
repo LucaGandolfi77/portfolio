@@ -1,16 +1,19 @@
 {
-  "name": "Privacy Audit",
-  "short_name": "Privacy Audit",
-  "description": "Inspect local cookies, storage, IndexedDB and permissions — all on your device.",
+  "id": "./",
+  "name": "Privacy Audit 3D — Local Data Transparency",
+  "short_name": "Privacy Audit 3D",
+  "description": "Inspect readable cookies, localStorage, IndexedDB, permissions and PWA status with a Blender-built 3D privacy scanner, granular cleanup, redacted export and offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#141824",
-  "theme_color": "#141824",
+  "background_color": "#070c1c",
+  "theme_color": "#101a36",
+  "lang": "en",
+  "categories": ["utilities", "productivity", "security"],
   "icons": [
-    { "src": "./icons/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./icons/icon-maskable.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

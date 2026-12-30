@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Visual Novels">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0c1e"/>
+      <stop offset=".55" stop-color="#121026"/>
+      <stop offset="1" stop-color="#1f1533"/>
+    </linearGradient>
+    <radialGradient id="gA" cx=".16" cy=".12" r=".68">
+      <stop offset="0" stop-color="#7bd8e6" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#7bd8e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gB" cx=".88" cy=".88" r=".68">
+      <stop offset="0" stop-color="#d9b46a" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#d9b46a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gC" cx=".8" cy=".14" r=".45">
+      <stop offset="0" stop-color="#9788ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#9788ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset=".76" stop-color="#f2d59b" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#e8a1b4" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf5e8"/>
+      <stop offset="1" stop-color="#dfd2b8"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="120" fill="url(#gA)"/>
+  <rect width="512" height="512" rx="120" fill="url(#gB)"/>
+  <rect width="512" height="512" rx="120" fill="url(#gC)"/>
+  <circle cx="120" cy="118" r="94" fill="#7bd8e6" opacity=".24" filter="url(#soft)"/>
+  <circle cx="396" cy="398" r="100" fill="#d9b46a" opacity=".24" filter="url(#soft)"/>
+
+  <rect x="82" y="78" width="348" height="356" rx="92" fill="url(#glass)" stroke="url(#rim)" stroke-width="4"/>
+  <rect x="90" y="86" width="332" height="340" rx="84" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+
+  <!-- Proscenium spark -->
+  <circle cx="256" cy="154" r="15" fill="#f2d59b"/>
+  <path d="M256 126v-16M256 198v-16M228 154h-16M300 154h-16M236 134l-11-11M287 185l-11-11M276 134l11-11M225 185l11-11" stroke="#f2d59b" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+
+  <!-- Open book / stage pages -->
+  <path d="M134 336c50-28 92-26 122-2 30-24 72-26 122 2V212c-50-24-92-22-122 2-30-24-72-26-122-2z" fill="url(#page)" stroke="#b79a6a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M256 214v120" stroke="#b79a6a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M162 246c26-10 48-9 68 2M162 274c26-10 48-9 68 2M162 302c26-10 48-9 68 2" stroke="#7b6b5e" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  <path d="M282 248c26-10 48-11 68-2M282 276c26-10 48-11 68-2M282 304c26-10 48-11 68-2" stroke="#7b6b5e" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  <!-- Ribbon bookmark -->
+  <path d="M322 205v92l-20-16-20 16v-98z" fill="#d56679" stroke="#f6d7c0" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Masks hint: two small arcs above pages -->
+  <path d="M168 190c12-18 40-18 52 0" fill="none" stroke="#a594ff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <path d="M292 190c12-18 40-18 52 0" fill="none" stroke="#7bd8e6" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</svg>

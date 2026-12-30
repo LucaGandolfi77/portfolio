@@ -17,8 +17,11 @@ export class AgentBridge {
    * @param {(text: string) => void} opts.onStderr raw stderr text
    * @param {(state: object) => void} opts.onState lifecycle state updates
    */
-  constructor({ cwd, onEvent, onStderr, onState }) {
+  constructor({ cwd, onEvent, onStderr, onState, extraArgs = [], name = "pi-pwa", noSession = true }) {
     this.cwd = cwd;
+    this.extraArgs = Array.isArray(extraArgs) ? [...extraArgs] : [];
+    this.name = name;
+    this.noSession = noSession !== false;
     this.onEvent = onEvent;
     this.onStderr = onStderr;
     this.onState = onState;
@@ -48,6 +51,9 @@ export class AgentBridge {
     try {
       const child = await spawnPiRpc({
         cwd: this.cwd,
+        name: this.name,
+        extraArgs: this.extraArgs,
+        noSession: this.noSession,
         onLine: (ev) => {
           try {
             this.onEvent(ev);
@@ -106,10 +112,15 @@ export class AgentBridge {
     if (next) this._write(next);
   }
 
-  /** Restart pi in the same (or new) directory. */
-  async restart(cwd = this.cwd) {
+  /** Restart pi in the same (or new) directory, optionally with new launch options. */
+  async restart(cwd = this.cwd, options = {}) {
     await this.stop();
     this.cwd = cwd;
+    if (Object.prototype.hasOwnProperty.call(options, "extraArgs")) {
+      this.extraArgs = Array.isArray(options.extraArgs) ? [...options.extraArgs] : [];
+    }
+    if (Object.prototype.hasOwnProperty.call(options, "name")) this.name = options.name || "pi-pwa";
+    if (Object.prototype.hasOwnProperty.call(options, "noSession")) this.noSession = options.noSession !== false;
     await this.start();
   }
 

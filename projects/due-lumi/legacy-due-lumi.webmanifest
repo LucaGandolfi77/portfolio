@@ -1,11 +1,23 @@
 {
   "id": "./legacy-due-lumi.html",
-  "name": "I Due Lumi",
-  "short_name": "due-lumi",
+  "name": "I Due Lumi — Lanterne di Vetro",
+  "short_name": "I Due Lumi",
+  "description": "Pagina storica di I Due Lumi: porta alla nuova versione Lanterne di Vetro.",
   "start_url": "./legacy-due-lumi.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
-  "icons": []
+  "background_color": "#060a14",
+  "theme_color": "#060a14",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }

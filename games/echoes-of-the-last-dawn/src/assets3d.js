@@ -25,6 +25,9 @@ export function loadGLB(url) {
             if (obj.material) {
               const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
               for (const m of mats) {
+                if (m.isMeshStandardMaterial) {
+                  m.envMapIntensity = Math.max(m.envMapIntensity ?? 1.0, 1.25);
+                }
                 m.userData = {
                   eHex: m.emissive ? m.emissive.getHex() : 0x000000,
                   eInt: m.emissiveIntensity || 0
@@ -90,9 +93,9 @@ function cloneMat(m, mats) {
 /**
  * Crossfade to a named animation clip if present.
  */
-export function playClip(inst, name, { loop = true, fade = 0.16, timeScale = 1 } = {}) {
+export function playClip(inst, name, { loop = true, fade = 0.14, timeScale = 1 } = {}) {
   if (!inst || !inst.actions) return false;
-  const next = inst.actions[name];
+  const next = inst.actions[name] || (name === "Parry" ? inst.actions["Attack"] : null);
   if (!next) return false;
   if (inst.currentAction === next && loop) return true;
 
@@ -119,15 +122,21 @@ const CHAR_MODELS = [
 const ENV_MODELS = [
   "tower", "prop_pillar", "prop_arch", "prop_tree_dead",
   "prop_pine_snow", "prop_rock", "prop_candelabra",
-  "prop_easel", "prop_memorial", "prop_summit_bell"
+  "prop_easel", "prop_memorial", "prop_summit_bell",
+  "prop_brazier", "prop_lantern_post", "prop_banner", "prop_crystal"
 ];
 
-export async function preloadAllModels() {
-  const jobs = [
-    ...CHAR_MODELS.map((k) => loadGLB(`./assets/models/characters/${k}.glb`)),
-    ...ENV_MODELS.map((k) => loadGLB(`./assets/models/env/${k}.glb`))
+export async function preloadAllModels(onProgress) {
+  const urls = [
+    ...CHAR_MODELS.map((k) => `./assets/models/characters/${k}.glb`),
+    ...ENV_MODELS.map((k) => `./assets/models/env/${k}.glb`)
   ];
-  await Promise.all(jobs);
+  let loaded = 0;
+  await Promise.all(urls.map((u) => loadGLB(u).then((res) => {
+    loaded++;
+    if (onProgress) onProgress(loaded, urls.length);
+    return res;
+  })));
 }
 
 export function getCharUrl(key) {

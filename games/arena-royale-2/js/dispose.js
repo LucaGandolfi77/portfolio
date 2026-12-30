@@ -1,13 +1,18 @@
-/* Arena Royale 2 — GPU resource cleanup (prevents leaks across matches) */
+/* Arena Royale 2 — GPU resource cleanup (skips shared model template resources) */
 
 import * as THREE from 'three';
 
+function isShared(resource) {
+  return !!(resource && resource.userData && resource.userData.shared);
+}
+
 function disposeMaterial(material) {
-  if (!material) return;
+  if (!material || isShared(material)) return;
   const materials = Array.isArray(material) ? material : [material];
   for (const mat of materials) {
+    if (!mat || isShared(mat)) continue;
     for (const value of Object.values(mat)) {
-      if (value && value.isTexture) value.dispose();
+      if (value && value.isTexture && !isShared(value)) value.dispose();
     }
     if (typeof mat.dispose === 'function') mat.dispose();
   }
@@ -16,7 +21,9 @@ function disposeMaterial(material) {
 export function disposeObject(object) {
   if (!object) return;
   object.traverse(child => {
-    if (child.geometry && typeof child.geometry.dispose === 'function') child.geometry.dispose();
+    if (child.geometry && !isShared(child.geometry) && typeof child.geometry.dispose === 'function') {
+      child.geometry.dispose();
+    }
     if (child.material) disposeMaterial(child.material);
   });
   if (object.parent) object.parent.remove(object);

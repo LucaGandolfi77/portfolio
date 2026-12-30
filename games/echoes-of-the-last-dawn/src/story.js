@@ -249,9 +249,57 @@ export const ENDINGS = {
 };
 
 export const PARTY_INFO = {
-  elia: { name: "Elia Venn", color: "#c14b3f" },
-  toma: { name: "Toma", color: "#6d8fd1" },
-  iria: { name: "Iria", color: "#6fb98b" }
+  elia: { name: "Elia Venn", color: "#c14b3f", role: "Lama", roleEn: "Blade", emblem: "⚔" },
+  toma: { name: "Toma", color: "#6d8fd1", role: "Scudo", roleEn: "Vanguard", emblem: "🛡" },
+  iria: { name: "Iria", color: "#6fb98b", role: "Liuto", roleEn: "Weaver", emblem: "♪" }
+};
+
+export const MEMORY_SHARDS = {
+  shard_soglia: {
+    bonusKey: "shard_hp1",
+    bonusText: "+15 PV Massimi al party",
+    bonusTextEn: "+15 Party Max HP",
+    beats: [
+      { speaker: "Mara", mood: "echo", text: "«Ti ricordi quando correvamo sui tetti di Nivea prima del solstizio? Dicevi che il vento portava i nomi di chi ci voleva bene…»" },
+      { speaker: "Elia", mood: "warm", text: "Un frammento caldo pulsa tra le dita. Il gelo della soglia si ritira. (+15 PV Massimi al gruppo)" }
+    ]
+  },
+  shard_sala: {
+    bonusKey: "shard_ess1",
+    bonusText: "+15 Essenza Massima",
+    bonusTextEn: "+15 Max Essence",
+    beats: [
+      { speaker: "Iria", mood: "echo", text: "«Un accordo inciso nel cristallo… Non è una canzone triste: è una promessa fatta prima dell'inverno.»" },
+      { speaker: "", mood: "warm", text: "La risonanza del liuto si espande nella Sala dei Nomi. (+15 Essenza Massima)" }
+    ]
+  },
+  shard_galleria: {
+    bonusKey: "shard_atk1",
+    bonusText: "+12% Danno del party",
+    bonusTextEn: "+12% Party Damage",
+    beats: [
+      { speaker: "Toma", mood: "sorrow", text: "«Questo colore… era lo stemma di mio fratello sulla spalla. Non l'hanno ancora cancellato del tutto.»" },
+      { speaker: "Toma", mood: "resolve", text: "La rabbia lascia spazio a una determinazione lucida. (+12% Danno del gruppo)" }
+    ]
+  },
+  shard_cripta: {
+    bonusKey: "shard_hp2",
+    bonusText: "+18 PV Massimi al party",
+    bonusTextEn: "+18 Party Max HP",
+    beats: [
+      { speaker: "Mara", mood: "warm", text: "«Non avere paura del buio della Cripta, Elia. Anche quando la campana tace, chi hai amato cammina un passo dietro di te.»" },
+      { speaker: "", mood: "resolve", text: "Il calore del frammento fortifica i tre viaggiatori. (+18 PV Massimi al gruppo)" }
+    ]
+  },
+  shard_vetta: {
+    bonusKey: "shard_parry",
+    bonusText: "+25% Danno Contrattacco Parata",
+    bonusTextEn: "+25% Parry Counter Damage",
+    beats: [
+      { speaker: "Mara", mood: "echo", text: "«Siamo arrivati in cima, Elia. Suona forte. Fai tremare tutta Nivea.»" },
+      { speaker: "Elia", mood: "resolve", text: "La Lama del Ricordo arde di una luce dorata. (+25% Contrattacco Parata Perfetta)" }
+    ]
+  }
 };
 
 export const TUTORIAL_LOG = [

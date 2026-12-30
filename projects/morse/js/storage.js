@@ -47,6 +47,17 @@ export function toggleFavorite(item) {
   return i < 0;
 }
 export function isFavorite(item) { return profile.favorites.some(f => f.input === item.input && f.output === item.output); }
+export function removeFavorite(index) {
+  if (index < 0 || index >= profile.favorites.length) return profile.favorites;
+  profile.favorites.splice(index, 1);
+  save();
+  return profile.favorites;
+}
+export function resetRecords() {
+  profile.records = { flashcards: 0, dictation: 0, speed: 0 };
+  save();
+  return profile.records;
+}
 export function setRecord(kind, value) {
   if (value > (profile.records[kind] || 0)) { profile.records[kind] = value; save(); }
 }

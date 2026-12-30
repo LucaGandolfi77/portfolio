@@ -3,15 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Arena Royale 2 — Twin Stick Royale</title>
-<meta name="description" content="Arena Royale 2: mappa enorme, armi e munizioni da raccogliere, twin-stick shooter con tempesta che si restringe. PWA per iPhone e Android.">
+<title>Arena Royale 2 — Twin Stick Royale 3D</title>
+<meta name="description" content="Arena Royale 2: battle royale twin-stick 3D con modelli Blender, 20 armi, 6 tipi di nemici, 4 difficoltà, missioni, oggetti ed easter eggs. PWA offline per iPhone, Android e PC.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Arena Royale 2">
 <meta name="theme-color" content="#0d1020">
+<meta property="og:title" content="Arena Royale 2 — Twin Stick Royale 3D">
+<meta property="og:description" content="20 armi, 6 archetipi nemici, boss, missioni, skin ed easter eggs. Modelli Blender, PWA offline.">
+<meta property="og:image" content="art/og.webp">
+<meta property="og:type" content="website">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="art/hero.webp">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 {"imports":{"three":"../_vendor/three.module.js"}}
@@ -21,26 +26,64 @@
 <div id="app">
   <canvas id="gameCanvas"></canvas>
 
-  <div id="hud">
+  <div id="hud" class="hidden">
     <div class="hud-left">
-      <div id="hpWrap"><div id="hpFill"></div><span id="hpVal">100</span></div>
-      <div id="statsBox"><span id="killsVal">0</span> 💀 · <span id="aliveVal">10</span> 👥 <span id="streakBox" class="hidden">· ⚡<span id="streakVal">0</span></span></div>
+      <div class="vitals">
+        <div id="hpWrap"><div id="hpFill"></div><span id="hpVal">100</span></div>
+        <div id="shieldWrap"><div id="shieldFill"></div><span id="shieldVal">0</span></div>
+      </div>
+      <div id="statsBox">
+        <span>💀 <b id="killsVal">0</b></span>
+        <span>👥 <b id="aliveVal">10</b></span>
+        <span id="streakBox" class="hidden">⚡ <b id="streakVal">0</b></span>
+      </div>
       <div id="fpsBox">60 FPS</div>
+      <div id="missionTracker">
+        <div class="mt-head"><span id="missionIcon">🎯</span><span id="missionTitle">—</span><span id="missionCount"></span></div>
+        <div id="missionObj"></div>
+        <div class="mt-bar"><div id="missionFill"></div></div>
+        <div id="dailyMini"></div>
+      </div>
     </div>
-    <div id="stormBox">
-      <div id="stormTimerRing"></div>
-      <span id="stormVal">—</span>
+
+    <div class="hud-top">
+      <div id="stormBox">
+        <div id="stormTimerRing"></div>
+        <span id="stormVal">—</span>
+      </div>
+      <div id="bossBox" class="hidden">
+        <div class="boss-head"><span id="bossIcon">👑</span><span id="bossName">CAPTAIN</span><span id="bossHp"></span></div>
+        <div class="boss-bar"><div id="bossShieldFill"></div><div id="bossHpFill"></div></div>
+      </div>
+      <div id="buffs"></div>
     </div>
+
     <canvas id="minimap" width="110" height="110"></canvas>
+
     <div id="weaponBox">
-      <span class="rar" id="weaponRar">COMUNE</span>
-      <span id="weaponName">PUGNI</span>
-      <span id="weaponAmmo">∞</span>
+      <div class="weapon-main">
+        <img id="weaponImg" alt="" draggable="false" src="art/weapons/fists.webp">
+        <div class="weapon-info">
+          <span class="rar" id="weaponRar">COMUNE</span>
+          <span id="weaponName">PUGNI</span>
+          <span id="weaponAmmo">∞</span>
+        </div>
+      </div>
       <div class="ammo-pips" id="ammoPips"></div>
+      <div id="slotsRow">
+        <button id="slot0" class="slot" type="button"><span class="slot-key">1</span><span class="slot-name">—</span></button>
+        <button id="slot1" class="slot" type="button"><span class="slot-key">2</span><span class="slot-name">—</span></button>
+      </div>
     </div>
-    <button id="switchBtn" class="hidden" type="button">🔫 ARMA</button>
+
+    <div id="actionPad">
+      <button id="medkitBtn" class="act-btn" type="button"><span class="act-ico">🩹</span><span class="act-label" data-i18n="medkitShort">CURA</span><span class="act-count" id="medkitCount">0</span></button>
+      <button id="grenadeBtn" class="act-btn" type="button"><span class="act-ico">💣</span><span class="act-label" data-i18n="grenadeShort">BOMBA</span><span class="act-count" id="grenadeCount">0</span></button>
+      <button id="dashBtn" class="act-btn" type="button"><span class="act-ico">⚡</span><span class="act-label" data-i18n="dashShort">SCATTO</span><span class="act-count" id="dashCd">✓</span></button>
+      <button id="switchBtn" class="act-btn wide hidden" type="button">🔫 ARMA</button>
+    </div>
     <button id="pauseBtn" type="button" title="Pausa (Esc)" aria-label="Pause">⏸</button>
-    <div id="dropAlert" class="hidden">📦 SUPPLY DROP!</div>
+    <div id="dropAlert" class="hidden">📦 <span data-i18n="supplyIncoming">SUPPLY DROP!</span></div>
   </div>
 
   <div id="killFeed" aria-live="polite"></div>
@@ -62,27 +105,81 @@
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
   <div id="startOverlay">
-    <div class="card start-card">
-      <div class="brand-row">
-        <div class="brand-icon">🔥</div>
-        <div><h1>ARENA ROYALE <span>2</span></h1><p class="sub">Twin-stick · battle royale · offline</p></div>
+    <div class="menu-card">
+      <div class="menu-hero">
+        <img class="hero-bg" src="art/hero.webp" alt="" draggable="false">
+        <div class="hero-shade"></div>
+        <img class="hero-duck" src="art/duck.webp" alt="" draggable="false">
+        <div class="brand-block">
+          <span class="eyebrow" data-i18n="eyebrow">BLENDER 3D BATTLE ROYALE</span>
+          <h1>ARENA ROYALE <span>2</span></h1>
+          <p class="sub" data-i18n="tagline">Sopravvivi a 6 archetipi nemici, 20 armi e alla tempesta che si chiude.</p>
+          <div class="profile-row">
+            <span id="levelBadge">Liv 1</span>
+            <div class="xp-bar"><div id="xpFill"></div></div>
+            <span id="xpText">0 XP</span>
+          </div>
+        </div>
       </div>
-      <div class="guide">
-        <div class="guide-item"><b>🕹️</b><span data-i18n="joystickMove">Joystick sinistro: muovi</span></div>
-        <div class="guide-item"><b>🎯</b><span data-i18n="joystickAim">Joystick destro: mira e spara</span></div>
-        <div class="guide-item"><b>🖥️</b><span data-i18n="pcControls">PC: WASD + mouse</span></div>
-        <div class="guide-item"><b>🔫</b><span data-i18n="pickupWeapon">Armi a terra: resta 2s</span></div>
-        <div class="guide-item"><b>💎</b><span data-i18n="pickupAmmo">Munizioni parziali</span></div>
-        <div class="guide-item"><b>🤖</b><span data-i18n="botAmmo">Bot con munizioni limitate</span></div>
-        <div class="guide-item"><b>📦</b><span data-i18n="supply">Supply drop speciali</span></div>
-        <div class="guide-item"><b>🌪️</b><span data-i18n="storm">La tempesta si restringe</span></div>
+
+      <div class="menu-body">
+        <div class="menu-tabs" role="tablist">
+          <button id="tabPlay" class="tab active" type="button" role="tab" aria-selected="true" data-i18n="tabPlay">Gioca</button>
+          <button id="tabMissions" class="tab" type="button" role="tab" aria-selected="false"><span data-i18n="tabMissions">Missioni</span><span id="missionsBadge" class="tab-badge">0/10</span></button>
+          <button id="tabSecrets" class="tab" type="button" role="tab" aria-selected="false"><span data-i18n="tabSecrets">Segreti</span><span id="secretsBadge" class="tab-badge">0/6</span></button>
+        </div>
+
+        <div id="panelPlay" class="panel">
+          <div class="section">
+            <div class="sec-head"><span data-i18n="chooseDifficulty">Difficoltà</span><span id="diffMeta" class="sec-meta"></span></div>
+            <div id="diffRow" class="diff-row"></div>
+          </div>
+          <div class="section two-col">
+            <div>
+              <div class="sec-head"><span data-i18n="chooseSkin">Skin</span><span class="sec-meta" id="skinMeta"></span></div>
+              <div id="skinRow" class="skin-row"></div>
+            </div>
+            <div>
+              <div class="sec-head"><span data-i18n="chooseMission">Missione attiva</span></div>
+              <div id="activeMissionMini" class="mini-mission"></div>
+            </div>
+          </div>
+          <details class="guide-box">
+            <summary data-i18n="howToPlay">Come si gioca</summary>
+            <div class="guide" id="guideGrid">
+              <div class="guide-item"><b>🕹️</b><span data-i18n="joystickMove">Joystick sinistro: muovi</span></div>
+              <div class="guide-item"><b>🎯</b><span data-i18n="joystickAim">Joystick destro: mira e spara</span></div>
+              <div class="guide-item"><b>🖥️</b><span data-i18n="pcControls">PC: WASD + mouse</span></div>
+              <div class="guide-item"><b>⚡</b><span data-i18n="guideDash">Spazio / Shift: scatto</span></div>
+              <div class="guide-item"><b>💣</b><span data-i18n="guideGrenade">G: lancia una granata</span></div>
+              <div class="guide-item"><b>🩹</b><span data-i18n="guideMedkit">H: usa un kit medico</span></div>
+              <div class="guide-item"><b>🔫</b><span data-i18n="guideSlots">Q / Tab: alterna due armi e pugni</span></div>
+              <div class="guide-item"><b>📦</b><span data-i18n="supply">I supply drop portano armi leggendarie</span></div>
+              <div class="guide-item"><b>🌪️</b><span data-i18n="storm">La tempesta si chiude: resta dentro!</span></div>
+              <div class="guide-item"><b>🔐</b><span data-i18n="konami">Alcuni tasti nascondono segreti…</span></div>
+            </div>
+          </details>
+          <p id="records" class="records"></p>
+          <div class="start-row">
+            <button id="startBtn" class="primary-btn" type="button" disabled data-i18n="startGame">GIOCA ORA</button>
+            <span id="status" class="status" data-i18n="ready">Caricamento…</span>
+          </div>
+        </div>
+
+        <div id="panelMissions" class="panel hidden">
+          <p class="panel-desc" data-i18n="missionsDesc">Tutte le missioni avanzano automaticamente. Fissa quella che vuoi seguire nell’HUD.</p>
+          <div id="dailyCard" class="daily-card"></div>
+          <div id="missionsList" class="missions-list"></div>
+        </div>
+
+        <div id="panelSecrets" class="panel hidden">
+          <p class="panel-desc" data-i18n="secretsDesc">L’arena nasconde sei segreti. Trovali tutti per diventare una leggenda.</p>
+          <div id="secretsGrid" class="secrets-grid"></div>
+        </div>
       </div>
-      <p class="landscape-tip">📱 <span data-i18n="landscape">Ruota il telefono: si gioca in orizzontale</span></p>
-      <p id="records" class="records"></p>
-      <p id="status" class="status">Caricamento…</p>
-      <button id="startBtn" class="primary-btn" type="button" disabled>TOCCA PER GIOCARE</button>
-      <div class="card-foot">
-        <button id="soundBtn" type="button" title="Suoni" aria-label="Sound">🔊</button>
+
+      <div class="menu-foot">
+        <button id="soundBtn" type="button" title="Suoni" aria-label="Sound" data-i18n-title="sound" data-i18n-aria="sound">🔊</button>
         <button id="langBtn" type="button" aria-label="Language">🇮🇹 IT</button>
         <a class="home-link" href="../../index.html#games">🏠 <span data-i18n="home">Home</span></a>
       </div>
@@ -94,6 +191,7 @@
       <div class="overlay-ico">⏸</div>
       <h2 data-i18n="pause">PAUSA</h2>
       <p class="sub" data-i18n="pauseHint">Prenditi un respiro, l'arena aspetta.</p>
+      <p id="pauseMission" class="pause-mission"></p>
       <button id="resumeBtn" class="primary-btn" type="button">▶️ <span data-i18n="resume">RIPRENDI</span></button>
       <div class="card-foot">
         <button id="soundBtn2" type="button" title="Suoni" aria-label="Sound">🔊</button>
@@ -106,7 +204,7 @@
     <div class="card small-card rotate-card">
       <div class="rotate-phone">📱</div>
       <h2 data-i18n="rotate">Ruota il telefono!</h2>
-      <p class="sub" data-i18n="rotateHint">Arena Royale 2 si gioca in orizzontale.</p>
+      <p class="sub" data-i18n-html="rotateHint">Arena Royale 2 si gioca in orizzontale.</p>
     </div>
   </div>
 
@@ -117,9 +215,18 @@
       <p class="final" id="endInfo">Posizione: —</p>
       <p class="final" id="endKills">Eliminazioni: 0</p>
       <p class="final small" id="endStats"></p>
+      <div class="end-xp">
+        <div class="end-xp-head"><span data-i18n="xpEarned">XP guadagnati</span><b id="endXp">+0</b></div>
+        <div class="xp-bar"><div id="endXpFill"></div></div>
+        <div class="end-xp-note" id="endXpText"></div>
+      </div>
+      <p id="endMission" class="end-mission hidden"></p>
       <p class="records" id="endRecords"></p>
-      <button id="restartBtn" class="primary-btn" type="button">🔄 <span data-i18n="restart">RIGIOCA</span></button>
-      <div class="card-foot"><a class="home-link" href="../../index.html#games">🏠 <span data-i18n="home">Home</span></a></div>
+      <button id="restartBtn" class="primary-btn" type="button">🔄 <span data-i18n="playAgain">RIGIOCA</span></button>
+      <div class="card-foot">
+        <button id="endMenuBtn" class="ghost-btn" type="button">🏠 <span data-i18n="endMenu">MENU</span></button>
+        <a class="home-link" href="../../index.html#games">🏠 <span data-i18n="home">Home</span></a>
+      </div>
     </div>
   </div>
 </div>

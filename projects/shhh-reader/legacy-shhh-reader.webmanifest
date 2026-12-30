@@ -1,11 +1,9 @@
 {
-  "id": "./legacy-shhh-reader.html",
-  "name": "SHHH – Leggi in silenzio",
-  "short_name": "shhh-reader",
-  "start_url": "./legacy-shhh-reader.html",
+  "name": "SHHH — Leggi in silenzio",
+  "short_name": "SHHH",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
-  "icons": []
+  "background_color": "#060818",
+  "theme_color": "#0b1238"
 }

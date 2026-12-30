@@ -155,20 +155,32 @@ function checkCdn(url) {
  * in public/ from the page's own folder and resolves /src/… from the app root.
  */
 function viteRoot(file) {
-  const dir = path.dirname(file);
   if (path.basename(file) !== 'index.html') return null;
-  try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
-    return pkg.dependencies?.vite || pkg.devDependencies?.vite ? dir : null;
-  } catch {
-    return null;
+  let dir = path.dirname(file);
+  for (let depth = 0; depth < 3; depth += 1) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      if (pkg.dependencies?.vite || pkg.devDependencies?.vite) return dir;
+    } catch {
+      /* keep walking up */
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
+  return null;
 }
 
-/** A Vite page registers its service worker from the bundled sources. */
+/** A Vite page registers its service worker from the HTML entry or bundled sources. */
 function registersFromSources(app) {
-  const entry = path.join(app, 'src', 'main.ts');
-  return fs.existsSync(entry) && /serviceWorker\.register/.test(fs.readFileSync(entry, 'utf8'));
+  const candidates = [
+    path.join(app, 'src', 'main.ts'),
+    path.join(app, 'src', 'index.html'),
+    path.join(app, 'index.html')
+  ];
+  return candidates.some(
+    (file) => fs.existsSync(file) && /serviceWorker\.register/.test(fs.readFileSync(file, 'utf8'))
+  );
 }
 
 /** vite-plugin-pwa writes the manifest and injects its <link rel="manifest"> at build. */

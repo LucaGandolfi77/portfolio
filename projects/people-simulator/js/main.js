@@ -1,134 +1,410 @@
-/* People Simulator — bootstrap, map and orchestration */
-import { STATES, ACTIVITIES, EVENTS } from './config.js';
-import { detect, initLang, setLang, getLang, t } from './i18n.js';
-import { profile, save, setSetting, toggleFavorite, saveScenario } from './storage.js';
+/* People Simulator 3D — bootstrap, scene orchestration and interaction */
+import { STATES, ACTIVITIES, EVENTS, SPEEDS } from './config.js';
+import { detect, initLang, setLang, getLang, t, applyStatic } from './i18n.js';
+import { profile, setSetting, toggleFavorite, saveScenario, setLastState } from './storage.js';
 import { Simulator } from './engine.js';
-import { stateProfile, hourlySeries, USA, DB } from './model.js';
-import { loadTopology, mixColor } from './geo.js';
-import { renderFavorites, ui, esc } from './ui.js';
+import { hourlySeries } from './model.js';
+import { createFallbackMap } from './geo.js';
+import { MapScene, webglAvailable } from './renderer3d.js';
+import { initGlass } from './glass.js';
+import { ui, esc } from './ui.js';
 
-const $ = id => document.getElementById(id);
-const sim = new Simulator({ onChange: render });
-let features = [], d3ready = false, projection = null, pathGen = null;
-let selected = profile.lastState || null;
-let compare = null, scenarioOpen = false;
+const $ = (id) => document.getElementById(id);
+const VALID_STATES = new Set(STATES.map((s) => s[0]));
+const VALID_EVENTS = new Set(EVENTS.map((e) => e.id));
 
-function render(s) {
-  if (!s) return;
-  const series = hourlySeries(selected, s.time, sim.event, 24);
-  ui.renderSnapshot(s, series);
-  ui.renderEvent(sim.event);
-  $('playBtn').innerHTML = (sim.running ? '⏸ ' + t('pause') : '▶ ' + t('play'));
-  $('speedBtn').textContent = sim.speed + '×';
-  if (d3ready && window.d3) {
-    const svg = window.d3.select('#map-wrap svg');
-    svg.selectAll('path.state').attr('fill', function () {
-      const name = this.dataset.name;
-      const st = stateProfile(name, sim.time, sim.event);
-      return mixColor(st.mix);
-    }).classed('selected', function () { return this.dataset.name === selected; });
+const sim = new Simulator();
+let selected = VALID_STATES.has(profile.lastState) ? profile.lastState : null;
+let scene3d = null;
+let fallbackMap = null;
+let sceneMode = 'loading';
+let manualMode = false;
+let rafId = 0;
+let lastTs = 0;
+let prefersReduced = false;
+let themeObserver = null;
+try {
+  prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+} catch (err) { prefersReduced = false; }
+
+/* ------------------------------------------------------------------ render */
+
+function render() {
+  if (!sim.state) return;
+  const series = hourlySeries(selected, sim.state.time, sim.event, 24);
+  ui.renderSnapshot({
+    state: sim.state,
+    series,
+    selectedName: selected,
+    eventId: sim.event,
+    running: sim.running,
+    speed: sim.speed,
+    favorites: profile.favorites
+  });
+  if (scene3d && scene3d.loaded) {
+    scene3d.update({ time: sim.state.time, event: sim.event, selected, status: sim.running ? 'running' : 'paused' });
+  }
+  if (fallbackMap) {
+    fallbackMap.update({ time: sim.state.time, event: sim.event, selected });
   }
 }
 
-async function loadMap() {
-  if (!window.d3 || !window.topojson) { $('loading').textContent = 'Map libraries unavailable'; return; }
-  d3ready = true;
-  const d3 = window.d3;
-  const res = await fetch('./data/us-states-10m.json');
-  const us = await res.json();
-  const VB = [975, 610];
-  projection = d3.geoAlbersUsa().fitSize(VB, us);
-  pathGen = d3.geoPath().projection(projection);
-  features = loadTopology(us, projection, pathGen);
-  const svg = d3.select('#map-wrap').append('svg').attr('viewBox', `0 0 ${VB[0]} ${VB[1]}`)
-    .attr('preserveAspectRatio', 'xMidYMid meet');
-  const g = svg.append('g');
-  g.selectAll('path.state').data(features).join('path')
-    .attr('class', 'state')
-    .attr('data-name', d => d.id)
-    .attr('d', d => d.path)
-    .attr('fill', '#141d33')
-    .on('click', (ev, d) => { ev.stopPropagation(); selectState(selected === d.id ? null : d.id); });
-  svg.on('click', () => selectState(null));
-  const zoom = d3.zoom().scaleExtent([1, 12]).on('zoom', ev => g.attr('transform', ev.transform));
-  svg.call(zoom).on('dblclick.zoom', null);
-  $('loading').style.display = 'none';
-  render(sim.recompute(selected));
+function renderScene(dt = 0) {
+  if (scene3d && scene3d.loaded) scene3d.render(dt);
 }
+
+/* ------------------------------------------------------------------ actions */
 
 function selectState(name) {
-  selected = name || null;
-  profile.lastState = selected; save();
-  renderFavorites();
-  render(sim.recompute(selected));
+  const next = name && VALID_STATES.has(name) ? name : null;
+  selected = next;
+  setLastState(next);
+  hideMapTip();
+  sim.recompute(selected);
 }
 
-function setEvent(id) { sim.setEvent(id); }
-function play() { sim.toggle(); render(sim.state); }
+function setEvent(id) {
+  const next = VALID_EVENTS.has(id) ? id : 'none';
+  setSetting({ event: next });
+  sim.setEvent(next);
+}
+
+function play() {
+  sim.toggle();
+  render();
+}
+
 function speed() {
-  const speeds = [1, 4, 20, 60];
-  const i = speeds.indexOf(sim.speed);
-  sim.setSpeed(speeds[(i + 1) % speeds.length]);
-  render(sim.state);
+  const i = SPEEDS.indexOf(sim.speed);
+  const next = SPEEDS[(i + 1) % SPEEDS.length];
+  sim.setSpeed(next);
+  setSetting({ speed: next });
+  render();
 }
+
+function stepHour() {
+  sim.step();
+}
+
+function stepDay() {
+  sim.stepDay();
+}
+
+function jumpHours(index) {
+  const n = Math.max(0, Number(index) || 0);
+  if (!n) return;
+  const d = new Date(sim.time.getTime() + n * 3600000);
+  sim.setTime(d);
+}
+
 function favorite() {
-  if (!selected) { ui.toast(t('state')); return; }
+  if (!selected) {
+    ui.toast(t('toastState'));
+    return;
+  }
   const added = toggleFavorite(selected);
-  ui.toast(added ? t('favorites') : t('cancel'));
-  renderFavorites();
+  ui.toast(t(added ? 'favoriteAdded' : 'favoriteRemoved'));
+  render();
 }
-function compareStates() {
-  const other = STATES.filter(s => s[0] !== selected)[Math.floor(Math.random() * 49)][0];
-  const a = stateProfile(selected, sim.time, sim.event);
-  const b = stateProfile(other, sim.time, sim.event);
-  const rows = Object.keys(a.mix).sort((x, y) => b.mix[y] - b.mix[x]).slice(0, 6)
-    .map(k => {
-      const act = ACTIVITIES.find(x => x.id === k);
-      return `<div class="bar-row"><span>${act?.icon || ''}</span><b>${act?.[getLang()] || k}</b>
-        <span>${a.mix[k]}% vs ${b.mix[k]}%</span></div>`;
-    }).join('');
-  ui.modal(`${selected || t('national')} ↔ ${other}`, `<p>${rows}</p>`, [{ label: t('ok'), primary: true }]);
+
+function openCompare() {
+  ui.openCompare({ time: sim.state.time, event: sim.event, selectedName: selected });
 }
-function scenario() {
-  const vals = Object.entries(EVENTS).map(([_, e]) => `<option value="${e.id}">${e.icon} ${e[getLang()]}</option>`).join('');
-  ui.modal(t('scenario'), `<p>${t('events')}</p><select id="sc-event">${vals}</select>
-    <p class="hint">${t('tutorialText')}</p>`, [
-    { label: t('cancel') },
-    { label: t('ok'), primary: true, fn: () => {
-      const ev = $('sc-event')?.value || 'none';
-      sim.setEvent(ev);
+
+function openScenario() {
+  ui.openScenario({
+    event: sim.event,
+    onApply: (ev) => {
+      setEvent(ev);
       saveScenario({ event: ev, state: selected, time: sim.time.toISOString() });
-      render(sim.state);
-    } }
-  ]);
+      ui.toast(t('scenarioApplied'));
+    }
+  });
 }
 
-initLang(detect());
-ui.initUI({
-  play, speed,
-  stepHour: () => { sim.step(); render(sim.state); },
-  stepDay: () => { sim.stepDay(); render(sim.state); },
-  reset: () => selectState(null),
-  selectState,
-  setEvent,
-  favorite, compare: compareStates, scenario,
-  lang: () => setLang(getLang() === 'en' ? 'it' : 'en'),
-  render: () => render(sim.state)
-});
-$('eventSelect').innerHTML = EVENTS.map(e => `<option value="${e.id}">${e.icon} ${e[getLang()]}</option>`).join('');
-sim.speed = profile.settings.speed || 4;
-sim.event = profile.settings.event || 'none';
-render(sim.recompute(selected));
+function resetView() {
+  if (scene3d) scene3d.resetView();
+  if (fallbackMap) fallbackMap.resetView();
+  hideMapTip();
+}
 
-let last = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  if (!last) last = now;
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
+function zoomIn() {
+  if (scene3d) scene3d.zoomBy(0.86);
+  else if (fallbackMap) fallbackMap.zoomBy(1.35);
+}
+
+function zoomOut() {
+  if (scene3d) scene3d.zoomBy(1.16);
+  else if (fallbackMap) fallbackMap.zoomBy(1 / 1.35);
+}
+
+/* ------------------------------------------------------------------ hover tooltip */
+
+function hideMapTip() {
+  const tip = $('mapTip');
+  if (tip) tip.hidden = true;
+}
+
+function actLabel(id) {
+  const a = ACTIVITIES.find((x) => x.id === id);
+  if (!a) return id;
+  return getLang() === 'it' ? a.it : a.en;
+}
+
+function onHover(info, ev) {
+  const tip = $('mapTip');
+  const wrap = $('stageWrap');
+  if (!tip || !wrap) return;
+  if (!info || !ev || sceneMode !== '3d') {
+    tip.hidden = true;
+    return;
+  }
+  const dom = info.dominant;
+  tip.innerHTML = `<b>${esc(info.name)}</b>${dom ? `<span>${esc(actLabel(dom.id))} · ${dom.value}%</span>` : ''}`;
+  const rect = wrap.getBoundingClientRect();
+  const x = Math.min(rect.width - 170, Math.max(8, ev.clientX - rect.left + 14));
+  const y = Math.min(rect.height - 70, Math.max(8, ev.clientY - rect.top + 14));
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.hidden = false;
+}
+
+/* ------------------------------------------------------------------ scenes */
+
+function setSceneBadge(mode) {
+  const badge = $('stageBadge');
+  const hint = $('mapHint');
+  if (mode === '2d') {
+    if (badge) {
+      badge.dataset.i18n = 'fallbackBadge';
+      badge.textContent = t('fallbackBadge');
+    }
+    if (hint) {
+      hint.dataset.i18n = 'mapHint2d';
+      hint.textContent = t('mapHint2d');
+    }
+  } else {
+    if (badge) {
+      badge.dataset.i18n = 'studioLabel';
+      badge.textContent = t('studioLabel');
+    }
+    if (hint) {
+      hint.dataset.i18n = 'mapHint';
+      hint.textContent = t('mapHint');
+    }
+  }
+}
+
+async function initScene() {
+  const canvas = $('mapCanvas');
+  const loading = $('mapLoading');
+  if (webglAvailable()) {
+    try {
+      scene3d = new MapScene(canvas, {
+        reducedMotion: prefersReduced,
+        onSelect: (name) => selectState(name),
+        onHover
+      });
+      const ok = await scene3d.init();
+      if (!ok) throw new Error('WebGL renderer unavailable');
+      await scene3d.load();
+      sceneMode = '3d';
+      const app = $('app');
+      if (app) app.dataset.scene = '3d';
+      if (loading) loading.hidden = true;
+      canvas.hidden = false;
+      const fb = $('mapFallback');
+      if (fb) fb.hidden = true;
+      setSceneBadge('3d');
+      const dark = document.documentElement.dataset.theme === 'dark';
+      scene3d.setTheme(dark);
+      render();
+      renderScene(0);
+      return;
+    } catch (err) {
+      if (scene3d) {
+        try { scene3d.dispose(); } catch (e) { /* ignore */ }
+        scene3d = null;
+      }
+    }
+  }
+  await activateFallback();
+}
+
+async function activateFallback() {
+  sceneMode = '2d';
+  const app = $('app');
+  if (app) app.dataset.scene = '2d';
+  const canvas = $('mapCanvas');
+  const loading = $('mapLoading');
+  const fb = $('mapFallback');
+  const holder = $('mapFallbackSvg');
+  if (canvas) canvas.hidden = true;
+  if (fb) fb.hidden = false;
+  if (loading) loading.hidden = false;
+  setSceneBadge('2d');
+  try {
+    fallbackMap = await createFallbackMap(holder, {
+      onSelect: (name) => selectState(name)
+    });
+    if (loading) loading.hidden = true;
+    if (sim.state) render();
+  } catch (err) {
+    if (loading) loading.hidden = true;
+    if (holder) holder.innerHTML = `<p class="ps-error">${esc(err && err.message ? err.message : 'Map unavailable')}</p>`;
+  }
+}
+
+/* ------------------------------------------------------------------ loop */
+
+function frame(ts) {
+  rafId = requestAnimationFrame(frame);
+  if (manualMode) return;
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.1, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  if (document.hidden) return;
   sim.update(dt);
-  if (sim.tickCount % 8 === 0) render(sim.state);
+  if (scene3d && scene3d.loaded) scene3d.render(dt);
 }
-requestAnimationFrame(frame);
-loadMap().catch(e => { $('loading').innerHTML = `<span style="color:#f87171">${esc(e.message)}</span>`; });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+function tick(dt = 1 / 60, draw = true) {
+  sim.update(Math.max(0, Number(dt) || 0));
+  if (draw && scene3d && scene3d.loaded) scene3d.render(Math.max(0, Number(dt) || 0));
+}
+
+/* ------------------------------------------------------------------ language & theme */
+
+function refreshLanguage() {
+  if (ui.isModalOpen()) ui.closeModal(false);
+  ui.rebuildOptions();
+  applyStatic(document);
+  hideMapTip();
+  render();
+}
+
+function initObservers() {
+  try {
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (ev) => {
+      prefersReduced = ev.matches;
+      if (scene3d) scene3d.setReducedMotion(prefersReduced);
+    });
+  } catch (err) { /* ignore */ }
+
+  if (typeof MutationObserver === 'function') {
+    themeObserver = new MutationObserver(() => {
+      if (scene3d) scene3d.setTheme(document.documentElement.dataset.theme === 'dark');
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  window.addEventListener('project:langchange', (event) => {
+    const lang = event && event.detail && event.detail.lang;
+    if (lang && lang !== getLang()) {
+      setLang(lang);
+      return;
+    }
+    applyStatic(document);
+    refreshLanguage();
+  });
+  window.addEventListener('people:langchange', () => {
+    refreshLanguage();
+  });
+}
+
+/* ------------------------------------------------------------------ init */
+
+function setupDebugApi() {
+  window.__PEOPLE__ = {
+    state: () => ({
+      selected,
+      time: sim.state ? sim.state.time.toISOString() : null,
+      event: sim.event,
+      running: sim.running,
+      speed: sim.speed,
+      dominant: sim.state ? sim.state.dominant : null,
+      mix: sim.state ? { ...sim.state.mix } : null,
+      metrics: sim.state ? { ...sim.state.metrics } : null,
+      population: sim.state ? sim.state.population : null,
+      profile: {
+        favorites: profile.favorites.slice(),
+        lastState: profile.lastState,
+        settings: { ...profile.settings }
+      },
+      sceneMode
+    }),
+    profile: () => ({ ...profile, favorites: profile.favorites.slice(), scenarios: profile.scenarios.slice(), settings: { ...profile.settings } }),
+    selectState,
+    setEvent,
+    play,
+    toggle: play,
+    speed,
+    stepHour,
+    stepDay,
+    jumpHours,
+    setTime: (iso) => { sim.setTime(new Date(iso)); },
+    resetView,
+    zoomIn,
+    zoomOut,
+    openTutorial: () => ui.openTutorial(),
+    openCompare,
+    openScenario,
+    sceneDebug: () => ({
+      webgl: webglAvailable(),
+      sceneMode,
+      selected,
+      event: sim.event,
+      reducedMotion: prefersReduced,
+      scene: scene3d ? (scene3d.loaded ? scene3d.debugInfo() : { kind: 'map3d', loaded: false }) : null,
+      fallback: fallbackMap ? fallbackMap.debugInfo() : null
+    }),
+    stateScreenPoint: (name) => (scene3d && scene3d.loaded ? scene3d.screenPoint(name) : null),
+    setManual: (value) => {
+      manualMode = Boolean(value);
+      lastTs = 0;
+    },
+    tick,
+    renderScene: () => renderScene(0),
+    constants: { SPEEDS }
+  };
+}
+
+function init() {
+  const shellLang = window.ProjectShell && typeof window.ProjectShell.getLang === 'function'
+    ? window.ProjectShell.getLang()
+    : detect();
+  initLang(shellLang);
+  applyStatic(document);
+
+  sim.hooks.onChange = () => render();
+  ui.initUI({
+    tutorial: () => ui.openTutorial(),
+    play,
+    speed,
+    stepHour,
+    stepDay,
+    resetView,
+    zoomIn,
+    zoomOut,
+    compare: openCompare,
+    scenario: openScenario,
+    favorite,
+    selectState,
+    setEvent,
+    jumpHours
+  });
+
+  sim.speed = SPEEDS.includes(profile.settings.speed) ? profile.settings.speed : 4;
+  sim.event = VALID_EVENTS.has(profile.settings.event) ? profile.settings.event : 'none';
+  sim.recompute(selected);
+  if (!sim.state) render();
+
+  initGlass(document);
+  initObservers();
+  setupDebugApi();
+  initScene();
+  rafId = requestAnimationFrame(frame);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();

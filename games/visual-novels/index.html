@@ -1,273 +1,204 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="it" data-skin="lab">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Visual Novels — Interactive Stories — Luca Gandolfi's Portfolio">
-    <meta name="keywords" content="visual novel, renpy, interactive story, game">
-    <meta name="author" content="Luca Gandolfi">
-    <title>Visual Novels — Luca Gandolfi</title>
-    
-    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../assets/css/tokens.css">
-    <link rel="stylesheet" href="../../assets/css/main.css">
-    <link rel="stylesheet" href="../../assets/css/light-theme.css">
-    <script src="../../assets/js/theme-bootstrap.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <style>
-        .vn-container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 40px 20px;
-        }
-
-        .vn-header {
-            text-align: center;
-            margin-bottom: 50px;
-        }
-
-        .vn-title {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 12px;
-            background: linear-gradient(135deg, #ff9ff3, #feca57);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .vn-subtitle {
-            color: #a0c0e0;
-            font-size: 1.1rem;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .vn-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 24px;
-        }
-
-        .vn-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            overflow: hidden;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .vn-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            border-color: rgba(255, 159, 243, 0.3);
-        }
-
-        .vn-thumb {
-            height: 200px;
-            background: #2d3436;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .vn-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .vn-content {
-            padding: 20px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .vn-card-title {
-            font-size: 1.4rem;
-            font-weight: 700;
-            margin-bottom: 8px;
-            color: #fff;
-        }
-
-        .vn-card-desc {
-            color: #b2bec3;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            margin-bottom: 16px;
-            flex: 1;
-        }
-
-        .vn-tags {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .vn-tag {
-            font-size: 0.75rem;
-            padding: 4px 10px;
-            border-radius: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            color: #dfe6e9;
-        }
-
-        .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            color: #a0c0e0;
-            text-decoration: none;
-            margin-bottom: 30px;
-            transition: color 0.2s;
-        }
-
-        .back-link:hover {
-            color: #fff;
-        }
-    </style>
-    <link rel="manifest" href="./manifest.webmanifest">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b18">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Visual Novels — Teatro 3D: cinque storie interattive con diorami modellati in Blender, personaggi animati, dialoghi IT/EN e finali multipli. PWA offline, tutto locale.">
+  <title>Visual Novels — Teatro 3D</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/visual-novels/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Visual Novels — Teatro 3D">
+  <meta property="og:description" content="Cinque storie, un palcoscenico. Diorami Blender, personaggi animati, dialoghi IT/EN, PWA offline.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/games/visual-novels/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/games/visual-novels/icons/og-image.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Visual Novels">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../projects/_shared/tokens.css">
+  <link rel="stylesheet" href="../../projects/_shared/base.css">
+  <link rel="stylesheet" href="../../projects/_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
-    <div class="vn-container">
-        <a href="../../index.html#games" class="back-link">
-            <i class="fas fa-arrow-left"></i> Back to Portfolio
-        </a>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-        <div class="vn-header">
-            <h1 class="vn-title">Visual Novels</h1>
-            <p class="vn-subtitle">Interactive stories and narrative adventures powered by web technologies.</p>
+  <svg class="vn-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4-.6 8 1 2.6-1.6 5.2-1.9 8-1v13c-2.8-.9-5.4-.6-8 1-2.6-1.6-5.2-1.9-8-1z"/><path d="M12 6.5v13"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 5 15.5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 17h13M9 8h7M9 12h5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6L4.5 10.8 10.2 9z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.7 6.3.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.3-.9z"/></symbol>
+  </svg>
+
+  <div class="vn-ambient" aria-hidden="true">
+    <span class="vn-ambient__blob vn-ambient__blob--a"></span>
+    <span class="vn-ambient__blob vn-ambient__blob--b"></span>
+    <span class="vn-ambient__blob vn-ambient__blob--c"></span>
+    <span class="vn-ambient__grid"></span>
+    <span class="vn-ambient__grain"></span>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="Visual Novels"
+    data-heading="div"
+    data-id="visual-novels"
+    data-back="../../games.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="vn-app" data-view="hub">
+    <!-- ============ HUB ============ -->
+    <section id="viewHub" class="vn-hub" aria-labelledby="hubTitle">
+      <header class="vn-hero glass">
+        <div class="vn-hero__copy">
+          <p class="vn-eyebrow"><span class="vn-live"></span><span data-i18n="appEyebrow">TEATRO 3D · CINQUE STORIE</span></p>
+          <h1 id="hubTitle" data-i18n="heroTitle">Cinque storie, un palcoscenico.</h1>
+          <p class="vn-lede" data-i18n="heroLede">Diorami modellati in Blender, personaggi animati e dialoghi che cambiano con te. Scegli un volume: il resto resta sul dispositivo, anche senza rete.</p>
+          <div class="vn-hero__row">
+            <span class="vn-pill"><svg class="vn-ico" aria-hidden="true"><use href="#i-spark"/></svg><span data-i18n="heroNote">Tutto locale · PWA offline · IT/EN</span></span>
+            <span class="vn-pill vn-pill--ghost">Blender 5.3 · Three.js</span>
+          </div>
+        </div>
+        <div class="vn-hero__art" aria-hidden="true">
+          <figure class="vn-poster vn-poster--back"><img src="./covers/luca.png" alt=""></figure>
+          <figure class="vn-poster vn-poster--mid"><img src="./covers/proust.png" alt=""></figure>
+          <figure class="vn-poster vn-poster--front"><img src="./covers/fidenza.png" alt=""></figure>
+          <span class="vn-poster__seal"><svg class="vn-ico"><use href="#i-book"/></svg><span>5 × 3</span></span>
+        </div>
+      </header>
+
+      <section class="vn-shelf" aria-labelledby="shelfTitle">
+        <div class="vn-sectionhead">
+          <div>
+            <p class="vn-kicker">Visual Novels · 0.2</p>
+            <h2 id="shelfTitle" data-i18n="shelfTitle">I cinque volumi</h2>
+          </div>
+          <button type="button" id="resetProgressBtn" class="vn-ghostbtn">
+            <svg class="vn-ico" aria-hidden="true"><use href="#i-reset"/></svg>
+            <span data-i18n="resetProgress">Azzera progressi</span>
+          </button>
+        </div>
+        <div id="storyGrid" class="vn-grid" role="list" data-i18n-aria="ariaHub" aria-label="Elenco delle storie"></div>
+      </section>
+
+      <p class="vn-foot" data-i18n="privacy">Nessun account, nessun upload, nessuna pubblicità. I tuoi libri e i tuoi progressi restano qui.</p>
+    </section>
+
+    <!-- ============ READER ============ -->
+    <section id="viewReader" class="vn-reader" aria-label="Lettore" hidden>
+      <div class="vn-stage-shell" id="stageShell">
+        <canvas id="stageCanvas" class="vn-canvas" data-i18n-aria="ariaCanvas" aria-label="Scena 3D della storia"></canvas>
+        <img id="stageFallback" class="vn-fallback-img" alt="" hidden>
+        <div class="vn-stage-vignette" aria-hidden="true"></div>
+        <div id="stageLoading" class="vn-stage-loading" hidden>
+          <span class="vn-spinner" aria-hidden="true"></span>
+          <span data-i18n="loadingScene">Preparo la scena…</span>
+        </div>
+        <div id="stageOffBadge" class="vn-offbadge" hidden>
+          <span data-i18n="sceneOffLabel">Modalità copertina · scena 3D disattivata</span>
         </div>
 
-        <div class="vn-grid">
-            <!-- Fidenza's Roundabout -->
-            <a href="../../pages/main/fidenzaroundabout.html" class="vn-card">
-                <div class="vn-thumb">
-                    <div style="background: linear-gradient(45deg, #ff9ff3, #feca57); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-                        🚗
-                    </div>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">Fidenza's Roundabout</div>
-                    <div class="vn-card-desc">
-                        A mysterious journey through the infinite roundabouts of Fidenza. Will you ever find the exit? A Ren'Py style web experience.
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">Mystery</span>
-                        <span class="vn-tag">Comedy</span>
-                        <span class="vn-tag">Web Ren'Py</span>
-                    </div>
-                </div>
-            </a>
+        <header class="vn-topbar glass">
+          <button type="button" id="readerBack" class="vn-iconbtn" data-i18n-aria="readerBack" aria-label="Torna ai volumi">
+            <svg class="vn-ico" aria-hidden="true"><use href="#i-back"/></svg>
+          </button>
+          <div class="vn-titlebox">
+            <span id="readerStoryNum" class="vn-kicker"></span>
+            <strong id="readerStoryTitle">—</strong>
+            <span id="readerChapter" class="vn-chapterlabel"></span>
+          </div>
+          <div class="vn-topactions">
+            <button type="button" id="journalBtn" class="vn-chipbtn">
+              <svg class="vn-ico" aria-hidden="true"><use href="#i-journal"/></svg>
+              <span data-i18n="journal">Diario</span>
+              <span id="journalCount" class="vn-badge">0</span>
+            </button>
+            <button type="button" id="menuBtn" class="vn-iconbtn" data-i18n-aria="menu" aria-label="Menu">
+              <svg class="vn-ico" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+          </div>
+        </header>
 
-            <!-- Ai Tale -->
-            <a href="../../pages/main/ai_tale.html" class="vn-card">
-                <div class="vn-thumb">
-                    <div style="background: linear-gradient(45deg, #0984e3, #00cec9); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-                        🤖
-                    </div>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">Ai Tale</div>
-                    <div class="vn-card-desc">
-                        A story about an AI discovering emotions. Built using a custom Ren'Py-like JavaScript library.
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">Sci-Fi</span>
-                        <span class="vn-tag">Drama</span>
-                        <span class="vn-tag">Ren'Py JS</span>
-                    </div>
-                </div>
-            </a>
+        <div id="chapterCard" class="vn-chaptercard" aria-hidden="true">
+          <span id="chapterCardNum"></span>
+          <strong id="chapterCardTitle"></strong>
+        </div>
 
-            <!-- Proust -->
-            <a href="../../pages/content/proust.html" class="vn-card">
-                <div class="vn-thumb">
-                    <div style="background: linear-gradient(45deg, #d4af37, #4a148c); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-                        📖
-                    </div>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">Proust</div>
-                    <div class="vn-card-desc">
-                        "In Search of Lost Time". Relive the memories of Marcel in this interactive literary experience featuring real citations.
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">Literature</span>
-                        <span class="vn-tag">Classic</span>
-                        <span class="vn-tag">Ren'Py JS</span>
-                    </div>
-                </div>
-            </a>
-
-            <!-- I Fratelli Karamazov -->
-            <a href="../../pages/content/karamazov.html" class="vn-card">
-                <div class="vn-thumb">
-                    <div style="background: linear-gradient(45deg, #8b0000, #2c3e50); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-                        ☦️
-                    </div>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">I Fratelli Karamazov</div>
-                    <div class="vn-card-desc">
-                        Un viaggio nell'anima russa. Fede, dubbio e parricidio nel capolavoro di Dostoevskij. "Se Dio non esiste, tutto è permesso?"
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">Filosofia</span>
-                        <span class="vn-tag">Dramma</span>
-                        <span class="vn-tag">Ren'Py JS</span>
-                    </div>
-                </div>
-            </a>
-
-            <!-- Luca: A Study in Ego -->
-            <a href="../../pages/content/luca_life.html" class="vn-card">
-                <div class="vn-thumb">
-                    <div style="background: linear-gradient(45deg, #000000, #ff3333); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-                        🪞
-                    </div>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">Luca: A Study in Ego</div>
-                    <div class="vn-card-desc">
-                        Un viaggio introspettivo attraverso la follia e l'egoismo. Un dialogo con lo specchio per scoprire se c'è redenzione o solo solipsismo.
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">Autobiografia</span>
-                        <span class="vn-tag">Psicologico</span>
-                        <span class="vn-tag">Ren'Py JS</span>
-                    </div>
-                </div>
-            </a>
-
-            <!-- Placeholder for more -->
-            <div class="vn-card" style="opacity: 0.5; cursor: default; pointer-events: none;">
-                <div class="vn-thumb">
-                    <span>🔒</span>
-                </div>
-                <div class="vn-content">
-                    <div class="vn-card-title">Coming Soon</div>
-                    <div class="vn-card-desc">
-                        More stories are being written. Stay tuned for future updates.
-                    </div>
-                    <div class="vn-tags">
-                        <span class="vn-tag">WIP</span>
-                    </div>
-                </div>
+        <div class="vn-dialogue-wrap">
+          <div id="choiceBox" class="vn-choices glass" role="group" aria-label="Scelte" hidden></div>
+          <div id="dialogueBox" class="vn-dialogue glass" tabindex="0" role="button" aria-label="Dialogo">
+            <div id="speakerName" class="vn-nameplate" hidden><span id="speakerDot"></span><span id="speakerText"></span></div>
+            <p id="dialogueText" class="vn-text" aria-live="polite"></p>
+            <span id="typeCaret" class="vn-caret" aria-hidden="true"></span>
+            <div class="vn-dialogue-foot">
+              <span id="dialogueHint" class="vn-hint" data-i18n="tapContinue">Tocca o premi Spazio per continuare</span>
+              <div class="vn-quickbtns">
+                <button type="button" id="autoBtn" class="vn-quickbtn" aria-pressed="false"><span data-i18n="autoOff">Auto</span></button>
+                <button type="button" id="backlogBtn" class="vn-quickbtn"><span data-i18n="backlog">Cronologia</span></button>
+              </div>
             </div>
+          </div>
         </div>
-    </div>
-    <script src="../../top_buttons.js"></script>
-    <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+
+        <div id="endingScreen" class="vn-ending" hidden>
+          <div class="vn-ending__card glass">
+            <span class="vn-kicker" data-i18n="endingLabel">Finale</span>
+            <h2 id="endingTitle"></h2>
+            <p id="endingText"></p>
+            <span id="endingProgress" class="vn-ending__count"></span>
+            <div class="vn-btnrow">
+              <button type="button" id="endingAgain" class="vn-btn vn-btn--primary"><svg class="vn-ico" aria-hidden="true"><use href="#i-reset"/></svg><span data-i18n="playAgain">Rigioca</span></button>
+              <button type="button" id="endingHub" class="vn-btn"><svg class="vn-ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="backToHub">Torna ai volumi</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="scrim" class="vn-scrim" hidden></div>
+  <aside id="sidePanel" class="vn-panel glass" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+    <header class="vn-panel__head">
+      <h2 id="panelTitle">—</h2>
+      <button type="button" id="panelClose" class="vn-iconbtn" data-i18n-aria="close" aria-label="Chiudi">
+        <svg class="vn-ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </header>
+    <div id="panelBody" class="vn-panel__body"></div>
+  </aside>
+
+  <div id="toast" class="vn-toast" role="status" aria-live="polite"></div>
+  <div id="bootError" class="vn-booterror glass" hidden></div>
+
+  <noscript><p class="vn-noscript">Visual Novels richiede JavaScript per funzionare.</p></noscript>
+
+  <script src="../../projects/_shared/shell.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

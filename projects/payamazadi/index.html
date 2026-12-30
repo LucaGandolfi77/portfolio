@@ -1,943 +1,455 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en" data-skin="lab" dir="ltr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payamazadi - Rete Mesh P2P</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #fff;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-        }
-
-        .subtitle {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
-
-        .main-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            padding: 25px;
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-        }
-
-        .card h2 {
-            margin-bottom: 20px;
-            font-size: 1.5em;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
-            padding-bottom: 10px;
-        }
-
-        .status-indicator {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 8px;
-            animation: pulse 2s infinite;
-        }
-
-        .status-indicator.active {
-            background: #4ade80;
-        }
-
-        .status-indicator.inactive {
-            background: #f87171;
-            animation: none;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .node-id {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 10px;
-            border-radius: 8px;
-            font-family: 'Courier New', monospace;
-            word-break: break-all;
-            margin: 15px 0;
-        }
-
-        button {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            font-size: 1em;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            width: 100%;
-            margin: 8px 0;
-            font-weight: 600;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        button:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .peer-list {
-            list-style: none;
-            margin-top: 15px;
-        }
-
-        .peer-item {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 12px;
-            border-radius: 8px;
-            margin: 8px 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: background 0.3s ease;
-        }
-
-        .peer-item:hover {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .peer-info {
-            flex: 1;
-        }
-
-        .peer-name {
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .peer-id {
-            font-size: 0.85em;
-            opacity: 0.8;
-            font-family: 'Courier New', monospace;
-        }
-
-        .message-input {
-            width: 100%;
-            padding: 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-            font-size: 1em;
-            margin: 10px 0;
-        }
-
-        .message-input::placeholder {
-            color: rgba(255, 255, 255, 0.6);
-        }
-
-        .message-list {
-            max-height: 300px;
-            overflow-y: auto;
-            margin-top: 15px;
-        }
-
-        .message-item {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 10px;
-            border-radius: 8px;
-            margin: 8px 0;
-        }
-
-        .message-item.sent {
-            background: rgba(102, 126, 234, 0.3);
-            margin-left: 20px;
-        }
-
-        .message-item.received {
-            background: rgba(118, 75, 162, 0.3);
-            margin-right: 20px;
-        }
-
-        .message-header {
-            font-size: 0.85em;
-            opacity: 0.8;
-            margin-bottom: 5px;
-        }
-
-        .message-content {
-            font-size: 1em;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .stat-box {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 2em;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-
-        .stat-label {
-            font-size: 0.9em;
-            opacity: 0.8;
-        }
-
-        .network-graph {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 8px;
-            padding: 20px;
-            margin-top: 20px;
-            min-height: 200px;
-            position: relative;
-        }
-
-        .log {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 15px;
-            border-radius: 8px;
-            max-height: 200px;
-            overflow-y: auto;
-            font-family: 'Courier New', monospace;
-            font-size: 0.9em;
-            margin-top: 15px;
-        }
-
-        .log-entry {
-            margin: 5px 0;
-            padding: 5px;
-            border-left: 3px solid rgba(255, 255, 255, 0.3);
-            padding-left: 10px;
-        }
-
-        .log-entry.success {
-            border-left-color: #4ade80;
-        }
-
-        .log-entry.error {
-            border-left-color: #f87171;
-        }
-
-        .log-entry.info {
-            border-left-color: #60a5fa;
-        }
-
-        .info-box {
-            background: rgba(96, 165, 250, 0.2);
-            border-left: 4px solid #60a5fa;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-        }
-
-        .warning-box {
-            background: rgba(251, 191, 36, 0.2);
-            border-left: 4px solid #fbbf24;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-        }
-
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 1.8em;
-            }
-            
-            .main-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-    <link rel="manifest" href="./manifest.webmanifest">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071326">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Payamazadi — a Persian-glass peer-to-peer messenger PWA. Pair offline with QR and WebRTC, join room codes, queue messages offline, with optional passphrase encryption and an Iranian mode.">
+  <title>Payamazadi — Persian Glass Messenger</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/payamazadi/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Payamazadi — Persian Glass Messenger">
+  <meta property="og:description" content="Local-first peer-to-peer messaging in turquoise, lapis and saffron glass. No account, no cloud, works offline.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/payamazadi/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/payamazadi/assets/payam/og.webp">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Payamazadi">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                <div>
-                    <h1>🌐 Payamazadi</h1>
-                    <p class="subtitle">P2P Mesh Network — Distributed connections via Bluetooth & WebRTC</p>
-                </div>
-                <div style="min-width:180px; text-align:right;">
-                    <label for="langSelect" style="font-size:0.85rem;opacity:0.9;margin-right:8px;">Language</label>
-                    <select id="langSelect" aria-label="Select language" style="padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.06);color:white;border:1px solid rgba(255,255,255,0.06);">
-                        <option value="en">English</option>
-                        <option value="it">Italiano</option>
-                        <option value="ar">العربية</option>
-                        <option value="fa">فارسی</option>
-                        <option value="ru">Русский</option>
-                    </select>
-                </div>
-            </div>
-        </header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
 
-        <div class="info-box" id="infoBox">
-            <strong>ℹ️ What is Payamazadi?</strong><br>
-            A peer-to-peer mesh network that lets different web pages communicate using Bluetooth and WebRTC, creating a distributed and decentralized network.
-        </div>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-star" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.2"/><rect x="5" y="5" width="14" height="14" rx="2.2" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h3v3h-3zM20.5 14v6.5M14 20.5h3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.2 4.2 0 0 0 5.9.1l2.3-2.3a4.2 4.2 0 0 0-5.9-5.9L11 7.2M14 10a4.2 4.2 0 0 0-5.9-.1l-2.3 2.3a4.2 4.2 0 0 0 5.9 5.9l1.3-1.3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16.2 5.6a3.2 3.2 0 0 1 0 5.8M17 13.6a5.3 5.3 0 0 1 3.7 5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.8 10.2l6.6 2.6 2.6 6.6zM20.5 3.5l-10.1 9.3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.6"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7M12 14.4v2.4"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7-1.8M12 14.4v2.4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12h8.4L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4.5V11h-6.5"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 4l18 16M8.5 12.5a6 6 0 0 1 3-1.5M5 9.5a10 10 0 0 1 4-2.4M12 18.5h.01M2.5 6a14 14 0 0 1 4-2.5M19 9.5a10 10 0 0 0-3.2-2.2M21.5 6a14 14 0 0 0-5.2-3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 3V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7 10h10M7 13h6"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
+  </svg>
 
-        <div class="main-grid">
-            <!-- Node Identity Card -->
-            <div class="card">
-                <h2>📱 Node Identity</h2>
-                <div>
-                    <span class="status-indicator inactive" id="nodeStatus"></span>
-                    <span id="nodeStatusText">Non connesso</span>
-                </div>
-                <div class="node-id">
-                    <strong>Node ID:</strong><br>
-                    <span id="nodeId">Generating...</span>
-                </div>
-                <button id="initBtn" onclick="initializeNode()">🚀 Initialize Node</button>
-                <button id="bluetoothBtn" onclick="requestBluetooth()" disabled>📡 Connect Bluetooth</button>
-                <button id="webrtcBtn" onclick="startWebRTC()" disabled>🔗 Start WebRTC</button>
-            </div>
+  <header
+    data-project-shell
+    data-title="Payamazadi"
+    data-id="payamazadi-mesh-p2p"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it,fa"
+    data-heading="div"></header>
 
-            <!-- Network Stats Card -->
-            <div class="card">
-                <h2>📊 Network Statistics</h2>
-                <div class="stats">
-                    <div class="stat-box">
-                        <div class="stat-value" id="peersCount">0</div>
-                        <div class="stat-label">Connected Peers</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="messagesCount">0</div>
-                        <div class="stat-label">Messages</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="routesCount">0</div>
-                        <div class="stat-label">Active Routes</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Peers Card -->
-        <div class="card">
-            <h2>👥 Connected Peers</h2>
-            <ul class="peer-list" id="peerList">
-                <li style="opacity: 0.6; text-align: center; padding: 20px;">
-                    No peers connected. Initialize the node and connect Bluetooth/WebRTC to get started.
-                </li>
-            </ul>
-        </div>
-
-        <!-- Messaging Card -->
-        <div class="card">
-            <h2>💬 Messaging</h2>
-            <select id="targetPeer" class="message-input">
-                <option value="">Select recipient...</option>
-            </select>
-            <input type="text" id="messageInput" class="message-input" placeholder="Write a message...">
-            <button onclick="sendMessage()">📤 Send Message</button>
-            <div class="message-list" id="messageList"></div>
-        </div>
-
-        <!-- Network Topology -->
-        <div class="card">
-            <h2>🗺️ Network Topology</h2>
-            <div class="network-graph" id="networkGraph">
-                <div style="text-align: center; padding: 40px; opacity: 0.6;">
-                    The network visualization will appear here once connected
-                </div>
-            </div>
-        </div>
-
-        <!-- Activity Log -->
-        <div class="card">
-            <h2>📋 Activity Log</h2>
-            <div class="log" id="activityLog"></div>
-        </div>
-
-        <div class="warning-box" id="warningBox">
-            <strong>⚠️ Note:</strong> This is experimental. Web Bluetooth API support is limited to Chrome/Edge on compatible devices. WebRTC works on modern browsers.
-        </div>
+  <div id="app" class="pa" data-state="idle" data-mode="iranian">
+    <div class="pa-ambient" aria-hidden="true">
+      <span class="pa-ambient__blob pa-ambient__blob--a"></span>
+      <span class="pa-ambient__blob pa-ambient__blob--b"></span>
+      <span class="pa-ambient__blob pa-ambient__blob--c"></span>
+      <span class="pa-ambient__girih"></span>
+      <span class="pa-ambient__grain"></span>
     </div>
 
-    <script>
-        // Payamazadi Mesh Network Implementation (comments translated to English)
-        class PayamazadiNode {
-            constructor() {
-                this.id = this.generateNodeId();
-                this.peers = new Map();
-                this.routes = new Map();
-                this.messages = [];
-                this.bluetoothDevice = null;
-                this.bluetoothCharacteristic = null;
-                this.rtcConnections = new Map();
-                this.dataChannels = new Map();
-                this.isInitialized = false;
-            }
+    <header class="pa-top glass">
+      <div class="pa-brand">
+        <span class="pa-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-star"/></svg></span>
+        <div class="pa-brand__text">
+          <p class="pa-eyebrow" data-i18n="eyebrow">Persian glass messenger</p>
+          <h1 class="pa-title"><span data-i18n="title">Payamazadi</span><span class="pa-title__fa" lang="fa">پیام‌آزادی</span></h1>
+        </div>
+      </div>
+      <div class="pa-top__meta">
+        <button id="copyNodeIdTop" class="pa-chip pa-chip--button" type="button" aria-label="Copy node ID" data-i18n-aria="copyNodeId" title="Copy node ID" data-i18n-title="copyNodeId">
+          <span class="pa-chip__label" data-i18n="nodeId">Node ID</span>
+          <code id="nodeShort">—</code>
+        </button>
+        <span id="netStateChip" class="pa-chip pa-chip--state" data-state="idle" role="status" aria-live="polite" data-i18n="idle">Ready</span>
+      </div>
+      <div class="pa-top__actions">
+        <button id="iranianToggle" class="pa-btn pa-btn--mode" type="button" aria-pressed="true">
+          <svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>
+          <span data-i18n="iranianMode">Iranian mode</span>
+        </button>
+        <button id="settingsBtn" class="pa-icon-btn" type="button" aria-label="Settings" data-i18n-aria="settings">
+          <svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+    </header>
 
-            // generate a unique node id
-            generateNodeId() {
-                const timestamp = Date.now().toString(36);
-                const random = Math.random().toString(36).substring(2, 15);
-                return `node_${timestamp}_${random}`;
-            }
+    <section id="onboarding" class="pa-onboarding glass" aria-labelledby="heroTitle">
+      <div class="pa-hero__visual">
+        <div class="pa-stage" id="stageRoot" data-turntable="off">
+          <span class="pa-stage__halo" aria-hidden="true"></span>
+          <div class="pa-stage__art" id="stageFrame" tabindex="0" role="img" aria-label="Persian glass Shamseh medallion modelled with Blender" data-i18n-aria="stageAlt">
+            <img id="stageModel" src="./assets/payam/state-idle.webp" width="600" height="750" alt="" draggable="false" decoding="async" fetchpriority="high">
+          </div>
+          <span class="pa-stage__hint" id="stageHint" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-retry"/></svg>
+            <span data-i18n="dragRotate">Drag to rotate</span>
+          </span>
+          <span class="pa-stage__badge" id="stageStateLabel" data-state="idle">Ready</span>
+        </div>
+      </div>
 
-            // initialize the node and start discovery
-            initialize() {
-                this.isInitialized = true;
-                this.updateUI();
-                this.log(translations[currentLang].nodeInitialized, 'success');
-                this.discoverPeers();
-                return this.id;
-            }
+      <div class="pa-hero__copy">
+        <h2 id="heroTitle" class="pa-hero__title" data-i18n="heroTitle">Messages that find a way</h2>
+        <p class="pa-hero__lead" data-i18n="heroLead">A local-first messenger in a Persian glass. Connect two peers with a QR code and no server, join a room code, or talk between tabs on this device.</p>
 
-            async discoverPeers() {
-                // Simulate peer discovery in the network
-                this.log(translations[currentLang].searchingPeers, 'info');
+        <ul class="pa-features">
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featureLocal">No account, no cloud</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featureOffline">Works offline</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="featurePersian">Persian mode · RTL</span></li>
+        </ul>
 
-                // In a real implementation this would use:
-                // - mDNS/Bonjour for local discovery
-                // - WebRTC signaling server
-                // - Bluetooth scanning
-            }
+        <div class="pa-identity glass-inset">
+          <div class="pa-identity__head">
+            <div>
+              <p class="pa-eyebrow" data-i18n="identityTitle">Your identity</p>
+              <p class="pa-hint" data-i18n="identityHint">Stored only in this browser. The key never leaves your device.</p>
+            </div>
+            <button id="copyIdBtn" class="pa-icon-btn pa-icon-btn--sm" type="button" aria-label="Copy node ID" data-i18n-aria="copyNodeId" title="Copy node ID" data-i18n-title="copyNodeId">
+              <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+            </button>
+          </div>
+          <div class="pa-identity__row">
+            <label class="pf-sr-only" for="nicknameInput" data-i18n="nicknameLabel">Display name</label>
+            <input id="nicknameInput" class="pa-input pa-input--name" type="text" dir="auto" maxlength="40" autocomplete="off" placeholder="Your name" data-i18n-placeholder="nicknamePlaceholder" aria-label="Display name" data-i18n-aria="nicknameLabel">
+            <button id="saveNicknameBtn" class="pa-btn pa-btn--sm" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="saveNickname">Save name</span>
+            </button>
+          </div>
+          <code id="identityShort" class="pa-identity__id">—</code>
+        </div>
 
-            async connectBluetooth() {
-                if (!navigator.bluetooth) {
-                    this.log(translations[currentLang].bluetoothNotSupported, 'error');
-                    alert(translations[currentLang].bluetoothAlert);
-                    return false;
-                }
+        <div class="pa-connect">
+          <h3 class="pa-section-title" data-i18n="connectTitle">Start a conversation</h3>
+          <div class="pa-methods">
+            <button id="openRtcBtn" class="pa-method" type="button" aria-expanded="false" aria-controls="rtcPanel">
+              <span class="pa-method__icon" aria-hidden="true"><svg class="ico"><use href="#i-qr"/></svg></span>
+              <span class="pa-method__text">
+                <strong data-i18n="offlinePairTitle">Offline pair</strong>
+                <small data-i18n="offlinePairLead">WebRTC invite and answer exchanged by QR or text. No signaling server needed on the same Wi-Fi or hotspot.</small>
+              </span>
+              <svg class="ico pa-method__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <button id="openRoomBtn" class="pa-method" type="button" aria-expanded="false" aria-controls="roomPanel">
+              <span class="pa-method__icon" aria-hidden="true"><svg class="ico"><use href="#i-users"/></svg></span>
+              <span class="pa-method__text">
+                <strong data-i18n="roomTitle">Room code</strong>
+                <small data-i18n="roomLead">Create a room or join with a code. Local tabs connect instantly; remote peers use optional PeerJS signaling you can configure.</small>
+              </span>
+              <svg class="ico pa-method__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+          </div>
 
-                try {
-                    this.log('Richiesta accesso Bluetooth...', 'info');
-                    
-                    const device = await navigator.bluetooth.requestDevice({
-                        acceptAllDevices: true,
-                        optionalServices: ['battery_service', 'generic_access']
-                    });
+          <div id="connectError" class="pa-alert" role="alert" hidden>
+            <span id="connectErrorText"></span>
+          </div>
 
-                    this.bluetoothDevice = device;
-                    this.log(`${translations[currentLang].bluetoothConnected}: ${device.name}`, 'success');
+          <div id="roomPanel" class="pa-panel glass-inset" hidden>
+            <div class="pa-panel__head">
+              <h4 data-i18n="roomTitle">Room code</h4>
+              <button class="pa-icon-btn pa-icon-btn--sm pa-panel__close" type="button" data-close-panel="roomPanel" aria-label="Close" data-i18n-aria="close"><svg class="ico"><use href="#i-close"/></svg></button>
+            </div>
+            <label class="pf-sr-only" for="roomCodeInput" data-i18n="roomTitle">Room code</label>
+            <div class="pa-room-form">
+              <input id="roomCodeInput" class="pa-input pa-input--code" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ROOM CODE" data-i18n-placeholder="roomPlaceholder" aria-label="Room code" data-i18n-aria="roomTitle">
+              <button id="createRoomBtn" class="pa-btn pa-btn--primary" type="button"><span data-i18n="createRoom">Create room</span></button>
+              <button id="joinRoomBtn" class="pa-btn" type="button"><span data-i18n="joinRoom">Join room</span></button>
+            </div>
+            <p id="roomStatus" class="pa-hint" role="status" aria-live="polite"></p>
+            <p class="pa-hint" data-i18n="roomHint">Same-device tabs join automatically. For remote peers configure signaling in Settings or pair offline with QR.</p>
+          </div>
 
-                    const server = await device.gatt.connect();
-                    this.log(translations[currentLang].gattConnected, 'success');
+          <div id="rtcPanel" class="pa-panel glass-inset" hidden>
+            <div class="pa-panel__head">
+              <h4 data-i18n="rtcTitle">Offline pair</h4>
+              <button class="pa-icon-btn pa-icon-btn--sm pa-panel__close" type="button" data-close-panel="rtcPanel" aria-label="Close" data-i18n-aria="close"><svg class="ico"><use href="#i-close"/></svg></button>
+            </div>
+            <p class="pa-hint" data-i18n="rtcLead">No signaling server: exchange the invite and the answer by QR code or copy &amp; paste. Works on the same local network or hotspot.</p>
+            <div class="pa-tabs" id="rtcModeTabs" role="tablist">
+              <button id="rtcOfferTabBtn" class="pa-tab" type="button" role="tab" aria-selected="true" aria-controls="rtcOfferPane" data-i18n="rtcOfferTab">Create invite</button>
+              <button id="rtcJoinTabBtn" class="pa-tab" type="button" role="tab" aria-selected="false" aria-controls="rtcJoinPane" data-i18n="rtcJoinTab">Answer invite</button>
+            </div>
 
-                    // Aggiungi il dispositivo come peer
-                    this.addPeer({
-                        id: device.id,
-                        name: device.name || 'Bluetooth Device',
-                        type: 'bluetooth',
-                        device: device
-                    });
+            <div id="rtcOfferPane" class="pa-rtc-pane" role="tabpanel" aria-labelledby="rtcOfferTabBtn">
+              <button id="rtcCreateBtn" class="pa-btn pa-btn--primary" type="button">
+                <svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="rtcCreateInvite">Create invite</span>
+              </button>
+              <p id="rtcOfferStatus" class="pa-hint" role="status" aria-live="polite"></p>
+              <div id="rtcOfferOutput" class="pa-token-box" hidden>
+                <div class="pa-qr-wrap">
+                  <canvas id="offerQr" class="pa-qr" role="img" aria-label="QR code for the pairing token" data-i18n-aria="qrCanvasLabel"></canvas>
+                </div>
+                <p class="pa-hint" data-i18n="rtcInviteHint">Show this QR to the other peer or send the text. Then paste their answer below.</p>
+                <p id="rtcQrNote" class="pa-hint pa-hint--warn" hidden data-i18n="rtcQrTooLarge">This token is too large for a single QR. Use copy and paste instead.</p>
+                <label class="pf-sr-only" for="offerText" data-i18n="rtcOfferReady">Invite ready</label>
+                <textarea id="offerText" class="pa-token" rows="3" readonly spellcheck="false" aria-label="Invite token" data-i18n-aria="rtcOfferReady"></textarea>
+                <div class="pa-btn-row">
+                  <button id="copyOfferBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="rtcCopyOffer">Copy invite</span></button>
+                  <button id="shareOfferBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="share">Share</span></button>
+                  <button id="rtcNewOfferBtn" class="pa-btn pa-btn--sm pa-btn--ghost" type="button"><svg class="ico" aria-hidden="true"><use href="#i-retry"/></svg><span data-i18n="rtcNewInvite">New invite</span></button>
+                </div>
+                <label class="pa-field-label" for="rtcAnswerInput" data-i18n="rtcAnswerLabel">Paste their answer</label>
+                <textarea id="rtcAnswerInput" class="pa-token pa-token--input" rows="3" spellcheck="false" placeholder="Paste the answer token here…" data-i18n-placeholder="rtcAnswerPlaceholder"></textarea>
+                <button id="rtcCompleteBtn" class="pa-btn pa-btn--primary" type="button"><span data-i18n="rtcConnectBtn">Complete connection</span></button>
+              </div>
+            </div>
 
-                    return true;
-                } catch (error) {
-                    this.log(`${translations[currentLang].bluetoothError}: ${error.message}`, 'error');
-                    return false;
-                }
-            }
+            <div id="rtcJoinPane" class="pa-rtc-pane" role="tabpanel" aria-labelledby="rtcJoinTabBtn" hidden>
+              <label class="pa-field-label" for="rtcInviteInput" data-i18n="rtcInviteLabel">Paste their invite</label>
+              <textarea id="rtcInviteInput" class="pa-token pa-token--input" rows="3" spellcheck="false" placeholder="Paste the invite token here…" data-i18n-placeholder="rtcInvitePlaceholder"></textarea>
+              <div class="pa-btn-row">
+                <button id="rtcAcceptBtn" class="pa-btn pa-btn--primary" type="button"><span data-i18n="rtcAcceptInvite">Create answer</span></button>
+                <button id="rtcScanBtn" class="pa-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="rtcScanQr">Scan QR</span></button>
+              </div>
+              <p id="rtcJoinStatus" class="pa-hint" role="status" aria-live="polite"></p>
+              <div id="rtcAnswerOutput" class="pa-token-box" hidden>
+                <p class="pa-hint" data-i18n="rtcAnswerReady">Answer ready — send it back to the peer</p>
+                <div class="pa-qr-wrap">
+                  <canvas id="answerQr" class="pa-qr" role="img" aria-label="QR code for the pairing token" data-i18n-aria="qrCanvasLabel"></canvas>
+                </div>
+                <p id="rtcAnswerQrNote" class="pa-hint pa-hint--warn" hidden data-i18n="rtcQrTooLarge">This token is too large for a single QR. Use copy and paste instead.</p>
+                <textarea id="answerText" class="pa-token" rows="3" readonly spellcheck="false" aria-label="Answer token" data-i18n-aria="rtcAnswerReady"></textarea>
+                <div class="pa-btn-row">
+                  <button id="copyAnswerBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="rtcCopyAnswer">Copy answer</span></button>
+                  <button id="shareAnswerBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="share">Share</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-            async setupWebRTC() {
-                this.log(translations[currentLang].webrtcInit, 'info');
+        <div id="recentSection" class="pa-recent" hidden>
+          <h3 class="pa-section-title" data-i18n="recentTitle">Recent conversations</h3>
+          <div id="recentList" class="pa-recent__list"></div>
+        </div>
+      </div>
+    </section>
 
-                // Configurazione ICE servers (STUN)
-                const configuration = {
-                    iceServers: [
-                        { urls: 'stun:stun.l.google.com:19302' },
-                        { urls: 'stun:stun1.l.google.com:19302' }
-                    ]
-                };
+    <div id="workspace" class="pa-workspace" data-mobile-view="chat" hidden>
+      <nav class="pa-mobile-nav glass" id="mobileNav" aria-label="Conversation views">
+        <button class="pa-tab" type="button" data-mobile-view-btn="chat" aria-pressed="true" aria-label="Chat" data-i18n-aria="chatTab"><svg class="ico" aria-hidden="true"><use href="#i-message"/></svg><span data-i18n="title">Payamazadi</span></button>
+        <button class="pa-tab" type="button" data-mobile-view-btn="peers" aria-pressed="false" aria-label="Peers" data-i18n-aria="peersTab"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span data-i18n="peersTitle">Peers in this conversation</span></button>
+        <button class="pa-tab" type="button" data-mobile-view-btn="connect" aria-pressed="false" aria-label="Connect" data-i18n-aria="connectTab"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="connectTitle">Start a conversation</span></button>
+      </nav>
 
-                try {
-                    // In una implementazione reale, qui ci sarebbe:
-                    // 1. Creazione di RTCPeerConnection
-                    // 2. Setup data channels
-                    // 3. Scambio SDP tramite signaling server
-                    // 4. Gestione ICE candidates
+      <aside class="pa-side">
+        <section class="pa-side__info glass">
+          <div class="pa-deck">
+            <img id="deckModel" src="./assets/payam/state-idle.webp" width="144" height="180" alt="" aria-hidden="true" draggable="false">
+            <div class="pa-deck__meta">
+              <span class="pa-deck__eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="deckStateLabel" class="pa-deck__label">Ready</span>
+            </div>
+          </div>
+          <div class="pa-conv-head">
+            <p class="pa-eyebrow" data-i18n="connectTitle">Start a conversation</p>
+            <h2 id="convTitle" class="pa-conv-title">—</h2>
+            <p id="convSubtitle" class="pa-hint"></p>
+            <span id="convKindChip" class="pa-chip"></span>
+          </div>
+          <div class="pa-stats">
+            <div class="pa-stat"><strong id="statPeers">0</strong><span data-i18n="statsPeers">Peers</span></div>
+            <div class="pa-stat"><strong id="statMessages">0</strong><span data-i18n="statsMessages">Messages</span></div>
+            <div class="pa-stat"><strong id="statLinks">0</strong><span data-i18n="statsRoutes">Links</span></div>
+          </div>
+          <div class="pa-btn-row">
+            <button id="copyConvBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span id="copyConvLabel" data-i18n="roomCopyCode">Copy room code</span></button>
+            <button id="e2eeBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="e2eeBtnLabel" data-i18n="e2eeTitle">Conversation lock</span></button>
+          </div>
+          <div class="pa-btn-row">
+            <button id="leaveBtn" class="pa-btn pa-btn--sm pa-btn--ghost" type="button"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="leaveConversation">Back to start</span></button>
+          </div>
+        </section>
 
-                    // Simulate WebRTC readiness
-                    this.log(translations[currentLang].webrtcReady, 'success');
-                    this.simulateWebRTCPeer();
-                    return true;
-                } catch (error) {
-                    this.log(`${translations[currentLang].webrtcError}: ${error.message}`, 'error');
-                    return false;
-                }
-            }
+        <section class="pa-side__network glass">
+          <div class="pa-panel__head">
+            <h3 data-i18n="peersTitle">Peers in this conversation</h3>
+          </div>
+          <ul id="peerList" class="pa-peers"></ul>
+          <div class="pa-topology-head">
+            <h3 data-i18n="topologyTitle">Network topology</h3>
+            <p class="pa-hint" data-i18n="topologyHint">Live graph of peers and relay hops.</p>
+          </div>
+          <canvas id="topologyCanvas" class="pa-topology" role="img" aria-label="Network topology graph" data-i18n-aria="topologyLabel"></canvas>
+        </section>
+      </aside>
 
-            simulateWebRTCPeer() {
-                // Simula un peer WebRTC per dimostrazione
-                const peerId = 'webrtc_' + Math.random().toString(36).substring(7);
-                this.addPeer({
-                    id: peerId,
-                    name: 'WebRTC Peer Demo',
-                    type: 'webrtc',
-                    latency: Math.floor(Math.random() * 100) + 10
-                });
-            }
+      <section class="pa-chat glass" aria-label="Chat">
+        <div class="pa-chat__head">
+          <div>
+            <h2 id="chatTitle" class="pa-chat__title">—</h2>
+            <p id="chatSubtitle" class="pa-hint"></p>
+          </div>
+          <button id="chatE2eeBtn" class="pa-icon-btn" type="button" aria-label="Conversation lock" data-i18n-aria="e2eeTitle" title="Conversation lock" data-i18n-title="e2eeTitle">
+            <svg class="ico" aria-hidden="true"><use id="chatLockIcon" href="#i-lock"/></svg>
+          </button>
+        </div>
+        <div id="messageList" class="pa-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div id="offlineBanner" class="pa-offline" hidden>
+          <svg class="ico" aria-hidden="true"><use href="#i-wifi-off"/></svg>
+          <span id="offlineQueueText"></span>
+        </div>
+        <form id="composer" class="pa-composer" autocomplete="off">
+          <label class="pf-sr-only" for="messageInput" data-i18n="composerPlaceholder">Write a message…</label>
+          <textarea id="messageInput" class="pa-composer__input" rows="1" dir="auto" maxlength="4096" placeholder="Write a message…" data-i18n-placeholder="composerPlaceholder"></textarea>
+          <button id="sendBtn" class="pa-send" type="submit" aria-label="Send" data-i18n-aria="send">
+            <svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>
+          </button>
+        </form>
+        <p class="pa-hint pa-composer__hint" data-i18n="sendHint">Enter to send · Shift+Enter for a new line</p>
+      </section>
+    </div>
 
-            addPeer(peerInfo) {
-                this.peers.set(peerInfo.id, peerInfo);
-                this.routes.set(peerInfo.id, { hops: 1, nextHop: peerInfo.id });
-                this.log(`${translations[currentLang].peerAdded}: ${peerInfo.name} (${peerInfo.type})`, 'success');
-                this.updateUI();
-            }
+    <footer class="pa-footer">
+      <p data-i18n="footer">A Project Kit 2026 app · Messages stay on your device</p>
+      <a href="../../projects.html" data-i18n="projectsLink">All projects</a>
+    </footer>
+  </div>
 
-            removePeer(peerId) {
-                const peer = this.peers.get(peerId);
-                if (peer) {
-                    this.peers.delete(peerId);
-                    this.routes.delete(peerId);
-                    this.log(`${translations[currentLang].peerRemoved}: ${peer.name}`, 'info');
-                    this.updateUI();
-                }
-            }
+  <div id="settingsModal" class="pa-modal" hidden>
+    <div class="pa-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <button id="settingsClose" class="pa-icon-btn pa-modal__close" type="button" aria-label="Close" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="settingsTitle" data-i18n="settingsTitle">Settings</h2>
+      <p class="pa-modal__lead" data-i18n="settingsLead">Connection, privacy and local data.</p>
 
-            sendMessage(targetPeerId, message) {
-                if (!this.isInitialized) {
-                    this.log(translations[currentLang].nodeNotInitialized, 'error');
-                    return false;
-                }
+      <section class="pa-settings-section">
+        <h3 data-i18n="settingsTitle">Settings</h3>
+        <label class="pa-check pa-check--row">
+          <input type="checkbox" id="settingIranian">
+          <span class="pa-switch" aria-hidden="true"></span>
+          <span><strong data-i18n="settingsIranian">Iranian mode</strong><small data-i18n="settingsIranianHint">Turquoise, lapis and saffron glass with girih motifs and Persian-inspired ornaments.</small></span>
+        </label>
+      </section>
 
-                const messageData = {
-                    id: Math.random().toString(36).substring(7),
-                    from: this.id,
-                    to: targetPeerId,
-                    content: message,
-                    timestamp: Date.now(),
-                    hops: 0
-                };
+      <section class="pa-settings-section">
+        <h3 data-i18n="networkTitle">Network &amp; signaling</h3>
+        <label class="pa-check pa-check--row">
+          <input type="checkbox" id="settingSignalingEnabled">
+          <span class="pa-switch" aria-hidden="true"></span>
+          <span><strong data-i18n="signalingEnabled">Use remote signaling (PeerJS)</strong><small data-i18n="signalingHint">Optional. Leave defaults for public PeerJS or enter your self-hosted PeerServer. Offline QR pairing never uses this.</small></span>
+        </label>
+        <div class="pa-form-grid">
+          <label for="settingSignalingHost"><span data-i18n="signalingHost">PeerJS signaling host</span>
+            <input id="settingSignalingHost" class="pa-input" type="text" autocomplete="off" spellcheck="false">
+          </label>
+          <label for="settingSignalingPort"><span data-i18n="signalingPort">Port</span>
+            <input id="settingSignalingPort" class="pa-input" type="number" min="1" max="65535" inputmode="numeric">
+          </label>
+          <label for="settingSignalingPath"><span data-i18n="signalingPath">Path</span>
+            <input id="settingSignalingPath" class="pa-input" type="text" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="pa-check pa-check--compact" for="settingSignalingSecure">
+            <input type="checkbox" id="settingSignalingSecure">
+            <span class="pa-switch" aria-hidden="true"></span>
+            <span data-i18n="signalingSecure">Use TLS (wss/https)</span>
+          </label>
+        </div>
+        <label class="pa-field-label" for="settingIce" data-i18n="iceLabel">STUN / TURN servers</label>
+        <textarea id="settingIce" class="pa-token pa-token--input" rows="3" spellcheck="false" placeholder="stun:host:3478&#10;turn:host:3478 | user | pass"></textarea>
+        <p class="pa-hint" data-i18n="iceHint">One per line: stun:host:port or turn:host:port | username | credential. Leave empty for link-local WebRTC only.</p>
+        <div class="pa-btn-row">
+          <button id="saveSettingsBtn" class="pa-btn pa-btn--primary pa-btn--sm" type="button"><span data-i18n="settingsSave">Save settings</span></button>
+        </div>
+      </section>
 
-                this.messages.push({ ...messageData, direction: 'sent' });
-                this.log(`${translations[currentLang].messageSent} ${targetPeerId}`, 'success');
-                
-                // Simula routing del messaggio
-                this.routeMessage(messageData);
-                this.updateUI();
-                return true;
-            }
+      <section class="pa-settings-section">
+        <h3 data-i18n="backupTitle">Local data</h3>
+        <div class="pa-btn-row">
+          <button id="exportBackupBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="exportBackup">Export backup</span></button>
+          <button id="importBackupBtn" class="pa-btn pa-btn--sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="importBackup">Import backup</span></button>
+          <button id="wipeDataBtn" class="pa-btn pa-btn--sm pa-btn--danger" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="wipeData">Erase all local data</span></button>
+        </div>
+        <input id="importBackupInput" type="file" accept=".json,application/json" hidden>
+      </section>
 
-            routeMessage(messageData) {
-                const route = this.routes.get(messageData.to);
-                
-                if (!route) {
-                    this.log(`${translations[currentLang].noRouteFor} ${messageData.to}, broadcasting...`, 'info');
-                    // In una rete reale, broadcast a tutti i peer
-                    return;
-                }
+      <section class="pa-settings-section">
+        <h3 data-i18n="diagnosticsTitle">Diagnostics</h3>
+        <pre id="diagnosticsLog" class="pa-diag"></pre>
+      </section>
 
-                this.log(`Routing via ${route.nextHop} (${route.hops} hops)`, 'info');
-                
-                // Simula ricezione dal peer destinatario
-                setTimeout(() => {
-                    this.receiveMessage({
-                        ...messageData,
-                        from: messageData.to,
-                        to: this.id,
-                        content: `Echo: ${messageData.content}`
-                    });
-                }, 500 + Math.random() * 1500);
-            }
+      <section class="pa-settings-section">
+        <h3 data-i18n="privacyTitle">Privacy &amp; limits</h3>
+        <p class="pa-hint" data-i18n="privacyText">No account, analytics or cloud. Identity keys and messages stay in this browser.</p>
+        <p class="pa-hint" data-i18n="privacyLimits">Direct WebRTC peers and any configured TURN server can see network metadata. A passphrase protects message content through relays, not your device if unlocked. There is no anonymity guarantee.</p>
+      </section>
+    </div>
+  </div>
 
-            receiveMessage(messageData) {
-                this.messages.push({ ...messageData, direction: 'received' });
-                this.log(`${translations[currentLang].messageReceived} ${messageData.from}`, 'success');
-                this.updateUI();
-            }
+  <div id="e2eeModal" class="pa-modal" hidden>
+    <div class="pa-modal__box pa-modal__box--sm glass no-refract" role="dialog" aria-modal="true" aria-labelledby="e2eeTitle">
+      <button id="e2eeClose" class="pa-icon-btn pa-modal__close" type="button" aria-label="Close" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="e2eeTitle" data-i18n="e2eeTitle">Conversation lock</h2>
+      <p class="pa-modal__lead" data-i18n="e2eeLead">Optional end-to-end passphrase. Messages are encrypted with AES-GCM before leaving this device; the passphrase is never saved.</p>
+      <p id="e2eeStatus" class="pa-hint pa-hint--status" role="status" aria-live="polite"></p>
+      <div id="e2eeForm">
+        <label class="pa-field-label" for="e2eePassInput" data-i18n="e2eePassphrasePlaceholder">Passphrase</label>
+        <input id="e2eePassInput" class="pa-input" type="password" autocomplete="new-password" placeholder="Passphrase" data-i18n-placeholder="e2eePassphrasePlaceholder">
+        <div id="e2eeConfirmRow">
+          <label class="pa-field-label" for="e2eeConfirmInput" data-i18n="e2eeConfirmPlaceholder">Repeat passphrase</label>
+          <input id="e2eeConfirmInput" class="pa-input" type="password" autocomplete="new-password" placeholder="Repeat passphrase" data-i18n-placeholder="e2eeConfirmPlaceholder">
+        </div>
+        <p id="e2eeError" class="pa-hint pa-hint--warn" role="alert" hidden></p>
+        <div class="pa-btn-row">
+          <button id="e2eeApplyBtn" class="pa-btn pa-btn--primary pa-btn--sm" type="button"><span data-i18n="e2eeApply">Lock conversation</span></button>
+          <button id="e2eeDisableBtn" class="pa-btn pa-btn--sm pa-btn--danger" type="button" hidden><span data-i18n="e2eeDisable">Remove lock</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-            updateUI() {
-                // Update node status
-                document.getElementById('nodeId').textContent = this.id;
-                const statusIndicator = document.getElementById('nodeStatus');
-                const statusText = document.getElementById('nodeStatusText');
-                
-                if (this.isInitialized) {
-                    statusIndicator.className = 'status-indicator active';
-                    statusText.textContent = translations[currentLang].statusActive;
-                } else {
-                    statusIndicator.className = 'status-indicator inactive';
-                    statusText.textContent = translations[currentLang].statusInactive;
-                }
+  <div id="scanModal" class="pa-modal" hidden>
+    <div class="pa-modal__box pa-modal__box--sm glass no-refract" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+      <button id="scanCancel" class="pa-icon-btn pa-modal__close" type="button" aria-label="Close" data-i18n-aria="close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="scanTitle" data-i18n="rtcScanTitle">Scan invite QR</h2>
+      <p class="pa-modal__lead" data-i18n="rtcScanHint">Point the camera at the other peer’s QR code.</p>
+      <div class="pa-scanner">
+        <video id="scanVideo" playsinline muted></video>
+      </div>
+      <p id="scanStatus" class="pa-hint pa-hint--warn" role="status" aria-live="polite"></p>
+    </div>
+  </div>
 
-                // Update stats
-                document.getElementById('peersCount').textContent = this.peers.size;
-                document.getElementById('messagesCount').textContent = this.messages.length;
-                document.getElementById('routesCount').textContent = this.routes.size;
+  <div id="toast" class="pa-toast" role="status" aria-live="polite" hidden></div>
 
-                // Update peer list
-                const peerList = document.getElementById('peerList');
-                if (this.peers.size === 0) {
-                    peerList.innerHTML = `<li style="opacity: 0.6; text-align: center; padding: 20px;">${translations[currentLang].noPeersConnected}</li>`;
-                } else {
-                    peerList.innerHTML = '';
-                    this.peers.forEach((peer, id) => {
-                        const li = document.createElement('li');
-                        li.className = 'peer-item';
-                        li.innerHTML = `
-                            <div class="peer-info">
-                                <div class="peer-name">📱 ${peer.name}</div>
-                                <div class="peer-id">${id}</div>
-                                <div class="peer-id">Tipo: ${peer.type}${peer.latency ? ` | Latenza: ${peer.latency}ms` : ''}</div>
-                            </div>
-                        `;
-                        peerList.appendChild(li);
-                    });
-                }
-
-                // Update peer selector
-                const targetPeer = document.getElementById('targetPeer');
-                const currentValue = targetPeer.value;
-                targetPeer.innerHTML = `<option value="">${translations[currentLang].selectRecipient}</option>`;
-                this.peers.forEach((peer, id) => {
-                    const option = document.createElement('option');
-                    option.value = id;
-                    option.textContent = peer.name;
-                    targetPeer.appendChild(option);
-                });
-                targetPeer.value = currentValue;
-
-                // Update messages
-                const messageList = document.getElementById('messageList');
-                messageList.innerHTML = '';
-                this.messages.slice(-10).forEach(msg => {
-                    const div = document.createElement('div');
-                    div.className = `message-item ${msg.direction}`;
-                    const time = new Date(msg.timestamp).toLocaleTimeString();
-                    div.innerHTML = `
-                        <div class="message-header">${msg.direction === 'sent' ? '📤' : '📥'} ${time}</div>
-                        <div class="message-content">${msg.content}</div>
-                    `;
-                    messageList.appendChild(div);
-                });
-                messageList.scrollTop = messageList.scrollHeight;
-
-                // Update network graph
-                this.drawNetworkGraph();
-
-                // Enable/disable buttons
-                document.getElementById('initBtn').disabled = this.isInitialized;
-                document.getElementById('bluetoothBtn').disabled = !this.isInitialized;
-                document.getElementById('webrtcBtn').disabled = !this.isInitialized;
-            }
-
-            drawNetworkGraph() {
-                const graph = document.getElementById('networkGraph');
-                if (this.peers.size === 0) {
-                    graph.innerHTML = '<div style="text-align: center; padding: 40px; opacity: 0.6;">Nessun peer connesso</div>';
-                    return;
-                }
-
-                let html = '<div style="text-align: center;">';
-                html += `<div style="margin: 20px;"><strong>🖥️ Tu (${this.id.substring(0, 12)}...)</strong></div>`;
-                html += '<div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;">';
-                
-                this.peers.forEach((peer, id) => {
-                    const shortId = id.substring(0, 12);
-                    html += `<div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px;">📱 ${peer.name}<br><small>${shortId}...</small></div>`;
-                });
-                
-                html += '</div></div>';
-                graph.innerHTML = html;
-            }
-
-            log(message, type = 'info') {
-                const logElement = document.getElementById('activityLog');
-                const entry = document.createElement('div');
-                entry.className = `log-entry ${type}`;
-                const time = new Date().toLocaleTimeString();
-                entry.textContent = `[${time}] ${message}`;
-                logElement.appendChild(entry);
-                logElement.scrollTop = logElement.scrollHeight;
-            }
-        }
-
-        // Global node instance
-        let node = new PayamazadiNode();
-
-        // Initialize UI with node ID
-        document.getElementById('nodeId').textContent = node.id;
-
-        // Internationalization strings
-        const translations = {
-            en: {
-                nodeInitialized: 'Node initialized',
-                searchingPeers: 'Searching for peers in the network...',
-                bluetoothNotSupported: 'Web Bluetooth API not supported',
-                bluetoothAlert: 'Your browser does not support the Web Bluetooth API. Use Chrome or Edge on a compatible device.',
-                bluetoothConnected: 'Bluetooth device connected',
-                gattConnected: 'GATT server connected',
-                bluetoothError: 'Bluetooth error',
-                webrtcInit: 'Initializing WebRTC...',
-                webrtcReady: 'WebRTC ready for P2P connections',
-                webrtcError: 'WebRTC error',
-                peerAdded: 'Peer added',
-                peerRemoved: 'Peer removed',
-                nodeNotInitialized: 'Node not initialized',
-                messageSent: 'Message sent to',
-                messageReceived: 'Message received from',
-                noRouteFor: 'No route for',
-                statusActive: 'Active',
-                statusInactive: 'Inactive',
-                noPeersConnected: 'No peers connected',
-                selectRecipient: 'Select recipient...'
-                ,
-                alertSelectRecipient: 'Select a recipient',
-                alertWriteMessage: 'Write a message',
-                info: 'A peer-to-peer mesh network that lets different web pages communicate using Bluetooth and WebRTC, creating a distributed and decentralized network.',
-                subtitle: 'P2P Mesh Network — Distributed connections via Bluetooth & WebRTC',
-                warning: 'This is experimental. Web Bluetooth API support is limited to Chrome/Edge on compatible devices. WebRTC works on modern browsers.',
-                ready: 'Payamazadi Mesh Network ready',
-                clickInit: 'Click "Initialize Node" to start'
-            },
-            it: {
-                nodeInitialized: 'Nodo inizializzato',
-                searchingPeers: 'Ricerca peer nella rete...',
-                bluetoothNotSupported: 'Bluetooth Web API non supportata',
-                bluetoothAlert: 'Il tuo browser non supporta Web Bluetooth API. Usa Chrome o Edge su un dispositivo compatibile.',
-                bluetoothConnected: 'Dispositivo Bluetooth connesso',
-                gattConnected: 'Server GATT connesso',
-                bluetoothError: 'Errore Bluetooth',
-                webrtcInit: 'Inizializzazione WebRTC...',
-                webrtcReady: 'WebRTC pronto per connessioni P2P',
-                webrtcError: 'Errore WebRTC',
-                peerAdded: 'Peer aggiunto',
-                peerRemoved: 'Peer rimosso',
-                nodeNotInitialized: 'Nodo non inizializzato',
-                messageSent: 'Messaggio inviato a',
-                messageReceived: 'Messaggio ricevuto da',
-                noRouteFor: 'Nessuna route per',
-                statusActive: 'Attivo',
-                statusInactive: 'Non attivo',
-                noPeersConnected: 'Nessun peer connesso',
-                selectRecipient: 'Seleziona destinatario...'
-                ,
-                alertSelectRecipient: 'Seleziona un destinatario',
-                alertWriteMessage: 'Scrivi un messaggio',
-                info: 'Una rete mesh peer-to-peer che permette a diverse pagine web di comunicare tra loro usando Bluetooth e WebRTC, creando una rete distribuita e decentralizzata.',
-                subtitle: 'Rete Mesh P2P — Connessioni distribuite via Bluetooth e WebRTC',
-                warning: 'Questa è una tecnologia sperimentale. Il supporto Bluetooth Web API è limitato a Chrome/Edge su dispositivi compatibili. WebRTC funziona su tutti i browser moderni.',
-                ready: 'Payamazadi Mesh Network pronto',
-                clickInit: 'Clicca "Inizializza Nodo" per iniziare'
-            },
-            ar: {
-                nodeInitialized: 'تم تهيئة العقدة',
-                searchingPeers: 'جاري البحث عن أقران في الشبكة...',
-                bluetoothNotSupported: 'واجهة Web Bluetooth غير مدعومة',
-                bluetoothAlert: 'متصفحك لا يدعم Web Bluetooth API. استخدم Chrome أو Edge على جهاز متوافق.',
-                bluetoothConnected: 'تم توصيل جهاز Bluetooth',
-                gattConnected: 'تم توصيل خادم GATT',
-                bluetoothError: 'خطأ في Bluetooth',
-                webrtcInit: 'جارٍ تهيئة WebRTC...',
-                webrtcReady: 'WebRTC جاهز لاتصالات P2P',
-                webrtcError: 'خطأ WebRTC',
-                peerAdded: 'تمت إضافة نظير',
-                peerRemoved: 'تمت إزالة النظير',
-                nodeNotInitialized: 'العقدة غير مهيأة',
-                messageSent: 'تم إرسال رسالة إلى',
-                messageReceived: 'تم استلام رسالة من',
-                noRouteFor: 'لا توجد مسار لـ',
-                statusActive: 'نشط',
-                statusInactive: 'غير نشط',
-                noPeersConnected: 'لا يوجد أقران متصلون',
-                selectRecipient: 'اختر المستلم...'
-                ,
-                alertSelectRecipient: 'اختر مستلم',
-                alertWriteMessage: 'یک پیام بنویسید',
-                info: 'شبكة مِش لا مركزية تسمح لصفحات الويب المختلفة بالتواصل باستخدام Bluetooth و WebRTC.',
-                subtitle: 'شبكة مِش P2P — اتصالات موزعة عبر Bluetooth و WebRTC',
-                warning: 'هذه تقنية تجريبية. دعم Web Bluetooth محدود في Chrome/Edge على الأجهزة المتوافقة. يعمل WebRTC على المتصفحات الحديثة.',
-                ready: 'شبكة Payamazadi جاهزة',
-                clickInit: 'انقر "تهيئة العقدة" للبدء'
-            },
-            fa: {
-                nodeInitialized: 'گره مقداردهی شد',
-                searchingPeers: 'در حال جستجوی همتایان در شبکه...',
-                bluetoothNotSupported: 'پشتیبانی از Web Bluetooth وجود ندارد',
-                bluetoothAlert: 'مرورگر شما از Web Bluetooth API پشتیبانی نمی‌کند. از Chrome یا Edge استفاده کنید.',
-                bluetoothConnected: 'دستگاه Bluetooth متصل شد',
-                gattConnected: 'سرور GATT متصل شد',
-                bluetoothError: 'خطای Bluetooth',
-                webrtcInit: 'در حال مقداردهی WebRTC...',
-                webrtcReady: 'WebRTC آماده اتصالات P2P است',
-                webrtcError: 'خطای WebRTC',
-                peerAdded: 'همتا اضافه شد',
-                peerRemoved: 'همتا حذف شد',
-                nodeNotInitialized: 'گره مقداردهی نشده',
-                messageSent: 'پیام ارسال شد به',
-                messageReceived: 'پیام دریافت شد از',
-                noRouteFor: 'مسیر وجود ندارد برای',
-                statusActive: 'فعال',
-                statusInactive: 'غیرفعال',
-                noPeersConnected: 'هیچ همتایی متصل نیست',
-                selectRecipient: 'گیرنده را انتخاب کنید...'
-                ,
-                alertSelectRecipient: 'گیرنده را انتخاب کنید',
-                alertWriteMessage: 'یک پیام بنویسید',
-                info: 'یک شبکه مش همتا به همتا که اجازه می‌دهد صفحات وب مختلف با استفاده از Bluetooth و WebRTC ارتباط برقرار کنند.',
-                subtitle: 'شبکه مش P2P — ارتباطات توزیع‌شده از طریق Bluetooth و WebRTC',
-                warning: 'این یک تکنولوژی آزمایشی است. پشتیبانی Web Bluetooth در Chrome/Edge و دستگاه‌های سازگار محدود است. WebRTC در مرورگرهای مدرن کار می‌کند.',
-                ready: 'شبکه Payamazadi آماده است',
-                clickInit: 'برای شروع روی "مقداردهی گره" کلیک کنید'
-            },
-            ru: {
-                nodeInitialized: 'Узел инициализирован',
-                searchingPeers: 'Поиск пиров в сети...',
-                bluetoothNotSupported: 'Web Bluetooth API не поддерживается',
-                bluetoothAlert: 'Ваш браузер не поддерживает Web Bluetooth API. Используйте Chrome или Edge на совместимом устройстве.',
-                bluetoothConnected: 'Bluetooth устройство подключено',
-                gattConnected: 'GATT сервер подключен',
-                bluetoothError: 'Ошибка Bluetooth',
-                webrtcInit: 'Инициализация WebRTC...',
-                webrtcReady: 'WebRTC готов к P2P соединениям',
-                webrtcError: 'Ошибка WebRTC',
-                peerAdded: 'Пир добавлен',
-                peerRemoved: 'Пир удален',
-                nodeNotInitialized: 'Узел не инициализирован',
-                messageSent: 'Сообщение отправлено',
-                messageReceived: 'Сообщение получено от',
-                noRouteFor: 'Нет маршрута для',
-                statusActive: 'Активно',
-                statusInactive: 'Неактивно',
-                noPeersConnected: 'Нет подключенных пиров',
-                selectRecipient: 'Выберите получателя...'
-                ,
-                alertSelectRecipient: 'Выберите получателя',
-                alertWriteMessage: 'Напишите сообщение',
-                info: 'P2P mesh сеть, позволяющая разным веб-страницам общаться через Bluetooth и WebRTC.',
-                subtitle: 'P2P Mesh Network — распределенные соединения через Bluetooth и WebRTC',
-                warning: 'Это экспериментально. Поддержка Web Bluetooth ограничена в Chrome/Edge на совместимых устройствах. WebRTC работает в современных браузерах.',
-                ready: 'Сеть Payamazadi готова',
-                clickInit: 'Нажмите "Initialize Node" чтобы начать'
-            }
-        };
-
-        // current language and helper to apply translations and RTL
-        let currentLang = 'en';
-
-        function setLanguage(lang) {
-            if (!translations[lang]) lang = 'en';
-            currentLang = lang;
-
-            // update static UI strings
-            document.querySelector('.subtitle').textContent = (lang === 'it') ? 'Rete Mesh P2P — Connessioni distribuite via Bluetooth e WebRTC' : (lang === 'ar' || lang === 'fa') ? translations[lang].subtitle || 'P2P Mesh Network — Distributed connections via Bluetooth & WebRTC' : 'P2P Mesh Network — Distributed connections via Bluetooth & WebRTC';
-            document.getElementById('infoBox').innerHTML = `<strong>ℹ️ ${lang === 'it' ? 'Cos\'è Payamazadi?' : (lang==='ar'?'ما Payamazadi چیست؟':'What is Payamazadi?')}</strong><br>${translations[lang].info || 'A peer-to-peer mesh network that lets different web pages communicate using Bluetooth and WebRTC, creating a distributed and decentralized network.'}`;
-
-            // buttons and placeholders
-            document.getElementById('initBtn').textContent = (lang==='it') ? '🚀 Inizializza Nodo' : (lang==='ar'?'🚀 تهيه گره':'🚀 Initialize Node');
-            document.getElementById('bluetoothBtn').textContent = (lang==='it') ? '📡 Connetti Bluetooth' : (lang==='ar'?'📡 متصل شدن Bluetooth':'📡 Connect Bluetooth');
-            document.getElementById('webrtcBtn').textContent = (lang==='it') ? '🔗 Avvia WebRTC' : (lang==='ar'?'🔗 شروع WebRTC':'🔗 Start WebRTC');
-            document.getElementById('messageInput').placeholder = (lang==='it') ? 'Scrivi un messaggio...' : (lang==='ar'?'پیغام بنویسید...':'Write a message...');
-            document.getElementById('targetPeer').options[0].text = translations[lang].selectRecipient;
-
-            // status text
-            const statusText = document.getElementById('nodeStatusText');
-            statusText.textContent = node.isInitialized ? translations[lang].statusActive : translations[lang].statusInactive;
-
-            // warning box
-            document.getElementById('warningBox').innerHTML = `<strong>⚠️ ${(lang==='it')?'Nota':'Note'}:</strong> ${(lang==='it') ? 'Questa è una tecnologia sperimentale. Il supporto Bluetooth Web API è limitato a Chrome/Edge su dispositivi compatibili. WebRTC funziona su tutti i browser moderni.' : translations[lang].warning || 'This is experimental. Web Bluetooth API support is limited to Chrome/Edge on compatible devices. WebRTC works on modern browsers.'}`;
-
-            // set direction for RTL languages
-            if (lang === 'ar' || lang === 'fa') {
-                document.documentElement.dir = 'rtl';
-                document.body.dir = 'rtl';
-            } else {
-                document.documentElement.dir = 'ltr';
-                document.body.dir = 'ltr';
-            }
-
-            // refresh UI texts that depend on runtime data
-            node.updateUI();
-        }
-
-        // wire language selector
-        document.getElementById('langSelect').addEventListener('change', (e) => setLanguage(e.target.value));
-
-        // set initial language
-        setLanguage(currentLang);
-
-        function initializeNode() {
-            node.initialize();
-        }
-
-        async function requestBluetooth() {
-            await node.connectBluetooth();
-        }
-
-        async function startWebRTC() {
-            await node.setupWebRTC();
-        }
-
-        function sendMessage() {
-            const targetPeerId = document.getElementById('targetPeer').value;
-            const messageInput = document.getElementById('messageInput');
-            const message = messageInput.value.trim();
-
-            if (!targetPeerId) {
-                alert(translations[currentLang].alertSelectRecipient || 'Select a recipient');
-                return;
-            }
-
-            if (!message) {
-                alert(translations[currentLang].alertWriteMessage || 'Write a message');
-                return;
-            }
-
-            if (node.sendMessage(targetPeerId, message)) {
-                messageInput.value = '';
-            }
-        }
-
-        // Allow sending message with Enter key
-        document.getElementById('messageInput')?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                sendMessage();
-            }
-        });
-
-        // Initial log (use translations)
-        node.log(translations[currentLang].ready, 'info');
-        node.log(translations[currentLang].clickInit, 'info');
-    </script>
-    <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+  <script src="../_shared/shell.js"></script>
+  <script src="vendor/qrcode-generator.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

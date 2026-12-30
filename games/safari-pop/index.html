@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Safari Pop</title><link rel="stylesheet" href="style.css"><link rel="icon" href="../../assets/favicon.svg">
+</head><body class="roam">
+<canvas id="world" aria-label="Riserva fotografica"></canvas>
+<header><button id="place" aria-label="Cambia zona"></button><button id="cash" aria-label="Negozio"></button><button id="help" aria-label="Guida">?</button></header>
+<div id="stick" class="walking"><i></i></div>
+<button id="map" class="walking" aria-label="Mappa delle riserve"><canvas width="360" height="156" id="mini"></canvas></button>
+<button class="walking" id="ranch">⌂ Base</button>
+<div class="walking" id="weather"></div>
+<button id="companions"  class="walking">Nido</button>
+<button id="back" class="photoMode">↩ Esplora</button>
+<button class="photoMode" id="manual" aria-pressed="false">Fuoco · Auto</button>
+<div id="lensPanel" hidden>
+  <div class="lensHead"><strong id="lensStatus"></strong><span id="seconds"></span><button id="cancelLens" aria-label="Annulla messa a fuoco">×</button></div>
+  <div id="rail"><i></i><input id="lens" aria-label="Distanza di messa a fuoco" type="range" min="0" max="100" step="1"></div>
+  <div class="scale"><span>Vicino</span><progress id="steady" max="1" value="0" aria-label="Stabilità"></progress><span>Lontano</span></div>
+</div>
+<button id="trail" hidden></button>
+<div id="mission"></div>
+<div id="aim"><i></i><i></i><i></i><i></i><b></b><span id="target"></span></div>
+<div id="snap"></div><div id="toast" role="status"></div>
+<nav>
+<button id="album"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="17" height="18" rx="3"/><path d="M8 3v18M11 16l3-4 3 4m-2-8h1"/></svg>Album</button>
+<button class="walking" id="catch">Prendi</button>
+<button class="walking" id="photo">Foto</button>
+<button id="shoot"  aria-label="Scatta"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="zoom">1×</button>
+</nav>
+<dialog id="panel"><button id="close" aria-label="Chiudi">×</button><h2 id="title"></h2><section id="body"></section></dialog>
+<script type="module" src="main.js"></script></body></html>

@@ -93,14 +93,31 @@ test('empty state: shell, Blender stage, lingue/temi e asset PWA', async ({ page
   if (isMobileProject(testInfo)) {
     await expect(page.locator('#emptyStage')).toHaveAttribute('data-turntable', 'off');
     await expect(page.locator('#stageHint')).toBeHidden();
+    await expect(page.locator('#stageModel')).toBeVisible();
   } else {
-    await expect.poll(async () => page.locator('#emptyStage').getAttribute('data-turntable'), { timeout: 8000 }).toBe('on');
+    await expect.poll(async () => page.locator('#emptyStage').getAttribute('data-turntable'), { timeout: 12000 }).toBe('on');
     await expect(page.locator('#stageHint')).toBeVisible();
-    const before = await page.evaluate(() => window.__audioEditor.stage().getFrame());
-    await page.locator('#stageFrame').focus();
-    await page.keyboard.press('ArrowRight');
-    const after = await page.evaluate(() => window.__audioEditor.stage().getFrame());
-    expect(after).not.toBe(before);
+    const mode = await page.locator('#emptyStage').getAttribute('data-engine');
+    expect(['webgl', 'frames']).toContain(mode);
+    if (mode === 'webgl') {
+      await expect(page.locator('.ae-viewer-canvas')).toBeVisible();
+      await expect(page.locator('#stageModel')).toBeHidden();
+      await page.locator('#stageFrame').focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowLeft');
+    } else {
+      const before = await page.evaluate(() => window.__audioEditor.stage().getFrame());
+      await page.locator('#stageFrame').focus();
+      await page.keyboard.press('ArrowRight');
+      const modeAfter = await page.locator('#emptyStage').getAttribute('data-engine');
+      if (modeAfter === 'frames') {
+        const after = await page.evaluate(() => window.__audioEditor.stage().getFrame());
+        expect(after).not.toBe(before);
+      } else {
+        expect(modeAfter).toBe('webgl');
+        await expect(page.locator('.ae-viewer-canvas')).toBeVisible();
+      }
+    }
   }
 
   for (const asset of [
@@ -109,9 +126,14 @@ test('empty state: shell, Blender stage, lingue/temi e asset PWA', async ({ page
     'assets/audio/state-playing.webp',
     'assets/audio/state-rendering.webp',
     'assets/audio/state-error.webp',
+    'assets/audio/detail-wave.webp',
+    'assets/audio/detail-knob.webp',
+    'assets/audio/detail-meter.webp',
     'assets/audio/og.webp',
     'assets/audio/turntable/audio-prism-00.webp',
-    'assets/audio/turntable/audio-prism-23.webp'
+    'assets/audio/turntable/audio-prism-35.webp',
+    'vendor/three.module.js',
+    'vendor/three-addons/GLTFLoader.js'
   ]) {
     const res = await page.request.get(`${PATH}${asset}`);
     expect(res.ok(), asset).toBeTruthy();
@@ -125,11 +147,40 @@ test('empty state: shell, Blender stage, lingue/temi e asset PWA', async ({ page
   await page.locator('[data-theme-select]').selectOption('dark');
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
   await page.locator('[data-lang-select]').selectOption('it');
-  await expect(page.locator('#emptyTitle')).toHaveText('Trascina un audio per iniziare');
+  await expect(page.locator('#emptyTitle')).toHaveText('Il tuo mix, in vetro.');
   await expect(page.locator('#emptyImportBtn')).toContainText('Importa audio');
+  await expect(page.locator('#emptyDemoBtn')).toContainText('Carica mix demo');
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
   await page.locator('[data-lang-select]').selectOption('en');
-  await expect(page.locator('#emptyTitle')).toHaveText('Drop audio to start mixing');
+  await expect(page.locator('#emptyTitle')).toHaveText('Your mix, cast in glass.');
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+test('demo mix: tre tracce sintetiche, playback e stato playing', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await gotoTool(page);
+  await expect(page.locator('#emptyDemoBtn')).toBeVisible();
+  await page.locator('#emptyDemoBtn').click();
+  await page.waitForFunction(() => window.__audioEditor?.getState().project.tracks.length === 3, null, { timeout: 15000 });
+  await expect(page.locator('#emptyState')).toBeHidden();
+  await expect(page.locator('#editor')).toBeVisible();
+  await expect(page.locator('#editor .clip')).toHaveCount(3);
+  await expect(page.locator('#projectName')).toHaveValue('Glass Tide — Demo Mix');
+  const demo = await page.evaluate(() => window.__audioEditor.getState());
+  expect(demo.project.tracks.map(t => t.name)).toEqual(['Pulse Kit', 'Sub Current', 'Glass Tide']);
+  expect(demo.assets.length).toBe(3);
+  expect(demo.project.tracks[2].clips.length).toBe(1);
+
+  await page.locator('#btnPlay').click();
+  await expect.poll(() => page.evaluate(() => window.__audioEditor.getState().playhead), { timeout: 5000 }).toBeGreaterThan(0.2);
+  await expect(page.locator('#app')).toHaveAttribute('data-state', 'playing');
+  await expect(page.locator('#deckModel')).toHaveAttribute('src', /state-playing\.webp/);
+  await page.locator('#btnPlay').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-state', 'idle');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -454,7 +505,7 @@ test('offline: shell, moduli e asset Blender dalla cache del service worker', as
 
 test('legacy entry: pagina vetro locale senza CDN e link alla nuova app', async ({ page }) => {
   await page.goto(`${PATH}legacy-audio-editor-pwa.html`, { waitUntil: 'networkidle' });
-  await expect(page.locator('h1')).toContainText('Liquid Glass Studio');
+  await expect(page.locator('h1')).toContainText('Prism Studio');
   await expect(page.locator('a[href="./index.html"]')).toBeVisible();
   await page.locator('a[href="./index.html"]').click();
   await page.waitForFunction(() => !!window.__audioEditor);

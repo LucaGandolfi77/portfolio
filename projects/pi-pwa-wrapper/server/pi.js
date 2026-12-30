@@ -64,7 +64,7 @@ export function resolvePi() {
  * exits before the first stdout line (common failure when pi can't start),
  * the promise rejects with whatever stderr said.
  */
-export function spawnPiRpc({ cwd, env = {}, onLine, onStderr, name = "pi-pwa" }) {
+export function spawnPiRpc({ cwd, env = {}, onLine, onStderr, name = "pi-pwa", extraArgs = [], noSession = true }) {
   return new Promise((resolve, reject) => {
     const resolved = resolvePi();
     if (!resolved) {
@@ -74,7 +74,16 @@ export function spawnPiRpc({ cwd, env = {}, onLine, onStderr, name = "pi-pwa" })
 
     // optional extra CLI args, e.g. PI_ARGS='--extension /path/demo.ts --no-approve'
     const extra = tokenize(process.env.PI_ARGS || "");
-    const args = [...resolved.argsPrefix, "--mode", "rpc", "--no-session", "--name", name, ...extra];
+    const args = [
+      ...resolved.argsPrefix,
+      "--mode",
+      "rpc",
+      ...(noSession ? ["--no-session"] : []),
+      "--name",
+      name,
+      ...extra,
+      ...(Array.isArray(extraArgs) ? extraArgs : []),
+    ];
     let child;
     try {
       child = spawn(resolved.command, args, {

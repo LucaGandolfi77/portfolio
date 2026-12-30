@@ -38,13 +38,19 @@ export function renderModels(backend, modelId, caps) {
   const box = $('modelList'); if (!box) return;
   const lang = getLang();
   const list = MODELS[backend] || [];
+  if (!list.length) {
+    box.innerHTML = `<div class="model-row disabled"><span class="minfo"><b>${esc(t('noModels'))}</b><small>${esc(backend === 'server' ? t('serverHint') : '')}</small></span></div>`;
+    return;
+  }
   box.innerHTML = list.map(m => {
     const tier = TIERS[m.tier] || TIERS.small;
-    const disabled = !H.fits(m, caps);
+    const disabled = !H.fits(m, caps, backend);
+    const reason = disabled ? (H.why?.(m, caps, backend) || '') : '';
+    const size = `${m.vram ? '~' : ''}${formatSize(m.size)}${m.vram ? ' ' + t('vram') : ''}`;
     return `<button class="model-row ${m.id === modelId ? 'active' : ''} ${disabled ? 'disabled' : ''}"
-      data-model="${esc(m.id)}" ${disabled ? 'disabled' : ''}>
+      data-model="${esc(m.id)}" ${disabled ? 'disabled' : ''} ${reason ? `title="${esc(reason)}"` : ''}>
       <span class="dot" style="background:${tier.color}"></span>
-      <span class="minfo"><b>${esc(m.label)}</b><small>${esc(formatSize(m.size))} · ${esc(tier[lang])}</small></span>
+      <span class="minfo"><b>${esc(m.label)}</b><small>${esc(size)} · ${esc(tier[lang])}</small></span>
       <span class="check">${m.verified ? '✓' : ''}</span></button>`;
   }).join('');
   box.querySelectorAll('[data-model]').forEach(x => x.onclick = () => H.setModel(x.dataset.model));
@@ -108,6 +114,7 @@ export function renderCapabilities(caps) {
   const lang = getLang();
   const vals = [
     [t('gpu'), caps.webgpu ? '✓' : '✕'],
+    [t('shaderF16'), caps.webgpu ? (caps.shaderF16 ? '✓' : '✕') : '—'],
     [t('webnn'), caps.webnn ? '✓' : '✕'],
     [t('wasm'), caps.wasm ? '✓' : '✕'],
     [t('memory'), caps.memoryGB ? caps.memoryGB + ' GB' : '—'],
@@ -137,6 +144,8 @@ export function initUI(handlers) {
   $('maxTokens').onchange = e => H.maxTokens(+e.target.value);
   $('device').onchange = e => H.device(e.target.value);
   $('apiKey').oninput = e => H.apiKey(e.target.value);
+  $('serverUrl').onchange = e => H.serverUrl(e.target.value.trim());
+  $('serverModel').onchange = e => H.serverModel(e.target.value.trim());
   $('keyToggle').onclick = () => { const i = $('apiKey'); i.type = i.type === 'password' ? 'text' : 'password'; };
   $('presetBtns').innerHTML = PRESETS.map(p => `<button class="chip" data-preset="${p.id}">${p[getLang()]}</button>`).join('');
   $('presetBtns').querySelectorAll('[data-preset]').forEach(b => b.onclick = () => H.preset(b.dataset.preset));

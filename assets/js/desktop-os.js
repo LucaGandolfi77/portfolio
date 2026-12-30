@@ -262,7 +262,7 @@
     ['quantum-lab', 'Quantum Lab', 'pages/main/quantum_lab.html', '⚛️', 'Quantum ideas and simulations.'],
     ['ai-tale', 'AI Tale', 'pages/main/ai_tale.html', '🤖', 'A story told with a machine.'],
     ['roundabout', 'Fidenza Roundabout', 'pages/main/fidenzaroundabout.html', '🔄', 'The most important roundabout in the world.'],
-    ['python', 'Python', 'pages/main/python.html', '🐍', 'Python in the browser.'],
+    ['python', 'Python Lab', 'projects/python/index.html', '🐍', 'Python in the browser, with memory.'],
     ['next-movie', 'Next Movie', 'pages/experiments/next-movie.html', '🍿', 'What should I watch tonight?'],
     ['aviator', 'Aviator Viper', 'pages/experiments/aviator_viper.html', '✈️', 'A flying experiment.'],
     ['eight', '8', 'pages/experiments/8.html', '🎱', 'Ask the magic 8.'],

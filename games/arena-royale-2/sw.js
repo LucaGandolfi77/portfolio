@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "arena-royale-2";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["arena-v4"];
@@ -10,7 +10,7 @@ const __VERSIONED_LEGACY_PREFIXES = ["arena-"];
 // Cache cleanup: delete only older versions of THIS app's cache (same name
 // stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
 // (lucagandolfi77.github.io) and their caches must not be touched.
-/* Arena Royale 2.3 — app shell offline */
+/* Arena Royale 2.4 — Blender arena shooter, offline app shell */
 "use strict";
 
 const CACHE = __VERSIONED_CACHE_NAME;
@@ -27,6 +27,11 @@ const ASSETS = [
   "./js/audio.js",
   "./js/dispose.js",
   "./js/effects.js",
+  "./js/events.js",
+  "./js/missions.js",
+  "./js/models.js",
+  "./js/rng.js",
+  "./js/secrets.js",
   "./js/world.js",
   "./js/entities.js",
   "./js/combat.js",
@@ -34,6 +39,43 @@ const ASSETS = [
   "./js/input.js",
   "./js/ui.js",
   "../_vendor/three.module.js",
+  "../_vendor/three-addons/GLTFLoader.js",
+  "../_vendor/three-addons/BufferGeometryUtils.js",
+  "./models/hero.glb",
+  "./models/enemies.glb",
+  "./models/weapons.glb",
+  "./models/props.glb",
+  "./art/hero.webp",
+  "./art/og.webp",
+  "./art/duck.webp",
+  "./art/icon-hero.webp",
+  "./art/icon-hero.png",
+  "./art/enemies/runner.webp",
+  "./art/enemies/bruiser.webp",
+  "./art/enemies/sniper.webp",
+  "./art/enemies/bomber.webp",
+  "./art/enemies/warden.webp",
+  "./art/enemies/captain.webp",
+  "./art/weapons/fists.webp",
+  "./art/weapons/peacemaker.webp",
+  "./art/weapons/ar.webp",
+  "./art/weapons/smg.webp",
+  "./art/weapons/shotgun.webp",
+  "./art/weapons/sniper.webp",
+  "./art/weapons/dbs.webp",
+  "./art/weapons/scar.webp",
+  "./art/weapons/kar99.webp",
+  "./art/weapons/minigun.webp",
+  "./art/weapons/bazooka.webp",
+  "./art/weapons/quadzooka.webp",
+  "./art/weapons/revolver.webp",
+  "./art/weapons/burst.webp",
+  "./art/weapons/crossbow.webp",
+  "./art/weapons/flame.webp",
+  "./art/weapons/launcher.webp",
+  "./art/weapons/laser.webp",
+  "./art/weapons/frost.webp",
+  "./art/weapons/plasma.webp",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"

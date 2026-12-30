@@ -23,7 +23,7 @@ export const PROSIGNS = {
 };
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  wpm: 14, freq: 700, volume: 0.6, strict: false, theme: 'dark', showHints: true
+  wpm: 14, freq: 700, volume: 0.6, strict: false, theme: 'dark', showHints: true, waveform: 'sine'
 });
 
 export const STR = {
@@ -43,7 +43,15 @@ export const STR = {
     empty: 'Nessun contenuto', chars: 'caratteri', symbols: 'simboli',
     settings: 'Impostazioni', theme: 'Tema', reset: 'Azzera progressi',
     lang: 'IT / EN', ok: 'OK', cancel: 'Annulla', shareFail: 'Condivisione non disponibile',
-    duration: 'Durata', signal: 'Segnale', ready: 'Pronto', decoding: 'Decodifica automatica'
+    duration: 'Durata', signal: 'Segnale', ready: 'Pronto', decoding: 'Decodifica automatica',
+    clearHistory: 'Svuota cronologia', confirmClear: 'Svuotare tutta la cronologia locale?',
+    favAdded: 'Aggiunto ai preferiti', favRemoved: 'Rimosso dai preferiti', favoritesEmpty: 'Nessun preferito salvato',
+    restore: 'Ripristina', remove: 'Rimuovi',
+    resetProgress: 'Azzera progressi', resetConfirm: 'Azzerare record e progressi di allenamento?',
+    waveform: 'Forma onda', waveSine: 'Sinusoidale', waveTriangle: 'Triangolare', waveSquare: 'Quadra',
+    statDots: 'Punti', statDashes: 'Linee', statUnits: 'Unità',
+    catAll: 'Tutto', catLetters: 'Lettere', catNumbers: 'Numeri', catPunctuation: 'Punteggiatura',
+    footerNote: 'Tutto resta sul dispositivo'
   },
   en: {
     title: 'MORSE STUDIO', tagline: 'Transmit, decode, listen. And learn the code.', skip: 'Skip to content',
@@ -61,6 +69,14 @@ export const STR = {
     empty: 'Nothing here', chars: 'chars', symbols: 'symbols',
     settings: 'Settings', theme: 'Theme', reset: 'Reset progress',
     lang: 'IT / EN', ok: 'OK', cancel: 'Cancel', shareFail: 'Sharing unavailable',
-    duration: 'Duration', signal: 'Signal', ready: 'Ready', decoding: 'Auto decode'
+    duration: 'Duration', signal: 'Signal', ready: 'Ready', decoding: 'Auto decode',
+    clearHistory: 'Clear history', confirmClear: 'Clear the entire local history?',
+    favAdded: 'Added to favorites', favRemoved: 'Removed from favorites', favoritesEmpty: 'No favorites saved yet',
+    restore: 'Restore', remove: 'Remove',
+    resetProgress: 'Reset progress', resetConfirm: 'Reset training records and progress?',
+    waveform: 'Waveform', waveSine: 'Sine', waveTriangle: 'Triangle', waveSquare: 'Square',
+    statDots: 'Dots', statDashes: 'Dashes', statUnits: 'Units',
+    catAll: 'All', catLetters: 'Letters', catNumbers: 'Numbers', catPunctuation: 'Punctuation',
+    footerNote: 'Everything stays on this device'
   }
 };

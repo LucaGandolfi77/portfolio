@@ -213,3 +213,48 @@ test('sliceBuffer e makeImpulse', () => {
   assert.ok(Math.abs(impulse.getChannelData(0)[0]) <= 1);
   assert.ok(Math.abs(impulse.getChannelData(0)[49]) < Math.abs(impulse.getChannelData(0)[0]) + 1e-6);
 });
+
+test('buildGraph: analizzatore live solo per AudioContext, non per il render offline', () => {
+  function makeCtx(offline = false) {
+    const edges = [];
+    const mk = (kind) => {
+      const node = {
+        kind,
+        gain: param(), frequency: param(), Q: param(), detune: param(),
+        pan: param(), threshold: param(), knee: param(), ratio: param(),
+        attack: param(), release: param(), buffer: null, type: '', fftSize: 0,
+        smoothingTimeConstant: 0,
+        connect(dest) { edges.push([kind, dest && dest.kind ? dest.kind : 'destination']); return dest; }
+      };
+      return node;
+    };
+    const ctx = {
+      currentTime: 0, sampleRate: 20,
+      destination: { kind: 'destination' },
+      createConvolver: () => mk('convolver'),
+      createGain: () => mk('gain'),
+      createBiquadFilter: () => mk('filter'),
+      createDynamicsCompressor: () => mk('compressor'),
+      createStereoPanner: () => mk('panner'),
+      createBufferSource: () => mk('source'),
+      createAnalyser: () => mk('analyser'),
+      createBuffer: (channels, len) => ({ numberOfChannels: channels, length: len, sampleRate: 20, getChannelData: () => new Float32Array(len) })
+    };
+    if (offline) ctx.startRendering = () => Promise.resolve();
+    return { ctx, edges };
+  }
+  const p = P.createProject();
+  const t = P.createTrack(p, 'T');
+  P.addClip(p, t.id, P.defaultClip(p, 'a', { trimStart: 0, trimEnd: 1 }));
+  const live = makeCtx(false);
+  const g = Engine.buildGraph(live.ctx, p, new Map(), new Map());
+  assert.ok(g.nodes.analyser, 'analyser esposto nel grafo live');
+  assert.equal(g.nodes.analyser.fftSize, 128);
+  assert.ok(live.edges.some(([a, b]) => a === 'analyser' && b === 'destination'));
+  assert.ok(!live.edges.some(([a, b]) => a === 'gain' && b === 'destination'), 'masterGain passa dall’analyser');
+
+  const offline = makeCtx(true);
+  const gOff = Engine.buildGraph(offline.ctx, p, new Map(), new Map());
+  assert.equal(gOff.nodes.analyser, null);
+  assert.ok(offline.edges.some(([a, b]) => a === 'gain' && b === 'destination'));
+});

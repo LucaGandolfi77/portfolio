@@ -5,9 +5,11 @@ import pkg from './package.json' with { type: 'json' };
 const APP_VERSION = pkg.version;
 
 export default defineConfig({
+  root: 'src',
   base: './',
+  publicDir: '../public',
   build: {
-    outDir: 'site',
+    outDir: '../site',
     emptyOutDir: true,
     target: 'es2022',
     assetsInlineLimit: 4096,
@@ -29,6 +31,16 @@ export default defineConfig({
     port: 4178,
   },
   plugins: [
+    {
+      name: 'solaris-head-icons',
+      transformIndexHtml(html) {
+        return html.replace(
+          '</head>',
+          `  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />\n` +
+          `    <link rel="apple-touch-icon" href="./icons/icon-192.png" />\n  </head>`
+        );
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,

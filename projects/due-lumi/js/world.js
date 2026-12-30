@@ -81,14 +81,31 @@ tile('dark', g => {
 });
 
 const ZONES = {
-  hub:     { sky:['sky','butter'], song:'hub', fog:0 },
-  meadow:  { sky:['sky','cream'], song:'meadow', fog:0 },
-  forest:  { sky:['mist','fog'], song:'forest', fog:0.35 },
-  coast:   { sky:['sky','mist'], song:'coast', fog:0.15 },
-  wind:    { sky:['dusk','mist'], song:'wind', fog:0.5 },
-  crisis:  { sky:['night','dusk'], song:'crisis', fog:0.25 },
-  finale:  { sky:['dusk','fog'], song:'finale', fog:0.1 },
+  hub:     { sky:['sky','butter'], song:'hub', fog:0, chapter:1, nameKey:'zone_hub' },
+  meadow:  { sky:['sky','cream'], song:'meadow', fog:0, chapter:2, nameKey:'zone_meadow' },
+  forest:  { sky:['mist','fog'], song:'forest', fog:0.35, chapter:3, nameKey:'zone_forest' },
+  coast:   { sky:['sky','mist'], song:'coast', fog:0.15, chapter:4, nameKey:'zone_coast' },
+  wind:    { sky:['dusk','mist'], song:'wind', fog:0.5, chapter:5, nameKey:'zone_wind' },
+  crisis:  { sky:['night','dusk'], song:'crisis', fog:0.25, chapter:6, nameKey:'zone_crisis' },
+  finale:  { sky:['dusk','fog'], song:'finale', fog:0.1, chapter:7, nameKey:'zone_finale' },
 };
+
+function zoneName(zoneId){
+  const z = ZONES[zoneId] || ZONES.hub;
+  return typeof t === 'function' ? t(z.nameKey) : z.nameKey;
+}
+
+function zoneChapter(zoneId){
+  return (ZONES[zoneId] || ZONES.hub).chapter || 1;
+}
+
+function resetRooms(){
+  Object.keys(ROOMS).forEach(id => {
+    const room = ROOMS[id];
+    room.npcs.forEach(n => { n.active = true; });
+    room.enemies.forEach(e => { e.active = true; });
+  });
+}
 
 const ROOMS = {};
 const MAP_COLS = 30, MAP_ROWS = 12;

@@ -1,198 +1,258 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-skin="lab">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Fashion Detector — Hugging Face prototype</title>
-  <style>
-    body{font-family:Inter,system-ui,Arial; background:#071017;color:#eaf6ff;margin:0;padding:20px}
-    .wrap{max-width:900px;margin:0 auto}
-    .panel{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
-    input,select,button,textarea{font-size:1rem}
-    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-    .preview{max-width:360px;max-height:360px;border-radius:8px;overflow:hidden;background:#0b1116;border:1px solid rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center}
-    .muted{color:#9fbfe8}
-    .results{margin-top:12px}
-    .label{display:flex;justify-content:space-between;padding:6px;border-bottom:1px dashed rgba(255,255,255,0.03)}
-  </style>
-    <link rel="manifest" href="./manifest.webmanifest">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080a1a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Fashion Detect — Liquid Glass Atelier: analizza capi con CLIP zero-shot direttamente nel browser, palette colori, catalogo demo, modello Blender Atelier Prism, EN/IT e PWA offline.">
+  <title>Fashion Detect — Liquid Glass Atelier · Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/fashion-detect/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fashion Detect — Liquid Glass Atelier">
+  <meta property="og:description" content="Riconosci capi e stile con un modello di visione CLIP locale: nessun upload, palette colori e abbinamenti demo in un atelier di vetro.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/fashion-detect/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/fashion-detect/assets/fashion/og.webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fashion Detect">
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <div class="wrap">
-    <h1>Fashion Detector — prototipo Hugging Face</h1>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-    <div class="panel">
-      <div class="row">
-        <label class="muted">Hugging Face API Token</label>
-        <input id="hfToken" type="password" placeholder="Inserisci il tuo token (hf_...)" style="min-width:320px">
-        <button id="saveToken">Salva</button>
-      </div>
-      <p class="muted" style="margin-top:8px">The token will be used to call the Inference API. You can create one at https://huggingface.co/settings/tokens</p>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M20 9V5.5A1.5 1.5 0 0 0 18.5 4H15M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 12h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2L9 5h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.9 5.4L19 10l-5.1 1.6L12 17l-1.9-5.4L5 10l5.1-1.6z" fill="currentColor" stroke="none"/><path d="m18.5 15.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.7-1.4-1.8-1.4-3.1 0-1.1.9-1.5 2.2-1.5h1.4a4.3 4.3 0 0 0 4.3-4.3c0-3.6-3.5-6.2-8.5-6.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.8" cy="11" r="1.1" fill="currentColor"/><circle cx="10.6" cy="7.7" r="1.1" fill="currentColor"/><circle cx="14.8" cy="8.2" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 5.5V12l7.5 7.5a1.4 1.4 0 0 0 2 0l4.5-4.5a1.4 1.4 0 0 0 0-2L11 5.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="9.5" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10A8 8 0 1 1 5 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.6c0 4.2-2.8 7.3-7 8.9-4.2-1.6-7-4.7-7-8.9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2.1 2.1L15 10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 7.7h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 7.5C5.5 5.5 8.6 4.5 12 4.5s6.5 1 9 3M6.5 11.5c1.7-1.3 3.5-2 5.5-2s3.8.7 5.5 2M9.8 15.4c.7-.5 1.4-.8 2.2-.8s1.5.3 2.2.8M12 19.5h.01M4 3l16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header
+    data-project-shell
+    data-title="Fashion Detect"
+    data-id="fashion-detector"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"
+    data-heading="div"></header>
+
+  <main id="app" class="fd-app" data-app="fashion-detect">
+    <noscript><p class="fd-noscript">Fashion Detect richiede JavaScript per l’analisi locale. / Fashion Detect needs JavaScript for local analysis.</p></noscript>
+
+    <div id="offlineBar" class="fd-offline hidden" role="status">
+      <svg class="ico" aria-hidden="true"><use href="#i-offline"></use></svg>
+      <span data-i18n="offlineNotice">Offline — modello e cronologia restano disponibili se già in cache.</span>
     </div>
 
-    <div style="height:12px"></div>
+    <div class="fd-ambient" aria-hidden="true">
+      <span class="fd-ambient__orb fd-ambient__orb--a"></span>
+      <span class="fd-ambient__orb fd-ambient__orb--b"></span>
+      <span class="fd-ambient__orb fd-ambient__orb--c"></span>
+      <span class="fd-ambient__grain"></span>
+    </div>
 
-    <div class="panel">
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;min-width:280px">
-          <label class="muted">Upload photo or use the camera</label>
-          <input id="fileInput" type="file" accept="image/*" capture="environment">
-          <div style="height:8px"></div>
-          <label class="muted">Candidate labels (comma separated)</label>
-          <input id="labels" type="text" value="dress,shirt,jacket,pants,jeans,sneakers,boots,heels,sandal" style="width:100%">
-          <div style="height:8px"></div>
-          <button id="analyzeBtn">Analizza con Hugging Face (zero-shot CLIP)</button>
-          <div style="height:8px"></div>
-          <button id="captionBtn">Ottieni caption (fallback BLIP)</button>
-          <div style="height:8px"></div>
-          <button id="searchProductsBtn">Search product (demo)</button>
+    <section class="fd-hero glass no-refract" aria-labelledby="pageTitle">
+      <div class="fd-hero__copy">
+        <p class="fd-kicker"><span class="fd-kicker__dot" aria-hidden="true"></span><span data-i18n="heroEyebrow">ATELIER IN VETRO LIQUIDO</span></p>
+        <h1 id="pageTitle" class="fd-hero__title" data-i18n="title">FASHION DETECT</h1>
+        <p class="fd-hero__tagline" data-i18n="tagline">Inquadra un capo. Leggi stile, colori e confidenza — direttamente nel browser.</p>
+        <div class="fd-pills">
+          <span class="fd-pill"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg><span data-i18n="badgeModel">CLIP ViT-B/32 · locale</span></span>
+          <span class="fd-pill"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg><span data-i18n="badgePrivate">Sul dispositivo</span></span>
+          <span class="fd-pill"><svg class="ico" aria-hidden="true"><use href="#i-offline"></use></svg><span data-i18n="badgeOffline">PWA offline</span></span>
         </div>
-        <div style="width:360px">
-          <div class="preview" id="preview">No image</div>
+        <p class="fd-hero__note"><svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg><span data-i18n="heroNote">CLIP zero-shot gira in locale in un Web Worker. Al primo scan scarica circa 150 MB di pesi, poi restano in cache. Le tue foto non lasciano mai il dispositivo.</span></p>
+      </div>
+      <div class="fd-hero__visual">
+        <div id="atelierStage" class="fd-stage" data-engine="still" data-state="idle" data-turntable="off">
+          <span class="fd-stage__badge"><i aria-hidden="true"></i><span data-i18n="badgeModel">CLIP ViT-B/32 · locale</span></span>
+          <div id="atelierArt" class="fd-stage__art" tabindex="0" role="img"
+               aria-label="Atelier Prism, manichino sartoriale in vetro liquido modellato in Blender"
+               data-i18n-aria="stageAlt">
+            <img id="atelierModel" src="./assets/fashion/state-idle.webp" width="960" height="720" alt="" draggable="false" decoding="async" fetchpriority="high">
+          </div>
+          <span id="stageHint" class="fd-stage__hint" hidden>
+            <span aria-hidden="true">↻</span>
+            <span data-i18n="stageHint">Trascina o usa ← → per ruotare</span>
+          </span>
+          <div class="fd-stage__details" aria-hidden="true">
+            <img src="./assets/fashion/detail-form.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+            <img src="./assets/fashion/detail-swatches.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+            <img src="./assets/fashion/detail-focus.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+          </div>
         </div>
       </div>
+    </section>
+
+    <div class="fd-workspace">
+      <section class="fd-panel glass js-refract" aria-labelledby="scanTitle">
+        <div class="fd-panel__head">
+          <div>
+            <h2 id="scanTitle" data-i18n="scanTitle">Analizza un capo</h2>
+            <p class="fd-panel__sub" data-i18n="scanSub">Carica una foto, usa la fotocamera o prova un’illustrazione demo.</p>
+          </div>
+          <span id="modelStatus" class="fd-model" data-state="idle">
+            <i aria-hidden="true"></i>
+            <span><span data-i18n="modelPill">Modello</span>: <b id="modelStatusText" data-i18n="modelIdle">Non scaricato</b></span>
+          </span>
+        </div>
+
+        <div id="dropZone" class="fd-drop" tabindex="0" role="group" aria-label="Photo input" data-i18n-aria="dropTitle">
+          <input id="fileInput" class="sr-only" type="file" accept="image/*" capture="environment">
+          <div id="previewEmpty" class="fd-drop__empty">
+            <span class="fd-drop__icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-scan"></use></svg></span>
+            <b data-i18n="dropTitle">Trascina una foto qui</b>
+            <span data-i18n="dropHint">JPG, PNG o WebP · max 8 MB</span>
+            <div class="fd-drop__actions">
+              <button id="pickBtn" class="fd-btn fd-btn--primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg><span data-i18n="uploadBtn">Scegli foto</span></button>
+              <button id="cameraBtn" class="fd-btn fd-btn--ghost" type="button"><svg class="ico" aria-hidden="true"><use href="#i-camera"></use></svg><span data-i18n="cameraBtn">Scatta foto</span></button>
+              <button id="demoBtn" class="fd-btn fd-btn--soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg><span data-i18n="demoBtn">Prova un esempio</span></button>
+            </div>
+          </div>
+          <div id="previewWrap" class="fd-preview hidden">
+            <img id="previewImg" alt="">
+            <span class="fd-preview__scan" aria-hidden="true"></span>
+            <div class="fd-preview__meta">
+              <span id="previewKind" class="fd-tagchip"></span>
+              <span id="previewDims"></span>
+            </div>
+            <button id="clearPhotoBtn" class="fd-iconbtn fd-preview__close" type="button" title="Rimuovi" data-i18n-title="clearPhoto" aria-label="Rimuovi" data-i18n-aria="clearPhoto"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
+          </div>
+        </div>
+
+        <div id="quickPaletteWrap" class="fd-quick hidden">
+          <span class="fd-field-label" data-i18n="paletteQuick">Palette stimata</span>
+          <span id="quickPalette" class="fd-palette-mini"></span>
+        </div>
+
+        <div class="fd-labels">
+          <label for="labelsInput" class="fd-field-label" data-i18n="labelsLabel">Etichette candidate (separate da virgola)</label>
+          <textarea id="labelsInput" rows="2" spellcheck="false" autocomplete="off" aria-describedby="labelsHint"></textarea>
+          <p id="labelsHint" class="fd-hint" data-i18n="labelsHint">Scrivi le etichette in inglese per risultati CLIP migliori. Max 24.</p>
+          <div class="fd-presets" id="labelPresets" role="group" aria-label="Preset rapidi" data-i18n-aria="presetsLabel"></div>
+        </div>
+
+        <div class="fd-actions">
+          <button id="analyzeBtn" class="fd-btn fd-btn--primary fd-btn--lg" type="button" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-scan"></use></svg>
+            <span id="analyzeLabel" data-i18n="analyzeBtn">Analizza capo</span>
+          </button>
+          <button id="retryModelBtn" class="fd-btn fd-btn--ghost hidden" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg><span data-i18n="retry">Riprova</span></button>
+        </div>
+
+        <div id="modelProgress" class="fd-progress hidden" role="status" aria-live="polite">
+          <div class="fd-progress__bar"><i id="modelProgressBar"></i></div>
+          <p id="modelProgressText" class="fd-progress__text"></p>
+        </div>
+
+        <div id="analyzeError" class="fd-alert hidden" role="alert">
+          <svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg>
+          <div class="fd-alert__body">
+            <b id="analyzeErrorTitle"></b>
+            <p id="analyzeErrorText"></p>
+          </div>
+          <button id="analyzeRetryBtn" class="fd-btn fd-btn--ghost sm" type="button"><span data-i18n="tryAgain">Riprova</span></button>
+        </div>
+      </section>
+
+      <section class="fd-panel fd-panel--results glass" aria-live="polite" aria-label="Risultati">
+        <div id="resultEmpty" class="fd-empty">
+          <span class="fd-empty__icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-palette"></use></svg></span>
+          <h2 data-i18n="resultEmptyTitle">Il tuo scan di stile apparirà qui</h2>
+          <p data-i18n="resultEmptyHint">Aggiungi una foto e premi “Analizza capo”. Otterrai categorie, confidenza, palette e abbinamenti al catalogo demo.</p>
+        </div>
+        <div id="resultContent" class="hidden">
+          <header class="fd-result-head">
+            <p class="fd-kicker"><span class="fd-kicker__dot" aria-hidden="true"></span><span id="resultKicker">Scan di stile</span></p>
+            <h2 id="resultTitle"></h2>
+            <div class="fd-result-score">
+              <span id="resultScore" class="fd-result-score__num"></span>
+              <span id="resultConfidence" class="fd-tier"></span>
+            </div>
+            <div class="fd-bar fd-bar--lg"><i id="resultBar"></i></div>
+            <p id="resultLowHint" class="fd-hint fd-hint--warn hidden"></p>
+          </header>
+          <div class="fd-section">
+            <h3 data-i18n="alternatives">Alternative</h3>
+            <div id="resultList" class="fd-rank"></div>
+          </div>
+          <div class="fd-section" id="paletteSection">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-palette"></use></svg><span data-i18n="paletteTitle">Palette colori</span></h3>
+            <div id="paletteList" class="fd-palette"></div>
+            <p class="fd-hint" data-i18n="paletteHint">Stimata dai pixel della foto con cluster ispirati allo spazio LAB — approssimativa.</p>
+          </div>
+          <div class="fd-section" id="productSection">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-tag"></use></svg><span data-i18n="productsTitle">Abbinamenti catalogo demo</span></h3>
+            <div id="productList" class="fd-products"></div>
+            <p class="fd-hint" data-i18n="productsHint">Similarità zero-shot sul catalogo demo locale. Non è disponibilità reale di un negozio.</p>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <div id="output" class="panel results" style="margin-top:12px">
-      <div class="muted">Risultati</div>
-      <div id="resultsList"></div>
+    <section class="fd-history glass no-refract" aria-labelledby="historyTitle">
+      <div class="fd-history__head">
+        <div>
+          <h2 id="historyTitle"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg><span data-i18n="historyTitle">Cronologia scan</span></h2>
+          <span id="historyCount" class="fd-history__count"></span>
+        </div>
+        <button id="clearHistory" class="fd-btn fd-btn--ghost sm" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="clear">Svuota</span></button>
+      </div>
+      <div id="historyList" class="fd-history__list"></div>
+    </section>
+
+    <footer class="fd-footer">
+      <span><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> <span data-i18n="footerNote">Visione locale · nessun upload · nessun tracking</span></span>
+      <span aria-hidden="true">·</span>
+      <span data-i18n="footerSource">CLIP ViT-B/32 (MIT) via Transformers.js · Blender Atelier Prism</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="fd-toast" role="status" aria-live="polite"></div>
+
+  <dialog id="modal" class="fd-modal" aria-labelledby="modalTitle">
+    <div class="fd-modal__box glass">
+      <h2 id="modalTitle"></h2>
+      <p id="modalBody"></p>
+      <div class="fd-modal__actions">
+        <button class="fd-btn fd-btn--ghost" id="modalCancel" type="button">Annulla</button>
+        <button class="fd-btn fd-btn--danger" id="modalConfirm" type="button">Conferma</button>
+      </div>
     </div>
-  </div>
+  </dialog>
 
   <script>
-    // Configuration
-    const hfModelZeroShot = 'joeddav/clip-vit-base-patch32'; // zero-shot CLIP
-    const hfModelCaption = 'Salesforce/blip-image-captioning-base';
-
-    // Example product catalog (small demo). Replace with your own catalog/images.
-    const productCatalog = [
-      { id: 'p1', name: 'White Sneakers', desc: 'white casual sneakers', img: 'https://images.unsplash.com/photo-1528701800484-1c4f9d8c9b8a?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=1' },
-      { id: 'p2', name: 'Black Leather Boots', desc: 'black ankle boots', img: 'https://images.unsplash.com/photo-1585386959984-a4155220b2d6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=2' },
-      { id: 'p3', name: 'Red Dress', desc: 'red evening dress', img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3' },
-      { id: 'p4', name: 'Blue Jeans', desc: 'denim jeans', img: 'https://images.unsplash.com/photo-1530845640176-38d6b7f3ca1b?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=4' },
-      { id: 'p5', name: 'Brown Leather Jacket', desc: 'brown leather jacket', img: 'https://images.unsplash.com/photo-1520975910845-6f0d7d2b2fb3?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=5' },
-      { id: 'p6', name: 'Black Heels', desc: 'black high heels', img: 'https://images.unsplash.com/photo-1503342452485-86f7f4f1281b?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=6' }
-    ];
-
-    // render product previews
-    const productsContainer = document.createElement('div'); productsContainer.style.marginTop='10px';
-    productsContainer.innerHTML = '<div class="muted">Catalogo demo</div>';
-    const prodGrid = document.createElement('div'); prodGrid.style.display='flex'; prodGrid.style.gap='8px'; prodGrid.style.flexWrap='wrap'; prodGrid.style.marginTop='8px';
-    productCatalog.forEach(p=>{ const el = document.createElement('div'); el.style.width='120px'; el.style.fontSize='0.85rem'; el.style.color='#dfefff'; el.innerHTML = `<div style="height:80px;overflow:hidden;border-radius:6px;border:1px solid rgba(255,255,255,0.03)"><img src="${p.img}" style="width:100%;height:100%;object-fit:cover"></div><div style="margin-top:6px">${p.name}</div>`; prodGrid.appendChild(el); });
-    productsContainer.appendChild(prodGrid);
-    document.getElementById('output').appendChild(productsContainer);
-
-    // Elements
-    const fileInput = document.getElementById('fileInput');
-    const preview = document.getElementById('preview');
-    const analyzeBtn = document.getElementById('analyzeBtn');
-    const captionBtn = document.getElementById('captionBtn');
-    const resultsList = document.getElementById('resultsList');
-    const hfTokenInput = document.getElementById('hfToken');
-    const saveTokenBtn = document.getElementById('saveToken');
-
-    // load saved token (sessionStorage: token non persiste oltre la scheda)
-    const saved = sessionStorage.getItem('hf_token');
-    if(saved) hfTokenInput.value = saved;
-
-    saveTokenBtn.addEventListener('click', ()=>{ sessionStorage.setItem('hf_token', hfTokenInput.value); alert('Token salvato in sessionStorage (solo per questa scheda).'); });
-
-    let lastDataUrl = null;
-    fileInput.addEventListener('change', async (e)=>{
-      const f = e.target.files && e.target.files[0];
-      if(!f) return; const reader=new FileReader(); reader.onload = ()=>{ lastDataUrl = reader.result; showPreview(lastDataUrl); }; reader.readAsDataURL(f);
-    });
-
-    function showPreview(dataUrl){ preview.innerHTML=''; const img = document.createElement('img'); img.src=dataUrl; img.style.maxWidth='100%'; img.style.maxHeight='100%'; preview.appendChild(img); }
-
-    function getToken(){ const t = hfTokenInput.value || sessionStorage.getItem('hf_token'); if(!t) { alert('Inserisci il token Hugging Face'); throw new Error('no token'); } return t; }
-
-    async function callHfModel(model, body){ const token = getToken(); const res = await fetch('https://api-inference.huggingface.co/models/' + model, { method:'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if(!res.ok){ const txt = await res.text(); throw new Error('HF error: '+res.status+' '+txt); } return res.json(); }
-
-    analyzeBtn.addEventListener('click', async ()=>{
-      try{
-        if(!lastDataUrl) return alert('Carica una immagine prima');
-        resultsList.innerHTML = '<div class="muted">Chiamando modello CLIP per zero-shot classification…</div>';
-        const candidateLabels = document.getElementById('labels').value.split(',').map(s=>s.trim()).filter(Boolean);
-        const body = { inputs: lastDataUrl, parameters: { candidate_labels: candidateLabels, hypothesis_template: 'This is a photo of a {}.' } };
-        const json = await callHfModel(hfModelZeroShot, body);
-        renderResults(json);
-      }catch(err){ resultsList.innerHTML = '<div style="color:salmon">Errore: '+escapeHtml(err.message)+'</div>'; }
-    });
-
-    // Product search: use zero-shot CLIP over product labels (name + desc) to rank catalog
-    const searchProductsBtn = document.getElementById('searchProductsBtn');
-    searchProductsBtn.addEventListener('click', async ()=>{
-      try{
-        if(!lastDataUrl) return alert('Carica una immagine prima');
-        resultsList.innerHTML = '<div class="muted">Product search: calling CLIP zero-shot…</div>';
-        // build candidate labels from catalog
-        const candidateLabels = productCatalog.map(p=>`${p.name} ${p.desc}`);
-        const body = { inputs: lastDataUrl, parameters: { candidate_labels: candidateLabels, hypothesis_template: 'This is a photo of {}.' } };
-        const json = await callHfModel(hfModelZeroShot, body);
-        // json.labels contains labels (strings) matching candidateLabels; json.scores aligns
-        resultsList.innerHTML = '';
-        if(json.labels && Array.isArray(json.labels)){
-          const scores = json.scores || [];
-          // create mapping label->score
-          const map = new Map();
-          json.labels.forEach((lab,i)=> map.set(lab, scores[i]||0));
-          // map back to products
-          const ranked = productCatalog.map(p=>({product:p, score: map.get(`${p.name} ${p.desc}`) || 0})).sort((a,b)=>b.score-a.score);
-          // show top 4
-          const out = document.createElement('div'); out.style.display='flex'; out.style.gap='12px'; out.style.flexWrap='wrap';
-          ranked.slice(0,4).forEach(r=>{
-            const d = document.createElement('div'); d.style.width='160px'; d.className='panel'; d.style.padding='8px'; d.innerHTML = `<div style="height:100px;overflow:hidden;border-radius:6px"><img src="${escapeHtml(r.product.img)}" style="width:100%;height:100%;object-fit:cover" alt="${escapeHtml(r.product.name)}"></div><div style="margin-top:6px"><strong>${escapeHtml(r.product.name)}</strong><div class="muted" style="font-size:0.9rem">${Math.round(r.score*100)}%</div></div>`;
-            out.appendChild(d);
-          });
-          resultsList.appendChild(out);
-        } else {
-          resultsList.innerHTML = 'No results: ' + escapeHtml(JSON.stringify(json));
-        }
-      }catch(err){ resultsList.innerHTML = '<div style="color:salmon">Error: '+escapeHtml(err.message)+'</div>'; }
-    });
-
-    captionBtn.addEventListener('click', async ()=>{
-      try{
-        if(!lastDataUrl) return alert('Carica una immagine prima');
-        resultsList.innerHTML = '<div class="muted">Chiamando modello di captioning (BLIP)…</div>';
-        const body = { inputs: lastDataUrl };
-        const json = await callHfModel(hfModelCaption, body);
-        // typically returns [{generated_text: '...'}] or {generated_text:'...'}
-        let caption = '';
-        if(Array.isArray(json) && json[0] && json[0].generated_text) caption = json[0].generated_text;
-        else if(json.generated_text) caption = json.generated_text;
-        else caption = JSON.stringify(json);
-        resultsList.innerHTML = '<div><strong>Caption:</strong> ' + escapeHtml(caption) + '</div>';
-      }catch(err){ resultsList.innerHTML = '<div style="color:salmon">Errore: '+escapeHtml(err.message)+'</div>'; }
-    });
-
-    function renderResults(json){
-      // CLIP zero-shot usually returns {labels: [...], scores:[...]} or {labels:[{label,score}]}
-      resultsList.innerHTML = '';
-      if(json.error){ resultsList.innerHTML = '<div style="color:salmon">Model error: '+escapeHtml(json.error)+'</div>'; return; }
-      if(json.labels && Array.isArray(json.labels)){
-        if(typeof json.labels[0] === 'string'){
-          // labels + scores array
-          const scores = json.scores || [];
-          json.labels.forEach((lab,i)=>{ const s = scores[i]||0; appendLabel(lab,s); });
-        } else {
-          // array of {label,score}
-          json.labels.forEach(item=>{ appendLabel(item.label,item.score); });
-        }
-      } else if(Array.isArray(json)){
-        // some models return [{label,score},...]
-        json.forEach(item=>{ if(item.label) appendLabel(item.label,item.score||0); });
-      } else {
-        resultsList.textContent = JSON.stringify(json,null,2);
-      }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
     }
-
-    function appendLabel(label,score){ const d = document.createElement('div'); d.className='label'; d.innerHTML = '<div>'+escapeHtml(label)+'</div><div style="opacity:0.9">'+(Math.round(score*100)+'%')+'</div>'; resultsList.appendChild(d); }
-
-    function escapeHtml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   </script>
-    <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})</script>
+  <script type="module" src="js/main.js"></script>
+  <script src="../_shared/shell.js" defer></script>
 </body>
-<script src="../../top_buttons.js"></script>
 </html>
