@@ -6,9 +6,20 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export const mixP = (p, q, t) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 
+/** First pixel (reading order) of the biggest connected part; a stray hanger hook must not be mistaken for the garment. */
+function largest(mask, w, h) {
+  const seen = new Uint8Array(mask.length), st = new Int32Array(mask.length); let best = -1, size = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i] || seen[i]) continue; let n = 0, top = 0; st[top++] = i; seen[i] = 1;
+    while (top) { const p = st[--top], x = p % w; n++; if (x > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; st[top++] = p - 1; } if (x < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; st[top++] = p + 1; } if (p >= w && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; st[top++] = p - w; } if (p + w < mask.length && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; st[top++] = p + w; } }
+    if (n > size) { size = n; best = i; }
+  }
+  return best;
+}
+
 /** Outer contour of the largest blob (Moore tracing), clockwise on screen, from its topmost pixel. */
 export function contour(mask, w, h) {
-  let s = -1; for (let i = 0; i < mask.length && s < 0; i++) if (mask[i]) s = i;
+  let s = largest(mask, w, h);
   if (s < 0) return [];
   const N = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x];
   const out = [], x0 = s % w, y0 = (s - x0) / w; let x = x0, y = y0, d = 7;
@@ -42,8 +53,9 @@ export function runAt(mask, w, h, y, cx) {
 export function readTop(mask, w, h) {
   const C = contour(mask, w, h), B = bounds(C), n = C.length; if (n < 20) return null;
   // hem corners: extreme along the diagonals, but only in the central part (sleeves may hang lower)
-  const out = { box: B }, side = {}, cx0 = B.x0 + B.w / 2, scoreHem = (s) => argmax(C, (p) => (p.y > B.y0 + B.h * 0.55 ? p.y * 1.0 + s * p.x * 0.8 : -1e9));
-  let mid = cx0; { const r = runAt(mask, w, h, B.y0 + B.h * 0.5, cx0); if (r) mid = (r[0] + r[1]) / 2; }
+  const out = { box: B }, side = {}, cx0 = B.x0 + B.w / 2, scoreHem = (s) => argmax(C, (p) => (p.y > B.y0 + B.h * 0.55 && p.x >= hem0 && p.x <= hem1 ? p.y * 1.0 + s * p.x * 0.8 : -1e9));
+  let mid = cx0, hem0 = B.x0, hem1 = B.x1; { const r = runAt(mask, w, h, B.y0 + B.h * 0.5, cx0); if (r) mid = (r[0] + r[1]) / 2; }
+  { let y = B.y1; while (y > B.y0 && !mask[Math.round(y) * w + Math.round(mid)]) y--; const r = runAt(mask, w, h, y - (y - B.y0) * 0.05, mid); if (r) { const m = (r[1] - r[0]) * 0.05; hem0 = r[0] - m; hem1 = r[1] + m; } }
   for (const s of [-1, 1]) {
     // sleeve tip: farthest contour point from the chest centre on this side, above 80% of the height
     const heart = { x: mid, y: B.y0 + B.h * 0.12 }, tip = argmax(C, (p) => ((p.x - mid) * s > B.w * 0.1 && p.y < B.y0 + B.h * 0.9 ? Math.abs(p.x - mid) * 1.0 + 0.25 * dist(p, heart) : -1e9)), hem = scoreHem(s);

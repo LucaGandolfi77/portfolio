@@ -35,7 +35,7 @@ export function readGarment(tex, cat, sub = '') {
   }
   if (cat === 'bottom' || cat === 'skirt') return readBottom(mask, w, h, cat === 'bottom');
   const b = { x0: w, y0: h, x1: 0, y1: 0 }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x]) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = y; }
-  return b.x1 > b.x0 ? { box: { ...b, w: b.x1 - b.x0, h: b.y1 - b.y0 } } : null;
+  if (b.x1 <= b.x0) return null; const p = { box: { ...b, w: b.x1 - b.x0, h: b.y1 - b.y0 } }; if (cat === 'shoes') p.view = shoeView(tex, sub); return p;
 }
 
 const maskOf = (tex) => { if (!tex.mask) { const m = new Uint8Array(tex.w * tex.h); for (let i = 0; i < m.length; i++) m[i] = tex.d[i * 4 + 3] > 127 ? 1 : 0; tex.mask = m; } return tex.mask; };
@@ -73,19 +73,20 @@ const smooth = (a, r) => a.map((_, i) => { let s = 0, c = 0; for (let k = -r; k 
  * adj (all relative, so they survive a change of avatar): dx, dy in cm; wide, long, sleeve as factors; rot in radians.
  */
 export function wear(tex, cat, p, body, out, adj = {}, sub = '') {
-  const dst = image(out.w, out.h), q = out.q, A = { dx: 0, dy: 0, wide: 1, long: 1, sleeve: 1, rot: 0, ...adj };
+  const dst = image(out.w, out.h), q = out.q, A = { dx: 0, dy: 0, wide: 1, long: 1, sleeve: 1, rot: 0, open: 0, ...adj };
   const X = (x) => (x + A.dx + VIEW.w / 2) * q, Y = (y) => (VIEW.h - y - A.dy) * q, V = (x, y, u, v, k) => ({ x: X(x), y: Y(y), u, v, k });
   if (!p) return dst;
   if (cat === 'top' || cat === 'outer' || cat === 'dress') wearTop(dst, tex, cat, p, body, V, A, sub);
   else if (cat === 'bottom' || cat === 'skirt') wearBottom(dst, tex, cat, p, body, V, A);
-  else if (cat === 'shoes') wearShoes(dst, tex, p, body, V, A, sub);
+  else if (cat === 'shoes') wearShoes(dst, tex, p, body, V, A);
   else wearThing(dst, tex, cat, p, body, V, A, sub);
   return dst;
 }
 
 function wearTop(dst, tex0, cat, p, body, V, A, sub) {
   const { L } = body, mask = maskOf(tex0), tex = openNeck(tex0, p), { w, h } = tex, ease = EASE[sub === 'knit' ? 'knit' : cat] ?? 0.1, lift = cat === 'outer' ? 1.1 : 0.45;
-  const flat = p.pitR.x - p.pitL.x, chest = body.torso(L.armpit - 2), sx = ((2 * chest * (1 + ease)) / flat) * A.wide, sy = ((2 * chest * (1 + ease)) / flat / 0.8) * A.long;
+  // width follows the body; length follows its height, because larger sizes grow wide much faster than long
+  const flat = p.pitR.x - p.pitL.x, chest = body.torso(L.armpit - 2), sx = ((2 * chest * (1 + ease)) / flat) * A.wide, std = 0.3 * chest + 0.7 * 0.087 * L.h, sy = ((2 * std * (1 + ease)) / flat / 0.8) * A.long;
   const S = (s) => (s < 0 ? 'L' : 'R'), tipX = L.sh * (p.sleeves ? 0.93 : clamp((p.shoR.x - p.shoL.x) / flat / 0.92, 0.45, 1)) + (cat === 'outer' ? 1 : 0.2), tip = (s) => ({ x: s * tipX, y: body.topAt(Math.min(tipX, L.sh - 1.2)) + lift - 0.2 });
   const pitY = Math.min(L.armpit - 0.5, tip(1).y - ((p.pitL.y + p.pitR.y - p.shoL.y - p.shoR.y) / 2) * sy * 0.9), pitX = Math.max(chest + 0.5, (flat * sx) / 2);
   const hemS = (p.hemL.y + p.hemR.y) / 2, pitS = (p.pitL.y + p.pitR.y) / 2, hemY = Math.max(4, pitY - (hemS - pitS) * sy);
@@ -94,22 +95,26 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1), y = lerp(pitS + 1, hemS + 1, t), r = runAt(mask, w, h, Math.min(y, h - 2), p.mid) || [p.pitL.x, p.pitR.x]; let a = r[0], b = r[1];
     const la = lerp(p.pitL.x, p.hemL.x, t), lb = lerp(p.pitR.x, p.hemR.x, t), slack = flat * 0.16; if (a < la - slack && t < 0.75) a = la; if (b > lb + slack && t < 0.75) b = lb; src.push([a, b, y]);
-    const by = lerp(pitY, hemY, t), under = by < L.crotch ? Math.max(body.leg(by)[0], 0) : body.torso(by); half.push(Math.max(((b - a) / 2) * sx, under + (cat === 'outer' ? 1.4 : 0.55)));
+    const by = lerp(pitY, hemY, t), under = by < L.crotch ? Math.max(body.leg(by)[0], 0) : body.torso(by); half.push(Math.max((flat / 2) * sx + ((b - a - flat) / 2) * sy * 0.8 * (A.wide / A.long), under + (cat === 'outer' ? 1.4 : 0.55)));
   }
-  const H = smooth(half, 3), cols = 25, G = [], topN = 12, sT = tip(-1), hemDip = 1.1; let rows = 0;
+  const H = smooth(half, 3), topN = 12, sT = tip(-1), hemDip = 1.1, sheets = A.open > 0.02 ? [-1, 1] : [0], torso = image(dst.w, dst.h); // an open jacket is two halves
+  for (const side of sheets) {
+  const cols = side ? 14 : 25, G = []; let rows = 0; const at = (c) => (side ? side * (c / (cols - 1)) : (c / (cols - 1)) * 2 - 1), move = (u, k) => (side ? side * (A.open * 0.42 * k + (1 - A.open * 0.42 * k) * Math.abs(u)) : u);
   for (let i = 0; i < topN; i++, rows++) for (let c = 0; c < cols; c++) { // shoulders: top edge -> armpit line
-    const u = (c / (cols - 1)) * 2 - 1, t = i / (topN - 1), s = u < 0 ? -1 : 1, a = Math.abs(u), sho = p[`sho${S(s)}`], pit = p[`pit${S(s)}`];
-    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = pit.y, tx = u * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6);
-    const flatTop = lerp(ty, sT.y, a ** 6); G.push(V(lerp(tx, u * pitX, ss(t)), lerp(flatTop, pitY, t), lerp(xt, xb, t), lerp(yt - 1.5 * (1 - t), yb, t), lerp(1.03 - 0.03 * u, round(u, 0.30), t ** 3)));
+    const u = at(c), t = i / (topN - 1), s = (side || u) < 0 ? -1 : 1, a = Math.abs(u), U = move(u, 0.25 + 0.75 * t), sho = p[`sho${S(s)}`], pit = p[`pit${S(s)}`];
+    const xt = lerp(p.mid, sho.x, a), xb = lerp(p.mid, pit.x, a), yt = a > 0.985 ? sho.y : topRow(mask, w, h, xt), yb = pit.y, tx = U * tipX, edge = Math.max(L.neck + 0.6, 1), ty = Math.min(body.topAt(clamp(Math.abs(tx), edge, L.sh - 1.2)) + lift, L.neckBase + 1.6);
+    const flatTop = lerp(ty, sT.y, a ** 6); G.push(V(lerp(tx, U * pitX, ss(t)), lerp(flatTop, pitY, t), lerp(xt, xb, t), lerp(yt - 1.5 * (1 - t), yb, t), lerp(1.03 - 0.03 * u, round(u, 0.30), t ** 3)));
   }
   for (let i = 1; i < N; i++, rows++) for (let c = 0; c < cols; c++) {
-    const u = (c / (cols - 1)) * 2 - 1, t = i / (N - 1), [a, b, y] = src[i], over = 1.012; G.push(V(u * lerp(pitX, H[i], ss(t * 5)), lerp(pitY, hemY, t) - hemDip * (1 - u * u) * t, (a + b) / 2 + (u * (b - a) * over) / 2, y, round(u, 0.30)));
+    const u = at(c), t = i / (N - 1), [a, b, y] = src[i], over = 1.012; G.push(V(move(u, 1 + 0.25 * t) * lerp(pitX, H[i], ss(t * 5)), lerp(pitY, hemY, t) - hemDip * (1 - u * u) * t, (a + b) / 2 + (u * (b - a) * over) / 2, y, round(u, 0.30)));
+  }
+  drawGrid(torso, tex, G, rows, cols);
   }
   if (p.sleeves) {
     const C = contour(mask, w, h), M = 34, K = 9, arm = [L.joint, L.elbow, L.wrist, L.hand].map(([x, y]) => ({ x, y })), seg = [0]; for (let i = 1; i < 4; i++) seg.push(seg[i - 1] + Math.hypot(arm[i].x - arm[i - 1].x, arm[i].y - arm[i - 1].y));
     const at = (l) => { let i = 0; while (i < 2 && l > seg[i + 1]) i++; const t = (l - seg[i]) / (seg[i + 1] - seg[i]), a = arm[i], b = arm[i + 1], n = Math.hypot(b.x - a.x, b.y - a.y); return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), nx: (a.y - b.y) / n, ny: (b.x - a.x) / n }; };
     for (const s of [-1, 1]) {
-      const k = S(s), O = resample(arc(C, p[`sho${k}`], p[`cuo${k}`]), M), I = resample(arc(C, p[`pit${k}`], p[`cui${k}`]), M); let len = ((O.len * 0.62 + I.len * 0.38) * sy); if (len > seg[2] * 0.72 && len < seg[2] * 1.35) len = seg[2] * 1.03; len = clamp(len * A.sleeve, 3, seg[3] * 0.93);
+      const k = S(s), O = resample(arc(C, p[`sho${k}`], p[`cuo${k}`]), M), I = resample(arc(C, p[`pit${k}`], p[`cui${k}`]), M); let len = ((O.len * 0.62 + I.len * 0.38) * sy); if (len > seg[2] * 0.62 && len < seg[2] * 1.35) len = seg[2] * 1.03; len = clamp(len * A.sleeve, 3, seg[3] * 0.93);
       const pitP = { x: s * pitX, y: pitY }, tp = tip(s), g = [], hw = []; for (let i = 0; i < M; i++) { const l = (i / (M - 1)) * len, r = l < seg[1] ? lerp(L.armR, L.armR * 0.80, l / seg[1]) : lerp(L.armR * 0.80, L.wristR, (l - seg[1]) / (seg[2] - seg[1])); hw.push(Math.max(r + (cat === 'outer' ? 1.3 : 0.6), Math.min(r * 2.1, (Math.hypot(O[i].x - I[i].x, O[i].y - I[i].y) / 2) * sx * 0.88))); }
       const W = smooth(hw, 3);
       for (let i = 0; i < M; i++) {
@@ -120,15 +125,28 @@ function wearTop(dst, tex0, cat, p, body, V, A, sub) {
       drawGrid(dst, tex, g, M, K);
     }
   }
-  const torso = image(dst.w, dst.h); drawGrid(torso, tex, G, rows, cols); for (let i = 0; i < dst.d.length; i += 4) { const a = torso.d[i + 3]; if (!a) continue; const f = a / 255, b = (dst.d[i + 3] / 255) * (1 - f), t = f + b; for (let c = 0; c < 3; c++) dst.d[i + c] = (torso.d[i + c] * f + dst.d[i + c] * b) / t; dst.d[i + 3] = t * 255; }
+  for (let i = 0; i < dst.d.length; i += 4) { const a = torso.d[i + 3]; if (!a) continue; const f = a / 255, b = (dst.d[i + 3] / 255) * (1 - f), t = f + b; for (let c = 0; c < 3; c++) dst.d[i + c] = (torso.d[i + c] * f + dst.d[i + c] * b) / t; dst.d[i + 3] = t * 255; }
+  if (p.sleeves) coverShoulders(dst, body, V, A, pitY - 1, L.sh * 0.6);
+}
+
+/** Where the round of the shoulder still shows past the cloth, the cloth is continued over it (mirrored from its own edge). */
+function coverShoulders(dst, body, V, A, low, from) {
+  const { w, h, d } = dst, q = w / VIEW.w, { L } = body, cx = V(0, 0, 0, 0).x, y0 = Math.max(0, Math.floor((VIEW.h - L.shoulder - 6) * q)), y1 = Math.min(h - 1, Math.ceil((VIEW.h - low) * q));
+  for (let y = y0; y <= y1; y++) for (const s of [-1, 1]) {
+    let edge = -1; const cm = VIEW.h - y / q; for (let k = Math.round(from * q); k < (L.sh + 7) * q; k++) {
+      const x = Math.round(cx + s * k), i = (y * w + x) * 4; if (x < 0 || x >= w) break; if (d[i + 3] > 200) { edge = k; continue; } if (edge < 0) continue;
+      const X = s * k / q, on = body.on(X, cm) || body.on(X - s * 0.4, cm); if (!on) continue; const r = Math.max(0, edge - 3 - (k - edge)), j = (y * w + Math.round(cx + s * r)) * 4; if (d[j + 3] < 200) continue; const f = 0.97 - 0.1 * Math.min(1, (k - edge) / (2.5 * q));
+      d[i] = d[j] * f; d[i + 1] = d[j + 1] * f; d[i + 2] = d[j + 2] * f; d[i + 3] = 255;
+    }
+  }
 }
 
 function wearBottom(dst, tex, cat, p, body, V, A) {
   const { L } = body, mask = maskOf(tex), { w, h } = tex, skirt = cat === 'skirt' || !p.legs, waistY = lerp(L.waist, L.hip, skirt ? 0.12 : 0.24), waS = (p.waL.y + p.waR.y) / 2, heS = (p.heL.y + p.heR.y) / 2;
-  const ref = skirt ? p.waR.x - p.waL.x : (() => { const r = runAt(mask, w, h, lerp(waS, p.cro.y, 0.8), p.mid); return r[1] - r[0]; })(), bodyRef = skirt ? body.torso(waistY) + 0.3 : body.torso(L.hip), base = (2 * bodyRef * (1 + EASE[cat])) / ref, sx = base * A.wide, sy = (base / 0.8) * A.long, N = 56;
+  const ref = skirt ? p.waR.x - p.waL.x : (() => { const r = runAt(mask, w, h, lerp(waS, p.cro.y, 0.8), p.mid); return r[1] - r[0]; })(), bodyRef = skirt ? body.torso(waistY) + 0.3 : body.torso(L.hip), base = (2 * bodyRef * (1 + EASE[cat])) / ref, sx = base * A.wide, std = (2 * (0.3 * bodyRef + 0.7 * (skirt ? 0.079 : 0.095) * L.h) * (1 + EASE[cat])) / ref, sy = (std / 0.8) * A.long, N = 56;
   if (skirt) {
     const G = [], cols = 25, half = [], src = []; const hemY = Math.max(5, waistY - (heS - waS) * sy);
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = lerp(waS + 1, heS + 1, t), r = runAt(mask, w, h, Math.min(y, h - 2), p.mid) || [p.waL.x, p.waR.x], by = lerp(waistY, hemY, t); src.push([...r, y]); half.push(Math.max(((r[1] - r[0]) / 2) * sx, (by < L.crotch ? body.leg(by)[0] : body.torso(by)) + 0.5)); }
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = lerp(waS + 1, heS + 1, t), r = runAt(mask, w, h, Math.min(y, h - 2), p.mid) || [p.waL.x, p.waR.x], by = lerp(waistY, hemY, t); src.push([...r, y]); half.push(Math.max((ref / 2) * sx + ((r[1] - r[0] - ref) / 2) * std * A.wide, (by < L.crotch ? body.leg(by)[0] : body.torso(by)) + 0.5)); }
     const H = smooth(half, 3); for (let i = 0; i < N; i++) for (let c = 0; c < cols; c++) { const u = (c / (cols - 1)) * 2 - 1, t = i / (N - 1), [a, b, y] = src[i]; G.push(V(u * H[i], lerp(waistY, hemY, t) + 0.6 * u * u * (1 - t) - 1.6 * (1 - u * u) * t, (a + b) / 2 + (u * (b - a) * 1.012) / 2, y, round(u, 0.28))); }
     drawGrid(dst, tex, G, N, cols); return;
   }
@@ -157,15 +175,26 @@ function blobs(tex) { // the two shoes of a pair, left first; or one
   const big = out.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 2); if (big.length === 2 && big[1].w * big[1].h < big[0].w * big[0].h * 0.45) big.pop(); return big.sort((a, b) => a.x0 - b.x0);
 }
 
-function wearShoes(dst, tex, p, body, V, A, sub) {
-  const { L } = body; let B = blobs(tex); if (!B.length) return; let one = B.length === 1;
-  if (one && B[0].w > B[0].h * 0.8 && B[0].w < B[0].h * 1.25 && sub !== 'side') { const b = B[0], m = b.x0 + b.w / 2; B = [{ ...b, x1: m, w: b.w / 2 }, { ...b, x0: m, w: b.w / 2 }]; one = false; }
-  const side = sub === 'side' || (sub !== 'top' && B[0].w > B[0].h * 1.15 || (sub !== 'top' && one && B[0].h < B[0].w * 1.6));
+/** How the shoes were photographed: from above (a pair, or one shoe) or from the side, and where the toes point. */
+export function shoeView(tex, sub = '') {
+  const { w, h } = tex, m = maskOf(tex); let B = blobs(tex); if (!B.length) return null; const b = B[0];
+  if (B.length === 1 && sub !== 'side' && b.w > b.h * 0.7) { // two shoes touching look like one mirrored shape
+    let hit = 0, all = 0; for (let y = b.y0; y <= b.y1; y += 2) for (let x = 0; x < b.w / 2; x += 2) { const p = m[y * w + b.x0 + x], q = m[y * w + b.x1 - x]; hit += p & q; all += p | q; }
+    if (sub === 'top' || (hit / all > 0.86 && b.w < b.h * 1.3)) { const c = b.x0 + b.w / 2; B = [{ ...b, x1: c, w: b.w / 2 }, { ...b, x0: c, w: b.w / 2 }]; }
+  }
+  const side = sub === 'side' || (sub !== 'top' && B[0].w > B[0].h * (B.length === 1 ? 0.62 : 1.1)), tall = (x0, x1) => { let s = 0, n = 0; for (let x = Math.round(x0); x < x1; x += 2) { let y = b.y0; while (y < b.y1 && !m[y * w + x]) y++; s += b.y1 - y; n++; } return s / n; };
+  return { boxes: B, side, left: side && tall(b.x0, b.x0 + b.w * 0.3) < tall(b.x1 - b.w * 0.3, b.x1) }; // left: toes point left
+}
+/** Height in cm above the floor line up to which side-view shoes cover the leg. */
+export const shoeTop = (p, L, A = {}) => { const b = p.view.boxes[0]; return 6.2 + ((19.5 * (A.wide || 1) * L.h) / 170 / b.w) * b.h * (A.long || 1); };
+
+function wearShoes(dst, tex, p, body, V, A) {
+  const { L } = body, { boxes: B, side, left } = p.view || {}; if (!B) return; const one = B.length === 1;
   for (const s of [-1, 1]) {
     const b = one ? B[0] : B[s < 0 ? 0 : 1], G = [], n = 14, m = 10, ax = L.ank[0], fw = (L.toe[0] - L.heel[0]);
     if (side) { // seen from the side: toes outwards
       const len = 19.5 * A.wide * (L.h / 170), k = len / b.w, hgt = b.h * k * A.long, back = ax - 5.2 * (L.h / 170);
-      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const e = j / (m - 1), t = i / (n - 1); G.push(V(s * (back + e * len), 6.2 + (1 - t) * hgt - 1.2 * e * t, lerp(b.x0, b.x1, sub === 'side-l' ? 1 - e : e), lerp(b.y0 - 1, b.y1 + 1, t), 1 - 0.1 * (1 - e))); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const e = j / (m - 1), t = i / (n - 1); G.push(V(s * (back + e * len), 6.2 + (1 - t) * hgt - 1.2 * e * t, lerp(b.x0, b.x1, left ? 1 - e : e), lerp(b.y0 - 1, b.y1 + 1, t), 1 - 0.1 * (1 - e))); }
     } else { // seen from above, toes up in the photo: turn them towards us
       const wd = 11.8 * A.wide * (L.h / 170), len = Math.min(16.5, (b.h / b.w) * 11 * 0.56) * A.long * (L.h / 170), top = L.ankle + 1.2;
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const e = j / (m - 1), t = i / (n - 1), persp = 0.86 + 0.2 * t, cx = ax - 0.3 + fw * 0.42 * t; G.push(V(s * (cx + (e - 0.5) * wd * persp), top - len * t, lerp(b.x0 - 1, b.x1 + 1, s < 0 ? e : 1 - e), lerp(b.y1 + 1, b.y0 - 1, t), 1.02 - 0.12 * (1 - t))); }

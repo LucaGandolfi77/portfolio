@@ -80,7 +80,9 @@ function underlayer(L, body, grey) {
   const shape = canvasLayer((g) => {
     const W = (y) => body.torso(y) + 1.2, arm = L.armpit - 1; g.fillStyle = '#fff'; g.beginPath();
     g.moveTo(-L.sh * 0.62, L.shoulder + 4); g.lineTo(-L.sh * 0.42, L.shoulder + 5); g.quadraticCurveTo(-L.sh * 0.36, L.chest + 4.5, 0, L.chest + 4); g.quadraticCurveTo(L.sh * 0.36, L.chest + 4.5, L.sh * 0.42, L.shoulder + 5); g.lineTo(L.sh * 0.62, L.shoulder + 4); g.quadraticCurveTo(L.sh * 0.6, arm + 3, W(arm), arm - 2);
-    for (let y = arm - 3; y > L.crotch - 9; y -= 3) g.lineTo((y < L.crotch + 2 ? body.leg(Math.min(y, L.crotch - 1))[0] : body.torso(y)) + 1, y); g.lineTo(L.hip, L.crotch - 9); g.lineTo(-W(L.hip) - 2, L.crotch - 9); for (let y = L.crotch - 9; y < arm - 2; y += 3) g.lineTo(-((y < L.crotch + 2 ? body.leg(Math.min(y, L.crotch - 1))[0] : body.torso(y)) + 1), y); g.quadraticCurveTo(-L.sh * 0.6, arm + 3, -L.sh * 0.62, L.shoulder + 4); g.fill();
+    const low = L.crotch - 9, edge = (y) => (y < L.crotch ? body.leg(y)[0] : body.torso(y)) + 0.9;
+    for (let y = arm - 3; y >= low; y -= 2) g.lineTo(edge(y), y); g.lineTo(edge(low), low); g.lineTo(-edge(low), low); for (let y = low; y <= arm - 3; y += 2) g.lineTo(-edge(y), y);
+    g.lineTo(-W(arm), arm - 2); g.quadraticCurveTo(-L.sh * 0.6, arm + 3, -L.sh * 0.62, L.shoulder + 4); g.fill();
     g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(200,195,190,1)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(-W(L.waist) - 2, L.waist - 5); g.lineTo(W(L.waist) + 2, L.waist - 5); g.stroke();
   });
   const o = image(grey.w, grey.h), col = [205, 197, 187]; for (let i = 0; i < o.d.length; i += 4) { const a = Math.min(shape.d[i + 3], grey.d[i + 3]); if (!a) continue; const k = (0.52 + 0.48 * Math.min(1.1, grey.d[i] / 158)) * (shape.d[i] / 255); for (let c = 0; c < 3; c++) o.d[i + c] = col[c] * k; o.d[i + 3] = a; } return o;

@@ -221,7 +221,7 @@ const covers = (big, small) => { let n = 0, t = 0; for (let i = 0; i < small.len
 export function wholeOf(first, all) {
   let best = first;
   for (let step = 0; step < 3; step++) {
-    const up = all.filter((c) => c.e.area > best.e.area * 1.12 && c.e.area < 0.8 && c.e.frame <= best.e.frame + 0.02 && c.sam > 0.7 && c.e.contrast > best.e.contrast * 0.6 && c.e.solid > 0.9 && covers(c.mask, best.mask) > 0.93).sort((a, b) => b.score - a.score)[0];
+    const up = all.filter((c) => c.kind !== 'colour' && c.e.area > best.e.area * 1.12 && c.e.area < 0.8 && c.e.frame <= best.e.frame + 0.02 && c.sam > 0.7 && c.e.contrast > best.e.contrast * 0.6 && c.e.solid > 0.9 && covers(c.mask, best.mask) > 0.93).sort((a, b) => b.score - a.score)[0];
     if (!up || up.score < best.score - 0.22) break; best = up;
   }
   return best;
