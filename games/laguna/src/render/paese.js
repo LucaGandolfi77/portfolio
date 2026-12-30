@@ -18,7 +18,7 @@ const PIECES = {
   burcio: { at: [on('burcio2', 'w_burcio')] },
   fonte: { at: [on('fonte', 'w_fonte')] },
   torre: { at: [on('torre', 'w_torre')] },
-  cielo: { at: [['w_cielo', 0, W.ground(0, -3), -3, 0, 1]], lamps: [[-5, 2.6, -0.6, 3.4, 1], [-1.4, 2.4, 1.6, 3.4, 1], [2, 2.5, -2.6, 3.8, 1], [5.4, 2.8, 0.4, 3.4, 1]] }
+  cielo: { at: [['w_cielo', 0, W.ground(0, -3), -3, 0, 1]], lamps: [[-5, 2.6, -0.6, 2.2, 1], [-1.4, 2.4, 1.6, 2.6, 0], [2, 2.5, -2.6, 2.6, 0], [5.4, 2.8, 0.4, 2.2, 1]] }
 };
 const FRAME = { pozzo: [1, 1, 1], posta: [1.5, 1, 1], molo: [1.15, 0.8, 1.6], facciate: [1.2, 1, 0.9], nave: [1.3, 1.15, 1.2], portico: [1.7, 1, 0.8], burcio: [1.6, 0.9, 1.1], fonte: [1, 0.95, 1], torre: [1.45, 2.9, 1.65], cielo: [0.9, 1.2, 0.9] };
 

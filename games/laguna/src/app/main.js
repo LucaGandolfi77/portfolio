@@ -162,7 +162,7 @@ class Game {
     else if (e.state === 'put') U.toast(t('works.put', { y: U.mats(e.put) }));
     else if (e.state === 'full') this.queue.push(() => { A.play('knot'); U.toast(t('works.full', { x })); });
     else if (e.state === 'done') this.queue.push(() => { // seen where it stands, even from the bed
-      A.play('feast'); U.toast(t('works.ready', { x })); if (this.set.motion || this.edit || this.view.cine) return; const [bx, bz, h] = WORKS[e.id].build, y = Math.max(W.ground(bx, bz), this.sim.waterY) + h * 0.45, d = 6 + h * 1.5, a = { molo: 0.7, burcio: 0.5, nave: 0.9, torre: 0.5 }[e.id] || 0.35;
+      A.play('feast'); U.toast(t('works.ready', { x })); if (this.set.motion || this.edit || this.view.cine) return; const [bx, bz, h] = WORKS[e.id].build, y = Math.max(W.ground(bx, bz), this.sim.waterY) + h * 0.45, d = 6 + h * 1.5, a = { molo: 0.7, burcio: 0.5, nave: 0.9, torre: 0.5, facciate: -0.6 }[e.id] || 0.35;
       U.hud(false); this.fade(() => { const V = this.view; if (V.village?.[e.id]) V.village[e.id].pop = 0; V.cine = { t: 0, dur: 6, out: 1, sh: 0.02, keys: [[bx, bz, y, d * 1.25, 0.42, a - 0.25], [bx, bz, y, d, 0.3, a + 0.2]], done: () => { V.jump = true; U.hud(true); } }; });
     });
     this.save();
@@ -238,7 +238,7 @@ class Game {
     });
     c.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return; if (this.view.photo) { // one finger turns, two come closer and move
-        const o = pts.get(e.pointerId), V = this.view, two = pts.size === 2 && [...pts].find(([k]) => k !== e.pointerId)[1], dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); if (this.ui.busy) return;
+        const o = pts.get(e.pointerId), V = this.view, two = pts.size === 2 && [...pts].find(([k]) => k !== e.pointerId)[1], dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); if (this.ui.busy) return; $('#photo').classList.add('used');
         if (two) { const a = Math.hypot(o[0] - two[0], o[1] - two[1]), b = Math.hypot(e.clientX - two[0], e.clientY - two[1]); if (a > 8 && b > 8) V.photo.dist *= a / b; V.photoPan(dx / 2, dy / 2); } else if (pts.size === 1) { if (e.shiftKey) V.photoPan(dx, dy); else V.photoDrag(dx, dy); } return; }
       pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; this.view.zoom = Math.max(0.7, Math.min(1.5, pinch / Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
       const s = this.stick; if (!s || s.id !== e.pointerId) return; let dx = e.clientX - s.x0, dy = e.clientY - s.y0; const d = Math.hypot(dx, dy); if (!s.on && d < 9) return; s.on = true;

@@ -52,3 +52,13 @@ test('a copy of the game brings all of it along, and mends what is broken', () =
 test('a player really does it: gathers, brings, sleeps, says hello', () => {
   const s = load('0.4', 'finita'), b = new Bot(s); s.chooseWork('posta'); for (const [m, n] of Object.entries(WORKS.posta.cost)) assert.ok(b.gather(m, n), m); for (let k = 0; k < 4 && s.s.works.on; k++) b.use('spot', 'lav_posta', ...WORKS.posta.at); assert.equal(s.s.works.night, 'posta'); s.sleep(); assert.ok(s.workDone('posta')); for (let k = 0; k < 12 && !b.scenes.includes('w_posta'); k++) b.talk('ettore'); assert.ok(b.scenes.includes('w_posta'));
 });
+test('all ten works can be finished by hand, by somebody who also stops to talk', () => {
+  const s = load('0.4', 'finita'), b = new Bot(s), day = s.s.day, order = Object.keys(WORKS), days = [];
+  for (const k of order) {
+    assert.ok(s.chooseWork(k), k); for (let n = 0; n < 12 && s.s.works.on; n++) { for (const m of Object.keys(s.workNeeds(k))) b.gather(m, s.workNeeds(k)[m]); b.use('spot', `lav_${k}`, ...WORKS[k].at); }
+    assert.equal(s.s.works.night, k, k); for (const w of [...s.s.heart]) if (s.bondLead(w)) b.talk(w); if (s.s.phase < 2) b.wait(); if (s.visitNow()) b.talk(s.visitNow()); s.sleep(); b.run(0.2); assert.ok(s.workDone(k), k); days.push(s.s.day);
+    for (let n = 0; n < 14 && !s.s.works.said.includes(k); n++) b.talk(WORKS[k].who); assert.ok(s.s.works.said.includes(k), `${k}: thanks`);
+  }
+  const told = FOLK.reduce((a, w) => a + s.bondOf(w).n, 0); assert.ok(told >= 8, `confidences ${told}`); assert.equal(s.worksLeft().length, 0);
+  console.log(`# ten works: ${s.s.day - day} days, ${Math.round(b.time / 60)} minutes of play, ${told} confidences, ${s.s.log.visits || 0} visits`);
+});

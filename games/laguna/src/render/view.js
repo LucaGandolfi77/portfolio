@@ -304,8 +304,8 @@ export class View {
     if (this.edit) { dist *= p.in ? 0.95 : 0.8; tx = this.edit.x; tz = this.edit.z; if (p.in) { tx *= 0.3; tz *= 0.3; } else ty = W.ground(tx, tz) + 0.6; pitch = 0.85; }
     if (this.cine) { const c = this.cine; c.t += dt; const k = Math.min(1, c.t / c.dur), e = k * k * (3 - 2 * k), n = c.keys.length - 1, i = Math.min(n - 1, Math.floor(e * n)), q = e * n - i, A = c.keys[i], B = c.keys[i + 1]; tx = lerp(A[0], B[0], q); tz = lerp(A[1], B[1], q); ty = lerp(A[2], B[2], q); dist = lerp(A[3], B[3], q); pitch = lerp(A[4], B[4], q); yaw = lerp(A[5], B[5], q); sh = c.sh || 0; sp = 3; if (c.t >= c.dur) { this.cine = null; c.done?.(); } }
     if (this.photo) { const f = this.photo; tx = f.x; tz = f.z; ty = f.y; dist = f.dist; pitch = f.pitch; yaw = f.yaw; sh = 0; sp = 14; }
-    const k = this.jump ? 1 : Math.min(1, dt * sp); this.jump = false;
-    this.at.x = lerp(this.at.x, tx, k); this.at.z = lerp(this.at.z, tz, k); this.at.y = lerp(this.at.y, ty, k); this.dist = lerp(this.dist, dist, k * 0.8); this.pitch = lerp(this.pitch, pitch, k * 0.8); this.cy = ang(this.cy || 0, yaw, k * 0.8); this.shiftY = lerp(this.shiftY, sh, k);
+    const k = this.jump ? 1 : Math.min(1, dt * sp), k8 = this.jump ? 1 : k * 0.8; this.jump = false;
+    this.at.x = lerp(this.at.x, tx, k); this.at.z = lerp(this.at.z, tz, k); this.at.y = lerp(this.at.y, ty, k); this.dist = lerp(this.dist, dist, k8); this.pitch = lerp(this.pitch, pitch, k8); this.cy = ang(this.cy || 0, yaw, k8); this.shiftY = lerp(this.shiftY, sh, k);
     const c = this.cam, d = this.dist; c.position.set(this.at.x + Math.sin(this.cy) * Math.cos(this.pitch) * d, this.at.y + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.cy) * Math.cos(this.pitch) * d);
     if (!this.inside()) c.position.y = Math.max(c.position.y, W.ground(c.position.x, c.position.z) + 0.6, sim.waterY + 0.5);
     c.lookAt(this.at); c.setViewOffset(this.w, this.h, 0, this.shiftY * this.h, this.w, this.h); c.updateMatrixWorld();

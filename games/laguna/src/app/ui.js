@@ -296,7 +296,7 @@ export class UI {
 
   /* ---------- photo ---------- */
   photoBar(f, { pose, touch } = {}) {
-    const e = $('#photo'); e.hidden = !f; if (!f) return; const had = document.activeElement?.dataset?.a;
+    const e = $('#photo'); e.hidden = !f; if (!f) { e.classList.remove('used'); return; } const had = document.activeElement?.dataset?.a;
     e.innerHTML = `<p>${t(touch ? 'photo.hint' : 'photo.hintKeys')}</p><div class="lights" role="group" aria-label="${t('photo.light')}">${[null, 0.5, 1.4, 2.55, 3.5].map((h, i) => `<button data-a="h" data-h="${h ?? ''}" aria-pressed="${f.hour === h}">${i ? t(`phases.${i - 1}`) : t('photo.now')}</button>`).join('')}</div><div class="tools"><button class="round" data-a="end">${svg('close')}<span>${t('photo.end')}</span></button><button class="round main" data-a="shoot" aria-label="${t('photo.shoot')}">${svg('camera')}</button>${pose ? `<button class="round" data-a="pose" aria-label="${t('photo.pose')}: ${t(`photo.poses.${f.pose || 'no'}`)}">${svg('person')}<span>${t(`photo.poses.${f.pose || 'no'}`)}</span></button>` : '<i class="round none"></i>'}</div>`;
     this.click('button', (b) => this.g.photoAct(b.dataset.a, b.dataset.h), e); if (had) $(`[data-a="${had}"]`, e)?.focus({ preventScroll: true });
   }

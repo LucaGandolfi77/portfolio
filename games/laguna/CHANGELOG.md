@@ -4,6 +4,23 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- Gli abitanti si aprono un po' alla volta: due confidenze ciascuno, un ricordo da mettere in casa, un piccolo regalo al giorno, visite al vespro e battute che ricordano le tue scelte. Chi ha tre puntini sopra la testa ha voglia di parlare.
+- «Rimettere a posto il paese»: dopo il finale, dieci lavori scelti dal quaderno. Si portano i materiali anche poco per volta, di notte si costruisce e il risultato resta.
+- Modalità foto: inquadratura libera, luce e posa a scelta, foto da salvare o condividere. L'ora del gioco non cambia.
+- Quindici oggetti ricordo e dieci opere modellati in Blender.
+
+### Changed
+
+- Le partite delle versioni precedenti continuano, con tutto quello che avevano. Le confidenze arrivano un po' al giorno, non tutte insieme.
+
+### Fixed
+
+- Sugli schermi larghi 320 punti con il testo grande, il pulsante del menu non esce più dal bordo.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
