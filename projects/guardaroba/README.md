@@ -65,7 +65,7 @@ node --test projects/guardaroba/tests/*.test.mjs
 Le prove nel browser sono in `tools/quality/e2e/guardaroba.spec.mjs`. Per WebKit:
 
 ```bash
-cd tools/quality && node_modules/.bin/playwright test -c guardaroba-webkit.config.mjs
+cd tools/quality && node_modules/.bin/playwright test -c ../../projects/guardaroba/tests/webkit.config.mjs
 ```
 
 `tests/bench-cut.mjs` misura il ritaglio sulle foto sintetiche generate in `work/`.
