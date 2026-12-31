@@ -78,6 +78,8 @@ test.describe('SETA E SILICIO', () => {
     await enterFirstChapter(page);
     /* The props come from the Blender kit (kit-suzhou.glb), not the backup. */
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'loaded', { timeout: 30_000 });
+    /* The people of the first chapter are loaded before it starts. */
+    await expect(page.locator('html')).toHaveAttribute('data-seta-people', /\bmei\b.*\bnainai\b/);
     await expect(page.locator('#scene')).toBeVisible();
     /* Auto quality resolves to a real tier on every device (software WebGL in CI). */
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
@@ -196,10 +198,55 @@ test.describe('SETA E SILICIO', () => {
     expect(errors).toEqual([]);
   });
 
+  test('one visit to the title screen is enough to play offline', async ({ page }) => {
+    await page.goto(APP);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    const cached = () => page.evaluate(async () => {
+      const urls = [];
+      for (const name of await caches.keys()) urls.push(...(await (await caches.open(name)).keys()).map((r) => r.url));
+      return urls.join(' ');
+    });
+    /* The 3D world is loaded on demand: the worker has to find its modules by itself. */
+    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/, ...['alba', 'piazza', 'giardino', 'pioggia', 'lanterne'].flatMap((id) => ['-ground.webp', '-volume.webp', '.json'].map((end) => new RegExp(`light/${id}${end.replaceAll('.', '\\.')}`)))]) {
+      await expect.poll(cached, { timeout: 60_000 }).toMatch(file);
+    }
+  });
+
+  const missing = /\/light\//;
+  for (const [chapter, name, blocked, expected] of [
+    [1, 'baked', null, 'baked'], [2, 'baked', null, 'baked'], [3, 'baked', null, 'baked'], [4, 'baked', null, 'baked'], [5, 'baked', null, 'baked'],
+    [3, 'missing', missing, 'live'], [4, 'missing', missing, 'live'], [5, 'missing', missing, 'live']
+  ]) {
+    test(`chapter ${chapter} with ${name} light`, async ({ page }) => {
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      /* three.js reports a shader that does not compile only on the console. */
+      page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('THREE.')) errors.push(m.text()); });
+      if (blocked) {
+        await page.route(blocked, (route) => route.abort());
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, 'serviceWorker', {
+            value: { register: () => Promise.reject(new Error('service worker disabled in test')) },
+            configurable: true
+          });
+        });
+      }
+      await page.addInitScript((number) => {
+        localStorage.setItem('seta.save.v1', JSON.stringify({ version: 1, chapter: number, facts: [], flags: [], completed: [], rewinds: 0, dialogue: null, lastDialogue: null, finalChoice: null }));
+      }, chapter);
+      await page.goto(APP);
+      await page.locator('[data-action="continue"]').click({ timeout: 30_000 });
+      await expect(page.locator('html')).toHaveAttribute('data-seta-light', expected, { timeout: 30_000 });
+      await expect(page.locator('#scene')).toBeVisible();
+      await page.waitForTimeout(800);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test('without the Blender kit the game falls back to its procedural models', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route(/kit-suzhou\.glb$/, (route) => route.abort());
+    await page.route(/(kit-suzhou|people\/[a-z0-9]+)\.glb$/, (route) => route.abort());
     /* No service worker either: its precache fetches the kit bypassing the
        page route above and would serve it from cache (loading, not fallback). */
     await page.addInitScript(() => {
@@ -213,6 +260,7 @@ test.describe('SETA E SILICIO', () => {
     await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
     await enterFirstChapter(page);
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'fallback', { timeout: 30_000 });
+    expect(await page.evaluate(() => document.documentElement.dataset.setaPeople ?? 'none')).toBe('none');
     await expect(page.locator('#scene')).toBeVisible();
     await page.keyboard.down('d');
     await page.waitForTimeout(1200);

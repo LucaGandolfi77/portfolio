@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "seta-e-silicio";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["seta-e-silicio-v2"];
@@ -25,7 +25,33 @@ const LIGHT_ASSETS = [
   "./art/ground-normal.webp"
 ];
 const HEAVY_ASSETS = [
+  "./light/alba.json",
+  "./light/alba-ground.webp",
+  "./light/alba-volume.webp",
+  "./light/piazza.json",
+  "./light/piazza-ground.webp",
+  "./light/piazza-volume.webp",
+  "./light/giardino.json",
+  "./light/giardino-ground.webp",
+  "./light/giardino-volume.webp",
+  "./light/pioggia.json",
+  "./light/pioggia-ground.webp",
+  "./light/pioggia-volume.webp",
+  "./light/lanterne.json",
+  "./light/lanterne-ground.webp",
+  "./light/lanterne-volume.webp",
   "./models/kit-suzhou.glb",
+  "./models/people/mei.glb",
+  "./models/people/nainai.glb",
+  "./models/people/hao7.glb",
+  "./models/people/chen.glb",
+  "./models/people/feng.glb",
+  "./models/people/shen.glb",
+  "./models/people/zhou.glb",
+  "./models/people/lin.glb",
+  "./models/people/bo.glb",
+  "./models/people/jia.glb",
+  "./models/people/rui.glb",
   "./art/backdrop-alba.webp",
   "./art/backdrop-piazza.webp",
   "./art/backdrop-giardino.webp",
@@ -33,8 +59,32 @@ const HEAVY_ASSETS = [
   "./art/backdrop-lanterne.webp"
 ];
 
+/* I moduli caricati a richiesta (mondo 3D, Three.js, persone…) non compaiono in
+   index.html: si seguono i nomi scritti dentro i moduli già in cache. */
+async function lazyModules(cache) {
+  const found = new Set();
+  const queue = (await cache.keys()).map((request) => request.url).filter((url) => /\/assets\/[^/]+\.js$/.test(url));
+  while (queue.length) {
+    const url = queue.pop();
+    if (found.has(url)) continue;
+    found.add(url);
+    try {
+      const response = (await cache.match(url, { ignoreVary: true })) || (await fetch(url));
+      if (!response.ok) continue;
+      if (!(await cache.match(url, { ignoreVary: true }))) await cache.put(url, response.clone());
+      const text = await response.text();
+      for (const [, name] of text.matchAll(/["'`](?:\.\/|assets\/|\.\/assets\/)([\w.-]+-[\w-]{8}\.js)["'`]/g)) {
+        queue.push(new URL(name, url).href);
+      }
+    } catch {
+      /* si riproverà alla prossima visita */
+    }
+  }
+}
+
 async function warmHeavy() {
   const cache = await caches.open(CACHE);
+  await lazyModules(cache);
   await Promise.allSettled(
     HEAVY_ASSETS.map(async (asset) => {
       if (await cache.match(asset, { ignoreVary: true })) return;

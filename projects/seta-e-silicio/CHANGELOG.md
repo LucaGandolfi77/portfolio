@@ -4,6 +4,70 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+Luce calcolata in Blender in tutti e cinque i capitoli.
+
+### Added
+
+- **Luce precalcolata in Blender** (`npm run light`): ombre morbide, rimbalzi e
+  angoli scuri su selciato, case, oggetti e persone, calcolati con ray tracing e
+  salvati in due immagini per capitolo (`public/light/`, circa 110 kB l'uno). Di
+  giorno e sotto la pioggia comprende il cielo, il sole che rimbalza e, dove
+  servono, lampade e schermi; sole e luna diretti restano in tempo reale. Se i
+  file mancano restano le luci di prima.
+- Nella notte delle lanterne: lanterne di carta illuminate da dentro, che
+  tremolano una per una, con un alone; riflessi increspati di lanterne e
+  finestre nel canale anche sui telefoni.
+- Test che avvisa quando la luce non è più aggiornata alla disposizione.
+
+### Changed
+
+- Fili di lanterne e lanterne sull'acqua disegnati a gruppi: circa 45 chiamate
+  di disegno in meno sul telefono.
+- In qualità Alta l'acqua di notte riflette la luna e non è più lattiginosa.
+
+### Fixed
+
+- A ogni cambio di capitolo restavano in memoria la mappa delle ombre e lo
+  specchio dell'acqua.
+
+## [0.3.0] - 2026-12-29
+
+Persone più morbide e nessuno che attraversa i muri.
+
+### Added
+
+- **Undici persone modellate in Blender** (`blender/people.py`,
+  `blender/build_people.py`, `npm run people`): Mei, Ah-Xiu, Hao-7, Chen, Feng,
+  Shen, Zhou e quattro passanti. Superfici continue al posto dei pezzi
+  squadrati, volti, mani, abiti e capelli distinti; sbattono le palpebre,
+  guardano chi parla, camminano al ritmo della velocità reale.
+- **Ingombri per ogni oggetto** (`src/world/layout.ts`, `collision.ts`,
+  `stage.ts`): Mei scivola lungo gli ostacoli, i passanti seguono percorsi
+  calcolati, si scansano e non si bloccano fra loro.
+- `?colliders=1` mostra gli ingombri; spento di norma.
+- Lanterne appese ai pali nella notte della festa, chiazze di luce calda, case
+  attorno alla piazza, cortile con muri, tavolo da tè e fotografia di famiglia.
+- Test su collisioni, ingombri contro modelli veri, persone e punti
+  d'interesse in ogni capitolo.
+
+### Changed
+
+- Dialoghi inquadrati da vicino, con gli interlocutori che si guardano; la
+  camera si accorcia davanti ai muri invece di attraversarli.
+- Pietra, selciato, salici, bambù, stagno, lanterne e pioggia rifatti; luci
+  ammorbidite e notte più leggibile.
+- I cinque fondali sono stati renderizzati di nuovo con le nuove persone.
+- Anche il ripiego procedurale ha forme tonde.
+
+### Fixed
+
+- Mei e i passanti entravano in case, tavoli, alberi e altre persone.
+- Senza rete il gioco non partiva se prima non si era già entrati in un capitolo:
+  ora anche i moduli caricati a richiesta finiscono nella cache.
+- Decori del tetto sospesi in aria accanto al colmo.
+
 ### Changed
 
 - **Nucleo condiviso** (`projects/_shared/narrative/`): motore narrativo,

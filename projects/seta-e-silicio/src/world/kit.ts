@@ -15,7 +15,7 @@ import { createKitLoader } from "../../../_shared/narrative/kit";
  */
 export type KitRetint = Partial<
   Record<
-    "accent" | "wall" | "roof" | "stone" | "foliage" | "cloth" | "cloth2" | "skin" | "hair" | "pants",
+    "accent" | "wall" | "roof" | "stone" | "foliage",
     number
   >
 >;
@@ -26,12 +26,7 @@ const RETINT_FOR: Record<string, keyof KitRetint> = {
   wall: "wall",
   roof: "roof",
   stone: "stone",
-  foliage: "foliage",
-  cloth: "cloth",
-  cloth2: "cloth2",
-  skin: "skin",
-  hair: "hair",
-  pants: "pants"
+  foliage: "foliage"
 };
 
 const loader = createKitLoader<keyof KitRetint>({

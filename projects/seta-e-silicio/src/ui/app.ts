@@ -1,4 +1,4 @@
-import { CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
+import { CHAPTERS, CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
 import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
 import {
   activeDialogue,
@@ -484,7 +484,7 @@ export class App {
       toastEl.classList.add("show");
     }
     const kit = await import("../world/kit");
-    const kitOk = await kit.preloadKit(12000);
+    const [kitOk] = await Promise.all([kit.preloadKit(12000), this.loadPeople()]);
     if (!kitOk) kit.lockKitFallback();
     this.hideToast();
     if (!(await this.ensureWorld())) {
@@ -505,12 +505,33 @@ export class App {
     this.world.loadChapter(chapter, availableHotspots(this.state, chapter));
     this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
     if (this.state.dialogue) {
-      const node = activeNode(this.state);
-      this.world.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
+      this.focusSpeaker();
     } else {
       this.world.clearDialogueFocus();
     }
     this.audio.enterChapter(chapter.id, chapter.weather);
+  }
+
+  /** Inquadra chi parla; la bocca si muove per il tempo di lettura della battuta. */
+  private focusSpeaker(): void {
+    const node = this.state ? activeNode(this.state) : null;
+    const who = node?.speaker ?? "narrator";
+    this.world?.focusDialogue(
+      who === "mei" || who === "narrator" ? null : who,
+      node ? { who, seconds: Math.max(1.2, Math.min(6, node.text[this.lang].length / 17)) } : undefined
+    );
+  }
+
+  /** Persone e luce del capitolo; chi non arriva in tempo resta procedurale. */
+  private async loadPeople(): Promise<void> {
+    if (!this.state) return;
+    const chapter = currentChapter(this.state);
+    const [{ preloadPeople }, { preloadLight }, { bodiesOf }] = await Promise.all([
+      import("../world/people"), import("../world/light"), import("../world/layout")
+    ]);
+    await Promise.all([preloadPeople(bodiesOf(chapter)), preloadLight(chapter.id)]);
+    // gli altri arrivano con calma, così il prossimo capitolo parte subito
+    void preloadPeople(CHAPTERS.flatMap(bodiesOf));
   }
 
   /** Photo mode: UI nascosta, camera libera, cartolina scaricabile. */
@@ -839,8 +860,7 @@ export class App {
       this.save();
       this.notifyFacts(before);
       this.world.setInputEnabled(false);
-      const node = activeNode(this.state);
-      this.world.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
+      this.focusSpeaker();
       this.audio.interact();
       this.renderGame();
     } catch (error) {
@@ -857,8 +877,7 @@ export class App {
       this.save();
       this.notifyFacts(before);
       if (this.state.dialogue) {
-        const node = activeNode(this.state);
-        this.world?.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
+        this.focusSpeaker();
         this.renderGame();
       } else {
         this.afterDialogue();
@@ -876,8 +895,7 @@ export class App {
       this.save();
       this.notifyFacts(before);
       if (this.state.dialogue) {
-        const node = activeNode(this.state);
-        this.world?.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
+        this.focusSpeaker();
         this.renderGame();
       } else {
         this.afterDialogue();
@@ -900,8 +918,7 @@ export class App {
       void this.root.offsetWidth;
       this.root.classList.add("is-rewinding");
       window.setTimeout(() => this.root.classList.remove("is-rewinding"), 900);
-      const node = activeNode(this.state);
-      this.world?.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
+      this.focusSpeaker();
       this.renderGame();
     } catch (error) {
       console.error(error);
@@ -1004,9 +1021,11 @@ export class App {
           if (!this.state) break;
           this.state = advanceChapter(this.state);
           this.save();
-          this.loadWorld();
           this.overlay = "chapter";
           this.renderGame();
+          void this.loadPeople().then(() => {
+            if (this.screen === "game") this.loadWorld();
+          });
           break;
         case "interact":
           if (this.nearby?.dialogueId) this.openDialogue(this.nearby.dialogueId);

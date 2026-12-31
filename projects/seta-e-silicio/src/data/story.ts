@@ -217,18 +217,18 @@ const alba: Chapter = {
   objective: L("Parla con Nainai. Se le parole non bastano, cerca un ricordo.", "Talk to Nainai. If words fail, look for a memory."),
   palette: { sky: 0xf7c98e, fog: 0xf1c19a, ground: 0xc8b18a, water: 0x6fa6a4, sun: 0xffd9a0, ambient: 0xffe3c2, accent: 0xd98b5a },
   weather: "clear",
-  spawn: [0, 4.4],
-  bounds: { minX: -8.5, maxX: 8.5, minZ: -3.5, maxZ: 8.5 },
+  spawn: [0, 5],
+  bounds: { minX: -7.7, maxX: 7.7, minZ: -3.1, maxZ: 8.5 },
   actors: [
-    { character: "nainai", position: [-1.5, 2], rotation: 0 },
-    { character: "hao7", position: [3.2, 4.2], rotation: -0.6 }
+    { character: "nainai", position: [-1.7, 2.1], rotation: 0.3 },
+    { character: "hao7", position: [3.6, 4.3], rotation: -0.8 }
   ],
   hotspots: [
-    { id: "nainai", chapter: "alba", label: L("Nainai", "Nainai"), hint: L("Parla con tua nonna", "Talk to your grandmother"), position: [-1.5, 0, 2], radius: 2.9, dialogueId: "d1_nainai", kind: "talk" },
-    { id: "photo", chapter: "alba", label: L("Fotografia", "Photograph"), hint: L("Guarda la foto", "Look at the photograph"), position: [-4.2, 0, 1], radius: 2.2, dialogueId: "d1_photo", kind: "look" },
-    { id: "hao", chapter: "alba", label: L("Hao-7", "Hao-7"), hint: L("Parla con l'androide", "Talk to the android"), position: [3.2, 0, 4.2], radius: 2.5, dialogueId: "d1_hao", kind: "talk" },
-    { id: "tea", chapter: "alba", label: L("Tè di gelsomino", "Jasmine tea"), hint: L("Siediti e ricorda", "Sit and remember"), position: [2.9, 0, 2.2], radius: 2.0, dialogueId: "d1_tea", kind: "sit" },
-    { id: "loom", chapter: "alba", label: L("Telaio", "Loom"), hint: L("Esamina la seta", "Examine the silk"), position: [-3.2, 0, 3.2], radius: 2.3, dialogueId: "d1_loom", kind: "look" }
+    { id: "nainai", chapter: "alba", label: L("Nainai", "Nainai"), hint: L("Parla con tua nonna", "Talk to your grandmother"), position: [-1.7, 0, 2.1], radius: 2.9, dialogueId: "d1_nainai", kind: "talk" },
+    { id: "photo", chapter: "alba", label: L("Fotografia", "Photograph"), hint: L("Guarda la foto", "Look at the photograph"), position: [-4.6, 0, 0.6], radius: 2.2, dialogueId: "d1_photo", kind: "look" },
+    { id: "hao", chapter: "alba", label: L("Hao-7", "Hao-7"), hint: L("Parla con l'androide", "Talk to the android"), position: [3.6, 0, 4.3], radius: 2.5, dialogueId: "d1_hao", kind: "talk" },
+    { id: "tea", chapter: "alba", label: L("Tè di gelsomino", "Jasmine tea"), hint: L("Siediti e ricorda", "Sit and remember"), position: [3, 0, 1.9], radius: 2.0, dialogueId: "d1_tea", kind: "sit" },
+    { id: "loom", chapter: "alba", label: L("Telaio", "Loom"), hint: L("Esamina la seta", "Examine the silk"), position: [-3.4, 0, 3.4], radius: 2.3, dialogueId: "d1_loom", kind: "look" }
   ],
   dialogues: [d1Nainai, d1Photo, d1Hao, d1Tea, d1Loom]
 };
@@ -338,20 +338,20 @@ const piazza: Chapter = {
   subtitle: L("Nessuno è un'isola", "No one is an island"),
   location: L("Piazza del Ponte · mattina", "Bridge Square · morning"),
   objective: L("Ascolta il quartiere: Chen, Xiao Feng, la dottoressa Shen.", "Listen to the neighbourhood: Chen, Xiao Feng, Dr. Shen."),
-  palette: { sky: 0xa8d8e0, fog: 0xbfe0df, ground: 0xd6cdb4, water: 0x4f9fa8, sun: 0xfff0c0, ambient: 0xe6f2eb, accent: 0xc65d3b },
+  palette: { sky: 0xa8d8e0, fog: 0xbfe0df, ground: 0xc9bb9c, water: 0x4f9fa8, sun: 0xfff0c0, ambient: 0xe6f2eb, accent: 0xc65d3b },
   weather: "clear",
   spawn: [0, 10.5],
-  bounds: { minX: -15, maxX: 15, minZ: -5.5, maxZ: 11 },
+  bounds: { minX: -15, maxX: 15, minZ: -4, maxZ: 11 },
   actors: [
-    { character: "chen", position: [-5, 4], rotation: 0.4 },
-    { character: "feng", position: [5, 3.5], rotation: -0.5 },
-    { character: "shen", position: [-1, 7.5], rotation: 0.1 }
+    { character: "chen", position: [-5.6, 1.72], rotation: 0.2 },
+    { character: "feng", position: [4.7, 2.4], rotation: -0.6 },
+    { character: "shen", position: [-4.2, 7.9], rotation: 1.2 }
   ],
   hotspots: [
-    { id: "chen", chapter: "piazza", label: L("Maestro Chen", "Master Chen"), hint: L("Ascolta il calligrafo", "Listen to the calligrapher"), position: [-5, 0, 4], radius: 2.6, dialogueId: "d2_chen", kind: "talk" },
-    { id: "feng", chapter: "piazza", label: L("Xiao Feng", "Xiao Feng"), hint: L("Parla con il corriere", "Talk to the rider"), position: [5, 0, 3.5], radius: 2.6, dialogueId: "d2_feng", kind: "talk" },
-    { id: "shen", chapter: "piazza", label: L("Dottoressa Shen", "Dr. Shen"), hint: L("Chiedi della diagnosi", "Ask about the diagnosis"), position: [-1, 0, 7.5], radius: 2.6, dialogueId: "d2_shen", kind: "talk" },
-    { id: "tea", chapter: "piazza", label: L("Casa da tè", "Tea house"), hint: L("Siediti un momento", "Sit for a moment"), position: [7.5, 0, 6.5], radius: 2.3, dialogueId: "d2_tea", kind: "sit" },
+    { id: "chen", chapter: "piazza", label: L("Maestro Chen", "Master Chen"), hint: L("Ascolta il calligrafo", "Listen to the calligrapher"), position: [-5.4, 0, 2.7], radius: 2.6, dialogueId: "d2_chen", kind: "talk" },
+    { id: "feng", chapter: "piazza", label: L("Xiao Feng", "Xiao Feng"), hint: L("Parla con il corriere", "Talk to the rider"), position: [4.7, 0, 2.4], radius: 2.6, dialogueId: "d2_feng", kind: "talk" },
+    { id: "shen", chapter: "piazza", label: L("Dottoressa Shen", "Dr. Shen"), hint: L("Chiedi della diagnosi", "Ask about the diagnosis"), position: [-4.2, 0, 7.9], radius: 2.6, dialogueId: "d2_shen", kind: "talk" },
+    { id: "tea", chapter: "piazza", label: L("Casa da tè", "Tea house"), hint: L("Siediti un momento", "Sit for a moment"), position: [7.3, 0, 9.5], radius: 2.3, dialogueId: "d2_tea", kind: "sit" },
     { id: "bridge", chapter: "piazza", label: L("Ponte", "Bridge"), hint: L("Guarda il canale", "Look at the canal"), position: [0, 0, -2.5], radius: 2.3, dialogueId: "d2_bridge", kind: "look" }
   ],
   dialogues: [d2Chen, d2Feng, d2Shen, d2Tea, d2Bridge]
@@ -448,21 +448,21 @@ const giardino: Chapter = {
   subtitle: L("Ciò che resta quando resta tutto", "What remains when everything remains"),
   location: L("Laboratorio civico · pomeriggio", "Civic lab · afternoon"),
   objective: L("Decidi cosa salvare. Prima ascolta la voce di Nainai.", "Decide what to save. First, listen to Nainai's voice."),
-  palette: { sky: 0xd7e8d8, fog: 0xc9dfd2, ground: 0xa9b79a, water: 0x5f9b86, sun: 0xfff4d6, ambient: 0xdcefe4, accent: 0xd9a441 },
+  palette: { sky: 0xd7e8d8, fog: 0xc9dfd2, ground: 0xb9b594, water: 0x5f9b86, sun: 0xfff4d6, ambient: 0xdcefe4, accent: 0xd9a441 },
   weather: "clear",
   spawn: [0, 10.5],
-  bounds: { minX: -11, maxX: 11, minZ: -5, maxZ: 11 },
+  bounds: { minX: -11, maxX: 11, minZ: -4, maxZ: 11 },
   actors: [
-    { character: "zhou", position: [-4, 4], rotation: 0.4 },
-    { character: "hao7", position: [2.5, 3], rotation: -0.4 },
-    { character: "chen", position: [6, 7], rotation: 0 }
+    { character: "zhou", position: [-2.4, 2.9], rotation: 0.9 },
+    { character: "hao7", position: [2.5, 3.4], rotation: -0.5 },
+    { character: "chen", position: [4.2, 7.6], rotation: 0.6 }
   ],
   hotspots: [
-    { id: "zhou", chapter: "giardino", label: L("Direttore Zhou", "Director Zhou"), hint: L("Ascolta la proposta", "Hear the proposal"), position: [-4, 0, 4], radius: 2.6, dialogueId: "d3_zhou", kind: "talk" },
-    { id: "hao", chapter: "giardino", label: L("Hao-7", "Hao-7"), hint: L("La confessione", "The confession"), position: [2.5, 0, 3], radius: 2.6, dialogueId: "d3_hao", kind: "talk" },
-    { id: "voice", chapter: "giardino", label: L("Terminale", "Terminal"), hint: L("Ascolta la registrazione", "Listen to the recording"), position: [-1, 0, 8], radius: 2.3, dialogueId: "d3_voice", kind: "look" },
-    { id: "koi", chapter: "giardino", label: L("Stagno delle carpe", "Koi pond"), hint: L("Siediti e rifletti", "Sit and reflect"), position: [0, 0, 0], radius: 2.4, dialogueId: "d3_koi", kind: "sit" },
-    { id: "loom", chapter: "giardino", label: L("Telaio sensorizzato", "Sensor loom"), hint: L("Esamina il ponte", "Examine the bridge"), position: [6, 0, 7], radius: 2.4, dialogueId: "d3_loom", kind: "look" }
+    { id: "zhou", chapter: "giardino", label: L("Direttore Zhou", "Director Zhou"), hint: L("Ascolta la proposta", "Hear the proposal"), position: [-2.4, 0, 2.9], radius: 2.6, dialogueId: "d3_zhou", kind: "talk" },
+    { id: "hao", chapter: "giardino", label: L("Hao-7", "Hao-7"), hint: L("La confessione", "The confession"), position: [2.5, 0, 3.4], radius: 2.6, dialogueId: "d3_hao", kind: "talk" },
+    { id: "voice", chapter: "giardino", label: L("Terminale", "Terminal"), hint: L("Ascolta la registrazione", "Listen to the recording"), position: [-2.5, 0, 7.4], radius: 2.3, dialogueId: "d3_voice", kind: "look" },
+    { id: "koi", chapter: "giardino", label: L("Stagno delle carpe", "Koi pond"), hint: L("Siediti e rifletti", "Sit and reflect"), position: [2.6, 0, -0.5], radius: 2.4, dialogueId: "d3_koi", kind: "sit" },
+    { id: "loom", chapter: "giardino", label: L("Telaio sensorizzato", "Sensor loom"), hint: L("Esamina il ponte", "Examine the bridge"), position: [6.2, 0, 6.7], radius: 2.4, dialogueId: "d3_loom", kind: "look" }
   ],
   dialogues: [d3Zhou, d3Hao, d3Voice, d3Koi, d3Loom]
 };
@@ -540,17 +540,17 @@ const pioggia: Chapter = {
   palette: { sky: 0x647c8a, fog: 0x536a76, ground: 0x6e6d63, water: 0x3d6877, sun: 0xa8c4d4, ambient: 0x7f99a6, accent: 0xc65d3b },
   weather: "rain",
   spawn: [0, 8],
-  bounds: { minX: -14, maxX: 14, minZ: -5, maxZ: 10 },
+  bounds: { minX: -14, maxX: 14, minZ: -4, maxZ: 10 },
   actors: [
-    { character: "nainai", position: [0, -3.5], rotation: 3.14 },
-    { character: "chen", position: [-5, 4], rotation: 0.4 },
-    { character: "feng", position: [5, 3.5], rotation: -0.5 }
+    { character: "nainai", position: [0, -3.3], rotation: 2.8 },
+    { character: "chen", position: [-5.6, 1.72], rotation: 0.2 },
+    { character: "feng", position: [4.7, 2.4], rotation: -0.6 }
   ],
   hotspots: [
-    { id: "umbrella", chapter: "pioggia", label: L("Ombrello", "Umbrella"), hint: L("Prendi l'ombrello di carta", "Take the paper umbrella"), position: [-3, 0, -1.5], radius: 2.4, dialogueId: "d4_umbrella", kind: "look" },
-    { id: "chen", chapter: "pioggia", label: L("Maestro Chen", "Master Chen"), hint: L("Chiedi della rete", "Ask about the net"), position: [-5, 0, 4], radius: 2.6, dialogueId: "d4_chen", kind: "talk" },
-    { id: "feng", chapter: "pioggia", label: L("Xiao Feng", "Xiao Feng"), hint: L("Chiedi aiuto", "Ask for help"), position: [5, 0, 3.5], radius: 2.6, dialogueId: "d4_feng", kind: "talk" },
-    { id: "bridge", chapter: "pioggia", label: L("Nainai", "Nainai"), hint: L("Avvicinati a tua nonna", "Approach your grandmother"), position: [0, 0, -3.5], radius: 2.8, dialogueId: "d4_bridge", kind: "talk" }
+    { id: "umbrella", chapter: "pioggia", label: L("Ombrello", "Umbrella"), hint: L("Prendi l'ombrello di carta", "Take the paper umbrella"), position: [-3.4, 0, -1.5], radius: 2.4, dialogueId: "d4_umbrella", kind: "look" },
+    { id: "chen", chapter: "pioggia", label: L("Maestro Chen", "Master Chen"), hint: L("Chiedi della rete", "Ask about the net"), position: [-5.4, 0, 2.7], radius: 2.6, dialogueId: "d4_chen", kind: "talk" },
+    { id: "feng", chapter: "pioggia", label: L("Xiao Feng", "Xiao Feng"), hint: L("Chiedi aiuto", "Ask for help"), position: [4.7, 0, 2.4], radius: 2.6, dialogueId: "d4_feng", kind: "talk" },
+    { id: "bridge", chapter: "pioggia", label: L("Nainai", "Nainai"), hint: L("Avvicinati a tua nonna", "Approach your grandmother"), position: [0, 0, -3.3], radius: 2.8, dialogueId: "d4_bridge", kind: "talk" }
   ],
   dialogues: [d4Umbrella, d4Chen, d4Feng, d4Bridge]
 };
@@ -637,20 +637,20 @@ const lanterne: Chapter = {
   subtitle: L("Ciò che affidiamo al fiume", "What we entrust to the river"),
   location: L("Riva del fiume · notte", "River bank · night"),
   objective: L("Finisci l'airone con Nainai. Scegli cosa lasciare al futuro.", "Finish the heron with Nainai. Choose what to leave to the future."),
-  palette: { sky: 0x1b2e3a, fog: 0x243846, ground: 0x2b3736, water: 0x1e4955, sun: 0xf6c35c, ambient: 0x3b5a66, accent: 0xf2b45e },
+  palette: { sky: 0x1b2e3a, fog: 0x243846, ground: 0x5c676b, water: 0x1e4955, sun: 0xf6c35c, ambient: 0x3b5a66, accent: 0xf2b45e },
   weather: "night",
   spawn: [0, 10.5],
-  bounds: { minX: -13, maxX: 13, minZ: -5, maxZ: 11 },
+  bounds: { minX: -13, maxX: 13, minZ: -4, maxZ: 11 },
   actors: [
-    { character: "nainai", position: [-1.5, 2], rotation: 0 },
-    { character: "hao7", position: [3.2, 4.2], rotation: -0.5 },
-    { character: "chen", position: [-5, 6], rotation: 0.3 },
-    { character: "feng", position: [5, 6], rotation: -0.3 }
+    { character: "nainai", position: [-1.9, 3.7], rotation: 0.9 },
+    { character: "hao7", position: [3.0, 3.2], rotation: -0.5 },
+    { character: "chen", position: [-6, 5.4], rotation: 0.3 },
+    { character: "feng", position: [5, 6.2], rotation: -0.3 }
   ],
   hotspots: [
     { id: "loom", chapter: "lanterne", label: L("Telaio", "Loom"), hint: L("Finisci l'airone", "Finish the heron"), position: [0, 0, 4.2], radius: 2.8, dialogueId: "d5_final", kind: "talk" },
-    { id: "hao", chapter: "lanterne", label: L("Hao-7", "Hao-7"), hint: L("La sua domanda", "Its question"), position: [3.2, 0, 4.2], radius: 2.4, dialogueId: "d5_hao", kind: "talk" },
-    { id: "lantern", chapter: "lanterne", label: L("Lanterna", "Lantern"), hint: L("Guarda il fiume", "Look at the river"), position: [6, 0, 1], radius: 2.3, dialogueId: "d5_lantern", kind: "look" },
+    { id: "hao", chapter: "lanterne", label: L("Hao-7", "Hao-7"), hint: L("La sua domanda", "Its question"), position: [3, 0, 3.2], radius: 2.4, dialogueId: "d5_hao", kind: "talk" },
+    { id: "lantern", chapter: "lanterne", label: L("Lanterna", "Lantern"), hint: L("Guarda il fiume", "Look at the river"), position: [6.6, 0, 1.4], radius: 2.3, dialogueId: "d5_lantern", kind: "look" },
     { id: "river", chapter: "lanterne", label: L("Riva", "Bank"), hint: L("Siediti con il fiume", "Sit with the river"), position: [-4, 0, 1], radius: 2.4, dialogueId: "d5_river", kind: "sit" }
   ],
   dialogues: [d5Final, d5Hao, d5Lantern, d5River]
