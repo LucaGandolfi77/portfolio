@@ -32,7 +32,7 @@ const BUYERS = 12;
 
 export const rnd = (s) => { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296; };
 export function fresh(rng = 1759) {
-  const s = { v: SAVE_VERSION, rng: rng >>> 0, day: 1, beds: [], seeds: ['chou'], store: {}, honey: 0, coins: 0, mem: {}, lastMem: 0, beats: [], dishes: [], orders: [], sold: 0, orn: [], quotes: [], cloth: null, gestures: {}, turco: 0, end: null, stats: { picked: 0, suppers: 0 } };
+  const s = { v: SAVE_VERSION, rng: rng >>> 0, day: 1, beds: [], seeds: ['chou'], store: {}, honey: 0, coins: 0, mem: {}, lastMem: 0, beats: [], beatDay: 0, dishes: [], orders: [], sold: 0, orn: [], quotes: [], cloth: null, gestures: {}, turco: 0, end: null, stats: { picked: 0, suppers: 0 } };
   for (let i = 0; i < 9; i++) s.beds.push({ plant: null, stage: 0, wet: false, weeds: false });
   Object.assign(s.beds[1], { weeds: true }); Object.assign(s.beds[3], { plant: 'chou', stage: 2, weeds: true }); Object.assign(s.beds[4], { plant: 'chou', stage: 3 }); Object.assign(s.beds[5], { plant: 'chou', stage: 2 }); Object.assign(s.beds[7], { weeds: true });
   return s;
@@ -112,6 +112,30 @@ export function night(s) {
 }
 export const season = (s) => Math.floor((s.day - 1) / 6) % 4;
 
+/* ---------- small scenes between neighbours ---------- */
+/* The first in `who` wears the bubble. after: what must have happened; season 0-3; kind: [which plants, how many beds]. */
+export const BEATS = [
+  { id: 'cipolle', who: ['pangloss', 'vieille'], after: 'olanda' },
+  { id: 'torta', who: ['cunegonde', 'cacambo'], after: 'paraguay' },
+  { id: 'occhiali', who: ['pangloss', 'martin'], after: 'parigi' },
+  { id: 'scommessa', who: ['martin', 'pangloss', 'vieille'], after: 'fine', season: 0 },
+  { id: 'ora', who: ['vieille', 'candide'], after: 'fine', season: 1 },
+  { id: 'esuli', who: ['cacambo', 'candide', 'martin'], after: 'fine', season: 2 },
+  { id: 'neve', who: ['cunegonde', 'candide', 'martin'], after: 'fine', season: 3 },
+  { id: 'risposta', who: ['cunegonde', 'candide', 'pangloss'], after: 'lettera' },
+  { id: 'pane', who: ['cunegonde', 'candide'], after: 'fine' },
+  { id: 'porto', who: ['cacambo', 'candide'], after: 'fine' },
+  { id: 'api', who: ['martin', 'cacambo'], after: 'fine', kind: ['f', 2] },
+  { id: 'nome', who: ['paquette', 'vieille'], after: 'fine' },
+  { id: 'erbe', who: ['vieille', 'martin'], after: 'fine', kind: ['h', 2] },
+  { id: 'sgabello', who: ['giroflee', 'vieille'], after: 'fine' },
+  { id: 'noccioli', who: ['pangloss', 'candide'], after: 'fine', kind: ['p', 3] }
+];
+const ripe = (s, b) => (b.after === 'fine' ? !!s.end : b.after === 'lettera' ? !!s.letter : done(s, b.after)) && (b.season === undefined || season(s) === b.season) && (!b.kind || s.beds.filter((x) => x.plant && PLANTS[x.plant] === b.kind[0]).length >= b.kind[1]);
+/** The scene waiting this morning, if any: never two on one day, and while the book lasts never two in three days. No dice here. */
+export function beatToday(s) { if (s.day < 2 || ['derviche', 'turco'].includes(finaleStep(s))) return null; if (s.beatDay && s.day - s.beatDay < (s.end ? 1 : 3)) return null; return BEATS.find((b) => !s.beats.includes(b.id) && ripe(s, b))?.id || null; }
+export function beatSeen(s, id) { if (s.beats.includes(id)) return false; s.beats.push(id); s.beatDay = s.day; return true; }
+
 /* ---------- the end of the book, and what comes after ---------- */
 export const allSeen = (s) => MEM.every((m) => s.mem[m.id]);
 /** 0 not yet, 1 the dervish, 2 the old Turk has given his two seeds, 3 the last supper has been held. */
@@ -125,6 +149,6 @@ const MIGRATE = {}; // from version n to n+1, when there will be one
 export function load(text) {
   let s; try { s = JSON.parse(text); } catch { return null; } if (!s || typeof s !== 'object' || !(s.v >= 1) || s.v > SAVE_VERSION) return null;
   while (s.v < SAVE_VERSION) { s = MIGRATE[s.v](s); } const f = fresh(), o = { ...f, ...s }; o.beds = f.beds.map((_, i) => { const b = s.beds?.[i] || {}; return { plant: PLANTS[b.plant] ? b.plant : null, stage: PLANTS[b.plant] ? Math.max(1, Math.min(3, b.stage | 0)) : 0, wet: !!b.wet, weeds: !!b.weeds }; });
-  o.seeds = [...new Set(['chou', ...(s.seeds || [])])].filter((p) => PLANTS[p]); o.orn = (s.orn || []).filter((x) => x in ORN); o.dishes = (s.dishes || []).filter((x) => x in DISH); o.orders = (s.orders || []).filter((x) => x.want && Object.keys(x.want).every((p) => PLANTS[p])); return o;
+  o.seeds = [...new Set(['chou', ...(s.seeds || [])])].filter((p) => PLANTS[p]); o.orn = (s.orn || []).filter((x) => x in ORN); o.dishes = (s.dishes || []).filter((x) => x in DISH); o.beats = (Array.isArray(s.beats) ? s.beats : []).filter((x) => BEATS.some((b) => b.id === x)); o.orders = (s.orders || []).filter((x) => x.want && Object.keys(x.want).every((p) => PLANTS[p])); return o;
 }
 export const dump = (s) => JSON.stringify(s);

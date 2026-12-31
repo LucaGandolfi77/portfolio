@@ -10,6 +10,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- Quindici piccole scene fra i vicini dell’orto: tre durante il libro, dodici dopo il finale. Alcune aspettano una stagione, altre le piante giuste nelle aiuole o la lettera da Roma.
+- Una nuvoletta segna chi sta parlando; se è fuori dallo schermo, compare sul bordo dalla sua parte. Al massimo una scena al giorno, e nessuna è obbligatoria.
+- Nel quaderno, «Voci dall’orto»: la scena di stamattina e quelle già viste, da rivedere.
+- Quattro nuove citazioni dai capitoli XII, XXIV e XXX.
+
 ## [0.2.0] - 2026-12-30
 
 ### Changed

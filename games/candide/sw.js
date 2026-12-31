@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "candide";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -42,10 +42,12 @@ const FILES = [
   './models/s_surinam.bin',
   './models/s_venezia.bin',
   './models/s_vestfalia.bin',
+  './src/app/beats.js',
   './src/app/director.js',
   './src/app/garden.js',
   './src/app/play.js',
   './src/audio.js',
+  './src/data/beats.js',
   './src/data/quotes.js',
   './src/data/readings.js',
   './src/data/suppers.js',
@@ -56,8 +58,10 @@ const FILES = [
   './src/net.js',
   './src/render/cloth.js',
   './src/render/engine.js',
+  './src/render/extra.js',
   './src/render/garden.js',
   './src/render/puppet.js',
+  './src/render/snow.js',
   './src/scenes/eldorado.js',
   './src/scenes/finale.js',
   './src/scenes/lisbona.js',
