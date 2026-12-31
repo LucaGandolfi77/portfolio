@@ -97,6 +97,11 @@ body {
   color: var(--text-muted);
 }
 
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .lang-btn {
   min-width: 44px;
   min-height: 44px;

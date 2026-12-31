@@ -3,7 +3,7 @@
 Portrait 1-thumb 3D tabletop lane-RTS inspired by H.G. Wells' 1898 public-domain novel *The War of the Worlds* and original Victorian steampunk engineering.
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.2.1`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-31
 
@@ -13,7 +13,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.2.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

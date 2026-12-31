@@ -3,6 +3,9 @@ export type HapticStyle = 'light' | 'medium' | 'heavy' | 'success' | 'warning';
 export interface PlatformBridge {
   readonly isNativeApp: boolean;
   hapticImpact(style: HapticStyle): void;
+  /** Touch device that can be asked for motion access. Chrome has the same API but often sends data without asking. */
+  readonly canAskForGyro: boolean;
+  /** Must be called directly from a tap */
   requestGyroPermission(): Promise<boolean>;
   onOrientation(cb: (tilt: { pitch: number; roll: number }) => void): () => void;
   saveJson<T>(key: string, data: T): Promise<void>;
@@ -57,6 +60,14 @@ class WebNativeBridge implements PlatformBridge {
     }
   }
 
+  get canAskForGyro(): boolean {
+    return (
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      'requestPermission' in DeviceOrientationEvent &&
+      navigator.maxTouchPoints > 0
+    );
+  }
+
   async requestGyroPermission(): Promise<boolean> {
     if (typeof DeviceOrientationEvent === 'undefined') return false;
     const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<'granted' | 'denied'> };
@@ -74,10 +85,10 @@ class WebNativeBridge implements PlatformBridge {
   onOrientation(cb: (tilt: { pitch: number; roll: number }) => void): () => void {
     if (typeof window === 'undefined') return () => {};
     const handler = (ev: DeviceOrientationEvent) => {
-      const beta = typeof ev.beta === 'number' ? ev.beta : 0;
-      const gamma = typeof ev.gamma === 'number' ? ev.gamma : 0;
-      const pitch = Math.max(-1, Math.min(1, (beta - 45) / 45));
-      const roll = Math.max(-1, Math.min(1, gamma / 45));
+      // Devices without the sensor send one event with empty values
+      if (ev.beta === null || ev.gamma === null) return;
+      const pitch = Math.max(-1, Math.min(1, (ev.beta - 45) / 45));
+      const roll = Math.max(-1, Math.min(1, ev.gamma / 45));
       cb({ pitch, roll });
     };
     window.addEventListener('deviceorientation', handler, { passive: true });
