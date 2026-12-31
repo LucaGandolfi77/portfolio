@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 Luce calcolata in Blender in tutti e cinque i capitoli.
 
 ### Added
@@ -14,8 +16,9 @@ Luce calcolata in Blender in tutti e cinque i capitoli.
   giorno e sotto la pioggia comprende il cielo, il sole che rimbalza e, dove
   servono, lampade e schermi; sole e luna diretti restano in tempo reale. Se i
   file mancano restano le luci di prima.
-- Nella notte delle lanterne: lanterne di carta illuminate da dentro, che tremolano una per una, con un
-  alone; riflessi increspati di lanterne e finestre nel canale anche sui telefoni.
+- Nella notte delle lanterne: lanterne di carta illuminate da dentro, che
+  tremolano una per una, con un alone; riflessi increspati di lanterne e
+  finestre nel canale anche sui telefoni.
 - Test che avvisa quando la luce non è più aggiornata alla disposizione.
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "name": "seta-e-silicio",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "SETA E SILICIO — I fili che il tempo non spezza: a five-episode narrative adventure set in Suzhou, 2032, about memory, silk, robots and the things a city chooses to keep.",
   "scripts": {
@@ -39,6 +39,6 @@
     "id": "seta-e-silicio",
     "type": "project",
     "status": "alpha",
-    "releaseDate": "2026-12-29"
+    "releaseDate": "2026-12-31"
   }
 }

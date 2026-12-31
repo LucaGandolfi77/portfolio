@@ -1,9 +1,9 @@
 # SETA E SILICIO — I fili che il tempo non spezza
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-29
+**Ultimo aggiornamento:** 2026-12-31
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0` — Persone modellate in Blender dalle forme morbide, nessuno che attraversa muri e oggetti, scenari e luci rifatti.
+`0.4.0` — Luce calcolata in Blender in tutti i capitoli, lanterne di carta accese da dentro e riflessi nel canale.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
