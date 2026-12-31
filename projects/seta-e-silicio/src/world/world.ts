@@ -4,7 +4,7 @@ import { createCharacter, type CharacterRig } from "./characters";
 import { clearRay, type Solid } from "./collision";
 import { FAR_HOUSES, LANTERN_ROWS, LAYOUT, PAGODA } from "./layout";
 import { LanternGlow, LanternRiver, LanternStrings } from "./lanterns";
-import { lampsOf } from "./lightscene";
+import { SUN, lampsOf, sunOf } from "./lightscene";
 import { LightDresser, lightOf } from "./light";
 import { buildPlacement, createColliderOverlay } from "./setpieces";
 import { Stage, type Body, type Walker } from "./stage";
@@ -452,9 +452,10 @@ export class World {
       )
     );
     this.lightGroup.add(new THREE.AmbientLight(soft(palette.ambient, 0.3), night ? 0.5 : 0.3));
-    const sun = new THREE.DirectionalLight(night ? 0xa9c4ee : soft(palette.sun, 0.42), rain ? 1.0 : night ? 0.95 : 2.1);
-    sun.position.set(11, 15, 13);
-    sun.target.position.set(0, 0, 3);
+    const { color, white, power } = sunOf(chapter);
+    const sun = new THREE.DirectionalLight(soft(color, white), power);
+    sun.position.set(...SUN.from);
+    sun.target.position.set(...SUN.to);
     sun.castShadow = this.profile.shadows !== "none";
     sun.shadow.mapSize.setScalar(this.profile.shadowMapSize);
     sun.shadow.camera.left = -19;
@@ -466,12 +467,13 @@ export class World {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.07;
     this.lightGroup.add(sun, sun.target);
-    // Il resto (lampade, cielo, rimbalzi) è già nella luce precalcolata.
-    if (this.dresser) return;
+    // Il resto (lampade, cielo, rimbalzi) è già nella luce precalcolata. Sotto la
+    // pioggia resta il controluce: è lui a far brillare le lastre bagnate.
+    if (this.dresser && !rain) return;
     const fill = new THREE.DirectionalLight(soft(0x8fd9d2, 0.35), night ? 0.5 : 0.45);
     fill.position.set(-10, 8, -14);
     this.lightGroup.add(fill);
-    if (night || rain) {
+    if (!this.dresser && (night || rain)) {
       const warm = new THREE.PointLight(0xf2b45e, night ? 34 : 18, 26, 1.8);
       warm.position.set(0, 3.2, night ? 1 : -3);
       this.lightGroup.add(warm);

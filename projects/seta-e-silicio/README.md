@@ -77,7 +77,7 @@ essere servita da qualsiasi server HTTP.
 | `npm run kit` | rigenera il kit Blender (`public/models/kit-suzhou.glb`), le texture del terreno e le persone |
 | `npm run people` | rigenera solo le persone (`public/models/people/*.glb`) |
 | `npm run backdrops` | rigenera i 5 fondali Cycles in `public/art/backdrop-*.webp` (dopo `npm run people`); accetta i nomi dopo `--` |
-| `npm run light` | ricalcola la luce del quinto capitolo in `public/light/` (circa 5 minuti); da rifare se si spostano oggetti o lampade, lo ricorda `npm test`. Dopo `--`: `lanterne --draft` per una bozza, `lanterne --mix` per ribilanciare lampade e cielo (`blender/mix_light.py`) senza ricalcolare |
+| `npm run light` | ricalcola la luce dei cinque capitoli in `public/light/` (da 5 a 10 minuti l'uno su un M1); da rifare se si spostano oggetti o lampade, lo ricorda `npm test`. Dopo `--`: `alba` per un solo capitolo, `alba --draft` per una bozza, `alba --mix` per ribilanciare lampade e cielo (`blender/mix_light.py`) senza ricalcolare |
 | `npm run env` | rigenera le environment map dei capitoli in `public/art/env-*.webp` |
 
 ### In gioco

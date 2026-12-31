@@ -1,5 +1,5 @@
 """
-Mescola lampade e cielo di bake_light.py e scrive le due immagini del gioco:
+Mescola lampade, cielo e rimbalzo del sole di bake_light.py e scrive le due immagini del gioco:
 terreno, e volume come mosaico (6 direzioni in riga × quote in colonna).
 I valori sono codificati come radice quadrata di luce/massimo. Il volume è
 già moltiplicato per π, come l'irradianza di three.js.
@@ -15,7 +15,16 @@ WORK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "light")
 NAME = sys.argv[sys.argv.index("--") + 1]
 # quanto pesa il cielo (tinta lineare) e quanto le lampade: si regola a occhio
 # `mute` toglie colore alle lampade: gli occhi si abituano, e sete e volti restano leggibili
-MIX = {"lanterne": dict(mute=0.3, lamps=2.3, sky=(0.072, 0.118, 0.195))}
+# di giorno il cielo vale quanto le luci diffuse che sostituisce (World.buildLighting e
+# la mappa d'ambiente): il selciato aperto resta com'era, e non c'è stacco ai bordi
+MIX = {
+    "alba": dict(sky=(0.510, 0.454, 0.397)),
+    "piazza": dict(sky=(0.376, 0.486, 0.523)),
+    "giardino": dict(mute=0.0, lamps=1.6, sky=(0.435, 0.510, 0.506)),
+    # meno il controluce, che sotto la pioggia resta in tempo reale
+    "pioggia": dict(mute=0.2, lamps=3.2, sky=(0.275, 0.335, 0.390)),
+    "lanterne": dict(mute=0.3, lamps=2.3, sky=(0.072, 0.118, 0.195)),
+}
 
 
 def smooth(a, axis, passes=1):
@@ -46,6 +55,20 @@ def fill(a, bad):
     return a
 
 
+def fill_facing(a, bad, axis, step):
+    """Prima dal vicino verso cui guarda la direzione: davanti a un muro o sopra un tetto c'è la luce giusta."""
+    a, bad = a.copy(), bad.copy()
+    n = a.shape[axis]
+    for i in (range(n - 2, -1, -1) if step == 1 else range(1, n)):
+        here, there = [slice(None)] * 3, [slice(None)] * 3
+        here[axis], there[axis] = i, i + step
+        here, there = tuple(here), tuple(there)
+        take = bad[here] & ~bad[there]
+        a[here] = np.where(take[..., None], a[there], a[here])
+        bad[here] &= ~take
+    return fill(a, bad)
+
+
 def save(name, rgb):
     h, w = rgb.shape[:2]
     im = bpy.data.images.new(name, w, h, alpha=False, is_data=True)
@@ -65,21 +88,40 @@ def lamps(a):
     return (a * (1 - mix["mute"]) + grey[..., None] * mix["mute"]) * mix["lamps"]
 
 
-ground = (lamps(raw["ground_lamps"]) + raw["ground_sky"] * sky) * np.pi
-volume = (lamps(raw["volume_lamps"]) + raw["volume_sky"] * sky) * np.pi
+def srgb(hexv):
+    c = np.array([(hexv >> s & 255) / 255 for s in (16, 8, 0)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def total(what):
+    out = raw[f"{what}_sky"] * sky
+    if f"{what}_lamps" in raw:
+        out = out + lamps(raw[f"{what}_lamps"])
+    if f"{what}_sun" in raw:
+        # stesso colore e stessa forza del sole in tempo reale (sunOf): non si regola a occhio
+        sun = scene["sun"]
+        tint = (srgb(sun["color"]) * (1 - sun["white"]) + sun["white"]) * sun["power"]
+        out = out + raw[f"{what}_sun"] * tint.astype(np.float32)
+    return out * np.pi
+
+
+scene = json.load(open(os.path.join(WORK, f"{NAME}.json")))
+ground, volume = total("ground"), total("volume")
 # sotto gli oggetti appoggiati non arriva luce: si prende dai bordi, mai nero pieno
 lum = raw["ground_sky"].mean(axis=2)
 ground = fill(ground, lum < 0.02)
 ground = smooth(smooth(ground, 0), 1)
 # chiusi: lo dicono i raggi, oppure non arriva niente da nessuna parte
-shut = raw["mask"] | ((raw["volume_sky"].sum(axis=(0, 4)) + raw["volume_lamps"].sum(axis=(0, 4))) < 0.02)
+shut = raw["mask"] | (sum(raw[k].sum(axis=(0, 4)) for k in raw.files if k.startswith("volume") and k != "volume_sun") < 0.02)
 # e i punti quasi dentro una fiamma: accecano tutto ciò che sta entro un metro
-scene = json.load(open(os.path.join(WORK, f"{NAME}.json")))
 grid = scene["volume"]
 ys, zs, xs = np.meshgrid(*(grid["min"][a] + np.arange(grid["size"][a]) * grid["step"][a] for a in (1, 2, 0)), indexing="ij")
 for lamp in scene["lamps"]:
     shut |= (xs - lamp["x"]) ** 2 + (ys - lamp["y"]) ** 2 + (zs - lamp["z"]) ** 2 < 0.7 ** 2
-volume = np.stack([fill(volume[d], shut) for d in range(6)])
+# assi dell'array (y, z, x); direzioni +x −x +y −y +z −z. Chi ha un tetto subito sopra
+# prende la luce dall'alto da sopra il tetto: è il tetto che la legge
+facing = [(2, 1), (2, -1), (0, 1), (0, -1), (1, 1), (1, -1)]
+volume = np.stack([fill_facing(volume[d], shut | raw["lid"] if d == 2 else shut, *facing[d]) for d in range(6)])
 gmax = float(np.percentile(ground, 99.8))
 vmax = float(np.percentile(volume, 99.8))
 save("ground", np.sqrt(np.clip(ground / gmax, 0, 1)))

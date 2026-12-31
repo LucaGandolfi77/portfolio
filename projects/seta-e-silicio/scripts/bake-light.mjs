@@ -1,10 +1,10 @@
 /**
- * Luce precalcolata di un capitolo: `npm run light` (o `-- lanterne --draft`).
+ * Luce precalcolata di un capitolo: `npm run light` (o `-- alba --draft`).
  * Scrive la scena da src/world/lightscene.ts, la calcola in Cycles con
  * blender/bake_light.py e comprime il risultato in public/light/<id>-*.webp.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -34,6 +34,9 @@ for (const id of ids.length ? ids : BAKED) {
     execFileSync(process.env.BLENDER || 'blender',
       ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'blender/bake_light.py', '--', id, ...flags],
       { cwd: dir, stdio: 'inherit' });
+    writeFileSync(`${work}/${id}.key`, lightKey(scene));
+  } else if (!existsSync(`${work}/${id}.key`) || readFileSync(`${work}/${id}.key`, 'utf8') !== lightKey(scene)) {
+    throw new Error(`${id}: la scena è cambiata dopo l'ultimo calcolo, serve \`npm run light -- ${id}\` senza --mix`);
   }
   // il bilanciamento fra lampade e cielo si rifà senza ricalcolare: `-- <id> --mix`
   execFileSync(process.env.BLENDER || 'blender',

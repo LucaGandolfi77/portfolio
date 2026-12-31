@@ -8,8 +8,9 @@ a partire da src/world/layout.ts) e calcola, con ombre e rimbalzi, quanta luce
 arriva:
   - al terreno, su un piano invisibile appena sopra le lastre;
   - in un volume di punti a un metro l'uno dall'altro, in sei direzioni.
-Lampade e cielo sono salvati separati (float) in blender/light/, così
-mix_light.py li ribilancia senza ricalcolare. La luna resta in tempo reale.
+Lampade, cielo e sole che rimbalza sono salvati separati (float) in
+blender/light/, così mix_light.py li ribilancia senza ricalcolare. Luna e sole
+diretti restano in tempo reale: del sole qui si tiene solo il rimbalzo.
 """
 import json
 import math
@@ -17,6 +18,7 @@ import os
 import sys
 import time
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Euler, Vector
@@ -51,6 +53,19 @@ BUILD = {
 _built = {}
 
 
+def drop_glass(ob):
+    """Il vetro chiaro lascia passare la luce: per il calcolo è come se non ci fosse."""
+    me = ob.data
+    clear = {i for i, m in enumerate(me.materials) if m and m.name.split(".")[0] in ("glass", "glass_lab")}
+    if not clear:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in clear], context='FACES')
+    bm.to_mesh(me)
+    bm.free()
+
+
 def put(kind, x, z, rot=0.0, scale=(1, 1, 1)):
     """Copia (stessa mesh) di un oggetto del kit, nelle coordinate del gioco."""
     if kind not in BUILD:
@@ -59,6 +74,7 @@ def put(kind, x, z, rot=0.0, scale=(1, 1, 1)):
     if kind not in _built:
         _built[kind] = BUILD[kind]()
         ob = _built[kind]
+        drop_glass(ob)
     else:
         ob = _built[kind].copy()
         bpy.context.scene.collection.objects.link(ob)
@@ -85,6 +101,12 @@ def see_through_glow():
         nt.links.new(glow.outputs[0], mix.inputs[1])
         nt.links.new(clear.outputs[0], mix.inputs[2])
         nt.links.new(mix.outputs[0], out.inputs['Surface'])
+
+
+def lit_surfaces():
+    """Insegne e schermi (vetro freddo, celadon, ciano) accesi: restano nei materiali del kit."""
+    return [n.inputs["Emission Strength"] for m in bpy.data.materials if m.use_nodes
+            for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED' and n.inputs["Emission Strength"].default_value > 0]
 
 
 def flat(name, color):
@@ -120,7 +142,7 @@ def build_scene():
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete()
     plane("ground", -40, 40, -25, 25, -0.02, flat("ground_bake", K.lin(SCENE["groundColor"])))
-    plane("water", -29, 29, -12.6, -5.4, 0.02, flat("water_bake", K.lin(0x16343D)))
+    plane("water", -29, 29, -12.6, -5.4, 0.02, flat("water_bake", K.lin(SCENE.get("water", 0x16343D))))
     K.build_embankment()
     K.build_stone_path()
     K.build_bridge().location = to_bl(0, 0, -9)
@@ -174,13 +196,14 @@ def probe_mesh():
 
 
 def inside_mask():
-    """Punti chiusi dentro un oggetto: da un punto interno si vedono solo retri."""
+    """Punti chiusi dentro un oggetto (da lì si vedono solo retri) e punti con un tetto subito sopra."""
     dg = bpy.context.evaluated_depsgraph_get()
     sc = bpy.context.scene
     v = SCENE["volume"]
     nx, ny, nz = v["size"]
     dirs = [Vector(d).normalized() for d in ((1, .13, .21), (-1, .17, .11), (.12, 1, .2), (.16, -1, .14), (.1, .2, 1))]
     mask = np.zeros((ny, nz, nx), bool)
+    lid = np.zeros((ny, nz, nx), bool)
     for iy in range(ny):
         for iz in range(nz):
             for ix in range(nx):
@@ -190,14 +213,15 @@ def inside_mask():
                     hit, _, normal, _, _, _ = sc.ray_cast(dg, c, d, distance=12)
                     back += bool(hit and normal.dot(d) > 0)
                 mask[iy, iz, ix] = back >= 3
-    return mask
+                lid[iy, iz, ix] = sc.ray_cast(dg, c, Vector((0, 0, 1)), distance=0.8)[0]
+    return mask, lid
 
 
-def bake(target_ob, target):
+def bake(target_ob, target, passes):
     bpy.ops.object.select_all(action='DESELECT')
     target_ob.select_set(True)
     bpy.context.view_layer.objects.active = target_ob
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target=target, margin=0, use_clear=True)
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter=passes, target=target, margin=0, use_clear=True)
 
 
 def main():
@@ -215,7 +239,7 @@ def main():
     lamps = build_scene()
     t = time.time()
     bpy.context.view_layer.update()
-    mask = inside_mask()
+    mask, lid = inside_mask()
     print(f"[light] {int(mask.sum())} punti su {mask.size} dentro gli oggetti ({time.time() - t:.0f}s)", flush=True)
 
     g = SCENE["ground"]
@@ -228,26 +252,41 @@ def main():
     ghost(receiver)
     probes = probe_mesh()
     glows = [n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type == 'EMISSION']
-    power = [n.inputs[1].default_value for n in glows]
+    emitters = [n.inputs[1] for n in glows] + lit_surfaces()
+    power = [e.default_value for e in emitters]
+    sun = None
+    if "sun" in SCENE:
+        light = bpy.data.lights.new("sun", 'SUN')
+        light.energy = 1
+        light.angle = math.radians(2)
+        sun = bpy.data.objects.new("sun", light)
+        sun.rotation_mode = 'QUATERNION'
+        sun.rotation_quaternion = Vector(to_bl(*SCENE["sun"]["toward"])).to_track_quat('Z', 'Y')
+        sc.collection.objects.link(sun)
     v = SCENE["volume"]
     nx, ny, nz = v["size"]
-    out = {"mask": mask}
-    for source in ("lamps", "sky"):
+    out = {"mask": mask, "lid": lid}
+    # il padiglione è al coperto: anche di giorno lo schiariscono i suoi schermi
+    lit = bool(lamps) or any(p["kind"] == "labPavilion" for p in SCENE["places"])
+    for source in ["lamps"] * lit + ["sky"] + ["sun"] * bool(sun):
         on = source == "lamps"
+        passes = {'INDIRECT'} if source == "sun" else {'DIRECT', 'INDIRECT'}
+        if sun:
+            sun.hide_render = source != "sun"
         for ob in lamps:
             ob.hide_render = not on
-        for n, p in zip(glows, power):
-            n.inputs[1].default_value = p if on else 0
+        for e, p in zip(emitters, power):
+            e.default_value = p if on else 0
         sky.inputs[0].default_value = (1, 1, 1, 1)
-        sky.inputs[1].default_value = 0 if on else 1
+        sky.inputs[1].default_value = 1 if source == "sky" else 0
         t = time.time()
-        bake(receiver, 'IMAGE_TEXTURES')
+        bake(receiver, 'IMAGE_TEXTURES', passes)
         px = np.empty(GROUND_PX[0] * GROUND_PX[1] * 4, np.float32)
         image.pixels.foreach_get(px)
         out[f"ground_{source}"] = px.reshape(GROUND_PX[1], GROUND_PX[0], 4)[..., :3].copy()
         print(f"[light] terreno, {source}: {time.time() - t:.0f}s", flush=True)
         t = time.time()
-        bake(probes, 'VERTEX_COLORS')
+        bake(probes, 'VERTEX_COLORS', passes)
         data = probes.data.color_attributes["Light"].data
         px = np.empty(len(data) * 4, np.float32)
         data.foreach_get("color", px)

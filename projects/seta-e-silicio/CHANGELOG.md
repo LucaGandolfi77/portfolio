@@ -4,15 +4,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
-Prova sul quinto capitolo, La notte delle lanterne.
+Luce calcolata in Blender in tutti e cinque i capitoli.
 
 ### Added
 
 - **Luce precalcolata in Blender** (`npm run light`): ombre morbide, rimbalzi e
   angoli scuri su selciato, case, oggetti e persone, calcolati con ray tracing e
-  salvati in due immagini (`public/light/`, circa 110 kB). Se mancano restano le
-  luci di prima.
-- Lanterne di carta illuminate da dentro, che tremolano una per una, con un
+  salvati in due immagini per capitolo (`public/light/`, circa 110 kB l'uno). Di
+  giorno e sotto la pioggia comprende il cielo, il sole che rimbalza e, dove
+  servono, lampade e schermi; sole e luna diretti restano in tempo reale. Se i
+  file mancano restano le luci di prima.
+- Nella notte delle lanterne: lanterne di carta illuminate da dentro, che tremolano una per una, con un
   alone; riflessi increspati di lanterne e finestre nel canale anche sui telefoni.
 - Test che avvisa quando la luce non è più aggiornata alla disposizione.
 

@@ -207,13 +207,17 @@ test.describe('SETA E SILICIO', () => {
       return urls.join(' ');
     });
     /* The 3D world is loaded on demand: the worker has to find its modules by itself. */
-    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/, /light\/lanterne-ground\.webp/, /light\/lanterne-volume\.webp/, /light\/lanterne\.json/]) {
+    for (const file of [/assets\/world-/, /assets\/three\.module-/, /assets\/GLTFLoader-/, /assets\/kit-/, /kit-suzhou\.glb/, /people\/mei\.glb/, /people\/zhou\.glb/, ...['alba', 'piazza', 'giardino', 'pioggia', 'lanterne'].flatMap((id) => ['-ground.webp', '-volume.webp', '.json'].map((end) => new RegExp(`light/${id}${end.replaceAll('.', '\\.')}`)))]) {
       await expect.poll(cached, { timeout: 60_000 }).toMatch(file);
     }
   });
 
-  for (const [name, blocked, expected] of [['baked', null, 'baked'], ['missing', /\/light\//, 'live']]) {
-    test(`night of lanterns with ${name} light`, async ({ page }) => {
+  const missing = /\/light\//;
+  for (const [chapter, name, blocked, expected] of [
+    [1, 'baked', null, 'baked'], [2, 'baked', null, 'baked'], [3, 'baked', null, 'baked'], [4, 'baked', null, 'baked'], [5, 'baked', null, 'baked'],
+    [3, 'missing', missing, 'live'], [4, 'missing', missing, 'live'], [5, 'missing', missing, 'live']
+  ]) {
+    test(`chapter ${chapter} with ${name} light`, async ({ page }) => {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       /* three.js reports a shader that does not compile only on the console. */
@@ -227,9 +231,9 @@ test.describe('SETA E SILICIO', () => {
           });
         });
       }
-      await page.addInitScript(() => {
-        localStorage.setItem('seta.save.v1', JSON.stringify({ version: 1, chapter: 5, facts: [], flags: [], completed: [], rewinds: 0, dialogue: null, lastDialogue: null, finalChoice: null }));
-      });
+      await page.addInitScript((number) => {
+        localStorage.setItem('seta.save.v1', JSON.stringify({ version: 1, chapter: number, facts: [], flags: [], completed: [], rewinds: 0, dialogue: null, lastDialogue: null, finalChoice: null }));
+      }, chapter);
       await page.goto(APP);
       await page.locator('[data-action="continue"]').click({ timeout: 30_000 });
       await expect(page.locator('html')).toHaveAttribute('data-seta-light', expected, { timeout: 30_000 });

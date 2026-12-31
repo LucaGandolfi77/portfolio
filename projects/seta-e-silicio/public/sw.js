@@ -25,6 +25,18 @@ const LIGHT_ASSETS = [
   "./art/ground-normal.webp"
 ];
 const HEAVY_ASSETS = [
+  "./light/alba.json",
+  "./light/alba-ground.webp",
+  "./light/alba-volume.webp",
+  "./light/piazza.json",
+  "./light/piazza-ground.webp",
+  "./light/piazza-volume.webp",
+  "./light/giardino.json",
+  "./light/giardino-ground.webp",
+  "./light/giardino-volume.webp",
+  "./light/pioggia.json",
+  "./light/pioggia-ground.webp",
+  "./light/pioggia-volume.webp",
   "./light/lanterne.json",
   "./light/lanterne-ground.webp",
   "./light/lanterne-volume.webp",

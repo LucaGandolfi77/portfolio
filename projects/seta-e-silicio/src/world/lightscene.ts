@@ -21,7 +21,7 @@ export const LIGHT_GROUND = { minX: -20, maxX: 20, minZ: -5, maxZ: 15 } as const
 export const LIGHT_VOLUME = { min: [-28, 0.15, -20], step: [1, 1, 1], size: [57, 6, 45] } as const;
 
 /** Capitoli con la luce precalcolata in public/light/. */
-export const BAKED: readonly ChapterId[] = ["lanterne"];
+export const BAKED: readonly ChapterId[] = ["alba", "piazza", "giardino", "pioggia", "lanterne"];
 
 const PAPERS = [0xe0714a, 0xf2b45e, 0xd9574a] as const;
 const STRING_Y = 3.36;
@@ -65,6 +65,15 @@ export function lampsOf(id: ChapterId): Lamp[] {
   return [...placedLamps(LAYOUT[id]), ...(id === "lanterne" ? STRING_LAMPS : [])];
 }
 
+/** Il sole di tutti i capitoli (di notte è la luna): da dove viene e dove guarda. */
+export const SUN = { from: [11, 15, 13], to: [0, 0, 3] } as const;
+
+/** Colore e forza del sole diretto, che resta in tempo reale con le sue ombre. */
+export function sunOf({ palette, weather }: Chapter): { color: number; white: number; power: number } {
+  if (weather === "night") return { color: 0xa9c4ee, white: 0, power: 0.95 };
+  return { color: palette.sun, white: 0.42, power: weather === "rain" ? 1 : 2.1 };
+}
+
 export interface LightScene {
   id: ChapterId;
   ground: typeof LIGHT_GROUND;
@@ -76,13 +85,20 @@ export interface LightScene {
   houses: readonly FarHouse[];
   pagoda: typeof PAGODA;
   lamps: Lamp[];
+  /** Di giorno si calcola anche il sole che rimbalza; di notte la luna non conta. */
+  sun?: { toward: number[]; color: number; white: number; power: number };
+  water?: number;
 }
 
 export function lightScene(chapter: Chapter): LightScene {
-  const { ground, sky, accent } = chapter.palette;
+  const { ground, sky, accent, water } = chapter.palette;
+  const day = chapter.weather !== "night";
   return {
     id: chapter.id, ground: LIGHT_GROUND, volume: LIGHT_VOLUME, groundColor: ground, sky, accent,
-    places: LAYOUT[chapter.id], houses: FAR_HOUSES, pagoda: PAGODA, lamps: lampsOf(chapter.id)
+    places: LAYOUT[chapter.id], houses: FAR_HOUSES, pagoda: PAGODA,
+    // col sereno le lampade non illuminano niente
+    lamps: chapter.weather === "clear" ? [] : lampsOf(chapter.id),
+    ...(day && { sun: { toward: SUN.from.map((value, i) => value - SUN.to[i]), ...sunOf(chapter) }, water })
   };
 }
 
