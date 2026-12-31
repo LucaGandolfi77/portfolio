@@ -1,5 +1,13 @@
 # Changelog — Ember Meridian
 
+## [0.6.0] - 2026-12-30
+- Guided start: seven short lessons at the home station, which can be skipped. Older saves go straight to the campaign.
+- Campaign: six chapters for each company, with hunts, escorts, defences, chases, recoveries and a final boss. Dying, leaving or reloading restarts only the current step, and rival pilots in the chapter's sector do not attack unless provoked.
+- Three new bosses: Slag Colossus, Hollow Herald and Blighted Matron.
+- Eight rare modules with three ranks and two slots, from ricocheting lasers to shields that explode. Elites, bosses and chapters give them.
+- Original score played live: themes for flight, combat and bosses, in a different key for each company's space. Fights between distant pilots no longer change the music.
+- During a chapter a destroyed ship returns in the same sector instead of at the home base.
+
 ## [0.5.0] - 2026-12-30
 - Lighter action bar: four actions at the start, the others unlock with levels and wait in a tray. Drawn icons replace emojis on the buttons, the joystick shows only on touch screens, and the site bar hides during play (Options has an exit).
 - Every sector has its own nebula colours, plus asteroid fields, wrecks and civilian traffic. New home station with hangar arms, a habitat ring and lights.

@@ -141,6 +141,7 @@
 
       <!-- Bounty, squad and radar -->
       <aside id="opsPanel" class="ops-panel">
+        <div id="missionCard" class="ops-card glass-panel mission-card hidden"></div>
         <div id="bountyCard" class="ops-card glass-panel"></div>
         <div id="squadCard" class="ops-card glass-panel hidden"></div>
         <div id="radarCard" class="ops-card glass-panel">
@@ -154,6 +155,7 @@
         <div id="liveBar" class="notice glass-panel hidden"></div>
       </div>
 
+      <div id="radioCard" class="radio-card glass-panel hidden" role="status" aria-live="polite"></div>
       <div id="toastStack" class="toast-stack"></div>
       <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
       <div id="beaconBar" class="beacon-bar glass-panel holo-chamfer hidden"></div>
@@ -237,7 +239,7 @@
     <div id="deathModal" class="overlay-screen hidden">
       <div class="glass-card center-card">
         <h2 style="color:#ef4444" data-i18n="destroyed">SHIP DESTROYED</h2>
-        <button id="btnRespawn" class="primary-btn" data-i18n="respawn">Respawn at Home Station</button>
+        <button id="btnRespawn" class="primary-btn" data-i18n="respawn">Back to flight</button>
       </div>
     </div>
 

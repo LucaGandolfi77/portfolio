@@ -11,8 +11,12 @@ import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
 import { SpaceRenderer } from './renderer.js';
 import { audio } from './audio.js';
+import { musicState } from './music.js';
 import { ACTIONS, isUnlocked, layoutActions, pinAction, unlockedBetween } from './actions.js';
 import { icon, paintIcons } from './icons.js';
+import { tx } from './campaign.js';
+import { MODS, modSlots } from './mods.js';
+import { SPEAKERS } from './story.js';
 import { runSelfTests } from './test.js';
 
 const LANG_KEY = 'darkorbit_reborn_lang_v1';
@@ -124,6 +128,7 @@ function initStartScreen() {
   el('btnLaunch').onclick = () => {
     const name = el('inputCallsign').value.trim() || 'VegaPilot';
     engine.createPilot(name, chosenFaction);
+    engine.startCampaign(true);
     saveNow();
     enterGame();
   };
@@ -431,12 +436,48 @@ const COOLDOWNS = [
 ];
 const cdPeak = {};
 
+/** Story card and radio: what to do now, and who is asking. */
+function updateStory(s, esc) {
+  const info = engine.missionInfo();
+  const here = MAPS[s.mapId];
+  const show = !!info && !here.isGate && !here.isJackpot;
+  document.body.classList.toggle('in-guide', show && info.guide);
+  document.body.classList.toggle('in-story', show);
+  el('missionCard').classList.toggle('hidden', !show);
+  if (show) {
+    const touch = document.body.classList.contains('touch');
+    const live = info.phase === 'live';
+    const text = info.locked ? t('needLevel', { n: info.locked })
+      : info.phase === 'wait' ? t('retrying')
+        : info.waiting && live ? t('convoyWaits')
+          : tx((touch && info.step.touch) || info.step.goalText);
+    const pct = info.wardHp !== null;
+    const progress = !live || !info.goal ? '' : info.goal === 100 ? `${info.count}%` : info.goal > 1 ? `${Math.min(info.count, info.goal)}/${info.goal}` : '';
+    const label = info.guide ? t('lesson', { n: s.campaign.step + 1, total: engine.currentChapter().steps.length }) : t('chapter', { n: info.number, total: info.total });
+    const far = !info.locked && s.mission.mark && info.step.type !== 'act' && !(live && info.here) && s.gpsDest !== info.map;
+    setHtml('missionCard', `<div class="ops-row"><small>${label}</small><span>${progress}</span></div>
+      <strong class="mission-title">${icon('flag')} ${esc(info.title)}</strong>
+      <p class="mission-text">${esc(text)}</p>
+      ${pct && live ? `<div class="ops-row"><span>${esc(info.wardName)}</span><i class="mini-bar ward${info.wardHp < 0.35 ? ' low' : ''}"><b style="width:${Math.round(info.wardHp * 100)}%"></b></i></div>` : ''}
+      ${far ? `<button class="mini-btn accent" data-cmd="mission">${icon('compass')} ${info.here ? t('goThere') : mapCode(info.map)}</button>` : ''}
+      ${info.guide ? `<button class="mini-btn" data-cmd="skipGuide">${t('skipGuide')}</button>` : ''}`);
+  }
+  const r = s.radio;
+  el('radioCard').classList.toggle('hidden', !r);
+  document.body.classList.toggle('on-air', !!r);
+  if (r) {
+    const who = SPEAKERS[r.who];
+    setHtml('radioCard', `<span class="radio-face" style="color:${FACTIONS[r.who].color}">${icon('radio')}</span><div><strong style="color:${FACTIONS[r.who].color}">${who.name}</strong> <small>${tx(who.role)}</small><p>${esc(tx(r.text))}</p></div>`);
+  }
+}
+
 /** Bounty, squad, radar, navigator, live event, kill feed and cooldown sweeps. */
 function updateOps(s) {
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const colorOf = (f) => FACTIONS[f]?.color || '#94a3b8';
   const pct = (v, max) => Math.round(Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100)));
 
+  updateStory(s, esc);
   const b = s.activeBounty;
   const done = b.progress >= b.goal;
   el('bountyCard').classList.toggle('ready', done);
@@ -556,6 +597,14 @@ function drawMinimap(s, m) {
     ctx.ellipse(s.event.zone.x * sx, s.event.zone.y * sy, s.event.zone.r * sx, s.event.zone.r * sy, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  if (s.mission?.mark) {
+    const x = s.mission.mark.x * sx;
+    const y = s.mission.mark.y * sy;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y);
+    ctx.fill();
+  }
   if (s.waypoint) {
     ctx.strokeStyle = 'rgba(56,189,248,0.65)';
     ctx.setLineDash([3, 3]);
@@ -592,6 +641,7 @@ function renderModalTab() {
   const s = engine.state;
   const st = engine.getComputedStats();
   const body = el('modalBody');
+  const slots = modSlots(s.level);
   const isIt = getLang() === 'it';
   const wallet = el('modalWallet');
   if (wallet) wallet.innerHTML = `${icon('coin')} ${formatCompact(s.credits)} ${icon('lumen')} ${formatCompact(s.uridium)}`;
@@ -630,6 +680,21 @@ function renderModalTab() {
           <div class="slot-pills">${renderSlotChips('shields', cfg.shields)} ${renderSlotChips('engines', cfg.engines)}</div>
         </div>
       </div>
+      <section id="modulePanel" class="module-panel">
+        <strong>${t('modules')}</strong>
+        <p class="muted">${t('modulesHint', { used: s.mods.fit.length, n: slots })}${slots < 2 ? ` ${t('modSlot2')}` : ''}</p>
+        <div class="grid-cards">
+          ${Object.values(MODS).filter((x) => s.mods.owned[x.id]).map((x) => {
+            const rank = s.mods.owned[x.id];
+            const on = s.mods.fit.includes(x.id);
+            return `<div class="item-card module-card${on ? ' on' : ''}" style="--mod:${x.color}">
+              <strong>${icon(x.id)} ${x.name}</strong><small>${t('rank', { n: rank })}</small>
+              <p>${(isIt ? x.it : x.en).replace('{v}', x.val[rank - 1])}</p>
+              <button class="mini-btn ${on ? 'active' : 'accent'}" data-mod="${x.id}" aria-pressed="${on}">${on ? t('remove') : t('equip')}</button>
+            </div>`;
+          }).join('') || `<p class="muted">${t('modNone')}</p>`}
+        </div>
+      </section>
       <strong>${t('formations')} · ${t('droneDesign')} · ${t('skins')}</strong>
       <div class="grid-cards">
         ${Object.values(DRONE_FORMATIONS).map((f) => {
@@ -1072,6 +1137,8 @@ function wireEvents() {
     e.preventDefault();
     const { cmd, arg } = b.dataset;
     if (cmd === 'claim') { engine.claimActiveBounty(); saveNow(); }
+    if (cmd === 'mission') engine.goToMission();
+    if (cmd === 'skipGuide') { engine.skipGuide(); saveNow(); }
     if (cmd === 'gps') engine.setGpsDestination(arg);
     if (cmd === 'gpsOff') engine.cancelGps();
     if (cmd === 'join') engine.joinLiveEvent();
@@ -1125,6 +1192,7 @@ function wireEvents() {
       if (engine.setGpsDestination(btn.dataset.gps)) closeModal();
       return;
     }
+    if (btn.dataset.mod) engine.toggleModule(btn.dataset.mod);
     if (btn.dataset.switchCfg) engine.switchConfig(Number(btn.dataset.switchCfg));
     if (btn.dataset.buyShip) engine.buyShip(btn.dataset.buyShip);
     if (btn.dataset.buyForm) engine.buyFormation(btn.dataset.buyForm);
@@ -1404,6 +1472,8 @@ function loop(now) {
   const dt = Math.min(0.05, (now - prevTime) / 1000);
   prevTime = now;
 
+  // The score goes on while a menu is open
+  if (running && engine.state) audio.updateMusic(musicState(engine.state), engine.state.faction);
   if (running && !paused && engine.state) {
     let mx = joyVec.x;
     let my = joyVec.y;
@@ -1421,14 +1491,6 @@ function loop(now) {
     }
     audio.handleEvents(events);
     const s = engine.state;
-    const inCombat = !!(
-      s.autoFire
-      || s.event?.type === 'jackpot'
-      || (s.dreadnought?.alive && Math.hypot(s.player.x - s.dreadnought.x, s.player.y - s.dreadnought.y) < 820)
-      || (s.leviathan?.alive && Math.hypot(s.player.x - s.leviathan.x, s.player.y - s.leviathan.y) < 820)
-      || s.aliens.some((a) => a.mode === 'fight')
-    );
-    audio.updateMusicIntensity(inCombat, dt);
     renderer.handleEvents(events);
     renderer.render(s, dt, now / 1000);
     // HUD and minimap do not need 60 Hz
