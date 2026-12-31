@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14212b">
+<meta name="description" content="Mare Asciutto: a long-range game of breath, wind and patience on a dried-up sea. Nobody dies. Italian and English, plays offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mare Asciutto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="vendor/three.js">
+<title>Mare Asciutto</title>
+</head>
+<body>
+<div id="game">
+  <canvas id="stage" aria-label="Mare Asciutto"></canvas>
+  <div id="hud" hidden>
+    <svg id="ret" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="mark" aria-hidden="true" hidden><svg viewBox="-20 -20 40 40"><circle r="13" class="o"/><circle r="13"/><path d="M-19 0h8M11 0h8M0 -19v8M0 11v8" class="o"/><path d="M-19 0h8M11 0h8M0 -19v8M0 11v8"/><circle r="2.6" class="d"/></svg></div>
+    <div id="read"><span id="range"></span><span id="wind"><svg viewBox="0 0 60 16" aria-hidden="true"><path id="arrow"/></svg><b id="windn"></b></span><span id="part"></span></div>
+    <ol id="goals"></ol>
+    <div id="alert" data-s="0"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 24c6-10 13-14 20-14s14 4 20 14c-6 10-13 14-20 14S10 34 4 24z" class="l"/><circle cx="24" cy="24" r="6"/></svg><div><i id="heat"></i></div><span id="alertt"></span></div>
+    <div id="cover"><i id="coverbar"></i></div>
+    <button type="button" id="pause" data-act="pause"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 8h8v32h-8zM27 8h8v32h-8z"/></svg></button>
+    <div id="cap" role="status"></div><div id="tip" role="status"></div><div id="say" aria-live="polite"><b></b><span></span></div>
+    <div id="ammo"><button type="button" data-act="sale"></button><button type="button" data-act="punta"></button><button type="button" data-act="fischio"></button></div>
+    <div id="left"><button type="button" class="b" id="scope" data-act="scope"></button><button type="button" class="b s" id="glass" data-act="glass"></button><button type="button" class="b s" id="move" data-act="move"></button></div>
+    <div id="zoom"><button type="button" class="b s" data-act="zoomin">+</button><i id="zoomn"></i><button type="button" class="b s" data-act="zoomout">−</button></div>
+    <div id="dial"><button type="button" class="b s" data-act="zeroup">▲</button><b id="zero"></b><button type="button" class="b s" data-act="zerodown">▼</button></div>
+    <div id="cancel" aria-hidden="true">×</div>
+    <button type="button" id="fire"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" class="rim"/><circle cx="60" cy="60" r="50" class="air" pathLength="100" id="air"/><g id="pips"></g></svg><span id="firet"></span></button>
+    <div id="skipcam" hidden></div>
+  </div>
+  <main id="title" class="over" hidden><div class="head"><h1>Mare<br>Asciutto</h1><p id="sub"></p></div><nav id="menu"></nav><footer><span id="note"></span><a href="../../index.html" id="home"></a></footer></main>
+  <section id="sheet" class="over" hidden role="dialog" aria-modal="true" aria-labelledby="sheett"><div class="panel"><header><h2 id="sheett"></h2><button type="button" id="closeb">×</button></header><div id="body"></div></div></section>
+  <div id="turn" class="over" hidden><div><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="34" y="14" width="32" height="58" rx="5" class="l"/><path d="M20 78c14 12 46 12 60 0M80 78l-1-11M80 78l-11 1" class="l"/></svg><p></p><button type="button" class="main"></button></div></div>
+  <div id="load" class="over"><div class="lamp"></div><p id="loadt"></p></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

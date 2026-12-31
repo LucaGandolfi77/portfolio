@@ -166,6 +166,10 @@ export const ALIENS = {
   invoke16:        { id: 'invoke16',        name: '◈ Umbral Herald',        hp: 76000,  shield: 46000, speed: 42, dmg: 640, size: 48, credits: 130000, uridium: 540, xp: 19000, honor: 4200, model: 'blacklight_invoke', isUmbral: true, shockwave: true },
   mindfire:        { id: 'mindfire',        name: '◈ Umbral Colossus', hp: 165000, shield: 95000, speed: 34, dmg: 840, size: 58, credits: 290000, uridium: 1350,xp: 42000, honor: 9200, model: 'umbral_colossus', isUmbral: true, isBoss: true, shockwave: true },
   ice_meteoroid:   { id: 'ice_meteoroid',   name: '❄️ Rimeheart',     hp: 62000,  shield: 28000, speed: 24, dmg: 480, size: 50, credits: 95000,  uridium: 420, xp: 14000, honor: 3000, model: 'ice_meteoroid', splitsIcy: true },
+  // Story bosses: smaller hulls and softer blows than their endgame relatives
+  slag_colossus:   { id: 'slag_colossus',   name: 'Slag Colossus',   hp: 30000, shield: 9000,  speed: 32, dmg: 170, size: 50, credits: 30000, uridium: 250, xp: 3000, honor: 1500, model: 'umbral_colossus', tint: '#7a3b22', tint2: '#ff8a3d', isBoss: true },
+  hollow_herald:   { id: 'hollow_herald',   name: 'Hollow Herald',   hp: 28000, shield: 11000, speed: 40, dmg: 165, size: 46, credits: 30000, uridium: 250, xp: 3000, honor: 1500, model: 'singularitas', tint: '#1f3a5c', tint2: '#7dd3fc', isBoss: true },
+  blighted_matron: { id: 'blighted_matron', name: 'Blighted Matron', hp: 32000, shield: 7000,  speed: 36, dmg: 160, size: 50, credits: 30000, uridium: 250, xp: 3000, honor: 1500, model: 'emperor_kristallon', tint: '#5d6358', tint2: '#b9c77a', isBoss: true },
   icy:             { id: 'icy',             name: '❄️ Rimeshard',               hp: 3800,   shield: 1600,  speed: 74, dmg: 165, size: 22, credits: 5500,   uridium: 28,  xp: 650,   honor: 140,  model: 'rimeshard', slows: true },
   emperor_kristallon: { id: 'emperor_kristallon', name: '👑 Spinneret Empress', hp: 185000, shield: 110000, speed: 40, dmg: 880, size: 62, credits: 360000, uridium: 1800, xp: 52000, honor: 11500, model: 'emperor_kristallon', isBoss: true, shockwave: true },
 };
@@ -176,7 +180,7 @@ export const MAPS = {
   '1-1': {
     id: '1-1', name: '1-1 · Khar Home Base', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x1a0b0e,
     portals: [
       { id: 'p-11-12', x: 3180, y: 420, to: '1-2', label: '1-2' },
@@ -185,7 +189,7 @@ export const MAPS = {
   '1-2': {
     id: '1-2', name: '1-2 · Khar Frontier', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x1c0c10,
     portals: [
       { id: 'p-12-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
@@ -221,7 +225,7 @@ export const MAPS = {
   '2-1': {
     id: '2-1', name: '2-1 · Tethra Home Base', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x091628,
     portals: [
       { id: 'p-21-22', x: 3180, y: 420, to: '2-2', label: '2-2' },
@@ -230,7 +234,7 @@ export const MAPS = {
   '2-2': {
     id: '2-2', name: '2-2 · Tethra Frontier', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x09182c,
     portals: [
       { id: 'p-22-21', x: 360,  y: 2220, to: '2-1', label: '2-1' },
@@ -266,7 +270,7 @@ export const MAPS = {
   '3-1': {
     id: '3-1', name: '3-1 · Viridia Home Base', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: { x: 420, y: 2180 },
-    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    aliens: ['streuner', 'lordakia', 'saimon'], alienCount: 14,
     bgTint: 0x091e14,
     portals: [
       { id: 'p-31-32', x: 3180, y: 420, to: '3-2', label: '3-2' },
@@ -275,7 +279,7 @@ export const MAPS = {
   '3-2': {
     id: '3-2', name: '3-2 · Viridia Frontier', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
-    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    aliens: ['streuner', 'lordakia', 'saimon', 'mordon'], alienCount: 16,
     bgTint: 0x092116,
     portals: [
       { id: 'p-32-31', x: 360,  y: 2220, to: '3-1', label: '3-1' },

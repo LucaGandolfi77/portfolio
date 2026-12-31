@@ -1,260 +1,322 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="it" data-skin="lab">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="description" content="SHHH – Il lettore che ha bisogno di silenzio. Il rumore punisce la lettura.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="SHHH — il lettore che ha bisogno di silenzio, in stile Liquid Glass. Leggi PDF, ePub, TXT, MD e HTML: quando il rumore supera la soglia, la pagina si vela di vetro. Tutto resta sul dispositivo, anche offline.">
+  <title>SHHH — Leggi in silenzio</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/shhh-reader/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SHHH — Read in silence">
+  <meta property="og:description" content="A liquid-glass reader that needs silence: ambient noise frosts the page until quiet returns. Local files, offline PWA, no tracking.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/shhh-reader/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/shhh-reader/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SHHH">
-  <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-  <link rel="icon" href="icons/icon-512.png" sizes="512x512" type="image/png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="canonical" href="https://shhhreader.app/">
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="SHHH – Read in silence">
-  <meta property="og:description" content="The reader that needs silence. Read books and browse the web. Noise punishes reading.">
-  <meta property="og:url" content="https://shhhreader.app/">
-  <meta property="og:image" content="https://shhhreader.app/icons/icon-512.png">
-  <meta property="og:image:width" content="512">
-  <meta property="og:image:height" content="512">
-  <meta property="og:site_name" content="SHHH">
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="SHHH – Read in silence">
-  <meta name="twitter:description" content="The reader that needs silence. Read books and browse the web. Noise punishes reading.">
-  <meta name="twitter:image" content="https://shhhreader.app/icons/icon-512.png">
-
-  <!-- JSON-LD -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "SHHH – Read in silence",
-    "description": "The reader that needs silence. Read books and browse the web. Noise punishes reading.",
-    "url": "https://shhhreader.app/",
-    "applicationCategory": "BooksReference",
-    "operatingSystem": "WebPWA",
-    "offlineAbility": true,
-    "screenshot": "https://shhhreader.app/icons/icon-512.png",
-    "author": { "@type": "Organization", "name": "Portfolio" },
-    "publisher": { "@type": "Organization", "name": "Portfolio" }
-  }
-  </script>
-
-  <title data-i18n="appTitle">SHHH</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
-<div id="app">
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-  <!-- topbar -->
-  <header id="topbar">
-    <nav id="tabs">
-      <button class="tab active" data-tab="library" data-i18n="library">Biblioteca</button>
-      <button class="tab" data-tab="browser" data-i18n="browser">Browser</button>
-      <button class="tab" data-tab="stats" data-i18n="stats">Statistiche</button>
-    </nav>
-    <div id="mic-indicator">
-      <span class="dot green" id="mic-dot"></span>
-      <span id="mode-badge" data-i18n="micLabel">Soglia</span>
-      <button id="lang-btn" aria-label="Language" title="Language">🌐</button>
-      <button id="settings-btn" aria-label="Settings" data-i18n-title="settings">⚙️</button>
+  <svg class="sh-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12c2.4-5.5 4.8-5.5 7.2 0s4.8 5.5 7.2 0 4.8-5.5 5.6-2.4"/><path d="M2 18c2.4-3.6 4.8-3.6 7.2 0s4.8 3.6 7.2 0 4.8-3.6 5.6-1.6" opacity=".55"/></symbol>
+    <symbol id="i-books" viewBox="0 0 24 24"><path d="M4 5.5c2.6-.8 5.2-.6 8 1 2.8-1.6 5.4-1.8 8-1v13c-2.6-.8-5.2-.6-8 1-2.8-1.6-5.4-1.8-8-1z"/><path d="M12 6.5v13"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.8 3 15.2 0 18M12 3c-3 2.8-3 15.2 0 18"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M4 20h16"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 5 15.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M10 6H5v13h13v-5"/></symbol>
+  </svg>
+
+  <div class="sh-ambient" aria-hidden="true">
+    <span class="sh-ambient__blob sh-ambient__blob--a"></span>
+    <span class="sh-ambient__blob sh-ambient__blob--b"></span>
+    <span class="sh-ambient__blob sh-ambient__blob--c"></span>
+    <span class="sh-ambient__grain"></span>
+  </div>
+
+  <header
+    data-project-shell
+    data-title="SHHH"
+    data-heading="div"
+    data-id="shhh-reader"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"></header>
+
+  <main id="app" class="shhh" data-mode="threshold" data-veil="off" data-view="library">
+    <header class="sh-appbar glass">
+      <div class="sh-brand">
+        <span class="sh-brand__mark" aria-hidden="true"><svg class="sh-ico"><use href="#i-wave"/></svg></span>
+        <div class="sh-brand__text">
+          <h1>SHHH</h1>
+          <p data-i18n="tagline">Leggi in silenzio</p>
+        </div>
+      </div>
+      <nav class="sh-tabs glass" role="tablist" data-i18n-aria="aria.tabs" aria-label="Sezioni di SHHH">
+        <button type="button" class="sh-tab is-active" role="tab" aria-selected="true" data-view="library"><svg class="sh-ico" aria-hidden="true"><use href="#i-books"/></svg><span data-i18n="nav.library">Biblioteca</span></button>
+        <button type="button" class="sh-tab" role="tab" aria-selected="false" data-view="reader"><svg class="sh-ico" aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="nav.reader">Lettore</span></button>
+        <button type="button" class="sh-tab" role="tab" aria-selected="false" data-view="web"><svg class="sh-ico" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="nav.web">Web</span></button>
+        <button type="button" class="sh-tab" role="tab" aria-selected="false" data-view="stats"><svg class="sh-ico" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="nav.stats">Statistiche</span></button>
+      </nav>
+      <div class="sh-topstatus">
+        <span id="micPill" class="sh-micpill" role="status" aria-live="polite"><span class="sh-dot" id="micDot"></span><svg class="sh-ico" aria-hidden="true"><use href="#i-mic"/></svg><span id="micStatus" data-i18n="mic.off">Microfono spento</span></span>
+        <button type="button" id="settingsBtn" class="sh-iconbtn" data-i18n-aria="sound.settings" aria-label="Impostazioni del silenzio"><svg class="sh-ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+
+    <div class="sh-views">
+      <!-- Library -->
+      <section id="view-library" class="sh-view is-active" role="tabpanel" aria-label="Library">
+        <section class="sh-hero glass">
+          <div class="sh-hero__copy">
+            <p class="sh-eyebrow"><span class="sh-live-dot" aria-hidden="true"></span> Quiet reader · offline</p>
+            <h2 data-i18n="tagline">Leggi in silenzio</h2>
+            <p class="sh-lede" data-i18n="mic.hint">SHHH ascolta solo il livello del rumore ambientale (RMS → dB). Nessun audio viene registrato o inviato.</p>
+            <div class="sh-privacy"><svg class="sh-ico" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="privacy.note">I file restano sul dispositivo. Nessun upload, nessun account, nessuna pubblicità.</span></div>
+          </div>
+          <div id="dropzone" class="sh-drop" tabindex="0" role="button" aria-label="Apri un libro" data-i18n-aria="drop.browse">
+            <span class="sh-drop__art" aria-hidden="true"><svg class="sh-ico"><use href="#i-upload"/></svg></span>
+            <strong data-i18n="drop.title">Porta un libro nel silenzio</strong>
+            <span data-i18n="drop.sub">Trascina un file qui oppure sfoglia la memoria del dispositivo.</span>
+            <span class="sh-drop__fmt" data-i18n="drop.formats">PDF · ePub · TXT · MD · HTML</span>
+            <button type="button" id="browseBtn" class="sh-btn sh-btn--primary" data-i18n="drop.browse">Scegli un file</button>
+            <input type="file" id="fileInput" accept=".pdf,.epub,.txt,.md,.markdown,.html,.htm" hidden>
+          </div>
+        </section>
+        <section class="sh-shelf glass" aria-labelledby="shelfTitle">
+          <div class="sh-sectionhead">
+            <h2 id="shelfTitle" data-i18n="shelf.title">Scaffale locale</h2>
+            <span id="shelfCount" class="sh-count">0</span>
+          </div>
+          <div id="shelf" class="sh-shelf__grid" role="list" data-i18n-aria="aria.shelf" aria-label="Libri salvati sul dispositivo"></div>
+          <p id="shelfEmpty" class="sh-empty" data-i18n="shelf.empty">Nessun libro ancora. Apri un file: resta solo su questo dispositivo.</p>
+        </section>
+      </section>
+
+      <!-- Reader -->
+      <section id="view-reader" class="sh-view" role="tabpanel" aria-label="Reader" hidden>
+        <section id="readerChamber" class="reader-chamber glass" data-veil="off">
+          <header class="reader-toolbar">
+            <button type="button" id="readerBack" class="sh-btn sh-btn--ghost sh-btn--sm" data-i18n-aria="reader.back" aria-label="Biblioteca"><svg class="sh-ico" aria-hidden="true"><use href="#i-left"/></svg><span data-i18n="reader.back">Biblioteca</span></button>
+            <div class="reader-titlebox">
+              <strong id="readerTitle">—</strong>
+              <span id="readerPage" class="reader-page"></span>
+            </div>
+            <div class="reader-tools">
+              <button type="button" id="fontSmaller" class="sh-iconbtn" data-i18n-aria="reader.smaller" aria-label="Testo più piccolo"><span aria-hidden="true">A−</span></button>
+              <button type="button" id="fontLarger" class="sh-iconbtn" data-i18n-aria="reader.larger" aria-label="Testo più grande"><span aria-hidden="true">A+</span></button>
+              <button type="button" id="focusBtn" class="sh-iconbtn" data-i18n-aria="reader.focus" aria-label="Modalità concentrazione" aria-pressed="false"><svg class="sh-ico" aria-hidden="true"><use href="#i-eye"/></svg></button>
+            </div>
+            <div class="reader-progress" aria-hidden="true"><span id="readerProgress"></span></div>
+          </header>
+          <div id="readerStage" class="reader-stage">
+            <div id="reader-empty" class="reader-empty">
+              <span class="reader-empty__orb" aria-hidden="true"><svg class="sh-ico"><use href="#i-books"/></svg></span>
+              <h3 data-i18n="reader.emptyTitle">Il lettore è pronto</h3>
+              <p data-i18n="reader.emptyText">Apri un libro dalla Biblioteca: il rumore non passerà.</p>
+            </div>
+            <div id="reader-pdf" class="reader-pdf" hidden><canvas id="reader-pdf-canvas"></canvas></div>
+            <div id="reader-epub" class="reader-epub" hidden></div>
+            <div id="reader-text" class="reader-text" hidden></div>
+            <div id="noiseVeil" class="reader-veil" aria-live="polite">
+              <div class="reader-veil__inner">
+                <span class="reader-veil__ring" aria-hidden="true"><span id="veilPulse"></span></span>
+                <h3 id="veilTitle" data-i18n="veil.title">Troppo rumore per leggere</h3>
+                <p id="veilText" data-i18n="veil.text">Trova un po’ di silenzio: la pagina si schiarirà da sola.</p>
+                <div class="reader-veil__meter" aria-hidden="true"><span id="veilMeterFill"></span></div>
+                <span id="veilDb" class="reader-veil__db">-∞ dB</span>
+              </div>
+            </div>
+          </div>
+          <footer id="reader-nav" class="reader-nav" hidden>
+            <button type="button" id="prevPage" class="sh-btn sh-btn--glass" data-i18n-aria="reader.prev" aria-label="Pagina precedente"><svg class="sh-ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <button type="button" id="nextPage" class="sh-btn sh-btn--glass" data-i18n-aria="reader.next" aria-label="Pagina successiva"><svg class="sh-ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </footer>
+        </section>
+      </section>
+
+      <!-- Web -->
+      <section id="view-web" class="sh-view" role="tabpanel" aria-label="Web" hidden>
+        <section class="sh-web glass">
+          <form id="webForm" class="sh-web__bar" autocomplete="off">
+            <input id="urlInput" class="sh-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" data-i18n-placeholder="web.placeholder" placeholder="Inserisci un indirizzo https://…">
+            <button type="submit" class="sh-btn sh-btn--primary" data-i18n="web.go">Vai</button>
+          </form>
+          <div class="sh-web__quick">
+            <span class="sh-kicker" data-i18n="web.quick">Scorciatoie</span>
+            <button type="button" class="sh-chip" data-url="https://en.wikipedia.org">Wikipedia</button>
+            <button type="button" class="sh-chip" data-url="https://standardebooks.org">Standard Ebooks</button>
+            <button type="button" class="sh-chip" data-url="https://www.gutenberg.org">Project Gutenberg</button>
+            <button type="button" class="sh-chip" data-url="https://en.wikisource.org">Wikisource</button>
+          </div>
+          <div class="sh-web__frame">
+            <iframe id="webFrame" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer" title="Browser" src="about:blank"></iframe>
+            <div id="webBlocked" class="sh-web__blocked" hidden>
+              <h3 data-i18n="web.blockedTitle">Questo sito non si lascia incorniciare</h3>
+              <p data-i18n="web.blockedText">Alcuni siti vietano l’incorporamento. Puoi aprirlo in una nuova scheda.</p>
+              <a id="webOpenExternal" class="sh-btn sh-btn--primary" href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer"><span data-i18n="web.open">Apri fuori dall’app</span><svg class="sh-ico" aria-hidden="true"><use href="#i-external"/></svg></a>
+            </div>
+          </div>
+          <p class="sh-note" data-i18n="web.note">Il browser integrato carica pagine remote: la lettura dei libri locali resta invece offline.</p>
+        </section>
+      </section>
+
+      <!-- Stats -->
+      <section id="view-stats" class="sh-view" role="tabpanel" aria-label="Stats" hidden>
+        <div class="sh-stats-grid">
+          <article class="sh-stat glass"><span class="sh-stat__label" data-i18n="stats.today">Secondi oggi</span><strong id="statToday">0s</strong></article>
+          <article class="sh-stat glass"><span class="sh-stat__label" data-i18n="stats.total">Secondi totali</span><strong id="statTotal">0s</strong></article>
+          <article class="sh-stat glass"><span class="sh-stat__label" data-i18n="stats.streak">Giorni di fila</span><strong id="statStreak">0</strong><small id="statBest"></small></article>
+          <article class="sh-stat glass"><span class="sh-stat__label" data-i18n="stats.pages">Pagine lette</span><strong id="statPages">0</strong></article>
+          <article class="sh-stat glass"><span class="sh-stat__label" data-i18n="stats.focus">Minuti di focus</span><strong id="statFocus">0</strong></article>
+          <article class="sh-goal glass">
+            <div class="sh-goal__ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="sh-goal__track" cx="40" cy="40" r="32"/><circle id="goalRing" class="sh-goal__fill" cx="40" cy="40" r="32"/></svg><span id="goalPct">0%</span></div>
+            <div><span class="sh-stat__label" data-i18n="stats.goal">Obiettivo di oggi</span><strong id="goalText">0 / 300 s</strong></div>
+          </article>
+        </div>
+        <section class="sh-panel glass">
+          <h2 class="sh-panel__title" data-i18n="stats.week">Ultimi 7 giorni</h2>
+          <div id="weekStrip" class="sh-week" role="img" aria-label="Ultimi 7 giorni"></div>
+        </section>
+        <section id="focusCard" class="sh-panel sh-focus glass">
+          <div class="sh-focus__copy">
+            <h2 class="sh-panel__title" data-i18n="focus.title">Focus timer</h2>
+            <p class="sh-note" data-i18n="focus.sub">Una sessione di lettura al riparo dal rumore.</p>
+            <div class="sh-chiprow" role="group" aria-label="Focus duration">
+              <button type="button" class="sh-chip" data-focus="15">15 min</button>
+              <button type="button" class="sh-chip is-on" data-focus="25">25 min</button>
+              <button type="button" class="sh-chip" data-focus="45">45 min</button>
+            </div>
+            <div class="sh-btnrow">
+              <button type="button" id="focusToggle" class="sh-btn sh-btn--primary"><svg class="sh-ico" aria-hidden="true"><use href="#i-play"/></svg><span id="focusToggleLabel" data-i18n="focus.start">Avvia</span></button>
+              <button type="button" id="focusReset" class="sh-btn sh-btn--ghost"><svg class="sh-ico" aria-hidden="true"><use href="#i-reset"/></svg><span data-i18n="focus.reset">Reimposta</span></button>
+            </div>
+          </div>
+          <div class="sh-focus__timer"><strong id="focusTime">25:00</strong><span id="focusState"></span></div>
+        </section>
+        <div class="sh-statsfoot"><button type="button" id="resetStatsBtn" class="sh-btn sh-btn--danger"><svg class="sh-ico" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="stats.reset">Azzera statistiche</span></button></div>
+      </section>
     </div>
-  </header>
 
-  <!-- content -->
-  <main id="content">
-
-    <!-- library tab -->
-    <section id="tab-library" class="tab-content active">
-      <div id="home-view">
-        <h1 data-i18n="appTitle">SHHH</h1>
-        <p class="subtitle" data-i18n="subtitle">Leggi in silenzio</p>
-        <div id="dropzone">
-          <p><span data-i18n="dropzone">Trascina un file qui o </span><button id="file-picker-link" type="button" data-i18n="browse">sfoglia</button></p>
-          <input type="file" id="file-input" accept=".pdf,.epub,.txt,.md,.html,.htm" hidden>
-          <p class="formats" data-i18n="formats">PDF &middot; ePub &middot; TXT &middot; MD &middot; HTML</p>
-        </div>
-        <div id="recent-books"></div>
-      </div>
-      <div id="reader-view" hidden>
-        <div id="reader-toolbar">
-          <button id="reader-back" data-i18n="backLibrary">← Biblioteca</button>
-          <span id="reader-title"></span>
-          <span id="reader-page"></span>
-        </div>
-        <div id="reader-content">
-          <div id="pdf-container" hidden><canvas id="pdf-canvas"></canvas></div>
-          <div id="epub-container" hidden></div>
-          <div id="text-container" hidden></div>
-        </div>
-        <div id="reader-nav">
-          <button id="prev-page" data-i18n-attr="aria-label:prevPage">←</button>
-          <button id="next-page" data-i18n-attr="aria-label:nextPage">→</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- browser tab -->
-    <section id="tab-browser" class="tab-content">
-      <div id="browser-bar">
-        <input type="text" id="url-input" placeholder="Inserisci URL…" autocomplete="off" data-i18n-attr="placeholder:urlPlaceholder">
-        <button id="go-btn" data-i18n="go">Vai</button>
-      </div>
-      <div id="quick-links">
-        <button data-url="https://en.wikipedia.org">Wikipedia</button>
-        <button data-url="https://standardebooks.org">Standard eBooks</button>
-        <button data-url="https://gutenberg.org">Project Gutenberg</button>
-        <button data-url="https://are.na">Are.na</button>
-      </div>
-      <iframe id="browser-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="about:blank" title="Browser"></iframe>
-      <div id="browser-blocked" hidden>
-        <p data-i18n="tooLoud">🚫 Questo sito rifiuta il silenzio</p>
-        <p class="sub">(X-Frame-Options impedisce l'embed in iframe)</p>
-      </div>
-    </section>
-
-    <!-- stats tab -->
-    <section id="tab-stats" class="tab-content">
-      <h2 data-i18n="stats">Statistiche del silenzio</h2>
-      <div id="stats-grid">
-        <div class="stat-card">
-          <span class="stat-value" id="stat-today">0s</span>
-          <span class="stat-label" data-i18n="secondsToday">secondi oggi</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-value" id="stat-total">0s</span>
-          <span class="stat-label" data-i18n="totalSeconds">totali</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-value" id="stat-streak">0🔥</span>
-          <span class="stat-label" data-i18n="streak">streak</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-value" id="stat-pages">0</span>
-          <span class="stat-label" data-i18n="pagesRead">pagine lette</span>
-        </div>
-      </div>
-      <!-- focus timer -->
-      <div id="focus-section" hidden>
-        <h3 data-i18n="focusActive">Focus attivo</h3>
-        <div id="focus-timer">00:00</div>
-        <button id="focus-start" data-i18n="focusStart">Inizia focus</button>
-        <button id="focus-stop" hidden data-i18n="focusStop">Termina</button>
-        <div id="focus-done" hidden>
-          <span data-i18n="focusDone">Focus completato!</span>
-          <span id="focus-minutes"></span>
-        </div>
-      </div>
-    </section>
-
+    <p class="sh-foot"><span data-i18n="privacy.note">I file restano sul dispositivo. Nessun upload, nessun account, nessuna pubblicità.</span></p>
   </main>
 
-  <!-- pre-permission screen -->
-  <div id="perm-screen" hidden>
-    <div id="perm-content">
-      <div id="perm-icon">🔇</div>
-      <h2 data-i18n="permTitle">SHHH ha bisogno del tuo silenzio</h2>
-      <p data-i18n-html="permDesc">Per farti rispettare la concentrazione, SHHH monitora il rumore ambientale tramite il microfono. <strong>Nessun audio viene registrato o inviato</strong> — tutto viene elaborato solo sul tuo dispositivo.</p>
-      <button id="perm-btn" data-i18n="permActivate">Attiva silenzio</button>
-      <button id="perm-skip" data-i18n="permSkip">Saltare (solo statistiche)</button>
+  <!-- Floating silence dock -->
+  <div id="soundDock" class="sh-dock glass" role="group" data-i18n-aria="sound.label" aria-label="Silenzio">
+    <button type="button" id="dockOrb" class="sh-orb" data-i18n-aria="aria.mic" aria-label="Stato del microfono" aria-pressed="false"><span class="sh-orb__core"></span></button>
+    <div class="sh-dock__body">
+      <div class="sh-dock__row"><span id="dockState" data-i18n="sound.quiet">Calmo</span><span id="dockDb" class="sh-mono">-∞ dB</span></div>
+      <div class="sh-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="aria.level" aria-label="Livello di rumore"><span id="dockMeterFill"></span></div>
     </div>
+    <button type="button" id="dockModeBtn" class="sh-chip sh-chip--mode"><span id="dockModeLabel" data-i18n="sound.threshold">Soglia</span></button>
   </div>
 
-  <!-- install banner -->
-  <div id="install-banner" hidden>
-    <span data-i18n="installText">Installa SHHH per l'accesso rapido</span>
-    <button id="install-btn" data-i18n="installBtn">Installa</button>
-    <button id="install-dismiss" data-i18n="installDismiss">No grazie</button>
+  <!-- Settings sheet -->
+  <div id="scrim" class="sh-scrim" hidden></div>
+  <aside id="settingsSheet" class="sh-sheet glass" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <header class="sh-sheet__head">
+      <h2 id="settingsTitle" data-i18n="settings.title">Cabina del silenzio</h2>
+      <button type="button" id="settingsClose" class="sh-iconbtn" data-i18n-aria="close" aria-label="Chiudi"><svg class="sh-ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sh-sheet__body">
+      <div class="sh-field">
+        <span class="sh-label" data-i18n="settings.mode">Modalità</span>
+        <div class="sh-seg" role="group">
+          <button type="button" class="sh-seg__btn is-on" data-set-mode="threshold" data-i18n="sound.threshold">Soglia</button>
+          <button type="button" class="sh-seg__btn" data-set-mode="fade" data-i18n="sound.fade">Dissolvenza</button>
+        </div>
+      </div>
+      <div class="sh-field">
+        <label class="sh-label" for="thresholdRange"><span data-i18n="settings.threshold">Soglia del rumore</span> <output id="thresholdVal">-20</output> dB</label>
+        <input type="range" id="thresholdRange" min="-50" max="-5" step="1" value="-20">
+      </div>
+      <div id="fadeGroup" class="sh-fadegroup" hidden>
+        <div class="sh-field">
+          <label class="sh-label" for="floorRange"><span data-i18n="settings.floor">Opaco sotto</span> <output id="floorVal">-40</output> dB</label>
+          <input type="range" id="floorRange" min="-55" max="-10" step="1" value="-40">
+        </div>
+        <div class="sh-field">
+          <label class="sh-label" for="ceilingRange"><span data-i18n="settings.ceiling">Trasparente sopra</span> <output id="ceilingVal">-15</output> dB</label>
+          <input type="range" id="ceilingRange" min="-40" max="0" step="1" value="-15">
+        </div>
+      </div>
+      <div class="sh-field">
+        <label class="sh-label" for="graceRange"><span data-i18n="settings.grace">Tempo di grazia</span> <output id="graceVal">1.5</output> s</label>
+        <input type="range" id="graceRange" min="0.5" max="5" step="0.1" value="1.5">
+      </div>
+      <div class="sh-field">
+        <label class="sh-label" for="hystRange"><span data-i18n="settings.hysteresis">Isteresi</span> <output id="hystVal">3</output> dB</label>
+        <input type="range" id="hystRange" min="1" max="8" step="1" value="3">
+      </div>
+      <div class="sh-field sh-micbox">
+        <span class="sh-label" data-i18n="settings.mic">Microfono</span>
+        <p id="sheetMicState" class="sh-note" data-i18n="mic.off">Microfono spento</p>
+        <div class="sh-btnrow">
+          <button type="button" id="enableMicBtn" class="sh-btn sh-btn--primary"><svg class="sh-ico" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="mic.enable">Attiva il silenzio</span></button>
+          <button type="button" id="calibrateBtn" class="sh-btn sh-btn--ghost" data-i18n="settings.calibrate">Calibra nella stanza (5 s)</button>
+        </div>
+        <p id="calibrateHint" class="sh-note" data-i18n="settings.calibrateHint">Misura il rumore di fondo e propone una soglia.</p>
+      </div>
+      <div class="sh-field sh-row">
+        <span class="sh-label" data-i18n="settings.sound">Suoni di interfaccia</span>
+        <button type="button" id="soundToggle" class="sh-toggle" aria-pressed="true"><span data-i18n="settings.on">Sì</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Optional microphone prompt -->
+  <div id="onboard" class="sh-onboard-backdrop" hidden>
+    <section class="sh-onboard glass" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+      <span class="sh-onboard__orb" aria-hidden="true"><svg class="sh-ico"><use href="#i-wave"/></svg></span>
+      <h2 id="onboardTitle" data-i18n="tagline">Leggi in silenzio</h2>
+      <p data-i18n="mic.hint">SHHH ascolta solo il livello del rumore ambientale (RMS → dB). Nessun audio viene registrato o inviato.</p>
+      <div class="sh-btnrow sh-btnrow--center">
+        <button type="button" id="onboardEnable" class="sh-btn sh-btn--primary"><svg class="sh-ico" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="mic.enable">Attiva il silenzio</span></button>
+        <button type="button" id="onboardSkip" class="sh-btn sh-btn--ghost" data-i18n="mic.skip">Continua senza microfono</button>
+      </div>
+    </section>
   </div>
 
-  <!-- audiobar -->
-  <footer id="audiobar" hidden>
-    <div id="level-meter"><div id="level-fill"></div></div>
-    <span id="level-text">-∞ dB</span>
-    <button id="mode-toggle">🌫️</button>
-  </footer>
+  <div id="toast" class="sh-toast" role="status" aria-live="polite"></div>
 
-</div>
-
-<!-- SHHH overlay (threshold mode) -->
-<div id="overlay-shhh" hidden>
-  <div id="overlay-content">
-    <div id="shhh-icon">🤫</div>
-    <div id="shhh-text" data-i18n="appTitle">SHHH</div>
-    <div id="shhh-meter"><div id="shhh-fill"></div></div>
-    <div id="shhh-level">-∞ dB</div>
-    <div id="shhh-sub" data-i18n="tooLoud">Troppo rumore per leggere</div>
-  </div>
-</div>
-
-<!-- settings panel -->
-<div id="settings-panel" hidden>
-  <div id="settings-header">
-    <span data-i18n="settings">Cabina di regia</span>
-    <button id="settings-close" data-i18n="close">✕</button>
-  </div>
-  <div id="settings-body">
-    <div class="setting-group">
-      <label data-i18n="mode">Modalità</label>
-      <select id="sel-mode">
-        <option value="threshold" data-i18n="thresholdMode">🚫 Soglia — tutto o niente</option>
-        <option value="fade" data-i18n="fadeMode">🌫️ Dissolvenza — trasparenza progressiva</option>
-      </select>
-    </div>
-    <div class="setting-group" id="threshold-settings">
-      <label><span data-i18n="noiseLimit">Limite di rumore:</span> <span id="threshold-val">-20</span> dB</label>
-      <input type="range" id="threshold-slider" min="-50" max="-5" value="-20" step="1">
-    </div>
-    <div class="setting-group" id="fade-settings" hidden>
-      <label><span data-i18n="floorLabel">Opaco sotto:</span> <span id="floor-val">-40</span> dB</label>
-      <input type="range" id="floor-slider" min="-55" max="-10" value="-40" step="1">
-      <label><span data-i18n="ceilingLabel">Invisibile sopra:</span> <span id="ceiling-val">-15</span> dB</label>
-      <input type="range" id="ceiling-slider" min="-40" max="0" value="-15" step="1">
-    </div>
-    <div class="setting-group">
-      <label><span data-i18n="graceLabel">Grace period:</span> <span id="grace-val">1.5</span> s</label>
-      <input type="range" id="grace-slider" min="0.5" max="5" value="1.5" step="0.1">
-    </div>
-    <div class="setting-group">
-      <label data-i18n="microphone">Microfono</label>
-      <button id="enable-mic-btn" type="button" data-i18n="enableMic">Attiva microfono</button>
-      <p id="mic-state" class="mic-state" data-i18n="micOff" aria-live="polite">Microfono spento</p>
-    </div>
-    <button id="reset-stats-btn" data-i18n="resetStats">Reset statistiche</button>
-  </div>
-</div>
-
-<!-- CDN deps -->
-<script src="js/i18n.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11/build/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-<!-- UMP consent banner -->
-<div id="ump-banner" hidden style="position:fixed;bottom:0;left:0;right:0;background:#141414;border-top:2px solid #e94560;padding:16px;z-index:9999;text-align:center;">
-  <p style="color:#e0e0e0;font-size:14px;margin-bottom:12px">Questa app usa annunci non personalizzati.</p>
-  <button id="ump-accept" style="padding:10px 24px;background:#e94560;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;margin:4px">Accetta</button>
-  <button id="ump-decline" style="padding:10px 24px;background:#222;color:#aaa;border:none;border-radius:8px;font-weight:700;cursor:pointer;margin:4px">Rifiuta</button>
-</div>
-
-<!-- app -->
-<script src="js/audio.js"></script>
-<script src="js/reader.js"></script>
-<script src="js/browser.js"></script>
-<script src="app.js"></script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw-preview.js').catch(function () {})
-  })
-}
-</script>
+  <script src="./vendor/epub/jszip.min.js"></script>
+  <script src="./vendor/epub/epub.min.js"></script>
+  <script src="./vendor/pdfjs/pdf.min.js"></script>
+  <script src="../_shared/shell.js"></script>
+  <script src="./js/silence-logic.js"></script>
+  <script src="./js/storage-logic.js"></script>
+  <script src="./js/text-format.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

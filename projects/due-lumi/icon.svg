@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="I Due Lumi — Lanterne di Vetro">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#060a14"/>
+      <stop offset=".55" stop-color="#141a36"/>
+      <stop offset="1" stop-color="#0d2b3a"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe6a8" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#ffbe5c" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#ffbe5c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd0be" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#ff8268" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#ff8268" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
+      <stop offset=".45" stop-color="#bfeaff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffb48f" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="milo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0bf"/>
+      <stop offset=".5" stop-color="#ffbe5c"/>
+      <stop offset="1" stop-color="#e58f36"/>
+    </linearGradient>
+    <linearGradient id="tito" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd2c2"/>
+      <stop offset=".5" stop-color="#ff8b72"/>
+      <stop offset="1" stop-color="#d95a48"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe1a0"/>
+      <stop offset=".55" stop-color="#d79a4a"/>
+      <stop offset="1" stop-color="#8b5c26"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="26" y="26" width="460" height="460" rx="100" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="5"/>
+
+  <!-- night halo -->
+  <circle cx="256" cy="232" r="176" fill="#ffd178" opacity=".07"/>
+  <circle cx="256" cy="232" r="128" fill="none" stroke="#ffd178" stroke-opacity=".35" stroke-width="5"/>
+  <circle cx="256" cy="232" r="146" fill="none" stroke="#7fe8d0" stroke-opacity=".16" stroke-width="3"/>
+
+  <!-- glass cloche -->
+  <path d="M104 352c0-118 66-196 152-196s152 78 152 196z" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".44" stroke-width="6"/>
+  <path d="M148 330c8-74 50-124 108-124" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="256" cy="356" rx="176" ry="34" fill="#0a1222" fill-opacity=".6" stroke="#ffffff" stroke-opacity=".16" stroke-width="4"/>
+
+  <!-- forest silhouettes -->
+  <path d="M126 352l22-58 14 30 18-42 20 70z" fill="#0f3a37" opacity=".9"/>
+  <path d="M322 352l22-46 16 26 14-36 18 56z" fill="#123f3c" opacity=".9"/>
+
+  <!-- Milo spirit -->
+  <circle cx="190" cy="250" r="86" fill="url(#glowA)"/>
+  <ellipse cx="190" cy="250" rx="34" ry="38" fill="url(#milo)" stroke="#fff4d6" stroke-opacity=".65" stroke-width="4"/>
+  <path d="M172 226c8-20 28-24 36-8-6 8-22 12-36 8z" fill="#fff6dc" opacity=".8"/>
+  <circle cx="190" cy="252" r="13" fill="#fff4cf"/>
+  <ellipse cx="148" cy="248" rx="20" ry="10" transform="rotate(-28 148 248)" fill="#ffd88e" opacity=".7"/>
+  <ellipse cx="232" cy="248" rx="20" ry="10" transform="rotate(28 232 248)" fill="#ffd88e" opacity=".7"/>
+  <circle cx="180" cy="248" r="4" fill="#3a2410"/>
+  <circle cx="200" cy="248" r="4" fill="#3a2410"/>
+
+  <!-- Tito spirit -->
+  <circle cx="318" cy="264" r="78" fill="url(#glowB)"/>
+  <ellipse cx="318" cy="264" rx="31" ry="35" fill="url(#tito)" stroke="#ffe4d8" stroke-opacity=".6" stroke-width="4"/>
+  <path d="M302 242c8-18 26-22 33-7-5 7-20 11-33 7z" fill="#fff0e6" opacity=".75"/>
+  <circle cx="318" cy="266" r="12" fill="#ffeede"/>
+  <ellipse cx="279" cy="262" rx="18" ry="9" transform="rotate(-28 279 262)" fill="#ffab96" opacity=".7"/>
+  <ellipse cx="357" cy="262" rx="18" ry="9" transform="rotate(28 357 262)" fill="#ffab96" opacity=".7"/>
+  <circle cx="309" cy="262" r="3.6" fill="#3a1a14"/>
+  <circle cx="327" cy="262" r="3.6" fill="#3a1a14"/>
+
+  <!-- paths and memory orbs -->
+  <ellipse cx="256" cy="382" rx="140" ry="20" fill="url(#brass)" opacity=".72"/>
+  <ellipse cx="256" cy="380" rx="118" ry="13" fill="#0c1424" opacity=".75"/>
+  <g fill="#ffe4a3">
+    <circle cx="156" cy="380" r="7"/>
+    <circle cx="198" cy="380" r="9"/>
+    <circle cx="256" cy="380" r="11"/>
+    <circle cx="314" cy="380" r="9"/>
+    <circle cx="356" cy="380" r="7"/>
+  </g>
+  <g fill="#ffd178" opacity=".9">
+    <circle cx="96" cy="132" r="4"/>
+    <circle cx="404" cy="118" r="4"/>
+    <circle cx="432" cy="214" r="3"/>
+    <circle cx="78" cy="236" r="3"/>
+    <circle cx="256" cy="74" r="5"/>
+  </g>
+</svg>

@@ -136,7 +136,36 @@ export function hourlySeries(name, date, eventId = 'none', hours = 24) {
   for (let i = 0; i < hours; i++) {
     const d = new Date(date.getTime() + i * 3600000);
     const p = stateProfile(name, d, eventId);
-    out.push({ hour: d.getHours(), mix: p.mix, metrics: metrics(p.mix), dominant: dominant(p.mix) });
+    out.push({
+      hour: p.local.getHours(),
+      iso: d.toISOString(),
+      mix: p.mix,
+      metrics: metrics(p.mix),
+      dominant: dominant(p.mix)
+    });
   }
   return out;
+}
+
+export function stateDensity(name) {
+  const d = name && DB[name] ? DB[name] : null;
+  return d ? d.pop / d.area : USA.density;
+}
+
+const TZ_LABELS = { 0: 'ET', '-1': 'CT', '-2': 'MT', '-3': 'PT', '-4': 'AKT', '-5': 'HST' };
+
+export function timezoneLabel(name) {
+  const d = name && DB[name] ? DB[name] : DB['District of Columbia'];
+  return TZ_LABELS[String(d ? d.tz : 0)] || 'ET';
+}
+
+export function stateLocalDate(name, date) {
+  const d = name && DB[name] ? DB[name] : null;
+  const offset = d ? d.tz : 0;
+  return new Date(date.getTime() + offset * 3600000);
+}
+
+export function topActivities(mix, count = 6) {
+  const order = Object.keys(mix || {}).sort((a, b) => (mix[b] || 0) - (mix[a] || 0));
+  return order.slice(0, count).map((id) => ({ id, value: mix[id] || 0 }));
 }

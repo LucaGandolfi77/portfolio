@@ -1,95 +1,251 @@
 <!doctype html>
-<html lang="it" data-skin="play">
+<html lang="it" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0718">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="Scale Puzzle — rebuild glowing patterns, train memory and climb 200 scalable levels. Offline PWA, EN/IT.">
-<title>Scale Puzzle — Neon Pattern Game</title>
-<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/puzzle-scale/index.html">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="../_shared/tokens.css">
-<link rel="stylesheet" href="../_shared/base.css">
-<link rel="stylesheet" href="../_shared/shell.css">
-<link rel="stylesheet" href="css/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080a1a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Scale Puzzle — Prisma di Cristallo: ricostruisci percorsi luminosi, allena la memoria e scala 200 livelli. Diorama Blender, Liquid Glass, salvataggi locali, EN/IT, offline.">
+  <title>Scale Puzzle — Prisma di Cristallo · Luca Gandolfi</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/puzzle-scale/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Scale Puzzle — Prisma di Cristallo">
+  <meta property="og:description" content="Ricostruisci il percorso luminoso, allena la memoria e scala 200 livelli in un prisma di vetro modellato in Blender.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/puzzle-scale/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/puzzle-scale/assets/blender/og.webp">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Scale Puzzle">
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
-<header data-project-shell data-title="Scale Puzzle" data-id="puzzle-scale"
-  data-back="../../projects.html" data-home="../../index.html"
-  data-languages="en,it" data-heading="div"></header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-<main id="app">
-  <section class="hero">
-    <div class="hero-icon" aria-hidden="true">🧩</div>
-    <div><h1 data-i18n="title">SCALE PUZZLE</h1><p data-i18n="tagline">Ricostruisci il pattern.</p></div>
-    <div class="hero-actions">
-      <button class="btn ghost" id="howBtn" data-i18n="how">Come giocare</button>
-      <button class="btn ghost" id="soundBtn" title="Sound">♪</button>
-      <button class="btn ghost" id="langBtn">IT / EN</button>
-      <button class="btn ghost" id="resetBtn" data-i18n="reset">Azzera progressi</button>
+  <header
+    data-project-shell
+    data-title="Scale Puzzle"
+    data-id="puzzle-scale"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="it,en"
+    data-heading="div"></header>
+
+  <main id="app" class="sp-app" data-app="puzzle-scale">
+    <noscript><p class="sp-noscript">Scale Puzzle richiede JavaScript per accendere il prisma. / Scale Puzzle needs JavaScript to light the prism.</p></noscript>
+    <div class="sp-ambient" aria-hidden="true">
+      <span class="sp-ambient__orb sp-ambient__orb--a"></span>
+      <span class="sp-ambient__orb sp-ambient__orb--b"></span>
+      <span class="sp-ambient__orb sp-ambient__orb--c"></span>
+      <span class="sp-ambient__grain"></span>
     </div>
-  </section>
 
-  <section class="hud">
-    <div class="hud-left">
-      <span class="pill accent" id="levelLabel">Livello 1</span>
-      <span class="pill" id="modeChip">Classica</span>
-      <span class="pill" id="movesCount">Mosse: 0</span>
-      <span class="pill" id="timer">00:00</span>
+    <!-- TITLE -->
+    <section id="titleScreen" class="sp-title" aria-labelledby="gameTitle">
+      <div class="sp-title__card glass no-refract">
+        <div class="sp-title__copy">
+          <p class="sp-kicker"><span class="sp-kicker__dot" aria-hidden="true"></span><span data-i18n="kicker">Prisma di Cristallo · puzzle di luce</span></p>
+          <h1 id="gameTitle" class="sp-title__heading" data-i18n="title">SCALE PUZZLE</h1>
+          <p class="sp-title__subtitle" data-i18n="tagline">Ricostruisci il pattern. Allena la memoria. Scala i livelli.</p>
+          <div class="sp-title__actions">
+            <button id="playBtn" class="sp-btn sp-btn--primary" type="button">
+              <span class="sp-btn__spark" aria-hidden="true">✦</span>
+              <span id="playBtnLabel" data-i18n="play">Gioca</span>
+            </button>
+            <button id="dailyBtn" class="sp-btn sp-btn--soft" type="button">
+              <span class="sp-btn__spark" aria-hidden="true">◈</span>
+              <span data-i18n="dailyChallenge">Sfida giornaliera</span>
+            </button>
+            <button id="howBtn" class="sp-btn sp-btn--ghost" type="button" data-i18n="how">Come giocare</button>
+          </div>
+          <p id="titleSaveInfo" class="sp-title__save"></p>
+          <p class="sp-title__hint" data-i18n="titleHint">Frecce sulla griglia · Invio conferma · Ctrl+Z annulla · H suggerimento</p>
+        </div>
+        <div class="sp-title__visual">
+          <div id="titleStage" class="sp-stage" data-engine="still" data-turntable="off">
+            <span class="sp-stage__badge"><i aria-hidden="true"></i><span data-i18n="versionBadge">Diorama Blender · vetro vivo</span></span>
+            <div id="titleArt" class="sp-stage__art" tabindex="0" role="img"
+                 aria-label="Diorama in vetro e ottone: una scalinata di piastrelle luminose sale verso un prisma faro"
+                 data-i18n-aria="dioramaAlt">
+              <img id="titleModel" src="./assets/blender/state-title.webp" width="960" height="720" alt="" draggable="false" decoding="async" fetchpriority="high">
+            </div>
+            <span id="titleHint" class="sp-stage__hint" hidden>
+              <span aria-hidden="true">↻</span>
+              <span data-i18n="dragRotate">Trascina per orbitare</span>
+            </span>
+            <div class="sp-stage__details" aria-hidden="true">
+              <img src="./assets/blender/detail-tile.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-beacon.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+              <img src="./assets/blender/detail-prisms.webp" width="72" height="72" alt="" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="titleStats" class="sp-title__stats"></div>
+      <div class="sp-title__foot">
+        <span data-i18n="titleFoot">Un puzzle di luce in un prisma di vetro</span>
+        <span aria-hidden="true">·</span>
+        <span>PWA offline</span>
+        <span aria-hidden="true">·</span>
+        <span>IT / EN</span>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="gameScreen" class="sp-game" hidden aria-label="Scale Puzzle">
+      <header class="sp-topbar glass no-refract">
+        <div class="sp-topbar__place">
+          <button id="homeBtn" class="sp-iconbtn" type="button" data-i18n-aria="backToTitle" aria-label="Torna al titolo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          </button>
+          <div class="sp-topbar__title">
+            <p class="sp-kicker sp-kicker--small"><span class="sp-kicker__dot" aria-hidden="true"></span><span id="modeChip">Classica</span></p>
+            <h2 id="levelLabel" class="sp-level-title">Livello 1</h2>
+          </div>
+        </div>
+        <div class="sp-hud" aria-live="off">
+          <div class="sp-hud__pill sp-hud__pill--score"><span data-i18n="score">Punteggio</span><b id="scoreVal">0</b></div>
+          <div class="sp-hud__pill sp-hud__pill--combo"><span data-i18n="combo">Combo</span><b id="comboVal">×0</b></div>
+          <div class="sp-hud__pill sp-hud__pill--time"><span data-i18n="time">Tempo</span><b id="timer">00:00</b></div>
+          <div class="sp-hud__pill sp-hud__pill--lives" id="livesVal" role="img" aria-label="Vite">♥♥♥</div>
+        </div>
+        <div class="sp-topbar__actions">
+          <button id="soundBtn" class="sp-iconbtn" type="button" aria-pressed="true" data-i18n-aria="sound" aria-label="Audio">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/><line class="sp-audio-slash" x1="4" y1="4" x2="20" y2="20"/></svg>
+          </button>
+          <button id="settingsBtn" class="sp-iconbtn" type="button" data-i18n-aria="settings" aria-label="Impostazioni">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.15.6.67 1.03 1.3 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="sp-workspace">
+        <aside class="sp-side sp-side--left">
+          <section class="sp-panel glass no-refract" aria-labelledby="modesTitle">
+            <div class="sp-panel__head">
+              <h3 id="modesTitle" data-i18n="mode">Modalità</h3>
+              <span class="sp-chip" id="diffChip">Normale</span>
+            </div>
+            <div class="sp-modes" id="modePicker"></div>
+            <h3 class="sp-panel__sub" data-i18n="difficulty">Difficoltà</h3>
+            <div class="sp-diffs" id="diffPicker"></div>
+          </section>
+          <section class="sp-panel glass no-refract" aria-labelledby="helpTitle">
+            <h3 id="helpTitle" data-i18n="how">Come giocare</h3>
+            <p class="sp-panel__hint" id="modeHelp"></p>
+            <p class="sp-panel__hint sp-panel__hint--keys" data-i18n="keyboardHelp">Tastiera: frecce per muoverti sulla griglia, Invio o Spazio per confermare, Ctrl+Z annulla, H suggerimento.</p>
+          </section>
+        </aside>
+
+        <section class="sp-stage-card glass no-refract" aria-label="Gioco">
+          <div class="sp-stage-card__head">
+            <div class="sp-stage-card__status">
+              <span class="sp-chip sp-chip--dot"><i aria-hidden="true"></i><span id="statusLabel">Pronto</span></span>
+              <span class="sp-shape" id="shapeLabel"></span>
+            </div>
+            <p class="sp-objective" id="objective"></p>
+          </div>
+          <div id="boardWrap" class="sp-board-wrap">
+            <canvas id="board" class="sp-board" width="720" height="720" role="application" tabindex="0" aria-label="Griglia del puzzle" data-i18n-aria="boardLabel"></canvas>
+            <div id="boardMessage" class="sp-board-message" aria-hidden="true" hidden></div>
+          </div>
+          <div class="sp-sequence">
+            <div class="sp-sequence__row">
+              <span><span data-i18n="sequence">Sequenza</span> <b id="sequenceOk">0 / 0</b></span>
+              <span><span data-i18n="moves">Mosse</span> <b id="movesCount">0</b></span>
+              <span><span data-i18n="hint">Suggerimento</span> <b id="hintCount">2</b></span>
+            </div>
+            <div class="sp-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><i id="progressFill"></i></div>
+          </div>
+          <div class="sp-toolbar">
+            <button id="undoBtn" class="sp-btn sp-btn--compact" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+              <span data-i18n="undo">Annulla</span>
+            </button>
+            <button id="hintBtn" class="sp-btn sp-btn--compact" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.6 1 1.4 1 2.3h6c0-.9.4-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+              <span data-i18n="hint">Suggerimento</span>
+            </button>
+            <button id="nextBtn" class="sp-btn sp-btn--primary sp-btn--compact" type="button">
+              <span data-i18n="next">Prossimo</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p id="boardAnnounce" class="sp-sr" aria-live="polite"></p>
+        </section>
+
+        <aside class="sp-side sp-side--right">
+          <section class="sp-panel glass no-refract" aria-labelledby="levelsTitle">
+            <div class="sp-panel__head">
+              <h3 id="levelsTitle" data-i18n="levels">Livelli</h3>
+              <span class="sp-chip" id="starsTotal">0/600</span>
+            </div>
+            <p class="sp-daily" id="dailyBanner"></p>
+            <div class="sp-levels" id="levelGrid"></div>
+            <div class="sp-pager">
+              <button id="pagePrev" class="sp-iconbtn sp-iconbtn--sm" type="button" data-i18n-aria="prevPage" aria-label="Pagina precedente">‹</button>
+              <span id="pageLabel" class="sp-pager__label">1 / 10</span>
+              <button id="pageNext" class="sp-iconbtn sp-iconbtn--sm" type="button" data-i18n-aria="nextPage" aria-label="Pagina successiva">›</button>
+              <button id="jumpCurrent" class="sp-btn sp-btn--ghost sp-btn--compact" type="button" data-i18n="jumpCurrent">Vai al livello</button>
+            </div>
+          </section>
+          <section class="sp-panel glass no-refract" aria-labelledby="statsTitle">
+            <div class="sp-panel__head">
+              <h3 id="statsTitle" data-i18n="stats">Statistiche</h3>
+              <span class="sp-chip" id="rankChip">Apprendista</span>
+            </div>
+            <div class="sp-xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xpBar"><i id="xpFill"></i></div>
+            <p class="sp-xp__label" id="xpLabel"></p>
+            <div class="sp-stats" id="statsGrid"></div>
+            <h3 class="sp-panel__sub" data-i18n="achievements">Traguardi</h3>
+            <div class="sp-achievements" id="achievementGrid"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <footer class="sp-footer">
+      <span>Scale Puzzle · Prisma di Cristallo · v0.2.0</span>
+      <a href="../../projects.html" data-i18n="footerProjects">Tutti i progetti</a>
+    </footer>
+  </main>
+
+  <div id="toast" class="sp-toast" role="status" aria-live="polite"></div>
+
+  <div id="modal" class="sp-modal" hidden>
+    <div class="sp-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="sp-modal__head">
+        <h2 id="modalTitle"></h2>
+        <button id="modalClose" class="sp-iconbtn sp-iconbtn--sm" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <div id="modalBody" class="sp-modal__body"></div>
+      <div id="modalActions" class="sp-modal__actions"></div>
     </div>
-    <div class="hud-right">
-      <span class="pill gold">★ <b id="scoreVal">0</b></span>
-      <span class="pill purple"><span data-i18n="combo">Combo</span> <b id="comboVal">×0</b></span>
-      <span class="pill red" id="livesVal">♥♥♥</span>
-    </div>
-  </section>
+  </div>
 
-  <div class="progress-track"><i id="progressFill"></i></div>
-
-  <section class="board-wrap">
-    <canvas id="board" aria-label="Puzzle board"></canvas>
-    <div id="boardMessage" class="board-message hidden"></div>
-  </section>
-
-  <section class="sequence-bar">
-    <span id="sequenceOk">Sequenza: 0 / 0</span>
-    <span>💡 <b id="hintCount">2</b></span>
-  </section>
-
-  <nav class="toolbar">
-    <button class="btn" id="undoBtn" data-i18n="undo">↶ Annulla</button>
-    <button class="btn" id="hintBtn" data-i18n="hint">💡 Suggerimento</button>
-    <button class="btn primary" id="nextBtn" data-i18n="next">→ Prossimo</button>
-  </nav>
-
-  <section class="card">
-    <h2 data-i18n="mode">Modalità</h2>
-    <div class="mode-picker" id="modePicker"></div>
-    <h2 data-i18n="difficulty">Difficoltà</h2>
-    <div class="diff-picker" id="diffPicker"></div>
-  </section>
-
-  <section class="card">
-    <h2 data-i18n="levels">Livelli</h2>
-    <div class="level-grid" id="levelGrid"></div>
-    <h2 data-i18n="stats">Statistiche</h2>
-    <div class="stats-grid" id="statsGrid"></div>
-  </section>
-
-  <footer>🧩 <span data-i18n="tagline">Ricostruisci il pattern. Allena la memoria.</span></footer>
-</main>
-
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="modal-box"><h2 id="modalTitle"></h2><div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div></div>
-</div>
-<script type="module" src="js/main.js"></script>
-<script src="../_shared/shell.js" defer></script>
+  <script src="../_shared/shell.js"></script>
+  <script type="module" src="js/main.js"></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </body>
 </html>

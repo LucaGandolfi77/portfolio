@@ -184,6 +184,7 @@ class Soft:
     """tapered capsules and ellipsoids, each tied to a bone; melted together by a voxel remesh"""
     def __init__(self):
         self.p = []   # (bone, a, b, ra, rb, (sx, sy, sz))
+        self.hand_k = self.boot_k = 0; self.limb_b = 1.0   # set by folk.hand and folk.limbs: fingers and soles are added when the body is melted
 
     def cap(self, bone, a, b, ra, rb=None, sq=(1, 1, 1)):
         self.p.append((bone, Vector(a), Vector(b), ra, rb if rb is not None else ra, sq)); return self
@@ -210,7 +211,9 @@ class Soft:
         o = Vector((o.x / sq[0], o.y / sq[1], o.z / sq[2]))
         return (o.length - (ra + (rb - ra) * t)) * min(sq)
 
-    def bake(self, voxel=0.018, tris=3000, smooth=5):
+    def near(self, q): return min((self.dist(q, i), self.p[i][0]) for i in range(len(self.p)))[1]
+
+    def bake(self, voxel=0.018, tris=3000, smooth=5, push=None, cuts=()):
         me = bpy.data.meshes.new('soft'); v, f = [], []
         for (b, a, c, ra, rb, sq) in self.p:
             d = c - a
@@ -234,16 +237,25 @@ class Soft:
         r = ob.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True
         s = ob.modifiers.new('s', 'SMOOTH'); s.iterations = smooth; s.factor = 0.5
         bpy.ops.object.modifier_apply(modifier='r'); bpy.ops.object.modifier_apply(modifier='s')
+        if push:   # folds go in before the mesh is thinned, so that triangles stay where they are needed
+            N = [q.normal.copy() for q in ob.data.vertices]
+            for q, nn in zip(ob.data.vertices, N): q.co += nn * push(q.co.copy(), nn)
+            ob.data.update()
         n = sum(len(q.vertices) - 2 for q in ob.data.polygons)
         dm = ob.modifiers.new('d', 'DECIMATE'); dm.ratio = min(1, tris / max(1, n)); dm.use_symmetry = False
         bpy.ops.object.modifier_apply(modifier='d')
+        if cuts:   # a clean edge at these heights, where one material ends and another begins
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(ob.data)
+            for z in cuts: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=(0, 0, z), plane_no=(0, 0, 1))
+            bm.to_mesh(ob.data); bm.free()
         V = [q.co.copy() for q in ob.data.vertices]; F = [tuple(q.vertices) for q in ob.data.polygons]
         bpy.data.objects.remove(ob)
         return V, F
 
-    def into(self, part, paint, voxel=0.018, tris=3000, smooth=5, soft=0.035):
+    def into(self, part, paint, voxel=0.018, tris=3000, smooth=5, soft=0.035, push=None, cuts=(), split=False):
         """melt, weigh and paint: paint(p, bone) -> (colour, kind)"""
-        V, F = self.bake(voxel, tris, smooth)
+        V, F = self.bake(voxel, tris, smooth, push, cuts)
         C, K, W = [], [], []
         for q in V:
             ds = {}
@@ -256,7 +268,29 @@ class Soft:
             s = sum(x for _, x in top)
             W.append({b: x / s for b, x in top})
             c, k = paint(q, top[0][0]); C.append(col(c)); K.append(k)
-        part.add(V, F, C, K, W)
+        # one material per face: halfway between two kinds the shader would read a third one
+        seen = {}; G = []; at = lambda i: next((z for z in cuts if abs(V[i].z - z) < 2e-4), None)
+        for f in F:
+            on = [at(i) for i in f]
+            if any(z is not None for z in on):
+                up = 1 if sum(V[i].z for i in f) / len(f) > next(z for z in on if z is not None) else -1; g = []
+                for i, z in zip(f, on):
+                    if z is None: g.append(i); continue
+                    if (i, up) not in seen:
+                        c, k = paint(V[i] + Vector((0, 0, up * .004)), max(W[i], key=W[i].get)); seen[i, up] = len(V); V.append(V[i].copy()); C.append(col(c)); K.append(k); W.append(W[i])
+                    g.append(seen[i, up])
+                f = tuple(g)
+            ks = [K[i] for i in f]
+            if split and len(set(ks)) > 1:
+                k = max(sorted(set(ks)), key=ks.count); src = next(i for i in f if K[i] == k); g = []
+                for i in f:
+                    if K[i] == k: g.append(i); continue
+                    q = (i, 'k', k, C[src])
+                    if q not in seen: seen[q] = len(V); V.append(V[i].copy()); C.append(C[src]); K.append(k); W.append(W[i])
+                    g.append(seen[q])
+                f = tuple(g)
+            G.append(f)
+        part.add(V, G, C, K, W)
         return part
 
 
@@ -293,7 +327,10 @@ def make_mesh(name, part, smooth_angle=38):
     uv = me.uv_layers.new(name='UVMap')
     for l in me.loops: uv.data[l.index].uv = ((part.k[l.vertex_index] + 0.5) / 16, 0.5)
     for q in me.polygons: q.use_smooth = True
-    me.set_sharp_from_angle(angle=math.radians(smooth_angle))
+    me.set_sharp_from_angle(angle=math.radians(smooth_angle)); sh = me.attributes.get('sharp_edge')
+    if sh:   # hair is a soft mass: no facets
+        for e in me.edges:
+            if sh.data[e.index].value and all(part.k[i] == HAIR for i in e.vertices): sh.data[e.index].value = False
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     m = bpy.data.materials.get('rasputin') or bpy.data.materials.new('rasputin')

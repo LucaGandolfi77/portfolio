@@ -1,89 +1,174 @@
 <!doctype html>
 <html lang="en" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070b14">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="Fractal Observatory — 11 fractals, creative parameters, neon rendering, export and offline PWA.">
-<title>Fractal Observatory — Sierpinski &amp; Friends</title>
-<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/sierpinski/index.html">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="../_shared/tokens.css">
-<link rel="stylesheet" href="../_shared/base.css">
-<link rel="stylesheet" href="../_shared/shell.css">
-<link rel="stylesheet" href="css/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Fractal Observatory — 11 fractals with creative parameters, batched neon rendering, quality presets, keyboard camera, export PNG/SVG, favorites and offline PWA in a liquid-glass interface.">
+  <title>Fractal Observatory — Sierpinski &amp; Friends</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/sierpinski/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fractal Observatory — Sierpinski &amp; Friends">
+  <meta property="og:description" content="Explore 11 fractals with creative parameters, smooth neon rendering and liquid-glass controls. Offline PWA, EN/IT.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/sierpinski/index.html">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fractal Observatory">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
-<header data-project-shell data-title="Fractal Observatory" data-id="sierpinski"
-  data-back="../../projects.html" data-home="../../index.html"
-  data-languages="en,it" data-heading="div"></header>
+  <a class="pf-skip" href="#app" data-i18n="skip">Skip to content</a>
+  <header
+    data-project-shell
+    data-title="Fractal Observatory"
+    data-id="sierpinski-explorer"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
 
-<main id="app">
-  <div id="stage"><canvas id="cv" aria-label="Fractal canvas"></canvas></div>
-  <div id="hud" role="status" aria-live="polite">FPS 60 · 0 elems</div>
-  <div class="top-actions">
-    <button class="btn ghost" id="howBtn" data-i18n="how">How to use</button>
-    <button class="btn ghost" id="langBtn">IT / EN</button>
-  </div>
+  <main id="app" class="fo">
+    <div id="stage" class="fo-stage">
+      <canvas id="cv" tabindex="0" role="application" aria-label="Fractal canvas"></canvas>
+      <div class="fo-vignette" aria-hidden="true"></div>
+    </div>
 
-  <section id="sheet">
-    <button id="sheetHandle" aria-label="Toggle controls"><span class="grip"></span><span data-i18n="params">Parameters</span></button>
-    <div class="sheet-body">
-      <div class="stab-row">
-        <button class="stab on" data-stab="forms" data-i18n="forms">Forms</button>
-        <button class="stab" data-stab="params" data-i18n="params">Parameters</button>
-        <button class="stab" data-stab="style" data-i18n="style">Style</button>
-        <button class="stab" data-stab="actions" data-i18n="actions">Actions</button>
-      </div>
-
-      <div class="stab-panel" id="panel-forms">
-        <div class="form-tabs" id="formTabs"></div>
-        <h3 data-i18n="presets">Presets</h3>
-        <div class="chip-row" id="presetChips"></div>
-        <div class="chip-row" id="favChips"></div>
-      </div>
-
-      <div class="stab-panel hidden" id="panel-params"><div id="paramsBox"></div></div>
-
-      <div class="stab-panel hidden" id="panel-style">
-        <h3 data-i18n="palette">Palette</h3><div class="pal-row" id="palRow"></div>
-        <div class="prow"><label data-i18n="glow">Glow</label><input id="glowRange" type="range" min="0" max="40" value="12"><span class="pv" id="glowVal">12</span></div>
-        <div class="prow"><label data-i18n="symmetry">Symmetry</label><input id="symRange" type="range" min="1" max="12" value="1"><span class="pv" id="symVal">×1</span></div>
-        <div class="prow"><label data-i18n="blend">Blend mode</label><select id="blendSel"><option value="lighter">Add</option><option value="screen">Screen</option><option value="source-over">Normal</option></select></div>
-        <div class="prow"><label data-i18n="background">Background</label><select id="bgSel"><option value="stars" data-i18n="stars">Stars</option><option value="grid" data-i18n="grid">Grid</option><option value="plain" data-i18n="plain">Plain</option></select></div>
-        <div class="tgl-row">
-          <button class="tgl" id="spinBtn"><span class="led"></span><span data-i18n="spin">Auto-spin</span></button>
-          <button class="tgl on" id="revealBtn"><span class="led"></span><span data-i18n="reveal">Animated reveal</span></button>
+    <div class="fo-top">
+      <header class="fo-hero glass">
+        <div class="fo-hero__mark" aria-hidden="true">
+          <svg class="fo-hero__glyph" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+            <path d="M24 7 42 39H6Z"/>
+            <path d="M24 7 30 20H18Z"/>
+            <path d="M11 34h10l-5-9Z"/>
+            <path d="M27 34h10l-5-9Z"/>
+          </svg>
         </div>
-      </div>
-
-      <div class="stab-panel hidden" id="panel-actions">
-        <div class="action-grid">
-          <button class="btn primary" id="randomBtn" data-i18n="random">Randomize</button>
-          <button class="btn" id="saveBtn" data-i18n="save">Save preset</button>
-          <button class="btn" id="favBtn" data-i18n="favorite">Favorites</button>
-          <button class="btn" id="resetCamBtn" data-i18n="reset">Reset camera</button>
-          <button class="btn" id="pngBtn" data-i18n="exportPng">Export PNG</button>
-          <button class="btn" id="svgBtn" data-i18n="exportSvg">Export SVG</button>
-          <button class="btn" id="copyBtn" data-i18n="copy">Copy link</button>
+        <div class="fo-hero__copy">
+          <p class="fo-kicker"><span class="fo-kicker__dot" aria-hidden="true"></span><span data-i18n="kicker">Fractal observatory · 11 forms</span></p>
+          <h1 id="pageTitle" data-i18n="title">FRACTAL OBSERVATORY</h1>
+          <p class="fo-tagline" data-i18n="tagline">Explore infinite geometry — 11 fractals, creative parameters, export.</p>
         </div>
-        <p class="hint">🖐 <span data-i18n="drag">Drag</span> · 🤏 <span data-i18n="pinch">pinch</span> · 🔄 <span data-i18n="twist">two-finger twist</span> · <span data-i18n="resetHint">double-tap = reset</span></p>
+      </header>
+
+      <div class="fo-tools">
+        <div class="fo-toolbar">
+          <button class="fo-chip-btn glass" id="howBtn" type="button" data-i18n="how">How to use</button>
+          <button class="fo-chip-btn glass" id="langBtn" type="button" aria-label="IT / EN"><span aria-hidden="true">🌐</span> <span data-i18n="lang">IT / EN</span></button>
+        </div>
+        <div id="hud" class="fo-hud glass" role="status">FPS — · 0 elements</div>
       </div>
     </div>
-  </section>
-</main>
 
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="modal-box"><h2 id="modalTitle"></h2><div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div></div>
-</div>
-<script type="module" src="js/main.js"></script>
-<script src="../_shared/shell.js" defer></script>
+    <section id="sheet" class="fo-sheet glass" aria-label="Controls" data-i18n-aria="controls">
+      <button id="sheetHandle" class="fo-sheet-handle" type="button" aria-controls="sheetBody" aria-expanded="true" aria-label="Show or hide controls" data-i18n-aria="toggleControls">
+        <span class="grip" aria-hidden="true"></span>
+        <span data-i18n="controls">Controls</span>
+      </button>
+      <div class="sheet-body" id="sheetBody">
+        <div class="stab-row" role="tablist" aria-label="Controls">
+          <button type="button" class="stab on" id="tab-forms" role="tab" aria-selected="true" aria-controls="panel-forms" data-stab="forms" data-i18n="forms">Forms</button>
+          <button type="button" class="stab" id="tab-params" role="tab" aria-selected="false" aria-controls="panel-params" tabindex="-1" data-stab="params" data-i18n="params">Parameters</button>
+          <button type="button" class="stab" id="tab-style" role="tab" aria-selected="false" aria-controls="panel-style" tabindex="-1" data-stab="style" data-i18n="style">Style</button>
+          <button type="button" class="stab" id="tab-actions" role="tab" aria-selected="false" aria-controls="panel-actions" tabindex="-1" data-stab="actions" data-i18n="actions">Actions</button>
+        </div>
+
+        <div class="stab-panel" id="panel-forms" role="tabpanel" aria-labelledby="tab-forms">
+          <div class="form-tabs" id="formTabs" role="group" aria-label="Fractals" data-i18n-aria="forms"></div>
+          <h3 data-i18n="presets">Presets</h3>
+          <div class="chip-row" id="presetChips"></div>
+          <h3 data-i18n="favorite">Favorites</h3>
+          <div class="chip-row" id="favChips"></div>
+        </div>
+
+        <div class="stab-panel hidden" id="panel-params" role="tabpanel" aria-labelledby="tab-params">
+          <div id="paramsBox"></div>
+        </div>
+
+        <div class="stab-panel hidden" id="panel-style" role="tabpanel" aria-labelledby="tab-style">
+          <h3 data-i18n="palette">Palette</h3>
+          <div class="pal-row" id="palRow" role="group" aria-label="Palette" data-i18n-aria="palette"></div>
+          <div class="prow">
+            <label for="glowRange" data-i18n="glow">Glow</label>
+            <input id="glowRange" type="range" min="0" max="40" value="12" aria-label="Glow" data-i18n-aria="glow">
+            <span class="pv" id="glowVal">12</span>
+          </div>
+          <div class="prow">
+            <label for="symRange" data-i18n="symmetry">Symmetry</label>
+            <input id="symRange" type="range" min="1" max="12" value="1" aria-label="Symmetry" data-i18n-aria="symmetry">
+            <span class="pv" id="symVal">×1</span>
+          </div>
+          <div class="prow">
+            <label for="qualitySel" data-i18n="quality">Quality</label>
+            <select id="qualitySel">
+              <option value="auto" data-i18n="auto">Auto</option>
+              <option value="high" data-i18n="high">High</option>
+              <option value="medium" data-i18n="medium">Medium</option>
+              <option value="low" data-i18n="low">Low</option>
+            </select>
+          </div>
+          <div class="prow">
+            <label for="blendSel" data-i18n="blend">Blend mode</label>
+            <select id="blendSel">
+              <option value="lighter">Add</option>
+              <option value="screen">Screen</option>
+              <option value="source-over">Normal</option>
+            </select>
+          </div>
+          <div class="prow">
+            <label for="bgSel" data-i18n="background">Background</label>
+            <select id="bgSel">
+              <option value="stars" data-i18n="stars">Stars</option>
+              <option value="grid" data-i18n="grid">Grid</option>
+              <option value="plain" data-i18n="plain">Plain</option>
+            </select>
+          </div>
+          <div class="tgl-row">
+            <button type="button" class="tgl" id="spinBtn" aria-pressed="false"><span class="led" aria-hidden="true"></span><span data-i18n="spin">Auto-spin</span></button>
+            <button type="button" class="tgl on" id="revealBtn" aria-pressed="true"><span class="led" aria-hidden="true"></span><span data-i18n="reveal">Animated reveal</span></button>
+          </div>
+        </div>
+
+        <div class="stab-panel hidden" id="panel-actions" role="tabpanel" aria-labelledby="tab-actions">
+          <div class="action-grid">
+            <button type="button" class="btn primary" id="randomBtn" data-i18n="random">Randomize</button>
+            <button type="button" class="btn" id="saveBtn" data-i18n="save">Save preset</button>
+            <button type="button" class="btn" id="favBtn" aria-pressed="false" data-i18n="favorite">Favorites</button>
+            <button type="button" class="btn" id="resetCamBtn" data-i18n="reset">Reset camera</button>
+            <button type="button" class="btn" id="pngBtn" data-i18n="exportPng">Export PNG</button>
+            <button type="button" class="btn" id="svgBtn" data-i18n="exportSvg">Export SVG</button>
+            <button type="button" class="btn" id="copyBtn" data-i18n="copy">Copy link</button>
+            <button type="button" class="btn" id="pauseBtn" hidden data-i18n="pauseChaos">Pause chaos</button>
+            <button type="button" class="btn ghost" id="resetSettingsBtn" data-i18n="resetAll">Reset settings</button>
+          </div>
+          <p class="hint">🖐 <span data-i18n="drag">Drag</span> · 🤏 <span data-i18n="pinch">pinch</span> · 🔄 <span data-i18n="twist">two-finger twist</span> · <span data-i18n="resetHint">double-tap = reset</span></p>
+          <p class="hint hint--kbd" data-i18n="keyboardHint">Arrows: pan · +/−: zoom · [ ]: rotate · 0: reset</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fo-toast" role="status" aria-live="polite"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box glass" tabindex="-1">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+  <script type="module">
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  </script>
+  <script src="../_shared/shell.js" defer></script>
 </body>
 </html>

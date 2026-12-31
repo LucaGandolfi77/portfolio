@@ -54,6 +54,22 @@ export const OBJECTS = {
   casetta: { it: 'Casetta per uccelli', en: 'Bird house', cost: null, knots: 0, r: 0.35, perch: true },
   manica: { it: 'Manica a vento', en: 'Windsock', cost: null, knots: 0, r: 0.35 },
   tinozza: { it: 'Tinozza fumante', en: 'Steaming tub', cost: null, knots: 0, r: 0.7 },
-  braciere: { it: 'Braciere del falò', en: 'Bonfire brazier', cost: null, knots: 0, r: 0.45, glow: '#ff7a3c' }
+  braciere: { it: 'Braciere del falò', en: 'Bonfire brazier', cost: null, knots: 0, r: 0.45, glow: '#ff7a3c' },
+  // keepsakes: one from each resident (see bonds.js)
+  r_cristallo: { it: 'Cristallo di Bruna', en: "Bruna's crystal", cost: null, knots: 0, r: 0.3 },
+  r_corno: { it: 'Corno della posta', en: 'Post horn', cost: null, knots: 0, r: 0.35 },
+  r_domande: { it: 'Barattolo delle domande', en: 'Jar of questions', cost: null, knots: 0, r: 0.28 },
+  r_cuscino: { it: 'Cuscino di Ide', en: "Ide's cushion", cost: null, knots: 0, r: 0.42, flat: true },
+  r_pesce: { it: 'Pesce di vetro', en: 'Glass fish', cost: null, knots: 0, r: 0.32 },
+  r_pentola: { it: 'La pentola rossa', en: 'The red pot', cost: null, knots: 0, r: 0.36 },
+  r_sveglia: { it: 'Sveglia delle maree', en: 'Tide clock', cost: null, knots: 0, r: 0.32 },
+  r_modellino: { it: 'La tua barca, in piccolo', en: 'Your boat, only smaller', cost: null, knots: 0, r: 0.45 },
+  r_lente: { it: 'Lente di riserva', en: 'Spare lens', cost: null, knots: 0, r: 0.32, glow: '#ffe2a0' },
+  r_vasetto: { it: 'Il primo vasetto', en: 'The first jar', cost: null, knots: 0, r: 0.28 },
+  r_macinino: { it: 'Macinino lento', en: 'Slow coffee mill', cost: null, knots: 0, r: 0.3 },
+  r_burattino: { it: 'Il cugino del Commendatore', en: "The Commendatore's cousin", cost: null, knots: 0, r: 0.34 },
+  r_nidino: { it: 'Casetta per chi arriva', en: 'House for whoever turns up', cost: null, knots: 0, r: 0.35, perch: true },
+  r_barometro: { it: 'Barometro emotivo', en: 'Emotional barometer', cost: null, knots: 0, r: 0.32 },
+  r_trombone: { it: 'Trombone in pensione', en: 'Retired trombone', cost: null, knots: 0, r: 0.42 }
 };
 export const KNOWN = Object.keys(OBJECTS).filter((k) => OBJECTS[k].cost && !OBJECTS[k].knots);

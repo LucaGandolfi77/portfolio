@@ -1,0 +1,17 @@
+{
+  "name": "WebLinux — Linux x86 nel browser",
+  "short_name": "WebLinux",
+  "description": "Scegli il tuo kernel e avvia una macchina virtuale x86 nel browser: Linux 6.8, Linux 4, KolibriOS, FreeDOS o la tua immagine. Liquid Glass, local-first e offline.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "lang": "it",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

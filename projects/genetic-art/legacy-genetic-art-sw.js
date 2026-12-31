@@ -1,9 +1,14 @@
-/* Service Worker — genetic-art-legacy-v1 */
-const CACHE = './';
-const ASSETS = [
-  './legacy-genetic-art.html',
-  './legacy-genetic-art.webmanifest'
-];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE.split('-').slice(0, -1).join('-') + '-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request))); });
+/* Service Worker — genetic-art legacy splash (isolated cache) */
+const CACHE = 'legacy-genetic-art-v1';
+const ASSETS = ['./legacy-genetic-art.html', './legacy-genetic-art.webmanifest', './icons/icon-192.png'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('legacy-genetic-art-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+});

@@ -1,9 +1,9 @@
 # Notre Jardin
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-28
+**Ultimo aggiornamento:** 2026-12-30
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -26,7 +26,7 @@ I fatti del libro non cambiano mai. Si sceglie che cosa notare, i piccoli gesti 
 - **erbe amare** (Martin): riparano le aiuole accanto, che non seccano;
 - **frutti** (Candido): servono per la tavola e per la barca di Cacambo.
 
-Dopo ogni ricordo si sceglie l'aiuola in cui piantare quel seme: quello che sta accanto conta. Non si perde, non c'è fretta, non ci sono punti. Dopo la fine del libro restano ordini, ricette, arredi, stagioni, ricordi da rileggere e il quaderno delle citazioni.
+Dopo ogni ricordo si sceglie l'aiuola in cui piantare quel seme: quello che sta accanto conta. Qualche mattina una nuvoletta segna due vicini che parlano: sono quindici piccole scene, scritte da noi, quasi tutte dopo la fine del libro. Non si perde, non c'è fretta, non ci sono punti. Dopo la fine del libro restano ordini, ricette, arredi, stagioni, ricordi da rileggere e il quaderno delle citazioni.
 
 ## Che cosa è di Voltaire e che cosa no
 
@@ -36,6 +36,7 @@ Le frasi su carta chiara, con il francese, sono di Voltaire: edizione Garnier (1
 
 - `src/logic.js` le regole, senza disegno; `src/data` parole, citazioni, letture; `src/app` orto e scatola ottica; `src/scenes` gli otto luoghi e il finale; `src/render` e `src/audio.js` immagini e suoni.
 - `blender/run.sh people|garden|sets [nome…]` rifà i modelli in `models/`, senza interfaccia. `node scripts/thumbs.mjs` e `node scripts/icons.mjs` ridisegnano le immagini piccole e le icone.
+- `node test/scenes.mjs [chromium|webkit] [390x844] [it|en] [id,…|all]` recita le piccole scene dell'orto e ne affianca le immagini in `tmp/`. Quando possono accadere lo dice `BEATS` in `src/logic.js`; che cosa vi si dice e si fa, `src/data/beats.js`.
 - `node test/realtime.mjs chromium|webkit <ricordo>` prova un ricordo alla velocità vera.
 - `node scripts/files.mjs` aggiorna l'elenco dei file nel service worker.
 - Prove: `node --test test/*.test.mjs`; `node test/play.mjs [chromium|webkit] [390x844] [pangloss|martin|candide|misto] [it|en] [--shots cartella]` gioca tutto il libro; `tools/quality/e2e/candide.spec.mjs` nel repository.

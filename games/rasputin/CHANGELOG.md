@@ -10,6 +10,48 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- Quattro nemici nuovi, ognuno da affrontare a modo suo:
+  - la matrioska rotola in linea retta e, quando si rompe, ne escono due più piccole;
+  - il samovar ambulante corre addosso e scoppia: colpito prima, scoppia in mezzo ai suoi;
+  - il campanaro manda un'onda che risparmia chi gli sta vicino, poi colpisce proprio lì;
+  - il lampionaio spazza il fuoco da un lato all'altro, ma si gira piano e ha la bombola del gas sulla schiena.
+- Modelli, animazioni e suoni propri per ognuno. La prima volta che ne incontri uno, un riquadro spiega come affrontarlo.
+
+### Changed
+
+- Nove stanze hanno ondate nuove, con circa lo stesso oro di prima.
+
+## [0.5.0] - 2026-12-29
+
+### Changed
+
+- Tutti i personaggi a due gambe rimodellati in Blender: spalle meno squadrate, mani con le dita (chiuse solo se tengono qualcosa), pieghe nei vestiti, suole e bordi degli stivali, capelli e pellicce senza spigoli.
+- Rasputin ha il caftano, le bretelle della caldaia e i bottoni posati sul corpo; le guardie hanno bandoliere, colletto e cordone; il fuciliere un vero colbacco; il valletto camicia, gilet e colletto; il corazziere e il palombaro gambe separate e ginocchiere.
+- Il mastino a vapore ha rivetti, scarichi, pistoni, artigli e un collare di punte.
+- Rifatti i ritratti dei dialoghi dagli stessi modelli.
+
+### Fixed
+
+- Gonne, mantelli e code delle giacche erano troppo scuri per un'ombra calcolata al rovescio.
+- Bordi sporchi dove si incontrano due materiali; cinghie, bottoni e papillon che restavano sospesi; bocche dipinte storte sulle maschere di porcellana; gambe che bucavano le falde delle guardie in corsa.
+
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- In ogni luogo una stanza ha ora un compito suo, invece delle solite ondate: distruggere i carillon che ricaricano le guardie, spezzare gli argani mentre il ponte cede, resistere sul treno schivando i portali fino alla galleria, tirare le leve della torre in ordine, chiudere le valvole con la magia.
+- Una barra in alto dice che cosa fare e quanto manca; una freccia indica il prossimo obiettivo fuori dall'inquadratura o coperto dai pulsanti.
+- Carillon, argani, leve, valvole e portale modellati in Blender, con suoni propri.
+
+### Changed
+
+- In queste stanze i nemici continuano ad arrivare finché il compito è aperto, e se ne vanno quando è finito. Le molle guadagnate sono le stesse di prima, qualunque sia la durata.
+- I messaggi brevi non finiscono più sotto i suggerimenti.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

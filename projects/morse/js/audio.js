@@ -15,6 +15,7 @@ export class Transmitter {
     this.onToken = null;
     this.raf = 0;
     this.lastToken = -1;
+    this.master = null;
   }
 
   build(morse, opts = {}) {
@@ -57,12 +58,16 @@ export class Transmitter {
     if (!ctx) return false;
     const freq = opts.freq || 700;
     const volume = Math.max(0, Math.min(1, opts.volume == null ? 0.6 : opts.volume));
+    const waveform = ['sine', 'triangle', 'square'].includes(opts.waveform) ? opts.waveform : 'sine';
+    this.master = ctx.createGain();
+    this.master.gain.value = 1;
+    this.master.connect(ctx.destination);
     const base = ctx.currentTime + 0.05;
     this.events.filter(e => e.type === 'tone').forEach(ev => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = waveform;
       osc.frequency.value = freq;
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain); gain.connect(this.master);
       const s = base + ev.start, d = ev.duration;
       const peak = volume * 0.22;
       gain.gain.setValueAtTime(0.0001, s);
@@ -74,12 +79,7 @@ export class Transmitter {
     this.startAt = performance.now();
     this.pausedAt = 0;
     this.playing = true;
-    if ('mediaSession' in navigator) {
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: 'Morse transmission', artist: 'Morse Studio' });
-        navigator.mediaSession.playbackState = 'playing';
-      } catch (e) {}
-    }
+    this.syncMediaSession('playing');
     this.tick();
     return true;
   }
@@ -95,12 +95,27 @@ export class Transmitter {
     this.raf = requestAnimationFrame(this.tick);
   };
 
+  syncMediaSession(state) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      const ms = navigator.mediaSession;
+      if (typeof MediaMetadata !== 'undefined') {
+        ms.metadata = new MediaMetadata({ title: 'Morse transmission', artist: 'Morse Studio' });
+      }
+      ms.playbackState = state;
+      ms.setActionHandler?.('play', () => this.resume());
+      ms.setActionHandler?.('pause', () => this.pause());
+      ms.setActionHandler?.('stop', () => { this.stop(); this.onEnd?.(); });
+    } catch (e) {}
+  }
+
   pause() {
     if (!this.playing) return;
     this.pausedAt = (performance.now() - this.startAt) / 1000;
     this.playing = false;
     cancelAnimationFrame(this.raf);
     this.ctx?.suspend?.().catch(() => {});
+    this.syncMediaSession('paused');
   }
   resume() {
     if (this.playing || !this.pausedAt) return;
@@ -108,16 +123,27 @@ export class Transmitter {
     this.startAt = performance.now() - this.pausedAt * 1000;
     this.pausedAt = 0;
     this.playing = true;
+    this.syncMediaSession('playing');
     this.tick();
   }
   stop() {
     this.playing = false;
     this.pausedAt = 0;
     cancelAnimationFrame(this.raf);
-    if (this.ctx) {
-      try { this.ctx.close(); } catch (e) {}
-      this.ctx = null;
+    const oldCtx = this.ctx;
+    const oldMaster = this.master;
+    this.ctx = null;
+    this.master = null;
+    if (oldCtx) {
+      try {
+        if (oldMaster) {
+          oldMaster.gain.cancelScheduledValues(oldCtx.currentTime);
+          oldMaster.gain.setTargetAtTime(0.0001, oldCtx.currentTime, 0.012);
+        }
+      } catch (e) {}
+      setTimeout(() => { try { oldCtx.close(); } catch (e) {} }, 45);
     }
+    this.syncMediaSession('none');
     this.onProgress?.(0, 0, 0);
     this.onToken?.(-1);
   }

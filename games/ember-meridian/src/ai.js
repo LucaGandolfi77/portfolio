@@ -118,6 +118,11 @@ function pickTarget(engine, a, playerVisible, forced) {
   const s = engine.state;
   const p = s.player;
   const dP = dist(a.x, a.y, p.x, p.y);
+  // Raiders go for the convoy; the pilot draws them off by shooting or coming close
+  const ward = a.prey && s.pilots.find((o) => o.id === a.prey);
+  if (ward && !(playerVisible && (a.angryT > 0 || dP < 200))) {
+    return { x: ward.x, y: ward.y, vx: ward.vx, vy: ward.vy, d: dist(a.x, a.y, ward.x, ward.y), ref: ward };
+  }
   const reach = a.mode === 'fight' || a.mode === 'flee' ? 950 : a.aggro;
   const provoked = (a.lastHitTimer ?? 99) < 0.5 && !a.foeId;
   let best = null;
@@ -137,7 +142,7 @@ export function updateAlien(engine, a, dt, m, bounds, playerVisible) {
   const s = engine.state;
   const def = ALIENS[a.typeId] || ALIENS.streuner;
   const role = roleOf(a.typeId);
-  const forced = !!(m.isGate || a.isRoyaleBot || a.ambush);
+  const forced = !!(m.isGate || a.isRoyaleBot || a.ambush || a.mission);
   a.phase = (a.phase ?? engine.rng() * 6.28) + dt;
   if (a.homeX == null) { a.homeX = a.x; a.homeY = a.y; }
 
@@ -332,7 +337,8 @@ export function choosePilotTarget(engine, pl, dt, ctx) {
     const range = ctx.isJackpot ? 9999 : pl.skirmish ? 1100 : pl.isPro ? 780 : 580;
     let bestId = null;
     let bestScore = Infinity;
-    const spared = s.level < NOVICE_LEVEL && !(pl.provokedT > 0) && s.wanted < 2 && !ctx.m.isGate && !ctx.isJackpot;
+    // Beginners, and anyone busy with the story, are left alone until they shoot first
+    const spared = !(pl.provokedT > 0) && !ctx.m.isGate && !ctx.isJackpot && ((s.level < NOVICE_LEVEL && s.wanted < 2) || engine.storyTruce());
     if (ctx.playerTargetable && !ctx.isAlly && !spared) {
       const d = dist(pl.x, pl.y, p.x, p.y);
       if (d < range || (s.wanted >= 2 && d < 950)) {
@@ -343,7 +349,7 @@ export function choosePilotTarget(engine, pl, dt, ctx) {
       }
     }
     for (const o of s.pilots) {
-      if (o === pl || (!ctx.isFfa && o.faction === pl.faction) || o.cloakTimer > 0) continue;
+      if (o === pl || o.ward || (!ctx.isFfa && o.faction === pl.faction) || o.cloakTimer > 0) continue;
       const d = dist(pl.x, pl.y, o.x, o.y);
       if (d > range || engine.isInPeaceZone(o.x, o.y, o.faction, ctx.m)) continue;
       let score = d * (0.6 + 0.4 * (o.hp / o.maxHp));

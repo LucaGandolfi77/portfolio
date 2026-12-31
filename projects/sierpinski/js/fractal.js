@@ -160,6 +160,10 @@ export function fitDepth(branch, depth, max = MAX_ITEMS) {
   return d;
 }
 
+export function maxDepthFor(formId) {
+  return BRANCH[formId] ? fitDepth(BRANCH[formId], 99) : null;
+}
+
 export function build(formId, params, seed = 12345) {
   const P = { ...(params || {}) };
   if (BRANCH[formId] && P.depth != null) P.depth = fitDepth(BRANCH[formId], P.depth);
@@ -198,4 +202,36 @@ export function chaosStep(state, opts = {}) {
 export function newChaos(seed = 1) {
   const rng = seeded(seed);
   return { x: rng() * 0.6 - 0.3, y: rng() * 0.6 - 0.3, prev: -1, count: 0, vertices: [] };
+}
+
+export function chaosBatch(state, opts = {}, count = 1, out = null) {
+  const n = Math.max(3, opts.verts || 3);
+  const q = Math.max(0.05, Math.min(0.95, (opts.pull || 50) / 100));
+  const V = polyVerts(n);
+  const rng = opts.rng || Math.random;
+  const weights = V.map((_, i) => 1 + (opts.jitter ? rng() * (opts.jitter / 100) : 0));
+  const cumulative = [];
+  let total = 0;
+  for (let i = 0; i < n; i++) { total += weights[i]; cumulative.push(total); }
+  let x = state.x, y = state.y, prev = state.prev;
+  const points = out || [];
+  const steps = Math.max(0, count | 0);
+  for (let k = 0; k < steps; k++) {
+    let idx = 0;
+    const r = rng() * total;
+    for (let i = 0; i < n; i++) {
+      if (r <= cumulative[i]) { idx = i; break; }
+    }
+    if (opts.noRepeat && idx === prev) idx = (idx + 1) % n;
+    prev = idx;
+    x += (V[idx].x - x) * q;
+    y += (V[idx].y - y) * q;
+    state.count++;
+    if (state.count > 16) points.push({ x, y, index: idx });
+  }
+  state.x = x;
+  state.y = y;
+  state.prev = prev;
+  state.vertices = V;
+  return points;
 }

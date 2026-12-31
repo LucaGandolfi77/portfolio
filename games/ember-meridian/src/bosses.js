@@ -16,6 +16,10 @@ export const BOSS_KITS = {
   mindfire: { color: '#22d3ee', cycles: [['walk', 'barrage'], ['charge', 'fan', 'walk'], ['charge', 'walk3', 'charge', 'spiral']] },
   // Spinneret Empress: closes webs around the target and calls her brood
   emperor_kristallon: { color: '#ffc02e', cycles: [['web', 'fan'], ['brood', 'web', 'barrage'], ['web', 'brood', 'ring', 'charge']] },
+  // Story bosses: the same families, taught step by step
+  slag_colossus: { color: '#ff8a3d', cycles: [['walk', 'barrage'], ['charge', 'walk', 'fan'], ['charge', 'walk3', 'barrage']] },
+  hollow_herald: { color: '#7dd3fc', cycles: [['fan', 'ring'], ['pull', 'fan', 'barrage'], ['pull', 'spiral', 'ring']] },
+  blighted_matron: { color: '#b9c77a', cycles: [['web', 'fan'], ['brood', 'web', 'fan'], ['web', 'ring', 'charge']] },
 };
 const PAUSE = [4.2, 3.7, 3.1];
 const BROOD_MAX = 3;
@@ -113,7 +117,7 @@ const ATTACKS = {
     a.broods = (a.broods || 0) + 1;
     for (let i = mine; i < BROOD_MAX; i++) {
       const ang = engine.rng() * TAU;
-      engine.spawnAlien('protegit', a.x + Math.cos(ang) * 130, a.y + Math.sin(ang) * 130, { bossId: a.id, ambush: true, mode: 'fight', homeX: a.homeX, homeY: a.homeY });
+      engine.spawnAlien('protegit', a.x + Math.cos(ang) * 130, a.y + Math.sin(ang) * 130, { bossId: a.id, ambush: true, mode: 'fight', homeX: a.homeX, homeY: a.homeY, ...(a.mission ? { hp: 500, maxHp: 500, shield: 150, maxShield: 150, dmg: 50 } : {}) });
     }
     return true;
   },
@@ -186,7 +190,7 @@ export function dismissBrood(engine, boss) {
   for (let i = s.aliens.length - 1; i >= 0; i--) {
     const o = s.aliens[i];
     if (o.bossId !== boss.id) continue;
-    engine.emit('explosion', { x: o.x, y: o.y, size: o.size });
+    engine.emit('explosion', { x: o.x, y: o.y, size: o.size, unit: o.id });
     if (s.targetId === o.id) { s.targetId = null; s.autoFire = false; }
     s.aliens.splice(i, 1);
   }

@@ -1,9 +1,9 @@
 # ⌁ Morse Studio
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-29
 
 ## Stato del progetto
 
@@ -11,22 +11,45 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-Convertitore Morse moderno e offline: trascrivi testo in Morse e viceversa, ascolta la trasmissione, esporta WAV, consulta la tabella e impara il codice con allenamenti dedicati.
+Convertitore Morse moderno e offline in stile **liquid glass**: trascrivi testo
+in Morse e viceversa, ascolta la trasmissione, esporta WAV, consulta la tabella
+e impara il codice con allenamenti dedicati.
 
 ## Funzionalità
 
-- **Conversione live** in entrambe le direzioni, con normalizzazione di `• − |`, word gap `/`, caratteri sconosciuti segnalati e decodifica automatica anche senza spazi (segmentazione con backtracking).
-- **Player audio**: play/pausa/stop, WPM (5–40), frequenza (300–1200 Hz), volume, MediaSession, durata stimata e oscilloscopio canvas con timeline del segnale.
-- **Export**: WAV 16-bit con fade in/out e opzioni configurabili, testo TXT, condivisione Web Share e copia con fallback.
-- **Tabella Morse** filtrabile con ricerca; clic su un simbolo lo riproduce.
-- **Allenamento**: flashcard, dettato (sequenza audio da trascrivere) e speed run da 60 secondi, con punteggi e record persistiti.
-- **Cronologia** conversioni (40 voci), preferiti, impostazioni e ultimo documento, tutto in localStorage versionato (`pf.morse.save.v1`).
-- **EN/IT** sincronizzato con il project shell, PWA installabile con icone e service worker versionato.
+- **Interfaccia liquid glass**: shell condivisa del portfolio, pannelli in vetro,
+  alone ambientale, tema chiaro/scuro, layout mobile-first con safe-area e
+  controlli ≥44 px.
+- **Conversione live** bidirezionale con normalizzazione di `• − |`, word gap
+  `/`, caratteri sconosciuti segnalati, preset rapidi (`SOS`, `CQ CQ`,
+  `HELLO WORLD`) e decodifica automatica anche senza spazi (backtracking).
+- **Statistiche segnale**: punti, linee, unità e durata stimata aggiornate in
+  tempo reale.
+- **Player audio**: play/pausa/stop, WPM (5–40), frequenza (300–1200 Hz), volume,
+  forma d’onda (sinusoidale/triangolare/quadra), MediaSession con azioni
+  play/pause/stop, token attivo evidenziato, fade-out pulito e durata stimata.
+- **Oscilloscopio glass**: canvas trasparente adattivo al tema, griglia e onda
+  con colori CSS; ridisegno solo durante il playback o al cambio segnale,
+  niente loop a vuoto.
+- **Export**: WAV 16-bit con fade, testo TXT, condivisione Web Share e copia con
+  fallback.
+- **Tabella Morse** filtrabile per categoria (lettere, numeri, punteggiatura),
+  ricerca e clic per ascoltare; elementi accessibili da tastiera.
+- **Allenamento**: flashcard, dettato e speed run da 60 secondi, con punteggi,
+  record persistiti e reset progressi con conferma.
+- **Cronologia e preferiti**: ultime 40 conversioni e preferiti salvati,
+  ripristino, rimozione, svuota cronologia con conferma modale; tutto in
+  `localStorage` versionato (`pf.morse.save.v1`).
+- **Accessibilità**: sezioni espandibili con `aria-expanded`, focus trap e
+  ripristino focus nei modal, scorciatoie tastiera che ignorano i controlli
+  interattivi, etichette ARIA.
+- **EN/IT** sincronizzato con il project shell, PWA installabile con icone e
+  service worker versionato.
 
 ## Architettura
 
@@ -39,23 +62,32 @@ morse/
 │   ├── storage.js    preferenze, cronologia, preferiti, record
 │   ├── codec.js      encode/decode puro + normalizzazione e validazione
 │   ├── wav.js        generatore WAV puro con fade
-│   ├── audio.js      trasmettitore WebAudio con progress
-│   ├── visualize.js  oscilloscopio e timeline
+│   ├── audio.js      trasmettitore WebAudio con progress e MediaSession
+│   ├── visualize.js  oscilloscopio glass adattivo al tema
 │   ├── train.js      primitive di allenamento pure
-│   ├── ui.js         pannelli, tabella, training, dialog
-│   └── main.js       bootstrap e wiring
-└── tests/logic-test.mjs
+│   ├── ui.js         pannelli, tabella, training, preferiti, dialog accessibili
+│   └── main.js       bootstrap, conversioni, scope on-demand e wiring
+└── tests/
+    ├── logic-test.mjs     26 test codec/WAV/training/storage/struttura base
+    └── structure.test.mjs test HTML/CSS/i18n/asset/SW/accessibilità
 ```
 
-I moduli `codec`, `wav` e `train` sono puri e testati in Node. Zero librerie esterne, zero font CDN.
+I moduli `codec`, `wav` e `train` sono puri e testati in Node. Zero librerie
+esterne, zero font CDN.
 
 ## Test
 
 ```bash
 node projects/morse/tests/logic-test.mjs
+node --test projects/morse/tests/structure.test.mjs
 ```
 
-26 test su codec, round-trip, WAV, training, storage e struttura.
+E2E (Playwright, desktop + iPhone emulato):
+
+```bash
+cd tools/quality
+npx playwright test e2e/morse.spec.mjs
+```
 
 ## Registro portfolio
-`assets/js/projects-data.js` — id `morse-converter`, badge "Tool".
+`assets/js/projects-data.js` — id `morse-converter`, badge "Utility".

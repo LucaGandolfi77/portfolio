@@ -78,6 +78,8 @@ export function updateHazards(engine, dt) {
 function rewardDodge(engine) {
   const p = engine.state.player;
   p.energy = Math.min(p.maxEnergy, p.energy + 18);
+  if (engine.mod('skip')) engine.state.modRush = 5;
+  engine.onDodge();
   engine.emit('dmgNum', { x: p.x, y: p.y - 20, amount: engine.tr('dodge'), color: '#4ade80' });
 }
 
@@ -113,35 +115,61 @@ export function makeElite(a) {
   a.rewardMult = 2.5;
 }
 
-export function spawnPack(engine, typeId, count, x, y, extra = {}, eliteChance = 0.2) {
+const strength = (id) => ALIENS[id].hp + ALIENS[id].shield;
+
+/**
+ * Members of a pack: the leading species plus escorts from the same sector.
+ * Escorts replace members of equal total strength, so mixed packs are more varied, not harder.
+ */
+export function mixPack(engine, lead, count, species) {
+  const others = species.filter((id) => id !== lead);
+  if (count < 2 || !others.length || engine.rng() < 0.2) return Array(count).fill(lead);
+  const out = Array(Math.max(1, Math.ceil(count / 2))).fill(lead);
+  let budget = (count - out.length) * strength(lead);
+  const escort = others[Math.floor(engine.rng() * others.length)];
+  while (budget >= strength(escort) * 0.75 && out.length < count + 1) { out.push(escort); budget -= strength(escort); }
+  while (budget >= strength(lead) * 0.75 && out.length < count) { out.push(lead); budget -= strength(lead); }
+  return out;
+}
+
+/** `kinds` is one species or the list made by mixPack. */
+export function spawnPack(engine, kinds, count, x, y, extra = {}, eliteChance = 0.2) {
+  const types = Array.isArray(kinds) ? kinds : Array(count).fill(kinds);
+  const widest = Math.max(...types.map((id) => ALIENS[id].size));
   const s = engine.state;
   const packId = `pack_${engine.nextId++}`;
   s.packs[packId] = { value: 0, byPlayer: false };
   const out = [];
-  for (let i = 0; i < count; i++) {
-    const ang = (i / count) * Math.PI * 2;
-    const r = i === 0 ? 0 : 60 + ALIENS[typeId].size * 1.8;
-    const a = engine.spawnAlien(typeId, x + Math.cos(ang) * r, y + Math.sin(ang) * r, { packId, homeX: x, homeY: y, ...extra });
+  for (let i = 0; i < types.length; i++) {
+    const ang = (i / types.length) * Math.PI * 2;
+    const r = i === 0 ? 0 : 60 + widest * 1.8;
+    const a = engine.spawnAlien(types[i], x + Math.cos(ang) * r, y + Math.sin(ang) * r, { packId, homeX: x, homeY: y, ...extra });
     out.push(a);
   }
   if (engine.rng() < eliteChance) makeElite(out[0]);
   return out;
 }
 
+const byStrength = (m) => [...m.aliens].sort((a, b) => strength(a) - strength(b));
+const weakest = (m) => byStrength(m)[0];
+
 /** Fills a sector with groups instead of evenly scattered loners. */
 export function populatePacks(engine, m, bounds) {
   let left = m.alienCount;
   let first = true;
   while (left > 0 && m.aliens.length) {
-    const type = m.aliens[Math.floor(engine.rng() * m.aliens.length)];
+    // The first pack, next to the home station, is always the gentlest of the sector
+    const roll = m.station ? engine.rng() ** 2 : engine.rng(); // home sectors lean on the lighter species
+    const type = first && m.station ? weakest(m) : byStrength(m)[Math.floor(roll * m.aliens.length)];
     const role = roleOf(type);
     const n = Math.min(left, role === 'swarm' ? 4 : role === 'brute' ? 2 : 3);
     const at = first && m.station
       ? { x: clamp(m.station.x + 640, 300, bounds.width - 300), y: clamp(m.station.y - 420, 300, bounds.height - 300) }
       : engine.freeSpot(m, bounds);
-    spawnPack(engine, type, n, at.x, at.y);
+    const pack = mixPack(engine, type, n, m.aliens);
+    spawnPack(engine, pack, n, at.x, at.y);
     first = false;
-    left -= n;
+    left -= Math.max(n, pack.length);
   }
 }
 
@@ -166,7 +194,7 @@ export function onPackKill(engine, a, credited, credits) {
 export function updateDirector(engine, dt, m, bounds) {
   const s = engine.state;
   const p = s.player;
-  if (m.isGate || m.isJackpot || s.event) return;
+  if (m.isGate || m.isJackpot || s.event || engine.storyQuiet()) return;
   const d = s.director;
   d.cd = Math.max(0, d.cd - dt);
 
@@ -193,11 +221,10 @@ export function updateDirector(engine, dt, m, bounds) {
   const ang = heading + (engine.rng() - 0.5) * 1.3;
   const x = clamp(p.x + Math.cos(ang) * 860, 200, bounds.width - 200);
   const y = clamp(p.y + Math.sin(ang) * 860, 200, bounds.height - 200);
-  const byStrength = [...m.aliens].sort((a, b) => ALIENS[a].hp - ALIENS[b].hp);
-  const pick = byStrength[Math.floor(engine.rng() ** 1.6 * byStrength.length)];
+  const pick = byStrength(m)[Math.floor(engine.rng() ** (m.station ? 2.2 : 1.6) * m.aliens.length)];
   const role = roleOf(pick);
   const n = role === 'swarm' ? 4 + Math.floor(engine.rng() * 2) : role === 'brute' ? 1 : 2 + Math.floor(engine.rng() * 2);
-  spawnPack(engine, pick, n, x, y, { ambush: true, mode: 'fight' }, 0.3);
+  spawnPack(engine, mixPack(engine, pick, n, m.aliens), n, x, y, { ambush: true, mode: 'fight' }, 0.3);
   engine.emit('alert', { x, y });
   engine.toast(engine.tr('ambush', { name: ALIENS[pick].name }));
 }

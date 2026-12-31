@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "pi-pwa-wrapper";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -22,6 +22,7 @@ const CORE = [
   "./js/ws-client.js",
   "./js/render.js",
   "./js/debug.js",
+  "./js/studio.js",
   "./js/app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
@@ -48,6 +49,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // Never intercept live bridge APIs or health checks: only static shell files.
+  if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") return;
 
   // navigations: network first, app shell fallback
   if (req.mode === "navigate") {

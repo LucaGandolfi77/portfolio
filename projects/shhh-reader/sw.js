@@ -1,115 +1,87 @@
 // versioning:start
 const __VERSIONED_APP_ID = "shhh-reader";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
-const __VERSIONED_LEGACY_NAMES = ["shhh-v3"];
+const __VERSIONED_LEGACY_NAMES = ["shhh-v3", "shhh-preview-v2"];
 const __VERSIONED_LEGACY_PREFIXES = ["shhh-"];
 // versioning:end
 
-// Cache cleanup: delete only older versions of THIS app's cache (same name
-// stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
-// (lucagandolfi77.github.io) and their caches must not be touched.
-const CACHE = __VERSIONED_CACHE_NAME;
-const SHELL = [
-  '/', '/app/', '/app.html', '/styles.css', '/app.js',
-  '/js/i18n.js', '/js/audio.js', '/js/reader.js', '/js/browser.js',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/icon-180.png',
-]
-const CDN = [
-  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11/build/pdf.min.js',
-  'https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',
-  'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
-]
+/* SHHH — service worker.
+   Precache the whole local reader (vendors included) so books, the reader and
+   the silence console keep working with no network at all. Remote pages opened
+   in the Web tab are never cached and stay network-only. */
 
-self.addEventListener('install', e => {
-  self.skipWaiting()
-  e.waitUntil(
-    caches.open(CACHE).then(async c => {
-      await c.addAll(SHELL)
-      for (const url of CDN) {
-        try { await c.add(url) } catch {}
+var CACHE = __VERSIONED_CACHE_NAME;
+var ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/og-image.png',
+  './css/app.css',
+  './js/app.js',
+  './js/i18n.js',
+  './js/library.js',
+  './js/audio-monitor.js',
+  './js/reader.js',
+  './js/silence-logic.js',
+  './js/storage-logic.js',
+  './js/text-format.js',
+  './vendor/pdfjs/pdf.min.js',
+  './vendor/pdfjs/pdf.worker.min.js',
+  './vendor/epub/epub.min.js',
+  './vendor/epub/jszip.min.js',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(function (cache) {
+        return Promise.all(ASSETS.map(function (url) {
+          return cache.add(url).catch(function () { /* one miss must not break install */ });
+        }));
+      })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(request.url); } catch (error) { return; }
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+
+  event.respondWith((async function () {
+    var cache = await caches.open(CACHE);
+    var hit = await cache.match(request, { ignoreSearch: request.mode === 'navigate' });
+    if (hit) return hit;
+    try {
+      var response = await fetch(request);
+      if (response && response.ok) {
+        var copy = response.clone();
+        event.waitUntil(cache.put(request, copy).catch(function () {}));
       }
-    })
-  )
-})
-
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(ks =>
-      Promise.all(ks.filter(k => k !== CACHE && k.replace(/-[^-]*$/, '') === CACHE.replace(/-[^-]*$/, '')).map(k => caches.delete(k)))
-    )
-  )
-  self.clients.claim()
-})
-
-/* Push notifications for daily focus reminders */
-self.addEventListener('push', e => {
-  const data = e.data ? e.data.json() : { title: 'SHHH', body: 'Time to find silence and read! 📖' }
-  e.waitUntil(
-    self.registration.showNotification(data.title || 'SHHH', {
-      body: data.body || 'Time to find silence and read! 📖',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      tag: 'shhh-focus-reminder',
-      renotify: true,
-      actions: [{ action: 'open', title: 'Open SHHH' }]
-    })
-  )
-})
-
-self.addEventListener('notificationclick', e => {
-  e.notification.close()
-  if (e.action === 'open' || !e.action) {
-    e.waitUntil(
-      clients.openWindow('/app/')
-    )
-  }
-})
-
-/* Widget click: open the app when widget is tapped */
-self.addEventListener('message', e => {
-  if (e.data && (e.data.widget || e.data.action === 'open')) {
-    e.waitUntil(clients.openWindow('/app/'))
-  }
-})
-
-/* Share Target — handle shared files via POST */
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url)
-  if (CDN.some(c => url.href.startsWith(c.split('?')[0]))) {
-    e.respondWith(
-      fetch(e.request).then(r => {
-        if (r.ok) {
-          const clone = r.clone()
-          caches.open(CACHE).then(c => c.put(e.request, clone))
-        }
-        return r
-      }).catch(() => caches.match(e.request))
-    )
-    return
-  }
-  /* Share Target POST handling */
-  if (e.request.method === 'POST' && url.pathname.includes('share-target')) {
-    e.respondWith(
-      new Response(JSON.stringify({ status: 'received' }), { status: 200 })
-    )
-    return
-  }
-  e.respondWith(
-    caches.match(e.request).then(r => r || fetch(e.request).then(r => {
-      if (r.ok) {
-        const clone = r.clone()
-        caches.open(CACHE).then(c => c.put(e.request, clone))
+      return response;
+    } catch (error) {
+      if (request.mode === 'navigate') {
+        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
       }
-      return r
-    }).catch(() => {
-      if (e.request.mode === 'navigate') return caches.match('/app/')
-      return new Response('', { status: 503, statusText: 'Offline' })
-    }))
-  )
-})
+      return (await cache.match(request)) || Response.error();
+    }
+  })());
+});
 
 // versioning:cleanup
 self.addEventListener("activate", (event) => {

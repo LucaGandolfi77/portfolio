@@ -1,11 +1,5 @@
 """People who really lived in Petrograd in 1916. They only talk: they are never in a fight. Likenesses are suggestions, from descriptions of the time."""
 from tin import *
-def spline(P, n=11):
-    """the same path, without corners"""
-    P = [V(p) for p in P]; Q = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]; o = []
-    for i in range(n):
-        u = i / (n - 1) * (len(P) - 1); k = min(int(u), len(P) - 2); t = u - k; a, b, c, d = Q[k:k + 4]; o.append((b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t * t * t) * .5)
-    return o
 def hair(part, path, r, c, n=10, flat=.55, tip=.15, bone='head', dark=.66): lock(part, spline(path, n), r, c, bone, 7, flat, tip=tip, dark=dark)
 def visage(part, skin='pale', tris=3600, wide=1.0, jaw=1.0, chin=1.0, cheek=1.0, nose=1.0, hook=0.0, tip=1.0, long=0.0, neck=.040, lips=(.50, .19, .17), full=1.0, smile=0.0, mouth=1.0, iris=(.10, .24, .52), eye=1.0, lid=.0, brow=(.20, .115, .045), thick=1.0, arch=0.0, lash=False, scalp=(.2, .1, .05), flush=.12, frown=0.0):
     """a softer head than the soldiers': drawn on the surface it lands on. long = how far the lower face drops"""
@@ -64,8 +58,8 @@ def camera(part, c):
 def anastasia(part):
     """fifteen, a sailor blouse, a camera, and the look of someone who has just hidden something in your shoe"""
     N = (.050, .085, .20); W = (.74, .73, .70)
-    s = Soft(); torso(s, .84, wide=.86); limbs(s, .74, 1.42, True, .9, .9); s.into(part, lambda q, b: ('pale', SKIN) if b.split('.')[0] in ('hand', 'neck') else ('black', LEATHER) if b.split('.')[0] in ('foot', 'shin') else (N, CLOTH) if b.split('.')[0] in ('hips', 'thigh') else (W, CLOTH), voxel=.0125, tris=5000, smooth=5)
-    cloth(part, [(1.33, .140, .110, 0), (1.24, .156, .128, 0), (1.17, .160, .136, 0), (1.135, .146, .124, 0)], (1.0, .99, .95), CLOTH, 12, .007, n=40, weight=lambda p: {'spine': 1.0}, seed=4)   # the blouse puffs over the belt
+    s = Soft(); torso(s, .84, wide=.86); limbs(s, .74, 1.42, True, .9, .9); body(s, part, lambda q, b: ('pale', SKIN) if (b.split('.')[0] == 'hand' or (q.z > 1.52 and b.split('.')[0] in ('neck', 'chest', 'head'))) else ('black', LEATHER) if b.split('.')[0] in ('foot', 'shin') else (N, CLOTH) if b.split('.')[0] in ('hips', 'thigh') else (W, CLOTH), voxel=.0125, tris=5000, smooth=5, hold='', fine=720, cuts=(1.52,))
+    cloth(part, [(1.33, .140, .110, 0), (1.24, .156, .128, 0), (1.17, .160, .136, 0), (1.135, .146, .124, 0)], W, CLOTH, 12, .009, n=44, weight=lambda p: {'spine': 1.0}, seed=4, shade=.25)   # the blouse puffs over the belt
     cloth(part, [(1.13, .136, .114, 0), (1.03, .166, .150, .006), (.80, .206, .194, .012), (.52, .250, .240, .014), (.34, .280, .272, .018)], N, CLOTH, 13, .022, n=52, weight=legw, trim='white', trimk=CLOTH, seed=2)
     band(part, 1.118, .140, .118, .038, 'leatherd', LEATHER, 'hips', 0, 24, .010); v, f = box((0, -.130, 1.118), (.050, .014, .046), bevel=.005); part.add(v, f, 'brass', BRASS, 'hips')
     # the sailor collar, square behind, meeting in a knot
@@ -98,8 +92,8 @@ def crop(part, H, line=38, side=0, flow=1.0, seed=2, r=.0115, sides=4, wide=1.0,
             if abs(az) < 75: e1, a1 = min(88, el + 20 * flow), az + s_ * 16 * (1.3 - flow)
             else: e1, a1 = max(-16, el - 20), az + s_ * 8
             k = 1.0 + lift * max(0, 1 - abs(az) / 90) * (1 if ring_ < 3 else .5); hair(part, [on_skull(az, el, .955, wide), on_skull((az + a1) / 2, (el + e1) / 2, 1.035 * k, wide), on_skull(a1, e1, 1.02 * k, wide)], r, H, 6, .5, .2)
-def man(part, co, k=CLOTH, shirt='white', b=1.0, wide=1.0, foot='black', trousers=None, deep=.034, open_=1.0, tris=4800):
-    s = Soft(); torso(s, b, wide=wide); limbs(s, .98 * b, 1.08); part_ = lambda q, n: ('pale', SKIN) if n.split('.')[0] in ('hand', 'neck') else (foot, LEATHER) if n.split('.')[0] == 'foot' else (trousers or co, CLOTH) if n.split('.')[0] in ('hips', 'thigh', 'shin') else (shirt, CLOTH) if open_ and n.split('.')[0] in ('chest', 'spine') and q.y < -.03 and abs(q.x) < deep + max(0, q.z - 1.22) * .15 else (co, k); s.into(part, part_, voxel=.0125, tris=tris, smooth=4)
+def man(part, co, k=CLOTH, shirt='white', b=1.0, wide=1.0, foot='black', trousers=None, deep=.034, open_=1.0, tris=4800, hold='', skin='pale'):
+    s = Soft(); torso(s, b, wide=wide); limbs(s, .98 * b, 1.08); part_ = lambda q, n: (skin, SKIN) if (n.split('.')[0] == 'hand' or (q.z > 1.538 and n.split('.')[0] in ('neck', 'chest', 'head'))) else (foot, LEATHER) if n.split('.')[0] == 'foot' else (trousers or co, CLOTH) if n.split('.')[0] in ('hips', 'thigh', 'shin') else (shirt, CLOTH) if open_ and n.split('.')[0] in ('chest', 'spine') and q.y < -.03 and abs(q.x) < deep + max(0, q.z - 1.22) * .15 else (co, k); body(s, part, part_, voxel=.0125, tris=tris, smooth=4, hold=hold, fine=720, cuts=(1.538,))
 def collar(part, co='white', h=.045, z=1.535, r=.060): band(part, z, r, r * .98, h, co, CLOTH, 'neck', .008, 22, .007)
 def strip(part, L, R, t, co, k, bone):
     """a flat strip between two edges"""
@@ -112,11 +106,11 @@ def lapels(part, co, k=CLOTH, low=1.20):
     for sd in (1, -1):
         I = [V((sd * .050, -.050, 1.548)), V((sd * .052, -.098, 1.490)), V((sd * .040, -.128, 1.400)), V((sd * .022, -.136, 1.300)), V((sd * .006, -.144, low))]; O = [V((sd * .076, -.030, 1.540)), V((sd * .104, -.092, 1.480)), V((sd * .100, -.118, 1.392)), V((sd * .062, -.130, 1.290)), V((sd * .012, -.144, low - .004))]
         strip(part, I, O, .009, co, k, 'chest')
-def tails(part, co, k=CLOTH, to=.80, lining=None, seed=7, open_=.30): cloth(part, COAT + [(to, .190 + (.95 - to) * .09, .166 + (.95 - to) * .09, .012)], co, k, 6, .008, open_=open_, n=40, weight=lambda p: {'chest': 1.0} if p.z > 1.27 else {'spine': 1.0} if p.z > 1.10 else legw(p, 1.0, .5, .6), lining=lining, seed=seed)
+def tails(part, co, k=CLOTH, to=.80, lining=None, seed=7, open_=.30): cloth(part, [(1.235, .170, .134, 0)] + COAT[2:] + [(to, .190 + (.95 - to) * .09, .166 + (.95 - to) * .09, .012)], co, k, 6, .008, open_=open_, n=40, shade=.22, fit=Skin(part), weight=lambda p: {'chest': 1.0} if p.z > 1.27 else {'spine': 1.0} if p.z > 1.10 else legw(p, 1.0, .5, .6), lining=lining, seed=seed)
 def teffi(part):
     """forty-four, the best-read wit in the country, dressed to leave before dessert"""
-    P = (.17, .045, .13); s = Soft(); torso(s, .90, wide=.90); limbs(s, .80, 1.18, True, .9, .9); s.into(part, lambda q, b: ('ink', LEATHER) if b.split('.')[0] in ('hand', 'foot', 'shin') else ('pale', SKIN) if b == 'neck' else (P, VELVET), voxel=.0125, tris=5000, smooth=5)
-    cloth(part, [(1.22, .142, .122, 0), (1.10, .160, .138, 0), (.95, .196, .176, .006), (.60, .236, .222, .012), (.26, .262, .254, .018)], P, VELVET, 8, .018, n=46, weight=legw, trim='hair', trimk=HAIR, seed=5); band(part, 1.165, .146, .126, .034, 'black', VELVET, 'spine', 0, 24, .007); disc(part, (0, -.130, 1.165), (0, -1, 0), .022, .012, 'gold', BRASS, 'spine', 16)
+    P = (.17, .045, .13); s = Soft(); torso(s, .90, wide=.90); limbs(s, .80, 1.18, True, .9, .9); body(s, part, lambda q, b: ('ink', LEATHER) if b.split('.')[0] in ('hand', 'foot', 'shin') else ('pale', SKIN) if q.z > 1.545 and b in ('neck', 'chest', 'head') else (P, VELVET), voxel=.0125, tris=5000, smooth=5, hold='', fine=720, cuts=(1.545,))
+    cloth(part, [(1.22, .142, .122, 0), (1.10, .160, .138, 0), (.95, .196, .176, .006), (.60, .236, .222, .012), (.26, .262, .254, .018)], P, VELVET, 8, .018, n=46, weight=legw, trim='hair', trimk=HAIR, seed=5, shade=.35); band(part, 1.165, .158, .136, .036, 'black', VELVET, 'spine', 0, 24, .007); disc(part, (0, -.142, 1.165), (0, -1, 0), .022, .012, 'gold', BRASS, 'spine', 16)
     rnd = random.Random(12)
     for r_ in range(5):   # one thick collar, no gaps
         for i in range(32): a = 2 * math.pi * (i + .5 * (r_ % 2)) / 32; fr = max(0, -math.sin(a)); q = V((math.cos(a) * (.070 + r_ * .020), math.sin(a) * (.066 + r_ * .015) + .008, 1.568 - r_ * .020 - fr * (.012 + r_ * .012))); o = V((math.cos(a), math.sin(a), -.35 - r_ * .22)).normalized(); hair(part, [q - o * .022, q + o * .016, q + o * .040 + V((0, 0, -.016))], .0180, (.20, .115, .070) if (i + r_) % 3 else (.12, .065, .040), 5, .85, .3, 'chest', .7)
@@ -135,7 +129,7 @@ def teffi(part):
     disc(part, tuple(at([(.106, -.022, .030)])[0]), (1, -.35, .1), .018, .010, 'gold', BRASS, 'head', 14)
 def achmatova(part):
     """the queen of the Neva: a blue dress, an ochre shawl, a fringe, and a profile nobody forgot"""
-    B = (.030, .060, .19); s = Soft(); torso(s, .84, wide=.84); s.ell('chest', (0, -.052, 1.355), (.095, .062, .062)); limbs(s, .72, 1.05, True, .85, .88); s.into(part, lambda q, b: ('pale', SKIN) if b.split('.')[0] in ('hand', 'neck') else ('black', LEATHER) if b.split('.')[0] in ('foot', 'shin') else (B, VELVET), voxel=.0125, tris=5200, smooth=5)
+    B = (.030, .060, .19); s = Soft(); torso(s, .84, wide=.84); s.ell('chest', (0, -.052, 1.355), (.095, .062, .062)); limbs(s, .72, 1.05, True, .85, .88); body(s, part, lambda q, b: ((.60, .435, .36), SKIN) if (b.split('.')[0] == 'hand' or (q.z > 1.518 and b.split('.')[0] in ('neck', 'chest', 'head'))) else ('black', LEATHER) if b.split('.')[0] in ('foot', 'shin') else (B, VELVET), voxel=.0125, tris=5200, smooth=5, hold='', fine=720, cuts=(1.518,))
     cloth(part, [(1.20, .124, .108, 0), (1.08, .140, .122, 0), (.95, .172, .156, .004), (.60, .206, .198, .010), (.20, .262, .262, .02), (.08, .285, .290, .026)], B, VELVET, 9, .020, n=46, weight=legw, seed=11)
     O = (.62, .36, .085)   # the shawl: down the back, over both elbows
     cloth(part, [(1.50, .150, .112, .006), (1.42, .222, .150, .008), (1.28, .262, .186, .014), (1.10, .276, .214, .022), (.94, .270, .232, .032)], O, CLOTH, 12, .020, open_=.86, n=46, weight=lambda p: {'chest': 1.0}, trim=(.42, .20, .05), trimk=CLOTH, seed=3)
@@ -148,12 +142,12 @@ def achmatova(part):
     for i in range(19): az = -45 + 5 * i; hair(part, [on_skull(az * .55, 76, 1.0, .97), on_skull(az * .85, 54, 1.03, .97), on_skull(az, 32, 1.035, .97), on_skull(az * 1.02, 16, 1.03, .97), on_skull(az * 1.02, 5 + abs(az) * .05, 1.01, .97)], .0090, H, 11, .5, .45)
 def majakovskij(part):
     """a yellow blouse with a man inside it, louder than both"""
-    Y = (.80, .44, .035); man(part, Y, CLOTH, b=1.10, wide=1.12, trousers=(.045, .042, .055), open_=0, foot='leatherd')
-    BL = [(1.42, .196, .128, .002), (1.32, .196, .142, 0), (1.20, .190, .152, 0), (1.10, .182, .152, .002)]; cloth(part, BL, Y, CLOTH, 9, .006, n=44, weight=lambda p: {'chest': 1.0} if p.z > 1.27 else {'spine': 1.0}, seed=8)
-    cloth(part, [(1.10, .180, .150, .002), (1.02, .192, .164, .004), (.92, .204, .180, .008), (.84, .212, .190, .010)], Y, CLOTH, 9, .014, n=42, weight=lambda p: legw(p, 1.0, .5, .5), seed=8); band(part, 1.095, .182, .153, .040, 'black', LEATHER, 'hips', .002, 26, .010); v, f = box((0, -.164, 1.095), (.052, .016, .050), bevel=.005); part.add(v, f, 'steel', STEEL, 'hips')
+    Y = (.80, .44, .035); man(part, Y, CLOTH, skin='skin', b=1.10, wide=1.12, trousers=(.045, .042, .055), open_=0, foot='leatherd')
+    BL = [(1.42, .196, .128, .002), (1.32, .196, .142, 0), (1.20, .190, .152, 0), (1.10, .182, .152, .002)]; S = Skin(part); on = lambda a, z: S.round((math.sin(a), -math.cos(a) + .002, z), (0, .002))
+    cloth(part, [(1.10, .152, .126, .002), (1.02, .182, .154, .004), (.92, .204, .180, .008), (.84, .212, .190, .010)], Y, CLOTH, 9, .014, n=42, weight=lambda p: legw(p, 1.0, .5, .5), seed=8, shade=.3); band(part, 1.095, .154, .128, .040, 'black', LEATHER, 'hips', .002, 26, .010); v, f = box((0, -.139, 1.095), (.052, .016, .050), bevel=.005); part.add(v, f, 'steel', STEEL, 'hips')
     for i in range(12):   # broad black stripes, sewn by a mother with doubts
         a = 2 * math.pi * (i + .5) / 12; Ls, Rs = [], []
-        for z in (1.415, 1.36, 1.30, 1.24, 1.18, 1.115): Ls.append(coat_at(a - .075, z, BL, .007)); Rs.append(coat_at(a + .075, z, BL, .007))
+        for z in ((1.455, 1.41, 1.36, 1.30, 1.24, 1.18, 1.115, 1.08) if abs(math.sin(a)) < .55 else (1.40, 1.36, 1.30, 1.24, 1.18, 1.115, 1.08) if abs(math.sin(a)) < .75 else (1.30, 1.24, 1.18, 1.115, 1.08)): [Q.append(h[0] + V((math.sin(b_), -math.cos(b_), 0)) * .002) for Q, b_ in ((Ls, a - .075), (Rs, a + .075)) for h in (on(b_, z),)]
         o = V((math.sin(a), -math.cos(a), 0)) * .003; v, f = loft([[l, r_, r_ + o, l + o] for l, r_ in zip(Ls, Rs)]); part.add(v, f, 'black', CLOTH, [{'chest': 1.0} if p.z > 1.27 else {'spine': 1.0} for p in v])
     collar(part, Y, .050, 1.525, .068)
     v, f = ball((0, -.092, 1.500), (.024, .018, .020), 10, 7); part.add(v, f, 'black', VELVET, 'chest')
@@ -162,7 +156,7 @@ def majakovskij(part):
     crop(part, (.055, .034, .024), line=40, side=.5, flow=.55, r=.0110, wide=1.03, lift=.05)
 def prokofev(part):
     """twenty-four, impeccable, already bored by your tempo"""
-    G_ = (.17, .175, .20); man(part, G_, CLOTH, b=.94, wide=.98, trousers=(.12, .122, .14)); tails(part, G_, to=.86); lapels(part, (.20, .205, .235)); collar(part)
+    G_ = (.17, .175, .20); man(part, G_, CLOTH, skin=(.64, .43, .35), b=.94, wide=.98, trousers=(.12, .122, .14)); tails(part, G_, to=.86); lapels(part, (.20, .205, .235)); collar(part)
     for sd in (1, -1): v, f = tube([(sd * .012, -.052, 1.558), (sd * .034, -.070, 1.532)], [.010, .003], 5, .4); part.add(v, f, 'white', CLOTH, 'neck'); cuff(part, f"fore.{'L' if sd > 0 else 'R'}", .520, .556, .042, .044, 'white', CLOTH, sd, 14)
     v, f = tube([(0, -.072, 1.525), (0, -.112, 1.490), (0, -.136, 1.40), (0, -.140, 1.28)], [.012, .013, .022, .026], 7, .35); part.add(v, f, (.62, .07, .035), VELVET, 'chest'); v, f = ball((0, -.128, 1.435), .0065, 8, 6); part.add(v, f, 'white', PORCELAIN, 'chest'); rivets(part, [(.0, -.146, 1.225), (0, -.147, 1.165)], .009, 'black', PORCELAIN, 'spine')
     v, f = plate([(-.024, 0), (.024, 0), (.018, .030), (.004, .016), (-.012, .034)], .010, 0, 'y'); part.add([p + V((.098, -.128, 1.395)) for p in v], f, 'white', CLOTH, 'chest')
@@ -171,9 +165,9 @@ def prokofev(part):
     crop(part, (.56, .39, .19), line=45, side=-.6, flow=.62, r=.0085, lift=.0, sides=6)
 def malevic(part):
     """a painter's smock, square shoulders, and the picture itself under his arm"""
-    C = (.23, .215, .18); man(part, C, CLOTH, b=1.06, wide=1.10, trousers=(.065, .06, .06), deep=.022, foot='leatherd'); tails(part, C, to=.62, open_=.14, seed=4); collar(part, 'white', .040); lapels(part, (.27, .255, .215))
-    v, f = tube([(0, -.070, 1.525), (0, -.112, 1.480), (0, -.138, 1.38), (0, -.144, 1.25)], [.010, .011, .016, .017], 7, .35); part.add(v, f, 'black', VELVET, 'chest'); rnd = random.Random(21)
-    for i in range(26): sd = rnd.choice((1, -1)); a = sd * rnd.uniform(.32, 1.3); z = rnd.uniform(.97, 1.38); c_ = coat_at(a, z); v, f = ball(c_, (rnd.uniform(.006, .014), .004, rnd.uniform(.006, .016)), 7, 5); part.add(v, f, rnd.choice(['red', 'white', 'black', (.75, .50, .05), (.05, .12, .35)]), CLOTH, 'chest' if z > 1.27 else 'spine' if z > 1.1 else 'hips')
+    C = (.23, .215, .18); man(part, C, CLOTH, skin='skin', b=1.06, wide=1.10, trousers=(.065, .06, .06), deep=.022, foot='leatherd', hold='L'); tails(part, C, to=.62, open_=.14, seed=4); collar(part, 'white', .040); lapels(part, (.27, .255, .215))
+    v, f = tube([(0, -.070, 1.525), (0, -.112, 1.480), (0, -.138, 1.38), (0, -.144, 1.25)], [.010, .011, .016, .017], 7, .35); part.add(v, f, 'black', VELVET, 'chest'); rnd = random.Random(21); S = Skin(part)
+    for i in range(26): sd = rnd.choice((1, -1)); a = sd * rnd.uniform(.32, 1.3); z = rnd.uniform(.97, 1.38); h = S.round((math.sin(a), -math.cos(a), z)); c_ = h[0] if h and abs(h[0].x) < .175 else coat_at(a, z, out=-.02); v, f = ball(c_, (rnd.uniform(.006, .014), .004, rnd.uniform(.006, .016)), 7, 5); part.add(v, f, rnd.choice(['red', 'white', 'black', (.75, .50, .05), (.05, .12, .35)]), CLOTH, 'chest' if z > 1.27 else 'spine' if z > 1.1 else 'hips')
     # the picture, carried by its top edge
     R_ = Matrix.Rotation(math.radians(-ARM_OUT), 3, 'Y'); c = kn + ARMD * .235 + V((0, -.030, 0)); put = lambda co, k, s_, dy, bv=0.0: part.add([c + R_ @ (V(p) + V((0, dy, 0))) for p in box((0, 0, 0), s_, bevel=bv)[0]], box((0, 0, 0), s_, bevel=bv)[1], co, k, 'hand.L')
     put('wood', WOOD, (.46, .026, .46), .004, .004); put((.80, .77, .69), CLOTH, (.45, .006, .45), -.013); put((.006, .006, .008), CLOTH, (.315, .006, .315), -.0165)

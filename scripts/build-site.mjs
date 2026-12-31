@@ -248,10 +248,12 @@ for (const { dir, cfg } of apps) {
   const from = path.join(ROOT, dir, cfg.out);
   const to = path.join(OUT, cfg.publishAt);
   fs.cpSync(from, to, { recursive: true });
-  // L'URL della cartella dell'app deve portare alla build pubblicata.
+  // L'URL della cartella dell'app deve portare alla build pubblicata, anche
+  // quando la copia statica ha già copiato l'entry di sviluppo nella cartella.
   const appRoot = path.join(OUT, dir);
-  if (cfg.publishAt.startsWith(`${dir}/`) && !fs.existsSync(path.join(appRoot, 'index.html'))) {
+  if (cfg.publishAt.startsWith(`${dir}/`)) {
     const rel = path.relative(appRoot, to).split(path.sep).join('/');
+    fs.mkdirSync(appRoot, { recursive: true });
     fs.writeFileSync(path.join(appRoot, 'index.html'),
       `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./${rel}/">` +
       `<link rel="canonical" href="./${rel}/"><title>Redirect</title><a href="./${rel}/">Open app</a>\n`);

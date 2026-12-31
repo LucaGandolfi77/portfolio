@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Project folder URL (`projects/solaris-9/` and `projects/solaris-9/index.html`) now redirects to the built `site/` app instead of loading the Vite dev entry (`/src/main.ts`) as a static page.
+- Vite entry moved to `src/index.html` with root `src`, public assets from `../public`, output to `../site`; icon links injected by a small Vite HTML plugin.
+- `scripts/build-site.mjs` now always writes the app-folder redirect for nested `publishAt` builds (previously skipped because the static copy already placed an `index.html`).
+
 ## [0.1.1] - 2026-12-20
 
 ### Fixed

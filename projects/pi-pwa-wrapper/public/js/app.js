@@ -29,6 +29,7 @@
     connectFailHandled: false,
     commands: [],           // commands registered with the agent (get_commands)
     cmdSel: -1,             // highlighted suggestion index
+    activeAgent: null,      // selected Pi Agents Studio agent
   };
 
   const transcript = loadTranscript();
@@ -47,6 +48,8 @@
     attachments: $("attachments"), fileInput: $("file-input"), cmdSuggest: $("cmd-suggest"),
     queueInfo: $("queue-info"), usageInfo: $("usage-info"), cwdLabel: $("cwd-label"),
     toasts: $("toasts"), dlgHost: $("dlg-host"),
+    viewChatBtn: $("view-chat-btn"), viewStudioBtn: $("view-studio-btn"),
+    activeAgentPill: $("active-agent-pill"),
   };
 
   const D = window.Dbg || { log(){}, warn(){}, error(){}, info(){}, all(){ return []; }, clear(){} };
@@ -202,12 +205,50 @@
   }
 
   function confirmDialog(title, message, onYes) {
-    const yes = Render.el("button", { class: "btn danger", textContent: "Confirm" });
-    const no = Render.el("button", { class: "btn", textContent: "Cancel" });
-    const dlg = openDialog(dialogShell(title, Render.el("p", {}, message), [no, yes]));
-    const done = (v) => { dlg.close(); if (v) onYes(); };
-    no.addEventListener("click", () => done(false));
-    yes.addEventListener("click", () => done(true));
+    return new Promise((resolve) => {
+      const yes = Render.el("button", { class: "btn danger", textContent: "Confirm" });
+      const no = Render.el("button", { class: "btn", textContent: "Cancel" });
+      const dlg = openDialog(dialogShell(title, Render.el("p", {}, message), [no, yes]));
+      const done = (v) => { dlg.close(); if (v && onYes) onYes(); resolve(!!v); };
+      no.addEventListener("click", () => done(false));
+      yes.addEventListener("click", () => done(true));
+    });
+  }
+
+  /* ============================================================ views (chat / studio) */
+  function showView(view) {
+    const studio = view === "studio";
+    document.body.classList.toggle("view-studio", studio);
+    if (els.viewChatBtn) {
+      els.viewChatBtn.classList.toggle("active", !studio);
+      els.viewChatBtn.setAttribute("aria-pressed", String(!studio));
+    }
+    if (els.viewStudioBtn) {
+      els.viewStudioBtn.classList.toggle("active", studio);
+      els.viewStudioBtn.setAttribute("aria-pressed", String(studio));
+    }
+    if (studio) {
+      window.Studio?.show?.();
+    } else {
+      window.Studio?.hide?.();
+      if (els.composerText && !state.busy) els.composerText.focus();
+    }
+  }
+
+  function updateActiveAgentUi(agent) {
+    state.activeAgent = agent || null;
+    const pill = els.activeAgentPill;
+    if (!pill) return;
+    if (!agent) {
+      pill.classList.add("hidden");
+      pill.textContent = "";
+      pill.title = "";
+      return;
+    }
+    pill.classList.remove("hidden");
+    pill.textContent = `${agent.emoji || "🤖"} ${agent.name || agent.ref}`;
+    pill.title = `Active studio agent: ${agent.name || agent.ref}${agent.role ? " — " + agent.role : ""}`;
+    pill.dataset.ref = agent.ref || "";
   }
 
   /* ---------- extension UI dialogs (select / confirm / input / editor) ---------- */
@@ -1045,7 +1086,8 @@
         Render.el("li", {}, "While the agent is busy, Enter queues a steer; Esc stops it."),
         Render.el("li", {}, "Attach images with 🖼️ — they are sent to the model."),
         Render.el("li", {}, "Extensions can ask for input: select / confirm / input / editor appear as dialogs; notify / status / widgets appear as toasts and widgets."),
-        Render.el("li", {}, "Install as an app from the browser menu for a standalone window."),
+        Render.el("li", {}, "Use the Studio tab to manage Faro Studio pi-agents, memory, dependencies and playbooks."),
+        Render.el("li", {}, "Install as an app from the browser menu for a standalone mobile window."),
       ]),
       Render.el("h3", { style: "margin-top:12px" }, "Keyboard"),
       Render.el("ul", {}, [
@@ -1127,6 +1169,27 @@
     });
 
     piWS.on("kind:workspaces", (m) => populateWorkspaces(m.entries || []));
+
+    piWS.on("kind:studio_agent", (m) => {
+      const agent = m.agent || null;
+      const prev = state.activeAgent;
+      updateActiveAgentUi(agent);
+      if (agent) {
+        const tools = Array.isArray(agent.tools) && agent.tools.length ? ` · tools: ${agent.tools.join(", ")}` : "";
+        addSys(`Studio agent: ${agent.emoji || "🤖"} ${agent.name} (${agent.ref})${tools}`, "warn");
+      } else if (prev) {
+        addSys("Generic Pi chat — workspace agent restored.", "warn");
+      }
+    });
+
+    piWS.on("kind:studio_kickoff", (m) => {
+      if (!m || !m.message) return;
+      showView("chat");
+      pushEntry({ kind: "user", text: m.message, ts: Date.now() });
+      els.transcript.append(Render.userBubble(m.message, []));
+      document.body.classList.add("has-transcript");
+      scrollToBottom();
+    });
 
     piWS.on("kind:error", (m) => {
       if (/Outside workspace root/.test(m.message)) {
@@ -1213,6 +1276,14 @@
     wireInstallPrompt();
     registerSW();
     wireServer();
+    if (els.viewChatBtn) els.viewChatBtn.addEventListener("click", () => showView("chat"));
+    if (els.viewStudioBtn) els.viewStudioBtn.addEventListener("click", () => showView("studio"));
+    window.piPWA = {
+      showView,
+      toast,
+      confirm: (title, message) => confirmDialog(title, message),
+      getActiveAgent: () => state.activeAgent,
+    };
 
     // persist workspace selection across reloads
     rerenderAll();
@@ -1221,6 +1292,7 @@
       state.connectFailHandled = false;
       // server starts the agent automatically on connect; if we reconnected
       // mid-run, clean up the stale live bubble (the agent restarted fresh)
+      updateActiveAgentUi(null);
       if (state.live) {
         state.live.root?.remove();
         state.live = null;

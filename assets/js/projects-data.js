@@ -68,7 +68,7 @@ const PROJECTS_DATA = [
   {
     "id": "tiny-local-ai",
     "title": "Tiny Local AI",
-    "description": "Chat AI con modelli VERIFICATI contro Hugging Face e WebLLM (2026): Transformers.js con TinyStories 1M/3M, SmolLM2 135M/360M Instruct, Gemma 3 270M, LFM 2.5, Qwen 3/3.5 e Llama/Phi su WebGPU con fallback WASM — zero chiavi, zero server. Verifica modelli live, capability detection, chat multiple con export, streaming OpenRouter, WebLLM e backend avanzati, interfaccia liquid glass, EN/IT, PWA offline.",
+    "description": "Chat AI con modelli VERIFICATI contro Hugging Face, WebLLM 0.2.89 e OpenRouter (2026): Transformers.js 4.4 con SmolLM2, Gemma 3, LFM 2.5/3, Qwen 3/3.5 e Phi su WebGPU o WASM, WebLLM con requisiti shader-f16 reali, modelli gratuiti OpenRouter scoperti live e server locale Ollama opzionale. Verifica modelli reale, capability detection, streaming e Stop, chat multiple con export, interfaccia liquid glass, EN/IT, PWA offline.",
     "href": "projects/tiny-ai/index.html",
     "emoji": "🤖",
     "badge": "Local AI",
@@ -93,21 +93,12 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
-    "id": "python-wrapper",
-    "title": "Python Wrapper",
-    "description": "CLI interface to run Python code and install lightweight packages in the browser.",
-    "href": "pages/main/python.html",
+    "id": "python",
+    "title": "Python Lab",
+    "description": "Python in the browser with a persistent memory: editor, console, packages, matplotlib, files, snippets and history. Local and offline.",
+    "href": "projects/python/index.html",
     "emoji": "🐍",
-    "badge": "Tool / CLI",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "universal-shop-scraper",
-    "title": "Universal Shop Scraper",
-    "description": "Client-side heuristic e-commerce scraper — export product lists to CSV.",
-    "href": "projects/scraping/index.html",
-    "emoji": "🧾",
-    "badge": "Tool / Scraper",
+    "badge": "Tool / Lab",
     "badgeColor": "#00d4ff"
   },
   {
@@ -120,18 +111,45 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
+    "id": "soundscape-studio",
+    "title": "Soundscape Studio 3D — Ambient Atelier",
+    "description": "Atelier ambientale procedurale in stile Liquid Glass: diorama 3D Blender con 6 zone sonore, mixer a 6 layer sintetizzati con Web Audio API, 8 preset, mix salvabili, timer Pomodoro, EN/IT, PWA offline e zero file audio.",
+    "href": "projects/soundscape-studio/index.html",
+    "emoji": "🎧",
+    "badge": "Audio",
+    "badgeColor": "#00d4ff"
+  },
+  {
+    "id": "privacy-audit",
+    "title": "Privacy Audit 3D — Local Data Transparency",
+    "description": "Laboratorio di trasparenza local-first in stile Liquid Glass: osservatorio 3D Blender che scansiona cookie, localStorage, IndexedDB, permessi e stato PWA, punteggio privacy live, pulizia granulare con conferma digitata, export JSON/TXT oscurato, registro attività, EN/IT e PWA offline.",
+    "href": "projects/privacy-audit/index.html",
+    "emoji": "🛡️",
+    "badge": "Privacy",
+    "badgeColor": "#5bc8e8"
+  },
+  {
+    "id": "silent-journal",
+    "title": "Silent Journal 3D — Private Encrypted Journal",
+    "description": "Diario privato cifrato in stile Liquid Glass: caveau 3D Blender con lucchetto, libro e cristalli delle voci, cifratura AES-256-GCM con PBKDF2-SHA256, scrivi/leggi/modifica/cerca/elimina/blocca, informativa privacy, EN/IT e PWA offline con zero server.",
+    "href": "projects/silent-journal/index.html",
+    "emoji": "🔐",
+    "badge": "Privacy",
+    "badgeColor": "#b39afc"
+  },
+  {
     "id": "streaming",
-    "title": "Streaming",
-    "description": "Browser fluid-glass per film e archivi pubblici di Internet Archive: collezioni curate (Prelinger, NASA), filtro pubblico dominio, sort trending, coda di riproduzione, preferiti, cronologia con ripresa, Media Session, Picture-in-Picture, export link e PWA offline EN/IT.",
+    "title": "Streaming — Liquid Glass Cinema",
+    "description": "Cinema in vetro liquido per film e archivi pubblici di Internet Archive: modello 3D Blender Cinema Prism con turntable, 11 collezioni con icone vetro, ricerca e filtri, player con transport custom (Media Session, PiP, fullscreen, velocità, ripresa), coda, preferiti, cronologia, URL diretti/YouTube, deep link, tema chiaro/scuro, EN/IT e PWA offline.",
     "href": "projects/streaming/index.html",
-    "emoji": "📺",
+    "emoji": "🎬",
     "badge": "Video / Streams",
     "badgeColor": "#00d4ff"
   },
   {
     "id": "sankey-generator",
-    "title": "Sankey — diagrammi di flusso",
-    "description": "Generatore interattivo di diagrammi Sankey dal vivo: esempi pronti (energia, budget, app), layout con slider (spessore, distanza, altezza, allineamento), palette moderne o personalizzate, focus al tocco su un nodo, tooltip, valori su nodi e flussi, export PNG/JPEG/SVG. Ottimizzato per iPhone.",
+    "title": "Sankey Studio — diagrammi di flusso",
+    "description": "Sankey Studio in stile liquid glass: diagrammi di flusso dal vivo con esempi pronti, layout e palette personalizzabili, focus su nodo da mouse o tastiera, tooltip, valori, export PNG/JPEG/SVG, persistenza locale, tema chiaro/scuro, EN/IT e PWA offline con d3 vendorizzato.",
     "href": "projects/sankey/index.html",
     "emoji": "🌊",
     "badge": "Visual / Data",
@@ -202,8 +220,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "morse-converter",
-    "title": "Morse Converter",
-    "description": "Convertitore Morse moderno: conversione live, decodifica anche senza spazi, player audio con WPM/frequenza/volume, oscilloscopio, export WAV e TXT, tabella filtrabile e allenamento con flashcard, dettato e speed run. PWA offline EN/IT.",
+    "title": "Morse Studio — Liquid Glass",
+    "description": "Morse Studio in stile liquid glass: conversione live EN/IT, decodifica senza spazi, player audio con forma d’onda e MediaSession, oscilloscopio ottimizzato, statistiche segnale, export WAV/TXT, tabella filtrabile, flashcard/dettato/speed run, preferiti e cronologia gestibili. PWA offline.",
     "href": "projects/morse/index.html",
     "emoji": "🔤",
     "badge": "Utility",
@@ -216,15 +234,6 @@ const PROJECTS_DATA = [
     "href": "projects/longest-midi/index.html",
     "emoji": "🎵",
     "badge": "Audio / Tool",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "universal-reader",
-    "title": "Universal Reader",
-    "description": "Text-to-speech tool for EPUBs.",
-    "href": "projects/reader/index.html",
-    "emoji": "🗣️",
-    "badge": "Accessibility",
     "badgeColor": "#00d4ff"
   },
   {
@@ -247,26 +256,26 @@ const PROJECTS_DATA = [
   },
   {
     "id": "fashion-detector",
-    "title": "Fashion Detector",
-    "description": "Upload a photo to classify clothing/shoes using a Hugging Face zero-shot CLIP model (requires your HF token).",
+    "title": "Fashion Detect — Liquid Glass Atelier",
+    "description": "Analisi di capi direttamente nel browser con CLIP zero-shot locale: categorie, confidenza, palette colori, abbinamenti a un catalogo demo, diorama 3D Blender Atelier Prism con turntable, EN/IT e PWA offline. Nessun upload.",
     "href": "projects/fashion-detect/index.html",
-    "emoji": "🛍️",
-    "badge": "AI Demo",
+    "emoji": "🧵",
+    "badge": "AI · Visione locale",
     "badgeColor": "#00d4ff"
   },
   {
     "id": "bodyweight-timer",
-    "title": "Bodyweight Timer",
-    "description": "Workout companion timer.",
+    "title": "Pulse — Liquid Glass Training Club",
+    "description": "Pulse — Liquid Glass Training Club: circuito bodyweight con 30 esercizi e GIF animate 180×180, timer lavoro/recupero/giri, coach vocale, istruzioni IT/EN, asset Blender 3D Pulse Core, statistiche e PWA offline.",
     "href": "projects/workout/index.html",
-    "emoji": "💪",
-    "badge": "Health",
+    "emoji": "⚡",
+    "badge": "Fitness · Blender",
     "badgeColor": "#00d4ff"
   },
   {
     "id": "sierpinski-explorer",
-    "title": "Sierpinski Explorer",
-    "description": "Fractal Observatory: 11 frattali con parametri creativi (skew, twist, jitter, simmetria, glow), chaos game potenziato, render neon con blend, animazione, export PNG/SVG, preset e UI mobile. PWA offline EN/IT.",
+    "title": "Fractal Observatory — Sierpinski & Friends",
+    "description": "Fractal Observatory in stile liquid glass: 11 frattali con parametri creativi, rendering neon batched e on-demand con cache e glow budget, qualità Auto/Alta/Media/Bassa, camera mouse/touch/tastiera, chaos game incrementale con pausa, preferiti, preset, export PNG/SVG, tema chiaro/scuro e PWA offline EN/IT.",
     "href": "projects/sierpinski/index.html",
     "emoji": "📐",
     "badge": "Math",
@@ -274,8 +283,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "people-simulator",
-    "title": "People Simulator",
-    "description": "Simulatore agent-based di una giornata negli USA: 3 coorti con transizioni Markov orarie, eventi (neve, caldo, festività, blackout), metriche emergenti (felicità, traffico, energia, produttività), mappa coropleta con zoom, confronto tra stati, timeline 24h e scenario editor. Mappa e dati vendoriati: funziona offline. EN/IT, PWA, zero CDN.",
+    "title": "People Simulator 3D",
+    "description": "Osservatorio vivo di una giornata negli USA in stile Liquid Glass: mappa 3D Blender di 51 stati con altezza per popolazione e colori per attività, 3 coorti, 13 attività, 6 eventi, metriche, timeline 24h, confronto tra stati, preferiti e scenari. EN/IT, PWA offline, zero CDN.",
     "href": "projects/people-simulator/index.html",
     "emoji": "👥",
     "badge": "Data",
@@ -319,8 +328,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "rock-paper-scissors",
-    "title": "Rock Paper Scissors",
-    "description": "Challenge the AI with gestures.",
+    "title": "Rock Paper Scissors — Gesture AI",
+    "description": "Play Rock Paper Scissors with your hand against a local MediaPipe hand model: GPU→CPU inference, real progress loader with cached model, rotation-invariant gesture recognition, adaptive AI and liquid-glass HUD. EN/IT, offline ready, no uploads.",
     "href": "projects/rock-paper-scissors/index.html",
     "emoji": "✊",
     "badge": "Game",
@@ -364,8 +373,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "crochet-simulator",
-    "title": "Crochet Simulator",
-    "description": "Interactive crochet learning tool.",
+    "title": "Crochet Studio 3D",
+    "description": "Guided crochet stitches in a Blender-built 3D atelier and a cozy rhythm practice game: 7 stitches, 25 interactive steps, 3 game modes, EN/IT, offline PWA.",
     "href": "projects/croquet/index.html",
     "emoji": "🧶",
     "badge": "Sim",
@@ -391,8 +400,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "royal-derby-sim",
-    "title": "Royal Derby Sim",
-    "description": "The Royal Derby — corse ippiche in stile regale inglese con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con jockey e silks, classifica stagionale e un fotofinish 3D in replay con Three.js. Interfaccia bilingue IT/EN, audio e export PNG.",
+    "title": "The Royal Derby — Liquid Glass Meeting",
+    "description": "The Royal Derby — Liquid Glass Meeting: corse ippiche britanniche in vetro con scommesse Win/Place/Each-way/Forecast, meteo e terreno, tre ippodromi, paddock con ritratti e cavalli modellati in Blender, fotofinish 3D Three.js con orbita libera, classifica stagionale, audio, export PNG, IT/EN e PWA offline.",
     "href": "projects/horse-simulator/index.html",
     "emoji": "🏇",
     "badge": "Sim · 3D",
@@ -490,12 +499,12 @@ const PROJECTS_DATA = [
   },
   {
     "id": "e-commerce-platform",
-    "title": "E-Commerce Platform",
-    "description": "Demo e-commerce vanilla: catalogo prodotti, carrello e checkout con persistenza in localStorage.",
+    "title": "Matcha Gacha — Idle Shop & Chaos Chests",
+    "description": "Gioco idle e gacha stile matcha con asset Blender 3D: prepara monete, compra 204 oggetti in 17 categorie, apri bauli con probabilità e pietà, gestisci ordini, offerte e guadagni offline, e sblocca la CHAOS MODE con persone, aziende, nazioni, pianeti, follia, universi e multiversi. PWA offline EN/IT.",
     "href": "projects/ecommerce/index.html",
-    "emoji": "🛒",
-    "badge": "E-Commerce",
-    "badgeColor": "#00d4ff"
+    "emoji": "🍵",
+    "badge": "Idle · Gacha",
+    "badgeColor": "#8fe07a"
   },
   {
     "id": "ios-file-manager",
@@ -508,11 +517,11 @@ const PROJECTS_DATA = [
   },
   {
     "id": "genetic-art",
-    "title": "Genetic Art — Evoluzione Artistica",
-    "description": "Disegna creature bioluminescenti e falli evolvere: crossover, mutazioni, fitness che impara il tuo gusto, albero genealogico 3D, diorama e suoni. Three.js + algoritmi genetici puri.",
-    "href": "projects/genetic-art/legacy-genetic-art.html",
+    "title": "Genetic Art — Liquid Glass Biolab",
+    "description": "Laboratorio di evoluzione artistica in vetro liquido: modello 3D Blender Helix Core con turntable, genoma 24×12, crossover e mutazioni, fitness che impara dai tuoi like, 5 modalità 3D (Evoluzione, Genealogia, Confronto con spettrogramma, Diorama, Dettaglio), disegno semi, export PNG/SVG/JSON, link condivisibile, audio generativo, tema chiaro/scuro, EN/IT e PWA offline con Three.js r170 locale.",
+    "href": "projects/genetic-art/index.html",
     "emoji": "🧬",
-    "badge": "GA / Three.js",
+    "badge": "GA / Blender · Three.js",
     "badgeColor": "#00ffd0"
   },
   {
@@ -544,8 +553,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "alcohol-tracker",
-    "title": "🍺 AlcoTracker — Tasso Alcolemico",
-    "description": "Stima il tasso alcolemico con un modello a due compartimenti (assorbimento gastrico + eliminazione epatica) e la formula di Watson per l'acqua corporea: sesso, peso, altezza ed età. Aggiungi bevande e pasti con l'orario e il grafico mostra la curva alcolica con picco, tempo per tornare sotto il limite di 0.5 g/L e ora in cui sarai sobrio. Il pasto rallenta l'assorbimento dell'alcol ancora nello stomaco, abbassa e ritarda il picco, ma non accelera lo smaltimento. Doppia visuale: dashboard con grafico interattivo e timeline zoomabile (24/12/6/3 h) dove trascini cibo e bevande sull'orario, con ⭐ preferiti e selezione degli elementi. Metabolismo regolabile (0.10/0.15/0.20 g/L/h), unità alcoliche, PWA offline, ottimizzato per iPhone. ⚠️ Vietato ai minori di 18 anni.",
+    "title": "🍺 AlcoTracker 3D — Tasso Alcolemico",
+    "description": "Stima del tasso alcolemico con bicchiere 3D modellato in Blender e animato in Three.js: modello Widmark-Watson event-aware (picco, incroci, limite 0.5/0.0 g/L, pasti, bevande future), grafico interattivo, timeline drag & drop, bevande personalizzate, preferiti, backup JSON, IT/EN e PWA offline. Vietato ai minori di 18 anni; non sostituisce un etilometro.",
     "href": "projects/alcohol-tracker/index.html",
     "emoji": "🍺",
     "badge": "Health / Tool",
@@ -599,8 +608,8 @@ const PROJECTS_DATA = [
   },
   {
     "id": "pi-pwa-wrapper",
-    "title": "Pi Agent PWA — browser wrapper",
-    "description": "A PWA shell around the Pi coding agent: streaming chat with tools (read/bash/edit), thinking blocks, model switching, image attachments and extension dialogs. Run the included Node server (npm install && npm start) so the agent can work in your workspaces; install the app for a standalone window.",
+    "title": "Pi Agents Studio — Pi PWA wrapper",
+    "description": "Pi Agents Studio: a PWA shell around the Pi coding agent with streaming chat, tools, thinking, models and extension dialogs plus a mobile console for Faro Studio pi-agents — 24 agents, editable memory/logs, playbook dependency graphs, runs, model telemetry and Studio Director kickoff. Run the included Node bridge (npm install && npm start) on a machine with pi; install the PWA for a standalone mobile window.",
     "href": "projects/pi-pwa-wrapper/public/index.html",
     "emoji": "🤖",
     "badge": "AI / PWA",

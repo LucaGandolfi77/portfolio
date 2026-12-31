@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AlcoTracker 3D">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a100a"/>
+      <stop offset=".55" stop-color="#2a1414"/>
+      <stop offset="1" stop-color="#17302d"/>
+    </linearGradient>
+    <linearGradient id="drink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd08a"/>
+      <stop offset="1" stop-color="#ff6b6b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width=".8"/>
+  <path d="M19 16h26l-4.4 30.2A4.6 4.6 0 0 1 36 50h-8a4.6 4.6 0 0 1-4.6-3.8z" fill="rgba(255,255,255,.06)" stroke="#e6f4ff" stroke-opacity=".85" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M21.2 33.5h21.6l-2.2 12.7A4.6 4.6 0 0 1 36 50h-8a4.6 4.6 0 0 1-4.6-3.8z" fill="url(#drink)" opacity=".92"/>
+  <ellipse cx="32" cy="33.5" rx="10.8" ry="2.2" fill="#ffefd4" opacity=".9"/>
+  <ellipse cx="32" cy="27" rx="15" ry="3.4" fill="none" stroke="#5eead4" stroke-width="1.8"/>
+  <circle cx="35" cy="48" r="5.2" fill="#ffffff" opacity=".12"/>
+  <path d="M23.5 20.5c1.2 4.2 1.5 8 1 12" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="46" cy="15.5" r="2" fill="#ffd08a"/>
+</svg>

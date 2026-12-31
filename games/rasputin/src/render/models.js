@@ -2,7 +2,7 @@
 import * as T from '../../vendor/three.js';
 import { actorMaterial, roomMaterial, envU, G } from './shading.js';
 const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
-export const RIG = { mastino: 'mastino', corvo: 'corvo', ammiraglio: 'ammiraglio', generale: 'generale' };
+export const RIG = { mastino: 'mastino', corvo: 'corvo', ammiraglio: 'ammiraglio', generale: 'generale', matrioska: 'matrioska', ambulante: 'ambulante' };
 const UP = /^(spine|chest|neck|head|clav|arm|fore|hand|grip)/;
 export class Library {
   constructor(base) { this.base = base; this.cache = new Map(); this.clips = {}; this.body = {}; this.gear = null; }

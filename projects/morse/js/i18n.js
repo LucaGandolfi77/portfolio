@@ -6,7 +6,7 @@ let current = 'en';
 
 export function detect() {
   try {
-    const v = localStorage.getItem('lang') || localStorage.getItem('site_lang') || localStorage.getItem(KEY);
+    const v = localStorage.getItem('pf.lang') || localStorage.getItem('lang') || localStorage.getItem('site_lang') || localStorage.getItem(KEY);
     return v === 'it' ? 'it' : 'en';
   } catch (e) { return 'en'; }
 }

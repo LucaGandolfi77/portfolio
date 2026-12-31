@@ -1,55 +1,102 @@
 // versioning:start
 const __VERSIONED_APP_ID = "iqos-timer";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["iqos-timer-v1"];
 const __VERSIONED_LEGACY_PREFIXES = ["iqos-timer-"];
 // versioning:end
 
-/* IQOS Timer — service worker con scope /projects/.
-   Intercetta SOLO le risorse del timer: le altre pagine del portfolio
-   restano gestite dal service worker principale. */
-"use strict";
+/* ===================================================
+   IQOS Timer — Service Worker
+   Network-first per la shell con fallback alla copia in cache;
+   intercetta solo le risorse di questa PWA.
+   =================================================== */
+'use strict';
 const CACHE = __VERSIONED_CACHE_NAME;
-const BASE = self.location.href.replace(/iqos_timer_sw\.js.*$/, "");
-const STATIC = ["./manifest.webmanifest", "./icon.svg"];
+const BASE = new URL('./', self.location.href).href;
+const STATIC = [
+  './index.html',
+  './css/app.css',
+  './js/app.js',
+  './js/i18n.js',
+  './js/timer-logic.js',
+  './js/glass.js',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/og-image.png',
+  '../_shared/tokens.css',
+  '../_shared/base.css',
+  '../_shared/shell.css',
+  '../_shared/shell.js'
+];
 
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC.map(f => new Request(BASE + f)))).then(() => self.skipWaiting()));
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(STATIC.map((path) => new URL(path, BASE).href)))
+      .then(() => self.skipWaiting())
+  );
 });
 
-self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k.indexOf("iqos-timer-") === 0).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key !== CACHE && key.startsWith(`${__VERSIONED_APP_ID}--`))
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
-self.addEventListener("fetch", e => {
-  const url = new URL(e.request.url);
-  const name = url.pathname.split("/").pop();
-  if (e.request.method !== "GET" || name !== "index.html" && STATIC.indexOf(name) < 0) return;
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(new URL('.', BASE).pathname) && !url.pathname.startsWith('/projects/_shared/')) return;
 
-  if (name === "index.html") {
+  if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request).then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => caches.match(e.request).then(hit => hit || caches.match(BASE + "index.html")))
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(req)) || (await caches.match(new URL('./index.html', BASE).href)) || Response.error())
     );
     return;
   }
 
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if (res && res.ok) {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
-    }
-    return res;
-  })));
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.destination === 'document') {
+          const fallback = await caches.match(new URL('./index.html', BASE).href);
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      })
+  );
 });
 
 // versioning:cleanup

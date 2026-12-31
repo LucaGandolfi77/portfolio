@@ -1,39 +1,47 @@
 #!/usr/bin/env python3
-"""Icone PWA Arena Royale: cerchio di tempesta su sfondo navy + mirino."""
-import zlib, struct, math
+"""Arena Royale 2 — PWA icons from the Blender-rendered hero (Pillow)."""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
 
-def chunk(t, d):
-    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "art" / "icon-hero.png"
+OUT = ROOT / "icons"
+OUT.mkdir(parents=True, exist_ok=True)
 
-def write_png(path, w, h, px):
-    raw = b"".join(b"\x00" + bytes(px(x, y)) for y in range(h) for x in range(w))
-    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-    with open(path, "wb") as f:
-        f.write(data)
 
-def make_px(size):
-    w = h = size
-    def px(x, y):
-        nx, ny = (x + 0.5) / w, (y + 0.5) / h
-        # sfondo navy con leggero gradiente
-        t = ny
-        r = int(20 + (10 - 20) * t); g = int(30 + (18 - 30) * t); b = int(58 + (42 - 58) * t)
-        c = (x - w/2) / (w/2), (y - h/2) / (h/2)
-        d = math.hypot(c[0], c[1])
-        # anello della tempesta (rosso/arancio)
-        if 0.30 <= d <= 0.52:
-            shade = 1 - (d - 0.30) / 0.22
-            return (int(240 - 60*shade), int(70 + 40*shade), int(50))
-        # cerchio interno (zona sicura, blu chiaro)
-        if d <= 0.30:
-            return (90, 150, 210)
-        # mirino: croce
-        if (abs(c[0]) < 0.03 and d > 0.55) or (abs(c[1]) < 0.03 and d > 0.55):
-            return (255, 240, 200)
-        return (r, g, b)
-    return px
+def make_icon(size):
+    s = size
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    for y in range(s):
+        t = y / max(1, s - 1)
+        r = int(18 + 8 * (1 - t))
+        g = int(28 + 10 * (1 - t))
+        b = int(58 + 22 * (1 - t))
+        draw.line((0, y, s, y), fill=(r, g, b, 255))
+    # storm ring
+    glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    pad = int(s * 0.12)
+    gd.ellipse((pad, pad, s - pad, s - pad), outline=(255, 105, 80, 235), width=max(4, int(s * 0.035)))
+    gd.ellipse((int(s * 0.25), int(s * 0.25), int(s * 0.75), int(s * 0.75)), outline=(94, 224, 255, 150), width=max(2, int(s * 0.015)))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(1, s * 0.012)))
+    img.alpha_composite(glow)
+    draw = ImageDraw.Draw(img)
+    pad = int(s * 0.12)
+    draw.ellipse((pad, pad, s - pad, s - pad), outline=(255, 125, 95, 255), width=max(3, int(s * 0.03)))
+    if SRC.exists():
+        hero = Image.open(SRC).convert("RGBA")
+        target = int(s * 0.78)
+        hero.thumbnail((target, target), Image.LANCZOS)
+        img.alpha_composite(hero, ((s - hero.width) // 2, (s - hero.height) // 2 + int(s * 0.03)))
+    mask = Image.new("L", (s, s), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * 0.2), fill=255)
+    img.putalpha(mask)
+    return img
+
 
 for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
-    write_png(f"icons/{name}", size, size, make_px(size))
-    print("generata", name)
+    icon = make_icon(size)
+    icon.save(OUT / name, "PNG")
+    print("generated", name)

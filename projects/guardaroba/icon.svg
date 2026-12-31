@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd6a2"/><stop offset=".6" stop-color="#b08a45"/><stop offset="1" stop-color="#7c5f2c"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d5545"/><stop offset="1" stop-color="#4d3128"/></linearGradient></defs>
+  <rect width="512" height="512" fill="#d9e0d8"/>
+  <path d="M32 0v512M64 0v512M96 0v512M128 0v512M160 0v512M192 0v512M224 0v512M256 0v512M288 0v512M320 0v512M352 0v512M384 0v512M416 0v512M448 0v512M480 0v512" stroke="#4a5c50" stroke-opacity=".10" stroke-width="3"/>
+  <rect y="92" width="512" height="26" fill="url(#b)"/>
+  <path d="M220 144a38 38 0 1 1 54 34c-13 6-18 15-18 30v22" fill="none" stroke="#2a2430" stroke-width="17" stroke-linecap="round"/>
+  <path d="M256 222c10 0 19 3 27 9l139 101c22 16 13 50-15 50H105c-28 0-37-34-15-50l139-101c8-6 17-9 27-9zm0 43L143 347h226z" fill="url(#w)" fill-rule="evenodd"/>
+</svg>

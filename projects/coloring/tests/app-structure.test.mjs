@@ -48,7 +48,7 @@ test('index.html: structure, meta and basic accessibility', () => {
   assert.match(html, /<html lang="en" data-skin="lab">/);
   assert.match(html, /name="viewport" content="[^"]*width=device-width[^"]*viewport-fit=cover/);
   assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/i);
-  assert.match(html, /<meta name="theme-color" content="#070a1f">/);
+  assert.match(html, /<meta name="theme-color" content="#0d1026">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/lucagandolfi77\.github\.io\/portfolio\/projects\/coloring\/">/);
   assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
   assert.match(html, /<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png">/);
@@ -102,8 +102,8 @@ test('local assets, manifest PWA and icons', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './index.html');
   assert.equal(manifest.scope, './');
-  assert.equal(manifest.theme_color, '#070a1f');
-  assert.equal(manifest.background_color, '#070a1f');
+  assert.equal(manifest.theme_color, '#0d1026');
+  assert.equal(manifest.background_color, '#0d1026');
   assert.match(manifest.description, /Coloring/i);
 
   const sizes = new Set();
@@ -165,10 +165,15 @@ test('service worker: versioned shell and complete module graph', () => {
   }
   for (const asset of [
     './templates.js',
+    './js/autosave.js',
+    './fonts/inter-latin.woff2',
     './assets/blender/state-idle.webp',
     './assets/blender/state-active.webp',
     './assets/blender/state-saved.webp',
-    './assets/blender/state-error.webp'
+    './assets/blender/state-error.webp',
+    './assets/blender/detail-wheel.webp',
+    './assets/blender/detail-brush.webp',
+    './assets/blender/detail-tile.webp'
   ]) {
     assert.ok(core.has(posix.normalize(asset)), `SW CORE missing ${asset}`);
   }
@@ -248,4 +253,45 @@ test('templates: built-ins and library expose 72 drawable pages', () => {
     assert.ok(template.name && template.icon && template.category, `incomplete library template ${key}`);
     assert.ok(Array.isArray(template.paths) && template.paths.length > 0, `empty paths for ${key}`);
   }
+});
+
+test('Blender Color Atelier Mk II: GLB nominato, 36 frame e moduli live', () => {
+  const glb = readFileSync(join(APP, 'models3d/coloring-studio.glb'));
+  assert.equal(glb.subarray(0, 4).toString('ascii'), 'glTF');
+  assert.ok(glb.length > 150000, 'GLB troppo piccolo');
+  assert.ok(glb.length < 2200000, 'GLB oltre il budget');
+  const jsonLen = glb.readUInt32LE(12);
+  const model = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8'));
+  const nodes = new Set(model.nodes.map((node) => node.name));
+  for (const name of ['ColorAtelierRoot', 'PaletteTray', 'PaintWell_0', 'PaintWell_8', 'ColorRingBead_0', 'ColorRingBead_11', 'TileCell_0', 'TileCell_6', 'BrushTip', 'FlatBrushTip', 'StainedTileBoard', 'PaletteLabel']) {
+    assert.ok(nodes.has(name), `nodo GLB mancante: ${name}`);
+  }
+  const materials = new Set(model.materials.map((mat) => mat.name));
+  for (const name of ['Well_0', 'Well_8', 'RingColor_0', 'RingColor_11', 'Tile_0', 'Tile_6', 'BrushTip', 'LabelInk', 'PaletteGlass', 'TileGlass']) {
+    assert.ok(materials.has(name), `materiale GLB mancante: ${name}`);
+  }
+  for (const name of ['hero.webp', 'og.webp', 'state-idle.webp', 'state-active.webp', 'state-saved.webp', 'state-error.webp', 'detail-wheel.webp', 'detail-brush.webp', 'detail-tile.webp']) {
+    const file = join(APP, 'assets/blender', name);
+    assert.ok(existsSync(file), `asset mancante: ${name}`);
+    const buf = readFileSync(file);
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${name} non WebP`);
+    assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `${name} non WebP`);
+    assert.ok(buf.length > 1500, `${name} troppo piccolo`);
+  }
+  for (let i = 0; i < 36; i += 1) {
+    const file = join(APP, `assets/blender/turntable/colorstudio-${String(i).padStart(2, '0')}.webp`);
+    assert.ok(existsSync(file), `frame mancante: ${i}`);
+  }
+  const script = read('blender/build_coloring.py');
+  for (const token of ['--quick', '--only', 'ColorAtelierRoot', 'PaintWell_', 'ColorRingBead_', 'TileCell_', 'BrushTip', 'export_scene.gltf']) {
+    assert.ok(script.includes(token), `script Blender senza ${token}`);
+  }
+  const viewer = read('js/viewer3d.js');
+  for (const token of ['three.module.js', 'GLTFLoader', 'PaintWell_', 'ColorRingBead_', 'setColor', 'setPalette']) {
+    assert.ok(viewer.includes(token), `viewer senza ${token}`);
+  }
+  const autosave = read('js/autosave.js');
+  assert.match(autosave, /indexedDB/);
+  assert.match(autosave, /saveArtwork/);
+  assert.match(autosave, /loadArtwork/);
 });

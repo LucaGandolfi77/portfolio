@@ -1,93 +1,308 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-skin="lab">
 <head>
-<meta charset="utf-8">
-<!--
-  VIEWPORT: viewport-fit=cover abilita le env(safe-area-inset-*) su iPhone
-  (notch / home indicator). maximum-scale evita zoom involontari durante
-  lo sviluppo da telefono.
--->
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b0e14">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>WebLinux · Terminale Linux nel browser</title>
-<link rel="stylesheet" href="styles.css">
-
-<!-- ══════════════ LIBRERIE DA CDN (nessun download locale necessario) ══════════════
-
-     xterm.js 5.5.0  → terminale emulato nel browser (pacchetto scoped @xterm/xterm)
-     addon-fit       → adatta automaticamente il terminale allo spazio disponibile
-     v86 0.5.441     → emulatore x86 in WebAssembly (libv86.js espone window.V86)
--->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
-<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/v86@0.5.441/build/libv86.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a1f">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="WebLinux — terminale Linux x86 reale nel browser con v86 e xterm.js. Scegli tra kernel Linux 6.8, Linux 4, KolibriOS, FreeDOS o carica la tua immagine: tutto in vetro liquido, local-first e offline.">
+  <title>WebLinux — Linux x86 nel browser</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/web-linux/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="WebLinux — Linux x86 nel browser">
+  <meta property="og:description" content="Scegli il tuo kernel e avvia una macchina virtuale x86 nel browser: Linux 6.8, Linux 4, KolibriOS, FreeDOS o la tua immagine. Liquid Glass, PWA offline.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/web-linux/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/web-linux/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WebLinux">
+  <link rel="stylesheet" href="../_shared/tokens.css">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="../_shared/shell.css">
+  <link rel="stylesheet" href="./vendor/xterm/xterm.min.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    })();
+  </script>
 </head>
 <body>
+  <a class="pf-skip" href="#app" data-i18n="skip">Vai al contenuto</a>
 
-<!-- ══════════ NAVBAR MINIMALE ══════════ -->
-<header id="appbar">
-  <span id="logo">&gt;_</span>
-  <span id="title">WebLinux</span>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/><rect x="9.8" y="9.8" width="4.4" height="4.4" rx="1"/><path d="M9 3v3.5M15 3v3.5M9 17.5V21M15 17.5V21M3 9h3.5M3 15h3.5M17.5 9H21M17.5 15H21"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20h6M12 17v3"/></symbol>
+    <symbol id="i-floppy" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5.5L4.8 18a2 2 0 0 0 1.8 3h10.8a2 2 0 0 0 1.8-3L14 8.5V3"/><path d="M7.2 15h9.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 2.9 7.6 7 9.5 4.1-1.9 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  </svg>
 
-  <!-- Badge di stato della macchina virtuale (grigio=attesa, giallo=download, verde=pronta) -->
-  <span id="vm-badge"><i id="vm-dot"></i><em id="vm-label">avvio</em></span>
+  <header
+    data-project-shell
+    data-title="WebLinux"
+    data-id="web-linux"
+    data-back="../../projects.html"
+    data-home="../../index.html"
+    data-languages="en,it"
+    data-heading="div"></header>
 
-  <!-- Fallback: mostra la console VGA testuale/grafica se la seriale fosse muta -->
-  <button id="btn-vga" title="Mostra console VGA">VGA</button>
-</header>
+  <div id="app" class="wl" data-view="boot" data-display="serial">
+    <div class="wl-ambient" aria-hidden="true">
+      <span class="wl-ambient__blob wl-ambient__blob--a"></span>
+      <span class="wl-ambient__blob wl-ambient__blob--b"></span>
+      <span class="wl-ambient__blob wl-ambient__blob--c"></span>
+      <span class="wl-ambient__grain"></span>
+    </div>
 
-<!-- ══════════ AREA TERMINALE ══════════ -->
-<main id="stage">
-  <div id="terminal"></div>
-</main>
+    <header class="wl-top glass js-refract">
+      <div class="wl-brand">
+        <span class="wl-brand__mark" aria-hidden="true"><svg class="ico"><use href="#i-terminal"/></svg></span>
+        <div class="wl-brand__text">
+          <h1 class="wl-title" data-i18n="title">WebLinux</h1>
+          <p class="wl-tagline" data-i18n="tagline">Linux x86 in WebAssembly · local-first</p>
+        </div>
+      </div>
+      <div class="wl-top__right">
+        <span id="vmBadge" class="wl-badge hidden"><i id="vmDot" class="wl-badge__dot"></i><span id="vmLabel"></span></span>
+        <div id="topActions" class="wl-top__actions">
+          <button id="displayBtn" class="wl-icon-btn hidden" type="button" aria-label="VGA" title="VGA">
+            <svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>
+          </button>
+          <button id="infoBtn" class="wl-icon-btn hidden" type="button" aria-label="Info" title="Info">
+            <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+          </button>
+          <button id="restartBtn" class="wl-icon-btn hidden" type="button" aria-label="Restart" title="Restart">
+            <svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg>
+          </button>
+          <button id="changeKernelBtn" class="wl-btn wl-btn--ghost wl-btn--top hidden" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg><span data-i18n="changeKernel">Cambia kernel</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-<!-- ══════════ SOFT-KEYS PER SCHERMI TOUCH ══════════
-     Tasti speciali che la tastiera del telefono non ha.
-     "Ctrl" è a serratura: attivalo, poi premi una lettera (es. C → Ctrl+C).
--->
-<nav id="softkeys" aria-label="Tasti speciali">
-  <button class="key toggle" data-key="ctrl">Ctrl</button>
-  <button class="key" data-key="\x1b">Esc</button>
-  <button class="key" data-key="\t">Tab</button>
-  <button class="key" data-key="\x1b[A">↑</button>
-  <button class="key" data-key="\x1b[B">↓</button>
-  <button class="key" data-key="\x1b[C">→</button>
-  <button class="key" data-key="\x1b[D">←</button>
-  <button class="key" data-key="|">|</button>
-  <button class="key" data-key="-">-</button>
-  <button class="key" data-key="/">/</button>
-  <button class="key" data-key="~">~</button>
-  <button class="key accent" id="btn-kbd">⌨︎ Tastiera</button>
-</nav>
+    <main class="wl-main">
+      <section id="bootView" class="wl-boot" aria-labelledby="bootTitle">
+        <div class="wl-hero glass js-refract">
+          <div class="wl-hero__orb" aria-hidden="true">
+            <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="wlCore" cx="50%" cy="42%" r="58%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,.22)"/>
+                  <stop offset="55%" stop-color="rgba(255,255,255,.05)"/>
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="82" fill="url(#wlCore)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+              <g class="wl-orb__spin">
+                <circle class="wl-orb__track" cx="130" cy="130" r="112"/>
+                <circle class="wl-orb__track wl-orb__track--dash" cx="130" cy="130" r="99"/>
+                <circle class="wl-orb__dot" cx="130" cy="18" r="4"/>
+              </g>
+              <g class="wl-orb__pulse">
+                <circle class="wl-orb__ring" cx="130" cy="130" r="68"/>
+                <path class="wl-orb__prompt" d="M106 118l17 12-17 12M130 144h26" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+          </div>
+          <p class="wl-eyebrow" data-i18n="bootEyebrow">Boot manager</p>
+          <h2 id="bootTitle" class="wl-boot-title" data-i18n="bootTitle">Scegli il tuo kernel</h2>
+          <p class="wl-lead" data-i18n="bootLead">Cinque profili di avvio: dalla shell BusyBox istantanea al sistema grafico. Tutto gira su questo dispositivo e i profili inclusi funzionano offline.</p>
+          <ul class="wl-hero__chips" aria-label="WebLinux">
+            <li>x86 · WebAssembly</li>
+            <li>v86 + xterm.js</li>
+            <li>PWA offline</li>
+          </ul>
+        </div>
 
-<!-- ══════════ OVERLAY DI CARICAMENTO ══════════ -->
-<div id="loader">
-  <div class="card">
-    <div class="spinner"></div>
-    <p id="load-msg">Inizializzazione…</p>
-    <div id="bar-wrap"><div id="bar"></div></div>
-    <code id="load-file"></code>
-    <pre id="load-error" hidden></pre>
+        <div class="wl-boot-grid">
+          <section class="wl-panel glass wl-kernels-panel">
+            <div id="profileGrid" class="wl-kernels" role="radiogroup" aria-label="Profili kernel" data-i18n-aria="kernelGroupAria"></div>
+          </section>
+
+          <aside class="wl-options glass" aria-labelledby="optionsTitle">
+            <div class="wl-panel__head">
+              <h3 id="optionsTitle" data-i18n="optionsTitle">Opzioni di avvio</h3>
+            </div>
+            <div id="selectedSummary" class="wl-selected"></div>
+
+            <div class="wl-field">
+              <div class="wl-field__top">
+                <label for="ramRange" data-i18n="ramLabel">RAM</label>
+                <output id="ramValue" for="ramRange">256 MB</output>
+              </div>
+              <input id="ramRange" class="wl-range" type="range" min="64" max="512" step="64" value="256">
+              <p id="ramHint" class="wl-hint"></p>
+            </div>
+
+            <label class="wl-switch" for="networkToggle">
+              <input id="networkToggle" type="checkbox">
+              <span class="wl-switch__track" aria-hidden="true"></span>
+              <span class="wl-switch__text">
+                <strong data-i18n="networkLabel">Rete via relay</strong>
+                <small data-i18n="networkHint">Relay WebSocket per wget/curl dentro il guest</small>
+              </span>
+            </label>
+
+            <div id="customFields" class="wl-custom hidden">
+              <p class="wl-custom__lead" data-i18n="customSourceHint">Carica un ISO, IMG o bzImage x86 avviabile, oppure incolla un URL con CORS.</p>
+              <label class="wl-field" for="customUrl">
+                <span data-i18n="customUrlLabel">URL immagine</span>
+                <input id="customUrl" class="wl-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://esempio.it/immagine.iso" data-i18n-placeholder="customUrlPlaceholder">
+              </label>
+              <div class="wl-file-row">
+                <button id="customFileBtn" class="wl-btn wl-btn--ghost" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>
+                  <span data-i18n="customChooseFile">Scegli file</span>
+                </button>
+                <span id="customFileName" class="wl-file-name" data-i18n="customNoFile">Nessun file selezionato</span>
+              </div>
+              <div class="wl-two">
+                <label class="wl-field" for="customDevice">
+                  <span data-i18n="customDeviceLabel">Dispositivo di boot</span>
+                  <select id="customDevice" class="wl-input">
+                    <option value="cdrom" data-i18n="deviceCdrom">CD-ROM</option>
+                    <option value="hda" data-i18n="deviceHda">Disco fisso</option>
+                    <option value="fda" data-i18n="deviceFda">Floppy</option>
+                    <option value="bzimage" data-i18n="deviceBzimage">bzImage (kernel)</option>
+                  </select>
+                </label>
+                <label class="wl-field" for="customDisplay">
+                  <span data-i18n="customDisplayLabel">Display</span>
+                  <select id="customDisplay" class="wl-input">
+                    <option value="serial" data-i18n="displaySerial">Terminale seriale</option>
+                    <option value="vga" data-i18n="displayVga">Schermo VGA</option>
+                  </select>
+                </label>
+              </div>
+              <label class="wl-field" for="customCmdline">
+                <span data-i18n="customCmdlineLabel">Cmdline kernel</span>
+                <input id="customCmdline" class="wl-input" type="text" autocomplete="off" spellcheck="false" placeholder="parametri kernel opzionali" data-i18n-placeholder="customCmdlinePlaceholder">
+              </label>
+            </div>
+
+            <p id="profileError" class="wl-error-text" role="alert" hidden></p>
+
+            <button id="bootBtn" class="wl-boot-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
+              <span id="bootBtnLabel">Avvia Linux 6.8</span>
+            </button>
+            <p class="wl-hint wl-hint--note" data-i18n="footer">Le immagini vengono salvate su questo dispositivo dopo il download.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="runView" class="wl-run" hidden>
+        <div id="screenFrame" class="wl-screen glass">
+          <div id="terminalWrap" class="wl-terminal-wrap">
+            <div id="terminal" class="wl-terminal" aria-label="Terminale seriale" data-i18n-aria="terminalAria"></div>
+          </div>
+          <div id="vgaWrap" class="wl-vga-wrap hidden">
+            <div id="vgaScreen" class="wl-vga" tabindex="0" aria-label="Schermo VGA" data-i18n-aria="vgaAria">
+              <div id="screen-text" class="wl-vga-text"></div>
+              <canvas id="screen-canvas" style="display:none"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wl-footer">
+      <p data-i18n="footer">Le immagini vengono salvate su questo dispositivo dopo il download.</p>
+      <p class="wl-privacy" data-i18n="privacyNote">Nessun account, nessun tracciamento, nessun font esterno. xterm.js, v86 e BIOS sono inclusi localmente.</p>
+    </footer>
   </div>
-</div>
 
-<!-- ══════════ FALLBACK VGA ══════════
-     Contenitore richiesto da v86: il primo figlio è la modalità testo,
-     il secondo la canvas grafica. Normalmente nascosto; si apre col tasto VGA.
--->
-<div id="vga-overlay" class="hidden">
-  <button id="vga-close" title="Chiudi">×</button>
-  <div id="screen-container">
-    <div id="screen-text"></div>
-    <canvas id="screen-canvas"></canvas>
+  <nav id="softkeys" class="wl-keys glass" aria-label="Tasti speciali" data-i18n-aria="softkeysAria" hidden>
+    <button class="wl-key wl-key--toggle" type="button" data-key="ctrl" aria-pressed="false" data-i18n="keyCtrl">Ctrl</button>
+    <button class="wl-key" type="button" data-key="\x1b" data-i18n="keyEsc">Esc</button>
+    <button class="wl-key" type="button" data-key="\t" data-i18n="keyTab">Tab</button>
+    <button class="wl-key" type="button" data-key="\x1b[A" aria-label="Up">↑</button>
+    <button class="wl-key" type="button" data-key="\x1b[B" aria-label="Down">↓</button>
+    <button class="wl-key" type="button" data-key="\x1b[C" aria-label="Right">→</button>
+    <button class="wl-key" type="button" data-key="\x1b[D" aria-label="Left">←</button>
+    <button class="wl-key" type="button" data-key="|">|</button>
+    <button class="wl-key" type="button" data-key="-">-</button>
+    <button class="wl-key" type="button" data-key="/">/</button>
+    <button class="wl-key" type="button" data-key="~">~</button>
+    <button class="wl-key wl-key--accent" id="btnKbd" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#i-keyboard"/></svg>
+      <span data-i18n="keyKeyboard">Tastiera</span>
+    </button>
+  </nav>
+
+  <div id="loader" class="wl-loader" hidden>
+    <div class="wl-loader__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="loaderTitle">
+      <div class="wl-loader__head">
+        <span id="loaderIcon" class="wl-loader__icon" aria-hidden="true"></span>
+        <div>
+          <p class="wl-eyebrow" data-i18n="bootEyebrow">Boot manager</p>
+          <h2 id="loaderTitle"></h2>
+        </div>
+      </div>
+      <p id="loaderStage" class="wl-loader__stage"></p>
+      <div id="loaderProgress" class="wl-loader__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i id="loaderBar"></i>
+      </div>
+      <div class="wl-loader__meta">
+        <span id="loaderDetail"></span>
+        <span id="loaderPct">0%</span>
+      </div>
+      <div id="loaderError" class="wl-loader__error" role="alert" hidden>
+        <strong id="loaderErrorTitle" data-i18n="errorTitle">Avvio non riuscito</strong>
+        <p id="loaderErrorText"></p>
+      </div>
+      <div class="wl-loader__actions">
+        <button id="loaderCancel" class="wl-btn" type="button" data-i18n="cancelBtn">Annulla</button>
+        <button id="loaderBack" class="wl-btn wl-btn--ghost" type="button" data-i18n="backBtn" hidden>Torna ai kernel</button>
+        <button id="loaderRetry" class="wl-btn wl-btn--primary" type="button" data-i18n="retryBtn" hidden>Riprova</button>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- Barra standard del portfolio (Home / Lingua) -->
-<script src="../../top_buttons.js"></script>
-<script src="app.js"></script>
+  <div id="infoModal" class="wl-modal" hidden>
+    <div class="wl-modal__box glass no-refract" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <button id="infoClose" class="wl-icon-btn wl-modal__close" type="button" aria-label="Chiudi" data-i18n-aria="close">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="infoTitle" data-i18n="infoTitle">Info kernel</h2>
+      <div id="infoBody" class="wl-info"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="wl-toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+  </div>
+
+  <input id="customFileInput" type="file" accept=".iso,.img,.bin,.raw,.zst,application/octet-stream" hidden>
+
+  <script src="../_shared/shell.js"></script>
+  <script src="./vendor/xterm/xterm.min.js"></script>
+  <script src="./vendor/xterm/addon-fit.min.js"></script>
+  <script src="./vendor/v86/libv86.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

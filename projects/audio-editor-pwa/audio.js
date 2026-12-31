@@ -151,9 +151,18 @@
     hp.connect(lp);
     lp.connect(comp);
     comp.connect(masterGain);
-    masterGain.connect(ctx.destination);
+    let analyser = null;
+    if (typeof ctx.createAnalyser === 'function' && typeof ctx.startRendering !== 'function') {
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.78;
+      masterGain.connect(analyser);
+      analyser.connect(ctx.destination);
+    } else {
+      masterGain.connect(ctx.destination);
+    }
 
-    g.nodes = { convolver, reverbWet, masterIn, eq, lp, hp, comp, masterGain };
+    g.nodes = { convolver, reverbWet, masterIn, eq, lp, hp, comp, masterGain, analyser };
 
     for (const track of project.tracks) {
       const pan = ctx.createStereoPanner();

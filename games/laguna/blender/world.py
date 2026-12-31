@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: E402,F403
 from outer import *  # noqa: E402,F403
 from feste import FESTE  # noqa: E402
+from paese import PAESE  # noqa: E402
 from ring import *  # noqa: E402,F401,F403
 
 def casa():
@@ -823,7 +824,8 @@ SETS = {
               g_canna, g_legno, g_creta, g_vetro, g_sale, g_rete, g_erba, g_fiore, bottiglia, remo, rastrello, quaderno, matita, lume] + OUTER + RING,
     'oggetti': [o_sedia, o_tavolino, o_stuoia, o_cassetta, o_staccionata, o_lampadasale, o_sale, o_scaffale, o_panca, o_boa, o_posatoio, o_banderuola, o_banderuola_p, o_amaca, o_stendino, o_paravento, o_vaso, o_orcio,
                 o_teiera, o_stufa, o_lanterna, o_acchiappavento, o_vetrata, o_cannocchiale] + OUTER_OBJECTS + FESTE + RING_OBJECTS,
-    'stanza': [stanza]
+    'stanza': [stanza],
+    'paese': PAESE
 }
 SAME = {'g_canna', 'g_legno', 'g_creta', 'g_vetro', 'g_sale', 'g_rete', 'g_erba', 'g_fiore', 'g_conchiglia', 'g_miele', 'bottiglia', 'remo', 'rastrello', 'quaderno', 'matita', 'lume', 'fiamma', 'stivale', 'fiorsale', 'strappo', 'retona', 'vela'} | RING_SAME  # too small or too light for a twin
 LEAFY = {'canne', 'erbetta', 'zostera', 'pannocchia', 'cespuglio'}

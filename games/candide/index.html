@@ -20,6 +20,7 @@
 <div id="game">
   <canvas id="stage"></canvas>
   <div id="spots"></div>
+  <i id="beat" aria-hidden="true" hidden></i>
   <header id="top" hidden><button type="button" id="leave" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><p id="where"></p><button type="button" id="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></svg></button></header>
   <p id="goal" role="status" hidden></p>
   <nav id="bar" hidden></nav>
@@ -28,8 +29,18 @@
   <div id="veil" aria-hidden="true"><p></p></div>
   <main id="title" hidden><h1>Notre Jardin</h1><p id="sub"></p><nav id="menu"></nav><footer><a href="../../index.html" id="home"></a><button type="button" id="lang"></button></footer></main>
   <section id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheettitle"><div class="panel"><header><h2 id="sheettitle"></h2><button type="button" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="body" tabindex="-1"></div></div></section>
-  <div id="load"><p></p><i></i></div>
+  <div id="load" role="status"><p></p><i></i><button type="button" id="again" class="soft" hidden></button></div>
 </div>
-<script type="module" src="src/main.js"></script>
+<script>
+/* If the program itself does not arrive, nothing else can say so: this can. */
+var boot = (function () {
+  var it = (navigator.language || 'it').slice(0, 2) === 'it'; try { var o = JSON.parse(localStorage.getItem('candide.opzioni')); if (o && 'lang' in o) it = !o.lang; } catch (e) { /* the browser's language will do */ }
+  var $ = function (s) { return document.querySelector(s); }, slow, over = false, mark = function (v) { try { if (v) sessionStorage.setItem('candide.avvio', v); else sessionStorage.removeItem('candide.avvio'); return true; } catch (e) { return false; } }, tried = function () { try { return sessionStorage.getItem('candide.avvio'); } catch (e) { return '1'; } };
+  var say = function (a, b) { if (over) return; $('#load p').textContent = it ? a : b; $('#again').textContent = it ? 'Riprova' : 'Try again'; $('#again').hidden = false; }, late = function () { clearTimeout(slow); slow = setTimeout(function () { say('La rete è lenta. Aspetto ancora, oppure riprova.', 'The network is slow. Still waiting, or try again.'); }, 15000); };
+  $('#load p').textContent = it ? 'Si apre il cancello…' : 'Opening the gate…'; $('#again').onclick = function () { location.reload(); }; late();
+  return { up: late, done: function () { over = true; clearTimeout(slow); mark(''); }, stop: function () { clearTimeout(slow); say('Un pezzo dell’orto non è arrivato. Controlla la rete.', 'A piece of the garden did not arrive. Check the network.'); }, lost: function () { if (!tried() && mark('1')) location.reload(); else this.stop(); } };
+})();
+</script>
+<script type="module" src="src/main.js" onerror="boot.lost()"></script>
 </body>
 </html>

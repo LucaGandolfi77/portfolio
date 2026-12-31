@@ -1,0 +1,7 @@
+{
+  "name": "mare-asciutto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "versioning": { "id": "mare-asciutto", "name": "Mare Asciutto", "type": "game", "status": "beta", "releaseDate": "2026-12-29" }
+}

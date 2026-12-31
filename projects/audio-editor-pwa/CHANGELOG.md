@@ -2,6 +2,33 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Rifacimento completo **Lagoon Glass** di `index.html` e `style.css`: nuova palette oceano/ciano/menta/ambra/corallo, tre livelli di vetro, font Inter locale, temi Abisso e Opal, ambient con orbs e caustiche.
+- **Audio Prism Mk II** in Blender 5.3: 123 oggetti nominati, 36 barre waveform, tre fader in vetro, doppio meter VU, manopola master zigrinata, prism playhead, nucleo cristallino, tessere e gocce; GLB da ~0,9 MB.
+- Nuovi render: hero 1200×1500, OG 1200×630, 4 still 720×900 con posa/luce dedicate, 3 dettagli 640×640, 36 frame turntable 480×600; icone PWA e OG PNG rigenerate.
+- Viewer **Three.js r160** locale (`js/viewer3d.js` + GLTFLoader/BufferGeometryUtils vendorizzati): GLB dal vivo, orbita con drag e frecce, rotazione automatica, environment PMREM, palette per stato e barre animate; fallback progressivo WebGL → frame → still.
+- **Mix demo** deterministico (`js/demo.js`) con tre tracce sintetizzate nel browser e pulsante “Carica mix demo”.
+- Layout desktop a tre zone con **rack laterale Inspector/Master**; dock a tab sotto i 1180 px e layout mobile rifinito.
+- `AnalyserNode` nel grafo audio live, esposto in `graph.nodes.analyser` e collegato a `stage.setEnergy()`.
+- Test Node per demo, analizzatore, GLB nominato, 36 frame, dettagli, viewer e nuovi asset; nuova verifica Playwright del mix demo e del viewer 3D/fallback.
+- Script Blender con flag `--only`, `--frames`, `--quick`, `--og-only`.
+
+### Changed
+
+- Copy EN/IT e contenuti della welcome screen: nuovo titolo, lead, badge Blender, dettagli e feature.
+- Pagina legacy aggiornata a Prism Studio e alla palette laguna; manifest, theme-color, icona SVG e OG aggiornati.
+- Service worker: precache di font, moduli viewer/demo, Three.js locale, dettagli e 36 frame.
+- README riscritto per architettura, pipeline Blender, viewer 3D, fallback e test.
+
+### Fixed
+
+- Il GLB non è più un asset statico: gerarchia, materiali e animazioni sono pilotati dal viewer con nomi stabili.
+- Il palco 3D non blocca l’avvio: il modulo viewer è caricato in modo differito, i renderer software usano il turntable pre-renderizzato e ogni errore WebGL ricade su frame/still.
+- Contrasto e leggibilità migliorati su tema chiaro e mobile; ridotto il blur su schermi piccoli e rispettato `prefers-reduced-motion`.
+
 ## [Unreleased]
 
 ### Added

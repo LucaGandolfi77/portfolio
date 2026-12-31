@@ -2,15 +2,17 @@
  * Ember Meridian — Rich Multi-Layer Procedural WebAudio Synth
  */
 
+import { Score } from './music.js';
+
+const MUSIC_LEVEL = 0.3;
+
 class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
     this.musicEnabled = true;
-    this.musicNodes = null;
-    this.combatIntensity = 0;
-    this.pulseIndex = 0;
-    this.pulseAccum = 0;
+    this.musicOut = null;
+    this.score = null;
   }
 
   ensure() {
@@ -26,13 +28,13 @@ class SoundFX {
   }
 
   _syncMusicGain() {
-    if (!this.musicNodes || !this.ctx) return;
-    const target = (!this.muted && this.musicEnabled) ? 0.065 : 0.0001;
-    this.musicNodes.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+    if (!this.musicOut || !this.ctx) return;
+    this.musicOut.gain.setTargetAtTime(!this.muted && this.musicEnabled ? MUSIC_LEVEL : 0, this.ctx.currentTime, 0.2);
   }
 
   setMuted(m) {
     this.muted = !!m;
+    if (!this.muted) this.startMusic();
     this._syncMusicGain();
   }
 
@@ -43,79 +45,22 @@ class SoundFX {
   }
 
   startMusic() {
-    if (this.musicNodes || this.muted || !this.musicEnabled) return;
+    if (this.score || this.muted || !this.musicEnabled) return;
     const ac = this.ensure();
     if (!ac) return;
-
-    const master = ac.createGain();
-    master.gain.setValueAtTime(0.0001, ac.currentTime);
-    master.connect(ac.destination);
-
-    const padFilter = ac.createBiquadFilter();
-    padFilter.type = 'lowpass';
-    padFilter.frequency.setValueAtTime(320, ac.currentTime);
-    padFilter.Q.setValueAtTime(1.8, ac.currentTime);
-    padFilter.connect(master);
-
-    // Three detuned space drone oscillators (A1, E2, A2+shimmer)
-    const freqs = [
-      { f: 55.0, type: 'sine', g: 0.45 },
-      { f: 82.41, type: 'triangle', g: 0.26 },
-      { f: 110.4, type: 'sine', g: 0.22 },
-    ];
-    const oscs = freqs.map((cfg) => {
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = cfg.type;
-      o.frequency.setValueAtTime(cfg.f, ac.currentTime);
-      g.gain.setValueAtTime(cfg.g, ac.currentTime);
-      o.connect(g);
-      g.connect(padFilter);
-      o.start();
-      return o;
-    });
-
-    // Subtle slow LFO on filter cutoff for cosmic breathing
-    const lfo = ac.createOscillator();
-    const lfoGain = ac.createGain();
-    lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(0.11, ac.currentTime);
-    lfoGain.gain.setValueAtTime(95, ac.currentTime);
-    lfo.connect(lfoGain);
-    lfoGain.connect(padFilter.frequency);
-    lfo.start();
-
-    this.musicNodes = { master, padFilter, oscs, lfo };
+    this.musicOut = ac.createGain();
+    this.musicOut.gain.setValueAtTime(0, ac.currentTime);
+    this.musicOut.connect(ac.destination);
+    this.score = new Score(ac, this.musicOut);
     this._syncMusicGain();
   }
 
-  updateMusicIntensity(inCombat, dt = 0.016) {
-    if (this.muted || !this.musicEnabled) return;
-    if (!this.musicNodes && this.ctx && this.ctx.state === 'running') {
-      this.startMusic();
-    }
-    if (!this.musicNodes || !this.ctx) return;
-
-    const target = inCombat ? 1 : 0;
-    this.combatIntensity += (target - this.combatIntensity) * Math.min(1, dt * 1.8);
-    const cutoff = 280 + this.combatIntensity * 640;
-    this.musicNodes.padFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.2);
-
-    // Rhythmic combat bass pulse when intensity > 0.2
-    if (this.combatIntensity > 0.2) {
-      this.pulseAccum += dt;
-      const stepDur = 0.26;
-      if (this.pulseAccum >= stepDur) {
-        this.pulseAccum -= stepDur;
-        const notes = [55.0, 55.0, 65.41, 73.42, 55.0, 82.41, 73.42, 65.41];
-        const freq = notes[this.pulseIndex % notes.length];
-        this.pulseIndex++;
-        const vol = 0.032 * this.combatIntensity;
-        this.tone(freq * 2, freq, 0.17, 'sawtooth', vol, 0, 520 + this.combatIntensity * 500);
-      }
-    } else {
-      this.pulseAccum = 0;
-    }
+  /** Called every frame, also while a menu is open. */
+  updateMusic(theme, faction) {
+    if (this.muted || !this.musicEnabled || this.ctx?.state !== 'running') return;
+    this.startMusic();
+    this.score.want(theme, faction);
+    this.score.schedule();
   }
 
   tone(freq0, freq1, dur = 0.09, type = 'sawtooth', vol = 0.08, delay = 0, filterFreq = 2600) {
@@ -213,8 +158,11 @@ class SoundFX {
         }
         this.noise(0.22, 0.09);
       } else if (ev.type === 'explosion') {
-        this.noise(0.36, 0.17);
-        this.tone(130, 36, 0.28, 'sine', 0.12, 0, 500);
+        // The bigger the hull, the longer and deeper the blast
+        const k = Math.max(0.7, Math.min(2.2, (ev.size || 30) / 30));
+        this.noise(0.3 * k, Math.min(0.24, 0.14 + k * 0.03));
+        this.tone(150 / k, 34, 0.26 * k, 'sine', 0.13, 0, 500);
+        this.tone(2400, 500, 0.05, 'square', 0.025, 0.02, 3000);
       } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
         this.noise(0.55, 0.24);
         this.tone(120, 30, 0.48, 'sine', 0.18, 0, 500);
@@ -222,6 +170,22 @@ class SoundFX {
         this.tone(340, 920, 0.24, 'triangle', 0.12, 0, 2800);
       } else if (ev.type === 'empPulse') {
         this.tone(1250, 130, 0.36, 'sawtooth', 0.14, 0, 3400);
+      } else if (ev.type === 'radio') {
+        this.tone(1180, 1180, 0.05, 'square', 0.018, 0, 2400);
+        this.tone(1480, 1480, 0.06, 'square', 0.018, 0.07, 2400);
+      } else if (ev.type === 'missionStep') {
+        this.tone(587, 587, 0.12, 'triangle', 0.08, 0, 3000);
+        this.tone(880, 880, 0.2, 'triangle', 0.08, 0.1, 3000);
+      } else if (ev.type === 'missionDone' || ev.type === 'module') {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.09, i * 0.09, 3400));
+      } else if (ev.type === 'missionFail') {
+        this.tone(330, 300, 0.2, 'triangle', 0.09, 0, 1600);
+        this.tone(247, 200, 0.35, 'triangle', 0.09, 0.18, 1400);
+      } else if (ev.type === 'modCoil') {
+        this.tone(2100, 160, 0.16, 'sawtooth', 0.08, 0, 5000);
+      } else if (ev.type === 'modBurst') {
+        this.noise(0.4, 0.18);
+        this.tone(260, 1100, 0.18, 'triangle', 0.1, 0, 3600);
       } else if (ev.type === 'pickup') {
         this.tone(540, 1020, 0.10, 'sine', 0.07, 0, 3000);
       } else if (ev.type === 'warp') {
