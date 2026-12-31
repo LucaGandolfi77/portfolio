@@ -2,6 +2,30 @@
 
 All notable changes to **Tripod Front 1899: Pocket Siege 3D** will be documented in this file.
 
+## [0.2.0] - 2026-12-31
+
+### Added
+- Interactive tutorial on the first sector: six steps that advance as you play, with the enemy held back until two cards are on the table. It can be skipped, and replayed from the sector brief.
+- Mission objectives: *hold the line* (sectors 2 and 7) and *own the Telegraph Relay* (sectors 4 and 10) next to the classic siege. The goal is shown in the sector brief and during battle.
+- Scripted garrisons and reinforcements, dedicated Martian decks and longer bridge rebuilds, so sectors play the way their briefs describe.
+- Exit confirmation that pauses the battle.
+- Tap-to-select cards, battle notices, forward bridgeheads after a Bastion falls, MVP unit and a shortcut to the next sector.
+- Tests for mission objectives, tutorial, AI decisions and difficulty, faction balance, saves, interpolation and 3D cleanup.
+
+### Changed
+- Rebuilt the Blender kit with more detailed miniatures, bridges and scenery on a textured war-table, and extended the synthesized audio.
+- Rewrote the enemy AI: it saves for heavy cards, defends with suitable units and times its strikes. Difficulty levels now differ by the quality of decisions, with no hidden resources.
+- Rebalanced factions, commanders and the campaign. Default decks now include HMS Thunder Child and the Apex Tripod.
+- Units move smoothly between the 20 Hz simulation steps, and pausing also freezes animations and effects.
+- Larger, readable cards on phones, with touch-specific hints.
+- Each miniature and all static scenery are merged into single meshes: 63 draw calls instead of 202 at the start of a battle.
+
+### Fixed
+- GPU memory was not released during and after battles.
+- An incomplete save could block battles and the Armory; it is now repaired and keeps its stars.
+- The Coalition AI cast its healing ability near enemies instead of on its own troops.
+- The page now declares the language actually in use.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

@@ -26,6 +26,8 @@ import type {
   SimConfig,
   SimEntity,
   SimMatchResult,
+  SimObjective,
+  SimReinforcement,
   SimVfxEvent,
   SimZoneEffect,
   TeamId,
@@ -43,6 +45,7 @@ export class SimWorld {
   readonly config: SimConfig;
   readonly rng: SeededRng;
   readonly mutator: MutatorId;
+  readonly objective: SimObjective;
 
   tick = 0;
   elapsedSec = 0;
@@ -61,6 +64,9 @@ export class SimWorld {
   playerCommanderCd = 0;
   enemyCommanderCd = 0;
   relayOwner: TeamId | null = null;
+  /** Total time the player has owned the relay */
+  relayHeldSec = 0;
+  playerCardsPlayed = 0;
   isEclipse = false;
   isSuddenDeath = false;
   finished = false;
@@ -70,6 +76,7 @@ export class SimWorld {
   private survivalTimer = 6.0;
 
   private nextUid = 1;
+  private pendingReinforcements: SimReinforcement[];
   private commandQueue: SimCommand[] = [];
   private aiEnemyBrain: AiBrainState = { decisionTimer: 1.5 };
   private aiPlayerBrain: AiBrainState = { decisionTimer: 1.5 };
@@ -81,6 +88,10 @@ export class SimWorld {
     this.rng = new SeededRng(config.seed);
     this.mutator = config.mutator ?? 'none';
 
+    this.objective = config.objective ?? { kind: 'siege' };
+    this.pendingReinforcements = [...(config.reinforcements ?? [])].sort((a, b) => a.atSec - b.atSec);
+
+    const rebuildSec = config.bridgeRebuildSec ?? BRIDGE_REBUILD_SEC;
     const startBroken = Boolean(config.bridgesStartBroken || this.mutator === 'brokenBridges');
     this.bridges = [
       {
@@ -90,7 +101,8 @@ export class SimWorld {
         hp: startBroken ? 0 : BRIDGE_MAX_HP,
         maxHp: BRIDGE_MAX_HP,
         destroyed: startBroken,
-        rebuildTimer: startBroken ? BRIDGE_REBUILD_SEC : 0,
+        rebuildTimer: startBroken ? rebuildSec : 0,
+        rebuildSec,
       },
       {
         id: 'right',
@@ -99,7 +111,8 @@ export class SimWorld {
         hp: startBroken ? 0 : BRIDGE_MAX_HP,
         maxHp: BRIDGE_MAX_HP,
         destroyed: startBroken,
-        rebuildTimer: startBroken ? BRIDGE_REBUILD_SEC : 0,
+        rebuildTimer: startBroken ? rebuildSec : 0,
+        rebuildSec,
       },
     ];
 
@@ -154,6 +167,15 @@ export class SimWorld {
     this.commandQueue.push(cmd);
   }
 
+  getPlayerDeployZoneInfo(): { leftBridgeheadOpen: boolean; rightBridgeheadOpen: boolean } {
+    const enemyLeftDead = !this.entities.some((e) => e.team === 'enemy' && e.towerRole === 'bastion_left' && e.hp > 0);
+    const enemyRightDead = !this.entities.some((e) => e.team === 'enemy' && e.towerRole === 'bastion_right' && e.hp > 0);
+    return {
+      leftBridgeheadOpen: enemyLeftDead,
+      rightBridgeheadOpen: enemyRightDead,
+    };
+  }
+
   isDeployPositionValid(team: TeamId, card: CardDef, x: number, y: number): boolean {
     if (x < 0.8 || x > ARENA_WIDTH - 0.8) return false;
     if (card.globalDeploy) {
@@ -188,6 +210,17 @@ export class SimWorld {
       Boolean(this.config.doubleOverdrive || this.mutator === 'overdrive') || this.elapsedSec >= ECLIPSE_START_SEC;
     this.isSuddenDeath = this.elapsedSec >= MATCH_REGULATION_SEC;
 
+    for (const e of this.entities) {
+      e.prevX = e.x;
+      e.prevY = e.y;
+      e.prevFacing = e.facing;
+    }
+
+    while (this.pendingReinforcements.length > 0 && this.pendingReinforcements[0].atSec <= this.elapsedSec) {
+      const wave = this.pendingReinforcements.shift()!;
+      this.spawnCardEffect(wave.team, CARD_BY_ID[wave.cardId], wave.x, wave.y);
+    }
+
     // 1. Update bridges rebuild timers
     for (const b of this.bridges) {
       if (b.destroyed) {
@@ -212,6 +245,7 @@ export class SimWorld {
     }
     if (playerRelayCount > enemyRelayCount) this.relayOwner = 'player';
     else if (enemyRelayCount > playerRelayCount) this.relayOwner = 'enemy';
+    if (this.relayOwner === 'player') this.relayHeldSec += FIXED_DT;
 
     // 3. Resource & Commander cooldown regeneration
     const eclipseMult = this.isEclipse ? 2.0 : 1.0;
@@ -235,6 +269,7 @@ export class SimWorld {
         this.rng,
         this.aiEnemyBrain,
         FIXED_DT,
+        this.bridges,
       );
       if (cmd) this.commandQueue.push(cmd);
     }
@@ -242,7 +277,7 @@ export class SimWorld {
     if (options?.runPlayerAi) {
       const cmd = evaluateUtilityAi(
         'player',
-        this.config.aiDifficulty,
+        this.config.playerAiDifficulty ?? this.config.aiDifficulty,
         this.playerResource,
         this.playerHand,
         this.playerCommanderCd,
@@ -250,6 +285,7 @@ export class SimWorld {
         this.rng,
         this.aiPlayerBrain,
         FIXED_DT,
+        this.bridges,
       );
       if (cmd) this.commandQueue.push(cmd);
     }
@@ -287,6 +323,11 @@ export class SimWorld {
           emitVfx: (ev) => this.emitVfx(ev),
           onInfantryKilledNear: (victim) => this.handleHarvesterRefund(victim),
           onEclipseShieldCheck: (targetUnit) => this.getEclipseShieldMultiplier(targetUnit),
+          onDamageDealt: (attacker, dmg) => {
+            if (attacker.team === 'player' && !attacker.isTower) {
+              this.damageByCard[attacker.cardId] = (this.damageByCard[attacker.cardId] ?? 0) + dmg;
+            }
+          },
         },
         FIXED_DT,
       );
@@ -315,7 +356,7 @@ export class SimWorld {
         for (const e of this.entities) {
           if (e.team === cmd.team && Math.hypot(e.x - cmd.x, e.y - cmd.y) <= def.radius) {
             e.buffTimer = 5.0;
-            e.hp = Math.min(e.maxHp, e.hp + 120);
+            e.hp = Math.min(e.maxHp, e.hp + 200);
           }
         }
         for (const b of this.bridges) {
@@ -333,7 +374,7 @@ export class SimWorld {
           x: cmd.x,
           y: cmd.y,
           radius: def.radius,
-          damagePerTick: 48,
+          damagePerTick: 30,
           timer: 4.0,
           tickTimer: 0,
         });
@@ -351,6 +392,7 @@ export class SimWorld {
     if (cmd.team === 'player') {
       this.playerResource -= card.cost;
       this.playerUnitsDeployed += card.spawnCount;
+      this.playerCardsPlayed++;
       this.damageByCard[card.id] = (this.damageByCard[card.id] ?? 0) + card.cost * 10;
       this.cycleHandCard('player', card.id);
     } else {
@@ -377,7 +419,9 @@ export class SimWorld {
         for (const e of this.entities) {
           if (e.team !== team && e.movement !== 'air' && Math.hypot(e.x - x, e.y - y) <= card.splashRadius + e.radius) {
             const mult = e.isTower || e.category === 'building' ? 1.35 : 1.0;
+            const dealt = Math.min(e.hp, card.damage * mult);
             e.hp = Math.max(0, e.hp - card.damage * mult);
+            if (team === 'player') this.damageByCard[card.id] = (this.damageByCard[card.id] ?? 0) + dealt;
           }
         }
         for (const b of this.bridges) {
@@ -390,7 +434,9 @@ export class SimWorld {
         // HMS Thunder Child steams across the Thames, broadsiding units near the river
         for (const e of this.entities) {
           if (e.team !== team && Math.abs(e.y - RIVER_Y_CENTER) <= 5.5) {
+            const dealt = Math.min(e.hp, card.damage);
             e.hp = Math.max(0, e.hp - card.damage);
+            if (team === 'player') this.damageByCard[card.id] = (this.damageByCard[card.id] ?? 0) + dealt;
           }
         }
         for (const b of this.bridges) {
@@ -599,6 +645,16 @@ export class SimWorld {
     const pCrowns = this.getCrowns('player');
     const eCrowns = this.getCrowns('enemy');
 
+    if (this.objective.kind === 'hold') {
+      if (eCrowns >= 2) this.finishMatch('enemy');
+      else if (this.elapsedSec >= this.objective.seconds) this.finishMatch('player');
+      return;
+    }
+    if (this.objective.kind === 'relay' && this.relayHeldSec >= this.objective.seconds) {
+      this.finishMatch('player');
+      return;
+    }
+
     if (this.config.mode !== 'survival') {
       if (this.elapsedSec >= MATCH_REGULATION_SEC && pCrowns !== eCrowns) {
         this.finishMatch(pCrowns > eCrowns ? 'player' : 'enemy');
@@ -620,7 +676,10 @@ export class SimWorld {
     this.finished = true;
     const playerCrowns = this.getCrowns('player');
     const enemyCrowns = this.getCrowns('enemy');
-    const stars = winner === 'player' ? Math.max(1, Math.min(3, playerCrowns + (enemyCrowns === 0 ? 1 : 0))) : 0;
+    // Sieges reward towers taken; the other objectives reward keeping your own Bastions
+    const merit =
+      this.objective.kind === 'siege' || playerCrowns === 3 ? playerCrowns + (enemyCrowns === 0 ? 1 : 0) : 3 - enemyCrowns;
+    const stars = winner === 'player' ? Math.max(1, Math.min(3, merit)) : 0;
 
     let mvpCardId = this.config.playerDeck[0] ?? 'rifle_fusiliers';
     let bestDmg = -1;

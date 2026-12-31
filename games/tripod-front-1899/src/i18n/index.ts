@@ -4,6 +4,8 @@ import { IT } from './it.ts';
 export type Locale = 'en' | 'it';
 
 let currentLocale: Locale = detectInitialLocale();
+// Hyphenation and screen readers rely on the page language from the first render
+if (typeof document !== 'undefined') document.documentElement.lang = currentLocale;
 const listeners = new Set<() => void>();
 
 function detectInitialLocale(): Locale {

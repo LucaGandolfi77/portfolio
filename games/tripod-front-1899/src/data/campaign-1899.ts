@@ -1,3 +1,4 @@
+import type { SimObjective, SimReinforcement } from '../sim/types.ts';
 import type { FactionId } from './factions.ts';
 
 export type WeatherMode = 'noon' | 'fog' | 'dusk';
@@ -18,11 +19,43 @@ export interface CampaignSector {
   mapY: number; // 0..100 %
   bridgesStartBroken?: boolean;
   doubleOverdrive?: boolean;
+  /** Overrides the enemy faction's default deck to match the sector's story */
+  enemyDeck?: string[];
+  /** Defaults to a classic siege */
+  objective?: SimObjective;
+  /** Free scripted garrisons and waves for either side */
+  reinforcements?: SimReinforcement[];
+  bridgeRebuildSec?: number;
 }
+
+/** First landings: no heavy fighting-machines yet */
+const MARTIAN_VANGUARD_DECK = [
+  'probe_mites',
+  'plasma_skimmer',
+  'red_weed_node',
+  'black_smoke',
+  'scout_tristrider',
+  'prism_pylon',
+  'harvester_walker',
+  'meteor_cylinder',
+];
+
+/** Final assault: Apex Fighting-Machines marching under an Eclipse Monolith */
+const MARTIAN_ECLIPSE_DECK = [
+  'probe_mites',
+  'plasma_skimmer',
+  'black_smoke',
+  'scout_tristrider',
+  'harvester_walker',
+  'meteor_cylinder',
+  'eclipse_monolith',
+  'apex_tripod',
+];
 
 export const CAMPAIGN_SECTORS: CampaignSector[] = [
   {
     id: 'horsell_common',
+    enemyDeck: MARTIAN_VANGUARD_DECK,
     index: 1,
     act: 1,
     nameEn: 'Horsell Common',
@@ -37,6 +70,15 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'woking_railyard',
+    objective: { kind: 'hold', seconds: 120 },
+    reinforcements: [
+      { atSec: 12, team: 'enemy', cardId: 'probe_mites', x: 4.5, y: 20 },
+      { atSec: 35, team: 'enemy', cardId: 'scout_tristrider', x: 13.5, y: 20 },
+      { atSec: 60, team: 'enemy', cardId: 'probe_mites', x: 4.5, y: 20 },
+      { atSec: 60, team: 'enemy', cardId: 'probe_mites', x: 13.5, y: 20 },
+      { atSec: 85, team: 'enemy', cardId: 'harvester_walker', x: 4.5, y: 20 },
+    ],
+    enemyDeck: MARTIAN_VANGUARD_DECK,
     index: 2,
     act: 1,
     nameEn: 'Woking Rail Yard',
@@ -51,6 +93,14 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'chobham_ridge',
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'sapper_mortar', x: 4.5, y: 11 },
+      { atSec: 0, team: 'player', cardId: 'sapper_mortar', x: 13.5, y: 11 },
+      { atSec: 15, team: 'enemy', cardId: 'scout_tristrider', x: 4.5, y: 21 },
+      { atSec: 45, team: 'enemy', cardId: 'scout_tristrider', x: 13.5, y: 21 },
+      { atSec: 90, team: 'enemy', cardId: 'scout_tristrider', x: 4.5, y: 21 },
+    ],
+    enemyDeck: MARTIAN_VANGUARD_DECK,
     index: 3,
     act: 1,
     nameEn: 'Chobham Ridge',
@@ -65,6 +115,15 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'weybridge_crossing',
+    objective: { kind: 'relay', seconds: 100 },
+    reinforcements: [
+      { atSec: 14, team: 'enemy', cardId: 'plasma_skimmer', x: 9, y: 20 },
+      { atSec: 34, team: 'enemy', cardId: 'scout_tristrider', x: 9, y: 20 },
+      { atSec: 58, team: 'enemy', cardId: 'plasma_skimmer', x: 9, y: 20 },
+      { atSec: 80, team: 'enemy', cardId: 'scout_tristrider', x: 9, y: 20 },
+      { atSec: 105, team: 'enemy', cardId: 'plasma_skimmer', x: 9, y: 20 },
+      { atSec: 130, team: 'enemy', cardId: 'scout_tristrider', x: 9, y: 20 },
+    ],
     index: 4,
     act: 1,
     nameEn: 'Weybridge Crossing',
@@ -79,6 +138,7 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'shepperton_ferry',
+    bridgeRebuildSec: 45,
     index: 5,
     act: 1,
     nameEn: 'Shepperton Ferry',
@@ -94,6 +154,11 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'kingston_redoubt',
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'mark4_landship', x: 4.5, y: 10 },
+      { atSec: 0, team: 'player', cardId: 'mark4_landship', x: 13.5, y: 10 },
+      { atSec: 110, team: 'enemy', cardId: 'apex_tripod', x: 4.5, y: 22 },
+    ],
     index: 6,
     act: 1,
     nameEn: 'Kingston Redoubt',
@@ -108,6 +173,7 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'westminster_bridge',
+    objective: { kind: 'hold', seconds: 150 },
     index: 7,
     act: 2,
     nameEn: 'Westminster Bridge',
@@ -123,6 +189,9 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'blackfriars_embankment',
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'plasma_skimmer', x: 4.5, y: 12 },
+    ],
     index: 8,
     act: 2,
     nameEn: 'Blackfriars Embankment',
@@ -137,6 +206,12 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'woolwich_arsenal',
+    reinforcements: [
+      { atSec: 0, team: 'enemy', cardId: 'tesla_tower', x: 4.5, y: 20.5 },
+      { atSec: 0, team: 'enemy', cardId: 'tesla_tower', x: 13.5, y: 20.5 },
+      { atSec: 30, team: 'player', cardId: 'harvester_walker', x: 13.5, y: 11 },
+      { atSec: 110, team: 'enemy', cardId: 'mark4_landship', x: 4.5, y: 22 },
+    ],
     index: 9,
     act: 2,
     nameEn: 'Woolwich Arsenal',
@@ -151,6 +226,16 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'chelmsford_wire',
+    objective: { kind: 'relay', seconds: 125 },
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'tesla_tower', x: 9, y: 12.5 },
+      { atSec: 12, team: 'enemy', cardId: 'scout_tristrider', x: 9, y: 20 },
+      { atSec: 32, team: 'enemy', cardId: 'plasma_skimmer', x: 9, y: 20 },
+      { atSec: 55, team: 'enemy', cardId: 'harvester_walker', x: 9, y: 20 },
+      { atSec: 80, team: 'enemy', cardId: 'scout_tristrider', x: 9, y: 20 },
+      { atSec: 105, team: 'enemy', cardId: 'plasma_skimmer', x: 9, y: 20 },
+      { atSec: 130, team: 'enemy', cardId: 'harvester_walker', x: 9, y: 20 },
+    ],
     index: 10,
     act: 2,
     nameEn: 'Chelmsford Telegraph',
@@ -165,6 +250,11 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'hampstead_heights',
+    bridgeRebuildSec: 45,
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'zeppelin_gunboat', x: 9, y: 11 },
+    ],
+    enemyDeck: MARTIAN_ECLIPSE_DECK,
     index: 11,
     act: 2,
     nameEn: 'Hampstead Heights',
@@ -180,6 +270,12 @@ export const CAMPAIGN_SECTORS: CampaignSector[] = [
   },
   {
     id: 'primrose_red_crater',
+    reinforcements: [
+      { atSec: 0, team: 'player', cardId: 'mark4_landship', x: 4.5, y: 11 },
+      { atSec: 0, team: 'player', cardId: 'mark4_landship', x: 13.5, y: 11 },
+      { atSec: 75, team: 'enemy', cardId: 'eclipse_monolith', x: 9, y: 23 },
+    ],
+    enemyDeck: MARTIAN_ECLIPSE_DECK,
     index: 12,
     act: 2,
     nameEn: 'Primrose Red Crater',

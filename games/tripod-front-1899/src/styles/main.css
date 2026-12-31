@@ -117,6 +117,17 @@ body {
   align-items: flex-end;
 }
 
+.shell-body.is-armory {
+  pointer-events: none;
+  padding-top: min(34vh, 270px);
+}
+
+.shell-body.is-armory .panel-card {
+  max-height: 54vh;
+  overflow-y: auto;
+  background: rgba(20, 14, 10, 0.84);
+}
+
 .panel-card {
   width: 100%;
   max-width: 520px;
@@ -319,6 +330,12 @@ body {
   color: var(--text-muted);
 }
 
+.armory-hint-line {
+  font-size: 0.68rem;
+  color: var(--aether);
+  margin-bottom: 4px;
+}
+
 .stat-chips {
   display: flex;
   flex-wrap: wrap;
@@ -465,6 +482,10 @@ body {
   gap: 8px;
 }
 
+.hud-crowns-pill {
+  white-space: nowrap;
+}
+
 .hud-pill {
   padding: 5px 10px;
   border-radius: 999px;
@@ -532,25 +553,73 @@ body {
 }
 
 .res-track {
+  position: relative;
   flex: 1;
-  height: 10px;
+  height: 11px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.res-ticks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent calc(10% - 1px),
+    rgba(0, 0, 0, 0.45) calc(10% - 1px),
+    rgba(0, 0, 0, 0.45) 10%
+  );
+  pointer-events: none;
 }
 
 .res-fill {
   height: 100%;
   width: 50%;
-  background: linear-gradient(90deg, #0284c7, #38bdf8);
-  transition: width 80ms linear;
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd);
+  transition: width 70ms linear;
 }
 
 .dock-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: stretch;
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.next-card-box {
+  width: 44px;
+  border-radius: 10px;
+  border: 1px dashed rgba(212, 154, 58, 0.45);
+  background: rgba(18, 12, 9, 0.82);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: 0.6rem;
+}
+
+.next-label {
+  font-size: 0.54rem;
+  letter-spacing: 0.05em;
+  color: var(--brass);
+}
+
+.next-icon {
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+
+.next-cost {
+  font-weight: 700;
+  color: var(--aether);
+  font-size: 0.68rem;
 }
 
 .hand-cards {
@@ -561,26 +630,77 @@ body {
 }
 
 .hand-card {
-  min-height: 62px;
-  border-radius: 10px;
-  border: 1px solid var(--brass);
+  position: relative;
+  overflow: hidden;
+  min-height: 68px;
+  border-radius: 11px;
+  border: 1px solid rgba(212, 154, 58, 0.55);
   background: rgba(34, 24, 18, 0.94);
   color: var(--text-main);
-  padding: 5px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: stretch;
   cursor: grab;
   touch-action: none;
+  transition: transform 110ms ease, border-color 110ms ease, box-shadow 110ms ease;
+}
+
+.hand-card-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.16), rgba(212, 154, 58, 0.14));
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hand-card-top,
+.hand-name {
+  position: relative;
+  z-index: 1;
+}
+
+.hand-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.hand-role {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.hand-key {
+  font-size: 0.58rem;
+  opacity: 0.55;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hand-card.is-ready {
+  border-color: var(--brass-bright);
+  box-shadow: 0 3px 12px rgba(212, 154, 58, 0.22);
+}
+
+.hand-card.is-ready:hover {
+  transform: translateY(-2px);
 }
 
 .hand-card.is-dim {
-  opacity: 0.45;
+  opacity: 0.52;
 }
 
 .hand-card.is-selected {
-  box-shadow: 0 0 0 2px #4ade80;
+  transform: translateY(-4px);
+  border-color: #4ade80;
+  box-shadow: 0 0 0 2px #4ade80, 0 8px 18px rgba(74, 222, 128, 0.28);
 }
 
 .hand-cost {
@@ -593,13 +713,15 @@ body {
 }
 
 .hand-name {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
+  font-weight: 700;
   text-align: left;
   line-height: 1.15;
 }
 
 .cmd-btn {
-  width: 64px;
+  position: relative;
+  width: 68px;
   border-radius: 12px;
   border: 2px solid var(--brass-bright);
   background: radial-gradient(circle at 50% 35%, #b45309, #451a03);
@@ -609,6 +731,15 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.cmd-key {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-size: 0.56rem;
+  opacity: 0.65;
 }
 
 .cmd-btn:disabled {
@@ -616,7 +747,69 @@ body {
 }
 
 .cmd-btn.is-armed {
-  box-shadow: 0 0 14px var(--aether);
+  transform: translateY(-3px);
+  box-shadow: 0 0 18px var(--aether);
+}
+
+.battle-toast {
+  align-self: center;
+  margin-top: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition: opacity 220ms ease, transform 220ms ease;
+  pointer-events: none;
+  border: 1px solid var(--brass-bright);
+  background: rgba(20, 14, 10, 0.92);
+  color: var(--brass-bright);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.battle-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.battle-toast.toast-crimson {
+  border-color: #fb7185;
+  color: #fecdd3;
+  background: rgba(69, 10, 10, 0.92);
+}
+
+.battle-toast.toast-aether {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  background: rgba(8, 47, 73, 0.92);
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.result-stats > div {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-brass);
+  border-radius: 10px;
+  padding: 8px 4px;
+}
+
+.result-stats span {
+  display: block;
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.result-stats strong {
+  font-size: 0.78rem;
+  color: var(--brass-bright);
 }
 
 .cmd-icon {
@@ -670,7 +863,194 @@ body {
   margin-top: 12px;
 }
 
+.sector-brief .sector-objective {
+  color: var(--text-main);
+}
+
+#btn-replay-tutorial {
+  margin-top: 8px;
+}
+
+.coach {
+  max-width: 440px;
+  margin: 8px auto 2px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  border: 1px solid var(--aether);
+  border-radius: 12px;
+  background: rgba(8, 32, 50, 0.94);
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--aether);
+}
+
+.coach p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.coach-skip {
+  grid-column: 2;
+  justify-self: end;
+  min-height: 32px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.is-coached {
+  border-radius: 10px;
+  outline: 2px solid var(--aether);
+  outline-offset: 2px;
+  animation: coach-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes coach-pulse {
+  50% {
+    outline-color: rgba(56, 189, 248, 0.25);
+  }
+}
+
+.exit-dialog p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.exit-dialog {
+  max-width: min(360px, calc(100vw - 32px));
+  color: var(--text-main);
+}
+
+.exit-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.hint-touch {
+  display: none;
+}
+
+/* Touch devices have no keyboard: drop shortcut hints and give the room to the card names */
+@media (hover: none), (max-width: 480px) {
+  .hint-keys,
+  .hand-key,
+  .cmd-key {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 480px) {
+  .hud-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 60px;
+    gap: 6px;
+    padding: 6px 8px 10px;
+  }
+
+  .hud-top {
+    padding: 8px;
+  }
+
+  .hud-row,
+  .hud-controls {
+    gap: 4px;
+  }
+
+  #hud-clock {
+    font-size: 0.76rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .hud-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .resource-bar-wrap {
+    margin: 0;
+  }
+
+  /* Lets the next-card preview sit beside the resource bar, above the Commander button */
+  .dock-row {
+    display: contents;
+  }
+
+  .next-card-box {
+    grid-row: 2;
+    grid-column: 2;
+    width: auto;
+    flex-direction: row;
+    gap: 3px;
+    padding: 2px;
+  }
+
+  .hand-cards {
+    grid-row: 3;
+    gap: 5px;
+  }
+
+  .cmd-btn {
+    grid-row: 3;
+    width: auto;
+  }
+
+  .hand-card {
+    min-height: 76px; /* fits three-line names, so the dock never jumps */
+    padding: 5px 3px;
+    gap: 4px;
+  }
+
+  .hand-name {
+    font-size: clamp(0.53rem, 2.48vw, 0.68rem);
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 340px) {
+  #hud-clock {
+    padding: 5px 7px;
+    font-size: 0.6rem;
+  }
+
+  .hud-icon-btn {
+    min-width: 34px;
+  }
+
+  .hand-cards {
+    gap: 3px;
+  }
+
+  .hand-name {
+    font-size: 0.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .is-coached {
+    animation: none;
+  }
+
   .res-fill {
     transition: none;
   }

@@ -56,7 +56,7 @@ export const CARDS: CardDef[] = [
     category: 'unit',
     movement: 'infantry',
     spawnCount: 4,
-    hp: 115,
+    hp: 125,
     damage: 24,
     attackInterval: 0.9,
     range: 4.5,
@@ -210,8 +210,8 @@ export const CARDS: CardDef[] = [
     category: 'unit',
     movement: 'wheeled',
     spawnCount: 1,
-    hp: 1650,
-    damage: 135,
+    hp: 1750,
+    damage: 155,
     attackInterval: 1.6,
     range: 2.2,
     speed: 1.15,
@@ -366,8 +366,8 @@ export const CARDS: CardDef[] = [
     category: 'unit',
     movement: 'walker',
     spawnCount: 1,
-    hp: 620,
-    damage: 78,
+    hp: 560,
+    damage: 70,
     attackInterval: 1.0,
     range: 4.2,
     speed: 1.95,
@@ -410,7 +410,7 @@ export const CARDS: CardDef[] = [
     category: 'unit',
     movement: 'walker',
     spawnCount: 1,
-    hp: 940,
+    hp: 880,
     damage: 115,
     attackInterval: 1.25,
     range: 1.6,
@@ -455,8 +455,8 @@ export const CARDS: CardDef[] = [
     category: 'unit',
     movement: 'walker',
     spawnCount: 1,
-    hp: 1850,
-    damage: 96,
+    hp: 1650,
+    damage: 66,
     attackInterval: 0.55,
     range: 5.8,
     speed: 1.2,
@@ -496,8 +496,30 @@ export function getCardsForFaction(faction: FactionId): CardDef[] {
   return CARDS.filter((c) => c.faction === faction);
 }
 
+/** Balanced 8-card decks that include each faction's signature heavy hitter. */
+const DEFAULT_DECKS: Record<FactionId, readonly string[]> = {
+  coalition: [
+    'rifle_fusiliers',
+    'clockwork_hounds',
+    'steam_lancers',
+    'tesla_tower',
+    'zeppelin_gunboat',
+    'howitzer_barrage',
+    'mark4_landship',
+    'hms_thunder_child',
+  ],
+  martians: [
+    'probe_mites',
+    'plasma_skimmer',
+    'black_smoke',
+    'scout_tristrider',
+    'prism_pylon',
+    'harvester_walker',
+    'meteor_cylinder',
+    'apex_tripod',
+  ],
+};
+
 export function getDefaultDeck(faction: FactionId): string[] {
-  return getCardsForFaction(faction)
-    .slice(0, 8)
-    .map((c) => c.id);
+  return [...DEFAULT_DECKS[faction]];
 }

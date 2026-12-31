@@ -24,6 +24,7 @@ async function bootstrap(): Promise<void> {
 
   let lastTime = performance.now();
   let accumulator = 0;
+  let lastWorld = shell.activeWorld;
 
   const frame = (now: number) => {
     const rawDt = Math.min(0.1, (now - lastTime) / 1000);
@@ -32,11 +33,16 @@ async function bootstrap(): Promise<void> {
     const world = shell.activeWorld;
     const hud = shell.activeHud;
 
+    if (world !== lastWorld) {
+      lastWorld = world;
+      accumulator = 0;
+    }
+
     if (world && hud && !hud.paused && !world.finished) {
       accumulator += rawDt * hud.speedMult;
       let steps = 0;
       while (accumulator >= FIXED_DT && steps < 6) {
-        world.step();
+        world.step({ runEnemyAi: !hud.holdsEnemyAi });
         accumulator -= FIXED_DT;
         steps++;
       }
@@ -45,7 +51,9 @@ async function bootstrap(): Promise<void> {
       hud.update();
     }
 
-    table3d.renderWorld(world, rawDt);
+    const alpha = world?.finished ? 1 : accumulator / FIXED_DT;
+    // Freeze animations and effects too while the battle is paused
+    table3d.renderWorld(world, hud?.paused ? 0 : rawDt, alpha);
     requestAnimationFrame(frame);
   };
 

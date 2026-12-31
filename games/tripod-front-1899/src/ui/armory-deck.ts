@@ -37,6 +37,7 @@ export function renderArmoryDeck(
 
       <div class="inspect-banner">
         <div>
+          <div class="armory-hint-line">⟳ ${dict.armory.turntableHint}</div>
           <strong>${lang === 'it' ? inspected.nameIt : inspected.nameEn}</strong>
           <p>${lang === 'it' ? inspected.descIt : inspected.descEn}</p>
           <div class="stat-chips">

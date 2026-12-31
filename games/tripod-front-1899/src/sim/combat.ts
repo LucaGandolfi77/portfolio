@@ -34,6 +34,7 @@ export interface CombatContext {
   emitVfx: (vfx: Omit<SimVfxEvent, 'uid'>) => void;
   onInfantryKilledNear: (victim: SimEntity) => void;
   onEclipseShieldCheck: (target: SimEntity) => number;
+  onDamageDealt?: (attacker: SimEntity, dmg: number) => void;
 }
 
 export function applyDamageToBridge(bridge: SimBridge, dmg: number, emitVfx: CombatContext['emitVfx']): void {
@@ -41,7 +42,7 @@ export function applyDamageToBridge(bridge: SimBridge, dmg: number, emitVfx: Com
   bridge.hp = Math.max(0, bridge.hp - dmg);
   if (bridge.hp <= 0) {
     bridge.destroyed = true;
-    bridge.rebuildTimer = 15.0;
+    bridge.rebuildTimer = bridge.rebuildSec;
     emitVfx({
       kind: 'bridge_collapse',
       x1: bridge.x,
@@ -106,7 +107,11 @@ export function stepEntityCombat(
     const shieldMult = attacker.range > 1.5 ? ctx.onEclipseShieldCheck(victim) : 1.0;
     const finalDmg = Math.max(1, rawDmg * shieldMult);
     const wasAlive = victim.hp > 0;
+    const dealt = Math.min(victim.hp, finalDmg);
     victim.hp = Math.max(0, victim.hp - finalDmg);
+    if (dealt > 0) {
+      ctx.onDamageDealt?.(attacker, dealt);
+    }
     if (wasAlive && victim.hp <= 0 && victim.movement === 'infantry') {
       ctx.onInfantryKilledNear(victim);
     }

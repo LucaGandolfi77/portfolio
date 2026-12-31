@@ -6,6 +6,23 @@ export type TeamId = 'player' | 'enemy';
 
 export type MutatorId = 'none' | 'overdrive' | 'brokenBridges' | 'airArmada';
 
+/** What the player must do to win; destroying the enemy Citadel always wins as well. */
+export type SimObjective =
+  | { kind: 'siege' }
+  /** Survive for `seconds` without losing both Bastions */
+  | { kind: 'hold'; seconds: number }
+  /** Own the Telegraph Relay for `seconds` in total */
+  | { kind: 'relay'; seconds: number };
+
+/** Free scripted deployment, e.g. a garrison at second 0 or a later attack wave. */
+export interface SimReinforcement {
+  atSec: number;
+  team: TeamId;
+  cardId: string;
+  x: number;
+  y: number;
+}
+
 export interface SimBridge {
   id: 'left' | 'right';
   x: number;
@@ -14,6 +31,8 @@ export interface SimBridge {
   maxHp: number;
   destroyed: boolean;
   rebuildTimer: number;
+  /** Seconds engineers need to rebuild it after a collapse */
+  rebuildSec: number;
 }
 
 export interface SimEntity {
@@ -30,6 +49,10 @@ export interface SimEntity {
   vx: number;
   vy: number;
   facing: number; // radians
+  /** Pose at the previous tick, used only to smooth rendering */
+  prevX?: number;
+  prevY?: number;
+  prevFacing?: number;
   hp: number;
   maxHp: number;
   damage: number;
@@ -102,9 +125,14 @@ export interface SimConfig {
   playerDeck: string[];
   enemyDeck: string[];
   aiDifficulty: AiDifficulty;
+  /** Difficulty of the AI standing in for the player (AI vs. AI only); defaults to aiDifficulty */
+  playerAiDifficulty?: AiDifficulty;
   weather: WeatherMode;
   mutator?: MutatorId;
   bridgesStartBroken?: boolean;
+  bridgeRebuildSec?: number;
+  objective?: SimObjective;
+  reinforcements?: readonly SimReinforcement[];
   doubleOverdrive?: boolean;
 }
 
