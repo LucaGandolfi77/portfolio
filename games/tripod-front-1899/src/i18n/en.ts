@@ -1,6 +1,7 @@
 export const EN = {
   appTitle: 'Tripod Front 1899',
   appSubtitle: 'Pocket Siege 3D',
+  enableTilt: 'Tilt the table with your phone',
   nav: {
     warmap: 'War Map',
     skirmish: 'Skirmish',

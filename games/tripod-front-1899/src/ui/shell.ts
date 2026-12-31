@@ -21,6 +21,8 @@ export class AppShell {
   private readonly table3d: WarTable3D;
 
   private activeTab: NavTab = 'warmap';
+  /** Set while the button asking for motion access should be offered */
+  private onTiltAllowed: (() => void) | null = null;
   private save: SaveProgress = normalizeSave(null);
   private selectedSectorId = CAMPAIGN_SECTORS[0].id;
   private armoryFaction: FactionId = 'coalition';
@@ -150,6 +152,12 @@ export class AppShell {
     this.startMatch(config, lang === 'it' ? sector.nameIt : sector.nameEn, `SECTOR #${sector.index}`, sector.id);
   }
 
+  /** Shows a menu button that asks for motion access and calls `onAllowed` if the user agrees. */
+  offerTilt(onAllowed: () => void): void {
+    this.onTiltAllowed = onAllowed;
+    if (!this.activeWorld) this.renderMenu();
+  }
+
   renderMenu(): void {
     const dict = t();
     const lang = getLocale();
@@ -170,7 +178,10 @@ export class AppShell {
               <div class="brand-sub">${dict.appSubtitle}</div>
             </div>
           </div>
-          <button class="lang-btn" id="btn-lang">${lang.toUpperCase()}</button>
+          <div class="top-actions">
+            ${this.onTiltAllowed ? `<button class="lang-btn" id="btn-tilt" title="${dict.enableTilt}" aria-label="${dict.enableTilt}">📱</button>` : ''}
+            <button class="lang-btn" id="btn-lang">${lang.toUpperCase()}</button>
+          </div>
         </header>
 
         <main class="shell-body ${this.activeTab === 'armory' ? 'is-armory' : ''}" id="shell-body"></main>
@@ -188,6 +199,16 @@ export class AppShell {
         </nav>
       </div>
     `;
+
+    this.root.querySelector('#btn-tilt')?.addEventListener('click', (ev) => {
+      const btn = ev.currentTarget as HTMLElement;
+      void nativeBridge.requestGyroPermission().then((granted) => {
+        // iOS asks only once per visit, so the button has no further use either way
+        btn.remove();
+        if (granted) this.onTiltAllowed?.();
+        this.onTiltAllowed = null;
+      });
+    });
 
     this.root.querySelector('#btn-lang')?.addEventListener('click', () => {
       setLocale(lang === 'en' ? 'it' : 'en');

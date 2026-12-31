@@ -1,6 +1,7 @@
 export const IT = {
   appTitle: 'Tripod Front 1899',
   appSubtitle: 'Assedio Tascabile 3D',
+  enableTilt: 'Inclina il tavolo col telefono',
   nav: {
     warmap: 'Mappa',
     skirmish: 'Schermaglia',

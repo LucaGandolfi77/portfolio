@@ -17,10 +17,21 @@ async function bootstrap(): Promise<void> {
     table3d.resize(window.innerWidth, window.innerHeight);
   });
 
-  // Gyroscope parallax when available
-  nativeBridge.onOrientation((tilt) => {
-    table3d.setGyroTilt(tilt.pitch, tilt.roll);
-  });
+  // Gyroscope parallax: automatic where readings arrive, otherwise offer a button to ask for access (iOS)
+  let hasReadings = false;
+  const listen = () =>
+    nativeBridge.onOrientation((tilt) => {
+      hasReadings = true;
+      table3d.setGyroTilt(tilt.pitch, tilt.roll);
+    });
+  const stopListening = listen();
+  window.setTimeout(() => {
+    if (hasReadings || !nativeBridge.canAskForGyro) return;
+    shell.offerTilt(() => {
+      stopListening();
+      listen();
+    });
+  }, 1000);
 
   let lastTime = performance.now();
   let accumulator = 0;

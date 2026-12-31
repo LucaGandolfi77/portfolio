@@ -1,7 +1,7 @@
 {
   "name": "tripod-front-1899",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Tripod Front 1899: Pocket Siege 3D — Portrait 1-thumb 3D tabletop lane-RTS inspired by H.G. Wells' 1898 The War of the Worlds: Royal Brass Coalition vs. Crimson Mars Expedition.",
   "scripts": {

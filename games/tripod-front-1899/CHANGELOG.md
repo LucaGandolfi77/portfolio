@@ -2,6 +2,15 @@
 
 All notable changes to **Tripod Front 1899: Pocket Siege 3D** will be documented in this file.
 
+## [0.2.1] - 2026-12-31
+
+### Added
+- On iPhone, a button in the menu asks for motion access so the table can tilt with the phone, as it already did elsewhere.
+
+### Fixed
+- The Clockwork Hounds' description no longer promises an effect on tripod legs that never existed.
+- Devices without a motion sensor no longer leave the table slightly tilted.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
