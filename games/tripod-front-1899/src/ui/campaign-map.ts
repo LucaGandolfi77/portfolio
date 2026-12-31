@@ -1,5 +1,6 @@
 import { CAMPAIGN_SECTORS, type CampaignSector } from '../data/campaign-1899.ts';
 import { getLocale, t } from '../i18n/index.ts';
+import { describeObjective } from './objective.ts';
 
 export function renderCampaignMap(
   container: HTMLElement,
@@ -7,6 +8,8 @@ export function renderCampaignMap(
   selectedSectorId: string,
   onSelectSector: (sector: CampaignSector) => void,
   onLaunchSector: (sector: CampaignSector) => void,
+  /** Offered on the first sector once the tutorial has been completed */
+  onReplayTutorial?: () => void,
 ): void {
   const dict = t();
   const lang = getLocale();
@@ -68,9 +71,11 @@ export function renderCampaignMap(
         </div>
         <h3>${selected.index}. ${lang === 'it' ? selected.nameIt : selected.nameEn}</h3>
         <p>${lang === 'it' ? selected.briefIt : selected.briefEn}</p>
+        <p class="sector-objective"><strong>${dict.objective.label}:</strong> ${describeObjective(selected.objective)}</p>
         <button class="btn-primary" id="btn-launch-sector" ${!selectedUnlocked ? 'disabled' : ''}>
           ${selectedUnlocked ? dict.warmap.deploySector : dict.warmap.locked}
         </button>
+        ${selected.index === 1 && onReplayTutorial ? `<button class="btn-secondary" id="btn-replay-tutorial">${dict.tutorial.replay}</button>` : ''}
       </div>
     </div>
   `;
@@ -81,6 +86,8 @@ export function renderCampaignMap(
       if (found) onSelectSector(found);
     });
   });
+
+  container.querySelector('#btn-replay-tutorial')?.addEventListener('click', () => onReplayTutorial?.());
 
   const launchBtn = container.querySelector<HTMLButtonElement>('#btn-launch-sector');
   launchBtn?.addEventListener('click', () => {

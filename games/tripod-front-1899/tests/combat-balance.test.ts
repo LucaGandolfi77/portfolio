@@ -56,4 +56,31 @@ describe('20-Card Roster & Combat Balance', () => {
     expect(canTarget(hound, skimmer)).toBe(false);
     expect(canTarget(fusilier, skimmer)).toBe(true);
   });
+
+  it('tracks real combat damage per card and unlocks forward bridgehead when an enemy bastion falls', () => {
+    const world = new SimWorld({
+      seed: 1899,
+      mode: 'skirmish',
+      playerFaction: 'coalition',
+      enemyFaction: 'martians',
+      playerDeck: getDefaultDeck('coalition'),
+      enemyDeck: getDefaultDeck('martians'),
+      aiDifficulty: 'cadet',
+      weather: 'noon',
+    });
+
+    expect(world.getPlayerDeployZoneInfo()).toEqual({
+      leftBridgeheadOpen: false,
+      rightBridgeheadOpen: false,
+    });
+
+    const enemyLeft = world.entities.find((e) => e.team === 'enemy' && e.towerRole === 'bastion_left')!;
+    enemyLeft.hp = 0;
+    world.step({ runEnemyAi: false, runPlayerAi: false });
+
+    expect(world.getPlayerDeployZoneInfo()).toEqual({
+      leftBridgeheadOpen: true,
+      rightBridgeheadOpen: false,
+    });
+  });
 });

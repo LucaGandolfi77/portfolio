@@ -1,6 +1,6 @@
 import { CAMPAIGN_SECTORS, type AiDifficulty, type CampaignSector, type WeatherMode } from '../data/campaign-1899.ts';
 import type { FactionId } from '../data/factions.ts';
-import { getDefaultDeck } from '../data/units.ts';
+import { CARD_BY_ID, getDefaultDeck } from '../data/units.ts';
 import { getLocale, onLocaleChange, setLocale, t } from '../i18n/index.ts';
 import { nativeBridge } from '../platform/native-bridge.ts';
 import type { WarTable3D } from '../render/war-table-3d.ts';
@@ -11,32 +11,17 @@ import { renderArmoryDeck } from './armory-deck.ts';
 import { BattleHud } from './battle-hud.ts';
 import { renderCampaignMap } from './campaign-map.ts';
 import { exportGazettePng } from './gazette-report.ts';
+import { MAX_DECK_SIZE, MIN_DECK_SIZE, normalizeSave, type SaveProgress } from './save-progress.ts';
+import { Tutorial } from './tutorial.ts';
 
 export type NavTab = 'warmap' | 'skirmish' | 'armory' | 'survival' | 'dispatch';
-
-export interface SaveProgress {
-  starsBySector: Record<string, number>;
-  decks: Record<FactionId, string[]>;
-  bestSurvivalWave: number;
-  bestSurvivalSec: number;
-}
-
-const DEFAULT_SAVE: SaveProgress = {
-  starsBySector: {},
-  decks: {
-    coalition: getDefaultDeck('coalition'),
-    martians: getDefaultDeck('martians'),
-  },
-  bestSurvivalWave: 0,
-  bestSurvivalSec: 0,
-};
 
 export class AppShell {
   private readonly root: HTMLElement;
   private readonly table3d: WarTable3D;
 
   private activeTab: NavTab = 'warmap';
-  private save: SaveProgress = structuredClone(DEFAULT_SAVE);
+  private save: SaveProgress = normalizeSave(null);
   private selectedSectorId = CAMPAIGN_SECTORS[0].id;
   private armoryFaction: FactionId = 'coalition';
   private inspectedCardId = 'mark4_landship';
@@ -58,7 +43,7 @@ export class AppShell {
   }
 
   async init(): Promise<void> {
-    this.save = await nativeBridge.loadJson<SaveProgress>('save_v1', structuredClone(DEFAULT_SAVE));
+    this.save = normalizeSave(await nativeBridge.loadJson<unknown>('save_v1', null));
     this.renderMenu();
   }
 
@@ -74,11 +59,26 @@ export class AppShell {
     return { dateStr, seed, mutator: rng.pick(mutators) };
   }
 
+  private resolveShowcaseMeshKey(cardId: string): string {
+    const card = CARD_BY_ID[cardId];
+    if (!card) return 'landship';
+    if (card.meshKey === 'strike_howitzer') return 'mortar';
+    if (card.meshKey === 'meteor_cylinder') return 'mite';
+    if (card.meshKey === 'black_smoke') return 'red_weed';
+    return card.meshKey;
+  }
+
   private startMatch(config: SimConfig, label: string, seedLabel: string, sectorId?: string): void {
     this.table3d.setTurntableUnit(null);
+    this.table3d.resetBattleVisuals();
     this.lastLaunchArgs = { config, label, seedLabel, sectorId };
     this.activeWorld = new SimWorld(config);
     void nativeBridge.setKeepAwake(true);
+
+    const currentSector = sectorId ? CAMPAIGN_SECTORS.find((s) => s.id === sectorId) : undefined;
+    const nextSector = currentSector
+      ? CAMPAIGN_SECTORS.find((s) => s.index === currentSector.index + 1)
+      : undefined;
 
     this.activeHud?.dispose();
     this.activeHud = new BattleHud(this.root, this.activeWorld, this.table3d, label, seedLabel, {
@@ -92,6 +92,17 @@ export class AppShell {
             this.lastLaunchArgs.sectorId,
           );
         }
+      },
+      onNextSector: nextSector
+        ? () => {
+            this.selectedSectorId = nextSector.id;
+            this.launchSector(nextSector);
+          }
+        : undefined,
+      tutorial: currentSector?.index === 1 && !this.save.tutorialDone ? new Tutorial() : undefined,
+      onTutorialEnd: () => {
+        this.save.tutorialDone = true;
+        void this.persist();
       },
       onMatchFinished: (world) => {
         const res = world.result;
@@ -112,6 +123,7 @@ export class AppShell {
     this.activeHud?.dispose();
     this.activeHud = null;
     this.activeWorld = null;
+    this.table3d.resetBattleVisuals();
     void nativeBridge.setKeepAwake(false);
     this.renderMenu();
   }
@@ -126,11 +138,14 @@ export class AppShell {
       playerFaction,
       enemyFaction,
       playerDeck: this.save.decks[playerFaction],
-      enemyDeck: getDefaultDeck(enemyFaction),
+      enemyDeck: sector.enemyDeck ?? getDefaultDeck(enemyFaction),
       aiDifficulty: sector.aiDifficulty,
       weather: sector.weather,
       bridgesStartBroken: sector.bridgesStartBroken,
       doubleOverdrive: sector.doubleOverdrive,
+      bridgeRebuildSec: sector.bridgeRebuildSec,
+      objective: sector.objective,
+      reinforcements: sector.reinforcements,
     };
     this.startMatch(config, lang === 'it' ? sector.nameIt : sector.nameEn, `SECTOR #${sector.index}`, sector.id);
   }
@@ -140,7 +155,7 @@ export class AppShell {
     const lang = getLocale();
 
     if (this.activeTab === 'armory') {
-      this.table3d.setTurntableUnit(this.inspectedCardId);
+      this.table3d.setTurntableUnit(this.resolveShowcaseMeshKey(this.inspectedCardId));
     } else {
       this.table3d.setTurntableUnit(null);
     }
@@ -158,7 +173,7 @@ export class AppShell {
           <button class="lang-btn" id="btn-lang">${lang.toUpperCase()}</button>
         </header>
 
-        <main class="shell-body" id="shell-body"></main>
+        <main class="shell-body ${this.activeTab === 'armory' ? 'is-armory' : ''}" id="shell-body"></main>
 
         <nav class="bottom-nav" aria-label="Primary Navigation">
           ${(['warmap', 'skirmish', 'armory', 'survival', 'dispatch'] as NavTab[])
@@ -196,6 +211,12 @@ export class AppShell {
           this.renderMenu();
         },
         (sector) => this.launchSector(sector),
+        this.save.tutorialDone
+          ? () => {
+              this.save.tutorialDone = false;
+              this.launchSector(CAMPAIGN_SECTORS[0]);
+            }
+          : undefined,
       );
     } else if (this.activeTab === 'armory') {
       renderArmoryDeck(
@@ -211,10 +232,10 @@ export class AppShell {
         (cardId) => {
           const deck = this.save.decks[this.armoryFaction];
           if (deck.includes(cardId)) {
-            if (deck.length > 4) {
+            if (deck.length > MIN_DECK_SIZE) {
               this.save.decks[this.armoryFaction] = deck.filter((id) => id !== cardId);
             }
-          } else if (deck.length < 8) {
+          } else if (deck.length < MAX_DECK_SIZE) {
             this.save.decks[this.armoryFaction] = [...deck, cardId];
           }
           void this.persist();
