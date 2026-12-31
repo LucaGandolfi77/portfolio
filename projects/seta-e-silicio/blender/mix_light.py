@@ -109,7 +109,11 @@ scene = json.load(open(os.path.join(WORK, f"{NAME}.json")))
 ground, volume = total("ground"), total("volume")
 # sotto gli oggetti appoggiati non arriva luce: si prende dai bordi, mai nero pieno
 lum = raw["ground_sky"].mean(axis=2)
-ground = fill(ground, lum < 0.02)
+# anche i due texel attorno (8 cm), mezzi coperti: farebbero un orlo nero a denti di sega
+under = lum < 0.02
+for _ in range(2):
+    under = under | np.roll(under, 1, 0) | np.roll(under, -1, 0) | np.roll(under, 1, 1) | np.roll(under, -1, 1)
+ground = fill(ground, under)
 ground = smooth(smooth(ground, 0), 1)
 # chiusi: lo dicono i raggi, oppure non arriva niente da nessuna parte
 shut = raw["mask"] | (sum(raw[k].sum(axis=(0, 4)) for k in raw.files if k.startswith("volume") and k != "volume_sun") < 0.02)
