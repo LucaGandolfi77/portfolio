@@ -1,6 +1,6 @@
 /* The farm: one finger pulls weeds, waters, picks and plants; everything else is a neighbour, a table or a box. */
 import { GardenView, BEDS, SPOT, SEATS } from '../render/garden.js'; import { Puppet } from '../render/puppet.js'; import { T, load, U } from '../render/engine.js'; import { cloth } from '../render/cloth.js';
-import * as L from '../logic.js'; import { bring } from '../net.js'; import { $, el, ICON, ROMAN } from '../ui.js'; import { PLANT, PLACE, SUB, DISHN, ORNN, BUYER, SEASONS, CHAT, NAME, NOTES } from '../data/words.js'; import { SUPPER, AGAIN } from '../data/suppers.js'; import { QUOTES, Q, SOURCE } from '../data/quotes.js'; import { playMemory } from './play.js';
+import * as L from '../logic.js'; import { bring } from '../net.js'; import { $, el, ICON, ROMAN } from '../ui.js'; import { PLANT, PLACE, SUB, DISHN, ORNN, BUYER, SEASONS, CHAT, NAME, NOTES, BEAT } from '../data/words.js'; import { SUPPER, AGAIN } from '../data/suppers.js'; import { QUOTES, Q, SOURCE } from '../data/quotes.js'; import { playMemory } from './play.js';
 const WHERE = { vasi: [-1.75, -1.95, 0], casetta: [-2.6, 4.7, .3], panchina: [1.35, 4.9, 0], lanterne: [0, -2.3, 0], meridiana: [-2.75, 3.4, 0], altalena: [-.55, -3.9, 0], fontana: [-.7, 5.2, 0], palets: [2.9, 4.6, .2] };
 const BOX = [.62, -1.55, -.12], GOLD = new T.MeshBasicMaterial({ color: '#f2c14e' });
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -20,14 +20,25 @@ export class Garden {
   }
   /** Everything the state says, put on stage. */
   sync() {
+    if (this.cast) return; // a small scene has moved things about: it puts them back, and then we look again
     const s = this.s, W = L.works(s), V = this.view; if (W.nuovi) { this.join('paquette'); this.join('giroflee'); } else for (const id of ['paquette', 'giroflee']) if (this.people[id]) { V.root.remove(this.people[id].o); delete this.people[id]; }
     s.beds.forEach((b, i) => V.setBed(i, { ...b, wet: b.wet || L.guarded(s, i) && !!b.plant })); V.show({ banco: W.nuovi, arnia0: W.miele, arnia1: W.miele, arnia2: W.miele, cart: W.mercato });
     for (let k = 0; k < 5; k++) V.show({ ['panno' + k]: W.bucato || k < 2 });
     for (const o in WHERE) { const on = o === 'palets' ? W.palets : s.orn.includes(o); if (on && !V.extra[o]) { V.add(o, 'o_' + o, ...WHERE[o]).userData.tap = 'orn'; if (o === 'altalena') V.add('sedile', 'o_sedile', WHERE[o][0], WHERE[o][1]); } if (!on) { V.drop(o); if (o === 'altalena') V.drop('sedile'); } }
     const G = s.gestures, keep = (n, on, m, x, z, ry = 0, y = 0, k = 1) => on ? V.extra[n] || V.add(n, m, x, z, ry, y, k) : V.drop(n); keep('k_fazzoletto', G.vestfalia === 'fazzoletto', 'fazzoletto', 4.56, -.45, 1.57, 1.55); keep('k_pane', G.vestfalia === 'pane', 'bread', 2.4, -3.1, .4, .75, .7); keep('k_sasso', G.eldorado === 'sasso', 'pebble', 1.05, -1.35, 0, 0, 1.3); keep('k_libro', L.allSeen(s), 'book', 4.1, -3.0, .5, .75, .8);
     if (this.clothKey !== String(s.cloth)) { this.clothKey = String(s.cloth); if (this.cloth) V.root.remove(this.cloth); this.cloth = null; if (s.cloth) { this.cloth = cloth(s.cloth, 2.5, .92); const b = new T.Box3().setFromObject(V.p.table); this.cloth.position.set(3.2, b.max.y + .006, -3.05); V.root.add(this.cloth); } }
-    this.tableY ??= new T.Box3().setFromObject(V.p.table).max.y; this.light = L.nextMem(s); this.bar(); this.goal();
+    this.tableY ??= new T.Box3().setFromObject(V.p.table).max.y; this.light = L.nextMem(s); this.listen(); this.bar(); this.goal();
   }
+  /** Is somebody talking this morning? Then a small bubble says so. */
+  listen() { this.waiting = L.beatToday(this.s); }
+  /** Shows the bubble over whoever has something to say; if they are out of sight, at the edge of the picture on their side. */
+  hover() {
+    const e = $('#beat'), b = this.waiting && this.on && this.app.mode === 'garden' && !this.busy && !this.lock && !this.placing && L.BEATS.find((x) => x.id === this.waiting), p = b && this.people[b.who[0]]; if (!p) { this.bubble = null; e.hidden = true; return; }
+    const f = this.app.stage.free, q = p.o.position, s = this.app.stage.screen([q.x, q.y + 1.75, q.z]), x = Math.max(30, Math.min(f.w - 30, s.x)), y = Math.max(f.y + 74, Math.min(f.y + f.h - 34, s.y)); this.bubble = [x, y]; e.hidden = false; e.style.left = x + 'px'; e.style.top = y + 'px'; e.classList.toggle('left', s.x < x - 4); e.classList.toggle('right', s.x > x + 4);
+    if (!this.s.beats.length && !this.hinted && !this.app.ui.open) { this.hinted = true; this.app.ui.toast('beat_hint', 4600); }
+  }
+  /** One small scene. Seen again from the notebook, it changes nothing. */
+  beat(id) { if (this.busy || this.lock || !id) return null; return this.alone(async () => { try { const { playBeat } = await bring(new URL('./beats.js', import.meta.url).href); await playBeat(this, id); L.beatSeen(this.s, id); this.app.save(); } catch (e) { console.error(e); this.app.ui.toast('beat_lost'); } this.sync(); }); }
   enter() { this.view.root.visible = true; this.on = true; const S = this.app.stage; S.area(9, [0, 0, 0]); this.view.hour(this.hour || 'mattina', true); for (const id in this.people) this.stand(id); this.sync(); this.frame(true); $('#bar').hidden = false; $('#top').hidden = false; $('#where').textContent = this.when(); }
   exit() { this.view.root.visible = false; this.on = false; $('#bar').hidden = true; this.app.ui.goal(null); this.setLens('candide'); }
   when() { return `${this.app.ui.t('day')} ${this.s.day} · ${this.app.ui.t(SEASONS[L.season(this.s)])}`; }
@@ -42,7 +53,7 @@ export class Garden {
     const k = this.app.stage.dist * Math.tan(13 * Math.PI / 180) * 2 / this.app.stage.h; this.pan.x = a.pan.x - (x - a.x) * k; this.pan.z = a.pan.z - (y - a.y) * k * 1.3; this.frame();
   }
   up(x, y) {
-    const a = this.t0; this.t0 = null; if (!a || a.moved || this.busy) return; const who = this.who(x, y); if (who) return this.chat(who); const i = this.bedAt(x, y); const hit = i < 0 && this.app.stage.pick(x, y, [this.box, ...Object.values(this.view.extra), ...['table', 'cart', 'boat', 'pancaA', 'pancaB', 'arnia0', 'arnia1', 'arnia2', 'well', 'house', 'oven'].map((n) => this.view.p[n] || this.view.boat).filter((o) => o?.visible)])[0]; const near = this.app.stage.screen(this.box.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, .9, 0)));
+    const a = this.t0; this.t0 = null; if (!a || a.moved || this.busy) return; if (this.bubble && Math.hypot(this.bubble[0] - x, this.bubble[1] - y) < 34) return this.beat(this.waiting); const who = this.who(x, y); if (who) return this.chat(who); const i = this.bedAt(x, y); const hit = i < 0 && this.app.stage.pick(x, y, [this.box, ...Object.values(this.view.extra), ...['table', 'cart', 'boat', 'pancaA', 'pancaB', 'arnia0', 'arnia1', 'arnia2', 'well', 'house', 'oven'].map((n) => this.view.p[n] || this.view.boat).filter((o) => o?.visible)])[0]; const near = this.app.stage.screen(this.box.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, .9, 0)));
     if (Math.hypot(near.x - x, near.y - y) < 40) return this.memories(); if (i >= 0) return this.act(i, true);
     let o = hit?.object; while (o && o.parent !== this.view.root) o = o.parent; if (!o) return; if (o === this.box) return this.memories(); if (/^panca|^table/.test(o.name)) return this.supper(); if (o === this.view.boat || o.name === 'cart') return this.market(); this.jig(o); if (/^arnia/.test(o.name)) this.float(o.position, [`${this.app.ui.t('honey')} ×${this.s.honey}`]);
   }
@@ -83,7 +94,7 @@ export class Garden {
   /* ---------- talk ---------- */
   async chat(id) {
     if (this.busy || this.lock) return;
-    const s = this.s, f = L.finaleStep(s), p = this.people[id]; if (f === 'derviche' && id === 'pangloss') return this.finale('derviche'); const after = { cunegonde: 'forno', pangloss: 'stoffa', martin: 'martin', cacambo: 'mercato', vieille: 'bucato' }[id], pool = CHAT[id][!after || L.works(s)[after] ? 1 : 0]; if (!pool.length) return; const k = (this.said ||= {})[id] = ((this.said[id] ?? -1) + 1) % pool.length; await this.talk(async () => { await this.line(id, pool[k]); });
+    const s = this.s, f = L.finaleStep(s), p = this.people[id]; if (f === 'derviche' && id === 'pangloss') return this.finale('derviche'); if (this.waiting && L.BEATS.find((b) => b.id === this.waiting).who[0] === id) return this.beat(this.waiting); const after = { cunegonde: 'forno', pangloss: 'stoffa', martin: 'martin', cacambo: 'mercato', vieille: 'bucato' }[id], pool = CHAT[id][!after || L.works(s)[after] ? 1 : 0]; if (!pool.length) return; const k = (this.said ||= {})[id] = ((this.said[id] ?? -1) + 1) % pool.length; await this.talk(async () => { await this.line(id, pool[k]); });
     if (id === 'cacambo' && k === 0 && !L.works(s).mercato && !s.quotes.includes('cacambo')) { await this.talk(() => this.page('cacambo')); }
   }
   async talk(fn) { if (this.busy) return; this.busy = true; this.goal(); $('#bar').hidden = true; this.app.box(true); try { await fn(); } finally { this.busy = false; for (const id of this.turned || []) if (!this.fixed) this.stand(id); this.turned = null; this.app.ui.hush(); this.app.box(false); $('#bar').hidden = !this.on; this.close = null; this.frame(); this.goal(); this.bar(); } }
@@ -107,7 +118,8 @@ export class Garden {
     const ui = this.app.ui, s = this.s, next = L.nextMem(s), first = L.MEM.find((m) => !s.mem[m.id])?.id;
     ui.sheet('memories', el('div', { cls: 'list' }, L.MEM.map((m) => { const e = s.mem[m.id], open = e || m.id === next; return el('div', {}, el('div', { cls: 'grow' }, `${ROMAN[m.ch]}. ${open || m.id === first ? ui.t(PLACE[m.id]) : '…'}`, el('small', {}, e ? (e.read ? `${ui.t('read_')}: ${ui.t('l_' + e.read)}` : ui.t('listened')) : open ? ui.t(SUB[m.id]) : m.id === first ? ui.t('tomorrow') : ui.t('closed'))), open && el('button', { type: 'button', cls: e ? 'soft' : 'main', 'data-mem': m.id, on: () => { ui.close(); this.remember(m.id); } }, ui.t(e ? 'reopen' : 'open'))); })), s.end && !s.letter && null);
   }
-  notebook() { const ui = this.app.ui, s = this.s, got = QUOTES.filter((q) => s.quotes.includes(q.id)); ui.sheet('book', el('p', { cls: 'dim' }, `${ui.t('quotes')}: ${got.length}/${QUOTES.length}`), got.length ? got.map((q) => el('div', { cls: 'quote' }, el('p', { cls: 'fr', lang: 'fr' }, `« ${q.fr} »`), el('p', { cls: 'tr' }, [q.it, q.en][ui.lang]), el('p', { cls: 'src' }, ui.source(q)))) : el('p', {}, ui.t('q_none')), el('h3', {}, ui.t('notes')), NOTES.map((n) => el('p', {}, ui.t(n))), el('p', { cls: 'dim' }, 'fr.wikisource.org · Garnier 1877-79 · t. XXI')); }
+  voices() { const ui = this.app.ui, s = this.s, now = this.waiting, list = [...(now ? [now] : []), ...[...s.beats].reverse()]; return [el('h3', {}, `${ui.t('beats')}: ${s.beats.length}/${L.BEATS.length}`), list.length ? el('div', { cls: 'list' }, list.map((id) => el('div', {}, el('div', { cls: 'grow' }, id === now ? L.BEATS.find((b) => b.id === id).who.map((w) => ui.t(NAME[w])).join(', ') : ui.t(BEAT[id]), id === now && el('small', {}, ui.t('beat_now'))), el('button', { type: 'button', cls: id === now ? 'main' : 'soft', 'data-beat': id, on: () => { ui.close(); this.beat(id); } }, ui.t(id === now ? 'beat_go' : 'reopen'))))) : el('p', { cls: 'dim' }, ui.t('beat_none'))]; }
+  notebook() { const ui = this.app.ui, s = this.s, got = QUOTES.filter((q) => s.quotes.includes(q.id)); ui.sheet('book', ...this.voices(), el('h3', {}, `${ui.t('quotes')}: ${got.length}/${QUOTES.length}`), got.length ? got.map((q) => el('div', { cls: 'quote' }, el('p', { cls: 'fr', lang: 'fr' }, `« ${q.fr} »`), el('p', { cls: 'tr' }, [q.it, q.en][ui.lang]), el('p', { cls: 'src' }, ui.source(q)))) : el('p', {}, ui.t('q_none')), el('h3', {}, ui.t('notes')), NOTES.map((n) => el('p', {}, ui.t(n))), el('p', { cls: 'dim' }, 'fr.wikisource.org · Garnier 1877-79 · t. XXI')); }
 
   /* ---------- a memory, and how it is read ---------- */
   remember(id) { return this.busy ? null : this.alone(() => this.remember_(id)); }
@@ -159,6 +171,7 @@ export class Garden {
     if (this.light && !this.app.calm) this.box.scale.setScalar(1 + .025 * Math.sin(t * 3)); else this.box.scale.setScalar(1); this.box.position.y = this.light && !this.app.calm ? Math.abs(Math.sin(t * 1.5)) * .03 : 0;
     this.flying = this.flying.filter((f) => { f.t -= dt; const k = Math.max(0, f.t / f.T); if (f.jig) { f.o.scale.setScalar(f.jig * (1 + .1 * Math.sin((1 - k) * Math.PI * 3) * k)); if (f.t <= 0) { f.o.scale.setScalar(f.jig); f.o.userData.jig = 0; } return f.t > 0; } if (f.fall) { f.o.position.y -= f.fall * dt; } else if (!f.still) { f.o.position.y += dt * 2.6; f.o.rotation.y += dt * 5; f.o.scale.setScalar(f.s * k + .001); } if (f.t <= 0) f.o.removeFromParent(); return f.t > 0; });
     for (const g of this.tags || []) { const s = this.app.stage.screen(g.p); g.e.style.left = s.x + 'px'; g.e.style.top = s.y + 'px'; }
+    this.tick?.(dt); this.hover();
     // bees go from ripe flowers to their neighbours
     if (this.on && !this.app.calm) { const F = this.s.beds.map((b, i) => [b, i]).filter(([b]) => b.plant && L.kind(b.plant) === 'f' && b.stage > 1); this.bees ||= []; while (this.bees.length < Math.min(4, F.length)) { const o = this.cose.make('bee'); o.castShadow = false; this.view.root.add(o); this.bees.push({ o, k: this.bees.length }); } while (this.bees.length > Math.min(4, F.length)) this.view.root.remove(this.bees.pop().o); this.bees.forEach((b, k) => { const i = F[k % F.length][1], N = L.near(i), j = N[Math.floor(t / 7 + k) % N.length], u = .5 - .5 * Math.cos(((t / 3.5 + k) % 2) * Math.PI), x = BEDS[i][0] + (BEDS[j][0] - BEDS[i][0]) * u, z = BEDS[i][1] + (BEDS[j][1] - BEDS[i][1]) * u, px = b.o.position.x; b.o.position.set(x + Math.sin(t * 5 + k * 2) * .14, .85 + Math.sin(t * 7 + k) * .1, z + Math.cos(t * 4 + k) * .14); b.o.rotation.y = b.o.position.x > px ? 0 : Math.PI; }); }
   }

@@ -1,0 +1,10 @@
+/** What is remembered on this device. Old or broken data never stops the game. */
+const KEY = 'mare-asciutto.save'; export const VERSION = 1;
+export const OPT = { assist: 'guidata', level: 1, sens: 1, sensz: 1, gyro: false, invert: false, lefty: false, tap: false, music: .7, sound: .9, subs: true, calm: false, cam: true, big: false, quality: 'auto', lang: '' };
+const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
+export function tidy(raw) {
+  const s = { v: VERSION, done: {}, days: {}, ends: [], hints: [], spared: null, opt: { ...OPT } }; if (!raw || typeof raw !== 'object' || (raw.v || 0) > VERSION) return s; const o = raw.opt || {}; for (const k in OPT) if (typeof o[k] === typeof OPT[k]) s.opt[k] = o[k]; s.opt.sens = num(s.opt.sens, .3, 3, 1); s.opt.sensz = num(s.opt.sensz, .3, 3, 1); s.opt.music = num(s.opt.music, 0, 1, .7); s.opt.sound = num(s.opt.sound, 0, 1, .9); s.opt.level = Math.round(num(s.opt.level, 0, 2, 1)); if (!['guidata', 'assistita', 'occhio'].includes(s.opt.assist)) s.opt.assist = 'guidata'; if (!['auto', 'bassa', 'media', 'alta'].includes(s.opt.quality)) s.opt.quality = 'auto'; if (!['', 'it', 'en'].includes(s.opt.lang)) s.opt.lang = '';
+  for (const [k, d] of Object.entries(raw.done || {})) if (d && typeof d === 'object') s.done[k] = { score: num(d.score, 0, 1e7, 0), lamps: Math.round(num(d.lamps, 1, 3, 1)), time: num(d.time, 0, 1e5, 0) }; for (const [k, d] of Object.entries(raw.days || {}).slice(-60)) if (/^\d{4}-\d\d-\d\d$/.test(k)) s.days[k] = num(d, 0, 1e7, 0); if (Array.isArray(raw.ends)) s.ends = raw.ends.filter((e) => e === 'mare' || e === 'fonti'); if (Array.isArray(raw.hints)) s.hints = raw.hints.filter((h) => typeof h === 'string').slice(0, 40); if (typeof raw.spared === 'boolean') s.spared = raw.spared; return s;
+}
+export function load() { try { return tidy(JSON.parse(localStorage.getItem(KEY))); } catch { return tidy(null); } }
+export function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } }

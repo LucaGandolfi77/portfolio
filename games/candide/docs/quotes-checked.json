@@ -1,6 +1,6 @@
 {
  "edition": "Garnier, Œuvres complètes de Voltaire, vol. 21 (1877-79), fr.wikisource.org",
- "checked": "2026-12-28",
+ "checked": "2026-12-30",
  "chapters": {
   "1": {
    "revision": 12770179,
@@ -75,6 +75,7 @@
    "revision": 12770254,
    "quotes": [
     "aimais",
+    "fardeau",
     "histoire"
    ]
   },
@@ -156,7 +157,8 @@
     "gageure",
     "humeur",
     "robe",
-    "retrouve"
+    "retrouve",
+    "vecu"
    ]
   },
   "25": {
@@ -205,12 +207,14 @@
    "quotes": [
     "cacambo",
     "rienfaire",
+    "bateaux",
     "soutenait",
     "taire",
     "fruits",
     "sorbets",
     "arpents",
     "jardin1",
+    "travaillat",
     "travaillons",
     "talents",
     "patissiere",

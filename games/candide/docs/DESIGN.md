@@ -32,6 +32,9 @@ All'inizio la compagnia è già lì, oziosa e litigiosa, come nel cap. XXX. Ogni
 
 Senza fallimento, senza tempo, senza punteggi. Le scelte già fatte si possono rivedere riaprendo la scatola.
 
+## Le voci dell'orto
+Quindici scene brevi fra i vicini, tre durante il libro e dodici dopo: al massimo una al giorno, mai obbligatorie, segnate da una nuvoletta. Ognuna ha un gesto (una torta che passa di mano, un lenzuolo piegato in due, due lenti scambiate) e non cambia né raccolti né finale. Seguono le stagioni, le piante nelle aiuole e la lettera del Barone. Le parole sono nostre; quando parla Voltaire, c'è la pagina.
+
 ## Stile
 Marionette di legno tornito, dipinte e un po' consumate, con perni d'ottone; mascella da schiaccianoci e sopracciglia mobili. Il mare è fatto di assi dipinte che scorrono, la città lontana è una sagoma. I ricordi vivono in un *mondo novo*, la scatola ottica del Settecento. Tutto modellato in Blender da script. L'immagine allegata è presa dal motore del gioco, non da un rendering.
 

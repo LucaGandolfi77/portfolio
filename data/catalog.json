@@ -779,7 +779,7 @@
       "id": "candide",
       "type": "game",
       "title": "Notre Jardin",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "status": "beta",
       "statusLabel": "Beta",
       "updated": "2026-12-30",
@@ -1727,6 +1727,26 @@
       "pwa": {
         "manifest": "games/mani-doliva/manifest.webmanifest",
         "serviceWorker": "games/mani-doliva/sw.js"
+      }
+    },
+    {
+      "id": "mare-asciutto",
+      "type": "game",
+      "title": "Mare Asciutto",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-29",
+      "url": "games/mare-asciutto/index.html",
+      "dir": "games/mare-asciutto",
+      "source": "games/mare-asciutto/package.json",
+      "readme": "games/mare-asciutto/README.md",
+      "changelog": "games/mare-asciutto/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/mare-asciutto/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/mare-asciutto/manifest.webmanifest",
+        "serviceWorker": "games/mare-asciutto/sw.js"
       }
     },
     {

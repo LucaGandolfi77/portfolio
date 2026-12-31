@@ -1,0 +1,12 @@
+/** Small things on the ground that a bolt can change: size [w, h, d], what breaks them, what happens. */
+export const THINGS = {
+  barile: { size: [.62, .94, .62], by: ['punta'], boom: 9 }, bottiglia: { size: [.34, .72, .34], by: ['sale', 'punta', 'fischio'], shatter: 'vetro' }, campana: { size: [.86, .8, .86], lift: 1.35, by: ['sale', 'punta', 'fischio'], ring: 'campana', keep: true }, gong: { size: [1.1, 1.1, .2], lift: .95, by: ['sale', 'punta', 'fischio'], ring: 'gong', keep: true },
+  sagoma: { size: [1.5, .75, .3], lift: 1.22, by: ['sale', 'punta', 'fischio'], shatter: 'legno' }, lucchetto: { size: [.5, .55, .5], by: ['punta'], shatter: 'metallo', easy: true }, lampione: { size: [.55, .55, .55], lift: 3.95, off: [0, -.9], by: ['sale', 'punta', 'fischio'], shatter: 'vetro', light: true, stays: true }, proiettore: { size: [.85, .85, .7], lift: .8, by: ['sale', 'punta', 'fischio'], shatter: 'vetro', light: true, stays: true },
+  compressore: { size: [1.9, 1.3, 1.2], by: ['punta'], hp: 2, boom: 5 }, cassa: { size: [.95, .85, .85], by: ['punta'], shatter: 'legno' }, masso: { size: [3.2, 2.8, 3], lift: -1.4, by: ['punta', 'sale', 'fischio'], roll: true, stays: true }, volano: { size: [4, 4, 2.4], lift: -2, by: ['punta'], hp: 1, wheel: true, stays: true }, cavo: { size: [.5, 1.4, .5], by: ['punta'], shatter: 'metallo', easy: true }, palo: null,
+};
+/** vehicles: speed m/s, length, crew seats [x left, y up, z forward, sitting?]; armed ones answer fire */
+export const CARS = {
+  zanzara: { v: 11, len: 4.6, crew: [['pilota', 0, 1.02, -.42]], armed: 5 }, chiatta: { v: 6.2, len: 10, crew: [['pilota', .3, 2.35, -2.75], ['scorta', -.75, 2.2, 2.4], ['meccanico', .7, 2.2, -1.75]] }, cisterna: { v: 6.2, len: 9.6, crew: [['pilota', .3, 1.95, 2.7], ['scorta', 0, 1.85, -3.65]] },
+  rimorchiatore: { v: 6.2, len: 7.8, crew: [['pilota', .3, 2.55, .6], ['capitano', -.85, 2.25, 1.65], ['scorta', .85, 2.25, -1.6]], armed: 9, horn: true }, vela: { v: 4.6, len: 7, crew: [['carovana', .8, 1.42, -1.9], ['carovana2', -.7, 1.42, 1.6]] }, testa: { v: 5.2, len: 14.5, crew: [] }, vagone: { v: 5.2, len: 10.6, crew: [] },
+};
+export const ROLES = { vedetta: { sees: 1.6, armed: 3 }, scorta: { sees: 1, armed: 4 }, pilota: { sees: .7 }, meccanico: { sees: .7, fixes: true }, capitano: { sees: 1.1, horn: true }, gazza: { sees: 2, armed: 14 }, tobia: { friend: true }, carovana: { friend: true }, carovana2: { friend: true } };
