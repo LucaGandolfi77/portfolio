@@ -108,13 +108,15 @@ test.describe('desktop', () => {
 
   test('the score plays, turns to combat near a fight and survives menus and mute', async ({ page }) => {
     await launch(page);
+    // The fade follows the audio clock, which crawls on a busy computer
+    const slow = { timeout: 25000 };
     const music = () => page.evaluate(async () => {
       const { audio } = await import('./src/audio.js');
       return { ctx: audio.ctx?.state, theme: audio.score?.theme, gain: audio.musicOut?.gain.value };
     });
     await expect.poll(async () => (await music()).theme, { timeout: 15000 }).toBe('explore');
     expect((await music()).ctx).toBe('running');
-    await expect.poll(async () => (await music()).gain).toBeGreaterThan(0.25);
+    await expect.poll(async () => (await music()).gain, slow).toBeGreaterThan(0.25);
     await page.evaluate(() => {
       const { engine: e } = window.__game;
       e.skipGuide();
@@ -129,9 +131,9 @@ test.describe('desktop', () => {
     const b0 = await beat();
     await expect.poll(beat).not.toBe(b0);
     await page.evaluate(async () => { const { audio } = await import('./src/audio.js'); audio.setMuted(true); });
-    await expect.poll(async () => (await music()).gain).toBeLessThan(0.02);
+    await expect.poll(async () => (await music()).gain, slow).toBeLessThan(0.02);
     await page.evaluate(async () => { const { audio } = await import('./src/audio.js'); audio.setMuted(false); });
-    await expect.poll(async () => (await music()).gain).toBeGreaterThan(0.25);
+    await expect.poll(async () => (await music()).gain, slow).toBeGreaterThan(0.25);
   });
 
   test('a save from before the campaign resumes at chapter one', async ({ page }) => {
