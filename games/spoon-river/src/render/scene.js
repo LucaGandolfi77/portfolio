@@ -4,6 +4,7 @@
  */
 import * as T from '../../vendor/three.js';
 import { BENCH_BY_ID, BENCHES, LANDMARKS, MONUMENTS, MONUMENT_BY_ID, PATHS, THREADS } from '../data/anthology.js';
+import { SPIRIT_POOL, spiritOf } from '../data/spirits.js';
 import { VILLAGERS } from '../data/villagers.js';
 import { atmosphereAt, bellStrokes, discAt, PRESET_HOURS, SECONDS_PER_HOUR, windowsAt } from '../world/clock.js';
 import {
@@ -349,17 +350,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     pooledLights.push({ light: pt, src: null });
   }
 
-  // --- Pool of 10 Blender-Rigged Animated Spirit Echoes occupying nearest unread tombs ---
+  // --- Pool of 10 Blender-Rigged Spirits beside the nearest unread tombs: women, men and hooded shades ---
   const spiritPool = [];
   let spiritMat = null;
-  for (let i = 0; i < 10; i++) {
-    const sp = await loadAnimatedCharacter('spirit', { castShadow: false, receiveShadow: false, spiritOpacity: 0.85 });
-    sp.root.scale.setScalar(0.74);
+  for (const kind of SPIRIT_POOL) {
+    const sp = await loadAnimatedCharacter(kind, { castShadow: false, receiveShadow: false, spiritOpacity: 0.85 });
     sp.root.visible = false;
     sp.play('hover', { timeScale: 0.78 + Math.random() * 0.3 });
     scene.add(sp.root);
-    spiritPool.push({ rig: sp, monumentId: null });
-    sp.root.traverse(o => { if (o.isMesh) spiritMat = o.material; });
+    spiritPool.push({ rig: sp, kind, monumentId: null });
+    sp.root.traverse(o => { if (o.isMesh && o.material.colorWrite) spiritMat = o.material; });
   }
 
   // --- Place Animated Blender Ravens ---
@@ -697,10 +697,20 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       }
     }
     candidates.sort((a, b) => a.score - b.score);
-    const chosen = candidates.slice(0, spiritPool.length);
-    for (let i = 0; i < spiritPool.length; i++) {
-      const slot = spiritPool[i];
-      const pick = chosen[i]?.m;
+    // whoever already stands by a chosen grave stays there; the free ones take the rest, each by its kind
+    const places = { spirit_man: [], spirit_woman: [], spirit: [] };
+    for (const { m } of candidates) {
+      const list = places[spiritOf(m.id)];
+      if (list.length < SPIRIT_POOL.filter(k => k === spiritOf(m.id)).length) list.push(m);
+    }
+    const settled = new Set();
+    for (const slot of spiritPool) {
+      slot.pick = places[slot.kind].find(m => m.id === slot.monumentId);
+      if (slot.pick) settled.add(slot.pick.id);
+    }
+    for (const slot of spiritPool) {
+      const pick = slot.pick ??= places[slot.kind].find(m => !settled.has(m.id));
+      if (pick) settled.add(pick.id);
       if (!pick) {
         slot.rig.root.visible = false;
         slot.monumentId = null;
@@ -710,10 +720,14 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       if (slot.monumentId !== pick.id || force) {
         slot.monumentId = pick.id;
         const y = terrainHeight(pick.x, pick.z);
-        const ox = pick.id === 'the-hill' ? 0 : -0.62 * Math.cos(pick.rotY) + 0.36 * Math.sin(pick.rotY);
-        const oz = pick.id === 'the-hill' ? 0.3 : 0.62 * Math.sin(pick.rotY) + 0.36 * Math.cos(pick.rotY);
-        slot.rig.root.position.set(pick.x + ox, y + 0.24, pick.z + oz);
-        slot.rig.root.scale.setScalar(state.guidedId === pick.id ? 0.94 : 0.72);
+        // on the left of the stone, or on the right where a lamp, a fence or a tree is already there
+        const beside = s => [-0.86 * s * Math.cos(pick.rotY) + 0.30 * Math.sin(pick.rotY), 0.86 * s * Math.sin(pick.rotY) + 0.30 * Math.cos(pick.rotY)];
+        const free = ([dx, dz]) => !colliders.some(c => Math.hypot(c.x - pick.x, c.z - pick.z) > 0.2 && Math.hypot(c.x - pick.x - dx, c.z - pick.z - dz) < c.r + 0.3);
+        const side = !free(beside(1)) && free(beside(-1)) ? -1 : 1;
+        const [ox, oz] = pick.id === 'the-hill' ? [0, 0.3] : beside(side);
+        slot.rig.root.position.set(pick.x + ox, y + 0.10, pick.z + oz);
+        slot.rig.root.rotation.y = pick.rotY + 0.4 * side;      // turned to whoever comes to read
+        slot.rig.root.scale.setScalar(state.guidedId === pick.id ? 1.04 : 0.94);
       }
     }
   }
@@ -1023,7 +1037,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       g.sprite.visible = g.sprite.material.opacity > 0.02;
     }
 
-    if (spiritMat) spiritMat.opacity = 0.4 + dark * 0.45;   // faint by day, clear at night
+    if (spiritMat) spiritMat.opacity = 0.56 + dark * 0.22;   // faint by day, clear at night
     for (const sp of spiritPool) {
       if (sp.rig.root.visible) sp.rig.update(clampedDt);
     }
@@ -1271,7 +1285,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       faceTarget(m.x, m.z);
       walker.play('read');
       const sp = spiritPool.find(s => s.monumentId === monumentId);
-      if (sp) sp.rig.play('rise', { once: true });
+      if (sp) sp.rig.play('rise', { once: true, weight: 5 });
     },
     stopReading() {
       player.readingId = null;

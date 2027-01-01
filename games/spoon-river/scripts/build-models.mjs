@@ -2,7 +2,7 @@
 /* Builds all Blender 3D models, animations and baked textures for Spoon River: Voices on the Hill,
  * then inspects the exported files to verify animations, root meshes, maps and budgets.
  *   node games/spoon-river/scripts/build-models.mjs             everything (about 20 minutes: Cycles bakes)
- *   node games/spoon-river/scripts/build-models.mjs villagers   one script (walker, characters, villagers, textures, cemetery)
+ *   node games/spoon-river/scripts/build-models.mjs villagers   one script (walker, characters, spirits, villagers, textures, cemetery)
  * Blender is looked for in $BLENDER, then on the PATH, then in the usual Windows folder.
  */
 import { execFileSync } from 'node:child_process';
@@ -47,7 +47,9 @@ export const EXPECTED = {
   'sexton.glb': { maxKB: 620, clips: ['idle', 'talk'], minSkins: 1 },
   'widow.glb': { maxKB: 740, clips: ['idle', 'talk'], minSkins: 1 },
   'boy.glb': { maxKB: 640, clips: ['idle', 'talk'], minSkins: 1 },
-  'spirit.glb': { maxKB: 120, clips: ['hover', 'rise'], minSkins: 1 },
+  'spirit.glb': { maxKB: 160, clips: ['hover', 'rise'], minSkins: 1 },
+  'spirit_man.glb': { maxKB: 160, clips: ['hover', 'rise'], minSkins: 1 },
+  'spirit_woman.glb': { maxKB: 160, clips: ['hover', 'rise'], minSkins: 1 },
   'raven.glb': { maxKB: 280, clips: ['idle', 'caw'], minSkins: 1 },
   'tombs.glb': {
     maxKB: 760,
@@ -125,7 +127,7 @@ export function checkBudgets(dirPath = modelsDir) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = process.argv.slice(2);
   const blender = findBlender();
-  for (const part of ['walker', 'characters', 'villagers', 'textures', 'cemetery']) {
+  for (const part of ['walker', 'characters', 'spirits', 'villagers', 'textures', 'cemetery']) {
     if (wanted.length && !wanted.includes(part)) continue;
     const script = `build_${part}.py`;
     console.log(`Running Blender: ${script}...`);

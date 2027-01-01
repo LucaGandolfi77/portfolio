@@ -13,8 +13,12 @@ All notable changes to **Spoon River: Voices on the Hill** are documented in thi
 ### Changed
 - All 12 monuments and 18 props rebuilt: feathered angels, ashlar masonry, slate roofs, braided Celtic crosses, fluted columns, weathering, moss and lichen.
 - Oaks, pines, willows and cypresses have leaves and bark instead of spheres and cones, and stir in the wind. The woods on the horizon have uneven crowns.
-- Tobias Crane, Mrs. Wren and Pip are resculpted at the level of the Chronicler, with their own faces, clothes and belongings. The raven has feathers, the spirits are veils of light without hard edges.
+- Tobias Crane, Mrs. Wren and Pip are resculpted at the level of the Chronicler, with their own faces, clothes and belongings. The raven has feathers.
+- **The spirits are people now.** A veiled woman, a man in a frock coat with a hand on his heart, and a hooded shade replace the wisps of light. Each grave has the figure that suits its voice; they face the reader, dissolve towards the ground and lift their heads when their poem is opened.
 - `scripts/build-models.mjs` finds Blender on Windows, can build a single part and checks the textures.
+
+### Fixed
+- Grass and flowers no longer change kind, colour and height around the Chronicler while walking: each plant now belongs to its place on the hill.
 
 ## [1.4.0] - 2026-12-22
 
