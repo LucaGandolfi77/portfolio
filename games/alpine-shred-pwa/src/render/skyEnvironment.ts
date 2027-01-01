@@ -73,6 +73,7 @@ const SKY_FRAG = /* glsl */ `
 `;
 
 const MOUNTAIN_VERT = /* glsl */ `
+  #define MOUNTAIN_NEAR 150.0
   varying vec2 vUv;
   varying vec3 vPos;
   varying float vAO;
@@ -81,9 +82,12 @@ const MOUNTAIN_VERT = /* glsl */ `
     vPos = position;
     vAO = color.r;
     gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
-    // Own depth slice at the far end: always behind the piste, still self-occluding
-    float z01 = gl_Position.z / gl_Position.w * 0.5 + 0.5;
-    gl_Position.z = ( 0.9990 + clamp( z01, 0.0, 1.0 ) * 0.0008 ) * 2.0 * gl_Position.w - gl_Position.w;
+    // Own depth slice at the far end, always behind the piste. Near ranges must still hide
+    // far ones, so the slice is spread over the distances the mountains really span:
+    // squeezing the camera's own depth in here left ~10 distinct values and they flickered.
+    float w = max( gl_Position.w, 1.0 );
+    float z01 = 0.99999 - 0.00007 * min( MOUNTAIN_NEAR / w, 1.0 );
+    gl_Position.z = ( z01 * 2.0 - 1.0 ) * gl_Position.w;
   }
 `;
 
