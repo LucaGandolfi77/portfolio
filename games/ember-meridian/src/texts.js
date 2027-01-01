@@ -5,6 +5,7 @@
 export const PAIRS = {
   // --- Command deck ---
   deck: ['Command deck', 'Plancia'],
+  log: ['Flight log', 'Diario di volo'],
   tab_hangar: ['Hangar', 'Hangar'],
   tab_shop: ['Shop', 'Negozio'],
   tab_starmap: ['Map', 'Mappa'],

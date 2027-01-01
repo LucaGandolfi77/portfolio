@@ -1,6 +1,10 @@
 # Changelog — Ember Meridian
 
-## [Unreleased]
+## [0.7.0] - 2027-01-01
+- New look for flight, closer to the classic browser space shooters: a high, almost flat camera, ships a quarter larger with plated hulls, painted nebulae that fill the screen, planets with a dark side, a distant sun and whirling gates.
+- Combat: pairs of thick parallel laser bolts, a full shield bubble when hit, ragged fireballs and a red lock ring around the target. Hull and shield bars sit above every ship, yours included, with the name below.
+- Flight display made of compact steel windows with title strips and notched gauges. On wide screens the map moves to the lower right corner and the flight log to the lower left.
+- The 2D battery saver gets the same skies and planets, and draws faster than before.
 - Command deck: six tabs instead of nine, each split into short sections. On a phone the hangar no longer needs 14 screens of scrolling, nor the star map 17.
 - Star map: picking a sector shows its level, its dangers and two choices, flying there for free or jumping for 50 LUM. A tap no longer spends Lumen by itself.
 - Buttons show the price and, when they cannot be pressed, the reason: missing money, level or a free slot. Before, nothing happened.

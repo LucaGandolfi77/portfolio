@@ -79,7 +79,7 @@
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
       <header id="hudTop" class="hud-top">
-        <div class="hud-vitals glass-panel holo-chamfer">
+        <div class="hud-vitals glass-panel">
           <div class="vital-row">
             <span class="badge" id="hudLevel">LVL 1</span>
             <span id="hudImmortal" class="badge immortal-badge hidden" data-i18n="immortal">∞ IMMORTAL</span>
@@ -102,7 +102,7 @@
         </div>
 
         <!-- Target Inspector -->
-        <div id="targetInspector" class="target-inspector glass-panel holo-chamfer hidden">
+        <div id="targetInspector" class="target-inspector glass-panel hidden">
           <div class="row-between">
             <strong id="tgtName">Target</strong>
             <span id="tgtTag" class="badge">NPC</span>
@@ -111,7 +111,7 @@
           <div class="bar-wrap"><span>SHD</span><div class="bar"><div id="tgtShdBar" class="fill shd"></div></div><em id="tgtShdVal">0</em></div>
         </div>
 
-        <div class="hud-sector glass-panel holo-chamfer">
+        <div class="hud-sector glass-panel">
           <div id="hudMapName" class="sector-title">K-1</div>
           <div class="sector-actions">
             <button id="btnCfg" class="mini-btn" data-i18n-title="tipConfig">CFG 1</button>
@@ -124,7 +124,7 @@
         </div>
 
         <div class="minimap-wrap glass-panel">
-          <canvas id="minimap" width="150" height="108"></canvas>
+          <canvas id="minimap" width="200" height="144"></canvas>
           <div id="factionCounts" class="faction-counts"></div>
           <div id="hudCoords" class="coords-label">X: 000 · Y: 000</div>
         </div>
@@ -161,16 +161,16 @@
 
       <div id="radioCard" class="radio-card glass-panel hidden" role="status" aria-live="polite"></div>
       <div id="toastStack" class="toast-stack"></div>
-      <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
-      <div id="beaconBar" class="beacon-bar glass-panel holo-chamfer hidden"></div>
-      <div id="warpBanner" class="warp-banner glass-panel holo-chamfer hidden"></div>
+      <div id="jackpotBar" class="jackpot-bar glass-panel hidden"></div>
+      <div id="beaconBar" class="beacon-bar glass-panel hidden"></div>
+      <div id="warpBanner" class="warp-banner glass-panel hidden"></div>
       <div id="streakBanner" class="streak-banner hidden"></div>
       <div id="radWarning" class="bh-warning hidden" data-i18n="radiation">☢ RADIATION: RETURN TO THE SECTOR!</div>
       <button id="portalPrompt" class="portal-prompt hidden">⬡ JUMP</button>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
       <!-- Comms & Combat Log -->
-      <div id="commsLog" class="comms-log glass-panel"></div>
+      <div id="commsLog" class="comms-log glass-panel" data-i18n-label="log" aria-label="Log"></div>
 
       <!-- Mobile Joystick -->
       <div id="joystickZone" class="joystick-zone">
@@ -185,7 +185,7 @@
       </button>
 
       <!-- Bottom Hotbar -->
-      <footer class="hud-bottom glass-panel holo-chamfer">
+      <footer class="hud-bottom glass-panel">
         <div class="ammo-bar" id="ammoBar"></div>
         <div class="action-bar">
           <div id="actionMain" class="action-main">
@@ -214,7 +214,7 @@
 
     <!-- Command / Station Modal -->
     <div id="commandModal" class="overlay-screen hidden">
-      <div class="glass-card modal-card holo-chamfer">
+      <div class="glass-card modal-card">
         <div class="modal-head">
           <div class="modal-brand">
             <strong data-i18n="deck">Command deck</strong>

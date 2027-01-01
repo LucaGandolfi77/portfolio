@@ -152,18 +152,23 @@ export class FxBatch {
 
   explosion(x, y, size) {
     const s = Math.min(size, 70);
-    this.flash(x, y, s * 3, 0xffe2b0, 0.09); // the blink
-    this.flash(x, y, s * 2.3, 0xd9601c, 0.42); // the fireball, cooling
-    this.flash(x + s * 0.5, y - s * 0.3, s * 1.5, 0x8f2a14, 0.8);
+    this.flash(x, y, s * 3.4, 0xffe2b0, 0.1); // the blink
+    this.flash(x, y, s * 2.4, 0xe06a1c, 0.5); // the fireball, cooling
+    // Puffs around it, so the blast has a ragged edge instead of a round one
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.257 + Math.random();
+      const r = s * (0.7 + Math.random() * 0.7);
+      this.flash(x + Math.cos(a) * r, y + Math.sin(a) * r, s * (0.9 + Math.random() * 0.6), i % 2 ? 0xc2410c : 0x9a2f12, 0.45 + Math.random() * 0.5);
+    }
     this.burst(x, y, 0xfff1c2, 12, s * 9, s * 0.13, 0.4);
     this.burst(x, y, 0xf97316, 24, s * 6, s * 0.18, 0.85);
     this.burst(x, y, 0xb4371c, 12, s * 2.6, s * 0.34, 1.3); // embers that linger
-    this.shock(x, y, 0xb8683a, s * 4.4, 0.55);
-    if (s > 38) this.shock(x, y, 0x3f74a8, s * 7.5, 0.95);
+    this.shock(x, y, 0x8a4a24, s * 3.6, 0.5);
+    if (s > 38) this.shock(x, y, 0x2d5a86, s * 5.5, 0.8);
   }
 
   flash(x, y, radius, color, life) {
-    if (this.rings.length > 24) this.rings.shift();
+    if (this.rings.length > 48) this.rings.shift();
     this.rings.push({ x, y, c: rgb(color), radius, life, max: life, solid: true });
   }
 
@@ -192,7 +197,7 @@ export class FxBatch {
       if (r.life <= 0) { this.rings.splice(i, 1); continue; }
       const t = 1 - r.life / r.max;
       if (r.solid) this.dot(r.x, r.y, r.radius * (0.7 + t * 0.6), r.c, (1 - t) * 1.4, 0.5);
-      else this.ring(r.x, r.y, r.radius * (1 - (1 - t) ** 3), 9 * (1 - t) + 3, r.c, (1 - t) * 1.1, 44);
+      else this.ring(r.x, r.y, r.radius * (1 - (1 - t) ** 3), 20 * (1 - t) + 5, r.c, (1 - t) * 0.8, 44);
     }
   }
 

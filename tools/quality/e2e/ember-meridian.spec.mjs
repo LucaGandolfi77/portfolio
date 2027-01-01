@@ -54,6 +54,52 @@ test.describe('desktop', () => {
     await expect(page.locator('#actionTray #btnCloak')).toBeVisible();
   });
 
+  for (const [width, height] of [[1280, 720], [1100, 700]]) {
+    test(`windows keep clear of each other at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await launch(page);
+      await page.evaluate(() => {
+        const { engine: e } = window.__game;
+        const s = e.state;
+        e.skipGuide();
+        s.level = 12;
+        for (const k of ['lcb10', 'mcb25', 'mcb50', 'ucb100', 'sab50', 'rsb75']) s.ammo[k] = 12345; // the widest bar
+        s.targetId = e.spawnAlien('sibelon', s.player.x + 200, s.player.y, { mode: 'idle' }).id;
+      });
+      await expect(page.locator('#targetInspector')).toBeVisible();
+      await expect(page.locator('.ammo-btn:visible')).toHaveCount(6);
+      const clash = await page.evaluate(() => {
+        const boxes = ['.hud-vitals', '.target-inspector', '.hud-sector', '.minimap-wrap', '#opsPanel', '.comms-log', '.hud-bottom', '#btnQuickAttack']
+          .map((q) => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        const out = boxes.filter(([, r]) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).map(([q]) => `${q} outside`);
+        boxes.forEach(([p, A], i) => boxes.slice(i + 1).forEach(([q, B]) => {
+          if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${p} ${q}`);
+        }));
+        return out;
+      });
+      expect(clash).toEqual([]);
+    });
+  }
+
+  test('a click lands where it points, and the chase camera comes and goes', async ({ page }) => {
+    await launch(page);
+    const miss = () => page.evaluate(async () => {
+      const { engine: e, renderer: r } = window.__game;
+      const p = e.state.player;
+      await new Promise((ok) => setTimeout(ok, 400));
+      const at = r._project(p.x + 150, p.y - 90, 0);
+      const back = r.screenToWorld(at.x, at.y);
+      return Math.hypot(back.x - p.x - 150, back.y - p.y + 90);
+    });
+    expect(await miss()).toBeLessThan(2);
+    const wide = await page.evaluate(() => window.__game.renderer.camera.fov);
+    await page.keyboard.press('k');
+    await expect.poll(() => page.evaluate(() => window.__game.renderer.camera.fov)).toBeGreaterThan(wide);
+    await page.keyboard.press('k');
+    await expect.poll(() => page.evaluate(() => window.__game.renderer.camera.fov)).toBe(wide);
+    expect(await miss()).toBeLessThan(2);
+  });
+
   test('a destroyed enemy breaks apart, in 3D and without errors in 2D', async ({ page }) => {
     await launch(page);
     const kill = () => page.evaluate(async () => {

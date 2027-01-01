@@ -8,14 +8,18 @@ import { ALIENS, DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName }
 import { t as say } from './i18n.js';
 import { FxBatch, rgb } from './fx.js';
 import { Backdrop } from './backdrop.js';
+import { FlatSky, PLATE_FONT, drawPlate } from './flat.js';
 import { Scenery } from './scenery.js';
 import { Remains } from './shatter.js';
 import { ShieldRipples, Shots } from './weapons.js';
 
 export const WORLD_SCALE = 0.05; // world units -> Three.js units
-const SHIP_VIS = 1.6; // ships are drawn slightly larger than their hitbox so the hulls read well
+const SHIP_VIS = 2; // ships are drawn slightly larger than their hitbox so the hulls read well
 const CULL_DIST = 1500; // entities further than this from the camera are hidden and not animated
 const STAR_TILE = 300;
+// A long lens from high up: hulls look like drawn sprites, with hardly any perspective
+const LENS = { fov: 26, up: 62, back: 48.4 };
+const CINE_FOV = 46;
 
 const mapSize = (m) => ({ w: m?.width || WORLD.WIDTH, h: m?.height || WORLD.HEIGHT });
 /** Frame-rate independent smoothing factor. */
@@ -93,6 +97,21 @@ const SPINNING_ALIEN_MODELS = new Set(['cubikon', 'ice_meteoroid']);
 /** Damage numbers pop in large and settle. */
 const hitSize = (life) => 13 + Math.round(8 * Math.max(0, (life - 0.65) / 0.25));
 
+/** Shared by every plated hull, so they all use one compiled shader. */
+function platedHull(sh) {
+  sh.vertexShader = `varying vec3 vHull;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHull = position;');
+  sh.fragmentShader = `varying vec3 vHull;
+    float plateTone(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+    ${sh.fragmentShader}`.replace('#include <color_fragment>', `#include <color_fragment>
+    vec2 hp = vHull.xz * vec2(3.2, 2.3);
+    float big = plateTone(floor(hp)); // some plates are split again
+    float cut = big > 0.55 ? 1.0 : 0.0;
+    vec2 q = mix(hp, hp * vec2(3.0, 2.0), cut);
+    vec2 edge = min(fract(q), 1.0 - fract(q)) * mix(1.0, 0.45, cut);
+    float seam = smoothstep(0.0, 0.045, min(edge.x, edge.y));
+    diffuseColor.rgb *= (0.8 + 0.22 * plateTone(floor(q) + 7.0)) * (0.62 + 0.38 * seam);`);
+}
+
 export class SpaceRenderer {
   constructor(canvas, overlayCanvas) {
     this.canvas = canvas;
@@ -117,13 +136,14 @@ export class SpaceRenderer {
     this.cam2d = { x: 400, y: 2000 };
     this.currentMapId = null;
     this.starLayers2d = this._build2DStarLayers();
+    this.flatSky = new FlatSky();
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x050816);
-    this.scene.fog = new THREE.FogExp2(0x050816, 0.0036);
+    this.scene.fog = new THREE.FogExp2(0x050816, 0.0021);
 
-    this.camera = new THREE.PerspectiveCamera(44, 1, 0.5, 450);
-    this.camera.position.set(0, 34, 24);
+    this.camera = new THREE.PerspectiveCamera(LENS.fov, 1, 0.5, 520);
+    this.camera.position.set(0, LENS.up, LENS.back);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -155,15 +175,6 @@ export class SpaceRenderer {
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-    const retGeo = new THREE.RingGeometry(1.4, 1.7, 24);
-    retGeo.rotateX(-Math.PI / 2);
-    this.reticle = new THREE.Mesh(
-      retGeo,
-      new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-    );
-    this.reticle.visible = false;
-    this.scene.add(this.reticle);
-
     const wpGeo = new THREE.RingGeometry(0.6, 0.85, 16);
     wpGeo.rotateX(-Math.PI / 2);
     this.waypointMesh = new THREE.Mesh(
@@ -194,7 +205,7 @@ export class SpaceRenderer {
     rngGeo.rotateX(-Math.PI / 2);
     this.rangeRing = new THREE.Mesh(
       rngGeo,
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.2 })
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.16 })
     );
     this.rangeRing.visible = false;
     this.scene.add(this.rangeRing);
@@ -208,12 +219,13 @@ export class SpaceRenderer {
   }
 
   _setupLights() {
-    this.scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.15));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.85);
-    dir.position.set(25, 45, 20);
+    // Hard key light from the upper left and deep shade on the other side
+    this.scene.add(new THREE.HemisphereLight(0x8fb4e0, 0x0a0f1c, 0.6));
+    const dir = new THREE.DirectionalLight(0xfff1dc, 2.9);
+    dir.position.set(-28, 40, -6);
     this.scene.add(dir);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
-    rim.position.set(-30, 18, -25);
+    const rim = new THREE.DirectionalLight(0x4aa8ff, 0.9);
+    rim.position.set(30, 14, 22);
     this.scene.add(rim);
   }
 
@@ -235,7 +247,7 @@ export class SpaceRenderer {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.PointsMaterial({ size: 0.62, vertexColors: true, transparent: true, opacity: 1, fog: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.PointsMaterial({ size: 0.95, vertexColors: true, transparent: true, opacity: 1, fog: false, depthWrite: false, blending: THREE.AdditiveBlending });
     this.starCenter = { value: new THREE.Vector3() };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uCenter = this.starCenter;
@@ -288,21 +300,30 @@ export class SpaceRenderer {
         void main() {
           float a = uTime * 0.006;
           vec3 p = vec3(vP.x * cos(a) - vP.z * sin(a), vP.y, vP.x * sin(a) + vP.z * cos(a)) + uSeed + 20.0;
-          float land = fbm(p * 3.2 + vec3(0.0, p.y * uBands, 0.0));
-          vec3 col = mix(uLow, uHigh, smoothstep(0.38, 0.62, land));
-          col *= 0.7 + 0.6 * n(p * 14.0);
-          float cloud = smoothstep(0.52, 0.74, fbm(p * 4.6 + 7.0 + a * 2.0));
-          col = mix(col, vec3(0.9), cloud * 0.35);
-          float sun = dot(vN, normalize(vec3(-0.62, 0.55, -0.42)));
-          col *= smoothstep(-0.12, 0.75, sun) * 0.62 + 0.02;
-          float rim = pow(1.0 - max(0.0, dot(vN, vV)), 3.0);
-          col += uAir * rim * smoothstep(-0.25, 0.4, sun) * 0.9;
+          float bend = fbm(p * 2.1);
+          float land = fbm(p * 3.4 + bend * 2.2 + vec3(0.0, p.y * uBands, 0.0));
+          vec3 col = mix(uLow, uHigh, smoothstep(0.4, 0.6, land));
+          col *= 0.45 + 1.1 * smoothstep(0.3, 0.72, n(p * 9.0 + bend * 3.0) * 0.6 + n(p * 19.0) * 0.4);
+          col = mix(col, uAir, smoothstep(0.56, 0.7, bend) * 0.22); // thin haze
+          // Lit from the upper left; the rest sinks into the night
+          float sun = dot(vN, normalize(vec3(-0.78, 0.36, -0.5)));
+          col *= smoothstep(-0.06, 0.62, sun) * 0.8 + 0.008;
+          float rim = pow(1.0 - max(0.0, dot(vN, vV)), 2.6);
+          col += uAir * rim * smoothstep(-0.3, 0.35, sun) * 1.25;
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }`,
     });
     this.planet = new THREE.Mesh(new THREE.SphereGeometry(17, 64, 40), mat);
     this.scene.add(this.planet);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(18.6, 48, 28), new THREE.ShaderMaterial({
+      uniforms: { uAir: mat.uniforms.uAir }, vertexShader: mat.vertexShader,
+      fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uAir;
+        void main() { float a = pow(clamp(-dot(vN, vV) * 2.4, 0.0, 1.0), 2.2);
+          gl_FragColor = vec4(uAir * a * smoothstep(-0.45, 0.6, dot(vN, normalize(vec3(-0.78, 0.36, -0.5)))) * 0.75, 1.0); }`,
+      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    this.planet.add(halo);
   }
 
   _paintPlanet(m) {
@@ -418,8 +439,11 @@ export class SpaceRenderer {
           gltf.scene.traverse((o) => {
             if (!o.material) return;
             if (/^Thruster/.test(o.name)) o.material = this._flameMaterial(o.material);
+            else if (o.name === 'PortalIris') o.visible = false; // the whirl of light takes its place
+            else if (o.name === 'ShieldDome') o.material = this._domeMaterial(o.material);
             else if (/Lamp/.test(o.material.name)) o.material.emissiveIntensity = 1.1;
             else if (o.material.emissiveIntensity > 0.4) o.material.emissiveIntensity = 0.4;
+            if (/ships|structures/.test(url)) this._plated(o.material);
           });
           this.templates.set(key, gltf);
         } catch (err) {
@@ -432,6 +456,28 @@ export class SpaceRenderer {
     );
     this._prewarm();
     this.scenery.models = null; // models that arrived late get their wrecks and traffic now
+  }
+
+  /** Hull plates: seams and slightly different shades of metal, drawn in the model's own space. */
+  _plated(mat) {
+    if (!mat.isMeshStandardMaterial || mat.transparent || mat.emissiveIntensity * mat.emissive.getHex() > 0) return;
+    mat.onBeforeCompile = platedHull;
+    mat.roughness = Math.min(mat.roughness, 0.5);
+    mat.metalness = Math.max(mat.metalness, 0.5);
+  }
+
+  /** Shield dome: bright at the edge and clear in the middle, so the ship inside stays in sight. */
+  _domeMaterial(src) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: src.color.clone() } },
+      vertexShader: `varying vec3 vN; varying vec3 vV;
+        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normalize(position)); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; varying vec3 vN; varying vec3 vV;
+        void main() { float rim = 1.0 - abs(dot(vN, vV));
+          gl_FragColor = vec4(uColor * (0.07 + pow(rim, 2.4) * 0.95), 1.0); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
   }
 
   /** Engine exhaust: additive light that fades toward the tip instead of a solid cone. */
@@ -463,7 +509,7 @@ export class SpaceRenderer {
     for (const gltf of this.templates.values()) all.add(gltf.scene);
     all.scale.setScalar(0.2);
     this.scene.add(all);
-    this.camera.position.set(0, 38, 24);
+    this.camera.position.set(0, LENS.up, LENS.back);
     this.camera.lookAt(0, 0, 0);
     this.renderer.render(this.scene, this.camera);
     this.scene.remove(all);
@@ -545,6 +591,7 @@ export class SpaceRenderer {
     let t = this.tintedMats.get(key);
     if (!t) {
       t = mat.clone();
+      t.onBeforeCompile = mat.onBeforeCompile; // clone() leaves it behind
       t.color.set(hex);
       this.tintedMats.set(key, t);
     }
@@ -836,7 +883,7 @@ export class SpaceRenderer {
         const did = `drone_${i}`;
         activeIds.add(did);
         const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
-        this._syncEntity(did, 'drone_iris', p.x + dx, p.y + dy, p.angle, 0, 0.9, dt, 1.0, droneDesign.color, droneDesign.color);
+        this._syncEntity(did, 'drone_iris', p.x + dx * 1.25, p.y + dy * 1.25, p.angle, 0, 1.1, dt, 1.0, droneDesign.color, droneDesign.color);
       }
 
       if (state.pet?.owned && state.pet.respawnTimer <= 0) {
@@ -847,7 +894,7 @@ export class SpaceRenderer {
 
     if (p.alive && p.invulnTimer > 0) {
       activeIds.add('player_shield_vfx');
-      this._syncEntity('player_shield_vfx', 'instant_shield', p.x, p.y, 0, 0, 1.15, dt, 1.4);
+      this._syncEntity('player_shield_vfx', 'instant_shield', p.x, p.y, 0, 0, 1.75, dt, 1.4);
     }
 
     // Rival & Allied AI Pilots (with unique skins, cloak shimmer & PRO drone formations!)
@@ -869,13 +916,13 @@ export class SpaceRenderer {
           const did = `${pl.id}_dr_${i}`;
           activeIds.add(did);
           const { dx, dy } = this._droneOffset(pl.formation || 'arrow', i, dCount, state.droneAngle, pl.angle);
-          this._syncEntity(did, 'drone_iris', pl.x + dx * 0.85, pl.y + dy * 0.85, pl.angle, 0, 0.72, dt, 1.0, facColor, facColor);
+          this._syncEntity(did, 'drone_iris', pl.x + dx * 1.1, pl.y + dy * 1.1, pl.angle, 0, 0.9, dt, 1.0, facColor, facColor);
         }
       }
       if (pl.invulnTimer > 0) {
         const shId = `${pl.id}_shield_vfx`;
         activeIds.add(shId);
-        this._syncEntity(shId, 'instant_shield', pl.x, pl.y, 0, 0, 1.1, dt, 1.4);
+        this._syncEntity(shId, 'instant_shield', pl.x, pl.y, 0, 0, 1.7, dt, 1.4);
       }
     }
 
@@ -952,7 +999,7 @@ export class SpaceRenderer {
       if (!this._inView(a.id, a.x, a.y, activeIds)) continue;
       activeIds.add(a.id);
       const face = SPINNING_ALIEN_MODELS.has(a.model) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
-      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, Math.max(1.1, a.size / 24), dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
+      this._syncEntity(a.id, a.model, a.x, a.y, face, a.bank || 0, Math.max(1.4, a.size / 19), dt, a.attackAnim > 0 ? 2.4 : 1.0, a.tint, a.tint2);
     }
 
     for (const box of state.boxes) {
@@ -979,9 +1026,6 @@ export class SpaceRenderer {
       || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId);
     if (tgt) {
-      this.reticle.visible = true;
-      this.reticle.position.set(tgt.x * WORLD_SCALE, 0.05, tgt.y * WORLD_SCALE);
-      this.reticle.rotation.z = timeNow * 2.2;
       const effRange = (tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg'))
         ? (state.playerRangeHint || 330) + 130
         : (state.playerRangeHint || 330);
@@ -991,9 +1035,9 @@ export class SpaceRenderer {
       this.rangeRing.scale.setScalar(effRange * WORLD_SCALE);
       this.rangeRing.material.color.setHex(state.autoOrbit ? 0x38bdf8 : inRange ? 0x4ade80 : 0xf59e0b);
     } else {
-      this.reticle.visible = false;
       this.rangeRing.visible = false;
     }
+    this.locked = tgt || null;
     const zone = state.event?.zone;
     this.stormRing.visible = !!zone;
     if (zone) {
@@ -1029,6 +1073,11 @@ export class SpaceRenderer {
     const sx = (Math.random() - 0.5) * jolt;
     const sz = (Math.random() - 0.5) * jolt;
     const f = this.focus;
+    const fov = this.cineCam ? CINE_FOV : LENS.fov;
+    if (this.camera.fov !== fov) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
     if (this.cineCam) {
       this.tmpV.set(f.x - Math.cos(p.angle) * 11 + sx, 4.8, f.z - Math.sin(p.angle) * 11 + sz);
       this.camera.position.lerp(this.tmpV, damp(6, dt));
@@ -1037,7 +1086,7 @@ export class SpaceRenderer {
       // Position and look-at share one smoothed focus, so the horizon never swings
       this.boostZoom = (this.boostZoom || 0) + ((p.boosting ? 1 : 0) - (this.boostZoom || 0)) * damp(3, dt);
       const z = (this.zoom / this.userZoom) * (1 + this.boostZoom * 0.08);
-      this.camera.position.set(f.x + sx, 38 * z, f.z + 24 * z + sz);
+      this.camera.position.set(f.x + sx, LENS.up * z, f.z + LENS.back * z + sz);
       this.camera.lookAt(f.x + sx, 0, f.z + sz);
     }
     this.starCenter.value.copy(f);
@@ -1081,6 +1130,20 @@ export class SpaceRenderer {
         fx.beam(a.x, a.y, b.x, b.y, w * ((i - 1) / n), w * (i / n), c, 0.75 * ((i - 1) / n), 0.75 * (i / n), 0.05);
       }
       fx.dot(last.x, last.y, last.boost ? 24 : 16, c, 0.8, 0.1);
+    }
+
+    this._drawSky(fx);
+    this._drawGates(MAPS[state.mapId].portals, fx, timeNow);
+    if (this.locked) {
+      // Red lock: four arcs around the hull and a thin full circle
+      const u = this.locked;
+      const r = Math.max(36, (u.size || 30) * 1.35);
+      const c = rgb(0xff2a2a);
+      fx.ring(u.x, u.y, r, 2.2, c, 0.55, 40, 0.05);
+      for (let i = 0; i < 4; i++) {
+        const a = timeNow * 0.9 + i * Math.PI / 2;
+        fx.ring(u.x, u.y, r + 5, 5, c, 1, 8, 0.05, a, a + 0.8);
+      }
     }
 
     this.shots.collect(state.lasers);
@@ -1157,6 +1220,46 @@ export class SpaceRenderer {
     fx.end();
   }
 
+  /** A far sun with its flare, opposite the planet. It drifts with the sector like everything distant. */
+  _drawSky(fx) {
+    const size = this.sceneSize;
+    const k = 1 / WORLD_SCALE;
+    const x = (this.focus.x - 52 + (size.w * WORLD_SCALE * 0.5 - this.focus.x) * 0.14) * k;
+    const y = (this.focus.z - 66 + (size.h * WORLD_SCALE * 0.5 - this.focus.z) * 0.14) * k;
+    const air = this.planet.material.uniforms.uAir.value;
+    const c = this.sunColor || (this.sunColor = [1, 1, 1]);
+    c[0] = 0.5 + air.r * 0.5; c[1] = 0.5 + air.g * 0.5; c[2] = 0.5 + air.b * 0.5;
+    const h = -58;
+    fx.dot(x, y, 620, c, 0.18, h);
+    fx.dot(x, y, 210, c, 0.4, h);
+    fx.dot(x, y, 50, rgb(0xffffff), 1.2, h);
+    for (const [dx, dy, a] of [[1, 0, 0.5], [0, 1, 0.3], [0.7, 0.7, 0.16], [0.7, -0.7, 0.16]]) {
+      fx.beam(x - dx * 420, y - dy * 420, x, y, 1, 11, c, 0, a, h);
+      fx.beam(x, y, x + dx * 420, y + dy * 420, 11, 1, c, a, 0, h);
+    }
+  }
+
+  /** Gates: a whirl of light turning inside the ring. */
+  _drawGates(portals, fx, now) {
+    for (const g of portals) {
+      if (Math.hypot(g.x * WORLD_SCALE - this.focus.x, g.y * WORLD_SCALE - this.focus.z) > 70) continue;
+      fx.dot(g.x, g.y, 110, rgb(0x1d4ed8), 0.55, 0.3);
+      for (let arm = 0; arm < 5; arm++) {
+        let ox = g.x;
+        let oy = g.y;
+        for (let i = 1; i <= 9; i++) {
+          const r = i * 6.6;
+          const a = arm * 1.2566 + now * 1.5 - i * 0.3;
+          const nx = g.x + Math.cos(a) * r;
+          const ny = g.y + Math.sin(a) * r;
+          fx.beam(ox, oy, nx, ny, 4 + i * 0.5, 4 + i * 0.55, rgb(i < 4 ? 0xbfe6ff : 0x3b9dff), 0.95 - i * 0.07, 0.88 - i * 0.07, 0.6);
+          ox = nx; oy = ny;
+        }
+      }
+      fx.dot(g.x, g.y, 24, rgb(0xffffff), 0.9, 0.7);
+    }
+  }
+
   /** A shot lands: shields ripple from the side that was hit, bare hulls throw sparks and plates. */
   _impact(state, s) {
     const ang = Math.atan2(s.y0 - s.y1, s.x0 - s.x1);
@@ -1168,7 +1271,7 @@ export class SpaceRenderer {
     const r = unit ? (unit === p || unit.isPilot ? 34 : Math.max(26, unit.size * 1.15)) : 0;
     const big = s.kind === 'rsb75' || s.kind === 'ucb100';
     if (unit && unit.shield > 0) {
-      this.ripples.hit(unit, r * 1.35, ang, unit === p ? '#7dd3fc' : s.kind === 'sab50' ? '#c084fc' : '#60c5ff');
+      this.ripples.hit(unit, r * 1.6, ang, unit === p ? '#7dd3fc' : s.kind === 'sab50' ? '#c084fc' : '#60c5ff');
       this.fx.burst(s.x1 + Math.cos(ang) * r, s.y1 + Math.sin(ang) * r, 0x9fe0ff, big ? 6 : 2, 130, 3, 0.25);
       return;
     }
@@ -1249,35 +1352,28 @@ export class SpaceRenderer {
     const h = this.canvas.clientHeight || window.innerHeight;
     ctx.clearRect(0, 0, w, h);
 
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = PLATE_FONT;
     ctx.textAlign = 'center';
+    // Pixels per scene unit at the flight plane: labels keep clear of large and small hulls alike
+    const px = h / (2 * this.camera.position.distanceTo(this.focus) * Math.tan(this.camera.fov * Math.PI / 360));
     for (const portal of m.portals) {
       const sc = this._project(portal.x, portal.y, 2.2);
       if (!sc.visible) continue;
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`⬡ ${portal.label}`, sc.x, sc.y);
+      ctx.fillStyle = '#9fdcff';
+      ctx.fillText(`⬡ ${portal.label}`, sc.x, sc.y - 52 * px / 20);
     }
 
     this._drawPointers(ctx, state, w, h);
 
-    const drawUnitHud = (u, label, color, up = 0) => {
-      const sc = this._project(u.x, u.y - up, 1.8); // big bodies push their bar up
-      if (!sc.visible || sc.x < -60 || sc.x > w + 60 || sc.y < -40 || sc.y > h + 40) return;
-      const bw = 48;
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
-      ctx.fillRect(sc.x - bw / 2, sc.y - 10, bw, 7);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(sc.x - bw / 2, sc.y - 10, bw * Math.max(0, u.hp / u.maxHp), 4);
-      if (u.maxShield > 0) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(sc.x - bw / 2, sc.y - 6, bw * Math.max(0, u.shield / u.maxShield), 3);
-      }
-      ctx.fillStyle = u.id === state.targetId ? '#f43f5e' : color;
-      ctx.fillText(label, sc.x, sc.y - 14);
+    const drawUnitHud = (u, label, color, size = 30) => {
+      const sc = this._project(u.x, u.y, 0);
+      if (!sc.visible || sc.x < -60 || sc.x > w + 60 || sc.y < -80 || sc.y > h + 80) return;
+      const r = size * WORLD_SCALE * px;
+      drawPlate(ctx, sc.x, sc.y - r * 1.15 - 14, sc.y + r + 14, u, label, u.id === state.targetId ? '#ff5a5a' : color);
     };
 
     for (const a of state.aliens) {
-      drawUnitHud(a, a.name, ALIENS[a.typeId]?.isBoss ? '#facc15' : '#cbd5e1', Math.max(0, a.size - 22) * 1.5);
+      drawUnitHud(a, a.name, ALIENS[a.typeId]?.isBoss ? '#facc15' : '#ffb4a2', Math.max(26, a.size * 1.1));
     }
     for (const pl of state.pilots) {
       if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
@@ -1334,19 +1430,11 @@ export class SpaceRenderer {
       ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? factionName(bc.owner) : say('neutral')} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
     }
 
-    // Player Pilot Nameplate underneath the ship
-    if (state.player?.alive) {
-      const pSc = this._project(state.player.x, state.player.y, -0.35);
-      if (pSc.visible) {
-        const tag = `[${factionName(state.faction)}] ${state.callsign}`;
-        ctx.font = '700 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        const tw = ctx.measureText(tag).width + 12;
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-        ctx.fillRect(pSc.x - tw / 2, pSc.y + 14, tw, 17);
-        ctx.fillStyle = FACTIONS[state.faction]?.color || '#38bdf8';
-        ctx.fillText(tag, pSc.x, pSc.y + 27);
-      }
+    const me = state.player;
+    if (me?.alive) {
+      const maxHp = state.playerMaxHpHint || Math.max(1, me.hp);
+      drawUnitHud({ x: me.x, y: me.y, hp: me.hp, maxHp, shield: me.shield, maxShield: state.playerMaxShieldHint || 0 },
+        `[${factionName(state.faction)}] ${state.callsign}`, FACTIONS[state.faction]?.color || '#38bdf8', 32);
     }
 
     ctx.font = '700 13px system-ui, sans-serif';
@@ -1393,32 +1481,9 @@ export class SpaceRenderer {
     const sy = (Math.random() - 0.5) * this.shake * 8;
 
 
-    // 1. Deep space backdrop tinted by sector bgTint
-    const tint = m.bgTint || 0x050816;
-    const tr = (tint >> 16) & 255;
-    const tg = (tint >> 8) & 255;
-    const tb = tint & 255;
-    ctx.fillStyle = `rgb(${Math.max(4, Math.floor(tr * 0.48))},${Math.max(7, Math.floor(tg * 0.48))},${Math.max(18, Math.floor(tb * 0.52))})`;
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Classic 2D soft parallax sector nebula clouds
-    const nebX1 = w * 0.5 + (size.w * 0.35 - this.cam2d.x) * 0.12;
-    const nebY1 = h * 0.5 + (size.h * 0.32 - this.cam2d.y) * 0.12;
-    const nebR1 = Math.max(w, h) * 0.62;
-    const ng1 = ctx.createRadialGradient(nebX1, nebY1, 10, nebX1, nebY1, nebR1);
-    ng1.addColorStop(0, `rgba(${Math.min(255, tr * 2 + 24)},${Math.min(255, tg * 2 + 28)},${Math.min(255, tb * 2 + 52)},0.34)`);
-    ng1.addColorStop(0.55, `rgba(${Math.min(255, tr + 14)},${Math.min(255, tg + 18)},${Math.min(255, tb + 38)},0.12)`);
-    ng1.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = ng1;
-    ctx.fillRect(0, 0, w, h);
-
-    const nebX2 = w * 0.5 + (size.w * 0.72 - this.cam2d.x) * 0.16;
-    const nebY2 = h * 0.5 + (size.h * 0.72 - this.cam2d.y) * 0.16;
-    const ng2 = ctx.createRadialGradient(nebX2, nebY2, 10, nebX2, nebY2, nebR1 * 0.78);
-    ng2.addColorStop(0, `rgba(${Math.min(255, tr + 40)},${Math.min(255, tg + 55)},${Math.min(255, tb + 95)},0.22)`);
-    ng2.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = ng2;
-    ctx.fillRect(0, 0, w, h);
+    // 2. Painted sky of the sector
+    this.flatSky.paint(m.id);
+    this.flatSky.draw(ctx, w, h, this.cam2d.x, this.cam2d.y);
 
     // 3. Multi-layer irregular parallax starfield (3 depth bands, zero grid look)
     for (const lyr of this.starLayers2d) {
@@ -1446,11 +1511,8 @@ export class SpaceRenderer {
     if (planetImg) {
       const plX = w * 0.5 + (size.w * 0.54 - this.cam2d.x) * 0.18;
       const plY = h * 0.5 + (size.h * 0.44 - this.cam2d.y) * 0.18;
-      const plSize = Math.min(440, Math.max(270, Math.min(w, h) * 0.48));
-      ctx.save();
-      ctx.globalAlpha = 0.86;
-      ctx.drawImage(planetImg, plX - plSize / 2, plY - plSize / 2, plSize, plSize);
-      ctx.restore();
+      const plSize = Math.min(520, Math.max(270, Math.min(w, h) * 0.6));
+      ctx.drawImage(this.flatSky.shaded(planetImg), plX - plSize / 2, plY - plSize / 2, plSize, plSize);
     }
 
     const drawSprite = (key, x, y, drawSize, angle = 0, tintColor = null) => {
@@ -1919,25 +1981,13 @@ export class SpaceRenderer {
 
     // Classic HP + Shield bars & Nameplate
     const drawBars = (u, label, color, yOff = 30) => {
-      const bw = 48;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-      ctx.fillRect(u.x - bw / 2 - 1, u.y - yOff - 1, bw + 2, 8);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(u.x - bw / 2, u.y - yOff, bw * Math.max(0, u.hp / Math.max(1, u.maxHp)), 4);
-      if (u.maxShield > 0) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(u.x - bw / 2, u.y - yOff + 4, bw * Math.max(0, u.shield / Math.max(1, u.maxShield)), 2.5);
-      }
-      ctx.fillStyle = u.id === state.targetId ? '#f43f5e' : color;
-      ctx.font = '700 10.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, u.x, u.y - yOff - 5);
+      drawPlate(ctx, u.x, u.y - yOff - 4, u.y + yOff + 8, u, label, u.id === state.targetId ? '#ff5a5a' : color);
     };
 
     // 11. Aliens, Pirates & Bosses (Blender top-down sprites!)
     for (const a of state.aliens) {
       const spriteKey = a.model || a.typeId;
-      const drawSize = Math.max(36, a.size * 2.15);
+      const drawSize = Math.max(46, a.size * 2.6);
       const rot = SPINNING_ALIEN_MODELS.has(spriteKey) ? timeNow * 0.35 + a.x * 0.01 : a.angle;
       if (!drawSprite(spriteKey, a.x, a.y, drawSize, rot, a.tint)) {
         ctx.save();
@@ -1948,7 +1998,7 @@ export class SpaceRenderer {
         ctx.fill();
         ctx.restore();
       }
-      drawBars(a, a.name, a.isBoss ? '#facc15' : '#cbd5e1', Math.max(26, drawSize * 0.48 + 8));
+      drawBars(a, a.name, a.isBoss ? '#facc15' : '#ffb4a2', drawSize * 0.5);
     }
 
     if (state.dreadnought?.alive) {
@@ -1975,7 +2025,7 @@ export class SpaceRenderer {
       const col = FACTIONS[pl.faction]?.color || '#fb923c';
       const trimCol = skin.accent || col;
       if (pl.cloakTimer > 0) ctx.globalAlpha = 0.36;
-      draw2DShip(pl.x, pl.y, pl.angle, pl.isPro ? 17 : 15, pl.shipId || 'piranha', skin, trimCol, pl.cfg === 2 || pl.afterburnerTimer > 0);
+      draw2DShip(pl.x, pl.y, pl.angle, pl.isPro ? 22 : 20, pl.shipId || 'piranha', skin, trimCol, pl.cfg === 2 || pl.afterburnerTimer > 0);
       ctx.globalAlpha = 1;
       if (pl.isPro && pl.drones > 0) {
         const dCount = Math.min(4, pl.drones);
@@ -2016,7 +2066,7 @@ export class SpaceRenderer {
       const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
       const trimCol = skin.accent || FACTIONS[state.faction].color;
       if (p.cloakTimer > 0) ctx.globalAlpha = 0.36;
-      draw2DShip(p.x, p.y, p.angle, 19, state.shipId, skin, trimCol, p.boosting || state.afterburnerTimer > 0);
+      draw2DShip(p.x, p.y, p.angle, 25, state.shipId, skin, trimCol, p.boosting || state.afterburnerTimer > 0);
       ctx.globalAlpha = 1;
 
       if (p.invulnTimer > 0) {
@@ -2063,27 +2113,8 @@ export class SpaceRenderer {
         }
       }
 
-      // Classic mini HP + Shield bar above your ship + [FACTION] Callsign nameplate underneath
-      const maxHp = state.playerMaxHpHint || Math.max(1, p.hp);
-      const maxSh = state.playerMaxShieldHint || 0;
-      const pbw = 50;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-      ctx.fillRect(p.x - pbw / 2 - 1, p.y - 36, pbw + 2, 8);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(p.x - pbw / 2, p.y - 35, pbw * Math.max(0, Math.min(1, p.hp / maxHp)), 4);
-      if (maxSh > 0) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(p.x - pbw / 2, p.y - 31, pbw * Math.max(0, Math.min(1, p.shield / maxSh)), 2.5);
-      }
-
-      const pTag = `[${factionName(state.faction)}] ${state.callsign}`;
-      ctx.font = '700 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const tw = ctx.measureText(pTag).width + 12;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-      ctx.fillRect(p.x - tw / 2, p.y + 26, tw, 17);
-      ctx.fillStyle = FACTIONS[state.faction]?.color || '#38bdf8';
-      ctx.fillText(pTag, p.x, p.y + 38);
+      drawBars({ x: p.x, y: p.y, hp: p.hp, maxHp: state.playerMaxHpHint || Math.max(1, p.hp), shield: p.shield, maxShield: state.playerMaxShieldHint || 0 },
+        `[${factionName(state.faction)}] ${state.callsign}`, FACTIONS[state.faction]?.color || '#38bdf8', 36);
     }
 
     // 14. Classic Rotating 4-Corner Bracket Target Lock Reticle + Range Ring
@@ -2158,21 +2189,22 @@ export class SpaceRenderer {
 
     // 15. Lasers (scaled width + bright inner core when upgraded)
     for (const l of state.lasers) {
-      const scale = l.scale || 1.0;
-      ctx.strokeStyle = l.color;
-      ctx.lineWidth = Math.max(2.0, 2.4 * scale);
+      // Two parallel beams: colour outside, white inside
+      const wide = 2.6 + (l.scale || 1) * 1.1;
+      const d = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) || 1;
+      const nx = (-(l.y1 - l.y0) / d) * (wide + 2);
+      const ny = ((l.x1 - l.x0) / d) * (wide + 2);
       ctx.beginPath();
-      ctx.moveTo(l.x0, l.y0);
-      ctx.lineTo(l.x1, l.y1);
-      ctx.stroke();
-      if (scale >= 1.5) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.68)';
-        ctx.lineWidth = Math.max(1.0, scale * 0.65);
-        ctx.beginPath();
-        ctx.moveTo(l.x0, l.y0);
-        ctx.lineTo(l.x1, l.y1);
-        ctx.stroke();
+      for (const k of [-1, 1]) {
+        ctx.moveTo(l.x0 + nx * k, l.y0 + ny * k);
+        ctx.lineTo(l.x1 + nx * k, l.y1 + ny * k);
       }
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = wide;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = wide * 0.38;
+      ctx.stroke();
     }
 
     if (state.mission?.mark) {

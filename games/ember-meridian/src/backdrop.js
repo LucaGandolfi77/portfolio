@@ -64,12 +64,15 @@ const SKY = `
     vec2 far = vUv + uOff * 0.0011, near = vUv * 1.35 + uOff * 0.0021 + 0.37;
     vec4 f = texture2D(tMap, far), g = texture2D(tMap, near);
     float detail = texture2D(tMap, far * 3.0).a * 0.7 + texture2D(tMap, near * 5.0).a * 0.5;
+    // One hue runs into the other across the sector, like a painted sky
+    float turn = smoothstep(0.2, 0.6, texture2D(tMap, far * 0.5 + 0.21).r + (detail - 0.55) * 0.6);
+    vec3 paint = mix(uA, uB, turn);
     // Opposite hues would add up to grey, so where one cloud is dense the other steps back
     float a = f.r * (0.35 + detail), b = g.g * (1.0 - 0.8 * f.r) * (0.4 + detail);
     a *= 1.0 - 0.6 * min(1.0, b);
-    vec3 col = uBase + uA * (a * a * 0.58) * uGlow + uB * (b * b * 0.5) * uGlow;
-    col += mix(uA, vec3(1.0), 0.45) * pow(a * (0.55 + 0.6 * g.g), 5.0) * 0.55 * uGlow;
-    col *= 1.0 - 0.72 * g.b * (1.0 - 0.45 * f.g);
+    vec3 col = uBase * 0.5 + paint * (0.018 + 0.06 * detail * detail + a * 0.16 + a * a * 0.66) * uGlow + uB * (b * b * 0.42) * uGlow;
+    col += mix(paint, vec3(1.0, 0.95, 0.85), 0.55) * pow(a * (0.62 + 0.55 * g.g), 4.0) * 0.7 * uGlow;
+    col *= 1.0 - 0.86 * g.b * (1.0 - 0.35 * f.g);
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
     gl_FragColor.rgb += (h(gl_FragCoord.xy) - 0.5) * 0.009; // hides the steps of dark gradients on screen, never in the texture
@@ -110,8 +113,8 @@ export class Backdrop {
     const u = this.mat.uniforms;
     this.base.setHSL(a / 360, 0.6, 0.02).lerp(new THREE.Color().setHSL(228 / 360, 0.55, 0.035), 0.65);
     u.uBase.value.copy(this.base);
-    u.uA.value.setHSL(a / 360, 0.72, 0.4);
-    u.uB.value.setHSL(b / 360, 0.7, 0.5);
+    u.uA.value.setHSL(a / 360, 0.8, 0.43);
+    u.uB.value.setHSL(b / 360, 0.72, 0.46);
     u.uGlow.value = glow;
     this.genMat.uniforms.uSeed.value.x = Math.floor(seededRandom(id)() * 400);
     const was = this.renderer.getRenderTarget();

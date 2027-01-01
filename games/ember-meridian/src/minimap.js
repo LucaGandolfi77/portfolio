@@ -5,14 +5,21 @@ export function drawMinimap(cv, engine) {
   const s = engine.state;
   const m = MAPS[s.mapId];
   const ctx = cv.getContext('2d');
-  const W = cv.width;
-  const H = cv.height;
+  // Drawn on a 150 px wide grid, whatever the real size of the canvas
+  const k = cv.width / 150;
+  const W = 150;
+  const H = cv.height / k;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
   const bounds = engine.getMapBounds();
   const sx = W / bounds.width;
   const sy = H / bounds.height;
 
-  ctx.fillStyle = '#030712';
+  ctx.fillStyle = '#0a1219';
   ctx.fillRect(0, 0, W, H);
+  // Crosshair through the ship, so you find yourself at a glance
+  ctx.fillStyle = 'rgba(150, 190, 210, 0.38)';
+  ctx.fillRect(s.player.x * sx - 0.4, 0, 0.8, H);
+  ctx.fillRect(0, s.player.y * sy - 0.4, W, 0.8);
 
   if (m.station) {
     ctx.fillStyle = '#fbbf24';

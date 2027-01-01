@@ -53,14 +53,15 @@ export class Shots {
       if (tail >= h) return;
       const [ax, ay] = at(tail, side);
       const [bx, by] = at(h, side);
-      fx.beam(ax, ay, bx, by, width * 0.5, width * 2.4, c, 0, 1);
-      fx.beam(ax, ay, bx, by, width * 0.2, width * 0.8, WHITE, 0, 1);
+      fx.beam(ax, ay, bx, by, width * 1.6, width * 2.8, c, 0.35, 1);
+      fx.beam(ax, ay, bx, by, width * 0.5, width, WHITE, 0.3, 1);
     };
     if (s.t < 0.07) fx.dot(s.x0 + ux * 8, s.y0 + uy * 8, 20 * w * (1 - s.t / 0.07) + 6, s.c, 0.9, 0.5);
 
     if (s.kind === 'lcb10' || s.kind === 'enemy') {
-      slug(k * 1.12, s.kind === 'enemy' ? 58 : 78, 3 * w);
-      if (s.kind === 'lcb10') slug(k * 1.12 - 0.3, 46, 2.2 * w);
+      // A pair of long parallel bolts, one from each wing
+      const wide = s.kind === 'enemy' ? 5 : 9;
+      for (const side of [-wide, wide]) slug(k * 1.12, s.kind === 'enemy' ? 70 : 125, 2.7 * w, side);
     } else if (s.kind === 'mcb25') {
       // Two strands of water-blue light winding around each other
       const n = Math.max(8, Math.round(d / 18));
@@ -136,7 +137,7 @@ export class ShieldRipples {
             float wave = exp(-pow((d - uT * 2.6) * 5.0, 2.0)), spot = exp(-d * d * 5.0) * (1.0 - uT);
             float rim = pow(1.0 - abs(dot(vN, vV)), 2.2);
             float hex = 1.0 - cell(vec2(atan(vP.z, vP.x) * 3.2, vP.y * 5.0));
-            float a = (wave * (0.4 + hex * 0.9) + spot * (0.9 + hex) + rim * 0.38 * exp(-d * 0.7)) * (1.0 - uT);
+            float a = (wave * (0.4 + hex * 0.9) + spot * (0.9 + hex) + rim * 0.95 * exp(-d * 0.22)) * (1.0 - uT);
             gl_FragColor = vec4(uCol * a, 1.0);
           }`,
       });
