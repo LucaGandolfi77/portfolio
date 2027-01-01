@@ -64,7 +64,8 @@ test.describe('Spoon River', () => {
     await expect(page.locator('body')).toHaveAttribute('data-tier', 'low');
     const s = await saved(page);
     expect([s.quality, s.weather, s.atmosphere]).toEqual(['low', 'rain', 'cycle']);
-    expect(await page.evaluate(() => window.__spoonRiver.getRenderInfo().weather.kind)).toBe('rain');
+    // the sky takes up the new weather on the next frame
+    await expect.poll(() => page.evaluate(() => window.__spoonRiver.getRenderInfo().weather.kind)).toBe('rain');
   });
 
   test('talks to the custodian, follows a story thread, develops a photograph', async ({ page }) => {

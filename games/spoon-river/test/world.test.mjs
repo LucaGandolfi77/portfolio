@@ -121,10 +121,10 @@ test('photo films keep alpha and turn silver plates grey', () => {
   }
 });
 
-test('the service worker caches every module and model', () => {
+test('the service worker caches every module, model and texture', () => {
   const root = new URL('../', import.meta.url);
   const sw = fs.readFileSync(new URL('sw.js', root), 'utf8');
-  for (const dir of ['src', 'src/data', 'src/world', 'src/render', 'src/audio', 'src/ui', 'models']) {
-    for (const f of fs.readdirSync(new URL(dir, root))) if (/\.(js|glb)$/.test(f)) assert.ok(sw.includes(`'./${dir}/${f}'`), `${dir}/${f}`);
+  for (const dir of ['src', 'src/data', 'src/world', 'src/render', 'src/audio', 'src/ui', 'models', 'textures']) {
+    for (const f of fs.readdirSync(new URL(dir, root))) if (/\.(js|glb|webp)$/.test(f)) assert.ok(sw.includes(`'./${dir}/${f}'`), `${dir}/${f}`);
   }
 });

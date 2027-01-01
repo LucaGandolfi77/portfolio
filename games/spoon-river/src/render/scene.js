@@ -17,7 +17,7 @@ import {
   terrainHeight,
 } from '../world/layout.js';
 import { createWeather } from '../world/weather.js';
-import { loadAnimatedCharacter, loadLibrary } from './assets.js';
+import { loadAnimatedCharacter, loadLibrary, setMaterialTier } from './assets.js';
 import {
   ATMOSPHERES,
   batchStaticMeshes,
@@ -27,15 +27,18 @@ import {
   createGroundMist,
   createLiveAtmosphere,
   createSky,
-  makeGroundDetailTexture,
   prefersReducedMotion,
   QUALITY_PRESETS,
   resolveQuality,
 } from './atmosphere.js';
 import { createEpitaphs } from './epitaphs.js';
+import { film, toScene } from './film.js';
+import { createGroundMaterial } from './ground.js';
 import { createStoryThreads, createVigil } from './lights.js';
+import { canPost, createPost } from './post.js';
 import { createRiver } from './river.js';
-import { weatherize } from './surface.js';
+import { surface } from './surface.js';
+import { setTextureTier, textureMemory, texturesReady } from './textures.js';
 import { createWeatherFx } from './weather-fx.js';
 
 export async function createCemeteryScene(canvas, state, callbacks = {}) {
@@ -47,7 +50,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   motionQuery?.addEventListener?.('change', e => { reducedMotion = e.matches; });
 
-  const renderer = new T.WebGLRenderer({ canvas, antialias: tierKey !== 'low', powerPreference: 'high-performance' });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: tierKey !== 'low' && !canPost(), powerPreference: 'high-performance' });
   let pixelRatio = Math.min(window.devicePixelRatio || 1, tier.pixelCap);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -55,6 +58,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
+  renderer.info.autoReset = false; // one count per frame, shadows and effects included
+
+  // --- Developing the frame: multisampling, contact shadows, bloom and the film curve (Medium and High) ---
+  const post = createPost(renderer);
+  function applyFilm() {
+    post.setMode(tier.post);
+    setTextureTier(tierKey, renderer.capabilities.getMaxAnisotropy());
+    setMaterialTier(tierKey, { linear: post.active });
+  }
+  applyFilm();
 
   const scene = new T.Scene();
   const cycling = () => state.atmosphere === 'cycle';
@@ -142,16 +155,14 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   }
   applyEnvironment();
 
-  // --- Expanded Oak Hill Terrain with Vertex-Painted Gravel Avenues & Mossy Turf ---
+  // --- Expanded Oak Hill Terrain: turf and gravel, with the broad changes of tone painted in the vertices ---
   const terrainGeo = new T.PlaneGeometry(176, 176, 128, 128);
   terrainGeo.rotateX(-Math.PI * 0.5);
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
-  const grassA = new T.Color(0x273528);
-  const grassB = new T.Color(0x36412b);
-  const gravel = new T.Color(0x6e6454);
-  const plaza = new T.Color(0x787061);
-  const valley = new T.Color(0x1c2824);
+  const grassA = new T.Color(0xc9cfc0);
+  const grassB = new T.Color(0xf2ecd2);
+  const valley = new T.Color(0x8f9c94);
   const tmpCol = new T.Color();
 
   for (let i = 0; i < posAttr.count; i++) {
@@ -161,31 +172,27 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     const y = terrainHeight(x, z);
     posAttr.setY(i, y);
 
-    const pd = distanceToPath(x, z);
     const noise = (Math.sin(x * 0.27 + z * 0.23) + Math.cos(x * 0.16 - z * 0.31)) * 0.25 + 0.5;
     tmpCol.copy(grassA).lerp(grassB, noise);
-    if (z < -53) {
-      tmpCol.lerp(valley, Math.min(1, (-53 - z) / 16));
-    }
-    // Stone plaza circle around the Tiered Stone Fountain
-    const fDist = Math.hypot(x, z - 14);
-    if (fDist < 5.6) {
-      tmpCol.lerp(plaza, Math.min(1, (5.6 - fDist) / 2.2) * 0.85);
-    }
-    if (pd < 2.05 && z > -50.5 && z < 53) {
-      const pt = 1 - Math.max(0, (pd - 1.0) / 1.05);
-      tmpCol.lerp(gravel, pt * 0.85);
-    }
+    if (z < -53) tmpCol.lerp(valley, Math.min(1, (-53 - z) / 16));
     colors[i * 3] = tmpCol.r;
     colors[i * 3 + 1] = tmpCol.g;
     colors[i * 3 + 2] = tmpCol.b;
   }
   terrainGeo.setAttribute('color', new T.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
-  const groundDetail = makeGroundDetailTexture();
-  groundDetail.repeat.set(46, 46);
-  groundDetail.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const terrain = new T.Mesh(terrainGeo, weatherize(new T.MeshStandardMaterial({ vertexColors: true, map: groundDetail, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.4 }), { snow: 0.92 }));
+  const feet = [...MONUMENTS, ...BENCHES].map(m => ({ x: m.x, z: m.z, r: m.radius || 0.9 }));
+  for (const p of PROP_PLACEMENTS) if (p.radius) feet.push({ x: p.x, z: p.z, r: p.radius });
+  const terrain = new T.Mesh(terrainGeo, createGroundMaterial({
+    size: 176,
+    offsetZ: -6,
+    feet,
+    gravelAt(x, z) {
+      // the avenues, and the round plaza of the tiered fountain
+      const path = z > -50.5 && z < 53 ? (2.35 - distanceToPath(x, z)) / 1.3 : 0;
+      return Math.min(1, Math.max(0, path, (6.1 - Math.hypot(x, z - 14)) / 1.3));
+    },
+  }));
   terrain.receiveShadow = true;
   scene.add(terrain);
 
@@ -344,6 +351,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
 
   // --- Pool of 10 Blender-Rigged Animated Spirit Echoes occupying nearest unread tombs ---
   const spiritPool = [];
+  let spiritMat = null;
   for (let i = 0; i < 10; i++) {
     const sp = await loadAnimatedCharacter('spirit', { castShadow: false, receiveShadow: false, spiritOpacity: 0.85 });
     sp.root.scale.setScalar(0.74);
@@ -351,6 +359,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     sp.play('hover', { timeScale: 0.78 + Math.random() * 0.3 });
     scene.add(sp.root);
     spiritPool.push({ rig: sp, monumentId: null });
+    sp.root.traverse(o => { if (o.isMesh) spiritMat = o.material; });
   }
 
   // --- Place Animated Blender Ravens ---
@@ -389,6 +398,15 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     return { data: v, rig, home };
   });
 
+  /** Far figures cast no shadow (the shadow map ends before them) and, beyond `reach`, are not drawn at all. */
+  function thinOut(rig, distance, reach) {
+    rig.root.visible = distance < reach;
+    const near = distance < 34;
+    if (rig.near === near) return;
+    rig.near = near;
+    rig.root.traverse(o => { if (o.isMesh) o.castShadow = near && !o.material.userData.glow; });
+  }
+
   // --- Playable Chronicler (Walker) + Dynamic Brass Lantern Light ---
   const player = {
     x: SPAWN_POS.x,
@@ -421,11 +439,14 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   mist.setCount(tier.mist);
   const tallColliders = [];
   for (const m of MONUMENTS) tallColliders.push({ x: m.x, z: m.z, r: (m.radius || 1) * 0.55 });
+  const built = { gazebo: 2.9, stone_bridge: 3.4, hillside_chapel: 3.4, mausoleum: 3.2 };
+  const floors = PROP_PLACEMENTS.filter(p => built[p.type]).map(p => ({ x: p.x, z: p.z, r: built[p.type] }));
   const grass = createGrass(scene, {
     terrainHeight,
     distanceToPath,
     avoid: (x, z) => {
       if (Math.hypot(x, z - 14) < 5.8 || z < -52) return true;
+      for (const f of floors) if (Math.hypot(x - f.x, z - f.z) < f.r) return true;
       for (const c of tallColliders) {
         if (Math.abs(x - c.x) < c.r && Math.abs(z - c.z) < c.r) return true;
       }
@@ -640,6 +661,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     moteGeo.setDrawRange(0, moteBudget());
     weatherFx.setBudget(tier.drops, tier.puddles);
     epitaphs.setBudget(tier.epitaphs);
+    applyFilm();
     applyEnvironment();
   }
   let appliedQualityMode = state.quality;
@@ -848,8 +870,8 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       envSwapTimer -= clampedDt;
       if (envSwapTimer <= 0 && envKey !== phaseKey) { envKey = phaseKey; applyEnvironment(); }
     }
-    scene.background.copy(live.fog);
-    scene.fog.color.copy(live.fog);
+    film.uExposure.value = renderer.toneMappingExposure = live.exposure;
+    scene.fog.color.copy(toScene(scene.background.copy(live.fog)));
     scene.fog.density = live.fogDensity * (1 + w.rain * 0.4 + w.snow * 0.55);
     hemi.color.copy(live.hemiSky);
     hemi.groundColor.copy(live.hemiGround);
@@ -859,7 +881,6 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     moonLight.intensity = live.keyInt * (1 - w.cloud * 0.55);
     fillLight.color.copy(live.fillCol);
     fillLight.intensity = live.fillInt;
-    renderer.toneMappingExposure = live.exposure;
 
     // Keep shadow frustum centred near the player across the expanded hilltop
     moonLight.target.position.set(player.x, player.y, player.z);
@@ -959,7 +980,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     lanternLight.intensity = live.lanternInt * flicker;
     lanternHalo.position.copy(tmpVec);
     lanternHalo.scale.setScalar((0.5 + flicker * 0.08) * (0.7 + live.lanternInt * 0.06));
-    lanternHalo.material.opacity = Math.min(1, 0.35 + live.lanternInt * 0.1);
+    lanternHalo.material.opacity = Math.min(1, 0.35 + live.lanternInt * 0.1) * (post.active ? 0.5 : 1);
 
     // Refresh light & spirit pools periodically as player explores
     if (poolTimer >= 0.45) {
@@ -977,6 +998,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     for (const v of villagers) {
       const dx = player.x - v.data.x, dz = player.z - v.data.z;
       const d = Math.hypot(dx, dz);
+      thinOut(v.rig, d, 80);
       if (d > 45) continue;
       const talking = player.talkingId === v.data.id;
       const want = d < 5 || talking ? Math.atan2(dx, dz) : v.home;
@@ -993,7 +1015,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       }
     }
     // Lamp halos: brighter in the dark, fading with distance (they ignore fog, so fade by hand)
-    const haloStrength = Math.min(1, 0.25 + live.lanternInt * 0.12);
+    const haloStrength = Math.min(1, 0.25 + live.lanternInt * 0.12) * (post.active ? 0.5 : 1);
     for (const g of lampGlows) {
       const d = Math.hypot(g.src.x - camera.position.x, g.src.z - camera.position.z);
       const fade = Math.exp(-Math.pow(d * live.fogDensity * 0.9, 2));
@@ -1001,14 +1023,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
       g.sprite.visible = g.sprite.material.opacity > 0.02;
     }
 
+    if (spiritMat) spiritMat.opacity = 0.4 + dark * 0.45;   // faint by day, clear at night
     for (const sp of spiritPool) {
       if (sp.rig.root.visible) sp.rig.update(clampedDt);
     }
 
     for (const rv of ravens) {
-      rv.rig.update(clampedDt);
-      if (rv.cooldown > 0) rv.cooldown -= clampedDt;
       const d = Math.hypot(player.x - rv.x, player.z - rv.z);
+      thinOut(rv.rig, d, 55);
+      if (rv.rig.root.visible) rv.rig.update(clampedDt);
+      if (rv.cooldown > 0) rv.cooldown -= clampedDt;
       if (d < 5.5 && rv.cooldown <= 0 && !rv.rig.busy) {
         rv.rig.play('caw', { once: true });
         rv.cooldown = 14 + Math.random() * 10;
@@ -1139,11 +1163,16 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     storyThreads.update(clampedDt, dark, canvas.height, reducedMotion);
     distant.update(clampedDt, { reducedMotion });
     mist.update(clampedDt, player.x, player.z, { reducedMotion });
-    grass.update(elapsed, player.x, player.z, { reducedMotion, wind: w.wind, cover: w.cover });
+    grass.update(elapsed, player.x, player.z, { reducedMotion, wind: w.wind });
     flock.update(clampedDt, elapsed, camera.position, { reducedMotion });
 
+    surface.uTime.value = elapsed;
+    surface.uSway.value = reducedMotion ? 0 : Math.min(2.2, w.wind);
+    batched.update(camera.position, tier.lod);
+
     adaptResolution(dt);
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    post.render(scene, camera);
   }
 
   function resize() {
@@ -1156,6 +1185,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
   }
   window.addEventListener('resize', resize);
   resize();
+  await texturesReady();
 
   return {
     update,
@@ -1276,7 +1306,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
     get photoFigure() { return photo.figure; },
     /** Renders one frame and copies it to a 2D canvas at once (the GL buffer is not preserved). */
     capture() {
-      renderer.render(scene, camera);
+      post.render(scene, camera);
       const out = document.createElement('canvas');
       out.width = canvas.width;
       out.height = canvas.height;
@@ -1325,6 +1355,7 @@ export async function createCemeteryScene(canvas, state, callbacks = {}) {
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         tier: tierKey,
+        memory: { textures: textureMemory(), targets: post.memory },
         pixelRatio,
         batchedMeshes: batched.sourceCount,
         batches: batched.meshes.length,

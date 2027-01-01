@@ -4,6 +4,18 @@ All notable changes to **Spoon River: Voices on the Hill** are documented in thi
 
 ## [Unreleased]
 
+### Added
+- **Baked PBR textures.** Monuments, landmarks and props are sculpted in high poly and baked in Cycles onto light meshes: colour without shadows, normals, occlusion, roughness and metal. All maps are made by the scripts in `blender/`.
+- **Contact shadows, bloom and a linear film pipeline** with multisampled anti-aliasing. High uses all of them, Medium drops the SSAO, Low draws straight to the screen.
+- Real turf and gravel that crumble into each other, soil worn around the stones, denser grass with goldenrod and asters, stone grain up close.
+- Lighter stand-ins for distant monuments, lamps and fences.
+
+### Changed
+- All 12 monuments and 18 props rebuilt: feathered angels, ashlar masonry, slate roofs, braided Celtic crosses, fluted columns, weathering, moss and lichen.
+- Oaks, pines, willows and cypresses have leaves and bark instead of spheres and cones, and stir in the wind. The woods on the horizon have uneven crowns.
+- Tobias Crane, Mrs. Wren and Pip are resculpted at the level of the Chronicler, with their own faces, clothes and belongings. The raven has feathers, the spirits are veils of light without hard edges.
+- `scripts/build-models.mjs` finds Blender on Windows, can build a single part and checks the textures.
+
 ## [1.4.0] - 2026-12-22
 
 ### Changed

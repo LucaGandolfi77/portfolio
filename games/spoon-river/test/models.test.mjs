@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkBudgets, inspectGlb } from '../scripts/build-models.mjs';
+import { checkBudgets, checkTextures, inspectGlb } from '../scripts/build-models.mjs';
 import { MONUMENTS } from '../src/data/anthology.js';
 import { PROP_PLACEMENTS } from '../src/world/layout.js';
 
@@ -11,6 +11,10 @@ const modelsDir = fileURLToPath(new URL('../models/', import.meta.url));
 test('all Blender GLB models exist, pass budgets, and contain expected animations', () => {
   const { problems } = checkBudgets(modelsDir);
   assert.deepEqual(problems, []);
+});
+
+test('every baked and painted texture exists, is a WebP file and passes its budget', () => {
+  assert.deepEqual(checkTextures().problems, []);
 });
 
 test('every monument and prop model referenced in code exists in tombs.glb or props.glb', () => {

@@ -2,6 +2,7 @@
  * CPU cost is one uniform per frame whatever the quality tier.
  */
 import * as T from '../../vendor/three.js';
+import { film, FILM_GLSL } from './film.js';
 import { surface } from './surface.js';
 
 const BOX = { x: 28, y: 13, z: 28 };
@@ -33,6 +34,11 @@ const WRAP = /* glsl */`
   }
 `;
 
+// Drops are painted in the screen's own colours: bring them back to light when the frame is developed later
+const PAINT = /* glsl */`${FILM_GLSL}
+  vec3 paint(vec3 c) { return uLinear > 0.5 ? toScene(pow(c, vec3(2.2))) : c; }
+`;
+
 export function createWeatherFx(scene, { terrainHeight, paths, max }) {
   const shared = {
     uCam: { value: new T.Vector3() },
@@ -40,7 +46,7 @@ export function createWeatherFx(scene, { terrainHeight, paths, max }) {
     uColor: { value: new T.Color() },
   };
   const material = (vertexShader, fragmentShader) => new T.ShaderMaterial({
-    uniforms: { ...shared, uOffset: { value: new T.Vector3() }, uAlpha: { value: 0 }, uLean: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } },
+    uniforms: { ...film, ...shared, uOffset: { value: new T.Vector3() }, uAlpha: { value: 0 }, uLean: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } },
     vertexShader, fragmentShader, transparent: true, depthWrite: false, fog: false, toneMapped: false,
   });
 
@@ -50,9 +56,9 @@ export function createWeatherFx(scene, { terrainHeight, paths, max }) {
       vec3 p = wrapped(position, uOffset);
       p += vec3(uLean, 1.0, uLean * 0.3) * aEnd * 0.5;
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-    }`, /* glsl */`
+    }`, /* glsl */`${PAINT}
     uniform vec3 uColor; uniform float uAlpha; varying float vFade;
-    void main() { gl_FragColor = vec4(uColor, uAlpha * vFade); }`);
+    void main() { gl_FragColor = vec4(paint(uColor), uAlpha * vFade); }`);
   const rain = new T.LineSegments(dropGeometry(max, 2), rainMat);
 
   const snowMat = material(/* glsl */`${WRAP}
@@ -62,13 +68,13 @@ export function createWeatherFx(scene, { terrainHeight, paths, max }) {
       vec4 mv = viewMatrix * vec4(wrapped(position, uOffset + sway), 1.0);
       gl_PointSize = clamp((0.06 + position.y * 0.07) * uScale / -mv.z, 1.5, 18.0);
       gl_Position = projectionMatrix * mv;
-    }`, /* glsl */`
+    }`, /* glsl */`${PAINT}
     uniform vec3 uColor; uniform float uAlpha; varying float vFade;
     void main() {
       float d = length(gl_PointCoord - 0.5);
       // flakes stay lighter than a bright dawn or midday sky
       vec3 flake = mix(uColor, vec3(1.0), 0.85 * smoothstep(0.12, 0.45, uColor.g));
-      gl_FragColor = vec4(flake, uAlpha * vFade * (1.0 - smoothstep(0.2, 0.5, d)));
+      gl_FragColor = vec4(paint(flake), uAlpha * vFade * (1.0 - smoothstep(0.2, 0.5, d)));
     }`);
   const snow = new T.Points(dropGeometry(max, 1), snowMat);
   for (const o of [rain, snow]) {

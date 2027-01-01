@@ -1,8 +1,7 @@
 """Shared Blender 5.3 headless helpers for Spoon River: Voices on the Hill.
 
 Blender is Z-up and characters face -Y; glTF export converts to Three.js Y-up facing +Z.
-Face-corner color layer ("Col") carries per-part palette shading across four clean PBR
-materials: stone, foliage, metal, and glow (emissive lantern glass, candle flame, spirit core).
+Face-corner color layer ("Col") carries the painted palette of people and glowing parts.
 """
 import math
 import os
@@ -19,6 +18,10 @@ MAT_INDEX = {
     "metal": 2,
     "glow": 3,
     "leather": 4,
+    "skin": 5,
+    "hair": 6,
+    "feather": 7,
+    "wood": 8,
 }
 
 
@@ -54,30 +57,16 @@ def signed_volume(bm):
 
 
 def ensure_materials():
-    specs = {
-        "stone": dict(roughness=0.88, metallic=0.0, emit=0.0),
-        "cloth": dict(roughness=0.82, metallic=0.02, emit=0.0),
-        "metal": dict(roughness=0.38, metallic=0.78, emit=0.0),
-        "glow": dict(roughness=0.25, metallic=0.0, emit=1.6),
-        "leather": dict(roughness=0.5, metallic=0.0, emit=0.0),
-    }
+    """One slot per MAT_INDEX entry. finish_person() later bakes them into the character's own maps."""
     mats = []
-    for name in ("stone", "cloth", "metal", "glow", "leather"):
+    for name in MAT_INDEX:
         m = bpy.data.materials.get(name)
         if not m:
             m = bpy.data.materials.new(name)
             m.use_nodes = True
-            nodes = m.node_tree.nodes
-            attr = nodes.new("ShaderNodeVertexColor")
+            attr = m.node_tree.nodes.new("ShaderNodeVertexColor")
             attr.layer_name = "Col"
-            bsdf = nodes["Principled BSDF"]
-            spec = specs[name]
-            bsdf.inputs["Roughness"].default_value = spec["roughness"]
-            bsdf.inputs["Metallic"].default_value = spec["metallic"]
-            m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
-            if spec["emit"] > 0:
-                m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Emission Color"])
-                bsdf.inputs["Emission Strength"].default_value = spec["emit"]
+            m.node_tree.links.new(attr.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
         mats.append(m)
     return mats
 
@@ -353,8 +342,8 @@ def export(name, animations=False):
 
 
 def compact(path):
-    """Shrinks a GLB in place: byte normals, colours and bone weights instead of floats and shorts.
-    Normals need KHR_mesh_quantization, which three.js reads natively."""
+    """Shrinks a GLB in place: byte normals, colours and bone weights, short texture coordinates.
+    They need KHR_mesh_quantization, which three.js reads natively."""
     import json
     import struct
 
@@ -391,6 +380,10 @@ def compact(path):
                 q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1)
             arr = np.pad(q.astype("u1"), ((0, 0), (0, 4 - w)), constant_values=255 if w == 3 else 0)
             acc.update(componentType=5121, normalized=True, type="VEC4")
+            acc.pop("min", None), acc.pop("max", None)
+        elif name.startswith("TEXCOORD") and kind.kind == "f" and arr.min() >= 0 and arr.max() <= 1:
+            arr = np.rint(arr * 65535).astype("<u2")       # an atlas: 1/65536 of it is well under a texel
+            acc.update(componentType=5123, normalized=True)
             acc.pop("min", None), acc.pop("max", None)
         out += b"\0" * (-len(out) % 4)
         nv = {"buffer": 0, "byteOffset": len(out), "byteLength": arr.nbytes}
