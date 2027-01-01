@@ -130,9 +130,9 @@ export function buildFencePlacements() {
 /** Perched animated Blender ravens at key iconic landmarks */
 export const RAVEN_PLACEMENTS = [
   { x: -1.95, z: 44.0, yOffset: 3.16, rotY: 0.4 },
-  { x: 16.5, z: 36.5, yOffset: 0.78, rotY: -1.2 },
+  { x: 16.46, z: 36.32, yOffset: 1.08, rotY: -1.2 }, // on top of the half-lettered slab
   { x: 0.0, z: 14.0, yOffset: 2.84, rotY: 0.7 },
-  { x: -10.5, z: -39.5, yOffset: 0.0, rotY: 0.9, onMonument: 'george-gray', localPos: [0.55, 1.24, 0] },
+  { x: -10.5, z: -39.5, yOffset: 0.0, rotY: 0.9, onMonument: 'george-gray', localPos: [0.46, 0.925, 0.22] }, // on the marble, beside the bow
 ];
 
 /** Static collision circles (all 246 monuments + landmarks + benches + trees) */

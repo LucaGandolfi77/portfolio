@@ -1,6 +1,7 @@
-/* Loads Blender-exported GLB assets and sets up PBR vertex-color materials & AnimationMixers. */
+/* Loads Blender-exported GLB assets, dresses them in their baked PBR maps and sets up AnimationMixers. */
 import * as T from '../../vendor/three.js';
 import { weatherize } from './surface.js';
+import { texture } from './textures.js';
 
 const BASE = new URL('../../models/', import.meta.url).href;
 const loader = new T.GLTFLoader();
@@ -13,39 +14,102 @@ export function loadGlb(name) {
   return cache.get(name);
 }
 
-const MATERIALS = {
-  stone: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.02 }),
-  cloth: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 }),
-  leather: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.02 }),
-  metal: () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.78 }),
-  glow: () => new T.MeshBasicMaterial({ vertexColors: true }),
+/* Every library and every character shares one atlas: colour (or painted vertices for people), relief, and
+ * occlusion/roughness/metal. One material each, so stone, iron and brass are drawn together. */
+const registry = new Set(); // materials whose maps change with the quality tier
+const quality = { plain: false, glow: 1 };
+
+function applyTier(mat) {
+  const { maps } = mat.userData;
+  const plain = quality.plain;
+  if (maps?.normal) mat.normalMap = plain ? null : maps.normal();
+  // soft leaf edges need multisampling; drawn straight to the screen they would let the page shine through
+  if (mat.userData.leafy) mat.alphaToCoverage = !plain;
+  if (mat.userData.glow) mat.color.setScalar(quality.glow);
+  if (mat.userData.plain !== plain) {
+    mat.userData.plain = plain;
+    mat.needsUpdate = true;
+  }
+}
+
+/** plain: no relief maps (Low). glow: how far beyond white the flames shine, when bloom can use it. */
+export function setMaterialTier(tierKey, { linear }) {
+  quality.plain = tierKey === 'low';
+  quality.glow = linear ? 2.4 : 1;
+  for (const m of registry) applyTier(m);
+}
+
+export function register(mat) {
+  registry.add(mat);
+  applyTier(mat);
+  return mat;
+}
+
+/** A material cut out of the foliage sheet. */
+export function leafy(mat) {
+  mat.userData.leafy = true;
+  return register(mat);
+}
+
+function atlasMaterial(name, { people = false, rim = 0 } = {}) {
+  const opts = { aniso: 4 };
+  const orm = texture(`${name}_orm`, opts);
+  const mat = new T.MeshStandardMaterial({ roughness: 1, metalness: 1, aoMap: orm, roughnessMap: orm, metalnessMap: orm, vertexColors: people });
+  if (!people) mat.map = texture(`${name}_color`, { ...opts, srgb: true });
+  if (people) mat.aoMapIntensity = 0.7;
+  mat.userData.maps = { normal: () => texture(`${name}_normal`, opts) };
+  return register(weatherize(mat, { snow: people ? 0.7 : 1, rim, grain: !people, cavity: people ? 0.1 : 0.45 }));
+}
+
+const SPECIAL = {
+  glow: () => {
+    const mat = new T.MeshBasicMaterial({ vertexColors: true });
+    mat.userData.glow = true;
+    return register(mat);
+  },
+  foliage: () => leafy(weatherize(new T.MeshLambertMaterial({
+    vertexColors: true, side: T.DoubleSide, alphaTest: 0.42, alphaToCoverage: true,
+    map: texture('foliage_color', { srgb: true, aniso: 4 }), alphaMap: texture('foliage_alpha', { aniso: 4 }),
+  }), { snow: 0.8, lit: false, sway: true })),
+  bark: () => {
+    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: texture('bark_color', { srgb: true, repeat: true, aniso: 4 }) });
+    mat.userData.maps = { normal: () => texture('bark_normal', { repeat: true, aniso: 4 }) };
+    return register(weatherize(mat, { snow: 0.9 }));
+  },
 };
 
 const sharedMats = {};
-function getMat(name, rim = 0) {
-  const base = MATERIALS[name] ? name : 'stone';
-  const key = rim ? `${base}-rim` : base;
-  if (!sharedMats[key]) {
-    sharedMats[key] = MATERIALS[base]();
-    if (base !== 'glow') weatherize(sharedMats[key], { snow: base === 'stone' ? 1 : 0.7, rim });
-  }
+export function getMaterial(name, { people = false, rim = 0 } = {}) {
+  const key = rim ? `${name}-rim` : name;
+  sharedMats[key] ??= SPECIAL[name] ? SPECIAL[name]() : atlasMaterial(name, { people, rim });
   return sharedMats[key];
 }
 
-export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null, rim = 0 } = {}) {
+let ghost;
+/** Light without a surface: it thins out towards its own edges, so no outline is ever seen. */
+function spiritMaterial(opacity) {
+  if (ghost) return ghost;
+  ghost = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending });
+  ghost.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vFacing;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vFacing = abs(normalize(transformedNormal).z);');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFacing;')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.05, 0.95, vFacing);\n#include <opaque_fragment>');
+  };
+  ghost.customProgramCacheKey = () => 'spoon-spirit';
+  return ghost;
+}
+
+export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null, rim = 0, people = false } = {}) {
   root.traverse(obj => {
     if (!obj.isMesh) return;
-    const matName = obj.material?.name || 'stone';
+    const matName = obj.material?.name || 'glow';
     if (spiritOpacity !== null && matName === 'glow') {
-      obj.material = new T.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: spiritOpacity,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      });
+      obj.material = spiritMaterial(spiritOpacity);
     } else {
-      obj.material = getMat(matName, rim);
+      obj.material = getMaterial(matName, { people, rim });
     }
     const isGlow = matName === 'glow';
     obj.castShadow = castShadow && !isGlow;
@@ -61,7 +125,7 @@ export function dressMaterials(root, { castShadow = true, receiveShadow = true, 
 export async function loadAnimatedCharacter(name, opts = {}) {
   const gltf = await loadGlb(name);
   const root = T.cloneSkinned(gltf.scene);
-  dressMaterials(root, opts);
+  dressMaterials(root, { people: true, ...opts });
 
   const mixer = new T.AnimationMixer(root);
   const actions = {};
@@ -135,12 +199,23 @@ export async function loadLibrary(name) {
     dressMaterials(child);
     templates[child.name] = child;
   }
+  // A model with a distant stand-in is switched by distance (see batchStaticMeshes)
+  for (const [key, far] of Object.entries(templates)) {
+    if (!key.endsWith('__far')) continue;
+    const near = templates[key.slice(0, -5)];
+    near.traverse(o => { if (o.isMesh && o.material !== sharedMats.glow) o.userData.lod = 'near'; });
+    far.traverse(o => { if (o.isMesh) { o.userData.lod = 'far'; o.visible = o.material !== sharedMats.glow; } });
+  }
   return {
-    names: Object.keys(templates),
+    names: Object.keys(templates).filter(n => !n.endsWith('__far')),
     clone(nodeName) {
       const tpl = templates[nodeName];
       if (!tpl) return null;
-      return tpl.clone(true);
+      const far = templates[`${nodeName}__far`];
+      if (!far) return tpl.clone(true);
+      const pair = new T.Group();
+      pair.add(tpl.clone(true), far.clone(true));
+      return pair;
     },
   };
 }

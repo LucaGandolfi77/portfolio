@@ -1,7 +1,8 @@
 """Builds walker.glb: the 1915 Chronicler, lantern-bearer of Oak Hill.
 
 Every large form is one continuous lofted surface with blended bone weights, so cloth bends
-instead of hinging. Shading detail (folds, hems, soft occlusion, blush) is baked in vertex colour.
+instead of hinging. Colour is painted on the vertices; weave, leather grain, strands of
+hair, occlusion and polish are baked into the character's own maps (kit.finish_person).
 Characters face -Y, Z is up. Positive rx leans the spine forward, swings limbs back, bends knees.
 """
 import math
@@ -12,6 +13,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
+from kit import finish_person  # noqa: E402
 from common import MAT_INDEX, Piece, TAU, action, armature, compact, export, out_dir, reset, rgb, rot  # noqa: E402
 
 BONES = [
@@ -99,9 +101,12 @@ def at_z(rows, z):
 class Sculpt(Piece):
     """Adds gridded surfaces whose colour and weights are functions of the surface."""
 
-    def grid(self, rows, colour, weight, mat="cloth", closed=True, cap0=False, cap1=False, flip=None):
+    look = "cloth"           # the surface of whatever does not name its own
+
+    def grid(self, rows, colour, weight, mat=None, closed=True, cap0=False, cap1=False, flip=None):
         """rows[i][j] points. colour(i, j, p) -> rgb or hex, weight(i, j, p) -> {bone: w} or a bone name."""
         layer = self.deform
+        mat = mat or self.look
         vs, cs = [], {}
         for i, row in enumerate(rows):
             line = []
@@ -154,7 +159,7 @@ class Sculpt(Piece):
             for loop in nf.loops:
                 loop[self.col] = cs[loop.vert]
 
-    def sweep(self, path, radius, colour, weight, seg=12, sub=4, flat=1.0, side=None, mat="cloth", caps=True, wave=None):
+    def sweep(self, path, radius, colour, weight, seg=12, sub=4, flat=1.0, side=None, mat=None, caps=True, wave=None):
         """Tube along a smooth path. radius: list matching path. flat squashes across `side`."""
         steps = (len(path) - 1) * sub + 1
         ctrl = [(*p, r) for p, r in zip(path, radius)]
@@ -353,7 +358,7 @@ def build_coat(p):
         p.box(buckle + Vector((dx, 0, dz)), (sx, 0.008, sz), BRASS, bevel=0.002, smooth=True, mat="metal", bone="spine")
 
     # open front: shirt, waistcoat, tie, then lapels over them
-    def patch(edge, z0, z1, off, col, nu=8, nv=14, mat="cloth"):
+    def patch(edge, z0, z1, off, col, nu=8, nv=14, mat=None):
         rows = []
         for i in range(nv + 1):
             z = z0 + (z1 - z0) * i / nv
@@ -402,7 +407,9 @@ def build_coat(p):
     p.grid(rows, lambda i, j, q: mix(COAT_DK, COAT_HI, (0.45, 0.7, 0.9, 0.5, 0.1, 0.0)[i]), {"spine": 0.8, "head": 0.2}, closed=False)
 
 
-def build_sleeves(p):
+def build_sleeves(p, gloves=True, notebook=True, pole=False):
+    palm, palm_dk, palm_mat = (LEATHER, LEATHER_DK, "leather") if gloves else (SKIN, SKIN_DK, "skin")
+
     for s, n, wrist in ((1, "L", Vector((0.26, -0.05, 0.80))), (-1, "R", Vector((-0.26, -0.08, 0.80)))):
         arm, fore = f"arm.{n}", f"forearm.{n}"
         sh, el = Vector((s * 0.185, 0, 1.31)), Vector((s * 0.235, 0.005, 1.05))
@@ -436,19 +443,32 @@ def build_sleeves(p):
 
         # fingerless gloves over real hands
         def finger(pts, r=0.0092, tip=SKIN):
-            p.sweep(pts, [r * 1.08, r * 1.04, r, r * 0.72][:len(pts)], lambda t, an, q: mix(LEATHER_DK, tip, smooth(0.30, 0.36, t)), fore, seg=7, sub=2)
+            p.sweep(pts, [r * 1.08, r * 1.04, r, r * 0.72][:len(pts)], lambda t, an, q: mix(palm_dk if gloves else SKIN, tip, smooth(0.30, 0.36, t)), fore, seg=7, sub=2, mat="skin")
 
         if n == "R":
             h = Vector((-0.26, -0.098, 0.788))
             p.sweep([tuple(b), (-0.260, -0.090, 0.800), tuple(h), (-0.260, -0.112, 0.776)], [0.030, 0.034, 0.037, 0.026],
-                    lambda t, an, q: shade(LEATHER, 0.8 + 0.2 * t), fore, seg=12, sub=2, flat=0.62, side=(1, 0, 0), mat="leather")
+                    lambda t, an, q: shade(palm, 0.8 + 0.2 * t), fore, seg=12, sub=2, flat=0.62, side=(0, 1, 0) if pole else (1, 0, 0), mat=palm_mat)
+            if pole:             # closed round a shaft that crosses the palm
+                for k in range(4):
+                    y = -0.112 + k * 0.0175
+                    finger([(-0.278, y, 0.772), (-0.286, y, 0.748), (-0.264, y, 0.726), (-0.244, y, 0.738)])
+                finger([(-0.244, -0.100, 0.782), (-0.234, -0.118, 0.764), (-0.240, -0.124, 0.744), (-0.256, -0.122, 0.732)], 0.0105)
+                continue
             for k in range(4):   # closed round the bail of the lantern
                 x = -0.26 + (k - 1.5) * 0.0172
                 finger([(x, -0.118, 0.794), (x, -0.139, 0.780), (x, -0.131, 0.757), (x, -0.113, 0.760)])
             finger([(-0.236, -0.090, 0.782), (-0.232, -0.106, 0.762), (-0.243, -0.122, 0.752), (-0.255, -0.128, 0.755)], 0.0105)
         else:
             p.sweep([tuple(b), (0.262, -0.056, 0.782), (0.263, -0.062, 0.752), (0.263, -0.066, 0.728)], [0.030, 0.037, 0.039, 0.030],
-                    lambda t, an, q: shade(LEATHER, 0.8 + 0.2 * t), fore, seg=12, sub=2, flat=0.5, side=(0, 1, 0), mat="leather")
+                    lambda t, an, q: shade(palm, 0.8 + 0.2 * t), fore, seg=12, sub=2, flat=0.5, side=(0, 1, 0), mat=palm_mat)
+            if not notebook:     # an open, resting hand
+                for k in range(4):
+                    y, r = -0.036 - k * 0.0185, (0.0080, 0.0090, 0.0094, 0.0088)[k]
+                    d = (0.006, 0.0, -0.004, 0.002)[k]
+                    finger([(0.265, y, 0.738), (0.262, y - 0.004, 0.706 + d), (0.254, y - 0.008, 0.678 + d), (0.243, y - 0.010, 0.658 + d)], r)
+                finger([(0.256, -0.090, 0.772), (0.248, -0.108, 0.750), (0.243, -0.112, 0.728), (0.240, -0.110, 0.712)], 0.0100)
+                continue
             for k in range(4):   # curled under a pocket notebook
                 y = -0.036 - k * 0.0185
                 finger([(0.266, y, 0.736), (0.262, y - 0.002, 0.706), (0.246, y - 0.003, 0.692), (0.232, y - 0.003, 0.704)])
@@ -553,6 +573,8 @@ def build_lantern(p):
 
 
 HC = Vector((0, -0.004, 1.545))     # centre of the skull
+# The same head makes every neighbour: how broad the jaw is, how long the nose, how deep the years.
+FACE = {"jaw": 1.0, "nose": 1.0, "cheek": 1.0, "chin": 1.0, "age": 0.0, "lips": 1.0}
 
 
 def head_point(a, e, off=0.0):
@@ -562,21 +584,23 @@ def head_point(a, e, off=0.0):
     front = smooth(0.15, 0.9, -y)
     low = smooth(0.05, -0.85, z)
     px, py, pz = x * 0.104, y * 0.114, z * (0.136 if z > 0 else 0.134)
-    px *= 1 - 0.25 * low
+    px *= 1 - 0.25 * low / FACE["jaw"]
     py *= 1 - 0.10 * low * (y > 0)
     py += 0.012 * smooth(-0.2, -1.0, z) * smooth(0.6, -0.4, y) * -1
     # cheeks, brow ridge, sockets, nose, mouth, chin (metres, on the front of the face)
     d = 0.0
-    d += 0.0055 * gauss(abs(px), 0.050, 0.024) * gauss(pz, -0.034, 0.026)
+    d += 0.0055 * FACE["cheek"] * gauss(abs(px), 0.050, 0.024) * gauss(pz, -0.034, 0.026)
     d += 0.0035 * gauss(pz, 0.030, 0.013) * gauss(abs(px), 0.036, 0.030)
     d -= 0.0075 * gauss(abs(px), 0.040, 0.019) * gauss(pz, 0.004, 0.015)
     lz = pz - 7 * px * px      # corners of the mouth lift a little
     ridge = smooth(0.030, -0.030, pz) * smooth(-0.047, -0.037, pz)
-    d += (0.005 + 0.0155 * ridge) * gauss(px, 0, 0.0085 + 0.006 * ridge) * smooth(0.034, 0.015, pz) * smooth(-0.050, -0.036, pz)
+    d += (0.005 + 0.0155 * ridge) * FACE["nose"] * gauss(px, 0, 0.0085 + 0.006 * ridge) * smooth(0.034, 0.015, pz) * smooth(-0.050, -0.036, pz)
     d += 0.006 * gauss(abs(px), 0.0125, 0.007) * gauss(pz, -0.034, 0.007)
-    d += 0.0036 * gauss(px, 0, 0.020) * (gauss(lz, -0.063, 0.0055) + 1.15 * gauss(lz, -0.075, 0.006))
+    d += 0.0036 * FACE["lips"] * gauss(px, 0, 0.020) * (gauss(lz, -0.063, 0.0055) + 1.15 * gauss(lz, -0.075, 0.006))
     d -= 0.0035 * gauss(px, 0, 0.022) * gauss(lz, -0.0690, 0.0028)
-    d += 0.008 * gauss(px, 0, 0.026) * gauss(pz, -0.108, 0.017)
+    d += 0.008 * FACE["chin"] * gauss(px, 0, 0.026) * gauss(pz, -0.108, 0.017)
+    # folds from the nose to the corners of the mouth, hollow cheeks
+    d -= 0.0040 * FACE["age"] * (gauss(abs(px), 0.026 + 0.35 * max(0, -0.040 - pz), 0.0045) * gauss(pz, -0.056, 0.016) + 0.8 * gauss(abs(px), 0.058, 0.016) * gauss(pz, -0.066, 0.022))
     py -= d * front
     n = Vector((x / 0.104, y / 0.114, z / 0.135)).normalized()
     return HC + Vector((px, py, pz)) + n * off
@@ -814,12 +838,12 @@ def build_walker():
     reset()
     rig = armature("walker_rig", BONES)
     p = Sculpt("walker", default_mat="cloth")
+    looks = {"build_head": "skin", "build_hair": "hair"}
     for part in (build_legs, build_coat, build_sleeves, build_scarf, build_satchel, build_lantern, build_head, build_hair, build_hat):
-        before = len(p.bm.verts)
+        p.look = p.default_mat = looks.get(part.__name__, "cloth")
         part(p)
-        print("WALKER verts", part.__name__, len(p.bm.verts) - before)
     obj = p.build(parent=rig)
-    print("WALKER verts", len(obj.data.vertices), "tris", sum(len(f.vertices) - 2 for f in obj.data.polygons))
+    finish_person(obj, "walker", 1024)
     animate(rig)
     export("walker.glb", animations=True)
     compact(os.path.join(out_dir(), "walker.glb"))

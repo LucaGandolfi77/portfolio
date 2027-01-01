@@ -27,28 +27,42 @@ Walk with a glowing brass lantern through Oak Hill Cemetery overlooking the Spoo
 - **7 Interwoven Narrative Threads**: Follow glowing spirit motes between connected residents (Ollie & Fletcher McGee, Minerva Jones & the Meyerses, Hamilton Greene & Elsa Wertman, Trainor & the Pantiers, Chase Henry & Judge Somers, and more).
 
 ## Blender 3D Pipeline
-All 3D models and skeletal animations are generated reproducibly using headless **Blender**:
+All 3D models, animations and texture maps are generated reproducibly using headless **Blender** (5.3, Cycles on the CPU). Nothing is downloaded: every surface is modelled, painted or baked by the scripts in `blender/`.
 
 ```bash
-node games/spoon-river/scripts/build-models.mjs
+node games/spoon-river/scripts/build-models.mjs            # everything, about 20 minutes of bakes
+node games/spoon-river/scripts/build-models.mjs villagers  # one part: walker, characters, villagers, textures, cemetery
 ```
 
-- `models/walker.glb` — 16-bone 1915 lantern-bearer, sculpted from continuous lofted surfaces in `blender/build_walker.py`, with `idle`, `walk`, `read`, `bow` and `sit` animations (with a dynamic Three.js point light tracked to the `lantern` bone).
-- `models/sexton.glb`, `models/widow.glb`, `models/boy.glb` — the three townspeople.
-- `models/spirit.glb` — 3-bone rigged spectral wisp with `hover` and `rise` animations.
-- `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw` animations.
-- `models/tombs.glb` — 10 bespoke monument meshes.
-- `models/props.glb` — Autumn oaks, whispering pines, weeping willows, cypresses, vintage lamp posts, wrought-iron fences, benches, stonecutter's workbench, wild weeds, and vigil candle offerings.
+**High poly to low poly.** Each monument and prop is one function in `blender/build_cemetery.py` that runs twice: once as a dense sculpt (feathers, braids, courses of stone, chipped edges; up to 230,000 triangles) and once as the light mesh the game draws (a few hundred to 3,000). `blender/kit.py` unwraps the light meshes at an even texel density into one atlas per library and bakes the sculpt onto them: colour without shadows, normals, and a packed map of occlusion, roughness and metal. `blender/sculpts.py` holds the shared ornaments.
 
-## Graphics & Depth (1.2.0)
-All of this is procedural in `src/render/atmosphere.js`, with no extra downloads:
+- `models/tombs.glb` — 12 bespoke monument meshes; `models/props.glb` — oaks, pines, willows, cypresses, lamp posts, fences, benches, landmarks, weeds and candles. The most repeated ones also carry a lighter `<name>__far` stand-in.
+- `models/walker.glb` — 16-bone 1915 lantern-bearer, sculpted from continuous lofted surfaces in `blender/build_walker.py`, with `idle`, `walk`, `read`, `bow` and `sit` animations (with a dynamic Three.js point light tracked to the `lantern` bone).
+- `models/sexton.glb`, `models/widow.glb`, `models/boy.glb` — the three townspeople, tailored on the same body by `blender/build_villagers.py`, with `idle` and `talk`.
+- `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw`; `models/spirit.glb` — 3-bone spectral wisp with `hover` and `rise`.
+- People and raven keep their colours on the vertices and bake only weave, leather grain, strands, occlusion and polish.
+- `textures/` — the atlases above, plus tiling turf, gravel, bark and stone grain, and the foliage sheet, from `blender/build_textures.py`.
+
+## Graphics & Depth
+- **Materials** (`src/render/assets.js`, `surface.js`, `ground.js`): metal/roughness PBR from the baked maps, a world-space stone grain finer than the atlas, turf and gravel blended by the height of their blades and pebbles, and one shared rule for rain and snow.
+- **Developing the frame** (`src/render/post.js`, `film.js`): the scene is drawn in linear light with multisampling; then contact shadows (SSAO), bloom that gathers only what is brighter than white (flames, lamp glass, windows, sun and moon), and the ACES film curve. Skies and fog pass through the inverse curve, so they keep their painted colours.
 - Gradient sky dome with afterglow, moon or rising sun, stars and shooting stars; a baked sky environment light per atmosphere.
 - Layered distance with its own aerial perspective: far ridges, a treeline ring, and an original prairie town across the river with lit windows.
-- Low ground mist, wind-swayed grass tufts, turf grain, glow halos on lamps and candles, a camera-side fill light, bird flocks.
-- Static meshes are merged per material and chunk at load to cut draw calls.
-- **Quality**: the settings panel offers Auto / High / Medium / Low. Auto picks a tier from the device and adapts the resolution to the frame rate.
-- `prefers-reduced-motion` calms flicker, wind, mist, camera easing and sky events.
-- Append `?debug` to the URL to expose `window.__spoonRiver.getRenderInfo()` (draw calls, triangles, tier) for testing.
+- Low ground mist, wind-swayed grass, flowers and foliage, soft halos on lamps and candles, a camera-side fill light, bird flocks.
+- Static meshes are merged per material and chunk at load to cut draw calls; distant chunks switch to the lighter models.
+- `prefers-reduced-motion` calms flicker, wind, leaves, mist, camera easing and sky events.
+- Append `?debug` to the URL to expose `window.__spoonRiver.getRenderInfo()` (draw calls, triangles, texture memory, tier) for testing.
+
+**Quality**: the settings panel offers Auto / High / Medium / Low. Auto picks a tier from the device and adapts the resolution to the frame rate. One set of files serves all tiers; `src/render/textures.js` scales them before they reach the graphics memory.
+
+| | High | Medium (phones) | Low |
+| --- | --- | --- | --- |
+| Texture size (2048 files) | 2048 | 1024 | 512 |
+| Normal maps, stone grain | yes | yes | no |
+| Anti-aliasing | MSAA 4× | MSAA 2× | none |
+| Bloom and linear film | yes | yes | no |
+| SSAO | yes | baked occlusion only | baked occlusion only |
+| Grass tufts | 5,200 | 2,400 | 700 |
 
 ## The Living Hill (1.3.0)
 - `src/world/clock.js`, `weather.js` and `vigil.js` hold the rules for hours, weather and candles, free of rendering and covered by `test/world.test.mjs`.

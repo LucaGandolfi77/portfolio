@@ -3,12 +3,14 @@
  */
 import * as T from '../../vendor/three.js';
 import { makeMistTexture } from './atmosphere.js';
+import { film, FILM_GLSL, toScene } from './film.js';
 
 const WATER_Y = -4.6;
 const WATER_Z = -78;
 
 export function createRiver(scene, glowTex, live) {
   const uniforms = {
+    ...film,
     uTime: { value: 0 }, uWind: { value: 1 }, uCloud: { value: 0 }, uDensity: { value: 0.01 }, uGlint: { value: 1 },
     uZenith: { value: live.zenith }, uHorizon: { value: live.horizon }, uDeep: { value: live.riverCol },
     uFog: { value: live.fog }, uDisc: { value: live.discDir }, uDiscCol: { value: live.discCol },
@@ -26,6 +28,7 @@ export function createRiver(scene, glowTex, live) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
+      ${FILM_GLSL}
       uniform float uTime, uWind, uCloud, uDensity, uGlint, uLampX, uLamp;
       uniform vec3 uZenith, uHorizon, uDeep, uFog, uDisc, uDiscCol;
       varying vec3 vWorld;
@@ -54,7 +57,7 @@ export function createRiver(scene, glowTex, live) {
         float lamp = exp(-pow((vWorld.x - uLampX + slope.x * 0.5) * 0.9, 2.0)) * smoothstep(-79.0, -74.0, vWorld.z) * (1.0 - smoothstep(-70.0, -61.0, vWorld.z));
         col += vec3(1.0, 0.66, 0.28) * lamp * uLamp * (0.6 + 0.4 * slope.y);
         float f = 1.0 - exp(-pow(uDensity * dist * 0.8, 2.0));
-        gl_FragColor = vec4(mix(col, uFog, clamp(f, 0.0, 0.92)), 1.0);
+        gl_FragColor = vec4(toScene(mix(col, uFog, clamp(f, 0.0, 0.92))), 1.0);
         #include <colorspace_fragment>
       }`,
   }));
@@ -139,6 +142,7 @@ export function createRiver(scene, glowTex, live) {
 
       mistMat.opacity = Math.min(0.5, 0.06 + live.mist * 1.1);
       mistMat.color.copy(live.fog).lerp(live.horizon, 0.6).offsetHSL(0, -0.05, 0.08);
+      toScene(mistMat.color);
       for (const w of wisps) {
         w.x += drift * 0.35 * wind;
         if (w.x > 125) w.x = -125;

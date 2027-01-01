@@ -1,4 +1,4 @@
-/* Spoon River — sky, aerial perspective and depth layers (procedural, no extra downloads).
+/* Spoon River — sky, aerial perspective and depth layers (procedural).
  *
  * - Gradient sky dome that follows the camera (zenith / horizon / afterglow), moon or rising sun disc, stars.
  * - Layered distant scenery with its own soft fog and valley haze: treeline ring, an original
@@ -8,6 +8,10 @@
  * - Static batching helper that merges cloned GLB meshes per material and spatial chunk.
  */
 import * as T from '../../vendor/three.js';
+import { film, FILM_GLSL } from './film.js';
+import { weatherize } from './surface.js';
+import { leafy } from './assets.js';
+import { texture } from './textures.js';
 
 /* --------------------------------------------------------------------------------------------
  * Atmospheres
@@ -111,9 +115,9 @@ export function createLiveAtmosphere(initialKey) {
  * Quality tiers & motion preferences
  * ------------------------------------------------------------------------------------------ */
 export const QUALITY_PRESETS = {
-  high: { pixelCap: 2, shadows: true, shadowSize: 2048, shadowBound: 30, grass: 2400, mist: 14, leaves: 110, motes: 120, lights: 6, env: true, sky: true, drops: 2600, puddles: 60, epitaphs: 12 },
-  medium: { pixelCap: 1.5, shadows: true, shadowSize: 1024, shadowBound: 26, grass: 1100, mist: 8, leaves: 70, motes: 80, lights: 4, env: true, sky: true, drops: 1400, puddles: 36, epitaphs: 8 },
-  low: { pixelCap: 1, shadows: false, shadowSize: 512, shadowBound: 24, grass: 0, mist: 4, leaves: 36, motes: 46, lights: 3, env: false, sky: false, drops: 600, puddles: 14, epitaphs: 5 },
+  high: { pixelCap: 2, shadows: true, shadowSize: 2048, shadowBound: 30, grass: 5200, lod: 30, post: { samples: 4, ao: true, bloom: 0.55 }, mist: 14, leaves: 110, motes: 120, lights: 6, env: true, sky: true, drops: 2600, puddles: 60, epitaphs: 12 },
+  medium: { pixelCap: 1.5, shadows: true, shadowSize: 1024, shadowBound: 26, grass: 2400, lod: 20, post: { samples: 2, ao: false, bloom: 0.5 }, mist: 8, leaves: 70, motes: 80, lights: 4, env: true, sky: true, drops: 1400, puddles: 36, epitaphs: 8 },
+  low: { pixelCap: 1, shadows: false, shadowSize: 512, shadowBound: 24, grass: 700, lod: 10, post: null, mist: 4, leaves: 36, motes: 46, lights: 3, env: false, sky: false, drops: 600, puddles: 14, epitaphs: 5 },
 };
 
 export function detectQualityTier() {
@@ -158,32 +162,6 @@ function seeded(seed) {
   };
 }
 
-/** Turf and gravel grain, multiplied over the terrain's vertex colours. */
-export function makeGroundDetailTexture() {
-  return canvasTex(256, (ctx, n) => {
-    const rnd = seeded(91);
-    ctx.fillStyle = '#c8c8c8';
-    ctx.fillRect(0, 0, n, n);
-    for (let i = 0; i < 2600; i++) {
-      const v = 150 + Math.floor(rnd() * 105);
-      ctx.fillStyle = `rgba(${v},${v},${v},${0.18 + rnd() * 0.3})`;
-      const x = rnd() * n, y = rnd() * n;
-      ctx.fillRect(x, y, 1 + rnd() * 2.4, 1 + rnd() * 2.4);
-    }
-    // short blade strokes
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 900; i++) {
-      const v = 120 + Math.floor(rnd() * 110);
-      ctx.strokeStyle = `rgba(${v},${v + 8},${v},0.35)`;
-      const x = rnd() * n, y = rnd() * n;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 4);
-      ctx.stroke();
-    }
-  }, { repeat: true });
-}
-
 export function makeMistTexture() {
   return canvasTex(128, (ctx, n) => {
     const rnd = seeded(7);
@@ -206,26 +184,6 @@ export function makeMistTexture() {
   });
 }
 
-function makeGrassTexture() {
-  return canvasTex(64, (ctx, n) => {
-    const rnd = seeded(23);
-    ctx.clearRect(0, 0, n, n);
-    for (let i = 0; i < 16; i++) {
-      const x = 6 + rnd() * (n - 12);
-      const h = n * (0.45 + rnd() * 0.55);
-      const lean = (rnd() - 0.5) * 14;
-      const v = 170 + Math.floor(rnd() * 85);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.beginPath();
-      ctx.moveTo(x - 2.2, n);
-      ctx.quadraticCurveTo(x + lean * 0.3, n - h * 0.6, x + lean, n - h);
-      ctx.quadraticCurveTo(x + lean * 0.4, n - h * 0.55, x + 2.2, n);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }, { srgb: true });
-}
-
 /* --------------------------------------------------------------------------------------------
  * Sky dome, celestial disc and stars (follow the camera)
  * ------------------------------------------------------------------------------------------ */
@@ -238,6 +196,7 @@ const SKY_VERT = /* glsl */`
   }
 `;
 const SKY_FRAG = /* glsl */`
+  ${FILM_GLSL}
   uniform vec3 uZenith;
   uniform vec3 uHorizon;
   uniform vec3 uGlowCol;
@@ -252,7 +211,7 @@ const SKY_FRAG = /* glsl */`
     float g = max(dot(d, normalize(uGlowDir)), 0.0);
     float band = exp(-abs(h - 0.02) * 10.0);
     col += uGlowCol * uGlowStr * (pow(g, 6.0) * 0.55 + pow(g, 2.0) * band * 0.55 + band * 0.08);
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(toScene(col), 1.0);
     #include <colorspace_fragment>
   }
 `;
@@ -263,6 +222,7 @@ export function createSky(scene, glowTex, live) {
   scene.add(group);
 
   const uniforms = {
+    ...film,
     uZenith: { value: live.zenith.clone() },
     uHorizon: { value: live.horizon.clone() },
     uGlowCol: { value: live.glowCol.clone() },
@@ -344,10 +304,12 @@ export function createSky(scene, glowTex, live) {
     disc.position.copy(tmp).multiplyScalar(400);
     disc.lookAt(0, 0, 0);
     disc.scale.setScalar(live.discSize);
-    discMat.color.copy(live.discCol);
+    // with bloom the disc is a light, not a painted circle, and needs less of a painted halo
+    const linear = film.uLinear.value > 0.5;
+    discMat.color.copy(live.discCol).multiplyScalar(linear ? 2.6 : 1);
     discGlow.position.copy(tmp).multiplyScalar(395);
     discGlow.scale.setScalar(110 * live.discSize);
-    discGlowMat.opacity = live.discGlow * (1 - cloud * 0.6);
+    discGlowMat.opacity = live.discGlow * (1 - cloud * 0.6) * (linear ? 0.5 : 1);
     disc.visible = live.discGlow > 0.03 && cloud < 0.8;
     discGlowMat.color.copy(live.discCol).lerp(live.glowCol, 0.35);
 
@@ -386,6 +348,7 @@ export function createSky(scene, glowTex, live) {
     const envScene = new T.Scene();
     const mat = skyMat.clone();
     mat.depthTest = true;
+    mat.uniforms.uLinear.value = 0;
     mat.uniforms.uZenith.value = new T.Color(atmo.zenith);
     mat.uniforms.uHorizon.value = new T.Color(atmo.horizon);
     mat.uniforms.uGlowCol.value = new T.Color(atmo.glowCol);
@@ -394,7 +357,7 @@ export function createSky(scene, glowTex, live) {
     const s = new T.Mesh(new T.SphereGeometry(50, 24, 12), mat);
     envScene.add(s);
     // a warm patch for the disc so metals pick up a highlight
-    const discM = new T.Mesh(new T.CircleGeometry(5 * atmo.discSize, 16), new T.MeshBasicMaterial({ color: new T.Color(atmo.discCol).multiplyScalar(2.2) }));
+    const discM = new T.Mesh(new T.CircleGeometry(5 * atmo.discSize, 16), new T.MeshBasicMaterial({ color: new T.Color(atmo.discCol).multiplyScalar(6) }));
     discM.position.set(...atmo.discDir).normalize().multiplyScalar(45);
     discM.lookAt(0, 0, 0);
     envScene.add(discM);
@@ -427,6 +390,7 @@ const SIL_VERT = /* glsl */`
   }
 `;
 const SIL_FRAG = /* glsl */`
+  ${FILM_GLSL}
   uniform vec3 uColor;
   uniform vec3 uFog;
   uniform float uDensity;
@@ -441,7 +405,7 @@ const SIL_FRAG = /* glsl */`
     float f = 1.0 - exp(-pow(uDensity * vDist, 2.0));
     float haze = 1.0 - smoothstep(uHazeLow, uHazeHigh, vY);
     f = clamp(max(f * uMaxFog, haze * 0.92), 0.0, 1.0);
-    gl_FragColor = vec4(mix(col, uFog, f), 1.0);
+    gl_FragColor = vec4(toScene(mix(col, uFog, f)), 1.0);
     #include <colorspace_fragment>
   }
 `;
@@ -450,6 +414,7 @@ function silhouetteMaterial(shared, { density, maxFog, hazeLow, hazeHigh, tint =
   const color = new T.Color();
   const mat = new T.ShaderMaterial({
     uniforms: {
+      ...film,
       uColor: { value: color },
       uFog: shared.uFog,
       uDensity: { value: density },
@@ -512,16 +477,32 @@ function treelineGeometry(cx, cz, rMin, rMax, count, seed, baseY, keep = () => t
     const z = cz + Math.sin(a) * r;
     if (!keep(x, z)) continue;
     const tall = 6 + rnd() * 9;
-    let g;
-    if (rnd() < 0.55) {
-      g = new T.ConeGeometry(1.6 + rnd() * 1.6, tall, 6);
-      g.translate(x, baseY + tall / 2 + 2, z);
+    const tone = 0.35 + rnd() * 0.6;
+    if (rnd() < 0.42) {
+      // a conifer: three ragged skirts on a spire
+      const w = 1.7 + rnd() * 1.3;
+      for (let k = 0; k < 3; k++) {
+        const g = new T.ConeGeometry(w * (1 - k * 0.26), tall * 0.52, 9, 1, true);
+        const at = g.attributes.position;
+        for (let v = 0; v < at.count; v++) if (at.getY(v) < 0) at.setXYZ(v, at.getX(v) * (0.72 + rnd() * 0.5), at.getY(v) - rnd() * 0.8, at.getZ(v) * (0.72 + rnd() * 0.5));
+        g.translate(x, baseY + 2.6 + tall * (0.24 + k * 0.25), z);
+        parts.push(withShade(g, tone * 0.8));
+      }
     } else {
-      g = new T.SphereGeometry(2.6 + rnd() * 2.4, 7, 5);
-      g.scale(1, 0.85 + rnd() * 0.35, 1);
-      g.translate(x, baseY + tall * 0.75, z);
+      // a broad crown: a few boughs of foliage with broken edges
+      const r = 2.4 + rnd() * 1.9;
+      for (let k = 0; k < 5; k++) {
+        const g = new T.IcosahedronGeometry(r * (k ? 0.5 + rnd() * 0.25 : 0.85), 1);
+        const at = g.attributes.position;
+        for (let v = 0; v < at.count; v++) {
+          const n = 1 + 0.17 * Math.sin(at.getX(v) * 5.1 + k * 2 + i) * Math.cos(at.getY(v) * 4.3 + at.getZ(v) * 3.7);
+          at.setXYZ(v, at.getX(v) * n, at.getY(v) * n * 0.82, at.getZ(v) * n);
+        }
+        const q = k * 1.6 + i;
+        g.translate(x + (k ? Math.cos(q) * r * 0.75 : 0), baseY + tall * 0.75 + (k ? (rnd() - 0.45) * r * 0.9 : 0), z + (k ? Math.sin(q) * r * 0.75 : 0));
+        parts.push(withShade(g, tone + (k % 2) * 0.12));
+      }
     }
-    parts.push(withShade(g, 0.35 + rnd() * 0.6));
     const trunk = new T.CylinderGeometry(0.35, 0.5, 6, 4);
     trunk.translate(x, baseY, z);
     parts.push(withShade(trunk, 0.1));
@@ -657,7 +638,7 @@ export function createDistantScenery(scene, glowTex, live) {
     const level = live.windows;
     for (let i = 0; i < winCount; i++) {
       const lit = winRank[i] < level && (reducedMotion || winOn[i] > 0.5 || winRank[i] < level * 0.6) ? 1 : 0;
-      const b = lit * (0.55 + winRank[i] * 0.45);
+      const b = lit * (0.55 + winRank[i] * 0.45) * (film.uLinear.value > 0.5 ? 1.7 : 1);
       winCol[i * 3] = b;
       winCol[i * 3 + 1] = b * 0.72;
       winCol[i * 3 + 2] = b * 0.38;
@@ -725,30 +706,38 @@ export function createGroundMist(scene, live, terrainHeight, max = 14) {
  * Wind-swayed grass tufts, rebuilt in cells around the player
  * ------------------------------------------------------------------------------------------ */
 export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () => false, max = 2400 }) {
-  const tex = makeGrassTexture();
-  const g1 = new T.PlaneGeometry(0.62, 0.42);
-  g1.translate(0, 0.21, 0);
-  const g2 = g1.clone().rotateY(Math.PI / 2);
-  const geo = T.mergeGeometries([g1, g2], false);
+  // two crossed cards; their corners are cut from one cell of the foliage atlas, chosen per tuft
+  const g1 = new T.PlaneGeometry(0.92, 0.5);
+  g1.translate(0, 0.235, 0);
+  const geo = T.mergeGeometries([g1, g1.clone().rotateY(Math.PI / 2)], false);
+  const nrm = geo.attributes.normal;
+  for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); // lit like the turf they grow from
   const windUniform = { value: 0 };
   const ampUniform = { value: 1 };
-  const mat = new T.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: T.DoubleSide, color: 0xffffff });
-  mat.onBeforeCompile = shader => {
+  const mat = new T.MeshLambertMaterial({
+    side: T.DoubleSide, alphaTest: 0.38, alphaToCoverage: true,
+    map: texture('foliage_color', { srgb: true, aniso: 4 }), alphaMap: texture('foliage_alpha', { aniso: 4 }),
+  });
+  weatherize(mat, { snow: 0.75, lit: false, soft: true });
+  const weather = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer) => {
+    weather(shader, renderer);
     shader.uniforms.uWind = windUniform;
     shader.uniforms.uAmp = ampUniform;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWind;\nuniform float uAmp;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nuniform float uWind;\nuniform float uAmp;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+        vMapUv = vAlphaMapUv = aCell + vec2(0.006 + uv.x * 0.238, 0.244 - uv.y * 0.238);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-          vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
-        #else
-          vec2 ip = vec2(0.0);
-        #endif
+        vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
         float sway = sin(uWind * 1.7 + ip.x * 0.35 + ip.y * 0.21) * 0.6 + sin(uWind * 3.1 + ip.x * 0.9) * 0.25;
-        transformed.x += sway * 0.09 * uAmp * position.y * 2.4;
-        transformed.z += sway * 0.05 * uAmp * position.y * 2.4;`);
+        float bend = max(0.0, position.y) * 2.0 * uAmp;
+        transformed.x += sway * 0.09 * bend;
+        transformed.z += sway * 0.05 * bend;
+        transformed *= 1.0 - smoothstep(18.0, 27.0, distance(ip, cameraPosition.xz));`);
   };
-  mat.customProgramCacheKey = () => 'spoon-grass-v1';
+  mat.customProgramCacheKey = () => 'spoon-grass-v2';
+  leafy(mat);
   let windPhase = 0;
   let lastElapsed = 0;
   const mesh = new T.InstancedMesh(geo, mat, max);
@@ -756,9 +745,16 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
   mesh.castShadow = false;
-  const palette = [0x4a5a34, 0x5b6338, 0x6a5c36, 0x3f4e30, 0x6f6540];
+  // mostly grass, now and then goldenrod or asters: column, row from the top of the atlas
+  const kinds = [[0, 2], [1, 2], [2, 2]];
+  const cellOf = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2);
   const col = new T.Color();
-  for (let i = 0; i < max; i++) mesh.setColorAt(i, col.setHex(palette[i % palette.length]).multiplyScalar(0.8 + (i % 7) * 0.05));
+  for (let i = 0; i < max; i++) {
+    const k = i % 29 === 3 ? [3, 2] : i % 43 === 7 ? [0, 3] : kinds[(i * 5 + (i >> 4)) % 3];
+    cellOf.setXY(i, k[0] / 4, k[1] / 4);
+    mesh.setColorAt(i, col.setHSL(0.13 + (i % 5) * 0.012, 0.12, 0.8 + (i % 7) * 0.025));
+  }
+  geo.setAttribute('aCell', cellOf);
   mesh.instanceColor.needsUpdate = true;
   scene.add(mesh);
 
@@ -801,13 +797,12 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
 
   return {
     mesh,
-    update(elapsed, px, pz, { reducedMotion = false, wind = 1, cover = 0 } = {}) {
+    update(elapsed, px, pz, { reducedMotion = false, wind = 1 } = {}) {
       // integrate the phase, so a rising wind speeds the grass up without making it jump
       windPhase += (elapsed - lastElapsed) * (0.6 + wind * 0.4);
       lastElapsed = elapsed;
       windUniform.value = windPhase;
       ampUniform.value = reducedMotion ? 0.25 : Math.min(2.6, wind);
-      mat.color.setHex(0xffffff).multiplyScalar(1 + cover * 5);
       if (budget > 0) rebuild(px, pz);
     },
     setBudget(n) {
@@ -873,7 +868,7 @@ export function createFlock(scene, live, count = 14) {
 /* --------------------------------------------------------------------------------------------
  * Static batching: merge cloned GLB meshes per material and per spatial chunk
  * ------------------------------------------------------------------------------------------ */
-function normalizeGeometry(src, matrix) {
+function normalizeGeometry(src, matrix, material) {
   const g = new T.BufferGeometry();
   const pos = src.attributes.position;
   const count = pos.count;
@@ -886,12 +881,15 @@ function normalizeGeometry(src, matrix) {
     for (let i = 0; i < count; i++) { n[i * 3] = nrm.getX(i); n[i * 3 + 1] = nrm.getY(i); n[i * 3 + 2] = nrm.getZ(i); }
     g.setAttribute('normal', new T.BufferAttribute(n, 3));
   }
-  const col = src.attributes.color;
-  const c = new Float32Array(count * 3);
-  if (col) {
-    for (let i = 0; i < count; i++) { c[i * 3] = col.getX(i); c[i * 3 + 1] = col.getY(i); c[i * 3 + 2] = col.getZ(i); }
-  } else c.fill(1);
-  g.setAttribute('color', new T.BufferAttribute(c, 3));
+  // carry only what the material reads: painted vertices or texture coordinates
+  const copy = (name, size, fallback) => {
+    const from = src.attributes[name];
+    const to = new Float32Array(count * size).fill(fallback);
+    if (from) for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) to[i * size + k] = from.getComponent(i, k);
+    g.setAttribute(name, new T.BufferAttribute(to, size));
+  };
+  if (material.vertexColors) copy('color', 3, 1);
+  if (material.map) copy('uv', 2, 0);
   if (src.index) {
     g.setIndex(new T.BufferAttribute(Uint32Array.from(src.index.array), 1));
   } else {
@@ -907,6 +905,7 @@ function normalizeGeometry(src, matrix) {
 /**
  * Merges every static, non-skinned mesh below `roots` into one mesh per material × chunk.
  * Returns the number of source meshes that were merged. Original meshes are removed.
+ * Models that come with a distant stand-in are merged twice: update() shows one or the other per chunk.
  */
 export function batchStaticMeshes(scene, roots, chunk = 24) {
   const buckets = new Map();
@@ -917,26 +916,37 @@ export function batchStaticMeshes(scene, roots, chunk = 24) {
     root.traverse(obj => {
       if (!obj.isMesh || obj.isSkinnedMesh || obj.isInstancedMesh || obj.userData.keepDynamic) return;
       if (!obj.material || obj.material.visible === false || Array.isArray(obj.material)) return;
+      const lod = obj.userData.lod || '';
+      if (!obj.visible) { toRemove.push(obj); return; }
       const wp = new T.Vector3().setFromMatrixPosition(obj.matrixWorld);
-      const key = `${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${Math.floor(wp.x / chunk)},${Math.floor(wp.z / chunk)}`;
-      if (!buckets.has(key)) buckets.set(key, { material: obj.material, cast: obj.castShadow, receive: obj.receiveShadow, geos: [] });
-      buckets.get(key).geos.push(normalizeGeometry(obj.geometry, obj.matrixWorld));
+      const key = `${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${lod}|${Math.floor(wp.x / chunk)},${Math.floor(wp.z / chunk)}`;
+      if (!buckets.has(key)) buckets.set(key, { material: obj.material, cast: obj.castShadow, receive: obj.receiveShadow, lod, geos: [] });
+      buckets.get(key).geos.push(normalizeGeometry(obj.geometry, obj.matrixWorld, obj.material));
       toRemove.push(obj);
     });
   }
   const merged = [];
+  const staged = [];
   for (const b of buckets.values()) {
     const geo = T.mergeGeometries(b.geos, false);
     for (const g of b.geos) g.dispose();
     if (!geo) continue;
     geo.computeBoundingSphere();
+    geo.computeBoundingBox();
     const mesh = new T.Mesh(geo, b.material);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = b.receive;
     mesh.matrixAutoUpdate = false;
     scene.add(mesh);
     merged.push(mesh);
+    if (b.lod) staged.push({ mesh, far: b.lod === 'far', box: geo.boundingBox });
   }
   for (const obj of toRemove) obj.parent?.remove(obj);
-  return { sourceCount: toRemove.length, meshes: merged };
+  return {
+    sourceCount: toRemove.length,
+    meshes: merged,
+    update(position, distance) {
+      for (const s of staged) s.mesh.visible = (s.box.distanceToPoint(position) > distance) === s.far;
+    },
+  };
 }
