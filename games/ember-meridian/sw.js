@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "ember-meridian";
-const __VERSIONED_APP_VERSION = "0.7.0";
+const __VERSIONED_APP_VERSION = "0.8.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -37,6 +37,7 @@ const ASSETS = [
   './src/panels.js',
   './src/minimap.js',
   './src/ui.js',
+  './src/windows.js',
   './src/test.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

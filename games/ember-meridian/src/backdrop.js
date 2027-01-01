@@ -73,6 +73,7 @@ const SKY = `
     vec3 col = uBase * 0.5 + paint * (0.018 + 0.06 * detail * detail + a * 0.16 + a * a * 0.66) * uGlow + uB * (b * b * 0.42) * uGlow;
     col += mix(paint, vec3(1.0, 0.95, 0.85), 0.55) * pow(a * (0.62 + 0.55 * g.g), 4.0) * 0.7 * uGlow;
     col *= 1.0 - 0.86 * g.b * (1.0 - 0.35 * f.g);
+    col = col * 0.34 + uBase * 0.12; // near black: ships, stars and the planet carry the picture
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
     gl_FragColor.rgb += (h(gl_FragCoord.xy) - 0.5) * 0.009; // hides the steps of dark gradients on screen, never in the texture

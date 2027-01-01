@@ -1,5 +1,12 @@
 # Changelog — Ember Meridian
 
+## [0.8.0] - 2027-01-01
+- Flight windows: pilot, ship, map, log, story, bounty, radar and squad each have their own. With a mouse they can be dragged by the title and put away, and they remember their place; Options puts them back in order.
+- Icon bar in the upper left corner: it brings windows back and opens the main pages of the command deck with one click. Ammunition is shown as coloured slots, with the name in the tip.
+- Space is darker, with a huge planet filling the view, seen from a different side in every sector. The same planet appears in the 2D battery saver.
+- The name of the sector appears in large letters on arrival.
+- Command deck in night blue with page titles, a strip to change ship and the ship's figures in tiles.
+
 ## [0.7.0] - 2027-01-01
 - New look for flight, closer to the classic browser space shooters: a high, almost flat camera, ships a quarter larger with plated hulls, painted nebulae that fill the screen, planets with a dark side, a distant sun and whirling gates.
 - Combat: pairs of thick parallel laser bolts, a full shield bubble when hit, ragged fireballs and a red lock ring around the target. Hull and shield bars sit above every ship, yours included, with the name below.

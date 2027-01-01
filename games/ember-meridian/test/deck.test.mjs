@@ -103,7 +103,7 @@ test('both languages have the same texts and placeholders, and none is left unus
   const slots = (x) => [...new Set(x.match(/\{\w+\}/g))].sort();
   for (const k of Object.keys(en)) assert.deepEqual(slots(it[k]), slots(en[k]), k);
   const code = readdirSync(new URL('../src/', import.meta.url)).filter((f) => !/^(i18n|texts)\.js$/.test(f)).map((f) => src(`src/${f}`)).join('') + src('index.html');
-  const built = /^(act|bounty|live|phase|tab|sec|tech|clan|gear)_/;
+  const built = /^(act|bounty|live|phase|tab|sub|sec|tech|clan|gear)_/;
   for (const k of Object.keys(en)) if (!built.test(k)) assert.match(code, new RegExp(`['"\`]${k}['"\`]`), `${k} is never used`);
   for (const [, k] of (code + src('index.html')).matchAll(/(?:\bt|\btr)\('(\w+)'/g)) assert.ok(en[k], `${k} has no text`);
   for (const [, k] of src('index.html').matchAll(/data-i18n(?:-\w+)?="(\w+)"/g)) assert.ok(en[k], `${k} has no text`);

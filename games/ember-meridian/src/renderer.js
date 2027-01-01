@@ -7,7 +7,7 @@ import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.
 import { ALIENS, DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName } from './data.js';
 import { t as say } from './i18n.js';
 import { FxBatch, rgb } from './fx.js';
-import { Backdrop } from './backdrop.js';
+import { Backdrop, seededRandom } from './backdrop.js';
 import { FlatSky, PLATE_FONT, drawPlate } from './flat.js';
 import { Scenery } from './scenery.js';
 import { Remains } from './shatter.js';
@@ -283,44 +283,66 @@ export class SpaceRenderer {
   _buildPlanet() {
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uTime: { value: 0 }, uSeed: { value: 0 }, uBands: { value: 0 },
+        uTime: { value: 0 }, uSeed: { value: 0 }, uBands: { value: 0 }, uCloud: { value: 0 }, tGround: { value: null },
         uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uAir: { value: new THREE.Color() },
       },
-      vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
-        void main() { vP = normalize(position); vN = normalize(mat3(modelMatrix) * normal);
+      vertexShader: `varying vec3 vN; varying vec2 vUv; varying vec3 vV;
+        void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal);
           vec4 w = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - w.xyz);
           gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
-        uniform float uTime, uSeed, uBands; uniform vec3 uLow, uHigh, uAir;
+      fragmentShader: `varying vec3 vN; varying vec2 vUv; varying vec3 vV;
+        uniform float uTime; uniform vec3 uAir; uniform sampler2D tGround;
+        void main() {
+          vec3 col = texture2D(tGround, vec2(vUv.x + uTime * 0.0006, vUv.y)).rgb;
+          // Lit from the upper left; the rest sinks into the night
+          float sun = dot(vN, normalize(vec3(-0.6, 0.62, -0.5)));
+          col *= smoothstep(-0.05, 0.9, sun) * 0.52 + 0.006;
+          float rim = pow(1.0 - max(0.0, dot(vN, vV)), 3.4);
+          col += uAir * rim * smoothstep(-0.3, 0.4, sun) * 1.5;
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    // The ground is painted once per sector: the planet fills half the view, too much for live noise on a phone
+    this.ground = new THREE.WebGLRenderTarget(1536, 768, {
+      wrapS: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
+      depthBuffer: false, type: THREE.HalfFloatType,
+    });
+    mat.uniforms.tGround.value = this.ground.texture;
+    this.groundMat = new THREE.ShaderMaterial({
+      uniforms: mat.uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `varying vec2 vUv; uniform float uSeed, uBands, uCloud; uniform vec3 uLow, uHigh, uAir;
         float h(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                      mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
         float fbm(vec3 p) { return n(p) * 0.52 + n(p * 2.1) * 0.27 + n(p * 4.3) * 0.14 + n(p * 8.7) * 0.07; }
         void main() {
-          float a = uTime * 0.006;
-          vec3 p = vec3(vP.x * cos(a) - vP.z * sin(a), vP.y, vP.x * sin(a) + vP.z * cos(a)) + uSeed + 20.0;
+          float u = vUv.x * 6.28318, v = (1.0 - vUv.y) * 3.14159;
+          vec3 p = vec3(-cos(u) * sin(v), cos(v), sin(u) * sin(v)) * 1.9 + uSeed + 20.0;
           float bend = fbm(p * 2.1);
-          float land = fbm(p * 3.4 + bend * 2.2 + vec3(0.0, p.y * uBands, 0.0));
-          vec3 col = mix(uLow, uHigh, smoothstep(0.4, 0.6, land));
-          col *= 0.45 + 1.1 * smoothstep(0.3, 0.72, n(p * 9.0 + bend * 3.0) * 0.6 + n(p * 19.0) * 0.4);
-          col = mix(col, uAir, smoothstep(0.56, 0.7, bend) * 0.22); // thin haze
-          // Lit from the upper left; the rest sinks into the night
-          float sun = dot(vN, normalize(vec3(-0.78, 0.36, -0.5)));
-          col *= smoothstep(-0.06, 0.62, sun) * 0.8 + 0.008;
-          float rim = pow(1.0 - max(0.0, dot(vN, vV)), 2.6);
-          col += uAir * rim * smoothstep(-0.3, 0.35, sun) * 1.25;
+          float land = fbm(p * 3.4 + bend * 2.2 + vec3(0.0, p.y * uBands, 0.0)) + (fbm(p * 21.0) - 0.5) * 0.16;
+          vec3 col = mix(uLow, uHigh, smoothstep(0.42, 0.58, land));
+          col *= 0.4 + 1.1 * smoothstep(0.3, 0.72, n(p * 11.0 + bend * 3.0) * 0.5 + n(p * 27.0) * 0.3 + n(p * 61.0) * 0.2);
+          // Clouds drawn out by the wind
+          float c = fbm(vec3(p.x, p.y * 2.2, p.z) * 2.6 + fbm(p * 4.0 + 9.0) * 2.4 + 40.0) + (fbm(p * 15.0) - 0.5) * 0.35;
+          col = mix(col, mix(vec3(0.75), uAir, 0.3), smoothstep(0.52, 0.74, c) * uCloud);
           gl_FragColor = vec4(col, 1.0);
-          #include <colorspace_fragment>
         }`,
     });
-    this.planet = new THREE.Mesh(new THREE.SphereGeometry(17, 64, 40), mat);
+    this.groundScene = new THREE.Scene();
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.groundMat);
+    sheet.frustumCulled = false;
+    this.groundScene.add(sheet);
+    this.planet = new THREE.Mesh(new THREE.SphereGeometry(17, 96, 64), mat);
+    this.planet.rotation.set(0, 0.5, 1.45); // poles to the sides, where the picture is stretched
     this.scene.add(this.planet);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(18.6, 48, 28), new THREE.ShaderMaterial({
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(17.7, 96, 64), new THREE.ShaderMaterial({
       uniforms: { uAir: mat.uniforms.uAir }, vertexShader: mat.vertexShader,
       fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uAir;
-        void main() { float a = pow(clamp(-dot(vN, vV) * 2.4, 0.0, 1.0), 2.2);
-          gl_FragColor = vec4(uAir * a * smoothstep(-0.45, 0.6, dot(vN, normalize(vec3(-0.78, 0.36, -0.5)))) * 0.75, 1.0); }`,
+        void main() { float a = pow(clamp(-dot(vN, vV) * 3.5, 0.0, 1.0), 2.4);
+          gl_FragColor = vec4(uAir * a * smoothstep(-0.4, 0.6, dot(vN, normalize(vec3(-0.6, 0.62, -0.5)))) * 0.85, 1.0); }`,
       side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     this.planet.add(halo);
@@ -338,7 +360,64 @@ export class SpaceRenderer {
     u.uHigh.value.set(high);
     u.uAir.value.set(air);
     u.uBands.value = bands;
+    u.uCloud.value = m.planet === 'planet_earth' ? 0.7 : 0.2;
     u.uSeed.value = [...m.id].reduce((a, c) => (a * 7 + c.charCodeAt(0)) % 50, 0);
+    // Each sector sees it from its own side; it always sinks below the lower edge
+    const r = seededRandom(`${m.id}/planet`);
+    this.planetSpot = { x: (r() < 0.5 ? -1 : 1) * (14 + r() * 34), z: -34 + r() * 16, size: 2.5 + r() * 0.7 };
+    this.planet.scale.setScalar(this.planetSpot.size);
+    if (!m.planet) return;
+    const was = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.ground);
+    this.renderer.render(this.groundScene, this.camera);
+    this.renderer.setRenderTarget(was);
+  }
+
+  /** The same planet as a picture for the 2D view, painted once per sector. */
+  _planetPicture(m) {
+    if (this.planetPic?.id === m.id) return this.planetPic.canvas;
+    const S = 720;
+    this._paintPlanet(m);
+    const stage = new THREE.Scene();
+    const target = new THREE.WebGLRenderTarget(S, S, { depthBuffer: true });
+    const cam = new THREE.PerspectiveCamera(2, 1, 900, 1300);
+    cam.position.set(0, LENS.up, LENS.back).setLength(1100);
+    cam.lookAt(0, 0, 0);
+    const { planet, renderer: gl } = this;
+    planet.position.set(0, 0, 0);
+    planet.scale.setScalar(1);
+    planet.visible = true;
+    stage.add(planet);
+    const was = gl.getRenderTarget();
+    gl.setRenderTarget(target);
+    gl.setClearColor(0x000000, 0);
+    gl.clear();
+    gl.render(stage, cam);
+    const px = new Uint8Array(S * S * 4);
+    gl.readRenderTargetPixels(target, 0, 0, S, S, px);
+    gl.setRenderTarget(was);
+    target.dispose();
+    this.scene.add(planet);
+    planet.scale.setScalar(this.planetSpot.size);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = S;
+    const g = canvas.getContext('2d');
+    const img = g.createImageData(S, S);
+    const edge = (17 / (1100 * Math.tan(Math.PI / 180))) * (S / 2);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const a = ((S - 1 - y) * S + x) * 4; // read from the bottom up
+        const b = (y * S + x) * 4;
+        const rgb = [0, 1, 2].map((q) => 255 * (px[a + q] / 255) ** 0.4545);
+        // Solid inside; outside only the light of the air counts
+        const solid = Math.hypot(x - S / 2, y - S / 2) < edge ? 255 : Math.max(...rgb);
+        for (let q = 0; q < 3; q++) img.data[b + q] = solid ? (rgb[q] * 255) / solid : 0;
+        img.data[b + 3] = solid;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    this.planetPic = { id: m.id, canvas };
+    return canvas;
   }
 
   /** Small studio environment, so metal hulls catch moving highlights when they turn. */
@@ -854,7 +933,8 @@ export class SpaceRenderer {
       // Strong parallax: the planet drifts slowly across the view over the whole sector
       const cx = size.w * WORLD_SCALE * 0.5;
       const cz = size.h * WORLD_SCALE * 0.45;
-      this.planet.position.set(this.focus.x + 16 + (cx - this.focus.x) * 0.2, -46, this.focus.z - 14 + (cz - this.focus.z) * 0.2);
+      const spot = this.planetSpot;
+      this.planet.position.set(this.focus.x + spot.x + (cx - this.focus.x) * 0.12, -116, this.focus.z + spot.z + (cz - this.focus.z) * 0.12);
       this.planet.material.uniforms.uTime.value = timeNow;
     }
 
@@ -1230,12 +1310,12 @@ export class SpaceRenderer {
     const c = this.sunColor || (this.sunColor = [1, 1, 1]);
     c[0] = 0.5 + air.r * 0.5; c[1] = 0.5 + air.g * 0.5; c[2] = 0.5 + air.b * 0.5;
     const h = -58;
-    fx.dot(x, y, 620, c, 0.18, h);
-    fx.dot(x, y, 210, c, 0.4, h);
-    fx.dot(x, y, 50, rgb(0xffffff), 1.2, h);
+    fx.dot(x, y, 420, c, 0.12, h);
+    fx.dot(x, y, 120, c, 0.35, h);
+    fx.dot(x, y, 30, rgb(0xffffff), 1.1, h);
     for (const [dx, dy, a] of [[1, 0, 0.5], [0, 1, 0.3], [0.7, 0.7, 0.16], [0.7, -0.7, 0.16]]) {
-      fx.beam(x - dx * 420, y - dy * 420, x, y, 1, 11, c, 0, a, h);
-      fx.beam(x, y, x + dx * 420, y + dy * 420, 11, 1, c, a, 0, h);
+      fx.beam(x - dx * 230, y - dy * 230, x, y, 1, 7, c, 0, a, h);
+      fx.beam(x, y, x + dx * 230, y + dy * 230, 7, 1, c, a, 0, h);
     }
   }
 
@@ -1434,7 +1514,7 @@ export class SpaceRenderer {
     if (me?.alive) {
       const maxHp = state.playerMaxHpHint || Math.max(1, me.hp);
       drawUnitHud({ x: me.x, y: me.y, hp: me.hp, maxHp, shield: me.shield, maxShield: state.playerMaxShieldHint || 0 },
-        `[${factionName(state.faction)}] ${state.callsign}`, FACTIONS[state.faction]?.color || '#38bdf8', 32);
+        `[${factionName(state.faction)}] ${state.callsign}`, '#f1f5f9', 32);
     }
 
     ctx.font = '700 13px system-ui, sans-serif';
@@ -1507,12 +1587,11 @@ export class SpaceRenderer {
     ctx.globalAlpha = 1;
 
     // 4. Parallax Blender background planet
-    const planetImg = this._get2DSprite(m.planet || 'planet_earth');
-    if (planetImg) {
-      const plX = w * 0.5 + (size.w * 0.54 - this.cam2d.x) * 0.18;
-      const plY = h * 0.5 + (size.h * 0.44 - this.cam2d.y) * 0.18;
-      const plSize = Math.min(520, Math.max(270, Math.min(w, h) * 0.6));
-      ctx.drawImage(this.flatSky.shaded(planetImg), plX - plSize / 2, plY - plSize / 2, plSize, plSize);
+    if (m.planet) {
+      const plSize = Math.max(w, h) * 1.15;
+      const plX = w * 0.68 + (size.w * 0.5 - this.cam2d.x) * 0.08;
+      const plY = h * 0.55 + plSize * 0.42 + (size.h * 0.5 - this.cam2d.y) * 0.08;
+      ctx.drawImage(this._planetPicture(m), plX - plSize / 2, plY - plSize / 2, plSize, plSize);
     }
 
     const drawSprite = (key, x, y, drawSize, angle = 0, tintColor = null) => {
@@ -2114,7 +2193,7 @@ export class SpaceRenderer {
       }
 
       drawBars({ x: p.x, y: p.y, hp: p.hp, maxHp: state.playerMaxHpHint || Math.max(1, p.hp), shield: p.shield, maxShield: state.playerMaxShieldHint || 0 },
-        `[${factionName(state.faction)}] ${state.callsign}`, FACTIONS[state.faction]?.color || '#38bdf8', 36);
+        `[${factionName(state.faction)}] ${state.callsign}`, '#f1f5f9', 36);
     }
 
     // 14. Classic Rotating 4-Corner Bracket Target Lock Reticle + Range Ring

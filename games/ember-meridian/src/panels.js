@@ -99,12 +99,15 @@ function shipPanel(engine) {
   const st = engine.getComputedStats();
   const ship = engine.getShipDef();
   const other = s.activeConfig === 1 ? 2 : 1;
-  const showcase = `<div class="item-card hangar-showcase">
+  const mine = SHIPS.filter((sh) => s.ownedShips.includes(sh.id));
+  const strip = mine.length < 2 ? '' : `<div class="ship-strip">${mine.map((sh) => `<button class="ship-pick${sh.id === s.shipId ? ' active' : ''}" data-do="ship:${sh.id}" aria-pressed="${sh.id === s.shipId}"><img src="./assets/ui/ships/${sh.id}.png" alt="">${sh.name}</button>`).join('')}</div>`;
+  const showcase = `${strip}<div class="item-card hangar-showcase">
       <div id="turntableHost" class="turntable-host"></div>
       <div class="ship-sheet">
         <div class="row-between"><strong>${ship.name} · ${t('setup', { n: s.activeConfig })}</strong>${button(t('useConfig', { n: other }), `config:${other}`)}</div>
         <p>${icon('ability')} ${t('act_ability')}: ${ship.activeName}</p>
-        <p>${t('hull')}: ${num(st.maxHp)} · ${t('maxShield')}: ${num(st.maxShield)} · ${t('speed')}: ${num(st.speed)} · ${t('dps')}: ${num(st.baseLaserDmg)}</p>
+        <div class="stat-tiles">${[['heart', 'hull', st.maxHp], ['shield', 'maxShield', st.maxShield], ['boost', 'speed', st.speed], ['attack', 'dps', st.baseLaserDmg]]
+    .map(([ico, name, n]) => `<div class="stat">${icon(ico)}<small>${t(name)}</small><b>${num(n)}</b></div>`).join('')}</div>
         ${fittedPieces(engine)}
         ${button(t('toGear'), 'section:gear')}
       </div>
