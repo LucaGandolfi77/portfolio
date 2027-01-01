@@ -13,6 +13,10 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - **Luce**: illuminazione ambiente ricavata dal cielo di ogni preset, ombre in tempo reale, nuvole; SSAO, antialiasing e bloom regolati dal livello grafico. Palette di Noon, Sunset e Night Park mantenute.
 - `npm run assets:blender` trova Blender anche fuori dal `PATH` e accetta i singoli gruppi.
 
+### Fixed
+
+- Le montagne sullo sfondo non sfarfallano più: le cime lontane non si contendono i pixel con quelle davanti.
+
 ### Removed
 
 - Atlante `alpine_atlas_*.png`, sostituito dalle nuove mappe WebP.

@@ -48,6 +48,7 @@ const AURORA_VERT = /* glsl */ `
     vec3 p = position;
     p.y += sin(uv.x * 5.0 + uTime * 0.28) * 11.0 + cos(uv.x * 11.0 - uTime * 0.18) * 5.0;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    gl_Position.z = gl_Position.w * 0.999999; // behind the mountains
   }
 `;
 
@@ -263,6 +264,13 @@ export class SceneManager {
       fog: false,
       toneMapped: false
     });
+    // Behind the mountains' depth slice
+    this.starMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999999;'
+      );
+    };
     const stars = new THREE.Points(starGeo, this.starMat);
     stars.renderOrder = -28;
     stars.frustumCulled = false;
