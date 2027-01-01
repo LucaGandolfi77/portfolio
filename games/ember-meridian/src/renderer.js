@@ -5,6 +5,7 @@ import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
 import { ALIENS, DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD, factionName } from './data.js';
+import { t as say } from './i18n.js';
 import { FxBatch, rgb } from './fx.js';
 import { Backdrop } from './backdrop.js';
 import { Scenery } from './scenery.js';
@@ -1295,7 +1296,7 @@ export class SpaceRenderer {
         ctx.fillStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
         ctx.fillRect(sc.x - bw / 2, sc.y - 12, bw * Math.max(0, dn.hp / dn.maxHp), 9);
         ctx.fillStyle = dn.shieldsDown ? '#facc15' : '#7dd3fc';
-        ctx.fillText(dn.shieldsDown ? `🔥 ${dn.name} (VULNERABLE)` : `🛡 ${dn.name} (DESTROY GENERATORS)`, sc.x, sc.y - 18);
+        ctx.fillText(dn.shieldsDown ? `🔥 ${dn.name} (${say('coreOpen')})` : `🛡 ${dn.name} (${say('coreShut')})`, sc.x, sc.y - 18);
       }
       for (const nd of dn.nodes) {
         if (!nd.alive) continue;
@@ -1318,7 +1319,7 @@ export class SpaceRenderer {
           ctx.fillRect(sc.x - bw / 2, sc.y - 6, bw * Math.max(0, lv.shield / lv.maxShield), 3);
         }
         ctx.fillStyle = '#e879f9';
-        ctx.fillText(aliveSegs === 0 ? `🔥 ${lv.name} (EXPOSED)` : `🐉 ${lv.name} (${aliveSegs} SEGS)`, sc.x, sc.y - 17);
+        ctx.fillText(aliveSegs === 0 ? `🔥 ${lv.name} (${say('headOpen')})` : `🐉 ${lv.name} (${say('segmentsLeft', { n: aliveSegs })})`, sc.x, sc.y - 17);
       }
       for (const sg of lv.segments) {
         if (sg.alive) drawUnitHud(sg, sg.name, '#a855f7');
@@ -1330,7 +1331,7 @@ export class SpaceRenderer {
       if (!sc.visible) continue;
       const col = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
       ctx.fillStyle = col;
-      ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? factionName(bc.owner) : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
+      ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? factionName(bc.owner) : say('neutral')} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
     }
 
     // Player Pilot Nameplate underneath the ship
@@ -1504,7 +1505,7 @@ export class SpaceRenderer {
       ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 HALCITE FOG FIELD · COLLECT 15 FOR +1 CHARGE', size.w / 2, fogTop + 26);
+      ctx.fillText(say('halciteBanner'), size.w / 2, fogTop + 26);
     }
 
     if (m.station) {
@@ -1539,10 +1540,10 @@ export class SpaceRenderer {
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       const stLabel = m.hasSafeZone
-        ? '⛨ HOME STATION · SAFE ZONE'
+        ? say('stationHome')
         : m.palladiumExchange
-          ? '💎 PIRATE HAVEN · HALCITE EXCHANGE (NO SAFE ZONE)'
-          : '⚔️ UPPER OUTPOST · NO SAFE ZONE (PVP)';
+          ? say('stationPirate')
+          : say('stationUpper');
       ctx.fillText(stLabel, m.station.x, m.station.y - 68);
     }
 
@@ -1737,7 +1738,7 @@ export class SpaceRenderer {
       ctx.fillStyle = col;
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🚩 ${bc.owner ? factionName(bc.owner) : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 32);
+      ctx.fillText(`🚩 ${bc.owner ? factionName(bc.owner) : say('neutral')} ${Math.round(bc.progress)}%`, bc.x, bc.y - 32);
     }
 
     // 8. 2D Articulated Space Leviathan (Blender head & segment sprites)

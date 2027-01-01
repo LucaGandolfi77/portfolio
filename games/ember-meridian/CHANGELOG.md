@@ -1,5 +1,15 @@
 # Changelog — Ember Meridian
 
+## [Unreleased]
+- Command deck: six tabs instead of nine, each split into short sections. On a phone the hangar no longer needs 14 screens of scrolling, nor the star map 17.
+- Star map: picking a sector shows its level, its dangers and two choices, flying there for free or jumping for 50 LUM. A tap no longer spends Lumen by itself.
+- Buttons show the price and, when they cannot be pressed, the reason: missing money, level or a free slot. Before, nothing happened.
+- Lessons: only what they teach is on screen, and on low phone screens the instructions stay visible while the radio speaks. Ammunition arrives after the lessons, with its damage on each button.
+- Start screen: with a save, resuming comes first, and a new pilot warns that it replaces the current one. Erasing the pilot asks twice.
+- Italian everywhere: command deck, flight display and combat messages were partly in English. The first visit follows the browser language.
+- Fixed: the Halcite trade button did nothing; keys fired weapons while the command deck was open; on phones the target card could cover the story card and messages.
+- Escape closes the command deck, and the star map works by keyboard.
+
 ## [0.6.0] - 2026-12-30
 - Guided start: seven short lessons at the home station, which can be skipped. Older saves go straight to the campaign.
 - Campaign: six chapters for each company, with hunts, escorts, defences, chases, recoveries and a final boss. Dying, leaving or reloading restarts only the current step, and rival pilots in the chapter's sector do not attack unless provoked.

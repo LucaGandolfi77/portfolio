@@ -23,7 +23,7 @@
     <div id="loadingOverlay" class="overlay-screen">
       <div class="glass-card center-card">
         <h1 class="brand">EMBER MERIDIAN</h1>
-        <p class="muted" id="loadLabel">Preparing the fleet…</p>
+        <p class="muted" id="loadLabel" data-i18n="loading">Preparing the fleet…</p>
         <div class="progress-bar"><div id="loadFill" class="progress-fill" style="width:0%"></div></div>
       </div>
     </div>
@@ -43,42 +43,46 @@
         <div id="resumeBox" class="resume-box hidden">
           <div id="resumeSummary" class="resume-summary"></div>
           <button id="btnResume" class="primary-btn" data-i18n="resume">Resume Flight</button>
+          <button id="btnNewPilot" class="mini-btn" data-i18n="newPilot">New pilot</button>
         </div>
 
-        <div class="field">
-          <label for="inputCallsign" data-i18n="callsign">Pilot Callsign</label>
-          <input id="inputCallsign" type="text" maxlength="18" value="VegaPilot" autocomplete="off">
-        </div>
-
-        <div class="field">
-          <label data-i18n="chooseFaction">Choose Company</label>
-          <div class="faction-grid" id="factionGrid">
-            <button type="button" class="faction-btn active" data-faction="mmo">
-              <strong style="color:#ef4444">KHF</strong>
-              <small>Kharon Foundry</small>
-            </button>
-            <button type="button" class="faction-btn" data-faction="eic">
-              <strong style="color:#38bdf8">TDL</strong>
-              <small>Tidal League</small>
-            </button>
-            <button type="button" class="faction-btn" data-faction="vru">
-              <strong style="color:#22c55e">VDA</strong>
-              <small>Verdant Accord</small>
-            </button>
+        <div id="newPilotForm" class="new-pilot">
+          <div class="field">
+            <label for="inputCallsign" data-i18n="callsign">Pilot Callsign</label>
+            <input id="inputCallsign" type="text" maxlength="18" value="VegaPilot" autocomplete="off">
           </div>
-        </div>
 
-        <button id="btnLaunch" class="primary-btn" data-i18n="launch">Launch Ship</button>
+          <div class="field">
+            <label data-i18n="chooseFaction">Choose Company</label>
+            <div class="faction-grid" id="factionGrid">
+              <button type="button" class="faction-btn active" data-faction="mmo">
+                <strong style="color:#ef4444">KHF</strong>
+                <small>Kharon Foundry</small>
+              </button>
+              <button type="button" class="faction-btn" data-faction="eic">
+                <strong style="color:#38bdf8">TDL</strong>
+                <small>Tidal League</small>
+              </button>
+              <button type="button" class="faction-btn" data-faction="vru">
+                <strong style="color:#22c55e">VDA</strong>
+                <small>Verdant Accord</small>
+              </button>
+            </div>
+          </div>
+
+          <p id="newPilotWarn" class="why hidden" data-i18n="newPilotWarn">Launching replaces your current pilot.</p>
+          <button id="btnLaunch" class="primary-btn" data-i18n="launch">Launch Ship</button>
+        </div>
       </div>
     </div>
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
-      <header class="hud-top">
+      <header id="hudTop" class="hud-top">
         <div class="hud-vitals glass-panel holo-chamfer">
           <div class="vital-row">
             <span class="badge" id="hudLevel">LVL 1</span>
-            <span id="hudImmortal" class="badge immortal-badge hidden">∞ IMMORTAL</span>
+            <span id="hudImmortal" class="badge immortal-badge hidden" data-i18n="immortal">∞ IMMORTAL</span>
             <span id="hudPeace" data-i18n="safeZone" class="badge hidden" style="color:#7dd3fc">SAFE ZONE</span>
             <span id="hudAutoRep" data-i18n="repairing" class="badge hidden" style="color:#4ade80">REPAIR</span>
             <span id="hudPilot" class="pilot-name">Pilot</span>
@@ -110,11 +114,11 @@
         <div class="hud-sector glass-panel holo-chamfer">
           <div id="hudMapName" class="sector-title">K-1</div>
           <div class="sector-actions">
-            <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
-            <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
-            <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
-            <button id="btnStarMap" class="mini-btn accent" data-icon="map" data-i18n-label="starMap" aria-label="Star Map" title="Star Map (M)"></button>
-            <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
+            <button id="btnCfg" class="mini-btn" data-i18n-title="tipConfig">CFG 1</button>
+            <button id="btnForm" class="mini-btn" data-i18n-title="tipForm">❖ STD</button>
+            <button id="btnAuto" class="mini-btn" data-i18n-title="tipAuto">AUTO</button>
+            <button id="btnStarMap" class="mini-btn accent" data-icon="map" data-i18n-label="starMap" aria-label="Star Map" data-i18n-title="tipMap"></button>
+            <button id="btnCommand" class="mini-btn accent" data-i18n-title="tipHangar" data-i18n="hangar">Hangar</button>
             <button id="btnOptions" class="mini-btn" data-i18n-label="options" aria-label="Options" title="Options (P)" aria-haspopup="true" aria-expanded="false" aria-controls="optionsMenu" data-icon="gear"></button>
           </div>
         </div>
@@ -161,8 +165,8 @@
       <div id="beaconBar" class="beacon-bar glass-panel holo-chamfer hidden"></div>
       <div id="warpBanner" class="warp-banner glass-panel holo-chamfer hidden"></div>
       <div id="streakBanner" class="streak-banner hidden"></div>
-      <div id="radWarning" class="bh-warning hidden">☢ RADIATION ZONE — RETURN TO SECTOR!</div>
-      <button id="portalPrompt" class="portal-prompt hidden" title="Jump Portal [E]">⬡ JUMP</button>
+      <div id="radWarning" class="bh-warning hidden" data-i18n="radiation">☢ RADIATION: RETURN TO THE SECTOR!</div>
+      <button id="portalPrompt" class="portal-prompt hidden">⬡ JUMP</button>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
       <!-- Comms & Combat Log -->
@@ -213,22 +217,20 @@
       <div class="glass-card modal-card holo-chamfer">
         <div class="modal-head">
           <div class="modal-brand">
-            <strong>COMMAND DECK</strong>
+            <strong data-i18n="deck">Command deck</strong>
             <span id="modalWallet" class="modal-wallet"></span>
           </div>
           <button id="btnCloseModal" class="pill-btn" data-i18n="close">Close</button>
         </div>
+        <p id="modalNote" class="modal-note" role="status"></p>
         <div class="modal-layout">
           <nav class="tabs" id="modalTabs">
-            <button class="tab-btn active" data-tab="hangar" data-icon="hangar"><span data-i18n="hangar">Hangar</span></button>
-            <button class="tab-btn" data-tab="shop" data-icon="shop"><span data-i18n="shop">Shop</span></button>
-            <button class="tab-btn" data-tab="auction" data-icon="auction"><span data-i18n="auction">Auction</span></button>
-            <button class="tab-btn" data-tab="starmap" data-icon="map"><span data-i18n="starMap">Star Map</span></button>
-            <button class="tab-btn" data-tab="ore" data-icon="upgrade"><span data-i18n="upgradesSkylab">Upgrades & Orbital Works</span></button>
-            <button class="tab-btn" data-tab="pilot" data-icon="pilot"><span data-i18n="pilotPet">Pilot & Kite</span></button>
-            <button class="tab-btn" data-tab="cbs" data-icon="clan"><span data-i18n="cbsTab">Clan Station</span></button>
-            <button class="tab-btn" data-tab="events" data-icon="events"><span data-i18n="events">Events</span></button>
-            <button class="tab-btn" data-tab="system" data-icon="system"><span data-i18n="system">System</span></button>
+            <button class="tab-btn" data-tab="hangar" data-icon="hangar"><span data-i18n="tab_hangar">Hangar</span></button>
+            <button class="tab-btn" data-tab="shop" data-icon="shop"><span data-i18n="tab_shop">Shop</span></button>
+            <button class="tab-btn" data-tab="starmap" data-icon="map"><span data-i18n="tab_starmap">Map</span></button>
+            <button class="tab-btn" data-tab="growth" data-icon="upgrade"><span data-i18n="tab_growth">Growth</span></button>
+            <button class="tab-btn" data-tab="missions" data-icon="flag"><span data-i18n="tab_missions">Missions</span></button>
+            <button class="tab-btn" data-tab="system" data-icon="system"><span data-i18n="tab_system">System</span></button>
           </nav>
           <div id="modalBody" class="modal-body"></div>
         </div>

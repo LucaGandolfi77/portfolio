@@ -6,6 +6,7 @@ import * as data from '../src/data.js';
 import { GameEngine, SAVE_KEY } from '../src/engine.js';
 import { MODS } from '../src/mods.js';
 import { CHAPTERS, GUIDE, SPEAKERS } from '../src/story.js';
+import { STRINGS } from '../src/i18n.js';
 
 const BANNED = new RegExp([
   'dark ?orbit', 'streuner', 'lordakia', 'saimon', 'mordon', 'devolarium', 'sibelon', 'kristall[io]n', 'cubikon',
@@ -41,8 +42,7 @@ test('data tables show only original names', () => {
 });
 
 test('both languages show only original names', () => {
-  const src = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
-  for (const [, text] of src.matchAll(/^\s+\w+: '(.*)',$/gm)) noOldNames(text);
+  for (const dict of Object.values(STRINGS)) for (const [key, text] of Object.entries(dict)) noOldNames(text, key);
 });
 
 test('page and manifest show only original names', () => {
@@ -53,7 +53,7 @@ test('page and manifest show only original names', () => {
 });
 
 test('messages in the engine and interface show only original names', () => {
-  for (const f of ['engine', 'ui', 'renderer', 'encounters', 'ai', 'campaign', 'mods']) {
+  for (const f of ['engine', 'ui', 'panels', 'renderer', 'encounters', 'ai', 'campaign', 'mods']) {
     const src = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8');
     src.split('\n').forEach((line, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
