@@ -40,19 +40,18 @@ async function bootstrap(): Promise<void> {
   const audio = new AlpineAudioEngine();
   audio.setMuted(save.muted);
 
-  const sceneMgr = new SceneManager(canvas, terrain);
+  const sceneMgr = new SceneManager(canvas, terrain, save.graphics);
   sceneMgr.setLighting(save.lighting);
   sceneMgr.setGraphicsPreset(save.graphics);
 
-  const assets = new AssetManager();
-  await assets.loadAll();
+  const assets = new AssetManager(sceneMgr.drawnTier, sceneMgr.renderer.capabilities.getMaxAnisotropy());
+  await Promise.all([assets.loadAll(sceneMgr.snowMaterial), sceneMgr.loadEnvironment(assets)]);
 
   const chunks = new ChunkStreamer(terrain, assets, sceneMgr.snowMaterial);
-  chunks.setGraphicsPreset(save.graphics);
-  chunks.setLightingPreset(save.lighting);
+  chunks.setGraphicsPreset(sceneMgr.drawnTier);
   sceneMgr.scene.add(chunks.root);
 
-  const riderRig = assets.createRiderRig();
+  const riderRig = assets.createRider();
   riderRig.setGear(save.selectedGear);
   const initialSkin = RIDER_SKINS.find((s) => s.id === save.selectedSkin) ?? RIDER_SKINS[0]!;
   riderRig.applySkin(initialSkin);
@@ -64,6 +63,16 @@ async function bootstrap(): Promise<void> {
 
   const particles = new ParticlePool();
   sceneMgr.scene.add(particles.mesh);
+
+  /** One entry point for a light preset: scene, park glow, tracks and powder agree. */
+  const applyLighting = (preset: LightingPreset): void => {
+    sceneMgr.setLighting(preset);
+    chunks.setLightingPreset(preset);
+    const light = sceneMgr.lighting;
+    trail.setLight(light.sunDir, light.trailLit, light.trailShade);
+    particles.setLight(light.sprayColor);
+  };
+  applyLighting(save.lighting);
 
   const mapCtrl = new MountainMapController(terrain);
 
@@ -200,8 +209,7 @@ async function bootstrap(): Promise<void> {
     riderRig.setGear(save.selectedGear);
     // Daily Descent locks the lighting theme of the day for the whole run.
     const runLighting = activeDaily ? activeDaily.lighting : save.lighting;
-    sceneMgr.setLighting(runLighting);
-    chunks.setLightingPreset(runLighting);
+    applyLighting(runLighting);
     hud.updateLightingIcon(runLighting);
     currentLineId = null;
     const snap = physics.getSnapshot();
@@ -268,8 +276,7 @@ async function bootstrap(): Promise<void> {
     phase = 'menu';
     menuOrbitAngle = 0;
     // Restore the player's own lighting and a clean summit preview.
-    sceneMgr.setLighting(save.lighting);
-    chunks.setLightingPreset(save.lighting);
+    applyLighting(save.lighting);
     hud.updateLightingIcon(save.lighting);
     resetMenuPreview();
     hud.syncMenuWithSave(save, dailyFor());
@@ -310,10 +317,10 @@ async function bootstrap(): Promise<void> {
     },
     onResetProgress: () => {
       resetSaveData(save);
-      sceneMgr.setLighting(save.lighting);
       sceneMgr.setGraphicsPreset(save.graphics);
-      chunks.setGraphicsPreset(save.graphics);
-      chunks.setLightingPreset(save.lighting);
+      void assets.textures.setTier(sceneMgr.drawnTier);
+      chunks.setGraphicsPreset(sceneMgr.drawnTier);
+      applyLighting(save.lighting);
       audio.setMuted(save.muted);
       trail.setGear(save.selectedGear);
       const skin = RIDER_SKINS.find((s) => s.id === save.selectedSkin) ?? RIDER_SKINS[0]!;
@@ -339,8 +346,7 @@ async function bootstrap(): Promise<void> {
     },
     onLightingChange: (preset) => {
       save.lighting = preset;
-      sceneMgr.setLighting(preset);
-      chunks.setLightingPreset(preset);
+      applyLighting(preset);
       hud.updateLightingIcon(preset);
       persistSaveData(save);
     },
@@ -348,15 +354,15 @@ async function bootstrap(): Promise<void> {
       const idx = (LIGHTING_ORDER.indexOf(save.lighting) + 1) % LIGHTING_ORDER.length;
       const next = LIGHTING_ORDER[idx]!;
       save.lighting = next;
-      sceneMgr.setLighting(next);
-      chunks.setLightingPreset(next);
+      applyLighting(next);
       hud.updateLightingIcon(next);
       persistSaveData(save);
     },
     onGraphicsChange: (preset) => {
       save.graphics = preset;
       sceneMgr.setGraphicsPreset(preset);
-      chunks.setGraphicsPreset(preset);
+      void assets.textures.setTier(sceneMgr.drawnTier);
+      chunks.setGraphicsPreset(sceneMgr.drawnTier);
       chunks.reset(save.selectedMode, physics.pos.z, seedForMode(save.selectedMode));
       persistSaveData(save);
     },
@@ -502,6 +508,7 @@ async function bootstrap(): Promise<void> {
       audio.updateContinuous(snap, false);
     }
 
+    particles.setViewport(sceneMgr.renderer.domElement.height);
     sceneMgr.render(dt);
   };
 

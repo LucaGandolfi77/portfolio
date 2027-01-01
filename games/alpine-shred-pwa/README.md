@@ -59,11 +59,33 @@ Stack: **TypeScript strict**, **Three.js r170**, **Vite**, **Vite PWA** (Workbox
 
 ## Asset Blender
 
-I modelli `public/models/*.glb` (rider animato con 11 pose, kicker, tabletop, rail, funbox, arco finish, pino, masso, gate) e l'atlante PBR `public/textures/alpine_atlas_*.png` sono generati da `blender/generate_alpine_assets.py`. Se un GLB manca, `AssetManager` crea automaticamente equivalenti low-poly in Three.js.
+Modelli e texture sono generati da script Python per Blender (5.3), senza file `.blend` né asset scaricati:
 
 ```bash
-blender --background --python blender/generate_alpine_assets.py
+npm run assets:blender                 # tutto (diversi minuti: cottura con Cycles su CPU)
+npm run assets:blender -- pine rider   # solo alcuni gruppi
 ```
+
+Gruppi: `tiles`, `mountains`, `pine`, `boulder`, `trim`, `park`, `rider`. Blender viene cercato in `$BLENDER`, nel `PATH` e nelle cartelle di installazione abituali; `ALPINE_THREADS` limita i core usati.
+
+- **High-poly → low-poly**: le forme nascono come superfici dense (campi di distanza, erosione per le montagne) e vengono cotte su mesh leggere in mappe separate: albedo senza ombre dipinte, normal, e AO/roughness/metallic.
+- **Collisioni**: le superfici di kicker, tabletop, quarterpipe e rail seguono le stesse formule di `MountainTerrain`; il gioco le adagia poi sul pendio.
+- **Materiali**: i GLB (Draco) non contengono immagini. Il gioco assegna i materiali in base al nome (`TRIM`, `LAMP`, `PINE`, `ROCK`, `RIDER`, `GEAR`), così le texture WebP sono condivise.
+- **Ripiego**: se un GLB o una texture manca, `AssetManager` crea equivalenti low-poly in Three.js.
+
+## Livelli grafici
+
+| | Low | Medium | High |
+| --- | --- | --- | --- |
+| Risoluzione massima (DPR) | 1 | 1,25 | 1,75 |
+| Texture (1 = piena; neve, rider e colore del park un livello più su) | 1/4 | 1/2 | 1 |
+| Luce ambiente dal cielo (IBL) | – | sì | sì |
+| Ombre in tempo reale | – | 1024 | 2048 |
+| Antialiasing | del canvas | MSAA 2× | MSAA 4× |
+| Bloom | – | sì | sì |
+| Occlusione ambientale (SSAO) | – | – | sì |
+
+Se i fotogrammi rallentano, Medium e High riducono da soli risoluzione, occlusione e frequenza delle ombre. Sotto circa 9 FPS sostenuti, o da subito se manca la GPU, il gioco disegna come Low. Il livello scelto dal giocatore resta salvato.
 
 ## Sviluppo
 

@@ -12,7 +12,7 @@
     "preview:https": "VITE_HTTPS=true vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "assets:blender": "blender --background --python blender/generate_alpine_assets.py"
+    "assets:blender": "node blender/run.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

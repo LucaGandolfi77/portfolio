@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GearType } from '../types';
 
-const MAX_POINTS = 140;
+const MAX_POINTS = 150;
 
 interface TrailRibbon {
   mesh: THREE.Mesh;
@@ -19,25 +19,66 @@ interface TrailRibbon {
 /**
  * Dynamic Carved Snow Trail Ribbon with strict zero-GC ring buffer.
  * Renders 1 wide track for Snowboard or 2 crisp parallel tracks for Twin-Tip Skis,
- * fading cleanly with distance.
+ * fading cleanly with distance. The shader sculpts a groove across the ribbon: shaded
+ * wall, sunlit wall and two raised lips, with the light of the active preset.
  */
 export class SnowTrailSystem {
   public readonly group = new THREE.Group();
   private readonly ribbons: [TrailRibbon, TrailRibbon];
-  private readonly material: THREE.MeshBasicMaterial;
+  private readonly material: THREE.ShaderMaterial;
   private gear: GearType = 'snowboard';
 
   constructor() {
-    this.material = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      vertexColors: true,
+    this.material = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.56,
       depthWrite: false,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2
+      polygonOffsetUnits: -2,
+      uniforms: {
+        uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+        uLit: { value: new THREE.Color(0xffffff) },
+        uShade: { value: new THREE.Color(0x86aed6) }
+      },
+      // aCut = (right.x, right.z, depth of the cut, age)
+      vertexShader: /* glsl */ `
+        attribute vec4 aCut;
+        attribute float aSide;
+        varying vec4 vCut;
+        varying float vSide;
+        varying vec2 vXZ;
+        void main() {
+          vCut = aCut;
+          vSide = aSide;
+          vXZ = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uSunDir;
+        uniform vec3 uLit;
+        uniform vec3 uShade;
+        varying vec4 vCut;
+        varying float vSide;
+        varying vec2 vXZ;
+        void main() {
+          float x = abs( vSide );
+          // Cross-section: flat bed, steep wall, rounded lip outside
+          float wall = smoothstep( 0.42, 0.62, x ) * ( 1.0 - smoothstep( 0.66, 0.78, x ) );
+          float lip = smoothstep( 0.68, 0.82, x ) * ( 1.0 - smoothstep( 0.84, 1.0, x ) );
+          float tilt = ( lip * 0.8 - wall * 1.7 ) * sign( vSide );
+          vec3 right = vec3( vCut.x, 0.0, vCut.y );
+          float chatter = sin( dot( vXZ, vec2( 5.1, 7.7 ) ) ) * 0.06;
+          vec3 n = normalize( vec3( 0.0, 1.0, 0.0 ) + right * ( tilt + chatter ) );
+          float sun = clamp( dot( n, uSunDir ) / max( 0.25, uSunDir.y ), 0.0, 1.35 );
+          vec3 c = mix( uShade, uLit, clamp( sun * 0.95 - ( 1.0 - lip ) * 0.16, 0.0, 1.2 ) );
+          float bed = 1.0 - smoothstep( 0.55, 0.75, x );
+          float a = max( bed * ( 0.46 + 0.22 * vCut.z ), max( wall * 0.92, lip * 0.75 ) );
+          a *= ( 1.0 - smoothstep( 0.93, 1.0, x ) ) * smoothstep( 0.0, 0.35, vCut.w );
+          gl_FragColor = vec4( c, a );
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
     });
 
     this.ribbons = [this.createRibbon(), this.createRibbon()];
@@ -47,7 +88,9 @@ export class SnowTrailSystem {
   private createRibbon(): TrailRibbon {
     const vertCount = MAX_POINTS * 2;
     const positions = new Float32Array(vertCount * 3);
-    const colors = new Float32Array(vertCount * 3);
+    const colors = new Float32Array(vertCount * 4);
+    const sides = new Float32Array(vertCount);
+    for (let i = 0; i < vertCount; i++) sides[i] = i % 2 === 0 ? -1 : 1;
     const indices = new Uint16Array((MAX_POINTS - 1) * 6);
 
     for (let i = 0; i < MAX_POINTS - 1; i++) {
@@ -66,7 +109,8 @@ export class SnowTrailSystem {
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('aCut', new THREE.BufferAttribute(colors, 4));
+    geometry.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
     geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     geometry.setDrawRange(0, 0);
 
@@ -85,6 +129,13 @@ export class SnowTrailSystem {
       lastZ: 0,
       hasLast: false
     };
+  }
+
+  public setLight(sunDir: THREE.Vector3, lit: number, shade: number): void {
+    const u = this.material.uniforms;
+    u.uSunDir!.value.copy(sunDir);
+    u.uLit!.value.setHex(lit);
+    u.uShade!.value.setHex(shade);
   }
 
   public setGear(gear: GearType): void {
@@ -118,12 +169,12 @@ export class SnowTrailSystem {
 
     if (this.gear === 'snowboard') {
       this.ribbons[1].mesh.visible = false;
-      const halfW = 0.22 + edgeIntensity * 0.14;
+      const halfW = 0.27 + edgeIntensity * 0.13;
       this.pushToRibbon(this.ribbons[0], x, y + 0.055, z, rightX, rightZ, halfW, edgeIntensity);
     } else {
       this.ribbons[1].mesh.visible = true;
-      const skiSep = 0.21;
-      const halfW = 0.085 + edgeIntensity * 0.04;
+      const skiSep = 0.16;
+      const halfW = 0.115 + edgeIntensity * 0.04;
       this.pushToRibbon(
         this.ribbons[0],
         x - rightX * skiSep,
@@ -191,37 +242,31 @@ export class SnowTrailSystem {
     const pos = r.positions;
     const col = r.colors;
 
+    let i = r.count;
     if (r.count < MAX_POINTS) {
-      const i = r.count;
       r.count++;
-      this.writePair(pos, i, x, y, z, rightX, rightZ, halfW);
     } else {
-      // Shift vertices left by 2 vertices (6 floats) in typed array (fast native memmove)
+      // Shift one pair of vertices in the typed arrays (fast native memmove)
+      i = MAX_POINTS - 1;
       pos.copyWithin(0, 6);
-      this.writePair(pos, MAX_POINTS - 1, x, y, z, rightX, rightZ, halfW);
+      col.copyWithin(0, 8);
     }
-
-    // Update smooth distance fade colors along active ribbon
-    const shadeR = 0.56 - edgeIntensity * 0.14;
-    const shadeG = 0.74 - edgeIntensity * 0.1;
-    const shadeB = 0.92;
+    this.writePair(pos, i, x, y, z, rightX, rightZ, halfW);
+    for (let k = 0; k < 2; k++) {
+      const c = i * 8 + k * 4;
+      col[c] = rightX;
+      col[c + 1] = rightZ;
+      col[c + 2] = edgeIntensity;
+    }
     const n = r.count;
-    for (let i = 0; i < n; i++) {
-      const fade = i / Math.max(1, n - 1); // 0 = oldest tail, 1 = freshest under board
-      const cIdx = i * 6;
-      const rVal = THREE.MathUtils.lerp(0.95, shadeR, fade);
-      const gVal = THREE.MathUtils.lerp(0.98, shadeG, fade);
-      const bVal = THREE.MathUtils.lerp(1.0, shadeB, fade);
-      col[cIdx] = rVal;
-      col[cIdx + 1] = gVal;
-      col[cIdx + 2] = bVal;
-      col[cIdx + 3] = rVal;
-      col[cIdx + 4] = gVal;
-      col[cIdx + 5] = bVal;
+    for (let j = 0; j < n; j++) {
+      const age = j / Math.max(1, n - 1); // 0 = oldest tail, 1 = freshest under the board
+      col[j * 8 + 3] = age;
+      col[j * 8 + 7] = age;
     }
 
     (r.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    (r.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+    (r.geometry.attributes.aCut as THREE.BufferAttribute).needsUpdate = true;
     r.geometry.setDrawRange(0, Math.max(0, (r.count - 1) * 6));
   }
 
