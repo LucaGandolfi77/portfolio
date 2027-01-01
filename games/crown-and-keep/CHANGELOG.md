@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Ten levels instead of four, from Sleepy to Legendary, each measured with scripted players. Seven are fair; the last three openly let the rival's people work and train 15, 30 and 60% faster.
+- The campaign can be played at any level. Left as written, every mission is the same as before.
+- Cheats, off by default: resources, next Age, instant building and training, no harm, power always ready, whole map, win the match, open every mission. A match where one was used is marked and earns no stars, feats or records.
+- A feat for beating the Legendary level.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

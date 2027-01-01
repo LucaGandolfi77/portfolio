@@ -1,10 +1,10 @@
 /** Feats: small goals remembered on this device. */
-import type { AIDifficulty } from './difficulty';
+import { type AIDifficulty, rankOf } from './difficulty';
 import { CIV_IDS, type CivId } from './civs';
 import type { MapType } from './types';
 import type { World } from '../sim/World';
 
-export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples', 'broth', 'crumbs', 'power', 'places'] as const;
+export const FEATS = ['lesson', 'first', 'story', 'stars', 'fierce', 'swift', 'lands', 'keep', 'town', 'wall', 'trader', 'ram', 'hundred', 'harvest', 'pride', 'derby', 'peoples', 'broth', 'crumbs', 'power', 'places', 'legend'] as const;
 export type FeatId = (typeof FEATS)[number];
 
 interface Store {
@@ -83,7 +83,8 @@ export class Feats {
       if (!result.scenario) {
         wins.push('first');
         if (result.reason === 'dominion') wins.push('places');
-        if ((result.difficulty === 'hard' || result.difficulty === 'brutal')) wins.push('fierce');
+        if (rankOf(result.difficulty) >= rankOf('hard')) wins.push('fierce');
+        if (rankOf(result.difficulty) >= rankOf('legend')) wins.push('legend');
         if (world.time <= 720) wins.push('swift');
         if (!this.data.lands.includes(world.map.type)) this.data.lands.push(world.map.type);
         if (this.data.lands.length >= 5) wins.push('lands');

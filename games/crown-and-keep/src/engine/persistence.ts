@@ -1,6 +1,7 @@
 import { SETTINGS_KEY, SAVE_KEY } from '../core/config';
 import type { WorldSave } from '../sim/World';
 import { parseCivChoice } from '../core/civs';
+import type { CampaignLevel } from '../campaign/level';
 import { parseDifficulty, parseTemper } from '../core/difficulty';
 import { type Lang, preferredLanguage } from '../core/i18n';
 import { parseMapSize, parseMapType } from '../core/map';
@@ -18,6 +19,11 @@ export interface Settings {
   leftHanded: boolean;
   allBars: boolean;
   setup: SkirmishSetup;
+  /** At which level missions are played. */
+  campaignLevel: CampaignLevel;
+  /** The cheats page is offered, and every mission is open. */
+  cheats: boolean;
+  allMissions: boolean;
 }
 
 const DB_NAME = 'crown-and-keep';
@@ -166,6 +172,9 @@ export function loadSettings(): Settings {
     haptics: saved.haptics !== false,
     leftHanded: saved.leftHanded === true,
     allBars: saved.allBars === true,
+    campaignLevel: saved.campaignLevel && saved.campaignLevel !== 'story' && parseDifficulty(saved.campaignLevel) === saved.campaignLevel ? saved.campaignLevel : 'story',
+    cheats: saved.cheats === true,
+    allMissions: saved.cheats === true && saved.allMissions === true,
     setup: {
       map: setup.map === 'random' || !setup.map ? 'random' : parseMapType(setup.map),
       difficulty: parseDifficulty(setup.difficulty ?? saved.difficulty),

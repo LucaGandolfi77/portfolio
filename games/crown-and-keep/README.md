@@ -34,12 +34,13 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 | **Rivals** | Warlike, or defensive: the latter never attack, never leave their bounds and hold no places |
 | **Ages** | Hamlet, Banner, Keep, with 14 things to research |
 | **Lands** | Border Valley, Open Meadows, River and Fords, Highlands, Lakeland, Deep Forest |
-| **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
+| **Campaign** | A lesson and two stories of eight missions, up to three stars each, each with an ending, at the level it was written for or at any of the ten. *Forty Bells*: the Azure Crown against the Iron Banner. *The Lost Recipe*: a kitchen boy, eight pages, a different people to play in every chapter |
 | **Almanac** | A historical note for every people and every chapter of The Lost Recipe, marked as true, handed down or false myth; sources in `docs/PROGRESS.md` |
 | **Powers** | One for each people, on the round button (R on a keyboard), ready again after a minute and a half or two |
 | **Places** | In skirmishes two to five away from the villages: a mill (food), a toll house (gold), an old bell (powers sooner). Hold all of them for three minutes, less in a long war, and you win; with several rivals more than half are enough, and against defensive ones only they do not win |
 | **Weather** | Clear, dusk, rain, mist, snow; only for the eye and the ear |
-| **Skirmish** | One, two or three rivals, everyone against everyone; land in three sizes (64, 96 or 128 tiles a side), four levels, starting wealth, weather; a people for each side, 21 feats; charts at the end of each match |
+| **Skirmish** | One, two or three rivals, everyone against everyone; land in three sizes (64, 96 or 128 tiles a side), ten levels, starting wealth, weather; a people for each side, 22 feats; charts at the end of each match |
+| **Cheats** | Seven, off until switched on in the settings; a match where one was used is marked and earns nothing |
 
 **Who beats whom:** spears stop horses, horses run down archers, archers thin out infantry, militia break spears and buildings, the ram breaks walls and halls but nothing else.
 
@@ -74,7 +75,30 @@ The powers are in `src/core/powers.ts`, the places in `src/core/sites.ts`. `PLAI
 
 **Losing the Great Hall** is not the end at once: there are 90 seconds to raise another.
 
-**The rival plays fair.** At every level it pays the same prices, gathers at the same speed and obeys the same population limit. Levels change how quickly it decides, builds and trains, how many people and soldiers it aims for and how big its warbands are. Its one advantage is that it knows where your village stands from the start.
+### Ten levels
+
+Seven fair levels and three that are not, and say so in the menu. At every level the rival pays the same prices and obeys the same population limit, and its one piece of secret knowledge is where your village stands. Up to Relentless it also gathers and trains exactly as you do: levels change how quickly it decides and builds, how many people and soldiers it aims for, how big its warbands are. Measured by scripts, no fair rival was harder than Relentless, so above it **people work and train faster than yours**.
+
+Wins of four scripted players, from one who gives few and late orders to one who never gets distracted (two sides, small land, December 2026 and January 2027):
+
+| Level | Advantage | beginner | casual | expert (Fierce) | tireless (Relentless) |
+|---|---|---|---|---|---|
+| 1 Sleepy | | 12 of 12 | | | |
+| 2 Gentle | | 7 of 18, never lost | 12 of 12 | | |
+| 3 Calm | | 0 of 12 | 12 of 12 | | |
+| 4 Fair | | 0 of 12 | 6 of 12 | | |
+| 5 Bold | | | 5 of 12 | 12 of 12 | |
+| 6 Fierce | | | 2 of 12 | 9 of 12 | |
+| 7 Relentless | | | | 1 of 12 | 6 of 12 |
+| 8 Merciless | +15% | | | | 6 of 18, in 17 minutes |
+| 9 Tyrant | +30% | | | | 1 of 18, in 15 |
+| 10 Legendary | +60% | | | | 0 of 18, in 13 |
+
+**In the campaign** every mission starts at the level it was written for, as before. Choosing another changes the rival, when it first attacks and how many soldiers it starts with; easier levels also give more time. Aims never change. Below its own level a mission gives two stars at most. By scripts all sixteen missions are won as written, by the beginner on Sleepy, and on Legendary (the hardest, Reed Ford, by one scripted player in four).
+
+### Cheats
+
+Off by default. Switch them on in the settings and the pause menu (`C` on a keyboard) offers: 1000 of everything, next Age, win the match; and switches for instant building, instant training, units and buildings that cannot be hurt, power always ready, whole map in sight. They help only you. The first one marks the match for good, in its saves too: no stars, feats or records. A separate setting opens every mission.
 
 ### Characters that do what they are doing
 
@@ -84,7 +108,7 @@ Every action is a skeletal clip authored in `blender/ck/clips.py`: a wind-up, a 
 
 **Touch:** tap to select or give an order, drag to move the view, pinch to zoom, double tap for all soldiers of a kind, hold and drag to draw a selection box. The buttons beside the map call idle villagers, the whole army, the build menu and the hall. Tap a numbered chip to recall a group, hold it to store one. Settings has a left-handed layout, picture quality, sound and music volume, vibration and language.
 
-**Keyboard:** `WASD`/arrows and wheel move and zoom, `Space` pause, `Q` idle villager, `E` army, `F` attack-move, `X` stop, `H` hall, `Esc` cancel, `1`–`9` groups (`Shift` or `Ctrl`/`Cmd` stores, `Alt` adds).
+**Keyboard:** `WASD`/arrows and wheel move and zoom, `Space` pause, `Q` idle villager, `E` army, `F` attack-move, `X` stop, `H` hall, `Esc` cancel, `C` cheats when they are on, `1`–`9` groups (`Shift` or `Ctrl`/`Cmd` stores, `Alt` adds).
 
 The game saves itself while you play, when you pause and when the app goes to the background. Saves from 0.1 and 0.2 open.
 
@@ -146,7 +170,7 @@ cloudflared tunnel --url http://localhost:4443
 npm test           # rules, AI, maps, paths, campaign, saves, languages
 npm run matches    # a scripted player plays every mission and 36 skirmishes (minutes)
                    # SIZE=128 PLAYERS=4 TEMPERS=guardian,warlike,warlike: larger lands, more sides
-                   # BOT=casual: a player as slow as somebody with a phone
+                   # BOT=beginner|casual|<level>: who plays; LEVEL=<level>: the rival, in missions too
 npm run budget     # limits below, offline start and console errors, on the built game
 ```
 

@@ -1,10 +1,11 @@
 /** Whole matches played by a script. Long, so it only runs on request: `npm run matches`. */
 import { describe, expect, it } from 'vitest';
-import { Bot, CASUAL } from '../dev/bot';
+import { BEGINNER, Bot, CASUAL } from '../dev/bot';
+import { type CampaignLevel, atLevel } from '../src/campaign/level';
 import { ScenarioRunner } from '../src/campaign/ScenarioRunner';
 import { MISSIONS, createScenarioWorld } from '../src/campaign/scenarios';
 import { TICK_DT } from '../src/core/config';
-import type { AIDifficulty, Temper } from '../src/core/difficulty';
+import { AI_PROFILES, type AIDifficulty, type Temper } from '../src/core/difficulty';
 import type { MapType, Owner } from '../src/core/types';
 import { MAP_TYPES, parseMapSize } from '../src/core/map';
 import { CIV_IDS, parseCiv } from '../src/core/civs';
@@ -34,15 +35,18 @@ async function play(world: World, bot: Bot | null, each: () => boolean, limit = 
   return Object.entries(ages).filter(([k]) => !k.endsWith('.1')).map(([k, v]) => `${k}@${v}`).join(' ');
 }
 
+/** `LEVEL=legend`: every mission at that level. `BOT=beginner` or `BOT=casual`: who plays it. */
+const HANDS = { beginner: BEGINNER, casual: CASUAL } as Record<string, typeof CASUAL>;
 describe.runIf(on.includes('campaign'))('campaign', () => {
-  for (const scenario of (process.env.TALES ?? 'crown,recipe').split(',').flatMap((tale) => MISSIONS[tale as 'crown']).filter((m) => !process.env.ONLY || process.env.ONLY.split(',').includes(m.id)))
-    for (const skilled of [true, false])
-      it(`${scenario.id} ${skilled ? 'played' : 'ignored'}`, async () => {
+  for (const written of (process.env.TALES ?? 'crown,recipe').split(',').flatMap((tale) => MISSIONS[tale as 'crown']).filter((m) => !process.env.ONLY || process.env.ONLY.split(',').includes(m.id)))
+    for (const skilled of process.env.BOT || process.env.LEVEL ? [true] : [true, false])
+      it(`${written.id} ${skilled ? 'played' : 'ignored'}`, async () => {
+        const scenario = atLevel(written, (process.env.LEVEL ?? 'story') as CampaignLevel);
         const world = createScenarioWorld(scenario, new TestPathing());
         const runner = new ScenarioRunner(scenario);
         let clock = 0;
         let how = '';
-        const ages = await play(world, skilled ? new Bot(world, 'brutal', scenario) : null, () => {
+        const ages = await play(world, skilled ? new Bot(world, HANDS[process.env.BOT ?? ''] ?? ((process.env.BOT as AIDifficulty) || 'brutal'), scenario) : null, () => {
           if ((clock += TICK_DT) < 0.5) return false;
           clock = 0;
           const s = runner.evaluate(world, { selectedKinds: new Set(), filledGroups: 0 });
@@ -57,6 +61,8 @@ describe.runIf(on.includes('campaign'))('campaign', () => {
 
 /** `SIZE=128 PLAYERS=4 TEMPERS=guardian,warlike,warlike`: larger lands and more sides. `BOT=casual`: a player as slow as a person. */
 const lands = { size: parseMapSize(Number(process.env.SIZE)), players: Number(process.env.PLAYERS ?? 2), tempers: ['warlike', ...(process.env.TEMPERS?.split(',') ?? [])] as Temper[] };
+/** `TUNE='{"waveDelay":0.7}'`: tries other numbers for the levels being played, to tune them. */
+if (process.env.TUNE) for (const level of (process.env.LEVELS ?? '').split(',') as AIDifficulty[]) Object.assign(AI_PROFILES[level], JSON.parse(process.env.TUNE));
 describe.runIf(on.includes('skirmish'))('skirmish', () => {
   for (const map of (process.env.MAPS?.split(',') ?? MAP_TYPES) as readonly MapType[])
     for (const level of (process.env.LEVELS ?? 'easy,normal,hard').split(',') as AIDifficulty[])
@@ -69,7 +75,7 @@ describe.runIf(on.includes('skirmish'))('skirmish', () => {
           const out: string[] = [];
           let most = 0;
           const began = performance.now();
-          const ages = await play(world, new Bot(world, process.env.BOT === 'casual' ? CASUAL : ((process.env.BOT as AIDifficulty) ?? 'hard')), () => {
+          const ages = await play(world, new Bot(world, HANDS[process.env.BOT ?? ''] ?? ((process.env.BOT as AIDifficulty) ?? 'hard')), () => {
             for (const o of world.sides) {
               const now = world.mindOf(o)?.hunting ?? null;
               if (now !== null && now !== last[o]) hunts[now]!++;

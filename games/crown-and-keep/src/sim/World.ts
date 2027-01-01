@@ -50,7 +50,8 @@ import { type Boon, FIRST_USE, MISSION_FIRST_USE, POWERS, type Power } from '../
 import { SITE_CLEARING, SITE_GIFTS, SITE_REACH, SITE_YARD, type Site, dominionLasts, findSites, LONG_WAR } from '../core/sites';
 import { type Weather, weatherOf } from '../core/weather';
 import { AIController } from '../ai/AIController';
-import { type AIDifficulty, type Temper, parseDifficulty, parseTemper } from '../core/difficulty';
+import { type CheatId, type DeedId, parseCheats } from '../core/cheats';
+import { AI_PROFILES, type AIDifficulty, type Temper, parseDifficulty, parseTemper } from '../core/difficulty';
 import type { PathingService } from './pathing';
 
 const TOWN_CENTER = 'towncenter';
@@ -135,6 +136,11 @@ export interface WorldSave {
   controlGroups?: number[][];
   /** AI difficulty. Optional: older saves play on 'normal'. */
   difficulty?: AIDifficulty;
+  /** A cheat was used at some point of this match, and those still on. Absent in honest matches. */
+  cheated?: boolean;
+  cheats?: CheatId[];
+  /** Level chosen for the mission in progress; absent when it is the mission's own. */
+  missionLevel?: AIDifficulty;
   /** Mission in progress (optional). */
   scenarioId?: string;
   aiGrace?: number;
@@ -252,6 +258,9 @@ export class World {
   /** Places to hold; none in missions. */
   readonly sites: Site[] = [];
   dominion: { owner: Owner; since: number } | null = null;
+  /** Cheats switched on now, and whether any was ever used: that never goes back. */
+  readonly cheats = new Set<CheatId>();
+  cheated = false;
 
   constructor(
     seed: number,
@@ -673,7 +682,7 @@ export class World {
 
   getGatherMultiplier(owner: Owner, resource: ResourceType): number {
     let multiplier = (this.hasTech(owner, 'wheelbarrow') ? 1.12 : 1) * (this.civ(owner).rules.gather?.[resource] ?? 1);
-    multiplier *= (this.powers[owner].labour ?? 1) * this.clockwork(owner);
+    multiplier *= (this.powers[owner].labour ?? 1) * this.clockwork(owner) * this.edge(owner);
     if (resource === 'wood' && this.hasTech(owner, 'doublebit')) multiplier *= 1.25;
     if ((resource === 'gold' || resource === 'stone') && this.hasTech(owner, 'goldpan')) multiplier *= 1.25;
     return multiplier;
@@ -696,7 +705,12 @@ export class World {
   }
 
   getTrainTime(kind: UnitKind, owner: Owner): number {
-    return UNIT_DEFS[kind].trainTime * (this.civ(owner).rules.trainTime ?? 1) * (kind === 'villager' ? 1 : (this.powers[owner].trainTime ?? 1)) / this.clockwork(owner);
+    return UNIT_DEFS[kind].trainTime * (this.civ(owner).rules.trainTime ?? 1) * (kind === 'villager' ? 1 : (this.powers[owner].trainTime ?? 1)) / this.clockwork(owner) / this.edge(owner);
+  }
+
+  /** The open advantage of the rivals at the last levels. The player's side never has one. */
+  private edge(owner: Owner): number {
+    return owner ? (AI_PROFILES[this.difficulty].edge ?? 1) : 1;
   }
 
   getTechCost(tech: TechId, owner: Owner = 0): Cost {
@@ -1151,6 +1165,34 @@ export class World {
     }
   }
 
+  // ───────────────────────────────── Cheats ─────────────────────────────────
+
+  setCheat(id: CheatId, on: boolean): void {
+    if (this.gameOver) return;
+    if (!on) return void this.cheats.delete(id);
+    this.cheated = true;
+    this.cheats.add(id);
+    if (id === 'reveal') this.updateFog();
+    if (id === 'power' && this.powerAt) this.powerAt[0] = Math.min(this.powerAt[0], this.time);
+  }
+
+  /** False when there is nothing to do: no hall to grow an Age in, or no Age left. */
+  cheat(id: DeedId): boolean {
+    if (this.gameOver) return false;
+    if (id === 'age') {
+      const hall = this.getCompletedBuildings(0, TOWN_CENTER)[0];
+      const { age } = this.economies[0];
+      if (!hall || age >= 3) return false;
+      hall.ageResearch = { targetAge: (age + 1) as Age, progress: 0, time: 0 };
+      this.completeAge(hall);
+    }
+    // Straight into the stores: nobody gathered it, and the numbers of the match do not say so.
+    if (id === 'riches') this.refund(0, { food: 1000, wood: 1000, gold: 1000, stone: 1000 });
+    this.cheated = true;
+    if (id === 'win') this.endGame(0, 'cheat');
+    return true;
+  }
+
   // ───────────────────────────────── Market ─────────────────────────────────
 
   /** Gold obtained for 100 of a resource, or paid for 100 of it. Every deal moves the price against you. */
@@ -1370,6 +1412,10 @@ export class World {
     for (const building of [...this.buildings]) {
       if (building.destroyedAt >= 0) continue;
       const stalled = this.stalledUntil[building.owner] > this.time;
+      if (building.owner === 0 && this.cheats.size) {
+        if (!building.complete && this.cheats.has('build')) this.raiseWalls(building, 1);
+        if (this.cheats.has('train')) for (const work of [building.queue[0], building.research, building.ageResearch]) if (work) work.progress = work.time;
+      }
       if (building.queue.length > 0 && !stalled) {
         const item = building.queue[0]!;
         if (this.population(building.owner) + UNIT_DEFS[item.unit].pop <= this.popCap(building.owner)) {
@@ -2453,7 +2499,7 @@ export class World {
   }
 
   damageUnit(target: Unit, rawDamage: number, attackerOwner: Owner, attacker: Unit | null, source: 'melee' | 'arrow' = 'melee', from = 0): void {
-    if (!this.isUnitAlive(target)) return;
+    if (!this.isUnitAlive(target) || (target.owner === 0 && this.cheats.has('guard'))) return;
     const dodge = target.kind === 'villager' || target.kind === 'ram' ? 0 : Math.max(this.civ(target.owner).rules.dodge ?? 0, this.powers[target.owner].dodge ?? 0, this.boon(target)?.dodge ?? 0);
     if (dodge && this.rng.chance(dodge)) {
       target.lastDamageAt = this.time;
@@ -2544,7 +2590,7 @@ export class World {
   }
 
   damageBuilding(target: Building, rawDamage: number, attackerOwner: Owner, attacker: Unit | null): void {
-    if (!this.isBuildingAlive(target)) return;
+    if (!this.isBuildingAlive(target) || (target.owner === 0 && this.cheats.has('guard'))) return;
     const damage = attacker?.kind === 'ram' ? rawDamage : Math.max(0.5, rawDamage - BUILDING_DEFS[target.kind].armor);
     target.hp -= damage;
     target.lastDamageAt = this.time;
@@ -2735,6 +2781,7 @@ export class World {
   // ───────────────────────────────── Fog of war ─────────────────────────────────
 
   private updateFog(initial = false): void {
+    const all = this.cheats.has('reveal');
     const state = new Uint8Array(this.size * this.size);
     for (let i = 0; i < state.length; i++) {
       if (this.explored[i]) state[i] = 1;
@@ -2764,6 +2811,7 @@ export class World {
     }
 
     for (const site of this.sites) if (site.holder === 0) reveal(site.x, site.z, 6);
+    if (all) state.fill(2);
 
     let changed = initial || this.fogVersion === 0;
     for (let i = 0; i < state.length; i++) {
@@ -2918,6 +2966,7 @@ export class World {
       weather: this.weather,
       ...(this.powerAt ? { powersUsed: this.powersUsed, powers: this.sides.map((owner) => this.powerAt![owner]), clouds: this.clouds.map((cloud) => ({ ...cloud })) } : {}),
       ...(this.sites.length ? { sites: this.sites.map(({ holder, sway, by }) => ({ holder, sway, by })), dominion: this.dominion && { ...this.dominion } } : {}),
+      ...(this.cheated ? { cheated: true, cheats: [...this.cheats] } : {}),
       ...(this.scenarioId ? { scenarioId: this.scenarioId } : {}),
       ...(this.aiGrace > 0 ? { aiGrace: this.aiGrace } : {}),
       economies: this.sides.map((owner) => this.economies[owner]).map((economy) => ({
@@ -2995,6 +3044,9 @@ export class World {
     this.difficulty = parseDifficulty(save.difficulty);
     this.aiGrace = typeof save.aiGrace === 'number' ? save.aiGrace : 0;
     this.scenarioId = save.scenarioId ?? null;
+    this.cheats.clear();
+    for (const id of parseCheats(save.cheats)) this.cheats.add(id);
+    this.cheated = save.cheated === true || this.cheats.size > 0;
     this.fallen.clear();
     for (const owner of save.fallen ?? []) this.fallen.add(owner);
     for (const owner of this.sides) {
@@ -3189,7 +3241,7 @@ export class World {
     if (all) ({ x, z } = this.buildings.find((b) => b.owner === owner && b.kind === TOWN_CENTER) ?? { x, z });
     x = clamp(x, 0.5, this.size - 0.5);
     z = clamp(z, 0.5, this.size - 0.5);
-    this.powerAt[owner] = this.time + power.rest;
+    this.powerAt[owner] = this.time + (owner === 0 && this.cheats.has('power') ? 0 : power.rest);
     const until = this.time + lasts;
     if (owner === 0) this.powersUsed++;
     this.events.push({ type: 'power', owner, x, z });

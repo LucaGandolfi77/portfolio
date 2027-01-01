@@ -385,7 +385,7 @@ export interface MatchSummary {
   sides: Owner[];
   stats: PerSide<PlayerStats>;
   ages: PerSide<Age>;
-  reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers' | 'dominion';
+  reason: 'conquest' | 'surrender' | 'objective' | 'timeout' | 'villagers' | 'dominion' | 'cheat';
 }
 
 export interface SkirmishMap {

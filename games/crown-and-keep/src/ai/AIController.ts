@@ -13,13 +13,11 @@ const RESOURCE_MIX: Record<Age, Record<ResourceType, number>> = {
 };
 const TECH_ORDER: TechId[] = ['loom', 'doublebit', 'wheelbarrow', 'forging', 'fletching', 'scalemail', 'heavyplow', 'goldpan', 'bracing', 'husbandry', 'crane', 'plate', 'bodkin', 'masonry'];
 const WAVES = [4, 7, 10, 14, 18, 22, 26];
-/** With several rivals: how much rather they fight one another than the player. */
-const AMONG_THEMSELVES: Record<AIDifficulty, number> = { easy: 45, normal: 45, hard: 15, brutal: 0 };
 /** How far from its hall a guardian lives, builds and fights. */
 export const BOUNDS = 18;
 
 /**
- * The rival. It has no privileges: it pays, gathers, walks and fights by the same rules as the player.
+ * The rival. It pays, gathers, walks and fights by the same rules as the player; only the last three levels work and train faster, and say so.
  * It keeps its people at work, houses ahead of its growth, answers raids and sends growing warbands.
  */
 export class AIController {
@@ -435,7 +433,7 @@ export class AIController {
     const score = (owner: Owner) => {
       const at = world.getStart(owner);
       const hunted = world.sides.some((other) => other !== team && world.mindOf(other)?.hunting === owner);
-      return distance(at.x, at.z, base.x, base.z) + world.getMilitary(owner).length * 0.6 + (hunted ? 90 : 0) + (owner === this.prey && this.wave ? 40 : 0) + (owner === 0 ? AMONG_THEMSELVES[world.difficulty] : 0) - (world.lastFoeOf(team) === owner ? 25 : 0) + this.rng.range(0, 45);
+      return distance(at.x, at.z, base.x, base.z) + world.getMilitary(owner).length * 0.6 + (hunted ? 90 : 0) + (owner === this.prey && this.wave ? 40 : 0) + (owner === 0 ? this.profile.spares : 0) - (world.lastFoeOf(team) === owner ? 25 : 0) + this.rng.range(0, 45);
     };
     return others.map((owner) => [score(owner), owner] as const).sort((a, b) => a[0] - b[0])[0]![1];
   }
@@ -485,7 +483,7 @@ export class AIController {
     const losing = !!world.dominion && world.dominion.owner !== team;
     if (this.underAttack() && !losing) return;
     const order = sites.map((_, i) => i).sort((a, b) => distance(sites[a]!.x, sites[a]!.z, base.x, base.z) - distance(sites[b]!.x, sites[b]!.z, base.x, base.z));
-    const limit = losing ? sites.length : this.closing && army.length >= 9 ? world.placesNeeded : army.length < 6 ? 0 : world.difficulty === 'easy' && team !== 0 ? 1 : army.length < 12 ? 1 : army.length < 18 || (team && world.sides.length > 2 && world.difficulty === 'normal') ? 2 : 3;
+    const limit = losing ? sites.length : this.closing && army.length >= 9 ? world.placesNeeded : army.length < 6 ? 0 : Math.min(army.length < 12 ? 1 : army.length < 18 ? 2 : 3, profile.patrols[world.sides.length > 2 ? 1 : 0]);
     let taken = 0;
     for (const i of order) {
       const group = this.guards[i]!;

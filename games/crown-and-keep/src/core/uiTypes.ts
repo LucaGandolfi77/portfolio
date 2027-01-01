@@ -20,6 +20,7 @@ export interface SaveInfo {
   time: number;
   age: Age;
   scenarioId: string | null;
+  cheated: boolean;
 }
 
 export interface SkirmishSetup {

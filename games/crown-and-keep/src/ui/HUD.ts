@@ -49,7 +49,7 @@ export class HUD {
     this.root.innerHTML = `
       <div class="top">
         <div class="stores" data-p="stores"></div>
-        <div class="when"><b data-p="age"></b><span data-p="time"></span></div>
+        <div class="when"><i class="cheat" data-p="cheat" hidden>${icon('dice')}</i><b data-p="age"></b><span data-p="time"></span></div>
         <div class="sys">
           <button data-a="speed" data-p="speed"></button>
           <button data-a="menu" data-p="menu">${icon('pause')}</button>
@@ -115,6 +115,8 @@ export class HUD {
     parts.menu!.setAttribute('aria-label', t('h.menu'));
     parts.speed!.setAttribute('aria-label', t('h.speed'));
     parts.frozen!.textContent = t('h.resume');
+    parts.cheat!.title = t('c.marked');
+    parts.cheat!.setAttribute('aria-label', t('c.marked'));
     parts.groups!.innerHTML = [1, 2, 3, 4].map((slot) => `<button data-a="group:${slot}" data-hold="group:${slot}" aria-label="${slot}">${slot}<em></em></button>`).join('');
   }
 
@@ -150,6 +152,7 @@ export class HUD {
     this.write(parts.time!, clockText(world.time));
     this.write(parts.speed!, `${game.speed || '❚❚'}${game.speed ? '×' : ''}`);
     parts.frozen!.hidden = game.speed > 0;
+    parts.cheat!.hidden = !world.cheated;
     const idle = world.getIdleVillagers(0).length;
     this.badge(parts.idle!, idle, idle > 0);
     this.badge(parts.army!, world.getMilitary(0).length, false);

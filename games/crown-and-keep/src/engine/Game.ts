@@ -1,6 +1,8 @@
-import type { Temper } from '../core/difficulty';
+import type { CheatId, DeedId } from '../core/cheats';
+import { type AIDifficulty, type Temper, parseDifficulty } from '../core/difficulty';
 import { AudioManager } from '../audio/AudioManager';
 import { ScenarioRunner } from '../campaign/ScenarioRunner';
+import { type CampaignLevel, atLevel, mostStars } from '../campaign/level';
 import { type CampaignProgress, loadProgress, recordMissionWin } from '../campaign/progress';
 import { MISSIONS, createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
 import type { Scenario, ScenarioStatus } from '../campaign/types';
@@ -34,6 +36,8 @@ export interface MatchResult {
   scenario: Scenario | null;
   stars: number;
   feats: FeatId[];
+  /** A cheat was used: nothing was recorded. */
+  cheated: boolean;
 }
 
 /** Owns the match: the clock, what is selected, what a tap means, saving, and the change of screens. */
@@ -65,6 +69,8 @@ export class Game implements TouchGame {
   result: MatchResult | null = null;
   scenario: ScenarioRunner | null = null;
   scenarioStatus: ScenarioStatus | null = null;
+  /** Level chosen for the mission being played. */
+  private missionLevel: CampaignLevel = 'story';
   progress: CampaignProgress = loadProgress();
   view!: SceneRenderer;
   hud!: HUD;
@@ -121,7 +127,7 @@ export class Game implements TouchGame {
     this.showDemo();
     this.paintPortraits();
     this.save = save;
-    this.saveInfo = save ? { time: save.time, age: save.economies[0]?.age ?? 1, scenarioId: save.scenarioId ?? null } : null;
+    this.saveInfo = save ? { time: save.time, age: save.economies[0]?.age ?? 1, scenarioId: save.scenarioId ?? null, cheated: save.cheated === true } : null;
     this.hud = new HUD(this.uiRoot, this.fxRoot, this);
     this.menus = new Menus(this.uiRoot, this);
     this.touch = new TouchControls(this.sceneRoot, this);
@@ -177,7 +183,7 @@ export class Game implements TouchGame {
       this.featClock += dt;
       if (this.featClock > 3) {
         this.featClock = 0;
-        this.celebrate(this.feats.during(this.world));
+        if (!this.world.cheated) this.celebrate(this.feats.during(this.world));
       }
     } else if (this.state === 'menu') this.playDemo(dt);
     else if (this.state === 'ending' || this.state === 'matchover') {
@@ -306,19 +312,22 @@ export class Game implements TouchGame {
     this.state = 'ending';
     this.endClock = 0;
     const scenario = this.scenario?.scenario ?? null;
-    const stars = won && this.scenario && !scenario!.tutorial ? this.scenario.stars(summary.duration) : 0;
-    if (won && scenario) this.progress = recordMissionWin(scenario.id, summary.duration, undefined, undefined, Math.max(1, stars));
-    const feats = this.feats.after(this.world, {
+    const { cheated, difficulty } = this.world;
+    const written = scenario && findScenario(scenario.id)!;
+    const stars = won && !cheated && this.scenario && !scenario!.tutorial ? Math.min(mostStars(written!, difficulty), this.scenario.stars(summary.duration)) : 0;
+    // A match with cheats in it leaves no trace: no stars, no times, no feats, no mission opened.
+    if (won && scenario && !cheated) this.progress = recordMissionWin(scenario.id, summary.duration, undefined, undefined, Math.max(1, stars), difficulty, written!.difficulty);
+    const feats = cheated ? [] : this.feats.after(this.world, {
       won,
       scenario: scenario?.id ?? null,
-      difficulty: this.world.difficulty,
+      difficulty,
       reason: summary.reason,
       tales: ([['crown', 'story', 'stars'], ['recipe', 'broth', 'crumbs']] as const).flatMap(([tale, told, starred]) => {
         const records = MISSIONS[tale].map((mission) => this.progress[mission.id]);
-        return [...(records.at(-1) ? [told] : []), ...(records.every((r) => r?.stars === 3) ? [starred] : [])];
+        return [...(records.every(Boolean) ? [told] : []), ...(records.every((r) => r?.stars === 3) ? [starred] : [])];
       }),
     });
-    this.result = { summary, won, scenario, stars, feats };
+    this.result = { summary, won, scenario, stars, feats, cheated };
     this.audio.play(won ? 'victory' : 'defeat', { volume: 0.7 });
     this.haptic(won ? [40, 60, 40, 60, 160] : [160, 70, 160]);
     // Look at what decided it: the fallen hall, or our own people cheering.
@@ -399,14 +408,17 @@ export class Game implements TouchGame {
     this.rivalPortraits = this.world.sides.map((owner) => (owner ? this.view.portraits(civs[owner], owner) : {}));
   }
 
-  startMission(id: string): void {
-    const scenario = findScenario(id);
-    if (!scenario || this.loading) return;
-    this.withPeoples(scenario.civs ?? ['crown'], () => this.begin(createScenarioWorld(scenario, this.pathing), scenario));
+  startMission(id: string, level: CampaignLevel = this.settings.campaignLevel): void {
+    const written = findScenario(id);
+    if (!written || this.loading) return;
+    const scenario = atLevel(written, level);
+    this.withPeoples(scenario.civs ?? ['crown'], () => {
+      this.begin(createScenarioWorld(scenario, this.pathing), scenario, null, undefined, scenario === written ? 'story' : level);
+    });
   }
 
   restart(): void {
-    if (this.scenario) this.startMission(this.scenario.scenario.id);
+    if (this.scenario) this.startMission(this.scenario.scenario.id, this.missionLevel);
     else this.startSkirmish(this.settings.setup, this.settings.setup.rivals.length + 1 === this.world.sides.length ? this.world.sides.map((owner) => this.world.civs[owner]) : undefined);
   }
 
@@ -420,7 +432,9 @@ export class Game implements TouchGame {
     try {
       const world = new World(save.seed, this.pathing, { mapType: save.mapType ?? 'classic', size: parseMapSize(save.size), players: save.players ?? 2 });
       world.restore(save);
-      this.withPeoples(world.civs, () => this.begin(world, findScenario(world.scenarioId), save), true);
+      const level: CampaignLevel = save.missionLevel ? parseDifficulty(save.missionLevel) : 'story';
+      const written = findScenario(world.scenarioId);
+      this.withPeoples(world.civs, () => this.begin(world, written && atLevel(written, level), save, undefined, level), true);
     } catch (error) {
       console.warn('[Crown & Keep] this save cannot be opened', error);
       this.save = null;
@@ -430,7 +444,8 @@ export class Game implements TouchGame {
     }
   }
 
-  private begin(world: World, scenario: Scenario | null, save: WorldSave | null = null, weather?: SkirmishSetup['weather']): void {
+  private begin(world: World, scenario: Scenario | null, save: WorldSave | null = null, weather?: SkirmishSetup['weather'], level: CampaignLevel = 'story'): void {
+    this.missionLevel = level;
     if (weather && weather !== 'random') world.weather = weather;
     this.world = world;
     this.scenario = scenario ? new ScenarioRunner(scenario) : null;
@@ -536,6 +551,30 @@ export class Game implements TouchGame {
     this.drain();
   }
 
+  // ───────────────────────── cheats ─────────────────────────
+
+  /** From the keyboard: straight to the page of the cheats, for whoever asked for it in the settings. */
+  openCheats(): void {
+    if (!this.settings.cheats || this.state !== 'playing') return;
+    this.pause();
+    this.menus.cheats();
+  }
+
+  /** Both are written down at once, so that closing the page does not wash the mark away. */
+  setCheat(id: CheatId, on: boolean): void {
+    if (this.state !== 'paused' || !this.settings.cheats) return;
+    this.world.setCheat(id, on);
+    void this.persist();
+  }
+
+  doDeed(id: DeedId): boolean {
+    if (this.state !== 'paused' || !this.settings.cheats || !this.world.cheat(id)) return false;
+    if (id === 'win') this.state = 'playing';
+    else void this.persist();
+    this.drain();
+    return true;
+  }
+
   // ───────────────────────── settings ─────────────────────────
 
   private applySettings(): void {
@@ -572,9 +611,10 @@ export class Game implements TouchGame {
       ...this.world.serialize(),
       controlGroups: this.groups.toJSON(),
       ...(this.scenario ? { scenarioMet: this.scenario.snapshot() } : {}),
+      ...(this.scenario && this.missionLevel !== 'story' ? { missionLevel: this.missionLevel as AIDifficulty } : {}),
     };
     this.save = save;
-    this.saveInfo = { time: save.time, age: this.world.getBank(0).age, scenarioId: this.world.scenarioId };
+    this.saveInfo = { time: save.time, age: this.world.getBank(0).age, scenarioId: this.world.scenarioId, cheated: this.world.cheated };
     const ok = await saveGame(save);
     if (!ok && !this.saveFailed) this.hud.toast('g.saveFailed', 'warn');
     this.saveFailed = !ok;
