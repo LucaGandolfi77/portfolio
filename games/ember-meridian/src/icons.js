@@ -38,6 +38,15 @@ const P = {
   anchor: '<circle cx="12" cy="5" r="2.200"/><path d="M12 7.200V21M7.500 11h9M4 14c.5 4.500 3.500 7 8 7s7.500-2.500 8-7"/>',
   radio: '<path d="M4 12h2.500M8.500 7v10M12 4v16M15.500 8v8M19 10.500v3"/>',
   flag: '<path d="M6 21V3.500M6 4.500h12l-3 4 3 4H6"/>',
+  // Flight windows
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c.6-4.600 3.400-7 7.500-7s6.900 2.400 7.500 7z"/>',
+  ship: '<path d="M12 2.500 14.500 10l6.500 6-5.500-.5L13.500 20h-3l-2-4.500L3 16l6.500-6z"/><path d="M12 8v4.500"/>',
+  log: '<path d="M4 4h16v12.500H11L7 20.500v-4H4z"/><path d="M7.500 8.500h9M7.500 12h6"/>',
+  radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12 18 5.500"/><circle cx="7.500" cy="8.500" r="1" fill="currentColor"/>',
+  kite: '<path d="M12 2.500 18.500 10 12 17 5.500 10z"/><path d="M12 2.500V17M5.500 10h13M12 17c2.500 1.500-2 3 .5 4.500"/>',
+  orbital: '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><path d="M18.500 3.500v3M17 5h3"/>',
+  scroll: '<path d="M6 3h12v18H6z"/><path d="M9 7.500h6M9 11.500h6M9 15.500h3.500"/>',
+  bolt: '<path d="M4 17 15 6M9 20 20 9" stroke-width="3.400"/>',
   // Command deck
   shop: '<path d="M3 4h2.500l2.200 10.500h9.800L20 7.500H6.300"/><circle cx="9.500" cy="18.500" r="1.500"/><circle cx="16" cy="18.500" r="1.500"/>',
   auction: '<path d="M12 4v16M7 20h10M4 8l8-2 8 2M4 8l-2 5.500a2.800 2.800 0 0 0 4.500 0zM20 8l-2.500 5.500a2.800 2.800 0 0 0 4.500 0z"/>',

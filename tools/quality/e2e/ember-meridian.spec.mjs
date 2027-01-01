@@ -69,7 +69,7 @@ test.describe('desktop', () => {
       await expect(page.locator('#targetInspector')).toBeVisible();
       await expect(page.locator('.ammo-btn:visible')).toHaveCount(6);
       const clash = await page.evaluate(() => {
-        const boxes = ['.hud-vitals', '.target-inspector', '.hud-sector', '.minimap-wrap', '#opsPanel', '.comms-log', '.hud-bottom', '#btnQuickAttack']
+        const boxes = ['.menu-bar', '.hud-user', '.hud-vitals', '.target-inspector', '.hud-sector', '.minimap-wrap', '#opsPanel', '.comms-log', '.hud-bottom', '#btnQuickAttack']
           .map((q) => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
         const out = boxes.filter(([, r]) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).map(([q]) => `${q} outside`);
         boxes.forEach(([p, A], i) => boxes.slice(i + 1).forEach(([q, B]) => {
@@ -80,6 +80,42 @@ test.describe('desktop', () => {
       expect(clash).toEqual([]);
     });
   }
+
+  test('windows move, go away, come back and remember their place', async ({ page }) => {
+    await launch(page);
+    await page.evaluate(() => window.__game.engine.skipGuide());
+    const box = (id) => page.locator(id).boundingBox();
+    const from = await box('#radarCard');
+    await page.mouse.move(from.x + 40, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 340, from.y + 110, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await box('#radarCard')).x - from.x)).toBe(300);
+    await expect(page.locator('#radarList')).toBeVisible(); // the end of a drag does not fold the list
+    await page.locator('#shipCard .win-min').click();
+    await expect(page.locator('#shipCard')).toBeHidden();
+    // Dragged past the edge, a window stops at the edge
+    const map = await box('#mapCard');
+    await page.mouse.move(map.x + 60, map.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(1270, 755, { steps: 3 });
+    await page.mouse.up();
+    const edge = await box('#mapCard');
+    expect(edge.x + edge.width).toBeLessThanOrEqual(1281);
+    await page.evaluate(() => localStorage.setItem('darkorbit_reborn_save_v1', window.__game.engine.serialize()));
+    await page.reload();
+    await page.locator('#btnResume').click();
+    await expect(page.locator('#shipCard')).toBeHidden();
+    await expect.poll(async () => Math.round((await box('#radarCard')).x - from.x)).toBe(300);
+    await page.locator('#menuBar [data-win="ship"]').click();
+    await expect(page.locator('#shipCard')).toBeVisible();
+    await page.locator('#btnOptions').click();
+    await page.locator('#btnTidy').click();
+    await expect.poll(async () => Math.round((await box('#radarCard')).x - from.x)).toBe(0);
+    await page.locator('#menuBar [data-deck="shop:auction"]').click();
+    await expect(page.locator('[data-do="section:auction"]')).toHaveClass(/active/);
+    await expect(page.locator('#modalTitle')).toHaveText('Shop');
+  });
 
   test('a click lands where it points, and the chase camera comes and goes', async ({ page }) => {
     await launch(page);
@@ -337,6 +373,12 @@ test.describe('phone', () => {
     await expect(page.locator('#ammoBar')).toBeHidden();
     await page.evaluate(() => { const s = window.__game.engine.state; window.__game.engine.skipGuide(); s.level = 9; s.immortalMode = true; });
     await expect(page.locator('#ammoBar')).toBeVisible();
+    // All six kinds, with long numbers, stay on a narrow screen
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.evaluate(() => { const s = window.__game.engine.state; for (const k of Object.keys(s.ammo)) s.ammo[k] = 12345; });
+    await expect(page.locator('.ammo-btn:visible')).toHaveCount(6);
+    await expect.poll(() => page.locator('.ammo-btn').evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }))).toBe(true);
+    await page.setViewportSize({ width: 375, height: 667 });
     const top = await page.locator('#hudTop').evaluate((n) => [...n.querySelectorAll('button')].every((b) => !b.offsetParent || b.getBoundingClientRect().right <= innerWidth));
     expect(top).toBe(true);
     await page.locator('#btnStarMap').tap();

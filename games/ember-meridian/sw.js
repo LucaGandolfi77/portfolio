@@ -37,6 +37,7 @@ const ASSETS = [
   './src/panels.js',
   './src/minimap.js',
   './src/ui.js',
+  './src/windows.js',
   './src/test.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

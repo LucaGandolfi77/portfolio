@@ -14,8 +14,18 @@ export function drawMinimap(cv, engine) {
   const sx = W / bounds.width;
   const sy = H / bounds.height;
 
-  ctx.fillStyle = '#0a1219';
+  ctx.fillStyle = '#04080e';
   ctx.fillRect(0, 0, W, H);
+  // A hint of the sector's planet, as on a chart
+  if (m.planet) {
+    const c = { planet_mars: '#7c3a22', planet_earth: '#24507a', planet_venus: '#7d6430', planet_nebula: '#5a3480' }[m.planet] || '#3b4a5c';
+    const g = ctx.createRadialGradient(W * 0.68, H * 0.72, 4, W * 0.8, H * 0.95, 50);
+    g.addColorStop(0, c); g.addColorStop(0.9, '#060a12'); g.addColorStop(1, 'rgba(4,8,14,0)');
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(W * 0.8, H * 0.95, 50, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   // Crosshair through the ship, so you find yourself at a glance
   ctx.fillStyle = 'rgba(150, 190, 210, 0.38)';
   ctx.fillRect(s.player.x * sx - 0.4, 0, 0.8, H);

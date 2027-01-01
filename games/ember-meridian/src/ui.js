@@ -2,7 +2,7 @@
  * Ember Meridian — page glue: start screen, flight display, input and the main loop.
  * The command deck lives in panels.js, the small map in minimap.js.
  */
-import { ALIENS, AMMO, DRONE_FORMATIONS, FACTIONS, MAPS, factionName, itemName, mapCode, rankForHonor } from './data.js';
+import { ALIENS, AMMO, DRONE_FORMATIONS, FACTIONS, MAPS, factionName, itemName, mapCode, rankForHonor, xpForLevel } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
 import { SpaceRenderer } from './renderer.js';
@@ -14,6 +14,7 @@ import { tx } from './campaign.js';
 import { drawMinimap } from './minimap.js';
 import { ammoNote, deckView, renderPanel, runCommand } from './panels.js';
 import { SPEAKERS } from './story.js';
+import { drawMenu, settleWindows, shutButton, tidyWindows, wireWindows } from './windows.js';
 import { runSelfTests } from './test.js';
 
 const LANG_KEY = 'darkorbit_reborn_lang_v1';
@@ -50,6 +51,7 @@ function applyI18n() {
   document.documentElement.lang = getLang();
   el('btnOptions').title = `${t('options')} (P)`;
   if (engine.state) buildAmmoBar();
+  drawMenu();
   syncOptions();
   if (!el('commandModal').classList.contains('hidden')) {
     renderDeck();
@@ -164,6 +166,8 @@ function enterGame() {
   layoutBar();
   renderer.resize();
   running = true;
+  updateHUD();
+  settleWindows();
 }
 
 // --- Action bar: a short row that grows with the pilot, plus a tray for the rest ---
@@ -275,11 +279,26 @@ function buildAmmoBar() {
     const btn = document.createElement('button');
     btn.className = 'ammo-btn';
     btn.dataset.ammo = a.id;
-    btn.innerHTML = `<kbd>${idx + 1}</kbd><span style="color:${a.color}">${a.name}</span><small id="ammo_${a.id}">0</small>`;
+    btn.style.setProperty('--ammo', a.color);
+    btn.setAttribute('aria-label', a.name);
+    btn.innerHTML = `<kbd>${idx + 1}</kbd>${icon('bolt')}<span>${a.name}</span><small id="ammo_${a.id}">0</small>`;
     btn.title = `[${idx + 1}] ${a.name}: ${ammoNote(a)}`;
     btn.onclick = () => engine.selectAmmo(a.id);
     bar.appendChild(btn);
   });
+}
+
+let arrived = null;
+let arrivalTimer = 0;
+/** The name of the sector, large and short-lived, when you get there. */
+function announce(m, s) {
+  arrived = s.mapId;
+  const zone = m.hasSafeZone ? 'zoneSafe' : m.palladiumField ? 'zoneHalcite' : m.isGate || m.isJackpot ? '' : 'zonePvp';
+  const box = el('arrival');
+  box.innerHTML = `${zone ? `<small>${t(zone)}</small>` : ''}<strong>${m.isGate || m.isJackpot ? m.name : t('sectorBig', { map: mapCode(s.mapId) })}</strong>`;
+  box.classList.add('on');
+  clearTimeout(arrivalTimer);
+  arrivalTimer = setTimeout(() => box.classList.remove('on'), 3800);
 }
 
 const htmlCache = new Map();
@@ -318,6 +337,13 @@ function updateHUD() {
   const enHud = el('valEnergyHud');
   if (enHud) enHud.textContent = `${s.extraEnergy ?? 0}`;
   el('hudMapName').textContent = m.name;
+  el('hudShip').textContent = engine.getShipDef().name;
+  el('userName').textContent = `[${factionName(s.faction)}] ${s.callsign}`;
+  const fact = (ico, name, value, cls = '') => `<span class="${cls}" title="${name}">${icon(ico)}<span class="sr">${name}</span><b>${value}</b></span>`;
+  setHtml('userGrid', fact('coin', t('credits'), formatCompact(s.credits), 'cur-cr') + fact('upgrade', t('level'), `${s.level} · ${Math.min(99, Math.floor((s.xp / xpForLevel(s.level)) * 100))}%`)
+    + fact('lumen', 'Lumen', formatCompact(s.uridium), 'cur-lum') + fact('ability', t('honor'), formatCompact(s.honor))
+    + fact('charge', t('charge'), s.extraEnergy ?? 0, 'cur-en') + fact('pilot', t('rankLabel'), getLang() === 'it' ? rk.it : rk.en));
+  if (arrived !== s.mapId) announce(m, s);
 
   const ratio = engine.getReserveShieldRatio();
   const reserve = Math.round(ratio * 100);
@@ -368,9 +394,10 @@ function updateHUD() {
   AMMO.forEach((a) => {
     const cnt = el(`ammo_${a.id}`);
     if (cnt) {
-      cnt.textContent = (a.id === 'rsb75' && s.rsbCd > 0)
+      const text = (a.id === 'rsb75' && s.rsbCd > 0)
         ? `${s.rsbCd.toFixed(1)}s`
-        : `${a.leech ? '' : `×${a.mult} · `}${formatCompact(s.ammo[a.id] || 0)}`;
+        : `${a.leech ? '' : `<i>×${a.mult}</i>`}${formatCompact(s.ammo[a.id] || 0)}`;
+      if (cnt.innerHTML !== text) cnt.innerHTML = text;
     }
   });
   document.querySelectorAll('.ammo-btn').forEach((b) => {
@@ -433,9 +460,9 @@ function updateHUD() {
   el('deathModal').classList.toggle('hidden', p.alive);
 
   setHtml('toastStack', engine.toasts.slice(-3).map((x) => `<div class="toast-item">${x.msg}</div>`).join(''));
-  setHtml('commsLog', s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join(''));
+  setHtml('commsLog', `<div class="win-title"><span class="win-name">${icon('log')}<b>${t('log')}</b></span></div>${s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join('')}${shutButton('log')}`);
 
-  el('hudCoords').textContent = `X: ${String(Math.round(p.x / 10)).padStart(3, '0')} · Y: ${String(Math.round(p.y / 10)).padStart(3, '0')}`;
+  el('hudCoords').textContent = `${mapCode(s.mapId)}  ${String(Math.round(p.x / 10)).padStart(3, '0')}/${String(Math.round(p.y / 10)).padStart(3, '0')}`;
   const jpBar = el('jackpotBar');
   if (s.event?.type === 'jackpot') {
     const counts = { mmo: 0, eic: 0, vru: 0 };
@@ -487,7 +514,7 @@ function updateStory(s, esc) {
       <p class="mission-text">${esc(text)}</p>
       ${pct && live ? `<div class="ops-row"><span>${esc(info.wardName)}</span><i class="mini-bar ward${info.wardHp < 0.35 ? ' low' : ''}"><b style="width:${Math.round(info.wardHp * 100)}%"></b></i></div>` : ''}
       ${far ? `<button class="mini-btn accent" data-cmd="mission">${icon('compass')} ${info.here ? t('goThere') : mapCode(info.map)}</button>` : ''}
-      ${info.guide ? `<button class="mini-btn" data-cmd="skipGuide">${t('skipGuide')}</button>` : ''}`);
+      ${info.guide ? `<button class="mini-btn" data-cmd="skipGuide">${t('skipGuide')}</button>` : ''}${shutButton('story')}`);
   }
   const r = s.radio;
   el('radioCard').classList.toggle('hidden', !r);
@@ -511,12 +538,12 @@ function updateOps(s) {
   setHtml('bountyCard', `<div class="ops-row"><strong>${icon('bounty')} ${t('bounty')} #${b.chain}</strong><span>${b.progress}/${b.goal}</span></div>
     <div class="ops-row"><span>${t(`bounty_${b.kind}`)}</span>${done
       ? `<button class="mini-btn accent" data-cmd="claim">${t('claim')}</button>`
-      : s.mapId === b.hint || s.gpsDest === b.hint ? '' : `<button class="mini-btn" data-cmd="gps" data-arg="${b.hint}">${icon('compass')} ${mapCode(b.hint)}</button>`}</div>`);
+      : s.mapId === b.hint || s.gpsDest === b.hint ? '' : `<button class="mini-btn" data-cmd="gps" data-arg="${b.hint}">${icon('compass')} ${mapCode(b.hint)}</button>`}</div>${shutButton('bounty')}`);
 
   const mates = engine.getGroupMembers();
   if (s.groupIds.length !== mates.length) s.groupIds = mates.map((x) => x.id);
   el('squadCard').classList.toggle('hidden', !mates.length);
-  setHtml('squadCard', mates.map((x) => `<div class="ops-row"><span>👥 ${esc(x.baseName)}</span><i class="mini-bar"><b style="width:${pct(x.hp, x.maxHp)}%"></b><b class="shd" style="width:${pct(x.shield, x.maxShield)}%"></b></i></div>`).join(''));
+  setHtml('squadCard', `<div class="ops-row"><strong>${icon('squad')} ${t('act_squad')}</strong></div>${mates.map((x) => `<div class="ops-row"><span>👥 ${esc(x.baseName)}</span><i class="mini-bar"><b style="width:${pct(x.hp, x.maxHp)}%"></b><b class="shd" style="width:${pct(x.shield, x.maxShield)}%"></b></i></div>`).join('')}${shutButton('squad')}`);
 
   const near = engine.getNearbyTargets(6, 1100);
   el('radarCount').textContent = near.length;
@@ -546,7 +573,8 @@ function updateOps(s) {
 
 const deckOpen = () => !el('commandModal').classList.contains('hidden');
 
-function openDeck(tab = 'hangar') {
+function openDeck(tab = 'hangar', section = '') {
+  if (section) deck.section[tab] = section;
   toggleOptions(false);
   deck.sector = null;
   paused = true;
@@ -578,6 +606,8 @@ function renderDeck(note = '', fresh = false) {
   const map = body.querySelector('.starmap-svg-wrap')?.scrollLeft;
   const focused = body.contains(document.activeElement) ? document.activeElement.dataset.do : null;
   el('modalWallet').innerHTML = `${icon('coin')} ${formatCompact(s.credits)} ${icon('lumen')} ${formatCompact(s.uridium)}`;
+  el('modalTitle').textContent = t(`tab_${deck.tab}`);
+  el('modalSub').textContent = t(`sub_${deck.tab}`);
   el('modalNote').textContent = note;
   body.innerHTML = renderPanel(engine, deck);
   if (fresh) body.scrollTop = 0;
@@ -633,6 +663,8 @@ function pressDeck(command) {
 function wireEvents() {
   window.addEventListener('resize', () => renderer.resize());
 
+  wireWindows(openDeck);
+  el('btnTidy').onclick = () => { tidyWindows(); toggleOptions(false); };
   el('btnCfg').onclick = () => engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
   el('btnForm').onclick = () => {
     const owned = engine.state.ownedFormations;
