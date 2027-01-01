@@ -12,6 +12,9 @@ Version 0.3.1 is on main and online; 0.4.0 (twelve peoples) and 0.5.0 (twenty pe
 - Measured for 0.7 with a deliberately slow scripted player (`BOT=casual`, a guess at a person on a phone), wins on Calm, Fair and Fierce: two sides on the small land 12, 7 and 2 of 12; four sides 12, 6 and 2 of 12; three sides 12, 10 and 1 of 12. With the levels of 0.6 the same player won 7 of 12 on Calm and 1 of 12 on Fair.
 - Defensive rivals never beat the slow player. One falls in about 18 minutes on Calm and 28 on Fair; three together, whose garrisons are smaller, in about 38 and 59.
 - With three sides the player never starts between the two rivals: from there scripts won 1 match of 24 on Fair.
+- Unreleased, on branch `claude/crown-and-keep-upgrade-fd8b25`: ten levels (`src/core/difficulty.ts`), campaign at any level, cheats, new graphics. Nearly unbeatable on purpose: a strong scripted player won 1 of 18 skirmishes on Tyrant and none of 18 on Legendary.
+- The pack format changed (`CKP2`): packs and code must be rebuilt together. `tests/models.test.ts` unpacks them all.
+- Graphics in January 2027, on a desktop with an RX 580: a frame at 844x390@3x on medium went from about 2.1 to about 2.9 ms, at 1600x900 on high from about 2.7 to about 5.3 ms in a battle. When frames take too long the quality lowers itself.
 - Never tried: a real iPhone, a person listening to the sound, people playing for balance.
 
 ## Sources of the historical notes

@@ -6,20 +6,57 @@ import numpy as np
 PLAIN, TEAM, GLOW, METAL, SKIN, HAIR, TEAMDARK, LEAF = 0, 1, 2, 3, 4, 5, 6, 7
 
 
+# what things are made of: which detail texture of build_detail.py covers them (0: none)
+SURFACES = ('none', 'wood', 'stone', 'plaster', 'thatch', 'shingle', 'leaf', 'needle', 'bark', 'rock', 'cloth', 'metal', 'paving')
+SURF = {name: i for i, name in enumerate(SURFACES)}
+
+
+class Tint(int):
+    """A colour that knows its material; shading it does not make it forget."""
+    surf = 0
+
+    def __new__(cls, value, surf):
+        t = int.__new__(cls, value)
+        t.surf = SURF[surf] if isinstance(surf, str) else surf
+        return t
+
+
+def guess(color, mat, things):
+    """Material of a plain colour: what is brown is wood on buildings and leather on people, what is grey is stone or cloth."""
+    if mat == METAL:
+        return SURF['metal']
+    if mat in (TEAM, TEAMDARK):
+        return SURF['cloth']
+    if mat == LEAF:
+        return SURF['leaf']
+    if mat != PLAIN:
+        return 0
+    r, g, b = hexrgb(color)
+    hi, lo = max(r, g, b), min(r, g, b)
+    grey, brown = hi - lo < .17 * hi, r >= g >= b and hi - lo > .3 * hi
+    if things:
+        return 0 if hi < 60 else SURF['stone'] if grey and hi < 225 else SURF['wood'] if brown and hi < 172 else 0
+    return 0 if brown else SURF['cloth']
+
+
 def hexrgb(h):
     return ((h >> 16) & 255, (h >> 8) & 255, h & 255)
 
 
 def shade(h, f):
     r, g, b = hexrgb(h)
-    return (int(max(0, min(255, r * f))) << 16) | (int(max(0, min(255, g * f))) << 8) | int(max(0, min(255, b * f)))
+    v = (int(max(0, min(255, r * f))) << 16) | (int(max(0, min(255, g * f))) << 8) | int(max(0, min(255, b * f)))
+    return Tint(v, h.surf) if isinstance(h, Tint) else v
 
 
 class Geo:
+    things = False      # buildings and nature, not people
+
     def __init__(self, lod=0):
         self.lod = lod
         self.p, self.c, self.m, self.part, self.b = [], [], [], [], []
         self.extra = []          # per-vertex (piece id)
+        self.s, self.grain = [], 1      # per-vertex surface + 16 x axis of the grain
         self.f = []
         self.fs = []             # per-face smoothing angle
         self.color, self.mat, self.cur_part = 0xffffff, PLAIN, 0
@@ -61,6 +98,8 @@ class Geo:
         self.p.append(q[:3])
         self.c.append(hexrgb(self.color if color is None else color))
         self.m.append(self.mat)
+        surf = self.color.surf if isinstance(self.color, Tint) and self.mat in (PLAIN, LEAF) else guess(self.color, self.mat, self.things)
+        self.s.append(surf + 16 * self.grain)
         self.part.append(self.cur_part)
         b = self.bone if bone is None else bone
         self.b.append(b if isinstance(b, tuple) else (b, b, 1.0))
@@ -71,10 +110,19 @@ class Geo:
         self.f.append(tuple(idx))
         self.fs.append(self.smooth)
 
+    def along(self, d):
+        """The grain of wood runs along direction d, that of anything else upwards."""
+        q = np.abs(self.xf[:3, :3] @ np.array(d, float))
+        self.grain = int(np.argmax(q)) if (self.color.surf if isinstance(self.color, Tint) else guess(self.color, self.mat, self.things)) == 1 else 1
+
     # primitives -------------------------------------------------------------
     def loft(self, rings, n=8, cap0=True, cap1=True, power=2.0, phase=0.5):
         """rings: dicts(c=(x,y,z), r=(ru,rv), u=, v=, bone=, color=, sq=). Default ring plane is XZ (axis +Y)."""
         n = self.seg(n)
+        keep = self.smooth
+        if keep == 50 and 5 <= n <= 8 and max(r.get('sq', power) for r in rings) < 4:
+            self.smooth = 360 / n + 8       # few sides, still round
+        self.along(np.array(rings[-1]['c'], float) - np.array(rings[0]['c'], float))
         ids = []
         for r in rings:
             c = np.array(r['c'], float)
@@ -101,6 +149,7 @@ class Geo:
             for i in range(n):
                 j = (i + 1) % n
                 self.face(*((a[j], b[j], b[i], a[i]) if flip else (a[i], b[i], b[j], a[j])))
+        self.smooth, self.grain = keep, 1
         if cap0:
             self.face(*(reversed(ids[0]) if flip else ids[0]))
         if cap1:
@@ -132,12 +181,15 @@ class Geo:
     def box(self, c, s, bevel=0.0, taper=(1, 1), rot=None, bone=None):
         """Box centred at c, size s; taper scales the top face; optional chamfered vertical edges."""
         hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
-        keep = self.xf
+        keep, color = self.xf, self.color
+        if self.things and s[1] < .07 and min(s[0], s[2]) > .8 and not isinstance(color, Tint):
+            self.color = Tint(color, 'none')        # trodden earth, mats, water
         t = np.eye(4)
         t[:3, 3] = c
         if rot is not None:
             t[:3, :3] = rot
         self.xf = keep @ t
+        self.along(np.eye(3)[int(np.argmax(s))])
         if bevel > 0 and not self.lod:
             b = min(bevel, hx * 0.9, hy * 0.9, hz * 0.9)
 
@@ -156,7 +208,7 @@ class Geo:
                 self.face(a[i], b2[i], b2[j], a[j])
         self.face(*ids[0])
         self.face(*reversed(ids[-1]))
-        self.xf = keep
+        self.xf, self.grain, self.color = keep, 1, color
         return ids
 
     def plate(self, pts, thick, bone=None, axis='x'):
@@ -225,14 +277,14 @@ class Geo:
                         n += N[o]
                 ln = np.linalg.norm(n)
                 n = n / ln if ln > 1e-9 else FN[t]
-                k = (weld[i], self.c[i], self.m[i], self.b[i], tuple(np.round(n, 2)))
+                k = (weld[i], self.c[i], self.m[i], self.b[i], self.s[i], tuple(np.round(n, 2)))
                 j = out.get(k)
                 if j is None:
                     j = out[k] = len(verts)
                     verts.append((i, n))
                 index.append(j)
         src = np.array([a for a, _ in verts], int)
-        return dict(pos=P[src], nor=np.array([n for _, n in verts]), col=np.array(self.c, float)[src], mat=np.array(self.m)[src],
+        return dict(pos=P[src], nor=np.array([n for _, n in verts]), col=np.array(self.c, float)[src], mat=np.array(self.m)[src], surf=np.array(self.s)[src],
                     part=np.array(self.part)[src], bone=np.array(self.b, float)[src], piece=np.array(self.extra)[src],
                     idx=np.array(index, int), pieces=self.pieces)
 
@@ -332,7 +384,7 @@ def thin(g, ratio, tiny=.07):
         base = len(out.p)
         for q in V:
             i = ids[int(np.argmin(((P - q) ** 2).sum(1)))]
-            out.p.append(q), out.c.append(g.c[i]), out.m.append(g.m[i]), out.part.append(g.part[i]), out.b.append(g.b[i]), out.extra.append(g.extra[i])
+            out.p.append(q), out.c.append(g.c[i]), out.m.append(g.m[i]), out.part.append(g.part[i]), out.b.append(g.b[i]), out.extra.append(g.extra[i]), out.s.append(g.s[i])
         for f in F:
             out.f.append(tuple(base + i for i in f))
             out.fs.append(70)

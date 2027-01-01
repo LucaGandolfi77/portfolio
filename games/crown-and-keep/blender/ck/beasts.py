@@ -177,7 +177,7 @@ def sheep(lod=0):
     wool, face = 0xece5d6, 0x3a322d
     b = lambda a, c, w: q(a, c, w, 0)
     U, V = (1, 0, 0), (0, 1, 0)
-    g.set(wool, PLAIN)
+    g.set(wool, PLAIN, smooth=80)
     bump = (lambda a: (math.cos(a) * .035 * math.sin(a * 5), math.sin(a) * .035 * math.sin(a * 5), 0)) if not g.lod else None
     ring = lambda y, z, r1, r2, bn: dict(c=(0, y, z), r=(r1, r2), u=U, v=V, bone=bn, push=bump)
     g.loft([ring(1.02, -.92, .16, .20, b('body', 'body', 1)), ring(1.02, -.74, .36, .42, b('body', 'body', 1)), ring(1.00, -.40, .46, .50, b('body', 'body', 1)), ring(.98, 0, .48, .50, b('body', 'fore', .5)), ring(1.00, .38, .45, .50, b('fore', 'fore', 1)), ring(1.10, .66, .30, .36, b('fore', 'neck', .8)), ring(1.16, .78, .14, .18, b('fore', 'neck', .8))], n=13)
@@ -186,7 +186,7 @@ def sheep(lod=0):
     h = b('hhead', 'hhead', 1)
     hw = (0, .85, .52)
     g.ball((0, 1.95, .90), (.13, .09, .13), n=7, m=3, bone=h)
-    g.set(face)
+    g.set(face, smooth=50)
     g.loft([dict(c=(0, 1.86, .90), r=(.10, .12), u=U, v=hw, bone=h), dict(c=(0, 1.78, 1.04), r=(.115, .130), u=U, v=hw, bone=h), dict(c=(0, 1.62, 1.26), r=(.070, .080), u=U, v=hw, bone=h), dict(c=(0, 1.58, 1.32), r=(.040, .045), u=U, v=hw, bone=h)], n=8)
     for s in (1, -1):
         g.tube((s * .10, 1.86, .94), (s * .27, 1.80, .92), .045, .015, n=5, bone0=h, bone1=h)

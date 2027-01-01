@@ -174,7 +174,7 @@ npm run matches    # a scripted player plays every mission and 36 skirmishes (mi
 npm run budget     # limits below, offline start and console errors, on the built game
 ```
 
-`npm run budget` needs Playwright for the running checks; set `PLAYWRIGHT` to its folder if it is not in `tools/quality`.
+`npm run budget` needs Playwright for the running checks; set `PLAYWRIGHT` to its folder if it is not in `tools/quality`, and `CHROMIUM` to use an installed browser.
 
 | Limit | Value |
 |---|---|
@@ -205,7 +205,9 @@ dev/           model viewer, stage and the scripted player
 ```
 
 - **Crowds:** bone matrices of every clip are baked into a texture. Each kind of character is drawn with instancing; the GPU picks and blends the frames, and people far away or in large crowds use simpler meshes.
-- **Safe starts:** if a model pack cannot be read the game starts with plain shapes. If the phone takes the 3D context away, the clock stops and the scene is rebuilt when it returns.
+- **Materials:** twelve shared materials, sculpted and baked in Blender, give every surface normals, occlusion, roughness and tone. 512 pixels per tile on high, 256 on medium, none on low: at the distance of the game a tile covers about a hundred pixels, so 2K or 4K for each object would cost memory without being seen.
+- **Light:** sun with soft shadows, highlights by roughness, light from sky and ground, and reflections of a small high-range panorama painted again for each weather. High quality adds ambient occlusion in screen space and bloom; it needs about 113 MB of textures and targets on a 1600 x 900 screen. Phones start on medium, about 16 MB.
+- **Safe starts:** without the textures the plain colours remain. If a model pack cannot be read the game starts with plain shapes. If the phone takes the 3D context away, the clock stops and the scene is rebuilt when it returns.
 - Add `?debug` to the address to reach the running game as `window.crownKeep`.
 
 ## Limits

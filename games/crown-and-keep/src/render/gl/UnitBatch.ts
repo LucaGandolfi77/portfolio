@@ -11,7 +11,7 @@ import {
   Sphere,
   Vector3,
 } from 'three';
-import { COMMON, LIGHT, globals } from './shading';
+import { COMMON, DETAIL, LIGHT, globals } from './shading';
 
 /** Floats per instance: x y z yaw | frameA frameB blend partMask | team+flash scale seed fade */
 export const UNIT_STRIDE = 12;
@@ -102,11 +102,13 @@ varying vec3 vP;
 varying vec3 vN;
 varying vec4 vC;
 varying vec3 vM;
+varying vec4 vL;
 void main() {
   if (hiddenPart()) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 n = aNor.xyz;
   vP = skin(position4.xyz / 32767.0 * uScale, n);
   vN = n;
+  vL = vec4(position4.xyz / 32767.0 * uScale, aNor.w * 127.0);
   float mat = position4.w;
   vec3 c = toLin(aCol.rgb);
   float team = floor(iLook.x);
@@ -120,20 +122,28 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 
-const FRAG = `${COMMON}${LIGHT}
+const FRAG = `${COMMON}${LIGHT}${DETAIL}
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vC;
 varying vec3 vM;
+varying vec4 vL;
 void main() {
   if (vM.z > 0.01) {
     float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
     if (d < vM.z) discard;
   }
   vec3 N = normalize(vN);
-  vec3 c = surface(vC.rgb, vM.x, N, vP, vC.a, sunLight(vP, N));
+  vec3 a = vC.rgb, face = N;
+  float ao = vC.a, rough = vM.x > 2.5 && vM.x < 3.5 ? 0.38 : 0.8, cover;
+#ifndef COARSE
+  rough = detail(vL.w, vL.xyz, vP, N, a, ao, cover);
+#endif
+  rough *= 1.0 - 0.3 * uAir.x;
+  vec3 c = surface(a, vM.x, N, vP, ao, sunLight(vP, face), rough);
   c = c * (1.0 + 0.55 * vM.y) + vec3(0.075, 0.03, 0.018) * vM.y;
-  gl_FragColor = vec4(finish(c, vP, vec2(1.0)), 1.0);
+  vec3 seen = finish(c, vP, vec2(1.0));
+  gl_FragColor = vec4(seen, glowing());
 }`;
 
 const SHADOW_VERT = `${COMMON}${SKIN}

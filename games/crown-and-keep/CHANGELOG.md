@@ -8,6 +8,14 @@
 - The campaign can be played at any level. Left as written, every mission is the same as before.
 - Cheats, off by default: resources, next Age, instant building and training, no harm, power always ready, whole map, win the match, open every mission. A match where one was used is marked and earns no stars, feats or records.
 - A feat for beating the Legendary level.
+- Materials with real relief: stone, timber, shingles, thatch, paving, bark, leaves, cloth and metal, sculpted and baked in Blender.
+- Reflections and highlights that follow the roughness of each material and the weather of the match.
+- High picture quality: shade in corners and folds, and a soft glow around what shines.
+
+### Changed
+
+- Rounder trees, towers and people, and bevelled timbers and ridges.
+- Model packs are about 40% smaller, which makes room for the textures: the first download goes from 2.7 to 2.9 MB.
 
 ## [0.7.0] - 2026-12-25
 

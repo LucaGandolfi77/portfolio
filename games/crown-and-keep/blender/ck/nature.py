@@ -1,10 +1,11 @@
 """Trees, deposits and the small things that keep a meadow from looking empty."""
 import math
 import numpy as np
-from .geo import PLAIN, METAL, LEAF, shade
+from .geo import Tint, PLAIN, METAL, LEAF, shade
 from .kit import *
 
-BARK, BARK_D = 0x6b4a31, 0x55392a
+BARK, BARK_D = Tint(0x6b4a31, 'bark'), Tint(0x55392a, 'bark')
+leafy, needles, rocky, bare = (lambda c, s=s: Tint(c, s) for s in ('leaf', 'needle', 'rock', 'none'))
 
 
 def pine(lod, seed=1, h=4.6):
@@ -18,7 +19,7 @@ def pine(lod, seed=1, h=4.6):
         r = (1.10 - .80 * t) * (h / 4.6)
         n = 9 if lod == 0 else 7 if lod == 1 else 5
         dy = h * .30
-        c0 = shade(0x2f5a34, .82 + .32 * t)
+        c0 = shade(needles(0x2f5a34), .82 + .32 * t)
         cx, cz = k.rng.uniform(-.05, .05), k.rng.uniform(-.05, .05)
         a0 = k.rng.uniform(0, 6)
         k.set(c0, LEAF, smooth=70)
@@ -37,9 +38,10 @@ def pine(lod, seed=1, h=4.6):
 
 
 def blob(k, c, r, color, n=8, m=5, bump=.14):
+    n, m = (n + 1, m + 1) if k.lod == 0 else (n, m)      # rounder up close
     m = m if k.lod == 0 else 4 if k.lod == 1 else 3
     phase = k.rng.uniform(0, 6)
-    k.set(color, LEAF, smooth=70)
+    k.set(leafy(color), LEAF, smooth=180)
     rings = []
     for i in range(m):
         a = math.pi * (i + .5) / m
@@ -64,7 +66,7 @@ def oak(lod, seed=1, tint=0x4f7a30):
 
 def birch(lod, seed=1):
     k = Kit(lod, 400 + seed)
-    k.part_(0).set(0xd9d3c4, PLAIN).loft([dict(c=(0, -.1, 0), r=.13), dict(c=(.05, 1.4, .03), r=.09), dict(c=(.0, 3.0, 0), r=.04)], n=6, cap0=False)
+    k.part_(0).set(Tint(0xd9d3c4, 'bark'), PLAIN).loft([dict(c=(0, -.1, 0), r=.13), dict(c=(.05, 1.4, .03), r=.09), dict(c=(.0, 3.0, 0), r=.04)], n=6, cap0=False)
     k.set(0x3b352f)
     for y, a in ((.4, 0), (.8, 2), (1.15, 4), (1.5, 1)):
         k.box((math.cos(a) * .10 + .02, y, math.sin(a) * .10), (.07, .05, .07))
@@ -86,7 +88,7 @@ def stump(lod):
 
 
 def rock(k, c, r, color, n=7, mat=PLAIN):
-    k.set(color, mat, smooth=28)
+    k.set(rocky(color), mat, smooth=28)
     ph = k.rng.uniform(0, 6)
     m = 4 if k.lod < 2 else 3
     rings = []
@@ -103,7 +105,7 @@ def ore(lod, kind):
     """Boulders that disappear one after the other as the deposit is dug out."""
     k = Kit(lod, 600 if kind == 'gold' else 700)
     stone = 0x7d766a if kind == 'gold' else 0xa3a49d
-    k.part_(0).set(shade(stone, .6), PLAIN)
+    k.part_(0).set(rocky(shade(stone, .6)), PLAIN)
     k.loft([dict(c=(0, -.05, 0), r=1.02), dict(c=(0, .07, 0), r=.90), dict(c=(0, .13, 0), r=.45)], n=11, power=2.2)
     rocks = [((0, .42, -.05), (.52, .62, .50), .86), ((.48, .28, .28), (.42, .42, .40), .55), ((-.46, .30, .22), (.44, .46, .42), .68), ((.15, .22, .62), (.36, .32, .32), .28), ((-.28, .24, -.52), (.40, .36, .36), .42), ((.52, .20, -.40), (.34, .30, .34), .14), ((-.72, .14, -.12), (.26, .22, .26), .05)]
     for i, (c, r, b) in enumerate(rocks[: 7 if lod < 2 else 4]):
@@ -142,7 +144,7 @@ def grass(lod):
         x, z, h, w = math.cos(a) * d, math.sin(a) * d, k.rng.uniform(.22, .42), .035
         lx, lz = math.cos(a) * .12, math.sin(a) * .12
         tx, tz = -math.sin(a) * w, math.cos(a) * w
-        c = k.tone(0x7d9a45, .12)
+        c = k.tone(bare(0x7d9a45), .12)
         k.set(c, LEAF)
         ids = [k.vert((x - tx, 0, z - tz), color=shade(c, .6)), k.vert((x + tx, 0, z + tz), color=shade(c, .6)), k.vert((x + lx, h, z + lz), color=shade(c, 1.25))]
         k.face(*ids), k.face(*reversed(ids))
@@ -174,7 +176,7 @@ def fern(lod):
         a = 6.283 * i / n + k.rng.uniform(-.2, .2)
         L, h, w = k.rng.uniform(.42, .60), k.rng.uniform(.26, .38), .085
         ux, uz = math.cos(a), math.sin(a)
-        c = k.tone(0x4f7d3c, .12)
+        c = k.tone(bare(0x4f7d3c), .12)
         k.set(c, LEAF)
         q = [k.vert((0, 0, 0), color=shade(c, .55)), k.vert((ux * L * .5 - uz * w, h, uz * L * .5 + ux * w), color=c), k.vert((ux * L * .5 + uz * w, h, uz * L * .5 - ux * w), color=c), k.vert((ux * L, h * .72, uz * L), color=shade(c, 1.25))]
         for f in ((q[0], q[1], q[2]), (q[1], q[3], q[2])):
@@ -197,7 +199,7 @@ def reeds(lod):
     for i in range(9 if not lod else 5):
         a, d = k.rng.uniform(0, 6.28), k.rng.uniform(0, .34)
         x, z, h = math.cos(a) * d, math.sin(a) * d, k.rng.uniform(.7, 1.2)
-        c = k.tone(0x8a9a4c, .12)
+        c = k.tone(bare(0x8a9a4c), .12)
         k.set(c, LEAF)
         ids = [k.vert((x - .03, -.1, z), color=shade(c, .6)), k.vert((x + .03, -.1, z), color=shade(c, .6)), k.vert((x + math.cos(a) * .12, h, z + math.sin(a) * .12))]
         k.face(*ids), k.face(*reversed(ids))

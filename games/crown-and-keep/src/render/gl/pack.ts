@@ -62,7 +62,7 @@ export class Pack<H> {
 
   static parse<H>(buffer: ArrayBuffer): Pack<H> {
     const view = new DataView(buffer);
-    if (view.getUint32(0, true) !== 0x31504b43) throw new Error('Not a Crown & Keep pack');
+    if (view.getUint32(0, true) !== 0x32504b43) throw new Error('Not a Crown & Keep pack');
     const size = view.getUint32(4, true);
     const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size))) as H;
     return new Pack(header, buffer, 8 + size);
@@ -84,16 +84,41 @@ export class Pack<H> {
     return new Uint8Array(this.buffer, this.base + o, n);
   }
 
-  /** Attributes: aPos (xyz quantised, w = material id), aNor, aCol (rgb + ambient occlusion) and rig- or prop-specific extras. */
+  /** Undoes `columns` of blender/ck/pack.py: bytes stored one column after the other. */
+  private columns([o, n]: Block): Uint8Array {
+    const from = this.u8([o, n]);
+    const out = new Uint8Array(n);
+    const rows = n / 4;
+    for (let c = 0, i = 0; c < 4; c++) for (let at = c, r = 0; r < rows; r++, at += 4) out[at] = from[i++]!;
+    return out;
+  }
+
+  /** Undoes `steps`: zigzag differences along each column, low bytes first. */
+  private steps([o, n]: Block, width: number): Uint16Array {
+    const from = this.u8([o, n * 2]);
+    const out = new Uint16Array(n);
+    const rows = n / width;
+    for (let c = 0, i = 0; c < width; c++) {
+      let value = 0;
+      for (let at = c, r = 0; r < rows; r++, i++, at += width) {
+        const z = from[i]! | (from[i + n]! << 8);
+        value += (z >> 1) ^ -(z & 1);
+        out[at] = value;
+      }
+    }
+    return out;
+  }
+
+  /** Attributes: aPos (xyz quantised, w = material id), aNor (w = surface: detail texture + 16 × axis of its grain), aCol (rgb + ambient occlusion) and rig- or prop-specific extras. */
   geometry(mesh: MeshBlocks): BufferGeometry {
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(this.i16(mesh.pos), 4, false));
-    geometry.setAttribute('aNor', new BufferAttribute(this.i8(mesh.nor), 4, true));
-    geometry.setAttribute('aCol', new BufferAttribute(this.u8(mesh.col), 4, true));
-    if (mesh.bone) geometry.setAttribute('aBone', new BufferAttribute(this.u8(mesh.bone), 4, false));
-    if (mesh.info) geometry.setAttribute('aInfo', new BufferAttribute(this.u8(mesh.info), 4, false));
-    if (mesh.pivot) geometry.setAttribute('aPivot', new BufferAttribute(this.i16(mesh.pivot), 4, false));
-    geometry.setIndex(new BufferAttribute(this.u16(mesh.idx), 1));
+    geometry.setAttribute('position', new BufferAttribute(new Int16Array(this.steps(mesh.pos, 4).buffer), 4, false));
+    geometry.setAttribute('aNor', new BufferAttribute(new Int8Array(this.columns(mesh.nor).buffer), 4, true));
+    geometry.setAttribute('aCol', new BufferAttribute(this.columns(mesh.col), 4, true));
+    if (mesh.bone) geometry.setAttribute('aBone', new BufferAttribute(this.columns(mesh.bone), 4, false));
+    if (mesh.info) geometry.setAttribute('aInfo', new BufferAttribute(this.columns(mesh.info), 4, false));
+    if (mesh.pivot) geometry.setAttribute('aPivot', new BufferAttribute(new Int16Array(this.steps(mesh.pivot, 4).buffer), 4, false));
+    geometry.setIndex(new BufferAttribute(this.steps(mesh.idx, 1), 1));
     return geometry;
   }
 }

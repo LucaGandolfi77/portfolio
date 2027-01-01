@@ -1,4 +1,7 @@
-"""Binary pack writer (gzip). Layout: 'CKP1', header length, JSON header, then 4-byte aligned blocks."""
+"""Binary pack writer (gzip). Layout: 'CKP2', header length, JSON header, then 4-byte aligned blocks.
+
+The blocks of a mesh are stored column by column (x of every vertex, then y...), positions and indices as zigzag differences
+with low and high bytes apart: neighbouring vertices are alike, so gzip makes them about half as large. `Pack.geometry` undoes it."""
 import gzip
 import json
 import struct
@@ -18,10 +21,24 @@ class Pack:
         self.blob += a.tobytes()
         return [off, int(a.size)]
 
+    def columns(self, arr, width):
+        """Bytes, one column after the other."""
+        a = np.ascontiguousarray(arr).astype(np.int64).reshape(-1, width)
+        off, n = self.add((a.T & 255).reshape(-1), 'u1')
+        return [off, n]
+
+    def steps(self, arr, width):
+        """16-bit values as zigzag differences along each column: all low bytes, then all high bytes."""
+        a = np.ascontiguousarray(arr).astype(np.int64).reshape(-1, width).T
+        d = np.diff(a, axis=1, prepend=0).astype('<i2').astype(np.int32).reshape(-1)
+        z = ((d << 1) ^ (d >> 15)) & 0xffff
+        off, _ = self.add(np.concatenate([z & 255, z >> 8]), 'u1')
+        return [off, len(z)]
+
     def write(self, path):
         head = json.dumps(self.header, separators=(',', ':')).encode()
         head += b' ' * (-len(head) % 4)
-        raw = b'CKP1' + struct.pack('<I', len(head)) + head + bytes(self.blob)
+        raw = b'CKP2' + struct.pack('<I', len(head)) + head + bytes(self.blob)
         with open(path, 'wb') as f:
             f.write(gzip.compress(raw, 9, mtime=0))
         return len(raw)
@@ -31,13 +48,17 @@ def _col(mesh):
     return np.column_stack([mesh['col'], np.round(mesh['ao'] * 255)]).clip(0, 255)
 
 
+def _nor(mesh):
+    """Normal and, in the fourth value, the surface: which detail texture, and along which axis its grain runs."""
+    return np.column_stack([np.round(mesh['nor'] * 127), mesh['surf']])
+
+
 def skinned(pack, mesh, scale):
-    nor = np.column_stack([np.round(mesh['nor'] * 127), np.zeros(len(mesh['nor']))])
     b = mesh['bone']
     bones = np.column_stack([b[:, 0], b[:, 1], np.round(b[:, 2] * 255), mesh['part']])
     return dict(n=len(mesh['pos']), tris=len(mesh['idx']) // 3,
-                pos=pack.add(np.column_stack([np.round(mesh['pos'] / scale * 32767), mesh['mat']]), '<i2'),
-                nor=pack.add(nor, 'i1'), col=pack.add(_col(mesh), 'u1'), bone=pack.add(bones, 'u1'), idx=pack.add(mesh['idx'], '<u2'))
+                pos=pack.steps(np.column_stack([np.round(mesh['pos'] / scale * 32767), mesh['mat']]), 4),
+                nor=pack.columns(_nor(mesh), 4), col=pack.columns(_col(mesh), 4), bone=pack.columns(bones, 4), idx=pack.steps(mesh['idx'], 1))
 
 
 def animation(pack, frames, bones, scale=4.0):
@@ -69,8 +90,7 @@ def prop(pack, mesh, scale):
         c = d['pivot'] if d['pivot'] is not None else ((q[:, 0].min() + q[:, 0].max()) / 2, q[:, 1].min(), (q[:, 2].min() + q[:, 2].max()) / 2)
         info[sel] = (round(d['birth'] * 250), d['kind'], (i * 97 + 31) % 251, d['age'])
         pivot[sel, :3] = np.array(c) / scale * 32767
-    nor = np.column_stack([np.round(mesh['nor'] * 127), np.zeros(len(mesh['nor']))])
     return dict(n=len(P), tris=len(mesh['idx']) // 3,
-                pos=pack.add(np.column_stack([np.round(P / scale * 32767), mesh['mat']]), '<i2'),
-                nor=pack.add(nor, 'i1'), col=pack.add(_col(mesh), 'u1'), info=pack.add(info, 'u1'),
-                pivot=pack.add(np.round(pivot), '<i2'), idx=pack.add(mesh['idx'], '<u2'))
+                pos=pack.steps(np.column_stack([np.round(P / scale * 32767), mesh['mat']]), 4),
+                nor=pack.columns(_nor(mesh), 4), col=pack.columns(_col(mesh), 4), info=pack.columns(info, 4),
+                pivot=pack.steps(np.round(pivot), 4), idx=pack.steps(mesh['idx'], 1))

@@ -14,8 +14,10 @@ import type { World } from '../sim/World';
 import { CameraRig } from './CameraRig';
 import { Part, UnitAnimator } from './UnitAnimator';
 import { Ground } from './gl/Ground';
+import { Post } from './gl/Post';
 import { PropBatch, type PropStyle } from './gl/PropBatch';
 import { UnitBatch } from './gl/UnitBatch';
+import { detailBytes, setDetail } from './gl/detail';
 import { dress } from './gl/folk';
 import { type Library, loadFolk } from './gl/library';
 import { Bars, Mark, Marks, Particles } from './gl/overlays';
@@ -43,12 +45,16 @@ interface Tier {
   /** Multiplies the on-screen size used to choose the level of detail. */
   detail: number;
   motes: number;
+  /** Pixels on the side of a tile of the detail textures. */
+  tile: number;
+  /** Occlusion in the corners and bloom. */
+  post: boolean;
 }
 
 const TIERS: Record<Quality, Tier> = {
-  low: { dpr: 1.25, shadow: 0, detail: 0.6, motes: 0.4 },
-  medium: { dpr: 1.75, shadow: 1024, detail: 1, motes: 0.8 },
-  high: { dpr: 2.25, shadow: 2048, detail: 1.5, motes: 1 },
+  low: { dpr: 1.25, shadow: 0, detail: 0.6, motes: 0.4, tile: 0, post: false },
+  medium: { dpr: 1.75, shadow: 1024, detail: 1, motes: 0.8, tile: 256, post: false },
+  high: { dpr: 2.25, shadow: 2048, detail: 1.5, motes: 1, tile: 512, post: true },
 };
 const ORDER: Quality[] = ['low', 'medium', 'high'];
 
@@ -120,6 +126,7 @@ export class SceneRenderer {
   private crowd = 0;
   private thrift = 1;
   private shadowTarget: WebGLRenderTarget | null = null;
+  private post: Post | null = null;
   /** Stands in for the shadow map when there is none: a shadow sampler must always have a depth texture. */
   private readonly noShadow = shadowDepth(1);
   private readonly ground = new Ground();
@@ -189,6 +196,7 @@ export class SceneRenderer {
       this.fogTexture.needsUpdate = true;
       // Whatever belonged to the old context is gone with it.
       this.shadowTarget = null;
+      this.post = null;
       this.applyTier();
     });
     this.animator = new UnitAnimator(library.rigs);
@@ -400,6 +408,11 @@ export class SceneRenderer {
     const size = Math.min(tier.shadow, this.renderer.capabilities.maxTextureSize);
     this.particles.density = tier.motes;
     globals.uAir.value.w = this.quality === 'low' ? 0 : 1;
+    void setDetail(tier.tile);
+    if (!tier.post) {
+      this.post?.dispose();
+      this.post = null;
+    } else this.post ??= new Post();
     if (this.shadowTarget && this.shadowTarget.width !== size) {
       this.shadowTarget.dispose();
       this.shadowTarget = null;
@@ -595,9 +608,15 @@ export class SceneRenderer {
 
     this.renderer.info.reset();
     if (this.shadowTarget) this.renderShadows();
-    this.renderer.setRenderTarget(null);
+    const { post } = this;
+    const { width, height } = this.renderer.domElement;
+    globals.uPost.value = post ? 1 : 0;
+    this.renderer.setRenderTarget(post ? post.begin(width, height) : null);
+    this.renderer.setClearColor(0x0b1210, post ? 0 : 1);
     this.renderer.clear();
     this.renderer.render(this.scene, camera);
+    post?.end(this.renderer, camera);
+    globals.uPost.value = 0;
   }
 
   private renderShadows(): void {
@@ -1216,7 +1235,7 @@ export class SceneRenderer {
   textureBytes(): number {
     const shadow = this.shadowTarget ? this.shadowTarget.width ** 2 * 8 : 0;
     const poses = Object.values(this.library.bones).reduce((sum, t) => sum + (t.image as { width: number; height: number }).width * (t.image as { height: number }).height * 16, 0);
-    return shadow + poses + this.fogData.length + this.ground.textureBytes;
+    return shadow + poses + this.fogData.length + this.ground.textureBytes + detailBytes() + (this.post?.bytes ?? 0);
   }
 
   /** Point of the land the picture is centred on, in tiles. */
@@ -1232,6 +1251,7 @@ export class SceneRenderer {
     this.bars.dispose();
     this.particles.dispose();
     this.shadowTarget?.dispose();
+    this.post?.dispose();
     this.fogTexture.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

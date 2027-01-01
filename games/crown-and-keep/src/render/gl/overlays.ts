@@ -1,5 +1,5 @@
 /** Marks on the ground, health bars and particles: three draw calls in all. */
-import { BufferAttribute, CustomBlending, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, Vector3 } from 'three';
+import { BufferAttribute, CustomBlending, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, Vector3, ZeroFactor } from 'three';
 import { COMMON, globals } from './shading';
 
 const everywhere = new Sphere(new Vector3(), Infinity);
@@ -26,7 +26,7 @@ class Quads {
     for (let i = 0; i < 3; i++) this.geometry.setAttribute(`i${i}`, new InterleavedBufferAttribute(this.buffer, 4, i * 4));
     const material = new ShaderMaterial({
       vertexShader: COMMON + vertexShader, fragmentShader: COMMON + fragmentShader, uniforms: globals, transparent: true, depthWrite: false, depthTest: options.depthTest,
-      blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+      blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
       ...(options.offset ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } : {}),
     });
     material.side = 2;
