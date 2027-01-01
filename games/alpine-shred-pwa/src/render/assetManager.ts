@@ -1,16 +1,35 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GearType, RiderSkin, RiderSnapshot } from '../types';
+import { GearType, GraphicsPreset, RiderSkin, RiderSnapshot } from '../types';
+import {
+  createKitMaterial,
+  createPineMaterial,
+  createRockMaterial,
+  createTrimMaterial,
+  KitMaterial
+} from './materials';
+import { createRiderModel } from './riderModel';
+import { TextureLibrary } from './textureLibrary';
 
 export interface PropTemplate {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
+  /** Lighter mesh for distant instances (same material). */
+  farGeometry?: THREE.BufferGeometry;
 }
 
-export interface RiderRigHandle {
+/** What the game needs from a rider, whether baked or procedural. */
+export interface RiderRig {
   root: THREE.Group;
+  setGear: (gear: GearType) => void;
+  applySkin: (skin: RiderSkin) => void;
+  updatePose: (snap: RiderSnapshot, dt: number) => void;
+}
+
+/** Low-poly fallback rig, used when rider.glb or its maps are missing. */
+export interface RiderRigHandle extends RiderRig {
   bodyPivot: THREE.Group;
   pelvis: THREE.Group;
   torso: THREE.Group;
@@ -26,9 +45,6 @@ export interface RiderRigHandle {
   accentMat: THREE.MeshStandardMaterial;
   pantsMat: THREE.MeshStandardMaterial;
   boardMat: THREE.MeshStandardMaterial;
-  setGear: (gear: GearType) => void;
-  applySkin: (skin: RiderSkin) => void;
-  updatePose: (snap: RiderSnapshot, dt: number) => void;
 }
 
 /** Paint flat vertex colors on a geometry so merged procedural meshes share 1 material & 1 draw call */
@@ -47,38 +63,30 @@ function colorizeGeo(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeomet
   return nonIdx;
 }
 
-function extractSingleTemplate(scene: THREE.Object3D): PropTemplate | null {
-  const geos: THREE.BufferGeometry[] = [];
-  let sharedMat: THREE.Material | null = null;
+/** Meshes of a GLB with their node transforms applied, keyed by object name. */
+function bakedMeshes(scene: THREE.Object3D): Array<{ name: string; geometry: THREE.BufferGeometry; material: string }> {
+  const out: Array<{ name: string; geometry: THREE.BufferGeometry; material: string }> = [];
   scene.updateMatrixWorld(true);
-
   scene.traverse((child) => {
-    if (child instanceof THREE.Mesh && child.geometry) {
-      const g = child.geometry.clone();
-      g.applyMatrix4(child.matrixWorld);
-      const nonIdx = g.index ? g.toNonIndexed() : g;
-      if (!nonIdx.attributes.normal) nonIdx.computeVertexNormals();
-      geos.push(nonIdx);
-      if (!sharedMat) {
-        sharedMat = Array.isArray(child.material) ? child.material[0] ?? null : child.material;
-      }
-    }
+    if (!(child instanceof THREE.Mesh)) return;
+    const mat = (Array.isArray(child.material) ? child.material[0] : child.material) as THREE.Material | undefined;
+    out.push({
+      name: child.name,
+      geometry: (child.geometry as THREE.BufferGeometry).clone().applyMatrix4(child.matrixWorld),
+      material: mat?.name ?? ''
+    });
   });
-
-  if (geos.length === 0 || !sharedMat) return null;
-  const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
-  if (!merged) return null;
-  return { geometry: merged, material: sharedMat };
+  return out;
 }
 
 /**
- * Loads GLB models from /public/models/ (Draco-compressed, offline-cached by SW)
- * and seamlessly synthesizes stylized low-poly Three.js procedural fallbacks
- * whenever any GLB asset is absent or fails to decode.
+ * Loads the baked GLB models (Draco, offline-cached by the SW) with their shared maps,
+ * and keeps stylized low-poly Three.js fallbacks for whatever is absent or fails to decode.
  */
 export class AssetManager {
   private readonly gltfLoader: GLTFLoader;
   private readonly dracoLoader: DRACOLoader;
+  public readonly textures: TextureLibrary;
 
   public pineTemplate!: PropTemplate;
   public boulderTemplate!: PropTemplate;
@@ -92,15 +100,24 @@ export class AssetManager {
   public finishArchTemplate!: THREE.Group;
 
   public loadedGlbCount = 0;
+  private riderParts: { scene: THREE.Object3D; body: KitMaterial; gear: KitMaterial } | null = null;
+  private readonly lampMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.0, 2.6), name: 'LAMP' });
 
-  constructor() {
+  constructor(tier: GraphicsPreset = 'medium', maxAnisotropy = 1) {
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath('./draco/');
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(this.dracoLoader);
+    this.textures = new TextureLibrary(tier);
+    this.textures.maxAnisotropy = maxAnisotropy;
   }
 
-  public async loadAll(): Promise<void> {
+  public loadModel(file: string): Promise<GLTF> {
+    return this.gltfLoader.loadAsync(`./models/${file}`);
+  }
+
+  /** `snowMaterial` shades the sculpted snow of kickers and run-ups like the piste. */
+  public async loadAll(snowMaterial: THREE.Material): Promise<void> {
     // Build instant procedural fallbacks first so the game is 100% playable even without GLBs
     this.pineTemplate = this.buildProceduralPine();
     this.boulderTemplate = this.buildProceduralBoulder();
@@ -112,60 +129,64 @@ export class AssetManager {
     this.funboxTemplate = this.buildProceduralFunbox();
     this.finishArchTemplate = this.buildProceduralFinishArch();
 
-    // Attempt to upgrade props & park features from /public/models/*.glb
-    const tasks: Array<Promise<void>> = [
-      this.tryLoadPropTemplate('./models/pine_tree.glb', (t) => {
-        this.pineTemplate = t;
-      }),
-      this.tryLoadPropTemplate('./models/alpine_boulder.glb', (t) => {
-        this.boulderTemplate = t;
-      }),
-      this.tryLoadPropTemplate('./models/slalom_gate.glb', (t) => {
-        this.gateTemplate = t;
-      }),
-      this.tryLoadGroup('./models/kicker_big_air.glb', (g) => {
-        this.kickerTemplate = g;
-      }),
-      this.tryLoadGroup('./models/tabletop.glb', (g) => {
-        this.tabletopTemplate = g;
-      }),
-      this.tryLoadGroup('./models/grind_rail.glb', (g) => {
-        this.railTemplate = g;
-      }),
-      this.tryLoadGroup('./models/funbox.glb', (g) => {
-        this.funboxTemplate = g;
-      }),
-      this.tryLoadGroup('./models/finish_arch.glb', (g) => {
-        this.finishArchTemplate = g;
-      })
-    ];
-
-    await Promise.allSettled(tasks);
-  }
-
-  private async tryLoadPropTemplate(url: string, assign: (t: PropTemplate) => void): Promise<void> {
-    try {
-      const gltf = await this.gltfLoader.loadAsync(url);
-      const tpl = extractSingleTemplate(gltf.scene);
-      if (tpl) {
-        assign(tpl);
-        this.loadedGlbCount++;
-      }
-    } catch {
-      // Fallback procedural template remains active
-    }
-  }
-
-  private async tryLoadGroup(url: string, assign: (g: THREE.Group) => void): Promise<void> {
-    try {
-      const gltf = await this.gltfLoader.loadAsync(url);
+    const trim = createTrimMaterial(this.textures);
+    const prop = async (file: string, material: Promise<THREE.Material>, assign: (t: PropTemplate) => void) => {
+      const [gltf, mat] = await Promise.all([this.loadModel(file), material]);
+      const meshes = bakedMeshes(gltf.scene);
+      if (meshes.length === 0) return;
+      const far = meshes.find((m) => m.name.includes('LOD1'));
+      const near = meshes.find((m) => m !== far)!;
+      assign({ geometry: near.geometry, material: mat, farGeometry: far?.geometry });
+      this.loadedGlbCount++;
+    };
+    const park = async (file: string, assign: (g: THREE.Group) => void) => {
+      const [gltf, mat] = await Promise.all([this.loadModel(file), trim]);
       const group = new THREE.Group();
-      group.add(gltf.scene);
+      for (const m of bakedMeshes(gltf.scene)) {
+        const isSnow = m.material === 'SNOW';
+        const mesh = new THREE.Mesh(m.geometry, isSnow ? snowMaterial : m.material === 'LAMP' ? this.lampMaterial : mat);
+        mesh.name = m.name;
+        mesh.castShadow = m.material !== 'LAMP';
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+      group.userData.baked = true;
       assign(group);
       this.loadedGlbCount++;
-    } catch {
-      // Fallback procedural group remains active
+    };
+
+    // Every task is independent: one missing file only falls back to its own stand-in
+    await Promise.allSettled([
+      prop('pine_tree.glb', createPineMaterial(this.textures), (t) => (this.pineTemplate = t)),
+      prop('alpine_boulder.glb', createRockMaterial(this.textures), (t) => (this.boulderTemplate = t)),
+      prop('slalom_gate.glb', trim, (t) => (this.gateTemplate = t)),
+      prop('piste_marker.glb', trim, (t) => (this.fenceTemplate = t)),
+      park('kicker_big_air.glb', (g) => (this.kickerTemplate = g)),
+      park('tabletop.glb', (g) => (this.tabletopTemplate = g)),
+      park('grind_rail.glb', (g) => (this.railTemplate = g)),
+      park('funbox.glb', (g) => (this.funboxTemplate = g)),
+      park('finish_arch.glb', (g) => (this.finishArchTemplate = g)),
+      Promise.all([
+        this.loadModel('rider.glb'),
+        createKitMaterial(this.textures, 'body'),
+        createKitMaterial(this.textures, 'gear')
+      ]).then(([gltf, body, gear]) => {
+        this.riderParts = { scene: gltf.scene, body, gear };
+        this.loadedGlbCount++;
+      })
+    ]);
+  }
+
+  /** Baked, IK-driven rider when available, otherwise the procedural low-poly one. */
+  public createRider(): RiderRig {
+    if (this.riderParts) {
+      try {
+        return createRiderModel(this.riderParts.scene, this.riderParts.body, this.riderParts.gear);
+      } catch {
+        // Unexpected asset layout: the procedural rig below still works
+      }
     }
+    return this.createRiderRig();
   }
 
   /**

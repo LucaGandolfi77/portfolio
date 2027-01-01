@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [Unreleased]
+
+### Changed
+
+- **Rider**: nuovo modello con skinning, tuta, casco, maschera e zaino cotti da high-poly. I piedi restano negli attacchi e le mani raggiungono davvero la tavola nei grab. Il `rider.glb` precedente veniva scaricato ma mai mostrato.
+- **Snowpark**: kicker, tabletop, rail, funbox, arco e porte hanno bordi smussati e materiali PBR condivisi, e ora seguono il pendio e la traiettoria usata dalla fisica.
+- **Ambiente**: montagne erose, pini innevati a due livelli di dettaglio, massi con neve, paletti a bordo pista.
+- **Neve**: battitura a coste, rilievo del vento, cristalli che riflettono il sole, solchi lasciati da tavola e sci.
+- **Luce**: illuminazione ambiente ricavata dal cielo di ogni preset, ombre in tempo reale, nuvole; SSAO, antialiasing e bloom regolati dal livello grafico. Palette di Noon, Sunset e Night Park mantenute.
+- `npm run assets:blender` trova Blender anche fuori dal `PATH` e accetta i singoli gruppi.
+
+### Removed
+
+- Atlante `alpine_atlas_*.png`, sostituito dalle nuove mappe WebP.
+
 ## [2.0.0] - 2026-12-19
 
 ### Added

@@ -1,156 +1,44 @@
 import * as THREE from 'three';
 import { MountainTerrain } from '../engine/terrain';
 import { CameraMode, GraphicsPreset, LightingPreset, RiderSnapshot } from '../types';
+import { AssetManager } from './assetManager';
+import { LIGHTING_PRESETS, LightingConfig } from './lightingPresets';
+import { PostFx } from './postFx';
+import { SkyEnvironment } from './skyEnvironment';
 import { createAlpineSnowMaterial, SnowShaderUniforms } from './snowShader';
 
-interface LightingConfig {
-  skyTop: number;
-  skyHorizon: number;
-  skyBottom: number;
-  sunColor: number;
-  sunGlowColor: number;
-  sunGlow: number;
-  sunSize: number;
-  sunDir: THREE.Vector3;
-  starOpacity: number;
-  auroraOpacity: number;
-  snowfall: number;
-  fogColor: number;
-  fogDensity: number;
-  sunLightColor: number;
-  sunLightIntensity: number;
-  hemiSky: number;
-  hemiGround: number;
-  hemiIntensity: number;
-  sparkle: number;
-  rockHex: number;
-  shadowTintHex: number;
-  snowTint: number;
-  ridgeFar: number;
-  ridgeMid: number;
-  ridgeNear: number;
-  exposure: number;
-  nightFlood: boolean;
+/** Real-time effects per graphics preset. Low draws straight to the canvas. */
+interface QualityTier {
+  maxDpr: number;
+  msaa: number;
+  ao: boolean;
+  post: boolean;
+  shadowMap: number;
+  environment: boolean;
 }
 
-const LIGHTING_PRESETS: Record<LightingPreset, LightingConfig> = {
-  noon: {
-    skyTop: 0x2a73c9,
-    skyHorizon: 0xd8efff,
-    skyBottom: 0x9ac8ea,
-    sunColor: 0xfff6de,
-    sunGlowColor: 0xfff0c8,
-    sunGlow: 0.9,
-    sunSize: 20,
-    sunDir: new THREE.Vector3(0.45, 0.74, 0.38).normalize(),
-    starOpacity: 0,
-    auroraOpacity: 0,
-    snowfall: 0.3,
-    fogColor: 0xd3e9fb,
-    fogDensity: 0.0034,
-    sunLightColor: 0xfff4e2,
-    sunLightIntensity: 2.05,
-    hemiSky: 0xc2e6ff,
-    hemiGround: 0x5b7a9c,
-    hemiIntensity: 0.72,
-    sparkle: 0.82,
-    rockHex: 0x5b6f86,
-    shadowTintHex: 0xa9cdea,
-    snowTint: 0xf5faff,
-    ridgeFar: 0xb9d6ec,
-    ridgeMid: 0x88accf,
-    ridgeNear: 0x6386ad,
-    exposure: 1.02,
-    nightFlood: false
-  },
-  sunset: {
-    skyTop: 0x261c56,
-    skyHorizon: 0xff8e4d,
-    skyBottom: 0x6f2f4b,
-    sunColor: 0xffd88c,
-    sunGlowColor: 0xff9b4a,
-    sunGlow: 1.5,
-    sunSize: 26,
-    sunDir: new THREE.Vector3(-0.34, 0.3, -0.89).normalize(),
-    starOpacity: 0.28,
-    auroraOpacity: 0.22,
-    snowfall: 0.52,
-    fogColor: 0xf8b58c,
-    fogDensity: 0.0042,
-    sunLightColor: 0xffbe86,
-    sunLightIntensity: 2.15,
-    hemiSky: 0xffc6ae,
-    hemiGround: 0x45477a,
-    hemiIntensity: 0.8,
-    sparkle: 1.0,
-    rockHex: 0x4d3c57,
-    shadowTintHex: 0xc8a3da,
-    snowTint: 0xfff6ec,
-    ridgeFar: 0xf3b592,
-    ridgeMid: 0xb8869d,
-    ridgeNear: 0x6c5079,
-    exposure: 1.04,
-    nightFlood: false
-  },
-  night: {
-    skyTop: 0x030918,
-    skyHorizon: 0x163c64,
-    skyBottom: 0x071324,
-    sunColor: 0xe4f1ff,
-    sunGlowColor: 0x8fc8ff,
-    sunGlow: 0.75,
-    sunSize: 17,
-    sunDir: new THREE.Vector3(0.28, 0.52, -0.81).normalize(),
-    starOpacity: 1,
-    auroraOpacity: 1,
-    snowfall: 0.85,
-    fogColor: 0x0d2039,
-    fogDensity: 0.0050,
-    sunLightColor: 0x9ac8ff,
-    sunLightIntensity: 1.35,
-    hemiSky: 0x4679bb,
-    hemiGround: 0x10233a,
-    hemiIntensity: 0.86,
-    sparkle: 0.55,
-    rockHex: 0x24344d,
-    shadowTintHex: 0x44699a,
-    snowTint: 0xe9f2ff,
-    ridgeFar: 0x2a4d7a,
-    ridgeMid: 0x1e3a61,
-    ridgeNear: 0x152b4a,
-    exposure: 1.05,
-    nightFlood: true
-  }
+const QUALITY: Record<GraphicsPreset, QualityTier> = {
+  low: { maxDpr: 1.0, msaa: 0, ao: false, post: false, shadowMap: 0, environment: false },
+  medium: { maxDpr: 1.25, msaa: 2, ao: false, post: true, shadowMap: 1024, environment: true },
+  high: { maxDpr: 1.75, msaa: 4, ao: true, post: true, shadowMap: 2048, environment: true }
 };
 
-const SKY_VERT = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+/** True when the browser draws WebGL on the CPU (no usable GPU or driver). */
+function isSoftwareRenderer(renderer: THREE.WebGLRenderer): boolean {
+  const gl = renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
+}
 
-const SKY_FRAG = /* glsl */ `
-  varying vec3 vDir;
-  uniform vec3 uTop;
-  uniform vec3 uHorizon;
-  uniform vec3 uBottom;
-  uniform vec3 uSunColor;
-  uniform vec3 uSunDir;
-  uniform float uSunGlow;
-  void main() {
-    vec3 d = normalize(vDir);
-    float up = clamp(d.y, 0.0, 1.0);
-    vec3 col = mix(uHorizon, uTop, pow(up, 0.52));
-    col = mix(uBottom, col, smoothstep(-0.16, 0.035, d.y));
-    float sd = max(dot(d, normalize(uSunDir)), 0.0);
-    float halo = pow(sd, 160.0) * 2.4 + pow(sd, 18.0) * 0.42 + pow(sd, 3.0) * 0.16;
-    col += uSunColor * halo * uSunGlow;
-    gl_FragColor = vec4(col, 1.0);
-    #include <colorspace_fragment>
-  }
-`;
+/** Steps taken, one at a time, when a device cannot hold the frame rate. */
+const RELIEF_STEPS = [
+  { scale: 1, ao: true, shadowEvery: 1 },
+  { scale: 0.86, ao: true, shadowEvery: 1 },
+  { scale: 0.86, ao: false, shadowEvery: 2 },
+  { scale: 0.72, ao: false, shadowEvery: 2 },
+  { scale: 0.6, ao: false, shadowEvery: 3 }
+] as const;
 
 const AURORA_VERT = /* glsl */ `
   uniform float uTime;
@@ -253,7 +141,21 @@ export class SceneManager {
   private readonly fog: THREE.FogExp2;
 
   private readonly skyGroup = new THREE.Group();
-  private readonly skyMat: THREE.ShaderMaterial;
+  private readonly sky = new SkyEnvironment();
+  private readonly ridges: THREE.Mesh[] = [];
+  private post: PostFx | null = null;
+  private frameMs = 16;
+  private slowFrames = 0;
+  private settleFrames = 90;
+  private reliefStep = 0;
+  private frameIndex = 0;
+  private lastFrameAt = 0;
+  /** Tier actually drawn: the player's choice, or Low when the device cannot cope. */
+  private tier: GraphicsPreset = 'medium';
+  private readonly softwareRendered: boolean;
+  private readonly strain = { ms: 0, frames: 0, windows: 0 };
+  private readonly lightFocus = new THREE.Vector3();
+  private readonly lightMat = new THREE.Matrix4();
   private readonly sunGroup = new THREE.Group();
   private readonly sunDiscMat: THREE.MeshBasicMaterial;
   private readonly sunGlowMat: THREE.SpriteMaterial;
@@ -277,31 +179,40 @@ export class SceneManager {
   private shakeAmp = 0;
   private currentPreset: LightingPreset = 'noon';
   private currentCfg: LightingConfig = LIGHTING_PRESETS.noon;
-  private graphics: GraphicsPreset = 'medium';
   private readonly prefersReducedMotion =
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private envTime = 0;
 
   private readonly tmpNormal = new THREE.Vector3();
+  private readonly zero = new THREE.Vector3();
   private readonly tmpUp = new THREE.Vector3(0, 1, 0);
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly desiredCamPos = new THREE.Vector3();
   private readonly desiredLook = new THREE.Vector3();
 
-  constructor(canvas: HTMLCanvasElement, terrain: MountainTerrain) {
+  constructor(canvas: HTMLCanvasElement, terrain: MountainTerrain, graphics: GraphicsPreset = 'medium') {
     this.terrain = terrain;
+    this.tier = graphics;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      // With post-processing the scene target carries its own MSAA
+      antialias: !QUALITY[graphics].post,
       powerPreference: 'high-performance',
       alpha: false
     });
+    this.softwareRendered = isSoftwareRenderer(this.renderer);
+    if (this.softwareRendered) this.tier = 'low';
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Neutral keeps the Alpenglow palette as authored and only rolls off the highlights
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    // One frame is several passes: counters are reset once per frame in render()
+    this.renderer.info.autoReset = false;
 
     this.scene = new THREE.Scene();
     this.fog = new THREE.FogExp2(0xd3e9fb, 0.0034);
@@ -312,40 +223,30 @@ export class SceneManager {
     // Single lightweight Directional Sun + hemisphere fill
     this.sunLight = new THREE.DirectionalLight(0xfff4e2, 2.05);
     this.sunLight.position.set(45, 75, 25);
-    this.scene.add(this.sunLight);
+    this.sunLight.shadow.bias = -0.0006;
+    this.sunLight.shadow.normalBias = 0.06;
+    const sc = this.sunLight.shadow.camera;
+    sc.left = sc.bottom = -44;
+    sc.right = sc.top = 44;
+    sc.near = 1;
+    sc.far = 260;
+    this.scene.add(this.sunLight, this.sunLight.target);
 
     this.hemiLight = new THREE.HemisphereLight(0xc2e6ff, 0x5b7a9c, 0.72);
     this.scene.add(this.hemiLight);
 
-    this.riderFloodLight = new THREE.PointLight(0x66e3ff, 0, 52, 1.4);
+    this.riderFloodLight = new THREE.PointLight(0xcfe6ff, 0, 40, 1.4);
     this.scene.add(this.riderFloodLight);
 
     /* ── Sky dome, stars, mountains and aurora ── */
-    this.skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERT,
-      fragmentShader: SKY_FRAG,
-      uniforms: {
-        uTop: { value: new THREE.Color(LIGHTING_PRESETS.noon.skyTop) },
-        uHorizon: { value: new THREE.Color(LIGHTING_PRESETS.noon.skyHorizon) },
-        uBottom: { value: new THREE.Color(LIGHTING_PRESETS.noon.skyBottom) },
-        uSunColor: { value: new THREE.Color(LIGHTING_PRESETS.noon.sunGlowColor) },
-        uSunDir: { value: LIGHTING_PRESETS.noon.sunDir.clone() },
-        uSunGlow: { value: LIGHTING_PRESETS.noon.sunGlow }
-      },
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false
-    });
-    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(460, 32, 18), this.skyMat);
-    skyDome.renderOrder = -30;
-    skyDome.frustumCulled = false;
-    this.skyGroup.add(skyDome);
+    this.skyGroup.add(this.sky.dome);
 
     const starGeo = new THREE.BufferGeometry();
     const starPos = new Float32Array(340 * 3);
     for (let i = 0; i < 340; i++) {
-      const az = (i * 2.39996) % (Math.PI * 2);
-      const el = 0.12 + ((i * 0.61803) % 1) * 1.25;
+      // Hashed: an even golden-angle spiral reads as dotted lines across the sky
+      const az = (Math.abs(Math.sin(i * 127.1 + 3.7) * 43758.5453) % 1) * Math.PI * 2;
+      const el = 0.12 + Math.pow(Math.abs(Math.sin(i * 311.7 + 1.3) * 24634.6345) % 1, 1.3) * 1.25;
       const r = 436;
       starPos[i * 3] = Math.cos(az) * Math.cos(el) * r;
       starPos[i * 3 + 1] = Math.sin(el) * r;
@@ -385,6 +286,7 @@ export class SceneManager {
       ridge.renderOrder = -22 - idx;
       ridge.frustumCulled = false;
       this.skyGroup.add(ridge);
+      this.ridges.push(ridge);
       ridgeMats.push(mat);
     });
     this.ridgeMats = ridgeMats as [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial, THREE.MeshBasicMaterial];
@@ -524,16 +426,123 @@ export class SceneManager {
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.post?.setSize(this.renderer.domElement.width, this.renderer.domElement.height);
   };
 
+  /** Baked surfaces: snow relief, rock and the mountain range. Falls back silently. */
+  public async loadEnvironment(assets: AssetManager): Promise<void> {
+    await Promise.allSettled([
+      assets.textures.load('snow_detail').then((t) => {
+        this.snowUniforms.uSnowMap.value = t;
+      }),
+      assets.textures.load('rock_detail').then((t) => {
+        this.snowUniforms.uRockMap.value = t;
+      }),
+      this.sky.loadMountains(assets.loadModel('mountains.glb'), assets.textures).then((ok) => {
+        if (!ok || !this.sky.mountains) return;
+        this.skyGroup.add(this.sky.mountains);
+        for (const ridge of this.ridges) ridge.visible = false;
+      })
+    ]);
+  }
+
+  private applyPixelRatio(): void {
+    const q = QUALITY[this.tier];
+    const scale = RELIEF_STEPS[this.reliefStep]!.scale;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr) * scale);
+    this.handleResize();
+  }
+
+  /**
+   * Keeps phones near 60 FPS: after a sustained slow spell, lower resolution first, then
+   * drop ambient occlusion and shadow rate. Resets when the player picks a preset.
+   */
+  private watchFrameRate(): void {
+    const now = performance.now();
+    const ms = now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    if (this.isStruggling(ms)) {
+      this.applyTier('low');
+      return;
+    }
+    if (ms > 250 || this.settleFrames > 0) {
+      this.settleFrames--;
+      return;
+    }
+    this.frameMs += (ms - this.frameMs) * 0.06;
+    this.slowFrames = this.frameMs > 20.5 ? this.slowFrames + 1 : 0;
+    if (this.slowFrames > 50 && this.reliefStep < RELIEF_STEPS.length - 1) {
+      this.reliefStep++;
+      this.slowFrames = 0;
+      this.frameMs = 16;
+      this.settleFrames = 30;
+      this.applyPixelRatio();
+    }
+  }
+
+  /**
+   * True after two straight windows under about 9 FPS: a machine drawing in software or a
+   * very old GPU, where small steps are not enough. One-off hitches (shader compilation,
+   * a resumed tab) never fill two windows.
+   */
+  private isStruggling(ms: number): boolean {
+    const s = this.strain;
+    if (this.tier === 'low' || ms > 5000) {
+      s.ms = s.frames = s.windows = 0;
+      return false;
+    }
+    s.ms += ms;
+    s.frames++;
+    if (s.ms < 1000 || s.frames < 4) return false;
+    s.windows = s.ms / s.frames > 110 ? s.windows + 1 : 0;
+    s.ms = s.frames = 0;
+    return s.windows >= 2;
+  }
+
   public setGraphicsPreset(preset: GraphicsPreset): void {
-    this.graphics = preset;
-    const maxDpr = preset === 'high' ? 1.5 : preset === 'medium' ? 1.25 : 1.0;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    // Without a GPU even the first frames of the full pipeline take seconds
+    this.applyTier(this.softwareRendered ? 'low' : preset);
+  }
+
+  private applyTier(preset: GraphicsPreset): void {
+    this.tier = preset;
+    this.strain.ms = this.strain.frames = this.strain.windows = 0;
+    const q = QUALITY[preset];
+    this.reliefStep = 0;
+    this.settleFrames = 90;
+    this.post?.dispose();
+    this.post =
+      q.post && PostFx.isSupported(this.renderer)
+        ? new PostFx(this.renderer, { samples: q.msaa, ao: q.ao, bloom: true })
+        : null;
+
+    this.sunLight.castShadow = q.shadowMap > 0;
+    if (q.shadowMap > 0 && this.sunLight.shadow.mapSize.x !== q.shadowMap) {
+      this.sunLight.shadow.mapSize.set(q.shadowMap, q.shadowMap);
+      this.sunLight.shadow.map?.dispose();
+      this.sunLight.shadow.map = null;
+    }
+    this.sky.setClouds(preset !== 'low');
+    this.snowUniforms.uDetail.value = preset === 'low' ? 0.8 : 1;
+    this.applyLightBalance();
     this.snowUniforms.uSparkleIntensity.value =
       preset === 'low' ? 0.0 : this.currentCfg.sparkle;
     this.applyEnvironmentVisibility();
-    this.handleResize();
+    this.applyPixelRatio();
+  }
+
+  /** Image-based light from the preset's own sky, or a plain hemisphere on Low. */
+  private applyLightBalance(): void {
+    const cfg = this.currentCfg;
+    const ibl = QUALITY[this.tier].environment;
+    this.scene.environment = ibl ? this.sky.environment(this.renderer, this.currentPreset) : null;
+    this.scene.environmentIntensity = cfg.envIntensity;
+    this.hemiLight.intensity = ibl ? cfg.hemiIntensity * 0.34 : cfg.hemiIntensity * 1.25;
+    if (this.post) {
+      this.post.bloomStrength = cfg.bloom;
+      this.post.bloomThreshold = cfg.bloomThreshold;
+      this.post.setOcclusionTint(cfg.aoTint);
+    }
   }
 
   public setLighting(preset: LightingPreset): void {
@@ -548,27 +557,24 @@ export class SceneManager {
     this.sunLight.color.setHex(cfg.sunLightColor);
     this.sunLight.intensity = cfg.sunLightIntensity;
     this.sunLight.position.copy(cfg.sunDir).multiplyScalar(90);
+    this.sunLight.target.position.set(0, 0, 0);
 
     this.hemiLight.color.setHex(cfg.hemiSky);
     this.hemiLight.groundColor.setHex(cfg.hemiGround);
-    this.hemiLight.intensity = cfg.hemiIntensity;
 
-    this.riderFloodLight.intensity = cfg.nightFlood ? 5.2 : 0.0;
+    this.riderFloodLight.intensity = cfg.nightFlood ? 3.2 : 0;
 
     this.snowMaterial.color.setHex(cfg.snowTint);
     this.snowUniforms.uSunDir.value.copy(cfg.sunDir);
-    this.snowUniforms.uSparkleIntensity.value = this.graphics === 'low' ? 0 : cfg.sparkle;
+    this.snowUniforms.uSparkleIntensity.value = this.tier === 'low' ? 0 : cfg.sparkle;
     this.snowUniforms.uRockColor.value.setHex(cfg.rockHex);
     this.snowUniforms.uSnowShadowTint.value.setHex(cfg.shadowTintHex);
 
-    this.skyMat.uniforms.uTop!.value.setHex(cfg.skyTop);
-    this.skyMat.uniforms.uHorizon!.value.setHex(cfg.skyHorizon);
-    this.skyMat.uniforms.uBottom!.value.setHex(cfg.skyBottom);
-    this.skyMat.uniforms.uSunColor!.value.setHex(cfg.sunGlowColor);
-    (this.skyMat.uniforms.uSunDir!.value as THREE.Vector3).copy(cfg.sunDir);
-    this.skyMat.uniforms.uSunGlow!.value = cfg.sunGlow;
+    this.snowUniforms.uDyeColor.value.setHex(cfg.dyeColor);
+    this.sky.apply(cfg);
+    this.applyLightBalance();
 
-    this.sunDiscMat.color.setHex(cfg.sunColor);
+    this.sunDiscMat.color.setHex(cfg.sunColor).multiplyScalar(cfg.sunBoost);
     this.sunGlowMat.color.setHex(cfg.sunGlowColor);
     this.starMat.opacity = cfg.starOpacity;
 
@@ -582,7 +588,7 @@ export class SceneManager {
   }
 
   private applyEnvironmentVisibility(): void {
-    const low = this.graphics === 'low';
+    const low = this.tier === 'low';
     this.auroraGroup.visible = !low && this.currentCfg.auroraOpacity > 0.02;
     this.snowPoints.visible = this.currentCfg.snowfall > 0.02;
     if (low) this.snowMat.opacity = Math.min(this.snowMat.opacity, 0.45);
@@ -613,6 +619,7 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
     this.camRoll = 0;
     this.shakeAmp = 0;
+    this.aimShadow(snap.x, snap.y, snap.z, snap.heading);
   }
 
   public update(snap: RiderSnapshot, dt: number): void {
@@ -622,13 +629,16 @@ export class SceneManager {
     this.tmpQuat.setFromUnitVectors(this.tmpUp, this.tmpNormal);
     this.contactShadow.quaternion.copy(this.tmpQuat);
 
+    this.aimShadow(snap.x, groundY, snap.z, snap.heading);
+
     const h = snap.heightAboveSnow;
     const shadowScale = 1.0 + Math.min(1.6, h * 0.14);
     this.contactShadow.scale.set(shadowScale, 1, shadowScale);
-    this.shadowMat.opacity = Math.max(0.16, 0.65 - h * 0.042);
+    // With a real sun shadow the blob only adds contact depth
+    this.shadowMat.opacity = Math.max(0.16, 0.65 - h * 0.042) * (this.sunLight.castShadow ? 0.6 : 1);
 
     if (this.riderFloodLight.intensity > 0) {
-      this.riderFloodLight.position.set(snap.x, snap.y + 8.5, snap.z - 6.0);
+      this.riderFloodLight.position.set(snap.x, snap.y + 6.5, snap.z + 5.0);
     }
 
     // Dynamic Chase Camera: widens FOV with speed/boost, pulls back in big air
@@ -714,7 +724,7 @@ export class SceneManager {
     const cam = this.camera.position;
 
     this.skyGroup.position.copy(cam);
-    this.skyMat.uniforms.uSunDir!.value.copy(this.currentCfg.sunDir);
+    this.sky.update(this.envTime);
     for (const mat of this.auroraMats) mat.uniforms.uTime!.value = this.envTime;
 
     // Sun / moon billboard along the preset direction, always facing the camera
@@ -725,7 +735,44 @@ export class SceneManager {
     this.sunGroup.children[1]!.scale.setScalar(discScale * 8.5);
 
     this.updateWeather(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.watchFrameRate();
+    this.renderer.info.reset();
+    const relief = RELIEF_STEPS[this.reliefStep]!;
+    if (this.sunLight.castShadow && this.frameIndex++ % relief.shadowEvery === 0) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.post) {
+      this.post.aoEnabled = relief.ao;
+      this.post.render(this.scene, this.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  /** Aim the sun's shadow box just ahead of the rider, snapped to texels so edges never crawl. */
+  private aimShadow(x: number, y: number, z: number, heading: number): void {
+    if (!this.sunLight.castShadow) return;
+    const ahead = 27;
+    this.lightFocus.set(x + Math.sin(heading) * ahead, y - ahead * 0.36, z - Math.cos(heading) * ahead);
+    this.lightMat.lookAt(this.currentCfg.sunDir, this.zero, this.tmpUp);
+    const texel = 88 / this.sunLight.shadow.mapSize.x;
+    const inv = this.lightMat.clone().invert();
+    this.lightFocus.applyMatrix4(inv);
+    this.lightFocus.x = Math.round(this.lightFocus.x / texel) * texel;
+    this.lightFocus.y = Math.round(this.lightFocus.y / texel) * texel;
+    this.lightFocus.applyMatrix4(this.lightMat);
+    this.sunLight.target.position.copy(this.lightFocus);
+    this.sunLight.position.copy(this.lightFocus).addScaledVector(this.currentCfg.sunDir, 120);
+  }
+
+  /** Light values shared with the trail and the powder spray. */
+  public get lighting(): LightingConfig {
+    return this.currentCfg;
+  }
+
+  /** Graphics tier actually drawn; can be lower than the saved choice. */
+  public get drawnTier(): GraphicsPreset {
+    return this.tier;
   }
 
   /** Lighting preset currently active (used by callers/tests). */

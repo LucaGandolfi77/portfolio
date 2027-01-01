@@ -1,0 +1,226 @@
+import * as THREE from 'three';
+import { LightingPreset } from '../types';
+
+export interface LightingConfig {
+  skyTop: number;
+  skyHorizon: number;
+  skyBottom: number;
+  cloudLit: number;
+  cloudShade: number;
+  cloudCover: number;
+  sunColor: number;
+  sunGlowColor: number;
+  sunGlow: number;
+  sunSize: number;
+  /** Above 1 the disc blooms. */
+  sunBoost: number;
+  sunDir: THREE.Vector3;
+  starOpacity: number;
+  auroraOpacity: number;
+  snowfall: number;
+  fogColor: number;
+  fogDensity: number;
+  sunLightColor: number;
+  sunLightIntensity: number;
+  hemiSky: number;
+  hemiGround: number;
+  /** Hemisphere fill used alone on the Low preset (no environment map). */
+  hemiIntensity: number;
+  /** Image-based light on Medium / High, built from this preset's own sky. */
+  envIntensity: number;
+  groundBounce: number;
+  groundBounceGain: number;
+  sparkle: number;
+  rockHex: number;
+  shadowTintHex: number;
+  snowTint: number;
+  ridgeFar: number;
+  /** Valley haze at the foot of the range. */
+  ridgeLow: number;
+  ridgeMid: number;
+  ridgeNear: number;
+  ridgeLightDir: THREE.Vector3;
+  ridgeLight: number;
+  ridgeLightGain: number;
+  ridgeShade: number;
+  ridgeGlow: number;
+  ridgeGlowGain: number;
+  ridgeForest: number;
+  ridgeRock: number;
+  ridgeHaze: number;
+  trailLit: number;
+  trailShade: number;
+  sprayColor: number;
+  dyeColor: number;
+  parkGlow: number;
+  exposure: number;
+  bloom: number;
+  bloomThreshold: number;
+  aoTint: number;
+  nightFlood: boolean;
+}
+
+export const LIGHTING_PRESETS: Record<LightingPreset, LightingConfig> = {
+  noon: {
+    skyTop: 0x1f62bd,
+    skyHorizon: 0xc4e3fb,
+    skyBottom: 0x9ac8ea,
+    cloudLit: 0xffffff,
+    cloudShade: 0xb9cde2,
+    cloudCover: 0.42,
+    sunColor: 0xfff6de,
+    sunGlowColor: 0xfff0c8,
+    sunGlow: 0.9,
+    sunSize: 20,
+    sunBoost: 1.6,
+    sunDir: new THREE.Vector3(0.62, 0.62, 0.22).normalize(),
+    starOpacity: 0,
+    auroraOpacity: 0,
+    snowfall: 0.3,
+    fogColor: 0xbfdcf3,
+    fogDensity: 0.0034,
+    sunLightColor: 0xfff1da,
+    sunLightIntensity: 2.5,
+    hemiSky: 0xb5dbff,
+    hemiGround: 0x8fb0d0,
+    hemiIntensity: 1.0,
+    envIntensity: 0.62,
+    groundBounce: 0xcfe2f5,
+    groundBounceGain: 0.75,
+    sparkle: 0.82,
+    rockHex: 0x6a7686,
+    shadowTintHex: 0xa9cdea,
+    snowTint: 0xf1f6fc,
+    ridgeFar: 0xaecdea,
+    ridgeLow: 0x9cc3e6,
+    ridgeMid: 0x88accf,
+    ridgeNear: 0x6386ad,
+    ridgeLightDir: new THREE.Vector3(0.72, 0.58, 0.38).normalize(),
+    ridgeLight: 0xfff3dd,
+    ridgeLightGain: 1.1,
+    ridgeShade: 0x6f9bd0,
+    ridgeGlow: 0x000000,
+    ridgeGlowGain: 0,
+    ridgeForest: 0x1f3d3c,
+    ridgeRock: 0x5a6878,
+    ridgeHaze: 0.34,
+    trailLit: 0xf1f6fc,
+    trailShade: 0x86aed6,
+    sprayColor: 0xffffff,
+    dyeColor: 0xff6a1e,
+    parkGlow: 0,
+    exposure: 1.0,
+    bloom: 0.35,
+    bloomThreshold: 1.5,
+    aoTint: 0x3d5f8c,
+    nightFlood: false
+  },
+  sunset: {
+    skyTop: 0x3a2a72,
+    skyHorizon: 0xf58a58,
+    skyBottom: 0x6f2f4b,
+    cloudLit: 0xffa274,
+    cloudShade: 0x8a5484,
+    cloudCover: 0.44,
+    sunColor: 0xffd88c,
+    sunGlowColor: 0xffc04a,
+    sunGlow: 1.5,
+    sunSize: 24,
+    sunBoost: 1.8,
+    sunDir: new THREE.Vector3(-0.34, 0.3, -0.89).normalize(),
+    starOpacity: 0.28,
+    auroraOpacity: 0.22,
+    snowfall: 0.52,
+    fogColor: 0xdcae94,
+    fogDensity: 0.0042,
+    sunLightColor: 0xffd58c,
+    sunLightIntensity: 2.8,
+    hemiSky: 0xb2aed2,
+    hemiGround: 0x7d74b4,
+    hemiIntensity: 0.95,
+    envIntensity: 0.8,
+    groundBounce: 0xa79fc0,
+    groundBounceGain: 0.7,
+    sparkle: 0.6,
+    rockHex: 0x5c4a62,
+    shadowTintHex: 0xcdb8e6,
+    snowTint: 0xfbf1ec,
+    ridgeFar: 0xa87aa0,
+    ridgeLow: 0x7a5688,
+    ridgeMid: 0xb8869d,
+    ridgeNear: 0x6c5079,
+    ridgeLightDir: new THREE.Vector3(-0.86, 0.42, 0.28).normalize(),
+    ridgeLight: 0xff9a66,
+    ridgeLightGain: 0.85,
+    ridgeShade: 0x6e5f96,
+    ridgeGlow: 0xff7a62,
+    ridgeGlowGain: 0.5,
+    ridgeForest: 0x2f2747,
+    ridgeRock: 0x6b5470,
+    ridgeHaze: 0.38,
+    trailLit: 0xffdcb8,
+    trailShade: 0x8f78b4,
+    sprayColor: 0xffe2cf,
+    dyeColor: 0xffb02e,
+    parkGlow: 0.04,
+    exposure: 1.0,
+    bloom: 0.5,
+    bloomThreshold: 1.3,
+    aoTint: 0x54386c,
+    nightFlood: false
+  },
+  night: {
+    skyTop: 0x030918,
+    skyHorizon: 0x2a5687,
+    skyBottom: 0x071324,
+    cloudLit: 0x4a6f9e,
+    cloudShade: 0x0c1c34,
+    cloudCover: 0.34,
+    sunColor: 0xe4f1ff,
+    sunGlowColor: 0x8fc8ff,
+    sunGlow: 0.7,
+    sunSize: 15,
+    sunBoost: 1.5,
+    sunDir: new THREE.Vector3(0.28, 0.52, -0.81).normalize(),
+    starOpacity: 1,
+    auroraOpacity: 1,
+    snowfall: 0.85,
+    fogColor: 0x1d3b62,
+    fogDensity: 0.005,
+    sunLightColor: 0xb9d4f8,
+    sunLightIntensity: 1.5,
+    hemiSky: 0x7ea3d0,
+    hemiGround: 0x4b6c98,
+    hemiIntensity: 0.9,
+    envIntensity: 1.55,
+    groundBounce: 0x24466f,
+    groundBounceGain: 0.9,
+    sparkle: 0.5,
+    rockHex: 0x35465f,
+    shadowTintHex: 0x7ba3d6,
+    snowTint: 0xe9f2ff,
+    ridgeFar: 0x1d3d66,
+    ridgeLow: 0x1a3458,
+    ridgeMid: 0x1e3a61,
+    ridgeNear: 0x152b4a,
+    ridgeLightDir: new THREE.Vector3(0.75, 0.55, -0.1).normalize(),
+    ridgeLight: 0x86b4f0,
+    ridgeLightGain: 0.62,
+    ridgeShade: 0x21406e,
+    ridgeGlow: 0x000000,
+    ridgeGlowGain: 0,
+    ridgeForest: 0x14263c,
+    ridgeRock: 0x3a4c66,
+    ridgeHaze: 0.4,
+    trailLit: 0x9fc0ea,
+    trailShade: 0x3a639b,
+    sprayColor: 0xa9cdf5,
+    dyeColor: 0x3fd8ff,
+    parkGlow: 0.85,
+    exposure: 1.08,
+    bloom: 0.75,
+    bloomThreshold: 0.85,
+    aoTint: 0x0a1a36,
+    nightFlood: true
+  }
+};
