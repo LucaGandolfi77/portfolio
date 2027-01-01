@@ -19,7 +19,7 @@ import { bossSpeed, dismissBrood, dreadnoughtPhase, dreadnoughtSpecial, enterPha
 import { commandMethods, commandState } from './command.js';
 import { campaignMethods, campaignState } from './campaign.js';
 import { modMethods, modState } from './mods.js';
-import { t } from './i18n.js';
+import { getLang, t } from './i18n.js';
 
 const BOSS_HULL = { singularitas: 1.7, mindfire: 2, emperor_kristallon: 2.8, slag_colossus: 1.7, hollow_herald: 1.7, blighted_matron: 1.7 };
 
@@ -176,7 +176,7 @@ export class GameEngine {
       streakTimer: 0,
       streakBanner: null,
       gateId: 'alpha',
-      logs: [{ msg: `Welcome aboard, ${callsign || 'Pilot'}!`, color: '#38bdf8' }],
+      logs: [{ msg: t('welcome', { name: callsign || 'Pilot' }), color: '#38bdf8' }],
       auction: this._createAuctionState(),
       player: {
         x: m.station.x + 80,
@@ -780,13 +780,12 @@ export class GameEngine {
     const s = this.state;
     const batches = Math.floor((s.palladium || 0) / 15);
     if (batches <= 0) {
-      this.toast('Need 15 Halcite for 1 Charge (farm in P-3!)');
+      this.toast(this.tr('halciteNeed'));
       return false;
     }
     s.palladium -= batches * 15;
     s.extraEnergy = (s.extraEnergy || 0) + batches;
-    this.toast(`💎 Exchanged ${batches * 15} Halcite → +${batches} Charge!`);
-    this.log(`Exchanged ${batches * 15} Halcite for +${batches} Charge`, '#c084fc');
+    this.toast(this.tr('halcitePaid', { n: batches * 15, ee: batches }));
     return true;
   }
 
@@ -828,7 +827,7 @@ export class GameEngine {
     if (s.mapId === homeMap) {
       // Player is currently on this pilot's home base map — materialize visibly at the station repairing!
       s.pilots.push(rebuilt);
-      this.log(`🔧 ${rebuilt.callsign} respawned at ${mapCode(homeMap)} Home Base to repair`, FACTIONS[rebuilt.faction]?.color || '#38bdf8');
+      this.log(this.tr('pilotRespawned', { name: rebuilt.callsign, map: mapCode(homeMap) }), FACTIONS[rebuilt.faction]?.color || '#38bdf8');
     } else {
       // Track off-screen repair at home base + multi-sector return route back to assignedMap
       if (!Array.isArray(s.pilotTransit)) s.pilotTransit = [];
@@ -842,7 +841,7 @@ export class GameEngine {
         phase: 'repairing',
         timer: 4.5,
       });
-      this.log(`📡 ${rebuilt.callsign} respawned at ${mapCode(homeMap)} base (repairing & returning)`, '#94a3b8');
+      this.log(this.tr('pilotRespawned', { name: rebuilt.callsign, map: mapCode(homeMap) }), '#94a3b8');
     }
     return rebuilt;
   }
@@ -918,7 +917,7 @@ export class GameEngine {
           s.pilots.push(pl);
           this.emit('instantShield', { x: pl.x, y: pl.y, targetId: pl.id, dur: 0.8 });
           if (pl.aiState === 'routine') {
-            this.log(`📡 ${pl.callsign} repaired at ${mapCode(tr.homeMap)} and returned via ${mapCode(prevMap)} gate`, FACTIONS[pl.faction]?.color || '#38bdf8');
+            this.log(this.tr('pilotReturned', { name: pl.callsign, map: mapCode(tr.homeMap) }), FACTIONS[pl.faction]?.color || '#38bdf8');
           }
           s.pilotTransit.splice(i, 1);
         } else if (tr.routeIdx >= tr.route.length - 1) {
@@ -974,7 +973,7 @@ export class GameEngine {
         alive: true,
       })),
     };
-    this.toast(`⚠ ${cfg.name} detected! Destroy its 4 Shield Generators first!`);
+    this.toast(this.tr('dreadFound', { name: cfg.name }));
     return this.state.dreadnought;
   }
 
@@ -1013,7 +1012,7 @@ export class GameEngine {
       fireCd: 1.2,
       segments,
     };
-    this.toast(`🐉 ${this.state.leviathan.name} emerged! Destroy its armored segments to weaken it!`);
+    this.toast(this.tr('levFound', { name: this.state.leviathan.name }));
     return this.state.leviathan;
   }
 
@@ -1158,16 +1157,13 @@ export class GameEngine {
     if (def.uridium) s.uridium += def.uridium;
     if (def.xp) {
       this.addXp(def.xp);
-      this.toast(`⭐ Code ${code} redeemed! +1,000,000 EXP (Level ${s.level})`);
-      this.log(`Redeemed ${code}: +1,000,000 EXP → Level ${s.level}`, '#facc15');
+      this.toast(this.tr('codeXp', { code, n: s.level }));
     } else if (def.immortal) {
       s.immortalMode = true;
       this.reclampPlayerVitals(true);
-      this.toast('∞ IMMORTALITY MODE ACTIVATED — You can never die!');
-      this.log('Code IMMORTAL activated: Immortality ON', '#facc15');
+      this.toast(this.tr('codeImmortal'));
     } else {
-      this.toast(`Code ${code} redeemed! +1B CR & +1B LUM`);
-      this.log(`Redeemed ${code}: +1,000,000,000 CR & LUM`, '#facc15');
+      this.toast(this.tr('codeRich', { code }));
     }
     this.emit('levelUp', { level: s.level });
     return { ok: true, def };
@@ -1178,14 +1174,14 @@ export class GameEngine {
     const dest = MAPS[mapId];
     if (!dest || dest.isGate || dest.isJackpot) return false;
     if (s.level < dest.reqLevel) {
-      this.toast(`Requires Level ${dest.reqLevel}`);
+      this.toast(this.tr('navLevel', { n: dest.reqLevel }));
       return false;
     }
     if (!this.spend(50, 'uridium')) return false;
     s.event = null;
     this.emit('warp', { to: dest.id });
     this.buildMapEntities(dest.id);
-    this.log(`Jump Drive → ${dest.name}`, '#38bdf8');
+    this.log(this.tr('jumped', { map: dest.name }), '#38bdf8');
     return true;
   }
 
@@ -1198,7 +1194,7 @@ export class GameEngine {
     bidRec.amount = nextBid;
     bidRec.bidder = s.callsign;
     bidRec.isPlayer = true;
-    this.log(`Auction bid: ${nextBid.toLocaleString()} CR on ${AUCTION_ITEMS.find((x) => x.id === itemId)?.name}`, '#facc15');
+    this.log(this.tr('bidPlaced', { n: nextBid.toLocaleString(), name: AUCTION_ITEMS.find((x) => x.id === itemId)?.name }), '#facc15');
     return true;
   }
 
@@ -1209,7 +1205,7 @@ export class GameEngine {
     s.shieldCd = 22;
     p.invulnTimer = 4.0;
     this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: 4.0 });
-    this.toast('🛡️ Flash Shield active (4s)!');
+    this.toast(this.tr('shieldOn'));
     return true;
   }
 
@@ -1241,7 +1237,7 @@ export class GameEngine {
     if (!p.alive || s.cloakCd > 0) return false;
     s.cloakCd = 20;
     p.cloakTimer = 6.0;
-    this.toast('👻 Cloak Field active (6s)');
+    this.toast(this.tr('cloakOn'));
     return true;
   }
 
@@ -1260,7 +1256,7 @@ export class GameEngine {
     if (s.repairCd > 0) return false;
     s.repairCd = 16;
     p.repairTimer = 5.0;
-    this.toast('🔧 Repair Bot active (+50% HP over 5s)');
+    this.toast(this.tr('repairOn'));
     return true;
   }
 
@@ -1274,11 +1270,11 @@ export class GameEngine {
 
     if (ship.id === 'vengeance' || ship.id === 'piranha') {
       s.afterburnerTimer = 5.0;
-      this.toast(`⚡ ${ship.activeName}! (+45% speed, 5s)`);
+      this.toast(this.tr('abSpeed', { name: ship.activeName.split(' (')[0] }));
     } else if (ship.id === 'aegis') {
       s.repairPod = { x: p.x, y: p.y, faction: s.faction, life: 8.0, radius: 260 };
       this.emit('pickup', { x: p.x, y: p.y });
-      this.toast('💚 Lantern Repair Pod deployed (8s AOE Hull & Shield Heal)!');
+      this.toast(this.tr('abPod'));
     } else if (ship.id === 'spearhead') {
       const radius = 440;
       this.emit('empPulse', { x: p.x, y: p.y, radius });
@@ -1293,12 +1289,12 @@ export class GameEngine {
           hit++;
         }
       }
-      this.toast(`📡 Signal Scour! (${hit} hostiles stripped & scrambled)`);
+      this.toast(this.tr('abScour', { n: hit }));
     } else if (ship.id === 'citadel' || ship.id === 'bigboy') {
       s.fortifyTimer = 6.0;
       p.shield = Math.min(st.maxShield, p.shield + Math.round(st.maxShield * 0.35));
       this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: 2.0 });
-      this.toast(`🛡️ ${ship.activeName}! (-50% damage, 6s)`);
+      this.toast(this.tr('abGuard', { name: ship.activeName }));
     } else if (ship.id === 'goliath' || ship.id === 'hecate') {
       const tgt = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId);
       if (tgt) {
@@ -1309,11 +1305,11 @@ export class GameEngine {
         s.lasers.push({ x0: p.x, y0: p.y, x1: tgt.x, y1: tgt.y, color: '#facc15', life: 0.25, scale: 3.2 });
         this.emit('laser', { color: '#facc15', ammoId: 'rsb75', beamScale: 3.2 });
       }
-      this.toast(`☢️ ${ship.activeName} fired!`);
+      this.toast(this.tr('abFired', { name: ship.activeName }));
     } else {
       p.shield = st.maxShield;
       this.emit('pickup', { x: p.x, y: p.y });
-      this.toast(`✨ ${ship.activeName}! Shield 100%`);
+      this.toast(this.tr('abShield', { name: ship.activeName }));
     }
     return true;
   }
@@ -1328,25 +1324,21 @@ export class GameEngine {
         const dest = MAPS[portal.to];
         if (!dest) return false;
         if (s.level < dest.reqLevel) {
-          this.toast(`Requires Level ${dest.reqLevel}`);
+          this.toast(this.tr('navLevel', { n: dest.reqLevel }));
           return false;
         }
         this._startJump(dest.id, 3);
         s.jumpOrigin = { x: portal.x, y: portal.y };
-        this.toast(`⬡ Jump sequence started → ${dest.name} (3s)`);
+        this.toast(this.tr('jumpStart', { map: dest.name }));
         return true;
       }
     }
     return false;
   }
 
-  repairAtStation() {
-    return this.useRepairBot();
-  }
-
   toggleAutoRocket() {
     this.state.autoRocket = !this.state.autoRocket;
-    this.toast(this.state.autoRocket ? '🚀 Auto-Rockets: ON' : '🚀 Auto-Rockets: OFF');
+    this.toast(this.tr(this.state.autoRocket ? 'autoRktOn' : 'autoRktOff'));
     return this.state.autoRocket;
   }
 
@@ -1364,8 +1356,7 @@ export class GameEngine {
         this.spawnAlien('kristallin', ex + Math.cos(a) * 120, ey + Math.sin(a) * 120);
       }
       this.emit('pulsar', { x: ex, y: ey });
-      this.toast('👑 INVASION ALERT: Spinneret Empress warped into the sector!');
-      this.log(`Invasion: Spinneret Empress in ${mapCode(s.mapId)}!`, '#facc15');
+      this.toast(this.tr('invasion', { map: mapCode(s.mapId) }));
       return 'invasion';
     }
     for (let i = 0; i < 10; i++) {
@@ -1377,8 +1368,7 @@ export class GameEngine {
         size: 20,
       });
     }
-    this.toast('🌠 SUPPLY RAIN: 10 Golden Relic Crates dropped in sector!');
-    this.log(`Supply Rain in ${mapCode(s.mapId)}!`, '#38bdf8');
+    this.toast(this.tr('supplyRain', { map: mapCode(s.mapId) }));
     return 'boxRain';
   }
 
@@ -1435,7 +1425,7 @@ export class GameEngine {
     }
 
     if (!best) {
-      this.toast('🎯 No hostile targets nearby');
+      this.toast(this.tr('noTargets'));
       return null;
     }
 
@@ -1457,7 +1447,7 @@ export class GameEngine {
         pl.cloakTimer = 0;
       }
     }
-    this.toast('Scrambler Pulse! Enemy locks scrambled');
+    this.toast(this.tr('empFired'));
     return true;
   }
 
@@ -1490,7 +1480,7 @@ export class GameEngine {
     s.pet.x = s.player.x + 50;
     s.pet.y = s.player.y + 50;
     s.pet.hp = s.pet.maxHp;
-    this.toast('Kite Activated!');
+    this.toast(this.tr('kiteOn'));
     return true;
   }
 
@@ -1536,8 +1526,7 @@ export class GameEngine {
     s.cbs.built = true;
     s.cbs.faction = s.faction;
     s.cbs.hp = s.cbs.maxHp;
-    this.toast('Clan Outpost built in Sector C-4!');
-    this.log(`Outpost constructed for ${factionName(s.faction)} in C-4`, '#facc15');
+    this.toast(this.tr('clanBuilt'));
     return true;
   }
 
@@ -1556,8 +1545,7 @@ export class GameEngine {
     this.buildMapEntities('4-4');
     s.event = { type: 'spaceball', goals: { mmo: 0, eic: 0, vru: 0 } };
     s.spaceball = { x: WORLD.WIDTH * 0.5, y: WORLD.HEIGHT * 0.5, vx: 0, vy: 0, hp: 999999 };
-    this.toast('COMET BALL EVENT! Push the ball into your faction portal in C-4!');
-    this.log('Comet Ball spawned in C-4!', '#facc15');
+    this.toast(this.tr('cometStart'));
     return true;
   }
 
@@ -1652,7 +1640,7 @@ export class GameEngine {
       });
     }
     this.emit('rocket', { x: p.x, y: p.y, salvo: count });
-    this.toast(`🔥 Volley Rack! ${count}× ${def.name.split(' ')[0]} salvo!`);
+    this.toast(this.tr('salvo', { n: count, name: def.name.split(' ')[0] }));
     return true;
   }
 
@@ -1802,7 +1790,7 @@ export class GameEngine {
     if (!g) return false;
     const gm = s.gateMaterializer;
     if ((gm.built[gateId] || 0) <= 0) {
-      this.toast(`Build ${g.name} first using the Crucible Forge!`);
+      this.toast(this.tr('crucibleNeed', { name: g.name }));
       return false;
     }
     gm.built[gateId] -= 1;
@@ -1836,37 +1824,36 @@ export class GameEngine {
         gm.multiplier = 1;
         gm.parts[targetId] = (gm.parts[targetId] || 0) + gain;
         piecesGained += gain;
-        label = gain > 1 ? `🧩 +${gain} ${gateShort(g)} Parts (×${gain}!)` : `🧩 +1 ${gateShort(g)} Part`;
+        label = this.tr('spinPart', { n: gain, name: gateShort(g) });
         kind = 'part';
         while (gm.parts[targetId] >= g.parts) {
           gm.parts[targetId] -= g.parts;
           gm.built[targetId] = (gm.built[targetId] || 0) + 1;
           gatesBuilt += 1;
-          this.toast(`🌀 ${g.name} BUILT & READY TO ENTER!`);
-          this.log(`Built ${g.name} in Crucible Forge!`, '#facc15');
+          this.toast(this.tr('crucibleBuilt', { name: g.name }));
           this.emit('levelUp', { level: s.level });
         }
       } else if (r < 0.64) {
         gm.multiplier = Math.min(5, (gm.multiplier || 1) + 1);
         s.ammo.ucb100 = (s.ammo.ucb100 || 0) + 250;
-        label = `⚡ Duplicate → ×${gm.multiplier} Mult + 250 Halo`;
+        label = this.tr('spinDouble', { n: gm.multiplier });
         kind = 'mult';
       } else if (r < 0.76) {
         s.ammo.rsb75 = (s.ammo.rsb75 || 0) + 35;
-        label = '🔥 +35 Flare (×6)';
+        label = this.tr('spinFlare');
       } else if (r < 0.86) {
         s.ammo.ucb100 = (s.ammo.ucb100 || 0) + 120;
-        label = '💎 +120 Halo (×4)';
+        label = this.tr('spinHalo');
       } else if (r < 0.92) {
         s.rockets.plt2021 = (s.rockets.plt2021 || 0) + 15;
-        label = '🚀 +15 Harpoon Rockets';
+        label = this.tr('spinHarpoon');
       } else if (r < 0.97) {
         s.logDisks += 2;
-        label = '💿 +2 Data Cores';
+        label = this.tr('spinCores');
       } else {
         s.uridium += 1500;
         s.credits += 50000;
-        label = '🎰 JACKPOT! +1,500 LUM & +50k CR';
+        label = this.tr('spinJackpot');
         kind = 'jackpot';
       }
       results.push({ label, kind });
@@ -1877,7 +1864,7 @@ export class GameEngine {
     if (results.length > 0) {
       this.emit('jackpotSpin', { count: results.length, gatesBuilt });
     } else {
-      this.toast('Need Charge or 100 Lumen to spin!');
+      this.toast(this.tr('spinNeed'));
     }
     return { spins: results.length, piecesGained, gatesBuilt, results };
   }
@@ -1941,8 +1928,7 @@ export class GameEngine {
         );
       }
     }
-    this.toast('LAST BANNER ARENA: 30v30v30 Started!');
-    this.log('Last Banner Arena: 90 ships deployed!', '#facc15');
+    this.toast(this.tr('arenaStart'));
     return true;
   }
 
@@ -2316,8 +2302,7 @@ export class GameEngine {
       if (s.archonTimer <= 0) {
         s.archonTimer = 240;
         this.spawnAlien('singularitas', m.blackHole.x + 360, m.blackHole.y - 240, { name: 'Hollow Regent' });
-        this.toast('Hollow Regent appeared in C-4!');
-        this.log('Hollow Regent detected in Sector C-4!', '#f43f5e');
+        this.toast(this.tr('regentHere'));
       }
       s.pulsarTimer -= dt;
       if (s.pulsarTimer <= 0) {
@@ -2333,7 +2318,7 @@ export class GameEngine {
             size: 20,
           });
         }
-        this.toast('Black Hole Pulsar! Relic Crates surfaced in C-4');
+        this.toast(this.tr('pulsar'));
       }
     }
   }
@@ -2353,8 +2338,7 @@ export class GameEngine {
           } else {
             this.state.inventory[item.kind][item.itemId] = (this.state.inventory[item.kind][item.itemId] || 0) + 1;
           }
-          this.toast(`Auction won: ${item.name}!`);
-          this.log(`Auction won: ${item.name}`, '#4ade80');
+          this.toast(this.tr('auctionWon', { name: item.name }));
         }
         rec.amount = item.startBid;
         rec.bidder = 'AI_Broker';
@@ -2403,7 +2387,7 @@ export class GameEngine {
     if ((s.ammo[ammo.id] || 0) <= 0 && ammo.id !== 'lcb10') {
       s.ammoId = 'lcb10';
       ammo = AMMO[0];
-      this.toast('Switched to Cinder');
+      this.toast(this.tr('ammoOut'));
     }
     if ((s.ammo[ammo.id] || 0) > 0) s.ammo[ammo.id] -= 1;
     if (ammo.id === 'rsb75') s.rsbCd = ammo.cd || 3.0;
@@ -2428,16 +2412,16 @@ export class GameEngine {
     let title = customTitle;
     let color = customColor;
     if (!title) {
-      if (s.killStreak === 2) { title = 'DOUBLE KILL'; color = '#38bdf8'; }
-      else if (s.killStreak === 3) { title = 'TRIPLE KILL'; color = '#4ade80'; }
-      else if (s.killStreak === 5) { title = 'RAMPAGE!'; color = '#facc15'; }
-      else if (s.killStreak === 8) { title = 'UNSTOPPABLE!'; color = '#fb923c'; }
-      else if (s.killStreak >= 12 && s.killStreak % 4 === 0) { title = 'GODLIKE!'; color = '#f43f5e'; }
+      if (s.killStreak === 2) { title = this.tr('streak2'); color = '#38bdf8'; }
+      else if (s.killStreak === 3) { title = this.tr('streak3'); color = '#4ade80'; }
+      else if (s.killStreak === 5) { title = this.tr('streak5'); color = '#facc15'; }
+      else if (s.killStreak === 8) { title = this.tr('streak8'); color = '#fb923c'; }
+      else if (s.killStreak >= 12 && s.killStreak % 4 === 0) { title = this.tr('streak12'); color = '#f43f5e'; }
     }
     if (title) {
       s.streakBanner = {
         title,
-        sub: `${s.killStreak}× STREAK${bonusHonor > 0 ? ` · +${bonusHonor} HONOR` : ''}`,
+        sub: `${this.tr('streakSub', { n: s.killStreak })}${bonusHonor > 0 ? ` · +${bonusHonor} ${this.tr('honor')}` : ''}`,
         color,
         timer: 2.6,
       };
@@ -2483,10 +2467,9 @@ export class GameEngine {
         s.extraEnergy += 12;
         this.addXp(55000);
         this.emit('smartbomb', { x: lv.x, y: lv.y, radius: 420 });
-        this.registerKill('🐉 LEVIATHAN SLAYER!', '#c084fc');
+        this.registerKill(this.tr('streakLev'), '#c084fc');
         this.recordBountyProgress('boss');
-        this.toast(`🏆 ${lv.name} SLAIN! +350k CR · +3,500 LUM · +12 Charge!`);
-        this.log(`Slain ${lv.name} (+3,500 LUM, +12 Energy)`, '#c084fc');
+        this.toast(this.tr('levSlain', { name: lv.name }));
       }
     } else {
       part.hp -= eff;
@@ -2500,7 +2483,7 @@ export class GameEngine {
         s.extraEnergy += 2;
         this.emit('explosion', { x: part.x, y: part.y, size: 44 });
         const rem = lv.segments.filter((sg) => sg.alive).length;
-        this.toast(rem === 0 ? `🔥 ALL SEGMENTS DESTROYED — ${lv.name} HEAD EXPOSED!` : `💥 ${part.name} destroyed! (${rem} left)`);
+        this.toast(this.tr(rem === 0 ? 'levOpen' : 'levPart', { name: rem === 0 ? lv.name : part.name, n: rem }));
       }
     }
   }
@@ -2589,11 +2572,11 @@ export class GameEngine {
           b.progress = Math.min(100, b.progress + rate * dt);
           if (b.progress >= 100 && b.owner !== capFac) {
             b.owner = capFac;
-            this.log(`${factionName(capFac)} captured ${b.name}!`, FACTIONS[capFac]?.color || '#38bdf8');
+            this.log(this.tr('beaconTaken', { who: factionName(capFac), name: b.name }), FACTIONS[capFac]?.color || '#38bdf8');
             if (capFac === s.faction) {
               s.credits += 15000;
               s.uridium += 100;
-              this.toast(`🚩 Captured ${b.name}! (+15k CR, +100 LUM)`);
+              this.toast(this.tr('beaconYours', { name: b.name }));
             }
           }
         } else {
@@ -2645,10 +2628,9 @@ export class GameEngine {
       if (left === 0) {
         dn.shieldsDown = true;
         this.emit('empPulse', { x: dn.x, y: dn.y, radius: 420 });
-        this.toast(`⚡ ${dn.name} SHIELDS DOWN! Attack the Core!`);
-        this.log(`${dn.name} shields collapsed! Core vulnerable!`, '#facc15');
+        this.toast(this.tr('dreadOpen', { name: dn.name }));
       } else {
-        this.toast(`Shield Generator destroyed! (${left} remaining)`);
+        this.toast(this.tr('dreadGen', { n: left }));
       }
     }
   }
@@ -2661,7 +2643,7 @@ export class GameEngine {
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
     if (!dn.shieldsDown) {
       this.emit('dmgNum', { x: dn.x, y: dn.y, amount: '🛡 SHIELDED', color: '#38bdf8' });
-      this.toast('Destroy all 4 Shield Generators first!');
+      this.toast(this.tr('dreadShut'));
       return;
     }
     dn.hp -= dmg;
@@ -2675,8 +2657,7 @@ export class GameEngine {
       s.logDisks += 12;
       this.addXp(35000);
       this.emit('smartbomb', { x: dn.x, y: dn.y, radius: 520 });
-      this.toast(`🏆 ${dn.name} DESTROYED! +250k CR, +6,000 LUM, +12 Cores!`);
-      this.log(`Destroyed ${dn.name}! +6,000 Lumen`, '#facc15');
+      this.toast(this.tr('dreadSlain', { name: dn.name }));
       this.recordBountyProgress('boss');
     }
   }
@@ -2794,7 +2775,7 @@ export class GameEngine {
           });
         }
         alien.protegitCd = 8.0;
-        this.toast(`${alien.name} launched ${ALIENS[childType].name.replace('☠ ', '')} swarm!`);
+        this.toast(this.tr('swarm', { name: alien.name, child: ALIENS[childType].name.replace('☠ ', '') }));
       } else if (mySwarm.length < maxSwarm && (alien.protegitCd || 0) <= 0 && (alien.protegitBudget ?? 12) > 0) {
         alien.protegitCd = 7.0;
         const addCount = Math.min(3, maxSwarm - mySwarm.length, alien.protegitBudget ?? 12);
@@ -2817,7 +2798,7 @@ export class GameEngine {
         const ang = (i / 4) * Math.PI * 2;
         this.spawnAlien('icy', alien.x + Math.cos(ang) * 85, alien.y + Math.sin(ang) * 85);
       }
-      this.toast('❄️ Rimeheart fractured into freezing Rimeshards!');
+      this.toast(this.tr('rimeSplit'));
     }
 
     if (alien.hp <= 0) {
@@ -2869,13 +2850,13 @@ export class GameEngine {
       if (alien.typeId === 'cubikon' || alien.typeId === 'battleray') {
         s.logDisks += 2;
         s.extraEnergy += 3;
-        this.toast(`${def.name} destroyed! +3 Charge!`);
-        this.log(`${def.name} destroyed! +${def.uridium} LUM`, '#f472b6');
+        this.toast(this.tr('slainCharge', { name: def.name, n: 3 }));
+        this.log(this.tr('slainLum', { name: def.name, n: def.uridium }), '#f472b6');
       } else if (def.isUber || def.isBoss || def.splitsIcy) {
         s.logDisks += def.isBoss ? 6 : 2;
         s.extraEnergy += def.isBoss ? 8 : 3;
-        if (def.isBoss) this.registerKill(`👑 ${def.name} SLAIN!`, '#facc15');
-        this.toast(`${def.name} destroyed! +${def.isBoss ? 8 : 3} Charge!`);
+        if (def.isBoss) this.registerKill(this.tr('streakBoss', { name: def.name }), '#facc15');
+        this.toast(this.tr('slainCharge', { name: def.name, n: def.isBoss ? 8 : 3 }));
       }
 
       this._replaceAlien(alien, def);
@@ -2947,13 +2928,11 @@ export class GameEngine {
       if (rival.isAceBounty) {
         s.logDisks += 3;
         s.extraEnergy += 5;
-        this.registerKill('🎯 ACE BOUNTY CLAIMED!', '#facc15');
-        this.toast(`🏆 ACE BOUNTY! ${rival.callsign} (+75k CR · +750 LUM · +5 Energy)`);
-        this.log(`Claimed Ace Bounty: ${rival.callsign} (+750 LUM)`, '#facc15');
+        this.registerKill(this.tr('streakAce'), '#facc15');
+        this.toast(this.tr('aceSlain', { name: rival.callsign }));
       } else {
         this.registerKill();
-        this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} LUM)`);
-        this.log(`Destroyed ${rival.callsign} (+${rival.uridium} LUM)`, '#4ade80');
+        this.toast(this.tr('slainLum', { name: rival.callsign, n: rival.uridium }));
       }
       this.emit('explosion', { x: rival.x, y: rival.y, vx: rival.vx, vy: rival.vy, size: 36, unit: rival.id });
 
@@ -3017,7 +2996,7 @@ export class GameEngine {
       s.jumpTimer = 0;
       this.cancelGps(true);
       this.emit('explosion', { x: p.x, y: p.y, size: 42, unit: 'player' });
-      this.log('Ship destroyed in combat!', '#ef4444');
+      this.log(this.tr('shipLost'), '#ef4444');
     }
   }
 
@@ -3065,7 +3044,7 @@ export class GameEngine {
     }
     if (s.level > startLvl) {
       this.emit('levelUp', { level: s.level });
-      this.toast(`Level ${s.level}!`);
+      this.toast(this.tr('levelNow', { n: s.level }));
     }
   }
 
@@ -3083,7 +3062,7 @@ export class GameEngine {
         s.credits += q.reward.credits;
         s.uridium += q.reward.uridium;
         this.addXp(q.reward.xp);
-        this.toast(`Quest complete: ${q.titleEn}`);
+        this.toast(this.tr('questPaid', { name: getLang() === 'it' ? q.titleIt : q.titleEn }));
       }
     }
   }
@@ -3285,7 +3264,7 @@ export class GameEngine {
           s.targetId = null;
           s.autoFire = false;
           s.empLockTimer = 2.0;
-          this.toast(`${pl.callsign} used Scrambler Pulse! Lock lost`);
+          this.toast(this.tr('lockLost', { name: pl.callsign }));
         }
       }
       // PRO tactical Cloak escape & self-repair at low HP
@@ -3309,7 +3288,7 @@ export class GameEngine {
           p.hp = Math.min(st.maxHp, p.hp + Math.round(st.maxHp * 0.14));
           p.shield = Math.min(st.maxShield, p.shield + Math.round(st.maxShield * 0.14));
           s.lasers.push({ x0: pl.x, y0: pl.y, x1: p.x, y1: p.y, color: '#4ade80', life: 0.35, scale: 2.2 });
-          this.toast(`💚 ${pl.callsign} healed your ship!`);
+          this.toast(this.tr('healedBy', { name: pl.callsign }));
         } else if (allyNeedsHeal) {
           pl.abilityCd = pl.isPro ? 12 : 18;
           allyNeedsHeal.hp = Math.min(allyNeedsHeal.maxHp, allyNeedsHeal.hp + Math.round(allyNeedsHeal.maxHp * 0.18));
@@ -3596,7 +3575,7 @@ export class GameEngine {
       const waveList = GATE_WAVE_SETS[g.waveSet] || GATE_WAVES;
       if (s.gateWave < waveList.length) {
         const nextWave = s.gateWave + 1;
-        this.toast(`Wave ${s.gateWave} cleared!`);
+        this.toast(this.tr('waveDone', { n: s.gateWave }));
         this.startGateWave(nextWave);
       } else if (s.gateWave === waveList.length) {
         s.gateWave = 0;
@@ -3606,11 +3585,11 @@ export class GameEngine {
         s.extraEnergy += 8;
         if (g.unlockDesign && !s.ownedDroneDesigns.includes(g.unlockDesign)) {
           s.ownedDroneDesigns.push(g.unlockDesign);
-          this.toast(`Unlocked ${itemName(g.unlockDesign)} Drone Design!`);
+          this.toast(this.tr('designNew', { name: itemName(g.unlockDesign) }));
         }
         s.questProgress.gate += 1;
         this.checkQuests();
-        this.toast(`${g.name} conquered! +${g.rewardUri} LUM, +${g.disks} Cores & +8 Energy`);
+        this.toast(this.tr('crucibleWon', { name: g.name, lum: g.rewardUri, cores: g.disks }));
       }
     }
 
@@ -3623,8 +3602,7 @@ export class GameEngine {
       if (!s.event.ffa && aliveFactions.size <= 1) {
         s.event.ffa = true;
         s.groupIds = [];
-        this.toast('LAST COMPANY STANDING — ALL VS ALL!');
-        this.log('Last Banner Phase 2: FREE FOR ALL!', '#f43f5e');
+        this.toast(this.tr('arenaFfa'));
       }
 
       if (s.event.ffa && s.player.alive && s.pilots.length === 0) {
@@ -3633,8 +3611,7 @@ export class GameEngine {
         s.uridium += 25000;
         s.logDisks += 10;
         this.emit('levelUp', { level: s.level });
-        this.toast('LAST BANNER WINNER! +500k CR, +25k LUM, +10 Cores');
-        this.log('LAST BANNER VICTORY! +25,000 Lumen', '#facc15');
+        this.toast(this.tr('arenaWon'));
       }
     }
   }
@@ -3672,9 +3649,9 @@ export class GameEngine {
         if (fac === s.faction) {
           s.uridium += 1500;
           s.ammo.rsb75 = (s.ammo.rsb75 || 0) + 60;
-          this.toast('COMET BALL GOAL! +1,500 LUM & +60 Flare!');
+          this.toast(this.tr('cometGoal'));
         } else {
-          this.toast(`${factionName(fac)} scored Comet Ball Goal!`);
+          this.toast(this.tr('cometOther', { name: factionName(fac) }));
         }
         sb.x = WORLD.WIDTH * 0.5;
         sb.y = WORLD.HEIGHT * 0.5;
@@ -3743,7 +3720,7 @@ export class GameEngine {
             pet.level++;
             pet.maxHp += 500;
           }
-          this.toast(`Kite Kamikaze! ${dmg} AOE DMG`);
+          this.toast(this.tr('kiteBoom', { n: dmg }));
         }
         return;
       }

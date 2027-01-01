@@ -54,6 +54,52 @@ test.describe('desktop', () => {
     await expect(page.locator('#actionTray #btnCloak')).toBeVisible();
   });
 
+  for (const [width, height] of [[1280, 720], [1100, 700]]) {
+    test(`windows keep clear of each other at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await launch(page);
+      await page.evaluate(() => {
+        const { engine: e } = window.__game;
+        const s = e.state;
+        e.skipGuide();
+        s.level = 12;
+        for (const k of ['lcb10', 'mcb25', 'mcb50', 'ucb100', 'sab50', 'rsb75']) s.ammo[k] = 12345; // the widest bar
+        s.targetId = e.spawnAlien('sibelon', s.player.x + 200, s.player.y, { mode: 'idle' }).id;
+      });
+      await expect(page.locator('#targetInspector')).toBeVisible();
+      await expect(page.locator('.ammo-btn:visible')).toHaveCount(6);
+      const clash = await page.evaluate(() => {
+        const boxes = ['.hud-vitals', '.target-inspector', '.hud-sector', '.minimap-wrap', '#opsPanel', '.comms-log', '.hud-bottom', '#btnQuickAttack']
+          .map((q) => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        const out = boxes.filter(([, r]) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).map(([q]) => `${q} outside`);
+        boxes.forEach(([p, A], i) => boxes.slice(i + 1).forEach(([q, B]) => {
+          if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${p} ${q}`);
+        }));
+        return out;
+      });
+      expect(clash).toEqual([]);
+    });
+  }
+
+  test('a click lands where it points, and the chase camera comes and goes', async ({ page }) => {
+    await launch(page);
+    const miss = () => page.evaluate(async () => {
+      const { engine: e, renderer: r } = window.__game;
+      const p = e.state.player;
+      await new Promise((ok) => setTimeout(ok, 400));
+      const at = r._project(p.x + 150, p.y - 90, 0);
+      const back = r.screenToWorld(at.x, at.y);
+      return Math.hypot(back.x - p.x - 150, back.y - p.y + 90);
+    });
+    expect(await miss()).toBeLessThan(2);
+    const wide = await page.evaluate(() => window.__game.renderer.camera.fov);
+    await page.keyboard.press('k');
+    await expect.poll(() => page.evaluate(() => window.__game.renderer.camera.fov)).toBeGreaterThan(wide);
+    await page.keyboard.press('k');
+    await expect.poll(() => page.evaluate(() => window.__game.renderer.camera.fov)).toBe(wide);
+    expect(await miss()).toBeLessThan(2);
+  });
+
   test('a destroyed enemy breaks apart, in 3D and without errors in 2D', async ({ page }) => {
     await launch(page);
     const kill = () => page.evaluate(async () => {
@@ -101,8 +147,10 @@ test.describe('desktop', () => {
     await expect(page.locator('#missionCard')).toContainText('Chapter 1 of 6');
     // The first module is already aboard: fit it in the hangar
     await page.locator('#btnCommand').click();
-    await page.locator('[data-mod="prism"]').click();
-    await expect(page.locator('[data-mod="prism"]')).toHaveAttribute('aria-pressed', 'true');
+    const fit = page.locator('[data-do="module:prism"]');
+    await expect(fit).toBeInViewport(); // what to do now is on top
+    await fit.click();
+    await expect(fit).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.__game.engine.state.mods.fit)).toEqual(['prism']);
   });
 
@@ -143,6 +191,7 @@ test.describe('desktop', () => {
       delete d.campaign;
       delete d.mods;
       localStorage.setItem('darkorbit_reborn_save_v1', JSON.stringify(d));
+      window.__game.engine.serialize = () => null; // the autosave must not write over it before the reload
     });
     await page.reload();
     await page.locator('#btnResume').click();
@@ -184,6 +233,87 @@ test.describe('desktop', () => {
   });
 });
 
+/** Nothing in the deck may need sideways scrolling, except the map inside its own frame. */
+const deckFits = (page) => page.evaluate(() => {
+  const wide = [];
+  const look = (name) => { const b = document.querySelector('#modalBody'); if (b.scrollWidth > b.clientWidth + 1) wide.push(name); };
+  for (const tab of document.querySelectorAll('.tab-btn')) {
+    tab.click();
+    look(tab.dataset.tab);
+    for (const c of [...document.querySelectorAll('#modalBody .chip')].map((x) => x.dataset.do)) { document.querySelector(`[data-do="${c}"]`).click(); look(c); }
+  }
+  const r = document.querySelector('.tabs').getBoundingClientRect();
+  return { wide, tabs: [...document.querySelectorAll('.tab-btn')].every((t) => t.getBoundingClientRect().right <= r.right + 1) };
+});
+
+test.describe('deck', () => {
+  test.use({ viewport: { width: 1280, height: 760 } });
+
+  test('a sector shows its choices first, flying is free and Escape closes', async ({ page }) => {
+    await launch(page);
+    await page.evaluate(() => window.__game.engine.skipGuide());
+    const purse = () => page.evaluate(() => window.__game.engine.state.uridium);
+    const before = await purse();
+    await page.keyboard.press('m');
+    await page.locator('[data-sector="1-2"] .node-hit').click();
+    await expect(page.locator('.sector-card')).toContainText('Khar Frontier');
+    expect(await purse()).toBe(before); // a tap on the map no longer spends anything
+    await page.locator('[data-do="fly:1-2"]').click();
+    await expect(page.locator('#commandModal')).toBeHidden();
+    await expect(page.locator('#gpsBar')).toBeVisible();
+    expect(await purse()).toBe(before);
+    await page.keyboard.press('h');
+    await expect(page.locator('#commandModal')).toBeVisible();
+    const rockets = () => page.evaluate(() => window.__game.engine.state.rockets.plt2026);
+    const n = await rockets();
+    await page.locator('[data-tab="growth"]').focus();
+    await page.keyboard.press('Space'); // presses the tab, fires nothing
+    await expect(page.locator('[data-tab="growth"]')).toHaveClass(/active/);
+    expect(await rockets()).toBe(n);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#commandModal')).toBeHidden();
+  });
+
+  test('Halcite is traded, and erasing the pilot asks twice', async ({ page }) => {
+    await launch(page);
+    await page.evaluate(() => { window.__game.engine.state.palladium = 31; });
+    await page.keyboard.press('h');
+    await page.locator('[data-tab="missions"]').click();
+    await page.locator('[data-do="section:crucibles"]').click();
+    await page.locator('[data-do="halcite"]').click();
+    await expect(page.locator('#modalNote')).toContainText('+2 Charge');
+    expect(await page.evaluate(() => window.__game.engine.state.palladium)).toBe(1);
+    await page.locator('[data-tab="system"]').click();
+    await page.locator('[data-do="sys:reset"]').click();
+    await expect(page.locator('[data-do="sys:reset"]')).toContainText('Press again');
+    expect(await page.evaluate(() => !!localStorage.getItem('darkorbit_reborn_save_v1'))).toBe(true);
+    await page.locator('[data-do="sys:reset"]').click();
+    await page.waitForFunction(() => window.__game?.engine && !window.__game.engine.state && !document.querySelector('#startScreen').classList.contains('hidden'));
+    expect(await page.evaluate(() => localStorage.getItem('darkorbit_reborn_save_v1'))).toBe(null);
+  });
+
+  test('with a save, going on is the first choice and a new pilot the second', async ({ page }) => {
+    await launch(page);
+    await page.reload();
+    await expect(page.locator('#btnResume')).toBeVisible();
+    await expect(page.locator('#btnLaunch')).toBeHidden();
+    await page.locator('#btnNewPilot').click();
+    await expect(page.locator('#newPilotWarn')).toBeVisible();
+    await expect(page.locator('#btnLaunch')).toBeVisible();
+  });
+
+  test.describe('Italian browser', () => {
+    test.use({ locale: 'it-IT' });
+    test('speaks Italian from the first screen', async ({ page }) => {
+      await launch(page);
+      await expect(page.locator('#missionCard')).toContainText('Lezione 1 di 7');
+      await page.keyboard.press('h');
+      await expect(page.locator('#commandModal')).toContainText('La tua nave');
+      expect(await deckFits(page)).toEqual({ wide: [], tabs: true });
+    });
+  });
+});
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
@@ -197,6 +327,22 @@ test.describe('phone', () => {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
     }
+  });
+
+  test('the deck fits the screen and the lessons say how to fly', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await launch(page);
+    await expect(page.locator('#radioCard')).toBeVisible();
+    await expect(page.locator('.mission-text')).toBeVisible();
+    await expect(page.locator('#ammoBar')).toBeHidden();
+    await page.evaluate(() => { const s = window.__game.engine.state; window.__game.engine.skipGuide(); s.level = 9; s.immortalMode = true; });
+    await expect(page.locator('#ammoBar')).toBeVisible();
+    const top = await page.locator('#hudTop').evaluate((n) => [...n.querySelectorAll('button')].every((b) => !b.offsetParent || b.getBoundingClientRect().right <= innerWidth));
+    expect(top).toBe(true);
+    await page.locator('#btnStarMap').tap();
+    await page.locator('[data-sector="4-2"] .node-hit').tap();
+    await expect(page.locator('[data-do="fly:4-2"]')).toBeInViewport({ ratio: 1 }); // no scrolling to answer
+    expect(await deckFits(page)).toEqual({ wide: [], tabs: true });
   });
 
   test('the story card and radio leave the controls free', async ({ page }) => {

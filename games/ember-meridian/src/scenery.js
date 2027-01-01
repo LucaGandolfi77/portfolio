@@ -83,7 +83,7 @@ export class Scenery {
 
     // Asteroids: a few dense belts and some strays, tinted by the sector's own light
     const sky = sectorSky(m.id);
-    this.rockMat.color.setHSL(sky[0] / 360, 0.22, 0.115);
+    this.rockMat.color.setHSL(sky[0] / 360, 0.2, 0.05);
     for (const r of this.rocks) r.list.length = 0;
     const belts = Array.from({ length: 7 }, () => ({ x: rnd() * W, z: rnd() * H, a: rnd() * Math.PI, len: 22 + rnd() * 34, wide: 7 + rnd() * 9 }));
     if (hub) Object.assign(belts[0], { x: hub.x + 34, z: hub.z - 40, a: 0.35, len: 34, wide: 6 });
@@ -91,7 +91,7 @@ export class Scenery {
       const b = i < ROCKS * 0.8 ? belts[i % belts.length] : null;
       const along = b ? (rnd() - 0.5) * 2 * b.len : 0;
       const across = b ? (rnd() + rnd() - 1) * b.wide : 0;
-      const s = 0.22 + rnd() ** 4 * 2.5;
+      const s = 0.2 + rnd() ** 5 * 2.1; // mostly debris, now and then a boulder
       this.rocks[i % 3].list.push({
         x: b ? b.x + Math.cos(b.a) * along - Math.sin(b.a) * across : rnd() * W,
         z: b ? b.z + Math.sin(b.a) * along + Math.cos(b.a) * across : rnd() * H,

@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "ember-meridian";
-const __VERSIONED_APP_VERSION = "0.6.0";
+const __VERSIONED_APP_VERSION = "0.7.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -14,6 +14,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './src/data.js',
   './src/i18n.js',
+  './src/texts.js',
   './src/ai.js',
   './src/encounters.js',
   './src/bosses.js',
@@ -25,6 +26,7 @@ const ASSETS = [
   './src/music.js',
   './src/fx.js',
   './src/backdrop.js',
+  './src/flat.js',
   './src/scenery.js',
   './src/shatter.js',
   './src/weapons.js',
@@ -32,6 +34,8 @@ const ASSETS = [
   './src/icons.js',
   './src/renderer.js',
   './src/audio.js',
+  './src/panels.js',
+  './src/minimap.js',
   './src/ui.js',
   './src/test.js',
   './icons/icon-192.png',

@@ -1,9 +1,9 @@
 # Ember Meridian
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.7.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-30
+**Ultimo aggiornamento:** 2027-01-01
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.6.0`
+`0.7.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -29,8 +29,11 @@ A fast 2.5D space shooter: a Three.js renderer over a deterministic, headless en
 - **Crucible trials**, Hollow Regent black-hole sector, Halcite fog field, Last Banner Arena and Comet Ball event.
 - **Ship command** (`src/command.js`): star-map navigator, auto-orbit (O), Flare combo (Y), squad (N), home jump (L), twin shields (C), chain bounties, live events and the arena storm. Options open with P.
 - **Living sectors**: each has its own nebula, asteroid belts, wrecks and civilian traffic. Seen only by the renderer, never by the rules.
+- **One command deck** (`src/panels.js`): six tabs split into short sections. Buttons show their price, and say why when they cannot be pressed.
 - **Six kinds of shot**, shields that ripple where they are hit, and hulls that break into pieces.
 - **EN / IT**, desktop (WASD, click to move, hotkeys) and mobile (virtual joystick), with a 2D battery saver.
+
+Texts live in `src/i18n.js` and, as English/Italian pairs, in `src/texts.js`; `test/deck.test.mjs` checks that none is missing or unused.
 
 Internal ids (`streuner`, `mmo`…) and save keys (`darkorbit_reborn_*`) predate the current name. They stay so saves keep working, and `test/names.test.mjs` checks that none of them reaches the screen. The old address, `games/darkorbit-reborn/`, only forwards here.
 
